@@ -67,11 +67,11 @@ Découpage du reste (proposition, à valider par François) :
 |----|-------|--------|------------|--------------------|-------------------|
 | 1 | Fournisseur reconnu par n° de TVA : extraction `tva_fournisseur`, TVA des 4 fournisseurs, ordre TVA → alias → nom ; plus de création automatique de fournisseur (liste déroulante) (§4 P1) | en ligne | migration 20261128030653 (4 lignes, sauvegarde) + analyse-facture v13 | à confirmer par François sur les 9 factures du test | #305 |
 | 2 | Rexel « Notre Réf » = n° de commande ; « Votre commande » = référence client ; n° de commande comparé à `numero_commande_fournisseur` et aux `doc_numero` de forme commande Rexel → appariement automatique si montant égal (§6 cas 1.1) | en ligne | contrôles verts + tests sur les 29 n° de 961106792 | 960676175 : 383912 apparié sans confirmation | #306 |
-| 3 | Würth : n° de facture essayé contre les tickets ; `numero_livraison` extrait (§4 P1) | en cours | contrôles verts + tests | 4336131218 trouvée si le ticket est en base | |
-| 4 | Frais affectés automatiquement par fournisseur (`regles_frais` : P.F.A., Frais facturation, FFVDF → frais généraux ; port → chantier du BL) (§6 cas 7.2) | à faire | migration additive | 960676175, 9302109, 28746368 : frais en frais généraux sans action | |
+| 3 | Würth : n° de facture essayé contre les tickets ; `numero_livraison` extrait (§4 P1) | en ligne | contrôles verts + tests | 4336131218 trouvée si le ticket est en base | #307 |
+| 4 | Frais affectés automatiquement par fournisseur (`regles_frais` : P.F.A., Frais facturation, FFVDF → frais généraux ; port → chantier du BL) (§6 cas 7.2) | en cours | migration additive | 960676175, 9302109, 28746368 : frais en frais généraux sans action | |
 | 5 | `numero_normalise` rempli à l'enregistrement et utilisé au rapprochement (§4 P1) | à faire | **arrêt** : recalcul de l'existant = reprise de données | 29/29 n° Rexel normalisés | |
 | 6 | Accusé de réception reconnu au scan (`doc_type = accuse_reception`, n° → `numero_commande_fournisseur`) ; alerte « ressemble à une facture » (§6 cas 1.3, §4 P3) | à faire | contrôles verts | accusé 000925398 rangé en commande « BL à venir » | |
-| 7 | Reprise : commandes dont `doc_numero` est un n° de commande Rexel (4900-000917429, 4900-000915728…) ; n° Partedis 92xxxxx saisis comme BL (§6 cas 1.4, §3) | à faire | **arrêt** : reprise de données | liste avant / après | |
+| 7 | Reprise : commandes dont `doc_numero` est un n° de commande Rexel (4900-000917429, 4900-000915728…) ; n° Partedis 92xxxxx saisis comme BL ; double saisie Würth possible (ticket 4336038499 de 163,26 € à côté du BL 8171878885 déjà facturé) (§6 cas 1.4, §3) | à faire | **arrêt** : reprise de données | liste avant / après | |
 | 8 | Bons de commande consommés par leurs BL : proposition au scan, reliquat au rapprochement (§6 cas 5.1–5.3) | à faire | contrôles verts | 4900-000915728 : reliquat 54,78 € proposé | |
 | 9 | Coûts chantier : un bon de commande n'entre plus du tout dans le coût chantier (décision du 28/11/2026, §6 cas 5.4) | à faire | **arrêt** : chiffres financiers, tableau avant / après | aucun double comptage | |
 | 10 | Reprise des 13 bons de commande ouverts (§6 cas 5.5) | à faire | **arrêt** : reprise de données | 13 traités, tableau avant / après | |
@@ -88,6 +88,7 @@ Découpage du reste (proposition, à valider par François) :
 - 28/11/2026 — Frais généraux (option B choisie par François) : bloc d'information dans les États financiers, non ajouté au total mensuel saisi à la main (risque de double comptage).
 - 28/11/2026 — Question posée à François (tâche 9) : un bon de commande ouvert compte-t-il dans le coût chantier pour sa partie non livrée, ou pas du tout ?
 - 28/11/2026 — Réponse de François : « pas du tout dans le coût ». Un bon de commande (ou accusé de réception) n'entre jamais dans le coût chantier ; seuls ses BL / la facture y entrent. La tâche 9 passe de « en attente de François » à « à faire » (elle reste un arrêt obligatoire : chiffres financiers, tableau avant / après).
+- 28/11/2026 — Tâche 3 : Partedis est aussi « par_livraison » en base ; pour ne pas changer son ordre de recherche, la règle « n° de facture d'abord » est propre à Würth (`regles_numero.numero_facture_d_abord`). Double saisie Würth possible repérée → ajoutée à la tâche 7 (reprise, arrêt).
 - 28/11/2026 — François : « oui lance le projet ». Mode projet ouvert sur ce fichier ; découpage accepté. Ordre retenu : tâches sans arrêt d'abord (1, 2, 3, 4, 6, 8, 11, 12, 13, 14), puis celles qui demandent son accord (5, 7, 9, 10, 15), préparées jusqu'au point d'arrêt.
 
 ## Comptes rendus
@@ -326,3 +327,10 @@ Pourquoi ces BL passent par une proposition : les « CL- » à cause du bug de n
 - Contrôles : 19/19 verts ; tests rapprochement 21/21 (données fictives) ; `verif-analyse-facture` 15/15. Aucune migration, aucun chiffre financier touché.
 - Note : sur 960676175, la commande `4900-000917429` est déjà « facturée » (reliée lors de la reprise du 28/11) : l'appariement automatique vaudra pour les prochaines factures.
 - Non fait : test sur les 29 n° de 961106792 (liste absente du fichier projet).
+
+### Tâche 3 — Würth : ticket retrouvé par le n° de facture (en ligne le 28/11/2026, #307)
+- Moteur : trois clés comparées (n° de BL/livraison, n° de commande, n° de facture) à `doc_numero` et `numero_commande_fournisseur` ; Würth essaie le n° de facture d'abord, puis livraison, puis commande ; seul un n° de BL identique apparie sans regarder le montant, sinon montant égal exigé (± 0,05 €) ou simple proposition.
+- analyse-facture v15 : extrait `numero_livraison` (Würth « Livraison/Date 81… », Partedis « Livraison No ») et le n° de commande Würth.
+- Base : migration `20261128033058_wurth_numero_facture_d_abord` (1 ligne, WURTH), sauvegarde `sauvegarde_20261128_fournisseur_wurth_regles` (1 ligne), essayée d'abord en transaction annulée.
+- Données réelles (lecture seule) : le ticket 4336131218 n'existe pas, l'achat a été saisi comme BL 8173115263 (61,08 €), déjà relié à sa facture. Possible double saisie : ticket 4336038499 (163,26 €, 19/10, en attente de facture) à côté du BL 8171878885 déjà facturé sur la facture 4336038499 (165,08 €) → tâche 7. Achats Würth en attente depuis mai–juillet : tickets 4335191578, 4335002762, 4335002763, 4334918826 ; BL 8160735781, 8160280974 (→ tâche 15).
+- Contrôles : 21/21 verts ; tests rapprochement 29/29 (données fictives) ; `verif-analyse-facture` 15/15. Aucun chiffre financier modifié.
