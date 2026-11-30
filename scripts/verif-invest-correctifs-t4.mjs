@@ -142,8 +142,9 @@ ok("aucun prix négocié / prix d'achat ni budget travaux dans le HTML", () => {
 ok("le Simulateur ne transmet plus ces montants à la fiche client", () => {
   const src = lire("src/Invest/Simulateur.jsx");
   const debut = src.indexOf("const genererFicheClient = () => {");
-  const fin = src.indexOf("openFicheClientInvestisseurPDF({", debut);
-  const finAppel = src.indexOf("});", fin);
+  // Tâche 12b : le Simulateur passe par le constructeur commun donneesFicheClient.
+  const fin = src.indexOf("openFicheClientInvestisseurPDF(donneesFicheClient({", debut);
+  const finAppel = src.indexOf("}));", fin);
   assert.ok(debut > 0 && fin > debut && finAppel > fin);
   const appel = src.slice(fin, finAppel);
   assert.doesNotMatch(appel, /prixAchat|prixNegocie|budgetTravaux/);
