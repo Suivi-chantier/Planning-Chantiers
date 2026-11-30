@@ -156,7 +156,7 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
 | 4b | Réponses de Matthieu du 30/11/2026 appliquées au calcul des opportunités : honoraires, raccordements et loyer de lot à 0 → « à confirmer » ; aucune valeur de départ pour la vacance et l'assurance emprunteur | en ligne | auto | tests fictifs des trois réponses ; export réel : 225 simulations, 154 identiques, 71 expliquées, 0 inexpliquée | #333 |
 | — | **Démonstration fin de phase 1b** | en ligne (faite le 30/11/2026) | arrêt | Matthieu a vu la démonstration ; demande une fiche client plus esthétique (tâche 4c) | |
 | 4c | Refonte esthétique de la fiche client du Simulateur selon la charte du groupe ; base réutilisable pour les supports de la phase 3 | en ligne | auto | aperçu validé par Matthieu ; contrôle `verif-invest-fiche-client` vert | #334 |
-| 5 | Tables `invest_opportunites`, `_versions` et journal, policies, page dans `access.js` | à faire | **arrêt obligatoire (droits)** | PGlite : un compte portail ne lit rien ; une version validée refuse toute modification | |
+| 5 | Tables `invest_opportunites`, `_versions` et journal, policies, page dans `access.js` | en attente de Matthieu (SQL à appliquer) | **arrêt obligatoire (droits)** | PGlite : un compte portail ne lit rien ; une version validée refuse toute modification | #335 |
 | 6 | Liste des opportunités (cartes, tableau, filtres) | à faire | auto | | |
 | 7 | Bouton dans la fiche bien et pré-remplissage avec la nature de chaque donnée | à faire | auto | | |
 | 8 | Transitions, checklist, validation (admin, direction, pas le préparateur), empreinte et écarts | à faire | auto | tests des transitions ; modifier les travaux fait passer en « à actualiser » | |
@@ -305,6 +305,24 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
   l'ouverture de #334 ; la session principale a relu le diff (7 fichiers
   attendus, aucune clé ni accès à la base), constaté les contrôles verts,
   puis mis à jour ce fichier et fusionné.
+
+- **30/11/2026** — Tâche 5 préparée par un sous-agent, sans accès à la base
+  (arrêt obligatoire « droits d'accès » : policies et `src/access.js`). Deux
+  SQL à appliquer par Matthieu dans le SQL Editor, dans cet ordre :
+  1. `supabase/migrations/20261130150000_invest_opportunites.sql` (tables) ;
+  2. `sql/2026xx_invest_opportunites_acces.sql` (accès à la page).
+  Décisions : (a) le fichier d'accès ajoute `opportunites` aussi à admin
+  (`admin`, `Admin`, `super_admin`, `Super Admin` s'ils existent), pas
+  seulement à direction, commercial et conseiller. Raison : l'auto-grant de
+  `loadAccessConfig` ne vaut que pour l'affichage du menu ; la base
+  (`invest_peut_voir('opportunites')`) lit la configuration brute et refuserait
+  l'administrateur sinon. (b) Référence `OPP-AAAA-NNNN` : l'année est celle de
+  la création, le compteur NNNN ne repart pas à 0 chaque année (séquence
+  unique). (c) Version validée : aucune exception, même pour le propriétaire de
+  la base ; supprimer une opportunité qui a une version validée est donc
+  refusé aussi (archiver à la place). (d) Le journal des événements n'est pas
+  rendu immuable (non demandé). (e) Retour arrière :
+  `sql/202611_invest_opportunites_rollback.sql`.
 
 ## Comptes rendus
 
@@ -618,3 +636,26 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
 - Fichiers : `src/Invest/ficheClientInvestisseur.mjs`, `_shared.jsx`,
   `Simulateur.jsx`, `scripts/verif-invest-fiche-client.mjs`,
   `scripts/verif-invest-correctifs-t4.mjs`, le workflow, `journalMaj.js`.
+
+### Tâche 5 — 30/11/2026 — en attente de Matthieu (#335, non fusionnée)
+
+- **Ce qui est prêt.** Trois tables (`invest_opportunites`,
+  `invest_opportunite_versions`, `invest_opportunite_evenements`) avec la
+  policy `profero_collaborateurs_seulement` et une policy adossée à
+  `invest_peut_voir('opportunites')`, aucune fonction SECURITY DEFINER ; une
+  version validée ne peut plus être modifiée ni supprimée (seul « remplacée
+  par » peut changer) ; une page « Opportunités » (groupe Biens), pour
+  l'instant un simple écran « en construction ».
+- **À appliquer par Matthieu, dans cet ordre.** 1) la migration
+  `supabase/migrations/20261130150000_invest_opportunites.sql` ; 2)
+  `sql/2026xx_invest_opportunites_acces.sql`. Après application, on
+  enregistre la migration comme appliquée puis on fusionne.
+- **Qui verra la page.** Admin : oui, par auto-grant (affichage), et en base
+  après le second SQL. Direction, commercial, conseiller : seulement après le
+  second SQL (la configuration enregistrée remplace la liste par défaut).
+  Les autres rôles (agent_edl…) : non.
+- **Vérifié (sur GitHub, base de test en mémoire, données fictives).** Contrôle
+  `verif-invest-opportunites-t5` : tables créées, policy restrictive sur les
+  trois, compte portail client sans aucune lecture ni écriture, version validée
+  refusant modification et suppression, contraintes de statut et de stratégie,
+  référence unique, fichier d'accès sans retrait.
