@@ -1,0 +1,25 @@
+name: Verify Schéma d'origine Invest (description fidèle de la production)
+
+on:
+  pull_request:
+    paths:
+      - 'sql/202611_invest_schema_origine_description.sql'
+      - 'scripts/lib/banc-invest.mjs'
+      - 'scripts/verif-invest-schema-origine.mjs'
+      - '.github/workflows/verify-invest-schema-origine.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: PostgreSQL embarqué (PGlite, sans modifier package.json)
+        run: npm install --no-save --no-package-lock @electric-sql/pglite@0.5.8
+      - name: Base — colonnes, types, clés étrangères, index, idempotence, compatibilité avec le banc
+        run: node scripts/verif-invest-schema-origine.mjs

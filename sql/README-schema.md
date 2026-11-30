@@ -30,6 +30,28 @@ candidates devinées par le tableau de bord : invest_prospection,
 invest_crm_prospects, invest_crm_prospection, invest_prospection_contacts,
 crm_prospection, crm_prospects, prospects.
 
+## Mise à jour du 30/11/2026 — cinq tables d'origine décrites
+
+`invest_clients`, `invest_biens`, `invest_propositions`, `invest_prospects` et
+`invest_prospect_actions` sont maintenant décrites, colonne par colonne (types,
+obligatoire ou non, valeurs par défaut, clés, index), dans
+`sql/202611_invest_schema_origine_description.sql`. La description vient d'une
+requête de lecture seule lancée sur la production le 30/11/2026. Le fichier est
+sans effet en production (tout y est en « si n'existe pas déjà ») ; il sert aux
+tests (`scripts/lib/banc-invest.mjs`, `scripts/verif-invest-schema-origine.mjs`).
+Ni les policies ni les deux triggers (`trg_set_invest_bien_reference`,
+`trg_invest_prospects_updated_at`) n'y sont recréés.
+
+**Colonnes lues par le code mais absentes de la base** — `invest_biens` n'a ni
+`surface`, ni `surface_totale`, ni `photo_url`. `src/Invest/Biens.jsx` les lit
+pourtant (lignes 158, 2757, 3137, 3542, 3635) ; ces lectures renvoient toujours
+une valeur vide, et le code se rabat sur ses autres sources (`visite_data`, dossier).
+
+Autres constats relevés : deux index GIN identiques sur `invest_biens.visite_data`
+(`idx_invest_biens_visite_data` et `idx_invest_biens_visite_data_gin`) ; aucune
+unicité (client, bien) sur `invest_propositions` ; `invest_prospects.converted_client_id`
+sans clé étrangère ; pas de `conseiller_id` sur `invest_clients`.
+
 ## Ce qu'il reste à faire, et qui demande vos accès
 
 Le relevé ci-dessus donne des NOMS de colonnes, pas les types, les contraintes,

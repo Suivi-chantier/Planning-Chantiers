@@ -2,6 +2,8 @@
 // Un VRAI PostgreSQL en mémoire (PGlite) reproduisant ce dont les migrations ont besoin :
 // rôles Supabase, auth, utilisateurs, invest_peut_voir, clients et missions réduits aux colonnes
 // utiles. Le hook d'accès et est_collaborateur_actif() sont appliqués DEPUIS LEURS FICHIERS.
+// Les tables Invest d'origine (clients, biens, propositions, prospects, actions) sont ensuite
+// complétées depuis leur description fidèle de la production : sql/202611_invest_schema_origine_description.sql.
 // Données : exemple issu des tests, données fictives (aucune donnée réelle).
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -13,6 +15,7 @@ const { PGlite } = await import(process.env.PGLITE_MODULE ? pathToFileURL(proces
 
 const HOOK = lire("supabase/migrations/20260930170000_acces_profero_hook_sessions.sql");
 const TROIS_A = lire("supabase/migrations/20261001150000_profero_collaborateurs_seulement.sql");
+const SCHEMA_ORIGINE = lire("sql/202611_invest_schema_origine_description.sql");
 const m3a = TROIS_A.match(/create or replace function public\.est_collaborateur_actif\(\)[\s\S]*?grant execute on function public\.est_collaborateur_actif\(\) to authenticated;/);
 if (!m3a) throw new Error("est_collaborateur_actif introuvable dans la migration 3a");
 
@@ -61,7 +64,7 @@ insert into public.invest_dossiers (id, client_id, reference, type_mission) valu
 /** Nouvelle base de test ; `migrations` = chemins (relatifs au dépôt) appliqués dans l'ordre. */
 export async function nouvelleBase(migrations = []) {
   const db = new PGlite();
-  await db.exec(SCHEMA); await db.exec(HOOK); await db.exec(m3a[0]);
+  await db.exec(SCHEMA); await db.exec(HOOK); await db.exec(m3a[0]); await db.exec(SCHEMA_ORIGINE);
   for (const m of migrations) await db.exec(lire(m));
   return db;
 }

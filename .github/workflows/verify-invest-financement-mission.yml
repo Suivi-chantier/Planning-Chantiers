@@ -11,6 +11,7 @@ on:
       - 'src/Invest/dossiers/FicheDossier.jsx'
       - 'src/Invest/dossiers/ficheDossierVue.mjs'
       - 'scripts/lib/banc-invest.mjs'
+      - 'sql/202611_invest_schema_origine_description.sql'
       - 'scripts/verif-invest-financement-mission.mjs'
       - 'scripts/verif-invest-financement-ecran.mjs'
       - '.github/workflows/verify-invest-financement-mission.yml'
