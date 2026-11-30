@@ -1,0 +1,25 @@
+name: Verify Invest Opportunités T8c (reprise de la simulation)
+
+on:
+  pull_request:
+    paths:
+      - 'src/Invest/opportunites/**'
+      - 'src/Invest/PageInvest.jsx'
+      - 'src/Invest/Biens.jsx'
+      - 'src/Invest/calcul/**'
+      - 'scripts/verif-invest-opportunites-reprise.mjs'
+      - '.github/workflows/verify-invest-opportunites-reprise.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Reprise des chiffres de la simulation et lots manquants (données fictives)
+        run: node scripts/verif-invest-opportunites-reprise.mjs

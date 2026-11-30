@@ -161,7 +161,8 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
 | 7 | Bouton dans la fiche bien et pré-remplissage avec la nature de chaque donnée | en ligne | auto | contrôle `verif-invest-opportunites-creation` vert (données fictives) ; création à essayer par Matthieu sur un vrai bien | #337 |
 | 8 | Transitions, checklist, validation (admin, direction, pas le préparateur), empreinte et écarts | en ligne (SQL appliqué par Matthieu, trigger vérifié) | auto + arrêt droits | contrôle `verif-invest-opportunites-validation` (28 contrôles, données fictives) ; modifier les travaux fait passer en « à actualiser » | #338 |
 | 8b | Décision de Matthieu du 30/11/2026 : un admin peut valider sa propre version (confirmation à l'écran + événement `validation_par_preparateur`) ; direction toujours soumise à la règle | en ligne (SQL appliqué par Matthieu, fonction vérifiée sans SECURITY DEFINER, règle présente) | auto + arrêt droits | contrôle `verif-invest-opportunites-validation` étendu (admin préparateur OK ; direction, commercial, conseiller refusés) | #339 |
-| — | **Démonstration fin de phase 2** | non faite, phase 3 lancée à la demande de Matthieu (30/11/2026) | arrêt | Matthieu a demandé de lancer la phase 3 sans retour de démonstration | |
+| 8c | Retour de démonstration du 30/11/2026 : message et bouton vers le Simulateur quand logements / loyers manquent ; « Reprendre les chiffres de la simulation » sur un brouillon ; boutons d'action sur une ligne | en ligne | auto | contrôle `verif-invest-opportunites-reprise` (données fictives) ; aucun SQL | #341 |
+| — | **Démonstration fin de phase 2** | en cours : retour de Matthieu traité par la tâche 8c ; Matthieu a demandé le 30/11/2026 de lancer la tâche 9 | arrêt | | |
 | 9 | Photos retenues copiées dans le bucket `invest-opportunites` | en attente de Matthieu (SQL de stockage à appliquer, PR non fusionnée, **arrêt obligatoire : policies de stockage**) | auto + arrêt droits | contrôle `verif-invest-opportunites-photos` (bucket privé, policies, aucun accès client ni anonyme, règles de sélection ; données fictives) | #340 |
 | 10 | Éditeur, aperçu en direct, réglages admin des modèles | à faire | auto | | |
 | 11 | Fiche une page et mémorandum (impression A4, variante C) | à faire | auto | mémorandum de 4 à 6 pages ; aucune clé interdite | |
@@ -385,6 +386,13 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
   4. La sélection est sur l'opportunité, pas sur la version : elle n'est pas
      figée à la validation. À trancher avant la phase 3 si les supports doivent
      figer les photos diffusées.
+- **30/11/2026 — retour de démonstration de Matthieu (capture).** Sur une
+  opportunité de test dont la simulation n'a aucun logement (un lot « Sélectionner »,
+  loyer 0), la checklist bloque à juste titre, mais l'écran « Compléter les postes
+  manquants » affichait « Encore à compléter : Lots » sans moyen d'agir ; les lots
+  et loyers ne se saisissent que dans le Simulateur. Les boutons d'action étaient
+  empilés. Réponse : tâche 8c (message, bouton vers le Simulateur, reprise des
+  chiffres, boutons alignés). Aucune section de Matthieu modifiée.
 
 ## Comptes rendus
 
@@ -947,3 +955,30 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
   `Opportunites.jsx`, `DetailOpportunite.jsx`, `journalMaj.js`, la migration et
   son retour arrière, le script de contrôle, son workflow, le script des
   tâches 8, ce fichier.
+### Tâche 8c — 30/11/2026 — en ligne (#341)
+
+- **Ce qui change.**
+  1. Logements ou loyers manquants : dans la fiche de l'opportunité, un encadré
+     orange dit « Les logements et leurs loyers se saisissent dans le Simulateur du
+     bien » et propose « Ouvrir la simulation dans le Simulateur » (ouvre la fiche
+     du bien sur l'onglet Simulateur, sur la simulation source). Même message dans
+     l'écran de création quand la simulation choisie n'a pas de logements. Le
+     bouton est caché si le rôle n'a pas accès à la page Biens.
+  2. « Reprendre les chiffres de la simulation » (brouillon seulement) : relit le
+     bien et la simulation source actuels, recalcule, et conserve tout ce qui a été
+     complété à la main (postes, valeurs de revente par lot ; une saisie l'emporte
+     sur la simulation). Événement « reprise_source » au journal. Refusé sur une
+     version validée (utiliser « Préparer une nouvelle version »). Si le nombre de
+     logements a changé, un avertissement invite à revoir les valeurs par lot.
+  3. Boutons d'action de la section « Statut et actions » sur une ligne, à la suite.
+- **Pour finir la démonstration (Matthieu).** Ouvrir l'opportunité de test, cliquer
+  « Ouvrir la simulation dans le Simulateur », saisir les logements et loyers,
+  enregistrer la simulation, rouvrir l'opportunité, cliquer « Reprendre les chiffres
+  de la simulation », puis compléter les postes restants et la checklist.
+- Aucun SQL, aucun changement de droits. Contrôle : `verif-invest-opportunites-reprise`
+  (9 contrôles, exemple issu des tests, données fictives). Écran non essayé sur de
+  vraies données.
+- Fichiers : `repriseSource.mjs` (+ façade), `detailOpportunite.js`,
+  `DetailOpportunite.jsx`, `CreerOpportunite.jsx`, `Opportunites.jsx`,
+  `OpportunitesDuBien.jsx`, `PageInvest.jsx`, `Biens.jsx`, `journalMaj.js`, script
+  et workflow.

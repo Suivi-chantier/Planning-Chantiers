@@ -14,6 +14,7 @@ import {
   ligneOpportunite, filtresVides, filtrerOpportunites, filtresActifs, trierOpportunites, villesDisponibles,
   texteEuros, textePourcentage, texteCashflow, texteInteresses,
 } from "./listeOpportunites.js";
+import { NAV } from "../_shared";
 
 const OR = "#d6a84c", VIOLET = "#7c5cd6";
 const TONS = { gris: GRIS, bleu: BLEU, orange: ORANGE, vert: VERT, or: OR, violet: VIOLET, rouge: ROUGE };
@@ -116,7 +117,7 @@ function Tableau({ T, lignes, tri, onTri, onOuvrir }) {
   );
 }
 
-export default function Opportunites({ T, profil }) {
+export default function Opportunites({ T, profil, onNavigate = null }) {
   const mobile = useIsMobile();
   const [lignes, setLignes] = useState(null);
   const [erreur, setErreur] = useState("");
@@ -245,7 +246,8 @@ export default function Opportunites({ T, profil }) {
           </Discret>
         </>
       )}
-      {ouverte && <DetailOpportunite id={ouverte} profil={profil} T={T} onClose={() => setOuverte(null)} onChange={charger} />}
+      {ouverte && <DetailOpportunite id={ouverte} profil={profil} T={T} onClose={() => setOuverte(null)} onChange={charger}
+        onOuvrirSimulateur={onNavigate ? (bienId, simId) => onNavigate("biens", { ...NAV.ficheBien(bienId), onglet: "simulateur", simulationId: simId }) : null} />}
     </div>
   );
 }

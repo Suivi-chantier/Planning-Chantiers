@@ -6,7 +6,7 @@ import { supabase } from "../../supabase";
 import DetailOpportunite from "./DetailOpportunite";
 import { libelleStatut, libelleStrategie } from "./listeOpportunites.js";
 
-export default function OpportunitesDuBien({ bienId, T, rafraichir = 0, onOuvrirPage, profil }) {
+export default function OpportunitesDuBien({ bienId, T, rafraichir = 0, onOuvrirPage, profil, onOuvrirSimulateur = null }) {
   const [liste, setListe] = useState(null);
   const [erreur, setErreur] = useState("");
   const [ouverte, setOuverte] = useState(null);
@@ -46,7 +46,8 @@ export default function OpportunitesDuBien({ bienId, T, rafraichir = 0, onOuvrir
           </button>
         )}
       </div>
-      {ouverte && <DetailOpportunite id={ouverte} profil={profil} T={T} onClose={() => setOuverte(null)} onChange={() => setMaj((n) => n + 1)} />}
+      {ouverte && <DetailOpportunite id={ouverte} profil={profil} T={T} onClose={() => setOuverte(null)} onChange={() => setMaj((n) => n + 1)}
+        onOuvrirSimulateur={onOuvrirSimulateur ? (_bienId, simId) => onOuvrirSimulateur(simId) : null} />}
     </div>
   );
 }
