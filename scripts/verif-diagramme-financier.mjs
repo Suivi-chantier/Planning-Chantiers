@@ -63,7 +63,7 @@ async function main() {
     const [pts, cl] = await Promise.all([
       supabase.from("pointages").select("*").eq("chantier_id", ph.chantier_id),
       supabase.from("commande_lignes")
-        .select("id, libelle, reference, quantite, unite, prix_unitaire, prix_total, materiau_id, lot_id, ouvrage_id, chantier_id, created_at, commande:commandes(date_doc, created_at, fournisseur_nom)")
+        .select("id, libelle, reference, quantite, unite, prix_unitaire, prix_total, materiau_id, lot_id, ouvrage_id, chantier_id, created_at, commande:commandes(date_doc, created_at, fournisseur_nom, doc_type)")
         .eq("chantier_id", ph.chantier_id),
     ]);
     const pointages = pts.data || [];

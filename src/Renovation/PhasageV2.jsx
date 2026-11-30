@@ -12,6 +12,7 @@ import {
 // Répartition des heures vendues d'un ouvrage sur ses tâches : module pur
 // (testé par scripts/verif-hors-devis.mjs), déplacé tel quel d'ici.
 import { repartirHeuresVendues } from "./repartitionHeuresVendues.mjs";
+import { lignesDeCout, estLigneEngagement } from "./lignesCoutChantier";
 import ChoixMateriau from "./ChoixMateriau";
 import { FONT, RADIUS, getBranchAccent, LOTS_DEFAUT, loadLots, loadGroupesTypes, loadEquipes, getCurrentWeek, getWeekId, LOGO_RENO_H } from "../constants";
 import { Icon, InputNombre } from "../ui";
@@ -755,7 +756,7 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
   const loadCommandeLignes = React.useCallback(async () => {
     if (!chantierId) { setCommandeLignes([]); return; }
     const { data } = await supabase.from("commande_lignes")
-      .select("id, libelle, reference, quantite, unite, prix_unitaire, prix_total, materiau_id, lot_id, nature, ouvrage_id, chantier_id, commande:commandes(statut_completude, statut_facturation, fournisseur_nom, doc_numero)")
+      .select("id, libelle, reference, quantite, unite, prix_unitaire, prix_total, materiau_id, lot_id, nature, ouvrage_id, chantier_id, commande:commandes(statut_completude, statut_facturation, fournisseur_nom, doc_numero, doc_type)")
       .eq("chantier_id", chantierId);
     setCommandeLignes(data || []);
   }, [chantierId]);
@@ -840,6 +841,8 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
   const estCommande = (materiauId, lignes) => materiauId != null && lignes.some(l => String(l.materiau_id) === String(materiauId));
   const statutLigne = (l) => {
     const c = l.commande || {};
+    // Engagement (bon de commande / accusé de réception) : jamais dans le coût.
+    if (estLigneEngagement(l)) return { label: "Bon de commande · hors coût", color: "#94a3b8" };
     if (c.statut_facturation === "facture") return { label: "Facturé", color: "#22c55e" };
     if (c.statut_completude === "complete") return { label: "Complété", color: "#5b8af5" };
     return { label: "À compléter", color: "#eab308" };
@@ -3901,7 +3904,9 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
 
       {/* ── Modale édition ouvrage ── */}
       {matKpiModal && (() => {
-        const lignes = commandeLignes;
+        // Mêmes lignes que le coût matériaux (bons de commande / accusés retirés).
+        const lignes = lignesDeCout(commandeLignes);
+        const nbEngagements = commandeLignes.length - lignes.length;
         const sansPrix = (l) => l.prix_total == null && l.prix_unitaire == null;
         const sansPrixCount = lignes.filter(sansPrix).length;
         const lotLabelOf = (id) => lots.find(l => l.id === id)?.label || (id || null);
@@ -3928,6 +3933,7 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
                   <div style={{ fontSize: FONT.xs.size, color: T.textMuted }}>
                     {chantier?.nom || ""} · {lignes.length} ligne{lignes.length > 1 ? "s" : ""}
                     {sansPrixCount > 0 && <span style={{ color: "#f5a623", fontWeight: 700 }}> · {sansPrixCount} sans prix</span>}
+                    {nbEngagements > 0 && <span> · {nbEngagements} ligne{nbEngagements > 1 ? "s" : ""} de bon de commande hors coût (comptées à l'arrivée du BL)</span>}
                   </div>
                 </div>
                 <button onClick={() => setMatKpiModal(false)} style={{ background: "transparent", border: "none", color: T.textMuted, cursor: "pointer", flexShrink: 0 }}><Icon as={X} size={18}/></button>

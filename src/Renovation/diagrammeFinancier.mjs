@@ -46,6 +46,7 @@ import {
   heuresParMois, sumCoutMO, totalLignes,
   tacheHeuresVendues, coutMatOuvrage, situationAFacturerVal,
 } from "../chantierFinance.mjs";
+import { lignesDeCout } from "./lignesCoutChantier.mjs";
 
 // ── Utilitaires de parsing (tolérance identique à EtatsFinanciers.jsx) ──────
 const MOIS_FR = ["janvier", "février", "mars", "avril", "mai", "juin",
@@ -322,9 +323,11 @@ export function serieDepensesReelles({
   };
 
   // Matériaux par mois — montant ligne à ligne par totalLignes (module).
+  // Bons de commande / accusés de réception retirés, comme dans
+  // computeChantierFinance (lignesDeCout) : le cumul retombe sur coutMatChantier.
   const matParMois = new Map();
   const sourcesDates = { date_doc: 0, commande_created_at: 0, ligne_created_at: 0, sans_date: 0 };
-  (commandeLignes || []).forEach((l) => {
+  lignesDeCout(commandeLignes).forEach((l) => {
     const montant = totalLignes([l]);
     const { date, source } = dateLigneCommande(l);
     sourcesDates[source]++;

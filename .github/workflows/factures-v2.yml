@@ -61,6 +61,23 @@ on:
       - 'src/access.js'
       - 'src/Renovation/Navigation.jsx'
       - 'src/App.jsx'
+      - 'src/Renovation/lignesCoutChantier.mjs'
+      - 'src/Renovation/lignesCoutChantier.js'
+      - 'scripts/verif-cout-chantier-engagements.mjs'
+      - 'src/chantierFinance.mjs'
+      - 'src/Renovation/diagrammeFinancier.mjs'
+      - 'src/Renovation/operationExportModele.mjs'
+      - 'src/Renovation/operationExportData.js'
+      - 'src/Renovation/PageChantiers.jsx'
+      - 'src/Renovation/PhasageV2.jsx'
+      - 'src/Renovation/PageOperations.jsx'
+      - 'src/Renovation/BilanSemaine.jsx'
+      - 'src/Renovation/BilanPeriode.jsx'
+      - 'src/Renovation/DiagrammeFinancierConsolide.jsx'
+      - 'src/Renovation/commandesAPasserLecture.mjs'
+      - 'src/Renovation/Commandes.jsx'
+      - 'api/_partage/**'
+      - 'api/_cron/**'
       - '.github/workflows/factures-v2.yml'
   workflow_dispatch:
 jobs:
@@ -98,4 +115,6 @@ jobs:
         run: node scripts/verif-achats-par-mois.mjs
       - name: BL en attente de facture, ancienneté et accès admin seul (module, données fictives)
         run: node scripts/verif-bl-en-attente.mjs
+      - name: Bon de commande / accusé de réception jamais dans le coût chantier (module, données fictives)
+        run: node scripts/verif-cout-chantier-engagements.mjs
       - run: npm run build

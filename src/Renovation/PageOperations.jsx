@@ -243,7 +243,7 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
         lireToutParTranches((a, b) => supabase.from("phasages").select("*").order("id").range(a, b), 10),
         fetchTout("pointages", "*"),
         fetchTout("commande_lignes",
-          "id, libelle, reference, quantite, prix_unitaire, prix_total, materiau_id, lot_id, nature, ouvrage_id, chantier_id, created_at, commande:commandes(date_doc, created_at, fournisseur_nom)"),
+          "id, libelle, reference, quantite, prix_unitaire, prix_total, materiau_id, lot_id, nature, ouvrage_id, chantier_id, created_at, commande:commandes(date_doc, created_at, fournisseur_nom, doc_type)"),
         supabase.from("planning_config").select("key,value").in("key", ["taux_horaires", "taux_mo_previsionnel", "etats_financiers", "lots_travaux", "fg_taux_horaires"]),
         chargerAchatsTermines(),
       ]);
