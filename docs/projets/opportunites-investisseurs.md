@@ -165,7 +165,7 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
 | — | **Démonstration fin de phase 2** | en cours : retour de Matthieu traité par la tâche 8c ; Matthieu a demandé le 30/11/2026 de lancer la tâche 9 | arrêt | | |
 | 9 | Photos retenues copiées dans le bucket `invest-opportunites` | en ligne (SQL appliqué par Matthieu le 30/11/2026 : bucket privé, 4 policies, restrictive ; migration `20261130190000` enregistrée) | auto + arrêt droits | contrôle `verif-invest-opportunites-photos` (bucket privé, policies, aucun accès client ni anonyme, règles de sélection ; données fictives) | #340 |
 | 10 | Éditeur, aperçu en direct, réglages admin des modèles ; photos figées dans la version validée | en ligne | auto | contrôle `verif-invest-opportunites-editeur` (33 contrôles, données fictives : liste blanche avec données pièges, mention obligatoire, indicateurs à confirmer non sélectionnables, photos figées, HTML sans donnée interdite) ; aperçu fiche A et image hors dépôt | #343 | |
-| 11 | Fiche une page et mémorandum (impression A4, variante C) | à faire | auto | mémorandum de 4 à 6 pages ; aucune clé interdite | |
+| 11 | Fiche une page et mémorandum (impression A4, variante C) | en cours (demande de fusion ouverte) | auto | mémorandum de 4 à 6 pages ; aucune clé interdite ; filigrane brouillon ; règles de diffusabilité (contrôle `verif-invest-opportunites-memorandum`, 28 contrôles, données fictives) | |
 | 12 | Image 1080×1350 (variante A) et texte de publication | à faire | auto | PNG de 1080×1350 exactement | |
 | 13 | Registre des supports générés et des diffusions | à faire | auto | régénérer ne remplace pas l'ancien fichier | |
 | — | **Démonstration fin de phase 3** | à faire | arrêt | | |
@@ -435,6 +435,20 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
      ses 8 points) et sera exigé par les rendus définitifs des tâches 11 et 12.
   7. Les styles des rendus reprennent la charte de `ficheClientInvestisseur.mjs`
      (couleurs, polices, logo, mention) importée, sans modifier ce fichier.
+
+- **30/11/2026 — Tâche 11, décisions.** (1) La référence de l'opportunité
+  (commerciale, sans lien avec l'adresse) figure sur la fiche et en pied de chaque
+  page du mémorandum, comme demandé ; elle est passée en option du rendu, la liste
+  blanche de la fiche publique est inchangée. (2) Le total des travaux et le prix
+  d'acquisition restent hors des supports (liste blanche) : le mémorandum dit que
+  le budget n'est pas détaillé poste par poste, son total étant compris dans
+  l'investissement global. (3) Le mémorandum ignore les « blocs visibles » de la
+  fiche : plan de financement, logements, risques et localisation y figurent
+  toujours. (4) Trois textes facultatifs ajoutés à la configuration de
+  présentation (environnement, programme, hypothèses), car le dossier n'en
+  contient pas : sans eux la page affiche « à compléter ». (5) Règle de
+  diffusabilité complétée par une règle de confidentialité (aucune alerte sur les
+  textes). (6) Pages « bien » et « stratégie » omises sans contenu : 4 à 6 pages.
 
 ## Comptes rendus
 
@@ -1051,3 +1065,29 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
   `photosOpportunite.mjs`, `photosSupabase.js`, `validation.mjs`, `checklist.mjs`,
   `listeOpportunites.mjs`, `detailOpportunite.js`, `DetailOpportunite.jsx`,
   `Opportunites.jsx`, `PhotosOpportunite.jsx`, `journalMaj.js`, script et workflow.
+
+### Tâche 11 — 30/11/2026 — en cours (demande de fusion ouverte)
+
+- **Ce qui change.** Dans « Préparer les supports » : bouton « Télécharger en PDF »
+  (fiche et mémorandum) : le document s'ouvre dans une fenêtre et l'impression se
+  lance une fois polices et images chargées (même méthode que la fiche client).
+  Fiche : ajout de la référence, de la typologie et stratégie, d'un appel à
+  l'action ; variante active des réglages admin ; lisible sur téléphone (même HTML,
+  colonnes empilées hors impression). Mémorandum variante C de 4 à 6 pages A4
+  (synthèse, bien et environnement, stratégie, analyse financière, analyse
+  patrimoniale et risques, accompagnement), sauts de page, « Page n / N »,
+  référence, version et date en pied, mention prévisionnelle sur chaque page.
+  Réglages admin : nouveau texte « Accompagnement Profero Invest » (défaut sobre,
+  sans promesse). Un support est diffusable si la version est validée, non
+  expirée, sans écart, avec 3 à 6 points forts et 4 à 6 indicateurs ; sinon
+  filigrane « BROUILLON — non diffusable » sur chaque page.
+- **Droits / SQL.** Aucun SQL, aucune policy, `src/access.js` inchangé. Visible
+  comme l'éditeur de la tâche 10 (rôles ayant la page Opportunités).
+- **Vérifié (exemple issu des tests, données fictives).** Contrôle
+  `verif-invest-opportunites-memorandum` (28 contrôles) ; contrôle de la tâche 10
+  adapté. Essai de rendu hors dépôt : mémorandum de 6 pages et fiche d'une page à
+  l'impression Chrome. Écrans non essayés sur de vraies données.
+- **Fichiers.** `supports/memorandum.mjs`, `diffusabilite.mjs`, `impression.mjs`
+  (+ façades), `donneesPubliques.mjs`, `ficheCommerciale.mjs`, `commun.mjs`,
+  `presentation.mjs`, `reglagesModeles.mjs`, `EditeurSupports.jsx`,
+  `ReglagesModeles.jsx`, `journalMaj.js`, scripts et workflow.

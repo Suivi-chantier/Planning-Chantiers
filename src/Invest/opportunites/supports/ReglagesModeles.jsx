@@ -4,7 +4,7 @@
 // Stockés dans planning_config, clé « opportunites_modeles ».
 import React, { useEffect, useState } from "react";
 import { supabase } from "../../../supabase";
-import { VARIANTES_FICHE, DUREE_VALIDITE_MIN, DUREE_VALIDITE_MAX } from "./reglagesModeles.js";
+import { VARIANTES_FICHE, DUREE_VALIDITE_MIN, DUREE_VALIDITE_MAX, ACCOMPAGNEMENT_MAX } from "./reglagesModeles.js";
 import { lireReglages, enregistrerReglages } from "./reglagesSupabase.js";
 import { MENTION_PREVISIONNELLE } from "../../ficheClientInvestisseur.js";
 
@@ -77,6 +77,11 @@ export default function ReglagesModeles({ T, onClose }) {
         <label style={lib(T)}>Mentions par défaut (une par ligne), ajoutées à tous les supports</label>
         <textarea className="inv-inp" rows={3} style={{ ...champ, resize: "vertical" }} value={mentions} onChange={(e) => { setOk(false); setMentions(e.target.value); }} />
         <div style={{ fontSize: 12, color: T.textMuted, marginTop: 4 }}>La mention prévisionnelle est toujours ajoutée et ne peut pas être retirée : « {MENTION_PREVISIONNELLE} »</div>
+      </div>
+      <div style={{ marginTop: 14 }}>
+        <label style={lib(T)}>Texte de la page « Accompagnement Profero Invest » du mémorandum ({ACCOMPAGNEMENT_MAX} caractères au plus)</label>
+        <textarea className="inv-inp" rows={6} maxLength={ACCOMPAGNEMENT_MAX} style={{ ...champ, resize: "vertical" }} value={saisie.accompagnement_texte} onChange={(e) => maj({ accompagnement_texte: e.target.value })} />
+        <div style={{ fontSize: 12, color: T.textMuted, marginTop: 4 }}>Un texte sobre, sans promesse de résultat. Laissé vide, le texte par défaut est utilisé.</div>
       </div>
       {erreurs.length > 0 && <div role="alert" style={{ color: ROUGE, fontSize: 13, marginTop: 10 }}>{erreurs.map((e) => <div key={e}>{e}</div>)}</div>}
       {ok && <div role="status" style={{ color: VERT, fontSize: 13, marginTop: 10 }}>Réglages enregistrés.</div>}

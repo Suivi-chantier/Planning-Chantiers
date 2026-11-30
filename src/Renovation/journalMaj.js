@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-11-30",
     type: "nouveaute",
+    titre: "Invest : fiche commerciale en PDF et mémorandum d'investissement",
+    pages: [{ id: "opportunites", label: "Opportunités" }],
+    quoi: "Depuis une opportunité, le consultant télécharge la fiche commerciale en PDF (une page A4, lisible aussi sur téléphone) et le mémorandum d'investissement de 4 à 6 pages : synthèse, bien et environnement, stratégie de transformation, analyse financière avec la nature de chaque chiffre, analyse patrimoniale et risques, accompagnement Profero Invest. Jamais l'adresse, le vendeur, l'agence ni le prix négocié ; les honoraires Profero Invest sont sur une ligne distincte ; la mention « estimations prévisionnelles non garanties » figure au bas de chaque page. Un support n'est diffusable que si la version est validée, non expirée et sans écart, avec 3 à 6 points forts et 4 à 6 indicateurs ; sinon l'aperçu reste possible, avec le filigrane « BROUILLON — non diffusable » sur chaque page.",
+    comment: "Fiche d'une opportunité, « Préparer les supports » : choisir « Fiche commerciale » ou « Mémorandum d'investissement », compléter si besoin les textes du mémorandum (environnement, programme, hypothèses), puis « Télécharger en PDF » : une fenêtre s'ouvre et l'impression se lance (choisir « Enregistrer au format PDF »). Le texte de la page « Accompagnement » se règle dans les réglages des modèles (administrateur).",
+  },
+  {
+    date: "2026-11-30",
+    type: "nouveaute",
     titre: "Invest : préparer les supports d'une opportunité, avec aperçu en direct",
     pages: [{ id: "opportunites", label: "Opportunités" }],
     quoi: "Depuis une opportunité, le consultant prépare la fiche commerciale et l'image de diffusion : titre, accroche, description, points forts, photos, indicateurs mis en avant, blocs visibles. L'aperçu se met à jour à mesure qu'il règle, et ne montre que des informations publiques : jamais l'adresse, le vendeur, l'agence, le lien de l'annonce, le prix négocié ni les notes internes. Les couleurs, la typographie et la mise en page restent celles de Profero Invest, et la mention « estimations prévisionnelles non garanties » figure toujours. Les photos retenues sont figées avec la version validée : un support déjà diffusé ne change plus.",
