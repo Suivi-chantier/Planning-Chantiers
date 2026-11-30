@@ -10,6 +10,7 @@ import {
   STRATEGIES_CHOIX, NATURES_LIBELLES, simulationsDuBien, simulationParDefaut, construireSource,
   verifierSecteurPublic, preparerEnregistrement,
 } from "./sourceOpportunite.js";
+import { lotsOuLoyersManquants, MESSAGE_LOTS_MANQUANTS, LIBELLE_OUVRIR_SIMULATEUR } from "./repriseSource.js";
 import { enregistrerOpportunite } from "./enregistrerOpportunite.js";
 import { libelleStatut, libelleStrategie, texteEuros, textePourcentage } from "./listeOpportunites.js";
 
@@ -32,7 +33,7 @@ function texteValeur(l) {
 
 const labelSt = (T) => ({ fontSize: 11, fontWeight: 700, color: T.textMuted, textTransform: "uppercase", letterSpacing: 1, display: "block", marginBottom: 5 });
 
-export default function CreerOpportunite({ bien, profil, T, onClose, onCree }) {
+export default function CreerOpportunite({ bien, profil, T, onClose, onCree, onOuvrirSimulateur = null }) {
   const simulations = useMemo(() => simulationsDuBien(bien), [bien]);
   const [simId, setSimId] = useState(() => simulationParDefaut(simulations)?.id || "");
   const [strategie, setStrategie] = useState("locatif");
@@ -91,6 +92,13 @@ export default function CreerOpportunite({ bien, profil, T, onClose, onCree }) {
                 </select>
               </div>
             </div>
+
+            {source && lotsOuLoyersManquants(source.donnees) && (
+              <div role="alert" style={{ background: `${ORANGE}14`, border: `1px solid ${ORANGE}`, borderRadius: 10, padding: "10px 14px", marginBottom: 14 }}>
+                <div style={{ fontSize: 13, color: T.text }}><b style={{ color: ORANGE }}>Logements ou loyers manquants.</b> {MESSAGE_LOTS_MANQUANTS} Vous pouvez créer l'opportunité maintenant, mais elle ne pourra pas être validée tant qu'ils ne sont pas saisis.</div>
+                {onOuvrirSimulateur && <button className="inv-btn inv-btn-gold inv-btn-sm" style={{ marginTop: 8 }} onClick={() => onOuvrirSimulateur(simId)}>{LIBELLE_OUVRIR_SIMULATEUR}</button>}
+              </div>
+            )}
 
             <div style={{ fontSize: 13, fontWeight: 800, color: T.text, marginBottom: 8 }}>Données reprises du bien et de la simulation</div>
             <div style={{ border: `1px solid ${T.border}`, borderRadius: 10, marginBottom: 6 }}>

@@ -16,6 +16,8 @@ import {
   chargerDetail, detecterEcarts, changerStatut, enregistrerTextes, completerBrouillon, enregistrerCases,
   preparerNouvelleVersion, validerVersion, aujourdhui, STATUTS_TEXTES_MODIFIABLES, STATUTS_BROUILLON_MODIFIABLE,
 } from "./detailOpportunite.js";
+import { reprendreSource } from "./detailOpportunite.js";
+import { lotsOuLoyersManquants, peutReprendreSource, MESSAGE_LOTS_MANQUANTS, LIBELLE_OUVRIR_SIMULATEUR, LIBELLE_REPRISE } from "./repriseSource.js";
 
 const ROUGE = "#dc2626", VERT = "#16a34a", ORANGE = "#d97706";
 const dateFr = (iso) => (iso ? String(iso).slice(0, 10).split("-").reverse().join("/") : "—");
@@ -26,6 +28,8 @@ const LIBELLES_EVENEMENTS = {
   creation: "Création", statut: "Changement de statut", suspension: "Suspension", reprise: "Reprise", ecart_detecte: "Écart détecté sur le bien",
   nouvelle_version: "Nouvelle version préparée", validation: "Version validée", validation_par_preparateur: "Validation par le préparateur", completion: "Postes complétés", textes: "Textes modifiés",
 };
+
+LIBELLES_EVENEMENTS.reprise_source = "Chiffres repris de la simulation";
 
 function Section({ T, titre, children, droite }) {
   return (
@@ -45,10 +49,11 @@ const valeurInitiale = (donnees, p) => {
   return c.valeur === null || c.valeur === undefined ? "" : String(c.valeur);
 };
 
-export default function DetailOpportunite({ id, profil, T, onClose, onChange }) {
+export default function DetailOpportunite({ id, profil, T, onClose, onChange, onOuvrirSimulateur = null }) {
   const [detail, setDetail] = useState(null);
   const [erreur, setErreur] = useState("");
   const [infos, setInfos] = useState([]);
+  const [succes, setSucces] = useState([]);
   const [occupe, setOccupe] = useState(false);
   const [postes, setPostes] = useState({});
   const [lots, setLots] = useState({});
@@ -112,7 +117,7 @@ export default function DetailOpportunite({ id, profil, T, onClose, onChange }) 
   const postesListe = donneesTravail ? postesASaisir(donneesTravail.strategie) : [];
 
   const lancer = async (f) => {
-    setOccupe(true); setInfos([]); setErreur("");
+    setOccupe(true); setInfos([]); setSucces([]); setErreur("");
     try { await f(); } finally { setOccupe(false); }
     await charger(); onChangeRef.current?.();
   };
@@ -154,6 +159,15 @@ export default function DetailOpportunite({ id, profil, T, onClose, onChange }) 
     if (!r.ok) setErreur(r.erreur);
   });
 
+  const reprise = () => lancer(async () => {
+    const r = await reprendreSource(supabase, detail, versionDeTravail, profil?.id);
+    if (!r.ok) { setErreur(r.erreur); return; }
+    setSucces([`Chiffres repris de la simulation. ${r.conserves} poste(s) saisi(s) à la main conservé(s).`, ...r.avertissements]);
+  });
+  const lotsManquants = !!donneesTravail && lotsOuLoyersManquants(donneesTravail);
+  const repriseOk = !!versionDeTravail && peutReprendreSource({ version: versionDeTravail, simulation: detail.simulation, statut: opp.statut }).ok;
+  const ouvrirSimulateur = onOuvrirSimulateur && bien?.id
+    ? () => { onOuvrirSimulateur(bien.id, opp.simulation_id || null); onClose?.(); } : null;
   const champ = { width: "100%", textAlign: "left" };
   const ecarts = Array.isArray(opp.ecarts) ? opp.ecarts : [];
 
@@ -198,11 +212,29 @@ export default function DetailOpportunite({ id, profil, T, onClose, onChange }) 
         </div>
       )}
 
+      {succes.length > 0 && (
+        <div role="status" style={{ border: `1px solid ${VERT}`, borderRadius: 8, padding: "8px 12px", marginBottom: 12, color: T.text, fontSize: 13 }}>
+          {succes.map((r) => <div key={r}>{r}</div>)}
+        </div>
+      )}
+      {lotsManquants && (
+        <div role="alert" style={{ background: `${ORANGE}14`, border: `1px solid ${ORANGE}`, borderRadius: 10, padding: "12px 14px", marginBottom: 14 }}>
+          <div style={{ fontWeight: 800, color: ORANGE, fontSize: 14 }}>Logements ou loyers manquants</div>
+          <div style={{ fontSize: 13, color: T.text, margin: "4px 0 10px" }}>
+            {MESSAGE_LOTS_MANQUANTS} Après les avoir saisis et enregistré la simulation, rouvrez cette opportunité et reprenez les chiffres de la simulation.
+          </div>
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+            {ouvrirSimulateur && <button className="inv-btn inv-btn-gold" disabled={occupe} onClick={ouvrirSimulateur}>{LIBELLE_OUVRIR_SIMULATEUR}</button>}
+            {repriseOk && <button className="inv-btn inv-btn-out" disabled={occupe} onClick={reprise}>{LIBELLE_REPRISE}</button>}
+          </div>
+        </div>
+      )}
+
       <Section T={T} titre="Statut et actions">
         {gestes.length === 0 && <div style={{ fontSize: 13, color: T.textMuted }}>Aucune action possible depuis « {LIBELLES_STATUTS[opp.statut]} ».</div>}
-        <div style={{ display: "grid", gap: 8 }}>
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "flex-start" }}>
           {gestes.map((g) => (
-            <div key={g.vers} style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+            <div key={g.vers} style={{ display: "flex", flexDirection: "column", gap: 4, alignItems: "flex-start", maxWidth: 320 }}>
               <button className={`inv-btn ${g.possible ? "inv-btn-gold" : "inv-btn-out"}`} disabled={occupe || !g.possible} onClick={() => surGeste(g)}>{g.libelle}</button>
               {g.possible && g.confirmationRequise && <span style={{ fontSize: 12, color: ORANGE }}>Vous avez préparé cette version : la valider vous-même sera tracé dans le journal.</span>}
               {!g.possible && <span style={{ fontSize: 12, color: T.textMuted }}>{g.raisons.join(" ")}</span>}
@@ -265,8 +297,11 @@ export default function DetailOpportunite({ id, profil, T, onClose, onChange }) 
               </div>
             </>
           )}
-          <button className="inv-btn inv-btn-gold" style={{ marginTop: 12 }} disabled={occupe} onClick={sauverPostes}>Enregistrer et recalculer</button>
-          {donneesTravail?.manquants?.length > 0 && <div style={{ fontSize: 12, color: T.textMuted, marginTop: 8 }}>Encore à compléter : {donneesTravail.manquants.map((m) => m.libelle).join(", ")}.</div>}
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 12 }}>
+            <button className="inv-btn inv-btn-gold" disabled={occupe} onClick={sauverPostes}>Enregistrer et recalculer</button>
+            {repriseOk && <button className="inv-btn inv-btn-out" disabled={occupe} onClick={reprise}>{LIBELLE_REPRISE}</button>}
+          </div>
+          {donneesTravail?.manquants?.length > 0 && <div style={{ fontSize: 12, color: T.textMuted, marginTop: 8 }}>Encore à compléter : {donneesTravail.manquants.map((m) => m.libelle).join(", ")}.{lotsManquants ? ` ${MESSAGE_LOTS_MANQUANTS}` : ""}</div>}
         </Section>
       )}
 

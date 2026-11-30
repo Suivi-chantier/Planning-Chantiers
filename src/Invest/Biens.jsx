@@ -1342,6 +1342,8 @@ function StockBiens({ profil, T=THEMES_INV.dark, initialFilter, peutOpportunites
   const [biens, setBiens]       = useState([]);
   const [loading, setLoading]   = useState(true);
   const [ficheId, setFicheId]   = useState(null);
+  // Ouverture directe d'un onglet de la fiche (ex. Simulateur depuis une opportunité).
+  const [ouvertureFiche, setOuvertureFiche] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [filtreStatut, setFiltreStatut] = useState("");
   const [filtreVille, setFiltreVille]   = useState("");
@@ -1367,7 +1369,10 @@ function StockBiens({ profil, T=THEMES_INV.dark, initialFilter, peutOpportunites
     if (!initialFilter) return;
     const cible = readNavTarget(initialFilter);
 
-    if (cible.action === "open" && cible.id) { setFicheId(cible.id); return; }
+    if (cible.action === "open" && cible.id) {
+      setOuvertureFiche(initialFilter.onglet ? { onglet: initialFilter.onglet, simulationId: initialFilter.simulationId || null, ts: initialFilter._ts || Date.now() } : null);
+      setFicheId(cible.id); return;
+    }
 
     setFiltreStatut(""); setFiltreVille(""); setFiltreAgentImmobilier(""); setSpecialFilter(""); setSearch("");
     if (cible.key === "statut") setFiltreStatut(cible.value || "");
@@ -1429,7 +1434,7 @@ function StockBiens({ profil, T=THEMES_INV.dark, initialFilter, peutOpportunites
     );
   }
 
-  if (ficheId) return <FicheBien id={ficheId} profil={profil} T={T} peutOpportunites={peutOpportunites} onNavigate={onNavigate} onRetour={() => { setFicheId(null); charger(); }} />;
+  if (ficheId) return <FicheBien key={`${ficheId}-${ouvertureFiche?.ts || 0}`} ongletInitial={ouvertureFiche?.onglet || null} simulationInitiale={ouvertureFiche?.simulationId || null} id={ficheId} profil={profil} T={T} peutOpportunites={peutOpportunites} onNavigate={onNavigate} onRetour={() => { setFicheId(null); charger(); }} />;
 
   return (
     <div style={{ padding:`${SPACING.xl}px ${SPACING.xl+4}px`, maxWidth:1500, margin:"0 auto" }}>
@@ -4501,7 +4506,7 @@ function DossierPresentationInvestisseurCard({ bien, T = THEMES_INV.dark, onSave
 }
 
 
-function FicheBien({ id, profil, onRetour, T=THEMES_INV.dark, peutOpportunites=false, onNavigate=null }) {
+function FicheBien({ id, profil, onRetour, T=THEMES_INV.dark, peutOpportunites=false, onNavigate=null, ongletInitial=null, simulationInitiale=null }) {
   const [bien, setBien]       = useState(null);
   const [props, setProps]     = useState([]);
   // Dossiers d'urbanisme rattachés à ce bien. La colonne bien_id et son index
@@ -4526,10 +4531,10 @@ function FicheBien({ id, profil, onRetour, T=THEMES_INV.dark, peutOpportunites=f
   }, [newProp, id]);
   const [geolocatingBien, setGeolocatingBien] = useState(false);
   const [geoMessageBien, setGeoMessageBien] = useState("");
-  const [ficheTab, setFicheTab] = useState("fiche");
+  const [ficheTab, setFicheTab] = useState(["fiche","terrain","simulateur","dossier"].includes(ongletInitial) ? ongletInitial : "fiche");
   const ficheVisiteRef = useRef(null);
   const [visiteSaveState, setVisiteSaveState] = useState({ saving:false, saved:false });
-  const [selectedSimulationId, setSelectedSimulationId] = useState("");
+  const [selectedSimulationId, setSelectedSimulationId] = useState(simulationInitiale || "");
   const [showCreerOpp, setShowCreerOpp] = useState(false);
   const [oppRafraichir, setOppRafraichir] = useState(0);
 
@@ -4874,6 +4879,8 @@ function FicheBien({ id, profil, onRetour, T=THEMES_INV.dark, peutOpportunites=f
     onRetour();
   };
 
+  // Depuis une opportunité : ouvre l'onglet Simulateur sur la simulation source.
+  const ouvrirSimulateurDepuisOpp = (simId) => { if (simId) setSelectedSimulationId(simId); setShowCreerOpp(false); setFicheTab("simulateur"); };
   const changerOngletFiche = async (key) => {
     setFicheTab(key);
   };
@@ -5209,7 +5216,7 @@ function FicheBien({ id, profil, onRetour, T=THEMES_INV.dark, peutOpportunites=f
             <ClientsAssociesCard />
             <UrbanismeCard />
             <EtatsDesLieuxCard />
-            {peutOpportunites && <OpportunitesDuBien bienId={id} T={T} profil={profil} rafraichir={oppRafraichir} onOuvrirPage={onNavigate ? () => onNavigate("opportunites") : null} />}
+            {peutOpportunites && <OpportunitesDuBien bienId={id} T={T} profil={profil} rafraichir={oppRafraichir} onOuvrirPage={onNavigate ? () => onNavigate("opportunites") : null} onOuvrirSimulateur={ouvrirSimulateurDepuisOpp} />}
 
             <div className="inv-card">
               <div className="inv-card-hd gold"><span style={{display:"inline-flex",alignItems:"center",gap:6}}><Icon as={Sparkles} size={13}/>Actions rapides</span></div>
@@ -5231,7 +5238,7 @@ function FicheBien({ id, profil, onRetour, T=THEMES_INV.dark, peutOpportunites=f
         </div>
       )}
 
-      {showCreerOpp && <CreerOpportunite bien={bien} profil={profil} T={T} onClose={() => setShowCreerOpp(false)} onCree={() => { setShowCreerOpp(false); setOppRafraichir(n => n + 1); }} />}
+      {showCreerOpp && <CreerOpportunite bien={bien} profil={profil} T={T} onOuvrirSimulateur={ouvrirSimulateurDepuisOpp} onClose={() => setShowCreerOpp(false)} onCree={() => { setShowCreerOpp(false); setOppRafraichir(n => n + 1); }} />}
 
       {showEdit && <FormulaireBien bien={bien} profil={profil} T={T} onSave={() => { setShowEdit(false); charger(); }} onClose={() => setShowEdit(false)} />}
 

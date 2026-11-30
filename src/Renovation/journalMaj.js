@@ -32,6 +32,14 @@ export const JOURNAL_MAJ = [
   },
   {
     date: "2026-11-30",
+    type: "amelioration",
+    titre: "Invest : opportunités, logements et loyers manquants, reprise des chiffres de la simulation",
+    pages: [{ id: "opportunites", label: "Opportunités" }, { id: "biens", label: "Biens" }],
+    quoi: "Quand la simulation d'un bien n'a pas de logement ou de loyer, l'opportunité l'explique clairement et propose d'ouvrir la simulation. Après correction dans le Simulateur, un bouton reprend les chiffres de la simulation sans effacer ce qui a été complété à la main. Les boutons d'action de la fiche sont désormais alignés sur une ligne.",
+    comment: "Fiche d'une opportunité (ou écran de création) : « Ouvrir la simulation dans le Simulateur » ouvre le bien sur la simulation source. Une fois les logements et loyers saisis et la simulation enregistrée, rouvrir l'opportunité et cliquer « Reprendre les chiffres de la simulation » (brouillon seulement ; une version validée passe par « Préparer une nouvelle version »).",
+  },
+  {
+    date: "2026-11-30",
     type: "nouveaute",
     titre: "Invest : valider une opportunité, suivre son statut et détecter les changements du bien",
     pages: [{ id: "opportunites", label: "Opportunités" }, { id: "biens", label: "Biens" }],

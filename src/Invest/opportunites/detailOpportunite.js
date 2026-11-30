@@ -6,6 +6,7 @@ import { simulationsDuBien, construireSource, completerDonnees, saisiesBrutesDeV
 import { ecartsSource, majEcartsNecessaire } from "./empreinte.js";
 import { patchTransition, evenementTransition, STATUT_APRES_NOUVELLE_VERSION, peutPreparerNouvelleVersion } from "./transitions.js";
 import { preparerValidation, numeroNouvelleVersion } from "./validation.js";
+import { peutReprendreSource, reprendreDepuisSource } from "./repriseSource.js";
 
 export const STATUTS_TEXTES_MODIFIABLES = ["a_preparer", "en_preparation", "en_attente_validation"];
 export const STATUTS_BROUILLON_MODIFIABLE = ["a_preparer", "en_preparation"];
@@ -128,4 +129,21 @@ export async function validerVersion(supabase, detail, brouillon, utilisateur, c
   await evenement(supabase, opp.id, "validation", { version: brouillon.numero, valide_jusquau: prep.version.valide_jusquau, empreinte: prep.version.empreinte_source }, utilisateur.id);
   if (prep.parPreparateur) await evenement(supabase, opp.id, "validation_par_preparateur", { version: brouillon.numero }, utilisateur.id);
   return { ok: true };
+}
+
+/**
+ * Brouillon uniquement : relit le bien et la simulation source actuels, recalcule
+ * les données en conservant les postes complétés à la main, écrit l'événement
+ * « reprise_source ». Une version validée est refusée (voir « Préparer une
+ * nouvelle version »). Renvoie { ok, avertissements } ou { ok: false, erreur }.
+ */
+export async function reprendreSource(supabase, detail, brouillon, auteurId) {
+  const { opp, bien, simulation } = detail;
+  const p = peutReprendreSource({ version: brouillon, simulation, statut: opp.statut });
+  if (!p.ok) return { ok: false, erreur: p.raison };
+  const r = reprendreDepuisSource({ donnees: brouillon.donnees, bien, simulation, strategie: opp.strategie });
+  const { error } = await supabase.from("invest_opportunite_versions").update({ donnees: r.donnees }).eq("id", brouillon.id);
+  if (error) return { ok: false, erreur: msg(error) };
+  await evenement(supabase, opp.id, "reprise_source", { version: brouillon.numero, postes_conserves: r.conserves.length }, auteurId);
+  return { ok: true, avertissements: r.avertissements, conserves: r.conserves.length };
 }
