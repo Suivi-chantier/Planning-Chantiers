@@ -158,7 +158,7 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
 | 4c | Refonte esthétique de la fiche client du Simulateur selon la charte du groupe ; base réutilisable pour les supports de la phase 3 | en ligne | auto | aperçu validé par Matthieu ; contrôle `verif-invest-fiche-client` vert | #334 |
 | 5 | Tables `invest_opportunites`, `_versions` et journal, policies, page dans `access.js` | en ligne | **arrêt obligatoire (droits)** | PGlite : un compte portail ne lit rien ; une version validée refuse toute modification | #335 |
 | 6 | Liste des opportunités (cartes, tableau, filtres) | en ligne | auto | contrôle `verif-invest-opportunites-liste` (données fictives) ; page affichée en production | #336 |
-| 7 | Bouton dans la fiche bien et pré-remplissage avec la nature de chaque donnée | en cours | auto | contrôle `verif-invest-opportunites-creation` (données fictives) ; création essayée sur un vrai bien par Matthieu | à venir |
+| 7 | Bouton dans la fiche bien et pré-remplissage avec la nature de chaque donnée | en ligne | auto | contrôle `verif-invest-opportunites-creation` vert (données fictives) ; création à essayer par Matthieu sur un vrai bien | #337 |
 | 8 | Transitions, checklist, validation (admin, direction, pas le préparateur), empreinte et écarts | à faire | auto | tests des transitions ; modifier les travaux fait passer en « à actualiser » | |
 | — | **Démonstration fin de phase 2** | à faire | arrêt | | |
 | 9 | Photos retenues copiées dans le bucket `invest-opportunites` | à faire | auto (bucket avec la policy) | | |
@@ -697,7 +697,7 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
   filtres, tri avec valeurs absentes en fin. L'écran lui-même n'a pas été
   essayé sur de vraies données (aucune opportunité n'existe encore).
 
-### Tâche 7 — 30/11/2026 — en cours
+### Tâche 7 — 30/11/2026 — en ligne (#337)
 
 - **Ce qui change.** Dans la fiche d'un bien (colonne de droite), un bouton
   « Créer une opportunité investisseur » et une carte « Opportunités » (liste
