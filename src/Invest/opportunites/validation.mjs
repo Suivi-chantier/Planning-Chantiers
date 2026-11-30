@@ -4,8 +4,11 @@
 // Module PUR : aucun accès Supabase, aucune horloge (l'instant arrive en
 // paramètre, ISO), aucun effet de bord. Façade front : `validation.js`.
 
-import { verifierTransition, validationParPreparateur, ajouterJours, DUREE_VALIDITE_JOURS } from "./transitions.mjs";
+import { verifierTransition, validationParPreparateur, ajouterJours } from "./transitions.mjs";
 import { empreinteChamps, champsSource, ecartsSource } from "./empreinte.mjs";
+import { photosAFiger } from "./photosOpportunite.mjs";
+import { figerPresentation } from "./supports/presentation.mjs";
+import { dureeValiditeJours } from "./supports/reglagesModeles.mjs";
 
 /**
  * Prépare la validation d'une version brouillon : refuse (raisons) ou fournit
@@ -13,8 +16,13 @@ import { empreinteChamps, champsSource, ecartsSource } from "./empreinte.mjs";
  * `valide_jusquau` (+30 jours), `empreinte_source` et `checklist` complète.
  * `donnees.source_champs` est posé s'il manquait (versions anciennes).
  * Refus si la source a bougé depuis la préparation (écarts).
+ *
+ * Tâche 10 (décision de Matthieu du 30/11/2026) : la sélection de photos est
+ * FIGÉE dans la version (`donnees.photos`, copie de `selection.photos`), avec la
+ * configuration de présentation (`donnees.presentation`) et un instantané des
+ * réglages admin. La durée de validité vient des réglages (30 jours par défaut).
  */
-export function preparerValidation({ opportunite, version, bien, simulation, utilisateur, checklist, maintenant, confirmationPreparateur = false }) {
+export function preparerValidation({ opportunite, version, bien, simulation, utilisateur, checklist, maintenant, confirmationPreparateur = false, reglages = null }) {
   const aujourdhui = String(maintenant).slice(0, 10);
   const verif = verifierTransition({ opportunite, version: null, versionATravailler: version, utilisateur, checklist, aujourdhui, confirmationPreparateur }, "validee");
   const raisons = [...verif.raisons];
@@ -22,11 +30,14 @@ export function preparerValidation({ opportunite, version, bien, simulation, uti
   if (ecarts.length) raisons.push("Le bien ou la simulation a changé depuis la préparation de cette version : préparez une nouvelle version.");
   if (raisons.length) return { ok: false, raisons, ecarts };
   const champs = champsSource(bien, simulation);
+  const photos = photosAFiger(opportunite?.selection);
+  const presentation = figerPresentation({ opportunite, donnees: version.donnees, photos, reglages });
+  const duree = dureeValiditeJours(reglages);
   return {
     ok: true, raisons: [], ecarts: [],
     parPreparateur: validationParPreparateur(version, utilisateur),
     version: {
-      donnees: { ...version.donnees, source_champs: champs },
+      donnees: { ...version.donnees, source_champs: champs, photos, presentation },
       empreinte_source: empreinteChamps(champs),
       checklist: checklist.items.map(({ cle, libelle, mode, ok, coche, date, applicable, detail }) => ({
         cle, libelle, mode, ok, ...(coche !== undefined ? { coche } : {}), ...(date ? { date } : {}), ...(applicable === false ? { applicable } : {}),
@@ -35,7 +46,7 @@ export function preparerValidation({ opportunite, version, bien, simulation, uti
       })),
       validee_par: utilisateur.id,
       validee_le: maintenant,
-      valide_jusquau: ajouterJours(aujourdhui, DUREE_VALIDITE_JOURS),
+      valide_jusquau: ajouterJours(aujourdhui, duree),
     },
   };
 }

@@ -13,6 +13,7 @@ import { evaluerChecklist, majCaseManuelle } from "./checklist.js";
 import { texteValeurEcart } from "./empreinte.js";
 import { brouillonEnCours } from "./validation.js";
 import PhotosOpportunite from "./PhotosOpportunite.jsx";
+import EditeurSupports from "./supports/EditeurSupports.jsx";
 import {
   chargerDetail, detecterEcarts, changerStatut, enregistrerTextes, completerBrouillon, enregistrerCases,
   preparerNouvelleVersion, validerVersion, aujourdhui, STATUTS_TEXTES_MODIFIABLES, STATUTS_BROUILLON_MODIFIABLE,
@@ -31,6 +32,7 @@ const LIBELLES_EVENEMENTS = {
 };
 
 LIBELLES_EVENEMENTS.reprise_source = "Chiffres repris de la simulation";
+LIBELLES_EVENEMENTS.presentation = "Configuration des supports enregistrée";
 
 function Section({ T, titre, children, droite }) {
   return (
@@ -59,6 +61,7 @@ export default function DetailOpportunite({ id, profil, T, onClose, onChange, on
   const [postes, setPostes] = useState({});
   const [lots, setLots] = useState({});
   const [textes, setTextes] = useState(null);
+  const [editeurOuvert, setEditeurOuvert] = useState(false);
 
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
@@ -172,7 +175,7 @@ export default function DetailOpportunite({ id, profil, T, onClose, onChange, on
   const champ = { width: "100%", textAlign: "left" };
   const ecarts = Array.isArray(opp.ecarts) ? opp.ecarts : [];
 
-  return Fenetre(T, onClose, (
+  const contenu = Fenetre(T, onClose, (
     <>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "flex-start", marginBottom: 12 }}>
         <div>
@@ -185,7 +188,10 @@ export default function DetailOpportunite({ id, profil, T, onClose, onChange, on
               : brouillon ? ` · brouillon version ${brouillon.numero}, préparé par ${nomDe(brouillon.preparee_par)}` : ""}
           </div>
         </div>
-        <button className="inv-btn inv-btn-out inv-btn-sm" onClick={onClose}>Fermer</button>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "flex-end" }}>
+          <button className="inv-btn inv-btn-gold inv-btn-sm" onClick={() => setEditeurOuvert(true)}>Préparer les supports</button>
+          <button className="inv-btn inv-btn-out inv-btn-sm" onClick={onClose}>Fermer</button>
+        </div>
       </div>
 
       {opp.a_actualiser && (
@@ -341,6 +347,12 @@ export default function DetailOpportunite({ id, profil, T, onClose, onChange, on
       <div style={{ fontSize: 12, color: T.textMuted }}>Rentabilités, marges et cash-flows sont des estimations prévisionnelles non garanties.</div>
     </>
   ));
+  return (
+    <>
+      {contenu}
+      {editeurOuvert && <EditeurSupports T={T} profil={profil} detail={detail} onClose={() => setEditeurOuvert(false)} onChange={() => { charger(); onChangeRef.current?.(); }} />}
+    </>
+  );
 }
 
 function Fenetre(T, onClose, contenu) {

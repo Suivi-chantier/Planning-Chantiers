@@ -7,7 +7,9 @@ import { supabase } from "../../supabase";
 import { useIsMobile } from "../../hooks";
 import { Carte, Pastille, Vide, Discret, Chiffre, dateCourte, ROUGE, ORANGE, BLEU, VERT, GRIS } from "../crm/ui";
 import DetailOpportunite from "./DetailOpportunite";
-import { photoPrincipale } from "./photosOpportunite.js";
+import ReglagesModeles from "./supports/ReglagesModeles.jsx";
+import { estAdmin } from "./transitions.js";
+import { photoPrincipaleAffichee } from "./photosOpportunite.js";
 import { urlsSignees } from "./photosSupabase.js";
 import {
   STATUTS, STRATEGIES, A_CONFIRMER, NON_DISPONIBLE, libelleStatut, libelleStrategie,
@@ -127,6 +129,7 @@ export default function Opportunites({ T, profil, onNavigate = null }) {
   const [tri, setTri] = useState({ colonne: "majLe", sens: "desc" });
   const [filtresOuverts, setFiltresOuverts] = useState(false);
   const [ouverte, setOuverte] = useState(null);
+  const [reglagesOuverts, setReglagesOuverts] = useState(false);
 
   const charger = useCallback(async () => {
     setErreur("");
@@ -144,7 +147,7 @@ export default function Opportunites({ T, profil, onNavigate = null }) {
     const versions = new Map((versionsR.data || []).map((v) => [v.id, v]));
     const users = new Map((usersR.data || []).map((u) => [u.id, u]));
     // Photo principale de la sélection : liens signés (bucket privé), en un seul appel.
-    const urlsSelection = await urlsSignees(supabase, liste.map((o) => photoPrincipale(o.selection)?.chemin).filter(Boolean));
+    const urlsSelection = await urlsSignees(supabase, liste.map((o) => photoPrincipaleAffichee(o.selection, versions.get(o.version_courante_id))?.chemin).filter(Boolean));
     // Nombre d'intéressés : la table des intérêts n'existe pas encore (tâche 14) → null, affiché « — ».
     setLignes(liste.map((o) => ligneOpportunite(o, {
       bien: biens.get(o.bien_id), version: versions.get(o.version_courante_id), consultant: users.get(o.consultant_id), nbInteresses: null, urlsSelection,
@@ -177,11 +180,15 @@ export default function Opportunites({ T, profil, onNavigate = null }) {
             {lignes ? `${visibles.length} opportunité${visibles.length > 1 ? "s" : ""} affichée${visibles.length > 1 ? "s" : ""} sur ${lignes.length}` : "Chargement…"}
           </Discret>
         </div>
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+        {estAdmin(profil?.role) && <button style={bouton(reglagesOuverts)} aria-pressed={reglagesOuverts} onClick={() => setReglagesOuverts((o) => !o)}>Réglages des modèles</button>}
         <div role="group" aria-label="Affichage" style={{ display: "flex", gap: 6 }}>
           <button style={bouton(vue === "cartes")} aria-pressed={vue === "cartes"} onClick={() => choisirVue("cartes")}>Cartes</button>
           <button style={bouton(vue === "tableau")} aria-pressed={vue === "tableau"} onClick={() => choisirVue("tableau")}>Tableau</button>
         </div>
+        </div>
       </div>
+      {reglagesOuverts && estAdmin(profil?.role) && <ReglagesModeles T={T} onClose={() => setReglagesOuverts(false)} />}
 
       {erreur && <div role="alert" style={{ color: ROUGE, fontWeight: 700, fontSize: 13.5, marginBottom: 14 }}>Impossible de lire les opportunités : {erreur}</div>}
 

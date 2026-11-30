@@ -22,7 +22,7 @@
 // nature est « a_confirmer » est « à confirmer ».
 
 import { FORMAT_DONNEES } from "./sourceOpportunite.mjs";
-import { photoPrincipale } from "./photosOpportunite.mjs";
+import { photoPrincipaleAffichee } from "./photosOpportunite.mjs";
 
 export const A_CONFIRMER = "à confirmer";
 export const NON_DISPONIBLE = "—";
@@ -143,7 +143,8 @@ export const texteInteresses = (n) => (n == null ? NON_DISPONIBLE : String(n));
  */
 export function ligneOpportunite(opp, { bien = null, version = null, consultant = null, nbInteresses = null, urlsSelection = {} } = {}) {
   const c = chiffresOpportunite(opp, version);
-  const cheminPhoto = photoPrincipale(opp?.selection)?.chemin || null;
+  // Photos figées de la version validée en priorité (tâche 10), sinon la sélection courante.
+  const cheminPhoto = photoPrincipaleAffichee(opp?.selection, version)?.chemin || null;
   return {
     id: opp.id,
     reference: opp.reference,

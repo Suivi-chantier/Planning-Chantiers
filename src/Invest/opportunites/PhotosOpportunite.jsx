@@ -98,7 +98,7 @@ export default function PhotosOpportunite({ T, opp, bien, modifiable, auteurId, 
                   <button className="inv-btn inv-btn-out inv-btn-sm" style={bouton} disabled={occupe || i === 0} aria-label="Monter" onClick={() => modifier(deplacerPhoto(photos, p.chemin, -1))}>↑</button>
                   <button className="inv-btn inv-btn-out inv-btn-sm" style={bouton} disabled={occupe || i === photos.length - 1} aria-label="Descendre" onClick={() => modifier(deplacerPhoto(photos, p.chemin, 1))}>↓</button>
                   <button className="inv-btn inv-btn-out inv-btn-sm" disabled={occupe || p.principale} onClick={() => modifier(designerPrincipale(photos, p.chemin))}>Photo principale</button>
-                  <button className="inv-btn inv-btn-out inv-btn-sm" disabled={occupe} onClick={() => { if (window.confirm("Retirer cette photo de la sélection ? Sa copie sera supprimée (l'original du bien n'est pas touché).")) modifier(retirerPhoto(photos, p.chemin)); }}>Retirer</button>
+                  <button className="inv-btn inv-btn-out inv-btn-sm" disabled={occupe} onClick={() => { if (window.confirm("Retirer cette photo de la sélection ? Sa copie sera supprimée, sauf si une version validée l'utilise (l'original du bien n'est jamais touché).")) modifier(retirerPhoto(photos, p.chemin)); }}>Retirer</button>
                 </div>
               )}
             </div>
