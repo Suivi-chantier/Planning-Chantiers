@@ -4,10 +4,12 @@
 // Module PUR : aucun accès Supabase, aucune horloge (la date du jour arrive en
 // paramètre), aucun effet de bord. Façade front : `checklist.js`.
 //
-// Neuf points. Six se contrôlent seuls (données financières, postes
-// optionnels, hypothèses locatives, risques, confidentialité), trois sont des
-// cases cochées à la main (photos choisies, droits des photos, disponibilité
-// vérifiée, cette dernière avec sa date : valable moins de 7 jours).
+// Huit points. Sept se contrôlent seuls : données financières, postes
+// optionnels, hypothèses locatives, risques, confidentialité et, depuis la
+// tâche 9, « photos sélectionnées » et « droits vérifiés », lus dans
+// `invest_opportunites.selection.photos` (photosOpportunite.mjs). Un seul reste
+// une case cochée à la main : disponibilité vérifiée, avec sa date (valable
+// moins de 7 jours).
 // Les cases manuelles sont gardées dans `invest_opportunite_versions.checklist`
 // de la version brouillon : [{ cle, coche, date }]. À la validation, la
 // checklist complète évaluée y est figée.
@@ -18,12 +20,11 @@
 import { postesASaisir } from "./sourceOpportunite.mjs";
 import { POSTES_COMPLEMENTAIRES } from "../calcul/calculOpportunite.mjs";
 import { joursEntre } from "./transitions.mjs";
+import { evaluerPhotos } from "./photosOpportunite.mjs";
 
 export const DELAI_DISPONIBILITE_JOURS = 7;
 
 export const ITEMS_MANUELS = Object.freeze([
-  { cle: "photos_selectionnees", libelle: "Photos sélectionnées" },
-  { cle: "droits_photos", libelle: "Droits sur les photos vérifiés" },
   { cle: "disponibilite_verifiee", libelle: `Disponibilité du bien vérifiée depuis moins de ${DELAI_DISPONIBILITE_JOURS} jours`, datee: true },
 ]);
 
@@ -112,7 +113,7 @@ function itemManuel(def, manuel, aujourdhui) {
 
 /**
  * Évalue la checklist d'une version brouillon.
- * Entrées : `donnees` (version), `opportunite`, `bien` (pour la confidentialité),
+ * Entrées : `donnees` (version), `opportunite` (avec sa `selection` de photos), `bien` (pour la confidentialité),
  * `manuel` (cases cochées), `aujourdhui` (AAAA-MM-JJ).
  * Sortie : { items: [{ cle, libelle, mode, ok, detail }], complete, manquants: [libellés] }.
  */
@@ -141,6 +142,9 @@ export function evaluerChecklist({ donnees, opportunite, bien, manuel = [], aujo
     cle: "confidentialite", libelle: "Aucune donnée confidentielle dans les textes", mode: "auto",
     ok: conf.length === 0, detail: conf.length ? conf.map((c) => `${c.motif} (${c.lieu})`).join(" ; ") : null, trouvees: conf,
   });
+  const photos = evaluerPhotos(opportunite?.selection);
+  items.push({ cle: "photos_selectionnees", libelle: "Photos sélectionnées (au moins une, dont une principale)", mode: "auto", ok: photos.selectionnees.ok, detail: photos.selectionnees.detail });
+  items.push({ cle: "droits_photos", libelle: "Droits de diffusion vérifiés, origine notée, pour chaque photo", mode: "auto", ok: photos.droits.ok, detail: photos.droits.detail });
   for (const def of ITEMS_MANUELS) items.push(itemManuel(def, manuel, aujourdhui));
   const manquants = items.filter((i) => !i.ok).map((i) => i.libelle);
   return { items, complete: manquants.length === 0, manquants };

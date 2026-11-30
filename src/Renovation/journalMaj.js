@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-11-30",
+    type: "nouveaute",
+    titre: "Invest : choisir les photos d'une opportunité et vérifier les droits de diffusion",
+    pages: [{ id: "opportunites", label: "Opportunités" }],
+    quoi: "Chaque opportunité garde ses propres photos, copiées à partir de celles du bien : l'original du bien n'est jamais touché, et rien n'est visible hors de l'application. Le dossier ne peut être validé que si les photos sont choisies et leurs droits de diffusion vérifiés.",
+    comment: "Dans la fiche d'une opportunité, section « Photos » : « Choisir parmi les photos du bien » (photos et plans du dossier investisseur, fichiers du bien), puis monter ou descendre, désigner la photo principale, cocher « droits de diffusion vérifiés » et noter l'origine (propre, agence, autre). La photo principale apparaît aussi dans la liste des opportunités. Les deux points correspondants de la checklist se cochent tout seuls.",
+  },
+  {
+    date: "2026-11-30",
     type: "amelioration",
     titre: "Invest : l'administrateur peut valider une opportunité qu'il a lui-même préparée",
     pages: [{ id: "opportunites", label: "Opportunités" }],

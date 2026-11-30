@@ -41,10 +41,11 @@ const JOUR = "2026-12-01", INSTANT = "2026-12-01T10:00:00.000Z";
 const opp = (patch = {}) => ({
   id: "opp-1", statut: "en_attente_validation", strategie: "locatif", titre: "Immeuble de rapport", accroche: "Deux T2 près de la gare",
   description: "Deux appartements loués.", points_forts: ["Proche de la gare"], risques: ["Vacance possible"], secteur_public: "Exempleville",
-  a_actualiser: false, ecarts: [], statut_avant_suspension: null, ...patch,
+  a_actualiser: false, ecarts: [], statut_avant_suspension: null,
+  selection: { photos: [{ chemin: "o/a.jpg", ordre: 1, principale: true, droits_verifies: true, origine: "propre" }] }, ...patch,
 });
 const casesOk = [
-  { cle: "photos_selectionnees", coche: true }, { cle: "droits_photos", coche: true }, { cle: "disponibilite_verifiee", coche: true, date: ajouterJours(JOUR, -2) },
+  { cle: "disponibilite_verifiee", coche: true, date: ajouterJours(JOUR, -2) },
 ];
 const brouillon = (donnees, patch = {}) => ({ id: "v1", numero: 1, donnees, preparee_par: "u-prep", validee_le: null, checklist: casesOk, ...patch });
 const admin = { id: "u-admin", role: "admin" };
@@ -101,7 +102,7 @@ test("2b. chaque point de la checklist bloque quand il manque", () => {
   assert.equal(evalCl(sansFin.donnees).items.find((i) => i.cle === "donnees_financieres").ok, false);
   assert.equal(evalCl(s.donnees, opp({ risques: [] })).items.find((i) => i.cle === "risques").ok, false);
   assert.equal(evalCl(s.donnees, opp(), []).complete, false);
-  assert.equal(evalCl(s.donnees, opp(), casesOk.filter((c) => c.cle !== "droits_photos")).items.find((i) => i.cle === "droits_photos").ok, false);
+  assert.equal(evalCl(s.donnees, opp({ selection: {} })).items.find((i) => i.cle === "droits_photos").ok, false);
   const sansLoyer = construireSource({ bien, simulation: { ...simulation(), donnees: { ...simDonnees, lots: [{ type: "T2", loyer: 0 }] } }, strategie: "locatif", saisies: POSTES });
   assert.equal(evalCl(sansLoyer.donnees).items.find((i) => i.cle === "hypotheses_locatives").ok, false);
   const ar = source("achat_revente", { ...POSTES, prixRevente: "300000", dureeMois: "12" });

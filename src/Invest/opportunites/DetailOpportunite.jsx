@@ -12,6 +12,7 @@ import { gestesDisponibles, peutPreparerNouvelleVersion, versionValidee, version
 import { evaluerChecklist, majCaseManuelle } from "./checklist.js";
 import { texteValeurEcart } from "./empreinte.js";
 import { brouillonEnCours } from "./validation.js";
+import PhotosOpportunite from "./PhotosOpportunite.jsx";
 import {
   chargerDetail, detecterEcarts, changerStatut, enregistrerTextes, completerBrouillon, enregistrerCases,
   preparerNouvelleVersion, validerVersion, aujourdhui, STATUTS_TEXTES_MODIFIABLES, STATUTS_BROUILLON_MODIFIABLE,
@@ -24,7 +25,7 @@ const labelSt = (T) => ({ fontSize: 11, fontWeight: 700, color: T.textMuted, dis
 
 const LIBELLES_EVENEMENTS = {
   creation: "Création", statut: "Changement de statut", suspension: "Suspension", reprise: "Reprise", ecart_detecte: "Écart détecté sur le bien",
-  nouvelle_version: "Nouvelle version préparée", validation: "Version validée", validation_par_preparateur: "Validation par le préparateur", completion: "Postes complétés", textes: "Textes modifiés",
+  nouvelle_version: "Nouvelle version préparée", validation: "Version validée", validation_par_preparateur: "Validation par le préparateur", completion: "Postes complétés", textes: "Textes modifiés", photos: "Photos modifiées",
 };
 
 function Section({ T, titre, children, droite }) {
@@ -211,6 +212,8 @@ export default function DetailOpportunite({ id, profil, T, onClose, onChange }) 
         </div>
         {!peutValider(profil?.role) && <div style={{ fontSize: 12, color: T.textMuted, marginTop: 8 }}>La validation est réservée à l'administrateur et à la direction. La direction ne valide jamais une version qu'elle a préparée ; un administrateur le peut, avec confirmation et trace dans le journal.</div>}
       </Section>
+
+      <PhotosOpportunite T={T} opp={opp} bien={bien} modifiable={textesModifiables} auteurId={profil?.id} onChange={() => { charger(); onChangeRef.current?.(); }} />
 
       <Section T={T} titre="Checklist de validation" droite={evaluation && <span style={{ fontSize: 12, fontWeight: 800, color: evaluation.complete ? VERT : ROUGE }}>{evaluation.complete ? "Complète" : `${evaluation.manquants.length} point(s) à traiter`}</span>}>
         {!evaluation ? <div style={{ fontSize: 13, color: T.textMuted }}>Aucune version.</div> : (

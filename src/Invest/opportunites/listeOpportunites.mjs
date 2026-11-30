@@ -22,6 +22,7 @@
 // nature est « a_confirmer » est « à confirmer ».
 
 import { FORMAT_DONNEES } from "./sourceOpportunite.mjs";
+import { photoPrincipale } from "./photosOpportunite.mjs";
 
 export const A_CONFIRMER = "à confirmer";
 export const NON_DISPONIBLE = "—";
@@ -140,8 +141,9 @@ export const texteInteresses = (n) => (n == null ? NON_DISPONIBLE : String(n));
  * Assemble une ligne à partir des données lues : opportunité, bien lié,
  * versions, consultants, nombre d'intérêts (null = pas disponible).
  */
-export function ligneOpportunite(opp, { bien = null, version = null, consultant = null, nbInteresses = null } = {}) {
+export function ligneOpportunite(opp, { bien = null, version = null, consultant = null, nbInteresses = null, urlsSelection = {} } = {}) {
   const c = chiffresOpportunite(opp, version);
+  const cheminPhoto = photoPrincipale(opp?.selection)?.chemin || null;
   return {
     id: opp.id,
     reference: opp.reference,
@@ -149,7 +151,9 @@ export function ligneOpportunite(opp, { bien = null, version = null, consultant 
     statut: opp.statut,
     ville: bien?.ville || null,
     codePostal: bien?.code_postal || null,
-    photo: bien?.photo || null,
+    // Photo principale de la sélection (copie du bucket, lien signé) en priorité ; sinon celle du bien.
+    photo: (cheminPhoto && urlsSelection?.[cheminPhoto]) || bien?.photo || null,
+    photoChemin: cheminPhoto,
     consultantId: opp.consultant_id || null,
     consultant: consultant ? (consultant.nom || consultant.email || null) : null,
     majLe: opp.updated_at || opp.created_at || null,

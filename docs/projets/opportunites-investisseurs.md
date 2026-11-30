@@ -160,9 +160,9 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
 | 6 | Liste des opportunités (cartes, tableau, filtres) | en ligne | auto | contrôle `verif-invest-opportunites-liste` (données fictives) ; page affichée en production | #336 |
 | 7 | Bouton dans la fiche bien et pré-remplissage avec la nature de chaque donnée | en ligne | auto | contrôle `verif-invest-opportunites-creation` vert (données fictives) ; création à essayer par Matthieu sur un vrai bien | #337 |
 | 8 | Transitions, checklist, validation (admin, direction, pas le préparateur), empreinte et écarts | en ligne (SQL appliqué par Matthieu, trigger vérifié) | auto + arrêt droits | contrôle `verif-invest-opportunites-validation` (28 contrôles, données fictives) ; modifier les travaux fait passer en « à actualiser » | #338 |
-| 8b | Décision de Matthieu du 30/11/2026 : un admin peut valider sa propre version (confirmation à l'écran + événement `validation_par_preparateur`) ; direction toujours soumise à la règle | en attente de Matthieu (SQL à appliquer, PR non fusionnée, **arrêt obligatoire : règle d'accès**) | auto + arrêt droits | contrôle `verif-invest-opportunites-validation` étendu (admin préparateur OK ; direction, commercial, conseiller refusés) | à renseigner |
-| — | **Démonstration fin de phase 2** | à faire | arrêt | | |
-| 9 | Photos retenues copiées dans le bucket `invest-opportunites` | à faire | auto (bucket avec la policy) | | |
+| 8b | Décision de Matthieu du 30/11/2026 : un admin peut valider sa propre version (confirmation à l'écran + événement `validation_par_preparateur`) ; direction toujours soumise à la règle | en ligne (SQL appliqué par Matthieu, fonction vérifiée sans SECURITY DEFINER, règle présente) | auto + arrêt droits | contrôle `verif-invest-opportunites-validation` étendu (admin préparateur OK ; direction, commercial, conseiller refusés) | #339 |
+| — | **Démonstration fin de phase 2** | non faite, phase 3 lancée à la demande de Matthieu (30/11/2026) | arrêt | Matthieu a demandé de lancer la phase 3 sans retour de démonstration | |
+| 9 | Photos retenues copiées dans le bucket `invest-opportunites` | en attente de Matthieu (SQL de stockage à appliquer, PR non fusionnée, **arrêt obligatoire : policies de stockage**) | auto + arrêt droits | contrôle `verif-invest-opportunites-photos` (bucket privé, policies, aucun accès client ni anonyme, règles de sélection ; données fictives) | à renseigner |
 | 10 | Éditeur, aperçu en direct, réglages admin des modèles | à faire | auto | | |
 | 11 | Fiche une page et mémorandum (impression A4, variante C) | à faire | auto | mémorandum de 4 à 6 pages ; aucune clé interdite | |
 | 12 | Image 1080×1350 (variante A) et texte de publication | à faire | auto | PNG de 1080×1350 exactement | |
@@ -363,6 +363,28 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
   commercial et conseiller ne valident jamais. Mise en œuvre : tâche 8b.
   Rôles admin reconnus par la base (comparaison sans casse, espaces → « _ ») :
   admin, super_admin (donc « Admin » et « Super Admin »).
+
+- **30/11/2026** — Tâche 8b en ligne (#339) : SQL appliqué par Matthieu,
+  vérification faite (fonction sans SECURITY DEFINER, règle présente),
+  migration `20261130180000` enregistrée. Démonstration de fin de phase 2 :
+  non faite, Matthieu a demandé de lancer la phase 3 sans retour de
+  démonstration.
+- **30/11/2026** — Décisions de pilotage (tâche 9) :
+  1. La policy restrictive `profero_collaborateurs_seulement` de `storage.objects`
+     ne couvre que les buckets d'une liste ; elle est donc recréée avec
+     `invest-opportunites` en plus (même nom, même forme, les cinq buckets
+     actuels conservés), avec un garde-fou : si la définition en base n'est pas
+     celle attendue, la migration s'arrête sans rien modifier.
+  2. Les deux points de checklist « photos sélectionnées » et « droits
+     vérifiés » passent de cases à cocher à des contrôles automatiques lus dans
+     la sélection (la checklist garde 8 points). Les anciennes cases cochées de
+     versions brouillon sont ignorées.
+  3. Chaque photo de la sélection porte en plus une clé `source` (la photo
+     d'origine dans le bien) pour ne pas la copier deux fois ; elle ne contient
+     ni adresse ni nom d'agence.
+  4. La sélection est sur l'opportunité, pas sur la version : elle n'est pas
+     figée à la validation. À trancher avant la phase 3 si les supports doivent
+     figer les photos diffusées.
 
 ## Comptes rendus
 
@@ -850,7 +872,7 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
   la migration et son retour arrière, `scripts/verif-invest-opportunites-validation.mjs`,
   son workflow, ce fichier.
 
-### Tâche 8b — 30/11/2026 — en attente de Matthieu (SQL à appliquer, PR non fusionnée)
+### Tâche 8b — 30/11/2026 — en ligne (#339, SQL appliqué par Matthieu)
 
 - **Ce qui change.** Un administrateur peut valider une version qu'il a préparée
   lui-même. L'écran affiche « Vous avez préparé cette version : la valider vous-même
@@ -872,3 +894,56 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
 - Fichiers : `transitions.mjs`, `validation.mjs`, `detailOpportunite.js`,
   `DetailOpportunite.jsx`, `journalMaj.js`, la migration et son retour arrière, le
   script de contrôle et son workflow, ce fichier.
+
+- **Mise à jour du 30/11/2026 : en ligne.** Matthieu a appliqué le SQL ;
+  vérification : fonction sans SECURITY DEFINER, règle présente ; migration
+  `20261130180000` enregistrée.
+
+### Tâche 9 — 30/11/2026 — en attente de Matthieu (SQL de stockage à appliquer, PR non fusionnée)
+
+- **Ce qui change pour les utilisateurs.** Dans la fiche d'une opportunité, une
+  section « Photos » : choisir parmi les photos et plans du bien (dossier
+  investisseur et fichiers du bien), les ordonner, désigner la photo
+  principale, cocher « droits de diffusion vérifiés » photo par photo et noter
+  l'origine (propre, agence, autre). À la sélection, la photo est copiée,
+  réduite à 2000 pixels au plus en JPEG, dans un espace de stockage privé
+  propre à l'opportunité ; l'original du bien n'est jamais touché. Affichage
+  par liens temporaires. La checklist lit cette sélection (photos choisies avec
+  une principale ; droits vérifiés et origine notée pour chaque photo). La
+  liste des opportunités affiche la photo principale de la sélection en
+  priorité, sinon celle du bien. Retirer une photo supprime sa copie.
+- **Qui voit quoi.** Aucune page nouvelle, `src/access.js` inchangé. Les rôles
+  qui ont la page Opportunités (admin, direction, commercial, conseiller) lisent
+  et écrivent ces photos ; un compte client du portail et tout accès anonyme
+  n'ont rien.
+- **Stockage (arrêt obligatoire : policies de stockage).**
+  - SQL à appliquer par Matthieu : `supabase/migrations/20261130190000_invest_opportunites_bucket.sql`.
+  - Ce qu'il fait : crée l'espace privé `invest-opportunites` (5 Mo par fichier,
+    JPEG), l'ajoute à la règle « réservé aux collaborateurs », et donne
+    lecture / ajout / modification / suppression aux seuls comptes ayant le
+    droit sur « opportunités ». Aucune lecture anonyme ; aucune fonction
+    SECURITY DEFINER ; aucune donnée touchée. Retour arrière :
+    `sql/202611_invest_opportunites_bucket_rollback.sql` (ne supprime le bucket
+    que s'il est vide).
+  - Vérification après application :
+    `select id, public from storage.buckets where id = 'invest-opportunites';`
+    (1 ligne, `public` = false) puis
+    `select count(*) from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname like 'invest_opportunites_photos_%';`
+    (4) et
+    `select permissive from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname = 'profero_collaborateurs_seulement';`
+    (RESTRICTIVE).
+  - Enregistrement : `insert into supabase_migrations.schema_migrations (version, name) values ('20261130190000', 'invest_opportunites_bucket') on conflict (version) do nothing;`
+- **Vérifié (sur GitHub, exemple issu des tests, données fictives).** Contrôle
+  `verif-invest-opportunites-photos` : photos proposées, ordre, principale
+  unique, droits et origine, plafond de 20 photos, chemins et dimensions,
+  checklist, photo de la liste, et sur base PostgreSQL de test : bucket privé,
+  policy restrictive sur les six buckets, quatre policies limitées au bucket,
+  accès refusé au client du portail, au jeton falsifié, au compte inconnu et à
+  l'anonyme, garde-fou et retour arrière. Le contrôle des tâches 8 est adapté
+  (la checklist lit la sélection). L'écran, la copie réelle et les liens
+  signés n'ont pas été essayés sur de vraies données.
+- Fichiers : `photosOpportunite.mjs` (+ façade), `photosSupabase.js`,
+  `PhotosOpportunite.jsx`, `checklist.mjs`, `listeOpportunites.mjs`,
+  `Opportunites.jsx`, `DetailOpportunite.jsx`, `journalMaj.js`, la migration et
+  son retour arrière, le script de contrôle, son workflow, le script des
+  tâches 8, ce fichier.
