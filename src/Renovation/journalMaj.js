@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-11-30",
+    type: "amelioration",
+    titre: "Invest : l'administrateur peut valider une opportunité qu'il a lui-même préparée",
+    pages: [{ id: "opportunites", label: "Opportunités" }],
+    quoi: "Quand l'administrateur est la seule personne à préparer et à valider, il n'est plus bloqué. La direction, elle, ne valide toujours pas ce qu'elle a préparé ; le commercial et le conseiller ne valident jamais.",
+    comment: "Dans la fiche d'une opportunité, le bouton « Valider » affiche un rappel et demande une confirmation : la validation par le préparateur est notée dans le journal de l'opportunité (« Validation par le préparateur »).",
+  },
+  {
+    date: "2026-11-30",
     type: "nouveaute",
     titre: "Invest : valider une opportunité, suivre son statut et détecter les changements du bien",
     pages: [{ id: "opportunites", label: "Opportunités" }, { id: "biens", label: "Biens" }],

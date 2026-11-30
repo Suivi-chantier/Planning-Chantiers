@@ -8,7 +8,7 @@
 import assert from "node:assert/strict";
 import {
   TRANSITIONS, STATUTS, transitionAutorisee, verifierTransition, gestesDisponibles, patchTransition, peutValider,
-  versionExpiree, ajouterJours, joursEntre, peutPreparerNouvelleVersion, DUREE_VALIDITE_JOURS,
+  versionExpiree, ajouterJours, joursEntre, peutPreparerNouvelleVersion, DUREE_VALIDITE_JOURS, validationParPreparateur,
 } from "../src/Invest/opportunites/transitions.mjs";
 import { evaluerChecklist, controlerConfidentialite, majCaseManuelle, postesOptionnelsManquants } from "../src/Invest/opportunites/checklist.mjs";
 import {
@@ -149,10 +149,30 @@ test("3. seuls admin et direction valident (commercial, conseiller, ouvrier refu
   assert.equal(preparerValidation(ctxValidation({ id: "u-x", role: "direction" })).ok, true);
   assert.equal(preparerValidation(ctxValidation(admin)).ok, true);
 });
-test("3b. le préparateur ne valide pas sa propre version, même admin", () => {
-  const r = preparerValidation(ctxValidation({ id: "u-prep", role: "admin" }));
-  assert.equal(r.ok, false);
-  assert.ok(r.raisons.some((x) => /préparé/.test(x)));
+test("3b. tâche 8b : le préparateur admin valide sa version avec confirmation ; direction, commercial, conseiller refusés", () => {
+  // sans confirmation : refusé avec une raison explicite
+  const sans = preparerValidation(ctxValidation({ id: "u-prep", role: "admin" }));
+  assert.equal(sans.ok, false);
+  assert.ok(sans.raisons.some((x) => /confirmez/.test(x)));
+  // avec confirmation : accepté, signalé « par le préparateur »
+  const avec = preparerValidation({ ...ctxValidation({ id: "u-prep", role: "admin" }), confirmationPreparateur: true });
+  assert.equal(avec.ok, true);
+  assert.equal(avec.parPreparateur, true);
+  assert.equal(preparerValidation({ ...ctxValidation({ id: "u-prep", role: "Super Admin" }), confirmationPreparateur: true }).ok, true);
+  // un autre admin : pas de trace « par le préparateur »
+  assert.equal(preparerValidation(ctxValidation(admin)).parPreparateur, false);
+  // direction préparatrice : refusée même avec confirmation
+  const dir = preparerValidation({ ...ctxValidation({ id: "u-prep", role: "direction" }), confirmationPreparateur: true });
+  assert.equal(dir.ok, false); assert.ok(dir.raisons.some((x) => /préparé/.test(x)));
+  // commercial et conseiller préparateurs : refusés
+  for (const role of ["commercial", "conseiller"]) assert.equal(preparerValidation({ ...ctxValidation({ id: "u-prep", role }), confirmationPreparateur: true }).ok, false, role);
+  assert.equal(validationParPreparateur(brouillon({}), { id: "u-prep", role: "direction" }), false);
+  // à l'écran : le geste est possible pour l'admin préparateur et demande une confirmation
+  const s = source();
+  const geste = (role) => gestesDisponibles({ opportunite: opp({ statut: "en_attente_validation" }), version: null, versionATravailler: brouillon(s.donnees), utilisateur: { id: "u-prep", role },
+    checklist: evaluerChecklist({ donnees: s.donnees, opportunite: opp(), bien, manuel: casesOk, aujourdhui: JOUR }), aujourdhui: JOUR }).find((x) => x.vers === "validee");
+  assert.equal(geste("admin").possible, true); assert.equal(geste("admin").confirmationRequise, true);
+  assert.equal(geste("direction").possible, false);
 });
 test("3c. checklist incomplète : validation refusée avec la liste", () => {
   const s = source();
@@ -294,6 +314,8 @@ test("6c. nouvelle version : numéro n+1, recalculée depuis la source, saisies 
 const MIG5 = "supabase/migrations/20261130150000_invest_opportunites.sql";
 const MIG8 = "supabase/migrations/20261130170000_invest_opportunites_validation.sql";
 const ROLLBACK8 = "sql/202611_invest_opportunites_validation_rollback.sql";
+const MIG8B = "supabase/migrations/20261130180000_invest_opportunites_autovalidation.sql";
+const ROLLBACK8B = "sql/202611_invest_opportunites_autovalidation_rollback.sql";
 const HELPERS = "sql/202609_invest_securite_01_helpers.sql";
 
 async function pret() {
@@ -308,6 +330,7 @@ async function pret() {
     insert into public.utilisateurs (email, nom, role, actif) values ('direction@test.fr','Direction','direction',true), ('conseiller@test.fr','Conseiller','conseiller',true), ('superadmin@test.fr','Super','Super Admin',true);
     update public.utilisateurs set branches = '["invest"]'::jsonb;`);
   await db.exec(lire(MIG8));
+  await db.exec(lire(MIG8B)); // tâche 8b : admin préparateur autorisé
   return db;
 }
 
@@ -356,15 +379,33 @@ test("7c. base : un commercial ou un conseiller ne peut pas valider", async () =
     assert.equal((await etat(v)).validee_le, null);
   }
 });
-test("7d. base : le préparateur ne valide pas sa propre version, même admin ou direction", async () => {
+test("7d. base (8b) : l'admin valide sa propre version ; direction, commercial, conseiller préparateurs refusés", async () => {
   const { U, J, version, valider, etat } = await scenarioBase();
   const v = await version(1, U.admin);
-  const r = await valider(J.admin, v, U.admin);
+  assert.equal((await valider(J.admin, v, U.admin)).erreur, null, "admin préparateur accepté");
+  assert.ok((await etat(v)).validee_le);
+  const s = await version(2, U.superadmin);
+  assert.equal((await valider(J.superadmin, s, U.superadmin)).erreur, null, "Super Admin préparateur accepté");
+  const w = await version(3, U.direction);
+  const r = await valider(J.direction, w, U.direction);
   assert.ok(r.erreur); assert.match(r.erreur.message, /préparé/);
-  assert.equal((await etat(v)).validee_le, null);
-  const w = await version(2, U.direction);
-  assert.ok((await valider(J.direction, w, U.direction)).erreur);
+  assert.equal((await etat(w)).validee_le, null);
   assert.equal((await valider(J.admin, w, U.admin)).erreur, null, "un autre admin peut valider");
+  const x = await version(4, U.commercial);
+  assert.ok((await valider(J.commercial, x, U.commercial)).erreur, "commercial préparateur refusé");
+  const y = await version(5, U.conseiller);
+  assert.ok((await valider(J.conseiller, y, U.conseiller)).erreur, "conseiller préparateur refusé");
+  assert.equal((await etat(x)).validee_le, null); assert.equal((await etat(y)).validee_le, null);
+});
+test("7d2. base (8b) : la fonction reste sans SECURITY DEFINER, migration rejouable, retour arrière = règle de la tâche 8", async () => {
+  const { db, U, J, version, valider } = await scenarioBase();
+  const { lire } = await import("./lib/banc-invest.mjs");
+  await db.exec(lire(MIG8B));
+  assert.equal((await db.query(`select prosecdef from pg_proc where proname = 'invest_opportunite_version_validation'`)).rows[0].prosecdef, false);
+  await db.exec(lire(ROLLBACK8B));
+  const v = await version(1, U.admin);
+  const r = await valider(J.admin, v, U.admin);
+  assert.ok(r.erreur && /préparé/.test(r.erreur.message), "après retour arrière : le préparateur, même admin, est refusé");
 });
 test("7e. base : le validateur enregistré doit être l'utilisateur connecté", async () => {
   const { U, J, version, valider, sous, db } = await scenarioBase();

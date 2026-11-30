@@ -113,10 +113,10 @@ export async function preparerNouvelleVersion(supabase, detail, utilisateur) {
 }
 
 /** Valide la version brouillon : la fige, remplace l'ancienne, met à jour l'opportunité. */
-export async function validerVersion(supabase, detail, brouillon, utilisateur, checklist) {
+export async function validerVersion(supabase, detail, brouillon, utilisateur, checklist, { confirmationPreparateur = false } = {}) {
   const { opp, versions, bien, simulation } = detail;
   const instant = maintenant();
-  const prep = preparerValidation({ opportunite: opp, version: brouillon, bien, simulation, utilisateur, checklist, maintenant: instant });
+  const prep = preparerValidation({ opportunite: opp, version: brouillon, bien, simulation, utilisateur, checklist, maintenant: instant, confirmationPreparateur });
   if (!prep.ok) return { ok: false, raisons: prep.raisons };
   const { error } = await supabase.from("invest_opportunite_versions").update(prep.version).eq("id", brouillon.id);
   if (error) return { ok: false, raisons: [`La base a refusé la validation : ${msg(error)}`] };
@@ -126,5 +126,6 @@ export async function validerVersion(supabase, detail, brouillon, utilisateur, c
     .update({ ...patchTransition(opp, "validee"), version_courante_id: brouillon.id, a_actualiser: false, ecarts: [] }).eq("id", opp.id);
   if (e2) return { ok: false, raisons: [msg(e2)] };
   await evenement(supabase, opp.id, "validation", { version: brouillon.numero, valide_jusquau: prep.version.valide_jusquau, empreinte: prep.version.empreinte_source }, utilisateur.id);
+  if (prep.parPreparateur) await evenement(supabase, opp.id, "validation_par_preparateur", { version: brouillon.numero }, utilisateur.id);
   return { ok: true };
 }
