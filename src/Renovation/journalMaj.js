@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-11-30",
+    type: "correctif",
+    titre: "Achats : doublons Würth, Partedis et Leroy Merlin retirés, achats Rexel corrigés, bons payés devenus tickets",
+    pages: [{ id: "commandes", label: "Commandes" }, { id: "rapprochement", label: "Rapprochement factures" }],
+    quoi: "Nettoyage des achats déjà saisis, validé par François. Trois achats étaient comptés deux fois dans le coût des chantiers : le ticket Würth 4336038499 (même achat que le BL 8171878885 déjà facturé), le bon de commande Partedis 17832006 (même achat que le BL 12038265) et le bon de commande Leroy Merlin 476145 (saisi TTC, même achat que le ticket 1105426002907). Leurs articles sont retirés : le coût reste porté par le BL ou le ticket. Effet sur les matériaux : MONTILLERS APPT 3 (STUDIO) −163,26 €, TOM & CAMILLE R+2 −327,44 €, FOURMOND 001 −1 670,40 €, FOURMOND 102 −202,50 €. Côté Rexel, l'achat de TOURBOUTON 101 saisi avec le n° de commande 4900-000917429 porte maintenant son vrai n° de BL (383912), et le bon 4900-000915728 est rangé avec son n° de commande. Enfin, 9 bons de commande payés directement, sans BL, ticket ni facture (fenetre24, Le Joly, Gefradis, Chausson, Loxam, Avosdim, Amazon ×2, Sider : 5 176,84 €), deviennent des tickets : ce sont de vrais achats, ils restent dans le coût des chantiers.",
+    comment: "Rien à faire. Les articles du BL Würth 8171878885 sont répartis comme sur le ticket d'origine (MONTILLERS APPT 2, 3 et 4, FOURMOND 001 et 101). Chaque document corrigé porte une note datée du 30/11/2026 qui explique le changement, et tout ce qui a été modifié est sauvegardé pour pouvoir revenir en arrière. Les autres achats ne changent pas ; leur n° de BL est maintenant aussi enregistré sous la forme unique utilisée par le rapprochement des factures. Les 3 bons Zolpan (19510596, 19622740, 19666302) restent ouverts en attendant leurs BL.",
+  },
+  {
+    date: "2026-11-30",
     type: "amelioration",
     titre: "Achats : le n° de BL est enregistré sous une forme unique, celle qui sert au rapprochement des factures",
     pages: [{ id: "rapprochement", label: "Rapprochement factures" }],
