@@ -19,7 +19,7 @@ const moisLabel = (ym) => {
 };
 const eur = (n) => (Number(n) || 0).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const dateFR = (iso) => { const d = iso ? new Date(iso + "T00:00:00") : null; return d && !isNaN(d.getTime()) ? d.toLocaleDateString("fr-FR") : ""; };
-const LIB_TYPE = { bl: "BL", ticket: "Ticket", bon_commande: "Bon de commande" };
+const LIB_TYPE = { bl: "BL", ticket: "Ticket", bon_commande: "Bon de commande", accuse_reception: "Accusé de réception" };
 export const docAchatLabel = (d) => {
   const n = d.numero ? ` n° ${d.numero}` : "";
   if (d.kind === "frais") return `${d.libelle || "Frais"} · facture${n}`;

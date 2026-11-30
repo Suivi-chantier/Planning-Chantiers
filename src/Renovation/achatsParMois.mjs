@@ -24,6 +24,7 @@
 // chantier ou la part non ventilée d'un avoir vont dans « À affecter »
 // (chantierId = null).
 import { normaliserNumero } from "./rapprochementFactures.mjs";
+import { compteCommeAchat } from "./documentAchatScanne.mjs";
 
 export const A_AFFECTER = "__a_affecter__"; // valeur du filtre chantier pour « À affecter »
 
@@ -83,7 +84,8 @@ export function listerAchats({
   }
 
   const achats = [];
-  const cmdRetenues = commandes.filter(c => c.source !== "migration" && !c.remplace_par_id);
+  // Un accusé de réception n'est pas un achat (engagement, « BL à venir ») : il ne compte pas.
+  const cmdRetenues = commandes.filter(c => c.source !== "migration" && !c.remplace_par_id && compteCommeAchat(c));
   const numerosSaisis = new Set(); // fournisseur|numéro normalisé
 
   for (const c of cmdRetenues) {

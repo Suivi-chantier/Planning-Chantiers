@@ -30,6 +30,10 @@ on:
       - 'src/Renovation/classementFrais.mjs'
       - 'src/Renovation/classementFrais.js'
       - 'tests/classementFrais.test.mjs'
+      - 'src/Renovation/documentAchatScanne.mjs'
+      - 'src/Renovation/documentAchatScanne.js'
+      - 'tests/documentAchatScanne.test.mjs'
+      - 'src/Renovation/journalMaj.js'
       - 'supabase/functions/analyse-facture/**'
       - 'supabase/functions/analyse-commande/**'
       - '.github/workflows/factures-v2.yml'
@@ -53,6 +57,8 @@ jobs:
         run: node --test tests/fournisseursNoms.test.mjs
       - name: Classement automatique des frais de facture (module, données fictives)
         run: node --test tests/classementFrais.test.mjs
+      - name: Document scanné - accusé de réception et facture (module, données fictives)
+        run: node --test tests/documentAchatScanne.test.mjs
       - name: Achats par mois de commande (module, données fictives)
         run: node scripts/verif-achats-par-mois.mjs
       - run: npm run build
