@@ -53,6 +53,14 @@ on:
       - 'supabase/migrations/*_fournisseurs_consignes_lecture.sql'
       - 'src/Renovation/Admin.jsx'
       - 'supabase/functions/analyse-commande/**'
+      - 'src/Renovation/blEnAttente.mjs'
+      - 'src/Renovation/blEnAttente.js'
+      - 'src/Renovation/blEnAttenteDonnees.js'
+      - 'src/Renovation/PageBlEnAttente.jsx'
+      - 'scripts/verif-bl-en-attente.mjs'
+      - 'src/access.js'
+      - 'src/Renovation/Navigation.jsx'
+      - 'src/App.jsx'
       - '.github/workflows/factures-v2.yml'
   workflow_dispatch:
 jobs:
@@ -88,4 +96,6 @@ jobs:
         run: node --test tests/factureUnitaire.test.mjs
       - name: Achats par mois de commande (module, données fictives)
         run: node scripts/verif-achats-par-mois.mjs
+      - name: BL en attente de facture, ancienneté et accès admin seul (module, données fictives)
+        run: node scripts/verif-bl-en-attente.mjs
       - run: npm run build

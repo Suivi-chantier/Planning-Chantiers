@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-11-30",
+    type: "nouveaute",
+    titre: "Nouvelle page « BL en attente de facture » : les achats qu'aucune facture n'a encore couverts, par fournisseur",
+    pages: [{ id: "bl-en-attente", label: "BL en attente de facture" }],
+    quoi: "Une liste, fournisseur par fournisseur, des BL et tickets saisis qui attendent encore leur facture, avec leur ancienneté (nombre de jours depuis la date du document), leur montant HT et le chantier. Au-delà de 45 jours, le document est signalé en rouge « à réclamer » : il faut le réclamer au fournisseur ou l'annuler s'il ne sera jamais facturé. Les bons de commande et accusés de réception n'y figurent pas : ce sont des commandes, pas des livraisons. Réservé à l'administrateur pour l'instant.",
+    comment: "Ouvre « BL en attente de facture » dans le menu. En haut : le total en attente, ce qui a plus de 45 jours et le nombre de documents sans date. Clique sur un fournisseur pour voir ses documents, du plus ancien au plus récent. Un document sans date affiche « date inconnue » (son ancienneté ne peut pas être calculée) et est rangé à part, sous le fournisseur, comme les anciennes saisies reprises de l'ancien outil. Un document sans montant affiche « montant inconnu » et n'entre pas dans les totaux. La case « Seulement les fournisseurs avec des BL de plus de 45 jours » sert à préparer les relances. Dès qu'une facture rattache un BL dans Rapprochement factures, il sort de la liste.",
+  },
+  {
+    date: "2026-11-30",
     type: "correctif",
     titre: "Achats : doublons Würth, Partedis et Leroy Merlin retirés, achats Rexel corrigés, bons payés devenus tickets",
     pages: [{ id: "commandes", label: "Commandes" }, { id: "rapprochement", label: "Rapprochement factures" }],
