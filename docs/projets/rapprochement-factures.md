@@ -78,8 +78,8 @@ Découpage du reste (proposition, à valider par François) :
 | 11 | Commandes multi-BL : regroupement proposé via n° de commande (§6 cas 1.2) | en ligne | contrôles verts + tests ; fonction `valider_rapprochement_facture` modifiée (non SECURITY DEFINER, droits inchangés) | tests : 5 BL regroupés (MONTILLERS T3 absent de la base : seul le BL 385852 y est) | #311 |
 | 11b | Ancien regroupement « par montant » (2–3 BL) : ne plus y proposer de bon de commande / accusé de réception (sinon facture refusée à la validation ; décision du 28/11 : jamais dans le coût) | en ligne | contrôles verts + tests | aucun bon de commande proposé en regroupement, ni en correspondance, ni au rattachement après facture | #312 |
 | 12 | Consignes de lecture par fournisseur injectées dans le prompt (§4 P2) | en ligne | migration 20261130092619 (colonne neuve, 4 lignes remplies) + analyse-facture v16 | premier vrai scan : journal de la fonction « consignes=oui » | #315 |
-| 13 | Lecture de la couche texte des PDF avant l'IA (Cromology ligne machine, Rexel, Partedis, Würth) avec contrôle Σ BL + frais = Total HT (§4 P2) | en cours | contrôles verts + tests | 9 factures lues sans IA | |
-| 14 | Rexel factures comptant 4900681xx traitées en `par_livraison` (§6 cas 2) | à faire | contrôles verts | 490068119 rapprochée | |
+| 13 | Lecture de la couche texte des PDF avant l'IA (Cromology ligne machine, Rexel, Partedis, Würth) avec contrôle Σ BL + frais = Total HT (§4 P2) | en ligne | contrôles verts + tests | 8/9 lues sans IA sur les vrais PDF (mesure dans la session) ; Cromology 28746368 à confirmer au prochain scan | #316 |
+| 14 | Rexel factures comptant 4900681xx traitées en `par_livraison` (§6 cas 2) | en cours | contrôles verts | 490068119 rapprochée | |
 | 15 | Écran « BL en attente de facture » par fournisseur, avec ancienneté (§4 P3) | à faire | contrôles verts ; nouvelle page = droits d'accès → **arrêt** | liste à jour, > 45 j signalés | |
 
 ## Journal des décisions
@@ -389,7 +389,8 @@ Pourquoi ces BL passent par une proposition : les « CL- » à cause du bug de n
 - Module pur `supabase/functions/analyse-facture/consignes.mjs`, 9 tests ; `verif-analyse-facture` 16/16 sur GitHub.
 - Migration `20261130092619_fournisseurs_consignes_lecture` : essai en transaction annulée, 4 lignes sur 27, vérifiée après (migration enregistrée, 4 fournisseurs remplis). Contrôles verts.
 
-### Tâche 13 — Lecture du texte des PDF sans IA (en attente de François, 30/11/2026)
+### Tâche 13 — Lecture du texte des PDF sans IA (en ligne le 30/11/2026, #316)
 - Fait en local, non poussé : module `src/Renovation/lecturePdfTexte.mjs` (Rexel, Partedis, Würth, Cromology/Zolpan), extraction du texte via pdf.js, reconnaissance par TVA → `fournisseurId` (consignes tâche 12), double contrôle (totaux imprimés propres au fournisseur, puis Σ BL + frais = Total HT), repli IA au moindre écart, mention « Lu sans IA », trace dans `factures.extraction.lecture_texte`, mode observation par fournisseur. Pas de migration, pas d'edge function.
 - Mesuré sur vraies factures (texte récupéré dans la boîte mail compta) : 8 des 9 factures du test lues sans IA, valeurs identiques à la base (Rexel 961106792 : 29/29 BL, P.F.A. 9,90 €, 6 619,44 € ; Partedis 9302109–9302114 ; Würth 4336131218). Cromology 28746368 non mesurée (PDF absent de la boîte mail). 7 autres vraies factures concordantes. Tests locaux 25/25 + 42/42.
 - Blocage : envoi refusé (voir journal). Réserve : Cromology testé sur une seule vraie facture (28516525).
+- Mise en ligne après réponse « b » : commit contenant les vrais textes jamais envoyé (`reset --soft`, vérifié absent du distant) ; jeux de test remplacés par `tests/fixtures/factures-texte/facturesFictives.mjs` (9 factures inventées, données fictives) ; aucun n° réel dans les fichiers ajoutés. Lecture sans IA activée pour les 4 fournisseurs (Cromology : 28516525 passe le double contrôle ; 28746368 non vue). Lecture d'un BL seul toujours par l'IA (besoin des lignes). Contrôles verts, tests 26/26 + 42/42.
