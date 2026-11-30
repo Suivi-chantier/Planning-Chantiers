@@ -73,7 +73,7 @@ Découpage du reste (proposition, à valider par François) :
 | 6 | Accusé de réception reconnu au scan (`doc_type = accuse_reception`, n° → `numero_commande_fournisseur`) ; alerte « ressemble à une facture » (§6 cas 1.3, §4 P3) | en ligne | contrôles verts + migration additive 20261130065854 + analyse-commande v29 | tests : accusé 000925398 rangé en « BL à venir » (absent de la base, à confirmer au prochain vrai scan) | #309 |
 | 7 | Reprise : commandes dont `doc_numero` est un n° de commande Rexel (4900-000917429, 4900-000915728…) ; n° Partedis 92xxxxx saisis comme BL ; double saisie Würth possible (ticket 4336038499 de 163,26 € à côté du BL 8171878885 déjà facturé) (§6 cas 1.4, §3) | en ligne | **arrêt** : reprise de données | simulée : 3 commandes, 5 lignes retirées, 4 réaffectées ; seul MONTILLERS STUDIO −163,26 € |#319 (fichier préparé) ; #321 (reprise appliquée) |
 | 8 | Bons de commande consommés par leurs BL : proposition au scan, reliquat au rapprochement (§6 cas 5.1–5.3) | en ligne | contrôles verts + migration additive 20261130071442 | tests : reliquat 54,78 € proposé (4900-000915728 déjà traité en base le 28/11 ; à confirmer au prochain bon livré en plusieurs fois) | #310 |
-| 9 | Coûts chantier : un bon de commande n'entre plus du tout dans le coût chantier (décision du 28/11/2026, §6 cas 5.4) | en attente de François | **arrêt** : chiffres financiers, tableau avant / après | aucun double comptage | #323 (ouverte, non fusionnée) |
+| 9 | Coûts chantier : un bon de commande n'entre plus du tout dans le coût chantier (décision du 28/11/2026, §6 cas 5.4) | en ligne | **arrêt** : chiffres financiers, tableau avant / après | aucun double comptage | #323 |
 | 10 | Reprise des bons de commande ouverts (§6 cas 5.5) — au 30/11 : 4 ouverts (Partedis 17832006, ZOLPAN 19510596 / 19622740 / 19666302) + 2 doublons possibles (Partedis 17832006 / BL 12038265 332,32 € ; Leroy Merlin 476145 / ticket 1105426002907, facturé) | en ligne | **arrêt** : reprise de données | simulée : 2 doublons retirés (Partedis 17832006, Leroy Merlin 476145) ; FOURMOND 001 −1 670,40 € / +2,35 pts (au-delà des seuils : doublon saisi TTC) |#320 (fichier préparé) ; #321 (reprise appliquée) |
 | 11 | Commandes multi-BL : regroupement proposé via n° de commande (§6 cas 1.2) | en ligne | contrôles verts + tests ; fonction `valider_rapprochement_facture` modifiée (non SECURITY DEFINER, droits inchangés) | tests : 5 BL regroupés (MONTILLERS T3 absent de la base : seul le BL 385852 y est) | #311 |
 | 11b | Ancien regroupement « par montant » (2–3 BL) : ne plus y proposer de bon de commande / accusé de réception (sinon facture refusée à la validation ; décision du 28/11 : jamais dans le coût) | en ligne | contrôles verts + tests | aucun bon de commande proposé en regroupement, ni en correspondance, ni au rattachement après facture | #312 |
@@ -136,6 +136,7 @@ Découpage du reste (proposition, à valider par François) :
 - 30/11/2026 — Reprises appliquées (PR #321, migrations 20261130122944, 20261130123834, 20261130124011, 20261130124926) : tâche 5 (281 achats, sauvegarde `sauvegarde_20261130_commandes_numero_normalise`), tâche 7 option A (12 lignes, `sauvegarde_20261130_tache7_documents`), tâche 10 (13 lignes, `sauvegarde_20261130_tache10_bons_commande`), 9 bons payés → tickets (9 lignes, `sauvegarde_20261130_bons_payes_tickets`). Comptes conformes aux prévisions ; vérifié par la session principale (migrations enregistrées, sauvegardes et policies présentes). Marge du STUDIO MONTILLERS +15,57 pts (+63,67 € seulement, chantier à 409 € produit) : variation en points au-delà de 2 pts mais montant approuvé (doublon Würth −163,26 €) — signalé à François. Suite : tâche 15 puis tâche 9.
 - 30/11/2026 — Tâche 15 en ligne (PR #322, commit 5cde8ce) : page « BL en attente de facture », admin seulement (liste par défaut admin + auto-grant ; aucun autre rôle en base ni par défaut, vérifié). Découverte : 225 des 307 documents en attente sont d'anciennes saisies sans date (reprises de l'ancien outil), 104 sans montant — affichées « date inconnue », décision (annuler / compléter) laissée à François hors projet. Lancement de la tâche 9.
 - 30/11/2026 — Tâche 9 : PR #323 prête (contrôles verts), NON fusionnée : DÉPOT −2 187,90 € de matériaux (bon Zolpan 19510596 ouvert, BL non saisi), au-delà du seuil de 500 €. FOURMOND 001/101/102 −24,99 / −51,28 / −51,28 € (bons Zolpan 19622740 et 19666302). Aucun autre chantier ne bouge ; marge à terminaison inchangée (le bon remonte dans le reste à commander). Question posée à François : fusionner maintenant, ou attendre la saisie des BL Zolpan (alors plus aucun écart).
+- 30/11/2026 — Réponse de François : « oui mets en ligne maintenant » (tâche 9, DÉPOT −2 187,90 € en attendant la saisie des BL Zolpan). PR #323 fusionnée (commit 136e34f), contrôles verts. Toutes les tâches sont en ligne : fin de projet.
 
 ## Comptes rendus
 
@@ -476,4 +477,29 @@ Pourquoi ces BL passent par une proposition : les « CL- » à cause du bug de n
 | FOURMOND 102 | 5 214,27 € | 5 162,99 € (−51,28) | 13,15 % | 13,38 % |
 
 - Les écarts = articles des 3 bons Zolpan encore ouverts ; aucun BL Zolpan saisi (dernière saisie Zolpan : 20/10/2026).
-- Question à François : « Mettre en ligne maintenant (DÉPOT −2 187,90 € en attendant vos BL Zolpan), ou attendre que vous ayez saisi les BL ? »
+- Question à François : « Mettre en ligne maintenant (DÉPOT −2 187,90 € en attendant vos BL Zolpan), ou attendre que vous ayez saisi les BL ? » → « oui mets en ligne maintenant ». Fusionnée (#323, commit 136e34f) le 30/11/2026.
+
+## Synthèse de fin de projet (30/11/2026)
+
+**Ce qui a changé pour la direction et le bureau (Rapprochement factures)**
+- Le fournisseur d'une facture scannée est reconnu par son n° de TVA puis ses autres noms ; plus de fournisseur créé par erreur.
+- Les PDF Rexel, Partedis, Würth et Zolpan/Cromology sont d'abord lus directement (texte du PDF), avec un contrôle « somme des BL + frais = total HT » ; l'IA ne sert qu'en secours, avec des consignes propres à chaque fournisseur.
+- Les BL déjà saisis sont retrouvés seuls (n° normalisé, n° de commande Rexel, tickets Würth, plusieurs BL d'une même commande regroupés), et les factures comptant Rexel sont traitées BL par BL.
+- Les frais (P.F.A., frais de facturation, port) sont affectés automatiquement : compte → frais généraux, livraison → chantier du BL.
+- Les accusés de réception sont reconnus au scan ; un BL qui livre un bon de commande est proposé comme tel.
+- Nouvel écran « BL en attente de facture » (admin seulement) : 307 documents au 30/11, 73 de plus de 45 jours.
+
+**Pour les conducteurs : coût chantier**
+- Un bon de commande ou un accusé de réception ne compte plus jamais dans le coût chantier (il remonte dans le « reste à commander ») ; doublons supprimés.
+- Chiffres avant / après (base réelle) : FOURMOND 001 −1 695,39 € de matériaux (marge à l'avancement −2,42 % → 0,01 %), FOURMOND 101 −51,28 €, FOURMOND 102 −253,78 €, TOM & CAMILLE R+2 −327,44 €, MONTILLERS STUDIO −163,26 €, DÉPOT −2 187,90 € (provisoire, jusqu'à la saisie des BL Zolpan).
+
+**Pour les ouvriers** : rien ne change.
+
+**Points en suspens**
+- Saisir les BL des 3 bons Zolpan (19510596, 19622740, 19666302) — François.
+- Accusé 4900-000925398, avoir 490068128, encours des factures comptant — François, hors projet.
+- 225 anciennes saisies sans date ni n° dans « BL en attente » (compléter ou annuler) ; écarts en-tête / lignes fenetre24 4177963 (+440,27 €) et Gefradis C258281 (−62,50 €).
+- Colonne inutilisée `fournisseurs.consignes_ia` : suppression possible, à demander.
+- À confirmer aux prochains vrais scans : Cromology 28746368 lue sans IA, accusé de réception, consignes appliquées.
+
+**Journal des mises à jour** : une entrée par livraison dans `src/Renovation/journalMaj.js` (tâches 1 à 15 et reprises du 30/11).
