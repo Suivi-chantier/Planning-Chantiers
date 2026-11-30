@@ -1,0 +1,27 @@
+name: Verify Invest Opportunités T12b (parcours guidé et fiches simplifiées)
+
+on:
+  pull_request:
+    paths:
+      - 'src/Invest/opportunites/**'
+      - 'src/Invest/PageInvest.jsx'
+      - 'src/Invest/Biens.jsx'
+      - 'src/Invest/calcul/**'
+      - 'src/Invest/Simulateur.jsx'
+      - 'src/Invest/donneesFicheClient.*'
+      - 'scripts/verif-invest-opportunites-parcours.mjs'
+      - '.github/workflows/verify-invest-opportunites-parcours.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Parcours, bouton Commercialiser, fiche client, anciens boutons retirés (données fictives)
+        run: node scripts/verif-invest-opportunites-parcours.mjs

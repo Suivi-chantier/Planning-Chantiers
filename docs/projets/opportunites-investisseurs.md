@@ -167,6 +167,7 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
 | 9 | Photos retenues copiées dans le bucket `invest-opportunites` | en ligne (SQL appliqué par Matthieu le 30/11/2026 : bucket privé, 4 policies, restrictive ; migration `20261130190000` enregistrée) | auto + arrêt droits | contrôle `verif-invest-opportunites-photos` (bucket privé, policies, aucun accès client ni anonyme, règles de sélection ; données fictives) | #340 |
 | 10 | Éditeur, aperçu en direct, réglages admin des modèles ; photos figées dans la version validée | en ligne | auto | contrôle `verif-invest-opportunites-editeur` (33 contrôles, données fictives : liste blanche avec données pièges, mention obligatoire, indicateurs à confirmer non sélectionnables, photos figées, HTML sans donnée interdite) ; aperçu fiche A et image hors dépôt | #343 | |
 | 11 | Fiche une page et mémorandum (impression A4, variante C) | en ligne | auto | mémorandum de 4 à 6 pages ; aucune clé interdite ; filigrane brouillon ; règles de diffusabilité (contrôle `verif-invest-opportunites-memorandum`, 28 contrôles, données fictives) | #345 |
+| 12b | Décision de Matthieu du 30/11/2026 : fiches simplifiées (un bouton par usage : Fiche d'analyse, Fiche client, Commercialiser ce bien) et parcours guidé en six étapes dans l'opportunité | en cours (demande de fusion ouverte) | auto | contrôle `verif-invest-opportunites-parcours` (données fictives) ; anciens boutons absents de la fiche bien ; aucun SQL | |
 | 12 | Image 1080×1350 (variante A) et texte de publication | à faire | auto | PNG de 1080×1350 exactement | |
 | 13 | Registre des supports générés et des diffusions | à faire | auto | régénérer ne remplace pas l'ancien fichier | |
 | — | **Démonstration fin de phase 3** | à faire | arrêt | | |
@@ -460,6 +461,18 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
   contient pas : sans eux la page affiche « à compléter ». (5) Règle de
   diffusabilité complétée par une règle de confidentialité (aucune alerte sur les
   textes). (6) Pages « bien » et « stratégie » omises sans contenu : 4 à 6 pages.
+
+- **30/11/2026** — Décision de Matthieu (tâche 12b) : trop de fiches se
+  recoupent ; trois usages, un bouton chacun. (1) Analyser en interne :
+  « Fiche d'analyse » du Simulateur (l'ancien `genererFiche`, renommé).
+  (2) Présenter à un client accompagné : un seul « Fiche client » (fiche 4c),
+  dans le Simulateur et dans la fiche bien. (3) Commercialiser auprès
+  d'investisseurs : uniquement depuis l'opportunité. Matthieu accepte de retirer
+  de la fiche bien les six boutons « Fiche 1 page avec adresse », « Fiche
+  communauté », « Dossier complet PDF », « Fiche client Profero » (et sa version
+  sans adresse), « Fiche investisseur 1 page » et « Fiche communauté sans
+  adresse » ; le mémorandum remplace le dossier complet. Justification de la
+  modification de fonctionnalités actuelles exigée par « Hors périmètre ».
 
 ## Comptes rendus
 
@@ -1127,3 +1140,33 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
 - **Fichiers.** `transitions.mjs`, `empreinte.mjs`, `repriseSource.mjs`,
   `sourceOpportunite.mjs`, `detailOpportunite.js`, `DetailOpportunite.jsx`,
   `journalMaj.js`, script de contrôle.
+
+### Tâche 12b — 30/11/2026 — demande de fusion ouverte
+
+- **Ce qui change.**
+  1. Fiche bien : les six boutons de fiches sont retirés et remplacés par
+     « Commercialiser ce bien » (crée l'opportunité via l'écran de création, ou
+     ouvre l'opportunité non archivée ; liste si plusieurs) et « Fiche client »
+     (fiche 4c). Si la simulation active n'a pas de prix ou de loyer, un message
+     clair l'explique. Un seul constructeur de données (`donneesFicheClient.mjs`)
+     sert le Simulateur et la fiche bien : même chiffre, même service.
+  2. Simulateur : nouveau bouton « Fiche d'analyse » (ancien `genererFiche`, qui
+     n'avait plus de bouton) à côté de « Fiche client ».
+  3. Onglet « Dossier investisseur » : boutons d'export retirés, phrase « Ces
+     textes sont repris dans les supports de l'opportunité ».
+  4. Code mort supprimé après recherche d'autres appelants (aucun) :
+     `openFicheInvestisseurUnePage`, `openDossierPresentationInvestisseurPDF`,
+     `openFicheClientInvestisseurPDFAvecMap`, `genererPresentationClientPDF`,
+     `genererFicheBienPDF` et leurs aides.
+  5. Parcours guidé en tête de l'opportunité (`ParcoursOpportunite.jsx`,
+     `parcours.mjs`) : six étapes faite / en cours / à faire avec ce qui manque,
+     bouton unique « Étape suivante », une étape n'est faite que si la précédente
+     l'est. Lit la checklist existante sans la modifier.
+- **Droits / SQL.** Aucun SQL, `src/access.js` inchangé.
+- **Fichiers de la tâche 8d non touchés** : `transitions.mjs`,
+  `repriseSource.*`, `empreinte.mjs` ; `DetailOpportunite.jsx` : composant
+  inséré en tête, attributs `data-section` pour le défilement.
+- **Vérifié (exemple issu des tests, données fictives).**
+  `verif-invest-opportunites-parcours` ; recherche textuelle : les libellés
+  retirés n'existent plus dans `Biens.jsx`. Écran non essayé sur de vraies
+  données.

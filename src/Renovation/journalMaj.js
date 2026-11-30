@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-11-30",
     type: "amelioration",
+    titre: "Invest : fiches simplifiées, un bouton par usage, et parcours guidé des opportunités",
+    pages: [{ id: "opportunites", label: "Opportunités" }],
+    quoi: "Il y avait trop de fiches qui se recoupaient. Désormais : « Fiche d'analyse » pour analyser en interne (Simulateur), « Fiche client » pour présenter un bien à un client accompagné (Simulateur et fiche bien), et « Commercialiser ce bien » pour les investisseurs. Dans une opportunité, un parcours en six étapes indique ce qui reste à faire jusqu'aux supports.",
+    comment: "Fiche d'un bien : les anciens boutons de fiches une page, communauté et dossier complet sont retirés ; « Commercialiser ce bien » crée l'opportunité ou ouvre celle qui existe (une liste si le bien en a plusieurs), et « Fiche client » utilise la simulation active du bien (un message explique s'il manque un prix ou un loyer). L'onglet Dossier investisseur garde ses textes, repris dans les supports de l'opportunité. En tête d'une opportunité, le parcours montre chaque étape faite, en cours ou à faire, et le bouton « Étape suivante » mène à la section concernée.",
+  },
+  {
+    date: "2026-11-30",
+    type: "amelioration",
     titre: "Invest : garde-fous sur les opportunités (checklist, simulation modifiée, reprise)",
     pages: [{ id: "opportunites", label: "Opportunités" }],
     quoi: "Une opportunité ne peut plus être envoyée en validation tant que la checklist n'est pas complète : l'écran liste les points qui manquent. Si la simulation ou le bien a changé depuis le brouillon, un bandeau orange le dit et met en avant le bouton pour reprendre les chiffres.",

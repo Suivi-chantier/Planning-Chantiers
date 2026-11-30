@@ -13,6 +13,7 @@ import { evaluerChecklist, majCaseManuelle } from "./checklist.js";
 import { texteValeurEcart, sourceChangeDepuisBrouillon } from "./empreinte.js";
 import { brouillonEnCours } from "./validation.js";
 import PhotosOpportunite from "./PhotosOpportunite.jsx";
+import ParcoursOpportunite from "./ParcoursOpportunite.jsx";
 import EditeurSupports from "./supports/EditeurSupports.jsx";
 import {
   chargerDetail, detecterEcarts, changerStatut, enregistrerTextes, completerBrouillon, enregistrerCases,
@@ -36,7 +37,7 @@ LIBELLES_EVENEMENTS.presentation = "Configuration des supports enregistrée";
 
 function Section({ T, titre, children, droite }) {
   return (
-    <div style={{ border: `1px solid ${T.border}`, borderRadius: 12, padding: "14px 16px", marginBottom: 14 }}>
+    <div data-section={titre} style={{ border: `1px solid ${T.border}`, borderRadius: 12, padding: "14px 16px", marginBottom: 14 }}>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 8, marginBottom: 10 }}>
         <div style={{ fontSize: 14, fontWeight: 800, color: T.text }}>{titre}</div>{droite}
       </div>
@@ -196,6 +197,8 @@ export default function DetailOpportunite({ id, profil, T, onClose, onChange, on
         </div>
       </div>
 
+      <ParcoursOpportunite T={T} opp={opp} donnees={(versionDeTravail || courante)?.donnees || null} evaluation={evaluation} onOuvrirSupports={() => setEditeurOuvert(true)} />
+
       {opp.a_actualiser && (
         <div role="alert" style={{ background: `${ROUGE}14`, border: `1px solid ${ROUGE}`, borderRadius: 10, padding: "12px 14px", marginBottom: 14 }}>
           <div style={{ fontWeight: 900, color: ROUGE, fontSize: 14 }}>À actualiser : le bien ou la simulation a changé depuis la version validée</div>
@@ -262,7 +265,7 @@ export default function DetailOpportunite({ id, profil, T, onClose, onChange, on
         {!peutValider(profil?.role) && <div style={{ fontSize: 12, color: T.textMuted, marginTop: 8 }}>La validation est réservée à l'administrateur et à la direction. La direction ne valide jamais une version qu'elle a préparée ; un administrateur le peut, avec confirmation et trace dans le journal.</div>}
       </Section>
 
-      <PhotosOpportunite T={T} opp={opp} bien={bien} modifiable={textesModifiables} auteurId={profil?.id} onChange={() => { charger(); onChangeRef.current?.(); }} />
+      <div data-section="photos"><PhotosOpportunite T={T} opp={opp} bien={bien} modifiable={textesModifiables} auteurId={profil?.id} onChange={() => { charger(); onChangeRef.current?.(); }} /></div>
 
       <Section T={T} titre="Checklist de validation" droite={evaluation && <span style={{ fontSize: 12, fontWeight: 800, color: evaluation.complete ? VERT : ROUGE }}>{evaluation.complete ? "Complète" : `${evaluation.manquants.length} point(s) à traiter`}</span>}>
         {!evaluation ? <div style={{ fontSize: 13, color: T.textMuted }}>Aucune version.</div> : (
