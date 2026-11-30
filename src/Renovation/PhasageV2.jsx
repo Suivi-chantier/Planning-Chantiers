@@ -4568,25 +4568,10 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
                 l'avancement est calculé : cumul / quantité prévue. */}
             {(() => {
               const sq = suiviQte(t, o);
-              const uo = normaliserUnite(o.unite);
               return (
                 <>
-                  {uo && (
-                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, alignItems: "end" }}>
-                      <ModalField label={`Quantité de la tâche (${uo})`}>
-                        <InputNombre min="0" valeur={t.quantite ?? ""}
-                          onValeur={n => updateTacheQte(o, t, { quantite: n != null && n > 0 ? n : null })}
-                          placeholder={o.quantite != null && o.quantite !== "" ? `${fmtQuantite(o.quantite)} (ouvrage)` : "—"}
-                          style={modalInp(T)}/>
-                      </ModalField>
-                      <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: FONT.sm.size, color: T.text, cursor: "pointer", paddingBottom: 10 }}>
-                        <input type="checkbox" checked={t.suivi_pourcent === true}
-                          onChange={e => updateTacheQte(o, t, { suivi_pourcent: e.target.checked })}
-                          style={{ width: 16, height: 16, accentColor: "#2563eb" }}/>
-                        <span><strong>Suivi en %</strong> (approvisionnement, protection…)</span>
-                      </label>
-                    </div>
-                  )}
+                  {/* 30/11/2026 : plus de suivi en surface (« Quantité de la
+                      tâche » et « Suivi en % » retirés) : tout se suit en %. */}
                   {sq.mode === MODE_QUANTITE && (
                     <div style={{ background: T.fieldBg || T.card, border: `1px solid ${T.border}`, borderRadius: RADIUS.md, padding: "10px 12px" }}>
                       <div style={{ fontSize: 9, fontWeight: 800, letterSpacing: .8, textTransform: "uppercase", color: T.textMuted, marginBottom: 6 }}>
