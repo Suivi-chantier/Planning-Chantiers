@@ -14,7 +14,7 @@ import {
 } from "../src/Invest/opportunites/photosOpportunite.mjs";
 import { MENTION_PREVISIONNELLE } from "../src/Invest/ficheClientInvestisseur.mjs";
 import {
-  CLE_REGLAGES_MODELES, reglagesParDefaut, normaliserReglages, validerReglages, mentionsPropres, dureeValiditeJours, lireReglagesPlanningConfig,
+  CLE_REGLAGES_MODELES, reglagesParDefaut, normaliserReglages, validerReglages, mentionsPropres, dureeValiditeJours, lireReglagesPlanningConfig, ACCOMPAGNEMENT_DEFAUT,
 } from "../src/Invest/opportunites/supports/reglagesModeles.mjs";
 import {
   FORMATS, BLOCS, normaliserPresentation, controlerPresentation, figerPresentation, messageFormatAVenir, selectionAvecPresentation,
@@ -179,10 +179,10 @@ test("3c. blocs visibles : un bloc masqué disparaît des données publiques et 
   assert.equal(html.includes(esc(MENTION_PREVISIONNELLE)), true, "la mention reste, même sans aucun bloc");
   assert.deepEqual(BLOCS.map((b) => b.cle), ["financement", "lots", "risques", "localisation"]);
 });
-test("3d. formats : fiche et image ont un rendu, mémorandum et texte annoncent leur tâche", () => {
-  assert.deepEqual(FORMATS.map((f) => [f.id, f.rendu]), [["fiche", true], ["image", true], ["memorandum", false], ["texte", false]]);
+test("3d. formats : fiche, image et mémorandum ont un rendu, le texte annonce sa tâche", () => {
+  assert.deepEqual(FORMATS.map((f) => [f.id, f.rendu]), [["fiche", true], ["image", true], ["memorandum", true], ["texte", false]]);
   assert.equal(messageFormatAVenir("fiche"), null);
-  assert.ok(/tâche 11/.test(messageFormatAVenir("memorandum")));
+  assert.equal(messageFormatAVenir("memorandum"), null);
   assert.ok(/tâche 12/.test(messageFormatAVenir("texte")));
   assert.equal(normaliserPresentation({ format: "inconnu" }, { opportunite: opp(), donnees: complet }).format, "fiche");
 });
@@ -239,7 +239,7 @@ test("5c. un texte saisi est échappé (pas de balise injectée) ; une URL d'ima
 });
 test("5d. l'aperçu n'a aucun élément de style réglable par le consultant (aucune clé de couleur ni de police)", () => {
   const conf = normaliserPresentation({ couleur: "#ff0000", police: "Comic Sans", css: "body{display:none}" }, { opportunite: opp(), donnees: complet });
-  assert.deepEqual(Object.keys(conf).sort(), ["accroche", "blocs", "description", "format", "indicateurs", "mentions", "photos", "points_forts", "titre"]);
+  assert.deepEqual(Object.keys(conf).sort(), ["accroche", "blocs", "description", "environnement", "format", "hypotheses", "indicateurs", "mentions", "photos", "points_forts", "programme", "titre"]);
 });
 test("5e. contenu vide : rendu sans plantage ni faux chiffre (aucune version)", () => {
   const pub = construireDonneesPubliques({ opportunite: { strategie: "locatif" }, version: null, bien: null, reglages: null, urlsPhotos: {} });
@@ -347,7 +347,7 @@ test("7b. durée de validité : 30 jours par défaut, sinon le réglage ; figée
 // ─── Réglages administrateur ─────────────────────────────────────────────────
 test("8. réglages : clé planning_config, valeurs par défaut, normalisation d'une valeur illisible", () => {
   assert.equal(CLE_REGLAGES_MODELES, "opportunites_modeles");
-  assert.deepEqual(reglagesParDefaut(), { variante_fiche: "A", mentions_defaut: [], coordonnees: { nom: "", telephone: "", email: "" }, duree_validite_jours: 30 });
+  assert.deepEqual(reglagesParDefaut(), { variante_fiche: "A", mentions_defaut: [], coordonnees: { nom: "", telephone: "", email: "" }, duree_validite_jours: 30, accompagnement_texte: ACCOMPAGNEMENT_DEFAUT });
   assert.deepEqual(normaliserReglages(null), reglagesParDefaut());
   assert.deepEqual(normaliserReglages("n'importe quoi"), reglagesParDefaut());
   const r = normaliserReglages({ variante_fiche: "Z", duree_validite_jours: 0, mentions_defaut: "pas une liste", coordonnees: 12 });

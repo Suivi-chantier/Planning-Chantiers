@@ -10,6 +10,7 @@
 //     mentions_defaut: [texte],           // mentions ajoutées à tout support (en plus de la mention prévisionnelle)
 //     coordonnees: { nom, telephone, email },  // affichées sur les supports
 //     duree_validite_jours: 30,           // durée de validité d'une version validée
+//     accompagnement_texte: "…",          // page « Accompagnement Profero Invest » du mémorandum (tâche 11)
 //   }
 // Clé absente ou valeur illisible : valeurs par défaut (variante A, aucune
 // mention, aucune coordonnée, 30 jours). Aucune coordonnée n'est inventée.
@@ -29,8 +30,13 @@ export const DUREE_VALIDITE_DEFAUT = 30;
 export const DUREE_VALIDITE_MIN = 1;
 export const DUREE_VALIDITE_MAX = 365;
 export const MAX_MENTIONS = 6;
+export const ACCOMPAGNEMENT_MAX = 1500;
+/** Texte par défaut de la page « Accompagnement » : sobre, sans promesse de résultat. */
+export const ACCOMPAGNEMENT_DEFAUT = "Selon la mission qui lui est confiée, Profero Invest accompagne l'investisseur aux différentes étapes de l'opération : analyse du bien et de la stratégie, étude financière, recherche de financement, suivi des travaux, puis mise en location ou revente.\nLe périmètre exact de l'accompagnement, ses conditions et les honoraires sont précisés dans la lettre de mission, remise avant tout engagement.\nL'adresse du bien et les documents détaillés sont communiqués aux investisseurs qualifiés, après engagement de confidentialité. Aucun résultat n'est garanti.";
 
 const texte = (v) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "");
+// Texte long : les retours à la ligne sont conservés (un paragraphe par ligne).
+const texteLong = (v) => (typeof v === "string" ? v.split(/\r?\n/).map((l) => l.replace(/[ \t]+/g, " ").trim()).filter(Boolean).join("\n") : "");
 const cle = (s) => texte(s).toLowerCase().replace(/[.\s]+$/g, "");
 const RE_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const RE_TEL = /^[+()\d][\d\s.()+-]{5,}$/;
@@ -52,6 +58,7 @@ export function mentionsPropres(liste) {
 
 export const reglagesParDefaut = () => ({
   variante_fiche: "A", mentions_defaut: [], coordonnees: { nom: "", telephone: "", email: "" }, duree_validite_jours: DUREE_VALIDITE_DEFAUT,
+  accompagnement_texte: ACCOMPAGNEMENT_DEFAUT,
 });
 
 /** Lit une valeur enregistrée (ou absente) : toujours un réglage complet et sûr. */
@@ -65,6 +72,8 @@ export function normaliserReglages(brut) {
     mentions_defaut: mentionsPropres(b.mentions_defaut),
     coordonnees: { nom: texte(c.nom), telephone: texte(c.telephone), email: texte(c.email) },
     duree_validite_jours: Number.isInteger(duree) && duree >= DUREE_VALIDITE_MIN && duree <= DUREE_VALIDITE_MAX ? duree : d.duree_validite_jours,
+    // Texte vide ou absent (versions validées avant la tâche 11) : texte par défaut, jamais une page vide.
+    accompagnement_texte: texteLong(b.accompagnement_texte).slice(0, ACCOMPAGNEMENT_MAX) || d.accompagnement_texte,
   };
 }
 
@@ -83,6 +92,7 @@ export function validerReglages(saisie) {
   const c = s.coordonnees && typeof s.coordonnees === "object" ? s.coordonnees : {};
   if (texte(c.email) && !RE_EMAIL.test(texte(c.email))) erreurs.push("L'adresse e-mail n'est pas valide.");
   if (texte(c.telephone) && !RE_TEL.test(texte(c.telephone))) erreurs.push("Le numéro de téléphone n'est pas valide.");
+  if (texteLong(s.accompagnement_texte).length > ACCOMPAGNEMENT_MAX) erreurs.push(`Le texte d'accompagnement est limité à ${ACCOMPAGNEMENT_MAX} caractères.`);
   const brutes = (Array.isArray(s.mentions_defaut) ? s.mentions_defaut : []).map(texte).filter(Boolean);
   if (brutes.some(estMentionObligatoire)) erreurs.push("La mention prévisionnelle est déjà ajoutée à chaque support : inutile de la saisir.");
   if (new Set(brutes.map(cle)).size < brutes.length) erreurs.push("Une mention est en double.");

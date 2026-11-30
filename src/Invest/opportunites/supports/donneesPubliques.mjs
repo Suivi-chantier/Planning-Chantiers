@@ -69,7 +69,11 @@ function logementsPublics(donnees) {
  * @param {object} p.reglages      réglages admin courants (ignorés pour une version validée qui a figé les siens)
  * @param {object} p.urlsPhotos    { chemin: lien } liens temporaires des photos
  */
-export function construireDonneesPubliques({ opportunite = {}, version = null, bien = null, reglages = null, urlsPhotos = {} } = {}) {
+export function construireDonneesPubliques(params = {}) {
+  return assembler(params).pub;
+}
+
+function assembler({ opportunite = {}, version = null, bien = null, reglages = null, urlsPhotos = {} } = {}) {
   const donnees = version?.donnees && typeof version.donnees === "object" ? version.donnees : {};
   const validee = !!version?.validee_le;
   const gelee = validee && donnees.presentation && typeof donnees.presentation === "object" ? donnees.presentation : null;
@@ -100,7 +104,7 @@ export function construireDonneesPubliques({ opportunite = {}, version = null, b
     donnees: {}, bien,
   });
 
-  return {
+  const pub = {
     format: conf.format,
     variante: modele.variante_fiche,
     strategie: libelleStrategie(opportunite.strategie || donnees.strategie),
@@ -122,5 +126,97 @@ export function construireDonneesPubliques({ opportunite = {}, version = null, b
     validite: validee ? { validee: true, jusquau: txt(version.valide_jusquau).slice(0, 10) || null, jours: null } : { validee: false, jusquau: null, jours: modele.duree_validite_jours },
     version: { numero: Number.isInteger(version?.numero) ? version.numero : null, validee },
     alertes,
+  };
+  return { pub, conf, modele, donnees, validee, version, opportunite, bien };
+}
+
+// ─── Mémorandum d'investissement (tâche 11) ──────────────────────────────────
+// Données publiques du mémorandum : tout l'objet public de la fiche, plus les
+// blocs du mémorandum, construits CHAMP PAR CHAMP à partir du résultat du
+// moteur de calcul (jamais recalculé ici). Toujours exclus : prix d'acquisition
+// et prix négocié, budget travaux (le total n'est pas public ; il est inclus
+// dans l'investissement global), ligne de coût par poste, adresse, vendeur,
+// agence, lien d'annonce, notes. La référence de l'opportunité (commerciale,
+// sans lien avec l'adresse) figure en pied de page, à la demande de Matthieu.
+
+const nf1 = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+const nf0 = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 });
+const sp = (s) => s.replace(/[\u202f\u00a0]/g, " ");
+
+/** Ligne d'une saisie du dossier (valeur brute, pas un ratio). */
+function ligneSaisie(libelle, entree, format) {
+  const v = valeurPubliable(entree);
+  return { libelle, texte: v === null ? A_CONFIRMER_PUBLIC : sp(format(v)), aConfirmer: v === null, nature: v === null ? null : natureLibelle(entree.nature) };
+}
+
+export function construireDonneesMemorandum(params = {}) {
+  const { pub, conf, modele, donnees, validee, version, opportunite, bien } = assembler(params);
+  const r = donnees.resultat;
+  const cle = opportunite.strategie || donnees.strategie || "";
+  const e = lire(donnees, "entrees") || {};
+  const caracteristiques = [
+    ligneSaisie("Nombre de logements", lire(donnees, "bien", "nb_lots"), (v) => nf0.format(v)),
+    ligneSaisie("Surface", lire(donnees, "bien", "surface"), (v) => `${nf0.format(v)} m²`),
+  ];
+  const avantApres = [
+    { libelle: "Nombre de logements", avant: ligne("", lire(r, "division", "lotsExistants"), "nombre"), apres: ligne("", lire(r, "division", "lotsProjetes"), "nombre") },
+    { libelle: "Surface", avant: ligne("", lire(r, "division", "surfaceExistante"), "m2"), apres: ligne("", lire(r, "division", "surfaceProjetee"), "m2") },
+  ];
+  const exploitation = [
+    ligne("Loyers annuels (hors vacance)", lire(r, "exploitation", "loyersAnnuels")),
+    ligne("Vacance locative estimée", lire(r, "exploitation", "vacance")),
+    ligne("Charges annuelles", lire(r, "exploitation", "chargesAnnuelles")),
+    ligne("Revenu net annuel avant financement", lire(r, "exploitation", "revenuNetAnnuel")),
+    ligne("Rentabilité brute", lire(r, "exploitation", "rentabiliteBrute"), "pct"),
+    ligne("Rentabilité nette avant financement et fiscalité", lire(r, "exploitation", "rentabiliteNette"), "pct"),
+    ligne("Cash-flow mensuel avant fiscalité", lire(r, "financement", "cashflowMensuel"), "euros_mois"),
+  ];
+  const marge = [
+    ligne("Prix de revente estimé", lire(r, "achatRevente", "prixRevente")),
+    ligne("Coût de revient", lire(r, "achatRevente", "coutRevient")),
+    ligne("Marge prévisionnelle", lire(r, "achatRevente", "margePrevisionnelle")),
+    ligne("Marge en % du coût de revient", lire(r, "achatRevente", "margePct"), "pct"),
+    ligne("Capitaux mobilisés", lire(r, "achatRevente", "capitauxMobilises")),
+    ligne("Durée estimée de l'opération", lire(r, "achatRevente", "dureeMois"), "mois"),
+  ];
+  const division = [
+    ligne("Lots créés", lire(r, "division", "lotsCrees"), "nombre"),
+    ligne("Valeur finale estimée", lire(r, "division", "valeurFinale")),
+    ligne("Création de valeur estimée", lire(r, "division", "creationValeur")),
+  ];
+  const patrimoine = [
+    ligne("Investissement global au m²", lire(r, "patrimonial", "prixM2"), "euros_m2"),
+    ligne("Valeur patrimoniale estimée", lire(r, "patrimonial", "valeurPatrimoniale")),
+    ligne("Potentiel de valorisation estimé", lire(r, "patrimonial", "potentielValorisation")),
+  ];
+  const hypotheses = [
+    ligneSaisie("Taux d'emprunt", e.tauxEmprunt, (v) => `${nf1.format(v)} %`),
+    ligneSaisie("Durée d'emprunt", e.dureeAnnees, (v) => `${nf0.format(v)} ans`),
+    ligneSaisie("Vacance locative", e.vacancePct, (v) => `${nf1.format(v)} %`),
+    ligneSaisie("Assurance emprunteur", e.assuranceEmprunteurPct, (v) => `${nf1.format(v)} %`),
+  ];
+  const alertes = [...pub.alertes, ...controlerConfidentialite({
+    opportunite: { titre: "", accroche: "", description: "", points_forts: [], mentions: [conf.environnement, conf.programme, conf.hypotheses].join(" "), secteur_public: "" },
+    donnees: {}, bien,
+  })];
+  // Le mémorandum présente toujours le plan de financement, les logements, les risques et la
+  // localisation : les « blocs visibles » de la fiche ne s'y appliquent pas.
+  const risques = (Array.isArray(opportunite.risques) ? opportunite.risques : []).map(txt).filter(Boolean);
+  return {
+    ...pub,
+    financement: lignesFinancement(r),
+    logements: logementsPublics(donnees),
+    risques,
+    localisation: { ville: pub.ville, secteur: pub.secteur },
+    alertes,
+    reference: txt(opportunite.reference),
+    date_version: validee ? txt(version.validee_le).slice(0, 10) || null : null,
+    strategie_cle: cle,
+    memo: {
+      environnement: conf.environnement, programme: conf.programme, hypotheses_texte: conf.hypotheses,
+      caracteristiques, avant_apres: avantApres, exploitation: cle === "achat_revente" ? [] : exploitation,
+      marge: cle === "achat_revente" ? marge : [], division: cle === "division" ? division : [], patrimoine, hypotheses,
+      accompagnement: modele.accompagnement_texte,
+    },
   };
 }

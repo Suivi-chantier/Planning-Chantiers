@@ -21,7 +21,10 @@ import {
   normaliserPresentation, controlerPresentation, messageFormatAVenir, pointsFortsEnTexte, pointsFortsDepuisTexte,
 } from "./presentation.js";
 import { indicateursProposes } from "./indicateursPublics.js";
-import { construireDonneesPubliques } from "./donneesPubliques.js";
+import { construireDonneesPubliques, construireDonneesMemorandum } from "./donneesPubliques.js";
+import { construireHtmlMemorandum, construireMemorandum, MEMO_HAUTEUR_PAGE, LONGUEUR_MAX_TEXTE } from "./memorandum.js";
+import { controlerDiffusabilite, filigraneDe } from "./diffusabilite.js";
+import { rendreImprimable } from "./impression.js";
 import { construireHtmlFicheCommerciale } from "./ficheCommerciale.js";
 import { construireHtmlImageDiffusion } from "./imageDiffusion.js";
 import { FICHE_HAUTEUR, IMAGE_LARGEUR, IMAGE_HAUTEUR, FICHE_LARGEUR } from "./commun.js";
@@ -117,11 +120,34 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
 
   const logoUrl = typeof window !== "undefined" ? `${window.location.origin}${LOGO_INVEST_H}` : LOGO_INVEST_H;
   const aVenir = messageFormatAVenir(confPropre.format);
+
+  // Mémorandum : données publiques complètes (plan de financement, analyse, hypothèses).
+  const memo = useMemo(() => construireDonneesMemorandum({
+    opportunite: { ...opp, selection: { ...(opp.selection || {}), presentation: confPropre } },
+    version, bien, reglages, urlsPhotos: urls,
+  }), [opp, confPropre, version, bien, reglages, urls]);
+  // Diffusable ? Sinon l'aperçu et l'impression portent le filigrane « BROUILLON — non diffusable ».
+  const diffusion = useMemo(() => controlerDiffusabilite({ opportunite: opp, version, pub: memo, aujourdhui: new Date().toISOString() }), [opp, version, memo]);
+  const filigrane = filigraneDe(diffusion);
   const rendu = useMemo(() => {
-    if (confPropre.format === "fiche") return { html: construireHtmlFicheCommerciale(pub, { logoUrl }), largeur: FICHE_LARGEUR, hauteur: FICHE_HAUTEUR + 48 };
+    const opts = { logoUrl, reference: opp.reference, filigrane };
+    if (confPropre.format === "fiche") return { html: construireHtmlFicheCommerciale(pub, opts), largeur: FICHE_LARGEUR, hauteur: FICHE_HAUTEUR + 48, imprimable: true };
+    if (confPropre.format === "memorandum") {
+      const nb = construireMemorandum(memo, opts).pages;
+      return { html: construireHtmlMemorandum(memo, opts), largeur: FICHE_LARGEUR, hauteur: nb * (MEMO_HAUTEUR_PAGE + 18) + 48, imprimable: true, pages: nb, avertissements: construireMemorandum(memo, opts).avertissements };
+    }
     if (confPropre.format === "image") return { html: construireHtmlImageDiffusion(pub, { logoUrl }), largeur: IMAGE_LARGEUR, hauteur: IMAGE_HAUTEUR };
     return null;
-  }, [pub, confPropre.format, logoUrl]);
+  }, [pub, memo, confPropre.format, logoUrl, opp.reference, filigrane]);
+
+  // « Télécharger en PDF » : le HTML s'ouvre dans une fenêtre et l'impression se lance (comme la fiche client).
+  const telechargerPdf = () => {
+    if (!rendu?.imprimable) return;
+    const win = window.open("", "_blank", "width=900,height=700");
+    if (!win) { alert("Autorisez les pop-ups."); return; }
+    win.document.write(rendreImprimable(rendu.html));
+    win.document.close();
+  };
 
   const basculerIndicateur = (cle) => {
     const choisis = confPropre.indicateurs;
@@ -167,6 +193,7 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
         </div>
         <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
           {message && <span role="status" style={{ fontSize: 12.5, color: message.ton === "ok" ? VERT : ROUGE }}>{message.texte}</span>}
+          {rendu?.imprimable && <button className="inv-btn inv-btn-out" onClick={telechargerPdf} title={diffusion.diffusable ? "" : "Le PDF portera le filigrane « BROUILLON — non diffusable »"}>Télécharger en PDF</button>}
           {editable && <button className="inv-btn inv-btn-gold" disabled={occupe || !modifie} onClick={enregistrer}>{occupe ? "Enregistrement…" : modifie ? "Enregistrer" : "Enregistré"}</button>}
           <button className="inv-btn inv-btn-out" onClick={fermer}>Fermer</button>
         </div>
@@ -207,6 +234,19 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
               </div>
             </div>
           </Bloc>
+
+          {confPropre.format === "memorandum" && (
+            <Bloc T={T} titre="Textes du mémorandum" aide={`Facultatifs, ${LONGUEUR_MAX_TEXTE} caractères au plus chacun. Jamais l'adresse du bien. Une page sans texte affiche « à compléter ».`}>
+              <div style={{ display: "grid", gap: 10 }}>
+                <div><label style={lib(T)}>Environnement (quartier, transports, commerces, demande locative)</label>
+                  <textarea className="inv-inp" rows={4} style={{ ...champ, resize: "vertical" }} disabled={dsp} value={conf.environnement || ""} onChange={(e) => setConf((c) => ({ ...c, environnement: e.target.value }))} /></div>
+                <div><label style={lib(T)}>Programme de transformation (travaux décrits, sans budget ligne à ligne)</label>
+                  <textarea className="inv-inp" rows={4} style={{ ...champ, resize: "vertical" }} disabled={dsp} value={conf.programme || ""} onChange={(e) => setConf((c) => ({ ...c, programme: e.target.value }))} /></div>
+                <div><label style={lib(T)}>Hypothèses complémentaires</label>
+                  <textarea className="inv-inp" rows={3} style={{ ...champ, resize: "vertical" }} disabled={dsp} value={conf.hypotheses || ""} onChange={(e) => setConf((c) => ({ ...c, hypotheses: e.target.value }))} /></div>
+              </div>
+            </Bloc>
+          )}
 
           <Bloc T={T} titre="Photos" aide={`Choisies parmi la sélection de l'opportunité, dans l'ordre d'affichage (la première sert de photo principale du support, ${PHOTOS_MAX} au plus).`}>
             {photosSource.length === 0 && <div style={{ fontSize: 12.5, color: T.textMuted }}>Aucune photo sélectionnée : choisissez-les dans la section « Photos » de la fiche de l'opportunité.</div>}
@@ -276,6 +316,11 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
           </Bloc>
 
           <Bloc T={T} titre="Avant de diffuser">
+            {diffusion.diffusable
+              ? <div style={{ fontSize: 12.5, color: VERT }}>Support diffusable : version validée, non expirée, sans écart.</div>
+              : <div style={{ fontSize: 12.5, color: ORANGE, marginBottom: 6 }}><b>Non diffusable</b> (l'aperçu et le PDF portent le filigrane « BROUILLON — non diffusable ») :
+                  <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>{diffusion.raisons.map((r) => <li key={r}>{r}</li>)}</ul></div>}
+            {rendu?.avertissements?.length > 0 && <ul style={{ margin: "0 0 6px", paddingLeft: 18, fontSize: 12.5, color: ORANGE }}>{rendu.avertissements.map((a) => <li key={a}>{a}</li>)}</ul>}
             {controle.complete && pub.alertes.length === 0 && <div style={{ fontSize: 12.5, color: VERT }}>Configuration complète.</div>}
             <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12.5, color: ROUGE }}>
               {controle.problemes.map((p) => <li key={p}>{p}</li>)}

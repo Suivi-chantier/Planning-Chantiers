@@ -17,6 +17,7 @@
 //     photos: [chemin],                    // choix ET ordre, parmi la sélection de photos
 //     indicateurs: [cle],                  // 4 à 6, parmi ceux proposés par `indicateursParStrategie`
 //     blocs: { financement, lots, risques, localisation }  // booléens
+//     environnement, programme, hypotheses, // textes facultatifs du mémorandum (tâche 11)
 //     format: "fiche" | "image" | "memorandum" | "texte",
 //     modele: { ... }                      // seulement dans la version validée
 //   }
@@ -31,7 +32,7 @@ import { normaliser as normaliserPhotos } from "../photosOpportunite.mjs";
 export const FORMATS = Object.freeze([
   { id: "fiche", libelle: "Fiche commerciale", rendu: true },
   { id: "image", libelle: "Image de diffusion (1080 × 1350)", rendu: true },
-  { id: "memorandum", libelle: "Mémorandum", rendu: false, tache: 11 },
+  { id: "memorandum", libelle: "Mémorandum d'investissement", rendu: true },
   { id: "texte", libelle: "Texte de publication", rendu: false, tache: 12 },
 ]);
 export const BLOCS = Object.freeze([
@@ -45,10 +46,12 @@ export const POINTS_FORTS_MAX = 6;
 export const INDICATEURS_MIN = 4;
 export const INDICATEURS_MAX = 6;
 export const PHOTOS_MAX = 6;
+export const TEXTE_MEMO_MAX = 900;
 
 const texte = (v) => (typeof v === "string" ? v.trim() : "");
 const listeTextes = (v) => (Array.isArray(v) ? v : typeof v === "string" ? v.split(/\r?\n/) : [])
   .map((l) => String(l ?? "").replace(/^\s*(?:[-•*]|\d+[.)])\s*/, "").trim()).filter(Boolean);
+const texteLong = (v) => (typeof v === "string" ? v.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).join("\n") : "");
 const unique = (xs) => [...new Set(xs)];
 
 export const formatPrevu = (id) => FORMATS.find((f) => f.id === id) || FORMATS[0];
@@ -88,6 +91,9 @@ export function normaliserPresentation(brut, { opportunite = {}, donnees = {}, p
     photos: photosChoisies.slice(0, PHOTOS_MAX),
     indicateurs: indicateurs.slice(0, INDICATEURS_MAX),
     blocs: Object.fromEntries(BLOCS.map(({ cle }) => [cle, typeof b.blocs?.[cle] === "boolean" ? b.blocs[cle] : true])),
+    environnement: "environnement" in b ? texteLong(b.environnement) : "",
+    programme: "programme" in b ? texteLong(b.programme) : "",
+    hypotheses: "hypotheses" in b ? texteLong(b.hypotheses) : "",
     format: FORMATS.some((f) => f.id === b.format) ? b.format : "fiche",
   };
 }
