@@ -38,6 +38,8 @@ on:
       - 'scripts/verif-fiche-client-v1.mjs'
       - 'scripts/verif-mission-offre2.mjs'
       - 'scripts/verif-invest-mission-offre2-suivi.mjs'
+      - 'scripts/lib/banc-invest.mjs'
+      - 'sql/202611_invest_schema_origine_description.sql'
       - 'supabase/migrations/20261007120000_invest_mission_offre2_suivi.sql'
       - 'src/Invest/dossiers/**'
       - 'src/Invest/crm/**'
