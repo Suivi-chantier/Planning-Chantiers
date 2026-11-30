@@ -27,6 +27,9 @@ on:
       - 'src/fournisseursNoms.mjs'
       - 'src/constants.js'
       - 'tests/fournisseursNoms.test.mjs'
+      - 'src/Renovation/classementFrais.mjs'
+      - 'src/Renovation/classementFrais.js'
+      - 'tests/classementFrais.test.mjs'
       - 'supabase/functions/analyse-facture/**'
       - 'supabase/functions/analyse-commande/**'
       - '.github/workflows/factures-v2.yml'
@@ -48,6 +51,8 @@ jobs:
         run: node --test tests/fraisGenerauxFactures.test.mjs
       - name: Noms de fournisseurs (module, données fictives)
         run: node --test tests/fournisseursNoms.test.mjs
+      - name: Classement automatique des frais de facture (module, données fictives)
+        run: node --test tests/classementFrais.test.mjs
       - name: Achats par mois de commande (module, données fictives)
         run: node scripts/verif-achats-par-mois.mjs
       - run: npm run build
