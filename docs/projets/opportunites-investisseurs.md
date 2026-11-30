@@ -161,7 +161,7 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
 | 7 | Bouton dans la fiche bien et pré-remplissage avec la nature de chaque donnée | en ligne | auto | contrôle `verif-invest-opportunites-creation` vert (données fictives) ; création à essayer par Matthieu sur un vrai bien | #337 |
 | 8 | Transitions, checklist, validation (admin, direction, pas le préparateur), empreinte et écarts | en ligne (SQL appliqué par Matthieu, trigger vérifié) | auto + arrêt droits | contrôle `verif-invest-opportunites-validation` (28 contrôles, données fictives) ; modifier les travaux fait passer en « à actualiser » | #338 |
 | 8b | Décision de Matthieu du 30/11/2026 : un admin peut valider sa propre version (confirmation à l'écran + événement `validation_par_preparateur`) ; direction toujours soumise à la règle | en attente de Matthieu (SQL à appliquer, PR non fusionnée, **arrêt obligatoire : règle d'accès**) | auto + arrêt droits | contrôle `verif-invest-opportunites-validation` étendu (admin préparateur OK ; direction, commercial, conseiller refusés) | à renseigner |
-| 8c | Retour de démonstration du 30/11/2026 : message et bouton vers le Simulateur quand logements / loyers manquent ; « Reprendre les chiffres de la simulation » sur un brouillon ; boutons d'action sur une ligne | en cours (PR à renseigner) | auto | contrôle `verif-invest-opportunites-reprise` (données fictives) ; aucun SQL | à renseigner |
+| 8c | Retour de démonstration du 30/11/2026 : message et bouton vers le Simulateur quand logements / loyers manquent ; « Reprendre les chiffres de la simulation » sur un brouillon ; boutons d'action sur une ligne | en ligne | auto | contrôle `verif-invest-opportunites-reprise` (données fictives) ; aucun SQL | #341 |
 | — | **Démonstration fin de phase 2** | à faire | arrêt | | |
 | 9 | Photos retenues copiées dans le bucket `invest-opportunites` | à faire | auto (bucket avec la policy) | | |
 | 10 | Éditeur, aperçu en direct, réglages admin des modèles | à faire | auto | | |
@@ -882,7 +882,7 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
   `DetailOpportunite.jsx`, `journalMaj.js`, la migration et son retour arrière, le
   script de contrôle et son workflow, ce fichier.
 
-### Tâche 8c — 30/11/2026 — en cours
+### Tâche 8c — 30/11/2026 — en ligne (#341)
 
 - **Ce qui change.**
   1. Logements ou loyers manquants : dans la fiche de l'opportunité, un encadré
