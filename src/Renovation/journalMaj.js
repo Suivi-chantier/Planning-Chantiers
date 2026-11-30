@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-11-30",
     type: "amelioration",
+    titre: "« BL en attente de facture » : les 225 anciennes saisies de l'ancien outil sont closes",
+    pages: [{ id: "bl-en-attente", label: "BL en attente de facture" }],
+    quoi: "Les achats repris de l'ancien outil (avril à juin 2026, sans n° ni date) apparaissaient comme « en attente de facture » alors que leurs factures ont été traitées en dehors de l'appli. Ils encombraient la page (225 documents sur 307). Décision de François du 30/11/2026 : ils sont clos.",
+    comment: "Rien à faire. La page ne montre plus que les BL et tickets saisis dans l'appli. Les anciennes saisies restent dans le coût des chantiers (aucun montant ne change) ; chacune porte une note datée du 30/11/2026. Elles n'apparaissent pas non plus dans l'historique des achats comptant.",
+  },
+  {
+    date: "2026-11-30",
+    type: "amelioration",
     titre: "Un bon de commande n'entre plus dans le coût du chantier : seuls ses BL, tickets ou la facture y entrent",
     pages: [{ id: "chantiers", label: "Chantiers" }, { id: "commandes", label: "Commandes" }],
     quoi: "Décision de François du 28/11/2026. Un bon de commande ou un accusé de réception dit seulement « on a commandé » : ce n'est pas encore une dépense. Jusqu'ici, ses articles comptaient dans les matériaux du chantier, et une fois le BL saisi le même achat pouvait être compté deux fois. Désormais, un bon de commande ou un accusé de réception n'entre plus dans le coût du chantier, sans exception : le coût arrive avec le BL, le ticket ou la facture. Le même chiffre partout : fiche chantier, cartes de la liste, marges, reste à commander, diagramme financier, bilans, export d'opération, relevés et alertes.",
