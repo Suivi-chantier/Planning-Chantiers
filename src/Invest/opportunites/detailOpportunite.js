@@ -149,6 +149,13 @@ export async function reprendreSource(supabase, detail, brouillon, auteurId) {
   const r = reprendreDepuisSource({ donnees: brouillon.donnees, bien, simulation, strategie: opp.strategie });
   const { error } = await supabase.from("invest_opportunite_versions").update({ donnees: r.donnees }).eq("id", brouillon.id);
   if (error) return { ok: false, erreur: msg(error) };
+  // En attente de validation, les chiffres ne sont plus ceux qui allaient être validés : retour en préparation.
+  if (opp.statut === "en_attente_validation") {
+    const { error: e2 } = await supabase.from("invest_opportunites").update(patchTransition(opp, "en_preparation")).eq("id", opp.id);
+    if (e2) return { ok: false, erreur: msg(e2) };
+    const e = evenementTransition(opp, "en_preparation", auteurId);
+    await evenement(supabase, opp.id, e.type, e.detail, auteurId);
+  }
   await evenement(supabase, opp.id, "reprise_source", { version: brouillon.numero, postes_conserves: r.conserves.length }, auteurId);
   return { ok: true, avertissements: r.avertissements, conserves: r.conserves.length };
 }

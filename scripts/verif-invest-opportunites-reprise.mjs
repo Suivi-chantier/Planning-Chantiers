@@ -5,7 +5,9 @@
 //   node scripts/verif-invest-opportunites-reprise.mjs
 import assert from "node:assert/strict";
 import { simulationsDuBien, construireSource, completerDonnees, lotsActifsDeVersion } from "../src/Invest/opportunites/sourceOpportunite.mjs";
-import { lotsOuLoyersManquants, peutReprendreSource, reprendreDepuisSource, MESSAGE_LOTS_MANQUANTS } from "../src/Invest/opportunites/repriseSource.mjs";
+import { lotsOuLoyersManquants, peutReprendreSource, reprendreDepuisSource, MESSAGE_LOTS_MANQUANTS, MESSAGE_SIMULATION_CHANGEE } from "../src/Invest/opportunites/repriseSource.mjs";
+import { verifierTransition, gestesDisponibles, transitionAutorisee, evenementTransition } from "../src/Invest/opportunites/transitions.mjs";
+import { sourceChangeDepuisBrouillon } from "../src/Invest/opportunites/empreinte.mjs";
 
 let ok = 0;
 const test = (nom, f) => { f(); ok++; console.log(`  ok  ${nom}`); };
@@ -89,6 +91,50 @@ test("reprise interdite sur une version validée, ou sans simulation", () => {
   assert.equal(peutReprendreSource({ version: { validee_le: null }, simulation: null, statut: "en_preparation" }).ok, false);
   assert.equal(peutReprendreSource({ version: { validee_le: null }, simulation: sim, statut: "en_commercialisation" }).ok, false);
   assert.equal(peutReprendreSource({ version: { validee_le: null }, simulation: sim, statut: "en_preparation" }).ok, true);
+});
+
+// ─── Tâche 8d : garde-fous (exemple issu des tests, données fictives) ───────────
+test("8d : envoi en validation refusé si la checklist est incomplète, avec la liste des points", () => {
+  const opp = { statut: "en_preparation" };
+  const incomplete = { complete: false, manquants: ["Données financières cohérentes", "Disponibilité du bien vérifiée"] };
+  const r = verifierTransition({ opportunite: opp, checklist: incomplete }, "en_attente_validation");
+  assert.equal(r.ok, false);
+  assert.match(r.raisons.join(" "), /Checklist incomplète : Données financières cohérentes ; Disponibilité/);
+  assert.equal(verifierTransition({ opportunite: opp }, "en_attente_validation").ok, false, "checklist non évaluée : refus");
+  assert.equal(verifierTransition({ opportunite: opp, checklist: { complete: true, manquants: [] } }, "en_attente_validation").ok, true);
+  const g = gestesDisponibles({ opportunite: opp, checklist: incomplete, utilisateur: { id: "u", role: "admin" } }).find((x) => x.vers === "en_attente_validation");
+  assert.equal(g.possible, false);
+  assert.ok(g.raisons.length > 0);
+});
+
+test("8d : la simulation modifiée après la création est détectée (empreinte enregistrée)", () => {
+  const sim0 = simDe(bienVide);
+  const d0 = construireSource({ bien: bienVide, simulation: sim0, strategie: "locatif", saisies: COMPLET }).donnees;
+  assert.match(d0.source_empreinte, /^e1-/);
+  assert.equal(sourceChangeDepuisBrouillon(d0, bienVide, sim0).change, false);
+  const r = sourceChangeDepuisBrouillon(d0, bienLots, simDe(bienLots));
+  assert.equal(r.change, true, "logements ajoutés dans le Simulateur");
+  assert.ok(r.ecarts.some((e) => e.champ === "lots"));
+  assert.match(MESSAGE_SIMULATION_CHANGEE, /La simulation a changé depuis ce brouillon : reprenez les chiffres/);
+});
+
+test("8d : après la reprise, plus d'écart ; un ancien brouillon sans empreinte est comparé sur ses entrées", () => {
+  const d0 = construireSource({ bien: bienVide, simulation: simDe(bienVide), strategie: "locatif", saisies: COMPLET }).donnees;
+  const r = reprendreDepuisSource({ donnees: d0, bien: bienLots, simulation: simDe(bienLots), strategie: "locatif" });
+  assert.match(r.donnees.source_empreinte, /^e1-/);
+  assert.equal(sourceChangeDepuisBrouillon(r.donnees, bienLots, simDe(bienLots)).change, false);
+  const ancien = { ...d0 }; delete ancien.source_empreinte; delete ancien.source_champs;
+  assert.equal(sourceChangeDepuisBrouillon(ancien, bienVide, simDe(bienVide)).change, false);
+  assert.equal(sourceChangeDepuisBrouillon(ancien, bienLots, simDe(bienLots)).change, true);
+  assert.equal(sourceChangeDepuisBrouillon(d0, bienLots, null).change, false, "simulation introuvable : rien à comparer");
+});
+
+test("8d : reprise permise en attente de validation, toujours interdite sur version validée", () => {
+  const sim = simDe(bienLots);
+  assert.equal(peutReprendreSource({ version: { validee_le: null }, simulation: sim, statut: "en_attente_validation" }).ok, true);
+  assert.equal(peutReprendreSource({ version: { validee_le: "2026-11-30T10:00:00Z" }, simulation: sim, statut: "en_attente_validation" }).ok, false);
+  assert.equal(transitionAutorisee("en_attente_validation", "en_preparation"), true, "retour automatique en préparation");
+  assert.deepEqual(evenementTransition({ id: "o", statut: "en_attente_validation" }, "en_preparation", "u").detail, { de: "en_attente_validation", vers: "en_preparation" });
 });
 
 console.log(`\n${ok} contrôles réussis (données fictives).`);

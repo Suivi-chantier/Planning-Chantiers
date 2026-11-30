@@ -162,7 +162,8 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
 | 8 | Transitions, checklist, validation (admin, direction, pas le préparateur), empreinte et écarts | en ligne (SQL appliqué par Matthieu, trigger vérifié) | auto + arrêt droits | contrôle `verif-invest-opportunites-validation` (28 contrôles, données fictives) ; modifier les travaux fait passer en « à actualiser » | #338 |
 | 8b | Décision de Matthieu du 30/11/2026 : un admin peut valider sa propre version (confirmation à l'écran + événement `validation_par_preparateur`) ; direction toujours soumise à la règle | en ligne (SQL appliqué par Matthieu, fonction vérifiée sans SECURITY DEFINER, règle présente) | auto + arrêt droits | contrôle `verif-invest-opportunites-validation` étendu (admin préparateur OK ; direction, commercial, conseiller refusés) | #339 |
 | 8c | Retour de démonstration du 30/11/2026 : message et bouton vers le Simulateur quand logements / loyers manquent ; « Reprendre les chiffres de la simulation » sur un brouillon ; boutons d'action sur une ligne | en ligne | auto | contrôle `verif-invest-opportunites-reprise` (données fictives) ; aucun SQL | #341 |
-| — | **Démonstration fin de phase 2** | en cours : retour de Matthieu traité par la tâche 8c ; Matthieu a demandé le 30/11/2026 de lancer la tâche 9 | arrêt | | |
+| 8d | Retour de démonstration du 30/11/2026 : envoi en validation refusé si la checklist est incomplète ; bandeau « la simulation a changé depuis ce brouillon » ; reprise permise en attente de validation (retour automatique en préparation) | en ligne | auto | contrôle `verif-invest-opportunites-reprise` étendu (13 contrôles, données fictives) ; aucun SQL | #346 |
+| — | **Démonstration fin de phase 2** | en ligne : réussie le 30/11/2026 (création, complément, validation sur un vrai bien) ; le bandeau « à actualiser » n'a pas encore été vérifié par Matthieu | arrêt | | |
 | 9 | Photos retenues copiées dans le bucket `invest-opportunites` | en ligne (SQL appliqué par Matthieu le 30/11/2026 : bucket privé, 4 policies, restrictive ; migration `20261130190000` enregistrée) | auto + arrêt droits | contrôle `verif-invest-opportunites-photos` (bucket privé, policies, aucun accès client ni anonyme, règles de sélection ; données fictives) | #340 |
 | 10 | Éditeur, aperçu en direct, réglages admin des modèles ; photos figées dans la version validée | en ligne | auto | contrôle `verif-invest-opportunites-editeur` (33 contrôles, données fictives : liste blanche avec données pièges, mention obligatoire, indicateurs à confirmer non sélectionnables, photos figées, HTML sans donnée interdite) ; aperçu fiche A et image hors dépôt | #343 | |
 | 11 | Fiche une page et mémorandum (impression A4, variante C) | en ligne | auto | mémorandum de 4 à 6 pages ; aucune clé interdite ; filigrane brouillon ; règles de diffusabilité (contrôle `verif-invest-opportunites-memorandum`, 28 contrôles, données fictives) | #345 |
@@ -393,6 +394,16 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
   et loyers ne se saisissent que dans le Simulateur. Les boutons d'action étaient
   empilés. Réponse : tâche 8c (message, bouton vers le Simulateur, reprise des
   chiffres, boutons alignés). Aucune section de Matthieu modifiée.
+
+- **30/11/2026 — démonstration de fin de phase 2 réussie (Matthieu).** Création,
+  complément et validation sur un vrai bien : réussies. Le bandeau « à actualiser »
+  (bien modifié après validation) n'a pas encore été vérifié par Matthieu. Au
+  passage, trois failles ont été relevées : l'opportunité OPP-2026-0001, créée
+  alors que la simulation n'avait pas de logements, a pu être « envoyée en
+  validation » avec une checklist incomplète ; après saisie des logements dans le
+  Simulateur, rien ne signalait que la simulation avait changé ; en « en attente de
+  validation », « Reprendre les chiffres de la simulation » était caché (déblocage
+  en repassant en préparation). Réponse : tâche 8d.
 
 - **30/11/2026 — décision de Matthieu (tâche 10).** La sélection de photos est
   FIGÉE dans la version au moment de la validation (elle remplace la décision de
@@ -1091,3 +1102,28 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
   (+ façades), `donneesPubliques.mjs`, `ficheCommerciale.mjs`, `commun.mjs`,
   `presentation.mjs`, `reglagesModeles.mjs`, `EditeurSupports.jsx`,
   `ReglagesModeles.jsx`, `journalMaj.js`, scripts et workflow.
+
+### Tâche 8d — 30/11/2026 — en ligne (#346)
+
+- **Ce qui change.**
+  1. « Envoyer en validation » exige la checklist complète (les huit mêmes points
+     que la validation). Sinon le bouton reste grisé et l'écran liste les points
+     manquants.
+  2. Bandeau orange « La simulation a changé depuis ce brouillon : reprenez les
+     chiffres », avec le bouton « Reprendre les chiffres de la simulation » mis en
+     avant. Comparaison de l'empreinte de la simulation et du bien actuels à celle
+     enregistrée dans le brouillon (`donnees.source_empreinte`, ajoutée à la
+     création, à la reprise et à une nouvelle version). Brouillon ancien sans
+     empreinte : comparaison du relevé gardé, sinon des entrées reprises. Simulation
+     introuvable : aucun bandeau (la reprise est impossible aussi).
+  3. Reprise permise aussi en « en attente de validation » : l'opportunité repasse
+     automatiquement en « en préparation » (événements « statut » puis
+     « reprise_source »). Toujours interdite sur une version validée.
+- **Droits / SQL.** Aucun SQL, aucune policy, `src/access.js` inchangé.
+- **Vérifié (exemple issu des tests, données fictives).**
+  `verif-invest-opportunites-reprise` étendu (13 contrôles). Écran non essayé sur de
+  vraies données. Le cas d'OPP-2026-0001 se rejoue ainsi : simulation sans
+  logement, puis logements saisis, ouverture de la fiche : bandeau orange.
+- **Fichiers.** `transitions.mjs`, `empreinte.mjs`, `repriseSource.mjs`,
+  `sourceOpportunite.mjs`, `detailOpportunite.js`, `DetailOpportunite.jsx`,
+  `journalMaj.js`, script de contrôle.
