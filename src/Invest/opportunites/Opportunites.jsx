@@ -7,6 +7,8 @@ import { supabase } from "../../supabase";
 import { useIsMobile } from "../../hooks";
 import { Carte, Pastille, Vide, Discret, Chiffre, dateCourte, ROUGE, ORANGE, BLEU, VERT, GRIS } from "../crm/ui";
 import DetailOpportunite from "./DetailOpportunite";
+import { photoPrincipale } from "./photosOpportunite.js";
+import { urlsSignees } from "./photosSupabase.js";
 import {
   STATUTS, STRATEGIES, A_CONFIRMER, NON_DISPONIBLE, libelleStatut, libelleStrategie,
   ligneOpportunite, filtresVides, filtrerOpportunites, filtresActifs, trierOpportunites, villesDisponibles,
@@ -141,9 +143,11 @@ export default function Opportunites({ T, profil, onNavigate = null }) {
     const biens = new Map((biensR.data || []).map((b) => [b.id, b]));
     const versions = new Map((versionsR.data || []).map((v) => [v.id, v]));
     const users = new Map((usersR.data || []).map((u) => [u.id, u]));
+    // Photo principale de la sélection : liens signés (bucket privé), en un seul appel.
+    const urlsSelection = await urlsSignees(supabase, liste.map((o) => photoPrincipale(o.selection)?.chemin).filter(Boolean));
     // Nombre d'intéressés : la table des intérêts n'existe pas encore (tâche 14) → null, affiché « — ».
     setLignes(liste.map((o) => ligneOpportunite(o, {
-      bien: biens.get(o.bien_id), version: versions.get(o.version_courante_id), consultant: users.get(o.consultant_id), nbInteresses: null,
+      bien: biens.get(o.bien_id), version: versions.get(o.version_courante_id), consultant: users.get(o.consultant_id), nbInteresses: null, urlsSelection,
     })));
     setConsultants([...new Set(liste.map((o) => o.consultant_id).filter(Boolean))].map((id) => ({ id, nom: users.get(id)?.nom || users.get(id)?.email || "Consultant" })));
   }, []);
