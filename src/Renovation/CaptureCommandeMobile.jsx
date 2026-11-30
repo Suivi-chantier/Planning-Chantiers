@@ -10,6 +10,7 @@ import { preparerLignesBl, proposerChantiers, noteReferenceClient, memeNumeroBl,
 import ConfirmationLignesBl from "./ConfirmationLignesBl.jsx";
 import { ACCUSE_RECEPTION, LIBELLES_TYPE_DOCUMENT, LIBELLE_BL_A_VENIR, classerDocumentScanne, estAccuseReception, memeNumeroCommande, noteAccuse } from "./documentAchatScanne.js";
 import { analyserFactureAvecRepli } from "./RapprochementFactures.jsx";
+import { chercherBonsPourBl, libelleBon, numeroBon, texteReste, TYPES_BON_COMMANDE } from "./bonsCommandeConsommes.js";
 import {
   Camera, Image as ImageIcon, Plus, Trash2, Check, X, Loader2,
   ChevronLeft, ChevronDown, AlertTriangle, FileText, ShoppingCart, Truck, Search, Split,
@@ -647,7 +648,7 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
       numero_commande_fournisseur: "",
       date_doc: "", montant_ht: "", lignes: [ligneVide()],
     });
-    setAlertesScan([]);
+    setAlertesScan([]); setBonLivre(null); setBonsEcartes([]);
     setPhotoUrl(""); setPhotos([]); setRepartir(false);
     setIaErr(""); setSaveErr("");
     setTypeEvenement("comptoir");
@@ -788,6 +789,50 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
     return { exact, probables };
   }, [form.doc_numero, form.montant_ht, form.date_doc, form.fournisseur, recents, estAccuse, numCommande]);
 
+  // ── Ce BL livre-t-il un bon de commande ouvert ? (cahier §6 cas 5.1–5.2) ──
+  // Bons de commande / accusés OUVERTS du même fournisseur, cherchés par le
+  // même n° de commande, à défaut par les mêmes articles. Proposition
+  // seulement : rien n'est rattaché sans « Oui » de l'utilisateur.
+  const [bonsFourn, setBonsFourn] = useState({ bons: [], lignesParBon: {}, blsParBon: {} });
+  const [bonLivre, setBonLivre] = useState(null);       // id du bon confirmé
+  const [bonsEcartes, setBonsEcartes] = useState([]);   // bons refusés (« Non »)
+  const fournForm = form.fournisseur ? matchFournisseur(form.fournisseur, fournisseurs).fournisseur : null;
+  const fournFormId = fournForm?.id || null;
+  const estLivraison = step === "verify" && !estAccuse && form.doc_type !== "bon_commande";
+  useEffect(() => {
+    if (!estLivraison || !fournFormId) { setBonsFourn({ bons: [], lignesParBon: {}, blsParBon: {} }); return undefined; }
+    let annule = false;
+    const champsLignes = "reference, libelle, quantite, prix_unitaire, prix_total";
+    (async () => {
+      const { data: bons, error } = await supabase.from("commandes")
+        .select(`id, doc_type, doc_numero, numero_commande_fournisseur, fournisseur_id, fournisseur_nom, montant_ht, date_doc, statut_facturation, remplace_par_id, lignes:commande_lignes(${champsLignes})`)
+        .eq("fournisseur_id", fournFormId).in("doc_type", TYPES_BON_COMMANDE)
+        .eq("statut_facturation", "en_attente_facture").is("remplace_par_id", null).limit(200);
+      if (error || !bons?.length) { if (!annule) setBonsFourn({ bons: [], lignesParBon: {}, blsParBon: {} }); return; }
+      const { data: livres, error: e2 } = await supabase.from("commandes")
+        .select(`id, montant_ht, livre_bon_commande_id, lignes:commande_lignes(${champsLignes})`)
+        .in("livre_bon_commande_id", bons.map(b => b.id));
+      if (annule || e2) return; // BL rattachés illisibles : pas de reste faux, pas de proposition
+      const blsParBon = {};
+      for (const l of livres || []) (blsParBon[l.livre_bon_commande_id] ||= []).push(l);
+      setBonsFourn({ bons, lignesParBon: Object.fromEntries(bons.map(b => [b.id, b.lignes || []])), blsParBon });
+    })().catch(() => {});
+    return () => { annule = true; };
+  }, [estLivraison, fournFormId]);
+  const candidatsBon = estLivraison ? chercherBonsPourBl({
+    bl: {
+      fournisseur_id: fournFormId,
+      numero_commande_fournisseur: form.numero_commande_fournisseur,
+      montant_ht: toNum(form.montant_ht),
+      lignes: form.lignes.filter(l => String(l.reference || "").trim() || String(l.libelle || "").trim())
+        .map(l => ({ reference: l.reference, libelle: l.libelle, quantite: toNum(l.quantite), prix_unitaire: toNum(l.prix_unitaire), prix_total: toNum(l.prix_total) })),
+    },
+    bons: bonsFourn.bons, lignesParBon: bonsFourn.lignesParBon, blsParBon: bonsFourn.blsParBon,
+    regles: fournForm?.regles_numero || {},
+  }) : [];
+  const bonChoisi = candidatsBon.find(c => c.bon.id === bonLivre) || null;
+  const bonsProposes = bonChoisi ? [] : candidatsBon.filter(c => !bonsEcartes.includes(c.bon.id));
+
   const enregistrer = async () => {
     if (docMissing) return;
     // Doublon quasi certain (même n° + même fournisseur) → on avertit et on
@@ -834,6 +879,8 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
         doc_numero: estAccuse ? null : (form.doc_numero.trim() || null),
         numero_en_attente: estAccuse ? true : !!form.numero_en_attente,
         numero_commande_fournisseur: numCommande || null,
+        // BL confirmé comme livraison d'un bon de commande ouvert.
+        livre_bon_commande_id: (!estAccuse && bonChoisi && bonChoisi.bon.fournisseur_id === fournId) ? bonChoisi.bon.id : null,
         fournisseur_id: fournId,
         fournisseur_nom: fournNom,
         date_doc: form.date_doc || null,
@@ -881,6 +928,15 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
     if (lignesPayload.length) {
       const { error: e2 } = await supabase.from("commande_lignes").insert(lignesPayload);
       if (e2) { setSaveErr("Commande créée mais erreur sur les lignes : " + e2.message); setSaving(false); return; }
+    }
+
+    // Bon de commande soldé par ce BL : il est marqué remplacé par ce BL.
+    // Livraison partielle : rien à écrire, le reste à livrer se recalcule à
+    // partir des BL rattachés.
+    if (!estAccuse && bonChoisi && bonChoisi.bon.fournisseur_id === fournId && bonChoisi.apres.solde) {
+      const { error: eS } = await supabase.from("commandes").update({ remplace_par_id: cmd.id })
+        .eq("id", bonChoisi.bon.id).is("remplace_par_id", null);
+      if (eS) window.alert(`BL enregistré et rattaché à la commande, mais la commande n'a pas pu être marquée soldée : ${eS.message}`);
     }
 
     setSaving(false);
@@ -1305,6 +1361,45 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
               ))}
             </div>
           </div>
+        </div>
+      )}
+
+      {bonsProposes.map(c => (
+        <div key={c.bon.id} style={{ ...card, background: SEMANTIC.info.bg, border: `1px solid ${SEMANTIC.info.border}` }}>
+          <div style={{ fontSize: FONT.sm.size, fontWeight: 800, color: SEMANTIC.info.color }}>
+            Ce BL livre la commande {numeroBon(c.bon) || "sans numéro"} ?
+          </div>
+          <div style={{ fontSize: FONT.sm.size, color: T.text, marginTop: 2 }}>
+            {libelleBon(c.bon)}{c.bon.date_doc ? ` du ${new Date(c.bon.date_doc).toLocaleDateString("fr-FR")}` : ""}
+            {c.bon.montant_ht != null ? ` — ${Number(c.bon.montant_ht).toFixed(2)} € HT` : ""}
+            {c.raison === "numero" ? ", même n° de commande." : ", mêmes articles."}
+            {" "}Reste à livrer : {texteReste(c.avant)} ; après ce BL : {c.apres.solde ? "rien, la commande sera soldée" : texteReste(c.apres)}.
+          </div>
+          {c.depasse && (
+            <div style={{ fontSize: FONT.sm.size, color: SEMANTIC.warning.color, marginTop: 4 }}>
+              Attention : ce BL dépasse ce qu'il restait à livrer sur cette commande.
+            </div>
+          )}
+          <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+            <button onClick={() => setBonLivre(c.bon.id)} style={{ flex: 1, padding: "9px 10px", borderRadius: RADIUS.md, border: "none", background: SEMANTIC.info.color, color: "#fff", fontFamily: "inherit", fontWeight: 700, fontSize: FONT.sm.size, cursor: "pointer" }}>
+              Oui, ce BL livre cette commande
+            </button>
+            <button onClick={() => setBonsEcartes(prev => [...prev, c.bon.id])} style={{ padding: "9px 14px", borderRadius: RADIUS.md, border: `1px solid ${T.border}`, background: "transparent", color: T.text, fontFamily: "inherit", fontWeight: 700, fontSize: FONT.sm.size, cursor: "pointer" }}>
+              Non
+            </button>
+          </div>
+        </div>
+      ))}
+      {bonChoisi && (
+        <div style={{ ...card, display: "flex", gap: 10, alignItems: "flex-start", background: SEMANTIC.success.bg, border: `1px solid ${SEMANTIC.success.border}` }}>
+          <Icon as={Check} size={18} color={SEMANTIC.success.color} style={{ flexShrink: 0, marginTop: 2 }} />
+          <div style={{ flex: 1, minWidth: 0, fontSize: FONT.sm.size, color: T.text }}>
+            <div style={{ fontWeight: 800, color: SEMANTIC.success.color }}>Livre la commande {numeroBon(bonChoisi.bon) || "sans numéro"}</div>
+            {bonChoisi.apres.solde
+              ? "À l'enregistrement, la commande sera marquée soldée."
+              : `Livraison partielle : la commande restera ouverte, reste à livrer après ce BL : ${texteReste(bonChoisi.apres)}.`}
+          </div>
+          <button onClick={() => setBonLivre(null)} style={{ background: "transparent", border: "none", color: T.textSub, fontFamily: "inherit", fontWeight: 700, fontSize: FONT.xs.size, cursor: "pointer" }}>Annuler</button>
         </div>
       )}
 

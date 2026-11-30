@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-11-30",
+    type: "nouveaute",
+    titre: "Bons de commande livrés par leurs BL : rattachement proposé, reste à livrer, reliquat reconnu sur la facture",
+    pages: [{ id: "capture-cmd", label: "Saisie commande" }, { id: "rapprochement", label: "Rapprochement factures" }],
+    quoi: "Un bon de commande (ou un accusé de réception) annonce un achat ; ce sont ses bons de livraison qui le réalisent, parfois en plusieurs fois. Jusqu'ici l'appli ne faisait pas le lien : le bon de commande restait ouvert à côté de ses BL, et le reliquat d'une livraison partielle ressortait « BL manquant » sur la facture. Désormais, quand on saisit un BL, l'appli cherche un bon de commande encore ouvert chez le même fournisseur (même n° de commande, ou à défaut mêmes articles) et propose « Ce BL livre la commande X ? ». Sur la facture, un BL manquant dont le n° de commande est celui d'un bon ouvert, et dont le montant est exactement ce qu'il restait à livrer, est proposé comme « reliquat de la commande X ».",
+    comment: "Saisie commande : après la lecture du BL, un encadré bleu montre la commande trouvée, ce qu'il restait à livrer et ce qu'il restera après ce BL. « Oui » rattache le BL à la commande ; « Non » l'écarte. Rien n'est rattaché sans ce « Oui ». Livraison partielle : la commande reste ouverte avec son reste à livrer (articles commandés moins articles livrés, ou montant moins BL déjà rattachés). Quand plus rien ne reste à livrer, la commande est marquée soldée par ce BL. Rapprochement factures : le bouton « Saisir ce BL comme reliquat de cette commande » crée le BL depuis la facture, le rattache à la commande et la solde. Les bons de commande déjà en base ne sont pas modifiés, et le calcul du coût chantier ne change pas (prévu plus tard).",
+  },
+  {
+    date: "2026-11-30",
     type: "amelioration",
     titre: "Saisie commande : un accusé de réception de commande est reconnu et rangé en « BL à venir »",
     pages: [{ id: "capture-cmd", label: "Saisie commande" }],
