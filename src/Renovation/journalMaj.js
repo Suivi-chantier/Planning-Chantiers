@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-11-30",
     type: "amelioration",
+    titre: "Rapprochement factures : les factures Rexel « paiement au comptant » se traitent une par une",
+    pages: [{ id: "rapprochement", label: "Rapprochement factures" }, { id: "encours-fournisseurs", label: "Encours fournisseurs" }],
+    quoi: "En plus de sa facture mensuelle, Rexel envoie parfois une facture pour un seul achat, le lendemain d'un retrait au comptoir payé comptant (factures 4900681…, mention « Paiement au comptant. Tient lieu de bon de livraison »). L'appli les reconnaît maintenant et les traite comme une facture d'un seul BL : elle ne liste plus tous les autres achats Rexel du mois comme « absents de cette facture », puisqu'ils attendent la facture mensuelle. Pour la même raison, dans « Achats par mois », une facture comptant ne fait plus passer les BL Rexel du mois en « absent de la facture ».",
+    comment: "Scanne ou dépose la facture comme d'habitude dans Rapprochement factures. Un message indique « Facture comptant à l'unité : 1 facture = 1 BL ». Si le BL a déjà été saisi, il est retrouvé par son numéro (ou par le n° de commande « Notre Réf » à montant égal). Comme aucun BL papier n'est remis pour ces achats, il manque souvent : clique alors sur « Saisir ce BL depuis la facture » pour le créer avec ses articles, le chantier proposé d'après « Votre commande », puis enregistre la facture. La P.F.A. éventuelle part en frais généraux, comme sur la facture mensuelle. La reconnaissance est un réglage du fournisseur Rexel (n° de facture de la série à l'unité, ou mention « Paiement au comptant » avec un seul BL).",
+  },
+  {
+    date: "2026-11-30",
+    type: "amelioration",
     titre: "Rapprochement factures : les factures PDF de Rexel, Partedis, Würth et Zolpan sont lues sans IA",
     pages: [{ id: "rapprochement", label: "Rapprochement factures" }],
     quoi: "Les factures reçues par mail sont des PDF qui contiennent déjà leur texte. Pour Rexel, Partedis, Würth et Zolpan (Cromology), l'appli lit maintenant ce texte directement : n° de facture, date, chaque BL avec son montant, les frais et le total HT. C'est plus rapide, sans erreur de lecture ni coût d'IA. Avant d'accepter cette lecture, l'appli refait les totaux imprimés sur la facture (somme des BL + frais = total HT, et les totaux du pied de facture) : au moindre écart, la facture est lue par l'IA comme avant.",
