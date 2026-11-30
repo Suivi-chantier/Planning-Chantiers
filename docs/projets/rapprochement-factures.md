@@ -77,8 +77,8 @@ Découpage du reste (proposition, à valider par François) :
 | 10 | Reprise des bons de commande ouverts (§6 cas 5.5) — au 30/11 : 4 ouverts (Partedis 17832006, ZOLPAN 19510596 / 19622740 / 19666302) + 2 doublons possibles (Partedis 17832006 / BL 12038265 332,32 € ; Leroy Merlin 476145 / ticket 1105426002907, facturé) | à faire | **arrêt** : reprise de données | 13 traités, tableau avant / après | |
 | 11 | Commandes multi-BL : regroupement proposé via n° de commande (§6 cas 1.2) | en ligne | contrôles verts + tests ; fonction `valider_rapprochement_facture` modifiée (non SECURITY DEFINER, droits inchangés) | tests : 5 BL regroupés (MONTILLERS T3 absent de la base : seul le BL 385852 y est) | #311 |
 | 11b | Ancien regroupement « par montant » (2–3 BL) : ne plus y proposer de bon de commande / accusé de réception (sinon facture refusée à la validation ; décision du 28/11 : jamais dans le coût) | en ligne | contrôles verts + tests | aucun bon de commande proposé en regroupement, ni en correspondance, ni au rattachement après facture | #312 |
-| 12 | Consignes de lecture par fournisseur injectées dans le prompt (§4 P2) | en cours | redéploiement analyse-facture | — | |
-| 13 | Lecture de la couche texte des PDF avant l'IA (Cromology ligne machine, Rexel, Partedis, Würth) avec contrôle Σ BL + frais = Total HT (§4 P2) | à faire | contrôles verts + tests | 9 factures lues sans IA | |
+| 12 | Consignes de lecture par fournisseur injectées dans le prompt (§4 P2) | en ligne | migration 20261130092619 (colonne neuve, 4 lignes remplies) + analyse-facture v16 | premier vrai scan : journal de la fonction « consignes=oui » | #315 |
+| 13 | Lecture de la couche texte des PDF avant l'IA (Cromology ligne machine, Rexel, Partedis, Würth) avec contrôle Σ BL + frais = Total HT (§4 P2) | en cours | contrôles verts + tests | 9 factures lues sans IA | |
 | 14 | Rexel factures comptant 4900681xx traitées en `par_livraison` (§6 cas 2) | à faire | contrôles verts | 490068119 rapprochée | |
 | 15 | Écran « BL en attente de facture » par fournisseur, avec ancienneté (§4 P3) | à faire | contrôles verts ; nouvelle page = droits d'accès → **arrêt** | liste à jour, > 45 j signalés | |
 
@@ -98,6 +98,8 @@ Découpage du reste (proposition, à valider par François) :
 - 30/11/2026 — Le titre « Comptes rendus » avait été effacé par erreur lors de la mise à jour de la tâche 4 ; rétabli. Les comptes rendus des tâches 2 et suivantes sont en fin de fichier, après l'annexe.
 - 30/11/2026 — Tâche 11 : question du sous-agent (exclure aussi les bons de commande de l'ancien regroupement par montant) tranchée sans François : c'est l'application directe de sa décision du 28/11 (un bon de commande n'est jamais un document de coût) et ça évite une facture refusée à la validation → tâche 11b ajoutée, lancée avant la 12. MONTILLERS T3 : commande 4900-000922180 absente ; le BL 385852 (667,42 €) saisi seul ferait double emploi si la commande était saisie un jour en un seul achat → à surveiller en tâche 7.
 - 30/11/2026 — Tâche 11b : exception gardée pour un document typé « bon de commande » qui porte exactement le n° du BL (c'est un BL mal typé) ; aucun cas en base aujourd'hui. À traiter avec la reprise des documents mal typés (tâche 7) si besoin.
+- 30/11/2026 — Tâche 12 : consignes injectées seulement quand le fournisseur est connu avant la lecture (choix manuel, lecture d'un BL ciblé) ; bouton « Relire avec les consignes » après choix manuel uniquement. La tâche 13 rendra l'injection automatique (TVA lue dans la couche texte → `fournisseurId`), ce qui règle la question du sous-agent sur la relecture après reconnaissance automatique. Colonne `fournisseurs.consignes_ia` (octobre, vide, jamais utilisée) laissée en place : sa suppression serait une migration destructive, à proposer à François en fin de projet.
+- 30/11/2026 — Deux demandes de fusion hors projet (Phasage, #313 et #314) sont arrivées sur main pendant la tâche 12 ; branche remise au niveau de main (conflit du journal des MAJ résolu en gardant la version de main, qui contient les deux entrées).
 
 ## Comptes rendus
 
@@ -376,3 +378,9 @@ Pourquoi ces BL passent par une proposition : les « CL- » à cause du bug de n
 - Critère unique `estEngagement` (bon_commande, accuse_reception) dans `rapprochementFactures.mjs`, réutilisé par le module de la tâche 8. Exclus : regroupement « par montant », « Correspondances possibles » d'un BL manquant (qui pouvait même apparier automatiquement un bon au même n° de commande et montant), « Rattacher un BL saisi après la facture ». Exception : document portant exactement le n° du BL.
 - 6 tests nouveaux (données fictives) ; un test de la tâche 8 ajusté à la nouvelle règle. Pas de migration ni de fonction SQL.
 - Lecture seule : aucune facture « à rapprocher » aujourd'hui ; aucune liaison existante vers un bon. Contrôles verts.
+
+### Tâche 12 — Consignes de lecture par fournisseur (en ligne le 30/11/2026, #315)
+- Colonne `fournisseurs.consignes_lecture` (≤ 4000 car.), remplie pour REXEL, Partedis, WURTH, ZOLPAN (résumé opérationnel des fiches §3 + n° de TVA attendu). Modifiable dans Réglages → Fournisseurs (formulaire existant, pas de nouvelle page).
+- analyse-facture v15 → v16 : reçoit l'id du fournisseur, relit ses consignes avec le client de l'utilisateur (pas de service role) et les ajoute à la fin de la consigne ; sans fournisseur connu, consigne inchangée. Utilisé pour « Saisir ce BL depuis la facture », « Compléter depuis la facture » et le bouton « Relire la facture avec les consignes de … » après choix manuel. Point d'entrée tâche 13 : `analyserFactureAvecRepli(…, { fournisseurId })`.
+- Module pur `supabase/functions/analyse-facture/consignes.mjs`, 9 tests ; `verif-analyse-facture` 16/16 sur GitHub.
+- Migration `20261130092619_fournisseurs_consignes_lecture` : essai en transaction annulée, 4 lignes sur 27, vérifiée après (migration enregistrée, 4 fournisseurs remplis). Contrôles verts.
