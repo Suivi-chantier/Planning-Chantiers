@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { normaliserNumero, rapprocherFacture, verifierTotalFacture, statutLiaisonBl, appliquerRegleMontantBl,
-  normaliserCommandeRexel, cleCommande, estNumeroCommande, regroupementCommandePropose, ecartLiaisonBl } from "../src/Renovation/rapprochementFactures.mjs";
+  normaliserCommandeRexel, cleCommande, estNumeroCommande, regroupementCommandePropose, ecartLiaisonBl,
+  numeroNormalise, cleNumeroDocument } from "../src/Renovation/rapprochementFactures.mjs";
 
 test("normalisation conservative et configurable", () => {
   assert.equal(normaliserNumero(" 000383104 "), "383104");
@@ -442,5 +443,90 @@ test("11b : un document typé bon de commande qui porte EXACTEMENT le n° du BL 
     livraisons: [{ bl_numero: "000384456", montant_ht: 116.71 }],
     documents: [engagement("mal-type", "bon_commande", { doc_numero: "384456", montant_ht: 116.71 })] });
   assert.equal(r.rapprochements[0].document.id, "mal-type");
+  assert.equal(r.rapprochements[0].mode, "numero");
+});
+
+// ── Tâche 5 : commandes.numero_normalise (données fictives) ────────────────
+const REGLES_AGENCE = { prefixes: ["CL-4900-", "CL-4903-"], retirerAgence: true };
+
+test("5 : numeroNormalise — formes à agence, zéros, vide = null (n° fictifs)", () => {
+  assert.equal(numeroNormalise("CL-4900-611111111-01", REGLES_AGENCE), "611111111-01");
+  assert.equal(numeroNormalise("611111111-01 / 4900", REGLES_AGENCE), "611111111-01");
+  assert.equal(numeroNormalise("CL-4903-622222222-02", REGLES_AGENCE), "622222222-02");
+  assert.equal(numeroNormalise("000311111", REGLES_AGENCE), "311111");
+  assert.equal(numeroNormalise("311111 / 4900", REGLES_AGENCE), "311111");
+  assert.equal(numeroNormalise("000144444 / 4903", REGLES_AGENCE), "144444");
+  // Forme « n° de commande » (agence en préfixe) : laissée telle quelle, ce n'est pas un n° de BL.
+  assert.equal(numeroNormalise("4900-000911111", REGLES_AGENCE), "4900-000911111");
+  assert.equal(numeroNormalise("12345678 / 571111", { retirerClient: true }), "12345678");
+  assert.equal(numeroNormalise("", REGLES_AGENCE), null);
+  assert.equal(numeroNormalise(null), null);
+  assert.equal(numeroNormalise("  "), null);
+  assert.equal(numeroNormalise("0042", undefined), "42");
+  assert.equal(numeroNormalise("0042", null), "42");
+});
+
+test("5 : numeroNormalise = normaliserNumero (une seule fonction pour l'enregistrement et le rapprochement)", () => {
+  const regles = [{}, REGLES_AGENCE, { retirerClient: true }, { retirerZeros: false }, { prefixes: ["FA-"] }];
+  const numeros = ["CL-4900-611111111-01", "611111111-01 / 4900", "000311111", "4900-000911111", "FA-0099", "12345678 / 571111", "abc 12", "0"];
+  for (const r of regles) for (const n of numeros) {
+    assert.equal(numeroNormalise(n, r), normaliserNumero(n, r) || null, `${n} ${JSON.stringify(r)}`);
+  }
+});
+
+test("5 : cleNumeroDocument — valeur enregistrée si présente, sinon calcul à la volée", () => {
+  assert.equal(cleNumeroDocument({ doc_numero: "611111111-01 / 4900" }, REGLES_AGENCE), "611111111-01");
+  assert.equal(cleNumeroDocument({ doc_numero: "611111111-01 / 4900", numero_normalise: null }, REGLES_AGENCE), "611111111-01");
+  assert.equal(cleNumeroDocument({ doc_numero: "611111111-01 / 4900", numero_normalise: "" }, REGLES_AGENCE), "611111111-01");
+  assert.equal(cleNumeroDocument({ doc_numero: "X", numero_normalise: "611111111-01" }, REGLES_AGENCE), "611111111-01");
+  assert.equal(cleNumeroDocument({}, REGLES_AGENCE), "");
+});
+
+// Jeu fictif au format Rexel (trois formes de n° de BL) : facture « CL-… » /
+// « 000… », base « … / 4900 », « CL-… » ou « 000… ».
+const facture29 = Array.from({ length: 29 }, (_, i) => {
+  const k = String(i).padStart(2, "0");
+  if (i < 15) return { facture: `0003111${k}`, base: `3111${k} / 4900` };
+  if (i < 18) return { facture: `0001444${k}`, base: `1444${k} / 4903` };
+  if (i < 26) return { facture: `CL-4900-6111111${k}-01`, base: `6111111${k}-01 / 4900` };
+  if (i < 28) return { facture: `CL-4900-6222222${k}-02`, base: `CL-4900-6222222${k}-02` };
+  return { facture: `CL-4903-6333333${k}-01`, base: `6333333${k}-01 / 4903` };
+});
+const docs29 = (avecNormalise) => facture29.map((x, i) => ({
+  id: `d${i}`, fournisseur_id: "R", doc_type: "bl", doc_numero: x.base, montant_ht: 10 + i, date_doc: "2026-10-15",
+  statut_facturation: "en_attente_facture",
+  ...(avecNormalise ? { numero_normalise: numeroNormalise(x.base, REGLES_AGENCE) } : {}),
+}));
+const livr29 = facture29.map((x, i) => ({ bl_numero: x.facture, montant_ht: 10 + i, date_livraison: "2026-10-15" }));
+
+test("5 : 29/29 n° fictifs au format Rexel — n° de la facture = n° normalisé enregistré", () => {
+  for (const x of facture29) assert.equal(normaliserNumero(x.facture, REGLES_AGENCE), numeroNormalise(x.base, REGLES_AGENCE), x.facture);
+  const r = rapprocherFacture({ fournisseurId: "R", dateFacture: "2026-10-31", regles: REGLES_AGENCE, livraisons: livr29, documents: docs29(true) });
+  assert.equal(r.rapprochements.filter(x => x.mode === "numero" && x.conforme).length, 29);
+  r.rapprochements.forEach((x, i) => assert.equal(x.document.id, `d${i}`));
+});
+
+test("5 : même résultat avec ou sans numero_normalise enregistré", () => {
+  const simplifie = r => JSON.stringify(r.rapprochements.map(x => [x.document?.id ?? null, x.mode, (x.propositions || []).map(p => [p.document.id, p.mode])]))
+    + JSON.stringify(r.absentsFacture.map(d => d.id));
+  const cas = [
+    { livraisons: livr29, documents: docs29(false) },
+    // n° inconnus, montants proches, collisions : mêmes propositions
+    { livraisons: [{ bl_numero: "999", montant_ht: 10, date_livraison: "2026-10-15" }, { bl_numero: "000311100", montant_ht: 99 }],
+      documents: [...docs29(false), { id: "dup", fournisseur_id: "R", doc_type: "ticket", doc_numero: "000311100", montant_ht: 99, statut_facturation: "en_attente_facture" }] },
+  ];
+  for (const c of cas) {
+    const sans = rapprocherFacture({ fournisseurId: "R", dateFacture: "2026-10-31", regles: REGLES_AGENCE, ...c });
+    const avec = rapprocherFacture({ fournisseurId: "R", dateFacture: "2026-10-31", regles: REGLES_AGENCE, ...c,
+      documents: c.documents.map(d => ({ ...d, numero_normalise: numeroNormalise(d.doc_numero, REGLES_AGENCE) })) });
+    assert.equal(simplifie(avec), simplifie(sans));
+  }
+});
+
+test("5 : la valeur enregistrée est utilisée par le rapprochement quand elle est présente", () => {
+  const r = rapprocherFacture({ fournisseurId: "R", dateFacture: "2026-10-31", regles: REGLES_AGENCE,
+    livraisons: [{ bl_numero: "CL-4900-655555555-01", montant_ht: 20 }],
+    documents: [{ id: "a", fournisseur_id: "R", doc_numero: "saisie illisible", numero_normalise: "655555555-01", montant_ht: 20, statut_facturation: "en_attente_facture" }] });
+  assert.equal(r.rapprochements[0].document?.id, "a");
   assert.equal(r.rapprochements[0].mode, "numero");
 });

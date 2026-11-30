@@ -8,6 +8,7 @@ import { repartirRemiseGlobale, ecartLignesDocument } from "./prixLignesAchat.js
 import { NATURES_COUT, lignesChantierSansLot, messageLotObligatoire, natureSaisie } from "./saisieLotNature.js";
 import { preparerLignesBl, proposerChantiers, noteReferenceClient, memeNumeroBl, reporterPrix } from "./saisieBlFacture.js";
 import ConfirmationLignesBl from "./ConfirmationLignesBl.jsx";
+import { numeroNormalise } from "./rapprochementFactures.mjs";
 import { ACCUSE_RECEPTION, LIBELLES_TYPE_DOCUMENT, LIBELLE_BL_A_VENIR, classerDocumentScanne, estAccuseReception, memeNumeroCommande, noteAccuse } from "./documentAchatScanne.js";
 import { analyserFactureAvecRepli } from "./RapprochementFactures.jsx";
 import { chercherBonsPourBl, libelleBon, numeroBon, texteReste, TYPES_BON_COMMANDE } from "./bonsCommandeConsommes.js";
@@ -862,9 +863,10 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
     // Uniformise le fournisseur : rattache à l'existant le plus proche, sinon le crée.
     let fournId = null;
     let fournNom = form.fournisseur.trim() || null;
+    let reglesFourn = {}; // règles de n° du fournisseur (n° normalisé ci-dessous)
     if (fournNom) {
       const { fournisseur: f } = matchFournisseur(fournNom, fournisseurs);
-      if (f) { fournId = f.id; fournNom = f.nom; }
+      if (f) { fournId = f.id; fournNom = f.nom; reglesFourn = f.regles_numero || {}; }
       else {
         const { data: nf } = await supabase.from("fournisseurs").insert({ nom: fournNom }).select("id, nom").single();
         if (nf) { fournId = nf.id; fournNom = nf.nom; setFournisseurs(prev => [...prev, nf]); }
@@ -879,6 +881,8 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
         type_evenement: estAccuse ? "commande" : typeEvenement,
         doc_type: form.doc_type,
         doc_numero: estAccuse ? null : (form.doc_numero.trim() || null),
+        // Même calcul que le rapprochement (rapprochementFactures.mjs).
+        numero_normalise: estAccuse ? null : numeroNormalise(form.doc_numero, reglesFourn),
         numero_en_attente: estAccuse ? true : !!form.numero_en_attente,
         numero_commande_fournisseur: numCommande || null,
         // BL confirmé comme livraison d'un bon de commande ouvert.

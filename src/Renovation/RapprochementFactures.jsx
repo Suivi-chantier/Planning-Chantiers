@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import { normaliserNumero, rapprocherFacture, statutLiaisonBl, appliquerRegleMontantBl, regroupementCommandePropose, ecartLiaisonBl } from "./rapprochementFactures.mjs";
+import { normaliserNumero, numeroNormalise, rapprocherFacture, statutLiaisonBl, appliquerRegleMontantBl, regroupementCommandePropose, ecartLiaisonBl } from "./rapprochementFactures.mjs";
 import { construireHistoriqueRapprochement, statutHistorique, fmtEur } from "./historiqueRapprochementV1.js";
 import { chargerHistoriqueRapprochement } from "./rapprochementDonnees";
 import { classerFrais, planAffectationFrais, estAffectationAuto } from "./classementFrais.js";
@@ -699,7 +699,7 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
   const matchBls = useCallback(async (blsList, fournisseur, dateFacture, factureNumero, typeFacturation = fournisseur?.type_facturation) => {
     if (!fournisseur?.id) return { matched: blsList.map(b => ({ ...b, bl_numero: b.bl_numero || b.numero_livraison || "", commande_id: null, statut: "manquant" })), missing: [] };
     const { data, error } = await supabase.from("commandes")
-      .select("id, doc_type, doc_numero, numero_commande_fournisseur, fournisseur_id, montant_ht, date_doc, statut_facturation, remplace_par_id")
+      .select("id, doc_type, doc_numero, numero_normalise, numero_commande_fournisseur, fournisseur_id, montant_ht, date_doc, statut_facturation, remplace_par_id")
       .eq("fournisseur_id", fournisseur.id).eq("statut_facturation", "en_attente_facture")
       // Accusé de réception = commande « BL à venir », pas un BL : la facture
       // ne s'y rapproche pas (il n'entre jamais dans le coût chantier).
@@ -926,6 +926,8 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
     setSaisieBl({ ...sb, enregistrement: true, erreur: "" });
     const { data: cmd, error } = await supabase.from("commandes").insert({
       type_evenement: "livraison", doc_type: "bl", doc_numero: sb.lecture.bl_numero || null,
+      // Même calcul que le rapprochement (rapprochementFactures.mjs), règles du fournisseur.
+      numero_normalise: numeroNormalise(sb.lecture.bl_numero, fournSel?.regles_numero),
       numero_en_attente: false, fournisseur_id: fr.id, fournisseur_nom: fr.nom,
       date_doc: sb.lecture.date_bl || fact.date_facture || null, montant_ht: montant, source: "facture",
       numero_commande_fournisseur: sb.lecture.commande_numero || null,
