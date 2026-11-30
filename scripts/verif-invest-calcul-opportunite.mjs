@@ -1,6 +1,7 @@
 // scripts/verif-invest-calcul-opportunite.mjs — preuves du calcul des
 // opportunités investisseurs `src/Invest/calcul/calculOpportunite.mjs`
-// (Opportunités investisseurs, tâche 3).
+// (Opportunités investisseurs, tâche 3 ; réponses de Matthieu appliquées en
+// tâche 4b).
 //
 // Deux modes :
 //
@@ -318,6 +319,84 @@ function modeFixtures() {
     ok("adaptateur : prix affiché réel, autres champs estimés, valeurs par défaut du Simulateur → absentes, champs nouveaux absents");
   }
 
+  // 9 bis. Réponses de Matthieu du 30/11/2026 (données fictives).
+  {
+    const base = {
+      inputs: { prixAffiche: 280000, prixNegocie: 250000, tauxNotaire: 0.08, budgetTravaux: 90000, honoraires: 9000, enedis: 3000,
+        taxeFonciere: 1100, assurance: 650, compta: 900, provisions: 0, apport1: 30000, taux1: 4.1, duree1: 20 },
+      selects: { gestionActive: false, selectedScenario: 1 },
+      lots: [{ type: "T2", loyer: 500 }, { type: "Studio", loyer: 400 }],
+    };
+    const complete = calculerOperation(entreesDepuisSimulation(base));
+    assert.ok(complete.investissement.investissementGlobal.valeur !== null, "simulation complète : investissement évaluable");
+    assert.equal(complete.exploitation.loyersAnnuels.valeur, 900 * 12);
+
+    // 1. Honoraires et raccordements à 0 (nombre ou texte) → « à confirmer », pas 0.
+    for (const z of [0, "0"]) {
+      const e = entreesDepuisSimulation({ ...base, inputs: { ...base.inputs, honoraires: z, enedis: z } });
+      assert.equal(e.honoraires, undefined, "honoraires à 0 → absents");
+      assert.equal(e.raccordements, undefined, "raccordements à 0 → absents");
+      const r = calculerOperation(e);
+      assert.equal(r.investissement.investissementGlobal.valeur, null);
+      assert.deepEqual(r.investissement.investissementGlobal.manquants.sort(), ["honoraires", "raccordements"]);
+      for (const cle of ["honoraires", "raccordements"]) {
+        const l = r.investissement.lignes.find((x) => x.cle === cle);
+        assert.equal(l.valeur, null); assert.equal(l.nature, "a_confirmer");
+      }
+      assert.equal(r.division.coutTransformation.valeur, null, "coût de transformation non évaluable sans raccordements");
+    }
+    // … et un 0 saisi explicitement par le consultant dans l'opportunité vaut 0.
+    const e0 = { ...entreesDepuisSimulation({ ...base, inputs: { ...base.inputs, honoraires: 0, enedis: 0 } }),
+      honoraires: E(0, "reel"), raccordements: E(0, "reel") };
+    assert.equal(calculerOperation(e0).investissement.investissementGlobal.valeur,
+      complete.investissement.investissementGlobal.valeur - 9000 - 3000);
+    ok("réponse 1 : honoraires et raccordements à 0 dans une simulation → « à confirmer » ; 0 saisi dans l'opportunité → 0");
+
+    // 2. Aucune valeur de départ pour la vacance et l'assurance emprunteur.
+    for (const d of [base, { ...base, inputs: { ...base.inputs, vacance: 5, vacancePct: 5, assuranceEmprunteur: 0.3, assuranceEmprunteurPct: 0.3 } }, {}]) {
+      const e = entreesDepuisSimulation(d);
+      assert.equal(e.vacancePct, undefined, "vacance : aucune valeur de départ");
+      assert.equal(e.assuranceEmprunteurPct, undefined, "assurance emprunteur : aucune valeur de départ");
+    }
+    const r2 = calculerOperation(entreesDepuisSimulation(base));
+    assert.ok(r2.exploitation.vacance.aConfirmer.includes("vacancePct"));
+    assert.ok(r2.exploitation.rentabiliteNette.aConfirmer.includes("vacancePct"));
+    assert.ok(r2.financement.assuranceEmprunteurMensuelle.aConfirmer.includes("assuranceEmprunteurPct"));
+    assert.ok(r2.financement.cashflowMensuel.aConfirmer.includes("vacancePct"));
+    assert.ok(r2.financement.cashflowMensuel.aConfirmer.includes("assuranceEmprunteurPct"));
+    const src = readFileSync(join(racine, "src/Invest/calcul/calculOpportunite.mjs"), "utf8").replace(/^\s*\/\/.*$/gm, "");
+    assert.ok(!/vacancePct\s*:\s*\{?\s*valeur\s*:\s*\d/.test(src) && !/assuranceEmprunteurPct\s*:\s*\{?\s*valeur\s*:\s*\d/.test(src),
+      "aucune valeur de départ écrite dans le module");
+    ok("réponse 2 : vacance et assurance emprunteur sans valeur de départ, signalées « à confirmer » sur la rentabilité nette et le cash-flow");
+
+    // 3. Lot avec un loyer à 0 (ou absent, ou vide) → loyer à confirmer pour ce lot.
+    for (const loyerTrou of [0, "0", "", null, undefined]) {
+      const d = { ...base, lots: [{ type: "T2", loyer: 500 }, { type: "T3", loyer: loyerTrou }, { type: "Sélectionner", loyer: 0 }] };
+      const e = entreesDepuisSimulation(d);
+      assert.equal(e.lots.valeur[1].loyer, null, `loyer ${JSON.stringify(loyerTrou)} → à confirmer`);
+      assert.equal(e.lots.valeur[0].loyer, 500, "un vrai loyer est gardé");
+      const r = calculerOperation(e);
+      assert.equal(r.exploitation.loyersParLot[0].valeur, 500);
+      assert.equal(r.exploitation.loyersParLot[1].valeur, null);
+      assert.equal(r.exploitation.loyersParLot.length, 2, "le lot « Sélectionner » n'est pas un lot");
+      for (const [bloc, cle] of [["exploitation", "loyersMensuels"], ["exploitation", "loyersAnnuels"], ["exploitation", "vacance"],
+        ["exploitation", "revenuNetAnnuel"], ["exploitation", "rentabiliteBrute"], ["exploitation", "rentabiliteNette"],
+        ["financement", "cashflowMensuel"]]) {
+        assert.equal(r[bloc][cle].valeur, null, `${cle} non évaluable`);
+        assert.ok(r[bloc][cle].manquants.includes("lots[2].loyer"), `${cle} : lots[2].loyer dans manquants`);
+      }
+      assert.ok(r.investissement.investissementGlobal.valeur !== null, "l'investissement ne dépend pas des loyers");
+      assert.ok(r.financement.mensualite.valeur !== null, "la mensualité ne dépend pas des loyers");
+      const loc = indicateursParStrategie(r, "locatif");
+      assert.ok(loc.aConfirmer.some((i) => i.cle === "loyersAnnuels") && loc.aConfirmer.some((i) => i.cle === "cashflowMensuel"));
+    }
+    // Tous les loyers à 0 : rentabilité brute non évaluable, pas 0 %.
+    const tous0 = calculerOperation(entreesDepuisSimulation({ ...base, lots: [{ type: "T2", loyer: 0 }, { type: "T3", loyer: 0 }] }));
+    assert.equal(tous0.exploitation.rentabiliteBrute.valeur, null);
+    assert.deepEqual(tous0.exploitation.rentabiliteBrute.manquants, ["lots[1].loyer", "lots[2].loyer"]);
+    ok("réponse 3 : lot avec un loyer à 0 ou absent → loyer « à confirmer » ; loyers, rentabilités et cash-flow non évaluables");
+  }
+
   // 10. Cohérence avec le Simulateur (simulations fictives sans valeur à 0).
   {
     let n = 0;
@@ -402,8 +481,16 @@ function modeExport(chemin) {
   const expliquer = (d, manquants) => manquants.map((m) => {
     if (SOURCE[m] && vautDefaut(d, m)) return `${m} (${SOURCE[m]} à 0 ou absent dans la simulation)`;
     if (m === "lots" && (!Array.isArray(d?.lots) || !d.lots.some((l) => l?.type !== "Sélectionner"))) return "lots (aucun lot renseigné)";
+    // Loyer d'un lot à 0 ou absent → « à confirmer » (réponse de Matthieu du
+    // 30/11/2026). L'indice suit les lots renseignés (hors « Sélectionner »).
     const lm = /^lots\[(\d+)\]\.loyer$/.exec(m);
-    if (lm) return `${m} (loyer non numérique)`;
+    if (lm) {
+      const actifs = Array.isArray(d?.lots) ? d.lots.filter((l) => (l?.type ?? "") !== "Sélectionner") : [];
+      const lot = actifs[Number(lm[1]) - 1];
+      if (!lot) return null;
+      const v = typeof lot.loyer === "string" && lot.loyer.trim() !== "" ? Number(lot.loyer) : lot.loyer;
+      return (typeof v !== "number" || !Number.isFinite(v) || v === 0) ? `${m} (loyer à 0 ou absent dans la simulation)` : null;
+    }
     return null;
   });
 
@@ -440,7 +527,7 @@ function modeExport(chemin) {
     }
   }
 
-  console.log(`# Tâche 3 — écarts Simulateur / calcul des opportunités (données réelles, hors dépôt)\n`);
+  console.log(`# Tâches 3 et 4b — écarts Simulateur / calcul des opportunités (données réelles, hors dépôt)\n`);
   console.log(`Export : ${chemin} — ${biens.length} bien(s), ${nbSim} simulation(s).\n`);
   console.log("« Simulateur » = calculerSimulation (chiffres affichés aujourd'hui) ; « opportunité » = calculerOperation(entreesDepuisSimulation(...)).\n");
   const entete = ["Bien", "Simulation", "Coût total Simulateur", "Investissement global opportunité", "Rdt brut Simulateur", "Rentabilité brute opportunité", "Catégorie"];

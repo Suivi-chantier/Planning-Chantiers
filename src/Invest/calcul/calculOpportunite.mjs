@@ -384,8 +384,18 @@ export function indicateursParStrategie(resultat, strategie) {
 //  - un champ que le Simulateur remplace par une valeur par défaut quand il
 //    vaut 0 ou est absent (lecture `||` de `lireEntreesSimulation`) est
 //    ABSENT ici, pas la valeur par défaut ;
+//  - honoraires et raccordements (Enedis) à 0 → ABSENTS, donc « à confirmer »
+//    (réponse de Matthieu du 30/11/2026 : un 0 de simulation n'est pas un vrai
+//    0 ; le consultant saisit 0 explicitement dans l'opportunité s'il n'y en a
+//    pas) ;
+//  - un lot renseigné (type autre que « Sélectionner ») dont le loyer vaut 0
+//    ou est absent → loyer « à confirmer » pour ce lot (même réponse) : tout
+//    indicateur qui dépend des loyers devient non évaluable ;
 //  - les champs que le Simulateur ne connaît pas (frais d'agence, mobilier,
-//    vacance, assurance emprunteur, prix de revente…) sont absents.
+//    vacance, assurance emprunteur, prix de revente…) sont absents. Aucune
+//    valeur de départ n'est proposée pour la vacance locative ni pour
+//    l'assurance emprunteur (réponse de Matthieu du 30/11/2026) : elles restent
+//    « à confirmer » tant que le consultant ne les a pas saisies.
 //  - Financement : scénario choisi (`options.scenario`, sinon le scénario
 //    sélectionné dans la simulation, sinon le scénario 1).
 // Les imprévus sont déjà dans `budgetTravaux` (le Simulateur ne les ajoute pas
@@ -425,7 +435,14 @@ export function entreesDepuisSimulation(donnees, options = {}) {
   conserveZero("provisionEntretien", "provisions");
 
   if (Array.isArray(donnees?.lots)) {
-    e.lots = { valeur: donnees.lots.map((l) => ({ type: l?.type, loyer: num(l?.loyer) })), nature: "estime" };
+    // Loyer 0 ou absent sur un lot renseigné → null (« à confirmer »).
+    e.lots = {
+      valeur: donnees.lots.map((l) => {
+        const loyer = num(l?.loyer);
+        return { type: l?.type, loyer: estNombre(loyer) && loyer !== 0 ? loyer : null };
+      }),
+      nature: "estime",
+    };
     // Gestion : barème Profero par type de lot quand la gestion est cochée,
     // 0 quand elle est explicitement décochée, absente sinon.
     if (typeof s0.gestionActive === "boolean") {
