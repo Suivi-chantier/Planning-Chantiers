@@ -135,12 +135,12 @@ const ROLE_LABELS = { admin:"Administrateur", conducteur:"Conducteur de travaux"
 // ─── PAGES PAR RÔLE ───────────────────────────────────────────────────────────
 const ROLE_PAGES = {
   admin: [
-    "dashboard","chantiers","planning","bilan-semaine","alertes","retours-terrain","planning-mensuel","notes-todo","notes-ouvriers","commandes","capture-cmd","rapprochement","encours-fournisseurs","bl-en-attente","planning-commandes",
+    "dashboard","chantiers","planning","bilan-semaine","alertes","retours-terrain","planning-mensuel","notes-todo","notes-ouvriers","capture-cmd","rapprochement","encours-fournisseurs","bl-en-attente","planning-commandes",
     "equipe","qualite-cr","inventaire-equipes","validation","heures-salaries","plans","phasage-v2","operations","justificatifs-entreprise","bibliotheque","biblio-materiaux","suggestions-mat",
     "info-client","etats-financiers","guide-ouvrages","journal-maj","admin"
   ],
   conducteur: [
-    "dashboard","chantiers","planning","bilan-semaine","alertes","retours-terrain","planning-mensuel","notes-todo","notes-ouvriers","commandes","capture-cmd","rapprochement","encours-fournisseurs","planning-commandes",
+    "dashboard","chantiers","planning","bilan-semaine","alertes","retours-terrain","planning-mensuel","notes-todo","notes-ouvriers","capture-cmd","rapprochement","encours-fournisseurs","planning-commandes",
     "equipe","qualite-cr","inventaire-equipes","validation","heures-salaries","plans","phasage-v2","operations","justificatifs-entreprise","bibliotheque","biblio-materiaux","suggestions-mat",
     "info-client","journal-maj"
   ],
@@ -148,7 +148,7 @@ const ROLE_PAGES = {
     "dashboard","chantiers","operations","planning","notes-ouvriers","plans","info-client","journal-maj"
   ],
   comptable: [
-    "dashboard","chantiers","bilan-semaine","notes-ouvriers","commandes","biblio-materiaux","phasage-v2","operations","heures-salaries","etats-financiers","journal-maj"
+    "dashboard","chantiers","bilan-semaine","notes-ouvriers","biblio-materiaux","phasage-v2","operations","heures-salaries","etats-financiers","journal-maj"
   ],
   // Lot 6 : sans cette entrée, un chargé d'affaires retomberait sur le menu admin.
   charge_affaires: [
