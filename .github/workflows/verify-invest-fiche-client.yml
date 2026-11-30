@@ -1,0 +1,26 @@
+name: Verify fiche client Invest (présentation, carte de la ville)
+
+on:
+  pull_request:
+    paths:
+      - 'src/Invest/ficheClientInvestisseur.*'
+      - 'src/Invest/_shared.jsx'
+      - 'src/Invest/Simulateur.jsx'
+      - 'src/Invest/calcul/constantesSimulation.mjs'
+      - 'src/constants.js'
+      - 'scripts/verif-invest-fiche-client.mjs'
+      - '.github/workflows/verify-invest-fiche-client.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Fiche client à la charte, ville et carte de la commune, cas vides, 10 logements (cas fictifs)
+        run: node scripts/verif-invest-fiche-client.mjs
