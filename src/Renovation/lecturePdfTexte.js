@@ -1,0 +1,1 @@
+export * from "./lecturePdfTexte.mjs";

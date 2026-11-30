@@ -61,6 +61,23 @@ export async function pdfVersDataUrls(source, { maxPx = 1600, maxPages = 12 } = 
   return pages;
 }
 
+// Couche texte d'un PDF (factures envoyées par mail : PDF « texte »), page par
+// page : [[{ str, x, y, w, h }]]. Une photo ou un scan donne des pages vides.
+// Sert à la lecture sans IA des factures (src/Renovation/lecturePdfTexte.mjs).
+export async function pdfFileToTextItems(file, { maxPages = 30 } = {}) {
+  const buf = await file.arrayBuffer();
+  const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+  const nb = Math.min(pdf.numPages, maxPages);
+  const pages = [];
+  for (let i = 1; i <= nb; i++) {
+    const contenu = await (await pdf.getPage(i)).getTextContent();
+    pages.push(contenu.items
+      .filter(it => typeof it.str === "string")
+      .map(it => ({ str: it.str, x: it.transform[4], y: it.transform[5], w: it.width, h: it.height })));
+  }
+  return pages;
+}
+
 // `file` : un File/Blob PDF. Renvoie [{ base64, mediaType: "image/png" }] (une
 // entrée par page). Jette une erreur si le PDF est illisible même par pdf.js.
 export async function pdfFileToImages(file) {
