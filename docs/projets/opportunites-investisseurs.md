@@ -149,7 +149,7 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
 
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
-| 1 | Schéma d'origine décrit dans une migration (`invest_biens`, `invest_propositions`, `invest_prospects`, `invest_clients`), par introspection | en cours | auto (description sans effet en base) | fichier dans `sql/` (voir journal) ; tables créées sur PGlite ; `verif` vert | |
+| 1 | Schéma d'origine décrit dans une migration (`invest_biens`, `invest_propositions`, `invest_prospects`, `invest_clients`), par introspection | en ligne | auto (description sans effet en base) | fichier dans `sql/` (voir journal) ; tables créées sur PGlite ; `verif` vert | #324 |
 | 2 | `calculOperation.mjs` extrait du Simulateur à l'identique ; Simulateur branché dessus | à faire | auto | tableau avant / après sur tous les vrais biens : 0 € d'écart | |
 | 3 | Compléments du moteur : frais d'agence (FAI / net vendeur), mobilier, vacance, assurance emprunteur, achat-revente, division ; nature de chaque donnée | à faire | auto | tests des formules ; « donnée absente = non évaluable » ; écarts expliqués ligne par ligne | |
 | 4 | Correctifs : `cout_total` non écrasé, fiche client sans prix négocié ni travaux, normalisation du téléphone | à faire | auto, avec tableau avant / après | tableau avant / après ; test du téléphone sur plusieurs formats | |
@@ -202,18 +202,50 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
 
 ## Comptes rendus
 
-### Tâche 1 — 30/11/2026 — bloquée (autorisation)
+### Tâche 1 — 30/11/2026 — en ligne (#324)
 
-- Fait : `main` mis à jour, branche `invest/opportunites-t1-schema` créée (aucun
-  commit). Aucune modification de la base.
-- Bloque : la lecture de la structure réelle des tables sur la base liée
-  (`supabase db query --linked "select …"`, lecture seule) a été refusée par
-  la configuration des autorisations. La CLI `supabase` n'est pas dans le
-  PATH ; l'appel passait par `npx supabase`, et c'est cet appel qui a été
-  refusé. Conformément à CLAUDE.md, pas de contournement.
-- Sans cette lecture, la migration ne peut pas reproduire fidèlement les
-  colonnes, types et contraintes réels : on ne l'écrit pas « de mémoire ».
-- Question pour Matthieu : autorises-tu Claude à lancer des requêtes de
-  lecture seule `supabase db query --linked` (via `npx supabase`) sur la
-  base, ou préfères-tu lancer toi-même la requête d'introspection et
-  coller le résultat ?
+- **Ce qui a été fait.** Les cinq tables Invest d'origine (`invest_clients`,
+  `invest_biens`, `invest_propositions`, `invest_prospects`,
+  `invest_prospect_actions`) sont décrites colonne par colonne dans
+  `sql/202611_invest_schema_origine_description.sql`, à partir de la requête
+  de lecture seule lancée par Matthieu le 30/11/2026 sur la production.
+  Aucune modification de la base : le fichier n'est pas appliqué, et il ne
+  changerait rien s'il l'était (tout est en « si n'existe pas déjà »).
+- **Pourquoi `sql/` et pas une migration.** Les tables existent déjà en
+  production : il n'y a rien à appliquer ni à enregistrer. Le fichier rejoint
+  les SQL historiques de `sql/`, ce qui évite aussi tout besoin de la CLI
+  Supabase (voir journal).
+- **Non repris** : les policies (déjà en place) et les deux déclencheurs
+  automatiques `trg_set_invest_bien_reference` et
+  `trg_invest_prospects_updated_at`, dont le contenu n'a pas été relevé — on ne
+  les invente pas.
+- **Ce qui a été vérifié (sur GitHub, base de test en mémoire, données
+  fictives)** : nouveau contrôle `verif-invest-schema-origine` — colonnes et
+  types clés, nombre de colonnes identique à la production (30, 24, 62),
+  clés étrangères et suppressions en cascade, 17 index, deuxième application
+  sans erreur ni changement, compatibilité avec les tables réduites du banc de
+  test. Le banc de test Invest charge désormais ce fichier : les contrôles
+  existants qui l'utilisent (stratégie, financement, acquisition, analyse de
+  mission, dossiers T1, portail client) sont tous repassés au vert.
+- **Constats utiles pour la suite** (non corrigés) :
+  - `invest_biens` n'a ni `surface`, ni `surface_totale`, ni `photo_url`, alors
+    que `Biens.jsx` les lit (lignes 158, 2757, 3137, 3542, 3635) : ces
+    lectures sont toujours vides. À garder en tête pour le pré-remplissage
+    d'une opportunité (tâche 7).
+  - Les prospects ont **déjà** `apport`, `capacite_emprunt`, `budget_global`,
+    `budget_travaux`, `strategie`, `type_bien`, `zone_recherche` — l'audit
+    initial disait le contraire. Utile pour la recherche des investisseurs
+    compatibles (phase 4).
+  - Deux index identiques sur `invest_biens.visite_data` (doublon sans
+    conséquence fonctionnelle).
+  - Aucune règle n'empêche de proposer deux fois le même bien au même client
+    (`invest_propositions`).
+  - `invest_prospects.converted_client_id` n'est pas relié formellement à la
+    fiche client (pas de clé étrangère).
+  - `invest_clients` n'a pas de `conseiller_id` (seulement un nom de
+    conseiller en texte).
+- Fichiers : `sql/202611_invest_schema_origine_description.sql`,
+  `sql/README-schema.md`, `scripts/lib/banc-invest.mjs`,
+  `scripts/verif-invest-schema-origine.mjs`,
+  `.github/workflows/verify-invest-schema-origine.yml` (et déclencheurs
+  ajoutés aux workflows qui utilisent le banc).
