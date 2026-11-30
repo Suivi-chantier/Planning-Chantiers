@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-11-30",
     type: "amelioration",
+    titre: "Phasage : corriger l'avancement d'une tâche en m² quand les comptes rendus en ont trop déclaré",
+    pages: [{ id: "phasage-v2", label: "Phasage" }],
+    quoi: "Sur une tâche suivie en quantité (m², ml, m³, U), l'avancement était calculé uniquement à partir des quantités validées dans les comptes rendus et ne pouvait plus être modifié. Si les ouvriers avaient déclaré trop (par exemple 176,4 m² posés alors que la tâche n'est faite qu'à moitié), la tâche restait bloquée à 100 %. On peut maintenant remettre l'avancement réel.",
+    comment: "Dans « Modifier la tâche », le champ « Avancement (%) » est de nouveau modifiable : saisir le vrai % (par exemple 60). La différence est enregistrée comme « Correction hors comptes rendus », qui peut maintenant être négative (quantité trop déclarée à retirer). Les comptes rendus déjà validés ne sont pas modifiés (les cadences des ouvriers restent celles validées), et les prochains comptes rendus continuent de s'ajouter à partir de l'avancement corrigé. Saisir 100 % marque la tâche terminée ; un % plus bas retire la marque « terminée ».",
+  },
+  {
+    date: "2026-11-30",
+    type: "amelioration",
     titre: "Rapprochement factures : une commande livrée en plusieurs BL est proposée en regroupement, plus en « BL manquant »",
     pages: [{ id: "rapprochement", label: "Rapprochement factures" }],
     quoi: "Il arrive qu'un achat soit saisi en une seule fois sous son n° de commande (par exemple Rexel « 4900-000922180 »), alors que le fournisseur l'a livré en plusieurs BL. Sur la facture, chacun de ces BL ressortait « BL manquant », car aucun n'a le montant de la commande à lui seul. Désormais, quand plusieurs BL de la facture portent le n° de commande de cet achat et que leur somme est égale au montant saisi, l'appli propose de les regrouper sur cet achat. Rien n'est lié sans confirmation. Un bon de commande ou un accusé de réception n'est jamais proposé ainsi : ce n'est pas un coût, ce sont ses BL qui comptent.",

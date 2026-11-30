@@ -7,7 +7,7 @@ import { explicationLigne, NATURES_TACHE, horsDevisParDefaut } from "./motifsCom
 // rendu, l'onglet Phases et la Validation.
 import {
   etatSuivi, avancementRecalcule, sommeQuantitesValidees, libelleQuantite, fmtQuantite, normaliserUnite,
-  quantiteValide, MODE_QUANTITE,
+  quantiteReprise, repriseCorrigee, MODE_QUANTITE,
 } from "./suiviQuantite";
 // Répartition des heures vendues d'un ouvrage sur ses tâches : module pur
 // (testé par scripts/verif-hors-devis.mjs), déplacé tel quel d'ici.
@@ -1388,6 +1388,19 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
   const updateTacheQte = (o, t, patch) => {
     const av = avancementRecalcule({ ...t, ...patch }, o, sommeQuantitesValidees(tachePointages(t)));
     updateTache(o.id, t.id, av == null ? patch : { ...patch, avancement: av });
+  };
+  // Correction de l'avancement d'une tâche allumée, malgré les quantités des
+  // comptes rendus : le point de départ devient la correction qui donne cet
+  // avancement (négatif si les comptes rendus en ont trop déclaré). Les
+  // pointages ne sont pas touchés et les comptes rendus suivants s'ajoutent.
+  const corrigerAvancementQte = (o, t, n) => {
+    const av = Math.max(0, Math.min(100, n || 0));
+    const sq = suiviQte(t, o);
+    choisirDateAvancement(t, dateAvancementTache(t));
+    updateTacheQte(o, t, {
+      quantite_reprise: repriseCorrigee({ avancement: av, quantite: sq.quantite, validee: sq.validee }),
+      quantite_terminee: av >= 100 ? (t.quantite_terminee || true) : null,
+    });
   };
 
   // Supprimer une tâche qui portait un % de la répartition rééquilibre les
@@ -4580,9 +4593,10 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
                             {sq.ecart ? <span style={{ color: T.textSub }}> · {sq.ecart}</span> : null}
                           </div>
                           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, alignItems: "end", marginTop: 8 }}>
-                            <ModalField label={`Déjà posé hors comptes rendus (${sq.unite})`}>
-                              <InputNombre min="0" valeur={t.quantite_reprise ?? 0}
-                                onValeur={n => updateTacheQte(o, t, { quantite_reprise: quantiteValide(n) })}
+                            <ModalField label={`Correction hors comptes rendus (${sq.unite})`}>
+                              <InputNombre valeur={t.quantite_reprise ?? 0}
+                                onValeur={n => updateTacheQte(o, t, { quantite_reprise: quantiteReprise(n) })}
+                                title="Positif : déjà posé avant les comptes rendus. Négatif : quantité trop déclarée dans les comptes rendus, à retirer."
                                 style={modalInp(T)}/>
                             </ModalField>
                             <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: FONT.sm.size, color: T.text, cursor: "pointer", paddingBottom: 10 }}>
@@ -4593,7 +4607,10 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
                             </label>
                           </div>
                           <div style={{ fontSize: FONT.xs.size, color: T.textMuted, marginTop: 4 }}>
-                            Dont {fmtQuantite(sq.validee)} {sq.unite} validés dans les comptes rendus. L'avancement se calcule : il ne se saisit plus ici.
+                            Dont {fmtQuantite(sq.validee)} {sq.unite} validés dans les comptes rendus.
+                            {sq.depart < 0 ? <> Correction : {fmtQuantite(sq.depart)} {sq.unite} retirés.</> : null}
+                            {" "}Si l'avancement réel est différent, corrigez-le dans « Avancement (%) » ci-dessous
+                            (ou saisissez une correction négative ici) : les comptes rendus suivants continueront de s'ajouter.
                           </div>
                         </>
                       ) : (
@@ -4651,9 +4668,19 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
               </ModalField>
               <ModalField label="Avancement (%)">
                 {suiviQte(t, o).mode === MODE_QUANTITE && suiviQte(t, o).allumee ? (
-                  <div title="Calculé depuis les quantités posées" style={{ ...modalInp(T), opacity: 0.7, cursor: "not-allowed" }}>
-                    {suiviQte(t, o).avancement} % (calculé)
+                <>
+                  <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                    <InputNombre min="0" max="100" valeur={suiviQte(t, o).avancement}
+                      entier onValeur={n => corrigerAvancementQte(o, t, n)} vide={0}
+                      title="Calculé depuis les quantités posées. Saisir un autre % corrige l'avancement : la différence est enregistrée comme correction hors comptes rendus."
+                      style={{ ...modalInp(T), flex: 1 }}/>
+                    <span style={{ fontSize: FONT.xs.size, color: T.textMuted, whiteSpace: "nowrap" }}>réalisé le</span>
+                    {champDateAvancement(t, { padding: "8px 10px" })}
                   </div>
+                  <div style={{ fontSize: FONT.xs.size, color: T.textMuted, marginTop: 4, fontStyle: "italic" }}>
+                    {suiviQte(t, o).depart < 0 ? "Corrigé à la main (comptes rendus surestimés)" : "Calculé depuis les comptes rendus — modifiable"}
+                  </div>
+                </>
                 ) : (
                 <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
                   <InputNombre min="0" max="100" valeur={t.avancement ?? ""}

@@ -514,7 +514,7 @@ begin
         'quantite',    case when (t.data->>'quantite') ~ '^[0-9]+([.,][0-9]+)?$'
                             then replace(t.data->>'quantite', ',', '.')::numeric else null end,
         'suivi_pourcent', coalesce(t.data->'suivi_pourcent' = 'true'::jsonb, false),
-        'quantite_reprise', case when (t.data->>'quantite_reprise') ~ '^[0-9]+([.,][0-9]+)?$'
+        'quantite_reprise', case when (t.data->>'quantite_reprise') ~ '^-?[0-9]+([.,][0-9]+)?$'
                                  then replace(t.data->>'quantite_reprise', ',', '.')::numeric else null end,
         -- Marqueur « terminée » : objet { rapport_id, le } posé à la
         -- validation, ou true posé dans Phasage V2.

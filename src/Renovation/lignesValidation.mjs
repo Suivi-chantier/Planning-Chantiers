@@ -209,7 +209,7 @@ export function majTachesApresDevalidation({ ouvrages, tacheIds, sommes, rapport
     const patch = {};
     if (retirer) patch.quantite_terminee = null;
     patch.avancement = avancementQuantite({
-      cumul: arrondi2(Number(to.tache.quantite_reprise) + (sommes?.[k] || 0)), quantite: s.quantite, terminee: !!m && !retirer,
+      cumul: Math.max(0, arrondi2(Number(to.tache.quantite_reprise) + (sommes?.[k] || 0))), quantite: s.quantite, terminee: !!m && !retirer,
     });
     patches[k] = patch;
   });
