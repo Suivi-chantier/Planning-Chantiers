@@ -156,7 +156,7 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
 | 4b | Réponses de Matthieu du 30/11/2026 appliquées au calcul des opportunités : honoraires, raccordements et loyer de lot à 0 → « à confirmer » ; aucune valeur de départ pour la vacance et l'assurance emprunteur | en ligne | auto | tests fictifs des trois réponses ; export réel : 225 simulations, 154 identiques, 71 expliquées, 0 inexpliquée | #333 |
 | — | **Démonstration fin de phase 1b** | en ligne (faite le 30/11/2026) | arrêt | Matthieu a vu la démonstration ; demande une fiche client plus esthétique (tâche 4c) | |
 | 4c | Refonte esthétique de la fiche client du Simulateur selon la charte du groupe ; base réutilisable pour les supports de la phase 3 | en ligne | auto | aperçu validé par Matthieu ; contrôle `verif-invest-fiche-client` vert | #334 |
-| 5 | Tables `invest_opportunites`, `_versions` et journal, policies, page dans `access.js` | en attente de Matthieu (SQL à appliquer) | **arrêt obligatoire (droits)** | PGlite : un compte portail ne lit rien ; une version validée refuse toute modification | PR_T5 |
+| 5 | Tables `invest_opportunites`, `_versions` et journal, policies, page dans `access.js` | en attente de Matthieu (SQL à appliquer) | **arrêt obligatoire (droits)** | PGlite : un compte portail ne lit rien ; une version validée refuse toute modification | #335 |
 | 6 | Liste des opportunités (cartes, tableau, filtres) | à faire | auto | | |
 | 7 | Bouton dans la fiche bien et pré-remplissage avec la nature de chaque donnée | à faire | auto | | |
 | 8 | Transitions, checklist, validation (admin, direction, pas le préparateur), empreinte et écarts | à faire | auto | tests des transitions ; modifier les travaux fait passer en « à actualiser » | |
@@ -637,7 +637,7 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
   `Simulateur.jsx`, `scripts/verif-invest-fiche-client.mjs`,
   `scripts/verif-invest-correctifs-t4.mjs`, le workflow, `journalMaj.js`.
 
-### Tâche 5 — 30/11/2026 — en attente de Matthieu (PR_T5, non fusionnée)
+### Tâche 5 — 30/11/2026 — en attente de Matthieu (#335, non fusionnée)
 
 - **Ce qui est prêt.** Trois tables (`invest_opportunites`,
   `invest_opportunite_versions`, `invest_opportunite_evenements`) avec la
