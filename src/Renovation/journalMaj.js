@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-11-30",
+    type: "nouveaute",
+    titre: "Invest : la page Opportunités affiche la liste et les filtres",
+    pages: [{ id: "opportunites", label: "Opportunités" }],
+    quoi: "La page Opportunités n'est plus un écran « en construction » : elle présente les opportunités investisseurs en cartes ou en tableau, avec pour chacune la référence, la ville, la stratégie, l'investissement global, la rentabilité nette (ou la marge en achat-revente), le cash-flow, le statut, le consultant et la date de mise à jour. Un chiffre n'apparaît que s'il vient d'une version validée ; sinon la page écrit « à confirmer », jamais un faux montant. Le nombre d'intéressés s'affiche « — » en attendant la fonction qui les enregistrera.",
+    comment: "Invest → Biens → Opportunités. Le bouton « Cartes / Tableau » change l'affichage et la page s'en souvient ; en tableau, un clic sur un titre de colonne trie. Les filtres portent sur la ville, la fourchette d'investissement, la stratégie, la rentabilité minimale, le statut (toutes sauf « Archivée » par défaut) et le consultant ; un chiffre « à confirmer » ne passe pas un filtre de budget ou de rentabilité. La liste est vide tant qu'aucune opportunité n'a été créée : le bouton de création, depuis la fiche d'un bien, arrive à l'étape suivante.",
+  },
+  {
+    date: "2026-11-30",
     type: "amelioration",
     titre: "Invest : nouvelle présentation de la fiche client, avec la carte de la ville",
     pages: [{ id: "simulateur", label: "Simulateur" }],

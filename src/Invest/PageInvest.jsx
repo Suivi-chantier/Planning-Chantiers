@@ -28,6 +28,7 @@ import SuiviFinancier from "./SuiviFinancier";
 import AdminInvest from "./Admin";
 import Simulateur, { ListeProjets } from "./Simulateur";
 import Sourcing from "./Sourcing";
+import Opportunites from "./opportunites/Opportunites";
 import EtatDesLieux from "./EtatDesLieux";
 import Urbanisme from "./Urbanisme";
 import BarreOnglets, { MAX_ONGLETS } from "../Renovation/BarreOnglets";
@@ -508,15 +509,6 @@ function SidebarInvest({ page, setPage, theme, setTheme, profil, onRetourPortail
   );
 }
 
-// ─── OPPORTUNITÉS INVESTISSEURS (page minimale, en construction) ─────────────
-function PageOpportunites({ T }) {
-  return (
-    <div style={{ padding: 40, minHeight: 300, color: T.textMuted }}>
-      <div style={{ fontSize: 18, fontWeight: 700, color: T.text }}>Opportunités investisseurs — en construction</div>
-    </div>
-  );
-}
-
 // ─── ACCÈS REFUSÉ (vue interne Invest) ───────────────────────────────────────
 function AccesRefuseInvest({ T, page }) {
   return (
@@ -788,7 +780,7 @@ export default function PageInvest({ profil, onRetourPortail, onLogout }) {
         {p === "crm"        && (canSee("crm")        ? <CRM profil={profil} T={T} initialFilter={actif ? crmInitialFilter : null} onOpenStructuration={ouvrirStructurationDepuisClient} onOpenBien={ouvrirBienDepuisClient} />        : <AccesRefuseInvest T={T} page="crm"/>)}
         {p === "sourcing"   && (canSee("sourcing")   ? <Sourcing profil={profil} T={T} /> : <AccesRefuseInvest T={T} page="sourcing"/>)}
         {p === "biens"      && (canSee("biens")      ? <StockBiens profil={profil} T={T} initialFilter={actif ? biensInitialFilter : null} />                                          : <AccesRefuseInvest T={T} page="biens"/>)}
-        {p === "opportunites" && (canSee("opportunites") ? <PageOpportunites T={T} /> : <AccesRefuseInvest T={T} page="opportunites"/>)}
+        {p === "opportunites" && (canSee("opportunites") ? <Opportunites T={T} /> : <AccesRefuseInvest T={T} page="opportunites"/>)}
         {p === "etat_des_lieux" && (canSee("etat_des_lieux") ? <EtatDesLieux profil={profil} T={T} initialFilter={actif ? edlInitialFilter : null} /> : <AccesRefuseInvest T={T} page="etat_des_lieux"/>)}
         {p === "urbanisme" && (canSee("urbanisme") ? <Urbanisme profil={profil} T={T} initialFilter={actif ? urbanismeInitialFilter : null} /> : <AccesRefuseInvest T={T} page="urbanisme"/>)}
         {p === "finance"    && (canSee("finance")    ? <DashboardFinancier profil={profil} T={T} />                                        : <AccesRefuseInvest T={T} page="finance"/>)}

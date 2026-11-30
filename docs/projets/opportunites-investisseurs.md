@@ -156,8 +156,8 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
 | 4b | Réponses de Matthieu du 30/11/2026 appliquées au calcul des opportunités : honoraires, raccordements et loyer de lot à 0 → « à confirmer » ; aucune valeur de départ pour la vacance et l'assurance emprunteur | en ligne | auto | tests fictifs des trois réponses ; export réel : 225 simulations, 154 identiques, 71 expliquées, 0 inexpliquée | #333 |
 | — | **Démonstration fin de phase 1b** | en ligne (faite le 30/11/2026) | arrêt | Matthieu a vu la démonstration ; demande une fiche client plus esthétique (tâche 4c) | |
 | 4c | Refonte esthétique de la fiche client du Simulateur selon la charte du groupe ; base réutilisable pour les supports de la phase 3 | en ligne | auto | aperçu validé par Matthieu ; contrôle `verif-invest-fiche-client` vert | #334 |
-| 5 | Tables `invest_opportunites`, `_versions` et journal, policies, page dans `access.js` | en attente de Matthieu (SQL à appliquer) | **arrêt obligatoire (droits)** | PGlite : un compte portail ne lit rien ; une version validée refuse toute modification | #335 |
-| 6 | Liste des opportunités (cartes, tableau, filtres) | à faire | auto | | |
+| 5 | Tables `invest_opportunites`, `_versions` et journal, policies, page dans `access.js` | en ligne | **arrêt obligatoire (droits)** | PGlite : un compte portail ne lit rien ; une version validée refuse toute modification | #335 |
+| 6 | Liste des opportunités (cartes, tableau, filtres) | en ligne | auto | contrôle `verif-invest-opportunites-liste` (données fictives) ; page affichée en production | #336 |
 | 7 | Bouton dans la fiche bien et pré-remplissage avec la nature de chaque donnée | à faire | auto | | |
 | 8 | Transitions, checklist, validation (admin, direction, pas le préparateur), empreinte et écarts | à faire | auto | tests des transitions ; modifier les travaux fait passer en « à actualiser » | |
 | — | **Démonstration fin de phase 2** | à faire | arrêt | | |
@@ -637,7 +637,7 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
   `Simulateur.jsx`, `scripts/verif-invest-fiche-client.mjs`,
   `scripts/verif-invest-correctifs-t4.mjs`, le workflow, `journalMaj.js`.
 
-### Tâche 5 — 30/11/2026 — en attente de Matthieu (#335, non fusionnée)
+### Tâche 5 — 30/11/2026 — en ligne (#335)
 
 - **Ce qui est prêt.** Trois tables (`invest_opportunites`,
   `invest_opportunite_versions`, `invest_opportunite_evenements`) avec la
@@ -659,3 +659,40 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
   trois, compte portail client sans aucune lecture ni écriture, version validée
   refusant modification et suppression, contraintes de statut et de stratégie,
   référence unique, fichier d'accès sans retrait.
+
+- **Mise à jour du 30/11/2026 : en ligne.** Matthieu a appliqué les deux SQL le
+  30/11/2026 et enregistré la migration manuellement. Vérification : 3
+  policies restrictives, 3 policies métier, page attribuée à admin, direction,
+  commercial, conseiller et leurs variantes.
+
+### Tâche 6 — 30/11/2026 — en ligne (#336)
+
+- **Ce qui change.** La page « Opportunités » (Invest, groupe Biens) affiche la
+  vraie liste, en cartes ou en tableau triable (la bascule est mémorisée dans
+  le navigateur). Chaque ligne : référence, ville et code postal, stratégie,
+  investissement global, rentabilité nette (marge pour l'achat-revente),
+  cash-flow, statut en pastille, consultant, date de mise à jour, nombre
+  d'intéressés. Filtres : ville, fourchette d'investissement, stratégie,
+  rentabilité minimale, statut (toutes sauf archivée par défaut), consultant.
+- **Aucun faux chiffre.** Les chiffres viennent de la version courante, et
+  seulement si elle est validée ; sinon « à confirmer ». Un chiffre « à
+  confirmer » ne passe pas un filtre de budget ou de rentabilité. Le nombre
+  d'intéressés affiche « — » (la table des intérêts arrive en tâche 14).
+- **Ce que Matthieu voit.** La liste est vide tant qu'aucune opportunité n'est
+  créée : message « Aucune opportunité pour l'instant — créez-en une depuis la
+  fiche d'un bien » (le bouton arrive en tâche 7). Visible par les rôles qui
+  ont la page (admin, direction, commercial, conseiller) ; aucun changement
+  de droits dans cette tâche.
+- **Pour la tâche 7 (contrat de lecture).** Les chiffres sont lus dans
+  `invest_opportunite_versions.donnees`, soit sous la forme du résultat de
+  `calculerOperation` (`donnees.resultat`), soit à plat
+  (`donnees.indicateurs.investissementGlobal`, `rentabiliteNette`,
+  `margePct`, `cashflowMensuel`), chacun nombre ou `{ valeur, nature }`. La
+  photo principale vient de `invest_biens.visite_data.photo_principale_url`
+  (visuel neutre sinon). Si la tâche 7 choisit une autre forme, adapter
+  `chiffreVersion` dans `listeOpportunites.mjs`.
+- **Vérifié.** Contrôle `verif-invest-opportunites-liste` (sur GitHub,
+  exemple issu des tests, données fictives) : chiffres par stratégie, version
+  non validée sans chiffre, vrai zéro conservé, « — » pour les intéressés,
+  filtres, tri avec valeurs absentes en fin. L'écran lui-même n'a pas été
+  essayé sur de vraies données (aucune opportunité n'existe encore).
