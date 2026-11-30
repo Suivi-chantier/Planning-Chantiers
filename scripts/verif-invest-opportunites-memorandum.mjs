@@ -198,7 +198,7 @@ test("8b. validation des réglages : texte d'accompagnement limité", () => {
   assert.ok(ok.ok && ok.valeur.accompagnement_texte === "Un texte.");
 });
 test("8c. format mémorandum : rendu disponible, configuration des textes nettoyée", () => {
-  assert.deepEqual(FORMATS.map((f) => [f.id, f.rendu]), [["fiche", true], ["image", true], ["memorandum", true], ["texte", false]]);
+  assert.deepEqual(FORMATS.map((f) => [f.id, f.rendu]), [["fiche", true], ["image", true], ["memorandum", true], ["texte", true]]);
   assert.equal(messageFormatAVenir("memorandum"), null);
   const conf = normaliserPresentation({ environnement: " Ligne 1 \n\n Ligne 2 ", style: "x" }, { opportunite: opp(), donnees: locatif, photos: photosSel });
   assert.equal(conf.environnement, "Ligne 1\nLigne 2");

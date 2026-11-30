@@ -33,7 +33,7 @@ export const FORMATS = Object.freeze([
   { id: "fiche", libelle: "Fiche commerciale", rendu: true },
   { id: "image", libelle: "Image de diffusion (1080 × 1350)", rendu: true },
   { id: "memorandum", libelle: "Mémorandum d'investissement", rendu: true },
-  { id: "texte", libelle: "Texte de publication", rendu: false, tache: 12 },
+  { id: "texte", libelle: "Texte de publication", rendu: true },
 ]);
 export const BLOCS = Object.freeze([
   { cle: "financement", libelle: "Financement et investissement" },

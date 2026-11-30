@@ -1,0 +1,25 @@
+name: Verify Invest Opportunités T12 (image de diffusion et texte de publication)
+
+on:
+  pull_request:
+    paths:
+      - 'src/Invest/opportunites/**'
+      - 'src/Invest/ficheClientInvestisseur.mjs'
+      - 'src/Invest/calcul/**'
+      - 'package.json'
+      - 'scripts/verif-invest-opportunites-image-texte.mjs'
+      - '.github/workflows/verify-invest-opportunites-image-texte.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Image 1080x1350, filigrane, texte WhatsApp et neutre (données fictives)
+        run: node scripts/verif-invest-opportunites-image-texte.mjs

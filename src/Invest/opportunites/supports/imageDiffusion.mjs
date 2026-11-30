@@ -1,6 +1,7 @@
 // src/Invest/opportunites/supports/imageDiffusion.mjs — image de diffusion
-// 1080 × 1350 px, variante A « Prestige » (tâche 10 : rendu HTML ; la
-// conversion en PNG arrive en tâche 12).
+// 1080 × 1350 px, variante A « Prestige » (tâche 10 : rendu HTML ; tâche 12 :
+// filigrane « BROUILLON » si non diffusable ; la conversion en PNG est dans
+// `imagePng.js`, côté navigateur).
 //
 // Module PUR. Reçoit l'objet de `construireDonneesPubliques` et renvoie du
 // HTML. Photo principale plein cadre fondue dans le bleu nuit, titre, ville,
@@ -8,7 +9,7 @@
 // obligatoire (toujours présente), coordonnées commerciales.
 
 import {
-  CHARTE_FICHE as C, LOGO_FICHE_DEFAUT, esc, urlSure, documentHtml, IMAGE_LARGEUR, IMAGE_HAUTEUR, texteValidite, htmlCoordonnees,
+  CHARTE_FICHE as C, LOGO_FICHE_DEFAUT, esc, urlSure, documentHtml, IMAGE_LARGEUR, IMAGE_HAUTEUR, texteValidite, htmlCoordonnees, htmlFiligrane, cssFiligrane,
 } from "./commun.mjs";
 
 const R = ".pf-image";
@@ -37,10 +38,11 @@ ${R} .mo{margin:0 0 6px;font-size:15.5px;line-height:1.3;color:#c9d2e2}
 ${R} .mc{margin:0 0 4px;font-size:14.5px;line-height:1.3;color:#9aa6bd}
 ${R} .pied{display:flex;justify-content:space-between;gap:20px;border-top:2px solid ${C.or500};margin-top:10px;padding-top:12px;font-size:19px;color:#e5eaf3}
 ${R} .pied b{color:#fff}
+${cssFiligrane(R)}${R} .fil span{font-size:72px;border-width:6px;padding:10px 34px;border-radius:16px;color:rgba(230,60,60,.42);border-color:rgba(230,60,60,.42)}
 `;
 
-/** Corps et feuille de style (portée `.pf-image`). */
-export function construireImage(pub, { logoUrl = LOGO_FICHE_DEFAUT } = {}) {
+/** Corps et feuille de style (portée `.pf-image`). Option `filigrane` : texte posé sur toute l'image. */
+export function construireImage(pub, { logoUrl = LOGO_FICHE_DEFAUT, filigrane = null } = {}) {
   const logo = urlSure(logoUrl) || LOGO_FICHE_DEFAUT;
   const photo = urlSure(pub.photos[0]?.url);
   const lieu = pub.localisation?.ville || pub.ville || pub.secteur;
@@ -52,7 +54,7 @@ export function construireImage(pub, { logoUrl = LOGO_FICHE_DEFAUT } = {}) {
  <div class="titre"><div class="kick">${esc(pub.strategie)} · Opportunité investisseur</div><h1>${esc(pub.titre || "Opportunité d'investissement")}</h1>${pub.accroche ? `<div class="acc">${esc(pub.accroche)}</div>` : ""}<div class="or"></div></div>
  <div class="cartes" style="--cols:${pub.indicateurs.length === 4 ? 2 : 3}">${cartes}</div>
  <div class="bas">${mentions}<div class="pied"><span>${htmlCoordonnees(pub) || "<b>Profero Invest</b>"}</span><span>${esc(texteValidite(pub.validite))}</span></div></div>
-</div>`;
+ ${htmlFiligrane(filigrane)}</div>`;
   return { css: cssImage(), corps, classe: "pf-image", largeur: IMAGE_LARGEUR, hauteur: IMAGE_HAUTEUR };
 }
 

@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-11-30",
+    type: "nouveaute",
+    titre: "Invest : image de diffusion à télécharger et texte de publication prêt à copier",
+    pages: [{ id: "opportunites", label: "Opportunités" }],
+    quoi: "Une opportunité se diffuse maintenant en deux clics dans les groupes d'investisseurs : une image au bon format pour WhatsApp et les réseaux, et un texte déjà rédigé à partir des seules informations publiques du bien (jamais l'adresse, le vendeur, l'agence ni le prix négocié).",
+    comment: "Dans « Préparer les supports », choisissez le format « Image de diffusion » puis « Télécharger l'image (PNG) » : le fichier OPP-AAAA-NNNN-image.png fait 1080 × 1350. Choisissez « Texte de publication » : deux versions s'affichent (WhatsApp, et LinkedIn / e-mail) et « Copier » les place dans le presse-papiers. Tant que la version n'est pas validée ou si elle est à actualiser, l'image porte le filigrane « BROUILLON — non diffusable » et le texte commence par la même mention. Les chiffres restent des estimations prévisionnelles non garanties, et un chiffre encore à confirmer n'est jamais repris.",
+  },
+  {
+    date: "2026-11-30",
     type: "amelioration",
     titre: "Invest : fiches simplifiées, un bouton par usage, et parcours guidé des opportunités",
     pages: [{ id: "opportunites", label: "Opportunités" }],
