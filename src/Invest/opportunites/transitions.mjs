@@ -105,6 +105,11 @@ export function verifierTransition(ctx, vers) {
     if (!checklist) raisons.push("Checklist non évaluée.");
     else if (!checklist.complete) raisons.push(`Checklist incomplète : ${checklist.manquants.join(" ; ")}.`);
   }
+  if (vers === "en_attente_validation") {
+    // Tâche 8d : mêmes huit points que la validation. On n'envoie pas en validation un brouillon incomplet.
+    if (!checklist) raisons.push("Checklist non évaluée.");
+    else if (!checklist.complete) raisons.push(`Checklist incomplète : ${checklist.manquants.join(" ; ")}.`);
+  }
   if (vers === "en_commercialisation") {
     if (!versionValidee(version)) raisons.push("Aucune version validée.");
     else if (versionExpiree(version, aujourdhui)) raisons.push("La version validée a expiré : préparez et validez une nouvelle version.");

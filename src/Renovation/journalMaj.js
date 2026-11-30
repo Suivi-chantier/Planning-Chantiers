@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-11-30",
+    type: "amelioration",
+    titre: "Invest : garde-fous sur les opportunités (checklist, simulation modifiée, reprise)",
+    pages: [{ id: "opportunites", label: "Opportunités" }],
+    quoi: "Une opportunité ne peut plus être envoyée en validation tant que la checklist n'est pas complète : l'écran liste les points qui manquent. Si la simulation ou le bien a changé depuis le brouillon, un bandeau orange le dit et met en avant le bouton pour reprendre les chiffres.",
+    comment: "Dans la fiche d'une opportunité en préparation ou en attente de validation, « Reprendre les chiffres de la simulation » relit la simulation et garde vos postes saisis à la main. En attente de validation, la reprise renvoie automatiquement l'opportunité en préparation (tracé au journal). Sur une version validée, la reprise reste interdite : utilisez « Préparer une nouvelle version ».",
+  },
+  {
+    date: "2026-11-30",
     type: "nouveaute",
     titre: "Invest : fiche commerciale en PDF et mémorandum d'investissement",
     pages: [{ id: "opportunites", label: "Opportunités" }],

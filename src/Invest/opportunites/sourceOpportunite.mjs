@@ -28,13 +28,14 @@
 //     // Ajouts de la tâche 8 (clés facultatives, le format reste 1) :
 //     valeurs_lots: [nombre | null],           // valeur de revente de chaque lot (division)
 //     source_champs: { ... }                   // relevé de la source (voir empreinte.mjs)
+//     source_empreinte: "e1-..."               // facultatif (tâche 8d) : empreinte de ce relevé
 //   }
 // Les chiffres de la liste (`chiffreVersion`) se lisent dans `resultat`.
 
 import {
   calculerOperation, entreesDepuisSimulation, indicateursParStrategie, LIBELLES, STRATEGIES,
 } from "../calcul/calculOpportunite.mjs";
-import { champsSource } from "./empreinte.mjs";
+import { champsSource, empreinteSource } from "./empreinte.mjs";
 
 export const FORMAT_DONNEES = 1;
 
@@ -340,6 +341,7 @@ export function construireSource({ bien, simulation, strategie, saisies = {}, va
     manquants,
     ...(valeursLots ? { valeurs_lots: valeursLots.map(valeurLotSaisie) } : {}),
     source_champs: champsSource(bien, simulation),
+    source_empreinte: empreinteSource(bien, simulation), // tâche 8d : témoin « la simulation a changé depuis ce brouillon »
   };
 
   return {

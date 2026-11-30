@@ -15,6 +15,11 @@ export const MESSAGE_LOTS_MANQUANTS = "Les logements et leurs loyers se saisisse
 export const LIBELLE_OUVRIR_SIMULATEUR = "Ouvrir la simulation dans le Simulateur";
 export const LIBELLE_REPRISE = "Reprendre les chiffres de la simulation";
 
+// Tâche 8d : la reprise est aussi permise en attente de validation ; elle
+// ramène alors l'opportunité en préparation (voir `reprendreSource`).
+export const STATUTS_REPRISE_BROUILLON = Object.freeze(["a_preparer", "en_preparation", "en_attente_validation"]);
+export const MESSAGE_SIMULATION_CHANGEE = "La simulation a changé depuis ce brouillon : reprenez les chiffres";
+
 const cleLots = (cle) => cle === "lots" || /^lots\[\d+\]\.loyer$/.test(String(cle));
 
 /**
@@ -28,7 +33,7 @@ export function lotsOuLoyersManquants(donnees) {
 }
 
 /** Reprise autorisée : version non validée, simulation source retrouvée. */
-export function peutReprendreSource({ version, simulation, statutsModifiables = ["a_preparer", "en_preparation"], statut } = {}) {
+export function peutReprendreSource({ version, simulation, statutsModifiables = STATUTS_REPRISE_BROUILLON, statut } = {}) {
   if (!version) return { ok: false, raison: "Aucune version à reprendre." };
   if (version.validee_le) return { ok: false, raison: "Une version validée ne se modifie pas : utilisez « Préparer une nouvelle version »." };
   if (statut && !statutsModifiables.includes(statut)) return { ok: false, raison: "La reprise n'est possible que pendant la préparation du brouillon." };

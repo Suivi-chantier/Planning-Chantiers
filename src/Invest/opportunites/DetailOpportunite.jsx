@@ -10,7 +10,7 @@ import { libelleStatut, libelleStrategie } from "./listeOpportunites.js";
 import { postesASaisir, lotsActifsDeVersion } from "./sourceOpportunite.js";
 import { gestesDisponibles, peutPreparerNouvelleVersion, versionValidee, versionExpiree, peutValider, LIBELLES_STATUTS } from "./transitions.js";
 import { evaluerChecklist, majCaseManuelle } from "./checklist.js";
-import { texteValeurEcart } from "./empreinte.js";
+import { texteValeurEcart, sourceChangeDepuisBrouillon } from "./empreinte.js";
 import { brouillonEnCours } from "./validation.js";
 import PhotosOpportunite from "./PhotosOpportunite.jsx";
 import EditeurSupports from "./supports/EditeurSupports.jsx";
@@ -19,7 +19,7 @@ import {
   preparerNouvelleVersion, validerVersion, aujourdhui, STATUTS_TEXTES_MODIFIABLES, STATUTS_BROUILLON_MODIFIABLE,
 } from "./detailOpportunite.js";
 import { reprendreSource } from "./detailOpportunite.js";
-import { lotsOuLoyersManquants, peutReprendreSource, MESSAGE_LOTS_MANQUANTS, LIBELLE_OUVRIR_SIMULATEUR, LIBELLE_REPRISE } from "./repriseSource.js";
+import { lotsOuLoyersManquants, peutReprendreSource, MESSAGE_LOTS_MANQUANTS, LIBELLE_OUVRIR_SIMULATEUR, LIBELLE_REPRISE, MESSAGE_SIMULATION_CHANGEE } from "./repriseSource.js";
 
 const ROUGE = "#dc2626", VERT = "#16a34a", ORANGE = "#d97706";
 const dateFr = (iso) => (iso ? String(iso).slice(0, 10).split("-").reverse().join("/") : "—");
@@ -170,6 +170,8 @@ export default function DetailOpportunite({ id, profil, T, onClose, onChange, on
   });
   const lotsManquants = !!donneesTravail && lotsOuLoyersManquants(donneesTravail);
   const repriseOk = !!versionDeTravail && peutReprendreSource({ version: versionDeTravail, simulation: detail.simulation, statut: opp.statut }).ok;
+  // Tâche 8d : la simulation (ou le bien) a changé depuis ce brouillon.
+  const sourceChangee = repriseOk && sourceChangeDepuisBrouillon(donneesTravail, bien, detail.simulation).change;
   const ouvrirSimulateur = onOuvrirSimulateur && bien?.id
     ? () => { onOuvrirSimulateur(bien.id, opp.simulation_id || null); onClose?.(); } : null;
   const champ = { width: "100%", textAlign: "left" };
@@ -222,6 +224,15 @@ export default function DetailOpportunite({ id, profil, T, onClose, onChange, on
       {succes.length > 0 && (
         <div role="status" style={{ border: `1px solid ${VERT}`, borderRadius: 8, padding: "8px 12px", marginBottom: 12, color: T.text, fontSize: 13 }}>
           {succes.map((r) => <div key={r}>{r}</div>)}
+        </div>
+      )}
+      {sourceChangee && (
+        <div role="alert" style={{ background: `${ORANGE}14`, border: `1px solid ${ORANGE}`, borderRadius: 10, padding: "12px 14px", marginBottom: 14 }}>
+          <div style={{ fontWeight: 800, color: ORANGE, fontSize: 14 }}>{MESSAGE_SIMULATION_CHANGEE}</div>
+          <div style={{ fontSize: 13, color: T.text, margin: "4px 0 10px" }}>
+            Vos postes saisis à la main sont conservés.{opp.statut === "en_attente_validation" ? " L'opportunité repassera en préparation." : ""}
+          </div>
+          <button className="inv-btn inv-btn-gold" disabled={occupe} onClick={reprise}>{LIBELLE_REPRISE}</button>
         </div>
       )}
       {lotsManquants && (

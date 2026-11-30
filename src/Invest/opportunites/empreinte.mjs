@@ -144,6 +144,23 @@ export function ecartsSource(versionDonnees, bienActuel, simulationActuelle) {
   return ecarts;
 }
 
+/**
+ * Tâche 8d : la simulation (ou le bien) a-t-elle changé depuis ce brouillon ?
+ * Brouillon récent : on compare l'empreinte enregistrée (`donnees.source_empreinte`)
+ * à celle de la source actuelle. Ancien brouillon sans empreinte : on compare les
+ * champs relevés, sinon les entrées reprises. Source introuvable : pas de
+ * comparaison possible (la reprise non plus), on ne signale rien.
+ * Renvoie { change, ecarts }.
+ */
+export function sourceChangeDepuisBrouillon(donnees, bienActuel, simulationActuelle) {
+  if (!donnees || !simulationActuelle) return { change: false, ecarts: [] };
+  const ecarts = ecartsSource(donnees, bienActuel, simulationActuelle);
+  if (typeof donnees.source_empreinte === "string" && donnees.source_empreinte) {
+    return { change: donnees.source_empreinte !== empreinteSource(bienActuel, simulationActuelle), ecarts };
+  }
+  return { change: ecarts.length > 0, ecarts };
+}
+
 /** Décide s'il faut écrire l'écart en base : seulement si l'état change. */
 export function majEcartsNecessaire(opportunite, ecarts) {
   const nouveau = JSON.stringify(ecarts || []);
