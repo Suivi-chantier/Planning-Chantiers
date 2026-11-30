@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-11-30",
     type: "nouveaute",
+    titre: "Invest : préparer les supports d'une opportunité, avec aperçu en direct",
+    pages: [{ id: "opportunites", label: "Opportunités" }],
+    quoi: "Depuis une opportunité, le consultant prépare la fiche commerciale et l'image de diffusion : titre, accroche, description, points forts, photos, indicateurs mis en avant, blocs visibles. L'aperçu se met à jour à mesure qu'il règle, et ne montre que des informations publiques : jamais l'adresse, le vendeur, l'agence, le lien de l'annonce, le prix négocié ni les notes internes. Les couleurs, la typographie et la mise en page restent celles de Profero Invest, et la mention « estimations prévisionnelles non garanties » figure toujours. Les photos retenues sont figées avec la version validée : un support déjà diffusé ne change plus.",
+    comment: "Fiche d'une opportunité, bouton « Préparer les supports » : réglages à gauche, aperçu à droite, choix du format (fiche ou image ; le mémorandum et le texte de publication arrivent ensuite). Les indicateurs « à confirmer » sont visibles mais ne peuvent pas être choisis. « Enregistrer » garde la configuration ; elle est figée dans la version à la validation. L'administrateur règle la variante de la fiche, les mentions par défaut, les coordonnées commerciales et la durée de validité (30 jours par défaut) dans « Réglages des modèles », en haut de la page Opportunités.",
+  },
+  {
+    date: "2026-11-30",
+    type: "nouveaute",
     titre: "Invest : choisir les photos d'une opportunité et vérifier les droits de diffusion",
     pages: [{ id: "opportunites", label: "Opportunités" }],
     quoi: "Chaque opportunité garde ses propres photos, copiées à partir de celles du bien : l'original du bien n'est jamais touché, et rien n'est visible hors de l'application. Le dossier ne peut être validé que si les photos sont choisies et leurs droits de diffusion vérifiés.",

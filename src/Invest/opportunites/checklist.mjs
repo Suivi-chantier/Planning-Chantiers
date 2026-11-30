@@ -41,6 +41,7 @@ const MOTS_NEUTRES = new Set(["rue", "avenue", "boulevard", "chemin", "impasse",
 /** Textes à contrôler : [{ lieu, texte }]. */
 export function textesAControler({ opportunite = {}, donnees = {} } = {}) {
   const liste = (v) => (Array.isArray(v) ? v : v ? [v] : []);
+  const pres = opportunite.selection?.presentation && typeof opportunite.selection.presentation === "object" ? opportunite.selection.presentation : {};
   const t = [
     ["Titre", opportunite.titre], ["Accroche", opportunite.accroche], ["Description", opportunite.description],
     ["Mentions", opportunite.mentions], ["Secteur public", opportunite.secteur_public],
@@ -49,6 +50,10 @@ export function textesAControler({ opportunite = {}, donnees = {} } = {}) {
     ["Description (version)", donnees?.textes?.description?.valeur],
     ["Points forts (version)", donnees?.textes?.points_forts?.valeur],
     ["Risques (version)", donnees?.textes?.risques?.valeur],
+    // Textes de l'éditeur de supports (tâche 10), s'il a été utilisé.
+    ["Titre (supports)", pres.titre], ["Accroche (supports)", pres.accroche], ["Description (supports)", pres.description],
+    ...liste(pres.points_forts).map((x) => ["Points forts (supports)", x]),
+    ...liste(pres.mentions).map((x) => ["Mentions (supports)", x]),
   ];
   return t.filter(([, x]) => typeof x === "string" && x.trim() !== "").map(([lieu, texte]) => ({ lieu, texte }));
 }

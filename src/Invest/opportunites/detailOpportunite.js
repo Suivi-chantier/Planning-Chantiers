@@ -7,6 +7,7 @@ import { ecartsSource, majEcartsNecessaire } from "./empreinte.js";
 import { patchTransition, evenementTransition, STATUT_APRES_NOUVELLE_VERSION, peutPreparerNouvelleVersion } from "./transitions.js";
 import { preparerValidation, numeroNouvelleVersion } from "./validation.js";
 import { peutReprendreSource, reprendreDepuisSource } from "./repriseSource.js";
+import { lireReglages } from "./supports/reglagesSupabase.js";
 
 export const STATUTS_TEXTES_MODIFIABLES = ["a_preparer", "en_preparation", "en_attente_validation"];
 export const STATUTS_BROUILLON_MODIFIABLE = ["a_preparer", "en_preparation"];
@@ -117,7 +118,11 @@ export async function preparerNouvelleVersion(supabase, detail, utilisateur) {
 export async function validerVersion(supabase, detail, brouillon, utilisateur, checklist, { confirmationPreparateur = false } = {}) {
   const { opp, versions, bien, simulation } = detail;
   const instant = maintenant();
-  const prep = preparerValidation({ opportunite: opp, version: brouillon, bien, simulation, utilisateur, checklist, maintenant: instant, confirmationPreparateur });
+  // Réglages admin (variante, mentions, coordonnées, durée de validité) : figés dans la version.
+  // Lecture impossible : on refuse plutôt que de figer des réglages par défaut en silence.
+  const reglages = await lireReglages(supabase);
+  if (!reglages.disponible) return { ok: false, raisons: ["Les réglages des modèles n'ont pas pu être lus : réessayez dans un instant."] };
+  const prep = preparerValidation({ opportunite: opp, version: brouillon, bien, simulation, utilisateur, checklist, maintenant: instant, confirmationPreparateur, reglages });
   if (!prep.ok) return { ok: false, raisons: prep.raisons };
   const { error } = await supabase.from("invest_opportunite_versions").update(prep.version).eq("id", brouillon.id);
   if (error) return { ok: false, raisons: [`La base a refusé la validation : ${msg(error)}`] };

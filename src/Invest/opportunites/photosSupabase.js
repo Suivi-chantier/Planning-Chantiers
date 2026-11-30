@@ -3,7 +3,7 @@
 // principale, droits) sont dans photosOpportunite.mjs ; ici, uniquement le
 // stockage, le navigateur (image, canvas) et Supabase.
 import {
-  BUCKET_OPPORTUNITES, DIMENSION_MAX, QUALITE_JPEG, cheminCopie, dimensionsCopie, selectionAvecPhotos, cheminsRetires, photosDeSelection,
+  BUCKET_OPPORTUNITES, DIMENSION_MAX, QUALITE_JPEG, cheminCopie, dimensionsCopie, selectionAvecPhotos, cheminsASupprimer, photosDeSelection,
 } from "./photosOpportunite.js";
 
 const BUCKET_BIENS = "invest-documents";
@@ -82,12 +82,16 @@ export async function copierPhoto(supabase, { opportuniteId, bienId, candidate }
   } catch (e) { return { erreur: msg(e) }; }
 }
 
-/** Écrit la sélection (autres clés conservées), supprime du bucket les copies retirées, note l'événement. */
+/** Écrit la sélection (autres clés conservées), supprime du bucket les copies retirées et non figées, note l'événement. */
 export async function enregistrerPhotos(supabase, opp, photos, auteurId) {
   const selection = selectionAvecPhotos(opp.selection, photos);
   const { error } = await supabase.from("invest_opportunites").update({ selection }).eq("id", opp.id);
   if (error) return { ok: false, erreur: msg(error) };
-  const retires = cheminsRetires(opp.selection, selection);
+  // Un fichier figé dans une version validée n'est jamais supprimé (décision du 30/11/2026).
+  // Si les versions ne peuvent pas être lues, on ne supprime rien (prudence).
+  const { data: versions, error: errVersions } = await supabase.from("invest_opportunite_versions")
+    .select("donnees,validee_le").eq("opportunite_id", opp.id).not("validee_le", "is", null);
+  const retires = errVersions ? [] : cheminsASupprimer(opp.selection, selection, versions || []);
   if (retires.length) await supabase.storage.from(BUCKET_OPPORTUNITES).remove(retires);
   await supabase.from("invest_opportunite_evenements").insert({
     opportunite_id: opp.id, type: "photos", detail: { nombre: photosDeSelection(selection).length }, auteur: auteurId || null,

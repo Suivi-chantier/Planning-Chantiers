@@ -163,8 +163,8 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
 | 8b | Décision de Matthieu du 30/11/2026 : un admin peut valider sa propre version (confirmation à l'écran + événement `validation_par_preparateur`) ; direction toujours soumise à la règle | en ligne (SQL appliqué par Matthieu, fonction vérifiée sans SECURITY DEFINER, règle présente) | auto + arrêt droits | contrôle `verif-invest-opportunites-validation` étendu (admin préparateur OK ; direction, commercial, conseiller refusés) | #339 |
 | 8c | Retour de démonstration du 30/11/2026 : message et bouton vers le Simulateur quand logements / loyers manquent ; « Reprendre les chiffres de la simulation » sur un brouillon ; boutons d'action sur une ligne | en ligne | auto | contrôle `verif-invest-opportunites-reprise` (données fictives) ; aucun SQL | #341 |
 | — | **Démonstration fin de phase 2** | en cours : retour de Matthieu traité par la tâche 8c ; Matthieu a demandé le 30/11/2026 de lancer la tâche 9 | arrêt | | |
-| 9 | Photos retenues copiées dans le bucket `invest-opportunites` | en attente de Matthieu (SQL de stockage à appliquer, PR non fusionnée, **arrêt obligatoire : policies de stockage**) | auto + arrêt droits | contrôle `verif-invest-opportunites-photos` (bucket privé, policies, aucun accès client ni anonyme, règles de sélection ; données fictives) | #340 |
-| 10 | Éditeur, aperçu en direct, réglages admin des modèles | à faire | auto | | |
+| 9 | Photos retenues copiées dans le bucket `invest-opportunites` | en ligne (SQL appliqué par Matthieu le 30/11/2026 : bucket privé, 4 policies, restrictive ; migration `20261130190000` enregistrée) | auto + arrêt droits | contrôle `verif-invest-opportunites-photos` (bucket privé, policies, aucun accès client ni anonyme, règles de sélection ; données fictives) | #340 |
+| 10 | Éditeur, aperçu en direct, réglages admin des modèles ; photos figées dans la version validée | en cours (PR ouverte, contrôles en attente) | auto | contrôle `verif-invest-opportunites-editeur` (33 contrôles, données fictives : liste blanche avec données pièges, mention obligatoire, indicateurs à confirmer non sélectionnables, photos figées, HTML sans donnée interdite) ; aperçu fiche A et image hors dépôt | (voir comptes rendus) | |
 | 11 | Fiche une page et mémorandum (impression A4, variante C) | à faire | auto | mémorandum de 4 à 6 pages ; aucune clé interdite | |
 | 12 | Image 1080×1350 (variante A) et texte de publication | à faire | auto | PNG de 1080×1350 exactement | |
 | 13 | Registre des supports générés et des diffusions | à faire | auto | régénérer ne remplace pas l'ancien fichier | |
@@ -393,6 +393,48 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
   et loyers ne se saisissent que dans le Simulateur. Les boutons d'action étaient
   empilés. Réponse : tâche 8c (message, bouton vers le Simulateur, reprise des
   chiffres, boutons alignés). Aucune section de Matthieu modifiée.
+
+- **30/11/2026 — décision de Matthieu (tâche 10).** La sélection de photos est
+  FIGÉE dans la version au moment de la validation (elle remplace la décision de
+  pilotage n°4 de la tâche 9, qui laissait la question ouverte). Mise en œuvre :
+  `donnees.photos` (copie de `selection.photos`, clé facultative du format
+  n°1) ; les supports et la liste lisent les photos de la version validée en
+  priorité ; un fichier figé dans une version validée (courante ou remplacée)
+  n'est jamais supprimé du bucket : retirer la photo de la sélection ne la retire
+  que de la sélection courante. Les versions validées avant la tâche 10 n'ont pas
+  `donnees.photos` : la sélection courante sert alors de repli.
+- **30/11/2026 — décisions de pilotage (tâche 10).**
+  1. Configuration du consultant dans `invest_opportunites.selection.presentation`
+     (brouillon), figée à la validation dans `donnees.presentation` avec un
+     instantané des réglages admin (`modele` : variante, mentions par défaut,
+     coordonnées, durée de validité) : un support diffusé ne change pas si
+     l'administrateur modifie les réglages ensuite.
+  2. Réglages admin : `planning_config`, clé `opportunites_modeles`, lus et écrits
+     comme `Bibliotheque.jsx` (upsert, `marquerEcritureConfig`). La policy
+     existante `config_bureau_all` autorise déjà tout compte du bureau : aucune
+     policy nouvelle. Limite : la base ne distingue pas l'admin des autres
+     comptes du bureau pour cette table ; seul l'écran est réservé à l'admin.
+     Écran : bouton « Réglages des modèles » en haut de la page Opportunités
+     (visible si le rôle est admin ou super_admin).
+  3. La durée de validité de la version vient des réglages (30 jours par défaut).
+     Si les réglages ne peuvent pas être lus au moment de valider, la validation
+     est refusée (rien n'est figé avec des valeurs par défaut en silence).
+  4. Données publiques : module `donneesPubliques.mjs`, objet construit champ par
+     champ (liste blanche). Le financement public ne montre ni prix d'acquisition
+     ni budget travaux : investissement global, honoraires Profero Invest (ligne
+     distincte), apport, emprunt, mensualité. Pas de code postal ni de carte :
+     ville et secteur public seulement (adresse communiquée aux investisseurs
+     qualifiés, mention affichée).
+  5. Un indicateur dont des postes restent « à confirmer » est non sélectionnable,
+     comme celui dont la valeur est absente. La première photo choisie est la
+     photo principale du support.
+  6. Les textes de l'éditeur sont contrôlés par la checklist de confidentialité
+     (quand l'éditeur a été utilisé) ; l'éditeur affiche aussi l'alerte, sans
+     recopier la donnée. Le contrôle « 3 à 6 points forts, 4 à 6 indicateurs »
+     s'affiche dans l'éditeur ; il ne bloque pas la validation (la checklist garde
+     ses 8 points) et sera exigé par les rendus définitifs des tâches 11 et 12.
+  7. Les styles des rendus reprennent la charte de `ficheClientInvestisseur.mjs`
+     (couleurs, polices, logo, mention) importée, sans modifier ce fichier.
 
 ## Comptes rendus
 
@@ -907,7 +949,7 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
   vérification : fonction sans SECURITY DEFINER, règle présente ; migration
   `20261130180000` enregistrée.
 
-### Tâche 9 — 30/11/2026 — en attente de Matthieu (#340, SQL de stockage à appliquer, PR non fusionnée)
+### Tâche 9 — 30/11/2026 — en ligne (#340, SQL appliqué par Matthieu)
 
 - **Ce qui change pour les utilisateurs.** Dans la fiche d'une opportunité, une
   section « Photos » : choisir parmi les photos et plans du bien (dossier
@@ -982,3 +1024,30 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
   `DetailOpportunite.jsx`, `CreerOpportunite.jsx`, `Opportunites.jsx`,
   `OpportunitesDuBien.jsx`, `PageInvest.jsx`, `Biens.jsx`, `journalMaj.js`, script
   et workflow.
+
+### Tâche 10 — 30/11/2026 — en cours (PR ouverte)
+
+- **Ce qui change.** (1) Photos figées : à la validation, la sélection de photos
+  est copiée dans la version ; la liste et les supports lisent ces photos ; une
+  photo d'une version validée n'est jamais supprimée du stockage. (2) Dans la fiche
+  d'une opportunité, bouton « Préparer les supports » : réglages à gauche (format,
+  titre, accroche, description, 3 à 6 points forts, photos choisies et ordonnées,
+  4 à 6 indicateurs, blocs visibles, mentions complémentaires), aperçu à droite
+  qui se met à jour en direct. Seuls « fiche » (variantes A et C) et « image »
+  (1080 × 1350, variante A) ont un rendu ; « mémorandum » et « texte de
+  publication » affichent « arrive en tâche 11 / 12 ». La mention prévisionnelle
+  est affichée en permanence et n'est pas retirable. (3) Réglages admin (variante
+  de la fiche, mentions par défaut, coordonnées, durée de validité).
+- **Format `donnees` (format n°1, clés facultatives ajoutées).** `photos` : copie
+  de `selection.photos` ; `presentation` : configuration figée + `modele`.
+  Documenté en tête de `presentation.mjs` et `photosOpportunite.mjs`.
+- **Droits / SQL.** Aucun SQL, aucune policy nouvelle, `src/access.js` inchangé.
+- **Vérifié (sur GitHub, exemple issu des tests, données fictives).**
+  `verif-invest-opportunites-editeur` (33 contrôles). Écrans non essayés sur de
+  vraies données.
+- **Fichiers.** `src/Invest/opportunites/supports/` (reglagesModeles,
+  presentation, indicateursPublics, donneesPubliques, commun, ficheCommerciale,
+  imageDiffusion, reglagesSupabase, EditeurSupports, ReglagesModeles),
+  `photosOpportunite.mjs`, `photosSupabase.js`, `validation.mjs`, `checklist.mjs`,
+  `listeOpportunites.mjs`, `detailOpportunite.js`, `DetailOpportunite.jsx`,
+  `Opportunites.jsx`, `PhotosOpportunite.jsx`, `journalMaj.js`, script et workflow.

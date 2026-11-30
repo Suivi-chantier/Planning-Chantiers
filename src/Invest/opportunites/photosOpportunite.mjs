@@ -174,8 +174,48 @@ export function evaluerPhotos(selection) {
 /** Données à écrire dans `selection` : les autres clés sont conservées. */
 export const selectionAvecPhotos = (selection, photos) => ({ ...(selection && typeof selection === "object" ? selection : {}), photos: normaliser(photos) });
 
-/** Chemins de la sélection retirés entre deux états (fichiers à supprimer du bucket). */
+/** Chemins de la sélection retirés entre deux états (retirés de la sélection COURANTE ; voir `cheminsASupprimer`). */
 export const cheminsRetires = (avant, apres) => {
   const reste = new Set(normaliser(photosDeSelection(apres)).map((p) => p.chemin));
   return normaliser(photosDeSelection(avant)).map((p) => p.chemin).filter((c) => !reste.has(c));
+};
+
+// ─── Photos figées dans une version validée (tâche 10) ───────────────────────
+// Décision de Matthieu du 30/11/2026 : la sélection de photos est FIGÉE dans la
+// version au moment de la validation. À la validation, `selection.photos` est
+// copiée dans `invest_opportunite_versions.donnees.photos` (clé facultative du
+// format n°1, même forme que la sélection). Les supports et la liste lisent
+// ces photos en priorité ; le fichier d'une photo d'une version validée n'est
+// JAMAIS supprimé du bucket : la retirer de la sélection ne la retire que de
+// la sélection courante.
+
+/** Photos à figer dans la version : la sélection courante, remise en ordre. */
+export const photosAFiger = (selection) => normaliser(photosDeSelection(selection));
+
+/** Une version validée porte-t-elle ses photos figées ? (versions anciennes : non) */
+export const aPhotosFigees = (version) => !!(version && version.validee_le && Array.isArray(version.donnees?.photos));
+
+/**
+ * Photos à lire pour un support ou une liste : celles figées dans la version
+ * validée en priorité ; sinon (brouillon, ou version validée avant la tâche 10)
+ * la sélection courante.
+ */
+export const photosDeVersion = (version, selection) => (aPhotosFigees(version) ? normaliser(version.donnees.photos) : normaliser(photosDeSelection(selection)));
+
+/** Photo principale à afficher (liste, supports), version validée d'abord. */
+export const photoPrincipaleAffichee = (selection, version) => photosDeVersion(version, selection).find((p) => p.principale) || null;
+
+/** Chemins protégés : tous ceux figés dans une version validée (courante ou remplacée). */
+export const cheminsProteges = (versions) => new Set(
+  (Array.isArray(versions) ? versions : []).filter((v) => v && v.validee_le && Array.isArray(v.donnees?.photos))
+    .flatMap((v) => normaliser(v.donnees.photos).map((p) => p.chemin)),
+);
+
+/**
+ * Fichiers à supprimer du bucket quand la sélection passe de `avant` à `apres` :
+ * les chemins retirés, SAUF ceux figés dans une version validée.
+ */
+export const cheminsASupprimer = (avant, apres, versions) => {
+  const proteges = cheminsProteges(versions);
+  return cheminsRetires(avant, apres).filter((c) => !proteges.has(c));
 };
