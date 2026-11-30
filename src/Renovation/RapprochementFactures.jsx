@@ -9,6 +9,7 @@ import { normFournisseur, normTva } from "../fournisseursNoms.js";
 import { FONT, RADIUS, SPACING, SEMANTIC, getBranchAccent, reconnaitreFournisseur, LOTS_DEFAUT, loadLots } from "../constants";
 import { preparerLignesBl, proposerChantiers, noteReferenceClient, classerAchatsCandidats } from "./saisieBlFacture.js";
 import ConfirmationLignesBl from "./ConfirmationLignesBl.jsx";
+import { LIBELLES_TYPE_DOCUMENT } from "./documentAchatScanne.js";
 import { Icon } from "../ui";
 import { chargerChantiers } from "./chantiersDonnees";
 import {
@@ -222,7 +223,9 @@ function HistoDetail({ item, chantiersMap, T, acc, onClose, onValidated }) {
         supabase.from("fournisseurs").select("regles_numero, tolerance_ht").eq("id", c.fournisseur_id).maybeSingle(),
         supabase.from("commandes").select("id, doc_numero, numero_commande_fournisseur, montant_ht, date_doc, doc_type")
           .eq("fournisseur_id", c.fournisseur_id).eq("statut_facturation", "en_attente_facture")
-          .is("facture_id", null).is("remplace_par_id", null).limit(1000),
+          .is("facture_id", null).is("remplace_par_id", null)
+          // Un accusé de réception n'est pas une livraison : jamais proposé comme BL.
+          .neq("doc_type", "accuse_reception").limit(1000),
       ]);
       if (error) throw error;
       const ids = (achats || []).map(a => a.id);
@@ -495,7 +498,7 @@ function HistoDetail({ item, chantiersMap, T, acc, onClose, onValidated }) {
               </>
             ) : (
               <>
-                {info("Type", c.doc_type === "ticket" ? "Ticket" : c.doc_type === "bl" ? "Bon de livraison" : "Bon de commande")}
+                {info("Type", LIBELLES_TYPE_DOCUMENT[c.doc_type] || "Document")}
                 {info("Numéro", c.doc_numero || "—")}
                 {info("Date", dateStr(c.date_doc))}
                 {info("Montant HT", `${fmtEur(c.montant_ht)} €`)}
@@ -606,7 +609,10 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
     if (!fournisseur?.id) return { matched: blsList.map(b => ({ ...b, bl_numero: b.bl_numero || b.numero_livraison || "", commande_id: null, statut: "manquant" })), missing: [] };
     const { data, error } = await supabase.from("commandes")
       .select("id, doc_numero, numero_commande_fournisseur, fournisseur_id, montant_ht, date_doc, statut_facturation, remplace_par_id")
-      .eq("fournisseur_id", fournisseur.id).eq("statut_facturation", "en_attente_facture").limit(3000);
+      .eq("fournisseur_id", fournisseur.id).eq("statut_facturation", "en_attente_facture")
+      // Accusé de réception = commande « BL à venir », pas un BL : la facture
+      // ne s'y rapproche pas (il n'entre jamais dans le coût chantier).
+      .neq("doc_type", "accuse_reception").limit(3000);
     if (error) throw error;
     const result = rapprocherFacture({
       fournisseurId: fournisseur.id, dateFacture, regles: fournisseur.regles_numero || {}, toleranceHt: Number(fournisseur.tolerance_ht ?? 0.05),

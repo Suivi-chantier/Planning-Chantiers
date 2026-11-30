@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-11-30",
     type: "amelioration",
+    titre: "Saisie commande : un accusé de réception de commande est reconnu et rangé en « BL à venir »",
+    pages: [{ id: "capture-cmd", label: "Saisie commande" }],
+    quoi: "Un accusé de réception de commande (Rexel : « ACCUSE DE RECEPTION N° … », fichier « EMP_….PDF ») n'est pas un bon de livraison : rien n'est encore livré. Quand on le scanne, l'appli le reconnaît, range son numéro comme n° de commande fournisseur (pas comme n° de BL) et l'enregistre comme commande « BL à venir ». Il n'ajoute aucun coût au chantier : le coût arrive avec le bon de livraison ou la facture. Il n'est pas non plus compté dans les achats par mois ni dans l'encours fournisseurs, et une facture ne s'y rapproche pas à la place du BL. Autre nouveauté : si le document scanné ressemble à une facture, un avertissement le signale.",
+    comment: "Scannez le document comme d'habitude. Pour un accusé de réception, un bandeau bleu « Accusé de réception de commande » s'affiche, le champ « N° de commande fournisseur » est pré-rempli et la partie articles est remplacée par « Aucun coût sur le chantier » (le chantier choisi est noté sur la commande). On peut aussi choisir « Accusé de réception » dans « Type doc. » si l'appli ne l'a pas reconnu. Un bandeau orange « Ce document ressemble à une facture » rappelle qu'une facture se traite dans Rapprochement factures ; l'enregistrement reste possible. Pour un BL, le n° de commande imprimé est maintenant gardé aussi (champ facultatif). Les accusés déjà saisis comme BL ne sont pas modifiés.",
+  },
+  {
+    date: "2026-11-30",
+    type: "amelioration",
     titre: "Factures : les frais de facture sont affectés tout seuls (frais généraux ou chantier livré)",
     pages: [{ id: "rapprochement", label: "Rapprochement factures" }],
     quoi: "Les frais liés au compte ou à la facture (P.F.A. Rexel, « Frais facturation » Partedis, FFVDF Zolpan, frais de relance, pénalités, escompte) partent maintenant en frais généraux sans aucune action : ils ne faussent plus le coût d'un chantier. Les frais causés par une livraison (port, livraison, transport, emballage) vont sur le chantier livré quand la facture ne concerne qu'un seul chantier. Les autres frais (énergie, libellé inconnu…) restent « à affecter » : c'est vous qui choisissez.",

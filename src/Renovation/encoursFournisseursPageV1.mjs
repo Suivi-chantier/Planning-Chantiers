@@ -27,6 +27,8 @@
 // Vérifié par scripts/verif-bloc-administratif-fournisseurs.mjs.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { compteCommeAchat } from "./documentAchatScanne.mjs";
+
 const MOIS_FR = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 
 /** « 2026-11 » → « novembre 2026 » ; sans date → « Sans date ». */
@@ -83,6 +85,7 @@ export function itemsEncoursFournisseurs({ fournisseurs = [], commandes = [], fa
   const arr = [];
   (commandes || []).forEach(c => {
     if (c.source === "migration" || linkedIds.has(c.id)) return; // anciennes saisies (avant la refonte) : non comptées
+    if (!compteCommeAchat(c)) return; // accusé de réception : pas une dette, le BL ou la facture la portera
     const montant = c.montant_ht != null ? Number(c.montant_ht)
       : (c.lignes || []).reduce((s, l) => s + (Number(l.prix_total) || 0), 0);
     if (!montant) return;

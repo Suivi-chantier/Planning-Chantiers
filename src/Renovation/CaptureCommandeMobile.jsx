@@ -8,6 +8,7 @@ import { repartirRemiseGlobale, ecartLignesDocument } from "./prixLignesAchat.js
 import { NATURES_COUT, lignesChantierSansLot, messageLotObligatoire, natureSaisie } from "./saisieLotNature.js";
 import { preparerLignesBl, proposerChantiers, noteReferenceClient, memeNumeroBl, reporterPrix } from "./saisieBlFacture.js";
 import ConfirmationLignesBl from "./ConfirmationLignesBl.jsx";
+import { ACCUSE_RECEPTION, LIBELLES_TYPE_DOCUMENT, LIBELLE_BL_A_VENIR, classerDocumentScanne, estAccuseReception, memeNumeroCommande, noteAccuse } from "./documentAchatScanne.js";
 import { analyserFactureAvecRepli } from "./RapprochementFactures.jsx";
 import {
   Camera, Image as ImageIcon, Plus, Trash2, Check, X, Loader2,
@@ -26,11 +27,13 @@ const TYPES_EVENEMENT = [
   { id: "livraison", label: "Livraison", icon: Truck },
 ];
 
-const DOC_TYPE_LABEL = { bl: "Bon de livraison", ticket: "Ticket", bon_commande: "Bon de commande" };
+const DOC_TYPE_LABEL = LIBELLES_TYPE_DOCUMENT;
 const TYPE_EVT_LABEL = Object.fromEntries(TYPES_EVENEMENT.map(t => [t.id, t.label]));
 
 // Statut d'affichage d'un document (identique à la logique des cartes récentes).
 function statutInfo(c) {
+  // Accusé de réception : commande annoncée, la livraison (BL) n'est pas encore là.
+  if (estAccuseReception(c)) return { label: LIBELLE_BL_A_VENIR, sem: SEMANTIC.info };
   const docManquant = !c.doc_numero && !c.numero_en_attente;
   if (docManquant) return { label: "N° manquant", sem: SEMANTIC.danger };
   if (c.statut_completude === "complete") return { label: "Complète", sem: SEMANTIC.success };
@@ -376,7 +379,7 @@ function DetailModale({ commande: c, chantiers, lots, T, acc, onClose, onSaved }
             )}
 
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: SPACING.md }}>
-              <div><div style={infoStyle}>Numéro</div><div style={valStyle}>{c.doc_numero || (c.numero_en_attente ? "En attente" : "—")}</div></div>
+              <div><div style={infoStyle}>Numéro</div><div style={valStyle}>{c.doc_numero || (estAccuseReception(c) ? LIBELLE_BL_A_VENIR : c.numero_en_attente ? "En attente" : "—")}</div></div>
               <div><div style={infoStyle}>Date doc.</div><div style={valStyle}>{dateDoc}</div></div>
               <div><div style={infoStyle}>Montant HT</div><div style={valStyle}>{c.montant_ht != null ? `${c.montant_ht} €` : "—"}</div></div>
               {!edit && !factureLiee && <div><div style={infoStyle}>Facturation</div><div style={valStyle}>{c.statut_facturation === "facture" ? "Payé / facturé" : "En attente facture"}</div></div>}
@@ -389,7 +392,8 @@ function DetailModale({ commande: c, chantiers, lots, T, acc, onClose, onSaved }
             {factureLiee && <FactureLiee facture={c.facture} fournisseur={c.fournisseur_nom} T={T} acc={acc} />}
 
             {/* Compléter une commande « à détailler » */}
-            {edit && aCompleter(c) && (
+            {/* Pas pour un accusé de réception : ses lignes seraient comptées en coût (tâche 8 : BL qui consomme la commande). */}
+            {edit && aCompleter(c) && !estAccuseReception(c) && (
               <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: SPACING.md }}>
                 <input ref={filePdfBl} type="file" accept="application/pdf,image/*" multiple style={{ display: "none" }}
                   onChange={e => { completerAvecPdf(e.target.files); e.target.value = ""; }} />
@@ -406,7 +410,7 @@ function DetailModale({ commande: c, chantiers, lots, T, acc, onClose, onSaved }
             )}
 
             {/* Correction : bascule "déjà payé" — seulement sans facture rattachée */}
-            {edit && !factureLiee && (
+            {edit && !factureLiee && !estAccuseReception(c) && (
               <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer", background: T.bg, border: `1px solid ${T.border}`, borderRadius: RADIUS.md, padding: "10px 12px", marginBottom: SPACING.md }}>
                 <input type="checkbox" checked={dejaPaye} onChange={e => setDejaPaye(e.target.checked)} style={{ width: 18, height: 18, accentColor: acc.accent }} />
                 <span style={{ fontSize: FONT.sm.size, color: T.text, fontWeight: 600 }}>
@@ -562,8 +566,11 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
   const [photos, setPhotos] = useState([]); // [{ file, preview, mediaType }] — BL multi-pages (non persisté)
   const [repartir, setRepartir, clearRepartir] = useDraft("capture-cmd-repartir", false);
   const [dejaPaye, setDejaPaye, clearDejaPaye] = useDraft("capture-cmd-dejapaye", false); // payé direct / pas de facture à venir
+  // Alertes du scan : accusé de réception reconnu, document qui ressemble à une facture.
+  const [alertesScan, setAlertesScan, clearAlertesScan] = useDraft("capture-cmd-alertes", []);
   const [form, setForm, clearForm] = useDraft("capture-cmd-form", {
     fournisseur: "", doc_type: "bl", doc_numero: "", numero_en_attente: false,
+    numero_commande_fournisseur: "",
     date_doc: "", montant_ht: "", lignes: [ligneVide()],
   });
 
@@ -577,8 +584,8 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
   // Efface tous les brouillons (après enregistrement réussi ou abandon explicite).
   const clearDrafts = useCallback(() => {
     clearForm(); clearStep(); clearTypeEvenement();
-    clearPhotoUrl(); clearRepartir(); clearDejaPaye();
-  }, [clearForm, clearStep, clearTypeEvenement, clearPhotoUrl, clearRepartir, clearDejaPaye]);
+    clearPhotoUrl(); clearRepartir(); clearDejaPaye(); clearAlertesScan();
+  }, [clearForm, clearStep, clearTypeEvenement, clearPhotoUrl, clearRepartir, clearDejaPaye, clearAlertesScan]);
   const [iaErr, setIaErr] = useState("");
   const [saving, setSaving] = useState(false);
   const [saveErr, setSaveErr] = useState("");
@@ -637,8 +644,10 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
   const nouvelleCommande = () => {
     setForm({
       fournisseur: "", doc_type: "bl", doc_numero: "", numero_en_attente: false,
+      numero_commande_fournisseur: "",
       date_doc: "", montant_ht: "", lignes: [ligneVide()],
     });
+    setAlertesScan([]);
     setPhotoUrl(""); setPhotos([]); setRepartir(false);
     setIaErr(""); setSaveErr("");
     setTypeEvenement("comptoir");
@@ -660,7 +669,7 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
   // ── Analyse de toutes les pages capturées ──
   const lancerAnalyse = async () => {
     if (!photos.length) return;
-    setIaErr("");
+    setIaErr(""); setAlertesScan([]);
     setDejaPaye(typeEvenement === "comptoir"); // pré-coché pour les achats comptoir
     setStep("analyzing");
 
@@ -712,11 +721,17 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
             };
           })
         : [ligneVide()];
+      // Type du document : accusé de réception (→ commande « BL à venir »),
+      // alerte si le document ressemble à une facture. Règles dans documentAchatScanne.mjs.
+      const classe = classerDocumentScanne({ lecture: p, nomsFichiers: photos.map(x => x.file?.name) });
+      if (classe.accuse) { setTypeEvenement(classe.type_evenement); setDejaPaye(false); }
+      setAlertesScan(classe.alertes);
       setForm({
         fournisseur: fMatch?.nom || p.fournisseur || "",
-        doc_type: ["ticket", "bon_commande", "bl"].includes(p.doc_type) ? p.doc_type : "bl",
-        doc_numero: p.doc_numero || "",
-        numero_en_attente: false,
+        doc_type: classe.doc_type,
+        doc_numero: classe.doc_numero,
+        numero_en_attente: classe.numero_en_attente,
+        numero_commande_fournisseur: classe.numero_commande_fournisseur,
         date_doc: p.date_doc || "",
         montant_ht: p.montant_ht != null ? String(p.montant_ht) : "",
         lignes,
@@ -729,14 +744,18 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
   };
 
   // ── Validation & enregistrement ──
-  const docMissing = !form.doc_numero.trim() && !form.numero_en_attente;
+  // Accusé de réception : pas de n° de BL (il viendra avec la livraison), mais
+  // son n° de commande est indispensable pour le retrouver.
+  const estAccuse = form.doc_type === ACCUSE_RECEPTION;
+  const numCommande = String(form.numero_commande_fournisseur || "").trim();
+  const docMissing = estAccuse ? !numCommande : (!form.doc_numero.trim() && !form.numero_en_attente);
 
   const lignesCompletes = form.lignes.length > 0 && form.lignes.every(l => {
     const ch = repartir ? l.chantier_id : chantierDefaut;
     const prix = toNum(l.prix_total) ?? toNum(l.prix_unitaire);
     return ch && prix != null;
   });
-  const estComplete = !!form.doc_numero.trim() && lignesCompletes;
+  const estComplete = estAccuse ? !!numCommande : (!!form.doc_numero.trim() && lignesCompletes);
 
   // ── Détection de doublon (comparaison locale avec l'historique déjà chargé) ──
   // exact     : même fournisseur + même n° de document (doublon quasi certain)
@@ -750,6 +769,12 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
     const probables = [];
     for (const c of recents) {
       if (!memeFournisseur(form.fournisseur, c.fournisseur_nom)) continue;
+      // Accusé : même n° de commande, qu'il ait été saisi en n° de commande ou en n° de document.
+      if (estAccuse && numCommande
+        && (memeNumeroCommande(numCommande, c.numero_commande_fournisseur) || memeNumeroCommande(numCommande, c.doc_numero))) {
+        if (!exact) exact = c;
+        continue;
+      }
       if (numNorm && normDocNum(c.doc_numero) === numNorm) {
         if (!exact) exact = c;
         continue;
@@ -761,7 +786,7 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
       }
     }
     return { exact, probables };
-  }, [form.doc_numero, form.montant_ht, form.date_doc, form.fournisseur, recents]);
+  }, [form.doc_numero, form.montant_ht, form.date_doc, form.fournisseur, recents, estAccuse, numCommande]);
 
   const enregistrer = async () => {
     if (docMissing) return;
@@ -773,7 +798,7 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
       const ok = window.confirm(
         "⚠️ Doublon possible\n\n"
         + `Un document ${exact.doc_numero ? "n° " + exact.doc_numero + " " : ""}de `
-        + `${exact.fournisseur_nom || "ce fournisseur"} a déjà été saisi`
+        + `${exact.fournisseur_nom || "ce fournisseur"}${estAccuse ? ` avec le n° de commande ${numCommande}` : ""} a déjà été saisi`
         + `${dSaisi ? " le " + dSaisi : ""}${exact.saisi_par ? " par " + exact.saisi_par : ""}.\n\n`
         + "Enregistrer quand même ?"
       );
@@ -781,7 +806,7 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
     }
     // Lot obligatoire pour toute ligne rattachée à un chantier (enveloppe matériaux).
     const lignesASauver = form.lignes.filter(l => l.libelle.trim() || toNum(l.quantite) != null || toNum(l.prix_total) != null);
-    const sansLot = lignesChantierSansLot(lignesASauver, (l) => (repartir ? l.chantier_id : chantierDefaut) || null);
+    const sansLot = estAccuse ? [] : lignesChantierSansLot(lignesASauver, (l) => (repartir ? l.chantier_id : chantierDefaut) || null);
     if (sansLot.length > 0) { setSaveErr(messageLotObligatoire(sansLot.length)); return; }
     setSaving(true); setSaveErr("");
     // mémorise le dernier chantier choisi
@@ -802,10 +827,13 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
     const { data: cmd, error: e1 } = await supabase
       .from("commandes")
       .insert({
-        type_evenement: typeEvenement,
+        // Accusé de réception : commande « BL à venir », sans n° de BL, jamais
+        // « déjà payé », et SANS lignes d'articles (voir plus bas).
+        type_evenement: estAccuse ? "commande" : typeEvenement,
         doc_type: form.doc_type,
-        doc_numero: form.doc_numero.trim() || null,
-        numero_en_attente: !!form.numero_en_attente,
+        doc_numero: estAccuse ? null : (form.doc_numero.trim() || null),
+        numero_en_attente: estAccuse ? true : !!form.numero_en_attente,
+        numero_commande_fournisseur: numCommande || null,
         fournisseur_id: fournId,
         fournisseur_nom: fournNom,
         date_doc: form.date_doc || null,
@@ -813,7 +841,8 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
         photo_url: photoUrl || null,
         saisi_par: profil?.nom || profil?.email || null,
         statut_completude: estComplete ? "complete" : "a_completer",
-        statut_facturation: dejaPaye ? "facture" : "en_attente_facture",
+        statut_facturation: (dejaPaye && !estAccuse) ? "facture" : "en_attente_facture",
+        notes: estAccuse ? noteAccuse(nomChantier(chantierDefaut)) : null,
         source: "mobile",
       })
       .select("id")
@@ -821,7 +850,10 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
 
     if (e1 || !cmd) { setSaveErr("Erreur enregistrement : " + (e1?.message || "inconnue")); setSaving(false); return; }
 
-    const lignesPayload = form.lignes
+    // Un accusé de réception n'entre jamais dans le coût chantier (décision du
+    // 28/11/2026) : ses articles ne sont pas enregistrés en lignes de coût. Le
+    // document scanné reste consultable ; le coût viendra du BL ou de la facture.
+    const lignesPayload = estAccuse ? [] : form.lignes
       .filter(l => l.libelle.trim() || toNum(l.quantite) != null || toNum(l.prix_total) != null)
       .map(l => {
         const pu = toNum(l.prix_unitaire);
@@ -910,6 +942,7 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
       return (c.fournisseur_nom || "").toLowerCase().includes(q)
         || (c.doc_numero || "").toLowerCase().includes(q)
         || (c.doc_numero || "").toLowerCase().replace(/\s+/g, "").includes(qn)
+        || (c.numero_commande_fournisseur || "").toLowerCase().replace(/\s+/g, "").includes(qn)
         || (c.lignes || []).some(l => (l.libelle || "").toLowerCase().includes(q));
     };
     // Sans recherche : ordre de saisie (dernier saisi en haut). Avec recherche :
@@ -972,7 +1005,9 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
               {c.fournisseur_nom || "Fournisseur ?"}
             </div>
             <div style={{ fontSize: FONT.sm.size, color: T.textSub, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-              {c.doc_numero ? `N° ${c.doc_numero}` : c.numero_en_attente ? "N° en attente" : "Sans n°"}
+              {estAccuseReception(c)
+                ? `Accusé · cde n° ${c.numero_commande_fournisseur || "?"}`
+                : c.doc_numero ? `N° ${c.doc_numero}` : c.numero_en_attente ? "N° en attente" : "Sans n°"}
               {dateTxt ? ` · ${dateTxt}` : ""}
               {c.montant_ht != null ? ` · ${c.montant_ht} € HT` : ""}
             </div>
@@ -1193,6 +1228,17 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
   }
 
   // ════════════ ÉCRAN VÉRIFICATION ════════════
+  // Passage manuel à « Accusé de réception » : le n° lu devient le n° de
+  // commande (pas un n° de BL) ; retour à un autre type : rien n'est perdu.
+  const changerTypeDoc = (t) => setForm(f => {
+    if (t === ACCUSE_RECEPTION && f.doc_type !== ACCUSE_RECEPTION) {
+      return { ...f, doc_type: t, numero_commande_fournisseur: f.numero_commande_fournisseur || f.doc_numero, doc_numero: "", numero_en_attente: true };
+    }
+    if (t !== ACCUSE_RECEPTION && f.doc_type === ACCUSE_RECEPTION) {
+      return { ...f, doc_type: t, numero_en_attente: false };
+    }
+    return { ...f, doc_type: t };
+  });
   const setLigne = (i, patch) => setForm(f => ({ ...f, lignes: f.lignes.map((l, j) => j === i ? { ...l, ...patch } : l) }));
   const addLigne = () => setForm(f => ({ ...f, lignes: [...f.lignes, ligneVide()] }));
   const delLigne = (i) => setForm(f => ({ ...f, lignes: f.lignes.filter((_, j) => j !== i) }));
@@ -1262,6 +1308,19 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
         </div>
       )}
 
+      {(alertesScan || []).map(a => {
+        const sm = a.code === "accuse_reception" ? SEMANTIC.info : SEMANTIC.warning;
+        return (
+          <div key={a.code} style={{ ...card, display: "flex", gap: 10, alignItems: "flex-start", background: sm.bg, border: `1px solid ${sm.border}` }}>
+            <Icon as={AlertTriangle} size={18} color={sm.color} style={{ flexShrink: 0, marginTop: 2 }} />
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontSize: FONT.sm.size, fontWeight: 800, color: sm.color }}>{a.titre}</div>
+              <div style={{ fontSize: FONT.sm.size, color: T.text, marginTop: 2 }}>{a.message}</div>
+            </div>
+          </div>
+        );
+      })}
+
       {iaErr && (
         <div style={{ ...card, display: "flex", gap: 10, alignItems: "flex-start", background: SEMANTIC.warning.bg, border: `1px solid ${SEMANTIC.warning.border}` }}>
           <Icon as={AlertTriangle} size={18} color={SEMANTIC.warning.color} style={{ flexShrink: 0, marginTop: 2 }} />
@@ -1271,6 +1330,20 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
 
       {/* En-tête document */}
       <div style={card}>
+        {estAccuse ? (
+        <div style={{ marginBottom: SPACING.md }}>
+          <label style={labelStyle}>N° de commande fournisseur {docMissing && <span style={{ color: SEMANTIC.danger.color }}>· obligatoire</span>}</label>
+          <input
+            value={form.numero_commande_fournisseur || ""}
+            onChange={e => setForm(f => ({ ...f, numero_commande_fournisseur: e.target.value }))}
+            placeholder="N° de l'accusé de réception (ex. 4900-000917429)"
+            style={{ ...inputStyle, borderColor: docMissing ? SEMANTIC.danger.color : T.border }}
+          />
+          <div style={{ fontSize: FONT.xs.size, color: T.textSub, marginTop: 6 }}>
+            Le n° de BL viendra avec la livraison : la commande reste « {LIBELLE_BL_A_VENIR} ».
+          </div>
+        </div>
+        ) : (
         <div style={{ marginBottom: SPACING.md }}>
           <label style={labelStyle}>Numéro du document {docMissing && <span style={{ color: SEMANTIC.danger.color }}>· obligatoire</span>}</label>
           <input
@@ -1290,15 +1363,24 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
               style={{ width: 18, height: 18, accentColor: acc.accent }} />
             <span style={{ fontSize: FONT.base.size, color: T.text }}>Numéro en attente (fourni plus tard)</span>
           </label>
+          <label style={{ ...labelStyle, marginTop: SPACING.md }}>N° de commande fournisseur (facultatif)</label>
+          <input
+            value={form.numero_commande_fournisseur || ""}
+            onChange={e => setForm(f => ({ ...f, numero_commande_fournisseur: e.target.value }))}
+            placeholder="Ex. « Commande N° » imprimé sur le BL"
+            style={inputStyle}
+          />
         </div>
+        )}
 
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: SPACING.md }}>
           <div>
             <label style={labelStyle}>Type doc.</label>
-            <select value={form.doc_type} onChange={e => setForm(f => ({ ...f, doc_type: e.target.value }))} style={inputStyle}>
+            <select value={form.doc_type} onChange={e => changerTypeDoc(e.target.value)} style={inputStyle}>
               <option value="bl">Bon de livraison</option>
               <option value="ticket">Ticket</option>
               <option value="bon_commande">Bon de commande</option>
+              <option value={ACCUSE_RECEPTION}>Accusé de réception</option>
             </select>
           </div>
           <div>
@@ -1332,6 +1414,16 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
         })()}
       </div>
 
+      {estAccuse ? (
+        <div style={{ ...card, background: SEMANTIC.info.bg, border: `1px solid ${SEMANTIC.info.border}` }}>
+          <div style={{ fontSize: FONT.base.size, fontWeight: 700, color: T.text }}>Aucun coût sur le chantier</div>
+          <div style={{ fontSize: FONT.sm.size, color: T.text, marginTop: 6 }}>
+            Un accusé de réception annonce une commande : ses articles ne sont pas enregistrés en coût
+            {chantierDefaut ? <> (chantier prévu : <strong style={{ color: acc.accent }}>{nomChantier(chantierDefaut)}</strong>, noté sur la commande)</> : null}.
+            Le coût arrivera avec le bon de livraison ou la facture. Le document scanné reste consultable.
+          </div>
+        </div>
+      ) : (<>
       {/* Facturation */}
       <div style={card}>
         <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer" }}>
@@ -1412,6 +1504,7 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
       }}>
         <Icon as={Plus} size={16} /> Ajouter une ligne
       </button>
+      </>)}
 
       {saveErr && (
         <div style={{ ...card, background: SEMANTIC.danger.bg, border: `1px solid ${SEMANTIC.danger.border}`, color: SEMANTIC.danger.color, fontSize: FONT.sm.size }}>
@@ -1420,7 +1513,9 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
       )}
 
       <div style={{ marginBottom: 8, fontSize: FONT.sm.size, color: T.textSub, textAlign: "center" }}>
-        {estComplete
+        {estAccuse
+          ? (numCommande ? `Sera enregistrée comme commande « ${LIBELLE_BL_A_VENIR} »` : "Saisis le n° de commande de l'accusé")
+          : estComplete
           ? <span style={{ color: SEMANTIC.success.color, fontWeight: 600 }}>✓ Commande complète</span>
           : "Sera enregistrée « à compléter » (chantier/prix/numéro manquants)"}
       </div>

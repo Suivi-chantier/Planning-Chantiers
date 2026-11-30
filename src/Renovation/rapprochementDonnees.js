@@ -35,7 +35,8 @@ export async function chargerHistoriqueRapprochement() {
   // facture directe d'un fournisseur 30j. Jamais celles rattachées à une facture.
   let cq = supabase.from("commandes")
     .select("id, fournisseur_id, fournisseur_nom, doc_numero, doc_type, type_evenement, date_doc, montant_ht, statut_completude, statut_facturation, photo_url, notes, created_at, lignes:commande_lignes(id, libelle, quantite, unite, prix_unitaire, prix_total, chantier_id, lot_id)")
-    .is("facture_id", null);
+    .is("facture_id", null)
+    .neq("doc_type", "accuse_reception"); // accusé de réception : ni dépense ni livraison
   cq = ids30j.length
     ? cq.or(`statut_facturation.eq.facture,fournisseur_id.in.(${ids30j.join(",")})`)
     : cq.eq("statut_facturation", "facture");
