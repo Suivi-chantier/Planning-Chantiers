@@ -1,0 +1,28 @@
+name: Verify correctifs Invest tâche 4 (coût total, fiche client, téléphone)
+
+on:
+  pull_request:
+    paths:
+      - 'src/Invest/Biens.jsx'
+      - 'src/Invest/Simulateur.jsx'
+      - 'src/Invest/Prospection.jsx'
+      - 'src/Invest/_shared.jsx'
+      - 'src/Invest/ficheClientInvestisseur.*'
+      - 'src/Invest/calcul/**'
+      - 'src/Invest/crm/rapprochement.*'
+      - 'scripts/verif-invest-correctifs-t4.mjs'
+      - '.github/workflows/verify-invest-correctifs-t4.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Coût total non écrasé, fiche client sans prix négocié ni travaux, normalisation téléphone / e-mail (cas fictifs)
+        run: node scripts/verif-invest-correctifs-t4.mjs

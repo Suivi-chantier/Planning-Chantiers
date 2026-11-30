@@ -21,6 +21,7 @@ import {
   readNavTarget
 } from "./_shared";
 import Simulateur from "./Simulateur";
+import { champsChiffresAEcrire } from "./calcul/ecritureChiffresBien";
 import { listerEDLDuBien } from "./edlStore";
 
 function AutoScoreBienCard({ bien, T=THEMES_INV.dark }) {
@@ -180,10 +181,13 @@ function AnalyseRapideBienCard({ bien, T=THEMES_INV.dark, onSaved }) {
   const [msg, setMsg] = useState("");
   const save = async () => {
     const visite_data = { ...(bien.visite_data || {}), analyse_rapide:{ ...a, saved_at:new Date().toISOString() } };
-    const payload = { visite_data };
-    if (a.total > 0) payload.cout_total = Math.round(a.total);
-    if (a.rendement > 0) payload.rendement_brut = Number(a.rendement.toFixed(2));
-    if (Number.isFinite(a.cash) && a.cash !== 0) payload.cashflow_estime = Math.round(a.cash);
+    // Les chiffres agrégés du bien ne sont écrits que pour un bien sans
+    // simulation : sinon c'est le Simulateur qui fait foi (tâche 4).
+    const valeurs = {};
+    if (a.total > 0) valeurs.cout_total = Math.round(a.total);
+    if (a.rendement > 0) valeurs.rendement_brut = Number(a.rendement.toFixed(2));
+    if (Number.isFinite(a.cash) && a.cash !== 0) valeurs.cashflow_estime = Math.round(a.cash);
+    const payload = { visite_data, ...champsChiffresAEcrire({ source: "analyse_rapide", bien, valeurs }) };
     const { error } = await supabase.from("invest_biens").update(payload).eq("id", bien.id);
     if (error) setMsg(`Erreur : ${error.message}`); else { setMsg("Analyse rapide sauvegardée"); onSaved?.(); setTimeout(()=>setMsg(""),2200); }
   };
@@ -1622,8 +1626,11 @@ function InpNum(props) { return <input className="inv-inp" type="number" {...pro
 function FormulaireBien({ bien, profil, onSave, onClose, T=THEMES_INV.dark }) {
   const isEdit = !!bien;
   const draftKey = "invest-bien-" + (bien?.id || "new");
-  // Valeurs telles que chargées (auto-calcul du coût total inclus) : le brouillon
-  // localStorage n'est sauvegardé que si la saisie s'en écarte.
+  // Valeurs telles que chargées : le brouillon localStorage n'est sauvegardé que
+  // si la saisie s'en écarte.
+  // Coût total, rendement brut et cash-flow : affichés pour information, jamais
+  // recalculés ni enregistrés par ce formulaire (aucun champ de saisie) ; c'est
+  // le Simulateur qui les écrit (règle : calcul/ecritureChiffresBien.mjs).
   const pristine = useMemo(() => {
     const p = {
       adresse: bien?.adresse||"", ville: bien?.ville||"", code_postal: bien?.code_postal||"",
@@ -1638,8 +1645,6 @@ function FormulaireBien({ bien, profil, onSave, onClose, T=THEMES_INV.dark }) {
       date_visite: bien?.date_visite||"",
       reference_interne: bien?.reference_interne||"", conseiller_profero: bien?.conseiller_profero||"", source_bien: bien?.source_bien||"",
     };
-    const ct = (parseFloat(p.prix_vente)||0) + (parseFloat(p.prix_travaux)||0);
-    if (ct > 0) p.cout_total = ct;
     return p;
   }, [bien]);
   const [form, setForm] = useState(() => loadDraft(draftKey) || pristine);
@@ -1649,12 +1654,6 @@ function FormulaireBien({ bien, profil, onSave, onClose, T=THEMES_INV.dark }) {
     if (JSON.stringify(form) !== JSON.stringify(pristine)) saveDraft(draftKey, form);
     else clearDraft(draftKey);
   }, [form, draftKey, pristine]);
-
-  // Auto-calcul coût total
-  useEffect(() => {
-    const ct = (parseFloat(form.prix_vente)||0) + (parseFloat(form.prix_travaux)||0);
-    if (ct > 0) setForm(f => ({ ...f, cout_total: ct }));
-  }, [form.prix_vente, form.prix_travaux]);
 
   const sauvegarder = async () => {
     setSaving(true);
@@ -1680,9 +1679,10 @@ function FormulaireBien({ bien, profil, onSave, onClose, T=THEMES_INV.dark }) {
       statut:                  form.statut || "À analyser",
       prix_vente:              parseFloat(form.prix_vente) || 0,
       prix_travaux:            parseFloat(form.prix_travaux) || 0,
-      cout_total:              parseFloat(form.cout_total) || 0,
-      rendement_brut:          parseFloat(form.rendement_brut) || 0,
-      cashflow_estime:         parseFloat(form.cashflow_estime) || 0,
+      // Coût total, rendement brut, cash-flow : volontairement absents. Le
+      // formulaire n'a aucun champ pour les saisir ; les renvoyer écrasait les
+      // chiffres du Simulateur (règle doitEcrireCoutTotal, source "formulaire",
+      // sans saisie manuelle → jamais).
       montant_offre:           parseFloat(form.montant_offre) || 0,
       date_relance:            form.date_relance || null,
       date_visite:             form.date_visite || null,
