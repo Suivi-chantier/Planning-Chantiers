@@ -153,7 +153,9 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
 | 2 | `calculOperation.mjs` extrait du Simulateur à l'identique ; Simulateur branché dessus | en ligne | auto | tableau avant / après sur tous les vrais biens : 0 € d'écart (225 simulations, 92 biens) | #327 |
 | 3 | Compléments du moteur : frais d'agence (FAI / net vendeur), mobilier, vacance, assurance emprunteur, achat-revente, division ; nature de chaque donnée | en ligne | auto | tests des formules ; « donnée absente = non évaluable » ; écarts expliqués (225 simulations réelles : 155 identiques, 70 expliquées, 0 inexpliquée) | #329 |
 | 4 | Correctifs : `cout_total` non écrasé, fiche client sans prix négocié ni travaux, normalisation du téléphone | en ligne | auto, avec tableau avant / après | tableau avant / après (92 biens : 87 auraient été écrasés, 0 chiffre modifié) ; téléphone testé sur 12 formats français + étrangers | #332 |
-| — | **Démonstration fin de phase 1b** | en attente de Matthieu | arrêt | | |
+| 4b | Réponses de Matthieu du 30/11/2026 appliquées au calcul des opportunités : honoraires, raccordements et loyer de lot à 0 → « à confirmer » ; aucune valeur de départ pour la vacance et l'assurance emprunteur | en ligne | auto | tests fictifs des trois réponses ; export réel : 225 simulations, 154 identiques, 71 expliquées, 0 inexpliquée | #333 |
+| — | **Démonstration fin de phase 1b** | en ligne (faite le 30/11/2026) | arrêt | Matthieu a vu la démonstration ; demande une fiche client plus esthétique (tâche 4c) | |
+| 4c | Refonte esthétique de la fiche client du Simulateur selon la charte du groupe ; base réutilisable pour les supports de la phase 3 | à faire | auto | | |
 | 5 | Tables `invest_opportunites`, `_versions` et journal, policies, page dans `access.js` | à faire | **arrêt obligatoire (droits)** | PGlite : un compte portail ne lit rien ; une version validée refuse toute modification | |
 | 6 | Liste des opportunités (cartes, tableau, filtres) | à faire | auto | | |
 | 7 | Bouton dans la fiche bien et pré-remplissage avec la nature de chaque donnée | à faire | auto | | |
@@ -273,6 +275,27 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
   3. Loyer d'un lot à 0 : garder 0, ou « à confirmer » ?
 - **30/11/2026** — Phase 1b terminée (tâches 1 à 4 en ligne) : démonstration
   à Matthieu sur un vrai bien de son choix, en attente.
+- **30/11/2026** — Réponses de Matthieu aux questions de la tâche 3 et à la
+  démonstration de fin de phase 1b :
+  1. Honoraires et raccordements (Enedis) à 0 dans une simulation : « à
+     confirmer », pas un vrai 0. Le consultant devra saisir explicitement 0
+     dans l'opportunité s'il n'y en a pas.
+  2. Vacance locative et assurance emprunteur : aucune valeur de départ ; elles
+     restent vides / « à confirmer » tant qu'elles ne sont pas saisies.
+  3. Lot avec un loyer à 0 : « à confirmer », pas 0.
+  4. Démonstration de fin de phase 1b faite. Matthieu demande une fiche client
+     plus esthétique : nouvelle tâche 4c (refonte selon la charte du groupe,
+     base réutilisable pour les supports de la phase 3). Raison de l'ajout au
+     plan : demande directe de Matthieu.
+  5. Migrations : Matthieu applique lui-même les scripts SQL dans le SQL
+     Editor de Supabase. Pour les tâches 5, 9 et 14 : le sous-agent prépare le
+     SQL, Matthieu l'applique et confirme, puis on enregistre et on vérifie.
+- **30/11/2026** — Tâche 4b ajoutée au plan pour appliquer les réponses 1 à 3
+  (calcul des opportunités seulement ; Simulateur inchangé). Réponse 1 : déjà
+  le comportement de l'adaptateur depuis la tâche 3, désormais prouvé par
+  test. Réponse 3 : nouveau. Pas d'entrée dans `journalMaj.js` (rien de
+  visible). L'export réel du 30/11/2026 a de nouveau servi en local (détail
+  hors dépôt, `tache4b-ecarts.md`).
 
 ## Comptes rendus
 
@@ -531,3 +554,42 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
   `src/Invest/Prospection.jsx`, `src/Renovation/journalMaj.js`,
   `scripts/verif-invest-correctifs-t4.mjs`,
   `.github/workflows/verify-invest-correctifs-t4.yml`, ce fichier.
+
+### Tâche 4b — 30/11/2026 — en ligne (#333)
+
+- **Ce qui a été fait.** Les réponses de Matthieu du 30/11/2026 sont
+  appliquées au calcul des opportunités
+  (`src/Invest/calcul/calculOpportunite.mjs`, conversion d'une simulation) :
+  - honoraires et raccordements à 0 dans une simulation → « à confirmer » :
+    l'investissement global est non évaluable avec ces données listées
+    (c'était déjà le cas depuis la tâche 3, c'est désormais prouvé par test) ;
+    un 0 saisi explicitement dans l'opportunité vaut bien 0 ;
+  - lot renseigné avec un loyer à 0 ou absent → loyer « à confirmer » pour ce
+    lot ; loyers, vacance, revenu net, rentabilités brute et nette et cash-flow
+    deviennent non évaluables avec le lot en cause ; l'investissement et la
+    mensualité restent calculés ;
+  - vacance locative et assurance emprunteur : aucune valeur de départ, ni à la
+    conversion d'une simulation, ni dans le module ; elles restent signalées
+    « à confirmer » sur la rentabilité nette et le cash-flow.
+- Le Simulateur et `calculOperation.mjs` ne changent pas.
+- **Ce qui est prouvé sur GitHub (données fictives)** :
+  `verif-invest-calcul-opportunite` complété de trois contrôles, un par
+  réponse (honoraires et raccordements à 0 en nombre ou en texte, 0 saisi
+  explicitement ; vacance et assurance emprunteur jamais pré-remplies ; loyer
+  à 0, « 0 », vide, absent, tous les loyers à 0). Le contrôle d'identité de la
+  tâche 2 est resté vert.
+- **Comparaison sur les vraies simulations** (export du 30/11/2026, en local ;
+  détail hors dépôt) :
+
+  | Catégorie | Simulations |
+  |---|---|
+  | (a) identiques | 154 |
+  | (b) différentes car une donnée est désormais « à confirmer » | 71 |
+  | (c) différences inexpliquées | 0 |
+  | **Total** | **225** |
+
+  Par rapport à la tâche 3 (155 / 70 / 0), une simulation passe de (a) à (b) :
+  elle a un lot avec un loyer à 0. Au total, 3 simulations ont au moins un
+  lot dont le loyer est désormais « à confirmer ».
+- Fichiers : `src/Invest/calcul/calculOpportunite.mjs`,
+  `scripts/verif-invest-calcul-opportunite.mjs`, ce fichier.
