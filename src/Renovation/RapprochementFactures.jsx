@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import { normaliserNumero, rapprocherFacture, statutLiaisonBl, appliquerRegleMontantBl, estFraisFacturation } from "./rapprochementFactures.mjs";
+import { normaliserNumero, rapprocherFacture, statutLiaisonBl, appliquerRegleMontantBl } from "./rapprochementFactures.mjs";
 import { construireHistoriqueRapprochement, statutHistorique, fmtEur } from "./historiqueRapprochementV1.js";
 import { chargerHistoriqueRapprochement } from "./rapprochementDonnees";
+import { classerFrais, planAffectationFrais, estAffectationAuto } from "./classementFrais.js";
 import { supabase, photoTransform } from "../supabase";
 import { pdfFileToImages } from "../pdfToImages";
 import { normFournisseur, normTva } from "../fournisseursNoms.js";
@@ -142,6 +143,7 @@ function HistoDetail({ item, chantiersMap, T, acc, onClose, onValidated }) {
   const [fraisLignes, setFraisLignes] = useState([]);
   const [chantiersEligibles, setChantiersEligibles] = useState([]);
   const [affectations, setAffectations] = useState({});
+  const [modifFrais, setModifFrais] = useState({}); // frais déjà affecté rouvert pour modification
   const [signedFile, setSignedFile] = useState(null);
   const [signedPages, setSignedPages] = useState([]);
   const [validating, setValidating] = useState(false);
@@ -158,6 +160,11 @@ function HistoDetail({ item, chantiersMap, T, acc, onClose, onValidated }) {
     setBlLignes(data || []);
     const { data: ff } = await supabase.from("facture_frais").select("id,libelle,montant_ht,chantier_id,justification,imputation").eq("facture_id",c.id);
     setFraisLignes(ff || []);
+    let reglesFrais = {};
+    if ((ff || []).length && c.fournisseur_id) {
+      const { data: fo } = await supabase.from("fournisseurs").select("regles_numero").eq("id", c.fournisseur_id).maybeSingle();
+      reglesFrais = fo?.regles_numero?.regles_frais || {};
+    }
     const ids = (data || []).map(x => x.commande_id).filter(Boolean);
     let eligibles = [];
     if (ids.length) {
@@ -165,15 +172,23 @@ function HistoDetail({ item, chantiersMap, T, acc, onClose, onValidated }) {
       eligibles = [...new Set((lignes || []).map(x => x.chantier_id).filter(Boolean))];
       setChantiersEligibles(eligibles);
     }
-    // Pré-choix (décision du 28/11/2026) : frais de facturation → frais généraux ;
-    // frais de livraison (port…) → chantier du BL quand il n'y en a qu'un.
+    // Pré-choix (cahier §6 cas 7) : même classement que l'affectation
+    // automatique (règles du fournisseur, puis repli générique). Frais déjà
+    // affectés : le formulaire « Modifier » repart de l'affectation actuelle.
     setAffectations(prev => {
       const next = { ...prev };
       for (const fr of ff || []) {
-        if (next[fr.id] || fr.justification) continue;
-        next[fr.id] = estFraisFacturation(fr.libelle)
-          ? { cible: "frais_generaux", motif: "Frais de facturation du compte fournisseur" }
-          : { cible: "chantier", chantier: eligibles.length === 1 ? eligibles[0] : "", motif: eligibles.length === 1 ? "Frais de livraison du chantier" : "" };
+        if (next[fr.id]) continue;
+        if (fr.justification) {
+          next[fr.id] = fr.imputation === "frais_generaux"
+            ? { cible: "frais_generaux", motif: "" }
+            : { cible: "chantier", chantier: fr.chantier_id || "", motif: "" };
+          continue;
+        }
+        const classe = classerFrais(fr.libelle, reglesFrais);
+        next[fr.id] = classe === "frais_generaux"
+          ? { cible: "frais_generaux", motif: "Frais du compte ou de la facture fournisseur" }
+          : { cible: "chantier", chantier: eligibles.length === 1 ? eligibles[0] : "", motif: classe === "chantier_bl" && eligibles.length === 1 ? "Frais de livraison du chantier" : "" };
       }
       return next;
     });
@@ -188,6 +203,7 @@ function HistoDetail({ item, chantiersMap, T, acc, onClose, onValidated }) {
         });
     setResolvingId(null);
     if (error) { setValidationError(error.message); return; }
+    setModifFrais(prev => ({ ...prev, [id]: false }));
     await chargerLignes();
   };
   const contesterEcart = async (id) => {
@@ -372,6 +388,9 @@ function HistoDetail({ item, chantiersMap, T, acc, onClose, onValidated }) {
                     const choix = affectations[frais.id] || {};
                     const cible = choix.cible || "chantier";
                     const fait = (frais.imputation === "frais_generaux" && frais.justification) || frais.chantier_id;
+                    const auto = fait && estAffectationAuto(frais.justification);
+                    const modifiable = c.statut === "a_rapprocher";
+                    const enModif = fait && modifiable && modifFrais[frais.id];
                     const pret = (cible === "frais_generaux" || !!choix.chantier) && (choix.motif || "").trim().length >= 12;
                     return (
                       <div key={frais.id} style={{ border: `1px solid ${T.border}`, borderRadius: RADIUS.md, padding: 12, marginBottom: 8, background: T.bg }}>
@@ -379,12 +398,20 @@ function HistoDetail({ item, chantiersMap, T, acc, onClose, onValidated }) {
                           <span style={{ fontSize: FONT.sm.size, fontWeight: 700, color: T.text }}>{frais.libelle}</span>
                           <span style={{ fontSize: FONT.sm.size, fontWeight: 700, color: T.text, whiteSpace: "nowrap" }}>{fmtEur(frais.montant_ht)} € HT</span>
                         </div>
-                        {fait ? (
-                          <div style={{ marginTop: 6, display: "inline-flex", alignItems: "center", gap: 6, fontSize: FONT.xs.size, fontWeight: 700, color: SEMANTIC.success.color, background: SEMANTIC.success.bg, border: `1px solid ${SEMANTIC.success.border}`, borderRadius: RADIUS.pill, padding: "3px 10px" }}>
-                            <Icon as={Check} size={12} />
-                            {frais.imputation === "frais_generaux" ? "Frais généraux — sur aucun chantier" : `Chantier : ${nomCh(frais.chantier_id)}`}
-                          </div>
-                        ) : c.statut === "a_rapprocher" && (
+                        {fait && !enModif ? (
+                          <>
+                            <div style={{ marginTop: 6, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
+                              <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: FONT.xs.size, fontWeight: 700, color: SEMANTIC.success.color, background: SEMANTIC.success.bg, border: `1px solid ${SEMANTIC.success.border}`, borderRadius: RADIUS.pill, padding: "3px 10px" }}>
+                                <Icon as={Check} size={12} />
+                                {frais.imputation === "frais_generaux" ? "Frais généraux — sur aucun chantier" : `Chantier : ${nomCh(frais.chantier_id)}`}
+                              </span>
+                              {auto && <span style={{ fontSize: FONT.xs.size, fontWeight: 700, color: SEMANTIC.info.color, background: SEMANTIC.info.bg, border: `1px solid ${SEMANTIC.info.border}`, borderRadius: RADIUS.pill, padding: "3px 10px" }}>Affecté automatiquement</span>}
+                              {modifiable && <button onClick={() => setModifFrais(prev => ({ ...prev, [frais.id]: true }))}
+                                style={{ ...boutonSecondaire, padding: "3px 10px", fontSize: FONT.xs.size, borderRadius: RADIUS.pill }}>Modifier</button>}
+                            </div>
+                            {frais.justification && <div style={{ marginTop: 6, fontSize: FONT.xs.size, color: T.textSub }}>{frais.justification}</div>}
+                          </>
+                        ) : modifiable && (
                           <>
                             <div style={{ display: "flex", gap: 6, marginTop: 10 }}>
                               {[["chantier", "Sur un chantier"], ["frais_generaux", "Frais généraux"]].map(([v, lib]) => {
@@ -401,7 +428,8 @@ function HistoDetail({ item, chantiersMap, T, acc, onClose, onValidated }) {
                             )}
                             <input value={choix.motif || ""} onChange={e => setAffectations(prev => ({ ...prev, [frais.id]: { ...prev[frais.id], motif: e.target.value } }))}
                               placeholder="Motif (12 caractères minimum)" style={{ ...champ, marginTop: 8 }} />
-                            <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 8 }}>
+                            <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 8 }}>
+                              {enModif && <button onClick={() => setModifFrais(prev => ({ ...prev, [frais.id]: false }))} style={boutonSecondaire}>Annuler</button>}
                               <button disabled={resolvingId === frais.id || !pret} onClick={() => affecterFrais(frais.id)}
                                 style={{ ...boutonPrincipal, opacity: pret ? 1 : 0.5, cursor: pret ? "pointer" : "not-allowed" }}>
                                 {resolvingId === frais.id ? "Enregistrement…" : cible === "frais_generaux" ? "Mettre en frais généraux" : "Affecter au chantier"}
@@ -823,8 +851,29 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
       if (eb) { setSaveErr("Facture enregistrée, mais liaisons BL non sauvées : " + eb.message); setSaving(false); return; }
     }
     if (frais.length) {
-      const { error: fraisErr } = await supabase.from("facture_frais").insert(frais.map(x => ({ facture_id: f.id, libelle: x.libelle || "Frais", montant_ht: toNum(x.montant_ht) || 0 })));
+      const { data: fraisEnr, error: fraisErr } = await supabase.from("facture_frais")
+        .insert(frais.map(x => ({ facture_id: f.id, libelle: x.libelle || "Frais", montant_ht: toNum(x.montant_ht) || 0 })))
+        .select("id, libelle, justification");
       if (fraisErr) { setSaveErr("Facture sauvegardée, mais frais non enregistrés : " + fraisErr.message); setSaving(false); return; }
+      // Affectation automatique (cahier §6 cas 7) : frais du compte ou de la
+      // facture → frais généraux ; frais de livraison → chantier du BL s'il est
+      // unique ; sinon rien (l'utilisateur choisit dans la fiche). Un échec
+      // laisse simplement le frais « à affecter ».
+      const idsAchats = [...new Set(bls.map(b => b.commande_id).filter(Boolean))];
+      let chantiersBl = [];
+      if (idsAchats.length) {
+        const { data: lignesAchats } = await supabase.from("commande_lignes").select("chantier_id").in("commande_id", idsAchats);
+        chantiersBl = (lignesAchats || []).map(x => x.chantier_id);
+      }
+      const plan = planAffectationFrais({
+        frais: fraisEnr || [], reglesFrais: fournSel?.regles_numero?.regles_frais || {},
+        fournisseurNom: fr.nom, chantiersBl,
+      });
+      for (const p of plan) {
+        await (p.action === "frais_generaux"
+          ? supabase.rpc("affecter_frais_generaux", { p_frais_id: p.id, p_justification: p.justification })
+          : supabase.rpc("affecter_frais_facture", { p_frais_id: p.id, p_chantier_id: p.chantier, p_justification: p.justification }));
+      }
     }
     // Statut à rapprocher jusqu’à validation atomique des écritures en base.
     setSaving(false);
@@ -1213,7 +1262,11 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
         );
       })}
 
-      {frais.length > 0 && <div style={card}><strong>Frais de facture</strong>{frais.map((x, i) => <div key={i}>{x.libelle} : {toNum(x.montant_ht)?.toFixed(2) || "—"} € HT</div>)}<small>Frais non affectés aux chantiers tant que la ventilation n’est pas validée.</small></div>}
+      {frais.length > 0 && <div style={card}><strong>Frais de facture</strong>{frais.map((x, i) => {
+        const classe = classerFrais(x.libelle, fournSel?.regles_numero?.regles_frais || {});
+        const lib = classe === "frais_generaux" ? "→ frais généraux (automatique)" : classe === "chantier_bl" ? "→ chantier du BL s’il est unique (automatique)" : "→ à affecter dans la fiche";
+        return <div key={i}>{x.libelle} : {toNum(x.montant_ht)?.toFixed(2) || "—"} € HT <span style={{ color: T.textSub, fontSize: FONT.xs.size }}>{lib}</span></div>;
+      })}<small>Affectation faite à l’enregistrement ; modifiable dans la fiche tant que la facture est à rapprocher.</small></div>}
       {extraction?.incertitudes?.length > 0 && <div style={card}><strong>Points à vérifier</strong>{extraction.incertitudes.map((x, i) => <div key={i}>{x}</div>)}</div>}
       {absentsFacture.length > 0 && <div style={card}>
         <strong>Achats saisis mais absents de cette facture ({absentsFacture.length})</strong>

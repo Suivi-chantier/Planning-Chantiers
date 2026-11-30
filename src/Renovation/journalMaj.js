@@ -23,6 +23,14 @@ export const TYPES_MAJ = {
 
 export const JOURNAL_MAJ = [
   {
+    date: "2026-11-30",
+    type: "amelioration",
+    titre: "Factures : les frais de facture sont affectés tout seuls (frais généraux ou chantier livré)",
+    pages: [{ id: "rapprochement", label: "Rapprochement factures" }],
+    quoi: "Les frais liés au compte ou à la facture (P.F.A. Rexel, « Frais facturation » Partedis, FFVDF Zolpan, frais de relance, pénalités, escompte) partent maintenant en frais généraux sans aucune action : ils ne faussent plus le coût d'un chantier. Les frais causés par une livraison (port, livraison, transport, emballage) vont sur le chantier livré quand la facture ne concerne qu'un seul chantier. Les autres frais (énergie, libellé inconnu…) restent « à affecter » : c'est vous qui choisissez.",
+    comment: "À l'enregistrement de la facture, chaque frais est classé d'après les règles du fournisseur (Rexel, Partedis, Zolpan), sinon d'après son libellé. Dans la fiche de la facture, un frais classé ainsi porte la mention « Affecté automatiquement » et le motif écrit par l'appli. Tant que la facture est « à rapprocher », le bouton « Modifier » permet de changer l'affectation (motif obligatoire). Les factures déjà enregistrées ne sont pas modifiées.",
+  },
+  {
     date: "2026-11-28",
     type: "amelioration",
     titre: "Factures Würth : le ticket comptoir est retrouvé par le n° de la facture",
