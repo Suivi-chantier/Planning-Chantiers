@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-11-30",
     type: "amelioration",
+    titre: "Achats : le n° de BL est enregistré sous une forme unique, celle qui sert au rapprochement des factures",
+    pages: [{ id: "rapprochement", label: "Rapprochement factures" }],
+    quoi: "Un même BL s'écrit de plusieurs façons selon le document : « CL-4900-619…-01 » sur la facture Rexel, « 619…-01 / 4900 » sur le BL, « 000384… » ou « 384… ». À chaque nouvel achat saisi (BL, ticket, bon), l'appli enregistre maintenant aussi le n° sous sa forme unique, calculée avec les règles du fournisseur (agence Rexel retirée, zéros de tête ignorés, n° client Partedis retiré…). Le rapprochement des factures se sert de cette forme quand elle existe : c'est exactement le même calcul qu'avant, fait une fois pour toutes à l'enregistrement. Rien ne change dans les résultats.",
+    comment: "Rien à faire : la saisie d'un achat (mobile ou « Saisir ce BL depuis la facture ») se fait comme d'habitude. Pour les achats saisis avant cette mise à jour, l'appli continue de calculer la forme unique au moment du rapprochement, avec le même résultat. Quand des fournisseurs sont regroupés depuis l'administration, la forme enregistrée est effacée et recalculée avec les règles du nouveau fournisseur.",
+  },
+  {
+    date: "2026-11-30",
+    type: "amelioration",
     titre: "Rapprochement factures : les factures Rexel « paiement au comptant » se traitent une par une",
     pages: [{ id: "rapprochement", label: "Rapprochement factures" }, { id: "encours-fournisseurs", label: "Encours fournisseurs" }],
     quoi: "En plus de sa facture mensuelle, Rexel envoie parfois une facture pour un seul achat, le lendemain d'un retrait au comptoir payé comptant (factures 4900681…, mention « Paiement au comptant. Tient lieu de bon de livraison »). L'appli les reconnaît maintenant et les traite comme une facture d'un seul BL : elle ne liste plus tous les autres achats Rexel du mois comme « absents de cette facture », puisqu'ils attendent la facture mensuelle. Pour la même raison, dans « Achats par mois », une facture comptant ne fait plus passer les BL Rexel du mois en « absent de la facture ».",

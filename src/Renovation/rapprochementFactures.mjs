@@ -19,6 +19,24 @@ export function normaliserNumero(value, regles = {}) {
   return numero.replace(/\s*([/-])\s*/g, "$1");
 }
 
+// ── N° normalisé enregistré (commandes.numero_normalise) ───────────────────
+// Écrit à l'enregistrement d'un document d'achat (BL, ticket, bon…) avec les
+// règles du fournisseur (regles_numero), par CETTE fonction et elle seule : la
+// saisie et le rapprochement partagent donc exactement le même calcul.
+// Pas de n° → null (jamais une chaîne vide : « inconnu » reste visible).
+// Toute modification future de regles_numero d'un fournisseur (migration) doit
+// être suivie du recalcul de ses documents (script de reprise de la tâche 5,
+// docs/projets/rapprochement-factures-reprises/).
+export function numeroNormalise(docNumero, regles = {}) {
+  return normaliserNumero(docNumero, regles || {}) || null;
+}
+
+// Clé « n° de BL » d'un document au rapprochement : la valeur enregistrée si
+// elle est présente, sinon le calcul à la volée (même fonction, même résultat).
+export function cleNumeroDocument(doc, regles = {}) {
+  return doc?.numero_normalise || normaliserNumero(doc?.doc_numero, regles || {});
+}
+
 // ── N° de commande fournisseur ─────────────────────────────────────────────
 // Rexel imprime sur chaque bloc BL « Notre Réf: 4900000917429 du 22/09/2026 » :
 // agence (4 chiffres) + n° de commande (9 chiffres). La même commande s'écrit
@@ -109,7 +127,9 @@ export function rapprocherFacture({ livraisons = [], documents = [], fournisseur
     const nCommande = cleCommande(livraison.commande_numero, regles);
     const nFacture = normaliserNumero(livraison.facture_numero, regles);
     const candidats = eligible.filter(d => !utilises.has(d.id));
-    const numero = (d, n) => n && [d.doc_numero, d.commande_numero].some(v => normaliserNumero(v, regles) === n);
+    // N° du document : commandes.numero_normalise s'il est enregistré, sinon
+    // calculé à la volée (cleNumeroDocument) ; n° de commande : à la volée.
+    const numero = (d, n) => !!n && (cleNumeroDocument(d, regles) === n || normaliserNumero(d.commande_numero, regles) === n);
     // N° de commande : comparé au n° de commande fournisseur du document ET à
     // son doc_numero (commande saisie avec son n° de commande Rexel).
     const memeCommande = d => [d.numero_commande_fournisseur, d.commande_numero, d.doc_numero]

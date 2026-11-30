@@ -1227,7 +1227,10 @@ function OngletFournisseurs({ T, acc }) {
       }
       // Appliquer : rattachement par nom exact.
       for (const [nom, tgt] of Object.entries(mapping)) {
-        await supabase.from("commandes").update({ fournisseur_id: tgt.id, fournisseur_nom: tgt.nom }).eq("fournisseur_nom", nom);
+        // Changement de fournisseur : le n° normalisé (calculé avec les règles de
+        // l'ancien fournisseur) est effacé ; le rapprochement le recalcule à la
+        // volée avec les règles du nouveau (rapprochementFactures.mjs).
+        await supabase.from("commandes").update({ fournisseur_id: tgt.id, fournisseur_nom: tgt.nom, numero_normalise: null }).eq("fournisseur_nom", nom);
         await supabase.from("factures").update({ fournisseur_id: tgt.id, fournisseur_nom: tgt.nom }).eq("fournisseur_nom", nom);
       }
       flash("ok", `✓ Normalisation terminée : ${nbDocs} document(s) rattaché(s), ${canoniques.length} fournisseur(s) créé(s).`);
