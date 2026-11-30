@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-11-30",
+    type: "correctif",
+    titre: "Invest : fiche client sans prix négocié ni budget travaux, coût total d'un bien préservé, doublons de clients mieux repérés",
+    pages: [{ id: "simulateur", label: "Simulateur" }, { id: "biens", label: "Biens" }, { id: "prospection", label: "Prospection" }],
+    quoi: "Trois corrections. La « Fiche client » remise à un investisseur affichait le prix négocié et le budget travaux : elle ne les montre plus. Le coût total d'un bien, calculé par le Simulateur (prix, notaire, travaux, honoraires, raccordements), était remplacé par « prix affiché + travaux » à chaque enregistrement de la fiche du bien : il n'est plus touché. À la conversion d'un prospect en client, la recherche d'un client déjà existant ne reconnaissait pas le même numéro écrit autrement (espaces, points, +33) ni le même e-mail écrit avec d'autres majuscules : c'est corrigé.",
+    comment: "Simulateur → « Fiche client » : la carte « Description du projet » montre surface, logements, coût total de l'opération et coût au m² ; le texte « Travaux prévus » ne cite plus de montant. Biens → « Modifier le bien » : enregistrer ne change plus le coût total, le rendement brut ni le cash-flow, qui viennent du Simulateur ; « Analyse rapide du bien » ne les enregistre plus que pour un bien qui n'a encore aucune simulation. Prospection → « Convertir en client » : « 06 12 34 56 78 », « 06.12.34.56.78 » et « +33 6 12 34 56 78 » sont reconnus comme le même numéro, et l'appli propose de rattacher le prospect à la fiche existante. Les coûts totaux déjà enregistrés ne sont pas modifiés.",
+  },
+  {
+    date: "2026-11-30",
     type: "amelioration",
     titre: "La page « Commandes » quitte le menu : les achats se corrigent dans « Saisie commande »",
     pages: [{ id: "capture-cmd", label: "Saisie commande" }],

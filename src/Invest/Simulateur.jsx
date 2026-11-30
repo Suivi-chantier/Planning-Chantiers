@@ -697,9 +697,12 @@ function Simulateur({ projet, profil, onRetour, theme="dark", setTheme, embedded
   };
 
   // ── Fiche de Présentation Client ─────────────────────────────────────────────
-  // Vue commerciale séduisante destinée à être partagée avec un client investisseur.
-  // Cache les infos sensibles (prix négocié, budget travaux, marges) et met en
-  // avant les indicateurs vendeurs (rendement, cash-flow, loyers, photos, map).
+  // Vue commerciale destinée à être partagée avec un client investisseur.
+  // Ne transmet PAS le prix négocié ni le montant du budget travaux (ni en
+  // chiffre, ni dans le texte « Travaux prévus ») ; le coût total de
+  // l'opération, les loyers, rendements, cash-flow et financement S1 restent
+  // affichés. Le HTML est construit par ficheClientInvestisseur.mjs, qui ignore
+  // ces deux montants même s'ils lui sont passés.
   const genererFicheClient = () => {
     const client = clientId ? clientsList.find(c => c.id === clientId) : null;
     const clientFullName = client ? `${client.prenom||""} ${client.nom||""}`.trim() : "";
@@ -721,8 +724,6 @@ function Simulateur({ projet, profil, onRetour, theme="dark", setTheme, embedded
       lots: lotsPDF,
       surface,
       logements: aLots.length,
-      prixAchat: prixNegocie,
-      budgetTravaux,
       coutTotal,
       totLoyer,
       totLoyerAn,
@@ -739,7 +740,7 @@ function Simulateur({ projet, profil, onRetour, theme="dark", setTheme, embedded
       tauxS1: taux1,
       dureeS1: duree1,
       description: desc || "Projet d’investissement immobilier analysé par Profero Invest.",
-      travaux: travaux || (budgetTravaux > 0 ? `Budget travaux estimé : ${new Intl.NumberFormat("fr-FR", {maximumFractionDigits:0}).format(budgetTravaux)} €.` : "Travaux à préciser après validation technique et devis."),
+      travaux: travaux || "Travaux à préciser après validation technique et devis.",
       atouts: atouts || `Rentabilité brute estimée à ${(rb*100).toFixed(2).replace(".", ",")} %. Cash-flow S1 estimé à ${new Intl.NumberFormat("fr-FR", {maximumFractionDigits:0}).format(cfm1)} €/mois.`,
       recommandation: cfSel >= 0 && rb >= 0.08 ? "Opportunité à approfondir" : "Analyse à confirmer",
     });

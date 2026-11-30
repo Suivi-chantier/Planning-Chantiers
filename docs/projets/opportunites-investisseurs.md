@@ -152,8 +152,8 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
 | 1 | Schéma d'origine décrit dans une migration (`invest_biens`, `invest_propositions`, `invest_prospects`, `invest_clients`), par introspection | en ligne | auto (description sans effet en base) | fichier dans `sql/` (voir journal) ; tables créées sur PGlite ; `verif` vert | #324 |
 | 2 | `calculOperation.mjs` extrait du Simulateur à l'identique ; Simulateur branché dessus | en ligne | auto | tableau avant / après sur tous les vrais biens : 0 € d'écart (225 simulations, 92 biens) | #327 |
 | 3 | Compléments du moteur : frais d'agence (FAI / net vendeur), mobilier, vacance, assurance emprunteur, achat-revente, division ; nature de chaque donnée | en ligne | auto | tests des formules ; « donnée absente = non évaluable » ; écarts expliqués (225 simulations réelles : 155 identiques, 70 expliquées, 0 inexpliquée) | #329 |
-| 4 | Correctifs : `cout_total` non écrasé, fiche client sans prix négocié ni travaux, normalisation du téléphone | à faire | auto, avec tableau avant / après | tableau avant / après ; test du téléphone sur plusieurs formats | |
-| — | **Démonstration fin de phase 1b** | à faire | arrêt | | |
+| 4 | Correctifs : `cout_total` non écrasé, fiche client sans prix négocié ni travaux, normalisation du téléphone | en ligne | auto, avec tableau avant / après | tableau avant / après (92 biens : 87 auraient été écrasés, 0 chiffre modifié) ; téléphone testé sur 12 formats français + étrangers | #332 |
+| — | **Démonstration fin de phase 1b** | en attente de Matthieu | arrêt | | |
 | 5 | Tables `invest_opportunites`, `_versions` et journal, policies, page dans `access.js` | à faire | **arrêt obligatoire (droits)** | PGlite : un compte portail ne lit rien ; une version validée refuse toute modification | |
 | 6 | Liste des opportunités (cartes, tableau, filtres) | à faire | auto | | |
 | 7 | Bouton dans la fiche bien et pré-remplissage avec la nature de chaque donnée | à faire | auto | | |
@@ -230,6 +230,49 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
 - **30/11/2026** — Tâche 3 : l'export réel du 30/11/2026 a de nouveau servi en
   local (résultat détaillé hors dépôt). Pas d'entrée dans `journalMaj.js` :
   rien de visible pour les utilisateurs.
+
+- **30/11/2026** — Tâche 4, coût total : le formulaire « Modifier le bien »
+  n'a **aucun champ** de saisie du coût total, du rendement brut ni du
+  cash-flow (il ne faisait que renvoyer la valeur chargée, ou recalculer le
+  coût total). Choix : il ne les envoie plus du tout, ni ne recalcule. La règle
+  `doitEcrireCoutTotal` (`src/Invest/calcul/ecritureChiffresBien.mjs`) prévoit
+  déjà le cas d'une future saisie manuelle : écrite seulement s'il n'y a
+  aucune simulation sur le bien. Rendement brut et cash-flow suivent la même
+  règle (même risque : une valeur chargée ou un brouillon ancien écrasait le
+  Simulateur). Conséquence : un bien créé sans simulation garde un coût total
+  à 0 jusqu'à la première simulation ou analyse rapide (plus de « prix +
+  travaux » trompeur).
+- **30/11/2026** — Tâche 4, analyse rapide : elle relisait les valeurs du bien
+  mais, quand le rendement brut ou le cash-flow enregistrés valaient 0, les
+  remplaçait par une estimation tirée de la visite. Elle n'écrit désormais ces
+  trois chiffres que pour un bien **sans simulation** (simulation = au moins
+  une simulation nommée, ou une simulation active avec des données). La
+  visite terrain crée elle aussi une simulation active : pour ces biens, c'est
+  le Simulateur qui fait foi.
+- **30/11/2026** — Tâche 4, fiche client : `openFicheClientInvestisseurPDF`
+  n'a qu'un appelant (le Simulateur) ; le retrait vaut pour lui. Le HTML est
+  construit par `src/Invest/ficheClientInvestisseur.mjs`, qui ignore le prix
+  d'achat / négocié et le budget travaux même s'ils sont transmis. Le texte
+  par défaut « Travaux prévus » citait aussi le montant des travaux : retiré.
+  Repéré sans corriger : `openFicheClientInvestisseurPDFAvecMap`
+  (`Biens.jsx`) imprime prix d'achat et budget travaux, mais n'est appelée
+  nulle part (code mort) ; à traiter avec le générateur documentaire (phase 3).
+- **30/11/2026** — Tâche 4, doublons : l'e-mail est comparé sans tenir compte
+  de la casse, mais pas des espaces enregistrés autour en base (ils ne sont pas
+  réécrits). Le téléphone est comparé côté application après lecture des
+  clients qui ont un numéro (table petite). Module
+  `src/Invest/crm/rapprochement.mjs`, prévu pour la tâche 14.
+- **30/11/2026** — Tâche 4 : l'export réel du 30/11/2026 a servi en local au
+  tableau avant / après (détail hors dépôt, `tache4-cout-total.md`).
+- **30/11/2026** — Questions de la tâche 3 posées à Matthieu le 30/11/2026,
+  réponse attendue :
+  1. Honoraires ou raccordements à 0 dans une simulation : vrai 0, ou « à
+     confirmer » ?
+  2. Valeur de départ à proposer pour la vacance locative et l'assurance
+     emprunteur ?
+  3. Loyer d'un lot à 0 : garder 0, ou « à confirmer » ?
+- **30/11/2026** — Phase 1b terminée (tâches 1 à 4 en ligne) : démonstration
+  à Matthieu sur un vrai bien de son choix, en attente.
 
 ## Comptes rendus
 
@@ -431,3 +474,60 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
   `scripts/verif-invest-calcul-opportunite.mjs`,
   `.github/workflows/verify-invest-calcul-opportunite.yml`,
   ce fichier.
+
+### Tâche 4 — 30/11/2026 — en ligne (#332)
+
+- **Ce qui a été fait.**
+  - **Coût total d'un bien** : « Modifier le bien » ne recalcule et
+    n'enregistre plus le coût total (il le remplaçait par prix affiché +
+    travaux, sans notaire ni honoraires), ni le rendement brut ni le cash-flow.
+    L'« Analyse rapide du bien » ne les enregistre plus que pour un bien sans
+    simulation. Règle : `src/Invest/calcul/ecritureChiffresBien.mjs`.
+  - **Fiche client du Simulateur** : plus de prix négocié, ni de budget
+    travaux (ni le chiffre, ni la phrase « Budget travaux estimé : … » du
+    cadre « Travaux prévus »). La carte « Description du projet » montre
+    surface, logements, coût total de l'opération et coût au m². Le reste
+    (rendements, cash-flow, loyers, financement S1) est inchangé.
+  - **Client déjà existant** (Prospection → convertir en client) : le même
+    numéro écrit autrement (espaces, points, tirets, +33, 0033, « (0) ») et le
+    même e-mail avec d'autres majuscules sont reconnus.
+- **Aucune donnée en base modifiée** ; seul l'enregistrement futur change.
+- **Ce qui est prouvé sur GitHub (données fictives)** :
+  `verif-invest-correctifs-t4` — 19 contrôles : règle du coût total (formulaire
+  jamais, analyse rapide seulement sans simulation, saisie manuelle future
+  seulement sans simulation), fiche client générée sans prix négocié ni budget
+  travaux mais avec le coût total, 12 formats de téléphone français ramenés au
+  même numéro, numéros étrangers, vides, e-mails (casse, espaces). Les
+  contrôles des tâches 2 et 3 sont restés verts.
+- **Tableau avant / après sur les vrais biens** (export du 30/11/2026, en
+  local ; détail hors dépôt) — coût total enregistré contre ce que l'ancien
+  formulaire aurait réécrit au prochain enregistrement :
+
+  | | Biens |
+  |---|---|
+  | Biens dans l'export (tous avec une simulation) | 92 |
+  | Coût total qui aurait été écrasé à la prochaine modification du bien | 87 |
+  | dont écart supérieur à 500 € | 83 |
+  | Coût total inchangé par l'ancien formulaire | 5 |
+  | Chiffres modifiés par le nouveau code | 0 |
+
+  Les 87 écarts sont ceux que le correctif évite : aucun chiffre ne bouge
+  aujourd'hui. Les quelques biens dont le coût total a déjà été écrasé avant
+  le correctif (voir tâche 2 : 8 biens ne correspondent pas au Simulateur) se
+  corrigent en réenregistrant leur simulation dans le Simulateur ; rien n'est
+  réécrit automatiquement.
+- **Autre fiche repérée (non corrigée)** : `openFicheClientInvestisseurPDFAvecMap`
+  dans `Biens.jsx` imprime prix d'achat et budget travaux, mais n'est
+  utilisée nulle part.
+- **À tester à l'écran** : Simulateur → « Fiche client » (plus de prix
+  négocié ni de budget travaux) ; Biens → « Modifier le bien » → Enregistrer
+  (le coût total affiché dans la liste ne change pas) ; Prospection →
+  convertir un prospect dont le numéro est écrit autrement qu'un client
+  existant (l'appli propose de le rattacher).
+- Fichiers : `src/Invest/calcul/ecritureChiffresBien.mjs` (+ `.js`),
+  `src/Invest/ficheClientInvestisseur.mjs` (+ `.js`),
+  `src/Invest/crm/rapprochement.mjs` (+ `.js`), `src/Invest/Biens.jsx`,
+  `src/Invest/Simulateur.jsx`, `src/Invest/_shared.jsx`,
+  `src/Invest/Prospection.jsx`, `src/Renovation/journalMaj.js`,
+  `scripts/verif-invest-correctifs-t4.mjs`,
+  `.github/workflows/verify-invest-correctifs-t4.yml`, ce fichier.

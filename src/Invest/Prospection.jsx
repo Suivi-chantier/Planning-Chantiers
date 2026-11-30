@@ -4,6 +4,7 @@ import { loadDraft, saveDraft, clearDraft } from "../hooks";
 import { Icon } from "../ui";
 import { FONT, RADIUS } from "../constants";
 import { THEMES_INV, SU, WA, DA, fmtDashboardEur, readNavTarget, useAnnuaireInvest } from "./_shared";
+import { normaliserEmail, normaliserTelephone, motifIlikeExact, trouverParTelephone } from "./crm/rapprochement";
 import {
   UserPlus,
   Search,
@@ -4284,14 +4285,15 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
   };
 
   const findExistingClient = async (prospect) => {
-    const email = String(prospect.email || "").trim();
-    const telephone = String(prospect.telephone || "").replace(/\\D/g, "");
+    const email = normaliserEmail(prospect.email);
+    const telephone = normaliserTelephone(prospect.telephone);
 
     if (email) {
+      // E-mail : comparaison insensible à la casse (ilike sans joker : % et _ échappés).
       const { data, error: err } = await supabase
         .from("invest_clients")
         .select("id, nom, prenom, email, telephone")
-        .eq("email", email)
+        .ilike("email", motifIlikeExact(email))
         .limit(1)
         .maybeSingle();
 
@@ -4299,14 +4301,21 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
     }
 
     if (telephone) {
+      // Téléphone : les numéros sont saisis sous des formes très variées
+      // (espaces, points, +33…), qu'une requête ne sait pas comparer. On lit
+      // les clients qui ont un téléphone et on compare les numéros normalisés
+      // ici : la table des clients est petite (quelques centaines de lignes au
+      // plus), la lecture reste légère.
       const { data, error: err } = await supabase
         .from("invest_clients")
         .select("id, nom, prenom, email, telephone")
-        .eq("telephone", prospect.telephone)
-        .limit(1)
-        .maybeSingle();
+        .not("telephone", "is", null)
+        .neq("telephone", "");
 
-      if (!err && data?.id) return data;
+      if (!err) {
+        const trouve = trouverParTelephone(data || [], telephone);
+        if (trouve?.id) return trouve;
+      }
     }
 
     return null;
