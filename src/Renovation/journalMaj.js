@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-11-30",
     type: "amelioration",
+    titre: "La page « Commandes » quitte le menu : les achats se corrigent dans « Saisie commande »",
+    pages: [{ id: "capture-cmd", label: "Saisie commande" }],
+    quoi: "Décision de François du 30/11/2026. Le suivi des factures se fait désormais dans « Rapprochement factures » et « BL en attente de facture », et la correction d'un achat dans « Saisie commande ». La page « Commandes » n'apparaît plus dans le menu de l'administrateur, du conducteur et du comptable.",
+    comment: "Pour corriger un achat : « Saisie commande » → ouvrir la saisie → crayon « Corriger cette saisie » → changer le chantier, le lot, la quantité ou le prix de chaque article. La page « Commandes » existe toujours et peut être redonnée à un rôle dans Réglages → Accès.",
+  },
+  {
+    date: "2026-11-30",
+    type: "amelioration",
     titre: "Fin du suivi en surface : toutes les tâches se suivent en % d'avancement",
     pages: [{ id: "phasage-v2", label: "Phasage" }, { id: "validation", label: "Validation" }],
     quoi: "Le suivi en m² (quantité posée déclarée par l'ouvrier, cumul, avancement calculé à partir des surfaces) compliquait les comptes rendus et bloquait parfois l'avancement à une mauvaise valeur. Il est retiré partout : chaque tâche se suit simplement en % d'avancement.",

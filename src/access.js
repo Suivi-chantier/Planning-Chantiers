@@ -32,6 +32,10 @@ export const PAGES_RENOVATION = [
   { id: "planning-mensuel",   label: "Planning mensuel"            },
   { id: "notes-todo",         label: "Notes & To-do"               },
   { id: "notes-ouvriers",     label: "Notes des ouvriers"          },
+  // « Commandes » : retirée du menu de admin, conducteur et comptable
+  // (décision de François du 30/11/2026 : les corrections se font dans
+  // « Saisie commande »). La page existe toujours et peut être redonnée
+  // dans Réglages → Accès.
   { id: "commandes",          label: "Commandes"                   },
   { id: "capture-cmd",        label: "Saisie commande (mobile)"    },
   { id: "rapprochement",      label: "Rapprochement factures"      },
@@ -112,7 +116,6 @@ export const ROLE_PAGES_DEFAULT_RENOVATION = {
     "planning-mensuel",
     "notes-todo",
     "notes-ouvriers",
-    "commandes",
     "capture-cmd",
     "rapprochement",
     "encours-fournisseurs",
@@ -147,7 +150,6 @@ export const ROLE_PAGES_DEFAULT_RENOVATION = {
     "planning-mensuel",
     "notes-todo",
     "notes-ouvriers",
-    "commandes",
     "capture-cmd",
     "rapprochement",
     "encours-fournisseurs",
@@ -184,7 +186,6 @@ export const ROLE_PAGES_DEFAULT_RENOVATION = {
     "chantiers",
     "bilan-semaine",
     "notes-ouvriers",
-    "commandes",
     "rapprochement",
     "encours-fournisseurs",
     "biblio-materiaux",
