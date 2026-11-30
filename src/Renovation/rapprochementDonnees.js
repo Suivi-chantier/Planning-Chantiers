@@ -46,5 +46,8 @@ export async function chargerHistoriqueRapprochement() {
     lireFacturesHistorique(),
     cq.order("created_at", { ascending: false }).limit(1000),
   ]);
-  return { fournisseurs: fournData || [], factures: fRes.data || [], commandes: cRes.data || [] };
+  // BL d'avant octobre 2026 clos le 30/11/2026 (facture traitée hors appli,
+  // note datée posée par la reprise) : ce ne sont pas des achats comptant.
+  const commandes = (cRes.data || []).filter(c => !/facture traitée hors appli/i.test(c.notes || ""));
+  return { fournisseurs: fournData || [], factures: fRes.data || [], commandes };
 }
