@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import { normaliserNumero, rapprocherFacture, statutLiaisonBl, appliquerRegleMontantBl } from "./rapprochementFactures.mjs";
+import { normaliserNumero, rapprocherFacture, statutLiaisonBl, appliquerRegleMontantBl, regroupementCommandePropose, ecartLiaisonBl } from "./rapprochementFactures.mjs";
 import { construireHistoriqueRapprochement, statutHistorique, fmtEur } from "./historiqueRapprochementV1.js";
 import { chargerHistoriqueRapprochement } from "./rapprochementDonnees";
 import { classerFrais, planAffectationFrais, estAffectationAuto } from "./classementFrais.js";
@@ -32,6 +32,7 @@ const MODES_APPARIEMENT = {
   numero_facture: "via n° de facture",
   numero_ambigu: "n° ambigu, choisi",
   regroupement: "bon regroupé",
+  regroupement_commande: "regroupés via n° de commande",
   reliquat: "reliquat d'une commande",
 };
 
@@ -632,7 +633,7 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
   const matchBls = useCallback(async (blsList, fournisseur, dateFacture, factureNumero) => {
     if (!fournisseur?.id) return { matched: blsList.map(b => ({ ...b, bl_numero: b.bl_numero || b.numero_livraison || "", commande_id: null, statut: "manquant" })), missing: [] };
     const { data, error } = await supabase.from("commandes")
-      .select("id, doc_numero, numero_commande_fournisseur, fournisseur_id, montant_ht, date_doc, statut_facturation, remplace_par_id")
+      .select("id, doc_type, doc_numero, numero_commande_fournisseur, fournisseur_id, montant_ht, date_doc, statut_facturation, remplace_par_id")
       .eq("fournisseur_id", fournisseur.id).eq("statut_facturation", "en_attente_facture")
       // Accusé de réception = commande « BL à venir », pas un BL : la facture
       // ne s'y rapproche pas (il n'entre jamais dans le coût chantier).
@@ -858,6 +859,33 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
   const blStatut = (b) => statutLiaisonBl(b, bls, toleranceFournisseur);
 
   const aucunManquant = bls.every(b => blStatut(b) !== "manquant");
+
+  // Regroupement via n° de commande (cahier §6 cas 1.2) : l'utilisateur
+  // confirme, et TOUS les BL du groupe sont liés au même achat. Le statut reste
+  // calculé par statutLiaisonBl (somme des BL du groupe = montant de l'achat).
+  // Proposition encore valable : aucun BL du groupe n'a été lié ou saisi
+  // autrement entre-temps.
+  const regroupementOuvert = (b) => {
+    const p = regroupementCommandePropose(b);
+    return p && p.indices.every(j => bls[j] && !bls[j].commande_id) ? p : null;
+  };
+  const confirmerRegroupement = (p) => {
+    if (!p.indices.every(j => bls[j] && !bls[j].commande_id)) return;
+    setBls(prev => prev.map((x, j) => p.indices.includes(j) ? {
+      ...x, commande_id: p.document.id, commandeMontant: p.document.montant_ht,
+      mode_rapprochement: p.mode, statut: null,
+      avantRegroupement: { propositions: x.propositions || [], reliquats: x.reliquats || [] },
+      propositions: [], reliquats: [],
+    } : x));
+  };
+  // Défaire un regroupement confirmé (avant enregistrement) : chaque BL du
+  // groupe retrouve ses propositions d'origine.
+  const annulerRegroupement = (commandeId) => {
+    setBls(prev => prev.map(x => x.commande_id === commandeId && x.mode_rapprochement === "regroupement_commande" && x.avantRegroupement ? {
+      ...x, commande_id: null, commandeMontant: null, mode_rapprochement: null, statut: "manquant",
+      propositions: x.avantRegroupement.propositions, reliquats: x.avantRegroupement.reliquats, avantRegroupement: undefined,
+    } : x));
+  };
   const totalBl = bls.reduce((s, b) => s + (toNum(b.montant_ht) || 0), 0);
   const montantFacture = toNum(fact.montant_ht);
   const ecartTotal = montantFacture != null ? montantFacture - totalBl - frais.reduce((n, x) => n + (toNum(x.montant_ht) || 0), 0) : null;
@@ -883,7 +911,9 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
     }).select("id").single();
     if (e1 || !f) { setSaveErr("Erreur facture : " + (e1?.message || "inconnue")); setSaving(false); return; }
 
-    const liens = bls.map(b => {
+    // Montants lus une fois : l'écart d'un regroupement se calcule sur le groupe.
+    const blsLus = bls.map(b => ({ ...b, montant_ht: toNum(b.montant_ht) }));
+    const liens = bls.map((b, i) => {
       const m = toNum(b.montant_ht);
       const statut = blStatut(b);
       return {
@@ -892,7 +922,8 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
         numero_commande_fournisseur: b.commande_numero || null,
         date_livraison: b.date_livraison || null,
         montant_commande_ht: b.commandeMontant,
-        ecart_ht: b.commandeMontant == null || m == null ? null : m - b.commandeMontant,
+        // Regroupement : l'écart du groupe n'est porté qu'une fois (premier BL).
+        ecart_ht: ecartLiaisonBl(blsLus[i], blsLus),
         mode_rapprochement: b.mode_rapprochement || null,
       };
     });
@@ -1175,6 +1206,7 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
 
   // ════════════ REVUE / RAPPROCHEMENT ════════════
   const nbManquants = bls.filter(b => blStatut(b) === "manquant").length;
+  const nbARegrouper = bls.filter(b => blStatut(b) === "manquant" && regroupementOuvert(b)).length;
 
   return (
     <div style={page}>
@@ -1258,9 +1290,13 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
       )}
       {bls.map((b, i) => {
         const st = blStatut(b);
-        const sem = st === "rapproche" ? SEMANTIC.success : st === "ecart" ? SEMANTIC.warning : SEMANTIC.danger;
-        const icon = st === "rapproche" ? CheckCircle2 : st === "ecart" ? AlertTriangle : X;
-        const label = st === "rapproche" ? "Apparié" : st === "ecart" ? "Écart de montant" : "BL manquant";
+        // BL sans achat mais avec un regroupement via n° de commande proposé :
+        // ce n'est pas un « BL manquant », c'est une liaison à confirmer.
+        const regroup = st === "manquant" ? regroupementOuvert(b) : null;
+        const sem = st === "rapproche" ? SEMANTIC.success : st === "ecart" ? SEMANTIC.warning : regroup ? SEMANTIC.info : SEMANTIC.danger;
+        const icon = st === "rapproche" ? CheckCircle2 : st === "ecart" ? AlertTriangle : regroup ? Link2 : X;
+        const label = st === "rapproche" ? "Apparié" : st === "ecart" ? "Écart de montant" : regroup ? "Regroupement proposé" : "BL manquant";
+        const premierDuGroupe = regroup && regroup.indices[0] === i;
         return (
           <div key={i} style={{ ...card, marginBottom: SPACING.sm, borderLeft: `3px solid ${sem.color}` }}>
             <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
@@ -1279,12 +1315,42 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
                 )}
               </div>
             </div>
+            {regroup && (
+              <div style={{ marginTop: 10, padding: 10, borderRadius: RADIUS.md, fontSize: 13,
+                background: SEMANTIC.info.bg, border: `1px solid ${SEMANTIC.info.border}` }}>
+                <div style={{ fontWeight: 700, color: SEMANTIC.info.color }}>
+                  Commande {regroup.document.doc_numero || regroup.document.numero_commande_fournisseur || "sans numéro"} livrée en {regroup.indices.length} BL
+                </div>
+                <div style={{ color: T.text, marginTop: 2 }}>
+                  {premierDuGroupe
+                    ? <>Cet achat a été saisi en une fois sous son n° de commande ({(regroup.montantCentimes / 100).toFixed(2)} € HT). Sur la facture, {regroup.indices.length} BL portent ce n° de commande : {regroup.indices.map(j => bls[j]?.bl_numero || "?").join(", ")}. Leur somme ({(regroup.sommeCentimes / 100).toFixed(2)} € HT) est égale au montant saisi.</>
+                    : <>Ce BL fait partie des {regroup.indices.length} BL de cette commande (somme {(regroup.sommeCentimes / 100).toFixed(2)} € HT = montant saisi {(regroup.montantCentimes / 100).toFixed(2)} € HT).</>}
+                </div>
+                <button onClick={() => confirmerRegroupement(regroup)} style={{
+                  marginTop: 8, width: "100%", padding: "10px", borderRadius: RADIUS.md, cursor: "pointer",
+                  border: `1px solid ${SEMANTIC.info.border}`, background: "transparent", color: SEMANTIC.info.color,
+                  fontFamily: "inherit", fontWeight: 700, fontSize: 14,
+                  display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
+                }}>
+                  <Icon as={Link2} size={16} /> Regrouper ces {regroup.indices.length} BL sur cet achat
+                </button>
+              </div>
+            )}
+            {b.mode_rapprochement === "regroupement_commande" && b.avantRegroupement && bls.findIndex(x => x.commande_id === b.commande_id) === i && (
+              <button onClick={() => annulerRegroupement(b.commande_id)} style={{
+                marginTop: 8, background: "transparent", border: "none", padding: 0, color: T.textSub,
+                fontFamily: "inherit", fontSize: 12, cursor: "pointer", textDecoration: "underline",
+              }}>
+                Défaire ce regroupement ({bls.filter(x => x.commande_id === b.commande_id).length} BL)
+              </button>
+            )}
             {st === "manquant" && b.propositions?.length > 0 && (
               <div style={{ marginTop: 10, fontSize: 13 }}>
                 <label style={{ display: "block", marginBottom: 5 }}>Correspondances possibles — confirmation nécessaire</label>
                 <select value="" onChange={e => {
                   const p = b.propositions.find(x => x.document.id === e.target.value);
                   if (!p) return;
+                  if (p.mode === "regroupement_commande") { confirmerRegroupement(p); return; }
                   setBls(prev => prev.map((x, j) => (j === i || (p.mode === "regroupement" && p.bls?.includes(x.bl_numero))) ? {
                     ...x, commande_id: p.document.id, commandeMontant: p.document.montant_ht,
                     mode_rapprochement: p.mode, propositions: [], statut: null,
@@ -1292,7 +1358,7 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
                 }} style={inputStyle}>
                   <option value="">Choisir un document…</option>
                   {b.propositions.map(p => <option key={p.document.id} value={p.document.id}>
-                    {p.document.doc_numero || "Sans numéro"} — {p.document.montant_ht ?? "?"} € HT ({p.mode})
+                    {p.document.doc_numero || "Sans numéro"} — {p.document.montant_ht ?? "?"} € HT ({p.mode === "regroupement_commande" ? `regroupement de ${p.indices.length} BL via n° de commande` : p.mode})
                   </option>)}
                 </select>
                 <p style={{ fontSize: 12, color: T.textSub }}>La liaison est enregistrée pour examen. Une correspondance proposée n'est jamais validée automatiquement.</p>
@@ -1379,7 +1445,11 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
 
       <div style={{ marginBottom: 8, fontSize: FONT.sm.size, color: T.textSub, textAlign: "center" }}>
         {nbManquants > 0
-          ? <span style={{ color: SEMANTIC.danger.color, fontWeight: 600 }}>{nbManquants} BL manquant(s) — facture enregistrable, sans validation comptable.</span>
+          ? <span style={{ color: SEMANTIC.danger.color, fontWeight: 600 }}>
+              {nbManquants - nbARegrouper > 0 ? `${nbManquants - nbARegrouper} BL manquant(s)` : ""}
+              {nbManquants - nbARegrouper > 0 && nbARegrouper > 0 ? " et " : ""}
+              {nbARegrouper > 0 ? `${nbARegrouper} BL à regrouper (à confirmer ci-dessus)` : ""} — facture enregistrable, sans validation comptable.
+            </span>
           : <span style={{ color: SEMANTIC.success.color, fontWeight: 600 }}>Tous les BL sont identifiés — validation comptable encore nécessaire.</span>}
       </div>
 

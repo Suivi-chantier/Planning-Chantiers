@@ -138,10 +138,15 @@ export function rapprocherFacture({ livraisons = [], documents = [], fournisseur
         memeMontant(montant(livraison), montant(d), tolerance)).map(d => ({ document: d, mode: "montant" }))];
     resultat.push({ livraison, document: null, mode: null, confirmationRequise: propositions.length > 0, propositions, conforme: false });
   }
+  // Commande saisie sous son n° de commande et livrée en plusieurs BL (cahier
+  // §6 cas 1.2) : les BL de la facture qui portent ce n° de commande et dont la
+  // somme égale le montant saisi sont proposés ENSEMBLE, au lieu d'un « BL
+  // manquant » sur chacun. Proposition seulement : l'utilisateur confirme.
+  const regroupesParCommande = proposerRegroupementsCommande({ resultat, documents: eligible.filter(d => !utilises.has(d.id)), regles, tolerance });
   // Détecter les bons de commande couvrant 2 ou 3 livraisons.
   // Un regroupement reste une suggestion et n'est jamais lié automatiquement.
   const nonLies = resultat.filter(r => !r.document);
-  for (const doc of eligible.filter(d => !utilises.has(d.id))) {
+  for (const doc of eligible.filter(d => !utilises.has(d.id) && !regroupesParCommande.has(d.id))) {
     const cible = montant(doc);
     if (cible == null) continue;
     const poss = nonLies.filter(r => montant(r.livraison) != null).slice(0, 25);
@@ -163,6 +168,85 @@ export function rapprocherFacture({ livraisons = [], documents = [], fournisseur
   const inverses = eligible.filter(d => !utilises.has(d.id) &&
     (!periodeDebut || d.date_doc >= periodeDebut) && (!periodeFin || d.date_doc <= periodeFin));
   return { rapprochements: resultat, absentsFacture: inverses };
+}
+
+// ── Regroupement via n° de commande (cahier §6 cas 1.2) ────────────────────
+// Un bon de commande / accusé de réception n'est jamais la cible : c'est un
+// engagement, consommé par ses BL (tâche 8), qui n'entre pas dans le coût
+// chantier. Seul un achat réel (BL, ticket) saisi sous le n° de commande l'est.
+const TYPES_ENGAGEMENT = ["bon_commande", "accuse_reception"];
+const MAX_BL_REGROUPEMENT = 12;
+
+// Sous-ensemble (2 BL ou plus) dont la somme égale la cible : tous les BL de la
+// commande d'abord ; sinon un sous-ensemble UNIQUE. Plusieurs sous-ensembles
+// possibles = ambigu → aucun regroupement proposé.
+function sousEnsembleUnique(lignes, cible, tolerance) {
+  const somme = g => g.reduce((n, r) => n + montant(r.livraison), 0);
+  if (Math.abs(somme(lignes) - cible) <= tolerance) return lignes;
+  if (lignes.length > MAX_BL_REGROUPEMENT) return null;
+  let trouve = null;
+  for (let masque = 1; masque < (1 << lignes.length) - 1; masque++) {
+    const groupe = lignes.filter((_, i) => masque & (1 << i));
+    if (groupe.length < 2 || Math.abs(somme(groupe) - cible) > tolerance) continue;
+    if (trouve) return null;
+    trouve = groupe;
+  }
+  return trouve;
+}
+
+// Ajoute à chaque BL concerné une proposition « regroupement_commande » (en
+// tête de liste, à la place de la proposition simple du même document).
+// Renvoie les id des documents proposés en regroupement.
+function proposerRegroupementsCommande({ resultat, documents, regles, tolerance }) {
+  const proposes = new Set();
+  const candidats = resultat.filter(r => !r.document && montant(r.livraison) != null &&
+    cleCommande(r.livraison.commande_numero, regles));
+  if (candidats.length < 2) return proposes;
+  for (const doc of documents) {
+    if (TYPES_ENGAGEMENT.includes(doc.doc_type)) continue;
+    const cible = montant(doc);
+    if (cible == null) continue;
+    const cles = new Set([doc.numero_commande_fournisseur, doc.commande_numero, doc.doc_numero]
+      .map(v => cleCommande(v, regles)).filter(Boolean));
+    if (!cles.size) continue;
+    const memeCommande = candidats.filter(r => cles.has(cleCommande(r.livraison.commande_numero, regles)));
+    if (memeCommande.length < 2) continue;
+    const groupe = sousEnsembleUnique(memeCommande, cible, tolerance);
+    if (!groupe) continue;
+    proposes.add(doc.id);
+    const proposition = {
+      document: doc, mode: "regroupement_commande",
+      bls: groupe.map(r => r.livraison.bl_numero),
+      indices: groupe.map(r => resultat.indexOf(r)),
+      sommeCentimes: groupe.reduce((n, r) => n + montant(r.livraison), 0),
+      montantCentimes: cible,
+    };
+    for (const r of groupe) {
+      r.propositions = [proposition, ...(r.propositions || []).filter(p => p.document !== doc)];
+      r.confirmationRequise = true;
+    }
+  }
+  return proposes;
+}
+
+// Proposition de regroupement via n° de commande d'un BL (ou null).
+export const regroupementCommandePropose = bl =>
+  (bl?.propositions || []).find(p => p.mode === "regroupement_commande") || null;
+
+// Écart HT à enregistrer sur chaque liaison (facture_bl.ecart_ht), en euros.
+// Un BL seul : montant du BL − montant de l'achat. Plusieurs BL sur le même
+// achat (regroupement) : l'écart du GROUPE (somme des BL − achat) est porté par
+// le premier BL du groupe, 0 sur les autres — la somme des écarts reste égale
+// à l'écart réel, jamais comptée une fois par BL. Montant inconnu → null.
+export function ecartLiaisonBl(bl, tous = [bl]) {
+  if (!bl?.commande_id) return null;
+  const lies = tous.filter(x => x.commande_id === bl.commande_id);
+  if (!lies.includes(bl)) lies.push(bl);
+  const commande = centimes(bl.commandeMontant ?? bl.montant_commande_ht);
+  const montants = lies.map(x => centimes(x.montant_ht));
+  if (commande == null || montants.some(m => m == null)) return null;
+  if (lies.length > 1 && lies[0] !== bl) return 0;
+  return (montants.reduce((n, m) => n + m, 0) - commande) / 100;
 }
 
 // Statut d'une liaison BL ↔ document d'achat : il ne dépend QUE des montants.
