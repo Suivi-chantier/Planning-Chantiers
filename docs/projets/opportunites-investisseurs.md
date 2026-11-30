@@ -159,7 +159,8 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
 | 5 | Tables `invest_opportunites`, `_versions` et journal, policies, page dans `access.js` | en ligne | **arrêt obligatoire (droits)** | PGlite : un compte portail ne lit rien ; une version validée refuse toute modification | #335 |
 | 6 | Liste des opportunités (cartes, tableau, filtres) | en ligne | auto | contrôle `verif-invest-opportunites-liste` (données fictives) ; page affichée en production | #336 |
 | 7 | Bouton dans la fiche bien et pré-remplissage avec la nature de chaque donnée | en ligne | auto | contrôle `verif-invest-opportunites-creation` vert (données fictives) ; création à essayer par Matthieu sur un vrai bien | #337 |
-| 8 | Transitions, checklist, validation (admin, direction, pas le préparateur), empreinte et écarts | en attente de Matthieu (SQL à appliquer, **arrêt obligatoire : règle d'accès**) | auto + arrêt droits | contrôle `verif-invest-opportunites-validation` (28 contrôles, données fictives) ; modifier les travaux fait passer en « à actualiser » | à renseigner (PR ouverte, non fusionnée) |
+| 8 | Transitions, checklist, validation (admin, direction, pas le préparateur), empreinte et écarts | en ligne (SQL appliqué par Matthieu, trigger vérifié) | auto + arrêt droits | contrôle `verif-invest-opportunites-validation` (28 contrôles, données fictives) ; modifier les travaux fait passer en « à actualiser » | #338 |
+| 8b | Décision de Matthieu du 30/11/2026 : un admin peut valider sa propre version (confirmation à l'écran + événement `validation_par_preparateur`) ; direction toujours soumise à la règle | en attente de Matthieu (SQL à appliquer, PR non fusionnée, **arrêt obligatoire : règle d'accès**) | auto + arrêt droits | contrôle `verif-invest-opportunites-validation` étendu (admin préparateur OK ; direction, commercial, conseiller refusés) | à renseigner |
 | — | **Démonstration fin de phase 2** | à faire | arrêt | | |
 | 9 | Photos retenues copiées dans le bucket `invest-opportunites` | à faire | auto (bucket avec la policy) | | |
 | 10 | Éditeur, aperçu en direct, réglages admin des modèles | à faire | auto | | |
@@ -352,6 +353,16 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
   validation seulement. (g) « Disponibilité vérifiée depuis moins de 7 jours » :
   moins de 7 jours révolus (6 jours OK, 7 jours refusé). La date de validité
   est incluse (valable jusqu'au 30e jour).
+
+- **30/11/2026 — décision de Matthieu (option C), qui assouplit la règle « celui qui
+  prépare ne peut pas valider » de ses sections (non modifiées).** Matthieu est le
+  seul compte admin/direction. Un **admin** peut valider une version qu'il a
+  lui-même préparée, avec une trace « validation par le préparateur » (événement
+  `validation_par_preparateur` + confirmation explicite à l'écran). Un compte
+  **direction** reste soumis à la règle (préparateur ≠ validateur) ;
+  commercial et conseiller ne valident jamais. Mise en œuvre : tâche 8b.
+  Rôles admin reconnus par la base (comparaison sans casse, espaces → « _ ») :
+  admin, super_admin (donc « Admin » et « Super Admin »).
 
 ## Comptes rendus
 
@@ -770,7 +781,7 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
   (exemple issu des tests, données fictives). L'écran n'est pas essayé sur de
   vraies données : à tester par Matthieu.
 
-### Tâche 8 — 30/11/2026 — en attente de Matthieu (SQL à appliquer, PR non fusionnée)
+### Tâche 8 — 30/11/2026 — en ligne (#338, SQL appliqué par Matthieu)
 
 - **Ce qui change pour les utilisateurs.** Cliquer une opportunité (liste ou
   carte de la fiche bien) ouvre sa fiche détail : statut et actions possibles
@@ -838,3 +849,26 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
   `src/Invest/PageInvest.jsx`, `src/Invest/Biens.jsx`, `src/Renovation/journalMaj.js`,
   la migration et son retour arrière, `scripts/verif-invest-opportunites-validation.mjs`,
   son workflow, ce fichier.
+
+### Tâche 8b — 30/11/2026 — en attente de Matthieu (SQL à appliquer, PR non fusionnée)
+
+- **Ce qui change.** Un administrateur peut valider une version qu'il a préparée
+  lui-même. L'écran affiche « Vous avez préparé cette version : la valider vous-même
+  sera tracé dans le journal » et demande une confirmation ; le journal de
+  l'opportunité porte l'événement « Validation par le préparateur ». La direction
+  reste refusée si elle a préparé la version ; commercial et conseiller ne valident
+  jamais.
+- **Contrôle en base (arrêt obligatoire : règle d'accès).**
+  - SQL à appliquer par Matthieu : `supabase/migrations/20261130180000_invest_opportunites_autovalidation.sql`.
+  - Ce qu'il change : la fonction du déclencheur de la tâche 8 accepte « préparateur = validateur » seulement si le rôle connecté est admin (admin, Admin, super_admin, Super Admin) ; sans SECURITY DEFINER, aucune table ni donnée touchée. Retour arrière : `sql/202611_invest_opportunites_autovalidation_rollback.sql` (remet la règle de la tâche 8).
+  - Vérification après application : `select p.prosecdef, pg_get_functiondef(p.oid) like '%super_admin%préparé%' as regle_8b from pg_proc p where p.proname = 'invest_opportunite_version_validation';` (1 ligne, `false` en premier ; ou lire la fonction et y retrouver « seul l'administrateur le peut »).
+  - Enregistrement : `insert into supabase_migrations.schema_migrations (version, name) values ('20261130180000', 'invest_opportunites_autovalidation');`
+- **Vérifié (sur GitHub, exemple issu des tests, données fictives).** Contrôle
+  `verif-invest-opportunites-validation` étendu : admin et Super Admin préparateurs
+  acceptés (écran : confirmation requise ; base : acceptés), direction, commercial
+  et conseiller préparateurs refusés, sans confirmation refusé, fonction sans
+  SECURITY DEFINER, retour arrière = règle de la tâche 8. L'écran n'a pas été essayé
+  sur de vraies données.
+- Fichiers : `transitions.mjs`, `validation.mjs`, `detailOpportunite.js`,
+  `DetailOpportunite.jsx`, `journalMaj.js`, la migration et son retour arrière, le
+  script de contrôle et son workflow, ce fichier.

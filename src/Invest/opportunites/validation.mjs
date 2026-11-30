@@ -4,7 +4,7 @@
 // Module PUR : aucun accès Supabase, aucune horloge (l'instant arrive en
 // paramètre, ISO), aucun effet de bord. Façade front : `validation.js`.
 
-import { verifierTransition, ajouterJours, DUREE_VALIDITE_JOURS } from "./transitions.mjs";
+import { verifierTransition, validationParPreparateur, ajouterJours, DUREE_VALIDITE_JOURS } from "./transitions.mjs";
 import { empreinteChamps, champsSource, ecartsSource } from "./empreinte.mjs";
 
 /**
@@ -14,9 +14,9 @@ import { empreinteChamps, champsSource, ecartsSource } from "./empreinte.mjs";
  * `donnees.source_champs` est posé s'il manquait (versions anciennes).
  * Refus si la source a bougé depuis la préparation (écarts).
  */
-export function preparerValidation({ opportunite, version, bien, simulation, utilisateur, checklist, maintenant }) {
+export function preparerValidation({ opportunite, version, bien, simulation, utilisateur, checklist, maintenant, confirmationPreparateur = false }) {
   const aujourdhui = String(maintenant).slice(0, 10);
-  const verif = verifierTransition({ opportunite, version: null, versionATravailler: version, utilisateur, checklist, aujourdhui }, "validee");
+  const verif = verifierTransition({ opportunite, version: null, versionATravailler: version, utilisateur, checklist, aujourdhui, confirmationPreparateur }, "validee");
   const raisons = [...verif.raisons];
   const ecarts = ecartsSource(version?.donnees, bien, simulation);
   if (ecarts.length) raisons.push("Le bien ou la simulation a changé depuis la préparation de cette version : préparez une nouvelle version.");
@@ -24,6 +24,7 @@ export function preparerValidation({ opportunite, version, bien, simulation, uti
   const champs = champsSource(bien, simulation);
   return {
     ok: true, raisons: [], ecarts: [],
+    parPreparateur: validationParPreparateur(version, utilisateur),
     version: {
       donnees: { ...version.donnees, source_champs: champs },
       empreinte_source: empreinteChamps(champs),

@@ -43,6 +43,8 @@ export const TRANSITIONS = Object.freeze({
 const STATUTS_REPRISE_POSSIBLE = STATUTS.filter((s) => s !== "suspendue" && s !== "archivee");
 
 export const normaliserRole = (role) => String(role ?? "").trim().toLowerCase().replace(/\s+/g, "_");
+export const ROLES_ADMIN = Object.freeze(["admin", "super_admin"]);
+export const estAdmin = (role) => ROLES_ADMIN.includes(normaliserRole(role));
 export const peutValider = (role) => ROLES_VALIDATION.includes(normaliserRole(role));
 
 /** Enchaînement autorisé ? `statutAvantSuspension` sert à la reprise. */
@@ -92,8 +94,11 @@ export function verifierTransition(ctx, vers) {
   if (vers === "validee") {
     const v = versionATravailler || version;
     if (!peutValider(utilisateur?.role)) raisons.push("Seuls l'administrateur et la direction valident une opportunité.");
+    // Décision de Matthieu du 30/11/2026 : un admin peut valider sa propre version
+    // (avec confirmation et trace) ; la direction reste soumise à la règle.
     if (v && utilisateur?.id && v.preparee_par && String(v.preparee_par) === String(utilisateur.id)) {
-      raisons.push("Vous avez préparé cette version : une autre personne (admin ou direction) doit la valider.");
+      if (!estAdmin(utilisateur?.role)) raisons.push("Vous avez préparé cette version : une autre personne (admin ou direction) doit la valider.");
+      else if (ctx.confirmationPreparateur !== true) raisons.push("Vous avez préparé cette version : confirmez que vous la validez vous-même (ce sera tracé dans le journal).");
     }
     if (!v) raisons.push("Aucune version à valider.");
     if (versionValidee(v)) raisons.push("Cette version est déjà validée.");
@@ -108,6 +113,10 @@ export function verifierTransition(ctx, vers) {
   return { ok: raisons.length === 0, raisons };
 }
 
+/** Le validateur est-il aussi le préparateur de la version ? (admin seulement : sinon la validation est refusée.) */
+export const validationParPreparateur = (version, utilisateur) =>
+  !!(version && utilisateur?.id && version.preparee_par && String(version.preparee_par) === String(utilisateur.id) && estAdmin(utilisateur.role));
+
 /** Cibles proposées à l'écran avec leur faisabilité (un geste impossible reste visible, avec sa raison). */
 export function gestesDisponibles(ctx) {
   const opp = ctx.opportunite;
@@ -115,9 +124,10 @@ export function gestesDisponibles(ctx) {
   const cibles = [...(TRANSITIONS[opp.statut] ?? [])];
   if (opp.statut === "suspendue" && opp.statut_avant_suspension && STATUTS_REPRISE_POSSIBLE.includes(opp.statut_avant_suspension)) cibles.unshift(opp.statut_avant_suspension);
   return cibles.map((vers) => {
-    const r = verifierTransition(ctx, vers);
+    const r = verifierTransition(vers === "validee" ? { ...ctx, confirmationPreparateur: true } : ctx, vers);
+    const confirmationRequise = vers === "validee" && r.ok && validationParPreparateur(ctx.versionATravailler || ctx.version, ctx.utilisateur);
     const reprise = opp.statut === "suspendue" && vers === opp.statut_avant_suspension;
-    return { vers, libelle: reprise ? `Reprendre (retour à « ${LIBELLES_STATUTS[vers]} »)` : opp.statut === "a_preparer" && vers === "en_preparation" ? "Commencer la préparation" : LIBELLES_GESTES[vers] ?? LIBELLES_STATUTS[vers], reprise, possible: r.ok, raisons: r.raisons };
+    return { vers, libelle: reprise ? `Reprendre (retour à « ${LIBELLES_STATUTS[vers]} »)` : opp.statut === "a_preparer" && vers === "en_preparation" ? "Commencer la préparation" : LIBELLES_GESTES[vers] ?? LIBELLES_STATUTS[vers], reprise, possible: r.ok, raisons: r.raisons, confirmationRequise };
   });
 }
 

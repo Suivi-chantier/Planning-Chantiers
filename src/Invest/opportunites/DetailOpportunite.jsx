@@ -24,7 +24,7 @@ const labelSt = (T) => ({ fontSize: 11, fontWeight: 700, color: T.textMuted, dis
 
 const LIBELLES_EVENEMENTS = {
   creation: "Création", statut: "Changement de statut", suspension: "Suspension", reprise: "Reprise", ecart_detecte: "Écart détecté sur le bien",
-  nouvelle_version: "Nouvelle version préparée", validation: "Version validée", completion: "Postes complétés", textes: "Textes modifiés",
+  nouvelle_version: "Nouvelle version préparée", validation: "Version validée", validation_par_preparateur: "Validation par le préparateur", completion: "Postes complétés", textes: "Textes modifiés",
 };
 
 function Section({ T, titre, children, droite }) {
@@ -119,7 +119,8 @@ export default function DetailOpportunite({ id, profil, T, onClose, onChange }) 
 
   const surGeste = (g) => lancer(async () => {
     if (g.vers === "validee") {
-      const r = await validerVersion(supabase, detail, versionDeTravail, utilisateur, evaluation);
+      if (g.confirmationRequise && !window.confirm("Vous avez préparé cette version : la valider vous-même sera tracé dans le journal. Confirmer la validation ?")) return;
+      const r = await validerVersion(supabase, detail, versionDeTravail, utilisateur, evaluation, { confirmationPreparateur: g.confirmationRequise === true });
       if (!r.ok) setInfos(r.raisons);
       return;
     }
@@ -203,11 +204,12 @@ export default function DetailOpportunite({ id, profil, T, onClose, onChange }) 
           {gestes.map((g) => (
             <div key={g.vers} style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
               <button className={`inv-btn ${g.possible ? "inv-btn-gold" : "inv-btn-out"}`} disabled={occupe || !g.possible} onClick={() => surGeste(g)}>{g.libelle}</button>
+              {g.possible && g.confirmationRequise && <span style={{ fontSize: 12, color: ORANGE }}>Vous avez préparé cette version : la valider vous-même sera tracé dans le journal.</span>}
               {!g.possible && <span style={{ fontSize: 12, color: T.textMuted }}>{g.raisons.join(" ")}</span>}
             </div>
           ))}
         </div>
-        {!peutValider(profil?.role) && <div style={{ fontSize: 12, color: T.textMuted, marginTop: 8 }}>La validation est réservée à l'administrateur et à la direction, et jamais à la personne qui a préparé la version.</div>}
+        {!peutValider(profil?.role) && <div style={{ fontSize: 12, color: T.textMuted, marginTop: 8 }}>La validation est réservée à l'administrateur et à la direction. La direction ne valide jamais une version qu'elle a préparée ; un administrateur le peut, avec confirmation et trace dans le journal.</div>}
       </Section>
 
       <Section T={T} titre="Checklist de validation" droite={evaluation && <span style={{ fontSize: 12, fontWeight: 800, color: evaluation.complete ? VERT : ROUGE }}>{evaluation.complete ? "Complète" : `${evaluation.manquants.length} point(s) à traiter`}</span>}>

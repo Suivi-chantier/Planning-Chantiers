@@ -5,6 +5,8 @@ on:
     paths:
       - 'supabase/migrations/20261130170000_invest_opportunites_validation.sql'
       - 'sql/202611_invest_opportunites_validation_rollback.sql'
+      - 'supabase/migrations/20261130180000_invest_opportunites_autovalidation.sql'
+      - 'sql/202611_invest_opportunites_autovalidation_rollback.sql'
       - 'src/Invest/opportunites/**'
       - 'src/Invest/calcul/**'
       - 'scripts/lib/banc-invest.mjs'
