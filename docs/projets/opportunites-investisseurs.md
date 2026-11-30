@@ -167,7 +167,7 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
 | 9 | Photos retenues copiées dans le bucket `invest-opportunites` | en ligne (SQL appliqué par Matthieu le 30/11/2026 : bucket privé, 4 policies, restrictive ; migration `20261130190000` enregistrée) | auto + arrêt droits | contrôle `verif-invest-opportunites-photos` (bucket privé, policies, aucun accès client ni anonyme, règles de sélection ; données fictives) | #340 |
 | 10 | Éditeur, aperçu en direct, réglages admin des modèles ; photos figées dans la version validée | en ligne | auto | contrôle `verif-invest-opportunites-editeur` (33 contrôles, données fictives : liste blanche avec données pièges, mention obligatoire, indicateurs à confirmer non sélectionnables, photos figées, HTML sans donnée interdite) ; aperçu fiche A et image hors dépôt | #343 | |
 | 11 | Fiche une page et mémorandum (impression A4, variante C) | en ligne | auto | mémorandum de 4 à 6 pages ; aucune clé interdite ; filigrane brouillon ; règles de diffusabilité (contrôle `verif-invest-opportunites-memorandum`, 28 contrôles, données fictives) | #345 |
-| 12b | Décision de Matthieu du 30/11/2026 : fiches simplifiées (un bouton par usage : Fiche d'analyse, Fiche client, Commercialiser ce bien) et parcours guidé en six étapes dans l'opportunité | en cours (demande de fusion ouverte) | auto | contrôle `verif-invest-opportunites-parcours` (données fictives) ; anciens boutons absents de la fiche bien ; aucun SQL | |
+| 12b | Décision de Matthieu du 30/11/2026 : fiches simplifiées (un bouton par usage : Fiche d'analyse, Fiche client, Commercialiser ce bien) et parcours guidé en six étapes dans l'opportunité | en ligne | auto | contrôle `verif-invest-opportunites-parcours` (données fictives) ; anciens boutons absents de la fiche bien ; aucun SQL | #347 |
 | 12 | Image 1080×1350 (variante A) et texte de publication | à faire | auto | PNG de 1080×1350 exactement | |
 | 13 | Registre des supports générés et des diffusions | à faire | auto | régénérer ne remplace pas l'ancien fichier | |
 | — | **Démonstration fin de phase 3** | à faire | arrêt | | |
@@ -1141,7 +1141,7 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
   `sourceOpportunite.mjs`, `detailOpportunite.js`, `DetailOpportunite.jsx`,
   `journalMaj.js`, script de contrôle.
 
-### Tâche 12b — 30/11/2026 — demande de fusion ouverte
+### Tâche 12b — 30/11/2026 — en ligne (#347)
 
 - **Ce qui change.**
   1. Fiche bien : les six boutons de fiches sont retirés et remplacés par
@@ -1162,7 +1162,7 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
      `parcours.mjs`) : six étapes faite / en cours / à faire avec ce qui manque,
      bouton unique « Étape suivante », une étape n'est faite que si la précédente
      l'est. Lit la checklist existante sans la modifier.
-- **Droits / SQL.** Aucun SQL, `src/access.js` inchangé.
+- **Droits / SQL.** Aucun SQL, `src/access.js` inchangé. Le contrôle `verif-invest-correctifs-t4` a été adapté (le Simulateur passe maintenant par le constructeur commun ; la règle « ni prix négocié ni travaux » reste vérifiée).
 - **Fichiers de la tâche 8d non touchés** : `transitions.mjs`,
   `repriseSource.*`, `empreinte.mjs` ; `DetailOpportunite.jsx` : composant
   inséré en tête, attributs `data-section` pour le défilement.
