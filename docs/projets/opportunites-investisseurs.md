@@ -493,7 +493,7 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
     même e-mail avec d'autres majuscules sont reconnus.
 - **Aucune donnée en base modifiée** ; seul l'enregistrement futur change.
 - **Ce qui est prouvé sur GitHub (données fictives)** :
-  `verif-invest-correctifs-t4` — 17 contrôles : règle du coût total (formulaire
+  `verif-invest-correctifs-t4` — 19 contrôles : règle du coût total (formulaire
   jamais, analyse rapide seulement sans simulation, saisie manuelle future
   seulement sans simulation), fiche client générée sans prix négocié ni budget
   travaux mais avec le coût total, 12 formats de téléphone français ramenés au
