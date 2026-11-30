@@ -164,7 +164,7 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
 | 8c | Retour de démonstration du 30/11/2026 : message et bouton vers le Simulateur quand logements / loyers manquent ; « Reprendre les chiffres de la simulation » sur un brouillon ; boutons d'action sur une ligne | en ligne | auto | contrôle `verif-invest-opportunites-reprise` (données fictives) ; aucun SQL | #341 |
 | — | **Démonstration fin de phase 2** | en cours : retour de Matthieu traité par la tâche 8c ; Matthieu a demandé le 30/11/2026 de lancer la tâche 9 | arrêt | | |
 | 9 | Photos retenues copiées dans le bucket `invest-opportunites` | en ligne (SQL appliqué par Matthieu le 30/11/2026 : bucket privé, 4 policies, restrictive ; migration `20261130190000` enregistrée) | auto + arrêt droits | contrôle `verif-invest-opportunites-photos` (bucket privé, policies, aucun accès client ni anonyme, règles de sélection ; données fictives) | #340 |
-| 10 | Éditeur, aperçu en direct, réglages admin des modèles ; photos figées dans la version validée | en cours (PR ouverte, contrôles en attente) | auto | contrôle `verif-invest-opportunites-editeur` (33 contrôles, données fictives : liste blanche avec données pièges, mention obligatoire, indicateurs à confirmer non sélectionnables, photos figées, HTML sans donnée interdite) ; aperçu fiche A et image hors dépôt | (voir comptes rendus) | |
+| 10 | Éditeur, aperçu en direct, réglages admin des modèles ; photos figées dans la version validée | en ligne | auto | contrôle `verif-invest-opportunites-editeur` (33 contrôles, données fictives : liste blanche avec données pièges, mention obligatoire, indicateurs à confirmer non sélectionnables, photos figées, HTML sans donnée interdite) ; aperçu fiche A et image hors dépôt | #343 | |
 | 11 | Fiche une page et mémorandum (impression A4, variante C) | à faire | auto | mémorandum de 4 à 6 pages ; aucune clé interdite | |
 | 12 | Image 1080×1350 (variante A) et texte de publication | à faire | auto | PNG de 1080×1350 exactement | |
 | 13 | Registre des supports générés et des diffusions | à faire | auto | régénérer ne remplace pas l'ancien fichier | |
@@ -1025,7 +1025,7 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
   `OpportunitesDuBien.jsx`, `PageInvest.jsx`, `Biens.jsx`, `journalMaj.js`, script
   et workflow.
 
-### Tâche 10 — 30/11/2026 — en cours (PR ouverte)
+### Tâche 10 — 30/11/2026 — en ligne (#343)
 
 - **Ce qui change.** (1) Photos figées : à la validation, la sélection de photos
   est copiée dans la version ; la liste et les supports lisent ces photos ; une
