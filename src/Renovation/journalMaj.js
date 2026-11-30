@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-11-30",
     type: "amelioration",
+    titre: "Rapprochement factures : les factures PDF de Rexel, Partedis, Würth et Zolpan sont lues sans IA",
+    pages: [{ id: "rapprochement", label: "Rapprochement factures" }],
+    quoi: "Les factures reçues par mail sont des PDF qui contiennent déjà leur texte. Pour Rexel, Partedis, Würth et Zolpan (Cromology), l'appli lit maintenant ce texte directement : n° de facture, date, chaque BL avec son montant, les frais et le total HT. C'est plus rapide, sans erreur de lecture ni coût d'IA. Avant d'accepter cette lecture, l'appli refait les totaux imprimés sur la facture (somme des BL + frais = total HT, et les totaux du pied de facture) : au moindre écart, la facture est lue par l'IA comme avant.",
+    comment: "Rien ne change à l'écran : on dépose la facture dans Rapprochement factures comme d'habitude. Quand la lecture s'est faite sans IA, une petite mention « Lu sans IA, depuis le texte du PDF » apparaît sous le fournisseur. Une photo, un scan ou un autre fournisseur passent toujours par l'IA ; si le fournisseur est reconnu par son n° de TVA dans le texte du PDF, l'IA reçoit automatiquement ses consignes de lecture.",
+  },
+  {
+    date: "2026-11-30",
+    type: "amelioration",
     titre: "Rapprochement factures : l'IA lit les factures Rexel, Partedis, Würth et Zolpan avec les consignes propres à chaque fournisseur",
     pages: [{ id: "rapprochement", label: "Rapprochement factures" }, { id: "admin", label: "Réglages" }],
     quoi: "Chaque fournisseur imprime ses factures à sa façon : chez Rexel, « Votre commande » est la référence du chantier et « Notre Réf » le n° de commande ; chez Partedis, « 571678 » est notre n° client et le BL inclut le port ; chez Zolpan, la facture est au nom de Cromology et les frais « FFVDF » ne font pas partie du BL… Ces règles de lecture sont maintenant enregistrées par fournisseur et données à l'IA quand le fournisseur est déjà connu avant la lecture : moins d'erreurs de n° de BL, de n° de commande, de référence chantier et de montant.",

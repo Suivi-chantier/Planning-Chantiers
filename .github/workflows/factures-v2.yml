@@ -39,6 +39,11 @@ on:
       - 'src/Renovation/journalMaj.js'
       - 'supabase/functions/analyse-facture/**'
       - 'tests/analyseFactureConsignes.test.mjs'
+      - 'src/Renovation/lecturePdfTexte.mjs'
+      - 'src/Renovation/lecturePdfTexte.js'
+      - 'src/pdfToImages.js'
+      - 'tests/lecturePdfTexte.test.mjs'
+      - 'tests/fixtures/factures-texte/**'
       - 'supabase/migrations/*_fournisseurs_consignes_lecture.sql'
       - 'src/Renovation/Admin.jsx'
       - 'supabase/functions/analyse-commande/**'
@@ -69,6 +74,8 @@ jobs:
         run: node --test tests/bonsCommandeConsommes.test.mjs
       - name: Consignes de lecture par fournisseur dans la consigne de l'IA (module, données fictives)
         run: node --test tests/analyseFactureConsignes.test.mjs
+      - name: Lecture des factures par la couche texte du PDF, sans IA (module, textes réels anonymisés)
+        run: node --test tests/lecturePdfTexte.test.mjs
       - name: Achats par mois de commande (module, données fictives)
         run: node scripts/verif-achats-par-mois.mjs
       - run: npm run build

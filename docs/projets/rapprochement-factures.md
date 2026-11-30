@@ -100,6 +100,10 @@ Découpage du reste (proposition, à valider par François) :
 - 30/11/2026 — Tâche 11b : exception gardée pour un document typé « bon de commande » qui porte exactement le n° du BL (c'est un BL mal typé) ; aucun cas en base aujourd'hui. À traiter avec la reprise des documents mal typés (tâche 7) si besoin.
 - 30/11/2026 — Tâche 12 : consignes injectées seulement quand le fournisseur est connu avant la lecture (choix manuel, lecture d'un BL ciblé) ; bouton « Relire avec les consignes » après choix manuel uniquement. La tâche 13 rendra l'injection automatique (TVA lue dans la couche texte → `fournisseurId`), ce qui règle la question du sous-agent sur la relecture après reconnaissance automatique. Colonne `fournisseurs.consignes_ia` (octobre, vide, jamais utilisée) laissée en place : sa suppression serait une migration destructive, à proposer à François en fin de projet.
 - 30/11/2026 — Deux demandes de fusion hors projet (Phasage, #313 et #314) sont arrivées sur main pendant la tâche 12 ; branche remise au niveau de main (conflit du journal des MAJ résolu en gardant la version de main, qui contient les deux entrées).
+- 30/11/2026 — Tâche 13 arrêtée avant mise en ligne : l'envoi de la branche (`git push`) est refusé par la configuration (« fuite d'informations sensibles ») car les jeux de test contiennent le texte, anonymisé, de 15 vraies factures récupérées dans la boîte mail compta. Aucun contournement. Question posée à François : A) autoriser l'envoi des textes anonymisés (il doit permettre l'envoi lui-même), ou B) les remplacer par des factures inventées de même format (recommandé : la vérification sur les vraies factures reste faite une fois, dans la session). Code prêt en local (commit non poussé).
+
+- 30/11/2026 — Réponse de François : « b ». Les textes de vraies factures sont retirés du code et de l'historique local non envoyé ; remplacés par des factures inventées de même format. La mesure sur les vraies factures (8/9) reste celle faite dans la session.
+
 
 ## Comptes rendus
 
@@ -384,3 +388,8 @@ Pourquoi ces BL passent par une proposition : les « CL- » à cause du bug de n
 - analyse-facture v15 → v16 : reçoit l'id du fournisseur, relit ses consignes avec le client de l'utilisateur (pas de service role) et les ajoute à la fin de la consigne ; sans fournisseur connu, consigne inchangée. Utilisé pour « Saisir ce BL depuis la facture », « Compléter depuis la facture » et le bouton « Relire la facture avec les consignes de … » après choix manuel. Point d'entrée tâche 13 : `analyserFactureAvecRepli(…, { fournisseurId })`.
 - Module pur `supabase/functions/analyse-facture/consignes.mjs`, 9 tests ; `verif-analyse-facture` 16/16 sur GitHub.
 - Migration `20261130092619_fournisseurs_consignes_lecture` : essai en transaction annulée, 4 lignes sur 27, vérifiée après (migration enregistrée, 4 fournisseurs remplis). Contrôles verts.
+
+### Tâche 13 — Lecture du texte des PDF sans IA (en attente de François, 30/11/2026)
+- Fait en local, non poussé : module `src/Renovation/lecturePdfTexte.mjs` (Rexel, Partedis, Würth, Cromology/Zolpan), extraction du texte via pdf.js, reconnaissance par TVA → `fournisseurId` (consignes tâche 12), double contrôle (totaux imprimés propres au fournisseur, puis Σ BL + frais = Total HT), repli IA au moindre écart, mention « Lu sans IA », trace dans `factures.extraction.lecture_texte`, mode observation par fournisseur. Pas de migration, pas d'edge function.
+- Mesuré sur vraies factures (texte récupéré dans la boîte mail compta) : 8 des 9 factures du test lues sans IA, valeurs identiques à la base (Rexel 961106792 : 29/29 BL, P.F.A. 9,90 €, 6 619,44 € ; Partedis 9302109–9302114 ; Würth 4336131218). Cromology 28746368 non mesurée (PDF absent de la boîte mail). 7 autres vraies factures concordantes. Tests locaux 25/25 + 42/42.
+- Blocage : envoi refusé (voir journal). Réserve : Cromology testé sur une seule vraie facture (28516525).

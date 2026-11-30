@@ -4,7 +4,8 @@ import { construireHistoriqueRapprochement, statutHistorique, fmtEur } from "./h
 import { chargerHistoriqueRapprochement } from "./rapprochementDonnees";
 import { classerFrais, planAffectationFrais, estAffectationAuto } from "./classementFrais.js";
 import { supabase, photoTransform } from "../supabase";
-import { pdfFileToImages } from "../pdfToImages";
+import { pdfFileToImages, pdfFileToTextItems } from "../pdfToImages";
+import { lireFacturePdf, comparerLectures } from "./lecturePdfTexte.js";
 import { normFournisseur, normTva } from "../fournisseursNoms.js";
 import { FONT, RADIUS, SPACING, SEMANTIC, getBranchAccent, reconnaitreFournisseur, LOTS_DEFAUT, loadLots } from "../constants";
 import { preparerLignesBl, proposerChantiers, noteReferenceClient, classerAchatsCandidats } from "./saisieBlFacture.js";
@@ -156,6 +157,49 @@ export async function analyserFactureAvecRepli(fichiers, blCible, { fournisseurI
     }));
     return analyseFacture(parPage.flat(), blCible, fournisseurId);
   }
+}
+
+// Lecture de la couche texte (cahier §4 P2, tâche 13). Uniquement si TOUS les
+// fichiers sont des PDF (une page en photo manquerait au texte). Renvoie la
+// lecture de lireFacturePdf ({ tva, cle, resultat, raison, active }), ou null
+// si rien n'a pu être lu. `fournisseurs` sert à reprendre la tolérance du
+// fournisseur reconnu par sa TVA pour le contrôle Σ BL + frais = total HT.
+async function lireCoucheTexte(fichiers, fournisseurs) {
+  const estPdf = (f) => f.type === "application/pdf" || /\.pdf$/i.test(f.name || "");
+  if (!fichiers.length || !fichiers.some(estPdf)) return null;
+  try {
+    const pages = (await Promise.all(fichiers.filter(estPdf).map(f => pdfFileToTextItems(f)))).flat();
+    let lecture = lireFacturePdf(pages);
+    const reco = lecture.tva ? reconnaitreFournisseur({ tva: lecture.tva }, fournisseurs) : null;
+    const fournisseur = reco?.par === "tva" ? reco.fournisseur : null;
+    const tolerance = Number(fournisseur?.tolerance_ht ?? TOLERANCE_ECART);
+    if (fournisseur && tolerance !== TOLERANCE_ECART) lecture = lireFacturePdf(pages, { tolerance });
+    if (!fichiers.every(estPdf)) lecture = { ...lecture, resultat: null, raison: "facture en partie en photo" };
+    return { ...lecture, fournisseur };
+  } catch {
+    return null;
+  }
+}
+
+// Lecture d'une facture scannée : couche texte d'abord, IA en repli.
+// - lecture sans IA réussie et activée pour ce fournisseur → aucun appel IA ;
+// - sinon l'IA lit la facture, avec les consignes du fournisseur reconnu par
+//   la TVA du texte (tâche 12) ; en mode observation, l'écart entre les deux
+//   lectures est journalisé (console + extraction.lecture_texte).
+// Renvoie { p, texte } : p a la forme de la lecture IA.
+async function lireFacture(fichiers, fournisseurs) {
+  const texte = await lireCoucheTexte(fichiers, fournisseurs);
+  const trace = texte ? { lecteur: texte.cle, tva: texte.tva, raison: texte.raison || null } : null;
+  if (texte?.resultat && texte.active) {
+    return { p: { ...texte.resultat, lecture_texte: { ...trace, statut: "sans_ia" } }, texte };
+  }
+  const ia = await analyserFactureAvecRepli(fichiers, "", { fournisseurId: texte?.fournisseur?.id || "" });
+  if (texte?.resultat) {
+    const ecarts = comparerLectures(texte.resultat, ia);
+    console.info(`[lecture sans IA, observation ${texte.cle}] ${ecarts.length ? ecarts.join(" ; ") : "identique à l'IA"}`);
+    return { p: { ...ia, lecture_texte: { ...trace, statut: "observation", ecarts } }, texte };
+  }
+  return { p: trace ? { ...ia, lecture_texte: { ...trace, statut: "ia" } } : ia, texte };
 }
 
 // "2026-06" -> "juin 2026"
@@ -806,16 +850,18 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
 
     const [ups, ia] = await Promise.allSettled([
       Promise.all(photos.map(p => uploadPhoto(p.file, "factures"))),
-      analyserFactureAvecRepli(photos.map(p => p.file)),
+      lireFacture(photos.map(p => p.file), fournisseurs),
     ]);
 
     if (ups.status === "fulfilled") appliquerArchives(ups.value);
     else appliquerArchives(photos.map(() => ({ error: ups.reason?.message || "Erreur réseau" })));
 
-    if (ia.status === "fulfilled" && ia.value) {
-      const p = ia.value;
-      // Reconnaissance : n° de TVA du fournisseur d'abord, puis autres noms / nom.
-      const tvaLue = normTva(p.tva_fournisseur) === TVA_PROFERO ? "" : (p.tva_fournisseur || "");
+    if (ia.status === "fulfilled" && ia.value?.p) {
+      const { p, texte } = ia.value;
+      // Reconnaissance : n° de TVA du fournisseur d'abord (celui du texte du PDF
+      // s'il y en a un, sinon celui lu par l'IA), puis autres noms / nom.
+      const tvaIa = normTva(p.tva_fournisseur) === TVA_PROFERO ? "" : (p.tva_fournisseur || "");
+      const tvaLue = texte?.fournisseur ? texte.tva : tvaIa;
       const reco = reconnaitreFournisseur({ tva: tvaLue, nom: p.fournisseur || "" }, fournisseurs);
       setFournId(reco.fournisseur?.id || "");
       setFournLecture({ nom: p.fournisseur || "", tva: tvaLue, par: reco.par });
@@ -1285,6 +1331,11 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
               Reconnu par son n° de TVA ({normTva(fournLecture.tva)}) : <strong style={{ color: T.text }}>{fournSel.nom}</strong>.
               {fournLecture.nom && normFournisseur(fournLecture.nom) !== normFournisseur(fournSel.nom) && <> Nom imprimé sur la facture : « {fournLecture.nom} ».</>}
             </span>
+          </div>
+        )}
+        {extraction?.lu_sans_ia && (
+          <div style={{ marginBottom: 10, fontSize: FONT.xs.size, color: T.textSub }}>
+            Lu sans IA, depuis le texte du PDF : totaux de la facture recalculés et concordants.
           </div>
         )}
         {fournSel && fournLecture.par === "nom" && (
