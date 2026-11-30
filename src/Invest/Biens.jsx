@@ -23,6 +23,8 @@ import {
 import Simulateur from "./Simulateur";
 import { champsChiffresAEcrire } from "./calcul/ecritureChiffresBien";
 import { listerEDLDuBien } from "./edlStore";
+import CreerOpportunite from "./opportunites/CreerOpportunite";
+import OpportunitesDuBien from "./opportunites/OpportunitesDuBien";
 
 function AutoScoreBienCard({ bien, T=THEMES_INV.dark }) {
   const score = computeAutoBienScore(bien);
@@ -1336,7 +1338,7 @@ function BienGoogleMapCard({ bien, T = THEMES_INV.dark, title = "Localisation du
 }
 
 
-function StockBiens({ profil, T=THEMES_INV.dark, initialFilter }) {
+function StockBiens({ profil, T=THEMES_INV.dark, initialFilter, peutOpportunites=false, onNavigate=null }) {
   const [biens, setBiens]       = useState([]);
   const [loading, setLoading]   = useState(true);
   const [ficheId, setFicheId]   = useState(null);
@@ -1427,7 +1429,7 @@ function StockBiens({ profil, T=THEMES_INV.dark, initialFilter }) {
     );
   }
 
-  if (ficheId) return <FicheBien id={ficheId} profil={profil} T={T} onRetour={() => { setFicheId(null); charger(); }} />;
+  if (ficheId) return <FicheBien id={ficheId} profil={profil} T={T} peutOpportunites={peutOpportunites} onNavigate={onNavigate} onRetour={() => { setFicheId(null); charger(); }} />;
 
   return (
     <div style={{ padding:`${SPACING.xl}px ${SPACING.xl+4}px`, maxWidth:1500, margin:"0 auto" }}>
@@ -4499,7 +4501,7 @@ function DossierPresentationInvestisseurCard({ bien, T = THEMES_INV.dark, onSave
 }
 
 
-function FicheBien({ id, profil, onRetour, T=THEMES_INV.dark }) {
+function FicheBien({ id, profil, onRetour, T=THEMES_INV.dark, peutOpportunites=false, onNavigate=null }) {
   const [bien, setBien]       = useState(null);
   const [props, setProps]     = useState([]);
   // Dossiers d'urbanisme rattachés à ce bien. La colonne bien_id et son index
@@ -4528,6 +4530,8 @@ function FicheBien({ id, profil, onRetour, T=THEMES_INV.dark }) {
   const ficheVisiteRef = useRef(null);
   const [visiteSaveState, setVisiteSaveState] = useState({ saving:false, saved:false });
   const [selectedSimulationId, setSelectedSimulationId] = useState("");
+  const [showCreerOpp, setShowCreerOpp] = useState(false);
+  const [oppRafraichir, setOppRafraichir] = useState(0);
 
   const charger = async () => {
     const [{ data: b }, { data: p }, { data: c }] = await Promise.all([
@@ -5205,6 +5209,7 @@ function FicheBien({ id, profil, onRetour, T=THEMES_INV.dark }) {
             <ClientsAssociesCard />
             <UrbanismeCard />
             <EtatsDesLieuxCard />
+            {peutOpportunites && <OpportunitesDuBien bienId={id} T={T} rafraichir={oppRafraichir} onOuvrirPage={onNavigate ? () => onNavigate("opportunites") : null} />}
 
             <div className="inv-card">
               <div className="inv-card-hd gold"><span style={{display:"inline-flex",alignItems:"center",gap:6}}><Icon as={Sparkles} size={13}/>Actions rapides</span></div>
@@ -5212,6 +5217,7 @@ function FicheBien({ id, profil, onRetour, T=THEMES_INV.dark }) {
                 <button className="inv-btn inv-btn-blue inv-btn-sm" onClick={() => setFicheTab("terrain")} style={{width:"100%",justifyContent:"center"}}><Icon as={PhoneIcon} size={12}/> Remplir la visite terrain</button>
                 <button className="inv-btn inv-btn-out inv-btn-sm" onClick={() => setFicheTab("simulateur")} style={{width:"100%",justifyContent:"center"}}><Icon as={BarChart3} size={12}/> Ouvrir le simulateur</button>
                 <button className="inv-btn inv-btn-gold inv-btn-sm" onClick={() => setFicheTab("dossier")} style={{width:"100%",justifyContent:"center"}}><Icon as={Briefcase} size={12}/> Préparer le dossier investisseur</button>
+                {peutOpportunites && <button className="inv-btn inv-btn-gold inv-btn-sm" onClick={() => setShowCreerOpp(true)} style={{width:"100%",justifyContent:"center"}}><Icon as={Plus} size={12}/> Créer une opportunité investisseur</button>}
                 <button className="inv-btn inv-btn-blue inv-btn-sm" onClick={() => genererPresentationClientPDF({ showAddress:true })} style={{width:"100%",justifyContent:"center"}}><Icon as={FileText} size={12}/> Fiche investisseur 1 page</button>
                 <button className="inv-btn inv-btn-out inv-btn-sm" onClick={() => genererPresentationClientPDF({ showAddress:false })} style={{width:"100%",justifyContent:"center"}}><Icon as={Send} size={12}/> Fiche communauté sans adresse</button>
                 <button className="inv-btn inv-btn-out inv-btn-sm" onClick={() => setShowEdit(true)} style={{width:"100%",justifyContent:"center"}}><Icon as={Pencil} size={12}/> Modifier les infos principales</button>
@@ -5224,6 +5230,8 @@ function FicheBien({ id, profil, onRetour, T=THEMES_INV.dark }) {
           </div>
         </div>
       )}
+
+      {showCreerOpp && <CreerOpportunite bien={bien} profil={profil} T={T} onClose={() => setShowCreerOpp(false)} onCree={() => { setShowCreerOpp(false); setOppRafraichir(n => n + 1); }} />}
 
       {showEdit && <FormulaireBien bien={bien} profil={profil} T={T} onSave={() => { setShowEdit(false); charger(); }} onClose={() => setShowEdit(false)} />}
 
