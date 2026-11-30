@@ -206,6 +206,25 @@ test("15. config.toml : la passerelle exige toujours un jeton", () => {
   assert.match(CONFIG, /\[functions\.analyse-facture\]\s*\nverify_jwt = true/);
 });
 
+test("16. consignes fournisseur : relues avec le client de l'utilisateur, après validation, ajoutées aux deux consignes", () => {
+  // Le navigateur ne transmet qu'un identifiant (UUID), jamais le texte.
+  assert.match(INDEX_CODE, /const fournisseurId = lireFournisseurId\(corps\)/);
+  assert.match(INDEX_CODE, /await client\s*\.from\("fournisseurs"\)\s*\.select\("nom,consignes_lecture"\)\s*\.eq\("id", fournisseurId\)/);
+  assert.ok(INDEX_CODE.indexOf("lireFournisseurId(corps)") > INDEX_CODE.indexOf("validerCorps(corps)"),
+    "l'identifiant n'est lu qu'après la validation du corps");
+  assert.ok(INDEX_CODE.indexOf('from("fournisseurs")') < INDEX_CODE.indexOf('fetch("https://api.anthropic.com'));
+  // Une seule consigne assemblée, qui couvre la facture entière ET le BL ciblé.
+  assert.match(INDEX_CODE, /text: assemblerConsigne\(blCible \? consigneBlCible\(blCible\) : `Tu extrais/);
+  assert.match(INDEX_CODE, /`, \{ fournisseur: fournisseurConnu \}\)/);
+  // Le texte des consignes ne sort jamais dans un journal.
+  for (const l of INDEX_CODE.split("\n").filter((x) => /console\.(log|warn|error)/.test(x))) {
+    assert.ok(!/consignes_lecture\}|\$\{fournisseurConnu\}/.test(l), `journal interdit : ${l.trim()}`);
+  }
+  // L'écran transmet l'identifiant du fournisseur, pas ses consignes.
+  assert.match(ECRAN, /fournisseur_id: fournisseurId/);
+  assert.ok(!/consignes_lecture:/.test(ECRAN), "l'écran n'envoie jamais le texte des consignes");
+});
+
 // ═══════════════════════════════════════════════════════════════════════════
 let echecs = 0;
 for (const [nom, fn] of cas) {

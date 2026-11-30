@@ -3,6 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.105.4"
 import {
   extraireJeton, validerCorps, verifierProfil, verifierTailleAnnoncee,
 } from "./validation.mjs"
+import { assemblerConsigne, lireFournisseurId } from "./consignes.mjs"
 
 // ─────────────────────────────────────────────────────────────────────────────
 // analyse-facture
@@ -37,6 +38,8 @@ import {
 //
 // CE QUI N'A PAS CHANGÉ, volontairement : le modèle, max_tokens, le prompt et
 // le format de la réponse rendue au navigateur en cas de succès.
+// Seul ajout (30/11/2026, tâche 12) : les consignes de lecture du fournisseur
+// quand `fournisseur_id` est transmis (voir consignes.mjs).
 // ─────────────────────────────────────────────────────────────────────────────
 
 const corsHeaders = {
@@ -195,6 +198,22 @@ serve(async (req) => {
       ? blCibleBrut.replace(/[^A-Za-z0-9 /._-]/g, "").trim().slice(0, 60)
       : ""
 
+    // Fournisseur déjà connu (choisi à la main, ou BL ciblé d'une facture dont
+    // le fournisseur est retenu) : ses consignes de lecture sont ajoutées à la
+    // consigne (tâche 12). Relues avec le client DE L'UTILISATEUR (RLS), jamais
+    // transmises en texte par le navigateur. Échec ou absence : consigne
+    // inchangée, la lecture se fait comme avant.
+    const fournisseurId = lireFournisseurId(corps)
+    let fournisseurConnu: { nom: string | null; consignes_lecture: string | null } | null = null
+    if (fournisseurId) {
+      const { data: f, error: erreurFournisseur } = await client
+        .from("fournisseurs")
+        .select("nom,consignes_lecture")
+        .eq("id", fournisseurId)
+        .maybeSingle()
+      if (!erreurFournisseur && f) fournisseurConnu = f
+    }
+
     const response = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: {
@@ -216,7 +235,7 @@ serve(async (req) => {
             ...contentBlocks,
             {
               type: "text",
-              text: blCible ? consigneBlCible(blCible) : `Tu extrais les données de factures fournisseurs BTP, éventuellement multipages.
+              text: assemblerConsigne(blCible ? consigneBlCible(blCible) : `Tu extrais les données de factures fournisseurs BTP, éventuellement multipages.
 Réponds uniquement par un objet JSON valide. N'invente jamais un numéro ou un montant.
 Format attendu :
 {
@@ -249,7 +268,7 @@ Ne jamais compter deux fois une taxe ou un frais déjà inclus dans le HT.
 Vérifier la somme des BL et frais contre le total HT ; si elle ne correspond pas, préciser l'incertitude.
 Conserver tous les BL de toutes les pages, sans doublons.
 ${REGLES_REFERENCES}
-`
+`, { fournisseur: fournisseurConnu })
             }
           ]
         }]
@@ -275,7 +294,7 @@ ${REGLES_REFERENCES}
     }
     // Journal : de quoi diagnostiquer, rien de plus. Ni document, ni réponse
     // brute, ni identité, ni clé.
-    console.log(`[analyse-facture] ok rôle=${autorisation.role} pages=${valide.images.length} cible=${blCible ? "bl" : "facture"} anthropic=${response.status} (${Date.now() - t0} ms)`)
+    console.log(`[analyse-facture] ok rôle=${autorisation.role} pages=${valide.images.length} cible=${blCible ? "bl" : "facture"} consignes=${fournisseurConnu?.consignes_lecture ? "oui" : "non"} anthropic=${response.status} (${Date.now() - t0} ms)`)
     // Format de réponse INCHANGÉ : le navigateur reçoit ce qu'Anthropic renvoie,
     // exactement comme avant.
     return json(data, 200)

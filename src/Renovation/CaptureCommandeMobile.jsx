@@ -114,7 +114,9 @@ async function analyseCommande(images) {
 
 // Relit la facture archivée (bucket privé) en ne demandant que le BL `blNumero`.
 // Même repli que Rapprochement factures : PDF refusé par l'IA → pages en images.
-async function lireBlSurFacture(fichiers, blNumero) {
+// `fournisseurId` (celui de la commande) : ses consignes de lecture sont
+// ajoutées à la consigne de l'IA.
+async function lireBlSurFacture(fichiers, blNumero, fournisseurId) {
   const docs = [];
   for (const chemin of fichiers || []) {
     const { data: blob, error } = await supabase.storage.from("factures-privees").download(chemin);
@@ -123,7 +125,7 @@ async function lireBlSurFacture(fichiers, blNumero) {
     docs.push(new File([blob], chemin.split("/").pop() || "facture", { type }));
   }
   if (!docs.length) throw new Error("Aucun fichier archivé pour cette facture.");
-  return analyserFactureAvecRepli(docs, blNumero);
+  return analyserFactureAvecRepli(docs, blNumero, { fournisseurId: fournisseurId || "" });
 }
 
 // Une commande « à compléter » : statut, ou ligne provisoire créée depuis une facture.
@@ -237,7 +239,7 @@ function DetailModale({ commande: c, chantiers, lots, T, acc, onClose, onSaved }
       if (r.sansPrix && !depuisFacture && factureDuBl?.fichiers?.length && c.doc_numero) {
         setCompletion({ etat: "lecture", message: `Prix absents du BL : lecture des prix sur la facture n° ${factureDuBl.numero || ""}…` });
         try {
-          const surFacture = await lireBlSurFacture(factureDuBl.fichiers, c.doc_numero);
+          const surFacture = await lireBlSurFacture(factureDuBl.fichiers, c.doc_numero, c.fournisseur_id);
           r = reporterPrix(r.lignes, surFacture?.lignes || []);
           infoPrix = r.sansPrix ? "" : `Prix repris de la facture n° ${factureDuBl.numero || ""} (le BL n'en porte pas).`;
         } catch { /* on garde ce qu'on a : les prix manquants restent à saisir */ }
@@ -294,7 +296,7 @@ function DetailModale({ commande: c, chantiers, lots, T, acc, onClose, onSaved }
   const completerDepuisFacture = async () => {
     setCompletion({ etat: "lecture" });
     try {
-      await ouvrirCompletion(await lireBlSurFacture(factureDuBl?.fichiers, c.doc_numero), null, { depuisFacture: true });
+      await ouvrirCompletion(await lireBlSurFacture(factureDuBl?.fichiers, c.doc_numero, c.fournisseur_id), null, { depuisFacture: true });
     } catch (e) {
       setCompletion({ etat: "erreur", erreur: e?.message || "Lecture impossible." });
     }
@@ -611,7 +613,7 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
     // porte alors pas sur les saisies les plus anciennes).
     const { data } = await supabase
       .from("commandes")
-      .select("id, type_evenement, doc_type, doc_numero, numero_en_attente, fournisseur_nom, montant_ht, date_doc, statut_completude, statut_facturation, facture_id, numero_commande_fournisseur, notes, saisi_par, photo_url, created_at, facture:factures(id, numero, date_facture, fournisseur_nom, fichiers), lignes:commande_lignes(id, libelle, reference, quantite, unite, prix_unitaire, prix_total, chantier_id, lot_id, nature)")
+      .select("id, type_evenement, doc_type, doc_numero, numero_en_attente, fournisseur_id, fournisseur_nom, montant_ht, date_doc, statut_completude, statut_facturation, facture_id, numero_commande_fournisseur, notes, saisi_par, photo_url, created_at, facture:factures(id, numero, date_facture, fournisseur_nom, fichiers), lignes:commande_lignes(id, libelle, reference, quantite, unite, prix_unitaire, prix_total, chantier_id, lot_id, nature)")
       .order("created_at", { ascending: false })
       .limit(LIMITE_RECENTS);
     setRecents(data || []);

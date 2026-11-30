@@ -92,7 +92,10 @@ function fileToBase64(file) {
 // `images` = [{ base64, mediaType }] (facture pouvant tenir sur plusieurs pages).
 // `blCible` : si fourni, l'analyse ne renvoie que le détail de ce BL
 // (lignes, date, n° de commande, référence client).
-async function analyseFacture(images, blCible) {
+// `fournisseurId` : fournisseur déjà connu avant la lecture → la fonction relit
+// ses consignes de lecture (fournisseurs.consignes_lecture) et les ajoute à la
+// consigne de l'IA. Seul l'identifiant part, jamais le texte des consignes.
+async function analyseFacture(images, blCible, fournisseurId) {
   const { data: { session } } = await supabase.auth.getSession();
   const response = await fetch(EDGE_ANALYSE_FACTURE, {
     method: "POST",
@@ -101,7 +104,11 @@ async function analyseFacture(images, blCible) {
       "Authorization": `Bearer ${session?.access_token}`,
       "apikey": import.meta.env.VITE_SUPABASE_KEY,
     },
-    body: JSON.stringify(blCible ? { images, bl_cible: blCible } : { images }),
+    body: JSON.stringify({
+      images,
+      ...(blCible ? { bl_cible: blCible } : {}),
+      ...(fournisseurId ? { fournisseur_id: fournisseurId } : {}),
+    }),
   });
   let data = {};
   try { data = (await response.json()) || {}; } catch { data = {}; }
@@ -132,19 +139,22 @@ async function analyseFacture(images, blCible) {
 // si l'IA refuse un PDF (cas des PDF « exotiques », ex. générés par
 // Ghostscript), réessaie une fois avec chaque PDF converti en images de pages,
 // comme la saisie commande. `fichiers` = [File | Blob].
-export async function analyserFactureAvecRepli(fichiers, blCible) {
+// `options.fournisseurId` : fournisseur connu AVANT la lecture (choisi à la
+// main, ou BL ciblé d'une facture dont le fournisseur est retenu ; tâche 13 :
+// celui reconnu par la TVA lue dans la couche texte du PDF).
+export async function analyserFactureAvecRepli(fichiers, blCible, { fournisseurId = "" } = {}) {
   const bruts = await Promise.all(fichiers.map(async f => ({
     base64: await fileToBase64(f), mediaType: f.type === "application/pdf" || /\.pdf$/i.test(f.name || "") ? "application/pdf" : (f.type || "image/jpeg"),
   })));
   try {
-    return await analyseFacture(bruts, blCible);
+    return await analyseFacture(bruts, blCible, fournisseurId);
   } catch (e) {
     if (e?.cause !== "DOCUMENT_REFUSE" || !bruts.some(b => b.mediaType === "application/pdf")) throw e;
     const parPage = await Promise.all(fichiers.map(async (f, i) => {
       if (bruts[i].mediaType !== "application/pdf") return [bruts[i]];
       try { return await pdfFileToImages(f); } catch { return [bruts[i]]; }
     }));
-    return analyseFacture(parPage.flat(), blCible);
+    return analyseFacture(parPage.flat(), blCible, fournisseurId);
   }
 }
 
@@ -585,6 +595,9 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
   const [archivageEnCours, setArchivageEnCours] = useState(false);
   const [frais, setFrais] = useState([]);
   const [absentsFacture, setAbsentsFacture] = useState([]);
+  // Relecture avec les consignes du fournisseur choisi à la main (tâche 12) :
+  // { enCours, faitePour: id du fournisseur dont les consignes ont servi }.
+  const [relecture, setRelecture] = useState({ enCours: false, faitePour: "" });
   const [extraction, setExtraction] = useState(null); // { bl_numero, montant_ht, commande_id, commandeMontant, fournisseurCmd, statut }
   const fileCam = useRef(null);
   const fileGal = useRef(null);
@@ -614,7 +627,7 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
         liste.forEach(c => { map[String(c.id)] = { nom: c.nom || c.id, couleur: c.couleur }; });
         setChantiersMap(map);
       });
-    supabase.from("fournisseurs").select("id, nom, type_facturation, regles_numero, tolerance_ht, tva_intracom").order("nom").then(({ data }) => setFournisseurs(data || []));
+    supabase.from("fournisseurs").select("id, nom, type_facturation, regles_numero, tolerance_ht, tva_intracom, consignes_lecture").order("nom").then(({ data }) => setFournisseurs(data || []));
     loadLots().then(l => { if (Array.isArray(l) && l.length) setLots(l); }).catch(() => {});
   }, []);
 
@@ -696,6 +709,33 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
     if (extraction) await rapprocherLecture(extraction, f);
   };
 
+  // Fournisseur choisi à la main après la lecture : on peut relire la facture
+  // avec SES consignes de lecture (fournisseurs.consignes_lecture). Action
+  // volontaire (un appel IA de plus) ; la lecture actuelle est remplacée, le
+  // fournisseur choisi est gardé. Les pages déjà archivées ne sont pas renvoyées.
+  const relireAvecConsignes = async () => {
+    const f = fournSel;
+    if (!f?.consignes_lecture || !photos.length || relecture.enCours) return;
+    setRelecture({ enCours: true, faitePour: "" }); setIaErr("");
+    try {
+      const p = await analyserFactureAvecRepli(photos.map(x => x.file), "", { fournisseurId: f.id });
+      const tvaLue = normTva(p.tva_fournisseur) === TVA_PROFERO ? "" : (p.tva_fournisseur || "");
+      setFournLecture({ nom: p.fournisseur || "", tva: tvaLue, par: "choix" });
+      setFact({
+        numero: p.numero || "",
+        date_facture: p.date_facture || "",
+        periode: p.periode || "",
+        montant_ht: p.montant_ht != null ? String(p.montant_ht) : "",
+      });
+      setExtraction(p);
+      await rapprocherLecture(p, f);
+      setRelecture({ enCours: false, faitePour: f.id });
+    } catch (e) {
+      setRelecture({ enCours: false, faitePour: "" });
+      setIaErr((e?.message || "Relecture impossible") + " — la lecture précédente est conservée.");
+    }
+  };
+
   // Action humaine volontaire : créer le fournisseur au nom lu sur la facture.
   const creerFournisseurLu = async () => {
     const nom = (fournLecture.nom || "").trim();
@@ -704,7 +744,7 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
     const tva = normTva(fournLecture.tva);
     const { data: nf, error } = await supabase.from("fournisseurs")
       .insert({ nom, tva_intracom: tva && tva !== TVA_PROFERO ? tva : null })
-      .select("id, nom, type_facturation, regles_numero, tolerance_ht, tva_intracom").single();
+      .select("id, nom, type_facturation, regles_numero, tolerance_ht, tva_intracom, consignes_lecture").single();
     if (error || !nf) { setCreationFourn({ enCours: false, erreur: "Création impossible : " + (error?.message || "erreur inconnue") }); return; }
     const liste = [...fournisseurs, nf].sort((a, b) => String(a.nom).localeCompare(String(b.nom)));
     setFournisseurs(liste);
@@ -714,7 +754,7 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
 
   const nouvelleFacture = () => {
     setFact({ numero: "", date_facture: "", periode: "", montant_ht: "" });
-    setFournId(""); setFournLecture({ nom: "", tva: "", par: null }); setCreationFourn({ enCours: false, erreur: "" });
+    setFournId(""); setFournLecture({ nom: "", tva: "", par: null }); setCreationFourn({ enCours: false, erreur: "" }); setRelecture({ enCours: false, faitePour: "" });
     setBls([]); setAbsentsFacture([]); setPhotoUrl(""); setPhotos([]); setFichiers([]); setArchives([]); setArchivageErr(""); setFrais([]); setExtraction(null); setIaErr(""); setSaveErr("");
     setStep("capture");
   };
@@ -760,7 +800,7 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
     if (!photos.length) return;
     setIaErr(""); setSaveErr(""); setArchivageErr(""); setArchives([]); setFichiers([]);
     setFact({ numero: "", date_facture: "", periode: "", montant_ht: "" });
-    setFournId(""); setFournLecture({ nom: "", tva: "", par: null }); setCreationFourn({ enCours: false, erreur: "" });
+    setFournId(""); setFournLecture({ nom: "", tva: "", par: null }); setCreationFourn({ enCours: false, erreur: "" }); setRelecture({ enCours: false, faitePour: "" });
     setBls([]); setAbsentsFacture([]); setPhotoUrl("");
     setStep("analyzing");
 
@@ -806,7 +846,7 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
     setSaisieBl({ index: i, etat: "lecture", reliquat });
     try {
       if (!photos.length) throw new Error("La facture n'est plus chargée : relance l'analyse.");
-      const lu = await analyserFactureAvecRepli(photos.map(p => p.file), bl.bl_numero || "");
+      const lu = await analyserFactureAvecRepli(photos.map(p => p.file), bl.bl_numero || "", { fournisseurId: resolveFourn().id || "" });
       const controle = preparerLignesBl(lu?.lignes, toNum(bl.montant_ht), toleranceFournisseur);
       const lecture = {
         bl_numero: bl.bl_numero || lu?.bl_numero || "",
@@ -1251,6 +1291,29 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
           <div style={{ marginBottom: 10, fontSize: FONT.sm.size, color: T.textSub, display: "flex", gap: 6, alignItems: "flex-start" }}>
             <Icon as={CheckCircle2} size={16} color={SEMANTIC.success.color} style={{ flexShrink: 0, marginTop: 2 }} />
             <span>Reconnu par son nom : <strong style={{ color: T.text }}>{fournSel.nom}</strong>{fournLecture.nom && normFournisseur(fournLecture.nom) !== normFournisseur(fournSel.nom) && <> (imprimé « {fournLecture.nom} »)</>}. Vérifie qu'il s'agit bien du bon fournisseur.</span>
+          </div>
+        )}
+        {fournSel && fournLecture.par === "choix" && fournSel.consignes_lecture && photos.length > 0 && (
+          <div style={{ marginBottom: 10, fontSize: FONT.sm.size, color: T.textSub }}>
+            {relecture.faitePour === fournSel.id ? (
+              <span style={{ display: "flex", gap: 6, alignItems: "flex-start" }}>
+                <Icon as={CheckCircle2} size={16} color={SEMANTIC.success.color} style={{ flexShrink: 0, marginTop: 2 }} />
+                <span>Facture relue avec les consignes de lecture de <strong style={{ color: T.text }}>{fournSel.nom}</strong>.</span>
+              </span>
+            ) : (
+              <>
+                <div>La facture a été lue sans connaître le fournisseur. <strong style={{ color: T.text }}>{fournSel.nom}</strong> a des consignes de lecture : la relire avec elles remplace la lecture actuelle.</div>
+                <button onClick={relireAvecConsignes} disabled={relecture.enCours} style={{
+                  marginTop: SPACING.sm, padding: "8px 12px", borderRadius: RADIUS.md,
+                  border: `1px solid ${T.border}`, background: "transparent", color: T.text,
+                  fontFamily: "inherit", fontWeight: 600, fontSize: 14, cursor: relecture.enCours ? "not-allowed" : "pointer",
+                  display: "inline-flex", alignItems: "center", gap: 6,
+                }}>
+                  <Icon as={relecture.enCours ? Loader2 : FileText} size={16} className={relecture.enCours ? "spin" : undefined} />
+                  {relecture.enCours ? "Relecture en cours…" : `Relire la facture avec les consignes de ${fournSel.nom}`}
+                </button>
+              </>
+            )}
           </div>
         )}
         {!fournSel && (

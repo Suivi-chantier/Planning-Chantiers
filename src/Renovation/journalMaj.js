@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-11-30",
+    type: "amelioration",
+    titre: "Rapprochement factures : l'IA lit les factures Rexel, Partedis, Würth et Zolpan avec les consignes propres à chaque fournisseur",
+    pages: [{ id: "rapprochement", label: "Rapprochement factures" }, { id: "admin", label: "Réglages" }],
+    quoi: "Chaque fournisseur imprime ses factures à sa façon : chez Rexel, « Votre commande » est la référence du chantier et « Notre Réf » le n° de commande ; chez Partedis, « 571678 » est notre n° client et le BL inclut le port ; chez Zolpan, la facture est au nom de Cromology et les frais « FFVDF » ne font pas partie du BL… Ces règles de lecture sont maintenant enregistrées par fournisseur et données à l'IA quand le fournisseur est déjà connu avant la lecture : moins d'erreurs de n° de BL, de n° de commande, de référence chantier et de montant.",
+    comment: "Les consignes servent quand on lit un seul BL sur sa facture (« Saisir ce BL depuis la facture », « Compléter depuis la facture ») et quand on choisit le fournisseur à la main dans Rapprochement factures : un bouton « Relire la facture avec les consignes de … » apparaît alors (la lecture actuelle est remplacée). Elles sont remplies pour Rexel, Partedis, Würth et Zolpan, et se consultent ou se modifient dans Réglages → Fournisseurs (« Consignes de lecture des factures »). Un fournisseur sans consignes est lu comme avant.",
+  },
+  {
+    date: "2026-11-30",
     type: "correctif",
     titre: "Rapprochement factures : un bon de commande ou un accusé de réception n'est plus proposé comme BL d'une facture",
     pages: [{ id: "rapprochement", label: "Rapprochement factures" }],
