@@ -105,7 +105,10 @@ function openFicheClientInvestisseurPDF(data = {}) {
   // HTML construit par un module pur (vérifié par verif-invest-correctifs-t4) ;
   // ici, seulement la date du jour et l'ouverture de la fenêtre.
   const dateEdition = data.dateEdition || new Date().toLocaleDateString("fr-FR", { day:"2-digit", month:"2-digit", year:"numeric" });
-  win.document.write(construireHtmlFicheClientInvestisseur({ ...data, dateEdition }));
+  // Logo en URL absolue : la fenêtre ouverte est vide (about:blank), un chemin
+  // relatif n'y serait pas toujours résolu.
+  const logoUrl = `${window.location.origin}${LOGO_INVEST_H}`;
+  win.document.write(construireHtmlFicheClientInvestisseur({ ...data, dateEdition, logoUrl }));
   win.document.close();
 }
 

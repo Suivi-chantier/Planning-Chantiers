@@ -739,8 +739,9 @@ function Simulateur({ projet, profil, onRetour, theme="dark", setTheme, embedded
       apportS1: apport1,
       tauxS1: taux1,
       dureeS1: duree1,
-      description: desc || "Projet d’investissement immobilier analysé par Profero Invest.",
-      travaux: travaux || "Travaux à préciser après validation technique et devis.",
+      // Texte vide → la fiche affiche « Non renseigné » (plus de phrase générique).
+      description: desc,
+      travaux: travaux,
       atouts: atouts || `Rentabilité brute estimée à ${(rb*100).toFixed(2).replace(".", ",")} %. Cash-flow S1 estimé à ${new Intl.NumberFormat("fr-FR", {maximumFractionDigits:0}).format(cfm1)} €/mois.`,
       recommandation: cfSel >= 0 && rb >= 0.08 ? "Opportunité à approfondir" : "Analyse à confirmer",
     });

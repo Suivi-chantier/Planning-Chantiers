@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-11-30",
+    type: "amelioration",
+    titre: "Invest : nouvelle présentation de la fiche client, avec la carte de la ville",
+    pages: [{ id: "simulateur", label: "Simulateur" }],
+    quoi: "La « Fiche client » remise à un investisseur passe aux couleurs de Profero Invest : vrai logo, bleu nuit et or, titres en Barlow Condensed. Les cinq chiffres clés sont réunis dans un bandeau, les loyers par logement sont présentés en barres, et un encart « Localisation » montre la ville du bien et une carte de la commune. La mention « estimations prévisionnelles établies sur des hypothèses, non garanties » figure en bas de chaque fiche.",
+    comment: "Simulateur → « Fiche client » : la fiche s'ouvre dans une nouvelle fenêtre, puis « Télécharger en PDF » (le bouton s'active quand la mise en page est prête). La carte montre la commune entière, sans repère sur la rue ; si la ville ne se lit pas dans l'adresse du Simulateur, l'encart indique « Localisation non renseignée ». Une donnée manquante (surface, loyers, description…) s'affiche « non renseigné » au lieu d'un chiffre. La fiche tient sur une page A4, jusqu'à 10 logements et plus. Le prix négocié et le budget travaux n'y figurent toujours pas.",
+  },
+  {
+    date: "2026-11-30",
     type: "correctif",
     titre: "Invest : fiche client sans prix négocié ni budget travaux, coût total d'un bien préservé, doublons de clients mieux repérés",
     pages: [{ id: "simulateur", label: "Simulateur" }, { id: "biens", label: "Biens" }, { id: "prospection", label: "Prospection" }],

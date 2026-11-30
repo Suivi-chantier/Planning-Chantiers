@@ -155,7 +155,7 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
 | 4 | Correctifs : `cout_total` non écrasé, fiche client sans prix négocié ni travaux, normalisation du téléphone | en ligne | auto, avec tableau avant / après | tableau avant / après (92 biens : 87 auraient été écrasés, 0 chiffre modifié) ; téléphone testé sur 12 formats français + étrangers | #332 |
 | 4b | Réponses de Matthieu du 30/11/2026 appliquées au calcul des opportunités : honoraires, raccordements et loyer de lot à 0 → « à confirmer » ; aucune valeur de départ pour la vacance et l'assurance emprunteur | en ligne | auto | tests fictifs des trois réponses ; export réel : 225 simulations, 154 identiques, 71 expliquées, 0 inexpliquée | #333 |
 | — | **Démonstration fin de phase 1b** | en ligne (faite le 30/11/2026) | arrêt | Matthieu a vu la démonstration ; demande une fiche client plus esthétique (tâche 4c) | |
-| 4c | Refonte esthétique de la fiche client du Simulateur selon la charte du groupe ; base réutilisable pour les supports de la phase 3 | à faire | auto | | |
+| 4c | Refonte esthétique de la fiche client du Simulateur selon la charte du groupe ; base réutilisable pour les supports de la phase 3 | en ligne | auto | aperçu validé par Matthieu ; contrôle `verif-invest-fiche-client` vert | #334 |
 | 5 | Tables `invest_opportunites`, `_versions` et journal, policies, page dans `access.js` | à faire | **arrêt obligatoire (droits)** | PGlite : un compte portail ne lit rien ; une version validée refuse toute modification | |
 | 6 | Liste des opportunités (cartes, tableau, filtres) | à faire | auto | | |
 | 7 | Bouton dans la fiche bien et pré-remplissage avec la nature de chaque donnée | à faire | auto | | |
@@ -296,6 +296,15 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
   test. Réponse 3 : nouveau. Pas d'entrée dans `journalMaj.js` (rien de
   visible). L'export réel du 30/11/2026 a de nouveau servi en local (détail
   hors dépôt, `tache4b-ecarts.md`).
+- **30/11/2026** — Tâche 4c : Matthieu valide l'aperçu de la nouvelle fiche
+  client et demande d'ajouter une carte de la ville du bien. Choix : la carte
+  montre la commune (zoom ville), sans repère sur la rue, comme la future
+  fiche commerciale. Elle reprend l'iframe Google Maps déjà utilisée dans
+  l'application, sans clé d'API. Ville introuvable : « Localisation non
+  renseignée ». Le sous-agent s'est arrêté (limite d'utilisation) après
+  l'ouverture de #334 ; la session principale a relu le diff (7 fichiers
+  attendus, aucune clé ni accès à la base), constaté les contrôles verts,
+  puis mis à jour ce fichier et fusionné.
 
 ## Comptes rendus
 
@@ -593,3 +602,19 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
   lot dont le loyer est désormais « à confirmer ».
 - Fichiers : `src/Invest/calcul/calculOpportunite.mjs`,
   `scripts/verif-invest-calcul-opportunite.mjs`, ce fichier.
+
+### Tâche 4c — Nouvelle présentation de la fiche client (#334)
+- La « Fiche client » du Simulateur passe à la charte Profero Invest : vrai
+  logo, bleu nuit et or, Barlow Condensed et Inter, plus d'émojis, bandeau
+  de cinq chiffres clés, loyers en barres horizontales, mention
+  « estimations prévisionnelles, non garanties ».
+- Nouvel encart « Localisation » : ville, code postal et carte de la
+  commune. Limite connue : sous Firefox, la carte peut sortir blanche à
+  l'impression (Chrome et Edge fonctionnent).
+- Toujours absents : prix négocié et budget travaux. Donnée manquante :
+  « non renseigné ». Une page A4, testée jusqu'à 10 logements.
+- Contrôle `verif-invest-fiche-client` (données fictives) branché ; tous
+  les contrôles sont verts. Entrée ajoutée dans `journalMaj.js`.
+- Fichiers : `src/Invest/ficheClientInvestisseur.mjs`, `_shared.jsx`,
+  `Simulateur.jsx`, `scripts/verif-invest-fiche-client.mjs`,
+  `scripts/verif-invest-correctifs-t4.mjs`, le workflow, `journalMaj.js`.

@@ -127,7 +127,7 @@ const html = construireHtmlFicheClientInvestisseur(donneesFiche);
 
 ok("le HTML est un document complet et garde le coût total de l'opération", () => {
   assert.match(html, /^<!DOCTYPE html>/);
-  assert.ok(html.includes("Coût total opération"));
+  assert.match(html, /Coût total de l(&#39;|')opération/); // libellé de la présentation 4c
   assert.ok(html.includes(fr(251987)), "coût total absent");
   assert.ok(html.includes("01/01/2000"));
 });
