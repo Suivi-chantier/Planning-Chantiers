@@ -273,8 +273,9 @@ eq(q(taches.t2), [60, false, 5, true, 30, 8.5], "t2 : quantité de tâche, point
 eq(q(taches.t1), [null, true, null, false, 0, 0], "t1 : suivi forcé en %, aucune quantité");
 eq(q(taches.t3), [null, false, null, false, 3, 0], "t3 : rapport dévalidé déjà au registre → pas compté deux fois en attente");
 const t2Suivi = construireMesPhases(paul).phases.flatMap(p => p.ouvrages.flatMap(o => o.taches)).find(t => t.id === "t2").suivi;
-eq([t2Suivi.unite, t2Suivi.quantite, t2Suivi.cumul, t2Suivi.attente, t2Suivi.avancement, t2Suivi.ecart],
-  ["m²", 60, 35, 8.5, 100, "terminée à 35 / 60 m²"], "onglet Phases : 35 / 60 m², terminée (100 %), écart lisible");
+// 30/11/2026 : plus de suivi en surface (décision de François) — la tâche en
+// m² s'affiche en % comme les autres.
+eq(t2Suivi, null, "onglet Phases : tâche en m² suivie en %, aucune surface affichée");
 eq(construireMesPhases(paul).phases.flatMap(p => p.ouvrages.flatMap(o => o.taches)).find(t => t.id === "t1").suivi, null, "t1 forcée en % : pas de suivi en quantité");
 
 const attendu = {

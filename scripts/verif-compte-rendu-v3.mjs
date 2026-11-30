@@ -216,10 +216,10 @@ eq(arbrePrep.ouvragesLogement, ["o3"], "ouvrages « Tout le logement » lus");
 const tp = (id) => arbrePrep.taches.find(x => x.id === id);
 eq([tp("a1").mur, tp("a1").quantite_part, tp("a1").nomAffiche], ["Mur côté rue", 14, "Pose ossature — Séjour / cuisine, Mur côté rue"], "tâche découpée : mur, m² et libellé de la part");
 eq(tp("a2").quantite_part, 26.5, "m² avec virgule lus");
-eq(sousTitrePart(tp("a1")), "Mur côté rue · 14 m²", "sous-titre mur · m²");
-eq(sousTitrePart(tp("a2")), "26,5 m²", "sous-titre m² seul (tâche par pièce)");
+eq(sousTitrePart(tp("a1")), "Mur côté rue", "sous-titre : le mur seul (plus de surface affichée depuis le 30/11/2026)");
+eq(sousTitrePart(tp("a2")), "", "sous-titre vide sans mur (plus de surface affichée)");
 eq(sousTitrePart(tp("a3")), "Mur extérieur", "sous-titre mur seul");
-eq(sousTitrePart(tp("b1")), "6,5 ml", "unité de l'ouvrage reprise");
+eq(sousTitrePart(tp("b1")), "", "aucune quantité affichée, quelle que soit l'unité");
 eq(sousTitrePart(tp("d1")), "", "tâche non découpée : pas de sous-titre");
 const pp = parPiece(arbrePrep);
 eq(pp.map(p => [p.id, p.taches.map(x => x.id)]), [

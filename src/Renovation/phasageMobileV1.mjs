@@ -105,12 +105,11 @@ export function pieceLue(p) {
   return { id: net(p.id), nom: net(p.nom), consigne: net(p?.consigne) || null, consignes_murs: murs, photos };
 }
 
-// Sous-titre d'une tâche découpée : « Mur côté rue · 14 m² », « 26 m² »,
-// « Mur côté rue », ou "" (rien à afficher). Unité de l'ouvrage, m² à défaut.
+// Sous-titre d'une tâche découpée : « Mur côté rue », ou "" (rien à
+// afficher). 30/11/2026 : plus de surface affichée aux ouvriers (décision de
+// François, suivi en % seulement) — la quantité de la part n'est plus montrée.
 export function sousTitrePart(t) {
-  const q = numOuNull(t?.quantite_part);
-  const qte = q == null ? "" : `${String(Math.round(q * 100) / 100).replace(".", ",")} ${net(t?.unitePart) || "m²"}`;
-  return [net(t?.mur), qte].filter(Boolean).join(" · ");
+  return net(t?.mur) || "";
 }
 
 // La pièce a-t-elle quelque chose à montrer en haut de l'écran ?

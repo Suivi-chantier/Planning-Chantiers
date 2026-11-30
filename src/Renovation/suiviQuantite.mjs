@@ -76,10 +76,18 @@ export function quantitePrevue(tache, ouvrage) {
 //             marquage EXPLICITE du conducteur, jamais une déduction)
 //   ouvrage : { unite, quantite, libelle }
 // Rend { mode, unite, quantite, raison }.
-export function modeSuivi(tache, ouvrage) {
+//
+// 30/11/2026 — décision de François : plus de suivi en surface. Toutes les
+// tâches se suivent en % d'avancement, dans les comptes rendus, la
+// Validation, le phasage et l'écran ouvrier (SUIVI_QUANTITE_ACTIF = false).
+// Le mécanisme reste ici, testé (option { quantiteActive: true }), pour
+// pouvoir être rallumé ; les quantités déjà validées ne sont pas effacées.
+export const SUIVI_QUANTITE_ACTIF = false;
+export function modeSuivi(tache, ouvrage, { quantiteActive = SUIVI_QUANTITE_ACTIF } = {}) {
   const unite = normaliserUnite(ouvrage?.unite);
   const quantite = quantitePrevue(tache, ouvrage);
   const pourcent = (raison) => ({ mode: MODE_POURCENT, unite, quantite, raison });
+  if (!quantiteActive) return pourcent("desactive");
   if (tache?.suivi_pourcent === true) return pourcent("force");
   if (tache?.hors_devis === true) return pourcent("hors_devis");
   if (String(ouvrage?.libelle ?? "").trim().toLowerCase() === DIVERS) return pourcent("divers");
@@ -172,8 +180,8 @@ export function sommesParTache(pointages) {
 // État complet d'une tâche (onglet Phases, carte de l'ouvrier, Validation).
 //   validee : somme des quantités validées (pointages) ; attente : somme des
 //   quantités déclarées dans les comptes rendus pas encore validés.
-export function etatSuivi(tache, ouvrage, { validee = 0, attente = 0 } = {}) {
-  const m = modeSuivi(tache, ouvrage);
+export function etatSuivi(tache, ouvrage, { validee = 0, attente = 0, quantiteActive = SUIVI_QUANTITE_ACTIF } = {}) {
+  const m = modeSuivi(tache, ouvrage, { quantiteActive });
   if (m.mode !== MODE_QUANTITE) return { ...m, allumee: false };
   const depart = pointDeDepart(tache, m.quantite);
   const cumul = Math.max(0, arrondi2(depart + (num(validee) ?? 0)));
