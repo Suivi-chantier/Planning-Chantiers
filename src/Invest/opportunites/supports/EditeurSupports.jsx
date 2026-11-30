@@ -27,6 +27,8 @@ import { controlerDiffusabilite, filigraneDe } from "./diffusabilite.js";
 import { rendreImprimable } from "./impression.js";
 import { construireHtmlFicheCommerciale } from "./ficheCommerciale.js";
 import { construireHtmlImageDiffusion } from "./imageDiffusion.js";
+import { genererImagePng, telechargerBlob, nomFichierImage, copierTexte } from "./imagePng.js";
+import { construireTextes, LONGUEUR_WHATSAPP_MAX } from "./textePublication.js";
 import { FICHE_HAUTEUR, IMAGE_LARGEUR, IMAGE_HAUTEUR, FICHE_LARGEUR } from "./commun.js";
 import { MENTION_PREVISIONNELLE } from "../../ficheClientInvestisseur.js";
 import { lireReglages, enregistrerPresentation } from "./reglagesSupabase.js";
@@ -92,6 +94,9 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
   const [enregistre, setEnregistre] = useState(conf);
   const [occupe, setOccupe] = useState(false);
   const [message, setMessage] = useState(null);
+  const [pngEnCours, setPngEnCours] = useState(false);
+  const [formatTexte, setFormatTexte] = useState("whatsapp");
+  const zoneTexte = useRef(null);
 
   useEffect(() => { let v = true; lireReglages(supabase).then((r) => { if (v) setReglages(r); }); return () => { v = false; }; }, []);
   const cles = photosSource.map((p) => p.chemin).join("|");
@@ -136,7 +141,7 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
       const nb = construireMemorandum(memo, opts).pages;
       return { html: construireHtmlMemorandum(memo, opts), largeur: FICHE_LARGEUR, hauteur: nb * (MEMO_HAUTEUR_PAGE + 18) + 48, imprimable: true, pages: nb, avertissements: construireMemorandum(memo, opts).avertissements };
     }
-    if (confPropre.format === "image") return { html: construireHtmlImageDiffusion(pub, { logoUrl }), largeur: IMAGE_LARGEUR, hauteur: IMAGE_HAUTEUR };
+    if (confPropre.format === "image") return { html: construireHtmlImageDiffusion(pub, { logoUrl, filigrane }), largeur: IMAGE_LARGEUR, hauteur: IMAGE_HAUTEUR };
     return null;
   }, [pub, memo, confPropre.format, logoUrl, opp.reference, filigrane]);
 
@@ -147,6 +152,26 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
     if (!win) { alert("Autorisez les pop-ups."); return; }
     win.document.write(rendreImprimable(rendu.html));
     win.document.close();
+  };
+
+  // « Télécharger l'image (PNG) » : 1080 × 1350 exactement, nom OPP-AAAA-NNNN-image.png.
+  const telechargerPng = async () => {
+    setPngEnCours(true); setMessage(null);
+    const r = await genererImagePng(pub, { logoUrl, filigrane });
+    setPngEnCours(false);
+    if (!r.ok) { setMessage({ ton: "erreur", texte: r.erreur }); return; }
+    telechargerBlob(r.blob, nomFichierImage(opp.reference));
+    setMessage(r.avertissements.length ? { ton: "erreur", texte: `Image téléchargée. ${r.avertissements.join(" ")}` } : { ton: "ok", texte: "Image téléchargée." });
+  };
+
+  // Texte de publication : mêmes données publiques que les autres supports.
+  const textes = useMemo(() => (confPropre.format === "texte" ? construireTextes(pub, { filigrane, reference: opp.reference }) : []), [pub, confPropre.format, filigrane, opp.reference]);
+  const texteActif = textes.find((t) => t.id === formatTexte) || textes[0] || null;
+  const copier = async () => {
+    if (!texteActif) return;
+    const r = await copierTexte(texteActif.texte, zoneTexte.current);
+    setMessage(r.ok ? { ton: "ok", texte: "Texte copié." }
+      : { ton: "erreur", texte: "La copie automatique est refusée par le navigateur : le texte est sélectionné, faites Ctrl+C (ou Cmd+C) pour le copier." });
   };
 
   const basculerIndicateur = (cle) => {
@@ -194,6 +219,8 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
         <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
           {message && <span role="status" style={{ fontSize: 12.5, color: message.ton === "ok" ? VERT : ROUGE }}>{message.texte}</span>}
           {rendu?.imprimable && <button className="inv-btn inv-btn-out" onClick={telechargerPdf} title={diffusion.diffusable ? "" : "Le PDF portera le filigrane « BROUILLON — non diffusable »"}>Télécharger en PDF</button>}
+          {confPropre.format === "image" && <button className="inv-btn inv-btn-out" disabled={pngEnCours} onClick={telechargerPng} title={diffusion.diffusable ? "" : "L'image portera le filigrane « BROUILLON — non diffusable »"}>{pngEnCours ? "Préparation de l'image…" : "Télécharger l'image (PNG)"}</button>}
+          {confPropre.format === "texte" && texteActif && <button className="inv-btn inv-btn-out" onClick={copier}>Copier</button>}
           {editable && <button className="inv-btn inv-btn-gold" disabled={occupe || !modifie} onClick={enregistrer}>{occupe ? "Enregistrement…" : modifie ? "Enregistrer" : "Enregistré"}</button>}
           <button className="inv-btn inv-btn-out" onClick={fermer}>Fermer</button>
         </div>
@@ -333,9 +360,24 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
           <div style={{ fontSize: 12, fontWeight: 800, color: T.textMuted, marginBottom: 8 }}>
             Aperçu en direct · données publiques seulement · {version && versionValidee(version) ? `version ${version.numero} validée` : "brouillon, non validé"}
           </div>
+          {confPropre.format === "texte" && texteActif && (
+            <div>
+              <div style={{ display: "flex", gap: 6, marginBottom: 8, flexWrap: "wrap" }}>
+                {textes.map((t) => (
+                  <button key={t.id} type="button" aria-pressed={texteActif.id === t.id} className={`inv-btn ${texteActif.id === t.id ? "inv-btn-gold" : "inv-btn-out"} inv-btn-sm`} onClick={() => setFormatTexte(t.id)}>{t.libelle}</button>
+                ))}
+              </div>
+              <textarea ref={zoneTexte} readOnly aria-label="Texte de publication" value={texteActif.texte} onFocus={(e) => e.target.select()}
+                style={{ width: "100%", minHeight: 420, boxSizing: "border-box", fontSize: 14, lineHeight: 1.5, padding: 12, borderRadius: 10, border: `1px solid ${T.border}`, background: T.surface || "#fff", color: T.text, resize: "vertical" }} />
+              <div style={{ fontSize: 12, marginTop: 6, color: texteActif.trop_long ? ORANGE : T.textMuted }}>
+                {texteActif.longueur} caractères{texteActif.id === "whatsapp" ? ` (limite conseillée : ${LONGUEUR_WHATSAPP_MAX})` : ""}. Données publiques seulement ; pas d'adresse.
+                {!diffusion.diffusable && " Le texte porte la mention « BROUILLON — non diffusable » : ne le diffusez pas avant validation."}
+              </div>
+            </div>
+          )}
           {rendu
             ? <CadreApercu key={confPropre.format} html={rendu.html} largeur={rendu.largeur} hauteurMin={rendu.hauteur} />
-            : <div style={{ border: `1px dashed ${T.border}`, borderRadius: 12, padding: 28, textAlign: "center", color: T.textMuted, fontSize: 14 }}>{aVenir}</div>}
+            : aVenir ? <div style={{ border: `1px dashed ${T.border}`, borderRadius: 12, padding: 28, textAlign: "center", color: T.textMuted, fontSize: 14 }}>{aVenir}</div> : null}
         </div>
       </div>
     </div>

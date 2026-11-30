@@ -168,7 +168,7 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
 | 10 | Éditeur, aperçu en direct, réglages admin des modèles ; photos figées dans la version validée | en ligne | auto | contrôle `verif-invest-opportunites-editeur` (33 contrôles, données fictives : liste blanche avec données pièges, mention obligatoire, indicateurs à confirmer non sélectionnables, photos figées, HTML sans donnée interdite) ; aperçu fiche A et image hors dépôt | #343 | |
 | 11 | Fiche une page et mémorandum (impression A4, variante C) | en ligne | auto | mémorandum de 4 à 6 pages ; aucune clé interdite ; filigrane brouillon ; règles de diffusabilité (contrôle `verif-invest-opportunites-memorandum`, 28 contrôles, données fictives) | #345 |
 | 12b | Décision de Matthieu du 30/11/2026 : fiches simplifiées (un bouton par usage : Fiche d'analyse, Fiche client, Commercialiser ce bien) et parcours guidé en six étapes dans l'opportunité | en ligne | auto | contrôle `verif-invest-opportunites-parcours` (données fictives) ; anciens boutons absents de la fiche bien ; aucun SQL | #347 |
-| 12 | Image 1080×1350 (variante A) et texte de publication | à faire | auto | PNG de 1080×1350 exactement | |
+| 12 | Image 1080×1350 (variante A) et texte de publication | en ligne | auto | PNG de 1080×1350 exactement (essai de rendu hors dépôt dans Chrome, données fictives) ; contrôle `verif-invest-opportunites-image-texte` (20 contrôles, données fictives) | #348 |
 | 13 | Registre des supports générés et des diffusions | à faire | auto | régénérer ne remplace pas l'ancien fichier | |
 | — | **Démonstration fin de phase 3** | à faire | arrêt | | |
 | 14 | Table des intérêts et fonction de rapprochement commune (e-mail, téléphone, nom ; prospects et clients) | à faire | auto | deux intérêts saisis dans des formats différents ne créent qu'une fiche | |
@@ -473,6 +473,18 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
   sans adresse), « Fiche investisseur 1 page » et « Fiche communauté sans
   adresse » ; le mémorandum remplace le dossier complet. Justification de la
   modification de fonctionnalités actuelles exigée par « Hors périmètre ».
+
+- **30/11/2026 — Tâche 12, décisions.** (1) html2canvas ajouté explicitement aux
+  dépendances (`^1.4.1`, version déjà installée avec html2pdf.js, aucune nouvelle
+  version), chargé à la demande. (2) Les photos sont converties en données locales
+  avant la capture ; si une photo ne peut pas être lue, l'image est produite sans
+  elle et l'écran le dit (jamais en silence). (3) Le texte de publication se
+  construit depuis `construireDonneesPubliques` (la référence est passée en
+  option) : le bloc « localisation » décoché masque aussi la ville dans le texte,
+  ce que le mémorandum ne fait pas par construction. (4) Un texte non diffusable
+  commence par « [BROUILLON — non diffusable] » (même règle que l'image). (5) Le
+  format « texte » n'est plus « à venir » : les deux contrôles de la tâche 10 et 11
+  qui attendaient ce message ont été adaptés.
 
 ## Comptes rendus
 
@@ -1170,3 +1182,32 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
   `verif-invest-opportunites-parcours` ; recherche textuelle : les libellés
   retirés n'existent plus dans `Biens.jsx`. Écran non essayé sur de vraies
   données.
+
+### Tâche 12 — 30/11/2026 — en ligne (#348)
+
+- **Ce qui change.** Dans « Préparer les supports » : (1) format « Image de
+  diffusion » : bouton « Télécharger l'image (PNG) », fichier
+  `OPP-AAAA-NNNN-image.png` de 1080 × 1350 exactement, polices et photos attendues
+  avant la capture, filigrane « BROUILLON — non diffusable » si le support n'est
+  pas diffusable (règle de la tâche 11). (2) Format « Texte de publication » : deux
+  versions (WhatsApp avec gras et 📍 📈 📞 seulement ; LinkedIn / e-mail en texte
+  brut) avec accroche, localisation, stratégie, chiffres clés choisis, trois
+  avantages, contact des réglages admin, référence et mention prévisionnelle
+  courte ; bouton « Copier » (si le navigateur refuse, le texte est sélectionné pour
+  une copie manuelle). Données publiques uniquement, pas d'IA.
+- **Droits / SQL.** Aucun SQL, `src/access.js` inchangé, mêmes rôles que l'éditeur.
+- **Vérifié (exemple issu des tests, données fictives).** Contrôle
+  `verif-invest-opportunites-image-texte` (20 contrôles : aucune donnée interdite,
+  mention présente, aucun « à confirmer » présenté comme un chiffre, WhatsApp sous
+  1 500 caractères, emojis limités, dimensions et filigrane de l'image). Essai
+  hors dépôt dans Chrome : capture de 1080 × 1350 avec polices, photo et filigrane.
+  Exemple de texte : `/private/tmp/claude-501/-Users-matthieufumoleau-Desktop-Profero-app/dca58f9b-9331-431f-a17c-ebdf12267ef2/scratchpad/exemple-texte-t12.txt`.
+  Écran non essayé sur de vraies données.
+- **Limites.** Photos du stockage (autre domaine) : lecture par le navigateur, qui
+  suppose que le stockage autorise la lecture depuis l'application ; sinon l'image
+  sort sans photo, avec un avertissement. Image non encore enregistrée dans un
+  registre (tâche 13).
+- **Fichiers.** `supports/textePublication.mjs` (+ façade), `imagePng.js`,
+  `imageDiffusion.mjs`, `presentation.mjs`, `EditeurSupports.jsx`, `package.json`
+  et verrou, `journalMaj.js`, script et workflow ; contrôles des tâches 10 et 11
+  adaptés.

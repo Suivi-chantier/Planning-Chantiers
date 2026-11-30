@@ -180,10 +180,10 @@ test("3c. blocs visibles : un bloc masqué disparaît des données publiques et 
   assert.deepEqual(BLOCS.map((b) => b.cle), ["financement", "lots", "risques", "localisation"]);
 });
 test("3d. formats : fiche, image et mémorandum ont un rendu, le texte annonce sa tâche", () => {
-  assert.deepEqual(FORMATS.map((f) => [f.id, f.rendu]), [["fiche", true], ["image", true], ["memorandum", true], ["texte", false]]);
+  assert.deepEqual(FORMATS.map((f) => [f.id, f.rendu]), [["fiche", true], ["image", true], ["memorandum", true], ["texte", true]]);
   assert.equal(messageFormatAVenir("fiche"), null);
   assert.equal(messageFormatAVenir("memorandum"), null);
-  assert.ok(/tâche 12/.test(messageFormatAVenir("texte")));
+  assert.equal(messageFormatAVenir("texte"), null);
   assert.equal(normaliserPresentation({ format: "inconnu" }, { opportunite: opp(), donnees: complet }).format, "fiche");
 });
 
