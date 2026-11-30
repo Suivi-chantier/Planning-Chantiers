@@ -4669,26 +4669,28 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
               <ModalField label="Avancement (%)">
                 {suiviQte(t, o).mode === MODE_QUANTITE && suiviQte(t, o).allumee ? (
                 <>
-                  <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                    <InputNombre min="0" max="100" valeur={suiviQte(t, o).avancement}
-                      entier onValeur={n => corrigerAvancementQte(o, t, n)} vide={0}
-                      title="Calculé depuis les quantités posées. Saisir un autre % corrige l'avancement : la différence est enregistrée comme correction hors comptes rendus."
-                      style={{ ...modalInp(T), flex: 1 }}/>
+                  <InputNombre min="0" max="100" valeur={suiviQte(t, o).avancement}
+                    entier onValeur={n => corrigerAvancementQte(o, t, n)} vide={0}
+                    title="Calculé depuis les quantités posées. Saisir un autre % corrige l'avancement : la différence est enregistrée comme correction hors comptes rendus."
+                    style={modalInp(T)}/>
+                  <div style={{ display: "flex", gap: 6, alignItems: "center", marginTop: 4, minWidth: 0 }}>
                     <span style={{ fontSize: FONT.xs.size, color: T.textMuted, whiteSpace: "nowrap" }}>réalisé le</span>
-                    {champDateAvancement(t, { padding: "8px 10px" })}
+                    {champDateAvancement(t, { minWidth: 0, flex: 1 })}
                   </div>
                   <div style={{ fontSize: FONT.xs.size, color: T.textMuted, marginTop: 4, fontStyle: "italic" }}>
                     {suiviQte(t, o).depart < 0 ? "Corrigé à la main (comptes rendus surestimés)" : "Calculé depuis les comptes rendus — modifiable"}
                   </div>
                 </>
                 ) : (
-                <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                <>
                   <InputNombre min="0" max="100" valeur={t.avancement ?? ""}
                     entier onValeur={n => majAvancementTache(o.id, t, n)} vide={0}
-                    placeholder="0" style={{ ...modalInp(T), flex: 1 }}/>
-                  <span style={{ fontSize: FONT.xs.size, color: T.textMuted, whiteSpace: "nowrap" }}>réalisé le</span>
-                  {champDateAvancement(t, { padding: "8px 10px" })}
-                </div>
+                    placeholder="0" style={modalInp(T)}/>
+                  <div style={{ display: "flex", gap: 6, alignItems: "center", marginTop: 4, minWidth: 0 }}>
+                    <span style={{ fontSize: FONT.xs.size, color: T.textMuted, whiteSpace: "nowrap" }}>réalisé le</span>
+                    {champDateAvancement(t, { minWidth: 0, flex: 1 })}
+                  </div>
+                </>
                 )}
               </ModalField>
             </div>
@@ -7182,7 +7184,7 @@ function RepartitionPourcentages({ ouvrage, nomOuvrage, onEnregistrer, onClose, 
 // ─── KPI Card (variante visuelle avec icône) ──────────────────────────────────
 // ─── Composants modale d'édition ───────────────────────────────────────────────
 const modalInp = (T) => ({
-  width: "100%", padding: "9px 12px", borderRadius: RADIUS.md,
+  width: "100%", boxSizing: "border-box", padding: "9px 12px", borderRadius: RADIUS.md,
   border: `1px solid ${T.border}`, background: T.fieldBg || T.card,
   color: T.text, fontSize: FONT.sm.size, fontFamily: "inherit", outline: "none",
 });

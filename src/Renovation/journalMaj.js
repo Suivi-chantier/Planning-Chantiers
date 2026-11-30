@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-11-30",
     type: "correctif",
+    titre: "Phasage : la case « Avancement (%) » de la fiche tâche est de nouveau cliquable",
+    pages: [{ id: "phasage-v2", label: "Phasage" }],
+    quoi: "Dans « Modifier la tâche », la case « Avancement (%) » était écrasée par la date « réalisé le » et recouverte par la case « Heures réelles » : on ne pouvait pas cliquer dedans pour corriger l'avancement.",
+    comment: "La case prend maintenant toute la largeur de sa colonne et la date « réalisé le » passe juste en dessous. Les cases de la fiche ne débordent plus les unes sur les autres.",
+  },
+  {
+    date: "2026-11-30",
+    type: "correctif",
     titre: "Rapprochement factures : un bon de commande ou un accusé de réception n'est plus proposé comme BL d'une facture",
     pages: [{ id: "rapprochement", label: "Rapprochement factures" }],
     quoi: "Un bon de commande ou un accusé de réception annonce un achat, ce n'est pas un coût : seuls ses BL et la facture comptent. L'appli pouvait pourtant encore le proposer pour un BL de la facture : quand 2 ou 3 BL faisaient ensemble le montant du bon (« bon regroupé »), quand un BL avait le même montant ou le même n° de commande, ou dans la recherche « BL saisi après la facture ». Une facture rapprochée ainsi aurait compté le bon de commande dans le coût, au lieu de ses BL. C'est corrigé : ces propositions ne visent plus que de vrais achats (BL, tickets).",
