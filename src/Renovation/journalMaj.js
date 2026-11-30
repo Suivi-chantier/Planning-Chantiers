@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-11-30",
     type: "nouveaute",
+    titre: "Invest : valider une opportunité, suivre son statut et détecter les changements du bien",
+    pages: [{ id: "opportunites", label: "Opportunités" }, { id: "biens", label: "Biens" }],
+    quoi: "Chaque opportunité a maintenant une fiche détail : statut et actions possibles, checklist de validation, postes à compléter (y compris la valeur de chaque lot en division), textes, journal. Seuls l'administrateur et la direction valident, et jamais la personne qui a préparé la version. Une version validée est figée et valable 30 jours. Si le prix, les travaux, les loyers, le financement ou la disponibilité du bien changent après la validation, l'opportunité passe « à actualiser » avec la liste des écarts en rouge, et aucune nouvelle diffusion n'est possible avant une nouvelle version validée.",
+    comment: "Invest → Opportunités (ou carte « Opportunités » d'une fiche bien) → cliquer une opportunité. La checklist contrôle les chiffres, les postes optionnels (0 accepté), les hypothèses de loyers, les risques et l'absence de donnée confidentielle dans les textes (adresse, téléphone, e-mail, agence, lien d'annonce) ; trois cases se cochent à la main : photos choisies, droits des photos, disponibilité vérifiée (valable moins de 7 jours). « Envoyer en validation », puis un admin ou la direction clique « Valider ». Quand le bien a changé, le bandeau rouge propose « Préparer une nouvelle version ». La vérification des changements se fait à l'ouverture de la fiche.",
+  },
+  {
+    date: "2026-11-30",
+    type: "nouveaute",
     titre: "Invest : créer une opportunité investisseur depuis la fiche d'un bien",
     pages: [{ id: "biens", label: "Biens" }, { id: "opportunites", label: "Opportunités" }],
     quoi: "Depuis la fiche d'un bien, le consultant transforme une simulation en opportunité investisseur. L'écran reprend les données du bien et de la simulation et indique pour chacune sa nature : réelle, estimée, calculée ou « à compléter ». Une donnée absente reste en rouge « à compléter », jamais remplacée par un zéro. Le consultant saisit seulement le titre commercial, l'accroche et le secteur public (ville ou quartier, jamais l'adresse, que l'écran refuse), et peut compléter les postes manquants : frais d'agence, prix avec ou sans frais d'agence, mobilier, vacance, assurance emprunteur, honoraires, raccordements. Un 0 saisi compte comme un vrai 0.",

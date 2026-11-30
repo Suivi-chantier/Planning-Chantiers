@@ -6,6 +6,7 @@ import React, { useEffect, useMemo, useState, useCallback } from "react";
 import { supabase } from "../../supabase";
 import { useIsMobile } from "../../hooks";
 import { Carte, Pastille, Vide, Discret, Chiffre, dateCourte, ROUGE, ORANGE, BLEU, VERT, GRIS } from "../crm/ui";
+import DetailOpportunite from "./DetailOpportunite";
 import {
   STATUTS, STRATEGIES, A_CONFIRMER, NON_DISPONIBLE, libelleStatut, libelleStrategie,
   ligneOpportunite, filtresVides, filtrerOpportunites, filtresActifs, trierOpportunites, villesDisponibles,
@@ -41,9 +42,9 @@ function Visuel({ T, ligne }) {
   );
 }
 
-function CarteOpportunite({ T, l }) {
+function CarteOpportunite({ T, l, onOuvrir }) {
   return (
-    <Carte T={T} style={{ padding: 0, overflow: "hidden", display: "flex", flexDirection: "column" }}>
+    <Carte T={T} style={{ padding: 0, overflow: "hidden", display: "flex", flexDirection: "column" }} onClick={() => onOuvrir(l.id)}>
       <Visuel T={T} ligne={l} />
       <div style={{ padding: "14px 16px 16px", display: "flex", flexDirection: "column", gap: 10 }}>
         <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "flex-start" }}>
@@ -79,7 +80,7 @@ const COLONNES = [
   ["majLe", "Mise à jour"], ["nbInteresses", "Intéressés"],
 ];
 
-function Tableau({ T, lignes, tri, onTri }) {
+function Tableau({ T, lignes, tri, onTri, onOuvrir }) {
   const th = { textAlign: "left", padding: "10px 12px", fontSize: 12, fontWeight: 800, color: T.textSub, whiteSpace: "nowrap", cursor: "pointer", userSelect: "none", borderBottom: `1px solid ${T.border}` };
   const td = { padding: "10px 12px", fontSize: 13.5, color: T.text, whiteSpace: "nowrap", borderBottom: `1px solid ${T.rowBorder}` };
   return (
@@ -94,7 +95,7 @@ function Tableau({ T, lignes, tri, onTri }) {
         </tr></thead>
         <tbody>
           {lignes.map((l) => (
-            <tr key={l.id}>
+            <tr key={l.id} style={{ cursor: "pointer" }} onClick={() => onOuvrir(l.id)}>
               <td style={{ ...td, fontWeight: 800, color: T.accent }}>{l.reference}</td>
               <td style={td}>{l.ville || NON_DISPONIBLE}</td>
               <td style={td}>{libelleStrategie(l.strategie)}</td>
@@ -113,7 +114,7 @@ function Tableau({ T, lignes, tri, onTri }) {
   );
 }
 
-export default function Opportunites({ T }) {
+export default function Opportunites({ T, profil }) {
   const mobile = useIsMobile();
   const [lignes, setLignes] = useState(null);
   const [erreur, setErreur] = useState("");
@@ -122,6 +123,7 @@ export default function Opportunites({ T }) {
   const [filtres, setFiltres] = useState(filtresVides);
   const [tri, setTri] = useState({ colonne: "majLe", sens: "desc" });
   const [filtresOuverts, setFiltresOuverts] = useState(false);
+  const [ouverte, setOuverte] = useState(null);
 
   const charger = useCallback(async () => {
     setErreur("");
@@ -228,10 +230,10 @@ export default function Opportunites({ T }) {
           {visibles.length === 0 ? (
             <Vide T={T} titre="Aucune opportunité ne correspond aux filtres" texte="Les chiffres « à confirmer » ne passent pas un filtre de budget ou de rentabilité." />
           ) : vue === "tableau" ? (
-            <Tableau T={T} lignes={visibles} tri={tri} onTri={surTri} />
+            <Tableau T={T} lignes={visibles} tri={tri} onTri={surTri} onOuvrir={setOuverte} />
           ) : (
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(290px, 1fr))", gap: 16 }}>
-              {visibles.map((l) => <CarteOpportunite key={l.id} T={T} l={l} />)}
+              {visibles.map((l) => <CarteOpportunite key={l.id} T={T} l={l} onOuvrir={setOuverte} />)}
             </div>
           )}
           <Discret T={T} style={{ marginTop: 14 }}>
@@ -239,6 +241,7 @@ export default function Opportunites({ T }) {
           </Discret>
         </>
       )}
+      {ouverte && <DetailOpportunite id={ouverte} profil={profil} T={T} onClose={() => setOuverte(null)} onChange={charger} />}
     </div>
   );
 }

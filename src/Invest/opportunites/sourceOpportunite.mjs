@@ -24,13 +24,17 @@
 //     entrees: { <cle>: { valeur, nature } },  // entrées du moteur de calcul
 //     resultat: <résultat de calculerOperation(entrees)>,
 //     indicateurs: { misEnAvant: [...], aConfirmer: [...], horsCalcul: [...] },
-//     manquants: [{ cle, libelle }]            // ce qui reste « à compléter »
+//     manquants: [{ cle, libelle }],           // ce qui reste « à compléter »
+//     // Ajouts de la tâche 8 (clés facultatives, le format reste 1) :
+//     valeurs_lots: [nombre | null],           // valeur de revente de chaque lot (division)
+//     source_champs: { ... }                   // relevé de la source (voir empreinte.mjs)
 //   }
 // Les chiffres de la liste (`chiffreVersion`) se lisent dans `resultat`.
 
 import {
   calculerOperation, entreesDepuisSimulation, indicateursParStrategie, LIBELLES, STRATEGIES,
 } from "../calcul/calculOpportunite.mjs";
+import { champsSource } from "./empreinte.mjs";
 
 export const FORMAT_DONNEES = 1;
 
@@ -149,6 +153,60 @@ export function saisiesVersEntrees(saisies = {}) {
   return e;
 }
 
+// ─── Valeur de revente par lot (division) ────────────────────────────────────
+// `valeursLots` : une valeur par lot ACTIF (type autre que « Sélectionner »),
+// dans l'ordre des lots. Vide ou absente : la valeur reste « à compléter ».
+const valeurLotSaisie = (v) => {
+  if (estVide(v)) return null;
+  const n = nombreSaisi(v);
+  return Number.isFinite(n) ? n : null;
+};
+
+function appliquerValeursLots(entrees, valeursLots) {
+  if (!Array.isArray(valeursLots) || !Array.isArray(entrees.lots?.valeur)) return entrees;
+  let j = -1;
+  const lots = entrees.lots.valeur.map((l) => {
+    if ((l?.type ?? "") === "Sélectionner") return l;
+    j++;
+    const n = valeurLotSaisie(valeursLots[j]);
+    return n === null ? l : { ...l, valeur: n };
+  });
+  return { ...entrees, lots: { ...entrees.lots, valeur: lots } };
+}
+
+/** Lots actifs d'une version : [{ rang, type, loyer, valeur }] (rang à partir de 1). */
+export function lotsActifsDeVersion(donnees) {
+  const lots = Array.isArray(donnees?.entrees?.lots?.valeur) ? donnees.entrees.lots.valeur : [];
+  return lots.filter((l) => (l?.type ?? "") !== "Sélectionner")
+    .map((l, i) => ({ rang: i + 1, type: l?.type ?? "", loyer: typeof l?.loyer === "number" ? l.loyer : null, valeur: typeof l?.valeur === "number" ? l.valeur : null }));
+}
+
+/** Saisies d'une version, au format attendu par `construireSource` (valeurs brutes). */
+export function saisiesBrutesDeVersion(donnees) {
+  const brut = {};
+  for (const [cle, c] of Object.entries(donnees?.saisies || {})) {
+    if (cle === "prixFAI") brut.prixFAI = c?.valeur === true ? "fai" : c?.valeur === false ? "net" : "";
+    else brut[cle] = c?.valeur;
+  }
+  return brut;
+}
+
+/**
+ * Complète une version brouillon SANS retoucher la source : ajoute des saisies
+ * (postes) et/ou des valeurs de lots, recalcule et renvoie les nouvelles
+ * `donnees`. Un champ vide dans `saisies` est ignoré ; un 0 saisi est un vrai 0.
+ */
+export function completerDonnees(donnees, { saisies = {}, valeursLots = null } = {}) {
+  const ajouts = saisiesVersEntrees(saisies);
+  const entrees = appliquerValeursLots({ ...(donnees.entrees || {}), ...ajouts }, valeursLots);
+  const resultat = calculerOperation(entrees);
+  const { vue, manquants } = manquantsDe(resultat, donnees.strategie, entrees);
+  const saisiesMaj = { ...(donnees.saisies || {}), ...Object.fromEntries(Object.entries(ajouts).map(([k, e]) => [k, { valeur: e.valeur, nature: e.nature }])) };
+  const suite = { ...donnees, saisies: saisiesMaj, entrees, resultat, indicateurs: vue, manquants };
+  if (Array.isArray(valeursLots)) suite.valeurs_lots = lotsActifsDeVersion(suite).map((l) => l.valeur);
+  return suite;
+}
+
 // ─── Récapitulatif et manquants ──────────────────────────────────────────────
 function libelleCle(cle) {
   const m = /^lots\[(\d+)\]\.(loyer|valeur)$/.exec(cle);
@@ -239,7 +297,7 @@ function recapitulatif({ entrees, saisiesEntrees, resultat, strategie, manquants
  * saisies du consultant (postes complémentaires). Sorties : le contenu de
  * `donnees` (format 1) et le récapitulatif affichable.
  */
-export function construireSource({ bien, simulation, strategie, saisies = {} } = {}) {
+export function construireSource({ bien, simulation, strategie, saisies = {}, valeursLots = null } = {}) {
   if (!STRATEGIES.includes(strategie)) throw new Error(`Stratégie inconnue : ${strategie}`);
   if (!simulation) throw new Error("Aucune simulation source");
   const sim = simulation.donnees || {};
@@ -247,7 +305,7 @@ export function construireSource({ bien, simulation, strategie, saisies = {} } =
 
   const entreesSim = entreesDepuisSimulation(sim);
   const saisiesEntrees = saisiesVersEntrees(saisies);
-  const entrees = { ...entreesSim, ...saisiesEntrees };
+  const entrees = appliquerValeursLots({ ...entreesSim, ...saisiesEntrees }, valeursLots);
   const resultat = calculerOperation(entrees);
   const { vue, ignores, manquants } = manquantsDe(resultat, strategie, entrees);
 
@@ -280,6 +338,8 @@ export function construireSource({ bien, simulation, strategie, saisies = {} } =
     resultat,
     indicateurs: vue,
     manquants,
+    ...(valeursLots ? { valeurs_lots: valeursLots.map(valeurLotSaisie) } : {}),
+    source_champs: champsSource(bien, simulation),
   };
 
   return {

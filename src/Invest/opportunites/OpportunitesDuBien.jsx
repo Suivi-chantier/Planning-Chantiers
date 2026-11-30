@@ -3,11 +3,14 @@
 // lien vers la page Opportunités. Lecture seule.
 import React, { useEffect, useState } from "react";
 import { supabase } from "../../supabase";
+import DetailOpportunite from "./DetailOpportunite";
 import { libelleStatut, libelleStrategie } from "./listeOpportunites.js";
 
-export default function OpportunitesDuBien({ bienId, T, rafraichir = 0, onOuvrirPage }) {
+export default function OpportunitesDuBien({ bienId, T, rafraichir = 0, onOuvrirPage, profil }) {
   const [liste, setListe] = useState(null);
   const [erreur, setErreur] = useState("");
+  const [ouverte, setOuverte] = useState(null);
+  const [maj, setMaj] = useState(0);
 
   useEffect(() => {
     let vivant = true;
@@ -19,7 +22,7 @@ export default function OpportunitesDuBien({ bienId, T, rafraichir = 0, onOuvrir
       setErreur(""); setListe(data || []);
     })();
     return () => { vivant = false; };
-  }, [bienId, rafraichir]);
+  }, [bienId, rafraichir, maj]);
 
   return (
     <div className="inv-card">
@@ -29,7 +32,7 @@ export default function OpportunitesDuBien({ bienId, T, rafraichir = 0, onOuvrir
         {erreur && <div style={{ fontSize: 13, color: "#dc2626" }}>Lecture impossible : {erreur}</div>}
         {liste && !erreur && liste.length === 0 && <div style={{ fontSize: 13, color: T.textMuted, fontStyle: "italic" }}>Aucune opportunité pour ce bien.</div>}
         {(liste || []).map((o) => (
-          <div key={o.id} style={{ padding: "9px 0", borderBottom: `1px solid ${T.border}` }}>
+          <div key={o.id} style={{ padding: "9px 0", borderBottom: `1px solid ${T.border}`, cursor: "pointer" }} onClick={() => setOuverte(o.id)}>
             <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
               <span style={{ fontWeight: 700, fontSize: 13, color: T.text }}>{o.reference}{o.titre ? ` · ${o.titre}` : ""}</span>
               <span style={{ fontSize: 11.5, fontWeight: 800, color: T.textSub }}>{libelleStatut(o.statut)}</span>
@@ -43,6 +46,7 @@ export default function OpportunitesDuBien({ bienId, T, rafraichir = 0, onOuvrir
           </button>
         )}
       </div>
+      {ouverte && <DetailOpportunite id={ouverte} profil={profil} T={T} onClose={() => setOuverte(null)} onChange={() => setMaj((n) => n + 1)} />}
     </div>
   );
 }
