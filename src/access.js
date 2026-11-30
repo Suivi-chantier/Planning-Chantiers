@@ -36,6 +36,10 @@ export const PAGES_RENOVATION = [
   { id: "capture-cmd",        label: "Saisie commande (mobile)"    },
   { id: "rapprochement",      label: "Rapprochement factures"      },
   { id: "encours-fournisseurs", label: "Encours fournisseurs"      },
+  // Rapprochement factures, tâche 15 : admin SEULEMENT (décision de François
+  // du 30/11/2026) — présent uniquement dans la liste par défaut d'admin, qui
+  // le reçoit par l'auto-grant de fin de loadAccessConfig.
+  { id: "bl-en-attente",      label: "BL en attente de facture"    },
   { id: "planning-commandes", label: "Planning commandes (5 sem.)" },
   { id: "equipe",             label: "Équipe"                      },
   { id: "qualite-cr",         label: "Qualité des comptes rendus"  },
@@ -112,6 +116,7 @@ export const ROLE_PAGES_DEFAULT_RENOVATION = {
     "capture-cmd",
     "rapprochement",
     "encours-fournisseurs",
+    "bl-en-attente",
     "planning-commandes",
     "equipe",
     "qualite-cr",

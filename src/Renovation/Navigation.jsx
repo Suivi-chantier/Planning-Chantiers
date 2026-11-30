@@ -4,7 +4,7 @@ import {
   LayoutDashboard, HardHat, Calendar, CalendarDays, ClipboardList, Package,
   Users, Ruler, ListChecks, BookOpen, BookMarked, Layers, IdCard, FileText, Settings,
   ChevronLeft, ChevronRight, Sun, Moon, LogOut, LayoutGrid, Menu, X, ShoppingCart,
-  Calculator, CheckCircle2, Camera, Receipt, Wallet,
+  Calculator, CheckCircle2, Camera, Receipt, Wallet, Hourglass,
   Pencil, Check, RotateCcw, GripVertical, Clock, ChartBar, Newspaper, Wrench, Building2, Lightbulb, Bell, NotebookPen,
   MessageSquare, ClipboardCheck, Smartphone, CalendarCheck, CalendarX, ShieldCheck,
 } from "lucide-react";
@@ -135,7 +135,7 @@ const ROLE_LABELS = { admin:"Administrateur", conducteur:"Conducteur de travaux"
 // ─── PAGES PAR RÔLE ───────────────────────────────────────────────────────────
 const ROLE_PAGES = {
   admin: [
-    "dashboard","chantiers","planning","bilan-semaine","alertes","retours-terrain","planning-mensuel","notes-todo","notes-ouvriers","commandes","capture-cmd","rapprochement","encours-fournisseurs","planning-commandes",
+    "dashboard","chantiers","planning","bilan-semaine","alertes","retours-terrain","planning-mensuel","notes-todo","notes-ouvriers","commandes","capture-cmd","rapprochement","encours-fournisseurs","bl-en-attente","planning-commandes",
     "equipe","qualite-cr","inventaire-equipes","validation","heures-salaries","plans","phasage-v2","operations","justificatifs-entreprise","bibliotheque","biblio-materiaux","suggestions-mat",
     "info-client","etats-financiers","guide-ouvrages","journal-maj","admin"
   ],
@@ -176,6 +176,7 @@ const ALL_NAV_ITEMS = [
   { id:"capture-cmd",      icon:Camera,          label:"Saisie",     longLabel:"Saisie commande (mobile)" },
   { id:"rapprochement",    icon:Receipt,         label:"Factures",   longLabel:"Rapprochement factures" },
   { id:"encours-fournisseurs", icon:Wallet,      label:"Encours",    longLabel:"Encours fournisseurs" },
+  { id:"bl-en-attente",    icon:Hourglass,       label:"BL attente", longLabel:"BL en attente de facture" },
   { id:"planning-commandes", icon:ShoppingCart,  label:"À passer",   longLabel:"Commandes à passer" },
   { id:"equipe",           icon:Users,           label:"Équipe",     longLabel:"Équipe"              },
   { id:"qualite-cr",       icon:ClipboardCheck,  label:"Qualité CR", longLabel:"Qualité des comptes rendus" },
@@ -401,6 +402,7 @@ const allNav = [
   { id:"capture-cmd",      icon:Camera,          label:"Saisie commande"  },
   { id:"rapprochement",    icon:Receipt,         label:"Rapprochement factures" },
   { id:"encours-fournisseurs", icon:Wallet,      label:"Encours fournisseurs" },
+  { id:"bl-en-attente",    icon:Hourglass,       label:"BL en attente de facture" },
   { id:"planning-commandes", icon:ShoppingCart,  label:"Commandes à passer" },
   { id:"equipe",           icon:Users,           label:"Équipe"           },
   { id:"qualite-cr",       icon:ClipboardCheck,  label:"Qualité des comptes rendus" },
