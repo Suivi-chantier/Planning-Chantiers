@@ -165,7 +165,7 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
 | — | **Démonstration fin de phase 2** | en cours : retour de Matthieu traité par la tâche 8c ; Matthieu a demandé le 30/11/2026 de lancer la tâche 9 | arrêt | | |
 | 9 | Photos retenues copiées dans le bucket `invest-opportunites` | en ligne (SQL appliqué par Matthieu le 30/11/2026 : bucket privé, 4 policies, restrictive ; migration `20261130190000` enregistrée) | auto + arrêt droits | contrôle `verif-invest-opportunites-photos` (bucket privé, policies, aucun accès client ni anonyme, règles de sélection ; données fictives) | #340 |
 | 10 | Éditeur, aperçu en direct, réglages admin des modèles ; photos figées dans la version validée | en ligne | auto | contrôle `verif-invest-opportunites-editeur` (33 contrôles, données fictives : liste blanche avec données pièges, mention obligatoire, indicateurs à confirmer non sélectionnables, photos figées, HTML sans donnée interdite) ; aperçu fiche A et image hors dépôt | #343 | |
-| 11 | Fiche une page et mémorandum (impression A4, variante C) | en cours (demande de fusion ouverte) | auto | mémorandum de 4 à 6 pages ; aucune clé interdite ; filigrane brouillon ; règles de diffusabilité (contrôle `verif-invest-opportunites-memorandum`, 28 contrôles, données fictives) | |
+| 11 | Fiche une page et mémorandum (impression A4, variante C) | en ligne | auto | mémorandum de 4 à 6 pages ; aucune clé interdite ; filigrane brouillon ; règles de diffusabilité (contrôle `verif-invest-opportunites-memorandum`, 28 contrôles, données fictives) | #345 |
 | 12 | Image 1080×1350 (variante A) et texte de publication | à faire | auto | PNG de 1080×1350 exactement | |
 | 13 | Registre des supports générés et des diffusions | à faire | auto | régénérer ne remplace pas l'ancien fichier | |
 | — | **Démonstration fin de phase 3** | à faire | arrêt | | |
@@ -1066,7 +1066,7 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
   `listeOpportunites.mjs`, `detailOpportunite.js`, `DetailOpportunite.jsx`,
   `Opportunites.jsx`, `PhotosOpportunite.jsx`, `journalMaj.js`, script et workflow.
 
-### Tâche 11 — 30/11/2026 — en cours (demande de fusion ouverte)
+### Tâche 11 — 30/11/2026 — en ligne (#345)
 
 - **Ce qui change.** Dans « Préparer les supports » : bouton « Télécharger en PDF »
   (fiche et mémorandum) : le document s'ouvre dans une fenêtre et l'impression se
