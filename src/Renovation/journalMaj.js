@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-11-30",
+    type: "amelioration",
+    titre: "Rapprochement factures : une commande livrée en plusieurs BL est proposée en regroupement, plus en « BL manquant »",
+    pages: [{ id: "rapprochement", label: "Rapprochement factures" }],
+    quoi: "Il arrive qu'un achat soit saisi en une seule fois sous son n° de commande (par exemple Rexel « 4900-000922180 »), alors que le fournisseur l'a livré en plusieurs BL. Sur la facture, chacun de ces BL ressortait « BL manquant », car aucun n'a le montant de la commande à lui seul. Désormais, quand plusieurs BL de la facture portent le n° de commande de cet achat et que leur somme est égale au montant saisi, l'appli propose de les regrouper sur cet achat. Rien n'est lié sans confirmation. Un bon de commande ou un accusé de réception n'est jamais proposé ainsi : ce n'est pas un coût, ce sont ses BL qui comptent.",
+    comment: "Rapprochement factures : les BL concernés portent le badge bleu « Regroupement proposé » au lieu de « BL manquant ». L'encadré indique le n° de commande, la liste des BL, leur somme et le montant saisi. Le bouton « Regrouper ces N BL sur cet achat » les passe tous en « Apparié » (mention « regroupés via n° de commande ») ; le lien « Défaire ce regroupement » revient en arrière avant l'enregistrement. À la validation comptable, l'appli vérifie que la somme des BL regroupés est bien égale au montant de l'achat ; l'écart éventuel (dans la tolérance) n'est compté qu'une fois. Si la somme ne tombe pas juste, rien n'est proposé : les BL restent « BL manquant » avec leurs propositions habituelles.",
+  },
+  {
+    date: "2026-11-30",
     type: "nouveaute",
     titre: "Bons de commande livrés par leurs BL : rattachement proposé, reste à livrer, reliquat reconnu sur la facture",
     pages: [{ id: "capture-cmd", label: "Saisie commande" }, { id: "rapprochement", label: "Rapprochement factures" }],

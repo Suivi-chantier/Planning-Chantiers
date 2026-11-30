@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { normaliserNumero, rapprocherFacture, verifierTotalFacture, statutLiaisonBl, appliquerRegleMontantBl,
-  normaliserCommandeRexel, cleCommande, estNumeroCommande } from "../src/Renovation/rapprochementFactures.mjs";
+  normaliserCommandeRexel, cleCommande, estNumeroCommande, regroupementCommandePropose, ecartLiaisonBl } from "../src/Renovation/rapprochementFactures.mjs";
 
 test("normalisation conservative et configurable", () => {
   assert.equal(normaliserNumero(" 000383104 "), "383104");
@@ -308,4 +308,89 @@ test("n° de facture en dernier recours (Rexel, Partedis) : montant égal exigé
   const ko = rapprocherFacture({ ...base, livraisons: [{ bl_numero: "12196097/ 571678", facture_numero: "9302111", montant_ht: 52.61 }], documents: [doc(48)] });
   assert.equal(ko.rapprochements[0].document, null);
   assert.deepEqual(ko.rapprochements[0].propositions.map(p => p.mode), ["numero_facture"]);
+});
+
+// ── Tâche 11 : commande saisie sous son n° de commande, livrée en plusieurs BL
+// (cahier §6 cas 1.2). Exemples issus des tests, données fictives.
+const REXEL = { prefixes: ["CL-4900-", "CL-4903-"], retirerAgence: true };
+const cinqBl = [
+  { bl_numero: "CL-4900-700000001-01", commande_numero: "4900000900001", montant_ht: 100.00 },
+  { bl_numero: "CL-4900-700000001-02", commande_numero: "4900000900001", montant_ht: 200.50 },
+  { bl_numero: "CL-4900-700000001-03", commande_numero: "4900000900001", montant_ht: 50.25 },
+  { bl_numero: "CL-4900-700000002-01", commande_numero: "4900000900001", montant_ht: 10.00 },
+  { bl_numero: "000390001", commande_numero: "4900000900001", montant_ht: 39.25 },
+];
+const achatCommande = (extra = {}) => ({ id: "cmd", fournisseur_id: "R", doc_type: "bl", doc_numero: "4900-000900001",
+  montant_ht: 400.00, date_doc: "2026-10-01", statut_facturation: "en_attente_facture", ...extra });
+
+test("multi-BL : 5 BL du même n° de commande, somme = achat saisi → regroupement proposé, rien de lié", () => {
+  const r = rapprocherFacture({ fournisseurId: "R", dateFacture: "2026-10-31", regles: REXEL, livraisons: cinqBl, documents: [achatCommande()] });
+  assert.ok(r.rapprochements.every(x => x.document === null && x.confirmationRequise));
+  for (const x of r.rapprochements) {
+    const p = regroupementCommandePropose(x);
+    assert.equal(p.document.id, "cmd");
+    assert.deepEqual(p.indices, [0, 1, 2, 3, 4]);
+    assert.equal(p.sommeCentimes, 40000);
+    assert.equal(p.montantCentimes, 40000);
+    // Une seule proposition pour ce document (la proposition simple est remplacée).
+    assert.equal(x.propositions.filter(q => q.document.id === "cmd").length, 1);
+  }
+});
+
+test("multi-BL : une fois confirmé, les 5 BL sont « Apparié » ensemble et l'écart n'est compté qu'une fois", () => {
+  const lies = cinqBl.map(b => ({ ...b, commande_id: "cmd", commandeMontant: 400.00 }));
+  assert.ok(lies.every(b => statutLiaisonBl(b, lies) === "rapproche"));
+  assert.deepEqual(lies.map(b => ecartLiaisonBl(b, lies)), [0, 0, 0, 0, 0]);
+  const tolere = lies.map((b, i) => i === 4 ? { ...b, montant_ht: 39.28 } : b); // +0,03 € (tolérance 0,05)
+  assert.ok(tolere.every(b => statutLiaisonBl(b, tolere) === "rapproche"));
+  assert.deepEqual(tolere.map(b => ecartLiaisonBl(b, tolere)), [0.03, 0, 0, 0, 0]);
+  // BL seul : écart = BL − achat, comme avant.
+  assert.equal(ecartLiaisonBl({ commande_id: "a", montant_ht: 100.12, commandeMontant: 100 }), 0.12);
+  assert.equal(ecartLiaisonBl({ commande_id: null, montant_ht: 10 }), null);
+});
+
+test("multi-BL : un bon de commande ou un accusé de réception n'est jamais proposé en regroupement", () => {
+  for (const doc_type of ["bon_commande", "accuse_reception"]) {
+    const r = rapprocherFacture({ fournisseurId: "R", dateFacture: "2026-10-31", regles: REXEL, livraisons: cinqBl, documents: [achatCommande({ doc_type })] });
+    assert.ok(r.rapprochements.every(x => regroupementCommandePropose(x) === null));
+  }
+});
+
+test("multi-BL : somme différente → pas de regroupement ; un seul sous-ensemble juste → proposé ; plusieurs → rien", () => {
+  const pasEgal = rapprocherFacture({ fournisseurId: "R", dateFacture: "2026-10-31", regles: REXEL, livraisons: cinqBl, documents: [achatCommande({ montant_ht: 999 })] });
+  assert.ok(pasEgal.rapprochements.every(x => regroupementCommandePropose(x) === null));
+  // Les 3 premiers BL = 350,75 € : seul sous-ensemble possible.
+  const sous = rapprocherFacture({ fournisseurId: "R", dateFacture: "2026-10-31", regles: REXEL, livraisons: cinqBl, documents: [achatCommande({ montant_ht: 350.75 })] });
+  assert.deepEqual(regroupementCommandePropose(sous.rapprochements[0]).indices, [0, 1, 2]);
+  assert.equal(regroupementCommandePropose(sous.rapprochements[3]), null);
+  // Trois BL de 10 € pour un achat de 20 € : trois paires possibles → ambigu, rien.
+  const amb = rapprocherFacture({ fournisseurId: "R", dateFacture: "2026-10-31", regles: REXEL,
+    livraisons: [10, 10, 10].map((m, i) => ({ bl_numero: `B${i}`, commande_numero: "4900000900001", montant_ht: m })),
+    documents: [achatCommande({ montant_ht: 20 })] });
+  assert.ok(amb.rapprochements.every(x => regroupementCommandePropose(x) === null));
+});
+
+test("multi-BL : règle de la tâche 2 inchangée (un BL = montant saisi → apparié via n° de commande)", () => {
+  const r = rapprocherFacture({ fournisseurId: "R", dateFacture: "2026-10-31", regles: REXEL,
+    livraisons: [{ bl_numero: "000390001", commande_numero: "4900000900001", montant_ht: 400 }], documents: [achatCommande()] });
+  assert.equal(r.rapprochements[0].document.id, "cmd");
+  assert.equal(r.rapprochements[0].mode, "commande");
+});
+
+test("multi-BL : BL d'une autre commande ou sans n° de commande jamais ajoutés au groupe", () => {
+  const livraisons = [...cinqBl.slice(0, 2),
+    { bl_numero: "X1", commande_numero: "4900000900002", montant_ht: 99.5 },
+    { bl_numero: "X2", montant_ht: 99.5 }];
+  const r = rapprocherFacture({ fournisseurId: "R", dateFacture: "2026-10-31", regles: REXEL, livraisons,
+    documents: [achatCommande({ montant_ht: 300.50 })] });
+  assert.deepEqual(regroupementCommandePropose(r.rapprochements[0]).indices, [0, 1]);
+  assert.equal(regroupementCommandePropose(r.rapprochements[2]), null);
+  assert.equal(regroupementCommandePropose(r.rapprochements[3]), null);
+});
+
+test("multi-BL : n° de commande rangé dans numero_commande_fournisseur (accusé complété), autre fournisseur", () => {
+  const r = rapprocherFacture({ fournisseurId: "P", dateFacture: "2026-10-31",
+    livraisons: [{ bl_numero: "121", commande_numero: "18046692", montant_ht: 30 }, { bl_numero: "122", commande_numero: "18046692", montant_ht: 12.5 }],
+    documents: [{ id: "d", fournisseur_id: "P", doc_type: "bl", doc_numero: "", numero_commande_fournisseur: "18046692", montant_ht: 42.5, statut_facturation: "en_attente_facture" }] });
+  assert.deepEqual(regroupementCommandePropose(r.rapprochements[1]).bls, ["121", "122"]);
 });
