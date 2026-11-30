@@ -36,6 +36,7 @@ import ControleJournalAvancement from "./ControleJournalAvancement.jsx";
 // Échéancier de facturation client (bloc Facturation de la fiche chantier +
 // étapes de facturation de la frise du cycle de vie, phase Travaux).
 import { ECHEANCIER_DEFAUT, normaliserEcheancier, controleEcheancier } from "./facturationClient";
+import { CONSIGNES_LONGUEUR_MAX } from "../../supabase/functions/analyse-facture/consignes.js";
 
 // ─── APPEL EDGE FUNCTION ──────────────────────────────────────────────────────
 const callEdgeFunction = async (fnName, payload) => {
@@ -1156,7 +1157,7 @@ function OngletFournisseurs({ T, acc }) {
   const [fournisseurs, setFournisseurs] = useState([]);
   const [loading, setLoading]           = useState(true);
   const [editId, setEditId]             = useState(null);
-  const [draft, setDraft]               = useState({ nom: "", email: "", mail_type: MAIL_TYPE_DEFAUT, mode_paiement: "" });
+  const [draft, setDraft]               = useState({ nom: "", email: "", mail_type: MAIL_TYPE_DEFAUT, mode_paiement: "", consignes_lecture: "" });
   const [showForm, setShowForm]         = useState(false);
   const [toDelete, setToDelete]         = useState(null);
   const [succes, setSucces]             = useState("");
@@ -1237,12 +1238,12 @@ function OngletFournisseurs({ T, acc }) {
     setNormRunning(false);
   };
 
-  const resetDraft = () => setDraft({ nom: "", email: "", mail_type: MAIL_TYPE_DEFAUT, mode_paiement: "" });
+  const resetDraft = () => setDraft({ nom: "", email: "", mail_type: MAIL_TYPE_DEFAUT, mode_paiement: "", consignes_lecture: "" });
 
   const ouvrirForm = (f = null) => {
     if (f) {
       setEditId(f.id);
-      setDraft({ nom: f.nom || "", email: f.email || "", mail_type: f.mail_type || MAIL_TYPE_DEFAUT, mode_paiement: f.mode_paiement || "" });
+      setDraft({ nom: f.nom || "", email: f.email || "", mail_type: f.mail_type || MAIL_TYPE_DEFAUT, mode_paiement: f.mode_paiement || "", consignes_lecture: f.consignes_lecture || "" });
     } else {
       setEditId(null);
       resetDraft();
@@ -1264,6 +1265,7 @@ function OngletFournisseurs({ T, acc }) {
       email:         draft.email?.trim() || null,
       mail_type:     draft.mail_type?.trim() || null,
       mode_paiement: draft.mode_paiement || null,
+      consignes_lecture: draft.consignes_lecture?.trim() || null,
     };
     let err;
     if (editId) {
@@ -1413,7 +1415,7 @@ function OngletFournisseurs({ T, acc }) {
               style={{ width:"100%", resize:"vertical", fontFamily:"inherit", lineHeight:1.5 }}/>
           </div>
 
-          <div style={{ display:"flex", alignItems:"flex-start", gap:8, padding:"10px 12px", background:T.surface, border:`1px solid ${T.border}`, borderRadius:RADIUS.md, marginBottom:16 }}>
+          <div style={{ display:"flex", alignItems:"flex-start", gap:8, padding:"10px 12px", background:T.surface, border:`1px solid ${T.border}`, borderRadius:RADIUS.md, marginBottom:12 }}>
             <Icon as={Info} size={12} color={T.textMuted} style={{marginTop:2, flexShrink:0}}/>
             <div style={{ flex:1, fontSize:FONT.xs.size+1, color:T.textMuted, lineHeight:1.6 }}>
               Variables disponibles (cliquer pour insérer)&nbsp;:&nbsp;
@@ -1424,6 +1426,17 @@ function OngletFournisseurs({ T, acc }) {
                   border:`1px solid ${acc.accent}33`, cursor:"pointer",
                 }}>{v}</button>
               ))}
+            </div>
+          </div>
+
+          <div style={{ marginBottom:16 }}>
+            <label style={{ fontSize:11, fontWeight:700, letterSpacing:1.5, textTransform:"uppercase", color:T.textSub, display:"block", marginBottom:6 }}>Consignes de lecture des factures</label>
+            <textarea className="ti" value={draft.consignes_lecture} maxLength={CONSIGNES_LONGUEUR_MAX}
+              onChange={e=>setDraft(p=>({...p,consignes_lecture:e.target.value}))}
+              rows={6} placeholder="Où lire le n° de BL, le n° de commande, la référence chantier, le montant de chaque BL, les frais…"
+              style={{ width:"100%", resize:"vertical", fontFamily:"inherit", lineHeight:1.5 }}/>
+            <div style={{ fontSize:FONT.xs.size+1, color:T.textMuted, marginTop:6, lineHeight:1.5 }}>
+              Données à l'IA quand ce fournisseur est déjà connu avant la lecture d'une facture (choisi à la main dans Rapprochement factures, ou lecture d'un seul BL sur sa facture). Vide : la facture est lue avec les règles générales. {(draft.consignes_lecture || "").length} / {CONSIGNES_LONGUEUR_MAX} caractères.
             </div>
           </div>
 
