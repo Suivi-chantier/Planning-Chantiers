@@ -30,8 +30,14 @@
 //    70 / 85 m² ».
 //
 // 4. Une quantité VALIDÉE est toujours ≥ 0 (cadences propres) : une erreur
-//    se corrige par « Corriger » sur le rapport fautif, ou par « Déjà posé
-//    hors comptes rendus » (le point de départ) dans Phasage V2.
+//    se corrige par « Corriger » sur le rapport fautif, ou par la
+//    « Correction hors comptes rendus » (le point de départ) dans Phasage V2.
+//    Depuis le 30/11/2026, ce point de départ peut être NÉGATIF : il retire
+//    du cumul une quantité trop déclarée dans les comptes rendus, sans toucher
+//    aux pointages (les cadences restent celles validées). Le conducteur peut
+//    aussi saisir directement l'avancement réel : le point de départ est alors
+//    recalculé (avancement × quantité − validé, repriseCorrigee) et les
+//    comptes rendus suivants continuent de s'ajouter. Le cumul reste ≥ 0.
 // ─────────────────────────────────────────────────────────────────────────────
 
 export const MODE_QUANTITE = "quantite";
@@ -89,7 +95,7 @@ export const estTerminee = (tache) => !!tache?.quantite_terminee;
 // Point de départ : figé s'il existe, sinon provisoire (avancement × quantité).
 export function pointDeDepart(tache, quantite) {
   const r = num(tache?.quantite_reprise);
-  if (r != null) return Math.max(0, r);
+  if (r != null) return arrondi2(r);   // figé — négatif = correction à la baisse
   const av = Math.max(0, Math.min(100, num(tache?.avancement) ?? 0));
   return arrondi2((av / 100) * (num(quantite) ?? 0));
 }
@@ -106,6 +112,18 @@ export const resteAPoser = (quantite, total) => Math.max(0, arrondi2((num(quanti
 
 // Quantité validée : jamais négative, arrondie au centième.
 export const quantiteValide = (v) => Math.max(0, arrondi2(num(v) ?? 0));
+
+// Point de départ saisi à la main (Phasage V2) : peut être négatif, arrondi
+// au centième.
+export const quantiteReprise = (v) => arrondi2(num(v) ?? 0);
+
+// Correction de l'avancement d'une tâche allumée : le point de départ qui
+// donne exactement cet avancement compte tenu des quantités déjà validées.
+//   avancement 60 %, quantité 176,4, validé 176,4 → −70,56
+export function repriseCorrigee({ avancement, quantite, validee }) {
+  const av = Math.max(0, Math.min(100, num(avancement) ?? 0));
+  return arrondi2((av / 100) * (num(quantite) ?? 0) - (num(validee) ?? 0));
+}
 
 // « 51 », « 51,5 », « 12,25 »
 export function fmtQuantite(n) {
@@ -158,7 +176,7 @@ export function etatSuivi(tache, ouvrage, { validee = 0, attente = 0 } = {}) {
   const m = modeSuivi(tache, ouvrage);
   if (m.mode !== MODE_QUANTITE) return { ...m, allumee: false };
   const depart = pointDeDepart(tache, m.quantite);
-  const cumul = arrondi2(depart + (num(validee) ?? 0));
+  const cumul = Math.max(0, arrondi2(depart + (num(validee) ?? 0)));
   const terminee = estTerminee(tache);
   return {
     ...m,

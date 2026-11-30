@@ -33,10 +33,26 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-11-30",
     type: "correctif",
+    titre: "Phasage : la case « Avancement (%) » de la fiche tâche est de nouveau cliquable",
+    pages: [{ id: "phasage-v2", label: "Phasage" }],
+    quoi: "Dans « Modifier la tâche », la case « Avancement (%) » était écrasée par la date « réalisé le » et recouverte par la case « Heures réelles » : on ne pouvait pas cliquer dedans pour corriger l'avancement.",
+    comment: "La case prend maintenant toute la largeur de sa colonne et la date « réalisé le » passe juste en dessous. Les cases de la fiche ne débordent plus les unes sur les autres.",
+  },
+  {
+    date: "2026-11-30",
+    type: "correctif",
     titre: "Rapprochement factures : un bon de commande ou un accusé de réception n'est plus proposé comme BL d'une facture",
     pages: [{ id: "rapprochement", label: "Rapprochement factures" }],
     quoi: "Un bon de commande ou un accusé de réception annonce un achat, ce n'est pas un coût : seuls ses BL et la facture comptent. L'appli pouvait pourtant encore le proposer pour un BL de la facture : quand 2 ou 3 BL faisaient ensemble le montant du bon (« bon regroupé »), quand un BL avait le même montant ou le même n° de commande, ou dans la recherche « BL saisi après la facture ». Une facture rapprochée ainsi aurait compté le bon de commande dans le coût, au lieu de ses BL. C'est corrigé : ces propositions ne visent plus que de vrais achats (BL, tickets).",
     comment: "Rien à faire. Sur une facture, la liste « Correspondances possibles » et la recherche d'un BL saisi après la facture ne montrent plus de bon de commande ni d'accusé de réception. Un BL qui livre le reste d'une commande ouverte est toujours proposé comme « reliquat de la commande X ». Seule exception : un document enregistré par erreur comme bon de commande mais qui porte exactement le n° du BL est encore retrouvé, car c'est en réalité ce BL.",
+  },
+  {
+    date: "2026-11-30",
+    type: "amelioration",
+    titre: "Phasage : corriger l'avancement d'une tâche en m² quand les comptes rendus en ont trop déclaré",
+    pages: [{ id: "phasage-v2", label: "Phasage" }],
+    quoi: "Sur une tâche suivie en quantité (m², ml, m³, U), l'avancement était calculé uniquement à partir des quantités validées dans les comptes rendus et ne pouvait plus être modifié. Si les ouvriers avaient déclaré trop (par exemple 176,4 m² posés alors que la tâche n'est faite qu'à moitié), la tâche restait bloquée à 100 %. On peut maintenant remettre l'avancement réel.",
+    comment: "Dans « Modifier la tâche », le champ « Avancement (%) » est de nouveau modifiable : saisir le vrai % (par exemple 60). La différence est enregistrée comme « Correction hors comptes rendus », qui peut maintenant être négative (quantité trop déclarée à retirer). Les comptes rendus déjà validés ne sont pas modifiés (les cadences des ouvriers restent celles validées), et les prochains comptes rendus continuent de s'ajouter à partir de l'avancement corrigé. Saisir 100 % marque la tâche terminée ; un % plus bas retire la marque « terminée ».",
   },
   {
     date: "2026-11-30",

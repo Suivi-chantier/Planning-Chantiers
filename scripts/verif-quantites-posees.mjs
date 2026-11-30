@@ -26,7 +26,7 @@ import { join } from "node:path";
 import {
   MODE_QUANTITE, MODE_POURCENT, normaliserUnite, quantitePrevue, modeSuivi, pointDeDepart, avancementQuantite,
   conversionPourcent, quantiteValide, ecartTerminee, etatSuivi, fmtQuantite, libelleQuantite, sommesParTache,
-  avancementRecalcule,
+  avancementRecalcule, repriseCorrigee, quantiteReprise,
 } from "../src/Renovation/suiviQuantite.mjs";
 import {
   suiviDepuisInfo, changerQuantiteJour, appliquerChoixSuivi, apresMinutesSuivi, totalAvecJour, problemesLigne,
@@ -74,6 +74,22 @@ eq(sommesParTache([{ tache_id: "a", quantite_validee: 2 }, { tache_id: "a", quan
   "sommes par tâche (nulles ignorées)");
 eq(avancementRecalcule({ quantite_reprise: 10, quantite: 50 }, O("m²", 85), 15), 50, "Phasage V2 : tâche allumée, quantité changée → recalcul (25 / 50)");
 eq(avancementRecalcule({ avancement: 30 }, O("m²", 85), 0), null, "Phasage V2 : tâche pas allumée → l'avancement reste saisi en %");
+
+// Correction d'un avancement surestimé par les comptes rendus (30/11/2026).
+// Exemple issu des tests, données fictives.
+eq(repriseCorrigee({ avancement: 60, quantite: 176.4, validee: 176.4 }), -70.56, "correction : 60 % de 176,4 − 176,4 validés = −70,56");
+eq(pointDeDepart({ avancement: 100, quantite_reprise: -70.56 }, 176.4), -70.56, "point de départ négatif conservé");
+{
+  const s = etatSuivi({ quantite_reprise: -70.56 }, O("m²", 176.4), { validee: 176.4 });
+  eq([s.allumee, s.cumul, s.avancement], [true, 105.84, 60], "tâche corrigée : cumul 105,84 → 60 %");
+  const s2 = etatSuivi({ quantite_reprise: -70.56 }, O("m²", 176.4), { validee: 194.04 });
+  eq(s2.avancement, 70, "compte rendu suivant (+17,64) : s'ajoute à la correction → 70 %");
+  const s3 = etatSuivi({ quantite_reprise: -200 }, O("m²", 176.4), { validee: 10 });
+  eq([s3.cumul, s3.avancement], [0, 0], "cumul jamais négatif");
+}
+eq([quantiteReprise("-12,5"), quantiteReprise(""), quantiteReprise(3.456)], [-12.5, 0, 3.46], "correction saisie : négatif accepté, au centième");
+eq(avancementRecalcule({ quantite_reprise: repriseCorrigee({ avancement: 45, quantite: 85, validee: 80 }) }, O("m²", 85), 80), 45,
+  "Phasage V2 : avancement corrigé à 45 % → recalcul rend 45 %");
 
 // ── 3. Carte de l'ouvrier ───────────────────────────────────────────────────
 const INFO = (extra = {}) => ({
