@@ -162,7 +162,7 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
 | 8 | Transitions, checklist, validation (admin, direction, pas le préparateur), empreinte et écarts | en ligne (SQL appliqué par Matthieu, trigger vérifié) | auto + arrêt droits | contrôle `verif-invest-opportunites-validation` (28 contrôles, données fictives) ; modifier les travaux fait passer en « à actualiser » | #338 |
 | 8b | Décision de Matthieu du 30/11/2026 : un admin peut valider sa propre version (confirmation à l'écran + événement `validation_par_preparateur`) ; direction toujours soumise à la règle | en ligne (SQL appliqué par Matthieu, fonction vérifiée sans SECURITY DEFINER, règle présente) | auto + arrêt droits | contrôle `verif-invest-opportunites-validation` étendu (admin préparateur OK ; direction, commercial, conseiller refusés) | #339 |
 | — | **Démonstration fin de phase 2** | non faite, phase 3 lancée à la demande de Matthieu (30/11/2026) | arrêt | Matthieu a demandé de lancer la phase 3 sans retour de démonstration | |
-| 9 | Photos retenues copiées dans le bucket `invest-opportunites` | en attente de Matthieu (SQL de stockage à appliquer, PR non fusionnée, **arrêt obligatoire : policies de stockage**) | auto + arrêt droits | contrôle `verif-invest-opportunites-photos` (bucket privé, policies, aucun accès client ni anonyme, règles de sélection ; données fictives) | à renseigner |
+| 9 | Photos retenues copiées dans le bucket `invest-opportunites` | en attente de Matthieu (SQL de stockage à appliquer, PR non fusionnée, **arrêt obligatoire : policies de stockage**) | auto + arrêt droits | contrôle `verif-invest-opportunites-photos` (bucket privé, policies, aucun accès client ni anonyme, règles de sélection ; données fictives) | #340 |
 | 10 | Éditeur, aperçu en direct, réglages admin des modèles | à faire | auto | | |
 | 11 | Fiche une page et mémorandum (impression A4, variante C) | à faire | auto | mémorandum de 4 à 6 pages ; aucune clé interdite | |
 | 12 | Image 1080×1350 (variante A) et texte de publication | à faire | auto | PNG de 1080×1350 exactement | |
@@ -899,7 +899,7 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
   vérification : fonction sans SECURITY DEFINER, règle présente ; migration
   `20261130180000` enregistrée.
 
-### Tâche 9 — 30/11/2026 — en attente de Matthieu (SQL de stockage à appliquer, PR non fusionnée)
+### Tâche 9 — 30/11/2026 — en attente de Matthieu (#340, SQL de stockage à appliquer, PR non fusionnée)
 
 - **Ce qui change pour les utilisateurs.** Dans la fiche d'une opportunité, une
   section « Photos » : choisir parmi les photos et plans du bien (dossier
