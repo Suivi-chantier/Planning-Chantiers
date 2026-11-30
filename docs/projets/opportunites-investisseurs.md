@@ -150,7 +150,7 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
 | 1 | Schéma d'origine décrit dans une migration (`invest_biens`, `invest_propositions`, `invest_prospects`, `invest_clients`), par introspection | en ligne | auto (description sans effet en base) | fichier dans `sql/` (voir journal) ; tables créées sur PGlite ; `verif` vert | #324 |
-| 2 | `calculOperation.mjs` extrait du Simulateur à l'identique ; Simulateur branché dessus | à faire | auto | tableau avant / après sur tous les vrais biens : 0 € d'écart | |
+| 2 | `calculOperation.mjs` extrait du Simulateur à l'identique ; Simulateur branché dessus | en ligne | auto | tableau avant / après sur tous les vrais biens : 0 € d'écart (225 simulations, 92 biens) | #327 |
 | 3 | Compléments du moteur : frais d'agence (FAI / net vendeur), mobilier, vacance, assurance emprunteur, achat-revente, division ; nature de chaque donnée | à faire | auto | tests des formules ; « donnée absente = non évaluable » ; écarts expliqués ligne par ligne | |
 | 4 | Correctifs : `cout_total` non écrasé, fiche client sans prix négocié ni travaux, normalisation du téléphone | à faire | auto, avec tableau avant / après | tableau avant / après ; test du téléphone sur plusieurs formats | |
 | — | **Démonstration fin de phase 1b** | à faire | arrêt | | |
@@ -199,6 +199,15 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
   enregistrer en production, et aucun besoin de la CLI Supabase. La preuve de
   réussite « migration enregistrée » de la tâche 1 est remplacée par « fichier
   dans `sql/`, vérifié sur PGlite ».
+
+- **30/11/2026** — Tâche 2 : l'export réel des simulations (92 biens, requête
+  en lecture seule lancée par Matthieu, fichier gardé hors du dépôt) a été
+  fourni pendant la tâche ; la preuve avant / après a donc été faite en local
+  avant fusion (exception à « pas de script local » : ces données ne peuvent
+  pas tourner sur GitHub).
+- **30/11/2026** — Tâche 2 : pas d'entrée dans `journalMaj.js` (le journal ne
+  recense que les changements visibles par les utilisateurs ; celui-ci ne
+  l'est pas).
 
 ## Comptes rendus
 
@@ -249,3 +258,77 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
   `scripts/verif-invest-schema-origine.mjs`,
   `.github/workflows/verify-invest-schema-origine.yml` (et déclencheurs
   ajoutés aux workflows qui utilisent le banc).
+
+### Tâche 2 — 30/11/2026 — en ligne (#327)
+
+- **Ce qui a été fait.** Le calcul du Simulateur de rentabilité est sorti de
+  l'écran et vit désormais dans un module unique,
+  `src/Invest/calcul/calculOperation.mjs` (façade `calculOperation.js`) :
+  - `calculerSimulation(donnees)` : prend une simulation enregistrée et renvoie
+    les chiffres que le Simulateur affiche à son ouverture ;
+  - `lireEntreesSimulation(donnees)` : les valeurs que prend chaque champ à
+    l'ouverture (valeurs par défaut de l'écran comprises) ;
+  - `calculerEntrees(entrees)` : le calcul lui-même, sur les valeurs à l'écran
+    (c'est ce qu'appelle le Simulateur à chaque saisie).
+  Les constantes (prix de gestion par type de lot, lots par défaut, budget
+  travaux détaillé, calcul de mensualité) sont déplacées telles quelles dans
+  `src/Invest/calcul/constantesSimulation.mjs` et réexportées par
+  `_shared.jsx` sous les mêmes noms : les autres écrans ne voient rien.
+  Aucun changement visible ; aucune formule modifiée.
+- **Ce qui est prouvé sur les cas fictifs (sur GitHub, données fictives).**
+  `scripts/verif-invest-calcul-operation.mjs` contient une copie figée de
+  l'ancien calcul (Simulateur au commit 5363149) et compare chaque sortie à
+  l'égalité stricte sur 70 cas (40 générés + 30 cas limites : lots vides,
+  prix 0, frais de notaire manuels, taux 0, durée 0, IS/IR/LMNP et TMI,
+  gestion active ou non, imprévus, budget détaillé, valeurs en texte…),
+  chacun à l'ouverture et à l'écran : 140 comparaisons, 0 écart. Le script
+  vérifie aussi que le Simulateur n'a plus de calcul parallèle.
+- **Tableau avant / après sur les vrais biens** (export du 30/11/2026, en
+  local, ancien calcul contre nouveau module, mêmes données) :
+
+  | | Résultat |
+  |---|---|
+  | Biens | 92 |
+  | Simulations comparées | 225 (92 simulations actives + 133 simulations nommées) |
+  | Écart maximal (coût total, rendements brut et net, cash-flow S1 et S2, et toutes les autres sorties) | 0 € |
+
+  Tableau détaillé conservé hors dépôt (données réelles), fourni à Matthieu.
+  Pour le refaire : `node scripts/verif-invest-calcul-operation.mjs --export <fichier>`.
+- **Pour information (non corrigé)** : sur 8 biens sur 92, les chiffres
+  enregistrés sur la fiche du bien (coût total, rendement brut ou cash-flow)
+  diffèrent de ce qu'affiche le Simulateur pour la simulation active. Cause
+  connue : réécriture du coût total par la fiche du bien, et valeurs par
+  défaut appliquées à la réouverture (voir ci-dessous). Traité en tâche 4.
+- **Incohérences rencontrées dans le calcul existant (non corrigées, à
+  traiter en tâche 3)** :
+  - à l'ouverture d'une simulation, toute valeur à 0 est remplacée par la
+    valeur par défaut de l'écran (prix négocié 250 000 €, taxe foncière
+    1 000 €, assurance 600 €, comptabilité 800 €, apports 20 000 €, taux 4,32 /
+    3,14 %, durées 20 / 25 ans, TMI 30 %, imprévus 10 %) : une valeur
+    volontairement à 0 ne survit pas à la réouverture, alors que les chiffres
+    enregistrés sur le bien ont été calculés avec 0 ;
+  - un lot sans loyer rend tous les chiffres de loyer « non calculables » (NaN)
+    au lieu de le signaler ;
+  - 31 simulations sur 225 ont un rendement brut de 0 % (aucun loyer saisi) mais
+    affichent quand même un cash-flow fortement négatif, sans mention de
+    donnée manquante ;
+  - un scénario sélectionné enregistré en texte (« 1 ») ferait basculer le
+    cash-flow retenu sur le scénario 2 (comparaison stricte au nombre 1) ;
+    `getSimulationMetricsFromBien` le lit correctement ; sans effet constaté
+    sur l'export ;
+  - le mode de détention inconnu est traité comme LMNP (branche « sinon ») ;
+  - l'apport supérieur au coût total donne une mensualité négative (pas de
+    plancher à 0, contrairement à `Biens.jsx` et `Finance.jsx`).
+- **Calculs similaires ailleurs (non modifiés, à rebrancher plus tard)** :
+  `getSimulationMetricsFromBien` (`Biens.jsx`) et `getProjetSimFinance`
+  (`Finance.jsx`) refont une partie du calcul du Simulateur (frais de notaire,
+  coût total, loyers, charges, gestion, mensualité, rendements, cash-flow)
+  avec des conventions différentes (montant financé plancher à 0, valeurs
+  par défaut différentes, repli sur les chiffres du bien). Ce ne sont pas des
+  copies strictes : non touchés ici, à brancher sur le moteur unique plus tard
+  (règle « même chiffre = même service »).
+- Fichiers : `src/Invest/calcul/calculOperation.mjs`,
+  `src/Invest/calcul/calculOperation.js`,
+  `src/Invest/calcul/constantesSimulation.mjs`, `src/Invest/Simulateur.jsx`,
+  `src/Invest/_shared.jsx`, `scripts/verif-invest-calcul-operation.mjs`,
+  `.github/workflows/verify-invest-calcul-operation.yml`.
