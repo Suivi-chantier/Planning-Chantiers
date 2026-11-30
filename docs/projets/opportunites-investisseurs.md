@@ -151,7 +151,7 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
 |----|-------|--------|------------|--------------------|-------------------|
 | 1 | Schéma d'origine décrit dans une migration (`invest_biens`, `invest_propositions`, `invest_prospects`, `invest_clients`), par introspection | en ligne | auto (description sans effet en base) | fichier dans `sql/` (voir journal) ; tables créées sur PGlite ; `verif` vert | #324 |
 | 2 | `calculOperation.mjs` extrait du Simulateur à l'identique ; Simulateur branché dessus | en ligne | auto | tableau avant / après sur tous les vrais biens : 0 € d'écart (225 simulations, 92 biens) | #327 |
-| 3 | Compléments du moteur : frais d'agence (FAI / net vendeur), mobilier, vacance, assurance emprunteur, achat-revente, division ; nature de chaque donnée | à faire | auto | tests des formules ; « donnée absente = non évaluable » ; écarts expliqués ligne par ligne | |
+| 3 | Compléments du moteur : frais d'agence (FAI / net vendeur), mobilier, vacance, assurance emprunteur, achat-revente, division ; nature de chaque donnée | en ligne | auto | tests des formules ; « donnée absente = non évaluable » ; écarts expliqués (225 simulations réelles : 155 identiques, 70 expliquées, 0 inexpliquée) | #329 |
 | 4 | Correctifs : `cout_total` non écrasé, fiche client sans prix négocié ni travaux, normalisation du téléphone | à faire | auto, avec tableau avant / après | tableau avant / après ; test du téléphone sur plusieurs formats | |
 | — | **Démonstration fin de phase 1b** | à faire | arrêt | | |
 | 5 | Tables `invest_opportunites`, `_versions` et journal, policies, page dans `access.js` | à faire | **arrêt obligatoire (droits)** | PGlite : un compte portail ne lit rien ; une version validée refuse toute modification | |
@@ -208,6 +208,28 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
 - **30/11/2026** — Tâche 2 : pas d'entrée dans `journalMaj.js` (le journal ne
   recense que les changements visibles par les utilisateurs ; celui-ci ne
   l'est pas).
+
+- **30/11/2026** — Tâche 3 : le calcul des opportunités vit dans un module
+  voisin, `src/Invest/calcul/calculOpportunite.mjs`, et non dans
+  `calculOperation.mjs`. Raison : `calculOperation.mjs` est la copie prouvée à
+  l'identique du Simulateur (avec ses valeurs par défaut), alors que le calcul
+  des opportunités applique la règle « aucune donnée inventée ». Les deux
+  partagent les mêmes briques (mensualité, lots, barème de gestion). Le
+  Simulateur n'est pas modifié.
+- **30/11/2026** — Tâche 3 : deux familles de données. Les données de base
+  (prix, notaire, travaux, honoraires, raccordements, loyers, taxe foncière,
+  assurance, gestion, provision, comptabilité, financement…) rendent
+  l'indicateur « non évaluable » quand elles manquent. Les postes qui peuvent
+  ne pas exister dans une opération (frais d'agence, mobilier, frais
+  financiers, vacance, charges non récupérables, assurance emprunteur) ne sont
+  pas comptés quand ils manquent, mais restent signalés « à confirmer » sur
+  chaque indicateur qui en dépend ; la checklist de validation (tâche 8) devra
+  les exiger (0 s'il n'y en a pas). Raison : sans cela, aucune simulation
+  existante (qui ne connaît pas ces postes) n'aurait d'investissement global,
+  et le coût total du Simulateur ne serait plus retrouvé.
+- **30/11/2026** — Tâche 3 : l'export réel du 30/11/2026 a de nouveau servi en
+  local (résultat détaillé hors dépôt). Pas d'entrée dans `journalMaj.js` :
+  rien de visible pour les utilisateurs.
 
 ## Comptes rendus
 
@@ -332,3 +354,80 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
   `src/Invest/calcul/constantesSimulation.mjs`, `src/Invest/Simulateur.jsx`,
   `src/Invest/_shared.jsx`, `scripts/verif-invest-calcul-operation.mjs`,
   `.github/workflows/verify-invest-calcul-operation.yml`.
+
+### Tâche 3 — 30/11/2026 — en ligne (#329)
+
+- **Ce qui a été fait.** Nouveau module de calcul
+  `src/Invest/calcul/calculOpportunite.mjs` (façade `calculOpportunite.js`),
+  qui servira aux opportunités. Le Simulateur et ses chiffres ne changent pas.
+  - `calculerOperation(entrees)` : chaque donnée arrive avec sa nature
+    (réelle, estimée, calculée, à confirmer). Une donnée absente n'est jamais
+    remplacée par 0 ni par une valeur par défaut : l'indicateur devient « non
+    évaluable » avec la liste des données manquantes. Un 0 déclaré par le
+    consultant vaut bien 0.
+  - Investissement ligne par ligne (plan de financement) : prix retenu, frais
+    d'agence, notaire, travaux (imprévus compris, aucune ligne en plus),
+    honoraires Profero Invest (ligne distincte), mobilier, raccordements,
+    frais financiers ; investissement global = somme des lignes.
+  - Frais d'agence : prix « frais d'agence inclus » → affichés pour
+    information, pas ajoutés ; prix net vendeur → ajoutés ; montant saisi sans
+    préciser → non évaluable (risque de double compte).
+  - Notaire : montant saisi s'il existe, sinon taux × prix **hors frais
+    d'agence**.
+  - Exploitation : loyers par lot, vacance (% des loyers), charges
+    (taxe foncière, assurance, gestion, charges non récupérables, provision,
+    comptabilité), rentabilités brute et nette avant financement et fiscalité.
+  - Financement : emprunt = investissement − apport (apport supérieur → non
+    évaluable avec motif, plus de mensualité négative), mensualité, assurance
+    emprunteur, cash-flow mensuel avant fiscalité. Un prêt à 0 % est
+    remboursé en parts égales.
+  - Achat-revente (coût de revient, marge en € et en %, capitaux mobilisés,
+    durée), division (lots créés, coût de transformation, valeur finale,
+    création de valeur), patrimonial (prix au m², valeur patrimoniale,
+    potentiel de valorisation).
+  - `indicateursParStrategie(resultat, strategie)` : les 4 à 6 chiffres à
+    mettre en avant pour locatif, achat-revente, division, patrimonial
+    (liste du dossier de conception) ; ceux qui ne sont pas évaluables sont
+    rendus à part, « à confirmer » ; les éléments non chiffrés (risques,
+    emplacement, qualité de l'actif) sont signalés comme à rédiger.
+  - `entreesDepuisSimulation(donnees)` : convertit une simulation
+    enregistrée. Prix affiché « réel », autres champs « estimés » ; une valeur
+    que le Simulateur remplace par sa valeur par défaut (champ à 0 ou absent)
+    devient « à confirmer » ; les postes que le Simulateur ne connaît pas sont
+    absents.
+- **Ce qui est prouvé sur GitHub (données fictives)** :
+  `verif-invest-calcul-opportunite` — 16 contrôles verts : chaque formule,
+  pas de double comptage (prix FAI ou net vendeur donnent le même total ;
+  imprévus jamais ajoutés deux fois), donnée absente → non évaluable, 0
+  déclaré → 0, apport supérieur à l'investissement, les 4 stratégies,
+  l'adaptateur, et sur 40 simulations fictives sans valeur à 0 :
+  investissement global = coût total du Simulateur au centime et rentabilité
+  brute identique. Le contrôle d'identité de la tâche 2 est resté vert.
+- **Comparaison sur les vraies simulations** (export du 30/11/2026, en local ;
+  détail hors dépôt) — investissement global et rentabilité brute du nouveau
+  calcul contre coût total et rendement brut du Simulateur :
+
+  | Catégorie | Simulations |
+  |---|---|
+  | (a) identiques | 155 |
+  | (b) différentes car une donnée est désormais « à confirmer » au lieu d'une valeur par défaut | 70 |
+  | (c) différences inexpliquées | 0 |
+  | **Total** | **225** |
+
+  Données « à confirmer » en cause dans la catégorie (b) (une simulation peut
+  en compter plusieurs) : honoraires à 0 (56), raccordements à 0 (56), aucun
+  lot renseigné (29), travaux à 0 (21), prix négocié à 0 (2).
+- **Questions pour Matthieu** (aucune valeur inventée dans le code) :
+  1. Honoraires ou raccordements à 0 dans une simulation : faut-il les lire
+     comme « aucun » (0 réel) ou « pas encore saisis » (à confirmer, comme
+     aujourd'hui) ?
+  2. Faut-il proposer au consultant une valeur de départ pour la vacance
+     locative et l'assurance emprunteur (par exemple un pourcentage) ? Sans
+     réponse, elles restent « à confirmer ».
+  3. Un lot avec un loyer à 0 est aujourd'hui gardé à 0 (le Simulateur ne le
+     remplace pas) : à garder, ou à traiter comme « à confirmer » ?
+- Fichiers : `src/Invest/calcul/calculOpportunite.mjs`,
+  `src/Invest/calcul/calculOpportunite.js`,
+  `scripts/verif-invest-calcul-opportunite.mjs`,
+  `.github/workflows/verify-invest-calcul-opportunite.yml`,
+  ce fichier.
