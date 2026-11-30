@@ -28,6 +28,7 @@ import { CYCLE_VIE_PHASES, CYCLE_VIE_ETAPES, etatsCycleVie, phaseDeclareeCycleVi
 // Détecteur unique de code d'ouvrage (« MU-001 : Fourniture… » → « MU-001 »).
 // Prudent par construction : « Pose 3 prises » ou « Bac 3 » n'en sont pas.
 import { codeOuvrage } from "./codeOuvrage.mjs";
+import { lignesDeCout } from "./lignesCoutChantier.mjs";
 // Explication d'une ligne de compte rendu : la remarque, ou le motif du formulaire bêta + précision.
 import { explicationLigne } from "./motifsCompteRendu.mjs";
 // Règles d'affichage des factures ProGBat — réutilisées telles quelles pour ne
@@ -379,8 +380,10 @@ export function normaliserChantier({
       };
     });
 
-  // ── Commandes du chantier ──
-  const commandes = [...lignes]
+  // ── Commandes du chantier ── (bons de commande / accusés de réception
+  // retirés : jamais dans le coût chantier, comme chantierFinance)
+  const lignesCout = lignesDeCout(lignes);
+  const commandes = [...lignesCout]
     .sort((a, b) => String(b.commande?.date_doc || b.created_at || "").localeCompare(String(a.commande?.date_doc || a.created_at || "")))
     .map((l) => ({
       date: texteOuNull(l.commande?.date_doc) || texteOuNull(l.created_at),
@@ -671,7 +674,7 @@ export function normaliserChantier({
     rapports,
     visites,
     commandes,
-    totalCommandes: totalLignes(lignes),
+    totalCommandes: totalLignes(lignesCout),
     besoins,
     controles,
     reserves,

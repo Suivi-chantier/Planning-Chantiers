@@ -73,14 +73,14 @@ Découpage du reste (proposition, à valider par François) :
 | 6 | Accusé de réception reconnu au scan (`doc_type = accuse_reception`, n° → `numero_commande_fournisseur`) ; alerte « ressemble à une facture » (§6 cas 1.3, §4 P3) | en ligne | contrôles verts + migration additive 20261130065854 + analyse-commande v29 | tests : accusé 000925398 rangé en « BL à venir » (absent de la base, à confirmer au prochain vrai scan) | #309 |
 | 7 | Reprise : commandes dont `doc_numero` est un n° de commande Rexel (4900-000917429, 4900-000915728…) ; n° Partedis 92xxxxx saisis comme BL ; double saisie Würth possible (ticket 4336038499 de 163,26 € à côté du BL 8171878885 déjà facturé) (§6 cas 1.4, §3) | en ligne | **arrêt** : reprise de données | simulée : 3 commandes, 5 lignes retirées, 4 réaffectées ; seul MONTILLERS STUDIO −163,26 € |#319 (fichier préparé) ; #321 (reprise appliquée) |
 | 8 | Bons de commande consommés par leurs BL : proposition au scan, reliquat au rapprochement (§6 cas 5.1–5.3) | en ligne | contrôles verts + migration additive 20261130071442 | tests : reliquat 54,78 € proposé (4900-000915728 déjà traité en base le 28/11 ; à confirmer au prochain bon livré en plusieurs fois) | #310 |
-| 9 | Coûts chantier : un bon de commande n'entre plus du tout dans le coût chantier (décision du 28/11/2026, §6 cas 5.4) | à faire | **arrêt** : chiffres financiers, tableau avant / après | aucun double comptage | |
+| 9 | Coûts chantier : un bon de commande n'entre plus du tout dans le coût chantier (décision du 28/11/2026, §6 cas 5.4) | en attente de François | **arrêt** : chiffres financiers, tableau avant / après | aucun double comptage | #323 (ouverte, non fusionnée) |
 | 10 | Reprise des bons de commande ouverts (§6 cas 5.5) — au 30/11 : 4 ouverts (Partedis 17832006, ZOLPAN 19510596 / 19622740 / 19666302) + 2 doublons possibles (Partedis 17832006 / BL 12038265 332,32 € ; Leroy Merlin 476145 / ticket 1105426002907, facturé) | en ligne | **arrêt** : reprise de données | simulée : 2 doublons retirés (Partedis 17832006, Leroy Merlin 476145) ; FOURMOND 001 −1 670,40 € / +2,35 pts (au-delà des seuils : doublon saisi TTC) |#320 (fichier préparé) ; #321 (reprise appliquée) |
 | 11 | Commandes multi-BL : regroupement proposé via n° de commande (§6 cas 1.2) | en ligne | contrôles verts + tests ; fonction `valider_rapprochement_facture` modifiée (non SECURITY DEFINER, droits inchangés) | tests : 5 BL regroupés (MONTILLERS T3 absent de la base : seul le BL 385852 y est) | #311 |
 | 11b | Ancien regroupement « par montant » (2–3 BL) : ne plus y proposer de bon de commande / accusé de réception (sinon facture refusée à la validation ; décision du 28/11 : jamais dans le coût) | en ligne | contrôles verts + tests | aucun bon de commande proposé en regroupement, ni en correspondance, ni au rattachement après facture | #312 |
 | 12 | Consignes de lecture par fournisseur injectées dans le prompt (§4 P2) | en ligne | migration 20261130092619 (colonne neuve, 4 lignes remplies) + analyse-facture v16 | premier vrai scan : journal de la fonction « consignes=oui » | #315 |
 | 13 | Lecture de la couche texte des PDF avant l'IA (Cromology ligne machine, Rexel, Partedis, Würth) avec contrôle Σ BL + frais = Total HT (§4 P2) | en ligne | contrôles verts + tests | 8/9 lues sans IA sur les vrais PDF (mesure dans la session) ; Cromology 28746368 à confirmer au prochain scan | #316 |
 | 14 | Rexel factures comptant 4900681xx traitées en `par_livraison` (§6 cas 2) | en ligne | contrôles verts + migration 20261130105619 (1 ligne, sauvegarde) | 490068119 / 122 / 127 absentes de la base ; lues sans IA et reconnues dans la session (PDF boîte mail) ; « BL manquant » + « Saisir ce BL depuis la facture » proposés | #317 |
-| 15 | Écran « BL en attente de facture » par fournisseur, avec ancienneté (§4 P3) | à faire | contrôles verts ; nouvelle page = droits d'accès → **arrêt** | liste à jour, > 45 j signalés | |
+| 15 | Écran « BL en attente de facture » par fournisseur, avec ancienneté (§4 P3) | en ligne | contrôles verts ; nouvelle page = droits d'accès → **arrêt** | liste à jour, > 45 j signalés | #322 |
 
 ## Journal des décisions
 
@@ -134,6 +134,8 @@ Découpage du reste (proposition, à valider par François) :
   - Ordre : reprises (5, 7, 10, retypage des 8 bons), puis 15, puis 9. Pour la 9 : tant que les BL Zolpan ne sont pas saisis, retirer les 3 bons Zolpan du coût fera varier DÉPOT de −2 187,90 € (au-delà du seuil de 500 €) ; si c'est encore le cas au moment de la tâche 9, tableau présenté à François avant fusion.
 
 - 30/11/2026 — Reprises appliquées (PR #321, migrations 20261130122944, 20261130123834, 20261130124011, 20261130124926) : tâche 5 (281 achats, sauvegarde `sauvegarde_20261130_commandes_numero_normalise`), tâche 7 option A (12 lignes, `sauvegarde_20261130_tache7_documents`), tâche 10 (13 lignes, `sauvegarde_20261130_tache10_bons_commande`), 9 bons payés → tickets (9 lignes, `sauvegarde_20261130_bons_payes_tickets`). Comptes conformes aux prévisions ; vérifié par la session principale (migrations enregistrées, sauvegardes et policies présentes). Marge du STUDIO MONTILLERS +15,57 pts (+63,67 € seulement, chantier à 409 € produit) : variation en points au-delà de 2 pts mais montant approuvé (doublon Würth −163,26 €) — signalé à François. Suite : tâche 15 puis tâche 9.
+- 30/11/2026 — Tâche 15 en ligne (PR #322, commit 5cde8ce) : page « BL en attente de facture », admin seulement (liste par défaut admin + auto-grant ; aucun autre rôle en base ni par défaut, vérifié). Découverte : 225 des 307 documents en attente sont d'anciennes saisies sans date (reprises de l'ancien outil), 104 sans montant — affichées « date inconnue », décision (annuler / compléter) laissée à François hors projet. Lancement de la tâche 9.
+- 30/11/2026 — Tâche 9 : PR #323 prête (contrôles verts), NON fusionnée : DÉPOT −2 187,90 € de matériaux (bon Zolpan 19510596 ouvert, BL non saisi), au-delà du seuil de 500 €. FOURMOND 001/101/102 −24,99 / −51,28 / −51,28 € (bons Zolpan 19622740 et 19666302). Aucun autre chantier ne bouge ; marge à terminaison inchangée (le bon remonte dans le reste à commander). Question posée à François : fusionner maintenant, ou attendre la saisie des BL Zolpan (alors plus aucun écart).
 
 ## Comptes rendus
 
@@ -453,3 +455,25 @@ Pourquoi ces BL passent par une proposition : les « CL- » à cause du bug de n
 - Bons payés → tickets : 9 documents (5 176,84 €), seul le type change ; empreinte des coûts identique avant / après. Sauvegarde `sauvegarde_20261130_bons_payes_tickets` (9).
 - Restent 6 bons de commande : 4900-000915728, 476145, 17832006 (sans lignes) et les 3 Zolpan (en attente des BL saisis par François).
 - Signalé, non corrigé : écarts en-tête / lignes fenetre24 4177963 (+440,27 €) et Gefradis C258281 (−62,50 €).
+
+### Tâche 15 — écran « BL en attente de facture » (30/11/2026) — en ligne
+
+- PR #322, 27 contrôles verts (hors les 2 rouges déjà rouges sur main), déploiement terminé.
+- Visible : admin (auto-grant) uniquement ; aucun autre rôle.
+- Chiffres réels (base, 30/11/2026) : 307 documents en attente pour 29 442,86 € HT (hors 104 sans montant) ; 73 de plus de 45 jours (15 688,17 €) ; 225 sans date (anciennes saisies). Plus ancien : 216 jours (Rexel).
+- Par fournisseur : Partedis 74 (33 > 45 j), Rexel 152 (25), Zolpan 15 (8), Würth 6 (6), Yesss 2 (1), Leroy Merlin 27, Sider 20, non renseigné 11.
+
+### Tâche 9 — bons de commande hors coût chantier (30/11/2026) — en attente de François
+
+- Règle unique `lignesCoutChantier.mjs` (critère `estEngagement`) appliquée dans `chantierFinance.mjs` et `diagrammeFinancier.mjs` ; type du document lu par tous les écrans et API qui calculent un coût ; contrôle `verif-cout-chantier-engagements.mjs`. PR #323, contrôles verts, non fusionnée.
+- Tableau avant / après (base réelle, 30/11/2026) :
+
+| Chantier | Matériaux avant | Matériaux après | Marge avancement avant | après |
+|---|---|---|---|---|
+| DÉPOT | 7 970,17 € | 5 782,27 € (−2 187,90) | pas de prix de vente | — |
+| FOURMOND 001 | 8 512,22 € | 8 487,23 € (−24,99) | −0,07 % | 0,01 % |
+| FOURMOND 101 | 7 498,60 € | 7 447,32 € (−51,28) | 17,48 % | 17,68 % |
+| FOURMOND 102 | 5 214,27 € | 5 162,99 € (−51,28) | 13,15 % | 13,38 % |
+
+- Les écarts = articles des 3 bons Zolpan encore ouverts ; aucun BL Zolpan saisi (dernière saisie Zolpan : 20/10/2026).
+- Question à François : « Mettre en ligne maintenant (DÉPOT −2 187,90 € en attendant vos BL Zolpan), ou attendre que vous ayez saisi les BL ? »

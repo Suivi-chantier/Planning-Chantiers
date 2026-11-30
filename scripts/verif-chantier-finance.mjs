@@ -94,7 +94,10 @@ export function referencePhasageV2({ phasage, pointages, commandeLignes, tauxHor
   const coutMatOuvrage = (o) => parseFloat(o.cout_materiaux) || 0;                        // L939
   const totalLignes = (lignes) => lignes.reduce(                                          // L941
     (s, l) => s + (parseFloat(l.prix_total) || ((parseFloat(l.prix_unitaire) || 0) * (parseFloat(l.quantite) || 0)) || 0), 0);
-  const coutMatChantier = totalLignes(commandeLignes);                                    // L946
+  // 30/11/2026 (rapprochement-factures, tâche 9) : un bon de commande / accusé
+  // de réception n'entre plus dans le coût chantier — règle métier volontaire.
+  const lignesCout = commandeLignes.filter(l => !["bon_commande", "accuse_reception"].includes(l?.commande?.doc_type));
+  const coutMatChantier = totalLignes(lignesCout);                                        // L946
 
   const heuresVenduesChantier = ouvrages.reduce((s, o) => s + (parseFloat(o.heures_devis) || 0), 0);  // L949
   const heuresReellesChantier = ouvrages.reduce((s, o) => s + (o.taches || []).reduce((ss, t) => ss + tacheHeuresReelles(t), 0), 0); // L950
@@ -315,7 +318,7 @@ async function main() {
     const [pts, cl] = await Promise.all([
       supabase.from("pointages").select("*").eq("chantier_id", ph.chantier_id),
       supabase.from("commande_lignes")
-        .select("id, libelle, reference, quantite, unite, prix_unitaire, prix_total, materiau_id, lot_id, ouvrage_id, chantier_id, commande:commandes(statut_completude, statut_facturation, fournisseur_nom, doc_numero)")
+        .select("id, libelle, reference, quantite, unite, prix_unitaire, prix_total, materiau_id, lot_id, ouvrage_id, chantier_id, commande:commandes(statut_completude, statut_facturation, fournisseur_nom, doc_numero, doc_type)")
         .eq("chantier_id", ph.chantier_id),
     ]);
     const pointages = pts.data || [];

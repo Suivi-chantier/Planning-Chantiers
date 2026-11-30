@@ -52,7 +52,7 @@ export default function DiagrammeFinancierConsolide({ T, acc }) {
         // tronquée sans erreur (2 445 pointages et 1 692 lignes au 24/10/2026).
         lireToutParTranches((a, b) => supabase.from("pointages").select("*").order("id").range(a, b)),
         lireToutParTranches((a, b) => supabase.from("commande_lignes")
-          .select("id, quantite, prix_unitaire, prix_total, materiau_id, lot_id, nature, ouvrage_id, chantier_id, created_at, commande:commandes(date_doc, created_at)")
+          .select("id, quantite, prix_unitaire, prix_total, materiau_id, lot_id, nature, ouvrage_id, chantier_id, created_at, commande:commandes(date_doc, created_at, doc_type)")
           .order("id").range(a, b)),
         supabase.from("facture_couts_chantiers").select("id,chantier_id,montant_ht,nature,date_imputation"),
         supabase.from("avoirs_fournisseurs_imputations").select("id,chantier_id,montant_ht,date_imputation,factures!inner(statut)").eq("factures.statut","rapprochee"),

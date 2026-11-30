@@ -11,6 +11,9 @@
 //    ET depuis les crons CommonJS de /api via `await import(".../chantierFinance.mjs")`
 //    — l'extension .mjs force le parsing ESM côté Node sans toucher package.json.
 //  • Aucune dépendance npm.
+//  • Bons de commande / accusés de réception (engagements) : jamais dans le
+//    coût chantier (décision de François du 28/11/2026). Retirés à l'entrée de
+//    chaque fonction qui reçoit des lignes de commande (lignesDeCout).
 //
 // Chaque indicateur du retour est un objet « Donnee » :
 //   { cle, label, sousLabel, valeur, valeurTexte, format, formule,
@@ -22,6 +25,8 @@
 //     les modales kpiDetail de PhasageV2, affichables sans transformation.
 //   - renseigne: false = donnée d'entrée absente (≠ un vrai zéro calculé).
 // ─────────────────────────────────────────────────────────────────────────────
+
+import { lignesDeCout } from "./Renovation/lignesCoutChantier.mjs";
 
 // ── Constantes métier ────────────────────────────────────────────────────────
 // Taux MO prévisionnel de repli si le réglage Admin est vide (= constants.js).
@@ -698,7 +703,8 @@ export function coutsParNature(lignes) {
 //     Un article déclaré sans montant (marqué avant cette date) n'est pas
 //     valorisé : il est compté et signalé (`nbDeclaresSansMontant`).
 export const LOT_SANS_LOT = "_sans_lot";
-export function resteACommanderEnveloppes({ ouvrages = [], commandeLignes = [], lots = [], achatsTermines = [] } = {}) {
+export function resteACommanderEnveloppes({ ouvrages = [], commandeLignes: lignesRecues = [], lots = [], achatsTermines = [] } = {}) {
+  const commandeLignes = lignesDeCout(lignesRecues); // engagements : hors coût, hors « commandé »
   const labelLot = (id) => id === LOT_SANS_LOT ? "Sans lot" : ((lots || []).find(l => l.id === id)?.label || id);
   const parLot = new Map();
   const lot = (id) => {
@@ -1036,7 +1042,8 @@ export function productionCumulee(ouvrages, etat = null) {
 // de matériaux sans lot et les autres natures (sous-traitance, location,
 // déchets, autre) sont imputées directement. null si l'avancement d'un
 // ouvrage est inconnu à la date (`etat`).
-export function materiauxImputesALAvancement({ ouvrages = [], commandeLignes = [], lots = [], etat = null } = {}) {
+export function materiauxImputesALAvancement({ ouvrages = [], commandeLignes: lignesRecues = [], lots = [], etat = null } = {}) {
+  const commandeLignes = lignesDeCout(lignesRecues); // engagements : jamais dans le coût
   const labelLot = (id) => id === LOT_SANS_LOT ? "Sans lot" : ((lots || []).find(l => l.id === id)?.label || id);
   const parLot = new Map();
   const lot = (id) => {
@@ -1318,7 +1325,7 @@ const signeEur = (n) => `${n >= 0 ? "+" : ""}${eur(n)}`;
 export function computeChantierFinance({
   phasage,             // ligne de la table phasages (ouvrages, plan_travaux, ...)
   pointages = [],      // pointages du chantier (déjà chargés)
-  commandeLignes = [], // lignes de commande du chantier
+  commandeLignes: lignesRecues = [], // lignes de commande du chantier (bons de commande / accusés retirés ci-dessous)
   tauxHoraires = {},   // map { nom_ouvrier: taux } (réglages Admin)
   tauxMOPrev = 0,      // taux MO prévisionnel global (réglages Admin)
   lots = [],           // config des lots (planning_config.lots_travaux)
@@ -1334,6 +1341,9 @@ export function computeChantierFinance({
   derivesHistoriques = null, // planning_config.derives_historiques_lots (.lots) — absent = pas d'historique
 } = {}) {
   const ouvrages = Array.isArray(phasage?.ouvrages) ? phasage.ouvrages : [];
+  // Un bon de commande / accusé de réception n'entre jamais dans le coût
+  // chantier : seuls ses BL, tickets ou la facture y entrent (28/11/2026).
+  const commandeLignes = lignesDeCout(lignesRecues);
   const meta = phasage?.plan_travaux?.meta || {};
   const ppt = indexPointagesParTache(pointages);
   const baremeFG = normaliserBaremeFG(tauxFG);
@@ -2295,7 +2305,7 @@ export function margeAvancementALaDate({
   tauxFG = null, journal = [], date = null,
 } = {}) {
   const ouvrages = Array.isArray(phasage?.ouvrages) ? phasage.ouvrages : [];
-  const lignes = (commandeLignes || []).filter(l => avantFin(dateImputationLigne(l), date));
+  const lignes = lignesDeCout(commandeLignes).filter(l => avantFin(dateImputationLigne(l), date));
   const fin = computeChantierFinance({
     phasage,
     pointages: (pointages || []).filter(p => avantFin(datePointage(p), date)),
@@ -2342,7 +2352,7 @@ export function margeReelleSemaine({
   const ptsComptes = ptsPeriode.filter(compte);
   const heures = sumHeures(ptsComptes);
   const heuresHorsPlan = sumHeures(ptsPeriode.filter(p => !compte(p)));
-  const lignesPeriode = (commandeLignes || []).filter(l => dansPeriode(dateImputationLigne(l), du, au));
+  const lignesPeriode = lignesDeCout(commandeLignes).filter(l => dansPeriode(dateImputationLigne(l), du, au));
   const tauxFGVus = new Set();
   const fgPeriodeDate = fgDePointages(ptsComptes, baremeFG, tauxFGVus);
   const texteTauxPeriode = texteTauxFG(tauxFGVus.size > 0 ? tauxFGVus : [tauxFGALaDate(baremeFG, au)]);

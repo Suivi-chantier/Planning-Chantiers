@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-11-30",
+    type: "amelioration",
+    titre: "Un bon de commande n'entre plus dans le coût du chantier : seuls ses BL, tickets ou la facture y entrent",
+    pages: [{ id: "chantiers", label: "Chantiers" }, { id: "commandes", label: "Commandes" }],
+    quoi: "Décision de François du 28/11/2026. Un bon de commande ou un accusé de réception dit seulement « on a commandé » : ce n'est pas encore une dépense. Jusqu'ici, ses articles comptaient dans les matériaux du chantier, et une fois le BL saisi le même achat pouvait être compté deux fois. Désormais, un bon de commande ou un accusé de réception n'entre plus dans le coût du chantier, sans exception : le coût arrive avec le BL, le ticket ou la facture. Le même chiffre partout : fiche chantier, cartes de la liste, marges, reste à commander, diagramme financier, bilans, export d'opération, relevés et alertes.",
+    comment: "Rien à faire. Quand le BL d'une commande est saisi (« Ce BL livre la commande X ? » → Oui), son montant entre dans le coût. Dans le détail des matériaux d'un ouvrage ou d'un lot, une ligne de bon de commande reste visible avec la mention « Bon de commande · hors coût ». Les bons payés directement sans BL ont été transformés en tickets le 30/11/2026 : ils restent dans le coût. Tant que les BL des 3 bons Zolpan (19510596, 19622740, 19666302) ne sont pas saisis, leurs montants ne figurent plus dans les matériaux du DÉPOT et des FOURMOND 001, 101 et 102.",
+  },
+  {
+    date: "2026-11-30",
     type: "nouveaute",
     titre: "Nouvelle page « BL en attente de facture » : les achats qu'aucune facture n'a encore couverts, par fournisseur",
     pages: [{ id: "bl-en-attente", label: "BL en attente de facture" }],

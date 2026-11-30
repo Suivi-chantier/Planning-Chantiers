@@ -92,6 +92,7 @@ import { exporterDiagrammePDF } from "./diagrammeFinancierPdf";
 import { buildPreparationDocHTML } from "./preparationChantierDoc";
 import { sauvegarderPhasage, MESSAGE_ERREUR_ECRITURE } from "./phasageEcriture.mjs";
 import { lireToutParTranches } from "./lectureParTranches";
+import { lignesDeCout } from "./lignesCoutChantier";
 import AcompteProgbat from "./AcompteProgbat.jsx";
 import { decisionStatutDevis } from "./progbatAutomatisation.js";
 import { chargerAchatsTermines, achatsTerminesParChantier } from "./achatsLotsTermines";
@@ -1138,7 +1139,7 @@ function BlocReferenceFinanciere({ T, chantierId, chantierNom, phasage, finance,
       const [pts, cl, cfg] = await Promise.all([
         supabase.from("pointages").select("*").eq("chantier_id", chantierId),
         supabase.from("commande_lignes")
-          .select("id, libelle, reference, quantite, prix_unitaire, prix_total, materiau_id, ouvrage_id, chantier_id, created_at, commande:commandes(date_doc, created_at)")
+          .select("id, libelle, reference, quantite, prix_unitaire, prix_total, materiau_id, ouvrage_id, chantier_id, created_at, commande:commandes(date_doc, created_at, doc_type)")
           .eq("chantier_id", chantierId),
         supabase.from("planning_config").select("value").eq("key", "etats_financiers").maybeSingle(),
       ]);
@@ -1950,10 +1951,12 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
     // Par tranches (plus de 1 000 lignes en base) ; lot et nature servent au
     // reste à commander par enveloppe de lot (chantierFinance).
     lireToutParTranches((a, b) => supabase.from("commande_lignes")
-      .select("id, quantite, prix_unitaire, prix_total, lot_id, nature, ouvrage_id, chantier_id").order("id").range(a, b))
+      .select("id, quantite, prix_unitaire, prix_total, lot_id, nature, ouvrage_id, chantier_id, commande:commandes(doc_type)").order("id").range(a, b))
       .then(({ data, error }) => {
         if (cancelled) return;
-        setCommandeLignes(error ? [] : (data || []));
+        // Bons de commande / accusés de réception : jamais dans le coût
+        // chantier (cartes, fiche, détail matériaux), comme chantierFinance.
+        setCommandeLignes(error ? [] : lignesDeCout(data || []));
       });
     // Lots « achats terminés » (reste à commander à 0) ; lecture échouée → aucun.
     chargerAchatsTermines().then(({ data }) => { if (!cancelled) setAchatsParCh(achatsTerminesParChantier(data)); });

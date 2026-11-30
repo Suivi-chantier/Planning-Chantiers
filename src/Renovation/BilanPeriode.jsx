@@ -124,7 +124,7 @@ function useDonneesDetaillees(periode, actif, ids) {
           .in("semaine", semainesCouvrant(periode.debut, periode.fin)).in("chantier_id", ids).order("id").range(a, b)),
         lireToutParTranches((a, b) => supabase.from("avancement_journal").select("chantier_id, tache_id, avancement_avant, avancement_apres, date_realisation, created_at")
           .in("chantier_id", ids).order("id").range(a, b)),
-        lireToutParTranches((a, b) => supabase.from("commande_lignes").select("id, quantite, prix_unitaire, prix_total, lot_id, nature, chantier_id, created_at, commande:commandes(date_doc)")
+        lireToutParTranches((a, b) => supabase.from("commande_lignes").select("id, quantite, prix_unitaire, prix_total, lot_id, nature, chantier_id, created_at, commande:commandes(date_doc, doc_type)")
           .in("chantier_id", ids).order("id").range(a, b)),
         supabase.from("achats_lots_termines").select("chantier_id, lot_id, termine_le, termine_par").in("chantier_id", ids),
         supabase.from("planning_config").select("value").eq("key", "lots_travaux").maybeSingle(),
