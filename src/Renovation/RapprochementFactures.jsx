@@ -10,6 +10,7 @@ import { FONT, RADIUS, SPACING, SEMANTIC, getBranchAccent, reconnaitreFournisseu
 import { preparerLignesBl, proposerChantiers, noteReferenceClient, classerAchatsCandidats } from "./saisieBlFacture.js";
 import ConfirmationLignesBl from "./ConfirmationLignesBl.jsx";
 import { LIBELLES_TYPE_DOCUMENT } from "./documentAchatScanne.js";
+import { resteALivrer, ajouterReliquats, libelleBon, numeroBon, texteReste, TYPES_BON_COMMANDE } from "./bonsCommandeConsommes.js";
 import { Icon } from "../ui";
 import { chargerChantiers } from "./chantiersDonnees";
 import {
@@ -31,7 +32,30 @@ const MODES_APPARIEMENT = {
   numero_facture: "via n° de facture",
   numero_ambigu: "n° ambigu, choisi",
   regroupement: "bon regroupé",
+  reliquat: "reliquat d'une commande",
 };
+
+// Bons de commande / accusés de réception OUVERTS du fournisseur, avec leur
+// reste à livrer (lignes commandées − lignes des BL rattachés, ou montant −
+// BL rattachés). Sert à proposer « reliquat de la commande X » (cahier §6
+// cas 5.3). Échec de lecture → aucun reliquat proposé (jamais un faux reste).
+async function chargerBonsOuverts(fournisseurId, toleranceHt) {
+  const champsLignes = "reference, libelle, quantite, prix_unitaire, prix_total";
+  const { data: bons, error } = await supabase.from("commandes")
+    .select(`id, doc_type, doc_numero, numero_commande_fournisseur, fournisseur_id, fournisseur_nom, montant_ht, date_doc, statut_facturation, remplace_par_id, lignes:commande_lignes(${champsLignes})`)
+    .eq("fournisseur_id", fournisseurId).in("doc_type", TYPES_BON_COMMANDE)
+    .eq("statut_facturation", "en_attente_facture").is("remplace_par_id", null).limit(500);
+  if (error) throw error;
+  if (!bons?.length) return [];
+  const { data: livres, error: e2 } = await supabase.from("commandes")
+    .select(`id, montant_ht, livre_bon_commande_id, lignes:commande_lignes(${champsLignes})`)
+    .in("livre_bon_commande_id", bons.map(b => b.id));
+  if (e2) throw e2;
+  return bons.map(bon => ({
+    bon,
+    reste: resteALivrer({ bon, lignesBon: bon.lignes || [], bls: (livres || []).filter(l => l.livre_bon_commande_id === bon.id), toleranceHt }),
+  }));
+}
 
 function toNum(v) {
   if (v == null || v === "") return null;
@@ -614,6 +638,7 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
       // ne s'y rapproche pas (il n'entre jamais dans le coût chantier).
       .neq("doc_type", "accuse_reception").limit(3000);
     if (error) throw error;
+    const toleranceHt = Number(fournisseur.tolerance_ht ?? 0.05);
     const result = rapprocherFacture({
       fournisseurId: fournisseur.id, dateFacture, regles: fournisseur.regles_numero || {}, toleranceHt: Number(fournisseur.tolerance_ht ?? 0.05),
       periodeDebut: dateFacture ? new Date(Date.UTC(Number(dateFacture.slice(0,4)), Number(dateFacture.slice(5,7))-1, -2)).toISOString().slice(0,10) : undefined,
@@ -622,12 +647,21 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
         facture_numero: factureNumero || null, date_livraison: b.date_livraison || dateFacture })),
       documents: (data || []).map(d => ({ ...d, commande_numero: d.numero_commande_fournisseur })),
     });
-    return { matched: result.rapprochements.map(r => ({
+    // Reliquat d'un bon de commande ouvert (même n° de commande, montant = reste à livrer).
+    let rapprochements = result.rapprochements;
+    if (rapprochements.some(r => !r.document)) {
+      try {
+        const bonsOuverts = await chargerBonsOuverts(fournisseur.id, toleranceHt);
+        rapprochements = ajouterReliquats({ rapprochements, bons: bonsOuverts, regles: fournisseur.regles_numero || {}, toleranceHt });
+      } catch (e) { console.warn("Bons de commande ouverts illisibles : reliquats non proposés.", e); }
+    }
+    return { matched: rapprochements.map(r => ({
       ...r.livraison, bl_numero: r.livraison.bl_numero || "",
       montant_ht: r.livraison.montant_ht ?? "",
       commande_id: r.document?.id || null, commandeMontant: r.document?.montant_ht ?? null,
       statut: r.document ? (r.conforme ? "rapproche" : "ecart") : "manquant",
       propositions: r.propositions || [], mode_rapprochement: r.mode,
+      reliquats: r.reliquats || [],
     })), missing: fournisseur.type_facturation === "recapitulative" ? result.absentsFacture : [] };
   }, []);
 
@@ -762,9 +796,11 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
   // confirmation (chantier proposé, lot) avant de créer la commande.
   const listeChantiers = Object.entries(chantiersMap).map(([id, c]) => ({ id, nom: c.nom }))
     .sort((a, b) => String(a.nom).localeCompare(String(b.nom)));
-  const saisirBl = async (i) => {
+  // reliquat (facultatif) : { bon, resteCentimes } — le BL créé est rattaché
+  // à ce bon de commande, qui est marqué soldé (cahier §6 cas 5.2–5.3).
+  const saisirBl = async (i, reliquat = null) => {
     const bl = bls[i];
-    setSaisieBl({ index: i, etat: "lecture" });
+    setSaisieBl({ index: i, etat: "lecture", reliquat });
     try {
       if (!photos.length) throw new Error("La facture n'est plus chargée : relance l'analyse.");
       const lu = await analyserFactureAvecRepli(photos.map(p => p.file), bl.bl_numero || "");
@@ -776,9 +812,9 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
         reference_client: lu?.reference_client || bl.reference_client || null,
       };
       if (!controle.lignes.length) throw new Error("Aucune ligne lue pour ce BL sur la facture." + (lu?.incertitudes?.length ? " " + lu.incertitudes.join(" ") : ""));
-      setSaisieBl({ index: i, etat: "verif", lecture, controle, propositions: proposerChantiers(lecture.reference_client, listeChantiers) });
+      setSaisieBl({ index: i, etat: "verif", lecture, controle, propositions: proposerChantiers(lecture.reference_client, listeChantiers), reliquat });
     } catch (e) {
-      setSaisieBl({ index: i, etat: "erreur", erreur: (e?.message || "Lecture impossible") + " — tu peux fermer et réessayer." });
+      setSaisieBl({ index: i, etat: "erreur", reliquat, erreur: (e?.message || "Lecture impossible") + " — tu peux fermer et réessayer." });
     }
   };
 
@@ -794,6 +830,7 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
       numero_en_attente: false, fournisseur_id: fr.id, fournisseur_nom: fr.nom,
       date_doc: sb.lecture.date_bl || fact.date_facture || null, montant_ht: montant, source: "facture",
       numero_commande_fournisseur: sb.lecture.commande_numero || null,
+      livre_bon_commande_id: sb.reliquat?.bon?.id || null,
       notes: noteReferenceClient(sb.lecture.reference_client),
       saisi_par: profil?.nom || profil?.email || null,
       statut_completude: "a_completer", statut_facturation: "en_attente_facture",
@@ -801,6 +838,13 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
     if (error || !cmd) { setSaisieBl({ ...sb, enregistrement: false, erreur: "Erreur création BL : " + (error?.message || "inconnue") }); return; }
     const { error: eL } = await supabase.from("commande_lignes").insert(lignesFinales.map(l => ({ ...l, commande_id: cmd.id })));
     if (eL) { setSaisieBl({ ...sb, enregistrement: false, erreur: "BL créé, mais lignes non enregistrées : " + eL.message }); return; }
+    // Reliquat : ce BL livre le reste de la commande → le bon est soldé
+    // (remplacé par ce BL) et sort du rapprochement.
+    if (sb.reliquat?.bon?.id) {
+      const { error: eS } = await supabase.from("commandes").update({ remplace_par_id: cmd.id })
+        .eq("id", sb.reliquat.bon.id).is("remplace_par_id", null);
+      if (eS) alert(`BL créé et rattaché à la commande, mais la commande n'a pas pu être marquée soldée : ${eS.message}`);
+    }
     setBls(prev => prev.map((b, j) => j === sb.index
       ? { ...b, commande_id: cmd.id, commandeMontant: montant, fournisseurCmd: fr.nom, statut: "rapproche" }
       : b));
@@ -1254,6 +1298,24 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
                 <p style={{ fontSize: 12, color: T.textSub }}>La liaison est enregistrée pour examen. Une correspondance proposée n'est jamais validée automatiquement.</p>
               </div>
             )}
+            {st === "manquant" && b.reliquats?.map(rq => (
+              <div key={rq.bon.id} style={{ marginTop: 10, padding: 10, borderRadius: RADIUS.md, fontSize: 13,
+                background: SEMANTIC.info.bg, border: `1px solid ${SEMANTIC.info.border}` }}>
+                <div style={{ fontWeight: 700, color: SEMANTIC.info.color }}>Reliquat de la commande {numeroBon(rq.bon) || "sans numéro"}</div>
+                <div style={{ color: T.text, marginTop: 2 }}>
+                  Ce BL a le n° de commande d'un {libelleBon(rq.bon)} encore ouvert, et son montant est égal à ce qu'il restait à livrer ({texteReste(rq)}).
+                  Le saisir comme reliquat le rattache à la commande, qui est alors soldée.
+                </div>
+                <button onClick={() => saisirBl(i, rq)} style={{
+                  marginTop: 8, width: "100%", padding: "10px", borderRadius: RADIUS.md, cursor: "pointer",
+                  border: `1px solid ${SEMANTIC.info.border}`, background: "transparent", color: SEMANTIC.info.color,
+                  fontFamily: "inherit", fontWeight: 700, fontSize: 14,
+                  display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
+                }}>
+                  <Icon as={Link2} size={16} /> Saisir ce BL comme reliquat de cette commande
+                </button>
+              </div>
+            ))}
             {st === "manquant" && (
               <button onClick={() => saisirBl(i)} style={{
                 marginTop: 10, width: "100%", padding: "10px", borderRadius: RADIUS.md, cursor: "pointer",
@@ -1341,7 +1403,7 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
       {saisieBl && (
         <ConfirmationLignesBl
           key={saisieBl.etat} toleranceHt={toleranceFournisseur}
-          titre={`Saisir le BL ${bls[saisieBl.index]?.bl_numero || ""}`}
+          titre={`Saisir le BL ${bls[saisieBl.index]?.bl_numero || ""}${saisieBl.reliquat ? ` (reliquat de la ${libelleBon(saisieBl.reliquat.bon)})` : ""}`}
           etat={saisieBl.etat} erreur={saisieBl.erreur} lecture={saisieBl.lecture} controle={saisieBl.controle}
           montantBl={toNum(bls[saisieBl.index]?.montant_ht)} chantiers={listeChantiers} lots={lots}
           propositions={saisieBl.propositions} enregistrement={saisieBl.enregistrement}
