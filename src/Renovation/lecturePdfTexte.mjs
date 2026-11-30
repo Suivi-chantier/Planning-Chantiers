@@ -205,6 +205,9 @@ function lireRexel(lignes) {
     periode: date.slice(0, 7),
     date_echeance: dateIso(texte.match(/Échéance : ?(\d{2}\/\d{2}\/\d{4})/)?.[1]),
     mode_reglement: /Paiement au comptant/.test(texte) ? "comptant" : modeReglement(texte.match(/Réglement : ?(.+)$/m)?.[1]),
+    // Facture comptant à l'unité (série 4900681xx) : elle tient lieu de BL
+    // (tâche 14, voir factureUnitaire.mjs).
+    tient_lieu_de_bl: /Tient lieu de bon de livraison/i.test(texte),
     montant_ht: sommes.net_ht,
     montant_tva: sommes.tva,
     montant_ttc: ttc,

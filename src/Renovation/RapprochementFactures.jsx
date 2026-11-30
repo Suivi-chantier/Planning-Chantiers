@@ -11,6 +11,7 @@ import { FONT, RADIUS, SPACING, SEMANTIC, getBranchAccent, reconnaitreFournisseu
 import { preparerLignesBl, proposerChantiers, noteReferenceClient, classerAchatsCandidats } from "./saisieBlFacture.js";
 import ConfirmationLignesBl from "./ConfirmationLignesBl.jsx";
 import { LIBELLES_TYPE_DOCUMENT } from "./documentAchatScanne.js";
+import { estFactureUnitaire, libelleFactureUnitaire } from "./factureUnitaire.js";
 import { resteALivrer, ajouterReliquats, libelleBon, numeroBon, texteReste, TYPES_BON_COMMANDE } from "./bonsCommandeConsommes.js";
 import { Icon } from "../ui";
 import { chargerChantiers } from "./chantiersDonnees";
@@ -639,6 +640,9 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
   const [archivageEnCours, setArchivageEnCours] = useState(false);
   const [frais, setFrais] = useState([]);
   const [absentsFacture, setAbsentsFacture] = useState([]);
+  // Facture à l'unité d'un fournisseur récapitulatif (Rexel comptant, tâche
+  // 14) : raison de la reconnaissance, ou null pour une facture ordinaire.
+  const [factureUnitaire, setFactureUnitaire] = useState(null);
   // Relecture avec les consignes du fournisseur choisi à la main (tâche 12) :
   // { enCours, faitePour: id du fournisseur dont les consignes ont servi }.
   const [relecture, setRelecture] = useState({ enCours: false, faitePour: "" });
@@ -689,7 +693,10 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
   // porte le même n°) ; sans n° de BL lu, le n° de livraison en tient lieu.
   // L'ordre des clés (n° de BL d'abord, ou n° de facture d'abord pour Würth)
   // est une règle du fournisseur : regles_numero.numero_facture_d_abord.
-  const matchBls = useCallback(async (blsList, fournisseur, dateFacture, factureNumero) => {
+  // typeFacturation : celui de CETTE facture (une facture comptant à l'unité
+  // d'un fournisseur récapitulatif est traitée « par_livraison » : aucun
+  // achat du mois n'est déclaré absent de la facture).
+  const matchBls = useCallback(async (blsList, fournisseur, dateFacture, factureNumero, typeFacturation = fournisseur?.type_facturation) => {
     if (!fournisseur?.id) return { matched: blsList.map(b => ({ ...b, bl_numero: b.bl_numero || b.numero_livraison || "", commande_id: null, statut: "manquant" })), missing: [] };
     const { data, error } = await supabase.from("commandes")
       .select("id, doc_type, doc_numero, numero_commande_fournisseur, fournisseur_id, montant_ht, date_doc, statut_facturation, remplace_par_id")
@@ -722,7 +729,7 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
       statut: r.document ? (r.conforme ? "rapproche" : "ecart") : "manquant",
       propositions: r.propositions || [], mode_rapprochement: r.mode,
       reliquats: r.reliquats || [],
-    })), missing: fournisseur.type_facturation === "recapitulative" ? result.absentsFacture : [] };
+    })), missing: typeFacturation === "recapitulative" ? result.absentsFacture : [] };
   }, []);
 
   // Règle « montant du BL » du fournisseur (Partedis : total HT facture hors
@@ -734,8 +741,11 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
       bls: Array.isArray(p.bls) ? p.bls : [], frais: Array.isArray(p.frais) ? p.frais : [], totalHt: p.montant_ht,
     });
     setFrais(regle.frais);
+    const unitaire = estFactureUnitaire({ ...p, bls: regle.bls }, fournisseur?.regles_numero || {});
+    setFactureUnitaire(unitaire.raison);
+    const typeFacturation = unitaire.unitaire ? "par_livraison" : fournisseur?.type_facturation;
     try {
-      const { matched, missing } = await matchBls(regle.bls, fournisseur, p.date_facture, p.numero);
+      const { matched, missing } = await matchBls(regle.bls, fournisseur, p.date_facture, p.numero, typeFacturation);
       setBls(matched);
       setAbsentsFacture(missing);
     } catch (err) {
@@ -799,7 +809,7 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
   const nouvelleFacture = () => {
     setFact({ numero: "", date_facture: "", periode: "", montant_ht: "" });
     setFournId(""); setFournLecture({ nom: "", tva: "", par: null }); setCreationFourn({ enCours: false, erreur: "" }); setRelecture({ enCours: false, faitePour: "" });
-    setBls([]); setAbsentsFacture([]); setPhotoUrl(""); setPhotos([]); setFichiers([]); setArchives([]); setArchivageErr(""); setFrais([]); setExtraction(null); setIaErr(""); setSaveErr("");
+    setBls([]); setAbsentsFacture([]); setFactureUnitaire(null); setPhotoUrl(""); setPhotos([]); setFichiers([]); setArchives([]); setArchivageErr(""); setFrais([]); setExtraction(null); setIaErr(""); setSaveErr("");
     setStep("capture");
   };
 
@@ -845,7 +855,7 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
     setIaErr(""); setSaveErr(""); setArchivageErr(""); setArchives([]); setFichiers([]);
     setFact({ numero: "", date_facture: "", periode: "", montant_ht: "" });
     setFournId(""); setFournLecture({ nom: "", tva: "", par: null }); setCreationFourn({ enCours: false, erreur: "" }); setRelecture({ enCours: false, faitePour: "" });
-    setBls([]); setAbsentsFacture([]); setPhotoUrl("");
+    setBls([]); setAbsentsFacture([]); setFactureUnitaire(null); setPhotoUrl("");
     setStep("analyzing");
 
     const [ups, ia] = await Promise.allSettled([
@@ -991,7 +1001,10 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
     const { data: f, error: e1 } = await supabase.from("factures").insert({
       fournisseur_id: fr.id, fournisseur_nom: fr.nom, numero: fact.numero || null,
       date_facture: fact.date_facture || null, periode: fact.periode || null,
-      montant_ht: montantFacture, photo_url: null, fichiers, extraction,
+      montant_ht: montantFacture, photo_url: null, fichiers,
+      // Marque « facture à l'unité » gardée avec la lecture : la vue Achats par
+      // mois ne la compte pas comme la facture mensuelle du fournisseur.
+      extraction: extraction && factureUnitaire ? { ...extraction, facture_unitaire: true } : extraction,
       frais_ht: frais.reduce((n, x) => n + (toNum(x.montant_ht) || 0), 0),
       montant_tva: toNum(extraction?.montant_tva), montant_ttc: toNum(extraction?.montant_ttc),
       date_echeance: extraction?.date_echeance || null,
@@ -1061,7 +1074,10 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
     const { error } = await supabase.from("factures").insert({
       fournisseur_id: fr.id, fournisseur_nom: fr.nom, numero: fact.numero || null,
       date_facture: fact.date_facture || null, periode: fact.periode || null,
-      montant_ht: montantFacture, photo_url: null, fichiers, extraction,
+      montant_ht: montantFacture, photo_url: null, fichiers,
+      // Marque « facture à l'unité » gardée avec la lecture : la vue Achats par
+      // mois ne la compte pas comme la facture mensuelle du fournisseur.
+      extraction: extraction && factureUnitaire ? { ...extraction, facture_unitaire: true } : extraction,
       statut: "archivee", statut_rapprochement: "a_rapprocher", saisi_par: profil?.nom || profil?.email || null,
     }).select("id").single();
     if (error) { setSaveErr("Erreur archivage : " + error.message); setSaving(false); return; }
@@ -1331,6 +1347,12 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
               Reconnu par son n° de TVA ({normTva(fournLecture.tva)}) : <strong style={{ color: T.text }}>{fournSel.nom}</strong>.
               {fournLecture.nom && normFournisseur(fournLecture.nom) !== normFournisseur(fournSel.nom) && <> Nom imprimé sur la facture : « {fournLecture.nom} ».</>}
             </span>
+          </div>
+        )}
+        {factureUnitaire && (
+          <div style={{ marginBottom: 10, fontSize: FONT.sm.size, color: T.textSub, display: "flex", gap: 6, alignItems: "flex-start" }}>
+            <Icon as={CheckCircle2} size={16} color={SEMANTIC.info.color} style={{ flexShrink: 0, marginTop: 2 }} />
+            <span>{libelleFactureUnitaire(factureUnitaire)}{bls.some(b => blStatut(b) === "manquant") && <> Aucun BL papier n’est remis pour ces achats : saisis le BL depuis la facture.</>}</span>
           </div>
         )}
         {extraction?.lu_sans_ia && (

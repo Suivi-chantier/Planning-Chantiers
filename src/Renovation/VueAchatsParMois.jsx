@@ -66,7 +66,7 @@ export default function VueAchatsParMois({ T, acc, entete }) {
             .order("id")),
           toutLire(() => supabase.from("commande_lignes").select("id, commande_id, chantier_id, prix_total").order("id")),
           toutLire(() => supabase.from("factures")
-            .select("id, numero, fournisseur_id, fournisseur_nom, montant_ht, frais_ht, date_facture, periode, created_at, statut, type_document")
+            .select("id, numero, fournisseur_id, fournisseur_nom, montant_ht, frais_ht, date_facture, periode, created_at, statut, type_document, facture_unitaire:extraction->facture_unitaire")
             .order("id")),
           toutLire(() => supabase.from("facture_bl").select("id, facture_id, commande_id, bl_numero, montant_ht, statut, date_livraison").order("id")),
           toutLire(() => supabase.from("facture_frais").select("id, facture_id, libelle, montant_ht, chantier_id").order("id")),

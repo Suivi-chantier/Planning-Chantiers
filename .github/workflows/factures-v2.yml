@@ -43,6 +43,10 @@ on:
       - 'src/Renovation/lecturePdfTexte.js'
       - 'src/pdfToImages.js'
       - 'tests/lecturePdfTexte.test.mjs'
+      - 'src/Renovation/factureUnitaire.mjs'
+      - 'src/Renovation/factureUnitaire.js'
+      - 'tests/factureUnitaire.test.mjs'
+      - 'supabase/migrations/*_rexel_factures_unitaires.sql'
       - 'tests/fixtures/factures-texte/**'
       - 'supabase/migrations/*_fournisseurs_consignes_lecture.sql'
       - 'src/Renovation/Admin.jsx'
@@ -76,6 +80,8 @@ jobs:
         run: node --test tests/analyseFactureConsignes.test.mjs
       - name: Lecture des factures par la couche texte du PDF, sans IA (module, textes réels anonymisés)
         run: node --test tests/lecturePdfTexte.test.mjs
+      - name: Factures comptant à l'unité d'un fournisseur récapitulatif (module, données fictives)
+        run: node --test tests/factureUnitaire.test.mjs
       - name: Achats par mois de commande (module, données fictives)
         run: node scripts/verif-achats-par-mois.mjs
       - run: npm run build

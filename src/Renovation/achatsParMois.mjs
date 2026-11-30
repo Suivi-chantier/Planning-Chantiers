@@ -25,6 +25,7 @@
 // (chantierId = null).
 import { normaliserNumero } from "./rapprochementFactures.mjs";
 import { compteCommeAchat } from "./documentAchatScanne.mjs";
+import { estFactureUnitaire } from "./factureUnitaire.mjs";
 
 export const A_AFFECTER = "__a_affecter__"; // valeur du filtre chantier pour « À affecter »
 
@@ -219,6 +220,9 @@ export function listerAchats({
     const factureDuMois = new Set();
     for (const f of facturesActives) {
       if (f.type_document === "avoir") continue;
+      // Facture comptant à l'unité (Rexel 4900681xx, tâche 14) : elle ne
+      // couvre qu'un achat ; les autres attendent encore la facture mensuelle.
+      if (estFactureUnitaire(f, fournOf(f.fournisseur_id, f.fournisseur_nom)?.regles_numero || {}).unitaire) continue;
       const m = (jour(f.date_facture) || jour(f.created_at)).slice(0, 7);
       const k = f.fournisseur_id || normNom(f.fournisseur_nom);
       factureDuMois.add(`${k}|${m}`);
