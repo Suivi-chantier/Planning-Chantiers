@@ -72,10 +72,10 @@ Découpage du reste (proposition, à valider par François) :
 | 5 | `numero_normalise` rempli à l'enregistrement et utilisé au rapprochement (§4 P1) | à faire | **arrêt** : recalcul de l'existant = reprise de données | 29/29 n° Rexel normalisés | |
 | 6 | Accusé de réception reconnu au scan (`doc_type = accuse_reception`, n° → `numero_commande_fournisseur`) ; alerte « ressemble à une facture » (§6 cas 1.3, §4 P3) | en ligne | contrôles verts + migration additive 20261130065854 + analyse-commande v29 | tests : accusé 000925398 rangé en « BL à venir » (absent de la base, à confirmer au prochain vrai scan) | #309 |
 | 7 | Reprise : commandes dont `doc_numero` est un n° de commande Rexel (4900-000917429, 4900-000915728…) ; n° Partedis 92xxxxx saisis comme BL ; double saisie Würth possible (ticket 4336038499 de 163,26 € à côté du BL 8171878885 déjà facturé) (§6 cas 1.4, §3) | à faire | **arrêt** : reprise de données | liste avant / après | |
-| 8 | Bons de commande consommés par leurs BL : proposition au scan, reliquat au rapprochement (§6 cas 5.1–5.3) | en cours | contrôles verts | 4900-000915728 : reliquat 54,78 € proposé | |
+| 8 | Bons de commande consommés par leurs BL : proposition au scan, reliquat au rapprochement (§6 cas 5.1–5.3) | en ligne | contrôles verts + migration additive 20261130071442 | tests : reliquat 54,78 € proposé (4900-000915728 déjà traité en base le 28/11 ; à confirmer au prochain bon livré en plusieurs fois) | #310 |
 | 9 | Coûts chantier : un bon de commande n'entre plus du tout dans le coût chantier (décision du 28/11/2026, §6 cas 5.4) | à faire | **arrêt** : chiffres financiers, tableau avant / après | aucun double comptage | |
-| 10 | Reprise des 13 bons de commande ouverts (§6 cas 5.5) | à faire | **arrêt** : reprise de données | 13 traités, tableau avant / après | |
-| 11 | Commandes multi-BL : regroupement proposé via n° de commande (§6 cas 1.2) | à faire | contrôles verts + tests | MONTILLERS T3 : 5 BL regroupés | |
+| 10 | Reprise des bons de commande ouverts (§6 cas 5.5) — au 30/11 : 4 ouverts (Partedis 17832006, ZOLPAN 19510596 / 19622740 / 19666302) + 2 doublons possibles (Partedis 17832006 / BL 12038265 332,32 € ; Leroy Merlin 476145 / ticket 1105426002907, facturé) | à faire | **arrêt** : reprise de données | 13 traités, tableau avant / après | |
+| 11 | Commandes multi-BL : regroupement proposé via n° de commande (§6 cas 1.2) | en cours | contrôles verts + tests | MONTILLERS T3 : 5 BL regroupés | |
 | 12 | Consignes de lecture par fournisseur injectées dans le prompt (§4 P2) | à faire | redéploiement analyse-facture | — | |
 | 13 | Lecture de la couche texte des PDF avant l'IA (Cromology ligne machine, Rexel, Partedis, Würth) avec contrôle Σ BL + frais = Total HT (§4 P2) | à faire | contrôles verts + tests | 9 factures lues sans IA | |
 | 14 | Rexel factures comptant 4900681xx traitées en `par_livraison` (§6 cas 2) | à faire | contrôles verts | 490068119 rapprochée | |
@@ -92,6 +92,11 @@ Découpage du reste (proposition, à valider par François) :
 - 28/11/2026 — François : « oui lance le projet ». Mode projet ouvert sur ce fichier ; découpage accepté. Ordre retenu : tâches sans arrêt d'abord (1, 2, 3, 4, 6, 8, 11, 12, 13, 14), puis celles qui demandent son accord (5, 7, 9, 10, 15), préparées jusqu'au point d'arrêt.
 - 30/11/2026 — Tâche 4 : les 3 P.F.A. Rexel déjà imputées à des chantiers (29,70 € au total, factures validées) ne sont pas reprises : reprise de données → ajoutée à la tâche 7 (arrêt).
 - 30/11/2026 — Réponse de François : « oui reprends les 3 P.F.A. en frais généraux ». Fait le jour même : migration `20261130065736_reprise_pfa_rexel_frais_generaux`, 3 frais réécrits + 3 coûts chantier supprimés (FOURMOND 001, FOURMOND 101, TOURBOUTON 102 : −9,90 € chacun), sauvegarde `sauvegarde_20261130_pfa_rexel` (6 lignes, policy présente), essai en transaction annulée avant. Ce point sort de la tâche 7.
+- 30/11/2026 — Tâche 6 : les articles d'un accusé de réception ne sont pas gardés en lignes (aucun coût possible) ; la tâche 8 doit en tenir compte (consommation par les BL sur le montant de l'en-tête).
+- 30/11/2026 — Tâche 8 : la base a été reprise le 28/11 (bon Rexel 4900-000915728 remplacé, lignes retirées ; 9 bons facturés directement). Il ne reste que 4 bons de commande ouverts → périmètre de la tâche 10 réduit, 2 doublons possibles ajoutés. La preuve de la tâche 8 sur 4900-000915728 n'est plus observable : démontrée par les tests.
+- 30/11/2026 — Le titre « Comptes rendus » avait été effacé par erreur lors de la mise à jour de la tâche 4 ; rétabli. Les comptes rendus des tâches 2 et suivantes sont en fin de fichier, après l'annexe.
+
+## Comptes rendus
 
 ### Tâche 1 — Fournisseur reconnu par n° de TVA (en ligne le 28/11/2026, #305)
 - Base : colonne `fournisseurs.tva_intracom` (unique), TVA des 4 fournisseurs principaux ; autres noms complétés dans `regles_numero.alias` (REXEL France ; Würth France, WURTH PROXI SHOP ; CROMOLOGY, CROMOLOGY DISTRIBUTION, TOLLENS). Migration `20261128030653`, 4 lignes sur 27, sauvegarde `sauvegarde_20261128_fournisseurs_tva_alias` (4 lignes, policy `profero_collaborateurs_seulement`), essayée d'abord en transaction annulée.
@@ -349,3 +354,11 @@ Pourquoi ces BL passent par une proposition : les « CL- » à cause du bug de n
 - Base : migration additive `20261130065854_commandes_doc_type_accuse_reception` (0 ligne). La même demande de fusion a emporté la reprise P.F.A. (`20261130065736`, déjà appliquée).
 - Lecture seule (→ tâche 7) : `4900-000915728` (REXEL, bon de commande, 478,45 €, doublon noté des BL 383448 / CL-4900-619391060-01) ; `4900-000917429` (REXEL saisi comme BL, 33,66 €, facturé, TOUR BOUTON).
 - Contrôles : 21/21 verts ; `verify-organisation-jour` et `verify-refonte-lot4` rouges aussi sur main, hors demande de fusion, antérieurs.
+
+### Tâche 8 — Bons de commande consommés par leurs BL (en ligne le 30/11/2026, #310)
+- Saisie commande : après lecture d'un BL, proposition « Ce BL livre la commande X ? » (même n° de commande, sinon mêmes articles), avec reste avant / après ; rien sans « Oui ». Livraison partielle : reste = commandé − livré (ou montant de l'accusé − BL rattachés ; « reste inconnu » si montant absent, jamais 0). Soldé → `remplace_par_id` = BL qui solde.
+- Rapprochement : BL manquant dont « Notre Réf » = n° d'un bon ouvert et montant = reste → « Reliquat de la commande X », bouton « Saisir ce BL comme reliquat de cette commande ». Proposition seulement.
+- Module pur `src/Renovation/bonsCommandeConsommes.mjs`, 14 tests (données fictives). Pas d'edge function modifiée.
+- Base : migration additive `20261130071442_commandes_livre_bon_commande` (colonne `livre_bon_commande_id` + index, 0 ligne). Coût chantier non touché (tâche 9) : un bon livré en partie reste compté en entier tant que la tâche 9 n'est pas faite.
+- Lecture seule : 4 bons ouverts, 2 doublons possibles (voir tâche 10).
+- Contrôles : tous verts (hors `verify-organisation-jour` / `verify-refonte-lot4`, rouges aussi sur main).
