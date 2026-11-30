@@ -1,0 +1,313 @@
+// src/Invest/opportunites/DetailOpportunite.jsx — écran détail d'une
+// opportunité (tâche 8) : statut et gestes possibles, bandeau « à actualiser »,
+// checklist, compléter les postes, textes, nouvelle version, validation,
+// journal. Ouvert depuis la liste et depuis la fiche du bien.
+// Les décisions sont dans transitions / checklist / empreinte / validation
+// (modules purs) ; l'accès à la base dans detailOpportunite.js.
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { supabase } from "../../supabase";
+import { libelleStatut, libelleStrategie } from "./listeOpportunites.js";
+import { postesASaisir, lotsActifsDeVersion } from "./sourceOpportunite.js";
+import { gestesDisponibles, peutPreparerNouvelleVersion, versionValidee, versionExpiree, peutValider, LIBELLES_STATUTS } from "./transitions.js";
+import { evaluerChecklist, majCaseManuelle } from "./checklist.js";
+import { texteValeurEcart } from "./empreinte.js";
+import { brouillonEnCours } from "./validation.js";
+import {
+  chargerDetail, detecterEcarts, changerStatut, enregistrerTextes, completerBrouillon, enregistrerCases,
+  preparerNouvelleVersion, validerVersion, aujourdhui, STATUTS_TEXTES_MODIFIABLES, STATUTS_BROUILLON_MODIFIABLE,
+} from "./detailOpportunite.js";
+
+const ROUGE = "#dc2626", VERT = "#16a34a", ORANGE = "#d97706";
+const dateFr = (iso) => (iso ? String(iso).slice(0, 10).split("-").reverse().join("/") : "—");
+const heureFr = (iso) => (iso ? `${dateFr(iso)} ${String(iso).slice(11, 16)}` : "—");
+const labelSt = (T) => ({ fontSize: 11, fontWeight: 700, color: T.textMuted, display: "block", marginBottom: 4 });
+
+const LIBELLES_EVENEMENTS = {
+  creation: "Création", statut: "Changement de statut", suspension: "Suspension", reprise: "Reprise", ecart_detecte: "Écart détecté sur le bien",
+  nouvelle_version: "Nouvelle version préparée", validation: "Version validée", completion: "Postes complétés", textes: "Textes modifiés",
+};
+
+function Section({ T, titre, children, droite }) {
+  return (
+    <div style={{ border: `1px solid ${T.border}`, borderRadius: 12, padding: "14px 16px", marginBottom: 14 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", gap: 8, marginBottom: 10 }}>
+        <div style={{ fontSize: 14, fontWeight: 800, color: T.text }}>{titre}</div>{droite}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+const valeurInitiale = (donnees, p) => {
+  const c = donnees?.entrees?.[p.cle];
+  if (!c || c.nature === "a_confirmer") return "";
+  if (p.type === "faiOuNet") return c.valeur === true ? "fai" : c.valeur === false ? "net" : "";
+  return c.valeur === null || c.valeur === undefined ? "" : String(c.valeur);
+};
+
+export default function DetailOpportunite({ id, profil, T, onClose, onChange }) {
+  const [detail, setDetail] = useState(null);
+  const [erreur, setErreur] = useState("");
+  const [infos, setInfos] = useState([]);
+  const [occupe, setOccupe] = useState(false);
+  const [postes, setPostes] = useState({});
+  const [lots, setLots] = useState({});
+  const [textes, setTextes] = useState(null);
+
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+  const utilisateur = useMemo(() => ({ id: profil?.id, role: profil?.role }), [profil]);
+
+  const charger = useCallback(async () => {
+    const d = await chargerDetail(supabase, id);
+    if (d.erreur) { setErreur(d.erreur); return; }
+    // Ouverture : une opportunité validée ou en commercialisation est comparée à sa source.
+    const r = await detecterEcarts(supabase, d, profil?.id);
+    if (r.ecrit) {
+      d.opp = { ...d.opp, a_actualiser: true, ecarts: r.ecarts };
+      onChangeRef.current?.();
+      const frais = await chargerDetail(supabase, id);
+      if (!frais.erreur) { setDetail(frais); setErreur(r.erreur || ""); return; }
+    }
+    setErreur(r.erreur || "");
+    setDetail(d);
+  }, [id, profil?.id]);
+
+  useEffect(() => { charger(); }, [charger]);
+
+  const brouillon = useMemo(() => (detail ? brouillonEnCours(detail.versions) : null), [detail]);
+  const courante = useMemo(() => (detail ? detail.versions.find((v) => v.id === detail.opp.version_courante_id) || null : null), [detail]);
+  const jour = aujourdhui();
+  const versionDeTravail = brouillon || (courante && !versionValidee(courante) ? courante : null);
+
+  useEffect(() => {
+    if (!detail) return;
+    const o = detail.opp;
+    setTextes({ titre: o.titre || "", accroche: o.accroche || "", description: o.description || "", secteur_public: o.secteur_public || "",
+      points_forts: (o.points_forts || []).join("\n"), risques: (o.risques || []).join("\n") });
+    setPostes({}); setLots({});
+  }, [detail]);
+
+  const manuel = Array.isArray(versionDeTravail?.checklist) ? versionDeTravail.checklist : [];
+  const evaluation = useMemo(() => {
+    if (!detail) return null;
+    const v = versionDeTravail || courante;
+    if (!v) return null;
+    const cl = Array.isArray(v.checklist) ? v.checklist : [];
+    return evaluerChecklist({ donnees: v.donnees, opportunite: detail.opp, bien: detail.bien, manuel: cl, aujourdhui: jour });
+  }, [detail, versionDeTravail, courante, jour]);
+
+  if (erreur && !detail) return Fenetre(T, onClose, <div style={{ color: ROUGE, fontSize: 14 }}>Lecture impossible : {erreur}</div>);
+  if (!detail) return Fenetre(T, onClose, <div style={{ fontSize: 14, color: T.textMuted }}>Chargement…</div>);
+
+  const { opp, bien, evenements, utilisateurs } = detail;
+  const nomDe = (uid) => utilisateurs.get(uid)?.nom || utilisateurs.get(uid)?.email || "—";
+  const expiree = versionExpiree(courante, jour);
+  const gestes = gestesDisponibles({ opportunite: opp, version: courante, versionATravailler: versionDeTravail, utilisateur, checklist: evaluation, aujourdhui: jour });
+  const brouillonModifiable = !!versionDeTravail && !versionValidee(versionDeTravail) && STATUTS_BROUILLON_MODIFIABLE.includes(opp.statut);
+  const casesModifiables = !!versionDeTravail && !versionValidee(versionDeTravail) && ["en_preparation", "en_attente_validation"].includes(opp.statut);
+  const textesModifiables = STATUTS_TEXTES_MODIFIABLES.includes(opp.statut);
+  const donneesTravail = versionDeTravail?.donnees;
+  const lotsActifs = donneesTravail?.strategie === "division" ? lotsActifsDeVersion(donneesTravail) : [];
+  const postesListe = donneesTravail ? postesASaisir(donneesTravail.strategie) : [];
+
+  const lancer = async (f) => {
+    setOccupe(true); setInfos([]); setErreur("");
+    try { await f(); } finally { setOccupe(false); }
+    await charger(); onChangeRef.current?.();
+  };
+
+  const surGeste = (g) => lancer(async () => {
+    if (g.vers === "validee") {
+      const r = await validerVersion(supabase, detail, versionDeTravail, utilisateur, evaluation);
+      if (!r.ok) setInfos(r.raisons);
+      return;
+    }
+    const r = await changerStatut(supabase, opp, g.vers, profil?.id);
+    if (!r.ok) setErreur(r.erreur);
+  });
+
+  const sauverPostes = () => lancer(async () => {
+    const saisies = {};
+    for (const p of postesListe) {
+      if (postes[p.cle] === undefined) continue;
+      if (String(postes[p.cle]) !== valeurInitiale(donneesTravail, p)) saisies[p.cle] = postes[p.cle];
+    }
+    const valeursLots = lotsActifs.length ? lotsActifs.map((l) => (lots[l.rang] !== undefined ? lots[l.rang] : l.valeur === null ? "" : String(l.valeur))) : null;
+    const r = await completerBrouillon(supabase, opp, versionDeTravail, { saisies, valeursLots }, profil?.id);
+    if (!r.ok) setErreur(r.erreur);
+  });
+
+  const cocher = (cle, coche) => lancer(async () => {
+    const r = await enregistrerCases(supabase, versionDeTravail, majCaseManuelle(manuel, cle, coche, jour));
+    if (!r.ok) setErreur(r.erreur);
+  });
+
+  const sauverTextes = () => lancer(async () => {
+    const r = await enregistrerTextes(supabase, opp, textes, profil?.id);
+    if (!r.ok) setErreur(r.erreur);
+  });
+
+  const nouvelleVersion = () => lancer(async () => {
+    const r = await preparerNouvelleVersion(supabase, detail, utilisateur);
+    if (!r.ok) setErreur(r.erreur);
+  });
+
+  const champ = { width: "100%", textAlign: "left" };
+  const ecarts = Array.isArray(opp.ecarts) ? opp.ecarts : [];
+
+  return Fenetre(T, onClose, (
+    <>
+      <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "flex-start", marginBottom: 12 }}>
+        <div>
+          <div style={{ fontSize: 12, fontWeight: 800, color: T.accent }}>{opp.reference} · {libelleStrategie(opp.strategie)}</div>
+          <div style={{ fontSize: 19, fontWeight: 900, color: T.text }}>{opp.titre || "Sans titre"}</div>
+          <div style={{ fontSize: 12.5, color: T.textMuted, marginTop: 2 }}>
+            {bien?.ville || "Ville non renseignée"} · statut « {libelleStatut(opp.statut)} »
+            {courante && versionValidee(courante)
+              ? ` · version ${courante.numero} validée le ${dateFr(courante.validee_le)} par ${nomDe(courante.validee_par)}, valable jusqu'au ${dateFr(courante.valide_jusquau)}`
+              : brouillon ? ` · brouillon version ${brouillon.numero}, préparé par ${nomDe(brouillon.preparee_par)}` : ""}
+          </div>
+        </div>
+        <button className="inv-btn inv-btn-out inv-btn-sm" onClick={onClose}>Fermer</button>
+      </div>
+
+      {opp.a_actualiser && (
+        <div role="alert" style={{ background: `${ROUGE}14`, border: `1px solid ${ROUGE}`, borderRadius: 10, padding: "12px 14px", marginBottom: 14 }}>
+          <div style={{ fontWeight: 900, color: ROUGE, fontSize: 14 }}>À actualiser : le bien ou la simulation a changé depuis la version validée</div>
+          <div style={{ fontSize: 12.5, color: T.textSub, margin: "4px 0 8px" }}>Aucune nouvelle diffusion tant qu'une nouvelle version n'est pas validée. Ce qui a déjà été diffusé n'est pas modifié.</div>
+          {ecarts.length === 0 && <div style={{ fontSize: 13, color: T.text }}>Détail des écarts non disponible.</div>}
+          <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13, color: T.text }}>
+            {ecarts.map((e) => <li key={e.champ}><b>{e.libelle}</b> : {texteValeurEcart(e.avant)} → {texteValeurEcart(e.apres)}</li>)}
+          </ul>
+          {peutPreparerNouvelleVersion(opp) && (
+            <button className="inv-btn inv-btn-gold" style={{ marginTop: 10 }} disabled={occupe} onClick={nouvelleVersion}>Préparer une nouvelle version</button>
+          )}
+        </div>
+      )}
+      {expiree && !opp.a_actualiser && (
+        <div role="alert" style={{ background: `${ORANGE}14`, border: `1px solid ${ORANGE}`, borderRadius: 10, padding: "10px 14px", marginBottom: 14, fontSize: 13, color: T.text }}>
+          <b style={{ color: ORANGE }}>Version expirée</b> depuis le {dateFr(courante.valide_jusquau)} : aucune nouvelle diffusion avant une nouvelle validation.
+        </div>
+      )}
+      {erreur && <div style={{ color: ROUGE, fontSize: 13, marginBottom: 10 }}>{erreur}</div>}
+      {infos.length > 0 && (
+        <div role="alert" style={{ border: `1px solid ${ROUGE}`, borderRadius: 8, padding: "8px 12px", marginBottom: 12, color: ROUGE, fontSize: 13 }}>
+          {infos.map((r) => <div key={r}>{r}</div>)}
+        </div>
+      )}
+
+      <Section T={T} titre="Statut et actions">
+        {gestes.length === 0 && <div style={{ fontSize: 13, color: T.textMuted }}>Aucune action possible depuis « {LIBELLES_STATUTS[opp.statut]} ».</div>}
+        <div style={{ display: "grid", gap: 8 }}>
+          {gestes.map((g) => (
+            <div key={g.vers} style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+              <button className={`inv-btn ${g.possible ? "inv-btn-gold" : "inv-btn-out"}`} disabled={occupe || !g.possible} onClick={() => surGeste(g)}>{g.libelle}</button>
+              {!g.possible && <span style={{ fontSize: 12, color: T.textMuted }}>{g.raisons.join(" ")}</span>}
+            </div>
+          ))}
+        </div>
+        {!peutValider(profil?.role) && <div style={{ fontSize: 12, color: T.textMuted, marginTop: 8 }}>La validation est réservée à l'administrateur et à la direction, et jamais à la personne qui a préparé la version.</div>}
+      </Section>
+
+      <Section T={T} titre="Checklist de validation" droite={evaluation && <span style={{ fontSize: 12, fontWeight: 800, color: evaluation.complete ? VERT : ROUGE }}>{evaluation.complete ? "Complète" : `${evaluation.manquants.length} point(s) à traiter`}</span>}>
+        {!evaluation ? <div style={{ fontSize: 13, color: T.textMuted }}>Aucune version.</div> : (
+          <div style={{ display: "grid", gap: 8 }}>
+            {evaluation.items.map((i) => (
+              <div key={i.cle} style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
+                {i.mode === "manuel" ? (
+                  <input type="checkbox" aria-label={i.libelle} checked={!!i.coche} disabled={occupe || !casesModifiables} onChange={(e) => cocher(i.cle, e.target.checked)} style={{ marginTop: 3 }} />
+                ) : <span aria-hidden style={{ color: i.ok ? VERT : ROUGE, fontWeight: 900, width: 16 }}>{i.ok ? "✓" : "✗"}</span>}
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontSize: 13, fontWeight: 700, color: i.ok ? T.text : ROUGE }}>{i.libelle}{i.mode === "manuel" && i.ok ? " ✓" : ""}</div>
+                  {i.date && <div style={{ fontSize: 12, color: T.textMuted }}>Vérifiée le {dateFr(i.date)}</div>}
+                  {!i.ok && i.detail && <div style={{ fontSize: 12, color: T.textMuted }}>{i.detail}</div>}
+                  {i.ok && i.cle === "hypotheses_locatives" && i.applicable === false && <div style={{ fontSize: 12, color: T.textMuted }}>{i.detail}</div>}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </Section>
+
+      {brouillonModifiable && (
+        <Section T={T} titre="Compléter les postes manquants" droite={<span style={{ fontSize: 12, color: T.textMuted }}>Vide : à compléter · 0 : vrai zéro</span>}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))", gap: 12 }}>
+            {postesListe.map((p) => {
+              const ini = valeurInitiale(donneesTravail, p);
+              const val = postes[p.cle] ?? ini;
+              const manque = ini === "";
+              return (
+                <div key={p.cle}>
+                  <label style={{ ...labelSt(T), color: manque ? ROUGE : T.textMuted }}>{p.libelle}</label>
+                  {p.type === "faiOuNet" ? (
+                    <select className="inv-sel" style={champ} value={val} onChange={(e) => setPostes((s) => ({ ...s, [p.cle]: e.target.value }))}>
+                      <option value="">Non précisé (à compléter)</option><option value="fai">Oui, prix FAI</option><option value="net">Non, prix net vendeur</option>
+                    </select>
+                  ) : <input className="inv-inp" inputMode="decimal" style={champ} value={val} placeholder="à compléter" onChange={(e) => setPostes((s) => ({ ...s, [p.cle]: e.target.value }))} />}
+                </div>
+              );
+            })}
+          </div>
+          {lotsActifs.length > 0 && (
+            <>
+              <div style={{ fontSize: 13, fontWeight: 800, color: T.text, margin: "14px 0 4px" }}>Valeur de revente de chaque lot (division)</div>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))", gap: 12 }}>
+                {lotsActifs.map((l) => (
+                  <div key={l.rang}>
+                    <label style={{ ...labelSt(T), color: l.valeur === null && lots[l.rang] === undefined ? ROUGE : T.textMuted }}>Lot {l.rang}{l.type ? ` (${l.type})` : ""} — valeur (€)</label>
+                    <input className="inv-inp" inputMode="decimal" style={champ} placeholder="à compléter"
+                      value={lots[l.rang] ?? (l.valeur === null ? "" : String(l.valeur))} onChange={(e) => setLots((s) => ({ ...s, [l.rang]: e.target.value }))} />
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+          <button className="inv-btn inv-btn-gold" style={{ marginTop: 12 }} disabled={occupe} onClick={sauverPostes}>Enregistrer et recalculer</button>
+          {donneesTravail?.manquants?.length > 0 && <div style={{ fontSize: 12, color: T.textMuted, marginTop: 8 }}>Encore à compléter : {donneesTravail.manquants.map((m) => m.libelle).join(", ")}.</div>}
+        </Section>
+      )}
+
+      {textes && (
+        <Section T={T} titre="Textes de l'opportunité" droite={!textesModifiables && <span style={{ fontSize: 12, color: T.textMuted }}>Verrouillés après validation</span>}>
+          <div style={{ display: "grid", gap: 10 }}>
+            {[["titre", "Titre"], ["accroche", "Accroche"], ["secteur_public", "Secteur public (jamais l'adresse)"]].map(([k, lib]) => (
+              <div key={k}><label style={labelSt(T)}>{lib}</label>
+                <input className="inv-inp" style={champ} disabled={!textesModifiables} value={textes[k]} onChange={(e) => setTextes((t) => ({ ...t, [k]: e.target.value }))} /></div>
+            ))}
+            {[["description", "Description"], ["points_forts", "Points forts (un par ligne)"], ["risques", "Risques identifiés (un par ligne)"]].map(([k, lib]) => (
+              <div key={k}><label style={labelSt(T)}>{lib}</label>
+                <textarea className="inv-inp" rows={3} style={{ ...champ, resize: "vertical" }} disabled={!textesModifiables} value={textes[k]} onChange={(e) => setTextes((t) => ({ ...t, [k]: e.target.value }))} /></div>
+            ))}
+          </div>
+          {textesModifiables && <button className="inv-btn inv-btn-out" style={{ marginTop: 10 }} disabled={occupe} onClick={sauverTextes}>Enregistrer les textes</button>}
+        </Section>
+      )}
+
+      <Section T={T} titre="Journal">
+        {evenements.length === 0 && <div style={{ fontSize: 13, color: T.textMuted }}>Aucun événement.</div>}
+        {evenements.map((e) => (
+          <div key={e.id} style={{ display: "flex", justifyContent: "space-between", gap: 10, padding: "6px 0", borderBottom: `1px solid ${T.border}`, fontSize: 12.5 }}>
+            <span style={{ color: T.text }}>
+              <b>{LIBELLES_EVENEMENTS[e.type] || e.type}</b>
+              {e.detail?.de && e.detail?.vers ? ` : ${LIBELLES_STATUTS[e.detail.de] || e.detail.de} → ${LIBELLES_STATUTS[e.detail.vers] || e.detail.vers}` : ""}
+              {e.type === "ecart_detecte" && Array.isArray(e.detail?.champs) ? ` (${e.detail.champs.length} champ(s))` : ""}
+              {e.detail?.version ? ` · version ${e.detail.version}` : ""}
+            </span>
+            <span style={{ color: T.textMuted, whiteSpace: "nowrap" }}>{heureFr(e.created_at)} · {nomDe(e.auteur)}</span>
+          </div>
+        ))}
+      </Section>
+      <div style={{ fontSize: 12, color: T.textMuted }}>Rentabilités, marges et cash-flows sont des estimations prévisionnelles non garanties.</div>
+    </>
+  ));
+}
+
+function Fenetre(T, onClose, contenu) {
+  return (
+    <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.55)", display: "flex", alignItems: "flex-start", justifyContent: "center", zIndex: 300, overflowY: "auto", padding: "24px 12px" }}
+      onClick={(e) => { if (e.target === e.currentTarget) onClose?.(); }}>
+      <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 14, padding: "22px 24px", width: "100%", maxWidth: 900 }}>{contenu}</div>
+    </div>
+  );
+}

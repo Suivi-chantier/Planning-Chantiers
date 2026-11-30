@@ -5209,7 +5209,7 @@ function FicheBien({ id, profil, onRetour, T=THEMES_INV.dark, peutOpportunites=f
             <ClientsAssociesCard />
             <UrbanismeCard />
             <EtatsDesLieuxCard />
-            {peutOpportunites && <OpportunitesDuBien bienId={id} T={T} rafraichir={oppRafraichir} onOuvrirPage={onNavigate ? () => onNavigate("opportunites") : null} />}
+            {peutOpportunites && <OpportunitesDuBien bienId={id} T={T} profil={profil} rafraichir={oppRafraichir} onOuvrirPage={onNavigate ? () => onNavigate("opportunites") : null} />}
 
             <div className="inv-card">
               <div className="inv-card-hd gold"><span style={{display:"inline-flex",alignItems:"center",gap:6}}><Icon as={Sparkles} size={13}/>Actions rapides</span></div>

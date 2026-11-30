@@ -159,7 +159,7 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
 | 5 | Tables `invest_opportunites`, `_versions` et journal, policies, page dans `access.js` | en ligne | **arrêt obligatoire (droits)** | PGlite : un compte portail ne lit rien ; une version validée refuse toute modification | #335 |
 | 6 | Liste des opportunités (cartes, tableau, filtres) | en ligne | auto | contrôle `verif-invest-opportunites-liste` (données fictives) ; page affichée en production | #336 |
 | 7 | Bouton dans la fiche bien et pré-remplissage avec la nature de chaque donnée | en ligne | auto | contrôle `verif-invest-opportunites-creation` vert (données fictives) ; création à essayer par Matthieu sur un vrai bien | #337 |
-| 8 | Transitions, checklist, validation (admin, direction, pas le préparateur), empreinte et écarts | à faire | auto | tests des transitions ; modifier les travaux fait passer en « à actualiser » | |
+| 8 | Transitions, checklist, validation (admin, direction, pas le préparateur), empreinte et écarts | en attente de Matthieu (SQL à appliquer, **arrêt obligatoire : règle d'accès**) | auto + arrêt droits | contrôle `verif-invest-opportunites-validation` (28 contrôles, données fictives) ; modifier les travaux fait passer en « à actualiser » | à renseigner (PR ouverte, non fusionnée) |
 | — | **Démonstration fin de phase 2** | à faire | arrêt | | |
 | 9 | Photos retenues copiées dans le bucket `invest-opportunites` | à faire | auto (bucket avec la policy) | | |
 | 10 | Éditeur, aperçu en direct, réglages admin des modèles | à faire | auto | | |
@@ -323,6 +323,35 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
   refusé aussi (archiver à la place). (d) Le journal des événements n'est pas
   rendu immuable (non demandé). (e) Retour arrière :
   `sql/202611_invest_opportunites_rollback.sql`.
+
+- **30/11/2026** — Tâche 8 préparée par un sous-agent, sans accès à la base
+  (arrêt obligatoire « droits d'accès » : déclencheur de validation). Un SQL à
+  appliquer par Matthieu : `supabase/migrations/20261130170000_invest_opportunites_validation.sql`
+  (retour arrière : `sql/202611_invest_opportunites_validation_rollback.sql`).
+  Décisions : (a) le déclencheur refuse de poser `validee_le` si l'appelant
+  n'est pas admin, super_admin ou direction (via `invest_role_courant()`,
+  existant), si `validee_par` n'est pas lui, ou s'il est `preparee_par` ; sans
+  SECURITY DEFINER ; sans session utilisateur (éditeur SQL, clé de service) il
+  ne contrôle pas. (b) Format n°1 de `donnees` complété de deux clés
+  facultatives, sans changer le numéro de format : `source_champs` (relevé de la
+  source) et `valeurs_lots` (valeur par lot, division). Les versions créées en
+  tâche 7 n'ont pas `source_champs` : on relit alors `entrees` et seuls les
+  champs de la simulation sont comparés. (c) Le relevé de la source exclut les
+  postes saisis (honoraires, raccordements…), qui écrasent la simulation dans la
+  version. (d) « Préparer une nouvelle version » crée la version n+1 brouillon,
+  garde la version validée comme version courante (la liste continue d'afficher
+  ses chiffres) et renvoie le statut en « en préparation » : la diffusion reste
+  bloquée par `a_actualiser`, levé seulement à la validation de la nouvelle
+  version (qui marque l'ancienne « remplacée par »). (e) Ajout d'un retour
+  « en attente de validation → en préparation » (refus). (f) Les textes de
+  l'opportunité (titre, accroche, description, points forts, risques, secteur)
+  sont modifiables dans l'écran détail jusqu'à « en attente de validation » :
+  sans cela le consultant ne pourrait ni corriger une donnée confidentielle
+  repérée par la checklist, ni saisir les risques. Ils vivent dans
+  `invest_opportunites` (non figés par la base) : verrouillés par l'écran après
+  validation seulement. (g) « Disponibilité vérifiée depuis moins de 7 jours » :
+  moins de 7 jours révolus (6 jours OK, 7 jours refusé). La date de validité
+  est incluse (valable jusqu'au 30e jour).
 
 ## Comptes rendus
 
@@ -740,3 +769,72 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
 - **Vérifié.** Contrôle `verif-invest-opportunites-creation` sur GitHub
   (exemple issu des tests, données fictives). L'écran n'est pas essayé sur de
   vraies données : à tester par Matthieu.
+
+### Tâche 8 — 30/11/2026 — en attente de Matthieu (SQL à appliquer, PR non fusionnée)
+
+- **Ce qui change pour les utilisateurs.** Cliquer une opportunité (liste ou
+  carte de la fiche bien) ouvre sa fiche détail : statut et actions possibles
+  (un geste impossible reste visible avec sa raison), checklist, postes à
+  compléter (nouveau : valeur de revente de chaque lot en division, ce qui
+  comble la limite de la tâche 7), textes, journal. Validation : admin ou
+  direction seulement, jamais la personne qui a préparé la version ; la
+  version validée est figée (validateur, date, valable 30 jours, empreinte de la
+  source, checklist). « En commercialisation » exige une version validée, non
+  expirée, sans écart.
+- **Écarts avec le bien.** À l'ouverture d'une opportunité validée ou en
+  commercialisation, la source (prix et travaux de la fiche bien, prix, travaux,
+  lots et loyers, financement de la simulation, statut du bien) est comparée à
+  ce que la version a retenu. Un écart passe l'opportunité « à actualiser »,
+  écrit la liste, ajoute l'événement « ecart_detecte » et affiche un bandeau
+  rouge ; « Préparer une nouvelle version » recalcule une version n+1 brouillon.
+  **Limite : le contrôle nocturne n'est pas fait** (hors de cette tâche) ; sans
+  ouverture de la fiche, un changement du bien n'est pas détecté.
+- **Checklist (8 points).** Données financières cohérentes ; postes optionnels
+  tous renseignés (0 accepté) ; hypothèses locatives (non applicable à
+  l'achat-revente ; en division, loyers ou prix de revente) ; risques saisis ;
+  aucune donnée confidentielle dans les textes (adresse, numéro de rue,
+  téléphone, e-mail, agence, lien : le résultat dit où et de quel type, sans
+  recopier la donnée) ; trois cases à cocher (photos, droits, disponibilité
+  datée, moins de 7 jours).
+- **Contrôle en base (arrêt obligatoire : règle d'accès).**
+  - SQL à appliquer par Matthieu (SQL Editor) :
+    `supabase/migrations/20261130170000_invest_opportunites_validation.sql`.
+  - Ce qu'il fait : une version ne peut recevoir une date de validation que si
+    l'utilisateur connecté est admin ou direction, est bien le validateur
+    enregistré, et n'est pas celui qui a préparé la version. Purement additif
+    (une fonction et un déclencheur, sans SECURITY DEFINER, aucune table ni
+    donnée touchée). Retour arrière : `sql/202611_invest_opportunites_validation_rollback.sql`.
+  - Vérification après application (doit renvoyer 1 ligne, `false` en second) :
+    `select t.tgname, p.prosecdef from pg_trigger t join pg_proc p on p.oid = t.tgfoid where t.tgname = 'invest_opportunite_versions_validation' and not t.tgisinternal;`
+    Dépendance à vérifier avant : `select public.invest_role_courant();` ne doit pas échouer.
+  - Rappel : sans session utilisateur (éditeur SQL, clé de service) le contrôle
+    ne s'applique pas.
+- **Visibilité.** Aucun changement de page ni de droits d'accès (`src/access.js`
+  non modifié) : l'écran est ouvert depuis la page Opportunités (admin par
+  auto-grant, direction, commercial, conseiller si configurés en tâche 5).
+- **Vérifié (sur GitHub, exemple issu des tests, données fictives).** Contrôle
+  `verif-invest-opportunites-validation`, 28 contrôles : transitions (chaîne,
+  sauts refusés, suspension et reprise, archivée définitive), checklist point
+  par point, disponibilité à 6 et 7 jours, confidentialité (6 types), rôles
+  (admin, direction, Super Admin acceptés ; commercial, conseiller, ouvrier
+  refusés), préparateur ≠ validateur, version figée (+30 jours, empreinte),
+  commercialisation refusée si non validée, expirée ou à actualiser,
+  empreinte stable, travaux modifiés (fiche bien ou simulation) → écart →
+  « à actualiser », versions anciennes sans relevé, valeur par lot en division,
+  nouvelle version n+1, et sur base PostgreSQL de test : refus par le
+  déclencheur pour commercial et conseiller, pour le préparateur (même admin),
+  pour un validateur usurpé, acceptation admin/direction, version validée
+  toujours figée, retour arrière propre. Les contrôles des tâches 6 et 7
+  restent verts. L'écran n'a pas été essayé sur de vraies données.
+- **Après fusion, Matthieu pourra tester** (après avoir appliqué le SQL) : créer
+  une opportunité (tâche 7), la compléter, cocher les cases, « Envoyer en
+  validation », puis se connecter avec un autre compte admin ou direction pour
+  valider (le préparateur est refusé) ; modifier le prix des travaux du bien ou de
+  la simulation, rouvrir l'opportunité : bandeau rouge « à actualiser » ;
+  « Préparer une nouvelle version ».
+- Fichiers : `src/Invest/opportunites/{transitions,checklist,empreinte,validation}.mjs`
+  (+ façades `.js`), `detailOpportunite.js`, `DetailOpportunite.jsx`,
+  `sourceOpportunite.mjs`, `Opportunites.jsx`, `OpportunitesDuBien.jsx`,
+  `src/Invest/PageInvest.jsx`, `src/Invest/Biens.jsx`, `src/Renovation/journalMaj.js`,
+  la migration et son retour arrière, `scripts/verif-invest-opportunites-validation.mjs`,
+  son workflow, ce fichier.
