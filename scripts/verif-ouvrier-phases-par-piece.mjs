@@ -76,12 +76,12 @@ eq([groupes[2].consigne, groupes[2].consignes_murs, groupes[2].photos], [null, [
 const t1 = chambre.taches[0];
 eq(t1.nom, "Pose ossature — Chambre, Mur extérieur", "nom personnalisé affiché");
 eq(t1.nom_devis, "Pose ossature", "nom du devis gardé à côté");
-eq(detailsTache(t1), "Chambre · Mur extérieur · 16 m2", "vue par phase : pièce · mur · quantité (unité de l'ouvrage)");
-eq(detailsTache(t1, { vuePiece: true }), "Doublage murs · Mur extérieur · 16 m2", "vue par pièce : ouvrage (libellé personnalisé) à la place de la pièce");
+eq(detailsTache(t1), "Chambre · Mur extérieur", "vue par phase : pièce · mur (plus de surface affichée depuis le 30/11/2026)");
+eq(detailsTache(t1, { vuePiece: true }), "Doublage murs · Mur extérieur", "vue par pièce : ouvrage (libellé personnalisé) à la place de la pièce, sans surface");
 const t2 = groupes[1].taches[0];
-eq(detailsTache(t2), "Séjour · Mur côté rue · 14,5 m2", "quantité texte acceptée, virgule française");
+eq(detailsTache(t2), "Séjour · Mur côté rue", "quantité de la part jamais affichée");
 const t5 = groupes[1].taches[1];
-eq(detailsTache(t5), "Séjour · 3 u", "sans mur : pièce · quantité");
+eq(detailsTache(t5), "Séjour", "sans mur : la pièce seule (pas de quantité)");
 const t4 = groupes[2].taches[0];
 eq(detailsTache(t4), "", "rien de personnalisé : aucune ligne");
 eq(detailsTache(groupes[3].taches[0]), "", "pièce retirée : pas de nom de pièce inventé");

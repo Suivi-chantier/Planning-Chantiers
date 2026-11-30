@@ -1,0 +1,24 @@
+name: Verify moteur de calcul Invest (calculOperation, identique au Simulateur)
+
+on:
+  pull_request:
+    paths:
+      - 'src/Invest/calcul/**'
+      - 'src/Invest/Simulateur.jsx'
+      - 'src/Invest/_shared.jsx'
+      - 'scripts/verif-invest-calcul-operation.mjs'
+      - '.github/workflows/verify-invest-calcul-operation.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Moteur de calcul — chaque sortie identique à l'ancien calcul du Simulateur (cas fictifs)
+        run: node scripts/verif-invest-calcul-operation.mjs

@@ -193,7 +193,7 @@ function LigneTache({ t, prenom, T, action = null, vuePiece = false }) {
 
 // ── Bandeau d'ouvrage ───────────────────────────────────────────────────────
 function BandeauOuvrage({ o, T }) {
-  const qte = o.quantite != null && o.unite ? ` · ${fmtH(o.quantite)} ${o.unite}` : "";
+  const qte = "";   // 30/11/2026 : plus de surface affichée (suivi en % seulement)
   return (
     <div style={{ background: T.card, padding: "10px 14px", borderTop: `1px solid ${T.border}` }}>
       <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>

@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-11-30",
     type: "amelioration",
+    titre: "Fin du suivi en surface : toutes les tâches se suivent en % d'avancement",
+    pages: [{ id: "phasage-v2", label: "Phasage" }, { id: "validation", label: "Validation" }],
+    quoi: "Le suivi en m² (quantité posée déclarée par l'ouvrier, cumul, avancement calculé à partir des surfaces) compliquait les comptes rendus et bloquait parfois l'avancement à une mauvaise valeur. Il est retiré partout : chaque tâche se suit simplement en % d'avancement.",
+    comment: "Compte rendu ouvrier : l'ouvrier indique un % d'avancement, plus de case « posé aujourd'hui » en m². Écran « Mes phases » : plus de « Posé : x / y m² » ni de surface par ouvrage ou par mur. Validation : on valide le % déclaré ; une surface déclarée dans un compte rendu déjà envoyé est ignorée. Phasage, « Modifier la tâche » : plus de « Quantité de la tâche », « Suivi en % » ni « Suivi en quantité » ; « Avancement (%) » se saisit directement. L'avancement actuel de chaque tâche est conservé tel quel. Les quantités du devis (prix, heures vendues) ne changent pas.",
+  },
+  {
+    date: "2026-11-30",
+    type: "amelioration",
     titre: "« BL en attente de facture » : les BL d'avril à septembre 2026 sont clos",
     pages: [{ id: "bl-en-attente", label: "BL en attente de facture" }, { id: "encours-fournisseurs", label: "Encours fournisseurs" }],
     quoi: "Les factures fournisseurs ne passent dans l'appli que depuis octobre 2026 : les 73 BL et tickets d'avril à septembre (15 688,17 € HT) avaient leur facture traitée en dehors. Décision de François du 30/11/2026 : ils sont clos. Les impayés éventuels se vérifient avec les relevés de compte des fournisseurs.",
