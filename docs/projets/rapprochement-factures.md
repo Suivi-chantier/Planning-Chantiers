@@ -70,9 +70,9 @@ Découpage du reste (proposition, à valider par François) :
 | 3 | Würth : n° de facture essayé contre les tickets ; `numero_livraison` extrait (§4 P1) | en ligne | contrôles verts + tests | 4336131218 trouvée si le ticket est en base | #307 |
 | 4 | Frais affectés automatiquement par fournisseur (`regles_frais` : P.F.A., Frais facturation, FFVDF → frais généraux ; port → chantier du BL) (§6 cas 7.2) | en ligne | migration 20261130065011 (3 lignes, sauvegarde) | prochaine facture Rexel / Partedis / Zolpan : frais « Affecté automatiquement » (les 3 factures citées sont déjà validées) | #308 |
 | 5 | `numero_normalise` rempli à l'enregistrement et utilisé au rapprochement (§4 P1) | à faire | **arrêt** : recalcul de l'existant = reprise de données | 29/29 n° Rexel normalisés | |
-| 6 | Accusé de réception reconnu au scan (`doc_type = accuse_reception`, n° → `numero_commande_fournisseur`) ; alerte « ressemble à une facture » (§6 cas 1.3, §4 P3) | en cours | contrôles verts | accusé 000925398 rangé en commande « BL à venir » | |
+| 6 | Accusé de réception reconnu au scan (`doc_type = accuse_reception`, n° → `numero_commande_fournisseur`) ; alerte « ressemble à une facture » (§6 cas 1.3, §4 P3) | en ligne | contrôles verts + migration additive 20261130065854 + analyse-commande v29 | tests : accusé 000925398 rangé en « BL à venir » (absent de la base, à confirmer au prochain vrai scan) | #309 |
 | 7 | Reprise : commandes dont `doc_numero` est un n° de commande Rexel (4900-000917429, 4900-000915728…) ; n° Partedis 92xxxxx saisis comme BL ; double saisie Würth possible (ticket 4336038499 de 163,26 € à côté du BL 8171878885 déjà facturé) (§6 cas 1.4, §3) | à faire | **arrêt** : reprise de données | liste avant / après | |
-| 8 | Bons de commande consommés par leurs BL : proposition au scan, reliquat au rapprochement (§6 cas 5.1–5.3) | à faire | contrôles verts | 4900-000915728 : reliquat 54,78 € proposé | |
+| 8 | Bons de commande consommés par leurs BL : proposition au scan, reliquat au rapprochement (§6 cas 5.1–5.3) | en cours | contrôles verts | 4900-000915728 : reliquat 54,78 € proposé | |
 | 9 | Coûts chantier : un bon de commande n'entre plus du tout dans le coût chantier (décision du 28/11/2026, §6 cas 5.4) | à faire | **arrêt** : chiffres financiers, tableau avant / après | aucun double comptage | |
 | 10 | Reprise des 13 bons de commande ouverts (§6 cas 5.5) | à faire | **arrêt** : reprise de données | 13 traités, tableau avant / après | |
 | 11 | Commandes multi-BL : regroupement proposé via n° de commande (§6 cas 1.2) | à faire | contrôles verts + tests | MONTILLERS T3 : 5 BL regroupés | |
@@ -341,3 +341,11 @@ Pourquoi ces BL passent par une proposition : les « CL- » à cause du bug de n
 - Base : migration `20261130065011_fournisseurs_regles_frais` (3 lignes : REXEL, Partedis, ZOLPAN), sauvegarde `sauvegarde_20261128_fournisseurs_regles_frais` (3 lignes, policy présente), essayée en transaction annulée. Vérifié après fusion : migration enregistrée, 3 règles en place.
 - Frais existants (lecture seule) : 3 P.F.A. Rexel imputées à des chantiers → tâche 7 ; Partedis 9302109 et Zolpan 28746368 déjà en frais généraux.
 - Contrôles : 21/21 verts, déploiement terminé. Aucun chiffre financier modifié.
+
+### Tâche 6 — Accusé de réception reconnu au scan (en ligne le 30/11/2026, #309)
+- Reconnu par « ACCUSE DE RECEPTION N° … », « Nous accusons réception de votre commande » ou un fichier `EMP_<n°>_<agence>.PDF` ; enregistré `doc_type = 'accuse_reception'`, rangé en commande « BL à venir », n° → `numero_commande_fournisseur` (ex. `4900-000925398`), pas de n° de BL. Aucune ligne de coût créée ; tenu à l'écart des achats par mois, de l'encours, de l'historique du rapprochement et des BL proposés. Choix possible à la main dans « Type doc. ».
+- Alerte orange « Ce document ressemble à une facture » (signal IA ou n° de forme facture Partedis), non bloquante. Pour un BL, le n° de commande imprimé est gardé.
+- Module pur `src/Renovation/documentAchatScanne.mjs`, 8 tests (données fictives). analyse-commande v28 → v29.
+- Base : migration additive `20261130065854_commandes_doc_type_accuse_reception` (0 ligne). La même demande de fusion a emporté la reprise P.F.A. (`20261130065736`, déjà appliquée).
+- Lecture seule (→ tâche 7) : `4900-000915728` (REXEL, bon de commande, 478,45 €, doublon noté des BL 383448 / CL-4900-619391060-01) ; `4900-000917429` (REXEL saisi comme BL, 33,66 €, facturé, TOUR BOUTON).
+- Contrôles : 21/21 verts ; `verify-organisation-jour` et `verify-refonte-lot4` rouges aussi sur main, hors demande de fusion, antérieurs.
