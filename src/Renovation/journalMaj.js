@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-11-30",
     type: "amelioration",
+    titre: "« BL en attente de facture » : les BL d'avril à septembre 2026 sont clos",
+    pages: [{ id: "bl-en-attente", label: "BL en attente de facture" }, { id: "encours-fournisseurs", label: "Encours fournisseurs" }],
+    quoi: "Les factures fournisseurs ne passent dans l'appli que depuis octobre 2026 : les 73 BL et tickets d'avril à septembre (15 688,17 € HT) avaient leur facture traitée en dehors. Décision de François du 30/11/2026 : ils sont clos. Les impayés éventuels se vérifient avec les relevés de compte des fournisseurs.",
+    comment: "Rien à faire. La page ne montre plus que les BL récents à suivre. Le coût des chantiers ne change pas ; chaque BL clos porte une note datée du 30/11/2026. Dans l'Encours fournisseurs, ces BL ne comptent plus dans le « à payer ».",
+  },
+  {
+    date: "2026-11-30",
+    type: "amelioration",
     titre: "« BL en attente de facture » : les 225 anciennes saisies de l'ancien outil sont closes",
     pages: [{ id: "bl-en-attente", label: "BL en attente de facture" }],
     quoi: "Les achats repris de l'ancien outil (avril à juin 2026, sans n° ni date) apparaissaient comme « en attente de facture » alors que leurs factures ont été traitées en dehors de l'appli. Ils encombraient la page (225 documents sur 307). Décision de François du 30/11/2026 : ils sont clos.",
