@@ -779,7 +779,7 @@ export default function PageInvest({ profil, onRetourPortail, onLogout }) {
         {p === "prospection" && (canSee("prospection") ? <Prospection profil={profil} T={T} initialFilter={actif ? prospectionInitialFilter : null} /> : <AccesRefuseInvest T={T} page="prospection"/>)}
         {p === "crm"        && (canSee("crm")        ? <CRM profil={profil} T={T} initialFilter={actif ? crmInitialFilter : null} onOpenStructuration={ouvrirStructurationDepuisClient} onOpenBien={ouvrirBienDepuisClient} />        : <AccesRefuseInvest T={T} page="crm"/>)}
         {p === "sourcing"   && (canSee("sourcing")   ? <Sourcing profil={profil} T={T} /> : <AccesRefuseInvest T={T} page="sourcing"/>)}
-        {p === "biens"      && (canSee("biens")      ? <StockBiens profil={profil} T={T} initialFilter={actif ? biensInitialFilter : null} />                                          : <AccesRefuseInvest T={T} page="biens"/>)}
+        {p === "biens"      && (canSee("biens")      ? <StockBiens profil={profil} T={T} initialFilter={actif ? biensInitialFilter : null} peutOpportunites={canSee("opportunites")} onNavigate={naviguer} />                                          : <AccesRefuseInvest T={T} page="biens"/>)}
         {p === "opportunites" && (canSee("opportunites") ? <Opportunites T={T} /> : <AccesRefuseInvest T={T} page="opportunites"/>)}
         {p === "etat_des_lieux" && (canSee("etat_des_lieux") ? <EtatDesLieux profil={profil} T={T} initialFilter={actif ? edlInitialFilter : null} /> : <AccesRefuseInvest T={T} page="etat_des_lieux"/>)}
         {p === "urbanisme" && (canSee("urbanisme") ? <Urbanisme profil={profil} T={T} initialFilter={actif ? urbanismeInitialFilter : null} /> : <AccesRefuseInvest T={T} page="urbanisme"/>)}

@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-11-30",
     type: "nouveaute",
+    titre: "Invest : créer une opportunité investisseur depuis la fiche d'un bien",
+    pages: [{ id: "biens", label: "Biens" }, { id: "opportunites", label: "Opportunités" }],
+    quoi: "Depuis la fiche d'un bien, le consultant transforme une simulation en opportunité investisseur. L'écran reprend les données du bien et de la simulation et indique pour chacune sa nature : réelle, estimée, calculée ou « à compléter ». Une donnée absente reste en rouge « à compléter », jamais remplacée par un zéro. Le consultant saisit seulement le titre commercial, l'accroche et le secteur public (ville ou quartier, jamais l'adresse, que l'écran refuse), et peut compléter les postes manquants : frais d'agence, prix avec ou sans frais d'agence, mobilier, vacance, assurance emprunteur, honoraires, raccordements. Un 0 saisi compte comme un vrai 0.",
+    comment: "Invest → Biens → ouvrir un bien → « Créer une opportunité investisseur » (colonne de droite). Choisir la simulation et la stratégie (locatif, achat-revente, division, patrimonial), compléter, puis « Créer l'opportunité » : elle apparaît « En préparation » dans la carte « Opportunités » de la fiche et dans la page Opportunités, avec une version brouillon n°1. Rien n'est diffusé ni validé à cette étape. Un bien sans simulation enregistrée ne peut pas servir de source : enregistrez d'abord une simulation dans l'onglet Simulateur. Le bouton n'apparaît que pour les rôles qui ont la page Opportunités.",
+  },
+  {
+    date: "2026-11-30",
+    type: "nouveaute",
     titre: "Invest : la page Opportunités affiche la liste et les filtres",
     pages: [{ id: "opportunites", label: "Opportunités" }],
     quoi: "La page Opportunités n'est plus un écran « en construction » : elle présente les opportunités investisseurs en cartes ou en tableau, avec pour chacune la référence, la ville, la stratégie, l'investissement global, la rentabilité nette (ou la marge en achat-revente), le cash-flow, le statut, le consultant et la date de mise à jour. Un chiffre n'apparaît que s'il vient d'une version validée ; sinon la page écrit « à confirmer », jamais un faux montant. Le nombre d'intéressés s'affiche « — » en attendant la fonction qui les enregistrera.",

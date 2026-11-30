@@ -1842,7 +1842,7 @@ function useAnnuaireInvest() {
 // ─────────────────────────────────────────────────────────────────────────────
 
 const NAV_TABS = [
-  "dashboard", "prospection", "crm", "sourcing", "biens", "simulateur",
+  "dashboard", "prospection", "crm", "sourcing", "biens", "opportunites", "simulateur",
   "etat_des_lieux", "urbanisme", "structuration", "finance",
   "suivi_financier", "admin",
 ];

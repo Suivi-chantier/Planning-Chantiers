@@ -158,7 +158,7 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
 | 4c | Refonte esthétique de la fiche client du Simulateur selon la charte du groupe ; base réutilisable pour les supports de la phase 3 | en ligne | auto | aperçu validé par Matthieu ; contrôle `verif-invest-fiche-client` vert | #334 |
 | 5 | Tables `invest_opportunites`, `_versions` et journal, policies, page dans `access.js` | en ligne | **arrêt obligatoire (droits)** | PGlite : un compte portail ne lit rien ; une version validée refuse toute modification | #335 |
 | 6 | Liste des opportunités (cartes, tableau, filtres) | en ligne | auto | contrôle `verif-invest-opportunites-liste` (données fictives) ; page affichée en production | #336 |
-| 7 | Bouton dans la fiche bien et pré-remplissage avec la nature de chaque donnée | à faire | auto | | |
+| 7 | Bouton dans la fiche bien et pré-remplissage avec la nature de chaque donnée | en ligne | auto | contrôle `verif-invest-opportunites-creation` vert (données fictives) ; création à essayer par Matthieu sur un vrai bien | #337 |
 | 8 | Transitions, checklist, validation (admin, direction, pas le préparateur), empreinte et écarts | à faire | auto | tests des transitions ; modifier les travaux fait passer en « à actualiser » | |
 | — | **Démonstration fin de phase 2** | à faire | arrêt | | |
 | 9 | Photos retenues copiées dans le bucket `invest-opportunites` | à faire | auto (bucket avec la policy) | | |
@@ -696,3 +696,47 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
   non validée sans chiffre, vrai zéro conservé, « — » pour les intéressés,
   filtres, tri avec valeurs absentes en fin. L'écran lui-même n'a pas été
   essayé sur de vraies données (aucune opportunité n'existe encore).
+
+### Tâche 7 — 30/11/2026 — en ligne (#337)
+
+- **Ce qui change.** Dans la fiche d'un bien (colonne de droite), un bouton
+  « Créer une opportunité investisseur » et une carte « Opportunités » (liste
+  des opportunités du bien, bouton vers la page Opportunités). Visibles
+  seulement pour les rôles qui ont la page Opportunités. L'écran de création :
+  choix de la simulation (l'active proposée) et de la stratégie ; récapitulatif
+  des données reprises, chacune avec sa pastille de nature (réel, estimé,
+  calculé, à compléter en rouge) ; saisie du titre, de l'accroche et du secteur
+  public ; postes à compléter (prix FAI ou net vendeur, frais d'agence,
+  honoraires, mobilier, raccordements, frais financiers, vacance, charges non
+  récupérables, assurance emprunteur, et selon la stratégie prix de revente,
+  durée, lots et surfaces, valeur patrimoniale). Un champ vide reste « à
+  compléter », un 0 saisi est un vrai 0.
+- **Secteur public.** Refusé s'il contient un chiffre, un mot de voie (rue,
+  avenue…), l'adresse ou un mot significatif de l'adresse du bien. Il est
+  proposé avec la ville du bien.
+- **Enregistrement.** Une opportunité (statut « en préparation », consultant =
+  utilisateur connecté, bien, simulation, stratégie, titre, accroche, secteur,
+  description / atouts / risques repris s'ils existent), une version brouillon
+  n°1 non validée, un événement « creation ». Si une étape échoue, l'opportunité
+  créée est supprimée (pas d'opportunité à moitié créée).
+- **Format de `donnees` (format n°1, fixé dans `sourceOpportunite.mjs`,
+  constante `FORMAT_DONNEES`).** `format`, `strategie`, `source` (bien,
+  simulation), `bien` (ville, code postal, nombre de lots, surface, types de
+  lots : jamais l'adresse), `textes`, `saisies`, `entrees`, `resultat` (résultat
+  complet de `calculerOperation`), `indicateurs` (vue par stratégie),
+  `manquants`. Texte complet en tête du module.
+- **`chiffreVersion` adapté.** Pour le format 1, lecture stricte dans
+  `resultat` ; un indicateur dont des postes sont encore « à confirmer » n'est
+  pas affiché comme un chiffre. Correction au passage : le moteur renvoie les
+  rentabilités et marges en ratio (0,072) ; la liste de la tâche 6 attendait
+  des pourcentages (7,2) : pour le format 1 la valeur est multipliée par 100.
+  Les anciennes formes restent lues telles quelles.
+- **Limites connues.** (1) Un bien sans simulation enregistrée ne peut pas
+  servir de source (aucune simulation n'est fabriquée). (2) En division, la
+  valeur finale demande la valeur de chaque lot, qu'aucun champ de l'écran ne
+  saisit : elle reste « à compléter » (tâche à prévoir si besoin). (3) La
+  navigation vers la page Opportunités passe par `NAV_TABS` (`_shared.jsx`,
+  « opportunites » ajouté). (4) Aucun changement de droits ni de base.
+- **Vérifié.** Contrôle `verif-invest-opportunites-creation` sur GitHub
+  (exemple issu des tests, données fictives). L'écran n'est pas essayé sur de
+  vraies données : à tester par Matthieu.

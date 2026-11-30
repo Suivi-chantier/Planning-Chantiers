@@ -9,13 +9,19 @@
 // d'une version VALIDÉE (validee_le renseignée) de l'opportunité ; sinon, ou si
 // la donnée manque dans la version, la valeur est « à confirmer ».
 //
-// Forme lue dans `invest_opportunite_versions.donnees` (tolérante, car la
-// création des versions arrive en tâche 7) : soit le résultat de
+// Forme lue dans `invest_opportunite_versions.donnees` :
+//  - FORMAT 1 (écrit par la création, tâche 7, voir sourceOpportunite.mjs) :
+//    les chiffres se lisent dans `donnees.resultat` (résultat de
+//    `calculerOperation`) ; un indicateur dont des postes restent « à
+//    confirmer » n'est pas affiché comme un chiffre ;
+//  - autres formes (tolérance) : soit le résultat de
 // `calculerOperation` (`donnees.resultat.investissement.investissementGlobal`…),
 // soit des indicateurs à plat (`donnees.indicateurs.investissementGlobal`, ou
 // directement `donnees.investissementGlobal`). Chaque indicateur est un nombre
 // ou `{ valeur, nature }`. Un indicateur dont la valeur est null ou dont la
 // nature est « a_confirmer » est « à confirmer ».
+
+import { FORMAT_DONNEES } from "./sourceOpportunite.mjs";
 
 export const A_CONFIRMER = "à confirmer";
 export const NON_DISPONIBLE = "—";
@@ -75,6 +81,19 @@ function valeurIndicateur(brut) {
 
 export function chiffreVersion(donnees, cle) {
   if (!donnees || typeof donnees !== "object") return null;
+  if (donnees.format === FORMAT_DONNEES) {
+    // Format 1 : lecture stricte dans `resultat`. Un poste encore « à
+    // confirmer » rend le chiffre incomplet : on n'en affiche pas.
+    for (const ch of CHEMINS[cle] || []) {
+      const i = lireChemin(donnees.resultat, ch);
+      if (i && typeof i === "object" && Array.isArray(i.aConfirmer) && i.aConfirmer.length) return null;
+      const v = valeurIndicateur(i);
+      // `calculerOperation` renvoie les rentabilités et marges en ratio
+      // (0,072) ; la liste les affiche en pourcentage (7,2).
+      if (v !== null) return cle === "rentabiliteNette" || cle === "margePct" ? v * 100 : v;
+    }
+    return null;
+  }
   const essais = [
     ...(CHEMINS[cle] || []).map((ch) => lireChemin(donnees.resultat, ch)),
     lireChemin(donnees, ["indicateurs", cle]),

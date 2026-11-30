@@ -1,0 +1,375 @@
+// src/Invest/opportunites/sourceOpportunite.mjs — pré-remplissage d'une
+// opportunité investisseur à partir d'un bien et d'une simulation (tâche 7).
+//
+// Module PUR : aucun accès Supabase, aucune horloge, aucun effet de bord. Les
+// données arrivent en paramètre. Façade front : `sourceOpportunite.js`.
+//
+// Règle d'or : RIEN D'INVENTÉ. Chaque donnée reprise porte sa nature
+// (reel / estime / calcule / a_confirmer). Une donnée absente est « à
+// compléter » (nature a_confirmer), jamais remplacée par 0 ni par une valeur
+// par défaut. Un 0 SAISI par le consultant est un vrai 0.
+//
+// ─── FORMAT DE `invest_opportunite_versions.donnees` (FORMAT_DONNEES = 1) ────
+// Format documenté et stable ; tout changement de forme incrémente le numéro.
+//   {
+//     format: 1,
+//     strategie: "locatif" | "achat_revente" | "division" | "patrimonial",
+//     source: { bien_id, simulation_id, simulation_nom },
+//     bien: {                                  // JAMAIS l'adresse
+//       ville, code_postal, nb_lots, surface,  // chacun { valeur, nature }
+//       lots: [{ type }]
+//     },
+//     textes: { description, points_forts, risques },   // { valeur, nature }
+//     saisies: { <cle>: { valeur, nature } },  // postes saisis par le consultant
+//     entrees: { <cle>: { valeur, nature } },  // entrées du moteur de calcul
+//     resultat: <résultat de calculerOperation(entrees)>,
+//     indicateurs: { misEnAvant: [...], aConfirmer: [...], horsCalcul: [...] },
+//     manquants: [{ cle, libelle }]            // ce qui reste « à compléter »
+//   }
+// Les chiffres de la liste (`chiffreVersion`) se lisent dans `resultat`.
+
+import {
+  calculerOperation, entreesDepuisSimulation, indicateursParStrategie, LIBELLES, STRATEGIES,
+} from "../calcul/calculOpportunite.mjs";
+
+export const FORMAT_DONNEES = 1;
+
+export const NATURES_LIBELLES = {
+  reel: "Réel", estime: "Estimé", calcule: "Calculé", a_confirmer: "À compléter",
+};
+
+export const STRATEGIES_CHOIX = [
+  { id: "locatif", libelle: "Locatif" },
+  { id: "achat_revente", libelle: "Achat-revente" },
+  { id: "division", libelle: "Division" },
+  { id: "patrimonial", libelle: "Patrimonial" },
+];
+
+// ─── Postes que le consultant peut compléter ─────────────────────────────────
+// type : "euros" | "pct" (5 = 5 %) | "ratio" (0,05 = 5 %) | "nombre" | "faiOuNet"
+const POSTES_COMMUNS = [
+  { cle: "prixFAI", libelle: "Le prix d'acquisition inclut-il les frais d'agence ?", type: "faiOuNet" },
+  { cle: "fraisAgence", libelle: LIBELLES.fraisAgence, type: "euros" },
+  { cle: "honoraires", libelle: LIBELLES.honoraires, type: "euros" },
+  { cle: "mobilier", libelle: LIBELLES.mobilier, type: "euros" },
+  { cle: "raccordements", libelle: LIBELLES.raccordements, type: "euros" },
+  { cle: "fraisFinanciers", libelle: LIBELLES.fraisFinanciers, type: "euros" },
+];
+const POSTES_EXPLOITATION = [
+  { cle: "vacancePct", libelle: LIBELLES.vacancePct + " (% des loyers)", type: "pct" },
+  { cle: "chargesNonRecuperables", libelle: LIBELLES.chargesNonRecuperables + " (par an)", type: "euros" },
+  { cle: "assuranceEmprunteurPct", libelle: LIBELLES.assuranceEmprunteurPct + " (% du capital par an)", type: "pct" },
+];
+const POSTES_PAR_STRATEGIE = {
+  locatif: POSTES_EXPLOITATION,
+  achat_revente: [
+    { cle: "prixRevente", libelle: LIBELLES.prixRevente, type: "euros" },
+    { cle: "dureeMois", libelle: LIBELLES.dureeMois, type: "nombre" },
+  ],
+  division: [
+    { cle: "prixRevente", libelle: LIBELLES.prixRevente + " (si revente)", type: "euros" },
+    { cle: "lotsExistants", libelle: LIBELLES.lotsExistants, type: "nombre" },
+    { cle: "lotsProjetes", libelle: LIBELLES.lotsProjetes, type: "nombre" },
+    { cle: "surfaceExistante", libelle: LIBELLES.surfaceExistante + " (m²)", type: "nombre" },
+    { cle: "surfaceProjetee", libelle: LIBELLES.surfaceProjetee + " (m²)", type: "nombre" },
+    ...POSTES_EXPLOITATION,
+  ],
+  patrimonial: [
+    { cle: "valeurPatrimoniale", libelle: LIBELLES.valeurPatrimoniale, type: "euros" },
+    ...POSTES_EXPLOITATION,
+  ],
+};
+
+/** Postes à proposer en saisie pour une stratégie. */
+export function postesASaisir(strategie) {
+  return [...POSTES_COMMUNS, ...(POSTES_PAR_STRATEGIE[strategie] || [])];
+}
+
+// ─── Simulations du bien ─────────────────────────────────────────────────────
+/**
+ * Liste des simulations enregistrées d'un bien : `visite_data.simulateurs[]`,
+ * sinon l'éventuelle simulation unique `visite_data.simulateur` (ancien format).
+ * Aucune simulation fictive n'est fabriquée : sans simulation, la liste est
+ * vide. `active` marque la simulation active du bien.
+ */
+export function simulationsDuBien(bien) {
+  const v = bien?.visite_data || {};
+  const activeId = v.simulateur_active_id || null;
+  let liste = Array.isArray(v.simulateurs) ? v.simulateurs.filter((s) => s && s.id) : [];
+  if (!liste.length && v.simulateur && typeof v.simulateur === "object" && Object.keys(v.simulateur).length) {
+    const id = v.simulateur.simulation_id || activeId;
+    if (id) liste = [{ id, nom: v.simulateur.projectName, donnees: v.simulateur, updated_at: v.simulateur.savedAt }];
+  }
+  return liste.map((s, i) => ({
+    id: s.id,
+    nom: s.nom || s.donnees?.projectName || `Simulation ${i + 1}`,
+    donnees: s.donnees || {},
+    majLe: s.updated_at || s.created_at || null,
+    active: s.id === activeId,
+  }));
+}
+
+/** Simulation à proposer par défaut : l'active, sinon la première. */
+export function simulationParDefaut(simulations) {
+  return (simulations || []).find((s) => s.active) || (simulations || [])[0] || null;
+}
+
+// ─── Textes (description, atouts, risques) ───────────────────────────────────
+// Les modèles de texte automatiques du dossier investisseur commencent par une
+// consigne (« À compléter… ») : ce n'est pas une donnée, on ne la reprend pas.
+const PLACEHOLDER = /^\s*(à|a)\s+(compléter|completer|vérifier|verifier|préciser|preciser|détailler|detailler)\b/i;
+const texteUtile = (t) => (typeof t === "string" && t.trim() !== "" && !PLACEHOLDER.test(t) ? t.trim() : null);
+const premierTexte = (...ts) => { for (const t of ts) { const u = texteUtile(t); if (u) return u; } return null; };
+
+function champTexte(valeur) {
+  return valeur ? { valeur, nature: "estime" } : { valeur: null, nature: "a_confirmer" };
+}
+
+// ─── Saisies du consultant → entrées du moteur ───────────────────────────────
+const estVide = (v) => v === undefined || v === null || (typeof v === "string" && v.trim() === "");
+const nombreSaisi = (v) => (typeof v === "number" ? v : Number(String(v).replace(/\s/g, "").replace(",", ".")));
+
+/**
+ * Convertit les saisies du formulaire en entrées du moteur. Un champ vide est
+ * IGNORÉ (il reste « à compléter ») ; un 0 saisi est un vrai 0 (nature estimée).
+ * `prixFAI` : "fai" | "net" ; vide = non précisé.
+ */
+export function saisiesVersEntrees(saisies = {}) {
+  const e = {};
+  for (const [cle, brut] of Object.entries(saisies || {})) {
+    if (estVide(brut)) continue;
+    if (cle === "prixFAI") {
+      if (brut === "fai" || brut === true) e.prixFAI = { valeur: true, nature: "reel" };
+      else if (brut === "net" || brut === false) e.prixFAI = { valeur: false, nature: "reel" };
+      continue;
+    }
+    const n = nombreSaisi(brut);
+    if (Number.isFinite(n)) e[cle] = { valeur: n, nature: "estime" };
+  }
+  return e;
+}
+
+// ─── Récapitulatif et manquants ──────────────────────────────────────────────
+function libelleCle(cle) {
+  const m = /^lots\[(\d+)\]\.(loyer|valeur)$/.exec(cle);
+  if (m) return `${m[2] === "loyer" ? "Loyer" : "Valeur"} du lot ${m[1]}`;
+  return LIBELLES[cle] || cle;
+}
+
+// Indicateurs facultatifs d'une stratégie : leur absence n'est pas un manquant.
+//  - locatif : la création de valeur (qui demande la valeur de chaque lot) ;
+//  - division : le potentiel locatif OU le potentiel de revente (un seul suffit).
+function indicateursIgnores(resultat, strategie) {
+  if (strategie === "locatif") return new Set(["creationValeur"]);
+  if (strategie === "division") {
+    const loyers = resultat.exploitation.loyersAnnuels.valeur !== null;
+    const revente = resultat.achatRevente.prixRevente.valeur !== null;
+    if (loyers) return new Set(["prixRevente"]);
+    if (revente) return new Set(["loyersAnnuels"]);
+  }
+  return new Set();
+}
+
+function manquantsDe(resultat, strategie, entrees) {
+  const vue = indicateursParStrategie(resultat, strategie);
+  const ignores = indicateursIgnores(resultat, strategie);
+  const cles = new Set();
+  const ajouter = (i) => { (i.manquants || []).forEach((c) => cles.add(c)); (i.aConfirmer || []).forEach((c) => cles.add(c)); };
+  [...vue.misEnAvant, ...vue.aConfirmer].filter((i) => !ignores.has(i.cle)).forEach(ajouter);
+  // Le global sert à toutes les stratégies : ses manquants comptent aussi.
+  ajouter(resultat.investissement.investissementGlobal);
+  // Prix FAI ou net vendeur : sans cette précision, le frais d'agence est ambigu.
+  if (typeof entrees?.prixFAI?.valeur !== "boolean") cles.add("prixFAI");
+  return { vue, ignores, manquants: [...cles].map((cle) => ({ cle, libelle: libelleCle(cle) })) };
+}
+
+const REPRISES = [
+  ["prixAffiche", "euros"], ["prixAcquisition", "euros"], ["tauxNotaire", "ratio"], ["fraisNotaire", "euros"], ["travaux", "euros"],
+  ["honoraires", "euros"], ["raccordements", "euros"], ["fraisAgence", "euros"], ["mobilier", "euros"], ["fraisFinanciers", "euros"],
+  ["taxeFonciere", "euros"], ["assurancePNO", "euros"], ["gestion", "euros"], ["provisionEntretien", "euros"], ["comptabilite", "euros"],
+  ["vacancePct", "pct"], ["chargesNonRecuperables", "euros"], ["apport", "euros"], ["tauxEmprunt", "pct"], ["dureeAnnees", "nombre"],
+  ["assuranceEmprunteurPct", "pct"], ["prixRevente", "euros"], ["dureeMois", "nombre"], ["lotsExistants", "nombre"], ["lotsProjetes", "nombre"],
+  ["surfaceExistante", "nombre"], ["surfaceProjetee", "nombre"], ["surface", "nombre"], ["valeurPatrimoniale", "euros"],
+];
+
+/**
+ * Lignes du récapitulatif : { cle, libelle, valeur, nature, unite, origine }.
+ * `origine` : "simulation" (reprise) | "saisie" (consultant) | "calcul".
+ * Une donnée absente est `{ valeur: null, nature: "a_confirmer" }`.
+ */
+function recapitulatif({ entrees, saisiesEntrees, resultat, strategie, manquants, ignores }) {
+  const lignes = [];
+  const absents = new Set(manquants.map((m) => m.cle));
+  const faiBrut = entrees.prixFAI;
+  for (const [cle, unite] of REPRISES) {
+    const e = entrees[cle];
+    if (e && typeof e.valeur === "number" && e.nature !== "a_confirmer") {
+      lignes.push({ cle, libelle: LIBELLES[cle], valeur: e.valeur, nature: e.nature, unite, origine: saisiesEntrees[cle] ? "saisie" : "simulation" });
+    } else if (absents.has(cle)) {
+      lignes.push({ cle, libelle: LIBELLES[cle], valeur: null, nature: "a_confirmer", unite, origine: null });
+    }
+  }
+  if (faiBrut && typeof faiBrut.valeur === "boolean") {
+    lignes.push({ cle: "prixFAI", libelle: LIBELLES.prixFAI, valeur: faiBrut.valeur, nature: faiBrut.nature, unite: "faiOuNet", origine: "saisie" });
+  } else {
+    lignes.push({ cle: "prixFAI", libelle: LIBELLES.prixFAI, valeur: null, nature: "a_confirmer", unite: "faiOuNet", origine: null });
+  }
+  const lots = entrees.lots?.valeur;
+  if (Array.isArray(lots)) {
+    lots.forEach((l, i) => {
+      const cle = `lots[${i + 1}].loyer`;
+      if (typeof l?.loyer === "number") lignes.push({ cle, libelle: libelleCle(cle), valeur: l.loyer, nature: entrees.lots.nature, unite: "euros", origine: "simulation" });
+      else if (absents.has(cle)) lignes.push({ cle, libelle: libelleCle(cle), valeur: null, nature: "a_confirmer", unite: "euros", origine: null });
+    });
+  }
+  // Résultats calculés mis en avant
+  const vue = indicateursParStrategie(resultat, strategie);
+  const unites = { rentabiliteNette: "ratio", margePct: "ratio" };
+  for (const i of [...vue.misEnAvant, ...vue.aConfirmer]) {
+    if (i.valeur === null && ignores.has(i.cle)) continue;
+    lignes.push({ cle: i.cle, libelle: i.libelle, valeur: i.valeur, nature: i.valeur === null ? "a_confirmer" : i.nature, unite: unites[i.cle] || "euros", origine: "calcul", aConfirmer: i.aConfirmer || [] });
+  }
+  return lignes;
+}
+
+// ─── Construction de la source ───────────────────────────────────────────────
+/**
+ * Pré-remplissage complet. Entrées : le bien (ligne `invest_biens`), la
+ * simulation choisie (élément de `simulationsDuBien`), la stratégie, et les
+ * saisies du consultant (postes complémentaires). Sorties : le contenu de
+ * `donnees` (format 1) et le récapitulatif affichable.
+ */
+export function construireSource({ bien, simulation, strategie, saisies = {} } = {}) {
+  if (!STRATEGIES.includes(strategie)) throw new Error(`Stratégie inconnue : ${strategie}`);
+  if (!simulation) throw new Error("Aucune simulation source");
+  const sim = simulation.donnees || {};
+  const v = bien?.visite_data || {};
+
+  const entreesSim = entreesDepuisSimulation(sim);
+  const saisiesEntrees = saisiesVersEntrees(saisies);
+  const entrees = { ...entreesSim, ...saisiesEntrees };
+  const resultat = calculerOperation(entrees);
+  const { vue, ignores, manquants } = manquantsDe(resultat, strategie, entrees);
+
+  const ville = typeof bien?.ville === "string" && bien.ville.trim() ? { valeur: bien.ville.trim(), nature: "reel" } : { valeur: null, nature: "a_confirmer" };
+  const codePostal = typeof bien?.code_postal === "string" && bien.code_postal.trim() ? { valeur: bien.code_postal.trim(), nature: "reel" } : { valeur: null, nature: "a_confirmer" };
+  const lotsSim = (Array.isArray(sim.lots) ? sim.lots : []).filter((l) => l && (l.type || "") !== "" && l.type !== "Sélectionner");
+  const surface = entrees.surface ? { valeur: entrees.surface.valeur, nature: entrees.surface.nature } : { valeur: null, nature: "a_confirmer" };
+
+  const dossier = v.dossier_presentation || {};
+  const desc = sim.descriptions || {};
+  const textes = {
+    description: champTexte(premierTexte(desc.description, dossier.synthese_executive, dossier.projet_global)),
+    points_forts: champTexte(premierTexte(desc.atouts, dossier.points_forts)),
+    risques: champTexte(premierTexte(dossier.points_vigilance, dossier.reponse_aux_risques)),
+  };
+
+  const donnees = {
+    format: FORMAT_DONNEES,
+    strategie,
+    source: { bien_id: bien?.id || null, simulation_id: simulation.id, simulation_nom: simulation.nom || null },
+    bien: {
+      ville, code_postal: codePostal,
+      nb_lots: lotsSim.length ? { valeur: lotsSim.length, nature: "estime" } : { valeur: null, nature: "a_confirmer" },
+      surface,
+      lots: lotsSim.map((l) => ({ type: String(l.type) })),
+    },
+    textes,
+    saisies: Object.fromEntries(Object.entries(saisiesEntrees).map(([k, e]) => [k, { valeur: e.valeur, nature: e.nature }])),
+    entrees,
+    resultat,
+    indicateurs: vue,
+    manquants,
+  };
+
+  return {
+    donnees,
+    manquants,
+    recapitulatif: recapitulatif({ entrees, saisiesEntrees, resultat, strategie, manquants, ignores }),
+    postes: postesASaisir(strategie),
+    secteurSuggere: ville.valeur,
+  };
+}
+
+// ─── Secteur public : jamais l'adresse ───────────────────────────────────────
+const sansAccent = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const MOTS_VOIE = /\b(rue|avenue|av|boulevard|bd|chemin|impasse|allee|place|route|quai|cours|square|passage|residence|lotissement|lieu-dit|lieu dit)\b/;
+const MOTS_NEUTRES = new Set(["rue", "avenue", "boulevard", "chemin", "impasse", "allee", "place", "route", "quai", "cours", "square", "passage", "de", "du", "des", "la", "le", "les", "sur", "sous", "saint", "sainte", "bis", "ter"]);
+
+/**
+ * Vérifie que le secteur public ne trahit pas l'adresse du bien : pas de
+ * numéro de voie, pas de nom de voie, pas de morceau significatif de l'adresse
+ * (hors nom de la ville). Renvoie { ok, raison }.
+ */
+export function verifierSecteurPublic(secteur, bien) {
+  const s = sansAccent(secteur).trim();
+  if (!s) return { ok: false, raison: "Le secteur public est obligatoire (ville ou quartier)." };
+  if (/\d/.test(s.replace(/\b(1er|2e|2eme)\b/g, ""))) {
+    const cp = sansAccent(bien?.code_postal || "");
+    const sansCp = cp ? s.split(cp).join("") : s;
+    if (/\d/.test(sansCp)) return { ok: false, raison: "Le secteur public ne doit contenir aucun numéro (ni numéro de voie)." };
+  }
+  if (MOTS_VOIE.test(s)) return { ok: false, raison: "Le secteur public ne doit pas citer une rue ou une voie : indiquez la ville ou le quartier." };
+  const adresse = sansAccent(bien?.adresse);
+  if (adresse && s.includes(adresse)) return { ok: false, raison: "Le secteur public ne doit pas reprendre l'adresse du bien." };
+  const ville = new Set(sansAccent(bien?.ville).split(/[^a-z]+/).filter(Boolean));
+  const jetons = adresse.split(/[^a-z]+/).filter((m) => m.length >= 4 && !MOTS_NEUTRES.has(m) && !ville.has(m));
+  const mots = new Set(s.split(/[^a-z]+/).filter(Boolean));
+  const commun = jetons.find((j) => mots.has(j));
+  if (commun) return { ok: false, raison: "Le secteur public reprend un mot de l'adresse du bien : indiquez la ville ou le quartier seulement." };
+  return { ok: true, raison: null };
+}
+
+// ─── Lignes à enregistrer ────────────────────────────────────────────────────
+const lignesDeTexte = (t) => (t ? t.split(/\r?\n/).map((l) => l.replace(/^\s*(?:[-•*]|\d+[.)])\s*/, "").trim()).filter(Boolean) : []);
+
+/**
+ * Prépare les trois lignes à écrire : l'opportunité (statut en préparation),
+ * la version brouillon n°1 (non validée) et l'événement « creation ».
+ * Refuse (erreurs) un titre ou un secteur public manquant ou une adresse
+ * dans le secteur public.
+ */
+export function preparerEnregistrement({ bien, simulation, strategie, saisies = {}, titre, accroche, secteurPublic, consultantId }) {
+  const erreurs = [];
+  if (!String(titre || "").trim()) erreurs.push("Le titre commercial est obligatoire.");
+  const sp = verifierSecteurPublic(secteurPublic, bien);
+  if (!sp.ok) erreurs.push(sp.raison);
+  if (!consultantId) erreurs.push("Consultant inconnu : reconnectez-vous.");
+  if (!bien?.id) erreurs.push("Bien inconnu.");
+  if (erreurs.length) return { ok: false, erreurs };
+
+  const source = construireSource({ bien, simulation, strategie, saisies });
+  const t = source.donnees.textes;
+  return {
+    ok: true,
+    erreurs: [],
+    source,
+    opportunite: {
+      bien_id: bien.id,
+      simulation_id: simulation.id,
+      strategie,
+      statut: "en_preparation",
+      consultant_id: consultantId,
+      created_by: consultantId,
+      titre: String(titre).trim(),
+      accroche: String(accroche || "").trim() || null,
+      secteur_public: String(secteurPublic).trim(),
+      description: t.description.valeur,
+      points_forts: lignesDeTexte(t.points_forts.valeur),
+      risques: lignesDeTexte(t.risques.valeur),
+    },
+    version: (opportuniteId) => ({
+      opportunite_id: opportuniteId,
+      numero: 1,
+      donnees: source.donnees,
+      preparee_par: consultantId,
+      validee_le: null,
+    }),
+    evenement: (opportuniteId) => ({
+      opportunite_id: opportuniteId,
+      type: "creation",
+      detail: { bien_id: bien.id, simulation_id: simulation.id, strategie, version: 1, format: FORMAT_DONNEES, manquants: source.manquants.length },
+      auteur: consultantId,
+    }),
+  };
+}
