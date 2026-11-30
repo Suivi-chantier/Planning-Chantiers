@@ -162,7 +162,7 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
 | 8 | Transitions, checklist, validation (admin, direction, pas le préparateur), empreinte et écarts | en ligne (SQL appliqué par Matthieu, trigger vérifié) | auto + arrêt droits | contrôle `verif-invest-opportunites-validation` (28 contrôles, données fictives) ; modifier les travaux fait passer en « à actualiser » | #338 |
 | 8b | Décision de Matthieu du 30/11/2026 : un admin peut valider sa propre version (confirmation à l'écran + événement `validation_par_preparateur`) ; direction toujours soumise à la règle | en ligne (SQL appliqué par Matthieu, fonction vérifiée sans SECURITY DEFINER, règle présente) | auto + arrêt droits | contrôle `verif-invest-opportunites-validation` étendu (admin préparateur OK ; direction, commercial, conseiller refusés) | #339 |
 | 8c | Retour de démonstration du 30/11/2026 : message et bouton vers le Simulateur quand logements / loyers manquent ; « Reprendre les chiffres de la simulation » sur un brouillon ; boutons d'action sur une ligne | en ligne | auto | contrôle `verif-invest-opportunites-reprise` (données fictives) ; aucun SQL | #341 |
-| 8d | Retour de démonstration du 30/11/2026 : envoi en validation refusé si la checklist est incomplète ; bandeau « la simulation a changé depuis ce brouillon » ; reprise permise en attente de validation (retour automatique en préparation) | en ligne | auto | contrôle `verif-invest-opportunites-reprise` étendu (13 contrôles, données fictives) ; aucun SQL | #PR8D |
+| 8d | Retour de démonstration du 30/11/2026 : envoi en validation refusé si la checklist est incomplète ; bandeau « la simulation a changé depuis ce brouillon » ; reprise permise en attente de validation (retour automatique en préparation) | en ligne | auto | contrôle `verif-invest-opportunites-reprise` étendu (13 contrôles, données fictives) ; aucun SQL | #346 |
 | — | **Démonstration fin de phase 2** | en ligne : réussie le 30/11/2026 (création, complément, validation sur un vrai bien) ; le bandeau « à actualiser » n'a pas encore été vérifié par Matthieu | arrêt | | |
 | 9 | Photos retenues copiées dans le bucket `invest-opportunites` | en ligne (SQL appliqué par Matthieu le 30/11/2026 : bucket privé, 4 policies, restrictive ; migration `20261130190000` enregistrée) | auto + arrêt droits | contrôle `verif-invest-opportunites-photos` (bucket privé, policies, aucun accès client ni anonyme, règles de sélection ; données fictives) | #340 |
 | 10 | Éditeur, aperçu en direct, réglages admin des modèles ; photos figées dans la version validée | en ligne | auto | contrôle `verif-invest-opportunites-editeur` (33 contrôles, données fictives : liste blanche avec données pièges, mention obligatoire, indicateurs à confirmer non sélectionnables, photos figées, HTML sans donnée interdite) ; aperçu fiche A et image hors dépôt | #343 | |
@@ -1103,7 +1103,7 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
   `presentation.mjs`, `reglagesModeles.mjs`, `EditeurSupports.jsx`,
   `ReglagesModeles.jsx`, `journalMaj.js`, scripts et workflow.
 
-### Tâche 8d — 30/11/2026 — en ligne (#PR8D)
+### Tâche 8d — 30/11/2026 — en ligne (#346)
 
 - **Ce qui change.**
   1. « Envoyer en validation » exige la checklist complète (les huit mêmes points
