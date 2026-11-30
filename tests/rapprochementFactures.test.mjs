@@ -394,3 +394,53 @@ test("multi-BL : n° de commande rangé dans numero_commande_fournisseur (accus�
     documents: [{ id: "d", fournisseur_id: "P", doc_type: "bl", doc_numero: "", numero_commande_fournisseur: "18046692", montant_ht: 42.5, statut_facturation: "en_attente_facture" }] });
   assert.deepEqual(regroupementCommandePropose(r.rapprochements[1]).bls, ["121", "122"]);
 });
+
+// ── Tâche 11b : un bon de commande / accusé de réception n'est jamais proposé
+// comme achat d'un BL de facture (décision du 28/11/2026). Données fictives.
+const engagement = (id, doc_type, extra = {}) => ({ id, fournisseur_id: "R", doc_type, date_doc: "2026-10-10",
+  statut_facturation: "en_attente_facture", ...extra });
+for (const doc_type of ["bon_commande", "accuse_reception"]) {
+  test(`11b : ${doc_type} jamais proposé en regroupement « par montant » (2 ou 3 BL)`, () => {
+    const r = rapprocherFacture({ fournisseurId: "R", dateFacture: "2026-10-31",
+      livraisons: [{ bl_numero: "1", montant_ht: 100, date_livraison: "2026-10-12" },
+        { bl_numero: "2", montant_ht: 50, date_livraison: "2026-10-13" },
+        { bl_numero: "3", montant_ht: 25, date_livraison: "2026-10-14" }],
+      documents: [engagement("bc2", doc_type, { doc_numero: "CDE-A", montant_ht: 150 }),
+        engagement("bc3", doc_type, { doc_numero: "CDE-B", montant_ht: 175 })] });
+    for (const x of r.rapprochements) {
+      assert.equal(x.document, null);
+      assert.deepEqual(x.propositions, []);
+    }
+  });
+  test(`11b : ${doc_type} jamais proposé seul par montant, n° de commande ou n° de facture`, () => {
+    const r = rapprocherFacture({ fournisseurId: "R", dateFacture: "2026-10-31", regles: { retirerAgence: true },
+      livraisons: [
+        { bl_numero: "000384001", montant_ht: 80, date_livraison: "2026-10-10" },
+        { bl_numero: "000384002", commande_numero: "4900000915728", montant_ht: 40, date_livraison: "2026-10-20" },
+        { bl_numero: "000384003", commande_numero: "4900000915728", montant_ht: 478.45, date_livraison: "2026-10-20" },
+        { bl_numero: "000384004", facture_numero: "961106792", montant_ht: 12, date_livraison: "2026-10-20" }],
+      documents: [engagement("m", doc_type, { doc_numero: "X1", montant_ht: 80 }),
+        engagement("c", doc_type, { doc_numero: "4900-000915728", montant_ht: 478.45 }),
+        engagement("f", doc_type, { doc_numero: "961106792", montant_ht: 12 })] });
+    for (const x of r.rapprochements) {
+      assert.equal(x.document, null, `BL ${x.livraison.bl_numero} lié à un engagement`);
+      assert.deepEqual(x.propositions, [], `BL ${x.livraison.bl_numero} : engagement proposé`);
+    }
+  });
+}
+test("11b : le même regroupement « par montant » reste proposé sur un vrai achat (BL, ticket)", () => {
+  const r = rapprocherFacture({ fournisseurId: "R", dateFacture: "2026-10-31",
+    livraisons: [{ bl_numero: "1", montant_ht: 100 }, { bl_numero: "2", montant_ht: 50 }],
+    documents: [engagement("bc", "bon_commande", { doc_numero: "CDE-A", montant_ht: 150 }),
+      engagement("t", "ticket", { doc_numero: "T-9", montant_ht: 150 })] });
+  for (const x of r.rapprochements) {
+    assert.deepEqual(x.propositions.map(p => [p.document.id, p.mode]), [["t", "regroupement"]]);
+  }
+});
+test("11b : un document typé bon de commande qui porte EXACTEMENT le n° du BL est encore retrouvé", () => {
+  const r = rapprocherFacture({ fournisseurId: "R", dateFacture: "2026-10-31",
+    livraisons: [{ bl_numero: "000384456", montant_ht: 116.71 }],
+    documents: [engagement("mal-type", "bon_commande", { doc_numero: "384456", montant_ht: 116.71 })] });
+  assert.equal(r.rapprochements[0].document.id, "mal-type");
+  assert.equal(r.rapprochements[0].mode, "numero");
+});

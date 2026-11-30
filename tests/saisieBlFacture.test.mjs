@@ -150,3 +150,17 @@ test("total d'une ligne = quantité × prix unitaire", () => {
   assert.equal(totalLigne(3, 0.3745), 1.12);
   assert.equal(totalLigne("", 2), null);
 });
+
+test("11b : BL saisi après la facture — un bon de commande / accusé n'est proposé que s'il porte le n° du BL", () => {
+  // Données fictives.
+  const achats = [
+    { id: "bc", doc_type: "bon_commande", doc_numero: "19622740", montant_ht: 52.47 },
+    { id: "ar", doc_type: "accuse_reception", doc_numero: "4900-000925398", numero_commande_fournisseur: "4900-000925398", montant_ht: 52.47 },
+    { id: "fact", doc_type: "bon_commande", doc_numero: "28746368", montant_ht: 10 },
+    { id: "bl", doc_type: "bl", doc_numero: "777", montant_ht: 52.47 },
+  ];
+  const r = classerAchatsCandidats({ bl: { bl_numero: "999", montant_ht: 52.47 }, factureNumero: "28746368", achats });
+  assert.deepEqual(r.map(c => c.achat.id), ["bl"]);
+  const exact = classerAchatsCandidats({ bl: { bl_numero: "19622740", montant_ht: 1 }, achats });
+  assert.deepEqual(exact.map(c => [c.achat.id, c.raison]), [["bc", "numero"]]);
+});

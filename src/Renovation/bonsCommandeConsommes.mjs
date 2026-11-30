@@ -25,11 +25,12 @@
 //
 // Le coût chantier n'est PAS calculé ici (tâche 9).
 
-import { centimes, cleCommande } from "./rapprochementFactures.mjs";
+import { centimes, cleCommande, TYPES_ENGAGEMENT, estEngagement } from "./rapprochementFactures.mjs";
 
-export const TYPES_BON_COMMANDE = Object.freeze(["bon_commande", "accuse_reception"]);
+// Même liste et même critère que le rapprochement (une seule définition).
+export const TYPES_BON_COMMANDE = TYPES_ENGAGEMENT;
 
-export const estBonCommande = (doc) => TYPES_BON_COMMANDE.includes(doc?.doc_type);
+export const estBonCommande = estEngagement;
 
 /** Ouvert = bon de commande / accusé, ni facturé, ni remplacé, ni soldé. */
 export const estBonOuvert = (doc) => estBonCommande(doc)
