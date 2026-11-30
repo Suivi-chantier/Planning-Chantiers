@@ -1,7 +1,7 @@
 // Saisie d'un BL à partir de son détail lu sur une facture fournisseur, ou
 // complément d'une commande « à détailler » à partir du PDF du BL.
 // Module pur : aucune base, aucune horloge, aucun effet de bord.
-import { normaliserNumero } from "./rapprochementFactures.mjs";
+import { normaliserNumero, estEngagement } from "./rapprochementFactures.mjs";
 
 const centimes = (v) => {
   if (v == null || v === "") return null;
@@ -156,7 +156,9 @@ export function diviserLigne(l) {
  *   1. n° du BL      = n° de l'achat (doc_numero ou n° de commande fournisseur)
  *   2. n° de facture = n° de l'achat (comptoir saisi avec le n° de facture)
  *   3. même montant (tolérance du fournisseur)
- * Les achats sans aucun de ces liens ne sont pas proposés.
+ * Les achats sans aucun de ces liens ne sont pas proposés. Un bon de commande /
+ * accusé de réception (engagement, jamais un coût) n'est proposé que s'il porte
+ * exactement le n° du BL (BL saisi avec le mauvais type).
  * @returns [{ achat, raison: "numero"|"numero_facture"|"montant", ecartHt }]
  */
 export function classerAchatsCandidats({ bl, factureNumero, achats = [], regles = {}, toleranceHt = 0.05 }) {
@@ -173,7 +175,8 @@ export function classerAchatsCandidats({ bl, factureNumero, achats = [], regles 
     const raison = nBl && nums.includes(nBl) ? "numero"
       : nFact && nums.includes(nFact) ? "numero_facture"
       : ecart != null && Math.abs(ecart) <= tol ? "montant" : null;
-    return raison ? { achat: a, raison, ecartHt: euros(ecart) } : null;
+    if (!raison || (raison !== "numero" && estEngagement(a))) return null;
+    return { achat: a, raison, ecartHt: euros(ecart) };
   }).filter(Boolean)
     .sort((x, y) => ordre[x.raison] - ordre[y.raison] || Math.abs(x.ecartHt ?? 1e9) - Math.abs(y.ecartHt ?? 1e9));
 }

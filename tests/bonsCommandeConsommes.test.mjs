@@ -146,9 +146,10 @@ test("critère de la tâche, de bout en bout avec le moteur : proposition « rel
     livraisons: [livraison], documents: [{ ...bon, commande_numero: null }],
     fournisseurId: REXEL, regles, dateFacture: "2026-09-30",
   });
-  // Sans la règle du reliquat, le moteur propose le bon « via n° de commande » (478,45 ≠ 54,78).
+  // Tâche 11b : le moteur ne propose plus jamais le bon lui-même (engagement,
+  // pas un coût) ; seule la règle du reliquat ci-dessous le fait apparaître.
   assert.equal(rapprochements[0].document, null);
-  assert.ok(rapprochements[0].propositions.some(p => p.document.id === bon.id && p.mode === "commande"));
+  assert.equal(rapprochements[0].propositions.some(p => p.document.id === bon.id), false);
   const reste = resteALivrer({ bon, lignesBon, bls: [bl383448] });
   const [r] = ajouterReliquats({ rapprochements, bons: [{ bon, reste }], regles });
   assert.equal(r.reliquats.length, 1);

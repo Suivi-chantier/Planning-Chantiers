@@ -60,6 +60,16 @@ export function cleCommande(value, regles = {}) {
   return normaliserNumero(nettoyerCommande(value), regles);
 }
 
+// ── Documents d'engagement ─────────────────────────────────────────────────
+// Un bon de commande / accusé de réception est un engagement, pas un coût
+// (décision du 28/11/2026) : il est consommé par ses BL (tâche 8) et n'est
+// jamais proposé comme achat d'un BL de facture, ni par n° de commande, ni par
+// n° de facture, ni par montant, ni en regroupement. Seule exception : un
+// document qui porte EXACTEMENT le n° du BL (BL saisi avec le mauvais type).
+export const TYPES_ENGAGEMENT = Object.freeze(["bon_commande", "accuse_reception"]);
+export const estEngagement = doc => TYPES_ENGAGEMENT.includes(doc?.doc_type);
+const achatReel = doc => !estEngagement(doc);
+
 const jours = (a, b) => {
   if (!a || !b) return Infinity;
   const x = Date.parse(a + "T00:00:00Z"), y = Date.parse(b + "T00:00:00Z");
@@ -106,8 +116,8 @@ export function rapprocherFacture({ livraisons = [], documents = [], fournisseur
       .some(v => cleCommande(v, regles) === nCommande);
     const parCle = {
       numero: () => nBls.length ? candidats.filter(d => nBls.some(n => numero(d, n))) : [],
-      commande: () => nCommande ? candidats.filter(memeCommande) : [],
-      numero_facture: () => nFacture ? candidats.filter(d => numero(d, nFacture)) : [],
+      commande: () => nCommande ? candidats.filter(d => achatReel(d) && memeCommande(d)) : [],
+      numero_facture: () => nFacture ? candidats.filter(d => achatReel(d) && numero(d, nFacture)) : [],
     };
     let trouve = null, mode = null;
     const proposes = [];
@@ -134,7 +144,7 @@ export function rapprocherFacture({ livraisons = [], documents = [], fournisseur
       continue;
     }
     const propositions = [...proposes,
-      ...candidats.filter(d => !proposes.some(p => p.document === d) && jours(livraison.date_livraison, d.date_doc) <= 3 &&
+      ...candidats.filter(d => achatReel(d) && !proposes.some(p => p.document === d) && jours(livraison.date_livraison, d.date_doc) <= 3 &&
         memeMontant(montant(livraison), montant(d), tolerance)).map(d => ({ document: d, mode: "montant" }))];
     resultat.push({ livraison, document: null, mode: null, confirmationRequise: propositions.length > 0, propositions, conforme: false });
   }
@@ -143,10 +153,11 @@ export function rapprocherFacture({ livraisons = [], documents = [], fournisseur
   // somme égale le montant saisi sont proposés ENSEMBLE, au lieu d'un « BL
   // manquant » sur chacun. Proposition seulement : l'utilisateur confirme.
   const regroupesParCommande = proposerRegroupementsCommande({ resultat, documents: eligible.filter(d => !utilises.has(d.id)), regles, tolerance });
-  // Détecter les bons de commande couvrant 2 ou 3 livraisons.
-  // Un regroupement reste une suggestion et n'est jamais lié automatiquement.
+  // Détecter un achat saisi en une fois couvrant 2 ou 3 livraisons (somme des
+  // montants). Un regroupement reste une suggestion, jamais lié automatiquement.
+  // Jamais un bon de commande / accusé de réception (engagement, pas un coût).
   const nonLies = resultat.filter(r => !r.document);
-  for (const doc of eligible.filter(d => !utilises.has(d.id) && !regroupesParCommande.has(d.id))) {
+  for (const doc of eligible.filter(d => achatReel(d) && !utilises.has(d.id) && !regroupesParCommande.has(d.id))) {
     const cible = montant(doc);
     if (cible == null) continue;
     const poss = nonLies.filter(r => montant(r.livraison) != null).slice(0, 25);
@@ -171,10 +182,8 @@ export function rapprocherFacture({ livraisons = [], documents = [], fournisseur
 }
 
 // ── Regroupement via n° de commande (cahier §6 cas 1.2) ────────────────────
-// Un bon de commande / accusé de réception n'est jamais la cible : c'est un
-// engagement, consommé par ses BL (tâche 8), qui n'entre pas dans le coût
-// chantier. Seul un achat réel (BL, ticket) saisi sous le n° de commande l'est.
-const TYPES_ENGAGEMENT = ["bon_commande", "accuse_reception"];
+// Un bon de commande / accusé de réception n'est jamais la cible (voir
+// estEngagement). Seul un achat réel (BL, ticket) saisi sous le n° de commande l'est.
 const MAX_BL_REGROUPEMENT = 12;
 
 // Sous-ensemble (2 BL ou plus) dont la somme égale la cible : tous les BL de la
@@ -203,7 +212,7 @@ function proposerRegroupementsCommande({ resultat, documents, regles, tolerance 
     cleCommande(r.livraison.commande_numero, regles));
   if (candidats.length < 2) return proposes;
   for (const doc of documents) {
-    if (TYPES_ENGAGEMENT.includes(doc.doc_type)) continue;
+    if (estEngagement(doc)) continue;
     const cible = montant(doc);
     if (cible == null) continue;
     const cles = new Set([doc.numero_commande_fournisseur, doc.commande_numero, doc.doc_numero]

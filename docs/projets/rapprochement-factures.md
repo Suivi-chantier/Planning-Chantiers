@@ -75,7 +75,8 @@ Découpage du reste (proposition, à valider par François) :
 | 8 | Bons de commande consommés par leurs BL : proposition au scan, reliquat au rapprochement (§6 cas 5.1–5.3) | en ligne | contrôles verts + migration additive 20261130071442 | tests : reliquat 54,78 € proposé (4900-000915728 déjà traité en base le 28/11 ; à confirmer au prochain bon livré en plusieurs fois) | #310 |
 | 9 | Coûts chantier : un bon de commande n'entre plus du tout dans le coût chantier (décision du 28/11/2026, §6 cas 5.4) | à faire | **arrêt** : chiffres financiers, tableau avant / après | aucun double comptage | |
 | 10 | Reprise des bons de commande ouverts (§6 cas 5.5) — au 30/11 : 4 ouverts (Partedis 17832006, ZOLPAN 19510596 / 19622740 / 19666302) + 2 doublons possibles (Partedis 17832006 / BL 12038265 332,32 € ; Leroy Merlin 476145 / ticket 1105426002907, facturé) | à faire | **arrêt** : reprise de données | 13 traités, tableau avant / après | |
-| 11 | Commandes multi-BL : regroupement proposé via n° de commande (§6 cas 1.2) | en cours | contrôles verts + tests | MONTILLERS T3 : 5 BL regroupés | |
+| 11 | Commandes multi-BL : regroupement proposé via n° de commande (§6 cas 1.2) | en ligne | contrôles verts + tests ; fonction `valider_rapprochement_facture` modifiée (non SECURITY DEFINER, droits inchangés) | tests : 5 BL regroupés (MONTILLERS T3 absent de la base : seul le BL 385852 y est) | #311 |
+| 11b | Ancien regroupement « par montant » (2–3 BL) : ne plus y proposer de bon de commande / accusé de réception (sinon facture refusée à la validation ; décision du 28/11 : jamais dans le coût) | en cours | contrôles verts + tests | aucun bon de commande proposé en regroupement | |
 | 12 | Consignes de lecture par fournisseur injectées dans le prompt (§4 P2) | à faire | redéploiement analyse-facture | — | |
 | 13 | Lecture de la couche texte des PDF avant l'IA (Cromology ligne machine, Rexel, Partedis, Würth) avec contrôle Σ BL + frais = Total HT (§4 P2) | à faire | contrôles verts + tests | 9 factures lues sans IA | |
 | 14 | Rexel factures comptant 4900681xx traitées en `par_livraison` (§6 cas 2) | à faire | contrôles verts | 490068119 rapprochée | |
@@ -95,6 +96,7 @@ Découpage du reste (proposition, à valider par François) :
 - 30/11/2026 — Tâche 6 : les articles d'un accusé de réception ne sont pas gardés en lignes (aucun coût possible) ; la tâche 8 doit en tenir compte (consommation par les BL sur le montant de l'en-tête).
 - 30/11/2026 — Tâche 8 : la base a été reprise le 28/11 (bon Rexel 4900-000915728 remplacé, lignes retirées ; 9 bons facturés directement). Il ne reste que 4 bons de commande ouverts → périmètre de la tâche 10 réduit, 2 doublons possibles ajoutés. La preuve de la tâche 8 sur 4900-000915728 n'est plus observable : démontrée par les tests.
 - 30/11/2026 — Le titre « Comptes rendus » avait été effacé par erreur lors de la mise à jour de la tâche 4 ; rétabli. Les comptes rendus des tâches 2 et suivantes sont en fin de fichier, après l'annexe.
+- 30/11/2026 — Tâche 11 : question du sous-agent (exclure aussi les bons de commande de l'ancien regroupement par montant) tranchée sans François : c'est l'application directe de sa décision du 28/11 (un bon de commande n'est jamais un document de coût) et ça évite une facture refusée à la validation → tâche 11b ajoutée, lancée avant la 12. MONTILLERS T3 : commande 4900-000922180 absente ; le BL 385852 (667,42 €) saisi seul ferait double emploi si la commande était saisie un jour en un seul achat → à surveiller en tâche 7.
 
 ## Comptes rendus
 
@@ -361,4 +363,10 @@ Pourquoi ces BL passent par une proposition : les « CL- » à cause du bug de n
 - Module pur `src/Renovation/bonsCommandeConsommes.mjs`, 14 tests (données fictives). Pas d'edge function modifiée.
 - Base : migration additive `20261130071442_commandes_livre_bon_commande` (colonne `livre_bon_commande_id` + index, 0 ligne). Coût chantier non touché (tâche 9) : un bon livré en partie reste compté en entier tant que la tâche 9 n'est pas faite.
 - Lecture seule : 4 bons ouverts, 2 doublons possibles (voir tâche 10).
+- Contrôles : tous verts (hors `verify-organisation-jour` / `verify-refonte-lot4`, rouges aussi sur main).
+
+### Tâche 11 — Commandes multi-BL regroupées via n° de commande (en ligne le 30/11/2026, #311)
+- Rapprochement : quand plusieurs BL de la facture portent le n° de commande d'un achat saisi en une fois et que leur somme = montant saisi, badge « Regroupement proposé », bouton « Regrouper ces N BL sur cet achat », « Défaire ce regroupement » avant enregistrement. Rien de lié sans confirmation ; aucune proposition si somme fausse ou ambiguë. Bons de commande / accusés jamais proposés. Règle de la tâche 2 inchangée.
+- Base : migration `20261130073624_validation_regroupement_bl_commande` : `valider_rapprochement_facture` accepte plusieurs BL sur un même achat (tous appariés, somme = montant à la tolérance près, écart compté une fois). Vérifié : non SECURITY DEFINER, propriétaire postgres, droits authenticated / service_role inchangés. Essai en transaction annulée (3 cas). `comptabiliser_couts_facture` non modifiée.
+- Tests : rapprochement 36/36 (7 nouveaux, données fictives). Aucune facture existante touchée.
 - Contrôles : tous verts (hors `verify-organisation-jour` / `verify-refonte-lot4`, rouges aussi sur main).

@@ -623,9 +623,11 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
   const fournSel = fournisseurs.find(f => f.id === fournId) || null;
   const resolveFourn = () => (fournSel ? { id: fournSel.id, nom: fournSel.nom } : { id: null, nom: null });
 
-  // Apparie une liste de BL aux commandes NON encore facturées, par NUMÉRO,
-  // quel que soit le doc_type : une commande saisie comme "ticket" ou "bon de
-  // commande" mais portant le n° de BL doit quand même être retrouvée.
+  // Apparie une liste de BL aux commandes NON encore facturées, par NUMÉRO de
+  // BL quel que soit le doc_type : une commande saisie comme "ticket" ou "bon de
+  // commande" mais portant le n° de BL doit quand même être retrouvée. Pour tout
+  // le reste (n° de commande, n° de facture, montant, regroupement), un bon de
+  // commande n'est jamais proposé (estEngagement, rapprochementFactures.mjs).
   // Chaque livraison reçoit aussi le n° de la facture (Würth : le ticket comptoir
   // porte le même n°) ; sans n° de BL lu, le n° de livraison en tient lieu.
   // L'ordre des clés (n° de BL d'abord, ou n° de facture d'abord pour Würth)

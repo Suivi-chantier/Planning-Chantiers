@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-11-30",
+    type: "correctif",
+    titre: "Rapprochement factures : un bon de commande ou un accusé de réception n'est plus proposé comme BL d'une facture",
+    pages: [{ id: "rapprochement", label: "Rapprochement factures" }],
+    quoi: "Un bon de commande ou un accusé de réception annonce un achat, ce n'est pas un coût : seuls ses BL et la facture comptent. L'appli pouvait pourtant encore le proposer pour un BL de la facture : quand 2 ou 3 BL faisaient ensemble le montant du bon (« bon regroupé »), quand un BL avait le même montant ou le même n° de commande, ou dans la recherche « BL saisi après la facture ». Une facture rapprochée ainsi aurait compté le bon de commande dans le coût, au lieu de ses BL. C'est corrigé : ces propositions ne visent plus que de vrais achats (BL, tickets).",
+    comment: "Rien à faire. Sur une facture, la liste « Correspondances possibles » et la recherche d'un BL saisi après la facture ne montrent plus de bon de commande ni d'accusé de réception. Un BL qui livre le reste d'une commande ouverte est toujours proposé comme « reliquat de la commande X ». Seule exception : un document enregistré par erreur comme bon de commande mais qui porte exactement le n° du BL est encore retrouvé, car c'est en réalité ce BL.",
+  },
+  {
+    date: "2026-11-30",
     type: "amelioration",
     titre: "Rapprochement factures : une commande livrée en plusieurs BL est proposée en regroupement, plus en « BL manquant »",
     pages: [{ id: "rapprochement", label: "Rapprochement factures" }],
