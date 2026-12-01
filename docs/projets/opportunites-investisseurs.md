@@ -172,7 +172,7 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
 | 13 | Registre des supports générés et des diffusions | en ligne (SQL appliqué par Matthieu le 01/12/2026 : 2 tables, 2 policies restrictives et 2 permissives ; migration `20261130210000` enregistrée) | auto + arrêt droits | contrôle `verif-invest-opportunites-registre` (11 contrôles, données fictives) ; registre en ajout seul : régénérer n'écrase jamais une ligne | #351 |
 | 13b | Décision de Matthieu du 01/12/2026 : conserver aussi les fichiers des supports diffusables (PDF, PNG, texte) dans le bucket ; lien « Ouvrir le fichier figé » | en ligne (SQL appliqué par Matthieu le 01/12/2026, vérification OK ; migration `20261201100000` enregistrée) | auto + arrêt (configuration de stockage) | contrôle `verif-invest-opportunites-fichiers` (12 contrôles, données fictives) ; aucune policy modifiée | #352 |
 | — | **Démonstration fin de phase 3** | en ligne : Matthieu indique le 01/12/2026 « c'est ok pour le reste de mon côté » et demande de lancer la phase 4 | arrêt | | |
-| 14 | Table des intérêts et fonction de rapprochement commune (e-mail, téléphone, nom ; prospects et clients) ; section « Investisseurs intéressés » dans l'opportunité ; compteur de la liste | en attente de Matthieu (SQL à appliquer : nouvelles policies) | auto + arrêt droits | contrôle `verif-invest-opportunites-interets` (18 contrôles, données fictives) : deux saisies dans des formats différents ne créent qu'une fiche ; un seul des deux (prospect / client) ; unicité par opportunité | PR à renseigner |
+| 14 | Table des intérêts et fonction de rapprochement commune (e-mail, téléphone, nom ; prospects et clients) ; section « Investisseurs intéressés » dans l'opportunité ; compteur de la liste | en attente de Matthieu (SQL à appliquer : nouvelles policies) | auto + arrêt droits | contrôle `verif-invest-opportunites-interets` (18 contrôles, données fictives) : deux saisies dans des formats différents ne créent qu'une fiche ; un seul des deux (prospect / client) ; unicité par opportunité | #353 |
 | 15 | Carte « Opportunités » dans les fiches prospect et client, prochaine action, historique | à faire | auto | | |
 | 16 | Recherche des investisseurs compatibles (budget, zone, objectif) | à faire | auto | | |
 | — | **Démonstration fin de phase 4 et confirmation de l'avis juridique** | à faire | arrêt | | |
@@ -1313,7 +1313,7 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
   `fichiersSupabase.js`, `registre.mjs`, `photosOpportunite.mjs`, `EditeurSupports.jsx`,
   `DiffusionsOpportunite.jsx`, `journalMaj.js`, migration, retour arrière, script et workflow.
 
-### Tâche 14 — 01/12/2026 — en attente de Matthieu (contrôles à vérifier sur la PR, non fusionnée, SQL à appliquer)
+### Tâche 14 — 01/12/2026 — en attente de Matthieu (#353, contrôles verts, non fusionnée, SQL à appliquer)
 
 - **Ce qui change.** (1) Dans le détail d'une opportunité, section « Investisseurs
   intéressés » : « Ajouter un intéressé » (nom, prénom, e-mail, téléphone, canal,
