@@ -27,6 +27,8 @@ import { controlerDiffusabilite, filigraneDe } from "./diffusabilite.js";
 import { rendreImprimable } from "./impression.js";
 import { construireHtmlFicheCommerciale } from "./ficheCommerciale.js";
 import { construireHtmlImageDiffusion } from "./imageDiffusion.js";
+import { ligneSupport, varianteDe } from "../registre.js";
+import { enregistrerSupport } from "../registreSupabase.js";
 import { genererImagePng, telechargerBlob, nomFichierImage, copierTexte } from "./imagePng.js";
 import { construireTextes, LONGUEUR_WHATSAPP_MAX } from "./textePublication.js";
 import { FICHE_HAUTEUR, IMAGE_LARGEUR, IMAGE_HAUTEUR, FICHE_LARGEUR } from "./commun.js";
@@ -145,13 +147,26 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
     return null;
   }, [pub, memo, confPropre.format, logoUrl, opp.reference, filigrane]);
 
+  // Registre (tâche 13) : chaque génération laisse une ligne. Un brouillon est enregistré diffusable = false.
+  // Générer n'est pas diffuser : la diffusion se déclare dans le détail de l'opportunité.
+  const noter = async (type, variante) => {
+    const l = ligneSupport({ opportunite: opp, version, type, variante, diffusable: diffusion.diffusable === true, auteurId: profil?.id });
+    if (!l.ok) return "Support non enregistré dans le registre : " + l.raison;
+    const r = await enregistrerSupport(supabase, l.ligne);
+    if (!r.ok) return "Support non enregistré dans le registre : " + r.erreur;
+    onChange?.();
+    return null;
+  };
+
   // « Télécharger en PDF » : le HTML s'ouvre dans une fenêtre et l'impression se lance (comme la fiche client).
-  const telechargerPdf = () => {
+  const telechargerPdf = async () => {
     if (!rendu?.imprimable) return;
     const win = window.open("", "_blank", "width=900,height=700");
     if (!win) { alert("Autorisez les pop-ups."); return; }
     win.document.write(rendreImprimable(rendu.html));
     win.document.close();
+    const e = await noter(confPropre.format === "memorandum" ? "memorandum" : "fiche", varianteDe(confPropre.format === "memorandum" ? "memorandum" : "fiche", { varianteFiche: pub?.variante }));
+    setMessage(e ? { ton: "erreur", texte: e } : { ton: "ok", texte: "Support enregistré dans le registre (génération, pas diffusion)." });
   };
 
   // « Télécharger l'image (PNG) » : 1080 × 1350 exactement, nom OPP-AAAA-NNNN-image.png.
@@ -161,7 +176,9 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
     setPngEnCours(false);
     if (!r.ok) { setMessage({ ton: "erreur", texte: r.erreur }); return; }
     telechargerBlob(r.blob, nomFichierImage(opp.reference));
-    setMessage(r.avertissements.length ? { ton: "erreur", texte: `Image téléchargée. ${r.avertissements.join(" ")}` } : { ton: "ok", texte: "Image téléchargée." });
+    const e = await noter("image", varianteDe("image"));
+    const avert = r.avertissements.length ? ` ${r.avertissements.join(" ")}` : "";
+    setMessage(e || avert ? { ton: "erreur", texte: `Image téléchargée.${avert}${e ? " " + e : ""}` } : { ton: "ok", texte: "Image téléchargée et enregistrée dans le registre (génération, pas diffusion)." });
   };
 
   // Texte de publication : mêmes données publiques que les autres supports.
@@ -170,8 +187,12 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
   const copier = async () => {
     if (!texteActif) return;
     const r = await copierTexte(texteActif.texte, zoneTexte.current);
-    setMessage(r.ok ? { ton: "ok", texte: "Texte copié." }
-      : { ton: "erreur", texte: "La copie automatique est refusée par le navigateur : le texte est sélectionné, faites Ctrl+C (ou Cmd+C) pour le copier." });
+    if (r.ok) {
+      const e = await noter("texte", varianteDe("texte", { formatTexte: texteActif.id }));
+      setMessage(e ? { ton: "erreur", texte: `Texte copié. ${e}` } : { ton: "ok", texte: "Texte copié et enregistré dans le registre (génération, pas diffusion)." });
+      return;
+    }
+    setMessage( { ton: "erreur", texte: "La copie automatique est refusée par le navigateur : le texte est sélectionné, faites Ctrl+C (ou Cmd+C) pour le copier." });
   };
 
   const basculerIndicateur = (cle) => {
