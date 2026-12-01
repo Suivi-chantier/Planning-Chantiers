@@ -180,7 +180,7 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
 | 18 | Formulaire d'intérêt vers la table d'attente (anti-spam, consentement) ; section « Demandes reçues » avec « Rapprocher » / « Ignorer » | en ligne (SQL appliqué par Matthieu le 01/12/2026, vérifications OK : RLS, 1 RESTRICTIVE + 1 PERMISSIVE, aucun droit anon ; migration 20261201170000 enregistrée ; secrets OPPORTUNITE_HMAC_SECRET et OPPORTUNITE_IP_SEL créés dans Vercel ; vérif prod : jeton inconnu → 404 sur la lecture et sur le formulaire) | **arrêt obligatoire (surface publique, droits, nouvelle table)** | contrôle `verif-invest-opportunites-formulaire` (27 contrôles, données fictives) : aucun accès anonyme à la table ; pièges, délai, consentement, limites, 404 identiques, rapprochement sans doublon | #363 |
 | 19 | Tableau de bord commercial | en ligne | auto | contrôle `verif-invest-opportunites-tableau-bord` (données fictives) : mêmes lignes que la liste, « — » pour une lecture en échec ; aucun SQL | #359 |
 | 20 | Analyses par consultant, canal, stratégie et période | en ligne | auto | contrôle `verif-invest-opportunites-analyses` (données fictives) : la somme d'une colonne retrouve l'indicateur du tableau de bord ; « non disponible » / « — » ; aucun SQL | #362 |
-| 21 · correctif | Décision de Matthieu du 01/12/2026 : ne plus reprendre les textes du Simulateur (description, atouts, travaux, note interne) ni du dossier investisseur dans les textes publics ; avertissement à la nouvelle version ; point « Textes rédigés pour l'investisseur » dans la checklist | en cours (demande de fusion à venir) | auto | contrôles `verif-invest-opportunites-creation`, `-reprise`, `-validation` adaptés (données fictives) ; aucun SQL | |
+| 21 · correctif | Décision de Matthieu du 01/12/2026 : ne plus reprendre les textes du Simulateur (description, atouts, travaux, note interne) ni du dossier investisseur dans les textes publics ; avertissement à la nouvelle version ; point « Textes rédigés pour l'investisseur » dans la checklist | en ligne | auto | contrôles `verif-invest-opportunites-creation`, `-reprise`, `-validation` adaptés (données fictives) ; aucun SQL | #366 |
 
 ## Journal des décisions
 - **01/12/2026 — Correctif 21 (décision de Matthieu, d'après une capture).** La description d'une
@@ -1696,3 +1696,20 @@ correctifs (tâche 4), fiche client (4c), liste, création, validation, garde-fo
 photos, éditeur, fiche et mémorandum, image et texte, fiches simplifiées et parcours,
 registre et fichiers figés, intérêts, carte CRM, compatibles, page publique,
 formulaire, tableau de bord, analyses.
+
+### Tâche 21 · correctif — 01/12/2026 — en ligne (#366)
+
+- **Ce qui change.** Créer une opportunité ou reprendre les chiffres ne recopie plus aucun texte du Simulateur
+  (description, atouts, travaux, note interne) ni du dossier investisseur : description, points forts et risques
+  restent vides, avec l'invite « À rédiger pour l'investisseur ». À la préparation d'une nouvelle version, un
+  avertissement « Ce texte vient du Simulateur : relisez-le avant diffusion » s'affiche si la description est
+  identique à un texte de la source. La checklist compte un neuvième point automatique, « Textes rédigés pour
+  l'investisseur » : en échec si titre, accroche ou description est vide, si la description vaut « TEST » ou fait
+  moins de 10 caractères, ou si l'un des trois est identique à un texte de la simulation (casse, accents et
+  espaces ignorés).
+- **Inchangé.** Les textes des opportunités déjà créées ne sont pas modifiés : ceux qui viennent du Simulateur
+  seront signalés à la prochaine nouvelle version et bloqueront l'envoi en validation. Aucun SQL.
+- **Vérifié (sur GitHub, exemples issus des tests, données fictives).** Contrôles création, reprise, validation
+  (30/30), photos et parcours adaptés, tous verts. **Écran non essayé sur de vraies données.**
+- **Fichiers.** `sourceOpportunite.mjs`, `repriseSource.mjs`, `checklist.mjs`, `detailOpportunite.js`,
+  `DetailOpportunite.jsx`, `CreerOpportunite.jsx`, `journalMaj.js`, scripts de contrôle.
