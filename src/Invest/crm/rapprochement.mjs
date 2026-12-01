@@ -73,3 +73,68 @@ export function trouverParTelephone(contacts, telephone) {
   if (!cible || !Array.isArray(contacts)) return null;
   return contacts.find((c) => normaliserTelephone(c?.telephone) === cible) || null;
 }
+
+// ─── Tâche 14 : rapprochement commun prospects / clients / intérêts ──────────
+
+/**
+ * Nom ou prénom ramené à une forme unique : minuscules, sans accents, tirets,
+ * apostrophes et ponctuation remplacés par des espaces, espaces compactés.
+ * Vide → null.
+ */
+export function normaliserNom(valeur) {
+  if (valeur === null || valeur === undefined) return null;
+  const n = String(valeur)
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+  return n || null;
+}
+
+/** Clé « nom + prénom » comparable ; null si l'un des deux manque (trop vague). */
+export function cleNomPrenom(contact) {
+  const nom = normaliserNom(contact?.nom);
+  const prenom = normaliserNom(contact?.prenom);
+  return nom && prenom ? { nom, prenom } : null;
+}
+
+/** Même nom et même prénom (l'ordre nom / prénom inversé à la saisie est toléré). */
+export function memeNomPrenom(a, b) {
+  const ka = cleNomPrenom(a);
+  const kb = cleNomPrenom(b);
+  if (!ka || !kb) return false;
+  return (ka.nom === kb.nom && ka.prenom === kb.prenom) || (ka.nom === kb.prenom && ka.prenom === kb.nom);
+}
+
+export const RAISONS_RAPPROCHEMENT = Object.freeze({ email: "Même e-mail", telephone: "Même téléphone", nom: "Même nom et prénom" });
+const RANG = Object.freeze({ email: 1, telephone: 2, nom: 3 });
+
+/**
+ * Candidats déjà connus pour une personne saisie. `prospects` et `clients` sont
+ * des lignes déjà lues (le module ne lit rien). Chaque candidat porte ses
+ * raisons (e-mail, téléphone, nom) et un rang : 1 = même e-mail, 2 = même
+ * téléphone, 3 = même nom + prénom (la meilleure raison l'emporte). Classement :
+ * rang, puis nombre de raisons (plus = mieux), puis client avant prospect.
+ * Un prospect déjà converti (converted_client_id) reste proposé : c'est à
+ * l'écran de l'indiquer.
+ */
+export function chercherCandidats(saisie, { prospects = [], clients = [] } = {}) {
+  const candidats = [];
+  const examiner = (type, ligne) => {
+    if (!ligne?.id) return;
+    const raisons = [];
+    const ea = normaliserEmail(saisie?.email), eb = normaliserEmail(ligne.email);
+    if (ea && eb && ea === eb) raisons.push("email");
+    const ta = normaliserTelephone(saisie?.telephone), tb = normaliserTelephone(ligne.telephone);
+    if (ta && tb && ta === tb) raisons.push("telephone");
+    if (memeNomPrenom(saisie, ligne)) raisons.push("nom");
+    if (!raisons.length) return;
+    candidats.push({
+      type, id: ligne.id, nom: ligne.nom || "", prenom: ligne.prenom || "", email: ligne.email || "", telephone: ligne.telephone || "",
+      raisons, rang: Math.min(...raisons.map((r) => RANG[r])),
+    });
+  };
+  for (const c of clients || []) examiner("client", c);
+  for (const p of prospects || []) { if (p?.is_deleted !== true) examiner("prospect", p); }
+  return candidats.sort((x, y) => x.rang - y.rang || y.raisons.length - x.raisons.length || (x.type === y.type ? 0 : x.type === "client" ? -1 : 1));
+}

@@ -27,6 +27,11 @@ import { controlerDiffusabilite, filigraneDe } from "./diffusabilite.js";
 import { rendreImprimable } from "./impression.js";
 import { construireHtmlFicheCommerciale } from "./ficheCommerciale.js";
 import { construireHtmlImageDiffusion } from "./imageDiffusion.js";
+import { varianteDe } from "../registre.js";
+import { enregistrerSupport } from "../registreSupabase.js";
+import { conserverSupport } from "./fichiersSupports.js";
+import { deposerFichier } from "../fichiersSupabase.js";
+import { genererPdfBlob } from "./pdfSupport.js";
 import { genererImagePng, telechargerBlob, nomFichierImage, copierTexte } from "./imagePng.js";
 import { construireTextes, LONGUEUR_WHATSAPP_MAX } from "./textePublication.js";
 import { FICHE_HAUTEUR, IMAGE_LARGEUR, IMAGE_HAUTEUR, FICHE_LARGEUR } from "./commun.js";
@@ -145,13 +150,38 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
     return null;
   }, [pub, memo, confPropre.format, logoUrl, opp.reference, filigrane]);
 
+  // Registre (tâche 13) : chaque génération laisse une ligne. Un brouillon est enregistré diffusable = false.
+  // Générer n'est pas diffuser : la diffusion se déclare dans le détail de l'opportunité.
+  // Support diffusable : le fichier est déposé AVANT l'insertion de la ligne (registre en ajout seul).
+  // Si le dépôt échoue, la ligne est quand même enregistrée (chemin nul) et un avertissement est rendu.
+  // Renvoie null (tout va bien), ou { texte } à afficher.
+  const noter = async (type, variante, fabriquer) => {
+    const r = await conserverSupport(
+      { opportunite: opp, version, type, variante, diffusable: diffusion.diffusable === true, auteurId: profil?.id, idSupport: crypto.randomUUID() },
+      { fabriquer, deposer: (chemin, blob, mime) => deposerFichier(supabase, chemin, blob, mime), inserer: (ligne) => enregistrerSupport(supabase, ligne) },
+    );
+    if (!r.ok) return "Support non enregistré dans le registre : " + r.erreur + (r.avertissement ? " " + r.avertissement : "");
+    onChange?.();
+    return r.avertissement || null;
+  };
+  const messageNote = (debut, e) => (e ? { ton: "erreur", texte: `${debut} ${e}` } : { ton: "ok", texte: `${debut} Enregistré dans le registre${diffusion.diffusable ? " avec son fichier figé" : " (brouillon : aucun fichier conservé)"} (génération, pas diffusion).` });
+
   // « Télécharger en PDF » : le HTML s'ouvre dans une fenêtre et l'impression se lance (comme la fiche client).
-  const telechargerPdf = () => {
+  const telechargerPdf = async () => {
     if (!rendu?.imprimable) return;
     const win = window.open("", "_blank", "width=900,height=700");
     if (!win) { alert("Autorisez les pop-ups."); return; }
     win.document.write(rendreImprimable(rendu.html));
     win.document.close();
+    const type = confPropre.format === "memorandum" ? "memorandum" : "fiche";
+    setMessage({ ton: "ok", texte: diffusion.diffusable ? "Préparation du fichier PDF figé…" : "Enregistrement…" });
+    const avertPdf = [];
+    const e = await noter(type, varianteDe(type, { varianteFiche: pub?.variante }), async () => {
+      const g = await genererPdfBlob(rendu.html, { nom: `${opp.reference || "OPP"}-${type}.pdf` });
+      avertPdf.push(...g.avertissements);
+      return g.blob;
+    });
+    setMessage(messageNote("Impression ouverte.", [...avertPdf, e].filter(Boolean).join(" ") || null));
   };
 
   // « Télécharger l'image (PNG) » : 1080 × 1350 exactement, nom OPP-AAAA-NNNN-image.png.
@@ -161,7 +191,9 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
     setPngEnCours(false);
     if (!r.ok) { setMessage({ ton: "erreur", texte: r.erreur }); return; }
     telechargerBlob(r.blob, nomFichierImage(opp.reference));
-    setMessage(r.avertissements.length ? { ton: "erreur", texte: `Image téléchargée. ${r.avertissements.join(" ")}` } : { ton: "ok", texte: "Image téléchargée." });
+    const e = await noter("image", varianteDe("image"), async () => r.blob);
+    const avert = r.avertissements.length ? r.avertissements.join(" ") : "";
+    setMessage(messageNote("Image téléchargée.", [avert, e].filter(Boolean).join(" ") || null));
   };
 
   // Texte de publication : mêmes données publiques que les autres supports.
@@ -170,8 +202,12 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
   const copier = async () => {
     if (!texteActif) return;
     const r = await copierTexte(texteActif.texte, zoneTexte.current);
-    setMessage(r.ok ? { ton: "ok", texte: "Texte copié." }
-      : { ton: "erreur", texte: "La copie automatique est refusée par le navigateur : le texte est sélectionné, faites Ctrl+C (ou Cmd+C) pour le copier." });
+    if (r.ok) {
+      const e = await noter("texte", varianteDe("texte", { formatTexte: texteActif.id }), async () => new Blob([texteActif.texte], { type: "text/plain" }));
+      setMessage(messageNote("Texte copié.", e));
+      return;
+    }
+    setMessage( { ton: "erreur", texte: "La copie automatique est refusée par le navigateur : le texte est sélectionné, faites Ctrl+C (ou Cmd+C) pour le copier." });
   };
 
   const basculerIndicateur = (cle) => {

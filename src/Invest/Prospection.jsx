@@ -4,6 +4,9 @@ import { loadDraft, saveDraft, clearDraft } from "../hooks";
 import { Icon } from "../ui";
 import { FONT, RADIUS } from "../constants";
 import { THEMES_INV, SU, WA, DA, fmtDashboardEur, readNavTarget, useAnnuaireInvest } from "./_shared";
+import CarteOpportunitesCrm from "./opportunites/CarteOpportunitesCrm";
+import { rattacherInteretsAuClient } from "./opportunites/carteCrmSupabase";
+import { messageRattachement } from "./opportunites/carteCrm";
 import { normaliserEmail, normaliserTelephone, motifIlikeExact, trouverParTelephone } from "./crm/rapprochement";
 import {
   UserPlus,
@@ -3181,7 +3184,7 @@ function ActionRow({ action, T }) {
   );
 }
 
-export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter = null }) {
+export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter = null, peutOpportunites = false }) {
   const [prospects, setProspects] = useState([]);
   const [selected, setSelected] = useState(null);
   const [isCreating, setIsCreating] = useState(false);
@@ -4321,6 +4324,10 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
     return null;
   };
 
+  // Message sur les intérêts rattachés à la conversion (null = rien à dire).
+  const infoRattachement = useRef(null);
+  const avecRattachement = (texte) => (infoRattachement.current ? `${texte} ${infoRattachement.current}` : texte);
+
   const markProspectAsConverted = async (clientId, prospect, mode = "créé") => {
     const convertedAt = new Date().toISOString();
 
@@ -4352,6 +4359,15 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
         prochaine_action: "",
         date_prochaine_action: null,
       });
+
+    // Opportunités (tâche 15) : les intérêts du prospect passent au client. Un
+    // échec n'annule pas la conversion : il est dit à l'écran, jamais en silence.
+    // Sans le droit « opportunités », la lecture est vide : rien n'est tenté.
+    infoRattachement.current = null;
+    if (peutOpportunites) {
+      const r = await rattacherInteretsAuClient(supabase, { prospectId: selected.id, clientId, auteur: auteur(profil) });
+      infoRattachement.current = messageRattachement(r);
+    }
 
     setSelected(data);
     setForm(prospectToForm(data));
@@ -4427,8 +4443,8 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
       const lie = await markProspectAsConverted(existingClient.id, cleanProspect, "lié à un client existant");
       setSaving(false);
       if (!lie) return;   // markProspectAsConverted a déjà posé le message d'erreur
-      setMsg("Prospect lié au client existant.");
-      setTimeout(() => setMsg(""), 2400);
+      setMsg(avecRattachement("Prospect lié au client existant."));
+      setTimeout(() => setMsg(""), infoRattachement.current ? 9000 : 2400);
       return;
     }
 
@@ -4548,12 +4564,13 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
         `Client créé, mais la base n'a pas accepté toutes les colonnes : ${perdus} ` +
         "n'ont pas été enregistrés. À compléter à la main dans la fiche client."
       );
+      if (infoRattachement.current) setError((e) => `${e} ${infoRattachement.current}`);
       setMsg("");
       return;
     }
 
-    setMsg("Prospect converti en nouveau client CRM.");
-    setTimeout(() => setMsg(""), 2400);
+    setMsg(avecRattachement("Prospect converti en nouveau client CRM."));
+    setTimeout(() => setMsg(""), infoRattachement.current ? 9000 : 2400);
   };
 
   const copyText = async (text, label) => {
@@ -5304,6 +5321,24 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
                     style={{ width: "100%", fontSize: 14, lineHeight: 1.5 }}
                   />
                 </FicheSection>
+
+                {selected?.id && peutOpportunites && (
+                  <FicheSection
+                    T={T}
+                    icon={Target}
+                    title="Opportunités"
+                    helper="Les opportunités auxquelles cette personne s'intéresse, et celles qu'on peut lui proposer."
+                    accent="#C9A34A"
+                  >
+                    <CarteOpportunitesCrm
+                      T={T}
+                      personne={{ type: "prospect", id: selected.id }}
+                      profil={profil}
+                      clientConvertiId={selected.converted_client_id || null}
+                      onChange={() => loadActions(selected.id)}
+                    />
+                  </FicheSection>
+                )}
 
                 {selected?.id && (
                   <div

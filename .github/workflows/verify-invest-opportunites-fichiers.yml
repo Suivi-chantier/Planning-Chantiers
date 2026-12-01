@@ -1,0 +1,28 @@
+name: Verify Invest Opportunités T13b (fichiers figés des supports diffusables)
+
+on:
+  pull_request:
+    paths:
+      - 'supabase/migrations/20261130150000_invest_opportunites.sql'
+      - 'supabase/migrations/20261201100000_invest_opportunites_bucket_fichiers.sql'
+      - 'sql/202611_invest_opportunites_bucket_fichiers_rollback.sql'
+      - 'src/Invest/opportunites/**'
+      - 'scripts/lib/banc-invest.mjs'
+      - 'scripts/verif-invest-opportunites-fichiers.mjs'
+      - '.github/workflows/verify-invest-opportunites-fichiers.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: PostgreSQL embarqué (PGlite, sans modifier package.json)
+        run: npm install --no-save --no-package-lock @electric-sql/pglite@0.5.8
+      - name: Fichiers figés — chemin, ordre, brouillon, ménage, configuration du bucket (données fictives)
+        run: node scripts/verif-invest-opportunites-fichiers.mjs

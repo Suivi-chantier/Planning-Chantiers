@@ -13,6 +13,9 @@ import { evaluerChecklist, majCaseManuelle } from "./checklist.js";
 import { texteValeurEcart, sourceChangeDepuisBrouillon } from "./empreinte.js";
 import { brouillonEnCours } from "./validation.js";
 import PhotosOpportunite from "./PhotosOpportunite.jsx";
+import DiffusionsOpportunite from "./DiffusionsOpportunite.jsx";
+import InteressesOpportunite from "./InteressesOpportunite.jsx";
+import InvestisseursCompatibles from "./InvestisseursCompatibles.jsx";
 import ParcoursOpportunite from "./ParcoursOpportunite.jsx";
 import EditeurSupports from "./supports/EditeurSupports.jsx";
 import {
@@ -29,7 +32,7 @@ const labelSt = (T) => ({ fontSize: 11, fontWeight: 700, color: T.textMuted, dis
 
 const LIBELLES_EVENEMENTS = {
   creation: "Création", statut: "Changement de statut", suspension: "Suspension", reprise: "Reprise", ecart_detecte: "Écart détecté sur le bien",
-  nouvelle_version: "Nouvelle version préparée", validation: "Version validée", validation_par_preparateur: "Validation par le préparateur", completion: "Postes complétés", textes: "Textes modifiés", photos: "Photos modifiées",
+  nouvelle_version: "Nouvelle version préparée", validation: "Version validée", validation_par_preparateur: "Validation par le préparateur", completion: "Postes complétés", textes: "Textes modifiés", photos: "Photos modifiées", diffusion: "Diffusion déclarée",
 };
 
 LIBELLES_EVENEMENTS.reprise_source = "Chiffres repris de la simulation";
@@ -63,6 +66,7 @@ export default function DetailOpportunite({ id, profil, T, onClose, onChange, on
   const [lots, setLots] = useState({});
   const [textes, setTextes] = useState(null);
   const [editeurOuvert, setEditeurOuvert] = useState(false);
+  const [majInterets, setMajInterets] = useState(0); // relit la liste des intéressés après une proposition
 
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
@@ -343,6 +347,12 @@ export default function DetailOpportunite({ id, profil, T, onClose, onChange, on
           {textesModifiables && <button className="inv-btn inv-btn-out" style={{ marginTop: 10 }} disabled={occupe} onClick={sauverTextes}>Enregistrer les textes</button>}
         </Section>
       )}
+
+      <DiffusionsOpportunite T={T} opp={opp} courante={courante} utilisateur={utilisateur} nomDe={nomDe} version={evenements.length} rafraichir={() => { charger(); onChangeRef.current?.(); }} />
+
+      <InteressesOpportunite key={`interesses-${majInterets}`} T={T} opp={opp} profil={profil} nomDe={nomDe} rafraichir={() => onChangeRef.current?.()} />
+
+      <InvestisseursCompatibles T={T} opp={opp} version={courante} bien={bien} profil={profil} rafraichir={() => onChangeRef.current?.()} surProposition={() => setMajInterets((n) => n + 1)} />
 
       <Section T={T} titre="Journal">
         {evenements.length === 0 && <div style={{ fontSize: 13, color: T.textMuted }}>Aucun événement.</div>}

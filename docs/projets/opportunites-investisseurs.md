@@ -169,11 +169,12 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
 | 11 | Fiche une page et mémorandum (impression A4, variante C) | en ligne | auto | mémorandum de 4 à 6 pages ; aucune clé interdite ; filigrane brouillon ; règles de diffusabilité (contrôle `verif-invest-opportunites-memorandum`, 28 contrôles, données fictives) | #345 |
 | 12b | Décision de Matthieu du 30/11/2026 : fiches simplifiées (un bouton par usage : Fiche d'analyse, Fiche client, Commercialiser ce bien) et parcours guidé en six étapes dans l'opportunité | en ligne | auto | contrôle `verif-invest-opportunites-parcours` (données fictives) ; anciens boutons absents de la fiche bien ; aucun SQL | #347 |
 | 12 | Image 1080×1350 (variante A) et texte de publication | en ligne | auto | PNG de 1080×1350 exactement (essai de rendu hors dépôt dans Chrome, données fictives) ; contrôle `verif-invest-opportunites-image-texte` (20 contrôles, données fictives) | #348 |
-| 13 | Registre des supports générés et des diffusions | à faire | auto | régénérer ne remplace pas l'ancien fichier | |
-| — | **Démonstration fin de phase 3** | à faire | arrêt | | |
-| 14 | Table des intérêts et fonction de rapprochement commune (e-mail, téléphone, nom ; prospects et clients) | à faire | auto | deux intérêts saisis dans des formats différents ne créent qu'une fiche | |
-| 15 | Carte « Opportunités » dans les fiches prospect et client, prochaine action, historique | à faire | auto | | |
-| 16 | Recherche des investisseurs compatibles (budget, zone, objectif) | à faire | auto | | |
+| 13 | Registre des supports générés et des diffusions | en ligne (SQL appliqué par Matthieu le 01/12/2026 : 2 tables, 2 policies restrictives et 2 permissives ; migration `20261130210000` enregistrée) | auto + arrêt droits | contrôle `verif-invest-opportunites-registre` (11 contrôles, données fictives) ; registre en ajout seul : régénérer n'écrase jamais une ligne | #351 |
+| 13b | Décision de Matthieu du 01/12/2026 : conserver aussi les fichiers des supports diffusables (PDF, PNG, texte) dans le bucket ; lien « Ouvrir le fichier figé » | en ligne (SQL appliqué par Matthieu le 01/12/2026, vérification OK ; migration `20261201100000` enregistrée) | auto + arrêt (configuration de stockage) | contrôle `verif-invest-opportunites-fichiers` (12 contrôles, données fictives) ; aucune policy modifiée | #352 |
+| — | **Démonstration fin de phase 3** | en ligne : Matthieu indique le 01/12/2026 « c'est ok pour le reste de mon côté » et demande de lancer la phase 4 | arrêt | | |
+| 14 | Table des intérêts et fonction de rapprochement commune (e-mail, téléphone, nom ; prospects et clients) ; section « Investisseurs intéressés » dans l'opportunité ; compteur de la liste | en ligne (SQL appliqué par Matthieu le 01/12/2026, vérification OK ; migration `20261201150000` enregistrée) | auto + arrêt droits | contrôle `verif-invest-opportunites-interets` (18 contrôles, données fictives) : deux saisies dans des formats différents ne créent qu'une fiche ; un seul des deux (prospect / client) ; unicité par opportunité | #353 |
+| 15 | Carte « Opportunités » dans les fiches prospect et client, prochaine action, historique ; rattachement des intérêts du prospect au client à la conversion | en ligne | auto | contrôle `verif-invest-opportunites-carte-crm` (données fictives) : la mise à jour prospect → client respecte « un seul des deux » et l'unicité ; doublon = celui du client conservé et signalé ; aucun SQL | #354 |
+| 16 | Recherche des investisseurs compatibles (budget, zone, objectif) | en ligne | auto | contrôle `verif-invest-opportunites-compatibles` (données fictives) : aucun score sur une donnée absente ; fourchette ±15 % ; exclusions ; « Proposer » crée l'intérêt et l'historique ; aucun SQL | #357 | |
 | — | **Démonstration fin de phase 4 et confirmation de l'avis juridique** | à faire | arrêt | | |
 | 17 | Page `/o/:jeton`, fonction serveur de lecture, aperçu WhatsApp | à faire | **arrêt obligatoire (surface publique, droits)** | un appel anonyme ne renvoie que la version publique ; une page désactivée répond « introuvable » | |
 | 18 | Formulaire d'intérêt vers la table d'attente (anti-spam, consentement) | à faire | auto | | |
@@ -485,6 +486,91 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
   commence par « [BROUILLON — non diffusable] » (même règle que l'image). (5) Le
   format « texte » n'est plus « à venir » : les deux contrôles de la tâche 10 et 11
   qui attendaient ce message ont été adaptés.
+
+- **30/11/2026 — Décisions de Matthieu (texte de publication).** (1) Garder
+  « (estimé) » / « (calculé) » après chaque chiffre du texte de publication.
+  (2) Garder « [BROUILLON — non diffusable] » en tête d'un texte non diffusable.
+
+- **01/12/2026 — Tâche 13, décisions.** (1) Registre en ajout seul (déclencheur
+  sans SECURITY DEFINER) : une ligne enregistrée ne se modifie ni ne se supprime,
+  ce qui garantit qu'un support déjà enregistré n'est jamais écrasé. (2) Fichier
+  non copié dans le stockage : le PDF sort par la fenêtre d'impression (aucun
+  fichier à récupérer), le texte par le presse-papiers, et le bucket
+  `invest-opportunites` n'accepte que du JPEG (déposer un PNG exigerait de
+  modifier ses règles : arrêt obligatoire). `chemin` reste nul ; limite notée.
+  (3) Seuls les supports diffusables de la version courante sont proposés à la
+  diffusion ; diffusion refusée si l'opportunité n'est pas validée ou en
+  commercialisation, si elle est à actualiser, ou si la version a expiré. (4) La
+  première diffusion d'une opportunité validée propose le passage « en
+  commercialisation » par la transition existante, avec ses règles. (5) Une
+  diffusion déclarée écrit aussi un événement « diffusion » au journal.
+
+- **01/12/2026 — Décision de Matthieu (tâche 13b).** Conserver aussi les FICHIERS des
+  supports diffusables (« ne prenons pas le risque »). Elle remplace la limite notée
+  à la tâche 13 (décision 2 : fichier non conservé).
+- **01/12/2026 — Tâche 13b, décisions.** (1) Bucket : 5 Mo → 15 Mo (limite unique
+  pour tout le bucket, les photos restent redimensionnées côté application) ; types
+  JPEG + PNG + PDF + texte ; aucune policy modifiée ; garde-fou si la configuration
+  actuelle n'est pas celle attendue. (2) Chemin
+  `{opportunite_id}/supports/{support_id}.{pdf|png|txt}` ; l'identifiant du support est
+  choisi avant l'insertion, car le registre est en ajout seul (pas de mise à jour du
+  chemin après coup). (3) Ordre : fabriquer, déposer, puis insérer la ligne ; si le
+  dépôt échoue, la ligne est quand même enregistrée, `chemin` nul, avec avertissement.
+  (4) Brouillon : jamais de fichier. (5) PDF conservé = image fidèle du rendu (html2pdf.js,
+  échelle 2, A4) ; l'impression du navigateur reste proposée (texte net). (6) Le ménage
+  des photos ne supprime jamais un chemin de `supports/`. (7) Un fichier déposé dont la
+  ligne du registre serait ensuite refusée reste dans le bucket (jamais supprimé).
+
+- **01/12/2026 — Décisions de Matthieu (fin de phase 3).** Tâche 13b en ligne
+  (SQL appliqué par Matthieu le 01/12/2026, vérification OK, migration
+  `20261201100000` enregistrée). Démonstration de fin de phase 3 : Matthieu
+  indique « c'est ok pour le reste de mon côté » et demande de lancer la phase 4
+  (noté tel quel, sans affirmer de vérification détaillée de sa part).
+- **01/12/2026 — Tâche 14, décisions.** (1) Rapprochement : trois critères,
+  classés même e-mail (rang 1) > même téléphone (2) > même nom + prénom (3) ;
+  nom comparé sans casse, sans accents, ponctuation ramenée à un espace ; ordre
+  nom / prénom inversé toléré ; un nom seul n'est jamais un doublon. Comparaison
+  côté application (prospects non supprimés ET clients lus par pages de 1000) ;
+  une lecture en échec bloque la création au lieu de conclure « aucun doublon ».
+  (2) Un prospect déjà converti reste proposé comme candidat. (3) Historique CRM :
+  prospect → `invest_prospect_actions` (type « opportunité ») ; client →
+  `invest_notes` (la table de l'onglet Activité de la fiche client), type
+  « commentaire ». (4) « Nouvelle personne » : prospect avec nom, prénom, e-mail,
+  téléphone, source = libellé du canal, responsable = nom du consultant, budget
+  global et commentaire seulement s'ils sont saisis ; aucun autre champ. (5) Un
+  intérêt supprime avec le prospect ou le client (cascade, comme les actions du
+  prospect) ; l'opportunité, elle, reste protégée. (6) Canal « page » accepté par
+  la base (phase 5) mais non proposé à la saisie. (7) Compteur de la liste : lu en
+  une requête ; en cas d'échec il reste « — », jamais 0. (8) Pas de déclencheur
+  `updated_at` (aucune fonction ajoutée) : l'application l'écrit.
+
+- **01/12/2026 — Décision de Matthieu (canaux et sources).** Ne pas ajouter pour l'instant les
+  canaux (WhatsApp, Groupe, E-mail, Salon…) à la liste des sources de la Prospection.
+- **01/12/2026 — Tâche 14 en ligne.** SQL appliqué par Matthieu (vérification OK, migration
+  `20261201150000` enregistrée).
+- **01/12/2026 — Tâche 15, décisions.** (1) Mise à jour de rattachement en une seule
+  instruction (prospect_id → null et client_id → client) : changer un seul des deux est refusé
+  par la contrainte. (2) Doublon : on garde l'intérêt du client (consigne de Matthieu) ; celui
+  du prospect est retiré seulement après avoir été noté dans l'historique du client, et il
+  reste en place si la note échoue (aucune perte silencieuse). (3) Proposition : canal
+  « Autre », par la fonction d'ajout de la tâche 14 (même historique). (4) Carte visible
+  seulement avec le droit « opportunités » ; carte du client dans la Vue d'ensemble.
+- **01/12/2026 — Tâche 16, décisions.** (1) Score sur 100 calculé SEULEMENT sur les critères comparés
+  (poids : budget 40, zone 25, stratégie 15, type de bien 10, apport + capacité 10) ; une donnée absente
+  côté personne = « non renseigné », absente côté opportunité (investissement non confirmé, bien sans
+  ville) = « non évaluable » ; ni l'une ni l'autre ne compte. Aucun critère comparé = pas de score
+  (jamais 0) ; un seul critère = « indicatif ». (2) Budget : ±15 % = fort ; au-dessus = moyen ; 15 à
+  30 % en dessous = moyen ; plus bas = faible. Apport + capacité d'emprunt : comparés seulement si les
+  deux sont connus (leur somme contre l'investissement). (3) Investissement = `chiffresOpportunite`
+  (version courante VALIDÉE ; sinon « à confirmer », même chiffre que la liste). (4) Zone : texte libre
+  de la personne contre ville et code postal du bien (ville ou code postal = fort, département =
+  moyen, « France entière » = moyen) ; les noms de département et de région ne sont pas reconnus.
+  (5) Prospects : exclus si supprimés, perdus, convertis, signés ou déjà reliés à un client ; clients :
+  « actifs » = tous sauf Inactif et Terminé (Prospect, Actif, En attente et En pause restent). Le
+  prospect n'a pas de champ « capacité » côté client : non renseigné. (6) Recherche lancée à la demande
+  (elle lit tous les prospects et clients, par pages de 1000). (7) « Proposer » : même fonction que la
+  tâche 15 (canal « Autre », historique) ; disponible pour les opportunités validées ou en
+  commercialisation. (8) Aucun SQL, aucune policy.
 
 ## Comptes rendus
 
@@ -1211,3 +1297,141 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
   `imageDiffusion.mjs`, `presentation.mjs`, `EditeurSupports.jsx`, `package.json`
   et verrou, `journalMaj.js`, script et workflow ; contrôles des tâches 10 et 11
   adaptés.
+
+### Tâche 13 — 01/12/2026 — en attente de Matthieu (#351, contrôles verts, non fusionnée)
+
+- **Ce qui change.** (1) Chaque téléchargement PDF ou PNG et chaque copie de texte
+  depuis « Préparer les supports » ajoute une ligne au registre des supports
+  (type, variante, diffusable ou non, auteur, date) ; un brouillon est noté non
+  diffusable. (2) Dans le détail de l'opportunité, section « Diffusions » : bouton
+  « J'ai diffusé » (canal, groupe ou destinataire, date, support diffusable utilisé,
+  commentaire), grisé avec sa raison s'il n'existe aucun support diffusable ; liste
+  chronologique ; deux compteurs séparés (supports générés, diffusions réelles).
+  (3) La première diffusion d'une opportunité validée propose de la passer en
+  commercialisation.
+- **Limite.** Les fichiers ne sont pas conservés (voir journal) : le registre garde
+  la trace, pas le fichier.
+- **Droits / SQL (arrêt obligatoire : nouvelles policies).**
+  `supabase/migrations/20261130210000_invest_opportunites_registre.sql` crée deux
+  tables de registre en ajout seul, réservées aux collaborateurs ayant le droit
+  « opportunités » ; retour arrière `sql/202611_invest_opportunites_registre_rollback.sql`.
+  `src/access.js` inchangé.
+- **Vérifié (sur GitHub, exemple issu des tests, données fictives).** Contrôle
+  `verif-invest-opportunites-registre`. Écrans non essayés sur de vraies données.
+- **Fichiers.** `registre.mjs` (+ façade), `registreSupabase.js`,
+  `DiffusionsOpportunite.jsx`, `DetailOpportunite.jsx`, `EditeurSupports.jsx`,
+  `journalMaj.js`, migration, retour arrière, script et workflow.
+
+### Tâche 13b — 01/12/2026 — en attente de Matthieu (SQL à appliquer, non fusionnée)
+
+- **Ce qui change.** Un support diffusable (PDF, image, texte) est conservé en fichier
+  figé, en plus de sa ligne au registre. Un brouillon n'a jamais de fichier. Dans la
+  section « Diffusions », chaque support diffusable avec fichier a « Ouvrir le fichier
+  figé » ; sans fichier, la ligne le dit (« trace seule »).
+- **SQL (arrêt : configuration de stockage existante).**
+  `supabase/migrations/20261201100000_invest_opportunites_bucket_fichiers.sql`, retour
+  arrière `sql/202611_invest_opportunites_bucket_fichiers_rollback.sql`. Avant : 5 Mo,
+  JPEG seul. Après : 15 Mo, JPEG + PNG + PDF + texte. Aucune policy touchée.
+- **Vérifié (sur GitHub, exemple issu des tests, données fictives).** Contrôle
+  `verif-invest-opportunites-fichiers` : chemin, ordre dépôt puis insertion, brouillon
+  sans fichier, échec de dépôt, ménage des photos qui épargne `supports/`, avant / après du
+  bucket. **Non essayé dans un navigateur** : le rendu réel du PDF (pagination) et le dépôt
+  réel dans le stockage ne le seront qu'après application du SQL.
+- **Fichiers.** `supports/fichiersSupports.mjs` (+ façade), `supports/pdfSupport.js`,
+  `fichiersSupabase.js`, `registre.mjs`, `photosOpportunite.mjs`, `EditeurSupports.jsx`,
+  `DiffusionsOpportunite.jsx`, `journalMaj.js`, migration, retour arrière, script et workflow.
+
+### Tâche 14 — 01/12/2026 — en ligne (#353 ; SQL appliqué par Matthieu le 01/12/2026, vérification OK ; migration `20261201150000` enregistrée)
+
+- **Ce qui change.** (1) Dans le détail d'une opportunité, section « Investisseurs
+  intéressés » : « Ajouter un intéressé » (nom, prénom, e-mail, téléphone, canal,
+  diffusion liée parmi les diffusions déclarées, budget, financement, commentaire).
+  Avant toute création, l'application cherche la personne dans les prospects et les
+  clients et propose « C'est cette personne » (rattache) ou « Nouvelle personne »
+  (crée un prospect). (2) Liste des intéressés : statut commercial et prochaine
+  action modifiables ; chaque ajout ou changement écrit une ligne dans l'historique
+  du prospect (actions) ou du client (notes). (3) Le compteur « Intéressés » de la
+  liste des opportunités affiche le vrai nombre (« — » si la lecture échoue).
+  Tant que le SQL n'est pas appliqué, la section affiche « Liste illisible » et le
+  compteur reste « — ». (SQL appliqué le 01/12/2026 : la section lit désormais la table.)
+- **Droits / SQL (arrêt obligatoire : nouvelles policies).**
+  `supabase/migrations/20261201150000_invest_opportunite_interets.sql` crée la table
+  `invest_opportunite_interets` (prospect OU client, un seul intérêt par personne et
+  par opportunité), réservée aux collaborateurs ayant le droit « opportunités » ;
+  retour arrière `sql/202611_invest_opportunite_interets_rollback.sql`. Aucune
+  fonction, aucun SECURITY DEFINER. `src/access.js` inchangé.
+- **Vérifié (sur GitHub, exemple issu des tests, données fictives).** Contrôle
+  `verif-invest-opportunites-interets` : table, policies (1 restrictive + 1
+  permissive), contrainte « un seul des deux », unicité, canaux, financements,
+  statuts, retour arrière ; doublons (téléphone écrit de cinq façons, e-mail avec
+  une autre casse, prospect et client), classement, nom sans accents ; parcours avec
+  accès base simulé (rattachement sans création, nouvelle personne, historique,
+  statut). **Écrans non essayés sur de vraies données.**
+- **Limites.** Le champ « source » du prospect créé reprend le libellé du canal
+  (« WhatsApp », « Groupe / communauté »…) : seuls « LinkedIn » et « Autre » figurent
+  dans la liste déroulante actuelle de la fiche prospect, les autres libellés ne
+  s'y afficheront peut-être pas tels quels (décision de Matthieu du 01/12/2026 : on
+  n'ajoute pas pour l'instant les canaux à la liste des sources de la Prospection). Pas de fusion automatique de fiches
+  déjà en double dans le CRM.
+- **Fichiers.** `crm/rapprochement.mjs`, `opportunites/interets.mjs` (+ façade),
+  `interetsSupabase.js`, `InteressesOpportunite.jsx`, `DetailOpportunite.jsx`,
+  `Opportunites.jsx`, `listeOpportunites.mjs` (commentaire), `journalMaj.js`,
+  migration, retour arrière, script et workflow.
+
+### Tâche 15 — 01/12/2026 — en ligne (#354)
+
+- **Ce qui change.** (1) Carte « Opportunités » dans la fiche prospect (Prospection, sous
+  la note de synthèse) et dans la Vue d'ensemble de la fiche client (CRM) : liste des
+  intérêts de la personne (référence, ville, stratégie, canal, statut commercial, prochaine
+  action), lien vers l'opportunité (ouvre son détail), statut et prochaine action modifiables
+  avec la même écriture d'historique que la tâche 14 (mêmes fonctions). (2) « Proposer une
+  opportunité » : liste des seules opportunités en commercialisation que la personne n'a pas
+  déjà ; crée l'intérêt avec le canal « Autre » et écrit l'historique CRM. (3) À la
+  conversion d'un prospect en client (création ou rattachement à un client existant), ses
+  intérêts passent au client. Doublon (le client a déjà un intérêt pour la même
+  opportunité) : celui du client est conservé, celui du prospect est retiré APRÈS avoir
+  été consigné dans une note du client, et le message de conversion le dit.
+- **Droits.** Aucun SQL, aucune policy, `src/access.js` inchangé. La carte n'apparaît que si
+  le rôle a la page « opportunités » (`canSee("opportunites")`) ; elle s'appuie sur les
+  policies existantes de la table des intérêts.
+- **Vérifié (sur GitHub, exemple issu des tests, données fictives).** Contrôle
+  `verif-invest-opportunites-carte-crm` : sur PostgreSQL en mémoire, le déplacement
+  prospect → client passe en une seule mise à jour, change d'un seul côté est refusé
+  (contrainte), le doublon est refusé (unicité) ; règles pures ; parcours avec accès base
+  simulé ; branchements dans les écrans. **Écrans non essayés sur de vraies données.**
+- **Limites.** (a) Si la personne qui convertit n'a pas le droit « opportunités », le
+  rattachement n'est pas tenté (la lecture serait vide) : les intérêts restent sur la fiche
+  prospect, et le bouton « Rattacher au client » de la carte du prospect converti permet de
+  le refaire. (b) Les deux écritures de la conversion ne sont pas dans une transaction :
+  un échec du rattachement n'annule pas la conversion, il est affiché. (c) L'ancienne vue
+  du CRM n'a pas la carte.
+- **Fichiers.** `opportunites/carteCrm.mjs` (+ façade), `carteCrmSupabase.js`,
+  `CarteOpportunitesCrm.jsx`, `InteressesOpportunite.jsx` (ligne d'intérêt réutilisable),
+  `Prospection.jsx`, `crm/FicheClientV2.jsx`, `crm/CrmV2.jsx`, `CRM.jsx`, `PageInvest.jsx`,
+  `journalMaj.js`, script et workflow.
+
+### Tâche 16 — 01/12/2026 — en ligne (#357)
+
+- **Ce qui change.** Dans le détail d'une opportunité, section « Investisseurs compatibles »
+  (bouton « Chercher les investisseurs compatibles ») : liste triée des prospects et des clients actifs
+  avec score sur 100, niveau, nombre de critères comparés, une pastille par critère (budget, apport et
+  capacité d'emprunt, zone, stratégie, type de bien : « Correspond », « Plutôt », « Écart », « Non
+  renseigné », « Non évaluable ») et le détail des raisons. Exclus : prospects supprimés, perdus,
+  convertis ; clients inactifs ou terminés ; personnes déjà intéressées par l'opportunité (leur nombre
+  est affiché). « Proposer » crée l'intérêt (canal « Autre ») et l'historique CRM ; la personne sort de
+  la liste et la section « Investisseurs intéressés » se relit.
+- **Droits.** Aucun SQL, aucune policy, `src/access.js` inchangé. Lecture seule des prospects et des
+  clients (déjà lus par la tâche 14) ; l'adresse du bien n'est jamais lue.
+- **Vérifié (sur GitHub, exemple issu des tests, données fictives).** Contrôle
+  `verif-invest-opportunites-compatibles` : bornes de la fourchette, critères absents jamais notés,
+  zones (ville, abréviation, code postal, département, Corse), exclusions, tri, lectures en échec,
+  proposition. **Écrans non essayés sur de vraies données.**
+- **Limites.** Noms de département et de région non reconnus dans la zone ; stratégie des prospects
+  et des clients reconnue par mots-clés (locatif, achat-revente, division, patrimonial) ; les fiches
+  prospect actuelles n'ont pas de champ « type de bien » ni « stratégie » à la saisie : ces critères
+  seront le plus souvent « non renseigné » ; aucun rapprochement entre un prospect et un client qui
+  seraient la même personne (la personne peut apparaître deux fois) ; budget et financement non
+  comparés tant que la version n'est pas validée.
+- **Fichiers.** `opportunites/compatibilite.mjs` (+ façade), `compatiblesSupabase.js`,
+  `InvestisseursCompatibles.jsx`, `DetailOpportunite.jsx`, `interetsSupabase.js` (export de la
+  lecture par pages), `journalMaj.js`, script et workflow.
