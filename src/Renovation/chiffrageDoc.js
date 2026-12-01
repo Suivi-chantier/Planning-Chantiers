@@ -68,7 +68,7 @@ const planche = (i, nom, image, { pleinePage = true } = {}) => `
 // plans       : [{ nom, image }]   croquis : [{ nom, image }]
 // medias      : [{ type:"image"|"video", url, label, commentaire }]
 export function buildChiffrageDocHTML({
-  infos = {}, statut, ouvrages = [], multiOuvrages = null, lotsOrdre = [], groupes = null, totaux = null, logement = null, preparation = null,
+  infos = {}, statut, ouvrages = [], multiOuvrages = null, lotsOrdre = [], groupes = null, totaux = null, margeFG = null, logement = null, preparation = null,
   interne = false, cotes = [], notesPages = [], plans = [], croquis = [], medias = [], logoUrl, dateGen,
 }) {
   const nomClient = `${infos.client_nom || ""} ${infos.client_prenom || ""}`.trim() || infos.client_societe || "Projet sans client";
@@ -218,7 +218,8 @@ export function buildChiffrageDocHTML({
     ${carte("Coût main-d'œuvre", esc(eur(tot.coutMainOeuvre)))}
     ${carte("Coûts directs", esc(eur(tot.coutDirect)))}
     ${tot.nbMultiOuvrages ? carte("Multi-ouvrages", `${tot.nbMultiOuvrages} regroupement${tot.nbMultiOuvrages > 1 ? "s" : ""} · ajustements <b>${esc(eur(tot.ajustementsHT))}</b> <span class="ch-muted">(compris dans la vente et la marge)</span>`) : ""}
-    ${carte("Marge", tot.marge == null ? `<span class="ch-muted">non fiable (lignes sans coût figé)</span>` : `<b style="color:${tot.marge >= 0 ? "#1e8e4e" : "#c0392b"};">${esc(eur(tot.marge))}</b> · taux réel global <b>${esc(pct(tot.tauxMargeReel))}</b> <span class="ch-muted">(pondéré, pas une moyenne)</span>`)}
+    ${carte("Marge avant frais généraux", tot.marge == null ? `<span class="ch-muted">non fiable (lignes sans coût figé)</span>` : `<b style="color:${tot.marge >= 0 ? "#1e8e4e" : "#c0392b"};">${esc(eur(tot.marge))}</b> · <b>${esc(pct(tot.tauxMargeReel))}</b> de la vente <span class="ch-muted">(vente − coût total, frais généraux non déduits)</span>`)}
+    ${margeFG ? carte("Marge après frais généraux", margeFG.marge == null ? `<span class="ch-muted">non calculable</span>` : `<b style="color:${margeFG.marge >= 0 ? "#1e8e4e" : "#c0392b"};">${esc(eur(margeFG.marge))}</b> · <b>${esc(pct(margeFG.tauxMarge))}</b> de la vente <span class="ch-muted">(frais généraux ${esc(eur(margeFG.fraisGeneraux))} = ${esc(String(margeFG.heures).replace(".", ","))} h × ${esc(eur(margeFG.tauxFG))}/h${margeFG.heuresPartielles ? ", partiel : lignes sans heures" : ""})</span>`) : ""}
     ${carte("TVA / TTC", tot.ttc == null ? `<span style="color:#c0392b;">TVA à choisir</span>` : `${esc(eur(tot.tva))} · <b>${esc(eur(tot.ttc))} TTC</b>`)}
     ${prep ? carte(prep.pret ? "Devis prêt à préparer" : `Devis à compléter (${prep.bloquants.length} bloquant${prep.bloquants.length > 1 ? "s" : ""})`,
       `${prep.bloquants.map(b => `<div style="color:#c0392b;">✕ ${esc(b)}</div>`).join("")}${prep.avertissements.map(a => `<div style="color:#b45309;">△ ${esc(a)}</div>`).join("")}${prep.pret && prep.avertissements.length === 0 ? `<span style="color:#1e8e4e;">Toutes les informations nécessaires sont présentes.</span>` : ""}`, { large: true }) : ""}

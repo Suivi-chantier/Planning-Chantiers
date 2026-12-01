@@ -854,6 +854,44 @@ export function margePrevueDevis({ vendu, moPrev, matPrev, heuresVendues, tauxFG
   return vd - mo - mat - fg * hv;
 }
 
+/**
+ * Marge du devis APRÈS frais généraux (01/12/2026).
+ * La « marge » de totauxDevis est une marge sur coûts directs : vente HT −
+ * (matériaux + main-d'œuvre au coût horaire chargé + coûts directs). Elle ne
+ * retire PAS les frais généraux. Ici on les retire, avec la même formule que
+ * la « Marge prév. » du Phasage (margePrevueDevis, ci-dessus) :
+ *   frais généraux = heures du devis × taux de frais généraux du jour
+ *   marge après FG = vente HT − MO − matériaux − coûts directs − frais généraux
+ * @param totaux  résultat de totauxDevis (chiffragePricing.mjs)
+ * @param heures  résultat de heuresDevis (mêmes lignes)
+ * @param tauxFG  taux de frais généraux en €/h (tauxFGALaDate du barème)
+ * @returns {{ fraisGeneraux, marge, tauxMarge, heures, tauxFG, heuresPartielles }}
+ *   marge / tauxMarge null quand la marge avant FG n'est pas fiable ou que le
+ *   taux manque ; heuresPartielles = true si des lignes n'ont pas d'heures
+ *   connues (frais généraux alors sous-estimés : à signaler, jamais masquer).
+ */
+export function margeApresFraisGeneraux(totaux, heures, tauxFG) {
+  const num = (x) => (x == null || x === "" || !Number.isFinite(Number(x)) ? null : Number(x));
+  const arr2 = (x) => (x == null ? null : Math.sign(x) * Math.round((Math.abs(x) + 1e-9) * 100) / 100);
+  const h = num(heures?.total);
+  const t = num(tauxFG);
+  const heuresPartielles = heures ? !heures.complet : true;
+  const fg = h != null && t != null ? arr2(h * t) : null;
+  const vide = { fraisGeneraux: fg, marge: null, tauxMarge: null, heures: h, tauxFG: t, heuresPartielles };
+  if (!totaux || totaux.marge == null || fg == null) return vide;
+  const m = margePrevueDevis({
+    vendu: totaux.venteHT,
+    moPrev: totaux.coutMainOeuvre,
+    matPrev: (num(totaux.coutMateriaux) ?? 0) + (num(totaux.coutDirect) ?? 0),
+    heuresVendues: h,
+    tauxFG: t,
+  });
+  if (m == null) return vide;
+  const marge = arr2(m);
+  const v = num(totaux.venteHT);
+  return { ...vide, marge, tauxMarge: v != null && v > 0 ? arr2(marge / v * 100) : null };
+}
+
 // Marge prévue au devis d'un relevé journalier (colonnes vendu_ht, mo_prev,
 // mat_prev, heures_vendues), frais généraux au taux en vigueur à la date du
 // relevé (comme le relevé lui-même). null si une colonne manque : jamais 0.
