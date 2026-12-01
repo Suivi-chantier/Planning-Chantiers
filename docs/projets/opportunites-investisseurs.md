@@ -179,7 +179,7 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
 | 17 | Page `/o/:jeton`, fonction serveur de lecture, aperçu WhatsApp | à faire | **arrêt obligatoire (surface publique, droits)** | un appel anonyme ne renvoie que la version publique ; une page désactivée répond « introuvable » | |
 | 18 | Formulaire d'intérêt vers la table d'attente (anti-spam, consentement) | à faire | auto | | |
 | 19 | Tableau de bord commercial | en ligne | auto | contrôle `verif-invest-opportunites-tableau-bord` (données fictives) : mêmes lignes que la liste, « — » pour une lecture en échec ; aucun SQL | #359 |
-| 20 | Analyses par consultant, canal, stratégie et période | à faire | auto | | |
+| 20 | Analyses par consultant, canal, stratégie et période | en ligne | auto | contrôle `verif-invest-opportunites-analyses` (données fictives) : la somme d'une colonne retrouve l'indicateur du tableau de bord ; « non disponible » / « — » ; aucun SQL | #362 |
 
 ## Journal des décisions
 
@@ -1468,3 +1468,29 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
 - **Fichiers.** `tableauBordOpportunites.mjs` (+ façade), `tableauBordSupabase.js`, `listeSupabase.js`,
   `TableauBordOpportunites.jsx`, `Opportunites.jsx`, `listeOpportunites.mjs` (honoraires, date de création,
   validité), `journalMaj.js`, script et workflow.
+
+### Tâche 20 — 01/12/2026 — en ligne (#362)
+
+- **Ce qui change.** Dans l'onglet « Tableau de bord », une zone « Analyses » : cinq découpages (consultant,
+  opportunité, stratégie, canal de diffusion, période par mois), chacun avec un tableau triable (clic sur le
+  titre de colonne, second clic = ordre inverse) et des barres simples en HTML pour la colonne choisie. La
+  période choisie en haut s'applique aussi aux analyses. Colonnes : nouvelles opportunités, supports,
+  diffusions, intéressés, qualifiés, rendez-vous, réservations, convertis, taux de conversion, chiffre
+  d'affaires potentiel et réel (selon le découpage).
+- **Règles retenues (à valider par Matthieu).** (1) Intéressés, supports et diffusions sont rattachés au
+  consultant de l'opportunité (pas à celui qui a saisi l'intérêt). (2) Canal d'un intéressé = celui noté à sa
+  saisie ; la colonne « dont liés à une diffusion » compte ceux rattachés à une diffusion précise ; « Intéressés
+  par diffusion » = intéressés ÷ diffusions du canal, « non disponible » quand le canal n'a aucune diffusion.
+  (3) La page individuelle (canal « page », phase 5) n'a pas de diffusion : « non disponible ». (4) Supports,
+  nouvelles opportunités et chiffre d'affaires n'ont pas de canal : absents de cette analyse. (5) Le chiffre
+  d'affaires n'est pas ventilé par mois (aucune date de conversion enregistrée). (6) Un intérêt dont
+  l'opportunité n'a pas été lue apparaît sur une ligne « Opportunité non lue » au lieu d'être perdu.
+- **Même chiffre = même service.** Mêmes fonctions de comptage que les indicateurs de la tâche 19 ; le contrôle
+  vérifie que la somme d'une colonne sur toutes les lignes retrouve l'indicateur, pour chaque période.
+- **Aucun faux zéro.** « non disponible » = la donnée n'existe pas pour ce découpage ; « — » = non lue ou non
+  calculable (ex. taux sans intéressé) ; « à confirmer » = honoraires non confirmés ; un 0 est un vrai zéro.
+- **Droits.** Aucun SQL, aucune policy, `src/access.js` inchangé (même visibilité que la page « opportunités »).
+- **Vérifié (sur GitHub, exemple issu des tests, données fictives).** Contrôle
+  `verif-invest-opportunites-analyses` (12 contrôles). **Écran non essayé sur de vraies données.**
+- **Fichiers.** `tableauBordOpportunites.mjs` (analyses), `AnalysesOpportunites.jsx`, `TableauBordOpportunites.jsx`,
+  `journalMaj.js`, script et workflow.
