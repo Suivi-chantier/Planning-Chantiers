@@ -177,7 +177,7 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
 | 16 | Recherche des investisseurs compatibles (budget, zone, objectif) | en ligne | auto | contrôle `verif-invest-opportunites-compatibles` (données fictives) : aucun score sur une donnée absente ; fourchette ±15 % ; exclusions ; « Proposer » crée l'intérêt et l'historique ; aucun SQL | #357 | |
 | — | **Démonstration fin de phase 4 et confirmation de l'avis juridique** | en ligne : phase 4 terminée (#354, #357) ; avis juridique confirmé par Matthieu le 01/12/2026 (voir journal) | arrêt | | |
 | 17 | Page `/o/:jeton`, fonction serveur de lecture, aperçu WhatsApp | en ligne (#361 ; accord de Matthieu le 01/12/2026 sur la liste des champs publics ; vérification en production : un jeton inconnu répond « introuvable » (404)) | **arrêt obligatoire (surface publique, droits)** | un appel anonyme ne renvoie que la version publique ; une page désactivée répond « introuvable » (contrôle `verif-invest-opportunites-page-publique`, 28 contrôles, données fictives) | #361 |
-| 18 | Formulaire d'intérêt vers la table d'attente (anti-spam, consentement) ; section « Demandes reçues » avec « Rapprocher » / « Ignorer » | **en attente de Matthieu** (PR ouverte, contrôles verts, non fusionnée ; SQL à appliquer) | **arrêt obligatoire (surface publique, droits, nouvelle table)** | contrôle `verif-invest-opportunites-formulaire` (27 contrôles, données fictives) : aucun accès anonyme à la table ; pièges, délai, consentement, limites, 404 identiques, rapprochement sans doublon | à compléter |
+| 18 | Formulaire d'intérêt vers la table d'attente (anti-spam, consentement) ; section « Demandes reçues » avec « Rapprocher » / « Ignorer » | **en attente de Matthieu** (PR ouverte, contrôles verts, non fusionnée ; SQL à appliquer) | **arrêt obligatoire (surface publique, droits, nouvelle table)** | contrôle `verif-invest-opportunites-formulaire` (27 contrôles, données fictives) : aucun accès anonyme à la table ; pièges, délai, consentement, limites, 404 identiques, rapprochement sans doublon | #363 |
 | 19 | Tableau de bord commercial | en ligne | auto | contrôle `verif-invest-opportunites-tableau-bord` (données fictives) : mêmes lignes que la liste, « — » pour une lecture en échec ; aucun SQL | #359 |
 | 20 | Analyses par consultant, canal, stratégie et période | en ligne | auto | contrôle `verif-invest-opportunites-analyses` (données fictives) : la somme d'une colonne retrouve l'indicateur du tableau de bord ; « non disponible » / « — » ; aucun SQL | #362 |
 
@@ -1588,7 +1588,7 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
 - **Fichiers.** `tableauBordOpportunites.mjs` (analyses), `AnalysesOpportunites.jsx`, `TableauBordOpportunites.jsx`,
   `journalMaj.js`, script et workflow.
 
-### Tâche 18 — 01/12/2026 — en attente de Matthieu (PR PR_NUM, contrôles verts, non fusionnée, SQL à appliquer)
+### Tâche 18 — 01/12/2026 — en attente de Matthieu (#363, contrôles verts, non fusionnée, SQL à appliquer)
 
 - **Ce qui change.** (1) Table d'attente `invest_opportunite_demandes` : une demande = ce que le
   visiteur a saisi, le texte de consentement exact et la date d'accord, une empreinte de l'IP
