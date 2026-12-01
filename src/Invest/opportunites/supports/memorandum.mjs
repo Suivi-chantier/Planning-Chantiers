@@ -14,6 +14,7 @@
 // chiffre porte sa nature (réel, estimé, calculé).
 // Jamais l'adresse : seules la ville et le secteur public sont repris.
 
+import { htmlLogoGroupe } from "../../logoGroupe.mjs";
 import {
   CHARTE_FICHE as C, LOGO_FICHE_DEFAUT, esc, urlSure, documentHtml, FICHE_LARGEUR,
   htmlIndicateurs, htmlPointsForts, htmlRisques, htmlLocalisation, htmlMentions, htmlCoordonnees, texteValidite, typologie,
@@ -37,7 +38,6 @@ ${R} .pg{position:relative;width:${FICHE_LARGEUR}px;min-height:${MEMO_HAUTEUR_PA
 ${R} .pg:first-child{break-before:auto;page-break-before:auto}
 ${R} .ph{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:22px 34px 12px;border-bottom:2px solid ${C.marine900};position:relative}
 ${R} .ph::after{content:"";position:absolute;left:34px;bottom:-5px;width:110px;height:2px;background:${C.or500}}
-${R} .ph img{height:30px;width:auto;display:block}
 ${R} .ph .doc{text-align:right;font-size:9.5px;color:${C.discret}}
 ${R} .ph .doc b{display:block;font:600 11px Inter,Arial,sans-serif;color:${C.or600};letter-spacing:.06em;text-transform:uppercase}
 ${R} .pt{display:flex;align-items:baseline;gap:12px;padding:22px 34px 4px}
@@ -197,7 +197,7 @@ export function construireMemorandum(m, { logoUrl = LOGO_FICHE_DEFAUT, filigrane
   const version = m.version?.numero ? `version ${m.version.numero}` : "brouillon";
   const date = m.date_version ? `validée le ${dateFr(m.date_version)}` : "non validée";
   const pages = plan.map((p, i) => `<section class="pg" data-page="${i + 1}">
-<div class="ph"><img src="${esc(logo)}" alt="Profero Invest"><div class="doc"><b>Mémorandum d'investissement</b>${ref ? `Réf. ${esc(ref)}` : ""}${lieu(m) ? `${ref ? " · " : ""}${esc(lieu(m))}` : ""}</div></div>
+<div class="ph">${htmlLogoGroupe({ symboleUrl: logo, variante: "clair", hauteur: 30, compact: true })}<div class="doc"><b>Mémorandum d'investissement</b>${ref ? `Réf. ${esc(ref)}` : ""}${lieu(m) ? `${ref ? " · " : ""}${esc(lieu(m))}` : ""}</div></div>
 <div class="pt"><span>${i + 1}</span><h2>${i === 0 && m.titre ? esc(m.titre) : esc(p.titre)}</h2></div>
 <div class="pc">${p.rendu(m)}</div>
 <div class="pb">${htmlMentions(m)}<div class="pied"><span><b>Profero Invest</b>${ref ? ` · Réf. ${esc(ref)}` : ""} · ${esc(version)}, ${esc(date)}${texteValidite(m.validite) ? ` · ${esc(texteValidite(m.validite))}` : ""}</span><span>Page ${i + 1} / ${total}</span></div></div>

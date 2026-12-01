@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-01",
     type: "amelioration",
+    titre: "Documents Invest : le logo du Groupe Profero remplace l'ancien logo",
+    pages: [{ id: "opportunites", label: "Opportunités" }],
+    quoi: "Les documents Invest portent maintenant le logo du Groupe Profero (symbole doré et trois lignes de texte), net à toutes les tailles : la fiche client, les fiches commerciales, le mémorandum, l'image de diffusion et la page publique d'une opportunité. Sur fond bleu nuit, le texte est blanc et or ; sur fond clair, il est bleu nuit et or foncé.",
+    comment: "Rien à faire : le nouveau logo apparaît à la prochaine génération d'un document. Dans les petits en-têtes (fiche client, mémorandum), le logo est présenté en version courte « PROFERO GROUPE » pour rester lisible. Les fichiers déjà figés ne changent pas.",
+  },
+  {
+    date: "2026-12-01",
+    type: "amelioration",
     titre: "Chiffrage : la marge est affichée avant ET après frais généraux",
     pages: [{ id: "info-client", label: "Chiffrage" }],
     quoi: "La carte « Marge » du chiffrage ne disait pas si les frais généraux étaient déduits. Ils ne l'étaient pas : c'était la vente moins le coût des matériaux, de la main-d'œuvre et des coûts directs. La carte s'appelle maintenant « Marge avant frais généraux », et une nouvelle carte « Marge après frais généraux » donne ce qui reste une fois les frais généraux retirés.",

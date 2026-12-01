@@ -16,13 +16,14 @@
 //
 // Module pur : aucune base, aucune horloge, aucun effet de bord.
 
+import { htmlLogoGroupe, LOGO_SYMBOLE_DEFAUT } from "./logoGroupe.mjs";
 import { GESTION_PRICES } from "./calcul/constantesSimulation.mjs";
 
 /** Champs qui ne doivent jamais apparaître sur la fiche client. */
 export const CHAMPS_MASQUES_FICHE_CLIENT = Object.freeze(["prixAchat", "prixNegocie", "budgetTravaux"]);
 
-/** Logo par défaut (même chemin que `LOGO_INVEST_H` de `src/constants.js`). */
-export const LOGO_FICHE_DEFAUT = "/logos/profero-invest-h.png";
+/** Symbole du logo Groupe par défaut (même chemin que `LOGO_GROUPE_SYMBOLE` de `src/constants.js`). */
+export const LOGO_FICHE_DEFAUT = LOGO_SYMBOLE_DEFAUT;
 
 /**
  * Couleurs de la charte : mêmes valeurs que `MARQUE` (`src/constants.js`),
@@ -290,7 +291,7 @@ body{background:#e9ebef;color:${C.encre};font:11px/1.4 Inter,Arial,sans-serif;-w
 .nr{color:${C.discret};font-style:italic;font-weight:400}
 .f-top{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;padding-bottom:14px;border-bottom:2px solid ${C.marine900};position:relative}
 .f-top::after{content:"";position:absolute;left:0;bottom:-5px;width:120px;height:2px;background:${C.or500}}
-.f-logo{height:38px;width:auto}
+.f-logo{display:flex;align-items:center}
 .f-title{text-align:right}
 .f-kicker{font:600 10px Inter,Arial,sans-serif;color:${C.or600};letter-spacing:.06em;text-transform:uppercase}
 .f-title h1{font:700 27px/1.02 "Barlow Condensed",Arial,sans-serif;color:${C.marine900};margin:3px 0 2px}
@@ -359,7 +360,7 @@ body{background:#e9ebef;color:${C.encre};font:11px/1.4 Inter,Arial,sans-serif;-w
 <div class="no-print"><button class="btn light" onclick="window.close()">Fermer</button><button class="btn primary" id="btn-imprimer" onclick="window.print()" disabled>Préparation…</button></div>
 <div class="page${dense ? " dense" : ""}">
  <div class="f-top">
-  <img class="f-logo" src="${esc(logoUrl)}" alt="Profero Invest">
+  <div class="f-logo">${htmlLogoGroupe({ symboleUrl: logoUrl, variante: "clair", hauteur: 38, compact: true })}</div>
   <div class="f-title">
    <div class="f-kicker">Fiche projet investissement</div>
    <h1>${esc(title)}</h1>

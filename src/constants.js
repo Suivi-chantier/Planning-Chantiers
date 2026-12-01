@@ -6,6 +6,8 @@ export const LOGO_RENO_H   = "/logos/profero-reno-h.png";
 export const LOGO_RENO_V   = "/logos/profero-reno-v.png";
 export const LOGO_INVEST_H = "/logos/profero-invest-h.png";
 export const LOGO_INVEST_V = "/logos/profero-invest-v.png";
+// Symbole « P » du Groupe, pour les logos des documents (src/Invest/logoGroupe.mjs).
+export const LOGO_GROUPE_SYMBOLE = "/logos/groupe-profero-symbole.png";
 
 
 export const PROFERO_YELLOW = "#FFC200";

@@ -213,7 +213,7 @@ test("5. fiche A et fiche C : HTML sans aucune donnée interdite, avec la charte
     aucunPiege(html, `dans la fiche ${v}`);
     assert.ok(html.includes("#071426") && html.includes("#d6a84c"), "bleu nuit et or");
     assert.ok(html.includes("Barlow+Condensed") && html.includes("Inter"), "polices de la charte");
-    assert.ok(html.includes("/logos/profero-invest-h.png"), "vrai logo");
+    assert.ok(html.includes("pf-logo-groupe") && html.includes("PROFERO") && !html.includes("profero-invest-h"), "logo Groupe, plus l'ancien");
     assert.ok(html.includes("Immeuble de rapport") && html.includes("Exempleville"));
     assert.ok(html.includes("contact@exemple.test"), "coordonnées commerciales");
     assert.ok(html.includes("Valable 30 jours"), "validité");

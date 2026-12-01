@@ -255,7 +255,7 @@ test("11. fiche : logo, référence, localisation, typologie et stratégie, indi
   for (const variante of ["A", "C"]) {
     const pub = { ...pubDe(), variante };
     const html = construireHtmlFicheCommerciale(pub, { reference: REFERENCE });
-    assert.ok(html.includes("Profero Invest"), "logo");
+    assert.ok(html.includes("pf-logo-groupe") && !html.includes("profero-invest-h"), "logo Groupe");
     assert.ok(html.includes(`Réf. ${REFERENCE}`), "référence");
     assert.ok(html.includes("Exempleville"), "localisation");
     assert.ok(html.includes("2 × T2"), "typologie");

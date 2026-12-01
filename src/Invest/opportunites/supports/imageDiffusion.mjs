@@ -8,6 +8,7 @@
 // 4 à 6 indicateurs en cartes or sur bleu nuit, mention prévisionnelle
 // obligatoire (toujours présente), coordonnées commerciales.
 
+import { htmlLogoGroupe } from "../../logoGroupe.mjs";
 import {
   CHARTE_FICHE as C, LOGO_FICHE_DEFAUT, esc, urlSure, documentHtml, IMAGE_LARGEUR, IMAGE_HAUTEUR, texteValidite, htmlCoordonnees, htmlFiligrane, cssFiligrane,
 } from "./commun.mjs";
@@ -20,8 +21,7 @@ ${R} *{box-sizing:border-box;min-width:0}
 ${R} .fond{position:absolute;left:0;top:0;width:100%;height:820px;object-fit:cover}
 ${R} .voile{position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,20,38,.35) 0%,rgba(7,20,38,.15) 20%,rgba(7,20,38,.82) 52%,${C.marine900} 66%)}
 ${R} .haut{position:absolute;left:56px;right:56px;top:48px;display:flex;justify-content:space-between;align-items:flex-start}
-${R} .logo{background:#fff;border-radius:14px;padding:12px 22px}
-${R} .logo img{height:54px;width:auto;display:block}
+${R} .logo{display:block}
 ${R} .ville{font:600 22px Inter,Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:${C.or500};background:rgba(7,20,38,.78);border:2px solid rgba(214,168,76,.6);border-radius:99px;padding:12px 28px}
 ${R} .titre{position:absolute;left:56px;right:56px;top:500px}
 ${R} .kick{font:600 22px Inter,Arial,sans-serif;color:${C.or500};letter-spacing:.14em;text-transform:uppercase}
@@ -50,7 +50,7 @@ export function construireImage(pub, { logoUrl = LOGO_FICHE_DEFAUT, filigrane = 
   const mentions = pub.mentions.map((m, i) => `<p class="${i === 0 ? "mo" : "mc"}">${esc(m)}</p>`).join("");
   const corps = `<div class="pf-image" style="width:${IMAGE_LARGEUR}px;height:${IMAGE_HAUTEUR}px">
  ${photo ? `<img class="fond" src="${esc(photo)}" alt="">` : ""}<div class="voile"></div>
- <div class="haut"><div class="logo"><img src="${esc(logo)}" alt="Profero Invest"></div>${lieu ? `<div class="ville">${esc(lieu)}</div>` : ""}</div>
+ <div class="haut"><div class="logo">${htmlLogoGroupe({ symboleUrl: logo, variante: "fonce", hauteur: 104 })}</div>${lieu ? `<div class="ville">${esc(lieu)}</div>` : ""}</div>
  <div class="titre"><div class="kick">${esc(pub.strategie)} · Opportunité investisseur</div><h1>${esc(pub.titre || "Opportunité d'investissement")}</h1>${pub.accroche ? `<div class="acc">${esc(pub.accroche)}</div>` : ""}<div class="or"></div></div>
  <div class="cartes" style="--cols:${pub.indicateurs.length === 4 ? 2 : 3}">${cartes}</div>
  <div class="bas">${mentions}<div class="pied"><span>${htmlCoordonnees(pub) || "<b>Profero Invest</b>"}</span><span>${esc(texteValidite(pub.validite))}</span></div></div>

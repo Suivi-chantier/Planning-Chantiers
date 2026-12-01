@@ -7,7 +7,7 @@
 // Aucun accès à la base.
 
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
@@ -36,7 +36,7 @@ const lot = (i) => ({ type: i % 2 ? "T2" : "Studio", niveau: `R+${i % 3}`, m2: 2
 const base = {
   title: "Projet fictif", subtitle: "Analyse de rentabilité", client: "Client Fictif",
   address: "3 rue de l'Exemple, 49000, Angers", dateEdition: "01/01/2000",
-  logoUrl: "https://exemple.invalid/logos/profero-invest-h.png",
+  logoUrl: "https://exemple.invalid/logos/groupe-profero-symbole.png",
   lots: [lot(0), lot(1), lot(2), lot(3)],
   surface: 110, coutTotal: 251987, totLoyer: 1660, totLoyerAn: 19920, chargesAnnuelles: 3500,
   annuiteS1: 14000, mensualiteS1: 1167, cashflowS1: 196,
@@ -100,7 +100,9 @@ const html = construireHtmlFicheClientInvestisseur(base);
 
 ok("document complet : logo, polices, charte, mention prévisionnelle, pied de page", () => {
   assert.match(html, /^<!DOCTYPE html>/);
-  assert.ok(html.includes(`<img class="f-logo" src="${base.logoUrl}"`), "logo absent");
+  assert.ok(html.includes(`class="f-logo"><span class="pf-logo-groupe"`) && html.includes(`src="${base.logoUrl}"`), "logo Groupe absent");
+  assert.ok(!html.includes("profero-invest-h"), "ancien logo encore présent");
+  assert.ok(html.includes("PROFERO") && html.includes("#071426"), "texte du logo, variante claire");
   assert.ok(html.includes("fonts.googleapis.com/css2?family=Barlow+Condensed"), "polices absentes");
   assert.ok(html.includes("family=Inter"));
   for (const c of Object.values(CHARTE_FICHE)) assert.ok(html.includes(c), `couleur ${c} absente`);
@@ -113,13 +115,13 @@ ok("document complet : logo, polices, charte, mention prévisionnelle, pied de p
   assert.match(html, /document\.fonts\.ready/);
 });
 
-ok("logo par défaut = LOGO_INVEST_H de constants.js ; _shared.jsx passe une URL absolue", () => {
+ok("logo par défaut = LOGO_GROUPE_SYMBOLE de constants.js ; _shared.jsx passe une URL absolue", () => {
   const constantes = lire("src/constants.js");
-  assert.match(constantes, new RegExp(`LOGO_INVEST_H = "${LOGO_FICHE_DEFAUT}"`));
+  assert.match(constantes, new RegExp(`LOGO_GROUPE_SYMBOLE = "${LOGO_FICHE_DEFAUT}"`));
   assert.ok(construireHtmlFicheClientInvestisseur({}).includes(`src="${LOGO_FICHE_DEFAUT}"`));
   const shared = lire("src/Invest/_shared.jsx");
   const corps = shared.slice(shared.indexOf("function openFicheClientInvestisseurPDF("));
-  assert.match(corps.slice(0, 1200), /window\.location\.origin\}\$\{LOGO_INVEST_H\}/);
+  assert.match(corps.slice(0, 1200), /window\.location\.origin\}\$\{LOGO_GROUPE_SYMBOLE\}/);
   assert.match(corps.slice(0, 1200), /logoUrl \}\)/);
 });
 
@@ -240,6 +242,22 @@ ok("Simulateur : plus de texte générique imposé pour la description et les tr
   const appel = src.slice(debut, src.indexOf("});", debut));
   assert.doesNotMatch(appel, /analysé par Profero Invest|Travaux à préciser/);
   assert.doesNotMatch(appel, /prixAchat|prixNegocie|budgetTravaux/);
+});
+
+const { htmlLogoGroupe, COULEURS_LOGO, HAUTEUR_MIN_COMPLET } = await import("../src/Invest/logoGroupe.mjs");
+ok("logo Groupe : deux variantes, trois lignes, compact sous la taille minimale, URL non sûre refusée", () => {
+  const f = htmlLogoGroupe({ symboleUrl: "https://x.test/s.png", variante: "fonce", hauteur: 80 });
+  for (const t of ["PROFERO", "GROUPE", "Invest &amp; Rénovation", "#ffffff", "#d6a84c", "#b9c2d3", 'src="https://x.test/s.png"']) assert.ok(f.includes(t), t);
+  const c = htmlLogoGroupe({ symboleUrl: "https://x.test/s.png", variante: "clair", hauteur: 80 });
+  for (const t of ["#071426", "#b8872c", "#667085"]) assert.ok(c.includes(t), t);
+  assert.ok(!c.includes("#d6a84c"));
+  const petit = htmlLogoGroupe({ variante: "clair", hauteur: HAUTEUR_MIN_COMPLET - 1 });
+  assert.ok(!petit.includes("Rénovation") && petit.includes("PROFERO") && petit.includes("GROUPE"), "compact");
+  assert.ok(htmlLogoGroupe({ hauteur: 30, compact: false }).includes("Rénovation"), "compact forcé à non");
+  assert.ok(htmlLogoGroupe({ symboleUrl: "javascript:alert(1)" }).includes('src="/logos/groupe-profero-symbole.png"'));
+  assert.ok(htmlLogoGroupe({ symboleUrl: "data:image/png;base64,AAAA" }).includes("data:image/png;base64,AAAA"));
+  assert.equal(Object.keys(COULEURS_LOGO).length, 2);
+  assert.ok(existsSync(path.join(racine, "public/logos/groupe-profero-symbole.png")), "symbole présent");
 });
 
 console.log(`\n${n} contrôles verts (données fictives).`);

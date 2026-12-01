@@ -11,7 +11,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "../../../supabase";
 import { useIsMobile } from "../../../hooks";
-import { LOGO_INVEST_H } from "../../../constants";
+import { LOGO_GROUPE_SYMBOLE } from "../../../constants";
 import { photosDeVersion } from "../photosOpportunite.js";
 import { urlsSignees } from "../photosSupabase.js";
 import { brouillonEnCours } from "../validation.js";
@@ -128,7 +128,7 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
     version, bien, reglages, urlsPhotos: urls,
   }), [opp, confPropre, version, bien, reglages, urls]);
 
-  const logoUrl = typeof window !== "undefined" ? `${window.location.origin}${LOGO_INVEST_H}` : LOGO_INVEST_H;
+  const logoUrl = typeof window !== "undefined" ? `${window.location.origin}${LOGO_GROUPE_SYMBOLE}` : LOGO_GROUPE_SYMBOLE;
   const aVenir = messageFormatAVenir(confPropre.format);
 
   // Mémorandum : données publiques complètes (plan de financement, analyse, hypothèses).
