@@ -20,7 +20,7 @@
 // n'est jamais réécrite (« D-001 » et « D001 » restent différents).
 
 import { parseCodeOuvrage, comparerCodes } from "./codeOuvrage.mjs";
-import { calculerOuvrage, num, normaliserUnite } from "./chiffragePricing.mjs";
+import { calculerOuvrage, indexerMateriaux, num, normaliserUnite } from "./chiffragePricing.mjs";
 
 export const STATUTS = Object.freeze({
   deja_lie: "deja_lie",
@@ -336,7 +336,11 @@ export function rapprocherBibliotheque({ ouvrages = [], structures = [], materia
   });
   const resumeProfero = o => ({ id: o.id, code: codeProfero(o), libelle: str(o.libelle), unite: str(o.unite) });
   const utilises = new Set();
-  const ctx = { materiaux, coutHoraire, tauxHoraires, coefficientsVente, tvaDefaut, tauxTvaProgbat: taxes, unitesProgbat: unites };
+  // Index des matériaux construit UNE fois pour toute la bibliothèque : sans
+  // lui, chaque ouvrage reconstruisait l'index des ~13 000 matériaux (catalogue
+  // SIDER), et la fonction serveur dépassait son temps de calcul une fois sur
+  // trois (« CPU Time exceeded », 01/12/2026). Mêmes données, mêmes résultats.
+  const ctx = { materiaux: indexerMateriaux(materiaux), coutHoraire, tauxHoraires, coefficientsVente, tvaDefaut, tauxTvaProgbat: taxes, unitesProgbat: unites };
 
   const rapprochements = (Array.isArray(ouvrages) ? ouvrages : [])
     .filter(Boolean)
