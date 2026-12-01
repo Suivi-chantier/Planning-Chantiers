@@ -4513,6 +4513,14 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
 
       lastError = err;
 
+      // Conflit d'unicité (index invest_clients_prospect_origine_uniq, s'il est appliqué) :
+      // un autre collaborateur vient de créer la fiche de ce même prospect. On la retrouve
+      // et on la rattache, au lieu de signaler une erreur ou d'en créer une seconde.
+      if (err.code === "23505") {
+        const { clientIssu: concurrent } = await lireClientsDuProspect(selected);
+        if (concurrent?.id) { client = { id: concurrent.id }; lastError = null; niveauUtilise = 0; break; }
+      }
+
       // Supabase/PostgREST renvoie parfois PGRST204, et non 42703,
       // quand une colonne n'existe pas dans le cache de schéma.
       // Exemple rencontré : colonne created_by absente de invest_clients.
