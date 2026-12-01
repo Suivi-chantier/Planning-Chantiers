@@ -11,7 +11,7 @@ import {
   isoDate, normTxt, fmtDashboardEur, fmtDashboardPct, safeDate, daysBetween,
   getClientName, getBienLabel, getBienScore,
 } from "./tableauBord.mjs";
-import { LOGO_INVEST_H, LOGO_INVEST_V, FONT, RADIUS, SPACING, SEMANTIC, getBranchAccent, MARQUE } from "../constants";
+import { LOGO_GROUPE_SYMBOLE, LOGO_INVEST_H, LOGO_INVEST_V, FONT, RADIUS, SPACING, SEMANTIC, getBranchAccent, MARQUE } from "../constants";
 import { Icon, InputNombre } from "../ui";
 import { loadAccessConfig, canAccess as canAccessInvest, ROLE_PAGES_DEFAULT_INVEST, PAGES_INVEST } from "../access";
 import { OngletAcces } from "../Renovation/Admin";
@@ -107,7 +107,7 @@ function openFicheClientInvestisseurPDF(data = {}) {
   const dateEdition = data.dateEdition || new Date().toLocaleDateString("fr-FR", { day:"2-digit", month:"2-digit", year:"numeric" });
   // Logo en URL absolue : la fenêtre ouverte est vide (about:blank), un chemin
   // relatif n'y serait pas toujours résolu.
-  const logoUrl = `${window.location.origin}${LOGO_INVEST_H}`;
+  const logoUrl = `${window.location.origin}${LOGO_GROUPE_SYMBOLE}`;
   win.document.write(construireHtmlFicheClientInvestisseur({ ...data, dateEdition, logoUrl }));
   win.document.close();
 }

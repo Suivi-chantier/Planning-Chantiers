@@ -178,6 +178,7 @@ test("13. image : dimensions déclarées 1080 × 1350 (module, document HTML, ra
   assert.equal(r.largeur, 1080); assert.equal(r.hauteur, 1350); assert.equal(r.classe, "pf-image");
   assert.ok(r.corps.includes('style="width:1080px;height:1350px"'));
   assert.ok(r.css.includes("width:1080px;height:1350px"));
+  assert.ok(r.corps.includes("pf-logo-groupe") && r.corps.includes("#d6a84c") && !r.corps.includes("profero-invest-h"), "logo Groupe (variante foncée)");
 });
 test("14. image : filigrane BROUILLON présent si non diffusable, absent si diffusable", () => {
   const avec = construireHtmlImageDiffusion(pubDe(), { filigrane: FILIGRANE_BROUILLON });

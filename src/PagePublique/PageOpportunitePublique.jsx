@@ -13,8 +13,9 @@
 // moyen d'exercer ses droits), le formulaire n'est pas proposé : retour aux liens
 // e-mail / téléphone.
 import React, { useEffect, useState } from "react";
+import { htmlLogoGroupe, LOGO_SYMBOLE_DEFAUT } from "../Invest/logoGroupe.js";
 
-const LOGO = "/logos/profero-invest-h.png";
+const LOGO_HTML = htmlLogoGroupe({ symboleUrl: LOGO_SYMBOLE_DEFAUT, variante: "clair", hauteur: 52 });
 const C = { marine: "#071426", bleu: "#133477", or: "#d6a84c", orFonce: "#b8872c", creme: "#f7f1e5", encre: "#111827", doux: "#667085", bord: "rgba(15,23,42,.12)" };
 
 const CSS = `
@@ -24,7 +25,7 @@ const CSS = `
   .pp{min-height:100vh;color:${C.encre};font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;-webkit-text-size-adjust:100%;padding-bottom:84px}
   .pp-titre,.pp h1,.pp h2,.pp-chiffre{font-family:'Barlow Condensed','Barlow',Arial,sans-serif}
   .pp-bandeau{background:#fff;border-bottom:3px solid ${C.or};padding:10px 16px}
-  .pp-bandeau img{height:34px;width:auto;display:block;max-width:100%}
+  .pp-bandeau{display:flex;align-items:center}
   .pp-hero{background:${C.marine};color:#fff}
   .pp-photo{width:100%;aspect-ratio:4/3;max-height:420px;object-fit:cover;display:block;background:#0b1f3a}
   .pp-hero-txt{padding:18px 16px 22px;max-width:760px;margin:0 auto}
@@ -93,7 +94,7 @@ export function lienRendezVous(rep) {
 function Etat({ titre, texte }) {
   return (
     <div className="pp"><style>{CSS}</style>
-      <div className="pp-bandeau"><img src={LOGO} alt="Profero Invest" /></div>
+      <div className="pp-bandeau" dangerouslySetInnerHTML={{ __html: LOGO_HTML }} />
       <div className="pp-etat"><h1>{titre}</h1><p style={{ color: C.doux, lineHeight: 1.5 }}>{texte}</p></div>
     </div>
   );
@@ -249,7 +250,7 @@ export default function PageOpportunitePublique() {
   return (
     <div className="pp" data-page="opportunite-publique">
       <style>{CSS}</style>
-      <div className="pp-bandeau"><img src={LOGO} alt="Profero Invest" /></div>
+      <div className="pp-bandeau" dangerouslySetInnerHTML={{ __html: LOGO_HTML }} />
       <div className="pp-hero">
         {principale && <img className="pp-photo" src={principale.url} alt={rep.titre || "Photo du bien"} />}
         <div className="pp-hero-txt">

@@ -9,6 +9,7 @@
 // Barlow Condensed et Inter ; vrai logo). Format A4 portrait, 794 × 1123 px.
 // Les rentabilités sont toujours accompagnées de la mention prévisionnelle.
 
+import { htmlLogoGroupe } from "../../logoGroupe.mjs";
 import {
   CHARTE_FICHE as C, LOGO_FICHE_DEFAUT, esc, urlSure, documentHtml, FICHE_LARGEUR, FICHE_HAUTEUR,
   htmlIndicateurs, htmlPointsForts, htmlFinancement, htmlLogements, htmlRisques, htmlLocalisation, htmlMentions, htmlCoordonnees, texteValidite,
@@ -48,8 +49,7 @@ ${R} .hero::after{content:"";position:absolute;inset:0;background:linear-gradien
 ${R} .hero>*{position:relative;z-index:1}
 ${R} .hero>.fond{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
 ${R} .hero .haut{display:flex;justify-content:space-between;align-items:flex-start;padding:22px 30px}
-${R} .hero .logo{background:#fff;border-radius:8px;padding:7px 12px}
-${R} .hero .logo img{height:30px;width:auto;display:block}
+${R} .hero .logo{display:block}
 ${R} .hero .ville{font:600 10px Inter,Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:${C.or500};background:rgba(7,20,38,.72);border:1px solid rgba(214,168,76,.5);border-radius:99px;padding:5px 12px}
 ${R} .hero .bloc{position:absolute;left:0;right:0;bottom:0;padding:0 30px 22px}
 ${R} .hero .kick{font:600 10px Inter,Arial,sans-serif;color:${C.or500};letter-spacing:.1em;text-transform:uppercase}
@@ -75,7 +75,6 @@ ${R} .fin{background:${C.creme};border-left:3px solid ${C.or500};border-radius:0
 const cssC = (R) => base(R) + `
 ${R} .tete{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;padding:26px 30px 14px;border-bottom:2px solid ${C.marine900};position:relative;margin:0}
 ${R} .tete::after{content:"";position:absolute;left:30px;bottom:-5px;width:120px;height:2px;background:${C.or500}}
-${R} .tete img{height:36px;width:auto;display:block}
 ${R} .tete .ti{text-align:right}
 ${R} .tete .kick{font:600 10px Inter,Arial,sans-serif;color:${C.or600};letter-spacing:.06em;text-transform:uppercase}
 ${R} .tete h1{font:700 29px/1.02 "Barlow Condensed",Arial,sans-serif;color:${C.marine900};margin:3px 0 2px}
@@ -114,7 +113,7 @@ function corpsA(pub, logo, ref) {
   const tables = (pub.financement.length || pub.logements.length)
     ? `<div class="tables">${pub.financement.length ? `<div class="sec"><h3>Financement et investissement</h3><div class="fin">${htmlFinancement(pub)}</div></div>` : "<div></div>"}${pub.logements.length ? `<div class="sec"><h3>Les logements</h3>${htmlLogements(pub)}</div>` : "<div></div>"}</div>` : "";
   return `<div class="hero">${hero ? `<img class="fond" src="${esc(hero)}" alt="">` : ""}
- <div class="haut"><div class="logo"><img src="${esc(logo)}" alt="Profero Invest"></div>${lieu ? `<div class="ville">${esc(lieu)}</div>` : ""}</div>
+ <div class="haut"><div class="logo">${htmlLogoGroupe({ symboleUrl: logo, variante: "fonce", hauteur: 56 })}</div>${lieu ? `<div class="ville">${esc(lieu)}</div>` : ""}</div>
  <div class="bloc"><div class="kick">${esc(pub.strategie)} · Opportunité investisseur</div><h1>${esc(pub.titre || "Opportunité d'investissement")}</h1>${pub.accroche ? `<div class="acc">${esc(pub.accroche)}</div>` : ""}</div>
 </div>
 <div class="kpis">${htmlIndicateurs(pub)}</div>
@@ -137,7 +136,7 @@ function corpsC(pub, logo, ref) {
     pub.localisation && htmlLocalisation(pub) ? `<div class="sec"><h3>Localisation</h3>${htmlLocalisation(pub)}</div>` : "",
     pub.risques.length ? `<div class="sec"><h3>Risques identifiés</h3>${htmlRisques(pub)}</div>` : "",
   ].join("");
-  return `<div class="tete"><img src="${esc(logo)}" alt="Profero Invest"><div class="ti"><div class="kick">${esc(pub.strategie)} · Fiche d'analyse</div><h1>${esc(pub.titre || "Opportunité d'investissement")}</h1>${lieu ? `<div class="meta">${esc(lieu)}</div>` : ""}</div></div>
+  return `<div class="tete">${htmlLogoGroupe({ symboleUrl: logo, variante: "clair", hauteur: 52 })}<div class="ti"><div class="kick">${esc(pub.strategie)} · Fiche d'analyse</div><h1>${esc(pub.titre || "Opportunité d'investissement")}</h1>${lieu ? `<div class="meta">${esc(lieu)}</div>` : ""}</div></div>
 ${pub.accroche ? `<div class="acc">${esc(pub.accroche)}</div>` : ""}
 <div class="tuiles">${htmlIndicateurs(pub)}</div>
 <div class="l2"><div>${col1}</div><div>${col2}</div></div>
