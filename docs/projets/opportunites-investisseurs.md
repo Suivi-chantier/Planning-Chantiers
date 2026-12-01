@@ -169,7 +169,7 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
 | 11 | Fiche une page et mémorandum (impression A4, variante C) | en ligne | auto | mémorandum de 4 à 6 pages ; aucune clé interdite ; filigrane brouillon ; règles de diffusabilité (contrôle `verif-invest-opportunites-memorandum`, 28 contrôles, données fictives) | #345 |
 | 12b | Décision de Matthieu du 30/11/2026 : fiches simplifiées (un bouton par usage : Fiche d'analyse, Fiche client, Commercialiser ce bien) et parcours guidé en six étapes dans l'opportunité | en ligne | auto | contrôle `verif-invest-opportunites-parcours` (données fictives) ; anciens boutons absents de la fiche bien ; aucun SQL | #347 |
 | 12 | Image 1080×1350 (variante A) et texte de publication | en ligne | auto | PNG de 1080×1350 exactement (essai de rendu hors dépôt dans Chrome, données fictives) ; contrôle `verif-invest-opportunites-image-texte` (20 contrôles, données fictives) | #348 |
-| 13 | Registre des supports générés et des diffusions | à faire | auto | régénérer ne remplace pas l'ancien fichier | |
+| 13 | Registre des supports générés et des diffusions | en attente de Matthieu (SQL à appliquer : nouvelles policies) | auto + arrêt droits | contrôle `verif-invest-opportunites-registre` (11 contrôles, données fictives) ; registre en ajout seul : régénérer n'écrase jamais une ligne | à renseigner |
 | — | **Démonstration fin de phase 3** | à faire | arrêt | | |
 | 14 | Table des intérêts et fonction de rapprochement commune (e-mail, téléphone, nom ; prospects et clients) | à faire | auto | deux intérêts saisis dans des formats différents ne créent qu'une fiche | |
 | 15 | Carte « Opportunités » dans les fiches prospect et client, prochaine action, historique | à faire | auto | | |
@@ -485,6 +485,24 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
   commence par « [BROUILLON — non diffusable] » (même règle que l'image). (5) Le
   format « texte » n'est plus « à venir » : les deux contrôles de la tâche 10 et 11
   qui attendaient ce message ont été adaptés.
+
+- **30/11/2026 — Décisions de Matthieu (texte de publication).** (1) Garder
+  « (estimé) » / « (calculé) » après chaque chiffre du texte de publication.
+  (2) Garder « [BROUILLON — non diffusable] » en tête d'un texte non diffusable.
+
+- **01/12/2026 — Tâche 13, décisions.** (1) Registre en ajout seul (déclencheur
+  sans SECURITY DEFINER) : une ligne enregistrée ne se modifie ni ne se supprime,
+  ce qui garantit qu'un support déjà enregistré n'est jamais écrasé. (2) Fichier
+  non copié dans le stockage : le PDF sort par la fenêtre d'impression (aucun
+  fichier à récupérer), le texte par le presse-papiers, et le bucket
+  `invest-opportunites` n'accepte que du JPEG (déposer un PNG exigerait de
+  modifier ses règles : arrêt obligatoire). `chemin` reste nul ; limite notée.
+  (3) Seuls les supports diffusables de la version courante sont proposés à la
+  diffusion ; diffusion refusée si l'opportunité n'est pas validée ou en
+  commercialisation, si elle est à actualiser, ou si la version a expiré. (4) La
+  première diffusion d'une opportunité validée propose le passage « en
+  commercialisation » par la transition existante, avec ses règles. (5) Une
+  diffusion déclarée écrit aussi un événement « diffusion » au journal.
 
 ## Comptes rendus
 
@@ -1211,3 +1229,27 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
   `imageDiffusion.mjs`, `presentation.mjs`, `EditeurSupports.jsx`, `package.json`
   et verrou, `journalMaj.js`, script et workflow ; contrôles des tâches 10 et 11
   adaptés.
+
+### Tâche 13 — 01/12/2026 — en attente de Matthieu (SQL à appliquer)
+
+- **Ce qui change.** (1) Chaque téléchargement PDF ou PNG et chaque copie de texte
+  depuis « Préparer les supports » ajoute une ligne au registre des supports
+  (type, variante, diffusable ou non, auteur, date) ; un brouillon est noté non
+  diffusable. (2) Dans le détail de l'opportunité, section « Diffusions » : bouton
+  « J'ai diffusé » (canal, groupe ou destinataire, date, support diffusable utilisé,
+  commentaire), grisé avec sa raison s'il n'existe aucun support diffusable ; liste
+  chronologique ; deux compteurs séparés (supports générés, diffusions réelles).
+  (3) La première diffusion d'une opportunité validée propose de la passer en
+  commercialisation.
+- **Limite.** Les fichiers ne sont pas conservés (voir journal) : le registre garde
+  la trace, pas le fichier.
+- **Droits / SQL (arrêt obligatoire : nouvelles policies).**
+  `supabase/migrations/20261130210000_invest_opportunites_registre.sql` crée deux
+  tables de registre en ajout seul, réservées aux collaborateurs ayant le droit
+  « opportunités » ; retour arrière `sql/202611_invest_opportunites_registre_rollback.sql`.
+  `src/access.js` inchangé.
+- **Vérifié (sur GitHub, exemple issu des tests, données fictives).** Contrôle
+  `verif-invest-opportunites-registre`. Écrans non essayés sur de vraies données.
+- **Fichiers.** `registre.mjs` (+ façade), `registreSupabase.js`,
+  `DiffusionsOpportunite.jsx`, `DetailOpportunite.jsx`, `EditeurSupports.jsx`,
+  `journalMaj.js`, migration, retour arrière, script et workflow.

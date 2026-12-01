@@ -39,6 +39,14 @@ export const JOURNAL_MAJ = [
     comment: "Une nouvelle case « Argent produit » s'ajoute aux chiffres du jour, le total s'affiche à côté de « comptes rendus validés », et chaque compte rendu validé porte le montant produit sur son chantier ce jour-là (s'il y a plusieurs comptes rendus sur le même chantier, c'est le montant du chantier entier, compté une seule fois dans le total). Le montant = valeur au devis des travaux avancés ce jour-là ; les tâches hors devis ou sans prix ne rapportent rien. Il est lu dans le relevé recalculé à chaque validation : juste après avoir validé, la case peut afficher « calcul en cours » quelques secondes. Si le relevé n'existe pas encore, la page l'écrit (« relevé pas encore calculé ») au lieu d'afficher 0 €, et le total est signalé « incomplet ». Survolez le montant pour l'explication.",
   },
   {
+    date: "2026-12-01",
+    type: "nouveaute",
+    titre: "Invest : registre des supports générés et des diffusions réelles",
+    pages: [{ id: "opportunites", label: "Opportunités" }],
+    quoi: "On distingue désormais ce qui a été fabriqué (une fiche, une image, un texte) de ce qui a vraiment été envoyé à des investisseurs. Chaque opportunité garde la trace des supports générés et des diffusions réelles, avec deux compteurs séparés.",
+    comment: "Chaque téléchargement de PDF ou d'image et chaque copie de texte depuis « Préparer les supports » s'inscrit au registre (un brouillon est noté non diffusable). Dans le détail de l'opportunité, la section « Diffusions » propose « J'ai diffusé » : canal, nom du groupe ou du destinataire, date, support utilisé (parmi les supports diffusables) et commentaire. Le bouton reste grisé, avec la raison, s'il n'existe aucun support diffusable. À la première diffusion d'une opportunité validée, l'application propose de la passer en commercialisation. Le registre est en ajout seul : rien ne s'efface ni ne se modifie. Les fichiers eux-mêmes ne sont pas conservés, seulement leur trace.",
+  },
+  {
     date: "2026-11-30",
     type: "nouveaute",
     titre: "Invest : image de diffusion à télécharger et texte de publication prêt à copier",
