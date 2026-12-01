@@ -28,7 +28,7 @@ async function base() {
   const o = (await db.query(`insert into public.invest_opportunites (bien_id, strategie) values ($1, 'locatif') returning id`, [BIEN])).rows[0].id;
   const o2 = (await db.query(`insert into public.invest_opportunites (bien_id, strategie) values ($1, 'locatif') returning id`, [BIEN])).rows[0].id;
   const p = (await db.query(`insert into public.invest_prospects (nom, prenom, email) values ('Dupont', 'Alice', 'alice@exemple.fr') returning id`)).rows[0].id;
-  const c = (await db.query(`insert into public.invest_clients (nom, prenom, email) values ('Martin', 'Bruno', 'bruno@exemple.fr') returning id`)).rows[0].id;
+  const c = (await db.query(`insert into public.invest_clients (id, nom, prenom, email) values (gen_random_uuid(), 'Martin', 'Bruno', 'bruno@exemple.fr') returning id`)).rows[0].id;
   return { db, o, o2, p, c };
 }
 const ins = (o, { p = null, c = null, canal = "whatsapp", extra = "" } = {}) =>
