@@ -36,9 +36,9 @@ import {
   calculerOuvrage, indexerMateriaux, creerSnapshotOuvrage, differencesSnapshot, appliquerActualisation,
   ligneEstSnapshot, totalLigneHT, totauxDevis, grouperParLotZone,
   lireLogementProjet, verifierPreparationDevis, normaliserUnite, num as numOrNull,
-  heuresDevis, margeApresFraisGeneraux,
+  heuresDevis,
 } from "./chiffragePricing.mjs";
-import { normaliserBaremeFG, tauxFGALaDate } from "../chantierFinance";
+import { normaliserBaremeFG, tauxFGALaDate, margeApresFraisGeneraux } from "../chantierFinance";
 import { libelleDevisMulti, validerMultiOuvrages, verifierRegroupement, libelleCourtLigne } from "./multiOuvrages.js";
 import {
   UserCircle, Plus, Trash2, Search, Calendar, MapPin, FileText, Hammer,

@@ -42,7 +42,6 @@
 // rendent null accompagnés d'un message d'erreur.
 
 import { parseCodeOuvrage } from "./codeOuvrage.mjs";
-import { margePrevueDevis } from "../chantierFinance.mjs";
 
 export const CALCUL_VERSION = 2;
 /** Libellé de la formule figé dans calcul_detail (audit des snapshots). */
@@ -923,42 +922,6 @@ export function totauxDevis(lignes = [], { tvaPctDefaut = null, budgetClient = n
     ajustementsHT: arrondirMontant(ajustementsHT) ?? 0,
     nbLignesMultiInconnu,
   };
-}
-
-/**
- * Marge du devis APRÈS frais généraux (01/12/2026).
- * La « marge » de totauxDevis est une marge sur coûts directs : vente HT −
- * (matériaux + main-d'œuvre au coût horaire chargé + coûts directs). Elle ne
- * retire PAS les frais généraux. Ici on les retire, avec la même formule que
- * la « Marge prév. » du Phasage (margePrevueDevis, chantierFinance.mjs) :
- *   frais généraux = heures du devis × taux de frais généraux du jour
- *   marge après FG = vente HT − MO − matériaux − coûts directs − frais généraux
- * @param totaux  résultat de totauxDevis
- * @param heures  résultat de heuresDevis (mêmes lignes)
- * @param tauxFG  taux de frais généraux en €/h (tauxFGALaDate du barème)
- * @returns {{ fraisGeneraux, marge, tauxMarge, heures, tauxFG, heuresPartielles }}
- *   marge / tauxMarge null quand la marge avant FG n'est pas fiable ou que le
- *   taux manque ; heuresPartielles = true si des lignes n'ont pas d'heures
- *   connues (frais généraux alors sous-estimés : à signaler, jamais masquer).
- */
-export function margeApresFraisGeneraux(totaux, heures, tauxFG) {
-  const h = num(heures?.total);
-  const t = num(tauxFG);
-  const heuresPartielles = heures ? !heures.complet : true;
-  const fg = h != null && t != null ? arrondirMontant(h * t) : null;
-  const vide = { fraisGeneraux: fg, marge: null, tauxMarge: null, heures: h, tauxFG: t, heuresPartielles };
-  if (!totaux || totaux.marge == null || fg == null) return vide;
-  const m = margePrevueDevis({
-    vendu: totaux.venteHT,
-    moPrev: totaux.coutMainOeuvre,
-    matPrev: (num(totaux.coutMateriaux) ?? 0) + (num(totaux.coutDirect) ?? 0),
-    heuresVendues: h,
-    tauxFG: t,
-  });
-  if (m == null) return vide;
-  const marge = arrondirMontant(m);
-  const v = num(totaux.venteHT);
-  return { ...vide, marge, tauxMarge: v != null && v > 0 ? arrondirPct(marge / v * 100) : null };
 }
 
 // ─── Organisation LOT → ZONE → OUVRAGES ──────────────────────────────────────
