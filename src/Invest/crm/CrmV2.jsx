@@ -108,9 +108,16 @@ export default function CrmV2({ profil, T, initialFilter, onAncienneVue, onOpenS
       <Onglets T={T} compact onglets={VUES_CRM} actif={vue} onChange={setVue} />
       {message && <div role="status" style={{ fontSize: 12.5, padding: "8px 12px", borderRadius: 10, background: T.accentBg, color: T.text, margin: "0 0 10px" }}>{message}</div>}
 
+      {(erreurs.notes || erreurs.actions) && donnees && (
+        <div role="alert" style={{ fontSize: 12.5, padding: "8px 12px", borderRadius: 10, background: "#dc262614", border: "1px solid #dc262655", color: "#dc2626", margin: "0 0 10px", display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+          <span><b>Lecture incomplète</b> : {[erreurs.notes && "notes (dernier échange, commentaires, « sans nouvelle »)", erreurs.actions && "actions"].filter(Boolean).join(" et ")} indisponible{erreurs.notes && erreurs.actions ? "s" : ""}. Ce qui s'affiche comme « aucun » ne l'est peut-être pas.</span>
+          <button className="inv-btn inv-btn-sm" onClick={charger} disabled={chargement}>Réessayer</button>
+        </div>
+      )}
+
       {!donnees ? <Discret T={T}>Chargement du portefeuille…</Discret> : (
         <>
-          {vue === "synthese" && <CrmSynthese T={T} lignes={synthese} erreur={erreurs.clients} estMoi={estMoi} aujourdhui={aujourdhui} seuil={seuil} setSeuil={setSeuil} onClient={ouvrirClient} />}
+          {vue === "synthese" && <CrmSynthese T={T} lignes={synthese} erreur={erreurs.clients} notesIllisibles={!!erreurs.notes} estMoi={estMoi} aujourdhui={aujourdhui} seuil={seuil} setSeuil={setSeuil} onClient={ouvrirClient} />}
           {vue === "avancement" && <CrmAvancement T={T} donnees={donnees} aujourdhui={aujourdhui} seuil={seuil} estMoi={estMoi} erreur={erreurs.pilotage || erreurs.actions}
             onClient={ouvrirMission} onCellule={(ligne, cellule) => setEtapeOuverte({ ligne, cellule })} />}
           {vue === "planning" && <Planning T={T} donnees={donnees} erreur={erreurs.actions} aujourdhui={aujourdhui} onMission={ouvrirMission} onClient={ouvrirClient} />}

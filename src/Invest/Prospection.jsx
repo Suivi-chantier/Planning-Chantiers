@@ -3199,6 +3199,7 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
   const [bulkImportOpen, setBulkImportOpen] = useState(false);
   const [bulkImportText, setBulkImportText] = useState(() => loadDraft("invest-prospection-import") || "");
   const [loading, setLoading] = useState(true);
+  const [erreurChargement, setErreurChargement] = useState("");
   const [saving, setSaving] = useState(false);
   const [importing, setImporting] = useState(false);
   const importInputRef = useRef(null);
@@ -3251,10 +3252,13 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
       .eq("is_deleted", false)
       .order("updated_at", { ascending: false });
 
+    // Échec de lecture ≠ « aucun prospect » : on garde la liste déjà chargée (jamais []),
+    // on retient l'erreur, et l'écran dit « Chargement impossible » au lieu de colonnes vides.
     if (err) {
       setError(err.message || "Erreur de chargement");
-      setProspects([]);
+      setErreurChargement(err.message || "erreur inconnue");
     } else {
+      setErreurChargement("");
       setProspects(data || []);
     }
 
@@ -3985,9 +3989,11 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
       return;
     }
 
+    // On ne réinjecte que ce qui vient d'être écrit (le statut) : le reste du formulaire
+    // peut contenir des modifications non enregistrées, qu'il ne faut pas écraser.
     if (selected?.id === prospectId) {
       setSelected(data);
-      setForm(prospectToForm(data));
+      setForm((prev) => ({ ...prev, statut: data.statut || prev.statut }));
     }
 
     await addHistoryEntry({
@@ -4207,9 +4213,15 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
       setError(`Action ajoutée, mais la prochaine relance n'a pas été mise à jour : ${updateErr.message}`);
     }
 
+    // Seuls les champs écrits par cette action (prochaine relance) sont repris de la base :
+    // le téléphone, le budget, etc. en cours de saisie ne sont pas écrasés.
     if (updatedProspect) {
       setSelected(updatedProspect);
-      setForm(prospectToForm(updatedProspect));
+      setForm((prev) => ({
+        ...prev,
+        prochaine_action: updatedProspect.prochaine_action || "",
+        date_prochaine_action: dateOnly(updatedProspect.date_prochaine_action),
+      }));
     }
 
     setActions((prev) => [insertedAction, ...prev].filter(Boolean).slice(0, 50));
@@ -4588,6 +4600,9 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
   const waLink = form.telephone ? `https://wa.me/${String(form.telephone).replace(/\D/g, "")}` : null;
   const currentProspect = selected ? { ...selected, ...formToPayload(form, profil, false) } : form;
 
+  // Échec de lecture sans aucune donnée déjà chargée : on ne montre ni KPI à 0 ni colonnes vides.
+  const lectureImpossible = !!erreurChargement && prospects.length === 0;
+
   return (
     <div style={{ padding: "16px 18px", maxWidth: 1680, margin: "0 auto" }}>
       <style>{`
@@ -4742,12 +4757,26 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
         </div>
       )}
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10, marginBottom: 12 }}>
+      {lectureImpossible && (
+        <div role="alert" className="inv-card" style={{ padding: 18, marginBottom: 12, border: `1px solid ${DA}55`, color: DA }}>
+          <div style={{ fontWeight: 900, marginBottom: 4 }}>Chargement impossible : les prospects n'ont pas pu être lus.</div>
+          <div style={{ color: T.textMuted, fontSize: 12, marginBottom: 10 }}>Ce n'est pas une liste vide. ({erreurChargement})</div>
+          <button className="inv-btn inv-btn-out inv-btn-sm" type="button" onClick={loadProspects} disabled={loading}>Réessayer</button>
+        </div>
+      )}
+      {!lectureImpossible && erreurChargement && (
+        <div role="alert" style={{ background: `${DA}12`, color: DA, borderRadius: RADIUS.md, padding: 10, marginBottom: 10, fontWeight: 800 }}>
+          Actualisation impossible : la liste affichée peut ne pas être à jour. ({erreurChargement})
+          <button className="inv-btn inv-btn-out inv-btn-sm" type="button" style={{ marginLeft: 10 }} onClick={loadProspects}>Réessayer</button>
+        </div>
+      )}
+
+      {!lectureImpossible && <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10, marginBottom: 12 }}>
         <Kpi icon={Users} label="Prospects actifs" value={stats.actifs} color="#60A5FA" T={T} />
         <Kpi icon={RefreshCw} label="En relance" value={stats.relancePipeline} color="#F97316" T={T} />
         <Kpi icon={Clock} label="À traiter" value={stats.today} color={stats.today > 0 ? WA : SU} T={T} />
         <Kpi icon={Euro} label="CA potentiel" value={fmtDashboardEur(stats.ca)} color={SU} T={T} />
-      </div>
+      </div>}
 
       <div className="inv-card" style={{ padding: 12, marginBottom: 12, background: "linear-gradient(135deg, rgba(255,255,255,.05), rgba(255,255,255,.025))" }}>
         <div style={{ color: T.textMuted, fontSize: 11, marginBottom: 7 }}>
@@ -4872,7 +4901,7 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
         </div>
       </div>
 
-      <div style={{ marginBottom: 14 }}>
+      {!lectureImpossible && <div style={{ marginBottom: 14 }}>
           {viewMode === "analyse" ? (
             <KpiAnalysisView
               prospects={filtered}
@@ -4921,7 +4950,7 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
               T={T}
             />
           )}
-      </div>
+      </div>}
 
       {(isCreating || selected) && (
         <div
