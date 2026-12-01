@@ -177,7 +177,7 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
 | 16 | Recherche des investisseurs compatibles (budget, zone, objectif) | en ligne | auto | contrôle `verif-invest-opportunites-compatibles` (données fictives) : aucun score sur une donnée absente ; fourchette ±15 % ; exclusions ; « Proposer » crée l'intérêt et l'historique ; aucun SQL | #357 | |
 | — | **Démonstration fin de phase 4 et confirmation de l'avis juridique** | en ligne : phase 4 terminée (#354, #357) ; avis juridique confirmé par Matthieu le 01/12/2026 (voir journal) | arrêt | | |
 | 17 | Page `/o/:jeton`, fonction serveur de lecture, aperçu WhatsApp | en ligne (#361 ; accord de Matthieu le 01/12/2026 sur la liste des champs publics ; vérification en production : un jeton inconnu répond « introuvable » (404)) | **arrêt obligatoire (surface publique, droits)** | un appel anonyme ne renvoie que la version publique ; une page désactivée répond « introuvable » (contrôle `verif-invest-opportunites-page-publique`, 28 contrôles, données fictives) | #361 |
-| 18 | Formulaire d'intérêt vers la table d'attente (anti-spam, consentement) ; section « Demandes reçues » avec « Rapprocher » / « Ignorer » | **en attente de Matthieu** (PR ouverte, contrôles verts, non fusionnée ; SQL à appliquer) | **arrêt obligatoire (surface publique, droits, nouvelle table)** | contrôle `verif-invest-opportunites-formulaire` (27 contrôles, données fictives) : aucun accès anonyme à la table ; pièges, délai, consentement, limites, 404 identiques, rapprochement sans doublon | #363 |
+| 18 | Formulaire d'intérêt vers la table d'attente (anti-spam, consentement) ; section « Demandes reçues » avec « Rapprocher » / « Ignorer » | en ligne (SQL appliqué par Matthieu le 01/12/2026, vérifications OK : RLS, 1 RESTRICTIVE + 1 PERMISSIVE, aucun droit anon ; migration 20261201170000 enregistrée ; secrets OPPORTUNITE_HMAC_SECRET et OPPORTUNITE_IP_SEL créés dans Vercel ; vérif prod : jeton inconnu → 404 sur la lecture et sur le formulaire) | **arrêt obligatoire (surface publique, droits, nouvelle table)** | contrôle `verif-invest-opportunites-formulaire` (27 contrôles, données fictives) : aucun accès anonyme à la table ; pièges, délai, consentement, limites, 404 identiques, rapprochement sans doublon | #363 |
 | 19 | Tableau de bord commercial | en ligne | auto | contrôle `verif-invest-opportunites-tableau-bord` (données fictives) : mêmes lignes que la liste, « — » pour une lecture en échec ; aucun SQL | #359 |
 | 20 | Analyses par consultant, canal, stratégie et période | en ligne | auto | contrôle `verif-invest-opportunites-analyses` (données fictives) : la somme d'une colonne retrouve l'indicateur du tableau de bord ; « non disponible » / « — » ; aucun SQL | #362 |
 
@@ -616,6 +616,15 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
   (7) Le formulaire n'est proposé que si les coordonnées commerciales ont un e-mail (droit
   d'accès et de suppression) ; sinon la page garde les liens e-mail / téléphone.
 
+- **01/12/2026** — Tâche 18 : accord de Matthieu sur le texte du consentement et
+  application du SQL. Les deux secrets ont d'abord été créés dans le projet Vercel
+  « profero-site » par erreur (formulaire en 503) ; recréés dans « planning-chantiers »,
+  redéploiement fait par Matthieu, puis supprimés de « profero-site ». Formulaire
+  vérifié en production (404 identique pour un jeton inconnu).
+- **01/12/2026** — Projet terminé. Points ouverts : purge automatique des demandes à
+  3 ans (engagement du consentement) ; vérification par Matthieu du bandeau
+  « à actualiser » ; contrôle nocturne des écarts (aujourd'hui détectés à l'ouverture) ;
+  PR #358 d'une autre session (conversion prospect) non traitée par ce projet.
 ## Comptes rendus
 
 ### Tâche 1 — 30/11/2026 — en ligne (#324)
@@ -1639,3 +1648,39 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
   `listeOpportunites.mjs`, `interets.mjs` (source du prospect), `PageOpportunitePublique.jsx`,
   `journalMaj.js`, script et workflow ; contrôles `page-publique` (méthodes) et `tableau-bord`
   (règle des honoraires) adaptés.
+
+## Synthèse finale — 01/12/2026
+
+**Ce qui a changé pour l'équipe.** Un bien du stock devient une opportunité en un clic
+(« Commercialiser ce bien »). Un parcours en six étapes guide le collaborateur : source,
+chiffres, photos, textes et checklist, validation, supports. Les chiffres viennent d'un
+moteur de calcul unique, chaque donnée porte sa nature (réel, estimé, calculé, à
+confirmer) et rien n'est inventé. La validation fige une version (photos comprises,
+30 jours) ; une modification du bien la signale « à actualiser ». Les supports sont
+produits depuis une seule source et une charte fixe : fiche commerciale, mémorandum,
+image 1080×1350, texte WhatsApp et LinkedIn, avec registre des supports générés, fichiers
+figés et diffusions réelles. Les intéressés sont rattachés au CRM sans doublon ; les
+investisseurs compatibles sont proposés à partir de leur budget et de leur zone. Une page
+publique par lien secret et un formulaire alimentent une liste d'attente que le
+collaborateur rapproche du CRM. Un tableau de bord et des analyses suivent la
+commercialisation.
+
+**Ce qui a changé pour la direction.** Validation réservée à l'admin et à la direction
+(un admin peut valider ce qu'il a préparé, avec trace). Sept boutons de fiches
+redondants retirés au profit de trois usages. Données publiques filtrées côté serveur
+par liste blanche ; adresse, vendeur, agence, prix négocié et notes jamais diffusés.
+
+**Chiffres avant / après.** Extraction du moteur : 0 € d'écart sur 225 simulations
+réelles (92 biens). Correctif du coût total : 87 biens sur 92 auraient été écrasés à la
+prochaine modification de leur fiche (83 avec un écart de plus de 500 €) ; aucun ne
+l'est plus. Détails hors dépôt (données réelles).
+
+**Points en suspens.** Purge à 3 ans des demandes ; vérification du bandeau
+« à actualiser » ; contrôle nocturne des écarts ; noms de départements et régions dans
+la compatibilité ; champs stratégie et type de bien absents des fiches prospect.
+
+**Entrées ajoutées dans `src/Renovation/journalMaj.js`.** Une par tâche visible :
+correctifs (tâche 4), fiche client (4c), liste, création, validation, garde-fous,
+photos, éditeur, fiche et mémorandum, image et texte, fiches simplifiées et parcours,
+registre et fichiers figés, intérêts, carte CRM, compatibles, page publique,
+formulaire, tableau de bord, analyses.
