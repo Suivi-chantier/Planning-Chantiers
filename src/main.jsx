@@ -8,11 +8,16 @@ import { initPWA } from './pwa.js'
 // worker du bureau n'est pas enregistré depuis le portail (voir navigateFallbackDenylist
 // dans vite.config.js).
 const estPortailClient = /^\/espace-client(\/|$)/.test(window.location.pathname)
+// /o/:jeton = page publique d'une opportunité Invest (sans connexion, tâche 17). Même principe :
+// code propre, aucun accès au bureau, pas de service worker.
+const estPagePublique = /^\/o\/[^/]+\/?$/.test(window.location.pathname)
 
-if (!estPortailClient) initPWA()
+if (!estPortailClient && !estPagePublique) initPWA()
 
 const Racine = React.lazy(() =>
-  estPortailClient ? import('./Portail/PortailClient.jsx') : import('./App.jsx')
+  estPortailClient ? import('./Portail/PortailClient.jsx')
+    : estPagePublique ? import('./PagePublique/PageOpportunitePublique.jsx')
+    : import('./App.jsx')
 )
 
 ReactDOM.createRoot(document.getElementById('root')).render(

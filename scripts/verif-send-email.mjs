@@ -489,8 +489,8 @@ section("8. PWA — navigations exclues du service worker");
 {
   const cfg = lire("vite.config.js");
   verifie("vite.config.js déclare la liste d'exclusion",
-    cfg.includes("navigateFallbackDenylist: [/^\\/espace-client/, /^\\/api\\//]"));
-  const exclues = [/^\/espace-client/, /^\/api\//];
+    cfg.includes("navigateFallbackDenylist: [/^\\/espace-client/, /^\\/o\\//, /^\\/api\\//]"));
+  const exclues = [/^\/espace-client/, /^\/o\//, /^\/api\//];
   const exclu = (chemin) => exclues.some(r => r.test(chemin));
   for (const c of ["/", "/index.html", "/rapport", "/rapport/", "/?rapport=1", "/?invest_urbanisme=42"]) {
     verifie(`« ${c} » reste servi par l'app (non exclu)`, !exclu(c));
@@ -502,7 +502,7 @@ section("8. PWA — navigations exclues du service worker");
   if (existsSync(sw)) {
     const code = readFileSync(sw, "utf8");
     verifie("dist/sw.js (build) contient la liste d'exclusion",
-      /denylist:\[\/\^\\\/espace-client\/,\/\^\\\/api\\\/\/\]/.test(code), "relancer npm run build");
+      /denylist:\[\/\^\\\/espace-client\/,\/\^\\\/o\\\/\/,\/\^\\\/api\\\/\/\]/.test(code), "relancer npm run build");
     verifie("dist/sw.js garde le repli index.html pour le reste",
       code.includes('"index.html"') || code.includes("'index.html'") || code.includes("index.html"));
   } else {

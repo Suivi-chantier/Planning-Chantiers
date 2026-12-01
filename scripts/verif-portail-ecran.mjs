@@ -90,7 +90,7 @@ test("9. main.jsx : /espace-client charge le portail, le reste le bureau ; PWA b
   assert.match(MAIN, /\/\^\\\/espace-client\(\\\/\|\$\)\/\.test\(window\.location\.pathname\)/);
   assert.match(MAIN, /import\('\.\/Portail\/PortailClient\.jsx'\)/);
   assert.match(MAIN, /import\('\.\/App\.jsx'\)/);
-  assert.match(MAIN, /if \(!estPortailClient\) initPWA\(\)/);
+  assert.match(MAIN, /if \(!estPortailClient && !estPagePublique\) initPWA\(\)/);
   assert.match(VITE, /navigateFallbackDenylist: \[\/\^\\\/espace-client\//, "le service worker n'intercepte pas le portail");
 });
 test("10. refus des comptes non clients ; message d'accès refusé du hook compris ; aucun mot « balle »/« bloquée » à l'écran", () => {
