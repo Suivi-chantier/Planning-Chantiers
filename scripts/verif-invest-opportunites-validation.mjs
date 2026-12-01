@@ -145,7 +145,7 @@ test("2e. point « Textes rédigés pour l'investisseur » : vide, TEST, trop co
   const item = (patch, avecSim = true) => evaluerChecklist({ donnees: s.donnees, opportunite: opp(patch), bien: bienNotes, simulation: avecSim ? simNotes : null, manuel: casesOk, aujourdhui: JOUR }).items.find((i) => i.cle === "textes_rediges");
   assert.equal(item({}).ok, true);
   assert.equal(item({}).mode, "auto");
-  for (const patch of [{ titre: "" }, { titre: "  " }, { accroche: "" }, { accroche: null }, { description: "" }, { description: null }, { description: "TEST" }, { description: "test" }, { description: "Trop court" }]) {
+  for (const patch of [{ titre: "" }, { titre: "  " }, { accroche: "" }, { accroche: null }, { description: "" }, { description: null }, { description: "TEST" }, { description: "test" }, { description: "Trop bref" }]) {
     assert.equal(item(patch).ok, false, JSON.stringify(patch));
   }
   assert.equal(item({ description: "Bien décrit pour l'investisseur." }).ok, true);
@@ -212,7 +212,7 @@ test("3d. la validation fige : validateur, date, +30 jours, empreinte, checklist
   assert.equal(DUREE_VALIDITE_JOURS, 30);
   assert.equal(r.version.valide_jusquau, "2026-12-31");
   assert.equal(r.version.empreinte_source, empreinteSource(bien, simulation()));
-  assert.equal(r.version.checklist.length, 8);
+  assert.equal(r.version.checklist.length, 9);
   assert.ok(r.version.checklist.every((i) => i.ok === true));
   assert.deepEqual(r.version.donnees.source_champs, champsSource(bien, simulation()));
   const conf = r.version.checklist.find((i) => i.cle === "confidentialite");
