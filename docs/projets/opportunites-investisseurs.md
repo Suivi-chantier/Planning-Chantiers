@@ -178,7 +178,7 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
 | — | **Démonstration fin de phase 4 et confirmation de l'avis juridique** | à faire | arrêt | | |
 | 17 | Page `/o/:jeton`, fonction serveur de lecture, aperçu WhatsApp | à faire | **arrêt obligatoire (surface publique, droits)** | un appel anonyme ne renvoie que la version publique ; une page désactivée répond « introuvable » | |
 | 18 | Formulaire d'intérêt vers la table d'attente (anti-spam, consentement) | à faire | auto | | |
-| 19 | Tableau de bord commercial | à faire | auto | mêmes requêtes que les listes | |
+| 19 | Tableau de bord commercial | en ligne | auto | contrôle `verif-invest-opportunites-tableau-bord` (données fictives) : mêmes lignes que la liste, « — » pour une lecture en échec ; aucun SQL | #359 |
 | 20 | Analyses par consultant, canal, stratégie et période | à faire | auto | | |
 
 ## Journal des décisions
@@ -1435,3 +1435,36 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
 - **Fichiers.** `opportunites/compatibilite.mjs` (+ façade), `compatiblesSupabase.js`,
   `InvestisseursCompatibles.jsx`, `DetailOpportunite.jsx`, `interetsSupabase.js` (export de la
   lecture par pages), `journalMaj.js`, script et workflow.
+
+### Tâche 19 — 01/12/2026 — en ligne (#359)
+
+- **Ce qui change.** La page « Opportunités » a deux onglets : « Opportunités » (la liste) et « Tableau de
+  bord ». Le tableau de bord affiche douze chiffres, avec choix de la période (30 jours, 90 jours, année en
+  cours, depuis le début, 90 jours par défaut) : opportunités commercialisables, nouvelles opportunités,
+  supports générés (diffusables / brouillons), diffusions réelles, prospects générés, qualifiés, rendez-vous,
+  réservations, nouveaux clients, taux de conversion, chiffre d'affaires potentiel et réellement généré.
+  Survol d'un chiffre = son explication.
+- **Règles retenues (à valider par Matthieu).** (1) « Commercialisable » = statut en commercialisation ET
+  version validée non expirée. (2) Qualifiés, rendez-vous, réservations = intéressés ayant atteint AU MOINS
+  l'étape d'après leur statut actuel ; un « perdu » n'est dans aucune étape (l'historique des statuts n'est pas
+  conservé). (3) Nouveaux clients = intérêts « Converti ». (4) Taux = convertis ÷ intéressés de la période ;
+  sans intéressé : « — ». (5) Chiffre d'affaires potentiel = honoraires de la version validée des opportunités
+  en commercialisation ou réservées ; réel = opportunités converties. Ces deux montants et « commercialisables »
+  sont un état actuel, indépendant de la période (aucune date de conversion n'est enregistrée sur l'opportunité).
+  Une opportunité sans honoraires confirmés n'est pas comptée et le montant le signale ; si aucune n'en a :
+  « à confirmer ».
+- **Aucun faux zéro.** Une lecture en échec (opportunités, versions, intérêts, supports, diffusions) donne « — »
+  sur les chiffres concernés, avec un message ; seul un vrai zéro s'affiche 0.
+- **Même chiffre = même service.** Module pur `tableauBordOpportunites.mjs` ; les lignes viennent de la même
+  lecture que la liste (`listeSupabase.js`, extraite de `Opportunites.jsx`), les compteurs de supports et de
+  diffusions de `compteurs` (registre.mjs).
+- **Droits.** Aucun SQL, aucune policy, `src/access.js` inchangé : visible avec la page « opportunités » (admin
+  par auto-grant ; les autres rôles selon la configuration existante de cette page).
+- **Vérifié (sur GitHub, exemple issu des tests, données fictives).** Contrôle
+  `verif-invest-opportunites-tableau-bord` : périodes, douze indicateurs, honoraires, lectures en échec, pureté.
+  **Écran non essayé sur de vraies données.**
+- **Limites.** Les honoraires ne figurent que dans les versions validées ; la valeur « honoraires » reprend la
+  donnée de la version (0 saisi = « à confirmer » par la règle de la tâche 4b).
+- **Fichiers.** `tableauBordOpportunites.mjs` (+ façade), `tableauBordSupabase.js`, `listeSupabase.js`,
+  `TableauBordOpportunites.jsx`, `Opportunites.jsx`, `listeOpportunites.mjs` (honoraires, date de création,
+  validité), `journalMaj.js`, script et workflow.
