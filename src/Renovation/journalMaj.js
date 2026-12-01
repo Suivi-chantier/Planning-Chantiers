@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-01",
+    type: "nouveaute",
+    titre: "Invest : les investisseurs intéressés par une opportunité, sans doublon dans le CRM",
+    pages: [{ id: "opportunites", label: "Opportunités" }],
+    quoi: "Quand un investisseur se montre intéressé par une opportunité, on l'enregistre directement dans l'opportunité, et il est rattaché au CRM sans créer de doublon : si la personne est déjà connue (prospect ou client), l'application la retrouve.",
+    comment: "Dans le détail d'une opportunité, la section « Investisseurs intéressés » propose « Ajouter un intéressé » : nom, prénom, e-mail, téléphone, canal, diffusion liée, budget, financement et commentaire. Avant toute création, l'application cherche la personne dans les prospects et les clients (même e-mail, même téléphone écrit autrement, même nom et prénom) et la présente classée : « C'est cette personne » la rattache, « Nouvelle personne » crée un prospect (source = le canal, responsable = le consultant). Une personne ne peut être intéressée qu'une fois par opportunité. Le statut commercial (nouveau, qualifié, rendez-vous, dossier envoyé, réservé, converti, perdu) et la prochaine action se modifient dans la liste ; chaque ajout ou changement laisse une ligne dans l'historique du prospect ou du client. Le compteur « Intéressés » de la liste des opportunités affiche enfin le vrai nombre (« — » si la lecture échoue).",
+  },
+  {
+    date: "2026-12-01",
     type: "amelioration",
     titre: "Invest : les supports diffusables sont conservés en fichier",
     pages: [{ id: "opportunites", label: "Opportunités" }],

@@ -11,6 +11,7 @@ import ReglagesModeles from "./supports/ReglagesModeles.jsx";
 import { estAdmin } from "./transitions.js";
 import { photoPrincipaleAffichee } from "./photosOpportunite.js";
 import { urlsSignees } from "./photosSupabase.js";
+import { compterInteressesParOpportunite } from "./interetsSupabase.js";
 import {
   STATUTS, STRATEGIES, A_CONFIRMER, NON_DISPONIBLE, libelleStatut, libelleStrategie,
   ligneOpportunite, filtresVides, filtrerOpportunites, filtresActifs, trierOpportunites, villesDisponibles,
@@ -148,9 +149,10 @@ export default function Opportunites({ T, profil, onNavigate = null }) {
     const users = new Map((usersR.data || []).map((u) => [u.id, u]));
     // Photo principale de la sélection : liens signés (bucket privé), en un seul appel.
     const urlsSelection = await urlsSignees(supabase, liste.map((o) => photoPrincipaleAffichee(o.selection, versions.get(o.version_courante_id))?.chemin).filter(Boolean));
-    // Nombre d'intéressés : la table des intérêts n'existe pas encore (tâche 14) → null, affiché « — ».
+    // Nombre d'intéressés (tâche 14) : null si la lecture échoue → affiché « — », jamais un faux zéro.
+    const nbInteresses = await compterInteressesParOpportunite(supabase, liste.map((o) => o.id));
     setLignes(liste.map((o) => ligneOpportunite(o, {
-      bien: biens.get(o.bien_id), version: versions.get(o.version_courante_id), consultant: users.get(o.consultant_id), nbInteresses: null, urlsSelection,
+      bien: biens.get(o.bien_id), version: versions.get(o.version_courante_id), consultant: users.get(o.consultant_id), nbInteresses: nbInteresses ? nbInteresses.get(o.id) ?? 0 : null, urlsSelection,
     })));
     setConsultants([...new Set(liste.map((o) => o.consultant_id).filter(Boolean))].map((id) => ({ id, nom: users.get(id)?.nom || users.get(id)?.email || "Consultant" })));
   }, []);

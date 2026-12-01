@@ -170,9 +170,9 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
 | 12b | Décision de Matthieu du 30/11/2026 : fiches simplifiées (un bouton par usage : Fiche d'analyse, Fiche client, Commercialiser ce bien) et parcours guidé en six étapes dans l'opportunité | en ligne | auto | contrôle `verif-invest-opportunites-parcours` (données fictives) ; anciens boutons absents de la fiche bien ; aucun SQL | #347 |
 | 12 | Image 1080×1350 (variante A) et texte de publication | en ligne | auto | PNG de 1080×1350 exactement (essai de rendu hors dépôt dans Chrome, données fictives) ; contrôle `verif-invest-opportunites-image-texte` (20 contrôles, données fictives) | #348 |
 | 13 | Registre des supports générés et des diffusions | en ligne (SQL appliqué par Matthieu le 01/12/2026 : 2 tables, 2 policies restrictives et 2 permissives ; migration `20261130210000` enregistrée) | auto + arrêt droits | contrôle `verif-invest-opportunites-registre` (11 contrôles, données fictives) ; registre en ajout seul : régénérer n'écrase jamais une ligne | #351 |
-| 13b | Décision de Matthieu du 01/12/2026 : conserver aussi les fichiers des supports diffusables (PDF, PNG, texte) dans le bucket ; lien « Ouvrir le fichier figé » | en attente de Matthieu (SQL à appliquer : modification de la configuration du bucket) | auto + arrêt (configuration de stockage) | contrôle `verif-invest-opportunites-fichiers` (12 contrôles, données fictives) ; aucune policy modifiée | #352 |
-| — | **Démonstration fin de phase 3** | à faire | arrêt | | |
-| 14 | Table des intérêts et fonction de rapprochement commune (e-mail, téléphone, nom ; prospects et clients) | à faire | auto | deux intérêts saisis dans des formats différents ne créent qu'une fiche | |
+| 13b | Décision de Matthieu du 01/12/2026 : conserver aussi les fichiers des supports diffusables (PDF, PNG, texte) dans le bucket ; lien « Ouvrir le fichier figé » | en ligne (SQL appliqué par Matthieu le 01/12/2026, vérification OK ; migration `20261201100000` enregistrée) | auto + arrêt (configuration de stockage) | contrôle `verif-invest-opportunites-fichiers` (12 contrôles, données fictives) ; aucune policy modifiée | #352 |
+| — | **Démonstration fin de phase 3** | en ligne : Matthieu indique le 01/12/2026 « c'est ok pour le reste de mon côté » et demande de lancer la phase 4 | arrêt | | |
+| 14 | Table des intérêts et fonction de rapprochement commune (e-mail, téléphone, nom ; prospects et clients) ; section « Investisseurs intéressés » dans l'opportunité ; compteur de la liste | en attente de Matthieu (SQL à appliquer : nouvelles policies) | auto + arrêt droits | contrôle `verif-invest-opportunites-interets` (18 contrôles, données fictives) : deux saisies dans des formats différents ne créent qu'une fiche ; un seul des deux (prospect / client) ; unicité par opportunité | #353 |
 | 15 | Carte « Opportunités » dans les fiches prospect et client, prochaine action, historique | à faire | auto | | |
 | 16 | Recherche des investisseurs compatibles (budget, zone, objectif) | à faire | auto | | |
 | — | **Démonstration fin de phase 4 et confirmation de l'avis juridique** | à faire | arrêt | | |
@@ -520,6 +520,29 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
   échelle 2, A4) ; l'impression du navigateur reste proposée (texte net). (6) Le ménage
   des photos ne supprime jamais un chemin de `supports/`. (7) Un fichier déposé dont la
   ligne du registre serait ensuite refusée reste dans le bucket (jamais supprimé).
+
+- **01/12/2026 — Décisions de Matthieu (fin de phase 3).** Tâche 13b en ligne
+  (SQL appliqué par Matthieu le 01/12/2026, vérification OK, migration
+  `20261201100000` enregistrée). Démonstration de fin de phase 3 : Matthieu
+  indique « c'est ok pour le reste de mon côté » et demande de lancer la phase 4
+  (noté tel quel, sans affirmer de vérification détaillée de sa part).
+- **01/12/2026 — Tâche 14, décisions.** (1) Rapprochement : trois critères,
+  classés même e-mail (rang 1) > même téléphone (2) > même nom + prénom (3) ;
+  nom comparé sans casse, sans accents, ponctuation ramenée à un espace ; ordre
+  nom / prénom inversé toléré ; un nom seul n'est jamais un doublon. Comparaison
+  côté application (prospects non supprimés ET clients lus par pages de 1000) ;
+  une lecture en échec bloque la création au lieu de conclure « aucun doublon ».
+  (2) Un prospect déjà converti reste proposé comme candidat. (3) Historique CRM :
+  prospect → `invest_prospect_actions` (type « opportunité ») ; client →
+  `invest_notes` (la table de l'onglet Activité de la fiche client), type
+  « commentaire ». (4) « Nouvelle personne » : prospect avec nom, prénom, e-mail,
+  téléphone, source = libellé du canal, responsable = nom du consultant, budget
+  global et commentaire seulement s'ils sont saisis ; aucun autre champ. (5) Un
+  intérêt supprime avec le prospect ou le client (cascade, comme les actions du
+  prospect) ; l'opportunité, elle, reste protégée. (6) Canal « page » accepté par
+  la base (phase 5) mais non proposé à la saisie. (7) Compteur de la liste : lu en
+  une requête ; en cas d'échec il reste « — », jamais 0. (8) Pas de déclencheur
+  `updated_at` (aucune fonction ajoutée) : l'application l'écrit.
 
 ## Comptes rendus
 
@@ -1289,3 +1312,39 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
 - **Fichiers.** `supports/fichiersSupports.mjs` (+ façade), `supports/pdfSupport.js`,
   `fichiersSupabase.js`, `registre.mjs`, `photosOpportunite.mjs`, `EditeurSupports.jsx`,
   `DiffusionsOpportunite.jsx`, `journalMaj.js`, migration, retour arrière, script et workflow.
+
+### Tâche 14 — 01/12/2026 — en attente de Matthieu (#353, contrôles verts, non fusionnée, SQL à appliquer)
+
+- **Ce qui change.** (1) Dans le détail d'une opportunité, section « Investisseurs
+  intéressés » : « Ajouter un intéressé » (nom, prénom, e-mail, téléphone, canal,
+  diffusion liée parmi les diffusions déclarées, budget, financement, commentaire).
+  Avant toute création, l'application cherche la personne dans les prospects et les
+  clients et propose « C'est cette personne » (rattache) ou « Nouvelle personne »
+  (crée un prospect). (2) Liste des intéressés : statut commercial et prochaine
+  action modifiables ; chaque ajout ou changement écrit une ligne dans l'historique
+  du prospect (actions) ou du client (notes). (3) Le compteur « Intéressés » de la
+  liste des opportunités affiche le vrai nombre (« — » si la lecture échoue).
+  Tant que le SQL n'est pas appliqué, la section affiche « Liste illisible » et le
+  compteur reste « — ».
+- **Droits / SQL (arrêt obligatoire : nouvelles policies).**
+  `supabase/migrations/20261201150000_invest_opportunite_interets.sql` crée la table
+  `invest_opportunite_interets` (prospect OU client, un seul intérêt par personne et
+  par opportunité), réservée aux collaborateurs ayant le droit « opportunités » ;
+  retour arrière `sql/202611_invest_opportunite_interets_rollback.sql`. Aucune
+  fonction, aucun SECURITY DEFINER. `src/access.js` inchangé.
+- **Vérifié (sur GitHub, exemple issu des tests, données fictives).** Contrôle
+  `verif-invest-opportunites-interets` : table, policies (1 restrictive + 1
+  permissive), contrainte « un seul des deux », unicité, canaux, financements,
+  statuts, retour arrière ; doublons (téléphone écrit de cinq façons, e-mail avec
+  une autre casse, prospect et client), classement, nom sans accents ; parcours avec
+  accès base simulé (rattachement sans création, nouvelle personne, historique,
+  statut). **Écrans non essayés sur de vraies données.**
+- **Limites.** Le champ « source » du prospect créé reprend le libellé du canal
+  (« WhatsApp », « Groupe / communauté »…) : seuls « LinkedIn » et « Autre » figurent
+  dans la liste déroulante actuelle de la fiche prospect, les autres libellés ne
+  s'y afficheront peut-être pas tels quels. Pas de fusion automatique de fiches
+  déjà en double dans le CRM.
+- **Fichiers.** `crm/rapprochement.mjs`, `opportunites/interets.mjs` (+ façade),
+  `interetsSupabase.js`, `InteressesOpportunite.jsx`, `DetailOpportunite.jsx`,
+  `Opportunites.jsx`, `listeOpportunites.mjs` (commentaire), `journalMaj.js`,
+  migration, retour arrière, script et workflow.
