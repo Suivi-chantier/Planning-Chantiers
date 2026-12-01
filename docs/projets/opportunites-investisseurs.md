@@ -169,7 +169,7 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
 | 11 | Fiche une page et mémorandum (impression A4, variante C) | en ligne | auto | mémorandum de 4 à 6 pages ; aucune clé interdite ; filigrane brouillon ; règles de diffusabilité (contrôle `verif-invest-opportunites-memorandum`, 28 contrôles, données fictives) | #345 |
 | 12b | Décision de Matthieu du 30/11/2026 : fiches simplifiées (un bouton par usage : Fiche d'analyse, Fiche client, Commercialiser ce bien) et parcours guidé en six étapes dans l'opportunité | en ligne | auto | contrôle `verif-invest-opportunites-parcours` (données fictives) ; anciens boutons absents de la fiche bien ; aucun SQL | #347 |
 | 12 | Image 1080×1350 (variante A) et texte de publication | en ligne | auto | PNG de 1080×1350 exactement (essai de rendu hors dépôt dans Chrome, données fictives) ; contrôle `verif-invest-opportunites-image-texte` (20 contrôles, données fictives) | #348 |
-| 13 | Registre des supports générés et des diffusions | en attente de Matthieu (SQL à appliquer : nouvelles policies) | auto + arrêt droits | contrôle `verif-invest-opportunites-registre` (11 contrôles, données fictives) ; registre en ajout seul : régénérer n'écrase jamais une ligne | à renseigner |
+| 13 | Registre des supports générés et des diffusions | en attente de Matthieu (SQL à appliquer : nouvelles policies) | auto + arrêt droits | contrôle `verif-invest-opportunites-registre` (11 contrôles, données fictives) ; registre en ajout seul : régénérer n'écrase jamais une ligne | #351 |
 | — | **Démonstration fin de phase 3** | à faire | arrêt | | |
 | 14 | Table des intérêts et fonction de rapprochement commune (e-mail, téléphone, nom ; prospects et clients) | à faire | auto | deux intérêts saisis dans des formats différents ne créent qu'une fiche | |
 | 15 | Carte « Opportunités » dans les fiches prospect et client, prochaine action, historique | à faire | auto | | |
@@ -1230,7 +1230,7 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
   et verrou, `journalMaj.js`, script et workflow ; contrôles des tâches 10 et 11
   adaptés.
 
-### Tâche 13 — 01/12/2026 — en attente de Matthieu (SQL à appliquer)
+### Tâche 13 — 01/12/2026 — en attente de Matthieu (#351, contrôles verts, non fusionnée)
 
 - **Ce qui change.** (1) Chaque téléchargement PDF ou PNG et chaque copie de texte
   depuis « Préparer les supports » ajoute une ligne au registre des supports
