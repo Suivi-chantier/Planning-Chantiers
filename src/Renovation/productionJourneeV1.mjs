@@ -19,7 +19,10 @@
 // Module PUR : aucune dépendance Supabase, aucune horloge, aucun effet de bord.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { indexerRelevesV3, releveAuPlusTardV3 } from "./bilanPeriodeV3.mjs";
+import {
+  indexerRelevesV3, releveAuPlusTardV3, productionEntreRelevesV3, semaineIsoV3, periodeSemaineV3, bornesComparaisonV3, ajouterJoursV3,
+} from "./bilanPeriodeV3.mjs";
+import { chantiersEnCoursBilanV1 } from "./bilanSemaineChiffresV1.mjs";
 
 const str = v => (v == null ? "" : String(v).trim());
 const num = v => {
@@ -39,6 +42,12 @@ export const EXPLICATION_PRODUCTION_JOUR =
   + "lue dans le relevé du soir — le même chiffre que la « production » du Bilan. Il compte tout l'avancement du jour "
   + "sur le chantier : celui des comptes rendus validés et les corrections faites au Phasage pour ce jour. "
   + "Les travaux hors devis ou sans prix n'en rapportent pas.";
+
+export const EXPLICATION_PRODUCTION_SEMAINE =
+  "Argent produit dans la semaine, tous chantiers en cours : même calcul et mêmes dates que la « Production de la période » "
+  + "du Bilan semaine (du relevé de fin de la semaine précédente au relevé du vendredi, ou du week-end s'il a été travaillé). "
+  + "Semaine en cours : jusqu'au jour affiché. Un Bilan déjà exporté reste figé : une correction faite après l'export "
+  + "apparaît ici, et dans la ligne « Rectifications » du Bilan suivant.";
 
 const TEXTES_INCONNU = Object.freeze({
   pas_de_releve: "relevé pas encore calculé",
@@ -119,4 +128,65 @@ export function decalerJourProductionV1(iso, n) {
   const dt = new Date(`${jour(iso)}T00:00:00Z`);
   dt.setUTCDate(dt.getUTCDate() + n);
   return dt.toISOString().slice(0, 10);
+}
+
+// ── Total de la semaine (demande de François du 01/12/2026) ─────────────────
+// MÊME CHIFFRE QUE LE BILAN SEMAINE : mêmes bornes (bornesComparaisonV3 :
+// départ = fin de la semaine précédente, fin = vendredi, ou le week-end s'il
+// a été travaillé), mêmes chantiers (en cours, hors DÉPOT), même calcul par
+// chantier (productionEntreRelevesV3). Semaine en cours : la fin est le jour
+// affiché, le total est « à ce jour ».
+
+/** Bornes de la semaine du jour affiché, à partir des jours travaillés du week-end. */
+export function bornesSemaineProductionV1(date, joursTravailles = []) {
+  const d = jour(date);
+  const weekId = semaineIsoV3(d);
+  const periode = weekId ? periodeSemaineV3(weekId) : null;
+  if (!periode) return null;
+  const bornes = bornesComparaisonV3(periode, joursTravailles);
+  const complete = d >= bornes.dateFin;
+  return { weekId, periode, bornes, dateFin: complete ? bornes.dateFin : d, complete };
+}
+
+/** Jours dont un pointage change les bornes de la semaine (samedi / dimanche avant et après). */
+export function joursWeekEndSemaineV1(date) {
+  const b = bornesSemaineProductionV1(date);
+  if (!b) return [];
+  const lundi = b.periode.debut;
+  return [ajouterJoursV3(lundi, -2), ajouterJoursV3(lundi, -1), ajouterJoursV3(lundi, 5), ajouterJoursV3(lundi, 6)];
+}
+
+/**
+ * @param {object} args
+ * @param {string} args.date             jour affiché
+ * @param {Array}  args.releves          relevés { chantier_id, date_releve, avancement, production_cumulee }
+ * @param {Array}  args.chantiers        chantiers de l'application
+ * @param {string[]} [args.joursTravailles] jours du week-end avec au moins une heure pointée
+ */
+export function productionSemaineV1({ date, releves = [], chantiers = [], joursTravailles = [] } = {}) {
+  const b = bornesSemaineProductionV1(date, joursTravailles);
+  if (!b) return null;
+  const idx = indexerRelevesV3(releves);
+  const parChantier = {};
+  let totalConnu = 0, nbChantiers = 0, nbInconnus = 0;
+  for (const c of chantiersEnCoursBilanV1(chantiers)) {
+    const id = str(c.id);
+    const liste = idx.get(id) || [];
+    // Chantier qui a bougé dans la semaine : un relevé écrit entre le départ et la fin.
+    if (!liste.some(l => jour(l.date_releve) > b.bornes.dateDepart && jour(l.date_releve) <= b.dateFin)) continue;
+    const montant = productionEntreRelevesV3(releveAuPlusTardV3(liste, b.dateFin), releveAuPlusTardV3(liste, b.bornes.dateDepart));
+    nbChantiers += 1;
+    parChantier[id] = { chantierId: id, nom: str(c.nom), montant };
+    if (montant == null) nbInconnus += 1; else totalConnu = round2(totalConnu + montant);
+  }
+  const n = Number(/W(\d+)/.exec(b.weekId)?.[1]);
+  const jj = iso => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+  return {
+    weekId: b.weekId, numero: n, debut: b.periode.debut, dateDepart: b.bornes.dateDepart, dateFin: b.dateFin, complete: b.complete,
+    parChantier, nbChantiers, nbInconnus, totalConnu,
+    total: nbInconnus === 0 ? totalConnu : null,
+    texteBornes: b.complete ? `semaine complète, même chiffre que le Bilan semaine`
+      : `du lundi ${jj(b.periode.debut)} au ${jj(b.dateFin)} inclus · semaine en cours`,
+    texteInconnus: nbInconnus > 0 ? `${nbInconnus} chantier${nbInconnus > 1 ? "s" : ""} sans relevé exploitable (hors total)` : "",
+  };
 }
