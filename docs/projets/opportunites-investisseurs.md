@@ -169,7 +169,8 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
 | 11 | Fiche une page et mémorandum (impression A4, variante C) | en ligne | auto | mémorandum de 4 à 6 pages ; aucune clé interdite ; filigrane brouillon ; règles de diffusabilité (contrôle `verif-invest-opportunites-memorandum`, 28 contrôles, données fictives) | #345 |
 | 12b | Décision de Matthieu du 30/11/2026 : fiches simplifiées (un bouton par usage : Fiche d'analyse, Fiche client, Commercialiser ce bien) et parcours guidé en six étapes dans l'opportunité | en ligne | auto | contrôle `verif-invest-opportunites-parcours` (données fictives) ; anciens boutons absents de la fiche bien ; aucun SQL | #347 |
 | 12 | Image 1080×1350 (variante A) et texte de publication | en ligne | auto | PNG de 1080×1350 exactement (essai de rendu hors dépôt dans Chrome, données fictives) ; contrôle `verif-invest-opportunites-image-texte` (20 contrôles, données fictives) | #348 |
-| 13 | Registre des supports générés et des diffusions | en attente de Matthieu (SQL à appliquer : nouvelles policies) | auto + arrêt droits | contrôle `verif-invest-opportunites-registre` (11 contrôles, données fictives) ; registre en ajout seul : régénérer n'écrase jamais une ligne | #351 |
+| 13 | Registre des supports générés et des diffusions | en ligne (SQL appliqué par Matthieu le 01/12/2026 : 2 tables, 2 policies restrictives et 2 permissives ; migration `20261130210000` enregistrée) | auto + arrêt droits | contrôle `verif-invest-opportunites-registre` (11 contrôles, données fictives) ; registre en ajout seul : régénérer n'écrase jamais une ligne | #351 |
+| 13b | Décision de Matthieu du 01/12/2026 : conserver aussi les fichiers des supports diffusables (PDF, PNG, texte) dans le bucket ; lien « Ouvrir le fichier figé » | en attente de Matthieu (SQL à appliquer : modification de la configuration du bucket) | auto + arrêt (configuration de stockage) | contrôle `verif-invest-opportunites-fichiers` (12 contrôles, données fictives) ; aucune policy modifiée | #352 |
 | — | **Démonstration fin de phase 3** | à faire | arrêt | | |
 | 14 | Table des intérêts et fonction de rapprochement commune (e-mail, téléphone, nom ; prospects et clients) | à faire | auto | deux intérêts saisis dans des formats différents ne créent qu'une fiche | |
 | 15 | Carte « Opportunités » dans les fiches prospect et client, prochaine action, historique | à faire | auto | | |
@@ -503,6 +504,22 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
   première diffusion d'une opportunité validée propose le passage « en
   commercialisation » par la transition existante, avec ses règles. (5) Une
   diffusion déclarée écrit aussi un événement « diffusion » au journal.
+
+- **01/12/2026 — Décision de Matthieu (tâche 13b).** Conserver aussi les FICHIERS des
+  supports diffusables (« ne prenons pas le risque »). Elle remplace la limite notée
+  à la tâche 13 (décision 2 : fichier non conservé).
+- **01/12/2026 — Tâche 13b, décisions.** (1) Bucket : 5 Mo → 15 Mo (limite unique
+  pour tout le bucket, les photos restent redimensionnées côté application) ; types
+  JPEG + PNG + PDF + texte ; aucune policy modifiée ; garde-fou si la configuration
+  actuelle n'est pas celle attendue. (2) Chemin
+  `{opportunite_id}/supports/{support_id}.{pdf|png|txt}` ; l'identifiant du support est
+  choisi avant l'insertion, car le registre est en ajout seul (pas de mise à jour du
+  chemin après coup). (3) Ordre : fabriquer, déposer, puis insérer la ligne ; si le
+  dépôt échoue, la ligne est quand même enregistrée, `chemin` nul, avec avertissement.
+  (4) Brouillon : jamais de fichier. (5) PDF conservé = image fidèle du rendu (html2pdf.js,
+  échelle 2, A4) ; l'impression du navigateur reste proposée (texte net). (6) Le ménage
+  des photos ne supprime jamais un chemin de `supports/`. (7) Un fichier déposé dont la
+  ligne du registre serait ensuite refusée reste dans le bucket (jamais supprimé).
 
 ## Comptes rendus
 
@@ -1253,3 +1270,22 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
 - **Fichiers.** `registre.mjs` (+ façade), `registreSupabase.js`,
   `DiffusionsOpportunite.jsx`, `DetailOpportunite.jsx`, `EditeurSupports.jsx`,
   `journalMaj.js`, migration, retour arrière, script et workflow.
+
+### Tâche 13b — 01/12/2026 — en attente de Matthieu (SQL à appliquer, non fusionnée)
+
+- **Ce qui change.** Un support diffusable (PDF, image, texte) est conservé en fichier
+  figé, en plus de sa ligne au registre. Un brouillon n'a jamais de fichier. Dans la
+  section « Diffusions », chaque support diffusable avec fichier a « Ouvrir le fichier
+  figé » ; sans fichier, la ligne le dit (« trace seule »).
+- **SQL (arrêt : configuration de stockage existante).**
+  `supabase/migrations/20261201100000_invest_opportunites_bucket_fichiers.sql`, retour
+  arrière `sql/202611_invest_opportunites_bucket_fichiers_rollback.sql`. Avant : 5 Mo,
+  JPEG seul. Après : 15 Mo, JPEG + PNG + PDF + texte. Aucune policy touchée.
+- **Vérifié (sur GitHub, exemple issu des tests, données fictives).** Contrôle
+  `verif-invest-opportunites-fichiers` : chemin, ordre dépôt puis insertion, brouillon
+  sans fichier, échec de dépôt, ménage des photos qui épargne `supports/`, avant / après du
+  bucket. **Non essayé dans un navigateur** : le rendu réel du PDF (pagination) et le dépôt
+  réel dans le stockage ne le seront qu'après application du SQL.
+- **Fichiers.** `supports/fichiersSupports.mjs` (+ façade), `supports/pdfSupport.js`,
+  `fichiersSupabase.js`, `registre.mjs`, `photosOpportunite.mjs`, `EditeurSupports.jsx`,
+  `DiffusionsOpportunite.jsx`, `journalMaj.js`, migration, retour arrière, script et workflow.

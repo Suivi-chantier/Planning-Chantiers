@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-01",
     type: "amelioration",
+    titre: "Invest : les supports diffusables sont conservés en fichier",
+    pages: [{ id: "opportunites", label: "Opportunités" }],
+    quoi: "Ce qui a été diffusé à des investisseurs peut maintenant être retrouvé tel quel : le fichier exact (PDF, image ou texte) est gardé avec la trace de sa génération. Un support diffusable n'est plus seulement une ligne dans le registre.",
+    comment: "Dans « Préparer les supports », quand le support est diffusable, « Télécharger en PDF », « Télécharger l'image (PNG) » et « Copier » conservent aussi un fichier. Le PDF conservé est une image fidèle du rendu ; l'impression du navigateur reste proposée pour la meilleure netteté. Si le fichier ne peut pas être conservé, la trace est quand même enregistrée et un avertissement s'affiche. Un brouillon n'a jamais de fichier. Dans la section « Diffusions » du détail de l'opportunité, « Ouvrir le fichier figé » rouvre le fichier. Un fichier figé n'est jamais supprimé.",
+  },
+  {
+    date: "2026-12-01",
+    type: "amelioration",
     titre: "Validation fin de journée : l'argent produit dans la semaine",
     pages: [{ id: "validation", label: "Validation fin de journée" }],
     quoi: "À côté de l'argent produit dans la journée, une case donne le total de la semaine, tous chantiers en cours. C'est exactement la « Production de la période » du Bilan semaine.",
