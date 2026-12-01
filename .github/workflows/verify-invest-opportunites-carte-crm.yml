@@ -1,0 +1,34 @@
+name: Verify Invest Opportunités T15 (carte Opportunités des fiches prospect et client, rattachement à la conversion)
+
+on:
+  pull_request:
+    paths:
+      - 'supabase/migrations/20261130150000_invest_opportunites.sql'
+      - 'supabase/migrations/20261130210000_invest_opportunites_registre.sql'
+      - 'supabase/migrations/20261201150000_invest_opportunite_interets.sql'
+      - 'sql/202611_invest_schema_origine_description.sql'
+      - 'src/Invest/opportunites/**'
+      - 'src/Invest/Prospection.jsx'
+      - 'src/Invest/CRM.jsx'
+      - 'src/Invest/PageInvest.jsx'
+      - 'src/Invest/crm/FicheClientV2.jsx'
+      - 'src/Invest/crm/CrmV2.jsx'
+      - 'scripts/lib/banc-invest.mjs'
+      - 'scripts/verif-invest-opportunites-carte-crm.mjs'
+      - '.github/workflows/verify-invest-opportunites-carte-crm.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: PostgreSQL embarqué (PGlite, sans modifier package.json)
+        run: npm install --no-save --no-package-lock @electric-sql/pglite@0.5.8
+      - name: Carte Opportunités — rattachement, doublons, proposition, historique (données fictives)
+        run: node scripts/verif-invest-opportunites-carte-crm.mjs

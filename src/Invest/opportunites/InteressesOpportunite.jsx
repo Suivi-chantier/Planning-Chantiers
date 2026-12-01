@@ -140,7 +140,10 @@ export default function InteressesOpportunite({ T, opp, profil, nomDe, rafraichi
   );
 }
 
-function LigneInteret({ T, i, nom, type, nomDe, occupe, champ, modifier }) {
+// `titre` (facultatif) remplace « nom · type » : la carte des fiches prospect et
+// client (tâche 15) y met la référence de l'opportunité, la logique d'édition
+// (statut, prochaine action, historique) restant la même.
+export function LigneInteret({ T, i, nom, type, titre = null, nomDe, occupe, champ, modifier }) {
   const [action, setAction] = useState(i.prochaine_action || "");
   const [quand, setQuand] = useState(i.date_prochaine_action ? String(i.date_prochaine_action).slice(0, 10) : "");
   useEffect(() => { setAction(i.prochaine_action || ""); setQuand(i.date_prochaine_action ? String(i.date_prochaine_action).slice(0, 10) : ""); }, [i.prochaine_action, i.date_prochaine_action]);
@@ -148,9 +151,9 @@ function LigneInteret({ T, i, nom, type, nomDe, occupe, champ, modifier }) {
   return (
     <div style={{ padding: "8px 0", borderBottom: `1px solid ${T.border}`, fontSize: 12.5 }}>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
-        <span style={{ color: T.text }}><b>{nom}</b> · {type === "client" ? "client" : "prospect"} · {LIBELLES_CANAUX_INTERET[i.canal] || i.canal} · {dateFr(i.date_interet)}
+        <span style={{ color: T.text }}>{titre || <><b>{nom}</b> · {type === "client" ? "client" : "prospect"}</>} · {LIBELLES_CANAUX_INTERET[i.canal] || i.canal} · {dateFr(i.date_interet)}
           {i.budget != null ? ` · budget ${new Intl.NumberFormat("fr-FR").format(i.budget)} €` : ""}{i.financement ? ` · ${LIBELLES_FINANCEMENTS[i.financement]}` : ""}
-          {i.consultant_id ? ` · ${nomDe(i.consultant_id)}` : ""}</span>
+          {i.consultant_id && nomDe(i.consultant_id) ? ` · ${nomDe(i.consultant_id)}` : ""}</span>
         <select className="inv-inp" aria-label="Statut commercial" style={{ ...champ, width: "auto" }} disabled={occupe} value={i.statut_commercial} onChange={(e) => modifier(i, { statut_commercial: e.target.value })}>
           {STATUTS_COMMERCIAUX.map((s) => <option key={s} value={s}>{LIBELLES_STATUTS_COMMERCIAUX[s]}</option>)}
         </select>

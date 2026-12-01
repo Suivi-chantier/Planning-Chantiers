@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-01",
     type: "nouveaute",
+    titre: "Invest : la carte « Opportunités » dans les fiches prospect et client",
+    pages: [{ id: "prospection", label: "Prospection" }, { id: "crm", label: "CRM" }],
+    quoi: "Depuis la fiche d'un prospect ou d'un client, on voit à quelles opportunités la personne s'intéresse, on suit où elle en est, et on peut lui proposer une opportunité en commercialisation. À la conversion d'un prospect en client, ses intérêts suivent le client.",
+    comment: "Dans la fiche prospect (Prospection) et dans la Vue d'ensemble de la fiche client (CRM), la carte « Opportunités » liste chaque intérêt : référence, ville, stratégie, statut commercial et prochaine action, avec un lien vers l'opportunité. Le statut et la prochaine action se modifient directement, avec la même trace dans l'historique que depuis l'opportunité. « Proposer une opportunité » propose les opportunités en commercialisation que la personne n'a pas encore ; la proposition est enregistrée avec le canal « Autre » et laisse une ligne dans l'historique. Quand un prospect est converti en client, ses intérêts sont rattachés au client. Si le client était déjà intéressé par la même opportunité, son intérêt est conservé, celui du prospect est retiré et la fiche client le mentionne dans son historique. La carte n'apparaît que pour les personnes ayant accès à la page Opportunités.",
+  },
+  {
+    date: "2026-12-01",
+    type: "nouveaute",
     titre: "Invest : les investisseurs intéressés par une opportunité, sans doublon dans le CRM",
     pages: [{ id: "opportunites", label: "Opportunités" }],
     quoi: "Quand un investisseur se montre intéressé par une opportunité, on l'enregistre directement dans l'opportunité, et il est rattaché au CRM sans créer de doublon : si la personne est déjà connue (prospect ou client), l'application la retrouve.",
