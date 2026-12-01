@@ -1,0 +1,23 @@
+name: Verify Invest Opportunités T20 (analyses)
+
+on:
+  pull_request:
+    paths:
+      - 'src/Invest/opportunites/**'
+      - 'src/Renovation/journalMaj.js'
+      - 'scripts/verif-invest-opportunites-analyses.mjs'
+      - '.github/workflows/verify-invest-opportunites-analyses.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Analyses — consultant, opportunité, stratégie, canal, période, « non disponible », barres (données fictives)
+        run: node scripts/verif-invest-opportunites-analyses.mjs

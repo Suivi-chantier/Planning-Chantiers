@@ -4,6 +4,7 @@
 import React, { useEffect, useMemo, useState, useCallback } from "react";
 import { KPICard } from "../_shared";
 import { Carte, Discret, Vide } from "../crm/ui";
+import AnalysesOpportunites from "./AnalysesOpportunites.jsx";
 import { chargerSourcesTableauBord } from "./tableauBordSupabase.js";
 import { PERIODES, PERIODE_PAR_DEFAUT, calculerTableauBord, texteIndicateur } from "./tableauBordOpportunites.js";
 
@@ -66,6 +67,8 @@ export default function TableauBordOpportunites({ T }) {
           </div>
         </section>
       ))}
+
+      <AnalysesOpportunites T={T} sources={sources} periode={periode} aujourdhui={aujourdhui} />
 
       <Carte T={T}>
         <Discret T={T}>

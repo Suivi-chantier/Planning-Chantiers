@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-01",
+    type: "nouveaute",
+    titre: "Invest : les analyses des opportunités",
+    pages: [{ id: "opportunites", label: "Opportunités" }],
+    quoi: "Sous les chiffres du tableau de bord des opportunités, on peut maintenant voir où ça marche : par consultant, par opportunité, par stratégie, par canal de diffusion et mois par mois.",
+    comment: "Dans l'onglet « Tableau de bord » de la page Opportunités, la zone « Analyses » propose cinq découpages. Chacun affiche un tableau (un clic sur un titre de colonne trie, un second clic inverse l'ordre) et des barres simples pour la colonne choisie. Les colonnes sont les mêmes chiffres que le tableau de bord : supports, diffusions, intéressés, qualifiés, rendez-vous, réservations, convertis, taux de conversion et chiffre d'affaires potentiel ou réel. La période choisie en haut s'applique aussi aux analyses. Quand une donnée n'existe pas pour un découpage, la case dit « non disponible » (par exemple les diffusions de la page individuelle, ou le rapport intéressés par diffusion d'un canal sans diffusion) ; quand elle n'a pas pu être lue, elle affiche « — » ; ce n'est jamais un zéro. Les intéressés, supports et diffusions sont rattachés au consultant de l'opportunité. Le chiffre d'affaires n'est pas ventilé par mois ni par canal.",
+  },
+  {
+    date: "2026-12-01",
     type: "correctif",
     titre: "Comptes rendus « non envoyés » : un seul compte rendu par ouvrier et par jour",
     pages: [{ id: "validation", label: "Validation fin de journée" }],
