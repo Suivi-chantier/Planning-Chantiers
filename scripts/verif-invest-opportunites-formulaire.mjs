@@ -550,7 +550,7 @@ test("26. règles pures : traitement, compteur (null = « — », jamais un faux
 test("27. branchements : page publique (formulaire, deux boutons, piège caché, consentement), détail, compteur de la liste, journal, workflow, aucune notification vers l'extérieur", () => {
   const page = lire("src/PagePublique/PageOpportunitePublique.jsx");
   const imports = [...page.matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(imports, ["react"], "la page publique n'importe que React");
+  assert.deepEqual(imports, ["react", "../Invest/logoGroupe.js"], "la page publique n'importe que React et le module pur du logo (ni base ni bureau)");
   for (const t of ["/api/opportunite-publique?formulaire=1", "Je suis intéressé", "Recevoir le dossier complet", "Prendre rendez-vous", "site_web", "pp-piege", 'type="checkbox"', "acces.consentement"]) assert.ok(page.includes(t), t);
   assert.ok(/setFormulaire\("dossier"\)/.test(page) && /setFormulaire\("rendez_vous"\)/.test(page), "les deux boutons ouvrent le formulaire");
   assert.ok(!/consentement\s*:\s*true/.test(page.replace(/\/\/.*$/gm, "")), "la case n'est jamais cochée d'office");

@@ -379,7 +379,7 @@ test("6. main.jsx et vite.config.js : /o/:jeton est une page à part, sans servi
 test("6b. la page publique : n'importe ni la base ni le bureau, n'appelle que la route serveur ; boutons dossier et rendez-vous ; mention", () => {
   const src = lire("src/PagePublique/PageOpportunitePublique.jsx");
   const imports = [...src.matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(imports, ["react"]);
+  assert.deepEqual(imports, ["react", "../Invest/logoGroupe.js"], "React et le module pur du logo, rien d'autre");
   assert.ok(src.includes("/api/opportunite-publique?jeton="));
   assert.ok(src.includes("Recevoir le dossier complet") && src.includes("Prendre rendez-vous"));
   assert.ok(src.includes("mailto:") && src.includes("tel:"));
