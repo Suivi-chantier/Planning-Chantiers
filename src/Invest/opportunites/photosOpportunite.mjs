@@ -217,5 +217,6 @@ export const cheminsProteges = (versions) => new Set(
  */
 export const cheminsASupprimer = (avant, apres, versions) => {
   const proteges = cheminsProteges(versions);
-  return cheminsRetires(avant, apres).filter((c) => !proteges.has(c));
+  // Les fichiers figés des supports (`{opportunite}/supports/…`, tâche 13b) ne sont jamais supprimés.
+  return cheminsRetires(avant, apres).filter((c) => !proteges.has(c) && !/\/supports\//.test(c));
 };

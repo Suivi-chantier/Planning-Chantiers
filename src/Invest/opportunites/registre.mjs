@@ -5,12 +5,11 @@
 // Module PUR : aucun accès Supabase, aucune horloge, aucun effet de bord. Les
 // données arrivent en paramètre. Façade front : `registre.js`.
 //
-// Limite connue : le fichier lui-même n'est pas copié dans le stockage. Le PDF
-// sort par la fenêtre d'impression du navigateur (aucun fichier à récupérer),
-// le texte est copié dans le presse-papiers, et le bucket `invest-opportunites`
-// n'accepte que du JPEG : y déposer un PNG demanderait de modifier ses règles
-// (arrêt obligatoire). `chemin` reste donc null ; le registre garde la trace
-// (opportunité, version, type, variante, diffusable, auteur, date).
+// Fichiers (tâche 13b) : un support DIFFUSABLE est conservé en fichier dans le
+// bucket `invest-opportunites` (voir fichiersSupports.mjs) ; `chemin` porte alors
+// son emplacement. Un brouillon n'a jamais de fichier : `chemin` reste null. Le
+// registre étant en ajout seul, la ligne est insérée APRÈS le dépôt du fichier,
+// avec son chemin (l'identifiant est donc choisi avant l'insertion).
 
 export const TYPES_SUPPORT = Object.freeze(["fiche", "image", "memorandum", "texte"]);
 export const LIBELLES_TYPES = Object.freeze({ fiche: "Fiche", image: "Image de diffusion", memorandum: "Mémorandum", texte: "Texte de publication" });
@@ -22,13 +21,17 @@ export const STATUTS_DIFFUSION_POSSIBLE = Object.freeze(["validee", "en_commerci
 const plein = (s) => typeof s === "string" && s.trim() !== "";
 
 /** Ligne à enregistrer pour un support généré. Un brouillon est toujours diffusable = false. */
-export function ligneSupport({ opportunite, version, type, variante, diffusable, auteurId }) {
+export function ligneSupport({ opportunite, version, type, variante, diffusable, auteurId, id = null, chemin = null }) {
   if (!opportunite?.id || !version?.id) return { ok: false, raison: "Opportunité ou version manquante." };
   if (!TYPES_SUPPORT.includes(type)) return { ok: false, raison: "Type de support inconnu." };
   if (!plein(variante)) return { ok: false, raison: "Variante manquante." };
   return {
     ok: true,
-    ligne: { opportunite_id: opportunite.id, version_id: version.id, type, variante: variante.trim(), diffusable: diffusable === true, chemin: null, genere_par: auteurId || null },
+    ligne: {
+      ...(id ? { id } : {}), opportunite_id: opportunite.id, version_id: version.id, type, variante: variante.trim(), diffusable: diffusable === true,
+      chemin: diffusable === true && plein(chemin) ? chemin : null, // jamais de fichier pour un brouillon
+      genere_par: auteurId || null,
+    },
   };
 }
 

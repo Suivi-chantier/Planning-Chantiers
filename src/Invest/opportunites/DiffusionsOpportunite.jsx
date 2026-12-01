@@ -10,6 +10,7 @@ import {
   CANAUX, LIBELLES_CANAUX, LIBELLES_TYPES, compteurs, diffusionsChronologiques, supportsDiffusables, peutDiffuser, ligneDiffusion, proposerCommercialisation,
 } from "./registre.js";
 import { chargerRegistre, enregistrerDiffusion } from "./registreSupabase.js";
+import { urlFichierFige } from "./fichiersSupabase.js";
 
 const ROUGE = "#dc2626", VERT = "#16a34a";
 const dateFr = (iso) => (iso ? String(iso).slice(0, 10).split("-").reverse().join("/") : "—");
@@ -33,6 +34,18 @@ export default function DiffusionsOpportunite({ T, opp, courante, utilisateur, n
   const lib = (id) => { const s = reg.supports.find((x) => x.id === id); return s ? `${LIBELLES_TYPES[s.type] || s.type} (${s.variante}), généré le ${dateFr(s.genere_le)}` : "—"; };
   const champ = { width: "100%", padding: "8px 10px", borderRadius: 8, border: `1px solid ${T.border}`, background: T.input, color: T.text, fontSize: 13, boxSizing: "border-box" };
   const lab = { fontSize: 11, fontWeight: 700, color: T.textMuted, display: "block", marginBottom: 4 };
+
+  // Fichier figé : lien signé demandé au clic (il expire), fenêtre ouverte tout de suite pour ne pas être bloquée.
+  const ouvrirFichier = async (chemin) => {
+    const win = window.open("", "_blank");
+    const url = await urlFichierFige(supabase, chemin);
+    if (!url) { if (win) win.close(); setInfo("Le fichier figé n'a pas pu être ouvert (lien non obtenu)."); return; }
+    if (win) win.location.href = url; else window.location.href = url;
+  };
+  const lienFichier = (s) => (s?.diffusable && s.chemin
+    ? <button type="button" className="inv-btn inv-btn-out inv-btn-sm" onClick={() => ouvrirFichier(s.chemin)}>Ouvrir le fichier figé</button>
+    : null);
+  const fichiersFiges = reg.supports.filter((s) => s.diffusable === true);
 
   const enregistrer = async () => {
     const r = ligneDiffusion({ opportunite: opp, supports: reg.supports, version: courante, saisie: { ...saisie, support_id: saisie.support_id || propose[0]?.id }, auteurId: utilisateur?.id, aujourdhui: jour });
@@ -85,6 +98,17 @@ export default function DiffusionsOpportunite({ T, opp, courante, utilisateur, n
             <textarea className="inv-inp" rows={2} style={{ ...champ, resize: "vertical" }} value={saisie.commentaire} onChange={(e) => setSaisie((s) => ({ ...s, commentaire: e.target.value }))} /></div>
           {raisons.length > 0 && <div style={{ gridColumn: "1 / -1", fontSize: 12.5, color: ROUGE }}>{raisons.join(" ")}</div>}
           <div style={{ gridColumn: "1 / -1" }}><button className="inv-btn inv-btn-gold" disabled={occupe} onClick={enregistrer}>{occupe ? "Enregistrement…" : "Enregistrer la diffusion"}</button></div>
+        </div>
+      )}
+      {fichiersFiges.length > 0 && (
+        <div style={{ marginBottom: 10 }}>
+          <div style={{ fontSize: 12, fontWeight: 700, color: T.textMuted, marginBottom: 4 }}>Supports diffusables</div>
+          {fichiersFiges.map((s) => (
+            <div key={s.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, padding: "4px 0", fontSize: 12.5 }}>
+              <span style={{ color: T.text }}>{lib(s.id)}</span>
+              {lienFichier(s) || <span style={{ color: T.textMuted }}>Aucun fichier conservé (trace seule)</span>}
+            </div>
+          ))}
         </div>
       )}
       {nb.diffusionsReelles === 0 ? <div style={{ fontSize: 13, color: T.textMuted }}>Aucune diffusion déclarée.</div>
