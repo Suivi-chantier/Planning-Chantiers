@@ -173,7 +173,7 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
 | 13b | Décision de Matthieu du 01/12/2026 : conserver aussi les fichiers des supports diffusables (PDF, PNG, texte) dans le bucket ; lien « Ouvrir le fichier figé » | en ligne (SQL appliqué par Matthieu le 01/12/2026, vérification OK ; migration `20261201100000` enregistrée) | auto + arrêt (configuration de stockage) | contrôle `verif-invest-opportunites-fichiers` (12 contrôles, données fictives) ; aucune policy modifiée | #352 |
 | — | **Démonstration fin de phase 3** | en ligne : Matthieu indique le 01/12/2026 « c'est ok pour le reste de mon côté » et demande de lancer la phase 4 | arrêt | | |
 | 14 | Table des intérêts et fonction de rapprochement commune (e-mail, téléphone, nom ; prospects et clients) ; section « Investisseurs intéressés » dans l'opportunité ; compteur de la liste | en ligne (SQL appliqué par Matthieu le 01/12/2026, vérification OK ; migration `20261201150000` enregistrée) | auto + arrêt droits | contrôle `verif-invest-opportunites-interets` (18 contrôles, données fictives) : deux saisies dans des formats différents ne créent qu'une fiche ; un seul des deux (prospect / client) ; unicité par opportunité | #353 |
-| 15 | Carte « Opportunités » dans les fiches prospect et client, prochaine action, historique ; rattachement des intérêts du prospect au client à la conversion | en cours (PR_T15) | auto | contrôle `verif-invest-opportunites-carte-crm` (données fictives) : la mise à jour prospect → client respecte « un seul des deux » et l'unicité ; doublon = celui du client conservé et signalé ; aucun SQL | PR_T15 |
+| 15 | Carte « Opportunités » dans les fiches prospect et client, prochaine action, historique ; rattachement des intérêts du prospect au client à la conversion | en cours (#354) | auto | contrôle `verif-invest-opportunites-carte-crm` (données fictives) : la mise à jour prospect → client respecte « un seul des deux » et l'unicité ; doublon = celui du client conservé et signalé ; aucun SQL | #354 |
 | 16 | Recherche des investisseurs compatibles (budget, zone, objectif) | à faire | auto | | |
 | — | **Démonstration fin de phase 4 et confirmation de l'avis juridique** | à faire | arrêt | | |
 | 17 | Page `/o/:jeton`, fonction serveur de lecture, aperçu WhatsApp | à faire | **arrêt obligatoire (surface publique, droits)** | un appel anonyme ne renvoie que la version publique ; une page désactivée répond « introuvable » | |
@@ -1362,7 +1362,7 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
   `Opportunites.jsx`, `listeOpportunites.mjs` (commentaire), `journalMaj.js`,
   migration, retour arrière, script et workflow.
 
-### Tâche 15 — 01/12/2026 — en cours (PR_T15)
+### Tâche 15 — 01/12/2026 — en cours (#354)
 
 - **Ce qui change.** (1) Carte « Opportunités » dans la fiche prospect (Prospection, sous
   la note de synthèse) et dans la Vue d'ensemble de la fiche client (CRM) : liste des
