@@ -83,15 +83,16 @@ export function ligneInteret({ opportunite, personne, saisie, consultantId = nul
 
 /**
  * Nouvelle fiche prospect pour « Nouvelle personne » : uniquement des champs
- * qui existent déjà sur invest_prospects. source = le canal (en clair),
+ * qui existent déjà sur invest_prospects. source = `source` si fournie (tâche 18 :
+ * « Page opportunité »), sinon le canal (en clair),
  * responsable = le consultant. Budget et commentaire du prospect : repris de la
  * saisie seulement s'ils sont renseignés (budget_global, commentaire).
  */
-export function prospectDepuisSaisie(saisie, { responsable = "", auteur = "" } = {}) {
+export function prospectDepuisSaisie(saisie, { responsable = "", auteur = "", source = "" } = {}) {
   const p = {
     nom: saisie.nom, prenom: saisie.prenom || "",
     email: saisie.email || null, telephone: saisie.telephone || null,
-    source: LIBELLES_CANAUX_INTERET[saisie.canal] || saisie.canal,
+    source: source || LIBELLES_CANAUX_INTERET[saisie.canal] || saisie.canal,
     responsable: responsable || null,
     created_by: auteur || null, updated_by: auteur || null,
     is_deleted: false,

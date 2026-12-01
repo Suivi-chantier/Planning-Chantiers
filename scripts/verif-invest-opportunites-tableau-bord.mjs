@@ -8,6 +8,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import { ligneOpportunite, honorairesVersion } from "../src/Invest/opportunites/listeOpportunites.mjs";
+import { simulationsDuBien, construireSource } from "../src/Invest/opportunites/sourceOpportunite.mjs";
 import {
   calculerTableauBord, debutPeriode, dansPeriode, sommeHonoraires, texteIndicateur, versionValable, PERIODES, ORDRE_INDICATEURS,
 } from "../src/Invest/opportunites/tableauBordOpportunites.mjs";
@@ -121,6 +122,38 @@ test("9. honoraires absents : « à confirmer », jamais 0", () => {
   assert.equal(honorairesVersion({ indicateurs: { honoraires: { valeur: null, nature: "a_confirmer" } } }), null);
   assert.equal(honorairesVersion({ indicateurs: { honoraires: 2500 } }), 2500);
   assert.equal(honorairesVersion({ format: 1, resultat: { investissement: { lignes: [] } } }), null);
+});
+
+test("9b. règle de Matthieu (01/12/2026) : un 0 venu de la SIMULATION = à confirmer ; un 0 SAISI dans l'opportunité = vrai 0 (chaîne réelle : simulation → source → ligne → tableau de bord)", () => {
+  // Simulation fictive dont le champ honoraires vaut `h` (0 = laissé à 0 dans le Simulateur).
+  const bien = (h) => ({ id: "b", ville: "Exempleville", visite_data: { simulateur_active_id: "s", simulateurs: [{ id: "s", nom: "Base", donnees: {
+    inputs: { prixAffiche: 200000, prixNegocie: 190000, budgetTravaux: 50000, tauxNotaire: 0.08, surface: 80, honoraires: h, enedis: 0, apport1: 30000, taux1: 3.5, duree1: 20 },
+    selects: { selectedScenario: 1 }, lots: [{ type: "T2", loyer: 600 }] } }] } });
+  const ligneDe = (h, saisies = {}) => {
+    const b = bien(h);
+    const donnees = construireSource({ bien: b, simulation: simulationsDuBien(b)[0], strategie: "locatif", saisies }).donnees;
+    return ligneOpportunite(O(7), { version: { validee_le: "2026-11-01T10:00:00Z", valide_jusquau: null, donnees } });
+  };
+  const caPotentiel = (l) => calculerTableauBord({ ...src, lignes: [l] }).indicateurs.caPotentiel;
+  // 0 venu de la simulation, rien saisi : à confirmer (pas un vrai 0, pas un euro).
+  const simu0 = ligneDe(0);
+  assert.equal(simu0.honoraires, null);
+  assert.equal(texteIndicateur(caPotentiel(simu0)), "à confirmer");
+  // 0 SAISI explicitement dans l'opportunité (même quand la simulation vaut 0) : vrai 0, compté, non signalé « à confirmer ».
+  for (const saisi of ["0", 0]) {
+    const l = ligneDe(0, { honoraires: saisi });
+    assert.equal(l.honoraires, 0, `0 saisi (${typeof saisi}) = vrai 0`);
+    assert.equal(caPotentiel(l).valeur, 0);
+    assert.equal(texteIndicateur(caPotentiel(l)), "0 €");
+    assert.doesNotMatch(caPotentiel(l).detail || "", /à confirmer|sans honoraires confirmés/);
+  }
+  // Un montant saisi l'emporte sur la simulation ; un montant de simulation non nul reste valable.
+  assert.equal(ligneDe(0, { honoraires: "4000" }).honoraires, 4000);
+  assert.equal(ligneDe(5000).honoraires, 5000);
+  // Mélange : un vrai 0 (saisi) est compté, une opportunité à 0 de simulation est signalée à part.
+  const t = calculerTableauBord({ ...src, lignes: [ligneDe(0, { honoraires: "0" }), ligneDe(0), ligneDe(5000)] });
+  assert.equal(t.indicateurs.caPotentiel.valeur, 5000);
+  assert.match(t.indicateurs.caPotentiel.detail, /dont 1 opportunité sans honoraires confirmés/);
 });
 
 test("10. lecture en échec : « — » pour chaque chiffre concerné, jamais 0", () => {

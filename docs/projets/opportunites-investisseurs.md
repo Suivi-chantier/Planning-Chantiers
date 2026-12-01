@@ -176,8 +176,8 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
 | 15 | Carte « Opportunités » dans les fiches prospect et client, prochaine action, historique ; rattachement des intérêts du prospect au client à la conversion | en ligne | auto | contrôle `verif-invest-opportunites-carte-crm` (données fictives) : la mise à jour prospect → client respecte « un seul des deux » et l'unicité ; doublon = celui du client conservé et signalé ; aucun SQL | #354 |
 | 16 | Recherche des investisseurs compatibles (budget, zone, objectif) | en ligne | auto | contrôle `verif-invest-opportunites-compatibles` (données fictives) : aucun score sur une donnée absente ; fourchette ±15 % ; exclusions ; « Proposer » crée l'intérêt et l'historique ; aucun SQL | #357 | |
 | — | **Démonstration fin de phase 4 et confirmation de l'avis juridique** | en ligne : phase 4 terminée (#354, #357) ; avis juridique confirmé par Matthieu le 01/12/2026 (voir journal) | arrêt | | |
-| 17 | Page `/o/:jeton`, fonction serveur de lecture, aperçu WhatsApp | **en attente de Matthieu** (#361, non fusionnée) | **arrêt obligatoire (surface publique, droits)** | un appel anonyme ne renvoie que la version publique ; une page désactivée répond « introuvable » (contrôle `verif-invest-opportunites-page-publique`, 28 contrôles, données fictives) | #361 |
-| 18 | Formulaire d'intérêt vers la table d'attente (anti-spam, consentement) | à faire | auto | | |
+| 17 | Page `/o/:jeton`, fonction serveur de lecture, aperçu WhatsApp | en ligne (#361 ; accord de Matthieu le 01/12/2026 sur la liste des champs publics ; vérification en production : un jeton inconnu répond « introuvable » (404)) | **arrêt obligatoire (surface publique, droits)** | un appel anonyme ne renvoie que la version publique ; une page désactivée répond « introuvable » (contrôle `verif-invest-opportunites-page-publique`, 28 contrôles, données fictives) | #361 |
+| 18 | Formulaire d'intérêt vers la table d'attente (anti-spam, consentement) ; section « Demandes reçues » avec « Rapprocher » / « Ignorer » | **en attente de Matthieu** (PR ouverte, contrôles verts, non fusionnée ; SQL à appliquer) | **arrêt obligatoire (surface publique, droits, nouvelle table)** | contrôle `verif-invest-opportunites-formulaire` (27 contrôles, données fictives) : aucun accès anonyme à la table ; pièges, délai, consentement, limites, 404 identiques, rapprochement sans doublon | à compléter |
 | 19 | Tableau de bord commercial | en ligne | auto | contrôle `verif-invest-opportunites-tableau-bord` (données fictives) : mêmes lignes que la liste, « — » pour une lecture en échec ; aucun SQL | #359 |
 | 20 | Analyses par consultant, canal, stratégie et période | en ligne | auto | contrôle `verif-invest-opportunites-analyses` (données fictives) : la somme d'une colonne retrouve l'indicateur du tableau de bord ; « non disponible » / « — » ; aucun SQL | #362 |
 
@@ -588,6 +588,33 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
   (WhatsApp, Facebook, LinkedIn, X, Telegram, Slack, Discord) vers la même fonction ;
   les navigateurs reçoivent l'application normale. (7) Limitation de débit en mémoire
   (60 requêtes par minute et par IP, par instance) : limite connue.
+- **01/12/2026 — Matthieu valide la tâche 17.** Accord de Matthieu sur la liste exacte des
+  champs rendus publics (voir compte rendu de la tâche 17). Vérification en production après
+  fusion : un jeton inconnu donne « introuvable » (404). Tâche 17 en ligne.
+- **01/12/2026 — Règle de Matthieu sur les honoraires à 0 (tâches 19 et 20).** Un 0 venu de la
+  SIMULATION = « à confirmer » ; un 0 SAISI dans l'opportunité = vrai 0. Vérification faite : le
+  tableau de bord respecte déjà cette règle (la chaîne simulation → source → ligne → tableau de
+  bord a été essayée avec les deux cas) ; c'est le compte rendu de la tâche 19 qui était mal
+  rédigé (« un 0 saisi compte comme à confirmer » : faux). Texte corrigé ; aucun code de calcul
+  modifié ; un contrôle (9b de `verif-invest-opportunites-tableau-bord`) verrouille la règle.
+- **01/12/2026 — Choix techniques de la tâche 18.** (1) Table d'attente
+  `invest_opportunite_demandes` fermée aux anonymes (aucune policy, droits retirés au rôle
+  anonyme) : l'insertion passe UNIQUEMENT par la route serveur, avec la clé de service.
+  (2) Pas de nouvelle fonction Vercel : le formulaire est branché PAR MÉTHODE HTTP dans
+  `api/opportunite-publique.js` (POST, et GET avec `formulaire=1`). Raison : le dépôt garde
+  une place libre sur les 12 du plan (contrôle `verif-send-email` : exactement 11 fonctions) ;
+  l'adresse demandée `/api/opportunite-interet` n'existe donc pas. (3) Délai minimal de 4 s
+  mesuré par un horodatage signé (HMAC) remis à l'ouverture du formulaire ; champ piège
+  caché ; plafond de 3 envois par IP et par opportunité par heure, 30 par opportunité (comptés
+  dans la table, donc fiables d'une instance à l'autre) ; limite en mémoire de 20 requêtes
+  par minute et par IP en plus. (4) IP : jamais conservée en clair, seulement une empreinte
+  HMAC-SHA256 salée. (5) Un doublon en attente (même e-mail ou même téléphone) n'ajoute pas de
+  ligne mais reçoit la même réponse : aucune information sur l'existence d'une personne.
+  (6) Notification du consultant : ligne dans la cloche existante (table
+  `invest_action_notifications`) écrite côté serveur, sans donnée du visiteur ; aucun e-mail
+  sortant (le mécanisme d'`api/send-email.js` est réservé aux collaborateurs et aux crons).
+  (7) Le formulaire n'est proposé que si les coordonnées commerciales ont un e-mail (droit
+  d'accès et de suppression) ; sinon la page garde les liens e-mail / téléphone.
 
 ## Comptes rendus
 
@@ -1453,7 +1480,7 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
   `InvestisseursCompatibles.jsx`, `DetailOpportunite.jsx`, `interetsSupabase.js` (export de la
   lecture par pages), `journalMaj.js`, script et workflow.
 
-### Tâche 17 — 01/12/2026 — en attente de Matthieu (#361, contrôles verts, aperçu Vercel déployé, non fusionnée)
+### Tâche 17 — 01/12/2026 — en ligne (#361 ; liste des champs publics validée par Matthieu le 01/12/2026 ; jeton inconnu → 404 vérifié en production)
 
 - **Ce qui change.** (1) Route serveur `GET /api/opportunite-publique?jeton=…` : lit
   seulement le contenu public figé dans la version validée courante, non expirée, d'une
@@ -1491,9 +1518,9 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
   `verif-send-email` et `verif-portail-ecran` adaptées (liste d'exclusion du service
   worker, `initPWA`). **Écran et route non essayés sur de vraies données ni sur
   l'aperçu Vercel.**
-- **Arrêt obligatoire (surface publique).** Question pour Matthieu : « Peut-on fusionner
-  la tâche 17 (page publique par lien secret) ? » Pour décider : essayer sur l'aperçu de
-  la PR #361 (voir le rapport de session).
+- **Arrêt obligatoire (surface publique) : levé.** Matthieu a donné son accord le 01/12/2026
+  sur la liste exacte des champs publics ci-dessus ; après fusion, un jeton inconnu répond
+  bien « introuvable » (404) en production.
 - Fichiers : `api/opportunite-publique.js`, `api/_lib/opportunitePublique.js`,
   `api/_lib/limiteDebit.js`, `src/Invest/opportunites/pagePublique.mjs`,
   `pagePubliqueFigee.mjs` (+ façades), `PagePubliqueOpportunite.jsx`, `validation.mjs`,
@@ -1527,7 +1554,10 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
   `verif-invest-opportunites-tableau-bord` : périodes, douze indicateurs, honoraires, lectures en échec, pureté.
   **Écran non essayé sur de vraies données.**
 - **Limites.** Les honoraires ne figurent que dans les versions validées ; la valeur « honoraires » reprend la
-  donnée de la version (0 saisi = « à confirmer » par la règle de la tâche 4b).
+  donnée de la version. Règle de Matthieu (rappelée le 01/12/2026) : un 0 venu de la simulation = « à confirmer »
+  (la conversion le laisse absent), un 0 SAISI dans l'opportunité = vrai 0 (compté, sans mention « à confirmer »).
+  Correction du 01/12/2026 : ce compte rendu disait par erreur qu'un 0 saisi comptait comme « à confirmer » ; le
+  code respectait déjà la règle, et le contrôle 9b de `verif-invest-opportunites-tableau-bord` la verrouille.
 - **Fichiers.** `tableauBordOpportunites.mjs` (+ façade), `tableauBordSupabase.js`, `listeSupabase.js`,
   `TableauBordOpportunites.jsx`, `Opportunites.jsx`, `listeOpportunites.mjs` (honoraires, date de création,
   validité), `journalMaj.js`, script et workflow.
@@ -1557,3 +1587,55 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
   `verif-invest-opportunites-analyses` (12 contrôles). **Écran non essayé sur de vraies données.**
 - **Fichiers.** `tableauBordOpportunites.mjs` (analyses), `AnalysesOpportunites.jsx`, `TableauBordOpportunites.jsx`,
   `journalMaj.js`, script et workflow.
+
+### Tâche 18 — 01/12/2026 — en attente de Matthieu (PR PR_NUM, contrôles verts, non fusionnée, SQL à appliquer)
+
+- **Ce qui change.** (1) Table d'attente `invest_opportunite_demandes` : une demande = ce que le
+  visiteur a saisi, le texte de consentement exact et la date d'accord, une empreinte de l'IP
+  (jamais l'IP en clair), un user-agent raccourci, l'état (nouvelle, rapprochée, ignorée),
+  `interet_id` rempli au rapprochement. (2) Route serveur, dans `api/opportunite-publique.js`
+  par méthode HTTP : `GET …?jeton=…&formulaire=1` (horodatage signé + texte de consentement) et
+  `POST` (enregistrement). Même contrôle du jeton que la lecture publique, même 404 ;
+  validation stricte ; réponse générique « Merci, nous revenons vers vous. » ; anti-spam (champ
+  piège, délai minimal de 4 s, 3 envois par IP et par opportunité par heure, 30 par opportunité).
+  (3) Page publique : formulaire « Je suis intéressé » (nom, prénom, e-mail, téléphone, budget
+  envisagé, message, case de consentement) ; « Recevoir le dossier complet » et « Prendre
+  rendez-vous » l'ouvrent avec l'objet prérempli dans le message. (4) Application : section
+  « Demandes reçues » dans l'opportunité (« Rapprocher » : même recherche de doublons que la
+  tâche 14, rattache la personne ou crée un prospect source « Page opportunité », crée l'intérêt
+  canal « page » et lie la demande ; « Ignorer » : spam, rien créé) et colonne / mention « Demandes
+  à traiter » dans la liste. Rien n'entre dans le CRM sans ce geste.
+- **Texte de consentement affiché (figé côté serveur).** « J'accepte que Profero Invest utilise
+  les informations saisies dans ce formulaire pour me recontacter au sujet de cette opportunité.
+  Elles sont conservées 3 ans après notre dernier contact, puis supprimées. Je peux demander
+  l'accès à mes données ou leur suppression à tout moment en écrivant à {e-mail des réglages}. »
+- **Prévenir le consultant : notification interne.** Ligne dans la cloche existante
+  (`invest_action_notifications`), écrite côté serveur pour le consultant de l'opportunité, sans
+  aucune donnée du visiteur. Pas d'e-mail (le mécanisme d'envoi est réservé aux collaborateurs et
+  aux crons). Sans consultant attribué : seulement la section « Demandes reçues » et le compteur.
+- **Droits / SQL (arrêt obligatoire : nouvelle table, surface publique).** Migration
+  `supabase/migrations/20261201170000_invest_opportunite_demandes.sql` (retour arrière :
+  `sql/202611_invest_opportunite_demandes_rollback.sql`), purement additive : la table, deux
+  index, RLS, RESTRICTIVE `profero_collaborateurs_seulement`, permissive
+  `invest_peut_voir('opportunites')`, droits du rôle anonyme retirés. `src/access.js` inchangé.
+  Variables Vercel à créer par Matthieu (noms seulement) : `OPPORTUNITE_HMAC_SECRET`,
+  `OPPORTUNITE_IP_SEL` (sans elles la route répond 503, jamais de valeur par défaut).
+- **Vérifié (sur GitHub, exemple issu des tests, données fictives).** Contrôle
+  `verif-invest-opportunites-formulaire` (27 contrôles) : aucun accès anonyme à la table (deux
+  verrous indépendants), pièges, délai, consentement manquant, limites, 404 identiques à la
+  lecture publique, aucune IP en clair, aucune information sur l'existence d'une personne,
+  rapprochement sans doublon. **Écran et route non essayés sur de vraies données.**
+- **Limites.** (a) Aucune purge automatique à 3 ans : la promesse du consentement reste à tenir
+  par une purge à prévoir (tâche à décider). (b) Une demande « ignorée » conserve ses données
+  (3 ans) ; la suppression sur demande se fait à la main. (c) Le délai minimal protège contre les
+  robots simples, pas contre un robot qui attend 4 s. (d) Pas d'adresse `/api/opportunite-interet` :
+  le formulaire partage la fonction de lecture (voir journal).
+- **Arrêt obligatoire.** Question pour Matthieu : « Peut-on appliquer le SQL, créer les deux
+  variables dans Vercel et fusionner la tâche 18 (formulaire d'intérêt public) ? »
+- **Fichiers.** Migration et rollback ; `api/opportunite-publique.js`,
+  `api/_lib/opportuniteInteretRoute.js`, `api/_lib/opportuniteInteret.js`,
+  `api/_lib/opportunitePublique.js` ; `demandePublique.mjs` (+ façade), `demandesSupabase.js`,
+  `DemandesOpportunite.jsx`, `DetailOpportunite.jsx`, `Opportunites.jsx`, `listeSupabase.js`,
+  `listeOpportunites.mjs`, `interets.mjs` (source du prospect), `PageOpportunitePublique.jsx`,
+  `journalMaj.js`, script et workflow ; contrôles `page-publique` (méthodes) et `tableau-bord`
+  (règle des honoraires) adaptés.

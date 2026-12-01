@@ -1,0 +1,119 @@
+// api/_lib/opportuniteInteret.js — formulaire « Je suis intéressé » de la page
+// publique d'une opportunité (tâche 18). Dossier _lib : non déployé en fonction.
+//
+// Surface PUBLIQUE : tout ce qui arrive est hostile jusqu'à preuve du contraire.
+//  - le jeton de l'opportunité suit EXACTEMENT le contrôle de la lecture publique
+//    (lirePagePublique) : même « introuvable » dans tous les cas de refus ;
+//  - validation stricte (src/Invest/opportunites/demandePublique.mjs), texte de
+//    consentement fabriqué ICI (le navigateur n'envoie qu'une case cochée) ;
+//  - anti-spam : champ piège, délai minimal entre l'affichage et l'envoi
+//    (horodatage signé HMAC), limite par IP et par opportunité ;
+//  - l'adresse IP n'est JAMAIS conservée : seule son empreinte HMAC-SHA256 salée ;
+//  - la réponse ne dit jamais si une personne existe déjà (ni dans les demandes,
+//    ni dans le CRM) : même réponse « Merci, nous revenons vers vous. ».
+//
+// Rien n'entre dans le CRM : la demande attend dans invest_opportunite_demandes
+// (table fermée aux anonymes) jusqu'au geste « Rapprocher » d'un collaborateur.
+const crypto = require("node:crypto");
+
+/** Horodatage signé : `${ms}.${hmac}` ; la signature lie l'horodatage au jeton de l'opportunité. */
+function signerHorodatage(cle, jeton, ms) {
+  const sig = crypto.createHmac("sha256", cle).update(`${jeton}|${ms}`).digest("hex");
+  return `${ms}.${sig}`;
+}
+
+/** @returns {"ok"|"trop_tot"|"expire"|"invalide"} */
+function verifierHorodatage(cle, jeton, valeur, maintenantMs, { delaiMinMs, delaiMaxMs }) {
+  if (typeof valeur !== "string" || !/^\d{10,16}\.[0-9a-f]{64}$/.test(valeur)) return "invalide";
+  const [ms, sig] = valeur.split(".");
+  const attendu = crypto.createHmac("sha256", cle).update(`${jeton}|${ms}`).digest("hex");
+  const a = Buffer.from(sig, "hex"), b = Buffer.from(attendu, "hex");
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return "invalide";
+  const age = maintenantMs - Number(ms);
+  if (age < 0 || age < delaiMinMs) return "trop_tot";
+  if (age > delaiMaxMs) return "expire";
+  return "ok";
+}
+
+/** Empreinte de l'adresse IP : HMAC-SHA256 avec un sel secret (variable d'environnement). L'IP en clair n'est jamais stockée. */
+function hacherIp(sel, ip) {
+  return crypto.createHmac("sha256", sel).update(String(ip || "inconnue")).digest("hex");
+}
+
+/**
+ * Accès base par défaut (clé de service, côté serveur). Colonnes demandées
+ * explicitement, jamais select(*).
+ */
+function creerDepot(admin) {
+  return {
+    async compterRecentes({ opportuniteId, ipHash, depuis }) {
+      const base = () => admin.from("invest_opportunite_demandes").select("id", { count: "exact", head: true }).eq("opportunite_id", opportuniteId).gte("created_at", depuis);
+      const [p, t] = await Promise.all([base().eq("ip_hash", ipHash), base()]);
+      if (p.error || t.error) throw new Error("lecture impossible");
+      return { parIp: p.count || 0, total: t.count || 0 };
+    },
+    async enAttente(opportuniteId) {
+      const { data, error } = await admin.from("invest_opportunite_demandes").select("email,telephone")
+        .eq("opportunite_id", opportuniteId).eq("statut", "nouvelle").order("created_at", { ascending: false }).limit(100);
+      if (error) throw new Error("lecture impossible");
+      return data || [];
+    },
+    async inserer(ligne) {
+      const { error } = await admin.from("invest_opportunite_demandes").insert(ligne);
+      if (error) throw new Error("insertion impossible");
+    },
+    // Notification interne (la cloche de l'application) : meilleur effort, jamais bloquante.
+    async notifier(opportuniteId) {
+      const { data: opp, error } = await admin.from("invest_opportunites").select("reference,consultant_id").eq("id", opportuniteId).maybeSingle();
+      if (error || !opp || !opp.consultant_id) return false;
+      const { data: u } = await admin.from("utilisateurs").select("nom,email").eq("id", opp.consultant_id).maybeSingle();
+      const destinataire = (u && (u.nom || String(u.email || "").split("@")[0])) || "";
+      if (!destinataire) return false;
+      const { error: e2 } = await admin.from("invest_action_notifications").insert({
+        recipient: destinataire,
+        title: "Nouvelle demande depuis la page d'une opportunité",
+        message: `Une personne s'est montrée intéressée par l'opportunité ${opp.reference || ""}. Ouvrez l'opportunité, section « Demandes reçues », pour la traiter.`.replace(/\s+/g, " "),
+        linked_entity_type: null, linked_entity_id: null, priority: "normal", status: "unread", source_module: "invest", created_by: "Page opportunité",
+      });
+      return !e2;
+    },
+  };
+}
+
+/**
+ * Cœur du traitement d'un envoi. Renvoie { statut, corps } — jamais d'exception
+ * vers l'appelant, jamais de donnée du visiteur dans la réponse.
+ */
+async function traiterEnvoi({ corps, jeton, lecture, mod, depot, cles, maintenantMs, ip, userAgent }) {
+  const demandeMod = mod.demande;
+  if (demandeMod.piegeRempli(corps)) return { statut: 200, corps: { ok: true, message: demandeMod.MESSAGE_MERCI } }; // le robot croit avoir réussi
+
+  const horo = verifierHorodatage(cles.hmac, jeton, corps && corps.t, maintenantMs, { delaiMinMs: demandeMod.DELAI_MIN_MS, delaiMaxMs: demandeMod.DELAI_MAX_MS });
+  if (horo === "trop_tot") return { statut: 400, corps: { erreur: "trop_rapide" } };
+  if (horo !== "ok") return { statut: 400, corps: { erreur: "formulaire_expire" } };
+
+  const v = demandeMod.validerDemande(corps);
+  if (!v.ok) return { statut: 400, corps: { erreur: "invalide", champs: v.champs } };
+
+  const texte = demandeMod.texteConsentement(lecture.reponse.coordonnees && lecture.reponse.coordonnees.email);
+  if (!texte) return { statut: 503, corps: { erreur: "indisponible" } };
+
+  const ipHash = hacherIp(cles.sel, ip);
+  const depuis = new Date(maintenantMs - demandeMod.FENETRE_LIMITE_MS).toISOString();
+  try {
+    const limite = demandeMod.motifLimite(await depot.compterRecentes({ opportuniteId: lecture.opportuniteId, ipHash, depuis }));
+    if (limite) return { statut: 429, corps: { erreur: "trop_de_demandes" } };
+    // Même personne déjà en attente : on n'ajoute rien, et la réponse est la même.
+    if (demandeMod.estDoublonEnAttente(v.demande, await depot.enAttente(lecture.opportuniteId))) return { statut: 200, corps: { ok: true, message: demandeMod.MESSAGE_MERCI } };
+    await depot.inserer({
+      opportunite_id: lecture.opportuniteId, ...v.demande,
+      consentement_texte: texte, consentement_le: new Date(maintenantMs).toISOString(),
+      ip_hash: ipHash, user_agent: demandeMod.userAgentCourt(userAgent), statut: "nouvelle",
+    });
+  } catch { return { statut: 503, corps: { erreur: "indisponible" } }; }
+
+  try { await depot.notifier(lecture.opportuniteId); } catch { /* la demande est enregistrée : l'affichage dans l'application suffit */ }
+  return { statut: 200, corps: { ok: true, message: demandeMod.MESSAGE_MERCI } };
+}
+
+module.exports = { signerHorodatage, verifierHorodatage, hacherIp, creerDepot, traiterEnvoi };

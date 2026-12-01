@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-01",
     type: "nouveaute",
+    titre: "Invest : formulaire d'intérêt sur la page d'une opportunité",
+    pages: [{ id: "opportunites", label: "Opportunités" }],
+    quoi: "Un investisseur qui consulte la page d'une opportunité peut maintenant dire qu'il est intéressé, demander le dossier complet ou prendre rendez-vous, sans passer par un message à part. Sa demande arrive dans l'application, chez le consultant de l'opportunité, et rien n'entre dans le CRM tant qu'un collaborateur ne l'a pas décidé.",
+    comment: "Sur la page publique, les boutons « Je suis intéressé », « Recevoir le dossier complet » et « Prendre rendez-vous » ouvrent un formulaire (nom, prénom, e-mail ou téléphone, budget envisagé, message) avec une case de consentement : la personne accepte d'être recontactée au sujet de cette opportunité, ses données sont gardées 3 ans après le dernier contact, et elle peut demander l'accès ou la suppression en écrivant à l'e-mail de contact des réglages. Dans l'opportunité, la section « Demandes reçues » liste les demandes ; « Rapprocher » cherche d'abord si la personne existe déjà dans le CRM (même e-mail, même téléphone ou même nom), la rattache ou crée un prospect avec la source « Page opportunité », puis enregistre son intérêt ; « Ignorer » écarte un message indésirable sans rien créer. La liste des opportunités affiche le nombre de demandes à traiter, et le consultant reçoit une notification dans la cloche. Pour limiter les messages indésirables, un champ invisible, un délai minimal avant l'envoi et un plafond de demandes par personne et par opportunité sont appliqués ; l'adresse IP n'est jamais conservée en clair.",
+  },
+  {
+    date: "2026-12-01",
+    type: "nouveaute",
     titre: "Invest : page publique d'une opportunité",
     pages: [{ id: "opportunites", label: "Opportunités" }],
     quoi: "Une opportunité en commercialisation peut avoir sa propre page, accessible sans connexion par un lien secret à envoyer à un investisseur. La page montre seulement la ville et le secteur, les photos, les chiffres clés avec leur nature (réel, estimé, calculé), les points forts et la mention « estimations prévisionnelles, non garanties ». Jamais l'adresse, le vendeur, l'agence, le prix négocié ni les notes. Dans WhatsApp, le lien s'affiche avec le titre, la ville et la photo principale.",

@@ -20,9 +20,10 @@ const INTROUVABLE = Object.freeze({ ok: false, code: "introuvable" });
  * @param {object} p.admin       client Supabase (clé de service, serveur seulement)
  * @param {string} p.aujourdhui  date du jour AAAA-MM-JJ
  * @param {object} p.mod         module `pagePublique.mjs`
- * @returns {Promise<{ok:true, reponse:object} | {ok:false, code:"introuvable"|"erreur"}>}
+ * @param {boolean} [p.sansPhotos] ne signe aucune photo (tâche 18 : le formulaire n'en a pas besoin)
+ * @returns {Promise<{ok:true, reponse:object, opportuniteId:string} | {ok:false, code:"introuvable"|"erreur"}>}
  */
-async function lirePagePublique({ jeton, admin, aujourdhui, mod }) {
+async function lirePagePublique({ jeton, admin, aujourdhui, mod, sansPhotos = false }) {
   if (!mod.jetonValide(jeton)) return INTROUVABLE;
 
   const { data: opp, error } = await admin.from("invest_opportunites")
@@ -45,7 +46,7 @@ async function lirePagePublique({ jeton, admin, aujourdhui, mod }) {
   if (Array.isArray(col.alertes) && col.alertes.length > 0) return INTROUVABLE; // donnée confidentielle détectée à la validation
 
   // Photos : uniquement les chemins figés dans la version ET appartenant à cette opportunité.
-  const chemins = mod.cheminsPhotosPubliques(col, opp.id);
+  const chemins = sansPhotos ? [] : mod.cheminsPhotosPubliques(col, opp.id);
   let urlsParChemin = {};
   if (chemins.length) {
     const { data, error: e3 } = await admin.storage.from(BUCKET_PHOTOS).createSignedUrls(chemins, mod.DUREE_URL_PHOTO_SECONDES);
@@ -54,7 +55,7 @@ async function lirePagePublique({ jeton, admin, aujourdhui, mod }) {
   }
   // La validité est celle de la ligne de version (pas celle recopiée dans la colonne).
   const reponse = mod.reponsePublique({ ...col, validite: { jusquau } }, { urlsParChemin, opportuniteId: opp.id });
-  return { ok: true, reponse };
+  return { ok: true, reponse, opportuniteId: opp.id };
 }
 
 module.exports = { lirePagePublique, BUCKET_PHOTOS };

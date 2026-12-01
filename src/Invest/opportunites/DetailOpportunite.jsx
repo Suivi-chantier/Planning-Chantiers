@@ -15,6 +15,7 @@ import { brouillonEnCours } from "./validation.js";
 import PhotosOpportunite from "./PhotosOpportunite.jsx";
 import DiffusionsOpportunite from "./DiffusionsOpportunite.jsx";
 import InteressesOpportunite from "./InteressesOpportunite.jsx";
+import DemandesOpportunite from "./DemandesOpportunite.jsx";
 import PagePubliqueOpportunite from "./PagePubliqueOpportunite.jsx";
 import InvestisseursCompatibles from "./InvestisseursCompatibles.jsx";
 import ParcoursOpportunite from "./ParcoursOpportunite.jsx";
@@ -353,6 +354,8 @@ export default function DetailOpportunite({ id, profil, T, onClose, onChange, on
       <DiffusionsOpportunite T={T} opp={opp} courante={courante} utilisateur={utilisateur} nomDe={nomDe} version={evenements.length} rafraichir={() => { charger(); onChangeRef.current?.(); }} />
 
       <PagePubliqueOpportunite T={T} opp={opp} courante={courante} utilisateur={utilisateur} rafraichir={() => { charger(); onChangeRef.current?.(); }} />
+
+      <DemandesOpportunite T={T} opp={opp} profil={profil} rafraichir={() => onChangeRef.current?.()} surRapprochement={() => setMajInterets((n) => n + 1)} />
 
       <InteressesOpportunite key={`interesses-${majInterets}`} T={T} opp={opp} profil={profil} nomDe={nomDe} rafraichir={() => onChangeRef.current?.()} />
 
