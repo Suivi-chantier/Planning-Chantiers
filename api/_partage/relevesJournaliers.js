@@ -26,7 +26,9 @@ async function chargerContexte(supabase, { chantierId = null } = {}) {
     chargerDonneesFinance(supabase, { chantierId }),
     fetchAll(supabase, "avancement_journal", "id, chantier_id, tache_id, avancement_avant, avancement_apres, date_realisation, created_at", trie),
     fetchAll(supabase, "planning_cells", "id, week_id, jour, chantier_id, ouvriers", trie),
-    fetchAll(supabase, "rapports", "id, ouvrier, chantier_id, date_rapport, statut, valide_le", trie),
+    // Tous les chantiers : un compte rendu envoyé sur un autre chantier
+    // dispense l'ouvrier de celui-ci (comptesRendusAttendus).
+    fetchAll(supabase, "rapports", "id, ouvrier, chantier_id, date_rapport, statut, valide_le", (q) => q.order("id")),
     fetchAll(supabase, "planning_resources", "id, nom_planning, auth_user_id", (q) => q.order("id")),
     fetchAll(supabase, "planning_resource_events",
       "id, resource_id, type, date_debut, date_fin, toute_journee, heures_indisponibles, motif, actif", (q) => q.eq("actif", true).order("id")),
@@ -43,6 +45,7 @@ async function chargerContexte(supabase, { chantierId = null } = {}) {
     journalPar: grouper(journal),
     cellules,
     rapportsPar: grouper(rapports),
+    rapportsTous: rapports || [],
     relevesPar: grouper(releves),
     absences: {
       ok: !cfgHeures.error,
@@ -61,7 +64,7 @@ async function ecrireReleves(supabase, rj, ctx, { chantierId, jours, calculeLe }
   const lignes = jours.map(dateISO => rj.ligneReleve({
     inputs, journal, dateISO, chantierNom: ph.chantier_nom || null, calculeLe,
     completude: rj.comptesRendusAttendus({
-      chantierId, dateISO, cellules: ctx.cellules, rapports: ctx.rapportsPar[chantierId] || [], absences: ctx.absences,
+      chantierId, dateISO, cellules: ctx.cellules, rapports: ctx.rapportsTous, absences: ctx.absences,
     }),
   }));
   if (lignes.length === 0) return { chantierId, ecrits: 0 };

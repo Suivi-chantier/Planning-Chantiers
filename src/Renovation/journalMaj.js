@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-01",
+    type: "correctif",
+    titre: "Comptes rendus « non envoyés » : un seul compte rendu par ouvrier et par jour",
+    pages: [{ id: "validation", label: "Validation fin de journée" }],
+    quoi: "Un ouvrier planifié sur plusieurs chantiers le même jour n'envoie qu'un compte rendu. Dès qu'il en a envoyé un, il n'est plus compté « non envoyé » sur les autres chantiers où il était prévu, et ces chantiers ne restent plus « incomplets » au Bilan à cause de lui. Chaque chantier n'apparaît plus qu'une fois dans la liste, même quand plusieurs ouvriers y manquent.",
+    comment: "Page « Validation fin de journée » : la case « Non envoyés » et les encadrés en pointillés rouges ne listent plus que les ouvriers qui n'ont envoyé aucun compte rendu ce jour-là, sur aucun chantier. À la validation d'un compte rendu, le relevé du jour des autres chantiers où l'ouvrier était planifié est recalculé, pour que le Bilan suive. Un compte rendu envoyé un autre jour ne compte pas.",
+  },
+  {
+    date: "2026-12-01",
     type: "nouveaute",
     titre: "Invest : le tableau de bord des opportunités",
     pages: [{ id: "opportunites", label: "Opportunités" }],

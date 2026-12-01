@@ -72,6 +72,22 @@ const RAPPORTS = [
   const c = rj.comptesRendusAttendus({ chantierId: "C1", dateISO: "2026-10-23", cellules: CELLULES, rapports: [], absences: ABSENCES });
   ok(c.attendus.length === 0 && c.statut === "complete" && c.exclus.length === 1, "vendredi à 0 h : aucun attendu, l'exclusion est tracée");
 }
+// 1e. Un seul compte rendu par jour (décision du 01/12/2026) : un ouvrier
+// planifié sur deux chantiers qui a envoyé son compte rendu sur l'autre n'est
+// plus attendu ici. Exemple issu des tests, données fictives.
+{
+  const cellulesDeux = [...CELLULES, { week_id: "2026-W43", jour: "Mardi", chantier_id: "C2", ouvriers: ["Ouvrier E", "Ouvrier D"] }];
+  const avecAilleurs = [...RAPPORTS, { ouvrier: "Ouvrier D", chantier_id: "C2", date_rapport: "20/10/2026", statut: "en_attente" }];
+  const c = rj.comptesRendusAttendus({ chantierId: "C1", dateISO: "2026-10-20", cellules: cellulesDeux, rapports: avecAilleurs, absences: ABSENCES });
+  ok(!c.attendus.some(a => a.ouvrier === "Ouvrier D"), "D a envoyé son compte rendu sur C2 : plus attendu sur C1");
+  ok(c.exclus.some(x => x.ouvrier === "Ouvrier D" && /autre chantier/.test(x.raison) && x.chantier_id === "C2"), "exclusion tracée avec le chantier du compte rendu");
+  ok(c.manquants.map(m => m.ouvrier).join() === "Ouvrier B", "seul B reste à valider sur C1");
+  const c2 = rj.comptesRendusAttendus({ chantierId: "C2", dateISO: "2026-10-20", cellules: cellulesDeux, rapports: avecAilleurs, absences: ABSENCES });
+  ok(c2.attendus.find(a => a.ouvrier === "Ouvrier D")?.statut === "non_valide", "sur C2, le compte rendu de D compte normalement");
+  const c3 = rj.comptesRendusAttendus({ chantierId: "C1", dateISO: "2026-10-20", cellules: cellulesDeux,
+    rapports: [...RAPPORTS, { ouvrier: "Ouvrier D", chantier_id: "C2", date_rapport: "21/10/2026", statut: "valide" }], absences: ABSENCES });
+  ok(c3.attendus.find(a => a.ouvrier === "Ouvrier D")?.statut === "manquant", "compte rendu ailleurs un autre jour : D reste manquant");
+}
 // 1d. Personne de planifié : complet, mais 0 attendu (un jour vide ≠ un jour vérifié).
 {
   const c = rj.comptesRendusAttendus({ chantierId: "C9", dateISO: "2026-10-20", cellules: CELLULES, rapports: [], absences: ABSENCES });
