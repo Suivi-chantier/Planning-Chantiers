@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-01",
+    type: "amelioration",
+    titre: "Chiffrage : la marge est affichée avant ET après frais généraux",
+    pages: [{ id: "info-client", label: "Chiffrage" }],
+    quoi: "La carte « Marge » du chiffrage ne disait pas si les frais généraux étaient déduits. Ils ne l'étaient pas : c'était la vente moins le coût des matériaux, de la main-d'œuvre et des coûts directs. La carte s'appelle maintenant « Marge avant frais généraux », et une nouvelle carte « Marge après frais généraux » donne ce qui reste une fois les frais généraux retirés.",
+    comment: "Les frais généraux du devis = heures de main-d'œuvre du devis × taux de frais généraux du jour (Réglages → Taux horaires → Frais généraux). C'est le même calcul que la « Marge prév. » du Phasage. Le détail (montant, heures, taux) est écrit sous le chiffre. La synthèse interne imprimable du chiffrage affiche les deux marges de la même façon.",
+  },
+  {
+    date: "2026-12-01",
     type: "correctif",
     titre: "Opportunités : les notes internes du Simulateur ne sont plus reprises dans les textes publics",
     pages: [{ id: "opportunites", label: "Opportunités" }],

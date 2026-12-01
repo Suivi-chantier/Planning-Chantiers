@@ -356,6 +356,20 @@ assert.equal(totLegacy.marge, null);
 assert.equal(totLegacy.venteHT, 100);
 assert.equal(totLegacy.ttc, 120);
 
+// ── 11 bis : marge après frais généraux (heures × taux FG) ─────────────────
+// tot : vente 1628,57 ; MO 500 ; matériaux 600 ; marge avant FG 528,57.
+// 10 h × 17,44 €/h = 174,40 € de frais généraux → 354,17 € (21,75 %).
+const apresFG = p.margeApresFraisGeneraux(tot, { total: 10, nbLignesSansHeures: 0, complet: true }, 17.44);
+assert.equal(apresFG.fraisGeneraux, 174.4);
+assert.equal(apresFG.marge, 354.17);
+assert.equal(apresFG.tauxMarge, 21.75);
+assert.equal(apresFG.heuresPartielles, false);
+const apresFGPartiel = p.margeApresFraisGeneraux(tot, { total: 10, nbLignesSansHeures: 1, complet: false }, 17.44);
+assert.equal(apresFGPartiel.heuresPartielles, true, "heures incomplètes : signalé");
+const apresFGLegacy = p.margeApresFraisGeneraux(totLegacy, { total: 0, nbLignesSansHeures: 1, complet: false }, 17.44);
+assert.equal(apresFGLegacy.marge, null, "marge avant FG non fiable : pas de marge après FG");
+assert.equal(p.margeApresFraisGeneraux(tot, { total: 10, complet: true }, null).marge, null, "taux absent : null, jamais 0");
+
 // ── 12 : COUV-001 reconnu ───────────────────────────────────────────────────
 const couv = p.calculerOuvrage({ id: "b-couv", libelle: "COUV-001 :  Reprise de couverture", unite: "m2", cadence: 2, materiaux_liens: [{ materiau_id: "m1", quantite: 1 }], coefficient_vente_id: "c2", taux_horaire_vente_id: "t1" }, CTX);
 assert.equal(couv.code, "COUV-001");
