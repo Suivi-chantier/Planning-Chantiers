@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-01",
+    type: "amelioration",
+    titre: "Validation fin de journée : l'argent produit dans la semaine",
+    pages: [{ id: "validation", label: "Validation fin de journée" }],
+    quoi: "À côté de l'argent produit dans la journée, une case donne le total de la semaine, tous chantiers en cours. C'est exactement la « Production de la période » du Bilan semaine.",
+    comment: "La case « Argent produit · semaine N » suit le jour affiché : pour un jour de la semaine en cours, le total va du lundi jusqu'à ce jour (« semaine en cours ») ; à partir du vendredi, c'est la semaine complète, avec les mêmes dates que le Bilan (le week-end compte s'il a été travaillé). Un Bilan déjà exporté ne bouge plus : si un compte rendu a été validé ou un avancement corrigé après l'export, le total ici en tient compte et l'écart apparaît dans la ligne « Rectifications » du Bilan suivant. Un chantier dont le relevé est inexploitable est signalé et laissé hors du total, jamais compté 0 €.",
+  },
+  {
+    date: "2026-12-01",
     type: "nouveaute",
     titre: "Validation fin de journée : l'argent produit dans la journée",
     pages: [{ id: "validation", label: "Validation fin de journée" }],

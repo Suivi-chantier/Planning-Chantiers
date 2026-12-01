@@ -215,6 +215,15 @@ function pastille({ margeProbable, evolutionMargeProbable, margePeriode, nbAutre
  * @param {object} [args.alertesParChantier]  { [id]: [{ motif }] } (alertesMargesV2)
  * @param {number} [args.seuilBaisse=500]
  */
+// Production d'un chantier entre deux relevés (relevé de fin − relevé de
+// départ ; sans relevé de départ, départ à 0). Relevé de fin absent ou sans
+// avancement : inconnue (null), jamais 0. Seule source de la « production » :
+// Bilan, et total de la semaine de la page Validation fin de journée.
+export function productionEntreRelevesV3(fin, dep) {
+  if (!fin || num(fin.avancement) == null) return null;
+  return diff(num(fin.production_cumulee), dep ? num(dep.production_cumulee) : 0);
+}
+
 // Pourcentage d'un montant sur une base : « — » (null) si la base est nulle,
 // négative ou inconnue — jamais 0 %.
 export const pctSurV3 = (montant, base) => (montant == null || base == null || !(base > 0) ? null : round2(montant / base * 100));
@@ -237,7 +246,7 @@ export function syntheseChantiersV3({ releves, chantiers, bornes, periode, alert
     const v = (r, k) => num(r?.[k]);
     const avancement = v(fin, "avancement");
     const disponible = !!fin && avancement != null;
-    const production = disponible ? diff(v(fin, "production_cumulee"), dep ? v(dep, "production_cumulee") : 0) : null;
+    const production = productionEntreRelevesV3(fin, dep);
     const margePeriode = disponible ? diff(v(fin, "marge_avancement"), dep ? v(dep, "marge_avancement") : 0) : null;
     const heuresPeriode = fin ? diff(v(fin, "heures_reelles"), dep ? v(dep, "heures_reelles") : 0) : null;
     const evolutionMargeProbable = dep ? diff(v(fin, "marge_probable"), v(dep, "marge_probable")) : null;

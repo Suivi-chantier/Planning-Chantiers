@@ -14,7 +14,7 @@ import { RADIUS } from "../constants";
 import {
   grouperRapports, etiquettesRapport, heuresDeclarees, manquantsDuChantier, tachesDeclareesDifferemment,
 } from "./validationJourneeV1";
-import { EXPLICATION_PRODUCTION_JOUR, fmtEurJour } from "./productionJourneeV1";
+import { EXPLICATION_PRODUCTION_JOUR, EXPLICATION_PRODUCTION_SEMAINE, fmtEurJour } from "./productionJourneeV1";
 
 const ORANGE = "#f5a623";
 const ROUGE = "#e05c5c";
@@ -203,7 +203,7 @@ function Chiffre({ titre, valeur, sous, couleur, T, titreInfo = undefined }) {
 export default function ValidationJournee({
   T, acc, dateFilter, setDateFilter, titreDate, actionsEntete = null,
   rapports = [], classements = {}, attendus = [], resume, joursRetard = [],
-  avancementParChantier = {}, productionJour = null, arbitrages = {}, onAppliquerArbitrage,
+  avancementParChantier = {}, productionJour = null, productionSemaine = null, arbitrages = {}, onAppliquerArbitrage,
   peutDirect = () => false, onValiderDirect, onOuvrir, validating = false, journeeCloturee = false,
 }) {
   const [mode, setMode] = useState("chantier");
@@ -265,6 +265,12 @@ export default function ValidationJournee({
                 : productionJour.total != null ? `sur ${productionJour.nbChantiers} chantier${productionJour.nbChantiers > 1 ? "s" : ""} validé${productionJour.nbChantiers > 1 ? "s" : ""}`
                 : `* ${productionJour.texteTotal}`}/>
           )}
+          <Chiffre T={T} titre={productionSemaine?.numero ? `Argent produit · semaine ${productionSemaine.numero}` : "Argent produit · semaine"}
+            titreInfo={EXPLICATION_PRODUCTION_SEMAINE}
+            valeur={productionSemaine == null ? "…" : productionSemaine.erreur ? "—"
+              : productionSemaine.total != null ? fmtEurJour(productionSemaine.total) : `${fmtEurJour(productionSemaine.totalConnu)} *`}
+            sous={productionSemaine == null ? "chargement des relevés…" : productionSemaine.erreur ? "relevés illisibles : montant inconnu"
+              : [productionSemaine.texteBornes, productionSemaine.texteInconnus && `* ${productionSemaine.texteInconnus}`].filter(Boolean).join(" · ")}/>
           <Chiffre T={T} titre="Non envoyés" valeur={resume.nonEnvoyes.length} couleur={resume.nonEnvoyes.length > 0 ? ROUGE : T.text}
             sous={resume.nonEnvoyes.length > 0 ? resume.nonEnvoyes.map(n => `${n.ouvrier} (${n.chantier_nom || n.chantier_id})`).join(", ") : "tous reçus"}/>
           <Chiffre T={T} titre="Heures déclarées" valeur={`${fmtH(resume.heuresDeclarees)} h`}

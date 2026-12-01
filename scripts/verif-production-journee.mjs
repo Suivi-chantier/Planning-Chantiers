@@ -3,7 +3,8 @@
 // fictives : chantiers « C1 » à « C6 », jour 2026-11-30.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { productionJourneeV1, fmtEurJour, EXPLICATION_PRODUCTION_JOUR } from "../src/Renovation/productionJourneeV1.mjs";
+import { productionJourneeV1, fmtEurJour, EXPLICATION_PRODUCTION_JOUR, productionSemaineV1, joursWeekEndSemaineV1 } from "../src/Renovation/productionJourneeV1.mjs";
+import { syntheseChantiersV3, indexerRelevesV3, bornesComparaisonV3, periodeSemaineV3 } from "../src/Renovation/bilanPeriodeV3.mjs";
 
 let nbOk = 0;
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); nbOk++; };
@@ -55,6 +56,40 @@ eq(productionJourneeV1({ date: J, releves, rapportsValides: [] }).texteTotal, ""
 eq(productionJourneeV1({ date: J, releves: [rel("C1", "2026-11-26", 10), rel("C1", J, null)], rapportsValides: [{ chantier_id: "C1" }] }).parChantier.C1.etat,
   "production_inconnue", "colonne vide dans le relevé : inconnue");
 
+
+// ── Total de la semaine = Production de la période du Bilan semaine ────────
+// Exemple issu des tests, données fictives : semaine 2026-W48 (lundi 23/11).
+const rs = (chantier_id, date_releve, production_cumulee) => ({ chantier_id, date_releve, avancement: 50, production_cumulee });
+const relSem = [
+  rs("S1", "2026-11-18", 1000), rs("S1", "2026-11-20", 1200), rs("S1", "2026-11-24", 1500), rs("S1", "2026-11-26", 2000),
+  rs("S2", "2026-11-19", 700), rs("S2", "2026-11-25", 650),                          // correction à la baisse
+  rs("S3", "2026-11-10", 400),                                                        // n'a pas bougé : hors semaine
+  rs("DEP", "2026-11-24", 50),                                                         // DÉPOT : jamais repris
+  { chantier_id: "S4", date_releve: "2026-11-24", avancement: null, production_cumulee: 10 }, // relevé inexploitable
+];
+const chSem = [{ id: "S1", nom: "Chantier S1" }, { id: "S2", nom: "Chantier S2" }, { id: "S3", nom: "Chantier S3" }, { id: "DEP", nom: "DÉPOT" }];
+const sCompl = productionSemaineV1({ date: "2026-11-27", releves: relSem, chantiers: chSem });
+eq([sCompl.dateDepart, sCompl.dateFin, sCompl.complete], ["2026-11-20", "2026-11-27", true], "semaine complète : du vendredi précédent au vendredi, comme le Bilan");
+eq(sCompl.parChantier.S1.montant, 800, "S1 : relevé du vendredi (au plus tard) − relevé du vendredi précédent");
+eq(sCompl.parChantier.S2.montant, -50, "S2 : baisse comptée");
+ok(!sCompl.parChantier.S3 && !sCompl.parChantier.DEP, "chantier immobile et DÉPOT hors total");
+eq(sCompl.total, 750, "total de la semaine");
+// Même chiffre que le Bilan : syntheseChantiersV3 sur les mêmes relevés et bornes.
+const periodeW48 = periodeSemaineV3("2026-W48");
+const synth = syntheseChantiersV3({ releves: indexerRelevesV3(relSem), chantiers: [{ id: "S1", nom: "S1" }, { id: "S2", nom: "S2" }],
+  bornes: bornesComparaisonV3(periodeW48, []), periode: periodeW48 });
+eq(synth.map(x => x.production), [sCompl.parChantier.S1.montant, sCompl.parChantier.S2.montant], "production identique à celle du Bilan, chantier par chantier");
+const sEnCours = productionSemaineV1({ date: "2026-11-24", releves: relSem, chantiers: chSem });
+eq([sEnCours.dateFin, sEnCours.complete, sEnCours.parChantier.S1.montant, sEnCours.parChantier.S2?.montant ?? null], ["2026-11-24", false, 300, null],
+  "semaine en cours : jusqu'au jour affiché (S2 n'a pas encore bougé)");
+ok(/semaine en cours/.test(sEnCours.texteBornes), "semaine en cours dite en clair");
+const sSam = productionSemaineV1({ date: "2026-11-28", releves: relSem, chantiers: chSem, joursTravailles: ["2026-11-28"] });
+eq(sSam.dateFin, "2026-11-28", "samedi travaillé : la semaine va jusqu'au samedi, comme le Bilan");
+eq(joursWeekEndSemaineV1("2026-11-25"), ["2026-11-21", "2026-11-22", "2026-11-28", "2026-11-29"], "week-ends lus pour les bornes");
+const sInc = productionSemaineV1({ date: "2026-11-27", releves: relSem, chantiers: [...chSem, { id: "S4", nom: "Chantier S4" }] });
+eq([sInc.total, sInc.totalConnu, sInc.nbInconnus], [null, 750, 1], "relevé inexploitable : total incomplet, jamais compté 0");
+ok(/hors total/.test(sInc.texteInconnus), "chantier inexploitable signalé");
+
 // ── Format et explication ───────────────────────────────────────────────────
 eq(fmtEurJour(1310.4), `${(1310).toLocaleString("fr-FR")}\u00a0€`, "format euros arrondi");
 eq(fmtEurJour(null), "—", "inconnu : tiret");
@@ -66,6 +101,9 @@ ok(!/supabase|Date\.now|new Date\(\)/.test(src.replace(/^\/\/.*$/gm, "")), "modu
 ok(/from "\.\/bilanPeriodeV3\.mjs"/.test(src), "relevés lus avec les fonctions du Bilan");
 const page = readFileSync(new URL("../src/Renovation/ValidationJournee.jsx", import.meta.url), "utf8");
 ok(/EXPLICATION_PRODUCTION_JOUR/.test(page) && /productionJour/.test(page), "page : montant et explication branchés");
+ok(/EXPLICATION_PRODUCTION_SEMAINE/.test(page) && /productionSemaine/.test(page), "page : total de la semaine branché");
+const bilan = readFileSync(new URL("../src/Renovation/bilanPeriodeV3.mjs", import.meta.url), "utf8");
+ok(/const production = productionEntreRelevesV3\(fin, dep\)/.test(bilan), "le Bilan utilise la même fonction de production");
 const valid = readFileSync(new URL("../src/Renovation/Validation.jsx", import.meta.url), "utf8");
 ok(/chantier_releves_journaliers[\s\S]{0,120}production_cumulee/.test(valid), "page : lit production_cumulee des relevés");
 
