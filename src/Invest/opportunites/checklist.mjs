@@ -4,9 +4,10 @@
 // Module PUR : aucun accès Supabase, aucune horloge (la date du jour arrive en
 // paramètre), aucun effet de bord. Façade front : `checklist.js`.
 //
-// Huit points. Sept se contrôlent seuls : données financières, postes
+// Neuf points. Huit se contrôlent seuls : données financières, postes
 // optionnels, hypothèses locatives, risques, confidentialité et, depuis la
-// tâche 9, « photos sélectionnées » et « droits vérifiés », lus dans
+// tâche 9, « photos sélectionnées » et « droits vérifiés », et depuis le
+// correctif du 01/12/2026 « textes rédigés pour l'investisseur », lus dans
 // `invest_opportunites.selection.photos` (photosOpportunite.mjs). Un seul reste
 // une case cochée à la main : disponibilité vérifiée, avec sa date (valable
 // moins de 7 jours).
@@ -17,7 +18,7 @@
 // Aucune donnée confidentielle n'est jamais recopiée dans le résultat : on
 // indique OÙ elle a été trouvée et DE QUEL TYPE, pas sa valeur.
 
-import { postesASaisir } from "./sourceOpportunite.mjs";
+import { postesASaisir, texteVientDeLaSource } from "./sourceOpportunite.mjs";
 import { POSTES_COMPLEMENTAIRES } from "../calcul/calculOpportunite.mjs";
 import { joursEntre } from "./transitions.mjs";
 import { evaluerPhotos } from "./photosOpportunite.mjs";
@@ -116,13 +117,38 @@ function itemManuel(def, manuel, aujourdhui) {
   return { cle: def.cle, libelle: def.libelle, mode: "manuel", ok: true, coche, date, detail: null };
 }
 
+export const LONGUEUR_MIN_DESCRIPTION = 10;
+
+/**
+ * Point « Textes rédigés pour l'investisseur » : titre, accroche et description
+ * renseignés, description d'au moins 10 caractères et différente de « TEST »,
+ * aucun des trois identique à un texte de la simulation source ou du dossier.
+ * Sans simulation fournie, la comparaison n'est pas possible : seules les
+ * règles de contenu s'appliquent. Renvoie la liste des problèmes (vide = OK) ;
+ * ne recopie jamais le texte lui-même.
+ */
+export function controlerTextesRediges({ opportunite, bien, simulation } = {}) {
+  const pb = [];
+  const titre = String(opportunite?.titre ?? "").trim();
+  const accroche = String(opportunite?.accroche ?? "").trim();
+  const description = String(opportunite?.description ?? "").trim();
+  if (!titre) pb.push("titre vide");
+  if (!accroche) pb.push("accroche vide");
+  if (!description) pb.push("description vide");
+  else if (description.length < LONGUEUR_MIN_DESCRIPTION || description.toUpperCase() === "TEST") pb.push("description trop courte ou factice");
+  for (const [lib, t] of [["titre", titre], ["accroche", accroche], ["description", description]]) {
+    if (t && texteVientDeLaSource(t, { bien, simulation })) pb.push(`${lib} identique à un texte du Simulateur`);
+  }
+  return pb;
+}
+
 /**
  * Évalue la checklist d'une version brouillon.
- * Entrées : `donnees` (version), `opportunite` (avec sa `selection` de photos), `bien` (pour la confidentialité),
+ * Entrées : `donnees` (version), `opportunite` (avec sa `selection` de photos), `bien` (pour la confidentialité), `simulation` (source, pour repérer les textes copiés),
  * `manuel` (cases cochées), `aujourdhui` (AAAA-MM-JJ).
  * Sortie : { items: [{ cle, libelle, mode, ok, detail }], complete, manquants: [libellés] }.
  */
-export function evaluerChecklist({ donnees, opportunite, bien, manuel = [], aujourdhui } = {}) {
+export function evaluerChecklist({ donnees, opportunite, bien, simulation = null, manuel = [], aujourdhui } = {}) {
   const items = [];
   const manquantsFin = Array.isArray(donnees?.manquants) ? donnees.manquants : [];
   items.push({
@@ -146,6 +172,11 @@ export function evaluerChecklist({ donnees, opportunite, bien, manuel = [], aujo
   items.push({
     cle: "confidentialite", libelle: "Aucune donnée confidentielle dans les textes", mode: "auto",
     ok: conf.length === 0, detail: conf.length ? conf.map((c) => `${c.motif} (${c.lieu})`).join(" ; ") : null, trouvees: conf,
+  });
+  const redac = controlerTextesRediges({ opportunite, bien, simulation });
+  items.push({
+    cle: "textes_rediges", libelle: "Textes rédigés pour l'investisseur", mode: "auto",
+    ok: redac.length === 0, detail: redac.length ? redac.join(" ; ") : null,
   });
   const photos = evaluerPhotos(opportunite?.selection);
   items.push({ cle: "photos_selectionnees", libelle: "Photos sélectionnées (au moins une, dont une principale)", mode: "auto", ok: photos.selectionnees.ok, detail: photos.selectionnees.detail });

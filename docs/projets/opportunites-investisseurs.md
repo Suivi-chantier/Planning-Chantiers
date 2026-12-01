@@ -180,8 +180,20 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
 | 18 | Formulaire d'intérêt vers la table d'attente (anti-spam, consentement) ; section « Demandes reçues » avec « Rapprocher » / « Ignorer » | en ligne (SQL appliqué par Matthieu le 01/12/2026, vérifications OK : RLS, 1 RESTRICTIVE + 1 PERMISSIVE, aucun droit anon ; migration 20261201170000 enregistrée ; secrets OPPORTUNITE_HMAC_SECRET et OPPORTUNITE_IP_SEL créés dans Vercel ; vérif prod : jeton inconnu → 404 sur la lecture et sur le formulaire) | **arrêt obligatoire (surface publique, droits, nouvelle table)** | contrôle `verif-invest-opportunites-formulaire` (27 contrôles, données fictives) : aucun accès anonyme à la table ; pièges, délai, consentement, limites, 404 identiques, rapprochement sans doublon | #363 |
 | 19 | Tableau de bord commercial | en ligne | auto | contrôle `verif-invest-opportunites-tableau-bord` (données fictives) : mêmes lignes que la liste, « — » pour une lecture en échec ; aucun SQL | #359 |
 | 20 | Analyses par consultant, canal, stratégie et période | en ligne | auto | contrôle `verif-invest-opportunites-analyses` (données fictives) : la somme d'une colonne retrouve l'indicateur du tableau de bord ; « non disponible » / « — » ; aucun SQL | #362 |
+| 21 · correctif | Décision de Matthieu du 01/12/2026 : ne plus reprendre les textes du Simulateur (description, atouts, travaux, note interne) ni du dossier investisseur dans les textes publics ; avertissement à la nouvelle version ; point « Textes rédigés pour l'investisseur » dans la checklist | en cours (demande de fusion à venir) | auto | contrôles `verif-invest-opportunites-creation`, `-reprise`, `-validation` adaptés (données fictives) ; aucun SQL | |
 
 ## Journal des décisions
+- **01/12/2026 — Correctif 21 (décision de Matthieu, d'après une capture).** La description d'une
+  opportunité reprenait le champ « description » de la simulation, que les consultants utilisent comme note
+  interne ; le contrôle de confidentialité ne pouvait pas la reconnaître. Décisions : (1) plus AUCUNE reprise
+  automatique des textes du Simulateur (description, atouts, travaux, note interne) ni du dossier investisseur ;
+  description, points forts et risques restent vides, invite « À rédiger pour l'investisseur ». (2) Les textes
+  des opportunités déjà créées ne sont pas modifiés (pas de reprise de données). (3) À la préparation d'une
+  nouvelle version, avertissement si la description est identique à un texte de la source. (4) Neuvième point
+  de checklist, automatique : « Textes rédigés pour l'investisseur ». Précisions de mise en oeuvre : la
+  comparaison ignore casse, accents et espaces ; elle porte sur titre, accroche et description ; sans
+  simulation disponible, seules les règles de contenu (vide, « TEST », moins de 10 caractères) s'appliquent.
+
 
 - **30/11/2026** — Réponses de Matthieu aux questions du dossier de conception :
   1. Admin et direction valident.

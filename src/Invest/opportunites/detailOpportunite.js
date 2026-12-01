@@ -6,7 +6,7 @@ import { simulationsDuBien, construireSource, completerDonnees, saisiesBrutesDeV
 import { ecartsSource, majEcartsNecessaire } from "./empreinte.js";
 import { patchTransition, evenementTransition, STATUT_APRES_NOUVELLE_VERSION, peutPreparerNouvelleVersion } from "./transitions.js";
 import { preparerValidation, numeroNouvelleVersion } from "./validation.js";
-import { peutReprendreSource, reprendreDepuisSource } from "./repriseSource.js";
+import { peutReprendreSource, reprendreDepuisSource, avertissementsNouvelleVersion } from "./repriseSource.js";
 import { lireReglages } from "./supports/reglagesSupabase.js";
 
 export const STATUTS_TEXTES_MODIFIABLES = ["a_preparer", "en_preparation", "en_attente_validation"];
@@ -111,7 +111,8 @@ export async function preparerNouvelleVersion(supabase, detail, utilisateur) {
   const { error: e2 } = await supabase.from("invest_opportunites").update({ statut: STATUT_APRES_NOUVELLE_VERSION }).eq("id", opp.id);
   if (e2) return { ok: false, erreur: msg(e2) };
   await evenement(supabase, opp.id, "nouvelle_version", { version: numero, depuis: courante?.numero ?? null }, utilisateur.id);
-  return { ok: true, numero };
+  const avertissements = avertissementsNouvelleVersion({ opportunite: opp, bien, simulation });
+  return { ok: true, numero, avertissements };
 }
 
 /** Valide la version brouillon : la fige, remplace l'ancienne, met à jour l'opportunité. */

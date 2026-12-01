@@ -30,7 +30,7 @@ const bienVide = bienAvec([{ type: "Sélectionner", loyer: 0 }]);
 const donneesDe = (b, saisies = COMPLET) => construireSource({ bien: b, simulation: simulationsDuBien(b)[0], strategie: "locatif", saisies }).donnees;
 
 const PHOTOS_OK = { photos: [{ chemin: "a/1.jpg", ordre: 1, principale: true, droits_verifies: true, origine: "propre" }] };
-const oppComplete = (extra = {}) => ({ id: "o1", bien_id: "bien-test", simulation_id: "s1", statut: "en_preparation", titre: "Titre", accroche: "Accroche",
+const oppComplete = (extra = {}) => ({ id: "o1", bien_id: "bien-test", simulation_id: "s1", statut: "en_preparation", titre: "Titre", accroche: "Accroche", description: "Description rédigée pour l'investisseur (test).",
   points_forts: ["Point fort"], risques: ["Risque travaux"], selection: PHOTOS_OK, secteur_public: "Villetest", ...extra });
 const JOUR = "2026-12-01";
 const manuelOk = majCaseManuelle([], "disponibilite_verifiee", true, JOUR);

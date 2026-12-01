@@ -120,14 +120,40 @@ export function simulationParDefaut(simulations) {
 }
 
 // ─── Textes (description, atouts, risques) ───────────────────────────────────
-// Les modèles de texte automatiques du dossier investisseur commencent par une
-// consigne (« À compléter… ») : ce n'est pas une donnée, on ne la reprend pas.
-const PLACEHOLDER = /^\s*(à|a)\s+(compléter|completer|vérifier|verifier|préciser|preciser|détailler|detailler)\b/i;
-const texteUtile = (t) => (typeof t === "string" && t.trim() !== "" && !PLACEHOLDER.test(t) ? t.trim() : null);
-const premierTexte = (...ts) => { for (const t of ts) { const u = texteUtile(t); if (u) return u; } return null; };
+/** Invite affichée à la place d'un texte public non encore rédigé. */
+export const INVITE_REDACTION = "À rédiger pour l'investisseur";
 
-function champTexte(valeur) {
-  return valeur ? { valeur, nature: "estime" } : { valeur: null, nature: "a_confirmer" };
+// Décision de Matthieu du 01/12/2026 : les textes du Simulateur (description,
+// atouts, travaux, note interne) et du dossier investisseur servent de notes
+// internes : ils ne sont JAMAIS repris dans les textes publics de l'opportunité.
+const vide = () => ({ valeur: null, nature: "a_confirmer" });
+
+const CHAMPS_DOSSIER = ["synthese_executive", "projet_global", "points_forts", "points_vigilance", "reponse_aux_risques"];
+const CHAMPS_SIMULATION = ["description", "atouts", "travaux", "note_interne"];
+
+/**
+ * Textes de la simulation source et du dossier investisseur du bien, utilisés
+ * UNIQUEMENT pour détecter qu'un texte public en est une copie.
+ * Renvoie [{ lieu, texte }] (textes non vides seulement).
+ */
+export function textesDeLaSource({ bien, simulation } = {}) {
+  const sim = simulation?.donnees || {};
+  const desc = sim.descriptions || {};
+  const dossier = bien?.visite_data?.dossier_presentation || {};
+  const t = [
+    ...CHAMPS_SIMULATION.map((c) => [`Simulateur (${c})`, c === "note_interne" ? sim.note_interne ?? desc.note_interne : desc[c]]),
+    ...CHAMPS_DOSSIER.map((c) => [`Dossier investisseur (${c})`, dossier[c]]),
+  ];
+  return t.filter(([, x]) => typeof x === "string" && x.trim() !== "").map(([lieu, texte]) => ({ lieu, texte }));
+}
+
+/** Comparaison de textes : sans casse, sans accent, espaces et retours à la ligne réduits. */
+export const normaliserTexte = (t) => String(t ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+
+/** Vrai si `texte` est identique à l'un des textes de la source. */
+export function texteVientDeLaSource(texte, source) {
+  const n = normaliserTexte(texte);
+  return n !== "" && textesDeLaSource(source).some((x) => normaliserTexte(x.texte) === n);
 }
 
 // ─── Saisies du consultant → entrées du moteur ───────────────────────────────
@@ -302,7 +328,6 @@ export function construireSource({ bien, simulation, strategie, saisies = {}, va
   if (!STRATEGIES.includes(strategie)) throw new Error(`Stratégie inconnue : ${strategie}`);
   if (!simulation) throw new Error("Aucune simulation source");
   const sim = simulation.donnees || {};
-  const v = bien?.visite_data || {};
 
   const entreesSim = entreesDepuisSimulation(sim);
   const saisiesEntrees = saisiesVersEntrees(saisies);
@@ -315,13 +340,8 @@ export function construireSource({ bien, simulation, strategie, saisies = {}, va
   const lotsSim = (Array.isArray(sim.lots) ? sim.lots : []).filter((l) => l && (l.type || "") !== "" && l.type !== "Sélectionner");
   const surface = entrees.surface ? { valeur: entrees.surface.valeur, nature: entrees.surface.nature } : { valeur: null, nature: "a_confirmer" };
 
-  const dossier = v.dossier_presentation || {};
-  const desc = sim.descriptions || {};
-  const textes = {
-    description: champTexte(premierTexte(desc.description, dossier.synthese_executive, dossier.projet_global)),
-    points_forts: champTexte(premierTexte(desc.atouts, dossier.points_forts)),
-    risques: champTexte(premierTexte(dossier.points_vigilance, dossier.reponse_aux_risques)),
-  };
+  // Textes publics : jamais repris du Simulateur ni du dossier (voir plus haut).
+  const textes = { description: vide(), points_forts: vide(), risques: vide() };
 
   const donnees = {
     format: FORMAT_DONNEES,

@@ -7,7 +7,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "../../supabase";
 import { libelleStatut, libelleStrategie } from "./listeOpportunites.js";
-import { postesASaisir, lotsActifsDeVersion } from "./sourceOpportunite.js";
+import { postesASaisir, lotsActifsDeVersion, INVITE_REDACTION } from "./sourceOpportunite.js";
 import { gestesDisponibles, peutPreparerNouvelleVersion, versionValidee, versionExpiree, peutValider, LIBELLES_STATUTS } from "./transitions.js";
 import { evaluerChecklist, majCaseManuelle } from "./checklist.js";
 import { texteValeurEcart, sourceChangeDepuisBrouillon } from "./empreinte.js";
@@ -111,7 +111,7 @@ export default function DetailOpportunite({ id, profil, T, onClose, onChange, on
     const v = versionDeTravail || courante;
     if (!v) return null;
     const cl = Array.isArray(v.checklist) ? v.checklist : [];
-    return evaluerChecklist({ donnees: v.donnees, opportunite: detail.opp, bien: detail.bien, manuel: cl, aujourdhui: jour });
+    return evaluerChecklist({ donnees: v.donnees, opportunite: detail.opp, bien: detail.bien, simulation: detail.simulation, manuel: cl, aujourdhui: jour });
   }, [detail, versionDeTravail, courante, jour]);
 
   if (erreur && !detail) return Fenetre(T, onClose, <div style={{ color: ROUGE, fontSize: 14 }}>Lecture impossible : {erreur}</div>);
@@ -168,7 +168,8 @@ export default function DetailOpportunite({ id, profil, T, onClose, onChange, on
 
   const nouvelleVersion = () => lancer(async () => {
     const r = await preparerNouvelleVersion(supabase, detail, utilisateur);
-    if (!r.ok) setErreur(r.erreur);
+    if (!r.ok) { setErreur(r.erreur); return; }
+    if (r.avertissements?.length) setInfos(r.avertissements);
   });
 
   const reprise = () => lancer(async () => {
@@ -340,11 +341,11 @@ export default function DetailOpportunite({ id, profil, T, onClose, onChange, on
           <div style={{ display: "grid", gap: 10 }}>
             {[["titre", "Titre"], ["accroche", "Accroche"], ["secteur_public", "Secteur public (jamais l'adresse)"]].map(([k, lib]) => (
               <div key={k}><label style={labelSt(T)}>{lib}</label>
-                <input className="inv-inp" style={champ} disabled={!textesModifiables} value={textes[k]} onChange={(e) => setTextes((t) => ({ ...t, [k]: e.target.value }))} /></div>
+                <input className="inv-inp" style={champ} disabled={!textesModifiables} value={textes[k]} placeholder={k === "secteur_public" ? undefined : INVITE_REDACTION} onChange={(e) => setTextes((t) => ({ ...t, [k]: e.target.value }))} /></div>
             ))}
             {[["description", "Description"], ["points_forts", "Points forts (un par ligne)"], ["risques", "Risques identifiés (un par ligne)"]].map(([k, lib]) => (
               <div key={k}><label style={labelSt(T)}>{lib}</label>
-                <textarea className="inv-inp" rows={3} style={{ ...champ, resize: "vertical" }} disabled={!textesModifiables} value={textes[k]} onChange={(e) => setTextes((t) => ({ ...t, [k]: e.target.value }))} /></div>
+                <textarea className="inv-inp" rows={3} style={{ ...champ, resize: "vertical" }} disabled={!textesModifiables} value={textes[k]} placeholder={INVITE_REDACTION} onChange={(e) => setTextes((t) => ({ ...t, [k]: e.target.value }))} /></div>
             ))}
           </div>
           {textesModifiables && <button className="inv-btn inv-btn-out" style={{ marginTop: 10 }} disabled={occupe} onClick={sauverTextes}>Enregistrer les textes</button>}
