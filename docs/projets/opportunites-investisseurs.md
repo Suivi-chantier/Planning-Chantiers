@@ -174,7 +174,7 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
 | — | **Démonstration fin de phase 3** | en ligne : Matthieu indique le 01/12/2026 « c'est ok pour le reste de mon côté » et demande de lancer la phase 4 | arrêt | | |
 | 14 | Table des intérêts et fonction de rapprochement commune (e-mail, téléphone, nom ; prospects et clients) ; section « Investisseurs intéressés » dans l'opportunité ; compteur de la liste | en ligne (SQL appliqué par Matthieu le 01/12/2026, vérification OK ; migration `20261201150000` enregistrée) | auto + arrêt droits | contrôle `verif-invest-opportunites-interets` (18 contrôles, données fictives) : deux saisies dans des formats différents ne créent qu'une fiche ; un seul des deux (prospect / client) ; unicité par opportunité | #353 |
 | 15 | Carte « Opportunités » dans les fiches prospect et client, prochaine action, historique ; rattachement des intérêts du prospect au client à la conversion | en ligne | auto | contrôle `verif-invest-opportunites-carte-crm` (données fictives) : la mise à jour prospect → client respecte « un seul des deux » et l'unicité ; doublon = celui du client conservé et signalé ; aucun SQL | #354 |
-| 16 | Recherche des investisseurs compatibles (budget, zone, objectif) | en ligne | auto | contrôle `verif-invest-opportunites-compatibles` (données fictives) : aucun score sur une donnée absente ; fourchette ±15 % ; exclusions ; « Proposer » crée l'intérêt et l'historique ; aucun SQL | PR_T16 | |
+| 16 | Recherche des investisseurs compatibles (budget, zone, objectif) | en ligne | auto | contrôle `verif-invest-opportunites-compatibles` (données fictives) : aucun score sur une donnée absente ; fourchette ±15 % ; exclusions ; « Proposer » crée l'intérêt et l'historique ; aucun SQL | #357 | |
 | — | **Démonstration fin de phase 4 et confirmation de l'avis juridique** | à faire | arrêt | | |
 | 17 | Page `/o/:jeton`, fonction serveur de lecture, aperçu WhatsApp | à faire | **arrêt obligatoire (surface publique, droits)** | un appel anonyme ne renvoie que la version publique ; une page désactivée répond « introuvable » | |
 | 18 | Formulaire d'intérêt vers la table d'attente (anti-spam, consentement) | à faire | auto | | |
@@ -1410,7 +1410,7 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
   `Prospection.jsx`, `crm/FicheClientV2.jsx`, `crm/CrmV2.jsx`, `CRM.jsx`, `PageInvest.jsx`,
   `journalMaj.js`, script et workflow.
 
-### Tâche 16 — 01/12/2026 — en ligne (PR_T16)
+### Tâche 16 — 01/12/2026 — en ligne (#357)
 
 - **Ce qui change.** Dans le détail d'une opportunité, section « Investisseurs compatibles »
   (bouton « Chercher les investisseurs compatibles ») : liste triée des prospects et des clients actifs
