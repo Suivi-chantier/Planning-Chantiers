@@ -175,8 +175,8 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
 | 14 | Table des intérêts et fonction de rapprochement commune (e-mail, téléphone, nom ; prospects et clients) ; section « Investisseurs intéressés » dans l'opportunité ; compteur de la liste | en ligne (SQL appliqué par Matthieu le 01/12/2026, vérification OK ; migration `20261201150000` enregistrée) | auto + arrêt droits | contrôle `verif-invest-opportunites-interets` (18 contrôles, données fictives) : deux saisies dans des formats différents ne créent qu'une fiche ; un seul des deux (prospect / client) ; unicité par opportunité | #353 |
 | 15 | Carte « Opportunités » dans les fiches prospect et client, prochaine action, historique ; rattachement des intérêts du prospect au client à la conversion | en ligne | auto | contrôle `verif-invest-opportunites-carte-crm` (données fictives) : la mise à jour prospect → client respecte « un seul des deux » et l'unicité ; doublon = celui du client conservé et signalé ; aucun SQL | #354 |
 | 16 | Recherche des investisseurs compatibles (budget, zone, objectif) | en ligne | auto | contrôle `verif-invest-opportunites-compatibles` (données fictives) : aucun score sur une donnée absente ; fourchette ±15 % ; exclusions ; « Proposer » crée l'intérêt et l'historique ; aucun SQL | #357 | |
-| — | **Démonstration fin de phase 4 et confirmation de l'avis juridique** | à faire | arrêt | | |
-| 17 | Page `/o/:jeton`, fonction serveur de lecture, aperçu WhatsApp | à faire | **arrêt obligatoire (surface publique, droits)** | un appel anonyme ne renvoie que la version publique ; une page désactivée répond « introuvable » | |
+| — | **Démonstration fin de phase 4 et confirmation de l'avis juridique** | en ligne : phase 4 terminée (#354, #357) ; avis juridique confirmé par Matthieu le 01/12/2026 (voir journal) | arrêt | | |
+| 17 | Page `/o/:jeton`, fonction serveur de lecture, aperçu WhatsApp | **en attente de Matthieu** (#361, non fusionnée) | **arrêt obligatoire (surface publique, droits)** | un appel anonyme ne renvoie que la version publique ; une page désactivée répond « introuvable » (contrôle `verif-invest-opportunites-page-publique`, 28 contrôles, données fictives) | #361 |
 | 18 | Formulaire d'intérêt vers la table d'attente (anti-spam, consentement) | à faire | auto | | |
 | 19 | Tableau de bord commercial | en ligne | auto | contrôle `verif-invest-opportunites-tableau-bord` (données fictives) : mêmes lignes que la liste, « — » pour une lecture en échec ; aucun SQL | #359 |
 | 20 | Analyses par consultant, canal, stratégie et période | en ligne | auto | contrôle `verif-invest-opportunites-analyses` (données fictives) : la somme d'une colonne retrouve l'indicateur du tableau de bord ; « non disponible » / « — » ; aucun SQL | #362 |
@@ -571,6 +571,23 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
   (elle lit tous les prospects et clients, par pages de 1000). (7) « Proposer » : même fonction que la
   tâche 15 (canal « Autre », historique) ; disponible pour les opportunités validées ou en
   commercialisation. (8) Aucun SQL, aucune policy.
+- **01/12/2026** — Phase 5 lancée. Matthieu confirme l'avis juridique sur la diffusion
+  publique (« OK pour lancer la phase 5 »), après rappel de la loi Hoguet et des
+  règles de publicité. Phase 4 terminée (#354, #357).
+- **01/12/2026 — Choix techniques de la tâche 17.** (1) Pas de CLI Supabase : pas
+  d'Edge Function ; la lecture publique passe par une route serveur Vercel
+  (`api/opportunite-publique.js`), qui utilise la clé de service déjà configurée pour
+  `api/send-email.js` (`SUPABASE_SERVICE_ROLE_KEY`). (2) La page publique n'a aucune
+  policy SQL : les tables restent réservées aux collaborateurs, seule la route
+  serveur lit. (3) `donnees_publiques` est remplie à la validation (liste blanche) ;
+  une version validée avant la tâche 17 a cette colonne vide et ne peut pas être
+  corrigée (version figée) : il faut une nouvelle version pour activer sa page.
+  (4) Refus supplémentaire décidé par prudence : opportunité « à actualiser » ou
+  contenu avec alerte de confidentialité = « introuvable ». (5) Activation exigeant
+  au moins une photo figée. (6) Aperçu de lien : règle `vercel.json` par robot
+  (WhatsApp, Facebook, LinkedIn, X, Telegram, Slack, Discord) vers la même fonction ;
+  les navigateurs reçoivent l'application normale. (7) Limitation de débit en mémoire
+  (60 requêtes par minute et par IP, par instance) : limite connue.
 
 ## Comptes rendus
 
@@ -1436,6 +1453,52 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
   `InvestisseursCompatibles.jsx`, `DetailOpportunite.jsx`, `interetsSupabase.js` (export de la
   lecture par pages), `journalMaj.js`, script et workflow.
 
+### Tâche 17 — 01/12/2026 — en attente de Matthieu (#361, contrôles verts, aperçu Vercel déployé, non fusionnée)
+
+- **Ce qui change.** (1) Route serveur `GET /api/opportunite-publique?jeton=…` : lit
+  seulement le contenu public figé dans la version validée courante, non expirée, d'une
+  opportunité en commercialisation dont la page est activée ; la réponse est reconstruite
+  champ par champ (liste blanche), même si la colonne contenait plus ; photos en liens
+  signés de 30 minutes, seulement celles figées dans la version ; le même « introuvable »
+  pour un jeton inconnu, une page désactivée, non commercialisée, à actualiser, expirée
+  ou sans contenu ; limitation à 60 requêtes par minute et par IP ; `X-Robots-Tag:
+  noindex`, `Cache-Control` de 30 secondes. (2) La validation remplit maintenant la
+  colonne `donnees_publiques`. (3) Page `/o/:jeton` : ville et secteur, photos, chiffres
+  clés avec leur nature, points forts, mention prévisionnelle, boutons « Recevoir le
+  dossier complet » et « Prendre rendez-vous » (e-mail ou téléphone des coordonnées
+  commerciales ; le formulaire arrive en tâche 18). (4) Aperçu de lien : les robots
+  d'aperçu reçoivent l'application avec le titre, la ville et la photo principale ; les
+  navigateurs, l'application normale. (5) Détail de l'opportunité : section « Page
+  publique » (interrupteur, copier le lien, régénérer le lien ; activation seulement en
+  commercialisation avec une version diffusable et au moins une photo).
+- **Ce qui devient public, exactement.** titre, accroche, description, stratégie, ville,
+  secteur ; points forts ; risques ; 4 à 6 chiffres clés (libellé, valeur, nature) ;
+  plan de financement estimé (investissement global, honoraires Profero Invest, apport,
+  emprunt, mensualité) ; logements (type, loyer estimé) ; photos choisies (liens signés) ;
+  mentions (dont la mention prévisionnelle, toujours) ; coordonnées commerciales (nom,
+  téléphone, e-mail des réglages) ; date de fin de validité. Jamais : adresse, vendeur,
+  agence, lien d'annonce, prix négocié ou d'acquisition, budget travaux, postes de coût,
+  notes, historique de négociation, référence, identifiants, chemins de stockage.
+- **Droits.** Aucun SQL, aucune policy, `src/access.js` inchangé. Toute lecture passe
+  par la clé de service côté serveur ; le navigateur du visiteur ne parle jamais à la base.
+  Variables Vercel : `SUPABASE_SERVICE_ROLE_KEY` et `SUPABASE_URL` (ou `VITE_SUPABASE_URL`),
+  déjà utilisées par `api/send-email.js` : à vérifier qu'elles existent aussi en
+  environnement Aperçu (Preview).
+- **Limites connues.** Les versions validées avant cette tâche ont une colonne publique
+  vide : leur page n'est activable qu'après une nouvelle version. Limitation de débit
+  par instance. Un lien désactivé ou régénéré peut rester servi jusqu'à 30 secondes par
+  le cache ; une photo déjà chargée reste visible jusqu'à 30 minutes. Tâches existantes
+  `verif-send-email` et `verif-portail-ecran` adaptées (liste d'exclusion du service
+  worker, `initPWA`). **Écran et route non essayés sur de vraies données ni sur
+  l'aperçu Vercel.**
+- **Arrêt obligatoire (surface publique).** Question pour Matthieu : « Peut-on fusionner
+  la tâche 17 (page publique par lien secret) ? » Pour décider : essayer sur l'aperçu de
+  la PR #361 (voir le rapport de session).
+- Fichiers : `api/opportunite-publique.js`, `api/_lib/opportunitePublique.js`,
+  `api/_lib/limiteDebit.js`, `src/Invest/opportunites/pagePublique.mjs`,
+  `pagePubliqueFigee.mjs` (+ façades), `PagePubliqueOpportunite.jsx`, `validation.mjs`,
+  `DetailOpportunite.jsx`, `src/PagePublique/PageOpportunitePublique.jsx`,
+  `src/main.jsx`, `vite.config.js`, `vercel.json`, `journalMaj.js`, script et workflow.
 ### Tâche 19 — 01/12/2026 — en ligne (#359)
 
 - **Ce qui change.** La page « Opportunités » a deux onglets : « Opportunités » (la liste) et « Tableau de

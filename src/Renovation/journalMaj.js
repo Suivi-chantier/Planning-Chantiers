@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-01",
     type: "nouveaute",
+    titre: "Invest : page publique d'une opportunité",
+    pages: [{ id: "opportunites", label: "Opportunités" }],
+    quoi: "Une opportunité en commercialisation peut avoir sa propre page, accessible sans connexion par un lien secret à envoyer à un investisseur. La page montre seulement la ville et le secteur, les photos, les chiffres clés avec leur nature (réel, estimé, calculé), les points forts et la mention « estimations prévisionnelles, non garanties ». Jamais l'adresse, le vendeur, l'agence, le prix négocié ni les notes. Dans WhatsApp, le lien s'affiche avec le titre, la ville et la photo principale.",
+    comment: "Ouvrez l'opportunité, section « Page publique » : l'interrupteur active la page (possible seulement en commercialisation, avec une version validée récente et ses photos). « Copier le lien » donne l'adresse à partager ; « Régénérer le lien » rend l'ancien lien immédiatement inutilisable. Désactiver la page, ou la fin de validité de la version, affiche « page non disponible ». Une version validée avant cette mise à jour n'a pas de contenu public : préparez et validez une nouvelle version pour pouvoir activer la page.",
+  },
+  {
+    date: "2026-12-01",
+    type: "nouveaute",
     titre: "Invest : les analyses des opportunités",
     pages: [{ id: "opportunites", label: "Opportunités" }],
     quoi: "Sous les chiffres du tableau de bord des opportunités, on peut maintenant voir où ça marche : par consultant, par opportunité, par stratégie, par canal de diffusion et mois par mois.",

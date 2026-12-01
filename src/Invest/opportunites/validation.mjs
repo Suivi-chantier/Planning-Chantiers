@@ -9,6 +9,7 @@ import { empreinteChamps, champsSource, ecartsSource } from "./empreinte.mjs";
 import { photosAFiger } from "./photosOpportunite.mjs";
 import { figerPresentation } from "./supports/presentation.mjs";
 import { dureeValiditeJours } from "./supports/reglagesModeles.mjs";
+import { donneesPubliquesAFiger } from "./pagePubliqueFigee.mjs";
 
 /**
  * Prépare la validation d'une version brouillon : refuse (raisons) ou fournit
@@ -21,6 +22,12 @@ import { dureeValiditeJours } from "./supports/reglagesModeles.mjs";
  * FIGÉE dans la version (`donnees.photos`, copie de `selection.photos`), avec la
  * configuration de présentation (`donnees.presentation`) et un instantané des
  * réglages admin. La durée de validité vient des réglages (30 jours par défaut).
+ *
+ * Tâche 17 : `donnees_publiques` reçoit la sortie de la liste blanche
+ * (`donneesPubliquesAFiger`), figée avec la version ; c'est la SEULE colonne lue
+ * par la page publique `/o/:jeton`. Les versions validées avant la tâche 17 ont
+ * cette colonne vide (une version validée ne se modifie plus) : leur page
+ * publique n'est possible qu'après une nouvelle version.
  */
 export function preparerValidation({ opportunite, version, bien, simulation, utilisateur, checklist, maintenant, confirmationPreparateur = false, reglages = null }) {
   const aujourdhui = String(maintenant).slice(0, 10);
@@ -33,11 +40,18 @@ export function preparerValidation({ opportunite, version, bien, simulation, uti
   const photos = photosAFiger(opportunite?.selection);
   const presentation = figerPresentation({ opportunite, donnees: version.donnees, photos, reglages });
   const duree = dureeValiditeJours(reglages);
+  const donneesFigees = { ...version.donnees, source_champs: champs, photos, presentation };
+  const valideJusquau = ajouterJours(aujourdhui, duree);
+  const donneesPubliques = donneesPubliquesAFiger({
+    opportunite, bien, reglages,
+    version: { donnees: donneesFigees, validee_le: maintenant, valide_jusquau: valideJusquau, numero: version.numero },
+  });
   return {
     ok: true, raisons: [], ecarts: [],
     parPreparateur: validationParPreparateur(version, utilisateur),
     version: {
-      donnees: { ...version.donnees, source_champs: champs, photos, presentation },
+      donnees: donneesFigees,
+      donnees_publiques: donneesPubliques,
       empreinte_source: empreinteChamps(champs),
       checklist: checklist.items.map(({ cle, libelle, mode, ok, coche, date, applicable, detail }) => ({
         cle, libelle, mode, ok, ...(coche !== undefined ? { coche } : {}), ...(date ? { date } : {}), ...(applicable === false ? { applicable } : {}),
@@ -46,7 +60,7 @@ export function preparerValidation({ opportunite, version, bien, simulation, uti
       })),
       validee_par: utilisateur.id,
       validee_le: maintenant,
-      valide_jusquau: ajouterJours(aujourdhui, duree),
+      valide_jusquau: valideJusquau,
     },
   };
 }
