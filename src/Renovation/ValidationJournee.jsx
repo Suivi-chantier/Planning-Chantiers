@@ -14,6 +14,7 @@ import { RADIUS } from "../constants";
 import {
   grouperRapports, etiquettesRapport, heuresDeclarees, manquantsDuChantier, tachesDeclareesDifferemment,
 } from "./validationJourneeV1";
+import { EXPLICATION_PRODUCTION_JOUR, fmtEurJour } from "./productionJourneeV1";
 
 const ORANGE = "#f5a623";
 const ROUGE = "#e05c5c";
@@ -80,8 +81,24 @@ function Vignettes({ rapport, T }) {
   );
 }
 
+// Argent produit ce jour-là sur le chantier du compte rendu (relevé du soir).
+// Montant inconnu : dit en toutes lettres, jamais « 0 € ».
+function Production({ p, T }) {
+  const connu = p.montant != null;
+  const partage = p.nbComptesRendus > 1 ? ` · chantier entier, ${p.nbComptesRendus} comptes rendus` : "";
+  return (
+    <span title={EXPLICATION_PRODUCTION_JOUR} style={{
+      padding: "2px 9px", borderRadius: 999, fontSize: 11.5, fontWeight: 800, whiteSpace: "nowrap", cursor: "help",
+      background: connu ? `${VERT}18` : "transparent", color: connu ? T.text : T.textSub,
+      border: `1px ${connu ? "solid" : "dashed"} ${connu ? `${VERT}66` : T.border}`,
+    }}>
+      {connu ? `${p.texte} produits` : `Argent produit : ${p.texte}`}{partage}
+    </span>
+  );
+}
+
 // Une ligne par compte rendu, lisible sans l'ouvrir.
-function LigneRapport({ r, classement, T, acc, mode, direct, validating, onOuvrir, onValiderDirect }) {
+function LigneRapport({ r, classement, T, acc, mode, direct, validating, onOuvrir, onValiderDirect, production = null }) {
   const c = couleurNiveau(classement?.niveau, T);
   const etiquettes = etiquettesRapport(r);
   return (
@@ -97,6 +114,7 @@ function LigneRapport({ r, classement, T, acc, mode, direct, validating, onOuvri
           <Badge classement={classement} T={T}/>
           <span style={{ fontSize: 12, color: T.textSub }}>{fmtH(heuresDeclarees(r))} h</span>
           {r.statut === "valide" && <span style={{ fontSize: 11, color: VERT, fontWeight: 700 }}>Validé{r.valide_par ? ` par ${r.valide_par}` : ""}</span>}
+          {production && <Production p={production} T={T}/>}
         </div>
         {etiquettes.length > 0 && (
           <div style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>
@@ -172,9 +190,9 @@ function EncartManquant({ manquants, T }) {
   );
 }
 
-function Chiffre({ titre, valeur, sous, couleur, T }) {
+function Chiffre({ titre, valeur, sous, couleur, T, titreInfo = undefined }) {
   return (
-    <div style={{ padding: "10px 14px", borderRadius: RADIUS.md, background: T.surface, border: `1px solid ${T.border}`, minWidth: 150 }}>
+    <div title={titreInfo} style={{ padding: "10px 14px", borderRadius: RADIUS.md, background: T.surface, border: `1px solid ${T.border}`, minWidth: 150, maxWidth: 360 }}>
       <div style={{ fontSize: 11, color: T.textSub, textTransform: "uppercase", letterSpacing: .4, fontWeight: 700 }}>{titre}</div>
       <div style={{ fontSize: 22, fontWeight: 800, color: couleur || T.text }}>{valeur}</div>
       {sous && <div style={{ fontSize: 12, color: T.textSub }}>{sous}</div>}
@@ -185,7 +203,7 @@ function Chiffre({ titre, valeur, sous, couleur, T }) {
 export default function ValidationJournee({
   T, acc, dateFilter, setDateFilter, titreDate, actionsEntete = null,
   rapports = [], classements = {}, attendus = [], resume, joursRetard = [],
-  avancementParChantier = {}, arbitrages = {}, onAppliquerArbitrage,
+  avancementParChantier = {}, productionJour = null, arbitrages = {}, onAppliquerArbitrage,
   peutDirect = () => false, onValiderDirect, onOuvrir, validating = false, journeeCloturee = false,
 }) {
   const [mode, setMode] = useState("chantier");
@@ -240,6 +258,13 @@ export default function ValidationJournee({
           <Chiffre T={T} titre="À valider" valeur={resume.aValider}
             sous={resume.dontEcarts > 0 ? `dont ${resume.dontEcarts} avec écarts` : "aucun écart"} couleur={resume.dontEcarts > 0 ? ORANGE : T.text}/>
           <Chiffre T={T} titre="Validés" valeur={resume.valides} sous={`${fmtH(resume.heuresValidees)} h enregistrées`} couleur={VERT}/>
+          {valides.length > 0 && (
+            <Chiffre T={T} titre="Argent produit" titreInfo={EXPLICATION_PRODUCTION_JOUR}
+              valeur={productionJour == null ? "…" : productionJour.erreur ? "—" : productionJour.total != null ? fmtEurJour(productionJour.total) : productionJour.nbInconnus < productionJour.nbChantiers ? `${fmtEurJour(productionJour.totalConnu)} *` : "—"}
+              sous={productionJour == null ? "chargement des relevés…" : productionJour.erreur ? "relevés illisibles : montant inconnu"
+                : productionJour.total != null ? `sur ${productionJour.nbChantiers} chantier${productionJour.nbChantiers > 1 ? "s" : ""} validé${productionJour.nbChantiers > 1 ? "s" : ""}`
+                : `* ${productionJour.texteTotal}`}/>
+          )}
           <Chiffre T={T} titre="Non envoyés" valeur={resume.nonEnvoyes.length} couleur={resume.nonEnvoyes.length > 0 ? ROUGE : T.text}
             sous={resume.nonEnvoyes.length > 0 ? resume.nonEnvoyes.map(n => `${n.ouvrier} (${n.chantier_nom || n.chantier_id})`).join(", ") : "tous reçus"}/>
           <Chiffre T={T} titre="Heures déclarées" valeur={`${fmtH(resume.heuresDeclarees)} h`}
@@ -320,13 +345,17 @@ export default function ValidationJournee({
             border: `1px solid ${T.border}`, background: "transparent", color: T.text, fontFamily: "inherit", fontSize: 13, cursor: "pointer",
           }}>
             <Icon as={CheckCircle2} size={14} color={VERT}/> {valides.length} compte{valides.length > 1 ? "s" : ""} rendu{valides.length > 1 ? "s" : ""} validé{valides.length > 1 ? "s" : ""}
+            {productionJour && !productionJour.erreur && productionJour.texteTotal && <span style={{ color: T.textSub }}>· {productionJour.texteTotal}</span>}
             <Icon as={voirValides ? ChevronUp : ChevronDown} size={14}/> {voirValides ? "Masquer" : "Afficher"}
           </button>
           {voirValides && (
             <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 8 }}>
               {valides.map(r => (
                 <LigneRapport key={r.id} r={r} classement={classements[r.id]} T={T} acc={acc} mode="ouvrier_et_chantier"
-                  direct={false} validating={validating} onOuvrir={onOuvrir} onValiderDirect={onValiderDirect}/>
+                  direct={false} validating={validating} onOuvrir={onOuvrir} onValiderDirect={onValiderDirect}
+                  production={productionJour == null ? null
+                    : productionJour.erreur ? { montant: null, texte: "relevés illisibles", nbComptesRendus: 1 }
+                    : productionJour.parChantier[String(r.chantier_id)] || null}/>
               ))}
             </div>
           )}

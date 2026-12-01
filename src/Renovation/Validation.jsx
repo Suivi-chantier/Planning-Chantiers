@@ -64,6 +64,7 @@ import { libelleOuvrage, nomTache, nomTacheDevis } from "./libellesPhasageV1";
 import { remarqueAffichee } from "./dicteeCrV1";
 // CR-5 : page de la journée (écarts en clair, résumé, arbitrage groupé).
 import ValidationJournee from "./ValidationJournee";
+import { productionJourneeV1, decalerJourProductionV1 } from "./productionJourneeV1";
 import {
   classerRapport, peutValiderDirect, resumeJournee, joursEnRetard, poserArbitrage, appliquerArbitrages,
   heuresJourOuvrier, CLE_STOCKAGE_ARBITRAGES, arbitragesDuJour, stockerArbitragesDuJour, fusionnerArbitrages,
@@ -374,6 +375,24 @@ function PageValidation({ chantiers = [], ouvriers = [], tauxHoraires = {}, T, b
       });
   }, []);
 
+  // Argent produit dans la journée (comptes rendus validés) : relevés
+  // journaliers du jour et dernier relevé avant, lus tels quels (même chiffre
+  // que la production du Bilan). Lecture impossible : « inconnu », jamais 0.
+  const [relevesProduction, setRelevesProduction] = useState({ date: null, lignes: null });
+  const chargerRelevesProduction = async (date, rs) => {
+    const ids = [...new Set((rs || []).filter(r => r.statut === "valide").map(r => r.chantier_id).filter(Boolean).map(String))];
+    if (ids.length === 0) { if (date === dateFilterRef.current) setRelevesProduction({ date, lignes: [] }); return; }
+    const res = await lireToutParTranches((a, b) => supabase.from("chantier_releves_journaliers")
+      .select("chantier_id, date_releve, production_cumulee, calcule_le")
+      .in("chantier_id", ids).lte("date_releve", date).gte("date_releve", decalerJourProductionV1(date, -365))
+      .order("date_releve").order("id").range(a, b));
+    if (res.error) console.warn("Validation — relevés (argent produit) :", res.error.message || res.error);
+    if (date !== dateFilterRef.current) return; // on a changé de jour entre-temps
+    setRelevesProduction({ date, lignes: res.error ? null : res.data });
+  };
+  const dateFilterRef = useRef(dateFilter);
+  useEffect(() => { dateFilterRef.current = dateFilter; }, [dateFilter]);
+
   const load = async () => {
     setLoading(true);
     setStatutColManquante(false);
@@ -481,6 +500,7 @@ function PageValidation({ chantiers = [], ouvriers = [], tauxHoraires = {}, T, b
     }
     // CR-6 : avancement retenu relu depuis le navigateur (et nettoyé).
     rechargerArbitrages(dateFilter, rs || []);
+    chargerRelevesProduction(dateFilter, rs || []);
 
     setLoading(false);
   };
@@ -668,6 +688,14 @@ function PageValidation({ chantiers = [], ouvriers = [], tauxHoraires = {}, T, b
   const resume = useMemo(() => resumeJournee({ rapports, classements, attendus, heuresAttenduesParOuvrier }),
     [rapports, classements, attendus, heuresAttenduesParOuvrier]);
   const joursRetard = useMemo(() => joursEnRetard(enAttenteRecents, dateFilter), [enAttenteRecents, dateFilter]);
+  const rapportsRef = useRef(rapports);
+  useEffect(() => { rapportsRef.current = rapports; }, [rapports]);
+  const productionJour = useMemo(() => {
+    if (relevesProduction.date !== dateFilter || relevesProduction.lignes == null) {
+      return relevesProduction.date === dateFilter && relevesProduction.lignes == null ? { erreur: true } : null;
+    }
+    return productionJourneeV1({ date: dateFilter, releves: relevesProduction.lignes, rapportsValides: rapports.filter(r => r.statut === "valide") });
+  }, [relevesProduction, rapports, dateFilter]);
   const avancementParChantier = useMemo(() => {
     const m = {};
     phasages.forEach(ph => { if (Array.isArray(ph.ouvrages) && ph.ouvrages.length) m[String(ph.chantier_id)] = avancementChantier(ph.ouvrages); });
@@ -1199,7 +1227,9 @@ function PageValidation({ chantiers = [], ouvriers = [], tauxHoraires = {}, T, b
 
     // Relevé journalier du jour du rapport (et des jours suivants) : recalcul
     // en arrière-plan, jamais bloquant.
-    demanderRecalculReleve({ chantierId: rapport.chantier_id, date: dateISO });
+    // Une fois le relevé recalculé, l'argent produit du jour est relu.
+    demanderRecalculReleve({ chantierId: rapport.chantier_id, date: dateISO })
+      .then(() => { if (dateISO === dateFilterRef.current) chargerRelevesProduction(dateISO, rapportsRef.current); });
 
     setValidating(false);
     setOpenedId(null);
@@ -1497,6 +1527,7 @@ function PageValidation({ chantiers = [], ouvriers = [], tauxHoraires = {}, T, b
           )}
           rapports={rapports} classements={classements} attendus={attendus} resume={resume} joursRetard={joursRetard}
           avancementParChantier={avancementParChantier}
+          productionJour={productionJour}
           arbitrages={arbitrages}
           onAppliquerArbitrage={appliquerArbitrage}
           peutDirect={peutDirect} onValiderDirect={validerDirect} onOuvrir={setOpenedId}
