@@ -7,7 +7,7 @@
 //   npm install --no-save @electric-sql/pglite   (une fois)
 //   node scripts/verif-invest-opportunites-registre.mjs
 import assert from "node:assert/strict";
-import { nouvelleBase, sous, J, ID, lanceur, lire } from "./lib/banc-invest.mjs";
+import { nouvelleBase, sous, J, lanceur, lire } from "./lib/banc-invest.mjs";
 import {
   ligneSupport, varianteDe, supportsDiffusables, peutDiffuser, ligneDiffusion, compteurs, diffusionsChronologiques, proposerCommercialisation, MESSAGE_AUCUN_SUPPORT_DIFFUSABLE,
 } from "../src/Invest/opportunites/registre.mjs";
@@ -26,7 +26,7 @@ async function base() {
   return { db, o, v };
 }
 const support = (o, v, type = "image", diffusable = true) =>
-  `insert into public.invest_opportunite_supports (opportunite_id, version_id, type, variante, diffusable, genere_par) values ('${o}', '${v}', '${type}', 'A', ${diffusable}, '${ID.commercial}') returning id`;
+  `insert into public.invest_opportunite_supports (opportunite_id, version_id, type, variante, diffusable) values ('${o}', '${v}', '${type}', 'A', ${diffusable}) returning id`;
 
 test("1. tables créées, RLS active, migration rejouable, aucune fonction SECURITY DEFINER", async () => {
   const { db } = await base();
