@@ -23,6 +23,14 @@ export const TYPES_MAJ = {
 
 export const JOURNAL_MAJ = [
   {
+    date: "2026-12-01",
+    type: "nouveaute",
+    titre: "Validation fin de journée : l'argent produit dans la journée",
+    pages: [{ id: "validation", label: "Validation fin de journée" }],
+    quoi: "En validant les comptes rendus, on voit tout de suite combien la journée a rapporté : le montant produit sur chaque chantier et le total du jour. C'est le même chiffre que la « production » du Bilan, sur un seul jour.",
+    comment: "Une nouvelle case « Argent produit » s'ajoute aux chiffres du jour, le total s'affiche à côté de « comptes rendus validés », et chaque compte rendu validé porte le montant produit sur son chantier ce jour-là (s'il y a plusieurs comptes rendus sur le même chantier, c'est le montant du chantier entier, compté une seule fois dans le total). Le montant = valeur au devis des travaux avancés ce jour-là ; les tâches hors devis ou sans prix ne rapportent rien. Il est lu dans le relevé recalculé à chaque validation : juste après avoir validé, la case peut afficher « calcul en cours » quelques secondes. Si le relevé n'existe pas encore, la page l'écrit (« relevé pas encore calculé ») au lieu d'afficher 0 €, et le total est signalé « incomplet ». Survolez le montant pour l'explication.",
+  },
+  {
     date: "2026-11-30",
     type: "nouveaute",
     titre: "Invest : image de diffusion à télécharger et texte de publication prêt à copier",
