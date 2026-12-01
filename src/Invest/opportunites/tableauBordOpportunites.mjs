@@ -175,7 +175,7 @@ export function calculerTableauBord({ lignes = null, interets = null, supports =
 // ─── Textes ──────────────────────────────────────────────────────────────────
 const nf0 = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 });
 const nf1 = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1, minimumFractionDigits: 1 });
-const nbsp = (s) => s.replace(/[  ]/g, " ");
+const nbsp = (s) => s.replace(/[\u00a0\u202f]/g, " ");
 
 /** Texte d'un indicateur : valeur formatée, « à confirmer » ou « — ». Jamais un faux zéro. */
 export function texteIndicateur(i) {
