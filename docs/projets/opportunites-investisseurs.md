@@ -1453,7 +1453,7 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
   `InvestisseursCompatibles.jsx`, `DetailOpportunite.jsx`, `interetsSupabase.js` (export de la
   lecture par pages), `journalMaj.js`, script et workflow.
 
-### Tâche 17 — 01/12/2026 — en attente de Matthieu (#361, contrôles à confirmer sur GitHub, non fusionnée)
+### Tâche 17 — 01/12/2026 — en attente de Matthieu (#361, contrôles verts, aperçu Vercel déployé, non fusionnée)
 
 - **Ce qui change.** (1) Route serveur `GET /api/opportunite-publique?jeton=…` : lit
   seulement le contenu public figé dans la version validée courante, non expirée, d'une
