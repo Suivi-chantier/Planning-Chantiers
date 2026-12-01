@@ -14,6 +14,7 @@ import { texteValeurEcart, sourceChangeDepuisBrouillon } from "./empreinte.js";
 import { brouillonEnCours } from "./validation.js";
 import PhotosOpportunite from "./PhotosOpportunite.jsx";
 import DiffusionsOpportunite from "./DiffusionsOpportunite.jsx";
+import InteressesOpportunite from "./InteressesOpportunite.jsx";
 import ParcoursOpportunite from "./ParcoursOpportunite.jsx";
 import EditeurSupports from "./supports/EditeurSupports.jsx";
 import {
@@ -346,6 +347,8 @@ export default function DetailOpportunite({ id, profil, T, onClose, onChange, on
       )}
 
       <DiffusionsOpportunite T={T} opp={opp} courante={courante} utilisateur={utilisateur} nomDe={nomDe} version={evenements.length} rafraichir={() => { charger(); onChangeRef.current?.(); }} />
+
+      <InteressesOpportunite T={T} opp={opp} profil={profil} nomDe={nomDe} rafraichir={() => onChangeRef.current?.()} />
 
       <Section T={T} titre="Journal">
         {evenements.length === 0 && <div style={{ fontSize: 13, color: T.textMuted }}>Aucun événement.</div>}

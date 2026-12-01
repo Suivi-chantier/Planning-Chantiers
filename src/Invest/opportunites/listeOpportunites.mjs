@@ -133,7 +133,7 @@ const nf1 = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1, minimumFr
 export const texteEuros = (v) => (v == null ? A_CONFIRMER : `${nf0.format(v).replace(/[  ]/g, " ")} €`);
 export const textePourcentage = (v) => (v == null ? A_CONFIRMER : `${nf1.format(v)} %`);
 export const texteCashflow = (v) => (v == null ? A_CONFIRMER : `${v > 0 ? "+" : ""}${nf0.format(v).replace(/[  ]/g, " ")} €/mois`);
-/** Nombre d'intéressés : « — » tant que la table des intérêts n'existe pas (tâche 14). */
+/** Nombre d'intéressés : « — » quand il n'a pas pu être lu (null), jamais un faux zéro (tâche 14). */
 export const texteInteresses = (n) => (n == null ? NON_DISPONIBLE : String(n));
 
 // ─── Construction des lignes de la liste ─────────────────────────────────────
