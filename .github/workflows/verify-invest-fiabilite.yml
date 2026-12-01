@@ -1,0 +1,22 @@
+name: Verify Invest fiabilité du travail quotidien
+
+on:
+  pull_request:
+    paths:
+      - 'src/Invest/**'
+      - 'scripts/verif-invest-fiabilite.mjs'
+      - '.github/workflows/verify-invest-fiabilite.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Écriture confirmée, statut de visite, saisie conservée (données fictives)
+        run: node scripts/verif-invest-fiabilite.mjs

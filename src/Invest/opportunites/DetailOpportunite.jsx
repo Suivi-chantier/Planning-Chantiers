@@ -4,6 +4,7 @@
 // journal. Ouvert depuis la liste et depuis la fiche du bien.
 // Les décisions sont dans transitions / checklist / empreinte / validation
 // (modules purs) ; l'accès à la base dans detailOpportunite.js.
+import { fusionnerSaisies, saisieModifiee } from "./fusionSaisies";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "../../supabase";
 import { libelleStatut, libelleStrategie } from "./listeOpportunites.js";
@@ -92,13 +93,23 @@ export default function DetailOpportunite({ id, profil, T, onClose, onChange, on
   const jour = aujourdhui();
   const versionDeTravail = brouillon || (courante && !versionValidee(courante) ? courante : null);
 
+  // Chaque rechargement (case cochée, statut changé…) ne doit pas effacer une saisie en cours :
+  // un champ non touché reprend la valeur serveur, un champ modifié est conservé (fusionSaisies.mjs).
+  const textesServeurRef = useRef(null);
+  const oppIdRef = useRef(null);
   useEffect(() => {
     if (!detail) return;
     const o = detail.opp;
-    setTextes({ titre: o.titre || "", accroche: o.accroche || "", description: o.description || "", secteur_public: o.secteur_public || "",
-      points_forts: (o.points_forts || []).join("\n"), risques: (o.risques || []).join("\n") });
-    setPostes({}); setLots({});
+    const serveur = { titre: o.titre || "", accroche: o.accroche || "", description: o.description || "", secteur_public: o.secteur_public || "",
+      points_forts: (o.points_forts || []).join("\n"), risques: (o.risques || []).join("\n") };
+    const autreFiche = oppIdRef.current !== o.id;
+    oppIdRef.current = o.id;
+    const avant = textesServeurRef.current;
+    textesServeurRef.current = serveur;
+    setTextes((courant) => (autreFiche ? serveur : fusionnerSaisies(courant, avant, serveur)));
+    if (autreFiche) { setPostes({}); setLots({}); }
   }, [detail]);
+  const textesNonEnregistres = saisieModifiee(textes, textesServeurRef.current);
 
   const manuel = Array.isArray(versionDeTravail?.checklist) ? versionDeTravail.checklist : [];
   const evaluation = useMemo(() => {
@@ -148,7 +159,8 @@ export default function DetailOpportunite({ id, profil, T, onClose, onChange, on
     }
     const valeursLots = lotsActifs.length ? lotsActifs.map((l) => (lots[l.rang] !== undefined ? lots[l.rang] : l.valeur === null ? "" : String(l.valeur))) : null;
     const r = await completerBrouillon(supabase, opp, versionDeTravail, { saisies, valeursLots }, profil?.id);
-    if (!r.ok) setErreur(r.erreur);
+    if (!r.ok) { setErreur(r.erreur); return; }
+    setPostes({}); setLots({}); // enregistrés : on repart des valeurs serveur
   });
 
   const cocher = (cle, coche) => lancer(async () => {
@@ -342,7 +354,10 @@ export default function DetailOpportunite({ id, profil, T, onClose, onChange, on
                 <textarea className="inv-inp" rows={3} style={{ ...champ, resize: "vertical" }} disabled={!textesModifiables} value={textes[k]} onChange={(e) => setTextes((t) => ({ ...t, [k]: e.target.value }))} /></div>
             ))}
           </div>
-          {textesModifiables && <button className="inv-btn inv-btn-out" style={{ marginTop: 10 }} disabled={occupe} onClick={sauverTextes}>Enregistrer les textes</button>}
+          {textesModifiables && <div style={{ marginTop: 10, display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+            <button className="inv-btn inv-btn-out" disabled={occupe} onClick={sauverTextes}>Enregistrer les textes</button>
+            {textesNonEnregistres && <span role="status" style={{ color: ORANGE, fontSize: 13, fontWeight: 700 }}>Modifications non enregistrées</span>}
+          </div>}
         </Section>
       )}
 

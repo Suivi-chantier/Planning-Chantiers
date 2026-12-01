@@ -28,7 +28,7 @@ function Echeance({ T, iso, aujourdhui }) {
   return <span style={{ color: e.ton === "neutre" ? T.textSub : TON[e.ton], fontWeight: 800 }}>{e.texte}</span>;
 }
 
-export default function CrmSynthese({ T, lignes, erreur, estMoi, aujourdhui, seuil, setSeuil, onClient }) {
+export default function CrmSynthese({ T, lignes, erreur, notesIllisibles = false, estMoi, aujourdhui, seuil, setSeuil, onClient }) {
   const [filtres, setFiltres] = useState({ q: "", conseiller: "", statutClient: "", etape: "", tranche: "", recherche: "", alerte: "", kpi: "tous" });
   const [mesClients, setMesClients] = useState(false);
   const maj = (k) => (e) => setFiltres((f) => ({ ...f, [k]: e.target.value }));
@@ -98,7 +98,7 @@ export default function CrmSynthese({ T, lignes, erreur, estMoi, aujourdhui, seu
               {l.nbProjetsEnCours > 1 && <div style={{ fontSize: 11, color: T.textMuted }}>+ {l.nbProjetsEnCours - 1} autre{l.nbProjetsEnCours > 2 ? "s" : ""} projet{l.nbProjetsEnCours > 2 ? "s" : ""}</div>}
             </div>
             <div className="crm-cel" style={{ color: l.signaux.inactif ? ORANGE : T.textSub, fontWeight: l.signaux.inactif ? 800 : 500 }} title={l.signaux.inactif ? "Sans activité récente" : ""}>
-              {l.dernierEchange ? dateFr(l.dernierEchange).slice(0, 5) : <span style={{ color: T.textMuted }}>aucun</span>}
+              {l.dernierEchange ? dateFr(l.dernierEchange).slice(0, 5) : notesIllisibles ? <span style={{ color: ORANGE }} title="Les notes n'ont pas pu être lues">indisponible</span> : <span style={{ color: T.textMuted }}>aucun</span>}
             </div>
             <div className="crm-cel" style={{ color: T.textSub }} title={l.dernierCommentaire ? `${dateFr(l.dernierCommentaire.quand)} · ${l.dernierCommentaire.source}${l.dernierCommentaire.auteur ? ` · ${l.dernierCommentaire.auteur}` : ""} : ${l.dernierCommentaire.texte}` : ""}>
               {l.dernierCommentaire ? <>{l.dernierCommentaire.quand && <span style={{ color: T.textMuted }}>{dateFr(l.dernierCommentaire.quand).slice(0, 5)} · </span>}{l.dernierCommentaire.texte}</> : <span style={{ color: T.textMuted }}>—</span>}

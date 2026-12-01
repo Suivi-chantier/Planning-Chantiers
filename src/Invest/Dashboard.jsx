@@ -1,3 +1,4 @@
+import { verifierEcriture } from "./ecritureConfirmee";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "../supabase";
 import { FONT, RADIUS, SPACING, SEMANTIC } from "../constants";
@@ -295,7 +296,8 @@ function TableauBord({ profil, T=THEMES_INV.dark, onNavigate }) {
       if (table === "invest_clients") payload.conseiller = d.responsable;
       if (normTxt(d.decision).includes("perdu")) payload.statut = "Perdu";
       if (normTxt(d.decision).includes("archiver")) payload.statut = "Archivé";
-      await supabase.from(table).update(payload).eq("id", item.id);
+      // Une décision n'est « traitée » qu'après confirmation de l'enregistrement.
+      verifierEcriture(await supabase.from(table).update(payload).eq("id", item.id).select("id"), `Prospect « ${item.label} »`);
     } else if (item.type === "client") {
       // Tranche 2b : la décision devient la prochaine action et l’échéance de
       // l'étape à agir du Dossier Invest (geste journalisé). L'ancienne
@@ -303,14 +305,13 @@ function TableauBord({ profil, T=THEMES_INV.dark, onNavigate }) {
       // Étape visée par l'action du jour (plusieurs étapes peuvent être actives).
       const cible = item.meta?.etapeAction || item.meta?.dossier?.principale;
       if (cible?.id) {
-        const { data: maj, error: errMaj } = await supabase.from("invest_dossier_etapes")
-          .update({ prochaine_action:d.next_action || null, echeance:d.due_date || null }).eq("id", cible.id).select("id");
-        if (errMaj || !maj?.length) throw new Error(`Étape ${cible.libelle} non mise à jour : ${errMaj?.message || "droits insuffisants"}`);
+        verifierEcriture(await supabase.from("invest_dossier_etapes")
+          .update({ prochaine_action:d.next_action || null, echeance:d.due_date || null }).eq("id", cible.id).select("id"), `Étape ${cible.libelle}`);
       }
     } else if (item.type === "bien") {
       const dn = normTxt(d.decision);
       const statut = dn.includes("archiver") ? "Archivé" : dn.includes("visite") ? "À visiter" : dn.includes("proposer") ? "Proposé à client" : dn.includes("matcher") ? "À matcher" : dn.includes("offre") ? "Offre à faire" : dn.includes("attente") ? "À trier" : dn.includes("analyser") ? "À analyser" : item.raw?.statut;
-      await supabase.from("invest_biens").update({ statut, date_relance:d.due_date, conseiller_profero:d.responsable }).eq("id", item.id);
+      verifierEcriture(await supabase.from("invest_biens").update({ statut, date_relance:d.due_date, conseiller_profero:d.responsable }).eq("id", item.id).select("id"), `Bien « ${item.label} »`);
     }
   };
   const saveDecision = async (item, d) => {
@@ -320,9 +321,12 @@ function TableauBord({ profil, T=THEMES_INV.dark, onNavigate }) {
     try {
       await applyEntityUpdate(item, d);
       const taskId = await createMissionAction(item, d);
-      try { await supabase.from("invest_morning_routine_items").insert({ routine_date:todayIso(), step_key:"pilotage_dossier", item_type:item.type, item_id:String(item.id), item_label:item.label, alert_level:item.level, decision:d.decision, comment:d.comment, responsable:d.responsable, next_action:d.next_action, due_date:d.due_date || null, status:"validated", created_task_id:taskId ? String(taskId) : null }); } catch(e) { console.warn("Historique routine non bloquant", e); }
+      // Le journal ne bloque pas la décision (déjà enregistrée), mais son échec se voit.
+      let avertissement = "";
+      try { const { error: errJ } = await supabase.from("invest_morning_routine_items").insert({ routine_date:todayIso(), step_key:"pilotage_dossier", item_type:item.type, item_id:String(item.id), item_label:item.label, alert_level:item.level, decision:d.decision, comment:d.comment, responsable:d.responsable, next_action:d.next_action, due_date:d.due_date || null, status:"validated", created_task_id:taskId ? String(taskId) : null }); if (errJ) throw errJ; } catch(e) { console.warn("Historique routine non bloquant", e); avertissement = "Décision enregistrée, mais son historique n'a pas pu être écrit."; }
       setRoutine(prev => ({ ...prev, decisions:{ ...prev.decisions, [decisionKey(item)]:{ ...d, created_task_id:taskId || null, resolved_at:new Date().toISOString() } }, resolved:{ ...prev.resolved, [decisionKey(item)]:{ resolved_at:new Date().toISOString(), label:item.label, type:item.type } } }));
       setDecisionItem(null); await loadDashboard();
+      if (avertissement) setError(avertissement);
     } catch(e) { console.error(e); setError(e.message || "Impossible de valider le dossier."); }
     setSaving(false);
   };

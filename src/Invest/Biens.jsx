@@ -1,3 +1,5 @@
+import { statutApresVisite } from "./statutVisite";
+import { messageEchecEcriture, verifierEcriture } from "./ecritureConfirmee";
 import React, { useState, useEffect, useRef, useCallback, useImperativeHandle, useMemo } from "react";
 import { supabase } from "../supabase";
 import { loadDraft, saveDraft, clearDraft } from "../hooks";
@@ -425,13 +427,9 @@ function ModeVisiteTerrainOnglet({ bien, profil, T=THEMES_INV.dark, onSaved }) {
   const aVerifier = pointLabels.filter(([key]) => data.points?.[key]?.statut === "À vérifier").map(([,label]) => label);
   const docsChecked = VISITE_TERRAIN_DOCS.filter(([key]) => !!data.docs?.[key]).length;
 
-  const getSuggestedStatut = (d) => {
-    if (d.conclusion === "Offre possible") return "Offre à faire";
-    if (d.conclusion === "Abandonner") return "Abandonné";
-    if (d.conclusion === "Contre-visite") return "À relancer";
-    if (d.conclusion === "À creuser") return "Visité";
-    return bien.statut || "Visité";
-  };
+  // Ne fait qu'avancer un bien en prospection : jamais de recul, jamais de
+  // modification d'un statut d'offre, d'acquisition ou d'abandon (statutVisite.mjs).
+  const getSuggestedStatut = (d) => statutApresVisite(bien.statut, d.conclusion);
 
   const save = async ({ silent=false } = {}) => {
     if (!bien?.id) return;
@@ -461,11 +459,12 @@ function ModeVisiteTerrainOnglet({ bien, profil, T=THEMES_INV.dark, onSaved }) {
       statut: getSuggestedStatut(d),
       statut_relance: d.prochaine_action || bien.statut_relance || null,
     };
-    const { error } = await supabase.from("invest_biens").update(payload).eq("id", bien.id);
+    const res = await supabase.from("invest_biens").update(payload).eq("id", bien.id).select("id");
     setSaving(false);
-    if (error) {
-      setMsg(`Erreur sauvegarde : ${error.message}`);
-      if (!silent) alert("Erreur sauvegarde visite terrain : " + error.message);
+    const echec = messageEchecEcriture(res, "Visite terrain");
+    if (echec) {
+      setMsg(`⚠ NON ENREGISTRÉ — ${echec}`);
+      if (!silent) alert(echec);
       return;
     }
     setSaved(true);
@@ -1354,10 +1353,14 @@ function StockBiens({ profil, T=THEMES_INV.dark, initialFilter, peutOpportunites
   const [compareIds, setCompareIds] = useState([]);
   const [showComparateur, setShowComparateur] = useState(false);
   const [sortConfig, setSortConfig] = useState({ key:"created_at", direction:"desc" });
+  const [erreurChargement, setErreurChargement] = useState("");
 
   const charger = async () => {
     setLoading(true);
-    const { data } = await supabase.from("invest_biens").select("*").order("created_at", { ascending: false });
+    const { data, error } = await supabase.from("invest_biens").select("*").order("created_at", { ascending: false });
+    // Échec de lecture ≠ stock vide : on garde la liste déjà affichée (jamais []) et on le dit.
+    if (error) { setErreurChargement(error.message || "erreur inconnue"); setLoading(false); return; }
+    setErreurChargement("");
     setBiens(data || []);
     setLoading(false);
   };
@@ -1522,6 +1525,13 @@ function StockBiens({ profil, T=THEMES_INV.dark, initialFilter, peutOpportunites
         )}
       </div>
 
+      {erreurChargement && (
+        <div role="alert" style={{ background:`${DA}14`, border:`1px solid ${DA}55`, color:DA, borderRadius:RADIUS.lg, padding:"10px 14px", marginBottom:SPACING.md, display:"flex", alignItems:"center", gap:12, flexWrap:"wrap", fontSize:FONT.sm.size+1 }}>
+          <span><b>Impossible de charger les biens.</b> {biens.length > 0 ? "La liste affichée peut ne pas être à jour." : "Ce n'est pas un stock vide."} ({erreurChargement})</span>
+          <button className="inv-btn inv-btn-out inv-btn-sm" onClick={charger}>Réessayer</button>
+        </div>
+      )}
+
       {/* Liste */}
       {loading ? (
         <div style={{ textAlign:"center", padding:`${SPACING.xl}px 0`, color:T.textMuted, display:"flex", justifyContent:"center", alignItems:"center", gap:8 }}>
@@ -1548,7 +1558,13 @@ function StockBiens({ profil, T=THEMES_INV.dark, initialFilter, peutOpportunites
               <div/>
             </div>
             {filtered.length === 0 ? (
-              <div style={{ textAlign:"center", padding:`${SPACING.xl}px 0`, color:T.textMuted, fontSize:FONT.base.size, fontStyle:"italic" }}>Aucun bien trouvé</div>
+              <div style={{ textAlign:"center", padding:`${SPACING.xl}px 0`, color:T.textMuted, fontSize:FONT.base.size, fontStyle:"italic" }}>
+                {erreurChargement && biens.length === 0
+                  ? "Chargement impossible — le stock n'a pas pu être lu."
+                  : biens.length > 0
+                    ? "Aucun bien ne correspond à ces filtres. Utilisez « Réinitialiser » pour tout afficher."
+                    : "Aucun bien en stock."}
+              </div>
             ) : filtered.map(b => {
               const couleurStatut = STATUT_BIEN_COLORS[b.statut] || T.textMuted;
               const enRelance = b.date_relance && b.date_relance <= today;
@@ -3909,14 +3925,21 @@ function FicheBien({ id, profil, onRetour, T=THEMES_INV.dark, peutOpportunites=f
   const [visiteSaveState, setVisiteSaveState] = useState({ saving:false, saved:false });
   const [selectedSimulationId, setSelectedSimulationId] = useState(simulationInitiale || "");
   const [oppRafraichir, setOppRafraichir] = useState(0);
+  const [erreurFiche, setErreurFiche] = useState("");
+  const [erreurAnnexes, setErreurAnnexes] = useState("");
 
   const charger = async () => {
-    const [{ data: b }, { data: p }, { data: c }] = await Promise.all([
+    const [{ data: b, error: eb }, { data: p, error: ep }, { data: c, error: ec }] = await Promise.all([
       supabase.from("invest_biens").select("*").eq("id", id).single(),
       supabase.from("invest_propositions").select("*, client:invest_clients(nom,prenom)").eq("bien_id", id).order("created_at",{ascending:false}),
       supabase.from("invest_clients").select("id,nom,prenom,budget,statut,etape,strategie_data").order("nom"),
     ]);
-    setBien(b); setProps(p||[]); setClients(c||[]);
+    // Bien illisible : on le dit (plus de « Chargement… » sans fin). Propositions ou clients
+    // illisibles : on garde l'écran mais on prévient, car « aucune proposition » serait faux.
+    if (eb || !b) { setErreurFiche(eb?.message || "bien introuvable ou lecture refusée"); return; }
+    setErreurFiche("");
+    setErreurAnnexes([ep && "propositions", ec && "clients"].filter(Boolean).join(" et "));
+    setBien(b); setProps(ep ? [] : (p||[])); setClients(ec ? [] : (c||[]));
   };
   useEffect(() => { charger(); }, [id]);
 
@@ -3932,9 +3955,11 @@ function FicheBien({ id, profil, onRetour, T=THEMES_INV.dark, peutOpportunites=f
   const ajouterProp = async () => {
     if (!newProp.client_id) return;
     setSavingProp(true);
-    await supabase.from("invest_propositions").insert({ bien_id: id, ...newProp, date_proposition: new Date().toISOString().slice(0,10) });
-    setNewProp({ client_id:"", statut:"proposé", commentaire:"", lien_dossier:"" });
+    const res = await supabase.from("invest_propositions").insert({ bien_id: id, ...newProp, date_proposition: new Date().toISOString().slice(0,10) }).select("id");
     setSavingProp(false);
+    const echec = messageEchecEcriture(res, "Proposition");
+    if (echec) { alert(echec + "\nLe formulaire est conservé : vous pouvez réessayer."); return; }
+    setNewProp({ client_id:"", statut:"proposé", commentaire:"", lien_dossier:"" });
     setShowProp(false);
     charger();
   };
@@ -4215,6 +4240,16 @@ function FicheBien({ id, profil, onRetour, T=THEMES_INV.dark, peutOpportunites=f
     return () => { annule = true; };
   }, [id]);
 
+  if (!bien && erreurFiche) return (
+    <div role="alert" style={{ textAlign:"center", padding:"60px 20px", color:DA }}>
+      <div style={{ fontWeight:800, marginBottom:6 }}>Impossible de charger ce bien.</div>
+      <div style={{ color:T.textMuted, fontSize:FONT.sm.size+1, marginBottom:14 }}>{erreurFiche}</div>
+      <div style={{ display:"inline-flex", gap:8 }}>
+        <button className="inv-btn inv-btn-out inv-btn-sm" onClick={charger}>Réessayer</button>
+        <button className="inv-btn inv-btn-out inv-btn-sm" onClick={onRetour}>← Retour au stock</button>
+      </div>
+    </div>
+  );
   if (!bien) return <div style={{ textAlign:"center", padding:"60px", color:T.textMuted }}>Chargement…</div>;
 
   const couleur = STATUT_BIEN_COLORS[bien.statut] || "#9aa0b0";
@@ -4382,11 +4417,23 @@ function FicheBien({ id, profil, onRetour, T=THEMES_INV.dark, peutOpportunites=f
         </button>
         <button className="inv-btn inv-btn-danger inv-btn-sm" onClick={async () => {
           if (!window.confirm(`Supprimer ce bien (${bien.adresse||"sans adresse"}) ? Cette action est irréversible.`)) return;
-          await supabase.from("invest_propositions").delete().eq("bien_id", id);
-          await supabase.from("invest_biens").delete().eq("id", id);
+          // Propositions d'abord (clé étrangère) ; si l'une des deux étapes échoue, on reste
+          // sur la fiche et on le dit, au lieu de revenir à la liste comme si c'était fait.
+          const rp = await supabase.from("invest_propositions").delete().eq("bien_id", id);
+          if (rp.error) { alert(`Suppression interrompue : propositions non supprimées (${rp.error.message}). Le bien est conservé.`); return; }
+          const rb = await supabase.from("invest_biens").delete().eq("id", id).select("id");
+          const echec = messageEchecEcriture(rb, "Suppression du bien");
+          if (echec) { alert(echec.replace("non enregistré", "non effectuée")); return; }
           onRetour();
         }}><Icon as={Trash2} size={12} strokeWidth={2.2}/> Supprimer</button>
       </div>
+
+      {erreurAnnexes && (
+        <div role="alert" style={{ background:`${DA}14`, border:`1px solid ${DA}55`, color:DA, borderRadius:RADIUS.lg, padding:"8px 12px", marginBottom:SPACING.md, fontSize:FONT.sm.size+1, display:"flex", gap:10, alignItems:"center", flexWrap:"wrap" }}>
+          <span>Lecture impossible : {erreurAnnexes}. Ce qui est affiché à ce sujet est incomplet (ce n'est pas « aucun »).</span>
+          <button className="inv-btn inv-btn-out inv-btn-sm" onClick={charger}>Réessayer</button>
+        </div>
+      )}
 
       {geoMessageBien && (
         <div style={{

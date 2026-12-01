@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-01",
+    type: "correctif",
+    titre: "Invest : une erreur ou une décision non enregistrée ne passe plus pour « tout va bien »",
+    pages: [{ id: "dashboard", label: "Tableau de bord" }, { id: "biens", label: "Biens" }, { id: "prospection", label: "Prospection" }, { id: "opportunites", label: "Opportunités" }, { id: "crm", label: "CRM Clients" }],
+    quoi: "Quand la lecture ou l'enregistrement échoue, l'écran le dit au lieu d'afficher une liste vide ou un succès. Vos saisies en cours ne sont plus effacées par les actions voisines, et la visite terrain ne fait plus reculer un bien déjà en offre.",
+    comment: "Biens, Prospection, Opportunités et CRM : en cas d'échec de lecture, un message « Chargement impossible » avec « Réessayer » remplace l'écran vide (la liste déjà affichée est conservée). Tableau de bord : une décision n'est marquée traitée qu'après confirmation de l'enregistrement du prospect, du bien ou de l'étape. Prospection : ajouter un échange ou cliquer un statut ne réécrit plus les autres champs de la fiche. Opportunités : cocher une case ou changer le statut ne vide plus les textes en cours de saisie, et « Modifications non enregistrées » s'affiche. Biens : la sauvegarde automatique de la visite fait seulement avancer un bien en prospection ; un bien « Offre envoyée », « Offre acceptée », « Abandonné »… garde son statut. Suppression d'un bien et ajout d'une proposition : le retour à la liste n'a lieu qu'après confirmation.",
+  },
+  {
+    date: "2026-12-01",
     type: "nouveaute",
     titre: "Invest : la carte « Opportunités » dans les fiches prospect et client",
     pages: [{ id: "prospection", label: "Prospection" }, { id: "crm", label: "CRM" }],

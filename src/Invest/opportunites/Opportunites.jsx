@@ -124,6 +124,7 @@ export default function Opportunites({ T, profil, onNavigate = null }) {
   const mobile = useIsMobile();
   const [lignes, setLignes] = useState(null);
   const [erreur, setErreur] = useState("");
+  const [avertissement, setAvertissement] = useState("");
   const [consultants, setConsultants] = useState([]);
   const [vue, setVue] = useState(lireVue);
   const [filtres, setFiltres] = useState(filtresVides);
@@ -135,7 +136,8 @@ export default function Opportunites({ T, profil, onNavigate = null }) {
   const charger = useCallback(async () => {
     setErreur("");
     const { data: opps, error } = await supabase.from("invest_opportunites").select("*").order("updated_at", { ascending: false });
-    if (error) { setErreur(error.message || "Lecture impossible"); setLignes([]); return; }
+    // Lecture en échec ≠ aucune opportunité : on ne remplace pas la liste par [] (voir le bandeau + « Réessayer »).
+    if (error) { setErreur(error.message || "Lecture impossible"); return; }
     const liste = opps || [];
     const idsBiens = [...new Set(liste.map((o) => o.bien_id).filter(Boolean))];
     const idsVersions = [...new Set(liste.map((o) => o.version_courante_id).filter(Boolean))];
@@ -144,6 +146,10 @@ export default function Opportunites({ T, profil, onNavigate = null }) {
       idsVersions.length ? supabase.from("invest_opportunite_versions").select("id,donnees,validee_le").in("id", idsVersions) : { data: [] },
       supabase.from("utilisateurs").select("id,nom,email"),
     ]);
+    // Biens, versions ou utilisateurs illisibles : sans ce message, les villes deviendraient
+    // « Ville non renseignée » et les chiffres « à confirmer », comme si la donnée manquait.
+    const illisibles = [biensR.error && "biens", versionsR.error && "versions", usersR.error && "consultants"].filter(Boolean);
+    setAvertissement(illisibles.length ? `Lecture incomplète (${illisibles.join(", ")}) : certaines villes, chiffres ou consultants affichés comme manquants peuvent en fait être illisibles.` : "");
     const biens = new Map((biensR.data || []).map((b) => [b.id, b]));
     const versions = new Map((versionsR.data || []).map((v) => [v.id, v]));
     const users = new Map((usersR.data || []).map((u) => [u.id, u]));
@@ -179,7 +185,7 @@ export default function Opportunites({ T, profil, onNavigate = null }) {
         <div>
           <h2 style={{ margin: 0, fontSize: 22, fontWeight: 900, color: T.text }}>Opportunités investisseurs</h2>
           <Discret T={T} style={{ marginTop: 4 }}>
-            {lignes ? `${visibles.length} opportunité${visibles.length > 1 ? "s" : ""} affichée${visibles.length > 1 ? "s" : ""} sur ${lignes.length}` : "Chargement…"}
+            {lignes ? `${visibles.length} opportunité${visibles.length > 1 ? "s" : ""} affichée${visibles.length > 1 ? "s" : ""} sur ${lignes.length}` : erreur ? "Lecture impossible" : "Chargement…"}
           </Discret>
         </div>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
@@ -192,7 +198,11 @@ export default function Opportunites({ T, profil, onNavigate = null }) {
       </div>
       {reglagesOuverts && estAdmin(profil?.role) && <ReglagesModeles T={T} onClose={() => setReglagesOuverts(false)} />}
 
-      {erreur && <div role="alert" style={{ color: ROUGE, fontWeight: 700, fontSize: 13.5, marginBottom: 14 }}>Impossible de lire les opportunités : {erreur}</div>}
+      {erreur && <div role="alert" style={{ color: ROUGE, fontWeight: 700, fontSize: 13.5, marginBottom: 14, display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+        <span>Impossible de lire les opportunités : {erreur}{lignes ? " — la liste affichée peut ne pas être à jour." : ""}</span>
+        <button style={bouton(false)} onClick={charger}>Réessayer</button>
+      </div>}
+      {avertissement && <div role="alert" style={{ color: ROUGE, fontSize: 13, marginBottom: 14 }}>{avertissement}</div>}
 
       {vraimentVide ? (
         <Vide T={T} titre="Aucune opportunité pour l'instant" texte="Créez-en une depuis la fiche d'un bien." />
