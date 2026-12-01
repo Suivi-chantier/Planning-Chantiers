@@ -9,7 +9,7 @@
 // la main dans l'opportunité (postes saisis, valeurs de revente par lot).
 // Une saisie manuelle l'emporte toujours sur la simulation.
 
-import { construireSource, saisiesBrutesDeVersion, lotsActifsDeVersion } from "./sourceOpportunite.mjs";
+import { construireSource, saisiesBrutesDeVersion, lotsActifsDeVersion, texteVientDeLaSource } from "./sourceOpportunite.mjs";
 
 export const MESSAGE_LOTS_MANQUANTS = "Les logements et leurs loyers se saisissent dans le Simulateur du bien.";
 export const LIBELLE_OUVRIR_SIMULATEUR = "Ouvrir la simulation dans le Simulateur";
@@ -57,4 +57,15 @@ export function reprendreDepuisSource({ donnees, bien, simulation, strategie }) 
     if (n !== anciensLots.length) avertissements.push(`Le nombre de logements a changé (${anciensLots.length} → ${n}) : vérifiez la valeur de revente de chaque lot.`);
   }
   return { donnees: source.donnees, conserves: Object.keys(donnees?.saisies || {}), avertissements };
+}
+
+export const AVERTISSEMENT_TEXTE_SIMULATEUR = "Ce texte vient du Simulateur : relisez-le avant diffusion";
+
+/**
+ * Avertissements à montrer à la préparation d'une nouvelle version : la
+ * description de l'opportunité est identique à un texte (souvent une note
+ * interne) de la simulation source ou du dossier. Rien n'est modifié.
+ */
+export function avertissementsNouvelleVersion({ opportunite, bien, simulation } = {}) {
+  return texteVientDeLaSource(opportunite?.description, { bien, simulation }) ? [AVERTISSEMENT_TEXTE_SIMULATEUR] : [];
 }

@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-01",
     type: "correctif",
+    titre: "Opportunités : les notes internes du Simulateur ne sont plus reprises dans les textes publics",
+    pages: [{ id: "opportunites", label: "Opportunités" }],
+    quoi: "Les consultants utilisent la description du Simulateur comme note interne. Jusqu'ici, elle était recopiée dans la description de l'opportunité, donc dans la fiche, le mémorandum et la page publique, sans que le contrôle de confidentialité puisse la reconnaître. Désormais, aucun texte du Simulateur (description, atouts, travaux, note interne) ni du dossier investisseur n'est repris : les textes publics sont à rédiger pour l'investisseur.",
+    comment: "À la création d'une opportunité, la description, les points forts et les risques restent vides avec l'invite « À rédiger pour l'investisseur ». La checklist compte un nouveau point, « Textes rédigés pour l'investisseur » : il échoue si le titre, l'accroche ou la description est vide, si la description vaut « TEST » ou fait moins de 10 caractères, ou si l'un de ces textes est identique à un texte du Simulateur. Quand on prépare une nouvelle version et que la description est identique au texte du Simulateur, un avertissement « Ce texte vient du Simulateur : relisez-le avant diffusion » s'affiche. Les opportunités déjà créées ne sont pas modifiées : relisez leurs textes avant de les diffuser.",
+  },
+  {
+    date: "2026-12-01",
+    type: "correctif",
     titre: "Bibliothèque : « Créer sur ProGBat » ne s'interrompt plus une fois sur deux",
     pages: [{ id: "bibliotheque", label: "Bibliothèque" }],
     quoi: "Depuis l'import du catalogue fournisseur (près de 13 000 matériaux), la vérification d'un ouvrage avant envoi vers ProGBat dépassait par moments le temps de calcul autorisé au serveur, qui était coupé net : l'écran affichait seulement « Préparation impossible. ». La vérification fait maintenant le même calcul beaucoup plus vite, avec les mêmes résultats.",

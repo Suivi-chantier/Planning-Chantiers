@@ -5,7 +5,7 @@
 //   node scripts/verif-invest-opportunites-reprise.mjs
 import assert from "node:assert/strict";
 import { simulationsDuBien, construireSource, completerDonnees, lotsActifsDeVersion } from "../src/Invest/opportunites/sourceOpportunite.mjs";
-import { lotsOuLoyersManquants, peutReprendreSource, reprendreDepuisSource, MESSAGE_LOTS_MANQUANTS, MESSAGE_SIMULATION_CHANGEE } from "../src/Invest/opportunites/repriseSource.mjs";
+import { lotsOuLoyersManquants, peutReprendreSource, reprendreDepuisSource, avertissementsNouvelleVersion, AVERTISSEMENT_TEXTE_SIMULATEUR, MESSAGE_LOTS_MANQUANTS, MESSAGE_SIMULATION_CHANGEE } from "../src/Invest/opportunites/repriseSource.mjs";
 import { verifierTransition, gestesDisponibles, transitionAutorisee, evenementTransition } from "../src/Invest/opportunites/transitions.mjs";
 import { sourceChangeDepuisBrouillon } from "../src/Invest/opportunites/empreinte.mjs";
 
@@ -135,6 +135,35 @@ test("8d : reprise permise en attente de validation, toujours interdite sur vers
   assert.equal(peutReprendreSource({ version: { validee_le: "2026-11-30T10:00:00Z" }, simulation: sim, statut: "en_attente_validation" }).ok, false);
   assert.equal(transitionAutorisee("en_attente_validation", "en_preparation"), true, "retour automatique en préparation");
   assert.deepEqual(evenementTransition({ id: "o", statut: "en_attente_validation" }, "en_preparation", "u").detail, { de: "en_attente_validation", vers: "en_preparation" });
+});
+
+// ─── Textes du Simulateur : jamais repris (correctif du 01/12/2026) ──────────
+const bienNotes = (lots) => {
+  const b = bienAvec(lots);
+  b.visite_data.simulateurs[0].donnees.descriptions = { description: "Note interne de test : pas intéressant", atouts: "Atout interne de test", travaux: "Travaux internes de test" };
+  b.visite_data.simulateurs[0].donnees.note_interne = "Note secrète de test";
+  return b;
+};
+test("reprise : les textes du Simulateur ne reviennent jamais dans les textes publics", () => {
+  const b = bienNotes([{ type: "T2", loyer: 600 }, { type: "T2", loyer: 650 }]);
+  const v0 = construireSource({ bien: b, simulation: simDe(b), strategie: "locatif", saisies: COMPLET }).donnees;
+  const r = reprendreDepuisSource({ donnees: v0, bien: b, simulation: simDe(b), strategie: "locatif" });
+  for (const d of [v0, r.donnees]) {
+    for (const k of ["description", "points_forts", "risques"]) assert.deepEqual(d.textes[k], { valeur: null, nature: "a_confirmer" });
+    assert.ok(!JSON.stringify(d).includes("de test"), "aucun texte du Simulateur dans les données");
+  }
+});
+test("nouvelle version : avertissement si la description est identique au texte de la simulation (casse et espaces ignorés)", () => {
+  const b = bienNotes([{ type: "T2", loyer: 600 }]);
+  const sim = simDe(b);
+  const avert = (description) => avertissementsNouvelleVersion({ opportunite: { description }, bien: b, simulation: sim });
+  assert.deepEqual(avert("Note interne de test : pas intéressant"), [AVERTISSEMENT_TEXTE_SIMULATEUR]);
+  assert.deepEqual(avert("  NOTE interne de test :   pas   intéressant "), [AVERTISSEMENT_TEXTE_SIMULATEUR]);
+  assert.deepEqual(avert("Note secrète de test"), [AVERTISSEMENT_TEXTE_SIMULATEUR]);
+  assert.match(AVERTISSEMENT_TEXTE_SIMULATEUR, /Ce texte vient du Simulateur : relisez-le avant diffusion/);
+  assert.deepEqual(avert("Deux appartements loués, rédigés pour l'investisseur."), []);
+  assert.deepEqual(avert(null), []);
+  assert.deepEqual(avertissementsNouvelleVersion({ opportunite: { description: "x" }, bien: b, simulation: null }), []);
 });
 
 console.log(`\n${ok} contrôles réussis (données fictives).`);

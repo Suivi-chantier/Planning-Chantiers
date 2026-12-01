@@ -7,7 +7,7 @@
 import assert from "node:assert/strict";
 import {
   FORMAT_DONNEES, simulationsDuBien, simulationParDefaut, construireSource, saisiesVersEntrees,
-  verifierSecteurPublic, preparerEnregistrement, postesASaisir,
+  verifierSecteurPublic, preparerEnregistrement, postesASaisir, INVITE_REDACTION,
 } from "../src/Invest/opportunites/sourceOpportunite.mjs";
 import { chiffreVersion, chiffresOpportunite } from "../src/Invest/opportunites/listeOpportunites.mjs";
 
@@ -64,10 +64,23 @@ test("pré-remplissage : ville, code postal, lots, prix, travaux repris avec leu
   assert.equal(nature(sans, "prixAffiche").nature, "reel");
   assert.equal(nature(sans, "prixAcquisition").nature, "estime");
   assert.equal(nature(sans, "travaux").valeur, 50000);
-  assert.equal(d.textes.description.valeur, "Immeuble de deux appartements à diviser.");
-  assert.equal(d.textes.points_forts.nature, "estime");
 });
-test("une consigne « À vérifier… » n'est pas reprise comme texte : risques à compléter", () => {
+test("textes du Simulateur (description, atouts, travaux, note interne) et du dossier : jamais repris, invite « À rédiger »", () => {
+  const vide = { valeur: null, nature: "a_confirmer" };
+  const avecTout = { ...simB, donnees: { ...simB.donnees, descriptions: { ...simB.donnees.descriptions, travaux: "Gros travaux de test", note_interne: "Pas intéressant / Catastrophe" } } };
+  const b2 = { ...bien, visite_data: { ...bien.visite_data, dossier_presentation: { synthese_executive: "Synthèse de test", projet_global: "Projet de test", points_forts: "Atout du dossier", points_vigilance: "Vigilance de test" } } };
+  const s2 = construireSource({ bien: b2, simulation: avecTout, strategie: "locatif", saisies: {} });
+  assert.deepEqual(s2.donnees.textes, { description: vide, points_forts: vide, risques: vide });
+  const json = JSON.stringify(s2.donnees);
+  for (const t of ["Immeuble de deux", "Proche de la gare", "Gros travaux de test", "Catastrophe", "Synthèse de test", "Atout du dossier", "Vigilance de test"]) assert.ok(!json.includes(t), `texte repris : ${t}`);
+  assert.equal(INVITE_REDACTION, "À rédiger pour l'investisseur");
+  const p = preparerEnregistrement({ bien: b2, simulation: avecTout, strategie: "locatif", titre: "Titre test", secteurPublic: "Villetest", consultantId: "u1" });
+  assert.equal(p.ok, true);
+  assert.equal(p.opportunite.description, null);
+  assert.deepEqual(p.opportunite.points_forts, []);
+  assert.deepEqual(p.opportunite.risques, []);
+});
+test("risques : jamais repris, à compléter", () => {
   assert.deepEqual(sans.donnees.textes.risques, { valeur: null, nature: "a_confirmer" });
 });
 test("résultat calculé par le moteur, sans honoraires : investissement non évaluable, à compléter", () => {
@@ -153,7 +166,8 @@ test("préparation : opportunité en préparation, version brouillon n°1, évé
   assert.equal(p.opportunite.simulation_id, "sim_b");
   assert.equal(p.opportunite.strategie, "locatif");
   assert.equal(p.opportunite.secteur_public, "Villetest");
-  assert.deepEqual(p.opportunite.points_forts, ["Proche de la gare", "Bon état général"]);
+  assert.equal(p.opportunite.description, null, "description du Simulateur non reprise");
+  assert.deepEqual(p.opportunite.points_forts, [], "atouts du Simulateur non repris");
   assert.deepEqual(p.opportunite.risques, []);
   const v = p.version("opp-1");
   assert.equal(v.numero, 1);

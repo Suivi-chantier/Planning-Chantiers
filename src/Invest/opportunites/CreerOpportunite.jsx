@@ -8,7 +8,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { supabase } from "../../supabase";
 import {
   STRATEGIES_CHOIX, NATURES_LIBELLES, simulationsDuBien, simulationParDefaut, construireSource,
-  verifierSecteurPublic, preparerEnregistrement,
+  verifierSecteurPublic, preparerEnregistrement, INVITE_REDACTION,
 } from "./sourceOpportunite.js";
 import { lotsOuLoyersManquants, MESSAGE_LOTS_MANQUANTS, LIBELLE_OUVRIR_SIMULATEUR } from "./repriseSource.js";
 import { enregistrerOpportunite } from "./enregistrerOpportunite.js";
@@ -105,8 +105,7 @@ export default function CreerOpportunite({ bien, profil, T, onClose, onCree, onO
               {[
                 ["Ville", source.donnees.bien.ville], ["Code postal", source.donnees.bien.code_postal],
                 ["Nombre de lots (simulation)", source.donnees.bien.nb_lots],
-                ["Description", source.donnees.textes.description], ["Atouts", source.donnees.textes.points_forts], ["Risques", source.donnees.textes.risques],
-              ].map(([lib, d]) => (
+                              ].map(([lib, d]) => (
                 <div key={lib} style={{ display: "flex", justifyContent: "space-between", gap: 10, padding: "8px 12px", borderBottom: `1px solid ${T.border}`, alignItems: "center" }}>
                   <span style={{ fontSize: 13, color: T.textSub, flexShrink: 0 }}>{lib}</span>
                   <span style={{ display: "flex", gap: 8, alignItems: "center", minWidth: 0 }}>
@@ -117,6 +116,10 @@ export default function CreerOpportunite({ bien, profil, T, onClose, onCree, onO
                   </span>
                 </div>
               ))}
+              <div style={{ display: "flex", justifyContent: "space-between", gap: 10, padding: "8px 12px", borderBottom: `1px solid ${T.border}`, alignItems: "center" }}>
+                <span style={{ fontSize: 13, color: T.textSub, flexShrink: 0 }}>Description, points forts, risques</span>
+                <span style={{ fontSize: 13, fontWeight: 700, color: ORANGE }}>{INVITE_REDACTION} (les textes du Simulateur ne sont pas repris)</span>
+              </div>
               {source.recapitulatif.map((l) => {
                 const t = texteValeur(l);
                 return (

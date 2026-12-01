@@ -91,7 +91,7 @@ test("2. checklist complète quand tout est renseigné (0 accepté pour les post
   assert.deepEqual(s.manquants, [], "aucun manquant avec les postes saisis");
   const c = evalCl(s.donnees);
   assert.equal(c.complete, true, JSON.stringify(c.manquants));
-  assert.equal(c.items.length, 8);
+  assert.equal(c.items.length, 9);
 });
 test("2b. chaque point de la checklist bloque quand il manque", () => {
   const s = source();
@@ -135,6 +135,29 @@ test("2d. contrôle « aucune donnée confidentielle » sur les textes", () => {
   const bloquee = evalCl(s.donnees, opp({ description: "Appeler le 06 12 34 56 78" }));
   assert.equal(bloquee.complete, false);
   assert.equal(bloquee.items.find((i) => i.cle === "confidentialite").ok, false);
+});
+
+test("2e. point « Textes rédigés pour l'investisseur » : vide, TEST, trop court ou copie du Simulateur = échec", () => {
+  const s = source();
+  const bienNotes = { ...bien, visite_data: { simulateur_active_id: "sim1", simulateurs: [{ id: "sim1", nom: "Base", donnees: { ...simDonnees,
+    descriptions: { description: "Pas intéressant / catastrophe (note de test)", atouts: "Atout interne de test", travaux: "Travaux internes de test" }, note_interne: "Note interne de test longue" } }] } };
+  const simNotes = simulationsDuBien(bienNotes)[0];
+  const item = (patch, avecSim = true) => evaluerChecklist({ donnees: s.donnees, opportunite: opp(patch), bien: bienNotes, simulation: avecSim ? simNotes : null, manuel: casesOk, aujourdhui: JOUR }).items.find((i) => i.cle === "textes_rediges");
+  assert.equal(item({}).ok, true);
+  assert.equal(item({}).mode, "auto");
+  for (const patch of [{ titre: "" }, { titre: "  " }, { accroche: "" }, { accroche: null }, { description: "" }, { description: null }, { description: "TEST" }, { description: "test" }, { description: "Trop bref" }]) {
+    assert.equal(item(patch).ok, false, JSON.stringify(patch));
+  }
+  assert.equal(item({ description: "Bien décrit pour l'investisseur." }).ok, true);
+  assert.equal(item({ description: "Pas intéressant / catastrophe (note de test)" }).ok, false, "copie de la description du Simulateur");
+  assert.equal(item({ description: "  PAS intéressant /   catastrophe (note de test) " }).ok, false, "casse et espaces ignorés");
+  assert.equal(item({ description: "Travaux internes de test" }).ok, false, "copie des travaux du Simulateur");
+  assert.equal(item({ accroche: "Atout interne de test" }).ok, false, "accroche copiée d'un atout");
+  assert.equal(item({ titre: "Note interne de test longue" }).ok, false, "titre copié de la note interne");
+  assert.equal(item({ description: "Pas intéressant / catastrophe (note de test)" }, false).ok, true, "sans simulation, seules les règles de contenu s'appliquent");
+  const c = evaluerChecklist({ donnees: s.donnees, opportunite: opp({ description: "TEST" }), bien, manuel: casesOk, aujourdhui: JOUR });
+  assert.equal(c.complete, false, "une description « TEST » bloque l'envoi en validation");
+  assert.ok(!JSON.stringify(item({ description: "Pas intéressant / catastrophe (note de test)" })).includes("catastrophe"), "le résultat ne recopie jamais le texte");
 });
 
 // ─── 3. Validation : rôles, préparateur ≠ validateur, version figée ─────────
@@ -189,7 +212,7 @@ test("3d. la validation fige : validateur, date, +30 jours, empreinte, checklist
   assert.equal(DUREE_VALIDITE_JOURS, 30);
   assert.equal(r.version.valide_jusquau, "2026-12-31");
   assert.equal(r.version.empreinte_source, empreinteSource(bien, simulation()));
-  assert.equal(r.version.checklist.length, 8);
+  assert.equal(r.version.checklist.length, 9);
   assert.ok(r.version.checklist.every((i) => i.ok === true));
   assert.deepEqual(r.version.donnees.source_champs, champsSource(bien, simulation()));
   const conf = r.version.checklist.find((i) => i.cle === "confidentialite");
