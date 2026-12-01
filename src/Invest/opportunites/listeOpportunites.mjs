@@ -104,6 +104,23 @@ export function chiffreVersion(donnees, cle) {
   return null;
 }
 
+/**
+ * Honoraires Profero Invest d'une version (tâche 19), lus dans les données de la
+ * version : ligne « honoraires » de l'investissement (format 1), sinon indicateur
+ * à plat. null = absent ou « à confirmer » (jamais un faux zéro).
+ */
+export function honorairesVersion(donnees) {
+  if (!donnees || typeof donnees !== "object") return null;
+  const lignes = donnees.resultat?.investissement?.lignes;
+  if (Array.isArray(lignes)) {
+    const l = lignes.find((x) => x && x.cle === "honoraires");
+    if (l) return valeurIndicateur(l);
+  }
+  if (donnees.format === FORMAT_DONNEES) return null;
+  for (const e of [lireChemin(donnees, ["indicateurs", "honoraires"]), donnees.honoraires]) { const v = valeurIndicateur(e); if (v !== null) return v; }
+  return null;
+}
+
 /** Une version est « validée » quand sa date de validation est renseignée. */
 export const versionValidee = (version) => !!(version && version.validee_le);
 
@@ -124,6 +141,8 @@ export function chiffresOpportunite(opp, version) {
     rentabilite,
     rentabiliteLibelle: mesureMarge ? "Marge" : "Rentabilité nette",
     cashflow: d ? chiffreVersion(d, "cashflowMensuel") : null,
+    honoraires: d ? honorairesVersion(d) : null,
+    valideJusquau: validee ? version.valide_jusquau || null : null,
   };
 }
 
@@ -158,6 +177,7 @@ export function ligneOpportunite(opp, { bien = null, version = null, consultant 
     consultantId: opp.consultant_id || null,
     consultant: consultant ? (consultant.nom || consultant.email || null) : null,
     majLe: opp.updated_at || opp.created_at || null,
+    creeLe: opp.created_at || null,
     aActualiser: !!opp.a_actualiser,
     nbInteresses: nbInteresses == null ? null : nbInteresses,
     ...c,

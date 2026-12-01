@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-01",
     type: "nouveaute",
+    titre: "Invest : le tableau de bord des opportunités",
+    pages: [{ id: "opportunites", label: "Opportunités" }],
+    quoi: "La page Opportunités a un nouvel onglet « Tableau de bord » : en un coup d'oeil, combien d'opportunités sont commercialisables, combien de supports ont été générés et diffusés, combien d'investisseurs se sont intéressés, où ils en sont, combien sont devenus clients, et ce que cela représente en honoraires.",
+    comment: "Onglet « Tableau de bord » de la page Opportunités, avec le choix de la période (30 jours, 90 jours, année en cours, depuis le début). Les chiffres : opportunités commercialisables (en commercialisation, version validée encore valable), nouvelles opportunités, supports générés (diffusables et brouillons), diffusions réelles, prospects générés, qualifiés, rendez-vous, réservations, nouveaux clients, taux de conversion (convertis divisés par intéressés), chiffre d'affaires potentiel (honoraires Profero Invest des opportunités en commercialisation ou réservées) et chiffre d'affaires réellement généré (opportunités converties). Les chiffres viennent des mêmes données que la liste et que les sections Diffusions et Investisseurs intéressés. Quand une donnée ne peut pas être lue, le chiffre affiche « — » et jamais zéro ; quand les honoraires d'une opportunité ne sont pas confirmés, elle n'est pas comptée et le montant le signale (« à confirmer »). Les étapes (qualifiés, rendez-vous, réservations) comptent les intéressés ayant atteint au moins cette étape d'après leur statut actuel.",
+  },
+  {
+    date: "2026-12-01",
+    type: "nouveaute",
     titre: "Invest : les investisseurs compatibles avec une opportunité",
     pages: [{ id: "opportunites", label: "Opportunités" }],
     quoi: "Depuis une opportunité, on voit quels prospects et quels clients actifs correspondent au bien, avec les raisons, et on peut leur proposer l'opportunité en un clic. Les informations qui manquent ne sont jamais notées : elles sont signalées « non renseigné ».",
