@@ -1262,6 +1262,11 @@ function PageValidation({ chantiers = [], ouvriers = [], tauxHoraires = {}, T, b
     // Relevé journalier du jour du rapport (et des jours suivants) : recalcul
     // en arrière-plan, jamais bloquant.
     // Une fois le relevé recalculé, l'argent produit du jour est relu.
+    // Un compte rendu dispense l'ouvrier des autres chantiers où il était
+    // planifié ce jour-là : leur relevé (complétude) est recalculé aussi.
+    if (dateISO === dateFilter) cellsJour.filter(c => String(c.chantier_id) !== String(rapport.chantier_id)
+      && (c.ouvriers || []).some(o => normalizeNom(o) === normalizeNom(rapport.ouvrier)))
+      .forEach(c => demanderRecalculReleve({ chantierId: c.chantier_id, date: dateISO }));
     demanderRecalculReleve({ chantierId: rapport.chantier_id, date: dateISO })
       .then(() => { if (dateISO === dateFilterRef.current) { chargerRelevesProduction(dateISO, rapportsRef.current); chargerProductionSemaine(dateISO); } });
 
