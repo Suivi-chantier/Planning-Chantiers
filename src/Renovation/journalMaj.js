@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-01",
+    type: "correctif",
+    titre: "Bibliothèque : « Créer sur ProGBat » ne s'interrompt plus une fois sur deux",
+    pages: [{ id: "bibliotheque", label: "Bibliothèque" }],
+    quoi: "Depuis l'import du catalogue fournisseur (près de 13 000 matériaux), la vérification d'un ouvrage avant envoi vers ProGBat dépassait par moments le temps de calcul autorisé au serveur, qui était coupé net : l'écran affichait seulement « Préparation impossible. ». La vérification fait maintenant le même calcul beaucoup plus vite, avec les mêmes résultats.",
+    comment: "Rien ne change dans l'utilisation : ouvrez l'ouvrage dans la Bibliothèque et cliquez sur « Créer sur ProGBat » comme avant. Si le serveur venait encore à être interrompu, le message le dit clairement (et précise si quelque chose a pu partir vers ProGBat) au lieu d'un « Préparation impossible » sans explication.",
+  },
+  {
+    date: "2026-12-01",
     type: "nouveaute",
     titre: "Invest : page publique d'une opportunité",
     pages: [{ id: "opportunites", label: "Opportunités" }],
