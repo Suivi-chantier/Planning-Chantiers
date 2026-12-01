@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-01",
     type: "nouveaute",
+    titre: "Invest : les investisseurs compatibles avec une opportunité",
+    pages: [{ id: "opportunites", label: "Opportunités" }],
+    quoi: "Depuis une opportunité, on voit quels prospects et quels clients actifs correspondent au bien, avec les raisons, et on peut leur proposer l'opportunité en un clic. Les informations qui manquent ne sont jamais notées : elles sont signalées « non renseigné ».",
+    comment: "Dans le détail d'une opportunité, la section « Investisseurs compatibles » propose « Chercher les investisseurs compatibles ». La liste compare le budget (dans la fourchette de plus ou moins 15 % de l'investissement global de la version courante, c'est une correspondance forte), l'apport et la capacité d'emprunt quand les deux sont connus, la zone de recherche (ville, code postal ou département du bien, sans jamais utiliser l'adresse), la stratégie et le type de bien. Chaque personne a un score sur 100 calculé uniquement sur ce qui est renseigné, le nombre de critères comparés, et le détail des raisons. Les prospects supprimés, perdus ou convertis, les clients inactifs ou terminés et les personnes déjà intéressées par l'opportunité ne sont pas listés. « Proposer » enregistre l'intérêt (canal « Autre ») et laisse une ligne dans l'historique du prospect ou du client ; il est disponible une fois l'opportunité validée. Tant que l'investissement global n'est pas confirmé, le budget et le financement ne sont pas comparés.",
+  },
+  {
+    date: "2026-12-01",
+    type: "nouveaute",
     titre: "Invest : la carte « Opportunités » dans les fiches prospect et client",
     pages: [{ id: "prospection", label: "Prospection" }, { id: "crm", label: "CRM" }],
     quoi: "Depuis la fiche d'un prospect ou d'un client, on voit à quelles opportunités la personne s'intéresse, on suit où elle en est, et on peut lui proposer une opportunité en commercialisation. À la conversion d'un prospect en client, ses intérêts suivent le client.",

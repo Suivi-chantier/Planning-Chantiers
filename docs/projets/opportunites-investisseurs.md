@@ -174,7 +174,7 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
 | — | **Démonstration fin de phase 3** | en ligne : Matthieu indique le 01/12/2026 « c'est ok pour le reste de mon côté » et demande de lancer la phase 4 | arrêt | | |
 | 14 | Table des intérêts et fonction de rapprochement commune (e-mail, téléphone, nom ; prospects et clients) ; section « Investisseurs intéressés » dans l'opportunité ; compteur de la liste | en ligne (SQL appliqué par Matthieu le 01/12/2026, vérification OK ; migration `20261201150000` enregistrée) | auto + arrêt droits | contrôle `verif-invest-opportunites-interets` (18 contrôles, données fictives) : deux saisies dans des formats différents ne créent qu'une fiche ; un seul des deux (prospect / client) ; unicité par opportunité | #353 |
 | 15 | Carte « Opportunités » dans les fiches prospect et client, prochaine action, historique ; rattachement des intérêts du prospect au client à la conversion | en ligne | auto | contrôle `verif-invest-opportunites-carte-crm` (données fictives) : la mise à jour prospect → client respecte « un seul des deux » et l'unicité ; doublon = celui du client conservé et signalé ; aucun SQL | #354 |
-| 16 | Recherche des investisseurs compatibles (budget, zone, objectif) | à faire | auto | | |
+| 16 | Recherche des investisseurs compatibles (budget, zone, objectif) | en ligne | auto | contrôle `verif-invest-opportunites-compatibles` (données fictives) : aucun score sur une donnée absente ; fourchette ±15 % ; exclusions ; « Proposer » crée l'intérêt et l'historique ; aucun SQL | #357 | |
 | — | **Démonstration fin de phase 4 et confirmation de l'avis juridique** | à faire | arrêt | | |
 | 17 | Page `/o/:jeton`, fonction serveur de lecture, aperçu WhatsApp | à faire | **arrêt obligatoire (surface publique, droits)** | un appel anonyme ne renvoie que la version publique ; une page désactivée répond « introuvable » | |
 | 18 | Formulaire d'intérêt vers la table d'attente (anti-spam, consentement) | à faire | auto | | |
@@ -555,6 +555,22 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
   reste en place si la note échoue (aucune perte silencieuse). (3) Proposition : canal
   « Autre », par la fonction d'ajout de la tâche 14 (même historique). (4) Carte visible
   seulement avec le droit « opportunités » ; carte du client dans la Vue d'ensemble.
+- **01/12/2026 — Tâche 16, décisions.** (1) Score sur 100 calculé SEULEMENT sur les critères comparés
+  (poids : budget 40, zone 25, stratégie 15, type de bien 10, apport + capacité 10) ; une donnée absente
+  côté personne = « non renseigné », absente côté opportunité (investissement non confirmé, bien sans
+  ville) = « non évaluable » ; ni l'une ni l'autre ne compte. Aucun critère comparé = pas de score
+  (jamais 0) ; un seul critère = « indicatif ». (2) Budget : ±15 % = fort ; au-dessus = moyen ; 15 à
+  30 % en dessous = moyen ; plus bas = faible. Apport + capacité d'emprunt : comparés seulement si les
+  deux sont connus (leur somme contre l'investissement). (3) Investissement = `chiffresOpportunite`
+  (version courante VALIDÉE ; sinon « à confirmer », même chiffre que la liste). (4) Zone : texte libre
+  de la personne contre ville et code postal du bien (ville ou code postal = fort, département =
+  moyen, « France entière » = moyen) ; les noms de département et de région ne sont pas reconnus.
+  (5) Prospects : exclus si supprimés, perdus, convertis, signés ou déjà reliés à un client ; clients :
+  « actifs » = tous sauf Inactif et Terminé (Prospect, Actif, En attente et En pause restent). Le
+  prospect n'a pas de champ « capacité » côté client : non renseigné. (6) Recherche lancée à la demande
+  (elle lit tous les prospects et clients, par pages de 1000). (7) « Proposer » : même fonction que la
+  tâche 15 (canal « Autre », historique) ; disponible pour les opportunités validées ou en
+  commercialisation. (8) Aucun SQL, aucune policy.
 
 ## Comptes rendus
 
@@ -1393,3 +1409,29 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
   `CarteOpportunitesCrm.jsx`, `InteressesOpportunite.jsx` (ligne d'intérêt réutilisable),
   `Prospection.jsx`, `crm/FicheClientV2.jsx`, `crm/CrmV2.jsx`, `CRM.jsx`, `PageInvest.jsx`,
   `journalMaj.js`, script et workflow.
+
+### Tâche 16 — 01/12/2026 — en ligne (#357)
+
+- **Ce qui change.** Dans le détail d'une opportunité, section « Investisseurs compatibles »
+  (bouton « Chercher les investisseurs compatibles ») : liste triée des prospects et des clients actifs
+  avec score sur 100, niveau, nombre de critères comparés, une pastille par critère (budget, apport et
+  capacité d'emprunt, zone, stratégie, type de bien : « Correspond », « Plutôt », « Écart », « Non
+  renseigné », « Non évaluable ») et le détail des raisons. Exclus : prospects supprimés, perdus,
+  convertis ; clients inactifs ou terminés ; personnes déjà intéressées par l'opportunité (leur nombre
+  est affiché). « Proposer » crée l'intérêt (canal « Autre ») et l'historique CRM ; la personne sort de
+  la liste et la section « Investisseurs intéressés » se relit.
+- **Droits.** Aucun SQL, aucune policy, `src/access.js` inchangé. Lecture seule des prospects et des
+  clients (déjà lus par la tâche 14) ; l'adresse du bien n'est jamais lue.
+- **Vérifié (sur GitHub, exemple issu des tests, données fictives).** Contrôle
+  `verif-invest-opportunites-compatibles` : bornes de la fourchette, critères absents jamais notés,
+  zones (ville, abréviation, code postal, département, Corse), exclusions, tri, lectures en échec,
+  proposition. **Écrans non essayés sur de vraies données.**
+- **Limites.** Noms de département et de région non reconnus dans la zone ; stratégie des prospects
+  et des clients reconnue par mots-clés (locatif, achat-revente, division, patrimonial) ; les fiches
+  prospect actuelles n'ont pas de champ « type de bien » ni « stratégie » à la saisie : ces critères
+  seront le plus souvent « non renseigné » ; aucun rapprochement entre un prospect et un client qui
+  seraient la même personne (la personne peut apparaître deux fois) ; budget et financement non
+  comparés tant que la version n'est pas validée.
+- **Fichiers.** `opportunites/compatibilite.mjs` (+ façade), `compatiblesSupabase.js`,
+  `InvestisseursCompatibles.jsx`, `DetailOpportunite.jsx`, `interetsSupabase.js` (export de la
+  lecture par pages), `journalMaj.js`, script et workflow.

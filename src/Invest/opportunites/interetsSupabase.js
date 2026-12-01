@@ -8,7 +8,7 @@ const msg = (e) => e?.message || "Erreur inconnue";
 const TAILLE_PAGE = 1000;
 
 // Lecture par pages (la limite par défaut de l'API est de 1000 lignes).
-async function lireTout(construire) {
+export async function lireTout(construire) {
   const lignes = [];
   for (let debut = 0; ; debut += TAILLE_PAGE) {
     const { data, error } = await construire().range(debut, debut + TAILLE_PAGE - 1);
