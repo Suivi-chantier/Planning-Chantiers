@@ -14,7 +14,7 @@ import TableauBordOpportunites from "./TableauBordOpportunites.jsx";
 import {
   STATUTS, STRATEGIES, A_CONFIRMER, NON_DISPONIBLE, libelleStatut, libelleStrategie,
   filtresVides, filtrerOpportunites, filtresActifs, trierOpportunites, villesDisponibles,
-  texteEuros, textePourcentage, texteCashflow, texteInteresses,
+  texteEuros, textePourcentage, texteCashflow, texteInteresses, texteDemandes,
 } from "./listeOpportunites.js";
 import { NAV } from "../_shared";
 
@@ -72,7 +72,7 @@ function CarteOpportunite({ T, l, onOuvrir }) {
         </div>
         <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap", borderTop: `1px solid ${T.rowBorder}`, paddingTop: 10 }}>
           <Discret T={T}>{l.consultant || "Consultant non attribué"}</Discret>
-          <Discret T={T}>Maj {dateCourte(l.majLe) || NON_DISPONIBLE} · Intéressés {texteInteresses(l.nbInteresses)}</Discret>
+          <Discret T={T}>Maj {dateCourte(l.majLe) || NON_DISPONIBLE} · Intéressés {texteInteresses(l.nbInteresses)} · Demandes à traiter {texteDemandes(l.nbDemandes)}</Discret>
         </div>
       </div>
     </Carte>
@@ -82,7 +82,7 @@ function CarteOpportunite({ T, l, onOuvrir }) {
 const COLONNES = [
   ["reference", "Référence"], ["ville", "Ville"], ["strategie", "Stratégie"], ["investissement", "Investissement"],
   ["rentabilite", "Rentabilité / marge"], ["cashflow", "Cash-flow"], ["statut", "Statut"], ["consultant", "Consultant"],
-  ["majLe", "Mise à jour"], ["nbInteresses", "Intéressés"],
+  ["majLe", "Mise à jour"], ["nbInteresses", "Intéressés"], ["nbDemandes", "Demandes à traiter"],
 ];
 
 function Tableau({ T, lignes, tri, onTri, onOuvrir }) {
@@ -111,6 +111,7 @@ function Tableau({ T, lignes, tri, onTri, onOuvrir }) {
               <td style={td}>{l.consultant || NON_DISPONIBLE}</td>
               <td style={td}>{dateCourte(l.majLe) || NON_DISPONIBLE}</td>
               <td style={td}>{texteInteresses(l.nbInteresses)}</td>
+              <td style={td}>{texteDemandes(l.nbDemandes)}</td>
             </tr>
           ))}
         </tbody>

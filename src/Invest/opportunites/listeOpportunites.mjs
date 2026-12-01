@@ -154,13 +154,15 @@ export const textePourcentage = (v) => (v == null ? A_CONFIRMER : `${nf1.format(
 export const texteCashflow = (v) => (v == null ? A_CONFIRMER : `${v > 0 ? "+" : ""}${nf0.format(v).replace(/[  ]/g, " ")} €/mois`);
 /** Nombre d'intéressés : « — » quand il n'a pas pu être lu (null), jamais un faux zéro (tâche 14). */
 export const texteInteresses = (n) => (n == null ? NON_DISPONIBLE : String(n));
+/** Demandes de la page publique à traiter (tâche 18) : « — » quand la lecture a échoué. */
+export const texteDemandes = texteInteresses;
 
 // ─── Construction des lignes de la liste ─────────────────────────────────────
 /**
  * Assemble une ligne à partir des données lues : opportunité, bien lié,
  * versions, consultants, nombre d'intérêts (null = pas disponible).
  */
-export function ligneOpportunite(opp, { bien = null, version = null, consultant = null, nbInteresses = null, urlsSelection = {} } = {}) {
+export function ligneOpportunite(opp, { bien = null, version = null, consultant = null, nbInteresses = null, nbDemandes = null, urlsSelection = {} } = {}) {
   const c = chiffresOpportunite(opp, version);
   // Photos figées de la version validée en priorité (tâche 10), sinon la sélection courante.
   const cheminPhoto = photoPrincipaleAffichee(opp?.selection, version)?.chemin || null;
@@ -180,6 +182,7 @@ export function ligneOpportunite(opp, { bien = null, version = null, consultant 
     creeLe: opp.created_at || null,
     aActualiser: !!opp.a_actualiser,
     nbInteresses: nbInteresses == null ? null : nbInteresses,
+    nbDemandes: nbDemandes == null ? null : nbDemandes,
     ...c,
   };
 }
@@ -226,7 +229,7 @@ export const filtresActifs = (filtres) => {
 };
 
 // ─── Tri ─────────────────────────────────────────────────────────────────────
-export const COLONNES_TRI = ["reference", "ville", "strategie", "investissement", "rentabilite", "cashflow", "statut", "consultant", "majLe", "nbInteresses"];
+export const COLONNES_TRI = ["reference", "ville", "strategie", "investissement", "rentabilite", "cashflow", "statut", "consultant", "majLe", "nbInteresses", "nbDemandes"];
 
 /** Tri stable ; les valeurs absentes (« à confirmer », « — ») vont toujours en fin. */
 export function trierOpportunites(lignes, colonne = "majLe", sens = "desc") {

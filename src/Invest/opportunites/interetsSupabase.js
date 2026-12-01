@@ -66,12 +66,12 @@ async function ecrireHistorique(supabase, params) {
  * L'historique CRM est écrit après l'intérêt ; s'il échoue, l'intérêt reste
  * enregistré et l'avertissement est renvoyé (jamais silencieux).
  */
-export async function ajouterInteresse(supabase, { opportunite, saisie, choix, utilisateur, auteur, aujourdhui }) {
+export async function ajouterInteresse(supabase, { opportunite, saisie, choix, utilisateur, auteur, aujourdhui, source = "" }) {
   let personne = choix;
   let prospectCree = false;
   if (!personne) {
     const { data, error } = await supabase.from("invest_prospects")
-      .insert(prospectDepuisSaisie(saisie, { responsable: utilisateur?.nom || auteur || "", auteur })).select("id").single();
+      .insert(prospectDepuisSaisie(saisie, { responsable: utilisateur?.nom || auteur || "", auteur, source })).select("id").single();
     if (error) return { ok: false, erreur: `Création du prospect refusée : ${msg(error)}` };
     personne = { type: "prospect", id: data.id }; prospectCree = true;
   }

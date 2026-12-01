@@ -302,9 +302,10 @@ test("4g. limitation de débit par IP : au-delà du seuil, 429 ; une autre IP n'
   t = 61000;
   assert.equal((await appeler(etatInitial(), { limiteur })).statut, 200, "fenêtre écoulée");
 });
-test("4h. méthode : seules GET et HEAD ; POST refusé", async () => {
-  assert.equal((await appeler(etatInitial(), { methode: "POST" })).statut, 405);
+test("4h. méthode : GET et HEAD pour la lecture ; POST réservé au formulaire d'intérêt (tâche 18, vérifié par verif-invest-opportunites-formulaire) ; PUT et DELETE refusés", async () => {
+  assert.equal((await appeler(etatInitial(), { methode: "PUT" })).statut, 405);
   assert.equal((await appeler(etatInitial(), { methode: "DELETE" })).statut, 405);
+  assert.match((await appeler(etatInitial(), { methode: "DELETE" })).entetes.allow, /GET, HEAD, POST/);
 });
 test("4i. base indisponible : 503 (jamais un faux « introuvable » ni une fuite)", async () => {
   const h = creerHandler({ configure: true, admin: () => ({ from: () => ({ select() { return this; }, eq() { return this; }, async maybeSingle() { return { data: null, error: { message: "boom " + PIEGES.note } }; } }) }), limiteur: creerLimiteur(), maintenant, chargerApp: async () => null });

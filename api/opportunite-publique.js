@@ -6,6 +6,11 @@
 //        balises d'aperçu de lien (WhatsApp…). vercel.json y envoie les robots
 //        d'aperçu qui demandent /o/:jeton ; les navigateurs reçoivent l'app normale.
 //
+// Tâche 18, même fonction, par méthode HTTP (réserve de 12 fonctions Vercel) — formulaire
+// « Je suis intéressé », voir api/_lib/opportuniteInteretRoute.js :
+//   GET  /api/opportunite-publique?jeton=…&formulaire=1 → horodatage signé + texte de consentement
+//   POST /api/opportunite-publique                      → demande d'intérêt (table d'attente)
+//
 // Ce qui devient public : uniquement la liste blanche `reponsePublique`
 // (src/Invest/opportunites/pagePublique.mjs), lue dans `donnees_publiques` de la
 // version validée courante, non expirée, d'une opportunité en commercialisation
@@ -18,6 +23,7 @@
 const { createClient } = require("@supabase/supabase-js");
 const { lirePagePublique } = require("./_lib/opportunitePublique");
 const { creerLimiteur, ipDe } = require("./_lib/limiteDebit");
+const { creerGestionnaireInteret } = require("./_lib/opportuniteInteretRoute");
 
 const limiteurParDefaut = creerLimiteur({ max: 60, fenetreMs: 60_000 });
 
@@ -69,12 +75,15 @@ function dependancesParDefaut() {
 }
 
 function creerHandler(surcharges = {}) {
+  const gererInteret = creerGestionnaireInteret(surcharges);
   return async function handler(req, res) {
+    // Formulaire d'intérêt (tâche 18) : POST, ou GET avec formulaire=1.
+    if (req.method === "POST" || (req.method === "GET" && String((req.query && req.query.formulaire) || "") === "1")) return gererInteret(req, res);
     const deps = { ...dependancesParDefaut(), ...surcharges };
     const html = String((req.query && req.query.format) || "") === "html";
 
     if (req.method !== "GET" && req.method !== "HEAD") {
-      poser(res, { ...ENTETES_COMMUNS, Allow: "GET, HEAD", "Cache-Control": CACHE_NON });
+      poser(res, { ...ENTETES_COMMUNS, Allow: "GET, HEAD, POST", "Cache-Control": CACHE_NON });
       return res.status(405).end();
     }
     if (!deps.limiteur.autoriser(ipDe(req))) {

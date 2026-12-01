@@ -5,6 +5,7 @@ import { supabase as supabaseApp } from "../../supabase";
 import { photoPrincipaleAffichee } from "./photosOpportunite.js";
 import { urlsSignees } from "./photosSupabase.js";
 import { compterInteressesParOpportunite } from "./interetsSupabase.js";
+import { compterDemandesParOpportunite } from "./demandesSupabase.js";
 import { ligneOpportunite } from "./listeOpportunites.js";
 
 /**
@@ -30,8 +31,11 @@ export async function chargerLignesOpportunites(supabase = supabaseApp) {
   const urlsSelection = await urlsSignees(supabase, liste.map((o) => photoPrincipaleAffichee(o.selection, versions.get(o.version_courante_id))?.chemin).filter(Boolean));
   // Nombre d'intéressés (tâche 14) : null si la lecture échoue → affiché « — », jamais un faux zéro.
   const nbInteresses = await compterInteressesParOpportunite(supabase, liste.map((o) => o.id));
+  // Demandes reçues par la page publique, à traiter (tâche 18) : null si la lecture échoue → « — ».
+  const nbDemandes = await compterDemandesParOpportunite(supabase, liste.map((o) => o.id));
   const lignes = liste.map((o) => ligneOpportunite(o, {
-    bien: biens.get(o.bien_id), version: versions.get(o.version_courante_id), consultant: users.get(o.consultant_id), nbInteresses: nbInteresses ? nbInteresses.get(o.id) ?? 0 : null, urlsSelection,
+    bien: biens.get(o.bien_id), version: versions.get(o.version_courante_id), consultant: users.get(o.consultant_id), nbInteresses: nbInteresses ? nbInteresses.get(o.id) ?? 0 : null,
+    nbDemandes: nbDemandes ? nbDemandes.get(o.id) ?? 0 : null, urlsSelection,
   }));
   const consultants = [...new Set(liste.map((o) => o.consultant_id).filter(Boolean))].map((id) => ({ id, nom: users.get(id)?.nom || users.get(id)?.email || "Consultant" }));
   return { erreur: "", lignes, consultants, versionsLues: !versionsR.error };
