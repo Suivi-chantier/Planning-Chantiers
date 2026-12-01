@@ -35,6 +35,8 @@ const normNom = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").
 // Comptes rendus attendus d'un chantier un jour donné.
 //   cellules  : lignes planning_cells (week_id, jour, chantier_id, ouvriers[])
 //   rapports  : lignes rapports (ouvrier, chantier_id, date_rapport, statut)
+//               de TOUS les chantiers du jour (un compte rendu envoyé ailleurs
+//               dispense l'ouvrier de celui-ci)
 //   absences  : { ok, ressources, evenements, exceptions } (même forme que
 //               absencesOuvriers.chargerAbsencesOuvriers)
 // Un ouvrier planifié n'est PAS attendu si sa cible du jour est nulle (jour
@@ -59,6 +61,17 @@ export function comptesRendusAttendus({ chantierId, dateISO, cellules = [], rapp
     if (!(c.cible > 0)) { exclus.push({ ouvrier: nom, raison: c.explication || "pas d'heures attendues ce jour-là" }); return; }
     const sesRapports = (rapports || []).filter(r =>
       String(r.chantier_id) === String(chantierId) && dateRapportISO(r.date_rapport) === dateISO && normNom(r.ouvrier) === normNom(nom));
+    // Un ouvrier envoie un seul compte rendu par jour (décision de François du
+    // 01/12/2026) : s'il en a envoyé un sur un autre chantier, il n'est plus
+    // attendu sur celui-ci, même s'il y était planifié.
+    if (sesRapports.length === 0) {
+      const ailleurs = (rapports || []).find(r =>
+        String(r.chantier_id) !== String(chantierId) && dateRapportISO(r.date_rapport) === dateISO && normNom(r.ouvrier) === normNom(nom));
+      if (ailleurs) {
+        exclus.push({ ouvrier: nom, raison: "compte rendu envoyé sur un autre chantier", chantier_id: ailleurs.chantier_id });
+        return;
+      }
+    }
     const statut = sesRapports.some(r => r.statut === "valide") ? "valide" : sesRapports.length > 0 ? "non_valide" : "manquant";
     attendus.push({ ouvrier: nom, statut, ...(res ? {} : { absences_non_verifiees: true }) });
   });

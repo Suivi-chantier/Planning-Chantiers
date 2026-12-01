@@ -178,8 +178,8 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
 | — | **Démonstration fin de phase 4 et confirmation de l'avis juridique** | en ligne : phase 4 terminée (#354, #357) ; avis juridique confirmé par Matthieu le 01/12/2026 (voir journal) | arrêt | | |
 | 17 | Page `/o/:jeton`, fonction serveur de lecture, aperçu WhatsApp | **en attente de Matthieu** (#361, non fusionnée) | **arrêt obligatoire (surface publique, droits)** | un appel anonyme ne renvoie que la version publique ; une page désactivée répond « introuvable » (contrôle `verif-invest-opportunites-page-publique`, 28 contrôles, données fictives) | #361 |
 | 18 | Formulaire d'intérêt vers la table d'attente (anti-spam, consentement) | à faire | auto | | |
-| 19 | Tableau de bord commercial | à faire | auto | mêmes requêtes que les listes | |
-| 20 | Analyses par consultant, canal, stratégie et période | à faire | auto | | |
+| 19 | Tableau de bord commercial | en ligne | auto | contrôle `verif-invest-opportunites-tableau-bord` (données fictives) : mêmes lignes que la liste, « — » pour une lecture en échec ; aucun SQL | #359 |
+| 20 | Analyses par consultant, canal, stratégie et période | en ligne | auto | contrôle `verif-invest-opportunites-analyses` (données fictives) : la somme d'une colonne retrouve l'indicateur du tableau de bord ; « non disponible » / « — » ; aucun SQL | #362 |
 
 ## Journal des décisions
 
@@ -1499,3 +1499,61 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
   `pagePubliqueFigee.mjs` (+ façades), `PagePubliqueOpportunite.jsx`, `validation.mjs`,
   `DetailOpportunite.jsx`, `src/PagePublique/PageOpportunitePublique.jsx`,
   `src/main.jsx`, `vite.config.js`, `vercel.json`, `journalMaj.js`, script et workflow.
+### Tâche 19 — 01/12/2026 — en ligne (#359)
+
+- **Ce qui change.** La page « Opportunités » a deux onglets : « Opportunités » (la liste) et « Tableau de
+  bord ». Le tableau de bord affiche douze chiffres, avec choix de la période (30 jours, 90 jours, année en
+  cours, depuis le début, 90 jours par défaut) : opportunités commercialisables, nouvelles opportunités,
+  supports générés (diffusables / brouillons), diffusions réelles, prospects générés, qualifiés, rendez-vous,
+  réservations, nouveaux clients, taux de conversion, chiffre d'affaires potentiel et réellement généré.
+  Survol d'un chiffre = son explication.
+- **Règles retenues (à valider par Matthieu).** (1) « Commercialisable » = statut en commercialisation ET
+  version validée non expirée. (2) Qualifiés, rendez-vous, réservations = intéressés ayant atteint AU MOINS
+  l'étape d'après leur statut actuel ; un « perdu » n'est dans aucune étape (l'historique des statuts n'est pas
+  conservé). (3) Nouveaux clients = intérêts « Converti ». (4) Taux = convertis ÷ intéressés de la période ;
+  sans intéressé : « — ». (5) Chiffre d'affaires potentiel = honoraires de la version validée des opportunités
+  en commercialisation ou réservées ; réel = opportunités converties. Ces deux montants et « commercialisables »
+  sont un état actuel, indépendant de la période (aucune date de conversion n'est enregistrée sur l'opportunité).
+  Une opportunité sans honoraires confirmés n'est pas comptée et le montant le signale ; si aucune n'en a :
+  « à confirmer ».
+- **Aucun faux zéro.** Une lecture en échec (opportunités, versions, intérêts, supports, diffusions) donne « — »
+  sur les chiffres concernés, avec un message ; seul un vrai zéro s'affiche 0.
+- **Même chiffre = même service.** Module pur `tableauBordOpportunites.mjs` ; les lignes viennent de la même
+  lecture que la liste (`listeSupabase.js`, extraite de `Opportunites.jsx`), les compteurs de supports et de
+  diffusions de `compteurs` (registre.mjs).
+- **Droits.** Aucun SQL, aucune policy, `src/access.js` inchangé : visible avec la page « opportunités » (admin
+  par auto-grant ; les autres rôles selon la configuration existante de cette page).
+- **Vérifié (sur GitHub, exemple issu des tests, données fictives).** Contrôle
+  `verif-invest-opportunites-tableau-bord` : périodes, douze indicateurs, honoraires, lectures en échec, pureté.
+  **Écran non essayé sur de vraies données.**
+- **Limites.** Les honoraires ne figurent que dans les versions validées ; la valeur « honoraires » reprend la
+  donnée de la version (0 saisi = « à confirmer » par la règle de la tâche 4b).
+- **Fichiers.** `tableauBordOpportunites.mjs` (+ façade), `tableauBordSupabase.js`, `listeSupabase.js`,
+  `TableauBordOpportunites.jsx`, `Opportunites.jsx`, `listeOpportunites.mjs` (honoraires, date de création,
+  validité), `journalMaj.js`, script et workflow.
+
+### Tâche 20 — 01/12/2026 — en ligne (#362)
+
+- **Ce qui change.** Dans l'onglet « Tableau de bord », une zone « Analyses » : cinq découpages (consultant,
+  opportunité, stratégie, canal de diffusion, période par mois), chacun avec un tableau triable (clic sur le
+  titre de colonne, second clic = ordre inverse) et des barres simples en HTML pour la colonne choisie. La
+  période choisie en haut s'applique aussi aux analyses. Colonnes : nouvelles opportunités, supports,
+  diffusions, intéressés, qualifiés, rendez-vous, réservations, convertis, taux de conversion, chiffre
+  d'affaires potentiel et réel (selon le découpage).
+- **Règles retenues (à valider par Matthieu).** (1) Intéressés, supports et diffusions sont rattachés au
+  consultant de l'opportunité (pas à celui qui a saisi l'intérêt). (2) Canal d'un intéressé = celui noté à sa
+  saisie ; la colonne « dont liés à une diffusion » compte ceux rattachés à une diffusion précise ; « Intéressés
+  par diffusion » = intéressés ÷ diffusions du canal, « non disponible » quand le canal n'a aucune diffusion.
+  (3) La page individuelle (canal « page », phase 5) n'a pas de diffusion : « non disponible ». (4) Supports,
+  nouvelles opportunités et chiffre d'affaires n'ont pas de canal : absents de cette analyse. (5) Le chiffre
+  d'affaires n'est pas ventilé par mois (aucune date de conversion enregistrée). (6) Un intérêt dont
+  l'opportunité n'a pas été lue apparaît sur une ligne « Opportunité non lue » au lieu d'être perdu.
+- **Même chiffre = même service.** Mêmes fonctions de comptage que les indicateurs de la tâche 19 ; le contrôle
+  vérifie que la somme d'une colonne sur toutes les lignes retrouve l'indicateur, pour chaque période.
+- **Aucun faux zéro.** « non disponible » = la donnée n'existe pas pour ce découpage ; « — » = non lue ou non
+  calculable (ex. taux sans intéressé) ; « à confirmer » = honoraires non confirmés ; un 0 est un vrai zéro.
+- **Droits.** Aucun SQL, aucune policy, `src/access.js` inchangé (même visibilité que la page « opportunités »).
+- **Vérifié (sur GitHub, exemple issu des tests, données fictives).** Contrôle
+  `verif-invest-opportunites-analyses` (12 contrôles). **Écran non essayé sur de vraies données.**
+- **Fichiers.** `tableauBordOpportunites.mjs` (analyses), `AnalysesOpportunites.jsx`, `TableauBordOpportunites.jsx`,
+  `journalMaj.js`, script et workflow.

@@ -219,7 +219,9 @@ export default function ValidationJournee({
     const gs = grouperRapports(visibles, mode);
     if (mode !== "chantier") return gs;
     const vus = new Set(gs.map(g => g.cle));
-    attendus.filter(a => a.statut === "manquant" && !vus.has(String(a.chantier_id))).forEach(a => {
+    // Un seul bloc par chantier, quel que soit le nombre d'ouvriers manquants.
+    attendus.forEach(a => {
+      if (a.statut !== "manquant" || vus.has(String(a.chantier_id))) return;
       vus.add(String(a.chantier_id));
       gs.push({ cle: String(a.chantier_id), titre: a.chantier_nom || String(a.chantier_id), rapports: [] });
     });
