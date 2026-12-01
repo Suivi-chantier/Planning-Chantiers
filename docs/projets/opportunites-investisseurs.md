@@ -172,8 +172,8 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
 | 13 | Registre des supports générés et des diffusions | en ligne (SQL appliqué par Matthieu le 01/12/2026 : 2 tables, 2 policies restrictives et 2 permissives ; migration `20261130210000` enregistrée) | auto + arrêt droits | contrôle `verif-invest-opportunites-registre` (11 contrôles, données fictives) ; registre en ajout seul : régénérer n'écrase jamais une ligne | #351 |
 | 13b | Décision de Matthieu du 01/12/2026 : conserver aussi les fichiers des supports diffusables (PDF, PNG, texte) dans le bucket ; lien « Ouvrir le fichier figé » | en ligne (SQL appliqué par Matthieu le 01/12/2026, vérification OK ; migration `20261201100000` enregistrée) | auto + arrêt (configuration de stockage) | contrôle `verif-invest-opportunites-fichiers` (12 contrôles, données fictives) ; aucune policy modifiée | #352 |
 | — | **Démonstration fin de phase 3** | en ligne : Matthieu indique le 01/12/2026 « c'est ok pour le reste de mon côté » et demande de lancer la phase 4 | arrêt | | |
-| 14 | Table des intérêts et fonction de rapprochement commune (e-mail, téléphone, nom ; prospects et clients) ; section « Investisseurs intéressés » dans l'opportunité ; compteur de la liste | en attente de Matthieu (SQL à appliquer : nouvelles policies) | auto + arrêt droits | contrôle `verif-invest-opportunites-interets` (18 contrôles, données fictives) : deux saisies dans des formats différents ne créent qu'une fiche ; un seul des deux (prospect / client) ; unicité par opportunité | #353 |
-| 15 | Carte « Opportunités » dans les fiches prospect et client, prochaine action, historique | à faire | auto | | |
+| 14 | Table des intérêts et fonction de rapprochement commune (e-mail, téléphone, nom ; prospects et clients) ; section « Investisseurs intéressés » dans l'opportunité ; compteur de la liste | en ligne (SQL appliqué par Matthieu le 01/12/2026, vérification OK ; migration `20261201150000` enregistrée) | auto + arrêt droits | contrôle `verif-invest-opportunites-interets` (18 contrôles, données fictives) : deux saisies dans des formats différents ne créent qu'une fiche ; un seul des deux (prospect / client) ; unicité par opportunité | #353 |
+| 15 | Carte « Opportunités » dans les fiches prospect et client, prochaine action, historique ; rattachement des intérêts du prospect au client à la conversion | en ligne | auto | contrôle `verif-invest-opportunites-carte-crm` (données fictives) : la mise à jour prospect → client respecte « un seul des deux » et l'unicité ; doublon = celui du client conservé et signalé ; aucun SQL | #354 |
 | 16 | Recherche des investisseurs compatibles (budget, zone, objectif) | à faire | auto | | |
 | — | **Démonstration fin de phase 4 et confirmation de l'avis juridique** | à faire | arrêt | | |
 | 17 | Page `/o/:jeton`, fonction serveur de lecture, aperçu WhatsApp | à faire | **arrêt obligatoire (surface publique, droits)** | un appel anonyme ne renvoie que la version publique ; une page désactivée répond « introuvable » | |
@@ -543,6 +543,18 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
   la base (phase 5) mais non proposé à la saisie. (7) Compteur de la liste : lu en
   une requête ; en cas d'échec il reste « — », jamais 0. (8) Pas de déclencheur
   `updated_at` (aucune fonction ajoutée) : l'application l'écrit.
+
+- **01/12/2026 — Décision de Matthieu (canaux et sources).** Ne pas ajouter pour l'instant les
+  canaux (WhatsApp, Groupe, E-mail, Salon…) à la liste des sources de la Prospection.
+- **01/12/2026 — Tâche 14 en ligne.** SQL appliqué par Matthieu (vérification OK, migration
+  `20261201150000` enregistrée).
+- **01/12/2026 — Tâche 15, décisions.** (1) Mise à jour de rattachement en une seule
+  instruction (prospect_id → null et client_id → client) : changer un seul des deux est refusé
+  par la contrainte. (2) Doublon : on garde l'intérêt du client (consigne de Matthieu) ; celui
+  du prospect est retiré seulement après avoir été noté dans l'historique du client, et il
+  reste en place si la note échoue (aucune perte silencieuse). (3) Proposition : canal
+  « Autre », par la fonction d'ajout de la tâche 14 (même historique). (4) Carte visible
+  seulement avec le droit « opportunités » ; carte du client dans la Vue d'ensemble.
 
 ## Comptes rendus
 
@@ -1313,7 +1325,7 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
   `fichiersSupabase.js`, `registre.mjs`, `photosOpportunite.mjs`, `EditeurSupports.jsx`,
   `DiffusionsOpportunite.jsx`, `journalMaj.js`, migration, retour arrière, script et workflow.
 
-### Tâche 14 — 01/12/2026 — en attente de Matthieu (#353, contrôles verts, non fusionnée, SQL à appliquer)
+### Tâche 14 — 01/12/2026 — en ligne (#353 ; SQL appliqué par Matthieu le 01/12/2026, vérification OK ; migration `20261201150000` enregistrée)
 
 - **Ce qui change.** (1) Dans le détail d'une opportunité, section « Investisseurs
   intéressés » : « Ajouter un intéressé » (nom, prénom, e-mail, téléphone, canal,
@@ -1325,7 +1337,7 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
   du prospect (actions) ou du client (notes). (3) Le compteur « Intéressés » de la
   liste des opportunités affiche le vrai nombre (« — » si la lecture échoue).
   Tant que le SQL n'est pas appliqué, la section affiche « Liste illisible » et le
-  compteur reste « — ».
+  compteur reste « — ». (SQL appliqué le 01/12/2026 : la section lit désormais la table.)
 - **Droits / SQL (arrêt obligatoire : nouvelles policies).**
   `supabase/migrations/20261201150000_invest_opportunite_interets.sql` crée la table
   `invest_opportunite_interets` (prospect OU client, un seul intérêt par personne et
@@ -1342,9 +1354,42 @@ analyses financières et au CRM, et il ne demande aucune double saisie.
 - **Limites.** Le champ « source » du prospect créé reprend le libellé du canal
   (« WhatsApp », « Groupe / communauté »…) : seuls « LinkedIn » et « Autre » figurent
   dans la liste déroulante actuelle de la fiche prospect, les autres libellés ne
-  s'y afficheront peut-être pas tels quels. Pas de fusion automatique de fiches
+  s'y afficheront peut-être pas tels quels (décision de Matthieu du 01/12/2026 : on
+  n'ajoute pas pour l'instant les canaux à la liste des sources de la Prospection). Pas de fusion automatique de fiches
   déjà en double dans le CRM.
 - **Fichiers.** `crm/rapprochement.mjs`, `opportunites/interets.mjs` (+ façade),
   `interetsSupabase.js`, `InteressesOpportunite.jsx`, `DetailOpportunite.jsx`,
   `Opportunites.jsx`, `listeOpportunites.mjs` (commentaire), `journalMaj.js`,
   migration, retour arrière, script et workflow.
+
+### Tâche 15 — 01/12/2026 — en ligne (#354)
+
+- **Ce qui change.** (1) Carte « Opportunités » dans la fiche prospect (Prospection, sous
+  la note de synthèse) et dans la Vue d'ensemble de la fiche client (CRM) : liste des
+  intérêts de la personne (référence, ville, stratégie, canal, statut commercial, prochaine
+  action), lien vers l'opportunité (ouvre son détail), statut et prochaine action modifiables
+  avec la même écriture d'historique que la tâche 14 (mêmes fonctions). (2) « Proposer une
+  opportunité » : liste des seules opportunités en commercialisation que la personne n'a pas
+  déjà ; crée l'intérêt avec le canal « Autre » et écrit l'historique CRM. (3) À la
+  conversion d'un prospect en client (création ou rattachement à un client existant), ses
+  intérêts passent au client. Doublon (le client a déjà un intérêt pour la même
+  opportunité) : celui du client est conservé, celui du prospect est retiré APRÈS avoir
+  été consigné dans une note du client, et le message de conversion le dit.
+- **Droits.** Aucun SQL, aucune policy, `src/access.js` inchangé. La carte n'apparaît que si
+  le rôle a la page « opportunités » (`canSee("opportunites")`) ; elle s'appuie sur les
+  policies existantes de la table des intérêts.
+- **Vérifié (sur GitHub, exemple issu des tests, données fictives).** Contrôle
+  `verif-invest-opportunites-carte-crm` : sur PostgreSQL en mémoire, le déplacement
+  prospect → client passe en une seule mise à jour, change d'un seul côté est refusé
+  (contrainte), le doublon est refusé (unicité) ; règles pures ; parcours avec accès base
+  simulé ; branchements dans les écrans. **Écrans non essayés sur de vraies données.**
+- **Limites.** (a) Si la personne qui convertit n'a pas le droit « opportunités », le
+  rattachement n'est pas tenté (la lecture serait vide) : les intérêts restent sur la fiche
+  prospect, et le bouton « Rattacher au client » de la carte du prospect converti permet de
+  le refaire. (b) Les deux écritures de la conversion ne sont pas dans une transaction :
+  un échec du rattachement n'annule pas la conversion, il est affiché. (c) L'ancienne vue
+  du CRM n'a pas la carte.
+- **Fichiers.** `opportunites/carteCrm.mjs` (+ façade), `carteCrmSupabase.js`,
+  `CarteOpportunitesCrm.jsx`, `InteressesOpportunite.jsx` (ligne d'intérêt réutilisable),
+  `Prospection.jsx`, `crm/FicheClientV2.jsx`, `crm/CrmV2.jsx`, `CRM.jsx`, `PageInvest.jsx`,
+  `journalMaj.js`, script et workflow.
