@@ -120,9 +120,10 @@ export function clePieceDuLien(l) {
 /**
  * Pièces liables, à partir des lignes lues.
  * @param {{ factures: Array, commandes: Array }} p
- *   factures  : { id, nature, type_document, fournisseur_nom, numero, date_facture, montant_ht, montant_ttc, categorie_fg }
- *   commandes : { id, doc_type, remplace_par_id, fournisseur_nom, doc_numero, date_doc, montant_ht, montant_ttc }
- * @returns [{ cle, type, id, sorte, fournisseur, numero, date, ttcCts|null, htCts|null, categorie }]
+ *   factures  : { id, nature, type_document, fournisseur_id, fournisseur_nom, numero, date_facture, date_echeance, montant_ht, montant_ttc, categorie_fg }
+ *   commandes : { id, doc_type, remplace_par_id, fournisseur_id, fournisseur_nom, doc_numero, date_doc, montant_ht, montant_ttc }
+ * @returns [{ cle, type, id, sorte, fournisseur, fournisseurId, numero, date, echeance, ttcCts|null, htCts|null, categorie }]
+ *   (fournisseurId et echeance : propositions automatiques, tâche 9)
  */
 export function piecesDepuisDonnees({ factures = [], commandes = [] } = {}) {
   const out = [];
@@ -134,7 +135,8 @@ export function piecesDepuisDonnees({ factures = [], commandes = [] } = {}) {
     out.push({
       cle: clePiece(TYPES_PIECE.FACTURE, f.id), type: TYPES_PIECE.FACTURE, id: f.id,
       sorte: f.type_document === "ticket" ? SORTES_PIECE.TICKET_FG : fg ? SORTES_PIECE.FACTURE_FG : SORTES_PIECE.FACTURE_CHANTIER,
-      fournisseur: f.fournisseur_nom || "", numero: f.numero || "", date: dateIso(f.date_facture),
+      fournisseur: f.fournisseur_nom || "", fournisseurId: f.fournisseur_id || null, numero: f.numero || "",
+      date: dateIso(f.date_facture), echeance: dateIso(f.date_echeance),
       ttcCts: ttc != null && ttc > 0 ? ttc : null, htCts: centimes(f.montant_ht), categorie: f.categorie_fg || null,
     });
   }
@@ -144,7 +146,8 @@ export function piecesDepuisDonnees({ factures = [], commandes = [] } = {}) {
     out.push({
       cle: clePiece(TYPES_PIECE.COMMANDE, c.id), type: TYPES_PIECE.COMMANDE, id: c.id,
       sorte: SORTES_PIECE.TICKET_CHANTIER,
-      fournisseur: c.fournisseur_nom || "", numero: c.doc_numero || "", date: dateIso(c.date_doc),
+      fournisseur: c.fournisseur_nom || "", fournisseurId: c.fournisseur_id || null, numero: c.doc_numero || "",
+      date: dateIso(c.date_doc), echeance: null,
       ttcCts: ttc != null && ttc > 0 ? ttc : null, htCts: centimes(c.montant_ht), categorie: null,
     });
   }

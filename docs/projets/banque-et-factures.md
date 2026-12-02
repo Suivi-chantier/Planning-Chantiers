@@ -102,8 +102,8 @@ Découpage validé par François le 02/12/2026 (tâche 1 précisée par sa répo
 | 5 | Mouvements « pas de justificatif attendu » : règles par contrepartie (virements internes Qonto ↔ Crédit Agricole, salaires, URSSAF, impôts…) proposées puis confirmées | en ligne | contrôles verts + tests (module pur) | part des mouvements « à justifier » réduite aux vrais cas | #373 |
 | 6 | Factures hors chantier : une facture peut être « frais généraux » avec une catégorie (loyer, assurance, téléphone, carburant, logiciel, banque…), sans BL ni chantier ; scan via la lecture existante | en ligne | contrôles verts + migration additive ; aucun coût chantier ne bouge (tableau avant / après) | une facture de loyer enregistrée, 0 € sur les chantiers | #374 |
 | 7 | Tickets de caisse : photo depuis le téléphone (admins seulement, décision du 02/12), lecture montant / date / commerçant, chantier ou frais généraux | en ligne | contrôles verts | ticket enregistré depuis un téléphone | #375 |
-| 8 | Liaison mouvement ↔ factures / tickets (plusieurs factures pour un paiement, plusieurs paiements pour une facture, montants liés), manuelle | en attente de François | contrôles verts + migration additive | mouvement passe « justifié » quand le total lié = son montant | #376 |
-| 9 | Propositions automatiques de liaison (montant, date, fournisseur reconnu) — module pur, jamais de liaison ambiguë | à faire | contrôles verts + tests | taux de propositions justes mesuré sur les vrais mouvements | |
+| 8 | Liaison mouvement ↔ factures / tickets (plusieurs factures pour un paiement, plusieurs paiements pour une facture, montants liés), manuelle | en ligne | contrôles verts + migration additive | mouvement passe « justifié » quand le total lié = son montant | #376 |
+| 9 | Propositions automatiques de liaison (montant, date, fournisseur reconnu) — module pur, jamais de liaison ambiguë | en attente de François | contrôles verts + tests | taux de propositions justes mesuré sur les vrais mouvements | #377 |
 | 10 | Justificatifs déjà déposés dans Qonto récupérés et rangés comme pièces du mouvement | à faire | contrôles verts | justificatifs Qonto visibles dans l'application | |
 | 11 | Facture « payée » quand elle est liée à un mouvement ; encours fournisseurs à jour pour les factures de chantier seulement (les frais généraux n'y entrent jamais, décision du 02/12) | à faire | contrôles verts ; arrêt si un chiffre financier affiché change | encours = factures non liées | |
 | 12 | Frais généraux réels par mois et par catégorie dans les États financiers, à côté du total saisi à la main (même module pour tout affichage) | à faire | contrôles verts | tableau mensuel sur les vraies factures | |
@@ -223,6 +223,15 @@ Découpage validé par François le 02/12/2026 (tâche 1 précisée par sa répo
 - 02/12/2026 — Réponses de François : « 1 oui, 2 oui ». Migration B
   appliquée (version 20261202141531) ; vérifié : 4 policies admin + la
   restrictive, rien pour anon, mouvements toujours non modifiables.
+- 02/12/2026 — Tâche 9 prête (#377, 25/25 verts, non fusionnée) : « Ignorer »
+  une proposition exige une table nouvelle (`banque_propositions_ignorees`,
+  appliquée, fermée) et une policy d'écriture admin (non appliquée) → arrêt.
+  Questions posées à François : (1) mettre en ligne en ouvrant « Ignorer » aux
+  admins ; (2) proposer aussi des pièces pour les débits d'avant le 01/12.
+- 02/12/2026 — Réponses de François : « 1 oui, 2 non ». « Ignorer » ouvert
+  aux admins (migration 20261202150050 appliquée ; vérifié : 3 policies admin
+  + la restrictive, pas de modification possible, rien pour anon). Pas de
+  propositions pour les débits d'avant le 01/12/2026.
 
 ## Comptes rendus
 
@@ -356,7 +365,7 @@ Découpage validé par François le 02/12/2026 (tâche 1 précisée par sa répo
 - Preuve à faire par François : un vrai ticket photographié.
 - Suite : tâche 8 (liaison mouvement ↔ factures / tickets).
 
-### Tâche 8 — Liaison mouvement ↔ factures / tickets (en attente de François, #376)
+### Tâche 8 — Liaison mouvement ↔ factures / tickets (en ligne le 02/12/2026, #376)
 - Migration A `20261202141333_banque_liens_justificatifs` (appliquée) : table
   `banque_liens_justificatifs` (mouvement par identifiant Qonto ; facture OU
   ticket de la Saisie commande, clés étrangères ; montant affecté > 0 ; écart
@@ -376,3 +385,23 @@ Découpage validé par François le 02/12/2026 (tâche 1 précisée par sa répo
   s'afficheront « TTC inconnu ».
 - Coûts chantier : 34 chantiers identiques avant / après la migration A
   (LAMARTINE 60,43 ; FOURMOND 001 8 487,23 ; DÉPOT 5 782,27…).
+- Mise en ligne : migration B appliquée après accord, #376 fusionnée (25/25
+  verts), déploiement de production en succès. Preuve à faire par François :
+  une vraie liaison sur un débit de décembre.
+- Suite : tâche 9 (propositions automatiques de liaison).
+
+### Tâche 9 — Propositions de liaison (en attente de François, #377)
+- Module pur `banquePropositions.mjs` (réutilise `banqueLiaison.mjs` et les
+  autres noms des fournisseurs) : montant au centime (ou somme de 2–3 pièces
+  du même fournisseur), date −5 / +60 j, fournisseur dans le libellé, n° dans
+  la référence ; paiement à l'échéance ± 3 j compté « probable » (effets
+  domiciliés) ; niveaux sûr / probable / possible ; plusieurs pièces aussi
+  probables toutes affichées ; jamais de liaison automatique.
+- Migration `20261202142530_banque_propositions_ignorees` appliquée
+  (additive, fermée). Migration `20261202150050_banque_propositions_ecriture_admin`
+  NON appliquée (lecture / ajout / suppression admin via `is_admin()`).
+- Mesure réelle (requête reproduisant les règles ; pas une justesse confirmée
+  par un humain) : depuis le 01/12, 0 débit sur 4 avec proposition (aucune
+  pièce saisie après le 10/11). Sur l'année, à titre indicatif : 134 débits
+  sur 1 123 (0 sûr, 4 probables vérifiés cohérents à la main, 130 possibles,
+  surtout d'anciens tickets sans TTC).

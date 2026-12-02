@@ -3,13 +3,18 @@ import { FONT, RADIUS, SPACING, SEMANTIC, getBranchAccent } from "../constants";
 import { Icon, Badge } from "../ui";
 import {
   Landmark, Loader2, RefreshCw, AlertTriangle, Paperclip, CircleAlert, CircleHelp, CircleCheck, ArrowDownLeft,
-  ArrowUpRight, Check, X, Ban, Undo2, ListFilter, ChevronDown, ChevronRight, Plus, Settings2, History, Link2,
+  ArrowUpRight, Check, X, Ban, Undo2, ListFilter, ChevronDown, ChevronRight, Plus, Settings2, History, Link2, Sparkles, EyeOff,
 } from "lucide-react";
 import { chargerBanque, chargerJustificatifs, chargerDebutSuivi } from "./banqueDonnees";
 import { enregistrerDecision, annulerDecision, modifierRegle, ajouterRegle } from "./banqueJustificatifDonnees";
 import { chargerLiens, chargerPieces, ajouterLien, supprimerLien, accepterEcartLien } from "./banqueLiaisonDonnees";
 import { piecesDepuisDonnees, indexerLiens } from "./banqueLiaison.js";
 import PanneauLiaisonBanque from "./PanneauLiaisonBanque.jsx";
+import { chargerRefus, chargerFournisseursNoms, ignorerProposition } from "./banquePropositionsDonnees";
+import {
+  proposerLiaisons, lignesPourProposition, refusPourProposition, indexerRefus, texteResultat,
+  NIVEAUX,
+} from "./banquePropositions.js";
 import { appelerFonction } from "./ProfilNotifications";
 import {
   enteteCompte, filtrerMouvements, totauxSelection, comptesNonCouverts, libelleCategorie,
@@ -21,11 +26,13 @@ import {
   ETATS, SOURCES, LIBELLES_ETATS, LIBELLES_CRITERES, CRITERES,
 } from "./classementMouvements.js";
 
-// « Banque » (projet banque-et-factures, tâches 4, 5 et 8) — administrateurs
+// « Banque » (projet banque-et-factures, tâches 4, 5, 8 et 9) — administrateurs
 // seulement (décision de François du 02/12/2026). Comptes Qonto et Crédit
 // Agricole relié à Qonto, état de leur synchronisation, mouvements filtrables,
 // justificatif attendu ou non, liaison manuelle d'un débit à ses factures et
-// tickets (tâche 8).
+// tickets (tâche 8), propositions automatiques de liaison (tâche 9 :
+// banquePropositions.mjs ; « Lier » passe par le circuit de la tâche 8,
+// « Ignorer » écrit dans banque_propositions_ignorees ; rien n'est lié sans clic).
 // Lecture : banqueDonnees.js ; écritures (décisions et règles SEULEMENT) :
 // banqueJustificatifDonnees.js ; liens débit ↔ pièces : banqueLiaisonDonnees.js
 // (jamais d'écriture sur une pièce ni un mouvement) ; règles : banquePage.mjs,
@@ -56,10 +63,16 @@ const ASPECT_ETAT = {
   [ETATS.JUSTIFIE]: { variant: "success", icon: Link2 },
   [ETATS.PARTIEL]: { variant: "warning", icon: Link2 },
 };
+// Onglet « Avec proposition » (tâche 9) : débits à justifier ou partiels pour
+// lesquels une pièce est proposée. Ce n'est pas un état du justificatif.
+const AVEC_PROPOSITION = "avec_proposition";
+const ETATS_PROPOSABLES = new Set([ETATS.A_JUSTIFIER, ETATS.PARTIEL]);
+const ASPECT_NIVEAU = { [NIVEAUX.SUR]: "success", [NIVEAUX.PROBABLE]: "info", [NIVEAUX.POSSIBLE]: "neutral" };
 const ONGLETS_ETAT = [
   ["all", "Tous les débits"],
   [ETATS.A_JUSTIFIER, "À justifier"],
   [ETATS.A_CONFIRMER, "À confirmer"],
+  [AVEC_PROPOSITION, "Avec proposition"],
   [ETATS.PARTIEL, "Partiellement justifiés"],
   [ETATS.JUSTIFIE, "Justifiés"],
   [ETATS.NON_REQUIS, "Pas de justificatif attendu"],
@@ -119,17 +132,22 @@ export default function PageBanque({ T, branch = "renovation" }) {
   const [liaison, setLiaison] = useState({ liens: [], erreur: null, charge: false });
   const [piecesLues, setPiecesLues] = useState({ factures: [], commandes: [], erreur: null });
   const [panneauId, setPanneauId] = useState(null);
+  // Propositions (tâche 9) : refus enregistrés et noms des fournisseurs (autres noms compris).
+  const [propLues, setPropLues] = useState({ refus: [], refusErreur: null, fournisseurs: [], fournisseursErreur: null, charge: false });
 
   const chargerJustif = useCallback(async () => {
-    let j, s, l, p;
+    let j, s, l, p, r, f;
     try { j = await chargerJustificatifs(); } catch (e) { j = { regles: [], decisions: [], erreur: e?.message || String(e) }; }
     try { s = await chargerDebutSuivi(); } catch (e) { s = { valeur: null, erreur: e?.message || String(e) }; }
     try { l = await chargerLiens(); } catch (e) { l = { liens: [], erreur: e?.message || String(e) }; }
     try { p = await chargerPieces(); } catch (e) { p = { factures: [], commandes: [], erreur: e?.message || String(e) }; }
+    try { r = await chargerRefus(); } catch (e) { r = { refus: [], erreur: e?.message || String(e) }; }
+    try { f = await chargerFournisseursNoms(); } catch (e) { f = { fournisseurs: [], erreur: e?.message || String(e) }; }
     setJustif(j);
     setSuivi({ ...s, charge: true });
     setLiaison({ ...l, charge: true });
     setPiecesLues(p);
+    setPropLues({ refus: r.refus, refusErreur: r.erreur, fournisseurs: f.fournisseurs, fournisseursErreur: f.erreur, charge: true });
   }, []);
 
   const charger = useCallback(async () => {
@@ -169,11 +187,34 @@ export default function PageBanque({ T, branch = "renovation" }) {
   }), [donnees, justif, debutSuivi, liaison]);
   const pieces = useMemo(() => piecesDepuisDonnees(piecesLues), [piecesLues]);
   const index = useMemo(() => indexerLiens(liaison.erreur ? [] : liaison.liens), [liaison]);
+  // Propositions de liaison (tâche 9) : seulement si liens et pièces sont lus
+  // (sinon une pièce déjà payée pourrait être reproposée) ; débits « à
+  // justifier » ou « partiellement justifiés » seulement.
+  const propositionsDispo = liaison.charge && !liaison.erreur && !piecesLues.erreur;
+  const propositions = useMemo(() => {
+    if (!propositionsDispo || !donnees) return { parId: new Map(), compteurs: { total: 0, sur: 0, probable: 0, possible: 0, plusieurs: 0 } };
+    const debits = donnees.mouvements.filter((m) => m.sens === "debit" && ETATS_PROPOSABLES.has(classements.parId.get(m.id)?.etat));
+    return proposerLiaisons(debits, {
+      pieces, liensParMouvement: index.parMouvement, liensParPiece: index.parPiece,
+      fournisseursParId: new Map((propLues.fournisseurs || []).map((x) => [x.id, x])),
+      refus: indexerRefus(propLues.refusErreur ? [] : propLues.refus),
+    });
+  }, [propositionsDispo, donnees, classements, pieces, index, propLues]);
   const mouvementPanneau = panneauId ? (donnees?.mouvements || []).find((m) => m.id === panneauId) || null : null;
-  const selection = useMemo(() => (donnees ? filtrerMouvements(donnees.mouvements, filtres, classements.parId) : []), [donnees, filtres, classements]);
+  const selection = useMemo(() => {
+    if (!donnees) return [];
+    if (filtres.etat !== AVEC_PROPOSITION) return filtrerMouvements(donnees.mouvements, filtres, classements.parId);
+    return filtrerMouvements(donnees.mouvements, { ...filtres, etat: "all" }, classements.parId).filter((m) => propositions.parId.has(m.id));
+  }, [donnees, filtres, classements, propositions]);
   // Indicateurs : même sélection, tous états confondus (sinon le compteur « à justifier » disparaît quand on filtre un autre état).
   const selectionTousEtats = useMemo(() => (donnees ? filtrerMouvements(donnees.mouvements, { ...filtres, etat: "all" }, classements.parId) : []), [donnees, filtres, classements]);
   const totaux = useMemo(() => totauxSelection(selectionTousEtats, classements.parId), [selectionTousEtats, classements]);
+  // Compteur « Avec proposition » : même sélection que les autres onglets, par niveau.
+  const nbPropositions = useMemo(() => {
+    const n = { total: 0, sur: 0, probable: 0, possible: 0 };
+    for (const m of selectionTousEtats) { const r = propositions.parId.get(m.id); if (r) { n.total++; n[r.niveau]++; } }
+    return n;
+  }, [selectionTousEtats, propositions]);
   const nonCouverts = useMemo(() => (donnees ? comptesNonCouverts(donnees.comptes, filtres, maintenant) : []), [donnees, filtres, maintenant]);
 
   const synchroniser = async () => {
@@ -220,6 +261,18 @@ export default function PageBanque({ T, branch = "renovation" }) {
     await chargerJustif();
     if (ok && apres) apres();
   };
+
+  // Propositions : « Lier » = mêmes lignes et mêmes contrôles que la liaison
+  // manuelle (controlerLien), écrites une à une par ajouterLien ; « Ignorer »
+  // = refus enregistré pour ce débit. Jamais de liaison sans ce clic.
+  const confirmerProposition = (m, prop) => {
+    const prep = lignesPourProposition(prop, m, index.parMouvement.get(m.qonto_transaction_id) || [], index.parPiece);
+    if (!prep.ok) { setAction({ enCours: null, message: `Non lié : ${prep.raison}`, ok: false }); return; }
+    const n = prep.lignes.length;
+    ecrireLien(m, async () => { for (const l of prep.lignes) await ajouterLien(l); },
+      n > 1 ? `Proposition confirmée : ${n} pièces liées au débit.` : "Proposition confirmée : pièce liée au débit.");
+  };
+  const ignorer = (m, prop) => ecrireLien(m, () => ignorerProposition(refusPourProposition(prop)), "Proposition ignorée : elle ne reviendra pas pour ce débit.");
 
   const page = {
     flex: 1, minHeight: 0, overflowY: "auto", background: T.bg, color: T.text,
@@ -313,6 +366,35 @@ export default function PageBanque({ T, branch = "renovation" }) {
   const nbE = (e) => pe[e]?.nb || 0;
   const ctsE = (e) => pe[e]?.cts || 0;
 
+  // ── Proposition de liaison (tâche 9) : badge, confiance, Lier / Ignorer ──
+  const peutIgnorer = propLues.charge && !propLues.refusErreur;
+  const ligneProposition = (m, p, seule) => (
+    <div key={p.cle} data-banque-proposition data-niveau={p.niveau} style={{ display: "flex", flexDirection: "column", gap: 4, width: "100%", maxWidth: 320 }}>
+      {seule
+        ? <Badge variant={ASPECT_NIVEAU[p.niveau]} icon={Sparkles} style={{ whiteSpace: "normal", lineHeight: 1.3 }}>{p.texte}</Badge>
+        : <div style={{ fontSize: FONT.xs.size + 1, fontWeight: 700, color: T.text }}>{p.texte.replace(/^Proposition : /, "")}</div>}
+      <div style={{ fontSize: FONT.xs.size, color: T.textSub, lineHeight: 1.35 }}>
+        {p.confiance}{p.ttcInconnu ? " : vérifiez le montant après liaison" : ""}
+        {p.autresDebits > 0 ? ` · aussi proposée pour ${pluriel(p.autresDebits, "autre débit")}` : ""}
+      </div>
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+        <button data-banque-proposition-lier onClick={() => confirmerProposition(m, p)} style={petitBouton(success)}><Icon as={Link2} size={12} /> Lier</button>
+        {peutIgnorer && <button data-banque-proposition-ignorer onClick={() => ignorer(m, p)} style={petitBouton(null)}><Icon as={EyeOff} size={12} /> Ignorer</button>}
+      </div>
+    </div>
+  );
+  const blocProposition = (m, r) => (
+    <div data-banque-propositions style={{ display: "flex", flexDirection: "column", gap: 8, padding: "8px 10px", border: `1px dashed ${T.border}`, borderRadius: RADIUS.md, width: "100%", boxSizing: "border-box" }}>
+      {r.unique ? ligneProposition(m, r.propositions[0], true) : (
+        <>
+          <Badge variant={ASPECT_NIVEAU[r.niveau]} icon={Sparkles} style={{ whiteSpace: "normal", lineHeight: 1.3 }}>{texteResultat(r)}</Badge>
+          {r.propositions.slice(0, 3).map((p) => ligneProposition(m, p, false))}
+          {r.propositions.length > 3 && <div style={{ fontSize: FONT.xs.size, color: T.textSub }}>et {r.propositions.length - 3} autre{r.propositions.length - 3 > 1 ? "s" : ""} : voir « Lier une facture / un ticket… »</div>}
+        </>
+      )}
+    </div>
+  );
+
   // ── Cellule « Justificatif » : badge d'état, motif, actions ───────────────
   const celluleJustificatif = (m) => {
     const c = classements.parId.get(m.id) || { etat: ETATS.SANS_OBJET };
@@ -328,6 +410,7 @@ export default function PageBanque({ T, branch = "renovation" }) {
         {c.motif && <div style={{ fontSize: FONT.xs.size, color: T.textSub, maxWidth: 280, lineHeight: 1.35 }}>{c.motif}{decisionHumaine && c.etat === ETATS.NON_REQUIS ? " (décision enregistrée)" : ""}</div>}
         {c.etat === ETATS.JUSTIFIE_QONTO && c.liaison && <div style={{ fontSize: FONT.xs.size, color: T.textSub, maxWidth: 280, lineHeight: 1.35 }}>Pièces liées : {c.liaison.texte}</div>}
         {occupe && <span style={{ fontSize: FONT.xs.size, color: T.textSub }}><Icon as={Loader2} size={12} className="spin" /> enregistrement…</span>}
+        {!occupe && propositions.parId.has(m.id) && blocProposition(m, propositions.parId.get(m.id))}
         {!occupe && m.sens === "debit" && !liaison.erreur && liaison.charge && (
           <button data-banque-lier onClick={() => setPanneauId(m.id)} style={petitBouton(c.liaison ? null : info)}>
             <Icon as={Link2} size={12} /> {c.liaison ? `${c.liaison.nbPieces} pièce${c.liaison.nbPieces > 1 ? "s" : ""} liée${c.liaison.nbPieces > 1 ? "s" : ""}…` : "Lier une facture / un ticket…"}
@@ -476,6 +559,18 @@ export default function PageBanque({ T, branch = "renovation" }) {
         </div>
       )}
 
+      {propositionsDispo && propLues.charge && propLues.refusErreur && (
+        <div role="alert" data-banque-propositions-refus-erreur style={{ ...card, padding: "12px 16px", borderColor: warning.border, background: warning.bg }}>
+          <div style={{ fontWeight: 800, color: warning.color, marginBottom: 4 }}>
+            <Icon as={AlertTriangle} size={14} style={{ marginRight: 6, verticalAlign: -2 }} />
+            Propositions ignorées illisibles : « Ignorer » est indisponible.
+          </div>
+          <div style={{ fontSize: FONT.sm.size, color: T.textSub }}>
+            Les propositions de liaison s'affichent, mais une proposition déjà ignorée pourrait réapparaître, et aucune ne peut être ignorée tant que la lecture échoue. « Lier » fonctionne. Détail : {propLues.refusErreur}
+          </div>
+        </div>
+      )}
+
       {suivi.charge && debutSuivi.erreur && (
         <div role="alert" data-banque-debut-suivi-erreur style={{ ...card, padding: "12px 16px", borderColor: warning.border, background: warning.bg }}>
           <div style={{ fontWeight: 800, color: warning.color, marginBottom: 4 }}>
@@ -603,7 +698,7 @@ export default function PageBanque({ T, branch = "renovation" }) {
       {/* ── Onglets par état du justificatif ─────────────────────────────── */}
       <div role="tablist" aria-label="Justificatif" className="bq-onglets" data-banque-filtre-etat style={{ display: "flex", gap: 4, padding: 4, marginBottom: SPACING.sm, background: T.surface, border: `1px solid ${T.border}`, borderRadius: RADIUS.md }}>
         {ONGLETS_ETAT.map(([v, lib]) => {
-          const n = v === "all" ? totaux.nbDebits : nbE(v);
+          const n = v === "all" ? totaux.nbDebits : v === AVEC_PROPOSITION ? nbPropositions.total : nbE(v);
           return (
             <button key={v} role="tab" aria-selected={filtres.etat === v} onClick={() => choisirEtat(v)} style={{
               flex: 1, padding: "8px 10px", borderRadius: RADIUS.sm, border: "none", cursor: "pointer", fontFamily: "inherit",
@@ -615,6 +710,7 @@ export default function PageBanque({ T, branch = "renovation" }) {
       <div style={{ fontSize: FONT.xs.size + 1, color: T.textMuted, marginBottom: SPACING.sm }}>
         {filtres.etat === "all" ? "Crédits sans objet (—). " : "Débits seulement. "}
         « À confirmer » : proposition d'une règle, rien n'est classé sans votre accord.
+        {propositionsDispo ? ` « Avec proposition » : ${pluriel(nbPropositions.total, "débit")} (${nbPropositions.sur} sûr${nbPropositions.sur > 1 ? "s" : ""}, ${nbPropositions.probable} probable${nbPropositions.probable > 1 ? "s" : ""}, ${nbPropositions.possible} possible${nbPropositions.possible > 1 ? "s" : ""}) pour lesquels une pièce est proposée ; rien n'est lié sans votre clic sur « Lier ».` : ""}
         {debutSuivi.date ? ` Justificatifs exigés à partir du ${debutSuiviTexte} : les débits antérieurs sont « avant le suivi » (ni justifiés, ni dispensés), sauf s'ils sont liés à leurs pièces.` : ""} {MENTION_LIAISON}
       </div>
 

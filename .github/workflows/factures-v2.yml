@@ -132,6 +132,14 @@ on:
       - 'sql/202612_banque_liens_justificatifs_rollback.sql'
       - 'sql/202612_banque_liens_ecriture_admin_rollback.sql'
       - 'scripts/verif-banque-liaison.mjs'
+      - 'src/Renovation/banquePropositions.mjs'
+      - 'src/Renovation/banquePropositions.js'
+      - 'src/Renovation/banquePropositionsDonnees.js'
+      - 'supabase/migrations/*_banque_propositions_ignorees.sql'
+      - 'supabase/migrations/*_banque_propositions_ecriture_admin.sql'
+      - 'sql/202612_banque_propositions_ignorees_rollback.sql'
+      - 'sql/202612_banque_propositions_ecriture_admin_rollback.sql'
+      - 'scripts/verif-banque-propositions.mjs'
       - '.github/workflows/factures-v2.yml'
   workflow_dispatch:
 jobs:
@@ -185,4 +193,6 @@ jobs:
         run: node scripts/verif-tickets-caisse.mjs
       - name: Banque - liaison d'un débit à ses factures et tickets, justifié au centime ou écart accepté, TTC inconnu jamais à 0, admins seulement (module, données fictives)
         run: node scripts/verif-banque-liaison.mjs
+      - name: Banque - propositions automatiques de liaison, proposer jamais imposer, refus enregistrés (module, données fictives)
+        run: node scripts/verif-banque-propositions.mjs
       - run: npm run build
