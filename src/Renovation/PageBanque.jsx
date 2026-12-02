@@ -19,7 +19,7 @@ import {
 } from "./banquePropositions.js";
 import { appelerFonction } from "./ProfilNotifications";
 import {
-  enteteCompte, filtrerMouvements, totauxSelection, comptesNonCouverts, libelleCategorie,
+  enteteCompte, comptesEtMouvementsAffiches, filtrerMouvements, totauxSelection, comptesNonCouverts, libelleCategorie,
   periodeParDefaut, messageSynchro, dateMouvement, montantCts, euros, dateHeureLisible, jourParis,
   ETATS_SYNCHRO, MENTION_LIAISON, TAILLE_PAGE,
 } from "./banquePage.js";
@@ -173,7 +173,10 @@ export default function PageBanque({ T, branch = "renovation" }) {
   }, []);
   useEffect(() => { setNbVisibles(TAILLE_PAGE); }, [filtres]);
 
-  const comptes = useMemo(() => (donnees ? donnees.comptes.map((c) => enteteCompte(c, maintenant)) : []), [donnees, maintenant]);
+  // Comptes clôturés masqués à l'affichage seulement : le classement
+  // ci-dessous reçoit toujours TOUS les comptes et TOUS les mouvements.
+  const affiches = useMemo(() => comptesEtMouvementsAffiches(donnees?.comptes, donnees?.mouvements), [donnees]);
+  const comptes = useMemo(() => (donnees ? affiches.comptes.map((c) => enteteCompte(c, maintenant)) : []), [donnees, affiches, maintenant]);
   const nomCompte = useMemo(() => Object.fromEntries((donnees?.comptes || []).map((c) => [c.id, c.nom])), [donnees]);
   // Classement sur TOUS les mouvements (les paires de virements internes se
   // cherchent hors de la période filtrée).
@@ -198,21 +201,21 @@ export default function PageBanque({ T, branch = "renovation" }) {
   const propositionsDispo = liaison.charge && !liaison.erreur && !piecesLues.erreur;
   const propositions = useMemo(() => {
     if (!propositionsDispo || !donnees) return { parId: new Map(), compteurs: { total: 0, sur: 0, probable: 0, possible: 0, plusieurs: 0 } };
-    const debits = donnees.mouvements.filter((m) => m.sens === "debit" && ETATS_PROPOSABLES.has(classements.parId.get(m.id)?.etat));
+    const debits = affiches.mouvements.filter((m) => m.sens === "debit" && ETATS_PROPOSABLES.has(classements.parId.get(m.id)?.etat));
     return proposerLiaisons(debits, {
       pieces, liensParMouvement: index.parMouvement, liensParPiece: index.parPiece,
       fournisseursParId: new Map((propLues.fournisseurs || []).map((x) => [x.id, x])),
       refus: indexerRefus(propLues.refusErreur ? [] : propLues.refus),
     });
-  }, [propositionsDispo, donnees, classements, pieces, index, propLues]);
+  }, [propositionsDispo, donnees, affiches, classements, pieces, index, propLues]);
   const mouvementPanneau = panneauId ? (donnees?.mouvements || []).find((m) => m.id === panneauId) || null : null;
   const selection = useMemo(() => {
     if (!donnees) return [];
-    if (filtres.etat !== AVEC_PROPOSITION) return filtrerMouvements(donnees.mouvements, filtres, classements.parId);
-    return filtrerMouvements(donnees.mouvements, { ...filtres, etat: "all" }, classements.parId).filter((m) => propositions.parId.has(m.id));
-  }, [donnees, filtres, classements, propositions]);
+    if (filtres.etat !== AVEC_PROPOSITION) return filtrerMouvements(affiches.mouvements, filtres, classements.parId);
+    return filtrerMouvements(affiches.mouvements, { ...filtres, etat: "all" }, classements.parId).filter((m) => propositions.parId.has(m.id));
+  }, [donnees, affiches, filtres, classements, propositions]);
   // Indicateurs : même sélection, tous états confondus (sinon le compteur « à justifier » disparaît quand on filtre un autre état).
-  const selectionTousEtats = useMemo(() => (donnees ? filtrerMouvements(donnees.mouvements, { ...filtres, etat: "all" }, classements.parId) : []), [donnees, filtres, classements]);
+  const selectionTousEtats = useMemo(() => (donnees ? filtrerMouvements(affiches.mouvements, { ...filtres, etat: "all" }, classements.parId) : []), [donnees, affiches, filtres, classements]);
   const totaux = useMemo(() => totauxSelection(selectionTousEtats, classements.parId), [selectionTousEtats, classements]);
   // Compteur « Avec proposition » : même sélection que les autres onglets, par niveau.
   const nbPropositions = useMemo(() => {
@@ -220,7 +223,7 @@ export default function PageBanque({ T, branch = "renovation" }) {
     for (const m of selectionTousEtats) { const r = propositions.parId.get(m.id); if (r) { n.total++; n[r.niveau]++; } }
     return n;
   }, [selectionTousEtats, propositions]);
-  const nonCouverts = useMemo(() => (donnees ? comptesNonCouverts(donnees.comptes, filtres, maintenant) : []), [donnees, filtres, maintenant]);
+  const nonCouverts = useMemo(() => (donnees ? comptesNonCouverts(affiches.comptes, filtres, maintenant) : []), [donnees, affiches, filtres, maintenant]);
 
   const synchroniser = async () => {
     setSynchro({ enCours: true, message: null, ok: true });
@@ -631,6 +634,12 @@ export default function PageBanque({ T, branch = "renovation" }) {
           })}
         </div>
       )}
+      {affiches.masques.length > 0 && (
+        <div data-banque-comptes-clotures-masques style={{ fontSize: FONT.xs.size + 1, color: T.textMuted, marginTop: -SPACING.sm, marginBottom: SPACING.lg }}
+          title={affiches.masques.map((c) => `${c.nom} (${c.nbMouvements} mouvement${c.nbMouvements > 1 ? "s" : ""})`).join(" · ")}>
+          {affiches.masques.length} compte{affiches.masques.length > 1 ? "s" : ""} clôturé{affiches.masques.length > 1 ? "s" : ""} masqué{affiches.masques.length > 1 ? "s" : ""} : {affiches.masques.map((c) => c.nom).join(", ")} — leurs mouvements ne sont ni listés ni comptés ici.
+        </div>
+      )}
 
       {/* ── Indicateurs de la période ─────────────────────────────────────── */}
       <div className="bq-kpis" data-banque-totaux style={{ display: "grid", gridTemplateColumns: "repeat(6, minmax(0, 1fr))", gap: 14, marginBottom: SPACING.lg }}>
@@ -723,7 +732,7 @@ export default function PageBanque({ T, branch = "renovation" }) {
       {/* ── Mouvements ────────────────────────────────────────────────────── */}
       {selection.length === 0 ? (
         <div data-banque-selection-vide style={{ ...card, textAlign: "center", color: T.textSub, padding: 30 }}>
-          {donnees.mouvements.length === 0
+          {affiches.mouvements.length === 0
             ? "Aucun mouvement importé pour l'instant (voir l'état de chaque compte ci-dessus)."
             : "Aucun mouvement ne correspond à ces filtres."}
         </div>
