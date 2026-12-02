@@ -11,6 +11,7 @@ clients, biens et chiffres affichés sont inventés.
 |---|---|---|
 | 01 Tableau de bord | 2 maquettes faites, les deux retenues | `01-tableau-de-bord/` |
 | 02 Prospection | 2 maquettes faites, préférence pour la 1 | `02-prospection/` |
+| 03 CRM Clients | 2 maquettes + cloche de notifications | `03-crm-clients/` |
 
 ## 01 — Tableau de bord
 
@@ -50,4 +51,15 @@ second tableau de bord et perdait des informations).
 Question ouverte pour Matthieu : où un prospect doit-il être saisi (Prospection
 seulement, ou aussi CRM Clients) ?
 
-Prochaine page : 03 CRM Clients.
+
+
+## 03 — CRM Clients
+
+François retient les 11 remarques, dont ses trois propres : Avancement en premier,
+notifications sur le modèle de la Rénovation, contraste entre les lignes.
+Vérifié dans le code : le budget de la liste vient de la fiche client, celui de
+la mission du questionnaire du dossier ; la « Capacité bancaire » de la mission
+est vide en permanence (valeur écrite en dur). Notifications : en Invest, les
+retards ne partent que par e-mail ; la cloche ne reçoit que les tâches confiées.
+
+Prochaine page : 04 Sourcing.

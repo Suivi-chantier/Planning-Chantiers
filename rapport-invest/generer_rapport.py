@@ -22,7 +22,7 @@ MENTION = "Exemple issu des tests, données fictives"
 PAGES = [
     ("01", "Tableau de bord", "Maquettes faites"),
     ("02", "Prospection", "Maquettes faites"),
-    ("03", "CRM Clients", "À revoir"),
+    ("03", "CRM Clients", "Maquettes faites"),
     ("04", "Sourcing", "À revoir"),
     ("05", "Biens", "À revoir"),
     ("06", "Opportunités", "À revoir"),
@@ -337,8 +337,124 @@ def prospection():
     return body
 
 
+# ── 03 · CRM Clients ───────────────────────────────────────────────────────
+def crm_clients():
+    d = "03-crm-clients/"
+    body = saut()
+    body += hero(
+        "CRM Clients",
+        eyebrow="Page 03",
+        subtitle="Le portefeuille de clients, l'avancement des dossiers et les actions",
+        pills=["11 constats", "2 propositions", "Notifications"],
+        kpi=("Propositions", "2", None),
+    )
+    body += section("À quoi sert la page")
+    body += callout(
+        "Elle suit chaque client et son Dossier Invest : où en est le dossier dans les 11 étapes du parcours, "
+        "qui a la main, quelle est la prochaine action. Trois vues : Synthèse, Avancement, Actions & planning. "
+        "Un clic sur un client ouvre sa fiche (vue d'ensemble, missions, patrimoine, documents, activité).")
+    body += section("La page aujourd'hui")
+    body += visuel(d + "actuel-synthese.png", "Vue Synthèse actuelle (écran d'ouverture) : la dernière colonne est coupée à droite", hauteur_max="115mm")
+    body += cote_a_cote(
+        visuel(d + "actuel-avancement.png", "Vue Avancement actuelle : 9 étapes visibles sur 11", hauteur_max="95mm"),
+        visuel(d + "actuel-planning.png", "Vue Actions & planning actuelle", hauteur_max="95mm"),
+    )
+    body += section("Ce qui gêne")
+    body += bullets([
+        ("La vue la plus utile n'est pas la première",
+         "Le CRM s'ouvre sur Synthèse. Avancement est pourtant la vue qui dit le mieux où en est chaque dossier."),
+        ("Les retards ne déclenchent aucune alerte dans l'application",
+         "Les actions en retard ne sont signalées que par e-mail. La cloche Invest ne reçoit que les tâches confiées "
+         "à la main ; en Rénovation, elle se remplit toute seule et prévient aussi sur le téléphone."),
+        ("Peu de contraste entre les lignes",
+         "Lignes fines, sans alternance de couleur, sur un fond crème presque identique."),
+        ("Le tableau Synthèse ne tient pas à l'écran",
+         "La colonne « Prochaine action » est coupée ; Objectif, Secteur et Dernier échange sont presque toujours vides."),
+        ("Trop de filtres", "Huit listes déroulantes en Synthèse, sept en Avancement ; sur téléphone ils prennent tout l'écran."),
+        ("Avancement ne montre que 9 étapes sur 11", "Acquisition et Suivi sont hors de l'écran."),
+        ("Les prospects apparaissent aussi dans le CRM", "Même question que pour la page Prospection : où un prospect se saisit-il ?"),
+        ("Le bouton « Ancienne vue CRM » est toujours là", "Reste de la transition vers le nouveau CRM."),
+        ("Deux échelles d'étapes pour le même dossier",
+         "Avancement place le dossier à « Financement » (8 sur 11) ; la fiche client affiche une autre frise en 7 étapes "
+         "et le place à « Offre »."),
+        ("Le budget est rangé à deux endroits",
+         "La liste lit le budget de la fiche client, la mission lit celui du questionnaire du dossier : l'un peut être rempli "
+         "et l'autre « à compléter ». La case « Capacité bancaire » est vide en permanence, quoi qu'on saisisse."),
+        ("Documents : chaque statut est affiché deux fois", "Une étiquette « À demander » et une liste déroulante « À demander »."),
+    ])
+    body += cote_a_cote(
+        visuel(d + "actuel-fiche.png", "Fiche client actuelle : frise en 7 étapes", hauteur_max="95mm"),
+        visuel(d + "actuel-fiche-documents.png", "Onglet Documents actuel", hauteur_max="95mm"),
+        visuel(d + "actuel-mobile.png", "Version téléphone actuelle", hauteur_max="95mm"),
+    )
+
+    body += saut()
+    body += section("Proposition 1 — Invest épuré")
+    body += callout(
+        "Le CRM s'ouvre sur l'Avancement : une ligne par dossier, les 11 étapes visibles, et à droite la réponse "
+        "à « où en est-on ? ». Les lignes sont nettement séparées.")
+    body += visuel(d + "maquette1-bureau.png", "Proposition 1 : vue Avancement sur ordinateur", hauteur_max="150mm")
+    body += bullets([
+        ("Avancement en premier", "Puis « Liste des clients » et « Actions », avec le nombre d'actions en retard sur l'onglet."),
+        ("Des lignes bien distinctes",
+         "En-tête bleu nuit, une ligne sur deux teintée, un trait à gauche rouge (en retard ou bloqué) ou orange (aujourd'hui)."),
+        ("Les 11 étapes à l'écran, reliées par un fil",
+         "Vert : terminée ; bleu : en cours ; violet : en attente d'un tiers ; rouge : bloquée."),
+        ("« Où en est-on » en trois lignes", "Étape et qui a la main, prochaine action, échéance en clair."),
+        ("Un seul bouton « Filtres »", "Les huit listes déroulantes sont rangées derrière lui. « Ancienne vue CRM » disparaît."),
+    ])
+    body += saut()
+    body += cote_a_cote(
+        visuel(d + "maquette1-fiche.png", "Proposition 1 : fiche client", hauteur_max="105mm"),
+        visuel(d + "maquette1-telephone.png", "Proposition 1, sur téléphone", hauteur_max="105mm"),
+    )
+    body += bullets([
+        ("Une seule frise : les mêmes 11 étapes que la vue Avancement", "Le dossier est au même endroit partout."),
+        ("Le budget a une seule source", "Il est repris de la fiche client et le dit. La capacité bancaire affiche son vrai état."),
+        ("Documents : un seul statut par pièce", "Modifiable d'un clic, avec la date de la demande."),
+        ("La prochaine action en évidence", "Avec les boutons « C'est fait » et « Reporter »."),
+    ])
+    body += section("Notifications Invest, sur le modèle de la Rénovation")
+    body += cote_a_cote(
+        visuel(d + "maquette1-cloche.png", "Proposition : cloche de notifications Invest", hauteur_max="95mm"),
+        bullets([
+            ("Une cloche qui se remplit toute seule",
+             "Chaque matin et en cours de journée : actions en retard, dossiers bloqués, échéances du jour."),
+            ("Les tâches confiées par un collègue", "Comme aujourd'hui, dans la même liste."),
+            ("Classées par urgence", "En retard, Bloqué, Aujourd'hui, Confié par un collègue ; un clic ouvre le dossier."),
+            ("Aussi sur le téléphone", "Avec des heures de silence (20 h à 7 h), comme en Rénovation."),
+            ("Le destinataire reconnu par son compte", "Et non plus par un nom tapé à la main."),
+        ]),
+    )
+
+    body += saut()
+    body += section("Proposition 2 — Style Rénovation, même contenu")
+    body += callout(
+        "Le même contenu qu'aujourd'hui (six chiffres, trois vues, recherche et filtres), avec Avancement en premier, "
+        "présenté avec les tuiles et les blocs du tableau de bord Rénovation.")
+    body += visuel(d + "maquette2-bureau.png", "Proposition 2, sur ordinateur", hauteur_max="150mm")
+    body += cote_a_cote(
+        visuel(d + "maquette2-telephone.png", "Proposition 2, sur téléphone", hauteur_max="110mm"),
+        bullets([
+            ("Six tuiles Rénovation", "Clients, Actifs, En recherche, En attente, Dossiers terminés, Actions en retard."),
+            ("Une barre d'outils unique", "Les trois vues, la recherche et les filtres principaux."),
+            ("L'Avancement dans un bloc Rénovation", "Titre en capitales, légende, lignes teintées et trait de couleur à gauche."),
+            ("Même fiche client et même cloche que la proposition 1", ""),
+        ]),
+    )
+    body += section("Ce qui change aussi le fonctionnement")
+    body += bullets([
+        ("Créer des notifications automatiques Invest", "Retards, blocages, échéances du jour, avec envoi sur le téléphone."),
+        ("Une seule frise d'étapes", "La fiche client doit lire les 11 étapes du dossier, comme la vue Avancement."),
+        ("Une seule source pour le budget", "Et brancher la capacité bancaire sur la donnée réelle."),
+        ("Retirer l'ancienne vue CRM", "Une fois la transition terminée."),
+        ("Décider où un prospect se saisit", "Question commune avec la page Prospection."),
+    ])
+    return body
+
+
 if __name__ == "__main__":
-    corps = couverture() + tableau_de_bord() + prospection()
+    corps = couverture() + tableau_de_bord() + prospection() + crm_clients()
     sortie = ICI / "Revue_partie_Invest.pdf"
     build_pdf(corps + footer("Document interne", "Profero — Invest"), str(sortie),
               title="Revue de la partie Invest")
