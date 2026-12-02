@@ -9,4 +9,23 @@ clients, biens et chiffres affichés sont inventés.
 
 | Page | État | Captures |
 |---|---|---|
-| 01 Tableau de bord | Capture actuelle faite — remarques en discussion | `01-tableau-de-bord/` |
+| 01 Tableau de bord | 2 maquettes faites — choix de François attendu | `01-tableau-de-bord/` |
+
+## 01 — Tableau de bord
+
+**Remarques retenues par François (1 à 7) :**
+1. Le même client apparaît deux fois (liste centrale et panneau « Dossiers Invest »).
+2. Tous les biens ont la même action générique « Prévoir l'action suivante sur le bien ».
+3. Trop de rouge : quand tout est urgent, rien ne ressort.
+4. Valider une décision demande 5 champs obligatoires, dont un commentaire, même pour une décision simple.
+5. Sur téléphone, 8 boutons avant le premier dossier.
+6. Textes coupés (ex. « balle Pr… »), justement sur l'information utile.
+7. Police « machine à écrire » dans les champs, différente du reste.
+
+**Ajout de François :** interface trop chargée, peu intuitive, peu de contraste entre les lignes.
+
+**Fichiers :**
+- `actuel-*.png` : l'écran tel qu'il est aujourd'hui.
+- `maquette1-*.png` : proposition 1, « Invest épuré » (même style, corrigé).
+- `maquette2-*.png` : proposition 2, inspirée du tableau de bord Rénovation.
+- `source/` : code des maquettes (pour la future réalisation).
