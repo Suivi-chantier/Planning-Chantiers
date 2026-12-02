@@ -16,21 +16,21 @@ const Ic = ({ as: C, size = 14, color, style }) => <C size={size} strokeWidth={2
 // ── Données fictives (mêmes prospects que la capture « aujourd'hui ») ──
 // t : chaud / tiède / froid ; pourquoi : raison lisible de la température.
 const PR = [
-  { n: "Marc Démo-Faure", s: "nouveau", src: "Instagram", qui: "Camille", act: "Premier appel à faire", quand: null, t: "froid", pq: "Nouveau contact, projet inconnu" },
-  { n: "Lucas Démo-Chevalier", s: "nouveau", src: "Fluidify", qui: "Matthieu", act: "Appeler", quand: "auj", t: "froid", pq: "Nouveau contact, projet inconnu" },
-  { n: "Nina Exemple-Henry", s: "nouveau", src: "Site internet", qui: null, act: "À attribuer", quand: null, t: "froid", pq: "Sans conseiller" },
-  { n: "Aurélie Test-Mercier", s: "contact", src: "Site internet", qui: "Camille", act: "Programmer un RDV", quand: "4 déc.", t: "tiede", pq: "Budget 180 k€ connu" },
-  { n: "Chloé Test-Robin", s: "contact", src: "LinkedIn", qui: "Tom", act: "Programmer un RDV", quand: "3 déc.", t: "tiede", pq: "Budget 250 k€ connu" },
-  { n: "Yanis Fictif-Masson", s: "contact", src: "Prospection directe", qui: "Camille", act: "Programmer un RDV", quand: "6 déc.", t: "tiede", pq: "Budget 160 k€ connu" },
-  { n: "Antoine Exemple-Gauthier", s: "relance", rel: 1, src: "Partenaire", qui: "Matthieu", act: "Appeler", quand: "retard1", t: "tiede", pq: "Recommandé par un partenaire" },
-  { n: "Hugo Exemple-Blanc", s: "relance", rel: 2, src: "Site internet", qui: "Matthieu", act: "Envoyer un message", quand: "retard5", t: "froid", pq: "Sans réponse depuis 15 jours" },
-  { n: "Manon Fictif-Perrin", s: "relance", rel: 3, src: "Congrès UPI", qui: "Camille", act: "Dernier appel avant clôture", quand: "retard8", t: "froid", pq: "3e relance sans réponse" },
-  { n: "Romain Test-Fontaine", s: "rdv", src: "Bouche-à-oreille", qui: "Tom", act: "Envoyer la proposition", quand: "auj", t: "chaud", pq: "RDV fait, projet clair" },
-  { n: "Sarah Fictif-Garnier", s: "rdv", src: "Recommandation", qui: "Tom", act: "Envoyer la proposition", quand: "11 déc.", t: "chaud", pq: "Recommandée, RDV fait" },
-  { n: "Julie Démo-Morel", s: "proposition", src: "Recommandation", qui: "Matthieu", act: "Relancer la proposition", quand: "5 déc.", t: "chaud", pq: "Proposition envoyée, 400 k€" },
-  { n: "Camille Exemple-Rousseau", s: "proposition", src: "Site internet", qui: "Matthieu", act: "Relancer la proposition", quand: "retard2", t: "tiede", pq: "Proposition sans réponse" },
-  { n: "Paul Fictif-Vincent", s: "signe", src: "Recommandation", qui: "Matthieu", t: "signe" },
-  { n: "Léa Démo-Muller", s: "signe", src: "Partenaire", qui: "Tom", t: "signe" },
+  { n: "Marc Démo-Faure", sc: 29, s: "nouveau", src: "Instagram", qui: "Camille", act: "Premier appel à faire", quand: null, t: "froid", pq: "Nouveau contact, projet inconnu" },
+  { n: "Lucas Démo-Chevalier", sc: 22, s: "nouveau", src: "Fluidify", qui: "Matthieu", act: "Appeler", quand: "auj", t: "froid", pq: "Nouveau contact, projet inconnu" },
+  { n: "Nina Exemple-Henry", sc: 4, s: "nouveau", src: "Site internet", qui: null, act: "À attribuer", quand: null, t: "froid", pq: "Sans conseiller" },
+  { n: "Aurélie Test-Mercier", sc: 59, s: "contact", src: "Site internet", qui: "Camille", act: "Programmer un RDV", quand: "4 déc.", t: "tiede", pq: "Budget 180 k€ connu" },
+  { n: "Chloé Test-Robin", sc: 59, s: "contact", src: "LinkedIn", qui: "Tom", act: "Programmer un RDV", quand: "3 déc.", t: "tiede", pq: "Budget 250 k€ connu" },
+  { n: "Yanis Fictif-Masson", sc: 64, s: "contact", src: "Prospection directe", qui: "Camille", act: "Programmer un RDV", quand: "6 déc.", t: "tiede", pq: "Budget 160 k€ connu" },
+  { n: "Antoine Exemple-Gauthier", sc: 44, s: "relance", rel: 1, src: "Partenaire", qui: "Matthieu", act: "Appeler", quand: "retard1", t: "tiede", pq: "Recommandé par un partenaire" },
+  { n: "Hugo Exemple-Blanc", sc: 17, s: "relance", rel: 2, src: "Site internet", qui: "Matthieu", act: "Envoyer un message", quand: "retard5", t: "froid", pq: "Sans réponse depuis 15 jours" },
+  { n: "Manon Fictif-Perrin", sc: 4, s: "relance", rel: 3, src: "Congrès UPI", qui: "Camille", act: "Dernier appel avant clôture", quand: "retard8", t: "froid", pq: "3e relance sans réponse" },
+  { n: "Romain Test-Fontaine", sc: 91, s: "rdv", src: "Bouche-à-oreille", qui: "Tom", act: "Envoyer la proposition", quand: "auj", t: "chaud", pq: "RDV fait, projet clair" },
+  { n: "Sarah Fictif-Garnier", sc: 91, s: "rdv", src: "Recommandation", qui: "Tom", act: "Envoyer la proposition", quand: "11 déc.", t: "chaud", pq: "Recommandée, RDV fait" },
+  { n: "Julie Démo-Morel", sc: 74, s: "proposition", src: "Recommandation", qui: "Matthieu", act: "Relancer la proposition", quand: "5 déc.", t: "chaud", pq: "Proposition envoyée, 400 k€" },
+  { n: "Camille Exemple-Rousseau", sc: 36, s: "proposition", src: "Site internet", qui: "Matthieu", act: "Relancer la proposition", quand: "retard2", t: "froid", pq: "Proposition sans réponse" },
+  { n: "Paul Fictif-Vincent", sc: 100, s: "signe", src: "Recommandation", qui: "Matthieu", t: "signe" },
+  { n: "Léa Démo-Muller", sc: 100, s: "signe", src: "Partenaire", qui: "Tom", t: "signe" },
 ];
 const COLS = [
   { k: "nouveau", l: "Nouveau", c: "#60a5fa" }, { k: "contact", l: "Contacté", c: "#f59e0b" }, { k: "relance", l: "À relancer", c: "#f97316" },
@@ -46,9 +46,9 @@ function Bandeau({ titre }) {
     MAQUETTE {titre} · exemple, données fictives (ce n'est pas l'application en service)
   </div>;
 }
-function Temp({ t, small }) {
+function Temp({ t, small, sc }) {
   const [l, c] = TEMP[t];
-  return <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: small ? 11 : 12, fontWeight: 700, color: c }}><span style={{ width: 7, height: 7, borderRadius: 99, background: c }} />{l}</span>;
+  return <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: small ? 11 : 12, fontWeight: 700, color: c, whiteSpace: "nowrap" }}><span style={{ width: 7, height: 7, borderRadius: 99, background: c }} />{l}{sc != null && t !== "signe" ? ` · ${sc}/100` : ""}</span>;
 }
 function Initiale({ qui }) {
   if (!qui) return <span style={{ fontSize: 11.5, fontWeight: 700, color: RED, border: `1px dashed ${RED}`, borderRadius: 99, padding: "1px 7px", whiteSpace: "nowrap" }}>à attribuer</span>;
@@ -80,7 +80,7 @@ function Fiche({ T }) {
           </div>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 10, border: `1px solid ${T.border}`, borderRadius: 12, padding: "10px 14px" }}>
-          <Temp t="chaud" /><span style={{ fontSize: 13.5, color: T.textSub }}>parce que : proposition envoyée, budget de 400 k€ connu, recommandée par un client.</span>
+          <Temp t="chaud" sc={74} /><span style={{ fontSize: 13.5, color: T.textSub }}>parce que : proposition envoyée, budget de 400 k€ connu, recommandée par un client.</span>
         </div>
         <div style={{ display: "flex", gap: 18, borderBottom: `1px solid ${T.border}`, fontSize: 14, fontWeight: 700 }}>{["Coordonnées & projet", "Historique (3)", "Notes"].map((o, i) => <span key={o} style={{ padding: "8px 0", color: i === 0 ? T.text : T.textMuted, borderBottom: i === 0 ? `2px solid ${T.accent}` : "none" }}>{o}</span>)}</div>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px 14px", fontSize: 14 }}>
@@ -107,8 +107,8 @@ function CarteA({ p, T }) {
     </div>
     {p.s === "signe" ? <div style={{ fontSize: 12.5, color: GREEN, marginTop: 6, fontWeight: 600 }}>Devenu client</div> : <>
       <div style={{ fontSize: 12.5, color: T.textSub, marginTop: 6 }}>{p.act}</div>
-      <div style={{ display: "flex", justifyContent: "space-between", marginTop: 6, alignItems: "center" }}>
-        <span style={{ fontSize: 12, fontWeight: 700, color: quandCol(p.quand, T) }}>{quandTxt(p.quand)}</span><Temp t={p.t} small />
+      <div style={{ display: "flex", justifyContent: "space-between", marginTop: 6, alignItems: "center", flexWrap: "wrap", gap: "2px 10px" }}>
+        <span style={{ fontSize: 12, fontWeight: 700, color: quandCol(p.quand, T), whiteSpace: "nowrap" }}>{quandTxt(p.quand)}</span><Temp t={p.t} small sc={p.sc} />
       </div>
       {p.rel > 1 && <div style={{ fontSize: 11, marginTop: 6, color: p.rel > 2 ? RED : ORANGE, fontWeight: 700 }}>{p.rel}e relance</div>}
     </>}
@@ -166,72 +166,70 @@ function Widget({ titre, icon, children, action, T, couleur = "#d6a84c" }) {
 function Tuile({ label, value, icon, color, T }) {
   return <div style={{ background: `linear-gradient(155deg, ${color}12, ${T.card} 60%)`, border: `1px solid ${T.border}`, borderRadius: 16, boxShadow: OMBRE, padding: "16px 18px", display: "flex", alignItems: "center", gap: 14 }}>
     <div className="pB-ico" style={{ width: 46, height: 46, borderRadius: 13, background: `linear-gradient(135deg, ${color}, ${color}c0)`, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: `0 5px 14px ${color}55`, flexShrink: 0 }}><Ic as={icon} size={23} /></div>
-    <div><div style={{ fontSize: 11, color: T.textMuted, textTransform: "uppercase", letterSpacing: 1, fontWeight: 700 }}>{label}</div><div style={{ fontSize: 26, fontWeight: 800, color: T.text, lineHeight: 1.15 }}>{value}</div></div>
+    <div><div style={{ fontSize: 11, color: T.textMuted, textTransform: "uppercase", letterSpacing: 1, fontWeight: 700 }}>{label}</div><div className="pB-val" style={{ fontSize: 26, fontWeight: 800, color: T.text, lineHeight: 1.15, whiteSpace: "nowrap" }}>{value}</div></div>
+  </div>;
+}
+// Même contenu que la page actuelle (4 chiffres, recherche, filtres, 5 vues, Pipeline complet),
+// présenté avec les éléments visuels du tableau de bord Rénovation.
+const COUL_QUI = { Matthieu: "#b8872c", Camille: "#0891b2", Tom: "#7c3aed" };
+function CarteB({ p, c, T }) {
+  const qc = COUL_QUI[p.qui];
+  return <div style={{ display: "flex", gap: 10, padding: "10px 12px", borderRadius: 12, background: c + "12", border: `1px solid ${c}40` }}>
+    <div style={{ width: 4, alignSelf: "stretch", borderRadius: 2, background: c, flexShrink: 0 }} />
+    <div style={{ flex: 1, minWidth: 0 }}>
+      <div style={{ fontWeight: 700, fontSize: 14, color: T.text, lineHeight: 1.25 }}>{p.n}</div>
+      {p.s === "signe" ? <div style={{ fontSize: 12.5, color: GREEN, marginTop: 4, fontWeight: 600 }}>Devenu client</div>
+        : <div style={{ fontSize: 12.5, color: T.textSub, marginTop: 4 }}>{p.act} · <span style={{ color: quandCol(p.quand, T), fontWeight: 700 }}>{quandTxt(p.quand)}</span></div>}
+      <div style={{ display: "flex", gap: 5, marginTop: 7, flexWrap: "wrap", alignItems: "center" }}>
+        {p.qui ? <span style={{ background: qc, color: "#fff", borderRadius: 6, padding: "1px 8px", fontSize: 11.5, fontWeight: 700 }}>{p.qui}</span>
+          : <span style={{ border: `1px dashed ${RED}`, color: RED, borderRadius: 6, padding: "0 7px", fontSize: 11.5, fontWeight: 700 }}>à attribuer</span>}
+        {p.rel > 1 && <span style={{ background: (p.rel > 2 ? RED : ORANGE) + "18", color: p.rel > 2 ? RED : ORANGE, borderRadius: 6, padding: "1px 7px", fontSize: 11.5, fontWeight: 700 }}>{p.rel}e relance</span>}
+        <span style={{ marginLeft: "auto" }}><Temp t={p.t} small sc={p.sc} /></span>
+      </div>
+    </div>
   </div>;
 }
 function PropositionB({ T }) {
-  return <div className="pB" style={{ padding: "26px 30px", maxWidth: 1500, margin: "0 auto", fontFamily: "Inter, sans-serif" }}>
-    <Bandeau titre="2 — Inspirée de la Rénovation" />
-    <div style={{ position: "relative", overflow: "hidden", borderRadius: 20, padding: "22px 26px", background: "linear-gradient(120deg,#071426,#11294d 70%,#1f2f55)", boxShadow: "0 10px 30px rgba(7,20,38,.35)", marginBottom: 20, display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 16, flexWrap: "wrap" }}>
-      <div style={{ position: "absolute", right: -40, top: -60, width: 220, height: 220, borderRadius: 999, background: "radial-gradient(circle, rgba(214,168,76,.55), transparent 65%)" }} />
-      <div style={{ position: "relative" }}><div style={{ fontSize: 12.5, color: "#cbd5e1", fontWeight: 600 }}>Prospection</div>
-        <div className="pB-titre" style={{ fontSize: 28, color: "#fff", fontWeight: 800, margin: "2px 0 8px" }}>6 prospects à contacter aujourd'hui</div>
-        <div style={{ color: "#e2e8f0", fontSize: 15 }}>dont <strong style={{ color: "#fca5a5" }}>4 en retard</strong>. 2 propositions attendent une réponse.</div></div>
-      <div style={{ display: "flex", gap: 8, position: "relative", flexWrap: "wrap" }}>
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 8, background: "rgba(255,255,255,.1)", border: "1px solid rgba(255,255,255,.18)", borderRadius: 10, padding: "8px 12px", color: "#e2e8f0", fontSize: 14, minWidth: 200 }}><Ic as={Search} size={14} />Rechercher…</span>
+  const icones = { nouveau: UserPlus, contact: Phone, relance: Clock, rdv: Calendar, proposition: Target, signe: Check };
+  return <div className="pB" style={{ padding: "26px 30px", maxWidth: 1600, margin: "0 auto", fontFamily: "Inter, sans-serif" }}>
+    <Bandeau titre="2 — Style Rénovation, même contenu" />
+    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 12, flexWrap: "wrap", marginBottom: 18 }}>
+      <div><div style={{ fontSize: 26, fontWeight: 800, color: T.text }}>CRM Prospection</div>
+        <div style={{ color: T.textSub, fontSize: 14, marginTop: 2 }}>Pipeline, relances, planning et analyse des contacts entrants</div></div>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <button className="inv-btn inv-btn-out inv-btn-sm pB-desk">Importer</button>
+        <button className="inv-btn inv-btn-out inv-btn-sm pB-desk">Coller une liste</button>
         <button className="inv-btn inv-btn-gold inv-btn-sm"><Ic as={Plus} size={14} />Nouveau prospect</button>
       </div>
     </div>
     <div className="pB-tuiles">
-      <Tuile label="En cours" value="13" icon={Users} color={BLUE} T={T} />
-      <Tuile label="À contacter aujourd'hui" value="6" icon={Phone} color={RED} T={T} />
-      <Tuile label="RDV et propositions" value="4" icon={Target} color={VIOLET} T={T} />
-      <Tuile label="Honoraires possibles" value="96 k€" icon={Euro} color={GREEN} T={T} />
+      <Tuile label="Prospects actifs" value="13" icon={Users} color={BLUE} T={T} />
+      <Tuile label="En relance" value="3" icon={Clock} color={ORANGE} T={T} />
+      <Tuile label="À traiter" value="6" icon={AlertTriangle} color={RED} T={T} />
+      <Tuile label="CA potentiel" value="96 000 €" icon={Euro} color={GREEN} T={T} />
     </div>
-    <div className="pB-corps">
-      <div>
-        <Widget titre="À contacter aujourd'hui" icon={Phone} couleur={RED} T={T} action={<span style={{ fontSize: 12.5, color: T.textMuted }}>du plus en retard au plus récent</span>}>
-          <div style={{ display: "grid", gap: 8 }}>{A_TRAITER.map(p => { const c = COLS.find(x => x.k === p.s).c; return <div key={p.n} style={{ display: "flex", gap: 12, alignItems: "center", padding: "11px 14px", borderRadius: 12, background: c + "10", border: `1px solid ${c}38` }}>
-            <div style={{ width: 4, alignSelf: "stretch", borderRadius: 2, background: c }} />
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ display: "flex", gap: 8, alignItems: "baseline", flexWrap: "wrap" }}><span style={{ fontWeight: 700, fontSize: 15, color: T.text }}>{p.n}</span><span style={{ fontSize: 12, fontWeight: 700, color: c }}>{COLS.find(x => x.k === p.s).l}{p.rel > 1 ? ` · ${p.rel}e relance` : ""}</span><Temp t={p.t} small /></div>
-              <div style={{ fontSize: 13.5, color: T.textSub, marginTop: 3 }}>{p.act} · <span style={{ color: quandCol(p.quand, T), fontWeight: 700 }}>{quandTxt(p.quand)}</span> · {p.qui}</div>
-            </div>
-            <button className="inv-btn inv-btn-gold inv-btn-sm"><Ic as={Phone} size={13} />Appeler</button>
-          </div>; })}</div>
-        </Widget>
-        <Widget titre="Le parcours des prospects" icon={TrendingUp} couleur={BLUE} T={T} action={<span style={{ fontSize: 13, color: T.accent, fontWeight: 700 }}>Ouvrir le pipeline <Ic as={ChevronRight} size={13} style={{ verticalAlign: -2 }} /></span>}>
-          <div className="pB-parcours">{COLS.map((c, i) => { const n = PR.filter(p => p.s === c.k).length; return <div key={c.k} style={{ borderRadius: 12, padding: "12px 14px", background: c.c + "14", border: `1px solid ${c.c}40`, position: "relative" }}>
-            <div style={{ fontSize: 12.5, fontWeight: 700, color: T.textSub }}>{c.l}</div><div style={{ fontSize: 26, fontWeight: 800, color: T.text }}>{n}</div>
-            {i < COLS.length - 1 && <Ic as={ChevronRight} size={16} color={T.textMuted} style={{ position: "absolute", right: -13, top: "40%" }} />}
-          </div>; })}</div>
-          <div style={{ fontSize: 13, color: T.textMuted, marginTop: 10 }}>1 prospect classé perdu ce mois-ci · taux de signature : 2 sur 16 (13 %)</div>
-        </Widget>
-      </div>
-      <div>
-        <Widget titre="Par conseiller" icon={Users} couleur={GREEN} T={T}>
-          {[["Matthieu", 5, 3], ["Camille", 4, 1], ["Tom", 3, 0]].map(([n, tot, ret]) => <div key={n} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 0", borderTop: `1px solid ${T.border}` }}>
-            <span style={{ display: "flex", alignItems: "center", gap: 10, fontWeight: 600, color: T.text, fontSize: 14 }}><Initiale qui={n} />{n}</span>
-            <span style={{ fontSize: 13, color: T.textSub }}>{tot} en cours{ret > 0 && <span style={{ color: RED, fontWeight: 700 }}> · {ret} en retard</span>}</span></div>)}
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 0", borderTop: `1px solid ${T.border}` }}><span style={{ display: "flex", alignItems: "center", gap: 10, fontWeight: 600, color: RED, fontSize: 14 }}><Ic as={UserPlus} size={16} />À attribuer</span><span style={{ fontSize: 13, color: RED, fontWeight: 700 }}>1 nouveau contact</span></div>
-        </Widget>
-        <Widget titre="D'où viennent les prospects (depuis le début)" icon={Flame} couleur={ORANGE} T={T}>
-          {[["Site internet", 4, 0], ["Recommandation", 3, 1], ["Partenaire", 2, 1], ["Instagram", 2, 0], ["Autres", 5, 0]].map(([s, n, sig]) => <div key={s} style={{ display: "grid", gridTemplateColumns: "120px 1fr 64px", gap: 10, alignItems: "center", padding: "5px 0", fontSize: 13.5, color: T.textSub }}>
-            <span>{s}</span><span style={{ height: 8, borderRadius: 99, background: T.input }}><span style={{ display: "block", width: `${n * 20}%`, height: "100%", borderRadius: 99, background: ORANGE }} /></span><span style={{ textAlign: "right" }}><strong style={{ color: T.text }}>{n}</strong>{sig ? <span style={{ color: GREEN }}> · {sig} signé</span> : ""}</span></div>)}
-        </Widget>
-        <Widget titre="Importer des prospects" icon={History} couleur={GOLD} T={T}>
-          <div style={{ fontSize: 13.5, color: T.textSub }}>Importer un fichier ou coller une liste de contacts.</div>
-          <div style={{ display: "flex", gap: 8, marginTop: 10 }}><button className="inv-btn inv-btn-out inv-btn-sm">Importer un fichier</button><button className="inv-btn inv-btn-out inv-btn-sm">Coller une liste</button></div>
-        </Widget>
-      </div>
+    <div style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 16, boxShadow: OMBRE, padding: "12px 16px", marginBottom: 20, display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+      <div className="pB-vues" style={{ display: "flex", gap: 4, background: T.input, borderRadius: 10, padding: 3, maxWidth: "100%", overflowX: "auto" }}>{["Pipeline", "Par conseiller", "Liste", "Planning", "Analyse"].map((l, i) => <span key={l} style={{ fontSize: 13.5, fontWeight: 600, padding: "6px 12px", whiteSpace: "nowrap", borderRadius: 8, background: i === 0 ? T.card : "transparent", color: i === 0 ? T.text : T.textSub, boxShadow: i === 0 ? T.shadowSm : "none" }}>{l}</span>)}</div>
+      <span style={{ display: "flex", alignItems: "center", gap: 8, border: `1.5px solid ${T.inputBorder}`, borderRadius: 10, padding: "6px 12px", color: T.textMuted, fontSize: 14, flex: "1 1 180px" }}><Ic as={Search} size={14} />Rechercher un prospect…</span>
+      <span className="pB-desk" style={{ border: `1.5px solid ${T.inputBorder}`, borderRadius: 10, padding: "6px 12px", color: T.text, fontSize: 14 }}>Tous les conseillers ▾</span>
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>{[["Tous", null, T.accent, true], ["À traiter", 6, ORANGE], ["En retard", 4, RED], ["RDV", 2, VIOLET], ["Chauds", 3, RED]].map(([l, n, c, on]) => <span key={l} style={{ fontSize: 13, fontWeight: 700, padding: "5px 10px", borderRadius: 8, color: on ? T.accent : T.textSub, background: on ? T.accentBg : "transparent", border: `1px solid ${on ? T.accentBorder : T.border}` }}>{l}{n != null && <span style={{ color: c, marginLeft: 5 }}>{n}</span>}</span>)}</div>
     </div>
+    <div className="pB-pipe">
+      {COLS.map(c => { const l = PR.filter(p => p.s === c.k); return <div key={c.k} style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 16, boxShadow: OMBRE, overflow: "hidden" }}>
+        <div style={{ padding: "12px 14px 10px", display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: `1px solid ${T.border}` }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}><div style={{ width: 26, height: 26, borderRadius: 8, background: c.c + "22", color: c.c, display: "flex", alignItems: "center", justifyContent: "center" }}><Ic as={icones[c.k]} size={14} /></div>
+            <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: 1, textTransform: "uppercase", color: T.textSub }}>{c.l}</span></div>
+          <span style={{ fontSize: 18, fontWeight: 800, color: T.text }}>{l.length}</span>
+        </div>
+        <div style={{ padding: 10, display: "grid", gap: 8 }}>{l.map(p => <CarteB key={p.n} p={p} c={c.c} T={T} />)}</div>
+      </div>; })}
+    </div>
+    <div style={{ marginTop: 12, fontSize: 13, color: T.textMuted }}>1 prospect classé perdu · <span style={{ color: T.accent, fontWeight: 700 }}>voir</span></div>
     {FICHE && <Fiche T={T} />}
     <style>{`
-      .pB-tuiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:20px}
-      .pB-corps{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;align-items:start}
-      .pB-parcours{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}
-      @media(max-width:1180px){.pB-corps{grid-template-columns:1fr}}
-      @media(max-width:900px){.pB-titre{font-size:22px!important}.pB{padding:16px!important}.pB-tuiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.pB-tuiles>div{padding:12px!important;gap:10px!important}.pB-ico{width:36px!important;height:36px!important}.pB-parcours{grid-template-columns:repeat(3,minmax(0,1fr))}}
+      .pB-tuiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:16px}
+      .pB-pipe{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;align-items:start}
+      @media(max-width:900px){.pB{padding:16px!important}.pB-tuiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.pB-tuiles>div{padding:12px!important;gap:10px!important}.pB-ico{width:36px!important;height:36px!important}.pB-pipe{display:flex;overflow-x:auto;scroll-snap-type:x mandatory}.pB-pipe>div{min-width:80%;scroll-snap-align:start}.pB-desk{display:none!important}.pB-val{font-size:21px!important}}
     `}</style>
   </div>;
 }

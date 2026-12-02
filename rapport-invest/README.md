@@ -10,7 +10,7 @@ clients, biens et chiffres affichés sont inventés.
 | Page | État | Captures |
 |---|---|---|
 | 01 Tableau de bord | 2 maquettes faites, les deux retenues | `01-tableau-de-bord/` |
-| 02 Prospection | 2 maquettes faites | `02-prospection/` |
+| 02 Prospection | 2 maquettes faites, préférence pour la 1 | `02-prospection/` |
 
 ## 01 — Tableau de bord
 
@@ -42,8 +42,11 @@ Profero reprend toutes les pages, avec les visuels et les explications.
 
 ## 02 — Prospection
 
-François retient les 10 remarques (voir le chapitre 02 du PDF) et demande deux
-propositions : `maquette1-*` (Invest épuré) et `maquette2-*` (style Rénovation).
+François retient 9 remarques (la remarque sur les noms de conseillers incohérents
+est retirée à sa demande). Il préfère la proposition 1 et garde le score sur 100.
+La proposition 2 a été refaite : même contenu que la page actuelle, seulement
+habillée au style Rénovation (la première version transformait la page en
+second tableau de bord et perdait des informations).
 Question ouverte pour Matthieu : où un prospect doit-il être saisi (Prospection
 seulement, ou aussi CRM Clients) ?
 

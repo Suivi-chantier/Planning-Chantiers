@@ -217,7 +217,7 @@ def prospection():
         "Prospection",
         eyebrow="Page 02",
         subtitle="Le suivi des contacts entrants, du premier appel à la signature",
-        pills=["10 constats", "2 propositions"],
+        pills=["9 constats", "2 propositions"],
         kpi=("Propositions", "2", None),
     )
     body += section("À quoi sert la page")
@@ -243,8 +243,6 @@ def prospection():
         ("Des chiffres qui ne se recoupent pas",
          "« 13 prospects actifs » en haut, « 16 prospects » dans Analyse ; « À traiter 6 » et « En retard 4 » "
          "sans explication de la différence."),
-        ("Des noms de conseillers incohérents",
-         "« Matthieu Fumoleau » en entier, mais « Camille » et « Tom » par leur prénom."),
         ("Un score qui étonne",
          "Un prospect en simple RDV peut être « Chaud 91/100 » et un prospect avec proposition envoyée 74/100, "
          "sans que la carte explique pourquoi."),
@@ -281,7 +279,7 @@ def prospection():
          "Les filtres « 4 en retard » et « 2 aujourd'hui » se recoupent avec le Planning."),
         ("Des cartes lisibles",
          "Nom complet, prochaine action, échéance en clair (« en retard de 5 j »), initiale du conseiller, "
-         "et une température Chaud / Tiède / Froid à la place du score sur 100."),
+         "température et score sur 100 (« Chaud · 74/100 »)."),
         ("« Par conseiller » devient un simple regroupement",
          "Une vue en moins, la même information."),
     ])
@@ -293,47 +291,47 @@ def prospection():
     body += bullets([
         ("Une fiche centrée sur la prochaine action",
          "En haut : la prochaine action, qui la fait et quand, avec les boutons Appeler, Message, C'est fait, Reporter. "
-         "La température est expliquée en une phrase. Coordonnées, historique et notes sont rangés en onglets."),
+         "Le score sur 100 est conservé et expliqué en une phrase. Coordonnées, historique et notes sont rangés en onglets."),
         ("Sur téléphone",
          "La page s'affiche correctement ; les colonnes du Pipeline défilent une par une avec le doigt."),
     ])
 
     body += saut()
-    body += section("Proposition 2 — Inspirée de la Rénovation")
+    body += section("Proposition 2 — Style Rénovation, même contenu")
     body += callout(
-        "La page s'ouvre sur la question du jour : qui faut-il contacter aujourd'hui ? "
-        "Le Pipeline complet reste accessible, mais il n'est plus l'écran d'accueil.")
+        "La page garde exactement les mêmes informations qu'aujourd'hui : les quatre chiffres, la recherche, "
+        "les filtres, les cinq vues et le Pipeline avec tous les prospects. Seule la présentation change, "
+        "avec les éléments visuels du tableau de bord Rénovation.")
     body += visuel(d + "maquette2-bureau.png", "Proposition 2, sur ordinateur", hauteur_max="160mm")
     body += cote_a_cote(
         visuel(d + "maquette2-telephone.png", "Proposition 2, sur téléphone", hauteur_max="120mm"),
         bullets([
-            ("Un bandeau qui répond à la question du jour",
-             "« 6 prospects à contacter aujourd'hui, dont 4 en retard »."),
-            ("Quatre tuiles", "En cours, À contacter aujourd'hui, RDV et propositions, Honoraires possibles."),
-            ("La liste d'appels du jour",
-             "Du plus en retard au plus récent, avec l'étape, la température et un bouton Appeler."),
-            ("Le parcours des prospects en un coup d'œil",
-             "Six étapes et leur nombre ; un clic ouvre le Pipeline complet."),
-            ("Des repères à droite",
-             "Charge de chaque conseiller, prospects à attribuer, origine des prospects, import rangé dans son propre bloc."),
+            ("Les quatre chiffres en tuiles Rénovation",
+             "Prospects actifs, En relance, À traiter, CA potentiel, avec leur icône colorée."),
+            ("Une seule barre d'outils",
+             "Les cinq vues, la recherche, le conseiller et les filtres rapides sont regroupés dans un même bloc."),
+            ("Des colonnes en blocs Rénovation",
+             "Chaque étape a son titre en capitales, son icône et son nombre. Six colonnes tiennent à l'écran."),
+            ("Des cartes colorées comme les cartes chantier",
+             "Fond teinté selon l'étape, nom du conseiller en étiquette de couleur, relances, température et score sur 100."),
+            ("La même fiche prospect que la proposition 1", "Prochaine action en haut, score expliqué."),
         ]),
     )
     body += section("Comparaison et avis")
     body += table(
         ["", "Proposition 1 — Invest épuré", "Proposition 2 — Style Rénovation"],
         [
-            ["Écran d'accueil", "Le Pipeline complet", "La liste des prospects à contacter aujourd'hui"],
-            ["Points forts", "Vue d'ensemble de tout le portefeuille", "Dit tout de suite quoi faire, très lisible"],
-            ["Limites", "Moins orientée « action du jour »", "Le Pipeline est à un clic"],
+            ["Style", "Sobre, proche de l'Invest actuel", "Couleurs et blocs de la Rénovation"],
+            ["Points forts", "Plus dense, plus calme", "Étapes et conseillers repérables d'un coup d'œil"],
+            ["Limites", "Moins de repères de couleur", "Plus chargée visuellement, cartes plus hautes"],
         ],
     )
     body += callout(
-        "La fiche prospect proposée (prochaine action en haut, température expliquée) convient aux deux versions.")
+        "François préfère la proposition 1. Les deux gardent le score sur 100 et la même fiche prospect.")
     body += section("Ce qui change aussi le fonctionnement")
     body += bullets([
         ("Regrouper Relance, Relance 1 et Relance 2", "Une seule étape « À relancer », avec un compteur de relances."),
-        ("Remplacer le score sur 100 par une température expliquée", "Le calcul du score doit être revu pour que « Chaud » corresponde à un prospect avancé."),
-        ("Afficher les conseillers de la même façon partout", "Par leur prénom, ou par leur nom complet, mais pour tous."),
+        ("Expliquer le score sur 100", "Le score est conservé ; une phrase dit pourquoi un prospect est chaud, tiède ou froid."),
         ("Décider où un prospect se saisit", "Dans Prospection uniquement, ou aussi dans le CRM Clients. Question à trancher avec Matthieu."),
     ])
     return body
