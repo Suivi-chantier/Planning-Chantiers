@@ -98,8 +98,8 @@ Découpage validé par François le 02/12/2026 (tâche 1 précisée par sa répo
 | 1 | Connexion Qonto : écran admin où François colle lui-même son identifiant et sa clé API (jamais relisibles depuis le navigateur, rangés côté serveur) ; bouton « Tester la connexion » qui liste les comptes (y compris externes) et compte les mouvements des 30 derniers jours, sans rien enregistrer | en ligne | **arrêt** : droits d'accès (stockage de la clé, fonction réservée à admin) puis résultat présenté à François (Crédit Agricole lisible ou non) | nombre de comptes et de mouvements lus, comparé à ce que François voit dans Qonto | #370 |
 | 2+3 | Tables `comptes_bancaires`, `transactions_bancaires` (identifiant Qonto unique, montant, date, libellé, contrepartie, catégorie Qonto, compte), policy collaborateurs | en ligne | migrations additives vérifiées | 1 338 mouvements, 6 comptes, 0 doublon (réunie avec la 3) | #371 |
 | (3) | Import des mouvements : fonction serveur + passage toutes les 15 min (demande de François du 02/12), sans doublon, date de dernière synchronisation par compte ; reprise de l'historique depuis la date choisie par François | à faire | contrôles verts ; import réel = données venues de la banque (pas une reprise de nos données) | nombre de mouvements en base = nombre dans Qonto sur la période | |
-| 4 | Page « Banque » (admin seulement, décision du 02/12) : mouvements par compte, filtres (période, compte, état, montant), état justifié / à justifier / non requis, alerte « synchronisation interrompue » | en attente de François | **arrêt** : nouvelle page = droits d'accès | page ouverte sur les vrais mouvements | #372 |
-| 5 | Mouvements « pas de justificatif attendu » : règles par contrepartie (virements internes Qonto ↔ Crédit Agricole, salaires, URSSAF, impôts…) proposées puis confirmées | à faire | contrôles verts + tests (module pur) | part des mouvements « à justifier » réduite aux vrais cas | |
+| 4 | Page « Banque » (admin seulement, décision du 02/12) : mouvements par compte, filtres (période, compte, état, montant), état justifié / à justifier / non requis, alerte « synchronisation interrompue » | en ligne | **arrêt** : nouvelle page = droits d'accès | page ouverte sur les vrais mouvements | #372 |
+| 5 | Mouvements « pas de justificatif attendu » : règles par contrepartie (virements internes Qonto ↔ Crédit Agricole, salaires, URSSAF, impôts…) proposées puis confirmées | en attente de François | contrôles verts + tests (module pur) | part des mouvements « à justifier » réduite aux vrais cas | #373 |
 | 6 | Factures hors chantier : une facture peut être « frais généraux » avec une catégorie (loyer, assurance, téléphone, carburant, logiciel, banque…), sans BL ni chantier ; scan via la lecture existante | à faire | contrôles verts + migration additive ; aucun coût chantier ne bouge (tableau avant / après) | une facture de loyer enregistrée, 0 € sur les chantiers | |
 | 7 | Tickets de caisse : photo depuis le téléphone, lecture montant / date / commerçant, chantier ou frais généraux | à faire | contrôles verts | ticket enregistré depuis un téléphone | |
 | 8 | Liaison mouvement ↔ factures / tickets (plusieurs factures pour un paiement, plusieurs paiements pour une facture, montants liés), manuelle | à faire | contrôles verts + migration additive | mouvement passe « justifié » quand le total lié = son montant | |
@@ -162,6 +162,34 @@ Découpage validé par François le 02/12/2026 (tâche 1 précisée par sa répo
   admins seulement). Migration appliquée (version 20261202110056, fichier
   renommé) ; vérifié : policies de lecture admin posées, restrictive gardée,
   aucune écriture ni lecture anon, clé et verrou toujours fermés.
+- 02/12/2026 — François : « Il va falloir rendre la page plus jolie
+  également, dans le design habituel ». Refonte visuelle de la page Banque
+  ajoutée à la tâche 5 (même fichier, même demande de fusion), sur le modèle
+  des pages récentes de l'application.
+- 02/12/2026 — Tâche 5 prête (#373, contrôles verts, non fusionnée ;
+  migration des tables appliquée, migration d'écriture admin non appliquée).
+  Questions posées à François : (1) ouvrir aux admins l'écriture des règles et
+  décisions puis mettre en ligne ; (2) frais bancaires inscrits par la banque
+  (7) classés sans confirmation ; (3) 27 commissions carte étranger (44 €)
+  automatiques ; (4) 24 effets domiciliés (88 k€) restent « à justifier ».
+- 02/12/2026 — **Réponses de François** : « 1 oui, 2 oui, 3 oui, en revanche
+  on ne commence les justificatifs à fournir qu'à partir de ce mois-ci ».
+  Écriture admin des règles et décisions : accordée. Frais inscrits par la
+  banque : automatiques (déjà le cas). Commissions carte étranger : rendues
+  automatiques. Justificatifs exigés à partir du 01/12/2026 : les débits
+  antérieurs prennent un état distinct « avant le suivi (01/12/2026) », jamais
+  présenté comme justifié (invariant « une impossibilité reste visible ») ;
+  date réglable. Ajouté à #373 avant mise en ligne.
+- 02/12/2026 — Compléments de la tâche 5 faits (date de début du suivi dans
+  `planning_config.banque_debut_suivi_justificatifs` = 2026-12-01 ; migration
+  `20261202113811_banque_commission_carte_automatique` : 1 ligne, sauvegarde
+  `sauvegarde_20261202_banque_regle_commission_carte` ; migration additive
+  `20261202113819_banque_debut_suivi_justificatifs`). Migration d'écriture
+  admin appliquée (version 20261202123929) ; vérifié : 10 policies, la
+  restrictive gardée sur les 2 tables, rien pour anon, mouvements toujours non
+  modifiables. Point noté : la date de début du suivi est modifiable par tout
+  utilisateur bureau (policy existante de `planning_config`, comme les autres
+  réglages).
 
 ## Comptes rendus
 
@@ -211,7 +239,7 @@ Découpage validé par François le 02/12/2026 (tâche 1 précisée par sa répo
 - Contrôles 27/27 verts ; déploiement de production en succès.
 - Suite : tâche 4, page « Banque » (arrêt : droits d'accès).
 
-### Tâche 4 — Page Banque (en attente de François, #372)
+### Tâche 4 — Page Banque (en ligne le 02/12/2026, #372)
 - Migration `20261202110056_banque_lecture_admin` (non appliquée) : lecture
   seule de `comptes_bancaires` et `transactions_bancaires` pour les admins
   actifs (fonction existante `is_admin()`, aucune nouvelle fonction) ; la
@@ -224,4 +252,25 @@ Découpage validé par François le 02/12/2026 (tâche 1 précisée par sa répo
   bouton « Synchroniser maintenant », mouvements filtrables, totaux,
   colonne justificatif (« à justifier » / « justificatif dans Qonto » : 82
   mouvements réels en ont un).
-- Ordre de mise en ligne : migration d'abord, puis fusion.
+- Mise en ligne : migration appliquée (20261202110056), puis #372 fusionnée
+  (35/35 verts), déploiement de production en succès. Ouverture de la page à
+  confirmer par François (site inaccessible depuis la session).
+- Suite : tâche 5 (mouvements sans justificatif attendu).
+
+### Tâche 5 — Mouvements sans justificatif attendu + refonte visuelle (en attente de François, #373)
+- Migration `20261202110931_banque_justificatif_regles_decisions` appliquée
+  (purement additive) : tables `banque_regles_justificatif` (20 règles
+  génériques, 2 automatiques : frais inscrits par la banque) et
+  `banque_justificatif_decisions` ; policy restrictive seule, aucun droit
+  navigateur. Migration `20261202123929_banque_justificatif_ecriture_admin`
+  NON appliquée (lecture + écriture admin via `is_admin()`, chacun signe en son
+  nom). À appliquer AVANT la fusion.
+- Débits réels (1 127, du 01/01 au 01/12/2026 ; requête SQL reproduisant les
+  règles) : à justifier 1 046 → 762 (388 143 €) ; justificatif Qonto 81 → 81 ;
+  sans justificatif automatique 0 → 47 (virements internes prouvés par IBAN
+  40, frais bancaires 7) ; à confirmer 0 → 237 (salaires 111, caisses BTP 31,
+  emprunt 24, commissions carte 27, DGFIP 17, URSSAF 14, interne probable 7,
+  retraite 5, prévoyance 1).
+- Refonte visuelle sur le modèle d'Encours fournisseurs, BL en attente et
+  États financiers : cartes de comptes, 5 indicateurs, onglets par état,
+  tableau avec actions Confirmer / Refuser / « Pas de justificatif attendu ».

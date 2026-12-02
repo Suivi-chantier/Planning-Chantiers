@@ -279,3 +279,44 @@ Fichier préparé sous 20261202160000, renommé pour correspondre.
 `comptes_bancaires` et `transactions_bancaires` pour les admins actifs
 (`is_admin()` existante) ; aucune écriture depuis le navigateur. Appliquée
 après accord de François. Retour arrière : `sql/202612_banque_lecture_admin_rollback.sql`.
+
+`20261202110931_banque_justificatif_regles_decisions.sql` — **appliquée le
+02/12/2026** (projet « Banque connectée et toutes les factures », tâche 5,
+mode projet, migration purement additive) : tables `banque_regles_justificatif`
+(règles « pas de justificatif attendu », modifiables, 20 règles génériques
+initiales : 2 automatiques pour les frais posés par la banque, 18 propositions)
+et `banque_justificatif_decisions` (décision humaine par mouvement, rattachée à
+l'identifiant Qonto, à part de `transactions_bancaires` que la synchro
+réécrit). Fermées au navigateur + policy `profero_collaborateurs_seulement`.
+Aucun SECURITY DEFINER. Vérifié avant : aucun des objets n'existait ; après :
+migration enregistrée, RLS active, seule policy = la restrictive, aucun droit
+anon/authenticated. Fichier préparé sous 20261202170000, renommé pour
+correspondre. Retour arrière : `sql/202612_banque_justificatif_regles_decisions_rollback.sql`.
+
+`20261202123929_banque_justificatif_ecriture_admin.sql` — **appliquée le 02/12/2026 (accord de François)**
+(même projet, tâche 5 ; droits d'accès = accord de François requis) : lecture
+et écriture des règles et des décisions pour les admins actifs (`is_admin()`
+existante, `decide_par` = utilisateur connecté). Les mouvements et comptes
+restent en lecture seule. Retour arrière :
+`sql/202612_banque_justificatif_ecriture_admin_rollback.sql`.
+
+`20261202113811_banque_commission_carte_automatique.sql` — **appliquée le
+02/12/2026** (projet « Banque connectée et toutes les factures », tâche 5,
+mode projet, réécriture d'une donnée) : la règle « FRAIS CARTE A L ETRANGER »
+de `banque_regles_justificatif` passe de « proposition » à « automatique »
+(décision de François du 02/12/2026). Compte d'abord la ligne visée et
+s'arrête si ce n'est pas exactement une. Vérifié avant : 1 ligne visée, essai
+dans une transaction annulée ; après : 1 ligne mise à jour, 3 règles
+automatiques sur 20. Sauvegarde : `sauvegarde_20261202_banque_regle_commission_carte`
+(1 ligne ; RLS + seule policy `profero_collaborateurs_seulement`, aucun droit
+anon/authenticated). Retour arrière : dans l'en-tête du fichier. Fichier
+préparé sous 20261202190000, renommé pour correspondre.
+
+`20261202113819_banque_debut_suivi_justificatifs.sql` — **appliquée le
+02/12/2026** (même projet, tâche 5, purement additive) : une ligne de réglage
+`planning_config` `banque_debut_suivi_justificatifs` = `"2026-12-01"`
+(justificatifs exigés à partir du 01/12/2026 ; les débits antérieurs
+s'affichent « avant le suivi »). `on conflict do nothing` ; aucune table,
+policy ni fonction ; la lecture par les admins passe par la policy existante
+de `planning_config` (bureau). Vérifié avant : clé absente ; après : migration
+enregistrée, valeur lue. Fichier préparé sous 20261202190100, renommé.

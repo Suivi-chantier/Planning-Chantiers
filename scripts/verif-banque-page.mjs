@@ -172,14 +172,17 @@ test("10. module pur (.mjs sans Supabase, sans horloge) + façade .js", () => {
   assert.equal(lire("src/Renovation/banquePage.js").trim(), 'export * from "./banquePage.mjs";');
   const d = sansCommentaires(lire("src/Renovation/banqueDonnees.js"));
   assert.doesNotMatch(d, /\.(insert|update|upsert|delete)\(/, "aucune écriture depuis le navigateur");
-  assert.doesNotMatch(d, /\bbrut\b/, "la réponse brute de Qonto n'est pas lue");
+  // De la réponse brute de Qonto, seul l'IBAN de la contrepartie est lu (tâche 5).
+  const lecturesBrut = [...d.matchAll(/\bbrut\b[^"]*/g)].map((x) => x[0]);
+  assert.ok(lecturesBrut.length > 0);
+  for (const l of lecturesBrut) assert.match(l, /^brut->(transfer|income|direct_debit)->>counterparty_account_number$/, l);
   assert.doesNotMatch(d, /qonto_synchro_verrou|qonto_connexion/);
   const page = lire("src/Renovation/PageBanque.jsx");
   assert.match(page, /data-banque-erreur/, "lecture en échec : message, pas une liste vide");
   assert.match(page, /data-banque-aucun-compte/, "aucun compte lisible ≠ aucun mouvement");
   assert.match(page, /data-banque-non-couverts/);
   assert.match(page, /appelerFonction\("qonto-synchro", \{ body: \{ action: "synchroniser" \} \}\)/);
-  assert.match(page, /filtrerMouvements\(donnees\.mouvements, filtres\)/);
+  assert.match(page, /filtrerMouvements\(donnees\.mouvements, filtres, classements\.parId\)/);
 });
 
 // ─── 6. Migration : lecture admin seulement ─────────────────────────────────
