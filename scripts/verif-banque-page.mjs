@@ -109,7 +109,8 @@ test("5. filtres compte, sens, texte (sans accents, plusieurs mots), montant (va
   assert.deepEqual(filtrerMouvements(MVTS, { texte: "abonnement" }).map((m) => m.id), ["m3"], "catégorie traduite cherchable");
   assert.deepEqual(filtrerMouvements(MVTS, { texte: "fictive peage" }).map((m) => m.id), ["m5"]);
   assert.deepEqual(filtrerMouvements(MVTS, { montantMin: "100", montantMax: "1 000,00" }).map((m) => m.id), ["m1", "m4"]);
-  assert.deepEqual(filtrerMouvements(MVTS, { montantMin: "-45,99", montantMax: "45.99" }).map((m) => m.id), ["m6", "m3", "m5"]);
+  assert.deepEqual(filtrerMouvements(MVTS, { montantMin: "-45,99", montantMax: "45.99" }).map((m) => m.id), ["m3"], "signe ignoré, bornes incluses");
+  assert.deepEqual(filtrerMouvements(MVTS, { montantMax: "10" }).map((m) => m.id), ["m6", "m5"]);
   assert.deepEqual(filtrerMouvements(MVTS, { compteId: "all", sens: "all", texte: "  " }).length, MVTS.length);
   assert.equal(lireMontantSaisi("abc"), null);
   assert.equal(lireMontantSaisi("1 234,5 €"), 1234.5);

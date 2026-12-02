@@ -214,11 +214,13 @@ test("11. migration : table fermée au navigateur, policy restrictive, aucun SEC
   assert.match(lire("sql/202612_qonto_connexion_rollback.sql"), /drop table if exists public\.qonto_connexion/);
 });
 
-test("12. écran : bloc dans Réglages › Maintenance, admin seulement, aucune page ajoutée", () => {
+test("12. écran : bloc dans Réglages › Maintenance, admin seulement, aucune page Qonto ajoutée", () => {
   const admin = lire("src/Renovation/Admin.jsx");
   assert.match(admin, /import ConnexionQontoAdmin from "\.\/ConnexionQontoAdmin\.jsx";/);
   assert.match(admin, /\{isAdmin && <ConnexionQontoAdmin T=\{T\} acc=\{acc\} \/>\}/);
-  assert.doesNotMatch(lire("src/access.js"), /qonto|banque/i);
+  // La connexion n'ajoute aucune page. La page « Banque » (tâche 4, admin
+  // seulement) est vérifiée par scripts/verif-banque-page.mjs.
+  assert.doesNotMatch(lire("src/access.js"), /qonto/i);
   const ecran = sansCommentaires(lire("src/Renovation/ConnexionQontoAdmin.jsx"));
   assert.match(ecran, /qonto-connexion\/qontoConnexion\.js"/);
   assert.doesNotMatch(ecran, /\.from\(/, "aucune lecture directe de table");
