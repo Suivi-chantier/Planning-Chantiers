@@ -106,7 +106,7 @@ Découpage validé par François le 02/12/2026 (tâche 1 précisée par sa répo
 | 9 | Propositions automatiques de liaison (montant, date, fournisseur reconnu) — module pur, jamais de liaison ambiguë | en ligne | contrôles verts + tests | taux de propositions justes mesuré sur les vrais mouvements | #377 |
 | 10 | Justificatifs déjà déposés dans Qonto récupérés et rangés comme pièces du mouvement | en ligne | contrôles verts | justificatifs Qonto visibles dans l'application | #378 |
 | 11 | Facture « payée » quand elle est liée à un mouvement ; encours fournisseurs à jour pour les factures de chantier seulement (les frais généraux n'y entrent jamais, décision du 02/12) | en ligne | contrôles verts ; arrêt si un chiffre financier affiché change | encours = factures non liées | #379 |
-| 11b | Factures d'avant le 01/12/2026 : « Paiement antérieur au suivi bancaire » au lieu de « Non payée » | en cours | contrôles verts | les 15 factures existantes affichées ainsi ; encours inchangé | |
+| 11b | Factures d'avant le 01/12/2026 : « Paiement antérieur au suivi bancaire » au lieu de « Non payée » | en ligne | contrôles verts | les 15 factures existantes affichées ainsi ; encours inchangé | #380 |
 | 12 | Frais généraux réels par mois et par catégorie dans les États financiers, à côté du total saisi à la main (même module pour tout affichage) | à faire | contrôles verts | tableau mensuel sur les vraies factures | |
 
 ## Journal des décisions
@@ -449,3 +449,14 @@ Découpage validé par François le 02/12/2026 (tâche 1 précisée par sa répo
 - 24/24 verts après 2 corrections (garde de la tâche 8 resserré aux coûts
   chantier ; test trop large), fusionnée, déploiement de production en succès.
   Aucune migration ni fonction Edge.
+
+### Tâche 11b — Paiements antérieurs au suivi bancaire (en ligne le 02/12/2026, #380)
+- Pièce sans lien datée d'avant le début du suivi (réglage de la page Banque,
+  pas de date en dur) : « Paiement antérieur au suivi bancaire (01/12/2026) —
+  non vérifié », en gris ; date illisible → « Statut de paiement
+  indisponible », jamais « Non payée ».
+- Pièces réelles concernées : 142 (16 factures de chantier, 126 tickets de
+  chantier).
+- Encours identique (total 19 850,37 ; décembre 1 766,11) ; coûts chantier
+  identiques. 23/23 verts, fusionnée, déploiement de production en succès.
+- Suite : tâche 12 (frais généraux réels par mois et catégorie).
