@@ -107,7 +107,7 @@ Découpage validé par François le 02/12/2026 (tâche 1 précisée par sa répo
 | 10 | Justificatifs déjà déposés dans Qonto récupérés et rangés comme pièces du mouvement | en ligne | contrôles verts | justificatifs Qonto visibles dans l'application | #378 |
 | 11 | Facture « payée » quand elle est liée à un mouvement ; encours fournisseurs à jour pour les factures de chantier seulement (les frais généraux n'y entrent jamais, décision du 02/12) | en ligne | contrôles verts ; arrêt si un chiffre financier affiché change | encours = factures non liées | #379 |
 | 11b | Factures d'avant le 01/12/2026 : « Paiement antérieur au suivi bancaire » au lieu de « Non payée » | en ligne | contrôles verts | les 15 factures existantes affichées ainsi ; encours inchangé | #380 |
-| 12 | Frais généraux réels par mois et par catégorie dans les États financiers, à côté du total saisi à la main (même module pour tout affichage) | à faire | contrôles verts | tableau mensuel sur les vraies factures | |
+| 12 | Frais généraux réels par mois et par catégorie dans les États financiers, à côté du total saisi à la main (même module pour tout affichage) | en ligne | contrôles verts | tableau mensuel sur les vraies factures | #381 |
 
 ## Journal des décisions
 
@@ -247,6 +247,9 @@ Découpage validé par François le 02/12/2026 (tâche 1 précisée par sa répo
   la page Banque (cartes, filtre, liste, indicateurs), avec la mention
   « 3 comptes clôturés masqués » ; rien supprimé en base, synchro et
   reconnaissance des virements internes inchangées. Ajouté à la tâche 12.
+- 02/12/2026 — Tâche 12 en ligne (#381). Question ouverte pour François,
+  sans bloquer : le total mensuel des frais généraux saisi à la main est-il
+  HT ou TTC ? (l'écran le dit « non précisé » en attendant). Fin de projet.
 
 ## Comptes rendus
 
@@ -466,3 +469,62 @@ Découpage validé par François le 02/12/2026 (tâche 1 précisée par sa répo
 - Encours identique (total 19 850,37 ; décembre 1 766,11) ; coûts chantier
   identiques. 23/23 verts, fusionnée, déploiement de production en succès.
 - Suite : tâche 12 (frais généraux réels par mois et catégorie).
+
+### Tâche 12 — Frais généraux réels + comptes clôturés masqués (en ligne le 02/12/2026, #381)
+- États financiers, onglet « Frais généraux » : tableau « Frais généraux réels
+  enregistrés » par mois et catégorie (factures FG, tickets FG, frais de
+  factures fournisseurs classés FG), pièces validées seulement, HT ; pièces à
+  valider, sans HT ou sans date signalées, jamais comptées 0 ; mois vide =
+  « aucune pièce enregistrée ». Total saisi à la main affiché à côté, sans
+  calcul d'écart. Module existant `fraisGenerauxFactures.mjs` étendu ; ancien
+  bloc intégré, mêmes chiffres (9,90 / 9,90 / 15,44 € ; total 35,24 €).
+- Total saisi à la main, taux FG du chiffrage, marges : inchangés. Accès à
+  l'onglet inchangé (admin, comptable, super_admin).
+- Page Banque : 3 comptes clôturés masqués (cartes, filtre, liste,
+  indicateurs, propositions), mention visible ; classement inchangé.
+- 23/23 verts après 1 correction, fusionnée, déploiement de production en
+  succès. Aucune migration.
+
+## Synthèse finale du projet (02/12/2026)
+
+**Ce qui a changé**
+- Direction (admins) : la page « Banque » montre les comptes Qonto et le
+  compte Crédit Agricole (relié à Qonto), mis à jour toutes les 15 minutes
+  (bouton « Synchroniser maintenant »). Chaque sortie d'argent depuis le
+  01/12/2026 porte un état : à justifier, justifiée, partiellement justifiée,
+  rien à fournir (virements internes, frais bancaires automatiques ; salaires,
+  URSSAF, impôts, emprunt… proposés à confirmer), justificatif dans Qonto
+  (consultable). Une dépense se lie à ses factures et tickets, avec
+  propositions automatiques à confirmer d'un clic.
+- Toutes les factures de l'entreprise : factures de frais généraux (14
+  catégories) et tickets de caisse photographiés (chantier ou frais généraux)
+  dans Rapprochement factures (admins).
+- Factures « payées » par la banque ; l'encours fournisseurs (chantiers
+  seulement) retire ce qui est payé. Frais généraux réels par mois et
+  catégorie dans les États financiers.
+- Conducteurs et ouvriers : rien ne change (tout est réservé aux admins).
+
+**Chiffres avant / après** : coûts des 34 chantiers identiques à chaque étape ;
+encours fournisseurs identique (19 850,37 € ; 0 liaison bancaire à ce jour) ;
+1 338 mouvements importés du 01/01 au 01/12/2026, aucun doublon ; au
+02/12 : 2 dépenses de décembre à justifier (1 348,18 €).
+
+**Points en suspens**
+- À tester par François : saisie d'une facture de frais généraux, d'un
+  ticket photographié, d'une liaison ; ouverture d'un justificatif Qonto
+  (forme exacte de la réponse Qonto non confirmée).
+- Total des frais généraux saisi à la main : HT ou TTC ?
+- La date de début du suivi (01/12/2026) est modifiable par tout utilisateur
+  bureau (règle commune des réglages) ; la réserver aux admins serait un
+  changement de droits.
+- Synchronisation instantanée (webhooks Qonto) : semble demander une
+  application partenaire OAuth ; non faite.
+- Le cron de synchro réutilise le secret du cron ProGBat.
+- Encaissements clients : hors périmètre (« plus tard »).
+
+**Entrées ajoutées dans `src/Renovation/journalMaj.js`** : connexion Qonto ;
+mouvements Qonto et Crédit Agricole dans l'application ; page Banque ;
+mouvements sans facture attendue + page plus lisible ; factures hors chantier
+en frais généraux ; tickets de caisse ; lier un paiement à ses factures et
+tickets ; propositions automatiques ; justificatifs Qonto ; factures payées
+par la banque ; frais généraux réels par mois et catégorie.
