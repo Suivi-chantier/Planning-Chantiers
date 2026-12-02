@@ -166,7 +166,27 @@ const biensStock = [
 ].map(([id,adresse,ville,cp,statut,prix,trav,rend,cf,agence,inter,relance,cons,lat,lng],i)=>({ id, adresse, ville, code_postal:cp, statut, prix_vente:prix, prix_travaux:trav,
   cout_total: prix && trav ? Math.round((prix+trav)*1.08) : null, rendement_brut:rend, cashflow_estime:cf, agence, interlocuteur:inter, telephone_interlocuteur: inter ? "06 00 00 00 5"+i : "",
   date_relance:relance, conseiller_profero:cons, latitude:lat, longitude:lng, reference_interne:"B-2026-0"+(10+i), created_at: ts(-3*i-1), updated_at: ts(-i), visite_data:{} }));
+// Opportunités investisseurs (fictives). Format « à plat » : indicateurs dans donnees.
+const OPP = [
+  ["o1","OPP-2026-001","b1","locatif","en_commercialisation",{investissementGlobal:243000,rentabiliteNette:5.9,cashflowMensuel:120,honoraires:9000},"u-matthieu",3,1],
+  ["o2","OPP-2026-002","b4","locatif","reservee",{investissementGlobal:399600,rentabiliteNette:5.1,cashflowMensuel:85,honoraires:12000},"u-matthieu",5,0],
+  ["o3","OPP-2026-003","b7","division","validee",{investissementGlobal:186840,rentabiliteNette:6.8,cashflowMensuel:150,honoraires:8000},"u-tom",0,0],
+  ["o4","OPP-2026-004","b8","achat_revente","en_attente_validation",null,"u-matthieu",0,0],
+  ["o5","OPP-2026-005","b6","locatif","en_preparation",null,"u-camille",0,0],
+  ["o6","OPP-2026-006","b3","patrimonial","a_preparer",null,null,0,0],
+  ["o7","OPP-2026-007","b2","achat_revente","en_commercialisation",{investissementGlobal:180360,margePct:14.5,cashflowMensuel:null,honoraires:7000},"u-tom",2,2],
+];
+const opportunites = OPP.map(([id,ref,bien,strat,statut,d,cons,nbi,nbd],i)=>({ id, reference:ref, bien_id:bien, strategie:strat, statut, consultant_id:cons,
+  version_courante_id: d ? "v"+id : null, a_actualiser: i===1, selection:{}, created_at: ts(-20+i), updated_at: ts(-i) }));
+const enFormat1 = (x) => ({ format: 1, resultat: { investissement: { investissementGlobal: x.investissementGlobal, lignes: [{ cle: "honoraires", valeur: x.honoraires }] },
+  exploitation: { rentabiliteNette: x.rentabiliteNette != null ? x.rentabiliteNette / 100 : undefined }, achatRevente: { margePct: x.margePct != null ? x.margePct / 100 : undefined },
+  financement: { cashflowMensuel: x.cashflowMensuel } } });
+const oppVersions = OPP.filter(o=>o[5]).map(o=>({ id:"v"+o[0], opportunite_id:o[0], numero: 1, donnees: enFormat1(o[5]), validee_le: ts(-5), validee_par: o[6], preparee_par: o[6], valide_jusquau: d(25) }));
+const oppInterets = OPP.flatMap(o=>Array.from({length:o[7]},(_,k)=>({ id:o[0]+"i"+k, opportunite_id:o[0], statut:["interesse","visite","offre"][k%3], created_at: ts(-k-1), client_id:"c"+(k+1) })));
+const oppDemandes = OPP.flatMap(o=>Array.from({length:o[8]},(_,k)=>({ id:o[0]+"d"+k, opportunite_id:o[0], statut:"nouvelle", created_at: ts(-k) })));
 export const FIXTURES = {
+  invest_opportunites: opportunites, invest_opportunite_versions: oppVersions, invest_opportunite_interets: oppInterets, invest_opportunite_demandes: oppDemandes,
+  invest_opportunite_supports: [], invest_opportunite_diffusions: [], invest_opportunite_evenements: [],
   sourcing_annonces: sourcingAnnonces, sourcing_criteres: sourcingCriteres, sourcing_logs: sourcingLogs,
   invest_notes: notes, invest_dossier_evenements: evenements,
   invest_clients: CRM ? [...clients, ...clientsCrm] : clients, invest_prospects: prospects, invest_prospect_actions: prospectActions, invest_biens: BIENS ? biensStock : biens,
