@@ -107,6 +107,13 @@ on:
       - 'scripts/verif-banque-justificatif.mjs'
       - 'supabase/migrations/*_banque_commission_carte_automatique.sql'
       - 'supabase/migrations/*_banque_debut_suivi_justificatifs.sql'
+      - 'src/Renovation/facturesFraisGeneraux.mjs'
+      - 'src/Renovation/facturesFraisGeneraux.js'
+      - 'src/Renovation/facturesFraisGenerauxDonnees.js'
+      - 'src/Renovation/OngletFacturesFraisGeneraux.jsx'
+      - 'supabase/migrations/*_factures_frais_generaux.sql'
+      - 'sql/202612_factures_frais_generaux_rollback.sql'
+      - 'scripts/verif-factures-frais-generaux.mjs'
       - '.github/workflows/factures-v2.yml'
   workflow_dispatch:
 jobs:
@@ -154,4 +161,6 @@ jobs:
         run: node scripts/verif-banque-page.mjs
       - name: Banque - mouvements sans justificatif attendu, proposer jamais imposer, écriture admin seulement (module, données fictives)
         run: node scripts/verif-banque-justificatif.mjs
+      - name: Factures de frais généraux - hors chantier, jamais de coût chantier, catégorie proposée (module, données fictives)
+        run: node scripts/verif-factures-frais-generaux.mjs
       - run: npm run build
