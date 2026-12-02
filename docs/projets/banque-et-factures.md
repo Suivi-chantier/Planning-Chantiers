@@ -95,7 +95,7 @@ Découpage validé par François le 02/12/2026 (tâche 1 précisée par sa répo
 
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
-| 1 | Connexion Qonto : écran admin où François colle lui-même son identifiant et sa clé API (jamais relisibles depuis le navigateur, rangés côté serveur) ; bouton « Tester la connexion » qui liste les comptes (y compris externes) et compte les mouvements des 30 derniers jours, sans rien enregistrer | en cours | **arrêt** : droits d'accès (stockage de la clé, fonction réservée à admin) puis résultat présenté à François (Crédit Agricole lisible ou non) | nombre de comptes et de mouvements lus, comparé à ce que François voit dans Qonto | |
+| 1 | Connexion Qonto : écran admin où François colle lui-même son identifiant et sa clé API (jamais relisibles depuis le navigateur, rangés côté serveur) ; bouton « Tester la connexion » qui liste les comptes (y compris externes) et compte les mouvements des 30 derniers jours, sans rien enregistrer | en attente de François | **arrêt** : droits d'accès (stockage de la clé, fonction réservée à admin) puis résultat présenté à François (Crédit Agricole lisible ou non) | nombre de comptes et de mouvements lus, comparé à ce que François voit dans Qonto | #370 |
 | 2 | Tables `comptes_bancaires`, `transactions_bancaires` (identifiant Qonto unique, montant, date, libellé, contrepartie, catégorie Qonto, compte), policy collaborateurs | à faire | migration additive vérifiée | tables créées, policy présente | |
 | 3 | Import des mouvements : fonction serveur + passage quotidien, sans doublon, date de dernière synchronisation par compte ; reprise de l'historique depuis la date choisie par François | à faire | contrôles verts ; import réel = données venues de la banque (pas une reprise de nos données) | nombre de mouvements en base = nombre dans Qonto sur la période | |
 | 4 | Page « Banque » (admin seulement, décision du 02/12) : mouvements par compte, filtres (période, compte, état, montant), état justifié / à justifier / non requis, alerte « synchronisation interrompue » | à faire | **arrêt** : nouvelle page = droits d'accès | page ouverte sur les vrais mouvements | |
@@ -127,6 +127,29 @@ Découpage validé par François le 02/12/2026 (tâche 1 précisée par sa répo
   droits d'accès, donc sa demande de fusion attend l'accord de François avant
   fusion.
 
+- 02/12/2026 — Tâche 1 prête (#370, contrôles verts, non fusionnée). Question
+  posée à François : « Je mets en ligne la connexion Qonto (clé rangée côté
+  serveur dans une table fermée au navigateur, bloc visible et utilisable par
+  admin seulement) ? »
+
 ## Comptes rendus
 
-_(Aucun pour l'instant.)_
+### Tâche 1 — Connexion Qonto (en attente de François, #370)
+- Écran : Réglages → Outils → Maintenance, bloc « Connexion Qonto », sous
+  ProGBat. Affiché pour le rôle admin seulement ; la fonction refuse tout autre
+  rôle. Aucune nouvelle page, `src/access.js` inchangé (la page Réglages
+  s'ouvre pour admin et super_admin ; super_admin ne voit pas le bloc).
+- Migration `20261202100000_qonto_connexion` (non appliquée) : crée la seule
+  table `qonto_connexion` (1 ligne : identifiant, clé, date, auteur), sécurité
+  par ligne, policy `profero_collaborateurs_seulement`, aucune policy
+  permissive, droits du navigateur retirés. Aucun SECURITY DEFINER. Relue par
+  la session principale. Retour arrière : `sql/202612_qonto_connexion_rollback.sql`.
+  La clé est en clair dans cette table fermée (pas chiffrée).
+- Fonction `qonto-connexion` (non déployée) : actions état / enregistrer /
+  tester ; le test ne fait que lire chez Qonto et n'enregistre rien. Un compte
+  illisible s'affiche avec l'erreur de Qonto, jamais « 0 mouvement ».
+- Contrôles : tous verts (1 correction du nouveau script de vérification).
+- Incertitude : documentation Qonto inaccessible depuis la session ; lecture
+  des comptes externes codée défensivement. Le test réel tranchera.
+- Reste après accord : appliquer la migration, déployer la fonction,
+  fusionner #370, vérifier que l'application s'ouvre.
