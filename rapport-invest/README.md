@@ -95,3 +95,5 @@ Le chapitre du PDF montre les captures et le dit simplement.
 François n'a pas de remarque sur les pages 07 à 12 : la revue s'arrête là.
 Le PDF se termine par une synthèse (constats communs, changements de
 fonctionnement, questions pour Matthieu). Rapport final : `Revue_partie_Invest.pdf`.
+
+Rapport limité aux 5 pages avec propositions (décision de François) : sommaire, couverture et synthèse ne mentionnent plus les autres pages ; le chapitre Opportunités est retiré (captures conservées dans `06-opportunites/`).

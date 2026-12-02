@@ -72,8 +72,8 @@ def couverture():
         "Revue de la partie Invest",
         eyebrow="Rapport pour Matthieu",
         subtitle="Avis et propositions d'amélioration, page par page",
-        pills=["Décembre 2026", f"{len(PAGES)} pages revues"],
-        kpi=("Pages avec propositions", f"{faites - 1} / {len(PAGES)}", 100 * (faites - 1) / len(PAGES)),
+        pills=["Décembre 2026", "5 pages"],
+        kpi=("Propositions", "10", None),
     )
     body += section("Comment lire les visuels")
     body += bullets([
@@ -479,7 +479,7 @@ def sourcing():
         ("Des chiffres qui ne peuvent pas bouger",
          "« Baisses de prix » et « +45 jours » restent à 0 : sans collecte automatique, personne ne suit les annonces dans le temps."),
         ("Deux réglages toujours vides", "« Fréquence » et « Score alerte » affichent « — », même une fois saisis."),
-        ("« Opportunités » désigne deux choses", "Un onglet du Sourcing et une page entière du menu (page 06)."),
+        ("« Opportunités » désigne deux choses", "Un onglet du Sourcing et une page entière du menu."),
         ("Beaucoup de texte d'explication permanent",
          "Grand bandeau d'introduction, encadré explicatif en haut de chaque onglet, gros boutons d'onglets sur deux lignes."),
         ("L'onglet Opportunités est très étiré",
@@ -663,7 +663,7 @@ def opportunites():
 def synthese():
     body = saut()
     body += hero("Synthèse", eyebrow="Pour conclure", subtitle="Ce qui revient d'une page à l'autre",
-                 pills=["5 pages avec propositions", "7 pages sans remarque"])
+                 pills=["5 pages", "10 propositions"])
     body += section("Les constats qui reviennent")
     body += bullets([
         ("Peu de contraste entre les lignes", "Tableau de bord, CRM, Sourcing, Biens : lignes fines sans alternance de couleur sur fond crème."),
@@ -685,14 +685,11 @@ def synthese():
         ("Où un prospect doit-il être saisi ?", "Dans Prospection seulement, ou aussi dans le CRM Clients."),
         ("La collecte automatique des annonces est-elle voulue ?", "Aujourd'hui, le Sourcing produit seulement des liens de recherche à ouvrir à la main."),
     ])
-    body += section("Pages sans remarque")
-    body += callout("Opportunités est jugée réussie en l'état. Simulateur, État des lieux, Urbanisme, Finance, "
-                    "Suivi financier et Admin : pas de remarque.")
     return body
 
 
 if __name__ == "__main__":
-    corps = couverture() + tableau_de_bord() + prospection() + crm_clients() + sourcing() + biens() + opportunites() + synthese()
+    corps = couverture() + tableau_de_bord() + prospection() + crm_clients() + sourcing() + biens() + synthese()
     sortie = ICI / "Revue_partie_Invest.pdf"
     build_pdf(corps + footer("Document interne", "Profero — Invest"), str(sortie),
               title="Revue de la partie Invest")
