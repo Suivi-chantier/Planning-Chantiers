@@ -99,7 +99,7 @@ Découpage validé par François le 02/12/2026 (tâche 1 précisée par sa répo
 | 2+3 | Tables `comptes_bancaires`, `transactions_bancaires` (identifiant Qonto unique, montant, date, libellé, contrepartie, catégorie Qonto, compte), policy collaborateurs | en ligne | migrations additives vérifiées | 1 338 mouvements, 6 comptes, 0 doublon (réunie avec la 3) | #371 |
 | (3) | Import des mouvements : fonction serveur + passage toutes les 15 min (demande de François du 02/12), sans doublon, date de dernière synchronisation par compte ; reprise de l'historique depuis la date choisie par François | à faire | contrôles verts ; import réel = données venues de la banque (pas une reprise de nos données) | nombre de mouvements en base = nombre dans Qonto sur la période | |
 | 4 | Page « Banque » (admin seulement, décision du 02/12) : mouvements par compte, filtres (période, compte, état, montant), état justifié / à justifier / non requis, alerte « synchronisation interrompue » | en ligne | **arrêt** : nouvelle page = droits d'accès | page ouverte sur les vrais mouvements | #372 |
-| 5 | Mouvements « pas de justificatif attendu » : règles par contrepartie (virements internes Qonto ↔ Crédit Agricole, salaires, URSSAF, impôts…) proposées puis confirmées | en attente de François | contrôles verts + tests (module pur) | part des mouvements « à justifier » réduite aux vrais cas | #373 |
+| 5 | Mouvements « pas de justificatif attendu » : règles par contrepartie (virements internes Qonto ↔ Crédit Agricole, salaires, URSSAF, impôts…) proposées puis confirmées | en ligne | contrôles verts + tests (module pur) | part des mouvements « à justifier » réduite aux vrais cas | #373 |
 | 6 | Factures hors chantier : une facture peut être « frais généraux » avec une catégorie (loyer, assurance, téléphone, carburant, logiciel, banque…), sans BL ni chantier ; scan via la lecture existante | à faire | contrôles verts + migration additive ; aucun coût chantier ne bouge (tableau avant / après) | une facture de loyer enregistrée, 0 € sur les chantiers | |
 | 7 | Tickets de caisse : photo depuis le téléphone, lecture montant / date / commerçant, chantier ou frais généraux | à faire | contrôles verts | ticket enregistré depuis un téléphone | |
 | 8 | Liaison mouvement ↔ factures / tickets (plusieurs factures pour un paiement, plusieurs paiements pour une facture, montants liés), manuelle | à faire | contrôles verts + migration additive | mouvement passe « justifié » quand le total lié = son montant | |
@@ -257,7 +257,7 @@ Découpage validé par François le 02/12/2026 (tâche 1 précisée par sa répo
   confirmer par François (site inaccessible depuis la session).
 - Suite : tâche 5 (mouvements sans justificatif attendu).
 
-### Tâche 5 — Mouvements sans justificatif attendu + refonte visuelle (en attente de François, #373)
+### Tâche 5 — Mouvements sans justificatif attendu + refonte visuelle (en ligne le 02/12/2026, #373)
 - Migration `20261202110931_banque_justificatif_regles_decisions` appliquée
   (purement additive) : tables `banque_regles_justificatif` (20 règles
   génériques, 2 automatiques : frais inscrits par la banque) et
@@ -274,3 +274,9 @@ Découpage validé par François le 02/12/2026 (tâche 1 précisée par sa répo
 - Refonte visuelle sur le modèle d'Encours fournisseurs, BL en attente et
   États financiers : cartes de comptes, 5 indicateurs, onglets par état,
   tableau avec actions Confirmer / Refuser / « Pas de justificatif attendu ».
+- Mise en ligne : #373 fusionnée (25/25 verts), déploiement de production en
+  succès. État réel au 02/12 13 h 43 : 4 débits depuis le 01/12/2026 (2 à
+  justifier, 2 frais Qonto automatiques), le reste « avant le suivi » ;
+  synchro toutes les 15 min sans erreur sur les 6 comptes. Affichage à
+  confirmer par François.
+- Suite : tâche 6 (factures hors chantier).
