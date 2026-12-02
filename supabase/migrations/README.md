@@ -245,7 +245,7 @@ ajoutés au verrou `profero_collaborateurs_seulement`. Appliquée par
 sous 20261125114305, a été renommé pour correspondre). Essayée avant dans des
 transactions annulées. Détail : `docs/projets/fiche-securite-chantier.md`.
 
-`20261202100000_qonto_connexion.sql` — **NON appliquée** (projet « Banque
+`20261202101044_qonto_connexion.sql` — **appliquée le 02/12/2026** (projet « Banque
 connectée et toutes les factures », tâche 1) : table `qonto_connexion` (une
 ligne : identifiant et clé de l'API Qonto), fermée au navigateur (aucune
 policy permissive, droits d'anon et authenticated retirés) + policy

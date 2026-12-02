@@ -95,7 +95,7 @@ Découpage validé par François le 02/12/2026 (tâche 1 précisée par sa répo
 
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
-| 1 | Connexion Qonto : écran admin où François colle lui-même son identifiant et sa clé API (jamais relisibles depuis le navigateur, rangés côté serveur) ; bouton « Tester la connexion » qui liste les comptes (y compris externes) et compte les mouvements des 30 derniers jours, sans rien enregistrer | en attente de François | **arrêt** : droits d'accès (stockage de la clé, fonction réservée à admin) puis résultat présenté à François (Crédit Agricole lisible ou non) | nombre de comptes et de mouvements lus, comparé à ce que François voit dans Qonto | #370 |
+| 1 | Connexion Qonto : écran admin où François colle lui-même son identifiant et sa clé API (jamais relisibles depuis le navigateur, rangés côté serveur) ; bouton « Tester la connexion » qui liste les comptes (y compris externes) et compte les mouvements des 30 derniers jours, sans rien enregistrer | en ligne | **arrêt** : droits d'accès (stockage de la clé, fonction réservée à admin) puis résultat présenté à François (Crédit Agricole lisible ou non) | nombre de comptes et de mouvements lus, comparé à ce que François voit dans Qonto | #370 |
 | 2 | Tables `comptes_bancaires`, `transactions_bancaires` (identifiant Qonto unique, montant, date, libellé, contrepartie, catégorie Qonto, compte), policy collaborateurs | à faire | migration additive vérifiée | tables créées, policy présente | |
 | 3 | Import des mouvements : fonction serveur + passage quotidien, sans doublon, date de dernière synchronisation par compte ; reprise de l'historique depuis la date choisie par François | à faire | contrôles verts ; import réel = données venues de la banque (pas une reprise de nos données) | nombre de mouvements en base = nombre dans Qonto sur la période | |
 | 4 | Page « Banque » (admin seulement, décision du 02/12) : mouvements par compte, filtres (période, compte, état, montant), état justifié / à justifier / non requis, alerte « synchronisation interrompue » | à faire | **arrêt** : nouvelle page = droits d'accès | page ouverte sur les vrais mouvements | |
@@ -132,24 +132,29 @@ Découpage validé par François le 02/12/2026 (tâche 1 précisée par sa répo
   serveur dans une table fermée au navigateur, bloc visible et utilisable par
   admin seulement) ? »
 
+- 02/12/2026 — Réponse de François : « oui mets en ligne ». Migration
+  appliquée (version 20261202101044 ; fichier renommé pour correspondre),
+  fonction déployée, #370 fusionnée. Tâche 2 en attente du résultat du test
+  réel (point 1 de la description des étapes).
+
 ## Comptes rendus
 
-### Tâche 1 — Connexion Qonto (en attente de François, #370)
+### Tâche 1 — Connexion Qonto (en ligne le 02/12/2026, #370)
 - Écran : Réglages → Outils → Maintenance, bloc « Connexion Qonto », sous
   ProGBat. Affiché pour le rôle admin seulement ; la fonction refuse tout autre
   rôle. Aucune nouvelle page, `src/access.js` inchangé (la page Réglages
   s'ouvre pour admin et super_admin ; super_admin ne voit pas le bloc).
-- Migration `20261202100000_qonto_connexion` (non appliquée) : crée la seule
+- Migration `20261202101044_qonto_connexion` (appliquée le 02/12 ; vérifié : enregistrée, RLS active, seule policy = la restrictive, aucun droit pour le navigateur) : crée la seule
   table `qonto_connexion` (1 ligne : identifiant, clé, date, auteur), sécurité
   par ligne, policy `profero_collaborateurs_seulement`, aucune policy
   permissive, droits du navigateur retirés. Aucun SECURITY DEFINER. Relue par
   la session principale. Retour arrière : `sql/202612_qonto_connexion_rollback.sql`.
   La clé est en clair dans cette table fermée (pas chiffrée).
-- Fonction `qonto-connexion` (non déployée) : actions état / enregistrer /
+- Fonction `qonto-connexion` (déployée le 02/12, vérification du jeton activée) : actions état / enregistrer /
   tester ; le test ne fait que lire chez Qonto et n'enregistre rien. Un compte
   illisible s'affiche avec l'erreur de Qonto, jamais « 0 mouvement ».
 - Contrôles : tous verts (1 correction du nouveau script de vérification).
 - Incertitude : documentation Qonto inaccessible depuis la session ; lecture
   des comptes externes codée défensivement. Le test réel tranchera.
-- Reste après accord : appliquer la migration, déployer la fonction,
-  fusionner #370, vérifier que l'application s'ouvre.
+- Suite : François crée la clé dans Qonto, la colle et lance le test ; le
+  résultat (Crédit Agricole lisible ou non) décide de la tâche 2.
