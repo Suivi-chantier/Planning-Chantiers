@@ -96,8 +96,8 @@ Découpage validé par François le 02/12/2026 (tâche 1 précisée par sa répo
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
 | 1 | Connexion Qonto : écran admin où François colle lui-même son identifiant et sa clé API (jamais relisibles depuis le navigateur, rangés côté serveur) ; bouton « Tester la connexion » qui liste les comptes (y compris externes) et compte les mouvements des 30 derniers jours, sans rien enregistrer | en ligne | **arrêt** : droits d'accès (stockage de la clé, fonction réservée à admin) puis résultat présenté à François (Crédit Agricole lisible ou non) | nombre de comptes et de mouvements lus, comparé à ce que François voit dans Qonto | #370 |
-| 2+3 | Tables `comptes_bancaires`, `transactions_bancaires` (identifiant Qonto unique, montant, date, libellé, contrepartie, catégorie Qonto, compte), policy collaborateurs | en cours | migration additive vérifiée | tables créées, policy présente (réunie avec la 3) | |
-| (3) | Import des mouvements : fonction serveur + passage quotidien, sans doublon, date de dernière synchronisation par compte ; reprise de l'historique depuis la date choisie par François | à faire | contrôles verts ; import réel = données venues de la banque (pas une reprise de nos données) | nombre de mouvements en base = nombre dans Qonto sur la période | |
+| 2+3 | Tables `comptes_bancaires`, `transactions_bancaires` (identifiant Qonto unique, montant, date, libellé, contrepartie, catégorie Qonto, compte), policy collaborateurs | en ligne | migrations additives vérifiées | 1 338 mouvements, 6 comptes, 0 doublon (réunie avec la 3) | #371 |
+| (3) | Import des mouvements : fonction serveur + passage toutes les 15 min (demande de François du 02/12), sans doublon, date de dernière synchronisation par compte ; reprise de l'historique depuis la date choisie par François | à faire | contrôles verts ; import réel = données venues de la banque (pas une reprise de nos données) | nombre de mouvements en base = nombre dans Qonto sur la période | |
 | 4 | Page « Banque » (admin seulement, décision du 02/12) : mouvements par compte, filtres (période, compte, état, montant), état justifié / à justifier / non requis, alerte « synchronisation interrompue » | à faire | **arrêt** : nouvelle page = droits d'accès | page ouverte sur les vrais mouvements | |
 | 5 | Mouvements « pas de justificatif attendu » : règles par contrepartie (virements internes Qonto ↔ Crédit Agricole, salaires, URSSAF, impôts…) proposées puis confirmées | à faire | contrôles verts + tests (module pur) | part des mouvements « à justifier » réduite aux vrais cas | |
 | 6 | Factures hors chantier : une facture peut être « frais généraux » avec une catégorie (loyer, assurance, téléphone, carburant, logiciel, banque…), sans BL ni chantier ; scan via la lecture existante | à faire | contrôles verts + migration additive ; aucun coût chantier ne bouge (tableau avant / après) | une facture de loyer enregistrée, 0 € sur les chantiers | |
@@ -146,6 +146,12 @@ Découpage validé par François le 02/12/2026 (tâche 1 précisée par sa répo
   mouvements**. Le Crédit Agricole est lisible par l'API : le point critique
   est levé, le projet continue sans changement d'objectif. L'écran s'ouvre
   (confirmé par la capture).
+- 02/12/2026 — François : « Seulement 1 MAJ par nuit ? … (voir instantané) ».
+  Synchro passée à toutes les 15 minutes + bouton « Synchroniser maintenant »
+  prévu dans la page Banque (tâche 4). Le Crédit Agricole reste au rythme où
+  Qonto le récupère lui-même. Webhooks Qonto (vrai instantané) : semblent
+  exiger une application partenaire OAuth, pas la clé API — non confirmé
+  (documentation Qonto bloquée par le réseau de la session) ; non mis en place.
 - 02/12/2026 — Plan : tâches 2 (tables) et 3 (import) réunies en une seule
   demande de fusion — des tables vides seules ne prouvent rien et l'ensemble
   tient dans une session.
@@ -175,3 +181,25 @@ Découpage validé par François le 02/12/2026 (tâche 1 précisée par sa répo
   session) : à confirmer par François en ouvrant Réglages.
 - Suite : François crée la clé dans Qonto, la colle et lance le test ; le
   résultat (Crédit Agricole lisible ou non) décide de la tâche 2.
+
+### Tâches 2+3 — Mouvements bancaires importés (en ligne le 02/12/2026, #371)
+- Migrations appliquées : `20261202102230_banque_comptes_transactions`
+  (tables `comptes_bancaires`, `transactions_bancaires`, `qonto_synchro_verrou` ;
+  RLS + seule policy `profero_collaborateurs_seulement` ; aucun droit pour le
+  navigateur ; aucun SECURITY DEFINER) et `20261202103201_qonto_synchro_planifiee`
+  (planification pg_cron `*/15 * * * *` seulement). Retour arrière :
+  `sql/202612_banque_comptes_transactions_rollback.sql`.
+- Fonction `qonto-synchro` : lecture seule chez Qonto, aucune suppression,
+  premier passage depuis le 01/01/2026 puis relecture depuis la dernière
+  synchro complète − 3 jours ; verrou (un passage à la fois) ; erreur notée par
+  compte. Déclenchée par pg_cron + pg_net avec le secret du cron ProGBat
+  (réutilisé, pas de nouveau secret) ou par un admin actif.
+- Résultat réel (vérifié par la session principale) : Crédit Agricole 915,
+  Compte Courant 369, Matériaux 37, Epargne PRR 10, TVA + Cotisation 6,
+  PROFERO ENERGIE 1 → 1 338 mouvements, 0 doublon, du 01/01 au 01/12/2026.
+  Sur la fenêtre du test de François : 16 / 1 / 94 / 0 identiques. Passage
+  automatique de 10 h 45 UTC réussi, total inchangé.
+- Non importés : mouvements « en attente » chez Qonto (arrivent une fois
+  passés en banque).
+- Contrôles 27/27 verts ; déploiement de production en succès.
+- Suite : tâche 4, page « Banque » (arrêt : droits d'accès).
