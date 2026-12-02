@@ -223,7 +223,11 @@ test("12. le classement ne dépend pas de l'ordre des mouvements ; données vide
 // ─── 4. Module pur, branchements ────────────────────────────────────────────
 test("13. module pur (.mjs sans Supabase, sans horloge) + façade .js ; aucun libellé réel dans le code", () => {
   const m = sansCommentaires(lire("src/Renovation/classementMouvements.mjs"));
-  assert.doesNotMatch(m, /supabase|Date\.now|new Date\(\)|fetch\(|localStorage|import /);
+  // Seul import permis : le module pur de la liaison (tâche 8), lui-même vérifié
+  // sans Supabase ni horloge par scripts/verif-banque-liaison.mjs.
+  const imports = [...m.matchAll(/^import .* from "([^"]+)";$/gm)].map((x) => x[1]);
+  assert.deepEqual(imports, ["./banqueLiaison.mjs"]);
+  assert.doesNotMatch(m.replace(/^import .* from "\.\/banqueLiaison\.mjs";$/m, ""), /supabase|Date\.now|new Date\(\)|fetch\(|localStorage|import /);
   assert.equal(lire("src/Renovation/classementMouvements.js").trim(), 'export * from "./classementMouvements.mjs";');
   assert.doesNotMatch(m, /URSSAF|DGFIP|PRO ?BTP|CIBTP|LEROY/i, "les règles par contrepartie vivent en base, pas dans le code");
 });

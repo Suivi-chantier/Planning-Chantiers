@@ -575,7 +575,7 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
   const [form, setForm, clearForm] = useDraft("capture-cmd-form", {
     fournisseur: "", doc_type: "bl", doc_numero: "", numero_en_attente: false,
     numero_commande_fournisseur: "",
-    date_doc: "", montant_ht: "", lignes: [ligneVide()],
+    date_doc: "", montant_ht: "", montant_ttc: "", lignes: [ligneVide()],
   });
 
   // L'analyse IA ne peut pas reprendre après un reload (photos perdues) :
@@ -649,7 +649,7 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
     setForm({
       fournisseur: "", doc_type: "bl", doc_numero: "", numero_en_attente: false,
       numero_commande_fournisseur: "",
-      date_doc: "", montant_ht: "", lignes: [ligneVide()],
+      date_doc: "", montant_ht: "", montant_ttc: "", lignes: [ligneVide()],
     });
     setAlertesScan([]); setBonLivre(null); setBonsEcartes([]);
     setPhotoUrl(""); setPhotos([]); setRepartir(false);
@@ -738,6 +738,8 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
         numero_commande_fournisseur: classe.numero_commande_fournisseur,
         date_doc: p.date_doc || "",
         montant_ht: p.montant_ht != null ? String(p.montant_ht) : "",
+        // TTC imprimé (ticket : montant payé, rapproché de la banque). Jamais 0.
+        montant_ttc: p.montant_ttc != null && Number(p.montant_ttc) > 0 ? String(p.montant_ttc) : "",
         lignes,
       });
     } else {
@@ -891,6 +893,9 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
         fournisseur_nom: fournNom,
         date_doc: form.date_doc || null,
         montant_ht: toNum(form.montant_ht),
+        // Ticket seulement : TTC payé, pour la liaison au paiement de la page
+        // Banque. Le coût chantier ne le lit pas (il vient des lignes HT).
+        montant_ttc: form.doc_type === "ticket" && toNum(form.montant_ttc) > 0 ? toNum(form.montant_ttc) : null,
         photo_url: photoUrl || null,
         saisi_par: profil?.nom || profil?.email || null,
         statut_completude: estComplete ? "complete" : "a_completer",
@@ -1500,6 +1505,15 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
             <input inputMode="decimal" value={form.montant_ht} onChange={e => setForm(f => ({ ...f, montant_ht: e.target.value }))} placeholder="0.00" style={inputStyle} />
           </div>
         </div>
+        {form.doc_type === "ticket" && (
+          <div style={{ marginTop: 10 }}>
+            <label style={labelStyle}>TTC payé (€)</label>
+            <input inputMode="decimal" value={form.montant_ttc || ""} onChange={e => setForm(f => ({ ...f, montant_ttc: e.target.value }))} placeholder="illisible : laisser vide" style={inputStyle} data-saisie-ttc />
+            <div style={{ fontSize: FONT.xs.size, color: T.textSub, marginTop: 4 }}>
+              Montant payé, pour retrouver le ticket sur le relevé bancaire. Le coût du chantier reste calculé en HT sur les articles.
+            </div>
+          </div>
+        )}
         {(() => {
           const e = ecartLignesDocument(form.lignes, form.montant_ht);
           if (e.statut !== "lignes_au_dessus" && e.statut !== "lignes_en_dessous") return null;

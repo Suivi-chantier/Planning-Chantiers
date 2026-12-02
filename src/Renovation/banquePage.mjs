@@ -35,7 +35,7 @@ export const ETATS_JUSTIFICATIF = Object.freeze({
   SANS_OBJET: "sans_objet",
 });
 
-export const MENTION_LIAISON = "Liaison aux factures et tickets : prochaine étape.";
+export const MENTION_LIAISON = "« Lier » sur un débit : choisir la ou les factures et tickets payés. Propositions automatiques de liaison : prochaine étape.";
 
 const MINUTE_MS = 60_000;
 const FORMAT_DATE_HEURE = new Intl.DateTimeFormat("fr-FR", {

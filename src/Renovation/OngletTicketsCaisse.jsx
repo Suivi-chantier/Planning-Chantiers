@@ -24,6 +24,7 @@ import { libelleMoisFg } from "./OngletFacturesFraisGeneraux.jsx";
 import { FONT, RADIUS, SPACING, SEMANTIC, guessLotId, matchFournisseur, reconnaitreFournisseur } from "../constants";
 import { Icon } from "../ui";
 import { Camera, Image as ImageIcon, Loader2, Check, X, AlertTriangle, ChevronDown, ChevronLeft, Plus, Trash2, Receipt, Building2, HardHat, FileText, CheckCircle2 } from "lucide-react";
+import { MentionPaiement } from "./PaiementsBanque.jsx";
 
 const eur = (n) => (n == null || n === "" || !Number.isFinite(Number(n)) ? "—" : `${Number(n).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`);
 const dateFr = (d) => (d ? new Date(`${d}T12:00:00`).toLocaleDateString("fr-FR") : "date inconnue");
@@ -64,7 +65,7 @@ function Selecteur({ value, onChange, children, style, T }) {
 
 const Spin = () => <style>{`@keyframes spinkf{to{transform:rotate(360deg)}}.spin{animation:spinkf 1s linear infinite}`}</style>;
 
-export default function OngletTicketsCaisse({ T, acc, profil, chantiers = [], lots = [], fournisseurs = [], facturesFg = [], analyserFacture, onFgModifie }) {
+export default function OngletTicketsCaisse({ T, acc, profil, chantiers = [], lots = [], fournisseurs = [], facturesFg = [], analyserFacture, onFgModifie, paiements = null }) {
   const s = styles(T, acc);
   const [etape, setEtape] = useState("liste"); // liste | photo | lecture | revue
   const [donnees, setDonnees] = useState({ commandes: [], factures: [], erreur: "" });
@@ -451,6 +452,7 @@ export default function OngletTicketsCaisse({ T, acc, profil, chantiers = [], lo
                     <div style={{ fontSize: FONT.sm.size, color: T.textSub }}>
                       {dateFr(t.date)} · {t.nature === NATURE_CHANTIER ? (t.chantiers.map(nomChantier).join(", ") || "sans chantier") : libelleCategorieFg(t.categorie)}
                     </div>
+                    <MentionPaiement T={T} paiements={paiements} type={t.origine === "commande" ? "commande" : "facture"} id={t.sourceId} />
                   </div>
                   <div style={{ textAlign: "right", flexShrink: 0 }}>
                     <div style={{ fontWeight: 700 }}>{t.montantTtc != null ? `${eur(t.montantTtc)} TTC` : <span style={{ color: SEMANTIC.warning.color, fontWeight: 600, fontSize: FONT.sm.size }}>TTC inconnu</span>}</div>

@@ -1,0 +1,71 @@
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { FONT, SEMANTIC } from "../constants";
+import { Icon } from "../ui";
+import { Landmark } from "lucide-react";
+import { chargerLiens, chargerPieces, chargerMouvementsDesLiens } from "./banqueLiaisonDonnees";
+import { piecesDepuisDonnees, indexerLiens, mentionPaiements, clePiece, ETATS_PIECE } from "./banqueLiaison.js";
+
+// Paiement bancaire d'une pièce (projet banque-et-factures, tâche 8) : la
+// mention « Payée le 03/12/2026 (Compte courant) » ou « Non liée à un paiement
+// bancaire », affichée dans les onglets Factures de chantier, Frais généraux
+// et Tickets de caisse de « Rapprochement factures ».
+// Lecture seule. Lecture ratée (droits, réseau) : « paiement bancaire
+// illisible », jamais « non liée » — une impossibilité reste visible.
+// Même module de calcul que la page Banque (banqueLiaison.mjs).
+
+/** Charge liens, pièces et mouvements liés. Rend { charge, erreur, mention(type, id) }. */
+export function usePaiementsBanque() {
+  const [etat, setEtat] = useState({ charge: false, erreur: null, liens: [], pieces: [], mouvements: [], comptes: [] });
+  const charger = useCallback(async () => {
+    try {
+      const l = await chargerLiens();
+      if (l.erreur) { setEtat((e) => ({ ...e, charge: true, erreur: l.erreur })); return; }
+      const [p, m] = await Promise.all([chargerPieces(), chargerMouvementsDesLiens(l.liens.map((x) => x.qonto_transaction_id))]);
+      const erreur = p.erreur || m.erreur || null;
+      setEtat({ charge: true, erreur, liens: l.liens, pieces: piecesDepuisDonnees(p), mouvements: m.mouvements, comptes: m.comptes });
+    } catch (e) {
+      setEtat((x) => ({ ...x, charge: true, erreur: e?.message || String(e) }));
+    }
+  }, []);
+  useEffect(() => { charger(); }, [charger]);
+
+  const index = useMemo(() => {
+    const { parPiece } = indexerLiens(etat.liens);
+    return {
+      parPiece,
+      pieces: new Map(etat.pieces.map((p) => [p.cle, p])),
+      mouvements: new Map(etat.mouvements.map((m) => [m.qonto_transaction_id, m])),
+      noms: Object.fromEntries(etat.comptes.map((c) => [c.id, c.nom])),
+    };
+  }, [etat]);
+
+  const mention = useCallback((type, id) => {
+    if (!etat.charge || etat.erreur || !id) return null;
+    const cle = clePiece(type, id);
+    const piece = index.pieces.get(cle) || { cle, ttcCts: null };
+    return mentionPaiements(piece, index.parPiece.get(cle) || [], index.mouvements, index.noms);
+  }, [etat, index]);
+
+  return { charge: etat.charge, erreur: etat.erreur, mention, recharger: charger };
+}
+
+/** Ligne « paiement bancaire » d'une pièce. `paiements` : résultat de usePaiementsBanque. */
+export function MentionPaiement({ T, paiements, type, id }) {
+  if (!paiements || !paiements.charge) return null;
+  if (paiements.erreur) {
+    return (
+      <div data-paiement-banque="illisible" title={paiements.erreur} style={{ fontSize: FONT.xs.size, color: SEMANTIC.warning.color, marginTop: 2 }}>
+        <Icon as={Landmark} size={11} style={{ marginRight: 4, verticalAlign: -1 }} />Paiement bancaire illisible
+      </div>
+    );
+  }
+  const m = paiements.mention(type, id);
+  if (!m) return null;
+  const couleur = m.etat === ETATS_PIECE.PAYEE ? SEMANTIC.success.color
+    : m.etat === ETATS_PIECE.NON_LIEE ? T.textMuted : SEMANTIC.warning.color;
+  return (
+    <div data-paiement-banque={m.etat} style={{ fontSize: FONT.xs.size, color: couleur, marginTop: 2, lineHeight: 1.35 }}>
+      <Icon as={Landmark} size={11} style={{ marginRight: 4, verticalAlign: -1 }} />{m.texte}
+    </div>
+  );
+}

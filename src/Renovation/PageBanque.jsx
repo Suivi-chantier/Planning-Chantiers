@@ -3,10 +3,13 @@ import { FONT, RADIUS, SPACING, SEMANTIC, getBranchAccent } from "../constants";
 import { Icon, Badge } from "../ui";
 import {
   Landmark, Loader2, RefreshCw, AlertTriangle, Paperclip, CircleAlert, CircleHelp, CircleCheck, ArrowDownLeft,
-  ArrowUpRight, Check, X, Ban, Undo2, ListFilter, ChevronDown, ChevronRight, Plus, Settings2, History,
+  ArrowUpRight, Check, X, Ban, Undo2, ListFilter, ChevronDown, ChevronRight, Plus, Settings2, History, Link2,
 } from "lucide-react";
 import { chargerBanque, chargerJustificatifs, chargerDebutSuivi } from "./banqueDonnees";
 import { enregistrerDecision, annulerDecision, modifierRegle, ajouterRegle } from "./banqueJustificatifDonnees";
+import { chargerLiens, chargerPieces, ajouterLien, supprimerLien, accepterEcartLien } from "./banqueLiaisonDonnees";
+import { piecesDepuisDonnees, indexerLiens } from "./banqueLiaison.js";
+import PanneauLiaisonBanque from "./PanneauLiaisonBanque.jsx";
 import { appelerFonction } from "./ProfilNotifications";
 import {
   enteteCompte, filtrerMouvements, totauxSelection, comptesNonCouverts, libelleCategorie,
@@ -18,13 +21,15 @@ import {
   ETATS, SOURCES, LIBELLES_ETATS, LIBELLES_CRITERES, CRITERES,
 } from "./classementMouvements.js";
 
-// « Banque » (projet banque-et-factures, tâches 4 et 5) — administrateurs
+// « Banque » (projet banque-et-factures, tâches 4, 5 et 8) — administrateurs
 // seulement (décision de François du 02/12/2026). Comptes Qonto et Crédit
 // Agricole relié à Qonto, état de leur synchronisation, mouvements filtrables,
-// justificatif attendu ou non.
+// justificatif attendu ou non, liaison manuelle d'un débit à ses factures et
+// tickets (tâche 8).
 // Lecture : banqueDonnees.js ; écritures (décisions et règles SEULEMENT) :
-// banqueJustificatifDonnees.js ; règles : banquePage.mjs et
-// classementMouvements.mjs (modules purs).
+// banqueJustificatifDonnees.js ; liens débit ↔ pièces : banqueLiaisonDonnees.js
+// (jamais d'écriture sur une pièce ni un mouvement) ; règles : banquePage.mjs,
+// classementMouvements.mjs et banqueLiaison.mjs (modules purs).
 // Le bouton « Synchroniser maintenant » appelle la fonction serveur
 // qonto-synchro avec la session (elle refuse tout appelant qui n'est pas admin actif).
 // Aucun paiement, aucun virement, aucune écriture sur les mouvements.
@@ -47,11 +52,16 @@ const ASPECT_ETAT = {
   [ETATS.SANS_OBJET]: { variant: "neutral", icon: null },
   // Avant le début du suivi : gris neutre, ni « justifié » ni « rien à fournir ».
   [ETATS.AVANT_SUIVI]: { variant: "neutral", icon: History },
+  // Pièces liées (tâche 8) : justifié au centime ou écart accepté ; partiel = reste affiché.
+  [ETATS.JUSTIFIE]: { variant: "success", icon: Link2 },
+  [ETATS.PARTIEL]: { variant: "warning", icon: Link2 },
 };
 const ONGLETS_ETAT = [
   ["all", "Tous les débits"],
   [ETATS.A_JUSTIFIER, "À justifier"],
   [ETATS.A_CONFIRMER, "À confirmer"],
+  [ETATS.PARTIEL, "Partiellement justifiés"],
+  [ETATS.JUSTIFIE, "Justifiés"],
   [ETATS.NON_REQUIS, "Pas de justificatif attendu"],
   [ETATS.JUSTIFIE_QONTO, "Justifiés dans Qonto"],
   [ETATS.AVANT_SUIVI, "Avant le suivi"],
@@ -105,13 +115,21 @@ export default function PageBanque({ T, branch = "renovation" }) {
   const [saisieMotif, setSaisieMotif] = useState({ id: null, texte: "" });
   const [reglesOuvertes, setReglesOuvertes] = useState(false);
   const [nouvelleRegle, setNouvelleRegle] = useState({ critere: "texte", valeur: "", motif: "", application: "proposition" });
+  // Liaison aux pièces (tâche 8) : liens, pièces liables, débit ouvert dans le panneau.
+  const [liaison, setLiaison] = useState({ liens: [], erreur: null, charge: false });
+  const [piecesLues, setPiecesLues] = useState({ factures: [], commandes: [], erreur: null });
+  const [panneauId, setPanneauId] = useState(null);
 
   const chargerJustif = useCallback(async () => {
-    let j, s;
+    let j, s, l, p;
     try { j = await chargerJustificatifs(); } catch (e) { j = { regles: [], decisions: [], erreur: e?.message || String(e) }; }
     try { s = await chargerDebutSuivi(); } catch (e) { s = { valeur: null, erreur: e?.message || String(e) }; }
+    try { l = await chargerLiens(); } catch (e) { l = { liens: [], erreur: e?.message || String(e) }; }
+    try { p = await chargerPieces(); } catch (e) { p = { factures: [], commandes: [], erreur: e?.message || String(e) }; }
     setJustif(j);
     setSuivi({ ...s, charge: true });
+    setLiaison({ ...l, charge: true });
+    setPiecesLues(p);
   }, []);
 
   const charger = useCallback(async () => {
@@ -147,7 +165,11 @@ export default function PageBanque({ T, branch = "renovation" }) {
     mouvements: donnees?.mouvements || [], comptes: donnees?.comptes || [],
     regles: justif.erreur ? [] : justif.regles, decisions: justif.erreur ? [] : justif.decisions,
     debutSuivi: debutSuivi.date,
-  }), [donnees, justif, debutSuivi]);
+    liens: liaison.erreur ? [] : liaison.liens,
+  }), [donnees, justif, debutSuivi, liaison]);
+  const pieces = useMemo(() => piecesDepuisDonnees(piecesLues), [piecesLues]);
+  const index = useMemo(() => indexerLiens(liaison.erreur ? [] : liaison.liens), [liaison]);
+  const mouvementPanneau = panneauId ? (donnees?.mouvements || []).find((m) => m.id === panneauId) || null : null;
   const selection = useMemo(() => (donnees ? filtrerMouvements(donnees.mouvements, filtres, classements.parId) : []), [donnees, filtres, classements]);
   // Indicateurs : même sélection, tous états confondus (sinon le compteur « à justifier » disparaît quand on filtre un autre état).
   const selectionTousEtats = useMemo(() => (donnees ? filtrerMouvements(donnees.mouvements, { ...filtres, etat: "all" }, classements.parId) : []), [donnees, filtres, classements]);
@@ -187,6 +209,17 @@ export default function PageBanque({ T, branch = "renovation" }) {
     ecrire(m.id, () => enregistrerDecision(prep.ligne), succes);
   };
   const annuler = (m) => ecrire(m.id, () => annulerDecision(m.qonto_transaction_id), "Décision annulée : le classement automatique s'applique de nouveau.");
+  // Liens débit ↔ pièces : `apres` remet le panneau à zéro si l'écriture a réussi.
+  const ecrireLien = async (m, fn, succes, apres) => {
+    setAction({ enCours: m.id, message: null, ok: true });
+    let ok = true;
+    try { await fn(); setAction({ enCours: null, message: succes, ok: true }); } catch (e) {
+      ok = false;
+      setAction({ enCours: null, message: `Non enregistré : ${e?.message || "erreur inconnue"}.`, ok: false });
+    }
+    await chargerJustif();
+    if (ok && apres) apres();
+  };
 
   const page = {
     flex: 1, minHeight: 0, overflowY: "auto", background: T.bg, color: T.text,
@@ -293,7 +326,13 @@ export default function PageBanque({ T, branch = "renovation" }) {
           ? <span style={{ color: T.textMuted }}>—</span>
           : <Badge variant={asp.variant} icon={asp.icon}>{c.etat === ETATS.AVANT_SUIVI ? `avant le suivi (${debutSuiviTexte})` : LIBELLES_ETATS[c.etat]}</Badge>}
         {c.motif && <div style={{ fontSize: FONT.xs.size, color: T.textSub, maxWidth: 280, lineHeight: 1.35 }}>{c.motif}{decisionHumaine && c.etat === ETATS.NON_REQUIS ? " (décision enregistrée)" : ""}</div>}
+        {c.etat === ETATS.JUSTIFIE_QONTO && c.liaison && <div style={{ fontSize: FONT.xs.size, color: T.textSub, maxWidth: 280, lineHeight: 1.35 }}>Pièces liées : {c.liaison.texte}</div>}
         {occupe && <span style={{ fontSize: FONT.xs.size, color: T.textSub }}><Icon as={Loader2} size={12} className="spin" /> enregistrement…</span>}
+        {!occupe && m.sens === "debit" && !liaison.erreur && liaison.charge && (
+          <button data-banque-lier onClick={() => setPanneauId(m.id)} style={petitBouton(c.liaison ? null : info)}>
+            <Icon as={Link2} size={12} /> {c.liaison ? `${c.liaison.nbPieces} pièce${c.liaison.nbPieces > 1 ? "s" : ""} liée${c.liaison.nbPieces > 1 ? "s" : ""}…` : "Lier une facture / un ticket…"}
+          </button>
+        )}
         {!occupe && !justif.erreur && (
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
             {c.etat === ETATS.A_CONFIRMER && (
@@ -425,6 +464,18 @@ export default function PageBanque({ T, branch = "renovation" }) {
         </div>
       )}
 
+      {liaison.charge && liaison.erreur && (
+        <div role="alert" data-banque-liaison-erreur style={{ ...card, padding: "12px 16px", borderColor: warning.border, background: warning.bg }}>
+          <div style={{ fontWeight: 800, color: warning.color, marginBottom: 4 }}>
+            <Icon as={AlertTriangle} size={14} style={{ marginRight: 6, verticalAlign: -2 }} />
+            Liaisons aux factures et tickets illisibles.
+          </div>
+          <div style={{ fontSize: FONT.sm.size, color: T.textSub }}>
+            Aucun débit n'est donc affiché « justifié » par une pièce, même s'il a été lié : ce n'est pas vérifié. La liaison est indisponible tant que la lecture échoue. Détail : {liaison.erreur}
+          </div>
+        </div>
+      )}
+
       {suivi.charge && debutSuivi.erreur && (
         <div role="alert" data-banque-debut-suivi-erreur style={{ ...card, padding: "12px 16px", borderColor: warning.border, background: warning.bg }}>
           <div style={{ fontWeight: 800, color: warning.color, marginBottom: 4 }}>
@@ -483,14 +534,15 @@ export default function PageBanque({ T, branch = "renovation" }) {
       {/* ── Indicateurs de la période ─────────────────────────────────────── */}
       <div className="bq-kpis" data-banque-totaux style={{ display: "grid", gridTemplateColumns: "repeat(6, minmax(0, 1fr))", gap: 14, marginBottom: SPACING.lg }}>
         <KpiCard T={T} icon={CircleAlert} iconColor={warning.color} label="À justifier" highlight data={{ "data-banque-compteur-a-justifier": true }}
-          value={String(totaux.nbAJustifier)} sous={debutSuivi.date ? `${euros(ctsE(ETATS.A_JUSTIFIER))} · depuis le ${debutSuiviTexte}` : euros(ctsE(ETATS.A_JUSTIFIER))}
+          value={String(totaux.nbAJustifier)}
+          sous={`${euros(ctsE(ETATS.A_JUSTIFIER))}${debutSuivi.date ? ` · depuis le ${debutSuiviTexte}` : ""}${nbE(ETATS.PARTIEL) ? ` · + ${pluriel(nbE(ETATS.PARTIEL), "partiel")}` : ""}`}
           actif={filtres.etat === ETATS.A_JUSTIFIER} onClick={() => choisirEtat(filtres.etat === ETATS.A_JUSTIFIER ? "all" : ETATS.A_JUSTIFIER)} />
         <KpiCard T={T} icon={CircleHelp} iconColor={info.color} label="À confirmer"
           value={String(nbE(ETATS.A_CONFIRMER))} sous={euros(ctsE(ETATS.A_CONFIRMER))}
           actif={filtres.etat === ETATS.A_CONFIRMER} onClick={() => choisirEtat(filtres.etat === ETATS.A_CONFIRMER ? "all" : ETATS.A_CONFIRMER)} />
-        <KpiCard T={T} icon={CircleCheck} iconColor={success.color} label="Rien à fournir"
-          value={String(nbE(ETATS.NON_REQUIS) + nbE(ETATS.JUSTIFIE_QONTO))}
-          sous={`${nbE(ETATS.NON_REQUIS)} sans justificatif attendu · ${nbE(ETATS.JUSTIFIE_QONTO)} justifiés dans Qonto`} />
+        <KpiCard T={T} icon={CircleCheck} iconColor={success.color} label="Justifiés ou rien à fournir" data={{ "data-banque-compteur-justifies": true }}
+          value={String(nbE(ETATS.JUSTIFIE) + nbE(ETATS.NON_REQUIS) + nbE(ETATS.JUSTIFIE_QONTO))}
+          sous={`${nbE(ETATS.JUSTIFIE)} par pièce liée · ${nbE(ETATS.JUSTIFIE_QONTO)} dans Qonto · ${nbE(ETATS.NON_REQUIS)} sans justificatif attendu`} />
         <KpiCard T={T} icon={History} iconColor={T.textSub} label="Avant le suivi" data={{ "data-banque-compteur-avant-suivi": true }}
           value={String(nbE(ETATS.AVANT_SUIVI))}
           sous={debutSuivi.date ? `débits avant le ${debutSuiviTexte} · aucun justificatif exigé` : "date de début illisible"}
@@ -563,7 +615,7 @@ export default function PageBanque({ T, branch = "renovation" }) {
       <div style={{ fontSize: FONT.xs.size + 1, color: T.textMuted, marginBottom: SPACING.sm }}>
         {filtres.etat === "all" ? "Crédits sans objet (—). " : "Débits seulement. "}
         « À confirmer » : proposition d'une règle, rien n'est classé sans votre accord.
-        {debutSuivi.date ? ` Justificatifs exigés à partir du ${debutSuiviTexte} : les débits antérieurs sont « avant le suivi » (ni justifiés, ni dispensés).` : ""} {MENTION_LIAISON}
+        {debutSuivi.date ? ` Justificatifs exigés à partir du ${debutSuiviTexte} : les débits antérieurs sont « avant le suivi » (ni justifiés, ni dispensés), sauf s'ils sont liés à leurs pièces.` : ""} {MENTION_LIAISON}
       </div>
 
       {/* ── Mouvements ────────────────────────────────────────────────────── */}
@@ -617,6 +669,16 @@ export default function PageBanque({ T, branch = "renovation" }) {
       )}
 
       {panneauRegles}
+      {mouvementPanneau && (
+        <PanneauLiaisonBanque T={T} acc={acc} mouvement={mouvementPanneau} nomCompte={nomCompte[mouvementPanneau.compte_id]}
+          liensMouvement={index.parMouvement.get(mouvementPanneau.qonto_transaction_id) || []}
+          pieces={pieces} piecesErreur={piecesLues.erreur} liensParPiece={index.parPiece}
+          occupe={action.enCours === mouvementPanneau.id}
+          onFermer={() => setPanneauId(null)}
+          onLier={(ligne, apres) => ecrireLien(mouvementPanneau, () => ajouterLien(ligne), "Pièce liée au débit.", apres)}
+          onSupprimer={(l) => ecrireLien(mouvementPanneau, () => supprimerLien(l.id), "Lien supprimé : la pièce et le débit retrouvent leur état sans ce paiement.")}
+          onAccepterEcart={(l, champs, apres) => ecrireLien(mouvementPanneau, () => accepterEcartLien(l.id, champs), "Écart accepté : le débit est justifié.", apres)} />
+      )}
       {styles}
     </div>
   );
