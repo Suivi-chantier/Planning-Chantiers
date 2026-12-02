@@ -179,8 +179,19 @@ test("9. fonction : uniquement des GET vers Qonto, rien d'autre enregistré", ()
 
 test("10. fonction : la clé n'est jamais renvoyée ni journalisée", () => {
   assert.doesNotMatch(INDEX, /console\./);
-  for (const m of INDEX.matchAll(/json\(\{[\s\S]*?\}\s*(,\s*\d+)?\)/g)) {
-    assert.doesNotMatch(m[0], /cle_secrete|demande\.cle|ligne\.cle|auth\b/, `réponse suspecte : ${m[0].slice(0, 80)}`);
+  // Chaque appel json(…) est découpé en comptant les parenthèses.
+  const appels = [];
+  for (let i = INDEX.indexOf("json({"); i >= 0; i = INDEX.indexOf("json({", i + 1)) {
+    let prof = 0, j = i + 4;
+    for (; j < INDEX.length; j++) {
+      if (INDEX[j] === "(") prof++;
+      else if (INDEX[j] === ")" && --prof === 0) break;
+    }
+    appels.push(INDEX.slice(i, j + 1));
+  }
+  assert.ok(appels.length >= 8, `${appels.length} réponses trouvées`);
+  for (const a of appels) {
+    assert.doesNotMatch(a, /cle_secrete|demande\.cle|ligne\.cle|\bauth\b|secrets/, `réponse suspecte : ${a.slice(0, 80)}`);
   }
   assert.match(INDEX, /etatPublic\(await lireLigne\(\)\)/);
   assert.match(lire("supabase/config.toml"), /\[functions\.qonto-connexion\]\s*\nverify_jwt = true/);
