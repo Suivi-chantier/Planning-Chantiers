@@ -29,3 +29,12 @@ clients, biens et chiffres affichés sont inventés.
 - `maquette1-*.png` : proposition 1, « Invest épuré » (même style, corrigé).
 - `maquette2-*.png` : proposition 2, inspirée du tableau de bord Rénovation.
 - `source/` : code des maquettes (pour la future réalisation).
+
+## Rapport final (PDF)
+
+Décision de François (02/12/2026) : à la fin de la revue, un PDF à la charte
+Profero reprend toutes les pages, avec les visuels et les explications.
+
+- `Revue_partie_Invest.pdf` : version en cours (couverture + page 01).
+- `generer_rapport.py` : le script qui le produit. Ajouter un chapitre par page revue,
+  puis relancer `python3 rapport-invest/generer_rapport.py`.
