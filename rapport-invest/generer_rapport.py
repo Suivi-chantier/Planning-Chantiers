@@ -26,12 +26,12 @@ PAGES = [
     ("04", "Sourcing", "Maquettes faites"),
     ("05", "Biens", "Maquettes faites"),
     ("06", "Opportunités", "Page jugée réussie"),
-    ("07", "Simulateur", "À revoir"),
-    ("08", "État des lieux", "À revoir"),
-    ("09", "Urbanisme", "À revoir"),
-    ("10", "Finance", "À revoir"),
-    ("11", "Suivi financier", "À revoir"),
-    ("12", "Admin", "À revoir"),
+    ("07", "Simulateur", "Pas de remarque"),
+    ("08", "État des lieux", "Pas de remarque"),
+    ("09", "Urbanisme", "Pas de remarque"),
+    ("10", "Finance", "Pas de remarque"),
+    ("11", "Suivi financier", "Pas de remarque"),
+    ("12", "Admin", "Pas de remarque"),
 ]
 
 
@@ -67,13 +67,13 @@ def saut():
 
 # ── Couverture ─────────────────────────────────────────────────────────────
 def couverture():
-    faites = sum(1 for p in PAGES if p[2] != "À revoir")
+    faites = sum(1 for p in PAGES if p[2] not in ("Pas de remarque",))
     body = hero(
         "Revue de la partie Invest",
         eyebrow="Rapport pour Matthieu",
         subtitle="Avis et propositions d'amélioration, page par page",
-        pills=["Décembre 2026", f"{len(PAGES)} pages à revoir"],
-        kpi=("Pages revues", f"{faites} / {len(PAGES)}", 100 * faites / len(PAGES)),
+        pills=["Décembre 2026", f"{len(PAGES)} pages revues"],
+        kpi=("Pages avec propositions", f"{faites - 1} / {len(PAGES)}", 100 * (faites - 1) / len(PAGES)),
     )
     body += section("Objet du rapport")
     body += callout(
@@ -664,8 +664,40 @@ def opportunites():
     return body
 
 
+# ── Synthèse ───────────────────────────────────────────────────────────────
+def synthese():
+    body = saut()
+    body += hero("Synthèse", eyebrow="Pour conclure", subtitle="Ce qui revient d'une page à l'autre",
+                 pills=["5 pages avec propositions", "7 pages sans remarque"])
+    body += section("Les constats qui reviennent")
+    body += bullets([
+        ("Peu de contraste entre les lignes", "Tableau de bord, CRM, Sourcing, Biens : lignes fines sans alternance de couleur sur fond crème."),
+        ("Des écrans chargés", "Beaucoup de filtres, de boutons et de textes d'explication affichés en permanence avant le contenu."),
+        ("Des informations répétées", "Un même client, un même chiffre ou un même verdict affiché à plusieurs endroits de la même page."),
+        ("La police « machine à écrire »", "Utilisée dans les champs et certains chiffres, elle tranche avec le reste de l'écran."),
+        ("Des vues téléphone à revoir", "Plusieurs pages débordent ou écrasent leur contenu sur téléphone."),
+    ])
+    body += section("Les changements de fonctionnement proposés")
+    body += bullets([
+        ("Notifications automatiques Invest", "Retards, blocages et échéances dans la cloche et sur le téléphone, comme en Rénovation (CRM)."),
+        ("Validation des décisions en un clic", "Commentaire facultatif sauf pour abandonner (Tableau de bord)."),
+        ("Une seule frise d'étapes et une seule source pour le budget", "La fiche client lit les mêmes 11 étapes que la vue Avancement (CRM)."),
+        ("Un seul verdict par bien et un matching qui trie vraiment", "Biens."),
+        ("Relances regroupées et score expliqué", "Prospection."),
+    ])
+    body += section("Questions pour Matthieu")
+    body += bullets([
+        ("Où un prospect doit-il être saisi ?", "Dans Prospection seulement, ou aussi dans le CRM Clients."),
+        ("La collecte automatique des annonces est-elle voulue ?", "Aujourd'hui, le Sourcing produit seulement des liens de recherche à ouvrir à la main."),
+    ])
+    body += section("Pages sans remarque")
+    body += callout("Opportunités est jugée réussie en l'état. Simulateur, État des lieux, Urbanisme, Finance, "
+                    "Suivi financier et Admin : pas de remarque.")
+    return body
+
+
 if __name__ == "__main__":
-    corps = couverture() + tableau_de_bord() + prospection() + crm_clients() + sourcing() + biens() + opportunites()
+    corps = couverture() + tableau_de_bord() + prospection() + crm_clients() + sourcing() + biens() + opportunites() + synthese()
     sortie = ICI / "Revue_partie_Invest.pdf"
     build_pdf(corps + footer("Document interne", "Profero — Invest"), str(sortie),
               title="Revue de la partie Invest")

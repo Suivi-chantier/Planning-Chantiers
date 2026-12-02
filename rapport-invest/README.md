@@ -88,4 +88,10 @@ Les vues téléphone de toutes les maquettes ont été vérifiées et corrigées
 François trouve la page réussie et ne retient aucune remarque : pas de maquette.
 Le chapitre du PDF montre les captures et le dit simplement.
 
-Prochaine page : 07 Simulateur.
+
+
+## Fin de la revue (02/12/2026)
+
+François n'a pas de remarque sur les pages 07 à 12 : la revue s'arrête là.
+Le PDF se termine par une synthèse (constats communs, changements de
+fonctionnement, questions pour Matthieu). Rapport final : `Revue_partie_Invest.pdf`.
