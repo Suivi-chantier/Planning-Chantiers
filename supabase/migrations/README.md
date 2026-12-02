@@ -370,7 +370,7 @@ aucun droit anon/authenticated. Ne modifie aucune pièce ni aucun mouvement ;
 clés étrangères en ON DELETE RESTRICT. Retour arrière :
 `sql/202612_banque_liens_justificatifs_rollback.sql`.
 
-`20261202141531_banque_liens_ecriture_admin.sql` — **NON appliquée, droits
+`20261202141531_banque_liens_ecriture_admin.sql` — **appliquée le 02/12/2026 (accord de François), droits
 d'accès : accord de François requis** (même projet, tâche 8) : lecture,
 ajout, acceptation d'un écart (mise à jour limitée à `ecart_accepte`,
 `motif_ecart`, `lie_par`, `lie_le`) et suppression des liens pour les admins
