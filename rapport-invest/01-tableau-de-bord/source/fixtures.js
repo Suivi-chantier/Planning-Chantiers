@@ -69,7 +69,7 @@ const dossiers = [
 ];
 let n = 0;
 const et = (dossier_id, etape, statut, extra = {}) => ({ id: `e${++n}`, dossier_id, operation_id: null, etape, statut, updated_at: ts(-3), ...extra });
-const etapes = [
+const etapesBase = [
   et("d1", "signature", "terminee"), et("d1", "collecte", "terminee"), et("d1", "analyse", "terminee"),
   et("d1", "financement", "en_attente", { balle: "banque", balle_tiers_libelle: "Banque Exemple", prochaine_action: "Relancer la banque pour l'accord de principe", echeance: d(-3) }),
   et("d2", "signature", "terminee"),
@@ -83,6 +83,14 @@ const etapes = [
   et("d6", "signature", "terminee"),
   et("d6", "analyse", "en_cours", { balle: "profero", balle_utilisateur_id: "u-tom", updated_at: ts(-26) }),
 ];
+// Comme en base : chaque dossier a ses 11 étapes (terminées avant l'étape active, à venir après).
+const ORDRE = ["signature","collecte","documents","analyse","strategie","recherche","opportunites","financement","structuration","acquisition","suivi"];
+const etapes = dossiers.flatMap(dd => {
+  const siennes = etapesBase.filter(e => e.dossier_id === dd.id);
+  const actives = siennes.filter(e => !["terminee"].includes(e.statut)).map(e => ORDRE.indexOf(e.etape));
+  const premiere = Math.min(...actives);
+  return ORDRE.map((cle, i) => siennes.find(e => e.etape === cle) || et(dd.id, cle, i < premiere ? "terminee" : "a_venir"));
+});
 const biens = [
   { id: "b1", adresse: "12 rue Fictive", ville: "Ville-Exemple", statut: "Offre à faire", prix_vente: 185000, prix_travaux: 40000, rendement_brut: 7.8, conseiller_profero: "Matthieu", created_at: ts(-10) },
   { id: "b2", adresse: "4 avenue Démo", ville: "Bourg-Test", statut: "À analyser", prix_vente: 142000, prix_travaux: 25000, rendement_brut: 8.4, created_at: ts(-6) },
@@ -93,11 +101,31 @@ const biens = [
 ];
 const actions = [
   { id: "a1", client_id: "c3", dossier_id: "d3", etape: "collecte", action_title: "Récupérer l'avis d'imposition", responsable: "Matthieu", due_date: d(-4), status: "a_faire" },
-  { id: "a2", action_title: "Mettre à jour la grille d'honoraires", responsable: "Camille", due_date: d(6), status: "a_faire" },
-  { id: "a3", action_title: "Préparer la réunion partenaires banques", responsable: "Tom", due_date: d(-1), status: "en_cours" },
+  { id: "a2", client_id: "c4", dossier_id: "d4", etape: "recherche", action_title: "Mettre à jour la grille d'honoraires", responsable: "Camille", due_date: d(6), status: "a_faire" },
+  { id: "a3", client_id: "c2", dossier_id: "d2", etape: "acquisition", action_title: "Préparer la réunion partenaires banques", responsable: "Tom", due_date: d(-1), status: "en_cours" },
+];
+// Page CRM (?crm=1) : quelques clients de plus, des notes et un historique.
+const CRM = typeof location !== "undefined" && location.search.includes("crm=1");
+const clientsCrm = [
+  { id: "c8", prenom: "Élodie", nom: "Test-Garnier", statut: "Prospect", budget: 190000, created_at: ts(-10), conseiller: "Camille", email: "elodie@exemple.fr", telephone: "06 00 00 00 40" },
+  { id: "c9", prenom: "Bruno", nom: "Exemple-Lacroix", statut: "Terminé", budget: 260000, date_signature: d(-300), created_at: ts(-320), conseiller: "Matthieu" },
+];
+const typesMission = { d1: "accompagnement_acquisition", d2: "accompagnement_acquisition", d3: "audit_patrimonial", d4: "accompagnement_acquisition", d5: "conseil", d6: "accompagnement_acquisition" };
+dossiers.forEach((x, i) => { x.type_mission = typesMission[x.id]; x.date_ouverture = x.created_at.slice(0, 10); });
+const notes = [
+  { id: "n1", client_id: "c1", type: "appel", date: d(-2), created_at: ts(-2), contenu: "Appel à la banque : dossier complet, réponse attendue sous 48 h.", auteur: "Matthieu" },
+  { id: "n2", client_id: "c1", type: "rdv", date: d(-12), created_at: ts(-12), contenu: "RDV signature du mandat de recherche.", auteur: "Matthieu" },
+  { id: "n3", client_id: "c1", type: "email", date: d(-20), created_at: ts(-20), contenu: "Envoi de la sélection de 3 biens.", auteur: "Matthieu" },
+  { id: "n4", client_id: "c3", type: "appel", date: d(-9), created_at: ts(-9), contenu: "Relance pour l'avis d'imposition.", auteur: "Matthieu" },
+];
+const evenements = [
+  { id: "v1", client_id: "c1", dossier_id: "d1", ordre: 3, survenu_le: ts(-3), type: "etape", resume: "Financement : balle à la Banque Exemple", auteur_libelle: "Matthieu" },
+  { id: "v2", client_id: "c1", dossier_id: "d1", ordre: 2, survenu_le: ts(-15), type: "etape", resume: "Analyse terminée", auteur_libelle: "Matthieu" },
+  { id: "v3", client_id: "c1", dossier_id: "d1", ordre: 1, survenu_le: ts(-60), type: "creation", resume: "Dossier ouvert", auteur_libelle: "Matthieu" },
 ];
 export const FIXTURES = {
-  invest_clients: clients, invest_prospects: prospects, invest_prospect_actions: prospectActions, invest_biens: biens,
+  invest_notes: notes, invest_dossier_evenements: evenements,
+  invest_clients: CRM ? [...clients, ...clientsCrm] : clients, invest_prospects: prospects, invest_prospect_actions: prospectActions, invest_biens: biens,
   invest_dossiers: dossiers, invest_dossier_etapes: etapes, utilisateurs: U,
   invest_mission_actions: actions, invest_propositions: [], invest_planning: [],
   invest_action_notifications: [], invest_suivi_financier: [],
