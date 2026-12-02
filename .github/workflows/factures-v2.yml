@@ -105,6 +105,8 @@ on:
       - 'sql/202612_banque_justificatif_regles_decisions_rollback.sql'
       - 'sql/202612_banque_justificatif_ecriture_admin_rollback.sql'
       - 'scripts/verif-banque-justificatif.mjs'
+      - 'supabase/migrations/*_banque_commission_carte_automatique.sql'
+      - 'supabase/migrations/*_banque_debut_suivi_justificatifs.sql'
       - '.github/workflows/factures-v2.yml'
   workflow_dispatch:
 jobs:

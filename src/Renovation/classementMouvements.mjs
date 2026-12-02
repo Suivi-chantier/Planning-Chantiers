@@ -14,12 +14,21 @@
 //   a_confirmer    : une règle PROPOSE « pas de justificatif attendu » ; un
 //                    humain confirme ou refuse (proposer, jamais imposer) ;
 //   a_justifier    : débit qui attend sa facture ou son ticket ;
-//   sans_objet     : crédit (encaissement) — hors périmètre du justificatif.
+//   sans_objet     : crédit (encaissement) — hors périmètre du justificatif ;
+//   avant_suivi    : débit antérieur au début du suivi des justificatifs
+//                    (décision de François du 02/12/2026 : justificatifs
+//                    exigés à partir du 01/12/2026). Ni « justifié » ni
+//                    « rien à fournir » : simplement hors suivi, et affiché
+//                    comme tel. La date vient de planning_config
+//                    (clé banque_debut_suivi_justificatifs), en paramètre.
 //
 // Ordre de décision (le premier qui s'applique l'emporte) :
 //   1. crédit → sans_objet ;
 //   2. justificatif dans Qonto → justifie_qonto ;
 //   3. décision humaine (non requis avec motif, ou proposition refusée) ;
+//   3 bis. date (jour de Paris) antérieure au début du suivi → avant_suivi
+//      (un justificatif Qonto ou une décision explicite sur un mouvement
+//      ancien restent affichés tels quels ; date inconnue → suite normale) ;
 //   4. contrepartie = IBAN d'un de nos comptes → non_requis (virement interne
 //      PROUVÉ, sans confirmation) ;
 //   5. paire prouvée : un seul crédit du même montant sur un autre de nos
@@ -43,6 +52,7 @@ export const ETATS = Object.freeze({
   JUSTIFIE_QONTO: "justifie_qonto",
   A_CONFIRMER: "a_confirmer",
   SANS_OBJET: "sans_objet",
+  AVANT_SUIVI: "avant_suivi",
 });
 
 export const SOURCES = Object.freeze({
@@ -53,6 +63,7 @@ export const SOURCES = Object.freeze({
   PAIRE_IBAN: "paire_iban",
   REGLE: "regle",
   PAIRE: "paire",
+  AVANT_SUIVI: "avant_suivi",
   AUCUNE: "aucune",
 });
 
@@ -62,7 +73,32 @@ export const LIBELLES_ETATS = Object.freeze({
   justifie_qonto: "justificatif dans Qonto",
   a_confirmer: "à confirmer",
   sans_objet: "—",
+  avant_suivi: "avant le suivi",
 });
+
+/** Clé planning_config de la date de début du suivi des justificatifs. */
+export const CLE_DEBUT_SUIVI = "banque_debut_suivi_justificatifs";
+
+/**
+ * Lit la date de début du suivi (valeur jsonb de planning_config : "AAAA-MM-JJ"
+ * ou { date: "AAAA-MM-JJ" }).
+ * @returns {{ date: string|null, erreur: string|null }} — date absente ou
+ *   illisible : `erreur` renseignée (la page l'affiche), `date` null.
+ */
+export function lireDebutSuivi(valeur) {
+  const v = valeur && typeof valeur === "object" ? valeur.date : valeur;
+  const s = typeof v === "string" ? v.trim() : "";
+  if (!s) return { date: null, erreur: "date de début du suivi des justificatifs non réglée" };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || !Number.isFinite(Date.parse(`${s}T00:00:00Z`))) {
+    return { date: null, erreur: `date de début du suivi illisible (« ${s} »)` };
+  }
+  return { date: s, erreur: null };
+}
+
+/** « 01/12/2026 » à partir de « 2026-12-01 » (null → « date inconnue »). */
+export function dateSuiviLisible(jour) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(String(jour || "")) ? `${jour.slice(8, 10)}/${jour.slice(5, 7)}/${jour.slice(0, 4)}` : "date inconnue";
+}
 
 export const CRITERES = Object.freeze(["type_operation", "categorie_qonto", "texte", "expression"]);
 export const LIBELLES_CRITERES = Object.freeze({
@@ -99,6 +135,12 @@ const montantCts = (m) => {
 const tempsMouvement = (m) => {
   const t = Date.parse(String(m?.settled_at || m?.emitted_at || ""));
   return Number.isFinite(t) ? t : NaN;
+};
+const FORMAT_JOUR_PARIS = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" });
+/** Jour (AAAA-MM-JJ, heure de Paris) du mouvement, ou null si date inconnue. */
+const jourMouvement = (m) => {
+  const t = tempsMouvement(m);
+  return Number.isFinite(t) ? FORMAT_JOUR_PARIS.format(new Date(t)) : null;
 };
 const aJustificatifQonto = (m) => Array.isArray(m?.attachment_ids) && m.attachment_ids.length > 0;
 const cleDecision = (m) => m?.qonto_transaction_id || null;
@@ -159,11 +201,14 @@ export function regleCorrespond(regle, m) {
 
 /**
  * Contexte de classement, à calculer une fois pour toute la liste.
- * @param {{ mouvements, comptes, regles, decisions }} p
- *   comptes   : [{ id, nom, iban }] — les comptes de l'entreprise
- *   decisions : [{ qonto_transaction_id, decision, motif, proposition }]
+ * @param {{ mouvements, comptes, regles, decisions, debutSuivi }} p
+ *   comptes    : [{ id, nom, iban }] — les comptes de l'entreprise
+ *   decisions  : [{ qonto_transaction_id, decision, motif, proposition }]
+ *   debutSuivi : "AAAA-MM-JJ" (premier jour où un justificatif est exigé) ;
+ *                null ou illisible → aucun débit n'est « avant le suivi »
+ *                (la page signale alors que la date n'est pas lisible).
  */
-export function preparerContexte({ mouvements = [], comptes = [], regles = [], decisions = [] } = {}) {
+export function preparerContexte({ mouvements = [], comptes = [], regles = [], decisions = [], debutSuivi = null } = {}) {
   const ibanVersCompte = new Map();
   const compteParId = new Map();
   for (const c of Array.isArray(comptes) ? comptes : []) {
@@ -228,7 +273,8 @@ export function preparerContexte({ mouvements = [], comptes = [], regles = [], d
     if (p.length === 1 && prouvesInverses.get(p[0].id) === 1) pairesProuvees.set(id, p[0]);
     else pairesAmbigues.set(id, p);
   }
-  return { ibanVersCompte, compteParId, decisionsParCle, regles: reglesPretes, reglesIgnorees: ignorees, paires, pairesProuvees, pairesAmbigues };
+  const suivi = lireDebutSuivi(debutSuivi).date;
+  return { debutSuivi: suivi, ibanVersCompte, compteParId, decisionsParCle, regles: reglesPretes, reglesIgnorees: ignorees, paires, pairesProuvees, pairesAmbigues };
 }
 
 const dateCourte = (m) => {
@@ -255,6 +301,19 @@ export function classerMouvement(m, ctx) {
   // Une proposition refusée par un humain ne revient pas, quelle que soit la règle.
   if (d?.decision === ETATS.A_JUSTIFIER) {
     return { etat: ETATS.A_JUSTIFIER, motif: `Proposition refusée${d.motif ? ` : ${d.motif}` : ""}`, source: SOURCES.DECISION };
+  }
+
+  // Avant le début du suivi : aucun justificatif n'est exigé, sans pour autant
+  // être « justifié » ni « rien à fournir ». Date inconnue : suite normale.
+  if (ctx?.debutSuivi) {
+    const jour = jourMouvement(m);
+    if (jour && jour < ctx.debutSuivi) {
+      return {
+        etat: ETATS.AVANT_SUIVI,
+        motif: `Antérieur au début du suivi des justificatifs (${dateSuiviLisible(ctx.debutSuivi)})`,
+        source: SOURCES.AVANT_SUIVI,
+      };
+    }
   }
 
   const iban = ibanContrepartie(m);
@@ -305,8 +364,8 @@ export function classerMouvement(m, ctx) {
  * Classe toute une liste.
  * @returns {{ parId: Map<id, classement>, reglesIgnorees }}
  */
-export function classerMouvements({ mouvements = [], comptes = [], regles = [], decisions = [] } = {}) {
-  const ctx = preparerContexte({ mouvements, comptes, regles, decisions });
+export function classerMouvements({ mouvements = [], comptes = [], regles = [], decisions = [], debutSuivi = null } = {}) {
+  const ctx = preparerContexte({ mouvements, comptes, regles, decisions, debutSuivi });
   const parId = new Map();
   for (const m of Array.isArray(mouvements) ? mouvements : []) parId.set(m.id, classerMouvement(m, ctx));
   return { parId, reglesIgnorees: ctx.reglesIgnorees };
@@ -318,7 +377,7 @@ export function classerMouvements({ mouvements = [], comptes = [], regles = [], 
  */
 export function compterEtats(mouvements, parId) {
   const vide = () => ({ nb: 0, cts: 0 });
-  const r = { a_justifier: vide(), non_requis: vide(), justifie_qonto: vide(), a_confirmer: vide(), nonRequisParMotif: {} };
+  const r = { a_justifier: vide(), non_requis: vide(), justifie_qonto: vide(), a_confirmer: vide(), avant_suivi: vide(), nonRequisParMotif: {} };
   for (const m of Array.isArray(mouvements) ? mouvements : []) {
     if (m?.sens !== "debit") continue;
     const c = parId?.get(m.id);

@@ -3,9 +3,9 @@ import { FONT, RADIUS, SPACING, SEMANTIC, getBranchAccent } from "../constants";
 import { Icon, Badge } from "../ui";
 import {
   Landmark, Loader2, RefreshCw, AlertTriangle, Paperclip, CircleAlert, CircleHelp, CircleCheck, ArrowDownLeft,
-  ArrowUpRight, Check, X, Ban, Undo2, ListFilter, ChevronDown, ChevronRight, Plus, Settings2,
+  ArrowUpRight, Check, X, Ban, Undo2, ListFilter, ChevronDown, ChevronRight, Plus, Settings2, History,
 } from "lucide-react";
-import { chargerBanque, chargerJustificatifs } from "./banqueDonnees";
+import { chargerBanque, chargerJustificatifs, chargerDebutSuivi } from "./banqueDonnees";
 import { enregistrerDecision, annulerDecision, modifierRegle, ajouterRegle } from "./banqueJustificatifDonnees";
 import { appelerFonction } from "./ProfilNotifications";
 import {
@@ -14,7 +14,8 @@ import {
   ETATS_SYNCHRO, MENTION_LIAISON, TAILLE_PAGE,
 } from "./banquePage.js";
 import {
-  classerMouvements, decisionAEnregistrer, regleAEnregistrer, ETATS, SOURCES, LIBELLES_ETATS, LIBELLES_CRITERES, CRITERES,
+  classerMouvements, decisionAEnregistrer, regleAEnregistrer, lireDebutSuivi, dateSuiviLisible,
+  ETATS, SOURCES, LIBELLES_ETATS, LIBELLES_CRITERES, CRITERES,
 } from "./classementMouvements.js";
 
 // « Banque » (projet banque-et-factures, tâches 4 et 5) — administrateurs
@@ -44,6 +45,8 @@ const ASPECT_ETAT = {
   [ETATS.NON_REQUIS]: { variant: "success", icon: Ban },
   [ETATS.JUSTIFIE_QONTO]: { variant: "success", icon: Paperclip },
   [ETATS.SANS_OBJET]: { variant: "neutral", icon: null },
+  // Avant le début du suivi : gris neutre, ni « justifié » ni « rien à fournir ».
+  [ETATS.AVANT_SUIVI]: { variant: "neutral", icon: History },
 };
 const ONGLETS_ETAT = [
   ["all", "Tous les débits"],
@@ -51,6 +54,7 @@ const ONGLETS_ETAT = [
   [ETATS.A_CONFIRMER, "À confirmer"],
   [ETATS.NON_REQUIS, "Pas de justificatif attendu"],
   [ETATS.JUSTIFIE_QONTO, "Justifiés dans Qonto"],
+  [ETATS.AVANT_SUIVI, "Avant le suivi"],
 ];
 
 // Carte indicateur : même dessin que KpiCard des États financiers.
@@ -89,6 +93,7 @@ export default function PageBanque({ T, branch = "renovation" }) {
   const [donnees, setDonnees] = useState(null);
   const [erreur, setErreur] = useState(null);
   const [justif, setJustif] = useState({ regles: [], decisions: [], erreur: null });
+  const [suivi, setSuivi] = useState({ valeur: null, erreur: null, charge: false });
   const [essai, setEssai] = useState(0);
   const [maintenant, setMaintenant] = useState(() => new Date().toISOString());
   const aujourdhui = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
@@ -102,9 +107,11 @@ export default function PageBanque({ T, branch = "renovation" }) {
   const [nouvelleRegle, setNouvelleRegle] = useState({ critere: "texte", valeur: "", motif: "", application: "proposition" });
 
   const chargerJustif = useCallback(async () => {
-    let j;
+    let j, s;
     try { j = await chargerJustificatifs(); } catch (e) { j = { regles: [], decisions: [], erreur: e?.message || String(e) }; }
+    try { s = await chargerDebutSuivi(); } catch (e) { s = { valeur: null, erreur: e?.message || String(e) }; }
     setJustif(j);
+    setSuivi({ ...s, charge: true });
   }, []);
 
   const charger = useCallback(async () => {
@@ -129,10 +136,18 @@ export default function PageBanque({ T, branch = "renovation" }) {
   const nomCompte = useMemo(() => Object.fromEntries((donnees?.comptes || []).map((c) => [c.id, c.nom])), [donnees]);
   // Classement sur TOUS les mouvements (les paires de virements internes se
   // cherchent hors de la période filtrée).
+  // Début du suivi des justificatifs (planning_config) : illisible → aucun
+  // débit n'est « avant le suivi », et un bandeau le dit.
+  const debutSuivi = useMemo(() => {
+    if (suivi.erreur) return { date: null, erreur: `lecture impossible (${suivi.erreur})` };
+    return lireDebutSuivi(suivi.valeur);
+  }, [suivi]);
+  const debutSuiviTexte = dateSuiviLisible(debutSuivi.date);
   const classements = useMemo(() => classerMouvements({
     mouvements: donnees?.mouvements || [], comptes: donnees?.comptes || [],
     regles: justif.erreur ? [] : justif.regles, decisions: justif.erreur ? [] : justif.decisions,
-  }), [donnees, justif]);
+    debutSuivi: debutSuivi.date,
+  }), [donnees, justif, debutSuivi]);
   const selection = useMemo(() => (donnees ? filtrerMouvements(donnees.mouvements, filtres, classements.parId) : []), [donnees, filtres, classements]);
   // Indicateurs : même sélection, tous états confondus (sinon le compteur « à justifier » disparaît quand on filtre un autre état).
   const selectionTousEtats = useMemo(() => (donnees ? filtrerMouvements(donnees.mouvements, { ...filtres, etat: "all" }, classements.parId) : []), [donnees, filtres, classements]);
@@ -276,7 +291,7 @@ export default function PageBanque({ T, branch = "renovation" }) {
       <div style={{ display: "flex", flexDirection: "column", gap: 4, alignItems: "flex-start", minWidth: 190 }}>
         {c.etat === ETATS.SANS_OBJET
           ? <span style={{ color: T.textMuted }}>—</span>
-          : <Badge variant={asp.variant} icon={asp.icon}>{LIBELLES_ETATS[c.etat]}</Badge>}
+          : <Badge variant={asp.variant} icon={asp.icon}>{c.etat === ETATS.AVANT_SUIVI ? `avant le suivi (${debutSuiviTexte})` : LIBELLES_ETATS[c.etat]}</Badge>}
         {c.motif && <div style={{ fontSize: FONT.xs.size, color: T.textSub, maxWidth: 280, lineHeight: 1.35 }}>{c.motif}{decisionHumaine && c.etat === ETATS.NON_REQUIS ? " (décision enregistrée)" : ""}</div>}
         {occupe && <span style={{ fontSize: FONT.xs.size, color: T.textSub }}><Icon as={Loader2} size={12} className="spin" /> enregistrement…</span>}
         {!occupe && !justif.erreur && (
@@ -410,6 +425,18 @@ export default function PageBanque({ T, branch = "renovation" }) {
         </div>
       )}
 
+      {suivi.charge && debutSuivi.erreur && (
+        <div role="alert" data-banque-debut-suivi-erreur style={{ ...card, padding: "12px 16px", borderColor: warning.border, background: warning.bg }}>
+          <div style={{ fontWeight: 800, color: warning.color, marginBottom: 4 }}>
+            <Icon as={AlertTriangle} size={14} style={{ marginRight: 6, verticalAlign: -2 }} />
+            Date de début du suivi des justificatifs illisible.
+          </div>
+          <div style={{ fontSize: FONT.sm.size, color: T.textSub }}>
+            Tous les débits sont donc comptés comme s'ils étaient suivis, y compris les plus anciens. Détail : {debutSuivi.erreur}
+          </div>
+        </div>
+      )}
+
       {/* ── Comptes ───────────────────────────────────────────────────────── */}
       {comptes.length === 0 ? (
         <div role="alert" data-banque-aucun-compte style={{ ...card, padding: "16px 18px", borderColor: warning.border }}>
@@ -454,9 +481,9 @@ export default function PageBanque({ T, branch = "renovation" }) {
       )}
 
       {/* ── Indicateurs de la période ─────────────────────────────────────── */}
-      <div className="bq-kpis" data-banque-totaux style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: 14, marginBottom: SPACING.lg }}>
+      <div className="bq-kpis" data-banque-totaux style={{ display: "grid", gridTemplateColumns: "repeat(6, minmax(0, 1fr))", gap: 14, marginBottom: SPACING.lg }}>
         <KpiCard T={T} icon={CircleAlert} iconColor={warning.color} label="À justifier" highlight data={{ "data-banque-compteur-a-justifier": true }}
-          value={String(totaux.nbAJustifier)} sous={euros(ctsE(ETATS.A_JUSTIFIER))}
+          value={String(totaux.nbAJustifier)} sous={debutSuivi.date ? `${euros(ctsE(ETATS.A_JUSTIFIER))} · depuis le ${debutSuiviTexte}` : euros(ctsE(ETATS.A_JUSTIFIER))}
           actif={filtres.etat === ETATS.A_JUSTIFIER} onClick={() => choisirEtat(filtres.etat === ETATS.A_JUSTIFIER ? "all" : ETATS.A_JUSTIFIER)} />
         <KpiCard T={T} icon={CircleHelp} iconColor={info.color} label="À confirmer"
           value={String(nbE(ETATS.A_CONFIRMER))} sous={euros(ctsE(ETATS.A_CONFIRMER))}
@@ -464,6 +491,10 @@ export default function PageBanque({ T, branch = "renovation" }) {
         <KpiCard T={T} icon={CircleCheck} iconColor={success.color} label="Rien à fournir"
           value={String(nbE(ETATS.NON_REQUIS) + nbE(ETATS.JUSTIFIE_QONTO))}
           sous={`${nbE(ETATS.NON_REQUIS)} sans justificatif attendu · ${nbE(ETATS.JUSTIFIE_QONTO)} justifiés dans Qonto`} />
+        <KpiCard T={T} icon={History} iconColor={T.textSub} label="Avant le suivi" data={{ "data-banque-compteur-avant-suivi": true }}
+          value={String(nbE(ETATS.AVANT_SUIVI))}
+          sous={debutSuivi.date ? `débits avant le ${debutSuiviTexte} · aucun justificatif exigé` : "date de début illisible"}
+          actif={filtres.etat === ETATS.AVANT_SUIVI} onClick={() => choisirEtat(filtres.etat === ETATS.AVANT_SUIVI ? "all" : ETATS.AVANT_SUIVI)} />
         <KpiCard T={T} icon={ArrowDownLeft} iconColor={success.color} label="Entrées" value={`+ ${euros(totaux.creditsCts)}`} sous={pluriel(totaux.nbCredits, "crédit")} />
         <KpiCard T={T} icon={ArrowUpRight} iconColor={danger.color} label="Sorties" value={`− ${euros(totaux.debitsCts)}`}
           sous={`${pluriel(totaux.nbDebits, "débit")} · solde ${totaux.soldeCts < 0 ? "− " : "+ "}${euros(Math.abs(totaux.soldeCts))}`} />
@@ -531,7 +562,8 @@ export default function PageBanque({ T, branch = "renovation" }) {
       </div>
       <div style={{ fontSize: FONT.xs.size + 1, color: T.textMuted, marginBottom: SPACING.sm }}>
         {filtres.etat === "all" ? "Crédits sans objet (—). " : "Débits seulement. "}
-        « À confirmer » : proposition d'une règle, rien n'est classé sans votre accord. {MENTION_LIAISON}
+        « À confirmer » : proposition d'une règle, rien n'est classé sans votre accord.
+        {debutSuivi.date ? ` Justificatifs exigés à partir du ${debutSuiviTexte} : les débits antérieurs sont « avant le suivi » (ni justifiés, ni dispensés).` : ""} {MENTION_LIAISON}
       </div>
 
       {/* ── Mouvements ────────────────────────────────────────────────────── */}

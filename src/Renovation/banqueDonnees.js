@@ -65,3 +65,17 @@ export async function chargerJustificatifs() {
   }
   return { regles: r.data || [], decisions: [], erreur: `plus de ${TRANCHE * TRANCHES_MAX} décisions : lecture arrêtée` };
 }
+
+/**
+ * Date de début du suivi des justificatifs (planning_config, clé
+ * banque_debut_suivi_justificatifs ; décision de François du 02/12/2026 :
+ * justificatifs exigés à partir du 01/12/2026).
+ * Rend { valeur, erreur } : valeur brute (lue par lireDebutSuivi de
+ * classementMouvements.mjs). Lecture ratée : `erreur` renseignée, la page le
+ * dit au lieu de compter en silence tous les débits « à justifier ».
+ */
+export async function chargerDebutSuivi() {
+  const { data, error } = await supabase.from("planning_config").select("value").eq("key", "banque_debut_suivi_justificatifs").maybeSingle();
+  if (error) return { valeur: null, erreur: error.message || String(error) };
+  return { valeur: data?.value ?? null, erreur: null };
+}

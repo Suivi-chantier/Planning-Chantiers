@@ -10,6 +10,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import {
   classerMouvements, classerMouvement, preparerContexte, preparerRegles, regleCorrespond, compterEtats,
   decisionAEnregistrer, regleAEnregistrer, ibanContrepartie, normaliserTexte, ETATS, SOURCES, LIBELLES_ETATS,
+  lireDebutSuivi, dateSuiviLisible, CLE_DEBUT_SUIVI,
 } from "../src/Renovation/classementMouvements.mjs";
 import { filtrerMouvements, totauxSelection } from "../src/Renovation/banquePage.mjs";
 
@@ -286,6 +287,95 @@ test("17. branché dans le workflow factures-v2 ; Journal des MAJ", () => {
     assert.ok(wf.includes(`'${f}'`), f);
   }
   assert.match(lire("src/Renovation/journalMaj.js"), /sortent de « à justifier »/);
+});
+
+// ─── 6. Début du suivi des justificatifs (décision de François du 02/12/2026) ─
+const classerSuivi = (debutSuivi, decisions = DECISIONS, mouvements = MVTS) =>
+  classerMouvements({ mouvements, comptes: COMPTES, regles: REGLES, decisions, debutSuivi }).parId;
+
+test("18. avant le début du suivi → « avant le suivi » ; Qonto, décisions et crédits restent tels quels ; après : inchangé", () => {
+  const sans = classer();
+  const p = classerSuivi("2026-03-10");
+  assert.deepEqual(p.get("carte"), { etat: ETATS.AVANT_SUIVI, motif: "Antérieur au début du suivi des justificatifs (10/03/2026)", source: SOURCES.AVANT_SUIVI });
+  assert.equal(etat(p, "frais"), ETATS.AVANT_SUIVI, "règle automatique : vient après la date");
+  assert.equal(etat(p, "vir-iban"), ETATS.AVANT_SUIVI, "IBAN reconnu : vient après la date");
+  assert.equal(etat(p, "ext-deb"), ETATS.AVANT_SUIVI);
+  assert.equal(etat(p, "pj"), ETATS.JUSTIFIE_QONTO, "un justificatif Qonto ancien reste affiché");
+  assert.equal(etat(p, "credit"), ETATS.SANS_OBJET);
+  // À partir du jour du début (inclus) : classement inchangé.
+  for (const id of ["pair-deb", "pret", "coinc-carte", "amb-1", "amb-2", "impot", "urssaf", "salaire"]) assert.deepEqual(p.get(id), sans.get(id), id);
+  // Décision explicite sur un mouvement ancien : affichée telle quelle.
+  const dec = classerSuivi("2026-03-10", [{ qonto_transaction_id: "q-carte", decision: "non_requis", motif: "Remboursement fictif" },
+    { qonto_transaction_id: "q-frais", decision: "a_justifier", motif: "à voir" }]);
+  assert.equal(dec.get("carte").source, SOURCES.DECISION);
+  assert.equal(etat(dec, "carte"), ETATS.NON_REQUIS);
+  assert.equal(etat(dec, "frais"), ETATS.A_JUSTIFIER);
+  assert.equal(LIBELLES_ETATS.avant_suivi, "avant le suivi");
+});
+
+test("19. date du suivi : jour de Paris, date inconnue → suite normale, réglage absent ou illisible → aucun « avant le suivi »", () => {
+  const minuitParis = [M({ id: "n", compte_id: "A", montant: -5, settled_at: "2026-11-30T23:30:00Z" }), M({ id: "v", compte_id: "A", montant: -5, settled_at: "2026-11-30T22:30:00Z" }),
+    M({ id: "x", compte_id: "A", montant: -5, settled_at: null, emitted_at: null })];
+  const p = classerSuivi("2026-12-01", DECISIONS, minuitParis);
+  assert.equal(etat(p, "n"), ETATS.A_JUSTIFIER, "00 h 30 à Paris le 01/12 : suivi");
+  assert.equal(etat(p, "v"), ETATS.AVANT_SUIVI, "23 h 30 à Paris le 30/11 : avant le suivi");
+  assert.equal(etat(p, "x"), ETATS.A_JUSTIFIER, "date inconnue : jamais classée « avant le suivi » en silence");
+  for (const v of [null, "", "01/12/2026", "2026-13-45x", 42]) {
+    assert.ok(![...classerSuivi(v).values()].some((c) => c.etat === ETATS.AVANT_SUIVI), String(v));
+  }
+  assert.deepEqual(lireDebutSuivi("2026-12-01"), { date: "2026-12-01", erreur: null });
+  assert.deepEqual(lireDebutSuivi({ date: "2026-12-01" }), { date: "2026-12-01", erreur: null });
+  assert.match(lireDebutSuivi(null).erreur, /non réglée/);
+  assert.match(lireDebutSuivi("01/12/2026").erreur, /illisible/);
+  assert.equal(dateSuiviLisible("2026-12-01"), "01/12/2026");
+  assert.equal(dateSuiviLisible(null), "date inconnue");
+  assert.equal(CLE_DEBUT_SUIVI, "banque_debut_suivi_justificatifs");
+});
+
+test("20. comptage : « avant le suivi » séparé, jamais dans « à justifier » ni « rien à fournir » ; aucune action possible", () => {
+  const p = classerSuivi("2026-03-10");
+  const n = compterEtats(MVTS, p);
+  const debits = MVTS.filter((m) => m.sens === "debit").length;
+  assert.equal(n.a_justifier.nb + n.non_requis.nb + n.justifie_qonto.nb + n.a_confirmer.nb + n.avant_suivi.nb, debits);
+  assert.equal(n.avant_suivi.nb, 4, "carte, vir-iban, ext-deb, frais (pj reste « justificatif dans Qonto »)");
+  assert.equal(n.avant_suivi.cts, 4210 + 50000 + 120000 + 900);
+  assert.equal(n.non_requis.nb, 0, "jamais compté « rien à fournir »");
+  const t = totauxSelection(MVTS, p);
+  assert.equal(t.nbAJustifier, n.a_justifier.nb);
+  assert.deepEqual(t.parEtat.avant_suivi, n.avant_suivi);
+  assert.deepEqual(filtrerMouvements(MVTS, { etat: ETATS.AVANT_SUIVI }, p).map((m) => m.id).sort(), Object.keys(Object.fromEntries([...p].filter(([, c]) => c.etat === ETATS.AVANT_SUIVI))).sort());
+  const carte = MVTS.find((m) => m.id === "carte");
+  for (const a of ["confirmer", "refuser"]) assert.equal(decisionAEnregistrer(carte, p.get("carte"), a).ok, false, a);
+  assert.equal(decisionAEnregistrer(carte, p.get("carte"), "non_requis", "abc").ok, false);
+});
+
+test("21. page : onglet, compteur et bandeau « date illisible » ; date lue dans planning_config (lecture seule)", () => {
+  const page = lire("src/Renovation/PageBanque.jsx");
+  assert.match(page, /\[ETATS\.AVANT_SUIVI, "Avant le suivi"\]/);
+  assert.match(page, /data-banque-compteur-avant-suivi/);
+  assert.match(page, /data-banque-debut-suivi-erreur/);
+  assert.match(page, /\[ETATS\.AVANT_SUIVI\]: \{ variant: "neutral"/, "gris neutre");
+  assert.match(page, /debutSuivi: debutSuivi\.date/);
+  const d = sansCommentaires(lire("src/Renovation/banqueDonnees.js"));
+  assert.match(d, /from\("planning_config"\)\.select\("value"\)\.eq\("key", "banque_debut_suivi_justificatifs"\)/);
+});
+
+test("22. migrations : commission carte automatique (1 ligne, sauvegarde datée fermée) ; date du suivi (insertion seule)", () => {
+  const sql = sansCommentairesSql(migration("banque_commission_carte_automatique")).toLowerCase();
+  assert.match(sql, /create table public\.sauvegarde_20261202_banque_regle_commission_carte/);
+  assert.match(sql, /alter table public\.sauvegarde_20261202_banque_regle_commission_carte enable row level security/);
+  assert.match(sql, /create policy profero_collaborateurs_seulement on public\.sauvegarde_20261202_banque_regle_commission_carte\s+as restrictive for all to authenticated/);
+  assert.match(sql, /revoke all on table public\.sauvegarde_20261202_banque_regle_commission_carte from anon, authenticated/);
+  assert.match(sql, /if n <> 1 then\s+raise exception/);
+  const updates = [...sql.matchAll(/update public\.(\w+)/g)].map((x) => x[1]);
+  assert.deepEqual(updates, ["banque_regles_justificatif"]);
+  assert.match(sql, /set application = 'automatique'/);
+  assert.match(sql, /valeur = 'frais carte a l etranger'/);
+  assert.doesNotMatch(sql, /security definer|create (or replace )?function|as permissive|grant |delete from|drop /);
+  const cfg = sansCommentairesSql(migration("banque_debut_suivi_justificatifs")).toLowerCase();
+  assert.match(cfg, /insert into public\.planning_config \(key, value, updated_at\)\s+values \('banque_debut_suivi_justificatifs', '"2026-12-01"'::jsonb, now\(\)\)\s+on conflict \(key\) do nothing;/);
+  assert.doesNotMatch(cfg, /update |delete |create |alter |drop |grant |policy/);
+  assert.match(lire("src/Renovation/journalMaj.js"), /suivis à partir du 1er décembre 2026/);
 });
 
 let ko = 0;
