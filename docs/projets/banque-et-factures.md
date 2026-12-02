@@ -100,7 +100,7 @@ Découpage validé par François le 02/12/2026 (tâche 1 précisée par sa répo
 | (3) | Import des mouvements : fonction serveur + passage toutes les 15 min (demande de François du 02/12), sans doublon, date de dernière synchronisation par compte ; reprise de l'historique depuis la date choisie par François | à faire | contrôles verts ; import réel = données venues de la banque (pas une reprise de nos données) | nombre de mouvements en base = nombre dans Qonto sur la période | |
 | 4 | Page « Banque » (admin seulement, décision du 02/12) : mouvements par compte, filtres (période, compte, état, montant), état justifié / à justifier / non requis, alerte « synchronisation interrompue » | en ligne | **arrêt** : nouvelle page = droits d'accès | page ouverte sur les vrais mouvements | #372 |
 | 5 | Mouvements « pas de justificatif attendu » : règles par contrepartie (virements internes Qonto ↔ Crédit Agricole, salaires, URSSAF, impôts…) proposées puis confirmées | en ligne | contrôles verts + tests (module pur) | part des mouvements « à justifier » réduite aux vrais cas | #373 |
-| 6 | Factures hors chantier : une facture peut être « frais généraux » avec une catégorie (loyer, assurance, téléphone, carburant, logiciel, banque…), sans BL ni chantier ; scan via la lecture existante | à faire | contrôles verts + migration additive ; aucun coût chantier ne bouge (tableau avant / après) | une facture de loyer enregistrée, 0 € sur les chantiers | |
+| 6 | Factures hors chantier : une facture peut être « frais généraux » avec une catégorie (loyer, assurance, téléphone, carburant, logiciel, banque…), sans BL ni chantier ; scan via la lecture existante | en ligne | contrôles verts + migration additive ; aucun coût chantier ne bouge (tableau avant / après) | une facture de loyer enregistrée, 0 € sur les chantiers | #374 |
 | 7 | Tickets de caisse : photo depuis le téléphone, lecture montant / date / commerçant, chantier ou frais généraux | à faire | contrôles verts | ticket enregistré depuis un téléphone | |
 | 8 | Liaison mouvement ↔ factures / tickets (plusieurs factures pour un paiement, plusieurs paiements pour une facture, montants liés), manuelle | à faire | contrôles verts + migration additive | mouvement passe « justifié » quand le total lié = son montant | |
 | 9 | Propositions automatiques de liaison (montant, date, fournisseur reconnu) — module pur, jamais de liaison ambiguë | à faire | contrôles verts + tests | taux de propositions justes mesuré sur les vrais mouvements | |
@@ -190,6 +190,11 @@ Découpage validé par François le 02/12/2026 (tâche 1 précisée par sa répo
   modifiables. Point noté : la date de début du suivi est modifiable par tout
   utilisateur bureau (policy existante de `planning_config`, comme les autres
   réglages).
+- 02/12/2026 — Tâche 6 : catégories en liste fermée (14 valeurs) plutôt
+  qu'une table (évite une table et des policies nouvelles) ; catégorie
+  proposée = celle de la dernière facture FG du fournisseur. Factures FG
+  exclues de l'encours fournisseurs pour l'instant (écran inchangé) ; question
+  posée à François : les y ajouter maintenant ou à la tâche 11.
 
 ## Comptes rendus
 
@@ -280,3 +285,25 @@ Découpage validé par François le 02/12/2026 (tâche 1 précisée par sa répo
   synchro toutes les 15 min sans erreur sur les 6 comptes. Affichage à
   confirmer par François.
 - Suite : tâche 6 (factures hors chantier).
+
+### Tâche 6 — Factures de frais généraux (en ligne le 02/12/2026, #374)
+- Migration additive `20261202125521_factures_frais_generaux` (appliquée sans
+  demander, mode projet) : `factures.nature` (chantier par défaut, 16
+  factures existantes) et `factures.categorie_fg` (liste fermée de 14) ;
+  déclencheurs (non SECURITY DEFINER) qui refusent BL, frais, coût chantier ou
+  avoir sur une facture FG. Aucune table, policy ni droit nouveau. Essai en
+  transaction annulée avant. Retour arrière :
+  `sql/202612_factures_frais_generaux_rollback.sql`.
+- Écran : page « Rapprochement factures » (admin seulement en base + auto-grant),
+  onglets « Factures de chantier » (inchangé) / « Frais généraux » ; choix au
+  début d'une nouvelle facture ; lecture automatique réutilisée ; liste par
+  mois avec totaux par catégorie et filtres.
+- Coûts chantier : tableau avant / après sur les 34 vrais chantiers (service
+  `donneesFinanceChantiers` + `chantierFinance`) : **identiques au centime**
+  (ex. FOURMOND 001 8 487,23 / 8 487,23 ; TOM & CAMILLE R+1 8 589,18 /
+  8 589,18 ; DÉPOT 5 782,27 / 5 782,27). Tableau complet dans le compte rendu
+  de la session du 02/12.
+- Contrôles verts (Invest T17 relancé après une coupure réseau npm, sans
+  correction), fusionnée, déploiement de production en succès.
+- Preuve à faire par François : saisir une vraie facture de frais généraux.
+- Suite : tâche 7 (tickets de caisse).
