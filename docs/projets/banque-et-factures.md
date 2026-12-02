@@ -105,7 +105,8 @@ Découpage validé par François le 02/12/2026 (tâche 1 précisée par sa répo
 | 8 | Liaison mouvement ↔ factures / tickets (plusieurs factures pour un paiement, plusieurs paiements pour une facture, montants liés), manuelle | en ligne | contrôles verts + migration additive | mouvement passe « justifié » quand le total lié = son montant | #376 |
 | 9 | Propositions automatiques de liaison (montant, date, fournisseur reconnu) — module pur, jamais de liaison ambiguë | en ligne | contrôles verts + tests | taux de propositions justes mesuré sur les vrais mouvements | #377 |
 | 10 | Justificatifs déjà déposés dans Qonto récupérés et rangés comme pièces du mouvement | en ligne | contrôles verts | justificatifs Qonto visibles dans l'application | #378 |
-| 11 | Facture « payée » quand elle est liée à un mouvement ; encours fournisseurs à jour pour les factures de chantier seulement (les frais généraux n'y entrent jamais, décision du 02/12) | à faire | contrôles verts ; arrêt si un chiffre financier affiché change | encours = factures non liées | |
+| 11 | Facture « payée » quand elle est liée à un mouvement ; encours fournisseurs à jour pour les factures de chantier seulement (les frais généraux n'y entrent jamais, décision du 02/12) | en ligne | contrôles verts ; arrêt si un chiffre financier affiché change | encours = factures non liées | #379 |
+| 11b | Factures d'avant le 01/12/2026 : « Paiement antérieur au suivi bancaire » au lieu de « Non payée » | en cours | contrôles verts | les 15 factures existantes affichées ainsi ; encours inchangé | |
 | 12 | Frais généraux réels par mois et par catégorie dans les États financiers, à côté du total saisi à la main (même module pour tout affichage) | à faire | contrôles verts | tableau mensuel sur les vraies factures | |
 
 ## Journal des décisions
@@ -232,6 +233,14 @@ Découpage validé par François le 02/12/2026 (tâche 1 précisée par sa répo
   aux admins (migration 20261202150050 appliquée ; vérifié : 3 policies admin
   + la restrictive, pas de modification possible, rien pour anon). Pas de
   propositions pour les débits d'avant le 01/12/2026.
+- 02/12/2026 — Tâche 11 : les 15 factures d'avant le 01/12 s'affichent
+  « Non payée (aucun paiement bancaire lié) » alors qu'elles ont été payées
+  avant le suivi bancaire. Contraire à l'invariant « une impossibilité reste
+  visible » (inconnu présenté comme un résultat) : corrigé sans demander à
+  François (tâche 11b) — « Paiement antérieur au suivi bancaire (01/12/2026) ».
+  Note : l'encours vu par un non-admin ne déduit pas les paiements bancaires
+  et le dit à l'écran (« Paiements bancaires non pris en compte ») ; le mail du
+  vendredi, calculé côté serveur, les déduit.
 
 ## Comptes rendus
 
@@ -422,3 +431,21 @@ Découpage validé par François le 02/12/2026 (tâche 1 précisée par sa répo
 - Incertitude : forme exacte de la réponse Qonto non confirmée (documentation
   inaccessible) ; preuve à faire par François sur un des 82 mouvements.
 - Suite : tâche 11 (facture payée, encours des factures de chantier).
+
+### Tâche 11 — Factures payées par la banque (en ligne le 02/12/2026, #379)
+- Statut calculé dans un seul module pur `facturesPayees.mjs` (aucune
+  colonne ajoutée) : payée le … (compte) / payée en partie, reste … / non
+  payée / payée (montant de référence inconnu). Même phrase dans
+  Rapprochement factures et sur la page Banque.
+- Encours fournisseurs (même service pour la page, le bloc du jour, le PDF,
+  le mail du vendredi) : facture de chantier payée en entier → sort du « à
+  payer » ; en partie → reste dû (HT au prorata) ; sans TTC → reste en entier.
+  Frais généraux toujours exclus. Lecture bancaire en échec → encours non
+  affiché, mail non envoyé.
+- Encours avant / après sur les vraies données (0 lien en base) : identique —
+  REXEL 14 839,36 ; ZOLPAN 2 515,74 ; Partedis 1 674,57 ; YESSS ELECTRIQUE
+  447,64 ; WURTH 373,06 ; total 19 850,37 ; décembre 1 766,11. Coûts chantier
+  identiques (34 chantiers).
+- 24/24 verts après 2 corrections (garde de la tâche 8 resserré aux coûts
+  chantier ; test trop large), fusionnée, déploiement de production en succès.
+  Aucune migration ni fonction Edge.

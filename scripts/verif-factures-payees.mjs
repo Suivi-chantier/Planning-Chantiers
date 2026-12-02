@@ -10,7 +10,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import {
-  statutPaiementPiece, statutPaiementFacture, reglementBancaireEncours, indexBanque,
+  statutPaiementPiece, statutPaiementFacture, reglementBancaireEncours, indexBanque, statutSansLien,
   STATUTS_PAIEMENT, LIBELLES_STATUT_PAIEMENT,
 } from "../src/Renovation/facturesPayees.mjs";
 import { piecesDepuisDonnees } from "../src/Renovation/banqueLiaison.mjs";
@@ -79,7 +79,34 @@ test("2. écart accepté avec motif = payée ; payée en deux fois ; sans mouvem
   const seul = statutPaiementPiece(piece(fact("6", 100, 120)), [lien("q1", "6", 60)]);
   assert.equal(seul.statut, STATUTS_PAIEMENT.PARTIELLE);
   assert.deepEqual(seul.paiements, []);
-  assert.equal(Object.keys(LIBELLES_STATUT_PAIEMENT).length, 4);
+  assert.equal(Object.keys(LIBELLES_STATUT_PAIEMENT).length, 6);
+});
+
+test("2 bis. (11b) pièce sans lien d'avant le début du suivi : « non vérifié », jamais « non payée » ; date illisible = indisponible ; lien = statut normal", () => {
+  const idx = indexBanque(banque([]));
+  const ancienne = piece(fact("7", 100, 120, { date_facture: "2026-11-05" }));
+  const recente = piece(fact("8", 100, 120, { date_facture: "2026-12-02" }));
+  const ctx = { debutSuivi: "2026-12-01" };
+  const a = statutPaiementPiece(ancienne, [], idx.mouvementsParQid, idx.noms, ctx);
+  assert.equal(a.statut, STATUTS_PAIEMENT.AVANT_SUIVI);
+  assert.equal(a.texte, "Paiement antérieur au suivi bancaire (01/12/2026) — non vérifié");
+  assert.ok(!/non payée/i.test(a.texte));
+  assert.equal(statutPaiementPiece(recente, [], idx.mouvementsParQid, idx.noms, ctx).texte, "Non payée (aucun paiement bancaire lié)");
+  // Même paramètre sous ses deux formes (valeur brute, ou { date, erreur } de la page Banque).
+  assert.equal(statutPaiementPiece(ancienne, [], null, {}, { debutSuivi: { date: "2026-12-01" } }).statut, STATUTS_PAIEMENT.AVANT_SUIVI);
+  assert.equal(statutPaiementPiece(ancienne, [], null, {}, { debutSuivi: { date: "2026-12-01", erreur: null } }).statut, STATUTS_PAIEMENT.AVANT_SUIVI);
+  assert.equal(statutPaiementPiece(ancienne, [], null, {}, { debutSuivi: "2026-11-01" }).statut, STATUTS_PAIEMENT.NON_PAYEE, "date réglable, pas en dur");
+  for (const ko of [null, "", "n'importe quoi", { erreur: "lecture impossible (réseau)" }, { date: null, erreur: "x" }]) {
+    const r = statutPaiementPiece(recente, [], null, {}, { debutSuivi: ko });
+    assert.equal(r.statut, STATUTS_PAIEMENT.INDISPONIBLE, JSON.stringify(ko));
+    assert.match(r.texte, /^Statut de paiement indisponible/);
+  }
+  assert.equal(statutSansLien({ date: null }, "2026-12-01").statut, STATUTS_PAIEMENT.INDISPONIBLE, "date de pièce inconnue");
+  const liee = statutPaiementPiece(ancienne, [lien("q1", "7", 120)], idx.mouvementsParQid, idx.noms, ctx);
+  assert.equal(liee.statut, STATUTS_PAIEMENT.PAYEE);
+  assert.equal(liee.texte, "Payée le 03/12/2026 (COURANT FICTIF)");
+  // Encours : ne dépend que des liens (inchangé par 11b).
+  assert.deepEqual(reglementBancaireEncours(fact("7", 100, 120, { date_facture: "2026-11-05" }), idx), { statut: STATUTS_PAIEMENT.NON_PAYEE, regleHt: 0, resteHt: 100, mention: null });
 });
 
 // ═══ 2. Part réglée pour l'encours ═══════════════════════════════════════════
@@ -198,6 +225,10 @@ test("9. module pur, façade, aucune colonne recopiée, mêmes affichages", () =
   const pb = sansCommentaires(lire("src/Renovation/PaiementsBanque.jsx"));
   assert.match(pb, /statutPaiementPiece\(/);
   assert.match(pb, /Paiement bancaire illisible/);
+  assert.match(pb, /import \{ chargerDebutSuivi \} from "\.\/banqueDonnees";/, "même lecture que la page Banque");
+  assert.match(pb, /\{ debutSuivi: etat\.debutSuivi \}/);
+  assert.match(sansCommentaires(lire("src/Renovation/PageBanque.jsx")), /debutSuivi=\{debutSuivi\}/);
+  assert.ok(!/2026-12-01/.test(sansCommentaires(lire("src/Renovation/facturesPayees.mjs"))), "pas de date en dur");
   const pan = sansCommentaires(lire("src/Renovation/PanneauLiaisonBanque.jsx"));
   assert.match(pan, /statutPaiementPiece\(/);
   const page = sansCommentaires(lire("src/Renovation/PageEncoursFournisseurs.jsx"));

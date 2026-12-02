@@ -774,7 +774,7 @@ export default function PageBanque({ T, branch = "renovation" }) {
       {mouvementPanneau && (
         <PanneauLiaisonBanque T={T} acc={acc} mouvement={mouvementPanneau} nomCompte={nomCompte[mouvementPanneau.compte_id]}
           liensMouvement={index.parMouvement.get(mouvementPanneau.qonto_transaction_id) || []}
-          pieces={pieces} piecesErreur={piecesLues.erreur} liensParPiece={index.parPiece}
+          pieces={pieces} piecesErreur={piecesLues.erreur} liensParPiece={index.parPiece} debutSuivi={debutSuivi}
           occupe={action.enCours === mouvementPanneau.id}
           nbPiecesQonto={nbPiecesQonto(mouvementPanneau)}
           onFermer={() => setPanneauId(null)}
