@@ -85,7 +85,7 @@ def couverture():
          "Chaque image le rappelle dans sa légende. Ils ne disent rien de l'activité réelle."),
     ])
     body += section("Sommaire")
-    body += table(["N°", "Page", "État de la revue"], [[n, p, s] for n, p, s in PAGES])
+    body += table(["N°", "Page", "État de la revue"], [[n, p, s] for n, p, s in PAGES if s == "Maquettes faites"])
     return body
 
 
