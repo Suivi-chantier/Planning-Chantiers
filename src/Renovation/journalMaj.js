@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-02",
     type: "nouveaute",
+    titre: "Factures payées par la banque : statut visible et encours fournisseurs à jour",
+    pages: [{ id: "rapprochement", label: "Rapprochement factures" }, { id: "banque", label: "Banque" }, { id: "encours-fournisseurs", label: "Encours fournisseurs" }],
+    quoi: "Factures payées par la banque : dès qu'une facture ou un ticket est relié à une ou plusieurs dépenses de la page Banque, l'application dit s'il est payé, payé en partie (avec le reste dû) ou non payé — le même statut, avec la même phrase, dans Rapprochement factures et dans la page Banque. Dans l'encours fournisseurs, une facture de chantier payée par la banque ne compte plus dans le « à payer » ; payée en partie, elle n'y compte plus que pour ce qui reste dû. Les factures de frais généraux n'entrent toujours pas dans l'encours, réservé aux chantiers.",
+    comment: "Rien à saisir de plus : le statut se calcule à partir des liaisons faites sur la page Banque. Sous chaque facture : « Payée le 03/12 (compte) », « Payée en partie … reste … », « Non payée (aucun paiement bancaire lié) » ou, si la facture n'a pas de montant TTC, « Payée (montant de référence inconnu) » — jamais présentée comme soldée. Encours fournisseurs : la facture garde sa ligne avec la mention de paiement, la colonne « Payé banque » apparaît sur le mois concerné ; le mail du vendredi reprend les mêmes montants et mentions. Si la banque n'est pas lisible pour votre compte, l'écran l'indique : les factures restent alors comptées à payer.",
+  },
+  {
+    date: "2026-12-02",
+    type: "nouveaute",
     titre: "Banque : voir les justificatifs déjà déposés dans Qonto",
     pages: [{ id: "banque", label: "Banque" }],
     quoi: "Les mouvements pour lesquels une facture ou un reçu a déjà été déposé dans Qonto (depuis l'application Qonto ou par e-mail) affichaient seulement « justificatif dans Qonto ». Vous pouvez maintenant ouvrir ce justificatif directement depuis la page Banque, sans aller dans Qonto. Réservé aux administrateurs.",

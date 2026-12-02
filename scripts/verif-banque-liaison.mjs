@@ -327,8 +327,10 @@ test("15. Saisie commande : TTC enregistré pour un ticket seulement, jamais 0 ;
   const c = sansCommentaires(lire("src/Renovation/CaptureCommandeMobile.jsx"));
   assert.match(c, /montant_ttc: form\.doc_type === "ticket" && toNum\(form\.montant_ttc\) > 0 \? toNum\(form\.montant_ttc\) : null,/);
   assert.match(c, /\{form\.doc_type === "ticket" && \(/);
-  // Les chiffres financiers ne lisent ni le TTC des achats ni les liens bancaires.
-  for (const f of ["src/chantierFinance.mjs", "src/Renovation/lignesCoutChantier.mjs", "api/_partage/donneesFinanceChantiers.js", "src/Renovation/encoursFournisseursLecture.mjs"]) {
+  // Les coûts chantier ne lisent ni le TTC des achats ni les liens bancaires.
+  // (L'encours fournisseurs les lit depuis la tâche 11 — factures payées par la
+  // banque — : contrôlé par scripts/verif-factures-payees.mjs.)
+  for (const f of ["src/chantierFinance.mjs", "src/Renovation/lignesCoutChantier.mjs", "api/_partage/donneesFinanceChantiers.js"]) {
     if (!existsSync(new URL(`../${f}`, import.meta.url))) continue;
     const s = sansCommentaires(lire(f));
     assert.ok(!/banque_liens|banqueLiaison/.test(s), `${f} ne lit pas la liaison`);

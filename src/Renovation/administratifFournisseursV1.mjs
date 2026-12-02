@@ -23,7 +23,7 @@
 import { construireHistoriqueRapprochement, facturesARapprocherV1, fmtEur } from "./historiqueRapprochementV1.mjs";
 import {
   itemsEncoursFournisseurs, regrouperEncoursParMois, chiffresMoisCourant, fournisseursTriesDuMois,
-  aPayerOf, eur, moisLabel, EXPLICATION_ENCOURS,
+  aPayerOf, eur, moisLabel, EXPLICATION_ENCOURS, noteBanqueEncours,
 } from "./encoursFournisseursPageV1.mjs";
 
 /** Nombre de factures listées (les plus anciennes) et de fournisseurs détaillés. */
@@ -71,7 +71,7 @@ export function partieRapprochementV1({ chargement = false, erreur = null, factu
  */
 export function partieEncoursV1({ chargement = false, erreur = null, donnees = null, moisCourant } = {}) {
   const libelleMois = moisLabel(moisCourant);
-  const base = { explication: EXPLICATION_ENCOURS, libelleMois };
+  const base = { explication: EXPLICATION_ENCOURS, libelleMois, noteBanque: null };
   if (erreur) {
     return { ...base, etat: "erreur", message: `Encours fournisseurs illisible pour le moment (${erreur}). Le montant à payer n'est pas connu.`, tuiles: [], fournisseurs: [], reste: 0, suivants: [], aPayer: null };
   }
@@ -80,6 +80,8 @@ export function partieEncoursV1({ chargement = false, erreur = null, donnees = n
   }
   const { moisMap } = regrouperEncoursParMois(itemsEncoursFournisseurs(donnees));
   const ceMois = chiffresMoisCourant(moisMap, moisCourant);
+  // Paiements bancaires non lus (tâche 11 banque-et-factures) : dit à l'écran.
+  base.noteBanque = noteBanqueEncours(donnees.banque);
   // Cartes du haut de la page, mêmes libellés.
   const tuiles = [
     { cle: "aPayer", libelle: `À payer · ${ceMois.libelle}`, valeur: `${eur(ceMois.aPayer)} €` },

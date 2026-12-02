@@ -97,6 +97,7 @@ export default function BlocAdministratifFournisseurs(props) {
             <div style={{ fontSize: 10.5, color: T.textSub, marginBottom: 8 }}>{e.explication}.</div>
           </>
         )}
+        {e.noteBanque && <div data-encours-note-banque style={{ fontSize: 10.5, color: ORANGE, marginBottom: 8 }}>{e.noteBanque}</div>}
         {message(e.message, e.etat === "erreur")}
         {e.fournisseurs.length > 0 && (
           <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 8 }}>

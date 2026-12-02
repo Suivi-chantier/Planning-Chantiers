@@ -20,7 +20,12 @@
 //  - « payé » = commande réglée comptant (statut_facturation = « facture ») ;
 //  - regroupement par mois d'échéance de paiement selon le mode du fournisseur ;
 //  - « à payer » d'un fournisseur pour un mois = le facturé s'il existe, sinon
-//    le saisi.
+//    le saisi ;
+//  - (tâche 11 du projet banque-et-factures) facture de chantier payée par la
+//    banque (débits liés, page Banque) : la part HT réglée sort du « à payer »
+//    (« Payé par la banque »), le reste dû y reste ; statut et texte calculés
+//    par facturesPayees.mjs, le même module que Rapprochement factures et la
+//    page Banque. Banque non lue (paramètre absent) : rien n'est retiré.
 //
 // Module PUR : aucun accès Supabase, aucune horloge (la date du jour arrive en
 // paramètre), aucun effet de bord. Façade front : encoursFournisseursPageV1.js.
@@ -28,6 +33,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { compteCommeAchat } from "./documentAchatScanne.mjs";
+import { indexBanque, reglementBancaireEncours } from "./facturesPayees.mjs";
 
 const MOIS_FR = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 
@@ -45,6 +51,21 @@ export const normNom = (s) => String(s || "").toLowerCase().normalize("NFD").rep
 
 /** Sous-titre de la page (vue « Par échéance de paiement »). */
 export const EXPLICATION_ENCOURS = "Montants regroupés par mois d'échéance de paiement (selon le mode de chaque fournisseur)";
+
+/** Explication des paiements bancaires dans l'encours (tâche 11 banque-et-factures). */
+export const EXPLICATION_BANQUE_ENCOURS = "Factures de chantier payées par la banque (débits liés sur la page Banque) : la part payée sort du « à payer » ; "
+  + "une facture payée en partie y reste pour son reste dû (part HT) ; une facture sans TTC enregistré y reste en entier.";
+
+/**
+ * Mention quand les paiements bancaires ne sont pas pris en compte (banque
+ * non lisible pour ce lecteur, ou pas de compte connecté) ; null sinon.
+ * Une impossibilité reste visible : sans elle, une facture payée par la banque
+ * paraîtrait « à payer » sans explication.
+ */
+export function noteBanqueEncours(banque) {
+  if (banque && banque.lisible) return null;
+  return "Paiements bancaires non pris en compte (banque réservée aux administrateurs, ou non connectée) : les factures déjà payées par la banque restent comptées « à payer ».";
+}
 
 // Date d'échéance de paiement selon le mode du fournisseur.
 //  comptant / inconnu -> le jour même (mois du document)
@@ -68,11 +89,15 @@ export function echeanceISO(docISO, mode) {
 /**
  * Éléments de l'encours (un par commande ou facture retenue), tels que la page
  * les construisait à la lecture.
- * @param {{ fournisseurs?: Array, commandes?: Array, factures?: Array, facturesBl?: Array }} p
- *   lectures de encoursFournisseursDonnees.js (déjà ramenées à des tableaux)
- * @returns {Array<{ kind: "cmd"|"fact", mois: string, fournisseur: string, montant: number, paye: boolean, doc: object }>}
+ * @param {{ fournisseurs?: Array, commandes?: Array, factures?: Array, facturesBl?: Array,
+ *           banque?: { lisible: boolean, liens: Array, mouvements: Array, comptes: Array } }} p
+ *   lectures de encoursFournisseursDonnees.js (déjà ramenées à des tableaux) ;
+ *   `banque` : liens bancaires (tâche 11), absent ou non lisible = ignoré.
+ * @returns {Array<{ kind: "cmd"|"fact", mois: string, fournisseur: string, montant: number, paye: boolean,
+ *                   regleBanque?: number, doc: object }>}
  */
-export function itemsEncoursFournisseurs({ fournisseurs = [], commandes = [], factures = [], facturesBl = [] } = {}) {
+export function itemsEncoursFournisseurs({ fournisseurs = [], commandes = [], factures = [], facturesBl = [], banque = null } = {}) {
+  const idxBanque = banque && banque.lisible ? indexBanque(banque) : null;
   // BL rapprochés par facture
   const blByFacture = {};
   (facturesBl || []).forEach(b => { (blByFacture[b.facture_id] = blByFacture[b.facture_id] || []).push(b); });
@@ -103,21 +128,34 @@ export function itemsEncoursFournisseurs({ fournisseurs = [], commandes = [], fa
     if (!montant) return;
     const docISO = f.date_facture || (f.created_at || "").slice(0, 10);
     const dueISO = f.date_echeance || echeanceISO(docISO, modeOf(f.fournisseur_id, f.fournisseur_nom));
+    // Paiement par la banque (factures de chantier seulement : les frais
+    // généraux ne sont jamais lus ici).
+    const rb = reglementBancaireEncours(f, idxBanque);
     arr.push({
       kind: "fact", mois: (dueISO || "").slice(0, 7), fournisseur: f.fournisseur_nom || "Sans fournisseur", montant, paye: false,
-      doc: { kind: "fact", numero: f.numero, date: docISO, montant, bls: blByFacture[f.id] || [] },
+      regleBanque: rb.regleHt,
+      doc: { kind: "fact", numero: f.numero, date: docISO, montant, bls: blByFacture[f.id] || [],
+        paiementBanque: rb.mention ? { statut: rb.statut, texte: rb.mention, regleHt: rb.regleHt, resteHt: rb.resteHt } : null },
     });
   });
   return arr;
 }
 
-/** « À payer » d'un fournisseur pour un mois : la facture si on en a une, sinon le saisi. */
-export const aPayerOf = (pf) => (pf.facture > 0 ? pf.facture : pf.saisi);
+/**
+ * « À payer » d'un fournisseur pour un mois : la facture si on en a une
+ * (moins la part déjà payée par la banque, tâche 11), sinon le saisi.
+ */
+export const aPayerOf = (pf) => (pf.facture > 0 ? Math.max(0, pf.facture - (pf.payeBanque || 0)) : pf.saisi);
+
+/** Part payée par la banque retenue pour un fournisseur d'un mois (0 sans facture). */
+export const payeBanqueOf = (pf) => (pf.facture > 0 ? Math.min(pf.facture, pf.payeBanque || 0) : 0);
 
 /**
  * Agrégation mois -> fournisseur : saisi (nos commandes), facturé (factures
- * reçues), payé (comptant déjà réglé). Mois triés du plus récent au plus ancien.
- * @returns {{ moisMap: Map<string, { mois, parFourn: Map, aPayer, paye, total }>, moisList: Array }}
+ * reçues), payé (comptant déjà réglé), payé par la banque (factures liées à
+ * des débits, tâche 11). Mois triés du plus récent au plus ancien.
+ * total = à payer + payé comptant + payé par la banque.
+ * @returns {{ moisMap: Map<string, { mois, parFourn: Map, aPayer, paye, payeBanque, total }>, moisList: Array }}
  */
 export function regrouperEncoursParMois(items) {
   const moisMap = new Map();
@@ -125,9 +163,9 @@ export function regrouperEncoursParMois(items) {
     const m = it.mois || "____";
     if (!moisMap.has(m)) moisMap.set(m, { mois: m, parFourn: new Map() });
     const g = moisMap.get(m);
-    if (!g.parFourn.has(it.fournisseur)) g.parFourn.set(it.fournisseur, { nom: it.fournisseur, saisi: 0, facture: 0, paye: 0, docs: [] });
+    if (!g.parFourn.has(it.fournisseur)) g.parFourn.set(it.fournisseur, { nom: it.fournisseur, saisi: 0, facture: 0, paye: 0, payeBanque: 0, docs: [] });
     const pf = g.parFourn.get(it.fournisseur);
-    if (it.kind === "fact") pf.facture += it.montant;
+    if (it.kind === "fact") { pf.facture += it.montant; pf.payeBanque += Number(it.regleBanque) || 0; }
     else if (it.paye) pf.paye += it.montant;
     else pf.saisi += it.montant;
     if (it.doc) pf.docs.push(it.doc);
@@ -136,7 +174,9 @@ export function regrouperEncoursParMois(items) {
     const list = [...g.parFourn.values()];
     g.aPayer = list.reduce((s, pf) => s + aPayerOf(pf), 0);
     g.paye = list.reduce((s, pf) => s + pf.paye, 0);
-    g.total = g.aPayer + g.paye;
+    // Part réellement retirée du « à payer » (plafonnée au facturé du fournisseur).
+    g.payeBanque = list.reduce((s, pf) => s + payeBanqueOf(pf), 0);
+    g.total = g.aPayer + g.paye + g.payeBanque;
   }
   const moisList = [...moisMap.values()].sort((a, b) => b.mois.localeCompare(a.mois));
   return { moisMap, moisList };
@@ -158,5 +198,6 @@ export function chiffresMoisCourant(moisMap, moisCourantKey) {
     libelle: moisLabel(moisCourantKey),
     aPayer: moisMap.get(moisCourantKey)?.aPayer || 0,
     paye: moisMap.get(moisCourantKey)?.paye || 0,
+    payeBanque: moisMap.get(moisCourantKey)?.payeBanque || 0,
   };
 }

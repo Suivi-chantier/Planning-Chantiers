@@ -104,7 +104,7 @@ Découpage validé par François le 02/12/2026 (tâche 1 précisée par sa répo
 | 7 | Tickets de caisse : photo depuis le téléphone (admins seulement, décision du 02/12), lecture montant / date / commerçant, chantier ou frais généraux | en ligne | contrôles verts | ticket enregistré depuis un téléphone | #375 |
 | 8 | Liaison mouvement ↔ factures / tickets (plusieurs factures pour un paiement, plusieurs paiements pour une facture, montants liés), manuelle | en ligne | contrôles verts + migration additive | mouvement passe « justifié » quand le total lié = son montant | #376 |
 | 9 | Propositions automatiques de liaison (montant, date, fournisseur reconnu) — module pur, jamais de liaison ambiguë | en ligne | contrôles verts + tests | taux de propositions justes mesuré sur les vrais mouvements | #377 |
-| 10 | Justificatifs déjà déposés dans Qonto récupérés et rangés comme pièces du mouvement | à faire | contrôles verts | justificatifs Qonto visibles dans l'application | |
+| 10 | Justificatifs déjà déposés dans Qonto récupérés et rangés comme pièces du mouvement | en ligne | contrôles verts | justificatifs Qonto visibles dans l'application | #378 |
 | 11 | Facture « payée » quand elle est liée à un mouvement ; encours fournisseurs à jour pour les factures de chantier seulement (les frais généraux n'y entrent jamais, décision du 02/12) | à faire | contrôles verts ; arrêt si un chiffre financier affiché change | encours = factures non liées | |
 | 12 | Frais généraux réels par mois et par catégorie dans les États financiers, à côté du total saisi à la main (même module pour tout affichage) | à faire | contrôles verts | tableau mensuel sur les vraies factures | |
 
@@ -408,3 +408,17 @@ Découpage validé par François le 02/12/2026 (tâche 1 précisée par sa répo
 - Mise en ligne : #377 fusionnée (25/25 verts), déploiement de production en
   succès.
 - Suite : tâche 10 (justificatifs déjà déposés dans Qonto).
+
+### Tâche 10 — Voir les justificatifs déposés dans Qonto (en ligne le 02/12/2026, #378)
+- Fonction `qonto-justificatif` (version 1, jeton vérifié, admins actifs
+  seulement) : ne sert que les pièces enregistrées sur le mouvement demandé,
+  lit la pièce chez Qonto (lecture seule) et renvoie un lien temporaire ;
+  rien n'est enregistré. Appel sans jeton refusé (401, testé).
+- Page Banque : bouton « Voir le justificatif (Qonto) », « Lien expiré » /
+  « Recharger », erreur affichée telle quelle. Fenêtre de liaison : mention
+  « déjà un justificatif dans Qonto ».
+- Aucune migration, policy, page ni rôle. 25/25 verts, déploiement de
+  production en succès.
+- Incertitude : forme exacte de la réponse Qonto non confirmée (documentation
+  inaccessible) ; preuve à faire par François sur un des 82 mouvements.
+- Suite : tâche 11 (facture payée, encours des factures de chantier).

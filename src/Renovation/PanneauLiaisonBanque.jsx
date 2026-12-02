@@ -7,6 +7,7 @@ import {
   eurosCts, jourLisible, jourMouvement, montantMouvementCts, centimes,
   LIBELLES_SORTES, SORTES_PIECE, ETATS_LIAISON, ETATS_PIECE, NB_RESULTATS,
 } from "./banqueLiaison.js";
+import { statutPaiementPiece, STATUTS_PAIEMENT, EXPLICATION_STATUT_PAIEMENT } from "./facturesPayees.js";
 
 // Panneau « Lier une facture / un ticket » de la page Banque (projet
 // banque-et-factures, tâche 8). Liaison MANUELLE : les pièces sont triées par
@@ -126,6 +127,8 @@ export default function PanneauLiaisonBanque({
           </div>
           {liensMouvement.map((l) => {
             const p = piecesParCle.get(clePieceDuLien(l));
+            // Statut de paiement de la pièce, tous débits confondus (tâche 11 : même module que Rapprochement factures et l'encours).
+            const sp = p ? statutPaiementPiece(p, liensParPiece?.get(p.cle) || []) : null;
             return (
               <div key={l.id} data-banque-lien style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 0", borderTop: `1px dashed ${T.border}`, flexWrap: "wrap" }}>
                 <div style={{ flex: "1 1 260px", minWidth: 0 }}>
@@ -134,6 +137,11 @@ export default function PanneauLiaisonBanque({
                     {p ? LIBELLES_SORTES[p.sorte] : ""}{p ? (p.ttcCts != null ? ` · ${eurosCts(p.ttcCts)} TTC` : " · TTC inconnu") : ""}
                     {l.ecart_accepte ? ` · écart accepté : ${l.motif_ecart}` : ""}
                   </div>
+                  {sp && (
+                    <div data-paiement-banque={sp.statut} title={EXPLICATION_STATUT_PAIEMENT} style={{ fontSize: FONT.xs.size, fontWeight: 700, color: sp.statut === STATUTS_PAIEMENT.PAYEE ? SEMANTIC.success.color : SEMANTIC.warning.color }}>
+                      {sp.statut === STATUTS_PAIEMENT.PARTIELLE && sp.resteCts > 0 ? `${sp.libelle} — reste dû ${eurosCts(sp.resteCts)}` : sp.statut === STATUTS_PAIEMENT.PARTIELLE && sp.aVerifier ? `${sp.libelle} — à vérifier` : sp.libelle}
+                    </div>
+                  )}
                 </div>
                 <span style={{ ...s.mono, fontWeight: 800 }}>{eurosCts(centimes(l.montant_affecte) || 0)}</span>
                 <button disabled={occupe} onClick={() => onSupprimer(l)} data-banque-delier style={{ ...s.bouton, padding: "4px 9px", fontSize: FONT.xs.size, color: T.textSub }}>
@@ -258,7 +266,7 @@ export default function PanneauLiaisonBanque({
                   <div style={{ fontWeight: 700, color: T.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.fournisseur || "Fournisseur ?"}{p.numero ? ` · n° ${p.numero}` : ""}</div>
                   <div style={{ fontSize: FONT.xs.size, color: T.textSub }}>
                     {LIBELLES_SORTES[p.sorte]} · {jourLisible(p.date)}
-                    {dejaLiee ? ` · ${rp.texte}` : ""}
+                    {dejaLiee ? ` · ${statutPaiementPiece(p, liensParPiece?.get(p.cle) || []).texte}` : ""}
                     {raisons.length ? ` · ${raisons.join(", ")}` : ""}
                   </div>
                 </div>
