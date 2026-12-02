@@ -66,7 +66,7 @@ const contexte = (extra = {}) => {
   const idx = indexerLiens(extra.liens || LIENS);
   return { pieces: PIECES, liensParMouvement: idx.parMouvement, liensParPiece: idx.parPiece, fournisseursParId: FOURN_PAR_ID, refus: indexerRefus(extra.refus || []) };
 };
-const cles = (r) => r.propositions.map((p) => p.pieces.map((x) => x.cle).join("+"));
+const cles = (r) => r.propositions.map((p) => p.pieces.map((x) => x.cle).sort().join("+"));
 
 // ─── INDICES ─────────────────────────────────────────────────────────────────
 test("1. indices : n° dans la référence, fournisseur (nom ou autre nom), fenêtre de date −5 / +60, échéance ±3", () => {
