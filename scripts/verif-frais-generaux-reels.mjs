@@ -169,7 +169,7 @@ test("États financiers : une seule source, explication à l'écran, total saisi
 });
 
 test("journal des mises à jour", () => {
-  assert.match(lire("src/Renovation/journalMaj.js"), /Frais généraux réels/);
+  assert.match(lire("src/Renovation/journalMaj.js"), /frais généraux réels enregistrés, par mois et par catégorie/i);
 });
 
 let ko = 0;

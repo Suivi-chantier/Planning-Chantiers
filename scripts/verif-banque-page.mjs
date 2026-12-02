@@ -183,7 +183,7 @@ test("10. module pur (.mjs sans Supabase, sans horloge) + façade .js", () => {
   assert.match(page, /data-banque-aucun-compte/, "aucun compte lisible ≠ aucun mouvement");
   assert.match(page, /data-banque-non-couverts/);
   assert.match(page, /appelerFonction\("qonto-synchro", \{ body: \{ action: "synchroniser" \} \}\)/);
-  assert.match(page, /filtrerMouvements\(donnees\.mouvements, filtres, classements\.parId\)/);
+  assert.match(page, /filtrerMouvements\(affiches\.mouvements, filtres, classements\.parId\)/);
 });
 
 // ─── 6. Migration : lecture admin seulement ─────────────────────────────────
