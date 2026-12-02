@@ -78,6 +78,13 @@ on:
       - 'src/Renovation/Commandes.jsx'
       - 'api/_partage/**'
       - 'api/_cron/**'
+      - 'supabase/functions/qonto-connexion/**'
+      - 'supabase/functions/admin-users/autorisation.mjs'
+      - 'supabase/migrations/*_qonto_connexion.sql'
+      - 'sql/202612_qonto_connexion_rollback.sql'
+      - 'supabase/config.toml'
+      - 'src/Renovation/ConnexionQontoAdmin.jsx'
+      - 'scripts/verif-qonto-connexion.mjs'
       - '.github/workflows/factures-v2.yml'
   workflow_dispatch:
 jobs:
@@ -117,4 +124,6 @@ jobs:
         run: node scripts/verif-bl-en-attente.mjs
       - name: Bon de commande / accusé de réception jamais dans le coût chantier (module, données fictives)
         run: node scripts/verif-cout-chantier-engagements.mjs
+      - name: Connexion Qonto - clé jamais renvoyée, admin seulement, compte illisible visible (module, données fictives)
+        run: node scripts/verif-qonto-connexion.mjs
       - run: npm run build

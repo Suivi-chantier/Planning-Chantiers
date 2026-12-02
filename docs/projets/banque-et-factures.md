@@ -1,0 +1,160 @@
+# Projet : Banque connectée et toutes les factures de l'entreprise
+
+Règles complètes : `CLAUDE.md`, section « Projets longs : travail en autonomie ».
+Source : demande de François du 02/12/2026 (conversation). Les sections de François
+ci-dessous ont été rédigées par Claude à partir de sa demande et validées par
+François le 02/12/2026 (« 1 oui ») ; elles sont désormais les siennes.
+
+---
+
+<!-- Sections de François : Claude ne les modifie jamais (après validation). -->
+
+## Objectif métier
+
+> « Aujourd'hui nous saisissons uniquement les factures qui concernent les
+> chantiers ; mon souhait est d'intégrer toutes les factures de l'entreprise
+> dans l'application. Et au-delà de ça, j'aimerais que la banque soit connectée
+> à l'appli pour que chaque transaction soit notée dans l'application, avec la
+> possibilité d'y lier une facture ou un ticket de caisse. On utilise le Crédit
+> Agricole et Qonto ; le compte du Crédit Agricole est déjà lié à Qonto ; on
+> passe par l'API de Qonto pour tout connecter. » (François, 02/12/2026)
+
+En clair, à la fin :
+- chaque mouvement des comptes Qonto et Crédit Agricole apparaît dans
+  l'application, sans saisie, mis à jour chaque jour ;
+- chaque mouvement porte un état visible : justifié / à justifier / pas de
+  justificatif attendu (virement interne, salaire, impôt…) ;
+- toute facture de l'entreprise (chantier ou frais généraux : loyer,
+  assurances, téléphone, carburant, logiciels…) et tout ticket de caisse peut
+  être enregistré et lié au mouvement bancaire qui l'a payé ;
+- l'application propose les liaisons évidentes (même montant, date proche,
+  même fournisseur) ; l'humain confirme.
+
+## Règles et invariants
+
+- Lecture seule sur la banque : l'application ne lance jamais un paiement ni un
+  virement.
+- Proposer, jamais imposer : aucune liaison facture ↔ mouvement n'est faite
+  seule quand il existe plus d'une possibilité (même règle que le
+  Rapprochement factures).
+- Le Rapprochement factures actuel (BL ↔ facture, coût chantier) ne change pas
+  de comportement ; les factures hors chantier n'entrent jamais dans un coût
+  chantier.
+- Une impossibilité reste visible : un compte dont la synchronisation est
+  interrompue s'affiche « synchronisation interrompue depuis le … », jamais
+  comme « aucun mouvement ».
+- Même chiffre = même service : le total des frais généraux réels sort d'un
+  seul module ; le total mensuel saisi à la main dans les États financiers et
+  le taux de frais généraux du chiffrage ne sont pas remplacés sans décision de
+  François.
+- Données bancaires : tables réservées aux collaborateurs (policy
+  `profero_collaborateurs_seulement`) ; qui voit la banque dans l'application
+  est décidé par François (droits d'accès = arrêt obligatoire).
+
+## Hors périmètre
+
+- Paiements et virements depuis l'application.
+- Comptabilité (écritures, plan comptable, TVA déclarée) : l'application
+  prépare les justificatifs, le comptable reste l'outil de référence.
+- Lecture automatique de la boîte mail compta (déjà classée « Plus tard » dans
+  le projet Rapprochement factures).
+- Remplacement du total mensuel des frais généraux saisi à la main.
+- Encaissements clients liés aux factures clients des chantiers (« plus tard »,
+  François, 02/12/2026).
+
+## Description des étapes
+
+1. **Vérifier ce que Qonto donne vraiment** : avec la clé API, lister les
+   comptes (Qonto et Crédit Agricole) et compter les mouvements lisibles. Point
+   critique : la documentation de Qonto permet de lister le compte externe
+   (Crédit Agricole), mais ne garantit pas que ses mouvements sont lisibles par
+   l'API. Si ce n'est pas le cas, on s'arrête et on propose une autre voie.
+2. **Mouvements bancaires dans l'application** : import quotidien, page
+   « Banque » avec filtres et état de chaque mouvement.
+3. **Toutes les factures** : factures hors chantier (frais généraux, avec
+   catégorie) et tickets de caisse scannés depuis le téléphone, en réutilisant
+   la lecture automatique existante.
+4. **Liaison** mouvement ↔ facture / ticket : manuelle d'abord, puis
+   propositions automatiques ; récupération des justificatifs déjà déposés dans
+   Qonto.
+5. **Exploitation** : facture marquée payée par la banque, frais généraux réels
+   par mois et par catégorie (à côté du total saisi à la main, sans le
+   remplacer).
+
+## Validation automatique
+
+_(Vide : règle par défaut de `CLAUDE.md`.)_
+
+---
+
+<!-- Sections de Claude : mises à jour après chaque tâche et avant tout arrêt. -->
+
+## Tâches
+
+Découpage validé par François le 02/12/2026 (tâche 1 précisée par sa réponse 5 B) :
+
+| N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
+|----|-------|--------|------------|--------------------|-------------------|
+| 1 | Connexion Qonto : écran admin où François colle lui-même son identifiant et sa clé API (jamais relisibles depuis le navigateur, rangés côté serveur) ; bouton « Tester la connexion » qui liste les comptes (y compris externes) et compte les mouvements des 30 derniers jours, sans rien enregistrer | en ligne | **arrêt** : droits d'accès (stockage de la clé, fonction réservée à admin) puis résultat présenté à François (Crédit Agricole lisible ou non) | nombre de comptes et de mouvements lus, comparé à ce que François voit dans Qonto | #370 |
+| 2 | Tables `comptes_bancaires`, `transactions_bancaires` (identifiant Qonto unique, montant, date, libellé, contrepartie, catégorie Qonto, compte), policy collaborateurs | à faire | migration additive vérifiée | tables créées, policy présente | |
+| 3 | Import des mouvements : fonction serveur + passage quotidien, sans doublon, date de dernière synchronisation par compte ; reprise de l'historique depuis la date choisie par François | à faire | contrôles verts ; import réel = données venues de la banque (pas une reprise de nos données) | nombre de mouvements en base = nombre dans Qonto sur la période | |
+| 4 | Page « Banque » (admin seulement, décision du 02/12) : mouvements par compte, filtres (période, compte, état, montant), état justifié / à justifier / non requis, alerte « synchronisation interrompue » | à faire | **arrêt** : nouvelle page = droits d'accès | page ouverte sur les vrais mouvements | |
+| 5 | Mouvements « pas de justificatif attendu » : règles par contrepartie (virements internes Qonto ↔ Crédit Agricole, salaires, URSSAF, impôts…) proposées puis confirmées | à faire | contrôles verts + tests (module pur) | part des mouvements « à justifier » réduite aux vrais cas | |
+| 6 | Factures hors chantier : une facture peut être « frais généraux » avec une catégorie (loyer, assurance, téléphone, carburant, logiciel, banque…), sans BL ni chantier ; scan via la lecture existante | à faire | contrôles verts + migration additive ; aucun coût chantier ne bouge (tableau avant / après) | une facture de loyer enregistrée, 0 € sur les chantiers | |
+| 7 | Tickets de caisse : photo depuis le téléphone, lecture montant / date / commerçant, chantier ou frais généraux | à faire | contrôles verts | ticket enregistré depuis un téléphone | |
+| 8 | Liaison mouvement ↔ factures / tickets (plusieurs factures pour un paiement, plusieurs paiements pour une facture, montants liés), manuelle | à faire | contrôles verts + migration additive | mouvement passe « justifié » quand le total lié = son montant | |
+| 9 | Propositions automatiques de liaison (montant, date, fournisseur reconnu) — module pur, jamais de liaison ambiguë | à faire | contrôles verts + tests | taux de propositions justes mesuré sur les vrais mouvements | |
+| 10 | Justificatifs déjà déposés dans Qonto récupérés et rangés comme pièces du mouvement | à faire | contrôles verts | justificatifs Qonto visibles dans l'application | |
+| 11 | Facture « payée » quand elle est liée à un mouvement ; encours fournisseurs à jour | à faire | contrôles verts ; arrêt si un chiffre financier affiché change | encours = factures non liées | |
+| 12 | Frais généraux réels par mois et par catégorie dans les États financiers, à côté du total saisi à la main (même module pour tout affichage) | à faire | contrôles verts | tableau mensuel sur les vraies factures | |
+
+## Journal des décisions
+
+- 02/12/2026 — Fichier créé (brouillon) à partir de la demande de François.
+  Constat sur la base : 16 factures fournisseurs saisies (30/06 au 31/10/2026),
+  toutes liées aux chantiers ; 5 frais de facture en frais généraux.
+- 02/12/2026 — Point critique repéré avant tout développement : l'API de Qonto
+  sait lister un compte externe connecté (option `include_external_accounts`),
+  mais sa documentation ne dit pas que les mouvements de ce compte sont
+  lisibles par l'API. D'où la tâche 1, qui vérifie sur le vrai compte avant de
+  construire le reste.
+
+- 02/12/2026 — **Réponses de François** : « 1 oui, 2 admin seulement, 3 oui,
+  4 plus tard, 5 B ». Mode projet ouvert sur ce fichier. Page Banque : admin
+  seulement. Historique bancaire repris depuis le 01/01/2026. Encaissements
+  clients : hors périmètre pour l'instant. Clé Qonto : saisie par François dans
+  un écran admin (option B) → la tâche 1 inclut cet écran ; elle touche aux
+  droits d'accès, donc sa demande de fusion attend l'accord de François avant
+  fusion.
+
+- 02/12/2026 — Tâche 1 prête (#370, contrôles verts, non fusionnée). Question
+  posée à François : « Je mets en ligne la connexion Qonto (clé rangée côté
+  serveur dans une table fermée au navigateur, bloc visible et utilisable par
+  admin seulement) ? »
+
+- 02/12/2026 — Réponse de François : « oui mets en ligne ». Migration
+  appliquée (version 20261202101044 ; fichier renommé pour correspondre),
+  fonction déployée, #370 fusionnée. Tâche 2 en attente du résultat du test
+  réel (point 1 de la description des étapes).
+
+## Comptes rendus
+
+### Tâche 1 — Connexion Qonto (en ligne le 02/12/2026, #370)
+- Écran : Réglages → Outils → Maintenance, bloc « Connexion Qonto », sous
+  ProGBat. Affiché pour le rôle admin seulement ; la fonction refuse tout autre
+  rôle. Aucune nouvelle page, `src/access.js` inchangé (la page Réglages
+  s'ouvre pour admin et super_admin ; super_admin ne voit pas le bloc).
+- Migration `20261202101044_qonto_connexion` (appliquée le 02/12 ; vérifié : enregistrée, RLS active, seule policy = la restrictive, aucun droit pour le navigateur) : crée la seule
+  table `qonto_connexion` (1 ligne : identifiant, clé, date, auteur), sécurité
+  par ligne, policy `profero_collaborateurs_seulement`, aucune policy
+  permissive, droits du navigateur retirés. Aucun SECURITY DEFINER. Relue par
+  la session principale. Retour arrière : `sql/202612_qonto_connexion_rollback.sql`.
+  La clé est en clair dans cette table fermée (pas chiffrée).
+- Fonction `qonto-connexion` (déployée le 02/12, vérification du jeton activée) : actions état / enregistrer /
+  tester ; le test ne fait que lire chez Qonto et n'enregistre rien. Un compte
+  illisible s'affiche avec l'erreur de Qonto, jamais « 0 mouvement ».
+- Contrôles : tous verts (1 correction du nouveau script de vérification).
+- Incertitude : documentation Qonto inaccessible depuis la session ; lecture
+  des comptes externes codée défensivement. Le test réel tranchera.
+- Suite : François crée la clé dans Qonto, la colle et lance le test ; le
+  résultat (Crédit Agricole lisible ou non) décide de la tâche 2.

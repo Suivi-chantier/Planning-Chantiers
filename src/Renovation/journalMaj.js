@@ -23,6 +23,14 @@ export const TYPES_MAJ = {
 
 export const JOURNAL_MAJ = [
   {
+    date: "2026-12-02",
+    type: "nouveaute",
+    titre: "Réglages : connexion à la banque Qonto (administrateurs)",
+    pages: [{ id: "admin", label: "Réglages" }],
+    quoi: "Première étape pour voir les mouvements bancaires dans l'application : un administrateur peut coller lui-même l'identifiant et la clé de l'API Qonto, puis vérifier ce que Qonto transmet vraiment — les comptes Qonto et le compte Crédit Agricole relié, avec le nombre de mouvements des 30 derniers jours. Rien n'est encore importé : ce test sert à savoir si les mouvements du Crédit Agricole sont lisibles avant de construire la suite.",
+    comment: "Réglages → Outils → Maintenance, bloc « Connexion Qonto » (visible des administrateurs seulement). La clé se crée dans Qonto : Paramètres → Intégrations et partenaires → API. Une fois enregistrée, elle n'est plus jamais réaffichée (seuls ses 4 derniers caractères le sont) et reste rangée côté serveur. « Tester la connexion » affiche un tableau : compte, banque, IBAN masqué, solde et nombre de mouvements. Un compte que Qonto ne laisse pas lire est marqué « Illisible » avec la raison, jamais « 0 mouvement » ; un compte externe à 0 mouvement est marqué « à vérifier ». L'application ne fait que lire : aucun paiement ni virement possible.",
+  },
+  {
     date: "2026-12-01",
     type: "amelioration",
     titre: "Documents Invest : le logo du Groupe Profero remplace l'ancien logo",
