@@ -23,7 +23,7 @@ PAGES = [
     ("01", "Tableau de bord", "Maquettes faites"),
     ("02", "Prospection", "Maquettes faites"),
     ("03", "CRM Clients", "Maquettes faites"),
-    ("04", "Sourcing", "À revoir"),
+    ("04", "Sourcing", "Maquettes faites"),
     ("05", "Biens", "À revoir"),
     ("06", "Opportunités", "À revoir"),
     ("07", "Simulateur", "À revoir"),
@@ -453,8 +453,108 @@ def crm_clients():
     return body
 
 
+# ── 04 · Sourcing ──────────────────────────────────────────────────────────
+def sourcing():
+    d = "04-sourcing/"
+    body = saut()
+    body += hero(
+        "Sourcing",
+        eyebrow="Page 04",
+        subtitle="Repérer les annonces, les noter et choisir celles qui deviennent un bien",
+        pills=["10 constats", "2 propositions"],
+        kpi=("Propositions", "2", None),
+    )
+    body += section("À quoi sert la page")
+    body += callout(
+        "Repérer des annonces sur Leboncoin et SeLoger, leur donner une note sur 100 et une catégorie (A+ à D), "
+        "puis transformer les meilleures en fiche dans « Biens ». Cinq onglets : Vue d'ensemble, Opportunités, "
+        "Recherches portails, Importer des annonces, Paramètres & logs.")
+    body += section("La page aujourd'hui")
+    body += visuel(d + "actuel-ensemble.png", "Vue d'ensemble actuelle", hauteur_max="115mm")
+    body += cote_a_cote(
+        visuel(d + "actuel-opportunites.png", "Onglet Opportunités actuel : une annonce par hauteur d'écran", hauteur_max="95mm"),
+        visuel(d + "actuel-recherches.png", "Onglet Recherches portails actuel", hauteur_max="95mm"),
+    )
+    body += section("Ce qui gêne")
+    body += bullets([
+        ("La collecte n'est pas automatique, alors que la page le laisse croire",
+         "Le bouton « Collecter » produit seulement des liens de recherche : il faut les ouvrir, repérer les annonces "
+         "et coller leurs adresses à la main. Aucune collecte automatique n'existe côté serveur. À clarifier : "
+         "choix volontaire ou étape restant à faire ?"),
+        ("Des chiffres qui ne peuvent pas bouger",
+         "« Baisses de prix » et « +45 jours » restent à 0 : sans collecte automatique, personne ne suit les annonces dans le temps."),
+        ("Deux réglages toujours vides", "« Fréquence » et « Score alerte » affichent « — », même une fois saisis."),
+        ("« Opportunités » désigne deux choses", "Un onglet du Sourcing et une page entière du menu (page 06)."),
+        ("Beaucoup de texte d'explication permanent",
+         "Grand bandeau d'introduction, encadré explicatif en haut de chaque onglet, gros boutons d'onglets sur deux lignes."),
+        ("L'onglet Opportunités est très étiré",
+         "Chaque annonce occupe une hauteur d'écran à cause d'un grand cadre photo vide ; les colonnes de droite sont coupées."),
+        ("La Vue d'ensemble répète l'onglet Opportunités", "« Top opportunités » est la même liste, triée par score."),
+        ("Le formulaire d'import affiche « score 0, catégorie D » avant toute saisie", "Un état vide s'affiche comme un résultat."),
+        ("Sur téléphone, les chiffres sont illisibles", "Cinq cases écrasées côte à côte ; les onglets prennent tout l'écran."),
+        ("Paramètres & logs", "Formulaire de critère long ; mots-clés en police « machine à écrire »."),
+    ])
+    body += cote_a_cote(
+        visuel(d + "actuel-import.png", "Onglet Importer actuel", hauteur_max="95mm"),
+        visuel(d + "actuel-parametres.png", "Onglet Paramètres & logs actuel", hauteur_max="95mm"),
+        visuel(d + "actuel-mobile.png", "Version téléphone actuelle", hauteur_max="95mm"),
+    )
+
+    body += saut()
+    body += section("Proposition 1 — Invest épuré")
+    body += callout(
+        "Une seule liste d'annonces, compacte et triée par note, et le mode de travail expliqué en quatre étapes "
+        "à la place des longs textes.")
+    body += visuel(d + "maquette1-bureau.png", "Proposition 1, sur ordinateur", hauteur_max="150mm")
+    body += bullets([
+        ("Le travail en quatre étapes, dit clairement",
+         "Mes recherches, Ouvrir les portails, Coller les annonces, Qualifier. Plus de promesse de collecte automatique."),
+        ("Une liste compacte et contrastée",
+         "En-tête bleu nuit, une ligne sur deux teintée, un trait de couleur selon la catégorie, petite vignette photo."),
+        ("Prix, surface et prix au m² côte à côte, catégorie et note ensemble", "Aucune colonne coupée."),
+        ("Une action par ligne", "« Créer le bien » pour les A et A+, « Qualifier » pour les autres."),
+        ("Trois onglets au lieu de cinq",
+         "Annonces à qualifier, Mes recherches, Historique. La Vue d'ensemble disparaît : elle doublonnait la liste."),
+    ])
+    body += saut()
+    body += cote_a_cote(
+        visuel(d + "maquette1-ajout.png", "Proposition 1 : ajouter des annonces", hauteur_max="105mm"),
+        visuel(d + "maquette1-telephone.png", "Proposition 1, sur téléphone", hauteur_max="105mm"),
+    )
+    body += bullets([
+        ("Ajouter des annonces dans un volet", "Coller plusieurs liens d'un coup, ou saisir une annonce à la main."),
+        ("Pas de note avant la saisie", "« La note s'affichera dès que le prix et la surface seront saisis » au lieu de « 0, catégorie D »."),
+        ("Sur téléphone", "Les étapes s'empilent, la liste reste lisible."),
+    ])
+
+    body += saut()
+    body += section("Proposition 2 — Style Rénovation, même contenu")
+    body += callout(
+        "Les cinq chiffres et les cinq onglets sont conservés, présentés avec les tuiles et les blocs de la Rénovation. "
+        "Les chiffres qu'on ne peut pas calculer l'annoncent au lieu d'afficher 0.")
+    body += visuel(d + "maquette2-bureau.png", "Proposition 2, sur ordinateur", hauteur_max="150mm")
+    body += cote_a_cote(
+        visuel(d + "maquette2-telephone.png", "Proposition 2, sur téléphone", hauteur_max="110mm"),
+        bullets([
+            ("Cinq tuiles Rénovation", "Baisses de prix et +45 jours affichent « Suivi non disponible » au lieu de 0."),
+            ("Les cinq onglets en une barre", "Plus compacte que les gros boutons actuels."),
+            ("Un bloc « Comment ça marche »", "Les quatre étapes, en couleurs."),
+            ("Un bloc « Meilleures annonces »", "La liste compacte, avec recherche."),
+        ]),
+    )
+    body += section("Ce qui change aussi le fonctionnement")
+    body += bullets([
+        ("Décider de la collecte automatique",
+         "Soit la construire (et alors baisses de prix, ancienneté et alertes deviennent possibles), soit l'assumer manuelle "
+         "et retirer les mentions qui la promettent."),
+        ("Enregistrer la fréquence et le score d'alerte des recherches", "Aujourd'hui ils ne s'affichent jamais."),
+        ("Renommer l'onglet « Opportunités »", "Par exemple « Annonces à qualifier », pour ne pas le confondre avec la page Opportunités."),
+    ])
+    return body
+
+
 if __name__ == "__main__":
-    corps = couverture() + tableau_de_bord() + prospection() + crm_clients()
+    corps = couverture() + tableau_de_bord() + prospection() + crm_clients() + sourcing()
     sortie = ICI / "Revue_partie_Invest.pdf"
     build_pdf(corps + footer("Document interne", "Profero — Invest"), str(sortie),
               title="Revue de la partie Invest")

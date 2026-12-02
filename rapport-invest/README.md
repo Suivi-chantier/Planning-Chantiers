@@ -12,6 +12,7 @@ clients, biens et chiffres affichés sont inventés.
 | 01 Tableau de bord | 2 maquettes faites, les deux retenues | `01-tableau-de-bord/` |
 | 02 Prospection | 2 maquettes faites, préférence pour la 1 | `02-prospection/` |
 | 03 CRM Clients | 2 maquettes + cloche de notifications | `03-crm-clients/` |
+| 04 Sourcing | 2 maquettes faites | `04-sourcing/` |
 
 ## 01 — Tableau de bord
 
@@ -62,4 +63,12 @@ la mission du questionnaire du dossier ; la « Capacité bancaire » de la missi
 est vide en permanence (valeur écrite en dur). Notifications : en Invest, les
 retards ne partent que par e-mail ; la cloche ne reçoit que les tâches confiées.
 
-Prochaine page : 04 Sourcing.
+
+
+## 04 — Sourcing
+
+François retient les 10 remarques. Vérifié dans le code : « Collecter » ne fait
+que générer des liens de recherche ; aucune collecte automatique côté serveur.
+Question pour Matthieu : collecte automatique voulue ou non ?
+
+Prochaine page : 05 Biens.

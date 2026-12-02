@@ -123,7 +123,36 @@ const evenements = [
   { id: "v2", client_id: "c1", dossier_id: "d1", ordre: 2, survenu_le: ts(-15), type: "etape", resume: "Analyse terminée", auteur_libelle: "Matthieu" },
   { id: "v3", client_id: "c1", dossier_id: "d1", ordre: 1, survenu_le: ts(-60), type: "creation", resume: "Dossier ouvert", auteur_libelle: "Matthieu" },
 ];
+// Sourcing : annonces fictives, recherches enregistrées, journal de collecte.
+const ANN = [
+  ["Immeuble de 3 lots à rénover", "Ville-Exemple", "49000", 245000, 180, 7, "immeuble", "leboncoin_direct", 86, "A+", "a_analyser", "particulier"],
+  ["Maison de ville avec dépendance", "Bourg-Test", "49100", 168000, 120, 5, "maison", "seloger_direct", 78, "A", "interessant", "agence"],
+  ["Appartement T3 travaux", "Port-Démo", "49300", 98000, 64, 3, "appartement", "leboncoin_direct", 71, "A", "a_contacter", "particulier"],
+  ["Plateau à aménager centre-ville", "Ville-Exemple", "49000", 135000, 150, 1, "local", "seloger_direct", 63, "B", "nouveau", "agence"],
+  ["Maison 4 chambres, division possible", "Bourg-Test", "49100", 210000, 140, 6, "maison", "leboncoin_direct", 62, "B", "contacte", "particulier"],
+  ["T2 lumineux proche gare", "Port-Démo", "49300", 115000, 45, 2, "appartement", "seloger_direct", 48, "C", "nouveau", "agence"],
+  ["Studio étudiant", "Ville-Exemple", "49000", 72000, 22, 1, "appartement", "leboncoin_direct", 35, "C", "non_retenu", "agence"],
+  ["Longère à restaurer", "Village-Fictif", "49500", 89000, 160, 5, "maison", "url_manual", 58, "B", "visite_a_prevoir", "particulier"],
+  ["Immeuble mixte commerce + 2 logements", "Ville-Exemple", "49000", 320000, 210, 8, "immeuble", "seloger_direct", 79, "A", "offre_envisageable", "agence"],
+  ["Maison plain-pied", "Village-Fictif", "49500", 159000, 95, 4, "maison", "leboncoin_direct", 29, "D", "nouveau", "particulier"],
+];
+const sourcingAnnonces = ANN.map(([titre, ville, cp, prix, surf, pieces, type, source, score, cat, statut, vend], i) => ({
+  id: "s" + (i + 1), titre, ville, code_postal: cp, prix, surface_m2: surf, prix_m2: Math.round(prix / surf), nb_pieces: pieces, type_bien: type,
+  source, source_url: "https://exemple.fr/annonce-" + (i + 1), score_opportunite: score, categorie: cat, statut, vendeur_type: vend,
+  description: "Annonce fictive pour la maquette.", is_archived: false, created_at: ts(-i), premiere_detection: ts(-i - 1), url_photo: null, data: {},
+}));
+const sourcingCriteres = [
+  { id: "k1", nom: "Immeubles Ville-Exemple", actif: true, source: "multi_sources", zones: ["Ville-Exemple"], types_biens: ["immeuble"], prix_min: 150000, prix_max: 400000, surface_min: 120, surface_max: null, pieces_min: 4, mots_cles_inclus: ["à rénover", "division"], mots_cles_exclus: ["viager"], vendeur_type: "tous", created_at: ts(-40) },
+  { id: "k2", nom: "Petites surfaces Port-Démo", actif: true, source: "leboncoin_direct", zones: ["Port-Démo"], types_biens: ["appartement"], prix_min: 50000, prix_max: 130000, surface_min: 20, surface_max: 70, pieces_min: 1, mots_cles_inclus: ["travaux"], mots_cles_exclus: [], vendeur_type: "particulier", created_at: ts(-30) },
+  { id: "k3", nom: "Maisons Bourg-Test", actif: false, source: "seloger_direct", zones: ["Bourg-Test", "Village-Fictif"], types_biens: ["maison"], prix_min: 80000, prix_max: 220000, surface_min: 90, surface_max: null, pieces_min: 4, mots_cles_inclus: ["dépendance"], mots_cles_exclus: ["viager"], vendeur_type: "tous", created_at: ts(-20) },
+];
+const sourcingLogs = [
+  { id: "l1", source: "leboncoin_direct", statut: "succes", nb_detectees: 14, nb_nouvelles: 3, message: "Collecte terminée", created_at: ts(-0.2) },
+  { id: "l2", source: "seloger_direct", statut: "succes", nb_detectees: 9, nb_nouvelles: 2, message: "Collecte terminée", created_at: ts(-1) },
+  { id: "l3", source: "seloger_direct", statut: "erreur", nb_detectees: 0, nb_nouvelles: 0, message: "Portail indisponible", created_at: ts(-2) },
+];
 export const FIXTURES = {
+  sourcing_annonces: sourcingAnnonces, sourcing_criteres: sourcingCriteres, sourcing_logs: sourcingLogs,
   invest_notes: notes, invest_dossier_evenements: evenements,
   invest_clients: CRM ? [...clients, ...clientsCrm] : clients, invest_prospects: prospects, invest_prospect_actions: prospectActions, invest_biens: biens,
   invest_dossiers: dossiers, invest_dossier_etapes: etapes, utilisateurs: U,
