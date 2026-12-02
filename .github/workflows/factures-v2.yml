@@ -97,6 +97,14 @@ on:
       - 'supabase/migrations/*_banque_lecture_admin.sql'
       - 'sql/202612_banque_lecture_admin_rollback.sql'
       - 'scripts/verif-banque-page.mjs'
+      - 'src/Renovation/classementMouvements.mjs'
+      - 'src/Renovation/classementMouvements.js'
+      - 'src/Renovation/banqueJustificatifDonnees.js'
+      - 'supabase/migrations/*_banque_justificatif_regles_decisions.sql'
+      - 'supabase/migrations/*_banque_justificatif_ecriture_admin.sql'
+      - 'sql/202612_banque_justificatif_regles_decisions_rollback.sql'
+      - 'sql/202612_banque_justificatif_ecriture_admin_rollback.sql'
+      - 'scripts/verif-banque-justificatif.mjs'
       - '.github/workflows/factures-v2.yml'
   workflow_dispatch:
 jobs:
@@ -142,4 +150,6 @@ jobs:
         run: node scripts/verif-qonto-synchro.mjs
       - name: Page Banque - synchro interrompue visible, filtres et totaux, lecture admin seulement (module, données fictives)
         run: node scripts/verif-banque-page.mjs
+      - name: Banque - mouvements sans justificatif attendu, proposer jamais imposer, écriture admin seulement (module, données fictives)
+        run: node scripts/verif-banque-justificatif.mjs
       - run: npm run build

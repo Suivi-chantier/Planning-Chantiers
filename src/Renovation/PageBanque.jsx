@@ -1,47 +1,121 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { FONT, RADIUS, SPACING, SEMANTIC, getBranchAccent } from "../constants";
-import { Icon } from "../ui";
-import { Landmark, Loader2, RefreshCw, AlertTriangle, Paperclip } from "lucide-react";
-import { chargerBanque } from "./banqueDonnees";
+import { Icon, Badge } from "../ui";
+import {
+  Landmark, Loader2, RefreshCw, AlertTriangle, Paperclip, CircleAlert, CircleHelp, CircleCheck, ArrowDownLeft,
+  ArrowUpRight, Check, X, Ban, Undo2, ListFilter, ChevronDown, ChevronRight, Plus, Settings2,
+} from "lucide-react";
+import { chargerBanque, chargerJustificatifs } from "./banqueDonnees";
+import { enregistrerDecision, annulerDecision, modifierRegle, ajouterRegle } from "./banqueJustificatifDonnees";
 import { appelerFonction } from "./ProfilNotifications";
 import {
-  enteteCompte, filtrerMouvements, totauxSelection, comptesNonCouverts, etatJustificatif, libelleCategorie,
+  enteteCompte, filtrerMouvements, totauxSelection, comptesNonCouverts, libelleCategorie,
   periodeParDefaut, messageSynchro, dateMouvement, montantCts, euros, dateHeureLisible, jourParis,
-  ETATS_SYNCHRO, ETATS_JUSTIFICATIF, MENTION_LIAISON, TAILLE_PAGE,
+  ETATS_SYNCHRO, MENTION_LIAISON, TAILLE_PAGE,
 } from "./banquePage.js";
+import {
+  classerMouvements, decisionAEnregistrer, regleAEnregistrer, ETATS, SOURCES, LIBELLES_ETATS, LIBELLES_CRITERES, CRITERES,
+} from "./classementMouvements.js";
 
-// « Banque » (projet banque-et-factures, tâche 4) — administrateurs seulement
-// (décision de François du 02/12/2026). Comptes Qonto et Crédit Agricole relié
-// à Qonto, état de leur synchronisation, mouvements filtrables, état du
-// justificatif. Lecture : banqueDonnees.js ; règles : banquePage.mjs (module pur).
+// « Banque » (projet banque-et-factures, tâches 4 et 5) — administrateurs
+// seulement (décision de François du 02/12/2026). Comptes Qonto et Crédit
+// Agricole relié à Qonto, état de leur synchronisation, mouvements filtrables,
+// justificatif attendu ou non.
+// Lecture : banqueDonnees.js ; écritures (décisions et règles SEULEMENT) :
+// banqueJustificatifDonnees.js ; règles : banquePage.mjs et
+// classementMouvements.mjs (modules purs).
 // Le bouton « Synchroniser maintenant » appelle la fonction serveur
 // qonto-synchro avec la session (elle refuse tout appelant qui n'est pas admin actif).
-// Lecture seule : aucun paiement, aucun virement, aucune écriture depuis ici.
+// Aucun paiement, aucun virement, aucune écriture sur les mouvements.
+//
+// Mise en page reprise des pages Encours fournisseurs / BL en attente
+// (en-tête, cartes, onglets segmentés, messages d'erreur) et des États
+// financiers (cartes indicateurs à pastille d'icône, passage en une colonne
+// sur téléphone).
 
 const dateFR = (iso) => { const j = jourParis(iso); return j ? `${j.slice(8, 10)}/${j.slice(5, 7)}/${j.slice(0, 4)}` : "date inconnue"; };
 const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? "s" : ""}`;
+const FILTRES_VIDES = { compteId: "all", sens: "all", etat: "all", texte: "", montantMin: "", montantMax: "" };
+
+// Aspect de chaque état du justificatif (badge partagé ../ui : Badge).
+const ASPECT_ETAT = {
+  [ETATS.A_JUSTIFIER]: { variant: "warning", icon: CircleAlert },
+  [ETATS.A_CONFIRMER]: { variant: "info", icon: CircleHelp },
+  [ETATS.NON_REQUIS]: { variant: "success", icon: Ban },
+  [ETATS.JUSTIFIE_QONTO]: { variant: "success", icon: Paperclip },
+  [ETATS.SANS_OBJET]: { variant: "neutral", icon: null },
+};
+const ONGLETS_ETAT = [
+  ["all", "Tous les débits"],
+  [ETATS.A_JUSTIFIER, "À justifier"],
+  [ETATS.A_CONFIRMER, "À confirmer"],
+  [ETATS.NON_REQUIS, "Pas de justificatif attendu"],
+  [ETATS.JUSTIFIE_QONTO, "Justifiés dans Qonto"],
+];
+
+// Carte indicateur : même dessin que KpiCard des États financiers.
+function KpiCard({ T, icon, iconColor, label, value, sous, highlight = false, actif = false, onClick, data }) {
+  const Tag = onClick ? "button" : "div";
+  return (
+    <Tag
+      type={onClick ? "button" : undefined}
+      onClick={onClick}
+      aria-pressed={onClick ? actif : undefined}
+      {...data}
+      style={{
+        background: T.surface, border: `1px solid ${actif || highlight ? iconColor + "55" : T.border}`, borderRadius: 16,
+        padding: "16px 18px", display: "flex", flexDirection: "column", gap: 8, textAlign: "left", fontFamily: "inherit",
+        cursor: onClick ? "pointer" : "default", minWidth: 0,
+        boxShadow: actif
+          ? `0 1px 2px rgba(16,24,40,0.04), 0 6px 18px rgba(16,24,40,0.06), 0 0 0 2px ${iconColor}55`
+          : "0 1px 2px rgba(16,24,40,0.04), 0 6px 18px rgba(16,24,40,0.06)",
+      }}
+    >
+      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <div style={{ width: 28, height: 28, borderRadius: 8, background: iconColor + "1a", display: "flex", alignItems: "center", justifyContent: "center", color: iconColor, flexShrink: 0 }}>
+          <Icon as={icon} size={15} />
+        </div>
+        <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1.5, textTransform: "uppercase", color: T.textSub }}>{label}</div>
+      </div>
+      <div style={{ fontSize: 22, fontWeight: 800, color: highlight ? iconColor : T.text, letterSpacing: 0.3, fontFamily: "'DM Mono', monospace", whiteSpace: "nowrap" }}>{value}</div>
+      {sous && <div style={{ fontSize: FONT.xs.size + 1, color: T.textSub }}>{sous}</div>}
+    </Tag>
+  );
+}
 
 export default function PageBanque({ T, branch = "renovation" }) {
   const acc = getBranchAccent(branch);
   const [loading, setLoading] = useState(true);
   const [donnees, setDonnees] = useState(null);
   const [erreur, setErreur] = useState(null);
+  const [justif, setJustif] = useState({ regles: [], decisions: [], erreur: null });
   const [essai, setEssai] = useState(0);
   const [maintenant, setMaintenant] = useState(() => new Date().toISOString());
   const aujourdhui = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
   const defaut = periodeParDefaut(aujourdhui);
-  const [filtres, setFiltres] = useState({ du: defaut.du, au: defaut.au, compteId: "all", sens: "all", texte: "", montantMin: "", montantMax: "" });
+  const [filtres, setFiltres] = useState({ du: defaut.du, au: defaut.au, ...FILTRES_VIDES });
   const [nbVisibles, setNbVisibles] = useState(TAILLE_PAGE);
   const [synchro, setSynchro] = useState({ enCours: false, message: null, ok: true });
+  const [action, setAction] = useState({ enCours: null, message: null, ok: true });
+  const [saisieMotif, setSaisieMotif] = useState({ id: null, texte: "" });
+  const [reglesOuvertes, setReglesOuvertes] = useState(false);
+  const [nouvelleRegle, setNouvelleRegle] = useState({ critere: "texte", valeur: "", motif: "", application: "proposition" });
+
+  const chargerJustif = useCallback(async () => {
+    let j;
+    try { j = await chargerJustificatifs(); } catch (e) { j = { regles: [], decisions: [], erreur: e?.message || String(e) }; }
+    setJustif(j);
+  }, []);
 
   const charger = useCallback(async () => {
     setLoading(true); setErreur(null);
     let d;
     try { d = await chargerBanque(); } catch (e) { d = { erreur: e?.message || String(e) }; }
     if (d?.erreur) { setDonnees(null); setErreur(d.erreur); } else setDonnees(d);
+    await chargerJustif();
     setMaintenant(new Date().toISOString());
     setLoading(false);
-  }, []);
+  }, [chargerJustif]);
 
   useEffect(() => { charger(); }, [charger, essai]);
   // L'état « à jour (il y a X min) » vieillit : on rafraîchit l'heure chaque minute.
@@ -53,8 +127,16 @@ export default function PageBanque({ T, branch = "renovation" }) {
 
   const comptes = useMemo(() => (donnees ? donnees.comptes.map((c) => enteteCompte(c, maintenant)) : []), [donnees, maintenant]);
   const nomCompte = useMemo(() => Object.fromEntries((donnees?.comptes || []).map((c) => [c.id, c.nom])), [donnees]);
-  const selection = useMemo(() => (donnees ? filtrerMouvements(donnees.mouvements, filtres) : []), [donnees, filtres]);
-  const totaux = useMemo(() => totauxSelection(selection), [selection]);
+  // Classement sur TOUS les mouvements (les paires de virements internes se
+  // cherchent hors de la période filtrée).
+  const classements = useMemo(() => classerMouvements({
+    mouvements: donnees?.mouvements || [], comptes: donnees?.comptes || [],
+    regles: justif.erreur ? [] : justif.regles, decisions: justif.erreur ? [] : justif.decisions,
+  }), [donnees, justif]);
+  const selection = useMemo(() => (donnees ? filtrerMouvements(donnees.mouvements, filtres, classements.parId) : []), [donnees, filtres, classements]);
+  // Indicateurs : même sélection, tous états confondus (sinon le compteur « à justifier » disparaît quand on filtre un autre état).
+  const selectionTousEtats = useMemo(() => (donnees ? filtrerMouvements(donnees.mouvements, { ...filtres, etat: "all" }, classements.parId) : []), [donnees, filtres, classements]);
+  const totaux = useMemo(() => totauxSelection(selectionTousEtats, classements.parId), [selectionTousEtats, classements]);
   const nonCouverts = useMemo(() => (donnees ? comptesNonCouverts(donnees.comptes, filtres, maintenant) : []), [donnees, filtres, maintenant]);
 
   const synchroniser = async () => {
@@ -70,20 +152,61 @@ export default function PageBanque({ T, branch = "renovation" }) {
     await charger();
   };
 
+  // Écritures : décisions et règles. Après chaque écriture, relecture des
+  // règles et décisions (jamais d'état local « supposé » enregistré).
+  const ecrire = async (cle, fn, succes) => {
+    setAction({ enCours: cle, message: null, ok: true });
+    try {
+      await fn();
+      setAction({ enCours: null, message: succes, ok: true });
+      setSaisieMotif({ id: null, texte: "" });
+    } catch (e) {
+      setAction({ enCours: null, message: `Non enregistré : ${e?.message || "erreur inconnue"}.`, ok: false });
+    }
+    await chargerJustif();
+  };
+  const decider = (m, typeAction, motif) => {
+    const prep = decisionAEnregistrer(m, classements.parId.get(m.id), typeAction, motif);
+    if (!prep.ok) { setAction({ enCours: null, message: prep.raison, ok: false }); return; }
+    const succes = { confirmer: "Proposition confirmée : pas de justificatif attendu.", refuser: "Proposition refusée : le mouvement reste à justifier.", non_requis: "Enregistré : pas de justificatif attendu." }[typeAction];
+    ecrire(m.id, () => enregistrerDecision(prep.ligne), succes);
+  };
+  const annuler = (m) => ecrire(m.id, () => annulerDecision(m.qonto_transaction_id), "Décision annulée : le classement automatique s'applique de nouveau.");
+
   const page = {
     flex: 1, minHeight: 0, overflowY: "auto", background: T.bg, color: T.text,
-    fontFamily: "inherit", padding: SPACING.lg, paddingBottom: 96, maxWidth: 1100, margin: "0 auto", boxSizing: "border-box",
+    fontFamily: "inherit", padding: SPACING.lg, paddingBottom: 96, maxWidth: 1180, margin: "0 auto", boxSizing: "border-box", width: "100%",
   };
   const card = { background: T.surface, border: `1px solid ${T.border}`, borderRadius: RADIUS.lg, marginBottom: SPACING.sm };
   const labelStyle = { display: "block", fontSize: FONT.xs.size, fontWeight: 700, letterSpacing: 0.6, textTransform: "uppercase", color: T.textSub, marginBottom: 6 };
-  const inputStyle = { width: "100%", boxSizing: "border-box", padding: "9px 10px", background: T.bg, border: `1px solid ${T.border}`, borderRadius: RADIUS.md, color: T.text, fontSize: 14, fontFamily: "inherit", outline: "none" };
+  const inputStyle = { width: "100%", boxSizing: "border-box", padding: "8px 10px", background: T.bg, border: `1px solid ${T.border}`, borderRadius: RADIUS.md, color: T.text, fontSize: 14, fontFamily: "inherit", outline: "none" };
   const bouton = {
     display: "inline-flex", alignItems: "center", gap: 6, background: "transparent", border: `1px solid ${T.border}`, borderRadius: RADIUS.md,
-    padding: "8px 14px", color: T.text, fontFamily: "inherit", fontSize: FONT.sm.size, fontWeight: 700, cursor: "pointer",
+    padding: "8px 14px", color: T.text, fontFamily: "inherit", fontSize: FONT.sm.size, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap",
   };
+  const petitBouton = (sem) => ({
+    ...bouton, padding: "4px 9px", fontSize: FONT.xs.size, gap: 4,
+    ...(sem ? { color: sem.color, background: sem.bg, borderColor: sem.border } : { color: T.textSub }),
+  });
   const mono = { fontFamily: "'DM Mono', monospace", whiteSpace: "nowrap" };
-  const danger = SEMANTIC.danger, success = SEMANTIC.success, warning = SEMANTIC.warning;
+  const danger = SEMANTIC.danger, success = SEMANTIC.success, warning = SEMANTIC.warning, info = SEMANTIC.info;
   const setF = (k) => (e) => setFiltres((f) => ({ ...f, [k]: e.target.value }));
+  const choisirEtat = (etat) => setFiltres((f) => ({ ...f, etat, sens: etat === "all" ? f.sens : "all" }));
+
+  const styles = (
+    <style>{`
+      @keyframes spinkf{to{transform:rotate(360deg)}}.spin{animation:spinkf 1s linear infinite}
+      .bq-ligne:hover td{background:${T.card}}
+      @media (max-width: 767px) {
+        .bq-wrap { padding: 14px 12px !important; }
+        .bq-kpis { grid-template-columns: 1fr 1fr !important; }
+        .bq-onglets { overflow-x: auto; }
+        .bq-onglets button { flex: 0 0 auto !important; white-space: nowrap; }
+        .bq-entete-actions { width: 100%; }
+      }
+      @media (max-width: 420px) { .bq-kpis { grid-template-columns: 1fr !important; } }
+    `}</style>
+  );
 
   const entete = (
     <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: SPACING.lg, flexWrap: "wrap" }}>
@@ -93,27 +216,28 @@ export default function PageBanque({ T, branch = "renovation" }) {
       <div style={{ flex: 1, minWidth: 200 }}>
         <h1 style={{ margin: 0, fontSize: FONT.xl.size, fontWeight: 800, color: T.text }}>Banque</h1>
         <div style={{ fontSize: FONT.xs.size + 1, color: T.textMuted }}>
-          Mouvements des comptes Qonto et du Crédit Agricole relié à Qonto, mis à jour toutes les 15 minutes. Lecture seule : aucun paiement ni virement possible.
+          Comptes Qonto et Crédit Agricole relié à Qonto, mis à jour toutes les 15 minutes. Aucun paiement ni virement possible d'ici.
         </div>
       </div>
-      <button data-banque-synchroniser onClick={synchroniser} disabled={synchro.enCours} style={{ ...bouton, opacity: synchro.enCours ? 0.6 : 1, cursor: synchro.enCours ? "wait" : "pointer" }}>
-        <Icon as={RefreshCw} size={14} className={synchro.enCours ? "spin" : undefined} />
-        {synchro.enCours ? "Synchronisation…" : "Synchroniser maintenant"}
-      </button>
+      <div className="bq-entete-actions" style={{ display: "flex", gap: SPACING.sm }}>
+        <button data-banque-synchroniser onClick={synchroniser} disabled={synchro.enCours} style={{ ...bouton, opacity: synchro.enCours ? 0.6 : 1, cursor: synchro.enCours ? "wait" : "pointer" }}>
+          <Icon as={RefreshCw} size={14} className={synchro.enCours ? "spin" : undefined} />
+          {synchro.enCours ? "Synchronisation…" : "Synchroniser maintenant"}
+        </button>
+      </div>
     </div>
   );
-  const styleSpin = <style>{`@keyframes spinkf{to{transform:rotate(360deg)}}.spin{animation:spinkf 1s linear infinite}`}</style>;
-  const bandeauSynchro = synchro.message && (
-    <div role="status" data-banque-synchro-message style={{ ...card, padding: "10px 14px", fontSize: FONT.sm.size, color: synchro.ok ? T.text : danger.color, borderColor: synchro.ok ? T.border : danger.border }}>
-      {synchro.message}
+  const bandeau = (msg, ok, data) => msg && (
+    <div role="status" {...data} style={{ ...card, padding: "10px 14px", fontSize: FONT.sm.size, color: ok ? T.text : danger.color, borderColor: ok ? success.border : danger.border, background: ok ? success.bg : danger.bg }}>
+      {msg}
     </div>
   );
 
   if (!loading && erreur) {
     return (
-      <div style={page}>
+      <div className="bq-wrap" style={page}>
         {entete}
-        {bandeauSynchro}
+        {bandeau(synchro.message, synchro.ok, { "data-banque-synchro-message": true })}
         <div role="alert" data-banque-erreur style={{ ...card, padding: "18px 20px", borderColor: danger.border }}>
           <div style={{ fontWeight: 800, color: danger.color, marginBottom: 6 }}>Les comptes et mouvements bancaires n'ont pas pu être lus.</div>
           <div style={{ fontSize: FONT.sm.size, color: T.textSub, marginBottom: 12 }}>
@@ -121,28 +245,170 @@ export default function PageBanque({ T, branch = "renovation" }) {
           </div>
           <button onClick={() => setEssai((n) => n + 1)} style={bouton}>Réessayer</button>
         </div>
-        {styleSpin}
+        {styles}
       </div>
     );
   }
 
   if (loading && !donnees) {
     return (
-      <div style={page}>
+      <div className="bq-wrap" style={page}>
         {entete}
         <div style={{ textAlign: "center", padding: 40, color: T.textSub }}><Icon as={Loader2} size={24} className="spin" /> Chargement…</div>
-        {styleSpin}
+        {styles}
       </div>
     );
   }
 
-  const couleurSynchro = (s) => (s.etat === ETATS_SYNCHRO.A_JOUR ? success : danger);
   const visibles = selection.slice(0, nbVisibles);
+  const pe = totaux.parEtat || {};
+  const nbE = (e) => pe[e]?.nb || 0;
+  const ctsE = (e) => pe[e]?.cts || 0;
+
+  // ── Cellule « Justificatif » : badge d'état, motif, actions ───────────────
+  const celluleJustificatif = (m) => {
+    const c = classements.parId.get(m.id) || { etat: ETATS.SANS_OBJET };
+    const asp = ASPECT_ETAT[c.etat] || ASPECT_ETAT[ETATS.SANS_OBJET];
+    const occupe = action.enCours === m.id;
+    const decisionHumaine = c.source === SOURCES.DECISION;
+    const saisie = saisieMotif.id === m.id;
+    return (
+      <div style={{ display: "flex", flexDirection: "column", gap: 4, alignItems: "flex-start", minWidth: 190 }}>
+        {c.etat === ETATS.SANS_OBJET
+          ? <span style={{ color: T.textMuted }}>—</span>
+          : <Badge variant={asp.variant} icon={asp.icon}>{LIBELLES_ETATS[c.etat]}</Badge>}
+        {c.motif && <div style={{ fontSize: FONT.xs.size, color: T.textSub, maxWidth: 280, lineHeight: 1.35 }}>{c.motif}{decisionHumaine && c.etat === ETATS.NON_REQUIS ? " (décision enregistrée)" : ""}</div>}
+        {occupe && <span style={{ fontSize: FONT.xs.size, color: T.textSub }}><Icon as={Loader2} size={12} className="spin" /> enregistrement…</span>}
+        {!occupe && !justif.erreur && (
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+            {c.etat === ETATS.A_CONFIRMER && (
+              <>
+                <button data-banque-confirmer onClick={() => decider(m, "confirmer")} style={petitBouton(success)}><Icon as={Check} size={12} /> Confirmer</button>
+                <button data-banque-refuser onClick={() => decider(m, "refuser")} style={petitBouton(null)}><Icon as={X} size={12} /> Refuser</button>
+              </>
+            )}
+            {c.etat === ETATS.A_JUSTIFIER && !decisionHumaine && !saisie && (
+              <button data-banque-pas-de-justificatif onClick={() => setSaisieMotif({ id: m.id, texte: "" })} style={petitBouton(null)}>
+                <Icon as={Ban} size={12} /> Pas de justificatif attendu…
+              </button>
+            )}
+            {decisionHumaine && (
+              <button data-banque-annuler-decision onClick={() => annuler(m)} style={petitBouton(null)}><Icon as={Undo2} size={12} /> Annuler la décision</button>
+            )}
+          </div>
+        )}
+        {saisie && (
+          <form onSubmit={(e) => { e.preventDefault(); decider(m, "non_requis", saisieMotif.texte); }} style={{ display: "flex", gap: 6, flexWrap: "wrap", width: "100%" }}>
+            <input autoFocus value={saisieMotif.texte} onChange={(e) => setSaisieMotif({ id: m.id, texte: e.target.value })}
+              placeholder="Motif (ex. remboursement de frais)" maxLength={300} style={{ ...inputStyle, padding: "5px 8px", fontSize: FONT.sm.size, flex: "1 1 160px", width: "auto" }} />
+            <button type="submit" style={petitBouton(success)}><Icon as={Check} size={12} /> Valider</button>
+            <button type="button" onClick={() => setSaisieMotif({ id: null, texte: "" })} style={petitBouton(null)}>Annuler</button>
+          </form>
+        )}
+      </div>
+    );
+  };
+
+  // ── Règles de classement ───────────────────────────────────────────────────
+  const panneauRegles = (
+    <div data-banque-regles style={{ ...card, marginTop: SPACING.md }}>
+      <button onClick={() => setReglesOuvertes((o) => !o)} style={{ width: "100%", display: "flex", alignItems: "center", gap: 10, padding: "14px 16px", background: "transparent", border: "none", cursor: "pointer", fontFamily: "inherit", textAlign: "left" }}>
+        <Icon as={reglesOuvertes ? ChevronDown : ChevronRight} size={16} color={T.textSub} />
+        <Icon as={Settings2} size={16} color={acc.accent} />
+        <div style={{ flex: 1 }}>
+          <div style={{ fontSize: FONT.md.size, fontWeight: 800, color: T.text }}>Règles « pas de justificatif attendu »</div>
+          <div style={{ fontSize: FONT.xs.size + 1, color: T.textSub }}>
+            Un virement vers l'un de nos comptes (IBAN reconnu) est toujours classé sans confirmation. Les autres règles proposent ou classent selon leur réglage.
+          </div>
+        </div>
+        {!justif.erreur && <Badge variant="neutral">{pluriel(justif.regles.filter((r) => r.actif !== false).length, "règle active")}</Badge>}
+      </button>
+      {reglesOuvertes && (
+        <div style={{ borderTop: `1px solid ${T.border}`, padding: "8px 16px 14px" }}>
+          {justif.erreur ? (
+            <div style={{ fontSize: FONT.sm.size, color: danger.color, padding: "8px 0" }}>Règles illisibles : {justif.erreur}</div>
+          ) : (
+            <>
+              {justif.regles.map((r) => {
+                const occupe = action.enCours === `regle-${r.id}`;
+                return (
+                  <div key={r.id} data-banque-regle style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 0", borderBottom: `1px dashed ${T.border}`, flexWrap: "wrap", opacity: r.actif === false ? 0.55 : 1 }}>
+                    <div style={{ flex: "1 1 240px", minWidth: 0 }}>
+                      <div style={{ fontSize: FONT.sm.size, fontWeight: 700, color: T.text }}>{r.motif}</div>
+                      <div style={{ fontSize: FONT.xs.size, color: T.textSub }}>
+                        {LIBELLES_CRITERES[r.critere] || r.critere} : <span style={mono}>{r.critere === "categorie_qonto" ? `${libelleCategorie(r.valeur)} (${r.valeur})` : r.valeur}</span>
+                        {r.seulement_type_operation ? ` · seulement « ${r.seulement_type_operation} »` : ""}
+                      </div>
+                    </div>
+                    <Badge variant={r.application === "automatique" ? "success" : "info"}>{r.application === "automatique" ? "automatique" : "proposition"}</Badge>
+                    {r.actif === false && <Badge variant="neutral">désactivée</Badge>}
+                    {occupe ? <Icon as={Loader2} size={14} className="spin" /> : (
+                      <div style={{ display: "flex", gap: 6 }}>
+                        <button onClick={() => ecrire(`regle-${r.id}`, () => modifierRegle(r.id, { application: r.application === "automatique" ? "proposition" : "automatique" }), "Règle modifiée.")} style={petitBouton(null)}>
+                          {r.application === "automatique" ? "Passer en proposition" : "Rendre automatique"}
+                        </button>
+                        <button onClick={() => ecrire(`regle-${r.id}`, () => modifierRegle(r.id, { actif: r.actif === false }), r.actif === false ? "Règle activée." : "Règle désactivée.")} style={petitBouton(null)}>
+                          {r.actif === false ? "Activer" : "Désactiver"}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+              {classements.reglesIgnorees.length > 0 && (
+                <div role="alert" style={{ fontSize: FONT.sm.size, color: warning.color, padding: "8px 0" }}>
+                  {classements.reglesIgnorees.map((r) => <div key={r.id || r.motif}>Règle non appliquée « {r.motif} » : {r.raison}.</div>)}
+                </div>
+              )}
+              <form data-banque-nouvelle-regle onSubmit={(e) => {
+                e.preventDefault();
+                const prep = regleAEnregistrer(nouvelleRegle);
+                if (!prep.ok) { setAction({ enCours: null, message: prep.raison, ok: false }); return; }
+                ecrire("regle-nouvelle", () => ajouterRegle(prep.regle), "Règle ajoutée.").then(() => setNouvelleRegle((n) => ({ ...n, valeur: "", motif: "" })));
+              }} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(170px, 1fr))", gap: SPACING.sm, marginTop: SPACING.md, alignItems: "end" }}>
+                <div>
+                  <label style={labelStyle}>Critère</label>
+                  <select value={nouvelleRegle.critere} onChange={(e) => setNouvelleRegle((n) => ({ ...n, critere: e.target.value }))} style={inputStyle}>
+                    {CRITERES.map((c) => <option key={c} value={c}>{LIBELLES_CRITERES[c]}</option>)}
+                  </select>
+                </div>
+                <div><label style={labelStyle}>Valeur</label><input value={nouvelleRegle.valeur} onChange={(e) => setNouvelleRegle((n) => ({ ...n, valeur: e.target.value }))} placeholder="ex. mot du libellé" style={inputStyle} /></div>
+                <div><label style={labelStyle}>Motif affiché</label><input value={nouvelleRegle.motif} onChange={(e) => setNouvelleRegle((n) => ({ ...n, motif: e.target.value }))} placeholder="ex. Cotisation" style={inputStyle} /></div>
+                <div>
+                  <label style={labelStyle}>Application</label>
+                  <select value={nouvelleRegle.application} onChange={(e) => setNouvelleRegle((n) => ({ ...n, application: e.target.value }))} style={inputStyle}>
+                    <option value="proposition">Proposer (à confirmer)</option>
+                    <option value="automatique">Automatique</option>
+                  </select>
+                </div>
+                <button type="submit" disabled={action.enCours === "regle-nouvelle"} style={{ ...bouton, justifyContent: "center", background: acc.bg10, borderColor: acc.border, color: acc.accent }}>
+                  <Icon as={Plus} size={14} /> Ajouter la règle
+                </button>
+              </form>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
 
   return (
-    <div style={page}>
+    <div className="bq-wrap" style={page}>
       {entete}
-      {bandeauSynchro}
+      {bandeau(synchro.message, synchro.ok, { "data-banque-synchro-message": true })}
+      {bandeau(action.message, action.ok, { "data-banque-action-message": true })}
+
+      {justif.erreur && (
+        <div role="alert" data-banque-regles-erreur style={{ ...card, padding: "12px 16px", borderColor: warning.border, background: warning.bg }}>
+          <div style={{ fontWeight: 800, color: warning.color, marginBottom: 4 }}>
+            <Icon as={AlertTriangle} size={14} style={{ marginRight: 6, verticalAlign: -2 }} />
+            Règles et décisions « pas de justificatif attendu » illisibles.
+          </div>
+          <div style={{ fontSize: FONT.sm.size, color: T.textSub }}>
+            Seuls les justificatifs déposés dans Qonto et les virements vers nos comptes (IBAN reconnu) sont classés ; les autres débits apparaissent « à justifier » sans que ce soit vérifié. Détail : {justif.erreur}
+          </div>
+        </div>
+      )}
 
       {/* ── Comptes ───────────────────────────────────────────────────────── */}
       {comptes.length === 0 ? (
@@ -153,82 +419,94 @@ export default function PageBanque({ T, branch = "renovation" }) {
           </div>
         </div>
       ) : (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(250px, 1fr))", gap: SPACING.sm, marginBottom: SPACING.md }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: SPACING.sm, marginBottom: SPACING.lg }}>
           {comptes.map((c) => {
-            const col = couleurSynchro(c.synchro);
+            const aJour = c.synchro.etat === ETATS_SYNCHRO.A_JOUR;
+            const actif = filtres.compteId === c.id;
             return (
-              <div key={c.id} data-banque-compte data-etat-synchro={c.synchro.etat} style={{ ...card, marginBottom: 0, padding: "12px 14px", borderColor: c.synchro.etat === ETATS_SYNCHRO.A_JOUR ? T.border : danger.border }}>
-                <div style={{ fontSize: FONT.md.size, fontWeight: 800, color: T.text, overflowWrap: "anywhere" }}>{c.nom}</div>
-                <div style={{ fontSize: FONT.xs.size + 1, color: T.textSub }}>
-                  {c.banque} · <span style={mono}>{c.iban}</span>{c.cloture ? " · compte clôturé" : ""}
+              <button key={c.id} type="button" data-banque-compte data-etat-synchro={c.synchro.etat} aria-pressed={actif}
+                onClick={() => setFiltres((f) => ({ ...f, compteId: actif ? "all" : c.id }))}
+                title={actif ? "Afficher tous les comptes" : "Afficher seulement ce compte"}
+                style={{
+                  ...card, marginBottom: 0, padding: "14px 16px", textAlign: "left", fontFamily: "inherit", cursor: "pointer", borderRadius: 16,
+                  display: "flex", flexDirection: "column", gap: 6, minWidth: 0,
+                  borderColor: !aJour ? danger.border : actif ? acc.border : T.border,
+                  boxShadow: actif ? `0 0 0 2px ${acc.border}` : "0 1px 2px rgba(16,24,40,0.04), 0 6px 18px rgba(16,24,40,0.06)",
+                }}>
+                <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontSize: FONT.md.size, fontWeight: 800, color: T.text, overflowWrap: "anywhere" }}>{c.nom}</div>
+                    <div style={{ fontSize: FONT.xs.size + 1, color: T.textSub }}>{c.banque} · <span style={mono}>{c.iban}</span>{c.cloture ? " · clôturé" : ""}</div>
+                  </div>
                 </div>
-                <div style={{ marginTop: 6, fontSize: FONT.lg.size, fontWeight: 800, ...mono, color: c.solde == null ? warning.color : T.text }}>
-                  {c.solde == null ? "solde non fourni" : euros(Math.round(c.solde * 100))}
+                <div style={{ fontSize: 22, fontWeight: 800, ...mono, color: c.solde == null ? warning.color : (c.solde < 0 ? danger.color : T.text) }}>
+                  {c.solde == null ? "solde non fourni" : `${c.solde < 0 ? "− " : ""}${euros(Math.abs(Math.round(c.solde * 100)))}`}
                 </div>
                 <div style={{ fontSize: FONT.xs.size, color: T.textMuted }}>{c.solde == null ? "" : `solde au ${dateHeureLisible(c.soldeLe)}`}</div>
-                <div style={{ marginTop: 6, fontSize: FONT.xs.size + 1, fontWeight: 700, color: col.color, display: "flex", gap: 4, alignItems: "flex-start" }}>
-                  {c.synchro.etat !== ETATS_SYNCHRO.A_JOUR && <Icon as={AlertTriangle} size={13} style={{ flexShrink: 0, marginTop: 1 }} />}
-                  <span>{c.synchro.texte}</span>
+                <div>
+                  <Badge variant={aJour ? "success" : "danger"} icon={aJour ? CircleCheck : AlertTriangle} style={{ lineHeight: 1.3, whiteSpace: "normal" }}>{c.synchro.texte}</Badge>
                 </div>
-                {c.synchro.raison && <div style={{ fontSize: FONT.xs.size, color: T.textSub, marginTop: 2 }}>{c.synchro.raison}</div>}
-              </div>
+                {c.synchro.raison && <div style={{ fontSize: FONT.xs.size, color: T.textSub }}>{c.synchro.raison}</div>}
+              </button>
             );
           })}
         </div>
       )}
 
-      {/* ── Filtres ───────────────────────────────────────────────────────── */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))", gap: SPACING.sm, marginBottom: SPACING.sm }}>
-        <div><label style={labelStyle}>Du</label><input type="date" value={filtres.du} onChange={setF("du")} style={inputStyle} /></div>
-        <div><label style={labelStyle}>Au</label><input type="date" value={filtres.au} onChange={setF("au")} style={inputStyle} /></div>
-        <div>
-          <label style={labelStyle}>Compte</label>
-          <select value={filtres.compteId} onChange={setF("compteId")} style={inputStyle}>
-            <option value="all">Tous les comptes</option>
-            {comptes.map((c) => <option key={c.id} value={c.id}>{c.nom}</option>)}
-          </select>
-        </div>
-        <div>
-          <label style={labelStyle}>Sens</label>
-          <select value={filtres.sens} onChange={setF("sens")} style={inputStyle}>
-            <option value="all">Débits et crédits</option>
-            <option value="debit">Débits</option>
-            <option value="credit">Crédits</option>
-          </select>
-        </div>
-        <div><label style={labelStyle}>Montant min. (€)</label><input inputMode="decimal" value={filtres.montantMin} onChange={setF("montantMin")} placeholder="ex. 100" style={inputStyle} /></div>
-        <div><label style={labelStyle}>Montant max. (€)</label><input inputMode="decimal" value={filtres.montantMax} onChange={setF("montantMax")} placeholder="ex. 5000" style={inputStyle} /></div>
-      </div>
-      <div style={{ display: "flex", gap: SPACING.sm, marginBottom: SPACING.md, flexWrap: "wrap", alignItems: "flex-end" }}>
-        <div style={{ flex: "1 1 260px" }}>
-          <label style={labelStyle}>Recherche</label>
-          <input value={filtres.texte} onChange={setF("texte")} placeholder="Contrepartie, libellé, référence, catégorie…" style={inputStyle} />
-        </div>
-        <button onClick={() => setFiltres({ du: defaut.du, au: defaut.au, compteId: "all", sens: "all", texte: "", montantMin: "", montantMax: "" })} style={bouton}>Mois en cours</button>
-        <button onClick={() => setFiltres((f) => ({ ...f, du: "", au: "" }))} style={bouton}>Toute la période</button>
+      {/* ── Indicateurs de la période ─────────────────────────────────────── */}
+      <div className="bq-kpis" data-banque-totaux style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: 14, marginBottom: SPACING.lg }}>
+        <KpiCard T={T} icon={CircleAlert} iconColor={warning.color} label="À justifier" highlight data={{ "data-banque-compteur-a-justifier": true }}
+          value={String(totaux.nbAJustifier)} sous={euros(ctsE(ETATS.A_JUSTIFIER))}
+          actif={filtres.etat === ETATS.A_JUSTIFIER} onClick={() => choisirEtat(filtres.etat === ETATS.A_JUSTIFIER ? "all" : ETATS.A_JUSTIFIER)} />
+        <KpiCard T={T} icon={CircleHelp} iconColor={info.color} label="À confirmer"
+          value={String(nbE(ETATS.A_CONFIRMER))} sous={euros(ctsE(ETATS.A_CONFIRMER))}
+          actif={filtres.etat === ETATS.A_CONFIRMER} onClick={() => choisirEtat(filtres.etat === ETATS.A_CONFIRMER ? "all" : ETATS.A_CONFIRMER)} />
+        <KpiCard T={T} icon={CircleCheck} iconColor={success.color} label="Rien à fournir"
+          value={String(nbE(ETATS.NON_REQUIS) + nbE(ETATS.JUSTIFIE_QONTO))}
+          sous={`${nbE(ETATS.NON_REQUIS)} sans justificatif attendu · ${nbE(ETATS.JUSTIFIE_QONTO)} justifiés dans Qonto`} />
+        <KpiCard T={T} icon={ArrowDownLeft} iconColor={success.color} label="Entrées" value={`+ ${euros(totaux.creditsCts)}`} sous={pluriel(totaux.nbCredits, "crédit")} />
+        <KpiCard T={T} icon={ArrowUpRight} iconColor={danger.color} label="Sorties" value={`− ${euros(totaux.debitsCts)}`}
+          sous={`${pluriel(totaux.nbDebits, "débit")} · solde ${totaux.soldeCts < 0 ? "− " : "+ "}${euros(Math.abs(totaux.soldeCts))}`} />
       </div>
 
-      {/* ── Totaux de la sélection ────────────────────────────────────────── */}
-      <div data-banque-totaux style={{ display: "flex", gap: SPACING.sm, marginBottom: SPACING.md, flexWrap: "wrap" }}>
-        <div style={{ ...card, flex: 1, minWidth: 150, marginBottom: 0, padding: "10px 14px" }}>
-          <div style={labelStyle}>Débits</div>
-          <div style={{ fontSize: FONT.lg.size, fontWeight: 800, ...mono, color: danger.color }}>− {euros(totaux.debitsCts)}</div>
-          <div style={{ fontSize: FONT.xs.size, color: T.textSub }}>{pluriel(totaux.nbDebits, "mouvement")}, dont {totaux.nbAJustifier} à justifier</div>
+      {/* ── Filtres ───────────────────────────────────────────────────────── */}
+      <div style={{ ...card, padding: "12px 14px", marginBottom: SPACING.md }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 10, fontSize: FONT.xs.size, fontWeight: 700, letterSpacing: 0.6, textTransform: "uppercase", color: T.textSub }}>
+          <Icon as={ListFilter} size={13} /> Filtres
         </div>
-        <div style={{ ...card, flex: 1, minWidth: 150, marginBottom: 0, padding: "10px 14px" }}>
-          <div style={labelStyle}>Crédits</div>
-          <div style={{ fontSize: FONT.lg.size, fontWeight: 800, ...mono, color: success.color }}>+ {euros(totaux.creditsCts)}</div>
-          <div style={{ fontSize: FONT.xs.size, color: T.textSub }}>{pluriel(totaux.nbCredits, "mouvement")}</div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: SPACING.sm }}>
+          <div><label style={labelStyle}>Du</label><input type="date" value={filtres.du} onChange={setF("du")} style={inputStyle} /></div>
+          <div><label style={labelStyle}>Au</label><input type="date" value={filtres.au} onChange={setF("au")} style={inputStyle} /></div>
+          <div>
+            <label style={labelStyle}>Compte</label>
+            <select value={filtres.compteId} onChange={setF("compteId")} style={inputStyle}>
+              <option value="all">Tous les comptes</option>
+              {comptes.map((c) => <option key={c.id} value={c.id}>{c.nom}</option>)}
+            </select>
+          </div>
+          <div>
+            <label style={labelStyle}>Sens</label>
+            <select value={filtres.sens} onChange={setF("sens")} style={inputStyle}>
+              <option value="all">Débits et crédits</option>
+              <option value="debit">Débits</option>
+              <option value="credit">Crédits</option>
+            </select>
+          </div>
+          <div><label style={labelStyle}>Montant min. (€)</label><input inputMode="decimal" value={filtres.montantMin} onChange={setF("montantMin")} placeholder="ex. 100" style={inputStyle} /></div>
+          <div><label style={labelStyle}>Montant max. (€)</label><input inputMode="decimal" value={filtres.montantMax} onChange={setF("montantMax")} placeholder="ex. 5000" style={inputStyle} /></div>
         </div>
-        <div style={{ ...card, flex: 1, minWidth: 150, marginBottom: 0, padding: "10px 14px" }}>
-          <div style={labelStyle}>Solde de la sélection</div>
-          <div style={{ fontSize: FONT.lg.size, fontWeight: 800, ...mono, color: T.text }}>{totaux.soldeCts < 0 ? "− " : ""}{euros(Math.abs(totaux.soldeCts))}</div>
-          <div style={{ fontSize: FONT.xs.size, color: T.textSub }}>crédits − débits</div>
+        <div style={{ display: "flex", gap: SPACING.sm, marginTop: SPACING.sm, flexWrap: "wrap", alignItems: "flex-end" }}>
+          <div style={{ flex: "1 1 240px" }}>
+            <label style={labelStyle}>Recherche</label>
+            <input value={filtres.texte} onChange={setF("texte")} placeholder="Contrepartie, libellé, référence, catégorie…" style={inputStyle} />
+          </div>
+          <button onClick={() => setFiltres({ du: defaut.du, au: defaut.au, ...FILTRES_VIDES })} style={bouton}>Mois en cours</button>
+          <button onClick={() => setFiltres((f) => ({ ...f, du: "", au: "" }))} style={bouton}>Toute la période</button>
         </div>
       </div>
 
       {nonCouverts.length > 0 && (
-        <div role="alert" data-banque-non-couverts style={{ ...card, padding: "10px 14px", borderColor: danger.border, fontSize: FONT.sm.size }}>
+        <div role="alert" data-banque-non-couverts style={{ ...card, padding: "10px 14px", borderColor: danger.border, background: danger.bg, fontSize: FONT.sm.size }}>
           <div style={{ fontWeight: 800, color: danger.color, marginBottom: 4 }}>
             <Icon as={AlertTriangle} size={13} style={{ marginRight: 4, verticalAlign: -2 }} />
             Des mouvements peuvent manquer sur cette période :
@@ -239,8 +517,21 @@ export default function PageBanque({ T, branch = "renovation" }) {
         </div>
       )}
 
+      {/* ── Onglets par état du justificatif ─────────────────────────────── */}
+      <div role="tablist" aria-label="Justificatif" className="bq-onglets" data-banque-filtre-etat style={{ display: "flex", gap: 4, padding: 4, marginBottom: SPACING.sm, background: T.surface, border: `1px solid ${T.border}`, borderRadius: RADIUS.md }}>
+        {ONGLETS_ETAT.map(([v, lib]) => {
+          const n = v === "all" ? totaux.nbDebits : nbE(v);
+          return (
+            <button key={v} role="tab" aria-selected={filtres.etat === v} onClick={() => choisirEtat(v)} style={{
+              flex: 1, padding: "8px 10px", borderRadius: RADIUS.sm, border: "none", cursor: "pointer", fontFamily: "inherit",
+              fontSize: FONT.sm.size, fontWeight: 700, background: filtres.etat === v ? acc.bg10 : "transparent", color: filtres.etat === v ? acc.accent : T.textSub,
+            }}>{lib} <span style={{ opacity: 0.7 }}>· {n}</span></button>
+          );
+        })}
+      </div>
       <div style={{ fontSize: FONT.xs.size + 1, color: T.textMuted, marginBottom: SPACING.sm }}>
-        Justificatifs : « à justifier » pour chaque débit, « — » pour les crédits. {MENTION_LIAISON}
+        {filtres.etat === "all" ? "Crédits sans objet (—). " : "Débits seulement. "}
+        « À confirmer » : proposition d'une règle, rien n'est classé sans votre accord. {MENTION_LIAISON}
       </div>
 
       {/* ── Mouvements ────────────────────────────────────────────────────── */}
@@ -251,36 +542,32 @@ export default function PageBanque({ T, branch = "renovation" }) {
             : "Aucun mouvement ne correspond à ces filtres."}
         </div>
       ) : (
-        <div style={{ ...card, padding: 0, overflowX: "auto" }}>
-          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: FONT.sm.size }}>
+        <div style={{ ...card, padding: 0, overflowX: "auto", borderRadius: 16 }}>
+          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: FONT.sm.size, minWidth: 760 }}>
             <thead>
-              <tr style={{ textAlign: "left", color: T.textSub }}>
-                {["Date", "Compte", "Contrepartie / libellé", "Catégorie Qonto", "Justificatif", "Montant"].map((h, i) => (
-                  <th key={h} style={{ padding: "10px 12px", fontSize: FONT.xs.size, fontWeight: 700, letterSpacing: 0.5, textTransform: "uppercase", borderBottom: `1px solid ${T.border}`, textAlign: i === 5 ? "right" : "left", whiteSpace: "nowrap" }}>{h}</th>
+              <tr style={{ textAlign: "left", color: T.textSub, background: T.card }}>
+                {["Date", "Compte", "Contrepartie / libellé", "Justificatif", "Montant"].map((h, i) => (
+                  <th key={h} style={{ padding: "10px 12px", fontSize: FONT.xs.size, fontWeight: 700, letterSpacing: 0.5, textTransform: "uppercase", borderBottom: `1px solid ${T.border}`, textAlign: i === 4 ? "right" : "left", whiteSpace: "nowrap" }}>{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {visibles.map((m) => {
-                const j = etatJustificatif(m);
                 const cts = montantCts(m);
                 const libelleDifferent = m.libelle && m.libelle !== m.contrepartie;
+                const etat = classements.parId.get(m.id)?.etat || ETATS.SANS_OBJET;
                 return (
-                  <tr key={m.id} data-banque-mouvement style={{ borderBottom: `1px solid ${T.border}` }}>
-                    <td style={{ padding: "8px 12px", whiteSpace: "nowrap", color: T.text }}>{dateFR(dateMouvement(m))}</td>
-                    <td style={{ padding: "8px 12px", color: T.textSub, maxWidth: 180, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{nomCompte[m.compte_id] || "compte inconnu"}</td>
-                    <td style={{ padding: "8px 12px", color: T.text, minWidth: 200 }}>
+                  <tr key={m.id} className="bq-ligne" data-banque-mouvement data-etat-justificatif={etat} style={{ borderBottom: `1px solid ${T.border}`, verticalAlign: "top" }}>
+                    <td style={{ padding: "10px 12px", whiteSpace: "nowrap", color: T.text, ...mono, fontSize: FONT.sm.size }}>{dateFR(dateMouvement(m))}</td>
+                    <td style={{ padding: "10px 12px", color: T.textSub, maxWidth: 160, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{nomCompte[m.compte_id] || "compte inconnu"}</td>
+                    <td style={{ padding: "10px 12px", color: T.text, minWidth: 200 }}>
                       <div style={{ fontWeight: 700 }}>{m.contrepartie || m.libelle || "sans libellé"}</div>
-                      {(libelleDifferent || m.reference) && (
-                        <div style={{ fontSize: FONT.xs.size, color: T.textMuted }}>{[libelleDifferent ? m.libelle : null, m.reference].filter(Boolean).join(" · ")}</div>
-                      )}
+                      <div style={{ fontSize: FONT.xs.size, color: T.textMuted }}>
+                        {[libelleDifferent ? m.libelle : null, m.reference, libelleCategorie(m.categorie_qonto)].filter(Boolean).join(" · ")}
+                      </div>
                     </td>
-                    <td style={{ padding: "8px 12px", color: T.textSub, whiteSpace: "nowrap" }}>{libelleCategorie(m.categorie_qonto)}</td>
-                    <td data-etat-justificatif={j.etat} style={{ padding: "8px 12px", whiteSpace: "nowrap", color: j.etat === ETATS_JUSTIFICATIF.A_JUSTIFIER ? warning.color : T.textSub, fontWeight: j.etat === ETATS_JUSTIFICATIF.A_JUSTIFIER ? 700 : 500 }}>
-                      {j.etat === ETATS_JUSTIFICATIF.DANS_QONTO && <Icon as={Paperclip} size={12} style={{ marginRight: 4, verticalAlign: -1 }} />}
-                      {j.texte}
-                    </td>
-                    <td style={{ padding: "8px 12px", textAlign: "right", fontWeight: 800, ...mono, color: m.sens === "debit" ? danger.color : success.color }}>
+                    <td style={{ padding: "10px 12px" }}>{celluleJustificatif(m)}</td>
+                    <td style={{ padding: "10px 12px", textAlign: "right", fontWeight: 800, ...mono, color: m.sens === "debit" ? danger.color : success.color }}>
                       {m.sens === "debit" ? "− " : "+ "}{euros(Math.abs(cts))}
                     </td>
                   </tr>
@@ -296,7 +583,9 @@ export default function PageBanque({ T, branch = "renovation" }) {
           </div>
         </div>
       )}
-      {styleSpin}
+
+      {panneauRegles}
+      {styles}
     </div>
   );
 }

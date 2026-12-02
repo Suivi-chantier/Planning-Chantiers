@@ -2,12 +2,21 @@
 // (projet « Banque connectée et toutes les factures », tâche 4).
 // Lecture seule, avec le client du navigateur (policy « lecture admin » :
 // administrateurs actifs seulement). Aucun calcul ici : états, filtres et
-// totaux sont dans banquePage.mjs. La réponse brute de Qonto (colonne brut)
-// n'est jamais lue.
+// totaux sont dans banquePage.mjs, classement du justificatif dans
+// classementMouvements.mjs. De la réponse brute de Qonto, seul l'IBAN de la
+// contrepartie est lu (tâche 5 : reconnaître un virement entre nos comptes).
 import { supabase } from "../supabase";
 
 const COLONNES_COMPTES = "id, nom, banque, iban, devise, solde, solde_le, statut_qonto, derniere_synchro_le, derniere_tentative_le, derniere_synchro_erreur, actif";
-const COLONNES_MOUVEMENTS = "id, compte_id, montant, sens, devise, settled_at, emitted_at, libelle, contrepartie, reference, categorie_qonto, type_operation, attachment_ids";
+const COLONNES_MOUVEMENTS = [
+  "id, qonto_transaction_id, compte_id, montant, sens, devise, settled_at, emitted_at, libelle, contrepartie, reference, categorie_qonto, type_operation, attachment_ids",
+  // IBAN de la contrepartie (virement émis, encaissement, prélèvement) : rien d'autre de la réponse brute.
+  "iban_virement:brut->transfer->>counterparty_account_number",
+  "iban_recu:brut->income->>counterparty_account_number",
+  "iban_prelevement:brut->direct_debit->>counterparty_account_number",
+].join(", ");
+const COLONNES_REGLES = "id, critere, valeur, seulement_type_operation, motif, application, actif, ordre";
+const COLONNES_DECISIONS = "qonto_transaction_id, decision, motif, proposition, decide_le";
 // Supabase renvoie au plus 1 000 lignes par requête : lecture par tranches.
 const TRANCHE = 1000;
 const TRANCHES_MAX = 100;
@@ -35,4 +44,24 @@ export async function chargerBanque() {
     }
   }
   return { comptes: cRes.data || [], mouvements: [], erreur: `plus de ${TRANCHE * TRANCHES_MAX} mouvements : lecture arrêtée` };
+}
+
+/**
+ * Règles de classement et décisions par mouvement (tâche 5).
+ * Rend { regles, decisions, erreur }. En cas d'erreur, la page le dit
+ * (« règles illisibles ») : une lecture ratée ne doit pas ressembler à
+ * « rien à confirmer ».
+ */
+export async function chargerJustificatifs() {
+  const r = await supabase.from("banque_regles_justificatif").select(COLONNES_REGLES).order("ordre");
+  if (r.error) return { regles: [], decisions: [], erreur: r.error.message || String(r.error) };
+  const decisions = [];
+  for (let i = 0; i < TRANCHES_MAX; i++) {
+    const { data, error } = await supabase.from("banque_justificatif_decisions")
+      .select(COLONNES_DECISIONS).order("qonto_transaction_id").range(i * TRANCHE, (i + 1) * TRANCHE - 1);
+    if (error) return { regles: r.data || [], decisions: [], erreur: error.message || String(error) };
+    decisions.push(...(data || []));
+    if (!data || data.length < TRANCHE) return { regles: r.data || [], decisions, erreur: null };
+  }
+  return { regles: r.data || [], decisions: [], erreur: `plus de ${TRANCHE * TRANCHES_MAX} décisions : lecture arrêtée` };
 }

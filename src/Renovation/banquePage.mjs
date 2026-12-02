@@ -212,11 +212,13 @@ export function lireMontantSaisi(v) {
 /**
  * Filtre les mouvements.
  * filtres : { du, au (AAAA-MM-JJ, inclus, heure de Paris), compteId ("all" ou id),
+ *             etat ("all" ou état de classementMouvements.mjs — exige `classements`),
  *             sens ("all" | "debit" | "credit"), texte, montantMin, montantMax
  *             (valeur absolue en euros, saisie libre) }
  * Résultat trié du plus récent au plus ancien.
  */
-export function filtrerMouvements(mouvements, filtres = {}) {
+export function filtrerMouvements(mouvements, filtres = {}, classements = null) {
+  const etat = filtres.etat && filtres.etat !== "all" ? filtres.etat : null;
   const du = filtres.du || null, au = filtres.au || null;
   const compteId = filtres.compteId && filtres.compteId !== "all" ? filtres.compteId : null;
   const sens = filtres.sens === "debit" || filtres.sens === "credit" ? filtres.sens : null;
@@ -229,6 +231,7 @@ export function filtrerMouvements(mouvements, filtres = {}) {
   const garde = (Array.isArray(mouvements) ? mouvements : []).filter((m) => {
     if (compteId && m.compte_id !== compteId) return false;
     if (sens && m.sens !== sens) return false;
+    if (etat && classements?.get?.(m.id)?.etat !== etat) return false;
     if (du || au) {
       const j = jourParis(dateMouvement(m));
       if (!j) return false;
@@ -250,15 +253,30 @@ export function filtrerMouvements(mouvements, filtres = {}) {
   });
 }
 
-/** Totaux d'une sélection, en centimes (débits en valeur absolue). */
-export function totauxSelection(mouvements) {
+/**
+ * Totaux d'une sélection, en centimes (débits en valeur absolue).
+ * Avec `classements` (Map id → classement de classementMouvements.mjs), le
+ * nombre « à justifier » suit le classement de la tâche 5 et les débits sont
+ * aussi comptés par état (nombre et montant) ; sans, il suit etatJustificatif.
+ */
+export function totauxSelection(mouvements, classements = null) {
   let debitsCts = 0, creditsCts = 0, nbDebits = 0, nbCredits = 0, nbAJustifier = 0;
+  const parEtat = classements ? {} : null;
   for (const m of Array.isArray(mouvements) ? mouvements : []) {
     const c = montantCts(m);
     if (m.sens === "debit") { debitsCts += Math.abs(c); nbDebits++; } else { creditsCts += Math.abs(c); nbCredits++; }
-    if (etatJustificatif(m).etat === ETATS_JUSTIFICATIF.A_JUSTIFIER) nbAJustifier++;
+    if (classements) {
+      const e = classements.get?.(m.id)?.etat;
+      if (m.sens === "debit" && e) {
+        parEtat[e] = parEtat[e] || { nb: 0, cts: 0 };
+        parEtat[e].nb++; parEtat[e].cts += Math.abs(c);
+        if (e === "a_justifier") nbAJustifier++;
+      }
+    } else if (etatJustificatif(m).etat === ETATS_JUSTIFICATIF.A_JUSTIFIER) nbAJustifier++;
   }
-  return { nb: nbDebits + nbCredits, nbDebits, nbCredits, debitsCts, creditsCts, soldeCts: creditsCts - debitsCts, nbAJustifier };
+  const t = { nb: nbDebits + nbCredits, nbDebits, nbCredits, debitsCts, creditsCts, soldeCts: creditsCts - debitsCts, nbAJustifier };
+  if (parEtat) t.parEtat = parEtat;
+  return t;
 }
 
 /**

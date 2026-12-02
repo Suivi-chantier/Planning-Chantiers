@@ -279,3 +279,23 @@ Fichier préparé sous 20261202160000, renommé pour correspondre.
 `comptes_bancaires` et `transactions_bancaires` pour les admins actifs
 (`is_admin()` existante) ; aucune écriture depuis le navigateur. Appliquée
 après accord de François. Retour arrière : `sql/202612_banque_lecture_admin_rollback.sql`.
+
+`20261202110931_banque_justificatif_regles_decisions.sql` — **appliquée le
+02/12/2026** (projet « Banque connectée et toutes les factures », tâche 5,
+mode projet, migration purement additive) : tables `banque_regles_justificatif`
+(règles « pas de justificatif attendu », modifiables, 20 règles génériques
+initiales : 2 automatiques pour les frais posés par la banque, 18 propositions)
+et `banque_justificatif_decisions` (décision humaine par mouvement, rattachée à
+l'identifiant Qonto, à part de `transactions_bancaires` que la synchro
+réécrit). Fermées au navigateur + policy `profero_collaborateurs_seulement`.
+Aucun SECURITY DEFINER. Vérifié avant : aucun des objets n'existait ; après :
+migration enregistrée, RLS active, seule policy = la restrictive, aucun droit
+anon/authenticated. Fichier préparé sous 20261202170000, renommé pour
+correspondre. Retour arrière : `sql/202612_banque_justificatif_regles_decisions_rollback.sql`.
+
+`20261202180000_banque_justificatif_ecriture_admin.sql` — **NON appliquée**
+(même projet, tâche 5 ; droits d'accès = accord de François requis) : lecture
+et écriture des règles et des décisions pour les admins actifs (`is_admin()`
+existante, `decide_par` = utilisateur connecté). Les mouvements et comptes
+restent en lecture seule. Retour arrière :
+`sql/202612_banque_justificatif_ecriture_admin_rollback.sql`.
