@@ -158,6 +158,10 @@ Découpage validé par François le 02/12/2026 (tâche 1 précisée par sa répo
 - 02/12/2026 — Tâche 4 prête (#372, contrôles verts 35/35, non fusionnée,
   migration non appliquée). Question posée à François : « Je mets en ligne la
   page Banque, lisible par les admins seulement ? »
+- 02/12/2026 — Réponse de François : « oui mets en ligne » (page Banque,
+  admins seulement). Migration appliquée (version 20261202110056, fichier
+  renommé) ; vérifié : policies de lecture admin posées, restrictive gardée,
+  aucune écriture ni lecture anon, clé et verrou toujours fermés.
 
 ## Comptes rendus
 
@@ -208,7 +212,7 @@ Découpage validé par François le 02/12/2026 (tâche 1 précisée par sa répo
 - Suite : tâche 4, page « Banque » (arrêt : droits d'accès).
 
 ### Tâche 4 — Page Banque (en attente de François, #372)
-- Migration `20261202140000_banque_lecture_admin` (non appliquée) : lecture
+- Migration `20261202110056_banque_lecture_admin` (non appliquée) : lecture
   seule de `comptes_bancaires` et `transactions_bancaires` pour les admins
   actifs (fonction existante `is_admin()`, aucune nouvelle fonction) ; la
   policy restrictive reste ; verrou et clé Qonto restent fermés ; aucune
