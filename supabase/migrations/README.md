@@ -244,3 +244,12 @@ ajoutés au verrou `profero_collaborateurs_seulement`. Appliquée par
 `apply_migration` (version enregistrée 20261125121322 ; le fichier, préparé
 sous 20261125114305, a été renommé pour correspondre). Essayée avant dans des
 transactions annulées. Détail : `docs/projets/fiche-securite-chantier.md`.
+
+`20261202100000_qonto_connexion.sql` — **NON appliquée** (projet « Banque
+connectée et toutes les factures », tâche 1) : table `qonto_connexion` (une
+ligne : identifiant et clé de l'API Qonto), fermée au navigateur (aucune
+policy permissive, droits d'anon et authenticated retirés) + policy
+`profero_collaborateurs_seulement`. Lue uniquement par la fonction Edge
+`qonto-connexion` (clé service role, administrateurs actifs). Purement
+additive, aucun SECURITY DEFINER. Touche aux droits d'accès : appliquée après
+accord de François. Retour arrière : `sql/202612_qonto_connexion_rollback.sql`.

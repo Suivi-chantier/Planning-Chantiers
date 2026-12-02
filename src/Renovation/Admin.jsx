@@ -25,6 +25,7 @@ import PlanningResourcesAdmin from "./PlanningResourcesAdmin";
 import ProgbatInventaire from "./ProgbatInventaireAdmin.jsx";
 import ProgbatFamilleMultiAdmin from "./ProgbatFamilleMultiAdmin.jsx";
 import ProgbatManagersAdmin from "./ProgbatManagersAdmin.jsx";
+import ConnexionQontoAdmin from "./ConnexionQontoAdmin.jsx";
 import TauxHorairesVenteAdmin from "./TauxHorairesVenteAdmin.jsx";
 import CoefficientsVenteAdmin from "./CoefficientsVenteAdmin.jsx";
 import TauxFraisGenerauxAdmin from "./TauxFraisGenerauxAdmin.jsx";
@@ -5311,6 +5312,9 @@ function PageAdmin({ouvriers,setOuvriers,ouvrierEmails,setOuvrierEmails,tauxHora
           <ProgbatFamilleMultiAdmin T={T} acc={acc} />
           {/* Lot 4 : chargé d'affaires → responsable du chantier ProGBat (managerId) */}
           <ProgbatManagersAdmin T={T} acc={acc} />
+          {/* Connexion Qonto (Banque et factures, tâche 1) : administrateurs
+              seulement. La fonction qonto-connexion refuse aussi tout autre rôle. */}
+          {isAdmin && <ConnexionQontoAdmin T={T} acc={acc} />}
         </div>
       )}
 
