@@ -156,5 +156,9 @@ Découpage validé par François le 02/12/2026 (tâche 1 précisée par sa répo
 - Contrôles : tous verts (1 correction du nouveau script de vérification).
 - Incertitude : documentation Qonto inaccessible depuis la session ; lecture
   des comptes externes codée défensivement. Le test réel tranchera.
+- Mise en ligne : #370 fusionnée (contrôles verts, 28/28), déploiement
+  Vercel de production terminé avec succès. L'ouverture de l'application n'a
+  pas pu être vérifiée depuis la session (site bloqué par le réseau de la
+  session) : à confirmer par François en ouvrant Réglages.
 - Suite : François crée la clé dans Qonto, la colle et lance le test ; le
   résultat (Crédit Agricole lisible ou non) décide de la tâche 2.
