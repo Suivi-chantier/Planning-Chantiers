@@ -162,6 +162,10 @@ Découpage validé par François le 02/12/2026 (tâche 1 précisée par sa répo
   admins seulement). Migration appliquée (version 20261202110056, fichier
   renommé) ; vérifié : policies de lecture admin posées, restrictive gardée,
   aucune écriture ni lecture anon, clé et verrou toujours fermés.
+- 02/12/2026 — François : « Il va falloir rendre la page plus jolie
+  également, dans le design habituel ». Refonte visuelle de la page Banque
+  ajoutée à la tâche 5 (même fichier, même demande de fusion), sur le modèle
+  des pages récentes de l'application.
 
 ## Comptes rendus
 
