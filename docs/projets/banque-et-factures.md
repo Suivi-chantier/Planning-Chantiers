@@ -220,6 +220,9 @@ Découpage validé par François le 02/12/2026 (tâche 1 précisée par sa répo
   liaison (voir, lier, délier, accepter un écart avec motif) et mettre en
   ligne ; (2) un débit « pas de justificatif attendu » ensuite lié à une pièce
   passe « justifié ».
+- 02/12/2026 — Réponses de François : « 1 oui, 2 oui ». Migration B
+  appliquée (version 20261202141531) ; vérifié : 4 policies admin + la
+  restrictive, rien pour anon, mouvements toujours non modifiables.
 
 ## Comptes rendus
 
@@ -360,7 +363,7 @@ Découpage validé par François le 02/12/2026 (tâche 1 précisée par sa répo
   accepté avec motif obligatoire ; pas de double lien) + déclencheur de
   contrôle non SECURITY DEFINER (débit seulement, pas d'avoir, total lié ≤
   débit). Fermée au navigateur.
-- Migration B `20261202230100_banque_liens_ecriture_admin` (NON appliquée) :
+- Migration B `20261202141531_banque_liens_ecriture_admin` (NON appliquée) :
   lecture / ajout / suppression pour les admins actifs (`is_admin()`),
   modification limitée à l'écart, au motif, à l'auteur et à la date ; chacun
   signe en son nom.
