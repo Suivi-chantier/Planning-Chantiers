@@ -114,6 +114,14 @@ on:
       - 'supabase/migrations/*_factures_frais_generaux.sql'
       - 'sql/202612_factures_frais_generaux_rollback.sql'
       - 'scripts/verif-factures-frais-generaux.mjs'
+      - 'src/Renovation/ticketsCaisse.mjs'
+      - 'src/Renovation/ticketsCaisse.js'
+      - 'src/Renovation/ticketsCaisseDonnees.js'
+      - 'src/Renovation/OngletTicketsCaisse.jsx'
+      - 'supabase/migrations/*_tickets_caisse.sql'
+      - 'sql/202612_tickets_caisse_rollback.sql'
+      - 'supabase/functions/analyse-commande/**'
+      - 'scripts/verif-tickets-caisse.mjs'
       - '.github/workflows/factures-v2.yml'
   workflow_dispatch:
 jobs:
@@ -163,4 +171,6 @@ jobs:
         run: node scripts/verif-banque-justificatif.mjs
       - name: Factures de frais généraux - hors chantier, jamais de coût chantier, catégorie proposée (module, données fictives)
         run: node scripts/verif-factures-frais-generaux.mjs
+      - name: Tickets de caisse - même circuit que Saisie commande, frais généraux hors chantier, illisible jamais à 0 (module, données fictives)
+        run: node scripts/verif-tickets-caisse.mjs
       - run: npm run build

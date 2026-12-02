@@ -147,7 +147,7 @@ export function ListeFacturesFraisGeneraux({ T, acc, factures, chargement, erreu
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontWeight: 700, fontSize: FONT.base.size, color: T.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{f.fournisseur_nom || "Fournisseur ?"}</div>
                     <div style={{ fontSize: FONT.sm.size, color: T.textSub }}>
-                      {libelleCategorieFg(f.categorie_fg)}{f.numero ? ` · N° ${f.numero}` : ""} · {dateFr(f.date_facture)} · {f.montant_ht != null ? `${eur(f.montant_ht)} HT` : "montant HT inconnu"}
+                      {f.type_document === "ticket" ? "Ticket de caisse · " : ""}{libelleCategorieFg(f.categorie_fg)}{f.numero ? ` · N° ${f.numero}` : ""} · {dateFr(f.date_facture)} · {f.montant_ht != null ? `${eur(f.montant_ht)} HT` : "montant HT inconnu"}
                     </div>
                   </div>
                   <span style={s.badge(semStatut(f.statut))}>{libelleStatutFg(f.statut)}</span>
@@ -188,7 +188,7 @@ function DetailFactureFg({ T, acc, facture: f, onClose, onModifiee }) {
         <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: SPACING.md }}>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: FONT.lg?.size || 18, fontWeight: 800 }}>{f.fournisseur_nom || "Fournisseur ?"}</div>
-            <div style={{ fontSize: FONT.sm.size, color: T.textSub }}>Facture de frais généraux{f.numero ? ` · N° ${f.numero}` : ""}</div>
+            <div style={{ fontSize: FONT.sm.size, color: T.textSub }}>{f.type_document === "ticket" ? "Ticket de caisse (frais généraux)" : "Facture de frais généraux"}{f.numero ? ` · N° ${f.numero}` : ""}</div>
           </div>
           <span style={s.badge(semStatut(f.statut))}>{libelleStatutFg(f.statut)}</span>
           <button onClick={onClose} aria-label="Fermer" style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: RADIUS.md, width: 36, height: 36, display: "flex", alignItems: "center", justifyContent: "center", color: T.text, cursor: "pointer" }}><Icon as={X} size={18} /></button>

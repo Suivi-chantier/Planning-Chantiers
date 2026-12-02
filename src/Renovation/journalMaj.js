@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-02",
     type: "nouveaute",
+    titre: "Tickets de caisse : une photo depuis le téléphone, pour un chantier ou en frais généraux",
+    pages: [{ id: "rapprochement", label: "Rapprochement factures" }],
+    quoi: "Un ticket de caisse (quincaillerie, station-service, restaurant, fournitures…) s'enregistre en quelques secondes depuis le téléphone : l'application lit le commerçant, la date, le montant TTC payé et, s'ils sont imprimés, le HT et la TVA. Un ticket de chantier compte dans le coût du chantier exactement comme un ticket saisi dans « Saisie commande » ; un ticket de frais généraux n'entre dans aucun chantier et jamais dans l'encours fournisseurs. Chaque ticket garde son montant payé et sa date : c'est ce qui permettra, à l'étape suivante, de le lier au paiement de la page Banque. Réservé aux administrateurs pour l'instant.",
+    comment: "Rapprochement factures → onglet « Tickets de caisse » → « Ticket de caisse ». Choisis « Un chantier » ou « Frais généraux », puis « Prendre le ticket en photo » (l'appareil photo s'ouvre ; « Ajouter une photo » pour un ticket long) et « Lire le ticket ». Vérifie ce qui a été lu : une valeur illisible est signalée « illisible sur le ticket » et reste vide tant qu'elle n'est pas saisie, jamais 0. Chantier : choisis le chantier, le lot de chaque article (proposé d'après son nom) ; le ticket apparaît ensuite aussi dans « Saisie commande », où il se corrige comme les autres. Frais généraux : choisis la catégorie (proposée d'après le dernier ticket du même commerçant) ; le ticket apparaît aussi dans l'onglet « Frais généraux ». Un commerçant inconnu garde simplement son nom : aucun fournisseur n'est créé. Un doublon possible (même n° ou même montant le même jour) est signalé avant d'enregistrer. La liste montre tous les tickets par mois avec le total TTC, filtrable par mois et par nature ; les anciens tickets sans TTC connu sont comptés à part.",
+  },
+  {
+    date: "2026-12-02",
+    type: "nouveaute",
     titre: "Factures hors chantier : loyer, assurances, téléphone, carburant… s'enregistrent comme frais généraux",
     pages: [{ id: "rapprochement", label: "Rapprochement factures" }],
     quoi: "Toutes les factures de l'entreprise peuvent maintenant être enregistrées dans l'application, pas seulement celles des chantiers : loyer, assurances, téléphone et internet, carburant, logiciels et abonnements, banque, honoraires du comptable ou de l'avocat, véhicules, énergie, fournitures de bureau, formation, publicité, outillage… Elles n'entrent jamais dans le coût d'un chantier. C'est la base de la prochaine étape : lier chaque dépense de la page Banque à sa facture. Le total mensuel des frais généraux saisi dans les États financiers et le taux de frais généraux du chiffrage ne changent pas.",

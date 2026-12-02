@@ -338,3 +338,20 @@ transaction annulée (16/16 factures « chantier », 4 refus attendus) ; après 
 migration enregistrée, 5 déclencheurs, policies de `factures` inchangées.
 Fichier préparé sous 20261202200000, renommé pour correspondre. Retour
 arrière : `sql/202612_factures_frais_generaux_rollback.sql`.
+
+`20261202134041_tickets_caisse.sql` — **appliquée le 02/12/2026** (projet
+« Banque connectée et toutes les factures », tâche 7, mode projet, purement
+additive) : colonnes `commandes.montant_ttc` et `commandes.montant_tva`
+(totaux lus sur un ticket de chantier, vides si illisibles, jamais 0 ; le coût
+chantier ne les lit pas) et contrainte `factures_ticket_frais_generaux_check`
+(un document `factures` de type « ticket » est toujours de nature
+`frais_generaux` ; un ticket de chantier va dans `commandes`). Aucune table,
+policy, fonction ni droit nouveaux. Vérifié avant : objets absents, essai
+complet dans une transaction annulée (506 commandes / 16 factures inchangées,
+ticket de frais généraux accepté, ticket « chantier » dans `factures`
+refusé) ; après : migration enregistrée, 2 colonnes, contrainte posée,
+policies de `commandes` et `factures` inchangées (4), empreinte des lignes de
+coût identique. Fichier préparé sous 20261202210000, renommé pour
+correspondre. Retour arrière : `sql/202612_tickets_caisse_rollback.sql`.
+Fonction `analyse-commande` redéployée (version 30) : la lecture renvoie aussi
+`montant_ttc` et `montant_tva`, recopiés tels qu'imprimés.
