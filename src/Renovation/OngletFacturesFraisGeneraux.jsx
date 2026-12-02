@@ -14,6 +14,7 @@ import { normTva } from "../fournisseursNoms.js";
 import { FONT, RADIUS, SPACING, SEMANTIC } from "../constants";
 import { Icon } from "../ui";
 import { Receipt, Loader2, Check, X, AlertTriangle, ChevronDown, Plus, CheckCircle2, FileText, Building2 } from "lucide-react";
+import { MentionPaiement } from "./PaiementsBanque.jsx";
 
 const MOIS_FR = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 export function libelleMoisFg(m) {
@@ -60,7 +61,7 @@ function Selecteur({ value, onChange, children, style, T }) {
 }
 
 // ════════════ LISTE (onglet « Frais généraux » de l'accueil) ════════════
-export function ListeFacturesFraisGeneraux({ T, acc, factures, chargement, erreur, onNouvelle, onRecharger }) {
+export function ListeFacturesFraisGeneraux({ T, acc, factures, chargement, erreur, onNouvelle, onRecharger, paiements = null }) {
   const s = styles(T, acc);
   const [filtres, setFiltres] = useState({ mois: "", categorie: "", fournisseurId: "" });
   const [detail, setDetail] = useState(null);
@@ -149,6 +150,7 @@ export function ListeFacturesFraisGeneraux({ T, acc, factures, chargement, erreu
                     <div style={{ fontSize: FONT.sm.size, color: T.textSub }}>
                       {f.type_document === "ticket" ? "Ticket de caisse · " : ""}{libelleCategorieFg(f.categorie_fg)}{f.numero ? ` · N° ${f.numero}` : ""} · {dateFr(f.date_facture)} · {f.montant_ht != null ? `${eur(f.montant_ht)} HT` : "montant HT inconnu"}
                     </div>
+                    <MentionPaiement T={T} paiements={paiements} type="facture" id={f.id} />
                   </div>
                   <span style={s.badge(semStatut(f.statut))}>{libelleStatutFg(f.statut)}</span>
                 </div>

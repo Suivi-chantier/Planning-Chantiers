@@ -12,6 +12,7 @@ import { preparerLignesBl, proposerChantiers, noteReferenceClient, classerAchats
 import ConfirmationLignesBl from "./ConfirmationLignesBl.jsx";
 import { ListeFacturesFraisGeneraux, RevueFactureFraisGeneraux } from "./OngletFacturesFraisGeneraux.jsx";
 import OngletTicketsCaisse from "./OngletTicketsCaisse.jsx";
+import { usePaiementsBanque, MentionPaiement } from "./PaiementsBanque.jsx";
 import { categorieProposee, NATURE_CHANTIER, NATURE_FRAIS_GENERAUX } from "./facturesFraisGeneraux.js";
 import { lireFacturesFraisGeneraux, enregistrerFactureFraisGeneraux } from "./facturesFraisGenerauxDonnees";
 import { LIBELLES_TYPE_DOCUMENT } from "./documentAchatScanne.js";
@@ -616,6 +617,8 @@ const ONGLET_TICKETS = "tickets";
 export default function RapprochementFactures({ T, branch = "renovation", profil = null, chantiers = [] }) {
   const acc = getBranchAccent(branch);
   const [step, setStep] = useState("home"); // home | capture | analyzing | review
+  // Paiement bancaire de chaque pièce (tâche 8 banque-et-factures) : « payée le … (compte) » / « non liée ».
+  const paiements = usePaiementsBanque();
   const [avoirFormVisible, setAvoirFormVisible] = useState(false);
   const [avoirForm, setAvoirForm] = useState({fournisseur_id:"",numero:"",date:"",montant:"",origine:""});
   const [avoirFormError, setAvoirFormError] = useState("");
@@ -1242,10 +1245,10 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
         </div>
         {ongletAccueil === ONGLET_TICKETS ? (
           <OngletTicketsCaisse T={T} acc={acc} profil={profil} chantiers={chantiers} lots={lots} fournisseurs={fournisseurs}
-            facturesFg={facturesFg} analyserFacture={analyserFactureAvecRepli} onFgModifie={loadFacturesFg} />
+            facturesFg={facturesFg} analyserFacture={analyserFactureAvecRepli} onFgModifie={loadFacturesFg} paiements={paiements} />
         ) : ongletAccueil === NATURE_FRAIS_GENERAUX ? (
           <ListeFacturesFraisGeneraux T={T} acc={acc} factures={facturesFg} chargement={fgChargement} erreur={fgErreur}
-            onNouvelle={() => nouvelleFacture(NATURE_FRAIS_GENERAUX)} onRecharger={loadFacturesFg} />
+            onNouvelle={() => nouvelleFacture(NATURE_FRAIS_GENERAUX)} onRecharger={loadFacturesFg} paiements={paiements} />
         ) : (<>
         <button onClick={() => nouvelleFacture(NATURE_CHANTIER)} style={{ ...btnPrimary(false), marginBottom: SPACING.md }}>
           <Icon as={Receipt} size={20} strokeWidth={2.2} /> Nouvelle facture
@@ -1303,6 +1306,9 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
                         {it.numero ? ` · N° ${it.numero}` : ""}
                         {it.montant != null ? ` · ${fmtEur(it.montant)} € HT` : ""}
                       </div>
+                      {(it.kind === "facture" || it.raw?.doc_type === "ticket") && (
+                        <MentionPaiement T={T} paiements={paiements} type={it.kind === "facture" ? "facture" : "commande"} id={it.raw?.id} />
+                      )}
                     </div>
                     <span style={{ fontSize: FONT.xs.size, fontWeight: 700, padding: "4px 8px", borderRadius: RADIUS.pill, color: badge.sem.color, background: badge.sem.bg, border: `1px solid ${badge.sem.border}`, whiteSpace: "nowrap", flexShrink: 0 }}>
                       {badge.label}

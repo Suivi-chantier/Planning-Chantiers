@@ -15,6 +15,10 @@
 //                    humain confirme ou refuse (proposer, jamais imposer) ;
 //   a_justifier    : débit qui attend sa facture ou son ticket ;
 //   sans_objet     : crédit (encaissement) — hors périmètre du justificatif ;
+//   justifie       : débit lié à ses factures / tickets pour tout son montant
+//                    (au centime, ou écart accepté avec motif) — tâche 8 ;
+//   partiel        : débit lié à des pièces pour une partie seulement (le
+//                    reste est affiché) — tâche 8 ;
 //   avant_suivi    : débit antérieur au début du suivi des justificatifs
 //                    (décision de François du 02/12/2026 : justificatifs
 //                    exigés à partir du 01/12/2026). Ni « justifié » ni
@@ -25,6 +29,11 @@
 // Ordre de décision (le premier qui s'applique l'emporte) :
 //   1. crédit → sans_objet ;
 //   2. justificatif dans Qonto → justifie_qonto ;
+//   2 bis. pièces liées (table banque_liens_justificatifs, tâche 8) →
+//      justifie ou partiel (banqueLiaison.mjs). Passe AVANT la décision
+//      humaine et AVANT « avant le suivi » : un débit ancien peut être lié,
+//      et il est alors justifié. Le résumé de liaison est aussi joint
+//      (`liaison`) aux débits justifiés dans Qonto qui ont des liens ;
 //   3. décision humaine (non requis avec motif, ou proposition refusée) ;
 //   3 bis. date (jour de Paris) antérieure au début du suivi → avant_suivi
 //      (un justificatif Qonto ou une décision explicite sur un mouvement
@@ -46,6 +55,8 @@
 // (expression invalide, critère inconnu) n'est pas appliquée en silence ;
 // elle est rendue dans `reglesIgnorees` pour être affichée.
 
+import { resumeMouvement, ETATS_LIAISON } from "./banqueLiaison.mjs";
+
 export const ETATS = Object.freeze({
   A_JUSTIFIER: "a_justifier",
   NON_REQUIS: "non_requis",
@@ -53,6 +64,8 @@ export const ETATS = Object.freeze({
   A_CONFIRMER: "a_confirmer",
   SANS_OBJET: "sans_objet",
   AVANT_SUIVI: "avant_suivi",
+  JUSTIFIE: "justifie",
+  PARTIEL: "partiel",
 });
 
 export const SOURCES = Object.freeze({
@@ -64,6 +77,7 @@ export const SOURCES = Object.freeze({
   REGLE: "regle",
   PAIRE: "paire",
   AVANT_SUIVI: "avant_suivi",
+  LIAISON: "liaison",
   AUCUNE: "aucune",
 });
 
@@ -74,6 +88,8 @@ export const LIBELLES_ETATS = Object.freeze({
   a_confirmer: "à confirmer",
   sans_objet: "—",
   avant_suivi: "avant le suivi",
+  justifie: "justifié",
+  partiel: "partiellement justifié",
 });
 
 /** Clé planning_config de la date de début du suivi des justificatifs. */
@@ -207,8 +223,12 @@ export function regleCorrespond(regle, m) {
  *   debutSuivi : "AAAA-MM-JJ" (premier jour où un justificatif est exigé) ;
  *                null ou illisible → aucun débit n'est « avant le suivi »
  *                (la page signale alors que la date n'est pas lisible).
+ *   liens      : [{ qonto_transaction_id, facture_id, commande_id,
+ *                montant_affecte, ecart_accepte, motif_ecart }] — pièces liées
+ *                (tâche 8) ; absent ou vide → aucun débit n'est « justifié »
+ *                ni « partiel ».
  */
-export function preparerContexte({ mouvements = [], comptes = [], regles = [], decisions = [], debutSuivi = null } = {}) {
+export function preparerContexte({ mouvements = [], comptes = [], regles = [], decisions = [], debutSuivi = null, liens = [] } = {}) {
   const ibanVersCompte = new Map();
   const compteParId = new Map();
   for (const c of Array.isArray(comptes) ? comptes : []) {
@@ -223,6 +243,12 @@ export function preparerContexte({ mouvements = [], comptes = [], regles = [], d
     }
   }
   const { regles: reglesPretes, ignorees } = preparerRegles(regles);
+  const liensParCle = new Map();
+  for (const l of Array.isArray(liens) ? liens : []) {
+    if (!l?.qonto_transaction_id) continue;
+    if (!liensParCle.has(l.qonto_transaction_id)) liensParCle.set(l.qonto_transaction_id, []);
+    liensParCle.get(l.qonto_transaction_id).push(l);
+  }
 
   // Paires débit ↔ crédit entre deux de nos comptes : même montant, ≤ 3 jours.
   const liste = (Array.isArray(mouvements) ? mouvements : []).filter((m) => compteParId.has(m?.compte_id));
@@ -274,7 +300,7 @@ export function preparerContexte({ mouvements = [], comptes = [], regles = [], d
     else pairesAmbigues.set(id, p);
   }
   const suivi = lireDebutSuivi(debutSuivi).date;
-  return { debutSuivi: suivi, ibanVersCompte, compteParId, decisionsParCle, regles: reglesPretes, reglesIgnorees: ignorees, paires, pairesProuvees, pairesAmbigues };
+  return { debutSuivi: suivi, liensParCle, ibanVersCompte, compteParId, decisionsParCle, regles: reglesPretes, reglesIgnorees: ignorees, paires, pairesProuvees, pairesAmbigues };
 }
 
 const dateCourte = (m) => {
@@ -292,7 +318,18 @@ const dateCourte = (m) => {
  */
 export function classerMouvement(m, ctx) {
   if (m?.sens !== "debit") return { etat: ETATS.SANS_OBJET, motif: null, source: SOURCES.CREDIT };
-  if (aJustificatifQonto(m)) return { etat: ETATS.JUSTIFIE_QONTO, motif: "Justificatif déposé dans Qonto", source: SOURCES.QONTO };
+  const liaison = resumeMouvement(m, ctx?.liensParCle?.get(cleDecision(m)));
+  if (aJustificatifQonto(m)) {
+    const r = { etat: ETATS.JUSTIFIE_QONTO, motif: "Justificatif déposé dans Qonto", source: SOURCES.QONTO };
+    return liaison ? { ...r, liaison } : r;
+  }
+  // Pièces liées (tâche 8) : justifié au centime (ou écart accepté), sinon partiel.
+  if (liaison) {
+    return {
+      etat: liaison.etat === ETATS_LIAISON.JUSTIFIE ? ETATS.JUSTIFIE : ETATS.PARTIEL,
+      motif: liaison.texte, source: SOURCES.LIAISON, liaison,
+    };
+  }
 
   const d = ctx?.decisionsParCle?.get(cleDecision(m));
   if (d?.decision === ETATS.NON_REQUIS) {
@@ -364,8 +401,8 @@ export function classerMouvement(m, ctx) {
  * Classe toute une liste.
  * @returns {{ parId: Map<id, classement>, reglesIgnorees }}
  */
-export function classerMouvements({ mouvements = [], comptes = [], regles = [], decisions = [], debutSuivi = null } = {}) {
-  const ctx = preparerContexte({ mouvements, comptes, regles, decisions, debutSuivi });
+export function classerMouvements({ mouvements = [], comptes = [], regles = [], decisions = [], debutSuivi = null, liens = [] } = {}) {
+  const ctx = preparerContexte({ mouvements, comptes, regles, decisions, debutSuivi, liens });
   const parId = new Map();
   for (const m of Array.isArray(mouvements) ? mouvements : []) parId.set(m.id, classerMouvement(m, ctx));
   return { parId, reglesIgnorees: ctx.reglesIgnorees };
@@ -377,7 +414,7 @@ export function classerMouvements({ mouvements = [], comptes = [], regles = [], 
  */
 export function compterEtats(mouvements, parId) {
   const vide = () => ({ nb: 0, cts: 0 });
-  const r = { a_justifier: vide(), non_requis: vide(), justifie_qonto: vide(), a_confirmer: vide(), avant_suivi: vide(), nonRequisParMotif: {} };
+  const r = { a_justifier: vide(), non_requis: vide(), justifie_qonto: vide(), a_confirmer: vide(), avant_suivi: vide(), justifie: vide(), partiel: vide(), nonRequisParMotif: {} };
   for (const m of Array.isArray(mouvements) ? mouvements : []) {
     if (m?.sens !== "debit") continue;
     const c = parId?.get(m.id);

@@ -355,3 +355,25 @@ coût identique. Fichier préparé sous 20261202210000, renommé pour
 correspondre. Retour arrière : `sql/202612_tickets_caisse_rollback.sql`.
 Fonction `analyse-commande` redéployée (version 30) : la lecture renvoie aussi
 `montant_ttc` et `montant_tva`, recopiés tels qu'imprimés.
+
+`20261202141333_banque_liens_justificatifs.sql` — **appliquée le 02/12/2026** (projet
+« Banque connectée et toutes les factures », tâche 8, purement additive ;
+version provisoire, à renommer à la version enregistrée lors de
+l'application) : table `banque_liens_justificatifs` (débit désigné par son
+identifiant Qonto, pièce = facture OU ticket de chantier par deux clés
+étrangères et un contrôle « exactement une », montant affecté > 0, écart
+accepté avec motif obligatoire, auteur et date), index uniques (jamais deux
+fois la même pièce sur le même débit), déclencheur de contrôle NON SECURITY
+DEFINER (débit seulement, pas d'avoir, commande = ticket, somme des liens ≤
+montant du débit), RLS + seule policy `profero_collaborateurs_seulement`,
+aucun droit anon/authenticated. Ne modifie aucune pièce ni aucun mouvement ;
+clés étrangères en ON DELETE RESTRICT. Retour arrière :
+`sql/202612_banque_liens_justificatifs_rollback.sql`.
+
+`20261202141531_banque_liens_ecriture_admin.sql` — **appliquée le 02/12/2026 (accord de François), droits
+d'accès : accord de François requis** (même projet, tâche 8) : lecture,
+ajout, acceptation d'un écart (mise à jour limitée à `ecart_accepte`,
+`motif_ecart`, `lie_par`, `lie_le`) et suppression des liens pour les admins
+actifs (`is_admin()` existante, `lie_par` = utilisateur connecté). Aucune
+fonction nouvelle ; mouvements, comptes, factures et commandes inchangés.
+Retour arrière : `sql/202612_banque_liens_ecriture_admin_rollback.sql`.
