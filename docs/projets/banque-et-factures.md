@@ -241,6 +241,12 @@ Découpage validé par François le 02/12/2026 (tâche 1 précisée par sa répo
   Note : l'encours vu par un non-admin ne déduit pas les paiements bancaires
   et le dit à l'écran (« Paiements bancaires non pris en compte ») ; le mail du
   vendredi, calculé côté serveur, les déduit.
+- 02/12/2026 — François : « Retire également les comptes clôturés de la
+  page ». 3 comptes Qonto clôturés en base (Epargne PRR, Matériaux, TVA +
+  Cotisation ; solde 0 ; 53 mouvements, le dernier le 28/03/2026). Masqués de
+  la page Banque (cartes, filtre, liste, indicateurs), avec la mention
+  « 3 comptes clôturés masqués » ; rien supprimé en base, synchro et
+  reconnaissance des virements internes inchangées. Ajouté à la tâche 12.
 
 ## Comptes rendus
 
