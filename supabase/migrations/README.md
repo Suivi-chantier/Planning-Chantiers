@@ -293,7 +293,7 @@ migration enregistrée, RLS active, seule policy = la restrictive, aucun droit
 anon/authenticated. Fichier préparé sous 20261202170000, renommé pour
 correspondre. Retour arrière : `sql/202612_banque_justificatif_regles_decisions_rollback.sql`.
 
-`20261202180000_banque_justificatif_ecriture_admin.sql` — **NON appliquée**
+`20261202123929_banque_justificatif_ecriture_admin.sql` — **appliquée le 02/12/2026 (accord de François)**
 (même projet, tâche 5 ; droits d'accès = accord de François requis) : lecture
 et écriture des règles et des décisions pour les admins actifs (`is_admin()`
 existante, `decide_par` = utilisateur connecté). Les mouvements et comptes

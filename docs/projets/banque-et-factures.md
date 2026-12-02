@@ -180,6 +180,16 @@ Découpage validé par François le 02/12/2026 (tâche 1 précisée par sa répo
   antérieurs prennent un état distinct « avant le suivi (01/12/2026) », jamais
   présenté comme justifié (invariant « une impossibilité reste visible ») ;
   date réglable. Ajouté à #373 avant mise en ligne.
+- 02/12/2026 — Compléments de la tâche 5 faits (date de début du suivi dans
+  `planning_config.banque_debut_suivi_justificatifs` = 2026-12-01 ; migration
+  `20261202113811_banque_commission_carte_automatique` : 1 ligne, sauvegarde
+  `sauvegarde_20261202_banque_regle_commission_carte` ; migration additive
+  `20261202113819_banque_debut_suivi_justificatifs`). Migration d'écriture
+  admin appliquée (version 20261202123929) ; vérifié : 10 policies, la
+  restrictive gardée sur les 2 tables, rien pour anon, mouvements toujours non
+  modifiables. Point noté : la date de début du suivi est modifiable par tout
+  utilisateur bureau (policy existante de `planning_config`, comme les autres
+  réglages).
 
 ## Comptes rendus
 
@@ -252,7 +262,7 @@ Découpage validé par François le 02/12/2026 (tâche 1 précisée par sa répo
   (purement additive) : tables `banque_regles_justificatif` (20 règles
   génériques, 2 automatiques : frais inscrits par la banque) et
   `banque_justificatif_decisions` ; policy restrictive seule, aucun droit
-  navigateur. Migration `20261202180000_banque_justificatif_ecriture_admin`
+  navigateur. Migration `20261202123929_banque_justificatif_ecriture_admin`
   NON appliquée (lecture + écriture admin via `is_admin()`, chacun signe en son
   nom). À appliquer AVANT la fusion.
 - Débits réels (1 127, du 01/01 au 01/12/2026 ; requête SQL reproduisant les
