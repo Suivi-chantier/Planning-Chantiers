@@ -75,11 +75,6 @@ def couverture():
         pills=["Décembre 2026", f"{len(PAGES)} pages revues"],
         kpi=("Pages avec propositions", f"{faites - 1} / {len(PAGES)}", 100 * (faites - 1) / len(PAGES)),
     )
-    body += section("Objet du rapport")
-    body += callout(
-        "Matthieu m'a demandé de parcourir la partie Invest de l'application et de donner mon avis. "
-        "Pour chaque page : ce qui fonctionne, ce qui gêne, puis une ou deux propositions visuelles "
-        "dans le style de l'application.")
     body += section("Comment lire les visuels")
     body += bullets([
         ("Les captures « aujourd'hui » viennent du vrai code de l'application",
