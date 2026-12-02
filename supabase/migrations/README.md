@@ -356,7 +356,7 @@ correspondre. Retour arrière : `sql/202612_tickets_caisse_rollback.sql`.
 Fonction `analyse-commande` redéployée (version 30) : la lecture renvoie aussi
 `montant_ttc` et `montant_tva`, recopiés tels qu'imprimés.
 
-`20261202230000_banque_liens_justificatifs.sql` — **NON appliquée** (projet
+`20261202141333_banque_liens_justificatifs.sql` — **appliquée le 02/12/2026** (projet
 « Banque connectée et toutes les factures », tâche 8, purement additive ;
 version provisoire, à renommer à la version enregistrée lors de
 l'application) : table `banque_liens_justificatifs` (débit désigné par son

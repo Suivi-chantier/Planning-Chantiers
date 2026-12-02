@@ -102,7 +102,7 @@ Découpage validé par François le 02/12/2026 (tâche 1 précisée par sa répo
 | 5 | Mouvements « pas de justificatif attendu » : règles par contrepartie (virements internes Qonto ↔ Crédit Agricole, salaires, URSSAF, impôts…) proposées puis confirmées | en ligne | contrôles verts + tests (module pur) | part des mouvements « à justifier » réduite aux vrais cas | #373 |
 | 6 | Factures hors chantier : une facture peut être « frais généraux » avec une catégorie (loyer, assurance, téléphone, carburant, logiciel, banque…), sans BL ni chantier ; scan via la lecture existante | en ligne | contrôles verts + migration additive ; aucun coût chantier ne bouge (tableau avant / après) | une facture de loyer enregistrée, 0 € sur les chantiers | #374 |
 | 7 | Tickets de caisse : photo depuis le téléphone (admins seulement, décision du 02/12), lecture montant / date / commerçant, chantier ou frais généraux | en ligne | contrôles verts | ticket enregistré depuis un téléphone | #375 |
-| 8 | Liaison mouvement ↔ factures / tickets (plusieurs factures pour un paiement, plusieurs paiements pour une facture, montants liés), manuelle | à faire | contrôles verts + migration additive | mouvement passe « justifié » quand le total lié = son montant | |
+| 8 | Liaison mouvement ↔ factures / tickets (plusieurs factures pour un paiement, plusieurs paiements pour une facture, montants liés), manuelle | en attente de François | contrôles verts + migration additive | mouvement passe « justifié » quand le total lié = son montant | #376 |
 | 9 | Propositions automatiques de liaison (montant, date, fournisseur reconnu) — module pur, jamais de liaison ambiguë | à faire | contrôles verts + tests | taux de propositions justes mesuré sur les vrais mouvements | |
 | 10 | Justificatifs déjà déposés dans Qonto récupérés et rangés comme pièces du mouvement | à faire | contrôles verts | justificatifs Qonto visibles dans l'application | |
 | 11 | Facture « payée » quand elle est liée à un mouvement ; encours fournisseurs à jour pour les factures de chantier seulement (les frais généraux n'y entrent jamais, décision du 02/12) | à faire | contrôles verts ; arrêt si un chiffre financier affiché change | encours = factures non liées | |
@@ -211,6 +211,15 @@ Découpage validé par François le 02/12/2026 (tâche 1 précisée par sa répo
 - 02/12/2026 — Pour la tâche 8 : la « Saisie commande » n'enregistre pas le
   TTC ; les tickets saisis par cet écran n'auront pas de TTC pour la liaison
   bancaire → à traiter dans la tâche 8.
+- 02/12/2026 — Tâche 8 prête (#376, 25/25 verts, non fusionnée). Le
+  sous-agent n'a pas pu appliquer la migration additive (demande de
+  confirmation du connecteur restée sans réponse) ; appliquée par la session
+  principale après relecture (version 20261202141333) ; vérifié : RLS, seule
+  policy restrictive, aucun droit navigateur ; coûts des 34 chantiers
+  identiques après. Questions posées à François : (1) ouvrir aux admins la
+  liaison (voir, lier, délier, accepter un écart avec motif) et mettre en
+  ligne ; (2) un débit « pas de justificatif attendu » ensuite lié à une pièce
+  passe « justifié ».
 
 ## Comptes rendus
 
@@ -343,3 +352,24 @@ Découpage validé par François le 02/12/2026 (tâche 1 précisée par sa répo
 - Contrôles 28/28 verts, fusionnée, déploiement de production en succès.
 - Preuve à faire par François : un vrai ticket photographié.
 - Suite : tâche 8 (liaison mouvement ↔ factures / tickets).
+
+### Tâche 8 — Liaison mouvement ↔ factures / tickets (en attente de François, #376)
+- Migration A `20261202141333_banque_liens_justificatifs` (appliquée) : table
+  `banque_liens_justificatifs` (mouvement par identifiant Qonto ; facture OU
+  ticket de la Saisie commande, clés étrangères ; montant affecté > 0 ; écart
+  accepté avec motif obligatoire ; pas de double lien) + déclencheur de
+  contrôle non SECURITY DEFINER (débit seulement, pas d'avoir, total lié ≤
+  débit). Fermée au navigateur.
+- Migration B `20261202230100_banque_liens_ecriture_admin` (NON appliquée) :
+  lecture / ajout / suppression pour les admins actifs (`is_admin()`),
+  modification limitée à l'écart, au motif, à l'auteur et à la date ; chacun
+  signe en son nom.
+- Page Banque : bouton « Lier une facture / un ticket… », pièces liées,
+  « Délier », écart accepté avec motif, recherche (fournisseur, n°, montant,
+  type) ; onglets « Justifiés » / « Partiellement justifiés ». Rapprochement
+  factures : chaque pièce affiche « Payée le … (compte) » ou « Non liée ».
+- Saisie commande : champ « TTC payé » pour les tickets (coût chantier
+  inchangé, toujours en HT). Les 127 tickets de chantier existants
+  s'afficheront « TTC inconnu ».
+- Coûts chantier : 34 chantiers identiques avant / après la migration A
+  (LAMARTINE 60,43 ; FOURMOND 001 8 487,23 ; DÉPOT 5 782,27…).
