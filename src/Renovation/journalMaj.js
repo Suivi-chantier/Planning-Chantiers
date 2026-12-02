@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-02",
     type: "nouveaute",
+    titre: "Nouvelle page « Banque » : tous les mouvements Qonto et Crédit Agricole, compte par compte (administrateurs)",
+    pages: [{ id: "banque", label: "Banque" }],
+    quoi: "Les administrateurs voient dans l'application chaque mouvement des comptes Qonto et du compte Crédit Agricole relié à Qonto, sans saisie, avec le solde de chaque compte et l'état de sa mise à jour. Chaque débit est marqué « à justifier » : c'est la base de la prochaine étape, où chaque mouvement pourra être lié à sa facture ou à son ticket de caisse.",
+    comment: "Ouvre « Banque » dans le menu. En haut, une carte par compte : nom, banque, IBAN masqué, solde et sa date, et « À jour (il y a X min) ». Si Qonto n'a pas pu être lu, ou si la dernière mise à jour réussie a plus d'une heure, la carte affiche en rouge « Synchronisation interrompue depuis le … » avec la raison — jamais « aucun mouvement ». Le bouton « Synchroniser maintenant » relance une lecture chez Qonto sans attendre le passage automatique (toutes les 15 minutes) ; si un passage tourne déjà, la page le dit. En dessous, la liste des mouvements (par défaut le mois en cours) : date, compte, contrepartie, catégorie Qonto, justificatif et montant (débits en rouge, crédits en vert), avec des filtres par période, compte, sens, montant et une recherche libre ; les totaux des débits et des crédits suivent la sélection. Colonne « Justificatif » : « à justifier » pour un débit, « — » pour un crédit, « justificatif dans Qonto » quand une pièce a déjà été déposée dans Qonto. Lecture seule : aucun paiement ni virement possible.",
+  },
+  {
+    date: "2026-12-02",
+    type: "nouveaute",
     titre: "Banque : les mouvements Qonto et Crédit Agricole arrivent dans l'application",
     pages: [],
     quoi: "Les mouvements des comptes Qonto et du compte Crédit Agricole relié à Qonto sont désormais récupérés automatiquement, sans aucune saisie, depuis le 1er janvier 2026. Ils sont mis à jour toutes les 15 minutes ; le Crédit Agricole arrive au rythme où Qonto le récupère lui-même. Ils seront visibles dans la future page Banque (administrateurs), où chaque mouvement pourra être lié à sa facture ou à son ticket de caisse.",

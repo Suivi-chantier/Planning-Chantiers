@@ -44,6 +44,11 @@ export const PAGES_RENOVATION = [
   // du 30/11/2026) — présent uniquement dans la liste par défaut d'admin, qui
   // le reçoit par l'auto-grant de fin de loadAccessConfig.
   { id: "bl-en-attente",      label: "BL en attente de facture"    },
+  // Banque et factures, tâche 4 : admin SEULEMENT (décision de François du
+  // 02/12/2026) — présent uniquement dans la liste par défaut d'admin, qui le
+  // reçoit par l'auto-grant de fin de loadAccessConfig. Les données sont en
+  // plus protégées en base (lecture réservée aux administrateurs actifs).
+  { id: "banque",             label: "Banque"                      },
   { id: "planning-commandes", label: "Planning commandes (5 sem.)" },
   { id: "equipe",             label: "Équipe"                      },
   { id: "qualite-cr",         label: "Qualité des comptes rendus"  },
@@ -121,6 +126,7 @@ export const ROLE_PAGES_DEFAULT_RENOVATION = {
     "rapprochement",
     "encours-fournisseurs",
     "bl-en-attente",
+    "banque",
     "planning-commandes",
     "equipe",
     "qualite-cr",

@@ -90,6 +90,13 @@ on:
       - 'supabase/migrations/*_qonto_synchro_planifiee.sql'
       - 'sql/202612_banque_comptes_transactions_rollback.sql'
       - 'scripts/verif-qonto-synchro.mjs'
+      - 'src/Renovation/banquePage.mjs'
+      - 'src/Renovation/banquePage.js'
+      - 'src/Renovation/banqueDonnees.js'
+      - 'src/Renovation/PageBanque.jsx'
+      - 'supabase/migrations/*_banque_lecture_admin.sql'
+      - 'sql/202612_banque_lecture_admin_rollback.sql'
+      - 'scripts/verif-banque-page.mjs'
       - '.github/workflows/factures-v2.yml'
   workflow_dispatch:
 jobs:
@@ -133,4 +140,6 @@ jobs:
         run: node scripts/verif-qonto-connexion.mjs
       - name: Import des mouvements Qonto - sans doublon, synchro interrompue visible, lecture seule (module, données fictives)
         run: node scripts/verif-qonto-synchro.mjs
+      - name: Page Banque - synchro interrompue visible, filtres et totaux, lecture admin seulement (module, données fictives)
+        run: node scripts/verif-banque-page.mjs
       - run: npm run build

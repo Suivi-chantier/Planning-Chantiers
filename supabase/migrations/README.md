@@ -273,3 +273,9 @@ enregistrée. Retour arrière : `sql/202612_banque_comptes_transactions_rollback
 les 15 minutes, même mécanisme que `progbat-devis-statut` (pg_net + secret
 Vault `progbat_billing_cron_secret`). Aucune table, policy, fonction ni droit.
 Fichier préparé sous 20261202160000, renommé pour correspondre.
+
+`20261202110056_banque_lecture_admin.sql` — **appliquée le 02/12/2026** (projet
+« Banque connectée et toutes les factures », tâche 4) : lecture seule de
+`comptes_bancaires` et `transactions_bancaires` pour les admins actifs
+(`is_admin()` existante) ; aucune écriture depuis le navigateur. Appliquée
+après accord de François. Retour arrière : `sql/202612_banque_lecture_admin_rollback.sql`.

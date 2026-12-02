@@ -62,6 +62,7 @@ import PageCaptureCommandeMobile from "./Renovation/CaptureCommandeMobile";
 import PageRapprochementFactures from "./Renovation/RapprochementFactures";
 import PageEncoursFournisseurs from "./Renovation/PageEncoursFournisseurs";
 import PageBlEnAttente from "./Renovation/PageBlEnAttente";
+import PageBanque from "./Renovation/PageBanque";
 import PageJustificatifsEntreprise from "./Renovation/PageJustificatifsEntreprise";
 import PagePlanningCommandes  from "./Renovation/PagePlanningCommandes";
 import BoutonAide             from "./Renovation/PageAide";
@@ -1081,6 +1082,7 @@ function MainApp({ user, profil, onLogout, onRetourPortail }) {
           {p==="rapprochement"      && (canAccess(role,"rapprochement")      ? <PageRapprochementFactures T={T} branch={branch} profil={profil}/> : <AccesRefuse T={T} page="rapprochement"/>)}
           {p==="encours-fournisseurs" && (canAccess(role,"encours-fournisseurs") ? <PageEncoursFournisseurs T={T} branch={branch}/> : <AccesRefuse T={T} page="encours-fournisseurs"/>)}
           {p==="bl-en-attente"     && (canAccess(role,"bl-en-attente")      ? <PageBlEnAttente T={T} branch={branch}/> : <AccesRefuse T={T} page="bl-en-attente"/>)}
+          {p==="banque"            && (canAccess(role,"banque")             ? <PageBanque T={T} branch={branch}/> : <AccesRefuse T={T} page="banque"/>)}
           {p==="justificatifs-entreprise" && (canAccess(role,"justificatifs-entreprise") ? <PageJustificatifsEntreprise T={T} branch={branch} profil={profil}/> : <AccesRefuse T={T} page="justificatifs-entreprise"/>)}
           {p==="planning-commandes" && (canAccess(role,"planning-commandes") ? <PagePlanningCommandes chantiers={chantiersExploitation} T={T} branch={branch} profil={profil}/> : <AccesRefuse T={T} page="planning-commandes"/>)}
           {p==="equipe"             && (canAccess(role,"equipe")             ? <PageEquipe chantiers={chantiersExploitation} ouvriers={ouvriers} weekId={weekId} cells={cells} T={T} onOuvrirBilan={()=>setPage("bilan-semaine")} onOuvrirQualite={canAccess(role,"qualite-cr") ? ()=>setPage("qualite-cr") : null}/> : <AccesRefuse T={T} page="equipe"/>)}
