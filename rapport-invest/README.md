@@ -14,6 +14,7 @@ clients, biens et chiffres affichés sont inventés.
 | 03 CRM Clients | 2 maquettes + cloche de notifications | `03-crm-clients/` |
 | 04 Sourcing | 2 maquettes faites | `04-sourcing/` |
 | 05 Biens | 2 maquettes + fiche d'un bien | `05-biens/` |
+| 06 Opportunités | Page jugée réussie, aucune proposition | `06-opportunites/` |
 
 ## 01 — Tableau de bord
 
@@ -80,4 +81,11 @@ François retient les 12 remarques, dont les siennes : contraste des lignes,
 carte trop grande dans la fiche, actions rapides à remonter en haut.
 Les vues téléphone de toutes les maquettes ont été vérifiées et corrigées.
 
-Prochaine page : 06 Opportunités.
+
+
+## 06 — Opportunités
+
+François trouve la page réussie et ne retient aucune remarque : pas de maquette.
+Le chapitre du PDF montre les captures et le dit simplement.
+
+Prochaine page : 07 Simulateur.

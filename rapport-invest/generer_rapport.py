@@ -25,7 +25,7 @@ PAGES = [
     ("03", "CRM Clients", "Maquettes faites"),
     ("04", "Sourcing", "Maquettes faites"),
     ("05", "Biens", "Maquettes faites"),
-    ("06", "Opportunités", "À revoir"),
+    ("06", "Opportunités", "Page jugée réussie"),
     ("07", "Simulateur", "À revoir"),
     ("08", "État des lieux", "À revoir"),
     ("09", "Urbanisme", "À revoir"),
@@ -638,8 +638,34 @@ def biens():
     return body
 
 
+# ── 06 · Opportunités ──────────────────────────────────────────────────────
+def opportunites():
+    d = "06-opportunites/"
+    body = saut()
+    body += hero(
+        "Opportunités",
+        eyebrow="Page 06",
+        subtitle="Présenter un bien aux investisseurs et suivre les intéressés",
+        pills=["Page jugée réussie", "Aucune proposition"],
+        kpi=("Avis", "OK", None),
+    )
+    body += section("À quoi sert la page")
+    body += callout(
+        "Elle transforme un bien en opportunité à présenter aux investisseurs : chiffres validés, photos, textes, "
+        "supports de diffusion, page publique, puis suivi des investisseurs intéressés. Deux onglets : la liste "
+        "(cartes ou tableau) et un tableau de bord commercial.")
+    body += section("Avis")
+    body += callout("Page jugée réussie en l'état : pas de modification proposée.")
+    body += visuel(d + "actuel-cartes.png", "Liste des opportunités", hauteur_max="120mm")
+    body += cote_a_cote(
+        visuel(d + "actuel-tableau-de-bord.png", "Tableau de bord commercial", hauteur_max="110mm"),
+        visuel(d + "actuel-mobile.png", "Version téléphone", hauteur_max="110mm"),
+    )
+    return body
+
+
 if __name__ == "__main__":
-    corps = couverture() + tableau_de_bord() + prospection() + crm_clients() + sourcing() + biens()
+    corps = couverture() + tableau_de_bord() + prospection() + crm_clients() + sourcing() + biens() + opportunites()
     sortie = ICI / "Revue_partie_Invest.pdf"
     build_pdf(corps + footer("Document interne", "Profero — Invest"), str(sortie),
               title="Revue de la partie Invest")
