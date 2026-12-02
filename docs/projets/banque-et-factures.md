@@ -1,10 +1,9 @@
 # Projet : Banque connectée et toutes les factures de l'entreprise
 
 Règles complètes : `CLAUDE.md`, section « Projets longs : travail en autonomie ».
-Source : demande de François du 02/12/2026 (conversation). **Brouillon préparé
-par Claude** : les sections de François ci-dessous sont une proposition rédigée
-à partir de sa demande ; elles deviennent les siennes quand il valide le
-fichier (il peut les corriger librement). Le projet ne démarre pas avant.
+Source : demande de François du 02/12/2026 (conversation). Les sections de François
+ci-dessous ont été rédigées par Claude à partir de sa demande et validées par
+François le 02/12/2026 (« 1 oui ») ; elles sont désormais les siennes.
 
 ---
 
@@ -31,7 +30,7 @@ En clair, à la fin :
 - l'application propose les liaisons évidentes (même montant, date proche,
   même fournisseur) ; l'humain confirme.
 
-## Règles et invariants (proposition)
+## Règles et invariants
 
 - Lecture seule sur la banque : l'application ne lance jamais un paiement ni un
   virement.
@@ -52,7 +51,7 @@ En clair, à la fin :
   `profero_collaborateurs_seulement`) ; qui voit la banque dans l'application
   est décidé par François (droits d'accès = arrêt obligatoire).
 
-## Hors périmètre (proposition)
+## Hors périmètre
 
 - Paiements et virements depuis l'application.
 - Comptabilité (écritures, plan comptable, TVA déclarée) : l'application
@@ -60,8 +59,10 @@ En clair, à la fin :
 - Lecture automatique de la boîte mail compta (déjà classée « Plus tard » dans
   le projet Rapprochement factures).
 - Remplacement du total mensuel des frais généraux saisi à la main.
+- Encaissements clients liés aux factures clients des chantiers (« plus tard »,
+  François, 02/12/2026).
 
-## Description des étapes (proposition)
+## Description des étapes
 
 1. **Vérifier ce que Qonto donne vraiment** : avec la clé API, lister les
    comptes (Qonto et Crédit Agricole) et compter les mouvements lisibles. Point
@@ -90,14 +91,14 @@ _(Vide : règle par défaut de `CLAUDE.md`.)_
 
 ## Tâches
 
-Premier découpage (proposition, à valider par François) :
+Découpage validé par François le 02/12/2026 (tâche 1 précisée par sa réponse 5 B) :
 
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
-| 1 | Connexion Qonto : clé API rangée en secret serveur ; fonction de test qui liste les comptes (y compris externes) et compte les mouvements des 30 derniers jours, sans rien enregistrer | à faire | **arrêt** : résultat présenté à François (Crédit Agricole lisible ou non) | nombre de comptes et de mouvements lus, comparé à ce que François voit dans Qonto | |
+| 1 | Connexion Qonto : écran admin où François colle lui-même son identifiant et sa clé API (jamais relisibles depuis le navigateur, rangés côté serveur) ; bouton « Tester la connexion » qui liste les comptes (y compris externes) et compte les mouvements des 30 derniers jours, sans rien enregistrer | en cours | **arrêt** : droits d'accès (stockage de la clé, fonction réservée à admin) puis résultat présenté à François (Crédit Agricole lisible ou non) | nombre de comptes et de mouvements lus, comparé à ce que François voit dans Qonto | |
 | 2 | Tables `comptes_bancaires`, `transactions_bancaires` (identifiant Qonto unique, montant, date, libellé, contrepartie, catégorie Qonto, compte), policy collaborateurs | à faire | migration additive vérifiée | tables créées, policy présente | |
 | 3 | Import des mouvements : fonction serveur + passage quotidien, sans doublon, date de dernière synchronisation par compte ; reprise de l'historique depuis la date choisie par François | à faire | contrôles verts ; import réel = données venues de la banque (pas une reprise de nos données) | nombre de mouvements en base = nombre dans Qonto sur la période | |
-| 4 | Page « Banque » : mouvements par compte, filtres (période, compte, état, montant), état justifié / à justifier / non requis, alerte « synchronisation interrompue » | à faire | **arrêt** : nouvelle page = droits d'accès | page ouverte sur les vrais mouvements | |
+| 4 | Page « Banque » (admin seulement, décision du 02/12) : mouvements par compte, filtres (période, compte, état, montant), état justifié / à justifier / non requis, alerte « synchronisation interrompue » | à faire | **arrêt** : nouvelle page = droits d'accès | page ouverte sur les vrais mouvements | |
 | 5 | Mouvements « pas de justificatif attendu » : règles par contrepartie (virements internes Qonto ↔ Crédit Agricole, salaires, URSSAF, impôts…) proposées puis confirmées | à faire | contrôles verts + tests (module pur) | part des mouvements « à justifier » réduite aux vrais cas | |
 | 6 | Factures hors chantier : une facture peut être « frais généraux » avec une catégorie (loyer, assurance, téléphone, carburant, logiciel, banque…), sans BL ni chantier ; scan via la lecture existante | à faire | contrôles verts + migration additive ; aucun coût chantier ne bouge (tableau avant / après) | une facture de loyer enregistrée, 0 € sur les chantiers | |
 | 7 | Tickets de caisse : photo depuis le téléphone, lecture montant / date / commerçant, chantier ou frais généraux | à faire | contrôles verts | ticket enregistré depuis un téléphone | |
@@ -117,6 +118,14 @@ Premier découpage (proposition, à valider par François) :
   mais sa documentation ne dit pas que les mouvements de ce compte sont
   lisibles par l'API. D'où la tâche 1, qui vérifie sur le vrai compte avant de
   construire le reste.
+
+- 02/12/2026 — **Réponses de François** : « 1 oui, 2 admin seulement, 3 oui,
+  4 plus tard, 5 B ». Mode projet ouvert sur ce fichier. Page Banque : admin
+  seulement. Historique bancaire repris depuis le 01/01/2026. Encaissements
+  clients : hors périmètre pour l'instant. Clé Qonto : saisie par François dans
+  un écran admin (option B) → la tâche 1 inclut cet écran ; elle touche aux
+  droits d'accès, donc sa demande de fusion attend l'accord de François avant
+  fusion.
 
 ## Comptes rendus
 
