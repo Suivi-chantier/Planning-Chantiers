@@ -228,6 +228,10 @@ Découpage validé par François le 02/12/2026 (tâche 1 précisée par sa répo
   appliquée, fermée) et une policy d'écriture admin (non appliquée) → arrêt.
   Questions posées à François : (1) mettre en ligne en ouvrant « Ignorer » aux
   admins ; (2) proposer aussi des pièces pour les débits d'avant le 01/12.
+- 02/12/2026 — Réponses de François : « 1 oui, 2 non ». « Ignorer » ouvert
+  aux admins (migration 20261202150050 appliquée ; vérifié : 3 policies admin
+  + la restrictive, pas de modification possible, rien pour anon). Pas de
+  propositions pour les débits d'avant le 01/12/2026.
 
 ## Comptes rendus
 
@@ -394,7 +398,7 @@ Découpage validé par François le 02/12/2026 (tâche 1 précisée par sa répo
   domiciliés) ; niveaux sûr / probable / possible ; plusieurs pièces aussi
   probables toutes affichées ; jamais de liaison automatique.
 - Migration `20261202142530_banque_propositions_ignorees` appliquée
-  (additive, fermée). Migration `20261202142531_banque_propositions_ecriture_admin`
+  (additive, fermée). Migration `20261202150050_banque_propositions_ecriture_admin`
   NON appliquée (lecture / ajout / suppression admin via `is_admin()`).
 - Mesure réelle (requête reproduisant les règles ; pas une justesse confirmée
   par un humain) : depuis le 01/12, 0 débit sur 4 avec proposition (aucune

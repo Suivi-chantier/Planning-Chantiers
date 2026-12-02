@@ -389,7 +389,7 @@ fonction. Table à part plutôt que `banque_justificatif_decisions` (une seule
 décision par mouvement, qui change son classement). Retour arrière :
 `sql/202612_banque_propositions_ignorees_rollback.sql`.
 
-`20261202142531_banque_propositions_ecriture_admin.sql` — **NON appliquée, droits
+`20261202150050_banque_propositions_ecriture_admin.sql` — **appliquée le 02/12/2026 (accord de François), droits
 d'accès : accord de François requis** (même projet, tâche 9) : lecture, ajout
 et suppression des propositions ignorées pour les admins actifs
 (`is_admin()` existante, `ignore_par` = utilisateur connecté), aucune
