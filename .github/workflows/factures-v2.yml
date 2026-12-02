@@ -85,6 +85,11 @@ on:
       - 'supabase/config.toml'
       - 'src/Renovation/ConnexionQontoAdmin.jsx'
       - 'scripts/verif-qonto-connexion.mjs'
+      - 'supabase/functions/qonto-synchro/**'
+      - 'supabase/migrations/*_banque_comptes_transactions.sql'
+      - 'supabase/migrations/*_qonto_synchro_planifiee.sql'
+      - 'sql/202612_banque_comptes_transactions_rollback.sql'
+      - 'scripts/verif-qonto-synchro.mjs'
       - '.github/workflows/factures-v2.yml'
   workflow_dispatch:
 jobs:
@@ -126,4 +131,6 @@ jobs:
         run: node scripts/verif-cout-chantier-engagements.mjs
       - name: Connexion Qonto - clé jamais renvoyée, admin seulement, compte illisible visible (module, données fictives)
         run: node scripts/verif-qonto-connexion.mjs
+      - name: Import des mouvements Qonto - sans doublon, synchro interrompue visible, lecture seule (module, données fictives)
+        run: node scripts/verif-qonto-synchro.mjs
       - run: npm run build

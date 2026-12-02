@@ -253,3 +253,23 @@ policy permissive, droits d'anon et authenticated retirés) + policy
 `qonto-connexion` (clé service role, administrateurs actifs). Purement
 additive, aucun SECURITY DEFINER. Touche aux droits d'accès : appliquée après
 accord de François. Retour arrière : `sql/202612_qonto_connexion_rollback.sql`.
+
+`20261202102230_banque_comptes_transactions.sql` — **appliquée le 02/12/2026**
+(projet « Banque connectée et toutes les factures », tâches 2+3, mode projet,
+migration purement additive) : tables `comptes_bancaires`,
+`transactions_bancaires` (identifiant Qonto unique, montant signé en euros,
+réponse Qonto brute conservée) et `qonto_synchro_verrou` (une ligne : un seul
+passage de synchronisation à la fois), 2 index (compte + date). Fermées au
+navigateur (aucune policy permissive, droits d'anon et authenticated retirés)
++ policy `profero_collaborateurs_seulement`. Aucun SECURITY DEFINER. Écrites
+uniquement par la fonction Edge `qonto-synchro` (clé service role).
+Vérifié avant : aucun des objets n'existait ; après : migration enregistrée,
+RLS active, seule policy = la restrictive, aucun droit anon/authenticated.
+Fichier préparé sous 20261202150000, renommé pour correspondre à la version
+enregistrée. Retour arrière : `sql/202612_banque_comptes_transactions_rollback.sql`.
+
+`20261202103201_qonto_synchro_planifiee.sql` — **appliquée le 02/12/2026**
+(même projet) : uniquement la planification pg_cron `qonto-synchro`, toutes
+les 15 minutes, même mécanisme que `progbat-devis-statut` (pg_net + secret
+Vault `progbat_billing_cron_secret`). Aucune table, policy, fonction ni droit.
+Fichier préparé sous 20261202160000, renommé pour correspondre.
