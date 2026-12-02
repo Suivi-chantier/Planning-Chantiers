@@ -21,11 +21,43 @@ const clients = [
   { id: "p2", prenom: "Thomas", nom: "Exemple-Bonnet", statut: "Prospect", horizon: "6 mois", budget: 150000, email: "t@ex.fr", source: "Site web", prochaine_action: "Rappeler pour qualifier le budget", date_prochaine_action: d(-2), date_dernier_contact: d(-8), created_at: ts(-15), conseiller: "Matthieu" },
   { id: "p3", prenom: "Inès", nom: "Fictif-Lambert", statut: "Prospect", horizon: "3 mois", budget: 200000, telephone: "0600000001", source: "Salon", prochaine_action: "Envoyer la plaquette", date_prochaine_action: d(4), date_dernier_contact: d(-3), created_at: ts(-6), conseiller: "Tom" },
 ];
-const prospects = [
-  { id: "pp1", prenom: "Marc", nom: "Démo-Faure", statut: "Nouveau", source: "Facebook", created_at: ts(-2) },
-  { id: "pp2", prenom: "Aurélie", nom: "Test-Mercier", statut: "Qualifié", budget: 180000, telephone: "0600000002", prochaine_action: "Premier rendez-vous", date_prochaine_action: d(2), date_dernier_contact: d(-1), conseiller: "Camille", created_at: ts(-4) },
-  { id: "pp3", prenom: "Hugo", nom: "Exemple-Blanc", statut: "Relance", budget: 120000, email: "h@ex.fr", prochaine_action: "Relance mail", date_prochaine_action: d(-5), date_dernier_contact: d(-15), conseiller: "Matthieu", created_at: ts(-25) },
-  { id: "pp4", prenom: "Sarah", nom: "Fictif-Garnier", statut: "Prospect", budget: 300000, email: "s@ex.fr", telephone: "0600000003", prochaine_action: "Rendez-vous découverte", date_prochaine_action: d(9), date_dernier_contact: d(-2), conseiller: "Tom", created_at: ts(-3) },
+const NOMS = [
+  ["Marc","Démo-Faure","nouveau","Instagram","",0,null,-2,"Camille"],
+  ["Aurélie","Test-Mercier","contact","Site internet","Créer du patrimoine",180000,2,-4,"Camille"],
+  ["Hugo","Exemple-Blanc","relance_1","Site internet","Cash-flow",120000,-5,-25,"Matthieu"],
+  ["Sarah","Fictif-Garnier","rdv","Recommandation","Préparer la retraite",300000,9,-3,"Tom"],
+  ["Lucas","Démo-Chevalier","nouveau","Fluidify","",0,0,-1,"Matthieu"],
+  ["Chloé","Test-Robin","contact","LinkedIn","Optimisation fiscale",250000,1,-9,"Tom"],
+  ["Antoine","Exemple-Gauthier","relance","Partenaire","Investir à distance",200000,-1,-30,"Matthieu"],
+  ["Manon","Fictif-Perrin","relance_2","Congrès UPI","Cash-flow",150000,-8,-45,"Camille"],
+  ["Julie","Démo-Morel","proposition","Recommandation","Créer du patrimoine",400000,3,-20,"Matthieu"],
+  ["Romain","Test-Fontaine","rdv","Bouche-à-oreille","Achat-revente",220000,0,-12,"Tom"],
+  ["Camille","Exemple-Rousseau","proposition","Site internet","Cash-flow",280000,-2,-35,"Matthieu"],
+  ["Paul","Fictif-Vincent","signe","Recommandation","Créer du patrimoine",350000,null,-60,"Matthieu"],
+  ["Léa","Démo-Muller","signe","Partenaire","Préparer la retraite",500000,null,-75,"Tom"],
+  ["Thomas","Test-Lefort","perdu","Instagram","Projet à définir",90000,null,-50,"Camille"],
+  ["Nina","Exemple-Henry","nouveau","Site internet","",0,null,-6,""],
+  ["Yanis","Fictif-Masson","contact","Prospection directe","Cash-flow",160000,4,-14,"Camille"],
+];
+const ACT = { nouveau:"Appeler", contact:"Programmer un RDV", relance:"Appeler", relance_1:"Envoyer un message", relance_2:"Appeler", rdv:"Envoyer une proposition", proposition:"Relancer la proposition" };
+const tousProspects = NOMS.map(([prenom, nom, statut, source, objectif, budget, next, cree, resp], i) => ({
+  id: "pp" + (i + 1), prenom, nom, statut, source, objectif, budget_global: budget || null,
+  zone_recherche: ["Ville-Exemple", "Bourg-Test", "Port-Démo"][i % 3],
+  telephone: i % 4 === 3 ? "" : "06 00 00 00 " + String(10 + i), email: i % 5 === 4 ? "" : `contact${i}@exemple.fr`,
+  responsable: resp, conseiller: resp, prochaine_action: next === null ? "" : (ACT[statut] || ""),
+  date_prochaine_action: next === null ? null : d(next), date_rdv: statut === "rdv" ? d(next) : null,
+  honoraires_estimes_ht: budget ? Math.round(budget * 0.03) : null, commentaire: i % 3 === 0 ? "Souhaite un premier investissement locatif." : "",
+  created_at: ts(cree), updated_at: ts(Math.min(-1, cree + 5)), is_deleted: false, donnees: {},
+}));
+// Le Tableau de bord garde ses 4 prospects d'origine (cohérence avec ses maquettes) ;
+// la page Prospection (?prosp=1) reçoit la liste complète.
+const PROSP = typeof location !== "undefined" && location.search.includes("prosp=1");
+const DASH_IDS = { pp1: { statut: "Nouveau", source: "Facebook" }, pp2: { statut: "Qualifié" }, pp3: { statut: "Relance" }, pp4: { statut: "Prospect" } };
+const prospects = PROSP ? tousProspects : tousProspects.slice(0, 4).map(p => ({ ...p, ...DASH_IDS[p.id] }));
+const prospectActions = [
+  { id: "x1", prospect_id: "pp9", type_action: "appel", resume: "Appel : proposition reçue, réfléchit avec son conjoint.", date_action: ts(-3), auteur: "Matthieu" },
+  { id: "x2", prospect_id: "pp9", type_action: "email", resume: "Envoi de la proposition d'accompagnement.", date_action: ts(-8), auteur: "Matthieu" },
+  { id: "x3", prospect_id: "pp9", type_action: "rdv", resume: "Rendez-vous découverte : budget 400 k€, objectif patrimoine.", date_action: ts(-15), auteur: "Matthieu" },
 ];
 const dossiers = [
   { id: "d1", client_id: "c1", reference: "INV-2026-014", libelle: "Acquisition locatif", statut: "actif", conseiller_id: "u-matthieu", created_at: ts(-60) },
@@ -65,7 +97,7 @@ const actions = [
   { id: "a3", action_title: "Préparer la réunion partenaires banques", responsable: "Tom", due_date: d(-1), status: "en_cours" },
 ];
 export const FIXTURES = {
-  invest_clients: clients, invest_prospects: prospects, invest_biens: biens,
+  invest_clients: clients, invest_prospects: prospects, invest_prospect_actions: prospectActions, invest_biens: biens,
   invest_dossiers: dossiers, invest_dossier_etapes: etapes, utilisateurs: U,
   invest_mission_actions: actions, invest_propositions: [], invest_planning: [],
   invest_action_notifications: [], invest_suivi_financier: [],

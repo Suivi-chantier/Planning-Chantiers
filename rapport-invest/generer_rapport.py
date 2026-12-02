@@ -21,7 +21,7 @@ MENTION = "Exemple issu des tests, données fictives"
 
 PAGES = [
     ("01", "Tableau de bord", "Maquettes faites"),
-    ("02", "Prospection", "À revoir"),
+    ("02", "Prospection", "Maquettes faites"),
     ("03", "CRM Clients", "À revoir"),
     ("04", "Sourcing", "À revoir"),
     ("05", "Biens", "À revoir"),
@@ -209,8 +209,138 @@ def tableau_de_bord():
     return body
 
 
+# ── 02 · Prospection ───────────────────────────────────────────────────────
+def prospection():
+    d = "02-prospection/"
+    body = saut()
+    body += hero(
+        "Prospection",
+        eyebrow="Page 02",
+        subtitle="Le suivi des contacts entrants, du premier appel à la signature",
+        pills=["10 constats", "2 propositions"],
+        kpi=("Propositions", "2", None),
+    )
+    body += section("À quoi sert la page")
+    body += callout(
+        "Elle suit chaque prospect depuis son arrivée (site, recommandation, salon…) jusqu'à la "
+        "signature ou l'abandon. Cinq vues sont proposées : Pipeline, Par conseiller, Liste, Planning "
+        "des relances et Analyse.")
+    body += section("La page aujourd'hui")
+    body += visuel(d + "actuel-pipeline.png", "Vue Pipeline actuelle : les colonnes Proposition et Signé sont hors de l'écran, à droite", hauteur_max="120mm")
+    body += cote_a_cote(
+        visuel(d + "actuel-liste.png", "Vue Liste actuelle", hauteur_max="100mm"),
+        visuel(d + "actuel-analyse.png", "Vue Analyse actuelle", hauteur_max="100mm"),
+    )
+    body += section("Ce qui gêne")
+    body += bullets([
+        ("Le Pipeline ne tient pas à l'écran",
+         "Neuf colonnes : Proposition et Signé, les plus importantes, sont cachées à droite. "
+         "Trois colonnes disent presque la même chose : Relance, Relance 1, Relance 2."),
+        ("Beaucoup de place avant le contenu",
+         "Quatre chiffres, la recherche, cinq filtres et cinq grands boutons de vues occupent la moitié de l'écran."),
+        ("Un texte technique toujours affiché",
+         "« Import accepté : CSV, JSON, TXT, VCF… » n'est utile qu'au moment d'importer."),
+        ("Des chiffres qui ne se recoupent pas",
+         "« 13 prospects actifs » en haut, « 16 prospects » dans Analyse ; « À traiter 6 » et « En retard 4 » "
+         "sans explication de la différence."),
+        ("Des noms de conseillers incohérents",
+         "« Matthieu Fumoleau » en entier, mais « Camille » et « Tom » par leur prénom."),
+        ("Un score qui étonne",
+         "Un prospect en simple RDV peut être « Chaud 91/100 » et un prospect avec proposition envoyée 74/100, "
+         "sans que la carte explique pourquoi."),
+        ("Une fiche prospect très longue",
+         "Le score occupe tout le haut, la barre d'actions recouvre le contenu, les champs utilisent une police « machine à écrire »."),
+        ("Le Planning coupe les noms et cache des cartes",
+         "« Manon Fictif-P… » ; des prospects en retard ne sont visibles qu'en faisant défiler une petite colonne."),
+        ("Sur téléphone, la page est cassée",
+         "Les boutons du haut dépassent de l'écran et un grand cadre vide prend la place du contenu."),
+        ("Les prospects vivent à deux endroits",
+         "Certains sont saisis dans le CRM Clients et n'apparaissent pas ici, alors que le Tableau de bord mélange "
+         "les deux. Il faut décider où un prospect se saisit."),
+    ])
+    body += cote_a_cote(
+        visuel(d + "actuel-fiche.png", "Fiche prospect actuelle", hauteur_max="95mm"),
+        visuel(d + "actuel-planning.png", "Vue Planning actuelle", hauteur_max="95mm"),
+        visuel(d + "actuel-mobile.png", "Version téléphone actuelle", hauteur_max="95mm"),
+    )
+
+    body += saut()
+    body += section("Proposition 1 — Invest épuré")
+    body += callout(
+        "Une page plus calme : un en-tête d'une ligne, quatre vues au lieu de cinq, et un Pipeline "
+        "de six colonnes qui tient entièrement à l'écran.")
+    body += visuel(d + "maquette1-bureau.png", "Proposition 1 : Pipeline sur ordinateur", hauteur_max="150mm")
+    body += bullets([
+        ("Six colonnes visibles d'un coup",
+         "Nouveau, Contacté, À relancer, RDV, Proposition, Signé. Les relances successives deviennent une "
+         "mention « 2e relance » sur la carte. Les prospects perdus sont repliés sous la liste."),
+        ("Un en-tête réduit à l'essentiel",
+         "Recherche, conseiller, « Nouveau prospect ». Importer et coller une liste passent dans le menu « … »."),
+        ("Un chiffre, une explication",
+         "« 13 prospects en cours · 96 000 € d'honoraires possibles », avec un rappel du mode de calcul. "
+         "Les filtres « 4 en retard » et « 2 aujourd'hui » se recoupent avec le Planning."),
+        ("Des cartes lisibles",
+         "Nom complet, prochaine action, échéance en clair (« en retard de 5 j »), initiale du conseiller, "
+         "et une température Chaud / Tiède / Froid à la place du score sur 100."),
+        ("« Par conseiller » devient un simple regroupement",
+         "Une vue en moins, la même information."),
+    ])
+    body += saut()
+    body += cote_a_cote(
+        visuel(d + "maquette1-fiche.png", "Proposition 1 : fiche prospect", hauteur_max="110mm"),
+        visuel(d + "maquette1-telephone.png", "Proposition 1, sur téléphone", hauteur_max="110mm"),
+    )
+    body += bullets([
+        ("Une fiche centrée sur la prochaine action",
+         "En haut : la prochaine action, qui la fait et quand, avec les boutons Appeler, Message, C'est fait, Reporter. "
+         "La température est expliquée en une phrase. Coordonnées, historique et notes sont rangés en onglets."),
+        ("Sur téléphone",
+         "La page s'affiche correctement ; les colonnes du Pipeline défilent une par une avec le doigt."),
+    ])
+
+    body += saut()
+    body += section("Proposition 2 — Inspirée de la Rénovation")
+    body += callout(
+        "La page s'ouvre sur la question du jour : qui faut-il contacter aujourd'hui ? "
+        "Le Pipeline complet reste accessible, mais il n'est plus l'écran d'accueil.")
+    body += visuel(d + "maquette2-bureau.png", "Proposition 2, sur ordinateur", hauteur_max="160mm")
+    body += cote_a_cote(
+        visuel(d + "maquette2-telephone.png", "Proposition 2, sur téléphone", hauteur_max="120mm"),
+        bullets([
+            ("Un bandeau qui répond à la question du jour",
+             "« 6 prospects à contacter aujourd'hui, dont 4 en retard »."),
+            ("Quatre tuiles", "En cours, À contacter aujourd'hui, RDV et propositions, Honoraires possibles."),
+            ("La liste d'appels du jour",
+             "Du plus en retard au plus récent, avec l'étape, la température et un bouton Appeler."),
+            ("Le parcours des prospects en un coup d'œil",
+             "Six étapes et leur nombre ; un clic ouvre le Pipeline complet."),
+            ("Des repères à droite",
+             "Charge de chaque conseiller, prospects à attribuer, origine des prospects, import rangé dans son propre bloc."),
+        ]),
+    )
+    body += section("Comparaison et avis")
+    body += table(
+        ["", "Proposition 1 — Invest épuré", "Proposition 2 — Style Rénovation"],
+        [
+            ["Écran d'accueil", "Le Pipeline complet", "La liste des prospects à contacter aujourd'hui"],
+            ["Points forts", "Vue d'ensemble de tout le portefeuille", "Dit tout de suite quoi faire, très lisible"],
+            ["Limites", "Moins orientée « action du jour »", "Le Pipeline est à un clic"],
+        ],
+    )
+    body += callout(
+        "La fiche prospect proposée (prochaine action en haut, température expliquée) convient aux deux versions.")
+    body += section("Ce qui change aussi le fonctionnement")
+    body += bullets([
+        ("Regrouper Relance, Relance 1 et Relance 2", "Une seule étape « À relancer », avec un compteur de relances."),
+        ("Remplacer le score sur 100 par une température expliquée", "Le calcul du score doit être revu pour que « Chaud » corresponde à un prospect avancé."),
+        ("Afficher les conseillers de la même façon partout", "Par leur prénom, ou par leur nom complet, mais pour tous."),
+        ("Décider où un prospect se saisit", "Dans Prospection uniquement, ou aussi dans le CRM Clients. Question à trancher avec Matthieu."),
+    ])
+    return body
+
+
 if __name__ == "__main__":
-    corps = couverture() + tableau_de_bord()
+    corps = couverture() + tableau_de_bord() + prospection()
     sortie = ICI / "Revue_partie_Invest.pdf"
     build_pdf(corps + footer("Document interne", "Profero — Invest"), str(sortie),
               title="Revue de la partie Invest")

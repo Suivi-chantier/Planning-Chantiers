@@ -9,7 +9,8 @@ clients, biens et chiffres affichés sont inventés.
 
 | Page | État | Captures |
 |---|---|---|
-| 01 Tableau de bord | 2 maquettes faites — choix de François attendu | `01-tableau-de-bord/` |
+| 01 Tableau de bord | 2 maquettes faites, les deux retenues | `01-tableau-de-bord/` |
+| 02 Prospection | 2 maquettes faites | `02-prospection/` |
 
 ## 01 — Tableau de bord
 
