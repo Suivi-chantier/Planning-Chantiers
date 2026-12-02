@@ -27,7 +27,9 @@ const enSaisie = (cts) => (cts / 100).toFixed(2).replace(".", ",");
 export default function PanneauLiaisonBanque({
   T, acc, mouvement: m, nomCompte, liensMouvement = [], pieces = [], piecesErreur = null, liensParPiece,
   occupe = false, onFermer, onLier, onSupprimer, onAccepterEcart, nbPiecesQonto = 0,
+  debutSuivi = null, // { date, erreur } de la page Banque (tâche 11b) : statut des pièces sans lien
 }) {
+  const ctxPaiement = { debutSuivi: debutSuivi || { erreur: "non lue" } };
   const [filtres, setFiltres] = useState({ texte: "", montant: "", sorte: "", inclurePayees: false });
   const [choix, setChoix] = useState(null); // pièce choisie
   const [saisie, setSaisie] = useState({ montant: "", ecart: false, motif: "" });
@@ -128,7 +130,7 @@ export default function PanneauLiaisonBanque({
           {liensMouvement.map((l) => {
             const p = piecesParCle.get(clePieceDuLien(l));
             // Statut de paiement de la pièce, tous débits confondus (tâche 11 : même module que Rapprochement factures et l'encours).
-            const sp = p ? statutPaiementPiece(p, liensParPiece?.get(p.cle) || []) : null;
+            const sp = p ? statutPaiementPiece(p, liensParPiece?.get(p.cle) || [], null, {}, ctxPaiement) : null;
             return (
               <div key={l.id} data-banque-lien style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 0", borderTop: `1px dashed ${T.border}`, flexWrap: "wrap" }}>
                 <div style={{ flex: "1 1 260px", minWidth: 0 }}>
@@ -266,7 +268,7 @@ export default function PanneauLiaisonBanque({
                   <div style={{ fontWeight: 700, color: T.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.fournisseur || "Fournisseur ?"}{p.numero ? ` · n° ${p.numero}` : ""}</div>
                   <div style={{ fontSize: FONT.xs.size, color: T.textSub }}>
                     {LIBELLES_SORTES[p.sorte]} · {jourLisible(p.date)}
-                    {dejaLiee ? ` · ${statutPaiementPiece(p, liensParPiece?.get(p.cle) || []).texte}` : ""}
+                    {` · ${statutPaiementPiece(p, liensParPiece?.get(p.cle) || [], null, {}, ctxPaiement).texte}`}
                     {raisons.length ? ` · ${raisons.join(", ")}` : ""}
                   </div>
                 </div>

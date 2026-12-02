@@ -22,7 +22,17 @@
 //   partielle                : une partie seulement, reste dû affiché ;
 //   non_payee                : aucun paiement bancaire lié ;
 //   payee_reference_inconnue : des paiements sont liés mais la pièce n'a pas de
-//                              TTC — jamais présentée comme soldée.
+//                              TTC — jamais présentée comme soldée ;
+//   avant_suivi              : (tâche 11b) aucun lien et pièce datée d'avant le
+//                              début du suivi bancaire (planning_config
+//                              banque_debut_suivi_justificatifs, le paramètre de
+//                              la page Banque) — « non vérifié », jamais
+//                              « non payée » ;
+//   indisponible             : (tâche 11b) aucun lien et date de début du suivi
+//                              (ou date de la pièce) illisible — dit tel quel.
+// Une pièce ancienne qui a un lien garde le statut calculé normal.
+// L'encours fournisseurs ne dépend que des liens : avant_suivi / indisponible
+// n'y changent rien (les factures restent dues comme avant).
 //
 // Encours fournisseurs (montants HT) : une facture de chantier payée en
 // entier sort du « à payer » ; partiellement payée, elle y reste pour la part
@@ -33,6 +43,7 @@
 // Façade navigateur : facturesPayees.js. Vérifié par
 // scripts/verif-factures-payees.mjs (données fictives).
 
+import { lireDebutSuivi, dateSuiviLisible } from "./classementMouvements.mjs";
 import {
   resumePiece, mentionPaiements, indexerLiens, piecesDepuisDonnees, clePiece, eurosCts, centimes,
   ETATS_PIECE, TYPES_PIECE,
@@ -43,6 +54,8 @@ export const STATUTS_PAIEMENT = Object.freeze({
   PARTIELLE: "partielle",
   NON_PAYEE: "non_payee",
   PAYEE_REFERENCE_INCONNUE: "payee_reference_inconnue",
+  AVANT_SUIVI: "avant_suivi",
+  INDISPONIBLE: "indisponible",
 });
 
 /** Libellé court de chaque statut (le même partout). */
@@ -51,7 +64,32 @@ export const LIBELLES_STATUT_PAIEMENT = Object.freeze({
   partielle: "Partiellement payée",
   non_payee: "Non payée (aucun paiement bancaire lié)",
   payee_reference_inconnue: "Payée (montant de référence inconnu)",
+  avant_suivi: "Paiement antérieur au suivi bancaire — non vérifié",
+  indisponible: "Statut de paiement indisponible",
 });
+
+/**
+ * Statut d'une pièce SANS lien bancaire, selon la date de début du suivi.
+ * @param piece       { date: "AAAA-MM-JJ"|null }
+ * @param debutSuivi  valeur brute de planning_config (banque_debut_suivi_justificatifs),
+ *                    ou { date, erreur } déjà lu par lireDebutSuivi, ou { erreur } si la
+ *                    lecture a échoué.
+ * @returns {{ statut, texte }}
+ */
+export function statutSansLien(piece, debutSuivi) {
+  const d = debutSuivi && typeof debutSuivi === "object" && ("erreur" in debutSuivi)
+    ? (debutSuivi.erreur ? { date: null, erreur: debutSuivi.erreur } : lireDebutSuivi(debutSuivi.date))
+    : lireDebutSuivi(debutSuivi);
+  if (d.erreur || !d.date) {
+    return { statut: STATUTS_PAIEMENT.INDISPONIBLE, texte: `Statut de paiement indisponible (date de début du suivi bancaire illisible : ${d.erreur || "absente"})` };
+  }
+  const jour = /^\d{4}-\d{2}-\d{2}/.test(String(piece?.date || "")) ? String(piece.date).slice(0, 10) : null;
+  if (!jour) return { statut: STATUTS_PAIEMENT.INDISPONIBLE, texte: "Statut de paiement indisponible (date de la pièce inconnue)" };
+  if (jour < d.date) {
+    return { statut: STATUTS_PAIEMENT.AVANT_SUIVI, texte: `Paiement antérieur au suivi bancaire (${dateSuiviLisible(d.date)}) — non vérifié` };
+  }
+  return { statut: STATUTS_PAIEMENT.NON_PAYEE, texte: LIBELLES_STATUT_PAIEMENT.non_payee };
+}
 
 /** Explication commune, affichée en info-bulle et sous l'encours. */
 export const EXPLICATION_STATUT_PAIEMENT =
@@ -72,6 +110,10 @@ const STATUT_DE_ETAT = {
  * @param mouvementsParQid Map identifiant Qonto → mouvement (facultatif : sans
  *                        elle, ni date ni compte dans le détail)
  * @param nomsComptes     { compte_id: nom }
+ * @param contexte        { debutSuivi } (tâche 11b) : date de début du suivi
+ *                        bancaire (voir statutSansLien). Fourni par tous les
+ *                        affichages ; absent (encours), une pièce sans lien
+ *                        reste « non payée » : l'encours ne dépend que des liens.
  * @returns {{ statut, libelle, texte, payeCts, resteCts: number|null, ttcCts: number|null,
  *             paiements: Array<{ jour, compte, montantCts, texte }>, dernierPaiement: object|null,
  *             aVerifier: boolean }}
@@ -79,7 +121,7 @@ const STATUT_DE_ETAT = {
  *   « Payée en partie : … reste 120,00 € »…). resteCts null si le TTC est
  *   inconnu (jamais calculé sur 0).
  */
-export function statutPaiementPiece(piece, liensDeLaPiece, mouvementsParQid = null, nomsComptes = {}) {
+export function statutPaiementPiece(piece, liensDeLaPiece, mouvementsParQid = null, nomsComptes = {}, contexte = null) {
   const liens = Array.isArray(liensDeLaPiece) ? liensDeLaPiece : [];
   const p = piece || { ttcCts: null };
   const r = resumePiece(p, liens);
@@ -88,14 +130,19 @@ export function statutPaiementPiece(piece, liensDeLaPiece, mouvementsParQid = nu
   const paiements = mouvementsParQid ? m.paiements : [];
   const dernierPaiement = paiements.length ? paiements[paiements.length - 1] : null;
   let texte;
-  if (statut === STATUTS_PAIEMENT.NON_PAYEE) texte = LIBELLES_STATUT_PAIEMENT.non_payee;
+  let statutFinal = statut;
+  if (statut === STATUTS_PAIEMENT.NON_PAYEE && contexte && "debutSuivi" in contexte) {
+    const sl = statutSansLien(p, contexte.debutSuivi);
+    statutFinal = sl.statut;
+    texte = sl.texte;
+  } else if (statut === STATUTS_PAIEMENT.NON_PAYEE) texte = LIBELLES_STATUT_PAIEMENT.non_payee;
   else if (mouvementsParQid) texte = m.texte;
   else texte = r.texte.charAt(0).toUpperCase() + r.texte.slice(1);
   if (statut === STATUTS_PAIEMENT.PAYEE_REFERENCE_INCONNUE) {
     texte = `${LIBELLES_STATUT_PAIEMENT.payee_reference_inconnue} : ${eurosCts(r.payeCts)} liés, solde impossible à vérifier${paiements.length ? ` — ${paiements.map((x) => x.texte).join(" ; ")}` : ""}`;
   }
   return {
-    statut, libelle: LIBELLES_STATUT_PAIEMENT[statut], texte,
+    statut: statutFinal, libelle: LIBELLES_STATUT_PAIEMENT[statutFinal], texte,
     payeCts: r.payeCts, resteCts: r.resteCts, ttcCts: p.ttcCts ?? null,
     paiements, dernierPaiement,
     // Payée plus que son TTC (TTC corrigé après coup) : affichée « à vérifier ».
