@@ -377,3 +377,22 @@ ajout, acceptation d'un écart (mise à jour limitée à `ecart_accepte`,
 actifs (`is_admin()` existante, `lie_par` = utilisateur connecté). Aucune
 fonction nouvelle ; mouvements, comptes, factures et commandes inchangés.
 Retour arrière : `sql/202612_banque_liens_ecriture_admin_rollback.sql`.
+
+`20261202142530_banque_propositions_ignorees.sql` — **appliquée le 02/12/2026** (projet
+« Banque connectée et toutes les factures », tâche 9, purement additive ;
+essai en transaction annulée avant) : table `banque_propositions_ignorees`
+(« cette pièce n'est plus proposée pour ce débit » : identifiant Qonto du
+débit, facture OU ticket de chantier, auteur, date ; jamais deux fois le même
+couple ; clés étrangères en ON DELETE CASCADE), RLS + seule policy
+`profero_collaborateurs_seulement`, aucun droit anon/authenticated, aucune
+fonction. Table à part plutôt que `banque_justificatif_decisions` (une seule
+décision par mouvement, qui change son classement). Retour arrière :
+`sql/202612_banque_propositions_ignorees_rollback.sql`.
+
+`20261202142531_banque_propositions_ecriture_admin.sql` — **NON appliquée, droits
+d'accès : accord de François requis** (même projet, tâche 9) : lecture, ajout
+et suppression des propositions ignorées pour les admins actifs
+(`is_admin()` existante, `ignore_par` = utilisateur connecté), aucune
+modification. Aucune fonction nouvelle ; aucune autre table. Version
+provisoire, à renommer à la version enregistrée lors de l'application.
+Retour arrière : `sql/202612_banque_propositions_ecriture_admin_rollback.sql`.
