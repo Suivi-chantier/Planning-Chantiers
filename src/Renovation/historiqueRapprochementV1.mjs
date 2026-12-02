@@ -29,7 +29,9 @@ export const idsFournisseurs30j = (fournisseurs) => (fournisseurs || []).filter(
  */
 export function construireHistoriqueRapprochement({ fournisseurs = [], factures = [], commandes = [] } = {}) {
   const set30j = new Set(idsFournisseurs30j(fournisseurs));
-  const lignesFactures = (factures || []).map(f => ({
+  // Une facture de frais généraux n'est jamais « à rapprocher » : elle a sa
+  // propre liste (facturesFraisGeneraux.mjs). Filtrée aussi à la lecture.
+  const lignesFactures = (factures || []).filter(f => f?.nature !== "frais_generaux").map(f => ({
     key: `f_${f.id}`, kind: "facture", id: f.id,
     fournisseur: f.fournisseur_nom || "", numero: f.numero || "",
     montant: f.montant_ht, statut: f.statut,

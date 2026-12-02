@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-02",
+    type: "nouveaute",
+    titre: "Factures hors chantier : loyer, assurances, téléphone, carburant… s'enregistrent comme frais généraux",
+    pages: [{ id: "rapprochement", label: "Rapprochement factures" }],
+    quoi: "Toutes les factures de l'entreprise peuvent maintenant être enregistrées dans l'application, pas seulement celles des chantiers : loyer, assurances, téléphone et internet, carburant, logiciels et abonnements, banque, honoraires du comptable ou de l'avocat, véhicules, énergie, fournitures de bureau, formation, publicité, outillage… Elles n'entrent jamais dans le coût d'un chantier. C'est la base de la prochaine étape : lier chaque dépense de la page Banque à sa facture. Le total mensuel des frais généraux saisi dans les États financiers et le taux de frais généraux du chiffrage ne changent pas.",
+    comment: "Rapprochement factures → onglet « Frais généraux » → « Nouvelle facture de frais généraux » (ou « Nouvelle facture », puis le choix « Frais généraux » en haut de l'écran). Photo ou PDF, puis « Analyser » : la lecture automatique remplit le fournisseur (reconnu par son n° de TVA puis son nom), le n°, la date, l'échéance et les montants HT, TVA et TTC. Choisis la catégorie : elle est proposée d'après la dernière facture du même fournisseur. Pas d'étape BL. Un bailleur, un assureur ou un opérateur absent de la liste peut être créé avec le bouton « Créer le fournisseur ». « Enregistrer et valider », ou « Enregistrer sans valider » pour revoir plus tard (bouton « Valider la facture » dans sa fiche). L'onglet liste les factures par mois, avec les totaux par catégorie, et se filtre par mois, catégorie et fournisseur. Une facture sans montant est signalée, jamais comptée 0 €. Les factures de chantier ne changent pas.",
+  },
+  {
+    date: "2026-12-02",
     type: "amelioration",
     titre: "Banque : les mouvements qui n'attendent pas de facture sortent de « à justifier », et la page est plus lisible",
     pages: [{ id: "banque", label: "Banque" }],

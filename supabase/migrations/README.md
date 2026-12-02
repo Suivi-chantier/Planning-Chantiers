@@ -320,3 +320,21 @@ s'affichent « avant le suivi »). `on conflict do nothing` ; aucune table,
 policy ni fonction ; la lecture par les admins passe par la policy existante
 de `planning_config` (bureau). Vérifié avant : clé absente ; après : migration
 enregistrée, valeur lue. Fichier préparé sous 20261202190100, renommé.
+
+`20261202125521_factures_frais_generaux.sql` — **appliquée le 02/12/2026**
+(projet « Banque connectée et toutes les factures », tâche 6, mode projet,
+purement additive) : colonnes `factures.nature` (`chantier` par défaut —
+valeur des 16 factures existantes — ou `frais_generaux`) et
+`factures.categorie_fg` (liste fermée : loyer, assurance, téléphone /
+internet, carburant, logiciel / abonnement, banque, honoraires, véhicule,
+énergie, fournitures de bureau, formation, publicité, outillage, autre ;
+obligatoire pour les frais généraux, vide sinon), index (nature, date), et
+déclencheurs (fonctions NON SECURITY DEFINER) qui refusent toute liaison BL,
+tout frais, tout coût chantier et toute imputation d'avoir sur une facture de
+frais généraux, et le passage en frais généraux d'une facture déjà liée.
+Aucune table, policy ni droit nouveaux : les colonnes suivent les policies de
+`factures`. Vérifié avant : objets absents, essai complet dans une
+transaction annulée (16/16 factures « chantier », 4 refus attendus) ; après :
+migration enregistrée, 5 déclencheurs, policies de `factures` inchangées.
+Fichier préparé sous 20261202200000, renommé pour correspondre. Retour
+arrière : `sql/202612_factures_frais_generaux_rollback.sql`.

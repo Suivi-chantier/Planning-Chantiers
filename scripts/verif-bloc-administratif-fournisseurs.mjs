@@ -279,7 +279,7 @@ test("11. page Encours : lectures et calcul extraits, aucun recalcul local, pas 
     /import \{ supabase \} from "\.\.\/supabase";\s*import \{ lireDonneesEncoursFournisseurs \} from "\.\/encoursFournisseursLecture\.mjs";[\s\S]*return lireDonneesEncoursFournisseurs\(supabase\);/);
   const donnees = sansCommentaires(lire("src/Renovation/encoursFournisseursLecture.mjs"));
   assert.match(donnees, /from\("commandes"\)\s*\.select\("id, fournisseur_id, fournisseur_nom, doc_type, doc_numero, montant_ht, date_doc, created_at, statut_facturation, source, lignes:commande_lignes\(prix_total\)"\)\s*\.is\("facture_id", null\)\.limit\(5000\)/);
-  assert.match(donnees, /from\("factures"\)\s*\.select\("id, numero, fournisseur_id, fournisseur_nom, montant_ht, date_facture, date_echeance, created_at, statut"\)\s*\.neq\("statut", "archivee"\)\.limit\(2000\)/);
+  assert.match(donnees, /from\("factures"\)\s*\.select\("id, numero, fournisseur_id, fournisseur_nom, montant_ht, date_facture, date_echeance, created_at, statut"\)\s*\.neq\("statut", "archivee"\)\s*\.neq\("nature", "frais_generaux"\)\.limit\(2000\)/);
   assert.match(donnees, /from\("facture_bl"\)\.select\("facture_id, commande_id, bl_numero, montant_ht, statut"\)\.limit\(10000\)/);
   assert.match(donnees, /from\("fournisseurs"\)\.select\("id, nom, mode_paiement"\)/);
   assert.ok(!/\.(insert|update|upsert|delete|rpc)\(/.test(donnees), "lecture seule");
@@ -291,7 +291,7 @@ test("12. page Rapprochement : lectures et statuts extraits, mêmes requêtes", 
   assert.match(page, /const \{ label, ton \} = statutHistorique\(it\);\s*return \{ label, sem: SEMANTIC\[ton\] \};/);
   assert.ok(!/label: "À rapprocher"/.test(page), "le statut « À rapprocher » n'est plus défini dans la page");
   const donnees = sansCommentaires(lire("src/Renovation/rapprochementDonnees.js"));
-  assert.match(donnees, /from\("factures"\)\s*\.select\("id, fournisseur_id, fournisseur_nom, numero, date_facture, periode, montant_ht, statut, type_document, facture_origine_id, photo_url, fichiers, created_at"\)\s*\.order\("created_at", \{ ascending: false \}\)\.limit\(1000\)/);
+  assert.match(donnees, /from\("factures"\)\s*\.select\("id, fournisseur_id, fournisseur_nom, numero, date_facture, periode, montant_ht, statut, type_document, facture_origine_id, photo_url, fichiers, created_at"\)\s*\.neq\("nature", "frais_generaux"\)\s*\.order\("created_at", \{ ascending: false \}\)\.limit\(1000\)/);
   assert.match(donnees, /cq\.or\(`statut_facturation\.eq\.facture,fournisseur_id\.in\.\(\$\{ids30j\.join\(","\)\}\)`\)/);
   assert.match(donnees, /lireFacturesHistorique\(\),\s*cq\.order\("created_at", \{ ascending: false \}\)\.limit\(1000\),/);
   assert.ok(!/\.(insert|update|upsert|delete|rpc)\(/.test(donnees), "lecture seule");

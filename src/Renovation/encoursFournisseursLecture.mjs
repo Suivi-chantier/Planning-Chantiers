@@ -34,7 +34,11 @@ export async function lireDonneesEncoursFournisseurs(client) {
       .is("facture_id", null).limit(5000),
     client.from("factures")
       .select("id, numero, fournisseur_id, fournisseur_nom, montant_ht, date_facture, date_echeance, created_at, statut")
-      .neq("statut", "archivee").limit(2000),
+      .neq("statut", "archivee")
+      // Factures de frais généraux (tâche 6, banque-et-factures) : hors encours
+      // fournisseurs tant que la tâche 11 (factures payées par la banque) n'est
+      // pas faite — l'écran reste celui des achats de chantier.
+      .neq("nature", "frais_generaux").limit(2000),
     client.from("facture_bl").select("facture_id, commande_id, bl_numero, montant_ht, statut").limit(10000),
   ]);
   const erreur = [fournRes, cRes, fRes, blRes].map((r) => r?.error).find(Boolean);
