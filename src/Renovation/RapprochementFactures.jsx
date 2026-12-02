@@ -11,6 +11,7 @@ import { FONT, RADIUS, SPACING, SEMANTIC, getBranchAccent, reconnaitreFournisseu
 import { preparerLignesBl, proposerChantiers, noteReferenceClient, classerAchatsCandidats } from "./saisieBlFacture.js";
 import ConfirmationLignesBl from "./ConfirmationLignesBl.jsx";
 import { ListeFacturesFraisGeneraux, RevueFactureFraisGeneraux } from "./OngletFacturesFraisGeneraux.jsx";
+import OngletTicketsCaisse from "./OngletTicketsCaisse.jsx";
 import { categorieProposee, NATURE_CHANTIER, NATURE_FRAIS_GENERAUX } from "./facturesFraisGeneraux.js";
 import { lireFacturesFraisGeneraux, enregistrerFactureFraisGeneraux } from "./facturesFraisGenerauxDonnees";
 import { LIBELLES_TYPE_DOCUMENT } from "./documentAchatScanne.js";
@@ -609,7 +610,10 @@ function HistoDetail({ item, chantiersMap, T, acc, onClose, onValidated }) {
   );
 }
 
-export default function RapprochementFactures({ T, branch = "renovation", profil = null }) {
+// Onglet « Tickets de caisse » (projet banque-et-factures, tâche 7).
+const ONGLET_TICKETS = "tickets";
+
+export default function RapprochementFactures({ T, branch = "renovation", profil = null, chantiers = [] }) {
   const acc = getBranchAccent(branch);
   const [step, setStep] = useState("home"); // home | capture | analyzing | review
   const [avoirFormVisible, setAvoirFormVisible] = useState(false);
@@ -1228,7 +1232,7 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
         <Header titre="Rapprochement factures" />
         {/* Factures de chantier (rapprochement BL) | factures de frais généraux (tâche 6) */}
         <div role="tablist" style={{ display: "flex", gap: 4, padding: 4, marginBottom: SPACING.md, background: T.surface, border: `1px solid ${T.border}`, borderRadius: RADIUS.lg }}>
-          {[[NATURE_CHANTIER, "Factures de chantier"], [NATURE_FRAIS_GENERAUX, `Frais généraux${facturesFg.length ? ` (${facturesFg.length})` : ""}`]].map(([id, lib]) => (
+          {[[NATURE_CHANTIER, "Factures de chantier"], [NATURE_FRAIS_GENERAUX, `Frais généraux${facturesFg.length ? ` (${facturesFg.length})` : ""}`], [ONGLET_TICKETS, "Tickets de caisse"]].map(([id, lib]) => (
             <button key={id} role="tab" aria-selected={ongletAccueil === id} onClick={() => setOngletAccueil(id)} style={{
               flex: 1, padding: "10px 8px", border: "none", borderRadius: RADIUS.md, cursor: "pointer", fontFamily: "inherit",
               fontWeight: 700, fontSize: FONT.base.size,
@@ -1236,7 +1240,10 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
             }}>{lib}</button>
           ))}
         </div>
-        {ongletAccueil === NATURE_FRAIS_GENERAUX ? (
+        {ongletAccueil === ONGLET_TICKETS ? (
+          <OngletTicketsCaisse T={T} acc={acc} profil={profil} chantiers={chantiers} lots={lots} fournisseurs={fournisseurs}
+            facturesFg={facturesFg} analyserFacture={analyserFactureAvecRepli} onFgModifie={loadFacturesFg} />
+        ) : ongletAccueil === NATURE_FRAIS_GENERAUX ? (
           <ListeFacturesFraisGeneraux T={T} acc={acc} factures={facturesFg} chargement={fgChargement} erreur={fgErreur}
             onNouvelle={() => nouvelleFacture(NATURE_FRAIS_GENERAUX)} onRecharger={loadFacturesFg} />
         ) : (<>

@@ -10,7 +10,7 @@
 import { supabase } from "../supabase";
 import { ligneFactureFg, STATUT_FG, NATURE_FRAIS_GENERAUX, estCategorieFg } from "./facturesFraisGeneraux.js";
 
-const COLONNES = "id, nature, categorie_fg, fournisseur_id, fournisseur_nom, numero, date_facture, date_echeance, montant_ht, montant_tva, montant_ttc, statut, fichiers, notes, saisi_par, created_at";
+const COLONNES = "id, nature, type_document, categorie_fg, fournisseur_id, fournisseur_nom, numero, date_facture, date_echeance, montant_ht, montant_tva, montant_ttc, statut, fichiers, notes, saisi_par, created_at";
 
 /** Factures de frais généraux, plus récentes d'abord. Rend { data, error }. */
 export function lireFacturesFraisGeneraux() {
