@@ -102,7 +102,7 @@ Découpage validé par François le 02/12/2026 (tâche 1 précisée par sa répo
 | 5 | Mouvements « pas de justificatif attendu » : règles par contrepartie (virements internes Qonto ↔ Crédit Agricole, salaires, URSSAF, impôts…) proposées puis confirmées | en ligne | contrôles verts + tests (module pur) | part des mouvements « à justifier » réduite aux vrais cas | #373 |
 | 6 | Factures hors chantier : une facture peut être « frais généraux » avec une catégorie (loyer, assurance, téléphone, carburant, logiciel, banque…), sans BL ni chantier ; scan via la lecture existante | en ligne | contrôles verts + migration additive ; aucun coût chantier ne bouge (tableau avant / après) | une facture de loyer enregistrée, 0 € sur les chantiers | #374 |
 | 7 | Tickets de caisse : photo depuis le téléphone (admins seulement, décision du 02/12), lecture montant / date / commerçant, chantier ou frais généraux | en ligne | contrôles verts | ticket enregistré depuis un téléphone | #375 |
-| 8 | Liaison mouvement ↔ factures / tickets (plusieurs factures pour un paiement, plusieurs paiements pour une facture, montants liés), manuelle | en attente de François | contrôles verts + migration additive | mouvement passe « justifié » quand le total lié = son montant | #376 |
+| 8 | Liaison mouvement ↔ factures / tickets (plusieurs factures pour un paiement, plusieurs paiements pour une facture, montants liés), manuelle | en ligne | contrôles verts + migration additive | mouvement passe « justifié » quand le total lié = son montant | #376 |
 | 9 | Propositions automatiques de liaison (montant, date, fournisseur reconnu) — module pur, jamais de liaison ambiguë | à faire | contrôles verts + tests | taux de propositions justes mesuré sur les vrais mouvements | |
 | 10 | Justificatifs déjà déposés dans Qonto récupérés et rangés comme pièces du mouvement | à faire | contrôles verts | justificatifs Qonto visibles dans l'application | |
 | 11 | Facture « payée » quand elle est liée à un mouvement ; encours fournisseurs à jour pour les factures de chantier seulement (les frais généraux n'y entrent jamais, décision du 02/12) | à faire | contrôles verts ; arrêt si un chiffre financier affiché change | encours = factures non liées | |
@@ -356,7 +356,7 @@ Découpage validé par François le 02/12/2026 (tâche 1 précisée par sa répo
 - Preuve à faire par François : un vrai ticket photographié.
 - Suite : tâche 8 (liaison mouvement ↔ factures / tickets).
 
-### Tâche 8 — Liaison mouvement ↔ factures / tickets (en attente de François, #376)
+### Tâche 8 — Liaison mouvement ↔ factures / tickets (en ligne le 02/12/2026, #376)
 - Migration A `20261202141333_banque_liens_justificatifs` (appliquée) : table
   `banque_liens_justificatifs` (mouvement par identifiant Qonto ; facture OU
   ticket de la Saisie commande, clés étrangères ; montant affecté > 0 ; écart
@@ -376,3 +376,7 @@ Découpage validé par François le 02/12/2026 (tâche 1 précisée par sa répo
   s'afficheront « TTC inconnu ».
 - Coûts chantier : 34 chantiers identiques avant / après la migration A
   (LAMARTINE 60,43 ; FOURMOND 001 8 487,23 ; DÉPOT 5 782,27…).
+- Mise en ligne : migration B appliquée après accord, #376 fusionnée (25/25
+  verts), déploiement de production en succès. Preuve à faire par François :
+  une vraie liaison sur un débit de décembre.
+- Suite : tâche 9 (propositions automatiques de liaison).
