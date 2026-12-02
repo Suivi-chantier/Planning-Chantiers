@@ -230,7 +230,7 @@ function PropositionB({ T }) {
     <style>{`
       .cB-tuiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
       @media(max-width:1180px){.cB-tuiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
-      @media(max-width:900px){.cB{padding:16px!important}.cB-tuiles{display:flex;overflow-x:auto;gap:10px}.cB-tuiles>div{min-width:170px}.cB-desk{display:none!important}.cB-ico{width:34px!important;height:34px!important}}
+      @media(max-width:900px){.cB{padding:16px!important}.cB-tuiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.cB-tuiles>div{padding:10px 12px!important;gap:10px!important}.cB-desk{display:none!important}.cB-ico{width:34px!important;height:34px!important}}
       ${CSS_TABLE}
     `}</style>
   </div>;

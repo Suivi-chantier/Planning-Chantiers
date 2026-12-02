@@ -173,7 +173,7 @@ function PropositionA({ T }) {
       @media(max-width:1180px){.mA-corps{grid-template-columns:1fr}}
       @media(max-width:900px){
         .mA{padding:16px!important}
-        .mA-compteurs{display:flex;overflow-x:auto;gap:8px}.mA-compteurs>div{min-width:150px;padding:10px 12px!important}.mA-compteurs>div>div:last-child>span:first-child{font-size:24px!important}.mA-compteurs>div>div:last-child>span:last-child{display:none}
+        .mA-compteurs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.mA-compteurs>div{padding:10px 12px!important}.mA-compteurs>div>div:last-child>span:first-child{font-size:24px!important}.mA-compteurs>div>div:last-child>span:last-child{display:none}
         .mA-entete{display:none}
         .mA-ligne{grid-template-columns:1fr auto;gap:6px 12px}
         .mA-ligne>div:nth-child(2),.mA-ligne>div:nth-child(3){grid-column:1/-1}

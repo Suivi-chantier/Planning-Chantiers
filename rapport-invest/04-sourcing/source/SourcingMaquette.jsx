@@ -37,11 +37,11 @@ function Cat({ c }) { return <span style={{ display: "inline-flex", minWidth: 30
 function Parcours({ T, style }) {
   const et = [["1", "Mes recherches", "3 enregistrées, 2 actives", Settings2], ["2", "Ouvrir les portails", "liens Leboncoin et SeLoger prêts", ExternalLink], ["3", "Coller les annonces", "un ou plusieurs liens à la fois", Link2], ["4", "Qualifier", "9 annonces notées", Star]];
   return <div className="sP-parcours">{et.map(([n, t, s, ic], i) =>
-    <div key={n} style={{ display: "flex", gap: 10, alignItems: "center", padding: "12px 14px", borderRadius: 12, background: style === "B" ? [BLUE, VIOLET, ORANGE, GREEN][i] + "10" : T.card, border: `1px solid ${style === "B" ? [BLUE, VIOLET, ORANGE, GREEN][i] + "40" : T.border}` }}>
+    <div key={n} className="sP-etape" style={{ display: "flex", gap: 10, alignItems: "center", padding: "12px 14px", borderRadius: 12, background: style === "B" ? [BLUE, VIOLET, ORANGE, GREEN][i] + "10" : T.card, border: `1px solid ${style === "B" ? [BLUE, VIOLET, ORANGE, GREEN][i] + "40" : T.border}` }}>
       <span style={{ width: 30, height: 30, borderRadius: 99, background: style === "B" ? [BLUE, VIOLET, ORANGE, GREEN][i] : "#0c1f3a", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: 13 }}>{n}</span>
-      <div style={{ minWidth: 0 }}><div style={{ fontWeight: 700, color: T.text, fontSize: 14 }}>{t}</div><div style={{ fontSize: 12.5, color: T.textMuted }}>{s}</div></div>
-      {i === 1 && <button className="inv-btn inv-btn-out inv-btn-sm" style={{ marginLeft: "auto" }}>Ouvrir</button>}
-      {i === 2 && <button className="inv-btn inv-btn-gold inv-btn-sm" style={{ marginLeft: "auto" }}>Coller</button>}
+      <div style={{ minWidth: 0 }}><div style={{ fontWeight: 700, color: T.text, fontSize: 14 }}>{t}</div><div className="sP-sous" style={{ fontSize: 12.5, color: T.textMuted }}>{s}</div></div>
+      {i === 1 && <button className="inv-btn inv-btn-out inv-btn-sm sP-btn" style={{ marginLeft: "auto" }}>Ouvrir</button>}
+      {i === 2 && <button className="inv-btn inv-btn-gold inv-btn-sm sP-btn" style={{ marginLeft: "auto" }}>Coller</button>}
     </div>)}</div>;
 }
 function Tableau({ T, style }) {
@@ -81,7 +81,21 @@ const CSS = `
   .sP-ligne{display:grid;grid-template-columns:54px minmax(0,2.4fr) 110px 150px 90px 140px 80px 120px;gap:14px;align-items:center;padding:10px 14px}
   .sP-ent{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px}
   @media(max-width:1180px){.sP-parcours{grid-template-columns:repeat(2,minmax(0,1fr))}}
-  @media(max-width:900px){.sP-parcours{grid-template-columns:1fr}.sP-ent{display:none}.sP-ligne{grid-template-columns:54px 1fr auto;gap:6px 12px}.sP-ligne>span:nth-child(4),.sP-ligne>span:nth-child(6),.sP-ligne>span:nth-child(7){display:none}.sP-ligne>span:nth-child(8){grid-column:1/-1}}
+  @media(max-width:900px){
+    .sP-parcours{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .sP-etape{padding:8px 10px!important;gap:8px!important}.sP-etape>span{width:24px!important;height:24px!important;font-size:12px!important}
+    .sP-sous,.sP-btn{display:none!important}
+    .sP-ent{display:none}
+    .sP-ligne{grid-template-columns:48px minmax(0,1fr) auto;grid-template-areas:"img titre titre" "img prix note" "img surf surf" "act act act";gap:4px 12px;padding:12px}
+    .sP-ligne>*:nth-child(1){grid-area:img;align-self:start;width:48px!important}
+    .sP-ligne>*:nth-child(2){grid-area:titre}
+    .sP-ligne>*:nth-child(3){grid-area:prix}
+    .sP-ligne>*:nth-child(4){grid-area:surf;font-size:12.5px!important}
+    .sP-ligne>*:nth-child(5){grid-area:note;justify-self:end}
+    .sP-ligne>*:nth-child(6),.sP-ligne>*:nth-child(7){display:none}
+    .sP-ligne>*:nth-child(8){grid-area:act;text-align:left!important;margin-top:6px}
+    .sP-ligne>*:nth-child(8) button{width:100%;justify-content:center}
+  }
 `;
 
 function PropositionA({ T }) {
@@ -111,7 +125,7 @@ function PropositionA({ T }) {
 
 const OMBRE = "0 1px 2px rgba(15,23,42,.06), 0 4px 14px rgba(15,23,42,.06)";
 function Tuile({ label, value, icon, color, T, note }) {
-  return <div style={{ background: `linear-gradient(155deg, ${color}12, ${T.card} 60%)`, border: `1px solid ${T.border}`, borderRadius: 16, boxShadow: OMBRE, padding: "14px 16px", display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
+  return <div style={{ background: `linear-gradient(155deg, ${color}12, ${T.card} 60%)`, border: `1px solid ${T.border}`, borderRadius: 16, boxShadow: OMBRE, padding: "14px 16px", display: "flex", alignItems: "center", gap: 12 }} className="sB-tuile">
     <div className="sB-ico" style={{ width: 42, height: 42, borderRadius: 12, background: `linear-gradient(135deg, ${color}, ${color}c0)`, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: `0 5px 14px ${color}55`, flexShrink: 0 }}><Ic as={icon} size={21} /></div>
     <div style={{ minWidth: 0 }}><div style={{ fontSize: 10.5, color: T.textMuted, textTransform: "uppercase", letterSpacing: 1, fontWeight: 700 }}>{label}</div><div style={{ fontSize: note ? 14 : 24, fontWeight: 800, color: note ? T.textMuted : T.text, lineHeight: 1.2, marginTop: note ? 4 : 0 }}>{value}</div></div>
   </div>;
@@ -147,7 +161,7 @@ function PropositionB({ T }) {
     {AJOUT && <Ajout T={T} />}
     <style>{`.sB-tuiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
       @media(max-width:1180px){.sB-tuiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
-      @media(max-width:900px){.sB{padding:16px!important}.sB-tuiles{display:flex;overflow-x:auto}.sB-tuiles>div{min-width:180px}.sB-ico{width:34px!important;height:34px!important}} ${CSS}`}</style>
+      @media(max-width:900px){.sB{padding:16px!important}.sB-tuiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.sB-tuile{padding:10px 12px!important;gap:10px!important}.sB-tuile:last-child{grid-column:1/-1}.sB-ico{width:34px!important;height:34px!important}} ${CSS}`}</style>
   </div>;
 }
 
