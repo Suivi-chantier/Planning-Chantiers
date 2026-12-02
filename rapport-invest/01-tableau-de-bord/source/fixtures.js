@@ -151,10 +151,25 @@ const sourcingLogs = [
   { id: "l2", source: "seloger_direct", statut: "succes", nb_detectees: 9, nb_nouvelles: 2, message: "Collecte terminée", created_at: ts(-1) },
   { id: "l3", source: "seloger_direct", statut: "erreur", nb_detectees: 0, nb_nouvelles: 0, message: "Portail indisponible", created_at: ts(-2) },
 ];
+// Page Biens (?biens=1) : stock plus fourni.
+const BIENS = typeof location !== "undefined" && location.search.includes("biens=1");
+const biensStock = [
+  ["b1","12 rue Fictive","Ville-Exemple","49000","Offre à faire",185000,40000,7.8,120,"Agence Démo","M. Exemple",d(1),"Matthieu",47.47,-0.55],
+  ["b2","4 avenue Démo","Bourg-Test","49100","À analyser",142000,25000,8.4,210,"Particulier","Mme Fictive",null,"",47.49,-0.60],
+  ["b3","28 place Exemple","Ville-Exemple","49000","Visite programmée",230000,55000,6.9,-40,"Agence Test","M. Démo",d(2),"Tom",47.46,-0.54],
+  ["b4","9 impasse Fictive","Port-Démo","49300","Proposé à un client",310000,60000,7.2,85,"Agence Démo","Mme Exemple",d(-1),"Matthieu",47.06,-0.88],
+  ["b5","","Bourg-Test","49100","À analyser",99000,null,null,null,"","",null,"",null,null],
+  ["b6","3 rue Exemple","Port-Démo","49300","Agent contacté",175000,30000,7.5,60,"Agence Fictive","M. Test",d(12),"Camille",47.07,-0.87],
+  ["b7","15 chemin Démo","Village-Fictif","49500","Visité",128000,45000,8.9,150,"Particulier","M. Fictif",d(-4),"Tom",47.20,-0.70],
+  ["b8","7 boulevard Test","Ville-Exemple","49000","Offre envoyée",265000,35000,6.4,-20,"Agence Test","Mme Démo",d(3),"Matthieu",47.48,-0.56],
+  ["b9","2 allée Fictive","Bourg-Test","49100","Abandonné",150000,20000,5.1,-90,"Agence Démo","M. Exemple",null,"Camille",47.50,-0.61],
+].map(([id,adresse,ville,cp,statut,prix,trav,rend,cf,agence,inter,relance,cons,lat,lng],i)=>({ id, adresse, ville, code_postal:cp, statut, prix_vente:prix, prix_travaux:trav,
+  cout_total: prix && trav ? Math.round((prix+trav)*1.08) : null, rendement_brut:rend, cashflow_estime:cf, agence, interlocuteur:inter, telephone_interlocuteur: inter ? "06 00 00 00 5"+i : "",
+  date_relance:relance, conseiller_profero:cons, latitude:lat, longitude:lng, reference_interne:"B-2026-0"+(10+i), created_at: ts(-3*i-1), updated_at: ts(-i), visite_data:{} }));
 export const FIXTURES = {
   sourcing_annonces: sourcingAnnonces, sourcing_criteres: sourcingCriteres, sourcing_logs: sourcingLogs,
   invest_notes: notes, invest_dossier_evenements: evenements,
-  invest_clients: CRM ? [...clients, ...clientsCrm] : clients, invest_prospects: prospects, invest_prospect_actions: prospectActions, invest_biens: biens,
+  invest_clients: CRM ? [...clients, ...clientsCrm] : clients, invest_prospects: prospects, invest_prospect_actions: prospectActions, invest_biens: BIENS ? biensStock : biens,
   invest_dossiers: dossiers, invest_dossier_etapes: etapes, utilisateurs: U,
   invest_mission_actions: actions, invest_propositions: [], invest_planning: [],
   invest_action_notifications: [], invest_suivi_financier: [],

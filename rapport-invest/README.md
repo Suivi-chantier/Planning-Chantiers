@@ -13,6 +13,7 @@ clients, biens et chiffres affichés sont inventés.
 | 02 Prospection | 2 maquettes faites, préférence pour la 1 | `02-prospection/` |
 | 03 CRM Clients | 2 maquettes + cloche de notifications | `03-crm-clients/` |
 | 04 Sourcing | 2 maquettes faites | `04-sourcing/` |
+| 05 Biens | 2 maquettes + fiche d'un bien | `05-biens/` |
 
 ## 01 — Tableau de bord
 
@@ -71,4 +72,12 @@ François retient les 10 remarques. Vérifié dans le code : « Collecter » ne 
 que générer des liens de recherche ; aucune collecte automatique côté serveur.
 Question pour Matthieu : collecte automatique voulue ou non ?
 
-Prochaine page : 05 Biens.
+
+
+## 05 — Biens
+
+François retient les 12 remarques, dont les siennes : contraste des lignes,
+carte trop grande dans la fiche, actions rapides à remonter en haut.
+Les vues téléphone de toutes les maquettes ont été vérifiées et corrigées.
+
+Prochaine page : 06 Opportunités.

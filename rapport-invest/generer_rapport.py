@@ -24,7 +24,7 @@ PAGES = [
     ("02", "Prospection", "Maquettes faites"),
     ("03", "CRM Clients", "Maquettes faites"),
     ("04", "Sourcing", "Maquettes faites"),
-    ("05", "Biens", "À revoir"),
+    ("05", "Biens", "Maquettes faites"),
     ("06", "Opportunités", "À revoir"),
     ("07", "Simulateur", "À revoir"),
     ("08", "État des lieux", "À revoir"),
@@ -553,8 +553,93 @@ def sourcing():
     return body
 
 
+# ── 05 · Biens ─────────────────────────────────────────────────────────────
+def biens():
+    d = "05-biens/"
+    body = saut()
+    body += hero(
+        "Biens",
+        eyebrow="Page 05",
+        subtitle="Le stock de biens repérés et la fiche de chaque bien",
+        pills=["12 constats", "2 propositions"],
+        kpi=("Propositions", "2", None),
+    )
+    body += section("À quoi sert la page")
+    body += callout(
+        "Elle rassemble les biens repérés (souvent venus du Sourcing) : carte, liste, comparateur. La fiche d'un bien "
+        "réunit ses chiffres, la visite terrain, le simulateur, le dossier investisseur et les clients à qui le proposer.")
+    body += section("La page aujourd'hui")
+    body += visuel(d + "actuel-liste.png", "Liste actuelle : la carte occupe la moitié de l'écran (carte Google indisponible dans la copie de travail, normale en service)", hauteur_max="115mm")
+    body += section("Ce qui gêne")
+    body += bullets([
+        ("Peu de contraste entre les lignes", "Comme sur les autres pages."),
+        ("Dans la fiche, la carte du bien prend trop de place", "Toute la largeur, avant toute information utile."),
+        ("Les actions rapides sont trop bas", "Troisième bloc de la colonne de droite ; elles devraient être en haut."),
+        ("La carte occupe la moitié de l'écran avant la liste", "Il faut défiler pour voir le premier bien."),
+        ("Un tableau à l'étroit", "Ville, agence et agent sur deux ou trois lignes ; en-têtes « Comparer » et « Date entrée » qui se chevauchent."),
+        ("Chiffres en police « machine à écrire »", "Différente du reste de l'écran."),
+        ("Les mêmes chiffres jusqu'à trois fois",
+         "Prix et rendement dans « Synthèse rapide » puis « Fiche bien simplifiée » ; coût, rendement, cash-flow encore dans "
+         "« Analyse rapide ». Contraire à la règle « un chiffre, un seul endroit »."),
+        ("Trois verdicts pour un même bien", "« À compléter », « À challenger » et « Score 24/100, risque »."),
+        ("Un score déroutant", "La barre « Rendement 62,4 % » est une note intermédiaire, alors que le bien rapporte 7,8 %."),
+        ("Matching clients : tous les clients proposés", "Presque tous à 60 % « stratégie à compléter » : la liste ne trie pas."),
+        ("Trop de boutons en haut de la fiche", "« Fiche client » en double, « Valider géoloc. » est un terme technique."),
+        ("Sur téléphone, la page est cassée", "Carte et liste écrasées côte à côte, texte lettre par lettre, tableau coupé."),
+    ])
+    body += cote_a_cote(
+        visuel(d + "actuel-fiche-complete.png", "Fiche d'un bien actuelle, en entier", hauteur_max="120mm"),
+        visuel(d + "actuel-mobile.png", "Version téléphone actuelle", hauteur_max="120mm"),
+    )
+
+    body += saut()
+    body += section("Proposition 1 — Invest épuré")
+    body += callout("La liste d'abord, bien contrastée ; la carte passe dans un onglet à part.")
+    body += visuel(d + "maquette1-bureau.png", "Proposition 1 : liste sur ordinateur", hauteur_max="140mm")
+    body += bullets([
+        ("Liste / Carte", "La carte ne repousse plus la liste : elle s'ouvre dans son onglet."),
+        ("Un tableau lisible", "En-tête bleu nuit, une ligne sur deux teintée, trait de couleur selon le statut, ville, agence et agent sur une seule ligne."),
+        ("Des chiffres colorés selon leur sens", "Rendement en vert ou orange, cash-flow négatif en rouge, relance en retard signalée."),
+        ("Des filtres rapides", "Tous, À relancer, À analyser, Offres ; les autres filtres derrière un bouton."),
+    ])
+    body += saut()
+    body += section("La fiche d'un bien (commune aux deux propositions)")
+    body += visuel(d + "maquette1-fiche.png", "Fiche d'un bien proposée", hauteur_max="140mm")
+    body += cote_a_cote(
+        visuel(d + "maquette1-fiche-telephone.png", "Fiche d'un bien, sur téléphone", hauteur_max="110mm"),
+        bullets([
+            ("Les actions en haut", "Faire une offre, Visite terrain, Simulateur, Proposer à un client, Dossier investisseur, et la prochaine relance."),
+            ("Chaque chiffre une seule fois", "Prix, travaux, coût total, rendement et cash-flow dans une seule rangée."),
+            ("Un seul verdict, expliqué", "« À challenger · 24/100 » avec la raison ; les barres disent « note », plus de faux pourcentage."),
+            ("Une carte réduite", "Petite vignette à droite, avec « Agrandir »."),
+            ("Seulement les clients qui correspondent", "Budget compatible et stratégie renseignée ; les autres sont comptés à part."),
+            ("Moins de boutons en haut", "Modifier, et le reste dans « … »."),
+        ]),
+    )
+    body += saut()
+    body += section("Proposition 2 — Style Rénovation, même contenu")
+    body += callout("Carte, liste et comparateur conservés, avec des tuiles de chiffres et des blocs Rénovation ; la carte passe sous la liste.")
+    body += visuel(d + "maquette2-bureau.png", "Proposition 2, sur ordinateur", hauteur_max="140mm")
+    body += cote_a_cote(
+        visuel(d + "maquette1-telephone.png", "Proposition 1, sur téléphone", hauteur_max="110mm"),
+        visuel(d + "maquette2-telephone.png", "Proposition 2, sur téléphone", hauteur_max="110mm"),
+    )
+    body += bullets([
+        ("Quatre tuiles", "Biens en stock, À relancer, Offres en cours, Rendement moyen."),
+        ("La liste dans un bloc Rénovation", "Avec ses filtres ; la carte vient ensuite, plus petite."),
+        ("Sur téléphone, chaque bien devient une carte", "Adresse et statut, coût et rendement, cash-flow et relance."),
+    ])
+    body += section("Ce qui change aussi le fonctionnement")
+    body += bullets([
+        ("Un seul verdict par bien", "Fusionner recommandation, décision rapide et score."),
+        ("Renommer les barres du score", "« Note de rentabilité » plutôt qu'un pourcentage qui ressemble à un rendement."),
+        ("Filtrer le matching clients", "Ne proposer que les clients dont le budget et la stratégie correspondent."),
+    ])
+    return body
+
+
 if __name__ == "__main__":
-    corps = couverture() + tableau_de_bord() + prospection() + crm_clients() + sourcing()
+    corps = couverture() + tableau_de_bord() + prospection() + crm_clients() + sourcing() + biens()
     sortie = ICI / "Revue_partie_Invest.pdf"
     build_pdf(corps + footer("Document interne", "Profero — Invest"), str(sortie),
               title="Revue de la partie Invest")
