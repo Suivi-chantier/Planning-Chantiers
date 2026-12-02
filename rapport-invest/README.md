@@ -39,3 +39,12 @@ Profero reprend toutes les pages, avec les visuels et les explications.
 - `Revue_partie_Invest.pdf` : version en cours (couverture + page 01).
 - `generer_rapport.py` : le script qui le produit. Ajouter un chapitre par page revue,
   puis relancer `python3 rapport-invest/generer_rapport.py`.
+
+## 02 — Prospection
+
+François retient les 10 remarques (voir le chapitre 02 du PDF) et demande deux
+propositions : `maquette1-*` (Invest épuré) et `maquette2-*` (style Rénovation).
+Question ouverte pour Matthieu : où un prospect doit-il être saisi (Prospection
+seulement, ou aussi CRM Clients) ?
+
+Prochaine page : 03 CRM Clients.
