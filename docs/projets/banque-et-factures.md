@@ -101,11 +101,11 @@ Découpage validé par François le 02/12/2026 (tâche 1 précisée par sa répo
 | 4 | Page « Banque » (admin seulement, décision du 02/12) : mouvements par compte, filtres (période, compte, état, montant), état justifié / à justifier / non requis, alerte « synchronisation interrompue » | en ligne | **arrêt** : nouvelle page = droits d'accès | page ouverte sur les vrais mouvements | #372 |
 | 5 | Mouvements « pas de justificatif attendu » : règles par contrepartie (virements internes Qonto ↔ Crédit Agricole, salaires, URSSAF, impôts…) proposées puis confirmées | en ligne | contrôles verts + tests (module pur) | part des mouvements « à justifier » réduite aux vrais cas | #373 |
 | 6 | Factures hors chantier : une facture peut être « frais généraux » avec une catégorie (loyer, assurance, téléphone, carburant, logiciel, banque…), sans BL ni chantier ; scan via la lecture existante | en ligne | contrôles verts + migration additive ; aucun coût chantier ne bouge (tableau avant / après) | une facture de loyer enregistrée, 0 € sur les chantiers | #374 |
-| 7 | Tickets de caisse : photo depuis le téléphone, lecture montant / date / commerçant, chantier ou frais généraux | à faire | contrôles verts | ticket enregistré depuis un téléphone | |
+| 7 | Tickets de caisse : photo depuis le téléphone (admins seulement, décision du 02/12), lecture montant / date / commerçant, chantier ou frais généraux | en cours | contrôles verts | ticket enregistré depuis un téléphone | |
 | 8 | Liaison mouvement ↔ factures / tickets (plusieurs factures pour un paiement, plusieurs paiements pour une facture, montants liés), manuelle | à faire | contrôles verts + migration additive | mouvement passe « justifié » quand le total lié = son montant | |
 | 9 | Propositions automatiques de liaison (montant, date, fournisseur reconnu) — module pur, jamais de liaison ambiguë | à faire | contrôles verts + tests | taux de propositions justes mesuré sur les vrais mouvements | |
 | 10 | Justificatifs déjà déposés dans Qonto récupérés et rangés comme pièces du mouvement | à faire | contrôles verts | justificatifs Qonto visibles dans l'application | |
-| 11 | Facture « payée » quand elle est liée à un mouvement ; encours fournisseurs à jour | à faire | contrôles verts ; arrêt si un chiffre financier affiché change | encours = factures non liées | |
+| 11 | Facture « payée » quand elle est liée à un mouvement ; encours fournisseurs à jour pour les factures de chantier seulement (les frais généraux n'y entrent jamais, décision du 02/12) | à faire | contrôles verts ; arrêt si un chiffre financier affiché change | encours = factures non liées | |
 | 12 | Frais généraux réels par mois et par catégorie dans les États financiers, à côté du total saisi à la main (même module pour tout affichage) | à faire | contrôles verts | tableau mensuel sur les vraies factures | |
 
 ## Journal des décisions
@@ -195,6 +195,12 @@ Découpage validé par François le 02/12/2026 (tâche 1 précisée par sa répo
   proposée = celle de la dernière facture FG du fournisseur. Factures FG
   exclues de l'encours fournisseurs pour l'instant (écran inchangé) ; question
   posée à François : les y ajouter maintenant ou à la tâche 11.
+- 02/12/2026 — **Réponses de François** : « Elles ne doivent pas apparaître
+  dans les encours fournisseur, c'est réservé aux chantiers. Et seulement les
+  admins pour l'instant. » → Les factures de frais généraux restent hors de
+  l'encours fournisseurs, définitivement (la tâche 11 ne touche l'encours que
+  pour les factures de chantier). Tickets de caisse (tâche 7) : admins
+  seulement.
 
 ## Comptes rendus
 
