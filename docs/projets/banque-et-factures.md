@@ -99,7 +99,7 @@ Découpage validé par François le 02/12/2026 (tâche 1 précisée par sa répo
 | 2+3 | Tables `comptes_bancaires`, `transactions_bancaires` (identifiant Qonto unique, montant, date, libellé, contrepartie, catégorie Qonto, compte), policy collaborateurs | en ligne | migrations additives vérifiées | 1 338 mouvements, 6 comptes, 0 doublon (réunie avec la 3) | #371 |
 | (3) | Import des mouvements : fonction serveur + passage toutes les 15 min (demande de François du 02/12), sans doublon, date de dernière synchronisation par compte ; reprise de l'historique depuis la date choisie par François | à faire | contrôles verts ; import réel = données venues de la banque (pas une reprise de nos données) | nombre de mouvements en base = nombre dans Qonto sur la période | |
 | 4 | Page « Banque » (admin seulement, décision du 02/12) : mouvements par compte, filtres (période, compte, état, montant), état justifié / à justifier / non requis, alerte « synchronisation interrompue » | en ligne | **arrêt** : nouvelle page = droits d'accès | page ouverte sur les vrais mouvements | #372 |
-| 5 | Mouvements « pas de justificatif attendu » : règles par contrepartie (virements internes Qonto ↔ Crédit Agricole, salaires, URSSAF, impôts…) proposées puis confirmées | à faire | contrôles verts + tests (module pur) | part des mouvements « à justifier » réduite aux vrais cas | |
+| 5 | Mouvements « pas de justificatif attendu » : règles par contrepartie (virements internes Qonto ↔ Crédit Agricole, salaires, URSSAF, impôts…) proposées puis confirmées | en attente de François | contrôles verts + tests (module pur) | part des mouvements « à justifier » réduite aux vrais cas | #373 |
 | 6 | Factures hors chantier : une facture peut être « frais généraux » avec une catégorie (loyer, assurance, téléphone, carburant, logiciel, banque…), sans BL ni chantier ; scan via la lecture existante | à faire | contrôles verts + migration additive ; aucun coût chantier ne bouge (tableau avant / après) | une facture de loyer enregistrée, 0 € sur les chantiers | |
 | 7 | Tickets de caisse : photo depuis le téléphone, lecture montant / date / commerçant, chantier ou frais généraux | à faire | contrôles verts | ticket enregistré depuis un téléphone | |
 | 8 | Liaison mouvement ↔ factures / tickets (plusieurs factures pour un paiement, plusieurs paiements pour une facture, montants liés), manuelle | à faire | contrôles verts + migration additive | mouvement passe « justifié » quand le total lié = son montant | |
@@ -166,6 +166,12 @@ Découpage validé par François le 02/12/2026 (tâche 1 précisée par sa répo
   également, dans le design habituel ». Refonte visuelle de la page Banque
   ajoutée à la tâche 5 (même fichier, même demande de fusion), sur le modèle
   des pages récentes de l'application.
+- 02/12/2026 — Tâche 5 prête (#373, contrôles verts, non fusionnée ;
+  migration des tables appliquée, migration d'écriture admin non appliquée).
+  Questions posées à François : (1) ouvrir aux admins l'écriture des règles et
+  décisions puis mettre en ligne ; (2) frais bancaires inscrits par la banque
+  (7) classés sans confirmation ; (3) 27 commissions carte étranger (44 €)
+  automatiques ; (4) 24 effets domiciliés (88 k€) restent « à justifier ».
 
 ## Comptes rendus
 
@@ -232,3 +238,21 @@ Découpage validé par François le 02/12/2026 (tâche 1 précisée par sa répo
   (35/35 verts), déploiement de production en succès. Ouverture de la page à
   confirmer par François (site inaccessible depuis la session).
 - Suite : tâche 5 (mouvements sans justificatif attendu).
+
+### Tâche 5 — Mouvements sans justificatif attendu + refonte visuelle (en attente de François, #373)
+- Migration `20261202110931_banque_justificatif_regles_decisions` appliquée
+  (purement additive) : tables `banque_regles_justificatif` (20 règles
+  génériques, 2 automatiques : frais inscrits par la banque) et
+  `banque_justificatif_decisions` ; policy restrictive seule, aucun droit
+  navigateur. Migration `20261202180000_banque_justificatif_ecriture_admin`
+  NON appliquée (lecture + écriture admin via `is_admin()`, chacun signe en son
+  nom). À appliquer AVANT la fusion.
+- Débits réels (1 127, du 01/01 au 01/12/2026 ; requête SQL reproduisant les
+  règles) : à justifier 1 046 → 762 (388 143 €) ; justificatif Qonto 81 → 81 ;
+  sans justificatif automatique 0 → 47 (virements internes prouvés par IBAN
+  40, frais bancaires 7) ; à confirmer 0 → 237 (salaires 111, caisses BTP 31,
+  emprunt 24, commissions carte 27, DGFIP 17, URSSAF 14, interne probable 7,
+  retraite 5, prévoyance 1).
+- Refonte visuelle sur le modèle d'Encours fournisseurs, BL en attente et
+  États financiers : cartes de comptes, 5 indicateurs, onglets par état,
+  tableau avec actions Confirmer / Refuser / « Pas de justificatif attendu ».
