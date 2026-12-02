@@ -172,6 +172,14 @@ Découpage validé par François le 02/12/2026 (tâche 1 précisée par sa répo
   décisions puis mettre en ligne ; (2) frais bancaires inscrits par la banque
   (7) classés sans confirmation ; (3) 27 commissions carte étranger (44 €)
   automatiques ; (4) 24 effets domiciliés (88 k€) restent « à justifier ».
+- 02/12/2026 — **Réponses de François** : « 1 oui, 2 oui, 3 oui, en revanche
+  on ne commence les justificatifs à fournir qu'à partir de ce mois-ci ».
+  Écriture admin des règles et décisions : accordée. Frais inscrits par la
+  banque : automatiques (déjà le cas). Commissions carte étranger : rendues
+  automatiques. Justificatifs exigés à partir du 01/12/2026 : les débits
+  antérieurs prennent un état distinct « avant le suivi (01/12/2026) », jamais
+  présenté comme justifié (invariant « une impossibilité reste visible ») ;
+  date réglable. Ajouté à #373 avant mise en ligne.
 
 ## Comptes rendus
 
