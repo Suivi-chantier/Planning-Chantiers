@@ -96,8 +96,8 @@ Découpage validé par François le 02/12/2026 (tâche 1 précisée par sa répo
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
 | 1 | Connexion Qonto : écran admin où François colle lui-même son identifiant et sa clé API (jamais relisibles depuis le navigateur, rangés côté serveur) ; bouton « Tester la connexion » qui liste les comptes (y compris externes) et compte les mouvements des 30 derniers jours, sans rien enregistrer | en ligne | **arrêt** : droits d'accès (stockage de la clé, fonction réservée à admin) puis résultat présenté à François (Crédit Agricole lisible ou non) | nombre de comptes et de mouvements lus, comparé à ce que François voit dans Qonto | #370 |
-| 2 | Tables `comptes_bancaires`, `transactions_bancaires` (identifiant Qonto unique, montant, date, libellé, contrepartie, catégorie Qonto, compte), policy collaborateurs | à faire | migration additive vérifiée | tables créées, policy présente | |
-| 3 | Import des mouvements : fonction serveur + passage quotidien, sans doublon, date de dernière synchronisation par compte ; reprise de l'historique depuis la date choisie par François | à faire | contrôles verts ; import réel = données venues de la banque (pas une reprise de nos données) | nombre de mouvements en base = nombre dans Qonto sur la période | |
+| 2+3 | Tables `comptes_bancaires`, `transactions_bancaires` (identifiant Qonto unique, montant, date, libellé, contrepartie, catégorie Qonto, compte), policy collaborateurs | en cours | migration additive vérifiée | tables créées, policy présente (réunie avec la 3) | |
+| (3) | Import des mouvements : fonction serveur + passage quotidien, sans doublon, date de dernière synchronisation par compte ; reprise de l'historique depuis la date choisie par François | à faire | contrôles verts ; import réel = données venues de la banque (pas une reprise de nos données) | nombre de mouvements en base = nombre dans Qonto sur la période | |
 | 4 | Page « Banque » (admin seulement, décision du 02/12) : mouvements par compte, filtres (période, compte, état, montant), état justifié / à justifier / non requis, alerte « synchronisation interrompue » | à faire | **arrêt** : nouvelle page = droits d'accès | page ouverte sur les vrais mouvements | |
 | 5 | Mouvements « pas de justificatif attendu » : règles par contrepartie (virements internes Qonto ↔ Crédit Agricole, salaires, URSSAF, impôts…) proposées puis confirmées | à faire | contrôles verts + tests (module pur) | part des mouvements « à justifier » réduite aux vrais cas | |
 | 6 | Factures hors chantier : une facture peut être « frais généraux » avec une catégorie (loyer, assurance, téléphone, carburant, logiciel, banque…), sans BL ni chantier ; scan via la lecture existante | à faire | contrôles verts + migration additive ; aucun coût chantier ne bouge (tableau avant / après) | une facture de loyer enregistrée, 0 € sur les chantiers | |
@@ -136,6 +136,19 @@ Découpage validé par François le 02/12/2026 (tâche 1 précisée par sa répo
   appliquée (version 20261202101044 ; fichier renommé pour correspondre),
   fonction déployée, #370 fusionnée. Tâche 2 en attente du résultat du test
   réel (point 1 de la description des étapes).
+
+- 02/12/2026 — **Test réel de François (capture d'écran)** : Qonto répond
+  (organisation « Profero rénovation réhabilitation »), 6 comptes, 111
+  mouvements sur 30 jours (02/11 → 02/12, mouvements passés en banque) :
+  Compte Courant Qonto 16, Epargne PRR 0, Matériaux 0, PROFERO ENERGIE 1,
+  TVA + Cotisation 0, et le compte externe « Compte courant S.A.S. PROFERO
+  RENOVATION REHABILITATION » (Crédit Agricole, IBAN ••••4888) **94
+  mouvements**. Le Crédit Agricole est lisible par l'API : le point critique
+  est levé, le projet continue sans changement d'objectif. L'écran s'ouvre
+  (confirmé par la capture).
+- 02/12/2026 — Plan : tâches 2 (tables) et 3 (import) réunies en une seule
+  demande de fusion — des tables vides seules ne prouvent rien et l'ensemble
+  tient dans une session.
 
 ## Comptes rendus
 
