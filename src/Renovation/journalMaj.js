@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-02",
     type: "nouveaute",
+    titre: "États financiers : frais généraux réels enregistrés, par mois et par catégorie",
+    pages: [{ id: "etats-financiers", label: "États financiers" }, { id: "banque", label: "Banque" }],
+    quoi: "Dans l'onglet « Frais généraux » des États financiers, un tableau montre désormais, mois par mois et par catégorie (loyer, assurance, carburant, frais de factures fournisseurs…), les frais généraux réellement enregistrés dans l'application : factures et tickets de caisse de frais généraux, et frais des factures fournisseurs classés en frais généraux (qui avaient jusqu'ici leur propre petit bloc, désormais intégré au tableau avec les mêmes montants). Le total mensuel saisi à la main ne change pas : il reste la base des moyennes et du taux horaire FG, et le taux de frais généraux du chiffrage n'est pas touché.",
+    comment: "États financiers → onglet Frais généraux, sous le tableau de saisie. Chaque mois affiche ses catégories et son total hors taxes, avec à côté le total saisi à la main, sans calcul d'écart. « Voir n pièces » liste les pièces du mois. Seules les pièces validées sont additionnées ; une pièce encore à valider est signalée sous son mois ; une pièce sans montant HT est signalée (« montant HT inconnu »), jamais comptée 0 €. Un mois sans pièce affiche « aucune pièce enregistrée » : rien n'a été saisi, ce qui ne veut pas dire qu'il n'y a eu aucun frais. Si les factures ne sont pas lisibles pour votre profil, l'écran l'indique au lieu d'un tableau vide. Page Banque : les comptes Qonto clôturés n'apparaissent plus (ni carte, ni choix dans le filtre « compte », ni mouvements dans la liste et les totaux) ; une ligne sous les comptes indique combien sont masqués et lesquels. Rien n'est supprimé, et les virements vers ces comptes restent reconnus comme virements internes.",
+  },
+  {
+    date: "2026-12-02",
+    type: "nouveaute",
     titre: "Factures payées par la banque : statut visible et encours fournisseurs à jour",
     pages: [{ id: "rapprochement", label: "Rapprochement factures" }, { id: "banque", label: "Banque" }, { id: "encours-fournisseurs", label: "Encours fournisseurs" }],
     quoi: "Factures payées par la banque : dès qu'une facture ou un ticket est relié à une ou plusieurs dépenses de la page Banque, l'application dit s'il est payé, payé en partie (avec le reste dû) ou non payé — le même statut, avec la même phrase, dans Rapprochement factures et dans la page Banque. Dans l'encours fournisseurs, une facture de chantier payée par la banque ne compte plus dans le « à payer » ; payée en partie, elle n'y compte plus que pour ce qui reste dû. Les factures de frais généraux n'entrent toujours pas dans l'encours, réservé aux chantiers.",

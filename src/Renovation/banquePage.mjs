@@ -124,8 +124,34 @@ export function enteteCompte(compte, maintenantIso) {
     iban: masquerIban(compte.iban) || "IBAN non fourni",
     solde: typeof compte.solde === "number" ? compte.solde : (compte.solde != null && Number.isFinite(Number(compte.solde)) ? Number(compte.solde) : null),
     soldeLe: compte.solde_le || null,
-    cloture: compte.actif === false || compte.statut_qonto === "closed",
+    cloture: estCompteCloture(compte),
     synchro: etatSynchroCompte(compte, maintenantIso),
+  };
+}
+
+/** Compte clôturé : statut Qonto « closed » ou compte marqué inactif. */
+export const estCompteCloture = (compte) => compte?.actif === false || compte?.statut_qonto === "closed";
+
+/**
+ * Comptes clôturés masqués de la page Banque (demande de François du
+ * 02/12/2026) : ni carte, ni choix dans le filtre « compte », ni mouvements
+ * dans la liste, les indicateurs et les totaux. AFFICHAGE SEULEMENT : rien
+ * n'est supprimé, et le classement des mouvements (virements internes vers
+ * ces comptes reconnus par leur IBAN) doit continuer de recevoir TOUS les
+ * comptes et TOUS les mouvements. `masques` sert à la ligne « n comptes
+ * clôturés masqués » (jamais une disparition silencieuse).
+ * @returns {{ comptes: object[], mouvements: object[], masques: Array<{ id, nom, nbMouvements }> }}
+ */
+export function comptesEtMouvementsAffiches(comptes, mouvements) {
+  const liste = Array.isArray(comptes) ? comptes : [];
+  const clotures = new Set(liste.filter(estCompteCloture).map((c) => c.id));
+  const mvts = Array.isArray(mouvements) ? mouvements : [];
+  const nbParCompte = new Map();
+  for (const m of mvts) if (clotures.has(m.compte_id)) nbParCompte.set(m.compte_id, (nbParCompte.get(m.compte_id) || 0) + 1);
+  return {
+    comptes: liste.filter((c) => !clotures.has(c.id)),
+    mouvements: mvts.filter((m) => !clotures.has(m.compte_id)),
+    masques: liste.filter((c) => clotures.has(c.id)).map((c) => ({ id: c.id, nom: c.nom || "Compte sans nom", nbMouvements: nbParCompte.get(c.id) || 0 })),
   };
 }
 

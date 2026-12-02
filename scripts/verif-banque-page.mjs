@@ -10,6 +10,7 @@ import {
   etatSynchroCompte, enteteCompte, filtrerMouvements, totauxSelection, comptesNonCouverts, etatJustificatif,
   libelleCategorie, libelleBanque, periodeParDefaut, messageSynchro, texteDepuis, lireMontantSaisi, jourParis,
   euros, ETATS_SYNCHRO, ETATS_JUSTIFICATIF, SEUIL_SYNCHRO_MINUTES, MENTION_LIAISON,
+  estCompteCloture, comptesEtMouvementsAffiches,
 } from "../src/Renovation/banquePage.mjs";
 
 const lire = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
@@ -182,7 +183,7 @@ test("10. module pur (.mjs sans Supabase, sans horloge) + façade .js", () => {
   assert.match(page, /data-banque-aucun-compte/, "aucun compte lisible ≠ aucun mouvement");
   assert.match(page, /data-banque-non-couverts/);
   assert.match(page, /appelerFonction\("qonto-synchro", \{ body: \{ action: "synchroniser" \} \}\)/);
-  assert.match(page, /filtrerMouvements\(donnees\.mouvements, filtres, classements\.parId\)/);
+  assert.match(page, /filtrerMouvements\(affiches\.mouvements, filtres, classements\.parId\)/);
 });
 
 // ─── 6. Migration : lecture admin seulement ─────────────────────────────────
@@ -223,6 +224,28 @@ test("12. page enregistrée pour admin SEULEMENT (décision du 02/12/2026), auto
     assert.match(nav.match(new RegExp(`const ${liste} = \\[([\\s\\S]*?)\\n\\];`))[1], /id:"banque"/, liste);
   }
   assert.match(lire("src/App.jsx"), /p==="banque"\s+&& \(canAccess\(role,"banque"\)\s+\? <PageBanque T=\{T\} branch=\{branch\}\/> : <AccesRefuse T=\{T\} page="banque"\/>\)/);
+});
+
+test("14. comptes clôturés masqués à l'affichage seulement ; le classement reçoit toujours tous les comptes", () => {
+  assert.equal(estCompteCloture(COMPTES[0]), false);
+  assert.equal(estCompteCloture(COMPTES[2]), true);
+  assert.equal(estCompteCloture({ id: "x", actif: true, statut_qonto: "closed" }), true);
+  assert.equal(estCompteCloture({ id: "y", actif: false, statut_qonto: "active" }), true);
+  const mvts = [...MVTS, { id: "m7", compte_id: "cpt-c", montant: -5, sens: "debit", settled_at: "2026-03-28T08:00:00Z", libelle: "VIR FICTIF", attachment_ids: [] }];
+  const r = comptesEtMouvementsAffiches(COMPTES, mvts);
+  assert.deepEqual(r.comptes.map((c) => c.id), ["cpt-a", "cpt-b"]);
+  assert.ok(!r.mouvements.some((m) => m.compte_id === "cpt-c"));
+  assert.equal(r.mouvements.length, MVTS.length);
+  assert.deepEqual(r.masques, [{ id: "cpt-c", nom: "COMPTE FICTIF C", nbMouvements: 1 }]);
+  assert.deepEqual(comptesEtMouvementsAffiches(null, null), { comptes: [], mouvements: [], masques: [] });
+  const page = sansCommentaires(lire("src/Renovation/PageBanque.jsx"));
+  assert.match(page, /classerMouvements\(\{\s*mouvements: donnees\?\.mouvements \|\| \[\], comptes: donnees\?\.comptes \|\| \[\]/, "classement sur tous les comptes et mouvements");
+  assert.match(page, /comptesEtMouvementsAffiches\(donnees\?\.comptes, donnees\?\.mouvements\)/);
+  for (const appel of ["filtrerMouvements(donnees.mouvements", "comptesNonCouverts(donnees.comptes", "donnees.comptes.map((c) => enteteCompte"]) {
+    assert.ok(!page.includes(appel), `affichage sur les comptes visibles seulement : ${appel}`);
+  }
+  assert.match(page, /data-banque-comptes-clotures-masques/);
+  assert.match(page, /clôturé\{[^}]*\} masqué/);
 });
 
 test("13. branché dans le workflow factures-v2 ; entrée au Journal des MAJ", () => {

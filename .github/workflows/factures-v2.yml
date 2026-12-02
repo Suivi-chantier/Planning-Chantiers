@@ -152,6 +152,7 @@ on:
       - 'src/Renovation/PageEncoursFournisseurs.jsx'
       - 'api/cron-encours-fournisseurs.js'
       - 'scripts/verif-factures-payees.mjs'
+      - 'scripts/verif-frais-generaux-reels.mjs'
       - '.github/workflows/factures-v2.yml'
   workflow_dispatch:
 jobs:
@@ -211,4 +212,6 @@ jobs:
         run: node scripts/verif-qonto-justificatif.mjs
       - name: Factures payées par la banque - statut calculé depuis les liens, encours fournisseurs des factures de chantier seulement, référence inconnue jamais soldée (module, données fictives)
         run: node scripts/verif-factures-payees.mjs
+      - name: Frais généraux réels par mois et catégorie - même source que les frais de factures, HT inconnu jamais à 0, total saisi à la main inchangé (module, données fictives)
+        run: node scripts/verif-frais-generaux-reels.mjs
       - run: npm run build
