@@ -98,7 +98,7 @@ Découpage validé par François le 02/12/2026 (tâche 1 précisée par sa répo
 | 1 | Connexion Qonto : écran admin où François colle lui-même son identifiant et sa clé API (jamais relisibles depuis le navigateur, rangés côté serveur) ; bouton « Tester la connexion » qui liste les comptes (y compris externes) et compte les mouvements des 30 derniers jours, sans rien enregistrer | en ligne | **arrêt** : droits d'accès (stockage de la clé, fonction réservée à admin) puis résultat présenté à François (Crédit Agricole lisible ou non) | nombre de comptes et de mouvements lus, comparé à ce que François voit dans Qonto | #370 |
 | 2+3 | Tables `comptes_bancaires`, `transactions_bancaires` (identifiant Qonto unique, montant, date, libellé, contrepartie, catégorie Qonto, compte), policy collaborateurs | en ligne | migrations additives vérifiées | 1 338 mouvements, 6 comptes, 0 doublon (réunie avec la 3) | #371 |
 | (3) | Import des mouvements : fonction serveur + passage toutes les 15 min (demande de François du 02/12), sans doublon, date de dernière synchronisation par compte ; reprise de l'historique depuis la date choisie par François | à faire | contrôles verts ; import réel = données venues de la banque (pas une reprise de nos données) | nombre de mouvements en base = nombre dans Qonto sur la période | |
-| 4 | Page « Banque » (admin seulement, décision du 02/12) : mouvements par compte, filtres (période, compte, état, montant), état justifié / à justifier / non requis, alerte « synchronisation interrompue » | en attente de François | **arrêt** : nouvelle page = droits d'accès | page ouverte sur les vrais mouvements | #372 |
+| 4 | Page « Banque » (admin seulement, décision du 02/12) : mouvements par compte, filtres (période, compte, état, montant), état justifié / à justifier / non requis, alerte « synchronisation interrompue » | en ligne | **arrêt** : nouvelle page = droits d'accès | page ouverte sur les vrais mouvements | #372 |
 | 5 | Mouvements « pas de justificatif attendu » : règles par contrepartie (virements internes Qonto ↔ Crédit Agricole, salaires, URSSAF, impôts…) proposées puis confirmées | à faire | contrôles verts + tests (module pur) | part des mouvements « à justifier » réduite aux vrais cas | |
 | 6 | Factures hors chantier : une facture peut être « frais généraux » avec une catégorie (loyer, assurance, téléphone, carburant, logiciel, banque…), sans BL ni chantier ; scan via la lecture existante | à faire | contrôles verts + migration additive ; aucun coût chantier ne bouge (tableau avant / après) | une facture de loyer enregistrée, 0 € sur les chantiers | |
 | 7 | Tickets de caisse : photo depuis le téléphone, lecture montant / date / commerçant, chantier ou frais généraux | à faire | contrôles verts | ticket enregistré depuis un téléphone | |
@@ -211,7 +211,7 @@ Découpage validé par François le 02/12/2026 (tâche 1 précisée par sa répo
 - Contrôles 27/27 verts ; déploiement de production en succès.
 - Suite : tâche 4, page « Banque » (arrêt : droits d'accès).
 
-### Tâche 4 — Page Banque (en attente de François, #372)
+### Tâche 4 — Page Banque (en ligne le 02/12/2026, #372)
 - Migration `20261202110056_banque_lecture_admin` (non appliquée) : lecture
   seule de `comptes_bancaires` et `transactions_bancaires` pour les admins
   actifs (fonction existante `is_admin()`, aucune nouvelle fonction) ; la
@@ -224,4 +224,7 @@ Découpage validé par François le 02/12/2026 (tâche 1 précisée par sa répo
   bouton « Synchroniser maintenant », mouvements filtrables, totaux,
   colonne justificatif (« à justifier » / « justificatif dans Qonto » : 82
   mouvements réels en ont un).
-- Ordre de mise en ligne : migration d'abord, puis fusion.
+- Mise en ligne : migration appliquée (20261202110056), puis #372 fusionnée
+  (35/35 verts), déploiement de production en succès. Ouverture de la page à
+  confirmer par François (site inaccessible depuis la session).
+- Suite : tâche 5 (mouvements sans justificatif attendu).
