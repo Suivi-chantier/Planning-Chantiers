@@ -64,7 +64,7 @@ test("1. non payée / payée (date + compte) / partiellement payée (reste dû) 
   assert.equal(sansTtc.statut, STATUTS_PAIEMENT.PAYEE_REFERENCE_INCONNUE);
   assert.equal(sansTtc.libelle, "Payée (montant de référence inconnu)");
   assert.equal(sansTtc.resteCts, null, "jamais un reste calculé sur 0");
-  assert.ok(!/sold/i.test(sansTtc.texte), "jamais « soldée »");
+  assert.ok(!/soldée/i.test(sansTtc.texte), "jamais « soldée »");
   assert.match(sansTtc.texte, /solde impossible à vérifier/);
 });
 
