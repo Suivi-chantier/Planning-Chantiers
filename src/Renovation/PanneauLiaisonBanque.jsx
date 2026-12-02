@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { FONT, RADIUS, SPACING, SEMANTIC } from "../constants";
 import { Icon, Badge } from "../ui";
-import { X, Link2, Unlink, Search, Check, Loader2, CircleAlert, Receipt, HardHat, Building2 } from "lucide-react";
+import { X, Link2, Unlink, Search, Check, Loader2, CircleAlert, Receipt, HardHat, Building2, Paperclip } from "lucide-react";
 import {
   rechercherPieces, resumeMouvement, montantPropose, controlerLien, controlerEcartApresCoup, clePieceDuLien,
   eurosCts, jourLisible, jourMouvement, montantMouvementCts, centimes,
@@ -25,7 +25,7 @@ const enSaisie = (cts) => (cts / 100).toFixed(2).replace(".", ",");
 
 export default function PanneauLiaisonBanque({
   T, acc, mouvement: m, nomCompte, liensMouvement = [], pieces = [], piecesErreur = null, liensParPiece,
-  occupe = false, onFermer, onLier, onSupprimer, onAccepterEcart,
+  occupe = false, onFermer, onLier, onSupprimer, onAccepterEcart, nbPiecesQonto = 0,
 }) {
   const [filtres, setFiltres] = useState({ texte: "", montant: "", sorte: "", inclurePayees: false });
   const [choix, setChoix] = useState(null); // pièce choisie
@@ -107,6 +107,14 @@ export default function PanneauLiaisonBanque({
           </div>
           <button onClick={onFermer} aria-label="Fermer" style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: RADIUS.md, width: 36, height: 36, display: "flex", alignItems: "center", justifyContent: "center", color: T.text, cursor: "pointer" }}><Icon as={X} size={18} /></button>
         </div>
+
+        {/* ── Justificatif déjà dans Qonto (tâche 10) : simple signalement ── */}
+        {nbPiecesQonto > 0 && (
+          <div data-banque-liaison-deja-qonto style={{ ...s.card, display: "flex", alignItems: "center", gap: 8, fontSize: FONT.sm.size, color: T.textSub }}>
+            <Icon as={Paperclip} size={14} color={SEMANTIC.success.color} />
+            <span>Ce mouvement a déjà {nbPiecesQonto > 1 ? `${nbPiecesQonto} justificatifs déposés` : "un justificatif déposé"} dans Qonto (visible avec « Voir le justificatif (Qonto) » sur la ligne). Lier une pièce reste possible.</span>
+          </div>
+        )}
 
         {/* ── Pièces déjà liées ─────────────────────────────────────────── */}
         <div style={s.card} data-banque-liens-mouvement>

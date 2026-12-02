@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-02",
     type: "nouveaute",
+    titre: "Banque : voir les justificatifs déjà déposés dans Qonto",
+    pages: [{ id: "banque", label: "Banque" }],
+    quoi: "Les mouvements pour lesquels une facture ou un reçu a déjà été déposé dans Qonto (depuis l'application Qonto ou par e-mail) affichaient seulement « justificatif dans Qonto ». Vous pouvez maintenant ouvrir ce justificatif directement depuis la page Banque, sans aller dans Qonto. Réservé aux administrateurs.",
+    comment: "Sur la ligne du mouvement, cliquez « Voir le justificatif (Qonto) » : l'application demande à Qonto la ou les pièces de ce mouvement et les affiche avec leur nom, leur type et leur taille ; « Ouvrir » les ouvre dans un nouvel onglet. Qonto ne donne qu'un lien temporaire : passé quelques minutes, la ligne indique « Lien expiré » et le bouton « Recharger » en redemande un. Rien n'est copié dans l'application. Si Qonto ne répond pas ou ne fournit pas le fichier, le message de Qonto s'affiche à la place. Dans la fenêtre « Lier une facture / un ticket », un mouvement qui a déjà un justificatif dans Qonto le signale.",
+  },
+  {
+    date: "2026-12-02",
+    type: "nouveaute",
     titre: "Banque : l'application propose la facture ou le ticket payé par chaque dépense",
     pages: [{ id: "banque", label: "Banque" }],
     quoi: "Pour chaque dépense « à justifier » ou « partiellement justifiée » de la page Banque, l'application cherche la ou les pièces qui la justifient le plus probablement (factures de chantier, factures de frais généraux, tickets de caisse) et la propose directement dans la ligne. Elle regarde le montant (au centime près, ou la somme exacte de 2 ou 3 factures d'un même fournisseur pour un virement groupé), la date (le paiement suit la facture, ou tombe à son échéance pour un effet domicilié), le nom du fournisseur ou l'un de ses autres noms dans le libellé bancaire, et le n° de facture dans la référence du virement. Chaque proposition dit son niveau de confiance : « sûr » (montant, fournisseur et n° concordent), « probable » ou « possible ». Quand plusieurs pièces conviennent aussi bien, l'application l'écrit (« 2 pièces possibles ») au lieu d'en choisir une. Rien n'est jamais lié sans votre clic ; une pièce déjà entièrement payée n'est pas proposée ; un ticket dont le TTC n'est pas enregistré est marqué « TTC inconnu ». Réservé aux administrateurs.",

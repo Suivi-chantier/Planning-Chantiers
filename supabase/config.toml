@@ -98,6 +98,12 @@ verify_jwt = true
 [functions.qonto-connexion]
 verify_jwt = true
 
+# ── Banque et factures, tâche 10 : justificatifs déposés dans Qonto, affichés
+# à la demande (administrateurs seulement, rôle vérifié dans le code ; lecture
+# seule chez Qonto, rien d'enregistré) ──
+[functions.qonto-justificatif]
+verify_jwt = true
+
 # ── Banque et factures, tâches 2+3 : import des mouvements Qonto ──
 # Deuxième exception à verify_jwt : le passage automatique (pg_cron, toutes les
 # 15 minutes) n'a pas de session. La fonction n'est pas ouverte pour autant :

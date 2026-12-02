@@ -140,6 +140,10 @@ on:
       - 'sql/202612_banque_propositions_ignorees_rollback.sql'
       - 'sql/202612_banque_propositions_ecriture_admin_rollback.sql'
       - 'scripts/verif-banque-propositions.mjs'
+      - 'supabase/functions/qonto-justificatif/**'
+      - 'src/Renovation/JustificatifsQonto.jsx'
+      - 'src/Renovation/PanneauLiaisonBanque.jsx'
+      - 'scripts/verif-qonto-justificatif.mjs'
       - '.github/workflows/factures-v2.yml'
   workflow_dispatch:
 jobs:
@@ -195,4 +199,6 @@ jobs:
         run: node scripts/verif-banque-liaison.mjs
       - name: Banque - propositions automatiques de liaison, proposer jamais imposer, refus enregistrés (module, données fictives)
         run: node scripts/verif-banque-propositions.mjs
+      - name: Banque - justificatifs déjà déposés dans Qonto, admin seulement, pièce du mouvement seulement, lien expiré visible (module, données fictives)
+        run: node scripts/verif-qonto-justificatif.mjs
       - run: npm run build

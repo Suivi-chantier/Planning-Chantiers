@@ -10,6 +10,8 @@ import { enregistrerDecision, annulerDecision, modifierRegle, ajouterRegle } fro
 import { chargerLiens, chargerPieces, ajouterLien, supprimerLien, accepterEcartLien } from "./banqueLiaisonDonnees";
 import { piecesDepuisDonnees, indexerLiens } from "./banqueLiaison.js";
 import PanneauLiaisonBanque from "./PanneauLiaisonBanque.jsx";
+import JustificatifsQonto from "./JustificatifsQonto.jsx";
+import { nbPiecesQonto } from "../../supabase/functions/qonto-justificatif/qontoJustificatif.js";
 import { chargerRefus, chargerFournisseursNoms, ignorerProposition } from "./banquePropositionsDonnees";
 import {
   proposerLiaisons, lignesPourProposition, refusPourProposition, indexerRefus, texteResultat,
@@ -37,6 +39,9 @@ import {
 // banqueJustificatifDonnees.js ; liens débit ↔ pièces : banqueLiaisonDonnees.js
 // (jamais d'écriture sur une pièce ni un mouvement) ; règles : banquePage.mjs,
 // classementMouvements.mjs et banqueLiaison.mjs (modules purs).
+// « Voir le justificatif (Qonto) » (tâche 10, JustificatifsQonto.jsx) : pièces
+// déjà déposées dans Qonto, lues à la demande par la fonction serveur
+// qonto-justificatif (admins actifs), rien d'enregistré.
 // Le bouton « Synchroniser maintenant » appelle la fonction serveur
 // qonto-synchro avec la session (elle refuse tout appelant qui n'est pas admin actif).
 // Aucun paiement, aucun virement, aucune écriture sur les mouvements.
@@ -409,6 +414,7 @@ export default function PageBanque({ T, branch = "renovation" }) {
           : <Badge variant={asp.variant} icon={asp.icon}>{c.etat === ETATS.AVANT_SUIVI ? `avant le suivi (${debutSuiviTexte})` : LIBELLES_ETATS[c.etat]}</Badge>}
         {c.motif && <div style={{ fontSize: FONT.xs.size, color: T.textSub, maxWidth: 280, lineHeight: 1.35 }}>{c.motif}{decisionHumaine && c.etat === ETATS.NON_REQUIS ? " (décision enregistrée)" : ""}</div>}
         {c.etat === ETATS.JUSTIFIE_QONTO && c.liaison && <div style={{ fontSize: FONT.xs.size, color: T.textSub, maxWidth: 280, lineHeight: 1.35 }}>Pièces liées : {c.liaison.texte}</div>}
+        <JustificatifsQonto key={`jq-${m.id}`} T={T} mouvement={m} petitBouton={petitBouton} />
         {occupe && <span style={{ fontSize: FONT.xs.size, color: T.textSub }}><Icon as={Loader2} size={12} className="spin" /> enregistrement…</span>}
         {!occupe && propositions.parId.has(m.id) && blocProposition(m, propositions.parId.get(m.id))}
         {!occupe && m.sens === "debit" && !liaison.erreur && liaison.charge && (
@@ -770,6 +776,7 @@ export default function PageBanque({ T, branch = "renovation" }) {
           liensMouvement={index.parMouvement.get(mouvementPanneau.qonto_transaction_id) || []}
           pieces={pieces} piecesErreur={piecesLues.erreur} liensParPiece={index.parPiece}
           occupe={action.enCours === mouvementPanneau.id}
+          nbPiecesQonto={nbPiecesQonto(mouvementPanneau)}
           onFermer={() => setPanneauId(null)}
           onLier={(ligne, apres) => ecrireLien(mouvementPanneau, () => ajouterLien(ligne), "Pièce liée au débit.", apres)}
           onSupprimer={(l) => ecrireLien(mouvementPanneau, () => supprimerLien(l.id), "Lien supprimé : la pièce et le débit retrouvent leur état sans ce paiement.")}
