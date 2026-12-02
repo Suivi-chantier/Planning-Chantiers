@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-02",
     type: "nouveaute",
+    titre: "Banque : les mouvements Qonto et Crédit Agricole arrivent dans l'application",
+    pages: [],
+    quoi: "Les mouvements des comptes Qonto et du compte Crédit Agricole relié à Qonto sont désormais récupérés automatiquement, sans aucune saisie, depuis le 1er janvier 2026. Ils sont mis à jour toutes les 15 minutes ; le Crédit Agricole arrive au rythme où Qonto le récupère lui-même. Ils seront visibles dans la future page Banque (administrateurs), où chaque mouvement pourra être lié à sa facture ou à son ticket de caisse.",
+    comment: "Rien à faire : l'application interroge Qonto toutes les 15 minutes, en lecture seule (aucun paiement ni virement possible). Un mouvement n'est jamais enregistré deux fois, et un mouvement modifié chez Qonto est mis à jour. Si un compte ne peut pas être lu (clé révoquée, Qonto indisponible, trop d'appels), la raison est notée et la future page Banque affichera « synchronisation interrompue depuis le … », jamais « aucun mouvement ».",
+  },
+  {
+    date: "2026-12-02",
+    type: "nouveaute",
     titre: "Réglages : connexion à la banque Qonto (administrateurs)",
     pages: [{ id: "admin", label: "Réglages" }],
     quoi: "Première étape pour voir les mouvements bancaires dans l'application : un administrateur peut coller lui-même l'identifiant et la clé de l'API Qonto, puis vérifier ce que Qonto transmet vraiment — les comptes Qonto et le compte Crédit Agricole relié, avec le nombre de mouvements des 30 derniers jours. Rien n'est encore importé : ce test sert à savoir si les mouvements du Crédit Agricole sont lisibles avant de construire la suite.",
