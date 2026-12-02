@@ -57,7 +57,8 @@ function docsHTML(docs = []) {
           ${d.date ? `<span class="en-doc-date">${esc(d.date)}</span>` : ""}
           ${d.payeComptant ? `<span class="en-doc-tag" style="color:${C_PAYE};">payé comptant</span>` : ""}
           <span class="en-doc-val">${esc(eur(d.montant))}</span>
-        </div>${(d.bls || []).map(b => `
+        </div>${d.paiementBanque ? `
+        <div class="en-doc en-bl"><span class="en-doc-lib" style="color:${C_PAYE};">Banque : ${esc(d.paiementBanque)}</span></div>` : ""}${(d.bls || []).map(b => `
         <div class="en-doc en-bl">
           <span class="en-doc-lib">BL n° ${esc(b.numero)}</span>
           ${b.ecart ? `<span class="en-doc-tag" style="color:${C_A_PAYER};">écart</span>` : ""}
@@ -105,7 +106,7 @@ const CSS_ENCOURS = `
 
 // mois : [{ label, nbFournisseurs, aPayer, paye, total,
 //           fournisseurs: [{ nom, saisi, facture, paye, aPayer, total,
-//             docs: [{ libelle, date, montant, payeComptant,
+//             docs: [{ libelle, date, montant, payeComptant, paiementBanque (texte, tâche 11 banque-et-factures),
 //                      bls: [{ numero, montant, ecart }] }] }] }]
 //        triés du plus récent au plus ancien, comme à l'écran.
 // moisCourant : { label, aPayer, paye, total }

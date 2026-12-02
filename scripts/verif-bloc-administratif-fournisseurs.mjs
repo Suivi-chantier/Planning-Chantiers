@@ -118,8 +118,8 @@ test("3. regroupement par mois : facturé prioritaire sur le saisi, payé à par
 
 test("4. cartes du mois en cours (libellés, mois absent = 0 lu, pas une erreur)", () => {
   const { moisMap } = P.regrouperEncoursParMois(P.itemsEncoursFournisseurs(DONNEES));
-  assert.deepEqual(P.chiffresMoisCourant(moisMap, "2026-11"), { cle: "2026-11", libelle: "novembre 2026", aPayer: 410, paye: 30 });
-  assert.deepEqual(P.chiffresMoisCourant(moisMap, "2027-03"), { cle: "2027-03", libelle: "mars 2027", aPayer: 0, paye: 0 });
+  assert.deepEqual(P.chiffresMoisCourant(moisMap, "2026-11"), { cle: "2026-11", libelle: "novembre 2026", aPayer: 410, paye: 30, payeBanque: 0 });
+  assert.deepEqual(P.chiffresMoisCourant(moisMap, "2027-03"), { cle: "2027-03", libelle: "mars 2027", aPayer: 0, paye: 0, payeBanque: 0 });
   assert.equal(P.cleMoisCourant(new Date(2026, 10, 25, 10, 0)), "2026-11");
   assert.equal(P.moisLabel("2026-11"), "novembre 2026");
   assert.equal(P.moisLabel(""), "Sans date");
@@ -279,7 +279,8 @@ test("11. page Encours : lectures et calcul extraits, aucun recalcul local, pas 
     /import \{ supabase \} from "\.\.\/supabase";\s*import \{ lireDonneesEncoursFournisseurs \} from "\.\/encoursFournisseursLecture\.mjs";[\s\S]*return lireDonneesEncoursFournisseurs\(supabase\);/);
   const donnees = sansCommentaires(lire("src/Renovation/encoursFournisseursLecture.mjs"));
   assert.match(donnees, /from\("commandes"\)\s*\.select\("id, fournisseur_id, fournisseur_nom, doc_type, doc_numero, montant_ht, date_doc, created_at, statut_facturation, source, lignes:commande_lignes\(prix_total\)"\)\s*\.is\("facture_id", null\)\.limit\(5000\)/);
-  assert.match(donnees, /from\("factures"\)\s*\.select\("id, numero, fournisseur_id, fournisseur_nom, montant_ht, date_facture, date_echeance, created_at, statut"\)\s*\.neq\("statut", "archivee"\)\s*\.neq\("nature", "frais_generaux"\)\.limit\(2000\)/);
+  // Tâche 11 banque-et-factures : montant_ttc, nature et type_document en plus (statut payé par la banque).
+  assert.match(donnees, /from\("factures"\)\s*\.select\("id, numero, fournisseur_id, fournisseur_nom, montant_ht, montant_ttc, nature, type_document, date_facture, date_echeance, created_at, statut"\)\s*\.neq\("statut", "archivee"\)\s*\.neq\("nature", "frais_generaux"\)\.limit\(2000\)/);
   assert.match(donnees, /from\("facture_bl"\)\.select\("facture_id, commande_id, bl_numero, montant_ht, statut"\)\.limit\(10000\)/);
   assert.match(donnees, /from\("fournisseurs"\)\.select\("id, nom, mode_paiement"\)/);
   assert.ok(!/\.(insert|update|upsert|delete|rpc)\(/.test(donnees), "lecture seule");

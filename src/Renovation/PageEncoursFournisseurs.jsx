@@ -2,13 +2,14 @@ import React, { useState, useEffect } from "react";
 import { FONT, RADIUS, SPACING, SEMANTIC, getBranchAccent, LOGO_RENO_H } from "../constants";
 import { buildEncoursDocHTML } from "./encoursDoc";
 import { Icon } from "../ui";
-import { Wallet, Loader2, ChevronDown, ChevronRight, Printer } from "lucide-react";
+import { Wallet, Loader2, ChevronDown, ChevronRight, Printer, Landmark } from "lucide-react";
 import VueAchatsParMois from "./VueAchatsParMois";
 import { chargerDonneesEncoursFournisseurs } from "./encoursFournisseursDonnees";
 import {
   moisLabel, eur, EXPLICATION_ENCOURS, itemsEncoursFournisseurs, aPayerOf, regrouperEncoursParMois,
-  fournisseursTriesDuMois, cleMoisCourant, chiffresMoisCourant,
+  fournisseursTriesDuMois, cleMoisCourant, chiffresMoisCourant, payeBanqueOf, noteBanqueEncours, EXPLICATION_BANQUE_ENCOURS,
 } from "./encoursFournisseursPageV1.js";
+import { STATUTS_PAIEMENT } from "./facturesPayees.js";
 
 // Deux lectures des mêmes achats : par échéance de paiement (trésorerie) ou par
 // mois d'achat (coûts et marges). Le dernier choix est mémorisé sur l'appareil.
@@ -32,6 +33,10 @@ const docLabel = (d) => {
 //  - commandes NON rattachées à une facture (facture_id vide) : comptant/30j/BL
 //    en attente. Celles rattachées à une facture sont comptées via la facture.
 // "Payé" = commande réglée comptant (statut_facturation='facture'). Le reste = à payer.
+// Tâche 11 banque-et-factures : facture de chantier liée à des débits (page
+// Banque) = « payée par la banque » (facturesPayees.mjs, même statut et même
+// texte que Rapprochement factures et la page Banque) ; la part payée sort du
+// « à payer ».
 export default function PageEncoursFournisseurs({ T, branch = "renovation" }) {
   const acc = getBranchAccent(branch);
   const [loading, setLoading] = useState(true);
@@ -39,6 +44,7 @@ export default function PageEncoursFournisseurs({ T, branch = "renovation" }) {
   // Lecture en échec : message explicite, jamais « 0 € » ni « Aucune dépense »
   // (une impossibilité doit rester visible — CLAUDE.md).
   const [erreur, setErreur] = useState(null);
+  const [noteBanque, setNoteBanque] = useState(null); // paiements bancaires non pris en compte
   const [essai, setEssai] = useState(0);
   const [fFilter, setFFilter] = useState("all");
   const [ouverts, setOuverts] = useState({});     // { [mois]: true } — mois déplié
@@ -60,6 +66,7 @@ export default function PageEncoursFournisseurs({ T, branch = "renovation" }) {
         setErreur(donnees.erreur);
       } else {
         setItems(itemsEncoursFournisseurs(donnees));
+        setNoteBanque(noteBanqueEncours(donnees.banque));
       }
       setLoading(false);
     })();
@@ -100,11 +107,12 @@ export default function PageEncoursFournisseurs({ T, branch = "renovation" }) {
       fournisseurs: [...g.parFourn.values()]
         .sort((a, b) => aPayerOf(b) - aPayerOf(a))
         .map(pf => ({
-          nom: pf.nom, saisi: pf.saisi, facture: pf.facture, paye: pf.paye, aPayer: aPayerOf(pf), total: aPayerOf(pf) + pf.paye,
+          nom: pf.nom, saisi: pf.saisi, facture: pf.facture, paye: pf.paye, payeBanque: payeBanqueOf(pf), aPayer: aPayerOf(pf), total: aPayerOf(pf) + pf.paye + payeBanqueOf(pf),
           // Documents dans le même ordre et avec les mêmes libellés qu'à l'écran.
           docs: [...pf.docs].sort((a, b) => (a.date || "").localeCompare(b.date || "")).map(d => ({
             libelle: docLabel(d), date: dateFR(d.date), montant: d.montant,
             payeComptant: d.kind === "cmd" && !!d.paye,
+            paiementBanque: d.kind === "fact" && d.paiementBanque ? d.paiementBanque.texte : "",
             bls: d.kind === "fact" ? (d.bls || []).map(b => ({ numero: b.bl_numero || "?", montant: b.montant_ht, ecart: b.statut === "ecart" })) : [],
           })),
         })),
@@ -200,6 +208,13 @@ export default function PageEncoursFournisseurs({ T, branch = "renovation" }) {
     <div style={page}>
       {entete({ sousTitre: EXPLICATION_ENCOURS, onPDF: exporterPDF })}
 
+      {!loading && (
+        <div data-encours-banque={noteBanque ? "non-prise-en-compte" : "prise-en-compte"} style={{ display: "flex", gap: 8, alignItems: "flex-start", fontSize: FONT.xs.size + 1, marginBottom: SPACING.md, color: noteBanque ? SEMANTIC.warning.color : T.textSub }}>
+          <Icon as={Landmark} size={14} style={{ flexShrink: 0, marginTop: 1 }} />
+          <span>{noteBanque || EXPLICATION_BANQUE_ENCOURS}</span>
+        </div>
+      )}
+
       {/* Totaux + filtre */}
       <div style={{ display: "flex", gap: SPACING.sm, marginBottom: SPACING.md, flexWrap: "wrap" }}>
         <div style={{ ...card, flex: 1, minWidth: 140, marginBottom: 0, padding: "12px 14px", borderColor: SEMANTIC.warning.border }}>
@@ -247,6 +262,8 @@ export default function PageEncoursFournisseurs({ T, branch = "renovation" }) {
                     {[
                       { label: "À payer", val: g.aPayer, color: SEMANTIC.warning.color },
                       { label: "Payé", val: g.paye, color: SEMANTIC.success.color },
+                      // Payé par la banque : affiché seulement s'il y en a (tâche 11).
+                      ...(g.payeBanque > 0 ? [{ label: "Payé banque", val: g.payeBanque, color: SEMANTIC.success.color }] : []),
                       { label: "Total", val: g.total, color: T.text },
                     ].map(s => (
                       <div key={s.label} style={{ textAlign: "right", minWidth: 76 }}>
@@ -267,6 +284,8 @@ export default function PageEncoursFournisseurs({ T, branch = "renovation" }) {
                     if (pf.saisi > 0) parts.push(`Saisi ${eur(pf.saisi)} €`);
                     if (pf.facture > 0) parts.push(`Facturé ${eur(pf.facture)} €`);
                     if (pf.paye > 0) parts.push(`Payé ${eur(pf.paye)} €`);
+                    const pb = payeBanqueOf(pf);
+                    if (pb > 0) parts.push(`Payé par la banque ${eur(pb)} €`);
                     const docs = [...pf.docs].sort((a, b) => (a.date || "").localeCompare(b.date || ""));
                     return (
                       <div key={pf.nom} style={{ padding: "10px 16px 10px 40px", borderBottom: `1px solid ${T.border}` }}>
@@ -280,8 +299,8 @@ export default function PageEncoursFournisseurs({ T, branch = "renovation" }) {
                               </div>
                             )}
                           </div>
-                          <div style={{ fontSize: FONT.base.size, fontWeight: 800, minWidth: 96, textAlign: "right", fontFamily: "'DM Mono', monospace", color: aP > 0 ? SEMANTIC.warning.color : (pf.paye > 0 ? SEMANTIC.success.color : T.textSub) }}>
-                            {aP > 0 ? `${eur(aP)} €` : (pf.paye > 0 ? "payé" : "—")}
+                          <div style={{ fontSize: FONT.base.size, fontWeight: 800, minWidth: 96, textAlign: "right", fontFamily: "'DM Mono', monospace", color: aP > 0 ? SEMANTIC.warning.color : (pf.paye > 0 || pb > 0 ? SEMANTIC.success.color : T.textSub) }}>
+                            {aP > 0 ? `${eur(aP)} €` : (pf.paye > 0 || pb > 0 ? "payé" : "—")}
                           </div>
                         </div>
 
@@ -296,6 +315,13 @@ export default function PageEncoursFournisseurs({ T, branch = "renovation" }) {
                                   <span style={{ flex: 1 }} />
                                   <span style={{ fontSize: FONT.xs.size, fontWeight: 700, fontFamily: "'DM Mono', monospace", color: T.textSub }}>{eur(d.montant)} €</span>
                                 </div>
+                                {d.kind === "fact" && d.paiementBanque && (
+                                  <div data-paiement-banque={d.paiementBanque.statut} title={EXPLICATION_BANQUE_ENCOURS} style={{ paddingLeft: 14, fontSize: FONT.xs.size, lineHeight: 1.35,
+                                    color: d.paiementBanque.statut === STATUTS_PAIEMENT.PAYEE ? SEMANTIC.success.color : SEMANTIC.warning.color }}>
+                                    <Icon as={Landmark} size={11} style={{ marginRight: 4, verticalAlign: -1 }} />{d.paiementBanque.texte}
+                                    {d.paiementBanque.statut === STATUTS_PAIEMENT.PARTIELLE && d.paiementBanque.resteHt > 0 ? ` — reste dans l'encours : ${eur(d.paiementBanque.resteHt)} € HT` : ""}
+                                  </div>
+                                )}
                                 {d.kind === "fact" && (d.bls || []).length > 0 && (
                                   <div style={{ paddingLeft: 14 }}>
                                     {d.bls.map((b, j) => (

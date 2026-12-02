@@ -144,6 +144,14 @@ on:
       - 'src/Renovation/JustificatifsQonto.jsx'
       - 'src/Renovation/PanneauLiaisonBanque.jsx'
       - 'scripts/verif-qonto-justificatif.mjs'
+      - 'src/Renovation/facturesPayees.mjs'
+      - 'src/Renovation/facturesPayees.js'
+      - 'src/Renovation/encoursFournisseursLecture.mjs'
+      - 'src/Renovation/encoursFournisseursPageV1.mjs'
+      - 'src/Renovation/encoursFournisseursMailV2.mjs'
+      - 'src/Renovation/PageEncoursFournisseurs.jsx'
+      - 'api/cron-encours-fournisseurs.js'
+      - 'scripts/verif-factures-payees.mjs'
       - '.github/workflows/factures-v2.yml'
   workflow_dispatch:
 jobs:
@@ -201,4 +209,6 @@ jobs:
         run: node scripts/verif-banque-propositions.mjs
       - name: Banque - justificatifs déjà déposés dans Qonto, admin seulement, pièce du mouvement seulement, lien expiré visible (module, données fictives)
         run: node scripts/verif-qonto-justificatif.mjs
+      - name: Factures payées par la banque - statut calculé depuis les liens, encours fournisseurs des factures de chantier seulement, référence inconnue jamais soldée (module, données fictives)
+        run: node scripts/verif-factures-payees.mjs
       - run: npm run build
