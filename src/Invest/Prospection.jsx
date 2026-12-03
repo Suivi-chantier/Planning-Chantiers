@@ -2002,7 +2002,7 @@ function PlanningMiniCard({ p, onClick, selected, T }) {
       <div style={{ marginTop: 5 }}>
         <Badge color={temp.color} T={T}>{temp.label} · {temp.score}/100</Badge>
       </div>
-      <div data-phrase-score="oui" title={temp.phrase} style={{ color: T.textMuted, fontSize: 10.5, lineHeight: 1.3, marginTop: 4, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+      <div data-phrase-score="oui" title={temp.phrase} style={{ color: T.textMuted, fontSize: 10.5, lineHeight: 1.3, marginTop: 4, overflowWrap: "anywhere" }}>
         {temp.phrase}
       </div>
     </button>
