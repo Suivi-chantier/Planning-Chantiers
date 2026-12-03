@@ -1,7 +1,16 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import AdresseInput from "../AdresseAutocomplete";
 import { supabase } from "../supabase";
-import { loadDraft, saveDraft, clearDraft } from "../hooks";
+import { loadDraft, saveDraft, clearDraft, useIsMobile } from "../hooks";
+import { Search, Star, Phone, TrendingDown, Clock, PlusCircle } from "lucide-react";
+import { MARQUE } from "../constants";
+import { TuileChiffre, BlocCarte, BandeauAccueil, TableauContraste } from "./styleRenovation.jsx";
+import { couleurDuTon } from "./styleRenovation.mjs";
+import {
+  ONGLETS_SOURCING, ETAPES_COMMENT_CA_MARCHE, TEXTE_SUIVI_NON_DISPONIBLE, EXPLICATION_SUIVI,
+  tonDeCategorie, valeursTuilesSourcing, actionDeLigne, prixAuM2, noteDisponible,
+  TEXTE_NOTE_EN_ATTENTE, annonceCorrespond,
+} from "./sourcingPresentation.mjs";
 
 const STATUS_LABELS = {
   nouveau: "Nouveau",
@@ -1071,6 +1080,7 @@ function getStyles(T) {
     borderRadius: 12,
     padding: "10px 12px",
     fontSize: 13,
+    fontFamily: "inherit",
     outline: "none",
   };
 
@@ -1114,16 +1124,6 @@ function Pill({ children, bg, color }) {
     }}>
       {children}
     </span>
-  );
-}
-
-function StatCard({ label, value, T }) {
-  const S = getStyles(T);
-  return (
-    <div style={S.cardStyle}>
-      <div style={{ fontSize: 13, color: S.textSub }}>{label}</div>
-      <div style={{ marginTop: 8, fontSize: 32, fontWeight: 900, color: S.text }}>{value}</div>
-    </div>
   );
 }
 
@@ -1993,187 +1993,287 @@ L’annonce reste modifiable manuellement.`
     surface_m2: Number(newAnnonce.surface_m2 || 0),
   }), [newAnnonce]);
 
-  const tabs = [
-    { id: "dashboard", label: "Vue d’ensemble", subtitle: "Pilotage" },
-    { id: "annonces", label: "Opportunités", subtitle: "Qualification" },
-    { id: "recherches", label: "Recherches portails", subtitle: "Leboncoin & SeLoger" },
-    { id: "import", label: "Importer des annonces", subtitle: "URLs & saisie" },
-    { id: "parametres", label: "Paramètres & logs", subtitle: "Critères" },
-  ];
+  const tabs = ONGLETS_SOURCING;
+  const tuiles = valeursTuilesSourcing(loading ? null : stats);
+  const qualifierAnnonce = (a) => { startEditAnnonce(a); setActiveTab("annonces"); };
 
   return (
     <div style={{ padding: "24px 28px", maxWidth: 1400, margin: "0 auto", color: S.text }}>
-      <div style={S.cardStyle}>
-        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          <div style={{ fontSize: 12, fontWeight: 900, textTransform: "uppercase", letterSpacing: 1, color: S.accent }}>
-            Profero Invest
+      <style>{`
+        .inv-src-tuiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-top:14px}
+        .inv-src-onglets{display:flex;gap:6px;margin-top:14px;padding:5px;border:1px solid ${S.border};border-radius:14px;background:${S.card}}
+        .inv-src-etapes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+        .inv-src-2col{display:grid;grid-template-columns:0.95fr 1.05fr;gap:18px;align-items:start}
+        .inv-src-2colimport{display:grid;grid-template-columns:1.2fr 0.8fr;gap:18px;align-items:start}
+        @media (max-width:1100px){.inv-src-tuiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+        @media (max-width:900px){.inv-src-2col,.inv-src-2colimport{grid-template-columns:minmax(0,1fr)}.inv-src-etapes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+        @media (max-width:767px){
+          .inv-src-tuiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+          .inv-src-onglets{overflow-x:auto;flex-wrap:nowrap;-webkit-overflow-scrolling:touch}
+          .inv-src-onglets button{flex:0 0 auto}
+          .inv-src-etapes{grid-template-columns:minmax(0,1fr)}
+        }
+      `}</style>
+      <BandeauAccueil
+        titre="Sourcing"
+        icone={Search}
+        actions={(
+          <button type="button" onClick={() => setActiveTab("import")} style={{ border: "none", borderRadius: 999, padding: "10px 16px", cursor: "pointer", fontSize: 13, fontWeight: 800, background: MARQUE.or500, color: MARQUE.marine900, display: "inline-flex", alignItems: "center", gap: 6 }}>
+            <PlusCircle size={16} /> Ajouter des annonces
+          </button>
+        )}
+      />
+
+      <div className="inv-src-tuiles">
+        <TuileChiffre T={T} libelle="Annonces repérées" valeur={tuiles.total} ton="bleu" icone={Search} />
+        <TuileChiffre T={T} libelle="Opportunités A / A+" valeur={tuiles.hot} ton="vert" icone={Star} />
+        <TuileChiffre T={T} libelle="À contacter" valeur={tuiles.toContact} ton="orange" icone={Phone} />
+        <TuileChiffre T={T} libelle="Baisses de prix" valeur={null} texteIndisponible={TEXTE_SUIVI_NON_DISPONIBLE} ton="gris" icone={TrendingDown} explication={EXPLICATION_SUIVI} />
+        <TuileChiffre T={T} libelle="En ligne depuis +45 j" valeur={null} texteIndisponible={TEXTE_SUIVI_NON_DISPONIBLE} ton="gris" icone={Clock} explication={EXPLICATION_SUIVI} />
+      </div>
+
+      <div className="inv-src-onglets" role="tablist">
+        {tabs.map((tab) => {
+          const active = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setActiveTab(tab.id)}
+              style={{
+                border: "none", borderRadius: 10, padding: "9px 16px", cursor: "pointer", whiteSpace: "nowrap",
+                fontSize: 13, fontWeight: 800, fontFamily: "inherit",
+                background: active ? MARQUE.marine800 : "transparent",
+                color: active ? MARQUE.creme : S.textSub,
+              }}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
+      <div style={{ marginTop: 16 }}>
+        {loading ? (
+          <div style={{ ...S.cardStyle, background: S.inputBg, boxShadow: "none", color: S.textSub }}>
+            Chargement du module Sourcing...
           </div>
-          <h1 style={{ margin: 0, fontSize: 28, fontWeight: 900, letterSpacing: 0.2, color: S.text }}>
-            Sourcing
-          </h1>
-          <p style={{ margin: 0, maxWidth: 920, fontSize: 14, lineHeight: 1.6, color: S.textSub }}>
-            Radar d’opportunités immobilières destiné à détecter, analyser et qualifier les annonces intéressantes avant leur transformation en fiche bien dans le Stock de biens.
-          </p>
-        </div>
-      </div>
+        ) : (
+          <>
+            {activeTab === "dashboard" && (
+              <DashboardTab T={T} annonces={annonces} biensParAnnonce={biensParAnnonce} setActiveTab={setActiveTab} onRunCollecte={handleRunCollecte} collecting={collecting} collecteMessage={collecteMessage} collecteUrls={collecteUrls} onCreerBien={handleCreerBien} onQualifier={qualifierAnnonce} />
+            )}
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: 14, marginTop: 18 }}>
-        <StatCard T={T} label="Annonces détectées" value={stats.total} />
-        <StatCard T={T} label="Opportunités A / A+" value={stats.hot} />
-        <StatCard T={T} label="Baisses de prix" value={stats.drops} />
-        <StatCard T={T} label="À contacter" value={stats.toContact} />
-        <StatCard T={T} label="+45 jours" value={stats.old} />
-      </div>
+            {activeTab === "annonces" && (
+              <AnnoncesTab
+                T={T}
+                annonces={filteredAnnonces}
+                filterStatut={filterStatut}
+                setFilterStatut={setFilterStatut}
+                filterSearch={filterSearch}
+                setFilterSearch={setFilterSearch}
+                onUpdateStatut={handleUpdateStatut}
+                onAnalyse={handleAnalyseAnnonce}
+                onArchive={handleArchiveAnnonce}
+                onCreerBien={handleCreerBien}
+                biensParAnnonce={biensParAnnonce}
+                onCaptureUrl={handleCaptureUrlAnnonce}
+                onEditAnnonce={startEditAnnonce}
+                capturingId={capturingId}
+                editingAnnonce={editingAnnonce}
+                editingAnnonceForm={editingAnnonceForm}
+                editingAnnonceRawText={editingAnnonceRawText}
+                setEditingAnnonceRawText={setEditingAnnonceRawText}
+                updateEditingAnnonceField={updateEditingAnnonceField}
+                applyRawAnnonceText={applyRawAnnonceText}
+                onSaveEditingAnnonce={handleSaveEditingAnnonce}
+                onCloseEditingAnnonce={closeEditAnnonce}
+                savingEditingAnnonce={savingEditingAnnonce}
+              />
+            )}
 
-      <div style={{ ...S.cardStyle, marginTop: 18 }}>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, paddingBottom: 16, borderBottom: `1px solid ${S.border}` }}>
-          {tabs.map((tab) => {
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                style={{
-                  border: `1px solid ${active ? S.accent : S.border}`,
-                  borderRadius: 16,
-                  padding: "10px 14px",
-                  cursor: "pointer",
-                  minWidth: 170,
-                  textAlign: "left",
-                  background: active ? S.accentBg : S.inputBg,
-                  color: active ? S.accent : S.textSub,
-                  transition: "all .15s ease",
-                }}
-              >
-                <div style={{ fontSize: 13, fontWeight: 950, color: active ? S.accent : S.text }}>
-                  {tab.label}
-                </div>
-                <div style={{ marginTop: 2, fontSize: 11, fontWeight: 750, color: S.textSub }}>
-                  {tab.subtitle}
-                </div>
-              </button>
-            );
-          })}
-        </div>
+            {activeTab === "recherches" && (
+              <RecherchesTab
+                T={T}
+                criteres={criteres}
+                collecteMessage={collecteMessage}
+                collecteUrls={collecteUrls}
+                searchForm={searchForm}
+                updateSearchField={updateSearchField}
+                applyCritereToSearchForm={applyCritereToSearchForm}
+                onRunCollecte={handleRunCollecte}
+                collecting={collecting}
+              />
+            )}
 
-        <div style={{ marginTop: 20 }}>
-          {loading ? (
-            <div style={{ ...S.cardStyle, background: S.inputBg, boxShadow: "none", color: S.textSub }}>
-              Chargement du module Sourcing...
-            </div>
-          ) : (
-            <>
-              {activeTab === "dashboard" && (
-                <DashboardTab T={T} stats={stats} setActiveTab={setActiveTab} onRunCollecte={handleRunCollecte} collecting={collecting} collecteMessage={collecteMessage} collecteUrls={collecteUrls} />
-              )}
+            {activeTab === "import" && (
+              <AnalyseTab
+                T={T}
+                newAnnonce={newAnnonce}
+                updateAnnonceField={updateAnnonceField}
+                preview={preview}
+                saving={saving}
+                onSubmit={handleCreateAnnonce}
+                importUrlsText={importUrlsText}
+                setImportUrlsText={setImportUrlsText}
+                importingUrls={importingUrls}
+                onImportUrls={handleImportUrls}
+              />
+            )}
 
-              {activeTab === "annonces" && (
-                <AnnoncesTab
-                  T={T}
-                  annonces={filteredAnnonces}
-                  filterStatut={filterStatut}
-                  setFilterStatut={setFilterStatut}
-                  filterSearch={filterSearch}
-                  setFilterSearch={setFilterSearch}
-                  onUpdateStatut={handleUpdateStatut}
-                  onAnalyse={handleAnalyseAnnonce}
-                  onArchive={handleArchiveAnnonce}
-                  onCreerBien={handleCreerBien}
-                  biensParAnnonce={biensParAnnonce}
-                  onCaptureUrl={handleCaptureUrlAnnonce}
-                  onEditAnnonce={startEditAnnonce}
-                  capturingId={capturingId}
-                  editingAnnonce={editingAnnonce}
-                  editingAnnonceForm={editingAnnonceForm}
-                  editingAnnonceRawText={editingAnnonceRawText}
-                  setEditingAnnonceRawText={setEditingAnnonceRawText}
-                  updateEditingAnnonceField={updateEditingAnnonceField}
-                  applyRawAnnonceText={applyRawAnnonceText}
-                  onSaveEditingAnnonce={handleSaveEditingAnnonce}
-                  onCloseEditingAnnonce={closeEditAnnonce}
-                  savingEditingAnnonce={savingEditingAnnonce}
-                />
-              )}
-
-              {activeTab === "recherches" && (
-                <RecherchesTab
-                  T={T}
-                  criteres={criteres}
-                  collecteMessage={collecteMessage}
-                  collecteUrls={collecteUrls}
-                  searchForm={searchForm}
-                  updateSearchField={updateSearchField}
-                  applyCritereToSearchForm={applyCritereToSearchForm}
-                  onRunCollecte={handleRunCollecte}
-                  collecting={collecting}
-                />
-              )}
-
-              {activeTab === "import" && (
-                <AnalyseTab
-                  T={T}
-                  newAnnonce={newAnnonce}
-                  updateAnnonceField={updateAnnonceField}
-                  preview={preview}
-                  saving={saving}
-                  onSubmit={handleCreateAnnonce}
-                  importUrlsText={importUrlsText}
-                  setImportUrlsText={setImportUrlsText}
-                  importingUrls={importingUrls}
-                  onImportUrls={handleImportUrls}
-                />
-              )}
-
-              {activeTab === "parametres" && (
-                <ParametresLogsTab
-                  T={T}
-                  criteres={criteres}
-                  critereForm={critereForm}
-                  editingCritereId={editingCritereId}
-                  savingCritere={savingCritere}
-                  updateCritereField={updateCritereField}
-                  onSubmit={handleSaveCritere}
-                  onReset={resetCritereForm}
-                  onEdit={startEditCritere}
-                  onToggle={handleToggleCritere}
-                  onDelete={handleDeleteCritere}
-                  onRunCollecte={handleRunCollecte}
-                  collecting={collecting}
-                  logs={logs}
-                />
-              )}
-            </>
-          )}
-        </div>
+            {activeTab === "parametres" && (
+              <ParametresLogsTab
+                T={T}
+                criteres={criteres}
+                critereForm={critereForm}
+                editingCritereId={editingCritereId}
+                savingCritere={savingCritere}
+                updateCritereField={updateCritereField}
+                onSubmit={handleSaveCritere}
+                onReset={resetCritereForm}
+                onEdit={startEditCritere}
+                onToggle={handleToggleCritere}
+                onDelete={handleDeleteCritere}
+                onRunCollecte={handleRunCollecte}
+                collecting={collecting}
+                logs={logs}
+              />
+            )}
+          </>
+        )}
       </div>
     </div>
   );
 }
 
-function DashboardTab({ T, stats, setActiveTab, onRunCollecte, collecting, collecteMessage, collecteUrls = [] }) {
+// Liste compacte et contrastée des annonces (Vue d'ensemble et Annonces à qualifier).
+// Trait de couleur selon la catégorie, vignette, prix / surface / €/m² côte à côte,
+// catégorie et note ensemble, une action par ligne. Aucune colonne coupée ; en cartes sur téléphone.
+function ListeAnnonces({ T, annonces, biensParAnnonce = {}, onCreerBien, onQualifier, detaille = false, onUpdateStatut, onAnalyse, onArchive, onCaptureUrl, capturingId, vide }) {
   const S = getStyles(T);
+  const telephone = useIsMobile();
+  const lignes = annonces.map((a) => ({ ...a, ton: tonDeCategorie(a.categorie || "D") }));
+
+  const vignette = (a, t = 56) => (
+    <div style={{ width: t, height: t, borderRadius: 10, overflow: "hidden", background: S.inputBg, flexShrink: 0, border: `1px solid ${S.border}` }}>
+      {a.url_photo ? <img src={a.url_photo} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : null}
+    </div>
+  );
+  const catNote = (a) => {
+    const cat = getCategoryStyle(a.categorie || "D");
+    return (
+      <span style={{ display: "inline-flex", alignItems: "center", gap: 7, whiteSpace: "nowrap" }}>
+        <Pill bg={cat.bg} color={cat.color}>{a.categorie || "D"}</Pill>
+        <strong style={{ color: S.text }}>{fmtNumber(a.score_opportunite)}/100</strong>
+      </span>
+    );
+  };
+  const m2 = (a) => { const v = prixAuM2(a.prix, a.surface_m2); return v === null ? "—" : `${fmtNumber(v)} €/m²`; };
+  const action = (a) => {
+    const act = actionDeLigne(a.categorie, !!biensParAnnonce[a.id]);
+    if (act.type === "deja") return <span style={{ fontSize: 12, fontWeight: 800, color: "#15803d", whiteSpace: "nowrap" }}>✓ {act.libelle}</span>;
+    if (act.type === "creer") return <button type="button" onClick={() => onCreerBien(a)} style={{ ...S.buttonPrimary, padding: "7px 12px", fontSize: 12, whiteSpace: "nowrap" }}>{act.libelle}</button>;
+    return <button type="button" onClick={() => onQualifier(a)} style={{ ...S.buttonSecondary, background: S.accentBg, color: S.accent, whiteSpace: "nowrap" }}>{act.libelle}</button>;
+  };
+  const secondaires = (a) => !detaille ? null : (
+    <div style={{ display: "flex", flexDirection: "column", gap: 6, alignItems: "flex-start" }}>
+      <select value={a.statut || "nouveau"} onChange={(e) => onUpdateStatut(a, e.target.value)} style={{ ...S.inputStyle, width: 150, padding: "6px 8px", fontSize: 12 }}>
+        {STATUS_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+      </select>
+      <div style={{ display: "flex", gap: 10, flexWrap: "wrap", fontSize: 12, fontWeight: 800 }}>
+        <button type="button" onClick={() => onQualifier(a)} style={{ border: "none", background: "none", padding: 0, cursor: "pointer", color: S.accent, fontWeight: 800, fontSize: 12, fontFamily: "inherit" }}>Compléter</button>
+        <button type="button" onClick={() => onAnalyse(a)} style={{ border: "none", background: "none", padding: 0, cursor: "pointer", color: S.accent, fontWeight: 800, fontSize: 12, fontFamily: "inherit" }}>Analyser</button>
+        {a.source_url ? (
+          <button type="button" onClick={() => onCaptureUrl(a)} disabled={capturingId === a.id} style={{ border: "none", background: "none", padding: 0, cursor: "pointer", color: "#1d4ed8", fontWeight: 800, fontSize: 12, fontFamily: "inherit" }}>{capturingId === a.id ? "Capture..." : "Capturer"}</button>
+        ) : null}
+        <button type="button" onClick={() => onArchive(a)} style={{ border: "none", background: "none", padding: 0, cursor: "pointer", color: "#b91c1c", fontWeight: 800, fontSize: 12, fontFamily: "inherit" }}>Archiver</button>
+      </div>
+    </div>
+  );
+  const titre = (a) => (
+    <div style={{ minWidth: 0 }}>
+      <div style={{ fontWeight: 800, color: S.text, lineHeight: 1.25 }}>{a.titre || "Sans titre"}</div>
+      <div style={{ marginTop: 2, fontSize: 12, color: S.textSub }}>
+        {[a.ville, a.code_postal].filter(Boolean).join(" ") || "—"} · {getSourceLabel(a.source)}
+        {a.source_url ? <> · <a href={a.source_url} target="_blank" rel="noreferrer" style={{ color: S.accent, fontWeight: 800, textDecoration: "none" }}>Voir l’annonce</a></> : null}
+      </div>
+    </div>
+  );
+
+  if (annonces.length === 0) {
+    return <div style={{ ...S.cardStyle, borderStyle: "dashed", boxShadow: "none", color: S.textSub }}>{vide}</div>;
+  }
+
+  if (telephone) {
+    return (
+      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        {lignes.map((a) => (
+          <div key={a.id} data-annonce-carte="oui" style={{ border: `1px solid ${S.border}`, borderLeft: `4px solid ${couleurDuTon(a.ton)}`, borderRadius: 14, padding: 12, background: S.card, display: "flex", flexDirection: "column", gap: 8 }}>
+            <div style={{ display: "flex", gap: 10 }}>{vignette(a)}{titre(a)}</div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 14px", fontSize: 13, color: S.text }}>
+              <strong>{fmtEur(a.prix)}</strong><span>{fmtNumber(a.surface_m2)} m²</span><span>{m2(a)}</span>
+            </div>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
+              {catNote(a)}{action(a)}
+            </div>
+            {secondaires(a)}
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  const colonnes = [
+    { cle: "bien", titre: "Annonce", rendu: (a) => <div style={{ display: "flex", gap: 10, alignItems: "center" }}>{vignette(a)}{titre(a)}</div> },
+    { cle: "prix", titre: "Prix", rendu: (a) => <strong style={{ whiteSpace: "nowrap" }}>{fmtEur(a.prix)}</strong>, largeur: 100 },
+    { cle: "surface", titre: "Surface", rendu: (a) => <span style={{ whiteSpace: "nowrap" }}>{fmtNumber(a.surface_m2)} m²</span>, largeur: 80 },
+    { cle: "m2", titre: "€/m²", rendu: (a) => <span style={{ whiteSpace: "nowrap" }}>{m2(a)}</span>, largeur: 100 },
+    { cle: "cat", titre: "Catégorie · note", rendu: catNote, largeur: 150 },
+    { cle: "action", titre: "Action", rendu: (a) => <div style={{ display: "flex", flexDirection: "column", gap: 8, alignItems: "flex-start" }}>{action(a)}{secondaires(a)}</div>, largeur: detaille ? 200 : 130 },
+  ];
+  return <TableauContraste T={T} colonnes={colonnes} lignes={lignes} cleLigne={(a) => a.id} />;
+}
+
+function DashboardTab({ T, annonces, biensParAnnonce, setActiveTab, onRunCollecte, collecting, collecteMessage, collecteUrls = [], onCreerBien, onQualifier }) {
+  const S = getStyles(T);
+  const [recherche, setRecherche] = useState("");
+  const meilleures = useMemo(() => [...annonces]
+    .filter((a) => annonceCorrespond(a, recherche))
+    .sort((a, b) => Number(b.score_opportunite || 0) - Number(a.score_opportunite || 0))
+    .slice(0, 10), [annonces, recherche]);
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-      <div style={{ ...S.cardStyle, background: S.inputBg, boxShadow: "none" }}>
-        <h2 style={{ margin: 0, fontSize: 18, fontWeight: 900, color: S.text }}>Vue d’ensemble du sourcing</h2>
-        <p style={{ margin: "8px 0 0", fontSize: 14, lineHeight: 1.6, color: S.textSub }}>
-          Cette page affiche les annonces détectées, les biens chauds, les baisses de prix et les opportunités à contacter.
-        </p>
+    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <BlocCarte T={T} titre="Comment ça marche · 4 étapes" icone={Star} ton="orange">
+        <div className="inv-src-etapes">
+          {ETAPES_COMMENT_CA_MARCHE.map((e) => {
+            const c = couleurDuTon(e.ton);
+            return (
+              <button key={e.n} type="button" onClick={() => setActiveTab(e.onglet)} data-etape-sourcing={e.n}
+                style={{ textAlign: "left", cursor: "pointer", border: `1px solid ${c}55`, borderRadius: 14, padding: "12px 14px", background: `${c}14`, color: S.text, fontFamily: "inherit", display: "flex", gap: 10, alignItems: "flex-start" }}>
+                <span style={{ width: 28, height: 28, borderRadius: 999, background: c, color: "#fff", display: "inline-flex", alignItems: "center", justifyContent: "center", fontWeight: 800, flexShrink: 0 }}>{e.n}</span>
+                <span style={{ minWidth: 0 }}>
+                  <span style={{ display: "block", fontSize: 14, fontWeight: 800 }}>{e.titre}</span>
+                  <span style={{ display: "block", marginTop: 2, fontSize: 12, color: S.textSub, lineHeight: 1.4 }}>{e.texte}</span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
         {collecteMessage ? (
           <div style={{ marginTop: 12, border: `1px solid ${S.border}`, borderRadius: 14, padding: "10px 12px", fontSize: 13, fontWeight: 800, color: S.accent, background: S.accentBg }}>
             {collecteMessage}
           </div>
         ) : null}
-
         {Array.isArray(collecteUrls) && collecteUrls.length > 0 ? (
           <div style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 8 }}>
             <div style={{ fontSize: 12, fontWeight: 900, textTransform: "uppercase", letterSpacing: 0.6, color: S.textSub }}>
               Recherches portails générées
             </div>
             {collecteUrls.map((item, index) => (
-              <div key={`${item.critere_id || index}-${item.url}`} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, border: `1px solid ${S.border}`, borderRadius: 14, padding: "10px 12px", background: S.cardBg }}>
+              <div key={`${item.critere_id || index}-${item.url}`} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, border: `1px solid ${S.border}`, borderRadius: 14, padding: "10px 12px", background: S.card }}>
                 <div style={{ minWidth: 0 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}><Pill bg={S.accentBg} color={S.accent}>{item.portal === "seloger" ? "SeLoger" : "Leboncoin"}</Pill><span style={{ fontSize: 13, fontWeight: 900, color: S.text }}>{item.label || item.nom || `Recherche ${index + 1}`}</span></div>
                   <div style={{ marginTop: 2, fontSize: 12, color: S.textSub, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: 760 }}>{item.url}</div>
@@ -2185,57 +2285,33 @@ function DashboardTab({ T, stats, setActiveTab, onRunCollecte, collecting, colle
             ))}
           </div>
         ) : null}
-      </div>
+      </BlocCarte>
 
-      <div>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 12 }}>
-          <h3 style={{ margin: 0, fontSize: 16, fontWeight: 900, color: S.text }}>Top opportunités</h3>
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <button type="button" onClick={() => setActiveTab("annonces")} style={S.buttonSecondary}>
-              Voir toutes les annonces
-            </button>
-            <button type="button" onClick={() => onRunCollecte(null)} disabled={collecting} style={{ ...S.buttonPrimary, opacity: collecting ? 0.55 : 1 }}>
+      <BlocCarte
+        T={T}
+        titre="Meilleures annonces"
+        icone={Star}
+        ton="vert"
+        padding="14px 16px"
+        actions={(
+          <>
+            <input value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Rechercher ville, titre..." style={{ ...S.inputStyle, width: 220, padding: "7px 10px" }} />
+            <button type="button" onClick={() => setActiveTab("annonces")} style={S.buttonSecondary}>Voir toutes les annonces</button>
+            <button type="button" onClick={() => onRunCollecte(null)} disabled={collecting} style={{ ...S.buttonPrimary, padding: "8px 14px", opacity: collecting ? 0.55 : 1 }}>
               {collecting ? "Génération..." : "Générer les recherches"}
             </button>
-          </div>
-        </div>
-
-        {stats.top.length === 0 ? (
-          <div style={{ ...S.cardStyle, borderStyle: "dashed", boxShadow: "none", color: S.textSub }}>
-            Aucune annonce pour le moment. Ajoute une première annonce dans l’onglet “Importer des annonces”.
-          </div>
-        ) : (
-          <SimpleTable T={T}>
-            <thead>
-              <tr>
-                <Th T={T}>Bien</Th>
-                <Th T={T}>Source</Th>
-                <Th T={T}>Ville</Th>
-                <Th T={T}>Prix</Th>
-                <Th T={T}>Score</Th>
-                <Th T={T}>Catégorie</Th>
-                <Th T={T}>Statut</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {stats.top.map((a) => {
-                const catStyle = getCategoryStyle(a.categorie);
-                return (
-                  <tr key={a.id}>
-                    <Td T={T} strong>{a.titre || "Sans titre"}</Td>
-                    <Td T={T}><Pill bg={S.inputBg} color={S.text}>{getSourceLabel(a.source)}</Pill></Td>
-                    <Td T={T}>{a.ville || "—"}</Td>
-                    <Td T={T}>{fmtEur(a.prix)}</Td>
-                    <Td T={T} strong>{fmtNumber(a.score_opportunite)}/100</Td>
-                    <Td T={T}><Pill bg={catStyle.bg} color={catStyle.color}>{a.categorie || "D"}</Pill></Td>
-                    <Td T={T}>{STATUS_LABELS[a.statut] || a.statut || "—"}</Td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </SimpleTable>
+          </>
         )}
-      </div>
+      >
+        <ListeAnnonces
+          T={T}
+          annonces={meilleures}
+          biensParAnnonce={biensParAnnonce}
+          onCreerBien={onCreerBien}
+          onQualifier={onQualifier}
+          vide={recherche.trim() ? "Aucune annonce ne correspond à la recherche." : "Aucune annonce pour le moment. Ajoute une première annonce avec « Ajouter des annonces »."}
+        />
+      </BlocCarte>
     </div>
   );
 }
@@ -2269,11 +2345,8 @@ function AnnoncesTab({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-      <div style={{ ...S.cardStyle, background: S.inputBg, boxShadow: "none", display: "flex", flexWrap: "wrap", gap: 12, justifyContent: "space-between", alignItems: "center" }}>
-        <div>
-          <h2 style={{ margin: 0, fontSize: 18, fontWeight: 900, color: S.text }}>Opportunités à qualifier</h2>
-          <p style={{ margin: "4px 0 0", fontSize: 13, color: S.textSub }}>Tous les biens repérés, scorés et priorisés avant transformation en fiche bien.</p>
-        </div>
+      <div style={{ ...S.cardStyle, padding: "12px 16px", background: S.inputBg, boxShadow: "none", display: "flex", flexWrap: "wrap", gap: 12, justifyContent: "space-between", alignItems: "center" }}>
+        <h2 style={{ margin: 0, fontSize: 16, fontWeight: 900, color: S.text }}>Annonces à qualifier</h2>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <input value={filterSearch} onChange={(e) => setFilterSearch(e.target.value)} placeholder="Rechercher ville, titre..." style={{ ...S.inputStyle, width: 230 }} />
           <select value={filterStatut} onChange={(e) => setFilterStatut(e.target.value)} style={{ ...S.inputStyle, width: 210 }}>
@@ -2295,7 +2368,7 @@ function AnnoncesTab({
             <button type="button" onClick={onCloseEditingAnnonce} style={S.buttonSecondary}>Fermer</button>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
+          <div className="inv-src-2colimport">
             <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
               <Field T={T} label="Texte copié depuis Leboncoin">
                 <textarea value={editingAnnonceRawText} onChange={(e) => setEditingAnnonceRawText(e.target.value)} style={{ ...S.inputStyle, minHeight: 150, resize: "vertical" }} placeholder="Colle ici le titre, prix, surface, ville et description copiés depuis l’annonce..." />
@@ -2332,106 +2405,20 @@ function AnnoncesTab({
         </div>
       ) : null}
 
-      {annonces.length === 0 ? (
-        <div style={{ ...S.cardStyle, borderStyle: "dashed", boxShadow: "none", color: S.textSub }}>
-          Aucune annonce ne correspond aux filtres.
-        </div>
-      ) : (
-        <div style={{ overflowX: "auto", border: `1px solid ${S.border}`, borderRadius: 18 }}>
-          <table style={{ width: "100%", minWidth: 1540, borderCollapse: "collapse", fontSize: 13 }}>
-            <thead style={{ background: S.inputBg }}>
-              <tr>
-                <Th T={T}>Bien</Th>
-                <Th T={T}>Source</Th>
-                <Th T={T}>Ville</Th>
-                <Th T={T}>Prix</Th>
-                <Th T={T}>Surface</Th>
-                <Th T={T}>Prix/m²</Th>
-                <Th T={T}>Score</Th>
-                <Th T={T}>Catégorie</Th>
-                <Th T={T}>Annonce</Th>
-                <Th T={T}>Bien réel</Th>
-                <Th T={T}>Statut</Th>
-                <Th T={T}>Actions</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {annonces.map((a) => {
-                const listingBadge = getListingAgeBadge(a);
-                const propertyBadge = getAgeBadge(a);
-                const relistBadge = getRelistBadge(a);
-                const catStyle = getCategoryStyle(a.categorie);
-                return (
-                  <tr key={a.id} style={{ borderTop: `1px solid ${S.border}`, verticalAlign: "top" }}>
-                    <Td T={T}>
-                      <div style={{ display: "flex", gap: 14 }}>
-                        <div style={{ width: 220, height: 150, borderRadius: 16, overflow: "hidden", background: S.inputBg, flexShrink: 0, border: `1px solid ${S.border}` }}>
-                          {a.url_photo ? <img src={a.url_photo} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : (
-                            <div style={{ height: "100%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, color: S.textSub }}>Photo</div>
-                          )}
-                        </div>
-                        <div>
-                          <div style={{ maxWidth: 380, fontWeight: 900, color: S.text, lineHeight: 1.25 }}>{a.titre || "Sans titre"}</div>
-                          {a.source_url && (
-                            <a href={a.source_url} target="_blank" rel="noreferrer" style={{ display: "inline-block", marginTop: 4, fontSize: 12, fontWeight: 850, color: S.accent, textDecoration: "none" }}>
-                              Voir annonce
-                            </a>
-                          )}
-                          {hasPriceDrop(a) && <div style={{ marginTop: 5, fontSize: 12, fontWeight: 900, color: "#b91c1c" }}>Baisse de prix détectée</div>}
-                          {relistBadge ? <div style={{ marginTop: 6 }}><Pill bg={relistBadge.bg} color={relistBadge.color}>{relistBadge.label}</Pill></div> : null}
-                        </div>
-                      </div>
-                    </Td>
-                    <Td T={T}><Pill bg={S.inputBg} color={S.text}>{getSourceLabel(a.source)}</Pill></Td>
-                    <Td T={T}>{a.ville || "—"}{a.code_postal ? <div style={{ fontSize: 11, color: S.textSub }}>{a.code_postal}</div> : null}</Td>
-                    <Td T={T} strong>{fmtEur(a.prix)}</Td>
-                    <Td T={T}>{fmtNumber(a.surface_m2)} m²</Td>
-                    <Td T={T}>{fmtEur(a.prix_m2)}</Td>
-                    <Td T={T} strong>{fmtNumber(a.score_opportunite)}/100</Td>
-                    <Td T={T}><Pill bg={catStyle.bg} color={catStyle.color}>{a.categorie || "D"}</Pill></Td>
-                    <Td T={T}><Pill bg={listingBadge.bg} color={listingBadge.color}>{listingBadge.label}</Pill></Td>
-                    <Td T={T}>
-                      <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
-                        <Pill bg={propertyBadge.bg} color={propertyBadge.color}>{propertyBadge.label}</Pill>
-                        {relistBadge ? <Pill bg={relistBadge.bg} color={relistBadge.color}>{relistBadge.label}</Pill> : null}
-                      </div>
-                    </Td>
-                    <Td T={T}>
-                      <select value={a.statut || "nouveau"} onChange={(e) => onUpdateStatut(a, e.target.value)} style={{ ...S.inputStyle, width: 160 }}>
-                        {STATUS_OPTIONS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-                      </select>
-                    </Td>
-                    <Td T={T}>
-                      <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
-                        <button type="button" onClick={() => onEditAnnonce(a)} style={{ ...S.buttonSecondary, color: S.text, background: S.inputBg }}>Compléter</button>
-                        {a.source_url ? (
-                          <button
-                            type="button"
-                            onClick={() => onCaptureUrl(a)}
-                            disabled={capturingId === a.id}
-                            style={{ ...S.buttonSecondary, color: "#1d4ed8", background: "rgba(59,130,246,0.12)", opacity: capturingId === a.id ? 0.55 : 1 }}
-                          >
-                            {capturingId === a.id ? "Capture..." : "Capturer URL (si possible)"}
-                          </button>
-                        ) : null}
-                        <button type="button" onClick={() => onAnalyse(a)} style={{ ...S.buttonSecondary, color: S.accent, background: S.accentBg }}>Analyser</button>
-                        {biensParAnnonce[a.id] ? (
-                          <span style={{ ...S.buttonSecondary, color: "#15803d", background: "rgba(34,197,94,0.12)", textAlign: "center", cursor: "default" }}>
-                            ✓ Bien créé
-                          </span>
-                        ) : (
-                          <button type="button" onClick={() => onCreerBien(a)} style={S.buttonPrimary}>Créer fiche bien</button>
-                        )}
-                        <button type="button" onClick={() => onArchive(a)} style={{ ...S.buttonSecondary, color: "#b91c1c", background: "rgba(239,68,68,0.10)" }}>Archiver</button>
-                      </div>
-                    </Td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
+      <ListeAnnonces
+        T={T}
+        annonces={annonces}
+        biensParAnnonce={biensParAnnonce}
+        onCreerBien={onCreerBien}
+        onQualifier={onEditAnnonce}
+        detaille
+        onUpdateStatut={onUpdateStatut}
+        onAnalyse={onAnalyse}
+        onArchive={onArchive}
+        onCaptureUrl={onCaptureUrl}
+        capturingId={capturingId}
+        vide="Aucune annonce ne correspond aux filtres."
+      />
     </div>
   );
 }
@@ -2451,25 +2438,17 @@ function RecherchesTab({ T, criteres, collecteMessage, collecteUrls = [], search
   };
 
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "0.95fr 1.05fr", gap: 18, alignItems: "start" }}>
+    <div className="inv-src-2col">
       <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-        <div style={{ ...S.cardStyle, background: S.inputBg, boxShadow: "none" }}>
-          <h2 style={{ margin: 0, fontSize: 18, fontWeight: 900, color: S.text }}>Recherches portails</h2>
-          <p style={{ margin: "6px 0 0", fontSize: 13, lineHeight: 1.55, color: S.textSub }}>
-            Sélectionne les critères directement dans Profero, puis génère des recherches Leboncoin et SeLoger. Pour Leboncoin, les liens sont volontairement plus simples et plus larges afin d’éviter les recherches vides.
-          </p>
-          {collecteMessage ? (
-            <div style={{ marginTop: 12, border: `1px solid ${S.border}`, borderRadius: 14, padding: "10px 12px", fontSize: 13, fontWeight: 800, color: S.accent, background: S.accentBg }}>
-              {collecteMessage}
-            </div>
-          ) : null}
-        </div>
+        {collecteMessage ? (
+          <div style={{ border: `1px solid ${S.border}`, borderRadius: 14, padding: "10px 12px", fontSize: 13, fontWeight: 800, color: S.accent, background: S.accentBg }}>
+            {collecteMessage}
+          </div>
+        ) : null}
 
         <div style={S.cardStyle}>
           <h3 style={{ margin: 0, fontSize: 16, fontWeight: 900, color: S.text }}>Sélection des critères</h3>
-          <p style={{ margin: "6px 0 14px", fontSize: 13, color: S.textSub }}>
-            Utilise un critère enregistré ou crée une recherche personnalisée rapide sans modifier les paramètres sauvegardés.
-          </p>
+          <div style={{ height: 12 }} />
 
           <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 12 }}>
             <Field label="Critère à utiliser" T={T}>
@@ -2493,7 +2472,7 @@ function RecherchesTab({ T, criteres, collecteMessage, collecteUrls = [], search
 
           {form.critere_id === "all_active" ? (
             <div style={{ marginTop: 12, border: `1px solid ${S.border}`, borderRadius: 14, padding: 12, background: S.inputBg, color: S.textSub, fontSize: 13, lineHeight: 1.5 }}>
-              Le mode “Tous les critères actifs” reprend les critères enregistrés dans “Paramètres & logs”. Pour choisir manuellement une zone, un type, un budget ou un portail, sélectionne “Recherche personnalisée” ou un critère précis.
+              Le mode “Tous les critères actifs” reprend les critères enregistrés dans “Paramètres & historique”. Pour choisir manuellement une zone, un type, un budget ou un portail, sélectionne “Recherche personnalisée” ou un critère précis.
             </div>
           ) : (
             <div style={{ marginTop: 14, display: "flex", flexDirection: "column", gap: 12 }}>
@@ -2534,7 +2513,7 @@ function RecherchesTab({ T, criteres, collecteMessage, collecteUrls = [], search
         <div style={S.cardStyle}>
           <h3 style={{ margin: 0, fontSize: 16, fontWeight: 900, color: S.text }}>Critères actifs enregistrés</h3>
           <p style={{ margin: "6px 0 14px", fontSize: 13, color: S.textSub }}>
-            Ces profils peuvent toujours être générés individuellement. Les réglages complets restent dans “Paramètres & logs”.
+            Ces profils peuvent toujours être générés individuellement. Les réglages complets restent dans “Paramètres & historique”.
           </p>
           {activeCriteres.length === 0 ? (
             <div style={{ color: S.textSub, fontSize: 13 }}>Aucun critère actif pour le moment.</div>
@@ -2564,7 +2543,7 @@ function RecherchesTab({ T, criteres, collecteMessage, collecteUrls = [], search
       <div style={S.cardStyle}>
         <h3 style={{ margin: 0, fontSize: 16, fontWeight: 900, color: S.text }}>Liens générés</h3>
         <p style={{ margin: "6px 0 14px", fontSize: 13, lineHeight: 1.55, color: S.textSub }}>
-          Ouvre les recherches une par une. Commence par les recherches larges, puis utilise les variantes par mots-clés. Ensuite, colle les URLs Leboncoin ou SeLoger intéressantes dans l’onglet “Importer des annonces”.
+          Ouvre les recherches une par une. Commence par les recherches larges, puis utilise les variantes par mots-clés. Ensuite, colle les URLs Leboncoin ou SeLoger intéressantes dans l’onglet “Importer”.
         </p>
 
         {Array.isArray(collecteUrls) && collecteUrls.length > 0 ? (
@@ -2597,13 +2576,6 @@ function ParametresLogsTab(props) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-      <div style={{ ...S.cardStyle, background: S.inputBg, boxShadow: "none" }}>
-        <h2 style={{ margin: 0, fontSize: 18, fontWeight: 900, color: S.text }}>Paramètres & logs</h2>
-        <p style={{ margin: "6px 0 0", fontSize: 13, lineHeight: 1.55, color: S.textSub }}>
-          Regroupe la création des critères de recherche et l’historique technique des collectes/imports.
-        </p>
-      </div>
-
       <CriteresTab {...props} />
       <LogsTab T={T} logs={logs} />
     </div>
@@ -2628,16 +2600,13 @@ function CriteresTab({
   const S = getStyles(T);
 
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "0.95fr 1.05fr", gap: 18, alignItems: "start" }}>
+    <div className="inv-src-2col">
       <form onSubmit={onSubmit} style={{ ...S.cardStyle, background: S.inputBg, boxShadow: "none" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "flex-start", marginBottom: 16 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "flex-start", marginBottom: 12 }}>
           <div>
             <h2 style={{ margin: 0, fontSize: 18, fontWeight: 900, color: S.text }}>
               {editingCritereId ? "Modifier un critère" : "Créer un critère"}
             </h2>
-            <p style={{ margin: "6px 0 0", fontSize: 13, lineHeight: 1.5, color: S.textSub }}>
-              Les valeurs multiples se saisissent avec des virgules : zones, types de biens et mots-clés.
-            </p>
           </div>
 
           {editingCritereId && (
@@ -2647,81 +2616,72 @@ function CriteresTab({
           )}
         </div>
 
-        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10 }}>
           <Field label="Nom du profil" T={T}>
             <input value={critereForm.nom} onChange={(e) => updateCritereField("nom", e.target.value)} style={S.inputStyle} placeholder="Immeubles Angers" />
           </Field>
-
-          <Field label="Zones" T={T}>
-            <input value={critereForm.zones} onChange={(e) => updateCritereField("zones", e.target.value)} style={S.inputStyle} placeholder="Angers, Avrillé, Trélazé, Maine-et-Loire" />
+          <Field label="Source" T={T}>
+            <select value={critereForm.source} onChange={(e) => updateCritereField("source", e.target.value)} style={S.inputStyle}>
+              <option value="multi_sources">Toutes sources</option>
+              <option value="leboncoin_direct">Leboncoin</option>
+              <option value="seloger_direct">SeLoger</option>
+              <option value="manual">Manuel</option>
+              <option value="email_alert">Alerte email</option>
+              <option value="csv">CSV</option>
+            </select>
           </Field>
-
+          <Field label="Zones" T={T}>
+            <input value={critereForm.zones} onChange={(e) => updateCritereField("zones", e.target.value)} style={S.inputStyle} placeholder="Angers, Avrillé, Maine-et-Loire" />
+          </Field>
           <Field label="Types de biens" T={T}>
             <input value={critereForm.types_biens} onChange={(e) => updateCritereField("types_biens", e.target.value)} style={S.inputStyle} placeholder="immeuble, maison, appartement" />
           </Field>
-
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 12 }}>
-            <Field label="Prix minimum" T={T}>
-              <input type="number" value={critereForm.prix_min} onChange={(e) => updateCritereField("prix_min", e.target.value)} style={S.inputStyle} placeholder="50000" />
-            </Field>
-            <Field label="Prix maximum" T={T}>
-              <input type="number" value={critereForm.prix_max} onChange={(e) => updateCritereField("prix_max", e.target.value)} style={S.inputStyle} placeholder="500000" />
-            </Field>
-            <Field label="Surface minimum" T={T}>
-              <input type="number" value={critereForm.surface_min} onChange={(e) => updateCritereField("surface_min", e.target.value)} style={S.inputStyle} placeholder="80" />
-            </Field>
-            <Field label="Surface maximum" T={T}>
-              <input type="number" value={critereForm.surface_max} onChange={(e) => updateCritereField("surface_max", e.target.value)} style={S.inputStyle} placeholder="500" />
-            </Field>
-            <Field label="Pièces minimum" T={T}>
-              <input type="number" value={critereForm.pieces_min} onChange={(e) => updateCritereField("pieces_min", e.target.value)} style={S.inputStyle} placeholder="4" />
-            </Field>
-            <Field label="Score minimum alerte" T={T}>
-              <input type="number" value={critereForm.score_min_alerte} onChange={(e) => updateCritereField("score_min_alerte", e.target.value)} style={S.inputStyle} placeholder="65" />
-            </Field>
-          </div>
-
+          <Field label="Prix (min – max)" T={T}>
+            <div style={{ display: "flex", gap: 6 }}>
+              <input type="number" value={critereForm.prix_min} onChange={(e) => updateCritereField("prix_min", e.target.value)} style={S.inputStyle} placeholder="min" />
+              <input type="number" value={critereForm.prix_max} onChange={(e) => updateCritereField("prix_max", e.target.value)} style={S.inputStyle} placeholder="max" />
+            </div>
+          </Field>
+          <Field label="Surface m² (min – max)" T={T}>
+            <div style={{ display: "flex", gap: 6 }}>
+              <input type="number" value={critereForm.surface_min} onChange={(e) => updateCritereField("surface_min", e.target.value)} style={S.inputStyle} placeholder="min" />
+              <input type="number" value={critereForm.surface_max} onChange={(e) => updateCritereField("surface_max", e.target.value)} style={S.inputStyle} placeholder="max" />
+            </div>
+          </Field>
           <Field label="Mots-clés inclus" T={T}>
-            <textarea value={critereForm.mots_cles_inclus} onChange={(e) => updateCritereField("mots_cles_inclus", e.target.value)} style={{ ...S.inputStyle, minHeight: 76, resize: "vertical" }} placeholder="travaux, à rénover, immeuble, division possible" />
+            <textarea value={critereForm.mots_cles_inclus} onChange={(e) => updateCritereField("mots_cles_inclus", e.target.value)} style={{ ...S.inputStyle, minHeight: 56, resize: "vertical" }} placeholder="travaux, à rénover, division possible" />
           </Field>
-
           <Field label="Mots-clés exclus" T={T}>
-            <textarea value={critereForm.mots_cles_exclus} onChange={(e) => updateCritereField("mots_cles_exclus", e.target.value)} style={{ ...S.inputStyle, minHeight: 70, resize: "vertical" }} placeholder="viager, terrain seul, mobil-home" />
+            <textarea value={critereForm.mots_cles_exclus} onChange={(e) => updateCritereField("mots_cles_exclus", e.target.value)} style={{ ...S.inputStyle, minHeight: 56, resize: "vertical" }} placeholder="viager, terrain seul" />
           </Field>
+          <Field label="Pièces minimum" T={T}>
+            <input type="number" value={critereForm.pieces_min} onChange={(e) => updateCritereField("pieces_min", e.target.value)} style={S.inputStyle} placeholder="4" />
+          </Field>
+          <Field label="Vendeur" T={T}>
+            <select value={critereForm.vendeur_type} onChange={(e) => updateCritereField("vendeur_type", e.target.value)} style={S.inputStyle}>
+              <option value="tous">Tous</option>
+              <option value="particulier">Particulier</option>
+              <option value="pro">Professionnel</option>
+            </select>
+          </Field>
+          <Field label="Fréquence" T={T}>
+            <select value={critereForm.frequence} onChange={(e) => updateCritereField("frequence", e.target.value)} style={S.inputStyle}>
+              <option value="quotidien">Quotidien</option>
+              <option value="matin_soir">Matin et soir</option>
+              <option value="hebdomadaire">Hebdomadaire</option>
+              <option value="manuel">Manuel</option>
+            </select>
+          </Field>
+          <Field label="Score minimum alerte" T={T}>
+            <input type="number" value={critereForm.score_min_alerte} onChange={(e) => updateCritereField("score_min_alerte", e.target.value)} style={S.inputStyle} placeholder="65" />
+          </Field>
+        </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 12 }}>
-            <Field label="Vendeur" T={T}>
-              <select value={critereForm.vendeur_type} onChange={(e) => updateCritereField("vendeur_type", e.target.value)} style={S.inputStyle}>
-                <option value="tous">Tous</option>
-                <option value="particulier">Particulier</option>
-                <option value="pro">Professionnel</option>
-              </select>
-            </Field>
-            <Field label="Source" T={T}>
-              <select value={critereForm.source} onChange={(e) => updateCritereField("source", e.target.value)} style={S.inputStyle}>
-                <option value="multi_sources">Toutes sources</option>
-                <option value="leboncoin_direct">Leboncoin</option>
-                <option value="seloger_direct">SeLoger</option>
-                <option value="manual">Manuel</option>
-                <option value="email_alert">Alerte email</option>
-                <option value="csv">CSV</option>
-              </select>
-            </Field>
-            <Field label="Fréquence" T={T}>
-              <select value={critereForm.frequence} onChange={(e) => updateCritereField("frequence", e.target.value)} style={S.inputStyle}>
-                <option value="quotidien">Quotidien</option>
-                <option value="matin_soir">Matin et soir</option>
-                <option value="hebdomadaire">Hebdomadaire</option>
-                <option value="manuel">Manuel</option>
-              </select>
-            </Field>
-          </div>
-
-          <label style={{ display: "flex", alignItems: "center", gap: 10, border: `1px solid ${S.border}`, background: S.card, borderRadius: 12, padding: "10px 12px", color: S.text, fontSize: 13, fontWeight: 800 }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap", marginTop: 12 }}>
+          <label style={{ display: "flex", alignItems: "center", gap: 10, color: S.text, fontSize: 13, fontWeight: 800 }}>
             <input type="checkbox" checked={!!critereForm.actif} onChange={(e) => updateCritereField("actif", e.target.checked)} />
             Critère actif
           </label>
-
           <button type="submit" disabled={savingCritere} style={{ ...S.buttonPrimary, opacity: savingCritere ? 0.55 : 1 }}>
             {savingCritere ? "Enregistrement..." : editingCritereId ? "Enregistrer les modifications" : "Créer le critère"}
           </button>
@@ -2729,12 +2689,7 @@ function CriteresTab({
       </form>
 
       <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-        <div style={{ ...S.cardStyle, background: S.inputBg, boxShadow: "none" }}>
-          <h2 style={{ margin: 0, fontSize: 18, fontWeight: 900, color: S.text }}>Critères existants</h2>
-          <p style={{ margin: "6px 0 0", fontSize: 13, lineHeight: 1.5, color: S.textSub }}>
-            Ces profils serviront ensuite à lancer la collecte automatique des annonces et à analyser les biens détectés.
-          </p>
-        </div>
+        <h2 style={{ margin: 0, fontSize: 16, fontWeight: 900, color: S.text }}>Critères existants</h2>
 
         {criteres.length === 0 ? (
           <div style={{ ...S.cardStyle, borderStyle: "dashed", boxShadow: "none", color: S.textSub }}>Aucun critère trouvé.</div>
@@ -2788,7 +2743,7 @@ function AnalyseTab({ T, newAnnonce, updateAnnonceField, preview, saving, onSubm
   const catStyle = getCategoryStyle(preview.categorie);
 
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "1.2fr 0.8fr", gap: 18 }}>
+    <div className="inv-src-2colimport">
       <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
       <form onSubmit={onSubmit} style={S.cardStyle}>
         <h2 style={{ margin: 0, fontSize: 18, fontWeight: 900, color: S.text }}>Ajouter une annonce manuellement</h2>
@@ -2845,17 +2800,27 @@ function AnalyseTab({ T, newAnnonce, updateAnnonceField, preview, saving, onSubm
 
       <div style={{ ...S.cardStyle, background: S.inputBg, boxShadow: "none" }}>
         <h3 style={{ margin: 0, fontSize: 18, fontWeight: 900, color: S.text }}>Aperçu analyse automatique</h3>
-        <div style={{ marginTop: 16, display: "flex", alignItems: "center", gap: 14 }}>
-          <div style={{ fontSize: 44, fontWeight: 950, color: S.text }}>{preview.score_opportunite}</div>
-          <div>
-            <div style={{ fontSize: 13, color: S.textSub }}>Score opportunité</div>
-            <div style={{ marginTop: 5 }}><Pill bg={catStyle.bg} color={catStyle.color}>Catégorie {preview.categorie}</Pill></div>
+        {noteDisponible(newAnnonce.prix, newAnnonce.surface_m2) ? (
+          <div style={{ marginTop: 16, display: "flex", alignItems: "center", gap: 14 }}>
+            <div style={{ fontSize: 44, fontWeight: 950, color: S.text }}>{preview.score_opportunite}</div>
+            <div>
+              <div style={{ fontSize: 13, color: S.textSub }}>Score opportunité</div>
+              <div style={{ marginTop: 5 }}><Pill bg={catStyle.bg} color={catStyle.color}>Catégorie {preview.categorie}</Pill></div>
+            </div>
           </div>
-        </div>
+        ) : (
+          <div data-note-en-attente="oui" style={{ marginTop: 16, border: `1px dashed ${S.border}`, borderRadius: 12, padding: "14px 12px", fontSize: 13, color: S.textSub, background: S.card }}>
+            {TEXTE_NOTE_EN_ATTENTE}
+          </div>
+        )}
 
-        <AnalysisBlock T={T} title="Mots-clés détectés" items={preview.mots_cles_detectes} empty="Aucun mot-clé détecté" />
-        <AnalysisBlock T={T} title="Points forts" items={preview.points_forts} />
-        <AnalysisBlock T={T} title="Points faibles" items={preview.points_faibles} />
+        {noteDisponible(newAnnonce.prix, newAnnonce.surface_m2) && (
+          <>
+            <AnalysisBlock T={T} title="Mots-clés détectés" items={preview.mots_cles_detectes} empty="Aucun mot-clé détecté" />
+            <AnalysisBlock T={T} title="Points forts" items={preview.points_forts} />
+            <AnalysisBlock T={T} title="Points faibles" items={preview.points_faibles} />
+          </>
+        )}
       </div>
     </div>
   );
@@ -2865,10 +2830,7 @@ function LogsTab({ T, logs }) {
   const S = getStyles(T);
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-      <div style={{ ...S.cardStyle, background: S.inputBg, boxShadow: "none" }}>
-        <h2 style={{ margin: 0, fontSize: 18, fontWeight: 900, color: S.text }}>Historique et logs</h2>
-        <p style={{ margin: "6px 0 0", fontSize: 13, color: S.textSub }}>Cette zone affiche les générations de recherches portails, les imports et les tentatives de collecte.</p>
-      </div>
+      <h2 style={{ margin: "6px 0 0", fontSize: 16, fontWeight: 900, color: S.text }}>Historique</h2>
       {logs.length === 0 ? (
         <div style={{ ...S.cardStyle, borderStyle: "dashed", boxShadow: "none", color: S.textSub }}>Aucun log pour le moment.</div>
       ) : (
