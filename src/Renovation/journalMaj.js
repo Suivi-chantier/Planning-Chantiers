@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-03",
     type: "amelioration",
+    titre: "Invest : une action précise par bien, et une décision en un geste",
+    pages: [{ id: "dashboard", label: "Invest" }],
+    quoi: "Sur le tableau de bord Invest, chaque bien affiche maintenant l'action qui correspond à son état (par exemple « Envoyer l'offre au vendeur », « Lancer l'analyse du bien » ou « Obtenir la réponse du client sur la proposition »), au lieu du même texte pour tous. Quand il n'y a rien à faire (bien abandonné, vendu), c'est écrit clairement. Le volet « Décider » devient « Qu'est-ce qui a été fait ? » : six gros boutons, et plus besoin de remplir cinq champs pour une décision simple.",
+    comment: "Invest → Tableau de bord → bouton « Traiter ». Choisissez Fait, Relancé j'attends, Reporter, Confié à quelqu'un, Bloqué ou Abandonner : la prochaine action, la personne et la date sont déjà remplies (vous pouvez les corriger), puis « Valider ». La note est facultative, sauf pour « Abandonner » où il faut dire pourquoi. Pour « Confié à quelqu'un », choisissez la personne. Tout le volet utilise la même police. Ce qui est enregistré ne change pas.",
+  },
+  {
+    date: "2026-12-03",
+    type: "amelioration",
     titre: "Invest : un tableau de bord plus clair, avec un bandeau « Bonjour » et seulement ce qui presse",
     pages: [{ id: "dashboard", label: "Invest" }],
     quoi: "Le tableau de bord Invest reprend le style de la Rénovation. Un bandeau vous dit bonjour et résume la journée en une phrase : dossiers à traiter dont ceux en retard, dossiers entre les mains d'une banque ou d'un notaire, dossiers Invest en cours. Quatre tuiles donnent l'essentiel : en retard, aujourd'hui, confié à l'équipe, traité aujourd'hui. Chaque client n'apparaît plus qu'une seule fois, et plus aucun texte n'est coupé. Les classements et les chiffres ne changent pas : ce sont les mêmes dossiers, simplement mieux rangés.",
