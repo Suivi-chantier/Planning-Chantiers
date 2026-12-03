@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-03",
     type: "amelioration",
+    titre: "Invest : un tableau de bord plus clair, avec un bandeau « Bonjour » et seulement ce qui presse",
+    pages: [{ id: "dashboard", label: "Invest" }],
+    quoi: "Le tableau de bord Invest reprend le style de la Rénovation. Un bandeau vous dit bonjour et résume la journée en une phrase : dossiers à traiter dont ceux en retard, dossiers entre les mains d'une banque ou d'un notaire, dossiers Invest en cours. Quatre tuiles donnent l'essentiel : en retard, aujourd'hui, confié à l'équipe, traité aujourd'hui. Chaque client n'apparaît plus qu'une seule fois, et plus aucun texte n'est coupé. Les classements et les chiffres ne changent pas : ce sont les mêmes dossiers, simplement mieux rangés.",
+    comment: "Invest → Tableau de bord. Le bloc « À traiter maintenant » montre deux niveaux : « En retard ou bloqué » (rouge) et « Prévu aujourd'hui » (orange) ; le reste de la semaine est replié. Chaque carte est colorée selon son type (client bleu, bien vert, prospect violet, équipe gris), indique la prochaine action et qui a la main (par exemple la banque). Le bouton « Traiter » ouvre le volet de décision habituel. « Tous / Mes dossiers » filtre la liste, et le bouton « Filtres » choisit le type. À droite : vos priorités du jour, où en sont les dossiers (qui a la main et avancement par étape) et la charge de chaque personne de l'équipe. Un chiffre impossible à calculer s'affiche « non disponible », jamais 0. Sur téléphone, les compteurs sont sur deux colonnes et les filtres rangés dans un seul bouton.",
+  },
+  {
+    date: "2026-12-03",
+    type: "amelioration",
     titre: "Invest : les champs de saisie ont la même police que le reste de l'appli",
     pages: [{ id: "dashboard", label: "Invest" }],
     quoi: "Dans la partie Invest, les montants et textes saisis dans les champs n'avaient plus l'aspect « machine à écrire » : ils s'écrivent maintenant avec la même police que partout ailleurs, plus agréable à lire.",

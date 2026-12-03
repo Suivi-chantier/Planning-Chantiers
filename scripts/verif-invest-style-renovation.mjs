@@ -52,8 +52,8 @@ ok("le tableau a un en-tête bleu nuit et un trait gauche coloré", () => {
   assert.match(jsx, /MARQUE\.marine800/);
   assert.match(jsx, /borderLeft: k === 0/);
 });
-ok("aucune page n'utilise encore le socle (aucun changement de page)", () => {
-  for (const f of ["Dashboard", "Prospection", "CRM", "Sourcing", "Biens"]) {
+ok("seul le tableau de bord utilise le socle pour l'instant (tâche 2) ; les autres pages pas encore", () => {
+  for (const f of ["Prospection", "CRM", "Sourcing", "Biens"]) {
     assert.ok(!lire(`src/Invest/${f}.jsx`).includes("styleRenovation"), `${f} ne doit pas encore l'importer`);
   }
 });
