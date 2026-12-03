@@ -19,7 +19,8 @@ import {
 } from "./_shared";
 import { creerNotificationInvest } from "./notifications";
 import { champsNouvelleTache } from "./dossiers/dossierVue";
-import { BandeOnglets, ListeATraiter, PrioritesCompact, SuiviDossiersCompact, levelColor, DASHBOARD_VUE_CSS } from "./DashboardVue";
+import { BandeauJournee, TuilesJournee, BlocATraiter, PrioritesCompact, AvancementDossiers, EquipeCharge, levelColor, DASHBOARD_VUE_CSS } from "./DashboardVue";
+import { niveauxUrgence, chiffresTuiles, phraseJournee, dossiersChezPartenaire, prenomDe } from "./dashboardPresentation.mjs";
 
 // ─────────────────────────────────────────────────────────────
 // TABLEAU DE BORD V9 — Pilotage par dossier consolidé
@@ -48,13 +49,6 @@ import {
 // via responsablesInvest(). Sert tant que l'annuaire n'est pas chargé, pour
 // qu'un sélecteur ne soit jamais vide.
 const V9_RESPONSABLES_FALLBACK = ["Matthieu", "Tom", "Benjamin", "Camille", "Autre"];
-const V9_ENTITY_FILTERS = [
-  { key:"all", label:"Tous", icon:LayoutDashboard },
-  { key:"prospect", label:"Prospects", icon:Phone },
-  { key:"client", label:"Clients", icon:Briefcase },
-  { key:"bien", label:"Biens", icon:Home },
-  { key:"team", label:"Équipe", icon:Users },
-];
 // Habillage des colonnes partagées : clés, libellés et explications viennent du
 // module, les icônes et couleurs restent une affaire d'écran.
 const V9_COLUMN_STYLE = {
@@ -119,7 +113,6 @@ function TableauBord({ profil, T=THEMES_INV.dark, onNavigate }) {
   const [error, setError] = useState("");
   const [filter, setFilter] = useState("all");
   const [activeView, setActiveView] = useState("pilotage");
-  const [onglet, setOnglet] = useState("decision");
   const [mesDossiers, setMesDossiers] = useState(false);
   const [planOuvert, setPlanOuvert] = useState(false);
   const [selected, setSelected] = useState(null);
@@ -216,7 +209,6 @@ function TableauBord({ profil, T=THEMES_INV.dark, onNavigate }) {
   const data = useMemo(() => consolidateData({ clients, crmProspects, biens, propositions, planning, actions,
     dossiersInvest, etapesInvest, utilisateurs:utilisateursInvest, jour:todayIso(), profil, pilote }),
     [clients, crmProspects, biens, propositions, planning, actions, dossiersInvest, etapesInvest, utilisateursInvest, profil, pilote]);
-  const nomsClients = useMemo(() => new Map(safeArr(clients).map(c => [c.id, `${c.prenom || ""} ${c.nom || ""}`.trim() || c.nom || "Client"])), [clients]);
   const doneItems = useMemo(() => safeArr(data.allDossiers).filter(d => isResolvedToday(routine, d)), [data.allDossiers, routine]);
   // Même répartition que celle du mail du matin, au même endroit du code.
   const byColumnTous = useMemo(
@@ -229,6 +221,19 @@ function TableauBord({ profil, T=THEMES_INV.dark, onNavigate }) {
     const miens = (l) => safeArr(l).filter(d => estUtilisateurCourant(d.responsable, profil));
     return { decision:miens(byColumnTous.decision), watch:miens(byColumnTous.watch), delegated:miens(byColumnTous.delegated), done:miens(byColumnTous.done) };
   }, [byColumnTous, mesDossiers, profil]);
+  // Présentation seulement : les mêmes dossiers, rangés en deux niveaux d'urgence (dashboardPresentation.mjs).
+  const jourPresent = todayIso();
+  const niveaux = useMemo(() => niveauxUrgence(byColumn, jourPresent), [byColumn, jourPresent]);
+  // Les tuiles et la phrase comptent TOUS les dossiers (filtres exclus) : le filtre ne change que la liste.
+  const colonnesTuiles = useMemo(() => repartirEnColonnes({ dossiers:data.allDossiers, routine, filtre:"all" }), [data.allDossiers, routine]);
+  const chiffres = useMemo(() => chiffresTuiles({ colonnes:colonnesTuiles, jour:jourPresent, donneesChargees:!loading && !error }), [colonnesTuiles, jourPresent, loading, error]);
+  const phrase = useMemo(() => phraseJournee({
+    aTraiter: chiffres.retard === null ? null : chiffres.retard + chiffres.aujourdhui,
+    enRetard: chiffres.retard,
+    partenaires: dossiersChezPartenaire(data.suiviInvest, data.avancementInconnu),
+    enCours: data.avancementInconnu ? null : safeArr(data.pilotages).length,
+  }), [chiffres, data]);
+  const dossiersOuverts = useMemo(() => safeArr(data.allDossiers).filter(d => !isResolvedToday(routine, d)), [data.allDossiers, routine]);
   const plan = useMemo(() => planFromRoutine(routine, data.allDossiers), [routine, data.allDossiers]);
   const currentDecision = decisionItem ? (routine.decisions?.[decisionKey(decisionItem)] || defaultDecision(decisionItem)) : null;
   const openDetail = item => setSelected(item);
@@ -329,19 +334,16 @@ function TableauBord({ profil, T=THEMES_INV.dark, onNavigate }) {
   const printPdf = () => printPlan(plan);
 
   const renderPilotage = () => <>
-    <BandeOnglets onglet={onglet} setOnglet={setOnglet} byColumn={byColumn} stats={data.stats} T={T} />
-    <div style={{ display:"flex", gap:8, flexWrap:"wrap", marginBottom:SPACING.md }}>
-      {V9_ENTITY_FILTERS.map(f => { const active = filter === f.key; return <button key={f.key} className={`inv-btn ${active ? "inv-btn-gold" : "inv-btn-out"} inv-btn-sm`} onClick={() => setFilter(f.key)}><Icon as={f.icon} size={12}/>{f.label}</button>; })}
-      <span style={{ width:1, height:22, background:T.border, alignSelf:"center" }}/>
-      <button className={`inv-btn ${mesDossiers ? "inv-btn-gold" : "inv-btn-out"} inv-btn-sm`} onClick={() => setMesDossiers(m => !m)}><Icon as={UserCheck} size={12}/>Mes dossiers</button>
-    </div>
+    <BandeauJournee prenom={prenomDe(profil)} phrase={phrase} />
+    <TuilesJournee T={T} chiffres={chiffres} />
     <div className="dbv-corps">
       <div>
-        <ListeATraiter key={onglet + filter} onglet={onglet} items={byColumn[onglet]} T={T} onOpen={openDetail} onDecide={openDecision}/>
+        <BlocATraiter T={T} niveaux={niveaux} mes={mesDossiers} setMes={setMesDossiers} filtreType={filter} setFiltreType={setFilter} onOpen={openDetail} onDecide={openDecision}/>
       </div>
-      <aside>
+      <aside className="dbv-droite">
         <PrioritesCompact routine={routine} setRoutine={setRoutine} responsables={responsables} T={T}/>
-        <SuiviDossiersCompact data={data} nomsClients={nomsClients} T={T} onOpenClient={(id) => onNavigate?.("crm", NAV.ficheClient(id))}/>
+        <AvancementDossiers data={data} T={T}/>
+        <EquipeCharge dossiers={dossiersOuverts} responsables={responsables} T={T}/>
       </aside>
     </div>
     <div style={{ marginTop:SPACING.lg }}>
@@ -371,11 +373,8 @@ function TableauBord({ profil, T=THEMES_INV.dark, onNavigate }) {
   const renderEquipe = () => <SectionCard title="Pilotage équipe à distance" icon={Users} subtitle="Actions déléguées et notifications collaborateurs" T={T}><div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(260px,1fr))", gap:SPACING.md }}>{(responsables || V9_RESPONSABLES_FALLBACK).map(r => { const list = data.allDossiers.filter(d => d.responsable === r && (d.category === "delegated" || d.type === "team")); return <div key={r} style={{ border:`1px solid ${T.border}`, background:T.input, borderRadius:RADIUS.lg, padding:SPACING.md }}><div style={{ display:"flex", justifyContent:"space-between", gap:8, marginBottom:8 }}><strong style={{ color:T.text }}>{r}</strong><AlertBadge level={list.some(x => x.level === "danger") ? "danger" : "info"} T={T}>{list.length}</AlertBadge></div>{list.slice(0,8).map(item => <button key={item.key} onClick={() => openDetail(item)} style={{ width:"100%", textAlign:"left", border:"none", background:"transparent", padding:"7px 0", borderTop:`1px solid ${T.border}`, cursor:"pointer", fontFamily:"inherit" }}><div style={{ color:T.text, fontWeight:800, fontSize:FONT.sm.size }}>{item.next_action || item.label}</div><div style={{ color:T.textMuted, fontSize:FONT.xs.size }}>{item.label} · {safeDate(item.due_date)}</div></button>)}</div> })}</div>{notifsParDestinataire.length > 0 && <div style={{ marginTop:SPACING.md, paddingTop:SPACING.sm, borderTop:`1px solid ${T.border}`, color:T.textMuted, fontSize:FONT.sm.size, display:"flex", gap:SPACING.md, flexWrap:"wrap" }}>{notifsParDestinataire.map(([qui, n]) => <span key={qui}><strong style={{ color:T.textSub }}>{qui}</strong> : {n} non lue{n > 1 ? "s" : ""}</span>)}</div>}</SectionCard>;
 
   return <div style={{ padding:`${SPACING.xl}px ${SPACING.xl + 4}px`, maxWidth:1500, margin:"0 auto" }}>
-    <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", gap:SPACING.md, flexWrap:"wrap", marginBottom:SPACING.lg }}>
-      <div>
-        <div style={{ fontSize:FONT.h2.size, fontWeight:900, color:T.text }}>Tableau de bord</div>
-        <div style={{ fontSize:FONT.sm.size + 1, color:T.textSub, marginTop:2 }}>{new Date().toLocaleDateString("fr-FR", { weekday:"long", day:"numeric", month:"long" })}{pilote ? ` · ${pilote}` : ""} — un dossier = une ligne, sans doublon.</div>
-      </div>
+    <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", gap:SPACING.md, flexWrap:"wrap", marginBottom:SPACING.md }}>
+      <div style={{ fontSize:FONT.sm.size + 1, color:T.textSub }}>{new Date().toLocaleDateString("fr-FR", { weekday:"long", day:"numeric", month:"long" })}</div>
       <div style={{ display:"flex", gap:8, flexWrap:"wrap", alignItems:"center" }}>
         {[["pilotage", LayoutGrid, "Pilotage"], ["metier", ListChecks, "Vue métier"], ["equipe", Users, "Équipe"]].map(([k, ic, lb]) => <button key={k} className={`inv-btn ${activeView === k ? "inv-btn-gold" : "inv-btn-out"} inv-btn-sm`} onClick={() => setActiveView(k)}><Icon as={ic} size={12}/>{lb}</button>)}
         <span style={{ width:1, height:22, background:T.border }}/>

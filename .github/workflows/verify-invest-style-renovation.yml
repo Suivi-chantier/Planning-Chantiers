@@ -5,6 +5,7 @@ on:
     paths:
       - 'src/Invest/styleRenovation.*'
       - 'src/Invest/_shared.jsx'
+      - 'src/Invest/DashboardVue.jsx'
       - 'src/Renovation/journalMaj.js'
       - 'scripts/verif-invest-style-renovation.mjs'
       - '.github/workflows/verify-invest-style-renovation.yml'
