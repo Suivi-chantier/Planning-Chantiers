@@ -96,7 +96,7 @@ ok("Prospection charge les fiches CRM, ouvre le CRM au clic et vérifie les doub
 });
 ok("le glisser-déposer et le changement de statut sont refusés pour une fiche CRM (écriture sur la mauvaise table)", () => {
   assert.equal((prosp.match(/prospect\._depuisCrm/g) || []).length, 2);
-  assert.match(prosp, /draggable=\{glisser && !p\._depuisCrm\}/);
+  assert.match(prosp, /if \(p\._depuisCrm\) \{ e\.preventDefault\(\)/);
 });
 ok("le formulaire du CRM Clients vérifie les doublons à la création seulement", () => {
   assert.match(crm, /if \(!isEdit\) \{[\s\S]{0,200}Jamais deux lignes/);

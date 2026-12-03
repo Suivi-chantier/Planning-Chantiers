@@ -1797,9 +1797,9 @@ function ProspectDragCard({ p, selected, onClick, onDragStart, onDragEnd, T, sho
   return (
     <button
       type="button"
-      draggable={glisser && !p._depuisCrm}
+      draggable={glisser}
       data-carte-prospect={statut.id}
-      onDragStart={(e) => onDragStart(e, p)}
+      onDragStart={(e) => { if (p._depuisCrm) { e.preventDefault(); return; } onDragStart(e, p); }}
       onDragEnd={onDragEnd}
       onClick={onClick}
       title={showStatus ? "Glisser-déposer dans la colonne d'un conseiller pour lui attribuer ce prospect" : "Glisser-déposer dans une autre colonne pour changer le statut"}
