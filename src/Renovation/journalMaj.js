@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-03",
     type: "amelioration",
+    titre: "Invest : un prospect peut être saisi dans Prospection ou dans le CRM Clients, sans doublon",
+    pages: [{ id: "prospection", label: "Prospection" }, { id: "crm", label: "CRM Clients" }],
+    quoi: "Un prospect créé comme fiche client « Prospect » dans le CRM Clients apparaît maintenant aussi dans Prospection (colonne Nouveau, liste), et un prospect saisi dans Prospection reste consultable depuis le CRM. Une personne n'existe jamais en double : à la création, l'application vérifie l'e-mail, le téléphone et le nom + prénom, et propose d'ouvrir la fiche existante. Le tableau de bord compte chaque personne une seule fois.",
+    comment: "Dans Prospection, une carte « Fiche CRM Clients » s'ouvre dans le CRM (son statut se change là-bas). Dans le CRM, le bloc « Prospects de la page Prospection » se déplie en haut de la Synthèse. À la création d'un prospect, d'un client ou lors d'un import, un message dit qui existe déjà et où : même e-mail ou téléphone, la création est refusée ; même nom seulement, on peut créer quand même (homonyme). Aucune donnée existante n'est modifiée.",
+  },
+  {
+    date: "2026-12-03",
+    type: "amelioration",
     titre: "Invest : Prospection, une phrase qui explique pourquoi un prospect est chaud, tiède ou froid",
     pages: [{ id: "prospection", label: "Prospection" }],
     quoi: "Chaque prospect affiche maintenant en une ligne pourquoi il est chaud, tiède ou froid (par exemple « Chaud : RDV pris, budget renseigné »). On comprend ainsi qu'un RDV pris pèse davantage dans le score qu'une proposition envoyée. Le score sur 100 et la température ne changent pas.",

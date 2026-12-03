@@ -13,7 +13,8 @@ import {
   statutPourCompteur, troisiemeRelance, compteurRelance,
 } from "./prospectionRelances.mjs";
 import { expliquerScore } from "./prospectionScoreExplication.mjs";
-import { THEMES_INV, SU, WA, DA, fmtDashboardEur, readNavTarget, useAnnuaireInvest } from "./_shared";
+import { THEMES_INV, SU, WA, DA, fmtDashboardEur, readNavTarget, useAnnuaireInvest, NAV } from "./_shared";
+import { fichesCrmEnProspects, chercherDoublon, messageDoublon } from "./prospectsUnifies.mjs";
 import CarteOpportunitesCrm from "./opportunites/CarteOpportunitesCrm";
 import { rattacherInteretsAuClient } from "./opportunites/carteCrmSupabase";
 import { messageRattachement } from "./opportunites/carteCrm";
@@ -1798,7 +1799,7 @@ function ProspectDragCard({ p, selected, onClick, onDragStart, onDragEnd, T, sho
       type="button"
       draggable={glisser}
       data-carte-prospect={statut.id}
-      onDragStart={(e) => onDragStart(e, p)}
+      onDragStart={(e) => { if (p._depuisCrm) { e.preventDefault(); return; } onDragStart(e, p); }}
       onDragEnd={onDragEnd}
       onClick={onClick}
       title={showStatus ? "Glisser-déposer dans la colonne d'un conseiller pour lui attribuer ce prospect" : "Glisser-déposer dans une autre colonne pour changer le statut"}
@@ -1834,6 +1835,7 @@ function ProspectDragCard({ p, selected, onClick, onDragStart, onDragEnd, T, sho
         </span>
         {showStatus && <Badge color={statut.color} T={T}>{libelleStatut(p.statut, statut.label)}</Badge>}
         {!showStatus && estEnRelance(p.statut) && <Badge color={statut.color} T={T}>{libelleCompteur(p.statut)}</Badge>}
+        {p._depuisCrm && <Badge color="#2563eb" T={T}>Fiche CRM Clients</Badge>}
       </div>
 
       <div style={{ color: late ? DA : T.textSub, fontSize: 11, marginTop: 6, display: "flex", alignItems: "flex-start", gap: 4, minWidth: 0 }}>
@@ -3092,7 +3094,7 @@ function ActionRow({ action, T }) {
   );
 }
 
-export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter = null, peutOpportunites = false }) {
+export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter = null, peutOpportunites = false, onNavigate = null }) {
   const [prospects, setProspects] = useState([]);
   const [selected, setSelected] = useState(null);
   const [isCreating, setIsCreating] = useState(false);
@@ -3165,11 +3167,42 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
       setError(err.message || "Erreur de chargement");
       setProspects([]);
     } else {
-      setProspects(data || []);
+      // Les fiches « Prospect » du CRM Clients apparaissent aussi ici (en lecture,
+      // sans copie) ; une personne déjà présente dans la table n'est pas doublée.
+      const { data: clients, error: errClients } = await supabase
+        .from("invest_clients")
+        .select("id,nom,prenom,email,telephone,statut,conseiller,source,budget,prochaine_action,date_prochaine_action,created_at,strategie_data");
+      if (errClients) {
+        setError(`Les fiches « Prospect » du CRM Clients n'ont pas pu être chargées (${errClients.message}) : elles ne sont pas affichées ici.`);
+        setProspects(data || []);
+      } else {
+        setProspects([...(data || []), ...fichesCrmEnProspects({ prospects: data || [], clients: clients || [] })]);
+      }
     }
 
     setLoading(false);
   }, []);
+
+  // Personnes déjà connues (prospects + fiches clients), relues à chaque saisie :
+  // un collègue a pu créer la même personne il y a une minute.
+  const lireConnus = async () => {
+    const [rp, rc] = await Promise.all([
+      supabase.from("invest_prospects").select("id,nom,prenom,email,telephone,statut,converted_client_id,is_deleted").eq("is_deleted", false),
+      supabase.from("invest_clients").select("id,nom,prenom,email,telephone,statut"),
+    ]);
+    if (rp.error || rc.error) return { erreur: (rp.error || rc.error).message, prospects: [], clients: [] };
+    return { erreur: null, prospects: rp.data || [], clients: rc.data || [] };
+  };
+
+  const ouvrirExistant = (doublon) => {
+    if (doublon.type === "client") {
+      if (onNavigate) onNavigate("crm", NAV.ficheClient(doublon.id));
+      else setMsg("Cette personne a une fiche dans le CRM Clients : ouvre le CRM pour la consulter.");
+      return;
+    }
+    const p = prospects.find((x) => String(x.id) === String(doublon.id));
+    if (p) selectProspect(p);
+  };
 
   const loadActions = useCallback(async (id) => {
     if (!id) {
@@ -3521,6 +3554,7 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
     setDragOverKey(null);
     const prospect = prospects.find((p) => p.id === prospectId);
     if (!prospect || conseillerKey(prospect.responsable) === col.key) return;
+    if (prospect._depuisCrm) { setMsg("Cette personne est une fiche du CRM Clients : son conseiller se change dans le CRM."); return; }
     setError("");
     setProspects((prev) => prev.map((p) => (p.id === prospectId ? { ...p, responsable: col.label } : p)));
     const { error: err } = await supabase
@@ -3544,6 +3578,12 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
   };
 
   const selectProspect = (p) => {
+    if (p?._depuisCrm) {
+      // Fiche saisie dans le CRM Clients : elle se consulte et se modifie là-bas.
+      if (onNavigate) onNavigate("crm", NAV.ficheClient(p._clientId));
+      else setMsg("Cette personne est une fiche du CRM Clients : ouvre le CRM pour la consulter.");
+      return;
+    }
     setIsCreating(false);
     setSelected(p);
     const fresh = prospectToForm(p);
@@ -3633,9 +3673,26 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
       return payload;
     });
 
+    // Doublons : les personnes déjà connues (ou répétées dans la liste) sont écartées.
+    const connus = await lireConnus();
+    if (connus.erreur) {
+      setError(`Impossible de vérifier les doublons (${connus.erreur}) : rien n'a été importé.`);
+      return [];
+    }
+    const gardes = [];
+    let ecartes = 0;
+    for (const pl of payloads) {
+      if (chercherDoublon(pl, { prospects: [...connus.prospects, ...gardes], clients: connus.clients })) { ecartes += 1; continue; }
+      gardes.push(pl);
+    }
+    if (!gardes.length) {
+      setError(`Import annulé : les ${ecartes} personne(s) existent déjà (CRM Clients ou Prospection).`);
+      return [];
+    }
+
     const { data, error: err } = await supabase
       .from("invest_prospects")
-      .insert(payloads)
+      .insert(gardes)
       .select("*");
 
     if (err) {
@@ -3671,7 +3728,7 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
       );
     }
 
-    setMsg(data?.length > 1 ? `${data.length} prospects importés.` : "Prospect importé.");
+    setMsg((data?.length > 1 ? `${data.length} prospects importés.` : "Prospect importé.") + (ecartes ? ` ${ecartes} déjà connu(s), non importé(s).` : ""));
     setTimeout(() => setMsg(""), 2600);
 
     return data || [];
@@ -3746,6 +3803,31 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
       setError("Renseigne au minimum un prénom, un nom ou une société.");
       setSaving(false);
       return;
+    }
+
+    if (isNew) {
+      // Jamais deux lignes pour la même personne : e-mail, téléphone ou nom + prénom.
+      const connus = await lireConnus();
+      if (connus.erreur) {
+        setError(`Impossible de vérifier les doublons (${connus.erreur}) : rien n'a été créé.`);
+        setSaving(false);
+        return;
+      }
+      const doublon = chercherDoublon(payload, connus);
+      if (doublon) {
+        const phrase = messageDoublon(doublon);
+        setSaving(false);
+        if (doublon.fort) {
+          if (window.confirm(`${phrase}\n\nOn ne crée pas de doublon. Ouvrir la fiche existante ?`)) ouvrirExistant(doublon);
+          else setError(`${phrase} Rien n'a été créé.`);
+          return;
+        }
+        if (window.confirm(`${phrase}\n\nOK : ouvrir la fiche existante.\nAnnuler : créer quand même (si c'est un homonyme).`)) {
+          ouvrirExistant(doublon);
+          return;
+        }
+        setSaving(true);
+      }
     }
 
     let res;
@@ -3871,6 +3953,7 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
   const updateProspectStatus = async (prospectId, newStatus) => {
     const prospect = prospects.find((p) => p.id === prospectId);
     if (!prospect) return;
+    if (prospect._depuisCrm) { setMsg("Cette personne est une fiche du CRM Clients : son statut se change dans le CRM."); return; }
     newStatus = statutCible(prospect.statut, newStatus);
     if (prospect.statut === newStatus) return;
 

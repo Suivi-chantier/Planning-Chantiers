@@ -9,6 +9,7 @@ import { ETAPES_PARCOURS, CLES_ETAPES, etapePourNouvelleTache } from "./dossiers
 import { A_CLASSER, champsNouvelleTache } from "./dossiers/dossierVue";
 import FicheDossier from "./dossiers/FicheDossier";
 import CrmV2 from "./crm/CrmV2";
+import { chercherDoublon, messageDoublon } from "./prospectsUnifies.mjs";
 import { indexerPilotage, projeterClient, resumePilotage } from "./dossiers/pilotage";
 import { OngletAcces } from "../Renovation/Admin";
 import {
@@ -23,7 +24,7 @@ import {
 
 import {
   INVEST_ACC, LOT_TYPES, NIVEAUX, GESTION_PRICES, DEFAULT_LOTS, BUDGET_SECTIONS, COMP_FISCA, pmt, fmt, fmtPct, fmtMois, actLots, initBudgetState, openFicheClientInvestisseurPDF, THEMES_INV, SU, WA, DA, IN, getCSS, CSS, NumInput, ETAPES_CLIENT, TYPES_PLANNING_INVEST, isoDate, getWeekRange, isActionLateOrThisWeek, normTxt, compareValues, SortableHeader, KPICard, DASH_STAGE_COLORS, fmtDashboardEur, fmtDashboardPct, safeDate, daysBetween, isFilledDash, getClientName, getBienLabel, getBienScore, isBienFicheComplete, hasSimulateurBien, isGeolocBien, CLIENT_STRATEGIES_INVEST, CLIENT_TRAVAUX_ACCEPTES, CLIENT_URGENCE_INVEST, CLIENT_FISCALITES_INVEST, OFFRE_STATUTS_INVEST, CLIENT_DOCUMENT_CHECKLIST, BIEN_DOCUMENT_CHECKLIST, emptyClientStrategy, clientStrategy, checklistPct, getNumberLoose, bienTotalCost, bienLotsCount, computeAutoBienScore, computeClientBienMatch, DashboardPanel, DashboardAlertList, FILE_ICONS, DOCUMENT_CATEGORIES_BIEN, GOOGLE_DRIVE_API_KEY, GOOGLE_DRIVE_CLIENT_ID, GOOGLE_DRIVE_APP_ID, GOOGLE_DRIVE_SCOPE, GOOGLE_DRIVE_LINKS_TABLE, getGoogleDriveConfig, GOOGLE_DRIVE_SCRIPT_PROMISES, loadExternalScriptOnce, GOOGLE_DRIVE_FOLDER_MIME, GOOGLE_DRIVE_SHORTCUT_MIME, isGoogleDriveFolderMime, isGoogleDriveShortcutMime, getDriveEffectiveId, getDriveEffectiveMimeType, isGoogleDriveFolderItem, isGoogleDriveShortcutItem, getDriveUrlForDoc, normalizeDriveDoc, getFileIcon, fmtSize, GoogleDriveLinksSection, DocumentsSection, MISSION_COLLABORATEURS, HONORAIRE_BASE_CONTRAT_HT, HONORAIRE_CONSEIL_MOYEN_HT, STATUTS_PROP, CompletionBar,
-  readNavTarget, useAnnuaireInvest, emailPourResponsable, responsablesInvest
+  readNavTarget, useAnnuaireInvest, emailPourResponsable, responsablesInvest, NAV
 } from "./_shared";
 import { creerNotificationInvest } from "./notifications";
 import { decrireRelance, analyserRelance } from "./relances.mjs";
@@ -460,7 +461,7 @@ function computeCRMClientTimeline(client = {}, missionActions = [], propositions
 const CLE_VUE_CRM = "invest-crm-vue";
 function lireVueCrm() { try { return window.localStorage.getItem(CLE_VUE_CRM) === "ancienne"; } catch { return false; } }
 function CRM(props) {
-  const { profil, T=THEMES_INV.dark, initialFilter, onOpenStructuration, onOpenBien, peutOpportunites = false } = props;
+  const { profil, T=THEMES_INV.dark, initialFilter, onOpenStructuration, onOpenBien, peutOpportunites = false, onNavigate = null } = props;
   const [ancienne, setAncienne] = useState(lireVueCrm);
   const choisir = (v) => {
     setAncienne(v);
@@ -484,7 +485,9 @@ function CRM(props) {
   }
   return (
     <CrmV2 profil={profil} T={T} initialFilter={initialFilter} onOpenStructuration={onOpenStructuration} onOpenBien={onOpenBien} peutOpportunites={peutOpportunites} onAncienneVue={() => choisir(true)}
-      renderNouveauClient={({ onFerme, onCree }) => <FormulaireClient profil={profil} T={T} onSave={onCree} onClose={onFerme} />}
+      onOuvrirProspect={onNavigate ? (id) => onNavigate("prospection", NAV.ficheProspect(id)) : null}
+      renderNouveauClient={({ onFerme, onCree, onOuvrirClient }) => <FormulaireClient profil={profil} T={T} onSave={onCree} onClose={onFerme}
+        onOuvrirExistant={(d) => { if (d.type === "client") onOuvrirClient?.(d.id); else if (onNavigate) onNavigate("prospection", NAV.ficheProspect(d.id)); }} />}
       renderModifierClient={({ client, onFerme, onSauve }) => <FormulaireClient client={client} profil={profil} T={T} onSave={onSauve} onClose={onFerme} />} />
   );
 }
@@ -1630,7 +1633,7 @@ function CRMAncien({ profil, T=THEMES_INV.dark, onOpenStructuration, onOpenBien,
   );
 }
 
-function FormulaireClient({ client, profil, onSave, onClose, T=THEMES_INV.dark }) {
+function FormulaireClient({ client, profil, onSave, onClose, onOuvrirExistant = null, T=THEMES_INV.dark }) {
   const isEdit = !!client;
   const draftKey = "invest-client-" + (client?.id || "new");
   // Valeurs telles que chargées : le brouillon localStorage n'est sauvegardé
@@ -1657,6 +1660,30 @@ function FormulaireClient({ client, profil, onSave, onClose, T=THEMES_INV.dark }
   const sauvegarder = async () => {
     if (!form.nom.trim()) return;
     setSaving(true);
+    if (!isEdit) {
+      // Jamais deux lignes pour la même personne (fiche client ou prospect de Prospection).
+      const [rp, rc] = await Promise.all([
+        supabase.from("invest_prospects").select("id,nom,prenom,email,telephone,statut,converted_client_id,is_deleted").eq("is_deleted", false),
+        supabase.from("invest_clients").select("id,nom,prenom,email,telephone,statut"),
+      ]);
+      if (rp.error || rc.error) {
+        alert("Impossible de vérifier les doublons (" + (rp.error || rc.error).message + ") : rien n'a été créé.");
+        setSaving(false);
+        return;
+      }
+      const doublon = chercherDoublon(form, { prospects: rp.data || [], clients: rc.data || [] });
+      if (doublon) {
+        const phrase = messageDoublon(doublon);
+        const ou = doublon.type === "client" ? "la fiche client" : "la fiche dans Prospection";
+        if (doublon.fort) {
+          setSaving(false);
+          if (onOuvrirExistant && window.confirm(phrase + "\n\nOn ne crée pas de doublon. Ouvrir " + ou + " ?")) onOuvrirExistant(doublon);
+          else if (!onOuvrirExistant) alert(phrase + "\n\nOn ne crée pas de doublon : ouvre l'existant depuis la liste.");
+          return;
+        }
+        if (onOuvrirExistant && window.confirm(phrase + "\n\nOK : ouvrir " + ou + ".\nAnnuler : créer quand même (si c'est un homonyme).")) { setSaving(false); onOuvrirExistant(doublon); return; }
+      }
+    }
     // Seuls les champs existants dans la table sont envoyés
     const payload = {
       nom:                   form.nom.trim(),

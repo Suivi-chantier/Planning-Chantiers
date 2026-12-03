@@ -29,6 +29,7 @@
 
 import { estUtilisateurCourant } from "./annuaire.mjs";
 import { actionPourBien } from "./actionBien.mjs";
+import { retirerPersonnesDejaComptees } from "./prospectsUnifies.mjs";
 // Tranche 2b : l'avancement d'un client vient de son Dossier Invest.
 import { indexerPilotage, alertesPilotage, actionDuJour, resumePilotage, syntheseDossiers } from "./dossiers/pilotage.mjs";
 
@@ -466,8 +467,13 @@ export function consolidateData({ clients = [], crmProspects = [], biens = [], p
   const avancementInconnu = !Array.isArray(dossiersInvest) || !Array.isArray(etapesInvest);
   const pilotages = avancementInconnu ? new Map()
     : indexerPilotage({ dossiers: dossiersInvest, etapes: etapesInvest, taches: safeArr(actions), utilisateurs: safeArr(utilisateurs), aujourdhui: jour });
-  const prospects = uniqueRows([...safeArr(clients).filter(c => !pilotages.has(c.id) && isActiveProspectRecord(c)), ...safeArr(crmProspects).filter(isActiveProspectRecord)]);
   const clientsMetier = safeArr(clients).filter(c => isClientRecord(c, pilotages.has(c.id)));
+  // Une personne = un prospect : une fiche « Prospect » du CRM Clients et une ligne de Prospection
+  // (ou un client déjà en cours) pour la même personne ne comptent qu'une fois.
+  const prospects = retirerPersonnesDejaComptees(
+    uniqueRows([...safeArr(clients).filter(c => !pilotages.has(c.id) && isActiveProspectRecord(c)), ...safeArr(crmProspects).filter(isActiveProspectRecord)]),
+    clientsMetier,
+  );
   const biensActifs = safeArr(biens).filter(isActiveBien);
   const prospectDossiers = prospects.map(c => buildProspectDossier(c, pilote));
   const clientDossiers = clientsMetier.map(c => buildClientDossier(c, actions, pilote, pilotages.get(c.id) || null, { avancementInconnu }));

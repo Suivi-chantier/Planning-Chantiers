@@ -776,8 +776,8 @@ export default function PageInvest({ profil, onRetourPortail, onLogout }) {
           return (
           <div key={o.id} style={{ display: actif ? "block" : "none" }}>
         {p === "dashboard"  && (canSee("dashboard")  ? <TableauBord profil={profil} T={T} onNavigate={naviguer} />                                      : <AccesRefuseInvest T={T} page="dashboard"/>)}
-        {p === "prospection" && (canSee("prospection") ? <Prospection profil={profil} T={T} initialFilter={actif ? prospectionInitialFilter : null} peutOpportunites={canSee("opportunites")} /> : <AccesRefuseInvest T={T} page="prospection"/>)}
-        {p === "crm"        && (canSee("crm")        ? <CRM profil={profil} T={T} initialFilter={actif ? crmInitialFilter : null} onOpenStructuration={ouvrirStructurationDepuisClient} onOpenBien={ouvrirBienDepuisClient} peutOpportunites={canSee("opportunites")} />        : <AccesRefuseInvest T={T} page="crm"/>)}
+        {p === "prospection" && (canSee("prospection") ? <Prospection profil={profil} T={T} initialFilter={actif ? prospectionInitialFilter : null} peutOpportunites={canSee("opportunites")} onNavigate={naviguer} /> : <AccesRefuseInvest T={T} page="prospection"/>)}
+        {p === "crm"        && (canSee("crm")        ? <CRM profil={profil} T={T} onNavigate={naviguer} initialFilter={actif ? crmInitialFilter : null} onOpenStructuration={ouvrirStructurationDepuisClient} onOpenBien={ouvrirBienDepuisClient} peutOpportunites={canSee("opportunites")} />        : <AccesRefuseInvest T={T} page="crm"/>)}
         {p === "sourcing"   && (canSee("sourcing")   ? <Sourcing profil={profil} T={T} /> : <AccesRefuseInvest T={T} page="sourcing"/>)}
         {p === "biens"      && (canSee("biens")      ? <StockBiens profil={profil} T={T} initialFilter={actif ? biensInitialFilter : null} peutOpportunites={canSee("opportunites")} onNavigate={naviguer} />                                          : <AccesRefuseInvest T={T} page="biens"/>)}
         {p === "opportunites" && (canSee("opportunites") ? <Opportunites T={T} profil={profil} onNavigate={canSee("biens") ? naviguer : null} /> : <AccesRefuseInvest T={T} page="opportunites"/>)}
