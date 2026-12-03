@@ -17,7 +17,7 @@ const OMBRE_CARTE = "0 1px 3px rgba(0,0,0,0.18)";
  * `valeur` absente / vide / non numérique -> « non disponible » (jamais 0).
  * `ton` : rouge, orange, bleu, vert, violet, gris.
  */
-export function TuileChiffre({ T, libelle, valeur, ton = "bleu", icone, sous, onClick }) {
+export function TuileChiffre({ T, libelle, valeur, ton = "bleu", icone, sous, explication, onClick }) {
   const c = couleurDuTon(ton);
   const indisponible = estNonDisponible(valeur);
   return (
@@ -54,6 +54,11 @@ export function TuileChiffre({ T, libelle, valeur, ton = "bleu", icone, sous, on
           <div style={{ fontSize: 24, fontWeight: 800, color: T.text, lineHeight: 1.1, letterSpacing: -0.4 }}>
             {valeur}
             {sous && <span style={{ fontSize: 13, color: T.textMuted, fontWeight: 600, marginLeft: 5 }}>{sous}</span>}
+          </div>
+        )}
+        {explication && (
+          <div data-tuile-explication="oui" style={{ fontSize: FONT.xs.size, color: T.textMuted, marginTop: 5, lineHeight: 1.35, fontWeight: 500 }}>
+            {explication}
           </div>
         )}
       </div>

@@ -1,0 +1,26 @@
+name: Verify Invest prospection présentation
+
+on:
+  pull_request:
+    paths:
+      - 'src/Invest/prospectionPresentation.mjs'
+      - 'src/Invest/Prospection.jsx'
+      - 'src/Invest/styleRenovation.*'
+      - 'src/Invest/_shared.jsx'
+      - 'src/Renovation/journalMaj.js'
+      - 'scripts/verif-invest-prospection-presentation.mjs'
+      - '.github/workflows/verify-invest-prospection-presentation.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prospection Invest (tuiles expliquées, barre unique, pipeline lisible, téléphone, non disponible)
+        run: node scripts/verif-invest-prospection-presentation.mjs
