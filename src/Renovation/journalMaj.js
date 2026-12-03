@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-03",
     type: "amelioration",
+    titre: "Invest : la page Prospection prend le style Rénovation",
+    pages: [{ id: "prospection", label: "Prospection" }],
+    quoi: "La page Prospection est plus lisible, au bureau comme sur téléphone. Quatre tuiles (Prospects actifs, En relance, À traiter, CA potentiel) expliquent en une phrase comment elles sont comptées, et un chiffre impossible à calculer affiche « non disponible » au lieu de 0. Une seule barre d'outils regroupe les cinq vues, la recherche, le conseiller et les filtres rapides. Le texte d'aide sur les formats d'import n'apparaît plus en permanence : il s'affiche quand on clique sur Importer ou Coller une liste.",
+    comment: "Dans le pipeline, chaque colonne est un bloc avec son titre, son icône et son compteur ; les cartes prennent la couleur de leur étape, le conseiller apparaît en étiquette colorée, avec la prochaine relance, le retard éventuel et la température sur 100. Les colonnes sont plus étroites : Proposition et Signé se voient sans faire défiler sur un ordinateur. Dans le Planning, les noms ne sont plus coupés et tous les prospects en retard sont listés. Sur téléphone, les boutons du haut ne débordent plus et les colonnes se font défiler au doigt. Aucune règle de calcul, aucun score et aucune donnée ne changent.",
+  },
+  {
+    date: "2026-12-03",
+    type: "amelioration",
     titre: "Invest : une action précise par bien, et une décision en un geste",
     pages: [{ id: "dashboard", label: "Invest" }],
     quoi: "Sur le tableau de bord Invest, chaque bien affiche maintenant l'action qui correspond à son état (par exemple « Envoyer l'offre au vendeur », « Lancer l'analyse du bien » ou « Obtenir la réponse du client sur la proposition »), au lieu du même texte pour tous. Quand il n'y a rien à faire (bien abandonné, vendu), c'est écrit clairement. Le volet « Décider » devient « Qu'est-ce qui a été fait ? » : six gros boutons, et plus besoin de remplir cinq champs pour une décision simple.",
