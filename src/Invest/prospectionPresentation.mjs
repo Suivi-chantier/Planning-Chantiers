@@ -8,7 +8,7 @@ import { TONS, estNonDisponible } from "./styleRenovation.mjs";
 /** Explication courte de chaque tuile (même texte à l'écran et dans les contrôles). */
 export const EXPLICATIONS_TUILES = Object.freeze({
   actifs: "Prospects ni signés, ni perdus. L'onglet Analyse compte aussi les signés et les perdus : son total est donc plus grand.",
-  relance: "Prospects dont l'étape est Relance, Relance 1 ou Relance 2.",
+  relance: "Prospects dont l'étape est À relancer (1re, 2e ou 3e relance).",
   atraiter: "Prospects actifs dont la prochaine action est prévue aujourd'hui ou déjà en retard.",
   ca: "Somme du CA potentiel saisi sur les fiches (à défaut, des honoraires estimés), tous prospects confondus.",
 });

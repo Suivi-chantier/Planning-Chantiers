@@ -41,11 +41,11 @@ ok("jours de retard : en retard compté, aujourd'hui / futur / absent = 0", () =
 });
 
 ok("pipeline : colonnes adaptatives, « Perdu » plus étroite et en dernier ; Signé tient sur un écran de 1366 px (menu et marges déduits)", () => {
-  const ids = ["nouveau", "contact", "relance", "relance_1", "relance_2", "rdv", "proposition", "signe", "perdu"];
+  const ids = ["nouveau", "contact", "relance", "rdv", "proposition", "signe", "perdu"];
   const cols = P.colonnesPipeline(ids).split(" minmax").length;
-  assert.equal(cols, 9);
+  assert.equal(cols, 7);
   assert.match(P.colonnesPipeline(ids), /minmax\(96px, \.6fr\)$/);
-  const minJusquaSigne = 8 * 124 + 7 * 8; // 8 colonnes + 7 écarts
+  const minJusquaSigne = 6 * 124 + 5 * 8; // 6 colonnes + 5 écarts
   assert.ok(minJusquaSigne <= 1366 - 2 * 18 - 220, `trop large : ${minJusquaSigne}`);
 });
 
@@ -72,7 +72,7 @@ ok("pipeline : colonnes en blocs (titre en capitales, icône, compteur), cartes 
   assert.match(jsx, /data-etiquette-conseiller/);
   assert.match(jsx, /\$\{statut\.color\}16/);
   assert.match(jsx, /\{temp\.label\} · \{temp\.score\}\/100/);
-  for (const id of ["relance", "relance_1", "relance_2"]) assert.ok(jsx.includes(`id: "${id}"`), `étape ${id} conservée (tâche 5)`);
+  assert.ok(jsx.includes(`id: "relance", label: "À relancer"`), "étape unique À relancer (tâche 5)");
   assert.ok(!/minHeight: 520/.test(jsx), "plus de grand cadre vide");
 });
 

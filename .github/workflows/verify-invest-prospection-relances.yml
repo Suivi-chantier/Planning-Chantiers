@@ -1,0 +1,24 @@
+name: Verify Invest prospection relances
+
+on:
+  pull_request:
+    paths:
+      - 'src/Invest/prospectionRelances.mjs'
+      - 'src/Invest/Prospection.jsx'
+      - 'src/Renovation/journalMaj.js'
+      - 'scripts/verif-invest-prospection-relances.mjs'
+      - '.github/workflows/verify-invest-prospection-relances.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prospection Invest (étape À relancer, compteur, score et alerte équivalents)
+        run: node scripts/verif-invest-prospection-relances.mjs
