@@ -19,6 +19,7 @@ import { lignesAvancement, syntheseClients, SEUIL_INACTIVITE_DEFAUT } from "./av
 import CrmSynthese from "./CrmSynthese";
 import CrmAvancement from "./CrmAvancement";
 import CrmEtapePanneau from "./CrmEtapePanneau";
+import CrmProspectsProspection from "./CrmProspectsProspection";
 import { estUtilisateurCourant } from "../annuaire.mjs";
 import { Onglets, Discret, Vide, dateFr, aujourdhuiIso, ROUGE, ORANGE, GRIS } from "./ui";
 
@@ -38,7 +39,7 @@ const Alerte = ({ ton, children, titre }) => (
   <span title={titre} style={{ fontSize: 11.5, fontWeight: 800, color: TON[ton], background: `${TON[ton]}14`, borderRadius: 6, padding: "2px 7px", whiteSpace: "nowrap" }}>{children}</span>
 );
 
-export default function CrmV2({ profil, T, initialFilter, onAncienneVue, onOpenStructuration, onOpenBien, renderNouveauClient, renderModifierClient, peutOpportunites = false }) {
+export default function CrmV2({ profil, T, initialFilter, onAncienneVue, onOuvrirProspect = null, onOpenStructuration, onOpenBien, renderNouveauClient, renderModifierClient, peutOpportunites = false }) {
   const [donnees, setDonnees] = useState(null);
   const [erreurs, setErreurs] = useState({});
   const [chargement, setChargement] = useState(true);
@@ -110,6 +111,7 @@ export default function CrmV2({ profil, T, initialFilter, onAncienneVue, onOpenS
 
       {!donnees ? <Discret T={T}>Chargement du portefeuille…</Discret> : (
         <>
+          {vue === "synthese" && <CrmProspectsProspection T={T} clients={donnees.clients} onOuvrir={onOuvrirProspect} />}
           {vue === "synthese" && <CrmSynthese T={T} lignes={synthese} erreur={erreurs.clients} estMoi={estMoi} aujourdhui={aujourdhui} seuil={seuil} setSeuil={setSeuil} onClient={ouvrirClient} />}
           {vue === "avancement" && <CrmAvancement T={T} donnees={donnees} aujourdhui={aujourdhui} seuil={seuil} estMoi={estMoi} erreur={erreurs.pilotage || erreurs.actions}
             onClient={ouvrirMission} onCellule={(ligne, cellule) => setEtapeOuverte({ ligne, cellule })} />}
@@ -120,7 +122,7 @@ export default function CrmV2({ profil, T, initialFilter, onAncienneVue, onOpenS
         <CrmEtapePanneau T={T} ligne={etapeOuverte.ligne} cellule={etapeOuverte.cellule} utilisateurs={donnees.utilisateurs} taches={donnees.taches} profil={profil}
           onFermer={() => setEtapeOuverte(null)} onChange={(texte) => { setMessage(texte); charger(); }} />
       )}
-      {nouveauClient && renderNouveauClient({ onFerme: () => setNouveauClient(false), onCree: () => { setNouveauClient(false); charger(); } })}
+      {nouveauClient && renderNouveauClient({ onFerme: () => setNouveauClient(false), onCree: () => { setNouveauClient(false); charger(); }, onOuvrirClient: (id) => { setNouveauClient(false); ouvrirClient(id); } })}
     </>
   );
 }
