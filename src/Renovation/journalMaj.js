@@ -23,14 +23,14 @@ export const TYPES_MAJ = {
 
 export const JOURNAL_MAJ = [
   {
-<<<<<<< HEAD
     date: "2026-12-03",
     type: "amelioration",
     titre: "Invest : les champs de saisie ont la même police que le reste de l'appli",
     pages: [{ id: "dashboard", label: "Invest" }],
     quoi: "Dans la partie Invest, les montants et textes saisis dans les champs n'avaient plus l'aspect « machine à écrire » : ils s'écrivent maintenant avec la même police que partout ailleurs, plus agréable à lire.",
     comment: "Rien à faire : le changement est visible dès l'ouverture des pages Invest. Les chiffres restent bien alignés. La partie Rénovation et le portail client ne changent pas.",
-=======
+  },
+  {
     date: "2026-12-02",
     type: "nouveaute",
     titre: "États financiers : frais généraux réels enregistrés, par mois et par catégorie",
@@ -117,7 +117,6 @@ export const JOURNAL_MAJ = [
     pages: [{ id: "admin", label: "Réglages" }],
     quoi: "Première étape pour voir les mouvements bancaires dans l'application : un administrateur peut coller lui-même l'identifiant et la clé de l'API Qonto, puis vérifier ce que Qonto transmet vraiment — les comptes Qonto et le compte Crédit Agricole relié, avec le nombre de mouvements des 30 derniers jours. Rien n'est encore importé : ce test sert à savoir si les mouvements du Crédit Agricole sont lisibles avant de construire la suite.",
     comment: "Réglages → Outils → Maintenance, bloc « Connexion Qonto » (visible des administrateurs seulement). La clé se crée dans Qonto : Paramètres → Intégrations et partenaires → API. Une fois enregistrée, elle n'est plus jamais réaffichée (seuls ses 4 derniers caractères le sont) et reste rangée côté serveur. « Tester la connexion » affiche un tableau : compte, banque, IBAN masqué, solde et nombre de mouvements. Un compte que Qonto ne laisse pas lire est marqué « Illisible » avec la raison, jamais « 0 mouvement » ; un compte externe à 0 mouvement est marqué « à vérifier ». L'application ne fait que lire : aucun paiement ni virement possible.",
->>>>>>> origin/main
   },
   {
     date: "2026-12-01",
