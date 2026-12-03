@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-03",
     type: "amelioration",
+    titre: "Invest : Prospection, une seule étape « À relancer » avec un compteur de relances",
+    pages: [{ id: "prospection", label: "Prospection" }],
+    quoi: "Relance, Relance 1 et Relance 2 ne font plus qu'une colonne « À relancer ». Chaque carte et chaque fiche indique où en est la relance : 1re, 2e ou 3e relance. Rien n'est perdu : un prospect qui était en Relance 2 est maintenant en « À relancer, 3e relance ».",
+    comment: "Dans la fiche d'un prospect, choisir l'étape « À relancer » puis le compteur (1re, 2e, 3e relance). Le score, l'alerte « 3e relance » de l'Analyse, les tuiles et les filtres comptent exactement comme avant. Aucune donnée n'a été modifiée.",
+  },
+  {
+    date: "2026-12-03",
+    type: "amelioration",
     titre: "Invest : la page Prospection prend le style Rénovation",
     pages: [{ id: "prospection", label: "Prospection" }],
     quoi: "La page Prospection est plus lisible, au bureau comme sur téléphone. Quatre tuiles (Prospects actifs, En relance, À traiter, CA potentiel) expliquent en une phrase comment elles sont comptées, et un chiffre impossible à calculer affiche « non disponible » au lieu de 0. Une seule barre d'outils regroupe les cinq vues, la recherche, le conseiller et les filtres rapides. Le texte d'aide sur les formats d'import n'apparaît plus en permanence : il s'affiche quand on clique sur Importer ou Coller une liste.",

@@ -8,6 +8,10 @@ import {
   EXPLICATIONS_TUILES, valeursTuiles, detailTotalProspects, couleurConseiller, joursDeRetard,
   colonnesPipeline, LARGEUR_COLONNE_TELEPHONE,
 } from "./prospectionPresentation.mjs";
+import {
+  estEnRelance, etapeAffichage, libelleCompteur, libelleStatut, rangTri, statutCible,
+  statutPourCompteur, troisiemeRelance, compteurRelance,
+} from "./prospectionRelances.mjs";
 import { THEMES_INV, SU, WA, DA, fmtDashboardEur, readNavTarget, useAnnuaireInvest } from "./_shared";
 import CarteOpportunitesCrm from "./opportunites/CarteOpportunitesCrm";
 import { rattacherInteretsAuClient } from "./opportunites/carteCrmSupabase";
@@ -67,9 +71,8 @@ import {
 const STATUTS = [
   { id: "nouveau", label: "Nouveau", icon: UserPlus, color: "#60A5FA", tone: "Lead entrant" },
   { id: "contact", label: "Contact", icon: Phone, color: "#F59E0B", tone: "Premier échange" },
-  { id: "relance", label: "Relance", icon: RefreshCw, color: "#FB923C", tone: "À relancer" },
-  { id: "relance_1", label: "Relance 1", icon: Clock, color: "#F97316", tone: "Suivi actif" },
-  { id: "relance_2", label: "Relance 2", icon: AlertTriangle, color: "#EF4444", tone: "Dernière relance" },
+  // Une seule étape « À relancer » : le compteur (1re, 2e, 3e relance) vient de prospectionRelances.mjs.
+  { id: "relance", label: "À relancer", icon: RefreshCw, color: "#FB923C", tone: "1re, 2e ou 3e relance" },
   { id: "rdv", label: "RDV", icon: Calendar, color: "#8B5CF6", tone: "Rendez-vous" },
   { id: "proposition", label: "Proposition", icon: Target, color: "#22C55E", tone: "Offre envoyée" },
   { id: "signe", label: "Signé", icon: CheckCircle2, color: SU, tone: "Converti" },
@@ -255,7 +258,8 @@ function prospectName(p) {
 
 function statusOf(statut) {
   if (statut === "converti") return STATUTS.find((s) => s.id === "signe");
-  return STATUTS.find((s) => s.id === statut) || STATUTS[0];
+  const etape = etapeAffichage(statut);
+  return STATUTS.find((s) => s.id === etape) || STATUTS[0];
 }
 
 function statusSoftBg(statut) {
@@ -272,7 +276,7 @@ function isLostStatus(statut) {
 }
 
 function isRelaunchStatus(statut) {
-  return ["relance", "relance_1", "relance_2"].includes(statut);
+  return estEnRelance(statut);
 }
 
 function moneyValue(p) {
@@ -405,15 +409,15 @@ function transformationScoreDetail(p = {}) {
       break;
     case "relance":
       avancement = 8;
-      reasons.push("Prospect en relance simple.");
+      reasons.push("Prospect en 1re relance.");
       break;
     case "relance_1":
       avancement = 6;
-      reasons.push("Prospect en Relance 1.");
+      reasons.push("Prospect en 2e relance.");
       break;
     case "relance_2":
       avancement = 3;
-      reasons.push("Prospect en Relance 2 : probabilité plus faible.");
+      reasons.push("Prospect en 3e relance : probabilité plus faible.");
       break;
     case "nouveau":
     default:
@@ -479,9 +483,9 @@ function transformationScoreDetail(p = {}) {
     penalties.push("Aucune prochaine action planifiée.");
   }
 
-  if (p.statut === "relance_2" && !p.date_rdv) {
+  if (troisiemeRelance(p.statut) && !p.date_rdv) {
     penalty -= 10;
-    penalties.push("Relance 2 sans RDV : probabilité de transformation réduite.");
+    penalties.push("3e relance sans RDV : probabilité de transformation réduite.");
   }
 
   if (!p.telephone && !p.email) {
@@ -1502,7 +1506,7 @@ function KpiAnalysisView({ prospects, stats, T }) {
   const late = prospects.filter((p) => isLate(p.date_prochaine_action) && isActiveProspect(p)).length;
   const withoutNextAction = prospects.filter((p) => isActiveProspect(p) && !p.date_prochaine_action).length;
   const withoutContact = prospects.filter((p) => !p.telephone && !p.email).length;
-  const relance2 = prospects.filter((p) => p.statut === "relance_2").length;
+  const relance2 = prospects.filter((p) => troisiemeRelance(p.statut)).length;
   const propositions = prospects.filter((p) => ["proposition", "signe", "converti"].includes(p.statut)).length;
   const rdv = prospects.filter((p) => p.statut === "rdv" || p.date_rdv).length;
   const caPotential = prospects.reduce((sum, p) => sum + moneyValue(p), 0);
@@ -1515,7 +1519,7 @@ function KpiAnalysisView({ prospects, stats, T }) {
 
   const byStatus = STATUTS.map((s) => ({
     label: s.label,
-    value: prospects.filter((p) => p.statut === s.id || (s.id === "signe" && p.statut === "converti")).length,
+    value: prospects.filter((p) => etapeAffichage(p.statut) === s.id || (s.id === "signe" && p.statut === "converti")).length,
     color: s.color,
     helper: s.tone,
   }));
@@ -1564,7 +1568,7 @@ function KpiAnalysisView({ prospects, stats, T }) {
 
   const insights = [];
   if (late > 0) insights.push({ icon: AlertTriangle, color: DA, label: `${late} prospect(s) en retard`, text: "Des relances sont dépassées. À traiter en priorité dans la vue Planning." });
-  if (relance2 > 0) insights.push({ icon: RefreshCw, color: "#EF4444", label: `${relance2} prospect(s) en Relance 2`, text: "Ces prospects risquent de sortir du tunnel. Prévoir une décision : dernier appel, RDV, ou perdu." });
+  if (relance2 > 0) insights.push({ icon: RefreshCw, color: "#EF4444", label: `${relance2} prospect(s) en 3e relance`, text: "Ces prospects risquent de sortir du tunnel. Prévoir une décision : dernier appel, RDV, ou perdu." });
   if (withoutNextAction > 0) insights.push({ icon: Clock, color: WA, label: `${withoutNextAction} prospect(s) sans prochaine action`, text: "Chaque prospect actif devrait avoir une prochaine action et une date de relance." });
   if (withoutContact > 0) insights.push({ icon: Mail, color: WA, label: `${withoutContact} prospect(s) sans contact`, text: "Téléphone ou email manquant : la qualité de la donnée doit être améliorée." });
   if (conversionRate >= 25 && total >= 4) insights.push({ icon: CheckCircle2, color: SU, label: "Conversion encourageante", text: `Le taux de conversion est de ${conversionRate}%. L'enjeu est maintenant d'augmenter le volume qualifié.` });
@@ -1609,7 +1613,7 @@ function KpiAnalysisView({ prospects, stats, T }) {
           data={[
             { label: "Sans prochaine action", value: withoutNextAction, helper: "Prospects actifs" },
             { label: "Sans téléphone / email", value: withoutContact, helper: "Données de contact" },
-            { label: "Relance 2", value: relance2, helper: "Risque de perte" },
+            { label: "3e relance", value: relance2, helper: "Risque de perte" },
             { label: "En retard", value: late, helper: "Relance dépassée" },
           ].filter((row) => row.value > 0)}
           T={T}
@@ -1700,7 +1704,7 @@ function StatusPills({ value, onChange }) {
   return (
     <div style={{ display: "grid", gridTemplateColumns: "repeat(6, 1fr)", gap: 6 }}>
       {STATUTS.map((s) => {
-        const active = value === s.id || (value === "converti" && s.id === "signe");
+        const active = etapeAffichage(value) === s.id || (value === "converti" && s.id === "signe");
         return (
           <button
             key={s.id}
@@ -1722,6 +1726,30 @@ function StatusPills({ value, onChange }) {
           </button>
         );
       })}
+      {estEnRelance(value) && (
+        <div data-compteur-relances style={{ gridColumn: "1 / -1", display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", marginTop: 2 }}>
+          <span style={{ fontSize: 11, fontWeight: 800, color: "#9CA3AF" }}>Compteur :</span>
+          {[1, 2, 3].map((n) => {
+            const st = statutPourCompteur(n);
+            const actif = compteurRelance(value) === n;
+            return (
+              <button
+                key={n}
+                type="button"
+                onClick={() => onChange(st)}
+                style={{
+                  border: `1px solid ${actif ? "#FB923C" : "rgba(148,163,184,.22)"}`,
+                  background: actif ? "#FB923C22" : "transparent",
+                  color: actif ? "#FB923C" : "#9CA3AF",
+                  borderRadius: 999, height: 26, padding: "0 10px", fontSize: 11, fontWeight: 900, cursor: "pointer",
+                }}
+              >
+                {libelleCompteur(st)}
+              </button>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
@@ -1800,7 +1828,8 @@ function ProspectDragCard({ p, selected, onClick, onDragStart, onDragEnd, T, sho
         >
           {conseiller || "À attribuer"}
         </span>
-        {showStatus && <Badge color={statut.color} T={T}>{statut.label}</Badge>}
+        {showStatus && <Badge color={statut.color} T={T}>{libelleStatut(p.statut, statut.label)}</Badge>}
+        {!showStatus && estEnRelance(p.statut) && <Badge color={statut.color} T={T}>{libelleCompteur(p.statut)}</Badge>}
       </div>
 
       <div style={{ color: late ? DA : T.textSub, fontSize: 11, marginTop: 6, display: "flex", alignItems: "flex-start", gap: 4, minWidth: 0 }}>
@@ -2204,7 +2233,7 @@ function ListView({ prospects, selectedId, onSelect, onStatusChange, T }) {
                 <div onClick={(e) => e.stopPropagation()}>
                   <select
                     className="inv-sel"
-                    value={p.statut === "converti" ? "signe" : p.statut || "nouveau"}
+                    value={p.statut === "converti" ? "signe" : etapeAffichage(p.statut || "nouveau")}
                     onChange={(e) => onStatusChange(p.id, e.target.value)}
                     style={{
                       height: 30,
@@ -2218,6 +2247,9 @@ function ListView({ prospects, selectedId, onSelect, onStatusChange, T }) {
                       <option key={s.id} value={s.id}>{s.label}</option>
                     ))}
                   </select>
+                  {estEnRelance(p.statut) && (
+                    <div style={{ fontSize: 10.5, fontWeight: 800, color: st.color, marginTop: 2 }}>{libelleCompteur(p.statut)}</div>
+                  )}
                 </div>
 
                 <div
@@ -3465,7 +3497,7 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
   const grouped = useMemo(() => {
     return STATUTS.map((s) => ({
       statut: s,
-      prospects: filtered.filter((p) => p.statut === s.id || (s.id === "signe" && p.statut === "converti")),
+      prospects: filtered.filter((p) => etapeAffichage(p.statut) === s.id || (s.id === "signe" && p.statut === "converti")),
     }));
   }, [filtered]);
 
@@ -3491,7 +3523,8 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
       if (!col) { col = { key: clef, label: conseillerDisplayName(p.responsable), prospects: [] }; colonnes.push(col); }
       col.prospects.push(p);
     });
-    const ordre = (p) => STATUTS.findIndex((st) => st.id === (p.statut === "converti" ? "signe" : p.statut));
+    const ordreEtapes = STATUTS.map((st) => st.id);
+    const ordre = (p) => rangTri(p.statut === "converti" ? "signe" : p.statut, ordreEtapes);
     const trier = (a, b) => ordre(a) - ordre(b)
       || String(a.date_prochaine_action || "9999").localeCompare(String(b.date_prochaine_action || "9999"));
     const termine = (p) => ["perdu", "converti", "signe"].includes(p.statut);
@@ -3858,7 +3891,9 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
 
   const updateProspectStatus = async (prospectId, newStatus) => {
     const prospect = prospects.find((p) => p.id === prospectId);
-    if (!prospect || prospect.statut === newStatus) return;
+    if (!prospect) return;
+    newStatus = statutCible(prospect.statut, newStatus);
+    if (prospect.statut === newStatus) return;
 
     setError("");
     setMsg("");
@@ -3900,7 +3935,7 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
     await addHistoryEntry({
       prospectId,
       type_action: "changement statut",
-      resume: `Statut mis à jour : ${statusOf(prospect.statut).label} → ${statusOf(newStatus).label}`,
+      resume: `Statut mis à jour : ${libelleStatut(prospect.statut, statusOf(prospect.statut).label)} → ${libelleStatut(newStatus, statusOf(newStatus).label)}`,
       resultat: "Statut modifié",
       prochaine_action: data.prochaine_action || "",
       date_prochaine_action: data.date_prochaine_action || null,
@@ -3924,6 +3959,7 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
   };
 
   const quickStatus = async (statut) => {
+    statut = statutCible(form.statut, statut);
     setField("statut", statut);
 
     if (!selected?.id) return;
