@@ -23,6 +23,14 @@ export const TYPES_MAJ = {
 
 export const JOURNAL_MAJ = [
   {
+    date: "2026-12-03",
+    type: "amelioration",
+    titre: "Invest : les champs de saisie ont la même police que le reste de l'appli",
+    pages: [{ id: "dashboard", label: "Invest" }],
+    quoi: "Dans la partie Invest, les montants et textes saisis dans les champs n'avaient plus l'aspect « machine à écrire » : ils s'écrivent maintenant avec la même police que partout ailleurs, plus agréable à lire.",
+    comment: "Rien à faire : le changement est visible dès l'ouverture des pages Invest. Les chiffres restent bien alignés. La partie Rénovation et le portail client ne changent pas.",
+  },
+  {
     date: "2026-12-01",
     type: "amelioration",
     titre: "Documents Invest : le logo du Groupe Profero remplace l'ancien logo",

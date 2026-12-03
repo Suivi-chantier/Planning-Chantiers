@@ -227,7 +227,9 @@ const getCSS = (T) => `
 .inv-val.red{color:${DA};font-weight:600;}
 
 /* ─── INPUTS / SELECTS ─────────────────────────────────────────────────── */
-.inv-inp{font-family:'DM Mono',monospace;font-size:${FONT.sm.size+1}px;font-weight:500;color:${T.accent};background:${T.input};border:1.5px solid ${T.inputBorder};border-radius:${RADIUS.md}px;padding:${SPACING.sm-1}px ${SPACING.md-2}px;text-align:right;outline:none;transition:all .18s;}
+.inv-inp{font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;font-variant-numeric:tabular-nums;font-size:${FONT.sm.size+1}px;font-weight:500;color:${T.accent};background:${T.input};border:1.5px solid ${T.inputBorder};border-radius:${RADIUS.md}px;padding:${SPACING.sm-1}px ${SPACING.md-2}px;text-align:right;outline:none;transition:all .18s;}
+/* Champs de saisie : même police que le reste de l'appli (plus d'aspect machine à écrire). Portée .inv = Invest seul. */
+.inv input,.inv textarea,.inv select{font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;}
 .inv-inp:focus{border-color:${T.accent};box-shadow:0 0 0 3px ${T.accentBg};}
 .inv-inp:hover:not(:focus){border-color:${T.inputBorderHover};}
 .inv-sel{font-family:'Inter',sans-serif;font-size:${FONT.sm.size+1}px;color:${T.text};background:${T.input};border:1.5px solid ${T.inputBorder};border-radius:${RADIUS.md}px;padding:${SPACING.sm-1}px ${SPACING.md-2}px;outline:none;cursor:pointer;transition:all .18s;}
