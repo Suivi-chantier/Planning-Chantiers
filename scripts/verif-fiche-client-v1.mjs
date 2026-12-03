@@ -173,7 +173,7 @@ test("12. missions : Offre 2 et Offre 3 coexistent ; une étude sans dossier d'O
   const r = F.construireMissions({ vue, dossiers, etapes, acquisitions: [], structuration, client, aujourdhui: AUJ });
   assert.deepEqual(r.enCours.map((c) => c.offre), ["offre2", "offre3"]);
   assert.equal(r.enCours[0].reference, "INV-T-1"); assert.equal(r.enCours[1].dossierId, null); assert.equal(r.enCours[1].etude, true);
-  assert.equal(r.enCours[0].frise.etapes.length, 7); assert.equal(r.enCours[1].frise.etapes.length, 7);
+  assert.equal(r.enCours[0].frise.etapes.length, 11, "Offre 2 : les 11 étapes du dossier (tâche 9)"); assert.equal(r.enCours[1].frise.etapes.length, 7);
   assert.equal(r.terminees.length, 1);
   assert.equal(F.construireMissions({ vue, dossiers, etapes, acquisitions: [], structuration: null, client, aujourdhui: AUJ }).enCours.length, 1, "sans étude : pas de mission Offre 3 inventée");
   const sans = V.construireClient({ client, dossiers: [], etapes: [], taches: [], utilisateurs, aujourdhui: AUJ });

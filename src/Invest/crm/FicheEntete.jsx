@@ -1,7 +1,6 @@
 // src/Invest/crm/FicheEntete.jsx — en-tête de la fiche client : NOM Prénom, statut, conseiller, téléphone, e-mail,
 // et les trois gestes du quotidien [＋ Nouvelle mission] [＋ Note] [•••]. Aucune donnée n'est écrite ici.
 import React, { useEffect, useRef, useState } from "react";
-import { User } from "lucide-react";
 import { BandeauAccueil } from "../styleRenovation.jsx";
 import { MARQUE } from "../../constants";
 import { Pastille } from "./ui";
@@ -29,7 +28,7 @@ export default function FicheEntete({ T, entete, onNouvelleMission, onNote, acti
   const clair = { background: "rgba(255,255,255,0.10)", border: "1px solid rgba(247,241,229,0.30)", color: MARQUE.creme };
   return (
     <div style={{ marginBottom: 14 }}>
-    <BandeauAccueil titre={entete.nom} sous={sous} icone={User} actions={(
+    <BandeauAccueil titre={entete.nom} sous={sous} actions={(
       <>
         <button className="inv-btn inv-btn-blue inv-btn-sm" onClick={onNouvelleMission}>＋ Nouvelle mission</button>
         <button className="inv-btn inv-btn-out inv-btn-sm" style={clair} onClick={onNote}>＋ Note</button>
