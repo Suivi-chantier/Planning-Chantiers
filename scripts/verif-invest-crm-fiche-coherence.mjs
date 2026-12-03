@@ -117,7 +117,7 @@ ok("style Rénovation : en-tête de fiche en bandeau, blocs et tuiles du socle",
 });
 
 ok("aucune donnée réelle dans les fichiers de la tâche", () => {
-  const tout = lire("scripts/verif-invest-crm-fiche-coherence.mjs") + lire("src/Invest/crm/ficheOffres.mjs");
+  const tout = lire("src/Invest/crm/ficheOffres.mjs") + lire("src/Invest/crm/FicheDocuments.jsx") + lire("src/Invest/crm/FicheEnsemble.jsx");
   assert.ok(!/jules|landais|@gmail|\d{2} \d{2} \d{2} \d{2} \d{2}/i.test(tout));
 });
 
