@@ -99,7 +99,7 @@ const vue = lire("src/Invest/DashboardVue.jsx");
 const page = lire("src/Invest/Dashboard.jsx");
 ok("les composants du socle sont utilisés (tuiles, bloc, bandeau, étiquette)", () => {
   for (const c of ["TuileChiffre", "BlocCarte", "BandeauAccueil", "EtiquetteType"]) assert.match(vue, new RegExp(c));
-  assert.match(vue, /from "\.\/styleRenovation"/);
+  assert.match(vue, /from "\.\/styleRenovation\.jsx"/);
 });
 ok("quatre tuiles : En retard, Aujourd'hui, Confié à l'équipe, Traité aujourd'hui", () => {
   for (const t of ["En retard", "Aujourd'hui", "Confié à l'équipe", "Traité aujourd'hui"]) assert.ok(vue.includes(`libelle="${t}"`), t);

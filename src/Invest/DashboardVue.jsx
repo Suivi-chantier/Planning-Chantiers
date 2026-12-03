@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 import { SU, WA, DA } from "./_shared";
 import { safeArr, safeDate, priorityComplete } from "./tableauBord.mjs";
-import { TuileChiffre, BlocCarte, BandeauAccueil, EtiquetteType } from "./styleRenovation";
+import { TuileChiffre, BlocCarte, BandeauAccueil, EtiquetteType } from "./styleRenovation.jsx";
 import { couleurDuTon, etiquetteDuType, TEXTE_NON_DISPONIBLE } from "./styleRenovation.mjs";
 import {
   etiquetteMain, texteTraites, repartitionParEtape, chargeParPersonne, MAINS,
