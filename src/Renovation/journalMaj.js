@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-03",
+    type: "nouveaute",
+    titre: "Invest : la cloche se remplit toute seule (retards, blocages, échéances du jour)",
+    pages: [],
+    quoi: "La cloche d'Invest n'attend plus qu'un collègue vous confie une tâche : elle signale aussi, pour vous, les actions en retard, les dossiers bloqués et les échéances du jour, avec le même classement que le Tableau de bord et le mail du matin. Les notifications sont rangées par urgence (En retard, Bloqué, Aujourd'hui, Confié par un collègue) ; un clic ouvre le dossier ; « Tout marquer comme lu » vide la liste d'un coup.",
+    comment: "Cliquez sur la cloche en bas de la barre latérale. Une alerte n'est annoncée qu'une fois : un dossier qui reste en retard ne revient pas chaque jour ; il redevient « non lu » seulement si son état change (nouvelle échéance, passage en « bloqué »). Si les données n'ont pas pu être lues, la cloche le dit au lieu d'afficher « rien à signaler ». Les tâches confiées sont maintenant rattachées à votre compte et non plus seulement à un prénom tapé à la main. L'envoi sur le téléphone, avec heures de silence de 20 h à 7 h, n'est pas encore en service.",
+  },
+  {
+    date: "2026-12-03",
     type: "amelioration",
     titre: "Invest : la page Sourcing prend le style Rénovation",
     pages: [{ id: "sourcing", label: "Sourcing" }],
