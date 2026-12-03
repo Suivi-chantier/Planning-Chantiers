@@ -1,20 +1,30 @@
-// src/Invest/crm/CrmAvancement.jsx — Vue « Avancement » du CRM : une ligne par dossier (projet),
-// les 11 étapes du parcours en colonnes. Colonnes d'identification figées à gauche, en-tête fixe.
+// src/Invest/crm/CrmAvancement.jsx — Vue « Avancement » du CRM : une ligne par dossier (projet).
 //
-// Lecture seule ici : un clic sur une cellule appelle onCellule (le panneau d'édition est ouvert
-// par CrmV2). Calculs : avancementVue.mjs.
-import React, { useMemo, useState } from "react";
+// Style Rénovation (tâche 8 du projet refonte-invest-audit) : bloc « Avancement des dossiers » avec légende,
+// en-tête bleu nuit, lignes teintées en alternance avec un trait de couleur à gauche (rouge = retard ou blocage,
+// orange = échéance aujourd'hui), les 11 ÉTAPES TOUTES VISIBLES, reliées par un fil, et à droite « Où en est-on »
+// en trois lignes (étape + qui a la main, prochaine action, échéance en clair). Plus de défilement latéral :
+// sur écran étroit, chaque dossier devient une carte et les 11 étapes restent sur une seule rangée.
+//
+// Lecture seule ici : un clic sur une étape appelle onCellule (le panneau d'édition est ouvert par CrmV2).
+// Le filtrage vit dans CrmV2. Calculs : avancementVue.mjs, présentation : crmPresentation.mjs.
+import React from "react";
+import { ListChecks } from "lucide-react";
+import { MARQUE } from "../../constants";
+import { BlocCarte } from "../styleRenovation.jsx";
+import { couleurDuTon } from "../styleRenovation.mjs";
 import { ETAPES_PARCOURS } from "../dossiers/parcours";
-import { STATUTS_PROJET, FILTRES_ALERTE, lignesAvancement, filtrerAvancement, attentionRequise } from "./avancementVue";
-import { bornesBudget } from "./CrmSynthese";
-import { Discret, Vide, dateFr, eur, ROUGE, ORANGE, GRIS, VERT, BLEU } from "./ui";
+import { attentionRequise } from "./avancementVue";
+import { urgenceLigne, ouEnEstOn, tonDuFil, NB_ETAPES_VISIBLES } from "./crmPresentation.mjs";
+import { Vide, dateFr, eur, ROUGE, ORANGE, GRIS, VERT, BLEU } from "./ui";
 
 const VIOLET = "#7c3aed";
 const COULEUR = { vert: VERT, bleu: BLEU, violet: VIOLET, rouge: ROUGE, gris: GRIS };
-const TRANCHES = [["", "Tous budgets"], ["0-150", "Moins de 150 k€"], ["150-300", "150 à 300 k€"], ["300-500", "300 à 500 k€"], ["500-", "Plus de 500 k€"]];
-const L_CLIENT = 210, L_BUDGET = 84, L_STATUT = 128;
+const TON_TEXTE = { rouge: ROUGE, orange: ORANGE, neutre: null };
+const FIL = { vert: VERT, gris: "rgba(127,127,127,0.40)" };
+const LEGENDE = [["terminee", "vert", "Terminée"], ["en_cours", "bleu", "En cours"], ["en_attente", "violet", "En attente d'un tiers"], ["bloquee", "rouge", "Bloquée"], ["a_venir", "gris", "À venir"]];
 
-/** Pastille d'état : terminée = rond vert coché, en cours = rond bleu plein, bloquée = carré rouge, attente = rond violet à moitié, non commencée = rond gris vide. */
+/** Pastille d'état : terminée = rond vert coché, en cours = rond bleu plein, bloquée = carré rouge, attente = rond violet à moitié, à venir = rond gris vide. */
 function Marque({ cellule }) {
   const c = COULEUR[cellule.etat.ton];
   const base = { width: 18, height: 18, display: "inline-flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box", fontSize: 11, fontWeight: 900, lineHeight: 1 };
@@ -29,7 +39,7 @@ function Marque({ cellule }) {
   }
 }
 
-const infobulle = (l, c) => [
+const infobulle = (c) => [
   `${c.numero}. ${c.libelle} — ${c.etat.libelle}`,
   c.etat.cle === "absente" ? "L'étape n'est pas enregistrée pour ce dossier (dossier historique)." : null,
   c.dateDebut ? `Début : ${dateFr(c.dateDebut)}` : null,
@@ -40,108 +50,93 @@ const infobulle = (l, c) => [
   c.aConfirmer ? "Reprise à confirmer" : null,
 ].filter(Boolean).join("\n");
 
-export default function CrmAvancement({ T, donnees, aujourdhui, seuil, estMoi, erreur, onClient, onCellule }) {
-  const [filtres, setFiltres] = useState({ q: "", conseiller: "", statutProjet: "", etape: "", tranche: "", alerte: "", termines: false });
-  const [mesDossiers, setMesDossiers] = useState(false);
-  const maj = (k) => (e) => setFiltres((f) => ({ ...f, [k]: e.target.value }));
-  const lignes = useMemo(() => lignesAvancement({ ...donnees, aujourdhui, seuilInactivite: seuil }), [donnees, aujourdhui, seuil]);
-  const conseillers = useMemo(() => [...new Set(lignes.map((l) => l.conseiller).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr")), [lignes]);
-  const visibles = useMemo(() => {
-    const f = filtrerAvancement(lignes, { ...filtres, ...bornesBudget(filtres.tranche), enCoursSeulement: !filtres.termines && !filtres.statutProjet });
-    return mesDossiers ? f.filter((l) => estMoi(l.conseiller)) : f;
-  }, [lignes, filtres, mesDossiers, estMoi]);
-  const fond = T.surface || T.card || "#fff";
-  const bord = T.border;
-  const reinit = () => { setFiltres({ q: "", conseiller: "", statutProjet: "", etape: "", tranche: "", alerte: "", termines: false }); setMesDossiers(false); };
-  const filtresActifs = Object.entries(filtres).some(([, v]) => v) || mesDossiers;
-
-  if (erreur) return <Vide T={T} titre="Avancement indisponible" texte={`Les dossiers ou leurs étapes n'ont pas pu être lus (${erreur}). Réessayez avec « Actualiser ».`} />;
-  const cellTh = { position: "sticky", top: 0, zIndex: 3, background: fond, borderBottom: `1px solid ${bord}`, padding: "7px 4px", fontSize: 10.5, fontWeight: 800, letterSpacing: ".04em", textTransform: "uppercase", color: T.textMuted, textAlign: "center", whiteSpace: "nowrap" };
-  const figee = (left, largeur, z = 2) => ({ position: "sticky", left, zIndex: z, background: fond, minWidth: largeur, maxWidth: largeur, width: largeur });
-
+/** Une étape : repère, deux demi-traits du fil (gauche / droite) qui s'arrêtent avant le repère, date discrète. */
+function Etape({ ligne, i, onCellule }) {
+  const c = ligne.cellules[i];
+  const cliquable = !!c.id;
+  const couleur = COULEUR[c.etat.ton];
+  const demi = (cote, ton) => (
+    <span aria-hidden data-fil={ton} style={{ position: "absolute", top: 13, height: 3, borderRadius: 2, background: FIL[ton], ...(cote === "g" ? { left: 0, right: "calc(50% + 12px)" } : { left: "calc(50% + 12px)", right: 0 }) }} />
+  );
   return (
-    <>
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginBottom: 10 }}>
-        <input className="inv-inp" style={{ textAlign: "left", minWidth: 200, flex: "1 1 200px", maxWidth: 300 }} placeholder="Rechercher un client ou un dossier…" value={filtres.q} onChange={maj("q")} aria-label="Rechercher" />
-        <button className={`inv-btn inv-btn-sm ${mesDossiers ? "inv-btn-gold" : ""}`} onClick={() => setMesDossiers((v) => !v)} aria-pressed={mesDossiers}>Mes dossiers</button>
-        <select className="inv-sel" value={filtres.conseiller} onChange={maj("conseiller")} aria-label="Conseiller"><option value="">Tous les conseillers</option>{conseillers.map((c) => <option key={c}>{c}</option>)}</select>
-        <select className="inv-sel" value={filtres.statutProjet} onChange={maj("statutProjet")} aria-label="Statut du projet"><option value="">Projets en cours</option>{Object.entries(STATUTS_PROJET).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
-        <select className="inv-sel" value={filtres.etape} onChange={maj("etape")} aria-label="Étape actuelle"><option value="">Toutes étapes</option>{ETAPES_PARCOURS.map((e) => <option key={e.cle} value={e.cle}>{e.numero}. {e.libelle}</option>)}</select>
-        <select className="inv-sel" value={filtres.tranche} onChange={maj("tranche")} aria-label="Budget">{TRANCHES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
-        <select className="inv-sel" value={filtres.alerte} onChange={maj("alerte")} aria-label="Alertes"><option value="">Toutes alertes</option>{Object.entries(FILTRES_ALERTE).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
-        <label style={{ fontSize: 12.5, color: T.textSub, display: "inline-flex", gap: 6, alignItems: "center" }}><input type="checkbox" checked={filtres.termines} onChange={(e) => setFiltres((f) => ({ ...f, termines: e.target.checked }))} />Inclure les projets clos</label>
-        {filtresActifs && <button className="inv-btn inv-btn-sm" onClick={reinit}>Réinitialiser</button>}
-        <Discret T={T} style={{ marginLeft: "auto" }}>{visibles.length} dossier{visibles.length > 1 ? "s" : ""}</Discret>
+    <div title={infobulle(c)} onClick={cliquable ? (e) => { e.stopPropagation(); onCellule(ligne, c); } : undefined}
+      style={{ position: "relative", textAlign: "center", padding: "5px 0 3px", cursor: cliquable ? "pointer" : "default", borderRadius: 8, minWidth: 0,
+        background: c.actuelle ? `${couleur}1c` : "transparent", boxShadow: c.actuelle ? `inset 0 0 0 1.5px ${couleur}` : undefined }}>
+      {i > 0 && demi("g", tonDuFil(ligne.cellules, i - 1))}
+      {i < NB_ETAPES_VISIBLES - 1 && demi("d", tonDuFil(ligne.cellules, i))}
+      <span style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: 1 }}><Marque cellule={c} />{c.dernierCommentaire && <span style={{ fontSize: 9 }} aria-label="Commentaire">💬</span>}</span>
+      <div className="crm-av-num" style={{ fontSize: 10, fontWeight: 800, color: GRIS }}>{c.numero}</div>
+      <div className="crm-av-date" style={{ fontSize: 9.5, color: c.etat.cle === "bloquee" ? ROUGE : GRIS, fontWeight: c.etat.cle === "bloquee" ? 800 : 500, whiteSpace: "nowrap", minHeight: 12 }}>
+        {c.etat.cle === "terminee" && c.dateFin ? dateFr(c.dateFin).slice(0, 5) : c.etat.cle === "en_cours" && c.dateDebut ? dateFr(c.dateDebut).slice(0, 5) : c.etat.cle === "bloquee" ? "bloquée" : " "}
       </div>
-      <div style={{ display: "flex", gap: 14, flexWrap: "wrap", fontSize: 11.5, color: T.textSub, marginBottom: 8, alignItems: "center" }}>
-        {[["terminee", "Terminée"], ["en_cours", "En cours"], ["en_attente", "En attente"], ["bloquee", "Bloquée"], ["a_venir", "Non commencée"], ["absente", "Non renseignée"]].map(([cle, lib]) => {
-          const ton = { terminee: "vert", en_cours: "bleu", en_attente: "violet", bloquee: "rouge", a_venir: "gris", absente: "gris" }[cle];
-          return <span key={cle} style={{ display: "inline-flex", gap: 5, alignItems: "center" }}><Marque cellule={{ etat: { cle, ton } }} />{lib}</span>;
-        })}
-        <span>Fond coloré = étape actuelle · 💬 = commentaire · clic = détail et modification</span>
-      </div>
+    </div>
+  );
+}
 
-      {visibles.length === 0 ? <Vide T={T} titre="Aucun dossier" texte="Aucun dossier ne correspond aux filtres." /> : (
-        <div style={{ overflow: "auto", maxHeight: "calc(100vh - 330px)", border: `1px solid ${bord}`, borderRadius: 10 }}>
-          <table style={{ borderCollapse: "separate", borderSpacing: 0, fontSize: 12.5, width: "max-content", minWidth: "100%" }}>
-            <thead>
-              <tr>
-                <th style={{ ...cellTh, ...figee(0, L_CLIENT, 4), textAlign: "left", paddingLeft: 12 }}>Client · projet</th>
-                <th style={{ ...cellTh, ...figee(L_CLIENT, L_BUDGET, 4), textAlign: "right", paddingRight: 8 }}>Budget</th>
-                <th style={{ ...cellTh, ...figee(L_CLIENT + L_BUDGET, L_STATUT, 4), textAlign: "left", paddingLeft: 8, boxShadow: `1px 0 0 ${bord}` }}>Statut</th>
-                {ETAPES_PARCOURS.map((e) => <th key={e.cle} style={{ ...cellTh, minWidth: 82 }} title={`${e.numero}. ${e.libelle}`}>{e.numero}<br />{e.libelle.length > 11 ? `${e.libelle.slice(0, 10)}.` : e.libelle}</th>)}
-                <th style={{ ...cellTh, textAlign: "left", minWidth: 220, paddingLeft: 12 }}>Prochaine action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {visibles.map((l) => {
-                const motifs = attentionRequise(l.signaux);
-                const alerte = motifs.some((m) => m.ton === "rouge") ? ROUGE : motifs.length ? ORANGE : "transparent";
-                const ligneBord = `1px solid ${T.rowBorder || bord}`;
-                return (
-                  <tr key={l.dossierId}>
-                    <td style={{ ...figee(0, L_CLIENT), borderBottom: ligneBord, borderLeft: `3px solid ${alerte}`, padding: "6px 8px 6px 9px", cursor: "pointer" }} onClick={() => onClient(l.clientId, l.dossierId)}
-                      title={[l.libelle, ...motifs.map((m) => m.libelle)].filter(Boolean).join("\n")}>
-                      <div style={{ fontWeight: 900, color: T.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{l.client}</div>
-                      <div style={{ fontSize: 11, color: T.textMuted, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                        {l.reference}{l.besoin.secteur ? ` · ${l.besoin.secteur}` : ""}{l.conseiller ? ` · ${l.conseiller}` : ""}
-                      </div>
-                    </td>
-                    <td style={{ ...figee(L_CLIENT, L_BUDGET), borderBottom: ligneBord, textAlign: "right", padding: "6px 8px", color: T.text, fontWeight: 700, whiteSpace: "nowrap" }}>
-                      {l.besoin.budget ? eur(l.besoin.budget) : <span style={{ color: T.textMuted, fontWeight: 500 }}>—</span>}
-                    </td>
-                    <td style={{ ...figee(L_CLIENT + L_BUDGET, L_STATUT), borderBottom: ligneBord, padding: "6px 8px", boxShadow: `1px 0 0 ${bord}` }}>
-                      <div style={{ fontWeight: 700, color: T.text, whiteSpace: "nowrap" }}>{l.statutProjet.libelle}</div>
-                      <div style={{ fontSize: 11, color: T.textMuted }}>{l.applicables ? `${l.terminees}/${l.applicables} étapes` : "étapes non renseignées"}</div>
-                    </td>
-                    {l.cellules.map((c) => {
-                      const cliquable = !!c.id;
-                      const fond2 = c.actuelle ? `${COULEUR[c.etat.ton]}1c` : "transparent";
-                      return (
-                        <td key={c.etape} title={infobulle(l, c)} onClick={cliquable ? () => onCellule(l, c) : undefined}
-                          style={{ borderBottom: ligneBord, textAlign: "center", padding: "5px 2px", cursor: cliquable ? "pointer" : "default", background: fond2,
-                            boxShadow: c.actuelle ? `inset 0 0 0 1.5px ${COULEUR[c.etat.ton]}` : undefined }}>
-                          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
-                            <span style={{ display: "inline-flex", alignItems: "center", gap: 2 }}><Marque cellule={c} />{c.dernierCommentaire && <span style={{ fontSize: 10 }} aria-label="Commentaire">💬</span>}</span>
-                            <span style={{ fontSize: 10, color: c.etat.cle === "bloquee" ? ROUGE : T.textMuted, fontWeight: c.etat.cle === "bloquee" ? 800 : 500, whiteSpace: "nowrap" }}>
-                              {c.etat.cle === "terminee" && c.dateFin ? dateFr(c.dateFin).slice(0, 5) : c.etat.cle === "en_cours" && c.dateDebut ? dateFr(c.dateDebut).slice(0, 5) : c.etat.cle === "bloquee" ? "bloquée" : " "}
-                            </span>
-                          </div>
-                        </td>
-                      );
-                    })}
-                    <td style={{ borderBottom: ligneBord, padding: "6px 12px", minWidth: 220, maxWidth: 280 }}>
-                      {l.action ? <div style={{ color: T.text, fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }} title={l.action}>{l.action}</div>
-                        : l.enCours ? <span style={{ color: ORANGE, fontWeight: 800 }}>Aucune action prévue</span> : <span style={{ color: T.textMuted }}>—</span>}
-                      {l.echeance && <div style={{ fontSize: 11, color: l.echeance < aujourdhui ? ROUGE : T.textMuted, fontWeight: l.echeance < aujourdhui ? 800 : 500 }}>{dateFr(l.echeance)}</div>}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+export default function CrmAvancement({ T, lignes, aujourdhui, erreur, onClient, onCellule }) {
+  if (erreur) return <Vide T={T} titre="Avancement indisponible" texte={`Les dossiers ou leurs étapes n'ont pas pu être lus (${erreur}). Réessayez avec « Actualiser ».`} />;
+  const legende = (
+    <div data-legende-avancement="oui" style={{ display: "flex", gap: 14, flexWrap: "wrap", fontSize: 12, color: T.textSub, padding: "10px 16px", alignItems: "center", borderBottom: `1px solid ${T.rowBorder || T.border}` }}>
+      {LEGENDE.map(([cle, ton, lib]) => <span key={cle} style={{ display: "inline-flex", gap: 6, alignItems: "center" }}><Marque cellule={{ etat: { cle, ton } }} />{lib}</span>)}
+      <span style={{ display: "inline-flex", gap: 6, alignItems: "center" }}><Marque cellule={{ etat: { cle: "absente", ton: "gris" } }} />Non renseignée</span>
+      <span style={{ color: T.textMuted }}>Cadre = étape actuelle · 💬 = commentaire · clic sur une étape = détail et modification</span>
+    </div>
+  );
+  return (
+    <BlocCarte T={T} titre="Avancement des dossiers" icone={ListChecks} ton="bleu" padding="0">
+      {legende}
+      {lignes.length === 0 ? <div style={{ padding: 14 }}><Vide T={T} titre="Aucun dossier" texte="Aucun dossier ne correspond aux filtres." /></div> : (
+        <div data-avancement-lignes="oui">
+          <div className="crm-av-ent crm-av-lig" style={{ background: MARQUE.marine800, color: MARQUE.creme, borderLeft: "4px solid transparent" }}>
+            <span>Client · projet</span>
+            <div style={{ display: "grid", gridTemplateColumns: `repeat(${NB_ETAPES_VISIBLES}, minmax(0, 1fr))`, alignItems: "end" }}>
+              {ETAPES_PARCOURS.map((e) => (
+                <span key={e.cle} title={`${e.numero}. ${e.libelle}`} style={{ textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", gap: 3 }}>
+                  <span style={{ writingMode: "vertical-rl", transform: "rotate(180deg)", whiteSpace: "nowrap", fontSize: 10, letterSpacing: ".04em" }}>{e.libelle}</span>
+                  <span>{e.numero}</span>
+                </span>
+              ))}
+            </div>
+            <span>Où en est-on</span>
+          </div>
+          {lignes.map((l, i) => {
+            const motifs = attentionRequise(l.signaux);
+            const urgence = urgenceLigne(l, aujourdhui);
+            const trait = couleurDuTon(urgence === "retard" ? "rouge" : urgence === "aujourdhui" ? "orange" : "gris");
+            const oe = ouEnEstOn(l, aujourdhui);
+            return (
+              <div key={l.dossierId} className={`crm-av-lig${i % 2 === 1 ? " crm-lig-alt" : ""}`} data-ligne-teintee={i % 2 === 1 ? "oui" : undefined} data-urgence={urgence}
+                style={{ borderLeft: `4px solid ${urgence === "normal" ? "transparent" : trait}` }}>
+                <div style={{ minWidth: 0, cursor: "pointer" }} onClick={() => onClient(l.clientId, l.dossierId)} title={[l.libelle, ...motifs.map((m) => m.libelle)].filter(Boolean).join("\n")}>
+                  <div style={{ fontWeight: 900, color: T.text, overflowWrap: "anywhere" }}>{l.client}</div>
+                  <div style={{ fontSize: 11.5, color: T.textMuted, overflowWrap: "anywhere" }}>
+                    {[l.reference, l.besoin.secteur, l.conseiller].filter(Boolean).join(" · ")}
+                  </div>
+                  <div style={{ fontSize: 11.5, color: T.textSub }}>
+                    {l.besoin.budget ? <b style={{ color: T.text }}>{eur(l.besoin.budget)}</b> : <span style={{ color: T.textMuted }}>budget —</span>}
+                    {" · "}{l.statutProjet.libelle}{" · "}{l.applicables ? `${l.terminees}/${l.applicables} étapes` : "étapes non renseignées"}
+                    {l.signaux.inactif && <span style={{ color: ORANGE, fontWeight: 800 }}> · sans activité récente</span>}
+                  </div>
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: `repeat(${NB_ETAPES_VISIBLES}, minmax(0, 1fr))`, gap: 0 }}>
+                  {ETAPES_PARCOURS.map((e, k) => <Etape key={e.cle} ligne={l} i={k} onCellule={onCellule} />)}
+                </div>
+                <div data-ou-en-est-on="oui" style={{ minWidth: 0, fontSize: 12.5, lineHeight: 1.4, cursor: "pointer" }} onClick={() => onClient(l.clientId, l.dossierId)}>
+                  <div style={{ color: l.etapeActuelle?.statut === "bloquee" ? ROUGE : T.text, fontWeight: 800 }}>
+                    {oe.etape}{oe.main && <span style={{ color: VIOLET, fontWeight: 700 }}> · la main : {oe.main}</span>}
+                  </div>
+                  {l.enCours && (
+                    <>
+                      <div style={{ color: oe.aucuneAction ? ORANGE : T.text, fontWeight: oe.aucuneAction ? 800 : 600, overflowWrap: "anywhere" }}>{oe.action || "Aucune action prévue"}</div>
+                      <div style={{ color: TON_TEXTE[oe.echeance.ton] || T.textMuted, fontWeight: oe.echeance.ton === "neutre" ? 500 : 800, fontSize: 12 }}>{oe.echeance.vide ? "Échéance : sans date" : `Échéance : ${oe.echeance.texte}`}</div>
+                    </>
+                  )}
+                </div>
+              </div>
+            );
+          })}
         </div>
       )}
-    </>
+    </BlocCarte>
   );
 }

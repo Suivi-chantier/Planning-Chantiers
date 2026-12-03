@@ -1,9 +1,11 @@
 // src/Invest/crm/CrmV2.jsx — CRM V2 (Chantier V2-01, refonte UX du 01/10/2026).
 //
 // Outil de PILOTAGE du portefeuille, pas une fiche : trois vues compactes, mêmes données.
-//   Synthèse            une ligne par client (vue par défaut) : budget, besoin, étape, dernier échange, prochaine action
-//   Avancement          une ligne par dossier, les 11 étapes en colonnes ; un clic sur une étape ouvre son panneau
+//   Avancement          (vue par défaut) une ligne par dossier, les 11 étapes visibles, « Où en est-on » ; un clic sur une étape ouvre son panneau
+//   Synthèse            une ligne par client : budget, besoin, étape, dernier commentaire, prochaine action
 //   Actions & planning  qui fait quoi, quand (en retard, aujourd'hui, 7 j, 30 j, sans échéance)
+// Style Rénovation (tâche 8 du projet refonte-invest-audit) : bandeau, six tuiles, UNE barre d'outils pour les
+// trois vues (CrmBarreOutils). Les filtres vivent ici et sont partagés par l'Avancement et la Synthèse.
 // Un clic ouvre la page Client (FicheClientV2) ou la mission (Fiche Dossier).
 //
 // Une information = un emplacement : l'alerte dit POURQUOI, l'échéance dit QUAND, la balle dit
@@ -15,25 +17,44 @@ import { supabase } from "../../supabase";
 import { readNavTarget } from "../_shared";
 import FicheClientV2 from "./FicheClientV2";
 import { VUES_CRM, planningActions, nomClient } from "./crmV2Vue";
-import { lignesAvancement, syntheseClients, SEUIL_INACTIVITE_DEFAUT } from "./avancementVue";
-import CrmSynthese from "./CrmSynthese";
+import { lignesAvancement, syntheseClients, filtrerAvancement, filtrerSynthese, compteursSynthese, KPI_SYNTHESE, SEUIL_INACTIVITE_DEFAUT } from "./avancementVue";
+import CrmSynthese, { bornesBudget } from "./CrmSynthese";
+import CrmBarreOutils, { CSS_BARRE } from "./CrmBarreOutils.jsx";
+import { Users, UserCheck, Search, PauseCircle, CheckCircle2, AlertTriangle, RefreshCw } from "lucide-react";
+import { MARQUE } from "../../constants";
+import { BandeauAccueil, TuileChiffre } from "../styleRenovation.jsx";
+import {
+  VUE_PAR_DEFAUT, FOND_LIGNE_ALTERNEE, FOND_LIGNE_SURVOL, vuesOrdonnees, compteurOngletPlanning, EXPLICATIONS_TUILES, TONS_TUILES, valeursTuiles, COLONNES_PAR_DEFAUT,
+} from "./crmPresentation.mjs";
 import CrmAvancement from "./CrmAvancement";
 import CrmEtapePanneau from "./CrmEtapePanneau";
 import CrmProspectsProspection from "./CrmProspectsProspection";
 import { estUtilisateurCourant } from "../annuaire.mjs";
-import { Onglets, Discret, Vide, dateFr, aujourdhuiIso, ROUGE, ORANGE, GRIS } from "./ui";
+import { Discret, Vide, dateFr, aujourdhuiIso, ROUGE, ORANGE, GRIS } from "./ui";
 
 const VIOLET = "#7c3aed";
 const TON = { rouge: ROUGE, orange: ORANGE, violet: VIOLET, neutre: GRIS };
-const COULEUR_COMPTEUR = { enRetard: ROUGE, bloquees: ROUGE, aujourdhui: ORANGE, attenteClient: VIOLET };
+const ICONES_TUILES = { tous: Users, actifs: UserCheck, recherche: Search, attente: PauseCircle, termines: CheckCircle2, retard: AlertTriangle };
+const FILTRES_VIDES = { q: "", conseiller: "", etape: "", tranche: "", alerte: "", statutClient: "", recherche: "", statutProjet: "", termines: false, kpi: "tous" };
+const FILTRES_PLANNING_VIDES = { conseiller: "", dossierId: "", clientId: "" };
 const CSS = `
   .crm-v2{padding:14px 20px 40px;max-width:1760px;margin:0 auto}
-  .crm-lig{display:grid;gap:12px;align-items:center;padding:7px 12px;border-bottom:1px solid var(--crm-bord);font-size:13px;min-width:0}
-  .crm-lig:hover{background:var(--crm-survol)}
+  .crm-tuiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin:14px 0}
+  .crm-lig{display:grid;gap:12px;align-items:center;padding:9px 12px;border-bottom:1px solid var(--crm-bord);font-size:13px;min-width:0}
+  .crm-lig-alt{background:${FOND_LIGNE_ALTERNEE}}
+  .crm-lig:hover{background:${FOND_LIGNE_SURVOL}}
   .crm-ent{display:grid;gap:12px;padding:0 12px 6px;font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--crm-doux)}
+  .crm-ent-bleu{background:${MARQUE.marine800};color:${MARQUE.creme};padding:10px 16px 10px 16px;font-size:10.5px}
   .crm-cel{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .crm-clic{cursor:pointer}
-  @media (max-width:1100px){.crm-ent{display:none}.crm-lig{grid-template-columns:1fr !important;gap:2px;padding:10px 12px}.crm-cel{white-space:normal}.crm-v2{padding:12px 12px 40px}}
+  .crm-av-lig{display:grid;grid-template-columns:230px minmax(0,1fr) 300px;gap:12px;align-items:center;padding:8px 12px 8px 9px;border-bottom:1px solid var(--crm-bord);min-width:0}
+  .crm-av-lig:not(.crm-av-ent):hover{background:${FOND_LIGNE_SURVOL}}
+  .crm-av-ent{align-items:end;font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding-top:10px;padding-bottom:8px}
+  .crm-av-num{display:none}
+  @media (max-width:1280px){.crm-av-ent{display:none}.crm-av-lig{grid-template-columns:1fr;gap:8px;padding:12px 12px 12px 10px}.crm-av-num{display:block}.crm-av-date{display:none}}
+  @media (max-width:1100px){.crm-ent{display:none}.crm-lig{grid-template-columns:1fr !important;gap:2px;padding:10px 12px}.crm-cel{white-space:normal}.crm-v2{padding:12px 12px 40px}.crm-tuiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  @media (max-width:700px){.crm-tuiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
+  ${CSS_BARRE}
 `;
 const Alerte = ({ ton, children, titre }) => (
   <span title={titre} style={{ fontSize: 11.5, fontWeight: 800, color: TON[ton], background: `${TON[ton]}14`, borderRadius: 6, padding: "2px 7px", whiteSpace: "nowrap" }}>{children}</span>
@@ -43,7 +64,11 @@ export default function CrmV2({ profil, T, initialFilter, onAncienneVue, onOuvri
   const [donnees, setDonnees] = useState(null);
   const [erreurs, setErreurs] = useState({});
   const [chargement, setChargement] = useState(true);
-  const [vue, setVue] = useState("synthese");
+  const [vue, setVue] = useState(VUE_PAR_DEFAUT);            // le CRM s'ouvre sur l'Avancement
+  const [filtres, setFiltres] = useState(FILTRES_VIDES);       // partagés par l'Avancement et la Synthèse
+  const [mes, setMes] = useState(false);                        // « Mes dossiers »
+  const [colonnes, setColonnes] = useState(COLONNES_PAR_DEFAUT); // colonnes facultatives de la Synthèse
+  const [filtresPlanning, setFiltresPlanning] = useState(FILTRES_PLANNING_VIDES);
   const [seuil, setSeuil] = useState(SEUIL_INACTIVITE_DEFAUT);   // jours sans activité avant l'alerte « sans activité récente »
   const [etapeOuverte, setEtapeOuverte] = useState(null);       // { ligne, cellule } : panneau d'une étape
   const [message, setMessage] = useState("");
@@ -80,6 +105,41 @@ export default function CrmV2({ profil, T, initialFilter, onAncienneVue, onOuvri
   const lignes = useMemo(() => donnees ? lignesAvancement({ ...donnees, aujourdhui, seuilInactivite: seuil }) : [], [donnees, aujourdhui, seuil]);
   const synthese = useMemo(() => donnees ? syntheseClients({ clients: donnees.clients, lignes, notes: donnees.notes, aujourdhui, seuilInactivite: seuil, pilotageLisible: donnees.pilotageLisible }) : [], [donnees, lignes, aujourdhui, seuil]);
 
+  // Filtrage partagé : les tuiles comptent les clients du périmètre (Mes dossiers + filtres communs) ; chaque vue ajoute les siens.
+  const maj = (k) => (e) => setFiltres((f) => ({ ...f, [k]: e.target.value }));
+  const majPlanning = (k) => (e) => setFiltresPlanning((f) => ({ ...f, [k]: e.target.value }));
+  const conseillers = useMemo(() => [...new Set([...lignes.map((l) => l.conseiller), ...synthese.map((l) => l.conseiller)].filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr")), [lignes, synthese]);
+  const statuts = useMemo(() => [...new Set(["Prospect", "Actif", "En attente", "En pause", "Inactif", "Terminé", ...synthese.map((l) => l.statutClient)])], [synthese]);
+  const perimetre = useMemo(() => (mes ? synthese.filter((l) => estMoi(l.conseiller)) : synthese), [synthese, mes, estMoi]);
+  const baseSynthese = useMemo(() => filtrerSynthese(perimetre, { ...filtres, ...bornesBudget(filtres.tranche), kpi: "tous" }), [perimetre, filtres]);
+  const compteursClients = useMemo(() => compteursSynthese(baseSynthese), [baseSynthese]);
+  const tuiles = valeursTuiles(donnees ? compteursClients : null, !!donnees?.pilotageLisible);
+  const visiblesSynthese = useMemo(() => filtrerSynthese(baseSynthese, { kpi: filtres.kpi }), [baseSynthese, filtres.kpi]);
+  const visiblesAvancement = useMemo(() => {
+    const f = filtrerAvancement(lignes, { ...filtres, ...bornesBudget(filtres.tranche), enCoursSeulement: !filtres.termines && !filtres.statutProjet });
+    return mes ? f.filter((l) => estMoi(l.conseiller)) : f;
+  }, [lignes, filtres, mes, estMoi]);
+  const planGlobal = useMemo(() => (donnees ? planningActions({ ...donnees, aujourdhui, filtres: {} }) : null), [donnees, aujourdhui]);
+  const optionsPlanning = useMemo(() => donnees && planGlobal ? {
+    conseillers: planGlobal.options.conseillers,
+    missions: donnees.dossiers.filter((d) => ["ouvert", "actif", "suspendu"].includes(d.statut)).sort((a, b) => String(a.reference).localeCompare(String(b.reference))),
+    clients: donnees.clients.filter((c) => donnees.taches.some((t) => t.client_id === c.id)).map((c) => ({ id: c.id, nom: nomClient(c) })).sort((a, b) => a.nom.localeCompare(b.nom, "fr")),
+  } : { conseillers: [], missions: [], clients: [] }, [donnees, planGlobal]);
+  const actionsLisibles = !!donnees && !erreurs.actions;
+  const compteursOnglets = { planning: compteurOngletPlanning(planGlobal?.enRetard.length, actionsLisibles) };
+  const changerVue = (v) => {
+    setVue(v);
+    if (v === "avancement" && filtres.alerte === "pret") setFiltres((f) => ({ ...f, alerte: "" })); // « prêt pour un nouvel investissement » n'existe qu'en Synthèse
+  };
+  const filtresActifs = vue === "planning" ? Object.values(filtresPlanning).some(Boolean)
+    : Object.entries(filtres).some(([k, v]) => v && !(k === "kpi" && v === "tous")) || mes || Object.values(colonnes).some(Boolean) || seuil !== SEUIL_INACTIVITE_DEFAUT;
+  const reinit = () => {
+    if (vue === "planning") { setFiltresPlanning(FILTRES_PLANNING_VIDES); return; }
+    setFiltres(FILTRES_VIDES); setMes(false); setColonnes(COLONNES_PAR_DEFAUT); setSeuil(SEUIL_INACTIVITE_DEFAUT);
+  };
+  const nombre = vue === "avancement" ? `${visiblesAvancement.length} dossier${visiblesAvancement.length > 1 ? "s" : ""}`
+    : vue === "synthese" ? `${visiblesSynthese.length} client${visiblesSynthese.length > 1 ? "s" : ""}` : "";
+
   const retourCrm = () => { setEcran({ type: "crm" }); charger(); };
   const ouvrirClient = (clientId, onglet) => setEcran({ type: "client", clientId, onglet });
   // La mission s'ouvre dans l'onglet Missions de la fiche client (plus de page séparée).
@@ -98,24 +158,40 @@ export default function CrmV2({ profil, T, initialFilter, onAncienneVue, onOuvri
   }
   return cadre(
     <>
-      <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 6 }}>
-        <h1 style={{ margin: 0, fontSize: 20, fontWeight: 900, color: T.text, letterSpacing: -0.3 }}>CRM</h1>
-        <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-          <button className="inv-btn inv-btn-sm" onClick={charger} disabled={chargement}>{chargement ? "Chargement…" : "Actualiser"}</button>
-          <button className="inv-btn inv-btn-sm" onClick={onAncienneVue} title="L'ancienne interface reste disponible pendant la transition">Ancienne vue CRM</button>
-          {renderNouveauClient && <button className="inv-btn inv-btn-gold inv-btn-sm" onClick={() => setNouveauClient(true)}>＋ Nouveau client</button>}
-        </div>
-      </header>
-      <Onglets T={T} compact onglets={VUES_CRM} actif={vue} onChange={setVue} />
+      <BandeauAccueil
+        titre="CRM Clients"
+        sous="Où en est chaque dossier, qui a la main et ce qu'il reste à faire."
+        icone={Users}
+        actions={(
+          <>
+            <button className="inv-btn inv-btn-out" type="button" onClick={charger} disabled={chargement} style={{ background: "rgba(255,255,255,0.10)", border: "1px solid rgba(247,241,229,0.30)", color: MARQUE.creme }}>
+              <RefreshCw size={14} />{chargement ? "Chargement…" : "Actualiser"}
+            </button>
+            <button className="inv-btn inv-btn-out" type="button" onClick={onAncienneVue} title="L'ancienne interface reste disponible pendant la transition" style={{ background: "rgba(255,255,255,0.10)", border: "1px solid rgba(247,241,229,0.30)", color: MARQUE.creme }}>Ancienne vue CRM</button>
+            {renderNouveauClient && <button className="inv-btn inv-btn-blue" type="button" onClick={() => setNouveauClient(true)} style={{ background: MARQUE.or500, borderColor: MARQUE.or500, color: MARQUE.marine900, fontWeight: 700 }}>＋ Nouveau client</button>}
+          </>
+        )}
+      />
+      <div className="crm-tuiles" data-tuiles-crm="six">
+        {KPI_SYNTHESE.map((k) => (
+          <TuileChiffre key={k.cle} T={T} libelle={k.libelle} valeur={tuiles[k.cle]} ton={k.cle === "retard" && tuiles.retard === 0 ? "vert" : TONS_TUILES[k.cle]} icone={ICONES_TUILES[k.cle]}
+            explication={EXPLICATIONS_TUILES[k.cle]} onClick={vue === "synthese" ? () => setFiltres((f) => ({ ...f, kpi: f.kpi === k.cle ? "tous" : k.cle })) : undefined} />
+        ))}
+      </div>
+      <div style={{ marginBottom: 14 }}>
+        <CrmBarreOutils T={T} vues={vuesOrdonnees(VUES_CRM)} vue={vue} onVue={changerVue} compteurs={compteursOnglets} filtres={filtres} maj={maj} setFiltres={setFiltres}
+          mes={mes} setMes={setMes} conseillers={conseillers} statuts={statuts} colonnes={colonnes} setColonnes={setColonnes} seuil={seuil} setSeuil={setSeuil}
+          planning={{ filtres: filtresPlanning, maj: majPlanning, options: optionsPlanning }} nombre={nombre} onReinit={reinit} filtresActifs={filtresActifs} />
+      </div>
       {message && <div role="status" style={{ fontSize: 12.5, padding: "8px 12px", borderRadius: 10, background: T.accentBg, color: T.text, margin: "0 0 10px" }}>{message}</div>}
 
       {!donnees ? <Discret T={T}>Chargement du portefeuille…</Discret> : (
         <>
           {vue === "synthese" && <CrmProspectsProspection T={T} clients={donnees.clients} onOuvrir={onOuvrirProspect} />}
-          {vue === "synthese" && <CrmSynthese T={T} lignes={synthese} erreur={erreurs.clients} estMoi={estMoi} aujourdhui={aujourdhui} seuil={seuil} setSeuil={setSeuil} onClient={ouvrirClient} />}
-          {vue === "avancement" && <CrmAvancement T={T} donnees={donnees} aujourdhui={aujourdhui} seuil={seuil} estMoi={estMoi} erreur={erreurs.pilotage || erreurs.actions}
+          {vue === "synthese" && <CrmSynthese T={T} lignes={visiblesSynthese} erreur={erreurs.clients} aujourdhui={aujourdhui} colonnes={colonnes} onClient={ouvrirClient} />}
+          {vue === "avancement" && <CrmAvancement T={T} lignes={visiblesAvancement} aujourdhui={aujourdhui} erreur={erreurs.pilotage || erreurs.actions}
             onClient={ouvrirMission} onCellule={(ligne, cellule) => setEtapeOuverte({ ligne, cellule })} />}
-          {vue === "planning" && <Planning T={T} donnees={donnees} erreur={erreurs.actions} aujourdhui={aujourdhui} onMission={ouvrirMission} onClient={ouvrirClient} />}
+          {vue === "planning" && <Planning T={T} donnees={donnees} erreur={erreurs.actions} aujourdhui={aujourdhui} filtres={filtresPlanning} onMission={ouvrirMission} onClient={ouvrirClient} />}
         </>
       )}
       {etapeOuverte && (
@@ -130,17 +206,13 @@ export default function CrmV2({ profil, T, initialFilter, onAncienneVue, onOuvri
 // ── Actions & planning ───────────────────────────────────────────────────────
 const COL_PLANNING = "76px minmax(0,1.1fr) minmax(0,.7fr) minmax(0,.8fr) minmax(0,2fr) minmax(0,.9fr) 78px";
 
-function Planning({ T, donnees, erreur, aujourdhui, onMission, onClient }) {
-  const [filtres, setFiltres] = useState({ conseiller: "", dossierId: "", clientId: "" });
+function Planning({ T, donnees, erreur, aujourdhui, filtres, onMission, onClient }) {
   const [voirSans, setVoirSans] = useState(false);
   const p = useMemo(() => planningActions({ ...donnees, aujourdhui, filtres }), [donnees, aujourdhui, filtres]);
   if (erreur) return <Vide T={T} titre="Actions illisibles" texte={`Le planning ne peut pas être affiché (${erreur}).`} />;
-  const ouvertes = donnees.dossiers.filter((d) => ["ouvert", "actif", "suspendu"].includes(d.statut)).sort((a, b) => String(a.reference).localeCompare(String(b.reference)));
-  const clientsAvecActions = donnees.clients.filter((c) => donnees.taches.some((t) => t.client_id === c.id)).sort((a, b) => nomClient(a).localeCompare(nomClient(b), "fr"));
-  const maj = (k) => (e) => setFiltres((f) => ({ ...f, [k]: e.target.value }));
   const groupes = [["enRetard", "En retard", ROUGE, p.enRetard], ["aujourdhui", "Aujourd'hui", ORANGE, p.aujourdhui], ["semaine", "7 prochains jours", T.textSub, p.semaine], ["mois", "30 prochains jours", T.textSub, p.mois]];
-  const ligne = (a, rouge) => (
-    <div key={a.id} className="crm-lig crm-clic" role="button" tabIndex={0} style={{ gridTemplateColumns: COL_PLANNING }}
+  const ligne = (a, rouge, i) => (
+    <div key={a.id} className={`crm-lig crm-clic${i % 2 === 1 ? " crm-lig-alt" : ""}`} data-ligne-teintee={i % 2 === 1 ? "oui" : undefined} role="button" tabIndex={0} style={{ gridTemplateColumns: COL_PLANNING }}
       onClick={() => (a.dossierId ? onMission(a.clientId, a.dossierId) : onClient(a.clientId))} onKeyDown={(e) => { if (e.key === "Enter") (a.dossierId ? onMission(a.clientId, a.dossierId) : onClient(a.clientId)); }}>
       <div className="crm-cel" style={{ fontWeight: 800, color: rouge ? ROUGE : T.textSub }}>{a.echeance ? dateFr(a.echeance).slice(0, 5) : "—"}</div>
       <div className="crm-cel" style={{ fontWeight: 800, color: T.text }}>{a.client}</div>
@@ -159,24 +231,19 @@ function Planning({ T, donnees, erreur, aujourdhui, onMission, onClient }) {
   );
   return (
     <>
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "2px 0 4px" }}>
-        <select className="inv-sel" value={filtres.conseiller} onChange={maj("conseiller")} aria-label="Collaborateur"><option value="">Tous les collaborateurs</option>{p.options.conseillers.map((c) => <option key={c}>{c}</option>)}</select>
-        <select className="inv-sel" value={filtres.dossierId} onChange={maj("dossierId")} aria-label="Mission"><option value="">Toutes les missions</option>{ouvertes.map((d) => <option key={d.id} value={d.id}>{d.reference}</option>)}<option value="sans">Hors mission</option></select>
-        <select className="inv-sel" value={filtres.clientId} onChange={maj("clientId")} aria-label="Client"><option value="">Tous les clients</option>{clientsAvecActions.map((c) => <option key={c.id} value={c.id}>{nomClient(c)}</option>)}</select>
-      </div>
-      <div className="crm-ent" style={{ gridTemplateColumns: COL_PLANNING, marginTop: 10 }}>
+      <div className="crm-ent crm-ent-bleu" style={{ gridTemplateColumns: COL_PLANNING }}>
         <span>Date</span><span>Client</span><span>Mission</span><span>Étape</span><span>Action</span><span>Responsable</span><span>Statut</span>
       </div>
       {groupes.map(([cle, titre, couleur, items]) => (
         <section key={cle}>
           {titreGroupe(titre, couleur, items.length)}
-          {items.length === 0 ? <Discret T={T} style={{ padding: "8px 12px" }}>Aucune action.</Discret> : items.map((a) => ligne(a, cle === "enRetard"))}
+          {items.length === 0 ? <Discret T={T} style={{ padding: "8px 12px" }}>Aucune action.</Discret> : items.map((a, i) => ligne(a, cle === "enRetard", i))}
         </section>
       ))}
       <section>
         {titreGroupe("Sans échéance", T.textSub, p.sansEcheance)}
         {p.sansEcheance === 0 ? <Discret T={T} style={{ padding: "8px 12px" }}>Aucune action.</Discret>
-          : voirSans ? p.sansEcheanceListe.map((a) => ligne(a, false))
+          : voirSans ? p.sansEcheanceListe.map((a, i) => ligne(a, false, i))
           : <div style={{ padding: "8px 12px" }}><button className="inv-btn inv-btn-sm" onClick={() => setVoirSans(true)}>Afficher les {p.sansEcheance} actions sans échéance</button></div>}
       </section>
       {p.auDela > 0 && <Discret T={T} style={{ marginTop: 14, padding: "0 12px" }}>{p.auDela} autre{p.auDela > 1 ? "s" : ""} action{p.auDela > 1 ? "s" : ""} au-delà de 30 jours.</Discret>}

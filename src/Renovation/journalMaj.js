@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-03",
     type: "amelioration",
+    titre: "Invest : le CRM Clients prend le style Rénovation, Avancement en premier",
+    pages: [{ id: "crm", label: "CRM Clients" }],
+    quoi: "Le CRM Clients s'ouvre maintenant sur l'Avancement des dossiers : les 11 étapes sont toutes visibles (plus besoin de faire défiler pour voir Acquisition et Suivi), reliées par un fil, et à droite « Où en est-on » dit en trois lignes à quelle étape on est et qui a la main, la prochaine action et l'échéance en clair. Six tuiles en haut (Clients, Actifs, En recherche, En attente / pause, Dossiers terminés, Actions en retard), une seule barre pour les vues, la recherche et les filtres, et des lignes de tableau plus contrastées. Sur téléphone, la barre est compacte et chaque dossier devient une carte lisible.",
+    comment: "Onglets dans la barre : Avancement, Synthèse, Actions & planning (avec le nombre d'actions en retard). La barre garde la recherche, « Mes dossiers » et quatre filtres en petits boutons (Conseiller, Étape, Budget, Alertes) ; les autres listes sont derrière le bouton « Filtres ». Dans la Synthèse, la prochaine action n'est plus coupée, et les colonnes Objectif, Secteur et Dernier échange (presque toujours vides) sont masquées : on les affiche depuis « Filtres ». Un chiffre qui ne peut pas être calculé affiche « non disponible ». Aucune règle ni donnée ne change ; la fiche client est inchangée.",
+  },
+  {
+    date: "2026-12-03",
+    type: "amelioration",
     titre: "Invest : un prospect peut être saisi dans Prospection ou dans le CRM Clients, sans doublon",
     pages: [{ id: "prospection", label: "Prospection" }, { id: "crm", label: "CRM Clients" }],
     quoi: "Un prospect créé comme fiche client « Prospect » dans le CRM Clients apparaît maintenant aussi dans Prospection (colonne Nouveau, liste), et un prospect saisi dans Prospection reste consultable depuis le CRM. Une personne n'existe jamais en double : à la création, l'application vérifie l'e-mail, le téléphone et le nom + prénom, et propose d'ouvrir la fiche existante. Le tableau de bord compte chaque personne une seule fois.",
