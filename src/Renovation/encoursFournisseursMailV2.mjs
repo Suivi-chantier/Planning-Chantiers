@@ -27,7 +27,7 @@
 
 import {
   itemsEncoursFournisseurs, regrouperEncoursParMois, chiffresMoisCourant, fournisseursTriesDuMois, aPayerOf,
-  moisLabel, eur, EXPLICATION_ENCOURS,
+  moisLabel, eur, EXPLICATION_ENCOURS, payeBanqueOf, noteBanqueEncours, EXPLICATION_BANQUE_ENCOURS,
 } from "./encoursFournisseursPageV1.mjs";
 import { partieEncoursV1 } from "./administratifFournisseursV1.mjs";
 
@@ -46,7 +46,9 @@ export const eurMail = eur;
  *   moisCourant: { cle, libelle, aPayer: number, paye: number },
  *   mois: Array<{ mois, libelle, aPayer, paye, total, fourns: Array<{ nom, saisi, facture, paye, aPayer }> }>,
  *   suivants: Array<{ mois, libelle, aPayer: string }>,
- *   nbMoisPage: number, explication: string }}
+ *   nbMoisPage: number, explication: string, explicationBanque: string, noteBanque: string|null }}
+ *   (mois[].payeBanque, fourns[].payeBanque et fourns[].paiementsBanque : tâche 11
+ *   banque-et-factures, factures de chantier payées par la banque)
  */
 export function encoursDuMailV2({ donnees, moisCourant } = {}) {
   if (!/^\d{4}-\d{2}$/.test(String(moisCourant || ""))) {
@@ -64,8 +66,16 @@ export function encoursDuMailV2({ donnees, moisCourant } = {}) {
     libelle: moisLabel(g.mois),
     aPayer: g.aPayer,
     paye: g.paye,
+    payeBanque: g.payeBanque || 0,
     total: g.total,
-    fourns: fournisseursTriesDuMois(g).map((pf) => ({ nom: pf.nom, saisi: pf.saisi, facture: pf.facture, paye: pf.paye, aPayer: aPayerOf(pf) })),
+    fourns: fournisseursTriesDuMois(g).map((pf) => ({
+      nom: pf.nom, saisi: pf.saisi, facture: pf.facture, paye: pf.paye, aPayer: aPayerOf(pf),
+      // Tâche 11 banque-et-factures : part payée par la banque et mentions
+      // « Payée le … (compte) » des factures concernées (même texte que la page).
+      payeBanque: payeBanqueOf(pf),
+      paiementsBanque: (pf.docs || []).filter((d) => d.kind === "fact" && d.paiementBanque)
+        .map((d) => `Facture${d.numero ? ` n° ${d.numero}` : ""} : ${d.paiementBanque.texte}`),
+    })),
   }));
   return {
     moisCourant: ceMois,
@@ -73,5 +83,7 @@ export function encoursDuMailV2({ donnees, moisCourant } = {}) {
     suivants,
     nbMoisPage: moisList.length,
     explication: EXPLICATION_ENCOURS,
+    explicationBanque: EXPLICATION_BANQUE_ENCOURS,
+    noteBanque: noteBanqueEncours(donnees.banque),
   };
 }

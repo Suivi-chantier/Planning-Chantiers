@@ -10,6 +10,11 @@ import { normFournisseur, normTva } from "../fournisseursNoms.js";
 import { FONT, RADIUS, SPACING, SEMANTIC, getBranchAccent, reconnaitreFournisseur, LOTS_DEFAUT, loadLots } from "../constants";
 import { preparerLignesBl, proposerChantiers, noteReferenceClient, classerAchatsCandidats } from "./saisieBlFacture.js";
 import ConfirmationLignesBl from "./ConfirmationLignesBl.jsx";
+import { ListeFacturesFraisGeneraux, RevueFactureFraisGeneraux } from "./OngletFacturesFraisGeneraux.jsx";
+import OngletTicketsCaisse from "./OngletTicketsCaisse.jsx";
+import { usePaiementsBanque, MentionPaiement } from "./PaiementsBanque.jsx";
+import { categorieProposee, NATURE_CHANTIER, NATURE_FRAIS_GENERAUX } from "./facturesFraisGeneraux.js";
+import { lireFacturesFraisGeneraux, enregistrerFactureFraisGeneraux } from "./facturesFraisGenerauxDonnees";
 import { LIBELLES_TYPE_DOCUMENT } from "./documentAchatScanne.js";
 import { estFactureUnitaire, libelleFactureUnitaire } from "./factureUnitaire.js";
 import { resteALivrer, ajouterReliquats, libelleBon, numeroBon, texteReste, TYPES_BON_COMMANDE } from "./bonsCommandeConsommes.js";
@@ -606,9 +611,14 @@ function HistoDetail({ item, chantiersMap, T, acc, onClose, onValidated }) {
   );
 }
 
-export default function RapprochementFactures({ T, branch = "renovation", profil = null }) {
+// Onglet « Tickets de caisse » (projet banque-et-factures, tâche 7).
+const ONGLET_TICKETS = "tickets";
+
+export default function RapprochementFactures({ T, branch = "renovation", profil = null, chantiers = [] }) {
   const acc = getBranchAccent(branch);
   const [step, setStep] = useState("home"); // home | capture | analyzing | review
+  // Paiement bancaire de chaque pièce (tâche 8 banque-et-factures) : « payée le … (compte) » / « non liée ».
+  const paiements = usePaiementsBanque();
   const [avoirFormVisible, setAvoirFormVisible] = useState(false);
   const [avoirForm, setAvoirForm] = useState({fournisseur_id:"",numero:"",date:"",montant:"",origine:""});
   const [avoirFormError, setAvoirFormError] = useState("");
@@ -649,6 +659,30 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
   const [extraction, setExtraction] = useState(null); // { bl_numero, montant_ht, commande_id, commandeMontant, fournisseurCmd, statut }
   const fileCam = useRef(null);
   const fileGal = useRef(null);
+  // Factures hors chantier (frais généraux, projet banque-et-factures tâche 6).
+  // `nature` : choisie au début de la saisie ; une facture de frais généraux
+  // n'a ni BL ni chantier (aucun rapprochement, aucun coût chantier).
+  const [nature, setNature] = useState(NATURE_CHANTIER);
+  const [ongletAccueil, setOngletAccueil] = useState(NATURE_CHANTIER);
+  const FG_VIDE = { numero: "", date_facture: "", date_echeance: "", montant_ht: "", montant_tva: "", montant_ttc: "", categorie_fg: "", notes: "" };
+  const [fgValeurs, setFgValeurs] = useState(FG_VIDE);
+  const [fgCategorieChoisie, setFgCategorieChoisie] = useState(false); // choix humain : plus de pré-proposition
+  const [facturesFg, setFacturesFg] = useState([]);
+  const [fgChargement, setFgChargement] = useState(true);
+  const [fgErreur, setFgErreur] = useState("");
+  const loadFacturesFg = useCallback(async () => {
+    setFgChargement(true);
+    const { data, error } = await lireFacturesFraisGeneraux();
+    setFacturesFg(data || []);
+    setFgErreur(error ? (error.message || String(error)) : "");
+    setFgChargement(false);
+  }, []);
+  useEffect(() => { loadFacturesFg(); }, [loadFacturesFg]);
+  // Catégorie pré-proposée : celle de la dernière facture de frais généraux du fournisseur.
+  const proposerCategorieFg = (fournisseurId, valeurs, dejaChoisie = fgCategorieChoisie) => {
+    const prop = categorieProposee({ fournisseurId, factures: facturesFg });
+    return dejaChoisie ? valeurs : { ...valeurs, categorie_fg: prop?.categorie || "" };
+  };
 
   // Historique complet = factures + achats payés comptant. Un achat comptant =
   // commande facturée (statut_facturation='facture') NON rattachée à une facture
@@ -760,6 +794,7 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
     setFournId(id);
     setFournLecture(l => ({ ...l, par: id ? "choix" : null }));
     const f = liste.find(x => x.id === id) || null;
+    if (nature === NATURE_FRAIS_GENERAUX) { setFgValeurs(v => proposerCategorieFg(id, v)); return; }
     if (extraction) await rapprocherLecture(extraction, f);
   };
 
@@ -806,7 +841,9 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
     await choisirFournisseur(nf.id, liste);
   };
 
-  const nouvelleFacture = () => {
+  const nouvelleFacture = (n = NATURE_CHANTIER) => {
+    setNature(n === NATURE_FRAIS_GENERAUX ? NATURE_FRAIS_GENERAUX : NATURE_CHANTIER);
+    setFgValeurs(FG_VIDE); setFgCategorieChoisie(false);
     setFact({ numero: "", date_facture: "", periode: "", montant_ht: "" });
     setFournId(""); setFournLecture({ nom: "", tva: "", par: null }); setCreationFourn({ enCours: false, erreur: "" }); setRelecture({ enCours: false, faitePour: "" });
     setBls([]); setAbsentsFacture([]); setFactureUnitaire(null); setPhotoUrl(""); setPhotos([]); setFichiers([]); setArchives([]); setArchivageErr(""); setFrais([]); setExtraction(null); setIaErr(""); setSaveErr("");
@@ -882,7 +919,17 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
         montant_ht: p.montant_ht != null ? String(p.montant_ht) : "",
       });
       setExtraction(p);
-      await rapprocherLecture(p, reco.fournisseur);
+      if (nature === NATURE_FRAIS_GENERAUX) {
+        // Frais généraux : aucun BL à chercher, aucun rapprochement.
+        const txt = (v) => (v != null && v !== "" ? String(v) : "");
+        setFgCategorieChoisie(false);
+        setFgValeurs(proposerCategorieFg(reco.fournisseur?.id || "", {
+          ...FG_VIDE, numero: p.numero || "", date_facture: p.date_facture || "", date_echeance: p.date_echeance || "",
+          montant_ht: txt(p.montant_ht), montant_tva: txt(p.montant_tva), montant_ttc: txt(p.montant_ttc),
+        }, false));
+      } else {
+        await rapprocherLecture(p, reco.fournisseur);
+      }
     } else {
       setIaErr((ia.status === "rejected" ? (ia.reason?.message || "Analyse impossible") : "Analyse impossible") + " — vérifie le document.");
     }
@@ -1065,6 +1112,22 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
     setStep("home");
   };
 
+  // Enregistre une facture de frais généraux (aucun BL, aucun frais, aucun
+  // coût chantier). `valider` : enregistrée directement « validée ».
+  const enregistrerFg = async ({ valider }) => {
+    if (saving || fichiers.length !== photos.length) return;
+    const fr = resolveFourn();
+    setSaving(true); setSaveErr("");
+    const r = await enregistrerFactureFraisGeneraux({
+      ...fgValeurs, fournisseur_id: fr.id, fournisseur_nom: fr.nom, fichiers, extraction,
+    }, { saisiPar: profil?.nom || profil?.email || null, valider });
+    setSaving(false);
+    if (r.erreur) { setSaveErr(r.erreur); return; }
+    await loadFacturesFg();
+    setOngletAccueil(NATURE_FRAIS_GENERAUX);
+    setStep("home");
+  };
+
   // Archive la facture SANS rapprocher les BL (période de transition / fournisseur
   // sans BL saisi). Ne crée aucune liaison et ne modifie aucune commande.
   const archiverSansRapprocher = async () => {
@@ -1170,7 +1233,24 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
     return (
       <div style={page}>
         <Header titre="Rapprochement factures" />
-        <button onClick={nouvelleFacture} style={{ ...btnPrimary(false), marginBottom: SPACING.md }}>
+        {/* Factures de chantier (rapprochement BL) | factures de frais généraux (tâche 6) */}
+        <div role="tablist" style={{ display: "flex", gap: 4, padding: 4, marginBottom: SPACING.md, background: T.surface, border: `1px solid ${T.border}`, borderRadius: RADIUS.lg }}>
+          {[[NATURE_CHANTIER, "Factures de chantier"], [NATURE_FRAIS_GENERAUX, `Frais généraux${facturesFg.length ? ` (${facturesFg.length})` : ""}`], [ONGLET_TICKETS, "Tickets de caisse"]].map(([id, lib]) => (
+            <button key={id} role="tab" aria-selected={ongletAccueil === id} onClick={() => setOngletAccueil(id)} style={{
+              flex: 1, padding: "10px 8px", border: "none", borderRadius: RADIUS.md, cursor: "pointer", fontFamily: "inherit",
+              fontWeight: 700, fontSize: FONT.base.size,
+              background: ongletAccueil === id ? acc.accent : "transparent", color: ongletAccueil === id ? acc.onAccent : T.textSub,
+            }}>{lib}</button>
+          ))}
+        </div>
+        {ongletAccueil === ONGLET_TICKETS ? (
+          <OngletTicketsCaisse T={T} acc={acc} profil={profil} chantiers={chantiers} lots={lots} fournisseurs={fournisseurs}
+            facturesFg={facturesFg} analyserFacture={analyserFactureAvecRepli} onFgModifie={loadFacturesFg} paiements={paiements} />
+        ) : ongletAccueil === NATURE_FRAIS_GENERAUX ? (
+          <ListeFacturesFraisGeneraux T={T} acc={acc} factures={facturesFg} chargement={fgChargement} erreur={fgErreur}
+            onNouvelle={() => nouvelleFacture(NATURE_FRAIS_GENERAUX)} onRecharger={loadFacturesFg} paiements={paiements} />
+        ) : (<>
+        <button onClick={() => nouvelleFacture(NATURE_CHANTIER)} style={{ ...btnPrimary(false), marginBottom: SPACING.md }}>
           <Icon as={Receipt} size={20} strokeWidth={2.2} /> Nouvelle facture
         </button>
 
@@ -1226,6 +1306,9 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
                         {it.numero ? ` · N° ${it.numero}` : ""}
                         {it.montant != null ? ` · ${fmtEur(it.montant)} € HT` : ""}
                       </div>
+                      {(it.kind === "facture" || it.raw?.doc_type === "ticket") && (
+                        <MentionPaiement T={T} paiements={paiements} type={it.kind === "facture" ? "facture" : "commande"} id={it.raw?.id} />
+                      )}
                     </div>
                     <span style={{ fontSize: FONT.xs.size, fontWeight: 700, padding: "4px 8px", borderRadius: RADIUS.pill, color: badge.sem.color, background: badge.sem.bg, border: `1px solid ${badge.sem.border}`, whiteSpace: "nowrap", flexShrink: 0 }}>
                       {badge.label}
@@ -1236,6 +1319,7 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
             </div>
           ))
         )}
+        </>)}
         {detail && <HistoDetail item={detail} chantiersMap={chantiersMap} T={T} acc={acc} onClose={() => setDetail(null)} onValidated={loadHistorique} />}
         <style>{`@keyframes spinkf{to{transform:rotate(360deg)}}.spin{animation:spinkf 1s linear infinite}`}</style>
       </div>
@@ -1247,6 +1331,28 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
     return (
       <div style={page}>
         <Header titre="Nouvelle facture" onBack={() => setStep("home")} />
+
+        {/* Choix au début : facture de chantier (BL, coûts chantier) ou frais généraux (ni BL ni chantier). */}
+        <div style={card}>
+          <label style={labelStyle}>Type de facture</label>
+          <div className="responsive-grid-2" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+            {[[NATURE_CHANTIER, "Facture de chantier", "Matériaux livrés : BL rapprochés, coût des chantiers"],
+              [NATURE_FRAIS_GENERAUX, "Frais généraux", "Loyer, assurance, téléphone, carburant… : ni BL ni chantier"]].map(([id, titre, sous]) => {
+              const actif = nature === id;
+              return (
+                <button key={id} onClick={() => setNature(id)} aria-pressed={actif} style={{
+                  textAlign: "left", padding: "12px", borderRadius: RADIUS.md, cursor: "pointer", fontFamily: "inherit",
+                  border: `2px solid ${actif ? acc.accent : T.border}`, background: actif ? acc.bg10 : T.bg, color: T.text,
+                }}>
+                  <div style={{ fontWeight: 800, fontSize: FONT.base.size, display: "flex", alignItems: "center", gap: 6 }}>
+                    {actif && <Icon as={CheckCircle2} size={16} color={acc.accent} />}{titre}
+                  </div>
+                  <div style={{ fontSize: FONT.sm.size, color: T.textSub, marginTop: 2 }}>{sous}</div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
 
         <input ref={fileCam} type="file" accept="image/*" capture="environment" hidden
           onChange={e => { addPhotos(e.target.files); e.target.value = ""; }} />
@@ -1303,8 +1409,26 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
         <Icon as={Loader2} size={34} color={acc.accent} className="spin" />
         <div style={{ marginTop: SPACING.md, fontSize: FONT.md.size, fontWeight: 600 }}>Analyse de la facture…</div>
         <div style={{ marginTop: 4, fontSize: FONT.sm.size, color: T.textSub }}>
-          {photos.length > 1 ? `${photos.length} pages` : "1 page"} · lecture des numéros de BL référencés
+          {photos.length > 1 ? `${photos.length} pages` : "1 page"} · {nature === NATURE_FRAIS_GENERAUX ? "lecture du fournisseur et des montants" : "lecture des numéros de BL référencés"}
         </div>
+        <style>{`@keyframes spinkf{to{transform:rotate(360deg)}}.spin{animation:spinkf 1s linear infinite}`}</style>
+      </div>
+    );
+  }
+
+  // ════════════ REVUE — FACTURE DE FRAIS GÉNÉRAUX (sans BL) ════════════
+  if (nature === NATURE_FRAIS_GENERAUX) {
+    return (
+      <div style={page}>
+        <Header titre="Facture de frais généraux" onBack={() => setStep("home")} />
+        <RevueFactureFraisGeneraux T={T} acc={acc}
+          valeurs={fgValeurs}
+          onChange={(v) => { if (v.categorie_fg !== fgValeurs.categorie_fg) setFgCategorieChoisie(true); setFgValeurs(v); }}
+          proposition={categorieProposee({ fournisseurId: fournId, factures: facturesFg })}
+          fournisseurs={fournisseurs} fournSel={fournSel} fournLecture={fournLecture}
+          onChoisirFournisseur={(id) => choisirFournisseur(id)} onCreerFournisseur={creerFournisseurLu} creationFourn={creationFourn}
+          iaErr={iaErr} archivageErr={archivageErr} archivageEnCours={archivageEnCours} onReessayerArchivage={reessayerArchivage}
+          pretArchive={fichiers.length === photos.length} saving={saving} saveErr={saveErr} onEnregistrer={enregistrerFg} />
         <style>{`@keyframes spinkf{to{transform:rotate(360deg)}}.spin{animation:spinkf 1s linear infinite}`}</style>
       </div>
     );

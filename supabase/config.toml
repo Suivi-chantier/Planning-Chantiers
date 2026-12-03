@@ -21,7 +21,7 @@
 
 project_id = "yooksnzhlffqgpzkcjhl"
 
-# ── La seule exception ─────────────────────────────────────────────────────
+# ── Exceptions (voir aussi qonto-synchro en fin de fichier) ────────────────
 [functions.progbat-billing-sync-cron]
 verify_jwt = false
 
@@ -92,3 +92,23 @@ verify_jwt = true
 # (rôle vérifié dans le code avant toute lecture), lecture seule.
 [functions.notifications-pilotage]
 verify_jwt = true
+
+# ── Banque et factures, tâche 1 : connexion Qonto (administrateurs seulement,
+# rôle vérifié dans le code avant toute lecture ou écriture de la clé) ──
+[functions.qonto-connexion]
+verify_jwt = true
+
+# ── Banque et factures, tâche 10 : justificatifs déposés dans Qonto, affichés
+# à la demande (administrateurs seulement, rôle vérifié dans le code ; lecture
+# seule chez Qonto, rien d'enregistré) ──
+[functions.qonto-justificatif]
+verify_jwt = true
+
+# ── Banque et factures, tâches 2+3 : import des mouvements Qonto ──
+# Deuxième exception à verify_jwt : le passage automatique (pg_cron, toutes les
+# 15 minutes) n'a pas de session. La fonction n'est pas ouverte pour autant :
+# elle exige SOIT le secret serveur PROGBAT_BILLING_CRON_SECRET dans l'en-tête
+# x-progbat-cron-secret (même porte que progbat-billing-sync-cron), SOIT le
+# jeton d'un administrateur actif, vérifié dans le code.
+[functions.qonto-synchro]
+verify_jwt = false

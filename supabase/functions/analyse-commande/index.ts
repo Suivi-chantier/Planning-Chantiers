@@ -59,6 +59,12 @@ import {
 // et signale un document qui ressemble à une facture (ressemble_facture,
 // indice_type). Le classement final est fait par l'application
 // (src/Renovation/documentAchatScanne.mjs), qui regarde aussi le nom du fichier.
+//
+// TICKETS DE CAISSE (02/12/2026, projet banque-et-factures, tâche 7) : la
+// lecture renvoie aussi montant_tva et montant_ttc, recopiés tels qu'imprimés
+// (null si absents, jamais calculés ni mis à 0). Le TTC est le montant payé,
+// celui que la banque montrera (liaison mouvement ↔ ticket, tâche 8). Champs
+// ajoutés : les écrans qui ne les lisent pas sont inchangés.
 // ─────────────────────────────────────────────────────────────────────────────
 
 const corsHeaders = {
@@ -208,6 +214,8 @@ Format :
   "commande_numero": "numéro de commande DU FOURNISSEUR (Rexel : « Notre Réf », Partedis : « Cde No », Zolpan : « N° Cde ») ou null",
   "reference_client": "référence donnée PAR LE CLIENT (Rexel : « Votre commande » et « Chantier n° », Partedis : « V/ref client », Zolpan : « Réf. de cde client ») ou null — « Votre commande : FOURMOND » est une référence client, jamais un numéro de commande",
   "montant_ht": nombre (total HT du document) ou null,
+  "montant_tva": nombre (total de la TVA du document) ou null,
+  "montant_ttc": nombre (total TTC du document = montant payé) ou null,
   "lignes": [
     {
       "designation": "nom exact du produit",
@@ -219,6 +227,9 @@ Format :
   ]
 }
 Ne pas inclure totaux, TVA, frais de port dans les LIGNES (le total HT va dans montant_ht).
+montant_tva et montant_ttc : recopie le total de TVA et le total TTC IMPRIMÉS sur le
+document (ticket : « Total TTC », « Montant payé », « Net à payer »). S'ils ne sont pas
+imprimés ou pas lisibles, mets null : ne les calcule pas, ne mets jamais 0 à la place.
 Prix en nombres décimaux. Cherche activement le numéro de document : il est souvent
 en haut à droite, libellé "BL", "Bon de livraison", "Ticket", "N°", "Commande".
 

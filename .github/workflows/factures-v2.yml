@@ -78,6 +78,81 @@ on:
       - 'src/Renovation/Commandes.jsx'
       - 'api/_partage/**'
       - 'api/_cron/**'
+      - 'supabase/functions/qonto-connexion/**'
+      - 'supabase/functions/admin-users/autorisation.mjs'
+      - 'supabase/migrations/*_qonto_connexion.sql'
+      - 'sql/202612_qonto_connexion_rollback.sql'
+      - 'supabase/config.toml'
+      - 'src/Renovation/ConnexionQontoAdmin.jsx'
+      - 'scripts/verif-qonto-connexion.mjs'
+      - 'supabase/functions/qonto-synchro/**'
+      - 'supabase/migrations/*_banque_comptes_transactions.sql'
+      - 'supabase/migrations/*_qonto_synchro_planifiee.sql'
+      - 'sql/202612_banque_comptes_transactions_rollback.sql'
+      - 'scripts/verif-qonto-synchro.mjs'
+      - 'src/Renovation/banquePage.mjs'
+      - 'src/Renovation/banquePage.js'
+      - 'src/Renovation/banqueDonnees.js'
+      - 'src/Renovation/PageBanque.jsx'
+      - 'supabase/migrations/*_banque_lecture_admin.sql'
+      - 'sql/202612_banque_lecture_admin_rollback.sql'
+      - 'scripts/verif-banque-page.mjs'
+      - 'src/Renovation/classementMouvements.mjs'
+      - 'src/Renovation/classementMouvements.js'
+      - 'src/Renovation/banqueJustificatifDonnees.js'
+      - 'supabase/migrations/*_banque_justificatif_regles_decisions.sql'
+      - 'supabase/migrations/*_banque_justificatif_ecriture_admin.sql'
+      - 'sql/202612_banque_justificatif_regles_decisions_rollback.sql'
+      - 'sql/202612_banque_justificatif_ecriture_admin_rollback.sql'
+      - 'scripts/verif-banque-justificatif.mjs'
+      - 'supabase/migrations/*_banque_commission_carte_automatique.sql'
+      - 'supabase/migrations/*_banque_debut_suivi_justificatifs.sql'
+      - 'src/Renovation/facturesFraisGeneraux.mjs'
+      - 'src/Renovation/facturesFraisGeneraux.js'
+      - 'src/Renovation/facturesFraisGenerauxDonnees.js'
+      - 'src/Renovation/OngletFacturesFraisGeneraux.jsx'
+      - 'supabase/migrations/*_factures_frais_generaux.sql'
+      - 'sql/202612_factures_frais_generaux_rollback.sql'
+      - 'scripts/verif-factures-frais-generaux.mjs'
+      - 'src/Renovation/ticketsCaisse.mjs'
+      - 'src/Renovation/ticketsCaisse.js'
+      - 'src/Renovation/ticketsCaisseDonnees.js'
+      - 'src/Renovation/OngletTicketsCaisse.jsx'
+      - 'supabase/migrations/*_tickets_caisse.sql'
+      - 'sql/202612_tickets_caisse_rollback.sql'
+      - 'supabase/functions/analyse-commande/**'
+      - 'scripts/verif-tickets-caisse.mjs'
+      - 'src/Renovation/banqueLiaison.mjs'
+      - 'src/Renovation/banqueLiaison.js'
+      - 'src/Renovation/banqueLiaisonDonnees.js'
+      - 'src/Renovation/PanneauLiaisonBanque.jsx'
+      - 'src/Renovation/PaiementsBanque.jsx'
+      - 'supabase/migrations/*_banque_liens_justificatifs.sql'
+      - 'supabase/migrations/*_banque_liens_ecriture_admin.sql'
+      - 'sql/202612_banque_liens_justificatifs_rollback.sql'
+      - 'sql/202612_banque_liens_ecriture_admin_rollback.sql'
+      - 'scripts/verif-banque-liaison.mjs'
+      - 'src/Renovation/banquePropositions.mjs'
+      - 'src/Renovation/banquePropositions.js'
+      - 'src/Renovation/banquePropositionsDonnees.js'
+      - 'supabase/migrations/*_banque_propositions_ignorees.sql'
+      - 'supabase/migrations/*_banque_propositions_ecriture_admin.sql'
+      - 'sql/202612_banque_propositions_ignorees_rollback.sql'
+      - 'sql/202612_banque_propositions_ecriture_admin_rollback.sql'
+      - 'scripts/verif-banque-propositions.mjs'
+      - 'supabase/functions/qonto-justificatif/**'
+      - 'src/Renovation/JustificatifsQonto.jsx'
+      - 'src/Renovation/PanneauLiaisonBanque.jsx'
+      - 'scripts/verif-qonto-justificatif.mjs'
+      - 'src/Renovation/facturesPayees.mjs'
+      - 'src/Renovation/facturesPayees.js'
+      - 'src/Renovation/encoursFournisseursLecture.mjs'
+      - 'src/Renovation/encoursFournisseursPageV1.mjs'
+      - 'src/Renovation/encoursFournisseursMailV2.mjs'
+      - 'src/Renovation/PageEncoursFournisseurs.jsx'
+      - 'api/cron-encours-fournisseurs.js'
+      - 'scripts/verif-factures-payees.mjs'
+      - 'scripts/verif-frais-generaux-reels.mjs'
       - '.github/workflows/factures-v2.yml'
   workflow_dispatch:
 jobs:
@@ -117,4 +192,26 @@ jobs:
         run: node scripts/verif-bl-en-attente.mjs
       - name: Bon de commande / accusé de réception jamais dans le coût chantier (module, données fictives)
         run: node scripts/verif-cout-chantier-engagements.mjs
+      - name: Connexion Qonto - clé jamais renvoyée, admin seulement, compte illisible visible (module, données fictives)
+        run: node scripts/verif-qonto-connexion.mjs
+      - name: Import des mouvements Qonto - sans doublon, synchro interrompue visible, lecture seule (module, données fictives)
+        run: node scripts/verif-qonto-synchro.mjs
+      - name: Page Banque - synchro interrompue visible, filtres et totaux, lecture admin seulement (module, données fictives)
+        run: node scripts/verif-banque-page.mjs
+      - name: Banque - mouvements sans justificatif attendu, proposer jamais imposer, écriture admin seulement (module, données fictives)
+        run: node scripts/verif-banque-justificatif.mjs
+      - name: Factures de frais généraux - hors chantier, jamais de coût chantier, catégorie proposée (module, données fictives)
+        run: node scripts/verif-factures-frais-generaux.mjs
+      - name: Tickets de caisse - même circuit que Saisie commande, frais généraux hors chantier, illisible jamais à 0 (module, données fictives)
+        run: node scripts/verif-tickets-caisse.mjs
+      - name: Banque - liaison d'un débit à ses factures et tickets, justifié au centime ou écart accepté, TTC inconnu jamais à 0, admins seulement (module, données fictives)
+        run: node scripts/verif-banque-liaison.mjs
+      - name: Banque - propositions automatiques de liaison, proposer jamais imposer, refus enregistrés (module, données fictives)
+        run: node scripts/verif-banque-propositions.mjs
+      - name: Banque - justificatifs déjà déposés dans Qonto, admin seulement, pièce du mouvement seulement, lien expiré visible (module, données fictives)
+        run: node scripts/verif-qonto-justificatif.mjs
+      - name: Factures payées par la banque - statut calculé depuis les liens, encours fournisseurs des factures de chantier seulement, référence inconnue jamais soldée (module, données fictives)
+        run: node scripts/verif-factures-payees.mjs
+      - name: Frais généraux réels par mois et catégorie - même source que les frais de factures, HT inconnu jamais à 0, total saisi à la main inchangé (module, données fictives)
+        run: node scripts/verif-frais-generaux-reels.mjs
       - run: npm run build

@@ -15,8 +15,9 @@ import { supabase } from "../supabase";
 import { lireDonneesEncoursFournisseurs } from "./encoursFournisseursLecture.mjs";
 
 /**
- * Les quatre lectures de la page, en parallèle.
- * Rend { fournisseurs, commandes, factures, facturesBl } (tableaux, vides si la
+ * Les lectures de la page (achats + paiements bancaires des factures, tâche 11
+ * banque-et-factures).
+ * Rend { fournisseurs, commandes, factures, facturesBl, banque } (tableaux, vides si la
  * lecture a échoué) et `erreur` (message de
  * la première lecture en échec, sinon null) pour qui doit la signaler.
  */

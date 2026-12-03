@@ -453,8 +453,12 @@ test("index.ts : journalisation sans secret ni donnée personnelle", () => {
 test("config.toml : verify_jwt reste à true pour cette fonction", () => {
   assert.match(CONFIG, /\[functions\.analyse-commande\]\s*\nverify_jwt = true/);
   // La passerelle reste le premier verrou : ce lot ne la désactive pas.
-  assert.equal((CONFIG.match(/verify_jwt = false/g) || []).length, 1,
-    "une seule fonction sans JWT dans tout le fichier (le cron ProGBat)");
+  // Exceptions connues et seulement elles : les deux passages automatiques
+  // (cron ProGBat, synchro Qonto), qui vérifient un secret serveur dans le code.
+  const sansJwt = [...CONFIG.matchAll(/\[functions\.([a-z0-9-]+)\]\s*\nverify_jwt = false/g)].map((m) => m[1]).sort();
+  assert.equal((CONFIG.match(/verify_jwt = false/g) || []).length, sansJwt.length);
+  assert.deepEqual(sansJwt, ["progbat-billing-sync-cron", "qonto-synchro"],
+    "seules les fonctions des passages automatiques sont sans JWT (cron ProGBat, synchro Qonto)");
 });
 
 // ═══════════════════════════════════════════════════════════════════════════

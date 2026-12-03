@@ -17,6 +17,9 @@ import { idsFournisseurs30j } from "./historiqueRapprochementV1.js";
 export function lireFacturesHistorique() {
   return supabase.from("factures")
     .select("id, fournisseur_id, fournisseur_nom, numero, date_facture, periode, montant_ht, statut, type_document, facture_origine_id, photo_url, fichiers, created_at")
+    // Factures de frais généraux (tâche 6, banque-et-factures) : jamais « à
+    // rapprocher », listées à part (onglet Frais généraux de la page).
+    .neq("nature", "frais_generaux")
     .order("created_at", { ascending: false }).limit(1000);
 }
 

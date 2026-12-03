@@ -29,6 +29,11 @@
 // le mail, un push court « Encours fournisseurs : X € HT à payer · <mois> »
 // vers la page de l'encours, tiré du MÊME contenu que le mail.
 // `?simulation=1` : calcule le contenu du mail et du push, sans mail ni push.
+//
+// Tâche 11 du projet banque-et-factures : les lectures incluent les liens
+// bancaires des factures de chantier (client service du serveur, aucun droit
+// nouveau) ; une facture payée par la banque sort du « à payer » avec la
+// mention « Payée le … (compte) », comme sur la page.
 
 const { createClient } = require("@supabase/supabase-js");
 const { verifierAppelServeur, enTetesAppelServeur } = require("./_lib/autorisationServeur");
@@ -98,7 +103,7 @@ async function runEncoursFournisseurs(req, supabase, t) {
   // Simulation (?simulation=1) : ni mail, ni push, ni état écrit.
   if (simulation) {
     return { simulation: true, date: t.dateFr, mois_courant: ceMois.cle, a_payer_mois_courant: ceMois.aPayer,
-      paye_mois_courant: ceMois.paye, mois: mois.length,
+      paye_mois_courant: ceMois.paye, paye_banque_mois_courant: ceMois.payeBanque, banque_prise_en_compte: !encours.noteBanque, mois: mois.length,
       detail_mois: mois.map(g => ({ mois: g.mois, a_payer: g.aPayer, paye: g.paye, fournisseurs: g.fourns.length })),
       notification_f2: E.contenuPushF2V2({ encours, dateParis: t.dateIso }) };
   }
@@ -136,8 +141,8 @@ async function runEncoursFournisseurs(req, supabase, t) {
         <td style="padding:5px 8px;border-bottom:1px solid #f0f3f8;text-align:right;font-family:monospace">${pf.saisi > 0 ? eur(pf.saisi) + " €" : ""}</td>
         <td style="padding:5px 8px;border-bottom:1px solid #f0f3f8;text-align:right;font-family:monospace">${pf.facture > 0 ? eur(pf.facture) + " €" : ""}</td>
         <td style="padding:5px 8px;border-bottom:1px solid #f0f3f8;text-align:right;font-family:monospace;color:${ecartColor}">${ecartTxt}</td>
-        <td style="padding:5px 8px;border-bottom:1px solid #f0f3f8;text-align:right;font-family:monospace;font-weight:700;color:#e6ae00">${aP > 0 ? eur(aP) + " €" : (pf.paye > 0 ? "payé" : "")}</td>
-      </tr>`;
+        <td style="padding:5px 8px;border-bottom:1px solid #f0f3f8;text-align:right;font-family:monospace;font-weight:700;color:#e6ae00">${aP > 0 ? eur(aP) + " €" : (pf.paye > 0 || pf.payeBanque > 0 ? "payé" : "")}</td>
+      </tr>${(pf.paiementsBanque || []).map(t => `<tr><td colspan="5" style="padding:2px 8px 5px 18px;border-bottom:1px solid #f0f3f8;font-size:11px;color:#16a34a">🏦 ${escapeHtml(t)}</td></tr>`).join("")}`;
     }).join("");
     return `<div style="margin-top:18px">
       <div style="font-size:13px;font-weight:800;color:#1a1f2e;text-transform:capitalize;border-bottom:2px solid #1a1f2e;padding-bottom:4px;margin-bottom:6px">
@@ -168,7 +173,8 @@ async function runEncoursFournisseurs(req, supabase, t) {
       <div style="text-align:center;margin:22px 0 0">
         <a href="${escapeHtml(baseUrl)}#encours-fournisseurs" style="background:#FFC200;color:#1a1f2e;font-weight:800;text-decoration:none;padding:12px 28px;border-radius:8px;display:inline-block;font-size:14px">Ouvrir l'encours fournisseurs →</a>
       </div>
-      <p style="margin:18px 0 0;font-size:11px;color:#999;text-align:center">${escapeHtml(encours.explication)}, comme la page Encours fournisseurs (${mois.length} mois d'échéance les plus récents sur ${encours.nbMoisPage}). « Saisi » = vos commandes ; « Facturé » = factures reçues ; « Écart » = facturé − saisi.</p>
+      <p style="margin:18px 0 0;font-size:11px;color:${encours.noteBanque ? "#e6ae00" : "#999"};text-align:center">${escapeHtml(encours.noteBanque || encours.explicationBanque)}</p>
+      <p style="margin:8px 0 0;font-size:11px;color:#999;text-align:center">${escapeHtml(encours.explication)}, comme la page Encours fournisseurs (${mois.length} mois d'échéance les plus récents sur ${encours.nbMoisPage}). « Saisi » = vos commandes ; « Facturé » = factures reçues ; « Écart » = facturé − saisi.</p>
     </div>
     <div style="text-align:center;margin-top:14px;font-size:11px;color:#999">Email automatique · Ne pas répondre</div>
   </div>`;
