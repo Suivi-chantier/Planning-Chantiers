@@ -45,7 +45,7 @@ export function estEnRetardOuBloque(d, jour) {
   return arr(d?.alerts).some((a) => {
     if (a.level !== "danger") return false;
     const t = norm(`${a.code} ${a.label}`);
-    return /bloqu|retard|depass|late|blocked/.test(t) || (a.due_date && jourDe(a.due_date) < jour);
+    return /bloqu|retard|depass|(^|[^a-z])late|blocked/.test(t) || (a.due_date && jourDe(a.due_date) < jour);
   });
 }
 
