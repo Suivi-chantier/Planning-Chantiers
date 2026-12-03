@@ -115,14 +115,14 @@ const av = lire("src/Invest/crm/CrmAvancement.jsx");
 const sy = lire("src/Invest/crm/CrmSynthese.jsx");
 const barre = lire("src/Invest/crm/CrmBarreOutils.jsx");
 
-ok("CrmV2 : bandeau, six tuiles, une seule barre, vue par défaut = Avancement, filtres partagés ; « Ancienne vue CRM » toujours là", () => {
+ok("CrmV2 : bandeau, six tuiles, une seule barre, vue par défaut = Avancement, filtres partagés ; bouton « Ancienne vue CRM » retiré (tâche 9)", () => {
   assert.match(v2, /<BandeauAccueil[\s\S]{0,40}titre="CRM Clients"/);
   assert.equal((v2.match(/<TuileChiffre /g) || []).length, 1); // dans une boucle sur KPI_SYNTHESE (6 tuiles)
   assert.match(v2, /KPI_SYNTHESE\.map/);
   assert.equal((v2.match(/<CrmBarreOutils /g) || []).length, 1);
   assert.match(v2, /useState\(VUE_PAR_DEFAUT\)/);
   assert.match(v2, /compteursOnglets = \{ planning: compteurOngletPlanning/);
-  assert.match(v2, /Ancienne vue CRM/);
+  assert.ok(!/Ancienne vue CRM/.test(v2));
   assert.ok(!/<Onglets /.test(v2), "plus d'onglets séparés de la barre");
   assert.ok(!/\.(update|insert|delete|upsert)\(/.test(v2 + av + sy + barre), "présentation seule : aucune écriture");
 });

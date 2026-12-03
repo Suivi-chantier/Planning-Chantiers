@@ -10,6 +10,7 @@ import { supabase } from "../../supabase";
 import { clientStrategy } from "../_shared";
 import { champsNouvelleTache } from "./dossierVue";
 import { ETAPES_PARCOURS } from "./parcours";
+import { besoinClient } from "../crm/avancementVue";
 import { NAV_OFFRE2, ongletMissionValide, construireModeleMission } from "./offre2Vue";
 import { FriseMission, Bloc, Pastille, Donnee, COULEURS, dateFr, aujourdhuiIso } from "./MissionUi";
 import MissionEnsemble from "./MissionEnsemble";
@@ -81,7 +82,7 @@ export default function MissionOffre2({ T, client, profil, fiche, donnees, onRaf
   useEffect(() => { setOnglet(ongletMissionValide(ongletInitial)); setNouvelle(false); setDetails(null); }, [d.id]);
   const recharger = () => { setRev((x) => x + 1); onRafraichir?.(); };
 
-  const m = useMemo(() => (extra ? construireModeleMission({ extra, donnees, fiche, strategieClient: clientStrategy(client), aujourdhui }) : null), [extra, donnees, fiche, client, aujourdhui]);
+  const m = useMemo(() => (extra ? construireModeleMission({ extra, donnees, fiche, strategieClient: clientStrategy(client), budgetFiche: besoinClient(client).budget, aujourdhui }) : null), [extra, donnees, fiche, client, aujourdhui]);
 
   if (!m) return <Bloc T={T}><div style={{ fontSize: 13, color: T.textMuted }}>Chargement de la mission…</div></Bloc>;
   const e = fiche.entete, p = fiche.pilotage, af = fiche.aFaire;
@@ -134,7 +135,7 @@ export default function MissionOffre2({ T, client, profil, fiche, donnees, onRaf
         {e.clos && <div style={{ marginTop: 8, fontSize: 12.5, color: T.textMuted }}>Mission terminée{e.motifCloture ? ` : ${e.motifCloture}` : ""}. Consultation seule.</div>}
         {!e.clos && (
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(170px,1fr))", gap: "8px 18px", marginTop: 10, paddingTop: 9, borderTop: `1px solid ${T.rowBorder || T.border}` }}>
-            <Donnee T={T} libelle="ÉTAPE ACTUELLE" valeur={m.frise.libelleCourant || (p?.principale?.libelle ?? null)} fort />
+            <Donnee T={T} libelle="ÉTAPE ACTUELLE" valeur={p?.principale?.libelle ?? m.frise.libelleCourant ?? null} fort />
             <Donnee T={T} libelle="PROCHAINE ACTION" valeur={af && !af.sansAction ? af.action : null} fort />
             <Donnee T={T} libelle="ÉCHÉANCE" valeur={af?.echeance ? `${dateFr(af.echeance)}${af.retardJours ? ` · ${af.retardJours} j de retard` : ""}` : null} fort />
             <Donnee T={T} libelle="BALLE" valeur={balle} fort />

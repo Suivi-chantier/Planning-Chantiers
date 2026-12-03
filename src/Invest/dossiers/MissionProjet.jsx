@@ -19,6 +19,7 @@ function Volet({ T, titre, resume, children, ouvert = false }) {
   );
 }
 
+import { besoinClient } from "../crm/avancementVue";
 export default function MissionProjet({ T, fiche, client, profil, m, naviguer, onOuvrirEtape, onClientOnglet, modifiable, setOnglet }) {
   const d = fiche.dossier;
   const a = m.analyse, pat = m.patrimoine;
@@ -42,7 +43,7 @@ export default function MissionProjet({ T, fiche, client, profil, m, naviguer, o
       <Bloc T={T} titre="Objectifs">
         <GrilleDonnees T={T} donnees={m.criteres.objectifs} colonnes={170} />
         <Volet T={T} titre="Compléter ou modifier le questionnaire du projet" resume={`${fiche.projet.pourcentage} % des questions renseignées`}>
-          <ProjetSituationCard T={T} dossierId={d.id} dossierEnCoursId={fiche.dossierEnCours?.id ?? null} integre />
+          <ProjetSituationCard T={T} dossierId={d.id} dossierEnCoursId={fiche.dossierEnCours?.id ?? null} integre budgetFiche={besoinClient(client).budget} />
         </Volet>
       </Bloc>
 

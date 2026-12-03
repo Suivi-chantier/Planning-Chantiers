@@ -88,6 +88,8 @@ export function missionPilotee({ dossier, client = null, etapes = [], taches = [
     jalon: jalonActuel(dossier, p.principale?.etape ?? null, etapes) ?? "Aucune étape active",
     etapesActives: p.actives.map((a) => a.libelle),
     action: ajd.action, responsable: ajd.responsable, etape: e?.libelle ?? null,
+    // Étape du dossier = etapeCourante (la même que la vue Avancement) ; `etape` ci-dessus reste l'étape où agir.
+    etapeDossier: p.principale?.libelle ?? null,
     echeance: ajd.echeance, balle: e?.balle.libelle ?? null, balleType: e?.balle.type ?? null,
     retardJours, blocages, tachesEnRetard: p.tachesEnRetard.length,
     conseiller: p.conseiller, conseillerId: p.conseillerId,
@@ -149,7 +151,7 @@ export function portefeuille({ clients = [], dossiers = [], missions = [], notes
       id: c.id, nom: nomClient(c), statutRelation: c.statut || "Non renseigné",
       conseiller: premiere?.conseiller || c.conseiller || null,
       telephone: c.telephone || null, email: c.email || null,
-      missions: siennes.map((m) => ({ dossierId: m.dossierId, reference: m.reference, offre: m.offre.court || m.offre.libelle, jalon: m.jalon, etape: m.etape })),
+      missions: siennes.map((m) => ({ dossierId: m.dossierId, reference: m.reference, offre: m.offre.court || m.offre.libelle, jalon: m.jalon, etape: m.etape, etapeDossier: m.etapeDossier ?? null })),
       missionsTerminees: terminees,
       structuration: c.sujet_structuration === true,
       prochaineAction: inconnu ? "Avancement indisponible" : premiere ? premiere.action : null,

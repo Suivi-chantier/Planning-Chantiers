@@ -7,7 +7,7 @@ import { supabase } from "../../supabase";
 import { clientStrategy, DocumentsSection } from "../_shared";
 import { envoyerEmailApi } from "../../emailApi";
 import { CATALOGUE_DOCUMENTS, EXIGENCES, ETATS_DOCUMENT, syntheseDocuments } from "./ficheOffres";
-import { Section, Pastille, Discret, Carte, dateFr, aujourdhuiIso, ROUGE, ORANGE, BLEU, VERT, GRIS } from "./ui";
+import { SectionBloc, Discret, Carte, dateFr, aujourdhuiIso, ROUGE, ORANGE, BLEU, VERT, GRIS } from "./ui";
 
 const COULEUR_ETAT = { "": ORANGE, demande: BLEU, recu: VERT, valide: VERT, na: GRIS };
 
@@ -28,9 +28,11 @@ export default function FicheDocuments({ T, client, profil, depotsClient, etude,
     if (!r.data?.length) throw new Error("Modification refusée : droits insuffisants.");
     setListe(nextListe); setDemandes(nextDemandes); onChange?.();
   };
+  // Un seul statut par pièce. Passer à « Demandé » note la date du jour (sans écraser une date déjà connue).
   const changer = async (cle, valeur) => {
     setErreur(""); setMessage("");
-    try { await enregistrer({ ...liste, [cle]: valeur }, demandes); } catch (e) { setErreur(e.message); }
+    const nextDem = valeur === "demande" && !demandes[cle] ? { ...demandes, [cle]: aujourdhuiIso() } : demandes;
+    try { await enregistrer({ ...liste, [cle]: valeur }, nextDem); } catch (e) { setErreur(e.message); }
   };
   const demander = async (cles) => {
     if (!email) { setErreur("Aucune adresse e-mail sur la fiche : renseignez-la pour demander les pièces."); return; }
@@ -59,7 +61,7 @@ export default function FicheDocuments({ T, client, profil, depotsClient, etude,
   const n = synth.aDemander.length;
   return (
     <>
-      <Section T={T} compact titre={`Pièces suivies · ${synth.recus} / ${synth.total} reçues`} action={
+      <SectionBloc T={T} compact titre={`Pièces suivies · ${synth.recus} / ${synth.total} reçues`} action={
         <button className="inv-btn inv-btn-blue inv-btn-sm" disabled={occupe || n === 0 || !email} onClick={() => demander(synth.aDemander)}
           title={!email ? "Aucune adresse e-mail sur la fiche" : "Une confirmation vous sera demandée avant l'envoi"}>
           {n ? `Demander les ${n} pièce${n > 1 ? "s" : ""} manquante${n > 1 ? "s" : ""}` : "Aucune pièce à demander"}
@@ -72,12 +74,15 @@ export default function FicheDocuments({ T, client, profil, depotsClient, etude,
           <Carte key={c.cle} T={T} style={{ padding: "8px 14px", marginBottom: 8 }}>
             <div style={{ fontSize: 11.5, fontWeight: 900, color: T.textMuted, textTransform: "uppercase", letterSpacing: 0.6, padding: "2px 0 4px" }}>{c.libelle}</div>
             {c.lignes.map((l) => (
-              <div key={l.cle} style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto auto auto", gap: 10, alignItems: "center", padding: "6px 0", borderTop: `1px solid ${T.rowBorder || T.border}`, fontSize: 13.5, color: T.text }}>
-                <span>{l.libelle} <span style={{ fontSize: 11.5, color: T.textMuted }}>· {EXIGENCES[l.exigence]}{l.demandeLe && l.etat === "demande" ? ` · demandé le ${dateFr(l.demandeLe)}` : ""}</span></span>
-                <Pastille couleur={COULEUR_ETAT[l.etat]}>{ETATS_DOCUMENT[l.etat]}</Pastille>
-                <select className="inv-sel" value={l.etat} onChange={(e) => changer(l.cle, e.target.value)} aria-label={`Statut : ${l.libelle}`}>
-                  {Object.entries(ETATS_DOCUMENT).map(([v, lib]) => <option key={v} value={v}>{lib}</option>)}
-                </select>
+              <div key={l.cle} style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto auto", gap: 10, alignItems: "center", padding: "7px 0", borderTop: `1px solid ${T.rowBorder || T.border}`, fontSize: 13.5, color: T.text }}>
+                <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{l.libelle} <span style={{ fontSize: 11.5, color: T.textMuted }}>· {EXIGENCES[l.exigence]}</span></span>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 8, flexWrap: "wrap", justifyContent: "flex-end" }}>
+                  {l.etat === "demande" && <span style={{ fontSize: 11.5, color: T.textSub, fontWeight: 700 }}>{l.demandeLe ? `Demandé le ${dateFr(l.demandeLe)}` : "Date de la demande inconnue"}</span>}
+                  <select className="inv-sel" value={l.etat} onChange={(e) => changer(l.cle, e.target.value)} aria-label={`Statut : ${l.libelle}`} title="Cliquer pour changer le statut"
+                    style={{ fontWeight: 800, fontSize: 12, color: COULEUR_ETAT[l.etat], background: `${COULEUR_ETAT[l.etat]}14`, border: `1px solid ${COULEUR_ETAT[l.etat]}55`, borderRadius: 999, padding: "3px 10px", cursor: "pointer" }}>
+                    {Object.entries(ETATS_DOCUMENT).map(([v, lib]) => <option key={v} value={v}>{lib}</option>)}
+                  </select>
+                </span>
                 <button className="inv-btn inv-btn-sm" disabled={occupe || !email || ["recu", "valide", "na"].includes(l.etat)} onClick={() => demander([l.cle])}>{l.etat === "demande" ? "Relancer" : "Demander"}</button>
               </div>
             ))}
@@ -88,7 +93,7 @@ export default function FicheDocuments({ T, client, profil, depotsClient, etude,
             Pièces de l'étude patrimoniale : {etude.recus} / {etude.requis} obligatoires reçues. <button className="inv-btn inv-btn-sm" onClick={onOuvrirEtude}>Ouvrir l'étude</button>
           </Discret>
         )}
-      </Section>
+      </SectionBloc>
       <details>
         <summary style={{ cursor: "pointer", fontWeight: 800, fontSize: 14, color: T.textSub, padding: "8px 0" }}>Fichiers du client (Drive)</summary>
         <div style={{ marginTop: 8 }}><DocumentsSection folder={`clients/${client.id}`} T={T} lectureSeule /></div>
