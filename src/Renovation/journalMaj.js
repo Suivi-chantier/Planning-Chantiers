@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-03",
     type: "amelioration",
+    titre: "Invest : la page Sourcing prend le style Rénovation",
+    pages: [{ id: "sourcing", label: "Sourcing" }],
+    quoi: "La page Sourcing est plus claire et plus courte : un en-tête « Sourcing » avec le bouton « Ajouter des annonces », cinq tuiles (Annonces repérées, Opportunités A / A+, À contacter, Baisses de prix, En ligne depuis +45 j) et les cinq onglets sur une seule barre. Les tuiles « Baisses de prix » et « En ligne depuis +45 j » affichent « Suivi non disponible » : aucune collecte automatique des annonces n'existe, ces chiffres ne sont donc pas mesurés (ce n'est pas un zéro). L'onglet « Opportunités » s'appelle maintenant « Annonces à qualifier », pour ne pas le confondre avec la page Opportunités du menu. La Vue d'ensemble explique en quatre étapes colorées comment travailler, puis liste les meilleures annonces en lignes contrastées (prix, surface et prix au m² côte à côte, catégorie et note ensemble, une action par ligne : « Créer le bien » pour les A et A+, « Qualifier » pour les autres). La liste des annonces à qualifier a le même format, sans le grand cadre photo vide.",
+    comment: "Cliquez sur une étape de « Comment ça marche » pour aller à l'onglet correspondant. Dans « Importer », tant que le prix et la surface ne sont pas saisis, l'écran dit « La note s'affichera dès que le prix et la surface seront saisis » au lieu d'afficher « score 0, catégorie D ». Le formulaire de critère (Paramètres & historique) est plus court. Sur téléphone : tuiles sur deux colonnes, onglets qui défilent, annonces en cartes. Les règles de note et les données ne changent pas ; la fréquence et le score d'alerte ne sont pas encore enregistrés (étape suivante).",
+  },
+  {
+    date: "2026-12-03",
+    type: "amelioration",
     titre: "Invest : la fiche client est cohérente avec l'Avancement",
     pages: [{ id: "crm", label: "CRM Clients" }],
     quoi: "La fiche client affiche maintenant les 11 étapes du dossier, comme la vue Avancement, et place le dossier à la même étape (plus de décalage entre « Offre » d'un côté et « Financement » de l'autre). Le budget vient d'une seule source, la fiche client, et c'est écrit à l'écran (« Repris de la fiche client ») ; la case « Capacité bancaire » lit ce qui est saisi dans l'étude patrimoniale et dit « Non renseignée » quand il n'y a rien. Chaque pièce du dossier n'a plus qu'un statut, modifiable d'un clic, avec la date de la demande. La prochaine action du client est mise en évidence en haut de la fiche, avec « C'est fait » et « Reporter ». Le bouton « Ancienne vue CRM » a disparu. La fiche reprend le style Rénovation (bandeau, blocs, tuiles).",

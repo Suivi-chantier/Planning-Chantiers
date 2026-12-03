@@ -1,0 +1,26 @@
+name: Verify Invest Sourcing présentation
+
+on:
+  pull_request:
+    paths:
+      - 'src/Invest/Sourcing.jsx'
+      - 'src/Invest/sourcingPresentation.*'
+      - 'src/Invest/styleRenovation.*'
+      - 'src/Invest/_shared.jsx'
+      - 'src/Renovation/journalMaj.js'
+      - 'scripts/verif-invest-sourcing-presentation.mjs'
+      - '.github/workflows/verify-invest-sourcing-presentation.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Sourcing Invest (5 tuiles, onglet renommé, Suivi non disponible, liste compacte, téléphone)
+        run: node scripts/verif-invest-sourcing-presentation.mjs
