@@ -28,6 +28,7 @@
 // besoin du jour Paris exact le passent explicitement via `jour`.
 
 import { estUtilisateurCourant } from "./annuaire.mjs";
+import { actionPourBien } from "./actionBien.mjs";
 // Tranche 2b : l'avancement d'un client vient de son Dossier Invest.
 import { indexerPilotage, alertesPilotage, actionDuJour, resumePilotage, syntheseDossiers } from "./dossiers/pilotage.mjs";
 
@@ -435,11 +436,13 @@ export function buildBienDossier(b, actions = [], propositions = [], pilote = ""
   relatedActions.filter(isBlockedAction).forEach(a => alerts.push(makeAlert({ code: `blocked_${a.id}`, label: `Action bloquée : ${actionTitle(a)}`, level: "danger", due_date: a.due_date })));
   relatedActions.filter(a => isOpenAction(a) && a.due_date && isDueTodayOrPast(a.due_date)).forEach(a => alerts.push(makeAlert({ code: `late_${a.id}`, label: `Tâche en retard : ${actionTitle(a)}`, level: "danger", due_date: a.due_date })));
   const level = worstLevel(alerts);
+  // Une action précise selon le statut du bien (actionBien.mjs), plus le texte unique d'avant.
+  const actionBien = actionPourBien({ statut: b.statut, echeance: due, jour: todayIso() });
   return {
     key: entityKey("bien", b.id), type: "bien", id: b.id, sourceTable: "invest_biens", label: getBienLabel(b), subtitle: joinNonEmpty([statut, b.ville, fmtDashboardEur(b.prix_vente)]),
     level, alerts, primaryAlert: alerts[0]?.label || "Sous contrôle", responsable: owner,
-    next_action: "Prévoir l’action suivante sur le bien", due_date: due || todayIso(), readOnly: level !== "danger" && due && isFuture(due), score, raw: b,
-    meta: { statut, prix: b.prix_vente, travaux: b.prix_travaux, cout: b.cout_total, rendement: b.rendement_brut, cashflow: b.cashflow_estime, score, propositions: safeArr(propositions).filter(p => String(p.bien_id || "") === String(b.id)) },
+    next_action: actionBien.texte, due_date: due || todayIso(), readOnly: level !== "danger" && due && isFuture(due), score, raw: b,
+    meta: { actionPertinente: actionBien.pertinente, statut, prix: b.prix_vente, travaux: b.prix_travaux, cout: b.cout_total, rendement: b.rendement_brut, cashflow: b.cashflow_estime, score, propositions: safeArr(propositions).filter(p => String(p.bien_id || "") === String(b.id)) },
   };
 }
 

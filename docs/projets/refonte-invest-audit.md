@@ -1,0 +1,121 @@
+# Projet : Refonte de la partie Invest (suite de la revue de François)
+
+Source : document « Revue de la partie Invest » (décembre 2026), 5 pages, 10 propositions.
+Les maquettes y sont des images pour discuter : elles ne sont pas dans le code.
+Les noms et chiffres des maquettes sont fictifs (exemple issu des tests, données fictives).
+
+---
+
+<!-- Sections de François : Claude ne les modifie jamais. -->
+
+## Objectif métier
+
+Rendre les cinq pages d'Invest plus lisibles et plus rapides à utiliser, au bureau
+comme sur téléphone, en reprenant le style du tableau de bord Rénovation (bandeau,
+tuiles de chiffres, cartes et blocs colorés, lignes bien contrastées).
+Pour chaque page, c'est la **proposition 2 (style Rénovation)** qui est retenue.
+
+## Règles et invariants
+
+- Page par page, proposition 2 de l'audit, y compris ses « changements de fonctionnement ».
+- Même chiffre = même service + même explication (voir CLAUDE.md). Une donnée
+  impossible à calculer s'affiche « non disponible », jamais « 0 ».
+- Aucun chiffre financier existant ne change (rendement, cash-flow, score, honoraires).
+- **Tableau de bord** : bandeau « Bonjour … », 4 tuiles (En retard, Aujourd'hui, Confié à
+  l'équipe, Traité), cartes colorées par type (client bleu, bien vert, prospect violet),
+  deux niveaux d'urgence, plus de doublon client, une action précise par bien,
+  validation en un clic (note facultative sauf « Abandonner »), même police partout.
+- **Prospection** : Relance, Relance 1, Relance 2 deviennent une seule étape « À relancer »
+  avec un compteur de relances. Le score sur 100 est conservé et une phrase explique
+  pourquoi le prospect est chaud, tiède ou froid. **Un prospect peut aussi être saisi
+  dans le CRM Clients** (décision de François) : pas de doublon entre les deux.
+- **CRM Clients** : Avancement en premier, 11 étapes visibles, une seule frise d'étapes,
+  une seule source pour le budget, capacité bancaire branchée sur la donnée réelle,
+  un seul statut par document, « Ancienne vue CRM » retirée, notifications automatiques
+  Invest (retards, blocages, échéances du jour, aussi sur téléphone, heures de silence 20 h–7 h).
+- **Sourcing** : cinq onglets conservés, tuiles « Suivi non disponible » pour les baisses de
+  prix et +45 jours, onglet « Opportunités » renommé (ex. « Annonces à qualifier »),
+  fréquence et score d'alerte enregistrés et affichés.
+- **Biens** : liste dans un bloc avec filtres, carte en dessous, un seul verdict par bien,
+  barres renommées « note de rentabilité », matching clients filtré (budget + stratégie),
+  actions en haut de la fiche, chaque chiffre une seule fois, cartes sur téléphone.
+- Le portail client et la partie Rénovation ne changent pas d'apparence.
+
+## Hors périmètre
+
+- Collecte automatique des annonces (Sourcing) : question restée ouverte, non décidée.
+  On n'ajoute pas de collecte ; on retire seulement les mentions trompeuses si François le décide.
+- Proposition 1 (Invest épuré) : non retenue.
+- Pages Invest non auditées (Opportunités, État des lieux, Urbanisme, Simulateur, Finance, Suivi financier, Admin).
+- Partie Rénovation.
+
+## Description des étapes
+
+1. Socle commun : composants style Rénovation partagés (tuile, bloc, ligne alternée, police des champs).
+2. Tableau de bord, puis Prospection, puis CRM Clients, puis Sourcing, puis Biens.
+3. Pour chaque page : présentation d'abord, puis changements de fonctionnement.
+4. Chaque page doit s'afficher correctement sur téléphone à la fin de son étape.
+
+## Validation automatique
+
+Règle par défaut de CLAUDE.md. Les arrêts obligatoires s'appliquent, en particulier :
+notifications Invest (droits d'accès, fonctions SECURITY DEFINER) et regroupement des
+relances si cela réécrit des données (sauvegarde datée avant).
+
+---
+
+<!-- Sections de Claude : mises à jour après chaque tâche et avant tout arrêt. -->
+
+## Tâches
+
+| N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
+|----|-------|--------|------------|--------------------|-------------------|
+| 1 | Socle commun style Rénovation (tuile, bloc, lignes contrastées, police des champs) | en ligne | contrôles verts | composants réutilisés par les tâches suivantes | #383 |
+| 2 | Tableau de bord : présentation (bandeau, tuiles, cartes colorées, 2 niveaux d'urgence, plus de doublon, mobile) | en ligne | contrôles verts | page ouverte, un client = une ligne | #384 |
+| 3 | Tableau de bord : action précise par bien + validation en un clic | en ligne | contrôles verts | décision enregistrée sans note | #385 |
+| 4 | Prospection : présentation (tuiles, barre unique, 6 colonnes visibles, mobile) | à faire | contrôles verts | Proposition et Signé visibles sans défiler | |
+| 5 | Prospection : étape « À relancer » unique + compteur de relances | à faire | migration réécrivant des données : sauvegarde datée, nombre de lignes | compte des prospects identique avant / après | |
+| 6 | Prospection : score expliqué en une phrase | à faire | contrôles verts | phrase affichée sur carte et fiche | |
+| 7 | Saisie d'un prospect aussi dans le CRM Clients, sans doublon | à faire | contrôles verts (+ migration additive si besoin) | un prospect saisi d'un côté apparaît de l'autre une seule fois | |
+| 8 | CRM Clients : présentation, Avancement en premier, 11 étapes, filtres rangés, mobile | à faire | contrôles verts | 11 étapes visibles | |
+| 9 | CRM Clients : frise unique, budget une source, capacité bancaire, statut document unique, retrait « Ancienne vue CRM » | à faire | contrôles verts | fiche et Avancement placent le dossier à la même étape | |
+| 10 | CRM Clients : notifications automatiques Invest (cloche + téléphone) | à faire | ARRÊT obligatoire avant tout changement de droits | cloche remplie sans saisie manuelle | |
+| 11 | Sourcing : présentation, onglet renommé, « Suivi non disponible » | à faire | contrôles verts | plus de « 0 » trompeur | |
+| 12 | Sourcing : fréquence et score d'alerte enregistrés et affichés | à faire | contrôles verts (+ migration additive si besoin) | valeur saisie visible au réaffichage | |
+| 13 | Biens : liste + filtres en bloc, carte dessous, cartes sur téléphone | à faire | contrôles verts | premier bien visible sans défiler | |
+| 14 | Biens : fiche (actions en haut, un verdict, barres renommées, matching filtré) | à faire | contrôles verts | chaque chiffre une seule fois | |
+
+## Journal des décisions
+
+- 03/12/2026 — François retient la proposition 2 (style Rénovation) pour les cinq pages.
+- 03/12/2026 — Prospection : relances regroupées, score expliqué, saisie du prospect aussi dans le CRM Clients.
+- 03/12/2026 — Découpage initial en 14 tâches. Les notifications (tâche 10) suivent la proposition 2 du CRM
+  (« créer des notifications automatiques Invest ») ; à confirmer par François.
+- 03/12/2026 — Collecte automatique du Sourcing : non tranchée, hors périmètre.
+
+- 03/12/2026 — Tâche 1 : composants dans `src/Invest/styleRenovation.jsx` (rendu) et `styleRenovation.mjs` (règles pures, vérifiables) ; jetons repris du tableau de bord Rénovation (tuile 16 px, titre en capitales). Police des champs : règle limitée à `.inv` (Invest seul), `.inv-inp` passe de la police à chasse fixe à Inter avec chiffres alignés. Les pages utilisent les composants en passant le thème Invest (`T`).
+
+- 03/12/2026 — Tâche 2 : le regroupement d'affichage vit dans `src/Invest/dashboardPresentation.mjs` (pur, vérifiable) ; le classement de `tableauBord.mjs` (partagé avec le mail du matin) n'est pas touché. « En retard ou bloqué » = dossiers de la colonne « à décider » ayant une alerte de retard, de blocage ou une échéance passée ; « Prévu aujourd'hui » = le reste de « à décider » + les dossiers surveillés dont l'échéance est aujourd'hui ; le reste (surveillés autre jour, confiés) est replié. Les tuiles et la phrase comptent tous les dossiers, le filtre « Mes dossiers » / type ne change que la liste. Le panneau « Dossiers Invest en cours » devient « Où en sont les dossiers » (qui a la main + avancement par étape, sans ligne par client). Le bouton « Traiter » ouvre le volet de décision existant (validation en un clic = tâche 3).
+
+- 03/12/2026 — Tâche 3 : l'action du bien vient de `src/Invest/actionBien.mjs` (statuts réels de `Biens.jsx`), utilisée aussi par le mail du matin (même texte). Réponses du volet dans `validationUnClic.mjs`. Ce qui est enregistré : mêmes colonnes ; « Abandonner » reprend les décisions existantes (Passer perdu / Clôturer / Archiver) pour garder leur effet ; les cinq autres enregistrent leur libellé. La note vide est remplacée par la réponse choisie dans la colonne commentaire (le schéma de `invest_morning_routine_items` n'est pas versionné : on évite ainsi une éventuelle règle « non vide »). Les champs « client à matcher », « montant de l'offre » et « validation forcée » disparaissent du volet. Aucune migration, aucun droit modifié.
+
+## Comptes rendus
+
+### Tâche 1 — Socle commun style Rénovation (en ligne, demande de fusion #383)
+
+Fait : les briques communes existent, aucune page n'a changé. Tuile de chiffre (six couleurs, état « non disponible » distinct de 0), bloc avec titre en capitales et zone d'actions, bandeau d'accueil bleu nuit, tableau contrasté (en-tête bleu nuit, une ligne sur deux teintée, trait coloré à gauche selon l'urgence : retard rouge, aujourd'hui orange), étiquettes par type (client bleu, bien vert, prospect violet, équipe gris). Seul changement visible : les champs de saisie d'Invest n'ont plus l'aspect « machine à écrire » (entrée ajoutée au journal des mises à jour). Rénovation et portail client inchangés.
+Contrôles : tous verts (29), contrôle ajouté `scripts/verif-invest-style-renovation.mjs`. Conflit sur le journal des mises à jour résolu (entrées des deux côtés conservées). Fusionné, déploiement terminé.
+Pour les tâches suivantes : importer depuis `src/Invest/styleRenovation.jsx`.
+
+### Tâche 2 — Tableau de bord : présentation (en ligne, demande de fusion #384)
+
+Fait : le tableau de bord Invest prend le style Rénovation. Bandeau « Bonjour <prénom> » avec une phrase de la journée (dossiers à traiter dont en retard, dossiers chez une banque ou un notaire, dossiers Invest en cours) ; quatre tuiles (En retard, Aujourd'hui, Confié à l'équipe, Traité aujourd'hui x / total) ; bloc « À traiter maintenant » avec Tous / Mes dossiers et un bouton « Filtres » pour le type, deux niveaux (en retard ou bloqué en rouge, prévu aujourd'hui en orange), le reste de la semaine replié ; cartes colorées par type avec trait d'urgence à gauche, prochaine action, étiquette « la main : Banque » et bouton Traiter (volet de décision existant). Un client = une ligne. Colonne de droite : priorités du jour, où en sont les dossiers, équipe (charge par personne). Plus de texte coupé ; sur téléphone, compteurs sur deux colonnes et filtres dans un seul bouton. Un chiffre non calculable s'affiche « non disponible », jamais 0. Aucune règle de classement ni donnée modifiée. Pas de migration, pas de changement de droits d'accès.
+Contrôles : script `scripts/verif-invest-tableau-bord-presentation.mjs` (workflow dédié) ; le contrôle du socle a été ajusté (le tableau de bord utilise désormais le socle). Un premier passage a échoué sur la compilation (mauvais chemin d'import), corrigé avant fusion. Rendu à l'écran non vérifié visuellement en local (pas de compilation locale) : à regarder sur téléphone et bureau.
+Pour la tâche 3 : le bouton Traiter appelle `openDecision` dans `Dashboard.jsx` (volet `DecisionDrawer`) ; les cartes sont dans `DashboardVue.jsx` (`CarteDossier`).
+
+### Tâche 3 — Tableau de bord : action précise et validation en un clic (en ligne, demande de fusion #385)
+
+Fait : chaque bien affiche l'action qui correspond à son état, au lieu du texte unique d'avant. Exemples (issus des tests, données fictives) : « Envoyer l'offre au vendeur » (offre à faire), « Lancer l'analyse du bien » (à analyser), « Obtenir la réponse du client sur la proposition » (proposé à un client) ; si l'échéance est dépassée, l'action devient une relance. Bien abandonné, archivé ou vendu : « Aucune action : bien abandonné » ; statut inconnu : « Aucune action proposée pour le statut … : à vérifier ». Le même texte sert dans le mail du matin.
+Le volet « Décider » devient « Qu'est-ce qui a été fait ? » : six gros boutons (Fait, Relancé j'attends, Reporter, Confié à quelqu'un, Bloqué, Abandonner). On choisit, la suite (qui, prochaine action, pour quand) est déjà remplie et modifiable, puis « Valider » : deux gestes au lieu de cinq champs. « Confié » demande de choisir la personne. Note facultative, obligatoire seulement pour « Abandonner » (qui ne crée pas de tâche). Tout le volet est dans la même police.
+Enregistrement : mêmes colonnes. Point à savoir : la note vide est remplacée par la réponse choisie (jamais de vide en base). Le schéma de cette table n'étant pas dans le dépôt, je n'ai pas pu vérifier s'il impose un commentaire ; aucune règle côté serveur n'a été touchée, aucune migration. Les champs spécifiques aux biens (client à proposer, montant d'offre) ne sont plus demandés. Et les anciens libellés (« Faire offre », « Proposer à un client »…) ne changent plus le statut du bien : seul « Abandonner » l'archive.
+Contrôles : script `scripts/verif-invest-tableau-bord-decision.mjs` (workflow dédié), tous verts. Rendu non vérifié à l'écran en local (pas de compilation locale) : à regarder sur téléphone et bureau.
