@@ -12,6 +12,7 @@ import {
   estEnRelance, etapeAffichage, libelleCompteur, libelleStatut, rangTri, statutCible,
   statutPourCompteur, troisiemeRelance, compteurRelance,
 } from "./prospectionRelances.mjs";
+import { expliquerScore } from "./prospectionScoreExplication.mjs";
 import { THEMES_INV, SU, WA, DA, fmtDashboardEur, readNavTarget, useAnnuaireInvest } from "./_shared";
 import CarteOpportunitesCrm from "./opportunites/CarteOpportunitesCrm";
 import { rattacherInteretsAuClient } from "./opportunites/carteCrmSupabase";
@@ -529,7 +530,10 @@ function priorityScore(p) {
 
 function temperature(p) {
   const detail = transformationScoreDetail(p);
+  const explication = expliquerScore(detail);
   return {
+    phrase: explication.phrase,
+    pesePlus: explication.pesePlus,
     label: detail.label,
     color: detail.color,
     score: detail.score,
@@ -1844,6 +1848,9 @@ function ProspectDragCard({ p, selected, onClick, onDragStart, onDragEnd, T, sho
       <div style={{ marginTop: 6 }}>
         <Badge color={temp.color} T={T}>{temp.label} · {temp.score}/100</Badge>
       </div>
+      <div data-phrase-score="oui" title={temp.phrase} style={{ color: T.textMuted, fontSize: 10.5, lineHeight: 1.3, marginTop: 4, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+        {temp.phrase}
+      </div>
     </button>
   );
 }
@@ -1994,6 +2001,9 @@ function PlanningMiniCard({ p, onClick, selected, T }) {
 
       <div style={{ marginTop: 5 }}>
         <Badge color={temp.color} T={T}>{temp.label} · {temp.score}/100</Badge>
+      </div>
+      <div data-phrase-score="oui" title={temp.phrase} style={{ color: T.textMuted, fontSize: 10.5, lineHeight: 1.3, marginTop: 4, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+        {temp.phrase}
       </div>
     </button>
   );
@@ -2201,6 +2211,9 @@ function ListView({ prospects, selectedId, onSelect, onStatusChange, T }) {
                   <div style={{ display: "flex", gap: 5, marginTop: 4, alignItems: "center" }}>
                     <Badge color={temp.color} T={T}>{temp.label} · {temp.score}/100</Badge>
                     {p.source && <span style={{ color: T.textMuted, fontSize: 10.5 }}>{p.source}</span>}
+                  </div>
+                  <div data-phrase-score="oui" title={temp.phrase} style={{ color: T.textMuted, fontSize: 10.5, marginTop: 3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    {temp.phrase}
                   </div>
                 </div>
 
@@ -2599,10 +2612,6 @@ function ProspectSummaryCard({ prospect, T }) {
         padding: 12,
         margin: "10px 0 14px",
         background: "linear-gradient(135deg, rgba(255,255,255,.06), rgba(255,255,255,.025))",
-        position: "sticky",
-        top: 0,
-        zIndex: 3,
-        backdropFilter: "blur(10px)",
       }}
     >
       <div
@@ -2676,6 +2685,7 @@ function ProspectSummaryCard({ prospect, T }) {
 function ScoreTransformationCard({ prospect, T }) {
   const detail = transformationScoreDetail(prospect);
   const maxBreakdown = 35;
+  const explication = expliquerScore(detail);
 
   const breakdownRows = [
     ["Intention", detail.breakdown.intention, 35],
@@ -2689,69 +2699,37 @@ function ScoreTransformationCard({ prospect, T }) {
       style={{
         border: `1px solid ${detail.color}45`,
         borderRadius: 22,
-        padding: 14,
+        padding: 12,
         margin: "0 0 12px",
         background: `linear-gradient(135deg, ${detail.color}18, rgba(255,255,255,.035))`,
         boxShadow: `0 18px 45px ${detail.color}14`,
       }}
     >
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "minmax(260px, .82fr) minmax(420px, 1.25fr) minmax(260px, .9fr)",
-          gap: 14,
-          alignItems: "stretch",
-        }}
-      >
-        <div
-          style={{
-            border: `1px solid ${detail.color}30`,
-            borderRadius: 18,
-            padding: 12,
-            background: "rgba(255,255,255,.035)",
-            display: "flex",
-            flexDirection: "column",
-            justifyContent: "space-between",
-            minHeight: 126,
-          }}
-        >
-          <div>
-            <div style={{ color: T.text, fontSize: 14, fontWeight: 950, display: "flex", alignItems: "center", gap: 7 }}>
-              <Icon as={TrendingUp} size={15} />
-              Score de transformation
-            </div>
-            <div style={{ color: T.textMuted, fontSize: 11.5, marginTop: 3, lineHeight: 1.35 }}>
-              Probabilité estimée que le prospect signe un accompagnement Profero Invest.
-            </div>
-          </div>
-
-          <div style={{ display: "flex", alignItems: "end", justifyContent: "space-between", gap: 10, marginTop: 10 }}>
-            <div>
-              <div style={{ color: detail.color, fontSize: 34, lineHeight: 1, fontWeight: 950 }}>
-                {detail.score}/100
-              </div>
-              <div style={{ color: detail.color, fontSize: 12, fontWeight: 950, marginTop: 4 }}>
-                {detail.label}
-              </div>
-            </div>
-
-            <Badge color={detail.color} T={T}>
-              {detail.label}
-            </Badge>
-          </div>
-
-          <div style={{ height: 10, borderRadius: 999, background: "rgba(148,163,184,.18)", overflow: "hidden", marginTop: 11 }}>
-            <div
-              style={{
-                width: `${Math.max(3, detail.score)}%`,
-                height: "100%",
-                background: detail.color,
-                borderRadius: 999,
-              }}
-            />
+            <div data-score-compact="oui" style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
+        <div style={{ flexShrink: 0 }}>
+          <div style={{ color: detail.color, fontSize: 26, lineHeight: 1, fontWeight: 950 }}>{detail.score}/100</div>
+          <div style={{ color: T.textMuted, fontSize: 10, fontWeight: 900, textTransform: "uppercase", letterSpacing: ".06em", marginTop: 3 }}>Score de transformation</div>
+        </div>
+        <div style={{ flex: "1 1 260px", minWidth: 0 }}>
+          <div data-phrase-score="oui" style={{ color: T.text, fontSize: 13.5, fontWeight: 800, lineHeight: 1.35 }}>{explication.phrase}</div>
+          {explication.pesePlus && <div style={{ color: T.textSub, fontSize: 11.5, marginTop: 2 }}>{explication.pesePlus}</div>}
+          <div style={{ height: 6, borderRadius: 999, background: "rgba(148,163,184,.18)", overflow: "hidden", marginTop: 7 }}>
+            <div style={{ width: `${Math.max(3, detail.score)}%`, height: "100%", background: detail.color, borderRadius: 999 }} />
           </div>
         </div>
+      </div>
 
+      <details style={{ marginTop: 8 }}>
+        <summary style={{ cursor: "pointer", color: T.textMuted, fontSize: 11.5, fontWeight: 800 }}>Voir le détail du score</summary>
+<div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
+          gap: 14,
+          alignItems: "stretch",
+          marginTop: 10,
+        }}
+      >
         <div
           style={{
             border: `1px solid ${T.border}`,
@@ -2849,6 +2827,7 @@ function ScoreTransformationCard({ prospect, T }) {
           )}
         </div>
       </div>
+      </details>
     </div>
   );
 }
@@ -4599,15 +4578,14 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
 
         .inv-prospect-footer-actions {
           position: sticky;
-          bottom: 0;
+          bottom: -16px;
           z-index: 4;
-          margin: 12px 0 10px;
-          border-radius: 18px;
-          padding: 10px;
-          border: 1px solid rgba(148,163,184,.18);
-          background: rgba(15,23,42,.88);
-          backdrop-filter: blur(10px);
-          box-shadow: 0 -18px 45px rgba(2,6,23,.28);
+          margin: 12px -16px -16px;
+          border-radius: 0;
+          padding: 10px 16px;
+          border-top: 1px solid rgba(148,163,184,.28);
+          background: var(--inv-fiche-fond, #0f172a);
+          box-shadow: 0 -8px 18px rgba(2,6,23,.18);
         }
 
         @media (max-width: 1080px) {
@@ -5205,6 +5183,7 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
                 <div
                   className="inv-prospect-footer-actions"
                   style={{
+                    "--inv-fiche-fond": T.card,
                     display: "grid",
                     gridTemplateColumns: "minmax(0, 1fr) auto",
                     gap: 10,

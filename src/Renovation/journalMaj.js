@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-03",
     type: "amelioration",
+    titre: "Invest : Prospection, une phrase qui explique pourquoi un prospect est chaud, tiède ou froid",
+    pages: [{ id: "prospection", label: "Prospection" }],
+    quoi: "Chaque prospect affiche maintenant en une ligne pourquoi il est chaud, tiède ou froid (par exemple « Chaud : RDV pris, budget renseigné »). On comprend ainsi qu'un RDV pris pèse davantage dans le score qu'une proposition envoyée. Le score sur 100 et la température ne changent pas.",
+    comment: "La phrase apparaît sur les cartes du pipeline, du planning et de la liste, sous la température. En haut de la fiche, le gros bloc du score est remplacé par une version compacte : score sur 100, phrase et « ce qui pèse le plus » ; le détail du score se déplie d'un clic. Dans la fiche, la barre de boutons du bas ne recouvre plus le contenu.",
+  },
+  {
+    date: "2026-12-03",
+    type: "amelioration",
     titre: "Invest : Prospection, une seule étape « À relancer » avec un compteur de relances",
     pages: [{ id: "prospection", label: "Prospection" }],
     quoi: "Relance, Relance 1 et Relance 2 ne font plus qu'une colonne « À relancer ». Chaque carte et chaque fiche indique où en est la relance : 1re, 2e ou 3e relance. Rien n'est perdu : un prospect qui était en Relance 2 est maintenant en « À relancer, 3e relance ».",
