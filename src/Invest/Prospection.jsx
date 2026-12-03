@@ -3,7 +3,7 @@ import { supabase } from "../supabase";
 import { loadDraft, saveDraft, clearDraft, useIsMobile } from "../hooks";
 import { Icon } from "../ui";
 import { FONT, RADIUS, MARQUE } from "../constants";
-import { TuileChiffre, BlocCarte, BandeauAccueil } from "./styleRenovation";
+import { TuileChiffre, BlocCarte, BandeauAccueil } from "./styleRenovation.jsx";
 import {
   EXPLICATIONS_TUILES, valeursTuiles, detailTotalProspects, couleurConseiller, joursDeRetard,
   colonnesPipeline, LARGEUR_COLONNE_TELEPHONE,

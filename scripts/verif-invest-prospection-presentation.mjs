@@ -50,7 +50,7 @@ ok("pipeline : colonnes adaptatives, « Perdu » plus étroite et en dernier ; S
 });
 
 ok("la page utilise le socle : bandeau, quatre tuiles, un seul bloc de barre d'outils", () => {
-  assert.match(jsx, /from "\.\/styleRenovation"/);
+  assert.match(jsx, /from "\.\/styleRenovation\.jsx"/);
   assert.match(jsx, /<BandeauAccueil[\s\S]{0,40}titre="CRM Prospection"/);
   assert.equal((jsx.match(/<TuileChiffre /g) || []).length, 4);
   assert.equal((jsx.match(/<BlocCarte T=\{T\} titre="Vues et filtres"/g) || []).length, 1);
