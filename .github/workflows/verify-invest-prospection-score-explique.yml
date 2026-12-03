@@ -1,0 +1,24 @@
+name: Verify Invest prospection score expliqué
+
+on:
+  pull_request:
+    paths:
+      - 'src/Invest/prospectionScoreExplication.mjs'
+      - 'src/Invest/Prospection.jsx'
+      - 'src/Renovation/journalMaj.js'
+      - 'scripts/verif-invest-prospection-score-explique.mjs'
+      - '.github/workflows/verify-invest-prospection-score-explique.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prospection Invest (phrase du score, affichage de la fiche)
+        run: node scripts/verif-invest-prospection-score-explique.mjs
