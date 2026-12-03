@@ -6,12 +6,13 @@ import { supabase } from "../../supabase";
 import { Frise, ChampsMission } from "./FicheUi";
 import { ListeActivite } from "./FicheActivite";
 import CommentaireGeneral from "./CommentaireGeneral";
-import { Section, Carte, Pastille, Discret, Vide, dateFr, aujourdhuiIso, ROUGE, ORANGE, BLEU, VERT, GRIS } from "./ui";
+import { TuileChiffre, BlocCarte } from "../styleRenovation.jsx";
+import { SectionBloc, Carte, Pastille, Discret, Vide, dateFr, aujourdhuiIso, ROUGE, ORANGE, BLEU, VERT, GRIS } from "./ui";
 
 const COULEUR_PRIORITE = { Urgente: ROUGE, Haute: ORANGE, Normale: BLEU, Faible: GRIS };
 
 /** Une action : titre, contexte, priorité, boutons selon sa source. */
-export function LigneAction({ T, a, onOuvrirMission, onOuvrirEtude, onOnglet, onChange, onDefinir, onOuvrirEtape }) {
+export function LigneAction({ T, a, enEvidence = false, onOuvrirMission, onOuvrirEtude, onOnglet, onChange, onDefinir, onOuvrirEtape }) {
   const [reportOuvert, setReportOuvert] = useState(false);
   const [date, setDate] = useState("");
   const [occupe, setOccupe] = useState(false);
@@ -26,7 +27,7 @@ export function LigneAction({ T, a, onOuvrirMission, onOuvrirEtude, onOnglet, on
     setReportOuvert(false); onChange();
   };
   const bouton = (code) => {
-    if (code === "terminer") return <button key={code} className="inv-btn inv-btn-sm" disabled={occupe} onClick={() => ecrire({ status: "fait" })}>Terminer</button>;
+    if (code === "terminer") return <button key={code} className="inv-btn inv-btn-sm" disabled={occupe} onClick={() => ecrire({ status: "fait" })}>{enEvidence ? "C'est fait" : "Terminer"}</button>;
     if (code === "reporter") return <button key={code} className="inv-btn inv-btn-sm" disabled={occupe} onClick={() => setReportOuvert((v) => !v)}>Reporter</button>;
     if (code === "ouvrir") return <button key={code} className="inv-btn inv-btn-sm" onClick={() => onOuvrirMission(a.dossierId)}>Ouvrir</button>;
     if (code === "definir") return <button key={code} className="inv-btn inv-btn-blue inv-btn-sm" onClick={onDefinir}>Définir</button>;
@@ -41,7 +42,7 @@ export function LigneAction({ T, a, onOuvrirMission, onOuvrirEtude, onOnglet, on
       <div style={{ display: "grid", gridTemplateColumns: "auto minmax(0,1fr) auto", gap: 12, alignItems: "center" }}>
         <Pastille couleur={COULEUR_PRIORITE[a.priorite]}>{a.priorite}</Pastille>
         <div style={{ minWidth: 0 }}>
-          <div style={{ fontSize: 13.5, fontWeight: 800, color: T.text, overflowWrap: "anywhere" }}>{a.titre}</div>
+          <div style={{ fontSize: enEvidence ? 17 : 13.5, fontWeight: enEvidence ? 900 : 800, color: T.text, overflowWrap: "anywhere" }}>{a.titre}</div>
           <div style={{ fontSize: 11.5, color: a.retardJours ? ROUGE : T.textMuted, marginTop: 1, fontWeight: a.retardJours ? 800 : 500 }}>
             {[a.mission, a.echeance ? `Échéance ${dateFr(a.echeance)}${a.retardJours ? ` · ${a.retardJours} j de retard` : ""}` : "Sans échéance"].filter(Boolean).join(" · ")}
           </div>
@@ -59,16 +60,31 @@ export function LigneAction({ T, a, onOuvrirMission, onOuvrirEtude, onOnglet, on
   );
 }
 
+/** La prochaine action du client (la plus prioritaire), en évidence, avec « C'est fait » et « Reporter » quand c'est une tâche. */
+function ProchaineAction({ T, actions, illisible, ...rest }) {
+  const a = illisible ? null : actions.tout[0] || null;
+  if (!a) return null;
+  const couleur = COULEUR_PRIORITE[a.priorite] || BLEU;
+  return (
+    <div style={{ marginBottom: 16, border: `2px solid ${couleur}`, borderRadius: 16, overflow: "hidden" }}>
+      <BlocCarte T={T} titre="Prochaine action" ton={a.priorite === "Urgente" ? "rouge" : a.priorite === "Haute" ? "orange" : "bleu"} padding="12px 18px">
+        <ol style={{ listStyle: "none", margin: 0, padding: 0 }}><LigneAction T={T} a={a} enEvidence {...rest} /></ol>
+      </BlocCarte>
+    </div>
+  );
+}
+
 function AFaireMaintenant({ T, actions, illisible, ...rest }) {
   const [tout, setTout] = useState(false);
-  const liste = tout ? actions.tout : actions.visibles;
+  const liste = (tout ? actions.tout : actions.visibles).slice(illisible ? 0 : 1);
   return (
-    <Section T={T} compact titre={`À faire maintenant${actions.total ? ` · ${actions.total}` : ""}`}
+    <SectionBloc T={T} compact titre={illisible || actions.total <= 1 ? `À faire maintenant${actions.total ? ` · ${actions.total}` : ""}` : `Autres actions · ${actions.total - 1}`}
       action={actions.total > actions.visibles.length && <button className="inv-btn inv-btn-sm" onClick={() => setTout((v) => !v)}>{tout ? "Réduire" : "Voir toutes les actions"}</button>}>
       {illisible ? <Vide T={T} compact titre="Actions indisponibles" texte="les missions du client n'ont pas pu être lues" />
-        : liste.length === 0 ? <Vide T={T} compact titre="Rien à faire pour le moment" texte="aucune action ouverte, aucune pièce à demander" />
+        : liste.length === 0 ? (actions.total === 0 ? <Vide T={T} compact titre="Rien à faire pour le moment" texte="aucune action ouverte, aucune pièce à demander" />
+          : <Vide T={T} compact titre="Pas d'autre action" texte="la prochaine action est affichée ci-dessus" />)
         : <ol style={{ listStyle: "none", margin: 0, padding: 0 }}>{liste.map((a) => <LigneAction key={a.id} T={T} a={a} {...rest} />)}</ol>}
-    </Section>
+    </SectionBloc>
   );
 }
 
@@ -94,31 +110,27 @@ function CarteMission({ T, c, onOuvrirMission, onOuvrirEtude }) {
   );
 }
 
+const TON_DE = { [ROUGE]: "rouge", [ORANGE]: "orange", [BLEU]: "bleu", [VERT]: "vert", [GRIS]: "gris" };
 function Tuile({ T, titre, valeur, detail, couleur, onClick }) {
-  return (
-    <Carte T={T} accent={couleur} onClick={onClick} style={{ padding: "11px 14px" }}>
-      <div style={{ fontSize: 11.5, fontWeight: 800, color: T.textMuted }}>{titre}</div>
-      <div style={{ fontSize: 19, fontWeight: 900, color: valeur === "Non renseigné" || valeur === "—" ? T.textMuted : T.text, marginTop: 2 }}>{valeur}</div>
-      {detail && <div style={{ fontSize: 11.5, color: T.textSub, marginTop: 1 }}>{detail}</div>}
-    </Carte>
-  );
+  return <TuileChiffre T={T} libelle={titre} valeur={valeur} ton={TON_DE[couleur] || "bleu"} explication={detail} onClick={onClick} />;
 }
 
 export default function FicheEnsemble({ T, clientId, commentaire, vue, activite, cartes, actions, etat, illisible, onOnglet, onOuvrirMission, onOuvrirEtude, onChange }) {
   const portail = etat.portail === "actif" ? ["Actif", VERT] : etat.portail === "non_active" ? ["Non activé", ORANGE] : ["Non consultable", GRIS];
   return (
     <>
+      <ProchaineAction T={T} actions={actions} illisible={illisible} onOuvrirMission={onOuvrirMission} onOuvrirEtude={onOuvrirEtude} onOnglet={onOnglet} onChange={onChange} />
       <AFaireMaintenant T={T} actions={actions} illisible={illisible} onOuvrirMission={onOuvrirMission} onOuvrirEtude={onOuvrirEtude} onOnglet={onOnglet} onChange={onChange} />
 
-      <Section T={T} compact titre={illisible ? "Missions" : `${cartes.length > 1 ? "Missions" : "Mission"} en cours`}>
+      <SectionBloc T={T} compact titre={illisible ? "Missions" : `${cartes.length > 1 ? "Missions" : "Mission"} en cours`}>
         {illisible ? <Vide T={T} compact titre="Missions illisibles" texte="avancement indisponible" />
           : cartes.length === 0
             ? <Vide T={T} compact titre="Aucune mission en cours" texte={vue.missionsTerminees.length ? `${vue.missionsTerminees.length} terminée(s)` : "Démarrez une mission pour suivre ce client étape par étape."}
                 action={<button className="inv-btn inv-btn-blue inv-btn-sm" onClick={() => onOnglet("missions")}>＋ Nouvelle mission</button>} />
             : <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>{cartes.map((c) => <CarteMission key={c.cle} T={T} c={c} onOuvrirMission={onOuvrirMission} onOuvrirEtude={onOuvrirEtude} />)}</div>}
-      </Section>
+      </SectionBloc>
 
-      <Section T={T} compact titre="État du dossier">
+      <SectionBloc T={T} compact titre="État du dossier">
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(170px,1fr))", gap: 10 }}>
           <Tuile T={T} titre="Patrimoine" valeur={etat.patrimoine == null ? "Non renseigné" : `${etat.patrimoine} %`} couleur={etat.patrimoine == null || etat.patrimoine < 100 ? ORANGE : VERT} onClick={() => onOnglet("patrimoine")} />
           <Tuile T={T} titre="Documents" valeur={`${etat.documents.recus} / ${etat.documents.total}`} detail="pièces obligatoires reçues" couleur={etat.documents.recus < etat.documents.total ? ORANGE : VERT} onClick={() => onOnglet("documents")} />
@@ -130,13 +142,13 @@ export default function FicheEnsemble({ T, clientId, commentaire, vue, activite,
             {etat.anomalies.map((x) => <li key={x.code}><Pastille couleur={x.code === "retard" || x.code === "bloquee" ? ROUGE : ORANGE}>{x.libelle}</Pastille></li>)}
           </ul>
         )}
-      </Section>
+      </SectionBloc>
 
       <CommentaireGeneral T={T} clientId={clientId} valeur={commentaire} onEnregistre={onChange} />
 
-      <Section T={T} compact titre="Activité récente" action={<button className="inv-btn inv-btn-sm" onClick={() => onOnglet("activite")}>Voir toute l'activité</button>}>
+      <SectionBloc T={T} compact titre="Activité récente" action={<button className="inv-btn inv-btn-sm" onClick={() => onOnglet("activite")}>Voir toute l'activité</button>}>
         {activite.length === 0 ? <Vide T={T} compact titre="Aucune activité enregistrée" /> : <ListeActivite T={T} items={activite.slice(0, 5)} />}
-      </Section>
+      </SectionBloc>
     </>
   );
 }

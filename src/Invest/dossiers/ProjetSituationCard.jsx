@@ -20,7 +20,7 @@ const eur = (v) => (v == null || v === "" ? "—" : `${new Intl.NumberFormat("fr
 const dateFr = (iso) => (iso ? String(iso).slice(0, 10).split("-").reverse().join("/") : "");
 
 // `integre` : affichage dans un onglet de la fiche Dossier (sans cadre ni titre de carte).
-export default function ProjetSituationCard({ T, dossierId = null, dossierEnCoursId = null, integre = false }) {
+export default function ProjetSituationCard({ T, dossierId = null, dossierEnCoursId = null, integre = false, budgetFiche }) {
   const [dossier, setDossier] = useState(null);
   const [etat, setEtat] = useState({ chargement: false, erreur: "", absent: false });
   const [ouverte, setOuverte] = useState(null);
@@ -94,8 +94,8 @@ export default function ProjetSituationCard({ T, dossierId = null, dossierEnCour
         {message && <div style={{ fontSize: 12, padding: "6px 9px", borderRadius: 8, background: T.accentBg, color: T.text }}>{message}</div>}
 
         <div style={{ border: `1px solid ${T.border}`, borderRadius: 12, padding: "8px 10px", display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(130px,1fr))", gap: 6 }}>
-          {[["Budget", eur(syn.budget)], ["Apport souhaité", eur(syn.apport)], ["Zones", syn.zones || "—"], ["Objectif", syn.objectif || "—"], ["Horizon", syn.horizon || "—"]].map(([l, v]) => (
-            <div key={l}><div style={{ fontSize: 10, color: T.textMuted, fontWeight: 800, textTransform: "uppercase" }}>{l}</div><div style={{ fontSize: 13, fontWeight: 900, color: T.text }}>{v}</div></div>
+          {[["Budget", eur(budgetFiche !== undefined ? budgetFiche : syn.budget), budgetFiche !== undefined ? "Repris de la fiche client" : null], ["Apport souhaité", eur(syn.apport)], ["Zones", syn.zones || "—"], ["Objectif", syn.objectif || "—"], ["Horizon", syn.horizon || "—"]].map(([l, v, note]) => (
+            <div key={l}><div style={{ fontSize: 10, color: T.textMuted, fontWeight: 800, textTransform: "uppercase" }}>{l}</div><div style={{ fontSize: 13, fontWeight: 900, color: T.text }}>{v}</div>{note && <div style={{ fontSize: 10, color: T.textMuted }}>{note}</div>}</div>
           ))}
           <div style={{ gridColumn: "1 / -1", fontSize: 10.5, color: T.textMuted }}>L'apport souhaité est déclaratif ; il est distinct de l'épargne détenue (Situation patrimoniale). Aucune capacité d'emprunt n'est calculée ici.</div>
         </div>

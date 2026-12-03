@@ -173,9 +173,10 @@ test("9. navigation : 3 vues CRM (Avancement par défaut depuis la tâche 8), 5 
   assert.ok(!/Frise d'avancement|renderCrmTimeline/.test(CRMV2 + FICHE));
 });
 
-test("10. intégration : V2 par défaut, ancienne vue séparée, aucun ancien composant supprimé, aucune logique dupliquée", () => {
+test("10. intégration : V2 seule interface (bouton « Ancienne vue CRM » retiré, tâche 9), aucun ancien composant exporté supprimé, aucune logique dupliquée", () => {
   assert.match(CRM, /function CRM\(props\)[\s\S]*<CrmV2 [\s\S]*function CRMAncien\(/);
-  assert.match(CRM, /Ancienne vue CRM/); assert.match(CRMV2, /Ancienne vue CRM/);
+  assert.ok(!/<CRMAncien|choisir\(true\)|invest-crm-vue/.test(CRM), "plus aucun chemin vers l'ancienne vue");
+  assert.ok(!/Ancienne vue CRM|onAncienneVue/.test(CRM + CRMV2), "plus de bouton ni de propriété");
   assert.match(CRM, /export \{ CRM, FormulaireClient, FicheClient, MissionParcoursClientCard \}/);
   assert.match(FICHE, /<SituationPatrimonialeCard client=\{client\} T=\{T\} dossierEnCoursId=\{dossierEnCours\?\.id \?\? null\} dossierReference=\{dossierEnCours\?\.reference \?\? null\} integre \/>/);
   assert.match(FICHE, /<DocumentsSection folder=\{`clients\/\$\{client\.id\}`\} T=\{T\} lectureSeule \/>/);

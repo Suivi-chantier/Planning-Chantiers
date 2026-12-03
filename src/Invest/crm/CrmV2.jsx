@@ -60,7 +60,7 @@ const Alerte = ({ ton, children, titre }) => (
   <span title={titre} style={{ fontSize: 11.5, fontWeight: 800, color: TON[ton], background: `${TON[ton]}14`, borderRadius: 6, padding: "2px 7px", whiteSpace: "nowrap" }}>{children}</span>
 );
 
-export default function CrmV2({ profil, T, initialFilter, onAncienneVue, onOuvrirProspect = null, onOpenStructuration, onOpenBien, renderNouveauClient, renderModifierClient, peutOpportunites = false }) {
+export default function CrmV2({ profil, T, initialFilter, onOuvrirProspect = null, onOpenStructuration, onOpenBien, renderNouveauClient, renderModifierClient, peutOpportunites = false }) {
   const [donnees, setDonnees] = useState(null);
   const [erreurs, setErreurs] = useState({});
   const [chargement, setChargement] = useState(true);
@@ -167,7 +167,7 @@ export default function CrmV2({ profil, T, initialFilter, onAncienneVue, onOuvri
             <button className="inv-btn inv-btn-out" type="button" onClick={charger} disabled={chargement} style={{ background: "rgba(255,255,255,0.10)", border: "1px solid rgba(247,241,229,0.30)", color: MARQUE.creme }}>
               <RefreshCw size={14} />{chargement ? "Chargement…" : "Actualiser"}
             </button>
-            <button className="inv-btn inv-btn-out" type="button" onClick={onAncienneVue} title="L'ancienne interface reste disponible pendant la transition" style={{ background: "rgba(255,255,255,0.10)", border: "1px solid rgba(247,241,229,0.30)", color: MARQUE.creme }}>Ancienne vue CRM</button>
+            
             {renderNouveauClient && <button className="inv-btn inv-btn-blue" type="button" onClick={() => setNouveauClient(true)} style={{ background: MARQUE.or500, borderColor: MARQUE.or500, color: MARQUE.marine900, fontWeight: 700 }}>＋ Nouveau client</button>}
           </>
         )}

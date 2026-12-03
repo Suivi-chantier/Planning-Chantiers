@@ -40,15 +40,16 @@ test("3. frise Offre 3 : lue sur le dossier de structuration, ou sur les étapes
   assert.deepEqual(repli.etapes.map((e) => e.etat), ["fait", "fait", "fait", "cours", "avenir", "avenir", "avenir"]);
   assert.equal(repli.source, "etapes");
 });
-test("4. champs d'une mission Offre 2 : « À compléter » (null) si absent ; 0 reste 0 ; rien d'inventé", () => {
+test("4. champs d'une mission Offre 2 : « À compléter » (null) si absent ; budget repris de la fiche client ; rien d'inventé", () => {
   const rien = F.champsOffre2({ dossier: { libelle: "" }, acquisitions: [] });
   assert.ok(rien.every((c) => c.valeur === null), "dossier vide : tout est à compléter");
-  assert.equal(rien.find((c) => c.cle === "capacite").valeur, null, "capacité bancaire non calculée : jamais inventée");
+  assert.equal(rien.find((c) => c.cle === "capacite").valeur, null, "capacité bancaire non saisie : jamais inventée");
   const q = (k, v) => ({ [k]: { valeur: v } });
-  const rempli = F.champsOffre2({ dossier: { libelle: "Projet test", questionnaire_data: { ...q("objectifs__budget", 0), ...q("objectifs__apport_souhaite", 25000), ...q("objectifs__zones", "Lyon") } },
-    acquisitions: [{ libelle: "Bien test", prix_signe: 120000 }] });
+  const client = { budget: 0, strategie_data: { budget_max: 310000 } };
+  const rempli = F.champsOffre2({ dossier: { libelle: "Projet test", questionnaire_data: { ...q("objectifs__budget", 999), ...q("objectifs__apport_souhaite", 25000), ...q("objectifs__zones", "Lyon") } },
+    acquisitions: [{ libelle: "Bien test", prix_signe: 120000 }], client });
   const v = (k) => rempli.find((c) => c.cle === k).valeur;
-  assert.deepEqual([v("projet"), v("bien"), v("budget"), v("apport"), v("secteur"), v("prix")], ["Projet test", "Bien test", 0, 25000, "Lyon", 120000]);
+  assert.deepEqual([v("projet"), v("bien"), v("budget"), v("apport"), v("secteur"), v("prix")], ["Projet test", "Bien test", 310000, 25000, "Lyon", 120000]);
 });
 test("5. priorité dérivée : retard > 7 j ou blocage = Urgente · retard ou ≤ 3 j = Haute · daté = Normale · sans date = Faible", () => {
   const p = (x) => F.prioriteDerivee(x, AUJ);
@@ -172,7 +173,7 @@ test("12. missions : Offre 2 et Offre 3 coexistent ; une étude sans dossier d'O
   const r = F.construireMissions({ vue, dossiers, etapes, acquisitions: [], structuration, client, aujourdhui: AUJ });
   assert.deepEqual(r.enCours.map((c) => c.offre), ["offre2", "offre3"]);
   assert.equal(r.enCours[0].reference, "INV-T-1"); assert.equal(r.enCours[1].dossierId, null); assert.equal(r.enCours[1].etude, true);
-  assert.equal(r.enCours[0].frise.etapes.length, 7); assert.equal(r.enCours[1].frise.etapes.length, 7);
+  assert.equal(r.enCours[0].frise.etapes.length, 11, "Offre 2 : les 11 étapes du dossier (tâche 9)"); assert.equal(r.enCours[1].frise.etapes.length, 7);
   assert.equal(r.terminees.length, 1);
   assert.equal(F.construireMissions({ vue, dossiers, etapes, acquisitions: [], structuration: null, client, aujourdhui: AUJ }).enCours.length, 1, "sans étude : pas de mission Offre 3 inventée");
   const sans = V.construireClient({ client, dossiers: [], etapes: [], taches: [], utilisateurs, aujourdhui: AUJ });

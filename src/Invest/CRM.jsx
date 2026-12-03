@@ -455,36 +455,14 @@ function computeCRMClientTimeline(client = {}, missionActions = [], propositions
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CRM V2 par défaut ; l'ancienne interface reste accessible, séparée, pendant
-// la transition (« Ancienne vue CRM »). Aucun ancien composant n'est supprimé.
+// CRM V2 : seule interface. Le bouton de retour à l'ancienne interface et sa préférence mémorisée ont été retirés
+// (transition terminée, 03/12/2026). La fonction CRMAncien plus bas n'est plus appelée : elle est
+// conservée telle quelle, car des contrôles historiques lisent encore ce fichier (à supprimer à part).
 // ─────────────────────────────────────────────────────────────────────────────
-const CLE_VUE_CRM = "invest-crm-vue";
-function lireVueCrm() { try { return window.localStorage.getItem(CLE_VUE_CRM) === "ancienne"; } catch { return false; } }
 function CRM(props) {
   const { profil, T=THEMES_INV.dark, initialFilter, onOpenStructuration, onOpenBien, peutOpportunites = false, onNavigate = null } = props;
-  const [ancienne, setAncienne] = useState(lireVueCrm);
-  const choisir = (v) => {
-    setAncienne(v);
-    try { if (v) window.localStorage.setItem(CLE_VUE_CRM, "ancienne"); else window.localStorage.removeItem(CLE_VUE_CRM); } catch { /* préférence non mémorisée */ }
-  };
-  // Une fiche client demandée depuis ailleurs (tableau de bord, notification) s'ouvre dans la V2.
-  useEffect(() => {
-    const cible = readNavTarget(initialFilter);
-    if ((cible.action === "open" || cible.action === "actions") && cible.id) setAncienne(false);
-  }, [initialFilter]);
-  if (ancienne) {
-    return (
-      <div>
-        <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", gap:12, flexWrap:"wrap", padding:"10px 28px", background:`${WA}18`, borderBottom:`1px solid ${WA}40`, fontSize:13, color:T.text }}>
-          <span><b>Ancienne vue CRM</b> — conservée temporairement pendant la transition vers le nouveau CRM.</span>
-          <button className="inv-btn inv-btn-blue inv-btn-sm" onClick={() => choisir(false)}>Revenir au nouveau CRM</button>
-        </div>
-        <CRMAncien {...props} />
-      </div>
-    );
-  }
   return (
-    <CrmV2 profil={profil} T={T} initialFilter={initialFilter} onOpenStructuration={onOpenStructuration} onOpenBien={onOpenBien} peutOpportunites={peutOpportunites} onAncienneVue={() => choisir(true)}
+    <CrmV2 profil={profil} T={T} initialFilter={initialFilter} onOpenStructuration={onOpenStructuration} onOpenBien={onOpenBien} peutOpportunites={peutOpportunites}
       onOuvrirProspect={onNavigate ? (id) => onNavigate("prospection", NAV.ficheProspect(id)) : null}
       renderNouveauClient={({ onFerme, onCree, onOuvrirClient }) => <FormulaireClient profil={profil} T={T} onSave={onCree} onClose={onFerme}
         onOuvrirExistant={(d) => { if (d.type === "client") onOuvrirClient?.(d.id); else if (onNavigate) onNavigate("prospection", NAV.ficheProspect(d.id)); }} />}

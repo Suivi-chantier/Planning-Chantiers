@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-03",
     type: "amelioration",
+    titre: "Invest : la fiche client est cohérente avec l'Avancement",
+    pages: [{ id: "crm", label: "CRM Clients" }],
+    quoi: "La fiche client affiche maintenant les 11 étapes du dossier, comme la vue Avancement, et place le dossier à la même étape (plus de décalage entre « Offre » d'un côté et « Financement » de l'autre). Le budget vient d'une seule source, la fiche client, et c'est écrit à l'écran (« Repris de la fiche client ») ; la case « Capacité bancaire » lit ce qui est saisi dans l'étude patrimoniale et dit « Non renseignée » quand il n'y a rien. Chaque pièce du dossier n'a plus qu'un statut, modifiable d'un clic, avec la date de la demande. La prochaine action du client est mise en évidence en haut de la fiche, avec « C'est fait » et « Reporter ». Le bouton « Ancienne vue CRM » a disparu. La fiche reprend le style Rénovation (bandeau, blocs, tuiles).",
+    comment: "Ouvrez une fiche client : l'en-tête est un bandeau bleu nuit, la prochaine action est encadrée juste dessous. Dans « Missions », la frise a 11 étapes. Dans « Documents », cliquez sur le statut d'une pièce pour le changer ; en passant à « Demandé », la date du jour est notée. Rien n'est recopié ni réécrit dans les données existantes : seul l'affichage change.",
+  },
+  {
+    date: "2026-12-03",
+    type: "amelioration",
     titre: "Invest : le CRM Clients prend le style Rénovation, Avancement en premier",
     pages: [{ id: "crm", label: "CRM Clients" }],
     quoi: "Le CRM Clients s'ouvre maintenant sur l'Avancement des dossiers : les 11 étapes sont toutes visibles (plus besoin de faire défiler pour voir Acquisition et Suivi), reliées par un fil, et à droite « Où en est-on » dit en trois lignes à quelle étape on est et qui a la main, la prochaine action et l'échéance en clair. Six tuiles en haut (Clients, Actifs, En recherche, En attente / pause, Dossiers terminés, Actions en retard), une seule barre pour les vues, la recherche et les filtres, et des lignes de tableau plus contrastées. Sur téléphone, la barre est compacte et chaque dossier devient une carte lisible.",

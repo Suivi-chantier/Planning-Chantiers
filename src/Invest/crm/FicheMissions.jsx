@@ -6,7 +6,7 @@ import React, { useState } from "react";
 import { supabase } from "../../supabase";
 import { DemarrerMission } from "../dossiers/DossierInvestCard";
 import { STATUTS_PRECONISATION, preconisationsSuivies, majStatutPreconisation } from "./ficheOffres";
-import { Section, Carte, Pastille, Discret, Vide, dateFr, ROUGE, ORANGE, BLEU, GRIS } from "./ui";
+import { SectionBloc, Carte, Pastille, Discret, Vide, dateFr, ROUGE, ORANGE, BLEU, GRIS } from "./ui";
 
 function LigneMission({ T, c, onOuvrir }) {
   return (
@@ -45,7 +45,7 @@ function Preconisations({ T, structuration, onChange }) {
     setOccupe(false);
   };
   return (
-    <Section T={T} compact titre={`Préconisations de l'Offre 3 · ${recos.length}`}>
+    <SectionBloc T={T} compact titre={`Préconisations de l'Offre 3 · ${recos.length}`}>
       <Discret T={T} style={{ marginBottom: 6 }}>Chaque préconisation est une action suivie : celles « À valider », « À faire » ou « En cours » remontent dans « À faire maintenant ».</Discret>
       <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
         {recos.map((r) => (
@@ -61,7 +61,7 @@ function Preconisations({ T, structuration, onChange }) {
         ))}
       </ul>
       {erreur && <Discret T={T} style={{ color: ROUGE, marginTop: 6 }}>{erreur}</Discret>}
-    </Section>
+    </SectionBloc>
   );
 }
 
@@ -110,7 +110,7 @@ export default function FicheMissions({ T, vue, donnees, cartes, structuration, 
   const terminees = vue.missionsTerminees;
   return (
     <>
-      <Section T={T} compact titre={`Missions en cours · ${cartes.length}`} action={!nouvelle && <button className="inv-btn inv-btn-blue inv-btn-sm" onClick={() => setNouvelle(true)}>＋ Nouvelle mission</button>}>
+      <SectionBloc T={T} compact titre={`Missions en cours · ${cartes.length}`} action={!nouvelle && <button className="inv-btn inv-btn-blue inv-btn-sm" onClick={() => setNouvelle(true)}>＋ Nouvelle mission</button>}>
         {nouvelle && <NouvelleMission T={T} vue={vue} donnees={donnees} profil={profil} structuration={structuration} onAnnuler={() => setNouvelle(false)}
           onCree={(id) => { setNouvelle(false); onCree(id); }} onEtude={() => { setNouvelle(false); onOuvrirEtude(); }} />}
         {cartes.length === 0 ? <Vide T={T} compact titre="Aucune mission en cours" />
@@ -118,9 +118,9 @@ export default function FicheMissions({ T, vue, donnees, cartes, structuration, 
         {!nouvelle && !vue.nouvelleMission.possible && cartes.some((c) => c.offre === "offre2") && (
           <Discret T={T} style={{ marginTop: 8 }}>Une seule mission d'accompagnement peut être en cours par client pour le moment : un second projet s'ouvrira après la clôture de la mission en cours.</Discret>
         )}
-      </Section>
+      </SectionBloc>
       <Preconisations T={T} structuration={structuration} onChange={onChange} />
-      <Section T={T} compact titre={`Missions terminées · ${terminees.length}`}>
+      <SectionBloc T={T} compact titre={`Missions terminées · ${terminees.length}`}>
         {terminees.length === 0 ? <Vide T={T} compact titre="Aucune mission terminée" />
           : terminees.map((m) => (
             <div key={m.dossierId} style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", gap: 12, padding: "8px 0", borderBottom: `1px solid ${T.rowBorder || T.border}`, alignItems: "center" }}>
@@ -131,7 +131,7 @@ export default function FicheMissions({ T, vue, donnees, cartes, structuration, 
               <button className="inv-btn inv-btn-sm" onClick={() => onOuvrirMission(m.dossierId)}>Consulter</button>
             </div>
           ))}
-      </Section>
+      </SectionBloc>
     </>
   );
 }

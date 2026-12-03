@@ -3,6 +3,7 @@
 // Principe : peu de bordures, de l'espace, une hiérarchie typographique nette
 // (information principale → action → synthèse → détail).
 import React from "react";
+import { BlocCarte } from "../styleRenovation.jsx";
 
 export const ROUGE = "#dc2626", ORANGE = "#d97706", BLEU = "#3f6fd1", VERT = "#16a34a", GRIS = "#64748b";
 
@@ -55,6 +56,15 @@ export function Section({ T, titre, action, children, style, compact = false }) 
       </div>
       {children}
     </section>
+  );
+}
+
+/** Bloc de la fiche client, style Rénovation (titre en capitales, zone d'actions à droite). Même API que Section. */
+export function SectionBloc({ T, titre, action, children, style, ton = "bleu" }) {
+  return (
+    <div style={{ marginBottom: 16, minWidth: 0, ...style }}>
+      <BlocCarte T={T} titre={titre} ton={ton} actions={action} padding="14px 18px">{children}</BlocCarte>
+    </div>
   );
 }
 

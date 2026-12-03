@@ -224,18 +224,24 @@ export function friseMission({ etapes = [], lignes = [], offre = null, acquisiti
 const OPTIONS = Object.fromEntries(QUESTIONS.map((q) => [q.cle, q.options || null]));
 const libelleChoix = (cle, v) => (v === null || v === undefined || v === "" ? null : Array.isArray(v) ? (v.length ? v.map((x) => OPTIONS[cle]?.[x] ?? x).join(", ") : null) : OPTIONS[cle]?.[v] ?? v);
 /** Objectifs et critères de recherche, lus dans le questionnaire du projet (null = à compléter). */
-export function criteresProjet(data = {}) {
-  const v = (cle) => valeurDe(data, cle);
+export const SOURCE_BUDGET_FICHE = "Repris de la fiche client";
+/**
+ * `budgetFiche` : budget de la fiche client (la source unique, celle de la liste) ; `undefined` = ancien comportement (questionnaire).
+ * Fourni (nombre ou null), il remplace le budget du questionnaire partout où le budget s'affiche.
+ */
+export function criteresProjet(data = {}, { budgetFiche } = {}) {
+  const v = (cle) => (cle === "objectifs__budget" && budgetFiche !== undefined ? budgetFiche : valeurDe(data, cle));
+  const src = budgetFiche !== undefined ? { source: SOURCE_BUDGET_FICHE } : {};
   const c = (cle) => libelleChoix(cle, v(cle));
   return {
     objectifs: [
       { cle: "objectif", libelle: "Objectif principal", valeur: c("objectifs__objectif_principal") }, { cle: "horizon", libelle: "Horizon", valeur: c("objectifs__horizon") },
-      { cle: "budget", libelle: "Budget visé", valeur: nombreOuNull(v("objectifs__budget")), type: "eur" }, { cle: "apport", libelle: "Apport souhaité", valeur: nombreOuNull(v("objectifs__apport_souhaite")), type: "eur" },
+      { cle: "budget", libelle: "Budget visé", valeur: nombreOuNull(v("objectifs__budget")), type: "eur", ...src }, { cle: "apport", libelle: "Apport souhaité", valeur: nombreOuNull(v("objectifs__apport_souhaite")), type: "eur" },
       { cle: "zones", libelle: "Zones recherchées", valeur: plein(v("objectifs__zones")) ? String(v("objectifs__zones")) : null }, { cle: "typologies", libelle: "Typologie recherchée", valeur: c("objectifs__typologies") },
       { cle: "cashflow", libelle: "Cash-flow recherché", valeur: c("objectifs__cashflow") }, { cle: "urgence", libelle: "Calendrier", valeur: c("objectifs__urgence") },
     ],
     criteres: [
-      { cle: "budget_max", libelle: "Budget maximum", valeur: nombreOuNull(v("objectifs__budget")), type: "eur" }, { cle: "zone", libelle: "Zone", valeur: plein(v("objectifs__zones")) ? String(v("objectifs__zones")) : null },
+      { cle: "budget_max", libelle: "Budget maximum", valeur: nombreOuNull(v("objectifs__budget")), type: "eur", ...src }, { cle: "zone", libelle: "Zone", valeur: plein(v("objectifs__zones")) ? String(v("objectifs__zones")) : null },
       { cle: "type", libelle: "Type de bien", valeur: c("objectifs__typologies") }, { cle: "travaux", libelle: "Travaux acceptés", valeur: c("objectifs__travaux") },
       { cle: "rendement", libelle: "Rentabilité cible", valeur: nombreOuNull(v("objectifs__rendement_minimum")), type: "pct" }, { cle: "cashflow_cible", libelle: "Cash-flow cible", valeur: c("objectifs__cashflow") },
       { cle: "autofinancement", libelle: "Autofinancement minimum", valeur: nombreOuNull(v("objectifs__autofinancement_minimum")), type: "pct" }, { cle: "gestion", libelle: "Gestion souhaitée", valeur: c("objectifs__gestion") },
@@ -324,7 +330,7 @@ export function activiteMission({ evenements = [], notes = [], lignes = [], max 
  * @param donnees données déjà chargées par la fiche dossier : { etapes, taches, evenements, collecte }
  * @param fiche sortie de construireFiche ; @param strategieClient strategie_data du client (checklist de pièces)
  */
-export function construireModeleMission({ extra, donnees, fiche, strategieClient = {}, aujourdhui }) {
+export function construireModeleMission({ extra, donnees, fiche, strategieClient = {}, budgetFiche, aujourdhui }) {
   const d = fiche.dossier;
   const lignes = lignesRecherche(extra.propositions);
   const synthR = syntheseRecherche(lignes);
@@ -339,7 +345,7 @@ export function construireModeleMission({ extra, donnees, fiche, strategieClient
   const patrimoine = completudePatrimoine(donnees.collecte || {}, null);
   const analyse = calculerAnalyse({ situation: fiche.situation, projet: fiche.projet, hypotheses: validerHypotheses(extra.hypotheses || {}).valides });
   const capaciteEvaluee = patrimoine.sections.find((s) => s.cle === "revenus")?.renseignee ? analyse.capacite.calculable : false;
-  const criteres = criteresProjet(d.questionnaire_data || {});
+  const criteres = criteresProjet(d.questionnaire_data || {}, { budgetFiche });
   const etapeDefinir = etapeADefinir({ pilotage: fiche.pilotage, parcours: fiche.parcours });
   const anomalies = anomaliesMission({ aFaire: fiche.aFaire, pilotage: fiche.pilotage, completudePatrimoine: patrimoine, documents: docs, capaciteEvaluee, synthRecherche: synthR, offre });
 

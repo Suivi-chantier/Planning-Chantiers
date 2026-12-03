@@ -19,6 +19,7 @@ import { construireFiche, ONGLETS_FICHE } from "./ficheDossierVue";
 import { PanneauEtape, DemarrerMission } from "./DossierInvestCard";
 import SituationPatrimonialeCard from "./SituationPatrimonialeCard";
 import ProjetSituationCard from "./ProjetSituationCard";
+import { besoinClient } from "../crm/avancementVue";
 import DocumentsMission from "./DocumentsMission";
 import AnalyseMission from "./AnalyseMission";
 import StrategieMission from "./StrategieMission";
@@ -224,7 +225,7 @@ export default function FicheDossier({ client, T, profil, onDossierChange, versi
       {geste && <GesteMission T={T} geste={geste} fiche={fiche} aujourdhui={aujourdhui} onFermer={() => setGeste(null)}
         onEnregistre={(txt) => { setGeste(null); setMessage(txt); rafraichir(); }} />}
       {onglet === "ensemble" && <VueEnsemble T={T} fiche={fiche} onGeste={setGeste} onOnglet={setOnglet} onOuvrirEtape={setPanneau} utilisateurs={donnees.utilisateurs} profil={profil} client={client} onTacheCreee={(txt) => { setMessage(txt); rafraichir(); }} />}
-      {onglet === "projet" && <Carte T={T}><ProjetSituationCard T={T} dossierId={fiche.dossier.id} dossierEnCoursId={fiche.dossierEnCours?.id ?? null} integre /></Carte>}
+      {onglet === "projet" && <Carte T={T}><ProjetSituationCard T={T} dossierId={fiche.dossier.id} dossierEnCoursId={fiche.dossierEnCours?.id ?? null} integre budgetFiche={besoinClient(client).budget} /></Carte>}
       {onglet === "situation" && <Carte T={T}><SituationPatrimonialeCard client={client} T={T} dossierEnCoursId={fiche.dossierEnCours?.id ?? null} dossierReference={fiche.dossierEnCours?.reference ?? null} integre /></Carte>}
       {onglet === "documents" && <DocumentsMission T={T} client={client} dossier={fiche.dossier} profil={profil} modifiable={fiche.modifiable} onRestitution={() => setGeste("restitution")} />}
       {onglet === "analyse" && <AnalyseMission T={T} fiche={fiche} client={client} dossier={fiche.dossier} profil={profil} modifiable={fiche.modifiable} onOuvrirEtape={setPanneau} onOnglet={setOnglet} />}
