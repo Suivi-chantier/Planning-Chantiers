@@ -173,7 +173,7 @@ export const AIDE_CONTENU = {
     ],
   },
   "capture-cmd": {
-    titre: "Saisie d'une commande (mobile)",
+    titre: "Scanner un document",
     sousTitre: "Prendre en photo un bon ou un ticket pour l'enregistrer vite fait.",
     intro: "Conçue pour le terrain : on photographie un document (bon de livraison, ticket, facture) et l'IA en extrait automatiquement le contenu.",
     etapes: [

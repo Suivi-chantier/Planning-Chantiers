@@ -102,7 +102,7 @@ export async function enregistrerTicketChantier(valeurs, { fournisseur = null, s
   const { error: e2 } = await supabase.from("commande_lignes").insert(lignes);
   if (e2) {
     const { error: e3 } = await supabase.from("commandes").delete().eq("id", cmd.id);
-    return { erreur: `Lignes du ticket refusées : ${e2.message}.${e3 ? " Le ticket incomplet reste dans « Saisie commande » : à supprimer ou compléter." : " Rien n'a été enregistré."}` };
+    return { erreur: `Lignes du ticket refusées : ${e2.message}.${e3 ? " Le ticket incomplet reste dans « Scanner un document » : à supprimer ou compléter." : " Rien n'a été enregistré."}` };
   }
   return { id: cmd.id };
 }

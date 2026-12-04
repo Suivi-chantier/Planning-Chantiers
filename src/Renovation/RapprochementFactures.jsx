@@ -554,7 +554,7 @@ function HistoDetail({ item, chantiersMap, T, acc, onClose, onValidated }) {
                           {rattache.chargement && <div style={{ fontSize: 12, color: T.textSub }}>Recherche…</div>}
                           {rattache.erreur && <div style={{ fontSize: 12, color: SEMANTIC.danger.color }}>{rattache.erreur}</div>}
                           {!rattache.chargement && !rattache.erreur && rattache.candidats.length === 0 && (
-                            <div style={{ fontSize: 12, color: T.textSub }}>Aucun achat en attente ne correspond (ni par numéro, ni par montant). Saisis d'abord le BL dans « Saisie commande ».</div>
+                            <div style={{ fontSize: 12, color: T.textSub }}>Aucun achat en attente ne correspond (ni par numéro, ni par montant). Scanne d'abord le BL dans « Scanner un document ».</div>
                           )}
                           {rattache.candidats.map(cand => (
                             <div key={cand.achat.id} style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 0", borderTop: `1px solid ${T.border}`, fontSize: 12, color: T.text }}>

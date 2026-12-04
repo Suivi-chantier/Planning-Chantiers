@@ -73,7 +73,7 @@ pas qui voit quelle page.
 
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
-| 1 | Renommage « Saisie commande » → « Scanner un document » (libellés seulement, identifiant de page `capture-cmd` inchangé) | à faire | contrôles verts | nouveau nom dans les menus ; mêmes rôles ayant accès (config en base inchangée) | |
+| 1 | Renommage « Saisie commande » → « Scanner un document » (libellés seulement, identifiant de page `capture-cmd` inchangé) | en ligne | contrôles verts | nouveau nom dans les menus ; mêmes rôles ayant accès (config en base inchangée) | |
 | 2 | Scan de facture de chantier par un administrateur, enregistrée dans Rapprochement factures | à faire | contrôles verts (+ migration additive si nécessaire) | facture scannée visible dans Rapprochement factures ; coûts des 34 chantiers identiques | |
 | 3 | Choix Chantier / Frais généraux (admin) pour tickets et factures ; onglet Tickets de caisse en consultation seule | à faire | contrôles verts | ticket et facture de frais généraux enregistrés depuis Scanner un document ; encours et coûts chantier inchangés | |
 
@@ -90,5 +90,38 @@ pas qui voit quelle page.
   tâche 1 vérifie et renomme aussi ce point d'entrée, sans changer qui y a
   accès.
 
+- 04/12/2026 — Tâche 1 : l'espace ouvrier (EspaceOuvrier) n'a aucun écran
+  de scan de BL/ticket (seulement « Commande » = demandes de matériel). Le
+  seul point d'entrée « téléphone » est la barre du bas des pages bureau
+  (libellé court « Scanner »). Rien à renommer côté ouvrier. Le message
+  « ressemble à une facture » ne cite pas « Saisie commande » : laissé tel
+  quel, il sera adapté par la tâche 2.
+
 ## Comptes rendus
 
+### Tâche 1 — Renommage (04/12/2026)
+
+- Renommé : libellé de la page dans Réglages → Accès (`src/access.js`, seul le
+  texte change) ; barre latérale (« Scanner un document ») ; barre du bas sur
+  téléphone (« Scanner », titre long « Scanner un document ») ; titre de la
+  page ; titre de son aide ; messages qui y renvoyaient (Rapprochement
+  factures, onglet Tickets de caisse ×4, erreur d'enregistrement d'un ticket,
+  Commandes à passer ×2). Aucune occurrence visible dans `api/` ni
+  `supabase/functions/`.
+- Accès inchangé : identifiant `capture-cmd`, listes par défaut et
+  configuration en base non touchées. En base, seule la liste du rôle admin
+  contient `capture-cmd` (admin la reçoit aussi par l'auto-grant de fin de
+  `loadAccessConfig`) ; conducteur, comptable, commercial, chargé d'affaires,
+  super_admin et ouvrier ne l'ont pas.
+- Contrôle ajouté : `scripts/verif-scanner-document.mjs` (workflow
+  factures-v2) — nom visible, accès par défaut inchangé (admin + conducteur
+  dans le code), plus de « Saisie commande » visible, entrée au journal.
+- Journal des MAJ : entrée du 04/12/2026.
+- Pour les tâches 2 et 3 : le rôle est connu dans CaptureCommandeMobile par
+  `profil.role` (prop `profil` déjà passée par App.jsx, non utilisée pour
+  l'instant ; App.jsx : `role = profil?.role || "commercial"`). Une facture de
+  chantier s'enregistre dans RapprochementFactures.jsx (`confirmer`) :
+  fichiers dans le bucket privé `factures-privees` (dossier factures/), ligne
+  `factures` (statut `a_rapprocher`, `extraction` = lecture, `fichiers`),
+  puis `facture_bl` et `facture_frais` ; lecture par `lireFacture`
+  (couche texte puis IA `analyse-facture`, repli PDF → images).
