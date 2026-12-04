@@ -17,7 +17,8 @@ import { Loader2, Check, X, AlertTriangle, ChevronDown, Plus, CheckCircle2, File
 import { MentionPaiement } from "./PaiementsBanque.jsx";
 import { CARD_SHADOW } from "../mobileUI";
 import { useIsMobile } from "../hooks";
-import { filtrerFgParStatut } from "./accueilRapprochement.js";
+import { filtrerFgParStatut, trancherGroupes, TAILLE_TRANCHE } from "./accueilRapprochement.js";
+import BoutonAfficherSuivants from "./BoutonAfficherSuivants.jsx";
 
 const MOIS_FR = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 export function libelleMoisFg(m) {
@@ -81,7 +82,12 @@ export function ListeFacturesFraisGeneraux({ T, acc, factures, chargement, erreu
     return [...m.entries()].map(([id, nom]) => ({ id, nom })).sort((a, b) => a.nom.localeCompare(b.nom));
   }, [factures]);
   const filtrees = filtrerFacturesFg(filtrerFgParStatut(factures, filtreStatut), filtres);
-  const { groupes, totalHt, sansMontant, nombre } = regrouperFacturesFg(filtrees);
+  // Totaux (bandeau, mois) sur TOUTES les factures filtrées ; affichage par tranches.
+  const { groupes: groupesComplets, totalHt, sansMontant, nombre } = regrouperFacturesFg(filtrees);
+  const [nbAffiches, setNbAffiches] = useState(TAILLE_TRANCHE);
+  useEffect(() => { setNbAffiches(TAILLE_TRANCHE); }, [filtres.mois, filtres.categorie, filtres.fournisseurId, filtreStatut]);
+  const tranche = trancherGroupes(groupesComplets, nbAffiches, "factures");
+  const groupes = tranche.groupes;
   const filtre = filtres.mois || filtres.categorie || filtres.fournisseurId || filtreStatut;
   const effacer = () => { setFiltres({ mois: "", categorie: "", fournisseurId: "" }); onFiltreStatut?.(""); };
   const hauteur = isMobile ? 44 : 40;
@@ -97,7 +103,8 @@ export function ListeFacturesFraisGeneraux({ T, acc, factures, chargement, erreu
   const enTeteMois = (g) => (
     <>
       <span style={{ textTransform: "capitalize" }}>{libelleMoisFg(g.mois)}</span>
-      <span style={{ color: T.textSub, fontWeight: 600 }}> · {g.factures.length} facture{g.factures.length > 1 ? "s" : ""} · {eur(g.totalHt)} HT</span>
+      <span style={{ color: T.textSub, fontWeight: 600 }}> · {g.nbLignes} facture{g.nbLignes > 1 ? "s" : ""} · {eur(g.totalHt)} HT</span>
+      {g.coupe && <span style={{ color: T.textSub, fontWeight: 600, fontStyle: "italic" }}> · {g.factures.length} affichée{g.factures.length > 1 ? "s" : ""}, suite avec « Afficher les suivants »</span>}
     </>
   );
   const detailCategories = (g) => g.parCategorie.length > 0 && (
@@ -237,6 +244,7 @@ export function ListeFacturesFraisGeneraux({ T, acc, factures, chargement, erreu
               </div>
             </div>
           )}
+          <BoutonAfficherSuivants T={T} restants={tranche.restants} onClick={() => setNbAffiches((n) => n + TAILLE_TRANCHE)} />
         </>
       )}
       {detail && <DetailFactureFg T={T} acc={acc} facture={detail} onClose={() => setDetail(null)} onModifiee={async () => { setDetail(null); await onRecharger(); }} />}

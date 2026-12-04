@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { normaliserNumero, numeroNormalise, rapprocherFacture, statutLiaisonBl, appliquerRegleMontantBl, regroupementCommandePropose, ecartLiaisonBl } from "./rapprochementFactures.mjs";
 import { construireHistoriqueRapprochement, statutHistorique, fmtEur } from "./historiqueRapprochementV1.js";
-import { chargerHistoriqueRapprochement } from "./rapprochementDonnees";
+import { chargerHistoriqueRapprochement, lireLiaisonsBlFactures } from "./rapprochementDonnees";
+import { libelleStatutBl, tonStatutBl, libelleAucunBlFiche, regrouperLiaisonsParFacture, resumeBlFacture, blSansObjet } from "./liaisonsBlFacture.js";
+import BoutonAfficherSuivants from "./BoutonAfficherSuivants.jsx";
 import { classerFrais, planAffectationFrais, estAffectationAuto } from "./classementFrais.js";
 import { supabase, photoTransform } from "../supabase";
 import { TOLERANCE_ECART, TVA_PROFERO, toNum, tvaFournisseurLue, valeursFactureLue, controlerFactureScannee } from "./factureScannee.js";
@@ -24,7 +26,7 @@ import { useIsMobile } from "../hooks";
 import { STATUT_FG } from "./facturesFraisGeneraux.js";
 import {
   FILTRES_RAPPROCHEMENT, LIBELLES_FILTRES_RAPPROCHEMENT, compterAccueilRapprochement,
-  filtrerHistoriqueRapprochement, regrouperParMoisRapprochement,
+  filtrerHistoriqueRapprochement, regrouperParMoisRapprochement, trancherGroupes, TAILLE_TRANCHE,
 } from "./accueilRapprochement.js";
 import { chargerChantiers } from "./chantiersDonnees";
 import {
@@ -90,10 +92,11 @@ function HistoDetail({ item, chantiersMap, T, acc, onClose, onValidated }) {
   const boutonPrincipal = { padding: "9px 14px", borderRadius: RADIUS.md, border: "none", background: acc.accent, color: acc.onAccent || "#111", fontFamily: "inherit", fontWeight: 800, fontSize: FONT.sm.size };
   const boutonSecondaire = { padding: "9px 14px", borderRadius: RADIUS.md, border: `1px solid ${T.border}`, background: "transparent", color: T.text, fontFamily: "inherit", fontWeight: 700, fontSize: FONT.sm.size, cursor: "pointer" };
   const blocCarte = { marginTop: 14, padding: 14, border: `1px solid ${T.border}`, borderRadius: 14, background: T.bg, boxShadow: CARD_SHADOW };
-  // Statut d'une ligne facture ↔ BL, en mots (les valeurs enregistrées ne changent pas).
-  const LIBELLE_STATUT_BL = { rapproche: "Rapproché", ecart: "Écart", manquant: "Manquant" };
+  // Statut d'une ligne facture ↔ BL, en mots : liaisonsBlFacture.mjs (même
+  // règle que la colonne « BL liés » de la liste ; valeurs enregistrées inchangées).
   const c = item.row;
   const [blLignes, setBlLignes] = useState([]);
+  const [blErreur, setBlErreur] = useState(""); // lecture des BL en échec : dit, jamais « aucun BL »
   const [fraisLignes, setFraisLignes] = useState([]);
   const [chantiersEligibles, setChantiersEligibles] = useState([]);
   const [affectations, setAffectations] = useState({});
@@ -110,8 +113,9 @@ function HistoDetail({ item, chantiersMap, T, acc, onClose, onValidated }) {
   const [avoirImputations, setAvoirImputations] = useState([]);
   const [diagnostic, setDiagnostic] = useState(null);
   const chargerLignes = async () => {
-    const { data } = await supabase.from("facture_bl").select("id, bl_numero, montant_ht, montant_commande_ht, ecart_ht, mode_rapprochement, commande_id, statut, resolution, justification").eq("facture_id", c.id);
+    const { data, error: eBl } = await supabase.from("facture_bl").select("id, bl_numero, montant_ht, montant_commande_ht, ecart_ht, mode_rapprochement, commande_id, statut, resolution, justification").eq("facture_id", c.id);
     setBlLignes(data || []);
+    setBlErreur(eBl ? (eBl.message || String(eBl)) : "");
     const { data: ff } = await supabase.from("facture_frais").select("id,libelle,montant_ht,chantier_id,justification,imputation").eq("facture_id",c.id);
     setFraisLignes(ff || []);
     let reglesFrais = {};
@@ -400,17 +404,22 @@ function HistoDetail({ item, chantiersMap, T, acc, onClose, onValidated }) {
                   })}
                 </div>}
                 <div style={{ ...titreSection, margin: "18px 0 6px" }}>
-                  BL rapprochés ({blLignes.length})
+                  BL rapprochés ({blErreur ? "—" : blLignes.length})
                 </div>
-                {blLignes.length === 0 ? (
-                  <div style={{ fontSize: FONT.sm.size, color: T.textSub, fontStyle: "italic" }}>Aucun BL rattaché (facture archivée sans rapprochement).</div>
+                {blErreur ? (
+                  <div role="alert" style={{ fontSize: FONT.sm.size, color: SEMANTIC.danger.color, display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                    BL : lecture impossible ({blErreur}).
+                    <button onClick={chargerLignes} style={boutonSecondaire}>Réessayer</button>
+                  </div>
+                ) : blLignes.length === 0 ? (
+                  <div style={{ fontSize: FONT.sm.size, color: T.textSub, fontStyle: "italic" }}>{libelleAucunBlFiche(c.statut)}</div>
                 ) : blLignes.map((b, i) => {
-                  const sem = b.statut === "rapproche" ? SEMANTIC.success : b.statut === "ecart" ? SEMANTIC.warning : SEMANTIC.danger;
+                  const sem = SEMANTIC[tonStatutBl(b.statut)];
                   return (
                     <div key={i} style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 10, padding: "7px 0", borderBottom: `1px solid ${T.border}` }}>
                       <span style={{ fontSize: FONT.sm.size, color: T.text }}>BL n° {b.bl_numero || "?"}</span>
                       <span style={{ fontSize: FONT.sm.size, color: T.textSub }}>{b.montant_ht != null ? `${fmtEur(b.montant_ht)} €` : "—"}</span>
-                      <span title={b.statut || ""} style={{ fontSize: FONT.xs.size, fontWeight: 800, color: sem.color, background: sem.bg, border: `1px solid ${sem.border}`, borderRadius: RADIUS.pill, padding: "3px 9px", whiteSpace: "nowrap" }}>{LIBELLE_STATUT_BL[b.statut] || `Statut inconnu (${b.statut ?? "vide"})`}</span>
+                      <span title={b.statut || ""} style={{ fontSize: FONT.xs.size, fontWeight: 800, color: sem.color, background: sem.bg, border: `1px solid ${sem.border}`, borderRadius: RADIUS.pill, padding: "3px 9px", whiteSpace: "nowrap" }}>{libelleStatutBl(b.statut)}</span>
                       {b.resolution === "conteste" && <span style={{ fontSize: 11, color: SEMANTIC.warning.color }}>Litige ouvert</span>}
                       {b.resolution === "accepte" && <span style={{ fontSize: 11, color: SEMANTIC.success.color }}>Écart accepté</span>}
                       {c.statut === "a_rapprocher" && !b.commande_id && rattache?.ligneId !== b.id && (
@@ -502,6 +511,12 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
   const [filtreStatutFg, setFiltreStatutFg] = useState(""); // onglet Frais généraux (bandeau « à valider »)
   const [detail, setDetail] = useState(null);        // { kind, row } affiché dans la modale
   const [recherche, setRecherche] = useState("");
+  // Liaisons facture ↔ BL des factures listées (colonne « BL liés »), lecture
+  // seule groupée : { parFacture: Map|null, erreur, chargement }.
+  const [liaisonsBl, setLiaisonsBl] = useState({ parFacture: null, erreur: null, chargement: true });
+  // Affichage par tranches (« Afficher les suivants ») : revient à la première
+  // tranche quand le filtre, la recherche ou l'onglet change.
+  const [nbAffiches, setNbAffiches] = useState(TAILLE_TRANCHE);
   const [chantiersMap, setChantiersMap] = useState({}); // id -> { nom, couleur }
   const [lots, setLots] = useState(LOTS_DEFAUT);
   const [saisieBl, setSaisieBl] = useState(null); // { index, etat, lecture, controle, propositions, erreur, enregistrement }
@@ -579,6 +594,24 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
   }, []);
 
   useEffect(() => { loadHistorique(); }, [loadHistorique]);
+
+  // Liaisons BL des factures de l'historique : une lecture groupée pour la
+  // liste (rapprochementDonnees.js). Échec : « BL : lecture impossible » sur
+  // chaque facture, avec « Réessayer » ; la liste reste affichée.
+  const loadLiaisonsBl = useCallback(async (hist) => {
+    const ids = (hist || []).filter(it => !blSansObjet(it)).map(it => it.id);
+    setLiaisonsBl(l => ({ ...l, erreur: null, chargement: true }));
+    try {
+      const { data, error } = await lireLiaisonsBlFactures(ids);
+      setLiaisonsBl(error
+        ? { parFacture: null, erreur: error.message || String(error), chargement: false }
+        : { parFacture: regrouperLiaisonsParFacture(data), erreur: null, chargement: false });
+    } catch (e) {
+      setLiaisonsBl({ parFacture: null, erreur: e?.message || String(e), chargement: false });
+    }
+  }, []);
+  useEffect(() => { if (!loadingHist) loadLiaisonsBl(historique); }, [historique, loadingHist, loadLiaisonsBl]);
+  useEffect(() => { setNbAffiches(TAILLE_TRANCHE); }, [filtreRapide, recherche, ongletAccueil]);
 
   // Chantiers (pour afficher les noms dans le détail d'un reçu)
   useEffect(() => {
@@ -1082,9 +1115,12 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
     const maintenant = new Date();
     const moisCourant = `${maintenant.getFullYear()}-${String(maintenant.getMonth() + 1).padStart(2, "0")}`;
     const libelleMoisCourant = maintenant.toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
-    const compte = compterAccueilRapprochement({ historique, facturesFg, mois: moisCourant });
-    const histFiltre = filtrerHistoriqueRapprochement(historique, { filtre: filtreRapide, texte: recherche, mois: moisCourant });
+    const compte = compterAccueilRapprochement({ historique, facturesFg, mois: moisCourant, liaisonsBl });
+    const histFiltre = filtrerHistoriqueRapprochement(historique, { filtre: filtreRapide, texte: recherche, mois: moisCourant, liaisonsBl });
+    // Totaux par mois calculés sur TOUTES les lignes filtrées, puis découpage
+    // en tranches pour l'affichage seulement (trancherGroupes).
     const groupesMois = regrouperParMoisRapprochement(histFiltre);
+    const tranche = trancherGroupes(groupesMois, nbAffiches, "items");
     const q = recherche.trim();
     const filtresActifs = filtreRapide !== FILTRES_RAPPROCHEMENT.TOUS || !!q;
     const effacerFiltres = () => { setFiltreRapide(FILTRES_RAPPROCHEMENT.TOUS); setRecherche(""); };
@@ -1215,6 +1251,14 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
       [FILTRES_RAPPROCHEMENT.TOUS]: compte.total, [FILTRES_RAPPROCHEMENT.A_RAPPROCHER]: compte.aRapprocher,
       [FILTRES_RAPPROCHEMENT.RAPPROCHEES]: compte.rapprochees, [FILTRES_RAPPROCHEMENT.ARCHIVEES]: compte.archivees,
       [FILTRES_RAPPROCHEMENT.RECUS]: compte.recus, [FILTRES_RAPPROCHEMENT.CE_MOIS]: compte.ceMois,
+      [FILTRES_RAPPROCHEMENT.ECART_BL]: compte.ecartBl,
+    };
+    // Compte d'une pastille : « … » pendant la lecture, « — » si la lecture
+    // des liaisons BL a échoué (pastille « Écart ou BL manquant »), jamais 0.
+    const nbPastille = (f) => {
+      if (!lectureOk) return "…";
+      if (f === FILTRES_RAPPROCHEMENT.ECART_BL && NB_FILTRE[f] == null) return liaisonsBl.erreur ? "—" : "…";
+      return NB_FILTRE[f];
     };
     const pastilleFiltre = (f) => {
       const sel = filtreRapide === f;
@@ -1225,7 +1269,7 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
           background: sel ? `linear-gradient(135deg, ${acc.accent}, ${acc.accent}cc)` : T.surface,
           color: sel ? acc.onAccent : T.textSub, border: `1px solid ${sel ? "transparent" : T.border}`,
           boxShadow: sel ? `0 5px 14px ${acc.accent}55` : CARD_SHADOW,
-        }}>{LIBELLES_FILTRES_RAPPROCHEMENT[f]}<span style={{ fontSize: 11, fontWeight: 800, opacity: 0.85 }}>· {lectureOk ? NB_FILTRE[f] : "…"}</span></button>
+        }}>{LIBELLES_FILTRES_RAPPROCHEMENT[f]}<span style={{ fontSize: 11, fontWeight: 800, opacity: 0.85 }}>· {nbPastille(f)}</span></button>
       );
     };
     const filtresRapides = (
@@ -1309,6 +1353,8 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
           {q ? `Aucun résultat pour « ${q} »` : "Aucun document ne correspond à ce filtre"}{q && filtreRapide !== FILTRES_RAPPROCHEMENT.TOUS ? " avec ce filtre" : ""}.
         </div>
         {erreurListe && <div style={{ fontSize: FONT.sm.size, marginTop: 6, color: SEMANTIC.warning.color }}>Attention : la liste est incomplète (lecture en échec), ce résultat peut être faux.</div>}
+        {filtreRapide === FILTRES_RAPPROCHEMENT.ECART_BL && liaisonsBl.erreur && <div data-rappro-bl-illisible style={{ fontSize: FONT.sm.size, marginTop: 6, color: SEMANTIC.danger.color }}>Les BL liés n'ont pas pu être lus : ce filtre ne peut pas être calculé (ce n'est pas « aucun écart »). <button onClick={() => loadLiaisonsBl(historique)} style={{ ...boutonOutil, minHeight: 32, marginLeft: 6 }}><Icon as={RefreshCw} size={14} /> Réessayer</button></div>}
+        {filtreRapide === FILTRES_RAPPROCHEMENT.ECART_BL && !liaisonsBl.erreur && liaisonsBl.chargement && <div style={{ fontSize: FONT.sm.size, marginTop: 6 }}>Lecture des BL liés en cours…</div>}
         <button onClick={effacerFiltres} style={{ ...boutonOutil, marginTop: 14 }}>Effacer les filtres</button>
       </div>, null, { "data-rappro-aucun-resultat": true }
     ) : null;
@@ -1339,6 +1385,20 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
     const montantTexte = (it) => (it.montant != null
       ? `${fmtEur(it.montant)} € HT`
       : <span style={{ color: T.textSub, fontWeight: 500, fontStyle: "italic" }}>non renseigné</span>);
+    // BL liés (demande du 04/12/2026) : même règle que la fiche (liaisonsBlFacture.mjs).
+    const blLies = (it) => {
+      const r = resumeBlFacture(it, liaisonsBl);
+      if (r.etat === "sans_objet") return <span title="Pas de BL pour un reçu, un ticket ou un avoir" data-rappro-bl={r.etat} style={{ color: T.textMuted }}>—</span>;
+      if (r.etat === "lecture_impossible") return (
+        <span data-rappro-bl={r.etat} style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: FONT.xs.size, fontWeight: 700, color: SEMANTIC.danger.color, whiteSpace: "nowrap" }}>
+          {r.texte}
+          <button onClick={e => { e.stopPropagation(); loadLiaisonsBl(historique); }} title={`Réessayer (${liaisonsBl.erreur})`} aria-label="Réessayer la lecture des BL" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 28, height: 28, borderRadius: 8, border: `1px solid ${T.border}`, background: T.surface, color: T.text, cursor: "pointer" }}><Icon as={RefreshCw} size={13} /></button>
+        </span>
+      );
+      if (r.etat === "chargement") return <span data-rappro-bl={r.etat} style={{ color: T.textSub }}>…</span>;
+      const sem = r.ton ? SEMANTIC[r.ton] : null;
+      return <span data-rappro-bl={r.etat} style={{ fontSize: FONT.xs.size, fontWeight: 700, whiteSpace: "nowrap", color: sem ? sem.color : T.textSub, fontStyle: sem ? "normal" : "italic" }}>{r.texte}</span>;
+    };
     // Paiement bancaire (tâche 8 banque-et-factures) : factures et tickets seulement.
     const paiementDe = (it) => ((it.kind === "facture" || it.raw?.doc_type === "ticket")
       ? <MentionPaiement T={T} paiements={paiements} type={it.kind === "facture" ? "facture" : "commande"} id={it.raw?.id} />
@@ -1346,7 +1406,8 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
     const enTeteMois = (g) => (
       <>
         <span style={{ textTransform: "capitalize" }}>{moisLabel(g.mois)}</span>
-        <span style={{ color: T.textSub, fontWeight: 600 }}> · {g.items.length} doc · {fmtEur(g.total)} € HT{g.sansMontant ? ` · ${g.sansMontant} sans montant, non compté${g.sansMontant > 1 ? "s" : ""}` : ""}</span>
+        <span style={{ color: T.textSub, fontWeight: 600 }}> · {g.nbLignes ?? g.items.length} doc · {fmtEur(g.total)} € HT{g.sansMontant ? ` · ${g.sansMontant} sans montant, non compté${g.sansMontant > 1 ? "s" : ""}` : ""}</span>
+        {g.coupe && <span data-rappro-mois-coupe style={{ color: T.textSub, fontWeight: 600, fontStyle: "italic" }}> · {g.items.length} affiché{g.items.length > 1 ? "s" : ""} sur {g.nbLignes}, suite avec « Afficher les suivants »</span>}
       </>
     );
     const carteMobile = (it, i) => (
@@ -1361,16 +1422,17 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
           {pastilleType(it)}
           <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{it.numero ? `N° ${it.numero}` : "sans n°"} · {dateTexte(it)}</span>
         </div>
+        {!blSansObjet(it) && <div style={{ fontSize: FONT.xs.size + 1, color: T.textSub, display: "flex", alignItems: "center", gap: 6 }}>BL liés : {blLies(it)}</div>}
         <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
           <div style={{ flex: 1, minWidth: 0 }}>{paiementDe(it)}</div>
           {badge(it)}
         </div>
       </div>
     );
-    const enTetes = ["Type", "Fournisseur · n°", "Date", "Montant HT", "Paiement banque", "État"];
+    const enTetes = ["Type", "Fournisseur · n°", "Date", "Montant HT", "BL liés", "Paiement banque", "État"];
     const tableau = (
       <div style={{ overflowX: "auto" }}>
-        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: FONT.sm.size + 1, minWidth: 860 }}>
+        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: FONT.sm.size + 1, minWidth: 980 }}>
           <thead>
             <tr style={{ textAlign: "left", color: T.textSub, background: T.card || T.bg }}>
               {enTetes.map((h, k) => (
@@ -1379,7 +1441,7 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
             </tr>
           </thead>
           <tbody>
-            {groupesMois.map(g => (
+            {tranche.groupes.map(g => (
               <React.Fragment key={g.mois}>
                 <tr>
                   <td colSpan={enTetes.length} style={{ padding: "14px 14px 6px", fontSize: FONT.sm.size, fontWeight: 800, color: acc.accent, borderBottom: `1px solid ${T.border}` }}>{enTeteMois(g)}</td>
@@ -1395,6 +1457,7 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
                     </td>
                     <td style={{ padding: "9px 14px", whiteSpace: "nowrap", color: T.text }}>{dateTexte(it)}</td>
                     <td style={{ padding: "9px 14px", textAlign: "right", whiteSpace: "nowrap", fontWeight: 700, color: T.text }}>{montantTexte(it)}</td>
+                    <td style={{ padding: "9px 14px" }}>{blLies(it)}</td>
                     <td style={{ padding: "9px 14px", maxWidth: 280 }}>{paiementDe(it)}</td>
                     <td style={{ padding: "9px 14px" }}>{badge(it)}</td>
                   </tr>
@@ -1407,7 +1470,7 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
     );
     const listeHistorique = (
       <div data-rappro-historique>
-        {isMobile ? groupesMois.map(g => (
+        {isMobile ? tranche.groupes.map(g => (
           <div key={g.mois} style={{ marginBottom: SPACING.md }}>
             <div style={{ fontSize: FONT.sm.size, fontWeight: 800, color: acc.accent, margin: "4px 2px 8px" }}>{enTeteMois(g)}</div>
             <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 16, boxShadow: CARD_SHADOW, overflow: "hidden" }}>
@@ -1418,8 +1481,11 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
           <div style={{ ...card, borderRadius: 16, boxShadow: CARD_SHADOW, padding: 0, overflow: "hidden" }}>{tableau}</div>
         )}
         <div style={{ padding: "4px 4px 10px", fontSize: FONT.xs.size + 1, color: T.textSub }}>
-          {histFiltre.length} document{histFiltre.length > 1 ? "s" : ""} affiché{histFiltre.length > 1 ? "s" : ""}{filtresActifs ? ` sur ${historique.length}` : ""}
+          {tranche.restants > 0
+            ? `${tranche.affiches} document${tranche.affiches > 1 ? "s" : ""} affiché${tranche.affiches > 1 ? "s" : ""} sur ${histFiltre.length}${filtresActifs ? ` (filtrés parmi ${historique.length})` : ""}`
+            : `${histFiltre.length} document${histFiltre.length > 1 ? "s" : ""} affiché${histFiltre.length > 1 ? "s" : ""}${filtresActifs ? ` sur ${historique.length}` : ""}`}
         </div>
+        <BoutonAfficherSuivants T={T} restants={tranche.restants} onClick={() => setNbAffiches(n => n + TAILLE_TRANCHE)} />
       </div>
     );
 

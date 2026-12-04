@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-04",
     type: "amelioration",
+    titre: "Rapprochement factures : BL liés et affichage par tranches",
+    pages: [{ id: "rapprochement", label: "Rapprochement factures" }],
+    quoi: "Dans l'onglet « Factures de chantier », une nouvelle colonne « BL liés » montre pour chaque facture combien de bons de livraison lui sont rattachés et leur état, avec les mêmes mots que la fiche de la facture : par exemple « 2 BL · rapprochés », « 3 BL · 1 écart », « 2 BL · 1 manquant », « aucun BL lié » ou « archivée sans BL ». Les reçus, tickets et avoirs affichent « — ». Une pastille « Écart ou BL manquant » isole les factures à revoir. Les longues listes (factures de chantier, frais généraux, tickets de caisse) s'affichent par paquets de 100 avec un bouton « Afficher les suivants ». Rien ne change dans ce qui est enregistré.",
+    comment: "Les totaux par mois et les chiffres du bandeau comptent toujours toutes les lignes, même celles pas encore affichées ; quand un mois est coupé, son en-tête garde son total complet et indique combien de lignes sont affichées. Changer de filtre ou de recherche revient au premier paquet. Si les BL liés n'ont pas pu être lus, la colonne affiche « BL : lecture impossible » avec un bouton pour réessayer — jamais « aucun BL lié » ; la liste des factures reste affichée.",
+  },
+  {
+    date: "2026-12-04",
+    type: "amelioration",
     titre: "Rapprochement factures : nouvelle présentation",
     pages: [{ id: "rapprochement", label: "Rapprochement factures" }],
     quoi: "La page « Rapprochement factures » prend la même présentation que « Scanner un document » et la Banque : un bandeau avec, en un coup d'œil, les factures à rapprocher (et la date de la plus ancienne), les factures archivées sans rapprochement, les documents du mois et les frais généraux à valider, puis le bouton « Nouvelle facture ». Les listes occupent toute la largeur sur ordinateur et deviennent des cartes compactes sur téléphone. Rien ne change dans les règles de rapprochement, les montants ni ce qui est enregistré.",

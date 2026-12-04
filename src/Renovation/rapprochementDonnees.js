@@ -61,3 +61,29 @@ export async function chargerHistoriqueRapprochement() {
   };
   return { fournisseurs: fournData || [], factures: fRes.data || [], commandes, erreurs };
 }
+
+/** Nombre d'identifiants de facture par requête (longueur d'adresse raisonnable). */
+const TAILLE_LOT_LIAISONS = 150;
+
+/**
+ * Liaisons facture ↔ BL (facture_bl) des factures listées, pour la colonne
+ * « BL liés » de la page. LECTURE SEULE, groupée : une requête pour la liste
+ * (découpée en lots de 150 factures seulement au-delà). Mêmes colonnes de
+ * statut que la fiche d'une facture (statut, resolution) ; le résumé est
+ * calculé par liaisonsBlFacture.mjs. Rend { data, error } : en cas d'échec,
+ * data = null (la page affiche « BL : lecture impossible », jamais « aucun
+ * BL lié »).
+ */
+export async function lireLiaisonsBlFactures(factureIds = []) {
+  const ids = [...new Set((factureIds || []).filter((id) => id != null))];
+  if (!ids.length) return { data: [], error: null };
+  const lots = [];
+  for (let i = 0; i < ids.length; i += TAILLE_LOT_LIAISONS) lots.push(ids.slice(i, i + TAILLE_LOT_LIAISONS));
+  const res = await Promise.all(lots.map((lot) => supabase.from("facture_bl")
+    .select("id, facture_id, statut, resolution")
+    .in("facture_id", lot)
+    .limit(10000)));
+  const err = res.find((r) => r.error)?.error;
+  if (err) return { data: null, error: err };
+  return { data: res.flatMap((r) => r.data || []), error: null };
+}
