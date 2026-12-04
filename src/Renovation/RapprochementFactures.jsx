@@ -13,7 +13,7 @@ import ConfirmationLignesBl from "./ConfirmationLignesBl.jsx";
 import { ListeFacturesFraisGeneraux, RevueFactureFraisGeneraux } from "./OngletFacturesFraisGeneraux.jsx";
 import OngletTicketsCaisse from "./OngletTicketsCaisse.jsx";
 import { usePaiementsBanque, MentionPaiement } from "./PaiementsBanque.jsx";
-import { categorieProposee, NATURE_CHANTIER, NATURE_FRAIS_GENERAUX } from "./facturesFraisGeneraux.js";
+import { categorieProposee, valeursFactureFgDepuisLecture, NATURE_CHANTIER, NATURE_FRAIS_GENERAUX } from "./facturesFraisGeneraux.js";
 import { lireFacturesFraisGeneraux, enregistrerFactureFraisGeneraux } from "./facturesFraisGenerauxDonnees";
 import { LIBELLES_TYPE_DOCUMENT } from "./documentAchatScanne.js";
 import { estFactureUnitaire, libelleFactureUnitaire } from "./factureUnitaire.js";
@@ -771,13 +771,10 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
       setFact(valeursFactureLue(p));
       setExtraction(p);
       if (nature === NATURE_FRAIS_GENERAUX) {
-        // Frais généraux : aucun BL à chercher, aucun rapprochement.
-        const txt = (v) => (v != null && v !== "" ? String(v) : "");
+        // Frais généraux : aucun BL à chercher, aucun rapprochement. Mêmes
+        // valeurs que « Scanner un document » (valeursFactureFgDepuisLecture).
         setFgCategorieChoisie(false);
-        setFgValeurs(proposerCategorieFg(reco.fournisseur?.id || "", {
-          ...FG_VIDE, numero: p.numero || "", date_facture: p.date_facture || "", date_echeance: p.date_echeance || "",
-          montant_ht: txt(p.montant_ht), montant_tva: txt(p.montant_tva), montant_ttc: txt(p.montant_ttc),
-        }, false));
+        setFgValeurs(proposerCategorieFg(reco.fournisseur?.id || "", { ...FG_VIDE, ...valeursFactureFgDepuisLecture(p) }, false));
       } else {
         await rapprocherLecture(p, reco.fournisseur);
       }
@@ -1088,8 +1085,7 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
           ))}
         </div>
         {ongletAccueil === ONGLET_TICKETS ? (
-          <OngletTicketsCaisse T={T} acc={acc} profil={profil} chantiers={chantiers} lots={lots} fournisseurs={fournisseurs}
-            facturesFg={facturesFg} analyserFacture={analyserFactureAvecRepli} onFgModifie={loadFacturesFg} paiements={paiements} />
+          <OngletTicketsCaisse T={T} acc={acc} chantiers={chantiers} paiements={paiements} />
         ) : ongletAccueil === NATURE_FRAIS_GENERAUX ? (
           <ListeFacturesFraisGeneraux T={T} acc={acc} factures={facturesFg} chargement={fgChargement} erreur={fgErreur}
             onNouvelle={() => nouvelleFacture(NATURE_FRAIS_GENERAUX)} onRecharger={loadFacturesFg} paiements={paiements} />

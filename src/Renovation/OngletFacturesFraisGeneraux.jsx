@@ -282,16 +282,17 @@ export function RevueFactureFraisGeneraux({
                 {fournLecture.nom
                   ? <>Fournisseur « {fournLecture.nom} »{fournLecture.tva ? <> (TVA {normTva(fournLecture.tva)})</> : null} non reconnu.</>
                   : <>Fournisseur non lu sur la facture.</>}
-                {" "}Choisis-le dans la liste{fournLecture.nom ? ", ou crée-le s'il est vraiment nouveau (bailleur, assureur, opérateur…)" : ""}.
+                {" "}Choisis-le dans la liste{fournLecture.nom && onCreerFournisseur ? ", ou crée-le s'il est vraiment nouveau (bailleur, assureur, opérateur…)" : ""}.
+                {fournLecture.nom && !onCreerFournisseur ? " S'il n'y est pas, crée-le depuis Rapprochement factures sur ordinateur." : ""}
               </span>
             </div>
-            {fournLecture.nom && (
+            {fournLecture.nom && onCreerFournisseur && (
               <button onClick={onCreerFournisseur} disabled={creationFourn.enCours} style={{ ...s.btnSecondaire(creationFourn.enCours), width: "auto", marginTop: SPACING.sm, display: "inline-flex", padding: "8px 12px" }}>
                 <Icon as={creationFourn.enCours ? Loader2 : Plus} size={16} className={creationFourn.enCours ? "spin" : undefined} />
                 Créer le fournisseur « {fournLecture.nom.trim()} »
               </button>
             )}
-            {creationFourn.erreur && <div style={{ marginTop: 6, color: SEMANTIC.danger.color }}>{creationFourn.erreur}</div>}
+            {creationFourn?.erreur && <div style={{ marginTop: 6, color: SEMANTIC.danger.color }}>{creationFourn.erreur}</div>}
           </div>
         )}
         <div className="responsive-grid-2" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 10 }}>

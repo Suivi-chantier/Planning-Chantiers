@@ -438,3 +438,16 @@ export function doublonsTicket(v = {}, tickets = []) {
     return (ttc != null && centimes(t.montantTtc) === ttc) || (ht != null && centimes(t.montantHt) === ht);
   });
 }
+
+/**
+ * Message affiché quand un ticket ressemble à un ticket déjà enregistré
+ * (doublonsTicket). Rien n'est créé tant que l'utilisateur ne confirme pas
+ * explicitement (second appui « Enregistrer quand même »).
+ */
+export function messageDoublonTicket(doublons = []) {
+  const d = (doublons || [])[0];
+  if (!d) return "";
+  const date = d.date ? d.date.split("-").reverse().join("/") : "date inconnue";
+  const ttc = d.montantTtc != null ? ` (${Number(d.montantTtc).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} € TTC)` : "";
+  return `Doublon possible : un ticket ${d.commercant || "de ce commerçant"} du ${date}${ttc} est déjà enregistré. Rien n'a été créé.`;
+}

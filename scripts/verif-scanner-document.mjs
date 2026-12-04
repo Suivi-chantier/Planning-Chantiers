@@ -6,7 +6,12 @@
 //  - tâche 2 : un administrateur y scanne une facture de chantier, enregistrée
 //    « à rapprocher » par le MÊME circuit que Rapprochement factures (module
 //    partagé factureScannee.mjs / factureScanneeDonnees.js) ; valeur illisible
-//    jamais 0 ; doublon refusé ; les autres rôles ne voient aucun nouveau choix.
+//    jamais 0 ; doublon refusé ; les autres rôles ne voient aucun nouveau choix ;
+//  - tâche 3 : un administrateur choisit « Chantier » ou « Frais généraux »
+//    pour un ticket ou une facture ; frais généraux = mêmes enregistrements que
+//    Rapprochement factures (tickets : ticketsCaisseDonnees.js, factures :
+//    facturesFraisGenerauxDonnees.js), jamais dans un coût chantier ni
+//    l'encours ; les autres rôles restent sur le circuit habituel.
 // Fichiers source et module pur (données fictives) : aucun réseau, aucune base.
 //   node scripts/verif-scanner-document.mjs
 import assert from "node:assert/strict";
@@ -58,6 +63,7 @@ test("5. Plus aucun texte visible « Saisie commande » dans les écrans qui y r
     "src/Renovation/OngletTicketsCaisse.jsx",
     "src/Renovation/PagePlanningCommandes.jsx",
     "src/Renovation/ticketsCaisseDonnees.js",
+    "src/Renovation/SaisieTicketFraisGeneraux.jsx",
     "src/Renovation/PageAide.jsx",
     "src/access.js",
   ]) {
@@ -164,6 +170,75 @@ test("12. Scanner un document : choix « Facture » et bouton réservés à l'ad
   assert.match(cm, /Rien n'a été créé\./);
   const journal = lire("src/Renovation/journalMaj.js");
   assert.match(journal, /scanner une facture de chantier/);
+});
+
+// ─── TÂCHE 3 : frais généraux (administrateurs) ──────────────────────────────
+// Exemples issus des tests, données fictives.
+const FG = await import("../src/Renovation/facturesFraisGeneraux.mjs");
+
+test("13. circuit : chantier / frais généraux pour l'admin ; non-admin toujours sur le circuit habituel", () => {
+  const admin = { role: "admin" };
+  assert.equal(F.circuitScan({ profil: admin, typeScan: "achat", destination: F.DESTINATION_CHANTIER }), F.CIRCUIT_ACHAT);
+  assert.equal(F.circuitScan({ profil: admin, typeScan: "achat", destination: F.DESTINATION_FRAIS_GENERAUX }), F.CIRCUIT_TICKET_FG);
+  assert.equal(F.circuitScan({ profil: admin, typeScan: "facture", destination: F.DESTINATION_CHANTIER }), F.CIRCUIT_FACTURE_CHANTIER);
+  assert.equal(F.circuitScan({ profil: admin, typeScan: "facture", destination: F.DESTINATION_FRAIS_GENERAUX }), F.CIRCUIT_FACTURE_FG);
+  for (const role of ["conducteur", "ouvrier", "comptable", "commercial", "super_admin", undefined]) {
+    for (const typeScan of ["achat", "facture"]) for (const destination of [F.DESTINATION_CHANTIER, F.DESTINATION_FRAIS_GENERAUX]) {
+      assert.equal(F.circuitScan({ profil: role ? { role } : null, typeScan, destination }), F.CIRCUIT_ACHAT, `${role} ${typeScan} ${destination}`);
+    }
+    assert.equal(F.peutScannerFraisGeneraux(role ? { role } : null), false);
+  }
+  assert.equal(F.peutScannerFraisGeneraux(admin), true);
+  assert.equal(F.circuitScan(), F.CIRCUIT_ACHAT);
+});
+
+test("14. facture de frais généraux : valeurs lues, illisible vide (jamais 0) et signalé ; HT, n°, date obligatoires", () => {
+  const v = FG.valeursFactureFgDepuisLecture({ numero: "FG-001", date_facture: "2026-12-01", montant_ht: 100, montant_tva: null, montant_ttc: 0 });
+  assert.deepEqual(v, { numero: "FG-001", date_facture: "2026-12-01", date_echeance: "", montant_ht: "100", montant_tva: "", montant_ttc: "0", categorie_fg: "", notes: "" });
+  assert.deepEqual(F.champsIllisiblesFactureFg(v), ["TVA"], "0 lu = 0, pas illisible ; TVA non lue signalée");
+  assert.deepEqual(F.champsIllisiblesFactureFg(FG.valeursFactureFgDepuisLecture(null)), ["n° de facture", "date", "montant HT", "TVA", "montant TTC"]);
+  const ligne = FG.ligneFactureFg({ ...v, fournisseur_id: "f-fictif", fournisseur_nom: "BAILLEUR FICTIF", categorie_fg: "loyer" });
+  assert.equal(ligne.nature, "frais_generaux");
+  assert.equal(ligne.montant_tva, null, "TVA illisible : null, jamais 0");
+  assert.equal(ligne.frais_ht, null);
+  assert.ok(!("chantier_id" in ligne));
+  assert.throws(() => FG.ligneFactureFg({ ...v, montant_ht: "", fournisseur_id: "f", categorie_fg: "loyer" }), /Montant HT obligatoire/);
+  assert.throws(() => FG.ligneFactureFg({ ...v, fournisseur_id: "f", categorie_fg: "" }), /catégorie/);
+  // Catégorie proposée : dernière facture FG du fournisseur.
+  const p = FG.categorieProposee({ fournisseurId: "f-fictif", factures: [
+    { nature: "frais_generaux", fournisseur_id: "f-fictif", categorie_fg: "assurances", date_facture: "2026-10-01" },
+    { nature: "frais_generaux", fournisseur_id: "f-fictif", categorie_fg: "loyer", date_facture: "2026-11-01" },
+  ] });
+  assert.equal(p.categorie, "loyer");
+});
+
+test("15. Scanner un document : frais généraux par les MÊMES fonctions que Rapprochement factures (aucun circuit parallèle)", () => {
+  const cm = sansCommentaires(lire("src/Renovation/CaptureCommandeMobile.jsx"));
+  const rf = sansCommentaires(lire("src/Renovation/RapprochementFactures.jsx"));
+  // Facture FG : même enregistrement (contrôle + refus du doublon), même écran de vérification, mêmes valeurs lues.
+  assert.match(cm, /import \{ lireFacturesFraisGeneraux, enregistrerFactureFraisGeneraux \} from "\.\/facturesFraisGenerauxDonnees"/);
+  assert.match(cm, /import \{ RevueFactureFraisGeneraux \} from "\.\/OngletFacturesFraisGeneraux\.jsx"/);
+  assert.match(cm, /await enregistrerFactureFraisGeneraux\(\{/);
+  for (const src of [cm, rf]) assert.match(src, /valeursFactureFgDepuisLecture\(p\)/);
+  assert.match(cm, /lancerFacture\(\{ fg: true \}\)/);
+  assert.match(cm, /Rien n'a été créé\./);
+  // Ticket FG : écran partagé (le code de l'ancien bouton de l'onglet Tickets de caisse).
+  assert.match(cm, /<SaisieTicketFraisGeneraux /);
+  // Ticket de chantier : circuit habituel inchangé.
+  assert.match(cm, /return lancerAnalyse\(\);/);
+  // Jamais d'écriture directe de facture, jamais de coût chantier pour les frais généraux.
+  assert.ok(!/from\("factures"\)\.insert/.test(cm));
+  const saisie = sansCommentaires(lire("src/Renovation/SaisieTicketFraisGeneraux.jsx"));
+  assert.ok(!/commande_lignes|commandes"|facture_bl|facture_frais/.test(saisie));
+  // Choix « Concerne » dans la carte réservée à l'administrateur.
+  const carte = cm.slice(cm.indexOf("{estAdmin && ("), cm.indexOf("{circuit === CIRCUIT_ACHAT && (<>"));
+  assert.match(carte, /<label style=\{labelStyle\}>Document<\/label>/);
+  assert.match(carte, /Concerne<\/label>/);
+  assert.match(carte, /"Frais généraux"/);
+  // Encours et rapprochement excluent toujours les frais généraux.
+  assert.match(lire("src/Renovation/encoursFournisseursLecture.mjs"), /\.neq\("nature", "frais_generaux"\)/);
+  const journal = lire("src/Renovation/journalMaj.js");
+  assert.match(journal, /tickets et factures de frais généraux/);
 });
 
 let ko = 0;

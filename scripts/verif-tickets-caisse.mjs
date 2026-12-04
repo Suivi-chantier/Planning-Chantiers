@@ -9,7 +9,10 @@
 //   - un ticket de frais généraux n'entre ni dans un coût chantier, ni dans le
 //     rapprochement, ni dans l'encours fournisseurs ;
 //   - migration purement additive, lecture `analyse-commande` étendue au TTC,
-//     écran dans la page existante (aucune nouvelle page, aucun droit nouveau).
+//     écran dans la page existante (aucune nouvelle page, aucun droit nouveau) ;
+//   - projet scanner-un-document, tâche 3 : l'onglet Tickets de caisse est en
+//     consultation seule ; un ticket de frais généraux se scanne dans « Scanner
+//     un document » (admins) par le MÊME circuit et les mêmes règles.
 // Aucun réseau, aucune base. Exemples issus des tests, données fictives :
 // commerçants, chantiers, montants et dates inventés.
 //   node scripts/verif-tickets-caisse.mjs
@@ -19,7 +22,7 @@ import {
   TYPE_TICKET, NATURE_CHANTIER, NATURE_FRAIS_GENERAUX, NATURES_TICKET,
   nombreSaisi, ticketVide, champsIllisibles, valeursDepuisLectureChantier, valeursDepuisLectureFg,
   controlerTicket, commandeTicketChantier, lignesTicketChantier, factureTicketFg, prixLigne,
-  categorieProposeeTicket, ticketsDepuisDonnees, filtrerTickets, moisDisponiblesTickets, regrouperTickets, doublonsTicket,
+  categorieProposeeTicket, ticketsDepuisDonnees, filtrerTickets, moisDisponiblesTickets, regrouperTickets, doublonsTicket, messageDoublonTicket,
 } from "../src/Renovation/ticketsCaisse.mjs";
 import { lignesDeCout } from "../src/Renovation/lignesCoutChantier.mjs";
 import { natureSaisie } from "../src/Renovation/saisieLotNature.mjs";
@@ -285,14 +288,57 @@ test("hors chantier : les écrans existants excluent toujours les frais généra
 });
 
 // ─── ÉCRAN ET ACCÈS ──────────────────────────────────────────────────────────
-test("écran : onglet de la page Rapprochement factures, appareil photo du téléphone", () => {
+test("écran : onglet Tickets de caisse de Rapprochement factures en CONSULTATION seule, renvoi vers Scanner un document", () => {
   const page = lire("src/Renovation/RapprochementFactures.jsx");
   assert.match(page, /import OngletTicketsCaisse from "\.\/OngletTicketsCaisse\.jsx"/);
   assert.match(page, /"Tickets de caisse"/);
-  const onglet = lire("src/Renovation/OngletTicketsCaisse.jsx");
-  assert.match(onglet, /accept="image\/\*" capture="environment"/);
-  assert.match(onglet, /Ticket de caisse/);
   assert.match(lire("src/App.jsx"), /<PageRapprochementFactures [^>]*chantiers=\{chantiersExploitation\}/);
+  const onglet = sansCommentaires(lire("src/Renovation/OngletTicketsCaisse.jsx"));
+  // Plus de bouton de scan ni d'écriture : liste et détail seulement.
+  for (const interdit of ['capture="environment"', 'type="file"', "enregistrerTicketFg", "enregistrerTicketChantier", "archiverPhotoFg", "envoyerPhotoChantier", "Prendre le ticket en photo", "> Ticket de caisse"]) {
+    assert.ok(!onglet.includes(interdit), `onglet : ${interdit}`);
+  }
+  assert.match(onglet, /export const RENVOI_SCANNER = "Pour enregistrer un ticket : Scanner un document";/);
+  assert.match(onglet, /\{RENVOI_SCANNER\}/);
+  assert.match(onglet, /lireTickets\(\)/, "la liste lit toujours tous les tickets");
+});
+
+test("scan d'un ticket de frais généraux : dans Scanner un document (admins), MÊME circuit et mêmes règles", () => {
+  const saisie = sansCommentaires(lire("src/Renovation/SaisieTicketFraisGeneraux.jsx"));
+  // Même enregistrement, même archivage, même lecture que l'ancien bouton de l'onglet.
+  assert.match(saisie, /import \{ lireTickets, archiverPhotoFg, enregistrerTicketFg \} from "\.\/ticketsCaisseDonnees"/);
+  assert.match(saisie, /enregistrerTicketFg\(valeurs, \{ fournisseur, saisiPar, fichiers, extraction \}\)/);
+  assert.match(saisie, /archiverPhotoFg\(p\.file\)/);
+  assert.match(saisie, /analyserFactureAvecRepli\(files, "", \{\}\)/);
+  // Mêmes règles (module pur ticketsCaisse.mjs) : lecture, illisible jamais 0, contrôle (TTC obligatoire), catégorie proposée, doublons.
+  for (const regle of ["valeursDepuisLectureFg(p)", "champsIllisibles(v)", "controlerTicket(valeurs)", "categorieProposeeTicket(", "doublonsTicket(valeurs, tickets)", "messageDoublonTicket("]) {
+    assert.ok(saisie.includes(regle), `règle : ${regle}`);
+  }
+  assert.match(saisie, /const bloque = enCours \|\| !controle\.ok \|\| !Array\.isArray\(fichiers\);/, "contrôle bloquant + photo archivée avant d'enregistrer");
+  assert.match(saisie, /if \(message && doublonVu !== message\) \{ setDoublonVu\(message\); return; \}/, "doublon : message, rien créé sans second appui");
+  assert.ok(!/from\("/.test(saisie), "aucun accès direct à la base dans l'écran");
+  // Un seul circuit : enregistrerTicketFg n'est appelé que par cet écran.
+  const appelants = ["src/Renovation/CaptureCommandeMobile.jsx", "src/Renovation/RapprochementFactures.jsx", "src/Renovation/OngletTicketsCaisse.jsx", "src/Renovation/OngletFacturesFraisGeneraux.jsx"]
+    .filter((f) => lire(f).includes("enregistrerTicketFg"));
+  assert.deepEqual(appelants, []);
+  // Scanner un document : écran réservé aux administrateurs, appareil photo du téléphone.
+  const capture = sansCommentaires(lire("src/Renovation/CaptureCommandeMobile.jsx"));
+  assert.match(capture, /import SaisieTicketFraisGeneraux from "\.\/SaisieTicketFraisGeneraux\.jsx"/);
+  assert.match(capture, /if \(step === "ticket-fg" && estAdmin\) \{/);
+  assert.match(capture, /if \(circuit === CIRCUIT_TICKET_FG\) \{/);
+  assert.match(capture, /const circuit = circuitScan\(\{ profil, typeScan, destination \}\);/);
+  assert.match(capture, /accept="image\/\*" capture="environment"/);
+});
+
+test("doublon de ticket : message clair, le commerçant, la date et le TTC du ticket déjà enregistré", () => {
+  const t = ticketsDepuisDonnees({ factures: [{ id: "9", type_document: "ticket", nature: NATURE_FRAIS_GENERAUX, categorie_fg: "carburant", fournisseur_nom: "STATION FICTIVE", date_facture: "2026-11-21", montant_ttc: 60 }] });
+  const v = { ...valeursDepuisLectureFg({ fournisseur: "Station fictive", date_facture: "2026-11-21", montant_ttc: 60 }), categorie_fg: "carburant" };
+  const d = doublonsTicket(v, t);
+  assert.equal(d.length, 1);
+  const m = messageDoublonTicket(d);
+  assert.match(m, /Doublon possible : un ticket STATION FICTIVE du 21\/11\/2026 \(60,00\s€ TTC\)/);
+  assert.match(m, /Rien n'a été créé\./);
+  assert.equal(messageDoublonTicket([]), "");
 });
 
 test("accès : aucune nouvelle page ; Rapprochement factures reste dans la liste admin", () => {
