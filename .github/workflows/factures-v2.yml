@@ -124,6 +124,9 @@ on:
       - 'supabase/functions/analyse-commande/**'
       - 'scripts/verif-tickets-caisse.mjs'
       - 'scripts/verif-scanner-document.mjs'
+      - 'src/Renovation/accueilRapprochement.mjs'
+      - 'src/Renovation/accueilRapprochement.js'
+      - 'scripts/verif-rapprochement-accueil.mjs'
       - 'src/Renovation/factureScannee.mjs'
       - 'src/Renovation/factureScannee.js'
       - 'src/Renovation/factureScanneeDonnees.js'
@@ -213,6 +216,8 @@ jobs:
         run: node scripts/verif-tickets-caisse.mjs
       - name: Scanner un document - nouveau nom, mêmes droits d'accès ; facture de chantier, ticket et facture de frais généraux scannés par un admin, mêmes circuits que Rapprochement factures, illisible jamais à 0 (fichiers source + module, données fictives)
         run: node scripts/verif-scanner-document.mjs
+      - name: Rapprochement factures - nouvelle présentation, chiffres du bandeau = filtres, erreur jamais une liste vide, mêmes écritures et mêmes droits (fichiers source + module, données fictives)
+        run: node scripts/verif-rapprochement-accueil.mjs
       - name: Banque - liaison d'un débit à ses factures et tickets, justifié au centime ou écart accepté, TTC inconnu jamais à 0, admins seulement (module, données fictives)
         run: node scripts/verif-banque-liaison.mjs
       - name: Banque - propositions automatiques de liaison, proposer jamais imposer, refus enregistrés (module, données fictives)
