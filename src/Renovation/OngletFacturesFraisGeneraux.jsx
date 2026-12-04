@@ -13,8 +13,11 @@ import { validerFactureFraisGeneraux, changerCategorieFraisGeneraux, liensFichie
 import { normTva } from "../fournisseursNoms.js";
 import { FONT, RADIUS, SPACING, SEMANTIC } from "../constants";
 import { Icon } from "../ui";
-import { Receipt, Loader2, Check, X, AlertTriangle, ChevronDown, Plus, CheckCircle2, FileText, Building2 } from "lucide-react";
+import { Loader2, Check, X, AlertTriangle, ChevronDown, Plus, CheckCircle2, FileText, Building2, RefreshCw, Inbox, Search } from "lucide-react";
 import { MentionPaiement } from "./PaiementsBanque.jsx";
+import { CARD_SHADOW } from "../mobileUI";
+import { useIsMobile } from "../hooks";
+import { filtrerFgParStatut } from "./accueilRapprochement.js";
 
 const MOIS_FR = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 export function libelleMoisFg(m) {
@@ -27,7 +30,7 @@ const dateFr = (d) => (d ? new Date(`${d}T12:00:00`).toLocaleDateString("fr-FR")
 
 function styles(T, acc) {
   return {
-    card: { background: T.surface, border: `1px solid ${T.border}`, borderRadius: RADIUS.lg, padding: SPACING.lg, marginBottom: SPACING.md },
+    card: { background: T.surface, border: `1px solid ${T.border}`, borderRadius: 14, padding: SPACING.lg, marginBottom: SPACING.md, boxShadow: CARD_SHADOW },
     input: { width: "100%", boxSizing: "border-box", padding: "10px 12px", background: T.bg, border: `1px solid ${T.border}`, borderRadius: RADIUS.md, color: T.text, fontSize: 15, fontFamily: "inherit", outline: "none" },
     label: { display: "block", fontSize: FONT.xs.size, fontWeight: 700, letterSpacing: 0.6, textTransform: "uppercase", color: T.textSub, marginBottom: 6 },
     btnPrimary: (disabled) => ({
@@ -61,8 +64,14 @@ function Selecteur({ value, onChange, children, style, T }) {
 }
 
 // ════════════ LISTE (onglet « Frais généraux » de l'accueil) ════════════
-export function ListeFacturesFraisGeneraux({ T, acc, factures, chargement, erreur, onNouvelle, onRecharger, paiements = null }) {
+// Présentation (04/12/2026, modèle « Scanner un document ») : tableau sur
+// ordinateur, cartes compactes sur téléphone ; filtres mois / catégorie /
+// fournisseur / statut. Mêmes données, mêmes regroupements et totaux
+// (regrouperFacturesFg). `filtreStatut` : piloté par la page (case
+// « Frais généraux à valider » du bandeau).
+export function ListeFacturesFraisGeneraux({ T, acc, factures, chargement, erreur, onNouvelle, onRecharger, paiements = null, filtreStatut = "", onFiltreStatut = null }) {
   const s = styles(T, acc);
+  const isMobile = useIsMobile();
   const [filtres, setFiltres] = useState({ mois: "", categorie: "", fournisseurId: "" });
   const [detail, setDetail] = useState(null);
   const mois = useMemo(() => moisDisponiblesFg(factures), [factures]);
@@ -71,95 +80,167 @@ export function ListeFacturesFraisGeneraux({ T, acc, factures, chargement, erreu
     (factures || []).forEach((f) => { if (f.fournisseur_id && !m.has(f.fournisseur_id)) m.set(f.fournisseur_id, f.fournisseur_nom || "Fournisseur ?"); });
     return [...m.entries()].map(([id, nom]) => ({ id, nom })).sort((a, b) => a.nom.localeCompare(b.nom));
   }, [factures]);
-  const filtrees = filtrerFacturesFg(factures, filtres);
+  const filtrees = filtrerFacturesFg(filtrerFgParStatut(factures, filtreStatut), filtres);
   const { groupes, totalHt, sansMontant, nombre } = regrouperFacturesFg(filtrees);
-  const filtre = filtres.mois || filtres.categorie || filtres.fournisseurId;
+  const filtre = filtres.mois || filtres.categorie || filtres.fournisseurId || filtreStatut;
+  const effacer = () => { setFiltres({ mois: "", categorie: "", fournisseurId: "" }); onFiltreStatut?.(""); };
+  const hauteur = isMobile ? 44 : 40;
+  const champFiltre = { ...s.input, height: hauteur, padding: "0 12px", fontSize: isMobile ? 16 : 14, borderRadius: 12, background: T.surface, boxShadow: CARD_SHADOW };
+  const boutonOutil = { display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, minHeight: hauteur, padding: "0 14px", borderRadius: 12, border: `1px solid ${T.border}`, background: T.surface, color: T.text, fontFamily: "inherit", fontSize: 13.5, fontWeight: 700, cursor: "pointer", boxShadow: CARD_SHADOW, whiteSpace: "nowrap" };
+  const carteEtat = (contenu, sem, data) => (
+    <div {...data} style={{ ...s.card, borderRadius: 16, textAlign: sem ? "left" : "center", padding: sem ? "16px 18px" : "32px 20px", color: T.textSub, ...(sem ? { borderColor: sem.border, borderLeft: `3px solid ${sem.color}`, background: sem.bg, boxShadow: "none" } : {}) }}>{contenu}</div>
+  );
+  const paiementDe = (f) => <MentionPaiement T={T} paiements={paiements} type="facture" id={f.id} />;
+  const badge = (f) => <span style={s.badge(semStatut(f.statut))}>{libelleStatutFg(f.statut)}</span>;
+  const typeDe = (f) => (f.type_document === "ticket" ? "Ticket de caisse" : "Facture");
+  const montantDe = (f) => (f.montant_ht != null ? `${eur(f.montant_ht)} HT` : <span style={{ color: SEMANTIC.warning.color, fontWeight: 600, fontStyle: "italic" }}>montant HT inconnu</span>);
+  const enTeteMois = (g) => (
+    <>
+      <span style={{ textTransform: "capitalize" }}>{libelleMoisFg(g.mois)}</span>
+      <span style={{ color: T.textSub, fontWeight: 600 }}> · {g.factures.length} facture{g.factures.length > 1 ? "s" : ""} · {eur(g.totalHt)} HT</span>
+    </>
+  );
+  const detailCategories = (g) => g.parCategorie.length > 0 && (
+    <div style={{ fontSize: FONT.xs.size, color: T.textSub, fontWeight: 500, marginTop: 2 }}>
+      {g.parCategorie.map((c) => `${c.libelle} ${eur(c.totalHt)}`).join(" · ")}
+      {g.sansMontant > 0 ? ` · ${g.sansMontant} sans montant` : ""}
+    </div>
+  );
+  const enTetes = ["Fournisseur · n°", "Catégorie", "Date", "Montant HT", "Paiement banque", "Statut"];
 
   return (
     <>
-      <button onClick={onNouvelle} style={{ ...s.btnPrimary(false), marginBottom: SPACING.md }}>
-        <Icon as={Building2} size={20} strokeWidth={2.2} /> Nouvelle facture de frais généraux
-      </button>
-      <div style={{ fontSize: FONT.sm.size, color: T.textSub, marginBottom: SPACING.md }}>
-        Loyer, assurances, téléphone, carburant, logiciels… : factures de l'entreprise sans BL ni chantier.
-        Elles n'entrent jamais dans le coût d'un chantier. Le total mensuel des frais généraux saisi dans les États financiers n'est pas modifié.
+      <div style={{ display: "flex", gap: 10, alignItems: isMobile ? "stretch" : "center", flexDirection: isMobile ? "column" : "row", marginBottom: SPACING.md }}>
+        <div style={{ flex: 1, fontSize: FONT.sm.size, color: T.textSub, lineHeight: 1.45 }}>
+          Loyer, assurances, téléphone, carburant, logiciels… : factures de l'entreprise sans BL ni chantier.
+          Elles n'entrent jamais dans le coût d'un chantier. Le total mensuel des frais généraux saisi dans les États financiers n'est pas modifié.
+        </div>
+        <button onClick={onNouvelle} style={{ ...boutonOutil, background: acc.accent, color: acc.onAccent, border: "none", boxShadow: `0 5px 14px ${acc.accent}44` }}>
+          <Icon as={Building2} size={17} strokeWidth={2.2} /> Nouvelle facture de frais généraux
+        </button>
       </div>
 
-      <div className="responsive-grid-3" style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10, marginBottom: SPACING.md }}>
+      <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr 1fr" : "repeat(4, minmax(0, 1fr))", gap: 10, marginBottom: SPACING.sm }}>
         <div>
           <label style={s.label}>Mois</label>
-          <Selecteur T={T} style={s.input} value={filtres.mois} onChange={(v) => setFiltres((f) => ({ ...f, mois: v }))}>
+          <Selecteur T={T} style={champFiltre} value={filtres.mois} onChange={(v) => setFiltres((f) => ({ ...f, mois: v }))}>
             <option value="">Tous les mois</option>
             {mois.map((m) => <option key={m} value={m}>{libelleMoisFg(m)}</option>)}
           </Selecteur>
         </div>
         <div>
           <label style={s.label}>Catégorie</label>
-          <Selecteur T={T} style={s.input} value={filtres.categorie} onChange={(v) => setFiltres((f) => ({ ...f, categorie: v }))}>
+          <Selecteur T={T} style={champFiltre} value={filtres.categorie} onChange={(v) => setFiltres((f) => ({ ...f, categorie: v }))}>
             <option value="">Toutes</option>
             {CATEGORIES_FG.map((c) => <option key={c.id} value={c.id}>{c.libelle}</option>)}
           </Selecteur>
         </div>
         <div>
           <label style={s.label}>Fournisseur</label>
-          <Selecteur T={T} style={s.input} value={filtres.fournisseurId} onChange={(v) => setFiltres((f) => ({ ...f, fournisseurId: v }))}>
+          <Selecteur T={T} style={champFiltre} value={filtres.fournisseurId} onChange={(v) => setFiltres((f) => ({ ...f, fournisseurId: v }))}>
             <option value="">Tous</option>
             {fournisseursListe.map((f) => <option key={f.id} value={f.id}>{f.nom}</option>)}
           </Selecteur>
         </div>
-      </div>
-
-      {erreur ? (
-        <div style={{ ...s.card, background: SEMANTIC.danger.bg, border: `1px solid ${SEMANTIC.danger.border}`, color: SEMANTIC.danger.color, fontSize: FONT.sm.size }}>
-          Liste des factures de frais généraux illisible : {erreur}
-          <button onClick={onRecharger} style={{ ...s.btnSecondaire(false), marginTop: SPACING.sm }}>Réessayer</button>
+        <div>
+          <label style={s.label}>Statut</label>
+          <Selecteur T={T} style={champFiltre} value={filtreStatut} onChange={(v) => onFiltreStatut?.(v)}>
+            <option value="">Tous</option>
+            {[STATUT_FG.enregistree, STATUT_FG.validee].map((st) => <option key={st} value={st}>{libelleStatutFg(st)}</option>)}
+          </Selecteur>
         </div>
-      ) : chargement ? (
-        <div style={{ textAlign: "center", padding: 30, color: T.textSub }}><Icon as={Loader2} size={22} className="spin" /> Chargement…</div>
-      ) : nombre === 0 ? (
-        <div style={{ ...s.card, textAlign: "center", color: T.textSub }}>
-          {filtre ? "Aucune facture de frais généraux pour ces filtres." : "Aucune facture de frais généraux enregistrée pour l'instant."}
+      </div>
+      {filtre && (
+        <button onClick={effacer} style={{ minHeight: 36, padding: "0 4px", marginBottom: SPACING.sm, border: "none", background: "transparent", color: SEMANTIC.info.color, fontFamily: "inherit", fontSize: 13, fontWeight: 700, cursor: "pointer", textDecoration: "underline" }}>
+          Effacer les filtres
+        </button>
+      )}
+
+      {erreur ? carteEtat(
+        <div role="alert">
+          <div style={{ fontWeight: 800, color: SEMANTIC.danger.color, marginBottom: 4 }}>Liste des factures de frais généraux illisible : {erreur}</div>
+          <div style={{ fontSize: FONT.sm.size, color: T.text, marginBottom: 12 }}>Ce n'est pas une liste vide : la lecture a échoué.</div>
+          <button onClick={onRecharger} style={boutonOutil}><Icon as={RefreshCw} size={15} /> Réessayer</button>
+        </div>, SEMANTIC.danger, { "data-fg-erreur": true }
+      ) : chargement ? carteEtat(
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}><Icon as={Loader2} size={20} className="spin" /> Chargement…</span>
+      ) : nombre === 0 ? carteEtat(
+        <div>
+          <div style={{ width: 52, height: 52, borderRadius: 16, margin: "0 auto 12px", background: T.card || T.bg, display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <Icon as={filtre ? Search : Inbox} size={24} style={{ opacity: 0.55 }} />
+          </div>
+          <div style={{ fontSize: FONT.md?.size || 15, fontWeight: 700 }}>{filtre ? "Aucune facture de frais généraux pour ces filtres." : "Aucune facture de frais généraux enregistrée pour l'instant."}</div>
+          {filtre && <button onClick={effacer} style={{ ...boutonOutil, marginTop: 14 }}>Effacer les filtres</button>}
         </div>
       ) : (
         <>
-          <div style={{ ...s.card, display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
+          <div style={{ ...s.card, borderRadius: 16, boxShadow: CARD_SHADOW, display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 10, flexWrap: "wrap", padding: "12px 16px" }}>
             <span style={{ fontSize: FONT.sm.size, color: T.textSub }}>{nombre} facture{nombre > 1 ? "s" : ""}{filtre ? " (filtrées)" : ""}</span>
             <span style={{ fontSize: FONT.lg?.size || 18, fontWeight: 800 }}>{eur(totalHt)} HT</span>
             {sansMontant > 0 && <span style={{ width: "100%", fontSize: FONT.xs.size, color: SEMANTIC.warning.color }}>{sansMontant} facture{sansMontant > 1 ? "s" : ""} sans montant HT, non comptée{sansMontant > 1 ? "s" : ""} dans le total.</span>}
           </div>
-          {groupes.map((g) => (
+          {isMobile ? groupes.map((g) => (
             <div key={g.mois} style={{ marginBottom: SPACING.md }}>
-              <div style={{ fontSize: FONT.sm.size, fontWeight: 800, color: acc.accent, margin: "10px 2px 4px" }}>
-                <span style={{ textTransform: "capitalize" }}>{libelleMoisFg(g.mois)}</span>
-                <span style={{ color: T.textSub, fontWeight: 600 }}> · {g.factures.length} facture{g.factures.length > 1 ? "s" : ""} · {eur(g.totalHt)} HT</span>
-              </div>
-              {g.parCategorie.length > 0 && (
-                <div style={{ fontSize: FONT.xs.size, color: T.textSub, margin: "0 2px 8px" }}>
-                  {g.parCategorie.map((c) => `${c.libelle} ${eur(c.totalHt)}`).join(" · ")}
-                  {g.sansMontant > 0 ? ` · ${g.sansMontant} sans montant` : ""}
-                </div>
-              )}
-              {g.factures.map((f) => (
-                <div key={f.id} onClick={() => setDetail(f)}
-                  style={{ ...s.card, marginBottom: SPACING.sm, display: "flex", gap: 12, alignItems: "center", cursor: "pointer" }}>
-                  <div style={{ width: 34, height: 34, borderRadius: RADIUS.md, background: T.bg, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                    <Icon as={Receipt} size={16} color={T.textSub} />
-                  </div>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontWeight: 700, fontSize: FONT.base.size, color: T.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{f.fournisseur_nom || "Fournisseur ?"}</div>
-                    <div style={{ fontSize: FONT.sm.size, color: T.textSub }}>
-                      {f.type_document === "ticket" ? "Ticket de caisse · " : ""}{libelleCategorieFg(f.categorie_fg)}{f.numero ? ` · N° ${f.numero}` : ""} · {dateFr(f.date_facture)} · {f.montant_ht != null ? `${eur(f.montant_ht)} HT` : "montant HT inconnu"}
+              <div style={{ fontSize: FONT.sm.size, fontWeight: 800, color: acc.accent, margin: "10px 2px 8px" }}>{enTeteMois(g)}{detailCategories(g)}</div>
+              <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 16, boxShadow: CARD_SHADOW, overflow: "hidden" }}>
+                {g.factures.map((f, i) => (
+                  <div key={f.id} role="button" tabIndex={0} onClick={() => setDetail(f)} onKeyDown={(e) => { if (e.key === "Enter") setDetail(f); }}
+                    style={{ display: "flex", flexDirection: "column", gap: 4, padding: "11px 14px", minHeight: 56, borderTop: i ? `1px solid ${T.border}` : "none", cursor: "pointer" }}>
+                    <div style={{ display: "flex", alignItems: "baseline", gap: 8, minWidth: 0 }}>
+                      <span style={{ flex: 1, minWidth: 0, fontWeight: 700, fontSize: 15, color: T.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{f.fournisseur_nom || "Fournisseur ?"}</span>
+                      <span style={{ fontWeight: 800, fontSize: 14, whiteSpace: "nowrap", flexShrink: 0 }}>{montantDe(f)}</span>
                     </div>
-                    <MentionPaiement T={T} paiements={paiements} type="facture" id={f.id} />
+                    <div style={{ fontSize: FONT.xs.size + 1, color: T.textSub, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      {f.type_document === "ticket" ? "Ticket de caisse · " : ""}{libelleCategorieFg(f.categorie_fg)}{f.numero ? ` · N° ${f.numero}` : ""} · {dateFr(f.date_facture)}
+                    </div>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
+                      <div style={{ flex: 1, minWidth: 0 }}>{paiementDe(f)}</div>
+                      {badge(f)}
+                    </div>
                   </div>
-                  <span style={s.badge(semStatut(f.statut))}>{libelleStatutFg(f.statut)}</span>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
-          ))}
+          )) : (
+            <div style={{ ...s.card, borderRadius: 16, boxShadow: CARD_SHADOW, padding: 0, overflow: "hidden" }}>
+              <div style={{ overflowX: "auto" }}>
+                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: FONT.sm.size + 1, minWidth: 860 }}>
+                  <thead>
+                    <tr style={{ textAlign: "left", color: T.textSub, background: T.card || T.bg }}>
+                      {enTetes.map((h, k) => (
+                        <th key={h} style={{ padding: "10px 14px", fontSize: FONT.xs.size, fontWeight: 700, letterSpacing: 0.5, textTransform: "uppercase", borderBottom: `1px solid ${T.border}`, textAlign: k === 3 ? "right" : "left", whiteSpace: "nowrap" }}>{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {groupes.map((g) => (
+                      <React.Fragment key={g.mois}>
+                        <tr><td colSpan={enTetes.length} style={{ padding: "14px 14px 6px", fontSize: FONT.sm.size, fontWeight: 800, color: acc.accent, borderBottom: `1px solid ${T.border}` }}>{enTeteMois(g)}{detailCategories(g)}</td></tr>
+                        {g.factures.map((f) => (
+                          <tr key={f.id} className="fg-ligne" tabIndex={0} onClick={() => setDetail(f)} onKeyDown={(e) => { if (e.key === "Enter") setDetail(f); }}
+                            style={{ borderBottom: `1px solid ${T.border}`, cursor: "pointer" }}>
+                            <td style={{ padding: "9px 14px", minWidth: 220 }}>
+                              <div style={{ fontWeight: 700, color: T.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: 300 }}>{f.fournisseur_nom || "Fournisseur ?"}</div>
+                              <div style={{ fontSize: FONT.xs.size, color: T.textSub, whiteSpace: "nowrap" }}>{typeDe(f)}{f.numero ? ` · N° ${f.numero}` : ""}</div>
+                            </td>
+                            <td style={{ padding: "9px 14px", color: T.text }}>{libelleCategorieFg(f.categorie_fg)}</td>
+                            <td style={{ padding: "9px 14px", whiteSpace: "nowrap", color: T.text }}>{dateFr(f.date_facture)}</td>
+                            <td style={{ padding: "9px 14px", textAlign: "right", whiteSpace: "nowrap", fontWeight: 700, color: T.text }}>{montantDe(f)}</td>
+                            <td style={{ padding: "9px 14px", maxWidth: 280 }}>{paiementDe(f)}</td>
+                            <td style={{ padding: "9px 14px" }}>{badge(f)}</td>
+                          </tr>
+                        ))}
+                      </React.Fragment>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
         </>
       )}
       {detail && <DetailFactureFg T={T} acc={acc} facture={detail} onClose={() => setDetail(null)} onModifiee={async () => { setDetail(null); await onRecharger(); }} />}
+      <style>{`.fg-ligne:hover > td{background:${T.card || T.bg}}`}</style>
     </>
   );
 }
