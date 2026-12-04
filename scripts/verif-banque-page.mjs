@@ -333,6 +333,21 @@ test("17. page : hero partagé du Tableau de bord, trésorerie et synchro lues d
   }
   assert.match(page, /totauxSelection\(selectionTousEtats, classements\.parId\)/, "chiffres clés = mêmes totaux que les onglets");
   assert.ok(!/reduce\([^)]*solde/.test(page), "aucun recalcul du solde dans la page");
+  // Retouches d'affichage : libellé non ambigu, explication courte + détail complet repliable.
+  assert.match(page, /pluriel\(totaux\.nbDebits, "débit"\)\} · net de la période \$\{totaux\.soldeCts/, "tuile Sorties : « net de la période », pas « solde »");
+  assert.doesNotMatch(page, /"débit"\)\} · solde /, "« solde » réservé aux soldes de compte");
+  const explication = page.match(/<details className="bq-explication" data-banque-explication[\s\S]*?<\/details>/);
+  assert.ok(explication, "explication sous les onglets : version courte + « En savoir plus »");
+  const [court, detail] = explication[0].split("data-banque-explication-detail");
+  assert.ok(detail, "détail complet derrière le lien");
+  assert.match(court, /Rien n'est classé ni lié sans votre accord\./);
+  assert.match(court, /En savoir plus/);
+  for (const t of ["« À confirmer » : proposition d'une règle, rien n'est classé sans votre accord.", "rien n'est lié sans votre clic sur « Lier »",
+    "Justificatifs exigés à partir du", "« avant le suivi » (ni justifiés, ni dispensés)", "{MENTION_LIAISON}"]) {
+    assert.ok(detail.includes(t), `aucune information supprimée : ${t}`);
+  }
+  assert.match(page, /title=\{c\.nom\}/, "nom de compte complet au survol (carte)");
+  assert.match(page, /title=\{nomCompte\[m\.compte_id\] \|\| "compte inconnu"\}/, "nom de compte complet au survol (tableau)");
   assert.match(lire("src/Renovation/journalMaj.js"), /Page Banque : nouvelle présentation/);
 });
 
