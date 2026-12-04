@@ -74,7 +74,7 @@ pas qui voit quelle page.
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
 | 1 | Renommage « Saisie commande » → « Scanner un document » (libellés seulement, identifiant de page `capture-cmd` inchangé) | en ligne | contrôles verts | nouveau nom dans les menus ; mêmes rôles ayant accès (config en base inchangée) | #400 |
-| 2 | Scan de facture de chantier par un administrateur, enregistrée dans Rapprochement factures | en ligne | contrôles verts (+ migration additive si nécessaire) | facture scannée visible dans Rapprochement factures ; coûts des 34 chantiers identiques | #PRNUM |
+| 2 | Scan de facture de chantier par un administrateur, enregistrée dans Rapprochement factures | en ligne | contrôles verts (+ migration additive si nécessaire) | facture scannée visible dans Rapprochement factures ; coûts des 34 chantiers identiques | #401 |
 | 3 | Choix Chantier / Frais généraux (admin) pour tickets et factures ; onglet Tickets de caisse en consultation seule | à faire | contrôles verts | ticket et facture de frais généraux enregistrés depuis Scanner un document ; encours et coûts chantier inchangés | |
 
 ## Journal des décisions
@@ -126,7 +126,7 @@ pas qui voit quelle page.
   puis `facture_bl` et `facture_frais` ; lecture par `lireFacture`
   (couche texte puis IA `analyse-facture`, repli PDF → images).
 
-### Tâche 2 — Scan des factures de chantier (admin) (04/12/2026) — demande de fusion #PRNUM
+### Tâche 2 — Scan des factures de chantier (admin) (04/12/2026) — demande de fusion #401
 
 - Scanner un document (téléphone), administrateurs seulement
   (`profil.role === "admin"`) : choix « BL, ticket, commande » / « Facture »
