@@ -1,3 +1,4 @@
+import { decisionConversion, clientIssuDe, chargesUtilesClient, champsProspectConverti } from "./conversionProspect";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "../supabase";
 import { loadDraft, saveDraft, clearDraft, useIsMobile } from "../hooks";
@@ -4329,6 +4330,25 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
     return null;
   };
 
+  // Verrou contre le double clic pendant une conversion.
+  const conversionEnCours = useRef(false);
+
+  // Ce qui existe déjà pour ce prospect : la fiche client vers laquelle il pointe, et/ou un client
+  // créé par une conversion précédente restée à moitié faite (strategie_data.prospect_id).
+  const lireClientsDuProspect = async (prospect) => {
+    let clientLie = null;
+    let clientIssu = null;
+    if (prospect.converted_client_id) {
+      const r = await supabase.from("invest_clients").select("id").eq("id", prospect.converted_client_id).maybeSingle();
+      if (r.error) return { erreurLecture: r.error.message };
+      clientLie = r.data || null;
+    }
+    const r2 = await supabase.from("invest_clients").select("id, strategie_data").contains("strategie_data", { prospect_id: prospect.id }).limit(1);
+    if (r2.error) return { erreurLecture: r2.error.message };
+    clientIssu = (r2.data || []).find((c) => clientIssuDe(c, prospect.id)) || null;
+    return { clientLie, clientIssu };
+  };
+
   // Message sur les intérêts rattachés à la conversion (null = rien à dire).
   const infoRattachement = useRef(null);
   const avecRattachement = (texte) => (infoRattachement.current ? `${texte} ${infoRattachement.current}` : texte);
@@ -4338,13 +4358,7 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
 
     const { data, error: err } = await supabase
       .from("invest_prospects")
-      .update({
-        statut: "converti",
-        converted_client_id: clientId,
-        converted_at: convertedAt,
-        date_signature: selected?.date_signature || todayIso(),
-        updated_by: auteur(profil),
-      })
+      .update(champsProspectConverti({ clientId, convertedAt, auteur: auteur(profil), dateSignatureExistante: selected?.date_signature }))
       .eq("id", selected.id)
       .select("*")
       .single();
@@ -4407,11 +4421,37 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
       return;
     }
 
-    if (!window.confirm("Convertir ce prospect en client ?")) return;
+    if (conversionEnCours.current) return;   // double clic : une seule conversion à la fois
 
+    // Déjà converti, ou conversion interrompue : on regarde ce qui existe avant de créer quoi que ce soit.
+    const { clientLie, clientIssu, erreurLecture } = await lireClientsDuProspect(selected);
+    if (erreurLecture) {
+      setError(`Conversion suspendue : impossible de vérifier si ce prospect a déjà un client (${erreurLecture}). Réessaie.`);
+      return;
+    }
+    const decision = decisionConversion({ prospect: selected, clientLie, clientIssuDuProspect: clientIssu });
+    if (decision.action === "deja_converti") {
+      setMsg("Ce prospect est déjà converti : sa fiche client existe, aucun doublon n'a été créé.");
+      setTimeout(() => setMsg(""), 4000);
+      return;
+    }
+
+    if (!window.confirm(decision.action === "rattacher"
+      ? "Une fiche client a déjà été créée pour ce prospect lors d'une conversion interrompue. La rattacher au prospect (sans créer de doublon) ?"
+      : "Convertir ce prospect en client ?")) return;
+
+    conversionEnCours.current = true;
+    try {
     setSaving(true);
     setError("");
     setMsg("");
+
+    if (decision.action === "rattacher") {
+      const repris = await markProspectAsConverted(decision.clientId, { ...prospect }, decision.mode);
+      setSaving(false);
+      if (repris) { setMsg(avecRattachement("Prospect rattaché à sa fiche client existante.")); setTimeout(() => setMsg(""), 4000); }
+      return;
+    }
 
     // 1. On sauvegarde d'abord les dernières informations du prospect.
     const { data: savedProspect, error: saveErr } = await supabase
@@ -4454,54 +4494,8 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
     }
 
     // 3. Création du client CRM avec plusieurs niveaux de compatibilité selon les colonnes disponibles.
-    const clientPayloads = [
-      {
-        nom: cleanProspect.nom || "",
-        prenom: cleanProspect.prenom || "",
-        telephone: cleanProspect.telephone || "",
-        email: cleanProspect.email || "",
-        source: cleanProspect.source || "CRM Prospection",
-        statut: "actif",
-        // Tranche 2b : plus d'ancienne étape écrite ; l'avancement vit dans le Dossier Invest.
-        budget: cleanProspect.budget_global || null,
-        date_signature: todayIso(),
-        strategie_data: {
-          origine: "CRM Prospection",
-          prospect_id: selected.id,
-          objectif: cleanProspect.objectif || "",
-          budget_max: cleanProspect.budget_global || null,
-          zones: cleanProspect.zone_recherche || "",
-          honoraires_estimes_ht: cleanProspect.honoraires_estimes_ht || null,
-          responsable: cleanProspect.responsable || "",
-          remarques: cleanProspect.commentaire || "",
-        },
-        notes: [
-          "Créé depuis le CRM Prospection.",
-          cleanProspect.objectif ? `Objectif : ${cleanProspect.objectif}` : null,
-          cleanProspect.zone_recherche ? `Zone : ${cleanProspect.zone_recherche}` : null,
-          cleanProspect.commentaire ? `Note prospection : ${cleanProspect.commentaire}` : null,
-        ].filter(Boolean).join("\n"),
-        created_by: auteur(profil),
-      },
-      {
-        nom: cleanProspect.nom || "",
-        prenom: cleanProspect.prenom || "",
-        telephone: cleanProspect.telephone || "",
-        email: cleanProspect.email || "",
-        source: cleanProspect.source || "CRM Prospection",
-        budget: cleanProspect.budget_global || null,
-      },
-      {
-        nom: cleanProspect.nom || "",
-        prenom: cleanProspect.prenom || "",
-        telephone: cleanProspect.telephone || "",
-        email: cleanProspect.email || "",
-      },
-      {
-        nom: cleanProspect.nom || "",
-        prenom: cleanProspect.prenom || "",
-      },
-    ];
+    // Aucune de ces charges utiles n'écrit date_signature : convertir n'est pas signer.
+    const clientPayloads = chargesUtilesClient(cleanProspect, { prospectId: selected.id, auteur: auteur(profil) });
 
     let client = null;
     let lastError = null;
@@ -4523,6 +4517,14 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
       }
 
       lastError = err;
+
+      // Conflit d'unicité (index invest_clients_prospect_origine_uniq, s'il est appliqué) :
+      // un autre collaborateur vient de créer la fiche de ce même prospect. On la retrouve
+      // et on la rattache, au lieu de signaler une erreur ou d'en créer une seconde.
+      if (err.code === "23505") {
+        const { clientIssu: concurrent } = await lireClientsDuProspect(selected);
+        if (concurrent?.id) { client = { id: concurrent.id }; lastError = null; niveauUtilise = 0; break; }
+      }
 
       // Supabase/PostgREST renvoie parfois PGRST204, et non 42703,
       // quand une colonne n'existe pas dans le cache de schéma.
@@ -4553,8 +4555,8 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
     if (!marque) {
       setError(
         "Le client a bien été créé dans le CRM, mais le prospect n'a pas pu être " +
-        "marqué comme converti. Vérifie sa fiche avant de relancer la conversion, " +
-        "sous peine de créer un doublon."
+        "marqué comme converti. Relance la conversion : la fiche client déjà créée " +
+        "sera retrouvée et rattachée, sans doublon."
       );
       return;
     }
@@ -4576,6 +4578,9 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
 
     setMsg(avecRattachement("Prospect converti en nouveau client CRM."));
     setTimeout(() => setMsg(""), infoRattachement.current ? 9000 : 2400);
+    } finally {
+      conversionEnCours.current = false;
+    }
   };
 
   const copyText = async (text, label) => {

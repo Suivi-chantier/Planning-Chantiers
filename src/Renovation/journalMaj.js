@@ -280,6 +280,14 @@ export const JOURNAL_MAJ = [
   },
   {
     date: "2026-12-01",
+    type: "correctif",
+    titre: "Invest : convertir un prospect en client ne le fait plus compter comme « signé »",
+    pages: [{ id: "prospection", label: "Prospection" }, { id: "crm", label: "CRM Clients" }],
+    quoi: "Avant, la conversion d'un prospect inscrivait la date du jour comme date de signature du client : il passait pour un contrat signé dans le score, le filtre des signés et le Suivi financier. Maintenant, convertir crée la fiche client sans date de signature, et relancer une conversion interrompue ne crée plus de doublon.",
+    comment: "Dans la fiche prospect, « Client » crée la fiche client et marque le prospect converti, sans date de signature : elle se renseigne ensuite sur la fiche client quand le contrat est réellement signé. Si la conversion s'interrompt entre la création du client et le marquage du prospect, un nouveau clic sur « Client » retrouve la fiche déjà créée et la rattache. Un prospect déjà converti n'en crée pas une seconde. Les dates déjà enregistrées ne sont pas modifiées : une liste de contrôle est préparée pour les relire.",
+  },
+  {
+    date: "2026-12-01",
     type: "nouveaute",
     titre: "Invest : la carte « Opportunités » dans les fiches prospect et client",
     pages: [{ id: "prospection", label: "Prospection" }, { id: "crm", label: "CRM" }],
