@@ -41,14 +41,6 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-04",
     type: "amelioration",
-    titre: "La page Saisie commande s'appelle maintenant Scanner un document",
-    pages: [{ id: "capture-cmd", label: "Scanner un document" }],
-    quoi: "La page Saisie commande s'appelle maintenant « Scanner un document » : c'est l'endroit unique pour photographier une pièce d'achat (bon de livraison, ticket de caisse). Seul le nom change : mêmes personnes, même fonctionnement, mêmes chiffres.",
-    comment: "Dans le menu, cherchez « Scanner un document » (« Scanner » dans la barre du bas sur téléphone), à la place de « Saisie commande ». Les messages qui y renvoient (Rapprochement factures, Tickets de caisse, Commandes à passer) utilisent le nouveau nom.",
-  },
-  {
-    date: "2026-12-04",
-    type: "amelioration",
     titre: "Page Banque : nouvelle présentation",
     pages: [{ id: "banque", label: "Banque" }],
     quoi: "La page Banque est plus claire : un bandeau en haut, comme le Tableau de bord, donne la trésorerie totale des comptes, l'état de la synchronisation et les chiffres de la période (à justifier, à confirmer, entrées, sorties). Les soldes des comptes sont plus petits, en cartes compactes. Si un solde manque ou si un compte n'est plus synchronisé, le bandeau le dit : le total n'est jamais présenté comme complet s'il ne l'est pas. Rien ne change dans les chiffres ni dans ce que la page permet de faire.",
