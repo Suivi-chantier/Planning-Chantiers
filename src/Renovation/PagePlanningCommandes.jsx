@@ -867,7 +867,7 @@ function OuvrageDetail({ chantier, ouvrage, onBack, onCommander, onAnnulerMarque
             ))}
           </div>
           <div style={{ marginTop: 8, fontSize: FONT.xs.size, color: textMuted, fontStyle: "italic" }}>
-            Comptés comme commandés : retirés du reste à commander du lot, la marge remonte d'autant. Aucun coût n'est ajouté : seules les commandes saisies (page Saisie commande) comptent comme coûts. Pensez à saisir la facture si ce n'est pas déjà fait.
+            Comptés comme commandés : retirés du reste à commander du lot, la marge remonte d'autant. Aucun coût n'est ajouté : seules les commandes saisies (page Scanner un document) comptent comme coûts. Pensez à saisir la facture si ce n'est pas déjà fait.
           </div>
         </div>
       )}
@@ -1481,7 +1481,7 @@ function ModaleCommande({ titre, lignesInit, dateBesoinInit, fournisseurs, mater
                   {groupes.filter(g => g.email && !doitEnvoyer(g)).length > 0 && ` · ${groupes.filter(g => g.email && !doitEnvoyer(g)).length} sans envoi (passée hors appli)`}
                   {groupes.filter(g => !g.email).length > 0 && ` · ${groupes.filter(g => !g.email).length} groupe(s) sans email (à passer manuellement)`}
                   {" — décochez « Envoyer le mail » pour une commande passée par téléphone ou au comptoir. "}
-                  Aucun bon de commande n'est créé ici : la commande réelle sera saisie à réception (page Saisie commande).
+                  Aucun bon de commande n'est créé ici : la commande réelle sera saisie à réception (page Scanner un document).
                 </span>
               </div>
 

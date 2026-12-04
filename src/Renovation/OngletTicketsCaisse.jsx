@@ -190,7 +190,7 @@ export default function OngletTicketsCaisse({ T, acc, profil, chantiers = [], lo
     if (valeurs.nature === NATURE_FRAIS_GENERAUX && onFgModifie) await onFgModifie();
     await recharger();
     setSucces(valeurs.nature === NATURE_CHANTIER
-      ? `Ticket ${valeurs.commercant} enregistré sur ${nomChantier(valeurs.chantier_id)} : il compte dans le coût du chantier et apparaît dans « Saisie commande ».`
+      ? `Ticket ${valeurs.commercant} enregistré sur ${nomChantier(valeurs.chantier_id)} : il compte dans le coût du chantier et apparaît dans « Scanner un document ».`
       : `Ticket ${valeurs.commercant} enregistré en frais généraux (${libelleCategorieFg(valeurs.categorie_fg)}).`);
     setEtape("liste");
   };
@@ -355,7 +355,7 @@ export default function OngletTicketsCaisse({ T, acc, profil, chantiers = [], lo
               <Icon as={Plus} size={16} /> Ajouter une ligne
             </button>
             <div style={{ fontSize: FONT.sm.size, color: T.textSub, marginTop: SPACING.sm }}>
-              Enregistré comme un ticket de « Saisie commande » (achat comptoir payé) : même coût chantier, modifiable ensuite depuis « Saisie commande ».
+              Enregistré comme un ticket de « Scanner un document » (achat comptoir payé) : même coût chantier, modifiable ensuite depuis « Scanner un document ».
             </div>
           </div>
         ) : (
@@ -401,7 +401,7 @@ export default function OngletTicketsCaisse({ T, acc, profil, chantiers = [], lo
       {succes && <div style={s.alerte(SEMANTIC.success)}><Icon as={CheckCircle2} size={16} color={SEMANTIC.success.color} /> {succes}</div>}
       <div style={{ fontSize: FONT.sm.size, color: T.textSub, marginBottom: SPACING.md }}>
         Photographie un ticket : l'application lit le commerçant, la date et les montants. Un ticket de chantier compte dans le coût du chantier
-        comme ceux de « Saisie commande » ; un ticket de frais généraux n'entre dans aucun chantier.
+        comme ceux de « Scanner un document » ; un ticket de frais généraux n'entre dans aucun chantier.
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: SPACING.md }}>
         <div>
@@ -506,7 +506,7 @@ function DetailTicket({ T, acc, ticket: t, nomChantier, onClose }) {
             : ligne("Coût chantier", "aucun (frais généraux)")}
           {t.saisiPar && ligne("Saisi par", t.saisiPar)}
         </div>
-        {t.nature === NATURE_CHANTIER && <div style={{ fontSize: FONT.sm.size, color: T.textSub, marginBottom: SPACING.md }}>Pour corriger les articles, le lot ou le chantier : « Saisie commande ».</div>}
+        {t.nature === NATURE_CHANTIER && <div style={{ fontSize: FONT.sm.size, color: T.textSub, marginBottom: SPACING.md }}>Pour corriger les articles, le lot ou le chantier : « Scanner un document ».</div>}
         {liens.length > 0 && (
           <div style={{ ...s.card, display: "flex", flexWrap: "wrap", gap: 10 }}>
             {liens.map((u, i) => (u

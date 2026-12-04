@@ -1093,7 +1093,7 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
 
     return (
       <div style={page}>
-        <Header titre="Saisie commande" />
+        <Header titre="Scanner un document" />
         <button onClick={nouvelleCommande} style={{ ...btnPrimary(false), marginBottom: SPACING.lg }}>
           <Icon as={Camera} size={20} strokeWidth={2.2} /> Nouvelle commande
         </button>

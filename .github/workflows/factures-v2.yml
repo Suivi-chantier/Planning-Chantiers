@@ -122,6 +122,9 @@ on:
       - 'sql/202612_tickets_caisse_rollback.sql'
       - 'supabase/functions/analyse-commande/**'
       - 'scripts/verif-tickets-caisse.mjs'
+      - 'scripts/verif-scanner-document.mjs'
+      - 'src/Renovation/PageAide.jsx'
+      - 'src/Renovation/PagePlanningCommandes.jsx'
       - 'src/Renovation/banqueLiaison.mjs'
       - 'src/Renovation/banqueLiaison.js'
       - 'src/Renovation/banqueLiaisonDonnees.js'
@@ -204,6 +207,8 @@ jobs:
         run: node scripts/verif-factures-frais-generaux.mjs
       - name: Tickets de caisse - même circuit que Saisie commande, frais généraux hors chantier, illisible jamais à 0 (module, données fictives)
         run: node scripts/verif-tickets-caisse.mjs
+      - name: Scanner un document - nouveau nom de la page Saisie commande, mêmes droits d'accès (fichiers source)
+        run: node scripts/verif-scanner-document.mjs
       - name: Banque - liaison d'un débit à ses factures et tickets, justifié au centime ou écart accepté, TTC inconnu jamais à 0, admins seulement (module, données fictives)
         run: node scripts/verif-banque-liaison.mjs
       - name: Banque - propositions automatiques de liaison, proposer jamais imposer, refus enregistrés (module, données fictives)
