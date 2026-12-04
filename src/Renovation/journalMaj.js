@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-04",
+    type: "correctif",
+    titre: "Un nouvel ouvrier apparaît tout de suite dans le planning, les absences et les rapports",
+    pages: [{ id: "admin", label: "Réglages" }],
+    quoi: "Jusqu'ici, un ouvrier ajouté dans Réglages → Ouvriers n'était pas reconnu partout : il manquait dans le calcul du planning, la saisie des absences, l'export du planning et le rapport du soir sur téléphone, tant qu'on ne l'ajoutait pas à la main. C'est désormais automatique : ajouter un ouvrier le rend disponible partout, et créer son compte le relie à son prénom.",
+    comment: "Rien ne change dans la façon de faire. Ajouter un prénom dans l'onglet « Ouvriers » le crée partout. Le renommer garde le même ouvrier, avec tout son historique. Le retirer de la liste le met de côté (il n'est plus proposé), sans effacer ses heures, ses pointages ni ses absences passées ; le rajouter plus tard le remet en service. Créer son compte (prénom-planning) le relie automatiquement. Dans l'onglet « Ressources & absences », un bandeau orange signale un prénom de la liste qui ne serait pas reconnu.",
+  },
+  {
+    date: "2026-12-04",
     type: "amelioration",
     titre: "Planning : les ouvriers sont attribués d'office aux tâches ajoutées depuis le phasage",
     pages: [],
