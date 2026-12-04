@@ -11,7 +11,15 @@ import ConfirmationLignesBl from "./ConfirmationLignesBl.jsx";
 import { numeroNormalise } from "./rapprochementFactures.mjs";
 import { ACCUSE_RECEPTION, LIBELLES_TYPE_DOCUMENT, LIBELLE_BL_A_VENIR, classerDocumentScanne, estAccuseReception, memeNumeroCommande, noteAccuse, messageFactureAdmin } from "./documentAchatScanne.js";
 import { analyserFactureAvecRepli, lireFacture, deposerFichierFacture, enregistrerFactureARapprocher } from "./factureScanneeDonnees";
-import { peutScannerFacture, tvaFournisseurLue, valeursFactureLue, champsIllisibles, controlerFactureScannee, toNum as montantLu, MESSAGE_FACTURE_ENREGISTREE } from "./factureScannee.js";
+import {
+  peutScannerFacture, tvaFournisseurLue, valeursFactureLue, champsIllisibles, controlerFactureScannee, toNum as montantLu, MESSAGE_FACTURE_ENREGISTREE,
+  circuitScan, champsIllisiblesFactureFg, DESTINATION_CHANTIER, DESTINATION_FRAIS_GENERAUX,
+  CIRCUIT_ACHAT, CIRCUIT_FACTURE_CHANTIER, CIRCUIT_TICKET_FG, CIRCUIT_FACTURE_FG,
+} from "./factureScannee.js";
+import { categorieProposee, valeursFactureFgDepuisLecture, libelleCategorieFg } from "./facturesFraisGeneraux.js";
+import { lireFacturesFraisGeneraux, enregistrerFactureFraisGeneraux } from "./facturesFraisGenerauxDonnees";
+import { RevueFactureFraisGeneraux } from "./OngletFacturesFraisGeneraux.jsx";
+import SaisieTicketFraisGeneraux from "./SaisieTicketFraisGeneraux.jsx";
 import { chercherBonsPourBl, libelleBon, numeroBon, texteReste, TYPES_BON_COMMANDE } from "./bonsCommandeConsommes.js";
 import {
   Camera, Image as ImageIcon, Plus, Trash2, Check, X, Loader2,
@@ -582,7 +590,7 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
   // L'analyse IA ne peut pas reprendre après un reload (photos perdues) :
   // si un brouillon restauré était bloqué en "analyzing", on revient à "setup".
   // Même chose pour une facture en cours de lecture ou de vérification (non persistée).
-  useEffect(() => { if (step === "analyzing" || step === "facture") setStep("setup"); /* eslint-disable-next-line */ }, []);
+  useEffect(() => { if (step === "analyzing" || step === "facture" || step === "ticket-fg") setStep("setup"); /* eslint-disable-next-line */ }, []);
 
   // Bloque l'auto-reload tant qu'une capture est en cours.
   useDirtyGuard("capture-cmd", step !== "home");
@@ -603,6 +611,12 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
   // Rapprochement factures.
   const estAdmin = peutScannerFacture(profil);
   const [typeScan, setTypeScan] = useState("achat"); // achat | facture (admin)
+  // Tâche 3 : « Chantier » ou « Frais généraux » (administrateurs). Le circuit
+  // suivi vient du module pur (circuitScan) : non-admin → toujours « achat ».
+  const [destination, setDestination] = useState(DESTINATION_CHANTIER);
+  const circuit = circuitScan({ profil, typeScan, destination });
+  // Factures et tickets de frais généraux déjà saisis : catégorie proposée.
+  const [facturesFg, setFacturesFg] = useState([]);
   // { etat: lecture|revue|faite, valeurs, fournId, fournLecture, extraction,
   //   fichiers, archives, archivageErr, iaErr, erreur, enregistrement, resume }
   const [facture, setFacture] = useState(null);
@@ -668,7 +682,7 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
     setPhotoUrl(""); setPhotos([]); setRepartir(false);
     setIaErr(""); setSaveErr("");
     setTypeEvenement("comptoir");
-    setTypeScan("achat"); setFacture(null);
+    setTypeScan("achat"); setDestination(DESTINATION_CHANTIER); setFacture(null);
     setStep("setup");
   };
 
@@ -775,26 +789,66 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
     };
   };
 
-  const lancerFacture = async () => {
+  // `fg` : facture de frais généraux (tâche 3) — même lecture et mêmes
+  // fichiers, enregistrée par enregistrerFactureFraisGeneraux (onglet « Frais
+  // généraux » de Rapprochement factures), jamais « à rapprocher ».
+  const lancerFacture = async ({ fg = false } = {}) => {
     if (!estAdmin || !photos.length) return;
     setTypeScan("facture"); setAlertesScan([]); setIaErr(""); setSaveErr("");
-    setFacture({ etat: "lecture" });
+    setFacture({ etat: "lecture", fg });
     setStep("facture");
-    const [ups, ia] = await Promise.allSettled([
+    const [ups, ia, lus] = await Promise.allSettled([
       Promise.all(photos.map(p => deposerFichierFacture(p.file, "factures"))),
       lireFacture(photos.map(p => p.file), fournisseurs),
+      fg ? lireFacturesFraisGeneraux() : Promise.resolve({ data: facturesFg }),
     ]);
+    const dejaFg = lus.status === "fulfilled" ? (lus.value?.data || []) : [];
+    if (fg) setFacturesFg(dejaFg);
     const arch = appliquerArchivesFacture(ups.status === "fulfilled" ? ups.value : photos.map(() => ({ error: ups.reason?.message || "Erreur réseau" })));
+    // Catégorie proposée : celle de la dernière facture de frais généraux du fournisseur.
+    const valeursFg = (p, fournId) => {
+      const v = valeursFactureFgDepuisLecture(p);
+      return { ...v, categorie_fg: categorieProposee({ fournisseurId: fournId, factures: dejaFg })?.categorie || "" };
+    };
     if (ia.status === "fulfilled" && ia.value?.p) {
       const { p, texte } = ia.value;
       const tvaLue = tvaFournisseurLue(p, texte);
       const reco = reconnaitreFournisseur({ tva: tvaLue, nom: p.fournisseur || "" }, fournisseurs);
-      setFacture({ etat: "revue", ...arch, extraction: p, valeurs: valeursFactureLue(p),
+      setFacture({ etat: "revue", fg, ...arch, extraction: p, valeurs: valeursFactureLue(p),
+        fgValeurs: fg ? valeursFg(p, reco.fournisseur?.id || "") : null, fgCategorieChoisie: false,
         fournId: reco.fournisseur?.id || "", fournLecture: { nom: p.fournisseur || "", tva: tvaLue, par: reco.par } });
     } else {
-      setFacture({ etat: "revue", ...arch, extraction: null, valeurs: valeursFactureLue({}), fournId: "", fournLecture: { nom: "", tva: "", par: null },
+      setFacture({ etat: "revue", fg, ...arch, extraction: null, valeurs: valeursFactureLue({}),
+        fgValeurs: fg ? valeursFg({}, "") : null, fgCategorieChoisie: false, fournId: "", fournLecture: { nom: "", tva: "", par: null },
         iaErr: (ia.status === "rejected" ? (ia.reason?.message || "Lecture impossible") : "Lecture impossible") + " — complète les champs à la main." });
     }
+  };
+
+  // Facture de frais généraux : choix manuel du fournisseur → catégorie
+  // re-proposée tant qu'elle n'a pas été choisie à la main (comme Rapprochement factures).
+  const choisirFournisseurFg = (id) => setFacture(f => ({
+    ...f, fournId: id, erreur: "", fournLecture: { ...f.fournLecture, par: id ? "choix" : null },
+    fgValeurs: f.fgCategorieChoisie ? f.fgValeurs : { ...f.fgValeurs, categorie_fg: categorieProposee({ fournisseurId: id, factures: facturesFg })?.categorie || "" },
+  }));
+
+  // Enregistre une facture de frais généraux : même fonction que Rapprochement
+  // factures (contrôle, refus du doublon même fournisseur + même n°).
+  const enregistrerFactureFg = async ({ valider }) => {
+    if (!facture || facture.enregistrement || !facture.fichiers?.length || facture.fichiers.length !== photos.length) return;
+    const fr = fournisseurs.find(x => x.id === facture.fournId);
+    setFacture(f => ({ ...f, enregistrement: true, erreur: "" }));
+    const r = await enregistrerFactureFraisGeneraux({
+      ...facture.fgValeurs, fournisseur_id: fr?.id || "", fournisseur_nom: fr?.nom || null,
+      fichiers: facture.fichiers, extraction: facture.extraction,
+    }, { saisiPar: profil?.nom || profil?.email || null, valider });
+    if (r.erreur) {
+      setFacture(f => ({ ...f, enregistrement: false, erreur: /existe déjà/.test(r.erreur) ? `${r.erreur} Rien n'a été créé.` : r.erreur }));
+      return;
+    }
+    setFacture(f => ({ ...f, etat: "faite", enregistrement: false, resume: {
+      fournisseur: fr?.nom, numero: f.fgValeurs.numero, montant_ht: montantLu(f.fgValeurs.montant_ht),
+      categorie: libelleCategorieFg(f.fgValeurs.categorie_fg), valide: valider,
+    } }));
   };
 
   // Relance l'envoi des seules pages en échec (pas de nouvelle lecture).
@@ -824,8 +878,16 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
   };
 
   const terminerFacture = () => {
-    clearDrafts(); setFacture(null); setTypeScan("achat"); setPhotos([]);
+    clearDrafts(); setFacture(null); setTypeScan("achat"); setDestination(DESTINATION_CHANTIER); setPhotos([]);
     setStep("home");
+  };
+
+  // Lancement selon le circuit (module pur circuitScan).
+  const lancerScan = () => {
+    if (circuit === CIRCUIT_FACTURE_CHANTIER) return lancerFacture();
+    if (circuit === CIRCUIT_FACTURE_FG) return lancerFacture({ fg: true });
+    if (circuit === CIRCUIT_TICKET_FG) { setAlertesScan([]); setIaErr(""); setSaveErr(""); setStep("ticket-fg"); return; }
+    return lancerAnalyse();
   };
 
   // ── Validation & enregistrement ──
@@ -1274,7 +1336,7 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
   if (step === "setup") {
     return (
       <div style={page}>
-        <Header titre={typeScan === "facture" ? "Nouvelle facture" : "Nouvelle commande"} onBack={() => setStep("home")} />
+        <Header titre={{ [CIRCUIT_FACTURE_CHANTIER]: "Nouvelle facture", [CIRCUIT_FACTURE_FG]: "Facture de frais généraux", [CIRCUIT_TICKET_FG]: "Ticket de frais généraux" }[circuit] || "Nouvelle commande"} onBack={() => setStep("home")} />
 
         {/* Administrateurs : choix explicite « Facture » (sans attendre la détection). */}
         {estAdmin && (
@@ -1297,15 +1359,36 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
                 );
               })}
             </div>
-            {typeScan === "facture" && (
-              <div style={{ fontSize: FONT.xs.size, color: T.textSub, marginTop: 6 }}>
-                Facture de chantier : elle sera enregistrée « à rapprocher » dans Rapprochement factures, comme une facture reçue par mail.
-              </div>
-            )}
+
+            {/* Tâche 3 : chantier ou frais généraux, pour un ticket ou une facture. */}
+            <label style={{ ...labelStyle, marginTop: SPACING.md }}>Concerne</label>
+            <div style={{ display: "flex", gap: 8 }}>
+              {[{ id: DESTINATION_CHANTIER, label: "Chantier", icon: Package }, { id: DESTINATION_FRAIS_GENERAUX, label: "Frais généraux", icon: Building2 }].map(t => {
+                const on = destination === t.id;
+                return (
+                  <button key={t.id} onClick={() => setDestination(t.id)} aria-pressed={on} style={{
+                    flex: 1, padding: "12px 4px", borderRadius: RADIUS.md, cursor: "pointer",
+                    border: `1px solid ${on ? acc.accent : T.border}`,
+                    background: on ? acc.bg10 : T.bg, color: on ? acc.accent : T.textSub,
+                    fontFamily: "inherit", fontWeight: on ? 700 : 500, fontSize: FONT.sm.size,
+                    display: "flex", flexDirection: "column", alignItems: "center", gap: 5,
+                  }}>
+                    <Icon as={t.icon} size={18} strokeWidth={on ? 2.2 : 1.75} />
+                    {t.label}
+                  </button>
+                );
+              })}
+            </div>
+            <div style={{ fontSize: FONT.xs.size, color: T.textSub, marginTop: 6 }}>
+              {circuit === CIRCUIT_FACTURE_CHANTIER && "Facture de chantier : elle sera enregistrée « à rapprocher » dans Rapprochement factures, comme une facture reçue par mail."}
+              {circuit === CIRCUIT_FACTURE_FG && "Facture de frais généraux (loyer, assurance, téléphone…) : enregistrée dans l'onglet « Frais généraux » de Rapprochement factures. Aucun coût chantier, jamais dans l'encours fournisseurs."}
+              {circuit === CIRCUIT_TICKET_FG && "Ticket de frais généraux (carburant, repas, fournitures…) : visible ensuite dans l'onglet « Tickets de caisse » de Rapprochement factures. Aucun coût chantier, jamais dans l'encours fournisseurs. Un BL ou une commande concerne toujours un chantier."}
+              {circuit === CIRCUIT_ACHAT && "BL, ticket ou commande de chantier : enregistrement habituel, compté dans le coût du chantier."}
+            </div>
           </div>
         )}
 
-        {typeScan !== "facture" && (<>
+        {circuit === CIRCUIT_ACHAT && (<>
         <div style={card}>
           <label style={labelStyle}>Chantier par défaut</label>
           <select value={chantierDefaut} onChange={e => setChantierDefaut(e.target.value)} style={inputStyle}>
@@ -1379,10 +1462,21 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
           <Icon as={ImageIcon} size={18} /> Galerie / PDF
         </button>
 
-        <button onClick={estAdmin && typeScan === "facture" ? lancerFacture : lancerAnalyse} disabled={!photos.length} style={btnPrimary(!photos.length)}>
+        <button onClick={lancerScan} disabled={!photos.length} style={btnPrimary(!photos.length)}>
           <Icon as={Search} size={20} strokeWidth={2.2} />
           {photos.length ? `Analyser (${photos.length} page${photos.length > 1 ? "s" : ""})` : "Analyser"}
         </button>
+      </div>
+    );
+  }
+
+  // ════════════ TICKET DE FRAIS GÉNÉRAUX (administrateurs, tâche 3) ════════════
+  // Circuit de l'onglet « Tickets de caisse » (SaisieTicketFraisGeneraux).
+  if (step === "ticket-fg" && estAdmin) {
+    return (
+      <div style={page}>
+        <SaisieTicketFraisGeneraux T={T} acc={acc} profil={profil} photos={photos} fournisseurs={fournisseurs}
+          onRetour={() => setStep("setup")} onTermine={terminerFacture} />
       </div>
     );
   }
@@ -1401,6 +1495,53 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
           <div style={{ marginTop: 4, fontSize: FONT.sm.size, color: T.textSub }}>
             {photos.length > 1 ? `${photos.length} pages` : "1 page"} · fournisseur, n°, date et montants
           </div>
+          <style>{`@keyframes spinkf{to{transform:rotate(360deg)}}.spin{animation:spinkf 1s linear infinite}`}</style>
+        </div>
+      );
+    }
+    if (fx.etat === "faite" && fx.fg) {
+      const r = fx.resume || {};
+      return (
+        <div style={page}>
+          <Header titre="Facture enregistrée" />
+          <div style={{ ...card, display: "flex", gap: 10, alignItems: "flex-start", background: SEMANTIC.success.bg, border: `1px solid ${SEMANTIC.success.border}` }}>
+            <Icon as={Check} size={20} color={SEMANTIC.success.color} style={{ flexShrink: 0, marginTop: 2 }} />
+            <div style={{ flex: 1, minWidth: 0, fontSize: FONT.sm.size, color: T.text }}>
+              <div style={{ fontWeight: 800, color: SEMANTIC.success.color }}>Facture de frais généraux enregistrée{r.valide ? " et validée" : " (à valider)"}.</div>
+              <div style={{ marginTop: 4 }}>
+                {r.fournisseur} · n° {r.numero} · {r.montant_ht != null ? `${r.montant_ht.toFixed(2)} € HT` : "montant HT illisible"} · {r.categorie}
+              </div>
+              <div style={{ marginTop: 4, color: T.textSub }}>
+                Visible dans Rapprochement factures, onglet « Frais généraux »{r.valide ? "" : ", où tu pourras la valider"}. Aucun coût chantier, jamais dans l'encours fournisseurs.
+              </div>
+            </div>
+          </div>
+          <button onClick={terminerFacture} style={btnPrimary(false)}>Terminer</button>
+        </div>
+      );
+    }
+    if (fx.fg) {
+      const fournSel = fournisseurs.find(x => x.id === fx.fournId) || null;
+      const illisiblesFg = champsIllisiblesFactureFg(fx.fgValeurs || {});
+      return (
+        <div style={page}>
+          <Header titre="Facture de frais généraux" onBack={() => setStep("setup")} />
+          {illisiblesFg.length > 0 && (
+            <div style={{ ...card, display: "flex", gap: 10, alignItems: "flex-start", background: SEMANTIC.warning.bg, border: `1px solid ${SEMANTIC.warning.border}` }}>
+              <Icon as={AlertTriangle} size={18} color={SEMANTIC.warning.color} style={{ flexShrink: 0, marginTop: 2 }} />
+              <span style={{ fontSize: FONT.sm.size, color: T.text }}>
+                Illisible sur le document : {illisiblesFg.join(", ")}. Ces valeurs restent vides tant qu'elles ne sont pas saisies (jamais 0) ; n°, date et montant HT sont obligatoires.
+              </span>
+            </div>
+          )}
+          <RevueFactureFraisGeneraux T={T} acc={acc}
+            valeurs={fx.fgValeurs}
+            onChange={(v) => setFacture(f => ({ ...f, erreur: "", fgCategorieChoisie: f.fgCategorieChoisie || v.categorie_fg !== f.fgValeurs.categorie_fg, fgValeurs: v }))}
+            proposition={categorieProposee({ fournisseurId: fx.fournId, factures: facturesFg })}
+            fournisseurs={fournisseurs} fournSel={fournSel} fournLecture={fx.fournLecture || { nom: "", tva: "", par: null }}
+            onChoisirFournisseur={choisirFournisseurFg} onCreerFournisseur={null} creationFourn={{ enCours: false, erreur: "" }}
+            iaErr={fx.iaErr} archivageErr={fx.archivageErr} archivageEnCours={!!fx.archivageEnCours} onReessayerArchivage={reessayerArchivageFacture}
+            pretArchive={(fx.fichiers?.length || 0) === photos.length && photos.length > 0} saving={!!fx.enregistrement} saveErr={fx.erreur} onEnregistrer={enregistrerFactureFg} />
           <style>{`@keyframes spinkf{to{transform:rotate(360deg)}}.spin{animation:spinkf 1s linear infinite}`}</style>
         </div>
       );
@@ -1658,7 +1799,7 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
               <div style={{ fontSize: FONT.sm.size, color: T.text, marginTop: 2 }}>{a.code === "ressemble_facture" && estAdmin ? messageFactureAdmin(a) : a.message}</div>
               {a.code === "ressemble_facture" && estAdmin && (
                 photos.length ? (
-                  <button onClick={lancerFacture} style={{ marginTop: 8, padding: "9px 12px", borderRadius: RADIUS.md, border: "none", background: sm.color, color: "#fff", fontFamily: "inherit", fontWeight: 700, fontSize: FONT.sm.size, cursor: "pointer" }}>
+                  <button onClick={() => lancerFacture()} style={{ marginTop: 8, padding: "9px 12px", borderRadius: RADIUS.md, border: "none", background: sm.color, color: "#fff", fontFamily: "inherit", fontWeight: 700, fontSize: FONT.sm.size, cursor: "pointer" }}>
                     Enregistrer comme facture
                   </button>
                 ) : (

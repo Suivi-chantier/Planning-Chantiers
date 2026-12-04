@@ -27,6 +27,58 @@ export const MESSAGE_FACTURE_ENREGISTREE = "Facture enregistrée — à rapproch
 /** Seul un administrateur scanne une facture depuis « Scanner un document ». */
 export const peutScannerFacture = (profil) => profil?.role === "admin";
 
+// ─── Tâche 3 : chantier ou frais généraux (administrateurs) ─────────────────
+// Un administrateur choisit, pour un ticket ou une facture, « Chantier » ou
+// « Frais généraux ». Les autres rôles ne voient aucun choix : leur scan suit
+// toujours le circuit « achat » (BL, ticket, commande de chantier).
+
+export const DESTINATION_CHANTIER = "chantier";
+export const DESTINATION_FRAIS_GENERAUX = "frais_generaux";
+
+/** Seul un administrateur scanne un ticket ou une facture de frais généraux. */
+export const peutScannerFraisGeneraux = (profil) => profil?.role === "admin";
+
+/**
+ * Circuits d'enregistrement d'un document scanné :
+ *  - achat            : BL, ticket ou commande de chantier (circuit historique de la page) ;
+ *  - facture_chantier : facture « à rapprocher » (tâche 2, factureScanneeDonnees.js) ;
+ *  - ticket_fg        : ticket de frais généraux, circuit de l'onglet Tickets de caisse
+ *                       (ticketsCaisse.mjs / ticketsCaisseDonnees.js) ;
+ *  - facture_fg       : facture de frais généraux (facturesFraisGeneraux.mjs /
+ *                       facturesFraisGenerauxDonnees.js).
+ */
+export const CIRCUIT_ACHAT = "achat";
+export const CIRCUIT_FACTURE_CHANTIER = "facture_chantier";
+export const CIRCUIT_TICKET_FG = "ticket_fg";
+export const CIRCUIT_FACTURE_FG = "facture_fg";
+
+/**
+ * Circuit à suivre selon le rôle, le type de document (« achat » ou
+ * « facture ») et la destination choisie. Non-admin : toujours « achat »,
+ * quels que soient les choix transmis (aucun nouveau circuit pour eux).
+ */
+export function circuitScan({ profil = null, typeScan = "achat", destination = DESTINATION_CHANTIER } = {}) {
+  if (!peutScannerFacture(profil)) return CIRCUIT_ACHAT;
+  const fg = destination === DESTINATION_FRAIS_GENERAUX && peutScannerFraisGeneraux(profil);
+  if (typeScan === "facture") return fg ? CIRCUIT_FACTURE_FG : CIRCUIT_FACTURE_CHANTIER;
+  return fg ? CIRCUIT_TICKET_FG : CIRCUIT_ACHAT;
+}
+
+/**
+ * Facture de frais généraux : ce que la lecture n'a pas donné (libellés),
+ * affiché « illisible », laissé vide (jamais 0). N°, date et HT restent
+ * bloquants à l'enregistrement (controlerFactureFg).
+ */
+export function champsIllisiblesFactureFg(v = {}) {
+  const manque = [];
+  if (!String(v.numero || "").trim()) manque.push("n° de facture");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(v.date_facture || ""))) manque.push("date");
+  if (toNum(v.montant_ht) == null) manque.push("montant HT");
+  if (toNum(v.montant_tva) == null) manque.push("TVA");
+  if (toNum(v.montant_ttc) == null) manque.push("montant TTC");
+  return manque;
+}
+
 /** Montant saisi ou lu → nombre, ou null (vide / illisible : jamais 0). */
 export function toNum(v) {
   if (v == null || v === "") return null;

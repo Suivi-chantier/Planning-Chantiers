@@ -88,6 +88,22 @@ export function categorieProposee({ fournisseurId, factures = [] } = {}) {
 }
 
 /**
+ * Valeurs du formulaire d'une facture de frais généraux depuis la lecture
+ * (`analyse-facture` ou couche texte) — commune à « Rapprochement factures »
+ * et « Scanner un document » (projet scanner-un-document, tâche 3). Une
+ * valeur non lue reste vide (jamais 0) ; catégorie et note à choisir.
+ */
+export function valeursFactureFgDepuisLecture(p = {}) {
+  const txt = (v) => (v != null && v !== "" ? String(v) : "");
+  const q = p || {};
+  return {
+    numero: q.numero || "", date_facture: q.date_facture || "", date_echeance: q.date_echeance || "",
+    montant_ht: txt(q.montant_ht), montant_tva: txt(q.montant_tva), montant_ttc: txt(q.montant_ttc),
+    categorie_fg: "", notes: "",
+  };
+}
+
+/**
  * Contrôle d'une facture de frais généraux avant enregistrement.
  * Bloquant : fournisseur, n°, date, catégorie de la liste, montant HT.
  * Avertissement (non bloquant) : HT + TVA ≠ TTC (au-delà de 0,05 €),
