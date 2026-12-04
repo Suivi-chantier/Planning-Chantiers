@@ -1,9 +1,15 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { supabase, photoTransform, estUrlPdf, invoquerFonction } from "../supabase";
-import { useDraft, useDirtyGuard } from "../hooks";
+import { useDraft, useDirtyGuard, useIsMobile } from "../hooks";
 import { pdfFileToImages } from "../pdfToImages";
 import { FONT, RADIUS, SPACING, SEMANTIC, getBranchAccent, PHASES_DEFAUT, LOTS_DEFAUT, loadLots, guessLotId, matchFournisseur, reconnaitreFournisseur } from "../constants";
 import { Icon } from "../ui";
+import { MobileHero, CARD_SHADOW } from "../mobileUI";
+import {
+  etatCommande, fusionnerHistorique, filtrerHistorique, compterHistorique, typesPresents, regrouperParChantier,
+  libelleType, FILTRES,
+} from "./accueilScanDocument.js";
+import { lireFacturesHistorique } from "./rapprochementDonnees";
 import { repartirRemiseGlobale, ecartLignesDocument } from "./prixLignesAchat.js";
 import { NATURES_COUT, lignesChantierSansLot, messageLotObligatoire, natureSaisie } from "./saisieLotNature.js";
 import { preparerLignesBl, proposerChantiers, noteReferenceClient, memeNumeroBl, reporterPrix } from "./saisieBlFacture.js";
@@ -25,6 +31,7 @@ import {
   Camera, Image as ImageIcon, Plus, Trash2, Check, X, Loader2,
   ChevronLeft, ChevronDown, AlertTriangle, FileText, ShoppingCart, Truck, Search, Split,
   Building2, Package, ExternalLink, Pencil,
+  ClipboardList, CalendarDays, Receipt, RefreshCw, Inbox, ArrowRight,
 } from "lucide-react";
 
 const LS_DERNIER_CHANTIER = "capture_cmd_dernier_chantier";
@@ -41,14 +48,13 @@ const TYPES_EVENEMENT = [
 const DOC_TYPE_LABEL = LIBELLES_TYPE_DOCUMENT;
 const TYPE_EVT_LABEL = Object.fromEntries(TYPES_EVENEMENT.map(t => [t.id, t.label]));
 
-// Statut d'affichage d'un document (identique à la logique des cartes récentes).
+// Statut d'affichage d'un document : règle unique dans accueilScanDocument.mjs
+// (etatCommande — accusé de réception « BL à venir », « N° manquant »,
+// « Complète », « À compléter »), partagée par les cartes, la modale et les
+// chiffres du bandeau.
 function statutInfo(c) {
-  // Accusé de réception : commande annoncée, la livraison (BL) n'est pas encore là.
-  if (estAccuseReception(c)) return { label: LIBELLE_BL_A_VENIR, sem: SEMANTIC.info };
-  const docManquant = !c.doc_numero && !c.numero_en_attente;
-  if (docManquant) return { label: "N° manquant", sem: SEMANTIC.danger };
-  if (c.statut_completude === "complete") return { label: "Complète", sem: SEMANTIC.success };
-  return { label: "À compléter", sem: SEMANTIC.warning };
+  const e = etatCommande(c);
+  return { label: e.label, sem: SEMANTIC[e.ton] };
 }
 
 // Parse souple : "12,5 m²" -> 12.5 ; "" / non numérique -> null
@@ -62,6 +68,10 @@ function toNum(v) {
 // "BL-1234 / A" et "bl1234a" deviennent identiques.
 // Nombre maximum de saisies chargées sur l'écran d'accueil (383 en base au 30/09/2026).
 const LIMITE_RECENTS = 1000;
+
+// Documents affichés d'un coup dans l'historique (« Afficher les suivants » ensuite ;
+// la recherche et les filtres portent toujours sur toute la liste chargée).
+const TAILLE_PAGE_ACCUEIL = 100;
 
 const normDocNum = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
 
@@ -551,7 +561,96 @@ function FactureLiee({ facture, fournisseur, T, acc }) {
   );
 }
 
-export default function CaptureCommandeMobile({ chantiers = [], T, branch = "renovation", profil = null }) {
+// ── Détail d'une facture ou d'un ticket / facture de frais généraux (administrateurs) ──
+// LECTURE SEULE (tâche 4) : valeurs déjà écrites dans `factures`, état
+// d'origine (Rapprochement factures / Frais généraux), document archivé.
+// Rapprochement, catégorie, validation : dans Rapprochement factures.
+function DetailFactureModale({ element: it, T, acc, onClose, onOuvrirPage }) {
+  const f = it.raw || {};
+  const [ouverture, setOuverture] = useState(null);
+  const fichiers = Array.isArray(f.fichiers) ? f.fichiers : [];
+  const fg = it.type === "facture_fg" || it.type === "ticket_fg";
+  const ouvrir = async (chemin, i) => {
+    setOuverture(i);
+    const { data, error } = await supabase.storage.from("factures-privees").createSignedUrl(chemin, 900);
+    setOuverture(null);
+    if (error || !data?.signedUrl) { alert("Document introuvable : " + (error?.message || "fichier absent")); return; }
+    window.open(data.signedUrl, "_blank", "noopener");
+  };
+  const eur = (v) => (v == null || v === "" || !Number.isFinite(Number(v))
+    ? "non renseigné"
+    : `${Number(v).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`);
+  const dateFr = (iso) => (typeof iso === "string" && /^\d{4}-\d{2}-\d{2}/.test(iso) ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : "non renseignée");
+  const sem = SEMANTIC[it.etat.ton] || { color: T.textSub, bg: T.card || T.bg, border: T.border };
+  const infoStyle = { fontSize: FONT.xs.size, color: T.textSub, textTransform: "uppercase", letterSpacing: 0.5, fontWeight: 700, marginBottom: 2 };
+  const valStyle = { fontSize: FONT.base.size, color: T.text, fontWeight: 600 };
+  const champs = [
+    ["Numéro", f.numero || "sans n°"],
+    ["Date", dateFr(f.date_facture)],
+    ["Montant HT", eur(f.montant_ht)],
+    ...("montant_tva" in f ? [["TVA", eur(f.montant_tva)]] : []),
+    ...("montant_ttc" in f ? [["Montant TTC", eur(f.montant_ttc)]] : []),
+    ...(fg ? [["Catégorie", it.categorie || "Sans catégorie"]] : []),
+    ...(f.date_echeance ? [["Échéance", dateFr(f.date_echeance)]] : []),
+    ...(f.saisi_par ? [["Saisi par", f.saisi_par]] : []),
+    ...(f.created_at ? [["Enregistrée le", new Date(f.created_at).toLocaleDateString("fr-FR")]] : []),
+  ];
+  return (
+    <>
+      <div onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.6)", zIndex: 1000 }} />
+      <div onClick={onClose} style={{ position: "fixed", inset: 0, zIndex: 1001, display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
+        <div onClick={e => e.stopPropagation()} data-scan-detail-facture style={{
+          background: T.surface, width: "100%", maxWidth: 620, maxHeight: "92vh",
+          borderTopLeftRadius: RADIUS.xl, borderTopRightRadius: RADIUS.xl,
+          display: "flex", flexDirection: "column", overflow: "hidden", boxShadow: "0 -8px 40px rgba(0,0,0,0.4)",
+        }}>
+          <div style={{ padding: "16px 18px", borderBottom: `1px solid ${T.border}`, display: "flex", alignItems: "flex-start", gap: 10, flexShrink: 0 }}>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontSize: FONT.lg.size, fontWeight: 800, color: T.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{it.fournisseur || "Fournisseur ?"}</div>
+              <div style={{ fontSize: FONT.sm.size, color: T.textSub, marginTop: 2 }}>{libelleType(it.type)} · consultation</div>
+            </div>
+            <span style={{ fontSize: FONT.xs.size, fontWeight: 700, padding: "4px 8px", borderRadius: RADIUS.pill, color: sem.color, background: sem.bg, border: `1px solid ${sem.border}`, whiteSpace: "nowrap" }}>{it.etat.label}</span>
+            <button onClick={onClose} aria-label="Fermer" style={{ background: T.bg, border: `1px solid ${T.border}`, borderRadius: RADIUS.md, width: 40, height: 40, display: "flex", alignItems: "center", justifyContent: "center", color: T.text, cursor: "pointer", flexShrink: 0 }}>
+              <Icon as={X} size={18} />
+            </button>
+          </div>
+          <div style={{ flex: 1, overflowY: "auto", padding: 18 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: SPACING.md }}>
+              {champs.map(([k, v]) => <div key={k}><div style={infoStyle}>{k}</div><div style={valStyle}>{v}</div></div>)}
+            </div>
+            {f.notes && <div style={{ background: T.bg, border: `1px solid ${T.border}`, borderRadius: RADIUS.md, padding: "10px 12px", marginBottom: SPACING.md, fontSize: FONT.sm.size, color: T.text }}>{f.notes}</div>}
+            {fichiers.length > 0 ? (
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: SPACING.md }}>
+                {fichiers.map((chemin, i) => (
+                  <button key={chemin || i} onClick={() => ouvrir(chemin, i)} disabled={ouverture === i} style={{ minHeight: 44, padding: "0 14px", borderRadius: RADIUS.md, border: `1px solid ${acc.border}`, background: acc.bg10, color: acc.accent, fontFamily: "inherit", fontWeight: 700, fontSize: FONT.sm.size, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 6 }}>
+                    <Icon as={ouverture === i ? Loader2 : ExternalLink} size={14} className={ouverture === i ? "spin" : undefined} />
+                    {fichiers.length > 1 ? `Voir la page ${i + 1}` : "Voir le document"}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div style={{ fontSize: FONT.sm.size, color: T.textSub, marginBottom: SPACING.md }}>Aucun document archivé pour cette pièce.</div>
+            )}
+            <div style={{ fontSize: FONT.sm.size, color: T.textSub, lineHeight: 1.5 }}>
+              {fg
+                ? `Catégorie et validation : onglet « ${it.type === "ticket_fg" ? "Tickets de caisse" : "Frais généraux"} » de Rapprochement factures. Aucun coût chantier, jamais dans l'encours fournisseurs.`
+                : "Rapprochement avec les BL, écarts et validation : dans Rapprochement factures."}
+            </div>
+          </div>
+          {onOuvrirPage && (
+            <div style={{ padding: "12px 18px", borderTop: `1px solid ${T.border}`, flexShrink: 0 }}>
+              <button onClick={() => { onClose(); onOuvrirPage("rapprochement"); }} data-scan-ouvrir-rapprochement style={{ width: "100%", minHeight: 48, borderRadius: RADIUS.md, border: "none", background: acc.accent, color: acc.onAccent, fontFamily: "inherit", fontWeight: 800, fontSize: 15, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
+                Ouvrir Rapprochement factures <Icon as={ArrowRight} size={17} />
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </>
+  );
+}
+
+export default function CaptureCommandeMobile({ chantiers = [], T, branch = "renovation", profil = null, onOuvrirPage = null }) {
   const acc = getBranchAccent(branch);
   // step / form / options persistés en localStorage (useDraft) : une saisie en
   // cours survit à tout rechargement (MAJ PWA, refresh, app tuée par Android…).
@@ -569,6 +668,18 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
   const [recherche, setRecherche] = useState("");
   const [groupesOuverts, setGroupesOuverts] = useState({}); // { [chantierKey]: true }
   const [detail, setDetail] = useState(null); // commande affichée dans la modale
+  // Nouvelle présentation (tâche 4) : erreur de lecture distincte d'une liste
+  // vide, filtres rapides, type, factures et frais généraux (administrateurs,
+  // lecture seule), pagination de l'affichage, bouton flottant sur téléphone.
+  const [erreurRecents, setErreurRecents] = useState("");
+  const [facturesHisto, setFacturesHisto] = useState({ chantier: [], fg: [], erreur: "" });
+  const [filtreRapide, setFiltreRapide] = useState(FILTRES.TOUS);
+  const [filtreType, setFiltreType] = useState("");
+  const [nbVisibles, setNbVisibles] = useState(TAILLE_PAGE_ACCUEIL);
+  const [detailFacture, setDetailFacture] = useState(null); // élément facture / frais généraux (lecture seule)
+  const isMobile = useIsMobile();
+  const refBoutonScan = useRef(null);
+  const [boutonScanVisible, setBoutonScanVisible] = useState(true);
 
   const lotLabel = useCallback((id) => lots.find(l => l.id === id)?.label || id || "", [lots]);
 
@@ -635,18 +746,46 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
 
   const loadRecents = useCallback(async () => {
     setLoadingRecents(true);
+    setErreurRecents("");
+    // Administrateurs : factures de chantier (même lecture que Rapprochement
+    // factures) et factures / tickets de frais généraux (même lecture que
+    // l'onglet Frais généraux), en lecture seule. Une lecture échouée est
+    // signalée, jamais affichée comme une liste vide.
+    if (estAdmin) {
+      Promise.all([lireFacturesHistorique(), lireFacturesFraisGeneraux()].map(q => Promise.resolve(q).catch(e => ({ error: e }))))
+        .then(([fc, ffg]) => {
+          const err = fc?.error || ffg?.error;
+          setFacturesHisto({
+            chantier: fc?.error ? [] : (fc?.data || []),
+            fg: ffg?.error ? [] : (ffg?.data || []),
+            erreur: err ? (err.message || String(err)) : "",
+          });
+        });
+    }
     // On charge aussi les lignes : elles portent le chantier (regroupement) et
     // alimentent la modale de détail. Plafonné pour éviter un payload énorme
     // (un bandeau prévient quand le plafond est atteint : la recherche ne
     // porte alors pas sur les saisies les plus anciennes).
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("commandes")
       .select("id, type_evenement, doc_type, doc_numero, numero_en_attente, fournisseur_id, fournisseur_nom, montant_ht, date_doc, statut_completude, statut_facturation, facture_id, numero_commande_fournisseur, notes, saisi_par, photo_url, created_at, facture:factures(id, numero, date_facture, fournisseur_nom, fichiers), lignes:commande_lignes(id, libelle, reference, quantite, unite, prix_unitaire, prix_total, chantier_id, lot_id, nature)")
       .order("created_at", { ascending: false })
-      .limit(LIMITE_RECENTS);
-    setRecents(data || []);
+      .limit(LIMITE_RECENTS)
+      .then(r => r, e => ({ data: null, error: e }));
+    if (error) setErreurRecents(error.message || String(error));
+    else setRecents(data || []);
     setLoadingRecents(false);
-  }, []);
+  }, [estAdmin]);
+
+  // Téléphone : bouton flottant « Scanner » dès que le bouton du bandeau sort de l'écran.
+  useEffect(() => {
+    if (step !== "home" || !isMobile) return undefined;
+    const el = refBoutonScan.current;
+    if (!el || typeof IntersectionObserver === "undefined") { setBoutonScanVisible(false); return undefined; }
+    const obs = new IntersectionObserver(([e]) => setBoutonScanVisible(!!e?.isIntersecting));
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [step, isMobile]);
 
   useEffect(() => { loadRecents(); }, [loadRecents]);
 
@@ -1107,9 +1246,11 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
     display: "block", fontSize: FONT.xs.size, fontWeight: 700, letterSpacing: 0.6,
     textTransform: "uppercase", color: T.textSub, marginBottom: 6,
   };
+  // Cartes du kit partagé (src/mobileUI.jsx) : coins 16 px, ombre douce —
+  // mêmes cartes que Banque et le Tableau de bord, sur tous les écrans de la page.
   const card = {
-    background: T.surface, border: `1px solid ${T.border}`, borderRadius: RADIUS.lg,
-    padding: SPACING.lg, marginBottom: SPACING.md,
+    background: T.surface, border: `1px solid ${T.border}`, borderRadius: 16,
+    boxShadow: CARD_SHADOW, padding: SPACING.lg, marginBottom: SPACING.md,
   };
   const btnPrimary = (disabled) => ({
     width: "100%", padding: "15px", border: "none", borderRadius: RADIUS.md,
@@ -1142,27 +1283,30 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
   );
 
   // ════════════ ÉCRAN ACCUEIL ════════════
+  // Présentation (tâche 4, demande de François du 04/12/2026) : bandeau du
+  // Tableau de bord / Banque (MobileHero) avec le bouton « Scanner un
+  // document » et les chiffres utiles ; historique en tableau sur ordinateur,
+  // en cartes compactes sur téléphone ; filtres rapides, type, recherche.
+  // Listes, états, filtres et chiffres : accueilScanDocument.mjs (module pur).
   if (step === "home") {
-    const q = recherche.trim().toLowerCase();
-    const qn = q.replace(/\s+/g, ""); // n° sans espaces
-    const matchDoc = (c) => {
-      if (!q) return true;
-      return (c.fournisseur_nom || "").toLowerCase().includes(q)
-        || (c.doc_numero || "").toLowerCase().includes(q)
-        || (c.doc_numero || "").toLowerCase().replace(/\s+/g, "").includes(qn)
-        || (c.numero_commande_fournisseur || "").toLowerCase().replace(/\s+/g, "").includes(qn)
-        || (c.lignes || []).some(l => (l.libelle || "").toLowerCase().includes(q));
-    };
-    // Sans recherche : ordre de saisie (dernier saisi en haut). Avec recherche :
-    // ordre chronologique du document, le plus récent en haut (date du document,
-    // à défaut date de saisie ; à date égale, le dernier saisi d'abord).
-    const dateTri = (c) => c.date_doc || (c.created_at || "").slice(0, 10);
-    const filtres = recents.filter(matchDoc);
-    if (q) {
-      filtres.sort((a, b) =>
-        dateTri(b).localeCompare(dateTri(a))
-        || (b.created_at || "").localeCompare(a.created_at || ""));
-    }
+    const maintenant = new Date();
+    const moisCourant = `${maintenant.getFullYear()}-${String(maintenant.getMonth() + 1).padStart(2, "0")}`;
+    const libelleMois = maintenant.toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+    const items = fusionnerHistorique({
+      commandes: recents,
+      facturesChantier: estAdmin ? facturesHisto.chantier : [],
+      facturesFg: estAdmin ? facturesHisto.fg : [],
+    });
+    const compte = compterHistorique(items, { mois: moisCourant });
+    const filtres = filtrerHistorique(items, { filtre: filtreRapide, type: filtreType, texte: recherche, mois: moisCourant });
+    const visibles = filtres.slice(0, nbVisibles);
+    const types = typesPresents(items);
+    const q = recherche.trim();
+    const filtresActifs = filtreRapide !== FILTRES.TOUS || !!filtreType || !!q;
+    const changerFiltre = (f) => { setFiltreRapide(f); setNbVisibles(TAILLE_PAGE_ACCUEIL); };
+    const effacerFiltres = () => { setFiltreRapide(FILTRES.TOUS); setFiltreType(""); setRecherche(""); setNbVisibles(TAILLE_PAGE_ACCUEIL); };
+    const ouvrir = (it) => (it.source === "commande" ? setDetail(it.raw) : setDetailFacture(it));
+    const lectureOk = !loadingRecents && !erreurRecents;
 
     // Vérif rapide : le texte recherché correspond-il exactement à un n° déjà saisi ?
     const rechNum = normDocNum(recherche);
@@ -1170,112 +1314,369 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
       ? recents.filter(c => { const n = normDocNum(c.doc_numero); return n && n === rechNum; })
       : [];
 
-    // Regroupement par chantier : un document réparti apparaît sous chaque
-    // chantier concerné ; les documents sans chantier vont dans « Sans chantier ».
-    const groupes = (() => {
-      const map = new Map();
-      for (const c of filtres) {
-        const chIds = [...new Set((c.lignes || []).map(l => l.chantier_id).filter(Boolean).map(String))];
-        const keys = chIds.length ? chIds : ["_sans"];
-        for (const k of keys) {
-          if (!map.has(k)) map.set(k, { key: k, docs: [], total: 0 });
-          const g = map.get(k);
-          g.docs.push(c);
-          g.total += (c.lignes || [])
-            .filter(l => (k === "_sans" ? !l.chantier_id : String(l.chantier_id) === k))
-            .reduce((s, l) => s + (Number(l.prix_total) || 0), 0);
-        }
-      }
-      return [...map.values()].sort((a, b) => {
-        if (a.key === "_sans") return 1;
-        if (b.key === "_sans") return -1;
-        return nomChantier(a.key).localeCompare(nomChantier(b.key));
-      });
-    })();
+    // Vue « Par chantier » : documents de chantier (une facture ne porte pas de chantier).
+    const groupes = regrouperParChantier(filtres, nomChantier);
 
-    // Carte cliquable d'un document (plain = rendu compact dans un groupe)
-    const DocRow = (c, plain = false) => {
-      const { label: statutLabel, sem } = statutInfo(c);
-      const dateTxt = c.date_doc ? new Date(c.date_doc).toLocaleDateString("fr-FR") : "";
-      const base = plain
-        ? { padding: "11px 14px", borderTop: `1px solid ${T.border}` }
-        : { ...card, marginBottom: SPACING.sm };
+    // ── Petits éléments d'affichage ──
+    const neutre = { color: T.textSub, bg: T.card || T.bg, border: T.border };
+    const semDe = (ton) => SEMANTIC[ton] || neutre;
+    const badgeEtat = (it) => {
+      const sem = semDe(it.etat.ton);
       return (
-        <div key={c.id} onClick={() => setDetail(c)} style={{ ...base, display: "flex", gap: 12, alignItems: "center", cursor: "pointer" }}>
-          {c.photo_url && !estUrlPdf(c.photo_url)
-            ? <img src={photoTransform(c.photo_url, { width: 88, height: 88, quality: 60 })} alt="" loading="lazy" decoding="async"
-                style={{ width: 44, height: 44, borderRadius: RADIUS.md, objectFit: "cover", flexShrink: 0 }} />
-            : <div style={{ width: 44, height: 44, borderRadius: RADIUS.md, background: T.bg, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                <Icon as={FileText} size={18} color={T.textSub} />
-              </div>}
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontWeight: 700, fontSize: FONT.base.size, color: T.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-              {c.fournisseur_nom || "Fournisseur ?"}
-            </div>
-            <div style={{ fontSize: FONT.sm.size, color: T.textSub, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-              {estAccuseReception(c)
-                ? `Accusé · cde n° ${c.numero_commande_fournisseur || "?"}`
-                : c.doc_numero ? `N° ${c.doc_numero}` : c.numero_en_attente ? "N° en attente" : "Sans n°"}
-              {dateTxt ? ` · ${dateTxt}` : ""}
-              {c.montant_ht != null ? ` · ${c.montant_ht} € HT` : ""}
-            </div>
-          </div>
-          <span style={{
-            fontSize: FONT.xs.size, fontWeight: 700, padding: "4px 8px", borderRadius: RADIUS.pill,
-            color: sem.color, background: sem.bg, border: `1px solid ${sem.border}`, whiteSpace: "nowrap", flexShrink: 0,
-          }}>{statutLabel}</span>
-        </div>
+        <span data-scan-etat={it.etat.code} style={{
+          fontSize: FONT.xs.size, fontWeight: 700, padding: "4px 9px", borderRadius: RADIUS.pill,
+          color: sem.color, background: sem.bg, border: `1px solid ${sem.border}`, whiteSpace: "nowrap", flexShrink: 0,
+        }}>{it.etat.label}</span>
       );
     };
+    const ICONE_TYPE = { bl: Truck, ticket: ShoppingCart, bon_commande: FileText, accuse_reception: ClipboardList, facture: Receipt, avoir: Receipt, facture_fg: Building2, ticket_fg: Building2 };
+    const pastilleType = (it) => (
+      <span data-scan-type={it.type} title={libelleType(it.type)} style={{
+        display: "inline-flex", alignItems: "center", gap: 5, fontSize: FONT.xs.size, fontWeight: 700,
+        padding: "3px 8px", borderRadius: RADIUS.pill, background: T.card || T.bg, border: `1px solid ${T.border}`,
+        color: T.textSub, whiteSpace: "nowrap",
+      }}>
+        <Icon as={ICONE_TYPE[it.type] || FileText} size={12} style={{ color: acc.accent }} />
+        {libelleType(it.type, { court: true })}
+      </span>
+    );
+    const dateTexte = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : "sans date");
+    const montantTexte = (m) => (m.valeur == null
+      ? <span style={{ color: T.textSub, fontWeight: 500, fontStyle: "italic" }}>non renseigné</span>
+      : `${m.valeur.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} € ${m.base}`);
+    const chantierTexte = (it) => {
+      if (it.type === "facture_fg" || it.type === "ticket_fg") {
+        return <span style={{ color: T.textSub }}>Frais généraux{it.categorie ? ` · ${it.categorie}` : ""}</span>;
+      }
+      if (it.source === "facture") return <span style={{ color: T.textSub, fontStyle: "italic" }}>selon ses BL (Rapprochement)</span>;
+      if (!it.chantiers.length) return <span style={{ color: T.textSub, fontStyle: "italic" }}>Sans chantier</span>;
+      const premier = it.chantiers[0];
+      const autres = it.chantiers.length - 1;
+      return (
+        <span title={it.chantiers.map(nomChantier).join(", ")} style={{ display: "inline-flex", alignItems: "center", gap: 6, minWidth: 0, maxWidth: "100%" }}>
+          <span style={{ width: 8, height: 8, borderRadius: 2, background: couleurChantier(premier) || T.textSub, flexShrink: 0 }} />
+          <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{nomChantier(premier)}</span>
+          {autres > 0 && <span style={{ color: T.textSub, flexShrink: 0 }}>+{autres}</span>}
+        </span>
+      );
+    };
+    const vignette = (it, taille) => (it.source === "commande" && it.raw.photo_url && !estUrlPdf(it.raw.photo_url)
+      ? <img src={photoTransform(it.raw.photo_url, { width: taille * 2, height: taille * 2, quality: 60 })} alt="" loading="lazy" decoding="async"
+          style={{ width: taille, height: taille, borderRadius: 10, objectFit: "cover", flexShrink: 0 }} />
+      : <div style={{ width: taille, height: taille, borderRadius: 10, background: T.card || T.bg, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+          <Icon as={ICONE_TYPE[it.type] || FileText} size={Math.round(taille * 0.42)} color={T.textSub} />
+        </div>);
 
-    const emptyRecherche = (
-      <div style={{ ...card, textAlign: "center", color: T.textSub }}>Aucun document ne correspond à « {recherche} ».</div>
+    // ── Bandeau ──
+    const boutonScan = (
+      <button ref={isMobile ? refBoutonScan : undefined} onClick={nouvelleCommande} data-scan-bouton-principal style={{
+        display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8,
+        padding: "12px 20px", minHeight: 48, borderRadius: 13, border: "none", flexShrink: 0,
+        background: acc.accent, color: acc.onAccent, fontFamily: "inherit", fontSize: 15, fontWeight: 800,
+        cursor: "pointer", boxShadow: `0 6px 18px ${acc.accent}55`, whiteSpace: "nowrap",
+        width: isMobile ? "100%" : undefined,
+      }}>
+        <Icon as={Camera} size={19} strokeWidth={2.2} /> Scanner un document
+      </button>
+    );
+    const valeurTuile = (n, erreur) => (loadingRecents ? "…" : erreur ? "—" : String(n));
+    const tuile = ({ filtre, icon, couleur, label, valeur, sous }) => {
+      const actif = filtreRapide === filtre;
+      return (
+        <button key={filtre} type="button" aria-pressed={actif} data-scan-tuile={filtre}
+          onClick={() => changerFiltre(actif ? FILTRES.TOUS : filtre)} className="scan-tuile"
+          style={{
+            display: "flex", flexDirection: "column", gap: 4, minWidth: 0, textAlign: "left", fontFamily: "inherit",
+            background: actif ? "rgba(255,255,255,0.16)" : "rgba(255,255,255,0.07)",
+            border: `1px solid ${actif ? couleur : "rgba(255,255,255,0.12)"}`, borderRadius: 13, padding: "10px 12px",
+            minHeight: 44, cursor: "pointer", boxShadow: actif ? `0 0 0 1px ${couleur}` : "none",
+          }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
+            <Icon as={icon} size={14} style={{ color: couleur, flexShrink: 0 }} />
+            <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: 0.5, textTransform: "uppercase", color: "rgba(255,255,255,0.65)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{label}</span>
+          </div>
+          <div style={{ fontSize: 22, fontWeight: 800, color: "#fff", letterSpacing: -0.4, lineHeight: 1.1 }}>{valeur}</div>
+          {sous && <div style={{ fontSize: 11.5, color: "rgba(255,255,255,0.6)", lineHeight: 1.3 }}>{sous}</div>}
+        </button>
+      );
+    };
+    const erreurLecture = !!erreurRecents;
+    const tuiles = [
+      tuile({ filtre: FILTRES.A_COMPLETER, icon: ClipboardList, couleur: "#fbbf24", label: "À compléter",
+        valeur: valeurTuile(compte.aCompleter, erreurLecture), sous: erreurLecture ? "lecture impossible" : "lignes ou prix à finir" }),
+      tuile({ filtre: FILTRES.NUMERO_MANQUANT, icon: AlertTriangle, couleur: "#f87171", label: "N° manquant",
+        valeur: valeurTuile(compte.numeroManquant, erreurLecture), sous: erreurLecture ? "lecture impossible" : "sans n° de document" }),
+      tuile({ filtre: FILTRES.CE_MOIS, icon: CalendarDays, couleur: "#8ab0ff", label: "Saisis ce mois-ci",
+        valeur: valeurTuile(compte.saisisCeMois, erreurLecture), sous: erreurLecture ? "lecture impossible" : libelleMois }),
+      ...(estAdmin ? [tuile({ filtre: FILTRES.A_RAPPROCHER, icon: Receipt, couleur: "#c4b5fd", label: "Factures à rapprocher",
+        valeur: valeurTuile(compte.facturesARapprocher, !!facturesHisto.erreur || erreurLecture),
+        sous: facturesHisto.erreur ? "factures non lues" : "dans Rapprochement factures" })] : []),
+    ];
+    const hero = (
+      <div style={{ marginBottom: 18 }}>
+        <MobileHero accent={acc.accent}
+          eyebrow={<span style={{ textTransform: "none" }}>{estAdmin ? "BL, tickets, commandes, factures et frais généraux" : "Bons de livraison, tickets et commandes"}</span>}
+          title="Scanner un document" right={isMobile ? null : boutonScan}>
+          <div className="scan-tuiles" data-scan-chiffres style={{ marginTop: 16, display: "grid", gridTemplateColumns: `repeat(${tuiles.length}, minmax(0, 1fr))`, gap: 10 }}>
+            {tuiles}
+          </div>
+          {isMobile && <div style={{ marginTop: 14 }}>{boutonScan}</div>}
+        </MobileHero>
+      </div>
     );
 
-    return (
-      <div style={page}>
-        <Header titre="Scanner un document" />
-        <button onClick={nouvelleCommande} style={{ ...btnPrimary(false), marginBottom: SPACING.lg }}>
-          <Icon as={Camera} size={20} strokeWidth={2.2} /> Nouvelle commande
-        </button>
-
-        {/* Sélecteur de vue */}
-        <div style={{ display: "flex", gap: 8, marginBottom: SPACING.sm }}>
-          {[{ id: "recentes", label: "Historique" }, { id: "chantier", label: "Par chantier" }].map(v => {
-            const on = vueHome === v.id;
-            return (
-              <button key={v.id} onClick={() => setVueHome(v.id)} style={{
-                flex: 1, padding: "10px", borderRadius: RADIUS.md, cursor: "pointer",
-                border: `1px solid ${on ? acc.accent : T.border}`,
-                background: on ? acc.bg10 : T.bg, color: on ? acc.accent : T.textSub,
-                fontFamily: "inherit", fontWeight: on ? 700 : 500, fontSize: FONT.sm.size,
-              }}>{v.label}</button>
-            );
-          })}
+    // ── Barre d'outils : vue, recherche, type, filtres rapides ──
+    const hauteur = isMobile ? 44 : 38;
+    const vues = [{ id: "recentes", label: "Historique", n: filtres.length }, { id: "chantier", label: "Par chantier", n: groupes.length }];
+    const selecteurVue = (
+      <div role="tablist" aria-label="Vue" style={{ display: "flex", background: T.surface, border: `1px solid ${T.border}`, borderRadius: 12, padding: 3, boxShadow: CARD_SHADOW, flexShrink: 0 }}>
+        {vues.map(v => {
+          const on = vueHome === v.id;
+          return (
+            <button key={v.id} role="tab" aria-selected={on} onClick={() => setVueHome(v.id)} style={{
+              flex: 1, minHeight: hauteur - 6, padding: "0 14px", borderRadius: 9, border: "none", cursor: "pointer",
+              background: on ? acc.accent : "transparent", color: on ? acc.onAccent : T.textSub,
+              fontFamily: "inherit", fontSize: 13, fontWeight: 700, whiteSpace: "nowrap",
+            }}>{v.label} <span style={{ fontSize: 11, fontWeight: 800, opacity: 0.8 }}>· {lectureOk ? v.n : "…"}</span></button>
+          );
+        })}
+      </div>
+    );
+    const champRecherche = (
+      <div style={{ position: "relative", flex: 1, minWidth: isMobile ? 0 : 240 }}>
+        <Icon as={Search} size={16} color={T.textSub} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }} />
+        <input value={recherche} onChange={e => { setRecherche(e.target.value); setNbVisibles(TAILLE_PAGE_ACCUEIL); }}
+          placeholder="Rechercher (fournisseur, n°, article)…"
+          style={{ ...inputStyle, height: hauteur, padding: "0 12px", paddingLeft: 36, paddingRight: recherche ? 40 : 12, fontSize: isMobile ? 16 : 14, borderRadius: 12, background: T.surface, boxShadow: CARD_SHADOW }} />
+        {recherche && (
+          <button onClick={() => setRecherche("")} aria-label="Effacer" style={{ position: "absolute", right: 2, top: "50%", transform: "translateY(-50%)", width: 40, height: 40, background: "transparent", border: "none", color: T.textSub, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <Icon as={X} size={16} />
+          </button>
+        )}
+      </div>
+    );
+    const choixType = (
+      <select value={filtreType} onChange={e => { setFiltreType(e.target.value); setNbVisibles(TAILLE_PAGE_ACCUEIL); }} aria-label="Type de document"
+        style={{ ...inputStyle, height: hauteur, padding: "0 10px", width: isMobile ? "100%" : 210, fontSize: isMobile ? 16 : 14, borderRadius: 12, background: T.surface, boxShadow: CARD_SHADOW, flexShrink: 0 }}>
+        <option value="">Tous les types</option>
+        {types.map(t => <option key={t} value={t}>{libelleType(t)}</option>)}
+      </select>
+    );
+    const pastilleFiltre = (f, label, n) => {
+      const sel = filtreRapide === f;
+      return (
+        <button key={f} onClick={() => changerFiltre(f)} aria-pressed={sel} data-scan-filtre={f} style={{
+          flex: "0 0 auto", display: "inline-flex", alignItems: "center", gap: 6, minHeight: hauteur,
+          padding: "0 14px", borderRadius: 12, cursor: "pointer", fontFamily: "inherit", fontSize: 13, fontWeight: 700, whiteSpace: "nowrap",
+          background: sel ? `linear-gradient(135deg, ${acc.accent}, ${acc.accent}cc)` : T.surface,
+          color: sel ? acc.onAccent : T.textSub, border: `1px solid ${sel ? "transparent" : T.border}`,
+          boxShadow: sel ? `0 5px 14px ${acc.accent}55` : CARD_SHADOW,
+        }}>{label}{n != null && <span style={{ fontSize: 11, fontWeight: 800, opacity: 0.85 }}>· {lectureOk ? n : "…"}</span>}</button>
+      );
+    };
+    const filtresRapides = (
+      <div className="scan-filtres" style={{ display: "flex", gap: 6, flexWrap: isMobile ? "nowrap" : "wrap", overflowX: isMobile ? "auto" : "visible", WebkitOverflowScrolling: "touch", paddingBottom: 2 }}>
+        {pastilleFiltre(FILTRES.TOUS, "Tous", compte.total)}
+        {pastilleFiltre(FILTRES.A_COMPLETER, "À compléter", compte.aCompleter)}
+        {pastilleFiltre(FILTRES.NUMERO_MANQUANT, "N° manquant", compte.numeroManquant)}
+        {pastilleFiltre(FILTRES.CE_MOIS, "Ce mois-ci", compte.saisisCeMois)}
+        {estAdmin && pastilleFiltre(FILTRES.A_RAPPROCHER, "Factures à rapprocher", facturesHisto.erreur ? null : compte.facturesARapprocher)}
+        {filtresActifs && (
+          <button onClick={effacerFiltres} style={{ flex: "0 0 auto", minHeight: hauteur, padding: "0 12px", borderRadius: 12, border: "none", background: "transparent", color: SEMANTIC.info.color, fontFamily: "inherit", fontSize: 13, fontWeight: 700, cursor: "pointer", textDecoration: "underline", whiteSpace: "nowrap" }}>
+            Effacer les filtres
+          </button>
+        )}
+      </div>
+    );
+    const barreOutils = isMobile ? (
+      <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: SPACING.md }}>
+        {selecteurVue}
+        {champRecherche}
+        {filtresRapides}
+        {types.length > 1 && choixType}
+      </div>
+    ) : (
+      <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: SPACING.md }}>
+        <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+          {selecteurVue}
+          {champRecherche}
+          {choixType}
         </div>
+        {filtresRapides}
+      </div>
+    );
 
-        {/* Recherche */}
-        <div style={{ position: "relative", marginBottom: SPACING.md }}>
-          <Icon as={Search} size={16} color={T.textSub} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }} />
-          <input value={recherche} onChange={e => setRecherche(e.target.value)}
-            placeholder="Rechercher (fournisseur, n°, article)…"
-            style={{ ...inputStyle, paddingLeft: 36, paddingRight: recherche ? 36 : 12 }} />
-          {recherche && (
-            <button onClick={() => setRecherche("")} aria-label="Effacer" style={{ position: "absolute", right: 8, top: "50%", transform: "translateY(-50%)", background: "transparent", border: "none", color: T.textSub, cursor: "pointer", display: "flex" }}>
-              <Icon as={X} size={16} />
+    // ── États : chargement, erreur, vide, aucun résultat ──
+    const carteEtat = (contenu, sem) => (
+      <div style={{ ...card, textAlign: "center", padding: "32px 20px", color: T.textSub, ...(sem ? { borderColor: sem.border, borderLeft: `3px solid ${sem.color}`, background: sem.bg, textAlign: "left", padding: "16px 18px" } : {}) }}>{contenu}</div>
+    );
+    const iconeVide = (ic) => (
+      <div style={{ width: 52, height: 52, borderRadius: 16, margin: "0 auto 12px", background: T.card || T.bg, display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <Icon as={ic} size={24} style={{ opacity: 0.55 }} />
+      </div>
+    );
+    const boutonSecondaire = { display: "inline-flex", alignItems: "center", gap: 6, minHeight: 44, padding: "0 16px", borderRadius: 12, border: `1px solid ${T.border}`, background: T.surface, color: T.text, fontFamily: "inherit", fontSize: 14, fontWeight: 700, cursor: "pointer" };
+    const etatListe = loadingRecents ? carteEtat(
+      <span data-scan-chargement style={{ display: "inline-flex", alignItems: "center", gap: 8 }}><Icon as={Loader2} size={20} className="spin" /> Chargement des documents…</span>
+    ) : erreurRecents ? carteEtat(
+      <div data-scan-erreur role="alert">
+        <div style={{ fontWeight: 800, color: SEMANTIC.danger.color, marginBottom: 4 }}>Les documents n'ont pas pu être lus.</div>
+        <div style={{ fontSize: FONT.sm.size, color: T.text, marginBottom: 12 }}>Ce n'est pas une liste vide : la lecture a échoué ({erreurRecents}).</div>
+        <button onClick={loadRecents} style={boutonSecondaire}><Icon as={RefreshCw} size={15} /> Réessayer</button>
+      </div>, SEMANTIC.danger
+    ) : items.length === 0 ? carteEtat(
+      <div data-scan-vide>
+        {iconeVide(Inbox)}
+        <div style={{ fontSize: FONT.md.size, fontWeight: 700, color: T.textSub }}>Aucun document scanné pour l'instant.</div>
+        <div style={{ fontSize: FONT.sm.size, marginTop: 6 }}>Touchez « Scanner un document » pour photographier un BL, un ticket ou une commande.</div>
+      </div>
+    ) : filtres.length === 0 ? carteEtat(
+      <div data-scan-aucun-resultat>
+        {iconeVide(Search)}
+        <div style={{ fontSize: FONT.md.size, fontWeight: 700, color: T.textSub }}>
+          {q ? `Aucun document ne correspond à « ${q} »` : "Aucun document ne correspond à ces filtres"}{q && (filtreRapide !== FILTRES.TOUS || filtreType) ? " avec ces filtres" : ""}.
+        </div>
+        <button onClick={effacerFiltres} style={{ ...boutonSecondaire, marginTop: 14 }}>Effacer les filtres</button>
+      </div>
+    ) : null;
+
+    // ── Historique : tableau (ordinateur) ou cartes compactes (téléphone) ──
+    const carteMobile = (it, dansGroupe = false) => (
+      <div key={it.cle} role="button" tabIndex={0} data-scan-document data-source={it.source}
+        onClick={() => ouvrir(it)} onKeyDown={e => { if (e.key === "Enter") ouvrir(it); }}
+        style={{ display: "flex", gap: 12, alignItems: "center", padding: "11px 14px", minHeight: 56, borderTop: dansGroupe ? `1px solid ${T.border}` : "none", borderBottom: dansGroupe ? "none" : `1px solid ${T.border}`, cursor: "pointer" }}>
+        {vignette(it, 40)}
+        <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }}>
+          <div style={{ display: "flex", alignItems: "baseline", gap: 8, minWidth: 0 }}>
+            <span style={{ flex: 1, minWidth: 0, fontWeight: 700, fontSize: 15, color: T.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{it.fournisseur || "Fournisseur ?"}</span>
+            <span style={{ fontWeight: 800, fontSize: 14, color: T.text, whiteSpace: "nowrap", flexShrink: 0 }}>{montantTexte(it.montant)}</span>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0, fontSize: FONT.xs.size + 1, color: T.textSub }}>
+            {pastilleType(it)}
+            <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{it.numeroTexte} · {dateTexte(it.date)}</span>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0, fontSize: FONT.xs.size + 1, color: T.text }}>
+            <span style={{ flex: 1, minWidth: 0, overflow: "hidden" }}>{chantierTexte(it)}</span>
+            {badgeEtat(it)}
+          </div>
+        </div>
+      </div>
+    );
+    const enTetes = ["Type", "Fournisseur · n°", "Date", "Chantier", "Montant", "État"];
+    const tableau = (liste) => (
+      <div style={{ overflowX: "auto" }}>
+        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: FONT.sm.size + 1, minWidth: 820 }}>
+          <thead>
+            <tr style={{ textAlign: "left", color: T.textSub, background: T.card || T.bg }}>
+              {enTetes.map((h, k) => (
+                <th key={h} style={{ padding: "10px 14px", fontSize: FONT.xs.size, fontWeight: 700, letterSpacing: 0.5, textTransform: "uppercase", borderBottom: `1px solid ${T.border}`, textAlign: k === 4 ? "right" : "left", whiteSpace: "nowrap" }}>{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {liste.map(it => (
+              <tr key={it.cle} className="scan-ligne" tabIndex={0} data-scan-document data-source={it.source}
+                onClick={() => ouvrir(it)} onKeyDown={e => { if (e.key === "Enter") ouvrir(it); }}
+                style={{ borderBottom: `1px solid ${T.border}`, cursor: "pointer" }}>
+                <td style={{ padding: "9px 14px", whiteSpace: "nowrap" }}>{pastilleType(it)}</td>
+                <td style={{ padding: "9px 14px", minWidth: 220 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+                    {vignette(it, 32)}
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontWeight: 700, color: T.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: 300 }}>{it.fournisseur || "Fournisseur ?"}</div>
+                      <div style={{ fontSize: FONT.xs.size, color: T.textSub, whiteSpace: "nowrap" }}>{it.numeroTexte}</div>
+                    </div>
+                  </div>
+                </td>
+                <td style={{ padding: "9px 14px", whiteSpace: "nowrap", color: T.text }}>{dateTexte(it.date)}</td>
+                <td style={{ padding: "9px 14px", maxWidth: 240, overflow: "hidden", color: T.text }}>{chantierTexte(it)}</td>
+                <td style={{ padding: "9px 14px", textAlign: "right", whiteSpace: "nowrap", fontWeight: 700, color: T.text }}>{montantTexte(it.montant)}</td>
+                <td style={{ padding: "9px 14px" }}>{badgeEtat(it)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
+    const listeHistorique = (
+      <div data-scan-historique style={{ ...card, padding: 0, overflow: "hidden" }}>
+        {isMobile ? <div>{visibles.map(it => carteMobile(it))}</div> : tableau(visibles)}
+        <div style={{ padding: "10px 14px", display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", fontSize: FONT.xs.size + 1, color: T.textSub, borderTop: isMobile ? "none" : `1px solid ${T.border}` }}>
+          <span>{visibles.length} affiché{visibles.length > 1 ? "s" : ""} sur {filtres.length} document{filtres.length > 1 ? "s" : ""}</span>
+          {visibles.length < filtres.length && (
+            <button onClick={() => setNbVisibles(n => n + TAILLE_PAGE_ACCUEIL)} style={boutonSecondaire}>
+              Afficher les {Math.min(TAILLE_PAGE_ACCUEIL, filtres.length - visibles.length)} suivants
             </button>
           )}
         </div>
+      </div>
+    );
+    const vueChantiers = groupes.length === 0 ? carteEtat(
+      <div data-scan-aucun-resultat>
+        {iconeVide(Building2)}
+        <div style={{ fontSize: FONT.md.size, fontWeight: 700, color: T.textSub }}>Aucun BL, ticket ni commande dans cette sélection.</div>
+        <div style={{ fontSize: FONT.sm.size, marginTop: 6 }}>Les factures n'ont pas de chantier ici : il vient de leurs BL, dans Rapprochement factures.</div>
+      </div>
+    ) : (
+      <div className="scan-groupes" style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "repeat(auto-fill, minmax(420px, 1fr))", gap: SPACING.sm, alignItems: "start" }}>
+        {groupes.map(g => {
+          const ouvert = q ? true : !!groupesOuverts[g.key];
+          const coul = g.key === "_sans" ? null : couleurChantier(g.key);
+          const nom = g.key === "_sans" ? "Sans chantier" : nomChantier(g.key);
+          return (
+            <div key={g.key} style={{
+              borderRadius: 16, background: T.surface, boxShadow: CARD_SHADOW,
+              border: `1px solid ${T.border}`, borderLeft: coul ? `4px solid ${coul}` : `1px solid ${T.border}`,
+              overflow: "hidden",
+            }}>
+              <div role="button" tabIndex={0} aria-expanded={ouvert}
+                onClick={() => setGroupesOuverts(s => ({ ...s, [g.key]: !ouvert }))}
+                onKeyDown={e => { if (e.key === "Enter") setGroupesOuverts(s => ({ ...s, [g.key]: !ouvert })); }}
+                style={{ padding: "12px 14px", minHeight: 44, display: "flex", alignItems: "center", gap: 10, cursor: "pointer" }}>
+                {coul
+                  ? <span style={{ width: 12, height: 12, borderRadius: 3, background: coul, flexShrink: 0 }} />
+                  : <Icon as={Building2} size={16} color={T.textSub} />}
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: FONT.md.size, fontWeight: 800, color: T.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{nom}</div>
+                  <div style={{ fontSize: FONT.xs.size, color: T.textSub, marginTop: 1 }}>
+                    {g.docs.length} document{g.docs.length > 1 ? "s" : ""}
+                    {g.total > 0 ? ` · ${g.total.toLocaleString("fr-FR", { minimumFractionDigits: 0 })} € HT` : ""}
+                  </div>
+                </div>
+                <Icon as={ChevronDown} size={18} color={T.textSub} style={{ transform: ouvert ? "rotate(180deg)" : "none", transition: "transform .15s", flexShrink: 0 }} />
+              </div>
+              {ouvert && <div>{g.docs.map(it => carteMobile(it, true))}</div>}
+            </div>
+          );
+        })}
+      </div>
+    );
 
-        {!loadingRecents && recents.length >= LIMITE_RECENTS && (
+    return (
+      <div className="scan-accueil" style={{ ...page, maxWidth: 1240, width: "100%", padding: isMobile ? "14px 12px" : "28px 32px", paddingBottom: isMobile ? 150 : 96 }}>
+        {hero}
+        {barreOutils}
+
+        {lectureOk && recents.length >= LIMITE_RECENTS && (
           <div style={{ fontSize: FONT.xs.size, color: T.textSub, marginBottom: SPACING.sm }}>
             Seules les {LIMITE_RECENTS} dernières saisies sont affichées et cherchées ; les plus anciennes n'apparaissent pas ici.
           </div>
         )}
 
+        {/* Administrateurs : factures et frais généraux non lus — signalé, jamais une liste vide. */}
+        {estAdmin && facturesHisto.erreur && (
+          <div role="alert" data-scan-factures-erreur style={{ ...card, boxShadow: "none", padding: "12px 16px", display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", borderColor: SEMANTIC.warning.border, borderLeft: `3px solid ${SEMANTIC.warning.color}`, background: SEMANTIC.warning.bg }}>
+            <Icon as={AlertTriangle} size={18} color={SEMANTIC.warning.color} style={{ flexShrink: 0 }} />
+            <span style={{ flex: 1, minWidth: 200, fontSize: FONT.sm.size, color: T.text }}>
+              Factures et frais généraux non lus ({facturesHisto.erreur}) : ils manquent dans la liste ci-dessous, les BL, tickets et commandes sont complets.
+            </span>
+            <button onClick={loadRecents} style={boutonSecondaire}><Icon as={RefreshCw} size={15} /> Réessayer</button>
+          </div>
+        )}
+
         {/* Vérif rapide « déjà saisi ? » sur un n° de document */}
         {numExactMatches.length > 0 && (
-          <div style={{ ...card, display: "flex", gap: 10, alignItems: "center", background: SEMANTIC.success.bg, border: `1px solid ${SEMANTIC.success.border}`, marginBottom: SPACING.sm }}>
+          <div style={{ ...card, display: "flex", gap: 10, alignItems: "center", background: SEMANTIC.success.bg, border: `1px solid ${SEMANTIC.success.border}`, boxShadow: "none", marginBottom: SPACING.sm }}>
             <Icon as={Check} size={18} color={SEMANTIC.success.color} strokeWidth={2.5} style={{ flexShrink: 0 }} />
             <span style={{ fontSize: FONT.sm.size, color: T.text }}>
               <strong style={{ color: SEMANTIC.success.color }}>Déjà saisi</strong> — ce numéro existe déjà
@@ -1284,50 +1685,27 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
           </div>
         )}
 
-        {loadingRecents ? (
-          <div style={{ textAlign: "center", padding: 30, color: T.textSub }}>
-            <Icon as={Loader2} size={22} className="spin" /> Chargement…
-          </div>
-        ) : recents.length === 0 ? (
-          <div style={{ ...card, textAlign: "center", color: T.textSub }}>
-            Aucune commande pour l'instant.
-          </div>
-        ) : vueHome === "recentes" ? (
-          filtres.length === 0 ? emptyRecherche : filtres.map(c => DocRow(c))
-        ) : (
-          groupes.length === 0 ? emptyRecherche : groupes.map(g => {
-            const ouvert = q ? true : !!groupesOuverts[g.key];
-            const coul = g.key === "_sans" ? null : couleurChantier(g.key);
-            const nom = g.key === "_sans" ? "Sans chantier" : nomChantier(g.key);
-            return (
-              <div key={g.key} style={{
-                marginBottom: SPACING.sm, borderRadius: RADIUS.lg, background: T.surface,
-                border: `1px solid ${T.border}`, borderLeft: coul ? `4px solid ${coul}` : `1px solid ${T.border}`,
-                overflow: "hidden",
-              }}>
-                <div onClick={() => setGroupesOuverts(s => ({ ...s, [g.key]: !ouvert }))} style={{
-                  padding: "12px 14px", display: "flex", alignItems: "center", gap: 10, cursor: "pointer",
-                }}>
-                  {coul
-                    ? <span style={{ width: 12, height: 12, borderRadius: 3, background: coul, flexShrink: 0 }} />
-                    : <Icon as={Building2} size={16} color={T.textSub} />}
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: FONT.md.size, fontWeight: 800, color: T.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{nom}</div>
-                    <div style={{ fontSize: FONT.xs.size, color: T.textSub, marginTop: 1 }}>
-                      {g.docs.length} document{g.docs.length > 1 ? "s" : ""}
-                      {g.total > 0 ? ` · ${g.total.toLocaleString("fr-FR", { minimumFractionDigits: 0 })} € HT` : ""}
-                    </div>
-                  </div>
-                  <Icon as={ChevronDown} size={18} color={T.textSub} style={{ transform: ouvert ? "rotate(180deg)" : "none", transition: "transform .15s", flexShrink: 0 }} />
-                </div>
-                {ouvert && <div>{g.docs.map(c => DocRow(c, true))}</div>}
-              </div>
-            );
-          })
+        {etatListe || (vueHome === "recentes" ? listeHistorique : vueChantiers)}
+
+        {/* Téléphone : bouton flottant à gauche (la bulle « Mes tâches » est à droite), au-dessus de la barre du bas. */}
+        {isMobile && !boutonScanVisible && !detail && !detailFacture && (
+          <button onClick={nouvelleCommande} aria-label="Scanner un document" data-scan-bouton-flottant style={{
+            position: "fixed", left: 16, bottom: "calc(env(safe-area-inset-bottom) + 76px)", zIndex: 150,
+            display: "inline-flex", alignItems: "center", gap: 8, minHeight: 48, padding: "0 18px", borderRadius: 999,
+            border: "none", background: acc.accent, color: acc.onAccent, fontFamily: "inherit", fontSize: 14, fontWeight: 800,
+            boxShadow: `0 12px 28px rgba(0,0,0,0.30), 0 0 0 2px ${acc.bg20 || "transparent"}`, cursor: "pointer",
+          }}>
+            <Icon as={Camera} size={18} strokeWidth={2.3} /> Scanner
+          </button>
         )}
 
         {detail && <DetailModale commande={detail} chantiers={chantiers} lots={lots} T={T} acc={acc} onClose={() => setDetail(null)} onSaved={loadRecents} />}
-        <style>{`@keyframes spinkf{to{transform:rotate(360deg)}}.spin{animation:spinkf 1s linear infinite}`}</style>
+        {detailFacture && <DetailFactureModale element={detailFacture} T={T} acc={acc} onClose={() => setDetailFacture(null)} onOuvrirPage={onOuvrirPage} />}
+        <style>{`@keyframes spinkf{to{transform:rotate(360deg)}}.spin{animation:spinkf 1s linear infinite}
+          .scan-ligne:hover > td{background:${T.card || T.bg}}
+          .scan-tuile{transition:background .15s, box-shadow .15s}
+          .scan-tuile:hover{background:rgba(255,255,255,0.13)!important}
+          @media (max-width: 1000px) { .scan-tuiles { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }`}</style>
       </div>
     );
   }

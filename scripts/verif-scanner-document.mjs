@@ -11,7 +11,12 @@
 //    pour un ticket ou une facture ; frais généraux = mêmes enregistrements que
 //    Rapprochement factures (tickets : ticketsCaisseDonnees.js, factures :
 //    facturesFraisGenerauxDonnees.js), jamais dans un coût chantier ni
-//    l'encours ; les autres rôles restent sur le circuit habituel.
+//    l'encours ; les autres rôles restent sur le circuit habituel ;
+//  - tâche 4 : nouvelle présentation de l'accueil (bandeau, bouton « Scanner
+//    un document », historique en tableau / cartes, filtres rapides) ;
+//    factures et frais généraux listés pour l'administrateur en LECTURE
+//    SEULE, sans recalcul ; états chargement / erreur / vide / aucun résultat
+//    distincts ; aucun enregistrement nouveau.
 // Fichiers source et module pur (données fictives) : aucun réseau, aucune base.
 //   node scripts/verif-scanner-document.mjs
 import assert from "node:assert/strict";
@@ -49,7 +54,10 @@ test("3. Menus bureau et mobile : libellés « Scanner un document » (court : �
 });
 
 test("4. Titre de la page et de son aide", () => {
-  assert.match(lire("src/Renovation/CaptureCommandeMobile.jsx"), /<Header titre="Scanner un document" \/>/);
+  // Tâche 4 : l'accueil porte le titre dans le bandeau (MobileHero) ; les écrans de saisie gardent leur en-tête.
+  const capture = lire("src/Renovation/CaptureCommandeMobile.jsx");
+  const accueil = capture.slice(capture.indexOf('if (step === "home") {'), capture.indexOf('if (step === "setup") {'));
+  assert.match(accueil, /<MobileHero accent=\{acc\.accent\}[\s\S]*?title="Scanner un document"/);
   const aide = lire("src/Renovation/PageAide.jsx");
   const entree = aide.slice(aide.indexOf('"capture-cmd": {'), aide.indexOf('"capture-cmd": {') + 200);
   assert.match(entree, /titre: "Scanner un document",/);
@@ -239,6 +247,120 @@ test("15. Scanner un document : frais généraux par les MÊMES fonctions que Ra
   assert.match(lire("src/Renovation/encoursFournisseursLecture.mjs"), /\.neq\("nature", "frais_generaux"\)/);
   const journal = lire("src/Renovation/journalMaj.js");
   assert.match(journal, /tickets et factures de frais généraux/);
+});
+
+// ─── TÂCHE 4 : nouvelle présentation de l'accueil ────────────────────────────
+// Exemples issus des tests, données fictives.
+const A = await import("../src/Renovation/accueilScanDocument.mjs");
+const CMD = (o) => ({ id: o.id, doc_type: "bl", doc_numero: "BL-1", numero_en_attente: false, statut_completude: "complete", fournisseur_nom: "NEGOCE FICTIF", montant_ht: 100, date_doc: "2026-11-30", created_at: "2026-12-01T10:00:00Z", lignes: [], ...o });
+
+test("16. état d'un document : règle du badge inchangée (BL à venir, N° manquant, Complète, À compléter)", () => {
+  assert.deepEqual(A.etatCommande(CMD({ doc_type: "accuse_reception", doc_numero: "" })), { code: "bl_a_venir", label: "BL à venir", ton: "info" });
+  assert.equal(A.etatCommande(CMD({ doc_numero: "", numero_en_attente: false })).label, "N° manquant");
+  assert.equal(A.etatCommande(CMD({ doc_numero: "", numero_en_attente: true, statut_completude: "complete" })).label, "Complète");
+  assert.equal(A.etatCommande(CMD({ statut_completude: "a_completer" })).label, "À compléter");
+  assert.equal(A.etatCommande(CMD({ statut_completude: null })).label, "À compléter");
+  // L'écran lit cette règle (plus de copie locale).
+  const cm = sansCommentaires(lire("src/Renovation/CaptureCommandeMobile.jsx"));
+  assert.match(cm, /const e = etatCommande\(c\);/);
+});
+
+test("17. factures et frais généraux : états d'origine, inconnu visible, montants écrits jamais recalculés", () => {
+  const fc = A.elementDepuisFactureChantier({ id: "f1", fournisseur_nom: "NEGOCE FICTIF", numero: "FA-1", statut: "a_rapprocher", montant_ht: "250.40", date_facture: "2026-12-02", created_at: "2026-12-02T08:00:00Z" });
+  assert.equal(fc.type, "facture");
+  assert.deepEqual(fc.etat, { code: "a_rapprocher", label: "À rapprocher", ton: "warning" });
+  assert.deepEqual(fc.montant, { valeur: 250.4, base: "HT" });
+  assert.equal(A.elementDepuisFactureChantier({ id: "f2", statut: "rapprochee" }).etat.label, "Rapprochée");
+  assert.equal(A.elementDepuisFactureChantier({ id: "f3", statut: "archivee", type_document: "avoir" }).type, "avoir");
+  const inconnu = A.elementDepuisFactureChantier({ id: "f4", statut: "bizarre" });
+  assert.equal(inconnu.etat.code, "inconnu");
+  assert.match(inconnu.etat.label, /Statut inconnu \(bizarre\)/);
+  assert.equal(A.elementDepuisFactureChantier({ id: "f5", statut: "rapprochee", montant_ht: null }).montant.valeur, null, "montant absent : null, jamais 0");
+  const tfg = A.elementDepuisFraisGeneraux({ id: "g1", nature: "frais_generaux", type_document: "ticket", categorie_fg: "carburant", fournisseur_nom: "STATION FICTIVE", date_facture: "2026-12-03", montant_ht: null, montant_ttc: 60, statut: "rapprochee" });
+  assert.equal(tfg.type, "ticket_fg");
+  assert.deepEqual(tfg.montant, { valeur: 60, base: "TTC" });
+  assert.equal(tfg.etat.label, "Validée");
+  assert.equal(tfg.categorie, "Carburant");
+  const ffg = A.elementDepuisFraisGeneraux({ id: "g2", nature: "frais_generaux", type_document: "facture", categorie_fg: "loyer", montant_ht: 900, statut: "a_rapprocher" });
+  assert.equal(ffg.type, "facture_fg");
+  assert.equal(ffg.etat.label, "Enregistrée");
+  assert.match(A.elementDepuisFraisGeneraux({ id: "g3", nature: "frais_generaux", statut: null }).etat.label, /Statut inconnu/);
+  assert.match(A.libelleType("zzz"), /Type inconnu \(zzz\)/);
+});
+
+test("18. fusion commandes + factures : ordre de saisie, pas de doublon, jamais de frais généraux côté chantier", () => {
+  const h = A.fusionnerHistorique({
+    commandes: [CMD({ id: 1, created_at: "2026-12-01T10:00:00Z" })],
+    facturesChantier: [{ id: "f1", statut: "a_rapprocher", created_at: "2026-12-03T10:00:00Z" }, { id: "g1", nature: "frais_generaux", statut: "rapprochee" }],
+    facturesFg: [{ id: "g1", nature: "frais_generaux", type_document: "ticket", statut: "rapprochee", montant_ttc: 12, created_at: "2026-12-02T10:00:00Z" }, { id: "f9", nature: "chantier", statut: "a_rapprocher" }],
+  });
+  assert.deepEqual(h.map((x) => x.cle), ["f-f1", "f-g1", "c-1"]);
+  assert.equal(h.find((x) => x.cle === "f-g1").type, "ticket_fg");
+  // Non-admin : l'écran ne passe aucune facture → seulement les commandes.
+  assert.deepEqual(A.fusionnerHistorique({ commandes: [CMD({ id: 2 })] }).map((x) => x.source), ["commande"]);
+  const cm = sansCommentaires(lire("src/Renovation/CaptureCommandeMobile.jsx"));
+  assert.match(cm, /facturesChantier: estAdmin \? facturesHisto\.chantier : \[\],/);
+  assert.match(cm, /facturesFg: estAdmin \? facturesHisto\.fg : \[\],/);
+  assert.match(cm, /if \(estAdmin\) \{\s*Promise\.all\(\[lireFacturesHistorique\(\), lireFacturesFraisGeneraux\(\)\]/);
+});
+
+test("19. filtres rapides, type, recherche ; chaque chiffre du bandeau = longueur du filtre du même nom", () => {
+  const items = A.fusionnerHistorique({
+    commandes: [
+      CMD({ id: 1, statut_completude: "a_completer", created_at: "2026-12-01T10:00:00Z", lignes: [{ libelle: "Vis inox", chantier_id: "ch1", prix_total: 10 }] }),
+      CMD({ id: 2, doc_numero: "", created_at: "2026-11-15T10:00:00Z", doc_type: "ticket", fournisseur_nom: "QUINCAILLERIE FICTIVE" }),
+      CMD({ id: 3, doc_numero: "BL 77 12", created_at: "2026-12-02T10:00:00Z", date_doc: "2026-10-01" }),
+      CMD({ id: 4, created_at: null }),
+    ],
+    facturesChantier: [{ id: "f1", statut: "a_rapprocher", created_at: "2026-12-03T10:00:00Z" }, { id: "f2", statut: "rapprochee", created_at: "2026-11-03T10:00:00Z" }],
+  });
+  const mois = "2026-12";
+  const c = A.compterHistorique(items, { mois });
+  assert.deepEqual(c, { total: 6, aCompleter: 1, numeroManquant: 1, saisisCeMois: 3, facturesARapprocher: 1, etatsInconnus: 0 });
+  for (const [f, n] of [[A.FILTRES.A_COMPLETER, c.aCompleter], [A.FILTRES.NUMERO_MANQUANT, c.numeroManquant], [A.FILTRES.CE_MOIS, c.saisisCeMois], [A.FILTRES.A_RAPPROCHER, c.facturesARapprocher], [A.FILTRES.TOUS, c.total]]) {
+    assert.equal(A.filtrerHistorique(items, { filtre: f, mois }).length, n, f);
+  }
+  assert.equal(A.filtrerHistorique(items, { filtre: A.FILTRES.CE_MOIS, mois: "" }).length, 0, "sans mois fourni : aucun");
+  assert.deepEqual(A.filtrerHistorique(items, { type: "ticket" }).map((x) => x.id), [2]);
+  assert.deepEqual(A.filtrerHistorique(items, { texte: "vis" }).map((x) => x.id), [1], "recherche dans les articles");
+  assert.deepEqual(A.filtrerHistorique(items, { texte: "bl7712" }).map((x) => x.id), [3], "n° sans espaces");
+  assert.deepEqual(A.filtrerHistorique(items, { texte: "fictive" }).map((x) => x.id), [2]);
+  assert.deepEqual(A.typesPresents(items), ["bl", "ticket", "facture"]);
+  // Recherche : date du document la plus récente d'abord.
+  const tri = A.filtrerHistorique(items, { texte: "negoce" }).map((x) => x.id);
+  assert.deepEqual(tri.slice(0, 2), [1, 4]);
+  assert.equal(tri[tri.length - 1], 3, "BL du 01/10 en dernier");
+  // Vue par chantier : documents de chantier seulement, total des prix déjà écrits.
+  const g = A.regrouperParChantier(items, (id) => id);
+  assert.deepEqual(g.map((x) => x.key), ["ch1", "_sans"]);
+  assert.equal(g[0].total, 10);
+  assert.ok(g.every((x) => x.docs.every((d) => d.source === "commande")));
+});
+
+test("20. Scanner un document : bandeau, bouton principal, états distincts, détail facture en lecture seule", () => {
+  const cm = sansCommentaires(lire("src/Renovation/CaptureCommandeMobile.jsx"));
+  const accueil = cm.slice(cm.indexOf('if (step === "home") {'), cm.indexOf('if (step === "setup") {'));
+  assert.match(accueil, /<Icon as=\{Camera\} size=\{19\} strokeWidth=\{2\.2\} \/> Scanner un document/);
+  assert.match(accueil, /onClick=\{nouvelleCommande\} data-scan-bouton-principal/);
+  assert.ok(!/Nouvelle commande<\/button>|\/> Nouvelle commande/.test(accueil), "plus de bouton « Nouvelle commande »");
+  assert.match(accueil, /data-scan-bouton-flottant/);
+  for (const etat of ["data-scan-chargement", "data-scan-erreur", "data-scan-vide", "data-scan-aucun-resultat"]) assert.match(accueil, new RegExp(etat), etat);
+  assert.match(accueil, /Ce n'est pas une liste vide/);
+  assert.match(accueil, /onClick=\{loadRecents\} style=\{boutonSecondaire\}><Icon as=\{RefreshCw\} size=\{15\} \/> Réessayer/);
+  assert.match(accueil, /recents\.length >= LIMITE_RECENTS/);
+  assert.match(accueil, /<DetailModale commande=\{detail\}/);
+  assert.match(cm, /if \(error\) setErreurRecents\(/);
+  // Détail facture : aucune écriture.
+  const modale = cm.slice(cm.indexOf("function DetailFactureModale("), cm.indexOf("export default function CaptureCommandeMobile("));
+  assert.ok(modale.length > 200);
+  assert.ok(!/\.insert\(|\.update\(|\.delete\(|\.upsert\(/.test(modale), "lecture seule");
+  // Accès : le renvoi vers Rapprochement factures passe par canAccess ; access.js inchangé (cas 2).
+  assert.match(lire("src/App.jsx"), /onOuvrirPage=\{\(cible\)=>\{ if \(canAccess\(role,cible\)\) setPage\(cible\); \}\}/);
+  // Module pur : aucun accès Supabase, aucune horloge.
+  const pur = lire("src/Renovation/accueilScanDocument.mjs");
+  assert.ok(!/supabase|new Date\(|Date\.now\(/.test(pur));
+  assert.match(lire("src/Renovation/accueilScanDocument.js"), /export \* from "\.\/accueilScanDocument\.mjs";/);
+  assert.match(lire("src/Renovation/journalMaj.js"), /Scanner un document : nouvelle présentation/);
 });
 
 let ko = 0;
