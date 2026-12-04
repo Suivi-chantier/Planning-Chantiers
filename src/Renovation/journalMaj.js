@@ -41,6 +41,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-04",
     type: "nouveaute",
+    titre: "Scanner un document : tickets et factures de frais généraux (administrateurs)",
+    pages: [{ id: "capture-cmd", label: "Scanner un document" }, { id: "rapprochement", label: "Rapprochement factures" }],
+    quoi: "Les administrateurs enregistrent maintenant tickets et factures de frais généraux (carburant, repas, loyer, assurance…) depuis leur téléphone, dans « Scanner un document » : un seul endroit pour photographier toute pièce d'achat. Ils arrivent exactement au même endroit qu'avant dans « Rapprochement factures » (onglets « Tickets de caisse » et « Frais généraux »), avec les mêmes règles. Les frais généraux ne comptent jamais dans un coût chantier ni dans l'encours fournisseurs. Pour les autres personnes, rien ne change.",
+    comment: "Dans « Scanner un document », choisissez le document (« BL, ticket, commande » ou « Facture ») puis « Chantier » ou « Frais généraux », photographiez, puis « Analyser ». Ticket de frais généraux : vérifiez le commerçant, la date, le montant TTC payé (obligatoire) et la catégorie proposée, puis « Enregistrer le ticket ». Facture de frais généraux : vérifiez le fournisseur, le n°, la date, le montant HT et la catégorie (proposée d'après la dernière facture du fournisseur), puis « Enregistrer et valider ». Une valeur non lue est signalée « illisible », jamais remplacée par 0. Un ticket qui ressemble à un ticket déjà enregistré affiche un message et n'est pas créé, sauf si vous confirmez ; une facture déjà enregistrée (même fournisseur, même n°) est refusée. Dans « Rapprochement factures », l'onglet « Tickets de caisse » sert désormais à consulter les tickets : pour en enregistrer un, passez par « Scanner un document ».",
+  },
+  {
+    date: "2026-12-04",
+    type: "nouveaute",
     titre: "Scanner un document : les administrateurs peuvent scanner une facture de chantier",
     pages: [{ id: "capture-cmd", label: "Scanner un document" }, { id: "rapprochement", label: "Rapprochement factures" }],
     quoi: "Un administrateur peut maintenant scanner une facture de chantier depuis son téléphone, dans « Scanner un document », au lieu d'attendre d'être sur ordinateur. La facture arrive dans « Rapprochement factures » exactement comme une facture reçue autrement : même lecture automatique, même contrôle des doublons, statut « à rapprocher ». Elle ne change aucun coût chantier tant qu'elle n'est pas rapprochée. Pour les autres personnes, rien ne change.",
