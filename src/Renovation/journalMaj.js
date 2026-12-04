@@ -280,6 +280,14 @@ export const JOURNAL_MAJ = [
   },
   {
     date: "2026-12-01",
+    type: "correctif",
+    titre: "Invest : un profil sans rôle, ou avec un rôle inconnu, n'a plus accès à rien",
+    pages: [{ id: "admin", label: "Admin" }],
+    quoi: "Avant, un compte dont le rôle était vide ou mal écrit recevait par défaut le menu complet de l'administrateur. Maintenant l'accès est refusé tant qu'un rôle reconnu ne lui est pas attribué.",
+    comment: "Les rôles Administrateur (et ses variantes Admin, Super Admin), Direction, Commercial et Conseiller, ainsi que les rôles créés dans la page Admin, fonctionnent comme avant. Un compte sans rôle, ou avec un rôle qui n'existe pas dans la configuration d'accès Invest, voit « Vous n'avez pas accès à cette page ». Pour lui donner accès : lui attribuer un rôle existant, ou créer ce rôle dans Admin > accès.",
+  },
+  {
+    date: "2026-12-01",
     type: "nouveaute",
     titre: "Invest : la carte « Opportunités » dans les fiches prospect et client",
     pages: [{ id: "prospection", label: "Prospection" }, { id: "crm", label: "CRM" }],

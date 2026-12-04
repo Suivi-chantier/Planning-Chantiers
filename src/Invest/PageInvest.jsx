@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback, useImperativeHandle, u
 import { supabase } from "../supabase";
 import { LOGO_INVEST_H, LOGO_INVEST_V, LOGO_GROUPE_H, LOGO_GROUPE_V, FONT, RADIUS, SPACING, SEMANTIC, getBranchAccent } from "../constants";
 import { Icon } from "../ui";
+import { pagesInvestAutorisees } from "./accesRole";
 import { loadAccessConfig, canAccess as canAccessInvest, ROLE_PAGES_DEFAULT_INVEST, PAGES_INVEST } from "../access";
 import { useIsMobile } from "../hooks";
 import { OngletAcces } from "../Renovation/Admin";
@@ -118,50 +119,11 @@ function getInvestPagesList() {
   });
 }
 
-function uniquePages(pages = []) {
-  return Array.from(new Set((Array.isArray(pages) ? pages : []).filter(Boolean)));
-}
-
+// Refus par défaut : un rôle absent ou inconnu n'obtient aucune page (voir accesRole.mjs).
 function getInvestAllowedPages(rolePages, role) {
-  const pagesFromConfig = rolePages?.[role];
-  const pagesFromDefaultRole = ROLE_PAGES_DEFAULT_INVEST?.[role];
-  const pagesFromAdmin = ROLE_PAGES_DEFAULT_INVEST?.admin;
-
-  let allowed = null;
-
-  if (Array.isArray(pagesFromConfig)) allowed = pagesFromConfig;
-  else if (Array.isArray(pagesFromDefaultRole)) allowed = pagesFromDefaultRole;
-  else if (Array.isArray(pagesFromAdmin)) allowed = pagesFromAdmin;
-  else allowed = INVEST_PAGES_FALLBACK;
-
-  const normalized = uniquePages(allowed);
-
-  // Filet de sécurité : une configuration `access_pages_invest` enregistrée en
-  // base avant l'ajout d'une page ne la contient pas, et l'admin se retrouverait
-  // sans accès à sa propre configuration d'accès.
-  //
-  // Quatre `splice` codés en dur remplissaient ce rôle page par page. Ils
-  // rendaient les oublis invisibles : `sourcing` était absent de access.js et
-  // personne ne l'a vu, parce que l'admin — le seul à tester — voyait l'onglet
-  // grâce à la rustine. Les autres rôles ne l'ont jamais eu, et l'écran Admin
-  // ne pouvait même pas l'accorder puisqu'il construit sa liste depuis
-  // PAGES_INVEST.
-  //
-  // Désormais l'admin reçoit la liste de référence complète, sans énumération
-  // à maintenir : une page ajoutée à INVEST_PAGES_BASE lui parvient seule.
-  if (role === "admin") {
-    for (const p of INVEST_PAGES_FALLBACK) {
-      if (!normalized.includes(p)) normalized.push(p);
-    }
-    // On rétablit l'ordre de référence plutôt que d'empiler en fin de liste.
-    normalized.sort((a, b) => {
-      const ia = INVEST_PAGES_FALLBACK.indexOf(a);
-      const ib = INVEST_PAGES_FALLBACK.indexOf(b);
-      return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
-    });
-  }
-
-  return normalized;
+  return pagesInvestAutorisees({
+    rolePages, defauts: ROLE_PAGES_DEFAULT_INVEST, toutesLesPages: INVEST_PAGES_FALLBACK, role,
+  });
 }
 
 function canSeeInvestPage(rolePages, role, pageId) {
@@ -294,7 +256,7 @@ function BarreBasInvest({ nav, page, setPage, T }) {
 }
 
 function SidebarInvest({ page, setPage, theme, setTheme, profil, onRetourPortail, onLogout, rolePages = null, onNaviguer = null, onNavItems = null, onOuvrirAI = null, onOuvrirDansNouvelOnglet = null }) {
-  const role = profil?.role || "admin";
+  const role = profil?.role || "";
   const T = THEMES_INV[theme];
   const [replieChoisi, setCollapsed] = useState(() => localStorage.getItem("invest_sidebar_collapsed") === "1");
 
@@ -558,7 +520,7 @@ export default function PageInvest({ profil, onRetourPortail, onLogout }) {
   const [aiOuvert, setAiOuvert] = useState(false);
 
   // Config d'accès Invest (chargée depuis planning_config, fallback hardcodé)
-  const role = profil?.role || "admin";
+  const role = profil?.role || "";
   const [rolePages, setRolePages] = React.useState(ROLE_PAGES_DEFAULT_INVEST);
   React.useEffect(() => {
     let cancelled = false;
