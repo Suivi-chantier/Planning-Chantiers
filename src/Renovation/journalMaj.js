@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-04",
+    type: "amelioration",
+    titre: "Scanner un document : nouvelle présentation",
+    pages: [{ id: "capture-cmd", label: "Scanner un document" }],
+    quoi: "La page « Scanner un document » est plus claire, sur ordinateur comme sur téléphone : un bandeau comme celui du Tableau de bord et de la Banque, le gros bouton « Scanner un document », et en un coup d'œil les documents à compléter, ceux sans numéro et ceux saisis ce mois-ci. L'historique montre pour chaque document son type (BL, ticket, bon de commande, accusé de réception…), le fournisseur, le n°, la date, le chantier, le montant et l'état. Les administrateurs y voient aussi les factures et les tickets / factures de frais généraux, en consultation.",
+    comment: "Sur ordinateur, l'historique est un tableau qui occupe toute la largeur ; sur téléphone, des cartes compactes et un bouton « Scanner » toujours à portée de pouce, en bas à gauche. Touchez une case du bandeau (« À compléter », « N° manquant », « Saisis ce mois-ci », « Factures à rapprocher ») ou une pastille pour filtrer, choisissez un type, ou cherchez par fournisseur, n° ou article. Un document s'ouvre toujours dans la même fiche qu'avant ; une facture s'ouvre en consultation, avec un bouton vers « Rapprochement factures ». Rien ne change dans la façon de scanner ni dans ce qui est enregistré.",
+  },
+  {
+    date: "2026-12-04",
     type: "nouveaute",
     titre: "Scanner un document : tickets et factures de frais généraux (administrateurs)",
     pages: [{ id: "capture-cmd", label: "Scanner un document" }, { id: "rapprochement", label: "Rapprochement factures" }],
