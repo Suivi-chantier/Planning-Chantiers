@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { CalendarDays, Check, Clock, Plus, RefreshCw, Trash2, UserRound, Users, X } from "lucide-react";
+import { AlertTriangle, CalendarDays, Check, Clock, Plus, RefreshCw, Trash2, UserRound, Users, X } from "lucide-react";
 import { supabase } from "../supabase";
 import { FONT, RADIUS } from "../constants";
 import { Icon } from "../ui";
 import { calculerCapaciteRessourcePourDate } from "./planningResourceCapacityV1";
+import { ouvriersSansRessourceActive } from "./ressourcesOuvriersManquantes";
 
 const todayISO = () => {
   const d = new Date();
@@ -39,6 +40,8 @@ const emptyDraft = date => ({
 export default function PlanningResourcesAdmin({ T, acc }) {
   const [resources, setResources] = useState([]);
   const [events, setEvents] = useState([]);
+  // null = liste des ouvriers pas lue (erreur) : on ne conclut rien.
+  const [ouvriersListe, setOuvriersListe] = useState(null);
   const [selectedDate, setSelectedDate] = useState(todayISO());
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -53,13 +56,16 @@ export default function PlanningResourcesAdmin({ T, acc }) {
 
   const charger = async () => {
     setLoading(true);
-    const [rRes, eRes] = await Promise.all([
+    const [rRes, eRes, oRes] = await Promise.all([
       supabase.from("planning_resources").select("*").order("actif", { ascending:false }).order("nom_planning"),
       supabase.from("planning_resource_events").select("*").eq("actif", true).order("date_debut", { ascending:true }),
+      supabase.from("planning_config").select("value").eq("key", "ouvriers").maybeSingle(),
     ]);
     if (rRes.error) flash("err", "Ressources : " + rRes.error.message);
     if (eRes.error) flash("err", "Indisponibilités : " + eRes.error.message);
+    if (oRes.error) flash("err", "Liste des ouvriers : " + oRes.error.message);
     setResources(rRes.data || []);
+    setOuvriersListe(oRes.error || rRes.error ? null : (Array.isArray(oRes.data?.value) ? oRes.data.value : []));
     setEvents(eRes.data || []);
     setLoading(false);
   };
@@ -69,6 +75,10 @@ export default function PlanningResourcesAdmin({ T, acc }) {
   const resourcesById = useMemo(() => new Map(resources.map(r => [r.id, r])), [resources]);
   const activePeople = useMemo(() => resources.filter(r => r.kind === "personne" && r.actif !== false), [resources]);
   const inactivePeople = useMemo(() => resources.filter(r => r.kind === "personne" && r.actif === false), [resources]);
+  const ouvriersManquants = useMemo(
+    () => (ouvriersListe ? ouvriersSansRessourceActive(ouvriersListe, resources) : []),
+    [ouvriersListe, resources],
+  );
   const external = useMemo(() => resources.filter(r => r.kind === "prestataire"), [resources]);
 
   const eventsForDate = resourceId => events.filter(e => {
@@ -214,6 +224,19 @@ export default function PlanningResourcesAdmin({ T, acc }) {
 
       {loading ? <div style={{padding:24,color:T.textMuted}}>Chargement…</div> : (
         <>
+          {ouvriersManquants.length > 0 && (
+            <div role="alert" style={{display:"flex",gap:10,alignItems:"flex-start",marginBottom:14,padding:"10px 12px",borderRadius:RADIUS.md,border:"1px solid #f59e0b66",background:"#f59e0b14",color:T.text,fontSize:FONT.xs.size+1,lineHeight:1.55}}>
+              <Icon as={AlertTriangle} size={15} color="#d97706"/>
+              <div>
+                <strong>{ouvriersManquants.length === 1 ? "Un ouvrier de la liste n'a pas de ressource planning active" : `${ouvriersManquants.length} ouvriers de la liste n'ont pas de ressource planning active`}</strong>
+                {" : "}
+                {ouvriersManquants.map(m => `${m.prenom} (${m.etat === "ressource_inactive" ? "ressource inactive" : "aucune ressource"})`).join(", ")}.
+                <div style={{color:T.textSub,marginTop:3}}>
+                  Ils n'apparaissent ni dans le calcul du planning, ni dans les absences, l'export ou les rapports mobiles. Normalement la ressource est créée automatiquement à l'ajout dans Admin → Ouvriers ; si cet avertissement reste, prévenez l'administrateur.
+                </div>
+              </div>
+            </div>
+          )}
           <div style={{display:"flex",flexDirection:"column",gap:8}}>{activePeople.map(card)}</div>
           {external.length > 0 && <div style={{marginTop:16,padding:"10px 12px",border:`1px dashed ${T.border}`,borderRadius:RADIUS.md,color:T.textMuted,fontSize:FONT.xs.size+1}}>
             <strong style={{color:T.textSub}}>Prestataires :</strong> {external.map(r=>r.nom_planning||r.nom).join(", ")}. Leur capacité n'est jamais déduite du rythme salarié ; elle doit être positionnée explicitement.
