@@ -75,7 +75,7 @@ pas qui voit quelle page.
 |----|-------|--------|------------|--------------------|-------------------|
 | 1 | Renommage « Saisie commande » → « Scanner un document » (libellés seulement, identifiant de page `capture-cmd` inchangé) | en ligne | contrôles verts | nouveau nom dans les menus ; mêmes rôles ayant accès (config en base inchangée) | #400 |
 | 2 | Scan de facture de chantier par un administrateur, enregistrée dans Rapprochement factures | en ligne | contrôles verts (+ migration additive si nécessaire) | facture scannée visible dans Rapprochement factures ; coûts des 34 chantiers identiques | #401 |
-| 3 | Choix Chantier / Frais généraux (admin) pour tickets et factures ; onglet Tickets de caisse en consultation seule | en cours | contrôles verts | ticket et facture de frais généraux enregistrés depuis Scanner un document ; encours et coûts chantier inchangés | |
+| 3 | Choix Chantier / Frais généraux (admin) pour tickets et factures ; onglet Tickets de caisse en consultation seule | en ligne | contrôles verts | ticket et facture de frais généraux enregistrés depuis Scanner un document ; encours et coûts chantier inchangés | #402 |
 | 4 | Refonte de l'interface de Scanner un document (ordinateur et téléphone) : bandeau comme Banque / Tableau de bord, bouton principal « Scanner un document » au lieu de « Nouvelle commande », historique lisible (type BL/ticket/facture, chantier, montant, état, filtres rapides), bouton de scan toujours accessible sur téléphone ; aucune fonctionnalité ni donnée changée | à faire | contrôles verts | page refaite sur ordinateur et téléphone ; mêmes enregistrements, mêmes chiffres | |
 
 ## Journal des décisions
@@ -218,3 +218,56 @@ pas qui voit quelle page.
   réutilisables tels quels. L'onglet Tickets de caisse
   (`OngletTicketsCaisse.jsx`) a encore son propre bouton de scan.
 
+### Tâche 3 — Frais généraux (admin) ; onglet Tickets de caisse en consultation (04/12/2026) — demande de fusion #402
+
+- Scanner un document (téléphone), administrateurs seulement : sous le
+  choix « BL, ticket, commande » / « Facture », nouveau choix « Concerne :
+  Chantier / Frais généraux » (module pur `circuitScan` dans
+  `factureScannee.mjs` ; non-admin → toujours le circuit habituel).
+  - « BL, ticket, commande » + « Frais généraux » = ticket de frais
+    généraux : écran `SaisieTicketFraisGeneraux.jsx`, c'est le code de
+    l'ancien bouton de l'onglet Tickets de caisse (archivage
+    `archiverPhotoFg`, lecture `analyse-facture`, règles `ticketsCaisse.mjs`,
+    enregistrement `enregistrerTicketFg`). TTC obligatoire, catégorie
+    proposée d'après le dernier ticket / facture du commerçant, valeur non
+    lue « illisible » (jamais 0). Doublon possible : message, rien créé au
+    premier appui, « Enregistrer quand même » au second.
+  - « Facture » + « Frais généraux » : même lecture et mêmes fichiers que la
+    tâche 2, puis l'écran de vérification de Rapprochement factures
+    (`RevueFactureFraisGeneraux`) : fournisseur, n°, date, échéance, HT,
+    TVA, TTC, catégorie (proposée d'après la dernière facture FG du
+    fournisseur), note ; « Enregistrer et valider » ou « Enregistrer sans
+    valider » → `enregistrerFactureFraisGeneraux` (doublon même
+    fournisseur + même n° refusé, « Rien n'a été créé »). Les valeurs lues
+    viennent de `valeursFactureFgDepuisLecture`, aussi utilisée par
+    Rapprochement factures.
+  - Ticket ou BL de chantier, facture de chantier : inchangés.
+- Rapprochement factures, onglet Tickets de caisse : plus de bouton ni
+  d'appareil photo ; liste, filtres et détail conservés ; encadré « Pour
+  enregistrer un ticket : Scanner un document ». Code de saisie retiré de
+  l'onglet (déplacé). Les fonctions « ticket de chantier » de
+  `ticketsCaisseDonnees.js` (lecture analyse-commande, photo, enregistrement)
+  ne sont plus appelées par aucun écran : laissées en place (module de
+  données, contrôlé par verif-tickets-caisse), à retirer plus tard si
+  François le souhaite.
+- Aucune migration, aucune policy, aucune fonction SECURITY DEFINER,
+  `src/access.js` inchangé.
+- Coûts chantier (requête sur la base réelle, même requête que la tâche 2) :
+  avant 85 628,71 € (34 chantiers + 9 lignes sans chantier 244,83) ; après
+  (relevé une fois le code terminé, avant fusion) : identiques au centime,
+  chantier par chantier. Recontrôle après fusion dans le compte rendu de
+  session.
+- Encours fournisseurs (calcul réel `encoursDuMailV2` exécuté sur les
+  lectures de la base réelle, mêmes filtres que
+  `encoursFournisseursLecture.mjs`) : avant total 19 850,37 € (REXEL
+  14 839,36 ; ZOLPAN 2 515,74 ; Partedis 1 674,57 ; YESSS ELECTRIQUE
+  447,64 ; WURTH 373,06 ; décembre 1 766,11). Recontrôle après fusion dans
+  le compte rendu de session.
+- Contrôles : `verif-tickets-caisse.mjs` (l'onglet ne scanne plus ; le scan
+  des tickets FG passe par Scanner un document avec les mêmes règles ;
+  message de doublon) et `verif-scanner-document.mjs` (cas 13 à 15, données
+  fictives).
+- Journal des MAJ : entrée du 04/12/2026 « Scanner un document : tickets et
+  factures de frais généraux (administrateurs) ».
+- Pour la tâche 4 : voir le compte rendu de session (structure de la page,
+  composants réutilisables, pièges).
