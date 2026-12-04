@@ -26,12 +26,14 @@ export function lireFacturesHistorique() {
 /**
  * Lectures de l'historique complet (factures + reçus comptant / factures
  * directes 30j). Rend { fournisseurs, factures, commandes } (tableaux, vides si
- * la lecture a échoué — comportement de la page, inchangé).
+ * la lecture a échoué) et `erreurs` : { factures, recus } (message ou null) —
+ * la page dit alors que la liste est illisible ou incomplète, au lieu
+ * d'afficher une liste vide comme un résultat.
  */
 export async function chargerHistoriqueRapprochement() {
   // Fournisseurs en mode "30j" (facturés directement : une facture par achat,
   // payée à 30 jours). Leurs saisies valent facture -> à afficher ici.
-  const { data: fournData } = await supabase.from("fournisseurs").select("id, mode_paiement");
+  const { data: fournData, error: eFourn } = await supabase.from("fournisseurs").select("id, mode_paiement");
   const ids30j = idsFournisseurs30j(fournData);
 
   // Commandes à afficher comme documents de dépense : payées comptant, OU
@@ -52,5 +54,10 @@ export async function chargerHistoriqueRapprochement() {
   // BL d'avant octobre 2026 clos le 30/11/2026 (facture traitée hors appli,
   // note datée posée par la reprise) : ce ne sont pas des achats comptant.
   const commandes = (cRes.data || []).filter(c => !/facture traitée hors appli/i.test(c.notes || ""));
-  return { fournisseurs: fournData || [], factures: fRes.data || [], commandes };
+  // Fournisseurs illisibles : les factures directes 30j manquent dans les reçus.
+  const erreurs = {
+    factures: fRes.error ? (fRes.error.message || String(fRes.error)) : null,
+    recus: cRes.error ? (cRes.error.message || String(cRes.error)) : eFourn ? `fournisseurs 30j illisibles (${eFourn.message || eFourn})` : null,
+  };
+  return { fournisseurs: fournData || [], factures: fRes.data || [], commandes, erreurs };
 }

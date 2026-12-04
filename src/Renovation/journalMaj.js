@@ -33,6 +33,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-04",
     type: "amelioration",
+    titre: "Rapprochement factures : nouvelle présentation",
+    pages: [{ id: "rapprochement", label: "Rapprochement factures" }],
+    quoi: "La page « Rapprochement factures » prend la même présentation que « Scanner un document » et la Banque : un bandeau avec, en un coup d'œil, les factures à rapprocher (et la date de la plus ancienne), les factures archivées sans rapprochement, les documents du mois et les frais généraux à valider, puis le bouton « Nouvelle facture ». Les listes occupent toute la largeur sur ordinateur et deviennent des cartes compactes sur téléphone. Rien ne change dans les règles de rapprochement, les montants ni ce qui est enregistré.",
+    comment: "Touchez une case du bandeau pour filtrer la liste (un second appui retire le filtre) ; « Frais généraux à valider » ouvre l'onglet Frais généraux sur les factures et tickets encore « Enregistrée ». Les trois onglets (Factures de chantier, Frais généraux, Tickets de caisse) sont des pastilles en haut de la liste. Sur ordinateur, chaque onglet est un tableau : fournisseur et n°, date, montant, paiement bancaire et état, regroupés par mois avec leur total. Dans « Factures de chantier », des pastilles filtrent par état (À rapprocher, Rapprochées, Archivées, Reçus et factures 30j, Ce mois-ci) et la recherche trouve un fournisseur ou un n°. Si la liste n'a pas pu être lue, la page le dit et propose « Réessayer » au lieu d'afficher une liste vide. Un bouton « Scanner un document » renvoie vers la page de scan des BL et tickets, pour les personnes qui y ont accès. Les fiches et l'écran de rapprochement gardent les mêmes étapes, avec un aspect harmonisé.",
+  },
+  {
+    date: "2026-12-04",
+    type: "amelioration",
     titre: "Scanner un document : nouvelle présentation",
     pages: [{ id: "capture-cmd", label: "Scanner un document" }],
     quoi: "La page « Scanner un document » est plus claire, sur ordinateur comme sur téléphone : un bandeau comme celui du Tableau de bord et de la Banque, le gros bouton « Scanner un document », et en un coup d'œil les documents à compléter, ceux sans numéro et ceux saisis ce mois-ci. L'historique montre pour chaque document son type (BL, ticket, bon de commande, accusé de réception…), le fournisseur, le n°, la date, le chantier, le montant et l'état. Les administrateurs y voient aussi les factures et les tickets / factures de frais généraux, en consultation.",

@@ -19,10 +19,18 @@ import { LIBELLES_TYPE_DOCUMENT } from "./documentAchatScanne.js";
 import { estFactureUnitaire, libelleFactureUnitaire } from "./factureUnitaire.js";
 import { resteALivrer, ajouterReliquats, libelleBon, numeroBon, texteReste, TYPES_BON_COMMANDE } from "./bonsCommandeConsommes.js";
 import { Icon } from "../ui";
+import { MobileHero, MobileTabs, CARD_SHADOW } from "../mobileUI";
+import { useIsMobile } from "../hooks";
+import { STATUT_FG } from "./facturesFraisGeneraux.js";
+import {
+  FILTRES_RAPPROCHEMENT, LIBELLES_FILTRES_RAPPROCHEMENT, compterAccueilRapprochement,
+  filtrerHistoriqueRapprochement, regrouperParMoisRapprochement,
+} from "./accueilRapprochement.js";
 import { chargerChantiers } from "./chantiersDonnees";
 import {
   Receipt, Image as ImageIcon, Camera, Loader2, Check, X, AlertTriangle,
   ChevronLeft, ChevronDown, FileText, Plus, Link2, CheckCircle2, Search,
+  RefreshCw, Inbox, Building2, ShoppingCart, Archive, CalendarDays, Undo2,
 } from "lucide-react";
 
 // Tolérance d'écart (TOLERANCE_ECART), n° de TVA de Profero (TVA_PROFERO),
@@ -81,6 +89,9 @@ function HistoDetail({ item, chantiersMap, T, acc, onClose, onValidated }) {
   const champ = { width: "100%", boxSizing: "border-box", padding: "9px 10px", borderRadius: RADIUS.sm, border: `1px solid ${T.border}`, background: T.surface || T.bg, color: T.text, fontFamily: "inherit", fontSize: FONT.sm.size, outline: "none" };
   const boutonPrincipal = { padding: "9px 14px", borderRadius: RADIUS.md, border: "none", background: acc.accent, color: acc.onAccent || "#111", fontFamily: "inherit", fontWeight: 800, fontSize: FONT.sm.size };
   const boutonSecondaire = { padding: "9px 14px", borderRadius: RADIUS.md, border: `1px solid ${T.border}`, background: "transparent", color: T.text, fontFamily: "inherit", fontWeight: 700, fontSize: FONT.sm.size, cursor: "pointer" };
+  const blocCarte = { marginTop: 14, padding: 14, border: `1px solid ${T.border}`, borderRadius: 14, background: T.bg, boxShadow: CARD_SHADOW };
+  // Statut d'une ligne facture ↔ BL, en mots (les valeurs enregistrées ne changent pas).
+  const LIBELLE_STATUT_BL = { rapproche: "Rapproché", ecart: "Écart", manquant: "Manquant" };
   const c = item.row;
   const [blLignes, setBlLignes] = useState([]);
   const [fraisLignes, setFraisLignes] = useState([]);
@@ -285,13 +296,13 @@ function HistoDetail({ item, chantiersMap, T, acc, onClose, onValidated }) {
               <div style={{ fontSize: FONT.lg.size, fontWeight: 800, color: T.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{c.fournisseur_nom || (isFacture ? "Facture" : "Reçu")}</div>
               <div style={{ fontSize: FONT.sm.size, color: T.textSub, marginTop: 2 }}>{isFacture ? "Facture fournisseur" : item.mode === "facture30j" ? "Facture (paiement à 30 jours)" : "Reçu / ticket payé comptant"}</div>
             </div>
-            <button onClick={onClose} aria-label="Fermer" style={{ background: T.bg, border: `1px solid ${T.border}`, borderRadius: RADIUS.md, width: 34, height: 34, display: "flex", alignItems: "center", justifyContent: "center", color: T.text, cursor: "pointer", flexShrink: 0 }}>
+            <button onClick={onClose} aria-label="Fermer" style={{ background: T.bg, border: `1px solid ${T.border}`, borderRadius: 10, width: 44, height: 44, display: "flex", alignItems: "center", justifyContent: "center", color: T.text, cursor: "pointer", flexShrink: 0 }}>
               <Icon as={X} size={18} />
             </button>
           </div>
 
           <div style={{ flex: 1, overflowY: "auto", padding: 18 }}>
-            {signedPages.length > 0 && <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>{signedPages.map((p, i) => <a key={p.path} href={p.url} target="_blank" rel="noreferrer" style={{ color: acc.accent }}>Ouvrir page {i + 1}</a>)}</div>}
+            {signedPages.length > 0 && <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>{signedPages.map((p, i) => <a key={p.path} href={p.url} target="_blank" rel="noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: 6, minHeight: 36, padding: "0 12px", borderRadius: RADIUS.pill, border: `1px solid ${acc.border || T.border}`, background: acc.bg10 || "transparent", color: acc.accent, fontWeight: 700, fontSize: FONT.sm.size, textDecoration: "none" }}><Icon as={FileText} size={14} /> Ouvrir page {i + 1}</a>)}</div>}
             {(signedFile || c.photo_url) && !String(signedPages[0]?.path || "").toLowerCase().endsWith(".pdf") && (
               <a href={signedFile || c.photo_url} target="_blank" rel="noreferrer">
                 <img src={signedFile || photoTransform(c.photo_url, { width: 560, quality: 70 })} alt="" style={{ width: "100%", borderRadius: RADIUS.md, marginBottom: SPACING.md, border: `1px solid ${T.border}` }} />
@@ -305,24 +316,26 @@ function HistoDetail({ item, chantiersMap, T, acc, onClose, onValidated }) {
                 {info("Montant HT", `${fmtEur(c.montant_ht)} €`)}
                 {info("Statut", c.statut === "rapprochee" ? "Rapprochée" : c.statut === "archivee" ? "Archivée" : "À rapprocher")}
                 {c.type_document !== "avoir" && c.statut === "a_rapprocher" && <div style={{ marginTop: 12 }}><button disabled={validating} onClick={valider} style={{ ...boutonPrincipal, padding: "11px 16px", cursor: "pointer" }}>{validating ? "Vérification…" : "Valider les correspondances conformes"}</button>{validationError && <div style={{ color: SEMANTIC.danger.color, fontSize: FONT.xs.size, marginTop: 6, fontWeight: 600 }}>{validationError}</div>}<div style={{ fontSize: FONT.xs.size, color: T.textSub, marginTop: 6 }}>Validation uniquement si tous les BL et le total HT sont conformes. Les écarts restent en attente.</div></div>}
-                {c.type_document === "avoir" && <div style={{marginTop:14,padding:12,border:`1px solid ${T.border}`,borderRadius:8}}>
-                  <strong>Avoir fournisseur — ventilation manuelle</strong>
-                  <p style={{fontSize:12,color:T.textSub}}>Les avoirs clôturés réduisent les coûts réels. Montants négatifs en HT ; chaque chantier est choisi explicitement.</p>
-                  {avoirImputations.map(a=><div key={a.id} style={{fontSize:12,marginBottom:4}}>{nomCh(a.chantier_id)} : {fmtEur(a.montant_ht)} € HT — {a.justification}</div>)}
+                {c.type_document === "avoir" && <div style={blocCarte}>
+                  <div style={{ fontSize: FONT.md.size, fontWeight: 800, color: T.text }}>Avoir fournisseur — ventilation manuelle</div>
+                  <p style={{fontSize:FONT.xs.size,color:T.textSub,margin:"4px 0 8px"}}>Les avoirs clôturés réduisent les coûts réels. Montants négatifs en HT ; chaque chantier est choisi explicitement.</p>
+                  {avoirImputations.map(a=><div key={a.id} style={{fontSize:FONT.sm.size,padding:"5px 0",borderBottom:`1px solid ${T.border}`,color:T.text}}>{nomCh(a.chantier_id)} : <strong>{fmtEur(a.montant_ht)} € HT</strong> <span style={{color:T.textSub}}>— {a.justification}</span></div>)}
                   {c.statut !== "rapprochee" && <>
-                    <select value={avoirChantier} onChange={e=>setAvoirChantier(e.target.value)} style={{width:"100%",boxSizing:"border-box",marginTop:8,padding:8}}><option value="">Choisir un chantier…</option>{Object.entries(chantiersMap).map(([id,ch])=><option key={id} value={id}>{ch.nom || id}</option>)}</select>
-                    <input type="number" step="0.01" max="-0.01" placeholder="Montant négatif HT (ex. -25.00)" value={avoirMontant} onChange={e=>setAvoirMontant(e.target.value)} style={{width:"100%",boxSizing:"border-box",marginTop:8,padding:8}} />
-                    <textarea placeholder="Justification (12 caractères minimum)" value={avoirMotif} onChange={e=>setAvoirMotif(e.target.value)} style={{width:"100%",boxSizing:"border-box",marginTop:8,padding:8}} />
-                    <button disabled={validating||!avoirChantier||!(Number(avoirMontant)<0)||avoirMotif.trim().length<12} onClick={imputerAvoir}>Affecter cet avoir</button>
-                    <button disabled={validating} onClick={cloturerAvoir} style={{marginLeft:8}}>Clôturer l'avoir ventilé</button>
+                    <select value={avoirChantier} onChange={e=>setAvoirChantier(e.target.value)} style={{...champ,marginTop:8}}><option value="">Choisir un chantier…</option>{Object.entries(chantiersMap).map(([id,ch])=><option key={id} value={id}>{ch.nom || id}</option>)}</select>
+                    <input type="number" step="0.01" max="-0.01" placeholder="Montant négatif HT (ex. -25.00)" value={avoirMontant} onChange={e=>setAvoirMontant(e.target.value)} style={{...champ,marginTop:8}} />
+                    <textarea placeholder="Justification (12 caractères minimum)" value={avoirMotif} onChange={e=>setAvoirMotif(e.target.value)} rows={2} style={{...champ,marginTop:8,resize:"vertical"}} />
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 10 }}>
+                      <button disabled={validating||!avoirChantier||!(Number(avoirMontant)<0)||avoirMotif.trim().length<12} onClick={imputerAvoir} style={{...boutonPrincipal, minHeight: 44, cursor: "pointer", opacity: validating||!avoirChantier||!(Number(avoirMontant)<0)||avoirMotif.trim().length<12 ? 0.5 : 1}}>Affecter cet avoir</button>
+                      <button disabled={validating} onClick={cloturerAvoir} style={{...boutonSecondaire, minHeight: 44}}>Clôturer l'avoir ventilé</button>
+                    </div>
                   </>}
-                  {validationError && <p style={{color:SEMANTIC.danger.color}}>{validationError}</p>}
+                  {validationError && <p style={{color:SEMANTIC.danger.color,fontSize:FONT.sm.size,fontWeight:600}}>{validationError}</p>}
                 </div>}
-                {c.type_document !== "avoir" && c.statut === "rapprochee" && <div style={{marginTop:12,padding:10,border:`1px solid ${T.border}`,borderRadius:8}}>
-                  <button disabled={validating} onClick={diagnostiquer}>Vérifier le rattrapage historique</button>
-                  {diagnostic && <p style={{fontSize:12}}>{diagnostic.eligible ? `Éligible : ${diagnostic.ecarts} écarts, ${diagnostic.frais} frais à comptabiliser.` : `Rattrapage non nécessaire ou bloqué : ${diagnostic.motif}`}</p>}
-                  {diagnostic?.eligible && <button disabled={validating} onClick={rattraper}>Confirmer le rattrapage des coûts</button>}
-                  {validationError && <p style={{color:SEMANTIC.danger.color}}>{validationError}</p>}
+                {c.type_document !== "avoir" && c.statut === "rapprochee" && <div style={blocCarte}>
+                  <button disabled={validating} onClick={diagnostiquer} style={{...boutonSecondaire, minHeight: 44}}>Vérifier le rattrapage historique</button>
+                  {diagnostic && <p style={{fontSize:FONT.sm.size,color:T.text}}>{diagnostic.eligible ? `Éligible : ${diagnostic.ecarts} écarts, ${diagnostic.frais} frais à comptabiliser.` : `Rattrapage non nécessaire ou bloqué : ${diagnostic.motif}`}</p>}
+                  {diagnostic?.eligible && <button disabled={validating} onClick={rattraper} style={{...boutonPrincipal, minHeight: 44, cursor: "pointer"}}>Confirmer le rattrapage des coûts</button>}
+                  {validationError && <p style={{color:SEMANTIC.danger.color,fontSize:FONT.sm.size,fontWeight:600}}>{validationError}</p>}
                 </div>}
                 {fraisLignes.length > 0 && <div style={{ marginTop: 18 }}>
                   <div style={titreSection}>Frais de facture ({fraisLignes.length})</div>
@@ -386,7 +399,7 @@ function HistoDetail({ item, chantiersMap, T, acc, onClose, onValidated }) {
                     );
                   })}
                 </div>}
-                <div style={{ fontSize: FONT.xs.size, fontWeight: 800, textTransform: "uppercase", letterSpacing: 0.6, color: T.textSub, margin: "14px 0 6px" }}>
+                <div style={{ ...titreSection, margin: "18px 0 6px" }}>
                   BL rapprochés ({blLignes.length})
                 </div>
                 {blLignes.length === 0 ? (
@@ -397,7 +410,7 @@ function HistoDetail({ item, chantiersMap, T, acc, onClose, onValidated }) {
                     <div key={i} style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 10, padding: "7px 0", borderBottom: `1px solid ${T.border}` }}>
                       <span style={{ fontSize: FONT.sm.size, color: T.text }}>BL n° {b.bl_numero || "?"}</span>
                       <span style={{ fontSize: FONT.sm.size, color: T.textSub }}>{b.montant_ht != null ? `${fmtEur(b.montant_ht)} €` : "—"}</span>
-                      <span style={{ fontSize: 10, fontWeight: 800, color: sem.color }}>{b.statut}</span>
+                      <span title={b.statut || ""} style={{ fontSize: FONT.xs.size, fontWeight: 800, color: sem.color, background: sem.bg, border: `1px solid ${sem.border}`, borderRadius: RADIUS.pill, padding: "3px 9px", whiteSpace: "nowrap" }}>{LIBELLE_STATUT_BL[b.statut] || `Statut inconnu (${b.statut ?? "vide"})`}</span>
                       {b.resolution === "conteste" && <span style={{ fontSize: 11, color: SEMANTIC.warning.color }}>Litige ouvert</span>}
                       {b.resolution === "accepte" && <span style={{ fontSize: 11, color: SEMANTIC.success.color }}>Écart accepté</span>}
                       {c.statut === "a_rapprocher" && !b.commande_id && rattache?.ligneId !== b.id && (
@@ -471,8 +484,9 @@ function HistoDetail({ item, chantiersMap, T, acc, onClose, onValidated }) {
 // Onglet « Tickets de caisse » (projet banque-et-factures, tâche 7).
 const ONGLET_TICKETS = "tickets";
 
-export default function RapprochementFactures({ T, branch = "renovation", profil = null, chantiers = [] }) {
+export default function RapprochementFactures({ T, branch = "renovation", profil = null, chantiers = [], onOuvrirPage = null, pageAutorisee = null }) {
   const acc = getBranchAccent(branch);
+  const isMobile = useIsMobile();
   const [step, setStep] = useState("home"); // home | capture | analyzing | review
   // Paiement bancaire de chaque pièce (tâche 8 banque-et-factures) : « payée le … (compte) » / « non liée ».
   const paiements = usePaiementsBanque();
@@ -482,6 +496,10 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
   const [avoirFormSaving, setAvoirFormSaving] = useState(false);
   const [historique, setHistorique] = useState([]); // factures + reçus/tickets comptant
   const [loadingHist, setLoadingHist] = useState(true);
+  // Lecture de l'historique ratée ou partielle : { factures, recus, autre } (message ou null).
+  const [erreurHist, setErreurHist] = useState({ factures: null, recus: null, autre: null });
+  const [filtreRapide, setFiltreRapide] = useState(FILTRES_RAPPROCHEMENT.TOUS); // onglet Factures de chantier
+  const [filtreStatutFg, setFiltreStatutFg] = useState(""); // onglet Frais généraux (bandeau « à valider »)
   const [detail, setDetail] = useState(null);        // { kind, row } affiché dans la modale
   const [recherche, setRecherche] = useState("");
   const [chantiersMap, setChantiersMap] = useState({}); // id -> { nom, couleur }
@@ -550,8 +568,13 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
     // Lectures (rapprochementDonnees.js) et construction de la liste
     // (historiqueRapprochementV1.mjs), partagées avec le bloc du jour
     // « Administratif fournisseurs » du tableau de bord.
-    const lectures = await chargerHistoriqueRapprochement();
-    setHistorique(construireHistoriqueRapprochement(lectures));
+    try {
+      const lectures = await chargerHistoriqueRapprochement();
+      setHistorique(construireHistoriqueRapprochement(lectures));
+      setErreurHist({ factures: lectures.erreurs?.factures || null, recus: lectures.erreurs?.recus || null, autre: null });
+    } catch (e) {
+      setErreurHist({ factures: null, recus: null, autre: e?.message || String(e) });
+    }
     setLoadingHist(false);
   }, []);
 
@@ -1003,9 +1026,10 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
     textTransform: "uppercase", color: T.textSub, marginBottom: 6,
   };
   const card = {
-    background: T.surface, border: `1px solid ${T.border}`, borderRadius: RADIUS.lg,
-    padding: SPACING.lg, marginBottom: SPACING.md,
+    background: T.surface, border: `1px solid ${T.border}`, borderRadius: 14,
+    padding: SPACING.lg, marginBottom: SPACING.md, boxShadow: CARD_SHADOW,
   };
+  const titreCarte = { display: "block", fontSize: FONT.md.size, fontWeight: 800, color: T.text, marginBottom: 6 };
   const btnPrimary = (disabled) => ({
     width: "100%", padding: "14px", border: "none", borderRadius: RADIUS.md,
     background: disabled ? T.border : acc.accent, color: disabled ? T.textSub : acc.onAccent,
@@ -1047,121 +1071,391 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
   };
 
   // ════════════ ACCUEIL ════════════
+  // Présentation (demande de François du 04/12/2026, sur le modèle de
+  // « Scanner un document » et de la Banque) : bandeau MobileHero avec les
+  // chiffres utiles (un clic = le filtre du même nom) et le bouton « Nouvelle
+  // facture » ; onglets en pastilles ; historique en tableau sur ordinateur,
+  // en cartes compactes sur téléphone. Filtres, recherche, regroupement par
+  // mois et chiffres : accueilRapprochement.mjs (module pur). Données, statuts,
+  // fiches et enregistrements : inchangés.
   if (step === "home") {
-    const q = recherche.trim().toLowerCase();
-    const qn = q.replace(/\s+/g, "");
-    const histFiltre = historique.filter(it => {
-      if (!q) return true;
-      return (it.fournisseur || "").toLowerCase().includes(q)
-        || (it.numero || "").toLowerCase().includes(q)
-        || (it.numero || "").toLowerCase().replace(/\s+/g, "").includes(qn);
-    });
-    const groupesMap = new Map();
-    for (const it of histFiltre) {
-      const mois = (it.dateISO || "").slice(0, 7) || "____";
-      if (!groupesMap.has(mois)) groupesMap.set(mois, { mois, items: [], total: 0 });
-      const g = groupesMap.get(mois);
-      g.items.push(it);
-      g.total += Number(it.montant) || 0;
-    }
-    const groupesMois = [...groupesMap.values()].sort((a, b) => b.mois.localeCompare(a.mois));
+    const maintenant = new Date();
+    const moisCourant = `${maintenant.getFullYear()}-${String(maintenant.getMonth() + 1).padStart(2, "0")}`;
+    const libelleMoisCourant = maintenant.toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+    const compte = compterAccueilRapprochement({ historique, facturesFg, mois: moisCourant });
+    const histFiltre = filtrerHistoriqueRapprochement(historique, { filtre: filtreRapide, texte: recherche, mois: moisCourant });
+    const groupesMois = regrouperParMoisRapprochement(histFiltre);
+    const q = recherche.trim();
+    const filtresActifs = filtreRapide !== FILTRES_RAPPROCHEMENT.TOUS || !!q;
+    const effacerFiltres = () => { setFiltreRapide(FILTRES_RAPPROCHEMENT.TOUS); setRecherche(""); };
+    // Lecture ratée : signalée (tuiles « — », carte d'erreur), jamais une liste vide.
+    const erreurFactures = erreurHist.factures || erreurHist.autre;
+    const erreurListe = erreurHist.factures || erreurHist.recus || erreurHist.autre;
+    const lectureOk = !loadingHist && !erreurListe;
     // Statut affiché : historiqueRapprochementV1.mjs (même filtre « À rapprocher » que le bloc du jour).
     const badgeInfo = (it) => {
       const { label, ton } = statutHistorique(it);
       return { label, sem: SEMANTIC[ton] };
     };
+    const ouvrir = (it) => setDetail({ kind: it.kind, row: it.raw, mode: it.statut });
+    const dateCourte = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : null);
+
+    // ── Bandeau ──
+    const valeurTuile = (n, erreur, chargement = loadingHist) => (chargement ? "…" : erreur ? "—" : String(n));
+    const tuile = ({ cle, icon, couleur, label, valeur, sous, actif, onClick }) => (
+      <button key={cle} type="button" aria-pressed={actif} data-rappro-tuile={cle} onClick={onClick} className="rappro-tuile"
+        style={{
+          display: "flex", flexDirection: "column", gap: 4, minWidth: 0, textAlign: "left", fontFamily: "inherit",
+          background: actif ? "rgba(255,255,255,0.16)" : "rgba(255,255,255,0.07)",
+          border: `1px solid ${actif ? couleur : "rgba(255,255,255,0.12)"}`, borderRadius: 13, padding: "10px 12px",
+          minHeight: 44, cursor: "pointer", boxShadow: actif ? `0 0 0 1px ${couleur}` : "none",
+        }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
+          <Icon as={icon} size={14} style={{ color: couleur, flexShrink: 0 }} />
+          <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: 0.5, textTransform: "uppercase", color: "rgba(255,255,255,0.65)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{label}</span>
+        </div>
+        <div style={{ fontSize: 22, fontWeight: 800, color: "#fff", letterSpacing: -0.4, lineHeight: 1.1 }}>{valeur}</div>
+        {sous && <div style={{ fontSize: 11.5, color: "rgba(255,255,255,0.6)", lineHeight: 1.3 }}>{sous}</div>}
+      </button>
+    );
+    const surChantier = ongletAccueil === NATURE_CHANTIER;
+    const basculerFiltre = (f) => {
+      const actif = surChantier && filtreRapide === f;
+      setOngletAccueil(NATURE_CHANTIER);
+      setFiltreRapide(actif ? FILTRES_RAPPROCHEMENT.TOUS : f);
+    };
+    const fgActif = ongletAccueil === NATURE_FRAIS_GENERAUX && filtreStatutFg === STATUT_FG.enregistree;
+    const tuiles = [
+      tuile({ cle: "a_rapprocher", icon: Receipt, couleur: "#fbbf24", label: "Factures à rapprocher",
+        valeur: valeurTuile(compte.aRapprocher, erreurFactures),
+        sous: erreurFactures ? "lecture impossible" : compte.plusAncienneARapprocher ? `la plus ancienne du ${dateCourte(compte.plusAncienneARapprocher)}` : "aucune en attente",
+        actif: surChantier && filtreRapide === FILTRES_RAPPROCHEMENT.A_RAPPROCHER, onClick: () => basculerFiltre(FILTRES_RAPPROCHEMENT.A_RAPPROCHER) }),
+      tuile({ cle: "archivees", icon: Archive, couleur: "#8ab0ff", label: "Archivées",
+        valeur: valeurTuile(compte.archivees, erreurFactures),
+        sous: erreurFactures ? "lecture impossible" : "sans rapprochement des BL",
+        actif: surChantier && filtreRapide === FILTRES_RAPPROCHEMENT.ARCHIVEES, onClick: () => basculerFiltre(FILTRES_RAPPROCHEMENT.ARCHIVEES) }),
+      tuile({ cle: "ce_mois", icon: CalendarDays, couleur: "#4ade80", label: "Documents du mois",
+        valeur: valeurTuile(compte.ceMois, erreurListe),
+        sous: erreurListe ? "lecture impossible" : `factures et reçus · ${libelleMoisCourant}`,
+        actif: surChantier && filtreRapide === FILTRES_RAPPROCHEMENT.CE_MOIS, onClick: () => basculerFiltre(FILTRES_RAPPROCHEMENT.CE_MOIS) }),
+      tuile({ cle: "fg_a_valider", icon: Building2, couleur: "#c4b5fd", label: "Frais généraux à valider",
+        valeur: valeurTuile(compte.fgAValider, fgErreur, fgChargement),
+        sous: fgErreur ? "lecture impossible" : "factures et tickets « Enregistrée »",
+        actif: fgActif, onClick: () => {
+          if (fgActif) { setFiltreStatutFg(""); return; }
+          setOngletAccueil(NATURE_FRAIS_GENERAUX); setFiltreStatutFg(STATUT_FG.enregistree);
+        } }),
+    ];
+    const boutonNouvelle = (
+      <button onClick={() => nouvelleFacture(ongletAccueil === NATURE_FRAIS_GENERAUX ? NATURE_FRAIS_GENERAUX : NATURE_CHANTIER)} data-rappro-bouton-principal style={{
+        display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8,
+        padding: "12px 20px", minHeight: 48, borderRadius: 13, border: "none", flexShrink: 0,
+        background: acc.accent, color: acc.onAccent, fontFamily: "inherit", fontSize: 15, fontWeight: 800,
+        cursor: "pointer", boxShadow: `0 6px 18px ${acc.accent}55`, whiteSpace: "nowrap",
+        width: isMobile ? "100%" : undefined,
+      }}>
+        <Icon as={Receipt} size={19} strokeWidth={2.2} /> Nouvelle facture
+      </button>
+    );
+    // Renvoi vers « Scanner un document » (BL, tickets) : seulement si la page est autorisée pour ce rôle.
+    const peutScanner = !!onOuvrirPage && (!pageAutorisee || pageAutorisee("capture-cmd"));
+    const boutonScanner = peutScanner && (
+      <button onClick={() => onOuvrirPage("capture-cmd")} data-rappro-renvoi-scanner style={{
+        display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8,
+        padding: "0 16px", minHeight: 48, borderRadius: 13, flexShrink: 0,
+        background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.22)", color: "#fff",
+        fontFamily: "inherit", fontSize: 14, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap",
+        width: isMobile ? "100%" : undefined,
+      }}>
+        <Icon as={Camera} size={17} /> Scanner un document
+      </button>
+    );
+    const hero = (
+      <div style={{ marginBottom: 16 }}>
+        <MobileHero accent={acc.accent}
+          eyebrow={<span style={{ textTransform: "none" }}>Factures fournisseurs et leurs BL, frais généraux, tickets de caisse</span>}
+          title="Rapprochement factures"
+          right={isMobile ? null : <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "flex-end" }}>{boutonScanner}{boutonNouvelle}</div>}>
+          <div className="rappro-tuiles" data-rappro-chiffres style={{ marginTop: 16, display: "grid", gridTemplateColumns: `repeat(${tuiles.length}, minmax(0, 1fr))`, gap: 10 }}>
+            {tuiles}
+          </div>
+          {isMobile && <div style={{ marginTop: 14, display: "flex", flexDirection: "column", gap: 8 }}>{boutonNouvelle}{boutonScanner}</div>}
+        </MobileHero>
+      </div>
+    );
+
+    // ── Onglets (pastilles du kit) ──
+    const onglets = [
+      { id: NATURE_CHANTIER, label: "Factures de chantier", icon: Receipt, count: lectureOk ? compte.total : null },
+      { id: NATURE_FRAIS_GENERAUX, label: "Frais généraux", icon: Building2, count: fgChargement || fgErreur ? null : facturesFg.length },
+      { id: ONGLET_TICKETS, label: "Tickets de caisse", icon: ShoppingCart },
+    ];
+
+    // ── Barre d'outils de l'onglet « Factures de chantier » ──
+    const hauteur = isMobile ? 44 : 40;
+    const boutonOutil = { display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, minHeight: hauteur, padding: "0 14px", borderRadius: 12, border: `1px solid ${T.border}`, background: T.surface, color: T.text, fontFamily: "inherit", fontSize: 13.5, fontWeight: 700, cursor: "pointer", boxShadow: CARD_SHADOW, whiteSpace: "nowrap" };
+    const champRecherche = (
+      <div style={{ position: "relative", flex: 1, minWidth: isMobile ? 0 : 260 }}>
+        <Icon as={Search} size={16} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: T.textSub, pointerEvents: "none" }} />
+        <input value={recherche} onChange={e => setRecherche(e.target.value)} placeholder="Rechercher (fournisseur, n°…)"
+          style={{ ...inputStyle, height: hauteur, padding: "0 12px", paddingLeft: 36, paddingRight: recherche ? 40 : 12, fontSize: isMobile ? 16 : 14, borderRadius: 12, background: T.surface, boxShadow: CARD_SHADOW }} />
+        {recherche && (
+          <button onClick={() => setRecherche("")} aria-label="Effacer la recherche" style={{ position: "absolute", right: 2, top: "50%", transform: "translateY(-50%)", width: 40, height: 40, background: "transparent", border: "none", color: T.textSub, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <Icon as={X} size={16} />
+          </button>
+        )}
+      </div>
+    );
+    const boutonAvoir = (
+      <button onClick={() => setAvoirFormVisible(v => !v)} aria-expanded={avoirFormVisible} style={{ ...boutonOutil, width: isMobile ? "100%" : undefined }}>
+        <Icon as={avoirFormVisible ? X : Undo2} size={15} /> {avoirFormVisible ? "Fermer" : "Créer un avoir fournisseur"}
+      </button>
+    );
+    const NB_FILTRE = {
+      [FILTRES_RAPPROCHEMENT.TOUS]: compte.total, [FILTRES_RAPPROCHEMENT.A_RAPPROCHER]: compte.aRapprocher,
+      [FILTRES_RAPPROCHEMENT.RAPPROCHEES]: compte.rapprochees, [FILTRES_RAPPROCHEMENT.ARCHIVEES]: compte.archivees,
+      [FILTRES_RAPPROCHEMENT.RECUS]: compte.recus, [FILTRES_RAPPROCHEMENT.CE_MOIS]: compte.ceMois,
+    };
+    const pastilleFiltre = (f) => {
+      const sel = filtreRapide === f;
+      return (
+        <button key={f} onClick={() => setFiltreRapide(f)} aria-pressed={sel} data-rappro-filtre={f} style={{
+          flex: "0 0 auto", display: "inline-flex", alignItems: "center", gap: 6, minHeight: hauteur,
+          padding: "0 14px", borderRadius: 12, cursor: "pointer", fontFamily: "inherit", fontSize: 13, fontWeight: 700, whiteSpace: "nowrap",
+          background: sel ? `linear-gradient(135deg, ${acc.accent}, ${acc.accent}cc)` : T.surface,
+          color: sel ? acc.onAccent : T.textSub, border: `1px solid ${sel ? "transparent" : T.border}`,
+          boxShadow: sel ? `0 5px 14px ${acc.accent}55` : CARD_SHADOW,
+        }}>{LIBELLES_FILTRES_RAPPROCHEMENT[f]}<span style={{ fontSize: 11, fontWeight: 800, opacity: 0.85 }}>· {lectureOk ? NB_FILTRE[f] : "…"}</span></button>
+      );
+    };
+    const filtresRapides = (
+      <div style={{ display: "flex", gap: 6, flexWrap: isMobile ? "nowrap" : "wrap", overflowX: isMobile ? "auto" : "visible", WebkitOverflowScrolling: "touch", paddingBottom: 2 }}>
+        {Object.values(FILTRES_RAPPROCHEMENT).map(pastilleFiltre)}
+        {filtresActifs && (
+          <button onClick={effacerFiltres} style={{ flex: "0 0 auto", minHeight: hauteur, padding: "0 12px", borderRadius: 12, border: "none", background: "transparent", color: SEMANTIC.info.color, fontFamily: "inherit", fontSize: 13, fontWeight: 700, cursor: "pointer", textDecoration: "underline", whiteSpace: "nowrap" }}>
+            Effacer les filtres
+          </button>
+        )}
+      </div>
+    );
+    const barreOutils = (
+      <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: SPACING.md }}>
+        <div style={{ display: "flex", gap: 10, alignItems: "center", flexDirection: isMobile ? "column" : "row" }}>
+          {isMobile ? <div style={{ width: "100%" }}>{champRecherche}</div> : champRecherche}
+          {boutonAvoir}
+        </div>
+        {filtresRapides}
+      </div>
+    );
+
+    // ── Formulaire « Nouvel avoir fournisseur » (mêmes champs, même enregistrement) ──
+    const formulaireAvoir = avoirFormVisible && (
+      <div style={{ ...card, borderRadius: 16, boxShadow: CARD_SHADOW, borderLeft: `3px solid ${acc.accent}`, marginBottom: SPACING.md }}>
+        <div style={{ fontSize: FONT.md.size, fontWeight: 800, color: T.text }}>Nouvel avoir fournisseur</div>
+        <p style={{ fontSize: FONT.sm.size, color: T.textSub, margin: "4px 0 12px" }}>Saisir le montant HT en négatif. Aucun coût chantier ne change avant ventilation et clôture de l'avoir.</p>
+        <div className="responsive-grid-2" style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr", gap: 10 }}>
+          <div>
+            <label style={labelStyle}>Fournisseur</label>
+            <select value={avoirForm.fournisseur_id} onChange={e=>setAvoirForm(f=>({...f,fournisseur_id:e.target.value,origine:""}))} style={inputStyle}>
+              <option value="">Choisir le fournisseur</option>
+              {fournisseurs.map(f=><option key={f.id} value={f.id}>{f.nom}</option>)}
+            </select>
+          </div>
+          <div><label style={labelStyle}>Numéro de l'avoir</label><input style={inputStyle} placeholder="Numéro de l'avoir" value={avoirForm.numero} onChange={e=>setAvoirForm(f=>({...f,numero:e.target.value}))}/></div>
+          <div><label style={labelStyle}>Date</label><input type="date" style={inputStyle} value={avoirForm.date} onChange={e=>setAvoirForm(f=>({...f,date:e.target.value}))}/></div>
+          <div><label style={labelStyle}>Montant HT (négatif)</label><input type="number" step="0.01" max="-0.01" style={inputStyle} placeholder="Montant HT négatif" value={avoirForm.montant} onChange={e=>setAvoirForm(f=>({...f,montant:e.target.value}))}/></div>
+        </div>
+        <label style={{ ...labelStyle, marginTop: 10 }}>Facture d'origine</label>
+        <select style={inputStyle} value={avoirForm.origine} onChange={e=>setAvoirForm(f=>({...f,origine:e.target.value}))}>
+          <option value="">Facture d'origine (facultative)</option>
+          {historique.filter(it=>it.kind==="facture"&&it.raw?.fournisseur_id===avoirForm.fournisseur_id&&it.raw?.type_document!=="avoir").map(it=><option key={it.raw.id} value={it.raw.id}>{it.raw.numero} — {it.raw.date_facture}</option>)}
+        </select>
+        <button disabled={avoirFormSaving||!avoirForm.fournisseur_id||!avoirForm.numero.trim()||!avoirForm.date||!(Number(avoirForm.montant)<0)} onClick={creerAvoir}
+          style={{...btnPrimary(avoirFormSaving||!avoirForm.fournisseur_id||!avoirForm.numero.trim()||!avoirForm.date||!(Number(avoirForm.montant)<0)), marginTop: 12}}>
+          {avoirFormSaving ? <Icon as={Loader2} size={18} className="spin" /> : <Icon as={Check} size={18} strokeWidth={2.5} />} Enregistrer l'avoir
+        </button>
+        {avoirFormError&&<p style={{color:SEMANTIC.danger.color, fontSize: FONT.sm.size, fontWeight: 600}}>{avoirFormError}</p>}
+      </div>
+    );
+
+    // ── États : chargement, erreur, vide, aucun résultat (distincts) ──
+    const carteEtat = (contenu, sem, data) => (
+      <div {...data} style={{ ...card, borderRadius: 16, boxShadow: sem ? "none" : CARD_SHADOW, textAlign: "center", padding: "32px 20px", color: T.textSub, ...(sem ? { borderColor: sem.border, borderLeft: `3px solid ${sem.color}`, background: sem.bg, textAlign: "left", padding: "16px 18px" } : {}) }}>{contenu}</div>
+    );
+    const iconeVide = (ic) => (
+      <div style={{ width: 52, height: 52, borderRadius: 16, margin: "0 auto 12px", background: T.card || T.bg, display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <Icon as={ic} size={24} style={{ opacity: 0.55 }} />
+      </div>
+    );
+    const etatListe = loadingHist ? carteEtat(
+      <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}><Icon as={Loader2} size={20} className="spin" /> Chargement des factures et reçus…</span>,
+      null, { "data-rappro-chargement": true }
+    ) : erreurListe && historique.length === 0 ? carteEtat(
+      <div role="alert">
+        <div style={{ fontWeight: 800, color: SEMANTIC.danger.color, marginBottom: 4 }}>Les factures et reçus n'ont pas pu être lus.</div>
+        <div style={{ fontSize: FONT.sm.size, color: T.text, marginBottom: 12 }}>Ce n'est pas une liste vide : la lecture a échoué ({erreurListe}).</div>
+        <button onClick={loadHistorique} style={boutonOutil}><Icon as={RefreshCw} size={15} /> Réessayer</button>
+      </div>, SEMANTIC.danger, { "data-rappro-erreur": true }
+    ) : historique.length === 0 ? carteEtat(
+      <div>
+        {iconeVide(Inbox)}
+        <div style={{ fontSize: FONT.md.size, fontWeight: 700, color: T.textSub }}>Aucune facture ni reçu pour l'instant.</div>
+        <div style={{ fontSize: FONT.sm.size, marginTop: 6 }}>Touchez « Nouvelle facture » pour photographier ou déposer la première.</div>
+      </div>, null, { "data-rappro-vide": true }
+    ) : histFiltre.length === 0 ? carteEtat(
+      <div>
+        {iconeVide(Search)}
+        <div style={{ fontSize: FONT.md.size, fontWeight: 700, color: T.textSub }}>
+          {q ? `Aucun résultat pour « ${q} »` : "Aucun document ne correspond à ce filtre"}{q && filtreRapide !== FILTRES_RAPPROCHEMENT.TOUS ? " avec ce filtre" : ""}.
+        </div>
+        {erreurListe && <div style={{ fontSize: FONT.sm.size, marginTop: 6, color: SEMANTIC.warning.color }}>Attention : la liste est incomplète (lecture en échec), ce résultat peut être faux.</div>}
+        <button onClick={effacerFiltres} style={{ ...boutonOutil, marginTop: 14 }}>Effacer les filtres</button>
+      </div>, null, { "data-rappro-aucun-resultat": true }
+    ) : null;
+
+    // ── Historique : tableau (ordinateur) ou cartes compactes (téléphone) ──
+    const libelleDoc = (it) => (it.kind === "facture" ? "Facture" : it.statut === "facture30j" ? "Facture (30j)" : "Reçu comptant");
+    const pastilleType = (it) => (
+      <span title={libelleDoc(it)} style={{
+        display: "inline-flex", alignItems: "center", gap: 5, fontSize: FONT.xs.size, fontWeight: 700,
+        padding: "3px 8px", borderRadius: RADIUS.pill, background: T.card || T.bg, border: `1px solid ${T.border}`,
+        color: T.textSub, whiteSpace: "nowrap",
+      }}>
+        <Icon as={it.kind === "facture" ? Receipt : FileText} size={12} style={{ color: acc.accent }} />
+        {libelleDoc(it)}
+      </span>
+    );
+    const badge = (it) => {
+      const b = badgeInfo(it);
+      return <span style={{ fontSize: FONT.xs.size, fontWeight: 700, padding: "4px 9px", borderRadius: RADIUS.pill, color: b.sem.color, background: b.sem.bg, border: `1px solid ${b.sem.border}`, whiteSpace: "nowrap", flexShrink: 0 }}>{b.label}</span>;
+    };
+    // Date du document ; à défaut, date de saisie, dite comme telle.
+    const dateTexte = (it) => {
+      const dateDoc = it.kind === "facture" ? it.raw?.date_facture : it.raw?.date_doc;
+      const d = dateCourte(it.dateISO);
+      if (!d) return <span style={{ fontStyle: "italic", color: T.textSub }}>sans date</span>;
+      return dateDoc ? d : <span title="Date du document non renseignée : date de saisie">{d} <span style={{ color: T.textSub, fontSize: FONT.xs.size }}>(saisie)</span></span>;
+    };
+    const montantTexte = (it) => (it.montant != null
+      ? `${fmtEur(it.montant)} € HT`
+      : <span style={{ color: T.textSub, fontWeight: 500, fontStyle: "italic" }}>non renseigné</span>);
+    // Paiement bancaire (tâche 8 banque-et-factures) : factures et tickets seulement.
+    const paiementDe = (it) => ((it.kind === "facture" || it.raw?.doc_type === "ticket")
+      ? <MentionPaiement T={T} paiements={paiements} type={it.kind === "facture" ? "facture" : "commande"} id={it.raw?.id} />
+      : <span title="Le suivi bancaire porte sur les factures et les tickets" style={{ fontSize: FONT.xs.size, color: T.textMuted, fontStyle: "italic" }}>sans objet</span>);
+    const enTeteMois = (g) => (
+      <>
+        <span style={{ textTransform: "capitalize" }}>{moisLabel(g.mois)}</span>
+        <span style={{ color: T.textSub, fontWeight: 600 }}> · {g.items.length} doc · {fmtEur(g.total)} € HT{g.sansMontant ? ` · ${g.sansMontant} sans montant, non compté${g.sansMontant > 1 ? "s" : ""}` : ""}</span>
+      </>
+    );
+    const carteMobile = (it, i) => (
+      <div key={it.key} role="button" tabIndex={0} data-rappro-document data-kind={it.kind}
+        onClick={() => ouvrir(it)} onKeyDown={e => { if (e.key === "Enter") ouvrir(it); }}
+        style={{ display: "flex", flexDirection: "column", gap: 4, padding: "11px 14px", minHeight: 56, borderTop: i ? `1px solid ${T.border}` : "none", cursor: "pointer" }}>
+        <div style={{ display: "flex", alignItems: "baseline", gap: 8, minWidth: 0 }}>
+          <span style={{ flex: 1, minWidth: 0, fontWeight: 700, fontSize: 15, color: T.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{it.fournisseur || "Fournisseur ?"}</span>
+          <span style={{ fontWeight: 800, fontSize: 14, color: T.text, whiteSpace: "nowrap", flexShrink: 0 }}>{montantTexte(it)}</span>
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0, fontSize: FONT.xs.size + 1, color: T.textSub }}>
+          {pastilleType(it)}
+          <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{it.numero ? `N° ${it.numero}` : "sans n°"} · {dateTexte(it)}</span>
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
+          <div style={{ flex: 1, minWidth: 0 }}>{paiementDe(it)}</div>
+          {badge(it)}
+        </div>
+      </div>
+    );
+    const enTetes = ["Type", "Fournisseur · n°", "Date", "Montant HT", "Paiement banque", "État"];
+    const tableau = (
+      <div style={{ overflowX: "auto" }}>
+        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: FONT.sm.size + 1, minWidth: 860 }}>
+          <thead>
+            <tr style={{ textAlign: "left", color: T.textSub, background: T.card || T.bg }}>
+              {enTetes.map((h, k) => (
+                <th key={h} style={{ padding: "10px 14px", fontSize: FONT.xs.size, fontWeight: 700, letterSpacing: 0.5, textTransform: "uppercase", borderBottom: `1px solid ${T.border}`, textAlign: k === 3 ? "right" : "left", whiteSpace: "nowrap" }}>{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {groupesMois.map(g => (
+              <React.Fragment key={g.mois}>
+                <tr>
+                  <td colSpan={enTetes.length} style={{ padding: "14px 14px 6px", fontSize: FONT.sm.size, fontWeight: 800, color: acc.accent, borderBottom: `1px solid ${T.border}` }}>{enTeteMois(g)}</td>
+                </tr>
+                {g.items.map(it => (
+                  <tr key={it.key} className="rappro-ligne" tabIndex={0} data-rappro-document data-kind={it.kind}
+                    onClick={() => ouvrir(it)} onKeyDown={e => { if (e.key === "Enter") ouvrir(it); }}
+                    style={{ borderBottom: `1px solid ${T.border}`, cursor: "pointer" }}>
+                    <td style={{ padding: "9px 14px", whiteSpace: "nowrap" }}>{pastilleType(it)}</td>
+                    <td style={{ padding: "9px 14px", minWidth: 220 }}>
+                      <div style={{ fontWeight: 700, color: T.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: 320 }}>{it.fournisseur || "Fournisseur ?"}</div>
+                      <div style={{ fontSize: FONT.xs.size, color: T.textSub, whiteSpace: "nowrap" }}>{it.numero ? `N° ${it.numero}` : "sans n°"}</div>
+                    </td>
+                    <td style={{ padding: "9px 14px", whiteSpace: "nowrap", color: T.text }}>{dateTexte(it)}</td>
+                    <td style={{ padding: "9px 14px", textAlign: "right", whiteSpace: "nowrap", fontWeight: 700, color: T.text }}>{montantTexte(it)}</td>
+                    <td style={{ padding: "9px 14px", maxWidth: 280 }}>{paiementDe(it)}</td>
+                    <td style={{ padding: "9px 14px" }}>{badge(it)}</td>
+                  </tr>
+                ))}
+              </React.Fragment>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
+    const listeHistorique = (
+      <div data-rappro-historique>
+        {isMobile ? groupesMois.map(g => (
+          <div key={g.mois} style={{ marginBottom: SPACING.md }}>
+            <div style={{ fontSize: FONT.sm.size, fontWeight: 800, color: acc.accent, margin: "4px 2px 8px" }}>{enTeteMois(g)}</div>
+            <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 16, boxShadow: CARD_SHADOW, overflow: "hidden" }}>
+              {g.items.map(carteMobile)}
+            </div>
+          </div>
+        )) : (
+          <div style={{ ...card, borderRadius: 16, boxShadow: CARD_SHADOW, padding: 0, overflow: "hidden" }}>{tableau}</div>
+        )}
+        <div style={{ padding: "4px 4px 10px", fontSize: FONT.xs.size + 1, color: T.textSub }}>
+          {histFiltre.length} document{histFiltre.length > 1 ? "s" : ""} affiché{histFiltre.length > 1 ? "s" : ""}{filtresActifs ? ` sur ${historique.length}` : ""}
+        </div>
+      </div>
+    );
 
     return (
-      <div style={page}>
-        <Header titre="Rapprochement factures" />
-        {/* Factures de chantier (rapprochement BL) | factures de frais généraux (tâche 6) */}
-        <div role="tablist" style={{ display: "flex", gap: 4, padding: 4, marginBottom: SPACING.md, background: T.surface, border: `1px solid ${T.border}`, borderRadius: RADIUS.lg }}>
-          {[[NATURE_CHANTIER, "Factures de chantier"], [NATURE_FRAIS_GENERAUX, `Frais généraux${facturesFg.length ? ` (${facturesFg.length})` : ""}`], [ONGLET_TICKETS, "Tickets de caisse"]].map(([id, lib]) => (
-            <button key={id} role="tab" aria-selected={ongletAccueil === id} onClick={() => setOngletAccueil(id)} style={{
-              flex: 1, padding: "10px 8px", border: "none", borderRadius: RADIUS.md, cursor: "pointer", fontFamily: "inherit",
-              fontWeight: 700, fontSize: FONT.base.size,
-              background: ongletAccueil === id ? acc.accent : "transparent", color: ongletAccueil === id ? acc.onAccent : T.textSub,
-            }}>{lib}</button>
-          ))}
+      <div className="rappro-accueil" style={{ ...page, maxWidth: 1240, width: "100%", padding: isMobile ? "14px 12px" : "28px 32px", paddingBottom: isMobile ? 150 : 96 }}>
+        {hero}
+        <div style={{ marginBottom: SPACING.md }}>
+          <MobileTabs tabs={onglets} value={ongletAccueil} onChange={setOngletAccueil} accent={acc.accent} onAccent={acc.onAccent} T={T} />
         </div>
         {ongletAccueil === ONGLET_TICKETS ? (
           <OngletTicketsCaisse T={T} acc={acc} chantiers={chantiers} paiements={paiements} />
         ) : ongletAccueil === NATURE_FRAIS_GENERAUX ? (
           <ListeFacturesFraisGeneraux T={T} acc={acc} factures={facturesFg} chargement={fgChargement} erreur={fgErreur}
-            onNouvelle={() => nouvelleFacture(NATURE_FRAIS_GENERAUX)} onRecharger={loadFacturesFg} paiements={paiements} />
+            onNouvelle={() => nouvelleFacture(NATURE_FRAIS_GENERAUX)} onRecharger={loadFacturesFg} paiements={paiements}
+            filtreStatut={filtreStatutFg} onFiltreStatut={setFiltreStatutFg} />
         ) : (<>
-        <button onClick={() => nouvelleFacture(NATURE_CHANTIER)} style={{ ...btnPrimary(false), marginBottom: SPACING.md }}>
-          <Icon as={Receipt} size={20} strokeWidth={2.2} /> Nouvelle facture
-        </button>
-
-        <button onClick={()=>setAvoirFormVisible(v=>!v)} style={{padding:"10px 14px",marginBottom:12,cursor:"pointer"}}>{avoirFormVisible?"Fermer":"Créer un avoir fournisseur"}</button>
-        {avoirFormVisible && <div style={{...card,marginBottom:14}}>
-          <strong>Nouvel avoir fournisseur</strong>
-          <p style={{fontSize:12,color:T.textSub}}>Saisir le montant HT en négatif. Aucun coût chantier ne change avant ventilation et clôture de l'avoir.</p>
-          <select value={avoirForm.fournisseur_id} onChange={e=>setAvoirForm(f=>({...f,fournisseur_id:e.target.value,origine:""}))} style={{...inputStyle,marginBottom:8}}>
-            <option value="">Choisir le fournisseur</option>
-            {fournisseurs.map(f=><option key={f.id} value={f.id}>{f.nom}</option>)}
-          </select>
-          <input style={{...inputStyle,marginBottom:8}} placeholder="Numéro de l'avoir" value={avoirForm.numero} onChange={e=>setAvoirForm(f=>({...f,numero:e.target.value}))}/>
-          <input type="date" style={{...inputStyle,marginBottom:8}} value={avoirForm.date} onChange={e=>setAvoirForm(f=>({...f,date:e.target.value}))}/>
-          <input type="number" step="0.01" max="-0.01" style={{...inputStyle,marginBottom:8}} placeholder="Montant HT négatif" value={avoirForm.montant} onChange={e=>setAvoirForm(f=>({...f,montant:e.target.value}))}/>
-          <select style={{...inputStyle,marginBottom:8}} value={avoirForm.origine} onChange={e=>setAvoirForm(f=>({...f,origine:e.target.value}))}>
-            <option value="">Facture d'origine (facultative)</option>
-            {historique.filter(it=>it.kind==="facture"&&it.raw?.fournisseur_id===avoirForm.fournisseur_id&&it.raw?.type_document!=="avoir").map(it=><option key={it.raw.id} value={it.raw.id}>{it.raw.numero} — {it.raw.date_facture}</option>)}
-          </select>
-          <button disabled={avoirFormSaving||!avoirForm.fournisseur_id||!avoirForm.numero.trim()||!avoirForm.date||!(Number(avoirForm.montant)<0)} onClick={creerAvoir} style={{...btnPrimary(false)}}>Enregistrer l'avoir</button>
-          {avoirFormError&&<p style={{color:SEMANTIC.danger.color}}>{avoirFormError}</p>}
-        </div>}
-        {/* Recherche */}
-        <div style={{ position: "relative", marginBottom: SPACING.md }}>
-          <Icon as={Search} size={16} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: T.textSub, pointerEvents: "none" }} />
-          <input value={recherche} onChange={e => setRecherche(e.target.value)} placeholder="Rechercher (fournisseur, n°…)"
-            style={{ ...inputStyle, paddingLeft: 36 }} />
-        </div>
-
-        <div style={labelStyle}>Historique ({histFiltre.length})</div>
-        {loadingHist ? (
-          <div style={{ textAlign: "center", padding: 30, color: T.textSub }}><Icon as={Loader2} size={22} className="spin" /> Chargement…</div>
-        ) : histFiltre.length === 0 ? (
-          <div style={{ ...card, textAlign: "center", color: T.textSub }}>{recherche ? `Aucun résultat pour « ${recherche} ».` : "Aucune facture ni reçu pour l'instant."}</div>
-        ) : (
-          groupesMois.map(g => (
-            <div key={g.mois} style={{ marginBottom: SPACING.md }}>
-              <div style={{ fontSize: FONT.sm.size, fontWeight: 800, color: acc.accent, margin: "10px 2px 8px" }}>
-                <span style={{ textTransform: "capitalize" }}>{moisLabel(g.mois)}</span>
-                <span style={{ color: T.textSub, fontWeight: 600 }}> · {g.items.length} doc · {fmtEur(g.total)} € HT</span>
-              </div>
-              {g.items.map(it => {
-                const badge = badgeInfo(it);
-                return (
-                  <div key={it.key} onClick={() => setDetail({ kind: it.kind, row: it.raw, mode: it.statut })}
-                    style={{ ...card, marginBottom: SPACING.sm, display: "flex", gap: 12, alignItems: "center", cursor: "pointer" }}>
-                    <div style={{ width: 34, height: 34, borderRadius: RADIUS.md, background: T.bg, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                      <Icon as={it.kind === "facture" ? Receipt : FileText} size={16} color={T.textSub} />
-                    </div>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontWeight: 700, fontSize: FONT.base.size, color: T.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{it.fournisseur || "Fournisseur ?"}</div>
-                      <div style={{ fontSize: FONT.sm.size, color: T.textSub }}>
-                        {it.kind === "facture" ? "Facture" : it.statut === "facture30j" ? "Facture (30j)" : "Reçu comptant"}
-                        {it.numero ? ` · N° ${it.numero}` : ""}
-                        {it.montant != null ? ` · ${fmtEur(it.montant)} € HT` : ""}
-                      </div>
-                      {(it.kind === "facture" || it.raw?.doc_type === "ticket") && (
-                        <MentionPaiement T={T} paiements={paiements} type={it.kind === "facture" ? "facture" : "commande"} id={it.raw?.id} />
-                      )}
-                    </div>
-                    <span style={{ fontSize: FONT.xs.size, fontWeight: 700, padding: "4px 8px", borderRadius: RADIUS.pill, color: badge.sem.color, background: badge.sem.bg, border: `1px solid ${badge.sem.border}`, whiteSpace: "nowrap", flexShrink: 0 }}>
-                      {badge.label}
-                    </span>
-                  </div>
-                );
-              })}
+          {barreOutils}
+          {formulaireAvoir}
+          {/* Lecture partielle : la liste affichée est incomplète — dit, jamais tu. */}
+          {!loadingHist && erreurListe && historique.length > 0 && (
+            <div role="alert" data-rappro-liste-incomplete style={{ ...card, boxShadow: "none", padding: "12px 16px", display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", borderColor: SEMANTIC.warning.border, borderLeft: `3px solid ${SEMANTIC.warning.color}`, background: SEMANTIC.warning.bg }}>
+              <Icon as={AlertTriangle} size={18} color={SEMANTIC.warning.color} style={{ flexShrink: 0 }} />
+              <span style={{ flex: 1, minWidth: 200, fontSize: FONT.sm.size, color: T.text }}>
+                Liste incomplète : {erreurHist.factures ? `factures non lues (${erreurHist.factures})` : `reçus et factures 30j non lus (${erreurHist.recus})`}. Les chiffres concernés sont remplacés par « — ».
+              </span>
+              <button onClick={loadHistorique} style={boutonOutil}><Icon as={RefreshCw} size={15} /> Réessayer</button>
             </div>
-          ))
-        )}
+          )}
+          {etatListe || listeHistorique}
         </>)}
         {detail && <HistoDetail item={detail} chantiersMap={chantiersMap} T={T} acc={acc} onClose={() => setDetail(null)} onValidated={loadHistorique} />}
-        <style>{`@keyframes spinkf{to{transform:rotate(360deg)}}.spin{animation:spinkf 1s linear infinite}`}</style>
+        <style>{`@keyframes spinkf{to{transform:rotate(360deg)}}.spin{animation:spinkf 1s linear infinite}
+          .rappro-ligne:hover > td{background:${T.card || T.bg}}
+          .rappro-tuile{transition:background .15s, box-shadow .15s}
+          .rappro-tuile:hover{background:rgba(255,255,255,0.13)!important}
+          @media (max-width: 1000px) { .rappro-tuiles { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }`}</style>
       </div>
     );
   }
@@ -1500,14 +1794,14 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
         );
       })}
 
-      {frais.length > 0 && <div style={card}><strong>Frais de facture</strong>{frais.map((x, i) => {
+      {frais.length > 0 && <div style={card}><strong style={titreCarte}>Frais de facture</strong>{frais.map((x, i) => {
         const classe = classerFrais(x.libelle, fournSel?.regles_numero?.regles_frais || {});
         const lib = classe === "frais_generaux" ? "→ frais généraux (automatique)" : classe === "chantier_bl" ? "→ chantier du BL s’il est unique (automatique)" : "→ à affecter dans la fiche";
-        return <div key={i}>{x.libelle} : {toNum(x.montant_ht)?.toFixed(2) || "—"} € HT <span style={{ color: T.textSub, fontSize: FONT.xs.size }}>{lib}</span></div>;
-      })}<small>Affectation faite à l’enregistrement ; modifiable dans la fiche tant que la facture est à rapprocher.</small></div>}
-      {extraction?.incertitudes?.length > 0 && <div style={card}><strong>Points à vérifier</strong>{extraction.incertitudes.map((x, i) => <div key={i}>{x}</div>)}</div>}
+        return <div key={i} style={{ fontSize: FONT.sm.size, padding: "5px 0", borderBottom: `1px solid ${T.border}` }}>{x.libelle} : {toNum(x.montant_ht)?.toFixed(2) || "—"} € HT <span style={{ color: T.textSub, fontSize: FONT.xs.size }}>{lib}</span></div>;
+      })}<small style={{ display: "block", marginTop: 6, color: T.textSub }}>Affectation faite à l’enregistrement ; modifiable dans la fiche tant que la facture est à rapprocher.</small></div>}
+      {extraction?.incertitudes?.length > 0 && <div style={{ ...card, borderLeft: `3px solid ${SEMANTIC.warning.color}` }}><strong style={titreCarte}>Points à vérifier</strong>{extraction.incertitudes.map((x, i) => <div key={i} style={{ fontSize: FONT.sm.size, padding: "3px 0" }}>{x}</div>)}</div>}
       {absentsFacture.length > 0 && <div style={card}>
-        <strong>Achats saisis mais absents de cette facture ({absentsFacture.length})</strong>
+        <strong style={titreCarte}>Achats saisis mais absents de cette facture ({absentsFacture.length})</strong>
         <p style={{ fontSize: 12, color: T.textSub }}>À vérifier : certains documents peuvent relever de la facture du mois précédent ou suivant. Aucun rapprochement automatique.</p>
         {absentsFacture.map(d => <div key={d.id} style={{ padding: "6px 0", borderBottom: `1px solid ${T.border}`, fontSize: 13 }}>
           {d.doc_numero || "Sans numéro"} — {d.date_doc || "Date inconnue"} — {toNum(d.montant_ht)?.toFixed(2) || "—"} € HT
