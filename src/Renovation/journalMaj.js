@@ -24,6 +24,22 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-04",
+    type: "correctif",
+    titre: "Un nouvel ouvrier apparaît tout de suite dans le planning, les absences et les rapports",
+    pages: [{ id: "admin", label: "Réglages" }],
+    quoi: "Jusqu'ici, un ouvrier ajouté dans Réglages → Ouvriers n'était pas reconnu partout : il manquait dans le calcul du planning, la saisie des absences, l'export du planning et le rapport du soir sur téléphone, tant qu'on ne l'ajoutait pas à la main. C'est désormais automatique : ajouter un ouvrier le rend disponible partout, et créer son compte le relie à son prénom.",
+    comment: "Rien ne change dans la façon de faire. Ajouter un prénom dans l'onglet « Ouvriers » le crée partout. Le renommer garde le même ouvrier, avec tout son historique. Le retirer de la liste le met de côté (il n'est plus proposé), sans effacer ses heures, ses pointages ni ses absences passées ; le rajouter plus tard le remet en service. Créer son compte (prénom-planning) le relie automatiquement. Dans l'onglet « Ressources & absences », un bandeau orange signale un prénom de la liste qui ne serait pas reconnu.",
+  },
+  {
+    date: "2026-12-04",
+    type: "amelioration",
+    titre: "Planning : les ouvriers sont attribués d'office aux tâches ajoutées depuis le phasage",
+    pages: [],
+    quoi: "Quand un chantier compte un ou deux ouvriers sur la journée, une tâche ajoutée depuis « Planifier depuis le phasage » leur est attribuée automatiquement : plus besoin de cliquer sur chaque nom.",
+    comment: "Dans la fenêtre d'une journée de chantier, ouvrez « Planifier depuis le phasage » et cliquez sur « + » : la tâche arrive avec les ouvriers de la journée déjà cochés (1 ou 2 ouvriers). Si la tâche du phasage a déjà ses propres ouvriers, ce sont eux qui sont gardés. À partir de 3 ouvriers, rien ne change : la tâche reste « visible par tous » et vous répartissez vous-même. Vous pouvez toujours décocher un ouvrier ensuite.",
+  },
+  {
+    date: "2026-12-04",
     type: "amelioration",
     titre: "Rapprochement factures : BL liés et affichage par tranches",
     pages: [{ id: "rapprochement", label: "Rapprochement factures" }],

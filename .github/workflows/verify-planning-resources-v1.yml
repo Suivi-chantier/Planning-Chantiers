@@ -33,6 +33,9 @@ on:
       - 'scripts/verif-planning-group-inference-v1.mjs'
       - 'scripts/verif-planning-dependency-inference-v1.mjs'
       - 'scripts/verif-planning-eligibility-v1.mjs'
+      - 'src/Renovation/ouvriersTacheAjoutee.mjs'
+      - 'src/Renovation/ouvriersTacheAjoutee.js'
+      - 'scripts/verif-ouvriers-tache-ajoutee.mjs'
       - '.github/workflows/verify-planning-resources-v1.yml'
 
 permissions:
@@ -47,6 +50,8 @@ jobs:
         with:
           node-version: '22'
           cache: npm
+      - name: Ouvriers attribués à une tâche ajoutée depuis le phasage
+        run: node scripts/verif-ouvriers-tache-ajoutee.mjs
       - name: Fixtures modèle métier chantier 01
         run: node scripts/verif-planning-model-v1.mjs
       - name: Fixtures audit bibliothèque chantier 01
