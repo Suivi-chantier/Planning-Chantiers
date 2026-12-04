@@ -34,7 +34,9 @@ const REGLES_C = lire("supabase/functions/analyse-commande/validation.mjs");
 const INDEX = lire("supabase/functions/analyse-facture/index.ts");
 const INDEX_CODE = INDEX.split("\n").filter((l) => !l.trimStart().startsWith("//")).join("\n");
 const CONFIG = lire("supabase/config.toml");
-const ECRAN = lire("src/Renovation/RapprochementFactures.jsx");
+// L'appel à analyse-facture vit dans le module partagé par Rapprochement
+// factures et Scanner un document (projet « Scanner un document », tâche 2).
+const ECRAN = lire("src/Renovation/RapprochementFactures.jsx") + "\n" + lire("src/Renovation/factureScanneeDonnees.js");
 
 const b64 = (n) => "A".repeat(Math.ceil(n / 3) * 4); // ~n octets décodés
 const image = (octets = 1024, mediaType = "image/jpeg") => ({ base64: b64(octets), mediaType });

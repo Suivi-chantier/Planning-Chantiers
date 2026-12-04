@@ -2,15 +2,16 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import { supabase, photoTransform, estUrlPdf, invoquerFonction } from "../supabase";
 import { useDraft, useDirtyGuard } from "../hooks";
 import { pdfFileToImages } from "../pdfToImages";
-import { FONT, RADIUS, SPACING, SEMANTIC, getBranchAccent, PHASES_DEFAUT, LOTS_DEFAUT, loadLots, guessLotId, matchFournisseur } from "../constants";
+import { FONT, RADIUS, SPACING, SEMANTIC, getBranchAccent, PHASES_DEFAUT, LOTS_DEFAUT, loadLots, guessLotId, matchFournisseur, reconnaitreFournisseur } from "../constants";
 import { Icon } from "../ui";
 import { repartirRemiseGlobale, ecartLignesDocument } from "./prixLignesAchat.js";
 import { NATURES_COUT, lignesChantierSansLot, messageLotObligatoire, natureSaisie } from "./saisieLotNature.js";
 import { preparerLignesBl, proposerChantiers, noteReferenceClient, memeNumeroBl, reporterPrix } from "./saisieBlFacture.js";
 import ConfirmationLignesBl from "./ConfirmationLignesBl.jsx";
 import { numeroNormalise } from "./rapprochementFactures.mjs";
-import { ACCUSE_RECEPTION, LIBELLES_TYPE_DOCUMENT, LIBELLE_BL_A_VENIR, classerDocumentScanne, estAccuseReception, memeNumeroCommande, noteAccuse } from "./documentAchatScanne.js";
-import { analyserFactureAvecRepli } from "./RapprochementFactures.jsx";
+import { ACCUSE_RECEPTION, LIBELLES_TYPE_DOCUMENT, LIBELLE_BL_A_VENIR, classerDocumentScanne, estAccuseReception, memeNumeroCommande, noteAccuse, messageFactureAdmin } from "./documentAchatScanne.js";
+import { analyserFactureAvecRepli, lireFacture, deposerFichierFacture, enregistrerFactureARapprocher } from "./factureScanneeDonnees";
+import { peutScannerFacture, tvaFournisseurLue, valeursFactureLue, champsIllisibles, controlerFactureScannee, toNum as montantLu, MESSAGE_FACTURE_ENREGISTREE } from "./factureScannee.js";
 import { chercherBonsPourBl, libelleBon, numeroBon, texteReste, TYPES_BON_COMMANDE } from "./bonsCommandeConsommes.js";
 import {
   Camera, Image as ImageIcon, Plus, Trash2, Check, X, Loader2,
@@ -580,7 +581,8 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
 
   // L'analyse IA ne peut pas reprendre après un reload (photos perdues) :
   // si un brouillon restauré était bloqué en "analyzing", on revient à "setup".
-  useEffect(() => { if (step === "analyzing") setStep("setup"); /* eslint-disable-next-line */ }, []);
+  // Même chose pour une facture en cours de lecture ou de vérification (non persistée).
+  useEffect(() => { if (step === "analyzing" || step === "facture") setStep("setup"); /* eslint-disable-next-line */ }, []);
 
   // Bloque l'auto-reload tant qu'une capture est en cours.
   useDirtyGuard("capture-cmd", step !== "home");
@@ -593,6 +595,17 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
   const [iaErr, setIaErr] = useState("");
   const [saving, setSaving] = useState(false);
   const [saveErr, setSaveErr] = useState("");
+
+  // Facture de chantier (administrateurs seulement, projet « Scanner un
+  // document » tâche 2) : même circuit que Rapprochement factures
+  // (factureScanneeDonnees.js) — bucket privé, lecture, refus du doublon,
+  // facture « à rapprocher ». Les liens BL et frais se font ensuite dans
+  // Rapprochement factures.
+  const estAdmin = peutScannerFacture(profil);
+  const [typeScan, setTypeScan] = useState("achat"); // achat | facture (admin)
+  // { etat: lecture|revue|faite, valeurs, fournId, fournLecture, extraction,
+  //   fichiers, archives, archivageErr, iaErr, erreur, enregistrement, resume }
+  const [facture, setFacture] = useState(null);
 
   const fileCam = useRef(null);
   const fileGal = useRef(null);
@@ -628,7 +641,7 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
     supabase.from("phasages").select("id, chantier_id, plan_travaux")
       .then(({ data }) => setPhasages(data || []));
     loadLots().then(setLots);
-    supabase.from("fournisseurs").select("id, nom, mode_paiement, regles_numero").order("nom").then(({ data }) => setFournisseurs(data || []));
+    supabase.from("fournisseurs").select("id, nom, mode_paiement, regles_numero, tolerance_ht, tva_intracom").order("nom").then(({ data }) => setFournisseurs(data || []));
   }, []);
 
   const phasageForChantier = useCallback(
@@ -655,6 +668,7 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
     setPhotoUrl(""); setPhotos([]); setRepartir(false);
     setIaErr(""); setSaveErr("");
     setTypeEvenement("comptoir");
+    setTypeScan("achat"); setFacture(null);
     setStep("setup");
   };
 
@@ -747,6 +761,71 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
       setIaErr(err + " — tu peux saisir manuellement.");
     }
     setStep("verify");
+  };
+
+  // ── Facture de chantier (admin) : lecture des pages capturées ──
+  const appliquerArchivesFacture = (resultats) => {
+    const chemins = resultats.map(r => r?.path || null);
+    const echecs = resultats.filter(r => !r?.path);
+    const messages = [...new Set(echecs.map(r => r?.error || "Erreur inconnue"))].join(" · ");
+    return {
+      archives: chemins,
+      fichiers: echecs.length ? [] : chemins,
+      archivageErr: echecs.length ? `${echecs.length} page${echecs.length > 1 ? "s" : ""} sur ${resultats.length} non archivée${echecs.length > 1 ? "s" : ""}. Erreur renvoyée : ${messages}` : "",
+    };
+  };
+
+  const lancerFacture = async () => {
+    if (!estAdmin || !photos.length) return;
+    setTypeScan("facture"); setAlertesScan([]); setIaErr(""); setSaveErr("");
+    setFacture({ etat: "lecture" });
+    setStep("facture");
+    const [ups, ia] = await Promise.allSettled([
+      Promise.all(photos.map(p => deposerFichierFacture(p.file, "factures"))),
+      lireFacture(photos.map(p => p.file), fournisseurs),
+    ]);
+    const arch = appliquerArchivesFacture(ups.status === "fulfilled" ? ups.value : photos.map(() => ({ error: ups.reason?.message || "Erreur réseau" })));
+    if (ia.status === "fulfilled" && ia.value?.p) {
+      const { p, texte } = ia.value;
+      const tvaLue = tvaFournisseurLue(p, texte);
+      const reco = reconnaitreFournisseur({ tva: tvaLue, nom: p.fournisseur || "" }, fournisseurs);
+      setFacture({ etat: "revue", ...arch, extraction: p, valeurs: valeursFactureLue(p),
+        fournId: reco.fournisseur?.id || "", fournLecture: { nom: p.fournisseur || "", tva: tvaLue, par: reco.par } });
+    } else {
+      setFacture({ etat: "revue", ...arch, extraction: null, valeurs: valeursFactureLue({}), fournId: "", fournLecture: { nom: "", tva: "", par: null },
+        iaErr: (ia.status === "rejected" ? (ia.reason?.message || "Lecture impossible") : "Lecture impossible") + " — complète les champs à la main." });
+    }
+  };
+
+  // Relance l'envoi des seules pages en échec (pas de nouvelle lecture).
+  const reessayerArchivageFacture = async () => {
+    if (!facture || facture.archivageEnCours) return;
+    setFacture(f => ({ ...f, archivageEnCours: true }));
+    const resultats = await Promise.all(photos.map((p, i) =>
+      facture.archives?.[i] ? { path: facture.archives[i] } : deposerFichierFacture(p.file, "factures")));
+    setFacture(f => ({ ...f, ...appliquerArchivesFacture(resultats), archivageEnCours: false }));
+  };
+
+  const enregistrerFacture = async () => {
+    if (!facture || facture.enregistrement || !facture.fichiers?.length || facture.fichiers.length !== photos.length) return;
+    const fr = fournisseurs.find(x => x.id === facture.fournId);
+    const erreur = controlerFactureScannee({ fournisseurId: fr?.id, numero: facture.valeurs.numero });
+    if (erreur) { setFacture(f => ({ ...f, erreur })); return; }
+    setFacture(f => ({ ...f, enregistrement: true, erreur: "" }));
+    const r = await enregistrerFactureARapprocher({
+      fournisseur: { id: fr.id, nom: fr.nom }, valeurs: facture.valeurs, fichiers: facture.fichiers,
+      extraction: facture.extraction, fraisHt: 0, saisiPar: profil?.nom || profil?.email || null,
+    });
+    if (r.erreur) {
+      setFacture(f => ({ ...f, enregistrement: false, erreur: r.doublon ? `${r.erreur} Rien n'a été créé.` : r.erreur }));
+      return;
+    }
+    setFacture(f => ({ ...f, etat: "faite", enregistrement: false, resume: { fournisseur: fr.nom, numero: f.valeurs.numero, montant_ht: montantLu(f.valeurs.montant_ht) } }));
+  };
+
+  const terminerFacture = () => {
+    clearDrafts(); setFacture(null); setTypeScan("achat"); setPhotos([]);
+    setStep("home");
   };
 
   // ── Validation & enregistrement ──
@@ -1195,8 +1274,38 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
   if (step === "setup") {
     return (
       <div style={page}>
-        <Header titre="Nouvelle commande" onBack={() => setStep("home")} />
+        <Header titre={typeScan === "facture" ? "Nouvelle facture" : "Nouvelle commande"} onBack={() => setStep("home")} />
 
+        {/* Administrateurs : choix explicite « Facture » (sans attendre la détection). */}
+        {estAdmin && (
+          <div style={card}>
+            <label style={labelStyle}>Document</label>
+            <div style={{ display: "flex", gap: 8 }}>
+              {[{ id: "achat", label: "BL, ticket, commande", icon: Truck }, { id: "facture", label: "Facture", icon: FileText }].map(t => {
+                const on = typeScan === t.id;
+                return (
+                  <button key={t.id} onClick={() => setTypeScan(t.id)} style={{
+                    flex: 1, padding: "12px 4px", borderRadius: RADIUS.md, cursor: "pointer",
+                    border: `1px solid ${on ? acc.accent : T.border}`,
+                    background: on ? acc.bg10 : T.bg, color: on ? acc.accent : T.textSub,
+                    fontFamily: "inherit", fontWeight: on ? 700 : 500, fontSize: FONT.sm.size,
+                    display: "flex", flexDirection: "column", alignItems: "center", gap: 5,
+                  }}>
+                    <Icon as={t.icon} size={18} strokeWidth={on ? 2.2 : 1.75} />
+                    {t.label}
+                  </button>
+                );
+              })}
+            </div>
+            {typeScan === "facture" && (
+              <div style={{ fontSize: FONT.xs.size, color: T.textSub, marginTop: 6 }}>
+                Facture de chantier : elle sera enregistrée « à rapprocher » dans Rapprochement factures, comme une facture reçue par mail.
+              </div>
+            )}
+          </div>
+        )}
+
+        {typeScan !== "facture" && (<>
         <div style={card}>
           <label style={labelStyle}>Chantier par défaut</label>
           <select value={chantierDefaut} onChange={e => setChantierDefaut(e.target.value)} style={inputStyle}>
@@ -1228,6 +1337,7 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
             })}
           </div>
         </div>
+        </>)}
 
         <input ref={fileCam} type="file" accept="image/*" capture="environment" hidden
           onChange={e => { addPhotos(e.target.files); e.target.value = ""; }} />
@@ -1269,10 +1379,134 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
           <Icon as={ImageIcon} size={18} /> Galerie / PDF
         </button>
 
-        <button onClick={lancerAnalyse} disabled={!photos.length} style={btnPrimary(!photos.length)}>
+        <button onClick={estAdmin && typeScan === "facture" ? lancerFacture : lancerAnalyse} disabled={!photos.length} style={btnPrimary(!photos.length)}>
           <Icon as={Search} size={20} strokeWidth={2.2} />
           {photos.length ? `Analyser (${photos.length} page${photos.length > 1 ? "s" : ""})` : "Analyser"}
         </button>
+      </div>
+    );
+  }
+
+  // ════════════ ÉCRAN FACTURE (administrateurs) ════════════
+  // Lecture → vérification → « Enregistrer comme facture ». Même enregistrement
+  // que Rapprochement factures (factureScanneeDonnees.js) ; une valeur non lue
+  // reste vide et signalée « illisible », jamais 0.
+  if (step === "facture" && estAdmin) {
+    const fx = facture || { etat: "lecture" };
+    if (fx.etat === "lecture") {
+      return (
+        <div style={{ ...page, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minHeight: "70vh" }}>
+          <Icon as={Loader2} size={34} color={acc.accent} className="spin" />
+          <div style={{ marginTop: SPACING.md, fontSize: FONT.md.size, fontWeight: 600, color: T.text }}>Lecture de la facture…</div>
+          <div style={{ marginTop: 4, fontSize: FONT.sm.size, color: T.textSub }}>
+            {photos.length > 1 ? `${photos.length} pages` : "1 page"} · fournisseur, n°, date et montants
+          </div>
+          <style>{`@keyframes spinkf{to{transform:rotate(360deg)}}.spin{animation:spinkf 1s linear infinite}`}</style>
+        </div>
+      );
+    }
+    if (fx.etat === "faite") {
+      const r = fx.resume || {};
+      return (
+        <div style={page}>
+          <Header titre="Facture enregistrée" />
+          <div style={{ ...card, display: "flex", gap: 10, alignItems: "flex-start", background: SEMANTIC.success.bg, border: `1px solid ${SEMANTIC.success.border}` }}>
+            <Icon as={Check} size={20} color={SEMANTIC.success.color} style={{ flexShrink: 0, marginTop: 2 }} />
+            <div style={{ flex: 1, minWidth: 0, fontSize: FONT.sm.size, color: T.text }}>
+              <div style={{ fontWeight: 800, color: SEMANTIC.success.color }}>{MESSAGE_FACTURE_ENREGISTREE}</div>
+              <div style={{ marginTop: 4 }}>
+                {r.fournisseur} · n° {r.numero} · {r.montant_ht != null ? `${r.montant_ht.toFixed(2)} € HT` : "montant HT illisible (à compléter)"}
+              </div>
+              <div style={{ marginTop: 4, color: T.textSub }}>
+                Les BL et les frais se rattachent ensuite dans Rapprochement factures, sur ordinateur. Aucun coût chantier ne change tant que la facture n'est pas rapprochée.
+              </div>
+            </div>
+          </div>
+          <button onClick={terminerFacture} style={btnPrimary(false)}>Terminer</button>
+        </div>
+      );
+    }
+    const v = fx.valeurs || {};
+    const setV = (patch) => setFacture(f => ({ ...f, valeurs: { ...f.valeurs, ...patch }, erreur: "" }));
+    const illisibles = champsIllisibles(v, fx.extraction);
+    const archive = (fx.fichiers?.length || 0) === photos.length && photos.length > 0;
+    const pret = archive && !!fx.fournId && !!String(v.numero || "").trim() && !fx.enregistrement;
+    const montantAffiche = (x) => (montantLu(x) != null ? `${montantLu(x).toFixed(2)} €` : "illisible");
+    return (
+      <div style={page}>
+        <Header titre="Vérifier la facture" onBack={() => setStep("setup")} />
+
+        {fx.iaErr && (
+          <div style={{ ...card, display: "flex", gap: 10, alignItems: "flex-start", background: SEMANTIC.warning.bg, border: `1px solid ${SEMANTIC.warning.border}` }}>
+            <Icon as={AlertTriangle} size={18} color={SEMANTIC.warning.color} style={{ flexShrink: 0, marginTop: 2 }} />
+            <span style={{ fontSize: FONT.sm.size, color: T.text }}>{fx.iaErr}</span>
+          </div>
+        )}
+        {illisibles.length > 0 && (
+          <div style={{ ...card, display: "flex", gap: 10, alignItems: "flex-start", background: SEMANTIC.warning.bg, border: `1px solid ${SEMANTIC.warning.border}` }}>
+            <Icon as={AlertTriangle} size={18} color={SEMANTIC.warning.color} style={{ flexShrink: 0, marginTop: 2 }} />
+            <span style={{ fontSize: FONT.sm.size, color: T.text }}>
+              Illisible sur le document : {illisibles.join(", ")}. Complète si tu le peux ; un montant laissé vide reste « illisible » (jamais 0) et se complète dans Rapprochement factures.
+            </span>
+          </div>
+        )}
+        {fx.archivageErr && (
+          <div style={{ ...card, background: SEMANTIC.danger.bg, border: `1px solid ${SEMANTIC.danger.border}` }}>
+            <div style={{ fontSize: FONT.sm.size, color: T.text }}>{fx.archivageErr}</div>
+            <button onClick={reessayerArchivageFacture} disabled={fx.archivageEnCours} style={{ marginTop: 8, padding: "8px 12px", borderRadius: RADIUS.md, border: `1px solid ${SEMANTIC.danger.border}`, background: "transparent", color: SEMANTIC.danger.color, fontFamily: "inherit", fontWeight: 700, fontSize: FONT.sm.size, cursor: "pointer" }}>
+              {fx.archivageEnCours ? "Envoi…" : "Réessayer l'envoi des pages"}
+            </button>
+          </div>
+        )}
+
+        <div style={card}>
+          <label style={labelStyle}>Fournisseur</label>
+          <select value={fx.fournId || ""} onChange={e => setFacture(f => ({ ...f, fournId: e.target.value, erreur: "" }))} style={inputStyle}>
+            <option value="">— Choisir le fournisseur —</option>
+            {fournisseurs.map(f => <option key={f.id} value={f.id}>{f.nom}</option>)}
+          </select>
+          {!fx.fournId && (
+            <div style={{ fontSize: FONT.xs.size, color: SEMANTIC.warning.color, marginTop: 6 }}>
+              {fx.fournLecture?.nom ? `« ${fx.fournLecture.nom} » non reconnu. ` : "Fournisseur non lu. "}
+              Choisis-le dans la liste ; s'il n'y est pas, crée-le depuis Rapprochement factures sur ordinateur.
+            </div>
+          )}
+          {fx.fournId && fx.fournLecture?.par === "tva" && (
+            <div style={{ fontSize: FONT.xs.size, color: T.textSub, marginTop: 6 }}>Reconnu par son n° de TVA.</div>
+          )}
+
+          <label style={{ ...labelStyle, marginTop: SPACING.md }}>N° de facture</label>
+          <input value={v.numero || ""} onChange={e => setV({ numero: e.target.value })} placeholder="illisible — à saisir" style={inputStyle} />
+
+          <label style={{ ...labelStyle, marginTop: SPACING.md }}>Date de facture</label>
+          <input type="date" value={v.date_facture || ""} onChange={e => setV({ date_facture: e.target.value })} style={inputStyle} />
+
+          <label style={{ ...labelStyle, marginTop: SPACING.md }}>Montant HT (€)</label>
+          <input inputMode="decimal" value={v.montant_ht || ""} onChange={e => setV({ montant_ht: e.target.value })} placeholder="illisible" style={inputStyle} />
+
+          <div style={{ display: "flex", gap: 16, marginTop: SPACING.md, fontSize: FONT.sm.size, color: T.textSub }}>
+            <span>TVA : <strong style={{ color: T.text }}>{montantAffiche(fx.extraction?.montant_tva)}</strong></span>
+            <span>TTC : <strong style={{ color: T.text }}>{montantAffiche(fx.extraction?.montant_ttc)}</strong></span>
+          </div>
+          {Array.isArray(fx.extraction?.bls) && fx.extraction.bls.length > 0 && (
+            <div style={{ fontSize: FONT.xs.size, color: T.textSub, marginTop: 6 }}>
+              {fx.extraction.bls.length} BL lu{fx.extraction.bls.length > 1 ? "s" : ""} sur la facture : rattachement dans Rapprochement factures.
+            </div>
+          )}
+        </div>
+
+        {fx.erreur && (
+          <div style={{ ...card, display: "flex", gap: 10, alignItems: "flex-start", background: SEMANTIC.danger.bg, border: `1px solid ${SEMANTIC.danger.border}` }}>
+            <Icon as={AlertTriangle} size={18} color={SEMANTIC.danger.color} style={{ flexShrink: 0, marginTop: 2 }} />
+            <span style={{ fontSize: FONT.sm.size, color: T.text }}>{fx.erreur}</span>
+          </div>
+        )}
+
+        <button onClick={enregistrerFacture} disabled={!pret} style={btnPrimary(!pret)}>
+          {fx.enregistrement ? <Icon as={Loader2} size={20} className="spin" /> : <Icon as={Check} size={20} strokeWidth={2.2} />}
+          Enregistrer comme facture
+        </button>
+        <style>{`@keyframes spinkf{to{transform:rotate(360deg)}}.spin{animation:spinkf 1s linear infinite}`}</style>
       </div>
     );
   }
@@ -1421,7 +1655,18 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
             <Icon as={AlertTriangle} size={18} color={sm.color} style={{ flexShrink: 0, marginTop: 2 }} />
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontSize: FONT.sm.size, fontWeight: 800, color: sm.color }}>{a.titre}</div>
-              <div style={{ fontSize: FONT.sm.size, color: T.text, marginTop: 2 }}>{a.message}</div>
+              <div style={{ fontSize: FONT.sm.size, color: T.text, marginTop: 2 }}>{a.code === "ressemble_facture" && estAdmin ? messageFactureAdmin(a) : a.message}</div>
+              {a.code === "ressemble_facture" && estAdmin && (
+                photos.length ? (
+                  <button onClick={lancerFacture} style={{ marginTop: 8, padding: "9px 12px", borderRadius: RADIUS.md, border: "none", background: sm.color, color: "#fff", fontFamily: "inherit", fontWeight: 700, fontSize: FONT.sm.size, cursor: "pointer" }}>
+                    Enregistrer comme facture
+                  </button>
+                ) : (
+                  <div style={{ fontSize: FONT.xs.size, color: T.textSub, marginTop: 6 }}>
+                    Les pages ne sont plus en mémoire : pour l'enregistrer comme facture, recommence avec le choix « Facture ».
+                  </div>
+                )
+              )}
             </div>
           </div>
         );
