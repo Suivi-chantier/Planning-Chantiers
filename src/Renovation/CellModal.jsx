@@ -11,6 +11,7 @@ import { sortByChrono } from "./chronoTemplate";
 import { explicationLigne } from "./motifsCompteRendu";
 import { creerAllocationUid } from "./planningBaselineModelV1.js";
 import { PropositionLiaison } from "./LiaisonLignePlanning";
+import { ouvriersPourTacheAjoutee } from "./ouvriersTacheAjoutee";
 import { etatLiaisonLigne, natureLibre, tachesPourLiaisonDepuisPhasage, propositionsPourLigne, lierLignePlanning, marquerHorsPhasage } from "./liaisonPlanningV1";
 import { chargerVerrousAllocationsV1, indexerVerrousAllocationsV1, verrouillerAllocationV1, deverrouillerAllocationV1 } from "./planningAllocationLockDataV1.js";
 
@@ -312,7 +313,9 @@ function CellModal({chantier,jour,draft,setDraft,commande,note,ouvriers,vehicule
   const addFromPhasage = (row) => {
     const t = row.tache;
     if (dansLeJour(t.id)) return;
-    const ouvT = (Array.isArray(t.ouvriers) ? t.ouvriers : []).filter(o => ouvriers.includes(o));
+    // Ouvriers de la tâche du phasage ; à défaut, si la journée compte 1 ou
+    // 2 ouvriers, ils sont attribués d'office à la tâche ajoutée.
+    const ouvT = ouvriersPourTacheAjoutee({ ouvriersTache: t.ouvriers, ouvriersConnus: ouvriers, ouvriersJour: draft.ouvriers || [] });
     const total = arrondiQuart(dureeTotale(t)) || 0;
     const restantMO = Math.max(0, Math.round((total - heuresDejaPlanifiees(t.id)) * 4) / 4);
     // MO restante ÷ nb d'ouvriers = durée réelle dans la journée

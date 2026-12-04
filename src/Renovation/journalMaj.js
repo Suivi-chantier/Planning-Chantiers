@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-04",
     type: "amelioration",
+    titre: "Planning : les ouvriers sont attribués d'office aux tâches ajoutées depuis le phasage",
+    pages: [],
+    quoi: "Quand un chantier compte un ou deux ouvriers sur la journée, une tâche ajoutée depuis « Planifier depuis le phasage » leur est attribuée automatiquement : plus besoin de cliquer sur chaque nom.",
+    comment: "Dans la fenêtre d'une journée de chantier, ouvrez « Planifier depuis le phasage » et cliquez sur « + » : la tâche arrive avec les ouvriers de la journée déjà cochés (1 ou 2 ouvriers). Si la tâche du phasage a déjà ses propres ouvriers, ce sont eux qui sont gardés. À partir de 3 ouvriers, rien ne change : la tâche reste « visible par tous » et vous répartissez vous-même. Vous pouvez toujours décocher un ouvrier ensuite.",
+  },
+  {
+    date: "2026-12-04",
+    type: "amelioration",
     titre: "Rapprochement factures : nouvelle présentation",
     pages: [{ id: "rapprochement", label: "Rapprochement factures" }],
     quoi: "La page « Rapprochement factures » prend la même présentation que « Scanner un document » et la Banque : un bandeau avec, en un coup d'œil, les factures à rapprocher (et la date de la plus ancienne), les factures archivées sans rapprochement, les documents du mois et les frais généraux à valider, puis le bouton « Nouvelle facture ». Les listes occupent toute la largeur sur ordinateur et deviennent des cartes compactes sur téléphone. Rien ne change dans les règles de rapprochement, les montants ni ce qui est enregistré.",
