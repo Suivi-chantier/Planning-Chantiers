@@ -327,7 +327,8 @@ test("scan d'un ticket de frais généraux : dans Scanner un document (admins), 
   assert.match(capture, /if \(step === "ticket-fg" && estAdmin\) \{/);
   assert.match(capture, /if \(circuit === CIRCUIT_TICKET_FG\) \{/);
   assert.match(capture, /const circuit = circuitScan\(\{ profil, typeScan, destination \}\);/);
-  assert.match(capture, /accept="image\/\*" capture="environment"/);
+  // Source brute : le retrait des commentaires /* */ mangerait « image/* ».
+  assert.match(lire("src/Renovation/CaptureCommandeMobile.jsx"), /accept="image\/\*" capture="environment"/);
 });
 
 test("doublon de ticket : message clair, le commerçant, la date et le TTC du ticket déjà enregistré", () => {
