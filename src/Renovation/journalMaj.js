@@ -23,6 +23,14 @@ export const TYPES_MAJ = {
 
 export const JOURNAL_MAJ = [
   {
+    date: "2026-12-04",
+    type: "amelioration",
+    titre: "Page Banque : nouvelle présentation",
+    pages: [{ id: "banque", label: "Banque" }],
+    quoi: "La page Banque est plus claire : un bandeau en haut, comme le Tableau de bord, donne la trésorerie totale des comptes, l'état de la synchronisation et les chiffres de la période (à justifier, à confirmer, entrées, sorties). Les soldes des comptes sont plus petits, en cartes compactes. Si un solde manque ou si un compte n'est plus synchronisé, le bandeau le dit : le total n'est jamais présenté comme complet s'il ne l'est pas. Rien ne change dans les chiffres ni dans ce que la page permet de faire.",
+    comment: "Cliquez sur une carte de compte pour ne voir que ses mouvements, sur « À justifier » ou « À confirmer » dans le bandeau pour filtrer. Sur chaque mouvement, les boutons utiles sont sur la ligne (Confirmer / Refuser, Lier…, Voir le justificatif (Qonto), Proposition) ; le motif complet, les propositions et « Pas de justificatif attendu… » s'ouvrent avec la petite flèche « Détails ». Sur téléphone, les mouvements s'affichent en cartes.",
+  },
+  {
     date: "2026-12-03",
     type: "nouveaute",
     titre: "Invest : la cloche se remplit toute seule (retards, blocages, échéances du jour)",
