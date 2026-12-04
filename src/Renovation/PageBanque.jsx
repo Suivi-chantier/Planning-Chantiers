@@ -299,12 +299,20 @@ export default function PageBanque({ T, branch = "renovation" }) {
       .bq-compte{transition:box-shadow .15s, border-color .15s}
       @media (max-width: 1100px) { .bq-tuiles { grid-template-columns: 1fr 1fr !important; } }
       @media (max-width: 900px) { .bq-hero-corps { grid-template-columns: 1fr !important; } }
+      @media (max-width: 1300px) {
+        .bq-filtres { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+        .bq-filtre-recherche { grid-column: 1 / -1 !important; }
+      }
+      .bq-explication > summary { list-style: none; cursor: pointer; }
+      .bq-explication > summary::-webkit-details-marker { display: none; }
+      .bq-explication[open] .bq-plus-ferme, .bq-explication:not([open]) .bq-plus-ouvert { display: none; }
       @media (max-width: 767px) {
         .bq-wrap { padding: 14px 12px 96px !important; }
         .bq-hero-corps { grid-template-columns: 1fr !important; }
         .bq-tuiles { grid-template-columns: 1fr 1fr !important; }
         .bq-comptes { grid-template-columns: 1fr !important; }
         .bq-filtres { grid-template-columns: 1fr 1fr !important; }
+        .bq-filtre-recherche { grid-column: 1 / -1 !important; }
         .bq-onglets { flex-wrap: nowrap !important; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 2px; }
         .bq-onglets button { flex: 0 0 auto !important; }
         .bq-tresorerie-valeur { font-size: 28px !important; }
@@ -366,7 +374,7 @@ export default function PageBanque({ T, branch = "renovation" }) {
 
   const hero = (
     <div style={{ marginBottom: 18 }}>
-      <MobileHero accent={acc.accent} eyebrow="Comptes Qonto et Crédit Agricole · mise à jour toutes les 15 min" title="Banque" right={heroDroite}>
+      <MobileHero accent={acc.accent} eyebrow={<span style={{ textTransform: "none" }}>Comptes Qonto et Crédit Agricole · mise à jour toutes les 15 min</span>} title="Banque" right={heroDroite}>
         <div className="bq-hero-corps" style={{ marginTop: 16, display: "grid", gridTemplateColumns: "minmax(250px, 0.9fr) 2fr", gap: 18, alignItems: "start" }}>
           {/* Trésorerie totale des comptes affichés */}
           <div data-banque-tresorerie data-complet={tresorerie ? String(tresorerie.complet) : "inconnu"} style={{ minWidth: 0 }}>
@@ -421,7 +429,7 @@ export default function PageBanque({ T, branch = "renovation" }) {
                   actif: filtres.etat === ETATS.A_CONFIRMER, onClick: () => choisirEtat(filtres.etat === ETATS.A_CONFIRMER ? "all" : ETATS.A_CONFIRMER) })}
                 {tuileHero({ icon: ArrowDownLeft, couleur: "#4ade80", label: "Entrées", valeur: `+ ${euros(totaux.creditsCts)}`, sous: pluriel(totaux.nbCredits, "crédit") })}
                 {tuileHero({ icon: ArrowUpRight, couleur: "#f87171", label: "Sorties", valeur: `− ${euros(totaux.debitsCts)}`,
-                  sous: `${pluriel(totaux.nbDebits, "débit")} · solde ${totaux.soldeCts < 0 ? "− " : "+ "}${euros(Math.abs(totaux.soldeCts))}` })}
+                  sous: `${pluriel(totaux.nbDebits, "débit")} · net de la période ${totaux.soldeCts < 0 ? "− " : "+ "}${euros(Math.abs(totaux.soldeCts))}` })}
               </div>
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
                 {pastilleHero(CircleCheck, "#4ade80", String(nbE(ETATS.JUSTIFIE) + nbE(ETATS.NON_REQUIS) + nbE(ETATS.JUSTIFIE_QONTO)),
@@ -754,7 +762,7 @@ export default function PageBanque({ T, branch = "renovation" }) {
           </div>
         </div>
       ) : (
-        <div className="bq-comptes" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(215px, 1fr))", gap: 10, marginBottom: SPACING.xl }}>
+        <div className="bq-comptes" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: 10, marginBottom: SPACING.xl }}>
           {comptes.map((c) => {
             const aJour = c.synchro.etat === ETATS_SYNCHRO.A_JOUR;
             const actif = filtres.compteId === c.id;
@@ -769,9 +777,9 @@ export default function PageBanque({ T, branch = "renovation" }) {
                   display: "flex", flexDirection: "column", gap: 3, minWidth: 0,
                   boxShadow: actif ? `0 0 0 2px ${acc.border}, ${CARD_SHADOW}` : CARD_SHADOW,
                 }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <StatusDot color={aJour ? success.color : danger.color} size={7} />
-                  <span style={{ flex: 1, minWidth: 0, fontSize: 13.5, fontWeight: 800, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{c.nom}</span>
+                <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
+                  <span style={{ display: "inline-flex", marginTop: 6, flexShrink: 0 }}><StatusDot color={aJour ? success.color : danger.color} size={7} /></span>
+                  <span title={c.nom} style={{ flex: 1, minWidth: 0, fontSize: 13.5, fontWeight: 800, lineHeight: 1.3, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflowWrap: "anywhere" }}>{c.nom}</span>
                   {actif && <Badge variant="branch" branch={branch} icon={ListFilter}>filtre</Badge>}
                 </div>
                 <div style={{ fontSize: FONT.xs.size, color: T.textMuted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{c.banque} · <span style={mono}>{c.iban}</span>{c.cloture ? " · clôturé" : ""}</div>
@@ -797,8 +805,8 @@ export default function PageBanque({ T, branch = "renovation" }) {
         </span>
       ))}
       <div style={{ ...card, padding: "14px 16px", marginBottom: SPACING.md }}>
-        <div className="bq-filtres" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))", gap: 12 }}>
-          <div style={{ gridColumn: "span 2" }}>
+        <div className="bq-filtres" style={{ display: "grid", gridTemplateColumns: "minmax(180px, 1.6fr) repeat(6, minmax(0, 1fr))", gap: 12 }}>
+          <div className="bq-filtre-recherche" style={{ minWidth: 0 }}>
             <label style={labelStyle}>Recherche</label>
             <div style={{ position: "relative" }}>
               <Icon as={Search} size={15} style={{ position: "absolute", left: 11, top: "50%", transform: "translateY(-50%)", color: T.textMuted, pointerEvents: "none" }} />
@@ -848,12 +856,21 @@ export default function PageBanque({ T, branch = "renovation" }) {
       </div>
       <div style={{ display: "flex", gap: 8, alignItems: "flex-start", fontSize: FONT.xs.size + 1, color: T.textMuted, margin: "10px 2px 14px", lineHeight: 1.5 }}>
         <Icon as={Info} size={14} style={{ flexShrink: 0, marginTop: 2 }} />
-        <span>
-          {filtres.etat === "all" ? "Crédits sans objet (—). " : "Débits seulement. "}
+        {/* Version courte sur une ligne ; le détail complet (inchangé) derrière « En savoir plus ». */}
+        <details className="bq-explication" data-banque-explication style={{ minWidth: 0, flex: 1 }}>
+          <summary>
+            {filtres.etat === "all" ? "Crédits sans objet (—). " : "Débits seulement. "}
+            Rien n'est classé ni lié sans votre accord.{" "}
+            <span style={{ color: info.color, fontWeight: 700, textDecoration: "underline", whiteSpace: "nowrap" }}>
+              <span className="bq-plus-ferme">En savoir plus</span><span className="bq-plus-ouvert">Masquer le détail</span>
+            </span>
+          </summary>
+          <div data-banque-explication-detail style={{ marginTop: 6 }}>
           « À confirmer » : proposition d'une règle, rien n'est classé sans votre accord.
           {propositionsDispo ? ` « Avec proposition » : ${pluriel(nbPropositions.total, "débit")} (${nbPropositions.sur} sûr${nbPropositions.sur > 1 ? "s" : ""}, ${nbPropositions.probable} probable${nbPropositions.probable > 1 ? "s" : ""}, ${nbPropositions.possible} possible${nbPropositions.possible > 1 ? "s" : ""}) pour lesquels une pièce est proposée ; rien n'est lié sans votre clic sur « Lier ».` : ""}
           {debutSuivi.date ? ` Justificatifs exigés à partir du ${debutSuiviTexte} : les débits antérieurs sont « avant le suivi » (ni justifiés, ni dispensés), sauf s'ils sont liés à leurs pièces.` : ""} {MENTION_LIAISON}
-        </span>
+          </div>
+        </details>
       </div>
 
       {/* ── Mouvements ────────────────────────────────────────────────────── */}
@@ -913,7 +930,7 @@ export default function PageBanque({ T, branch = "renovation" }) {
                       <React.Fragment key={m.id}>
                         <tr className="bq-ligne" data-banque-mouvement data-etat-justificatif={i.c.etat} style={{ borderBottom: i.ouvert ? "none" : `1px solid ${T.border}`, verticalAlign: "top" }}>
                           <td style={{ padding: "12px 14px", whiteSpace: "nowrap", color: T.text, ...mono, fontSize: FONT.sm.size }}>{dateFR(dateMouvement(m))}</td>
-                          <td style={{ padding: "12px 14px", color: T.textSub, maxWidth: 150, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{nomCompte[m.compte_id] || "compte inconnu"}</td>
+                          <td style={{ padding: "12px 14px", color: T.textSub, maxWidth: 150, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={nomCompte[m.compte_id] || "compte inconnu"}>{nomCompte[m.compte_id] || "compte inconnu"}</td>
                           <td style={{ padding: "12px 14px", color: T.text, minWidth: 200 }}>
                             <div style={{ fontWeight: 700 }}>{m.contrepartie || m.libelle || "sans libellé"}</div>
                             <div style={{ fontSize: FONT.xs.size, color: T.textMuted, marginTop: 2 }}>{sousTitreLigne(m)}</div>
