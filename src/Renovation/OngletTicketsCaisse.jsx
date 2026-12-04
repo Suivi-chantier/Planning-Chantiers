@@ -21,6 +21,8 @@ import { Icon } from "../ui";
 import { Camera, Loader2, X, ChevronDown, Building2, HardHat, FileText, RefreshCw, Inbox, Search } from "lucide-react";
 import { MentionPaiement } from "./PaiementsBanque.jsx";
 import { CARD_SHADOW } from "../mobileUI";
+import { trancherGroupes, TAILLE_TRANCHE } from "./accueilRapprochement.js";
+import BoutonAfficherSuivants from "./BoutonAfficherSuivants.jsx";
 import { useIsMobile } from "../hooks";
 
 /** Renvoi affiché en tête de l'onglet (vérifié par scripts/verif-tickets-caisse.mjs). */
@@ -66,6 +68,9 @@ export default function OngletTicketsCaisse({ T, acc, chantiers = [], paiements 
   const [chargement, setChargement] = useState(true);
   const [filtres, setFiltres] = useState({ mois: "", nature: "" });
   const [detail, setDetail] = useState(null);
+  // Affichage par tranches ; revient à la première tranche quand un filtre change.
+  const [nbAffiches, setNbAffiches] = useState(TAILLE_TRANCHE);
+  useEffect(() => { setNbAffiches(TAILLE_TRANCHE); }, [filtres.mois, filtres.nature]);
 
   const recharger = useCallback(async () => {
     setChargement(true);
@@ -82,7 +87,10 @@ export default function OngletTicketsCaisse({ T, acc, chantiers = [], paiements 
   // ordinateur, cartes compactes sur téléphone. Mêmes tickets, mêmes totaux.
   const mois = moisDisponiblesTickets(tickets);
   const filtres_ = filtrerTickets(tickets, filtres);
-  const { groupes, totalTtc, sansTtc, nombre } = regrouperTickets(filtres_);
+  // Totaux (bandeau, mois) sur TOUS les tickets filtrés ; affichage par tranches.
+  const { groupes: groupesComplets, totalTtc, sansTtc, nombre } = regrouperTickets(filtres_);
+  const tranche = trancherGroupes(groupesComplets, nbAffiches, "tickets");
+  const groupes = tranche.groupes;
   const filtre = filtres.mois || filtres.nature;
   const hauteur = isMobile ? 44 : 40;
   const champFiltre = { ...s.input, height: hauteur, padding: "0 12px", fontSize: isMobile ? 16 : 14, borderRadius: 12, background: T.surface, boxShadow: CARD_SHADOW };
@@ -98,7 +106,8 @@ export default function OngletTicketsCaisse({ T, acc, chantiers = [], paiements 
   const enTeteMois = (g) => (
     <>
       <span style={{ textTransform: "capitalize" }}>{libelleMoisFg(g.mois)}</span>
-      <span style={{ color: T.textSub, fontWeight: 600 }}> · {g.tickets.length} ticket{g.tickets.length > 1 ? "s" : ""} · {eur(g.totalTtc)} TTC{g.sansTtc ? ` · ${g.sansTtc} sans TTC` : ""}</span>
+      <span style={{ color: T.textSub, fontWeight: 600 }}> · {g.nbLignes} ticket{g.nbLignes > 1 ? "s" : ""} · {eur(g.totalTtc)} TTC{g.sansTtc ? ` · ${g.sansTtc} sans TTC` : ""}</span>
+      {g.coupe && <span style={{ color: T.textSub, fontWeight: 600, fontStyle: "italic" }}> · {g.tickets.length} affiché{g.tickets.length > 1 ? "s" : ""}, suite avec « Afficher les suivants »</span>}
     </>
   );
   const enTetes = ["Commerçant · n°", "Nature", "Chantier ou catégorie", "Date", "Montant TTC", "Paiement banque"];
@@ -220,6 +229,7 @@ export default function OngletTicketsCaisse({ T, acc, chantiers = [], paiements 
               </div>
             </div>
           )}
+          <BoutonAfficherSuivants T={T} restants={tranche.restants} onClick={() => setNbAffiches((n) => n + TAILLE_TRANCHE)} />
         </>
       )}
       {detail && <DetailTicket T={T} acc={acc} ticket={detail} nomChantier={nomChantier} onClose={() => setDetail(null)} />}
