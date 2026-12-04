@@ -35,7 +35,7 @@ export const ETATS_JUSTIFICATIF = Object.freeze({
   SANS_OBJET: "sans_objet",
 });
 
-export const MENTION_LIAISON = "« Lier » sur un débit : choisir la ou les factures et tickets payés. Propositions automatiques de liaison : prochaine étape.";
+export const MENTION_LIAISON = "« Lier » sur un débit : choisir la ou les factures et tickets payés. Les propositions automatiques ne lient rien sans votre clic.";
 
 const MINUTE_MS = 60_000;
 const FORMAT_DATE_HEURE = new Intl.DateTimeFormat("fr-FR", {
@@ -127,6 +127,84 @@ export function enteteCompte(compte, maintenantIso) {
     cloture: estCompteCloture(compte),
     synchro: etatSynchroCompte(compte, maintenantIso),
   };
+}
+
+/**
+ * Trésorerie totale des comptes AFFICHÉS (en-têtes d'enteteCompte, comptes
+ * clôturés déjà retirés) — hero de la page Banque (refonte du 04/12/2026).
+ * Somme des soldes connus, en centimes, et date du solde le plus ancien.
+ * Invariant « une impossibilité doit rester visible » : le total n'est
+ * « complet » que si chaque compte a un solde, une date de solde et une
+ * synchronisation à jour ; sinon `alertes` dit pourquoi. Aucun solde connu →
+ * totalCts null (jamais 0 €).
+ * @returns {{ totalCts: number|null, nbComptes, nbSoldesConnus, soldeLe: string|null,
+ *   soldesInconnus: string[], synchroInterrompue: string[], datesInconnues: string[],
+ *   complet: boolean, alertes: string[] }}
+ */
+export function tresorerieTotale(entetes) {
+  const liste = Array.isArray(entetes) ? entetes : [];
+  let totalCts = 0, nbSoldesConnus = 0, soldeLe = null, tPlusAncien = Infinity;
+  const soldesInconnus = [], synchroInterrompue = [], datesInconnues = [];
+  for (const c of liste) {
+    const nom = c?.nom || "Compte sans nom";
+    if (c?.synchro?.etat !== ETATS_SYNCHRO.A_JOUR) synchroInterrompue.push(nom);
+    const solde = typeof c?.solde === "number" && Number.isFinite(c.solde) ? c.solde : null;
+    if (solde == null) { soldesInconnus.push(nom); continue; }
+    totalCts += Math.round(solde * 100);
+    nbSoldesConnus++;
+    const t = temps(c.soldeLe);
+    if (!Number.isFinite(t)) datesInconnues.push(nom);
+    else if (t < tPlusAncien) { tPlusAncien = t; soldeLe = c.soldeLe; }
+  }
+  const alertes = [];
+  if (liste.length === 0) alertes.push("Aucun compte lisible : trésorerie inconnue.");
+  else if (nbSoldesConnus === 0) alertes.push("Aucun solde fourni par la banque : trésorerie inconnue.");
+  else if (soldesInconnus.length) alertes.push(`Total incomplet : solde inconnu pour ${soldesInconnus.join(", ")}.`);
+  if (synchroInterrompue.length) {
+    alertes.push(`Synchronisation interrompue pour ${synchroInterrompue.join(", ")} : solde peut-être dépassé.`);
+  }
+  if (datesInconnues.length) alertes.push(`Date du solde inconnue pour ${datesInconnues.join(", ")}.`);
+  return {
+    totalCts: nbSoldesConnus ? totalCts : null,
+    nbComptes: liste.length,
+    nbSoldesConnus,
+    soldeLe,
+    soldesInconnus, synchroInterrompue, datesInconnues,
+    complet: alertes.length === 0,
+    alertes,
+  };
+}
+
+/**
+ * État de synchronisation de l'ensemble des comptes affichés (hero).
+ * Un seul compte non à jour suffit pour « interrompue » ; à jour = depuis la
+ * plus ancienne des dernières synchronisations.
+ * @returns {{ etat, texte }}
+ */
+export function synchroGlobale(entetes, maintenantIso) {
+  const liste = Array.isArray(entetes) ? entetes : [];
+  if (!liste.length) return { etat: ETATS_SYNCHRO.JAMAIS, texte: "Aucun compte lisible" };
+  const enRetard = liste.filter((c) => c?.synchro?.etat !== ETATS_SYNCHRO.A_JOUR);
+  if (enRetard.length) {
+    return {
+      etat: ETATS_SYNCHRO.INTERROMPUE,
+      texte: enRetard.length === liste.length
+        ? "Synchronisation interrompue"
+        : `Synchronisation interrompue (${enRetard.length} compte${enRetard.length > 1 ? "s" : ""} sur ${liste.length})`,
+    };
+  }
+  const tMaintenant = temps(maintenantIso);
+  const tPlusAncienne = Math.min(...liste.map((c) => temps(c.synchro.depuis)));
+  if (!Number.isFinite(tMaintenant) || !Number.isFinite(tPlusAncienne)) {
+    return { etat: ETATS_SYNCHRO.INTERROMPUE, texte: "Fraîcheur impossible à vérifier" };
+  }
+  return { etat: ETATS_SYNCHRO.A_JOUR, texte: `À jour ${texteDepuis((tMaintenant - tPlusAncienne) / MINUTE_MS)}` };
+}
+
+/** Montant signé lisible : « − 1 234,56 € » / « 1 234,56 € ». */
+export function eurosSigne(cts) {
+  const n = Number(cts) || 0;
+  return `${n < 0 ? "− " : ""}${euros(Math.abs(n))}`;
 }
 
 /** Compte clôturé : statut Qonto « closed » ou compte marqué inactif. */
@@ -221,6 +299,23 @@ export function periodeParDefaut(aujourdhui) {
   const j = String(aujourdhui || "").slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(j)) return { du: "", au: "" };
   return { du: `${j.slice(0, 8)}01`, au: j };
+}
+
+const jourFR = (j) => `${j.slice(8, 10)}/${j.slice(5, 7)}/${j.slice(0, 4)}`;
+
+/**
+ * Libellé de la période filtrée (titre des chiffres clés du hero) :
+ * « Mois en cours », « Toute la période », « Du … au … », « Depuis le … »,
+ * « Jusqu'au … ». Les chiffres affichés suivent toujours les filtres.
+ */
+export function libellePeriode(du, au, aujourdhui) {
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(String(du || "")) ? du : "";
+  const a = /^\d{4}-\d{2}-\d{2}$/.test(String(au || "")) ? au : "";
+  const defaut = periodeParDefaut(aujourdhui);
+  if (d && a && d === defaut.du && a === defaut.au) return "Mois en cours";
+  if (!d && !a) return "Toute la période";
+  if (d && a) return d === a ? `Le ${jourFR(d)}` : `Du ${jourFR(d)} au ${jourFR(a)}`;
+  return d ? `Depuis le ${jourFR(d)}` : `Jusqu'au ${jourFR(a)}`;
 }
 
 const normaliser = (s) => String(s ?? "")

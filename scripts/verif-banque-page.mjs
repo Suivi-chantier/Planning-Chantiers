@@ -10,7 +10,7 @@ import {
   etatSynchroCompte, enteteCompte, filtrerMouvements, totauxSelection, comptesNonCouverts, etatJustificatif,
   libelleCategorie, libelleBanque, periodeParDefaut, messageSynchro, texteDepuis, lireMontantSaisi, jourParis,
   euros, ETATS_SYNCHRO, ETATS_JUSTIFICATIF, SEUIL_SYNCHRO_MINUTES, MENTION_LIAISON,
-  estCompteCloture, comptesEtMouvementsAffiches,
+  estCompteCloture, comptesEtMouvementsAffiches, tresorerieTotale, synchroGlobale, libellePeriode, eurosSigne,
 } from "../src/Renovation/banquePage.mjs";
 
 const lire = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
@@ -138,7 +138,8 @@ test("7. justificatif : à justifier (débit), — (crédit), justificatif dans 
   assert.deepEqual(etatJustificatif(MVTS[1]), { etat: ETATS_JUSTIFICATIF.SANS_OBJET, texte: "—" });
   assert.deepEqual(etatJustificatif(MVTS[2]), { etat: ETATS_JUSTIFICATIF.DANS_QONTO, texte: "justificatif dans Qonto" });
   assert.equal(etatJustificatif(MVTS[5]).etat, ETATS_JUSTIFICATIF.DANS_QONTO);
-  assert.match(MENTION_LIAISON, /prochaine étape/);
+  assert.match(MENTION_LIAISON, /ne lient rien sans votre clic/);
+  assert.doesNotMatch(MENTION_LIAISON, /prochaine étape/, "les propositions existent depuis la tâche 9");
   assert.equal(libelleCategorie("subscription"), "Abonnement");
   assert.equal(libelleCategorie(null), "non classé");
   assert.equal(libelleCategorie("weird_new_code"), "weird new code");
@@ -255,6 +256,84 @@ test("13. branché dans le workflow factures-v2 ; entrée au Journal des MAJ", (
     assert.ok(wf.includes(`'${f}'`), f);
   }
   assert.match(lire("src/Renovation/journalMaj.js"), /\{ id: "banque", label: "Banque" \}/);
+});
+
+test("15. hero : trésorerie totale des comptes affichés, jamais présentée complète si elle ne l'est pas", () => {
+  // Exemple issu des tests, données fictives.
+  const a = enteteCompte(COMPTES[0], MAINTENANT); // 1 000,50 €, à jour, solde au 15/06 09:00 UTC
+  const b = enteteCompte(COMPTES[1], MAINTENANT); // − 20,00 €, synchro interrompue, solde au 10/06
+  const c = enteteCompte(COMPTES[2], MAINTENANT); // solde inconnu
+  const aJour2 = { ...a, id: "cpt-d", nom: "COMPTE FICTIF D", solde: 99.5, soldeLe: "2026-06-15T08:00:00Z" };
+
+  const ok = tresorerieTotale([a, aJour2]);
+  assert.equal(ok.totalCts, 110000);
+  assert.equal(ok.complet, true);
+  assert.deepEqual(ok.alertes, []);
+  assert.equal(ok.soldeLe, "2026-06-15T08:00:00Z", "date du solde le plus ancien");
+  assert.equal(ok.nbComptes, 2);
+
+  const ab = tresorerieTotale([a, b]);
+  assert.equal(ab.totalCts, 98050, "somme signée en centimes");
+  assert.equal(ab.complet, false);
+  assert.deepEqual(ab.synchroInterrompue, ["COMPTE FICTIF B"]);
+  assert.match(ab.alertes.join(" "), /Synchronisation interrompue pour COMPTE FICTIF B/);
+  assert.equal(ab.soldeLe, "2026-06-10T09:00:00Z");
+
+  const ac = tresorerieTotale([a, { ...c, synchro: a.synchro }]);
+  assert.equal(ac.totalCts, 100050);
+  assert.equal(ac.complet, false);
+  assert.match(ac.alertes[0], /^Total incomplet : solde inconnu pour COMPTE FICTIF C\.$/);
+  assert.equal(ac.nbSoldesConnus, 1);
+
+  const sansDate = tresorerieTotale([{ ...a, soldeLe: null }]);
+  assert.equal(sansDate.complet, false);
+  assert.match(sansDate.alertes.join(" "), /Date du solde inconnue/);
+
+  // Aucun solde connu / aucun compte : total inconnu, jamais 0 €.
+  assert.equal(tresorerieTotale([{ ...c, synchro: a.synchro }]).totalCts, null);
+  assert.equal(tresorerieTotale([]).totalCts, null);
+  assert.equal(tresorerieTotale(null).complet, false);
+  assert.match(tresorerieTotale([]).alertes[0], /trésorerie inconnue/);
+
+  assert.equal(eurosSigne(-2000).replace(/\s/g, " "), "− 20,00 €");
+  assert.equal(eurosSigne(98050).replace(/\s/g, " "), "980,50 €");
+});
+
+test("16. hero : synchro globale (un compte en retard suffit) et libellé de la période", () => {
+  const a = enteteCompte(COMPTES[0], MAINTENANT);
+  const b = enteteCompte(COMPTES[1], MAINTENANT);
+  assert.deepEqual(synchroGlobale([a], MAINTENANT), { etat: ETATS_SYNCHRO.A_JOUR, texte: "À jour il y a 10 min" });
+  const g = synchroGlobale([a, b], MAINTENANT);
+  assert.equal(g.etat, ETATS_SYNCHRO.INTERROMPUE);
+  assert.equal(g.texte, "Synchronisation interrompue (1 compte sur 2)");
+  assert.equal(synchroGlobale([b], MAINTENANT).texte, "Synchronisation interrompue");
+  assert.equal(synchroGlobale([], MAINTENANT).etat, ETATS_SYNCHRO.JAMAIS);
+  assert.notEqual(synchroGlobale([a], null).etat, ETATS_SYNCHRO.A_JOUR, "heure inconnue : jamais « à jour »");
+
+  assert.equal(libellePeriode("2026-06-01", "2026-06-15", "2026-06-15"), "Mois en cours");
+  assert.equal(libellePeriode("", "", "2026-06-15"), "Toute la période");
+  assert.equal(libellePeriode("2026-05-01", "2026-05-31", "2026-06-15"), "Du 01/05/2026 au 31/05/2026");
+  assert.equal(libellePeriode("2026-05-01", "", "2026-06-15"), "Depuis le 01/05/2026");
+  assert.equal(libellePeriode("", "2026-05-31", "2026-06-15"), "Jusqu'au 31/05/2026");
+  assert.equal(libellePeriode("2026-05-04", "2026-05-04", "2026-06-15"), "Le 04/05/2026");
+});
+
+test("17. page : hero partagé du Tableau de bord, trésorerie et synchro lues dans le module, actions conservées", () => {
+  const page = sansCommentaires(lire("src/Renovation/PageBanque.jsx"));
+  assert.match(page, /import \{ MobileHero, StatusDot, CARD_SHADOW \} from "\.\.\/mobileUI";/, "même hero que le Tableau de bord");
+  assert.match(page, /<MobileHero /);
+  assert.match(page, /tresorerieTotale\(comptes\)/, "trésorerie sur les comptes affichés (clôturés exclus)");
+  assert.match(page, /synchroGlobale\(comptes, maintenant\)/);
+  assert.match(page, /data-banque-tresorerie-alertes/, "total incomplet : dit pourquoi");
+  assert.match(page, /data-banque-synchroniser onClick=\{synchroniser\}/);
+  for (const a of ["data-banque-compteur-a-justifier", "data-banque-compteur-justifies", "data-banque-compteur-avant-suivi", "data-banque-compte",
+    "data-banque-lier", "data-banque-confirmer", "data-banque-refuser", "data-banque-pas-de-justificatif", "data-banque-annuler-decision",
+    "data-banque-selection-vide", "data-banque-erreur", "data-banque-filtre-etat"]) {
+    assert.ok(page.includes(a), a);
+  }
+  assert.match(page, /totauxSelection\(selectionTousEtats, classements\.parId\)/, "chiffres clés = mêmes totaux que les onglets");
+  assert.ok(!/reduce\([^)]*solde/.test(page), "aucun recalcul du solde dans la page");
+  assert.match(lire("src/Renovation/journalMaj.js"), /Page Banque : nouvelle présentation/);
 });
 
 let ko = 0;
