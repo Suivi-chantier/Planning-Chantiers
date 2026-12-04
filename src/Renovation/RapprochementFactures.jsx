@@ -4,8 +4,8 @@ import { construireHistoriqueRapprochement, statutHistorique, fmtEur } from "./h
 import { chargerHistoriqueRapprochement } from "./rapprochementDonnees";
 import { classerFrais, planAffectationFrais, estAffectationAuto } from "./classementFrais.js";
 import { supabase, photoTransform } from "../supabase";
-import { pdfFileToImages, pdfFileToTextItems } from "../pdfToImages";
-import { lireFacturePdf, comparerLectures } from "./lecturePdfTexte.js";
+import { TOLERANCE_ECART, TVA_PROFERO, toNum, tvaFournisseurLue, valeursFactureLue, controlerFactureScannee } from "./factureScannee.js";
+import { analyserFactureAvecRepli, lireFacture, deposerFichierFacture, enregistrerFactureARapprocher } from "./factureScanneeDonnees";
 import { normFournisseur, normTva } from "../fournisseursNoms.js";
 import { FONT, RADIUS, SPACING, SEMANTIC, getBranchAccent, reconnaitreFournisseur, LOTS_DEFAUT, loadLots } from "../constants";
 import { preparerLignesBl, proposerChantiers, noteReferenceClient, classerAchatsCandidats } from "./saisieBlFacture.js";
@@ -25,13 +25,10 @@ import {
   ChevronLeft, ChevronDown, FileText, Plus, Link2, CheckCircle2, Search,
 } from "lucide-react";
 
-const EDGE_ANALYSE_FACTURE =
-  "https://yooksnzhlffqgpzkcjhl.supabase.co/functions/v1/analyse-facture";
+// Tolérance d'écart (TOLERANCE_ECART), n° de TVA de Profero (TVA_PROFERO),
+// lecture et enregistrement d'une facture scannée : module partagé avec
+// « Scanner un document » (factureScannee.mjs / factureScanneeDonnees.js).
 
-// Tolérance d'écart de montant (remises, arrondis) avant de signaler un "écart"
-const TOLERANCE_ECART = 0.05;
-// Notre propre n° de TVA (Profero, le client) : jamais celui d'un fournisseur.
-const TVA_PROFERO = "FR52921024584";
 // Badge discret : comment le BL a été apparié (le n° exact n'a pas de badge).
 const MODES_APPARIEMENT = {
   montant: "apparié par montant",
@@ -65,148 +62,8 @@ async function chargerBonsOuverts(fournisseurId, toleranceHt) {
   }));
 }
 
-function toNum(v) {
-  if (v == null || v === "") return null;
-  const n = Number(String(v).replace(/\s/g, "").replace(",", ".").replace(/[^0-9.\-]/g, ""));
-  return isNaN(n) ? null : n;
-}
-
 // Normalisation pour l'appariement par numéro (trim, casse, espaces)
 const norm = (s) => normaliserNumero(s);
-
-async function uploadPhoto(file, pathPrefix) {
-  try {
-    const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
-    const safe = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
-    const path = `${pathPrefix}/${safe}`;
-    const { error } = await supabase.storage.from("factures-privees").upload(path, file, { upsert: false });
-    if (error) return { error: error.message || "Erreur upload" };
-    return { path };
-  } catch (e) {
-    return { error: e.message || "Erreur réseau" };
-  }
-}
-
-function fileToBase64(file) {
-  return new Promise((res, rej) => {
-    const reader = new FileReader();
-    reader.onload = () => res(String(reader.result).split(",")[1]);
-    reader.onerror = rej;
-    reader.readAsDataURL(file);
-  });
-}
-
-// `images` = [{ base64, mediaType }] (facture pouvant tenir sur plusieurs pages).
-// `blCible` : si fourni, l'analyse ne renvoie que le détail de ce BL
-// (lignes, date, n° de commande, référence client).
-// `fournisseurId` : fournisseur déjà connu avant la lecture → la fonction relit
-// ses consignes de lecture (fournisseurs.consignes_lecture) et les ajoute à la
-// consigne de l'IA. Seul l'identifiant part, jamais le texte des consignes.
-async function analyseFacture(images, blCible, fournisseurId) {
-  const { data: { session } } = await supabase.auth.getSession();
-  const response = await fetch(EDGE_ANALYSE_FACTURE, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "Authorization": `Bearer ${session?.access_token}`,
-      "apikey": import.meta.env.VITE_SUPABASE_KEY,
-    },
-    body: JSON.stringify({
-      images,
-      ...(blCible ? { bl_cible: blCible } : {}),
-      ...(fournisseurId ? { fournisseur_id: fournisseurId } : {}),
-    }),
-  });
-  let data = {};
-  try { data = (await response.json()) || {}; } catch { data = {}; }
-  // `cause` porte le code du refus (DOCUMENT_REFUSE → nouvel essai en images).
-  if (!response.ok) throw new Error(data.error?.message || `Le document n'a pas pu être lu par l'IA : erreur ${response.status}.`, { cause: data.error?.code || null });
-  const anthropic = data.content ? data : (data.data || data);
-  if (!anthropic.content && anthropic.error) {
-    throw new Error(`Le document n'a pas pu être lu par l'IA : ${anthropic.error.message || anthropic.error.type || "erreur inconnue"}`);
-  }
-  if (anthropic.stop_reason === "max_tokens") {
-    throw new Error("Le document n'a pas pu être lu par l'IA : réponse tronquée (document trop long). Essaie avec moins de pages.");
-  }
-  const textContent = anthropic.content?.find(c => c.type === "text")?.text || "";
-  let clean = textContent.replace(/```json|```/g, "").trim();
-  if (clean[0] !== "{") {
-    const match = clean.match(/\{[\s\S]*\}/);
-    if (match) clean = match[0];
-  }
-  if (!clean) throw new Error("Le document n'a pas pu être lu par l'IA : aucune réponse exploitable.");
-  try {
-    return JSON.parse(clean);
-  } catch {
-    throw new Error("Le document n'a pas pu être lu par l'IA : réponse illisible.");
-  }
-}
-
-// Envoie la facture telle quelle (meilleure lecture des petits caractères) ;
-// si l'IA refuse un PDF (cas des PDF « exotiques », ex. générés par
-// Ghostscript), réessaie une fois avec chaque PDF converti en images de pages,
-// comme la saisie commande. `fichiers` = [File | Blob].
-// `options.fournisseurId` : fournisseur connu AVANT la lecture (choisi à la
-// main, ou BL ciblé d'une facture dont le fournisseur est retenu ; tâche 13 :
-// celui reconnu par la TVA lue dans la couche texte du PDF).
-export async function analyserFactureAvecRepli(fichiers, blCible, { fournisseurId = "" } = {}) {
-  const bruts = await Promise.all(fichiers.map(async f => ({
-    base64: await fileToBase64(f), mediaType: f.type === "application/pdf" || /\.pdf$/i.test(f.name || "") ? "application/pdf" : (f.type || "image/jpeg"),
-  })));
-  try {
-    return await analyseFacture(bruts, blCible, fournisseurId);
-  } catch (e) {
-    if (e?.cause !== "DOCUMENT_REFUSE" || !bruts.some(b => b.mediaType === "application/pdf")) throw e;
-    const parPage = await Promise.all(fichiers.map(async (f, i) => {
-      if (bruts[i].mediaType !== "application/pdf") return [bruts[i]];
-      try { return await pdfFileToImages(f); } catch { return [bruts[i]]; }
-    }));
-    return analyseFacture(parPage.flat(), blCible, fournisseurId);
-  }
-}
-
-// Lecture de la couche texte (cahier §4 P2, tâche 13). Uniquement si TOUS les
-// fichiers sont des PDF (une page en photo manquerait au texte). Renvoie la
-// lecture de lireFacturePdf ({ tva, cle, resultat, raison, active }), ou null
-// si rien n'a pu être lu. `fournisseurs` sert à reprendre la tolérance du
-// fournisseur reconnu par sa TVA pour le contrôle Σ BL + frais = total HT.
-async function lireCoucheTexte(fichiers, fournisseurs) {
-  const estPdf = (f) => f.type === "application/pdf" || /\.pdf$/i.test(f.name || "");
-  if (!fichiers.length || !fichiers.some(estPdf)) return null;
-  try {
-    const pages = (await Promise.all(fichiers.filter(estPdf).map(f => pdfFileToTextItems(f)))).flat();
-    let lecture = lireFacturePdf(pages);
-    const reco = lecture.tva ? reconnaitreFournisseur({ tva: lecture.tva }, fournisseurs) : null;
-    const fournisseur = reco?.par === "tva" ? reco.fournisseur : null;
-    const tolerance = Number(fournisseur?.tolerance_ht ?? TOLERANCE_ECART);
-    if (fournisseur && tolerance !== TOLERANCE_ECART) lecture = lireFacturePdf(pages, { tolerance });
-    if (!fichiers.every(estPdf)) lecture = { ...lecture, resultat: null, raison: "facture en partie en photo" };
-    return { ...lecture, fournisseur };
-  } catch {
-    return null;
-  }
-}
-
-// Lecture d'une facture scannée : couche texte d'abord, IA en repli.
-// - lecture sans IA réussie et activée pour ce fournisseur → aucun appel IA ;
-// - sinon l'IA lit la facture, avec les consignes du fournisseur reconnu par
-//   la TVA du texte (tâche 12) ; en mode observation, l'écart entre les deux
-//   lectures est journalisé (console + extraction.lecture_texte).
-// Renvoie { p, texte } : p a la forme de la lecture IA.
-async function lireFacture(fichiers, fournisseurs) {
-  const texte = await lireCoucheTexte(fichiers, fournisseurs);
-  const trace = texte ? { lecteur: texte.cle, tva: texte.tva, raison: texte.raison || null } : null;
-  if (texte?.resultat && texte.active) {
-    return { p: { ...texte.resultat, lecture_texte: { ...trace, statut: "sans_ia" } }, texte };
-  }
-  const ia = await analyserFactureAvecRepli(fichiers, "", { fournisseurId: texte?.fournisseur?.id || "" });
-  if (texte?.resultat) {
-    const ecarts = comparerLectures(texte.resultat, ia);
-    console.info(`[lecture sans IA, observation ${texte.cle}] ${ecarts.length ? ecarts.join(" ; ") : "identique à l'IA"}`);
-    return { p: { ...ia, lecture_texte: { ...trace, statut: "observation", ecarts } }, texte };
-  }
-  return { p: trace ? { ...ia, lecture_texte: { ...trace, statut: "ia" } } : ia, texte };
-}
 
 // "2026-06" -> "juin 2026"
 const MOIS_FR = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
@@ -880,7 +737,7 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
     setArchivageEnCours(true);
     try {
       const resultats = await Promise.all(photos.map((p, i) =>
-        archives[i] ? { path: archives[i] } : uploadPhoto(p.file, "factures")));
+        archives[i] ? { path: archives[i] } : deposerFichierFacture(p.file, "factures")));
       appliquerArchives(resultats);
     } finally {
       setArchivageEnCours(false);
@@ -896,7 +753,7 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
     setStep("analyzing");
 
     const [ups, ia] = await Promise.allSettled([
-      Promise.all(photos.map(p => uploadPhoto(p.file, "factures"))),
+      Promise.all(photos.map(p => deposerFichierFacture(p.file, "factures"))),
       lireFacture(photos.map(p => p.file), fournisseurs),
     ]);
 
@@ -907,17 +764,11 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
       const { p, texte } = ia.value;
       // Reconnaissance : n° de TVA du fournisseur d'abord (celui du texte du PDF
       // s'il y en a un, sinon celui lu par l'IA), puis autres noms / nom.
-      const tvaIa = normTva(p.tva_fournisseur) === TVA_PROFERO ? "" : (p.tva_fournisseur || "");
-      const tvaLue = texte?.fournisseur ? texte.tva : tvaIa;
+      const tvaLue = tvaFournisseurLue(p, texte);
       const reco = reconnaitreFournisseur({ tva: tvaLue, nom: p.fournisseur || "" }, fournisseurs);
       setFournId(reco.fournisseur?.id || "");
       setFournLecture({ nom: p.fournisseur || "", tva: tvaLue, par: reco.par });
-      setFact({
-        numero: p.numero || "",
-        date_facture: p.date_facture || "",
-        periode: p.periode || "",
-        montant_ht: p.montant_ht != null ? String(p.montant_ht) : "",
-      });
+      setFact(valeursFactureLue(p));
       setExtraction(p);
       if (nature === NATURE_FRAIS_GENERAUX) {
         // Frais généraux : aucun BL à chercher, aucun rapprochement.
@@ -1042,24 +893,17 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
     setSaving(true); setSaveErr("");
 
     const fr = resolveFourn();
-    if (!fr.id) { setSaveErr("Fournisseur non reconnu : choisis-le dans la liste, ou crée-le avec le bouton prévu."); setSaving(false); return; }
-    if (!fact.numero?.trim()) { setSaveErr("Numéro de facture obligatoire."); setSaving(false); return; }
-    const { data: doublon } = await supabase.from("factures").select("id")
-      .eq("fournisseur_id", fr.id).ilike("numero", fact.numero.trim()).maybeSingle();
-    if (doublon) { setSaveErr("Cette facture existe déjà pour ce fournisseur."); setSaving(false); return; }
-    const { data: f, error: e1 } = await supabase.from("factures").insert({
-      fournisseur_id: fr.id, fournisseur_nom: fr.nom, numero: fact.numero || null,
-      date_facture: fact.date_facture || null, periode: fact.periode || null,
-      montant_ht: montantFacture, photo_url: null, fichiers,
-      // Marque « facture à l'unité » gardée avec la lecture : la vue Achats par
-      // mois ne la compte pas comme la facture mensuelle du fournisseur.
-      extraction: extraction && factureUnitaire ? { ...extraction, facture_unitaire: true } : extraction,
-      frais_ht: frais.reduce((n, x) => n + (toNum(x.montant_ht) || 0), 0),
-      montant_tva: toNum(extraction?.montant_tva), montant_ttc: toNum(extraction?.montant_ttc),
-      date_echeance: extraction?.date_echeance || null,
-      statut: "a_rapprocher", statut_rapprochement: "a_rapprocher", saisi_par: profil?.nom || profil?.email || null,
-    }).select("id").single();
-    if (e1 || !f) { setSaveErr("Erreur facture : " + (e1?.message || "inconnue")); setSaving(false); return; }
+    const erreurControle = controlerFactureScannee({ fournisseurId: fr.id, numero: fact.numero });
+    if (erreurControle) { setSaveErr(erreurControle); setSaving(false); return; }
+    // Même enregistrement que « Scanner un document » (factureScanneeDonnees.js) :
+    // refus du doublon (même fournisseur + même n°), ligne « à rapprocher ».
+    const r = await enregistrerFactureARapprocher({
+      fournisseur: fr, valeurs: fact, fichiers, extraction, factureUnitaire: !!factureUnitaire,
+      fraisHt: frais.reduce((n, x) => n + (toNum(x.montant_ht) || 0), 0),
+      saisiPar: profil?.nom || profil?.email || null,
+    });
+    if (r.erreur) { setSaveErr(r.erreur); setSaving(false); return; }
+    const f = { id: r.id };
 
     // Montants lus une fois : l'écart d'un regroupement se calcule sur le groupe.
     const blsLus = bls.map(b => ({ ...b, montant_ht: toNum(b.montant_ht) }));

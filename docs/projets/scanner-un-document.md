@@ -74,7 +74,7 @@ pas qui voit quelle page.
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
 | 1 | Renommage « Saisie commande » → « Scanner un document » (libellés seulement, identifiant de page `capture-cmd` inchangé) | en ligne | contrôles verts | nouveau nom dans les menus ; mêmes rôles ayant accès (config en base inchangée) | #400 |
-| 2 | Scan de facture de chantier par un administrateur, enregistrée dans Rapprochement factures | à faire | contrôles verts (+ migration additive si nécessaire) | facture scannée visible dans Rapprochement factures ; coûts des 34 chantiers identiques | |
+| 2 | Scan de facture de chantier par un administrateur, enregistrée dans Rapprochement factures | en ligne | contrôles verts (+ migration additive si nécessaire) | facture scannée visible dans Rapprochement factures ; coûts des 34 chantiers identiques | #401 |
 | 3 | Choix Chantier / Frais généraux (admin) pour tickets et factures ; onglet Tickets de caisse en consultation seule | à faire | contrôles verts | ticket et facture de frais généraux enregistrés depuis Scanner un document ; encours et coûts chantier inchangés | |
 
 ## Journal des décisions
@@ -125,3 +125,39 @@ pas qui voit quelle page.
   `factures` (statut `a_rapprocher`, `extraction` = lecture, `fichiers`),
   puis `facture_bl` et `facture_frais` ; lecture par `lireFacture`
   (couche texte puis IA `analyse-facture`, repli PDF → images).
+
+### Tâche 2 — Scan des factures de chantier (admin) (04/12/2026) — demande de fusion #401
+
+- Scanner un document (téléphone), administrateurs seulement
+  (`profil.role === "admin"`) : choix « BL, ticket, commande » / « Facture »
+  en haut de l'écran ; avec « Facture », lecture de la facture puis écran
+  « Vérifier la facture » (fournisseur, n°, date, montant HT modifiables ; TVA
+  et TTC affichés ; valeurs non lues signalées « illisible », jamais 0) et
+  bouton « Enregistrer comme facture ». L'alerte « Ce document ressemble à une
+  facture » propose aussi ce bouton aux admins. Après enregistrement :
+  « Facture enregistrée — à rapprocher dans « Rapprochement factures » ».
+  Facture déjà existante (même fournisseur, même n°) : message, rien créé.
+- Autres rôles : aucun nouveau choix, message de l'alerte inchangé.
+- Module partagé : `src/Renovation/factureScannee.mjs` (+ façade `.js`) et
+  `src/Renovation/factureScanneeDonnees.js` (dépôt dans `factures-privees`,
+  lecture couche texte puis IA, refus du doublon, insertion « à rapprocher »).
+  Rapprochement factures (`confirmer`) appelle désormais le même module.
+- Aucune migration, aucune policy, aucune fonction SECURITY DEFINER, aucun
+  changement de `src/access.js`.
+- Coûts chantier « avant » (requête sur la base réelle, 04/12/2026 : somme de
+  `commande_lignes.prix_total` par chantier, hors bons de commande et accusés
+  de réception) : 34 chantiers + 9 lignes sans chantier (244,83 €) ; ex.
+  FOURMOND 001 8 487,23 ; TOM & CAMILLE R+1 8 589,18 ; DÉPOT 5 782,27. Le
+  code ne touche ni `commandes`, ni `commande_lignes`, ni `facture_bl` /
+  `facture_frais` ; recontrôle « après » dans le compte rendu de session.
+- Contrôle : `scripts/verif-scanner-document.mjs` (cas 7 à 12, données
+  fictives) ; `verif-analyse-facture.mjs` lit aussi le module partagé.
+- Journal des MAJ : entrée du 04/12/2026 « Scanner un document : les
+  administrateurs peuvent scanner une facture de chantier ».
+- Pour la tâche 3 : le choix « Document » (état `typeScan`) est l'endroit où
+  ajouter « Chantier / Frais généraux » pour tickets et factures ;
+  `enregistrerFactureFraisGeneraux` (facturesFraisGenerauxDonnees.js) et
+  `lireFacture` / `deposerFichierFacture` (factureScanneeDonnees.js) sont
+  réutilisables tels quels. L'onglet Tickets de caisse
+  (`OngletTicketsCaisse.jsx`) a encore son propre bouton de scan.
+

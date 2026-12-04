@@ -86,6 +86,18 @@ export function ressembleFacture(lecture = {}) {
 }
 
 /**
+ * Message de l'alerte « ressemble à une facture » pour un ADMINISTRATEUR : il
+ * peut l'enregistrer comme facture depuis « Scanner un document » (projet
+ * « Scanner un document », tâche 2). Les autres rôles gardent le message de
+ * classerDocumentScanne (« une facture se traite dans Rapprochement factures »).
+ */
+export function messageFactureAdmin(alerte = {}) {
+  return `Indice : ${propre(alerte.indice) || "l'en-tête lu est celui d'une facture"}. `
+    + "Si c'est bien une facture, enregistre-la comme facture : elle arrivera « à rapprocher » dans "
+    + "« Rapprochement factures ». Sinon, vérifie que tu as bien scanné le bon de livraison ou le ticket.";
+}
+
+/**
  * Classe un document scanné à partir de la lecture IA.
  * @param {{ lecture?: object, nomsFichiers?: string[] }} p
  * @returns {{
@@ -128,6 +140,7 @@ export function classerDocumentScanne({ lecture = {}, nomsFichiers = [] } = {}) 
     alertes.push({
       code: "ressemble_facture",
       titre: "Ce document ressemble à une facture",
+      indice: facture.indice,
       message: `Indice : ${facture.indice}. Une facture se traite dans « Rapprochement factures », pas ici. `
         + "Vérifie que tu as bien scanné le bon de livraison ou le ticket.",
     });

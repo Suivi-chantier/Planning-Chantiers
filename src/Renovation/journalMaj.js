@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-04",
+    type: "nouveaute",
+    titre: "Scanner un document : les administrateurs peuvent scanner une facture de chantier",
+    pages: [{ id: "capture-cmd", label: "Scanner un document" }, { id: "rapprochement", label: "Rapprochement factures" }],
+    quoi: "Un administrateur peut maintenant scanner une facture de chantier depuis son téléphone, dans « Scanner un document », au lieu d'attendre d'être sur ordinateur. La facture arrive dans « Rapprochement factures » exactement comme une facture reçue autrement : même lecture automatique, même contrôle des doublons, statut « à rapprocher ». Elle ne change aucun coût chantier tant qu'elle n'est pas rapprochée. Pour les autres personnes, rien ne change.",
+    comment: "Dans « Scanner un document », choisissez « Facture » en haut de l'écran, photographiez la facture puis « Analyser ». Vérifiez le fournisseur, le n°, la date et le montant HT, puis « Enregistrer comme facture ». Si vous avez scanné une facture avec le choix habituel, l'alerte « Ce document ressemble à une facture » propose aussi « Enregistrer comme facture ». Une valeur que la lecture n'a pas pu lire est signalée « illisible », jamais remplacée par 0. Une facture déjà enregistrée (même fournisseur, même n°) est refusée : rien n'est créé. Les bons de livraison et les frais se rattachent ensuite dans « Rapprochement factures », comme aujourd'hui.",
+  },
+  {
+    date: "2026-12-04",
     type: "amelioration",
     titre: "La page Saisie commande s'appelle maintenant Scanner un document",
     pages: [{ id: "capture-cmd", label: "Scanner un document" }],
