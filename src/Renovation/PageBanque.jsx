@@ -18,7 +18,7 @@ import { nbPiecesQonto } from "../../supabase/functions/qonto-justificatif/qonto
 import { chargerRefus, chargerFournisseursNoms, ignorerProposition } from "./banquePropositionsDonnees";
 import {
   proposerLiaisons, lignesPourProposition, refusPourProposition, indexerRefus, texteResultat,
-  NIVEAUX,
+  NIVEAUX, debitsProposables,
 } from "./banquePropositions.js";
 import { appelerFonction } from "./ProfilNotifications";
 import {
@@ -78,7 +78,8 @@ const ASPECT_ETAT = {
 // Onglet « Avec proposition » (tâche 9) : débits à justifier ou partiels pour
 // lesquels une pièce est proposée. Ce n'est pas un état du justificatif.
 const AVEC_PROPOSITION = "avec_proposition";
-const ETATS_PROPOSABLES = new Set([ETATS.A_JUSTIFIER, ETATS.PARTIEL]);
+// Débits proposables (à justifier ou partiels) : debitsProposables de
+// banquePropositions.mjs, la même sélection que Scanner un document.
 const ASPECT_NIVEAU = { [NIVEAUX.SUR]: "success", [NIVEAUX.PROBABLE]: "info", [NIVEAUX.POSSIBLE]: "neutral" };
 // Bouton « Proposition sûre / probable / possible » (accord au féminin).
 const LIBELLES_NIVEAU = { [NIVEAUX.SUR]: "sûre", [NIVEAUX.PROBABLE]: "probable", [NIVEAUX.POSSIBLE]: "possible" };
@@ -184,7 +185,7 @@ export default function PageBanque({ T, branch = "renovation" }) {
   const propositionsDispo = liaison.charge && !liaison.erreur && !piecesLues.erreur;
   const propositions = useMemo(() => {
     if (!propositionsDispo || !donnees) return { parId: new Map(), compteurs: { total: 0, sur: 0, probable: 0, possible: 0, plusieurs: 0 } };
-    const debits = affiches.mouvements.filter((m) => m.sens === "debit" && ETATS_PROPOSABLES.has(classements.parId.get(m.id)?.etat));
+    const debits = debitsProposables(affiches.mouvements, classements.parId);
     return proposerLiaisons(debits, {
       pieces, liensParMouvement: index.parMouvement, liensParPiece: index.parPiece,
       fournisseursParId: new Map((propLues.fournisseurs || []).map((x) => [x.id, x])),

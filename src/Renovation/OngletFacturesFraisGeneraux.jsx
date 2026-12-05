@@ -325,10 +325,12 @@ function DetailFactureFg({ T, acc, facture: f, onClose, onModifiee }) {
 // `valeurs` : { fournisseur_id, numero, date_facture, date_echeance,
 // montant_ht, montant_tva, montant_ttc, categorie_fg, notes } ; `proposition` :
 // catégorie de la dernière facture de frais généraux du fournisseur, ou null.
+// `blocCreationFournisseur` (Scanner un document) : formulaire « Créer ce
+// fournisseur » (CreationFournisseurScan) affiché à la place du bouton direct.
 export function RevueFactureFraisGeneraux({
   T, acc, valeurs, onChange, proposition, fournisseurs, fournSel, fournLecture, onChoisirFournisseur,
   onCreerFournisseur, creationFourn, iaErr, archivageErr, archivageEnCours, onReessayerArchivage,
-  pretArchive, saving, saveErr, onEnregistrer,
+  pretArchive, saving, saveErr, onEnregistrer, blocCreationFournisseur = null,
 }) {
   const s = styles(T, acc);
   const set = (k) => (v) => onChange({ ...valeurs, [k]: v });
@@ -371,11 +373,12 @@ export function RevueFactureFraisGeneraux({
                 {fournLecture.nom
                   ? <>Fournisseur « {fournLecture.nom} »{fournLecture.tva ? <> (TVA {normTva(fournLecture.tva)})</> : null} non reconnu.</>
                   : <>Fournisseur non lu sur la facture.</>}
-                {" "}Choisis-le dans la liste{fournLecture.nom && onCreerFournisseur ? ", ou crée-le s'il est vraiment nouveau (bailleur, assureur, opérateur…)" : ""}.
-                {fournLecture.nom && !onCreerFournisseur ? " S'il n'y est pas, crée-le depuis Rapprochement factures sur ordinateur." : ""}
+                {" "}Choisis-le dans la liste{(fournLecture.nom && onCreerFournisseur) || blocCreationFournisseur ? ", ou crée-le s'il est vraiment nouveau (bailleur, assureur, opérateur…)" : ""}.
+                {fournLecture.nom && !onCreerFournisseur && !blocCreationFournisseur ? " S'il n'y est pas, crée-le depuis Rapprochement factures sur ordinateur." : ""}
               </span>
             </div>
-            {fournLecture.nom && onCreerFournisseur && (
+            {blocCreationFournisseur}
+            {!blocCreationFournisseur && fournLecture.nom && onCreerFournisseur && (
               <button onClick={onCreerFournisseur} disabled={creationFourn.enCours} style={{ ...s.btnSecondaire(creationFourn.enCours), width: "auto", marginTop: SPACING.sm, display: "inline-flex", padding: "8px 12px" }}>
                 <Icon as={creationFourn.enCours ? Loader2 : Plus} size={16} className={creationFourn.enCours ? "spin" : undefined} />
                 Créer le fournisseur « {fournLecture.nom.trim()} »

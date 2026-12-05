@@ -24,6 +24,30 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-05",
+    type: "nouveaute",
+    titre: "Scanner un document : lier la pièce au paiement bancaire",
+    pages: [{ id: "capture-cmd", label: "Scanner un document" }, { id: "banque", label: "Banque" }],
+    quoi: "Juste après avoir enregistré une facture ou un ticket de caisse, l'application cherche le paiement bancaire correspondant et propose de les lier en un clic, sans passer par la page Banque. Réservé aux administrateurs, comme la Banque.",
+    comment: "Concerne les factures de chantier, les factures et tickets de frais généraux, et les tickets de chantier (montant TTC payé). L'application cherche un débit du même montant au centime, à une date proche, pas encore justifié, à partir du 01/12/2026 — avec exactement les mêmes règles que les propositions de la page Banque. Les correspondances « sûres » et « probables » sont montrées, ainsi qu'un débit du même montant à une date proche même quand le nom du fournisseur n'apparaît pas dans le libellé bancaire — affiché alors « Même montant et date proche — fournisseur non retrouvé dans le libellé bancaire : vérifiez », après les autres. Une petite fenêtre « Paiement trouvé » affiche le libellé, le compte, la date et le montant : « Lier » crée le lien (comme le bouton « Lier » de la Banque) et confirme « Lié au paiement du JJ/MM — le mouvement est justifié » ; « Ce n'est pas ce paiement » l'écarte pour de bon (il ne sera plus proposé, Banque comprise) ; « Plus tard » ferme la fenêtre sans rien lier. Plusieurs paiements possibles : ils sont tous listés, à vous de choisir. Rien n'est lié sans votre clic. Si les mouvements bancaires ne peuvent pas être lus, une ligne le dit (« Recherche de paiement bancaire impossible ») ; si rien ne correspond : « Aucun paiement bancaire correspondant pour l'instant ».",
+  },
+  {
+    date: "2026-12-05",
+    type: "amelioration",
+    titre: "Fiche chantier : nouvelle présentation",
+    pages: [{ id: "chantiers", label: "Fiche chantier (via Opérations)" }],
+    quoi: "La fiche d'un chantier prend le même style que la page d'une opération. En haut, un bandeau sombre rassemble le retour à l'opération, le chemin Opérations › opération › chantier, le nom du chantier, son statut (un clic permet de le changer), les boutons « Marquer perdu » ou « Annuler perdu », le phasage lié et le bouton Préparation PDF. Six cases de chiffres clés y sont ajoutées : Vendu HT, Avancement, Production générée (le dernier relevé de la courbe du diagramme), Marge prévue → marge probable avec l'écart, Facturé avec le reste à facturer, et les trois voyants Qualité · Coût · Délai du chantier (une correction faite à la main est indiquée « forcé »). Aucun chiffre n'est recalculé : chaque case reprend la valeur déjà affichée dans l'onglet correspondant de la fiche. La marge prévue est bien celle de la fiche. Quand une valeur n'est pas disponible, la case le dit (« non renseigné », « non calculable », « pas de relevé », « illisible », « indisponible ») au lieu d'afficher zéro.",
+    comment: "Ouvrez un chantier depuis son opération. Cliquez sur une case du bandeau pour ouvrir l'onglet qui détaille ce chiffre (Tableau de bord, Facturation ou Financier). Le contenu des onglets est rangé en cartes ; les parties secondaires (notes du terrain, budget prévisionnel, heures par ouvrage, activité de l'équipe, suggestions des ouvriers) se replient d'un clic sur leur titre : ouvertes par défaut sur ordinateur, repliées sur téléphone. Sur téléphone, le tableau des matériaux du budget s'affiche en cartes, une par ouvrage, avec les mêmes chiffres. La fiche sécurité reste visible juste sous le bandeau, quel que soit l'onglet. Tous les liens qui ouvraient la fiche sur un onglet précis (« Gérer sur la fiche », alertes de marge, notification de facture à émettre) fonctionnent comme avant.",
+  },
+  {
+    date: "2026-12-05",
+    type: "amelioration",
+    titre: "Scanner un document : créer un fournisseur depuis le scan",
+    pages: [{ id: "capture-cmd", label: "Scanner un document" }, { id: "rapprochement", label: "Rapprochement factures" }],
+    quoi: "Quand le fournisseur d'une facture scannée n'est pas reconnu, plus besoin de passer par Rapprochement factures sur ordinateur : un bouton « Créer ce fournisseur » permet de le créer directement dans Scanner un document, pour une facture de chantier comme pour une facture de frais généraux. Réservé aux administrateurs, comme ces écrans.",
+    comment: "Le bouton ouvre un petit formulaire pré-rempli avec le nom et le n° de TVA lus sur le document ; ce qui n'a pas pu être lu reste vide et marqué « illisible ». On vérifie, puis « Créer et choisir ce fournisseur » : il est créé exactement comme depuis Rapprochement factures et aussitôt choisi, la facture peut être enregistrée sans quitter la page. Si un fournisseur au même n° de TVA ou au même nom existe déjà, l'application le propose (« Utiliser … ») au lieu d'en créer un second ; un nom seulement proche est proposé, avec « Non, ce n'est pas lui ». Le n° de TVA de Profero n'est jamais repris. Pour un ticket de frais généraux, le commerçant ponctuel reste gardé tel quel : la création n'est qu'une option.",
+  },
+  {
+    date: "2026-12-05",
     type: "amelioration",
     titre: "Barre d'onglets masquée quand un seul onglet est ouvert",
     pages: [],

@@ -161,7 +161,11 @@ test("8. avertissements du diagramme : phrases courtes, rien de retiré", () => 
   const autre = avertissementsDiagrammeChantier({ aReference: true, recettes: { renseigne: false, statut: "x", raison: "Aucune ligne" } });
   assert.equal(autre[0].action, "Aucune ligne", "raison d'origine conservée");
   assert.match(bloc, /avertissementsDiagrammeChantier\(\{/);
-  assert.match(bloc, /<NoteProductionGeneree T=\{T\} production=\{production\} erreur=\{donnees\.erreurReleves\}\/>/);
+  // Tâche 11 : les relevés journaliers sont lus par la fiche (une seule
+  // lecture, partagée avec la case « Production générée » du bandeau) et
+  // reçus en paramètre : l'erreur de lecture arrive dans `erreurReleves`.
+  assert.match(bloc, /<NoteProductionGeneree T=\{T\} production=\{production\} erreur=\{erreurReleves\}\/>/);
+  assert.match(bloc, /const production = donnees\.charge \? productionFiche : null;/, "courbe affichée au même moment qu'avant");
 });
 
 // ─── Photo ──────────────────────────────────────────────────────────────────

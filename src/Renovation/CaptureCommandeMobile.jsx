@@ -31,6 +31,8 @@ import { lireFacturesFraisGeneraux, enregistrerFactureFraisGeneraux } from "./fa
 import { RevueFactureFraisGeneraux } from "./OngletFacturesFraisGeneraux.jsx";
 import { libelleMoisFg } from "./OngletFacturesFraisGeneraux.jsx";
 import SaisieTicketFraisGeneraux from "./SaisieTicketFraisGeneraux.jsx";
+import PropositionPaiementScan from "./PropositionPaiementScan.jsx";
+import CreationFournisseurScan from "./CreationFournisseurScan.jsx";
 import { chercherBonsPourBl, libelleBon, numeroBon, texteReste, TYPES_BON_COMMANDE } from "./bonsCommandeConsommes.js";
 import {
   Camera, Image as ImageIcon, Plus, Trash2, Check, X, Loader2,
@@ -73,6 +75,10 @@ function toNum(v) {
 
 // Numéro de document normalisé pour comparaison (sans espaces, casse, ponctuation).
 // "BL-1234 / A" et "bl1234a" deviennent identiques.
+// Colonnes des fournisseurs lues par la page (liste, et fournisseur créé
+// depuis « Créer ce fournisseur »).
+const COLONNES_FOURNISSEURS_SCAN = "id, nom, mode_paiement, regles_numero, tolerance_ht, tva_intracom";
+
 // Nombre maximum de saisies chargées sur l'écran d'accueil (383 en base au 30/09/2026).
 const LIMITE_RECENTS = 1000;
 
@@ -814,7 +820,7 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
     supabase.from("phasages").select("id, chantier_id, plan_travaux")
       .then(({ data }) => setPhasages(data || []));
     loadLots().then(setLots);
-    supabase.from("fournisseurs").select("id, nom, mode_paiement, regles_numero, tolerance_ht, tva_intracom").order("nom").then(({ data }) => setFournisseurs(data || []));
+    supabase.from("fournisseurs").select(COLONNES_FOURNISSEURS_SCAN).order("nom").then(({ data }) => setFournisseurs(data || []));
   }, []);
 
   const phasageForChantier = useCallback(
@@ -990,6 +996,17 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
     fgValeurs: f.fgCategorieChoisie ? f.fgValeurs : { ...f.fgValeurs, categorie_fg: categorieProposee({ fournisseurId: id, factures: facturesFg })?.categorie || "" },
   }));
 
+  // Fournisseur créé (ou existant choisi) depuis « Créer ce fournisseur »
+  // (CreationFournisseurScan, même création que Rapprochement factures) :
+  // ajouté à la liste de la page, puis choisi dans l'écran en cours.
+  const ajouterFournisseur = (fr) => setFournisseurs(l => (l.some(x => x.id === fr.id) ? l
+    : [...l, fr].sort((a, b) => String(a.nom).localeCompare(String(b.nom)))));
+  const fournisseurCreeFacture = (fr) => {
+    ajouterFournisseur(fr);
+    if (facture?.fg) { choisirFournisseurFg(fr.id); return; }
+    setFacture(f => ({ ...f, fournId: fr.id, erreur: "", fournLecture: { ...f.fournLecture, par: "choix" } }));
+  };
+
   // Enregistre une facture de frais généraux : même fonction que Rapprochement
   // factures (contrôle, refus du doublon même fournisseur + même n°).
   const enregistrerFactureFg = async ({ valider }) => {
@@ -1005,7 +1022,7 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
       return;
     }
     setFacture(f => ({ ...f, etat: "faite", enregistrement: false, resume: {
-      fournisseur: fr?.nom, numero: f.fgValeurs.numero, montant_ht: montantLu(f.fgValeurs.montant_ht),
+      id: r.id, fournisseur: fr?.nom, numero: f.fgValeurs.numero, montant_ht: montantLu(f.fgValeurs.montant_ht),
       categorie: libelleCategorieFg(f.fgValeurs.categorie_fg), valide: valider,
     } }));
   };
@@ -1033,7 +1050,7 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
       setFacture(f => ({ ...f, enregistrement: false, erreur: r.doublon ? `${r.erreur} Rien n'a été créé.` : r.erreur }));
       return;
     }
-    setFacture(f => ({ ...f, etat: "faite", enregistrement: false, resume: { fournisseur: fr.nom, numero: f.valeurs.numero, montant_ht: montantLu(f.valeurs.montant_ht) } }));
+    setFacture(f => ({ ...f, etat: "faite", enregistrement: false, resume: { id: r.id, fournisseur: fr.nom, numero: f.valeurs.numero, montant_ht: montantLu(f.valeurs.montant_ht) } }));
   };
 
   const terminerFacture = () => {
@@ -1137,6 +1154,10 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
   }) : [];
   const bonChoisi = candidatsBon.find(c => c.bon.id === bonLivre) || null;
   const bonsProposes = bonChoisi ? [] : candidatsBon.filter(c => !bonsEcartes.includes(c.bon.id));
+  // Dernier ticket de chantier enregistré (administrateurs) : proposition de
+  // paiement bancaire affichée sur l'accueil, retirée dès qu'on en sort.
+  const [ticketScanne, setTicketScanne] = useState(null);
+  useEffect(() => { if (step !== "home") setTicketScanne(null); }, [step]);
 
   const enregistrer = async () => {
     if (docMissing) return;
@@ -1251,6 +1272,9 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
     }
 
     setSaving(false);
+    // Ticket de chantier (administrateurs) : proposition de le lier au
+    // paiement bancaire correspondant, sur l'accueil (rien sans clic).
+    setTicketScanne(estAdmin && form.doc_type === "ticket" ? { type: "commande", id: cmd.id } : null);
     await loadRecents();
     setStep("home");
     clearDrafts(); // saisie enregistrée : on efface le brouillon local
@@ -1779,6 +1803,7 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
 
     return (
       <div className="scan-accueil" style={{ ...page, maxWidth: 1240, width: "100%", padding: isMobile ? "14px 12px" : "28px 32px", paddingBottom: isMobile ? 150 : 96 }}>
+        {ticketScanne && <PropositionPaiementScan T={T} acc={acc} estAdmin={estAdmin} piece={ticketScanne} />}
         {hero}
         {ongletsHistorique}
         {barreOutils}
@@ -1980,6 +2005,7 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
     return (
       <div style={page}>
         <SaisieTicketFraisGeneraux T={T} acc={acc} profil={profil} photos={photos} fournisseurs={fournisseurs}
+          colonnesFournisseur={COLONNES_FOURNISSEURS_SCAN} onFournisseurCree={ajouterFournisseur} estAdmin={estAdmin}
           onRetour={() => setStep("setup")} onTermine={terminerFacture} />
       </div>
     );
@@ -2020,6 +2046,8 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
               </div>
             </div>
           </div>
+          {/* Administrateurs : proposition de lier la facture à un paiement bancaire (rien sans clic). */}
+          <PropositionPaiementScan T={T} acc={acc} estAdmin={estAdmin} piece={r.id ? { type: "facture", id: r.id } : null} />
           <button onClick={terminerFacture} style={btnPrimary(false)}>Terminer</button>
         </div>
       );
@@ -2044,6 +2072,8 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
             proposition={categorieProposee({ fournisseurId: fx.fournId, factures: facturesFg })}
             fournisseurs={fournisseurs} fournSel={fournSel} fournLecture={fx.fournLecture || { nom: "", tva: "", par: null }}
             onChoisirFournisseur={choisirFournisseurFg} onCreerFournisseur={null} creationFourn={{ enCours: false, erreur: "" }}
+            blocCreationFournisseur={<CreationFournisseurScan T={T} acc={acc} lecture={fx.fournLecture || {}} fournisseurs={fournisseurs}
+              colonnes={COLONNES_FOURNISSEURS_SCAN} onChoisi={fournisseurCreeFacture} />}
             iaErr={fx.iaErr} archivageErr={fx.archivageErr} archivageEnCours={!!fx.archivageEnCours} onReessayerArchivage={reessayerArchivageFacture}
             pretArchive={(fx.fichiers?.length || 0) === photos.length && photos.length > 0} saving={!!fx.enregistrement} saveErr={fx.erreur} onEnregistrer={enregistrerFactureFg} />
           <style>{`@keyframes spinkf{to{transform:rotate(360deg)}}.spin{animation:spinkf 1s linear infinite}`}</style>
@@ -2067,6 +2097,8 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
               </div>
             </div>
           </div>
+          {/* Administrateurs : proposition de lier la facture à un paiement bancaire (rien sans clic). */}
+          <PropositionPaiementScan T={T} acc={acc} estAdmin={estAdmin} piece={r.id ? { type: "facture", id: r.id } : null} />
           <button onClick={terminerFacture} style={btnPrimary(false)}>Terminer</button>
         </div>
       );
@@ -2113,8 +2145,12 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
           {!fx.fournId && (
             <div style={{ fontSize: FONT.xs.size, color: SEMANTIC.warning.color, marginTop: 6 }}>
               {fx.fournLecture?.nom ? `« ${fx.fournLecture.nom} » non reconnu. ` : "Fournisseur non lu. "}
-              Choisis-le dans la liste ; s'il n'y est pas, crée-le depuis Rapprochement factures sur ordinateur.
+              Choisis-le dans la liste ; s'il n'y est pas, crée-le ici.
             </div>
+          )}
+          {!fx.fournId && (
+            <CreationFournisseurScan T={T} acc={acc} lecture={fx.fournLecture || {}} fournisseurs={fournisseurs}
+              colonnes={COLONNES_FOURNISSEURS_SCAN} onChoisi={fournisseurCreeFacture} />
           )}
           {fx.fournId && fx.fournLecture?.par === "tva" && (
             <div style={{ fontSize: FONT.xs.size, color: T.textSub, marginTop: 6 }}>Reconnu par son n° de TVA.</div>

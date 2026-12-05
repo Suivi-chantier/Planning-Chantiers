@@ -119,8 +119,12 @@ test("7. inventaire : chaque section d'avant est présente, dans son onglet", ()
 });
 
 test("8. blocs déplacés sans modification : mêmes branchements qu'avant", () => {
-  assert.match(page, /<BlocReferenceFinanciere T=\{T\} chantierId=\{selected\} chantierNom=\{selectedChantier\?\.nom \|\| ""\}\s+phasage=\{phasageAvecCycleVie\} finance=\{finances\?\.fin \|\| null\} auteur=\{auteurCV\}\s+cibleReference=\{cibleReferenceFin\}\/>/);
+  // Tâche 11 : le bloc reçoit en plus la courbe « Production générée » lue
+  // par la fiche (mêmes relevés, partagés avec la case du bandeau).
+  assert.match(page, /<BlocReferenceFinanciere T=\{T\} chantierId=\{selected\} chantierNom=\{selectedChantier\?\.nom \|\| ""\}\s+phasage=\{phasageAvecCycleVie\} finance=\{finances\?\.fin \|\| null\} auteur=\{auteurCV\}\s+cibleReference=\{cibleReferenceFin\} production=\{productionFiche\.production\} erreurReleves=\{productionFiche\.erreur\}\/>/);
   assert.match(page, /<FacturationChantier T=\{T\} chantierId=\{cvChantierId\} phasageId=\{selectedPhasage\.id\}/);
+  // Tâche 11 : la facturation lue par la fiche est transmise au bloc (même résultat que le bandeau).
+  assert.match(page, /phasageId=\{selectedPhasage\.id\} lecture=\{lectureFact\}/);
   assert.match(page, /<BandeauQCD qcd=\{qcd\} overrides=\{qcdOverrides\} sansPhasage=\{!selectedPhasage\}/);
   assert.match(page, /\{finances && finances\.prixVendu > 0 && \(/, "Finances du chantier : même condition");
   assert.match(page, /\{heuresParOuvrage\.length > 0 && \(/, "Suivi des heures : même condition");
