@@ -26,6 +26,8 @@ import { computeChantierFinance, eur, fmtH, couleurMarge } from "../chantierFina
 import { chargerAchatsTermines, achatsTerminesParChantier } from "./achatsLotsTermines";
 import { seriesReellesChantier, consoliderSeries, fusionnerSeriesPourGraphe } from "./diagrammeFinancier";
 import { loadReferencesFinancieres } from "./referenceFinanciere";
+import { serieProductionGeneree, consoliderProductionGeneree, ajouterProductionAuGraphe } from "./productionGeneree";
+import NoteProductionGeneree from "./NoteProductionGeneree.jsx";
 import { KpiCard } from "./chantierFinanceUI";
 import { buildOperationDocHTML } from "./operationDoc";
 // Préparation des chantiers dans le dossier PDF : mêmes règles que l'espace
@@ -46,6 +48,12 @@ import { STATUTS_AFFICHAGE, statutOperation } from "./statutsChantier.js";
 import { estChantierActif } from "./chantierActif.js";
 import { BadgeStatut } from "./ComposantsCommerciaux.jsx";
 import OperationCommercial from "./OperationCommercial.jsx";
+// Projet refonte-page-operation-fiche-chantier (tâche 1) : menu horizontal
+// d'onglets commun (réutilisé plus tard par la fiche chantier) ; le nom du
+// client de l'en-tête est lu dans la même liste que le bloc « Client et
+// chargé d'affaires » (chargerClients / libelleClient).
+import MenuOngletsHorizontal from "./MenuOngletsHorizontal.jsx";
+import { chargerClients, libelleClient } from "./clientsDonnees.js";
 import SyntheseCycleVieOperation from "./SyntheseCycleVieOperation.jsx";
 // Fiche de préparation sécurité (projet fiche-securite-chantier, tâche 2) :
 // bloc Bâtiment de l'opération + pastille de la fiche de chaque chantier.
@@ -58,6 +66,7 @@ import {
   Building2, ArrowLeft, MapPin, HardHat, Wallet, Clock, Package, Receipt,
   TrendingUp, TrendingDown, Settings, ExternalLink, Banknote, FileDown,
   ChartBar, TrainFront, FileText, CalendarClock, ChevronDown, ChevronRight, X, Gauge, ShieldCheck,
+  LayoutDashboard, Users, Download,
 } from "lucide-react";
 
 // recharts reste dans son chunk dédié (même règle que la fiche Chantier).
@@ -212,7 +221,15 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
   });
   const [periode, setPeriode] = useState("12");
   const [masques, setMasques] = useState({});
-  const [onglet, setOnglet] = useState("synthese"); // "synthese" | "chemin-de-fer" | "planifier"
+  // Onglets de la fiche opération (menu horizontal) :
+  // "tableau-de-bord" | "financier" | "chemin-de-fer" | "planifier" | "client".
+  const [onglet, setOnglet] = useState("tableau-de-bord");
+  // Menu « Exporter ▾ » ouvert (même raison : hook avant le `return` anticipé).
+  const [exportOuvert, setExportOuvert] = useState(false);
+  const exportRef = useRef(null);
+  // Fiches client pour l'en-tête (nom du client de l'opération) : même source
+  // que le bloc « Client et chargé d'affaires », qui la tient à jour.
+  const [clientsEntete, setClientsEntete] = useState({ clients: null, erreur: null });
   // Génération du dossier PDF en cours. Déclaré ICI avec les autres hooks :
   // la vue liste sort par un `return` anticipé plus bas, un useState placé
   // après serait un hook conditionnel.
@@ -226,6 +243,28 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
   // Panneau « Fiche sécurité » ouvert (même raison : hook avant le `return` anticipé).
   const [ficheSecuOuverte, setFicheSecuOuverte] = useState(false);
   const grapheRef = useRef(null);
+
+  useEffect(() => {
+    let actif = true;
+    chargerClients().then((r) => { if (actif) setClientsEntete({ clients: r.clients, erreur: r.erreur }); },
+      (e) => { if (actif) setClientsEntete({ clients: [], erreur: e?.message || String(e) }); });
+    return () => { actif = false; };
+  }, []);
+
+  // Menu « Exporter ▾ » : se ferme au clic à côté ou avec Échap.
+  useEffect(() => {
+    if (!exportOuvert) return undefined;
+    const dehors = (e) => { if (exportRef.current && !exportRef.current.contains(e.target)) setExportOuvert(false); };
+    const echap = (e) => { if (e.key === "Escape") setExportOuvert(false); };
+    document.addEventListener("mousedown", dehors);
+    document.addEventListener("touchstart", dehors);
+    document.addEventListener("keydown", echap);
+    return () => {
+      document.removeEventListener("mousedown", dehors);
+      document.removeEventListener("touchstart", dehors);
+      document.removeEventListener("keydown", echap);
+    };
+  }, [exportOuvert]);
 
   // ── Chargement : une passe pour toutes les opérations ──
   useEffect(() => {
@@ -322,6 +361,7 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
 
   const ouvrirOp = (id) => {
     setFicheSecuOuverte(false);
+    setExportOuvert(false);
     setOpId(id);
     try { localStorage.setItem("operations_selected", id || ""); } catch { /* mémoire du navigateur indisponible */ }
   };
@@ -333,6 +373,27 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
     onOperationConsumed?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [operationDemandee]);
+
+  // Production générée (diagramme de l'opération) : relevés journaliers des
+  // logements chiffrés de l'opération ouverte — colonne production_cumulee
+  // déjà écrite par le serveur, aucun calcul. Hook avant le `return` anticipé.
+  const idsProduction = selection
+    ? selection.chantiersOp.filter((c) => finParChantier[c.id]).map((c) => c.id).join("|")
+    : "";
+  const [relevesOp, setRelevesOp] = useState({ cle: "", lignes: null, erreur: null });
+  useEffect(() => {
+    if (!idsProduction) return;
+    let actif = true;
+    (async () => {
+      const res = await lireToutParTranches((a, b) => supabase.from("chantier_releves_journaliers")
+        .select("chantier_id, date_releve, production_cumulee, avancement, warnings")
+        .in("chantier_id", idsProduction.split("|")).order("date_releve").order("id").range(a, b));
+      if (!actif) return;
+      setRelevesOp({ cle: idsProduction, lignes: res.error ? null : (res.data || []),
+        erreur: res.error ? (res.error.message || String(res.error)) : null });
+    })();
+    return () => { actif = false; };
+  }, [idsProduction]);
 
   // Lot 5 : répartition par statut CALCULÉ (statutOperation), une opération
   // dans un seul onglet ; « Sans chantier » a son onglet, toujours affiché.
@@ -732,13 +793,31 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
       reference: finParChantier[c.id].reference,
     }));
   const consolide = consoliderSeries(entrees);
+  // Production générée : somme des logements, mois complets seulement.
+  const relevesPrets = relevesOp.cle === idsProduction && relevesOp.lignes;
+  const productionOp = relevesPrets
+    ? consoliderProductionGeneree(entrees.map((e) => ({
+        chantierId: e.chantierId, nom: e.nom,
+        serie: serieProductionGeneree(relevesOp.lignes.filter((r) => r.chantier_id === e.chantierId)),
+      })))
+    : null;
   const dataGraphe = (() => {
-    const rows = fusionnerSeriesPourGraphe({ reelles: consolide.reelles, reference: consolide.reference });
+    const rows = ajouterProductionAuGraphe(
+      fusionnerSeriesPourGraphe({ reelles: consolide.reelles, reference: consolide.reference }), productionOp);
     if (periode === "tout") return rows;
     const d = new Date(); d.setMonth(d.getMonth() - parseInt(periode, 10) + 1);
     const cutoff = d.toISOString().slice(0, 7);
     return rows.filter((r) => r.mois >= cutoff);
   })();
+
+  // Message « aucun chantier » : affiché dans les onglets qui dépendent des
+  // chantiers ; l'onglet « Client et chargé d'affaires » reste accessible.
+  const aucunChantier = (
+    <div style={{ textAlign: "center", padding: 60, color: textMuted }}>
+      <div style={{ fontSize: FONT.base.size, fontWeight: 600, marginBottom: 8 }}>Aucun chantier rattaché à cette opération.</div>
+      <div style={{ fontSize: FONT.sm.size }}>Un nouveau chantier se crée depuis Chiffrage → « Nouveau chiffrage » (opération → chantier → client). Le déplacement d'un chantier existant se fait dans Réglages → Chantiers.</div>
+    </div>
+  );
 
   const th = { textAlign: "right", padding: "8px 10px", fontWeight: 700, fontSize: FONT.xs.size, textTransform: "uppercase", letterSpacing: .6, color: textMuted, whiteSpace: "nowrap" };
   const td = { padding: "9px 10px", textAlign: "right", fontSize: FONT.sm.size, color: textSub, whiteSpace: "nowrap" };
@@ -746,78 +825,121 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
   return (
     <div className="pops-detail" style={{ flex: 1, overflowY: "auto", background: bg, padding: "24px 32px 40px" }}>
       <style>{`
-        @media(max-width:768px) { .pops-detail { padding: 14px 12px 30px !important; } .pops-kpis { grid-template-columns: repeat(2, 1fr) !important; } .pops-export-md { flex: 1 1 100%; justify-content: center; } }
+        @media(max-width:768px) { .pops-detail { padding: 14px 12px 30px !important; } .pops-kpis { grid-template-columns: repeat(2, 1fr) !important; } .pops-actions { width: 100%; } .pops-export-wrap { position: static !important; } .pops-export-menu { left: 0 !important; right: 0 !important; min-width: 0 !important; } .pops-titre h1 { font-size: ${FONT.lg.size + 1}px !important; } }
+        .pops-export-item:hover:not(:disabled) { background: rgba(128,128,128,0.12) !important; }
         .pops-row-clic:hover { background: ${acc.bg10}; }
         .p2-kpi-clic { transition: border-color .12s, transform .12s, box-shadow .12s; }
         .p2-kpi-clic:hover { border-color: ${acc.accent} !important; transform: translateY(-1px); box-shadow: 0 4px 14px rgba(16,24,40,0.12); }
       `}</style>
 
-      {/* ── En-tête ── */}
-      <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap", marginBottom: 18 }}>
-        <button onClick={() => ouvrirOp(null)} style={{
+      {/* ── En-tête compact (projet refonte-page-operation-fiche-chantier, tâche 1) ── */}
+      {(() => {
+        const so = statutOperation(chantiersOp);
+        // Client de l'opération : même lecture que le bloc « Client et chargé
+        // d'affaires » (fiche client → libelleClient ; absente → « introuvable »).
+        const listeClients = clientsEntete.clients;
+        const clientOp = op.client_id && listeClients ? listeClients.find((c) => c.id === op.client_id) : null;
+        const texteClient = !op.client_id ? "aucun client"
+          : listeClients === null ? "client : lecture…"
+          : clientOp ? libelleClient(clientOp)
+          : clientsEntete.erreur ? "client illisible" : "client introuvable";
+        const clientManquant = !op.client_id || (listeClients !== null && !clientOp);
+        const texteCA = op.charge_affaires_id ? (op.charge_affaires_nom || "chargé d'affaires introuvable") : "aucun chargé d'affaires";
+        const sep = <span aria-hidden="true" style={{ color: border }}>·</span>;
+        const btnNeutre = {
           display: "inline-flex", alignItems: "center", gap: 7, padding: "8px 14px",
           borderRadius: RADIUS.md, border: `1px solid ${border}`, background: T.surface,
           color: textSub, fontWeight: 700, fontSize: FONT.sm.size, cursor: "pointer", fontFamily: "inherit",
-        }}>
-          <Icon as={ArrowLeft} size={15}/> Opérations
-        </button>
-        <span style={{ width: 14, height: 14, borderRadius: 5, background: op.couleur || "#888", flexShrink: 0 }}/>
-        <div style={{ flex: 1, minWidth: 200 }}>
-          <h1 style={{ fontSize: FONT.xl.size + 2, fontWeight: 800, color: text, letterSpacing: -0.3, margin: 0 }}>{op.nom}</h1>
-          <div style={{ fontSize: FONT.xs.size + 1, color: textMuted, marginTop: 3, display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-            {op.adresse && <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><Icon as={MapPin} size={12}/>{op.adresse}</span>}
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><Icon as={HardHat} size={12}/>{chantiersOp.length} logement{chantiersOp.length > 1 ? "s" : ""}</span>
+        };
+        const exportEnCours = pdfBusy || mdBusy;
+        const itemExport = (busy) => ({
+          display: "flex", alignItems: "center", gap: 9, width: "100%", textAlign: "left",
+          padding: "9px 12px", border: "none", borderRadius: RADIUS.md, background: "transparent",
+          color: busy ? textMuted : text, fontSize: FONT.sm.size, fontWeight: 600,
+          cursor: busy ? "default" : "pointer", fontFamily: "inherit",
+        });
+        return (
+          <div style={{ marginBottom: 14 }}>
+            <div className="pops-entete" style={{ display: "flex", alignItems: "flex-start", gap: 12, flexWrap: "wrap" }}>
+              <button onClick={() => ouvrirOp(null)} style={btnNeutre}>
+                <Icon as={ArrowLeft} size={15}/> Opérations
+              </button>
+              <div style={{ flex: 1, minWidth: 220 }}>
+                {/* Nom de l'opération = titre ; un clic ouvre la liste des
+                    opérations pour en changer (sélecteur natif posé sur le titre). */}
+                <div className="pops-titre" style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: 8, maxWidth: "100%" }}>
+                  <span style={{ width: 12, height: 12, borderRadius: 4, background: op.couleur || "#888", flexShrink: 0 }}/>
+                  <h1 style={{ fontSize: FONT.xl.size + 2, fontWeight: 800, color: text, letterSpacing: -0.3, margin: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 }}>{op.nom}</h1>
+                  <Icon as={ChevronDown} size={18} style={{ color: textMuted, flexShrink: 0 }}/>
+                  <select value={op.id} onChange={(e) => ouvrirOp(e.target.value)}
+                    aria-label={`Changer d'opération (actuelle : ${op.nom})`} title="Changer d'opération"
+                    style={{ position: "absolute", inset: 0, width: "100%", height: "100%", opacity: 0, cursor: "pointer", fontSize: 16 }}>
+                    {(operations || []).map((o) => <option key={o.id} value={o.id}>{o.nom}</option>)}
+                  </select>
+                </div>
+                <div style={{ fontSize: FONT.xs.size + 1, color: textMuted, marginTop: 4, display: "flex", alignItems: "center", gap: "4px 8px", flexWrap: "wrap" }}>
+                  {op.adresse
+                    ? <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><Icon as={MapPin} size={12}/>{op.adresse}</span>
+                    : <span style={{ fontStyle: "italic" }}>adresse non renseignée</span>}
+                  {sep}
+                  <span>{chantiersOp.length} logement{chantiersOp.length > 1 ? "s" : ""}</span>
+                  {sep}
+                  <span style={{ color: so.color, fontWeight: 700 }} title={`Statut calculé : ${so.raison}`}>{so.label}</span>
+                  {sep}
+                  <span style={{ color: clientManquant ? "#f5a623" : textSub }}>{texteClient}</span>
+                  {sep}
+                  <span style={{ color: op.charge_affaires_id ? textSub : "#f5a623" }}>{texteCA}</span>
+                  <button type="button" onClick={() => setOnglet("client")}
+                    title="Régler le client et le chargé d'affaires de l'opération et de ses chantiers"
+                    style={{ background: "transparent", border: "none", padding: 0, marginLeft: 4, color: textSub, textDecoration: "underline", cursor: "pointer", fontFamily: "inherit", fontSize: "inherit", fontWeight: 700 }}>
+                    Modifier
+                  </button>
+                </div>
+              </div>
+              <div className="pops-actions" style={{ position: "relative", display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                {/* Fiche de préparation sécurité : bloc Bâtiment + une fiche par chantier. */}
+                <button onClick={() => setFicheSecuOuverte(true)}
+                  title="Fiche de préparation sécurité : données du bâtiment et état de la fiche de chaque chantier"
+                  style={btnNeutre}>
+                  <Icon as={ShieldCheck} size={15}/> Fiche sécurité
+                </button>
+                {/* Exporter ▾ : Dossier PDF (finances + préparation de chaque
+                    logement) et fichier Markdown pour un projet ChatGPT. Mêmes
+                    fonctions qu'avant, mêmes états « en cours ». */}
+                {chantiersOp.length > 0 && (
+                  <div ref={exportRef} className="pops-export-wrap" style={{ position: "relative" }}>
+                    <button type="button" onClick={() => setExportOuvert((v) => !v)}
+                      aria-haspopup="menu" aria-expanded={exportOuvert}
+                      style={{ ...btnNeutre, color: exportEnCours ? textMuted : textSub }}>
+                      <Icon as={Download} size={15}/> {pdfBusy ? "Préparation…" : mdBusy ? "Génération…" : "Exporter"} <Icon as={ChevronDown} size={14}/>
+                    </button>
+                    {exportOuvert && (
+                      <div role="menu" className="pops-export-menu" style={{
+                        position: "absolute", right: 0, top: "calc(100% + 6px)", zIndex: 50, minWidth: 260,
+                        background: T.surface, border: `1px solid ${border}`, borderRadius: 10,
+                        boxShadow: "0 12px 30px rgba(16,24,40,0.18)", padding: 6,
+                      }}>
+                        <button type="button" role="menuitem" disabled={pdfBusy}
+                          onClick={() => { setExportOuvert(false); exportFichePDF(); }}
+                          title="Exporter le dossier de l'opération en PDF : synthèse financière et préparation de chaque logement (document interne, contient les marges)"
+                          className="pops-export-item" style={itemExport(pdfBusy)}>
+                          <Icon as={FileDown} size={15}/> {pdfBusy ? "Préparation…" : "Dossier PDF"}
+                        </button>
+                        <button type="button" role="menuitem" disabled={mdBusy}
+                          onClick={() => { setExportOuvert(false); exporterMarkdown(); }}
+                          title="Télécharger un fichier Markdown unique (synthèse de l'opération + détail complet de chaque chantier) à ajouter comme source d'un projet ChatGPT. Document interne : il contient les marges."
+                          className="pops-export-item" style={itemExport(mdBusy)}>
+                          <Icon as={FileText} size={15}/> {mdBusy ? "Génération…" : "Fichier pour ChatGPT (.md)"}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
-        </div>
-        <select value={op.id} onChange={(e) => ouvrirOp(e.target.value)} style={selectStyle} title="Changer d'opération">
-          {(operations || []).map((o) => <option key={o.id} value={o.id}>{o.nom}</option>)}
-        </select>
-        {/* Fiche de préparation sécurité : bloc Bâtiment + une fiche par chantier. */}
-        <button onClick={() => setFicheSecuOuverte(true)}
-          title="Fiche de préparation sécurité : données du bâtiment et état de la fiche de chaque chantier"
-          style={{
-            display: "inline-flex", alignItems: "center", gap: 7, padding: "8px 14px",
-            borderRadius: RADIUS.md, border: `1px solid ${acc.border}`, background: acc.bg10,
-            color: acc.accent, fontWeight: 700, fontSize: FONT.sm.size, cursor: "pointer", fontFamily: "inherit",
-          }}>
-          <Icon as={ShieldCheck} size={15}/> Fiche sécurité
-        </button>
-        {/* Bouton PDF unique de la fiche : il édite le dossier complet
-            (finances + préparation de chaque logement). Pas de second bouton —
-            le détail tâches/matériaux s'imprime depuis la fiche chantier. */}
-        {chantiersOp.length > 0 && (
-          <button onClick={exportFichePDF} disabled={pdfBusy}
-            title="Exporter le dossier de l'opération en PDF : synthèse financière et préparation de chaque logement (document interne, contient les marges)"
-            style={{
-              display: "inline-flex", alignItems: "center", gap: 7, padding: "8px 14px",
-              borderRadius: RADIUS.md,
-              border: `1px solid ${pdfBusy ? border : acc.border}`,
-              background: pdfBusy ? "transparent" : acc.bg10,
-              color: pdfBusy ? textMuted : acc.accent,
-              fontWeight: 700, fontSize: FONT.sm.size,
-              cursor: pdfBusy ? "default" : "pointer", fontFamily: "inherit",
-            }}>
-            <Icon as={FileDown} size={15}/> {pdfBusy ? "Préparation…" : "Dossier PDF"}
-          </button>
-        )}
-        {/* Export texte destiné à être déposé comme source dans un projet
-            ChatGPT : un seul .md, opération + détail de chaque chantier. */}
-        {chantiersOp.length > 0 && (
-          <button onClick={exporterMarkdown} disabled={mdBusy} className="pops-export-md"
-            title="Télécharger un fichier Markdown unique (synthèse de l'opération + détail complet de chaque chantier) à ajouter comme source d'un projet ChatGPT. Document interne : il contient les marges."
-            style={{
-              display: "inline-flex", alignItems: "center", gap: 7, padding: "8px 14px",
-              borderRadius: RADIUS.md,
-              border: `1px solid ${mdBusy ? border : acc.border}`,
-              background: mdBusy ? "transparent" : acc.bg10,
-              color: mdBusy ? textMuted : acc.accent,
-              fontWeight: 700, fontSize: FONT.sm.size,
-              cursor: mdBusy ? "default" : "pointer", fontFamily: "inherit",
-            }}>
-            <Icon as={FileText} size={15}/> {mdBusy ? "Génération…" : "Exporter pour ChatGPT (.md)"}
-          </button>
-        )}
-      </div>
+        );
+      })()}
 
       {ficheSecuOuverte && (
         <FicheSecuriteOperation T={T} acc={acc} op={op} chantiersOp={chantiersOp} profil={profil}
@@ -842,52 +964,46 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
 
       {bandeauErreurs && <div style={{ marginBottom: 14 }}>{bandeauErreurs}</div>}
 
-      {/* Lot 2 : statut calculé, client et chargé d'affaires, Marquer perdu. */}
-      <OperationCommercial T={T} op={op} chantiersOp={chantiersOp} chantiers={chantiers}
-        setChantiers={setChantiers} saveConfig={saveConfig} profil={profil}
-        onOperationModifiee={(maj) => setOperations((l) => (l || []).map((o) => (o.id === maj.id ? { ...o, ...maj } : o)))}/>
+      {/* ── Menu horizontal (projet refonte-page-operation-fiche-chantier) ──
+          Remplace les pastilles Synthèse / Chemin de fer / Planifier.
+          Tableau de bord : pour l'instant la synthèse du cycle de vie ;
+          Financier : l'ancien onglet Synthèse, inchangé. */}
+      <MenuOngletsHorizontal T={T} acc={acc} actif={onglet} onChange={setOnglet}
+        ariaLabel={`Sections de l'opération ${op.nom}`}
+        onglets={[
+          { id: "tableau-de-bord", label: "Tableau de bord", icone: LayoutDashboard },
+          { id: "financier", label: "Financier", icone: ChartBar },
+          { id: "chemin-de-fer", label: "Chemin de fer", icone: TrainFront },
+          ...(peutPlanifier ? [{ id: "planifier", label: "Planifier", icone: CalendarClock }] : []),
+          { id: "client", label: "Client et chargé d'affaires", icone: Users },
+        ]}/>
 
-      {/* Lot 3 : synthèse en lecture seule du cycle de vie de ses chantiers. */}
-      {/* Lot 5 : c'est aussi la liste des chantiers de l'opération, chacun
-          avec sa mini-frise ; un clic ouvre la fiche chantier. */}
-      <SyntheseCycleVieOperation T={T} chantiersOp={chantiersOp} phasagesParChantier={etat.phasagesParChantier} onOpenChantier={onOpenChantier}/>
-
-      {chantiersOp.length === 0 ? (
-        <div style={{ textAlign: "center", padding: 60, color: textMuted }}>
-          <div style={{ fontSize: FONT.base.size, fontWeight: 600, marginBottom: 8 }}>Aucun chantier rattaché à cette opération.</div>
-          <div style={{ fontSize: FONT.sm.size }}>Un nouveau chantier se crée depuis Chiffrage → « Nouveau chiffrage » (opération → chantier → client). Le déplacement d'un chantier existant se fait dans Réglages → Chantiers.</div>
-        </div>
-      ) : (
+      <div role="tabpanel" aria-labelledby={`onglet-${onglet}`}>
+      {onglet === "client" ? (
+        /* Lot 2 : statut calculé, client et chargé d'affaires, Marquer perdu. */
+        <OperationCommercial T={T} op={op} chantiersOp={chantiersOp} chantiers={chantiers}
+          setChantiers={setChantiers} saveConfig={saveConfig} profil={profil}
+          onClientsCharges={setClientsEntete}
+          onOperationModifiee={(maj) => setOperations((l) => (l || []).map((o) => (o.id === maj.id ? { ...o, ...maj } : o)))}/>
+      ) : onglet === "tableau-de-bord" ? (
         <>
-          {/* ── Onglets : Synthèse (finances) / Chemin de fer (planning) ── */}
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
-            {[["synthese", "Synthèse", ChartBar], ["chemin-de-fer", "Chemin de fer", TrainFront], ...(peutPlanifier ? [["planifier", "Planifier", CalendarClock]] : [])].map(([id, label, Ic]) => {
-              const active = onglet === id;
-              return (
-                <button key={id} onClick={() => setOnglet(id)} style={{
-                  display: "inline-flex", alignItems: "center", gap: 8,
-                  padding: "7px 16px", borderRadius: RADIUS.pill,
-                  border: `1px solid ${active ? acc.accent : border}`,
-                  background: active ? acc.bg10 : "transparent",
-                  color: active ? acc.accent : textSub,
-                  fontSize: FONT.sm.size, fontWeight: 700,
-                  cursor: "pointer", fontFamily: "inherit", transition: "all .15s",
-                }}>
-                  <Icon as={Ic} size={14}/> {label}
-                </button>
-              );
-            })}
-          </div>
-
-          {onglet === "planifier" && peutPlanifier ? (
-            <Suspense fallback={<div style={{ color: textMuted, fontSize: 13, padding: 20 }}>Chargement du moteur de planning…</div>}>
-              <PlanificationOperation T={T} acc={acc} op={op} chantiersOp={chantiersOp}/>
-            </Suspense>
-          ) : onglet === "chemin-de-fer" ? (
-            <Suspense fallback={<div style={{ color: textMuted, fontSize: 13, padding: 20 }}>Chargement du chemin de fer…</div>}>
-              <CheminDeFerVue chantiers={chantiers} T={T} branch={branch} onOuvrirAdmin={onOuvrirAdmin} opIdForce={op.id} embedded/>
-            </Suspense>
-          ) : (
+          {/* Lot 3 : synthèse en lecture seule du cycle de vie de ses chantiers. */}
+          {/* Lot 5 : c'est aussi la liste des chantiers de l'opération, chacun
+              avec sa mini-frise ; un clic ouvre la fiche chantier. */}
+          <SyntheseCycleVieOperation T={T} chantiersOp={chantiersOp} phasagesParChantier={etat.phasagesParChantier} onOpenChantier={onOpenChantier}/>
+          {chantiersOp.length === 0 && aucunChantier}
+        </>
+      ) : chantiersOp.length === 0 ? (
+        aucunChantier
+      ) : onglet === "planifier" && peutPlanifier ? (
+        <Suspense fallback={<div style={{ color: textMuted, fontSize: 13, padding: 20 }}>Chargement du moteur de planning…</div>}>
+          <PlanificationOperation T={T} acc={acc} op={op} chantiersOp={chantiersOp}/>
+        </Suspense>
+      ) : onglet === "chemin-de-fer" ? (
+        <Suspense fallback={<div style={{ color: textMuted, fontSize: 13, padding: 20 }}>Chargement du chemin de fer…</div>}>
+          <CheminDeFerVue chantiers={chantiers} T={T} branch={branch} onOuvrirAdmin={onOuvrirAdmin} opIdForce={op.id} embedded/>
+        </Suspense>
+      ) : (
           <>
           {/* ── KPI financiers agrégés ── */}
           <div className="pops-kpis" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 12, marginBottom: 16 }}>
@@ -1088,15 +1204,16 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
                 <div style={{ fontSize: 11.5, color: textMuted, textAlign: "center", margin: "2px 0 8px" }}>
                   Trait plein = réel · pointillés = référence figée · somme des logements de l'opération, cumuls mensuels € HT · clic sur la légende = masquer/afficher
                 </div>
+                <NoteProductionGeneree T={T} production={productionOp} operation
+                  erreur={relevesOp.cle === idsProduction ? relevesOp.erreur : null}/>
               </div>
             ) : (
               <div style={{ color: textMuted, fontSize: 13 }}>Aucune donnée mensuelle sur la période choisie.</div>
             )}
           </div>
           </>
-          )}
-        </>
       )}
+      </div>
 
       {kpiDetail && (() => {
         // Présentation seule (icône, couleur) : le contenu vient du module pur
