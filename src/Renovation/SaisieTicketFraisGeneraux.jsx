@@ -30,6 +30,7 @@ import { CATEGORIES_FG, libelleCategorieFg } from "./facturesFraisGeneraux.js";
 import { FONT, RADIUS, SPACING, SEMANTIC, reconnaitreFournisseur } from "../constants";
 import { Icon } from "../ui";
 import CreationFournisseurScan from "./CreationFournisseurScan.jsx";
+import PropositionPaiementScan from "./PropositionPaiementScan.jsx";
 import { Loader2, Check, AlertTriangle, ChevronDown, ChevronLeft, CheckCircle2 } from "lucide-react";
 
 function styles(T, acc) {
@@ -58,9 +59,11 @@ const Spin = () => <style>{`@keyframes spinkf{to{transform:rotate(360deg)}}.spin
 /**
  * @param {{ T, acc, profil, photos: Array<{ file: File }>, fournisseurs: Array,
  *   colonnesFournisseur?: string, onFournisseurCree?: (f) => void,
- *   onRetour: () => void, onTermine: () => void }} props
+ *   estAdmin?: boolean, onRetour: () => void, onTermine: () => void }} props
+ *   estAdmin : proposition de lier le ticket enregistré à un paiement bancaire
+ *   (PropositionPaiementScan, administrateurs seulement).
  */
-export default function SaisieTicketFraisGeneraux({ T, acc, profil, photos = [], fournisseurs = [], colonnesFournisseur, onFournisseurCree, onRetour, onTermine }) {
+export default function SaisieTicketFraisGeneraux({ T, acc, profil, photos = [], fournisseurs = [], colonnesFournisseur, onFournisseurCree, estAdmin = false, onRetour, onTermine }) {
   const s = styles(T, acc);
   const [etape, setEtape] = useState("lecture"); // lecture | revue | faite
   const [valeurs, setValeurs] = useState(ticketVide(NATURE_FRAIS_GENERAUX));
@@ -75,6 +78,7 @@ export default function SaisieTicketFraisGeneraux({ T, acc, profil, photos = [],
   const [photoErr, setPhotoErr] = useState("");
   const [enCours, setEnCours] = useState(false);
   const [saveErr, setSaveErr] = useState("");
+  const [ticketId, setTicketId] = useState(null); // ticket enregistré (proposition de paiement bancaire)
   const [tickets, setTickets] = useState([]);       // pour les doublons
   const [lectureTicketsErr, setLectureTicketsErr] = useState("");
   const [facturesFg, setFacturesFg] = useState([]); // pour la catégorie proposée
@@ -152,6 +156,7 @@ export default function SaisieTicketFraisGeneraux({ T, acc, profil, photos = [],
     const r = await enregistrerTicketFg(valeurs, { fournisseur, saisiPar, fichiers, extraction });
     setEnCours(false);
     if (r.erreur) { setSaveErr(r.erreur); return; }
+    setTicketId(r.id || null);
     setEtape("faite");
   };
 
@@ -190,6 +195,8 @@ export default function SaisieTicketFraisGeneraux({ T, acc, profil, photos = [],
             <div style={{ marginTop: 4, color: T.textSub }}>Visible dans Rapprochement factures, onglets « Tickets de caisse » et « Frais généraux ». Aucun coût chantier, jamais dans l'encours fournisseurs.</div>
           </div>
         </div>
+        {/* Administrateurs : proposition de lier le ticket à un paiement bancaire (rien sans clic). */}
+        <PropositionPaiementScan T={T} acc={acc} estAdmin={estAdmin} piece={ticketId ? { type: "facture", id: ticketId } : null} />
         <button onClick={onTermine} style={s.btnPrimary(false)}>Terminer</button>
       </>
     );
