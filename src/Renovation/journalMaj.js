@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-05",
+    type: "nouveaute",
+    titre: "Scanner un document : lier la pièce au paiement bancaire",
+    pages: [{ id: "capture-cmd", label: "Scanner un document" }, { id: "banque", label: "Banque" }],
+    quoi: "Juste après avoir enregistré une facture ou un ticket de caisse, l'application cherche le paiement bancaire correspondant et propose de les lier en un clic, sans passer par la page Banque. Réservé aux administrateurs, comme la Banque.",
+    comment: "Concerne les factures de chantier, les factures et tickets de frais généraux, et les tickets de chantier (montant TTC payé). L'application cherche un débit du même montant au centime, à une date proche, pas encore justifié, à partir du 01/12/2026 — avec exactement les mêmes règles que les propositions de la page Banque. Les correspondances « sûres » et « probables » sont montrées, ainsi qu'un débit du même montant à une date proche même quand le nom du fournisseur n'apparaît pas dans le libellé bancaire — affiché alors « Même montant et date proche — fournisseur non retrouvé dans le libellé bancaire : vérifiez », après les autres. Une petite fenêtre « Paiement trouvé » affiche le libellé, le compte, la date et le montant : « Lier » crée le lien (comme le bouton « Lier » de la Banque) et confirme « Lié au paiement du JJ/MM — le mouvement est justifié » ; « Ce n'est pas ce paiement » l'écarte pour de bon (il ne sera plus proposé, Banque comprise) ; « Plus tard » ferme la fenêtre sans rien lier. Plusieurs paiements possibles : ils sont tous listés, à vous de choisir. Rien n'est lié sans votre clic. Si les mouvements bancaires ne peuvent pas être lus, une ligne le dit (« Recherche de paiement bancaire impossible ») ; si rien ne correspond : « Aucun paiement bancaire correspondant pour l'instant ».",
+  },
+  {
+    date: "2026-12-05",
     type: "amelioration",
     titre: "Fiche chantier : nouvelle présentation",
     pages: [{ id: "chantiers", label: "Fiche chantier (via Opérations)" }],
