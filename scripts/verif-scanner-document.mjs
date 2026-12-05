@@ -316,7 +316,7 @@ test("19. filtres rapides, type, recherche ; chaque chiffre du bandeau = longueu
   });
   const mois = "2026-12";
   const c = A.compterHistorique(items, { mois });
-  assert.deepEqual(c, { total: 6, aCompleter: 1, numeroManquant: 1, saisisCeMois: 3, facturesARapprocher: 1, etatsInconnus: 0 });
+  assert.deepEqual(c, { total: 6, aCompleter: 1, numeroManquant: 1, saisisCeMois: 3, facturesARapprocher: 1, fgEnregistrees: 0, fgValidees: 0, etatsInconnus: 0 });
   for (const [f, n] of [[A.FILTRES.A_COMPLETER, c.aCompleter], [A.FILTRES.NUMERO_MANQUANT, c.numeroManquant], [A.FILTRES.CE_MOIS, c.saisisCeMois], [A.FILTRES.A_RAPPROCHER, c.facturesARapprocher], [A.FILTRES.TOUS, c.total]]) {
     assert.equal(A.filtrerHistorique(items, { filtre: f, mois }).length, n, f);
   }

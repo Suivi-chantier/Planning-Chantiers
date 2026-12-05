@@ -28,7 +28,8 @@ import {
 } from "./factureScannee.js";
 import { categorieProposee, valeursFactureFgDepuisLecture, libelleCategorieFg } from "./facturesFraisGeneraux.js";
 import { lireFacturesFraisGeneraux, enregistrerFactureFraisGeneraux } from "./facturesFraisGenerauxDonnees";
-import { RevueFactureFraisGeneraux, libelleMoisFg } from "./OngletFacturesFraisGeneraux.jsx";
+import { RevueFactureFraisGeneraux } from "./OngletFacturesFraisGeneraux.jsx";
+import { libelleMoisFg } from "./OngletFacturesFraisGeneraux.jsx";
 import SaisieTicketFraisGeneraux from "./SaisieTicketFraisGeneraux.jsx";
 import { chercherBonsPourBl, libelleBon, numeroBon, texteReste, TYPES_BON_COMMANDE } from "./bonsCommandeConsommes.js";
 import {
@@ -765,8 +766,8 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
     // factures) et factures / tickets de frais généraux (même lecture que
     // l'onglet Frais généraux), en lecture seule. Une lecture échouée est
     // signalée, jamais affichée comme une liste vide.
+    if (estAdmin) setFacturesHisto(h => ({ ...h, chargement: true }));
     if (estAdmin) {
-      setFacturesHisto(h => ({ ...h, chargement: true }));
       Promise.all([lireFacturesHistorique(), lireFacturesFraisGeneraux()].map(q => Promise.resolve(q).catch(e => ({ error: e }))))
         .then(([fc, ffg]) => {
           const err = fc?.error || ffg?.error;
