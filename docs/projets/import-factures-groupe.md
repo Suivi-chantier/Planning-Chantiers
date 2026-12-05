@@ -124,6 +124,22 @@ après vérification.
   proposant l'import groupé (fichiers déjà chargés), ou « c'est une seule
   facture en plusieurs PDF ». 43 contrôles verts (une correction d'un
   contrôle mal écrit).
+- 05/12/2026 — François : « verifie ». Constat en base : 47 factures
+  importées (toutes lues, 13 500,72 € HT, 47 PDF archivés, `factures`
+  inchangée à 32 lignes) ; les 23 premières du dossier par ordre alphabétique
+  (FLEET PRO, GOOGLE, HDJ 49, HYPER U…) absentes — question posée à
+  François. Demande de fusion #429 en conflit avec `main` (journalMaj.js,
+  autres sessions) : `main` fusionnée dans la branche, conflit résolu en
+  gardant toutes les entrées.
+- 05/12/2026 — Avoir REXEL 490068128 lu en positif (+815,22 € HT ; la
+  lecture ne le signale que dans ses remarques). Ajout à #429 : détection
+  prudente (montant négatif, remarque « avoir », montant négatif dans le nom
+  du fichier), badge « Avoir », montant affiché en crédit, attribution
+  Chantier / Frais généraux bloquée avec renvoi vers « Créer un avoir
+  fournisseur » (circuit existant). Sur les 47 lignes réelles : 2 détectés
+  (REXEL 490068128 ; reprise LEROY MERLIN 054085002020261110). 44 contrôles
+  verts. Constat : la saisie unitaire ne détecte pas non plus les avoirs
+  (risque existant, hors périmètre) — question posée à François.
 
 ## Comptes rendus
 
