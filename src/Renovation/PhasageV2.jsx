@@ -92,7 +92,8 @@ import {
 } from "../chantierFinance";
 // Composants partagés (KPI, infobulles, modale de ventilation) — communs avec
 // la page Bilan semaine. La présentation vit là, le contenu dans les Donnee.
-import { KpiCard, KpiDetailModal, cfgFromDonnee, InfoBulle } from "./chantierFinanceUI";
+import { KpiCard, KpiDetailModal, cfgFromDonnee, InfoBulle, Donnee } from "./chantierFinanceUI";
+import { FAMILLES_DETAIL as FAMILLES_DETAIL_KPI, CLE_DETAIL_OUVERT, lireDetailOuvert, ecartMarges, santeEcartMarges } from "./phasageKpi";
 import { chargerAchatsTermines, marquerAchatsTermines, annulerAchatsTermines } from "./achatsLotsTermines";
 import { demanderRecalculReleve } from "./relevesJournaliersApi";
 import HorsDevisPhasage from "./HorsDevisPhasage";
@@ -466,6 +467,16 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
   const toggleKpiCollapsed = () => setKpiCollapsed(v => {
     const n = !v;
     try { localStorage.setItem("p2_kpi_collapsed", n ? "1" : "0"); } catch { /* ignore */ }
+    return n;
+  });
+  // Dépliant « Voir le détail des chiffres » sous les 4 cartes principales
+  // (tâche 9) : fermé par défaut, état mémorisé localement.
+  const [kpiDetailOuvert, setKpiDetailOuvert] = useState(() => {
+    try { return lireDetailOuvert(localStorage.getItem(CLE_DETAIL_OUVERT)); } catch { return false; }
+  });
+  const toggleKpiDetailOuvert = () => setKpiDetailOuvert(v => {
+    const n = !v;
+    try { localStorage.setItem(CLE_DETAIL_OUVERT, n ? "1" : "0"); } catch { /* ignore */ }
     return n;
   });
   // Lignes de commande du chantier + panneau "Matériaux & commandes"
@@ -3012,6 +3023,151 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
       {/* ── Sous-header chantier (KPI + barre d'avancement, persistant) ── */}
       {chantierId && !loadingPhasage && ouvrages.length > 0 && (() => {
         const margeColor = couleurMarge(fin.brut.margeAvancement, fin.brut.productionCumulee > 0 ? fin.brut.margeAvancement / fin.brut.productionCumulee * 100 : 0);
+        // Cartes de chiffres (tâche 9, 05/12/2026) : 4 cartes principales +
+        // dépliant « Voir le détail des chiffres » rangé en familles
+        // (src/Renovation/phasageKpi.mjs). Chaque carte du détail reprend
+        // EXACTEMENT les props d'avant (valeur, sous-titre, clic) : aucun
+        // montant n'est recalculé. Couleurs : neutres, sauf celles qui disent
+        // la santé (marges, dérive des heures, dépassements).
+        const icoNeutre = T.textMuted;
+        const sousHeuresMois = moisCourant.heures > 0
+          ? `${moisCourant.label} · voir le détail`
+          : `${moisCourant.label} · aucun pointage`;
+        const cartesKpi = {
+          venduHT: (
+            <KpiCard T={T} icon={Banknote} iconColor={icoNeutre} label={fin.venduHT.label}
+              donnee={fin.venduHT} dateRef={todayRefISO}
+              value={fin.venduHT.valeurTexte}
+              sub={fin.venduHT.sousLabel}
+              onClick={() => setKpiDetail("vendu")}/>
+          ),
+          moPrev: (
+            <KpiCard T={T} icon={Target} iconColor={icoNeutre} label={fin.moPrev.label}
+              donnee={fin.moPrev} dateRef={todayRefISO}
+              value={fin.moPrev.valeurTexte}
+              sub={fin.moPrev.sousLabel}
+              onClick={() => setKpiDetail("mo_prev")}/>
+          ),
+          matPrev: (
+            <KpiCard T={T} icon={Boxes} iconColor={icoNeutre} label={fin.matPrev.label}
+              donnee={fin.matPrev} dateRef={todayRefISO}
+              value={fin.matPrev.valeurTexte}
+              sub={fin.matPrev.sousLabel}
+              onClick={() => setKpiDetail("commandes_prev")}/>
+          ),
+          margePrev: (
+            <KpiCard T={T}
+              icon={margePrevChantier >= 0 ? TrendingUp : TrendingDown}
+              iconColor={couleurMarge(margePrevChantier, margePrevPctChantier)} label={fin.margePrev.label}
+              donnee={fin.margePrev} dateRef={todayRefISO}
+              value={fin.margePrev.valeurTexte}
+              sub={fin.margePrev.sousLabel}
+              onClick={() => setKpiDetail("marge_prev")}/>
+          ),
+          heuresReelles: (
+            <KpiCard T={T} icon={Clock} iconColor={icoNeutre} label={fin.heuresReelles.label}
+              donnee={fin.heuresReelles} dateRef={todayRefISO}
+              value={fin.heuresReelles.valeurTexte}
+              sub={fin.heuresReelles.sousLabel}
+              accent={couleurDerive(heuresComparablesChantier, heuresVenduesChantier)}
+              onClick={() => setKpiDetail("heures")}/>
+          ),
+          heuresCeMois: (
+            <KpiCard T={T} icon={Calendar} iconColor={icoNeutre} label="Heures ce mois"
+              value={moisCourant.heures > 0 ? `${moisCourant.heures.toFixed(0)}h` : "—"}
+              sub={sousHeuresMois}
+              onClick={() => setMoisModal(true)}/>
+          ),
+          moReel: (
+            <KpiCard T={T} icon={HardHat} iconColor={icoNeutre} label={fin.moReel.label}
+              donnee={fin.moReel} dateRef={todayRefISO}
+              value={fin.moReel.valeurTexte}
+              sub={fin.moReel.sousLabel}
+              accent={coutMOTotalChantier > prixHTChantier && prixHTChantier > 0 ? "#e15a5a" : null}
+              onClick={() => setKpiDetail("mo")}/>
+          ),
+          trajets: (
+            <KpiCard T={T} icon={Car} iconColor={icoNeutre} label={fin.trajets.label}
+              donnee={fin.trajets} dateRef={todayRefISO}
+              value={fin.trajets.valeurTexte}
+              sub={fin.trajets.sousLabel}
+              onClick={() => setKpiDetail("trajet")}/>
+          ),
+          indirect: (
+            <KpiCard T={T} icon={Clock} iconColor={icoNeutre} label={fin.indirect.label}
+              donnee={fin.indirect} dateRef={todayRefISO}
+              value={fin.indirect.valeurTexte}
+              sub={fin.indirect.sousLabel}
+              onClick={() => setKpiDetail("indirect")}/>
+          ),
+          matReel: (
+            <KpiCard T={T} icon={Receipt} iconColor={icoNeutre} label={fin.matReel.label}
+              donnee={fin.matReel} dateRef={todayRefISO}
+              value={fin.matReel.valeurTexte}
+              sub={fin.matReel.sousLabel}
+              onClick={() => { setMatKpiSearch(""); setMatKpiModal(true); }}/>
+          ),
+          fg: (
+            <KpiCard T={T} icon={Percent} iconColor={icoNeutre} label={fin.fg.label}
+              donnee={fin.fg} dateRef={todayRefISO}
+              value={fin.fg.valeurTexte}
+              sub={fin.fg.sousLabel}
+              onClick={() => setKpiDetail("fg")}/>
+          ),
+          // Trois marges (étape 2) : le constat, si le reste suit le devis,
+          // si on continue au rythme actuel. Puis le budget restant
+          // (ancienne « marge nette », qui n'est pas une marge).
+          margeAvancement: (
+            <KpiCard T={T}
+              icon={fin.brut.margeAvancement >= 0 ? TrendingUp : TrendingDown}
+              iconColor={margeColor} label={fin.margeAvancement.label}
+              donnee={fin.margeAvancement} dateRef={todayRefISO}
+              value={fin.margeAvancement.valeurTexte}
+              sub={fin.margeAvancement.sousLabel}
+              accent={margeColor} bold={true}
+              onClick={() => setKpiDetail("marge_avancement")}/>
+          ),
+          margeATerminaison: (
+            <KpiCard T={T}
+              icon={fin.brut.margeATerminaison >= 0 ? TrendingUp : TrendingDown}
+              iconColor={icoNeutre} label={fin.margeATerminaison.label}
+              donnee={fin.margeATerminaison} dateRef={todayRefISO}
+              value={fin.margeATerminaison.valeurTexte}
+              sub={fin.margeATerminaison.sousLabel}
+              onClick={() => setKpiDetail("marge_terminaison")}/>
+          ),
+          margeProbable: (
+            <KpiCard T={T}
+              icon={fin.brut.margeProbable >= 0 ? TrendingUp : TrendingDown}
+              iconColor={icoNeutre} label={fin.margeProbable.label}
+              donnee={fin.margeProbable} dateRef={todayRefISO}
+              value={fin.margeProbable.valeurTexte}
+              sub={fin.margeProbable.sousLabel}
+              accent={fin.brut.margeProbable < 0 ? "#e15a5a" : null}
+              onClick={() => setMargesLotsOuvert(true)}/>
+          ),
+          // Affichée seulement quand il y a des matériaux en avance (comme avant).
+          materiauxEnAvance: fin.brut.materiauxEnAvance > 0.5 ? (
+            <KpiCard T={T} icon={Boxes} iconColor={icoNeutre} label={fin.materiauxEnAvance.label}
+              donnee={fin.materiauxEnAvance} dateRef={todayRefISO}
+              value={fin.materiauxEnAvance.valeurTexte}
+              sub={fin.materiauxEnAvance.sousLabel}
+              onClick={() => setKpiDetail("mat_avance")}/>
+          ) : null,
+          budgetRestant: (
+            <KpiCard T={T} icon={Banknote} iconColor={icoNeutre} label={fin.budgetRestant.label}
+              donnee={fin.budgetRestant} dateRef={todayRefISO}
+              value={fin.budgetRestant.valeurTexte}
+              sub={fin.budgetRestant.sousLabel}
+              onClick={() => setKpiDetail("budget")}/>
+          ),
+        };
+        const carteCibleEtPrime = (margeCible > 0 || primeChant > 0) ? (
+          <KpiCibleEtPrime T={T}
+            margeCible={margeCible} margePct={prixHTChantier > 0 ? fin.brut.margeProbable / prixHTChantier * 100 : 0}
+            prime={primeChant} seuilPrime={seuilPrime}
+            prixHT={prixHTChantier}/>
+        ) : null;
         return (
           <div style={{
             flexShrink: 0,
@@ -3021,116 +3177,69 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
             display: "flex", flexDirection: "column", gap: 8,
           }}>
             {!kpiCollapsed && (
+            <>
+            {/* Rangée principale : 4 cartes */}
             <div className="p2-kpi-grid" style={{
               display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))",
+              gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
               gap: 10,
             }}>
-              <KpiCard T={T} icon={Banknote} iconColor="#f5c400" label={fin.venduHT.label}
-                donnee={fin.venduHT} dateRef={todayRefISO}
-                value={fin.venduHT.valeurTexte}
-                sub={fin.venduHT.sousLabel}
-                onClick={() => setKpiDetail("vendu")}/>
-              <KpiCard T={T} icon={Target} iconColor="#818cf8" label={fin.moPrev.label}
-                donnee={fin.moPrev} dateRef={todayRefISO}
-                value={fin.moPrev.valeurTexte}
-                sub={fin.moPrev.sousLabel}
-                onClick={() => setKpiDetail("mo_prev")}/>
-              <KpiCard T={T} icon={Boxes} iconColor="#fb923c" label={fin.matPrev.label}
-                donnee={fin.matPrev} dateRef={todayRefISO}
-                value={fin.matPrev.valeurTexte}
-                sub={fin.matPrev.sousLabel}
-                onClick={() => setKpiDetail("commandes_prev")}/>
-              <KpiCard T={T}
-                icon={margePrevChantier >= 0 ? TrendingUp : TrendingDown}
-                iconColor={couleurMarge(margePrevChantier, margePrevPctChantier)} label={fin.margePrev.label}
-                donnee={fin.margePrev} dateRef={todayRefISO}
-                value={fin.margePrev.valeurTexte}
-                sub={fin.margePrev.sousLabel}
-                onClick={() => setKpiDetail("marge_prev")}/>
-              <KpiCard T={T} icon={Clock} iconColor="#5b9cf6" label={fin.heuresReelles.label}
+              {cartesKpi.venduHT}
+              {cartesKpi.budgetRestant}
+              <KpiMargePrevueProbable T={T} fin={fin} dateRef={todayRefISO}
+                couleurPrev={couleurMarge(margePrevChantier, margePrevPctChantier)}
+                onPrev={() => setKpiDetail("marge_prev")}
+                onProbable={() => setMargesLotsOuvert(true)}/>
+              <KpiCard T={T} icon={Clock} iconColor={icoNeutre} label="Heures"
                 donnee={fin.heuresReelles} dateRef={todayRefISO}
                 value={fin.heuresReelles.valeurTexte}
-                sub={fin.heuresReelles.sousLabel}
+                sub={`${fin.heuresReelles.sousLabel} · ce mois : ${moisCourant.heures > 0 ? `${moisCourant.heures.toFixed(0)}h` : "aucun pointage"}`}
                 accent={couleurDerive(heuresComparablesChantier, heuresVenduesChantier)}
                 onClick={() => setKpiDetail("heures")}/>
-              <KpiCard T={T} icon={Calendar} iconColor="#5b9cf6" label="Heures ce mois"
-                value={moisCourant.heures > 0 ? `${moisCourant.heures.toFixed(0)}h` : "—"}
-                sub={moisCourant.heures > 0
-                  ? `${moisCourant.label} · voir le détail`
-                  : `${moisCourant.label} · aucun pointage`}
-                onClick={() => setMoisModal(true)}/>
-              <KpiCard T={T} icon={HardHat} iconColor="#60a5fa" label={fin.moReel.label}
-                donnee={fin.moReel} dateRef={todayRefISO}
-                value={fin.moReel.valeurTexte}
-                sub={fin.moReel.sousLabel}
-                accent={coutMOTotalChantier > prixHTChantier && prixHTChantier > 0 ? "#e15a5a" : null}
-                onClick={() => setKpiDetail("mo")}/>
-              <KpiCard T={T} icon={Car} iconColor="#f59e0b" label={fin.trajets.label}
-                donnee={fin.trajets} dateRef={todayRefISO}
-                value={fin.trajets.valeurTexte}
-                sub={fin.trajets.sousLabel}
-                onClick={() => setKpiDetail("trajet")}/>
-              <KpiCard T={T} icon={Clock} iconColor="#f59e0b" label={fin.indirect.label}
-                donnee={fin.indirect} dateRef={todayRefISO}
-                value={fin.indirect.valeurTexte}
-                sub={fin.indirect.sousLabel}
-                onClick={() => setKpiDetail("indirect")}/>
-              <KpiCard T={T} icon={Receipt} iconColor="#f97316" label={fin.matReel.label}
-                donnee={fin.matReel} dateRef={todayRefISO}
-                value={fin.matReel.valeurTexte}
-                sub={fin.matReel.sousLabel}
-                onClick={() => { setMatKpiSearch(""); setMatKpiModal(true); }}/>
-              <KpiCard T={T} icon={Percent} iconColor="#a78bfa" label={fin.fg.label}
-                donnee={fin.fg} dateRef={todayRefISO}
-                value={fin.fg.valeurTexte}
-                sub={fin.fg.sousLabel}
-                onClick={() => setKpiDetail("fg")}/>
-              {/* Trois marges (étape 2) : le constat, si le reste suit le devis,
-                  si on continue au rythme actuel. Puis le budget restant
-                  (ancienne « marge nette », qui n'est pas une marge). */}
-              <KpiCard T={T}
-                icon={fin.brut.margeAvancement >= 0 ? TrendingUp : TrendingDown}
-                iconColor={margeColor} label={fin.margeAvancement.label}
-                donnee={fin.margeAvancement} dateRef={todayRefISO}
-                value={fin.margeAvancement.valeurTexte}
-                sub={fin.margeAvancement.sousLabel}
-                accent={margeColor} bold={true}
-                onClick={() => setKpiDetail("marge_avancement")}/>
-              <KpiCard T={T}
-                icon={fin.brut.margeATerminaison >= 0 ? TrendingUp : TrendingDown}
-                iconColor="#8b5cf6" label={fin.margeATerminaison.label}
-                donnee={fin.margeATerminaison} dateRef={todayRefISO}
-                value={fin.margeATerminaison.valeurTexte}
-                sub={fin.margeATerminaison.sousLabel}
-                onClick={() => setKpiDetail("marge_terminaison")}/>
-              <KpiCard T={T}
-                icon={fin.brut.margeProbable >= 0 ? TrendingUp : TrendingDown}
-                iconColor="#8b5cf6" label={fin.margeProbable.label}
-                donnee={fin.margeProbable} dateRef={todayRefISO}
-                value={fin.margeProbable.valeurTexte}
-                sub={fin.margeProbable.sousLabel}
-                accent={fin.brut.margeProbable < 0 ? "#e15a5a" : null}
-                onClick={() => setMargesLotsOuvert(true)}/>
-              {fin.brut.materiauxEnAvance > 0.5 && (
-                <KpiCard T={T} icon={Boxes} iconColor="#fb923c" label={fin.materiauxEnAvance.label}
-                  donnee={fin.materiauxEnAvance} dateRef={todayRefISO}
-                  value={fin.materiauxEnAvance.valeurTexte}
-                  sub={fin.materiauxEnAvance.sousLabel}
-                  onClick={() => setKpiDetail("mat_avance")}/>
-              )}
-              <KpiCard T={T} icon={Banknote} iconColor="#9ca3af" label={fin.budgetRestant.label}
-                donnee={fin.budgetRestant} dateRef={todayRefISO}
-                value={fin.budgetRestant.valeurTexte}
-                sub={fin.budgetRestant.sousLabel}
-                onClick={() => setKpiDetail("budget")}/>
-              {(margeCible > 0 || primeChant > 0) && (
-                <KpiCibleEtPrime T={T}
-                  margeCible={margeCible} margePct={prixHTChantier > 0 ? fin.brut.margeProbable / prixHTChantier * 100 : 0}
-                  prime={primeChant} seuilPrime={seuilPrime}
-                  prixHT={prixHTChantier}/>
-              )}
             </div>
+            {/* Dépliant : toutes les cartes, rangées en familles */}
+            <button onClick={toggleKpiDetailOuvert}
+              aria-expanded={kpiDetailOuvert}
+              style={{
+                alignSelf: "flex-start",
+                display: "inline-flex", alignItems: "center", gap: 6,
+                padding: "4px 10px", borderRadius: RADIUS.sm,
+                border: `1px solid ${T.border}`, background: T.card, color: T.textSub,
+                fontFamily: "inherit", fontSize: FONT.xs.size + 1, fontWeight: 700, cursor: "pointer",
+              }}>
+              <Icon as={kpiDetailOuvert ? ChevronUp : ChevronDown} size={13}/>
+              {kpiDetailOuvert ? "Masquer le détail des chiffres" : "Voir le détail des chiffres"}
+            </button>
+            {kpiDetailOuvert && (
+              <div className="p2-kpi-detail" style={{
+                display: "flex", flexDirection: "column", gap: 10,
+                maxHeight: "45vh", overflowY: "auto", paddingRight: 2,
+              }}>
+                {FAMILLES_DETAIL_KPI.map(fam => {
+                  const cartes = fam.cartes.map(c => cartesKpi[c]).filter(Boolean);
+                  if (fam.cle === "marges" && carteCibleEtPrime) cartes.push(carteCibleEtPrime);
+                  if (cartes.length === 0) return null;
+                  return (
+                    <div key={fam.cle}>
+                      <div style={{
+                        fontSize: FONT.xs.size, fontWeight: 800, color: T.textMuted,
+                        letterSpacing: .6, textTransform: "uppercase", marginBottom: 6,
+                      }}>
+                        {fam.titre}
+                      </div>
+                      <div className="p2-kpi-grid" style={{
+                        display: "grid",
+                        gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))",
+                        gap: 10,
+                      }}>
+                        {cartes.map((carte, i) => <React.Fragment key={i}>{carte}</React.Fragment>)}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+            </>
             )}
             <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
               <div style={{
@@ -7055,6 +7164,62 @@ function MargesLotsModal({ T, fin, chantierNom, onClose, onNeutraliser }) {
             {fin.margeProbable.formule}
           </div>
         </div>
+      </div>
+    </div>
+  );
+}
+
+// Carte principale « Marge prévue → marge probable » (tâche 9) : les deux
+// valeurs sont celles des cartes « Marge prév. » et « Marge probable »
+// (fin.margePrev / fin.margeProbable, mêmes textes, mêmes clics). Seul
+// l'écart est affiché en plus : différence des deux valeurs du module
+// (phasageKpi.ecartMarges), « non calculable » si l'une manque.
+const COULEUR_SANTE_ECART = { bon: "#22c55e", attention: "#f59e0b", alerte: "#e15a5a" };
+function KpiMargePrevueProbable({ T, fin, dateRef, couleurPrev, onPrev, onProbable }) {
+  const ecart = ecartMarges({
+    margePrev: fin.brut.margePrevChantier, margePrevRenseigne: fin.margePrev.renseigne !== false,
+    margeProbable: fin.brut.margeProbable, margeProbableRenseigne: fin.margeProbable.renseigne !== false,
+  });
+  const sante = santeEcartMarges(ecart, fin.brut.margeProbable);
+  const couleurEcart = COULEUR_SANTE_ECART[sante] || T.textMuted;
+  const moitie = (titre, d, onClick, couleurValeur) => (
+    <div onClick={onClick} className="p2-kpi-clic"
+      style={{ flex: 1, minWidth: 0, cursor: "pointer", display: "flex", flexDirection: "column", gap: 2 }}>
+      <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: .5, textTransform: "uppercase", color: T.textMuted,
+        overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{titre}</div>
+      <div style={{ fontSize: FONT.md.size + 1, fontWeight: 800, color: couleurValeur || T.text, letterSpacing: -.3,
+        lineHeight: 1.1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+        <Donnee donnee={d} T={T} dateRef={dateRef}>{d.valeurTexte}</Donnee>
+      </div>
+    </div>
+  );
+  return (
+    <div style={{
+      background: T.surface, border: `1px solid ${T.border}`, borderRadius: 14,
+      boxShadow: "0 1px 2px rgba(16,24,40,0.04), 0 6px 18px rgba(16,24,40,0.06)",
+      padding: "11px 13px", display: "flex", flexDirection: "column", gap: 6, minWidth: 0,
+    }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 9, fontWeight: 800,
+        letterSpacing: .8, textTransform: "uppercase", color: T.textMuted }}>
+        <span style={{
+          width: 18, height: 18, borderRadius: 5, flexShrink: 0,
+          background: `color-mix(in srgb, ${couleurPrev || T.textMuted} 18%, transparent)`, color: couleurPrev || T.textMuted,
+          display: "inline-flex", alignItems: "center", justifyContent: "center",
+        }}>
+          <Icon as={fin.brut.margeProbable >= 0 ? TrendingUp : TrendingDown} size={11} strokeWidth={2.4}/>
+        </span>
+        <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>Marge prévue → probable</span>
+      </div>
+      <div style={{ display: "flex", alignItems: "flex-end", gap: 6, minWidth: 0 }}>
+        {moitie("Au devis", fin.margePrev, onPrev, null)}
+        <span style={{ color: T.textMuted, fontSize: FONT.sm.size, paddingBottom: 2, flexShrink: 0 }}>→</span>
+        {moitie("Probable", fin.margeProbable, onProbable, fin.brut.margeProbable < 0 ? "#e15a5a" : null)}
+      </div>
+      <div style={{ fontSize: FONT.xs.size, color: couleurEcart, fontWeight: 700,
+        overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+        {ecart == null
+          ? "Écart non calculable (une des deux marges manque)"
+          : `Écart ${ecart >= -0.5 ? "+" : "−"}${eur(Math.abs(ecart))} (probable − prévue)`}
       </div>
     </div>
   );
