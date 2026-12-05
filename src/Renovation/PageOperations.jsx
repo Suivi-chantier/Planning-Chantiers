@@ -26,6 +26,8 @@ import { computeChantierFinance, eur, fmtH, couleurMarge } from "../chantierFina
 import { chargerAchatsTermines, achatsTerminesParChantier } from "./achatsLotsTermines";
 import { seriesReellesChantier, consoliderSeries, fusionnerSeriesPourGraphe } from "./diagrammeFinancier";
 import { loadReferencesFinancieres } from "./referenceFinanciere";
+import { serieProductionGeneree, consoliderProductionGeneree, ajouterProductionAuGraphe } from "./productionGeneree";
+import NoteProductionGeneree from "./NoteProductionGeneree.jsx";
 import { KpiCard } from "./chantierFinanceUI";
 import { buildOperationDocHTML } from "./operationDoc";
 // Préparation des chantiers dans le dossier PDF : mêmes règles que l'espace
@@ -333,6 +335,27 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
     onOperationConsumed?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [operationDemandee]);
+
+  // Production générée (diagramme de l'opération) : relevés journaliers des
+  // logements chiffrés de l'opération ouverte — colonne production_cumulee
+  // déjà écrite par le serveur, aucun calcul. Hook avant le `return` anticipé.
+  const idsProduction = selection
+    ? selection.chantiersOp.filter((c) => finParChantier[c.id]).map((c) => c.id).join("|")
+    : "";
+  const [relevesOp, setRelevesOp] = useState({ cle: "", lignes: null, erreur: null });
+  useEffect(() => {
+    if (!idsProduction) return;
+    let actif = true;
+    (async () => {
+      const res = await lireToutParTranches((a, b) => supabase.from("chantier_releves_journaliers")
+        .select("chantier_id, date_releve, production_cumulee, avancement, warnings")
+        .in("chantier_id", idsProduction.split("|")).order("date_releve").order("id").range(a, b));
+      if (!actif) return;
+      setRelevesOp({ cle: idsProduction, lignes: res.error ? null : (res.data || []),
+        erreur: res.error ? (res.error.message || String(res.error)) : null });
+    })();
+    return () => { actif = false; };
+  }, [idsProduction]);
 
   // Lot 5 : répartition par statut CALCULÉ (statutOperation), une opération
   // dans un seul onglet ; « Sans chantier » a son onglet, toujours affiché.
@@ -732,8 +755,17 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
       reference: finParChantier[c.id].reference,
     }));
   const consolide = consoliderSeries(entrees);
+  // Production générée : somme des logements, mois complets seulement.
+  const relevesPrets = relevesOp.cle === idsProduction && relevesOp.lignes;
+  const productionOp = relevesPrets
+    ? consoliderProductionGeneree(entrees.map((e) => ({
+        chantierId: e.chantierId, nom: e.nom,
+        serie: serieProductionGeneree(relevesOp.lignes.filter((r) => r.chantier_id === e.chantierId)),
+      })))
+    : null;
   const dataGraphe = (() => {
-    const rows = fusionnerSeriesPourGraphe({ reelles: consolide.reelles, reference: consolide.reference });
+    const rows = ajouterProductionAuGraphe(
+      fusionnerSeriesPourGraphe({ reelles: consolide.reelles, reference: consolide.reference }), productionOp);
     if (periode === "tout") return rows;
     const d = new Date(); d.setMonth(d.getMonth() - parseInt(periode, 10) + 1);
     const cutoff = d.toISOString().slice(0, 7);
@@ -1088,6 +1120,8 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
                 <div style={{ fontSize: 11.5, color: textMuted, textAlign: "center", margin: "2px 0 8px" }}>
                   Trait plein = réel · pointillés = référence figée · somme des logements de l'opération, cumuls mensuels € HT · clic sur la légende = masquer/afficher
                 </div>
+                <NoteProductionGeneree T={T} production={productionOp} operation
+                  erreur={relevesOp.cle === idsProduction ? relevesOp.erreur : null}/>
               </div>
             ) : (
               <div style={{ color: textMuted, fontSize: 13 }}>Aucune donnée mensuelle sur la période choisie.</div>

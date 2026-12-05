@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-05",
+    type: "nouveaute",
+    titre: "Diagramme financier : nouvelle courbe « Production générée »",
+    pages: [{ id: "chantiers", label: "Fiche chantier" }, { id: "operations", label: "Opérations" }],
+    quoi: "Le diagramme financier montre maintenant, mois par mois, ce que le chantier a réellement produit : le prix de chaque ouvrage multiplié par son avancement. C'est le même chiffre que la « production » de la marge à l'avancement, relevé chaque jour par l'application. Il permet de comparer d'un coup d'œil ce qui est produit, ce qui est dépensé et ce qui est facturé, même quand le chantier n'est pas relié aux États financiers. Sur la page d'une opération, la courbe additionne les logements. L'ancienne courbe « valeur générée », qui vient des États financiers, ne change pas.",
+    comment: "Ouvrez une fiche chantier ou une opération : la courbe violette « Production générée (relevés) » s'ajoute au diagramme. Chaque point est le dernier relevé du mois. Un mois sans relevé laisse un trou dans la courbe (jamais un zéro), et la phrase sous le graphique le dit. Sur une opération, un mois où un logement n'a pas de relevé n'est pas additionné : la phrase sous le graphique cite le mois et le logement concerné. Touchez le nom de la courbe dans la légende pour la masquer ou l'afficher.",
+  },
+  {
+    date: "2026-12-05",
     type: "amelioration",
     titre: "Phasage : moins de cartes de chiffres, rangées par famille",
     pages: [{ id: "phasage-v2", label: "Phasage" }],
