@@ -264,7 +264,7 @@ export default function PageEncoursFournisseurs({ T, branch = "renovation" }) {
         }}>
         <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
           <Icon as={icon} size={14} style={{ color: couleur, flexShrink: 0 }} />
-          <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: 0.5, textTransform: "uppercase", color: "rgba(255,255,255,0.65)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{label}</span>
+          <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: 0.5, textTransform: "uppercase", color: "rgba(255,255,255,0.65)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: gris ? "normal" : "nowrap", lineHeight: 1.25 }}>{label}</span>
         </div>
         <div style={{ fontSize: 20, fontWeight: 800, color: gris ? "rgba(255,255,255,0.6)" : "#fff", letterSpacing: -0.4, lineHeight: 1.1, whiteSpace: "nowrap" }}>{valeur(montant, { nombre })}</div>
         {sous && <div style={{ fontSize: 11.5, color: "rgba(255,255,255,0.6)", lineHeight: 1.3 }}>{loading ? "chargement…" : erreur ? "lecture impossible" : sous}</div>}
