@@ -272,7 +272,7 @@ test("12. bandeau : encours total hors antérieurs, montant masqué à part, mê
   assert.equal(centimes(SYN_S.echeancePassee + SYN_S.echeanceMois + SYN_S.aVenir + SYN_S.sansDate), centimes(SYN_S.aPayer), "les parts comptées font le total");
   assert.equal(centimes(SYN_S.aPayer + SYN_S.anterieurSuivi), centimes(SYN.aPayer), "rien ne disparaît : compté + masqué = avant");
   assert.equal(SYN_S.libelleAnterieur, "Avant le 01/12/2026 — paiement non vérifié");
-  assert.equal(SYN_S.explicationAnterieur, "hors 1 000,00 € d'échéances antérieures au suivi bancaire du 01/12/2026, non vérifiables");
+  assert.equal(SYN_S.explicationAnterieur, `hors ${P.eur(1000)} € d'échéances antérieures au suivi bancaire du 01/12/2026, non vérifiables`);
   assert.equal(SYN_S.nbMoisAnterieurs, 1);
   assert.equal(SYN_S.nbFacturesAPayer, 3, "la facture antérieure n'est plus « à payer »");
   // Sans suivi (lecture ratée) : comportement d'avant, avec la mention.
@@ -344,7 +344,8 @@ test("15. lecture de la date de début : même requête que la page Banque, jama
   }
   assert.ok(!/2026-12-01|01\/12\/2026/.test(sansCommentaires(lire("api/cron-encours-fournisseurs.js"))), "mail : pas de date en dur");
   const pur = sansCommentaires(lire("src/Renovation/encoursFournisseursPageV1.mjs"));
-  assert.ok(!/supabase|new Date\(|Date\.now\(|localStorage|fetch\(/.test(pur), "règle dans un module pur");
+  // (echeanceISO, déjà là avant, manipule une date reçue en paramètre : pas d'horloge.)
+  assert.ok(!/supabase|Date\.now\(|new Date\(\)|localStorage|fetch\(/.test(pur), "règle dans un module pur, sans horloge");
 });
 
 test("16. écran, PDF, mail : case grise, bascule, colonne, mention, explication", () => {
