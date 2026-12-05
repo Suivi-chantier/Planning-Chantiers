@@ -14,6 +14,7 @@ import { preparerLignesBl, proposerChantiers, noteReferenceClient, classerAchats
 import ConfirmationLignesBl from "./ConfirmationLignesBl.jsx";
 import { ListeFacturesFraisGeneraux, RevueFactureFraisGeneraux } from "./OngletFacturesFraisGeneraux.jsx";
 import OngletTicketsCaisse from "./OngletTicketsCaisse.jsx";
+import { useFacturesAAttribuer, ListeAAttribuer } from "./ImportFacturesGroupe.jsx";
 import { usePaiementsBanque, MentionPaiement } from "./PaiementsBanque.jsx";
 import { categorieProposee, valeursFactureFgDepuisLecture, NATURE_CHANTIER, NATURE_FRAIS_GENERAUX } from "./facturesFraisGeneraux.js";
 import { lireFacturesFraisGeneraux, enregistrerFactureFraisGeneraux } from "./facturesFraisGenerauxDonnees";
@@ -492,6 +493,8 @@ function HistoDetail({ item, chantiersMap, T, acc, onClose, onValidated }) {
 
 // Onglet « Tickets de caisse » (projet banque-et-factures, tâche 7).
 const ONGLET_TICKETS = "tickets";
+// Import groupé de factures (projet import-factures-groupe) : liste « À attribuer », administrateurs seulement.
+const ONGLET_A_ATTRIBUER = "a_attribuer";
 
 export default function RapprochementFactures({ T, branch = "renovation", profil = null, chantiers = [], onOuvrirPage = null, pageAutorisee = null }) {
   const acc = getBranchAccent(branch);
@@ -568,6 +571,12 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
     setFgChargement(false);
   }, []);
   useEffect(() => { loadFacturesFg(); }, [loadFacturesFg]);
+  // Import groupé (tâche 1 du projet import-factures-groupe) : réservé aux
+  // administrateurs, comme le dépôt de factures. Les factures « à attribuer »
+  // vivent dans une table à part : elles n'entrent dans aucun chiffre ci-dessous.
+  const estAdmin = profil?.role === "admin";
+  const aAttribuer = useFacturesAAttribuer({ fournisseurs, profil, actif: estAdmin });
+  const importGroupeRef = useRef(null);
   // Catégorie pré-proposée : celle de la dernière facture de frais généraux du fournisseur.
   const proposerCategorieFg = (fournisseurId, valeurs, dejaChoisie = fgCategorieChoisie) => {
     const prop = categorieProposee({ fournisseurId, factures: facturesFg });
@@ -1193,6 +1202,26 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
         <Icon as={Receipt} size={19} strokeWidth={2.2} /> Nouvelle facture
       </button>
     );
+    // Import groupé : administrateurs seulement. Sans la table en base, le
+    // bouton ouvre l'onglet « À attribuer », qui le dit.
+    const boutonImportGroupe = estAdmin && (
+      <button onClick={() => {
+        setOngletAccueil(ONGLET_A_ATTRIBUER);
+        if (aAttribuer.disponible && !aAttribuer.imp.enCours) importGroupeRef.current?.click();
+      }} data-rappro-import-groupe style={{
+        display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8,
+        padding: "0 16px", minHeight: 48, borderRadius: 13, flexShrink: 0,
+        background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.22)", color: "#fff",
+        fontFamily: "inherit", fontSize: 14, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap",
+        width: isMobile ? "100%" : undefined,
+      }}>
+        <Icon as={Inbox} size={17} /> Importer plusieurs factures
+      </button>
+    );
+    const champImportGroupe = estAdmin && (
+      <input ref={importGroupeRef} type="file" accept="application/pdf,.pdf" multiple hidden
+        onChange={e => { aAttribuer.importer(e.target.files); e.target.value = ""; }} />
+    );
     // Renvoi vers « Scanner un document » (BL, tickets) : seulement si la page est autorisée pour ce rôle.
     const peutScanner = !!onOuvrirPage && (!pageAutorisee || pageAutorisee("capture-cmd"));
     const boutonScanner = peutScanner && (
@@ -1208,14 +1237,15 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
     );
     const hero = (
       <div style={{ marginBottom: 16 }}>
+        {champImportGroupe}
         <MobileHero accent={acc.accent}
           eyebrow={<span style={{ textTransform: "none" }}>Factures fournisseurs et leurs BL, frais généraux, tickets de caisse</span>}
           title="Rapprochement factures"
-          right={isMobile ? null : <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "flex-end" }}>{boutonScanner}{boutonNouvelle}</div>}>
+          right={isMobile ? null : <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "flex-end" }}>{boutonScanner}{boutonImportGroupe}{boutonNouvelle}</div>}>
           <div className="rappro-tuiles" data-rappro-chiffres style={{ marginTop: 16, display: "grid", gridTemplateColumns: `repeat(${tuiles.length}, minmax(0, 1fr))`, gap: 10 }}>
             {tuiles}
           </div>
-          {isMobile && <div style={{ marginTop: 14, display: "flex", flexDirection: "column", gap: 8 }}>{boutonNouvelle}{boutonScanner}</div>}
+          {isMobile && <div style={{ marginTop: 14, display: "flex", flexDirection: "column", gap: 8 }}>{boutonNouvelle}{boutonImportGroupe}{boutonScanner}</div>}
         </MobileHero>
       </div>
     );
@@ -1225,6 +1255,7 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
       { id: NATURE_CHANTIER, label: "Factures de chantier", icon: Receipt, count: lectureOk ? compte.total : null },
       { id: NATURE_FRAIS_GENERAUX, label: "Frais généraux", icon: Building2, count: fgChargement || fgErreur ? null : facturesFg.length },
       { id: ONGLET_TICKETS, label: "Tickets de caisse", icon: ShoppingCart },
+      ...(estAdmin ? [{ id: ONGLET_A_ATTRIBUER, label: "À attribuer", icon: Inbox, count: aAttribuer.disponible ? aAttribuer.lignes.length : null }] : []),
     ];
 
     // ── Barre d'outils de l'onglet « Factures de chantier » ──
@@ -1495,7 +1526,9 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
         <div style={{ marginBottom: SPACING.md }}>
           <MobileTabs tabs={onglets} value={ongletAccueil} onChange={setOngletAccueil} accent={acc.accent} onAccent={acc.onAccent} T={T} />
         </div>
-        {ongletAccueil === ONGLET_TICKETS ? (
+        {ongletAccueil === ONGLET_A_ATTRIBUER && estAdmin ? (
+          <ListeAAttribuer T={T} acc={acc} isMobile={isMobile} aa={aAttribuer} fournisseurs={fournisseurs} />
+        ) : ongletAccueil === ONGLET_TICKETS ? (
           <OngletTicketsCaisse T={T} acc={acc} chantiers={chantiers} paiements={paiements} />
         ) : ongletAccueil === NATURE_FRAIS_GENERAUX ? (
           <ListeFacturesFraisGeneraux T={T} acc={acc} factures={facturesFg} chargement={fgChargement} erreur={fgErreur}
