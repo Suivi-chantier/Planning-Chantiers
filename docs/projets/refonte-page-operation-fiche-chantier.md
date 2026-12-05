@@ -1,0 +1,153 @@
+# Projet : Refonte de la page Opération et de la fiche chantier
+
+Règles complètes : `CLAUDE.md`, section « Projets longs : travail en autonomie ».
+
+> Sections de François rédigées par Claude le 05/12/2026 à partir de l'analyse
+> faite avec François (captures de l'opération Fourmond), de ses notes
+> manuscrites et de ses réponses du 05/12/2026. À relire par François avant le
+> lancement : une fois le projet lancé, elles font foi et Claude ne les modifie
+> plus.
+
+---
+
+<!-- Sections de François : Claude ne les modifie jamais. -->
+
+## Objectif métier
+
+À force d'ajouter des fonctionnalités, la page Opération et la fiche chantier
+sont devenues une longue suite de blocs empilés : on ne sait plus où regarder.
+Sur la page Opération, l'essentiel (chiffres, chemin de fer, planification)
+n'apparaît qu'après un écran et demi de défilement, les mêmes logements sont
+listés trois fois, dix cartes de chiffres se disputent l'attention et les
+avertissements du diagramme financier prennent plus de place que le graphique.
+
+Le projet range ces deux pages derrière un **même menu horizontal**, pour qu'un
+conducteur, un chargé d'affaires ou la direction trouve en un clic ce qu'il
+cherche, toujours au même endroit, sur une opération comme sur un chantier :
+
+- **Tableau de bord** : dans cet ordre, Cycle de vie → QCD → Photo et
+  avancement → Localisation et notes (avec la check-list / to-do) ;
+- **Facturation** ;
+- **Financier** : moins de cartes, plus claires, et le diagramme financier
+  enrichi de la **production générée** ;
+- **Photo**.
+
+Sur la page Opération s'ajoutent aussi les onglets déjà existants Chemin de fer
+et Planifier, et un onglet « Client et chargé d'affaires » pour le formulaire
+de réglage, qui quitte le haut de la page.
+
+Enfin, les cartes de chiffres de la page **Phasage** sont réduites et
+réorganisées dans le même esprit.
+
+## Règles et invariants
+
+- **Aucun chiffre ne change.** Le projet déplace, regroupe et renomme ; il ne
+  recalcule rien. Chaque montant affiché vient du même module qu'aujourd'hui
+  (« même chiffre = même service + même explication », `CLAUDE.md`). Un total
+  d'opération est la somme des valeurs déjà calculées pour chaque logement.
+- **Aucune information perdue.** Une carte retirée de l'écran principal reste
+  accessible (détail au clic, ou dans l'onglet Financier).
+- **Une impossibilité reste visible.** Un logement sans phasage, sans référence
+  figée ou sans relevé hebdomadaire est signalé en clair, avec ce qu'il faut
+  faire, jamais affiché comme un zéro ou une courbe plate.
+- **Production générée** : lue dans des valeurs déjà enregistrées (relevés
+  hebdomadaires des chantiers ou États financiers), jamais reconstituée par un
+  nouveau calcul. Une période sans relevé est un trou dans la courbe, pas un
+  zéro.
+- **QCD de l'opération** : voyant global = le plus mauvais des voyants de ses
+  logements (un seul logement rouge → opération rouge). Logements « À
+  l'étude » et « Perdu » exclus. Un logement gris (indéterminé) ne rend pas
+  l'opération verte.
+- **Check-list / to-do** : ce sont les to-do déjà rattachées aux chantiers
+  (Notes & To-do). Sur l'opération, on affiche celles de ses chantiers. Pas de
+  nouvelle liste séparée.
+- **Droits d'accès inchangés** : aucune nouvelle page, aucune modification de
+  `src/access.js`, des rôles ou des policies. Les onglets vivent dans les
+  pages existantes et chacun voit ce qu'il voyait déjà.
+- Fonctionne sur téléphone : le menu horizontal défile ou se replie, rien ne
+  déborde.
+
+## Hors périmètre
+
+- Les autres points des notes de François, à traiter dans des projets séparés :
+  nom de l'application, tableau de bord général (supprimer l'agenda, vue
+  globale du mois), planning mensuel, encours fournisseurs par mois, passage
+  des salariés en inactif. « Sauvegarde » : abandonné (réponse du 05/12/2026).
+- Toute modification de formule financière, de QCD ou du cycle de vie.
+- Le contenu des onglets Chemin de fer et Planifier (déplacés, pas modifiés).
+- Le portail client et l'espace ouvrier.
+
+## Description des étapes
+
+1. **Menu horizontal et en-tête de la page Opération.** En-tête compact (nom
+   avec menu pour changer d'opération, adresse, logements, client et chargé
+   d'affaires en texte avec « Modifier »), deux boutons (Fiche sécurité,
+   Exporter ▾ regroupant Dossier PDF et fichier ChatGPT), menu horizontal
+   juste dessous. Le formulaire client / chargé d'affaires passe dans son
+   onglet et n'affiche que les chantiers qui s'écartent de l'opération.
+2. **Tableau de bord de l'opération.** Cycle de vie (une seule liste des
+   logements avec leurs étapes) → QCD (voyant global + un par logement) →
+   Photo et avancement → Localisation et notes avec la check-list.
+3. **Financier de l'opération.** Quatre cartes (Vendu HT, Dépensé, Marge prévue
+   au devis → marge probable, Dérive des heures), le reste en détail ; tableau
+   par logement ; diagramme avec des avertissements courts et compréhensibles.
+4. **Facturation et Photo de l'opération.** Facturation de chaque logement et
+   total ; photos de tous les logements.
+5. **Production générée dans le diagramme financier**, sur la fiche chantier
+   et sur l'opération.
+6. **Même menu horizontal sur la fiche chantier**, avec le Tableau de bord dans
+   le même ordre, puis Facturation, Financier, Photo.
+7. **Page Phasage** : cartes de chiffres réduites et regroupées comme sur
+   l'opération.
+
+## Validation automatique
+
+Règle par défaut de `CLAUDE.md`. Comme aucun chiffre ne doit changer, chaque
+tâche qui touche un écran financier compare les montants affichés avant / après
+sur de vraies opérations (dont Fourmond) : l'écart attendu est nul.
+
+---
+
+<!-- Sections de Claude : mises à jour après chaque tâche et avant tout arrêt. -->
+
+## Tâches
+
+| N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
+|----|-------|--------|------------|--------------------|-------------------|
+| 1 | Opération : composant « menu horizontal » réutilisable, en-tête compact, menu Exporter, onglet « Client et chargé d'affaires » (exceptions seules) | à faire | Auto | Contrôles verts ; capture Fourmond : menu visible sans défiler ; réglage client / CA toujours possible | |
+| 2 | Opération : onglet Tableau de bord, partie Cycle de vie + QCD (liste unique des logements, voyant global = le pire) | à faire | Auto | Contrôles verts ; script `verif-*` du voyant global (rouge l'emporte, À l'étude / Perdu exclus, gris jamais lu comme vert) | |
+| 3 | Opération : Tableau de bord, partie Photo et avancement + Localisation et notes + check-list (to-do des chantiers de l'opération) | à faire | Auto | Contrôles verts ; to-do d'un chantier Fourmond visible sur l'opération | |
+| 4 | Opération : onglet Financier — 4 cartes, détail au clic, tableau par logement, avertissements du diagramme réécrits | à faire | Auto + tableau avant / après | Montants identiques avant / après sur les vraies opérations (écart 0) | |
+| 5 | Opération : onglets Facturation et Photo | à faire | Auto | Contrôles verts ; total facturation = somme des logements | |
+| 6 | Diagramme financier : courbe « production générée » (fiche chantier et opération), lue dans des valeurs déjà enregistrées | à faire | Auto + tableau avant / après | Courbe présente sur Fourmond ; mois sans relevé = trou, pas zéro ; autres courbes inchangées | |
+| 7 | Fiche chantier : même menu horizontal + onglet Tableau de bord dans l'ordre Cycle de vie → QCD → Photo et avancement → Localisation et notes | à faire | Auto | Contrôles verts ; aucune section perdue (inventaire avant / après) | |
+| 8 | Fiche chantier : onglets Facturation, Financier, Photo | à faire | Auto + tableau avant / après | Montants identiques avant / après sur de vrais chantiers | |
+| 9 | Page Phasage : cartes de chiffres réduites et regroupées | à faire | Auto + tableau avant / après | Montants identiques ; chaque carte retirée reste accessible au détail | |
+
+Chaque tâche ajoute son entrée dans `src/Renovation/journalMaj.js` et soigne
+l'affichage sur téléphone de ce qu'elle touche.
+
+## Journal des décisions
+
+- **05/12/2026** — Analyse de la page Opération présentée à François, puis
+  complétée par ses notes manuscrites. Réponses de François :
+  - le menu horizontal concerne **la page Opération et la fiche chantier** ;
+  - « réorganiser les KPIs » concerne **la page Phasage** ;
+  - diagramme financier : **ajouter la production générée** ;
+  - voyant QCD global de l'opération : **oui** (le pire des logements) ;
+  - « Sauvegarde » : **abandonné**.
+- **05/12/2026** — Constat technique pour la tâche 6 : le diagramme a déjà une
+  courbe « valeur générée », mais elle vient des États financiers par
+  rapprochement des **noms** de chantiers ; pour Fourmond, aucun des 4
+  logements n'est apparié, d'où une courbe absente. Piste : lire la production
+  dans les relevés hebdomadaires déjà enregistrés (`chantier_snapshots_hebdo`,
+  colonnes `vendu_ht` et `reste_a_faire_eur`), ou relier les États financiers
+  par identifiant de chantier. Choix à faire en début de tâche 6, sans
+  nouveau calcul.
+- **05/12/2026** — Ordre des tâches : la page Opération d'abord (c'est elle
+  que François a montrée), la fiche chantier ensuite en réutilisant le même
+  menu, le Phasage en dernier.
+
+## Comptes rendus
+
+_Aucun pour l'instant : projet préparé, pas encore lancé._
