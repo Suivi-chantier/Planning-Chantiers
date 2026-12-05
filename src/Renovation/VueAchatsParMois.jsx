@@ -179,6 +179,13 @@ export default function VueAchatsParMois({ T, acc, entete }) {
           </div>
         ))}
       </div>
+      {/* Décision de François du 05/12/2026 : l'encours (vues « Par fournisseur » et
+          « Par échéance de paiement ») ne compte plus les échéances antérieures au
+          suivi bancaire. Cette vue-ci montre des achats (coûts), pas un encours :
+          elle n'en masque aucun, et le dit pour qu'aucun total ne diffère sans explication. */}
+      <div data-achats-note-encours style={{ fontSize: FONT.xs.size + 1, color: T.textSub, lineHeight: 1.4, margin: "0 2px 12px" }}>
+        Cette vue range les achats (coûts) au mois où ils ont été faits : ce n'est pas l'encours à payer. Les échéances antérieures au suivi bancaire, non comptées dans l'encours des deux autres vues, y restent donc comptées comme achats.
+      </div>
 
       <div style={{ display: "flex", gap: SPACING.sm, marginBottom: SPACING.md, flexWrap: "wrap" }}>
         <div style={{ flex: "1 1 180px" }}>

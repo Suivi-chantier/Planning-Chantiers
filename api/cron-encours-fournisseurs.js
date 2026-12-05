@@ -34,6 +34,12 @@
 // bancaires des factures de chantier (client service du serveur, aucun droit
 // nouveau) ; une facture payée par la banque sort du « à payer » avec la
 // mention « Payée le … (compte) », comme sur la page.
+//
+// Décision de François du 05/12/2026 : les « à payer » d'échéance antérieure
+// au suivi bancaire (planning_config banque_debut_suivi_justificatifs) ne sont
+// plus détaillés comme « à payer » ; le mail le dit avec la même phrase que la
+// page (encours.anterieurs.explication, calculée par encoursDuMailV2). Le
+// chiffre annoncé (« À payer · <mois en cours> ») ne change pas.
 
 const { createClient } = require("@supabase/supabase-js");
 const { verifierAppelServeur, enTetesAppelServeur } = require("./_lib/autorisationServeur");
@@ -105,6 +111,7 @@ async function runEncoursFournisseurs(req, supabase, t) {
     return { simulation: true, date: t.dateFr, mois_courant: ceMois.cle, a_payer_mois_courant: ceMois.aPayer,
       paye_mois_courant: ceMois.paye, paye_banque_mois_courant: ceMois.payeBanque, banque_prise_en_compte: !encours.noteBanque, mois: mois.length,
       detail_mois: mois.map(g => ({ mois: g.mois, a_payer: g.aPayer, paye: g.paye, fournisseurs: g.fourns.length })),
+      anterieurs_suivi_bancaire: encours.anterieurs, note_suivi: encours.noteSuivi,
       notification_f2: E.contenuPushF2V2({ encours, dateParis: t.dateIso }) };
   }
 
@@ -173,6 +180,8 @@ async function runEncoursFournisseurs(req, supabase, t) {
       <div style="text-align:center;margin:22px 0 0">
         <a href="${escapeHtml(baseUrl)}#encours-fournisseurs" style="background:#FFC200;color:#1a1f2e;font-weight:800;text-decoration:none;padding:12px 28px;border-radius:8px;display:inline-block;font-size:14px">Ouvrir l'encours fournisseurs →</a>
       </div>
+      ${encours.anterieurs && encours.anterieurs.explication ? `<p data-encours-anterieurs style="margin:18px 0 0;font-size:11px;color:#8a90a0;text-align:center">Encours détaillé ${escapeHtml(encours.anterieurs.explication)}. Ces montants (« ${escapeHtml(encours.anterieurs.libelle)} ») ne sont pas comptés ; ils restent consultables sur la page Encours fournisseurs.</p>` : ""}
+      ${encours.noteSuivi ? `<p style="margin:18px 0 0;font-size:11px;color:#e6ae00;text-align:center">${escapeHtml(encours.noteSuivi)}</p>` : ""}
       <p style="margin:18px 0 0;font-size:11px;color:${encours.noteBanque ? "#e6ae00" : "#999"};text-align:center">${escapeHtml(encours.noteBanque || encours.explicationBanque)}</p>
       <p style="margin:8px 0 0;font-size:11px;color:#999;text-align:center">${escapeHtml(encours.explication)}, comme la page Encours fournisseurs (${mois.length} mois d'échéance les plus récents sur ${encours.nbMoisPage}). « Saisi » = vos commandes ; « Facturé » = factures reçues ; « Écart » = facturé − saisi.</p>
     </div>

@@ -21,6 +21,10 @@
 //  - regroupement par mois d'échéance de paiement selon le mode du fournisseur ;
 //  - « à payer » d'un fournisseur pour un mois = le facturé s'il existe, sinon
 //    le saisi ;
+//  - (décision de François du 05/12/2026) « à payer » antérieur au suivi
+//    bancaire : voir suiviBancaireEncours / repartirEncoursSuivi en fin de
+//    fichier. Seul le regroupement « compté / non compté » s'ajoute ; aucun
+//    montant par document ou par mois n'est recalculé ;
 //  - (tâche 11 du projet banque-et-factures) facture de chantier payée par la
 //    banque (débits liés, page Banque) : la part HT réglée sort du « à payer »
 //    (« Payé par la banque »), le reste dû y reste ; statut et texte calculés
@@ -34,6 +38,7 @@
 
 import { compteCommeAchat } from "./documentAchatScanne.mjs";
 import { indexBanque, reglementBancaireEncours } from "./facturesPayees.mjs";
+import { lireDebutSuivi, dateSuiviLisible } from "./classementMouvements.mjs";
 
 const MOIS_FR = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 
@@ -200,4 +205,122 @@ export function chiffresMoisCourant(moisMap, moisCourantKey) {
     paye: moisMap.get(moisCourantKey)?.paye || 0,
     payeBanque: moisMap.get(moisCourantKey)?.payeBanque || 0,
   };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Échéances antérieures au suivi bancaire (décision de François du 05/12/2026 :
+// « renomme-la et cache les restes à payer qui ne seront jamais vérifiés et
+// passés »).
+//
+// Le suivi bancaire commence à la date de planning_config
+// banque_debut_suivi_justificatifs (lue par encoursFournisseursLecture.mjs,
+// comme la page Banque ; jamais codée ici). Un « à payer » d'un fournisseur
+// pour un mois d'échéance est « antérieur au suivi bancaire, non vérifiable »
+// quand ce mois est entièrement avant la date de début ET qu'aucun paiement
+// bancaire n'est lié à ses factures. Il n'est PAS compté dans l'encours
+// affiché, mais reste visible (montant dans une case grise, consultable en un
+// clic) : rien n'est caché en silence.
+//  - sans date d'échéance : jamais antérieur (inconnu ≠ antérieur) ;
+//  - échéance dans le mois de début ou après : comptée, même en retard ;
+//  - date de début absente ou illisible : rien n'est séparé, et c'est dit.
+// Même règle, même texte pour la page, le PDF, le bloc du jour et le mail du
+// vendredi : ils appellent tous ces fonctions.
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Date de début du suivi bancaire, prête pour l'encours.
+ * @param debutSuivi `{ valeur, erreur }` de lireDonneesEncoursFournisseurs
+ *   (valeur brute de planning_config), ou la valeur brute elle-même.
+ * @returns {{ date: string|null, mois: string|null, dateLisible: string|null, erreur: string|null }}
+ */
+export function suiviBancaireEncours(debutSuivi) {
+  const lu = debutSuivi && typeof debutSuivi === "object" && ("valeur" in debutSuivi || "erreur" in debutSuivi)
+    ? debutSuivi : { valeur: debutSuivi, erreur: null };
+  if (lu.erreur) return { date: null, mois: null, dateLisible: null, erreur: `date de début du suivi bancaire illisible (${lu.erreur})` };
+  const d = lireDebutSuivi(lu.valeur ?? null);
+  if (d.erreur || !d.date) return { date: null, mois: null, dateLisible: null, erreur: d.erreur || "date de début du suivi bancaire absente" };
+  return { date: d.date, mois: d.date.slice(0, 7), dateLisible: dateSuiviLisible(d.date), erreur: null };
+}
+
+/**
+ * Le « à payer » de ce fournisseur pour ce mois d'échéance est-il antérieur au
+ * suivi bancaire (non compté) ? Mois entièrement avant le mois de début, et
+ * aucun paiement bancaire lié (ni part payée, ni mention bancaire sur une de
+ * ses factures). Sans date ou suivi illisible : non.
+ */
+export function estAnterieurAuSuivi(mois, pf, suivi) {
+  if (!suivi || !suivi.mois || !/^\d{4}-\d{2}$/.test(String(mois || ""))) return false;
+  if (mois >= suivi.mois) return false;
+  if ((Number(pf?.payeBanque) || 0) > 0) return false;
+  if ((pf?.docs || []).some((d) => d && d.kind === "fact" && d.paiementBanque)) return false;
+  return true;
+}
+
+/** « Avant le 01/12/2026 — paiement non vérifié » (libellé de la case, de la pastille et de la colonne). */
+export const libelleAnterieurSuivi = (suivi) => `Avant le ${suivi?.dateLisible || "début du suivi bancaire"} — paiement non vérifié`;
+
+/** Mention d'un montant antérieur affiché (gris) dans une liste. */
+export const MENTION_ANTERIEUR_SUIVI = "antérieur au suivi bancaire — non vérifié";
+
+/**
+ * Explication de l'encours total quand des montants sont séparés :
+ * « hors 18 084,26 € d'échéances antérieures au suivi bancaire du 01/12/2026, non vérifiables ».
+ * null s'il n'y a rien de séparé.
+ */
+export function explicationHorsAnterieurs(montant, suivi) {
+  if (!(Number(montant) > 0) || !suivi?.dateLisible) return null;
+  return `hors ${eur(montant)} € d'échéances antérieures au suivi bancaire du ${suivi.dateLisible}, non vérifiables`;
+}
+
+/** Mention quand la date de début est illisible (rien n'est séparé) ; null sinon. */
+export function noteSuiviIllisible(suivi) {
+  if (!suivi || !suivi.erreur) return null;
+  return `Échéances antérieures au suivi bancaire non séparées (${suivi.erreur}) : elles restent comptées dans l'encours.`;
+}
+
+/**
+ * Répartition « compté / antérieur au suivi » des lignes de mois de
+ * regrouperEncoursParMois (montants inchangés : aPayerOf).
+ * @returns {{ suivi, aPayer: number, anterieur: number, nbMoisAnterieurs: number,
+ *   parMois: Map<string, { aPayerCompte: number, aPayerAnterieur: number, entierementAnterieur: boolean }>,
+ *   libelle: string|null, explication: string|null, note: string|null }}
+ *   aPayer : encours affiché (hors antérieurs) ; anterieur : montant non compté ;
+ *   entierementAnterieur : tous les fournisseurs du mois sont antérieurs (mois
+ *   masqué par défaut dans les vues par mois, le PDF et le mail).
+ */
+export function repartirEncoursSuivi(moisList, suivi) {
+  const parMois = new Map();
+  let aPayer = 0;
+  let anterieur = 0;
+  let nbMoisAnterieurs = 0;
+  for (const g of moisList || []) {
+    let c = 0;
+    let a = 0;
+    let n = 0;
+    let nAnt = 0;
+    for (const pf of g?.parFourn?.values?.() || []) {
+      n += 1;
+      if (estAnterieurAuSuivi(g.mois, pf, suivi)) { a += aPayerOf(pf); nAnt += 1; } else c += aPayerOf(pf);
+    }
+    const entierementAnterieur = n > 0 && nAnt === n;
+    if (entierementAnterieur) nbMoisAnterieurs += 1;
+    parMois.set(g.mois, { aPayerCompte: c, aPayerAnterieur: a, entierementAnterieur });
+    aPayer += c;
+    anterieur += a;
+  }
+  return {
+    suivi, aPayer, anterieur, nbMoisAnterieurs, parMois,
+    libelle: suivi && suivi.dateLisible ? libelleAnterieurSuivi(suivi) : null,
+    explication: explicationHorsAnterieurs(anterieur, suivi),
+    note: noteSuiviIllisible(suivi),
+  };
+}
+
+/**
+ * Lignes de mois affichées (vue « Par échéance de paiement », PDF, mail) :
+ * sans les mois entièrement antérieurs au suivi, sauf si on demande à les voir.
+ */
+export function moisAffichesEncours(moisList, repartition, { afficherAnterieurs = false } = {}) {
+  if (afficherAnterieurs || !repartition) return [...(moisList || [])];
+  return (moisList || []).filter((g) => !repartition.parMois.get(g.mois)?.entierementAnterieur);
 }

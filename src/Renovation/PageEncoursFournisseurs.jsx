@@ -14,6 +14,7 @@ import { chargerDonneesEncoursFournisseurs } from "./encoursFournisseursDonnees"
 import {
   moisLabel, eur, EXPLICATION_ENCOURS, itemsEncoursFournisseurs, aPayerOf, regrouperEncoursParMois,
   fournisseursTriesDuMois, cleMoisCourant, chiffresMoisCourant, payeBanqueOf, noteBanqueEncours, EXPLICATION_BANQUE_ENCOURS,
+  suiviBancaireEncours, repartirEncoursSuivi, moisAffichesEncours, estAnterieurAuSuivi, MENTION_ANTERIEUR_SUIVI,
 } from "./encoursFournisseursPageV1.js";
 import {
   syntheseEncours, fournisseursEncours, filtrerFournisseursEncours, compterFiltresEncours, trierFournisseursEncours,
@@ -59,6 +60,15 @@ const s = (n) => (n > 1 ? "s" : "");
 // pastilles, fournisseurs en tableau sur ordinateur et en cartes sur
 // téléphone, détail dépliable avec les documents. Mêmes données, mêmes
 // calculs, même PDF.
+//
+// Échéances antérieures au suivi bancaire (décision de François du
+// 05/12/2026) : les « à payer » dont l'échéance est entièrement avant le début
+// du suivi bancaire et sans paiement bancaire lié ne sont pas comptés dans
+// l'encours (règle unique : estAnterieurAuSuivi / repartirEncoursSuivi,
+// partagée avec le PDF et le mail). Ils restent visibles : case grise
+// « Avant le <date> — paiement non vérifié » avec leur montant ; un clic les
+// affiche (en gris, « antérieur au suivi bancaire — non vérifié ») ou les
+// masque dans la liste. Masqués par défaut.
 export default function PageEncoursFournisseurs({ T, branch = "renovation" }) {
   const acc = getBranchAccent(branch);
   const isMobile = useIsMobile();
@@ -68,6 +78,8 @@ export default function PageEncoursFournisseurs({ T, branch = "renovation" }) {
   // (une impossibilité doit rester visible — CLAUDE.md).
   const [erreur, setErreur] = useState(null);
   const [noteBanque, setNoteBanque] = useState(null); // paiements bancaires non pris en compte
+  const [debutSuivi, setDebutSuivi] = useState(null); // date de début du suivi bancaire (lecture brute)
+  const [afficherAnterieurs, setAfficherAnterieurs] = useState(false); // échéances antérieures au suivi : masquées par défaut
   const [essai, setEssai] = useState(0);
   const [recherche, setRecherche] = useState("");
   const [filtre, setFiltre] = useState(FILTRES_ENCOURS.A_PAYER);
@@ -94,6 +106,7 @@ export default function PageEncoursFournisseurs({ T, branch = "renovation" }) {
       } else {
         setItems(itemsEncoursFournisseurs(donnees));
         setNoteBanque(noteBanqueEncours(donnees.banque));
+        setDebutSuivi(donnees.debutSuivi ?? { valeur: null, erreur: "date de début du suivi bancaire non lue" });
       }
       setLoading(false);
     })();
@@ -106,8 +119,10 @@ export default function PageEncoursFournisseurs({ T, branch = "renovation" }) {
   // Bandeau : TOUS les fournisseurs (jamais une tranche ni un filtre).
   const tout = regrouperEncoursParMois(items);
   const ceMoisTout = chiffresMoisCourant(tout.moisMap, cleMois);
-  const synthese = syntheseEncours({ moisList: tout.moisList, moisCourant: cleMois });
-  const fournisseursTous = fournisseursEncours(tout.moisList, cleMois);
+  // Échéances antérieures au suivi bancaire : non comptées (règle partagée).
+  const suivi = suiviBancaireEncours(debutSuivi);
+  const synthese = syntheseEncours({ moisList: tout.moisList, moisCourant: cleMois, suivi });
+  const fournisseursTous = fournisseursEncours(tout.moisList, cleMois, suivi);
 
   // Sélection : recherche (+ filtre rapide dans la vue « Par fournisseur »).
   const parFournisseur = vue === "fournisseur";
@@ -124,6 +139,10 @@ export default function PageEncoursFournisseurs({ T, branch = "renovation" }) {
 
   // Agrégation mois -> fournisseur de la sélection (encoursFournisseursPageV1.mjs) : vue par échéance et PDF.
   const { moisMap, moisList } = regrouperEncoursParMois(filtered);
+  // Même répartition « comptée / antérieure au suivi » que le bandeau et le mail ;
+  // mois entièrement antérieurs masqués tant qu'on ne demande pas à les voir.
+  const repSel = repartirEncoursSuivi(moisList, suivi);
+  const moisVisibles = moisAffichesEncours(moisList, repSel, { afficherAnterieurs });
   // Carte « ce mois » du PDF : l'échéance / le paiement du mois calendaire en cours, pour la sélection.
   const ceMois = chiffresMoisCourant(moisMap, cleMoisCourant(new Date()));
   const moisCourantLabel = ceMois.libelle;
@@ -153,14 +172,25 @@ export default function PageEncoursFournisseurs({ T, branch = "renovation" }) {
     // Safari (et Chrome en mode strict) la bloquerait.
     const w = window.open("", "_blank", "width=900,height=700");
     if (!w) { alert("La fenêtre d'impression a été bloquée. Autorise les popups pour ce site."); return; }
-    const mois = moisList.map(g => ({
+    // Échéances antérieures au suivi bancaire : comme à l'écran (masquées par
+    // défaut ; affichées, elles sont marquées et non comptées).
+    const mois = moisVisibles.map(g => {
+      const r = repSel.parMois.get(g.mois);
+      const fourns = [...g.parFourn.values()]
+        .filter(pf => afficherAnterieurs || !estAnterieurAuSuivi(g.mois, pf, suivi))
+        .sort((a, b) => aPayerOf(b) - aPayerOf(a));
+      return {
       label: moisLabel(g.mois),
-      nbFournisseurs: g.parFourn.size,
-      aPayer: g.aPayer, paye: g.paye, total: g.total,
-      fournisseurs: [...g.parFourn.values()]
-        .sort((a, b) => aPayerOf(b) - aPayerOf(a))
-        .map(pf => ({
-          nom: pf.nom, saisi: pf.saisi, facture: pf.facture, paye: pf.paye, payeBanque: payeBanqueOf(pf), aPayer: aPayerOf(pf), total: aPayerOf(pf) + pf.paye + payeBanqueOf(pf),
+      nbFournisseurs: fourns.length,
+      aPayer: r.aPayerCompte, paye: g.paye, total: g.total - r.aPayerAnterieur,
+      mention: r.aPayerAnterieur > 0 ? `dont ${eur(r.aPayerAnterieur)} € ${MENTION_ANTERIEUR_SUIVI}, non comptés` : "",
+      fournisseurs: fourns
+        .map(pf => {
+          const ant = estAnterieurAuSuivi(g.mois, pf, suivi);
+          const aP = ant ? 0 : aPayerOf(pf);
+          return ({
+          nom: pf.nom, saisi: pf.saisi, facture: pf.facture, paye: pf.paye, payeBanque: payeBanqueOf(pf), aPayer: aP, total: aP + pf.paye + payeBanqueOf(pf),
+          mention: ant ? `${MENTION_ANTERIEUR_SUIVI} : ${eur(aPayerOf(pf))} € non comptés` : "",
           // Documents dans le même ordre et avec les mêmes libellés qu'à l'écran.
           docs: [...pf.docs].sort((a, b) => (a.date || "").localeCompare(b.date || "")).map(d => ({
             libelle: docLabel(d), date: dateFR(d.date), montant: d.montant,
@@ -168,11 +198,14 @@ export default function PageEncoursFournisseurs({ T, branch = "renovation" }) {
             paiementBanque: d.kind === "fact" && d.paiementBanque ? d.paiementBanque.texte : "",
             bls: d.kind === "fact" ? (d.bls || []).map(b => ({ numero: b.bl_numero || "?", montant: b.montant_ht, ecart: b.statut === "ecart" })) : [],
           })),
-        })),
-    }));
+          });
+        }),
+      };
+    });
     const html = buildEncoursDocHTML({
       mois,
       moisCourant: { label: moisCourantLabel, aPayer: aPayerMoisCourant, paye: payeMoisCourant, total: aPayerMoisCourant + payeMoisCourant },
+      noteAnterieurs: repSel.explication || repSel.note || "",
       filtreFournisseur: selectionActive ? libelleSelectionPDF([...nomsSelection].sort((a, b) => a.localeCompare(b)), fournisseursTous.length) : "",
       logoUrl: `${window.location.origin}${LOGO_RENO_H}`,
       dateGen: new Date().toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" })
@@ -205,16 +238,27 @@ export default function PageEncoursFournisseurs({ T, branch = "renovation" }) {
     choisirVue("fournisseur");
     setFiltre(actif ? FILTRES_ENCOURS.A_PAYER : f);
   };
-  const tuile = ({ cle, icon, couleur, label, montant, sous, filtreCible, nombre }) => {
-    const actif = !!filtreCible && parFournisseur && filtre === filtreCible;
-    const cliquable = !!filtreCible && !loading && !erreur;
+  // Échéances antérieures au suivi : un clic les affiche ou les masque dans la liste.
+  const basculerAnterieurs = () => {
+    if (afficherAnterieurs) {
+      setAfficherAnterieurs(false);
+      if (filtre === FILTRES_ENCOURS.ANTERIEUR_SUIVI) setFiltre(FILTRES_ENCOURS.A_PAYER);
+    } else {
+      setAfficherAnterieurs(true);
+      if (parFournisseur) setFiltre(FILTRES_ENCOURS.ANTERIEUR_SUIVI);
+    }
+  };
+  const tuile = ({ cle, icon, couleur, label, montant, sous, filtreCible, nombre, action, actifForce, gris }) => {
+    const actif = actifForce ?? (!!filtreCible && parFournisseur && filtre === filtreCible);
+    const cliquable = (!!filtreCible || !!action) && !loading && !erreur;
     const Balise = cliquable ? "button" : "div";
     return (
       <Balise key={cle} type={cliquable ? "button" : undefined} aria-pressed={cliquable ? actif : undefined} data-encours-tuile={cle}
-        onClick={cliquable ? () => allerAuFiltre(filtreCible) : undefined}
+        onClick={cliquable ? (action || (() => allerAuFiltre(filtreCible))) : undefined}
+        title={gris ? label : undefined}
         style={{
           display: "flex", flexDirection: "column", gap: 4, minWidth: 0, textAlign: "left", fontFamily: "inherit",
-          background: actif ? "rgba(255,255,255,0.16)" : "rgba(255,255,255,0.07)",
+          background: gris ? (actif ? "rgba(160,166,180,0.28)" : "rgba(160,166,180,0.16)") : actif ? "rgba(255,255,255,0.16)" : "rgba(255,255,255,0.07)",
           border: `1px solid ${actif ? couleur : "rgba(255,255,255,0.12)"}`, borderRadius: 13, padding: "10px 12px",
           minHeight: 44, cursor: cliquable ? "pointer" : "default", boxShadow: actif ? `0 0 0 1px ${couleur}` : "none",
         }}>
@@ -222,7 +266,7 @@ export default function PageEncoursFournisseurs({ T, branch = "renovation" }) {
           <Icon as={icon} size={14} style={{ color: couleur, flexShrink: 0 }} />
           <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: 0.5, textTransform: "uppercase", color: "rgba(255,255,255,0.65)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{label}</span>
         </div>
-        <div style={{ fontSize: 20, fontWeight: 800, color: "#fff", letterSpacing: -0.4, lineHeight: 1.1, whiteSpace: "nowrap" }}>{valeur(montant, { nombre })}</div>
+        <div style={{ fontSize: 20, fontWeight: 800, color: gris ? "rgba(255,255,255,0.6)" : "#fff", letterSpacing: -0.4, lineHeight: 1.1, whiteSpace: "nowrap" }}>{valeur(montant, { nombre })}</div>
         {sous && <div style={{ fontSize: 11.5, color: "rgba(255,255,255,0.6)", lineHeight: 1.3 }}>{loading ? "chargement…" : erreur ? "lecture impossible" : sous}</div>}
       </Balise>
     );
@@ -231,8 +275,14 @@ export default function PageEncoursFournisseurs({ T, branch = "renovation" }) {
     // Même chiffre que la carte « À payer · <mois> » d'avant, le bloc du jour et le mail du vendredi.
     tuile({ cle: "ce_mois", icon: CalendarDays, couleur: "#fbbf24", label: `À payer · ${ceMoisTout.libelle}`, montant: ceMoisTout.aPayer,
       sous: "échéance ce mois-ci, comme le mail du vendredi", filtreCible: FILTRES_ENCOURS.CE_MOIS }),
-    tuile({ cle: "echeance_passee", icon: CalendarClock, couleur: "#f87171", label: "Échéance passée", montant: synthese.echeancePassee,
-      sous: noteBanque ? "mois précédents ; paiements bancaires non pris en compte" : "mois précédents, aucun paiement bancaire lié", filtreCible: FILTRES_ENCOURS.ECHEANCE_PASSEE }),
+    // Suivi bancaire lisible : la case grise des échéances antérieures (non
+    // comptées) remplace « Échéance passée », qui ne revient que s'il y a un
+    // retard depuis le début du suivi.
+    ...(!loading && !erreur && suivi.mois && synthese.anterieurSuivi > 0 ? [tuile({ cle: "anterieur_suivi", icon: CalendarClock, couleur: "#a0a6b4", gris: true,
+      label: synthese.libelleAnterieur, montant: synthese.anterieurSuivi, action: basculerAnterieurs, actifForce: afficherAnterieurs,
+      sous: `non compté dans l'encours · ${afficherAnterieurs ? "affiché en gris dans la liste, toucher pour masquer" : "toucher pour l'afficher dans la liste"}` })] : []),
+    ...(loading || erreur || !suivi.mois || synthese.echeancePassee > 0 ? [tuile({ cle: "echeance_passee", icon: CalendarClock, couleur: "#f87171", label: "Échéance passée", montant: synthese.echeancePassee,
+      sous: suivi.mois ? `depuis le ${suivi.dateLisible}, aucun paiement bancaire lié` : noteBanque ? "mois précédents ; paiements bancaires non pris en compte" : "mois précédents, aucun paiement bancaire lié", filtreCible: FILTRES_ENCOURS.ECHEANCE_PASSEE })] : []),
     tuile({ cle: "a_venir", icon: CalendarRange, couleur: "#8ab0ff", label: "À venir", montant: synthese.aVenir,
       sous: "échéance les mois suivants", filtreCible: FILTRES_ENCOURS.A_VENIR }),
     ...(synthese.sansDate > 0 && !loading && !erreur ? [tuile({ cle: "sans_date", icon: HelpCircle, couleur: "#fda4af", label: "Sans date d'échéance", montant: synthese.sansDate,
@@ -254,7 +304,7 @@ export default function PageEncoursFournisseurs({ T, branch = "renovation" }) {
   );
   const onglets = [
     { id: "fournisseur", label: "Par fournisseur", icon: Users, count: loading || erreur ? null : synthese.nbFournisseurs },
-    { id: "echeance", label: "Par échéance de paiement", icon: CalendarDays, count: loading || erreur ? null : synthese.nbMois },
+    { id: "echeance", label: "Par échéance de paiement", icon: CalendarDays, count: loading || erreur ? null : synthese.nbMois - (afficherAnterieurs ? 0 : synthese.nbMoisAnterieurs) },
     { id: "achat", label: "Par mois d'achat", icon: ShoppingCart },
   ];
   const ongletsVues = (
@@ -282,7 +332,7 @@ export default function PageEncoursFournisseurs({ T, branch = "renovation" }) {
                   {loading ? "…" : erreur ? "—" : `${eur(synthese.aPayer)} € HT`}
                 </span>
                 {!loading && !erreur && <span style={{ fontSize: 12.5, color: "rgba(255,255,255,0.6)" }}>
-                  somme des « À payer » de tous les mois d'échéance{noteBanque ? ", sans déduire les paiements bancaires" : ""}
+                  somme des « À payer » de tous les mois d'échéance{synthese.explicationAnterieur ? `, ${synthese.explicationAnterieur}` : ""}{noteBanque ? ", sans déduire les paiements bancaires" : ""}
                 </span>}
                 {erreur && <span style={{ fontSize: 12.5, color: "rgba(255,255,255,0.75)" }}>lecture impossible, montant inconnu</span>}
               </div>
@@ -293,6 +343,12 @@ export default function PageEncoursFournisseurs({ T, branch = "renovation" }) {
                 <div data-encours-banque={noteBanque ? "non-prise-en-compte" : "prise-en-compte"} style={{ marginTop: 12, display: "flex", gap: 8, alignItems: "flex-start", fontSize: 12, lineHeight: 1.4, color: noteBanque ? "#fcd34d" : "rgba(255,255,255,0.6)" }}>
                   <Icon as={Landmark} size={14} style={{ flexShrink: 0, marginTop: 1 }} />
                   <span>{noteBanque || EXPLICATION_BANQUE_ENCOURS}</span>
+                </div>
+              )}
+              {!loading && !erreur && synthese.noteSuivi && (
+                <div data-encours-suivi-illisible style={{ marginTop: 8, display: "flex", gap: 8, alignItems: "flex-start", fontSize: 12, lineHeight: 1.4, color: "#fcd34d" }}>
+                  <Icon as={AlertTriangle} size={14} style={{ flexShrink: 0, marginTop: 1 }} />
+                  <span>{synthese.noteSuivi}</span>
                 </div>
               )}
             </>
@@ -363,13 +419,27 @@ export default function PageEncoursFournisseurs({ T, branch = "renovation" }) {
       </select>
     </label>
   );
-  const libelleFiltre = (f) => (f === FILTRES_ENCOURS.CE_MOIS ? `À payer en ${ceMoisTout.libelle}` : LIBELLES_FILTRES_ENCOURS[f]);
+  const libelleFiltre = (f) => (f === FILTRES_ENCOURS.CE_MOIS ? `À payer en ${ceMoisTout.libelle}`
+    : f === FILTRES_ENCOURS.ANTERIEUR_SUIVI && synthese.libelleAnterieur ? synthese.libelleAnterieur : LIBELLES_FILTRES_ENCOURS[f]);
+  // Pastilles affichées seulement quand elles ont un sens : « Sans date » et
+  // « Avant le … — paiement non vérifié » s'il y a des montants ; « Échéance
+  // passée » s'il y a un retard depuis le début du suivi (ou suivi illisible).
+  const pastilleVisible = (f) => {
+    if (filtre === f) return true;
+    if (f === FILTRES_ENCOURS.SANS_DATE || f === FILTRES_ENCOURS.ANTERIEUR_SUIVI) return comptes[f] > 0;
+    if (f === FILTRES_ENCOURS.ECHEANCE_PASSEE) return !suivi.mois || comptes[f] > 0;
+    return true;
+  };
+  const choisirFiltre = (f) => {
+    setFiltre(f);
+    if (f === FILTRES_ENCOURS.ANTERIEUR_SUIVI) setAfficherAnterieurs(true);
+  };
   const pastillesFiltres = parFournisseur && (
     <div data-encours-filtres style={{ display: "flex", gap: 6, flexWrap: isMobile ? "nowrap" : "wrap", overflowX: isMobile ? "auto" : "visible", WebkitOverflowScrolling: "touch", paddingBottom: 2 }}>
-      {Object.values(FILTRES_ENCOURS).filter(f => f !== FILTRES_ENCOURS.SANS_DATE || comptes[f] > 0 || filtre === f).map(f => {
+      {Object.values(FILTRES_ENCOURS).filter(pastilleVisible).map(f => {
         const sel = filtre === f;
         return (
-          <button key={f} type="button" aria-pressed={sel} data-encours-filtre={f} onClick={() => setFiltre(f)} style={{
+          <button key={f} type="button" aria-pressed={sel} data-encours-filtre={f} onClick={() => choisirFiltre(f)} style={{
             flex: "0 0 auto", display: "inline-flex", alignItems: "center", gap: 6, minHeight: 40, padding: "0 13px", borderRadius: 999,
             fontFamily: "inherit", fontSize: 13, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap",
             background: sel ? acc.bg10 : T.surface, color: sel ? acc.accent : T.textSub,
@@ -392,20 +462,21 @@ export default function PageEncoursFournisseurs({ T, branch = "renovation" }) {
   );
 
   // ── Détail d'un fournisseur pour un mois : documents (mêmes libellés et mentions qu'avant) ──
-  const etatDocument = (d, aFacture) => {
+  const etatDocument = (d, aFacture, anterieur = false) => {
+    if (anterieur && !(d.kind === "cmd" && d.paye)) return <span style={{ fontSize: 11, fontWeight: 700, color: T.textMuted }}>paiement non vérifié</span>;
     if (d.kind === "cmd" && d.paye) return <span style={{ fontSize: 11, fontWeight: 800, color: SEMANTIC.success.color }}>payé comptant</span>;
     if (d.kind === "cmd") return <span style={{ fontSize: 11, fontWeight: 700, color: T.textSub }} title={aFacture ? "La facture du mois fait foi pour le montant à payer" : undefined}>{aFacture ? "en attente de facture · la facture du mois fait foi" : "en attente de facture"}</span>;
     if (!d.paiementBanque) return <span style={{ fontSize: 11, fontWeight: 800, color: SEMANTIC.warning.color }}>à payer</span>;
     return null;
   };
-  const listeDocuments = (docs, aFacture) => (
+  const listeDocuments = (docs, aFacture, anterieur = false) => (
     <div style={{ display: "flex", flexDirection: "column" }}>
       {[...docs].sort((a, b) => (a.date || "").localeCompare(b.date || "")).map((d, i) => (
         <div key={i} data-encours-document={d.kind} style={{ padding: "6px 0", borderTop: i ? `1px dashed ${T.border}` : "none" }}>
           <div style={{ display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>
             <span style={{ fontSize: FONT.sm.size, fontWeight: 700, color: T.text }}>{docLabel(d)}</span>
             {d.date ? <span style={{ fontSize: FONT.xs.size, color: T.textMuted }}>du {dateFR(d.date)}</span> : <span style={{ fontSize: FONT.xs.size, color: T.textMuted, fontStyle: "italic" }}>sans date</span>}
-            {etatDocument(d, aFacture)}
+            {etatDocument(d, aFacture, anterieur)}
             <span style={{ flex: 1 }} />
             <span style={{ fontSize: FONT.sm.size, fontWeight: 700, ...mono, color: T.text, whiteSpace: "nowrap" }}>{eur(d.montant)} €</span>
           </div>
@@ -451,8 +522,25 @@ export default function PageEncoursFournisseurs({ T, branch = "renovation" }) {
       </>
     );
   };
-  const tonPosition = (p) => (p === POSITIONS_MOIS.PASSEE ? SEMANTIC.danger.color : p === POSITIONS_MOIS.COURANT ? SEMANTIC.warning.color : p === POSITIONS_MOIS.A_VENIR ? SEMANTIC.info.color : T.textSub);
-  const libellePosition = (p) => (p === POSITIONS_MOIS.PASSEE ? "échéance passée" : p === POSITIONS_MOIS.COURANT ? "ce mois-ci" : p === POSITIONS_MOIS.A_VENIR ? "à venir" : "échéance inconnue");
+  const tonPosition = (p) => (p === POSITIONS_MOIS.ANTERIEUR_SUIVI ? T.textMuted : p === POSITIONS_MOIS.PASSEE ? SEMANTIC.danger.color : p === POSITIONS_MOIS.COURANT ? SEMANTIC.warning.color : p === POSITIONS_MOIS.A_VENIR ? SEMANTIC.info.color : T.textSub);
+  const libellePosition = (p) => (p === POSITIONS_MOIS.ANTERIEUR_SUIVI ? MENTION_ANTERIEUR_SUIVI : p === POSITIONS_MOIS.PASSEE ? "échéance passée" : p === POSITIONS_MOIS.COURANT ? "ce mois-ci" : p === POSITIONS_MOIS.A_VENIR ? "à venir" : "échéance inconnue");
+  // Montant antérieur au suivi bancaire affiché : gris, jamais présenté « à payer ».
+  const montantAnterieur = (v) => (
+    <span data-encours-montant-anterieur style={{ fontWeight: 700, ...mono, whiteSpace: "nowrap", color: T.textMuted }}>{eur(v)} € · non compté</span>
+  );
+  // Rappel (et bouton) des échéances antérieures au suivi, au-dessus des listes.
+  const rappelAnterieurs = (montant, nbMois = 0) => (!suivi.mois || !(montant > 0) ? null : (
+    <div data-encours-anterieurs={afficherAnterieurs ? "affiches" : "masques"} style={{ ...card, display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", padding: "10px 14px", borderLeft: `3px solid ${T.textMuted}`, color: T.textSub, fontSize: FONT.sm.size }}>
+      <Icon as={CalendarClock} size={16} color={T.textMuted} />
+      <span style={{ flex: "1 1 260px", lineHeight: 1.4 }}>
+        <b>{synthese.libelleAnterieur}</b> : {eur(montant)} €{nbMois > 0 && !afficherAnterieurs ? ` (${nbMois} mois d'échéance)` : ""}, non comptés dans l'encours.{" "}
+        {afficherAnterieurs ? `Affichés en gris, marqués « ${MENTION_ANTERIEUR_SUIVI} » ; les totaux ne les incluent pas.` : "Masqués dans la liste."}
+      </span>
+      <button type="button" onClick={basculerAnterieurs} aria-pressed={afficherAnterieurs} data-encours-bascule-anterieurs style={{ ...boutonOutil, minHeight: 40 }}>
+        {afficherAnterieurs ? "Masquer" : "Afficher"}
+      </button>
+    </div>
+  ));
   const montantAPayer = (aP, paye) => (
     <span style={{ fontWeight: 800, ...mono, whiteSpace: "nowrap", color: aP > 0 ? SEMANTIC.warning.color : paye > 0 ? SEMANTIC.success.color : T.textSub }}>
       {aP > 0 ? `${eur(aP)} €` : paye > 0 ? "payé" : "—"}
@@ -460,23 +548,39 @@ export default function PageEncoursFournisseurs({ T, branch = "renovation" }) {
   );
 
   // Détail déplié d'un fournisseur : ses mois d'échéance, du plus récent au plus ancien.
-  const detailFournisseur = (f) => (
+  // Échéances antérieures au suivi bancaire : masquées par défaut (montant rappelé), en gris une fois affichées.
+  const detailFournisseur = (f) => {
+    const anterieurs = f.mois.filter(m => m.position === POSITIONS_MOIS.ANTERIEUR_SUIVI);
+    const moisDetail = afficherAnterieurs ? f.mois : f.mois.filter(m => m.position !== POSITIONS_MOIS.ANTERIEUR_SUIVI);
+    return (
     <div data-encours-detail style={{ display: "flex", flexDirection: "column", gap: 10, padding: isMobile ? "4px 14px 14px" : "4px 18px 16px 52px" }}>
-      {f.mois.map(m => (
-        <div key={m.mois} style={{ background: T.card || T.bg, border: `1px solid ${T.border}`, borderRadius: 12, padding: "10px 12px" }}>
+      {moisDetail.map(m => {
+        const ant = m.position === POSITIONS_MOIS.ANTERIEUR_SUIVI;
+        return (
+        <div key={m.mois} data-encours-mois-anterieur={ant ? "" : undefined} style={{ background: T.card || T.bg, border: `1px solid ${T.border}`, borderRadius: 12, padding: "10px 12px", opacity: ant ? 0.75 : 1 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 4 }}>
-            <span style={{ fontSize: FONT.sm.size, fontWeight: 800, color: T.text }}>Échéance : <span style={{ textTransform: "capitalize" }}>{m.libelle}</span></span>
+            <span style={{ fontSize: FONT.sm.size, fontWeight: 800, color: ant ? T.textSub : T.text }}>Échéance : <span style={{ textTransform: "capitalize" }}>{m.libelle}</span></span>
             <Pill color={tonPosition(m.position)} style={{ fontSize: 11, padding: "3px 8px" }}>{libellePosition(m.position)}</Pill>
             <span style={{ flex: 1 }} />
-            <span style={{ fontSize: FONT.xs.size, color: T.textSub, fontWeight: 700 }}>À payer</span>
-            {montantAPayer(m.aPayer, m.paye + m.payeBanque)}
+            <span style={{ fontSize: FONT.xs.size, color: T.textSub, fontWeight: 700 }}>{ant ? "Non vérifié" : "À payer"}</span>
+            {ant ? montantAnterieur(m.aPayer) : montantAPayer(m.aPayer, m.paye + m.payeBanque)}
           </div>
           {lignesMontants(m, m.payeBanque)}
-          <div style={{ marginTop: 6 }}>{listeDocuments(m.docs, m.facture > 0)}</div>
+          <div style={{ marginTop: 6 }}>{listeDocuments(m.docs, m.facture > 0, ant)}</div>
         </div>
-      ))}
+        );
+      })}
+      {!afficherAnterieurs && anterieurs.length > 0 && (
+        <div data-encours-anterieurs-masques style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", fontSize: FONT.xs.size + 1, color: T.textMuted }}>
+          <span style={{ flex: 1 }}>
+            {anterieurs.length} mois d'échéance avant le {suivi.dateLisible} masqué{s(anterieurs.length)} : {eur(f.anterieurSuivi)} € (paiement non vérifié, non compté dans l'encours)
+          </span>
+          <button type="button" onClick={basculerAnterieurs} style={{ ...boutonOutil, minHeight: 36, fontSize: 13 }}>Afficher</button>
+        </div>
+      )}
     </div>
-  );
+    );
+  };
 
   // ── Vue « Par fournisseur » ──
   const trancheF = trancherListe(fournSelection, nbAffiches);
@@ -485,21 +589,35 @@ export default function PageEncoursFournisseurs({ T, branch = "renovation" }) {
     const parts = [];
     if (f.nbFacturesAPayer) parts.push(`${f.nbFacturesAPayer} facture${s(f.nbFacturesAPayer)} à payer`);
     if (f.nbBonsAPayer) parts.push(`${f.nbBonsAPayer} BL ou bon${s(f.nbBonsAPayer)} non facturé${s(f.nbBonsAPayer)}`);
+    if (!parts.length && f.nbDocumentsAnterieurs) parts.push(`${f.nbDocumentsAnterieurs} document${s(f.nbDocumentsAnterieurs)} avant le ${suivi.dateLisible} (non vérifié${s(f.nbDocumentsAnterieurs)})`);
     if (!parts.length) parts.push(`${f.nbDocuments} document${s(f.nbDocuments)}`);
     return parts.join(" · ");
   };
-  const echeanceTexte = (f) => (f.plusAncienneEcheance ? `depuis ${moisLabel(f.plusAncienneEcheance)}` : f.prochaineEcheance ? moisLabel(f.prochaineEcheance) : f.sansDate > 0 ? "inconnue" : "—");
+  const echeanceTexte = (f) => (f.plusAncienneEcheance ? `depuis ${moisLabel(f.plusAncienneEcheance)}` : f.prochaineEcheance ? moisLabel(f.prochaineEcheance) : f.sansDate > 0 ? "inconnue" : f.anterieurSuivi > 0 ? `avant le ${suivi.dateLisible}` : "—");
   const cellMontant = (v, couleur) => (v > 0
     ? <span style={{ ...mono, fontWeight: 700, color: couleur, whiteSpace: "nowrap" }}>{eur(v)} €</span>
     : <span style={{ color: T.textMuted }}>—</span>);
-  const enTetes = ["", "Fournisseur", "À payer", "Échéance passée", `${ceMoisTout.libelle}`, "À venir", "Échéance", "Payé", ""];
+  // Colonnes de montants : « Échéance passée » seulement s'il y a un retard
+  // depuis le début du suivi (ou suivi illisible) ; la colonne grise des
+  // échéances antérieures seulement quand on les affiche.
+  const colonnesMontants = [
+    { cle: "a_payer", titre: "À payer", rendu: (f) => montantAPayer(f.aPayer, f.paye + f.payeBanque) },
+    afficherAnterieurs && suivi.mois && synthese.anterieurSuivi > 0 && { cle: "anterieur_suivi", titre: synthese.libelleAnterieur, gris: true,
+      rendu: (f) => (f.anterieurSuivi > 0 ? montantAnterieur(f.anterieurSuivi) : <span style={{ color: T.textMuted }}>—</span>) },
+    (!suivi.mois || synthese.echeancePassee > 0) && { cle: "echeance_passee", titre: "Échéance passée", rendu: (f) => cellMontant(f.echeancePassee, SEMANTIC.danger.color) },
+    { cle: "ce_mois", titre: `${ceMoisTout.libelle}`, rendu: (f) => cellMontant(f.echeanceMois, SEMANTIC.warning.color) },
+    { cle: "a_venir", titre: "À venir", rendu: (f) => cellMontant(f.aVenir, SEMANTIC.info.color) },
+  ].filter(Boolean);
+  const enTetes = ["", "Fournisseur", ...colonnesMontants.map(c => c.titre), "Échéance", "Payé", ""];
+  const nbCol = colonnesMontants.length;
   const tableauFournisseurs = (
     <div style={{ overflowX: "auto" }}>
-      <table style={{ width: "100%", borderCollapse: "collapse", fontSize: FONT.sm.size + 1, minWidth: 940 }}>
+      <table style={{ width: "100%", borderCollapse: "collapse", fontSize: FONT.sm.size + 1, minWidth: 640 + 100 * nbCol }}>
         <thead>
           <tr style={{ textAlign: "left", color: T.textSub, background: T.card || T.bg }}>
             {enTetes.map((h, k) => (
-              <th key={k} style={{ padding: "10px 12px", fontSize: FONT.xs.size, fontWeight: 700, letterSpacing: 0.5, textTransform: "uppercase", borderBottom: `1px solid ${T.border}`, textAlign: (k >= 2 && k <= 5) || k === 7 ? "right" : "left", whiteSpace: "nowrap" }}>{h}</th>
+              <th key={k} data-encours-colonne={k >= 2 && k < 2 + nbCol ? colonnesMontants[k - 2].cle : undefined} style={{ padding: "10px 12px", fontSize: FONT.xs.size, fontWeight: 700, letterSpacing: 0.5, textTransform: "uppercase", borderBottom: `1px solid ${T.border}`, textAlign: (k >= 2 && k < 2 + nbCol) || k === 3 + nbCol ? "right" : "left",
+                whiteSpace: k >= 2 && k < 2 + nbCol && colonnesMontants[k - 2].gris ? "normal" : "nowrap", maxWidth: k >= 2 && k < 2 + nbCol && colonnesMontants[k - 2].gris ? 170 : undefined, color: k >= 2 && k < 2 + nbCol && colonnesMontants[k - 2].gris ? T.textMuted : undefined }}>{h}</th>
             ))}
           </tr>
         </thead>
@@ -516,10 +634,7 @@ export default function PageEncoursFournisseurs({ T, branch = "renovation" }) {
                     <div style={{ fontWeight: 700, color: T.text }}>{f.nom}</div>
                     <div style={{ fontSize: FONT.xs.size, color: T.textSub }}>{resumeDocs(f)}</div>
                   </td>
-                  <td style={{ padding: "10px 12px", textAlign: "right" }}>{montantAPayer(f.aPayer, paye)}</td>
-                  <td style={{ padding: "10px 12px", textAlign: "right" }}>{cellMontant(f.echeancePassee, SEMANTIC.danger.color)}</td>
-                  <td style={{ padding: "10px 12px", textAlign: "right" }}>{cellMontant(f.echeanceMois, SEMANTIC.warning.color)}</td>
-                  <td style={{ padding: "10px 12px", textAlign: "right" }}>{cellMontant(f.aVenir, SEMANTIC.info.color)}</td>
+                  {colonnesMontants.map(c => <td key={c.cle} style={{ padding: "10px 12px", textAlign: "right" }}>{c.rendu(f)}</td>)}
                   <td style={{ padding: "10px 12px", whiteSpace: "nowrap", color: f.plusAncienneEcheance ? SEMANTIC.danger.color : T.text, textTransform: "capitalize" }}>{echeanceTexte(f)}</td>
                   <td style={{ padding: "10px 12px", textAlign: "right" }}>{cellMontant(paye, SEMANTIC.success.color)}</td>
                   <td style={{ padding: "10px 14px 10px 4px", whiteSpace: "nowrap" }}>
@@ -542,6 +657,7 @@ export default function PageEncoursFournisseurs({ T, branch = "renovation" }) {
     const ouvert = !!fournOuverts[f.nom];
     const paye = f.paye + f.payeBanque;
     const parts = [
+      afficherAnterieurs && f.anterieurSuivi > 0 && { t: `avant le ${suivi.dateLisible} (non vérifié, non compté) ${eur(f.anterieurSuivi)} €`, c: T.textMuted },
       f.echeancePassee > 0 && { t: `échéance passée ${eur(f.echeancePassee)} €`, c: SEMANTIC.danger.color },
       f.echeanceMois > 0 && { t: `${ceMoisTout.libelle} ${eur(f.echeanceMois)} €`, c: SEMANTIC.warning.color },
       f.aVenir > 0 && { t: `à venir ${eur(f.aVenir)} €`, c: SEMANTIC.info.color },
@@ -570,12 +686,14 @@ export default function PageEncoursFournisseurs({ T, branch = "renovation" }) {
   };
 
   // ── Vue « Par échéance de paiement » (lignes de mois de la page, restylées) ──
-  const trancheM = trancherListe(moisList, 12 * Math.max(1, Math.round(nbAffiches / TAILLE_TRANCHE_ENCOURS)));
+  const trancheM = trancherListe(moisVisibles, 12 * Math.max(1, Math.round(nbAffiches / TAILLE_TRANCHE_ENCOURS)));
   const vueEcheance = (
     <div data-encours-mois>
       {trancheM.visibles.map(g => {
-        const fournTries = fournisseursTriesDuMois(g);
-        const position = positionMois(g.mois, cleMois);
+        // Fournisseurs antérieurs au suivi : masqués par défaut, en gris une fois affichés.
+        const r = repSel.parMois.get(g.mois);
+        const fournTries = fournisseursTriesDuMois(g).filter(pf => afficherAnterieurs || !estAnterieurAuSuivi(g.mois, pf, suivi));
+        const position = r.entierementAnterieur ? POSITIONS_MOIS.ANTERIEUR_SUIVI : positionMois(g.mois, cleMois);
         const ouvert = ouverts[g.mois] ?? (selectionActive && !!q); // déplié d'office si on cherche un fournisseur
         return (
           <div key={g.mois} style={{ ...card, overflow: "hidden", borderLeft: `3px solid ${tonPosition(position)}` }}>
@@ -597,11 +715,13 @@ export default function PageEncoursFournisseurs({ T, branch = "renovation" }) {
                 {/* À payer · Payé (comptant) · Total du mois = à payer + payé */}
                 <div style={{ display: "flex", gap: isMobile ? 12 : 18, marginLeft: "auto", flexWrap: "wrap" }}>
                   {[
-                    { label: "À payer", val: g.aPayer, color: SEMANTIC.warning.color },
+                    // À payer compté (hors antérieurs au suivi) ; antérieurs à part, en gris, non comptés.
+                    { label: "À payer", val: r.aPayerCompte, color: SEMANTIC.warning.color },
+                    ...(r.aPayerAnterieur > 0 ? [{ label: "Non vérifié (non compté)", val: r.aPayerAnterieur, color: T.textMuted }] : []),
                     { label: "Payé", val: g.paye, color: SEMANTIC.success.color },
                     // Payé par la banque : affiché seulement s'il y en a (tâche 11).
                     ...(g.payeBanque > 0 ? [{ label: "Payé banque", val: g.payeBanque, color: SEMANTIC.success.color }] : []),
-                    { label: "Total", val: g.total, color: T.text },
+                    { label: "Total", val: g.total - r.aPayerAnterieur, color: T.text },
                   ].map(st => (
                     <div key={st.label} style={{ textAlign: "right", minWidth: 70 }}>
                       <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: 0.6, textTransform: "uppercase", color: T.textSub }}>{st.label}</div>
@@ -616,18 +736,20 @@ export default function PageEncoursFournisseurs({ T, branch = "renovation" }) {
               <div style={{ borderTop: `1px solid ${T.border}` }}>
                 {fournTries.map(pf => {
                   const pb = payeBanqueOf(pf);
+                  const ant = estAnterieurAuSuivi(g.mois, pf, suivi);
                   return (
-                    <div key={pf.nom} style={{ padding: isMobile ? "10px 14px" : "10px 16px 10px 42px", borderBottom: `1px solid ${T.border}` }}>
+                    <div key={pf.nom} style={{ padding: isMobile ? "10px 14px" : "10px 16px 10px 42px", borderBottom: `1px solid ${T.border}`, opacity: ant ? 0.75 : 1 }}>
                       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                         <div style={{ flex: 1, minWidth: 0 }}>
-                          <div style={{ fontSize: FONT.base.size, fontWeight: 700, color: T.text }}>{pf.nom}</div>
+                          <div style={{ fontSize: FONT.base.size, fontWeight: 700, color: ant ? T.textSub : T.text }}>{pf.nom}</div>
+                          {ant && <div style={{ fontSize: FONT.xs.size, fontWeight: 700, color: T.textMuted }}>{MENTION_ANTERIEUR_SUIVI}</div>}
                           {lignesMontants(pf, pb)}
                         </div>
-                        <div style={{ fontSize: FONT.base.size, minWidth: 96, textAlign: "right" }}>{montantAPayer(aPayerOf(pf), pf.paye + pb)}</div>
+                        <div style={{ fontSize: FONT.base.size, minWidth: 96, textAlign: "right" }}>{ant ? montantAnterieur(aPayerOf(pf)) : montantAPayer(aPayerOf(pf), pf.paye + pb)}</div>
                       </div>
                       {pf.docs.length > 0 && (
                         <div style={{ marginTop: 6, paddingLeft: 12, borderLeft: `2px solid ${T.border}` }}>
-                          {listeDocuments(pf.docs, pf.facture > 0)}
+                          {listeDocuments(pf.docs, pf.facture > 0, ant)}
                         </div>
                       )}
                     </div>
@@ -666,11 +788,15 @@ export default function PageEncoursFournisseurs({ T, branch = "renovation" }) {
     <div style={page}>
       {entete({ sousTitre: sousTitreVue, onPDF: loading ? null : exporterPDF, chiffres: true })}
       {barreOutils}
+      {!loading && items.length > 0 && (parFournisseur
+        ? rappelAnterieurs(totalSelectionEncours(filtrerFournisseursEncours(fournisseursTous, { filtre: FILTRES_ENCOURS.TOUS, texte: recherche })).anterieur)
+        : rappelAnterieurs(repSel.anterieur, repSel.nbMoisAnterieurs))}
       {etatListe || (
         <>
           {filtresActifs && (
             <div data-encours-selection style={{ fontSize: FONT.xs.size + 1, color: T.textSub, margin: "0 2px 8px" }}>
               Sélection : {totalSel.nb} fournisseur{s(totalSel.nb)} sur {fournisseursTous.length} · {eur(totalSel.aPayer)} € à payer
+              {totalSel.anterieur > 0 ? `, hors ${eur(totalSel.anterieur)} € d'échéances avant le ${suivi.dateLisible} (paiement non vérifié${afficherAnterieurs ? ", affichés en gris" : ""})` : ""}
             </div>
           )}
           {parFournisseur ? (

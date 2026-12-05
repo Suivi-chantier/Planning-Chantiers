@@ -184,6 +184,13 @@ function fauxClient(tables, { erreurs = {} } = {}) {
         _f: [],
         select() { return q; }, is() { return q; }, neq() { return q; }, limit() { return q; },
         in(col, vs) { q._f.push((l) => vs.includes(l[col])); return q; },
+        eq(col, v) { q._f.push((l) => l[col] === v); return q; },
+        maybeSingle() {
+          if (erreurs[table]) return Promise.resolve({ data: null, error: { message: erreurs[table] } });
+          let d = tables[table] || [];
+          for (const f of q._f) d = d.filter(f);
+          return Promise.resolve({ data: d[0] || null, error: null });
+        },
         then(ok, ko) {
           if (erreurs[table]) return Promise.resolve({ data: null, error: { message: erreurs[table] } }).then(ok, ko);
           let d = tables[table] || [];
@@ -210,6 +217,13 @@ test("8. lectures : banque lue (liens des factures seulement) ; 0 compte = non l
   assert.deepEqual([ferme.erreur, ferme.banque.lisible], [null, false]);
   const ko = await lireDonneesEncoursFournisseurs(fauxClient({ ...base, comptes_bancaires: COMPTES }, { erreurs: { banque_liens_justificatifs: "réseau coupé" } }));
   assert.match(ko.erreur, /paiements bancaires illisibles \(réseau coupé\)/);
+  // Décision du 05/12/2026 : date de début du suivi bancaire lue avec l'encours
+  // (planning_config), jamais bloquante : absente ou illisible = rien séparé, et dit.
+  assert.deepEqual(d.debutSuivi, { valeur: null, erreur: null });
+  const avecDebut = await lireDonneesEncoursFournisseurs(fauxClient({ ...base, planning_config: [{ key: "banque_debut_suivi_justificatifs", value: "2026-12-01" }] }));
+  assert.deepEqual(avecDebut.debutSuivi, { valeur: "2026-12-01", erreur: null });
+  const debutKo = await lireDonneesEncoursFournisseurs(fauxClient(base, { erreurs: { planning_config: "refusé" } }));
+  assert.deepEqual([debutKo.erreur, debutKo.debutSuivi.erreur], [null, "refusé"], "les montants restent lisibles");
 });
 
 // ═══ 5. Statique ═════════════════════════════════════════════════════════════
