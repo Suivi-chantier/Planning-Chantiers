@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-05",
     type: "amelioration",
+    titre: "Phasage : nouvelle présentation du haut de page",
+    pages: [{ id: "phasage-v2", label: "Phasage" }],
+    quoi: "Le haut du Phasage prend la même présentation que la Banque, le Bilan de semaine et les autres pages retravaillées. Un bandeau regroupe le titre, le nom du chantier ouvert avec l'état de la sauvegarde (« Sauvegardé », « Enregistrement… »), le choix du chantier, les vues en pastilles (Liste, Chronologique, Rang, Gantt, Prévisionnel) et les boutons PDF, Préparer le chantier, Hors devis, Suivi direction et Importer un devis. Rien ne change dans les cartes de chiffres, les colonnes, les vues ni la sauvegarde.",
+    comment: "Choisissez le chantier dans le bandeau, puis la vue avec les pastilles. Les boutons fonctionnent comme avant ; le bouton PDF exporte la vue affichée. L'état de la sauvegarde est écrit à côté du nom du chantier.",
+  },
+  {
+    date: "2026-12-05",
+    type: "amelioration",
     titre: "Justificatifs entreprise : nouvelle présentation",
     pages: [{ id: "justificatifs-entreprise", label: "Justificatifs entreprise" }],
     quoi: "La page « Justificatifs entreprise » prend la même présentation que la Banque, le Bilan de semaine et les autres pages retravaillées. Un bandeau en haut regroupe le titre, l'explication et les comptes par statut : expirés (en rouge s'il y en a), bientôt expirés (en orange), valides, sans date d'expiration, et les statuts illisibles s'il y en a. Le bouton « Ajouter un justificatif » est dans ce bandeau. Rien ne change dans la liste, les filtres, l'ajout, l'ouverture ni le retrait des documents.",
