@@ -80,7 +80,7 @@ après vérification.
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
 | 1 | Table « factures à attribuer » (migration additive + `profero_collaborateurs_seulement`) ; dépôt multiple dans Rapprochement factures, archivage + lecture fichier par fichier (3 à la fois), barre d'avancement, liste « À attribuer » ; doublons signalés | en ligne | contrôles verts + migration additive vérifiée | 70 PDF déposés en une fois apparaissent dans la liste ; coûts chantiers et encours identiques | #425 |
-| 2 | Attribution une par une : Chantier (écran de vérification prérempli, enregistrement « à rapprocher » par le circuit existant) / Frais généraux (catégorie, circuit existant) / Supprimer | à faire | contrôles verts | une facture attribuée quitte la liste et apparaît dans le bon onglet, avec les mêmes valeurs qu'une saisie unitaire | — |
+| 2 | Attribution une par une : Chantier (écran de vérification prérempli, enregistrement « à rapprocher » par le circuit existant) / Frais généraux (catégorie, circuit existant) / Supprimer | en attente de François | contrôles verts | une facture attribuée quitte la liste et apparaît dans le bon onglet, avec les mêmes valeurs qu'une saisie unitaire | #429 |
 | 3 | Attribution rapide : proposition d'après le fournisseur, sélection multiple et attribution groupée | à faire | contrôles verts | plusieurs factures FLEET PRO attribuées « Frais généraux · Carburant » en un clic | — |
 
 ## Journal des décisions
@@ -145,3 +145,26 @@ testée : le réseau de la session refuse l'adresse Vercel. Factures en base :
   groupé indisponible : la base n'est pas encore à jour ».
 - Question posée à François : « Je peux créer le tableau en base (accès :
   tout le bureau sauf les ouvriers, comme les factures) et mettre en ligne ? »
+
+### Tâche 2 — Attribution une par une (05/12/2026) — demande de fusion #429
+
+Statut : en attente de François (code prêt, 44 contrôles verts ; non
+fusionné, migration non appliquée).
+
+- Sur chaque ligne « À attribuer » : « Chantier » et « Frais généraux »
+  ouvrent l'écran de vérification existant déjà rempli (lecture de l'import,
+  pas de seconde lecture IA ; PDF retéléchargé depuis le dossier privé pour
+  « Saisir ce BL » et « relire avec consignes »), enregistrement par les
+  fonctions existantes (mêmes contrôles, même refus de doublon). « Supprimer »
+  avec confirmation. Ligne illisible attribuable, champs vides, aucun montant
+  inventé.
+- Une facture attribuée quitte la liste ; son empreinte reste (pas de
+  réimport du même PDF). Après « Supprimer », le réimport reste possible.
+- Migration `supabase/migrations/20261205150000_factures_a_attribuer_attribution.sql`,
+  purement additive (2 colonnes + 1 contrainte + 1 index, table à 0 ligne,
+  aucune policy). Retour arrière :
+  `sql/202612_factures_a_attribuer_attribution_rollback.sql`. Avant
+  application, l'attribution est grisée avec « Attribution indisponible : la
+  base n'est pas encore à jour ».
+- Question posée à François : « J'ajoute les deux colonnes et je mets en
+  ligne ? »
