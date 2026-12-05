@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "../supabase";
 import { FONT, RADIUS, getBranchAccent } from "../constants";
 import { Icon } from "../ui";
+import { MobileHero, MobileTabs } from "../mobileUI";
 import { chargerChantiers } from "./chantiersDonnees";
 import { filtrerChantiersActifs } from "./chantierActif";
 import { fraisGenerauxReelsParMois, messageLectureFg, libelleCategorieReelle } from "./fraisGenerauxFactures.js";
@@ -4522,162 +4523,103 @@ export default function PageEtatsFinanciers({ T, branch = "renovation" }) {
           boxSizing: "border-box",
         }}
       >
-        {/* ─── Header ─────────────────────────────────────────────────────────── */}
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 12,
-            marginBottom: 18,
-            flexWrap: "wrap",
-          }}
-        >
-          <div>
-            <div
-              style={{
-                fontSize: 11,
-                fontWeight: 700,
-                letterSpacing: 2,
-                textTransform: "uppercase",
-                color: acc.accent,
-                opacity: 0.75,
-                marginBottom: 4,
-              }}
-            >
-              Suivi mensuel · Annuel
-            </div>
-
-            <div style={{ fontSize: 24, fontWeight: 800, color: T.text, letterSpacing: 0.3 }}>
-              États financiers
-            </div>
-          </div>
-
-          <div className="ef-actions" style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 12, flexWrap: "wrap" }}>
-            {dirty && (
-              <span
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 6,
-                  padding: "4px 10px",
-                  borderRadius: RADIUS.pill,
-                  background: "rgba(245,166,35,0.12)",
-                  color: "#f5a623",
-                  fontSize: 12,
-                  fontWeight: 700,
-                  letterSpacing: 0.3,
-                }}
-              >
-                ● Modifications non sauvegardées
-              </span>
-            )}
-
-            {!dirty && lastSavedAt && (
-              <span style={{ fontSize: 12, color: T.textMuted }}>
-                Enregistré à{" "}
-                {lastSavedAt.toLocaleTimeString("fr-FR", {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })}
-              </span>
-            )}
-
-            <button
-              onClick={imprimerSynthese}
-              title="Générer une synthèse PDF de la page"
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 8,
-                padding: "9px 16px",
-                borderRadius: RADIUS.md,
-                border: `1px solid ${T.border}`,
-                cursor: "pointer",
-                background: T.card,
-                color: T.text,
-                fontFamily: "inherit",
-                fontSize: 13,
-                fontWeight: 800,
-                letterSpacing: 0.3,
-                textTransform: "uppercase",
-                transition: "background .12s",
-              }}
-            >
-              <Icon as={FileText} size={14} />
-              PDF
-            </button>
-
-            <button
-              onClick={save}
-              disabled={saving || !dirty}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 8,
-                padding: "9px 18px",
-                borderRadius: RADIUS.md,
-                border: "none",
-                cursor: saving || !dirty ? "not-allowed" : "pointer",
-                background: saving || !dirty ? T.card : acc.accent,
-                color: saving || !dirty ? T.textMuted : "#111",
-                fontFamily: "inherit",
-                fontSize: 13,
-                fontWeight: 800,
-                letterSpacing: 0.5,
-                textTransform: "uppercase",
-                opacity: saving || !dirty ? 0.6 : 1,
-                transition: "background .12s, opacity .12s",
-              }}
-            >
-              <Icon as={Save} size={14} />
-              {saving ? "Enregistrement…" : "Sauvegarder"}
-            </button>
-          </div>
-        </div>
-
-        {/* ─── Onglets internes ──────────────────────────────────────────────── */}
-        <div
-          className="ef-tabs"
-          style={{
-            display: "flex",
-            gap: 8,
-            marginBottom: 22,
-            borderBottom: `1px solid ${T.border}`,
-          }}
-        >
-          {tabs.map(tab => {
-            const isActive = activeTab === tab.id;
-
-            return (
+        {/* ─── Bandeau (demande de François du 05/12/2026) : même présentation
+             que Banque / Bilan de semaine. Titre, état de la sauvegarde,
+             boutons PDF et Sauvegarder, puis onglets en pastilles. ── */}
+        <div style={{ marginBottom: 14 }}>
+          <MobileHero accent={acc.accent}
+            eyebrow={<span style={{ textTransform: "none" }}>Suivi mensuel · annuel</span>}
+            title="États financiers">
+            <div className="ef-actions" style={{ marginTop: 14, display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
               <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className="ef-tab"
+                onClick={imprimerSynthese}
+                title="Générer une synthèse PDF de la page"
                 style={{
                   display: "inline-flex",
                   alignItems: "center",
                   gap: 8,
-                  padding: "11px 14px",
-                  border: "none",
-                  borderBottom: `2px solid ${isActive ? acc.accent : "transparent"}`,
-                  background: isActive ? `${acc.accent}12` : "transparent",
-                  color: isActive ? acc.accent : T.textSub,
+                  padding: "9px 16px",
+                  borderRadius: RADIUS.md,
+                  border: "1px solid rgba(255,255,255,0.18)",
+                  cursor: "pointer",
+                  background: "rgba(255,255,255,0.1)",
+                  color: "#fff",
                   fontFamily: "inherit",
                   fontSize: 13,
                   fontWeight: 800,
-                  letterSpacing: 0.2,
-                  cursor: "pointer",
-                  borderTopLeftRadius: RADIUS.md,
-                  borderTopRightRadius: RADIUS.md,
-                  transition: "background .12s, color .12s, border-color .12s",
+                  letterSpacing: 0.3,
+                  textTransform: "uppercase",
+                  transition: "background .12s",
                 }}
               >
-                <Icon as={tab.icon} size={14} />
-                {tab.label}
+                <Icon as={FileText} size={14} />
+                PDF
               </button>
-            );
-          })}
+
+              <button
+                onClick={save}
+                disabled={saving || !dirty}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 8,
+                  padding: "9px 18px",
+                  borderRadius: RADIUS.md,
+                  border: "none",
+                  cursor: saving || !dirty ? "not-allowed" : "pointer",
+                  background: saving || !dirty ? "rgba(255,255,255,0.08)" : acc.accent,
+                  color: saving || !dirty ? "rgba(255,255,255,0.55)" : "#111",
+                  fontFamily: "inherit",
+                  fontSize: 13,
+                  fontWeight: 800,
+                  letterSpacing: 0.5,
+                  textTransform: "uppercase",
+                  opacity: saving || !dirty ? 0.6 : 1,
+                  transition: "background .12s, opacity .12s",
+                }}
+              >
+                <Icon as={Save} size={14} />
+                {saving ? "Enregistrement…" : "Sauvegarder"}
+              </button>
+              <span style={{ marginLeft: "auto", display: "inline-flex", alignItems: "center" }}>
+                {dirty && (
+                  <span
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 6,
+                      padding: "4px 10px",
+                      borderRadius: RADIUS.pill,
+                      background: "rgba(245,166,35,0.18)",
+                      color: "#f5b54a",
+                      fontSize: 12,
+                      fontWeight: 700,
+                      letterSpacing: 0.3,
+                    }}
+                  >
+                    ● Modifications non sauvegardées
+                  </span>
+                )}
+
+                {!dirty && lastSavedAt && (
+                  <span style={{ fontSize: 12, color: "rgba(255,255,255,0.65)" }}>
+                    Enregistré à{" "}
+                    {lastSavedAt.toLocaleTimeString("fr-FR", {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                  </span>
+                )}
+              </span>
+            </div>
+          </MobileHero>
+        </div>
+
+        {/* ─── Onglets internes ──────────────────────────────────────────────── */}
+        <div className="ef-tabs" style={{ marginBottom: 20 }}>
+          <MobileTabs T={T} accent={acc.accent} onAccent={acc.onAccent || "#111"}
+            value={activeTab} onChange={setActiveTab}
+            tabs={tabs.map(tab => ({ id: tab.id, label: tab.label, icon: tab.icon }))}/>
         </div>
 
         {/* ─── Contenu des onglets ───────────────────────────────────────────── */}
