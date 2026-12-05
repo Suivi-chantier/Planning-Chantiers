@@ -1,0 +1,34 @@
+name: Verify Fiche chantier — bandeau et nouvelle présentation
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - 'src/Renovation/bandeauFicheChantier.mjs'
+      - 'src/Renovation/bandeauFicheChantier.js'
+      - 'src/Renovation/bandeauOperation.mjs'
+      - 'src/Renovation/phasageKpi.mjs'
+      - 'src/Renovation/PageChantiers.jsx'
+      - 'src/Renovation/FacturationChantier.jsx'
+      - 'src/Renovation/ongletsFicheChantier.mjs'
+      - 'src/Renovation/FacturationOperation.jsx'
+      - 'src/Renovation/PhotosOperation.jsx'
+      - 'src/App.jsx'
+      - 'src/Renovation/journalMaj.js'
+      - 'scripts/verif-bandeau-fiche-chantier.mjs'
+      - '.github/workflows/verify-bandeau-fiche-chantier.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Bandeau de la fiche chantier (cases, états illisible / non calculable), lectures partagées, cartes (données fictives)
+        run: node scripts/verif-bandeau-fiche-chantier.mjs

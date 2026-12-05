@@ -79,6 +79,8 @@ function BoutonFactureProgbat({ billId, numero = "", avecNumero = false, couleur
 const ACCEPT_FACTURE = "application/pdf,image/*";
 
 const eur = (n) => `${Math.round(parseFloat(n) || 0).toLocaleString("fr-FR")} €`;
+// Même mise en forme pour la case « Facturé » du bandeau de la fiche (tâche 11).
+export const eurFacturationChantier = eur;
 // Montant ProGBat : au centime et SIGNÉ. Les avoirs et leurs remboursements
 // sont négatifs, et arrondir à l'euro comme `eur` masquerait les écarts d'un
 // centime que ProGBat produit lui-même (1850,31 = 925,16 + 925,15).
@@ -526,6 +528,36 @@ function useFacturesProgbat(chantierId) {
   return { chargement, erreurLecture, donnees, charger };
 }
 
+// Lecture de la facturation d'UN chantier, remontée dans la fiche (tâche 11 du
+// projet refonte-page-operation-fiche-chantier) : le bandeau du haut de la
+// fiche et l'onglet Facturation lisent le MÊME résultat — une seule lecture
+// des factures ProGBat, un seul croisement, un seul bandeauFacturation. Le
+// code est celui qui vivait dans FacturationChantier, déplacé sans changement.
+// `actif` faux (aucun phasage) : rien n'est lu.
+export function useLectureFacturationChantier({ chantierId, etat, montantRef, actif = true }) {
+  const progbat = useFacturesProgbat(actif ? chantierId : null);
+  const ref = montantRef?.montant || 0;
+  const totaux = etat?.totaux || {};
+  const progbatCompose = React.useMemo(
+    () => composerFacturesProgbat(progbat.donnees.factures, progbat.donnees.reglements),
+    [progbat.donnees],
+  );
+  // Croisement échéancier × ProGBat. Sans aucun rattachement, il est INERTE :
+  // les totaux rendus sont exactement ceux du calcul manuel.
+  const croisement = React.useMemo(() => croiserEcheancierProgbat({
+    lignesEtat: etat?.lignes || [],
+    actives: progbatCompose.factures_actives,
+    montantReference: ref,
+    totauxManuels: totaux,
+  }), [etat, progbatCompose, ref, totaux]);
+  // Les trois chiffres du bandeau. Identiques au calcul manuel tant qu'aucune
+  // échéance ne porte de facture ProGBat.
+  // Fonction partagée avec l'onglet Facturation de la page Opération
+  // (facturationOperation.mjs) : les deux écrans montrent les mêmes chiffres.
+  const bandeau = bandeauFacturation({ croisement, totaux });
+  return { progbat, progbatCompose, croisement, bandeau };
+}
+
 function FacturesProgbat({ T, peutModifier, echeancier = [], chargement, erreurLecture, donnees, charger, onRattacher, onDetacher, busyRattachement, erreurRattachement }) {
   const border = T?.border || "rgba(255,255,255,0.07)";
   const text = T?.text || "#f0f0f0";
@@ -862,7 +894,7 @@ function FacturesProgbat({ T, peutModifier, echeancier = [], chargement, erreurL
 
 export default function FacturationChantier({
   T, chantierId, phasageId, etat, echeancier, echeancierSurcharge, montantRef, factures,
-  chantiers, peutModifier, auteur, onRefresh, onSaveMeta,
+  chantiers, peutModifier, auteur, onRefresh, onSaveMeta, lecture,
 }) {
   const [busy, setBusy] = useState("");          // libellé de l'opération en cours
   const [erreur, setErreur] = useState("");
@@ -879,26 +911,14 @@ export default function FacturationChantier({
   const textSub = T?.textSub || "#9aa5c0";
   const textMuted = T?.textMuted || "#5b6a8a";
   const ref = montantRef?.montant || 0;
-  const totaux = etat?.totaux || {};
 
   // ── Factures ProGBat : une seule lecture, partagée ──────────────────────
   // Le bloc ProGBat, l'échéancier et le bandeau financier en ont besoin.
-  const progbat = useFacturesProgbat(chantierId);
+  // Tâche 11 : la lecture est faite par la fiche (useLectureFacturationChantier),
+  // qui la transmet ici : le bandeau du haut de la fiche montre le même total.
+  const { progbat, croisement, bandeau } = lecture;
   const [busyRattachement, setBusyRattachement] = useState(null);
   const [erreurRattachement, setErreurRattachement] = useState("");
-
-  const progbatCompose = React.useMemo(
-    () => composerFacturesProgbat(progbat.donnees.factures, progbat.donnees.reglements),
-    [progbat.donnees],
-  );
-  // Croisement échéancier × ProGBat. Sans aucun rattachement, il est INERTE :
-  // les totaux rendus sont exactement ceux du calcul manuel.
-  const croisement = React.useMemo(() => croiserEcheancierProgbat({
-    lignesEtat: etat?.lignes || [],
-    actives: progbatCompose.factures_actives,
-    montantReference: ref,
-    totauxManuels: totaux,
-  }), [etat, progbatCompose, ref, totaux]);
 
   /**
    * ÉCRITURE DE RATTACHEMENT — la seule de cet écran sur une facture ProGBat.
@@ -956,11 +976,7 @@ export default function FacturationChantier({
     return ecrireRattachement(facture, patch, "Le rattachement");
   };
 
-  // Les trois chiffres du bandeau. Identiques au calcul manuel tant qu'aucune
-  // échéance ne porte de facture ProGBat.
-  // Fonction partagée avec l'onglet Facturation de la page Opération
-  // (facturationOperation.mjs) : les deux écrans montrent les mêmes chiffres.
-  const bandeau = bandeauFacturation({ croisement, totaux });
+  // Les trois chiffres du bandeau : `bandeau` (useLectureFacturationChantier).
 
   const detacherProgbat = (facture, nomLigne, libelle) => {
     if (!window.confirm(

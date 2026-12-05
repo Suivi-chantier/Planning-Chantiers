@@ -33,6 +33,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-05",
     type: "amelioration",
+    titre: "Fiche chantier : nouvelle présentation",
+    pages: [{ id: "chantiers", label: "Fiche chantier (via Opérations)" }],
+    quoi: "La fiche d'un chantier prend le même style que la page d'une opération. En haut, un bandeau sombre rassemble le retour à l'opération, le chemin Opérations › opération › chantier, le nom du chantier, son statut (un clic permet de le changer), les boutons « Marquer perdu » ou « Annuler perdu », le phasage lié et le bouton Préparation PDF. Six cases de chiffres clés y sont ajoutées : Vendu HT, Avancement, Production générée (le dernier relevé de la courbe du diagramme), Marge prévue → marge probable avec l'écart, Facturé avec le reste à facturer, et les trois voyants Qualité · Coût · Délai du chantier (une correction faite à la main est indiquée « forcé »). Aucun chiffre n'est recalculé : chaque case reprend la valeur déjà affichée dans l'onglet correspondant de la fiche. La marge prévue est bien celle de la fiche. Quand une valeur n'est pas disponible, la case le dit (« non renseigné », « non calculable », « pas de relevé », « illisible », « indisponible ») au lieu d'afficher zéro.",
+    comment: "Ouvrez un chantier depuis son opération. Cliquez sur une case du bandeau pour ouvrir l'onglet qui détaille ce chiffre (Tableau de bord, Facturation ou Financier). Le contenu des onglets est rangé en cartes ; les parties secondaires (notes du terrain, budget prévisionnel, heures par ouvrage, activité de l'équipe, suggestions des ouvriers) se replient d'un clic sur leur titre : ouvertes par défaut sur ordinateur, repliées sur téléphone. Sur téléphone, le tableau des matériaux du budget s'affiche en cartes, une par ouvrage, avec les mêmes chiffres. La fiche sécurité reste visible juste sous le bandeau, quel que soit l'onglet. Tous les liens qui ouvraient la fiche sur un onglet précis (« Gérer sur la fiche », alertes de marge, notification de facture à émettre) fonctionnent comme avant.",
+  },
+  {
+    date: "2026-12-05",
+    type: "amelioration",
     titre: "Scanner un document : créer un fournisseur depuis le scan",
     pages: [{ id: "capture-cmd", label: "Scanner un document" }, { id: "rapprochement", label: "Rapprochement factures" }],
     quoi: "Quand le fournisseur d'une facture scannée n'est pas reconnu, plus besoin de passer par Rapprochement factures sur ordinateur : un bouton « Créer ce fournisseur » permet de le créer directement dans Scanner un document, pour une facture de chantier comme pour une facture de frais généraux. Réservé aux administrateurs, comme ces écrans.",
