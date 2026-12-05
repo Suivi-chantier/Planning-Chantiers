@@ -1,13 +1,17 @@
 import React, { useMemo, useState } from "react";
 import { FONT, RADIUS, SPACING, SEMANTIC } from "../constants";
 import { Icon, Badge } from "../ui";
-import { X, Link2, Unlink, Search, Check, Loader2, CircleAlert, Receipt, HardHat, Building2, Paperclip } from "lucide-react";
+import { X, Link2, Unlink, Search, Check, Loader2, CircleAlert, Receipt, HardHat, Building2, Paperclip, ExternalLink, Eye, EyeOff } from "lucide-react";
 import {
   rechercherPieces, resumeMouvement, montantPropose, controlerLien, controlerEcartApresCoup, clePieceDuLien,
   eurosCts, jourLisible, jourMouvement, montantMouvementCts, centimes,
   LIBELLES_SORTES, SORTES_PIECE, ETATS_LIAISON, ETATS_PIECE, NB_RESULTATS,
 } from "./banqueLiaison.js";
 import { statutPaiementPiece, STATUTS_PAIEMENT, EXPLICATION_STATUT_PAIEMENT } from "./facturesPayees.js";
+// « Voir le document » : même règle et même ouverture que Scanner un document
+// (PDF archivé = lien signé du bucket privé, ticket de chantier = sa photo).
+import { aUnDocument, libelleBoutonDocument, LIBELLE_AUCUN_DOCUMENT } from "./documentPiece.js";
+import { ouvrirDocumentPiece } from "./documentPieceDonnees";
 
 // Panneau « Lier une facture / un ticket » de la page Banque (projet
 // banque-et-factures, tâche 8). Liaison MANUELLE : les pièces sont triées par
@@ -35,6 +39,15 @@ export default function PanneauLiaisonBanque({
   const [saisie, setSaisie] = useState({ montant: "", ecart: false, motif: "" });
   const [ecartApres, setEcartApres] = useState({ ouvert: false, motif: "" });
   const [erreur, setErreur] = useState("");
+  const [ouvertureDoc, setOuvertureDoc] = useState(null); // « cle#page » en cours d'ouverture
+
+  const voirDocument = async (p, i = 0) => {
+    const k = `${p.cle}#${i}`;
+    setOuvertureDoc(k);
+    const r = await ouvrirDocumentPiece(p.document, i);
+    setOuvertureDoc((x) => (x === k ? null : x));
+    if (r.erreur) setErreur(`Document non ouvert (${libellePiece(p)}) : ${r.erreur}`);
+  };
 
   const piecesParCle = useMemo(() => new Map(pieces.map((p) => [p.cle, p])), [pieces]);
   const resume = resumeMouvement(m, liensMouvement);
@@ -146,6 +159,22 @@ export default function PanneauLiaisonBanque({
                   )}
                 </div>
                 <span style={{ ...s.mono, fontWeight: 800 }}>{eurosCts(centimes(l.montant_affecte) || 0)}</span>
+                {p && (aUnDocument(p.document)
+                  ? p.document.pages.map((_, i) => {
+                      const enCours = ouvertureDoc === `${p.cle}#${i}`;
+                      return (
+                        <button key={i} type="button" disabled={enCours} onClick={() => voirDocument(p, i)} data-banque-voir-document
+                          style={{ ...s.bouton, padding: "4px 9px", fontSize: FONT.xs.size, color: acc.accent, borderColor: acc.border, background: acc.bg10 }}>
+                          <Icon as={enCours ? Loader2 : ExternalLink} size={12} className={enCours ? "spin" : undefined} /> {libelleBoutonDocument(p.document, i)}
+                        </button>
+                      );
+                    })
+                  : (
+                    <button type="button" disabled data-banque-aucun-document title="Aucun PDF ni photo enregistré pour cette pièce"
+                      style={{ ...s.bouton, padding: "4px 9px", fontSize: FONT.xs.size, color: T.textMuted, cursor: "not-allowed", opacity: 0.7 }}>
+                      <Icon as={EyeOff} size={12} /> {LIBELLE_AUCUN_DOCUMENT.toLowerCase()}
+                    </button>
+                  ))}
                 <button disabled={occupe} onClick={() => onSupprimer(l)} data-banque-delier style={{ ...s.bouton, padding: "4px 9px", fontSize: FONT.xs.size, color: T.textSub }}>
                   <Icon as={Unlink} size={12} /> Délier
                 </button>
@@ -259,8 +288,9 @@ export default function PanneauLiaisonBanque({
         ) : (
           <div data-banque-resultats-pieces>
             {visibles.map(({ piece: p, raisons, resume: rp, dejaLiee }) => (
-              <button key={p.cle} type="button" onClick={() => choisir(p)} data-banque-piece
-                style={{ ...s.card, width: "100%", textAlign: "left", fontFamily: "inherit", cursor: "pointer", display: "flex", gap: 10, alignItems: "center", borderColor: choix?.cle === p.cle ? acc.border : T.border }}>
+              <div key={p.cle} style={{ ...s.card, padding: 0, display: "flex", alignItems: "stretch", borderColor: choix?.cle === p.cle ? acc.border : T.border }}>
+              <button type="button" onClick={() => choisir(p)} data-banque-piece
+                style={{ flex: 1, minWidth: 0, background: "transparent", border: "none", borderRadius: RADIUS.lg, padding: "12px 14px", color: "inherit", textAlign: "left", fontFamily: "inherit", cursor: "pointer", display: "flex", gap: 10, alignItems: "center" }}>
                 <div style={{ width: 30, height: 30, borderRadius: RADIUS.md, background: T.bg, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
                   <Icon as={ICONE_SORTE[p.sorte] || Receipt} size={15} color={T.textSub} />
                 </div>
@@ -279,6 +309,19 @@ export default function PanneauLiaisonBanque({
                   {rp.etat === ETATS_PIECE.PAYEE && <Badge variant="success">déjà payée</Badge>}
                 </div>
               </button>
+              {aUnDocument(p.document) ? (
+                <button type="button" onClick={() => voirDocument(p, 0)} disabled={ouvertureDoc === `${p.cle}#0`} data-banque-apercu-document
+                  aria-label={`Voir le document : ${libellePiece(p)}`} title={p.document.pages.length > 1 ? `Voir le document (page 1 sur ${p.document.pages.length})` : "Voir le document avant de lier"}
+                  style={{ width: 44, flexShrink: 0, background: "transparent", border: "none", borderLeft: `1px solid ${T.border}`, color: acc.accent, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  <Icon as={ouvertureDoc === `${p.cle}#0` ? Loader2 : Eye} size={16} className={ouvertureDoc === `${p.cle}#0` ? "spin" : undefined} />
+                </button>
+              ) : (
+                <span data-banque-apercu-aucun title={LIBELLE_AUCUN_DOCUMENT} aria-label={LIBELLE_AUCUN_DOCUMENT}
+                  style={{ width: 44, flexShrink: 0, borderLeft: `1px solid ${T.border}`, color: T.textMuted, display: "flex", alignItems: "center", justifyContent: "center", opacity: 0.6 }}>
+                  <Icon as={EyeOff} size={16} />
+                </span>
+              )}
+              </div>
             ))}
             {resultats.length > visibles.length && (
               <div style={{ fontSize: FONT.xs.size + 1, color: T.textSub, padding: "4px 2px" }}>

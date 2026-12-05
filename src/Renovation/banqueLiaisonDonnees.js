@@ -11,8 +11,9 @@
 import { supabase } from "../supabase";
 
 const COLONNES_LIENS = "id, qonto_transaction_id, facture_id, commande_id, montant_affecte, ecart_accepte, motif_ecart, lie_par, lie_le";
-const COLONNES_FACTURES = "id, nature, type_document, categorie_fg, fournisseur_id, fournisseur_nom, numero, date_facture, date_echeance, montant_ht, montant_ttc";
-const COLONNES_TICKETS = "id, doc_type, remplace_par_id, fournisseur_id, fournisseur_nom, doc_numero, date_doc, montant_ht, montant_ttc";
+const COLONNES_FACTURES = "id, nature, type_document, categorie_fg, fournisseur_id, fournisseur_nom, numero, date_facture, date_echeance, montant_ht, montant_ttc, fichiers, photo_url";
+const COLONNES_TICKETS = "id, doc_type, remplace_par_id, fournisseur_id, fournisseur_nom, doc_numero, date_doc, montant_ht, montant_ttc, photo_url";
+// fichiers / photo_url : document à ouvrir (« Voir le document »), règle de documentPiece.mjs.
 const TRANCHE = 1000;
 const TRANCHES_MAX = 50;
 const message = (error) => error?.message || String(error);

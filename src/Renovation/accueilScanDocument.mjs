@@ -23,7 +23,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import { LIBELLES_TYPE_DOCUMENT, LIBELLE_BL_A_VENIR, estAccuseReception } from "./documentAchatScanne.mjs";
 import { statutHistorique } from "./historiqueRapprochementV1.mjs";
-import { libelleStatutFg, libelleCategorieFg, NATURE_FRAIS_GENERAUX, STATUT_FG } from "./facturesFraisGeneraux.mjs";
+import { libelleStatutFg, libelleCategorieFg, NATURE_FRAIS_GENERAUX, STATUT_FG, CATEGORIES_FG } from "./facturesFraisGeneraux.mjs";
 import { ticketsDepuisDonnees, TYPE_TICKET } from "./ticketsCaisse.mjs";
 
 // ── États d'un document ─────────────────────────────────────────────────────
@@ -233,6 +233,9 @@ export const FILTRES = Object.freeze({
   NUMERO_MANQUANT: "numero_manquant",
   CE_MOIS: "ce_mois",
   A_RAPPROCHER: "a_rapprocher",
+  // Onglet « Frais généraux » (administrateurs)
+  FG_ENREGISTREE: "fg_enregistree",
+  FG_VALIDEE: "fg_validee",
 });
 
 /** Mois de saisie "AAAA-MM" (null si la date de saisie est absente). */
@@ -245,6 +248,8 @@ export function correspondFiltre(item, filtre = FILTRES.TOUS, { mois = "" } = {}
     case FILTRES.NUMERO_MANQUANT: return item.etat?.code === ETAT.NUMERO_MANQUANT;
     case FILTRES.CE_MOIS: return !!mois && moisSaisie(item) === mois;
     case FILTRES.A_RAPPROCHER: return item.source === "facture" && item.etat?.code === ETAT.A_RAPPROCHER;
+    case FILTRES.FG_ENREGISTREE: return item.etat?.code === ETAT.FG_ENREGISTREE;
+    case FILTRES.FG_VALIDEE: return item.etat?.code === ETAT.FG_VALIDEE;
     default: return true;
   }
 }
@@ -266,6 +271,8 @@ export function compterHistorique(items = [], { mois = "" } = {}) {
     numeroManquant: n(FILTRES.NUMERO_MANQUANT),
     saisisCeMois: n(FILTRES.CE_MOIS),
     facturesARapprocher: n(FILTRES.A_RAPPROCHER),
+    fgEnregistrees: n(FILTRES.FG_ENREGISTREE),
+    fgValidees: n(FILTRES.FG_VALIDEE),
     etatsInconnus: (items || []).filter((x) => x.etat?.code === ETAT.INCONNU).length,
   };
 }
@@ -301,5 +308,75 @@ export function regrouperParChantier(items = [], nomChantier = (id) => String(id
     if (a.key === "_sans") return 1;
     if (b.key === "_sans") return -1;
     return String(nomChantier(a.key)).localeCompare(String(nomChantier(b.key)));
+  });
+}
+
+// ── Onglets « Chantiers » / « Frais généraux » (demande du 05/12/2026) ──────
+// Chantiers : BL, tickets de chantier, bons de commande, accusés, factures et
+// avoirs de chantier (et tout type inconnu : jamais caché). Frais généraux :
+// factures et tickets de frais généraux, onglet réservé à l'administrateur
+// (seul à les voir, comme avant). Chaque chiffre, filtre et la vue « Par
+// chantier » portent sur les lignes de l'onglet choisi.
+export const ONGLETS = Object.freeze({ CHANTIERS: "chantiers", FRAIS_GENERAUX: "frais_generaux" });
+export const LIBELLES_ONGLETS = Object.freeze({ [ONGLETS.CHANTIERS]: "Chantiers", [ONGLETS.FRAIS_GENERAUX]: "Frais généraux" });
+
+/** L'élément est-il un document de frais généraux ? */
+export const estFraisGeneraux = (item) => item?.type === TYPE_FACTURE_FG || item?.type === TYPE_TICKET_FG;
+
+/** Onglets proposés : « Frais généraux » pour l'administrateur seulement. */
+export const ongletsDisponibles = ({ estAdmin = false } = {}) => (estAdmin ? [ONGLETS.CHANTIERS, ONGLETS.FRAIS_GENERAUX] : [ONGLETS.CHANTIERS]);
+
+/** Onglet réellement affiché (onglet mémorisé inconnu ou non autorisé → « Chantiers »). */
+export function ongletEffectif(onglet, { estAdmin = false } = {}) {
+  return ongletsDisponibles({ estAdmin }).includes(onglet) ? onglet : ONGLETS.CHANTIERS;
+}
+
+/** Lignes d'un onglet. */
+export function elementsDeLOnglet(items = [], onglet = ONGLETS.CHANTIERS) {
+  const fg = onglet === ONGLETS.FRAIS_GENERAUX;
+  return (items || []).filter((x) => estFraisGeneraux(x) === fg);
+}
+
+/** Nombre de lignes de chaque onglet. */
+export function compterOnglets(items = []) {
+  const fg = (items || []).filter(estFraisGeneraux).length;
+  return { [ONGLETS.CHANTIERS]: (items || []).length - fg, [ONGLETS.FRAIS_GENERAUX]: fg };
+}
+
+/** Filtres rapides (pastilles et cases du bandeau) de chaque onglet. */
+export function filtresDeLOnglet(onglet = ONGLETS.CHANTIERS, { estAdmin = false } = {}) {
+  if (onglet === ONGLETS.FRAIS_GENERAUX) return [FILTRES.TOUS, FILTRES.FG_ENREGISTREE, FILTRES.FG_VALIDEE, FILTRES.CE_MOIS];
+  return [FILTRES.TOUS, FILTRES.A_COMPLETER, FILTRES.NUMERO_MANQUANT, FILTRES.CE_MOIS, ...(estAdmin ? [FILTRES.A_RAPPROCHER] : [])];
+}
+
+/** Mois du document "AAAA-MM" d'un frais général (date de la facture / du ticket), null sans date. */
+export const moisDocument = (item) => (item?.date ? item.date.slice(0, 7) : null);
+
+/** Mois présents dans l'onglet Frais généraux, plus récent d'abord ; « sans_date » en dernier s'il y en a. */
+export function moisDisponiblesOnglet(items = []) {
+  const mois = [...new Set((items || []).map(moisDocument).filter(Boolean))].sort().reverse();
+  return (items || []).some((x) => moisDocument(x) == null) ? [...mois, "sans_date"] : mois;
+}
+
+/** Catégories présentes, dans l'ordre de la liste des catégories ; « sans catégorie » / inconnue à la fin. */
+export function categoriesDisponiblesOnglet(items = []) {
+  const presentes = new Set((items || []).map((x) => x.raw?.categorie_fg || ""));
+  const connues = CATEGORIES_FG.map((c) => c.id).filter((id) => presentes.has(id));
+  const autres = [...presentes].filter((id) => id && !connues.includes(id)).sort();
+  return [...connues, ...autres, ...(presentes.has("") ? ["sans_categorie"] : [])];
+}
+
+/** Filtres propres à l'onglet Frais généraux : mois du document et catégorie. */
+export function filtrerFraisGeneraux(items = [], { mois = "", categorie = "" } = {}) {
+  return (items || []).filter((x) => {
+    if (mois) {
+      const m = moisDocument(x);
+      if (mois === "sans_date" ? m != null : m !== mois) return false;
+    }
+    if (categorie) {
+      const c = x.raw?.categorie_fg || "";
+      if (categorie === "sans_categorie" ? c !== "" : c !== categorie) return false;
+    }
+    return true;
   });
 }
