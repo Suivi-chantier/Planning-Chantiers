@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-05",
     type: "amelioration",
+    titre: "Planning semaine : nouvelle présentation",
+    pages: [{ id: "planning", label: "Planning semaine" }],
+    quoi: "Le Planning semaine prend la même présentation que la Banque, le Bilan de semaine et la Validation fin de journée. Un bandeau en haut regroupe la semaine affichée et ses dates, les flèches pour changer de semaine, les boutons Simulation, Référence et Imprimer, le rythme de la semaine, le taux de lignes liées au phasage, et les chiffres de la semaine : chantiers actifs, heures de l'équipe, ouvriers en surcharge, argent prévu et argent produit. Le récapitulatif des heures par ouvrier est replié en bas de la grille. Rien ne change dans la grille, les cases ni les chiffres.",
+    comment: "Changez de semaine avec les flèches du bandeau (« Aujourd'hui » revient à la semaine en cours). Touchez la pastille des lignes liées pour voir les lignes à lier au phasage. Survolez « Argent prévu » ou « Argent produit » pour l'explication du calcul (la même que dans la grille). En bas de la grille, touchez « Heures planifiées » pour déplier les heures de chaque ouvrier ; le résumé indique combien dépassent 40 h. Sur téléphone, les chiffres de la semaine sont dans le bandeau, au-dessus du choix du jour.",
+  },
+  {
+    date: "2026-12-05",
+    type: "amelioration",
     titre: "Bilan de semaine : nouvelle présentation, export PDF en tête",
     pages: [{ id: "bilan-semaine", label: "Bilan de semaine" }],
     quoi: "La page « Bilan de semaine » prend la même présentation que la Banque et Rapprochement factures, et devient plus légère. Le choix des chantiers à exporter et le bouton « Télécharger le PDF » sont maintenant tout en haut, juste sous le bandeau : c'est l'usage principal de la page. Les blocs secondaires (Alertes, Décisions attendues, Tendances par lot, La semaine qui vient, Rectifications des bilans déjà exportés, Bilans de clôture) sont repliés par défaut. Rien ne change dans les chiffres, le PDF ni l'archive des bilans exportés.",
