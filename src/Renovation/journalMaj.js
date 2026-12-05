@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-05",
+    type: "amelioration",
+    titre: "Barre d'onglets masquée quand un seul onglet est ouvert",
+    pages: [],
+    quoi: "Sur ordinateur, la barre d'onglets en haut des pages (« Planning semaine », « + ») n'apparaît plus tant qu'une seule page est ouverte : la page gagne de la place. Elle revient dès qu'un deuxième onglet est ouvert, et disparaît de nouveau quand on referme les onglets en trop.",
+    comment: "Pour ouvrir un deuxième onglet, cliquez sur le petit « + » en bas du menu de gauche, à côté de « En ligne ». La barre d'onglets réapparaît avec un nouvel onglet sur le tableau de bord. Ctrl + clic (ou clic molette) sur une page du menu l'ouvre toujours directement dans un nouvel onglet.",
+  },
+  {
+    date: "2026-12-05",
     type: "nouveaute",
     titre: "Rapprochement factures : importer plusieurs factures d'un coup",
     pages: [{ id: "rapprochement", label: "Rapprochement factures" }],

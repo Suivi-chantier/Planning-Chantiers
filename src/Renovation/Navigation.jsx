@@ -6,7 +6,7 @@ import {
   ChevronLeft, ChevronRight, Sun, Moon, LogOut, LayoutGrid, Menu, X, ShoppingCart,
   Calculator, CheckCircle2, Camera, Receipt, Wallet, Hourglass, Landmark,
   Pencil, Check, RotateCcw, GripVertical, Clock, ChartBar, Newspaper, Wrench, Building2, Lightbulb, Bell, NotebookPen,
-  MessageSquare, ClipboardCheck, Smartphone, CalendarCheck, CalendarX, ShieldCheck,
+  MessageSquare, ClipboardCheck, Smartphone, CalendarCheck, CalendarX, ShieldCheck, Plus,
 } from "lucide-react";
 import { LOGO_RENO_H, LOGO_RENO_V, getBranchAccent, RADIUS, FONT } from "../constants";
 import { Icon } from "../ui";
@@ -436,6 +436,10 @@ function idsPagesDuMenu(role, rolePages) {
 function Sidebar({
   page, setPage, T, role = "admin", branch = "renovation",
   rolePages = null, onOuvrirDansNouvelOnglet = null,
+  // Petit « + » du pied de menu : ouvre un deuxième onglet, ce qui fait
+  // apparaître la barre d'onglets (masquée tant qu'il n'y a qu'un onglet).
+  // null = pas de bouton (barre déjà visible).
+  onNouvelOnglet = null,
   // Tout l'ancien contenu de la topbar :
   profil, theme, setTheme, onLogout, peutChangerBranche, onRetourPortail,
   onOuvrirProfil = null,
@@ -650,9 +654,22 @@ function Sidebar({
           </span>
         )}
 
+        {/* Nouvel onglet : fait apparaître la barre d'onglets */}
+        {onNouvelOnglet && !editOrder && (
+          <button onClick={onNouvelOnglet} title="Nouvel onglet" aria-label="Nouvel onglet" style={{
+            marginLeft: collapsed ? 0 : "auto",
+            background:"transparent", border:"none", cursor:"pointer", padding:5,
+            color:"rgba(255,255,255,0.4)", display:"flex", borderRadius:RADIUS.md, flexShrink:0,
+          }}
+            onMouseEnter={e => { e.currentTarget.style.background = "rgba(255,255,255,0.08)"; e.currentTarget.style.color = "rgba(255,255,255,0.75)"; }}
+            onMouseLeave={e => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = "rgba(255,255,255,0.4)"; }}>
+            <Icon as={Plus} size={14}/>
+          </button>
+        )}
+
         {/* Modifier l'ordre des onglets */}
         {!collapsed && (
-          <div style={{ marginLeft:"auto", display:"flex", alignItems:"center", gap:2 }}>
+          <div style={{ marginLeft: onNouvelOnglet && !editOrder ? 0 : "auto", display:"flex", alignItems:"center", gap:2 }}>
             {editOrder ? (
               <>
                 {ordrePerso && (
