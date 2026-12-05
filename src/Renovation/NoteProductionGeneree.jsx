@@ -5,11 +5,14 @@
 // Affichage seul : les données viennent de productionGeneree.mjs.
 import React from "react";
 import { labelMois } from "./diagrammeFinancier";
-import { texteMoisIncomplets, COULEUR_PRODUCTION } from "./productionGeneree";
+import { texteMoisIncomplets, COULEUR_PRODUCTION, limiterAuxMoisVisibles } from "./productionGeneree";
 
 const ORANGE = "#b97a10";
 
-export default function NoteProductionGeneree({ T, production, erreur = null, operation = false }) {
+// moisVisibles (facultatif) : mois affichés par le graphe ; les mois cités
+// dans la phrase sont limités à ceux-là (fenêtre « 12 derniers mois »).
+export default function NoteProductionGeneree({ T, production: productionBrute, erreur = null, operation = false, moisVisibles = null }) {
+  const production = limiterAuxMoisVisibles(productionBrute, moisVisibles);
   const trous = production?.trous || [];
   const incomplets = production?.moisIncomplets || [];
   const sansReleve = production?.sansReleve || [];

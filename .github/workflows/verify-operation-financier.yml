@@ -1,0 +1,29 @@
+name: Verify Opération — onglet Financier
+
+on:
+  pull_request:
+    paths:
+      - 'src/Renovation/operationFinancierKpi.mjs'
+      - 'src/Renovation/operationFinancierKpi.js'
+      - 'src/Renovation/phasageKpi.mjs'
+      - 'src/Renovation/KpiMargePrevueProbable.jsx'
+      - 'src/Renovation/PageOperations.jsx'
+      - 'src/Renovation/PhasageV2.jsx'
+      - 'src/Renovation/NoteProductionGeneree.jsx'
+      - 'src/Renovation/productionGeneree.mjs'
+      - 'scripts/verif-operation-financier.mjs'
+      - '.github/workflows/verify-operation-financier.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Opération — 4 cartes principales, les 10 cartes d'avant dans le détail avec les mêmes expressions, avertissements du diagramme lisibles (données fictives)
+        run: node scripts/verif-operation-financier.mjs
