@@ -121,7 +121,7 @@ sur de vraies opérations (dont Fourmond) : l'écart attendu est nul.
 | 5 | Opération : onglets Facturation et Photo | en ligne | Auto | Contrôles verts ; total facturation = somme des logements | n° 421 (fusionnée) |
 | 6 | Diagramme financier : courbe « production générée » (fiche chantier et opération), lue dans des valeurs déjà enregistrées | en ligne | Auto + tableau avant / après | Courbe présente sur Fourmond ; mois sans relevé = trou, pas zéro ; autres courbes inchangées | n° 416 (fusionnée) |
 | 7 | Fiche chantier : même menu horizontal + onglet Tableau de bord dans l'ordre Cycle de vie → QCD → Photo et avancement → Localisation et notes | en ligne | Auto | Contrôles verts ; aucune section perdue (inventaire avant / après) | n° 422 (fusionnée) |
-| 8 | Fiche chantier : onglets Facturation, Financier, Photo | en cours | Auto + tableau avant / après | Montants identiques avant / après sur de vrais chantiers | |
+| 8 | Fiche chantier : onglets Facturation, Financier, Photo | en ligne | Auto + tableau avant / après | Montants identiques avant / après sur de vrais chantiers | n° 423 (fusionnée) |
 | 9 | Page Phasage : cartes de chiffres réduites et regroupées | en ligne | Auto + tableau avant / après | Montants identiques ; chaque carte retirée reste accessible au détail | n° 415 (fusionnée) |
 
 Chaque tâche ajoute son entrée dans `src/Renovation/journalMaj.js` et soigne
@@ -169,6 +169,8 @@ l'affichage sur téléphone de ce qu'elle touche.
 - **05/12/2026** — Tâche 5 en ligne (n° 421 ; 40 contrôles verts du premier coup ; déploiement « success »). Le calcul « Facturé / Encaissé / Reste à facturer » de la fiche chantier a été déplacé tel quel dans une fonction partagée : la fiche et l'opération l'utilisent toutes les deux. Découverte signalée à François : sur Fourmond, 7 factures ProGBat ne sont rattachées à aucune échéance (3 sur 101, 3 sur Communs, 1 sur 102). Elles ne sont donc pas comptées dans le « Facturé », alors qu'elles sont en grande partie payées. Les rattacher depuis la fiche du logement.
 - **05/12/2026** — Plan des tâches 7 et 8 : la tâche 7 pose le menu sur la fiche chantier, refait le Tableau de bord et déplace tel quel le reste dans les onglets Facturation, Financier et Photo, pour qu'aucune section ne soit perdue entre les deux tâches. La tâche 8 retravaille ensuite ces trois onglets : cartes du Financier comme sur l'opération, et défauts de la galerie « Photos des équipes » relevés en tâche 5 (tri par date alphabétique, limite de 120 comptes rendus, dates mal affichées).
 - **05/12/2026** — Tâche 7 en ligne (n° 422 ; 43 contrôles verts du premier coup ; déploiement « success »). Un 5e onglet « Suivi terrain » a été ajouté à la fiche chantier pour les comptes rendus client, l'activité des équipes et les suggestions de matériaux des ouvriers : ces blocs ne rentraient dans aucun des 4 onglets prévus, et on n'en supprime aucun. Choix par défaut : une alerte de marge ou d'heures ouvre l'onglet Financier du chantier.
+- **05/12/2026** — Tâche 8 en ligne (n° 423 ; 42 contrôles verts après 1 correction : un contrôle de la tâche 5 vérifiait l'ancienne galerie et a été adapté ; déploiement « success »). Écart déjà présent avant le projet, signalé à François : sur la fiche chantier, la « Marge prévisionnelle » n'est pas calculée comme celle du Phasage. La fiche reprend le prix vendu du phasage moins les heures prévues × taux et les matériaux des ouvrages ; le Phasage utilise `margePrevChantier`. Elle a été laissée telle quelle pour ne changer aucun chiffre. Question posée à François : faut-il aligner les deux ?
+- **05/12/2026** — Projet terminé : les 9 tâches sont en ligne.
 
 ## Comptes rendus
 
@@ -275,3 +277,31 @@ Par logement au dernier relevé : 001 = 33 907 € / 40 421 € vendus ; 101 = 2
 - Inventaire avant / après : 19 sections, aucune perdue (détail dans la demande de fusion n° 422).
 - Les liens arrivent sur le bon onglet : « Gérer sur la fiche » ouvre Facturation, la page Photo de l'opération ouvre Photo, les alertes ouvrent Financier, la notification « facture à émettre » ouvre Facturation.
 - Aucun montant ni droit modifié. Entrée : « Fiche chantier : menu horizontal et tableau de bord ».
+
+### Tâche 8 — en ligne (n° 423)
+
+- Fiche chantier, onglet **Financier**, de haut en bas : 4 cartes (Vendu HT, Budget restant, Marge prévue → probable, Heures) avec « Voir le détail des chiffres » ; diagramme avec des avertissements courts ; budget et suivi des coûts, heures par ouvrage ; référence figée. Affiche « Chiffres indisponibles » au lieu d'un écran vide. Seul chiffre nouveau sur la fiche : le Budget restant, déjà calculé par le même module que le Phasage et l'opération.
+- Onglet **Photo** : la galerie de l'opération, limitée au chantier. Tous les comptes rendus sont lus et triés sur la vraie date. FOURMOND 001 (base) : 132 comptes rendus et 663 photos ; l'ancienne galerie en montrait 120 et 621, et il manquait ceux du 01/10 au 02/11 à cause d'un tri alphabétique des dates. « Activité équipe récente » montre maintenant vraiment les derniers comptes rendus (du 03/12 au 25/11, au lieu de 30/11, 30/09, 29/10).
+- Onglet **Facturation** : « Facturation illisible » avec un bouton « Réessayer » si la lecture échoue, au lieu d'un faux « aucune facture ».
+- Aucun montant changé (vérifié par `verif-fiche-chantier-onglets-t8`). Entrée : « Fiche chantier : onglets Financier, Photo et Facturation retravaillés ».
+
+## Synthèse du projet
+
+**Ce qui a changé**
+- **Page Opération** : un en-tête compact, puis un menu horizontal. Onglets : Tableau de bord (cycle de vie → QCD → photo et avancement → localisation, notes et check-list) · Facturation · Financier · Photo · Chemin de fer · Planifier · Client et chargé d'affaires. Les logements n'apparaissent plus trois fois ; le formulaire client / chargé d'affaires n'occupe plus le haut de la page.
+- **Fiche chantier** : le même menu (Tableau de bord, Facturation, Financier, Photo, Suivi terrain), avec le même ordre dans le tableau de bord.
+- **Phasage** : 4 cartes au lieu de 16, le reste dans le détail.
+- **Diagramme financier** : nouvelle courbe « Production générée », issue des relevés journaliers.
+- **Pour les conducteurs** : tout se trouve au même endroit sur l'opération et sur le chantier ; la check-list des to-do est sur les deux pages.
+- **Pour la direction** : 4 chiffres clés partout ; un voyant QCD de l'opération (le plus mauvais de ses logements) ; la facturation de toute l'opération sur un seul tableau.
+- **Aucun montant recalculé, aucun droit d'accès modifié, aucune migration.**
+
+**Principaux chiffres (opération Fourmond, base)** : production générée 86 404 € pour 110 031 € vendus (78,5 %) ; facturé 55 213 €, encaissé 49 150 € (reconstitution, à vérifier à l'écran) ; marge probable 12 179 € au relevé du 04/12.
+
+**Points en suspens**
+1. 7 factures ProGBat de Fourmond ne sont rattachées à aucune échéance : à rattacher depuis les fiches.
+2. La marge prévisionnelle de la fiche chantier et celle du Phasage ne sont pas calculées de la même façon (écart antérieur au projet) : faut-il les aligner ?
+3. Fourmond : aucun contrôle de fin de groupe, donc la qualité est « non évaluée » et le voyant global ne peut pas être vert.
+4. Choix pris par défaut : une alerte de marge ou d'heures ouvre l'onglet Financier du chantier.
+
+**Entrées ajoutées dans le journal des mises à jour** : « Page Opération : menu horizontal et en-tête plus compact » ; « Phasage : moins de cartes de chiffres, rangées par famille » ; « Diagramme financier : nouvelle courbe « Production générée » » ; « Page Opération : tableau de bord avec le cycle de vie et les voyants QCD » ; « Page Opération : tableau de bord — photo, avancement, localisation, notes et to-do » ; « Page Opération : onglet Financier — 4 cartes, détail par famille, avertissements du diagramme clarifiés » ; « Page Opération : onglets Facturation et Photo » ; « Fiche chantier : menu horizontal et tableau de bord » ; « Fiche chantier : onglets Financier, Photo et Facturation retravaillés ».
