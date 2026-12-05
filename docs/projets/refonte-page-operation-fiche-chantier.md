@@ -117,8 +117,8 @@ sur de vraies opérations (dont Fourmond) : l'écart attendu est nul.
 | 1 | Opération : composant « menu horizontal » réutilisable, en-tête compact, menu Exporter, onglet « Client et chargé d'affaires » (exceptions seules) | en ligne | Auto | Contrôles verts ; capture Fourmond : menu visible sans défiler ; réglage client / CA toujours possible | n° 414 (fusionnée) |
 | 2 | Opération : onglet Tableau de bord, partie Cycle de vie + QCD (liste unique des logements, voyant global = le pire) | en ligne | Auto | Contrôles verts ; script `verif-*` du voyant global (rouge l'emporte, À l'étude / Perdu exclus, gris jamais lu comme vert) | n° 418 (fusionnée) |
 | 3 | Opération : Tableau de bord, partie Photo et avancement + Localisation et notes + check-list (to-do des chantiers de l'opération) | en ligne | Auto | Contrôles verts ; to-do d'un chantier Fourmond visible sur l'opération | n° 419 (fusionnée) |
-| 4 | Opération : onglet Financier — 4 cartes, détail au clic, tableau par logement, avertissements du diagramme réécrits | en cours | Auto + tableau avant / après | Montants identiques avant / après sur les vraies opérations (écart 0) | |
-| 5 | Opération : onglets Facturation et Photo | à faire | Auto | Contrôles verts ; total facturation = somme des logements | |
+| 4 | Opération : onglet Financier — 4 cartes, détail au clic, tableau par logement, avertissements du diagramme réécrits | en ligne | Auto + tableau avant / après | Montants identiques avant / après sur les vraies opérations (écart 0) | n° 420 (fusionnée) |
+| 5 | Opération : onglets Facturation et Photo | en cours | Auto | Contrôles verts ; total facturation = somme des logements | |
 | 6 | Diagramme financier : courbe « production générée » (fiche chantier et opération), lue dans des valeurs déjà enregistrées | en ligne | Auto + tableau avant / après | Courbe présente sur Fourmond ; mois sans relevé = trou, pas zéro ; autres courbes inchangées | n° 416 (fusionnée) |
 | 7 | Fiche chantier : même menu horizontal + onglet Tableau de bord dans l'ordre Cycle de vie → QCD → Photo et avancement → Localisation et notes | à faire | Auto | Contrôles verts ; aucune section perdue (inventaire avant / après) | |
 | 8 | Fiche chantier : onglets Facturation, Financier, Photo | à faire | Auto + tableau avant / après | Montants identiques avant / après sur de vrais chantiers | |
@@ -165,6 +165,7 @@ l'affichage sur téléphone de ce qu'elle touche.
 - **05/12/2026** — Tâche 3 : la fusion a été refusée à l'agent qui codait la tâche, parce que l'accord de François n'était pas dans son contexte. La session principale a fusionné la demande n° 419 (42 contrôles verts) en vertu de l'accord de François du 05/12 (« oui, fusionne et mets en ligne », valable pour tout le projet) ; déploiement « success ». À partir de la tâche 4, les agents s'arrêtent au vert et c'est la session principale qui fusionne.
 - **05/12/2026** — Tâche 3 : la preuve prévue (« to-do d'un chantier Fourmond visible ») ne peut pas être constatée, car les logements Fourmond n'ont ni photo, ni note, ni to-do en base. Le contrôle `verif-tableau-de-bord-operation` couvre l'affichage.
 - **05/12/2026** — Tâche 4 : par cohérence avec le Phasage (tâche 9), la carte « Dépensé » prévue devient « Budget restant ». Aucun total « dépensé » n'existe dans le module financier, et on n'en invente pas.
+- **05/12/2026** — Tâche 4 en ligne (n° 420 ; 42 contrôles verts du premier coup ; fusion par la session principale ; déploiement « success »). Le tableau des logements n'a pas été allégé : c'était facultatif, et deux contrôles existants vérifient ses libellés mot pour mot. Les montants de l'écran sont calculés dans le navigateur : le tableau avant / après sur les vrais chantiers est remplacé par une vérification de construction (`verif-operation-financier` contrôle les 28 expressions d'origine des 10 cartes), plus un repère tiré des relevés journaliers.
 
 ## Comptes rendus
 
@@ -225,3 +226,21 @@ Par logement au dernier relevé : 001 = 33 907 € / 40 421 € vendus ; 101 = 2
 - Vraies données Fourmond (base) : aucune photo, aucune note, aucune to-do sur les 4 logements → la page affiche les trois messages « pas encore… / aucune… ». Dans toute la base : 103 to-do (13 rattachées à un chantier), 12 photos, aucune note de chantier.
 - Effet de bord : la bulle « Mes tâches » relit la liste juste avant d'écrire, et la recharge si un enregistrement échoue.
 - Entrée : « Page Opération : tableau de bord — photo, avancement, localisation, notes et to-do ».
+
+### Tâche 4 — en ligne (n° 420)
+
+- Onglet Financier de l'opération : 4 cartes (Vendu HT, Budget restant, Marge prévue → marge probable avec l'écart, Heures = dérive avec heures réelles / prévues), même modèle que le Phasage (carte partagée).
+- « Voir le détail des chiffres » : les 10 cartes d'avant, rangées par famille (Prévu au devis, Dépensé, Marges, Heures), avec les mêmes valeurs, explications et clics.
+- Avertissements du diagramme en phrases courtes, à déplier pour voir les logements concernés. Aucun avertissement retiré. La phrase sur la production générée ne cite plus que les mois affichés.
+- Aucun montant changé, vérifié par construction (`verif-operation-financier`).
+- Repère, opération Fourmond, dernier relevé journalier (04/12 et 05/12) ; ce n'est pas une capture d'écran :
+
+| Logement | Vendu HT | Budget restant | Marge à l'avancement | Marge à terminaison | Marge probable | Heures réelles / prévues |
+|---|---|---|---|---|---|---|
+| FOURMOND 001 | 40 421 € | 7 460 € | 945 € | 2 034 € | 1 001 € | 658 / 328 h |
+| FOURMOND 101 | 33 900 € | 11 476 € | 5 498 € | 8 123 € | 7 721 € | 397 / 253 h |
+| FOURMOND 102 | 29 793 € | 10 425 € | 3 848 € | 4 731 € | 3 687 € | 372 / 233 h |
+| FOURMOND COMMUNS | 5 917 € | 3 517 € | 141 € | 924 € | −230 € | 58 / 50 h |
+| **Total** | **110 031 €** | **32 878 €** | **10 432 €** | **15 812 €** | **12 179 €** | **1 485 / 864 h** |
+
+- Entrée : « Page Opération : onglet Financier — 4 cartes, détail par famille, avertissements du diagramme clarifiés ».
