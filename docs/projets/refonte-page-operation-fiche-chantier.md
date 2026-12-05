@@ -118,9 +118,9 @@ sur de vraies opérations (dont Fourmond) : l'écart attendu est nul.
 | 2 | Opération : onglet Tableau de bord, partie Cycle de vie + QCD (liste unique des logements, voyant global = le pire) | en ligne | Auto | Contrôles verts ; script `verif-*` du voyant global (rouge l'emporte, À l'étude / Perdu exclus, gris jamais lu comme vert) | n° 418 (fusionnée) |
 | 3 | Opération : Tableau de bord, partie Photo et avancement + Localisation et notes + check-list (to-do des chantiers de l'opération) | en ligne | Auto | Contrôles verts ; to-do d'un chantier Fourmond visible sur l'opération | n° 419 (fusionnée) |
 | 4 | Opération : onglet Financier — 4 cartes, détail au clic, tableau par logement, avertissements du diagramme réécrits | en ligne | Auto + tableau avant / après | Montants identiques avant / après sur les vraies opérations (écart 0) | n° 420 (fusionnée) |
-| 5 | Opération : onglets Facturation et Photo | en cours | Auto | Contrôles verts ; total facturation = somme des logements | |
+| 5 | Opération : onglets Facturation et Photo | en ligne | Auto | Contrôles verts ; total facturation = somme des logements | n° 421 (fusionnée) |
 | 6 | Diagramme financier : courbe « production générée » (fiche chantier et opération), lue dans des valeurs déjà enregistrées | en ligne | Auto + tableau avant / après | Courbe présente sur Fourmond ; mois sans relevé = trou, pas zéro ; autres courbes inchangées | n° 416 (fusionnée) |
-| 7 | Fiche chantier : même menu horizontal + onglet Tableau de bord dans l'ordre Cycle de vie → QCD → Photo et avancement → Localisation et notes | à faire | Auto | Contrôles verts ; aucune section perdue (inventaire avant / après) | |
+| 7 | Fiche chantier : même menu horizontal + onglet Tableau de bord dans l'ordre Cycle de vie → QCD → Photo et avancement → Localisation et notes | en cours | Auto | Contrôles verts ; aucune section perdue (inventaire avant / après) | |
 | 8 | Fiche chantier : onglets Facturation, Financier, Photo | à faire | Auto + tableau avant / après | Montants identiques avant / après sur de vrais chantiers | |
 | 9 | Page Phasage : cartes de chiffres réduites et regroupées | en ligne | Auto + tableau avant / après | Montants identiques ; chaque carte retirée reste accessible au détail | n° 415 (fusionnée) |
 
@@ -166,6 +166,8 @@ l'affichage sur téléphone de ce qu'elle touche.
 - **05/12/2026** — Tâche 3 : la preuve prévue (« to-do d'un chantier Fourmond visible ») ne peut pas être constatée, car les logements Fourmond n'ont ni photo, ni note, ni to-do en base. Le contrôle `verif-tableau-de-bord-operation` couvre l'affichage.
 - **05/12/2026** — Tâche 4 : par cohérence avec le Phasage (tâche 9), la carte « Dépensé » prévue devient « Budget restant ». Aucun total « dépensé » n'existe dans le module financier, et on n'en invente pas.
 - **05/12/2026** — Tâche 4 en ligne (n° 420 ; 42 contrôles verts du premier coup ; fusion par la session principale ; déploiement « success »). Le tableau des logements n'a pas été allégé : c'était facultatif, et deux contrôles existants vérifient ses libellés mot pour mot. Les montants de l'écran sont calculés dans le navigateur : le tableau avant / après sur les vrais chantiers est remplacé par une vérification de construction (`verif-operation-financier` contrôle les 28 expressions d'origine des 10 cartes), plus un repère tiré des relevés journaliers.
+- **05/12/2026** — Tâche 5 en ligne (n° 421 ; 40 contrôles verts du premier coup ; déploiement « success »). Le calcul « Facturé / Encaissé / Reste à facturer » de la fiche chantier a été déplacé tel quel dans une fonction partagée : la fiche et l'opération l'utilisent toutes les deux. Découverte signalée à François : sur Fourmond, 7 factures ProGBat ne sont rattachées à aucune échéance (3 sur 101, 3 sur Communs, 1 sur 102). Elles ne sont donc pas comptées dans le « Facturé », alors qu'elles sont en grande partie payées. Les rattacher depuis la fiche du logement.
+- **05/12/2026** — Plan des tâches 7 et 8 : la tâche 7 pose le menu sur la fiche chantier, refait le Tableau de bord et déplace tel quel le reste dans les onglets Facturation, Financier et Photo, pour qu'aucune section ne soit perdue entre les deux tâches. La tâche 8 retravaille ensuite ces trois onglets : cartes du Financier comme sur l'opération, et défauts de la galerie « Photos des équipes » relevés en tâche 5 (tri par date alphabétique, limite de 120 comptes rendus, dates mal affichées).
 
 ## Comptes rendus
 
@@ -244,3 +246,21 @@ Par logement au dernier relevé : 001 = 33 907 € / 40 421 € vendus ; 101 = 2
 | **Total** | **110 031 €** | **32 878 €** | **10 432 €** | **15 812 €** | **12 179 €** | **1 485 / 864 h** |
 
 - Entrée : « Page Opération : onglet Financier — 4 cartes, détail par famille, avertissements du diagramme clarifiés ».
+
+### Tâche 5 — en ligne (n° 421)
+
+- Nouveaux onglets de l'opération, dans l'ordre : Tableau de bord · **Facturation** · Financier · **Photo** · Chemin de fer · Planifier · Client et chargé d'affaires. Ils sont visibles pour ceux qui peuvent ouvrir les fiches chantier (même règle qu'avant ; aucun droit modifié).
+- **Facturation** (lecture seule) : une ligne par logement (marché HT, facturé, encaissé, reste à facturer, % facturé, prochaine échéance, « Gérer sur la fiche ») et le total. « Total incomplet » avec les logements concernés si une valeur manque ; « Facturation illisible » si la lecture échoue, jamais des zéros. Les factures ProGBat non rattachées sont signalées sous le logement.
+- **Photo** : photo du bâtiment, photos des équipes et preuves en image du cycle de vie, regroupées par logement puis par jour ; agrandissement au clic.
+- Fourmond, reconstitution à partir de la base : vraies factures et vrais règlements passés dans les fonctions de la page, avec le vendu et l'avancement du relevé du 04/12. **À vérifier à l'écran** :
+
+| Logement | Marché HT | Facturé HT | Encaissé | Reste à facturer | % facturé |
+|---|---|---|---|---|---|
+| FOURMOND 001 | 40 421 € | 34 358 € | 28 295 € | 6 063 € | 85 % |
+| FOURMOND 101 | 33 900 € | 0 € (3 factures non rattachées) | 0 € | 33 900 € | 0 % |
+| FOURMOND 102 | 29 793 € | 20 855 € | 20 855 € | 8 938 € | 70 % |
+| FOURMOND COMMUNS | 5 917 € | 0 € (3 factures non rattachées) | 0 € | 5 917 € | 0 % |
+| **Total** | **110 031 €** | **55 213 €** | **49 150 €** | **54 818 €** | — |
+
+- Photos Fourmond : aucune photo du bâtiment, aucune preuve en image ; environ 1 332 photos des équipes (001 : 663, 101 : 212, 102 : 408, Communs : 49).
+- Entrée : « Page Opération : onglets Facturation et Photo ».
