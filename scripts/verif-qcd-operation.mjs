@@ -154,7 +154,9 @@ test("10. branchements : page Opération, fiche chantier, mêmes colonnes contr�
   const iSyn = page.indexOf("<SyntheseCycleVieOperation ");
   const iQcd = page.indexOf("<BandeauQCDOperation ");
   assert.ok(iTdb > 0 && iSyn > iTdb && iQcd > iSyn, "ordre : cycle de vie puis QCD, dans le Tableau de bord");
-  const fiche = sansCommentaires(lire("src/Renovation/PageChantiers.jsx"));
+  // Lu tel quel : la fiche contient des chaînes « /* » (types de fichiers)
+  // que le retrait naïf des commentaires prendrait pour un commentaire.
+  const fiche = lire("src/Renovation/PageChantiers.jsx");
   assert.match(fiche, /\.select\(COLONNES_CONTROLES_QCD\)/);
   assert.match(fiche, /\.select\(COLONNES_RESERVES_QCD\)/);
   assert.match(fiche, /qcdDepuisFinance\(finances\.fin\.brut, qualiteCtx\)/, "calcul de la fiche inchangé");
