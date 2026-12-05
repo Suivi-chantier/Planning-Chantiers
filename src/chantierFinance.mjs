@@ -303,6 +303,24 @@ function tachesPondereesOuvrage(ouvrage) {
   return taches.map(t => ({ t, poids: heuresPrevuesTache(t, ouvrage, base) }));
 }
 
+// Valeur au devis d'une tâche (part du prix de l'ouvrage qu'elle fait gagner
+// en passant de 0 à 100 %) : MÊME pondération que avancementOuvrageExact, donc
+// que la production du Bilan (prix × avancement). Sert à l'argent PRÉVU du
+// Planning semaine (04/12/2026).
+//   - { compte:false } : tâche hors de l'avancement (hors devis, reprise) →
+//     elle ne rapporte rien, comme dans la production réelle ;
+//   - { compte:true, valeur, heures } : valeur en € et heures prévues (poids).
+//     heures = 0 : moyenne simple (pas d'heures prévues sur l'ouvrage).
+export function valeurDevisTache(t, ouvrage) {
+  const tp = tachesPondereesOuvrage(ouvrage);
+  const x = tp.find(e => e.t === t || (t?.id != null && String(e.t?.id) === String(t.id)));
+  if (!x) return { compte: false, valeur: 0, heures: 0 };
+  const prix = prixHTOuvrage(ouvrage);
+  const total = tp.reduce((s, e) => s + e.poids, 0);
+  const part = total > 0 ? x.poids / total : 1 / tp.length;
+  return { compte: true, valeur: prix * part, heures: total > 0 ? x.poids : 0 };
+}
+
 // Ouvrage TERMINÉ : toutes les tâches qui comptent dans son avancement (mêmes
 // tâches que avancementOuvrage : reprises exclues) sont à 100 %. Sans tâche :
 // pas terminé (on ne sait pas). Ses matériaux ne sont plus à commander et son
