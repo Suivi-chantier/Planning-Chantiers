@@ -39,6 +39,8 @@ jobs:
         run: node scripts/verif-alertes-marges.mjs
       - name: Etape 3 - Bilan d une periode, preselection, version direction (donnees fictives)
         run: node scripts/verif-bilan-periode.mjs
+      - name: Bilan de semaine - Nouvelle presentation, export en tete, blocs replies (donnees fictives)
+        run: node scripts/verif-bilan-periode-accueil.mjs
       - name: Bilan detaille - Du devis au probable, lots utiles, materiaux par lot (donnees fictives)
         run: node scripts/verif-bilan-fiche-detaillee.mjs
       - name: Etape 4 - Taches hors devis A / B / C (donnees fictives)

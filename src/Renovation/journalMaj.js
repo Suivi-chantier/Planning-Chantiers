@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-05",
     type: "amelioration",
+    titre: "Bilan de semaine : nouvelle présentation, export PDF en tête",
+    pages: [{ id: "bilan-semaine", label: "Bilan de semaine" }],
+    quoi: "La page « Bilan de semaine » prend la même présentation que la Banque et Rapprochement factures, et devient plus légère. Le choix des chantiers à exporter et le bouton « Télécharger le PDF » sont maintenant tout en haut, juste sous le bandeau : c'est l'usage principal de la page. Les blocs secondaires (Alertes, Décisions attendues, Tendances par lot, La semaine qui vient, Rectifications des bilans déjà exportés, Bilans de clôture) sont repliés par défaut. Rien ne change dans les chiffres, le PDF ni l'archive des bilans exportés.",
+    comment: "Dans le bandeau, choisissez Semaine, Mois ou Dates libres et changez de période avec les flèches ; les chiffres de la période (production, marges, heures) s'affichent dessous. Juste en dessous, cochez les chantiers à exporter (boutons « Tout cocher » et « Tout décocher »), choisissez si besoin la version détaillée, puis « Télécharger le PDF ». Chaque bloc replié affiche à droite un court résumé (par exemple « 3 alertes · 2 chantiers », « 2 à arbitrer », « relevé pas encore disponible », « archive indisponible ») : touchez-le pour le déplier. La synthèse par chantier reste dépliée ; sur téléphone, elle s'affiche en cartes. L'onglet « Détail des comptes rendus » est toujours en haut de la page.",
+  },
+  {
+    date: "2026-12-05",
+    type: "amelioration",
     titre: "Encours fournisseurs : les restes à payer antérieurs au suivi bancaire ne sont plus comptés",
     pages: [{ id: "encours-fournisseurs", label: "Encours fournisseurs" }],
     quoi: "Le suivi des paiements par la banque a commencé le 01/12/2026. Les restes à payer dont l'échéance tombait avant cette date ne pourront jamais être vérifiés par la banque, et beaucoup ont sans doute déjà été payés : ils ne sont plus comptés dans l'encours fournisseurs. L'encours total ne montre plus que ce qui est réellement à suivre. Rien n'est caché : le montant écarté reste affiché à part, et il est consultable en un clic.",
