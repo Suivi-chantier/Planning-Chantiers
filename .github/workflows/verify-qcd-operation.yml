@@ -1,0 +1,24 @@
+name: Verify QCD de l'opération (voyants du Tableau de bord)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'scripts/verif-qcd-operation.mjs'
+      - '.github/workflows/verify-qcd-operation.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Voyant de l'opération = le plus mauvais des logements (rouge l'emporte, À l'étude / Perdu exclus, gris jamais vert, corrections respectées)
+        run: node scripts/verif-qcd-operation.mjs

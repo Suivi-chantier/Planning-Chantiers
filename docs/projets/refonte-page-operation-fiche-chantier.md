@@ -114,15 +114,15 @@ sur de vraies opérations (dont Fourmond) : l'écart attendu est nul.
 
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
-| 1 | Opération : composant « menu horizontal » réutilisable, en-tête compact, menu Exporter, onglet « Client et chargé d'affaires » (exceptions seules) | en attente de François | Auto | Contrôles verts ; capture Fourmond : menu visible sans défiler ; réglage client / CA toujours possible | n° 414 (verte, non fusionnée) |
-| 2 | Opération : onglet Tableau de bord, partie Cycle de vie + QCD (liste unique des logements, voyant global = le pire) | à faire | Auto | Contrôles verts ; script `verif-*` du voyant global (rouge l'emporte, À l'étude / Perdu exclus, gris jamais lu comme vert) | |
+| 1 | Opération : composant « menu horizontal » réutilisable, en-tête compact, menu Exporter, onglet « Client et chargé d'affaires » (exceptions seules) | en ligne | Auto | Contrôles verts ; capture Fourmond : menu visible sans défiler ; réglage client / CA toujours possible | n° 414 (fusionnée) |
+| 2 | Opération : onglet Tableau de bord, partie Cycle de vie + QCD (liste unique des logements, voyant global = le pire) | en cours | Auto | Contrôles verts ; script `verif-*` du voyant global (rouge l'emporte, À l'étude / Perdu exclus, gris jamais lu comme vert) | |
 | 3 | Opération : Tableau de bord, partie Photo et avancement + Localisation et notes + check-list (to-do des chantiers de l'opération) | à faire | Auto | Contrôles verts ; to-do d'un chantier Fourmond visible sur l'opération | |
 | 4 | Opération : onglet Financier — 4 cartes, détail au clic, tableau par logement, avertissements du diagramme réécrits | à faire | Auto + tableau avant / après | Montants identiques avant / après sur les vraies opérations (écart 0) | |
 | 5 | Opération : onglets Facturation et Photo | à faire | Auto | Contrôles verts ; total facturation = somme des logements | |
-| 6 | Diagramme financier : courbe « production générée » (fiche chantier et opération), lue dans des valeurs déjà enregistrées | en cours (en parallèle) | Auto + tableau avant / après | Courbe présente sur Fourmond ; mois sans relevé = trou, pas zéro ; autres courbes inchangées | |
+| 6 | Diagramme financier : courbe « production générée » (fiche chantier et opération), lue dans des valeurs déjà enregistrées | en ligne | Auto + tableau avant / après | Courbe présente sur Fourmond ; mois sans relevé = trou, pas zéro ; autres courbes inchangées | n° 416 (fusionnée) |
 | 7 | Fiche chantier : même menu horizontal + onglet Tableau de bord dans l'ordre Cycle de vie → QCD → Photo et avancement → Localisation et notes | à faire | Auto | Contrôles verts ; aucune section perdue (inventaire avant / après) | |
 | 8 | Fiche chantier : onglets Facturation, Financier, Photo | à faire | Auto + tableau avant / après | Montants identiques avant / après sur de vrais chantiers | |
-| 9 | Page Phasage : cartes de chiffres réduites et regroupées | en cours (en parallèle) | Auto + tableau avant / après | Montants identiques ; chaque carte retirée reste accessible au détail | |
+| 9 | Page Phasage : cartes de chiffres réduites et regroupées | en ligne | Auto + tableau avant / après | Montants identiques ; chaque carte retirée reste accessible au détail | n° 415 (fusionnée) |
 
 Chaque tâche ajoute son entrée dans `src/Renovation/journalMaj.js` et soigne
 l'affichage sur téléphone de ce qu'elle touche.
@@ -156,10 +156,14 @@ l'affichage sur téléphone de ce qu'elle touche.
   fusionné avec la tâche 1.
 - **05/12/2026** — Question de François : « Tu ne peux pas faire plusieurs tâches simultanément ? ». Réponse : les tâches 1 à 5 touchent le même fichier (page Opération), donc en série ; les tâches 6 (production générée) et 9 (Phasage) touchent d'autres fichiers. Proposition : exception à « une tâche à la fois » pour 6 et 9, sur deux branches supplémentaires. Réponse de François : « oui pour 6 et 9 ». Tâches 6 et 9 lancées en parallèle de la tâche 1, chacune sur sa propre branche (claude/refonte-production-generee-1764900000, claude/refonte-phasage-kpi-1764900001), fusion de main avant fusion pour éviter les conflits.
 - **05/12/2026** — Tâche 1 terminée : demande de fusion n° 414, 34 contrôles verts. **La fusion a été refusée par la configuration des autorisations de la session.** Conformément à CLAUDE.md (« on ne contourne jamais une interdiction »), arrêt et question à François : « La demande de fusion 414 (tâche 1) est verte : tu m'autorises à fusionner et mettre en ligne les tâches de ce projet dès qu'elles sont vertes ? » Les tâches 6 et 9 continuent jusqu'au vert.
+- **05/12/2026** — Tâche 9 en ligne (n° 415, 36 contrôles verts, déploiement terminé). Écart au plan : la carte « Dépensé » est devenue « Budget restant », parce que le module financier n'expose pas de total « dépensé » tout fait et qu'on n'invente pas de nouveau total. Le détail de la carte donne la décomposition des coûts engagés. Une 4e famille « Heures » a été ajoutée au détail pour garder l'accès au détail des heures par mois. À trancher pour la tâche 4 (page Opération) : reprendre la même carte, par cohérence entre les deux pages.
+- **05/12/2026** — Tâche 6 en ligne (n° 416, 37 contrôles verts, déploiement terminé). Écart au plan : la production générée est lue dans les **relevés journaliers** (`chantier_releves_journaliers.production_cumulee`), pas dans les relevés hebdomadaires. Raison : les relevés hebdomadaires ne sont plus écrits depuis le 23/10/2026, ce qui aurait laissé novembre et décembre vides. Le relevé journalier contient la production exacte, écrite par le même module que la marge à l'avancement, la Validation et le Bilan, sans aucun recalcul. La règle de François (« valeurs déjà enregistrées, jamais reconstituées ») est respectée. Vrais chiffres Fourmond : production générée fin novembre 82 854 €, dernier relevé 86 404 € pour 110 031 € vendus (78,5 %). Découverte hors projet signalée à François : le relevé hebdomadaire est arrêté depuis le 23/10/2026.
+- **05/12/2026** — Réponse de François : « oui, fusionne et mets en ligne ». Autorisation valable pour tout le projet : chaque tâche est fusionnée dès que ses contrôles sont verts. Tâche 1 fusionnée (n° 414), après remise à jour depuis main (conflit dans le journal des mises à jour résolu en gardant les deux entrées) ; 35 contrôles verts ; déploiement de production terminé avec succès. Le site lui-même ne peut pas être ouvert depuis cette session (accès bloqué par le réseau de la session) : la preuve de mise en ligne est le déploiement Vercel « success ».
+- **05/12/2026** — Après fusion, la branche de travail ne peut pas être réinitialisée (réécriture refusée) : chaque tâche suivante part d'une nouvelle branche `claude/refonte-operation-t<N>-…` créée depuis main.
 
 ## Comptes rendus
 
-### Tâche 1 — en attente de François (fusion refusée par la configuration)
+### Tâche 1 — en ligne (n° 414)
 
 - En-tête compact : nom de l'opération = titre avec changement d'opération, ligne adresse · logements · statut · client · chargé d'affaires (« aucun client », « adresse non renseignée » écrits en clair), lien « Modifier ».
 - Deux boutons neutres : « Fiche sécurité » et « Exporter ▾ » (Dossier PDF, fichier ChatGPT — mêmes fonctions qu'avant).
@@ -169,3 +173,31 @@ l'affichage sur téléphone de ce qu'elle touche.
 - Contrôle `verif-operation-menu-onglets` ajouté ; `verif-refonte-lot5` adapté au renommage de l'onglet.
 - Entrée journal des mises à jour : « Page Opération : menu horizontal et en-tête plus compact ».
 
+
+### Tâche 9 — en ligne (n° 415)
+
+- Page Phasage : 4 cartes principales (Vendu HT, Budget restant, Marge prévue → marge probable avec l'écart, Heures réelles / prévues avec les heures du mois) au lieu de 16.
+- « Voir le détail des chiffres » (fermé par défaut, mémorisé) : familles Prévu au devis, Dépensé, Marges, Heures ; chaque carte garde son clic et son explication.
+- Seul chiffre nouveau : l'écart marge probable − marge prévue (deux valeurs déjà calculées) ; « Écart non calculable » si l'une manque.
+- Aucun montant changé : mêmes expressions recopiées, contrôlé par `verif-phasage-kpi`. Pas de tableau sur les vrais chantiers : ces montants sont calculés dans le navigateur et ne sont pas lisibles par une requête ; l'absence d'écart est garantie par construction.
+- Entrée : « Phasage : moins de cartes de chiffres, rangées par famille ».
+
+### Tâche 6 — en ligne (n° 416)
+
+- Courbe violette « Production générée (relevés) » sur le diagramme de la fiche chantier et de la page Opération, masquable par la légende ; dernier relevé de chaque mois ; mois sans relevé = trou.
+- Opération : somme des logements seulement quand chacun a un relevé ce mois-là (sinon trou + phrase qui cite les logements manquants) ; logement terminé = production finale conservée.
+- Source : relevés journaliers (`production_cumulee`), voir journal.
+- Vrais chiffres, opération Fourmond (requête sur la base) :
+
+| Mois | Production générée (opération) |
+|---|---|
+| Juillet | trou (seul FOURMOND 001 a un relevé) |
+| Août | 0 € |
+| Septembre | 12 890 € |
+| Octobre | 57 689 € |
+| Novembre | 82 854 € |
+| Décembre (04-05/12) | 86 404 € |
+
+Par logement au dernier relevé : 001 = 33 907 € / 40 421 € vendus ; 101 = 26 742 € / 33 900 € ; 102 = 23 216 € / 29 793 € ; Communs = 2 540 € / 5 917 €. Total 86 404 € / 110 031 € = 78,5 %, cohérent avec l'avancement affiché (78 %).
+- Les six courbes existantes sont inchangées (vérifié par `verif-production-generee`).
+- Entrée : « Diagramme financier : nouvelle courbe « Production générée » ».

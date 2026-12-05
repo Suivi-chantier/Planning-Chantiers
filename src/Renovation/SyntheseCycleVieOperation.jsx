@@ -13,12 +13,18 @@ import {
 import { chargerCycleVie } from "./cycleVieDonnees.js";
 import { estChantierPerdu, statutAffiche } from "./statutsChantier.js";
 import { BadgeStatut } from "./ComposantsCommerciaux.jsx";
+import { VoyantQCDLogement } from "./QCDOperation.jsx";
 
 // Lot 5 : ce bloc est aussi LA liste des chantiers de la fiche Opération
 // (porte d'entrée) : chaque chantier, son statut, sa mini-frise ; un clic
 // ouvre la fiche chantier (onOpenChantier). La liste s'affiche même si les
 // étapes ne se chargent pas (la frise dit alors pourquoi elle manque).
-export default function SyntheseCycleVieOperation({ T, chantiersOp = [], phasagesParChantier = {}, onOpenChantier = null }) {
+// Projet refonte-page-operation-fiche-chantier (tâche 2) : c'est LA liste des
+// logements du Tableau de bord. `infosParChantier` (facultatif) ajoute à
+// chaque ligne l'avancement (le même chiffre que le tableau de l'onglet
+// Financier) et le voyant QCD du logement (le même que sa fiche chantier) :
+//   { [id]: { avancement: number|null, avancementAbsent: texte, qcd: info } }
+export default function SyntheseCycleVieOperation({ T, chantiersOp = [], phasagesParChantier = {}, onOpenChantier = null, infosParChantier = null }) {
   const [lignes, setLignes] = useState({ charge: false, liste: [], erreur: null });
   const ids = chantiersOp.map((c) => c.id).join("|");
   useEffect(() => {
@@ -49,7 +55,7 @@ export default function SyntheseCycleVieOperation({ T, chantiersOp = [], phasage
   return (
     <div style={{ border: `1px solid ${border}`, borderRadius: RADIUS.lg || 12, padding: "12px 16px", marginBottom: 16, background: T.card || "transparent" }}>
       <div style={{ fontSize: FONT.xs.size, fontWeight: 700, color: textMuted, letterSpacing: 1, textTransform: "uppercase", marginBottom: 8 }}>
-        Chantiers et cycle de vie <span style={{ textTransform: "none", letterSpacing: 0, fontWeight: 500 }}>— synthèse en lecture seule (les étapes se valident sur chaque fiche chantier{onOpenChantier ? " : cliquez sur un chantier pour l'ouvrir" : ""})</span>
+        {infosParChantier ? "Logements et cycle de vie" : "Chantiers et cycle de vie"} <span style={{ textTransform: "none", letterSpacing: 0, fontWeight: 500 }}>— synthèse en lecture seule (les étapes se valident sur chaque fiche chantier{onOpenChantier ? " : cliquez sur un chantier pour l'ouvrir" : ""})</span>
       </div>
       {!lignes.charge ? (
         <div style={{ fontSize: FONT.sm.size, color: textMuted, fontStyle: "italic" }}>Chargement…</div>
@@ -93,6 +99,19 @@ export default function SyntheseCycleVieOperation({ T, chantiersOp = [], phasage
                   color: j.fait ? "#22c55e" : textMuted, fontWeight: j.fait ? 700 : 500,
                 }}>{j.fait ? "●" : "○"} {j.court}</span>
               ))}
+            {infosParChantier && (() => {
+              const info = infosParChantier[c.id] || null;
+              return (
+                <span style={{ marginLeft: "auto", display: "inline-flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                  {info?.avancement != null ? (
+                    <span title="Avancement du logement (le même que dans l'onglet Financier)" style={{ fontWeight: 800, color: text, minWidth: 38, textAlign: "right" }}>{info.avancement}%</span>
+                  ) : (
+                    <span style={{ fontStyle: "italic", color: textMuted }}>{info?.avancementAbsent || "avancement inconnu"}</span>
+                  )}
+                  <VoyantQCDLogement info={info?.qcd} T={T}/>
+                </span>
+              );
+            })()}
           </div>
         ))}
       </div>

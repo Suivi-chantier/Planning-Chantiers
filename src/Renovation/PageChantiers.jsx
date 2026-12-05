@@ -94,6 +94,10 @@ import NoteProductionGeneree from "./NoteProductionGeneree.jsx";
 import { buildPreparationDocHTML } from "./preparationChantierDoc";
 import { sauvegarderPhasage, MESSAGE_ERREUR_ECRITURE } from "./phasageEcriture.mjs";
 import { lireToutParTranches } from "./lectureParTranches";
+import { QCD_COULEURS, qcdStatutLabel } from "./qcdAffichage.js";
+// Colonnes des contrôles / réserves du sommet Qualité : une seule définition,
+// partagée avec la page Opération (mêmes entrées → même voyant).
+import { COLONNES_CONTROLES_QCD, COLONNES_RESERVES_QCD } from "./qcdDonnees.js";
 import { lignesDeCout } from "./lignesCoutChantier";
 import AcompteProgbat from "./AcompteProgbat.jsx";
 import { decisionStatutDevis } from "./progbatAutomatisation.js";
@@ -153,24 +157,8 @@ function ProgressBar({ value, color, height = 6 }) {
 // uniquement : tous les calculs viennent de src/Renovation/qcd.js (module pur).
 // Clic sur un sommet (badge ou triangle) → panneau de détail : valeur, calcul
 // en clair (QCD_METHODE) et explication renvoyée par le module.
-const QCD_COULEURS = {
-  vert:   { color: "#22c55e", bg: "rgba(34,197,94,0.12)"   },
-  orange: { color: "#f5a623", bg: "rgba(245,166,35,0.12)"  },
-  rouge:  { color: "#e15a5a", bg: "rgba(225,90,90,0.12)"   },
-  gris:   { color: "#94a3b8", bg: "rgba(148,163,184,0.10)" },
-};
-
-// Libellé du statut, contextualisé par axe pour les cas gris (le gris du Délai
-// en démarrage n'est pas le gris de la Qualité non contrôlée).
-const qcdStatutLabel = (axeId, s) => {
-  if (s.statut === "vert")   return "OK";
-  if (s.statut === "orange") return "À surveiller";
-  if (s.statut === "rouge")  return "Alerte";
-  if (axeId === "qualite")   return "Non évalué";
-  if (axeId === "delai")     return s.demarrage ? "Trop tôt pour juger" : "Non calculable";
-  return "Non évaluable";
-};
-
+// Couleurs et libellés des statuts : qcdAffichage.js, partagé avec les voyants
+// QCD de la page Opération (même langage visuel).
 function BandeauQCD({ qcd, overrides, sansPhasage, peutForcer, onForcer, onRetourAuto, T }) {
   const [detail, setDetail] = useState(null); // "qualite" | "cout" | "delai" | null
   const [formOpen, setFormOpen] = useState(false);       // formulaire de correction manuelle
@@ -2212,10 +2200,10 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
     (async () => {
       const [rc, rr, rf, rs] = await Promise.all([
         supabase.from("controles_groupe")
-          .select("id, groupe_id, date_controle, nb_taches, nb_conformes")
+          .select(COLONNES_CONTROLES_QCD)
           .eq("chantier_id", cvChantierId),
         supabase.from("reserves")
-          .select("id, groupe_id, controle_id, statut, created_at, levee_le")
+          .select(COLONNES_RESERVES_QCD)
           .eq("chantier_id", cvChantierId),
         // source='manuel' : l'échéancier et etatFacturation() raisonnent en HT,
         // et une facture ProGBat a un montant_ht volontairement NULL (elle est
