@@ -91,7 +91,11 @@ test("7. menu horizontal à la place des pastilles, onglets attendus, Tableau de
   }
   assert.match(page, /\.\.\.\(peutPlanifier \? \[\{ id: "planifier", label: "Planifier"/, "Planifier seulement si peutPlanifier");
   assert.ok(!/\["synthese", "Synthèse"/.test(page), "anciennes pastilles retirées");
-  assert.ok(!/id: "facturation"|id: "photo"/.test(pageCode), "pas d'onglet vide Facturation / Photo dans cette tâche");
+  // Tâche 5 : Facturation et Photo existent, chacun avec son contenu (détail :
+  // verif-facturation-operation), et pour les seuls profils qui ouvrent les fiches.
+  assert.match(pageCode, /\.\.\.\(onOpenChantier \? \[\{ id: "facturation"/, "Facturation seulement avec accès aux fiches");
+  assert.match(pageCode, /\.\.\.\(onOpenChantier \? \[\{ id: "photo"/, "Photo seulement avec accès aux fiches");
+  assert.ok(pageCode.includes("<FacturationOperation ") && pageCode.includes("<PhotosOperation "), "aucun onglet vide");
 });
 
 test("8. contenus des onglets : Tableau de bord = cycle de vie, Client = OperationCommercial, Financier = ancien Synthèse", () => {

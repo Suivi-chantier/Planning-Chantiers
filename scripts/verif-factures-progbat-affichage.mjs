@@ -735,7 +735,10 @@ test("34. écran : l'import manuel disparaît sur une échéance couverte par Pr
   assert.ok(!ECRAN.includes("import manuel inutile"), "le texte « import manuel inutile » a disparu");
   assert.match(ECRAN, /Facture émise dans ProGBat\./);
   // Le bandeau bascule sur l'équivalent HT, et le dit.
-  assert.match(ECRAN, /const bandeau = croisement\.actif \?/);
+  // (Logique déplacée le 05/12/2026 dans facturationOperation.mjs, partagée
+  // avec l'onglet Facturation de la page Opération.)
+  assert.match(ECRAN, /const bandeau = bandeauFacturation\(\{ croisement, totaux \}\)/);
+  assert.match(lire("src/Renovation/facturationOperation.mjs"), /return croisement\?\.actif \? \{/);
   assert.match(ECRAN, /Équivalent HT <strong>selon l'échéancier<\/strong>/);
   // Aucun HT reconstitué depuis un TTC, nulle part.
   for (const source of [ECRAN, lire("src/Renovation/facturesProgbatAffichage.mjs")]) {

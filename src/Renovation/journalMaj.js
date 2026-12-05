@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-05",
+    type: "nouveaute",
+    titre: "Page Opération : onglets Facturation et Photo",
+    pages: [{ id: "operations", label: "Opérations" }],
+    quoi: "Deux nouveaux onglets sur la page d'une opération, juste après le Tableau de bord et le Financier. Facturation : où en est la facturation client de chaque logement, sans ouvrir les fiches une par une — marché HT, facturé, encaissé, reste à facturer, pourcentage facturé et prochaine échéance à émettre. Ce sont exactement les chiffres du bloc « Facturation client » de chaque fiche chantier ; le total de l'opération est la somme des logements, et il n'est affiché que si chaque logement a sa valeur (sinon « Total incomplet » et les logements concernés sont nommés). Photo : toutes les photos des logements réunies — photo du bâtiment, photos des équipes, preuves en image du cycle de vie — rangées par logement puis par jour.",
+    comment: "Opérations → ouvrir une opération → onglet Facturation ou Photo. Tout est en lecture seule : l'import des factures et l'échéancier se gèrent sur la fiche chantier (lien « Gérer sur la fiche »). Un logement à l'étude ou perdu est listé à part, sans facturation. Une facture ProGBat pas encore rattachée à une échéance est signalée sous le nom du logement. Dans Photo, un clic agrandit la photo (flèches pour passer à la suivante) ; les photos s'affichent par paquets, « Afficher plus de photos » charge la suite. Ces deux onglets sont visibles pour les personnes qui ont déjà accès aux fiches chantier.",
+  },
+  {
+    date: "2026-12-05",
     type: "amelioration",
     titre: "Page Opération : onglet Financier — 4 cartes, détail par famille, avertissements du diagramme clarifiés",
     pages: [{ id: "operations", label: "Opérations" }],
