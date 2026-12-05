@@ -1,4 +1,4 @@
-name: Verify Import groupé de factures (liste « À attribuer »)
+name: Verify Import groupé de factures (liste « À attribuer », attribution)
 
 on:
   push:
@@ -16,6 +16,9 @@ on:
       - 'src/access.js'
       - 'supabase/migrations/*_factures_a_attribuer.sql'
       - 'sql/202612_factures_a_attribuer_rollback.sql'
+      - 'supabase/migrations/*_factures_a_attribuer_attribution.sql'
+      - 'sql/202612_factures_a_attribuer_attribution_rollback.sql'
+      - 'src/Renovation/facturesFraisGenerauxDonnees.js'
       - 'scripts/verif-import-factures-groupe.mjs'
       - '.github/workflows/verify-import-factures-groupe.yml'
 
