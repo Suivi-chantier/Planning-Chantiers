@@ -114,7 +114,7 @@ sur de vraies opérations (dont Fourmond) : l'écart attendu est nul.
 
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
-| 1 | Opération : composant « menu horizontal » réutilisable, en-tête compact, menu Exporter, onglet « Client et chargé d'affaires » (exceptions seules) | à faire | Auto | Contrôles verts ; capture Fourmond : menu visible sans défiler ; réglage client / CA toujours possible | |
+| 1 | Opération : composant « menu horizontal » réutilisable, en-tête compact, menu Exporter, onglet « Client et chargé d'affaires » (exceptions seules) | en cours | Auto | Contrôles verts ; capture Fourmond : menu visible sans défiler ; réglage client / CA toujours possible | |
 | 2 | Opération : onglet Tableau de bord, partie Cycle de vie + QCD (liste unique des logements, voyant global = le pire) | à faire | Auto | Contrôles verts ; script `verif-*` du voyant global (rouge l'emporte, À l'étude / Perdu exclus, gris jamais lu comme vert) | |
 | 3 | Opération : Tableau de bord, partie Photo et avancement + Localisation et notes + check-list (to-do des chantiers de l'opération) | à faire | Auto | Contrôles verts ; to-do d'un chantier Fourmond visible sur l'opération | |
 | 4 | Opération : onglet Financier — 4 cartes, détail au clic, tableau par logement, avertissements du diagramme réécrits | à faire | Auto + tableau avant / après | Montants identiques avant / après sur les vraies opérations (écart 0) | |
@@ -147,7 +147,14 @@ l'affichage sur téléphone de ce qu'elle touche.
 - **05/12/2026** — Ordre des tâches : la page Opération d'abord (c'est elle
   que François a montrée), la fiche chantier ensuite en réutilisant le même
   menu, le Phasage en dernier.
+- **05/12/2026** — François relit le fichier et répond « lance le projet » :
+  sections de François validées telles quelles, projet lancé en mode projet.
+- **05/12/2026** — Toutes les tâches passent par la même branche de travail
+  (`claude/laughing-dijkstra-5npowt`), seule branche autorisée pour cette
+  session ; elle est remise à jour depuis `main` par fusion (la réécriture
+  d'historique est refusée par la configuration). Le fichier projet est
+  fusionné avec la tâche 1.
 
 ## Comptes rendus
 
-_Aucun pour l'instant : projet préparé, pas encore lancé._
+_Aucun pour l'instant : tâche 1 en cours._
