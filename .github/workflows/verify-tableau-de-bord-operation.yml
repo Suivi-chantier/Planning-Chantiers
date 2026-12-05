@@ -1,0 +1,24 @@
+name: Verify Tableau de bord de l'opération (photo, avancement, localisation, notes, to-do)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'scripts/verif-tableau-de-bord-operation.mjs'
+      - '.github/workflows/verify-tableau-de-bord-operation.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Photo du bâtiment, notes et to-do des logements, mêmes écritures que Notes & To-do, mêmes valeurs d'avancement
+        run: node scripts/verif-tableau-de-bord-operation.mjs

@@ -8,6 +8,7 @@ import {
   getAssignes, estAssigne, ECHEANCE_TYPES, echeanceLabel, computeEcheanceDate,
   envoyerEmailAssignation, envoyerEmailAssignationCopie, envoyerEmailsTerminee, envoyerEmailsMaj,
 } from "../todoUtils";
+import { nouvelleTodo, patchCoche } from "./tableauDeBordOperation.js";
 import {
   ClipboardList, ListTodo, User, Trash2, Pencil, X, Plus, Check,
   Calendar, AlarmClock, FileText, CircleCheck, ListChecks,
@@ -769,26 +770,15 @@ function PageNotesEtTodo({ T, profil, chantiers = [], branch = "renovation" }) {
     const ch = chantiers.find(c => c.id === newChantier);
     const date_limite = newEchType === "date" ? (newEchDate || null) : computeEcheanceDate(newEchType);
     const echeance_type = date_limite ? (newEchType || null) : null;
-    const premier = newAssignes[0] || null;
-    const todo = {
+    // Forme de la to-do : module partagé avec la page Opération (tâche 3 du
+    // projet refonte-page-operation-fiche-chantier), champs inchangés.
+    const todo = nouvelleTodo({
       id: Math.random().toString(36).slice(2),
-      texte: newTodo.trim(),
-      priorite: newPrio,
-      fait: false,
-      created_at: new Date().toISOString(),
-      created_by_email: monEmail,
-      created_by_nom:   monNom,
-      assignes: newAssignes.length > 0 ? newAssignes : null,
-      // Champs historiques (1er assigné) : compat BulleTodo / clients PWA pas rechargés.
-      assigne_email: premier ? premier.email : null,
-      assigne_nom:   premier ? premier.nom   : null,
-      date_limite,
-      echeance_type,
-      note: newNote.trim() || null,
-      chantier_id:   ch ? ch.id : null,
-      chantier_nom:  ch ? ch.nom : null,
-      chantier_couleur: ch ? ch.couleur : null,
-    };
+      maintenant: new Date().toISOString(),
+      texte: newTodo, priorite: newPrio, assignes: newAssignes,
+      date_limite, echeance_type, note: newNote, chantier: ch || null,
+      auteurEmail: monEmail, auteurNom: monNom,
+    });
     const updated = [todo, ...todos];
     setTodos(updated);
     saveTodos(updated);
@@ -810,9 +800,7 @@ function PageNotesEtTodo({ T, profil, chantiers = [], branch = "renovation" }) {
     const cible = todos.find(t => t.id === id);
     if (!cible) return;
     const devientFait = !cible.fait;
-    const patch = devientFait
-      ? { fait: true, fait_le: new Date().toISOString(), fait_par_email: monEmail, fait_par_nom: monNom }
-      : { fait: false, fait_le: null, fait_par_email: null, fait_par_nom: null };
+    const patch = patchCoche(devientFait, { email: monEmail, nom: monNom, maintenant: new Date().toISOString() });
     const updated = todos.map(t => t.id === id ? { ...t, ...patch } : t);
     setTodos(updated);
     saveTodos(updated);
