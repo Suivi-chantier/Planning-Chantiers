@@ -61,6 +61,8 @@ jobs:
         run: node scripts/verif-validation-journee.mjs
       - name: Planning semaine - Nouvelle presentation, memes chiffres (donnees fictives)
         run: node scripts/verif-planning-accueil.mjs
+      - name: Validation fin de journee - Nouvelle presentation, memes chiffres (donnees fictives)
+        run: node scripts/verif-validation-accueil.mjs
       - name: Validation - Argent produit dans la journee (releve du soir, inconnu jamais 0, donnees fictives)
         run: node scripts/verif-production-journee.mjs
       - name: CR-6B - Ecart avancement incoherent (3 cas, seuils Admin) et avancement retenu garde au rechargement (donnees fictives)
