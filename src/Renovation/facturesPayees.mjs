@@ -31,8 +31,11 @@
 //   indisponible             : (tâche 11b) aucun lien et date de début du suivi
 //                              (ou date de la pièce) illisible — dit tel quel.
 // Une pièce ancienne qui a un lien garde le statut calculé normal.
-// L'encours fournisseurs ne dépend que des liens : avant_suivi / indisponible
-// n'y changent rien (les factures restent dues comme avant).
+// Le calcul de l'encours fournisseurs ne dépend que des liens : avant_suivi /
+// indisponible n'y changent aucun montant. Depuis le 05/12/2026 (décision de
+// François), l'encours AFFICHÉ écarte à part les « à payer » d'échéance
+// entièrement antérieure au suivi bancaire et sans lien : règle dans
+// encoursFournisseursPageV1.mjs (estAnterieurAuSuivi), pas ici.
 //
 // Encours fournisseurs (montants HT) : une facture de chantier payée en
 // entier sort du « à payer » ; partiellement payée, elle y reste pour la part

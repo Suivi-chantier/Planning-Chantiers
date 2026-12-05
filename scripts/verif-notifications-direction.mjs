@@ -314,6 +314,31 @@ test("3 bis. règles de la page appliquées par le mail : échéance saisie sur 
   assert.ok(appels[0][1].html.includes(`octobre 2026 — <span style="color:#e6ae00">${P.eur(ref.moisList.find((g) => g.mois === "2026-10").aPayer)} € à payer`));
 });
 
+test("3 quater. échéances antérieures au suivi bancaire (décision du 05/12/2026) : hors du détail, même phrase que la page, chiffre annoncé inchangé", async () => {
+  // Exemple issu des tests, données fictives : suivi bancaire fictif à partir du 01/11/2026.
+  const config = { banque_debut_suivi_justificatifs: "2026-11-01" };
+  const appels = [];
+  const r = await avecFetch(async (url, o) => { appels.push([String(url), corpsDe(o)]); return reponse({ ok: true, resume: {} }); },
+    () => runEncoursFournisseurs(reqMail(), fauxSupabase(tablesEncours(), { config }), T_VENDREDI));
+  const ref = referencePage(tablesEncours(), "2026-11");
+  assert.equal(r.a_payer_mois_courant, ref.ceMois.aPayer, "chiffre annoncé inchangé");
+  const suivi = P.suiviBancaireEncours("2026-11-01");
+  const rep = P.repartirEncoursSuivi(ref.moisList, suivi);
+  assert.ok(rep.anterieur > 0, "jeu de test : des échéances antérieures");
+  const html = appels[0][1].html;
+  for (const g of ref.moisList.filter((x) => rep.parMois.get(x.mois).entierementAnterieur)) {
+    assert.ok(!html.includes(`${P.moisLabel(g.mois)} — `), `mois antérieur ${g.mois} : hors du détail`);
+  }
+  for (const g of P.moisAffichesEncours(ref.moisList, rep).slice(0, M.NB_MOIS_MAIL)) {
+    assert.ok(html.includes(`${P.moisLabel(g.mois)} — <span style="color:#e6ae00">${P.eur(rep.parMois.get(g.mois).aPayerCompte)} € à payer`), `mois ${g.mois} détaillé`);
+  }
+  assert.ok(html.includes("data-encours-anterieurs"));
+  assert.ok(html.includes(rep.explication.replace(/'/g, "&#39;")), "même explication que la page");
+  const sim = await avecFetch(async () => reponse({}), () => runEncoursFournisseurs(reqMail({ simulation: "1" }), fauxSupabase(tablesEncours(), { config }), T_VENDREDI));
+  assert.equal(sim.anterieurs_suivi_bancaire.montant, rep.anterieur);
+  assert.equal(sim.note_suivi, null);
+});
+
 test("3 ter. mois en cours = date de Paris, pas l'horloge UTC du serveur ; lecture en échec = ni mail ni push", async () => {
   // Lundi 30/11/2026 23h30 UTC = mardi 01/12/2026 0h30 à Paris : décembre.
   const tParis = { dateFr: "01/12/2026", dateIso: "2026-12-01", hour: 0 };

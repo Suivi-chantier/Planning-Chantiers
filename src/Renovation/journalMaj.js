@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-05",
     type: "amelioration",
+    titre: "Encours fournisseurs : les restes à payer antérieurs au suivi bancaire ne sont plus comptés",
+    pages: [{ id: "encours-fournisseurs", label: "Encours fournisseurs" }],
+    quoi: "Le suivi des paiements par la banque a commencé le 01/12/2026. Les restes à payer dont l'échéance tombait avant cette date ne pourront jamais être vérifiés par la banque, et beaucoup ont sans doute déjà été payés : ils ne sont plus comptés dans l'encours fournisseurs. L'encours total ne montre plus que ce qui est réellement à suivre. Rien n'est caché : le montant écarté reste affiché à part, et il est consultable en un clic.",
+    comment: "Dans le bandeau, la case « Échéance passée » est remplacée par une case grise « Avant le 01/12/2026 — paiement non vérifié », avec son montant et la mention « non compté dans l'encours ». Touchez-la pour afficher ces montants dans la liste (en gris, marqués « antérieur au suivi bancaire — non vérifié ») ; touchez-la à nouveau pour les masquer. Sous l'encours total, une phrase rappelle ce qui est écarté (« hors … € d'échéances antérieures au suivi bancaire du 01/12/2026, non vérifiables »). La vue « Par échéance de paiement », le PDF et le mail du vendredi suivent la même règle et portent la même phrase. Un document sans date d'échéance reste compté dans « Sans date », et une facture déjà liée à un paiement bancaire reste comptée normalement. La case « Échéance passée » revient d'elle-même s'il y a un retard depuis le 01/12/2026.",
+  },
+  {
+    date: "2026-12-05",
+    type: "amelioration",
     titre: "Encours fournisseurs : nouvelle présentation",
     pages: [{ id: "encours-fournisseurs", label: "Encours fournisseurs" }],
     quoi: "La page « Encours fournisseurs » prend la même présentation que la Banque et Rapprochement factures : un bandeau avec l'encours total à payer, et à côté ce qui est à payer ce mois-ci (le même chiffre que le mail du vendredi), ce dont l'échéance est passée, ce qui vient les mois suivants, le nombre de fournisseurs à payer et le payé comptant du mois. Une nouvelle vue « Par fournisseur » montre chaque fournisseur sur une ligne. Rien ne change dans les montants, le calcul, le PDF ni le mail du vendredi.",
