@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-05",
+    type: "amelioration",
+    titre: "Encours fournisseurs : nouvelle présentation",
+    pages: [{ id: "encours-fournisseurs", label: "Encours fournisseurs" }],
+    quoi: "La page « Encours fournisseurs » prend la même présentation que la Banque et Rapprochement factures : un bandeau avec l'encours total à payer, et à côté ce qui est à payer ce mois-ci (le même chiffre que le mail du vendredi), ce dont l'échéance est passée, ce qui vient les mois suivants, le nombre de fournisseurs à payer et le payé comptant du mois. Une nouvelle vue « Par fournisseur » montre chaque fournisseur sur une ligne. Rien ne change dans les montants, le calcul, le PDF ni le mail du vendredi.",
+    comment: "Touchez une case du bandeau pour voir les fournisseurs concernés (par exemple « Échéance passée »). En haut de la liste, trois pastilles : « Par fournisseur » (nouveau), « Par échéance de paiement » et « Par mois d'achat » (les deux vues d'avant). Dans « Par fournisseur », cherchez un fournisseur, filtrez (À payer, Échéance passée, À payer ce mois, À venir, Tous) et triez par montant, par échéance la plus ancienne ou par nom ; touchez un fournisseur pour voir ses factures, BL et tickets, mois d'échéance par mois, avec leur état (à payer, payé comptant, payé par la banque…). Sur téléphone, les fournisseurs s'affichent en cartes compactes. Le bouton « Exporter en PDF » exporte ce qui est affiché. Si l'encours ne peut pas être lu, la page le dit et propose « Réessayer » au lieu d'afficher 0 €.",
+  },
+  {
+    date: "2026-12-05",
     type: "nouveaute",
     titre: "Planning semaine : l'argent prévu et l'argent produit, par jour et pour la semaine",
     pages: [{ id: "planning", label: "Planning semaine" }],
