@@ -15,7 +15,7 @@ import ConfirmationLignesBl from "./ConfirmationLignesBl.jsx";
 import { ListeFacturesFraisGeneraux, RevueFactureFraisGeneraux } from "./OngletFacturesFraisGeneraux.jsx";
 import OngletTicketsCaisse from "./OngletTicketsCaisse.jsx";
 import { useFacturesAAttribuer, ListeAAttribuer } from "./ImportFacturesGroupe.jsx";
-import { lectureStockee, texteLigneIllisible } from "./importFacturesGroupe.js";
+import { lectureStockee, texteLigneIllisible, propositionImportGroupe, texteProposition } from "./importFacturesGroupe.js";
 import { usePaiementsBanque, MentionPaiement } from "./PaiementsBanque.jsx";
 import { categorieProposee, valeursFactureFgDepuisLecture, NATURE_CHANTIER, NATURE_FRAIS_GENERAUX } from "./facturesFraisGeneraux.js";
 import { lireFacturesFraisGeneraux, enregistrerFactureFraisGeneraux } from "./facturesFraisGenerauxDonnees";
@@ -583,6 +583,23 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
   // mêmes contrôles, même enregistrement qu'une facture déposée seule ; seule
   // différence, la ligne est marquée attribuée après l'enregistrement réussi.
   const [attribution, setAttribution] = useState(null);
+  // Plusieurs PDF déposés dans l'écran d'UNE facture (admin) : l'import groupé
+  // est proposé avant toute analyse. `nbPdfUneFacture` = nombre de PDF pour
+  // lequel l'utilisateur a répondu « c'est une seule facture » (0 = pas de réponse).
+  const [nbPdfUneFacture, setNbPdfUneFacture] = useState(0);
+  const propImportGroupe = propositionImportGroupe({
+    fichiers: photos.map(p => p.file), estAdmin: estAdmin && !attribution, nbPdfRefuse: nbPdfUneFacture,
+  });
+  // « Importer ces N factures séparément » : retour à l'onglet « À attribuer »
+  // et import groupé lancé tout de suite avec ces PDF (pas de resélection).
+  const importerSeparement = () => {
+    if (!aAttribuer.disponible || aAttribuer.imp.enCours) return;
+    const pdf = propImportGroupe.pdf;
+    setPhotos([]); setNbPdfUneFacture(0);
+    setOngletAccueil(ONGLET_A_ATTRIBUER);
+    setStep("home");
+    aAttribuer.importer(pdf);
+  };
   // Catégorie pré-proposée : celle de la dernière facture de frais généraux du fournisseur.
   const proposerCategorieFg = (fournisseurId, valeurs, dejaChoisie = fgCategorieChoisie) => {
     const prop = categorieProposee({ fournisseurId, factures: facturesFg });
@@ -771,7 +788,7 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
 
   const nouvelleFacture = (n = NATURE_CHANTIER) => {
     setNature(n === NATURE_FRAIS_GENERAUX ? NATURE_FRAIS_GENERAUX : NATURE_CHANTIER);
-    setAttribution(null);
+    setAttribution(null); setNbPdfUneFacture(0);
     setFgValeurs(FG_VIDE); setFgCategorieChoisie(false);
     setFact({ numero: "", date_facture: "", periode: "", montant_ht: "" });
     setFournId(""); setFournLecture({ nom: "", tva: "", par: null }); setCreationFourn({ enCours: false, erreur: "" }); setRelecture({ enCours: false, faitePour: "" });
@@ -818,6 +835,8 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
 
   const lancerAnalyse = async () => {
     if (!photos.length) return;
+    // Plusieurs PDF (admin) : pas d'analyse comme une seule facture sans réponse à l'encadré.
+    if (propImportGroupe.proposer) return;
     setIaErr(""); setSaveErr(""); setArchivageErr(""); setArchives([]); setFichiers([]);
     setFact({ numero: "", date_facture: "", periode: "", montant_ht: "" });
     setFournId(""); setFournLecture({ nom: "", tva: "", par: null }); setCreationFourn({ enCours: false, erreur: "" }); setRelecture({ enCours: false, faitePour: "" });
@@ -1707,7 +1726,30 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
           <Icon as={ImageIcon} size={18} /> Galerie / PDF
         </button>
 
-        <button onClick={lancerAnalyse} disabled={!photos.length} style={btnPrimary(!photos.length)}>
+        {propImportGroupe.proposer && (
+          <div role="alert" data-rappro-proposition-import-groupe style={{ ...card, boxShadow: "none", borderColor: SEMANTIC.warning.border, borderLeft: `3px solid ${SEMANTIC.warning.color}`, background: SEMANTIC.warning.bg }}>
+            <div style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
+              <Icon as={AlertTriangle} size={18} color={SEMANTIC.warning.color} style={{ flexShrink: 0, marginTop: 2 }} />
+              <div style={{ flex: 1, fontSize: FONT.sm.size, color: T.text, fontWeight: 700 }}>{texteProposition(propImportGroupe.nbPdf)}</div>
+            </div>
+            <button data-rappro-importer-separement onClick={importerSeparement} disabled={!aAttribuer.disponible || aAttribuer.imp.enCours}
+              style={{ ...btnPrimary(!aAttribuer.disponible || aAttribuer.imp.enCours), marginTop: SPACING.sm }}>
+              <Icon as={Inbox} size={19} strokeWidth={2.2} /> Importer ces {propImportGroupe.nbPdf} factures séparément
+            </button>
+            {!aAttribuer.disponible && (
+              <div style={{ fontSize: FONT.xs.size, color: T.textSub, marginTop: 4 }}>
+                {aAttribuer.absente ? "Import groupé indisponible : la base n'est pas encore à jour." : aAttribuer.chargement ? "Import groupé en préparation, patientez un instant…" : "Import groupé indisponible pour le moment (la liste « À attribuer » n'a pas pu être lue)."}
+              </div>
+            )}
+            {aAttribuer.imp.enCours && <div style={{ fontSize: FONT.xs.size, color: T.textSub, marginTop: 4 }}>Un import groupé est déjà en cours : attendez qu'il se termine.</div>}
+            <button data-rappro-une-seule-facture onClick={() => setNbPdfUneFacture(propImportGroupe.nbPdf)}
+              style={{ background: "transparent", border: "none", padding: "8px 0 0", color: T.textSub, textDecoration: "underline", fontFamily: "inherit", fontSize: FONT.sm.size, cursor: "pointer" }}>
+              Non, c'est une seule facture en plusieurs PDF
+            </button>
+          </div>
+        )}
+
+        <button onClick={lancerAnalyse} disabled={!photos.length || propImportGroupe.proposer} style={btnPrimary(!photos.length || propImportGroupe.proposer)}>
           <Icon as={Search} size={20} strokeWidth={2.2} />
           {photos.length ? `Analyser (${photos.length} page${photos.length > 1 ? "s" : ""})` : "Analyser"}
         </button>

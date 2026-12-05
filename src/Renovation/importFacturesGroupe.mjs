@@ -330,3 +330,27 @@ export function texteConfirmationSuppression(ligne = {}) {
   const nom = String(ligne?.nom_fichier || "").trim() || "cette facture";
   return `Retirer « ${nom} » de la liste « À attribuer » ?\n\nÀ utiliser pour un doublon ou un fichier déposé par erreur. Aucune facture n'est enregistrée ; le PDF archivé reste conservé. Le même PDF pourra être réimporté plus tard.`;
 }
+
+/**
+ * Écran de saisie d'UNE facture : plusieurs PDF déposés ressemblent à
+ * plusieurs factures (un PDF = une facture), pas aux pages d'une seule.
+ * Avant toute analyse, l'écran propose alors l'import groupé.
+ *  - compte TOUS les fichiers de la saisie (déjà ajoutés + nouveaux) ;
+ *  - les photos ne comptent pas (plusieurs pages d'une facture papier) ;
+ *  - administrateurs seulement (comme l'import groupé) ;
+ *  - `nbPdfRefuse` : nombre de PDF pour lequel l'utilisateur a répondu
+ *    « c'est une seule facture » ; la question revient s'il en ajoute d'autres.
+ * @param {{ fichiers?: any[], estAdmin?: boolean, nbPdfRefuse?: number }} p
+ * @returns {{ proposer: boolean, nbPdf: number, pdf: any[] }}
+ */
+export function propositionImportGroupe({ fichiers = [], estAdmin = false, nbPdfRefuse = 0 } = {}) {
+  const pdf = Array.from(fichiers || []).filter(estPdf);
+  const nbPdf = pdf.length;
+  const proposer = !!estAdmin && nbPdf > 1 && nbPdf > (Number(nbPdfRefuse) || 0);
+  return { proposer, nbPdf, pdf };
+}
+
+/** Texte de l'encadré qui propose l'import groupé depuis l'écran d'une facture. */
+export function texteProposition(nbPdf) {
+  return `Vous avez déposé ${nbPdf} PDF. Un PDF = une facture : pour les importer chacune séparément, utilisez l'import groupé.`;
+}

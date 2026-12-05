@@ -12,6 +12,8 @@
 //     seconde lecture, même enregistrement, même refus de doublon), ligne
 //     marquée attribuée (empreinte gardée), échec du marquage dit clairement,
 //     migration additive (deux colonnes), code utilisable avant la migration.
+//   - écran d'une facture : plus d'un PDF (admin) → import groupé proposé avant
+//     toute analyse ; photos et autres rôles : comportement inchangé.
 // Aucun réseau, aucune base : exemples issus des tests, données fictives.
 //   node scripts/verif-import-factures-groupe.mjs
 import assert from "node:assert/strict";
@@ -340,6 +342,33 @@ test("22. liste : Chantier / Frais généraux / Supprimer (avec confirmation), �
   assert.match(comp, /if \(prep\.erreur\) \{ setOuverture/, "PDF non téléchargé : dit sur la ligne");
   const d = sansCommentaires(lire("src/Renovation/importFacturesGroupeDonnees.js"));
   assert.match(d, /storage\.from\("factures-privees"\)\.download\(chemin\)/, "PDF retéléchargé pour les actions qui relisent la facture");
+});
+
+test("23. écran d'une facture : plus d'un PDF → import groupé proposé (admin), photos inchangées", () => {
+  const pdf = (n) => ({ name: `facture-${n}.pdf`, type: "application/pdf" });
+  const photo = (n) => ({ name: `page-${n}.jpg`, type: "image/jpeg" });
+  const soixanteDix = Array.from({ length: 70 }, (_, i) => pdf(i));
+  const r = G.propositionImportGroupe({ fichiers: soixanteDix, estAdmin: true });
+  assert.equal(r.proposer, true); assert.equal(r.nbPdf, 70); assert.equal(r.pdf.length, 70);
+  assert.equal(G.texteProposition(70), "Vous avez déposé 70 PDF. Un PDF = une facture : pour les importer chacune séparément, utilisez l'import groupé.");
+  assert.equal(G.propositionImportGroupe({ fichiers: [pdf(1)], estAdmin: true }).proposer, false, "un seul PDF : rien");
+  assert.equal(G.propositionImportGroupe({ fichiers: [photo(1), photo(2), photo(3)], estAdmin: true }).proposer, false, "photos : rien");
+  assert.equal(G.propositionImportGroupe({ fichiers: [pdf(1), photo(2), photo(3)], estAdmin: true }).proposer, false, "un PDF + photos : rien");
+  assert.equal(G.propositionImportGroupe({ fichiers: soixanteDix, estAdmin: false }).proposer, false, "autres rôles : comportement actuel");
+  assert.equal(G.propositionImportGroupe({ fichiers: [pdf(1), pdf(2)], estAdmin: true, nbPdfRefuse: 2 }).proposer, false, "« une seule facture » : plus de question");
+  assert.equal(G.propositionImportGroupe({ fichiers: [pdf(1), pdf(2), pdf(3)], estAdmin: true, nbPdfRefuse: 2 }).proposer, true, "PDF ajoutés ensuite : la question revient");
+  assert.equal(G.propositionImportGroupe({ fichiers: [{ name: "FACTURE.PDF", type: "" }, pdf(2)], estAdmin: true }).proposer, true, "PDF reconnu à l'extension");
+});
+
+test("24. écran d'une facture : encadré, analyse bloquée, import groupé démarré avec les fichiers", () => {
+  const page = sansCommentaires(lire("src/Renovation/RapprochementFactures.jsx"));
+  assert.match(page, /propositionImportGroupe\(\{\s*fichiers: photos\.map\(p => p\.file\), estAdmin: estAdmin && !attribution, nbPdfRefuse: nbPdfUneFacture,/);
+  assert.match(page, /if \(propImportGroupe\.proposer\) return;/, "pas d'analyse comme une seule facture sans réponse");
+  assert.match(page, /disabled=\{!photos\.length \|\| propImportGroupe\.proposer\}/);
+  assert.match(page, /aAttribuer\.importer\(pdf\);/, "import groupé lancé avec les PDF déjà choisis");
+  assert.match(page, /Importer ces \{propImportGroupe\.nbPdf\} factures séparément/);
+  assert.match(page, /Non, c'est une seule facture en plusieurs PDF/);
+  assert.match(page, /onClick=\{\(\) => setNbPdfUneFacture\(propImportGroupe\.nbPdf\)\}/);
 });
 
 let echecs = 0;
