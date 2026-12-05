@@ -60,6 +60,10 @@ import SyntheseCycleVieOperation from "./SyntheseCycleVieOperation.jsx";
 import { BandeauQCDOperation } from "./QCDOperation.jsx";
 import { qcdLogement, agregerQCDOperation } from "./qcdOperation.js";
 import { chargerQualiteQCD } from "./qcdDonnees.js";
+// Tâche 3 : photo et avancement, localisation, notes et to-do des logements.
+import { trouverPhasage } from "./factureAEmettre";
+import { choisirPhotoOperation } from "./tableauDeBordOperation.js";
+import LocalisationNotesOperation from "./LocalisationNotesOperation.jsx";
 import { estChantierArchive } from "./chantierActif.js";
 // Fiche de préparation sécurité (projet fiche-securite-chantier, tâche 2) :
 // bloc Bâtiment de l'opération + pastille de la fiche de chaque chantier.
@@ -72,7 +76,7 @@ import {
   Building2, ArrowLeft, MapPin, HardHat, Wallet, Clock, Package, Receipt,
   TrendingUp, TrendingDown, Settings, ExternalLink, Banknote, FileDown,
   ChartBar, TrainFront, FileText, CalendarClock, ChevronDown, ChevronRight, X, Gauge, ShieldCheck,
-  LayoutDashboard, Users, Download,
+  LayoutDashboard, Users, Download, Camera,
 } from "lucide-react";
 
 // recharts reste dans son chunk dédié (même règle que la fiche Chantier).
@@ -209,7 +213,7 @@ function KpiOperationModal({ detail, pres, opNom, T, onClose }) {
   );
 }
 
-export default function PageOperations({ chantiers = [], T, branch = "renovation", onOpenChantier, onOuvrirAdmin, peutPlanifier = false, setChantiers = null, saveConfig = null, profil = null, operationDemandee = null, onOperationConsumed = null }) {
+export default function PageOperations({ chantiers = [], T, branch = "renovation", onOpenChantier, onOuvrirAdmin, peutPlanifier = false, peutVoirTodos = false, setChantiers = null, saveConfig = null, profil = null, operationDemandee = null, onOperationConsumed = null }) {
   const acc = getBranchAccent(branch);
   const [operations, setOperations] = useState(null); // null = chargement
   const [etat, setEtat] = useState({ charge: false, phasages: [], phasagesParChantier: {}, ptsByChantier: {}, clByChantier: {}, cfg: {}, refsParChantier: {}, erreurs: [] });
@@ -322,7 +326,7 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
       // `phasages` (filtré sur les phasages chiffrés) alimente les calculs ;
       // `parChantier` garde AUSSI les phasages vides, dont l'export Markdown a
       // besoin pour dire « ce chantier n'a pas de phasage exploitable ».
-      setEtat({ charge: true, phasages, phasagesParChantier: parChantier, nbPhasagesParChantier, ptsByChantier, clByChantier, cfg, refsParChantier: refsRes.parChantier || {}, erreurs,
+      setEtat({ charge: true, phasages, phasagesParChantier: parChantier, nbPhasagesParChantier, tousPhasages: phRes.data || [], ptsByChantier, clByChantier, cfg, refsParChantier: refsRes.parChantier || {}, erreurs,
         achatsParChantier: achatsTerminesParChantier(achatsRes.data) });
     })();
     return () => { actif = false; };
@@ -468,6 +472,19 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
     agregat.pris.forEach((p) => { if (infos[p.id]?.qcd) infos[p.id].qcd.statuts = p.statuts; });
     return { infos, agregat };
   }, [selection, finParChantier, etat, qualiteOp, qualiteChargee]);
+
+  // Tâche 3 : photo du bâtiment de chaque logement = celle de sa fiche
+  // chantier (phasages.photo_batiment, phasage retrouvé par trouverPhasage
+  // comme sur la fiche). Hook avant le `return` anticipé.
+  const photoOperation = useMemo(() => {
+    if (!selection || !etat.charge) return null;
+    const photoParChantier = {};
+    selection.chantiersOp.forEach((c) => {
+      const ph = trouverPhasage(etat.tousPhasages || [], c);
+      if (ph?.photo_batiment) photoParChantier[c.id] = ph.photo_batiment;
+    });
+    return choisirPhotoOperation({ chantiersOp: selection.chantiersOp, photoParChantier });
+  }, [selection, etat]);
 
   // Lot 5 : répartition par statut CALCULÉ (statutOperation), une opération
   // dans un seul onglet ; « Sans chantier » a son onglet, toujours affiché.
@@ -1071,6 +1088,88 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
             infosParChantier={tableauDeBord.infos}/>
           {chantiersOp.length > 0 && (
             <BandeauQCDOperation T={T} agregat={tableauDeBord.agregat} erreur={qualiteOp.erreur} onOpenChantier={onOpenChantier}/>
+          )}
+          {/* Tâche 3 (refonte) : photo du bâtiment et avancement, puis
+              localisation, notes des logements et check-list / to-do. */}
+          {chantiersOp.length > 0 && (() => {
+            const premier = chantiersOp[0];
+            const avancementCalculable = agg.nbAvecPhasage > 0 && agg.vendu > 0;
+            return (
+              <div className="pops-photo-av" style={{ display: "grid", gridTemplateColumns: "1fr 1.4fr", gap: 16, marginBottom: 16 }}>
+                <style>{"@media(max-width:768px) { .pops-photo-av { grid-template-columns: 1fr !important; } }"}</style>
+                <div style={{ background: T.surface, border: `1px solid ${border}`, borderRadius: 14, boxShadow: CARD_SHADOW, padding: "14px 16px" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: FONT.xs.size, fontWeight: 800, letterSpacing: .8, textTransform: "uppercase", color: textMuted, marginBottom: 8 }}>
+                    <Icon as={Camera} size={13}/> Photo du bâtiment
+                  </div>
+                  {!onOpenChantier ? (
+                    <div style={{ fontSize: FONT.sm.size, color: textMuted }}>La photo du bâtiment se trouve sur les fiches chantier, auxquelles votre profil n'a pas accès.</div>
+                  ) : !etat.charge ? (
+                    <div style={{ fontSize: FONT.sm.size, color: textMuted, fontStyle: "italic" }}>Chargement…</div>
+                  ) : photoOperation ? (
+                    <>
+                      <div style={{ height: 220, borderRadius: 12, overflow: "hidden", background: "rgba(128,128,128,0.08)" }}>
+                        <img src={photoOperation.url} alt={`Bâtiment — ${op.nom}`} loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}/>
+                      </div>
+                      {photoOperation.source === "logement" && (
+                        <button type="button" onClick={() => onOpenChantier(photoOperation.chantierId)}
+                          title="Ouvrir la fiche de ce logement (la photo s'y modifie)"
+                          style={{ marginTop: 6, background: "transparent", border: "none", padding: 0, color: textSub, cursor: "pointer", fontFamily: "inherit", fontSize: FONT.xs.size + 1, textDecoration: "underline" }}>
+                          Photo de {photoOperation.chantierNom}
+                        </button>
+                      )}
+                    </>
+                  ) : (
+                    <div style={{ height: 220, borderRadius: 12, border: `2px dashed ${border}`, background: "rgba(128,128,128,0.06)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8, color: textMuted, padding: 12, textAlign: "center" }}>
+                      <Icon as={Camera} size={32} strokeWidth={1.5} style={{ opacity: .5 }}/>
+                      <span style={{ fontSize: FONT.sm.size, fontWeight: 600 }}>Pas encore de photo du bâtiment</span>
+                      <button type="button" onClick={() => onOpenChantier(premier.id)}
+                        style={{ background: "transparent", border: "none", padding: 0, color: acc.accent, cursor: "pointer", fontFamily: "inherit", fontSize: FONT.xs.size + 1, fontWeight: 700, textDecoration: "underline" }}>
+                        Ajouter une photo depuis la fiche de {premier.nom}
+                      </button>
+                    </div>
+                  )}
+                </div>
+                <div style={{ background: T.surface, border: `1px solid ${border}`, borderRadius: 14, boxShadow: CARD_SHADOW, padding: "14px 16px", display: "flex", flexDirection: "column", gap: 12 }}>
+                  {/* Même valeur, même libellé que l'onglet Financier (agg.avancement). */}
+                  <div>
+                    <div style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: FONT.sm.size, color: textSub, marginBottom: 6 }}>
+                      <span style={{ fontWeight: 700 }}>Avancement de l'opération <span style={{ fontWeight: 500, color: textMuted }}>(pondéré par le vendu HT de chaque logement)</span></span>
+                      {etat.charge && avancementCalculable && <span style={{ fontWeight: 800, color: text }}>{agg.avancement}%</span>}
+                    </div>
+                    {!etat.charge ? (
+                      <div style={{ fontSize: FONT.sm.size, color: textMuted, fontStyle: "italic" }}>Chargement…</div>
+                    ) : avancementCalculable ? (
+                      <ProgressBar value={agg.avancement} color={op.couleur} height={8}/>
+                    ) : (
+                      <div style={{ fontSize: FONT.sm.size, color: "#f5a623", fontWeight: 600 }}>Avancement non calculable : aucun logement chiffré (phasage avec prix de vente).</div>
+                    )}
+                  </div>
+                  {etat.charge && (
+                    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                      <div style={{ fontSize: FONT.xs.size, fontWeight: 800, letterSpacing: .7, textTransform: "uppercase", color: textMuted }}>Par logement</div>
+                      {chantiersOp.map((c) => {
+                        const info = tableauDeBord.infos[c.id];
+                        return (
+                          <div key={c.id}>
+                            <div style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: FONT.xs.size + 1, color: textSub, marginBottom: 3 }}>
+                              <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 }}>{c.nom}</span>
+                              {info?.avancement != null
+                                ? <span style={{ fontWeight: 800, color: text }}>{info.avancement}%</span>
+                                : <span style={{ fontStyle: "italic", color: textMuted, whiteSpace: "nowrap" }}>{info?.avancementAbsent || "avancement inconnu"}</span>}
+                            </div>
+                            {info?.avancement != null && <ProgressBar value={info.avancement} color={c.couleur || op.couleur} height={5}/>}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
+          {chantiersOp.length > 0 && (
+            <LocalisationNotesOperation T={T} acc={acc} op={op} chantiersOp={chantiersOp}
+              onOpenChantier={onOpenChantier} peutVoirTodos={peutVoirTodos} profil={profil}/>
           )}
           {chantiersOp.length === 0 && aucunChantier}
         </>

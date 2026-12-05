@@ -19,6 +19,8 @@ import { supabase } from "../supabase";
 import { getBranchAccent, RADIUS } from "../constants";
 import { Icon } from "../ui";
 import { useDirtyGuard } from "../hooks";
+import { modifierTodos } from "./todosDonnees.js";
+import { patchCoche } from "./tableauDeBordOperation.js";
 import { getAssignes, estAssigne, echeanceLabel, envoyerEmailsTerminee, envoyerEmailsMaj } from "../todoUtils";
 import {
   ListTodo, X, Calendar, HardHat, ChevronDown, ChevronRight,
@@ -385,18 +387,13 @@ export default function BulleTodo({
   const patchTodos = async (mapper) => {
     const optimiste = todosRef.current.map(mapper);
     setTodos(optimiste);
-    try {
-      const { data } = await supabase
-        .from("planning_config").select("value").eq("key", KEY_TODOS).maybeSingle();
-      const base = Array.isArray(data?.value) ? data.value : todosRef.current;
-      const updated = base.map(mapper);
-      await supabase.from("planning_config").upsert(
-        { key: KEY_TODOS, value: updated, updated_at: new Date().toISOString() },
-        { onConflict: "key" });
-      setTodos(updated);
-    } catch (e) {
-      console.error("BulleTodo (sauvegarde) :", e);
+    // Écriture partagée (todosDonnees.js) : relit la base, applique, réécrit.
+    const r = await modifierTodos((base) => base.map(mapper), { repli: todosRef.current });
+    if (r.erreur) {
+      console.error("BulleTodo (sauvegarde) :", r.erreur);
       load(); // on remet l'affichage en phase avec la base
+    } else {
+      setTodos(r.todos);
     }
   };
 
@@ -405,9 +402,7 @@ export default function BulleTodo({
   // Notes & To-do).
   const toggleTodo = async (todo) => {
     const devientFait = !todo.fait;
-    const patch = devientFait
-      ? { fait: true, fait_le: new Date().toISOString(), fait_par_email: monEmail, fait_par_nom: profil?.nom || monEmail }
-      : { fait: false, fait_le: null, fait_par_email: null, fait_par_nom: null };
+    const patch = patchCoche(devientFait, { email: monEmail, nom: profil?.nom || monEmail, maintenant: new Date().toISOString() });
     await patchTodos(t => t.id === todo.id ? { ...t, ...patch } : t);
     if (devientFait) {
       envoyerEmailsTerminee({ todo, acteurEmail: monEmail, acteurNom: profil?.nom || monEmail })
