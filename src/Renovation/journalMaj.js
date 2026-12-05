@@ -41,6 +41,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-05",
     type: "amelioration",
+    titre: "États financiers : nouvelle présentation",
+    pages: [{ id: "etats-financiers", label: "États financiers" }],
+    quoi: "La page « États financiers » prend la même présentation que la Banque, le Bilan de semaine et les autres pages retravaillées. Un bandeau en haut regroupe le titre, les boutons PDF et Sauvegarder, et l'état de la sauvegarde (« Modifications non sauvegardées » ou l'heure du dernier enregistrement). Les onglets (Frais généraux, Avancement de chantier, Achat, Situation, Analyse financière) deviennent des pastilles. Rien ne change dans les tableaux, les calculs ni la sauvegarde.",
+    comment: "Choisissez l'onglet avec les pastilles sous le bandeau. Après une saisie, le bandeau affiche « Modifications non sauvegardées » : touchez « Sauvegarder », comme avant. Le bouton PDF produit la même synthèse qu'avant.",
+  },
+  {
+    date: "2026-12-05",
+    type: "amelioration",
     titre: "Justificatifs entreprise : nouvelle présentation",
     pages: [{ id: "justificatifs-entreprise", label: "Justificatifs entreprise" }],
     quoi: "La page « Justificatifs entreprise » prend la même présentation que la Banque, le Bilan de semaine et les autres pages retravaillées. Un bandeau en haut regroupe le titre, l'explication et les comptes par statut : expirés (en rouge s'il y en a), bientôt expirés (en orange), valides, sans date d'expiration, et les statuts illisibles s'il y en a. Le bouton « Ajouter un justificatif » est dans ce bandeau. Rien ne change dans la liste, les filtres, l'ajout, l'ouverture ni le retrait des documents.",
