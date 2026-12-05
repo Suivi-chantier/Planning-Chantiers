@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-05",
+    type: "nouveaute",
+    titre: "Rapprochement factures : importer plusieurs factures d'un coup",
+    pages: [{ id: "rapprochement", label: "Rapprochement factures" }],
+    quoi: "Fini le dépôt des factures une par une : les administrateurs peuvent maintenant déposer en une fois tous les PDF du mois (par exemple les 70 factures de novembre). Chaque PDF est une facture : elle est rangée dans le coffre des factures, lue automatiquement comme aujourd'hui, et arrive dans une nouvelle liste « À attribuer ». Tant qu'elle est dans cette liste, une facture ne compte dans aucun chiffre : ni coût de chantier, ni encours fournisseurs, ni frais généraux, ni les tuiles du haut de la page. Le même fichier déposé deux fois n'est pas renvoyé (c'est signalé), et une facture dont le fournisseur et le numéro existent déjà est gardée mais marquée « Doublon ». Une facture qu'on n'a pas pu lire reste dans la liste avec la raison, sans montant inventé.",
+    comment: "Dans Rapprochement factures, cliquez sur « Importer plusieurs factures » en haut de la page et choisissez les PDF (ou glissez le dossier entier dans la zone prévue de l'onglet « À attribuer »). Une barre indique l'avancement (« 12 / 70 lues ») ; trois factures sont lues en même temps, et une erreur sur un fichier n'arrête pas les autres. À la fin, un bilan dit combien de factures ont été lues, lesquelles étaient illisibles, déjà importées ou en erreur. L'onglet « À attribuer » montre pour chaque facture le fournisseur, le numéro, la date, le montant HT, son état (lue, lecture impossible avec la raison, doublon) et un bouton « Aperçu » pour ouvrir le PDF. La liste reste là après un rechargement de la page. L'attribution à un chantier ou aux frais généraux arrive dans la prochaine mise à jour.",
+  },
+  {
+    date: "2026-12-05",
     type: "amelioration",
     titre: "Fiche chantier : onglets Financier, Photo et Facturation retravaillés",
     pages: [{ id: "chantiers", label: "Fiche chantier" }],

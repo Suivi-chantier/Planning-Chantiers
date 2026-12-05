@@ -1,0 +1,228 @@
+// importFacturesGroupe — règles de l'IMPORT GROUPÉ DE FACTURES (projet
+// docs/projets/import-factures-groupe.md, tâche 1).
+//
+// Un PDF = une facture. Chaque PDF déposé est archivé (bucket privé
+// factures-privees, dossier « a_attribuer »), lu par le même service que la
+// saisie unitaire, puis rangé dans la table `factures_a_attribuer`. Tant
+// qu'elle n'est pas attribuée, une facture de cette liste n'entre dans AUCUN
+// chiffre : aucun écran de coûts, d'encours ou de frais généraux ne lit cette
+// table.
+//
+// Module PUR : aucun accès Supabase, aucune horloge, aucun effet de bord.
+// Façade front : importFacturesGroupe.js. Écritures : importFacturesGroupeDonnees.js.
+
+import { toNum, valeursFactureLue } from "./factureScannee.mjs";
+
+/** Table de la liste « À attribuer ». */
+export const TABLE_A_ATTRIBUER = "factures_a_attribuer";
+
+/** Dossier du bucket privé factures-privees où sont archivés les PDF importés. */
+export const DOSSIER_A_ATTRIBUER = "a_attribuer";
+
+/** Nombre de fichiers lus en même temps, au maximum. */
+export const LECTURES_SIMULTANEES = 3;
+
+export const ETAT_EN_ATTENTE = "en_attente";
+export const ETAT_LUE = "lue";
+export const ETAT_ILLISIBLE = "illisible";
+export const ETATS_LECTURE = [ETAT_EN_ATTENTE, ETAT_LUE, ETAT_ILLISIBLE];
+
+export const MESSAGE_TABLE_ABSENTE = "Import groupé indisponible : la base n'est pas encore à jour.";
+export const MESSAGE_ATTRIBUTION_A_VENIR =
+  "L'attribution (chantier ou frais généraux) arrive dans la prochaine mise à jour. En attendant, ces factures restent ici et ne comptent dans aucun chiffre.";
+
+/** Un fichier est-il un PDF ? (type annoncé ou extension) */
+export function estPdf(fichier) {
+  if (!fichier) return false;
+  return fichier.type === "application/pdf" || /\.pdf$/i.test(String(fichier.name || ""));
+}
+
+/**
+ * Sépare les fichiers déposés : PDF acceptés, autres refusés (un PDF = une facture).
+ * @returns {{ pdf: any[], refuses: any[] }}
+ */
+export function trierFichiersDeposes(fichiers = []) {
+  const pdf = [], refuses = [];
+  for (const f of Array.from(fichiers || [])) (estPdf(f) ? pdf : refuses).push(f);
+  return { pdf, refuses };
+}
+
+/**
+ * Découpe une liste en lots de `taille` éléments (dernier lot éventuellement
+ * plus court). Les lots sont lus l'un après l'autre : jamais plus de `taille`
+ * lectures en même temps.
+ */
+export function decouperEnLots(liste = [], taille = LECTURES_SIMULTANEES) {
+  const n = Math.max(1, Math.floor(Number(taille) || 1));
+  const lots = [];
+  for (let i = 0; i < liste.length; i += n) lots.push(liste.slice(i, i + n));
+  return lots;
+}
+
+/** Empreinte SHA-256 valide : 64 caractères hexadécimaux, en minuscules. */
+export function empreinteValide(e) {
+  return typeof e === "string" && /^[0-9a-f]{64}$/.test(e);
+}
+
+/**
+ * Doublons de FICHIER (même empreinte), avant tout envoi :
+ *  - déjà présent dans la liste « À attribuer » (`empreintesConnues`) ;
+ *  - ou déposé deux fois dans le même import (seul le premier est gardé).
+ * @param {{ cle: any, empreinte: string }[]} fichiers
+ * @param {Iterable<string>} empreintesConnues
+ * @returns {{ aEnvoyer: object[], doublons: { fichier: object, motif: "deja_importe" | "meme_import" }[] }}
+ */
+export function separerDoublonsFichier(fichiers = [], empreintesConnues = []) {
+  const connues = new Set(empreintesConnues);
+  const vues = new Set();
+  const aEnvoyer = [], doublons = [];
+  for (const f of fichiers) {
+    if (connues.has(f.empreinte)) doublons.push({ fichier: f, motif: "deja_importe" });
+    else if (vues.has(f.empreinte)) doublons.push({ fichier: f, motif: "meme_import" });
+    else { vues.add(f.empreinte); aEnvoyer.push(f); }
+  }
+  return { aEnvoyer, doublons };
+}
+
+/** N° de facture comparable : espaces de bord retirés, casse ignorée (comme le refus de doublon existant). */
+export function numeroComparable(numero) {
+  const s = String(numero ?? "").trim();
+  return s ? s.toLocaleUpperCase("fr-FR") : "";
+}
+
+/**
+ * Doublon par fournisseur + n° : même fournisseur reconnu et même n° qu'une
+ * facture déjà enregistrée (`factures`) ou déjà dans la liste « À attribuer ».
+ * Sans fournisseur reconnu ou sans n° lu : aucune comparaison possible.
+ * @param {{ fournisseur_id?: string|null, numero?: string|null }} ligne
+ * @param {{ factures?: {id, fournisseur_id, numero}[], aAttribuer?: {id, fournisseur_id, numero}[] }} existants
+ * @returns {{ doublon_facture_id: string|null, doublon_a_attribuer_id: string|null }}
+ */
+export function chercherDoublonNumero(ligne = {}, { factures = [], aAttribuer = [] } = {}) {
+  const vide = { doublon_facture_id: null, doublon_a_attribuer_id: null };
+  const num = numeroComparable(ligne.numero);
+  if (!ligne.fournisseur_id || !num) return vide;
+  const meme = (x) => x && x.id !== ligne.id && x.fournisseur_id === ligne.fournisseur_id && numeroComparable(x.numero) === num;
+  const f = factures.find(meme);
+  const a = aAttribuer.find(meme);
+  return { doublon_facture_id: f ? f.id : null, doublon_a_attribuer_id: a ? a.id : null };
+}
+
+const DATE_ISO = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * État de lecture d'un fichier :
+ *  - lecture en échec → illisible, avec la raison réelle ;
+ *  - lecture rendue mais ni n°, ni montant HT, ni montant TTC → illisible ;
+ *  - sinon → lue (un champ manquant s'affiche « illisible », jamais 0).
+ * @returns {{ etat: string, raison: string|null }}
+ */
+export function etatLecture(lecture, erreur = null) {
+  if (erreur || !lecture || typeof lecture !== "object") {
+    const msg = erreur ? String(erreur?.message || erreur).trim() : "";
+    return { etat: ETAT_ILLISIBLE, raison: msg || "Lecture impossible : aucune réponse exploitable." };
+  }
+  const v = valeursFactureLue(lecture);
+  if (!String(v.numero || "").trim() && toNum(v.montant_ht) == null && toNum(lecture.montant_ttc) == null) {
+    return { etat: ETAT_ILLISIBLE, raison: "Ni numéro de facture ni montant lus sur le document." };
+  }
+  return { etat: ETAT_LUE, raison: null };
+}
+
+/**
+ * Ligne à insérer dans `factures_a_attribuer`.
+ * Illisible : n°, date et montants restent vides (NULL), jamais 0.
+ * @param {{
+ *   nomFichier: string, empreinte: string, chemin: string,
+ *   lecture?: object|null, erreurLecture?: any,
+ *   fournisseur?: { id: string }|null, fournisseurNomLu?: string, tvaLue?: string,
+ *   doublons?: { doublon_facture_id, doublon_a_attribuer_id }, saisiPar?: string|null,
+ * }} p
+ */
+export function ligneAAttribuer({
+  nomFichier, empreinte, chemin, lecture = null, erreurLecture = null,
+  fournisseur = null, fournisseurNomLu = "", tvaLue = "", doublons = null, saisiPar = null,
+} = {}) {
+  if (!empreinteValide(empreinte)) throw new Error("Empreinte du fichier invalide.");
+  if (!chemin) throw new Error("Fichier non archivé : rien à enregistrer.");
+  const { etat, raison } = etatLecture(lecture, erreurLecture);
+  const lue = etat === ETAT_LUE;
+  const v = lue ? valeursFactureLue(lecture) : {};
+  const date = lue && DATE_ISO.test(String(v.date_facture || "")) ? v.date_facture : null;
+  return {
+    fichiers: [chemin],
+    nom_fichier: String(nomFichier || "").trim() || "sans nom.pdf",
+    empreinte_sha256: empreinte,
+    etat_lecture: etat,
+    raison_illisible: raison,
+    extraction: lecture && typeof lecture === "object" ? lecture : null,
+    fournisseur_id: lue && fournisseur?.id ? fournisseur.id : null,
+    fournisseur_nom_lu: String(fournisseurNomLu || "").trim() || null,
+    tva_lue: String(tvaLue || "").trim() || null,
+    numero: lue ? (String(v.numero || "").trim() || null) : null,
+    date_facture: date,
+    montant_ht: lue ? toNum(v.montant_ht) : null,
+    montant_tva: lue ? toNum(lecture?.montant_tva) : null,
+    montant_ttc: lue ? toNum(lecture?.montant_ttc) : null,
+    doublon_facture_id: lue ? (doublons?.doublon_facture_id || null) : null,
+    doublon_a_attribuer_id: lue ? (doublons?.doublon_a_attribuer_id || null) : null,
+    saisi_par: saisiPar || null,
+  };
+}
+
+/**
+ * État affiché d'une ligne de la liste « À attribuer ».
+ * @returns {{ cle: "doublon"|"lue"|"illisible"|"en_attente"|"inconnu", libelle: string, ton: "success"|"warning"|"danger"|"info" }}
+ */
+export function etatAffiche(ligne = {}) {
+  if (ligne.etat_lecture === ETAT_ILLISIBLE) {
+    return { cle: "illisible", libelle: `Lecture impossible${ligne.raison_illisible ? ` : ${ligne.raison_illisible}` : ""}`, ton: "danger" };
+  }
+  if (ligne.etat_lecture === ETAT_LUE) {
+    if (ligne.doublon_facture_id) return { cle: "doublon", libelle: "Doublon : même fournisseur et même n° qu'une facture déjà enregistrée", ton: "warning" };
+    if (ligne.doublon_a_attribuer_id) return { cle: "doublon", libelle: "Doublon : même fournisseur et même n° qu'une autre facture de cette liste", ton: "warning" };
+    return { cle: "lue", libelle: "Lue", ton: "success" };
+  }
+  if (ligne.etat_lecture === ETAT_EN_ATTENTE) return { cle: "en_attente", libelle: "Lecture en attente", ton: "info" };
+  return { cle: "inconnu", libelle: `État inconnu (${ligne.etat_lecture ?? "vide"})`, ton: "danger" };
+}
+
+/** Montant affiché : « illisible » quand il est vide (jamais 0 inventé). */
+export function montantAffiche(v) {
+  const n = toNum(v);
+  if (n == null) return "illisible";
+  return `${n.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
+}
+
+/** Texte de la barre d'avancement : « 12 / 70 lues ». */
+export function texteAvancement({ faits = 0, total = 0 } = {}) {
+  return `${faits} / ${total} lue${total > 1 ? "s" : ""}`;
+}
+
+/** Bilan d'un import, en une phrase. */
+export function texteBilanImport({ lues = 0, illisibles = 0, doublonsFichier = 0, erreurs = 0, refuses = 0 } = {}) {
+  const parts = [];
+  parts.push(`${lues} facture${lues > 1 ? "s" : ""} lue${lues > 1 ? "s" : ""}`);
+  if (illisibles) parts.push(`${illisibles} illisible${illisibles > 1 ? "s" : ""} (gardée${illisibles > 1 ? "s" : ""} dans la liste)`);
+  if (doublonsFichier) parts.push(`${doublonsFichier} fichier${doublonsFichier > 1 ? "s" : ""} déjà importé${doublonsFichier > 1 ? "s" : ""} (non renvoyé${doublonsFichier > 1 ? "s" : ""})`);
+  if (erreurs) parts.push(`${erreurs} en erreur (non enregistré${erreurs > 1 ? "s" : ""})`);
+  if (refuses) parts.push(`${refuses} fichier${refuses > 1 ? "s" : ""} refusé${refuses > 1 ? "s" : ""} (pas un PDF)`);
+  return parts.join(" · ");
+}
+
+/**
+ * Lecture de la table en échec parce qu'elle n'existe pas encore en base
+ * (migration pas encore appliquée) — à distinguer d'une autre erreur.
+ */
+export function tableAbsente(error) {
+  if (!error) return false;
+  const code = String(error.code || "");
+  if (code === "42P01" || code === "PGRST205") return true;
+  const msg = String(error.message || "");
+  return msg.includes(TABLE_A_ATTRIBUER) && /does not exist|schema cache|n'existe pas/i.test(msg);
+}
+
+/** Erreur d'insertion due à l'empreinte déjà présente (index unique). */
+export function erreurEmpreinteDejaPresente(error) {
+  return !!error && String(error.code || "") === "23505" && /empreinte/i.test(String(error.message || "") + String(error.details || ""));
+}
