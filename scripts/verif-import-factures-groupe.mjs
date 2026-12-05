@@ -361,7 +361,8 @@ test("23. écran d'une facture : plus d'un PDF → import groupé proposé (admi
 });
 
 test("24. écran d'une facture : encadré, analyse bloquée, import groupé démarré avec les fichiers", () => {
-  const page = sansCommentaires(lire("src/Renovation/RapprochementFactures.jsx"));
+  // Fichier brut : le retrait des commentaires /* */ est trompé par « image/* » dans cette page.
+  const page = lire("src/Renovation/RapprochementFactures.jsx");
   assert.match(page, /propositionImportGroupe\(\{\s*fichiers: photos\.map\(p => p\.file\), estAdmin: estAdmin && !attribution, nbPdfRefuse: nbPdfUneFacture,/);
   assert.match(page, /if \(propImportGroupe\.proposer\) return;/, "pas d'analyse comme une seule facture sans réponse");
   assert.match(page, /disabled=\{!photos\.length \|\| propImportGroupe\.proposer\}/);
