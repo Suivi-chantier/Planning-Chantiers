@@ -7,6 +7,8 @@ on:
       - 'src/Renovation/phasageKpi.js'
       - 'src/Renovation/PhasageV2.jsx'
       - 'scripts/verif-phasage-kpi.mjs'
+      - 'scripts/verif-phasage-accueil.mjs'
+      - 'src/mobileUI.jsx'
       - '.github/workflows/verify-phasage-kpi.yml'
 
 permissions:
@@ -22,3 +24,5 @@ jobs:
           node-version: '22'
       - name: Phasage — 4 cartes principales, aucune carte perdue dans le détail, écart des marges inconnu si une marge manque (données fictives)
         run: node scripts/verif-phasage-kpi.mjs
+      - name: Phasage — nouvelle présentation du haut de page, mêmes vues et mêmes boutons
+        run: node scripts/verif-phasage-accueil.mjs

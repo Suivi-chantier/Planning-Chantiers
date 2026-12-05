@@ -14,7 +14,9 @@ import { piecesDepuisDonnees, indexerLiens, clePiece } from "../src/Renovation/b
 import {
   proposerPourDebit, proposerLiaisons, lignesPourProposition, refusPourProposition, indexerRefus, texteResultat,
   dateCompatible, aEcheance, numeroReconnu, fournisseurReconnu, NIVEAUX,
+  proposerPourPiece, pourFenetreScan, libelleFenetreScan, paiementsPourPieceScannee, debitsProposables, messageLienScan, ETATS_PROPOSABLES, RECHERCHE_SCAN,
 } from "../src/Renovation/banquePropositions.mjs";
+import { ETATS } from "../src/Renovation/classementMouvements.mjs";
 
 const lire = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 const sansCommentaires = (src) => src.replace(/\/\*[\s\S]*?\*\//g, "").split("\n").filter((l) => !l.trimStart().startsWith("//")).join("\n");
@@ -286,7 +288,9 @@ test("16. page Banque : proposer jamais imposer (Lier au clic seulement), onglet
   assert.equal((page.match(/\bconfirmerProposition\b/g) || []).length, 2);
   assert.match(page, /data-banque-proposition-lier onClick=\{\(\) => confirmerProposition\(m, p\)\}/);
   assert.match(page, /data-banque-proposition-ignorer onClick=\{\(\) => ignorer\(m, p\)\}/);
-  assert.match(page, /const ETATS_PROPOSABLES = new Set\(\[ETATS\.A_JUSTIFIER, ETATS\.PARTIEL\]\);/);
+  // Débits proposables : sélection du module partagée avec Scanner un document.
+  assert.match(page, /const debits = debitsProposables\(affiches\.mouvements, classements\.parId\);/);
+  assert.deepEqual([...ETATS_PROPOSABLES].sort(), [ETATS.A_JUSTIFIER, ETATS.PARTIEL].sort());
   assert.match(page, /\[AVEC_PROPOSITION, "Avec proposition"\]/);
   assert.match(page, /data-banque-propositions-refus-erreur/);
   assert.match(page, /const propositionsDispo = liaison\.charge && !liaison\.erreur && !piecesLues\.erreur;/);
@@ -301,6 +305,161 @@ test("17. aucun chiffre financier ne lit les propositions ; aucune nouvelle page
   }
   assert.ok(!/proposition/i.test(lire("src/access.js")), "aucune nouvelle page");
   assert.match(lire("src/Renovation/journalMaj.js"), /Banque : l'application propose la facture ou le ticket/);
+});
+
+
+// ─── SENS INVERSE : UNE PIÈCE → SES DÉBITS (Scanner un document, 05/12/2026) ──
+// Exemple issu des tests, données fictives.
+const FAC_SCAN = fac("s1", "fo-neg", "NEGOCE FICTIF", "FA-20001", "2026-12-03", 84.5);
+const PIECE_SCAN = piecesDepuisDonnees({ factures: [FAC_SCAN] })[0];
+const D = {
+  sur: mvt("d-sur", -84.5, "2026-12-04", { contrepartie: "NEGOCE FICTIF", reference: "FA-20001" }),
+  probable: mvt("d-prob", -84.5, "2026-12-05", { contrepartie: "NEGOCE FICTIF" }),
+  possible: mvt("d-poss", -84.5, "2026-12-04", { libelle: "CARTE 1234 MAGASIN" }),
+  autreMontant: mvt("d-diff", -84.51, "2026-12-04", { contrepartie: "NEGOCE FICTIF" }),
+  tropLoin: mvt("d-loin", -84.5, "2027-03-01", { contrepartie: "NEGOCE FICTIF" }),
+  surSansDate: mvt("d-surloin", -84.5, "2027-03-01", { contrepartie: "NEGOCE FICTIF", reference: "FA-20001" }),
+  avantSuivi: mvt("d-avant", -84.5, "2026-11-30", { contrepartie: "NEGOCE FICTIF" }),
+  justifie: mvt("d-just", -84.5, "2026-12-04", { contrepartie: "NEGOCE FICTIF" }),
+  clos: { ...mvt("d-clos", -84.5, "2026-12-04", { contrepartie: "NEGOCE FICTIF" }), compte_id: "Z" },
+};
+const LIEN_JUSTIFIE = { id: "lj", qonto_transaction_id: "q-d-just", facture_id: "f5", commande_id: null, montant_affecte: 84.5 };
+const ctxPiece = (extra = {}) => {
+  const idx = indexerLiens(extra.liens || []);
+  return { liensParMouvement: idx.parMouvement, liensParPiece: idx.parPiece, fournisseursParId: FOURN_PAR_ID, refus: indexerRefus(extra.refus || []) };
+};
+const donneesScan = (extra = {}) => ({
+  erreur: null,
+  comptes: [{ id: "A", nom: "Compte courant fictif", actif: true }, { id: "Z", nom: "Compte clos fictif", actif: false }],
+  mouvements: Object.values(D), regles: [], decisions: [], debutSuivi: "2026-12-01",
+  liens: [LIEN_JUSTIFIE], refus: [], fournisseurs: FOURNISSEURS, ...extra,
+});
+const ids = (cs) => cs.map((c) => c.mouvement.id);
+
+test("18. pièce → débits : sûre, probable, possible montant + date (fenêtre), montant différent et date trop loin exclus", () => {
+  const cs = proposerPourPiece(PIECE_SCAN, [D.sur, D.probable, D.possible, D.autreMontant, D.tropLoin, D.surSansDate], ctxPiece());
+  assert.deepEqual(cs.map((c) => [c.mouvement.id, c.niveau]), [["d-sur", "sur"], ["d-surloin", "sur"], ["d-prob", "probable"], ["d-poss", "possible"]]);
+  const fen = cs.filter(pourFenetreScan);
+  assert.deepEqual(ids(fen), ["d-sur", "d-prob", "d-poss"], "possible montant + date proche montré en dernier ; sûr sans date proche exclu ; montant ≠ et trop loin absents");
+  assert.equal(cs.find((c) => c.mouvement.id === "d-sur").proposition.qontoId, "q-d-sur");
+});
+
+test("19. pièce → débits : MÊME score que le sens débit → pièces (règle partagée evaluerCouple)", () => {
+  const ctx = ctxPiece();
+  for (const c of proposerPourPiece(PIECE_SCAN, Object.values(D), ctx)) {
+    const r = proposerPourDebit(c.mouvement, { ...ctx, pieces: [PIECE_SCAN] });
+    assert.ok(r, c.mouvement.id);
+    assert.equal(r.niveau, c.niveau, c.mouvement.id);
+    assert.deepEqual(r.propositions[0].signaux, c.signaux, c.mouvement.id);
+    assert.equal(r.propositions[0].confiance, c.proposition.confiance);
+  }
+  // Et réciproquement : un débit sans proposition pour cette pièce n'en a pas non plus dans l'autre sens.
+  for (const m of [D.autreMontant, D.tropLoin]) {
+    assert.equal(proposerPourDebit(m, { ...ctx, pieces: [PIECE_SCAN] }), null);
+    assert.deepEqual(proposerPourPiece(PIECE_SCAN, [m], ctx), []);
+  }
+  const src = sansCommentaires(lire("src/Renovation/banquePropositions.mjs"));
+  assert.equal((src.match(/evaluerCouple\(/g) || []).length, 3, "définie une fois, appelée par les deux sens");
+  assert.equal((src.match(/niveauSeul\(/g) || []).length, 2, "une seule notation");
+});
+
+test("20. pièce → débits : déjà justifié, ignorée pour cette pièce, déjà liée à ce débit exclus", () => {
+  assert.deepEqual(proposerPourPiece(PIECE_SCAN, [D.justifie], ctxPiece({ liens: [LIEN_JUSTIFIE] })), [], "reste à justifier nul");
+  assert.deepEqual(ids(proposerPourPiece(PIECE_SCAN, [D.sur, D.probable], ctxPiece({ refus: [{ qonto_transaction_id: "q-d-prob", facture_id: "s1" }] }))), ["d-sur"]);
+  assert.deepEqual(ids(proposerPourPiece(PIECE_SCAN, [D.probable], ctxPiece({ refus: [{ qonto_transaction_id: "q-d-prob", facture_id: "autre" }] }))), ["d-prob"], "refus d'une autre pièce : sans effet");
+  // Débit partiellement justifié dont le reste = montant de la pièce : proposé, avec le reste.
+  const partiel = [{ id: "lp", qonto_transaction_id: "q-d-big", facture_id: "f5", commande_id: null, montant_affecte: 15.5 }];
+  const big = mvt("d-big", -100, "2026-12-04", { contrepartie: "NEGOCE FICTIF" });
+  const [c] = proposerPourPiece(PIECE_SCAN, [big], ctxPiece({ liens: partiel }));
+  assert.equal(c.niveau, "probable"); assert.equal(c.resteMouvementCts, 8450);
+  // Reste du débit inférieur au montant de la pièce : jamais « même montant ».
+  const petit = [{ ...partiel[0], montant_affecte: 20 }];
+  assert.ok(!proposerPourPiece(PIECE_SCAN, [big], ctxPiece({ liens: petit })).some(pourFenetreScan));
+  // Pièce déjà liée à ce débit / pièce payée : rien.
+  assert.deepEqual(proposerPourPiece(PIECE_SCAN, [D.sur], ctxPiece({ liens: [{ id: "x", qonto_transaction_id: "q-d-sur", facture_id: "s1", commande_id: null, montant_affecte: 10 }] })), []);
+  assert.deepEqual(proposerPourPiece(PIECE_SCAN, [D.probable], ctxPiece({ liens: [{ id: "x", qonto_transaction_id: "q-autre", facture_id: "s1", commande_id: null, montant_affecte: 84.5 }] })), []);
+});
+
+test("21. recherche après scan : début du suivi, comptes clos, plusieurs candidats, ticket de chantier", () => {
+  const r = paiementsPourPieceScannee({ type: "facture", row: FAC_SCAN }, donneesScan());
+  assert.equal(r.etat, RECHERCHE_SCAN.TROUVE);
+  assert.deepEqual(ids(r.candidats), ["d-sur", "d-prob", "d-poss"], "antérieur au 01/12, déjà justifié, compte clos : exclus ; même montant + date proche sans nom : montré en dernier");
+  assert.ok(r.candidats.every(pourFenetreScan));
+  const ignore = paiementsPourPieceScannee({ type: "facture", row: FAC_SCAN }, donneesScan({ refus: [{ qonto_transaction_id: "q-d-sur", facture_id: "s1" }, { qonto_transaction_id: "q-d-prob", facture_id: "s1" }, { qonto_transaction_id: "q-d-poss", facture_id: "s1" }] }));
+  assert.equal(ignore.etat, RECHERCHE_SCAN.AUCUN);
+  // Débit avant le suivi : seul candidat possible → aucun (jamais proposé).
+  assert.equal(paiementsPourPieceScannee({ type: "facture", row: FAC_SCAN }, donneesScan({ mouvements: [D.avantSuivi] })).etat, RECHERCHE_SCAN.AUCUN);
+  // Ticket de chantier (commandes), TTC payé.
+  const ticket = { id: "c9", doc_type: "ticket", remplace_par_id: null, fournisseur_id: "fo-mag", fournisseur_nom: "BRICOLAGE FICTIF", doc_numero: null, date_doc: "2026-12-04", montant_ht: 10, montant_ttc: 12 };
+  const dt = mvt("d-t", -12, "2026-12-05", { libelle: "CB BRICOLAGE FICTIF 04/12" });
+  const rt = paiementsPourPieceScannee({ type: "commande", row: ticket }, donneesScan({ mouvements: [dt], liens: [] }));
+  assert.deepEqual([rt.etat, ids(rt.candidats), rt.candidats[0].niveau], [RECHERCHE_SCAN.TROUVE, ["d-t"], "probable"]);
+  assert.deepEqual(debitsProposables([D.sur, mvt("cr", 50, "2026-12-04")], new Map([["d-sur", { etat: ETATS.A_JUSTIFIER }], ["cr", { etat: ETATS.A_JUSTIFIER }]])).map((m) => m.id), ["d-sur"]);
+});
+
+test("24. fenêtre du scan : montant exact + date proche suffit (fournisseur absent du libellé) ; niveaux Banque inchangés", () => {
+  // Exemple issu des tests, données fictives.
+  const sansNom = mvt("d-sn", -84.5, "2026-12-05", { libelle: "PRLV SEPA REF 99887" });
+  const sansNomLoin = mvt("d-snl", -84.5, "2027-03-01", { libelle: "PRLV SEPA REF 99887" });
+  const sansNomAutreMontant = mvt("d-snm", -84.49, "2026-12-05", { libelle: "PRLV SEPA REF 99887" });
+  const ctx = ctxPiece();
+  const cs = proposerPourPiece(PIECE_SCAN, [sansNom, sansNomLoin, sansNomAutreMontant], ctx);
+  assert.deepEqual(cs.map((c) => [c.mouvement.id, c.niveau]), [["d-sn", "possible"]], "date lointaine ou montant ≠ : aucun niveau");
+  assert.deepEqual(ids(cs.filter(pourFenetreScan)), ["d-sn"], "montant exact + date proche sans nom : montré");
+  assert.equal(libelleFenetreScan(cs[0]), "Même montant et date proche — fournisseur non retrouvé dans le libellé bancaire : vérifiez");
+  assert.equal(libelleFenetreScan({ niveau: "sur" }), "Correspondance sûre");
+  assert.equal(libelleFenetreScan({ niveau: "probable" }), "Correspondance probable");
+  // Un « possible » sans montant exact (TTC inconnu : n° seul) reste exclu.
+  assert.equal(pourFenetreScan({ niveau: "possible", signaux: { montant: false, numero: true, date: true } }), false);
+  assert.equal(pourFenetreScan({ niveau: "possible", signaux: { montant: true, date: false, echeance: false } }), false);
+  // Niveaux de la règle partagée : mêmes valeurs qu'avant, dans les deux sens (page Banque inchangée).
+  const attendu = { "d-sur": "sur", "d-prob": "probable", "d-poss": "possible", "d-surloin": "sur", "d-avant": "probable", "d-just": "probable", "d-clos": "probable", "d-sn": "possible" };
+  const tous = [...Object.values(D), sansNom, sansNomLoin, sansNomAutreMontant];
+  const versDebits = Object.fromEntries(proposerPourPiece(PIECE_SCAN, tous, ctx).map((c) => [c.mouvement.id, c.niveau]));
+  assert.deepEqual(versDebits, attendu);
+  const versPieces = Object.fromEntries(tous.map((m) => [m.id, proposerPourDebit(m, { ...ctx, pieces: [PIECE_SCAN] })?.niveau]).filter(([, n]) => n));
+  assert.deepEqual(versPieces, attendu);
+  const ui = sansCommentaires(lire("src/Renovation/PropositionPaiementScan.jsx"));
+  assert.match(ui, /libelleFenetreScan\(c\)/, "libellé honnête du niveau dans la fenêtre");
+});
+
+test("22. échec de lecture ≠ aucun résultat ; TTC inconnu ou début du suivi illisible : impossible, dit comme tel", () => {
+  const ko = paiementsPourPieceScannee({ type: "facture", row: FAC_SCAN }, donneesScan({ erreur: "mouvements bancaires illisibles : réseau" }));
+  assert.equal(ko.etat, RECHERCHE_SCAN.IMPOSSIBLE);
+  assert.notEqual(ko.etat, RECHERCHE_SCAN.AUCUN);
+  assert.match(ko.raison, /réseau/);
+  assert.deepEqual(ko.candidats, []);
+  assert.equal(paiementsPourPieceScannee({ type: "facture", row: FAC_SCAN }, donneesScan({ debutSuivi: null })).etat, RECHERCHE_SCAN.IMPOSSIBLE);
+  assert.equal(paiementsPourPieceScannee(null, donneesScan()).etat, RECHERCHE_SCAN.IMPOSSIBLE);
+  assert.equal(paiementsPourPieceScannee({ type: "facture", row: { ...FAC_SCAN, montant_ttc: null } }, donneesScan()).etat, RECHERCHE_SCAN.SANS_TTC);
+  // Chargement : une lecture ratée (hors fournisseurs) rend `erreur`.
+  const d = sansCommentaires(lire("src/Renovation/banquePropositionsDonnees.js"));
+  assert.match(d, /\[\[b, "mouvements bancaires"\], \[j, "règles du justificatif"\], \[s, "début du suivi"\], \[l, "liens bancaires"\], \[r, "propositions ignorées"\]\]/);
+});
+
+test("23. « Lier » depuis le scan : mêmes lignes que la page Banque (montant de la pièce, plafonné), message justifié / partiel", () => {
+  const ctx = ctxPiece();
+  const [c] = proposerPourPiece(PIECE_SCAN, [D.sur], ctx);
+  const prep = lignesPourProposition(c.proposition, D.sur, [], ctx.liensParPiece);
+  assert.deepEqual(prep.lignes, [{ qonto_transaction_id: "q-d-sur", facture_id: "s1", commande_id: null, montant_affecte: 84.5, ecart_accepte: false, motif_ecart: null }]);
+  assert.equal(messageLienScan(D.sur, [], prep.lignes), "Lié au paiement du 04/12 — le mouvement est justifié");
+  const big = mvt("d-big", -100, "2026-12-04", { contrepartie: "NEGOCE FICTIF" });
+  const deja = [{ id: "lp", qonto_transaction_id: "q-d-big", facture_id: "f5", commande_id: null, montant_affecte: 10 }];
+  assert.equal(messageLienScan(big, deja, prep.lignes.map((l) => ({ ...l, qonto_transaction_id: "q-d-big" }))), "Lié au paiement du 04/12 — le mouvement est partiellement justifié");
+  // Débit couvert entre-temps (liens relus avant d'écrire) : refus du contrôle.
+  assert.equal(lignesPourProposition(c.proposition, D.sur, [{ id: "z", qonto_transaction_id: "q-d-sur", facture_id: "f5", commande_id: null, montant_affecte: 84.5 }], ctx.liensParPiece).ok, false);
+  const ui = sansCommentaires(lire("src/Renovation/PropositionPaiementScan.jsx"));
+  assert.match(ui, /const l = await chargerLiens\(\);/);
+  assert.match(ui, /lignesPourProposition\(c\.proposition, c\.mouvement, liensM, idx\.parPiece\)/);
+  assert.match(ui, /for \(const ligne of prep\.lignes\) await ajouterLien\(ligne\);/);
+  assert.match(ui, /ignorerProposition\(refusPourProposition\(c\.proposition\)\)/);
+  assert.equal((ui.match(/\blier\(/g) || []).length, 1, "lier appelé par le seul bouton « Lier »");
+  assert.equal((ui.match(/const lier = async \(c\) =>/g) || []).length, 1);
+  assert.match(ui, /data-scan-paiement-lier onClick=\{\(\) => lier\(c\)\}/);
+  assert.ok(!/\.from\(|\.rpc\(/.test(ui), "aucune écriture directe");
+  assert.match(ui, /if \(!estAdmin \|\| !piece\?\.id\) return null;/);
+  assert.match(ui, /Recherche de paiement bancaire impossible/);
+  assert.match(ui, /Aucun paiement bancaire correspondant pour l'instant/);
 });
 
 let ko = 0;

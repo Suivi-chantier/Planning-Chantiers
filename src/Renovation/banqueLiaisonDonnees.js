@@ -11,8 +11,9 @@
 import { supabase } from "../supabase";
 
 const COLONNES_LIENS = "id, qonto_transaction_id, facture_id, commande_id, montant_affecte, ecart_accepte, motif_ecart, lie_par, lie_le";
-const COLONNES_FACTURES = "id, nature, type_document, categorie_fg, fournisseur_id, fournisseur_nom, numero, date_facture, date_echeance, montant_ht, montant_ttc";
-const COLONNES_TICKETS = "id, doc_type, remplace_par_id, fournisseur_id, fournisseur_nom, doc_numero, date_doc, montant_ht, montant_ttc";
+const COLONNES_FACTURES = "id, nature, type_document, categorie_fg, fournisseur_id, fournisseur_nom, numero, date_facture, date_echeance, montant_ht, montant_ttc, fichiers, photo_url";
+const COLONNES_TICKETS = "id, doc_type, remplace_par_id, fournisseur_id, fournisseur_nom, doc_numero, date_doc, montant_ht, montant_ttc, photo_url";
+// fichiers / photo_url : document à ouvrir (« Voir le document »), règle de documentPiece.mjs.
 const TRANCHE = 1000;
 const TRANCHES_MAX = 50;
 const message = (error) => error?.message || String(error);
@@ -91,4 +92,19 @@ export async function accepterEcartLien(id, champs) {
 export async function supprimerLien(id) {
   const { error } = await supabase.from("banque_liens_justificatifs").delete().eq("id", id);
   if (error) throw new Error(message(error));
+}
+
+/**
+ * Relit UNE pièce juste enregistrée (Scanner un document, proposition de
+ * paiement bancaire) avec les mêmes colonnes que chargerPieces.
+ * type : "facture" (table factures) ou "commande" (ticket de chantier).
+ * Rend { row, erreur }.
+ */
+export async function chargerPiece(type, id) {
+  const commande = type === "commande";
+  const { data, error } = await supabase.from(commande ? "commandes" : "factures")
+    .select(commande ? COLONNES_TICKETS : COLONNES_FACTURES).eq("id", id).maybeSingle();
+  if (error) return { row: null, erreur: message(error) };
+  if (!data) return { row: null, erreur: "pièce introuvable après l'enregistrement" };
+  return { row: data, erreur: null };
 }

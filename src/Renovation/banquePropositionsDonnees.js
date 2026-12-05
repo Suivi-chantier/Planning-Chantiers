@@ -11,6 +11,8 @@
 // chacun signe en son nom (ignore_par = utilisateur connecté).
 // Calculs : banquePropositions.mjs (module pur).
 import { supabase } from "../supabase";
+import { chargerBanque, chargerJustificatifs, chargerDebutSuivi } from "./banqueDonnees";
+import { chargerLiens } from "./banqueLiaisonDonnees";
 
 const message = (error) => error?.message || String(error);
 const TRANCHE = 1000;
@@ -58,4 +60,32 @@ export async function ignorerProposition(lignes) {
   const ignore_le = new Date().toISOString();
   const { error } = await supabase.from("banque_propositions_ignorees").insert(lignes.map((l) => ({ ...l, ignore_par, ignore_le })));
   if (error) throw new Error(message(error));
+}
+
+/**
+ * Scanner un document (05/12/2026) : tout ce que la page Banque lit pour
+ * proposer une liaison — comptes et mouvements, règles et décisions du
+ * justificatif, début du suivi, liens, propositions ignorées, fournisseurs —
+ * par les MÊMES fonctions de lecture. Rend { erreur, comptes, mouvements,
+ * regles, decisions, debutSuivi, liens, refus, fournisseurs }.
+ * Une lecture ratée (hors fournisseurs, facultatifs comme sur la page Banque)
+ * rend `erreur` : l'écran dit « recherche impossible », jamais « aucun paiement ».
+ */
+export async function chargerDonneesPaiementScan() {
+  const lire = async (f, defaut) => { try { return await f(); } catch (e) { return { ...defaut, erreur: message(e) }; } };
+  const [b, j, s, l, r, f] = await Promise.all([
+    lire(chargerBanque, { comptes: [], mouvements: [] }),
+    lire(chargerJustificatifs, { regles: [], decisions: [] }),
+    lire(chargerDebutSuivi, { valeur: null }),
+    lire(chargerLiens, { liens: [] }),
+    lire(chargerRefus, { refus: [] }),
+    lire(chargerFournisseursNoms, { fournisseurs: [] }),
+  ]);
+  const echec = [[b, "mouvements bancaires"], [j, "règles du justificatif"], [s, "début du suivi"], [l, "liens bancaires"], [r, "propositions ignorées"]]
+    .find(([x]) => x?.erreur);
+  return {
+    erreur: echec ? `${echec[1]} illisibles : ${echec[0].erreur}` : null,
+    comptes: b.comptes || [], mouvements: b.mouvements || [], regles: j.regles || [], decisions: j.decisions || [],
+    debutSuivi: s.valeur ?? null, liens: l.liens || [], refus: r.refus || [], fournisseurs: f.fournisseurs || [],
+  };
 }
