@@ -316,7 +316,7 @@ test("19. filtres rapides, type, recherche ; chaque chiffre du bandeau = longueu
   });
   const mois = "2026-12";
   const c = A.compterHistorique(items, { mois });
-  assert.deepEqual(c, { total: 6, aCompleter: 1, numeroManquant: 1, saisisCeMois: 3, facturesARapprocher: 1, etatsInconnus: 0 });
+  assert.deepEqual(c, { total: 6, aCompleter: 1, numeroManquant: 1, saisisCeMois: 3, facturesARapprocher: 1, fgEnregistrees: 0, fgValidees: 0, etatsInconnus: 0 });
   for (const [f, n] of [[A.FILTRES.A_COMPLETER, c.aCompleter], [A.FILTRES.NUMERO_MANQUANT, c.numeroManquant], [A.FILTRES.CE_MOIS, c.saisisCeMois], [A.FILTRES.A_RAPPROCHER, c.facturesARapprocher], [A.FILTRES.TOUS, c.total]]) {
     assert.equal(A.filtrerHistorique(items, { filtre: f, mois }).length, n, f);
   }
@@ -361,6 +361,103 @@ test("20. Scanner un document : bandeau, bouton principal, états distincts, dé
   assert.ok(!/supabase|new Date\(|Date\.now\(/.test(pur));
   assert.match(lire("src/Renovation/accueilScanDocument.js"), /export \* from "\.\/accueilScanDocument\.mjs";/);
   assert.match(lire("src/Renovation/journalMaj.js"), /Scanner un document : nouvelle présentation/);
+});
+
+// ─── Demande du 05/12/2026 : onglets « Chantiers » / « Frais généraux » ──────
+// Exemples issus des tests, données fictives.
+test("21. onglets : chantiers et frais généraux séparés, Frais généraux réservé à l'administrateur, chiffres = lignes de l'onglet", () => {
+  const tous = A.fusionnerHistorique({
+    commandes: [
+      CMD({ id: 1, statut_completude: "a_completer", created_at: "2026-12-01T10:00:00Z" }),
+      CMD({ id: 2, doc_type: "ticket", doc_numero: "", created_at: "2026-11-15T10:00:00Z" }),
+    ],
+    facturesChantier: [{ id: "f1", statut: "a_rapprocher", montant_ht: 300, created_at: "2026-12-03T10:00:00Z" }],
+    facturesFg: [
+      { id: "g1", nature: "frais_generaux", type_document: "facture", categorie_fg: "loyer", fournisseur_nom: "BAILLEUR FICTIF", numero: "L-1", date_facture: "2026-12-01", montant_ht: 900, statut: "a_rapprocher", created_at: "2026-12-02T10:00:00Z" },
+      { id: "g2", nature: "frais_generaux", type_document: "ticket", categorie_fg: "carburant", fournisseur_nom: "STATION FICTIVE", date_facture: "2026-11-20", montant_ht: null, montant_ttc: 60, statut: "rapprochee", created_at: "2026-11-21T10:00:00Z" },
+      { id: "g3", nature: "frais_generaux", type_document: "facture", categorie_fg: null, fournisseur_nom: "SANS CAT FICTIF", date_facture: null, montant_ht: 40, statut: "a_rapprocher", created_at: "2026-12-04T10:00:00Z" },
+    ],
+  });
+  const O = A.ONGLETS;
+  // Séparation : aucune ligne perdue, aucune ligne dans les deux onglets.
+  const ch = A.elementsDeLOnglet(tous, O.CHANTIERS);
+  const fg = A.elementsDeLOnglet(tous, O.FRAIS_GENERAUX);
+  assert.deepEqual(ch.map((x) => x.cle).sort(), ["c-1", "c-2", "f-f1"]);
+  assert.deepEqual(fg.map((x) => x.cle).sort(), ["f-g1", "f-g2", "f-g3"]);
+  assert.equal(ch.length + fg.length, tous.length);
+  assert.deepEqual(A.compterOnglets(tous), { chantiers: 3, frais_generaux: 3 });
+  assert.ok(fg.every(A.estFraisGeneraux) && !ch.some(A.estFraisGeneraux));
+  // Un type inconnu reste dans « Chantiers », jamais caché.
+  assert.equal(A.elementsDeLOnglet([{ type: "zzz" }], O.CHANTIERS).length, 1);
+  // Droits d'affichage : onglet Frais généraux pour l'administrateur seulement.
+  assert.deepEqual(A.ongletsDisponibles({ estAdmin: true }), ["chantiers", "frais_generaux"]);
+  assert.deepEqual(A.ongletsDisponibles({ estAdmin: false }), ["chantiers"]);
+  assert.equal(A.ongletEffectif("frais_generaux", { estAdmin: false }), "chantiers", "onglet mémorisé ignoré pour un non-admin");
+  assert.equal(A.ongletEffectif("frais_generaux", { estAdmin: true }), "frais_generaux");
+  assert.equal(A.ongletEffectif("n_importe_quoi", { estAdmin: true }), "chantiers");
+  // Chiffres de chaque onglet = longueur du filtre du même nom, sur les lignes de l'onglet.
+  const mois = "2026-12";
+  const cCh = A.compterHistorique(ch, { mois });
+  assert.equal(cCh.facturesARapprocher, 1);
+  assert.equal(cCh.fgEnregistrees, 0, "aucun frais général compté côté chantiers");
+  const cFg = A.compterHistorique(fg, { mois });
+  assert.deepEqual([cFg.total, cFg.fgEnregistrees, cFg.fgValidees, cFg.saisisCeMois, cFg.facturesARapprocher], [3, 2, 1, 2, 0]);
+  for (const [f, n] of [[A.FILTRES.FG_ENREGISTREE, cFg.fgEnregistrees], [A.FILTRES.FG_VALIDEE, cFg.fgValidees], [A.FILTRES.CE_MOIS, cFg.saisisCeMois]]) {
+    assert.equal(A.filtrerHistorique(fg, { filtre: f, mois }).length, n, f);
+  }
+  assert.deepEqual(A.filtresDeLOnglet(O.FRAIS_GENERAUX), ["tous", "fg_enregistree", "fg_validee", "ce_mois"]);
+  assert.ok(!A.filtresDeLOnglet(O.CHANTIERS, { estAdmin: false }).includes("a_rapprocher"));
+  assert.ok(A.filtresDeLOnglet(O.CHANTIERS, { estAdmin: true }).includes("a_rapprocher"));
+  // Montants : ceux déjà écrits (ticket FG en TTC), jamais recalculés.
+  assert.deepEqual(fg.find((x) => x.id === "g2").montant, { valeur: 60, base: "TTC" });
+  assert.deepEqual(fg.find((x) => x.id === "g1").montant, { valeur: 900, base: "HT" });
+  // Filtres propres aux frais généraux : mois du document, catégorie (sans date / sans catégorie visibles).
+  assert.deepEqual(A.moisDisponiblesOnglet(fg), ["2026-12", "2026-11", "sans_date"]);
+  assert.deepEqual(A.categoriesDisponiblesOnglet(fg), ["loyer", "carburant", "sans_categorie"]);
+  assert.deepEqual(A.filtrerFraisGeneraux(fg, { mois: "2026-11" }).map((x) => x.id), ["g2"]);
+  assert.deepEqual(A.filtrerFraisGeneraux(fg, { mois: "sans_date" }).map((x) => x.id), ["g3"]);
+  assert.deepEqual(A.filtrerFraisGeneraux(fg, { categorie: "loyer" }).map((x) => x.id), ["g1"]);
+  assert.deepEqual(A.filtrerFraisGeneraux(fg, { categorie: "sans_categorie" }).map((x) => x.id), ["g3"]);
+  assert.deepEqual(A.filtrerHistorique(fg, { texte: "carburant" }).map((x) => x.id), ["g2"], "recherche par catégorie");
+  // Vue « Par chantier » : jamais de frais généraux.
+  assert.equal(A.regrouperParChantier(fg).length, 0);
+});
+
+test("22. écran : onglets en tête de l'historique, mémorisés, chiffres et états par onglet ; bouton Scanner inchangé", () => {
+  const cm = sansCommentaires(lire("src/Renovation/CaptureCommandeMobile.jsx"));
+  const accueil = cm.slice(cm.indexOf('if (step === "home") {'), cm.indexOf('if (step === "setup") {'));
+  assert.match(accueil, /const onglet = ongletEffectif\(ongletMemo, \{ estAdmin \}\);/);
+  assert.match(accueil, /const items = elementsDeLOnglet\(tousLesElements, onglet\);/);
+  assert.match(accueil, /const compte = compterHistorique\(items, \{ mois: moisCourant \}\);/, "bandeau et pastilles : lignes de l'onglet");
+  assert.match(accueil, /const listeOnglets = ongletsDisponibles\(\{ estAdmin \}\);/);
+  assert.match(accueil, /listeOnglets\.length > 1 \?/, "non-admin : aucun onglet affiché");
+  assert.match(accueil, /<MobileTabs /);
+  assert.match(accueil, /\{hero\}\s*\{ongletsHistorique\}\s*\{barreOutils\}/);
+  assert.match(accueil, /localStorage\.setItem\(LS_ONGLET_ACCUEIL, o\)/, "onglet mémorisé");
+  assert.match(cm, /try \{ return localStorage\.getItem\(LS_ONGLET_ACCUEIL\) \|\| ONGLETS\.CHANTIERS; \} catch/);
+  assert.match(accueil, /const groupes = ongletFg \? \[\] : regrouperParChantier\(filtres, nomChantier\);/);
+  assert.match(accueil, /const chargementOnglet = ongletFg \? facturesHisto\.chargement : loadingRecents;/);
+  assert.match(accueil, /const erreurOnglet = ongletFg \? facturesHisto\.erreurFg : erreurRecents;/);
+  assert.match(accueil, /\["Type", "Fournisseur \/ commerçant · n°", "Date", "Catégorie", "Montant", "Statut"\]/);
+  assert.match(accueil, /data-scan-fg-mois/);
+  assert.match(accueil, /data-scan-fg-categorie/);
+  assert.match(accueil, /Aucune facture ni aucun ticket de frais généraux pour l'instant\./);
+  // Le bouton « Scanner un document » ne dépend pas de l'onglet.
+  assert.match(accueil, /onClick=\{nouvelleCommande\} data-scan-bouton-principal/);
+  // Frais généraux : même lecture que l'onglet Frais généraux de Rapprochement factures.
+  assert.match(cm, /lireFacturesFraisGeneraux\(\)/);
+  assert.match(lire("src/Renovation/journalMaj.js"), /Scanner un document : onglet Frais généraux/);
+});
+
+test("23. fiche d'une facture : document ouvert par le module partagé avec la page Banque ; « aucun document archivé » sinon", () => {
+  const cm = sansCommentaires(lire("src/Renovation/CaptureCommandeMobile.jsx"));
+  const modale = cm.slice(cm.indexOf("function DetailFactureModale("), cm.indexOf("export default function CaptureCommandeMobile("));
+  assert.match(modale, /const doc = documentDePiece\(f\);/);
+  assert.match(modale, /await ouvrirDocumentPiece\(doc, i\)/);
+  assert.match(modale, /Aucun document archivé pour cette pièce\./);
+  assert.ok(!/createSignedUrl/.test(modale), "plus de lien signé recopié dans l'écran");
+  const liee = cm.slice(cm.indexOf("function FactureLiee("), cm.indexOf("function DetailFactureModale("));
+  assert.match(liee, /await ouvrirDocumentPiece\(doc, 0\)/);
 });
 
 let ko = 0;

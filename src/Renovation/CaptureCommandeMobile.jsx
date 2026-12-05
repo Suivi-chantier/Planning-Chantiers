@@ -4,12 +4,16 @@ import { useDraft, useDirtyGuard, useIsMobile } from "../hooks";
 import { pdfFileToImages } from "../pdfToImages";
 import { FONT, RADIUS, SPACING, SEMANTIC, getBranchAccent, PHASES_DEFAUT, LOTS_DEFAUT, loadLots, guessLotId, matchFournisseur, reconnaitreFournisseur } from "../constants";
 import { Icon } from "../ui";
-import { MobileHero, CARD_SHADOW } from "../mobileUI";
+import { MobileHero, MobileTabs, CARD_SHADOW } from "../mobileUI";
 import {
   etatCommande, fusionnerHistorique, filtrerHistorique, compterHistorique, typesPresents, regrouperParChantier,
   libelleType, FILTRES,
+  ONGLETS, LIBELLES_ONGLETS, ongletsDisponibles, ongletEffectif, elementsDeLOnglet, compterOnglets,
+  moisDisponiblesOnglet, categoriesDisponiblesOnglet, filtrerFraisGeneraux,
 } from "./accueilScanDocument.js";
 import { lireFacturesHistorique } from "./rapprochementDonnees";
+import { documentDePiece, aUnDocument, libelleBoutonDocument } from "./documentPiece.js";
+import { ouvrirDocumentPiece } from "./documentPieceDonnees";
 import { repartirRemiseGlobale, ecartLignesDocument } from "./prixLignesAchat.js";
 import { NATURES_COUT, lignesChantierSansLot, messageLotObligatoire, natureSaisie } from "./saisieLotNature.js";
 import { preparerLignesBl, proposerChantiers, noteReferenceClient, memeNumeroBl, reporterPrix } from "./saisieBlFacture.js";
@@ -25,16 +29,19 @@ import {
 import { categorieProposee, valeursFactureFgDepuisLecture, libelleCategorieFg } from "./facturesFraisGeneraux.js";
 import { lireFacturesFraisGeneraux, enregistrerFactureFraisGeneraux } from "./facturesFraisGenerauxDonnees";
 import { RevueFactureFraisGeneraux } from "./OngletFacturesFraisGeneraux.jsx";
+import { libelleMoisFg } from "./OngletFacturesFraisGeneraux.jsx";
 import SaisieTicketFraisGeneraux from "./SaisieTicketFraisGeneraux.jsx";
 import { chercherBonsPourBl, libelleBon, numeroBon, texteReste, TYPES_BON_COMMANDE } from "./bonsCommandeConsommes.js";
 import {
   Camera, Image as ImageIcon, Plus, Trash2, Check, X, Loader2,
   ChevronLeft, ChevronDown, AlertTriangle, FileText, ShoppingCart, Truck, Search, Split,
   Building2, Package, ExternalLink, Pencil,
-  ClipboardList, CalendarDays, Receipt, RefreshCw, Inbox, ArrowRight,
+  ClipboardList, CalendarDays, Receipt, RefreshCw, Inbox, ArrowRight, HardHat,
 } from "lucide-react";
 
 const LS_DERNIER_CHANTIER = "capture_cmd_dernier_chantier";
+// Onglet choisi dans l'historique (« Chantiers » / « Frais généraux »), mémorisé sur l'appareil.
+const LS_ONGLET_ACCUEIL = "capture_cmd_onglet_accueil";
 
 // id de phase -> libellé lisible (ex: "demolition" -> "Démolition")
 const PHASE_LABEL = Object.fromEntries(PHASES_DEFAUT.map(p => [p.id, p.label]));
@@ -72,6 +79,10 @@ const LIMITE_RECENTS = 1000;
 // Documents affichés d'un coup dans l'historique (« Afficher les suivants » ensuite ;
 // la recherche et les filtres portent toujours sur toute la liste chargée).
 const TAILLE_PAGE_ACCUEIL = 100;
+// Filtres d'un onglet de l'historique : chaque onglet garde les siens
+// (filtre rapide, type, recherche, mois et catégorie des frais généraux,
+// nombre de lignes affichées).
+const FILTRES_ONGLET_VIDES = Object.freeze({ rapide: FILTRES.TOUS, type: "", recherche: "", mois: "", categorie: "", nbVisibles: TAILLE_PAGE_ACCUEIL });
 
 const normDocNum = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
 
@@ -536,14 +547,14 @@ function DetailModale({ commande: c, chantiers, lots, T, acc, onClose, onSaved }
 function FactureLiee({ facture, fournisseur, T, acc }) {
   const [ouverture, setOuverture] = useState(false);
   const date = facture?.date_facture ? new Date(facture.date_facture + "T00:00:00").toLocaleDateString("fr-FR") : null;
-  const chemin = facture?.fichiers?.[0];
+  // Même ouverture que la page Banque (documentPiece.mjs / documentPieceDonnees.js).
+  const doc = documentDePiece(facture || {});
   const ouvrir = async () => {
-    if (!chemin) return;
+    if (!aUnDocument(doc)) return;
     setOuverture(true);
-    const { data, error } = await supabase.storage.from("factures-privees").createSignedUrl(chemin, 900);
+    const r = await ouvrirDocumentPiece(doc, 0);
     setOuverture(false);
-    if (error || !data?.signedUrl) { alert("Facture introuvable : " + (error?.message || "fichier absent")); return; }
-    window.open(data.signedUrl, "_blank", "noopener");
+    if (r.erreur) alert(r.erreur);
   };
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 10, background: SEMANTIC.success.bg, border: `1px solid ${SEMANTIC.success.border}`, borderRadius: RADIUS.md, padding: "10px 12px", marginBottom: SPACING.md, fontSize: FONT.sm.size, color: T.text }}>
@@ -552,7 +563,7 @@ function FactureLiee({ facture, fournisseur, T, acc }) {
         Facturé — facture {facture?.fournisseur_nom || fournisseur || ""}{facture?.numero ? ` n° ${facture.numero}` : ""}{date ? ` du ${date}` : ""}
         {!facture && " (facture non lisible)"}
       </span>
-      {chemin && (
+      {aUnDocument(doc) && (
         <button onClick={ouvrir} disabled={ouverture} style={{ background: "transparent", border: `1px solid ${acc.border}`, color: acc.accent, borderRadius: RADIUS.md, padding: "5px 10px", fontFamily: "inherit", fontWeight: 700, fontSize: FONT.xs.size, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 4 }}>
           <Icon as={ExternalLink} size={12} /> {ouverture ? "…" : "Voir"}
         </button>
@@ -568,14 +579,15 @@ function FactureLiee({ facture, fournisseur, T, acc }) {
 function DetailFactureModale({ element: it, T, acc, onClose, onOuvrirPage }) {
   const f = it.raw || {};
   const [ouverture, setOuverture] = useState(null);
-  const fichiers = Array.isArray(f.fichiers) ? f.fichiers : [];
+  // Document archivé : même règle et même ouverture que la page Banque
+  // (documentPiece.mjs / documentPieceDonnees.js).
+  const doc = documentDePiece(f);
   const fg = it.type === "facture_fg" || it.type === "ticket_fg";
-  const ouvrir = async (chemin, i) => {
+  const ouvrir = async (i) => {
     setOuverture(i);
-    const { data, error } = await supabase.storage.from("factures-privees").createSignedUrl(chemin, 900);
+    const r = await ouvrirDocumentPiece(doc, i);
     setOuverture(null);
-    if (error || !data?.signedUrl) { alert("Document introuvable : " + (error?.message || "fichier absent")); return; }
-    window.open(data.signedUrl, "_blank", "noopener");
+    if (r.erreur) alert(r.erreur);
   };
   const eur = (v) => (v == null || v === "" || !Number.isFinite(Number(v))
     ? "non renseigné"
@@ -619,12 +631,12 @@ function DetailFactureModale({ element: it, T, acc, onClose, onOuvrirPage }) {
               {champs.map(([k, v]) => <div key={k}><div style={infoStyle}>{k}</div><div style={valStyle}>{v}</div></div>)}
             </div>
             {f.notes && <div style={{ background: T.bg, border: `1px solid ${T.border}`, borderRadius: RADIUS.md, padding: "10px 12px", marginBottom: SPACING.md, fontSize: FONT.sm.size, color: T.text }}>{f.notes}</div>}
-            {fichiers.length > 0 ? (
+            {aUnDocument(doc) ? (
               <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: SPACING.md }}>
-                {fichiers.map((chemin, i) => (
-                  <button key={chemin || i} onClick={() => ouvrir(chemin, i)} disabled={ouverture === i} style={{ minHeight: 44, padding: "0 14px", borderRadius: RADIUS.md, border: `1px solid ${acc.border}`, background: acc.bg10, color: acc.accent, fontFamily: "inherit", fontWeight: 700, fontSize: FONT.sm.size, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 6 }}>
+                {doc.pages.map((pageDoc, i) => (
+                  <button key={pageDoc.chemin || pageDoc.url || i} onClick={() => ouvrir(i)} disabled={ouverture === i} style={{ minHeight: 44, padding: "0 14px", borderRadius: RADIUS.md, border: `1px solid ${acc.border}`, background: acc.bg10, color: acc.accent, fontFamily: "inherit", fontWeight: 700, fontSize: FONT.sm.size, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 6 }}>
                     <Icon as={ouverture === i ? Loader2 : ExternalLink} size={14} className={ouverture === i ? "spin" : undefined} />
-                    {fichiers.length > 1 ? `Voir la page ${i + 1}` : "Voir le document"}
+                    {libelleBoutonDocument(doc, i)}
                   </button>
                 ))}
               </div>
@@ -665,17 +677,20 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
 
   // Consultation de l'historique des documents scannés (écran d'accueil)
   const [vueHome, setVueHome] = useState("recentes"); // recentes | chantier
-  const [recherche, setRecherche] = useState("");
   const [groupesOuverts, setGroupesOuverts] = useState({}); // { [chantierKey]: true }
   const [detail, setDetail] = useState(null); // commande affichée dans la modale
   // Nouvelle présentation (tâche 4) : erreur de lecture distincte d'une liste
   // vide, filtres rapides, type, factures et frais généraux (administrateurs,
   // lecture seule), pagination de l'affichage, bouton flottant sur téléphone.
   const [erreurRecents, setErreurRecents] = useState("");
-  const [facturesHisto, setFacturesHisto] = useState({ chantier: [], fg: [], erreur: "" });
-  const [filtreRapide, setFiltreRapide] = useState(FILTRES.TOUS);
-  const [filtreType, setFiltreType] = useState("");
-  const [nbVisibles, setNbVisibles] = useState(TAILLE_PAGE_ACCUEIL);
+  // chargement : lecture des factures en cours (administrateurs) — l'onglet
+  // Frais généraux affiche « Chargement », jamais une liste vide.
+  const [facturesHisto, setFacturesHisto] = useState({ chantier: [], fg: [], erreur: "", erreurChantier: "", erreurFg: "", chargement: true });
+  // Onglets « Chantiers » / « Frais généraux » : onglet mémorisé et filtres propres à chacun.
+  const [ongletMemo, setOngletMemo] = useState(() => {
+    try { return localStorage.getItem(LS_ONGLET_ACCUEIL) || ONGLETS.CHANTIERS; } catch { return ONGLETS.CHANTIERS; }
+  });
+  const [filtresOnglets, setFiltresOnglets] = useState(() => ({ [ONGLETS.CHANTIERS]: { ...FILTRES_ONGLET_VIDES }, [ONGLETS.FRAIS_GENERAUX]: { ...FILTRES_ONGLET_VIDES } }));
   const [detailFacture, setDetailFacture] = useState(null); // élément facture / frais généraux (lecture seule)
   const isMobile = useIsMobile();
   const refBoutonScan = useRef(null);
@@ -751,6 +766,7 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
     // factures) et factures / tickets de frais généraux (même lecture que
     // l'onglet Frais généraux), en lecture seule. Une lecture échouée est
     // signalée, jamais affichée comme une liste vide.
+    if (estAdmin) setFacturesHisto(h => ({ ...h, chargement: true }));
     if (estAdmin) {
       Promise.all([lireFacturesHistorique(), lireFacturesFraisGeneraux()].map(q => Promise.resolve(q).catch(e => ({ error: e }))))
         .then(([fc, ffg]) => {
@@ -759,6 +775,10 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
             chantier: fc?.error ? [] : (fc?.data || []),
             fg: ffg?.error ? [] : (ffg?.data || []),
             erreur: err ? (err.message || String(err)) : "",
+            // Erreurs séparées : chaque onglet ne signale que la lecture qui le concerne.
+            erreurChantier: fc?.error ? (fc.error.message || String(fc.error)) : "",
+            erreurFg: ffg?.error ? (ffg.error.message || String(ffg.error)) : "",
+            chargement: false,
           });
         });
     }
@@ -1292,21 +1312,47 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
     const maintenant = new Date();
     const moisCourant = `${maintenant.getFullYear()}-${String(maintenant.getMonth() + 1).padStart(2, "0")}`;
     const libelleMois = maintenant.toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
-    const items = fusionnerHistorique({
+    const tousLesElements = fusionnerHistorique({
       commandes: recents,
       facturesChantier: estAdmin ? facturesHisto.chantier : [],
       facturesFg: estAdmin ? facturesHisto.fg : [],
     });
+    // Onglet choisi (« Frais généraux » : administrateurs seulement). Tout ce
+    // qui suit — chiffres du bandeau, pastilles, types, vue « Par chantier » —
+    // porte sur les lignes de cet onglet (accueilScanDocument.mjs).
+    const onglet = ongletEffectif(ongletMemo, { estAdmin });
+    const ongletFg = onglet === ONGLETS.FRAIS_GENERAUX;
+    const items = elementsDeLOnglet(tousLesElements, onglet);
+    const nbParOnglet = compterOnglets(tousLesElements);
+    const fo = filtresOnglets[onglet] || FILTRES_ONGLET_VIDES;
+    const majFiltres = (maj) => setFiltresOnglets(s => {
+      const actuel = s[onglet] || FILTRES_ONGLET_VIDES;
+      return { ...s, [onglet]: { ...actuel, ...(typeof maj === "function" ? maj(actuel) : maj) } };
+    });
+    const { recherche, rapide: filtreRapide, type: filtreType, nbVisibles } = fo;
+    const setRecherche = (v) => majFiltres({ recherche: v });
+    const setFiltreType = (v) => majFiltres({ type: v });
+    const setNbVisibles = (v) => majFiltres(a => ({ nbVisibles: typeof v === "function" ? v(a.nbVisibles) : v }));
+    const changerOnglet = (o) => {
+      setOngletMemo(o);
+      try { localStorage.setItem(LS_ONGLET_ACCUEIL, o); } catch { /* stockage indisponible : choix non mémorisé */ }
+    };
+    // Lecture de l'onglet : documents scannés (Chantiers) ou factures de frais généraux.
+    const chargementOnglet = ongletFg ? facturesHisto.chargement : loadingRecents;
+    const erreurOnglet = ongletFg ? facturesHisto.erreurFg : erreurRecents;
     const compte = compterHistorique(items, { mois: moisCourant });
-    const filtres = filtrerHistorique(items, { filtre: filtreRapide, type: filtreType, texte: recherche, mois: moisCourant });
+    const filtresCommuns = filtrerHistorique(items, { filtre: filtreRapide, type: filtreType, texte: recherche, mois: moisCourant });
+    const filtres = ongletFg ? filtrerFraisGeneraux(filtresCommuns, { mois: fo.mois, categorie: fo.categorie }) : filtresCommuns;
     const visibles = filtres.slice(0, nbVisibles);
     const types = typesPresents(items);
+    const moisFg = ongletFg ? moisDisponiblesOnglet(items) : [];
+    const categoriesFg = ongletFg ? categoriesDisponiblesOnglet(items) : [];
     const q = recherche.trim();
-    const filtresActifs = filtreRapide !== FILTRES.TOUS || !!filtreType || !!q;
-    const changerFiltre = (f) => { setFiltreRapide(f); setNbVisibles(TAILLE_PAGE_ACCUEIL); };
-    const effacerFiltres = () => { setFiltreRapide(FILTRES.TOUS); setFiltreType(""); setRecherche(""); setNbVisibles(TAILLE_PAGE_ACCUEIL); };
+    const filtresActifs = filtreRapide !== FILTRES.TOUS || !!filtreType || !!q || (ongletFg && (!!fo.mois || !!fo.categorie));
+    const changerFiltre = (f) => majFiltres({ rapide: f, nbVisibles: TAILLE_PAGE_ACCUEIL });
+    const effacerFiltres = () => majFiltres({ ...FILTRES_ONGLET_VIDES });
     const ouvrir = (it) => (it.source === "commande" ? setDetail(it.raw) : setDetailFacture(it));
-    const lectureOk = !loadingRecents && !erreurRecents;
+    const lectureOk = !chargementOnglet && !erreurOnglet;
 
     // Vérif rapide : le texte recherché correspond-il exactement à un n° déjà saisi ?
     const rechNum = normDocNum(recherche);
@@ -1314,8 +1360,10 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
       ? recents.filter(c => { const n = normDocNum(c.doc_numero); return n && n === rechNum; })
       : [];
 
-    // Vue « Par chantier » : documents de chantier (une facture ne porte pas de chantier).
-    const groupes = regrouperParChantier(filtres, nomChantier);
+    // Vue « Par chantier » : documents de chantier (une facture ne porte pas de
+    // chantier) ; onglet Frais généraux : historique seulement.
+    const groupes = ongletFg ? [] : regrouperParChantier(filtres, nomChantier);
+    const vueAffichee = ongletFg ? "recentes" : vueHome;
 
     // ── Petits éléments d'affichage ──
     const neutre = { color: T.textSub, bg: T.card || T.bg, border: T.border };
@@ -1379,7 +1427,7 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
         <Icon as={Camera} size={19} strokeWidth={2.2} /> Scanner un document
       </button>
     );
-    const valeurTuile = (n, erreur) => (loadingRecents ? "…" : erreur ? "—" : String(n));
+    const valeurTuile = (n, erreur, chargement = loadingRecents) => (chargement ? "…" : erreur ? "—" : String(n));
     const tuile = ({ filtre, icon, couleur, label, valeur, sous }) => {
       const actif = filtreRapide === filtre;
       return (
@@ -1401,7 +1449,15 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
       );
     };
     const erreurLecture = !!erreurRecents;
-    const tuiles = [
+    const erreurFg = !!facturesHisto.erreurFg;
+    const tuiles = ongletFg ? [
+      tuile({ filtre: FILTRES.FG_ENREGISTREE, icon: ClipboardList, couleur: "#8ab0ff", label: "Enregistrées",
+        valeur: valeurTuile(compte.fgEnregistrees, erreurFg, facturesHisto.chargement), sous: erreurFg ? "lecture impossible" : "pas encore validées" }),
+      tuile({ filtre: FILTRES.FG_VALIDEE, icon: Check, couleur: "#4ade80", label: "Validées",
+        valeur: valeurTuile(compte.fgValidees, erreurFg, facturesHisto.chargement), sous: erreurFg ? "lecture impossible" : "dans Rapprochement factures" }),
+      tuile({ filtre: FILTRES.CE_MOIS, icon: CalendarDays, couleur: "#c4b5fd", label: "Saisis ce mois-ci",
+        valeur: valeurTuile(compte.saisisCeMois, erreurFg, facturesHisto.chargement), sous: erreurFg ? "lecture impossible" : libelleMois }),
+    ] : [
       tuile({ filtre: FILTRES.A_COMPLETER, icon: ClipboardList, couleur: "#fbbf24", label: "À compléter",
         valeur: valeurTuile(compte.aCompleter, erreurLecture), sous: erreurLecture ? "lecture impossible" : "lignes ou prix à finir" }),
       tuile({ filtre: FILTRES.NUMERO_MANQUANT, icon: AlertTriangle, couleur: "#f87171", label: "N° manquant",
@@ -1409,13 +1465,13 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
       tuile({ filtre: FILTRES.CE_MOIS, icon: CalendarDays, couleur: "#8ab0ff", label: "Saisis ce mois-ci",
         valeur: valeurTuile(compte.saisisCeMois, erreurLecture), sous: erreurLecture ? "lecture impossible" : libelleMois }),
       ...(estAdmin ? [tuile({ filtre: FILTRES.A_RAPPROCHER, icon: Receipt, couleur: "#c4b5fd", label: "Factures à rapprocher",
-        valeur: valeurTuile(compte.facturesARapprocher, !!facturesHisto.erreur || erreurLecture),
-        sous: facturesHisto.erreur ? "factures non lues" : "dans Rapprochement factures" })] : []),
+        valeur: valeurTuile(compte.facturesARapprocher, !!facturesHisto.erreurChantier || erreurLecture, loadingRecents || facturesHisto.chargement),
+        sous: facturesHisto.erreurChantier ? "factures non lues" : "dans Rapprochement factures" })] : []),
     ];
     const hero = (
       <div style={{ marginBottom: 18 }}>
         <MobileHero accent={acc.accent}
-          eyebrow={<span style={{ textTransform: "none" }}>{estAdmin ? "BL, tickets, commandes, factures et frais généraux" : "Bons de livraison, tickets et commandes"}</span>}
+          eyebrow={<span style={{ textTransform: "none" }}>{ongletFg ? "Factures et tickets de frais généraux" : estAdmin ? "BL, tickets, commandes et factures de chantier" : "Bons de livraison, tickets et commandes"}</span>}
           title="Scanner un document" right={isMobile ? null : boutonScan}>
           <div className="scan-tuiles" data-scan-chiffres style={{ marginTop: 16, display: "grid", gridTemplateColumns: `repeat(${tuiles.length}, minmax(0, 1fr))`, gap: 10 }}>
             {tuiles}
@@ -1425,13 +1481,26 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
       </div>
     );
 
+    // ── Onglets « Chantiers » / « Frais généraux » (administrateurs) ──
+    const nbOnglet = (o) => {
+      if (o === ONGLETS.FRAIS_GENERAUX) return facturesHisto.chargement ? "…" : facturesHisto.erreurFg ? "—" : nbParOnglet[o];
+      return loadingRecents || (estAdmin && facturesHisto.chargement) ? "…" : erreurRecents || (estAdmin && facturesHisto.erreurChantier) ? "—" : nbParOnglet[o];
+    };
+    const listeOnglets = ongletsDisponibles({ estAdmin });
+    const ongletsHistorique = listeOnglets.length > 1 ? (
+      <div data-scan-onglets style={{ marginBottom: SPACING.md }}>
+        <MobileTabs T={T} accent={acc.accent} onAccent={acc.onAccent} value={onglet} onChange={changerOnglet}
+          tabs={listeOnglets.map(o => ({ id: o, label: LIBELLES_ONGLETS[o], icon: o === ONGLETS.FRAIS_GENERAUX ? Building2 : HardHat, count: nbOnglet(o) }))} />
+      </div>
+    ) : null;
+
     // ── Barre d'outils : vue, recherche, type, filtres rapides ──
     const hauteur = isMobile ? 44 : 38;
     const vues = [{ id: "recentes", label: "Historique", n: filtres.length }, { id: "chantier", label: "Par chantier", n: groupes.length }];
     const selecteurVue = (
       <div role="tablist" aria-label="Vue" style={{ display: "flex", background: T.surface, border: `1px solid ${T.border}`, borderRadius: 12, padding: 3, boxShadow: CARD_SHADOW, flexShrink: 0 }}>
         {vues.map(v => {
-          const on = vueHome === v.id;
+          const on = vueAffichee === v.id;
           return (
             <button key={v.id} role="tab" aria-selected={on} onClick={() => setVueHome(v.id)} style={{
               flex: 1, minHeight: hauteur - 6, padding: "0 14px", borderRadius: 9, border: "none", cursor: "pointer",
@@ -1446,7 +1515,7 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
       <div style={{ position: "relative", flex: 1, minWidth: isMobile ? 0 : 240 }}>
         <Icon as={Search} size={16} color={T.textSub} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }} />
         <input value={recherche} onChange={e => { setRecherche(e.target.value); setNbVisibles(TAILLE_PAGE_ACCUEIL); }}
-          placeholder="Rechercher (fournisseur, n°, article)…"
+          placeholder={ongletFg ? "Rechercher (fournisseur, commerçant, n°, catégorie)…" : "Rechercher (fournisseur, n°, article)…"}
           style={{ ...inputStyle, height: hauteur, padding: "0 12px", paddingLeft: 36, paddingRight: recherche ? 40 : 12, fontSize: isMobile ? 16 : 14, borderRadius: 12, background: T.surface, boxShadow: CARD_SHADOW }} />
         {recherche && (
           <button onClick={() => setRecherche("")} aria-label="Effacer" style={{ position: "absolute", right: 2, top: "50%", transform: "translateY(-50%)", width: 40, height: 40, background: "transparent", border: "none", color: T.textSub, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
@@ -1460,6 +1529,20 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
         style={{ ...inputStyle, height: hauteur, padding: "0 10px", width: isMobile ? "100%" : 210, fontSize: isMobile ? 16 : 14, borderRadius: 12, background: T.surface, boxShadow: CARD_SHADOW, flexShrink: 0 }}>
         <option value="">Tous les types</option>
         {types.map(t => <option key={t} value={t}>{libelleType(t)}</option>)}
+      </select>
+    );
+    // Onglet Frais généraux : mois du document et catégorie (mêmes repères que l'onglet Frais généraux de Rapprochement factures).
+    const styleSelect = { ...inputStyle, height: hauteur, padding: "0 10px", width: isMobile ? "100%" : 190, fontSize: isMobile ? 16 : 14, borderRadius: 12, background: T.surface, boxShadow: CARD_SHADOW, flexShrink: 0 };
+    const choixMois = (
+      <select value={fo.mois} onChange={e => majFiltres({ mois: e.target.value, nbVisibles: TAILLE_PAGE_ACCUEIL })} aria-label="Mois du document" data-scan-fg-mois style={styleSelect}>
+        <option value="">Tous les mois</option>
+        {moisFg.map(m => <option key={m} value={m}>{libelleMoisFg(m)}</option>)}
+      </select>
+    );
+    const choixCategorie = (
+      <select value={fo.categorie} onChange={e => majFiltres({ categorie: e.target.value, nbVisibles: TAILLE_PAGE_ACCUEIL })} aria-label="Catégorie" data-scan-fg-categorie style={styleSelect}>
+        <option value="">Toutes les catégories</option>
+        {categoriesFg.map(c => <option key={c} value={c}>{c === "sans_categorie" ? "Sans catégorie" : libelleCategorieFg(c)}</option>)}
       </select>
     );
     const pastilleFiltre = (f, label, n) => {
@@ -1477,10 +1560,20 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
     const filtresRapides = (
       <div className="scan-filtres" style={{ display: "flex", gap: 6, flexWrap: isMobile ? "nowrap" : "wrap", overflowX: isMobile ? "auto" : "visible", WebkitOverflowScrolling: "touch", paddingBottom: 2 }}>
         {pastilleFiltre(FILTRES.TOUS, "Tous", compte.total)}
-        {pastilleFiltre(FILTRES.A_COMPLETER, "À compléter", compte.aCompleter)}
-        {pastilleFiltre(FILTRES.NUMERO_MANQUANT, "N° manquant", compte.numeroManquant)}
-        {pastilleFiltre(FILTRES.CE_MOIS, "Ce mois-ci", compte.saisisCeMois)}
-        {estAdmin && pastilleFiltre(FILTRES.A_RAPPROCHER, "Factures à rapprocher", facturesHisto.erreur ? null : compte.facturesARapprocher)}
+        {ongletFg ? (
+          <>
+            {pastilleFiltre(FILTRES.FG_ENREGISTREE, "Enregistrées", compte.fgEnregistrees)}
+            {pastilleFiltre(FILTRES.FG_VALIDEE, "Validées", compte.fgValidees)}
+            {pastilleFiltre(FILTRES.CE_MOIS, "Ce mois-ci", compte.saisisCeMois)}
+          </>
+        ) : (
+          <>
+            {pastilleFiltre(FILTRES.A_COMPLETER, "À compléter", compte.aCompleter)}
+            {pastilleFiltre(FILTRES.NUMERO_MANQUANT, "N° manquant", compte.numeroManquant)}
+            {pastilleFiltre(FILTRES.CE_MOIS, "Ce mois-ci", compte.saisisCeMois)}
+            {estAdmin && pastilleFiltre(FILTRES.A_RAPPROCHER, "Factures à rapprocher", facturesHisto.erreurChantier || facturesHisto.chargement ? null : compte.facturesARapprocher)}
+          </>
+        )}
         {filtresActifs && (
           <button onClick={effacerFiltres} style={{ flex: "0 0 auto", minHeight: hauteur, padding: "0 12px", borderRadius: 12, border: "none", background: "transparent", color: SEMANTIC.info.color, fontFamily: "inherit", fontSize: 13, fontWeight: 700, cursor: "pointer", textDecoration: "underline", whiteSpace: "nowrap" }}>
             Effacer les filtres
@@ -1488,7 +1581,27 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
         )}
       </div>
     );
-    const barreOutils = isMobile ? (
+    const barreOutils = ongletFg ? (
+      isMobile ? (
+        <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: SPACING.md }}>
+          {champRecherche}
+          {filtresRapides}
+          {choixMois}
+          {choixCategorie}
+          {types.length > 1 && choixType}
+        </div>
+      ) : (
+        <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: SPACING.md }}>
+          <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+            {champRecherche}
+            {choixMois}
+            {choixCategorie}
+            {choixType}
+          </div>
+          {filtresRapides}
+        </div>
+      )
+    ) : isMobile ? (
       <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: SPACING.md }}>
         {selecteurVue}
         {champRecherche}
@@ -1516,25 +1629,33 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
       </div>
     );
     const boutonSecondaire = { display: "inline-flex", alignItems: "center", gap: 6, minHeight: 44, padding: "0 16px", borderRadius: 12, border: `1px solid ${T.border}`, background: T.surface, color: T.text, fontFamily: "inherit", fontSize: 14, fontWeight: 700, cursor: "pointer" };
-    const etatListe = loadingRecents ? carteEtat(
+    const etatListe = chargementOnglet ? carteEtat(
       <span data-scan-chargement style={{ display: "inline-flex", alignItems: "center", gap: 8 }}><Icon as={Loader2} size={20} className="spin" /> Chargement des documents…</span>
-    ) : erreurRecents ? carteEtat(
+    ) : erreurOnglet ? carteEtat(
       <div data-scan-erreur role="alert">
-        <div style={{ fontWeight: 800, color: SEMANTIC.danger.color, marginBottom: 4 }}>Les documents n'ont pas pu être lus.</div>
-        <div style={{ fontSize: FONT.sm.size, color: T.text, marginBottom: 12 }}>Ce n'est pas une liste vide : la lecture a échoué ({erreurRecents}).</div>
+        <div style={{ fontWeight: 800, color: SEMANTIC.danger.color, marginBottom: 4 }}>{ongletFg ? "Les frais généraux n'ont pas pu être lus." : "Les documents n'ont pas pu être lus."}</div>
+        <div style={{ fontSize: FONT.sm.size, color: T.text, marginBottom: 12 }}>Ce n'est pas une liste vide : la lecture a échoué ({erreurOnglet}).</div>
         <button onClick={loadRecents} style={boutonSecondaire}><Icon as={RefreshCw} size={15} /> Réessayer</button>
       </div>, SEMANTIC.danger
     ) : items.length === 0 ? carteEtat(
-      <div data-scan-vide>
-        {iconeVide(Inbox)}
-        <div style={{ fontSize: FONT.md.size, fontWeight: 700, color: T.textSub }}>Aucun document scanné pour l'instant.</div>
-        <div style={{ fontSize: FONT.sm.size, marginTop: 6 }}>Touchez « Scanner un document » pour photographier un BL, un ticket ou une commande.</div>
-      </div>
+      ongletFg ? (
+        <div data-scan-vide>
+          {iconeVide(Building2)}
+          <div style={{ fontSize: FONT.md.size, fontWeight: 700, color: T.textSub }}>Aucune facture ni aucun ticket de frais généraux pour l'instant.</div>
+          <div style={{ fontSize: FONT.sm.size, marginTop: 6 }}>Touchez « Scanner un document », puis « Frais généraux », pour en enregistrer un.</div>
+        </div>
+      ) : (
+        <div data-scan-vide>
+          {iconeVide(Inbox)}
+          <div style={{ fontSize: FONT.md.size, fontWeight: 700, color: T.textSub }}>Aucun document scanné pour l'instant.</div>
+          <div style={{ fontSize: FONT.sm.size, marginTop: 6 }}>Touchez « Scanner un document » pour photographier un BL, un ticket ou une commande.</div>
+        </div>
+      )
     ) : filtres.length === 0 ? carteEtat(
       <div data-scan-aucun-resultat>
         {iconeVide(Search)}
         <div style={{ fontSize: FONT.md.size, fontWeight: 700, color: T.textSub }}>
-          {q ? `Aucun document ne correspond à « ${q} »` : "Aucun document ne correspond à ces filtres"}{q && (filtreRapide !== FILTRES.TOUS || filtreType) ? " avec ces filtres" : ""}.
+          {q ? `Aucun document ne correspond à « ${q} »` : "Aucun document ne correspond à ces filtres"}{q && (filtreRapide !== FILTRES.TOUS || filtreType || (ongletFg && (fo.mois || fo.categorie))) ? " avec ces filtres" : ""}.
         </div>
         <button onClick={effacerFiltres} style={{ ...boutonSecondaire, marginTop: 14 }}>Effacer les filtres</button>
       </div>
@@ -1562,7 +1683,9 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
         </div>
       </div>
     );
-    const enTetes = ["Type", "Fournisseur · n°", "Date", "Chantier", "Montant", "État"];
+    const enTetes = ongletFg
+      ? ["Type", "Fournisseur / commerçant · n°", "Date", "Catégorie", "Montant", "Statut"]
+      : ["Type", "Fournisseur · n°", "Date", "Chantier", "Montant", "État"];
     const tableau = (liste) => (
       <div style={{ overflowX: "auto" }}>
         <table style={{ width: "100%", borderCollapse: "collapse", fontSize: FONT.sm.size + 1, minWidth: 820 }}>
@@ -1589,7 +1712,9 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
                   </div>
                 </td>
                 <td style={{ padding: "9px 14px", whiteSpace: "nowrap", color: T.text }}>{dateTexte(it.date)}</td>
-                <td style={{ padding: "9px 14px", maxWidth: 240, overflow: "hidden", color: T.text }}>{chantierTexte(it)}</td>
+                <td style={{ padding: "9px 14px", maxWidth: 240, overflow: "hidden", color: T.text }}>
+                  {ongletFg ? <span data-scan-fg-categorie-ligne>{it.categorie || "Sans catégorie"}</span> : chantierTexte(it)}
+                </td>
                 <td style={{ padding: "9px 14px", textAlign: "right", whiteSpace: "nowrap", fontWeight: 700, color: T.text }}>{montantTexte(it.montant)}</td>
                 <td style={{ padding: "9px 14px" }}>{badgeEtat(it)}</td>
               </tr>
@@ -1655,27 +1780,28 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
     return (
       <div className="scan-accueil" style={{ ...page, maxWidth: 1240, width: "100%", padding: isMobile ? "14px 12px" : "28px 32px", paddingBottom: isMobile ? 150 : 96 }}>
         {hero}
+        {ongletsHistorique}
         {barreOutils}
 
-        {lectureOk && recents.length >= LIMITE_RECENTS && (
+        {!ongletFg && lectureOk && recents.length >= LIMITE_RECENTS && (
           <div style={{ fontSize: FONT.xs.size, color: T.textSub, marginBottom: SPACING.sm }}>
             Seules les {LIMITE_RECENTS} dernières saisies sont affichées et cherchées ; les plus anciennes n'apparaissent pas ici.
           </div>
         )}
 
         {/* Administrateurs : factures et frais généraux non lus — signalé, jamais une liste vide. */}
-        {estAdmin && facturesHisto.erreur && (
+        {estAdmin && !ongletFg && facturesHisto.erreurChantier && (
           <div role="alert" data-scan-factures-erreur style={{ ...card, boxShadow: "none", padding: "12px 16px", display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", borderColor: SEMANTIC.warning.border, borderLeft: `3px solid ${SEMANTIC.warning.color}`, background: SEMANTIC.warning.bg }}>
             <Icon as={AlertTriangle} size={18} color={SEMANTIC.warning.color} style={{ flexShrink: 0 }} />
             <span style={{ flex: 1, minWidth: 200, fontSize: FONT.sm.size, color: T.text }}>
-              Factures et frais généraux non lus ({facturesHisto.erreur}) : ils manquent dans la liste ci-dessous, les BL, tickets et commandes sont complets.
+              Factures non lues ({facturesHisto.erreurChantier}) : les factures de chantier manquent dans la liste ci-dessous, les BL, tickets et commandes sont complets.
             </span>
             <button onClick={loadRecents} style={boutonSecondaire}><Icon as={RefreshCw} size={15} /> Réessayer</button>
           </div>
         )}
 
         {/* Vérif rapide « déjà saisi ? » sur un n° de document */}
-        {numExactMatches.length > 0 && (
+        {!ongletFg && numExactMatches.length > 0 && (
           <div style={{ ...card, display: "flex", gap: 10, alignItems: "center", background: SEMANTIC.success.bg, border: `1px solid ${SEMANTIC.success.border}`, boxShadow: "none", marginBottom: SPACING.sm }}>
             <Icon as={Check} size={18} color={SEMANTIC.success.color} strokeWidth={2.5} style={{ flexShrink: 0 }} />
             <span style={{ fontSize: FONT.sm.size, color: T.text }}>
@@ -1685,7 +1811,7 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
           </div>
         )}
 
-        {etatListe || (vueHome === "recentes" ? listeHistorique : vueChantiers)}
+        {etatListe || (vueAffichee === "recentes" ? listeHistorique : vueChantiers)}
 
         {/* Téléphone : bouton flottant à gauche (la bulle « Mes tâches » est à droite), au-dessus de la barre du bas. */}
         {isMobile && !boutonScanVisible && !detail && !detailFacture && (

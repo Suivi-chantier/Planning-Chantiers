@@ -25,6 +25,22 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-05",
     type: "amelioration",
+    titre: "Banque : voir le document d'une pièce liée",
+    pages: [{ id: "banque", label: "Banque" }],
+    quoi: "Dans le panneau « Lier une facture / un ticket » d'un débit, chaque pièce liée a maintenant un bouton « Voir le document » qui ouvre son PDF ou sa photo, exactement comme la fiche d'une facture dans Scanner un document. Les pièces proposées dans « Chercher une facture ou un ticket » ont aussi une petite icône en forme d'œil pour vérifier le document avant de lier.",
+    comment: "Facture de chantier, facture ou ticket de frais généraux : le document archivé s'ouvre dans un nouvel onglet (lien valable 15 minutes). Ticket de chantier : sa photo. Une pièce enregistrée sans document affiche « aucun document archivé » (bouton grisé) ; si l'ouverture échoue, un message le dit dans le panneau. Le justificatif déposé dans Qonto reste visible, comme avant, avec « Voir le justificatif (Qonto) ».",
+  },
+  {
+    date: "2026-12-05",
+    type: "amelioration",
+    titre: "Scanner un document : onglet Frais généraux",
+    pages: [{ id: "capture-cmd", label: "Scanner un document" }],
+    quoi: "L'historique de Scanner un document ne mélange plus les frais généraux et les documents de chantier. Deux onglets en tête de la liste : « Chantiers » (BL, tickets de chantier, bons de commande, accusés de réception, factures de chantier) et « Frais généraux » (factures et tickets de frais généraux), chacun avec son nombre de documents. L'onglet Frais généraux n'apparaît que pour les administrateurs, seuls à voir ces pièces ; pour les autres, rien ne change.",
+    comment: "Dans l'onglet Frais généraux, le tableau montre le type, le fournisseur ou commerçant avec le n°, la date, la catégorie, le montant (HT pour une facture, TTC pour un ticket, comme dans Rapprochement factures) et le statut. On peut filtrer par mois, par catégorie, par type et par statut (Enregistrées, Validées), ou chercher un fournisseur, un n° ou une catégorie. Les cases chiffrées du bandeau suivent l'onglet choisi : « À compléter », « N° manquant » et « Factures à rapprocher » ne concernent que les chantiers. L'application se souvient de l'onglet choisi sur cet appareil. Le bouton « Scanner un document » ne change pas.",
+  },
+  {
+    date: "2026-12-05",
+    type: "amelioration",
     titre: "Phasage : nouvelle présentation du haut de page",
     pages: [{ id: "phasage-v2", label: "Phasage" }],
     quoi: "Le haut du Phasage prend la même présentation que la Banque, le Bilan de semaine et les autres pages retravaillées. Un bandeau regroupe le titre, le nom du chantier ouvert avec l'état de la sauvegarde (« Sauvegardé », « Enregistrement… »), le choix du chantier, les vues en pastilles (Liste, Chronologique, Rang, Gantt, Prévisionnel) et les boutons PDF, Préparer le chantier, Hors devis, Suivi direction et Importer un devis. Rien ne change dans les cartes de chiffres, les colonnes, les vues ni la sauvegarde.",
