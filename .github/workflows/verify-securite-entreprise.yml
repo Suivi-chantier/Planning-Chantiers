@@ -17,6 +17,10 @@ on:
       - 'src/Renovation/storageChantier.js'
       - 'src/Renovation/FicheSecuriteChantier.jsx'
       - 'src/Renovation/PageJustificatifsEntreprise.jsx'
+      - 'src/Renovation/accueilJustificatifs.mjs'
+      - 'src/Renovation/accueilJustificatifs.js'
+      - 'src/mobileUI.jsx'
+      - 'scripts/verif-justificatifs-accueil.mjs'
       - 'src/Renovation/Navigation.jsx'
       - 'src/Renovation/journalMaj.js'
       - 'src/App.jsx'
@@ -39,3 +43,5 @@ jobs:
           node-version: '22'
       - name: Fiche sécurité — espace entreprise, statuts d'expiration, rattachement automatique, aptitudes médicales (modules purs, exemples fictifs)
         run: node scripts/verif-securite-entreprise.mjs
+      - name: Justificatifs entreprise — nouvelle présentation, mêmes comptes (exemples fictifs)
+        run: node scripts/verif-justificatifs-accueil.mjs

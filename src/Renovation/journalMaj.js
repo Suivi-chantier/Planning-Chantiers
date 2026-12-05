@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-05",
+    type: "amelioration",
+    titre: "Justificatifs entreprise : nouvelle présentation",
+    pages: [{ id: "justificatifs-entreprise", label: "Justificatifs entreprise" }],
+    quoi: "La page « Justificatifs entreprise » prend la même présentation que la Banque, le Bilan de semaine et les autres pages retravaillées. Un bandeau en haut regroupe le titre, l'explication et les comptes par statut : expirés (en rouge s'il y en a), bientôt expirés (en orange), valides, sans date d'expiration, et les statuts illisibles s'il y en a. Le bouton « Ajouter un justificatif » est dans ce bandeau. Rien ne change dans la liste, les filtres, l'ajout, l'ouverture ni le retrait des documents.",
+    comment: "Regardez d'abord les cases rouge et orange du bandeau : ce sont les documents à renouveler. Touchez « Ajouter un justificatif » pour enregistrer un nouveau document (photo ou fichier). Pendant le chargement les cases affichent « … » ; si la liste ne peut pas être lue, elles affichent « — » et non 0.",
+  },
+  {
+    date: "2026-12-05",
     type: "nouveaute",
     titre: "Rapprochement factures : importer plusieurs factures d'un coup",
     pages: [{ id: "rapprochement", label: "Rapprochement factures" }],
