@@ -115,6 +115,8 @@ après vérification.
 - 05/12/2026 — Après fusion, la remise à zéro de la branche de travail a été
   refusée par la configuration : la tâche 2 part d'une nouvelle branche
   issue de `main`.
+- 05/12/2026 — François : « oui, ajoute les colonnes et mets en ligne »
+  (accord migration + mise en ligne de la tâche 2).
 
 ## Comptes rendus
 
