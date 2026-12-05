@@ -79,7 +79,7 @@ après vérification.
 
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
-| 1 | Table « factures à attribuer » (migration additive + `profero_collaborateurs_seulement`) ; dépôt multiple dans Rapprochement factures, archivage + lecture fichier par fichier (3 à la fois), barre d'avancement, liste « À attribuer » ; doublons signalés | en attente de François | contrôles verts + migration additive vérifiée | 70 PDF déposés en une fois apparaissent dans la liste ; coûts chantiers et encours identiques | #425 |
+| 1 | Table « factures à attribuer » (migration additive + `profero_collaborateurs_seulement`) ; dépôt multiple dans Rapprochement factures, archivage + lecture fichier par fichier (3 à la fois), barre d'avancement, liste « À attribuer » ; doublons signalés | en ligne | contrôles verts + migration additive vérifiée | 70 PDF déposés en une fois apparaissent dans la liste ; coûts chantiers et encours identiques | #425 |
 | 2 | Attribution une par une : Chantier (écran de vérification prérempli, enregistrement « à rapprocher » par le circuit existant) / Frais généraux (catégorie, circuit existant) / Supprimer | à faire | contrôles verts | une facture attribuée quitte la liste et apparaît dans le bon onglet, avec les mêmes valeurs qu'une saisie unitaire | — |
 | 3 | Attribution rapide : proposition d'après le fournisseur, sélection multiple et attribution groupée | à faire | contrôles verts | plusieurs factures FLEET PRO attribuées « Frais généraux · Carburant » en un clic | — |
 
@@ -112,13 +112,22 @@ après vérification.
 - 05/12/2026 — François : « oui, crée le tableau et mets en ligne »
   (accord sur la policy `bureau_all`, la migration et la mise en ligne de
   la tâche 1).
+- 05/12/2026 — Après fusion, la remise à zéro de la branche de travail a été
+  refusée par la configuration : la tâche 2 part d'une nouvelle branche
+  issue de `main`.
 
 ## Comptes rendus
 
 ### Tâche 1 — Dépôt groupé et liste « À attribuer » (05/12/2026) — demande de fusion #425
 
-Statut : en attente de François (code prêt, 43 contrôles sur 43 verts ; non
-fusionné, migration non appliquée).
+Statut : en ligne (05/12/2026). Migration `factures_a_attribuer` appliquée
+après accord de François (enregistrée en base sous 20261205030214) ; table
+vérifiée avec ses deux policies (`bureau_all` permissive,
+`profero_collaborateurs_seulement` restrictive). 43 contrôles sur 43 verts,
+fusion (commit f72047f), déploiement Vercel « Production » terminé avec
+succès. L'ouverture de l'application depuis la session n'a pas pu être
+testée : le réseau de la session refuse l'adresse Vercel. Factures en base :
+32 avant, inchangé (la migration ne touche pas `factures`).
 
 - Ce qui change pour l'administrateur : dans Rapprochement factures, bouton
   « Importer plusieurs factures » (sélection multiple ou glisser-déposer de
