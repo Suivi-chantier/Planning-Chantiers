@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-05",
     type: "amelioration",
+    titre: "Barre d'onglets masquée quand un seul onglet est ouvert",
+    pages: [],
+    quoi: "Sur ordinateur, la barre d'onglets en haut des pages (« Planning semaine », « + ») n'apparaît plus tant qu'une seule page est ouverte : la page gagne de la place. Elle revient dès qu'un deuxième onglet est ouvert, et disparaît de nouveau quand on referme les onglets en trop.",
+    comment: "Pour ouvrir un deuxième onglet, cliquez sur le petit « + » en bas du menu de gauche, à côté de « En ligne ». La barre d'onglets réapparaît avec un nouvel onglet sur le tableau de bord. Ctrl + clic (ou clic molette) sur une page du menu l'ouvre toujours directement dans un nouvel onglet.",
+  },
+  {
+    date: "2026-12-05",
+    type: "amelioration",
     titre: "Banque : voir le document d'une pièce liée",
     pages: [{ id: "banque", label: "Banque" }],
     quoi: "Dans le panneau « Lier une facture / un ticket » d'un débit, chaque pièce liée a maintenant un bouton « Voir le document » qui ouvre son PDF ou sa photo, exactement comme la fiche d'une facture dans Scanner un document. Les pièces proposées dans « Chercher une facture ou un ticket » ont aussi une petite icône en forme d'œil pour vérifier le document avant de lier.",
