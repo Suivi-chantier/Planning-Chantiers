@@ -73,7 +73,11 @@ test("6. MenuOngletsHorizontal : tablist / tab / aria-selected, défilement hori
   assert.match(m, /aria-selected=\{estActif\}/);
   assert.match(m, /overflowX: "auto"/);
   assert.match(m, /flexShrink: 0, whiteSpace: "nowrap"/);
-  assert.match(m, /borderBottom: `3px solid \$\{estActif \? acc\.accent : "transparent"\}`/);
+  // Tâche 10 (présentation, demande de François du 05/12/2026) : l'onglet
+  // actif n'est plus souligné, il devient une pastille pleine à la couleur
+  // d'accent, comme les pastilles des autres pages refaites (MobileTabs). Le
+  // contrôle vérifie donc la pastille au lieu du soulignement.
+  assert.match(m, /background: estActif \? `linear-gradient\(135deg, \$\{acc\.accent\}, \$\{acc\.accent\}cc\)` : T\.surface/);
   assert.match(m, /ArrowRight/);
   assert.match(m, /ArrowLeft/);
 });

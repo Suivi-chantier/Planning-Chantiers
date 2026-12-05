@@ -14,7 +14,7 @@ import React, { useState, useEffect, useMemo } from "react";
 import { supabase, photoTransform } from "../supabase";
 import { FONT, RADIUS } from "../constants";
 import { Icon } from "../ui";
-import { CARD_SHADOW } from "../mobileUI";
+import { CARD_SHADOW, MobileEmptyState } from "../mobileUI";
 import { lireToutParTranches } from "./lectureParTranches";
 import { chargerCycleVie } from "./cycleVieDonnees.js";
 import { etatsCycleVie, nomEtape } from "./cycleVie.js";
@@ -148,13 +148,12 @@ export default function PhotosOperation({ T, acc, chantiersOp = [], tousPhasages
           </div>
         )}
         {galerie && galerie.total === 0 && !etat.erreur && (
-          <div style={{ border: `2px dashed ${border}`, borderRadius: RADIUS.xl, padding: "28px 16px", textAlign: "center", color: textMuted }}>
-            <Icon as={Camera} size={30} strokeWidth={1.5} style={{ opacity: .4, marginBottom: 8 }}/>
-            <div style={{ fontSize: FONT.base.size, fontWeight: 600, color: text }}>{ficheChantier ? "Aucune photo pour ce chantier" : "Aucune photo pour les logements de cette opération"}</div>
-            <div style={{ fontSize: FONT.xs.size + 1, marginTop: 4 }}>{ficheChantier
+          /* État vide du kit partagé (tâche 10 du projet de refonte). */
+          <MobileEmptyState T={T} icon={Camera}
+            title={ficheChantier ? "Aucune photo pour ce chantier" : "Aucune photo pour les logements de cette opération"}
+            hint={ficheChantier
               ? "La photo du bâtiment s'ajoute dans le Tableau de bord ; les photos jointes par les ouvriers à leur compte rendu apparaîtront ici."
-              : "La photo du bâtiment s'ajoute sur la fiche chantier ; les photos des équipes arrivent avec leurs comptes rendus."}</div>
-          </div>
+              : "La photo du bâtiment s'ajoute sur la fiche chantier ; les photos des équipes arrivent avec leurs comptes rendus."}/>
         )}
         {galerie && galerie.total > 0 && (
           <div style={{ fontSize: FONT.xs.size + 1, color: textMuted, lineHeight: 1.5 }}>
