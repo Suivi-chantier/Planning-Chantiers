@@ -19,13 +19,19 @@
 //  - « échéance passée » / « à venir » = somme des « À payer » des lignes de
 //    mois antérieures / postérieures au mois en cours ;
 //  - « sans date d'échéance » = la ligne « Sans date » (jamais rangée dans
-//    une autre case : une date inconnue reste visible comme telle).
+//    une autre case : une date inconnue reste visible comme telle) ;
+//  - (décision de François du 05/12/2026) « avant le <début du suivi
+//    bancaire> — paiement non vérifié » = les « À payer » antérieurs au suivi
+//    bancaire (estAnterieurAuSuivi, la règle partagée avec le PDF, le bloc du
+//    jour et le mail) : NON comptés dans l'encours total ni dans les autres
+//    parts, montrés à part. « Échéance passée » ne garde que les retards
+//    depuis le début du suivi.
 //
 // Module PUR : aucun accès Supabase, aucune horloge (le mois en cours arrive
 // en paramètre), aucun effet de bord. Façade front : encoursFournisseursAccueil.js.
 // Vérifié par scripts/verif-encours-accueil.mjs (données fictives).
 // ─────────────────────────────────────────────────────────────────────────────
-import { aPayerOf, payeBanqueOf, moisLabel } from "./encoursFournisseursPageV1.mjs";
+import { aPayerOf, payeBanqueOf, moisLabel, estAnterieurAuSuivi, repartirEncoursSuivi } from "./encoursFournisseursPageV1.mjs";
 
 /** Clé de la ligne « Sans date » de regrouperEncoursParMois. */
 export const MOIS_SANS_DATE = "____";
@@ -36,6 +42,7 @@ export const POSITIONS_MOIS = Object.freeze({
   COURANT: "courant",
   A_VENIR: "a_venir",
   SANS_DATE: "sans_date",
+  ANTERIEUR_SUIVI: "anterieur_suivi",
 });
 
 /**
@@ -55,7 +62,12 @@ const CHAMP_POSITION = {
   [POSITIONS_MOIS.COURANT]: "echeanceMois",
   [POSITIONS_MOIS.A_VENIR]: "aVenir",
   [POSITIONS_MOIS.SANS_DATE]: "sansDate",
+  [POSITIONS_MOIS.ANTERIEUR_SUIVI]: "anterieurSuivi",
 };
+
+/** Position du « à payer » d'un fournisseur pour un mois (antérieur au suivi d'abord). */
+const positionFournisseurMois = (mois, pf, moisCourant, suivi) => (estAnterieurAuSuivi(mois, pf, suivi)
+  ? POSITIONS_MOIS.ANTERIEUR_SUIVI : positionMois(mois, moisCourant));
 
 /** Facture entièrement réglée par la banque (plus rien dans l'encours). */
 const factureSoldee = (d) => !!(d?.paiementBanque && d.paiementBanque.regleHt > 0 && d.paiementBanque.resteHt === 0);
@@ -64,29 +76,32 @@ const factureSoldee = (d) => !!(d?.paiementBanque && d.paiementBanque.regleHt > 
  * Fournisseurs de l'encours, tous mois d'échéance confondus.
  * @param {Array} moisList lignes de mois de regrouperEncoursParMois (déjà calculées)
  * @param {string} moisCourant « AAAA-MM »
- * @returns {Array<{ nom, aPayer, echeancePassee, echeanceMois, aVenir, sansDate, paye, payeBanque,
+ * @param {object|null} suivi suiviBancaireEncours (absent : rien n'est séparé)
+ *   aPayer = hors montants antérieurs au suivi (anterieurSuivi, non comptés).
+ * @returns {Array<{ nom, aPayer, anterieurSuivi, echeancePassee, echeanceMois, aVenir, sansDate, paye, payeBanque,
  *   saisi, facture, nbFactures, nbFacturesAPayer, nbBonsAPayer, nbPayesComptant, nbDocuments,
  *   prochaineEcheance: string|null, plusAncienneEcheance: string|null,
  *   mois: Array<{ mois, libelle, position, aPayer, paye, payeBanque, saisi, facture, docs }> }>}
  *   `mois` : du plus récent au plus ancien (ordre de la page).
  */
-export function fournisseursEncours(moisList = [], moisCourant = "") {
+export function fournisseursEncours(moisList = [], moisCourant = "", suivi = null) {
   const parNom = new Map();
   for (const g of moisList || []) {
-    const position = positionMois(g?.mois, moisCourant);
     for (const pf of g?.parFourn?.values?.() || []) {
+      const position = positionFournisseurMois(g?.mois, pf, moisCourant, suivi);
+      const anterieur = position === POSITIONS_MOIS.ANTERIEUR_SUIVI;
       if (!parNom.has(pf.nom)) {
         parNom.set(pf.nom, {
-          nom: pf.nom, aPayer: 0, echeancePassee: 0, echeanceMois: 0, aVenir: 0, sansDate: 0,
+          nom: pf.nom, aPayer: 0, anterieurSuivi: 0, echeancePassee: 0, echeanceMois: 0, aVenir: 0, sansDate: 0,
           paye: 0, payeBanque: 0, saisi: 0, facture: 0,
-          nbFactures: 0, nbFacturesAPayer: 0, nbBonsAPayer: 0, nbPayesComptant: 0, nbDocuments: 0,
+          nbFactures: 0, nbFacturesAPayer: 0, nbBonsAPayer: 0, nbPayesComptant: 0, nbDocuments: 0, nbDocumentsAnterieurs: 0,
           prochaineEcheance: null, plusAncienneEcheance: null, mois: [],
         });
       }
       const f = parNom.get(pf.nom);
       const aP = aPayerOf(pf);
       const pb = payeBanqueOf(pf);
-      f.aPayer += aP;
+      if (!anterieur) f.aPayer += aP;
       f[CHAMP_POSITION[position]] += aP;
       f.paye += pf.paye;
       f.payeBanque += pb;
@@ -95,7 +110,11 @@ export function fournisseursEncours(moisList = [], moisCourant = "") {
       const docs = pf.docs || [];
       f.nbDocuments += docs.length;
       for (const d of docs) {
-        if (d.kind === "fact") {
+        if (anterieur) {
+          // Non compté dans l'encours : ni « facture à payer » ni « BL à payer ».
+          if (d.kind === "fact" || !d.paye) f.nbDocumentsAnterieurs += 1;
+          else f.nbPayesComptant += 1;
+        } else if (d.kind === "fact") {
           f.nbFactures += 1;
           if (!factureSoldee(d)) f.nbFacturesAPayer += 1;
         } else if (d.paye) {
@@ -122,18 +141,26 @@ export function fournisseursEncours(moisList = [], moisCourant = "") {
 /**
  * Chiffres du bandeau, calculés sur TOUTE la liste (jamais sur une tranche ni
  * un filtre). Les montants sont des sommes des « À payer » des lignes de mois.
- * @returns {{ aPayer, echeanceMois, echeancePassee, aVenir, sansDate, payeBanque,
+ * aPayer = encours affiché, HORS montants antérieurs au suivi bancaire
+ * (anterieurSuivi, montré à part, jamais additionné aux autres parts).
+ * @returns {{ aPayer, echeanceMois, echeancePassee, aVenir, sansDate, anterieurSuivi, payeBanque,
  *   nbFournisseurs, nbFournisseursAPayer, nbFacturesAPayer, nbBonsAPayer, nbMois }}
  */
-export function syntheseEncours({ moisList = [], moisCourant = "" } = {}) {
-  const t = { aPayer: 0, echeanceMois: 0, echeancePassee: 0, aVenir: 0, sansDate: 0, payeBanque: 0 };
+export function syntheseEncours({ moisList = [], moisCourant = "", suivi = null } = {}) {
+  const t = { aPayer: 0, echeanceMois: 0, echeancePassee: 0, aVenir: 0, sansDate: 0, anterieurSuivi: 0, payeBanque: 0 };
   for (const g of moisList || []) {
-    const a = Number(g?.aPayer) || 0;
-    t.aPayer += a;
-    t[CHAMP_POSITION[positionMois(g?.mois, moisCourant)]] += a;
+    for (const pf of g?.parFourn?.values?.() || []) {
+      const position = positionFournisseurMois(g?.mois, pf, moisCourant, suivi);
+      const a = aPayerOf(pf);
+      if (position !== POSITIONS_MOIS.ANTERIEUR_SUIVI) t.aPayer += a;
+      t[CHAMP_POSITION[position]] += a;
+    }
     t.payeBanque += Number(g?.payeBanque) || 0;
   }
-  const fournisseurs = fournisseursEncours(moisList, moisCourant);
+  // Même répartition que le PDF et le mail (repartirEncoursSuivi) : nombre de
+  // mois entièrement antérieurs, libellé et explication communs.
+  const rep = repartirEncoursSuivi(moisList, suivi);
+  const fournisseurs = fournisseursEncours(moisList, moisCourant, suivi);
   const aPayer = fournisseurs.filter((f) => f.aPayer > 0);
   return {
     ...t,
@@ -142,6 +169,11 @@ export function syntheseEncours({ moisList = [], moisCourant = "" } = {}) {
     nbFacturesAPayer: aPayer.reduce((n, f) => n + f.nbFacturesAPayer, 0),
     nbBonsAPayer: aPayer.reduce((n, f) => n + f.nbBonsAPayer, 0),
     nbMois: (moisList || []).length,
+    nbMoisAnterieurs: rep.nbMoisAnterieurs,
+    nbFournisseursAnterieurs: fournisseurs.filter((f) => f.anterieurSuivi > 0).length,
+    libelleAnterieur: rep.libelle,
+    explicationAnterieur: rep.explication,
+    noteSuivi: rep.note,
   };
 }
 
@@ -152,6 +184,7 @@ export const FILTRES_ENCOURS = Object.freeze({
   CE_MOIS: "ce_mois",
   A_VENIR: "a_venir",
   SANS_DATE: "sans_date",
+  ANTERIEUR_SUIVI: "anterieur_suivi",
   TOUS: "tous",
 });
 
@@ -162,6 +195,8 @@ export const LIBELLES_FILTRES_ENCOURS = Object.freeze({
   [FILTRES_ENCOURS.CE_MOIS]: "À payer ce mois",
   [FILTRES_ENCOURS.A_VENIR]: "À venir",
   [FILTRES_ENCOURS.SANS_DATE]: "Sans date d'échéance",
+  // Reçoit la date de début à l'affichage (libelleAnterieurSuivi).
+  [FILTRES_ENCOURS.ANTERIEUR_SUIVI]: "Avant le suivi bancaire — paiement non vérifié",
   [FILTRES_ENCOURS.TOUS]: "Tous les fournisseurs",
 });
 
@@ -173,6 +208,7 @@ export function correspondFiltreEncours(f, filtre) {
     case FILTRES_ENCOURS.CE_MOIS: return (f?.echeanceMois || 0) > 0;
     case FILTRES_ENCOURS.A_VENIR: return (f?.aVenir || 0) > 0;
     case FILTRES_ENCOURS.SANS_DATE: return (f?.sansDate || 0) > 0;
+    case FILTRES_ENCOURS.ANTERIEUR_SUIVI: return (f?.anterieurSuivi || 0) > 0;
     default: return true;
   }
 }
@@ -221,9 +257,16 @@ export function trierFournisseursEncours(liste = [], tri = TRIS_ENCOURS.MONTANT)
   return copie.sort((a, b) => b.aPayer - a.aPayer || (b.paye + b.payeBanque) - (a.paye + a.payeBanque) || parNom(a, b));
 }
 
-/** Total « à payer » d'une sélection de fournisseurs (ligne « Sélection »). */
+/**
+ * Total « à payer » d'une sélection de fournisseurs (ligne « Sélection »),
+ * hors antérieurs au suivi ; `anterieur` = leur montant, donné à part.
+ */
 export function totalSelectionEncours(liste = []) {
-  return { aPayer: (liste || []).reduce((s, f) => s + (f.aPayer || 0), 0), nb: (liste || []).length };
+  return {
+    aPayer: (liste || []).reduce((s, f) => s + (f.aPayer || 0), 0),
+    anterieur: (liste || []).reduce((s, f) => s + (f.anterieurSuivi || 0), 0),
+    nb: (liste || []).length,
+  };
 }
 
 /** Taille d'une tranche (« Afficher les suivants »). */

@@ -28,6 +28,14 @@
 // payées ou non sans le signaler. Lecture bancaire en échec : `erreur`
 // renseignée, comme pour les autres lectures (jamais un montant calculé sur
 // des données incomplètes).
+//
+// Décision de François du 05/12/2026 : lit AUSSI la date de début du suivi
+// bancaire (planning_config banque_debut_suivi_justificatifs, même requête que
+// la page Banque, banqueDonnees.js) pour séparer les « à payer » d'échéance
+// antérieure, invérifiables par la banque (encoursFournisseursPageV1.mjs,
+// repartirEncoursSuivi). Lecture ratée : `debutSuivi.erreur` renseignée, rien
+// n'est séparé et l'écran le dit (ce n'est pas une erreur bloquante : les
+// montants eux-mêmes sont justes).
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
@@ -56,6 +64,7 @@ export async function lireDonneesEncoursFournisseurs(client) {
     client.from("facture_bl").select("facture_id, commande_id, bl_numero, montant_ht, statut").limit(10000),
   ]);
   const banque = await lireBanqueEncours(client);
+  const debutSuivi = await lireDebutSuiviEncours(client);
   const erreur = [fournRes, cRes, fRes, blRes].map((r) => r?.error).find(Boolean);
   const message = erreur ? (erreur.message || String(erreur)) : banque.erreur ? `paiements bancaires illisibles (${banque.erreur})` : null;
   return {
@@ -64,8 +73,23 @@ export async function lireDonneesEncoursFournisseurs(client) {
     factures: fRes?.data || [],
     facturesBl: blRes?.data || [],
     banque: { lisible: banque.lisible, liens: banque.liens, mouvements: banque.mouvements, comptes: banque.comptes },
+    debutSuivi,
     erreur: message,
   };
+}
+
+/**
+ * Date de début du suivi bancaire (valeur brute, lue par suiviBancaireEncours
+ * de encoursFournisseursPageV1.mjs). Rend { valeur, erreur }.
+ */
+export async function lireDebutSuiviEncours(client) {
+  try {
+    const { data, error } = await client.from("planning_config").select("value").eq("key", "banque_debut_suivi_justificatifs").maybeSingle();
+    if (error) return { valeur: null, erreur: error.message || String(error) };
+    return { valeur: data?.value ?? null, erreur: null };
+  } catch (e) {
+    return { valeur: null, erreur: e?.message || String(e) };
+  }
 }
 
 /**
