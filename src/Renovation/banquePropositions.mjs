@@ -381,11 +381,24 @@ export function proposerPourPiece(piece, debits, { liensParMouvement = new Map()
 }
 
 /**
- * Candidat montré dans la petite fenêtre de Scanner un document : correspondance
- * « sûre » ou « probable », montant égal au centime ET date proche (fenêtre de
- * date ou échéance de dateCompatible). Les « possibles » ne sont pas montrés.
+ * Candidat montré dans la petite fenêtre de Scanner un document : montant égal
+ * au centime ET date proche (fenêtre de date ou échéance de dateCompatible),
+ * quel que soit le niveau. Demande de François du 05/12/2026 : montant + date
+ * suffisent pour la fenêtre, même quand le fournisseur n'est pas retrouvé dans
+ * le libellé bancaire (niveau « possible »). Le niveau lui-même (evaluerCouple)
+ * et ce que montre la page Banque ne changent pas : seule cette sélection
+ * s'élargit. Les autres « possibles » (sans montant exact ou sans date proche)
+ * restent exclus.
  */
-export const pourFenetreScan = (c) => (c?.niveau === NIVEAUX.SUR || c?.niveau === NIVEAUX.PROBABLE) && !!c.signaux?.montant && !!(c.signaux.date || c.signaux.echeance);
+export const pourFenetreScan = (c) => !!c?.niveau && !!c.signaux?.montant && !!(c.signaux.date || c.signaux.echeance);
+
+/** Libellé honnête du niveau dans la fenêtre du scan. */
+export const LIBELLES_FENETRE_SCAN = Object.freeze({
+  sur: "Correspondance sûre",
+  probable: "Correspondance probable",
+  possible: "Même montant et date proche — fournisseur non retrouvé dans le libellé bancaire : vérifiez",
+});
+export const libelleFenetreScan = (c) => LIBELLES_FENETRE_SCAN[c?.niveau] || "";
 
 /** États du résultat de la recherche après un scan. */
 export const RECHERCHE_SCAN = Object.freeze({ IMPOSSIBLE: "impossible", SANS_TTC: "sans_ttc", AUCUN: "aucun", TROUVE: "trouve" });

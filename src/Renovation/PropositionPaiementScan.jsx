@@ -5,8 +5,11 @@
 // Après l'enregistrement : la pièce est relue, puis les débits bancaires sont
 // cherchés avec les MÊMES règles que la page Banque (banquePropositions.mjs :
 // paiementsPourPieceScannee → proposerPourPiece → evaluerCouple, la règle de
-// score partagée par les deux sens). Seules les correspondances « sûre » et
-// « probable » (montant égal au centime ET date proche) ouvrent la fenêtre.
+// score partagée par les deux sens). La fenêtre s'ouvre pour tout débit de
+// montant égal au centime ET à date proche (pourFenetreScan) : « sûre »,
+// « probable », et — demande du 05/12/2026 — même montant + date proche quand
+// le fournisseur n'est pas retrouvé dans le libellé (niveau « possible »),
+// affiché comme tel (« … : vérifiez »). Tri : sûre, probable, puis ces cas.
 //
 // PROPOSER, JAMAIS IMPOSER : rien n'est lié sans un clic sur « Lier ». « Lier »
 // relit les liens, prépare les lignes par lignesPourProposition (controlerLien,
@@ -23,7 +26,7 @@ import { CARD_SHADOW } from "../mobileUI";
 import { Landmark, Link2, Loader2, AlertTriangle, CheckCircle2, X } from "lucide-react";
 import {
   paiementsPourPieceScannee, lignesPourProposition, refusPourProposition, messageLienScan,
-  RECHERCHE_SCAN, NIVEAUX,
+  RECHERCHE_SCAN, NIVEAUX, libelleFenetreScan,
 } from "./banquePropositions.js";
 import { indexerLiens, jourMouvement, jourLisible, montantMouvementCts, eurosCts } from "./banqueLiaison.js";
 import { chargerPiece, chargerLiens, ajouterLien } from "./banqueLiaisonDonnees";
@@ -182,12 +185,16 @@ export default function PropositionPaiementScan({ T, acc, estAdmin, piece }) {
                       {jourLisible(jourMouvement(m))} · {nomCompte(m.compte_id)}
                       {c.resteMouvementCts !== montantMouvementCts(m) ? ` · reste ${eurosCts(c.resteMouvementCts)} à justifier` : ""}
                     </div>
-                    <div style={{ marginTop: 6, display: "inline-block", fontSize: FONT.xs.size, fontWeight: 700, padding: "2px 8px", borderRadius: RADIUS.pill,
-                      color: c.niveau === NIVEAUX.SUR ? SEMANTIC.success.color : SEMANTIC.info.color,
-                      background: c.niveau === NIVEAUX.SUR ? SEMANTIC.success.bg : SEMANTIC.info.bg,
-                      border: `1px solid ${c.niveau === NIVEAUX.SUR ? SEMANTIC.success.border : SEMANTIC.info.border}` }}>
-                      Correspondance {c.niveau === NIVEAUX.SUR ? "sûre" : "probable"} · {c.proposition.confiance.replace(/^[^:]*: /, "")}
-                    </div>
+                    {(() => {
+                      const sem = c.niveau === NIVEAUX.SUR ? SEMANTIC.success : c.niveau === NIVEAUX.PROBABLE ? SEMANTIC.info : SEMANTIC.warning;
+                      const detail = c.niveau === NIVEAUX.POSSIBLE ? "" : ` · ${c.proposition.confiance.replace(/^[^:]*: /, "")}`;
+                      return (
+                        <div data-scan-paiement-niveau style={{ marginTop: 6, display: "inline-block", fontSize: FONT.xs.size, fontWeight: 700, padding: "2px 8px", borderRadius: RADIUS.pill,
+                          color: sem.color, background: sem.bg, border: `1px solid ${sem.border}` }}>
+                          {libelleFenetreScan(c)}{detail}
+                        </div>
+                      );
+                    })()}
                     <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
                       <button data-scan-paiement-lier onClick={() => lier(c)} disabled={!!enCours} style={{ ...bouton(true, !!enCours), flex: "1 1 120px" }}>
                         <Icon as={ecrit ? Loader2 : Link2} size={15} className={ecrit ? "spin" : undefined} /> Lier
