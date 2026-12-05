@@ -1,0 +1,29 @@
+name: Verify Page Opération (menu horizontal, en-tête compact, onglet Client)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'scripts/verif-operation-menu-onglets.mjs'
+      - '.github/workflows/verify-operation-menu-onglets.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Dépendances (build)
+        run: npm ci
+      - name: Chantiers personnalisés, menu horizontal, en-tête, Exporter, onglet Client
+        run: node scripts/verif-operation-menu-onglets.mjs
+      - name: Build Vite (page Opération)
+        run: npm run build

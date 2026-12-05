@@ -33,6 +33,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-05",
     type: "amelioration",
+    titre: "Page Opération : menu horizontal et en-tête plus compact",
+    pages: [{ id: "operations", label: "Opérations" }],
+    quoi: "La page d'une opération est rangée derrière un menu horizontal, juste sous l'en-tête : plus besoin de faire défiler la page pour trouver les chiffres, le chemin de fer ou la planification. L'en-tête tient en deux lignes : le nom de l'opération, puis l'adresse, le nombre de logements, le statut, le client et le chargé d'affaires. Le réglage du client et du chargé d'affaires quitte le haut de la page pour son propre onglet. Rien ne change dans les chiffres ni dans les exports.",
+    comment: "Onglets : « Tableau de bord » (ouvert par défaut, avec la synthèse du cycle de vie des logements), « Financier » (les cartes de chiffres, l'avancement, le tableau des logements et le diagramme financier, comme avant), « Chemin de fer », « Planifier » (pour ceux qui y avaient accès) et « Client et chargé d'affaires ». Pour changer d'opération, touchez son nom en haut de la page. Le lien « Modifier » à côté du client ouvre l'onglet « Client et chargé d'affaires ». Les boutons « Dossier PDF » et « Exporter pour ChatGPT » sont regroupés dans « Exporter ▾ » ; « Fiche sécurité » ne change pas. Dans l'onglet « Client et chargé d'affaires », le tableau ne montre plus que les chantiers qui ont leur propre client ou chargé d'affaires ; s'il n'y en a aucun, la page l'écrit. Le bouton « Personnaliser un chantier » (ou « Afficher tous les chantiers ») réaffiche tous les chantiers avec les mêmes réglages qu'avant, y compris « Marquer perdu ». Sur téléphone, le menu défile de côté.",
+  },
+  {
+    date: "2026-12-05",
+    type: "amelioration",
     titre: "Phasage : moins de cartes de chiffres, rangées par famille",
     pages: [{ id: "phasage-v2", label: "Phasage" }],
     quoi: "En haut du Phasage, les seize cartes de chiffres laissent la place à quatre cartes essentielles : Vendu HT, Budget restant (ce qu'il reste du prix de vente une fois payés la main-d'œuvre, les matériaux et les frais généraux), Marge prévue → marge probable (la marge du devis et la marge probable côte à côte, avec l'écart entre les deux), et Heures (réelles sur prévues, avec les heures du mois). Toutes les autres cartes restent disponibles dans « Voir le détail des chiffres », rangées en familles : Prévu au devis, Dépensé, Marges et Heures. Aucun montant ne change : ce sont les mêmes chiffres qu'avant, simplement regroupés.",
