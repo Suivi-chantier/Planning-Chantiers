@@ -3,12 +3,12 @@
 Brouillon rédigé par Claude le 05/12/2026 à partir de la demande de François
 (« Il faudrait que je puisse importer d'un coup les factures et ensuite les
 attribuer », captures de Rapprochement factures et d'un dossier « FA 11 2026 »
-de 70 PDF). **À valider par François** avant tout démarrage : les sections
-ci-dessous deviennent ensuite les siennes.
+de 70 PDF). Validé par François le 05/12/2026 (« oui, un PDF = une facture,
+lance le projet ») : les sections ci-dessous sont désormais les siennes.
 
 ---
 
-<!-- Sections de François : Claude ne les modifie jamais (une fois validées). -->
+<!-- Sections de François : Claude ne les modifie jamais. -->
 
 ## Objectif métier
 
@@ -79,7 +79,7 @@ après vérification.
 
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
-| 1 | Table « factures à attribuer » (migration additive + `profero_collaborateurs_seulement`) ; dépôt multiple dans Rapprochement factures, archivage + lecture fichier par fichier (3 à la fois), barre d'avancement, liste « À attribuer » ; doublons signalés | en attente de François | contrôles verts + migration additive vérifiée | 70 PDF déposés en une fois apparaissent dans la liste ; coûts chantiers et encours identiques | — |
+| 1 | Table « factures à attribuer » (migration additive + `profero_collaborateurs_seulement`) ; dépôt multiple dans Rapprochement factures, archivage + lecture fichier par fichier (3 à la fois), barre d'avancement, liste « À attribuer » ; doublons signalés | en cours | contrôles verts + migration additive vérifiée | 70 PDF déposés en une fois apparaissent dans la liste ; coûts chantiers et encours identiques | — |
 | 2 | Attribution une par une : Chantier (écran de vérification prérempli, enregistrement « à rapprocher » par le circuit existant) / Frais généraux (catégorie, circuit existant) / Supprimer | à faire | contrôles verts | une facture attribuée quitte la liste et apparaît dans le bon onglet, avec les mêmes valeurs qu'une saisie unitaire | — |
 | 3 | Attribution rapide : proposition d'après le fournisseur, sélection multiple et attribution groupée | à faire | contrôles verts | plusieurs factures FLEET PRO attribuées « Frais généraux · Carburant » en un clic | — |
 
@@ -90,5 +90,8 @@ après vérification.
   Pour qu'une facture non attribuée n'entre dans aucun chiffre, elle attend
   dans une table à part, et n'arrive dans `factures` qu'au moment de
   l'attribution, par les circuits existants.
+
+- 05/12/2026 — François : « oui, un PDF = une facture, lance le projet ».
+  Projet validé tel que rédigé ; démarrage de la tâche 1.
 
 ## Comptes rendus
