@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-05",
     type: "amelioration",
+    titre: "Planning semaine : nouvelle présentation",
+    pages: [{ id: "planning", label: "Planning semaine" }],
+    quoi: "Le Planning semaine prend la même présentation que la Banque, le Bilan de semaine et la Validation fin de journée. Un bandeau en haut regroupe la semaine affichée et ses dates, les flèches pour changer de semaine, les boutons Simulation, Référence et Imprimer, le rythme de la semaine, le taux de lignes liées au phasage, et les chiffres de la semaine : chantiers actifs, heures de l'équipe, ouvriers en surcharge, argent prévu et argent produit. Le récapitulatif des heures par ouvrier est replié en bas de la grille. Rien ne change dans la grille, les cases ni les chiffres.",
+    comment: "Changez de semaine avec les flèches du bandeau (« Aujourd'hui » revient à la semaine en cours). Touchez la pastille des lignes liées pour voir les lignes à lier au phasage. Survolez « Argent prévu » ou « Argent produit » pour l'explication du calcul (la même que dans la grille). En bas de la grille, touchez « Heures planifiées » pour déplier les heures de chaque ouvrier ; le résumé indique combien dépassent 40 h. Sur téléphone, les chiffres de la semaine sont dans le bandeau, au-dessus du choix du jour.",
+  },
+  {
+    date: "2026-12-05",
+    type: "amelioration",
     titre: "Validation fin de journée : nouvelle présentation",
     pages: [{ id: "validation", label: "Validation fin de journée" }],
     quoi: "La page « Validation fin de journée » prend la même présentation que la Banque, Rapprochement factures et le Bilan de semaine. Un bandeau en haut regroupe la date, les jours encore à valider et les chiffres de la journée (à valider, validés, argent produit du jour et de la semaine, non envoyés, heures déclarées), avec la barre de progression. Les comptes rendus validés sont repliés en bas. Rien ne change dans la validation elle-même ni dans les chiffres.",
