@@ -592,9 +592,13 @@ function MainApp({ user, profil, onLogout, onRetourPortail }) {
   // ouvrir une fiche chantier (Opérations, Alertes, Notes des ouvriers) :
   // depuis le lot 5, la liste Chantiers n'est plus dans le menu, la fiche
   // garde l'identifiant de page « chantiers ». Reset après navigation.
+  // Onglet de la fiche à ouvrir avec (projet refonte, tâche 7) : « facturation »,
+  // « photo »… ; absent ou inconnu → Tableau de bord (ongletFicheValide).
   const [chantierToOpen, setChantierToOpen] = useState(null);
-  const ouvrirFicheChantier = (chantierId) => {
+  const [ongletFicheToOpen, setOngletFicheToOpen] = useState(null);
+  const ouvrirFicheChantier = (chantierId, onglet = null) => {
     setChantierToOpen(chantierId);
+    setOngletFicheToOpen(typeof onglet === "string" ? onglet : null);
     setPage("chantiers");
   };
   // Fil d'Ariane de la fiche chantier (« Opérations › Opération › Chantier ») :
@@ -667,16 +671,24 @@ function MainApp({ user, profil, onLogout, onRetourPortail }) {
   // rôle ou lien « / » : on reste où l'on est.
   const boite = useBoiteNotifications(role!=="ouvrier");
   // Forme « /#page » aussi comprise (lien de la tâche 5 : « /#planning-commandes »).
+  // Onglet de la fiche chantier demandé par un lien (« &onglet=facturation »),
+  // lu à part : lienVersNavigation (partagé avec le serveur) reste inchangé.
+  const ongletDuLien = (lien) => {
+    const s = String(lien || "");
+    const iQ = s.indexOf("?");
+    if (iQ < 0) return null;
+    try { return new URLSearchParams(s.slice(iQ + 1).split("#")[0]).get("onglet"); } catch { return null; }
+  };
   const cibleDuLien = (lien) => {
     const n = lienVersNavigation(lien);
-    if (n.page) return n;
+    if (n.page) return { ...n, onglet: ongletDuLien(lien) };
     const ancre = String(lien || "").split("#")[1] || "";
     return ancre ? lienVersNavigation(`/${ancre.replace(/^\/+/, "")}`) : n;
   };
   const naviguerVersLien = (lien) => {
-    const { page: cible, chantier } = cibleDuLien(lien);
+    const { page: cible, chantier, onglet } = cibleDuLien(lien);
     if (!cible || !canAccess(role, cible)) return;
-    if (cible === "chantiers" && chantier) ouvrirFicheChantier(chantier);
+    if (cible === "chantiers" && chantier) ouvrirFicheChantier(chantier, onglet);
     else setPage(cible);
   };
   const naviguerRef = React.useRef(naviguerVersLien);
@@ -711,7 +723,7 @@ function MainApp({ user, profil, onLogout, onRetourPortail }) {
     }
     if (!params.has("page")) return;
     naviguerRef.current(`/?${params.toString()}`);
-    params.delete("page"); params.delete("chantier");
+    params.delete("page"); params.delete("chantier"); params.delete("onglet");
     const reste = params.toString();
     try { window.history.replaceState(window.history.state, "", `${window.location.pathname}${reste ? `?${reste}` : ""}${window.location.hash}`); } catch { /* adresse laissée telle quelle */ }
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -1071,7 +1083,7 @@ function MainApp({ user, profil, onLogout, onRetourPortail }) {
             const p=o.page, actif=o.id===ongletActif;
             return (
               <div key={o.id} style={{flex:1,display:actif?"flex":"none",minWidth:0,minHeight:0,overflow:"hidden"}}>
-          {p==="chantiers"          && (canAccess(role,"chantiers")          ? <PageChantiers chantiers={chantiers} setChantiers={setChantiers} saveConfig={saveConfig} tauxHoraires={tauxHoraires} tauxMOPrev={tauxMOPrev} tauxFG={tauxFG} T={T} profil={profil} initialSelectedId={actif?chantierToOpen:null} onSelectionConsumed={() => setChantierToOpen(null)} onOuvrirOperation={canAccess(role,"operations") ? ouvrirOperation : null}/> : <AccesRefuse T={T} page="chantiers"/>)}
+          {p==="chantiers"          && (canAccess(role,"chantiers")          ? <PageChantiers chantiers={chantiers} setChantiers={setChantiers} saveConfig={saveConfig} tauxHoraires={tauxHoraires} tauxMOPrev={tauxMOPrev} tauxFG={tauxFG} T={T} profil={profil} initialSelectedId={actif?chantierToOpen:null} ongletDemande={actif?ongletFicheToOpen:null} onSelectionConsumed={() => { setChantierToOpen(null); setOngletFicheToOpen(null); }} onOuvrirOperation={canAccess(role,"operations") ? ouvrirOperation : null} peutVoirTodos={canAccess(role,"notes-todo")}/> : <AccesRefuse T={T} page="chantiers"/>)}
           {p==="dashboard"          && (canAccess(role,"dashboard")          ? <PageDashboard chantiers={chantiersExploitation} referentielChantiers={chantiers} cells={cells} commandes={commandes} notesData={notesData} weekId={weekId} T={T} profil={profil} pageAutorisee={(id)=>canAccess(role,id)} onOuvrirPage={setPage} onOuvrirChantier={canAccess(role,"operations")&&canAccess(role,"chantiers") ? ouvrirFicheChantier : null}/> : <AccesRefuse T={T} page="dashboard"/>)}
           {p==="planning"           && (canAccess(role,"planning")           ? <PagePlanning chantiers={chantiersExploitation} ouvriers={ouvriers} ouvrierEmails={ouvrierEmails} vehicules={vehicules} cells={cells} setCells={setCells} commandes={commandes} setCommandes={setCommandes} notesData={notesData} setNotesData={setNotesData} weekId={weekId} view={view} setView={setView} year={year} week={week} setYear={setYear} setWeek={setWeek} T={T}/> : <AccesRefuse T={T} page="planning"/>)}
           {p==="planning-mensuel"   && (canAccess(role,"planning-mensuel")   ? <PagePlanningMensuel T={T} chantiers={chantiersExploitation}/> : <AccesRefuse T={T} page="planning-mensuel"/>)}
@@ -1089,7 +1101,7 @@ function MainApp({ user, profil, onLogout, onRetourPortail }) {
           {p==="qualite-cr"         && (canAccess(role,"qualite-cr")         ? <PageQualiteComptesRendus T={T} branch={branch}/> : <AccesRefuse T={T} page="qualite-cr"/>)}
           {p==="inventaire-equipes" && (canAccess(role,"inventaire-equipes") ? <PageInventaireEquipes T={T} branch={branch} ouvriers={ouvriers} profil={profil}/> : <AccesRefuse T={T} page="inventaire-equipes"/>)}
           {p==="bilan-semaine"      && (canAccess(role,"bilan-semaine")      ? <PageBilanPeriode chantiers={chantiersExploitation} T={T}/> : <AccesRefuse T={T} page="bilan-semaine"/>)}
-          {p==="alertes"            && (canAccess(role,"alertes")            ? <PageAlertes T={T} referentielChantiers={chantiers} onOuvrirChantier={(a)=>ouvrirFicheChantier(a.chantierId)}/> : <AccesRefuse T={T} page="alertes"/>)}
+          {p==="alertes"            && (canAccess(role,"alertes")            ? <PageAlertes T={T} referentielChantiers={chantiers} onOuvrirChantier={(a)=>ouvrirFicheChantier(a.chantierId,"financier")}/> : <AccesRefuse T={T} page="alertes"/>)}
           {p==="retours-terrain"    && (canAccess(role,"retours-terrain")    ? <PageRetoursTerrain T={T} branch={branch}/> : <AccesRefuse T={T} page="retours-terrain"/>)}
           {p==="validation"         && (canAccess(role,"validation")         ? <PageValidation chantiers={chantiersExploitation} ouvriers={ouvriers} tauxHoraires={tauxHoraires} T={T} branch={branch} profil={profil} initialDate={actif?validationDate:null} onInitialDateConsumed={() => setValidationDate(null)}/> : <AccesRefuse T={T} page="validation"/>)}
           {p==="heures-salaries"    && (canAccess(role,"heures-salaries")    ? <PageHeuresSalaries chantiers={chantiersExploitation} ouvriers={ouvriers} tauxHoraires={tauxHoraires} T={T} onGoToValidation={ouvrirValidation}/> : <AccesRefuse T={T} page="heures-salaries"/>)}

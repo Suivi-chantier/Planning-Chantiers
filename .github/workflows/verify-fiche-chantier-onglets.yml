@@ -1,0 +1,29 @@
+name: Verify Fiche chantier (menu horizontal, tableau de bord)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'scripts/verif-fiche-chantier-onglets.mjs'
+      - '.github/workflows/verify-fiche-chantier-onglets.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Dépendances (build)
+        run: npm ci
+      - name: Ordre des onglets, tableau de bord, inventaire des sections, navigation
+        run: node scripts/verif-fiche-chantier-onglets.mjs
+      - name: Build Vite (fiche chantier)
+        run: npm run build

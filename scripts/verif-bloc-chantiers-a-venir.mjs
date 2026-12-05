@@ -222,7 +222,8 @@ test("9. module pur, façade, bloc, registre, lien vers la fiche", () => {
   const app = sansCommentaires(lire("src/App.jsx"));
   assert.match(app, /onOuvrirChantier=\{canAccess\(role,"operations"\)&&canAccess\(role,"chantiers"\) \? ouvrirFicheChantier : null\}/,
     "fiche ouverte comme depuis Opérations, seulement si Opérations et Chantiers sont autorisées");
-  assert.match(app, /const ouvrirFicheChantier = \(chantierId\) => \{\s*setChantierToOpen\(chantierId\);\s*setPage\("chantiers"\);/);
+  // Refonte fiche chantier (tâche 7) : onglet de la fiche facultatif en 2e paramètre.
+  assert.match(app, /const ouvrirFicheChantier = \(chantierId, onglet = null\) => \{\s*setChantierToOpen\(chantierId\);\s*setOngletFicheToOpen\([^;\n]*\);\s*setPage\("chantiers"\);/);
 });
 
 // ═══════════════════════════════════════════════════════════════════════════

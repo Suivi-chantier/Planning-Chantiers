@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-05",
+    type: "amelioration",
+    titre: "Fiche chantier : menu horizontal et tableau de bord",
+    pages: [{ id: "chantiers", label: "Fiche chantier" }],
+    quoi: "La fiche d'un chantier n'est plus une longue page à faire défiler : elle reçoit le même menu que la page Opération — Tableau de bord · Facturation · Financier · Photo · Suivi terrain — sur ordinateur comme sur téléphone. Le Tableau de bord montre l'essentiel dans cet ordre : le cycle de vie, les voyants Qualité · Coût · Délai, la photo et l'avancement, puis la localisation, les notes du chantier, la check-list (les to-do de ce chantier dans Notes & To-do) et les notes du terrain des ouvriers. Rien n'a disparu : chaque bloc d'avant est rangé dans un onglet, et aucun montant ne change.",
+    comment: "Ouvrez une fiche chantier : elle s'ouvre sur le Tableau de bord. En haut, le nom, le statut, le bouton « Préparation PDF » et le bandeau de la fiche sécurité restent visibles quel que soit l'onglet. Facturation : le bloc Facturation client (échéancier, factures, encaissements). Financier : la référence financière figée avec le diagramme, le suivi des heures par ouvrage, les finances du chantier et le budget prévisionnel. Photo : les photos des équipes. Suivi terrain : les comptes rendus client, l'activité récente des équipes et les suggestions de matériaux des ouvriers. Dans la check-list, cochez une to-do ou ajoutez-en une : elle est rattachée d'office au chantier et apparaît aussi dans Notes & To-do (visible pour ceux qui ont déjà accès à Notes & To-do). Depuis la page Opération, « Gérer sur la fiche » (Facturation) et « Voir la fiche » (Photo) ouvrent directement le bon onglet ; une alerte ouvre l'onglet Financier ; la notification « facture à émettre » ouvre l'onglet Facturation. Sur téléphone, le menu défile de côté.",
+  },
+  {
+    date: "2026-12-05",
     type: "nouveaute",
     titre: "Page Opération : onglets Facturation et Photo",
     pages: [{ id: "operations", label: "Opérations" }],
