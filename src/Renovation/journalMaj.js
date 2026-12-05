@@ -33,6 +33,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-05",
     type: "amelioration",
+    titre: "Phasage : moins de cartes de chiffres, rangées par famille",
+    pages: [{ id: "phasage-v2", label: "Phasage" }],
+    quoi: "En haut du Phasage, les seize cartes de chiffres laissent la place à quatre cartes essentielles : Vendu HT, Budget restant (ce qu'il reste du prix de vente une fois payés la main-d'œuvre, les matériaux et les frais généraux), Marge prévue → marge probable (la marge du devis et la marge probable côte à côte, avec l'écart entre les deux), et Heures (réelles sur prévues, avec les heures du mois). Toutes les autres cartes restent disponibles dans « Voir le détail des chiffres », rangées en familles : Prévu au devis, Dépensé, Marges et Heures. Aucun montant ne change : ce sont les mêmes chiffres qu'avant, simplement regroupés.",
+    comment: "Touchez « Voir le détail des chiffres » sous les quatre cartes pour déplier toutes les cartes ; le Phasage se souvient de votre choix (fermé au départ). Chaque carte s'ouvre comme avant sur son détail. Dans la carte des marges, touchez la marge du devis ou la marge probable pour ouvrir son détail ; l'écart est vert si la marge probable tient le devis, orange si elle est en dessous, rouge si elle devient négative, et « non calculable » si une des deux marges manque. Les couleurs ne servent plus qu'à signaler la santé du chantier. Sur téléphone, les cartes s'affichent sur deux colonnes.",
+  },
+  {
+    date: "2026-12-05",
+    type: "amelioration",
     titre: "Planning semaine : nouvelle présentation",
     pages: [{ id: "planning", label: "Planning semaine" }],
     quoi: "Le Planning semaine prend la même présentation que la Banque, le Bilan de semaine et la Validation fin de journée. Un bandeau en haut regroupe la semaine affichée et ses dates, les flèches pour changer de semaine, les boutons Simulation, Référence et Imprimer, le rythme de la semaine, le taux de lignes liées au phasage, et les chiffres de la semaine : chantiers actifs, heures de l'équipe, ouvriers en surcharge, argent prévu et argent produit. Le récapitulatif des heures par ouvrier est replié en bas de la grille. Rien ne change dans la grille, les cases ni les chiffres.",
