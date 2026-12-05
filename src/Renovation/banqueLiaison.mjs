@@ -34,6 +34,8 @@
 // financier existant (coûts chantier, encours fournisseurs, États financiers)
 // ne la lit.
 
+import { documentDePiece } from "./documentPiece.mjs";
+
 export const TYPES_PIECE = Object.freeze({ FACTURE: "facture", COMMANDE: "commande" });
 
 export const SORTES_PIECE = Object.freeze({
@@ -120,10 +122,11 @@ export function clePieceDuLien(l) {
 /**
  * Pièces liables, à partir des lignes lues.
  * @param {{ factures: Array, commandes: Array }} p
- *   factures  : { id, nature, type_document, fournisseur_id, fournisseur_nom, numero, date_facture, date_echeance, montant_ht, montant_ttc, categorie_fg }
- *   commandes : { id, doc_type, remplace_par_id, fournisseur_id, fournisseur_nom, doc_numero, date_doc, montant_ht, montant_ttc }
- * @returns [{ cle, type, id, sorte, fournisseur, fournisseurId, numero, date, echeance, ttcCts|null, htCts|null, categorie }]
- *   (fournisseurId et echeance : propositions automatiques, tâche 9)
+ *   factures  : { id, nature, type_document, fournisseur_id, fournisseur_nom, numero, date_facture, date_echeance, montant_ht, montant_ttc, categorie_fg, fichiers, photo_url }
+ *   commandes : { id, doc_type, remplace_par_id, fournisseur_id, fournisseur_nom, doc_numero, date_doc, montant_ht, montant_ttc, photo_url }
+ * @returns [{ cle, type, id, sorte, fournisseur, fournisseurId, numero, date, echeance, ttcCts|null, htCts|null, categorie, document }]
+ *   (fournisseurId et echeance : propositions automatiques, tâche 9 ;
+ *   document : PDF / photo à ouvrir, même règle que Scanner un document — documentPiece.mjs)
  */
 export function piecesDepuisDonnees({ factures = [], commandes = [] } = {}) {
   const out = [];
@@ -138,6 +141,7 @@ export function piecesDepuisDonnees({ factures = [], commandes = [] } = {}) {
       fournisseur: f.fournisseur_nom || "", fournisseurId: f.fournisseur_id || null, numero: f.numero || "",
       date: dateIso(f.date_facture), echeance: dateIso(f.date_echeance),
       ttcCts: ttc != null && ttc > 0 ? ttc : null, htCts: centimes(f.montant_ht), categorie: f.categorie_fg || null,
+      document: documentDePiece(f),
     });
   }
   for (const c of Array.isArray(commandes) ? commandes : []) {
@@ -149,6 +153,7 @@ export function piecesDepuisDonnees({ factures = [], commandes = [] } = {}) {
       fournisseur: c.fournisseur_nom || "", fournisseurId: c.fournisseur_id || null, numero: c.doc_numero || "",
       date: dateIso(c.date_doc), echeance: null,
       ttcCts: ttc != null && ttc > 0 ? ttc : null, htCts: centimes(c.montant_ht), categorie: null,
+      document: documentDePiece(c),
     });
   }
   return out;
