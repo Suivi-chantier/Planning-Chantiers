@@ -10,6 +10,10 @@
 // rempli depuis la lecture stockée ; l'enregistrement passe par les fonctions
 // existantes, puis la ligne est marquée attribuée (elle quitte la liste, son
 // empreinte reste). « Supprimer » retire un doublon ou une erreur.
+// Un AVOIR détecté (detecterAvoir) porte un badge « Avoir », son montant est
+// présenté en crédit, et « Chantier » / « Frais généraux » sont désactivés :
+// il se saisit par le circuit existant « Créer un avoir fournisseur », jamais
+// comme une facture (qui ajouterait un coût au lieu de le retirer).
 //
 // Règles : importFacturesGroupe.mjs. Lectures / écritures : importFacturesGroupeDonnees.js.
 import React, { useState, useEffect, useCallback, useRef } from "react";
@@ -22,6 +26,7 @@ import {
   NATURE_ATTRIB_CHANTIER, NATURE_ATTRIB_FRAIS_GENERAUX,
   etatAffiche, montantAffiche, texteAvancement, texteBilanImport,
   lignesNonAttribuees, idsAttribuees, attributionPossible, texteResultatAttribution, texteConfirmationSuppression,
+  detecterAvoir, montantAvoirAffiche, texteBlocageAvoir,
 } from "./importFacturesGroupe.js";
 import {
   lireFacturesAAttribuer, importerFactures, urlApercu,
@@ -137,10 +142,15 @@ export function ListeAAttribuer({ T, acc, isMobile = false, aa, fournisseurs = [
   // Prépare la ligne (lecture stockée + PDF archivé), puis ouvre l'écran de vérification.
   const attribuer = async (l, nature) => {
     if (!attributionDisponible || !onAttribuer || ouverture[l.id]?.enCours) return;
+    const av = detecterAvoir(l, l.extraction);
+    if (av.avoir) { setOuverture(o => ({ ...o, [l.id]: { erreur: texteBlocageAvoir(av) } })); return; }
     setResultat(null);
     setOuverture(o => ({ ...o, [l.id]: { enCours: nature } }));
     const prep = await aa.preparerAttribution(l);
     if (prep.erreur) { setOuverture(o => ({ ...o, [l.id]: { erreur: prep.erreur } })); return; }
+    // Lecture complète relue : un avoir repéré seulement là reste bloqué.
+    const avComplet = detecterAvoir(l, prep.extraction);
+    if (avComplet.avoir) { setOuverture(o => ({ ...o, [l.id]: { erreur: texteBlocageAvoir(avComplet) } })); return; }
     try {
       await onAttribuer({ ligne: l, nature, fichiers: prep.fichiers, extraction: prep.extraction });
       setOuverture(o => ({ ...o, [l.id]: {} }));
@@ -217,22 +227,26 @@ export function ListeAAttribuer({ T, acc, isMobile = false, aa, fournisseurs = [
         {lignes.map(l => {
           const e = etatAffiche(l, { attribuees });
           const ou = ouverture[l.id] || {};
-          const peutAttribuer = attributionDisponible && attributionPossible(l) && !!onAttribuer && !ou.enCours;
-          const sem = SEMANTIC[e.ton] || SEMANTIC.info;
+          const av = detecterAvoir(l, l.extraction);
+          const peutAttribuer = attributionDisponible && attributionPossible(l, l.extraction) && !!onAttribuer && !ou.enCours;
+          const sem = av.avoir ? SEMANTIC.danger : (SEMANTIC[e.ton] || SEMANTIC.info);
           const nom = nomFournisseur(l);
           const ap = apercu[l.id] || {};
           return (
-            <div key={l.id} data-import-groupe-ligne={e.cle} style={{ ...carte, marginBottom: 0, padding: "12px 14px", borderLeft: `3px solid ${sem.color}`, display: "flex", gap: 12, alignItems: isMobile ? "flex-start" : "center", flexDirection: isMobile ? "column" : "row" }}>
+            <div key={l.id} data-import-groupe-ligne={e.cle} data-import-groupe-avoir={av.avoir ? "oui" : undefined} style={{ ...carte, marginBottom: 0, padding: "12px 14px", borderLeft: `3px solid ${sem.color}`, display: "flex", gap: 12, alignItems: isMobile ? "flex-start" : "center", flexDirection: isMobile ? "column" : "row" }}>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontWeight: 800, color: T.text, fontSize: FONT.base.size }}>
                   {nom || (l.fournisseur_nom_lu ? `${l.fournisseur_nom_lu} (fournisseur non reconnu)` : l.etat_lecture === "illisible" ? "Fournisseur illisible" : "Fournisseur non lu")}
                 </div>
                 <div style={{ fontSize: FONT.sm.size, color: T.textSub, marginTop: 2 }}>
-                  N° {l.numero || "illisible"} · {dateFr(l.date_facture)} · {montantAffiche(l.montant_ht)} HT
+                  N° {l.numero || "illisible"} · {dateFr(l.date_facture)} · {av.avoir
+                    ? <strong style={{ color: SEMANTIC.danger.color }}>{montantAvoirAffiche(l.montant_ht)}</strong>
+                    : `${montantAffiche(l.montant_ht)} HT`}
                 </div>
                 <div style={{ fontSize: FONT.xs.size, color: T.textSub, marginTop: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{l.nom_fichier}</div>
               </div>
-              <span style={{ fontSize: FONT.xs.size, fontWeight: 700, padding: "4px 8px", borderRadius: RADIUS.pill, color: sem.color, background: sem.bg, border: `1px solid ${sem.border}`, maxWidth: isMobile ? "100%" : 320 }}>{e.libelle}</span>
+              {av.avoir && <span data-import-groupe-badge-avoir title={`Avoir détecté : ${av.motif}`} style={{ fontSize: FONT.sm.size, fontWeight: 800, padding: "4px 10px", borderRadius: RADIUS.pill, color: "#fff", background: SEMANTIC.danger.color, textTransform: "uppercase", letterSpacing: 0.4 }}>Avoir</span>}
+              <span style={{ fontSize: FONT.xs.size, fontWeight: 700, padding: "4px 8px", borderRadius: RADIUS.pill, color: (SEMANTIC[e.ton] || SEMANTIC.info).color, background: (SEMANTIC[e.ton] || SEMANTIC.info).bg, border: `1px solid ${(SEMANTIC[e.ton] || SEMANTIC.info).border}`, maxWidth: isMobile ? "100%" : 320 }}>{e.libelle}</span>
               <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 2 }}>
                 <button onClick={() => ouvrirApercu(l)} disabled={ap.enCours} style={bouton}>
                   <Icon as={ap.enCours ? Loader2 : Eye} size={15} className={ap.enCours ? "spin" : undefined} /> Aperçu
@@ -242,12 +256,12 @@ export function ListeAAttribuer({ T, acc, isMobile = false, aa, fournisseurs = [
               <div data-import-groupe-actions style={{ display: "flex", flexDirection: "column", alignItems: isMobile ? "stretch" : "flex-end", gap: 4, width: isMobile ? "100%" : undefined }}>
                 <div style={{ display: "flex", gap: 6, flexWrap: "wrap", justifyContent: isMobile ? "stretch" : "flex-end" }}>
                   <button data-import-groupe-attribuer="chantier" onClick={() => attribuer(l, NATURE_ATTRIB_CHANTIER)} disabled={!peutAttribuer}
-                    title="Facture de chantier : écran de vérification déjà rempli, rapprochement avec ses BL"
+                    title={av.avoir ? "Avoir : il ne peut pas être enregistré comme facture" : "Facture de chantier : écran de vérification déjà rempli, rapprochement avec ses BL"}
                     style={{ ...bouton, flex: isMobile ? 1 : undefined, opacity: peutAttribuer ? 1 : 0.55, cursor: peutAttribuer ? "pointer" : "not-allowed" }}>
                     <Icon as={ou.enCours === NATURE_ATTRIB_CHANTIER ? Loader2 : Receipt} size={15} className={ou.enCours === NATURE_ATTRIB_CHANTIER ? "spin" : undefined} /> Chantier
                   </button>
                   <button data-import-groupe-attribuer="frais_generaux" onClick={() => attribuer(l, NATURE_ATTRIB_FRAIS_GENERAUX)} disabled={!peutAttribuer}
-                    title="Frais généraux : catégorie à choisir, ni BL ni chantier"
+                    title={av.avoir ? "Avoir : il ne peut pas être enregistré comme facture" : "Frais généraux : catégorie à choisir, ni BL ni chantier"}
                     style={{ ...bouton, flex: isMobile ? 1 : undefined, opacity: peutAttribuer ? 1 : 0.55, cursor: peutAttribuer ? "pointer" : "not-allowed" }}>
                     <Icon as={ou.enCours === NATURE_ATTRIB_FRAIS_GENERAUX ? Loader2 : Building2} size={15} className={ou.enCours === NATURE_ATTRIB_FRAIS_GENERAUX ? "spin" : undefined} /> Frais généraux
                   </button>
@@ -257,6 +271,7 @@ export function ListeAAttribuer({ T, acc, isMobile = false, aa, fournisseurs = [
                     <Icon as={Trash2} size={15} /> Supprimer
                   </button>
                 </div>
+                {av.avoir && !ou.erreur && <span data-import-groupe-blocage-avoir style={{ fontSize: FONT.xs.size, color: SEMANTIC.danger.color, fontWeight: 700, maxWidth: 360 }}>{texteBlocageAvoir(av)}</span>}
                 {ou.erreur && <span role="alert" style={{ fontSize: FONT.xs.size, color: SEMANTIC.danger.color, maxWidth: 360 }}>{ou.erreur}</span>}
               </div>
             </div>

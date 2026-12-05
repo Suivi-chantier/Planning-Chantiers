@@ -17,7 +17,7 @@ import ConfirmationLignesBl from "./ConfirmationLignesBl.jsx";
 import { ListeFacturesFraisGeneraux, RevueFactureFraisGeneraux } from "./OngletFacturesFraisGeneraux.jsx";
 import OngletTicketsCaisse from "./OngletTicketsCaisse.jsx";
 import { useFacturesAAttribuer, ListeAAttribuer } from "./ImportFacturesGroupe.jsx";
-import { lectureStockee, texteLigneIllisible, propositionImportGroupe, texteProposition } from "./importFacturesGroupe.js";
+import { lectureStockee, texteLigneIllisible, propositionImportGroupe, texteProposition, detecterAvoir, texteBlocageAvoir } from "./importFacturesGroupe.js";
 import { usePaiementsBanque, MentionPaiement } from "./PaiementsBanque.jsx";
 import { categorieProposee, valeursFactureFgDepuisLecture, NATURE_CHANTIER, NATURE_FRAIS_GENERAUX } from "./facturesFraisGeneraux.js";
 import { lireFacturesFraisGeneraux, enregistrerFactureFraisGeneraux } from "./facturesFraisGenerauxDonnees";
@@ -889,6 +889,9 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
   // Même reconnaissance du fournisseur, mêmes valeurs, même rapprochement BL
   // (rapprocherLecture) ou même catégorie proposée (frais généraux).
   const ouvrirAttribution = async ({ ligne, nature: n, fichiers: pdfs, extraction: ext }) => {
+    // Un avoir n'est JAMAIS enregistré comme facture (coût ajouté au lieu d'être retiré).
+    const av = detecterAvoir(ligne, ext);
+    if (av.avoir) throw new Error(texteBlocageAvoir(av));
     const nat = n === NATURE_FRAIS_GENERAUX ? NATURE_FRAIS_GENERAUX : NATURE_CHANTIER;
     const chemins = Array.isArray(ligne?.fichiers) ? ligne.fichiers : [];
     if (!pdfs?.length || pdfs.length !== chemins.length) throw new Error("PDF archivé incomplet.");

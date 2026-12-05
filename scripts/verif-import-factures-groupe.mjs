@@ -14,6 +14,8 @@
 //     migration additive (deux colonnes), code utilisable avant la migration.
 //   - écran d'une facture : plus d'un PDF (admin) → import groupé proposé avant
 //     toute analyse ; photos et autres rôles : comportement inchangé.
+//   - avoir lu (montants recopiés en positif, signalé par la lecture) : badge
+//     « Avoir », montant en crédit, jamais attribuable comme facture.
 // Aucun réseau, aucune base : exemples issus des tests, données fictives.
 //   node scripts/verif-import-factures-groupe.mjs
 import assert from "node:assert/strict";
@@ -288,7 +290,7 @@ test("19. colonnes d'attribution absentes (migration non appliquée) distinguée
   const d = sansCommentaires(lire("src/Renovation/importFacturesGroupeDonnees.js"));
   assert.match(d, /if \(error && colonneAttributionAbsente\(error\)\) \{\s*attributionDisponible = false;\s*\(\{ data, error \} = await lire\(COLONNES\)\);/, "liste toujours lue, attribution indisponible");
   const comp = sansCommentaires(lire("src/Renovation/ImportFacturesGroupe.jsx"));
-  assert.match(comp, /const peutAttribuer = attributionDisponible && attributionPossible\(l\)/);
+  assert.match(comp, /const peutAttribuer = attributionDisponible && attributionPossible\(l, l\.extraction\)/);
   assert.match(comp, /lignes && !attributionDisponible\s*\? alerte\(SEMANTIC\.warning, MESSAGE_ATTRIBUTION_INDISPONIBLE/);
 });
 
@@ -370,6 +372,67 @@ test("24. écran d'une facture : encadré, analyse bloquée, import groupé dém
   assert.match(page, /Importer ces \{propImportGroupe\.nbPdf\} factures séparément/);
   assert.match(page, /Non, c'est une seule facture en plusieurs PDF/);
   assert.match(page, /onClick=\{\(\) => setNbPdfUneFacture\(propImportGroupe\.nbPdf\)\}/);
+});
+
+test("25. avoir détecté (exemples issus des tests, données fictives) : signes, faux positifs écartés", () => {
+  // Exemple issu des tests, données fictives : avoir lu avec ses montants en positif.
+  const AVOIR = {
+    id: "a1", etat_lecture: "lue", nom_fichier: "GROSSISTE - 18_11 - AV-001 - 120.00€.pdf", montant_ht: 100, montant_ttc: 120,
+    incertitudes: ["Le document est un AVOIR (n° AV-001), pas une facture. Il annule ou crédite la facture FA-0999 liée au BL 12345. Les montants sont recopiés en positif, tels qu'imprimés, mais ils sont à traiter comme un crédit."],
+  };
+  const d = G.detecterAvoir(AVOIR);
+  assert.equal(d.avoir, true); assert.equal(d.numeroOrigine, "FA-0999");
+  // Même avoir, signe trouvé seulement dans la lecture complète (extraction).
+  const sansRemarques = { ...AVOIR, incertitudes: undefined };
+  assert.equal(G.detecterAvoir(sansRemarques).avoir, false);
+  assert.equal(G.detecterAvoir(sansRemarques, { incertitudes: AVOIR.incertitudes }).avoir, true);
+  // Autres signes : montant lu négatif ; « à traiter en négatif » ; nom de fichier « - -120.00€ ».
+  assert.equal(G.detecterAvoir({ montant_ht: -50 }).avoir, true);
+  assert.equal(G.detecterAvoir({}, { montant_ttc: "-60.00" }).avoir, true);
+  assert.equal(G.detecterAvoir({ incertitudes: ["Remboursement (reprise) : ils doivent probablement être traités en négatif, en avoir."] }).avoir, true);
+  assert.equal(G.detecterAvoir({ nom_fichier: "GROSSISTE - 18_11 - AV-001 - -120.00€.pdf" }).avoir, true);
+  assert.equal(G.detecterAvoir({ incertitudes: ["Il s'agit d'une note de crédit."] }).avoir, true);
+  // Faux positifs écartés : une facture ordinaire n'est pas un avoir.
+  for (const l of [
+    { nom_fichier: "MAGASIN - 19_11 - 5042 - 17.54€ (1).pdf", montant_ht: 14.62 },
+    { nom_fichier: "MAGASIN - 27_11 - 054-101-046 0098 - 34.18€.pdf" },
+    { nom_fichier: "A - 2026-11-19 - 17.54€.pdf" },
+    { incertitudes: ["Le document précise : « Ce document n'est pas un avoir »."] },
+    { incertitudes: ["Le numéro retenu est un n° de preuve d'achat, pas un n° de facture ou d'avoir."] },
+    { incertitudes: ["Facture d'acompte, TVA autoliquidée."], montant_ht: 4500 },
+    {},
+  ]) assert.equal(G.detecterAvoir(l).avoir, false, JSON.stringify(l));
+  assert.equal(G.detecterAvoir({}).numeroOrigine, null);
+});
+
+test("26. avoir : montant en crédit, jamais attribuable comme facture, message explicite", () => {
+  assert.equal(G.montantAvoirAffiche(815.22), "−815,22 € HT (avoir)");
+  assert.equal(G.montantAvoirAffiche("-815.22"), "−815,22 € HT (avoir)", "jamais positif, jamais « −− »");
+  assert.equal(G.montantAvoirAffiche(null), "illisible HT (avoir)", "pas de 0 inventé");
+  const AVOIR = { id: "a1", etat_lecture: "lue", montant_ht: 100, incertitudes: ["Le document est un AVOIR. Il annule la facture FA-0999."] };
+  assert.equal(G.attributionPossible(AVOIR), false, "avoir : ni Chantier ni Frais généraux");
+  assert.equal(G.attributionPossible({ ...AVOIR, incertitudes: [] }), true, "facture ordinaire : attribuable");
+  assert.equal(G.attributionPossible({ ...AVOIR, incertitudes: [] }, { incertitudes: AVOIR.incertitudes }), false, "signe dans la lecture complète");
+  const t = G.texteBlocageAvoir({ numeroOrigine: "FA-0999" });
+  assert.match(t, /^Avoir : à saisir comme avoir de la facture d'origine n° FA-0999 depuis l'onglet « Factures de chantier », bouton « Créer un avoir fournisseur »/);
+  assert.match(t, /il ne peut pas être enregistré comme facture/);
+  assert.match(G.texteBlocageAvoir({}), /de sa facture d'origine \(n° non lu\)/);
+  // Écran : badge, montant en crédit, boutons désactivés, message ; double garde à l'ouverture.
+  const comp = sansCommentaires(lire("src/Renovation/ImportFacturesGroupe.jsx"));
+  assert.match(comp, /const av = detecterAvoir\(l, l\.extraction\);\s*const peutAttribuer = attributionDisponible && attributionPossible\(l, l\.extraction\)/);
+  assert.ok(comp.includes("data-import-groupe-badge-avoir") && />Avoir<\/span>/.test(comp), "badge « Avoir »");
+  assert.match(comp, /montantAvoirAffiche\(l\.montant_ht\)/);
+  assert.match(comp, /data-import-groupe-blocage-avoir[^>]*>\{texteBlocageAvoir\(av\)\}/);
+  assert.match(comp, /const avComplet = detecterAvoir\(l, prep\.extraction\);\s*if \(avComplet\.avoir\)/, "garde après relecture complète");
+  assert.match(comp, /onClick=\{\(\) => aa\.supprimer\(l\)\} disabled=\{!!ou\.enCours\}/, "Supprimer reste possible pour un avoir");
+  const page = sansCommentaires(lire("src/Renovation/RapprochementFactures.jsx"));
+  const i = page.indexOf("const ouvrirAttribution = async");
+  assert.match(page.slice(i, i + 400), /const av = detecterAvoir\(ligne, ext\);\s*if \(av\.avoir\) throw new Error\(texteBlocageAvoir\(av\)\);/, "écran de vérification jamais ouvert pour un avoir");
+  // Aucun circuit parallèle : la création d'avoir reste la seule (creer_avoir_fournisseur).
+  assert.ok(!/creer_avoir_fournisseur/.test(comp), "pas de création d'avoir depuis la liste");
+  assert.equal((page.match(/rpc\("creer_avoir_fournisseur"/g) || []).length, 1);
+  // Liste : les remarques de la lecture sont lues (seul signe d'un avoir aux montants positifs).
+  assert.match(lire("src/Renovation/importFacturesGroupeDonnees.js"), /incertitudes:extraction->incertitudes";/);
 });
 
 let echecs = 0;

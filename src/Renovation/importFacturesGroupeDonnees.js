@@ -22,7 +22,9 @@ import {
   ligneAAttribuer, tableAbsente, erreurEmpreinteDejaPresente, colonneAttributionAbsente,
 } from "./importFacturesGroupe.js";
 
-const COLONNES = "id, fichiers, nom_fichier, empreinte_sha256, etat_lecture, raison_illisible, fournisseur_id, fournisseur_nom_lu, tva_lue, numero, date_facture, montant_ht, montant_tva, montant_ttc, doublon_facture_id, doublon_a_attribuer_id, saisi_par, created_at";
+const COLONNES = "id, fichiers, nom_fichier, empreinte_sha256, etat_lecture, raison_illisible, fournisseur_id, fournisseur_nom_lu, tva_lue, numero, date_facture, montant_ht, montant_tva, montant_ttc, doublon_facture_id, doublon_a_attribuer_id, saisi_par, created_at, incertitudes:extraction->incertitudes";
+// `incertitudes` (remarques de la lecture) : seul endroit où la lecture signale
+// un AVOIR (montants recopiés en positif) → detecterAvoir dans la liste.
 // Colonnes de la tâche 2 (migration 20261205150000) : absentes tant que la
 // migration n'est pas appliquée → liste lue sans elles, attribution indisponible.
 const COLONNES_ATTRIBUTION = "attribuee_facture_id, attribuee_le";
