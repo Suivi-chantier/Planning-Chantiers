@@ -1,12 +1,15 @@
 // src/Renovation/importFacturesGroupeDonnees.js — lectures et écritures de
-// l'IMPORT GROUPÉ DE FACTURES (projet import-factures-groupe, tâche 1).
+// l'IMPORT GROUPÉ DE FACTURES (projet import-factures-groupe, tâches 1 et 2).
 //
 // Mêmes briques que la saisie unitaire de « Rapprochement factures » : même
 // bucket privé (factures-privees, dossier « a_attribuer »), même lecture
 // (lireFacture : couche texte puis IA), même reconnaissance du fournisseur
 // (n° de TVA puis nom). Seule différence : la facture lue attend dans la table
 // `factures_a_attribuer`, qu'AUCUN chiffre ne lit (coûts chantier, encours,
-// frais généraux, tuiles). Rien n'est écrit dans `factures` ici.
+// frais généraux, tuiles). Rien n'est écrit dans `factures` ici : à
+// l'attribution (tâche 2), la facture est enregistrée par les fonctions
+// existantes (enregistrerFactureARapprocher, enregistrerFactureFraisGeneraux),
+// puis la ligne est seulement MARQUÉE attribuée (son empreinte reste).
 //
 // Règles (doublons, état, ligne à insérer, lots) : importFacturesGroupe.mjs.
 import { supabase } from "../supabase";
@@ -16,23 +19,98 @@ import { tvaFournisseurLue } from "./factureScannee.js";
 import {
   TABLE_A_ATTRIBUER, DOSSIER_A_ATTRIBUER, LECTURES_SIMULTANEES, ETAT_ILLISIBLE,
   trierFichiersDeposes, decouperEnLots, separerDoublonsFichier, chercherDoublonNumero,
-  ligneAAttribuer, tableAbsente, erreurEmpreinteDejaPresente,
+  ligneAAttribuer, tableAbsente, erreurEmpreinteDejaPresente, colonneAttributionAbsente,
 } from "./importFacturesGroupe.js";
 
 const COLONNES = "id, fichiers, nom_fichier, empreinte_sha256, etat_lecture, raison_illisible, fournisseur_id, fournisseur_nom_lu, tva_lue, numero, date_facture, montant_ht, montant_tva, montant_ttc, doublon_facture_id, doublon_a_attribuer_id, saisi_par, created_at";
+// Colonnes de la tâche 2 (migration 20261205150000) : absentes tant que la
+// migration n'est pas appliquée → liste lue sans elles, attribution indisponible.
+const COLONNES_ATTRIBUTION = "attribuee_facture_id, attribuee_le";
 
 /**
  * Liste « À attribuer », relue depuis la base (survit au rechargement).
- * @returns {Promise<{ data: object[]|null, error: object|null, absente: boolean }>}
- * absente = la table n'existe pas encore (migration non appliquée).
+ * Rend TOUTES les lignes, attribuées comprises (leurs empreintes empêchent un
+ * réimport) ; l'écran n'affiche que les lignes non attribuées.
+ * @returns {Promise<{ data: object[]|null, error: object|null, absente: boolean, attributionDisponible: boolean }>}
+ * absente = la table n'existe pas encore (migration non appliquée) ;
+ * attributionDisponible = les colonnes d'attribution existent (tâche 2).
  */
 export async function lireFacturesAAttribuer() {
   try {
-    const { data, error } = await supabase.from(TABLE_A_ATTRIBUER).select(COLONNES).order("created_at", { ascending: false });
-    if (error) return { data: null, error, absente: tableAbsente(error) };
-    return { data: data || [], error: null, absente: false };
+    const lire = (colonnes) => supabase.from(TABLE_A_ATTRIBUER).select(colonnes).order("created_at", { ascending: false });
+    let attributionDisponible = true;
+    let { data, error } = await lire(`${COLONNES}, ${COLONNES_ATTRIBUTION}`);
+    if (error && colonneAttributionAbsente(error)) {
+      attributionDisponible = false;
+      ({ data, error } = await lire(COLONNES));
+    }
+    if (error) return { data: null, error, absente: tableAbsente(error), attributionDisponible: false };
+    return { data: data || [], error: null, absente: false, attributionDisponible };
   } catch (e) {
-    return { data: null, error: { message: e?.message || String(e) }, absente: false };
+    return { data: null, error: { message: e?.message || String(e) }, absente: false, attributionDisponible: false };
+  }
+}
+
+/**
+ * Prépare l'attribution d'une ligne, SANS seconde lecture : lecture stockée
+ * (`extraction`) et PDF archivés retéléchargés depuis le bucket privé (pour
+ * les actions qui relisent la facture : « Saisir ce BL depuis la facture »,
+ * « relire avec ses consignes »). Les chemins archivés sont réutilisés tels
+ * quels comme fichiers de la facture : rien n'est redéposé.
+ * @returns {Promise<{ extraction: object|null, fichiers: File[] } | { erreur: string }>}
+ */
+export async function preparerAttribution(ligne) {
+  const chemins = Array.isArray(ligne?.fichiers) ? ligne.fichiers.filter(Boolean) : [];
+  if (!chemins.length) return { erreur: "Aucun PDF archivé pour cette facture." };
+  try {
+    const { data: ext, error: eExt } = await supabase.from(TABLE_A_ATTRIBUER).select("extraction").eq("id", ligne.id).maybeSingle();
+    if (eExt) return { erreur: "Lecture enregistrée illisible : " + eExt.message };
+    if (!ext) return { erreur: "Cette facture n'est plus dans la liste (déjà attribuée ou supprimée) : rechargez la liste." };
+    const fichiers = [];
+    for (const [i, chemin] of chemins.entries()) {
+      const { data: blob, error } = await supabase.storage.from("factures-privees").download(chemin);
+      if (error || !blob) return { erreur: "Le PDF archivé n'a pas pu être téléchargé : " + (error?.message || "erreur inconnue") + ". Réessayez." };
+      const nom = chemins.length > 1 ? `${i + 1}_${ligne.nom_fichier || "facture.pdf"}` : (ligne.nom_fichier || "facture.pdf");
+      fichiers.push(new File([blob], nom, { type: "application/pdf" }));
+    }
+    return { extraction: ext.extraction ?? null, fichiers };
+  } catch (e) {
+    return { erreur: "Préparation impossible : " + (e?.message || "erreur inconnue") };
+  }
+}
+
+/**
+ * Marque une ligne attribuée, APRÈS l'enregistrement réussi de la facture par
+ * le circuit existant. La ligne reste en base (empreinte gardée).
+ * @returns {Promise<{} | { erreur: string }>}
+ */
+export async function marquerFactureAttribuee(id, factureId) {
+  try {
+    const { data, error } = await supabase.from(TABLE_A_ATTRIBUER)
+      .update({ attribuee_facture_id: factureId, attribuee_le: new Date().toISOString() })
+      .eq("id", id).is("attribuee_le", null).select("id");
+    if (error) return { erreur: colonneAttributionAbsente(error) ? "la base n'est pas encore à jour (marquage « attribuée » absent)" : error.message };
+    if (!data?.length) return { erreur: "ligne introuvable ou déjà attribuée" };
+    return {};
+  } catch (e) {
+    return { erreur: e?.message || "erreur réseau" };
+  }
+}
+
+/**
+ * Retire une ligne de la liste (doublon, fichier déposé par erreur). Le PDF
+ * archivé reste dans le bucket. Une ligne déjà attribuée n'est jamais retirée
+ * ici (elle n'est pas affichée).
+ * @returns {Promise<{} | { erreur: string }>}
+ */
+export async function supprimerFactureAAttribuer(id) {
+  try {
+    const { data, error } = await supabase.from(TABLE_A_ATTRIBUER).delete().eq("id", id).select("id");
+    if (error) return { erreur: error.message };
+    if (!data?.length) return { erreur: "ligne introuvable (déjà retirée ?)" };
+    return {};
+  } catch (e) {
+    return { erreur: e?.message || "erreur réseau" };
   }
 }
 

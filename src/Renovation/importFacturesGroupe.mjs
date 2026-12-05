@@ -1,5 +1,5 @@
 // importFacturesGroupe — règles de l'IMPORT GROUPÉ DE FACTURES (projet
-// docs/projets/import-factures-groupe.md, tâche 1).
+// docs/projets/import-factures-groupe.md, tâches 1 et 2).
 //
 // Un PDF = une facture. Chaque PDF déposé est archivé (bucket privé
 // factures-privees, dossier « a_attribuer »), lu par le même service que la
@@ -28,8 +28,10 @@ export const ETAT_ILLISIBLE = "illisible";
 export const ETATS_LECTURE = [ETAT_EN_ATTENTE, ETAT_LUE, ETAT_ILLISIBLE];
 
 export const MESSAGE_TABLE_ABSENTE = "Import groupé indisponible : la base n'est pas encore à jour.";
-export const MESSAGE_ATTRIBUTION_A_VENIR =
-  "L'attribution (chantier ou frais généraux) arrive dans la prochaine mise à jour. En attendant, ces factures restent ici et ne comptent dans aucun chiffre.";
+export const MESSAGE_ATTRIBUTION =
+  "Attribuez chaque facture : « Chantier » ouvre l'écran de vérification déjà rempli (elle part au rapprochement avec ses BL), « Frais généraux » demande la catégorie. Tant qu'elles sont ici, ces factures ne comptent dans aucun chiffre.";
+export const MESSAGE_ATTRIBUTION_INDISPONIBLE =
+  "Attribution indisponible : la base n'est pas encore à jour (le marquage « attribuée » n'existe pas encore). Les factures restent ici et ne comptent dans aucun chiffre ; « Supprimer » reste possible.";
 
 /** Un fichier est-il un PDF ? (type annoncé ou extension) */
 export function estPdf(fichier) {
@@ -174,12 +176,15 @@ export function ligneAAttribuer({
  * État affiché d'une ligne de la liste « À attribuer ».
  * @returns {{ cle: "doublon"|"lue"|"illisible"|"en_attente"|"inconnu", libelle: string, ton: "success"|"warning"|"danger"|"info" }}
  */
-export function etatAffiche(ligne = {}) {
+export function etatAffiche(ligne = {}, { attribuees = null } = {}) {
   if (ligne.etat_lecture === ETAT_ILLISIBLE) {
     return { cle: "illisible", libelle: `Lecture impossible${ligne.raison_illisible ? ` : ${ligne.raison_illisible}` : ""}`, ton: "danger" };
   }
   if (ligne.etat_lecture === ETAT_LUE) {
     if (ligne.doublon_facture_id) return { cle: "doublon", libelle: "Doublon : même fournisseur et même n° qu'une facture déjà enregistrée", ton: "warning" };
+    if (ligne.doublon_a_attribuer_id && attribuees && new Set(attribuees).has(ligne.doublon_a_attribuer_id)) {
+      return { cle: "doublon", libelle: "Doublon : même fournisseur et même n° qu'une facture déjà attribuée", ton: "warning" };
+    }
     if (ligne.doublon_a_attribuer_id) return { cle: "doublon", libelle: "Doublon : même fournisseur et même n° qu'une autre facture de cette liste", ton: "warning" };
     return { cle: "lue", libelle: "Lue", ton: "success" };
   }
@@ -225,4 +230,103 @@ export function tableAbsente(error) {
 /** Erreur d'insertion due à l'empreinte déjà présente (index unique). */
 export function erreurEmpreinteDejaPresente(error) {
   return !!error && String(error.code || "") === "23505" && /empreinte/i.test(String(error.message || "") + String(error.details || ""));
+}
+
+// ── Tâche 2 : attribution une par une ───────────────────────────────────────
+
+export const NATURE_ATTRIB_CHANTIER = "chantier";
+export const NATURE_ATTRIB_FRAIS_GENERAUX = "frais_generaux";
+
+/**
+ * Lecture de la liste en échec parce que les colonnes d'attribution
+ * (attribuee_facture_id, attribuee_le) n'existent pas encore en base
+ * (migration de la tâche 2 pas encore appliquée).
+ */
+export function colonneAttributionAbsente(error) {
+  if (!error) return false;
+  const msg = String(error.message || "") + " " + String(error.details || "");
+  if (!/attribuee_(facture_id|le)/.test(msg)) return false;
+  const code = String(error.code || "");
+  return code === "42703" || code === "PGRST204" || /does not exist|could not find|schema cache|n'existe pas/i.test(msg);
+}
+
+/** Ligne déjà attribuée (elle a quitté la liste, son empreinte reste). */
+export function estAttribuee(ligne) {
+  return !!(ligne && (ligne.attribuee_le || ligne.attribuee_facture_id));
+}
+
+/** Lignes encore à attribuer (celles affichées et comptées). */
+export function lignesNonAttribuees(lignes = []) {
+  return (lignes || []).filter((l) => l && !estAttribuee(l));
+}
+
+/** Identifiants des lignes déjà attribuées (pour le libellé des doublons). */
+export function idsAttribuees(lignes = []) {
+  return (lignes || []).filter(estAttribuee).map((l) => l.id);
+}
+
+/** Seules les lignes lues ou illisibles s'attribuent (une illisible se complète à la main). */
+export function attributionPossible(ligne) {
+  return !!ligne && !estAttribuee(ligne) && (ligne.etat_lecture === ETAT_LUE || ligne.etat_lecture === ETAT_ILLISIBLE);
+}
+
+/**
+ * Lecture stockée à l'import, rejouée à l'attribution (aucune seconde lecture).
+ *  - lue : la lecture brute (`extraction`, avec ses BL et frais) ; à défaut,
+ *    les colonnes lues (n°, date, montants) — un champ vide reste vide ;
+ *  - illisible : aucune lecture, champs à compléter à la main (jamais 0).
+ * `tva` et `nom` servent à reconnaître le fournisseur, comme à l'import.
+ * @returns {{ lecture: object|null, illisible: boolean, raison: string|null, tva: string, nom: string }}
+ */
+export function lectureStockee(ligne = {}, extraction = null) {
+  const tva = String(ligne?.tva_lue || "").trim();
+  if (ligne?.etat_lecture !== ETAT_LUE) {
+    return { lecture: null, illisible: true, raison: ligne?.raison_illisible || null, tva, nom: String(ligne?.fournisseur_nom_lu || "").trim() };
+  }
+  const lecture = extraction && typeof extraction === "object" && !Array.isArray(extraction)
+    ? extraction
+    : {
+        fournisseur: ligne.fournisseur_nom_lu || "", tva_fournisseur: ligne.tva_lue || "",
+        numero: ligne.numero || "", date_facture: ligne.date_facture || "",
+        montant_ht: ligne.montant_ht ?? null, montant_tva: ligne.montant_tva ?? null, montant_ttc: ligne.montant_ttc ?? null,
+        bls: [], frais: [],
+      };
+  return { lecture, illisible: false, raison: null, tva, nom: String(ligne.fournisseur_nom_lu || lecture.fournisseur || "").trim() };
+}
+
+/** Message affiché à l'ouverture d'une ligne illisible. */
+export function texteLigneIllisible(raison) {
+  return `Lecture impossible à l'import${raison ? ` (${raison})` : ""} : complétez les champs à la main. Aucun montant n'est inventé.`;
+}
+
+/** Libellé de l'onglet où la facture attribuée apparaît. */
+export function ongletDestination(nature) {
+  return nature === NATURE_ATTRIB_FRAIS_GENERAUX ? "Frais généraux" : "Factures de chantier";
+}
+
+/**
+ * Bilan d'une attribution, affiché en tête de la liste.
+ *  - marquage réussi : la facture a quitté la liste, elle est dans son onglet ;
+ *  - marquage en échec : la facture EST enregistrée mais reste dans la liste —
+ *    risque de doublon dit clairement, jamais caché.
+ * @param {{ nature: string, nomFichier?: string, marquage: { erreur?: string } }} p
+ * @returns {{ ton: "success"|"danger", texte: string }}
+ */
+export function texteResultatAttribution({ nature, nomFichier = "", marquage = {} } = {}) {
+  const onglet = ongletDestination(nature);
+  const quoi = nomFichier ? `« ${nomFichier} »` : "La facture";
+  const suite = nature === NATURE_ATTRIB_FRAIS_GENERAUX ? "" : ", à rapprocher";
+  if (marquage?.erreur) {
+    return {
+      ton: "danger",
+      texte: `${quoi} est bien enregistrée (onglet « ${onglet} »${suite}), mais n'a pas pu être retirée de la liste « À attribuer » : ${marquage.erreur}. Ne l'attribuez pas une seconde fois : supprimez-la de cette liste.`,
+    };
+  }
+  return { ton: "success", texte: `${quoi} est attribuée : elle est maintenant dans l'onglet « ${onglet} »${suite}.` };
+}
+
+/** Question de confirmation avant de retirer une ligne de la liste. */
+export function texteConfirmationSuppression(ligne = {}) {
+  const nom = String(ligne?.nom_fichier || "").trim() || "cette facture";
+  return `Retirer « ${nom} » de la liste « À attribuer » ?\n\nÀ utiliser pour un doublon ou un fichier déposé par erreur. Aucune facture n'est enregistrée ; le PDF archivé reste conservé. Le même PDF pourra être réimporté plus tard.`;
 }

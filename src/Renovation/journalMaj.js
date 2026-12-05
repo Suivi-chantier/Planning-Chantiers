@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-05",
     type: "nouveaute",
+    titre: "Rapprochement factures : attribuer les factures importées",
+    pages: [{ id: "rapprochement", label: "Rapprochement factures" }],
+    quoi: "Les factures déposées d'un coup dans la liste « À attribuer » peuvent maintenant être attribuées une par une. « Chantier » ouvre l'écran habituel de vérification, déjà rempli avec ce qui a été lu à l'import (fournisseur, numéro, date, montant, bons de livraison) : la facture n'est pas relue, et ses bons de livraison sont recherchés comme d'habitude. « Frais généraux » ouvre l'écran des frais généraux, avec la catégorie proposée comme aujourd'hui. L'enregistrement est exactement le même que pour une facture déposée seule : mêmes contrôles, même refus si une facture du même fournisseur avec le même numéro existe déjà, et une facture de chantier arrive « à rapprocher ». Une fois enregistrée, la facture quitte la liste « À attribuer » et commence à compter dans les chiffres, comme toute facture. Le même PDF ne peut pas être réimporté ensuite. « Supprimer » retire de la liste un doublon ou un fichier déposé par erreur.",
+    comment: "Dans Rapprochement factures, onglet « À attribuer », chaque facture a trois boutons : « Chantier », « Frais généraux » et « Supprimer » (une confirmation est demandée ; le PDF reste conservé). Vérifiez les valeurs proposées puis enregistrez comme d'habitude ; vous revenez ensuite à la liste, avec un message qui dit dans quel onglet la facture se trouve maintenant. Une facture qu'on n'avait pas pu lire s'attribue aussi : les champs sont vides, à remplir à la main. Le bouton « Voir le PDF » en haut de l'écran de vérification ouvre la facture. Si, rarement, la facture est enregistrée mais ne peut pas être retirée de la liste, un message rouge le dit : ne l'attribuez pas une seconde fois, supprimez-la de la liste. L'attribution de plusieurs factures d'un coup arrive dans la prochaine mise à jour.",
+  },
+  {
+    date: "2026-12-05",
+    type: "nouveaute",
     titre: "Rapprochement factures : importer plusieurs factures d'un coup",
     pages: [{ id: "rapprochement", label: "Rapprochement factures" }],
     quoi: "Fini le dépôt des factures une par une : les administrateurs peuvent maintenant déposer en une fois tous les PDF du mois (par exemple les 70 factures de novembre). Chaque PDF est une facture : elle est rangée dans le coffre des factures, lue automatiquement comme aujourd'hui, et arrive dans une nouvelle liste « À attribuer ». Tant qu'elle est dans cette liste, une facture ne compte dans aucun chiffre : ni coût de chantier, ni encours fournisseurs, ni frais généraux, ni les tuiles du haut de la page. Le même fichier déposé deux fois n'est pas renvoyé (c'est signalé), et une facture dont le fournisseur et le numéro existent déjà est gardée mais marquée « Doublon ». Une facture qu'on n'a pas pu lire reste dans la liste avec la raison, sans montant inventé.",

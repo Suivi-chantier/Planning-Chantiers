@@ -1,4 +1,4 @@
-// Vérifie l'import groupé de factures (projet import-factures-groupe, tâche 1) :
+// Vérifie l'import groupé de factures (projet import-factures-groupe, tâches 1 et 2) :
 //   - règles pures : un PDF = une facture, lots de 3 lectures au plus, doublons
 //     de fichier (empreinte) et de n° (fournisseur + n°), lecture impossible
 //     gardée « illisible » avec sa raison, jamais 0 € ;
@@ -7,7 +7,11 @@
 //     de `factures`, aucun bucket, aucun SECURITY DEFINER ;
 //   - isolement : seule la liste « À attribuer » lit la nouvelle table, aucun
 //     chiffre (tuiles, encours, coûts, frais généraux) ne la lit ;
-//   - page : réservé aux administrateurs, base pas à jour → message clair.
+//   - page : réservé aux administrateurs, base pas à jour → message clair ;
+//   - tâche 2 : attribution une par une par les circuits existants (aucune
+//     seconde lecture, même enregistrement, même refus de doublon), ligne
+//     marquée attribuée (empreinte gardée), échec du marquage dit clairement,
+//     migration additive (deux colonnes), code utilisable avant la migration.
 // Aucun réseau, aucune base : exemples issus des tests, données fictives.
 //   node scripts/verif-import-factures-groupe.mjs
 import assert from "node:assert/strict";
@@ -173,8 +177,10 @@ test("12. isolement : aucun chiffre ne lit la liste « À attribuer »", () => {
   assert.deepEqual(usages, ["src/Renovation/RapprochementFactures.jsx"]);
   const donnees = sansCommentaires(lire("src/Renovation/importFacturesGroupeDonnees.js"));
   assert.ok(!/from\("factures"\)\.(insert|update|delete|upsert)/.test(donnees), "aucune écriture dans factures");
-  assert.equal((donnees.match(/\.(insert|update|delete|upsert)\(/g) || []).length, 1, "une seule écriture : l'insertion dans factures_a_attribuer");
+  assert.equal((donnees.match(/\.(insert|update|delete|upsert)\(/g) || []).length, 3, "trois écritures, toutes dans factures_a_attribuer : insertion, marquage, suppression");
   assert.match(donnees, /supabase\.from\(TABLE_A_ATTRIBUER\)\.insert\(ligne\)/);
+  assert.match(donnees, /supabase\.from\(TABLE_A_ATTRIBUER\)\s*\.update\(\{ attribuee_facture_id: factureId, attribuee_le: new Date\(\)\.toISOString\(\) \}\)\s*\.eq\("id", id\)\.is\("attribuee_le", null\)/);
+  assert.match(donnees, /supabase\.from\(TABLE_A_ATTRIBUER\)\.delete\(\)\.eq\("id", id\)/);
 });
 
 test("13. mêmes briques que la saisie unitaire (archivage, lecture, reconnaissance), 3 à la fois", () => {
@@ -205,18 +211,135 @@ test("14. page : administrateurs seulement, base pas à jour → message clair, 
   assert.match(comp, /Ce n'est pas une liste vide : la lecture a échoué/);
   assert.match(comp, /onDrop=/, "glisser-déposer");
   assert.match(comp, /texteAvancement\(imp\)/);
-  assert.match(comp, /MESSAGE_ATTRIBUTION_A_VENIR/);
-  assert.ok(!/Attribuer|attribuer\(/.test(comp.replace(/À attribuer|a_attribuer|AAttribuer|A_ATTRIBUER|aAttribuer/g, "")), "aucun bouton d'attribution (tâche 2)");
+  assert.match(comp, /MESSAGE_ATTRIBUTION_INDISPONIBLE/, "colonnes d'attribution absentes : message clair");
   assert.ok(!/factures_a_attribuer|a_attribuer/.test(lire("src/access.js")), "aucune page ni droit ajouté dans access.js");
 });
 
 test("15. journal et workflow", () => {
   assert.match(lire("src/Renovation/journalMaj.js"), /titre: "Rapprochement factures : importer plusieurs factures d'un coup"/);
+  assert.match(lire("src/Renovation/journalMaj.js"), /titre: "Rapprochement factures : attribuer les factures importées"/);
   const wf = lire(".github/workflows/verify-import-factures-groupe.yml");
   assert.match(wf, /node scripts\/verif-import-factures-groupe\.mjs/);
-  for (const p of ["scripts/verif-import-factures-groupe.mjs", "src/Renovation/importFacturesGroupe.mjs", "src/Renovation/importFacturesGroupeDonnees.js", "src/Renovation/ImportFacturesGroupe.jsx", "src/Renovation/RapprochementFactures.jsx", "supabase/migrations/*_factures_a_attribuer.sql"]) {
+  for (const p of ["scripts/verif-import-factures-groupe.mjs", "src/Renovation/importFacturesGroupe.mjs", "src/Renovation/importFacturesGroupeDonnees.js", "src/Renovation/ImportFacturesGroupe.jsx", "src/Renovation/RapprochementFactures.jsx", "supabase/migrations/*_factures_a_attribuer.sql", "supabase/migrations/*_factures_a_attribuer_attribution.sql", "sql/202612_factures_a_attribuer_attribution_rollback.sql"]) {
     assert.ok(wf.includes(`'${p}'`), p);
   }
+});
+
+// ── Tâche 2 : attribution une par une ───────────────────────────────────────
+
+test("16. lignes attribuées : hors de la liste et du compteur, empreinte gardée", () => {
+  const toutes = [
+    { id: "a1", empreinte_sha256: H("a"), etat_lecture: "lue" },
+    { id: "a2", empreinte_sha256: H("b"), etat_lecture: "lue", attribuee_le: "2026-12-05T10:00:00Z", attribuee_facture_id: "f9" },
+    { id: "a3", empreinte_sha256: H("c"), etat_lecture: "illisible", raison_illisible: "PDF vide" },
+    { id: "a4", empreinte_sha256: H("d"), etat_lecture: "lue", attribuee_le: "2026-12-05T11:00:00Z", attribuee_facture_id: null },
+  ];
+  assert.deepEqual(G.lignesNonAttribuees(toutes).map(l => l.id), ["a1", "a3"]);
+  assert.deepEqual(G.idsAttribuees(toutes), ["a2", "a4"], "facture supprimée plus tard (lien vidé) : reste attribuée");
+  assert.deepEqual(G.lignesNonAttribuees(null), []);
+  // L'empreinte d'une ligne attribuée bloque toujours le réimport du même PDF.
+  const r = G.separerDoublonsFichier([{ cle: "meme.pdf", empreinte: H("b") }], toutes.map(l => l.empreinte_sha256));
+  assert.deepEqual(r.doublons.map(d => d.motif), ["deja_importe"]);
+  assert.equal(G.attributionPossible(toutes[0]), true);
+  assert.equal(G.attributionPossible(toutes[2]), true, "une illisible s'attribue aussi");
+  assert.equal(G.attributionPossible(toutes[1]), false);
+  assert.equal(G.attributionPossible({ etat_lecture: "en_attente" }), false);
+  assert.match(G.etatAffiche({ etat_lecture: "lue", doublon_a_attribuer_id: "a2" }, { attribuees: ["a2"] }).libelle, /facture déjà attribuée/);
+  assert.match(G.etatAffiche({ etat_lecture: "lue", doublon_a_attribuer_id: "a1" }, { attribuees: ["a2"] }).libelle, /autre facture de cette liste/);
+});
+
+test("17. lecture stockée rejouée (aucune seconde lecture) ; illisible → champs vides, jamais 0", () => {
+  const ext = { ...LECTURE_OK, bls: [{ bl_numero: "BL1", montant_ht: 120.5 }], frais: [] };
+  const ligne = { etat_lecture: "lue", fournisseur_nom_lu: "FLEET PRO", tva_lue: "FR00123456789", numero: "F-2026-118", montant_ht: 120.5 };
+  const r = G.lectureStockee(ligne, ext);
+  assert.equal(r.lecture, ext, "la lecture brute (avec ses BL) est reprise telle quelle");
+  assert.deepEqual([r.illisible, r.tva, r.nom], [false, "FR00123456789", "FLEET PRO"]);
+  const sansExt = G.lectureStockee({ ...ligne, date_facture: "2026-11-19", montant_ht: null }, null);
+  assert.equal(sansExt.lecture.numero, "F-2026-118");
+  assert.equal(sansExt.lecture.montant_ht, null, "montant non lu : vide, jamais 0");
+  assert.deepEqual(sansExt.lecture.bls, []);
+  const ill = G.lectureStockee({ etat_lecture: "illisible", raison_illisible: "Le document n'a pas pu être lu par l'IA : erreur 500.", fournisseur_nom_lu: "HYPER U" }, { montant_ht: 0 });
+  assert.equal(ill.lecture, null, "illisible : aucune valeur reprise");
+  assert.equal(ill.illisible, true);
+  assert.equal(ill.nom, "HYPER U");
+  assert.match(G.texteLigneIllisible(ill.raison), /complétez les champs à la main\. Aucun montant n'est inventé\./);
+  assert.match(G.texteLigneIllisible(ill.raison), /erreur 500/);
+});
+
+test("18. bilan d'attribution : onglet de destination ; marquage en échec dit clairement", () => {
+  const ok = G.texteResultatAttribution({ nature: "chantier", nomFichier: "FLEET.pdf", marquage: {} });
+  assert.equal(ok.ton, "success");
+  assert.equal(ok.texte, "« FLEET.pdf » est attribuée : elle est maintenant dans l'onglet « Factures de chantier », à rapprocher.");
+  assert.match(G.texteResultatAttribution({ nature: "frais_generaux", marquage: {} }).texte, /onglet « Frais généraux »\.$/);
+  const ko = G.texteResultatAttribution({ nature: "chantier", nomFichier: "FLEET.pdf", marquage: { erreur: "réseau coupé" } });
+  assert.equal(ko.ton, "danger");
+  assert.match(ko.texte, /est bien enregistrée.*n'a pas pu être retirée de la liste « À attribuer » : réseau coupé\. Ne l'attribuez pas une seconde fois/);
+  assert.match(G.texteConfirmationSuppression({ nom_fichier: "HYPER U (1).pdf" }), /^Retirer « HYPER U \(1\)\.pdf » de la liste « À attribuer » \?[\s\S]*le PDF archivé reste conservé/);
+});
+
+test("19. colonnes d'attribution absentes (migration non appliquée) distinguées d'une autre erreur", () => {
+  assert.equal(G.colonneAttributionAbsente({ code: "42703", message: "column factures_a_attribuer.attribuee_facture_id does not exist" }), true);
+  assert.equal(G.colonneAttributionAbsente({ code: "PGRST204", message: "Could not find the 'attribuee_le' column of 'factures_a_attribuer' in the schema cache" }), true);
+  assert.equal(G.colonneAttributionAbsente({ code: "42703", message: "column factures_a_attribuer.autre does not exist" }), false);
+  assert.equal(G.colonneAttributionAbsente({ code: "42501", message: "permission denied" }), false);
+  assert.equal(G.colonneAttributionAbsente(null), false);
+  const d = sansCommentaires(lire("src/Renovation/importFacturesGroupeDonnees.js"));
+  assert.match(d, /if \(error && colonneAttributionAbsente\(error\)\) \{\s*attributionDisponible = false;\s*\(\{ data, error \} = await lire\(COLONNES\)\);/, "liste toujours lue, attribution indisponible");
+  const comp = sansCommentaires(lire("src/Renovation/ImportFacturesGroupe.jsx"));
+  assert.match(comp, /const peutAttribuer = attributionDisponible && attributionPossible\(l\)/);
+  assert.match(comp, /lignes && !attributionDisponible\s*\? alerte\(SEMANTIC\.warning, MESSAGE_ATTRIBUTION_INDISPONIBLE/);
+});
+
+test("20. migration tâche 2 : purement additive (deux colonnes), aucune policy", () => {
+  const fichiers = readdirSync(join(racine, "supabase/migrations")).filter(f => /_factures_a_attribuer_attribution\.sql$/.test(f));
+  assert.deepEqual(fichiers, ["20261205150000_factures_a_attribuer_attribution.sql"]);
+  const sql = sansCommentairesSql(lire(`supabase/migrations/${fichiers[0]}`)).toLowerCase();
+  assert.match(sql, /alter table public\.factures_a_attribuer\s+add column attribuee_facture_id uuid references public\.factures\(id\) on delete set null,\s+add column attribuee_le timestamptz;/);
+  assert.ok(!/\b(drop|truncate|delete\s+from|update\s+public|rename|insert\s+into)\b/.test(sql), "aucune suppression, aucune donnée écrite");
+  assert.ok(!/create\s+policy|alter\s+policy|grant|revoke|security\s+definer|create\s+(or\s+replace\s+)?function|create\s+trigger|storage\./.test(sql), "aucun droit, aucune fonction, aucun bucket");
+  const alters = sql.match(/alter table public\.[a-z_]+/g) || [];
+  assert.ok(alters.length && alters.every(a => a === "alter table public.factures_a_attribuer"), "seule factures_a_attribuer est modifiée");
+  assert.match(lire("sql/202612_factures_a_attribuer_attribution_rollback.sql"), /drop column if exists attribuee_facture_id/);
+});
+
+test("21. attribution par les circuits existants : même écran, même enregistrement, aucune seconde lecture", () => {
+  const page = sansCommentaires(lire("src/Renovation/RapprochementFactures.jsx"));
+  const i = page.indexOf("const ouvrirAttribution = async");
+  const j = page.indexOf("const marquerSiAttribution = async");
+  assert.ok(i > 0 && j > i, "ouvrirAttribution présent");
+  const ouvrir = page.slice(i, j);
+  assert.ok(!/lireFacture\(|analyserFactureAvecRepli\(|deposerFichierFacture\(/.test(ouvrir), "ni seconde lecture, ni nouveau dépôt");
+  assert.match(ouvrir, /setArchives\(chemins\); setFichiers\(chemins\);/, "chemins archivés réutilisés tels quels");
+  assert.match(ouvrir, /reconnaitreFournisseur\(\{ tva, nom \}, fournisseurs\)/);
+  assert.match(ouvrir, /setFact\(valeursFactureLue\(p\)\)/);
+  assert.match(ouvrir, /await rapprocherLecture\(p, reco\.fournisseur\)/, "rapprochement BL comme après une lecture");
+  assert.match(ouvrir, /proposerCategorieFg\(fid, \{ \.\.\.FG_VIDE, \.\.\.valeursFactureFgDepuisLecture\(p\) \}, false\)/, "catégorie proposée comme aujourd'hui");
+  assert.match(ouvrir, /setIaErr\(texteLigneIllisible\(raison\)\)/);
+  // Marquage seulement après l'enregistrement réussi par les fonctions existantes.
+  assert.match(page, /if \(r\.erreur\) \{ setSaveErr\(r\.erreur\); setSaving\(false\); return; \}\s*const f = \{ id: r\.id \};\s*await marquerSiAttribution\(f\.id, NATURE_CHANTIER\);/);
+  assert.match(page, /if \(r\.erreur\) \{ setSaveErr\(r\.erreur\); return; \}\s*await marquerSiAttribution\(r\.id, NATURE_FRAIS_GENERAUX\);/);
+  assert.match(page, /await marquerSiAttribution\(archivee\?\.id, NATURE_CHANTIER\);/);
+  assert.equal((page.match(/enregistrerFactureARapprocher\(\{/g) || []).length, 1, "un seul enregistrement chantier");
+  assert.equal((page.match(/enregistrerFactureFraisGeneraux\(\{/g) || []).length, 1, "un seul enregistrement frais généraux");
+  assert.match(page, /onAttribuer=\{ouvrirAttribution\}/);
+  assert.match(page, /setAttribution\(null\);/, "une nouvelle facture repart sans attribution");
+  // Doublon refusé par le circuit existant (même fournisseur + même n°).
+  const sd = sansCommentaires(lire("src/Renovation/factureScanneeDonnees.js"));
+  assert.match(sd, /if \(doublon\?\.length\) return \{ erreur: MESSAGE_FACTURE_EXISTANTE, doublon: true \};/);
+  const fg = sansCommentaires(lire("src/Renovation/facturesFraisGenerauxDonnees.js"));
+  assert.match(fg, /if \(doublon\?\.length\) return \{ erreur: "Cette facture existe déjà pour ce fournisseur\." \};/);
+});
+
+test("22. liste : Chantier / Frais généraux / Supprimer (avec confirmation), échec visible", () => {
+  const comp = sansCommentaires(lire("src/Renovation/ImportFacturesGroupe.jsx"));
+  for (const a of ['data-import-groupe-attribuer="chantier"', 'data-import-groupe-attribuer="frais_generaux"', "data-import-groupe-supprimer"]) assert.ok(comp.includes(a), a);
+  assert.match(comp, /if \(!window\.confirm\(texteConfirmationSuppression\(ligne\)\)\) return;/);
+  assert.match(comp, /const lignes = toutes == null \? null : lignesNonAttribuees\(toutes\);/, "liste et compteur : non attribuées seulement");
+  assert.match(comp, /empreintesConnues: \(toutes \|\| \[\]\)\.map\(l => l\.empreinte_sha256\)/, "empreintes des lignes attribuées gardées");
+  assert.match(comp, /setResultat\(texteResultatAttribution\(\{ nature, nomFichier: ligne\.nom_fichier, marquage \}\)\);/);
+  assert.match(comp, /if \(prep\.erreur\) \{ setOuverture/, "PDF non téléchargé : dit sur la ligne");
+  const d = sansCommentaires(lire("src/Renovation/importFacturesGroupeDonnees.js"));
+  assert.match(d, /storage\.from\("factures-privees"\)\.download\(chemin\)/, "PDF retéléchargé pour les actions qui relisent la facture");
 });
 
 let echecs = 0;

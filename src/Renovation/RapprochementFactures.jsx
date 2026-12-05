@@ -15,6 +15,7 @@ import ConfirmationLignesBl from "./ConfirmationLignesBl.jsx";
 import { ListeFacturesFraisGeneraux, RevueFactureFraisGeneraux } from "./OngletFacturesFraisGeneraux.jsx";
 import OngletTicketsCaisse from "./OngletTicketsCaisse.jsx";
 import { useFacturesAAttribuer, ListeAAttribuer } from "./ImportFacturesGroupe.jsx";
+import { lectureStockee, texteLigneIllisible } from "./importFacturesGroupe.js";
 import { usePaiementsBanque, MentionPaiement } from "./PaiementsBanque.jsx";
 import { categorieProposee, valeursFactureFgDepuisLecture, NATURE_CHANTIER, NATURE_FRAIS_GENERAUX } from "./facturesFraisGeneraux.js";
 import { lireFacturesFraisGeneraux, enregistrerFactureFraisGeneraux } from "./facturesFraisGenerauxDonnees";
@@ -577,6 +578,11 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
   const estAdmin = profil?.role === "admin";
   const aAttribuer = useFacturesAAttribuer({ fournisseurs, profil, actif: estAdmin });
   const importGroupeRef = useRef(null);
+  // Attribution d'une facture de la liste « À attribuer » (tâche 2) :
+  // { ligne, nature, marquee } pendant la vérification, sinon null. Même écran,
+  // mêmes contrôles, même enregistrement qu'une facture déposée seule ; seule
+  // différence, la ligne est marquée attribuée après l'enregistrement réussi.
+  const [attribution, setAttribution] = useState(null);
   // Catégorie pré-proposée : celle de la dernière facture de frais généraux du fournisseur.
   const proposerCategorieFg = (fournisseurId, valeurs, dejaChoisie = fgCategorieChoisie) => {
     const prop = categorieProposee({ fournisseurId, factures: facturesFg });
@@ -765,6 +771,7 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
 
   const nouvelleFacture = (n = NATURE_CHANTIER) => {
     setNature(n === NATURE_FRAIS_GENERAUX ? NATURE_FRAIS_GENERAUX : NATURE_CHANTIER);
+    setAttribution(null);
     setFgValeurs(FG_VIDE); setFgCategorieChoisie(false);
     setFact({ numero: "", date_facture: "", periode: "", montant_ht: "" });
     setFournId(""); setFournLecture({ nom: "", tva: "", par: null }); setCreationFourn({ enCours: false, erreur: "" }); setRelecture({ enCours: false, faitePour: "" });
@@ -847,6 +854,62 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
       setIaErr((ia.status === "rejected" ? (ia.reason?.message || "Analyse impossible") : "Analyse impossible") + " — vérifie le document.");
     }
     setStep("review");
+  };
+
+  // Attribution d'une facture importée (tâche 2 import-factures-groupe) : même
+  // écran de vérification que ci-dessus, déjà rempli depuis la lecture
+  // stockée à l'import — AUCUNE seconde lecture. Les PDF archivés sont
+  // réutilisés tels quels (chemins = fichiers de la facture, rien n'est
+  // redéposé) ; leurs copies téléchargées servent aux actions qui relisent
+  // la facture (« Saisir ce BL depuis la facture », consignes du fournisseur).
+  // Même reconnaissance du fournisseur, mêmes valeurs, même rapprochement BL
+  // (rapprocherLecture) ou même catégorie proposée (frais généraux).
+  const ouvrirAttribution = async ({ ligne, nature: n, fichiers: pdfs, extraction: ext }) => {
+    const nat = n === NATURE_FRAIS_GENERAUX ? NATURE_FRAIS_GENERAUX : NATURE_CHANTIER;
+    const chemins = Array.isArray(ligne?.fichiers) ? ligne.fichiers : [];
+    if (!pdfs?.length || pdfs.length !== chemins.length) throw new Error("PDF archivé incomplet.");
+    setNature(nat);
+    setFgValeurs(FG_VIDE); setFgCategorieChoisie(false);
+    setFact({ numero: "", date_facture: "", periode: "", montant_ht: "" });
+    setCreationFourn({ enCours: false, erreur: "" }); setRelecture({ enCours: false, faitePour: "" });
+    setBls([]); setAbsentsFacture([]); setFactureUnitaire(null); setPhotoUrl(""); setFrais([]); setExtraction(null); setIaErr(""); setSaveErr("");
+    setPhotos(pdfs.map(f => ({ file: f, preview: URL.createObjectURL(f), mediaType: "application/pdf" })));
+    setArchives(chemins); setFichiers(chemins); setArchivageErr("");
+    setAttribution({ ligne, nature: nat, marquee: false });
+    const { lecture: p, raison, tva, nom } = lectureStockee(ligne, ext);
+    const reco = reconnaitreFournisseur({ tva, nom }, fournisseurs);
+    const fid = reco.fournisseur?.id || "";
+    setFournId(fid);
+    setFournLecture({ nom, tva, par: reco.par });
+    if (p) {
+      setFact(valeursFactureLue(p));
+      setExtraction(p);
+      if (nat === NATURE_FRAIS_GENERAUX) {
+        setFgValeurs(proposerCategorieFg(fid, { ...FG_VIDE, ...valeursFactureFgDepuisLecture(p) }, false));
+      } else {
+        await rapprocherLecture(p, reco.fournisseur);
+      }
+    } else {
+      // Illisible : champs vides à compléter à la main (jamais 0).
+      setIaErr(texteLigneIllisible(raison));
+      if (nat === NATURE_FRAIS_GENERAUX) setFgValeurs(proposerCategorieFg(fid, FG_VIDE, false));
+    }
+    setStep("review");
+  };
+
+  // Après l'enregistrement RÉUSSI de la facture : la ligne importée est
+  // marquée attribuée (elle quitte la liste, son empreinte reste). Échec du
+  // marquage : dit en tête de la liste (risque de doublon visible).
+  const marquerSiAttribution = async (factureId, nat) => {
+    if (!attribution || attribution.marquee || !factureId) return;
+    setAttribution(a => (a ? { ...a, marquee: true } : a));
+    await aAttribuer.marquerAttribuee({ ligne: attribution.ligne, factureId, nature: nat });
+  };
+  // Retour à l'accueil : une attribution ramène à la liste « À attribuer ».
+  const retourAccueil = () => {
+    if (attribution) setOngletAccueil(ONGLET_A_ATTRIBUER);
+    setAttribution(null);
+    setStep("home");
   };
 
   // Saisir un BL manquant : crée une commande minimale (chantier à affecter plus tard)
@@ -966,6 +1029,7 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
     });
     if (r.erreur) { setSaveErr(r.erreur); setSaving(false); return; }
     const f = { id: r.id };
+    await marquerSiAttribution(f.id, NATURE_CHANTIER);
 
     // Montants lus une fois : l'écart d'un regroupement se calcule sur le groupe.
     const blsLus = bls.map(b => ({ ...b, montant_ht: toNum(b.montant_ht) }));
@@ -1015,7 +1079,7 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
     // Statut à rapprocher jusqu’à validation atomique des écritures en base.
     setSaving(false);
     await loadHistorique();
-    setStep("home");
+    retourAccueil();
   };
 
   // Enregistre une facture de frais généraux (aucun BL, aucun frais, aucun
@@ -1029,9 +1093,10 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
     }, { saisiPar: profil?.nom || profil?.email || null, valider });
     setSaving(false);
     if (r.erreur) { setSaveErr(r.erreur); return; }
+    await marquerSiAttribution(r.id, NATURE_FRAIS_GENERAUX);
     await loadFacturesFg();
     setOngletAccueil(NATURE_FRAIS_GENERAUX);
-    setStep("home");
+    retourAccueil();
   };
 
   // Archive la facture SANS rapprocher les BL (période de transition / fournisseur
@@ -1042,7 +1107,7 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
     const fr = resolveFourn();
     if (!fr.id) { setSaveErr("Fournisseur non reconnu : choisis-le dans la liste, ou crée-le avec le bouton prévu."); return; }
     setSaving(true); setSaveErr("");
-    const { error } = await supabase.from("factures").insert({
+    const { data: archivee, error } = await supabase.from("factures").insert({
       fournisseur_id: fr.id, fournisseur_nom: fr.nom, numero: fact.numero || null,
       date_facture: fact.date_facture || null, periode: fact.periode || null,
       montant_ht: montantFacture, photo_url: null, fichiers,
@@ -1052,9 +1117,10 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
       statut: "archivee", statut_rapprochement: "a_rapprocher", saisi_par: profil?.nom || profil?.email || null,
     }).select("id").single();
     if (error) { setSaveErr("Erreur archivage : " + error.message); setSaving(false); return; }
+    await marquerSiAttribution(archivee?.id, NATURE_CHANTIER);
     setSaving(false);
     await loadHistorique();
-    setStep("home");
+    retourAccueil();
   };
 
   // ── Styles ──
@@ -1094,6 +1160,21 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
         }}><Icon as={ChevronLeft} size={20} /></button>
       )}
       <h1 style={{ margin: 0, fontSize: FONT.xl.size, fontWeight: 800, color: T.text }}>{titre}</h1>
+    </div>
+  );
+
+  // Rappel en tête de l'écran de vérification d'une facture importée.
+  const bandeauAttribution = attribution && (
+    <div data-rappro-attribution style={{ ...card, display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", background: SEMANTIC.info.bg, border: `1px solid ${SEMANTIC.info.border}` }}>
+      <Icon as={Inbox} size={18} color={SEMANTIC.info.color} style={{ flexShrink: 0 }} />
+      <span style={{ flex: 1, minWidth: 200, fontSize: FONT.sm.size, color: T.text }}>
+        Facture de la liste « À attribuer » : <strong>{attribution.ligne.nom_fichier}</strong>. Valeurs reprises de la lecture faite à l'import (pas de seconde lecture) : vérifiez-les avant d'enregistrer.
+      </span>
+      {photos[0]?.preview && (
+        <a href={photos[0].preview} target="_blank" rel="noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: 6, minHeight: 36, padding: "0 12px", borderRadius: RADIUS.pill, border: `1px solid ${T.border}`, color: T.text, fontWeight: 700, fontSize: FONT.sm.size, textDecoration: "none" }}>
+          <Icon as={FileText} size={14} /> Voir le PDF
+        </a>
+      )}
     </div>
   );
 
@@ -1527,7 +1608,7 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
           <MobileTabs tabs={onglets} value={ongletAccueil} onChange={setOngletAccueil} accent={acc.accent} onAccent={acc.onAccent} T={T} />
         </div>
         {ongletAccueil === ONGLET_A_ATTRIBUER && estAdmin ? (
-          <ListeAAttribuer T={T} acc={acc} isMobile={isMobile} aa={aAttribuer} fournisseurs={fournisseurs} />
+          <ListeAAttribuer T={T} acc={acc} isMobile={isMobile} aa={aAttribuer} fournisseurs={fournisseurs} onAttribuer={ouvrirAttribution} />
         ) : ongletAccueil === ONGLET_TICKETS ? (
           <OngletTicketsCaisse T={T} acc={acc} chantiers={chantiers} paiements={paiements} />
         ) : ongletAccueil === NATURE_FRAIS_GENERAUX ? (
@@ -1653,7 +1734,8 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
   if (nature === NATURE_FRAIS_GENERAUX) {
     return (
       <div style={page}>
-        <Header titre="Facture de frais généraux" onBack={() => setStep("home")} />
+        <Header titre="Facture de frais généraux" onBack={retourAccueil} />
+        {bandeauAttribution}
         <RevueFactureFraisGeneraux T={T} acc={acc}
           valeurs={fgValeurs}
           onChange={(v) => { if (v.categorie_fg !== fgValeurs.categorie_fg) setFgCategorieChoisie(true); setFgValeurs(v); }}
@@ -1673,7 +1755,8 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
 
   return (
     <div style={page}>
-      <Header titre="Rapprocher la facture" onBack={() => setStep("home")} />
+      <Header titre="Rapprocher la facture" onBack={retourAccueil} />
+      {bandeauAttribution}
 
       {iaErr && (
         <div style={{ ...card, display: "flex", gap: 10, alignItems: "flex-start", background: SEMANTIC.warning.bg, border: `1px solid ${SEMANTIC.warning.border}` }}>

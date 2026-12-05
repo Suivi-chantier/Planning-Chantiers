@@ -4,28 +4,42 @@
 //
 // Un PDF = une facture : chaque PDF est archivé, lu (même service que la
 // saisie unitaire) et rangé dans `factures_a_attribuer`. Ces factures ne
-// comptent dans AUCUN chiffre tant qu'elles ne sont pas attribuées
-// (l'attribution arrive à la tâche 2).
+// comptent dans AUCUN chiffre tant qu'elles ne sont pas attribuées.
+// Attribution une par une (tâche 2) : « Chantier » / « Frais généraux »
+// ouvrent l'écran de vérification existant de RapprochementFactures, déjà
+// rempli depuis la lecture stockée ; l'enregistrement passe par les fonctions
+// existantes, puis la ligne est marquée attribuée (elle quitte la liste, son
+// empreinte reste). « Supprimer » retire un doublon ou une erreur.
 //
 // Règles : importFacturesGroupe.mjs. Lectures / écritures : importFacturesGroupeDonnees.js.
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { FONT, RADIUS, SPACING, SEMANTIC } from "../constants";
 import { Icon } from "../ui";
 import { CARD_SHADOW } from "../mobileUI";
-import { FileText, Loader2, AlertTriangle, RefreshCw, UploadCloud, Eye, Inbox } from "lucide-react";
+import { FileText, Loader2, AlertTriangle, RefreshCw, UploadCloud, Eye, Inbox, Receipt, Building2, Trash2, CheckCircle2, X } from "lucide-react";
 import {
-  MESSAGE_TABLE_ABSENTE, MESSAGE_ATTRIBUTION_A_VENIR,
+  MESSAGE_TABLE_ABSENTE, MESSAGE_ATTRIBUTION, MESSAGE_ATTRIBUTION_INDISPONIBLE,
+  NATURE_ATTRIB_CHANTIER, NATURE_ATTRIB_FRAIS_GENERAUX,
   etatAffiche, montantAffiche, texteAvancement, texteBilanImport,
+  lignesNonAttribuees, idsAttribuees, attributionPossible, texteResultatAttribution, texteConfirmationSuppression,
 } from "./importFacturesGroupe.js";
-import { lireFacturesAAttribuer, importerFactures, urlApercu } from "./importFacturesGroupeDonnees";
+import {
+  lireFacturesAAttribuer, importerFactures, urlApercu,
+  preparerAttribution, marquerFactureAttribuee, supprimerFactureAAttribuer,
+} from "./importFacturesGroupeDonnees";
 
 /**
- * Liste « À attribuer » relue depuis la base + import groupé.
- * `lignes` vaut null tant que la liste n'est pas lue (chargement, erreur,
- * table absente) : jamais une liste vide trompeuse.
+ * Liste « À attribuer » relue depuis la base + import groupé + attribution.
+ * `lignes` (non attribuées, affichées et comptées) vaut null tant que la
+ * liste n'est pas lue (chargement, erreur, table absente) : jamais une liste
+ * vide trompeuse. `toutes` garde aussi les lignes attribuées : leurs
+ * empreintes empêchent de réimporter le même PDF.
  */
 export function useFacturesAAttribuer({ fournisseurs = [], profil = null, actif = true } = {}) {
-  const [lignes, setLignes] = useState(null);
+  const [toutes, setLignes] = useState(null);
+  const [attributionDisponible, setAttributionDisponible] = useState(false);
+  // Bilan de la dernière attribution ou suppression : { ton, texte } ou null.
+  const [resultat, setResultat] = useState(null);
   const [chargement, setChargement] = useState(true);
   const [erreur, setErreur] = useState("");
   const [absente, setAbsente] = useState(false);
@@ -34,8 +48,9 @@ export function useFacturesAAttribuer({ fournisseurs = [], profil = null, actif 
   const recharger = useCallback(async () => {
     if (!actif) return;
     setChargement(true);
-    const { data, error, absente: abs } = await lireFacturesAAttribuer();
+    const { data, error, absente: abs, attributionDisponible: dispo } = await lireFacturesAAttribuer();
     setAbsente(!!abs);
+    setAttributionDisponible(!!dispo);
     setErreur(error && !abs ? (error.message || String(error)) : "");
     setLignes(error ? null : data);
     setChargement(false);
@@ -44,28 +59,55 @@ export function useFacturesAAttribuer({ fournisseurs = [], profil = null, actif 
 
   const importer = useCallback(async (fichiers) => {
     const liste = Array.from(fichiers || []);
-    if (!liste.length || imp.enCours || absente || lignes == null) return;
+    if (!liste.length || imp.enCours || absente || toutes == null) return;
     setImp({ enCours: true, faits: 0, total: 0, bilan: null });
     const bilan = await importerFactures(liste, {
       fournisseurs,
       saisiPar: profil?.nom || profil?.email || null,
-      empreintesConnues: (lignes || []).map(l => l.empreinte_sha256),
+      empreintesConnues: (toutes || []).map(l => l.empreinte_sha256),
       onAvancement: ({ faits, total }) => setImp(s => ({ ...s, faits, total })),
       onLigne: (l) => setLignes(prev => [l, ...(prev || []).filter(x => x.id !== l.id)]),
     });
     setImp(s => ({ ...s, enCours: false, bilan }));
     await recharger();
-  }, [imp.enCours, absente, lignes, fournisseurs, profil, recharger]);
+  }, [imp.enCours, absente, toutes, fournisseurs, profil, recharger]);
 
-  return { lignes, chargement, erreur, absente, recharger, importer, imp, disponible: !absente && lignes != null };
+  // Marque la ligne attribuée après l'enregistrement RÉUSSI de la facture
+  // (circuit existant). Échec : dit clairement (facture enregistrée, ligne
+  // encore dans la liste → risque de doublon visible).
+  const marquerAttribuee = useCallback(async ({ ligne, factureId, nature }) => {
+    const marquage = await marquerFactureAttribuee(ligne.id, factureId);
+    setResultat(texteResultatAttribution({ nature, nomFichier: ligne.nom_fichier, marquage }));
+    await recharger();
+    return marquage;
+  }, [recharger]);
+
+  const supprimer = useCallback(async (ligne) => {
+    if (!window.confirm(texteConfirmationSuppression(ligne))) return;
+    const r = await supprimerFactureAAttribuer(ligne.id);
+    setResultat(r.erreur
+      ? { ton: "danger", texte: `« ${ligne.nom_fichier} » n'a pas pu être retirée de la liste : ${r.erreur}.` }
+      : { ton: "success", texte: `« ${ligne.nom_fichier} » a été retirée de la liste (aucune facture enregistrée).` });
+    await recharger();
+  }, [recharger]);
+
+  const lignes = toutes == null ? null : lignesNonAttribuees(toutes);
+  return {
+    lignes, toutes, chargement, erreur, absente, recharger, importer, imp, disponible: !absente && lignes != null,
+    attributionDisponible, preparerAttribution, marquerAttribuee, supprimer, resultat, setResultat,
+  };
 }
 
 const dateFr = (iso) => (iso && /^\d{4}-\d{2}-\d{2}/.test(iso) ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : "illisible");
 
-export function ListeAAttribuer({ T, acc, isMobile = false, aa, fournisseurs = [], inputRef }) {
-  const { lignes, chargement, erreur, absente, recharger, importer, imp, disponible } = aa;
+// `onAttribuer({ ligne, nature, fichiers, extraction })` : ouvre l'écran de
+// vérification existant (RapprochementFactures), déjà rempli.
+export function ListeAAttribuer({ T, acc, isMobile = false, aa, fournisseurs = [], inputRef, onAttribuer }) {
+  const { lignes, toutes, chargement, erreur, absente, recharger, importer, imp, disponible, attributionDisponible, resultat, setResultat } = aa;
   const [survol, setSurvol] = useState(false);
   const [apercu, setApercu] = useState({}); // id -> { enCours, erreur }
+  const [ouverture, setOuverture] = useState({}); // id -> { enCours: nature, erreur }
+  const attribuees = idsAttribuees(toutes);
   const localRef = useRef(null);
   const ref = inputRef || localRef;
   const nomFournisseur = (l) => fournisseurs.find(f => f.id === l.fournisseur_id)?.nom || null;
@@ -91,6 +133,30 @@ export function ListeAAttribuer({ T, acc, isMobile = false, aa, fournisseurs = [
     if (r.url) { if (fenetre) fenetre.location.href = r.url; else window.open(r.url, "_blank"); setApercu(a => ({ ...a, [l.id]: {} })); }
     else { fenetre?.close(); setApercu(a => ({ ...a, [l.id]: { erreur: r.erreur } })); }
   };
+
+  // Prépare la ligne (lecture stockée + PDF archivé), puis ouvre l'écran de vérification.
+  const attribuer = async (l, nature) => {
+    if (!attributionDisponible || !onAttribuer || ouverture[l.id]?.enCours) return;
+    setResultat(null);
+    setOuverture(o => ({ ...o, [l.id]: { enCours: nature } }));
+    const prep = await aa.preparerAttribution(l);
+    if (prep.erreur) { setOuverture(o => ({ ...o, [l.id]: { erreur: prep.erreur } })); return; }
+    try {
+      await onAttribuer({ ligne: l, nature, fichiers: prep.fichiers, extraction: prep.extraction });
+      setOuverture(o => ({ ...o, [l.id]: {} }));
+    } catch (e) {
+      setOuverture(o => ({ ...o, [l.id]: { erreur: "Ouverture impossible : " + (e?.message || "erreur inconnue") } }));
+    }
+  };
+
+  const bandeauResultat = resultat && (
+    <div role={resultat.ton === "danger" ? "alert" : "status"} data-import-groupe-resultat={resultat.ton}
+      style={{ ...carte, boxShadow: "none", display: "flex", gap: 10, alignItems: "flex-start", borderColor: SEMANTIC[resultat.ton].border, borderLeft: `3px solid ${SEMANTIC[resultat.ton].color}`, background: SEMANTIC[resultat.ton].bg }}>
+      <Icon as={resultat.ton === "danger" ? AlertTriangle : CheckCircle2} size={18} color={SEMANTIC[resultat.ton].color} style={{ flexShrink: 0, marginTop: 2 }} />
+      <div style={{ flex: 1, fontSize: FONT.sm.size, color: T.text, fontWeight: resultat.ton === "danger" ? 700 : 500 }}>{resultat.texte}</div>
+      <button onClick={() => setResultat(null)} aria-label="Fermer" style={{ background: "transparent", border: "none", color: T.textSub, cursor: "pointer", padding: 2 }}><Icon as={X} size={16} /></button>
+    </div>
+  );
 
   const zoneDepot = (
     <div data-import-groupe-depot
@@ -149,7 +215,9 @@ export function ListeAAttribuer({ T, acc, isMobile = false, aa, fournisseurs = [
     contenu = (
       <div data-import-groupe-liste style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         {lignes.map(l => {
-          const e = etatAffiche(l);
+          const e = etatAffiche(l, { attribuees });
+          const ou = ouverture[l.id] || {};
+          const peutAttribuer = attributionDisponible && attributionPossible(l) && !!onAttribuer && !ou.enCours;
           const sem = SEMANTIC[e.ton] || SEMANTIC.info;
           const nom = nomFournisseur(l);
           const ap = apercu[l.id] || {};
@@ -171,6 +239,26 @@ export function ListeAAttribuer({ T, acc, isMobile = false, aa, fournisseurs = [
                 </button>
                 {ap.erreur && <span style={{ fontSize: FONT.xs.size, color: SEMANTIC.danger.color }}>{ap.erreur}</span>}
               </div>
+              <div data-import-groupe-actions style={{ display: "flex", flexDirection: "column", alignItems: isMobile ? "stretch" : "flex-end", gap: 4, width: isMobile ? "100%" : undefined }}>
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap", justifyContent: isMobile ? "stretch" : "flex-end" }}>
+                  <button data-import-groupe-attribuer="chantier" onClick={() => attribuer(l, NATURE_ATTRIB_CHANTIER)} disabled={!peutAttribuer}
+                    title="Facture de chantier : écran de vérification déjà rempli, rapprochement avec ses BL"
+                    style={{ ...bouton, flex: isMobile ? 1 : undefined, opacity: peutAttribuer ? 1 : 0.55, cursor: peutAttribuer ? "pointer" : "not-allowed" }}>
+                    <Icon as={ou.enCours === NATURE_ATTRIB_CHANTIER ? Loader2 : Receipt} size={15} className={ou.enCours === NATURE_ATTRIB_CHANTIER ? "spin" : undefined} /> Chantier
+                  </button>
+                  <button data-import-groupe-attribuer="frais_generaux" onClick={() => attribuer(l, NATURE_ATTRIB_FRAIS_GENERAUX)} disabled={!peutAttribuer}
+                    title="Frais généraux : catégorie à choisir, ni BL ni chantier"
+                    style={{ ...bouton, flex: isMobile ? 1 : undefined, opacity: peutAttribuer ? 1 : 0.55, cursor: peutAttribuer ? "pointer" : "not-allowed" }}>
+                    <Icon as={ou.enCours === NATURE_ATTRIB_FRAIS_GENERAUX ? Loader2 : Building2} size={15} className={ou.enCours === NATURE_ATTRIB_FRAIS_GENERAUX ? "spin" : undefined} /> Frais généraux
+                  </button>
+                  <button data-import-groupe-supprimer onClick={() => aa.supprimer(l)} disabled={!!ou.enCours} aria-label="Supprimer de la liste"
+                    title="Retirer de la liste (doublon, fichier déposé par erreur)"
+                    style={{ ...bouton, color: SEMANTIC.danger.color, borderColor: SEMANTIC.danger.border }}>
+                    <Icon as={Trash2} size={15} /> Supprimer
+                  </button>
+                </div>
+                {ou.erreur && <span role="alert" style={{ fontSize: FONT.xs.size, color: SEMANTIC.danger.color, maxWidth: 360 }}>{ou.erreur}</span>}
+              </div>
             </div>
           );
         })}
@@ -182,7 +270,10 @@ export function ListeAAttribuer({ T, acc, isMobile = false, aa, fournisseurs = [
     <div data-import-groupe>
       {zoneDepot}
       {avancement}
-      <div style={{ fontSize: FONT.sm.size, color: T.textSub, marginBottom: SPACING.sm }}>{MESSAGE_ATTRIBUTION_A_VENIR}</div>
+      {bandeauResultat}
+      {lignes && !attributionDisponible
+        ? alerte(SEMANTIC.warning, MESSAGE_ATTRIBUTION_INDISPONIBLE, { "data-import-groupe-attribution-indisponible": true })
+        : <div style={{ fontSize: FONT.sm.size, color: T.textSub, marginBottom: SPACING.sm }}>{MESSAGE_ATTRIBUTION}</div>}
       {contenu}
     </div>
   );
