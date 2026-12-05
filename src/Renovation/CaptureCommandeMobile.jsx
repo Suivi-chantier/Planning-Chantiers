@@ -1803,8 +1803,8 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
 
     return (
       <div className="scan-accueil" style={{ ...page, maxWidth: 1240, width: "100%", padding: isMobile ? "14px 12px" : "28px 32px", paddingBottom: isMobile ? 150 : 96 }}>
-        {hero}
         {ticketScanne && <PropositionPaiementScan T={T} acc={acc} estAdmin={estAdmin} piece={ticketScanne} />}
+        {hero}
         {ongletsHistorique}
         {barreOutils}
 
