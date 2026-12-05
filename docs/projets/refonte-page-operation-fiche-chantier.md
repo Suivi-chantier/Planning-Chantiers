@@ -115,8 +115,8 @@ sur de vraies opérations (dont Fourmond) : l'écart attendu est nul.
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
 | 1 | Opération : composant « menu horizontal » réutilisable, en-tête compact, menu Exporter, onglet « Client et chargé d'affaires » (exceptions seules) | en ligne | Auto | Contrôles verts ; capture Fourmond : menu visible sans défiler ; réglage client / CA toujours possible | n° 414 (fusionnée) |
-| 2 | Opération : onglet Tableau de bord, partie Cycle de vie + QCD (liste unique des logements, voyant global = le pire) | en cours | Auto | Contrôles verts ; script `verif-*` du voyant global (rouge l'emporte, À l'étude / Perdu exclus, gris jamais lu comme vert) | |
-| 3 | Opération : Tableau de bord, partie Photo et avancement + Localisation et notes + check-list (to-do des chantiers de l'opération) | à faire | Auto | Contrôles verts ; to-do d'un chantier Fourmond visible sur l'opération | |
+| 2 | Opération : onglet Tableau de bord, partie Cycle de vie + QCD (liste unique des logements, voyant global = le pire) | en ligne | Auto | Contrôles verts ; script `verif-*` du voyant global (rouge l'emporte, À l'étude / Perdu exclus, gris jamais lu comme vert) | n° 418 (fusionnée) |
+| 3 | Opération : Tableau de bord, partie Photo et avancement + Localisation et notes + check-list (to-do des chantiers de l'opération) | en cours | Auto | Contrôles verts ; to-do d'un chantier Fourmond visible sur l'opération | |
 | 4 | Opération : onglet Financier — 4 cartes, détail au clic, tableau par logement, avertissements du diagramme réécrits | à faire | Auto + tableau avant / après | Montants identiques avant / après sur les vraies opérations (écart 0) | |
 | 5 | Opération : onglets Facturation et Photo | à faire | Auto | Contrôles verts ; total facturation = somme des logements | |
 | 6 | Diagramme financier : courbe « production générée » (fiche chantier et opération), lue dans des valeurs déjà enregistrées | en ligne | Auto + tableau avant / après | Courbe présente sur Fourmond ; mois sans relevé = trou, pas zéro ; autres courbes inchangées | n° 416 (fusionnée) |
@@ -160,6 +160,8 @@ l'affichage sur téléphone de ce qu'elle touche.
 - **05/12/2026** — Tâche 6 en ligne (n° 416, 37 contrôles verts, déploiement terminé). Écart au plan : la production générée est lue dans les **relevés journaliers** (`chantier_releves_journaliers.production_cumulee`), pas dans les relevés hebdomadaires. Raison : les relevés hebdomadaires ne sont plus écrits depuis le 23/10/2026, ce qui aurait laissé novembre et décembre vides. Le relevé journalier contient la production exacte, écrite par le même module que la marge à l'avancement, la Validation et le Bilan, sans aucun recalcul. La règle de François (« valeurs déjà enregistrées, jamais reconstituées ») est respectée. Vrais chiffres Fourmond : production générée fin novembre 82 854 €, dernier relevé 86 404 € pour 110 031 € vendus (78,5 %). Découverte hors projet signalée à François : le relevé hebdomadaire est arrêté depuis le 23/10/2026.
 - **05/12/2026** — Réponse de François : « oui, fusionne et mets en ligne ». Autorisation valable pour tout le projet : chaque tâche est fusionnée dès que ses contrôles sont verts. Tâche 1 fusionnée (n° 414), après remise à jour depuis main (conflit dans le journal des mises à jour résolu en gardant les deux entrées) ; 35 contrôles verts ; déploiement de production terminé avec succès. Le site lui-même ne peut pas être ouvert depuis cette session (accès bloqué par le réseau de la session) : la preuve de mise en ligne est le déploiement Vercel « success ».
 - **05/12/2026** — Après fusion, la branche de travail ne peut pas être réinitialisée (réécriture refusée) : chaque tâche suivante part d'une nouvelle branche `claude/refonte-operation-t<N>-…` créée depuis main.
+- **05/12/2026** — Correction : le relevé hebdomadaire n'est pas en panne. Il a été arrêté volontairement le 24/10/2026, lors de la refonte du Bilan (décision de Loris, « option A »), et remplacé par le relevé journalier. Aucune action à mener ; l'alerte donnée à François le 05/12 est retirée.
+- **05/12/2026** — Tâche 2 en ligne (n° 418 ; 39 contrôles verts après 1 correction du script de vérification lui-même ; déploiement « success »). Quand on ne peut pas garantir que le voyant d'un logement est identique à celui de sa fiche, la ligne affiche « QCD indisponible » et le logement compte comme gris. Trois cas : plusieurs phasages pour un même logement (un seul en base : LAMARTINE), phasage retrouvé seulement par le nom, ancien format de phasage.
 
 ## Comptes rendus
 
@@ -201,3 +203,12 @@ l'affichage sur téléphone de ce qu'elle touche.
 Par logement au dernier relevé : 001 = 33 907 € / 40 421 € vendus ; 101 = 26 742 € / 33 900 € ; 102 = 23 216 € / 29 793 € ; Communs = 2 540 € / 5 917 €. Total 86 404 € / 110 031 € = 78,5 %, cohérent avec l'avancement affiché (78 %).
 - Les six courbes existantes sont inchangées (vérifié par `verif-production-generee`).
 - Entrée : « Diagramme financier : nouvelle courbe « Production générée » ».
+
+### Tâche 2 — en ligne (n° 418)
+
+- Onglet Tableau de bord : une seule liste « Logements et cycle de vie » (étapes, avancement — même chiffre que l'onglet Financier — et voyants Q · C · D de chaque logement ; pointillés si forcé à la main).
+- Bandeau « Pilotage QCD de l'opération » : voyant global et par sommet = le plus mauvais des logements, avec les logements responsables cliquables ; gris jamais lu comme vert (« Incomplet ») ; À l'étude / Perdu / archivés exclus ; « Aucun logement en cours » si rien d'actif.
+- Même calcul que la fiche chantier (même module, mêmes contrôles et réserves, mêmes corrections manuelles) ; sinon « QCD indisponible ».
+- Vraies données Fourmond (base) : 4 logements en cours, 1 phasage chacun, **aucun contrôle de fin de groupe ni réserve** → Qualité « Non évaluée » sur les 4 ; le voyant global ne peut donc pas être vert tant qu'aucun contrôle n'est fait. ENEDIS (à l'étude) exclu.
+- Aucun montant touché. Contrôle `verif-qcd-operation` ajouté.
+- Entrée : « Page Opération : tableau de bord avec le cycle de vie et les voyants QCD ».
