@@ -14,7 +14,7 @@ import { piecesDepuisDonnees, indexerLiens, clePiece } from "../src/Renovation/b
 import {
   proposerPourDebit, proposerLiaisons, lignesPourProposition, refusPourProposition, indexerRefus, texteResultat,
   dateCompatible, aEcheance, numeroReconnu, fournisseurReconnu, NIVEAUX,
-  proposerPourPiece, pourFenetreScan, paiementsPourPieceScannee, debitsProposables, messageLienScan, ETATS_PROPOSABLES, RECHERCHE_SCAN,
+  proposerPourPiece, pourFenetreScan, libelleFenetreScan, paiementsPourPieceScannee, debitsProposables, messageLienScan, ETATS_PROPOSABLES, RECHERCHE_SCAN,
 } from "../src/Renovation/banquePropositions.mjs";
 import { ETATS } from "../src/Renovation/classementMouvements.mjs";
 
@@ -336,11 +336,11 @@ const donneesScan = (extra = {}) => ({
 });
 const ids = (cs) => cs.map((c) => c.mouvement.id);
 
-test("18. pièce → débits : sûre, probable, possible (hors fenêtre), montant différent et date trop loin exclus", () => {
+test("18. pièce → débits : sûre, probable, possible montant + date (fenêtre), montant différent et date trop loin exclus", () => {
   const cs = proposerPourPiece(PIECE_SCAN, [D.sur, D.probable, D.possible, D.autreMontant, D.tropLoin, D.surSansDate], ctxPiece());
   assert.deepEqual(cs.map((c) => [c.mouvement.id, c.niveau]), [["d-sur", "sur"], ["d-surloin", "sur"], ["d-prob", "probable"], ["d-poss", "possible"]]);
   const fen = cs.filter(pourFenetreScan);
-  assert.deepEqual(ids(fen), ["d-sur", "d-prob"], "possible exclu ; sûr sans date proche exclu ; montant ≠ et trop loin absents");
+  assert.deepEqual(ids(fen), ["d-sur", "d-prob", "d-poss"], "possible montant + date proche montré en dernier ; sûr sans date proche exclu ; montant ≠ et trop loin absents");
   assert.equal(cs.find((c) => c.mouvement.id === "d-sur").proposition.qontoId, "q-d-sur");
 });
 
@@ -383,9 +383,9 @@ test("20. pièce → débits : déjà justifié, ignorée pour cette pièce, dé
 test("21. recherche après scan : début du suivi, comptes clos, plusieurs candidats, ticket de chantier", () => {
   const r = paiementsPourPieceScannee({ type: "facture", row: FAC_SCAN }, donneesScan());
   assert.equal(r.etat, RECHERCHE_SCAN.TROUVE);
-  assert.deepEqual(ids(r.candidats), ["d-sur", "d-prob"], "antérieur au 01/12, déjà justifié, compte clos, possible : exclus");
+  assert.deepEqual(ids(r.candidats), ["d-sur", "d-prob", "d-poss"], "antérieur au 01/12, déjà justifié, compte clos : exclus ; même montant + date proche sans nom : montré en dernier");
   assert.ok(r.candidats.every(pourFenetreScan));
-  const ignore = paiementsPourPieceScannee({ type: "facture", row: FAC_SCAN }, donneesScan({ refus: [{ qonto_transaction_id: "q-d-sur", facture_id: "s1" }, { qonto_transaction_id: "q-d-prob", facture_id: "s1" }] }));
+  const ignore = paiementsPourPieceScannee({ type: "facture", row: FAC_SCAN }, donneesScan({ refus: [{ qonto_transaction_id: "q-d-sur", facture_id: "s1" }, { qonto_transaction_id: "q-d-prob", facture_id: "s1" }, { qonto_transaction_id: "q-d-poss", facture_id: "s1" }] }));
   assert.equal(ignore.etat, RECHERCHE_SCAN.AUCUN);
   // Débit avant le suivi : seul candidat possible → aucun (jamais proposé).
   assert.equal(paiementsPourPieceScannee({ type: "facture", row: FAC_SCAN }, donneesScan({ mouvements: [D.avantSuivi] })).etat, RECHERCHE_SCAN.AUCUN);
@@ -395,6 +395,32 @@ test("21. recherche après scan : début du suivi, comptes clos, plusieurs candi
   const rt = paiementsPourPieceScannee({ type: "commande", row: ticket }, donneesScan({ mouvements: [dt], liens: [] }));
   assert.deepEqual([rt.etat, ids(rt.candidats), rt.candidats[0].niveau], [RECHERCHE_SCAN.TROUVE, ["d-t"], "probable"]);
   assert.deepEqual(debitsProposables([D.sur, mvt("cr", 50, "2026-12-04")], new Map([["d-sur", { etat: ETATS.A_JUSTIFIER }], ["cr", { etat: ETATS.A_JUSTIFIER }]])).map((m) => m.id), ["d-sur"]);
+});
+
+test("24. fenêtre du scan : montant exact + date proche suffit (fournisseur absent du libellé) ; niveaux Banque inchangés", () => {
+  // Exemple issu des tests, données fictives.
+  const sansNom = mvt("d-sn", -84.5, "2026-12-05", { libelle: "PRLV SEPA REF 99887" });
+  const sansNomLoin = mvt("d-snl", -84.5, "2027-03-01", { libelle: "PRLV SEPA REF 99887" });
+  const sansNomAutreMontant = mvt("d-snm", -84.49, "2026-12-05", { libelle: "PRLV SEPA REF 99887" });
+  const ctx = ctxPiece();
+  const cs = proposerPourPiece(PIECE_SCAN, [sansNom, sansNomLoin, sansNomAutreMontant], ctx);
+  assert.deepEqual(cs.map((c) => [c.mouvement.id, c.niveau]), [["d-sn", "possible"]], "date lointaine ou montant ≠ : aucun niveau");
+  assert.deepEqual(ids(cs.filter(pourFenetreScan)), ["d-sn"], "montant exact + date proche sans nom : montré");
+  assert.equal(libelleFenetreScan(cs[0]), "Même montant et date proche — fournisseur non retrouvé dans le libellé bancaire : vérifiez");
+  assert.equal(libelleFenetreScan({ niveau: "sur" }), "Correspondance sûre");
+  assert.equal(libelleFenetreScan({ niveau: "probable" }), "Correspondance probable");
+  // Un « possible » sans montant exact (TTC inconnu : n° seul) reste exclu.
+  assert.equal(pourFenetreScan({ niveau: "possible", signaux: { montant: false, numero: true, date: true } }), false);
+  assert.equal(pourFenetreScan({ niveau: "possible", signaux: { montant: true, date: false, echeance: false } }), false);
+  // Niveaux de la règle partagée : mêmes valeurs qu'avant, dans les deux sens (page Banque inchangée).
+  const attendu = { "d-sur": "sur", "d-prob": "probable", "d-poss": "possible", "d-surloin": "sur", "d-avant": "probable", "d-just": "probable", "d-clos": "probable", "d-sn": "possible" };
+  const tous = [...Object.values(D), sansNom, sansNomLoin, sansNomAutreMontant];
+  const versDebits = Object.fromEntries(proposerPourPiece(PIECE_SCAN, tous, ctx).map((c) => [c.mouvement.id, c.niveau]));
+  assert.deepEqual(versDebits, attendu);
+  const versPieces = Object.fromEntries(tous.map((m) => [m.id, proposerPourDebit(m, { ...ctx, pieces: [PIECE_SCAN] })?.niveau]).filter(([, n]) => n));
+  assert.deepEqual(versPieces, attendu);
+  const ui = sansCommentaires(lire("src/Renovation/PropositionPaiementScan.jsx"));
+  assert.match(ui, /libelleFenetreScan\(c\)/, "libellé honnête du niveau dans la fenêtre");
 });
 
 test("22. échec de lecture ≠ aucun résultat ; TTC inconnu ou début du suivi illisible : impossible, dit comme tel", () => {
