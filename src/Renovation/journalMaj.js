@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-05",
     type: "amelioration",
+    titre: "Bilan de semaine : nouvelle présentation, export PDF en tête",
+    pages: [{ id: "bilan-semaine", label: "Bilan de semaine" }],
+    quoi: "La page « Bilan de semaine » prend la même présentation que la Banque et Rapprochement factures, et devient plus légère. Le choix des chantiers à exporter et le bouton « Télécharger le PDF » sont maintenant tout en haut, juste sous le bandeau : c'est l'usage principal de la page. Les blocs secondaires (Alertes, Décisions attendues, Tendances par lot, La semaine qui vient, Rectifications des bilans déjà exportés, Bilans de clôture) sont repliés par défaut. Rien ne change dans les chiffres, le PDF ni l'archive des bilans exportés.",
+    comment: "Dans le bandeau, choisissez Semaine, Mois ou Dates libres et changez de période avec les flèches ; les chiffres de la période (production, marges, heures) s'affichent dessous. Juste en dessous, cochez les chantiers à exporter (boutons « Tout cocher » et « Tout décocher »), choisissez si besoin la version détaillée, puis « Télécharger le PDF ». Chaque bloc replié affiche à droite un court résumé (par exemple « 3 alertes · 2 chantiers », « 2 à arbitrer », « relevé pas encore disponible », « archive indisponible ») : touchez-le pour le déplier. La synthèse par chantier reste dépliée ; sur téléphone, elle s'affiche en cartes. L'onglet « Détail des comptes rendus » est toujours en haut de la page.",
+  },
+  {
+    date: "2026-12-05",
+    type: "amelioration",
     titre: "Encours fournisseurs : nouvelle présentation",
     pages: [{ id: "encours-fournisseurs", label: "Encours fournisseurs" }],
     quoi: "La page « Encours fournisseurs » prend la même présentation que la Banque et Rapprochement factures : un bandeau avec l'encours total à payer, et à côté ce qui est à payer ce mois-ci (le même chiffre que le mail du vendredi), ce dont l'échéance est passée, ce qui vient les mois suivants, le nombre de fournisseurs à payer et le payé comptant du mois. Une nouvelle vue « Par fournisseur » montre chaque fournisseur sur une ligne. Rien ne change dans les montants, le calcul, le PDF ni le mail du vendredi.",

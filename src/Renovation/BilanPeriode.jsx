@@ -11,7 +11,17 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { supabase } from "../supabase";
 import { lireToutParTranches } from "./lectureParTranches";
-import { getCurrentWeek, getWeekId, LOGO_RENO_H } from "../constants";
+import { getCurrentWeek, getWeekId, LOGO_RENO_H, SEMANTIC, getBranchAccent } from "../constants";
+import { Icon } from "../ui";
+import { MobileHero, MobileTabs, MobileSection, MobileCard, Pill } from "../mobileUI";
+import { useIsMobile } from "../hooks";
+import {
+  AlertTriangle, BarChart3, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, ClipboardList, FileDown, History, ListChecks, Loader2, TrendingUp,
+} from "lucide-react";
+import {
+  TONS_RESUME, resumeExportBilan, choixTousBilan, resumeAlertesBilan, resumeDecisionsBilan, resumeTendancesBilan,
+  resumeSemaineQuiVientBilan, resumeRectificationsBilan, chantiersTerminesBilan,
+} from "./bilanPeriodeAccueil.js";
 import { useReglagesMarges } from "./reglagesMarges";
 import {
   periodeSemaineV3, periodeMoisV3, periodeLibreV3, ajouterJoursV3, semaineIsoV3,
@@ -39,7 +49,6 @@ import { ligneArchiveV3, rectificationsV3, prevuRealiseV3, derniersExportsParPer
 import { syntheseHorsDevisChantierV2, decisionsHorsDevisV2, gestesCommerciauxPeriodeV2, texteHorsDevisV2, texteGestesPeriodeV2, estTacheHorsDevisV2 } from "./horsDevisV2.js";
 import { tauxFGALaDate } from "../chantierFinance";
 
-const ACCENT = "#FFC200";
 // Colonnes des relevés, chargement de base, formats (fmtEur, fmtEurSigne,
 // fmtH, fmtPctSur, fmtEurH, fleche) : bilanSemaineDonnees.js et
 // bilanSemaineChiffresV1.mjs, partagés avec le tableau de bord.
@@ -336,6 +345,8 @@ async function telechargerPdf(html, nomFichier) {
 
 // ── Page ─────────────────────────────────────────────────────────────────────
 export default function PageBilanPeriode({ chantiers = [], T, branch = "renovation" }) {
+  const acc = getBranchAccent(branch);
+  const isMobile = useIsMobile();
   const [onglet, setOnglet] = useState("bilan");
   const [typePeriode, setTypePeriode] = useState("semaine");
   const [semaine, setSemaine] = useState(() => { const { year, week } = getCurrentWeek(); return getWeekId(year, week); });
@@ -515,332 +526,439 @@ export default function PageBilanPeriode({ chantiers = [], T, branch = "renovati
     }
   };
 
-  const carte = { background: T.surface, border: `1px solid ${T.border}`, borderRadius: 12, padding: 16, marginBottom: 14 };
-  const btn = (actif) => ({ padding: "6px 12px", borderRadius: 8, border: `1px solid ${actif ? ACCENT : T.border}`,
-    background: actif ? ACCENT : "transparent", color: actif ? "#111" : T.text, fontWeight: 600, fontSize: 13, cursor: "pointer" });
+  // ── Présentation (demande de François du 05/12/2026) ─────────────────────
+  // Même langage que Banque / Rapprochement factures : bandeau MobileHero
+  // (période + chiffres de la période), pastilles d'onglets, « Chantiers à
+  // exporter » en tête (l'export PDF est l'usage principal de la page), blocs
+  // secondaires repliés par défaut avec un résumé en pastille
+  // (bilanPeriodeAccueil.mjs). Mêmes données, mêmes calculs, même PDF.
+  const tonCouleur = (ton) => ({
+    [TONS_RESUME.ALERTE]: SEMANTIC.danger.color, [TONS_RESUME.ATTENTION]: SEMANTIC.warning.color,
+    [TONS_RESUME.OK]: SEMANTIC.success.color, [TONS_RESUME.INCONNU]: "#8a8f98", [TONS_RESUME.ATTENTE]: SEMANTIC.info.color,
+  }[ton] || undefined);
+  const btn = (actif) => ({ padding: "6px 12px", borderRadius: 999, border: `1px solid ${actif ? acc.accent : T.border}`,
+    background: actif ? acc.bg10 : T.surface, color: actif ? acc.accent : T.textSub, fontWeight: 700, fontSize: 12.5, cursor: "pointer",
+    fontFamily: "inherit", minHeight: 34, whiteSpace: "nowrap" });
+  const sousTitre = { fontSize: 12, fontWeight: 700, color: T.textMuted, letterSpacing: 0.3, textTransform: "uppercase", margin: "12px 0 6px" };
+  const ligneListe = { padding: "8px 0", borderTop: `1px solid ${T.border}`, fontSize: 13, lineHeight: 1.45 };
+  const vide = { fontSize: 13, color: T.textMuted, padding: "4px 0" };
+  const page = { flex: 1, overflowY: "auto", padding: isMobile ? "14px 12px 28px" : "22px 28px 32px", background: T.bg, color: T.text };
+
+  const onglets = (
+    <div style={{ marginBottom: 14 }}>
+      <MobileTabs T={T} accent={acc.accent} onAccent={acc.onAccent} value={onglet} onChange={setOnglet}
+        tabs={[{ id: "bilan", label: "Bilan de la période", icon: BarChart3 }, { id: "detail", label: "Détail des comptes rendus", icon: ClipboardList }]}/>
+    </div>
+  );
 
   if (onglet === "detail") {
     return (
       <div style={{ flex: 1, display: "flex", flexDirection: "column", minHeight: 0 }}>
-        <div style={{ padding: "12px 28px 0", background: T.bg, display: "flex", gap: 8 }}>
-          <button style={btn(false)} onClick={() => setOnglet("bilan")}>Bilan de la période</button>
-          <button style={btn(true)}>Détail des comptes rendus</button>
-        </div>
+        <div style={{ padding: isMobile ? "12px 12px 0" : "14px 28px 0", background: T.bg }}>{onglets}</div>
         <PageBilanSemaine chantiers={chantiers} T={T} branch={branch}/>
       </div>
     );
   }
 
-  return (
-    <div className="page-padding" style={{ flex: 1, overflowY: "auto", padding: "24px 28px", background: T.bg, color: T.text }}>
-      <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>
-        <button style={btn(true)}>Bilan de la période</button>
-        <button style={btn(false)} onClick={() => setOnglet("detail")}>Détail des comptes rendus</button>
-      </div>
-
-      {/* Période */}
-      <div style={{ ...carte, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10 }}>
+  // ── Bandeau : période et chiffres de la période ──
+  const boutonHero = (actif) => ({ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, minHeight: 36, padding: "0 12px",
+    borderRadius: 11, fontFamily: "inherit", fontSize: 13, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap",
+    background: actif ? acc.accent : "rgba(255,255,255,0.08)", color: actif ? acc.onAccent : "#fff",
+    border: `1px solid ${actif ? acc.accent : "rgba(255,255,255,0.18)"}` });
+  const champDate = { height: 36, borderRadius: 10, border: "1px solid rgba(255,255,255,0.22)", background: "rgba(255,255,255,0.08)", color: "#fff",
+    padding: "0 8px", fontFamily: "inherit", fontSize: 13, colorScheme: "dark" };
+  const naviguer = (delta) => (typePeriode === "semaine" ? setSemaine(w => decalerSemaine(w, delta)) : setMois(m => decalerMois(m, delta)));
+  const selecteurPeriode = (
+    <div data-bilan-periode style={{ marginTop: 14, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+      <div style={{ display: "flex", gap: 6 }}>
         {[["semaine", "Semaine"], ["mois", "Mois"], ["libre", "Dates libres"]].map(([k, l]) => (
-          <button key={k} style={btn(typePeriode === k)} onClick={() => setTypePeriode(k)}>{l}</button>
+          <button key={k} type="button" aria-pressed={typePeriode === k} style={boutonHero(typePeriode === k)} onClick={() => setTypePeriode(k)}>{l}</button>
         ))}
-        <div style={{ width: 1, height: 24, background: T.border }}/>
-        {typePeriode === "semaine" && (<>
-          <button style={btn(false)} onClick={() => setSemaine(w => decalerSemaine(w, -1))}>‹</button>
-          <strong>{periode?.libelle}</strong>
-          <button style={btn(false)} onClick={() => setSemaine(w => decalerSemaine(w, 1))}>›</button>
-        </>)}
-        {typePeriode === "mois" && (<>
-          <button style={btn(false)} onClick={() => setMois(m => decalerMois(m, -1))}>‹</button>
-          <strong>{periode?.libelle}</strong>
-          <button style={btn(false)} onClick={() => setMois(m => decalerMois(m, 1))}>›</button>
-        </>)}
-        {typePeriode === "libre" && (<>
-          <label>Du <input type="date" value={libre.debut} onChange={e => setLibre(l => ({ ...l, debut: e.target.value }))}/></label>
-          <label>au <input type="date" value={libre.fin} onChange={e => setLibre(l => ({ ...l, fin: e.target.value }))}/></label>
-        </>)}
       </div>
+      {typePeriode !== "libre" ? (
+        <div style={{ display: "flex", alignItems: "center", gap: 6, marginLeft: isMobile ? 0 : 6 }}>
+          <button type="button" aria-label="Période précédente" style={{ ...boutonHero(false), padding: 0, width: 36 }} onClick={() => naviguer(-1)}><Icon as={ChevronLeft} size={17}/></button>
+          <span style={{ color: "#fff", fontWeight: 800, fontSize: 14.5, minWidth: isMobile ? 0 : 150, textAlign: "center" }}>{periode?.libelle}</span>
+          <button type="button" aria-label="Période suivante" style={{ ...boutonHero(false), padding: 0, width: 36 }} onClick={() => naviguer(1)}><Icon as={ChevronRight} size={17}/></button>
+        </div>
+      ) : (
+        <div style={{ display: "flex", alignItems: "center", gap: 6, color: "rgba(255,255,255,0.75)", fontSize: 13, flexWrap: "wrap" }}>
+          <label style={{ display: "flex", alignItems: "center", gap: 6 }}>Du <input type="date" style={champDate} value={libre.debut} onChange={e => setLibre(l => ({ ...l, debut: e.target.value }))}/></label>
+          <label style={{ display: "flex", alignItems: "center", gap: 6 }}>au <input type="date" style={champDate} value={libre.fin} onChange={e => setLibre(l => ({ ...l, fin: e.target.value }))}/></label>
+        </div>
+      )}
+    </div>
+  );
+  const couleurTuile = (t) => (t.ton === "alerte" ? "#f87171"
+    : t.ton === "signe" ? (t.signe == null ? "rgba(255,255,255,0.7)" : t.signe < -0.5 ? "#f87171" : t.signe > 0.5 ? "#4ade80" : "#fff") : "#fff");
+  const tuilesHero = calcul ? (
+    <div data-bilan-chiffres style={{ marginTop: 14, display: "grid", gridTemplateColumns: isMobile ? "1fr 1fr" : "repeat(auto-fit, minmax(170px, 1fr))", gap: 10 }}>
+      {tuilesBandeauBilanV1(calcul.bandeau).map(t => (
+        <div key={t.cle} data-bilan-tuile={t.cle} style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0, background: "rgba(255,255,255,0.07)",
+          border: "1px solid rgba(255,255,255,0.12)", borderRadius: 13, padding: "10px 12px" }}>
+          <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: 0.5, textTransform: "uppercase", color: "rgba(255,255,255,0.65)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={t.libelle}>{t.libelle}</span>
+          <span style={{ fontSize: 20, fontWeight: 800, color: couleurTuile(t), letterSpacing: -0.4, lineHeight: 1.1, whiteSpace: "nowrap" }}>{t.valeur}</span>
+          {t.sous.map((x, i) => <span key={i} style={{ fontSize: 11.5, color: "rgba(255,255,255,0.6)", lineHeight: 1.3 }}>{x}</span>)}
+        </div>
+      ))}
+    </div>
+  ) : null;
+  const hero = (
+    <div style={{ marginBottom: 14 }}>
+      <MobileHero accent={acc.accent} eyebrow={<span style={{ textTransform: "none" }}>Bilan des chantiers · relevés journaliers · montants HT</span>} title="Bilan de semaine">
+        {selecteurPeriode}
+        {calcul && (
+          <div style={{ marginTop: 10, fontSize: 12.5, color: "rgba(255,255,255,0.65)", lineHeight: 1.4 }}>
+            Comparaison du <strong style={{ color: "#fff" }}>{fmtJourV3(donnees.bornes.dateDepart)}</strong> ({donnees.bornes.libelleDepart || "dernier jour travaillé avant la période"})
+            {" "}au <strong style={{ color: "#fff" }}>{fmtJourV3(donnees.bornes.dateFin)}</strong> ({donnees.bornes.libelleFin || "dernier jour travaillé de la période"})
+            {donnees.bornes.sansJourTravaille ? " — aucun jour travaillé sur la période" : ""}.
+          </div>
+        )}
+        {tuilesHero}
+      </MobileHero>
+    </div>
+  );
 
-      {!periode && <div style={carte}>Choisissez une date de début et une date de fin.</div>}
-      {periode && !donnees.charge && <div style={carte}>Chargement des relevés de la période…</div>}
+  // ── Chantiers à exporter (en tête : c'est l'usage principal de la page) ──
+  const resumeExport = calcul ? resumeExportBilan(calcul.preselection) : null;
+  const toutCocher = (valeur) => setChoix(c => ({ cle: periode.cle, valeurs: { ...(c.cle === periode.cle ? c.valeurs : {}), ...choixTousBilan(calcul.preselection, valeur) } }));
+  const caseOption = (checked, onChange, libelle) => (
+    <label style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 13, fontWeight: 600, color: T.text, cursor: "pointer", minHeight: 36 }}>
+      <input type="checkbox" checked={checked} onChange={e => onChange(e.target.checked)} style={{ width: 17, height: 17, accentColor: acc.accent }}/> {libelle}
+    </label>
+  );
+  const blocExport = calcul && (
+    <MobileCard T={T} accent={acc.accent} style={{ padding: isMobile ? 14 : 18, marginBottom: 14 }}>
+      <div data-bilan-export style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 12 }}>
+        <div style={{ width: 34, height: 34, borderRadius: 10, flexShrink: 0, background: acc.bg20, color: acc.accentDark,
+          display: "flex", alignItems: "center", justifyContent: "center" }}><Icon as={FileDown} size={17}/></div>
+        <div style={{ fontWeight: 800, fontSize: 16, letterSpacing: -0.2 }}>Chantiers à exporter</div>
+        <Pill color={tonCouleur(resumeExport.ton) || "#8a8f98"}>{resumeExport.texte}</Pill>
+        <span style={{ flex: 1 }}/>
+        {resumeExport.total > 0 && (
+          <div style={{ display: "flex", gap: 6 }}>
+            <button type="button" style={btn(false)} onClick={() => toutCocher(true)}>Tout cocher</button>
+            <button type="button" style={btn(false)} onClick={() => toutCocher(false)}>Tout décocher</button>
+          </div>
+        )}
+      </div>
+      {calcul.preselection.length === 0 ? <div style={vide}>Aucun chantier en cours sur la période.</div> : (
+        <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "repeat(auto-fill, minmax(240px, 1fr))", gap: 6 }}>
+          {calcul.preselection.map(p => (
+            <label key={p.chantierId} data-bilan-export-chantier style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 13, cursor: "pointer",
+              padding: "8px 10px", borderRadius: 10, minHeight: 40, boxSizing: "border-box",
+              border: `1px solid ${p.coche ? acc.border : T.border}`, background: p.coche ? acc.bg10 : "transparent",
+              color: p.actif ? T.text : T.textMuted }}>
+              <input type="checkbox" checked={p.coche} onChange={e => basculer(p.chantierId, e.target.checked)} style={{ width: 16, height: 16, accentColor: acc.accent, flexShrink: 0 }}/>
+              <span style={{ minWidth: 0 }}>
+                <span style={{ fontWeight: 700 }}>{p.nom}</span>
+                {p.mention ? <span style={{ display: "block", fontSize: 11, fontStyle: "italic", color: T.textMuted }}>{p.mention}</span> : null}
+              </span>
+            </label>
+          ))}
+        </div>
+      )}
+      <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap", marginTop: 14, paddingTop: 12, borderTop: `1px solid ${T.border}` }}>
+        {caseOption(detaillee, setDetaillee, "Version détaillée")}
+        {detaillee && caseOption(joindreMethode, setJoindreMethode, "Joindre la méthode de calcul")}
+        <span style={{ flex: 1 }}/>
+        <button type="button" data-bilan-telecharger disabled={export_.enCours} onClick={exporter} style={{
+          display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 44, padding: "0 20px", borderRadius: 12,
+          border: "none", background: `linear-gradient(135deg, ${acc.accent}, ${acc.accentDark})`, color: acc.onAccent, fontFamily: "inherit",
+          fontSize: 14.5, fontWeight: 800, cursor: export_.enCours ? "wait" : "pointer", boxShadow: `0 5px 14px ${acc.accent}55`,
+          width: isMobile ? "100%" : undefined, opacity: export_.enCours ? 0.7 : 1 }}>
+          <Icon as={export_.enCours ? Loader2 : FileDown} size={17} className={export_.enCours ? "spin" : undefined}/>
+          {export_.enCours ? "Génération…" : "Télécharger le PDF"}
+        </button>
+      </div>
+      {export_.message && <div style={{ fontSize: 12.5, color: T.textSub, marginTop: 8, textAlign: isMobile ? "left" : "right" }}>{export_.message}</div>}
+    </MobileCard>
+  );
+
+  // ── Préparer la version détaillée (juste sous l'export, quand elle est demandée) ──
+  const blocPreparation = calcul && detaillee && (
+    <MobileCard T={T} accent={SEMANTIC.info.color} style={{ padding: isMobile ? 14 : 18, marginBottom: 14 }}>
+      <div style={{ fontWeight: 800, fontSize: 16, marginBottom: 4 }}>Préparer la version détaillée</div>
+      <div style={{ fontSize: 12.5, color: T.textSub, marginBottom: 10, lineHeight: 1.45 }}>
+        Pour chaque chantier : la synthèse (proposée par l'IA, à relire — c'est votre texte qui part), une ou deux photos, et les commentaires d'ouvriers à reprendre.
+        Rien n'est coché par défaut ; aucun commentaire n'apparaît jamais dans la version direction.
+      </div>
+      {!det.charge ? <div style={vide}>Chargement des comptes rendus et des phasages…</div>
+        : calcul.synthese.map(s => {
+          const pr = preparation?.[s.chantierId] || { photos: [], commentaires: [], taches: [] };
+          const photosChoisies = prepPeriode.photos[s.chantierId] || [];
+          const coches = prepPeriode.commentaires[s.chantierId] || [];
+          const ia = prepPeriode.ia[s.chantierId] || {};
+          return (
+            <div key={s.chantierId} style={{ borderTop: `1px solid ${T.border}`, padding: "12px 0" }}>
+              <div style={{ fontWeight: 700 }}>{s.nom}</div>
+              <div style={{ fontSize: 12, color: T.textSub, margin: "4px 0 6px" }}>{pr.taches.map(t => `${t.lot} : ${t.resume}`).join(" · ") || "Aucune tâche modifiée sur la période."}</div>
+              <div style={{ display: "flex", gap: 8, alignItems: "flex-start", flexDirection: isMobile ? "column" : "row" }}>
+                <textarea value={prepPeriode.syntheses[s.chantierId] || ""} onChange={e => majPrep("syntheses", s.chantierId, e.target.value)}
+                  placeholder="Synthèse de la période (une phrase)" rows={2}
+                  style={{ flex: 1, width: isMobile ? "100%" : undefined, boxSizing: "border-box", background: T.bg, color: T.text, border: `1px solid ${T.border}`, borderRadius: 10, padding: 8, fontSize: isMobile ? 16 : 13, fontFamily: "inherit" }}/>
+                <button type="button" style={btn(false)} disabled={ia.enCours} onClick={() => proposer(s)}>{ia.enCours ? "…" : "Proposer avec l'IA"}</button>
+              </div>
+              {ia.message && <div style={{ fontSize: 11, color: T.textMuted, marginTop: 2 }}>{ia.message}</div>}
+              {pr.photos.length > 0 && (
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
+                  {pr.photos.slice(0, 24).map(ph => {
+                    const choisie = photosChoisies.includes(ph.url);
+                    return (
+                      <img key={ph.url} src={ph.url} alt="" title={`${ph.ouvrier} · ${fmtJourV3(ph.date)}`}
+                        onClick={() => majPrep("photos", s.chantierId, choisie ? photosChoisies.filter(u => u !== ph.url) : [...photosChoisies, ph.url].slice(-2))}
+                        style={{ width: 72, height: 72, objectFit: "cover", borderRadius: 8, cursor: "pointer", border: choisie ? `3px solid ${acc.accent}` : `1px solid ${T.border}` }}/>
+                    );
+                  })}
+                </div>
+              )}
+              {pr.commentaires.length > 0 && (
+                <div style={{ marginTop: 8 }}>
+                  {pr.commentaires.map(c => (
+                    <label key={c.id} style={{ display: "flex", gap: 6, fontSize: 12, color: T.textSub, padding: "2px 0" }}>
+                      <input type="checkbox" checked={coches.includes(c.id)} style={{ accentColor: acc.accent }}
+                        onChange={e => majPrep("commentaires", s.chantierId, e.target.checked ? [...coches, c.id] : coches.filter(x => x !== c.id))}/>
+                      <span><strong>{c.ouvrier}</strong> ({fmtJourV3(c.date)}) : {c.texte}</span>
+                    </label>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })}
+    </MobileCard>
+  );
+
+  // ── Synthèse par chantier (dépliée par défaut : c'est le contenu du PDF) ──
+  const pastille = (s) => <span title={s.pastille.raison} style={{ display: "inline-block", width: 10, height: 10, borderRadius: 5, marginRight: 6, flexShrink: 0, background: COULEURS_PASTILLES_V3[s.pastille.couleur] }}/>;
+  const mentions = (s) => s.mentions.map(m => (
+    <span key={m.code} style={{ marginLeft: 6, fontSize: 10.5, fontWeight: 700, padding: "2px 7px", borderRadius: 999, background: acc.bg10, color: acc.accentDark, whiteSpace: "nowrap" }}>
+      {m.texte}{m.heuresApresReception > 0 ? ` · ${fmtH(m.heuresApresReception)} après réception` : ""}
+    </span>
+  ));
+  const legende = (
+    <div style={{ fontSize: 11, color: T.textMuted, marginTop: 10, display: "flex", flexWrap: "wrap", gap: "4px 12px" }}>
+      {LEGENDE_PASTILLES_V3.map(l => (
+        <span key={l.couleur}><span style={{ display: "inline-block", width: 8, height: 8, borderRadius: 4, marginRight: 4, background: COULEURS_PASTILLES_V3[l.couleur] }}/>{l.critere}</span>
+      ))}
+    </div>
+  );
+  const th = { padding: "8px 6px", fontWeight: 700, whiteSpace: "nowrap" };
+  const syntheseOrdinateur = calcul && (
+    <div style={{ overflowX: "auto" }}>
+      <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+        <thead><tr style={{ color: T.textMuted, fontSize: 11, textAlign: "right", textTransform: "uppercase", letterSpacing: 0.3 }}>
+          <th style={{ ...th, textAlign: "left" }}>Chantier</th><th style={th}>Avancement</th><th style={th}>Vendu HT</th><th style={th}>Marge devis</th>
+          <th style={th}>Marge probable</th><th style={th}>Écart / devis</th><th style={th}>Sur la période</th><th style={th}>€ produits / h</th>
+          {detailMarges && (<><th style={th}>Production</th><th style={th}>Marge période</th><th style={th}>Marge à l'avancement</th><th style={th}>Marge à terminaison</th></>)}
+        </tr></thead>
+        <tbody>
+          {calcul.synthese.map(s => (
+            <tr key={s.chantierId} style={{ borderTop: `1px solid ${T.border}`, textAlign: "right", verticalAlign: "top" }}>
+              <td style={{ textAlign: "left", padding: "8px 6px", fontWeight: 700 }}>{pastille(s)}{s.nom}{mentions(s)}</td>
+              {s.disponible ? (<>
+                <td style={{ padding: "8px 6px" }}>{fmtPct(s.avancement)}<div style={{ fontSize: 10.5, color: T.textMuted }}>{texteProgressionAvancementV3(s.avancement, s.avancementDepart)}</div></td>
+                <td style={{ padding: "8px 6px" }}>{fmtEur(s.vendu)}</td>
+                <td style={{ padding: "8px 6px", color: couleurSigne(s.margeDevis, T) }}>{fmtEurSigne(s.margeDevis)}<div style={{ fontSize: 10.5, color: T.textMuted }}>{s.margeDevisSansMateriaux ? "sans matériaux prévus" : fmtPctSur(s.margeDevisPct)}</div></td>
+                <td style={{ padding: "8px 6px", color: couleurSigne(s.margeProbable, T), fontWeight: 700 }}>{fmtEurSigne(s.margeProbable)}<div style={{ fontSize: 10.5, color: T.textMuted, fontWeight: 400 }}>{fmtPctSur(s.margeProbablePct)}</div></td>
+                <td style={{ padding: "8px 6px", color: couleurSigne(s.ecartDevis, T) }}>{fmtEurSigne(s.ecartDevis)}</td>
+                <td style={{ padding: "8px 6px", color: couleurSigne(s.evolutionMargeProbable, T) }}>{s.evolutionMargeProbable == null ? "—" : `${fleche(s.evolutionMargeProbable)} ${fmtEurSigne(s.evolutionMargeProbable)}`}</td>
+                <td style={{ padding: "8px 6px" }}>{fmtEurH(s.eurParHeure)}<div style={{ fontSize: 10.5, color: T.textMuted }}>devis {fmtEurH(s.eurParHeureDevis)}</div></td>
+                {detailMarges && (<>
+                  <td style={{ padding: "8px 6px" }}>{fmtEur(s.production)}</td>
+                  <td style={{ padding: "8px 6px", color: couleurSigne(s.margePeriode, T) }}>{fmtEurSigne(s.margePeriode)}</td>
+                  <td style={{ padding: "8px 6px", color: couleurSigne(s.margeAvancement, T) }}>{fmtEurSigne(s.margeAvancement)}</td>
+                  <td style={{ padding: "8px 6px", color: couleurSigne(s.margeTerminaison, T) }}>{fmtEurSigne(s.margeTerminaison)}</td>
+                </>)}
+              </>) : <td colSpan={detailMarges ? 11 : 7} style={{ color: T.textMuted, textAlign: "left", padding: "8px 6px" }}>relevé pas encore disponible</td>}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+  const valeurMobile = (libelle, valeur, couleur, sous) => (
+    <div style={{ minWidth: 0 }}>
+      <div style={{ fontSize: 10.5, fontWeight: 700, color: T.textMuted, textTransform: "uppercase", letterSpacing: 0.3 }}>{libelle}</div>
+      <div style={{ fontSize: 14, fontWeight: 800, color: couleur || T.text }}>{valeur}</div>
+      {sous && <div style={{ fontSize: 11, color: T.textMuted }}>{sous}</div>}
+    </div>
+  );
+  const syntheseTelephone = calcul && (
+    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+      {calcul.synthese.map(s => (
+        <div key={s.chantierId} data-bilan-carte-chantier style={{ border: `1px solid ${T.border}`, borderRadius: 12, padding: "10px 12px" }}>
+          <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 4, fontWeight: 800, fontSize: 14 }}>{pastille(s)}{s.nom}{mentions(s)}</div>
+          {s.disponible ? (
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 8 }}>
+              {valeurMobile("Avancement", fmtPct(s.avancement), null, texteProgressionAvancementV3(s.avancement, s.avancementDepart))}
+              {valeurMobile("Vendu HT", fmtEur(s.vendu))}
+              {valeurMobile("Marge probable", fmtEurSigne(s.margeProbable), couleurSigne(s.margeProbable, T), `${fmtPctSur(s.margeProbablePct)} · devis ${fmtEurSigne(s.margeDevis)}`)}
+              {valeurMobile("Sur la période", s.evolutionMargeProbable == null ? "—" : `${fleche(s.evolutionMargeProbable)} ${fmtEurSigne(s.evolutionMargeProbable)}`, couleurSigne(s.evolutionMargeProbable, T))}
+            </div>
+          ) : <div style={{ ...vide, marginTop: 4 }}>relevé pas encore disponible</div>}
+        </div>
+      ))}
+    </div>
+  );
+
+  // ── Blocs repliés par défaut ──
+  const section = (cle, props, contenu) => (
+    <div key={cle} data-bilan-section={cle} style={{ marginBottom: 12 }}>
+      <MobileSection T={T} {...props} summaryTone={tonCouleur(props.ton)}>{contenu}</MobileSection>
+    </div>
+  );
+  const boutonsDecision = (x) => (
+    <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
+      <button type="button" aria-pressed={decisionsPeriode[x.id] === true} style={btn(decisionsPeriode[x.id] === true)} onClick={() => choisirDecision(x.id, true)}>Retenir</button>
+      <button type="button" aria-pressed={decisionsPeriode[x.id] === false} style={btn(decisionsPeriode[x.id] === false)} onClick={() => choisirDecision(x.id, false)}>Écarter</button>
+    </div>
+  );
+  const ligneDecision = (x, rouge) => (
+    <div key={x.id} style={{ ...ligneListe, display: "flex", gap: 10, alignItems: isMobile ? "stretch" : "center", flexDirection: isMobile ? "column" : "row" }}>
+      <div style={{ flex: 1 }}><strong style={{ color: rouge ? SEMANTIC.danger.color : undefined }}>{x.titre}</strong><div style={{ fontSize: 12, color: T.textSub }}>{x.detail}</div></div>
+      {boutonsDecision(x)}
+    </div>
+  );
+  const resumes = calcul ? {
+    alertes: resumeAlertesBilan(calcul.alertes),
+    decisions: resumeDecisionsBilan({ rappel: calcul.rappel, suggestions: calcul.suggestions, horsDevis: { charge: hd.charge, erreur: horsDevis.erreur, decisions: horsDevis.decisions }, choix: decisionsPeriode }),
+    tendances: resumeTendancesBilan(calcul.tendances),
+    semaine: resumeSemaineQuiVientBilan(semaineQuiVient),
+    rectifications: resumeRectificationsBilan({ archiveErreur: donnees.archiveErreur, rectifications: calcul.rectifications }),
+  } : null;
+  const finis = calcul ? chantiersTerminesBilan(calcul.synthese) : [];
+
+  return (
+    <div className="page-padding" style={page}>
+      {onglets}
+      {hero}
+
+      {!periode && <MobileCard T={T} style={{ padding: 16, marginBottom: 14, fontSize: 13.5 }}>Choisissez une date de début et une date de fin.</MobileCard>}
+      {periode && !donnees.charge && (
+        <MobileCard T={T} style={{ padding: 16, marginBottom: 14, fontSize: 13.5, color: T.textSub, display: "flex", alignItems: "center", gap: 8 }}>
+          <Icon as={Loader2} size={16} className="spin"/> Chargement des relevés de la période…
+        </MobileCard>
+      )}
       {periode && donnees.charge && donnees.erreur && (
-        <div style={{ ...carte, borderColor: "#e15a5a" }}>Une partie des données n'a pas pu être chargée : les chiffres peuvent être incomplets. Rechargez la page.</div>
+        <MobileCard T={T} accent={SEMANTIC.danger.color} style={{ padding: 16, marginBottom: 14, fontSize: 13.5, color: SEMANTIC.danger.color, display: "flex", gap: 8 }}>
+          <Icon as={AlertTriangle} size={16} style={{ flexShrink: 0, marginTop: 1 }}/> Une partie des données n'a pas pu être chargée : les chiffres peuvent être incomplets. Rechargez la page.
+        </MobileCard>
       )}
 
       {calcul && (<>
-        <div style={{ fontSize: 12, color: T.textSub, marginBottom: 10 }}>
-          Comparaison du <strong>{fmtJourV3(donnees.bornes.dateDepart)}</strong> ({donnees.bornes.libelleDepart || "dernier jour travaillé avant la période"})
-          au <strong>{fmtJourV3(donnees.bornes.dateFin)}</strong> ({donnees.bornes.libelleFin || "dernier jour travaillé de la période"})
-          {donnees.bornes.sansJourTravaille ? " — aucun jour travaillé sur la période" : ""}.
-        </div>
-
         {calcul.avertissements.textes.length > 0 && (
-          <div style={{ ...carte, borderColor: "#e15a5a", background: "rgba(225,90,90,0.08)" }}>
-            {calcul.avertissements.textes.map((t, i) => <div key={i} style={{ color: "#e15a5a", fontSize: 13 }}>{t}</div>)}
-          </div>
+          <MobileCard T={T} accent={SEMANTIC.danger.color} style={{ padding: "12px 16px", marginBottom: 14, background: SEMANTIC.danger.bg }}>
+            {calcul.avertissements.textes.map((t, i) => (
+              <div key={i} style={{ color: SEMANTIC.danger.color, fontSize: 13, display: "flex", gap: 8, padding: "2px 0" }}>
+                <Icon as={AlertTriangle} size={15} style={{ flexShrink: 0, marginTop: 2 }}/>{t}
+              </div>
+            ))}
+          </MobileCard>
         )}
 
-        {/* Bandeau */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 10, marginBottom: 14 }}>
-          {tuilesBandeauBilanV1(calcul.bandeau).map(t => [t.libelle, t.valeur,
-            t.ton === "alerte" ? "#e15a5a" : t.ton === "signe" ? couleurSigne(t.signe, T) : T.text, t.sous]).map(([l, v, c, sous]) => (
-            <div key={l} style={{ ...carte, marginBottom: 0, padding: 12 }}>
-              <div style={{ fontSize: 11, color: T.textMuted, textTransform: "uppercase", letterSpacing: 0.5 }}>{l}</div>
-              <div style={{ fontSize: 22, fontWeight: 800, color: c, marginTop: 4 }}>{v}</div>
-              {sous.map((x, i) => <div key={i} style={{ fontSize: 11, color: T.textSub, marginTop: 2 }}>{x}</div>)}
-            </div>
-          ))}
-        </div>
+        {blocExport}
+        {blocPreparation}
 
-        {/* Synthèse par chantier */}
-        <div style={carte}>
-          <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 8 }}>
-            <div style={{ fontWeight: 700 }}>Synthèse par chantier</div>
-            <label style={{ fontSize: 12, color: T.textSub, display: "flex", alignItems: "center", gap: 4 }}>
-              <input type="checkbox" checked={detailMarges} onChange={e => setDetailMarges(e.target.checked)}/> Détail des marges (version détaillée)
+        {section("synthese", { title: "Synthèse par chantier", icon: BarChart3, accent: acc.accent, defaultOpen: true,
+          summary: `${calcul.synthese.length} chantier${calcul.synthese.length > 1 ? "s" : ""}`, ton: TONS_RESUME.NEUTRE }, (<>
+          {!isMobile && (
+            <label style={{ fontSize: 12.5, color: T.textSub, display: "inline-flex", alignItems: "center", gap: 6, marginBottom: 6, cursor: "pointer" }}>
+              <input type="checkbox" checked={detailMarges} onChange={e => setDetailMarges(e.target.checked)} style={{ accentColor: acc.accent }}/> Détail des marges (version détaillée)
             </label>
-          </div>
-          <div style={{ overflowX: "auto" }}>
-            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
-              <thead><tr style={{ color: T.textMuted, fontSize: 11, textAlign: "right" }}>
-                <th style={{ textAlign: "left", padding: 6 }}>Chantier</th><th>Avancement</th><th>Vendu HT</th><th>Marge devis</th>
-                <th>Marge probable</th><th>Écart / devis</th><th>Sur la période</th><th>€ produits / h</th>
-                {detailMarges && (<><th>Production</th><th>Marge période</th><th>Marge à l'avancement</th><th>Marge à terminaison</th></>)}
-              </tr></thead>
-              <tbody>
-                {calcul.synthese.map(s => (
-                  <tr key={s.chantierId} style={{ borderTop: `1px solid ${T.border}`, textAlign: "right" }}>
-                    <td style={{ textAlign: "left", padding: 6 }}>
-                      <span title={s.pastille.raison} style={{ display: "inline-block", width: 10, height: 10, borderRadius: 5, marginRight: 6, background: COULEURS_PASTILLES_V3[s.pastille.couleur] }}/>
-                      {s.nom}
-                      {s.mentions.map(m => (
-                        <span key={m.code} style={{ marginLeft: 6, fontSize: 10, padding: "1px 6px", borderRadius: 8, background: "rgba(255,194,0,0.15)", color: ACCENT }}>
-                          {m.texte}{m.heuresApresReception > 0 ? ` · ${fmtH(m.heuresApresReception)} après réception` : ""}
-                        </span>
-                      ))}
-                    </td>
-                    {s.disponible ? (<>
-                      <td>{fmtPct(s.avancement)}<div style={{ fontSize: 10, color: T.textMuted }}>{texteProgressionAvancementV3(s.avancement, s.avancementDepart)}</div></td>
-                      <td>{fmtEur(s.vendu)}</td>
-                      <td style={{ color: couleurSigne(s.margeDevis, T) }}>{fmtEurSigne(s.margeDevis)}<div style={{ fontSize: 10, color: T.textMuted }}>{s.margeDevisSansMateriaux ? "sans matériaux prévus" : fmtPctSur(s.margeDevisPct)}</div></td>
-                      <td style={{ color: couleurSigne(s.margeProbable, T) }}>{fmtEurSigne(s.margeProbable)}<div style={{ fontSize: 10, color: T.textMuted }}>{fmtPctSur(s.margeProbablePct)}</div></td>
-                      <td style={{ color: couleurSigne(s.ecartDevis, T) }}>{fmtEurSigne(s.ecartDevis)}</td>
-                      <td style={{ color: couleurSigne(s.evolutionMargeProbable, T) }}>{s.evolutionMargeProbable == null ? "—" : `${fleche(s.evolutionMargeProbable)} ${fmtEurSigne(s.evolutionMargeProbable)}`}</td>
-                      <td>{fmtEurH(s.eurParHeure)}<div style={{ fontSize: 10, color: T.textMuted }}>devis {fmtEurH(s.eurParHeureDevis)}</div></td>
-                      {detailMarges && (<>
-                        <td>{fmtEur(s.production)}</td>
-                        <td style={{ color: couleurSigne(s.margePeriode, T) }}>{fmtEurSigne(s.margePeriode)}</td>
-                        <td style={{ color: couleurSigne(s.margeAvancement, T) }}>{fmtEurSigne(s.margeAvancement)}</td>
-                        <td style={{ color: couleurSigne(s.margeTerminaison, T) }}>{fmtEurSigne(s.margeTerminaison)}</td>
-                      </>)}
-                    </>) : <td colSpan={detailMarges ? 11 : 7} style={{ color: T.textMuted, textAlign: "left" }}>relevé pas encore disponible</td>}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <div style={{ fontSize: 11, color: T.textMuted, marginTop: 8 }}>
-            {LEGENDE_PASTILLES_V3.map(l => (
-              <span key={l.couleur} style={{ marginRight: 12 }}>
-                <span style={{ display: "inline-block", width: 8, height: 8, borderRadius: 4, marginRight: 4, background: COULEURS_PASTILLES_V3[l.couleur] }}/>{l.critere}
-              </span>
-            ))}
-          </div>
-        </div>
+          )}
+          {calcul.synthese.length === 0 ? <div style={vide}>Aucun chantier coché pour l'export.</div> : isMobile ? syntheseTelephone : syntheseOrdinateur}
+          {legende}
+        </>))}
 
-        {/* Alertes */}
-        <div style={carte}>
-          <div style={{ fontWeight: 700, marginBottom: 8 }}>Alertes</div>
-          {!calcul.alertes.releveDisponible ? <div style={{ color: T.textMuted }}>Relevé pas encore disponible.</div>
-            : calcul.alertes.lignes.length === 0 ? <div style={{ color: T.textMuted }}>Aucune alerte sur la période.</div>
+        {section("alertes", { title: "Alertes", icon: AlertTriangle, accent: SEMANTIC.danger.color, summary: resumes.alertes.texte, ton: resumes.alertes.ton },
+          !calcul.alertes.releveDisponible ? <div style={vide}>Relevé pas encore disponible.</div>
+            : calcul.alertes.lignes.length === 0 ? <div style={vide}>Aucune alerte sur la période.</div>
               : calcul.alertes.lignes.map(l => (
-                <div key={l.chantier_id} style={{ padding: "6px 0", borderTop: `1px solid ${T.border}`, fontSize: 13 }}>
+                <div key={l.chantier_id} style={ligneListe}>
                   <strong>{l.nom}</strong>
-                  <ul style={{ margin: "2px 0 0 18px", padding: 0 }}>{l.alertes.map((a, i) => <li key={i}>{a.texte}</li>)}</ul>
+                  <ul style={{ margin: "4px 0 0 18px", padding: 0 }}>{l.alertes.map((a, i) => <li key={i} style={{ padding: "1px 0" }}>{a.texte}</li>)}</ul>
                 </div>
-              ))}
-        </div>
+              )))}
 
-        {/* Décisions attendues */}
-        <div style={carte}>
-          <div style={{ fontWeight: 700, marginBottom: 6 }}>Décisions attendues</div>
-          {calcul.rappel.length > 0 && (
-            <div style={{ marginBottom: 8 }}>
-              <div style={{ fontSize: 12, color: T.textMuted, marginBottom: 2 }}>Rappel des blocages des 4 dernières semaines</div>
-              {calcul.rappel.map((b, i) => <div key={i} style={{ fontSize: 13 }}><strong>{b.nom}</strong> ({b.semaine}) : {b.texte}</div>)}
-            </div>
-          )}
-          <div style={{ fontSize: 12, color: T.textMuted, marginBottom: 2 }}>Propositions — retenez celles qui doivent figurer dans le bilan</div>
-          {calcul.suggestions.length === 0 ? <div style={{ fontSize: 13, color: T.textMuted }}>Aucune proposition sur la période.</div>
-            : calcul.suggestions.map(x => (
-              <div key={x.id} style={{ display: "flex", gap: 8, alignItems: "center", padding: "4px 0", borderTop: `1px solid ${T.border}`, fontSize: 13 }}>
-                <div style={{ flex: 1 }}><strong>{x.titre}</strong><div style={{ fontSize: 12, color: T.textSub }}>{x.detail}</div></div>
-                <button style={btn(decisionsPeriode[x.id] === true)} onClick={() => choisirDecision(x.id, true)}>Retenir</button>
-                <button style={btn(decisionsPeriode[x.id] === false)} onClick={() => choisirDecision(x.id, false)}>Écarter</button>
-              </div>
-            ))}
-          <div style={{ fontSize: 12, color: T.textMuted, marginTop: 8, marginBottom: 2 }}>Tâches hors devis à arbitrer (avenant ou offert ?)</div>
-          {!hd.charge ? <div style={{ fontSize: 13, color: T.textMuted }}>Chargement…</div>
-            : horsDevis.erreur ? <div style={{ fontSize: 13, color: "#e05c5c" }}>Tâches hors devis indisponibles : {horsDevis.erreur}</div>
-            : horsDevis.decisions.length === 0 ? <div style={{ fontSize: 13, color: T.textMuted }}>Aucune tâche hors devis à arbitrer sur les chantiers retenus.</div>
-            : horsDevis.decisions.map(x => (
-              <div key={x.id} style={{ display: "flex", gap: 8, alignItems: "center", padding: "4px 0", borderTop: `1px solid ${T.border}`, fontSize: 13 }}>
-                <div style={{ flex: 1 }}><strong style={{ color: x.rappel ? "#e05c5c" : undefined }}>{x.titre}</strong><div style={{ fontSize: 12, color: T.textSub }}>{x.detail}</div></div>
-                <button style={btn(decisionsPeriode[x.id] === true)} onClick={() => choisirDecision(x.id, true)}>Retenir</button>
-                <button style={btn(decisionsPeriode[x.id] === false)} onClick={() => choisirDecision(x.id, false)}>Écarter</button>
-              </div>
-            ))}
+        {section("decisions", { title: "Décisions attendues", icon: ListChecks, accent: SEMANTIC.warning.color, summary: resumes.decisions.texte, ton: resumes.decisions.ton }, (<>
+          {calcul.rappel.length > 0 && (<>
+            <div style={{ ...sousTitre, marginTop: 0 }}>Rappel des blocages des 4 dernières semaines</div>
+            {calcul.rappel.map((b, i) => <div key={i} style={ligneListe}><strong>{b.nom}</strong> ({b.semaine}) : {b.texte}</div>)}
+          </>)}
+          <div style={calcul.rappel.length > 0 ? sousTitre : { ...sousTitre, marginTop: 0 }}>Propositions — retenez celles qui doivent figurer dans le bilan</div>
+          {calcul.suggestions.length === 0 ? <div style={vide}>Aucune proposition sur la période.</div> : calcul.suggestions.map(x => ligneDecision(x, false))}
+          <div style={sousTitre}>Tâches hors devis à arbitrer (avenant ou offert ?)</div>
+          {!hd.charge ? <div style={vide}>Chargement…</div>
+            : horsDevis.erreur ? <div style={{ fontSize: 13, color: SEMANTIC.danger.color }}>Tâches hors devis indisponibles : {horsDevis.erreur}</div>
+              : horsDevis.decisions.length === 0 ? <div style={vide}>Aucune tâche hors devis à arbitrer sur les chantiers retenus.</div>
+                : horsDevis.decisions.map(x => ligneDecision(x, x.rappel))}
           {horsDevis.gestes && horsDevis.gestes.heures > 0 && (
-            <div style={{ fontSize: 12, color: T.textSub, marginTop: 6 }}>Gestes commerciaux de la période : {texteGestesPeriodeV2(horsDevis.gestes)}.</div>
+            <div style={{ fontSize: 12, color: T.textSub, marginTop: 8 }}>Gestes commerciaux de la période : {texteGestesPeriodeV2(horsDevis.gestes)}.</div>
           )}
-        </div>
+        </>))}
 
-        {/* Tendances par lot */}
-        <div style={carte}>
-          <div style={{ fontWeight: 700, marginBottom: 6 }}>Tendances par lot (tous chantiers)</div>
-          {calcul.tendances.phrase && <div style={{ fontSize: 13, marginBottom: 6 }}>{calcul.tendances.phrase}</div>}
-          {calcul.tendances.lignes.length === 0 ? <div style={{ fontSize: 13, color: T.textMuted }}>Pas assez de données.</div> : (
-            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
-              <thead><tr style={{ color: T.textMuted, fontSize: 11, textAlign: "right" }}><th style={{ textAlign: "left" }}>Type de lot</th><th>Chantiers</th><th>Dérive moyenne</th><th>Écart (h)</th><th>Écart (€)</th></tr></thead>
-              <tbody>{calcul.tendances.lignes.map(l => (
-                <tr key={l.id} style={{ borderTop: `1px solid ${T.border}`, textAlign: "right" }}>
-                  <td style={{ textAlign: "left", padding: 4 }}>{l.label}</td><td>{l.nbChantiers}</td><td>×{String(l.derive).replace(".", ",")}</td>
-                  <td>{fmtH(l.ecartHeures)}</td><td style={{ color: couleurSigne(-l.ecartEuros, T) }}>{fmtEurSigne(l.ecartEuros)}</td>
-                </tr>))}</tbody>
-            </table>
+        {section("tendances", { title: "Tendances par lot", icon: TrendingUp, accent: SEMANTIC.info.color, summary: resumes.tendances.texte, ton: resumes.tendances.ton }, (<>
+          <div style={{ fontSize: 12, color: T.textMuted, marginBottom: 6 }}>Tous chantiers confondus.</div>
+          {calcul.tendances.phrase && <div style={{ fontSize: 13, marginBottom: 8 }}>{calcul.tendances.phrase}</div>}
+          {calcul.tendances.lignes.length === 0 ? <div style={vide}>Pas assez de données.</div> : (
+            <div style={{ overflowX: "auto" }}>
+              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+                <thead><tr style={{ color: T.textMuted, fontSize: 11, textAlign: "right", textTransform: "uppercase", letterSpacing: 0.3 }}>
+                  <th style={{ ...th, textAlign: "left" }}>Type de lot</th><th style={th}>Chantiers</th><th style={th}>Dérive moyenne</th><th style={th}>Écart (h)</th><th style={th}>Écart (€)</th>
+                </tr></thead>
+                <tbody>{calcul.tendances.lignes.map(l => (
+                  <tr key={l.id} style={{ borderTop: `1px solid ${T.border}`, textAlign: "right" }}>
+                    <td style={{ textAlign: "left", padding: "7px 6px" }}>{l.label}</td><td style={{ padding: "7px 6px" }}>{l.nbChantiers}</td><td style={{ padding: "7px 6px" }}>×{String(l.derive).replace(".", ",")}</td>
+                    <td style={{ padding: "7px 6px" }}>{fmtH(l.ecartHeures)}</td><td style={{ padding: "7px 6px", color: couleurSigne(-l.ecartEuros, T) }}>{fmtEurSigne(l.ecartEuros)}</td>
+                  </tr>))}</tbody>
+              </table>
+            </div>
           )}
-          {calcul.tendances.reprisExclus.length > 0 && <div style={{ fontSize: 11, color: T.textMuted, marginTop: 4 }}>Chantiers repris exclus : {calcul.tendances.reprisExclus.join(", ")}</div>}
-        </div>
+          {calcul.tendances.reprisExclus.length > 0 && <div style={{ fontSize: 11, color: T.textMuted, marginTop: 6 }}>Chantiers repris exclus : {calcul.tendances.reprisExclus.join(", ")}</div>}
+        </>))}
 
-        {/* La semaine qui vient */}
-        <div style={carte}>
-          <div style={{ fontWeight: 700, marginBottom: 6 }}>La semaine qui vient{semaineQuiVient.fenetre ? ` (du ${fmtJourV3(semaineQuiVient.fenetre.debut)} au ${fmtJourV3(semaineQuiVient.fenetre.fin)})` : ""}</div>
-          {semaineQuiVient.indisponible ? <div style={{ fontSize: 13, color: T.textMuted }}>{semaineQuiVient.indisponible}</div>
-            : semaineQuiVient.lignes.map((l, i) => <div key={i} style={{ fontSize: 13, padding: "2px 0" }}><strong>{l.titre}</strong> : {l.detail}</div>)}
-        </div>
+        {section("semaine", { title: "La semaine qui vient", icon: CalendarDays, accent: "#8b5cf6", summary: resumes.semaine.texte, ton: resumes.semaine.ton }, (<>
+          {semaineQuiVient.fenetre && <div style={{ fontSize: 12, color: T.textMuted, marginBottom: 6 }}>Du {fmtJourV3(semaineQuiVient.fenetre.debut)} au {fmtJourV3(semaineQuiVient.fenetre.fin)}.</div>}
+          {semaineQuiVient.indisponible ? <div style={vide}>{semaineQuiVient.indisponible}</div>
+            : semaineQuiVient.lignes.map((l, i) => <div key={i} style={ligneListe}><strong>{l.titre}</strong> : {l.detail}</div>)}
+        </>))}
 
-        {/* Rectifications et prévu / réalisé */}
-        <div style={carte}>
-          <div style={{ fontWeight: 700, marginBottom: 6 }}>Rectifications des bilans déjà exportés</div>
-          {donnees.archiveErreur ? <div style={{ fontSize: 13, color: "#e15a5a" }}>{donnees.archiveErreur}</div>
-            : calcul.rectifications.length === 0 ? <div style={{ fontSize: 13, color: T.textMuted }}>Aucune rectification.</div>
+        {section("rectifications", { title: "Rectifications des bilans déjà exportés", icon: History, accent: "#8a8f98", summary: resumes.rectifications.texte, ton: resumes.rectifications.ton }, (<>
+          {donnees.archiveErreur ? <div style={{ fontSize: 13, color: SEMANTIC.danger.color }}>{donnees.archiveErreur}</div>
+            : calcul.rectifications.length === 0 ? <div style={vide}>Aucune rectification.</div>
               : calcul.rectifications.map((r, i) => (
-                <div key={i} style={{ fontSize: 13, padding: "2px 0" }}><strong>{r.nom}</strong> — {r.periode} : {fmtEurSigne(r.montant)} ({r.cause})</div>
+                <div key={i} style={ligneListe}><strong>{r.nom}</strong> — {r.periode} : {fmtEurSigne(r.montant)} ({r.cause})</div>
               ))}
-          <div style={{ fontWeight: 700, margin: "10px 0 6px" }}>Prévu / réalisé</div>
-          {!calcul.prevuRealise.disponible ? <div style={{ fontSize: 13, color: T.textMuted }}>{calcul.prevuRealise.raison}</div>
+          <div style={sousTitre}>Prévu / réalisé</div>
+          {!calcul.prevuRealise.disponible ? <div style={vide}>{calcul.prevuRealise.raison}</div>
             : calcul.prevuRealise.lignes.map(l => (
-              <div key={l.chantierId} style={{ fontSize: 13 }}><strong>{l.nom}</strong> : prévu {fmtH(l.heuresPrevues)} · réalisé {fmtH(l.heuresRealisees)}</div>
+              <div key={l.chantierId} style={ligneListe}><strong>{l.nom}</strong> : prévu {fmtH(l.heuresPrevues)} · réalisé {fmtH(l.heuresRealisees)}</div>
             ))}
-          <div style={{ fontWeight: 700, margin: "10px 0 6px" }}>Fin prévisionnelle</div>
-          {!finsPrevues || !finsPrevues.disponible ? <div style={{ fontSize: 13, color: T.textMuted }}>{finsPrevues?.raison || "fin prévisionnelle : calcul en cours"}</div>
+          <div style={sousTitre}>Fin prévisionnelle</div>
+          {!finsPrevues || !finsPrevues.disponible ? <div style={vide}>{finsPrevues?.raison || "fin prévisionnelle : calcul en cours"}</div>
             : finsPrevues.lignes.map(l => (
-              <div key={l.chantierId} style={{ fontSize: 13 }}><strong>{l.nom}</strong> : {l.texteFin} · {l.texteGlissement}</div>
+              <div key={l.chantierId} style={ligneListe}><strong>{l.nom}</strong> : {l.texteFin} · {l.texteGlissement}</div>
             ))}
-        </div>
+        </>))}
 
-        {/* Bilans de clôture */}
-        {(() => {
+        {finis.length > 0 && (() => {
           const idxC = indexerRelevesV3(donnees.releves);
-          const finis = calcul.synthese.filter(x => x.avancement >= 100);
-          if (!finis.length) return null;
-          return (
-            <div style={carte}>
-              <div style={{ fontWeight: 700, marginBottom: 6 }}>Bilans de clôture</div>
-              {finis.map(x => (
-                <div key={x.chantierId} style={{ borderTop: `1px solid ${T.border}`, padding: "6px 0" }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                    <strong>{x.nom}</strong>
-                    {x.repris ? <span style={{ fontSize: 12, color: T.textMuted }}>chantier repris : pas de bilan de clôture</span>
-                      : <button style={btn(clotureOuverte === x.chantierId)} onClick={() => setClotureOuverte(o => (o === x.chantierId ? null : x.chantierId))}>
-                        {clotureOuverte === x.chantierId ? "Masquer" : "Voir le bilan de clôture"}</button>}
-                  </div>
-                  {clotureOuverte === x.chantierId && <PanneauCloture chantierId={x.chantierId} releveFin={releveAuPlusTardV3(idxC.get(x.chantierId), donnees.bornes.dateFin)} T={T}/>}
-                </div>
-              ))}
+          return section("clotures", { title: "Bilans de clôture", icon: CheckCircle2, accent: SEMANTIC.success.color,
+            summary: `${finis.length} chantier${finis.length > 1 ? "s" : ""} à 100 %`, ton: TONS_RESUME.NEUTRE }, finis.map(x => (
+            <div key={x.chantierId} style={ligneListe}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                <strong>{x.nom}</strong>
+                {x.repris ? <span style={{ fontSize: 12, color: T.textMuted }}>chantier repris : pas de bilan de clôture</span>
+                  : <button type="button" style={btn(clotureOuverte === x.chantierId)} onClick={() => setClotureOuverte(o => (o === x.chantierId ? null : x.chantierId))}>
+                    {clotureOuverte === x.chantierId ? "Masquer" : "Voir le bilan de clôture"}</button>}
+              </div>
+              {clotureOuverte === x.chantierId && <PanneauCloture chantierId={x.chantierId} releveFin={releveAuPlusTardV3(idxC.get(x.chantierId), donnees.bornes.dateFin)} T={T}/>}
             </div>
-          );
+          )));
         })()}
-
-        {/* Sélection et export */}
-        <div style={carte}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8, flexWrap: "wrap", gap: 8 }}>
-            <div style={{ fontWeight: 700 }}>Chantiers à exporter</div>
-            <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
-              <label style={{ fontSize: 13, display: "flex", gap: 6, alignItems: "center" }}>
-                <input type="checkbox" checked={detaillee} onChange={e => setDetaillee(e.target.checked)}/> Version détaillée
-              </label>
-              {detaillee && (
-                <label style={{ fontSize: 13, display: "flex", gap: 6, alignItems: "center" }}>
-                  <input type="checkbox" checked={joindreMethode} onChange={e => setJoindreMethode(e.target.checked)}/> Joindre la méthode de calcul
-                </label>
-              )}
-              <button style={btn(true)} disabled={export_.enCours} onClick={exporter}>{export_.enCours ? "Génération…" : "Télécharger le PDF"}</button>
-            </div>
-          </div>
-          {export_.message && <div style={{ fontSize: 12, color: T.textSub, marginBottom: 6 }}>{export_.message}</div>}
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: 4 }}>
-            {calcul.preselection.map(p => (
-              <label key={p.chantierId} style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 13, color: p.actif ? T.text : T.textMuted }}>
-                <input type="checkbox" checked={p.coche} onChange={e => basculer(p.chantierId, e.target.checked)}/>
-                {p.nom}{p.mention ? <em style={{ fontSize: 11 }}> — {p.mention}</em> : null}
-              </label>
-            ))}
-          </div>
-        </div>
-
-        {detaillee && (
-          <div style={carte}>
-            <div style={{ fontWeight: 700, marginBottom: 4 }}>Préparer la version détaillée</div>
-            <div style={{ fontSize: 12, color: T.textSub, marginBottom: 10 }}>
-              Pour chaque chantier : la synthèse (proposée par l'IA, à relire — c'est votre texte qui part), une ou deux photos, et les commentaires d'ouvriers à reprendre.
-              Rien n'est coché par défaut ; aucun commentaire n'apparaît jamais dans la version direction.
-            </div>
-            {!det.charge ? <div style={{ color: T.textMuted }}>Chargement des comptes rendus et des phasages…</div>
-              : calcul.synthese.map(s => {
-                const pr = preparation?.[s.chantierId] || { photos: [], commentaires: [], taches: [] };
-                const photosChoisies = prepPeriode.photos[s.chantierId] || [];
-                const coches = prepPeriode.commentaires[s.chantierId] || [];
-                const ia = prepPeriode.ia[s.chantierId] || {};
-                return (
-                  <div key={s.chantierId} style={{ borderTop: `1px solid ${T.border}`, padding: "10px 0" }}>
-                    <div style={{ fontWeight: 700 }}>{s.nom}</div>
-                    <div style={{ fontSize: 12, color: T.textSub, margin: "4px 0" }}>{pr.taches.map(t => `${t.lot} : ${t.resume}`).join(" · ") || "Aucune tâche modifiée sur la période."}</div>
-                    <div style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
-                      <textarea value={prepPeriode.syntheses[s.chantierId] || ""} onChange={e => majPrep("syntheses", s.chantierId, e.target.value)}
-                        placeholder="Synthèse de la période (une phrase)" rows={2}
-                        style={{ flex: 1, background: T.bg, color: T.text, border: `1px solid ${T.border}`, borderRadius: 8, padding: 8, fontSize: 13 }}/>
-                      <button style={btn(false)} disabled={ia.enCours} onClick={() => proposer(s)}>{ia.enCours ? "…" : "Proposer avec l'IA"}</button>
-                    </div>
-                    {ia.message && <div style={{ fontSize: 11, color: T.textMuted, marginTop: 2 }}>{ia.message}</div>}
-                    {pr.photos.length > 0 && (
-                      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
-                        {pr.photos.slice(0, 24).map(ph => {
-                          const choisie = photosChoisies.includes(ph.url);
-                          return (
-                            <img key={ph.url} src={ph.url} alt="" title={`${ph.ouvrier} · ${fmtJourV3(ph.date)}`}
-                              onClick={() => majPrep("photos", s.chantierId, choisie ? photosChoisies.filter(u => u !== ph.url) : [...photosChoisies, ph.url].slice(-2))}
-                              style={{ width: 72, height: 72, objectFit: "cover", borderRadius: 6, cursor: "pointer", border: choisie ? `3px solid ${ACCENT}` : `1px solid ${T.border}` }}/>
-                          );
-                        })}
-                      </div>
-                    )}
-                    {pr.commentaires.length > 0 && (
-                      <div style={{ marginTop: 8 }}>
-                        {pr.commentaires.map(c => (
-                          <label key={c.id} style={{ display: "flex", gap: 6, fontSize: 12, color: T.textSub }}>
-                            <input type="checkbox" checked={coches.includes(c.id)}
-                              onChange={e => majPrep("commentaires", s.chantierId, e.target.checked ? [...coches, c.id] : coches.filter(x => x !== c.id))}/>
-                            <span><strong>{c.ouvrier}</strong> ({fmtJourV3(c.date)}) : {c.texte}</span>
-                          </label>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-          </div>
-        )}
       </>)}
+      <style>{`@keyframes spinkf{to{transform:rotate(360deg)}}.spin{animation:spinkf 1s linear infinite}`}</style>
     </div>
   );
 }
