@@ -213,7 +213,7 @@ test("9. lectures remontées : une seule lecture, partagée par le bandeau et le
   assert.match(page, /const productionFiche = useRelevesProductionChantier\(selected \|\| null\);/);
   assert.match(page, /serieProductionGeneree\(lu\.lignes\)/);
   // Hooks avant le `return` anticipé de la vue liste.
-  const iListe = page.indexOf("if (!selected) {");
+  const iListe = page.indexOf("// ─── VUE LISTE");
   for (const h of ["useLectureFacturationChantier({", "useRelevesProductionChantier(selected", "useIsMobile();\n  const todayCV", "useState(null);\n  useEffect(() => {\n    if (!cvChantierId)"]) {
     const i = page.indexOf(h);
     assert.ok(i > 0 && i < iListe, `hook avant le return anticipé : ${h.split("\n")[0]}`);
