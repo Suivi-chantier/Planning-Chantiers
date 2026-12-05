@@ -93,7 +93,10 @@ import {
 // Composants partagés (KPI, infobulles, modale de ventilation) — communs avec
 // la page Bilan semaine. La présentation vit là, le contenu dans les Donnee.
 import { KpiCard, KpiDetailModal, cfgFromDonnee, InfoBulle, Donnee } from "./chantierFinanceUI";
-import { FAMILLES_DETAIL as FAMILLES_DETAIL_KPI, CLE_DETAIL_OUVERT, lireDetailOuvert, ecartMarges, santeEcartMarges } from "./phasageKpi";
+import { FAMILLES_DETAIL as FAMILLES_DETAIL_KPI, CLE_DETAIL_OUVERT, lireDetailOuvert } from "./phasageKpi";
+// Carte « Marge prévue → marge probable » : composant partagé avec l'onglet
+// Financier de la page Opération (tâche 4).
+import KpiMargePrevueProbable from "./KpiMargePrevueProbable.jsx";
 import { chargerAchatsTermines, marquerAchatsTermines, annulerAchatsTermines } from "./achatsLotsTermines";
 import { demanderRecalculReleve } from "./relevesJournaliersApi";
 import HorsDevisPhasage from "./HorsDevisPhasage";
@@ -3186,10 +3189,12 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
             }}>
               {cartesKpi.venduHT}
               {cartesKpi.budgetRestant}
-              <KpiMargePrevueProbable T={T} fin={fin} dateRef={todayRefISO}
-                couleurPrev={couleurMarge(margePrevChantier, margePrevPctChantier)}
-                onPrev={() => setKpiDetail("marge_prev")}
-                onProbable={() => setMargesLotsOuvert(true)}/>
+              <KpiMargePrevueProbable T={T} dateRef={todayRefISO}
+                couleurIcone={couleurMarge(margePrevChantier, margePrevPctChantier)}
+                prevue={{ valeur: fin.brut.margePrevChantier, renseigne: fin.margePrev.renseigne !== false,
+                  texte: fin.margePrev.valeurTexte, donnee: fin.margePrev, onClick: () => setKpiDetail("marge_prev") }}
+                probable={{ valeur: fin.brut.margeProbable, renseigne: fin.margeProbable.renseigne !== false,
+                  texte: fin.margeProbable.valeurTexte, donnee: fin.margeProbable, onClick: () => setMargesLotsOuvert(true) }}/>
               <KpiCard T={T} icon={Clock} iconColor={icoNeutre} label="Heures"
                 donnee={fin.heuresReelles} dateRef={todayRefISO}
                 value={fin.heuresReelles.valeurTexte}
@@ -7164,62 +7169,6 @@ function MargesLotsModal({ T, fin, chantierNom, onClose, onNeutraliser }) {
             {fin.margeProbable.formule}
           </div>
         </div>
-      </div>
-    </div>
-  );
-}
-
-// Carte principale « Marge prévue → marge probable » (tâche 9) : les deux
-// valeurs sont celles des cartes « Marge prév. » et « Marge probable »
-// (fin.margePrev / fin.margeProbable, mêmes textes, mêmes clics). Seul
-// l'écart est affiché en plus : différence des deux valeurs du module
-// (phasageKpi.ecartMarges), « non calculable » si l'une manque.
-const COULEUR_SANTE_ECART = { bon: "#22c55e", attention: "#f59e0b", alerte: "#e15a5a" };
-function KpiMargePrevueProbable({ T, fin, dateRef, couleurPrev, onPrev, onProbable }) {
-  const ecart = ecartMarges({
-    margePrev: fin.brut.margePrevChantier, margePrevRenseigne: fin.margePrev.renseigne !== false,
-    margeProbable: fin.brut.margeProbable, margeProbableRenseigne: fin.margeProbable.renseigne !== false,
-  });
-  const sante = santeEcartMarges(ecart, fin.brut.margeProbable);
-  const couleurEcart = COULEUR_SANTE_ECART[sante] || T.textMuted;
-  const moitie = (titre, d, onClick, couleurValeur) => (
-    <div onClick={onClick} className="p2-kpi-clic"
-      style={{ flex: 1, minWidth: 0, cursor: "pointer", display: "flex", flexDirection: "column", gap: 2 }}>
-      <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: .5, textTransform: "uppercase", color: T.textMuted,
-        overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{titre}</div>
-      <div style={{ fontSize: FONT.md.size + 1, fontWeight: 800, color: couleurValeur || T.text, letterSpacing: -.3,
-        lineHeight: 1.1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-        <Donnee donnee={d} T={T} dateRef={dateRef}>{d.valeurTexte}</Donnee>
-      </div>
-    </div>
-  );
-  return (
-    <div style={{
-      background: T.surface, border: `1px solid ${T.border}`, borderRadius: 14,
-      boxShadow: "0 1px 2px rgba(16,24,40,0.04), 0 6px 18px rgba(16,24,40,0.06)",
-      padding: "11px 13px", display: "flex", flexDirection: "column", gap: 6, minWidth: 0,
-    }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 9, fontWeight: 800,
-        letterSpacing: .8, textTransform: "uppercase", color: T.textMuted }}>
-        <span style={{
-          width: 18, height: 18, borderRadius: 5, flexShrink: 0,
-          background: `color-mix(in srgb, ${couleurPrev || T.textMuted} 18%, transparent)`, color: couleurPrev || T.textMuted,
-          display: "inline-flex", alignItems: "center", justifyContent: "center",
-        }}>
-          <Icon as={fin.brut.margeProbable >= 0 ? TrendingUp : TrendingDown} size={11} strokeWidth={2.4}/>
-        </span>
-        <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>Marge prévue → probable</span>
-      </div>
-      <div style={{ display: "flex", alignItems: "flex-end", gap: 6, minWidth: 0 }}>
-        {moitie("Au devis", fin.margePrev, onPrev, null)}
-        <span style={{ color: T.textMuted, fontSize: FONT.sm.size, paddingBottom: 2, flexShrink: 0 }}>→</span>
-        {moitie("Probable", fin.margeProbable, onProbable, fin.brut.margeProbable < 0 ? "#e15a5a" : null)}
-      </div>
-      <div style={{ fontSize: FONT.xs.size, color: couleurEcart, fontWeight: 700,
-        overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-        {ecart == null
-          ? "Écart non calculable (une des deux marges manque)"
-          : `Écart ${ecart >= -0.5 ? "+" : "−"}${eur(Math.abs(ecart))} (probable − prévue)`}
       </div>
     </div>
   );

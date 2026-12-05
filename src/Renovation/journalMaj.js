@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-05",
+    type: "amelioration",
+    titre: "Page Opération : onglet Financier — 4 cartes, détail par famille, avertissements du diagramme clarifiés",
+    pages: [{ id: "operations", label: "Opérations" }],
+    quoi: "L'onglet Financier d'une opération se lit d'un coup d'œil, comme la page Phasage : quatre cartes au lieu de dix. Vendu HT ; Budget restant (vendu moins les coûts déjà engagés — ce n'est pas une marge) ; Marge prévue au devis → marge probable, avec l'écart entre les deux ; Heures, qui montre la dérive des heures prévues avec les heures réelles et prévues en dessous. Aucun montant ne change : ce sont les mêmes chiffres qu'avant, rangés autrement. Les avertissements au-dessus du diagramme financier sont réécrits en phrases courtes qui disent ce qu'il faut faire.",
+    comment: "Ouvrez une opération, onglet « Financier ». Les dix cartes d'avant restent toutes accessibles avec « Voir le détail des chiffres », rangées en quatre familles : Prévu au devis, Dépensé, Marges, Heures ; chaque carte s'ouvre toujours au clic sur son détail par logement. Le dépliant est fermé par défaut et l'application se souvient de votre choix sur cet appareil. Dans la carte des marges, l'écart est vert si la marge probable atteint la marge prévue, orange si elle est en dessous, rouge si la marge probable est négative ; s'il manque une des deux marges, la carte écrit « Écart non calculable ». Au-dessus du diagramme, chaque avertissement tient en une ligne (par exemple « 4 logements sans référence figée : … La figer depuis la fiche de chaque logement ») ; touchez-le pour voir les logements concernés. La phrase sur la production générée ne cite plus que les mois visibles dans la période choisie. La barre d'avancement, la décomposition du vendu et le tableau des logements ne changent pas. Sur téléphone, les cartes s'affichent sur deux colonnes.",
+  },
+  {
+    date: "2026-12-05",
     type: "nouveaute",
     titre: "Page Opération : tableau de bord — photo, avancement, localisation, notes et to-do",
     pages: [{ id: "operations", label: "Opérations" }, { id: "notes-todo", label: "Notes & To-do" }],

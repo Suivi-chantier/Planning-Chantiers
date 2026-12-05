@@ -72,6 +72,13 @@ import FicheSecuriteOperation from "./FicheSecuriteOperation.jsx";
 import { ONGLETS_OPERATIONS, repartirOperationsParOnglet, ongletInitialOperations } from "./navigationOperations.js";
 import { useReglagesMarges } from "./reglagesMarges";
 import { detailKpiOperation, carteDeriveOperation } from "./operationKpiDetail";
+// Tâche 4 : onglet Financier rangé comme la page Phasage (4 cartes + détail
+// par famille), carte « Marge prévue → probable » partagée avec le Phasage.
+import {
+  FAMILLES_DETAIL as FAMILLES_DETAIL_KPI, CLE_DETAIL_OUVERT as CLE_DETAIL_KPI_OP,
+  lireDetailOuvert, avertissementsDiagramme,
+} from "./operationFinancierKpi";
+import KpiMargePrevueProbable from "./KpiMargePrevueProbable.jsx";
 import {
   Building2, ArrowLeft, MapPin, HardHat, Wallet, Clock, Package, Receipt,
   TrendingUp, TrendingDown, Settings, ExternalLink, Banknote, FileDown,
@@ -250,6 +257,16 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
   const [notif, setNotif] = useState(null); // { ton: "ok"|"alerte"|"erreur", texte }
   // Détail d'un KPI (clic sur une carte) : "vendu" | "mo" | "derive" | "mat" | "fg" | "marge" | "marge_prev".
   const [kpiDetail, setKpiDetail] = useState(null);
+  // Dépliant « Voir le détail des chiffres » de l'onglet Financier (tâche 4) :
+  // fermé par défaut, mémorisé sur l'appareil (clé propre à cette page).
+  const [kpiDetailOuvert, setKpiDetailOuvert] = useState(() => {
+    try { return lireDetailOuvert(localStorage.getItem(CLE_DETAIL_KPI_OP)); } catch { return false; }
+  });
+  const basculerKpiDetail = () => setKpiDetailOuvert((v) => {
+    const n = !v;
+    try { localStorage.setItem(CLE_DETAIL_KPI_OP, n ? "1" : "0"); } catch { /* ignore */ }
+    return n;
+  });
   // Panneau « Fiche sécurité » ouvert (même raison : hook avant le `return` anticipé).
   const [ficheSecuOuverte, setFicheSecuOuverte] = useState(false);
   const grapheRef = useRef(null);
@@ -916,7 +933,7 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
   return (
     <div className="pops-detail" style={{ flex: 1, overflowY: "auto", background: bg, padding: "24px 32px 40px" }}>
       <style>{`
-        @media(max-width:768px) { .pops-detail { padding: 14px 12px 30px !important; } .pops-kpis { grid-template-columns: repeat(2, 1fr) !important; } .pops-actions { width: 100%; } .pops-export-wrap { position: static !important; } .pops-export-menu { left: 0 !important; right: 0 !important; min-width: 0 !important; } .pops-titre h1 { font-size: ${FONT.lg.size + 1}px !important; } }
+        @media(max-width:768px) { .pops-detail { padding: 14px 12px 30px !important; } .pops-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } .pops-actions { width: 100%; } .pops-export-wrap { position: static !important; } .pops-export-menu { left: 0 !important; right: 0 !important; min-width: 0 !important; } .pops-titre h1 { font-size: ${FONT.lg.size + 1}px !important; } }
         .pops-export-item:hover:not(:disabled) { background: rgba(128,128,128,0.12) !important; }
         .pops-row-clic:hover { background: ${acc.bg10}; }
         .p2-kpi-clic { transition: border-color .12s, transform .12s, box-shadow .12s; }
@@ -1185,53 +1202,126 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
         </Suspense>
       ) : (
           <>
-          {/* ── KPI financiers agrégés ── */}
-          <div className="pops-kpis" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 12, marginBottom: 16 }}>
-            <KpiCard T={T} icon={Wallet} iconColor="#5b8af5" label="Vendu HT" bold
-              value={agg.vendu > 0 ? eur(agg.vendu) : "—"}
-              sub={`${agg.nbAvecPhasage}/${agg.nbChantiers} logements chiffrés`}
-              onClick={() => setKpiDetail("vendu")}/>
-            <KpiCard T={T} icon={Clock} iconColor="#f5a623" label="Coût MO réel"
-              value={eur(agg.moReel)}
-              sub={`${fmtH(agg.hReelles)} h réelles / ${fmtH(agg.hVendues)} h prévues${agg.hHorsDevis > 0 ? ` (dont ${fmtH(agg.hHorsDevis)}h hors devis)` : ""}`}
-              onClick={() => setKpiDetail("mo")}/>
-            {(() => {
-              const d = carteDeriveOperation(agg);
-              return (
-                <KpiCard T={T} icon={Gauge} iconColor={d.couleur || "#818cf8"} label="Dérive heures prévues"
+          {/* ── KPI financiers agrégés (tâche 4 : 4 cartes + détail par famille,
+               comme la page Phasage — operationFinancierKpi.mjs). Chaque carte
+               du détail reprend EXACTEMENT les props d'avant (valeur, sous-titre,
+               clic, couleurs de santé) : aucun montant n'est recalculé. Icônes
+               neutres, sauf celles qui disent la santé. ── */}
+          {(() => {
+            const icoNeutre = textMuted;
+            const d = carteDeriveOperation(agg);
+            const sousHeures = `${fmtH(agg.hReelles)} h réelles / ${fmtH(agg.hVendues)} h prévues${agg.hHorsDevis > 0 ? ` (dont ${fmtH(agg.hHorsDevis)}h hors devis)` : ""}`;
+            const couleurMargePrev = agg.vendu > 0 ? couleurMarge(agg.margePrev, agg.margePrevPct ?? 0) : textMuted;
+            const cartesKpi = {
+              venduHT: (
+                <KpiCard T={T} icon={Wallet} iconColor={icoNeutre} label="Vendu HT" bold
+                  value={agg.vendu > 0 ? eur(agg.vendu) : "—"}
+                  sub={`${agg.nbAvecPhasage}/${agg.nbChantiers} logements chiffrés`}
+                  onClick={() => setKpiDetail("vendu")}/>
+              ),
+              margePrev: (
+                <KpiCard T={T} icon={Banknote} iconColor={couleurMargePrev} label="Marge prévisionnelle"
+                  value={agg.vendu > 0 ? eur(agg.margePrev) : "—"}
+                  sub={agg.vendu > 0 ? `${pctTxt(agg.margePrevPct)} au devis` : undefined}
+                  onClick={() => setKpiDetail("marge_prev")}/>
+              ),
+              coutMO: (
+                <KpiCard T={T} icon={Clock} iconColor={icoNeutre} label="Coût MO réel"
+                  value={eur(agg.moReel)}
+                  sub={sousHeures}
+                  onClick={() => setKpiDetail("mo")}/>
+              ),
+              matReel: (
+                <KpiCard T={T} icon={Package} iconColor={icoNeutre} label="Matériaux réels"
+                  value={eur(agg.mat)}
+                  sub={agg.matPrev > 0 ? `prévu : ${eur(agg.matPrev)}` : undefined}
+                  onClick={() => setKpiDetail("mat")}/>
+              ),
+              fg: (
+                <KpiCard T={T} icon={Receipt} iconColor={icoNeutre} label="Frais généraux"
+                  value={agg.fg > 0 ? eur(agg.fg) : "—"}
+                  onClick={() => setKpiDetail("fg")}/>
+              ),
+              budgetRestant: (
+                <KpiCard T={T} icon={Wallet} iconColor={icoNeutre}
+                  label="Budget restant" value={agg.vendu > 0 ? eur(agg.marge) : "—"}
+                  sub="vendu − coûts engagés · ce n'est pas une marge"
+                  onClick={() => setKpiDetail("budget")}/>
+              ),
+              margeAvancement: (
+                <KpiCard T={T} icon={agg.margeAvancement >= 0 ? TrendingUp : TrendingDown} iconColor={margeColor} accent={margeColor} bold
+                  label="Marge à l'avancement" value={agg.vendu > 0 ? eur(agg.margeAvancement) : "—"}
+                  sub={agg.vendu > 0 ? (agg.margeAvancementPct != null ? `${pctTxt(agg.margeAvancementPct)} de la production` : "rien de produit pour l'instant") : "vendu HT non renseigné"}
+                  onClick={() => setKpiDetail("marge")}/>
+              ),
+              // Marge à terminaison (demande de François du 09/11/2026), juste
+              // avant la marge probable, comme dans le Bilan : somme des marges
+              // à terminaison des logements (computeChantierFinance).
+              margeATerminaison: (
+                <KpiCard T={T} icon={agg.margeATerminaison >= 0 ? TrendingUp : TrendingDown} iconColor={icoNeutre}
+                  label="Marge à terminaison" value={agg.vendu > 0 ? eur(agg.margeATerminaison) : "—"}
+                  sub={agg.vendu > 0 ? `${pctTxt(agg.margeATerminaisonPct)} du vendu · si le reste se passe comme le devis` : undefined}/>
+              ),
+              margeProbable: (
+                <KpiCard T={T} icon={agg.margeProbable >= 0 ? TrendingUp : TrendingDown} iconColor={icoNeutre}
+                  label="Marge probable" value={agg.vendu > 0 ? eur(agg.margeProbable) : "—"}
+                  sub={agg.vendu > 0 ? `${pctTxt(agg.margeProbablePct)} du vendu · si on continue au rythme actuel` : undefined}/>
+              ),
+              derive: (
+                <KpiCard T={T} icon={Gauge} iconColor={d.couleur || icoNeutre} label="Dérive heures prévues"
                   value={d.valeurTexte} sub={d.sousLabel} accent={d.couleur}
                   onClick={() => setKpiDetail("derive")}/>
-              );
-            })()}
-            <KpiCard T={T} icon={Package} iconColor="#5b8af5" label="Matériaux réels"
-              value={eur(agg.mat)}
-              sub={agg.matPrev > 0 ? `prévu : ${eur(agg.matPrev)}` : undefined}
-              onClick={() => setKpiDetail("mat")}/>
-            <KpiCard T={T} icon={Receipt} iconColor="#c084fc" label="Frais généraux"
-              value={agg.fg > 0 ? eur(agg.fg) : "—"}
-              onClick={() => setKpiDetail("fg")}/>
-            <KpiCard T={T} icon={agg.margeAvancement >= 0 ? TrendingUp : TrendingDown} iconColor={margeColor} accent={margeColor} bold
-              label="Marge à l'avancement" value={agg.vendu > 0 ? eur(agg.margeAvancement) : "—"}
-              sub={agg.vendu > 0 ? (agg.margeAvancementPct != null ? `${pctTxt(agg.margeAvancementPct)} de la production` : "rien de produit pour l'instant") : "vendu HT non renseigné"}
-              onClick={() => setKpiDetail("marge")}/>
-            {/* Marge à terminaison (demande de François du 09/11/2026), juste
-                avant la marge probable, comme dans le Bilan : somme des marges
-                à terminaison des logements (computeChantierFinance). */}
-            <KpiCard T={T} icon={agg.margeATerminaison >= 0 ? TrendingUp : TrendingDown} iconColor="#8b5cf6"
-              label="Marge à terminaison" value={agg.vendu > 0 ? eur(agg.margeATerminaison) : "—"}
-              sub={agg.vendu > 0 ? `${pctTxt(agg.margeATerminaisonPct)} du vendu · si le reste se passe comme le devis` : undefined}/>
-            <KpiCard T={T} icon={agg.margeProbable >= 0 ? TrendingUp : TrendingDown} iconColor="#8b5cf6"
-              label="Marge probable" value={agg.vendu > 0 ? eur(agg.margeProbable) : "—"}
-              sub={agg.vendu > 0 ? `${pctTxt(agg.margeProbablePct)} du vendu · si on continue au rythme actuel` : undefined}/>
-            <KpiCard T={T} icon={Wallet} iconColor="#9ca3af"
-              label="Budget restant" value={agg.vendu > 0 ? eur(agg.marge) : "—"}
-              sub="vendu − coûts engagés · ce n'est pas une marge"
-              onClick={() => setKpiDetail("budget")}/>
-            <KpiCard T={T} icon={Banknote} iconColor="#22c55e" label="Marge prévisionnelle"
-              value={agg.vendu > 0 ? eur(agg.margePrev) : "—"}
-              sub={agg.vendu > 0 ? `${pctTxt(agg.margePrevPct)} au devis` : undefined}
-              onClick={() => setKpiDetail("marge_prev")}/>
-          </div>
+              ),
+            };
+            return (
+              <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 16 }}>
+                {/* Rangée principale : 4 cartes (2 colonnes sur téléphone) */}
+                <div className="pops-kpis" style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 12 }}>
+                  {cartesKpi.venduHT}
+                  {cartesKpi.budgetRestant}
+                  <KpiMargePrevueProbable T={T} couleurIcone={couleurMargePrev}
+                    prevue={{ valeur: agg.margePrev, renseigne: agg.vendu > 0,
+                      texte: agg.vendu > 0 ? eur(agg.margePrev) : "—", onClick: () => setKpiDetail("marge_prev") }}
+                    probable={{ valeur: agg.margeProbable, renseigne: agg.vendu > 0,
+                      texte: agg.vendu > 0 ? eur(agg.margeProbable) : "—" }}/>
+                  {/* « Heures » = la carte « Dérive heures prévues » (même valeur,
+                      même couleur, même clic), heures réelles / prévues en dessous
+                      (mêmes expressions que « Coût MO réel ») ; si la dérive n'est
+                      pas calculable, la raison reste écrite. */}
+                  <KpiCard T={T} icon={Gauge} iconColor={d.couleur || icoNeutre} label="Heures"
+                    value={d.valeurTexte}
+                    sub={agg.derive == null ? `${sousHeures} · ${d.sousLabel}` : sousHeures}
+                    accent={d.couleur}
+                    onClick={() => setKpiDetail("derive")}/>
+                </div>
+                {/* Dépliant : les 10 cartes d'avant, rangées en familles */}
+                <button onClick={basculerKpiDetail} aria-expanded={kpiDetailOuvert}
+                  style={{
+                    alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: 6,
+                    padding: "4px 10px", borderRadius: RADIUS.sm,
+                    border: `1px solid ${border}`, background: T.card, color: textSub,
+                    fontFamily: "inherit", fontSize: FONT.xs.size + 1, fontWeight: 700, cursor: "pointer",
+                  }}>
+                  <Icon as={kpiDetailOuvert ? ChevronDown : ChevronRight} size={13}/>
+                  {kpiDetailOuvert ? "Masquer le détail des chiffres" : "Voir le détail des chiffres"}
+                </button>
+                {kpiDetailOuvert && (
+                  <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                    {FAMILLES_DETAIL_KPI.map((fam) => (
+                      <div key={fam.cle}>
+                        <div style={{ fontSize: FONT.xs.size, fontWeight: 800, color: textMuted, letterSpacing: .6, textTransform: "uppercase", marginBottom: 6 }}>
+                          {fam.titre}
+                        </div>
+                        <div className="pops-kpis" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 12 }}>
+                          {fam.cartes.map((c) => <React.Fragment key={c}>{cartesKpi[c]}</React.Fragment>)}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
 
           {/* ── Avancement + décomposition du vendu ── */}
           <div style={{ background: T.surface, border: `1px solid ${border}`, borderRadius: 14, boxShadow: CARD_SHADOW, padding: "14px 16px", marginBottom: 16, display: "flex", flexDirection: "column", gap: 12 }}>
@@ -1363,17 +1453,20 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
                 <option value="tout">Tout l'historique</option>
               </select>
             </div>
-            {consolide.stats.sansReference.length > 0 && (
-              <div style={{ padding: "8px 12px", borderRadius: 10, border: `1px dashed ${border}`, fontSize: 12.5, color: textSub }}>
-                <strong>Sans référence figée</strong> (hors courbes de référence — prendre la référence depuis la fiche chantier) : {consolide.stats.sansReference.map((c) => c.nom).join(" · ")}
-              </div>
-            )}
-            {consolide.stats.nonApparies.length > 0 && (
-              <div style={{ padding: "8px 12px", borderRadius: 10, background: "rgba(245,166,35,.12)",
-                border: "1px solid rgba(245,166,35,.4)", fontSize: 12.5, color: "#b97a10", fontWeight: 600 }}>
-                Non apparié{consolide.stats.nonApparies.length > 1 ? "s" : ""} aux États financiers (jointure par nom) — absent{consolide.stats.nonApparies.length > 1 ? "s" : ""} des recettes réelles : {consolide.stats.nonApparies.map((c) => c.nom).join(" · ")}
-              </div>
-            )}
+            {/* Avertissements en phrases courtes, avec ce qu'il faut faire
+                (tâche 4) ; les logements concernés restent nommés en dépliant. */}
+            {avertissementsDiagramme(consolide.stats).map((a) => (
+              <details key={a.cle} style={a.ton === "alerte"
+                ? { padding: "8px 12px", borderRadius: 10, background: "rgba(245,166,35,.12)", border: "1px solid rgba(245,166,35,.4)", fontSize: 12.5, color: "#b97a10" }
+                : { padding: "8px 12px", borderRadius: 10, border: `1px dashed ${border}`, fontSize: 12.5, color: textSub }}>
+                <summary style={{ cursor: "pointer", lineHeight: 1.45 }}>
+                  <strong>{a.texte}</strong> {a.action}
+                </summary>
+                <div style={{ marginTop: 6, lineHeight: 1.45 }}>
+                  {a.noms.length > 1 ? "Logements concernés" : "Logement concerné"} : {a.noms.join(" · ")}
+                </div>
+              </details>
+            ))}
             {dataGraphe.length > 0 ? (
               <div ref={grapheRef} style={{ background: T.surface, border: `1px solid ${border}`, borderRadius: 12, padding: "16px 14px 6px", minWidth: 0 }}>
                 <Suspense fallback={<div style={{ color: textMuted, fontSize: 13, padding: 20 }}>Chargement du graphique…</div>}>
@@ -1385,6 +1478,7 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
                   Trait plein = réel · pointillés = référence figée · somme des logements de l'opération, cumuls mensuels € HT · clic sur la légende = masquer/afficher
                 </div>
                 <NoteProductionGeneree T={T} production={productionOp} operation
+                  moisVisibles={dataGraphe.map((r) => r.mois)}
                   erreur={relevesOp.cle === idsProduction ? relevesOp.erreur : null}/>
               </div>
             ) : (

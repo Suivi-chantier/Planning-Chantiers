@@ -202,3 +202,20 @@ export function texteMoisIncomplets(moisIncomplets = []) {
   if (!Array.isArray(moisIncomplets) || moisIncomplets.length === 0) return "";
   return moisIncomplets.map((m) => `${m.label} (sans relevé : ${m.manquants.join(", ")})`).join(" · ");
 }
+
+/**
+ * Restreint les avertissements « mois » (trous d'un chantier, mois incomplets
+ * d'une opération) aux mois réellement affichés par le graphe (fenêtre
+ * « 12 / 24 derniers mois »), pour ne jamais citer un mois hors de l'écran.
+ * La courbe elle-même n'est pas touchée. moisVisibles absent → inchangé.
+ * (Tâche 4 du projet « Refonte de la page Opération », 05/12/2026.)
+ */
+export function limiterAuxMoisVisibles(production, moisVisibles) {
+  if (!production || moisVisibles == null) return production;
+  const vus = new Set(moisVisibles);
+  return {
+    ...production,
+    trous: (production.trous || []).filter((m) => vus.has(m)),
+    moisIncomplets: (production.moisIncomplets || []).filter((m) => vus.has(m.mois)),
+  };
+}
