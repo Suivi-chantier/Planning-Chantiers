@@ -114,15 +114,15 @@ sur de vraies opérations (dont Fourmond) : l'écart attendu est nul.
 
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
-| 1 | Opération : composant « menu horizontal » réutilisable, en-tête compact, menu Exporter, onglet « Client et chargé d'affaires » (exceptions seules) | en cours | Auto | Contrôles verts ; capture Fourmond : menu visible sans défiler ; réglage client / CA toujours possible | |
+| 1 | Opération : composant « menu horizontal » réutilisable, en-tête compact, menu Exporter, onglet « Client et chargé d'affaires » (exceptions seules) | en attente de François | Auto | Contrôles verts ; capture Fourmond : menu visible sans défiler ; réglage client / CA toujours possible | n° 414 (verte, non fusionnée) |
 | 2 | Opération : onglet Tableau de bord, partie Cycle de vie + QCD (liste unique des logements, voyant global = le pire) | à faire | Auto | Contrôles verts ; script `verif-*` du voyant global (rouge l'emporte, À l'étude / Perdu exclus, gris jamais lu comme vert) | |
 | 3 | Opération : Tableau de bord, partie Photo et avancement + Localisation et notes + check-list (to-do des chantiers de l'opération) | à faire | Auto | Contrôles verts ; to-do d'un chantier Fourmond visible sur l'opération | |
 | 4 | Opération : onglet Financier — 4 cartes, détail au clic, tableau par logement, avertissements du diagramme réécrits | à faire | Auto + tableau avant / après | Montants identiques avant / après sur les vraies opérations (écart 0) | |
 | 5 | Opération : onglets Facturation et Photo | à faire | Auto | Contrôles verts ; total facturation = somme des logements | |
-| 6 | Diagramme financier : courbe « production générée » (fiche chantier et opération), lue dans des valeurs déjà enregistrées | à faire | Auto + tableau avant / après | Courbe présente sur Fourmond ; mois sans relevé = trou, pas zéro ; autres courbes inchangées | |
+| 6 | Diagramme financier : courbe « production générée » (fiche chantier et opération), lue dans des valeurs déjà enregistrées | en cours (en parallèle) | Auto + tableau avant / après | Courbe présente sur Fourmond ; mois sans relevé = trou, pas zéro ; autres courbes inchangées | |
 | 7 | Fiche chantier : même menu horizontal + onglet Tableau de bord dans l'ordre Cycle de vie → QCD → Photo et avancement → Localisation et notes | à faire | Auto | Contrôles verts ; aucune section perdue (inventaire avant / après) | |
 | 8 | Fiche chantier : onglets Facturation, Financier, Photo | à faire | Auto + tableau avant / après | Montants identiques avant / après sur de vrais chantiers | |
-| 9 | Page Phasage : cartes de chiffres réduites et regroupées | à faire | Auto + tableau avant / après | Montants identiques ; chaque carte retirée reste accessible au détail | |
+| 9 | Page Phasage : cartes de chiffres réduites et regroupées | en cours (en parallèle) | Auto + tableau avant / après | Montants identiques ; chaque carte retirée reste accessible au détail | |
 
 Chaque tâche ajoute son entrée dans `src/Renovation/journalMaj.js` et soigne
 l'affichage sur téléphone de ce qu'elle touche.
@@ -154,7 +154,18 @@ l'affichage sur téléphone de ce qu'elle touche.
   session ; elle est remise à jour depuis `main` par fusion (la réécriture
   d'historique est refusée par la configuration). Le fichier projet est
   fusionné avec la tâche 1.
+- **05/12/2026** — Question de François : « Tu ne peux pas faire plusieurs tâches simultanément ? ». Réponse : les tâches 1 à 5 touchent le même fichier (page Opération), donc en série ; les tâches 6 (production générée) et 9 (Phasage) touchent d'autres fichiers. Proposition : exception à « une tâche à la fois » pour 6 et 9, sur deux branches supplémentaires. Réponse de François : « oui pour 6 et 9 ». Tâches 6 et 9 lancées en parallèle de la tâche 1, chacune sur sa propre branche (claude/refonte-production-generee-1764900000, claude/refonte-phasage-kpi-1764900001), fusion de main avant fusion pour éviter les conflits.
+- **05/12/2026** — Tâche 1 terminée : demande de fusion n° 414, 34 contrôles verts. **La fusion a été refusée par la configuration des autorisations de la session.** Conformément à CLAUDE.md (« on ne contourne jamais une interdiction »), arrêt et question à François : « La demande de fusion 414 (tâche 1) est verte : tu m'autorises à fusionner et mettre en ligne les tâches de ce projet dès qu'elles sont vertes ? » Les tâches 6 et 9 continuent jusqu'au vert.
 
 ## Comptes rendus
 
-_Aucun pour l'instant : tâche 1 en cours._
+### Tâche 1 — en attente de François (fusion refusée par la configuration)
+
+- En-tête compact : nom de l'opération = titre avec changement d'opération, ligne adresse · logements · statut · client · chargé d'affaires (« aucun client », « adresse non renseignée » écrits en clair), lien « Modifier ».
+- Deux boutons neutres : « Fiche sécurité » et « Exporter ▾ » (Dossier PDF, fichier ChatGPT — mêmes fonctions qu'avant).
+- Menu horizontal réutilisable (`MenuOngletsHorizontal.jsx`) : Tableau de bord (cycle de vie), Financier (ancien onglet Synthèse, inchangé), Chemin de fer, Planifier (mêmes personnes qu'avant), Client et chargé d'affaires.
+- Onglet Client : seuls les chantiers qui s'écartent de l'opération sont montrés ; sinon « Tous les chantiers suivent l'opération » ; bouton pour tout afficher avec les mêmes contrôles.
+- Aucun montant touché (contenu financier déplacé tel quel). Droits d'accès inchangés.
+- Contrôle `verif-operation-menu-onglets` ajouté ; `verif-refonte-lot5` adapté au renommage de l'onglet.
+- Entrée journal des mises à jour : « Page Opération : menu horizontal et en-tête plus compact ».
+
