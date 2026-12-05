@@ -17,7 +17,8 @@ import { JOURS, emptyCell, parseTachesFromPlanifie, getCurrentWeek, getTodayJour
 import { useIsMobile } from "./Navigation";
 import { filtrerChantiersActifs } from "./chantierActif";
 import { Icon } from "../ui";
-import { CARD_SHADOW, SummaryBar, MobileSection } from "../mobileUI";
+import { CARD_SHADOW, MobileSection, MobileHero } from "../mobileUI";
+import { resumeSemainePlanning, niveauHeuresOuvrier, resumeHeuresOuvriers } from "./accueilPlanning.js";
 import { syncDatePrevueTache } from "./phasagePlanning";
 import { capaciteJour, estJourNonTravaille, libelleRythme, detailRythme, semainesDansAnnee } from "../rythmeSemaine";
 import {
@@ -437,30 +438,14 @@ function PagePlanning({ chantiers: chantiersAll, ouvriers, ouvrierEmails, vehicu
 
   const handlePrint = () => setExportOpen(true);
 
-  const modalChantier = modal ? chantiers.find(c => c.id === modal.cId) : null;
-
-  // ── Styles compacts pour la barre de header ──
-  const navBtn = {
-    width: 32, height: 32, borderRadius: RADIUS.md,
-    background: "transparent", border: `1px solid ${T.border}`,
-    color: T.textSub, cursor: "pointer",
-    display: "inline-flex", alignItems: "center", justifyContent: "center",
-    transition: "border-color .12s, color .12s, background .12s",
-  };
-  const tabBtn = (active) => ({
-    padding: "7px 14px",
-    border: "none",
-    borderRadius: RADIUS.md,
-    fontFamily: "inherit",
-    fontSize: FONT.xs.size + 1,
-    fontWeight: active ? 800 : 600,
-    letterSpacing: 1,
-    textTransform: "uppercase",
-    cursor: "pointer",
-    background: active ? acc.accent : "transparent",
-    color: active ? acc.onAccent : T.textSub,
-    transition: "background .12s, color .12s",
+  // ── Résumé de la semaine (bandeau) : mêmes calculs qu'avant, dans accueilPlanning.mjs.
+  const capSemaine = JOURS.reduce((s, j) => s + capaciteJour(j, year, week), 0);
+  const resumeSemaine = resumeSemainePlanning({
+    heuresParOuvrier, capSemaine,
+    nbChantiersActifs: chantiers.filter(c => JOURS.some(j => { const cell = getCell(c.id, j); return cell.planifie || cell.ouvriers?.length > 0; })).length,
   });
+
+  const modalChantier = modal ? chantiers.find(c => c.id === modal.cId) : null;
 
   return (
     <div style={{ flex:1, display:"flex", flexDirection:"column", minHeight:0, minWidth:0 }}>
@@ -608,89 +593,86 @@ function PagePlanning({ chantiers: chantiersAll, ouvriers, ouvrierEmails, vehicu
         lierLigneUid={modal.lierUid || null}
       />}
 
-      {/* ── HEADER ── */}
-      <div className="planning-header" style={{
-        padding: isMobile ? "12px 12px" : "14px 28px",
-        borderBottom:`1px solid ${T.headerBorder}`,
-        display:"flex", alignItems:"center", gap: isMobile ? 10 : 14,
-        flexWrap:"wrap", background: T.surface, minWidth:0,
-      }}>
-        {/* Retour à la ligne autorisé : sur téléphone, « Semaine · rythme · lignes liées »
-            ne doit pas imposer sa largeur à toute la page (débordement à droite). */}
-        <div style={{ display:"flex", alignItems:"baseline", gap:8, flexWrap:"wrap", rowGap:6, minWidth:0 }}>
-          <span className="planning-title" style={{
-            fontSize: FONT.xl.size, fontWeight: 800, letterSpacing: -0.3, color: T.text,
+      {/* ── BANDEAU (demande de François du 05/12/2026) : même présentation
+          que Banque / Rapprochement / Bilan / Validation. Semaine, navigation,
+          actions, rythme, lignes liées et chiffres de la semaine. ── */}
+      {(() => {
+        const btnHero = {
+          height: 38, minWidth: 38, borderRadius: 11, border: "1px solid rgba(255,255,255,0.18)",
+          background: "rgba(255,255,255,0.08)", color: "#fff", cursor: "pointer", fontFamily: "inherit",
+          display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6,
+          fontSize: 12.5, fontWeight: 700, padding: "0 10px", whiteSpace: "nowrap",
+        };
+        const lundi = getDateDuJour(0), dernier = getDateDuJour(JOURS.length - 1);
+        const periode = `du ${lundi.getDate()} ${MOIS_COURTS[lundi.getMonth()]} au ${dernier.getDate()} ${MOIS_COURTS[dernier.getMonth()]} ${year}`;
+        const prevuSemaine = textePrevu(argent.prevu?.semaine);
+        const tuile = (cle, icone, couleur, libelle, valeur, sous, titre) => (
+          <div key={cle} data-planning-tuile={cle} title={titre} style={{
+            display: "flex", flexDirection: "column", gap: 4, minWidth: 0, borderRadius: 13, padding: "10px 12px",
+            background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.12)", cursor: titre ? "help" : "default",
           }}>
-            Semaine {week}
-          </span>
-          <span style={{ fontSize: FONT.sm.size, color: T.textMuted, fontWeight: 600 }}>
-            {year}
-          </span>
-          {libelleRythme(year, week) && (
-            <span title={detailRythme(year, week)} style={{
-              fontSize: FONT.xs.size, fontWeight: 700, letterSpacing: .4,
-              color: acc.accentDark || acc.accent, background: acc.bg10,
-              border: `1px solid ${acc.border}`, borderRadius: RADIUS.pill,
-              padding: "3px 10px", whiteSpace: "nowrap",
-            }}>
-              {libelleRythme(year, week)}
+            <span style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
+              <Icon as={icone} size={13} style={{ color: couleur, flexShrink: 0 }}/>
+              <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: 0.5, textTransform: "uppercase", color: "rgba(255,255,255,0.65)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{libelle}</span>
             </span>
-          )}
-          <button onClick={() => setLignesALierOuvert(o => !o)}
-            title={[tauxLiaison.explication, tauxLiaison.detail, tauxLiaison.aLier > 0 ? "Cliquer pour voir les lignes à lier." : null].filter(Boolean).join("\n")}
-            style={{
-              display: "inline-flex", alignItems: "center", gap: 5, fontFamily: "inherit",
-              fontSize: FONT.xs.size, fontWeight: 700, letterSpacing: .2, cursor: "pointer",
-              color: tauxLiaison.aLier > 0 ? "#b27416" : T.textSub,
-              background: tauxLiaison.aLier > 0 ? "rgba(245,166,35,.10)" : "transparent",
-              border: `1px solid ${tauxLiaison.aLier > 0 ? "rgba(245,166,35,.45)" : T.border}`,
-              borderRadius: RADIUS.pill, padding: "3px 10px", whiteSpace: "nowrap",
-            }}>
-            <Icon as={Link2} size={12}/>
-            {tauxLiaison.libelle}
-          </button>
-        </div>
-
-        <div style={{ display:"flex", gap:6, alignItems:"center" }}>
-          <button title="Semaine précédente" onClick={prevWeek} style={navBtn}
-            onMouseEnter={e => { e.currentTarget.style.borderColor = acc.accent; e.currentTarget.style.color = acc.accent; }}
-            onMouseLeave={e => { e.currentTarget.style.borderColor = T.border; e.currentTarget.style.color = T.textSub; }}>
-            <Icon as={ChevronLeft} size={16}/>
-          </button>
-          <button title="Cette semaine" onClick={goNow} className="navbtn-today" style={{
-            ...navBtn, width:"auto", padding:"0 12px", gap: 6,
-            fontSize: FONT.xs.size + 1, fontWeight:600, letterSpacing: .4, textTransform: "uppercase",
-          }}
-            onMouseEnter={e => { e.currentTarget.style.borderColor = acc.accent; e.currentTarget.style.color = acc.accent; }}
-            onMouseLeave={e => { e.currentTarget.style.borderColor = T.border; e.currentTarget.style.color = T.textSub; }}>
-            <Icon as={CalendarCheck} size={13}/>
-            Aujourd'hui
-          </button>
-          <button title="Semaine suivante" onClick={nextWeek} style={navBtn}
-            onMouseEnter={e => { e.currentTarget.style.borderColor = acc.accent; e.currentTarget.style.color = acc.accent; }}
-            onMouseLeave={e => { e.currentTarget.style.borderColor = T.border; e.currentTarget.style.color = T.textSub; }}>
-            <Icon as={ChevronRight} size={16}/>
-          </button>
-        </div>
-
-        <div style={{ marginLeft:"auto", display:"flex", gap:6, alignItems:"center" }}>
-          <button title="Simuler le planning global" onClick={()=>setSimulationOpen(true)} style={{...navBtn,width:"auto",padding:"0 10px",gap:6,fontWeight:800,fontSize:11}}
-            onMouseEnter={e => { e.currentTarget.style.borderColor = acc.accent; e.currentTarget.style.color = acc.accent; }}
-            onMouseLeave={e => { e.currentTarget.style.borderColor = T.border; e.currentTarget.style.color = T.textSub; }}>
-            <Icon as={CalendarCheck} size={14}/> Simulation
-          </button>
-          <button title="Planning de référence" onClick={()=>setBaselineOpen(true)} style={{...navBtn,width:"auto",padding:"0 10px",gap:6,fontWeight:800,fontSize:11}}
-            onMouseEnter={e => { e.currentTarget.style.borderColor = acc.accent; e.currentTarget.style.color = acc.accent; }}
-            onMouseLeave={e => { e.currentTarget.style.borderColor = T.border; e.currentTarget.style.color = T.textSub; }}>
-            <Icon as={Snowflake} size={14}/> Référence
-          </button>
-          <button title="Imprimer / Exporter" onClick={handlePrint} style={navBtn}
-            onMouseEnter={e => { e.currentTarget.style.borderColor = acc.accent; e.currentTarget.style.color = acc.accent; }}
-            onMouseLeave={e => { e.currentTarget.style.borderColor = T.border; e.currentTarget.style.color = T.textSub; }}>
-            <Icon as={Printer} size={15}/>
-          </button>
-        </div>
-      </div>
+            <span style={{ fontSize: isMobile ? 18 : 20, fontWeight: 800, color: "#fff", letterSpacing: -0.4, lineHeight: 1.1, whiteSpace: "nowrap" }}>{valeur}</span>
+            {sous && <span style={{ fontSize: 11.5, color: "rgba(255,255,255,0.6)", lineHeight: 1.3 }}>{sous}</span>}
+          </div>
+        );
+        const navigation = (
+          <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+            <button title="Semaine précédente" aria-label="Semaine précédente" onClick={prevWeek} style={btnHero}><Icon as={ChevronLeft} size={17}/></button>
+            <button title="Cette semaine" onClick={goNow} style={btnHero}><Icon as={CalendarCheck} size={14}/>{!isMobile && "Aujourd'hui"}</button>
+            <button title="Semaine suivante" aria-label="Semaine suivante" onClick={nextWeek} style={btnHero}><Icon as={ChevronRight} size={17}/></button>
+          </div>
+        );
+        const actions = (
+          <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+            <button title="Simuler le planning global" onClick={() => setSimulationOpen(true)} style={btnHero}><Icon as={CalendarCheck} size={14}/> Simulation</button>
+            <button title="Planning de référence" onClick={() => setBaselineOpen(true)} style={btnHero}><Icon as={Snowflake} size={14}/> Référence</button>
+            <button title="Imprimer / Exporter" onClick={handlePrint} style={btnHero}><Icon as={Printer} size={15}/>{!isMobile && "Imprimer"}</button>
+          </div>
+        );
+        return (
+          <div data-planning-bandeau style={{ padding: isMobile ? "12px 12px 0" : "16px 28px 0" }}>
+            <MobileHero accent={acc.accent} eyebrow={<span style={{ textTransform: "none" }}>Planning semaine · {periode}</span>}
+              title={`Semaine ${week}`}
+              right={isMobile ? null : <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", justifyContent: "flex-end" }}>{navigation}{actions}</div>}>
+              {isMobile && <div style={{ marginTop: 12, display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "space-between" }}>{navigation}{actions}</div>}
+              <div style={{ marginTop: 12, display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+                {libelleRythme(year, week) && (
+                  <span title={detailRythme(year, week)} style={{
+                    fontSize: 12, fontWeight: 700, color: "#fff", background: `${acc.accent}33`,
+                    border: `1px solid ${acc.accent}88`, borderRadius: 999, padding: "5px 11px", whiteSpace: "nowrap",
+                  }}>{libelleRythme(year, week)}</span>
+                )}
+                <button onClick={() => setLignesALierOuvert(o => !o)} aria-pressed={lignesALierOuvert}
+                  title={[tauxLiaison.explication, tauxLiaison.detail, tauxLiaison.aLier > 0 ? "Cliquer pour voir les lignes à lier." : null].filter(Boolean).join("\n")}
+                  style={{
+                    display: "inline-flex", alignItems: "center", gap: 5, fontFamily: "inherit", fontSize: 12, fontWeight: 700, cursor: "pointer",
+                    color: tauxLiaison.aLier > 0 ? "#fcd34d" : "rgba(255,255,255,0.8)",
+                    background: tauxLiaison.aLier > 0 ? "rgba(251,191,36,0.14)" : "rgba(255,255,255,0.06)",
+                    border: `1px solid ${tauxLiaison.aLier > 0 ? "rgba(251,191,36,0.55)" : "rgba(255,255,255,0.18)"}`,
+                    borderRadius: 999, padding: "5px 11px", whiteSpace: "nowrap",
+                  }}>
+                  <Icon as={Link2} size={12}/>
+                  {tauxLiaison.libelle}
+                </button>
+              </div>
+              <div data-planning-chiffres style={{ marginTop: 12, display: "grid", gridTemplateColumns: isMobile ? "1fr 1fr" : "repeat(auto-fit, minmax(160px, 1fr))", gap: 10 }}>
+                {tuile("chantiers", CalendarCheck, acc.accent, "Chantiers actifs", resumeSemaine.nbChantiersActifs, "au moins une case planifiée")}
+                {tuile("heures", Clock, "#8ab0ff", "Heures équipe", `${resumeSemaine.totalH}h`, `${resumeSemaine.nbOuvriers} ouvrier${resumeSemaine.nbOuvriers > 1 ? "s" : ""} planifié${resumeSemaine.nbOuvriers > 1 ? "s" : ""}`)}
+                {tuile("charge", resumeSemaine.surcharge > 0 ? TriangleAlert : Check, resumeSemaine.surcharge > 0 ? "#f87171" : "#4ade80",
+                  resumeSemaine.surcharge > 0 ? "En surcharge" : "Charge OK", resumeSemaine.surcharge > 0 ? resumeSemaine.surcharge : "✓",
+                  resumeSemaine.surcharge > 0 ? `ouvrier${resumeSemaine.surcharge > 1 ? "s" : ""} au-delà de ${capSemaine}h` : `personne au-delà de ${capSemaine}h`)}
+                {tuile("prevu", Euro, "#c4b5fd", "Argent prévu · semaine", prevuSemaine.texte, "tâches planifiées × prix au devis", prevuSemaine.titre)}
+                {tuile("reel", Euro, "#4ade80", "Argent produit · semaine", reelSemaine ? reelSemaine.texte : "—",
+                  reelSemaine ? "comptes rendus validés" : "aucun jour passé dans la semaine", reelSemaine?.titre)}
+              </div>
+            </MobileHero>
+          </div>
+        );
+      })()}
 
       {/* Tâches déclarées « Pas commencé » / « Bloqué », restées sans suite */}
       <BandeauAReplanifier weekId={weekId} chantiersVisibles={chantiers} T={T} onVoir={voirTacheAReplanifier} rafraichir={`${weekId}-${modal ? 1 : 0}`} marge={isMobile ? "10px 12px 0" : "10px 28px 0"}/>
@@ -707,28 +689,6 @@ function PagePlanning({ chantiers: chantiersAll, ouvriers, ouvrierEmails, vehicu
       {/* === VUE MOBILE === */}
       {isMobile && (
         <div style={{ flex:1, overflowY:"auto", padding:"12px 12px 24px" }}>
-          {/* Résumé de la semaine */}
-          {(() => {
-            const heuresVals = Object.values(heuresParOuvrier);
-            const totalH = heuresVals.reduce((s, h) => s + h, 0);
-            const capSemaine = JOURS.reduce((s, j) => s + capaciteJour(j, year, week), 0);
-            const surcharge = heuresVals.filter(h => h > capSemaine).length;
-            const actifs = chantiers.filter(c => JOURS.some(j => {
-              const cell = getCell(c.id, j);
-              return cell.planifie || cell.ouvriers?.length > 0;
-            })).length;
-            return (
-              <div style={{ marginBottom:14 }}>
-                <SummaryBar T={T} items={[
-                  { label:"Chantiers actifs", value:actifs,        color:acc.accent, icon:CalendarCheck },
-                  { label:"Heures équipe",    value:`${totalH}h`,   color:"#5b8af5",  icon:Clock },
-                  { label: surcharge > 0 ? "En surcharge" : "Charge OK", value: surcharge > 0 ? surcharge : "✓",
-                    color: surcharge > 0 ? "#ef4444" : "#22c55e", icon: surcharge > 0 ? TriangleAlert : Check },
-                ]}/>
-              </div>
-            );
-          })()}
-
           {/* Sélecteur de jour en chips */}
           <div className="tabs-scroll" style={{ display:"flex", gap:6, marginBottom:14, paddingBottom:4 }}>
             {JOURS.map((j, di) => {
@@ -918,7 +878,7 @@ function PagePlanning({ chantiers: chantiersAll, ouvriers, ouvrierEmails, vehicu
 
             {/* Récap heures par ouvrier sur la semaine — repliable */}
             {Object.keys(heuresParOuvrier).length > 0 && (
-              <MobileSection T={T} accent="#5b8af5" icon={Clock} title={`Heures · semaine ${week}`}>
+              <MobileSection T={T} accent="#5b8af5" icon={Clock} title={`Heures · semaine ${week}`} summary={resumeHeuresOuvriers(heuresParOuvrier)}>
                 <div style={{ display:"flex", flexWrap:"wrap", gap:6 }}>
                   {ouvriers.filter(o => heuresParOuvrier[o]).map(o => {
                     const h = heuresParOuvrier[o];
@@ -1174,42 +1134,31 @@ function PagePlanning({ chantiers: chantiersAll, ouvriers, ouvrierEmails, vehicu
               );
             })()}
 
-            {/* Récap heures par ouvrier sur la semaine */}
+            {/* Récap heures par ouvrier sur la semaine — replié par défaut */}
             {Object.keys(heuresParOuvrier).length > 0 && (
-              <div style={{
-                marginTop: 18, paddingTop: 14,
-                borderTop: `1px solid ${T.headerBorder}`,
-                minWidth: 860,
-              }}>
-                <div style={{
-                  fontSize: FONT.xs.size, fontWeight: 700, letterSpacing: 1.5,
-                  textTransform: "uppercase", color: T.textMuted, marginBottom: 10,
-                }}>
-                  Heures planifiées · semaine {week}
-                </div>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                  {ouvriers.filter(o => heuresParOuvrier[o]).map(o => {
-                    const h = heuresParOuvrier[o];
-                    // Seuil indicatif : 35-40h = OK (vert), <35 = sous-utilisé (gris),
-                    // >40 = surcharge (rouge). Le BTP français est à 35h.
-                    const col = h > 40 ? "#ef4444" : h >= 35 ? "#22c55e" : T.textSub;
-                    const bg  = h > 40 ? "rgba(239,68,68,0.10)"
-                              : h >= 35 ? "rgba(34,197,94,0.10)"
-                              : T.card;
-                    return (
-                      <div key={o} style={{
-                        display:"inline-flex", alignItems:"baseline", gap:6,
-                        padding:"6px 12px",
-                        background: bg,
-                        border: `1px solid ${col === T.textSub ? T.border : col + "44"}`,
-                        borderRadius: RADIUS.md,
-                      }}>
-                        <span style={{ fontSize: FONT.xs.size + 1, fontWeight: 700, color: T.textSub, letterSpacing: .3 }}>{o}</span>
-                        <span style={{ fontSize: FONT.sm.size + 1, fontWeight: 800, color: col }}>{h}h</span>
-                      </div>
-                    );
-                  })}
-                </div>
+              <div data-planning-heures style={{ marginTop: 16, minWidth: 860 }}>
+                <MobileSection T={T} accent="#5b8af5" icon={Clock} title={`Heures planifiées · semaine ${week}`}
+                  summary={resumeHeuresOuvriers(heuresParOuvrier)}>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                    {ouvriers.filter(o => heuresParOuvrier[o]).map(o => {
+                      const h = heuresParOuvrier[o];
+                      // Seuil indicatif : 35-40h = OK (vert), <35 = sous-utilisé (gris),
+                      // >40 = surcharge (rouge). Le BTP français est à 35h.
+                      const niveau = niveauHeuresOuvrier(h);
+                      const col = niveau === "surcharge" ? "#ef4444" : niveau === "ok" ? "#22c55e" : T.textSub;
+                      const bg  = niveau === "surcharge" ? "rgba(239,68,68,0.10)" : niveau === "ok" ? "rgba(34,197,94,0.10)" : T.card;
+                      return (
+                        <div key={o} style={{
+                          display:"inline-flex", alignItems:"baseline", gap:6, padding:"6px 12px", background: bg,
+                          border: `1px solid ${col === T.textSub ? T.border : col + "44"}`, borderRadius: 999,
+                        }}>
+                          <span style={{ fontSize: FONT.xs.size + 1, fontWeight: 700, color: T.textSub, letterSpacing: .3 }}>{o}</span>
+                          <span style={{ fontSize: FONT.sm.size + 1, fontWeight: 800, color: col }}>{h}h</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </MobileSection>
               </div>
             )}
           </div>
