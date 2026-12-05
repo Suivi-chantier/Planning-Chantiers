@@ -9,6 +9,8 @@ import { supabase, photoTransform } from "../supabase";
 import { TOLERANCE_ECART, TVA_PROFERO, toNum, tvaFournisseurLue, valeursFactureLue, controlerFactureScannee } from "./factureScannee.js";
 import { analyserFactureAvecRepli, lireFacture, deposerFichierFacture, enregistrerFactureARapprocher } from "./factureScanneeDonnees";
 import { normFournisseur, normTva } from "../fournisseursNoms.js";
+import { creerFournisseur } from "./creationFournisseurDonnees";
+
 import { FONT, RADIUS, SPACING, SEMANTIC, getBranchAccent, reconnaitreFournisseur, LOTS_DEFAUT, loadLots } from "../constants";
 import { preparerLignesBl, proposerChantiers, noteReferenceClient, classerAchatsCandidats } from "./saisieBlFacture.js";
 import ConfirmationLignesBl from "./ConfirmationLignesBl.jsx";
@@ -35,6 +37,9 @@ import {
   ChevronLeft, ChevronDown, FileText, Plus, Link2, CheckCircle2, Search,
   RefreshCw, Inbox, Building2, ShoppingCart, Archive, CalendarDays, Undo2,
 } from "lucide-react";
+
+// Colonnes des fournisseurs lues par la page (liste et fournisseur créé).
+const COLONNES_FOURNISSEUR = "id, nom, type_facturation, regles_numero, tolerance_ht, tva_intracom, consignes_lecture";
 
 // Tolérance d'écart (TOLERANCE_ECART), n° de TVA de Profero (TVA_PROFERO),
 // lecture et enregistrement d'une facture scannée : module partagé avec
@@ -631,7 +636,7 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
         liste.forEach(c => { map[String(c.id)] = { nom: c.nom || c.id, couleur: c.couleur }; });
         setChantiersMap(map);
       });
-    supabase.from("fournisseurs").select("id, nom, type_facturation, regles_numero, tolerance_ht, tva_intracom, consignes_lecture").order("nom").then(({ data }) => setFournisseurs(data || []));
+    supabase.from("fournisseurs").select(COLONNES_FOURNISSEUR).order("nom").then(({ data }) => setFournisseurs(data || []));
     loadLots().then(l => { if (Array.isArray(l) && l.length) setLots(l); }).catch(() => {});
   }, []);
 
@@ -748,19 +753,19 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
   };
 
   // Action humaine volontaire : créer le fournisseur au nom lu sur la facture.
+  // Même création que « Scanner un document » (creationFournisseurDonnees.js) :
+  // anti-doublon (même n° de TVA, même nom), n° de TVA de Profero jamais repris.
   const creerFournisseurLu = async () => {
     const nom = (fournLecture.nom || "").trim();
     if (!nom || creationFourn.enCours) return;
     setCreationFourn({ enCours: true, erreur: "" });
-    const tva = normTva(fournLecture.tva);
-    const { data: nf, error } = await supabase.from("fournisseurs")
-      .insert({ nom, tva_intracom: tva && tva !== TVA_PROFERO ? tva : null })
-      .select("id, nom, type_facturation, regles_numero, tolerance_ht, tva_intracom, consignes_lecture").single();
-    if (error || !nf) { setCreationFourn({ enCours: false, erreur: "Création impossible : " + (error?.message || "erreur inconnue") }); return; }
-    const liste = [...fournisseurs, nf].sort((a, b) => String(a.nom).localeCompare(String(b.nom)));
+    const r = await creerFournisseur({ nom, tva: fournLecture.tva }, { colonnes: COLONNES_FOURNISSEUR, confirmeProche: true });
+    const f = r.fournisseur || r.existant?.fournisseur;
+    if (!f) { setCreationFourn({ enCours: false, erreur: r.erreur || "Création impossible : erreur inconnue" }); return; }
+    const liste = fournisseurs.some(x => x.id === f.id) ? fournisseurs : [...fournisseurs, f].sort((a, b) => String(a.nom).localeCompare(String(b.nom)));
     setFournisseurs(liste);
-    setCreationFourn({ enCours: false, erreur: "" });
-    await choisirFournisseur(nf.id, liste);
+    setCreationFourn({ enCours: false, erreur: r.existant ? `${r.erreur} Il a été choisi, rien n'a été créé.` : "" });
+    await choisirFournisseur(f.id, liste);
   };
 
   const nouvelleFacture = (n = NATURE_CHANTIER) => {

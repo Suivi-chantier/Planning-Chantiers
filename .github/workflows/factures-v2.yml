@@ -119,6 +119,10 @@ on:
       - 'src/Renovation/ticketsCaisseDonnees.js'
       - 'src/Renovation/OngletTicketsCaisse.jsx'
       - 'src/Renovation/SaisieTicketFraisGeneraux.jsx'
+      - 'src/Renovation/creationFournisseur.mjs'
+      - 'src/Renovation/creationFournisseur.js'
+      - 'src/Renovation/creationFournisseurDonnees.js'
+      - 'src/Renovation/CreationFournisseurScan.jsx'
       - 'supabase/migrations/*_tickets_caisse.sql'
       - 'sql/202612_tickets_caisse_rollback.sql'
       - 'supabase/functions/analyse-commande/**'
@@ -226,7 +230,7 @@ jobs:
         run: node scripts/verif-factures-frais-generaux.mjs
       - name: Tickets de caisse - même circuit que Saisie commande, frais généraux hors chantier, illisible jamais à 0 (module, données fictives)
         run: node scripts/verif-tickets-caisse.mjs
-      - name: Scanner un document - nouveau nom, mêmes droits d'accès ; facture de chantier, ticket et facture de frais généraux scannés par un admin, mêmes circuits que Rapprochement factures, illisible jamais à 0 (fichiers source + module, données fictives)
+      - name: Scanner un document - nouveau nom, mêmes droits d'accès ; facture de chantier, ticket et facture de frais généraux scannés par un admin, mêmes circuits que Rapprochement factures, illisible jamais à 0 ; création d'un fournisseur sans doublon (fichiers source + module, données fictives)
         run: node scripts/verif-scanner-document.mjs
       - name: Rapprochement factures - nouvelle présentation, chiffres du bandeau = filtres, erreur jamais une liste vide, mêmes écritures et mêmes droits (fichiers source + module, données fictives)
         run: node scripts/verif-rapprochement-accueil.mjs
