@@ -23,6 +23,14 @@ export const TYPES_MAJ = {
 
 export const JOURNAL_MAJ = [
   {
+    date: "2026-12-05",
+    type: "nouveaute",
+    titre: "Planning semaine : l'argent prévu et l'argent produit, par jour et pour la semaine",
+    pages: [{ id: "planning", label: "Planning semaine" }],
+    quoi: "Sous la ligne « Charge », le Planning semaine affiche pour chaque jour l'argent que doivent rapporter les tâches planifiées (« Prévu ») et, pour les jours passés, l'argent réellement produit (« Réel »). À gauche, les mêmes totaux pour toute la semaine. On voit d'un coup d'œil si la semaine planifiée est rentable, et si le réalisé suit.",
+    comment: "« Prévu » = pour chaque tâche du phasage posée dans la journée, la part de son prix au devis correspondant aux heures posées (durée × nombre d'ouvriers ÷ heures prévues de la tâche), sans dépasser ce qu'il reste à faire sur la tâche. Une ligne pas encore liée au phasage ne peut pas être chiffrée : le montant est alors suivi d'un « + » (c'est un minimum), jamais compté 0 €. Les lignes libres (absence, trajet…), les tâches hors devis et les reprises ne rapportent rien. « Réel » est exactement le chiffre de « Validation fin de journée » et du Bilan semaine ; un jour sans compte rendu validé affiche « aucun CR validé ». Survolez un montant pour l'explication. Sur téléphone, les montants du jour choisi et de la semaine s'affichent au-dessus des chantiers.",
+  },
+  {
     date: "2026-12-04",
     type: "correctif",
     titre: "Un nouvel ouvrier apparaît tout de suite dans le planning, les absences et les rapports",
