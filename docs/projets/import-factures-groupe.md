@@ -117,6 +117,13 @@ après vérification.
   issue de `main`.
 - 05/12/2026 — François : « oui, ajoute les colonnes et mets en ligne »
   (accord migration + mise en ligne de la tâche 2).
+- 05/12/2026 — Capture de François : 70 PDF déposés dans « Nouvelle facture
+  de frais généraux » (écran d'une seule facture) → lus comme 70 pages,
+  refus « 40 pages au maximum ». Ajout à la demande de fusion #429 : pour un
+  administrateur, plus d'un PDF dans l'écran d'une facture → encadré
+  proposant l'import groupé (fichiers déjà chargés), ou « c'est une seule
+  facture en plusieurs PDF ». 43 contrôles verts (une correction d'un
+  contrôle mal écrit).
 
 ## Comptes rendus
 
