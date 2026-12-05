@@ -107,7 +107,10 @@ import { chargerAchatsTermines, achatsTerminesParChantier } from "./achatsLotsTe
 // que le chunk "charts" ne pèse pas sur l'ouverture de la page Chantiers.
 const DiagrammeFinancierChart = React.lazy(() => import("./DiagrammeFinancierChart"));
 import { Icon } from "../ui";
-import { CARD_SHADOW, SummaryBar, MobileTabs } from "../mobileUI";
+import { CARD_SHADOW, SummaryBar } from "../mobileUI";
+import MenuOngletsHorizontal from "./MenuOngletsHorizontal.jsx";
+import ChecklistTodosChantiers from "./ChecklistTodosChantiers.jsx";
+import { ONGLETS_FICHE_CHANTIER, ongletFicheValide, ONGLET_FICHE_DEFAUT } from "./ongletsFicheChantier.js";
 import { useIsMobile } from "./Navigation";
 import { filArianeChantier } from "./navigationOperations.js";
 import {
@@ -116,7 +119,14 @@ import {
   Wallet, Banknote, Receipt, TrendingDown, TrendingUp, Image as ImageIcon,
   Clock, Search, Package, Calendar, Info, StickyNote, Bold, Italic, Underline,
   Palette, List, ListOrdered, ShieldCheck, Upload, Paperclip, Send, FileDown,
+  LayoutDashboard, ChartBar,
 } from "lucide-react";
+
+// Icônes du menu horizontal de la fiche chantier (mêmes que la page Opération).
+const ICONES_ONGLETS_FICHE = {
+  "tableau-de-bord": LayoutDashboard, facturation: Receipt, financier: ChartBar,
+  photo: Camera, "suivi-terrain": ClipboardList,
+};
 
 // PHASES dynamiques : chargées depuis Admin → Phases (fallback sur défaut)
 let PHASES = [...PHASES_DEFAUT];
@@ -1821,7 +1831,7 @@ function NotesChantier({ chantierId, T, accent }) {
 }
 
 // ─── PAGE PRINCIPALE ──────────────────────────────────────────────────────────
-export default function PageChantiers({ chantiers = [], setChantiers, saveConfig, tauxHoraires = {}, tauxMOPrev = 0, tauxFG = null, T, profil = null, branch = "renovation", initialSelectedId = null, onSelectionConsumed, onOuvrirOperation = null }) {
+export default function PageChantiers({ chantiers = [], setChantiers, saveConfig, tauxHoraires = {}, tauxMOPrev = 0, tauxFG = null, T, profil = null, branch = "renovation", initialSelectedId = null, ongletDemande = null, onSelectionConsumed, onOuvrirOperation = null, peutVoirTodos = false }) {
   const acc = getBranchAccent(branch);
   const [phasages, setPhasages]         = useState([]);
   // P9 : pointages globaux (tous chantiers) pour dériver heures réelles + coût MO
@@ -1830,8 +1840,13 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
   const [loading, setLoading]           = useState(true);
   const [selected, setSelected]         = useState(initialSelectedId);
   const [statutFilter, setStatutFilter] = useState("tous");
-  const [detailTab, setDetailTab]       = useState("apercu"); // onglet de la fiche détail (mobile)
-  const isMobile = useIsMobile();
+  // Onglet du menu horizontal de la fiche (tâche 7 du projet refonte) : le
+  // Tableau de bord par défaut, ou l'onglet demandé par la page qui ouvre la
+  // fiche (ex. « Gérer sur la fiche » de la facturation de l'opération).
+  const [ongletFiche, setOngletFiche]   = useState(() => ongletFicheValide(ongletDemande));
+  // Onglet à appliquer au prochain changement de chantier (navigation).
+  const ongletAOuvrir = useRef(null);
+  const chantierPrecedent = useRef(selected);
   const [statutMenuOpen, setStatutMenuOpen] = useState(false);
 
   // Statut effectif d'un chantier : chantier.statut (source de vérité) ; fallback
@@ -1852,13 +1867,27 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
   };
   // Si un nouvel ID est demandé en prop (ex : navigation depuis le dashboard),
   // on l'applique et on signale au parent qu'il peut le reset.
+  // L'onglet demandé (ongletDemande) accompagne l'identifiant : la fiche
+  // s'ouvre directement dessus, même si elle était déjà ouverte sur ce chantier.
   useEffect(() => {
-    if (initialSelectedId && initialSelectedId !== selected) {
+    if (!initialSelectedId) return;
+    const onglet = ongletFicheValide(ongletDemande);
+    if (initialSelectedId !== selected) {
+      ongletAOuvrir.current = onglet;
       setSelected(initialSelectedId);
-      onSelectionConsumed?.();
+    } else {
+      setOngletFiche(onglet);
     }
+    onSelectionConsumed?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialSelectedId]);
+  }, [initialSelectedId, ongletDemande]);
+  // Changement de chantier : retour au Tableau de bord, sauf onglet demandé.
+  useEffect(() => {
+    if (chantierPrecedent.current === selected) return;
+    chantierPrecedent.current = selected;
+    setOngletFiche(ongletAOuvrir.current || ONGLET_FICHE_DEFAUT);
+    ongletAOuvrir.current = null;
+  }, [selected]);
   const [photoMap, setPhotoMap]         = useState({});
   const [uploading, setUploading]       = useState(false);
   const [compteRendus, setCompteRendus] = useState([]);
@@ -3359,12 +3388,110 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
             onClose={() => { setFicheSecOuverte(false); apresActionSec(); }}/>
         )}
 
-        {/* ── Bandeau QCD (Point 2a) : santé du chantier, toujours visible
-            (hors onglets mobiles), avant tous les blocs existants ── */}
-        <BandeauQCD qcd={qcd} overrides={qcdOverrides} sansPhasage={!selectedPhasage}
-          peutForcer={!!selectedPhasage} onForcer={forcerSommetQCD} onRetourAuto={retourAutoSommetQCD} T={T}/>
+        {/* Modales ouvertes depuis le Tableau de bord (frise, avancement) :
+            rendues hors des onglets pour rester ouvertes quel que soit l'onglet. */}
+        {/* Modale d'envoi d'un document d'étape par email */}
+        {envoiPJ && (
+          <ModaleEnvoiDocument envoi={envoiPJ} chantierNom={selectedChantier?.nom || ""}
+            auteur={auteurCV} T={T} onClose={() => setEnvoiPJ(null)}/>
+        )}
 
-        {/* ── Frise du cycle de vie (Point 2a) : sous le bandeau QCD ── */}
+        {/* Modale liaison phasage */}
+        {showLierPhasage && (
+          <div style={{ position:"fixed", inset:0, background:"rgba(0,0,0,0.75)", zIndex:800, display:"flex", alignItems:"center", justifyContent:"center", padding:16 }} onClick={()=>setShowLierPhasage(false)}>
+            <div style={{ background:surface, border:`1px solid ${border}`, borderRadius:RADIUS.xl, width:"100%", maxWidth:560, maxHeight:"80vh", display:"flex", flexDirection:"column", boxShadow:"0 24px 60px rgba(0,0,0,0.6)" }} onClick={e=>e.stopPropagation()}>
+              <div style={{ padding:"16px 20px 12px", borderBottom:`1px solid ${border}`, flexShrink:0, display:"flex", alignItems:"center", gap:10 }}>
+                <Icon as={Link2} size={16} color={acc.accent}/>
+                <div style={{ flex:1, minWidth:0 }}>
+                  <div style={{ fontSize:FONT.md.size, fontWeight:800, color:text, letterSpacing:-.2 }}>
+                    Lier un phasage existant
+                  </div>
+                  <div style={{ fontSize:FONT.xs.size + 1, color:textMuted, marginTop:3 }}>
+                    À <span style={{color:acc.accent, fontWeight:600}}>{selectedChantier?.nom}</span>
+                  </div>
+                </div>
+                <button onClick={()=>setShowLierPhasage(false)} title="Fermer" style={{
+                  background:"transparent", border:"none", color:textMuted,
+                  cursor:"pointer", padding:4, borderRadius:RADIUS.sm,
+                  display:"inline-flex", alignItems:"center",
+                }}>
+                  <Icon as={X} size={18}/>
+                </button>
+              </div>
+              <div style={{ flex:1, overflowY:"auto", padding:"12px 16px" }}>
+                {phasages.length === 0 ? (
+                  <div style={{ textAlign:"center", padding:40, color:textMuted, opacity:.65, fontSize:FONT.sm.size }}>
+                    Aucun phasage n'existe encore. Créez-en un depuis la page Phasage.
+                  </div>
+                ) : (
+                  phasages.map(p => {
+                    const dejaChantier = chantiers.find(c => c.id === p.chantier_id);
+                    return (
+                      <div key={p.id} style={{
+                        display:"flex", alignItems:"center", gap:12,
+                        padding:"11px 14px", borderRadius:RADIUS.md, marginBottom:8,
+                        background:card, border:`1px solid ${border}`,
+                      }}>
+                        <div style={{ flex:1, minWidth:0 }}>
+                          <div style={{ fontSize:FONT.sm.size + 1, fontWeight:700, color:text, marginBottom:2 }}>
+                            {p.chantier_nom || "(sans nom)"}
+                          </div>
+                          <div style={{ fontSize:FONT.xs.size + 1, color:textMuted }}>
+                            chantier_id: <code style={{ background:"rgba(255,255,255,0.06)", padding:"1px 5px", borderRadius:3, fontSize:FONT.xs.size }}>{p.chantier_id || "—"}</code>
+                          </div>
+                          {dejaChantier && dejaChantier.id !== selected && (
+                            <div style={{
+                              display:"inline-block", marginTop:4,
+                              fontSize:FONT.xs.size, color:"#f97316",
+                              background:"rgba(249,115,22,0.12)", border:"1px solid rgba(249,115,22,0.3)",
+                              borderRadius:RADIUS.sm, padding:"1px 6px", fontWeight:600,
+                            }}>
+                              Actuellement lié à : {dejaChantier.nom}
+                            </div>
+                          )}
+                        </div>
+                        <button onClick={()=>lierPhasage(p.id)} style={{
+                          display:"inline-flex", alignItems:"center", gap:5,
+                          flexShrink:0, padding:"6px 12px", borderRadius:RADIUS.md, border:"none",
+                          background:acc.accent, color:acc.onAccent,
+                          fontSize:FONT.xs.size + 1, fontWeight:700,
+                          cursor:"pointer", fontFamily:"inherit",
+                        }}>
+                          <Icon as={Check} size={11}/>
+                          Lier
+                        </button>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+              <div style={{ padding:"10px 18px", borderTop:`1px solid ${border}`, display:"flex", justifyContent:"flex-end", flexShrink:0 }}>
+                <button onClick={()=>setShowLierPhasage(false)} style={{
+                  padding:"7px 16px", borderRadius:RADIUS.md, border:`1px solid ${border}`,
+                  background:"transparent", color:textSub,
+                  cursor:"pointer", fontFamily:"inherit",
+                  fontSize:FONT.sm.size, fontWeight: 600,
+                }}>Fermer</button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ── Menu horizontal (projet refonte-page-operation-fiche-chantier, tâche 7) :
+            même composant et même ordre que la page Opération. Remplace les
+            anciens onglets « Aperçu / Finances / Suivi » réservés au téléphone ;
+            sur téléphone, la barre défile de côté. L'en-tête, le bandeau de la
+            fiche sécurité et ses modales restent au-dessus, visibles partout. ── */}
+        <MenuOngletsHorizontal T={T} acc={acc} actif={ongletFiche} onChange={setOngletFiche}
+          ariaLabel={`Sections de la fiche chantier ${selectedChantier?.nom || ""}`}
+          onglets={ONGLETS_FICHE_CHANTIER.map(o => ({ ...o, icone: ICONES_ONGLETS_FICHE[o.id] }))}
+          style={{ marginBottom: 0 }}/>
+
+        <div role="tabpanel" aria-labelledby={`onglet-${ongletFiche}`} style={{ display: "flex", flexDirection: "column", gap: 24, minWidth: 0 }}>
+        {/* ════ Onglet Tableau de bord : 1. Cycle de vie → 2. QCD → 3. Photo et
+             avancement → 4. Localisation et notes (+ check-list) ════ */}
+        {ongletFiche === "tableau-de-bord" && (<>
+        {/* ── 1. Frise du cycle de vie (Point 2a) : en tête du Tableau de bord ── */}
         <FriseCycleVie cv={cv} cvCtx={cvCtx} chronoGroupes={chronoGroupesSelected} statsGroupes={statsGroupesSelected}
           etapesFacturation={etapesFacturationTravaux(etatFact)}
           peutModifier={!!(cvD.charge && !cvD.erreur)} role={profil?.role || "commercial"} onDeclarer={declarerPhaseCV}
@@ -3381,40 +3508,12 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
             onEnvoyerPJ: (etape, pj) => setEnvoiPJ({ pj, etapeNom: etape.nom }),
           }} T={T}/>
 
-        {/* ── Facturation client : échéancier du contrat, import des factures
-            (lecture automatique du montant) et encaissements. Les échéances
-            cochent elles-mêmes la frise ci-dessus. ── */}
-        {selectedPhasage && (
-          <FacturationChantier T={T} chantierId={cvChantierId} phasageId={selectedPhasage.id}
-            etat={etatFact} echeancier={echeancierChantier.lignes} echeancierSurcharge={echeancierChantier.surcharge}
-            montantRef={montantRefFact} factures={facturesClient} chantiers={chantiers}
-            peutModifier auteur={auteurCV}
-            onRefresh={rechargerFactures} onSaveMeta={saveMetaPhasage}/>
-        )}
+        {/* ── 2. Bandeau QCD (Point 2a) : santé du chantier, juste sous la frise
+            du cycle de vie (ordre du Tableau de bord voulu par François) ── */}
+        <BandeauQCD qcd={qcd} overrides={qcdOverrides} sansPhasage={!selectedPhasage}
+          peutForcer={!!selectedPhasage} onForcer={forcerSommetQCD} onRetourAuto={retourAutoSommetQCD} T={T}/>
 
-        {/* ── Référence financière figée (Point 5) : sous la frise cycle de vie ── */}
-        <BlocReferenceFinanciere T={T} chantierId={selected} chantierNom={selectedChantier?.nom || ""}
-          phasage={phasageAvecCycleVie} finance={finances?.fin || null} auteur={auteurCV}/>
-
-        {/* Modale d'envoi d'un document d'étape par email */}
-        {envoiPJ && (
-          <ModaleEnvoiDocument envoi={envoiPJ} chantierNom={selectedChantier?.nom || ""}
-            auteur={auteurCV} T={T} onClose={() => setEnvoiPJ(null)}/>
-        )}
-
-        {/* Onglets (mobile uniquement) — sur desktop tout s'affiche en scroll */}
-        {isMobile && (
-          <MobileTabs T={T} accent={acc.accent} onAccent={acc.onAccent}
-            value={detailTab} onChange={setDetailTab}
-            tabs={[
-              { id: "apercu",   label: "Aperçu",   icon: Building2 },
-              { id: "finances", label: "Finances", icon: Wallet },
-              { id: "suivi",    label: "Suivi",    icon: ClipboardList },
-            ]}/>
-        )}
-
-        {(!isMobile || detailTab === "apercu") && (<>
-        {/* ── Section 1 : Photo + avancement ── */}
+        {/* ── 3. Photo et avancement ── */}
         <div className="ch-content-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1.4fr", gap: 20 }}>
           <div>
             <div style={sectionTitle}>
@@ -3533,88 +3632,7 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
           </div>
         </div>
 
-        {/* Modale liaison phasage */}
-        {showLierPhasage && (
-          <div style={{ position:"fixed", inset:0, background:"rgba(0,0,0,0.75)", zIndex:800, display:"flex", alignItems:"center", justifyContent:"center", padding:16 }} onClick={()=>setShowLierPhasage(false)}>
-            <div style={{ background:surface, border:`1px solid ${border}`, borderRadius:RADIUS.xl, width:"100%", maxWidth:560, maxHeight:"80vh", display:"flex", flexDirection:"column", boxShadow:"0 24px 60px rgba(0,0,0,0.6)" }} onClick={e=>e.stopPropagation()}>
-              <div style={{ padding:"16px 20px 12px", borderBottom:`1px solid ${border}`, flexShrink:0, display:"flex", alignItems:"center", gap:10 }}>
-                <Icon as={Link2} size={16} color={acc.accent}/>
-                <div style={{ flex:1, minWidth:0 }}>
-                  <div style={{ fontSize:FONT.md.size, fontWeight:800, color:text, letterSpacing:-.2 }}>
-                    Lier un phasage existant
-                  </div>
-                  <div style={{ fontSize:FONT.xs.size + 1, color:textMuted, marginTop:3 }}>
-                    À <span style={{color:acc.accent, fontWeight:600}}>{selectedChantier?.nom}</span>
-                  </div>
-                </div>
-                <button onClick={()=>setShowLierPhasage(false)} title="Fermer" style={{
-                  background:"transparent", border:"none", color:textMuted,
-                  cursor:"pointer", padding:4, borderRadius:RADIUS.sm,
-                  display:"inline-flex", alignItems:"center",
-                }}>
-                  <Icon as={X} size={18}/>
-                </button>
-              </div>
-              <div style={{ flex:1, overflowY:"auto", padding:"12px 16px" }}>
-                {phasages.length === 0 ? (
-                  <div style={{ textAlign:"center", padding:40, color:textMuted, opacity:.65, fontSize:FONT.sm.size }}>
-                    Aucun phasage n'existe encore. Créez-en un depuis la page Phasage.
-                  </div>
-                ) : (
-                  phasages.map(p => {
-                    const dejaChantier = chantiers.find(c => c.id === p.chantier_id);
-                    return (
-                      <div key={p.id} style={{
-                        display:"flex", alignItems:"center", gap:12,
-                        padding:"11px 14px", borderRadius:RADIUS.md, marginBottom:8,
-                        background:card, border:`1px solid ${border}`,
-                      }}>
-                        <div style={{ flex:1, minWidth:0 }}>
-                          <div style={{ fontSize:FONT.sm.size + 1, fontWeight:700, color:text, marginBottom:2 }}>
-                            {p.chantier_nom || "(sans nom)"}
-                          </div>
-                          <div style={{ fontSize:FONT.xs.size + 1, color:textMuted }}>
-                            chantier_id: <code style={{ background:"rgba(255,255,255,0.06)", padding:"1px 5px", borderRadius:3, fontSize:FONT.xs.size }}>{p.chantier_id || "—"}</code>
-                          </div>
-                          {dejaChantier && dejaChantier.id !== selected && (
-                            <div style={{
-                              display:"inline-block", marginTop:4,
-                              fontSize:FONT.xs.size, color:"#f97316",
-                              background:"rgba(249,115,22,0.12)", border:"1px solid rgba(249,115,22,0.3)",
-                              borderRadius:RADIUS.sm, padding:"1px 6px", fontWeight:600,
-                            }}>
-                              Actuellement lié à : {dejaChantier.nom}
-                            </div>
-                          )}
-                        </div>
-                        <button onClick={()=>lierPhasage(p.id)} style={{
-                          display:"inline-flex", alignItems:"center", gap:5,
-                          flexShrink:0, padding:"6px 12px", borderRadius:RADIUS.md, border:"none",
-                          background:acc.accent, color:acc.onAccent,
-                          fontSize:FONT.xs.size + 1, fontWeight:700,
-                          cursor:"pointer", fontFamily:"inherit",
-                        }}>
-                          <Icon as={Check} size={11}/>
-                          Lier
-                        </button>
-                      </div>
-                    );
-                  })
-                )}
-              </div>
-              <div style={{ padding:"10px 18px", borderTop:`1px solid ${border}`, display:"flex", justifyContent:"flex-end", flexShrink:0 }}>
-                <button onClick={()=>setShowLierPhasage(false)} style={{
-                  padding:"7px 16px", borderRadius:RADIUS.md, border:`1px solid ${border}`,
-                  background:"transparent", color:textSub,
-                  cursor:"pointer", fontFamily:"inherit",
-                  fontSize:FONT.sm.size, fontWeight: 600,
-                }}>Fermer</button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* ── Section : Localisation (adresse + carte + street view) ── */}
+        {/* ── 4. Localisation (adresse + carte + street view) et notes ── */}
         <div>
           <div style={sectionTitle}>
             <Icon as={MapPin} size={13}/> Localisation
@@ -3692,6 +3710,15 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
           <NotesChantier chantierId={selected} T={T} accent={acc.accent}/>
         </div>
 
+        {/* ── Check-list : to-do de Notes & To-do rattachées à ce chantier (même
+             composant que la page Opération). Réservée aux profils qui ont la
+             page Notes & To-do (peutVoirTodos, App.jsx) : aucun droit nouveau. ── */}
+        {selectedChantier && (
+          <ChecklistTodosChantiers key={selectedChantier.id} T={T} acc={acc}
+            chantiers={[{ id: selectedChantier.id, nom: selectedChantier.nom }]} portee="chantier"
+            peutVoirTodos={peutVoirTodos} profil={profil}/>
+        )}
+
         {/* ── Section : Notes du terrain (mémos et notes partagés par les
              ouvriers) — MÊME composant que la page « Notes des ouvriers »,
              chantier imposé. Les notes privées n'y sont jamais. */}
@@ -3699,17 +3726,36 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
           <PageNotesOuvriers T={T} branch={branch} chantiers={chantiers} chantierId={selected}/>
         </div>
 
-        {/* ── Section : Suggestions de matériaux des ouvriers ──
-             MÊME composant que la page centrale, avec le chantier imposé :
-             il n'existe pas de seconde implémentation. Il affiche lui-même le
-             nombre en attente et porte tout le traitement. */}
-        <div>
-          <PageSuggestionsMateriaux T={T} branch={branch} chantierId={selected}
-            chantierNom={selectedChantier?.nom || ""}/>
-        </div>
+        </>)}
+
+        {/* ════ Onglet Facturation : le bloc Facturation client, tel quel ════ */}
+        {ongletFiche === "facturation" && (<>
+        {/* ── Facturation client : échéancier du contrat, import des factures
+            (lecture automatique du montant) et encaissements. Les échéances
+            cochent elles-mêmes la frise du Tableau de bord. ── */}
+        {selectedPhasage && (
+          <FacturationChantier T={T} chantierId={cvChantierId} phasageId={selectedPhasage.id}
+            etat={etatFact} echeancier={echeancierChantier.lignes} echeancierSurcharge={echeancierChantier.surcharge}
+            montantRef={montantRefFact} factures={facturesClient} chantiers={chantiers}
+            peutModifier auteur={auteurCV}
+            onRefresh={rechargerFactures} onSaveMeta={saveMetaPhasage}/>
+        )}
+
+        {!selectedPhasage && (
+          <div style={{ background: card, border: `1px dashed ${border}`, borderRadius: RADIUS.xl, padding: "18px 20px", color: textSub, fontSize: FONT.sm.size }}>
+            Facturation indisponible : aucun phasage n'est lié à ce chantier. L'échéancier et les factures client
+            se gèrent à partir du phasage — liez-en un depuis le Tableau de bord (« Lier un phasage existant ») ou créez-le dans la page Phasage.
+          </div>
+        )}
 
         </>)}
-        {(!isMobile || detailTab === "finances") && (<>
+
+        {/* ════ Onglet Financier : blocs financiers de la fiche, déplacés tels quels ════ */}
+        {ongletFiche === "financier" && (<>
+        {/* ── Référence financière figée (Point 5) et diagramme financier ── */}
+        <BlocReferenceFinanciere T={T} chantierId={selected} chantierNom={selectedChantier?.nom || ""}
+          phasage={phasageAvecCycleVie} finance={finances?.fin || null} auteur={auteurCV}/>
+
         {/* ── Section : Suivi des heures par ouvrage ── */}
         {heuresParOuvrage.length > 0 && (
           <div>
@@ -4123,7 +4169,57 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
         })()}
 
         </>)}
-        {(!isMobile || detailTab === "suivi") && (<>
+
+        {/* ════ Onglet Photo : photos des équipes, telles quelles ════ */}
+        {ongletFiche === "photo" && (<>
+        {/* ── Section 4 : Galerie photos équipe ── */}
+        <div>
+          <div style={{ ...sectionTitle, marginBottom: 12 }}>
+            <Icon as={ImageIcon} size={13}/>
+            Photos des équipes
+            {photosEquipe.length > 0 && <span style={{color:acc.accent, fontWeight: 800, marginLeft: 4 }}>· {photosEquipe.length}</span>}
+          </div>
+          {photosEquipe.length === 0 ? (
+            <div style={{
+              background: card, border: `2px dashed ${border}`, borderRadius: RADIUS.xl,
+              padding: "32px 20px", textAlign: "center", color: textMuted,
+            }}>
+              <Icon as={Camera} size={32} strokeWidth={1.5} style={{ opacity: .4, marginBottom: 10 }}/>
+              <div style={{ fontSize: FONT.base.size, fontWeight: 600, marginBottom: 5, color: text }}>Aucune photo pour ce chantier</div>
+              <div style={{ fontSize: FONT.xs.size + 1, opacity: .6 }}>
+                Les photos jointes par les ouvriers à leur compte rendu apparaîtront ici.
+              </div>
+            </div>
+          ) : (
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(140px,1fr))", gap: 10 }}>
+              {photosEquipe.map((ph, i) => (
+                <div key={i}
+                  onClick={() => setLightboxGal({ urls: photosEquipe.map(p => p.url), idx: i, items: photosEquipe })}
+                  style={{
+                    position:"relative", aspectRatio:"1/1", borderRadius:RADIUS.lg, overflow:"hidden",
+                    border:`1px solid ${border}`, cursor:"pointer", background:"#0a0c10",
+                  }}>
+                  <img src={photoTransform(ph.url,{width:256,height:256})} alt="" loading="lazy"
+                    style={{width:"100%",height:"100%",objectFit:"cover",display:"block"}}/>
+                  <div style={{position:"absolute",bottom:0,left:0,right:0,
+                    background:"linear-gradient(transparent, rgba(0,0,0,0.78))",
+                    padding:"14px 8px 6px",color:"#fff"}}>
+                    <div style={{display:"inline-flex",alignItems:"center",gap:4,fontSize:FONT.xs.size,fontWeight:700}}>
+                      <Icon as={HardHat} size={10}/> {ph.ouvrier}
+                    </div>
+                    <div style={{fontSize:FONT.xs.size - 1,opacity:.8,marginTop:1}}>{new Date(ph.date).toLocaleDateString("fr-FR",{day:"numeric",month:"short"})}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        </>)}
+
+        {/* ════ Onglet Suivi terrain : ce qui remonte du chantier — comptes rendus
+             client, activité des équipes, suggestions de matériaux des ouvriers ════ */}
+        {ongletFiche === "suivi-terrain" && (<>
         {/* ── Section 3 : Comptes rendus ── */}
         <div>
           <div>
@@ -4371,49 +4467,17 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
           </div>
         )}
 
-        {/* ── Section 4 : Galerie photos équipe ── */}
+        {/* ── Section : Suggestions de matériaux des ouvriers ──
+             MÊME composant que la page centrale, avec le chantier imposé :
+             il n'existe pas de seconde implémentation. Il affiche lui-même le
+             nombre en attente et porte tout le traitement. */}
         <div>
-          <div style={{ ...sectionTitle, marginBottom: 12 }}>
-            <Icon as={ImageIcon} size={13}/>
-            Photos des équipes
-            {photosEquipe.length > 0 && <span style={{color:acc.accent, fontWeight: 800, marginLeft: 4 }}>· {photosEquipe.length}</span>}
-          </div>
-          {photosEquipe.length === 0 ? (
-            <div style={{
-              background: card, border: `2px dashed ${border}`, borderRadius: RADIUS.xl,
-              padding: "32px 20px", textAlign: "center", color: textMuted,
-            }}>
-              <Icon as={Camera} size={32} strokeWidth={1.5} style={{ opacity: .4, marginBottom: 10 }}/>
-              <div style={{ fontSize: FONT.base.size, fontWeight: 600, marginBottom: 5, color: text }}>Aucune photo pour ce chantier</div>
-              <div style={{ fontSize: FONT.xs.size + 1, opacity: .6 }}>
-                Les photos jointes par les ouvriers à leur compte rendu apparaîtront ici.
-              </div>
-            </div>
-          ) : (
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(140px,1fr))", gap: 10 }}>
-              {photosEquipe.map((ph, i) => (
-                <div key={i}
-                  onClick={() => setLightboxGal({ urls: photosEquipe.map(p => p.url), idx: i, items: photosEquipe })}
-                  style={{
-                    position:"relative", aspectRatio:"1/1", borderRadius:RADIUS.lg, overflow:"hidden",
-                    border:`1px solid ${border}`, cursor:"pointer", background:"#0a0c10",
-                  }}>
-                  <img src={photoTransform(ph.url,{width:256,height:256})} alt="" loading="lazy"
-                    style={{width:"100%",height:"100%",objectFit:"cover",display:"block"}}/>
-                  <div style={{position:"absolute",bottom:0,left:0,right:0,
-                    background:"linear-gradient(transparent, rgba(0,0,0,0.78))",
-                    padding:"14px 8px 6px",color:"#fff"}}>
-                    <div style={{display:"inline-flex",alignItems:"center",gap:4,fontSize:FONT.xs.size,fontWeight:700}}>
-                      <Icon as={HardHat} size={10}/> {ph.ouvrier}
-                    </div>
-                    <div style={{fontSize:FONT.xs.size - 1,opacity:.8,marginTop:1}}>{new Date(ph.date).toLocaleDateString("fr-FR",{day:"numeric",month:"short"})}</div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
+          <PageSuggestionsMateriaux T={T} branch={branch} chantierId={selected}
+            chantierNom={selectedChantier?.nom || ""}/>
         </div>
+
         </>)}
+        </div>
 
       </div>
 

@@ -175,7 +175,7 @@ export default function PhotosOperation({ T, acc, chantiersOp = [], tousPhasages
                 ].filter(Boolean).join(" · ")}
               </div>
               {onOpenChantier && (
-                <button type="button" onClick={() => onOpenChantier(l.id)}
+                <button type="button" onClick={() => onOpenChantier(l.id, "photo")} title="Ouvrir la fiche chantier sur son onglet Photo"
                   style={{ background: "transparent", border: "none", padding: 0, color: acc.accent, cursor: "pointer", fontFamily: "inherit", fontSize: FONT.xs.size + 1, fontWeight: 700, textDecoration: "underline", display: "inline-flex", alignItems: "center", gap: 4 }}>
                   Voir la fiche <Icon as={ExternalLink} size={11}/>
                 </button>

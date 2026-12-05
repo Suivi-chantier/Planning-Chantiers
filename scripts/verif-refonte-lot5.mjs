@@ -101,9 +101,13 @@ test("6. liens « ouvrir le chantier » : un seul chemin, la fiche reste servie 
   const app = sansCommentaires(lire("src/App.jsx"));
   const ouvertures = app.match(/setPage\("chantiers"\)/g) || [];
   assert.equal(ouvertures.length, 1, "setPage(\"chantiers\") seulement dans ouvrirFicheChantier");
-  assert.match(app, /const ouvrirFicheChantier = \(chantierId\) => \{\s*setChantierToOpen\(chantierId\);\s*setPage\("chantiers"\);\s*\};/);
+  // Refonte fiche chantier (tâche 7) : la fonction reçoit aussi l'onglet de
+  // la fiche à ouvrir (facultatif) ; toujours le seul chemin vers la fiche.
+  assert.match(app, /const ouvrirFicheChantier = \(chantierId, onglet = null\) => \{\s*setChantierToOpen\(chantierId\);\s*setOngletFicheToOpen\([^;\n]*\);\s*setPage\("chantiers"\);\s*\};/);
   assert.match(app, /<PageNotesOuvriers [^>]*onOuvrirChantier=\{\(id\)=>ouvrirFicheChantier\(id\)\}/, "Notes des ouvriers");
-  assert.match(app, /<PageAlertes [^>]*onOuvrirChantier=\{\(a\)=>ouvrirFicheChantier\(a\.chantierId\)\}/, "Alertes");
+  // Refonte fiche chantier (tâche 7) : une alerte porte sur la marge ou les
+  // heures, la fiche s'ouvre donc sur son onglet Financier (même fonction).
+  assert.match(app, /<PageAlertes [^>]*onOuvrirChantier=\{\(a\)=>ouvrirFicheChantier\(a\.chantierId,"financier"\)\}/, "Alertes");
   assert.match(app, /<PageOperations [^>]*onOpenChantier=\{canAccess\(role,"chantiers"\) \? ouvrirFicheChantier : null\}/, "Opérations");
   assert.match(app, /\{p==="chantiers"\s+&& \(canAccess\(role,"chantiers"\)\s+\? <PageChantiers [^\n]*initialSelectedId=\{actif\?chantierToOpen:null\}[^\n]*onOuvrirOperation=\{canAccess\(role,"operations"\) \? ouvrirOperation : null\}/, "fiche chantier toujours servie");
   // Aucun autre écran ne navigue seul vers « chantiers ».

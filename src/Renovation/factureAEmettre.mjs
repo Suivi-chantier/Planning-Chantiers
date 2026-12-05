@@ -175,10 +175,12 @@ export function decisionPushF1({ drapeauMail = null, dejaNotifiee = false, miseE
 
 /**
  * Lien du push F1 (format des liens des notifications) : la page Chantiers,
- * et la fiche du chantier quand une seule échéance est concernée.
+ * et la fiche du chantier quand une seule échéance est concernée, ouverte
+ * directement sur son onglet Facturation (menu horizontal de la fiche,
+ * projet refonte-page-operation-fiche-chantier, tâche 7).
  */
 export const lienPushF1 = (chantierId = null) =>
-  chantierId ? `/?page=chantiers&chantier=${encodeURIComponent(chantierId)}` : "/?page=chantiers";
+  chantierId ? `/?page=chantiers&chantier=${encodeURIComponent(chantierId)}&onglet=facturation` : "/?page=chantiers";
 
 const LIMITE_TEXTE = 1000; // send-push refuse au-delà
 

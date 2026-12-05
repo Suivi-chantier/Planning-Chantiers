@@ -102,7 +102,13 @@ test("6. mêmes écritures partout : Notes & To-do, bulle « Mes tâches », pag
   assert.match(notes, /patchCoche\(devientFait/, "et les coche avec le même patch");
   const bulle = lire("src/Renovation/BulleTodo.jsx");
   assert.match(bulle, /modifierTodos\(/, "la bulle écrit via todosDonnees.js");
-  const ui = sansCommentaires(lire("src/Renovation/LocalisationNotesOperation.jsx"));
+  // Refonte fiche chantier (tâche 7) : la check-list est sortie de
+  // LocalisationNotesOperation dans ChecklistTodosChantiers, partagé avec la
+  // fiche chantier. Mêmes contrôles, sur le composant partagé.
+  const loc = sansCommentaires(lire("src/Renovation/LocalisationNotesOperation.jsx"));
+  assert.match(loc, /<ChecklistTodosChantiers T=\{T\} acc=\{acc\} chantiers=\{chantiersOp\} portee="operation"/, "la page Opération affiche la check-list partagée");
+  assert.match(loc, /Notes illisibles/);
+  const ui = sansCommentaires(lire("src/Renovation/ChecklistTodosChantiers.jsx"));
   assert.match(ui, /modifierTodos\(/);
   assert.match(ui, /nouvelleTodo\(\{/);
   assert.match(ui, /patchCoche\(devientFait/);
@@ -110,7 +116,6 @@ test("6. mêmes écritures partout : Notes & To-do, bulle « Mes tâches », pag
   assert.ok(!/\.upsert\(/.test(ui) && !/planning_config/.test(ui), "aucune écriture parallèle dans la page Opération");
   assert.match(ui, /Aucune to-do pour cette opération/);
   assert.match(ui, /To-do illisibles/, "erreur de lecture affichée, jamais une liste vide");
-  assert.match(ui, /Notes illisibles/);
   const donnees = lire("src/Renovation/todosDonnees.js");
   assert.match(donnees, /KEY_TODOS = "bloc_todos"/);
   assert.match(donnees, /\.from\("planning_config"\)\.select\("value"\)\.eq\("key", KEY_TODOS\)/, "relit la liste avant de l'écrire");
@@ -121,7 +126,10 @@ test("7. droits inchangés : to-do réservées à la page Notes & To-do, notes e
   assert.match(app, /<PageOperations [^\n]*peutVoirTodos=\{canAccess\(role,"notes-todo"\)\}/);
   const ui = lire("src/Renovation/LocalisationNotesOperation.jsx");
   assert.match(ui, /const peutVoirNotes = !!onOpenChantier;/);
-  assert.match(ui, /!peutVoirTodos \?/);
+  // Tâche 7 : la condition d'accès aux to-do vit dans le composant partagé,
+  // qui reçoit peutVoirTodos de la page Opération.
+  assert.match(ui, /peutVoirTodos=\{peutVoirTodos\}/);
+  assert.match(lire("src/Renovation/ChecklistTodosChantiers.jsx"), /!peutVoirTodos \?/);
 });
 
 test("8. page Opération : ordre du Tableau de bord, même avancement que l'onglet Financier", () => {

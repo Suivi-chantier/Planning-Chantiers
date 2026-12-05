@@ -173,7 +173,7 @@ export default function FacturationOperation({ T, acc, chantiersOp = [], tousPha
                 <tbody>
                   {resultat.pris.map((l) => {
                     const gerer = onOpenChantier && (
-                      <button type="button" style={lien} onClick={() => onOpenChantier(l.id)} title="Ouvrir la fiche chantier : bloc Facturation client">
+                      <button type="button" style={lien} onClick={() => onOpenChantier(l.id, "facturation")} title="Ouvrir la fiche chantier sur son onglet Facturation">
                         Gérer sur la fiche <Icon as={ExternalLink} size={11}/>
                       </button>
                     );
