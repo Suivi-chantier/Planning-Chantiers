@@ -61,6 +61,8 @@ jobs:
         run: node scripts/verif-validation-journee.mjs
       - name: Planning semaine - Nouvelle presentation, memes chiffres (donnees fictives)
         run: node scripts/verif-planning-accueil.mjs
+      - name: Commandes a passer et Heures des salaries - Nouvelle presentation, memes chiffres (donnees fictives)
+        run: node scripts/verif-commandes-heures-accueil.mjs
       - name: Validation fin de journee - Nouvelle presentation, memes chiffres (donnees fictives)
         run: node scripts/verif-validation-accueil.mjs
       - name: Validation - Argent produit dans la journee (releve du soir, inconnu jamais 0, donnees fictives)
