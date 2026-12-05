@@ -49,6 +49,7 @@ import {
 import { corrigerLigneFacture } from "./progbatFacturation.mjs";
 // Adresses ProGBat : module unique (aucune adresse recopiée ici).
 import { lienProgbat } from "./progbatLiens.js";
+import { bandeauFacturation } from "./facturationOperation.js";
 
 // ─── Bouton « Voir la facture » dans ProGBat ─────────────────────────────────
 // L'API ProGBat ne fournit pas le PDF des factures à l'application : on
@@ -957,18 +958,9 @@ export default function FacturationChantier({
 
   // Les trois chiffres du bandeau. Identiques au calcul manuel tant qu'aucune
   // échéance ne porte de facture ProGBat.
-  const bandeau = croisement.actif ? {
-    emis: croisement.totaux.facture_ht,
-    encaisse: croisement.totaux.encaisse_ht,
-    resteAFacturer: croisement.totaux.reste_a_facturer_ht,
-    resteAEncaisser: croisement.totaux.reste_a_encaisser_ht,
-    pctEmis: croisement.totaux.pct_facture,
-    pctEncaisse: croisement.totaux.pct_encaisse,
-  } : {
-    emis: totaux.emis, encaisse: totaux.encaisse,
-    resteAFacturer: totaux.resteAFacturer, resteAEncaisser: totaux.resteAEncaisser,
-    pctEmis: totaux.pctEmis, pctEncaisse: totaux.pctEncaisse,
-  };
+  // Fonction partagée avec l'onglet Facturation de la page Opération
+  // (facturationOperation.mjs) : les deux écrans montrent les mêmes chiffres.
+  const bandeau = bandeauFacturation({ croisement, totaux });
 
   const detacherProgbat = (facture, nomLigne, libelle) => {
     if (!window.confirm(

@@ -1,0 +1,24 @@
+name: Verify Opération — onglets Facturation et Photo
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'scripts/verif-facturation-operation.mjs'
+      - '.github/workflows/verify-facturation-operation.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Facturation de l'opération = chiffres des fiches (total seulement si complet) ; photos des fiches regroupées par logement
+        run: node scripts/verif-facturation-operation.mjs

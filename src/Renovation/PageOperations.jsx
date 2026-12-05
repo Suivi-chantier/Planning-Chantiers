@@ -65,6 +65,9 @@ import { trouverPhasage } from "./factureAEmettre";
 import { choisirPhotoOperation } from "./tableauDeBordOperation.js";
 import LocalisationNotesOperation from "./LocalisationNotesOperation.jsx";
 import { estChantierArchive } from "./chantierActif.js";
+// Tâche 5 : onglets Facturation et Photo (lecture seule, données des fiches).
+import FacturationOperation from "./FacturationOperation.jsx";
+import PhotosOperation from "./PhotosOperation.jsx";
 // Fiche de préparation sécurité (projet fiche-securite-chantier, tâche 2) :
 // bloc Bâtiment de l'opération + pastille de la fiche de chaque chantier.
 import FicheSecuriteOperation from "./FicheSecuriteOperation.jsx";
@@ -239,7 +242,7 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
   const [periode, setPeriode] = useState("12");
   const [masques, setMasques] = useState({});
   // Onglets de la fiche opération (menu horizontal) :
-  // "tableau-de-bord" | "financier" | "chemin-de-fer" | "planifier" | "client".
+  // "tableau-de-bord" | "facturation" | "financier" | "photo" | "chemin-de-fer" | "planifier" | "client".
   const [onglet, setOnglet] = useState("tableau-de-bord");
   // Menu « Exporter ▾ » ouvert (même raison : hook avant le `return` anticipé).
   const [exportOuvert, setExportOuvert] = useState(false);
@@ -1080,7 +1083,11 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
         ariaLabel={`Sections de l'opération ${op.nom}`}
         onglets={[
           { id: "tableau-de-bord", label: "Tableau de bord", icone: LayoutDashboard },
+          // Tâche 5 : Facturation et Photo lisent les fiches chantier → mêmes
+          // personnes que la fiche (onOpenChantier = canAccess(role, "chantiers")).
+          ...(onOpenChantier ? [{ id: "facturation", label: "Facturation", icone: Receipt }] : []),
           { id: "financier", label: "Financier", icone: ChartBar },
+          ...(onOpenChantier ? [{ id: "photo", label: "Photo", icone: Camera }] : []),
           { id: "chemin-de-fer", label: "Chemin de fer", icone: TrainFront },
           ...(peutPlanifier ? [{ id: "planifier", label: "Planifier", icone: CalendarClock }] : []),
           { id: "client", label: "Client et chargé d'affaires", icone: Users },
@@ -1192,6 +1199,14 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
         </>
       ) : chantiersOp.length === 0 ? (
         aucunChantier
+      ) : onglet === "facturation" && onOpenChantier ? (
+        /* Tâche 5 : facturation de chaque logement, lue comme sur sa fiche. */
+        <FacturationOperation T={T} acc={acc} chantiersOp={chantiersOp} tousPhasages={etat.tousPhasages || []}
+          phasagesCharges={etat.charge} onOpenChantier={onOpenChantier}/>
+      ) : onglet === "photo" && onOpenChantier ? (
+        /* Tâche 5 : photos des fiches chantier des logements. */
+        <PhotosOperation T={T} acc={acc} chantiersOp={chantiersOp} tousPhasages={etat.tousPhasages || []}
+          phasagesCharges={etat.charge} onOpenChantier={onOpenChantier}/>
       ) : onglet === "planifier" && peutPlanifier ? (
         <Suspense fallback={<div style={{ color: textMuted, fontSize: 13, padding: 20 }}>Chargement du moteur de planning…</div>}>
           <PlanificationOperation T={T} acc={acc} op={op} chantiersOp={chantiersOp}/>
