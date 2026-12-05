@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-05",
     type: "nouveaute",
+    titre: "Page Opération : tableau de bord avec le cycle de vie et les voyants QCD",
+    pages: [{ id: "operations", label: "Opérations" }],
+    quoi: "Le Tableau de bord d'une opération montre maintenant, en un seul endroit, chaque logement avec son statut, ses étapes (devis envoyé, signé, autorisation, préparé, réceptionné), son avancement et ses trois voyants Qualité, Coût, Délai. Ce sont exactement les voyants de sa fiche chantier, y compris les corrections faites à la main. En dessous, le pilotage QCD de l'opération donne un voyant par sommet et un voyant d'ensemble : c'est toujours le plus mauvais des logements, et l'écran dit quel logement le provoque. Un seul logement en alerte suffit à mettre l'opération en alerte. Les logements à l'étude ou perdus ne comptent pas.",
+    comment: "Ouvrez une opération : l'onglet « Tableau de bord » s'ouvre directement. Les compteurs d'étapes restent en haut. Chaque ligne de logement affiche Q, C et D en couleur (vert : OK, orange : à surveiller, rouge : alerte, gris : pas encore évaluable) ; survolez une lettre pour son libellé, touchez la ligne pour ouvrir la fiche chantier. Sous chaque voyant de l'opération, le nom du ou des logements concernés s'ouvre d'un clic. Un logement gris n'est jamais compté comme vert : si les autres sont verts, l'opération est affichée « Incomplet » avec son nom. Quand l'application ne peut pas garantir le même voyant que la fiche (par exemple un logement relié à deux phasages, ou sans phasage chiffré), la ligne affiche « QCD indisponible » et en donne la raison au survol. Le tableau de l'onglet Financier ne change pas. Sur téléphone, les voyants passent sous le nom du logement.",
+  },
+  {
+    date: "2026-12-05",
+    type: "nouveaute",
     titre: "Diagramme financier : nouvelle courbe « Production générée »",
     pages: [{ id: "chantiers", label: "Fiche chantier" }, { id: "operations", label: "Opérations" }],
     quoi: "Le diagramme financier montre maintenant, mois par mois, ce que le chantier a réellement produit : le prix de chaque ouvrage multiplié par son avancement. C'est le même chiffre que la « production » de la marge à l'avancement, relevé chaque jour par l'application. Il permet de comparer d'un coup d'œil ce qui est produit, ce qui est dépensé et ce qui est facturé, même quand le chantier n'est pas relié aux États financiers. Sur la page d'une opération, la courbe additionne les logements. L'ancienne courbe « valeur générée », qui vient des États financiers, ne change pas.",

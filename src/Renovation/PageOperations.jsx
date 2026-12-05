@@ -55,6 +55,12 @@ import OperationCommercial from "./OperationCommercial.jsx";
 import MenuOngletsHorizontal from "./MenuOngletsHorizontal.jsx";
 import { chargerClients, libelleClient } from "./clientsDonnees.js";
 import SyntheseCycleVieOperation from "./SyntheseCycleVieOperation.jsx";
+// Tâche 2 : voyants QCD des logements (le même que leur fiche chantier) et de
+// l'opération (le plus mauvais des logements, module pur qcdOperation.mjs).
+import { BandeauQCDOperation } from "./QCDOperation.jsx";
+import { qcdLogement, agregerQCDOperation } from "./qcdOperation.js";
+import { chargerQualiteQCD } from "./qcdDonnees.js";
+import { estChantierArchive } from "./chantierActif.js";
 // Fiche de préparation sécurité (projet fiche-securite-chantier, tâche 2) :
 // bloc Bâtiment de l'opération + pastille de la fiche de chaque chantier.
 import FicheSecuriteOperation from "./FicheSecuriteOperation.jsx";
@@ -296,6 +302,11 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
         if (!cur || String(ph.updated_at || "") > String(cur.updated_at || "")) parChantier[ph.chantier_id] = ph;
       });
       const phasages = Object.values(parChantier).filter((ph) => (ph.ouvrages || []).length > 0);
+      // Nombre de phasages par chantier : le voyant QCD d'un logement n'est
+      // affiché que s'il n'en a qu'un (sinon la fiche chantier et cette page
+      // pourraient ne pas lire le même phasage).
+      const nbPhasagesParChantier = {};
+      (phRes.data || []).forEach((ph) => { nbPhasagesParChantier[ph.chantier_id] = (nbPhasagesParChantier[ph.chantier_id] || 0) + 1; });
 
       const ptsByChantier = {};
       (ptsRes.data || []).forEach((p) => { (ptsByChantier[p.chantier_id] ||= []).push(p); });
@@ -311,7 +322,7 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
       // `phasages` (filtré sur les phasages chiffrés) alimente les calculs ;
       // `parChantier` garde AUSSI les phasages vides, dont l'export Markdown a
       // besoin pour dire « ce chantier n'a pas de phasage exploitable ».
-      setEtat({ charge: true, phasages, phasagesParChantier: parChantier, ptsByChantier, clByChantier, cfg, refsParChantier: refsRes.parChantier || {}, erreurs,
+      setEtat({ charge: true, phasages, phasagesParChantier: parChantier, nbPhasagesParChantier, ptsByChantier, clByChantier, cfg, refsParChantier: refsRes.parChantier || {}, erreurs,
         achatsParChantier: achatsTerminesParChantier(achatsRes.data) });
     })();
     return () => { actif = false; };
@@ -394,6 +405,69 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
     })();
     return () => { actif = false; };
   }, [idsProduction]);
+
+  // ── QCD (tâche 2) : contrôles + réserves des logements de l'opération
+  //    ouverte, lus avec les mêmes colonnes que la fiche chantier
+  //    (qcdDonnees.js). Hook avant le `return` anticipé. ──
+  const idsQualite = selection ? selection.chantiersOp.map((c) => c.id).join("|") : "";
+  const [qualiteOp, setQualiteOp] = useState({ cle: "", parChantier: {}, erreur: null });
+  useEffect(() => {
+    if (!idsQualite) return;
+    let actif = true;
+    chargerQualiteQCD(idsQualite.split("|")).then((r) => {
+      if (actif) setQualiteOp({ cle: idsQualite, parChantier: r.parChantier, erreur: r.erreur });
+    }, (e) => {
+      if (actif) setQualiteOp({ cle: idsQualite, parChantier: {}, erreur: e?.message || String(e) });
+    });
+    return () => { actif = false; };
+  }, [idsQualite]);
+  const qualiteChargee = !!idsQualite && qualiteOp.cle === idsQualite && etat.charge;
+
+  // Par logement : avancement (même chiffre que le tableau Financier) et QCD
+  // (mêmes entrées que la fiche : finance brute, contrôles, réserves,
+  // corrections manuelles du phasage). Quand on ne peut pas garantir le même
+  // résultat que la fiche, « QCD indisponible » et la raison.
+  const tableauDeBord = useMemo(() => {
+    if (!selection) return { infos: {}, agregat: null };
+    const todayISO = new Date().toISOString().slice(0, 10);
+    const infos = {};
+    const logements = selection.chantiersOp.map((c) => {
+      const brut = finParChantier[c.id]?.finance.brut || null;
+      const actifQCD = estChantierActif(c, { inclureTermines: true });
+      const nbPh = etat.nbPhasagesParChantier?.[c.id] || 0;
+      let qcd = null;
+      let info;
+      if (!actifQCD) {
+        const exclu = estChantierArchive(c) ? "archivé" : (STATUTS[c.statut]?.label || c.statut || "hors exploitation").toLowerCase();
+        info = { exclu };
+      } else if (!qualiteChargee) {
+        info = { chargement: true };
+      } else {
+        const indisponible = nbPh === 0 ? "Aucun phasage relié à ce logement : voir sa fiche chantier."
+          : nbPh > 1 ? `${nbPh} phasages reliés à ce logement : la fiche chantier pourrait ne pas lire le même que cette page.`
+          : !brut ? "Phasage sans ouvrage chiffré (ancien format) : voir la fiche chantier."
+          : null;
+        const q = qualiteOp.parChantier[c.id] || { reserves: [], controles: [] };
+        qcd = qcdLogement({
+          brut, indisponible,
+          qualiteCtx: { reserves: q.reserves, controles: q.controles, todayISO },
+          meta: etat.phasagesParChantier?.[c.id]?.plan_travaux?.meta || null,
+        });
+        info = { disponible: qcd.disponible, raison: qcd.raison, overrides: qcd.overrides,
+          demarrage: { delai: !!qcd.qcd?.delai?.demarrage } };
+      }
+      infos[c.id] = {
+        avancement: brut ? brut.avancementChantier : null,
+        avancementAbsent: actifQCD ? "sans phasage chiffré" : "hors chiffres",
+        qcd: info,
+      };
+      return { ...c, qcd };
+    });
+    if (!qualiteChargee) return { infos, agregat: null };
+    const agregat = agregerQCDOperation(logements);
+    agregat.pris.forEach((p) => { if (infos[p.id]?.qcd) infos[p.id].qcd.statuts = p.statuts; });
+    return { infos, agregat };
+  }, [selection, finParChantier, etat, qualiteOp, qualiteChargee]);
 
   // Lot 5 : répartition par statut CALCULÉ (statutOperation), une opération
   // dans un seul onglet ; « Sans chantier » a son onglet, toujours affiché.
@@ -990,7 +1064,14 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
           {/* Lot 3 : synthèse en lecture seule du cycle de vie de ses chantiers. */}
           {/* Lot 5 : c'est aussi la liste des chantiers de l'opération, chacun
               avec sa mini-frise ; un clic ouvre la fiche chantier. */}
-          <SyntheseCycleVieOperation T={T} chantiersOp={chantiersOp} phasagesParChantier={etat.phasagesParChantier} onOpenChantier={onOpenChantier}/>
+          {/* Tâche 2 (refonte) : LA liste des logements — statut, mini-frise,
+              avancement et voyant QCD de chacun — puis le QCD de l'opération.
+              Le tableau de l'onglet Financier ne bouge pas. */}
+          <SyntheseCycleVieOperation T={T} chantiersOp={chantiersOp} phasagesParChantier={etat.phasagesParChantier} onOpenChantier={onOpenChantier}
+            infosParChantier={tableauDeBord.infos}/>
+          {chantiersOp.length > 0 && (
+            <BandeauQCDOperation T={T} agregat={tableauDeBord.agregat} erreur={qualiteOp.erreur} onOpenChantier={onOpenChantier}/>
+          )}
           {chantiersOp.length === 0 && aucunChantier}
         </>
       ) : chantiersOp.length === 0 ? (
