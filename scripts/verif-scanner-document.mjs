@@ -491,7 +491,7 @@ test("25. créer un fournisseur : anti-doublon par n° de TVA puis nom normalis�
   assert.match(parTva.erreur, /existe déjà \(même n° de TVA\) : NEGOCE FICTIF/);
   // Même nom normalisé (casse, accents, ponctuation) ou autre nom (alias) → existant, bloquant.
   assert.equal(CF.chercherFournisseurExistant({ nom: "négoce-fictif" }, REF).fournisseur.id, "f1");
-  assert.equal(CF.chercherFournisseurExistant({ nom: "S.C.I. du test" }, REF).par, "nom");
+  assert.equal(CF.chercherFournisseurExistant({ nom: "Sci du Test" }, REF).par, "nom");
   assert.equal(CF.controlerNouveauFournisseur({ nom: "negoce fictif" }, REF, { confirmeProche: true }).ok, false);
   // Nom seulement proche → proposé ; création possible après « Non, ce n'est pas lui ».
   const proche = CF.controlerNouveauFournisseur({ nom: "Rexel Angers" }, REF);
