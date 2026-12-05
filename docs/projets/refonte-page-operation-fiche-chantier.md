@@ -123,6 +123,10 @@ sur de vraies opérations (dont Fourmond) : l'écart attendu est nul.
 | 7 | Fiche chantier : même menu horizontal + onglet Tableau de bord dans l'ordre Cycle de vie → QCD → Photo et avancement → Localisation et notes | en ligne | Auto | Contrôles verts ; aucune section perdue (inventaire avant / après) | n° 422 (fusionnée) |
 | 8 | Fiche chantier : onglets Facturation, Financier, Photo | en ligne | Auto + tableau avant / après | Montants identiques avant / après sur de vrais chantiers | n° 423 (fusionnée) |
 | 9 | Page Phasage : cartes de chiffres réduites et regroupées | en ligne | Auto + tableau avant / après | Montants identiques ; chaque carte retirée reste accessible au détail | n° 415 (fusionnée) |
+| 10 | Design — page d'une opération : bandeau en haut (comme Banque et Validation fin de journée), onglets en pastilles, contenu en cartes, version téléphone | en cours | Auto | Contrôles verts ; aucun chiffre recalculé (le bandeau reprend les valeurs existantes) | |
+| 11 | Design — fiche chantier : même présentation | à faire | Auto | Contrôles verts ; aucun chiffre recalculé | |
+| 12 | Design — liste des opérations : bandeau et opérations en cartes | à faire | Auto | Contrôles verts | |
+| 13 | Design — page Phasage : bandeau en haut, le reste inchangé | à faire | Auto | Contrôles verts ; aucun chiffre recalculé | |
 
 Chaque tâche ajoute son entrée dans `src/Renovation/journalMaj.js` et soigne
 l'affichage sur téléphone de ce qu'elle touche.
@@ -171,6 +175,7 @@ l'affichage sur téléphone de ce qu'elle touche.
 - **05/12/2026** — Tâche 7 en ligne (n° 422 ; 43 contrôles verts du premier coup ; déploiement « success »). Un 5e onglet « Suivi terrain » a été ajouté à la fiche chantier pour les comptes rendus client, l'activité des équipes et les suggestions de matériaux des ouvriers : ces blocs ne rentraient dans aucun des 4 onglets prévus, et on n'en supprime aucun. Choix par défaut : une alerte de marge ou d'heures ouvre l'onglet Financier du chantier.
 - **05/12/2026** — Tâche 8 en ligne (n° 423 ; 42 contrôles verts après 1 correction : un contrôle de la tâche 5 vérifiait l'ancienne galerie et a été adapté ; déploiement « success »). Écart déjà présent avant le projet, signalé à François : sur la fiche chantier, la « Marge prévisionnelle » n'est pas calculée comme celle du Phasage. La fiche reprend le prix vendu du phasage moins les heures prévues × taux et les matériaux des ouvrages ; le Phasage utilise `margePrevChantier`. Elle a été laissée telle quelle pour ne changer aucun chiffre. Question posée à François : faut-il aligner les deux ?
 - **05/12/2026** — Projet terminé : les 9 tâches sont en ligne.
+- **05/12/2026** — Demande de François, après la tâche 8 : « Il faut revoir l'interface et le design également, comme on a pu le faire sur les autres pages juste avant ». Proposition : reprendre la présentation des pages déjà refaites (bandeau MobileHero, onglets en pastilles, sections en cartes et repliables, version téléphone en cartes), en 4 tâches de plus (10 à 13), menées l'une après l'autre. Réponse de François : « ok vas-y ». Le projet est prolongé, et la synthèse finale sera refaite à la fin de la tâche 13.
 
 ## Comptes rendus
 
