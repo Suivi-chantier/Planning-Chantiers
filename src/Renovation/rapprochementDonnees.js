@@ -26,12 +26,14 @@ export function lireFacturesHistorique() {
 /**
  * Lectures de l'historique complet (factures + reçus comptant / factures
  * directes 30j). Rend { fournisseurs, factures, commandes } (tableaux, vides si
- * la lecture a échoué — comportement de la page, inchangé).
+ * la lecture a échoué) et `erreurs` : { factures, recus } (message ou null) —
+ * la page dit alors que la liste est illisible ou incomplète, au lieu
+ * d'afficher une liste vide comme un résultat.
  */
 export async function chargerHistoriqueRapprochement() {
   // Fournisseurs en mode "30j" (facturés directement : une facture par achat,
   // payée à 30 jours). Leurs saisies valent facture -> à afficher ici.
-  const { data: fournData } = await supabase.from("fournisseurs").select("id, mode_paiement");
+  const { data: fournData, error: eFourn } = await supabase.from("fournisseurs").select("id, mode_paiement");
   const ids30j = idsFournisseurs30j(fournData);
 
   // Commandes à afficher comme documents de dépense : payées comptant, OU
@@ -52,5 +54,36 @@ export async function chargerHistoriqueRapprochement() {
   // BL d'avant octobre 2026 clos le 30/11/2026 (facture traitée hors appli,
   // note datée posée par la reprise) : ce ne sont pas des achats comptant.
   const commandes = (cRes.data || []).filter(c => !/facture traitée hors appli/i.test(c.notes || ""));
-  return { fournisseurs: fournData || [], factures: fRes.data || [], commandes };
+  // Fournisseurs illisibles : les factures directes 30j manquent dans les reçus.
+  const erreurs = {
+    factures: fRes.error ? (fRes.error.message || String(fRes.error)) : null,
+    recus: cRes.error ? (cRes.error.message || String(cRes.error)) : eFourn ? `fournisseurs 30j illisibles (${eFourn.message || eFourn})` : null,
+  };
+  return { fournisseurs: fournData || [], factures: fRes.data || [], commandes, erreurs };
+}
+
+/** Nombre d'identifiants de facture par requête (longueur d'adresse raisonnable). */
+const TAILLE_LOT_LIAISONS = 150;
+
+/**
+ * Liaisons facture ↔ BL (facture_bl) des factures listées, pour la colonne
+ * « BL liés » de la page. LECTURE SEULE, groupée : une requête pour la liste
+ * (découpée en lots de 150 factures seulement au-delà). Mêmes colonnes de
+ * statut que la fiche d'une facture (statut, resolution) ; le résumé est
+ * calculé par liaisonsBlFacture.mjs. Rend { data, error } : en cas d'échec,
+ * data = null (la page affiche « BL : lecture impossible », jamais « aucun
+ * BL lié »).
+ */
+export async function lireLiaisonsBlFactures(factureIds = []) {
+  const ids = [...new Set((factureIds || []).filter((id) => id != null))];
+  if (!ids.length) return { data: [], error: null };
+  const lots = [];
+  for (let i = 0; i < ids.length; i += TAILLE_LOT_LIAISONS) lots.push(ids.slice(i, i + TAILLE_LOT_LIAISONS));
+  const res = await Promise.all(lots.map((lot) => supabase.from("facture_bl")
+    .select("id, facture_id, statut, resolution")
+    .in("facture_id", lot)
+    .limit(10000)));
+  const err = res.find((r) => r.error)?.error;
+  if (err) return { data: null, error: err };
+  return { data: res.flatMap((r) => r.data || []), error: null };
 }

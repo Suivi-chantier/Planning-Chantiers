@@ -124,6 +124,12 @@ on:
       - 'supabase/functions/analyse-commande/**'
       - 'scripts/verif-tickets-caisse.mjs'
       - 'scripts/verif-scanner-document.mjs'
+      - 'src/Renovation/accueilRapprochement.mjs'
+      - 'src/Renovation/accueilRapprochement.js'
+      - 'src/Renovation/liaisonsBlFacture.mjs'
+      - 'src/Renovation/liaisonsBlFacture.js'
+      - 'src/Renovation/BoutonAfficherSuivants.jsx'
+      - 'scripts/verif-rapprochement-accueil.mjs'
       - 'src/Renovation/factureScannee.mjs'
       - 'src/Renovation/factureScannee.js'
       - 'src/Renovation/factureScanneeDonnees.js'
@@ -159,6 +165,9 @@ on:
       - 'src/Renovation/PageEncoursFournisseurs.jsx'
       - 'api/cron-encours-fournisseurs.js'
       - 'scripts/verif-factures-payees.mjs'
+      - 'src/Renovation/encoursFournisseursAccueil.mjs'
+      - 'src/Renovation/encoursFournisseursAccueil.js'
+      - 'scripts/verif-encours-accueil.mjs'
       - 'scripts/verif-frais-generaux-reels.mjs'
       - '.github/workflows/factures-v2.yml'
   workflow_dispatch:
@@ -213,6 +222,8 @@ jobs:
         run: node scripts/verif-tickets-caisse.mjs
       - name: Scanner un document - nouveau nom, mêmes droits d'accès ; facture de chantier, ticket et facture de frais généraux scannés par un admin, mêmes circuits que Rapprochement factures, illisible jamais à 0 (fichiers source + module, données fictives)
         run: node scripts/verif-scanner-document.mjs
+      - name: Rapprochement factures - nouvelle présentation, chiffres du bandeau = filtres, erreur jamais une liste vide, mêmes écritures et mêmes droits (fichiers source + module, données fictives)
+        run: node scripts/verif-rapprochement-accueil.mjs
       - name: Banque - liaison d'un débit à ses factures et tickets, justifié au centime ou écart accepté, TTC inconnu jamais à 0, admins seulement (module, données fictives)
         run: node scripts/verif-banque-liaison.mjs
       - name: Banque - propositions automatiques de liaison, proposer jamais imposer, refus enregistrés (module, données fictives)
@@ -221,6 +232,8 @@ jobs:
         run: node scripts/verif-qonto-justificatif.mjs
       - name: Factures payées par la banque - statut calculé depuis les liens, encours fournisseurs des factures de chantier seulement, référence inconnue jamais soldée (module, données fictives)
         run: node scripts/verif-factures-payees.mjs
+      - name: Encours fournisseurs - nouvelle présentation, bandeau = mêmes chiffres que la page et le mail, erreur jamais un encours vide, mêmes calculs et mêmes droits (fichiers source + module, données fictives)
+        run: node scripts/verif-encours-accueil.mjs
       - name: Frais généraux réels par mois et catégorie - même source que les frais de factures, HT inconnu jamais à 0, total saisi à la main inchangé (module, données fictives)
         run: node scripts/verif-frais-generaux-reels.mjs
       - run: npm run build

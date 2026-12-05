@@ -1,0 +1,31 @@
+name: Verify Synchro Ressources Planning
+
+on:
+  pull_request:
+    paths:
+      - 'src/Renovation/ressourcesOuvriersManquantes.mjs'
+      - 'src/Renovation/ressourcesOuvriersManquantes.js'
+      - 'src/Renovation/PlanningResourcesAdmin.jsx'
+      - 'src/Renovation/Admin.jsx'
+      - 'supabase/migrations/*_planning_resources_synchro_ouvriers.sql'
+      - 'scripts/verif-synchro-ressources-planning.mjs'
+      - '.github/workflows/verify-synchro-ressources-planning.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Ressources planning synchronisées avec la liste des ouvriers et les comptes (données fictives)
+        run: node scripts/verif-synchro-ressources-planning.mjs
+      - name: Installer dépendances
+        run: npm ci
+      - name: Build Vite
+        run: npm run build

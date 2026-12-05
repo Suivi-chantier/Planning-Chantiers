@@ -4,6 +4,9 @@ import CellModal from "./CellModal";
 import BandeauAReplanifier from "./BandeauAReplanifier";
 import { PanneauLignesALier, cellulesDepuisCarte } from "./LiaisonLignePlanning";
 import { tauxLiaisonPlanning, etatLiaisonLigne } from "./liaisonPlanningV1";
+import { useArgentPlanningSemaine } from "./useArgentPlanningSemaine";
+import { EXPLICATION_ARGENT_PREVU, fmtEur } from "./argentPlanningSemaineV1";
+import { EXPLICATION_PRODUCTION_JOUR, EXPLICATION_PRODUCTION_SEMAINE } from "./productionJourneeV1";
 import PlanningBaselinePanel from "./PlanningBaselinePanel";
 import PlanningEngineSimulationPanel from "./PlanningEngineSimulationPanel";
 import { creerAllocationUid } from "./planningBaselineModelV1.js";
@@ -19,7 +22,7 @@ import { syncDatePrevueTache } from "./phasagePlanning";
 import { capaciteJour, estJourNonTravaille, libelleRythme, detailRythme, semainesDansAnnee } from "../rythmeSemaine";
 import {
   ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Printer, Calendar, Plus, CalendarCheck, Package, StickyNote,
-  ArrowRightLeft, Clock, TriangleAlert, Check, Snowflake, Link2,
+  ArrowRightLeft, Clock, TriangleAlert, Check, Snowflake, Link2, Euro,
   Sun, Cloud, CloudRain, CloudSnow, CloudDrizzle, CloudFog, Zap,
 } from "lucide-react";
 
@@ -101,6 +104,43 @@ function PagePlanning({ chantiers: chantiersAll, ouvriers, ouvrierEmails, vehicu
   //    que la page « Qualité des comptes rendus » (liaisonPlanningV1) : toutes
   //    les cases de la semaine, lignes libres non comptées.
   const tauxLiaison = useMemo(() => tauxLiaisonPlanning(cellulesDepuisCarte(cells)), [cells]);
+
+  // ── Argent prévu (planning × prix au devis) et réel (comptes rendus
+  //    validés, même chiffre que « Validation fin de journée » et le Bilan),
+  //    par jour et pour la semaine (demande de François du 04/12/2026).
+  const argent = useArgentPlanningSemaine({ chantiers, chantiersTous: chantiersAll, cells, dateISODuJour, weekId });
+  const texteReelJour = (jour) => {
+    if (!argent.joursPasses.includes(jour)) return null; // jour à venir : pas de réel
+    if (!argent.reel.charge) return { texte: "…", titre: "Chargement de l'argent produit…" };
+    if (argent.reel.erreur) return { texte: "inconnu", titre: "Lecture des comptes rendus ou des relevés impossible." };
+    const p = argent.reel.parJour[jour];
+    if (!p || p.nbChantiers === 0) return { texte: "aucun CR validé", titre: "Aucun compte rendu validé ce jour-là : l'argent produit n'est pas encore connu." };
+    return { texte: p.total != null ? fmtEur(p.total) : (p.texteTotal || "relevé pas encore disponible"), titre: `${p.texteTotal}\n\n${EXPLICATION_PRODUCTION_JOUR}` };
+  };
+  const textePrevu = (r) => {
+    if (!r) return { texte: "…", titre: "Chargement du phasage…" };
+    return { texte: r.texte, titre: [r.detail, EXPLICATION_ARGENT_PREVU].filter(Boolean).join("\n\n") };
+  };
+  const pastilleArgent = (label, v, couleur) => v && (
+    <span title={v.titre} style={{
+      fontSize:10, fontWeight:700, color:couleur, background:couleur + "14", border:`1px solid ${couleur}44`,
+      borderRadius:6, padding:"1px 6px", whiteSpace:"nowrap", cursor:"help",
+    }}>{label} {v.texte}</span>
+  );
+  const renderArgentJour = (jour) => (
+    <>
+      {pastilleArgent("Prévu", textePrevu(argent.prevu?.parJour?.[jour]), "#8b5cf6")}
+      {pastilleArgent("Réel", texteReelJour(jour), "#16a34a")}
+    </>
+  );
+  const reelSemaine = (() => {
+    if (argent.joursPasses.length === 0) return null;
+    if (!argent.reel.charge) return { texte: "…", titre: "Chargement de l'argent produit…" };
+    if (argent.reel.erreur || !argent.reel.semaine) return { texte: "inconnu", titre: "Lecture des comptes rendus ou des relevés impossible." };
+    const s = argent.reel.semaine;
+    const texte = s.nbChantiers === 0 ? "aucun relevé" : fmtEur(s.totalConnu) + (s.nbInconnus > 0 ? " +" : "");
+    return { texte, titre: [s.texteBornes, s.texteInconnus, EXPLICATION_PRODUCTION_SEMAINE].filter(Boolean).join("\n\n") };
+  })();
 
   // ── Total d'heures par ouvrier sur la semaine, calculé depuis les tâches
   //    structurées (taches[].duree, distribuées sur taches[].ouvriers).
@@ -732,6 +772,19 @@ function PagePlanning({ chantiers: chantiersAll, ouvriers, ouvrierEmails, vehicu
             </div>
           )}
 
+          {/* Argent prévu / réel du jour sélectionné et de la semaine */}
+          <div style={{ display:"flex", flexWrap:"wrap", gap:4, alignItems:"center", marginBottom:12 }}>
+            <span style={{ fontSize:10, fontWeight:700, letterSpacing:1, textTransform:"uppercase", color:T.textMuted, marginRight:2 }}>
+              € {mobileDay}
+            </span>
+            {renderArgentJour(mobileDay)}
+            <span style={{ fontSize:10, fontWeight:700, letterSpacing:1, textTransform:"uppercase", color:T.textMuted, margin:"0 2px 0 8px" }}>
+              Semaine
+            </span>
+            {pastilleArgent("Prévu", textePrevu(argent.prevu?.semaine), "#8b5cf6")}
+            {pastilleArgent("Réel", reelSemaine, "#16a34a")}
+          </div>
+
           {/* Chantiers actifs du jour en cartes ; les vides regroupés dans « À planifier » */}
           <div style={{ display:"flex", flexDirection:"column", gap:10 }}>
             {(() => {
@@ -956,6 +1009,27 @@ function PagePlanning({ chantiers: chantiersAll, ouvriers, ouvrierEmails, vehicu
               {JOURS.map(j => (
                 <div key={j} style={{ display:"flex", flexWrap:"wrap", gap:3, alignItems:"center", justifyContent:"center", padding:"1px 2px" }}>
                   {renderChargeJour(j)}
+                </div>
+              ))}
+            </div>
+
+            {/* Argent prévu / réel par jour, total de la semaine à gauche */}
+            <div style={{
+              display:"grid", gridTemplateColumns:`160px repeat(${JOURS.length},minmax(140px,1fr))`,
+              gap:5, marginBottom:8, minWidth:860,
+            }}>
+              <div style={{ display:"flex", flexDirection:"column", alignItems:"flex-end", gap:3, paddingRight:10 }}>
+                <span style={{ display:"flex", alignItems:"center", gap:5, fontSize:10, fontWeight:700, letterSpacing:1.2, textTransform:"uppercase", color:T.textMuted }}>
+                  <Icon as={Euro} size={11}/> Argent · semaine
+                </span>
+                <div style={{ display:"flex", flexWrap:"wrap", gap:3, justifyContent:"flex-end" }}>
+                  {pastilleArgent("Prévu", textePrevu(argent.prevu?.semaine), "#8b5cf6")}
+                  {pastilleArgent("Réel", reelSemaine, "#16a34a")}
+                </div>
+              </div>
+              {JOURS.map(j => (
+                <div key={j} style={{ display:"flex", flexWrap:"wrap", gap:3, alignItems:"center", justifyContent:"center", padding:"1px 2px" }}>
+                  {renderArgentJour(j)}
                 </div>
               ))}
             </div>

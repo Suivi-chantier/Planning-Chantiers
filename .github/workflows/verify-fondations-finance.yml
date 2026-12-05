@@ -39,6 +39,8 @@ jobs:
         run: node scripts/verif-alertes-marges.mjs
       - name: Etape 3 - Bilan d une periode, preselection, version direction (donnees fictives)
         run: node scripts/verif-bilan-periode.mjs
+      - name: Bilan de semaine - Nouvelle presentation, export en tete, blocs replies (donnees fictives)
+        run: node scripts/verif-bilan-periode-accueil.mjs
       - name: Bilan detaille - Du devis au probable, lots utiles, materiaux par lot (donnees fictives)
         run: node scripts/verif-bilan-fiche-detaillee.mjs
       - name: Etape 4 - Taches hors devis A / B / C (donnees fictives)
@@ -57,6 +59,8 @@ jobs:
         run: node scripts/verif-dictee-cr.mjs
       - name: CR-5 - Validation de la journee, arbitrage groupe, repartition d une tache regroupee (donnees fictives)
         run: node scripts/verif-validation-journee.mjs
+      - name: Validation fin de journee - Nouvelle presentation, memes chiffres (donnees fictives)
+        run: node scripts/verif-validation-accueil.mjs
       - name: Validation - Argent produit dans la journee (releve du soir, inconnu jamais 0, donnees fictives)
         run: node scripts/verif-production-journee.mjs
       - name: CR-6B - Ecart avancement incoherent (3 cas, seuils Admin) et avancement retenu garde au rechargement (donnees fictives)

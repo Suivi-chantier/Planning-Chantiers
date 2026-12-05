@@ -3672,8 +3672,15 @@ function PageAdmin({ouvriers,setOuvriers,ouvrierEmails,setOuvrierEmails,tauxHora
     setOuvriers(u); saveConfig("ouvriers",u);
     setOuvrierToDelete(null);
   };
-  const renameOuvrier=(i,v,email)=>{
+  const renameOuvrier=async(i,v,email)=>{
     const oldNom=ouvriers[i];
+    // Renommer la ressource planning AVANT d'enregistrer la liste : sinon la
+    // base (trigger sur planning_config.ouvriers) verrait un retrait suivi d'un
+    // ajout et créerait une seconde ressource, sans l'historique de la première.
+    if(v&&v.trim()&&oldNom!==v){
+      const{error:rErr}=await supabase.rpc("renommer_ressource_planning",{p_ancien:oldNom,p_nouveau:v});
+      if(rErr)console.warn("Renommage de la ressource planning impossible :",rErr.message);
+    }
     const u=ouvriers.map((o,idx)=>idx===i?v:o);
     setOuvriers(u);saveConfig("ouvriers",u);
     const ne={...ouvrierEmails};delete ne[oldNom];
