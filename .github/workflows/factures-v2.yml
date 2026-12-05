@@ -158,6 +158,7 @@ on:
       - 'src/Renovation/banquePropositions.mjs'
       - 'src/Renovation/banquePropositions.js'
       - 'src/Renovation/banquePropositionsDonnees.js'
+      - 'src/Renovation/PropositionPaiementScan.jsx'
       - 'supabase/migrations/*_banque_propositions_ignorees.sql'
       - 'supabase/migrations/*_banque_propositions_ecriture_admin.sql'
       - 'sql/202612_banque_propositions_ignorees_rollback.sql'

@@ -49,8 +49,11 @@
 import {
   resumePiece, controlerLien, montantPropose, correspondanceFournisseur, normaliser, clePieceDuLien,
   jourMouvement, montantMouvementCts, centimes, eurosCts, jourLisible, ETATS_PIECE, TYPES_PIECE,
+  piecesDepuisDonnees, indexerLiens,
 } from "./banqueLiaison.mjs";
 import { nomsFournisseur } from "../fournisseursNoms.mjs";
+import { classerMouvements, lireDebutSuivi, dateSuiviLisible, ETATS } from "./classementMouvements.mjs";
+import { comptesEtMouvementsAffiches } from "./banquePage.mjs";
 
 export const NIVEAUX = Object.freeze({ SUR: "sur", PROBABLE: "probable", POSSIBLE: "possible" });
 export const LIBELLES_NIVEAUX = Object.freeze({ sur: "sûr", probable: "probable", possible: "possible" });
@@ -183,6 +186,28 @@ function construireProposition(m, pieces, niveau, signaux, montantCts, ttcInconn
 }
 
 /**
+ * Évaluation d'UN couple débit ↔ pièce : LA règle de score, partagée par les
+ * deux sens (proposerPourDebit : un débit → ses pièces ; proposerPourPiece :
+ * une pièce → ses débits). null = pièce déjà payée (jamais proposée).
+ * @returns {{ ttcConnu, resteP, sig: { montant, fournisseur, numero, date, echeance }, niveau|null } | null}
+ */
+function evaluerCouple(m, p, resteM, jourM, liensParPiece, fournisseursParId) {
+  const r = resumePiece(p, liensParPiece.get(p.cle) || []);
+  if (r.etat === ETATS_PIECE.PAYEE) return null;
+  const ttcConnu = p.ttcCts != null;
+  const resteP = ttcConnu ? r.resteCts : null;
+  if (ttcConnu && !(resteP > 0)) return null;
+  const sig = {
+    montant: ttcConnu && resteP === resteM,
+    fournisseur: fournisseurReconnu(p, m, fournisseursParId),
+    numero: numeroReconnu(p.numero, m),
+    date: dateCompatible(jourM, p),
+    echeance: aEcheance(jourM, p),
+  };
+  return { ttcConnu, resteP, sig, niveau: niveauSeul({ ttcConnu, ...sig }) };
+}
+
+/**
  * Propositions pour UN débit.
  * @param m         débit (transactions_bancaires)
  * @param ctx       { pieces, liensParMouvement (Map), liensParPiece (Map),
@@ -204,19 +229,9 @@ export function proposerPourDebit(m, { pieces = [], liensParMouvement = new Map(
 
   for (const p of Array.isArray(pieces) ? pieces : []) {
     if (surCeDebit.has(p.cle) || refus.has(cleRefus(m.qonto_transaction_id, p.cle))) continue;
-    const r = resumePiece(p, liensParPiece.get(p.cle) || []);
-    if (r.etat === ETATS_PIECE.PAYEE) continue;
-    const ttcConnu = p.ttcCts != null;
-    const resteP = ttcConnu ? r.resteCts : null;
-    if (ttcConnu && !(resteP > 0)) continue;
-    const sig = {
-      montant: ttcConnu && resteP === resteM,
-      fournisseur: fournisseurReconnu(p, m, fournisseursParId),
-      numero: numeroReconnu(p.numero, m),
-      date: dateCompatible(jourM, p),
-      echeance: aEcheance(jourM, p),
-    };
-    const niveau = niveauSeul({ ttcConnu, ...sig });
+    const ev = evaluerCouple(m, p, resteM, jourM, liensParPiece, fournisseursParId);
+    if (!ev) continue;
+    const { ttcConnu, resteP, sig, niveau } = ev;
     if (niveau) candidats.push(construireProposition(m, [p], niveau, sig, ttcConnu ? resteP : null, !ttcConnu));
     if (ttcConnu && resteP < resteM && sig.fournisseur && sig.date) {
       const k = p.fournisseurId || normaliser(p.fournisseur);
@@ -314,4 +329,106 @@ export function refusPourProposition(prop) {
     facture_id: p.type === TYPES_PIECE.FACTURE ? p.id : null,
     commande_id: p.type === TYPES_PIECE.COMMANDE ? p.id : null,
   }));
+}
+
+// ── Sens inverse : une pièce → ses débits (Scanner un document, 05/12/2026) ──
+//
+// Demande de François du 05/12/2026 : après avoir enregistré une facture ou un
+// ticket dans « Scanner un document », proposer de le lier au paiement
+// bancaire correspondant. MÊMES RÈGLES que la page Banque : chaque couple
+// débit ↔ pièce est noté par evaluerCouple (ci-dessus), les débits candidats
+// sont ceux que la page Banque propose (debitsProposables), les refus sont
+// ceux de banque_propositions_ignorees, et « Lier » prépare ses lignes par
+// lignesPourProposition (controlerLien de la tâche 8). Rien n'est lié sans clic.
+
+/** Débits à qui la page Banque propose des pièces : « à justifier » ou « partiellement justifiés ». */
+export const ETATS_PROPOSABLES = Object.freeze(new Set([ETATS.A_JUSTIFIER, ETATS.PARTIEL]));
+
+/** Débits candidats (mêmes que l'onglet « Avec proposition » de la page Banque). */
+export function debitsProposables(mouvements, parId) {
+  return (Array.isArray(mouvements) ? mouvements : []).filter((m) => m?.sens === "debit" && ETATS_PROPOSABLES.has(parId?.get?.(m.id)?.etat));
+}
+
+/**
+ * Débits candidats pour UNE pièce, tous niveaux, du plus sûr au moins sûr
+ * (puis date la plus proche de la pièce). Mêmes exclusions que
+ * proposerPourDebit : débit sans identifiant Qonto ou déjà couvert, pièce déjà
+ * liée à ce débit, proposition ignorée pour ce débit, pièce déjà payée.
+ * Les virements groupés (plusieurs pièces pour un débit) ne sont pas cherchés
+ * ici : ils restent proposés sur la page Banque.
+ * @param ctx { liensParMouvement (Map), liensParPiece (Map), fournisseursParId (Map), refus (Set de cleRefus) }
+ * @returns [{ mouvement, niveau, signaux, resteMouvementCts, proposition }]
+ */
+export function proposerPourPiece(piece, debits, { liensParMouvement = new Map(), liensParPiece = new Map(), fournisseursParId = new Map(), refus = new Set() } = {}) {
+  if (!piece?.cle) return [];
+  const out = [];
+  for (const m of Array.isArray(debits) ? debits : []) {
+    if (!m?.qonto_transaction_id || m.sens !== "debit") continue;
+    const liensM = liensParMouvement.get(m.qonto_transaction_id) || [];
+    const resteM = montantMouvementCts(m) - sommeLiens(liensM);
+    if (resteM <= 0) continue;
+    if (liensM.some((l) => clePieceDuLien(l) === piece.cle) || refus.has(cleRefus(m.qonto_transaction_id, piece.cle))) continue;
+    const jourM = jourMouvement(m);
+    const ev = evaluerCouple(m, piece, resteM, jourM, liensParPiece, fournisseursParId);
+    if (!ev?.niveau) continue;
+    out.push({
+      mouvement: m, niveau: ev.niveau, signaux: ev.sig, resteMouvementCts: resteM, jour: jourM,
+      proposition: construireProposition(m, [piece], ev.niveau, ev.sig, ev.ttcConnu ? ev.resteP : null, !ev.ttcConnu),
+    });
+  }
+  const ecart = (c) => { const j = piece.date && c.jour ? joursEntre(piece.date, c.jour) : null; return j == null ? 9999 : Math.abs(j); };
+  return out.sort((a, b) => RANG[b.niveau] - RANG[a.niveau] || ecart(a) - ecart(b) || String(a.mouvement.id).localeCompare(String(b.mouvement.id)));
+}
+
+/**
+ * Candidat montré dans la petite fenêtre de Scanner un document : correspondance
+ * « sûre » ou « probable », montant égal au centime ET date proche (fenêtre de
+ * date ou échéance de dateCompatible). Les « possibles » ne sont pas montrés.
+ */
+export const pourFenetreScan = (c) => (c?.niveau === NIVEAUX.SUR || c?.niveau === NIVEAUX.PROBABLE) && !!c.signaux?.montant && !!(c.signaux.date || c.signaux.echeance);
+
+/** États du résultat de la recherche après un scan. */
+export const RECHERCHE_SCAN = Object.freeze({ IMPOSSIBLE: "impossible", SANS_TTC: "sans_ttc", AUCUN: "aucun", TROUVE: "trouve" });
+
+/**
+ * Recherche complète après l'enregistrement d'une pièce dans Scanner un
+ * document. Données lues par chargerDonneesPaiementScan
+ * (banquePropositionsDonnees.js) : mêmes lectures que la page Banque.
+ * Une lecture ratée ou une date de début du suivi illisible rend
+ * IMPOSSIBLE (avec la raison) — jamais « aucun paiement trouvé ».
+ * @param ligne  { type: "facture" | "commande", row } (ligne relue en base)
+ * @param d      { erreur, comptes, mouvements, regles, decisions, debutSuivi (valeur brute), liens, refus, fournisseurs }
+ * @returns {{ etat, raison?, piece?, candidats: [] }}
+ */
+export function paiementsPourPieceScannee(ligne, d = {}) {
+  const vide = (etat, raison) => ({ etat, raison: raison || null, piece: null, candidats: [] });
+  if (d?.erreur) return vide(RECHERCHE_SCAN.IMPOSSIBLE, d.erreur);
+  const [piece] = piecesDepuisDonnees(ligne?.type === TYPES_PIECE.COMMANDE ? { commandes: [ligne?.row] } : { factures: [ligne?.row] });
+  if (!piece) return vide(RECHERCHE_SCAN.IMPOSSIBLE, "pièce introuvable après l'enregistrement");
+  if (piece.ttcCts == null) return { ...vide(RECHERCHE_SCAN.SANS_TTC, "montant TTC non renseigné"), piece };
+  const suivi = lireDebutSuivi(d.debutSuivi);
+  if (!suivi.date) return { ...vide(RECHERCHE_SCAN.IMPOSSIBLE, suivi.erreur), piece };
+  const affiches = comptesEtMouvementsAffiches(d.comptes, d.mouvements);
+  const { parId } = classerMouvements({
+    mouvements: d.mouvements || [], comptes: d.comptes || [], regles: d.regles || [], decisions: d.decisions || [],
+    debutSuivi: suivi.date, liens: d.liens || [],
+  });
+  const idx = indexerLiens(d.liens || []);
+  const candidats = proposerPourPiece(piece, debitsProposables(affiches.mouvements, parId), {
+    liensParMouvement: idx.parMouvement, liensParPiece: idx.parPiece,
+    fournisseursParId: new Map((d.fournisseurs || []).map((f) => [f.id, f])),
+    refus: indexerRefus(d.refus || []),
+  }).filter(pourFenetreScan);
+  return { etat: candidats.length ? RECHERCHE_SCAN.TROUVE : RECHERCHE_SCAN.AUCUN, raison: null, piece, candidats, debutSuivi: dateSuiviLisible(suivi.date) };
+}
+
+/**
+ * Message après « Lier » : « Lié au paiement du 03/12 — le mouvement est
+ * justifié » (ou « partiellement justifié » s'il reste un montant à justifier).
+ */
+export function messageLienScan(m, liensMouvementAvant, lignes) {
+  const reste = montantMouvementCts(m) - sommeLiens(liensMouvementAvant) - sommeLiens(lignes);
+  const jour = jourMouvement(m);
+  const j = jour ? jourLisible(jour).slice(0, 5) : "(date inconnue)";
+  return `Lié au paiement du ${j} — le mouvement est ${reste === 0 ? "justifié" : "partiellement justifié"}`;
 }

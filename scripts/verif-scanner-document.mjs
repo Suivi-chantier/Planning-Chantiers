@@ -531,6 +531,33 @@ test("26. créer un fournisseur : un seul circuit pour Rapprochement factures et
   assert.match(lire("src/Renovation/journalMaj.js"), /Scanner un document : créer un fournisseur depuis le scan/);
 });
 
+test("27. après l'enregistrement : proposition de paiement bancaire (admins), facture, frais généraux, tickets ; jamais de liaison sans clic", () => {
+  const cm = sansCommentaires(lire("src/Renovation/CaptureCommandeMobile.jsx"));
+  assert.match(cm, /import PropositionPaiementScan from "\.\/PropositionPaiementScan\.jsx";/);
+  // Facture de chantier et facture de frais généraux : écrans « Facture enregistrée ».
+  const ecranFacture = cm.slice(cm.indexOf('if (step === "facture" && estAdmin) {'), cm.indexOf("// ════════════ ÉCRAN ANALYSE EN COURS"));
+  assert.equal((ecranFacture.match(/<PropositionPaiementScan T=\{T\} acc=\{acc\} estAdmin=\{estAdmin\} piece=\{r\.id \? \{ type: "facture", id: r\.id \} : null\} \/>/g) || []).length, 2);
+  assert.equal((cm.match(/resume: \{\s*id: r\.id,/g) || []).length, 2, "id de la facture gardé dans le résumé");
+  // Ticket de chantier : administrateurs seulement, sur l'accueil.
+  assert.match(cm, /setTicketScanne\(estAdmin && form\.doc_type === "ticket" \? \{ type: "commande", id: cmd\.id \} : null\);/);
+  assert.match(cm, /\{ticketScanne && <PropositionPaiementScan T=\{T\} acc=\{acc\} estAdmin=\{estAdmin\} piece=\{ticketScanne\} \/>\}/);
+  // Ticket de frais généraux.
+  assert.match(cm, /<SaisieTicketFraisGeneraux [^>]*estAdmin=\{estAdmin\}/);
+  const saisie = sansCommentaires(lire("src/Renovation/SaisieTicketFraisGeneraux.jsx"));
+  assert.match(saisie, /setTicketId\(r\.id \|\| null\);/);
+  assert.match(saisie, /<PropositionPaiementScan T=\{T\} acc=\{acc\} estAdmin=\{estAdmin\} piece=\{ticketId \? \{ type: "facture", id: ticketId \} : null\} \/>/);
+  assert.match(saisie, /estAdmin = false/);
+  // Fenêtre : non-admin → rien ; recherche par le module partagé avec la page Banque.
+  const ui = sansCommentaires(lire("src/Renovation/PropositionPaiementScan.jsx"));
+  assert.match(ui, /if \(!estAdmin \|\| !piece\?\.id\) return null;/);
+  assert.match(ui, /paiementsPourPieceScannee\(\{ type: piece\.type, row: p\.row \}, d\)/);
+  assert.match(ui, /from "\.\/banquePropositions\.js";/);
+  assert.match(ui, /Plus tard/);
+  assert.match(ui, /Ce n'est pas ce paiement/);
+  assert.ok(!/useEffect\([^]*?ajouterLien[^]*?\}, \[cle/.test(ui), "aucune liaison au chargement");
+  assert.match(lire("src/Renovation/journalMaj.js"), /Scanner un document : lier la pièce au paiement bancaire/);
+});
+
 let ko = 0;
 for (const [nom, fn] of cas) {
   try { fn(); console.log(`ok   ${nom}`); } catch (e) { ko++; console.error(`KO   ${nom}\n     ${e.message}`); }

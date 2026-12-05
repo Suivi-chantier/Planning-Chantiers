@@ -93,3 +93,18 @@ export async function supprimerLien(id) {
   const { error } = await supabase.from("banque_liens_justificatifs").delete().eq("id", id);
   if (error) throw new Error(message(error));
 }
+
+/**
+ * Relit UNE pièce juste enregistrée (Scanner un document, proposition de
+ * paiement bancaire) avec les mêmes colonnes que chargerPieces.
+ * type : "facture" (table factures) ou "commande" (ticket de chantier).
+ * Rend { row, erreur }.
+ */
+export async function chargerPiece(type, id) {
+  const commande = type === "commande";
+  const { data, error } = await supabase.from(commande ? "commandes" : "factures")
+    .select(commande ? COLONNES_TICKETS : COLONNES_FACTURES).eq("id", id).maybeSingle();
+  if (error) return { row: null, erreur: message(error) };
+  if (!data) return { row: null, erreur: "pièce introuvable après l'enregistrement" };
+  return { row: data, erreur: null };
+}
