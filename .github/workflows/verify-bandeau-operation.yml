@@ -1,0 +1,31 @@
+name: Verify Page Opération — bandeau et nouvelle présentation
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - 'src/Renovation/bandeauOperation.mjs'
+      - 'src/Renovation/bandeauOperation.js'
+      - 'src/Renovation/phasageKpi.mjs'
+      - 'src/Renovation/PageOperations.jsx'
+      - 'src/Renovation/FacturationOperation.jsx'
+      - 'src/Renovation/QCDOperation.jsx'
+      - 'src/Renovation/MenuOngletsHorizontal.jsx'
+      - 'src/Renovation/journalMaj.js'
+      - 'scripts/verif-bandeau-operation.mjs'
+      - '.github/workflows/verify-bandeau-operation.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Bandeau de l'opération (cases, états illisible / incomplet / non calculable), facturation partagée, onglets en pastilles (données fictives)
+        run: node scripts/verif-bandeau-operation.mjs

@@ -13,7 +13,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { FONT, RADIUS } from "../constants";
 import { Icon } from "../ui";
-import { CARD_SHADOW } from "../mobileUI";
+import { CARD_SHADOW, MobileEmptyState } from "../mobileUI";
 import { todosOperation, estEnRetard, nouvelleTodo, patchCoche } from "./tableauDeBordOperation.js";
 import { chargerTodos, modifierTodos } from "./todosDonnees.js";
 import { getAssignes, ECHEANCE_TYPES, echeanceLabel, computeEcheanceDate, envoyerEmailsTerminee } from "../todoUtils";
@@ -61,7 +61,7 @@ function TitreSection({ icone, children, T }) {
 // chantier), la to-do ajoutée lui est rattachée d'office : pas de choix du logement.
 export default function ChecklistTodosChantiers({ T, acc, chantiers = [], portee = "operation", peutVoirTodos = false, profil = null }) {
   const border = T.border, text = T.text, textSub = T.textSub, textMuted = T.textMuted;
-  const carte = { background: T.surface, border: `1px solid ${border}`, borderRadius: 14, boxShadow: CARD_SHADOW, padding: "14px 16px" };
+  const carte = { background: T.surface, border: `1px solid ${border}`, borderRadius: 16, boxShadow: CARD_SHADOW, padding: "14px 16px" };
   const textes = TEXTES[portee] || TEXTES.operation;
   const ids = chantiers.map((c) => c.id).join("|");
   const nomDe = (id, repli) => chantiers.find((c) => c.id === id)?.nom || repli || id;
@@ -196,8 +196,10 @@ export default function ChecklistTodosChantiers({ T, acc, chantiers = [], portee
         </div>
       ) : (
         <>
+          {/* État vide du kit partagé (tâche 10 du projet de refonte). */}
           {ouvertes.length === 0 && faites.length === 0 && (
-            <div style={{ fontSize: FONT.sm.size, color: textMuted, marginBottom: 8 }}>{textes.vide}</div>
+            <MobileEmptyState T={T} icon={ListChecks} title={textes.vide}
+              hint={chantiers.length > 0 ? "Ajoutez la première ci-dessous : elle apparaîtra aussi dans Notes & To-do." : undefined}/>
           )}
           {ouvertes.length === 0 && faites.length > 0 && (
             <div style={{ fontSize: FONT.sm.size, color: "#22c55e", fontWeight: 600, marginBottom: 8 }}>{textes.toutesFaites}</div>

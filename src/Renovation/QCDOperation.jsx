@@ -9,6 +9,7 @@
 import React from "react";
 import { FONT, RADIUS } from "../constants";
 import { Icon } from "../ui";
+import { CARD_SHADOW } from "../mobileUI";
 import { QCD_COULEURS, qcdStatutLabel } from "./qcdAffichage.js";
 import { ShieldCheck, Wallet, Clock, Gauge } from "lucide-react";
 
@@ -26,6 +27,16 @@ function libelleOperation(axeId, resume, nbPris) {
   if (resume.statut !== "gris") return qcdStatutLabel(axeId, { statut: resume.statut });
   if (resume.incomplets.length < nbPris) return "Incomplet";
   return axeId === "qualite" ? qcdStatutLabel("qualite", { statut: "gris" }) : "Indéterminé";
+}
+
+/** Libellé du voyant GLOBAL de l'opération : le même dans ce bandeau et dans
+ *  le bandeau du haut de la page (tâche 10). Gris : « Incomplet » si une partie
+ *  des logements est connue, « Indéterminé » sinon. */
+export function libelleGlobalQCDOperation(agregat) {
+  if (!agregat || agregat.etat === "aucun") return null;
+  const g = agregat.global;
+  const nbPris = agregat.pris.length;
+  return g.statut === "gris" ? (g.incomplets.length < nbPris ? "Incomplet" : "Indéterminé") : qcdStatutLabel("global", { statut: g.statut });
 }
 
 /** Petits voyants Q · C · D d'un logement (statut effectif, forcé compris). */
@@ -118,7 +129,7 @@ export function BandeauQCDOperation({ agregat, erreur = null, onOpenChantier = n
     </div>
   );
   const cadre = (contenu) => (
-    <div style={{ border: `1px solid ${border}`, borderRadius: RADIUS.lg || 12, padding: "12px 16px", marginBottom: 16, background: T?.card || "transparent" }}>
+    <div style={{ border: `1px solid ${border}`, borderLeft: `3px solid ${QCD_COULEURS[agregat?.global?.statut]?.color || border}`, borderRadius: 16, padding: "14px 16px", marginBottom: 16, background: T?.surface || "transparent", boxShadow: CARD_SHADOW }}>
       {titre}
       {contenu}
     </div>
@@ -151,7 +162,7 @@ export function BandeauQCDOperation({ agregat, erreur = null, onOpenChantier = n
   const nbPris = agregat.pris.length;
   const g = agregat.global;
   const cg = QCD_COULEURS[g.statut] || QCD_COULEURS.gris;
-  const libGlobal = g.statut === "gris" ? (g.incomplets.length < nbPris ? "Incomplet" : "Indéterminé") : qcdStatutLabel("global", { statut: g.statut });
+  const libGlobal = libelleGlobalQCDOperation(agregat);
 
   return cadre(
     <>
