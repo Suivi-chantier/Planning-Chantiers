@@ -14,6 +14,10 @@
 //     proposée, doublons ;
 //   - enregistrement enregistrerTicketFg → `factures` (nature frais_generaux,
 //     type ticket) : jamais dans l'encours fournisseurs ni un coût chantier.
+//
+// Commerçant non reconnu : gardé tel quel, aucun fournisseur créé. « Créer ce
+// fournisseur » (CreationFournisseurScan, même création que Rapprochement
+// factures) n'est qu'une option explicite, jamais automatique.
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   NATURE_FRAIS_GENERAUX, ticketVide, valeursDepuisLectureFg, champsIllisibles, libelleChamp,
@@ -25,6 +29,7 @@ import { lireFacturesFraisGeneraux } from "./facturesFraisGenerauxDonnees";
 import { CATEGORIES_FG, libelleCategorieFg } from "./facturesFraisGeneraux.js";
 import { FONT, RADIUS, SPACING, SEMANTIC, reconnaitreFournisseur } from "../constants";
 import { Icon } from "../ui";
+import CreationFournisseurScan from "./CreationFournisseurScan.jsx";
 import { Loader2, Check, AlertTriangle, ChevronDown, ChevronLeft, CheckCircle2 } from "lucide-react";
 
 function styles(T, acc) {
@@ -52,9 +57,10 @@ const Spin = () => <style>{`@keyframes spinkf{to{transform:rotate(360deg)}}.spin
 
 /**
  * @param {{ T, acc, profil, photos: Array<{ file: File }>, fournisseurs: Array,
+ *   colonnesFournisseur?: string, onFournisseurCree?: (f) => void,
  *   onRetour: () => void, onTermine: () => void }} props
  */
-export default function SaisieTicketFraisGeneraux({ T, acc, profil, photos = [], fournisseurs = [], onRetour, onTermine }) {
+export default function SaisieTicketFraisGeneraux({ T, acc, profil, photos = [], fournisseurs = [], colonnesFournisseur, onFournisseurCree, onRetour, onTermine }) {
   const s = styles(T, acc);
   const [etape, setEtape] = useState("lecture"); // lecture | revue | faite
   const [valeurs, setValeurs] = useState(ticketVide(NATURE_FRAIS_GENERAUX));
@@ -62,6 +68,7 @@ export default function SaisieTicketFraisGeneraux({ T, acc, profil, photos = [],
   const [extraction, setExtraction] = useState(null);
   const [tvaLue, setTvaLue] = useState("");
   const [sansFournisseur, setSansFournisseur] = useState(false); // « ce n'est pas ce fournisseur »
+  const [fournisseurChoisi, setFournisseurChoisi] = useState(null); // créé (ou existant choisi) par « Créer ce fournisseur »
   const [categorieChoisie, setCategorieChoisie] = useState(false);
   const [lectureErr, setLectureErr] = useState("");
   const [fichiers, setFichiers] = useState(null); // chemins archivés (null = pas encore / échec)
@@ -113,11 +120,15 @@ export default function SaisieTicketFraisGeneraux({ T, acc, profil, photos = [],
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Fournisseur reconnu (TVA puis nom, comme une facture). Jamais créé.
+  // Fournisseur reconnu (TVA puis nom, comme une facture). Jamais créé
+  // automatiquement : seulement par le bouton explicite « Créer ce fournisseur ».
   const fournisseurReconnu = useMemo(() => {
-    if (sansFournisseur || !valeurs.commercant.trim()) return null;
+    if (sansFournisseur) return null;
+    if (fournisseurChoisi) return fournisseurChoisi;
+    if (!valeurs.commercant.trim()) return null;
     return reconnaitreFournisseur({ tva: tvaLue, nom: valeurs.commercant }, fournisseurs).fournisseur;
-  }, [sansFournisseur, valeurs.commercant, tvaLue, fournisseurs]);
+  }, [sansFournisseur, fournisseurChoisi, valeurs.commercant, tvaLue, fournisseurs]);
+  const fournisseurCree = (f) => { onFournisseurCree?.(f); setFournisseurChoisi(f); setSansFournisseur(false); };
 
   const proposition = categorieProposeeTicket({ fournisseurId: fournisseurReconnu?.id || "", commercant: valeurs.commercant, factures: facturesFg });
   useEffect(() => {
@@ -218,8 +229,11 @@ export default function SaisieTicketFraisGeneraux({ T, acc, profil, photos = [],
         {champ("commercant", "Commerçant")}
         <div style={{ fontSize: FONT.sm.size, color: T.textSub, margin: "6px 0 10px" }}>
           {fournisseurReconnu
-            ? <>Rattaché au fournisseur <strong style={{ color: T.text }}>{fournisseurReconnu.nom}</strong>. <button onClick={() => setSansFournisseur(true)} style={{ background: "none", border: "none", color: acc.accent, cursor: "pointer", padding: 0, fontFamily: "inherit", fontSize: "inherit" }}>Ce n'est pas lui</button></>
-            : <>Commerçant ponctuel : son nom est gardé tel quel, aucun fournisseur n'est créé.{sansFournisseur && <> <button onClick={() => setSansFournisseur(false)} style={{ background: "none", border: "none", color: acc.accent, cursor: "pointer", padding: 0, fontFamily: "inherit", fontSize: "inherit" }}>Rechercher à nouveau</button></>}</>}
+            ? <>Rattaché au fournisseur <strong style={{ color: T.text }}>{fournisseurReconnu.nom}</strong>. <button onClick={() => { setSansFournisseur(true); setFournisseurChoisi(null); }} style={{ background: "none", border: "none", color: acc.accent, cursor: "pointer", padding: 0, fontFamily: "inherit", fontSize: "inherit" }}>Ce n'est pas lui</button></>
+            : <>Commerçant ponctuel : son nom est gardé tel quel, aucun fournisseur n'est créé.{sansFournisseur && <> <button onClick={() => setSansFournisseur(false)} style={{ background: "none", border: "none", color: acc.accent, cursor: "pointer", padding: 0, fontFamily: "inherit", fontSize: "inherit" }}>Rechercher à nouveau</button></>}
+              {" "}S'il revient souvent, tu peux le créer comme fournisseur (facultatif) :
+              <div><CreationFournisseurScan T={T} acc={acc} lecture={{ nom: valeurs.commercant, tva: tvaLue }} fournisseurs={fournisseurs}
+                colonnes={colonnesFournisseur} onChoisi={fournisseurCree} /></div></>}
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 10 }}>
           {champ("date", "Date", { type: "date" })}

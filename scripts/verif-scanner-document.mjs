@@ -460,6 +460,77 @@ test("23. fiche d'une facture : document ouvert par le module partagé avec la p
   assert.match(liee, /await ouvrirDocumentPiece\(doc, 0\)/);
 });
 
+// ─── Créer un fournisseur depuis le scan (05/12/2026) ────────────────────────
+// Exemples issus des tests, données fictives.
+const CF = await import("../src/Renovation/creationFournisseur.mjs");
+const TVA_PRO = (await import("../src/Renovation/factureScannee.mjs")).TVA_PROFERO;
+const REF = [
+  { id: "f1", nom: "NEGOCE FICTIF", tva_intracom: "FR11 123 456 789", regles_numero: {} },
+  { id: "f2", nom: "Bailleur Imaginaire", tva_intracom: null, regles_numero: { alias: ["SCI DU TEST"] } },
+  { id: "f3", nom: "Rexel", tva_intracom: null, regles_numero: {} },
+];
+
+test("24. créer un fournisseur : pré-remplissage depuis la lecture, illisible = vide, jamais la TVA de Profero", () => {
+  assert.deepEqual(CF.brouillonFournisseurDepuisLecture({ nom: "  Assureur Fictif ", tva: "fr 99 888.777.666" }), { nom: "Assureur Fictif", tva: "FR99888777666", illisibles: [] });
+  assert.deepEqual(CF.brouillonFournisseurDepuisLecture({ nom: "", tva: "" }), { nom: "", tva: "", illisibles: ["nom", "tva"] });
+  // N° de TVA de Profero lu par erreur : écarté, signalé illisible.
+  assert.deepEqual(CF.brouillonFournisseurDepuisLecture({ nom: "Opérateur Fictif", tva: TVA_PRO }), { nom: "Opérateur Fictif", tva: "", illisibles: ["tva"] });
+  assert.deepEqual(CF.ligneFournisseurACreer({ nom: " Opérateur Fictif ", tva: TVA_PRO }), { nom: "Opérateur Fictif", tva_intracom: null });
+  assert.deepEqual(CF.ligneFournisseurACreer({ nom: "Opérateur Fictif", tva: "fr22 333" }), { nom: "Opérateur Fictif", tva_intracom: "FR22333" });
+  assert.equal(CF.controlerNouveauFournisseur({ nom: "Opérateur Fictif", tva: TVA_PRO }, REF).erreur, CF.MESSAGE_TVA_PROFERO);
+  assert.equal(CF.controlerNouveauFournisseur({ nom: "  ", tva: "" }, REF).erreur, CF.MESSAGE_NOM_OBLIGATOIRE);
+  assert.equal(CF.controlerNouveauFournisseur({ nom: "Opérateur Fictif", tva: "FR22333" }, REF).ok, true);
+});
+
+test("25. créer un fournisseur : anti-doublon par n° de TVA puis nom normalisé ; jamais deux fournisseurs au même n° de TVA", () => {
+  // Même n° de TVA (écrit autrement), nom différent → existant, bloquant même après « ce n'est pas lui ».
+  const parTva = CF.controlerNouveauFournisseur({ nom: "Autre Nom Fictif", tva: "FR11123456789" }, REF, { confirmeProche: true });
+  assert.equal(parTva.ok, false);
+  assert.equal(parTva.existant.fournisseur.id, "f1");
+  assert.equal(parTva.existant.par, "tva");
+  assert.match(parTva.erreur, /existe déjà \(même n° de TVA\) : NEGOCE FICTIF/);
+  // Même nom normalisé (casse, accents, ponctuation) ou autre nom (alias) → existant, bloquant.
+  assert.equal(CF.chercherFournisseurExistant({ nom: "négoce-fictif" }, REF).fournisseur.id, "f1");
+  assert.equal(CF.chercherFournisseurExistant({ nom: "S.C.I. du test" }, REF).par, "nom");
+  assert.equal(CF.controlerNouveauFournisseur({ nom: "negoce fictif" }, REF, { confirmeProche: true }).ok, false);
+  // Nom seulement proche → proposé ; création possible après « Non, ce n'est pas lui ».
+  const proche = CF.controlerNouveauFournisseur({ nom: "Rexel Angers" }, REF);
+  assert.equal(proche.ok, false);
+  assert.equal(proche.existant.par, "proche");
+  assert.equal(CF.controlerNouveauFournisseur({ nom: "Rexel Angers" }, REF, { confirmeProche: true }).ok, true);
+  // Rien de semblable → création possible.
+  assert.deepEqual(CF.chercherFournisseurExistant({ nom: "Assureur Fictif", tva: "FR99888777666" }, REF), { fournisseur: null, par: null });
+});
+
+test("26. créer un fournisseur : un seul circuit pour Rapprochement factures et Scanner un document (admins)", () => {
+  const donnees = sansCommentaires(lire("src/Renovation/creationFournisseurDonnees.js"));
+  assert.match(donnees, /from\("fournisseurs"\)\.insert\(ligneFournisseurACreer\(brouillon\)\)/);
+  assert.match(donnees, /controlerNouveauFournisseur\(brouillon, liste \|\| \[\], \{ confirmeProche \}\)/, "anti-doublon sur la liste à jour de la base");
+  const pur = lire("src/Renovation/creationFournisseur.mjs");
+  assert.ok(!/supabase|Date\.now|new Date/.test(sansCommentaires(pur)), "module pur");
+  assert.match(lire("src/Renovation/creationFournisseur.js"), /export \* from "\.\/creationFournisseur\.mjs"/);
+  const rf = sansCommentaires(lire("src/Renovation/RapprochementFactures.jsx"));
+  assert.match(rf, /await creerFournisseur\(\{ nom, tva: fournLecture\.tva \}/);
+  assert.ok(!/from\("fournisseurs"\)\s*\.insert/.test(rf), "Rapprochement factures ne crée plus de fournisseur en direct");
+  const ecran = sansCommentaires(lire("src/Renovation/CreationFournisseurScan.jsx"));
+  assert.match(ecran, /await creerFournisseur\(brouillon, \{ colonnes, confirmeProche \}\)/);
+  assert.match(ecran, /Illisible sur le document/);
+  assert.match(ecran, /Utiliser \{existant\.fournisseur\.nom\}/);
+  assert.ok(!/from\("/.test(ecran), "aucun accès direct à la base dans le formulaire");
+  const cm = sansCommentaires(lire("src/Renovation/CaptureCommandeMobile.jsx"));
+  // Facture de chantier et facture de frais généraux : écrans réservés aux admins.
+  const ecranFacture = cm.slice(cm.indexOf('if (step === "facture" && estAdmin) {'), cm.indexOf("// ════════════ ÉCRAN ANALYSE EN COURS"));
+  assert.equal((ecranFacture.match(/<CreationFournisseurScan /g) || []).length, 2);
+  assert.ok(!/crée-le depuis Rapprochement factures sur ordinateur/.test(cm));
+  // Ticket de frais généraux : commerçant ponctuel gardé tel quel, création seulement sur bouton explicite.
+  const saisie = sansCommentaires(lire("src/Renovation/SaisieTicketFraisGeneraux.jsx"));
+  assert.match(saisie, /Commerçant ponctuel : son nom est gardé tel quel, aucun fournisseur n'est créé\./);
+  assert.match(saisie, /<CreationFournisseurScan /);
+  assert.ok(!/creerFournisseur\(/.test(saisie), "jamais de création automatique dans l'écran ticket");
+  // Aucun droit modifié : access.js inchangé pour capture-cmd (test 2), aucune migration.
+  assert.match(lire("src/Renovation/journalMaj.js"), /Scanner un document : créer un fournisseur depuis le scan/);
+});
+
 let ko = 0;
 for (const [nom, fn] of cas) {
   try { fn(); console.log(`ok   ${nom}`); } catch (e) { ko++; console.error(`KO   ${nom}\n     ${e.message}`); }

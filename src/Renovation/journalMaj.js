@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-05",
     type: "amelioration",
+    titre: "Scanner un document : créer un fournisseur depuis le scan",
+    pages: [{ id: "capture-cmd", label: "Scanner un document" }, { id: "rapprochement", label: "Rapprochement factures" }],
+    quoi: "Quand le fournisseur d'une facture scannée n'est pas reconnu, plus besoin de passer par Rapprochement factures sur ordinateur : un bouton « Créer ce fournisseur » permet de le créer directement dans Scanner un document, pour une facture de chantier comme pour une facture de frais généraux. Réservé aux administrateurs, comme ces écrans.",
+    comment: "Le bouton ouvre un petit formulaire pré-rempli avec le nom et le n° de TVA lus sur le document ; ce qui n'a pas pu être lu reste vide et marqué « illisible ». On vérifie, puis « Créer et choisir ce fournisseur » : il est créé exactement comme depuis Rapprochement factures et aussitôt choisi, la facture peut être enregistrée sans quitter la page. Si un fournisseur au même n° de TVA ou au même nom existe déjà, l'application le propose (« Utiliser … ») au lieu d'en créer un second ; un nom seulement proche est proposé, avec « Non, ce n'est pas lui ». Le n° de TVA de Profero n'est jamais repris. Pour un ticket de frais généraux, le commerçant ponctuel reste gardé tel quel : la création n'est qu'une option.",
+  },
+  {
+    date: "2026-12-05",
+    type: "amelioration",
     titre: "Banque : voir le document d'une pièce liée",
     pages: [{ id: "banque", label: "Banque" }],
     quoi: "Dans le panneau « Lier une facture / un ticket » d'un débit, chaque pièce liée a maintenant un bouton « Voir le document » qui ouvre son PDF ou sa photo, exactement comme la fiche d'une facture dans Scanner un document. Les pièces proposées dans « Chercher une facture ou un ticket » ont aussi une petite icône en forme d'œil pour vérifier le document avant de lier.",
