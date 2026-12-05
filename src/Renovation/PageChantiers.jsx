@@ -86,6 +86,8 @@ import {
 } from "./diagrammeFinancier";
 import { loadReferenceFinanciere, prendreReference } from "./referenceFinanciere";
 import { exporterDiagrammePDF } from "./diagrammeFinancierPdf";
+import { serieProductionGeneree, ajouterProductionAuGraphe } from "./productionGeneree";
+import NoteProductionGeneree from "./NoteProductionGeneree.jsx";
 // Dossier de préparation (support PAPIER pour l'équipe) : gabarit Profero
 // commun, alimenté par la MÊME RPC que l'espace ouvrier. Aucune donnée
 // financière n'y entre — c'est un document de terrain, pas de pilotage.
@@ -1130,18 +1132,24 @@ function BlocReferenceFinanciere({ T, chantierId, chantierNom, phasage, finance,
   // commande AVEC leur date métier (jointure commandes.date_doc — la seule
   // date fiable, cf. audit) + États financiers. Chargées par chantier,
   // indépendantes des données de la page (qui n'ont pas la jointure date).
-  const [donnees, setDonnees] = useState({ charge: false, pointages: [], commandeLignes: [], etatsFinanciers: null, erreur: null });
+  // + relevés journaliers (production_cumulee, déjà écrite par le serveur)
+  // pour la courbe « Production générée » : lecture impossible = courbe
+  // absente et message, jamais 0.
+  const [donnees, setDonnees] = useState({ charge: false, pointages: [], commandeLignes: [], etatsFinanciers: null, releves: null, erreurReleves: null, erreur: null });
   useEffect(() => {
     let actif = true;
-    setDonnees({ charge: false, pointages: [], commandeLignes: [], etatsFinanciers: null, erreur: null });
+    setDonnees({ charge: false, pointages: [], commandeLignes: [], etatsFinanciers: null, releves: null, erreurReleves: null, erreur: null });
     if (!chantierId) return;
     (async () => {
-      const [pts, cl, cfg] = await Promise.all([
+      const [pts, cl, cfg, rel] = await Promise.all([
         supabase.from("pointages").select("*").eq("chantier_id", chantierId),
         supabase.from("commande_lignes")
           .select("id, libelle, reference, quantite, prix_unitaire, prix_total, materiau_id, ouvrage_id, chantier_id, created_at, commande:commandes(date_doc, created_at, doc_type)")
           .eq("chantier_id", chantierId),
         supabase.from("planning_config").select("value").eq("key", "etats_financiers").maybeSingle(),
+        lireToutParTranches((a, b) => supabase.from("chantier_releves_journaliers")
+          .select("chantier_id, date_releve, production_cumulee, avancement, warnings")
+          .eq("chantier_id", chantierId).order("date_releve").order("id").range(a, b)),
       ]);
       if (!actif) return;
       setDonnees({
@@ -1149,6 +1157,8 @@ function BlocReferenceFinanciere({ T, chantierId, chantierNom, phasage, finance,
         pointages: pts.error ? [] : (pts.data || []),
         commandeLignes: cl.error ? [] : (cl.data || []),
         etatsFinanciers: cfg.error ? null : (cfg.data?.value || null),
+        releves: rel.error ? null : (rel.data || []),
+        erreurReleves: rel.error ? (rel.error.message || String(rel.error)) : null,
         erreur: pts.error?.message || cl.error?.message || cfg.error?.message || null,
       });
     })();
@@ -1162,9 +1172,14 @@ function BlocReferenceFinanciere({ T, chantierId, chantierNom, phasage, finance,
         etatsFinanciers: donnees.etatsFinanciers, chantierNom,
       })
     : null, [finance, donnees, chantierNom]);
+  // Production générée : dernier relevé journalier de chaque mois (aucun calcul).
+  const production = useMemo(
+    () => (donnees.charge && donnees.releves) ? serieProductionGeneree(donnees.releves) : null,
+    [donnees]);
   const dataGraphe = useMemo(
-    () => fusionnerSeriesPourGraphe({ reelles, reference: refs.courante?.series || null }),
-    [reelles, refs.courante]);
+    () => ajouterProductionAuGraphe(
+      fusionnerSeriesPourGraphe({ reelles, reference: refs.courante?.series || null }), production),
+    [reelles, refs.courante, production]);
   const ecarts = useMemo(() => ecartsReels(reelles), [reelles]);
 
   const fmtE = (n) => n == null ? "—" : `${Math.round(n).toLocaleString("fr-FR")} €`;
@@ -1320,6 +1335,7 @@ function BlocReferenceFinanciere({ T, chantierId, chantierNom, phasage, finance,
           <div style={{ fontSize: 11.5, color: T.textMuted, textAlign: "center", marginTop: 2 }}>
             Trait plein = réel · pointillés = référence figée{courante ? ` (« ${courante.libelle} »)` : " (aucune prise)"} · courbes cumulées, € HT, par fin de mois · clic sur la légende = masquer/afficher
           </div>
+          <NoteProductionGeneree T={T} production={production} erreur={donnees.erreurReleves}/>
         </div>
       ) : donnees.charge ? (
         <div style={{ marginTop: 10, fontSize: 12.5, color: T.textMuted }}>
