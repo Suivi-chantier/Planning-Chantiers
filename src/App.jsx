@@ -1024,6 +1024,7 @@ function MainApp({ user, profil, onLogout, onRetourPortail }) {
       <style>{css}</style>
       <div className="app-sidebar"><Sidebar
         page={page} setPage={setPage} T={T} role={role} rolePages={rolePages} branch="renovation" onOuvrirDansNouvelOnglet={ouvrirOnglet}
+        onNouvelOnglet={onglets.length<2?()=>ouvrirOnglet("dashboard"):null}
         profil={profil} theme={theme} setTheme={setTheme}
         onLogout={onLogout} onOuvrirProfil={role!=="ouvrier"?()=>setProfilOuvert(true):null}
         cloche={role!=="ouvrier"?<BoutonCloche boite={boite} variante="barre" T={T} onOuvrir={()=>setBoiteOuverte(true)}/>:null}
@@ -1076,7 +1077,8 @@ function MainApp({ user, profil, onLogout, onRetourPortail }) {
             </button>
           </div>
         </div>
-        <BarreOnglets onglets={onglets} actifId={ongletActif} onSelect={setOngletActif} onFermer={fermerOnglet} onNouveau={()=>ouvrirOnglet("dashboard")} labels={LABELS_PAGES} T={T} acc={getBranchAccent("renovation")}/>
+        {/* Barre d'onglets masquée tant qu'il n'y a qu'un onglet : le « + » du pied de menu la fait apparaître. */}
+        {onglets.length>1 && <BarreOnglets onglets={onglets} actifId={ongletActif} onSelect={setOngletActif} onFermer={fermerOnglet} onNouveau={()=>ouvrirOnglet("dashboard")} labels={LABELS_PAGES} T={T} acc={getBranchAccent("renovation")}/>}
         <div className="page-content-area" style={{flex:1,display:"flex",minHeight:0,overflow:"hidden"}}>
           <Suspense fallback={<PageLoader T={T}/>}>
           {onglets.map(o=>{
