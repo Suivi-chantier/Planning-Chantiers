@@ -123,8 +123,8 @@ sur de vraies opérations (dont Fourmond) : l'écart attendu est nul.
 | 7 | Fiche chantier : même menu horizontal + onglet Tableau de bord dans l'ordre Cycle de vie → QCD → Photo et avancement → Localisation et notes | en ligne | Auto | Contrôles verts ; aucune section perdue (inventaire avant / après) | n° 422 (fusionnée) |
 | 8 | Fiche chantier : onglets Facturation, Financier, Photo | en ligne | Auto + tableau avant / après | Montants identiques avant / après sur de vrais chantiers | n° 423 (fusionnée) |
 | 9 | Page Phasage : cartes de chiffres réduites et regroupées | en ligne | Auto + tableau avant / après | Montants identiques ; chaque carte retirée reste accessible au détail | n° 415 (fusionnée) |
-| 10 | Design — page d'une opération : bandeau en haut (comme Banque et Validation fin de journée), onglets en pastilles, contenu en cartes, version téléphone | en cours | Auto | Contrôles verts ; aucun chiffre recalculé (le bandeau reprend les valeurs existantes) | |
-| 11 | Design — fiche chantier : même présentation | à faire | Auto | Contrôles verts ; aucun chiffre recalculé | |
+| 10 | Design — page d'une opération : bandeau en haut (comme Banque et Validation fin de journée), onglets en pastilles, contenu en cartes, version téléphone | en ligne | Auto | Contrôles verts ; aucun chiffre recalculé (le bandeau reprend les valeurs existantes) | n° 426 (fusionnée) |
+| 11 | Design — fiche chantier : même présentation | en cours | Auto | Contrôles verts ; aucun chiffre recalculé | |
 | 12 | Design — liste des opérations : bandeau et opérations en cartes | à faire | Auto | Contrôles verts | |
 | 13 | Design — page Phasage : bandeau en haut, le reste inchangé | à faire | Auto | Contrôles verts ; aucun chiffre recalculé | |
 
@@ -176,6 +176,7 @@ l'affichage sur téléphone de ce qu'elle touche.
 - **05/12/2026** — Tâche 8 en ligne (n° 423 ; 42 contrôles verts après 1 correction : un contrôle de la tâche 5 vérifiait l'ancienne galerie et a été adapté ; déploiement « success »). Écart déjà présent avant le projet, signalé à François : sur la fiche chantier, la « Marge prévisionnelle » n'est pas calculée comme celle du Phasage. La fiche reprend le prix vendu du phasage moins les heures prévues × taux et les matériaux des ouvrages ; le Phasage utilise `margePrevChantier`. Elle a été laissée telle quelle pour ne changer aucun chiffre. Question posée à François : faut-il aligner les deux ?
 - **05/12/2026** — Projet terminé : les 9 tâches sont en ligne.
 - **05/12/2026** — Demande de François, après la tâche 8 : « Il faut revoir l'interface et le design également, comme on a pu le faire sur les autres pages juste avant ». Proposition : reprendre la présentation des pages déjà refaites (bandeau MobileHero, onglets en pastilles, sections en cartes et repliables, version téléphone en cartes), en 4 tâches de plus (10 à 13), menées l'une après l'autre. Réponse de François : « ok vas-y ». Le projet est prolongé, et la synthèse finale sera refaite à la fin de la tâche 13.
+- **05/12/2026** — Tâche 10 en ligne (n° 426 ; 43 contrôles verts du premier coup ; déploiement « success »). La facturation de l'opération est maintenant chargée dès l'ouverture de la page, pour alimenter la case « Facturé » du bandeau : même lecture et même total qu'avant, partagés entre le bandeau et l'onglet. Les 4 cartes de l'onglet Financier sont gardées, car Budget restant et Heures ne figurent pas dans le bandeau. Le menu en pastilles est partagé : la fiche chantier l'a reçu en même temps.
 
 ## Comptes rendus
 
@@ -289,6 +290,14 @@ Par logement au dernier relevé : 001 = 33 907 € / 40 421 € vendus ; 101 = 2
 - Onglet **Photo** : la galerie de l'opération, limitée au chantier. Tous les comptes rendus sont lus et triés sur la vraie date. FOURMOND 001 (base) : 132 comptes rendus et 663 photos ; l'ancienne galerie en montrait 120 et 621, et il manquait ceux du 01/10 au 02/11 à cause d'un tri alphabétique des dates. « Activité équipe récente » montre maintenant vraiment les derniers comptes rendus (du 03/12 au 25/11, au lieu de 30/11, 30/09, 29/10).
 - Onglet **Facturation** : « Facturation illisible » avec un bouton « Réessayer » si la lecture échoue, au lieu d'un faux « aucune facture ».
 - Aucun montant changé (vérifié par `verif-fiche-chantier-onglets-t8`). Entrée : « Fiche chantier : onglets Financier, Photo et Facturation retravaillés ».
+
+### Tâche 10 — en ligne (n° 426)
+
+- Bandeau sombre en haut de la page d'une opération, comme sur la Banque et la Validation : retour, nom (avec changement d'opération), adresse, logements, statut, Fiche sécurité, Exporter, client et chargé d'affaires.
+- Six cases cliquables, qui ouvrent chacune leur onglet : Vendu HT, Avancement, Production générée (dernier mois lisible), Marge prévue → probable, Facturé / reste à facturer, voyant QCD. Elles affichent « … » pendant le chargement, et « incomplet », « illisible » ou « non calculable » si la donnée manque, jamais 0.
+- Onglets en pastilles (partagés avec la fiche chantier) ; contenus en cartes ; sur téléphone, tableaux des logements et de la facturation affichés en cartes.
+- Aucun chiffre recalculé : le bandeau range des valeurs déjà calculées (`verif-bandeau-operation`) ; `verif-operation-financier` passe sans modification.
+- Entrée : « Page Opération : nouvelle présentation ».
 
 ## Synthèse du projet
 
