@@ -19,14 +19,16 @@ import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { supabase } from "../supabase";
 import { RADIUS } from "../constants";
 import { Icon } from "../ui";
+import { MobileHero, MobileTabs, MobileSection, CARD_SHADOW } from "../mobileUI";
+import { tuilesHeuresSalaries } from "./accueilHeuresSalaries";
 import { fetchPointages, sumHeures } from "../pointages";
 import { fmtHeures } from "../rythmeSemaine";
 // Heures attendues = rythme de l'entreprise moins les absences saisies dans
 // Réglages → Ressources : même calcul que la cible du compte rendu ouvrier.
 import { chargerAbsencesOuvriers, cibleOuvrierPourDate, attenduOuvrierPourDates } from "./absencesOuvriers";
 import {
-  Clock, Calendar, ChevronLeft, ChevronRight, Camera, AlertTriangle,
-  CheckCircle2, Users, ArrowRight, X, Eye, EyeOff, Info, Lock,
+  Clock, Calendar, CalendarDays, ChevronLeft, ChevronRight, Camera, AlertTriangle,
+  CheckCircle2, ArrowRight, X, Eye, EyeOff, Info, Lock,
 } from "lucide-react";
 
 // ─── Helpers date ──────────────────────────────────────────────────────────
@@ -351,49 +353,64 @@ export default function HeuresSalaries({
   const okBorder  = "rgba(80,200,120,0.35)";
   const okText    = "#3f9c5f";
 
+  // Cases du bandeau (valeurs déjà calculées ci-dessus, rangées par le module pur).
+  const tuiles = tuilesHeuresSalaries({ vue, chargement: loading, totalHeures: totalMois, effectif: effectifActif, crNonValides });
+  const heroNavBtn = {
+    width: 34, height: 34, display: "flex", alignItems: "center", justifyContent: "center",
+    background: "rgba(255,255,255,0.1)", border: "1px solid rgba(255,255,255,0.18)", borderRadius: 10,
+    color: "#fff", cursor: "pointer", fontFamily: "inherit",
+  };
+
   // ── Rendu ───────────────────────────────────────────────────────────────
   return (
     <div style={{ flex: 1, overflow: "auto", padding: "20px 24px", background: T.bg, minHeight: 0 }}>
-      {/* En-tête + sélecteurs */}
-      <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 14, marginBottom: 18 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <Icon as={Clock} size={22} color={T.accent} />
-          <div>
-            <div style={{ fontSize: 19, fontWeight: 800, color: T.text, letterSpacing: -0.2 }}>Heures des salariés</div>
-            <div style={{ fontSize: 12, color: T.textMuted }}>Registre validé · préparation de la paie</div>
+      {/* Bandeau : titre, navigation de période, chiffres de la période */}
+      <MobileHero
+        eyebrow={<span style={{ textTransform: "none" }}>Registre validé · préparation de la paie</span>}
+        title="Heures des salariés"
+        accent={T.accent}
+        right={
+          <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
+            <button onClick={() => pasPeriode(-1)} title="Période précédente" style={heroNavBtn}><Icon as={ChevronLeft} size={16} /></button>
+            <button onClick={aujourdhui} style={{ ...heroNavBtn, width: "auto", padding: "0 12px", fontSize: 12, fontWeight: 700 }}>Aujourd'hui</button>
+            <button onClick={() => pasPeriode(1)} title="Période suivante" style={heroNavBtn}><Icon as={ChevronRight} size={16} /></button>
           </div>
+        }
+      >
+        <div style={{ marginTop: 12, display: "flex", alignItems: "center", gap: 8, fontSize: 15, fontWeight: 700, color: "#fff" }}>
+          <Icon as={Calendar} size={15} color="rgba(255,255,255,0.6)" />{labelPeriode.charAt(0).toUpperCase() + labelPeriode.slice(1)}
         </div>
-
-        {/* Switch de granularité */}
-        <div style={{ display: "flex", gap: 2, background: T.surface, border: `1px solid ${T.border}`, borderRadius: RADIUS.md, padding: 3, marginLeft: "auto" }}>
-          {["jour", "semaine", "mois"].map(v => (
-            <button key={v} onClick={() => setVue(v)} style={{
-              padding: "7px 16px", border: "none", borderRadius: RADIUS.sm || 6, cursor: "pointer",
-              fontFamily: "inherit", fontSize: 13, fontWeight: vue === v ? 700 : 500,
-              background: vue === v ? T.accent : "transparent",
-              color: vue === v ? (T.labelText || "#111") : T.textSub, textTransform: "capitalize", transition: "all .12s",
-            }}>{v}</button>
+        <div style={{ marginTop: 12, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 10 }}>
+          {tuiles.map(t => (
+            <div key={t.cle} style={{
+              background: t.ton === "attention" ? "rgba(245,166,35,0.16)" : "rgba(255,255,255,0.07)",
+              border: `1px solid ${t.ton === "attention" ? "rgba(245,166,35,0.45)" : "rgba(255,255,255,0.12)"}`,
+              borderRadius: 13, padding: "10px 12px",
+            }}>
+              <div style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: 0.5, textTransform: "uppercase", color: "rgba(255,255,255,0.6)" }}>{t.libelle}</div>
+              <div style={{ fontSize: 20, fontWeight: 800, color: t.ton === "attention" ? "#f5b54a" : t.ton === "ok" ? "#7ee2a0" : "#fff", marginTop: 3, lineHeight: 1.1 }}>{t.valeur}</div>
+              <div style={{ fontSize: 11.5, color: "rgba(255,255,255,0.6)", marginTop: 3 }}>{t.sous}</div>
+            </div>
           ))}
         </div>
+      </MobileHero>
 
-        {/* Navigation de période */}
-        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-          <button onClick={() => pasPeriode(-1)} title="Période précédente" style={navBtn(T)}><Icon as={ChevronLeft} size={16} /></button>
-          <button onClick={aujourdhui} style={{ ...navBtn(T), width: "auto", padding: "0 12px", fontSize: 12, fontWeight: 600, color: T.textSub }}>Aujourd'hui</button>
-          <button onClick={() => pasPeriode(1)} title="Période suivante" style={navBtn(T)}><Icon as={ChevronRight} size={16} /></button>
-        </div>
-      </div>
-
-      {/* Libellé période + toggle détail */}
-      <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 15, fontWeight: 700, color: T.text }}>
-          <Icon as={Calendar} size={15} color={T.textMuted} />{labelPeriode}
-        </div>
+      {/* Granularité (jour / semaine / mois) + vue détaillée */}
+      <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 10, margin: "16px 0 14px" }}>
+        <MobileTabs
+          T={T} accent={T.accent} onAccent={T.labelText || "#111"}
+          value={vue} onChange={setVue}
+          tabs={[
+            { id: "jour", label: "Jour", icon: Clock },
+            { id: "semaine", label: "Semaine", icon: CalendarDays },
+            { id: "mois", label: "Mois", icon: Calendar },
+          ]}
+        />
         <button onClick={() => setDetail(d => !d)} style={{
-          marginLeft: "auto", display: "flex", alignItems: "center", gap: 6, padding: "6px 12px",
+          marginLeft: "auto", display: "flex", alignItems: "center", gap: 6, padding: "8px 13px",
           background: detail ? T.accent : T.surface, color: detail ? (T.labelText || "#111") : T.textSub,
-          border: `1px solid ${detail ? T.accent : T.border}`, borderRadius: RADIUS.md, cursor: "pointer",
-          fontFamily: "inherit", fontSize: 12.5, fontWeight: 600,
+          border: `1px solid ${detail ? T.accent : T.border}`, borderRadius: 12, cursor: "pointer",
+          fontFamily: "inherit", fontSize: 12.5, fontWeight: 700,
         }}>
           <Icon as={detail ? EyeOff : Eye} size={14} />{detail ? "Vue simple" : "Vue détaillée"}
         </button>
@@ -403,7 +420,6 @@ export default function HeuresSalaries({
       {vue === "mois" && !loading && (
         <EnteteMensuel
           T={T} crNonValides={crNonValides} moisPropre={moisPropre}
-          totalMois={totalMois} effectif={effectifActif}
           onGoToValidation={onGoToValidation} onExport={exporterCSV}
           warnBg={warnBg} warnBorder={warnBorder} warnText={warnText}
           okBg={okBg} okBorder={okBorder} okText={okText}
@@ -423,18 +439,16 @@ export default function HeuresSalaries({
         />
       )}
 
-      {/* Encart Partie 3 (non implémentée) */}
-      <div style={{
-        marginTop: 20, padding: "12px 16px", background: T.surface, border: `1px dashed ${T.border}`,
-        borderRadius: RADIUS.md, display: "flex", gap: 10, alignItems: "flex-start", color: T.textMuted, fontSize: 12.5, lineHeight: 1.5,
-      }}>
-        <Icon as={Info} size={15} style={{ marginTop: 1, flexShrink: 0 }} />
-        <div>
-          Les heures attendues retirent les absences saisies dans Réglages → Ressources (même calcul que le
-          compte rendu de l'ouvrier). <strong style={{ color: T.textSub }}>Clôture & export paie</strong> — à venir :
-          ces briques écrivent en base et dépendent de décisions à prendre avec le comptable (format d'export,
-          règle des heures sup). L'export ci-dessus est un récapitulatif de contrôle (CSV).
-        </div>
+      {/* Encart explicatif (Partie 3 non implémentée) — replié par défaut */}
+      <div style={{ marginTop: 20 }}>
+        <MobileSection T={T} accent={T.accent} icon={Info} title="Comment lire cette page" summary="Heures attendues, clôture et export paie">
+          <div style={{ color: T.textMuted, fontSize: 12.5, lineHeight: 1.5 }}>
+            Les heures attendues retirent les absences saisies dans Réglages → Ressources (même calcul que le
+            compte rendu de l'ouvrier). <strong style={{ color: T.textSub }}>Clôture & export paie</strong> — à venir :
+            ces briques écrivent en base et dépendent de décisions à prendre avec le comptable (format d'export,
+            règle des heures sup). L'export ci-dessus est un récapitulatif de contrôle (CSV).
+          </div>
+        </MobileSection>
       </div>
 
       {/* Modale détail de cellule (CR source) */}
@@ -451,7 +465,7 @@ export default function HeuresSalaries({
 
 // ─── En-tête mensuel (Partie 2) ──────────────────────────────────────────────
 function EnteteMensuel({
-  T, crNonValides, moisPropre, totalMois, effectif,
+  T, crNonValides, moisPropre,
   onGoToValidation, onExport, warnBg, warnBorder, warnText, okBg, okBorder, okText,
 }) {
   const [showListe, setShowListe] = useState(false);
@@ -462,11 +476,11 @@ function EnteteMensuel({
     <div style={{ marginBottom: 18, display: "flex", flexDirection: "column", gap: 12 }}>
       {/* Bandeau de validation */}
       {moisPropre ? (
-        <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 16px", background: okBg, border: `1px solid ${okBorder}`, borderRadius: RADIUS.md, color: okText, fontSize: 13.5, fontWeight: 600 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 16px", background: okBg, border: `1px solid ${okBorder}`, borderRadius: 14, color: okText, fontSize: 13.5, fontWeight: 600 }}>
           <Icon as={CheckCircle2} size={17} /> Tous les CR de la période sont validés.
         </div>
       ) : (
-        <div style={{ padding: "12px 16px", background: warnBg, border: `1px solid ${warnBorder}`, borderRadius: RADIUS.md }}>
+        <div style={{ padding: "12px 16px", background: warnBg, border: `1px solid ${warnBorder}`, borderRadius: 14 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
             <Icon as={AlertTriangle} size={17} color={warnText} />
             <span style={{ color: warnText, fontSize: 13.5, fontWeight: 700 }}>
@@ -495,10 +509,8 @@ function EnteteMensuel({
         </div>
       )}
 
-      {/* KPI + actions */}
+      {/* Actions du mois (les chiffres sont dans le bandeau du haut) */}
       <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "stretch" }}>
-        <Kpi T={T} label="Heures du mois" value={`${fmtH(totalMois)} h`} icon={Clock} />
-        <Kpi T={T} label="Effectif pointé" value={String(effectif)} icon={Users} />
         <div style={{ marginLeft: "auto", display: "flex", gap: 8, alignItems: "center" }}>
           <button onClick={onExport} style={{ display: "flex", alignItems: "center", gap: 7, background: T.surface, border: `1px solid ${T.border}`, color: T.text, borderRadius: RADIUS.md, padding: "10px 16px", fontSize: 13, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>
             Exporter le mois (CSV)
@@ -511,17 +523,6 @@ function EnteteMensuel({
           </button>
         </div>
       </div>
-    </div>
-  );
-}
-
-function Kpi({ T, label, value, icon, color }) {
-  return (
-    <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: RADIUS.md, padding: "12px 16px", minWidth: 150, display: "flex", flexDirection: "column", gap: 4 }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 10.5, fontWeight: 700, letterSpacing: 0.5, textTransform: "uppercase", color: T.textMuted }}>
-        <Icon as={icon} size={13} /> {label}
-      </div>
-      <div style={{ fontSize: 22, fontWeight: 800, color: color || T.text, lineHeight: 1 }}>{value}</div>
     </div>
   );
 }
@@ -543,7 +544,7 @@ function Grille({
   const cellW = vue === "mois" ? 46 : vue === "semaine" ? 96 : 220;
 
   return (
-    <div style={{ overflowX: "auto", border: `1px solid ${T.border}`, borderRadius: RADIUS.md, background: T.surface }}>
+    <div style={{ overflowX: "auto", border: `1px solid ${T.border}`, borderRadius: 16, background: T.surface, boxShadow: CARD_SHADOW }}>
       <table style={{ borderCollapse: "collapse", width: vue === "jour" ? "auto" : "max-content", minWidth: "100%" }}>
         <thead>
           <tr>
@@ -789,13 +790,4 @@ function CelluleModal({ T, sel, parOuvrier, rapportById, chById, onClose, onGoTo
       </div>
     </div>
   );
-}
-
-// ─── Petit bouton de navigation ───────────────────────────────────────────────
-function navBtn(T) {
-  return {
-    width: 32, height: 32, display: "flex", alignItems: "center", justifyContent: "center",
-    background: T.surface, border: `1px solid ${T.border}`, borderRadius: RADIUS.md,
-    color: T.textSub, cursor: "pointer", flexShrink: 0,
-  };
 }

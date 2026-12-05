@@ -49,6 +49,22 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-05",
     type: "amelioration",
+    titre: "Commandes à passer : nouvelle présentation",
+    pages: [{ id: "planning-commandes", label: "Commandes à passer" }],
+    quoi: "La page « Commandes à passer » prend la même présentation que la Banque, le Bilan de semaine et le Planning semaine. Un bandeau en haut regroupe les chiffres de la page (chantiers en cours, articles à commander, reste à commander HT) et le bouton « Commandes de la semaine ». Les onglets « Par ouvrage » et « Demandes ouvriers » deviennent des pastilles, avec leur nombre. Rien ne change dans les listes, les commandes ni les chiffres.",
+    comment: "Touchez « Commandes de la semaine » dans le bandeau pour préparer la commande du vendredi, comme avant. Passez d'« Par ouvrage » à « Demandes ouvriers » avec les pastilles sous le bandeau. Sur téléphone, le bouton passe sous les chiffres.",
+  },
+  {
+    date: "2026-12-05",
+    type: "amelioration",
+    titre: "Heures des salariés : nouvelle présentation",
+    pages: [{ id: "heures-salaries", label: "Heures des salariés" }],
+    quoi: "La page « Heures des salariés » prend la même présentation que les autres pages retravaillées. Un bandeau en haut regroupe la période affichée, les flèches pour en changer, et les chiffres de la période : heures pointées, effectif pointé et comptes rendus encore à valider. Le choix Jour / Semaine / Mois devient des pastilles. L'encart d'explication est replié en bas. Rien ne change dans la grille, les heures, l'export CSV ni le renvoi vers la Validation.",
+    comment: "Changez de période avec les flèches du bandeau (« Aujourd'hui » revient à la période en cours). Les heures et l'effectif s'affichent désormais aussi en vue jour et semaine, pas seulement au mois ; ils ne comptent que les comptes rendus validés. La case « CR à valider » passe en orange tant qu'un compte rendu de la période n'est pas validé (il compte pour 0 h). En vue mois, l'export CSV et le bandeau de validation restent sous le bandeau.",
+  },
+  {
+    date: "2026-12-05",
+    type: "amelioration",
     titre: "Planning semaine : nouvelle présentation",
     pages: [{ id: "planning", label: "Planning semaine" }],
     quoi: "Le Planning semaine prend la même présentation que la Banque, le Bilan de semaine et la Validation fin de journée. Un bandeau en haut regroupe la semaine affichée et ses dates, les flèches pour changer de semaine, les boutons Simulation, Référence et Imprimer, le rythme de la semaine, le taux de lignes liées au phasage, et les chiffres de la semaine : chantiers actifs, heures de l'équipe, ouvriers en surcharge, argent prévu et argent produit. Le récapitulatif des heures par ouvrier est replié en bas de la grille. Rien ne change dans la grille, les cases ni les chiffres.",
