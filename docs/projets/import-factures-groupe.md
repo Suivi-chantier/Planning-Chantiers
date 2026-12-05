@@ -109,6 +109,9 @@ après vérification.
   lot de 3 pourraient ne pas être marquées doublon entre elles : à couvrir en
   tâche 2 (contrôle au moment de l'attribution, déjà fait par le circuit
   existant).
+- 05/12/2026 — François : « oui, crée le tableau et mets en ligne »
+  (accord sur la policy `bureau_all`, la migration et la mise en ligne de
+  la tâche 1).
 
 ## Comptes rendus
 
