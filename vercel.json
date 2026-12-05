@@ -1,4 +1,7 @@
 {
+  "git": {
+    "deploymentEnabled": { "claude/*": false }
+  },
   "functions": {
     "api/cron-snapshot-hebdo.js": { "maxDuration": 60 },
     "api/cron-dispatcher.js": { "maxDuration": 60 },

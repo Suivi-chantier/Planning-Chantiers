@@ -16,8 +16,9 @@ import { lignesDeCout, estLigneEngagement } from "./lignesCoutChantier";
 import ChoixMateriau from "./ChoixMateriau";
 import { FONT, RADIUS, getBranchAccent, LOTS_DEFAUT, loadLots, loadGroupesTypes, loadEquipes, getCurrentWeek, getWeekId, LOGO_RENO_H } from "../constants";
 import { Icon, InputNombre } from "../ui";
+import { MobileHero, MobileTabs } from "../mobileUI";
 import {
-  ListChecks, Sparkles, Building2, Boxes, Hammer, ClipboardList,
+  Sparkles, Building2, Boxes, Hammer, ClipboardList,
   ChevronDown, Plus, Trash2, FileSpreadsheet, X, Check, AlertTriangle,
   Pencil, Settings, FileDown, GanttChartSquare, LayoutGrid,
   Banknote, HardHat, Receipt, TrendingUp, TrendingDown, Percent, Clock, Target,
@@ -2863,164 +2864,127 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
         }
       `}</style>
 
-      {/* ── Header avec sélecteur chantier ── */}
-      <div style={{
-        padding: "14px 22px", borderBottom: `1px solid ${T.border}`,
-        background: T.surface,
-        display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap",
-      }}>
-        <div style={{
-          width: 34, height: 34, borderRadius: RADIUS.md, flexShrink: 0,
-          background: acc.bg10, color: acc.accent,
-          display: "flex", alignItems: "center", justifyContent: "center",
-        }}>
-          <Icon as={ListChecks} size={18} strokeWidth={2}/>
-        </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <div style={{ fontSize: FONT.lg.size, fontWeight: 800, color: T.text, letterSpacing: -0.2 }}>Phasage</div>
-          <span style={{
-            display: "inline-flex", alignItems: "center", gap: 4,
-            background: acc.bg10, color: acc.accent, border: `1px solid ${acc.border}`,
-            borderRadius: RADIUS.pill, padding: "2px 9px",
-            fontSize: 10, fontWeight: 800, letterSpacing: .8, textTransform: "uppercase",
-          }}>
-            <Icon as={Sparkles} size={10}/>
-            V2
-          </span>
-        </div>
-
-        {/* Badge statut sauvegarde — visible seulement si on a un chantier ouvert */}
-        {chantierId && (
-          <span style={{
-            display: "inline-flex", alignItems: "center", gap: 5,
-            fontSize: 9, fontWeight: 700, letterSpacing: .6, textTransform: "uppercase",
-            color: statusColor, background: statusColor + "18", border: `1px solid ${statusColor}40`,
-            borderRadius: 99, padding: "2px 8px",
-          }}>
-            <span style={{ width: 6, height: 6, borderRadius: "50%", background: statusColor }}/>
-            {statusLbl}
-          </span>
-        )}
-
-        {/* Boutons d'action chantier */}
-        {chantierId && (
-          <>
-            <input ref={fileInputRef} type="file" accept=".xlsx,.xls,.csv" onChange={onFilePicked} style={{ display: "none" }}/>
-            {/* Toggle Liste / Gantt */}
-            <div style={{
-              marginLeft: "auto",
-              display: "inline-flex", borderRadius: RADIUS.md,
-              border: `1px solid ${T.border}`, background: T.card, overflow: "hidden",
-            }}>
-              {[
-                { id: "list",         icon: LayoutGrid,        label: "Liste" },
-                { id: "chrono",       icon: ListOrdered,       label: "Chronologique" },
-                { id: "rang",         icon: Network,           label: "Rang" },
-                { id: "gantt",        icon: GanttChartSquare,  label: "Gantt" },
-                { id: "previsionnel", icon: Calendar,          label: "Prévisionnel" },
-              ].map(opt => {
-                const active = viewMode === opt.id;
-                return (
-                  <button key={opt.id} onClick={() => setViewMode(opt.id)}
-                    title={opt.label}
-                    style={{
-                      display: "inline-flex", alignItems: "center", gap: 5,
-                      padding: "7px 12px", border: "none",
-                      background: active ? acc.bg10 : "transparent",
-                      color: active ? acc.accent : T.textSub,
-                      fontFamily: "inherit", fontSize: FONT.xs.size + 1, fontWeight: 700,
-                      cursor: "pointer", transition: "all .12s",
-                    }}>
-                    <Icon as={opt.icon} size={13}/>
-                    {opt.label}
-                  </button>
-                );
-              })}
-            </div>
-            <button onClick={viewMode === "gantt" ? exportGanttPDF : viewMode === "previsionnel" ? exportPrevisionnelPDF : viewMode === "chrono" ? exportChronoPDF : viewMode === "rang" ? exportRangPDF : exportRapportPDF}
-              title={viewMode === "gantt" ? "Exporter le Gantt en PDF (paysage)" : viewMode === "previsionnel" ? "Exporter le prévisionnel client en PDF" : viewMode === "chrono" ? "Exporter le planning chantier en PDF (par groupe)" : viewMode === "rang" ? "Exporter l'ordre logique par rangs en PDF" : "Exporter le phasage en PDF"}
-              style={{
-                display: "inline-flex", alignItems: "center", gap: 6,
-                padding: "8px 14px", borderRadius: RADIUS.md,
-                border: `1px solid ${T.border}`, background: T.card, color: T.textSub,
-                fontFamily: "inherit", fontSize: FONT.sm.size, fontWeight: 700, cursor: "pointer",
-                transition: "all .12s",
-              }}
-              onMouseEnter={e => { e.currentTarget.style.color = acc.accent; e.currentTarget.style.borderColor = acc.border; }}
-              onMouseLeave={e => { e.currentTarget.style.color = T.textSub; e.currentTarget.style.borderColor = T.border; }}>
-              <Icon as={FileDown} size={14}/>
-              PDF {viewMode === "gantt" ? "Gantt" : viewMode === "previsionnel" ? "Prévisionnel" : viewMode === "chrono" ? "Planning" : viewMode === "rang" ? "Rang" : ""}
-            </button>
-            <button onClick={() => setPreparationOuverte(true)}
-              title="Parcours guidé : pièces du logement, puis répartition des ouvrages par pièce"
-              style={{
-                display: "inline-flex", alignItems: "center", gap: 6,
-                padding: "8px 14px", borderRadius: RADIUS.md,
-                border: `1px solid ${acc.border}`, background: acc.bg10, color: acc.accent,
-                fontFamily: "inherit", fontSize: FONT.sm.size, fontWeight: 700, cursor: "pointer",
+      {/* ── Bandeau (demande de François du 05/12/2026) : même présentation
+           que Banque / Bilan de semaine. Titre, sélecteur de chantier, état
+           de la sauvegarde, vues en pastilles et boutons d'action (inchangés). ── */}
+      <div className="p2-bandeau" style={{ flexShrink: 0, padding: "12px 16px 10px", background: T.bg }}>
+        <MobileHero accent={acc.accent}
+          eyebrow={<span style={{ textTransform: "none", display: "inline-flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+            Phasage · {chantierId ? (chantiers.find(c => String(c.id) === String(chantierId))?.nom || "Chantier") : "Choisissez un chantier"}
+            {/* Badge statut sauvegarde — visible seulement si on a un chantier ouvert */}
+            {chantierId && (
+              <span style={{
+                display: "inline-flex", alignItems: "center", gap: 5,
+                fontSize: 9, fontWeight: 700, letterSpacing: .6, textTransform: "uppercase",
+                color: statusColor, background: statusColor + "22", border: `1px solid ${statusColor}55`,
+                borderRadius: 99, padding: "2px 8px",
               }}>
-              Préparer le chantier
-            </button>
-            {resumeHorsDevis.taches.length > 0 && (
-              <button onClick={() => setHorsDevisOuvert(true)}
-                title="Tâches hors devis : réaffecter, intégrer, avenant ou geste commercial"
-                style={{
+                <span style={{ width: 6, height: 6, borderRadius: "50%", background: statusColor }}/>
+                {statusLbl}
+              </span>
+            )}
+          </span>}
+          title="Phasage"
+          right={
+              <div style={{ position: "relative", minWidth: 240, maxWidth: "100%" }}>
+                <Icon as={Building2} size={13} color={T.textMuted}
+                  style={{ position: "absolute", left: 11, top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }}/>
+                <select
+                  value={chantierId}
+                  onChange={e => setChantierId(e.target.value)}
+                  style={{
+                    width: "100%",
+                    appearance: "none", WebkitAppearance: "none", MozAppearance: "none",
+                    padding: "9px 32px 9px 32px",
+                    borderRadius: RADIUS.md,
+                    border: `1px solid ${T.border}`,
+                    background: T.fieldBg || T.card,
+                    color: chantierId ? T.text : T.textMuted,
+                    fontFamily: "inherit", fontSize: FONT.sm.size, fontWeight: 600,
+                    outline: "none", cursor: "pointer",
+                  }}>
+                  <option value="">— Sélectionner un chantier —</option>
+                  {chantiers.map(c => <option key={c.id} value={c.id}>{c.nom}</option>)}
+                </select>
+                <Icon as={ChevronDown} size={13} color={T.textMuted}
+                  style={{ position: "absolute", right: 11, top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }}/>
+              </div>
+          }>
+          {chantierId && (
+            <div style={{ marginTop: 12, display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+              <input ref={fileInputRef} type="file" accept=".xlsx,.xls,.csv" onChange={onFilePicked} style={{ display: "none" }}/>
+              {/* Vues : Liste / Chronologique / Rang / Gantt / Prévisionnel */}
+              <MobileTabs T={T} accent={acc.accent} onAccent={acc.onAccent}
+                value={viewMode} onChange={setViewMode}
+                tabs={[
+                  { id: "list",         icon: LayoutGrid,        label: "Liste" },
+                  { id: "chrono",       icon: ListOrdered,       label: "Chronologique" },
+                  { id: "rang",         icon: Network,           label: "Rang" },
+                  { id: "gantt",        icon: GanttChartSquare,  label: "Gantt" },
+                  { id: "previsionnel", icon: Calendar,          label: "Prévisionnel" },
+                ]}/>
+              <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                <button onClick={viewMode === "gantt" ? exportGanttPDF : viewMode === "previsionnel" ? exportPrevisionnelPDF : viewMode === "chrono" ? exportChronoPDF : viewMode === "rang" ? exportRangPDF : exportRapportPDF}
+                  title={viewMode === "gantt" ? "Exporter le Gantt en PDF (paysage)" : viewMode === "previsionnel" ? "Exporter le prévisionnel client en PDF" : viewMode === "chrono" ? "Exporter le planning chantier en PDF (par groupe)" : viewMode === "rang" ? "Exporter l'ordre logique par rangs en PDF" : "Exporter le phasage en PDF"}
+                  style={{
+                    display: "inline-flex", alignItems: "center", gap: 6,
+                    padding: "8px 14px", borderRadius: RADIUS.md,
+                    border: `1px solid ${T.border}`, background: T.card, color: T.textSub,
+                    fontFamily: "inherit", fontSize: FONT.sm.size, fontWeight: 700, cursor: "pointer",
+                    transition: "all .12s",
+                  }}
+                  onMouseEnter={e => { e.currentTarget.style.color = acc.accent; e.currentTarget.style.borderColor = acc.border; }}
+                  onMouseLeave={e => { e.currentTarget.style.color = T.textSub; e.currentTarget.style.borderColor = T.border; }}>
+                  <Icon as={FileDown} size={14}/>
+                  PDF {viewMode === "gantt" ? "Gantt" : viewMode === "previsionnel" ? "Prévisionnel" : viewMode === "chrono" ? "Planning" : viewMode === "rang" ? "Rang" : ""}
+                </button>
+                <button onClick={() => setPreparationOuverte(true)}
+                  title="Parcours guidé : pièces du logement, puis répartition des ouvrages par pièce"
+                  style={{
+                    display: "inline-flex", alignItems: "center", gap: 6,
+                    padding: "8px 14px", borderRadius: RADIUS.md,
+                    border: `1px solid ${acc.border}`, background: acc.bg10, color: acc.accent,
+                    fontFamily: "inherit", fontSize: FONT.sm.size, fontWeight: 700, cursor: "pointer",
+                  }}>
+                  Préparer le chantier
+                </button>
+                {resumeHorsDevis.taches.length > 0 && (
+                  <button onClick={() => setHorsDevisOuvert(true)}
+                    title="Tâches hors devis : réaffecter, intégrer, avenant ou geste commercial"
+                    style={{
+                      display: "inline-flex", alignItems: "center", gap: 6,
+                      padding: "8px 12px", borderRadius: RADIUS.md,
+                      border: `1px solid ${resumeHorsDevis.aArbitrer.nb > 0 ? "#e05c5c" : T.border}`, background: T.card,
+                      color: resumeHorsDevis.aArbitrer.nb > 0 ? "#e05c5c" : T.textSub,
+                      fontFamily: "inherit", fontSize: FONT.sm.size, fontWeight: 700, cursor: "pointer",
+                    }}>
+                    Hors devis · {resumeHorsDevis.taches.length}{resumeHorsDevis.aArbitrer.nb > 0 ? ` (${resumeHorsDevis.aArbitrer.nb} à arbitrer)` : ""}
+                  </button>
+                )}
+                <button onClick={() => setShowSuiviDirection(true)} title="Suivi direction (marge cible, prime)"
+                  style={{
+                    display: "inline-flex", alignItems: "center", justifyContent: "center",
+                    width: 36, height: 36, borderRadius: RADIUS.md,
+                    border: `1px solid ${T.border}`, background: T.card, color: T.textSub,
+                    cursor: "pointer", transition: "all .12s",
+                  }}
+                  onMouseEnter={e => { e.currentTarget.style.color = acc.accent; e.currentTarget.style.borderColor = acc.border; }}
+                  onMouseLeave={e => { e.currentTarget.style.color = T.textSub; e.currentTarget.style.borderColor = T.border; }}>
+                  <Icon as={Settings} size={14}/>
+                </button>
+                <button onClick={() => fileInputRef.current?.click()} style={{
                   display: "inline-flex", alignItems: "center", gap: 6,
-                  padding: "8px 12px", borderRadius: RADIUS.md,
-                  border: `1px solid ${resumeHorsDevis.aArbitrer.nb > 0 ? "#e05c5c" : T.border}`, background: T.card,
-                  color: resumeHorsDevis.aArbitrer.nb > 0 ? "#e05c5c" : T.textSub,
+                  padding: "8px 14px", borderRadius: RADIUS.md,
+                  border: `1px solid ${acc.border}`, background: acc.bg10, color: acc.accent,
                   fontFamily: "inherit", fontSize: FONT.sm.size, fontWeight: 700, cursor: "pointer",
                 }}>
-                Hors devis · {resumeHorsDevis.taches.length}{resumeHorsDevis.aArbitrer.nb > 0 ? ` (${resumeHorsDevis.aArbitrer.nb} à arbitrer)` : ""}
-              </button>
-            )}
-            <button onClick={() => setShowSuiviDirection(true)} title="Suivi direction (marge cible, prime)"
-              style={{
-                display: "inline-flex", alignItems: "center", justifyContent: "center",
-                width: 36, height: 36, borderRadius: RADIUS.md,
-                border: `1px solid ${T.border}`, background: T.card, color: T.textSub,
-                cursor: "pointer", transition: "all .12s",
-              }}
-              onMouseEnter={e => { e.currentTarget.style.color = acc.accent; e.currentTarget.style.borderColor = acc.border; }}
-              onMouseLeave={e => { e.currentTarget.style.color = T.textSub; e.currentTarget.style.borderColor = T.border; }}>
-              <Icon as={Settings} size={14}/>
-            </button>
-            <button onClick={() => fileInputRef.current?.click()} style={{
-              display: "inline-flex", alignItems: "center", gap: 6,
-              padding: "8px 14px", borderRadius: RADIUS.md,
-              border: `1px solid ${acc.border}`, background: acc.bg10, color: acc.accent,
-              fontFamily: "inherit", fontSize: FONT.sm.size, fontWeight: 700, cursor: "pointer",
-            }}>
-              <Icon as={FileSpreadsheet} size={14}/>
-              Importer un devis
-            </button>
-          </>
-        )}
-
-        {/* Sélecteur chantier */}
-        <div style={{ position: "relative", marginLeft: chantierId ? 0 : "auto", minWidth: 240 }}>
-          <Icon as={Building2} size={13} color={T.textMuted}
-            style={{ position: "absolute", left: 11, top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }}/>
-          <select
-            value={chantierId}
-            onChange={e => setChantierId(e.target.value)}
-            style={{
-              width: "100%",
-              appearance: "none", WebkitAppearance: "none", MozAppearance: "none",
-              padding: "9px 32px 9px 32px",
-              borderRadius: RADIUS.md,
-              border: `1px solid ${T.border}`,
-              background: T.fieldBg || T.card,
-              color: chantierId ? T.text : T.textMuted,
-              fontFamily: "inherit", fontSize: FONT.sm.size, fontWeight: 600,
-              outline: "none", cursor: "pointer",
-            }}>
-            <option value="">— Sélectionner un chantier —</option>
-            {chantiers.map(c => <option key={c.id} value={c.id}>{c.nom}</option>)}
-          </select>
-          <Icon as={ChevronDown} size={13} color={T.textMuted}
-            style={{ position: "absolute", right: 11, top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }}/>
-        </div>
+                  <Icon as={FileSpreadsheet} size={14}/>
+                  Importer un devis
+                </button>
+              </div>
+            </div>
+          )}
+        </MobileHero>
       </div>
 
       {/* ── Sous-header chantier (KPI + barre d'avancement, persistant) ── */}

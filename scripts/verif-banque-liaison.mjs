@@ -344,6 +344,66 @@ test("16. accès : aucune nouvelle page ; journal des mises à jour", () => {
   assert.match(lire("src/Renovation/journalMaj.js"), /Lier un paiement bancaire à ses factures et tickets/);
 });
 
+// ─── « Voir le document » (demande du 05/12/2026) ─────────────────────────────
+// Exemples issus des tests, données fictives (chemins et liens inventés).
+const DOC = await import("../src/Renovation/documentPiece.mjs");
+test("17. document d'une pièce : pages archivées (lien signé) d'abord, sinon photo, sinon « aucun document archivé »", () => {
+  const archive = DOC.documentDePiece({ fichiers: ["factures/fictif-1.pdf", "", "factures/fictif-2.jpg"], photo_url: "https://exemple.invalid/photo.jpg" });
+  assert.equal(archive.mode, DOC.MODES_DOCUMENT.ARCHIVE, "facture / facture FG / ticket FG : bucket privé");
+  assert.deepEqual(archive.pages, [{ chemin: "factures/fictif-1.pdf" }, { chemin: "factures/fictif-2.jpg" }], "chemin vide ignoré");
+  assert.equal(DOC.libelleBoutonDocument(archive, 1), "Voir la page 2");
+  const photo = DOC.documentDePiece({ fichiers: [], photo_url: "https://exemple.invalid/ticket.jpg" });
+  assert.equal(photo.mode, DOC.MODES_DOCUMENT.PHOTO, "ticket de chantier : sa photo");
+  assert.deepEqual(photo.pages, [{ url: "https://exemple.invalid/ticket.jpg" }]);
+  assert.equal(DOC.libelleBoutonDocument(photo), "Voir le document");
+  for (const vide of [{}, { fichiers: null, photo_url: "" }, { fichiers: [""], photo_url: "pas-une-url" }, null]) {
+    const d = DOC.documentDePiece(vide || undefined);
+    assert.equal(d.mode, DOC.MODES_DOCUMENT.AUCUN);
+    assert.equal(DOC.aUnDocument(d), false, "jamais un bouton qui ouvre une page vide");
+    assert.equal(DOC.libelleBoutonDocument(d), "Aucun document archivé");
+  }
+  assert.equal(DOC.BUCKET_DOCUMENTS_PRIVES, "factures-privees");
+  assert.equal(DOC.DUREE_LIEN_SIGNE_S, 900);
+  // Pièces de la page Banque : même règle, par type de pièce.
+  const P = piecesDepuisDonnees({
+    factures: [
+      { id: "d1", nature: "chantier", type_document: "facture", montant_ttc: 10, fichiers: ["factures/d1.pdf"] },
+      { id: "d2", nature: "frais_generaux", type_document: "ticket", montant_ttc: 10, fichiers: ["factures/d2.jpg"] },
+      { id: "d3", nature: "frais_generaux", type_document: "facture", montant_ttc: 10, fichiers: [] },
+    ],
+    commandes: [{ id: "d4", doc_type: "ticket", remplace_par_id: null, montant_ttc: 5, photo_url: "https://exemple.invalid/d4.jpg" }],
+  });
+  const doc = (cle) => P.find((p) => p.cle === cle).document;
+  assert.equal(doc("facture:d1").mode, "archive");
+  assert.equal(doc("facture:d2").mode, "archive");
+  assert.equal(doc("facture:d3").mode, "aucun");
+  assert.equal(doc("commande:d4").mode, "photo");
+  // Module pur ; façade ; ouverture seule à lire le stockage, sans écriture.
+  assert.ok(!/supabase|fetch\(|Date\.now|new Date\(/.test(sansCommentaires(lire("src/Renovation/documentPiece.mjs"))));
+  assert.equal(lire("src/Renovation/documentPiece.js").trim().split("\n").pop(), 'export * from "./documentPiece.mjs";');
+  const ouv = sansCommentaires(lire("src/Renovation/documentPieceDonnees.js"));
+  assert.match(ouv, /supabase\.storage\.from\(BUCKET_DOCUMENTS_PRIVES\)\.createSignedUrl\(page\.chemin, DUREE_LIEN_SIGNE_S\)/);
+  assert.ok(!/\.(insert|update|upsert|delete|remove|upload|rpc)\(/.test(ouv), "lecture seule");
+  assert.match(ouv, /Document introuvable : /, "échec d'ouverture : message clair");
+  assert.match(sansCommentaires(lire("src/Renovation/banqueLiaisonDonnees.js")), /montant_ttc, fichiers, photo_url"/);
+});
+
+test("18. panneau de liaison : « Voir le document » sur chaque pièce liée, aperçu des pièces candidates, même module que Scanner un document", () => {
+  const pan = sansCommentaires(lire("src/Renovation/PanneauLiaisonBanque.jsx"));
+  assert.match(pan, /import \{ ouvrirDocumentPiece \} from "\.\/documentPieceDonnees";/);
+  assert.match(pan, /data-banque-voir-document/);
+  assert.match(pan, /data-banque-aucun-document/);
+  assert.match(pan, /<button type="button" disabled data-banque-aucun-document/, "aucun document : bouton désactivé");
+  assert.match(pan, /data-banque-apercu-document/);
+  assert.match(pan, /data-banque-apercu-aucun/);
+  assert.match(pan, /Document non ouvert/);
+  const cm = sansCommentaires(lire("src/Renovation/CaptureCommandeMobile.jsx"));
+  assert.match(cm, /import \{ ouvrirDocumentPiece \} from "\.\/documentPieceDonnees";/, "Scanner un document : même ouverture");
+  // Le justificatif Qonto reste à part.
+  assert.ok(!/qonto-justificatif/.test(sansCommentaires(lire("src/Renovation/documentPieceDonnees.js"))));
+  assert.match(lire("src/Renovation/journalMaj.js"), /Banque : voir le document d'une pièce liée/);
+});
+
 let ko = 0;
 for (const [nom, fn] of cas) {
   try { fn(); console.log(`ok   ${nom}`); } catch (e) { ko++; console.error(`KO   ${nom}\n     ${e.message}`); }
