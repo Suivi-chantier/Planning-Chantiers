@@ -116,8 +116,8 @@ sur de vraies opérations (dont Fourmond) : l'écart attendu est nul.
 |----|-------|--------|------------|--------------------|-------------------|
 | 1 | Opération : composant « menu horizontal » réutilisable, en-tête compact, menu Exporter, onglet « Client et chargé d'affaires » (exceptions seules) | en ligne | Auto | Contrôles verts ; capture Fourmond : menu visible sans défiler ; réglage client / CA toujours possible | n° 414 (fusionnée) |
 | 2 | Opération : onglet Tableau de bord, partie Cycle de vie + QCD (liste unique des logements, voyant global = le pire) | en ligne | Auto | Contrôles verts ; script `verif-*` du voyant global (rouge l'emporte, À l'étude / Perdu exclus, gris jamais lu comme vert) | n° 418 (fusionnée) |
-| 3 | Opération : Tableau de bord, partie Photo et avancement + Localisation et notes + check-list (to-do des chantiers de l'opération) | en cours | Auto | Contrôles verts ; to-do d'un chantier Fourmond visible sur l'opération | |
-| 4 | Opération : onglet Financier — 4 cartes, détail au clic, tableau par logement, avertissements du diagramme réécrits | à faire | Auto + tableau avant / après | Montants identiques avant / après sur les vraies opérations (écart 0) | |
+| 3 | Opération : Tableau de bord, partie Photo et avancement + Localisation et notes + check-list (to-do des chantiers de l'opération) | en ligne | Auto | Contrôles verts ; to-do d'un chantier Fourmond visible sur l'opération | n° 419 (fusionnée) |
+| 4 | Opération : onglet Financier — 4 cartes, détail au clic, tableau par logement, avertissements du diagramme réécrits | en cours | Auto + tableau avant / après | Montants identiques avant / après sur les vraies opérations (écart 0) | |
 | 5 | Opération : onglets Facturation et Photo | à faire | Auto | Contrôles verts ; total facturation = somme des logements | |
 | 6 | Diagramme financier : courbe « production générée » (fiche chantier et opération), lue dans des valeurs déjà enregistrées | en ligne | Auto + tableau avant / après | Courbe présente sur Fourmond ; mois sans relevé = trou, pas zéro ; autres courbes inchangées | n° 416 (fusionnée) |
 | 7 | Fiche chantier : même menu horizontal + onglet Tableau de bord dans l'ordre Cycle de vie → QCD → Photo et avancement → Localisation et notes | à faire | Auto | Contrôles verts ; aucune section perdue (inventaire avant / après) | |
@@ -162,6 +162,9 @@ l'affichage sur téléphone de ce qu'elle touche.
 - **05/12/2026** — Après fusion, la branche de travail ne peut pas être réinitialisée (réécriture refusée) : chaque tâche suivante part d'une nouvelle branche `claude/refonte-operation-t<N>-…` créée depuis main.
 - **05/12/2026** — Correction : le relevé hebdomadaire n'est pas en panne. Il a été arrêté volontairement le 24/10/2026, lors de la refonte du Bilan (décision de Loris, « option A »), et remplacé par le relevé journalier. Aucune action à mener ; l'alerte donnée à François le 05/12 est retirée.
 - **05/12/2026** — Tâche 2 en ligne (n° 418 ; 39 contrôles verts après 1 correction du script de vérification lui-même ; déploiement « success »). Quand on ne peut pas garantir que le voyant d'un logement est identique à celui de sa fiche, la ligne affiche « QCD indisponible » et le logement compte comme gris. Trois cas : plusieurs phasages pour un même logement (un seul en base : LAMARTINE), phasage retrouvé seulement par le nom, ancien format de phasage.
+- **05/12/2026** — Tâche 3 : la fusion a été refusée à l'agent qui codait la tâche, parce que l'accord de François n'était pas dans son contexte. La session principale a fusionné la demande n° 419 (42 contrôles verts) en vertu de l'accord de François du 05/12 (« oui, fusionne et mets en ligne », valable pour tout le projet) ; déploiement « success ». À partir de la tâche 4, les agents s'arrêtent au vert et c'est la session principale qui fusionne.
+- **05/12/2026** — Tâche 3 : la preuve prévue (« to-do d'un chantier Fourmond visible ») ne peut pas être constatée, car les logements Fourmond n'ont ni photo, ni note, ni to-do en base. Le contrôle `verif-tableau-de-bord-operation` couvre l'affichage.
+- **05/12/2026** — Tâche 4 : par cohérence avec le Phasage (tâche 9), la carte « Dépensé » prévue devient « Budget restant ». Aucun total « dépensé » n'existe dans le module financier, et on n'en invente pas.
 
 ## Comptes rendus
 
@@ -212,3 +215,13 @@ Par logement au dernier relevé : 001 = 33 907 € / 40 421 € vendus ; 101 = 2
 - Vraies données Fourmond (base) : 4 logements en cours, 1 phasage chacun, **aucun contrôle de fin de groupe ni réserve** → Qualité « Non évaluée » sur les 4 ; le voyant global ne peut donc pas être vert tant qu'aucun contrôle n'est fait. ENEDIS (à l'étude) exclu.
 - Aucun montant touché. Contrôle `verif-qcd-operation` ajouté.
 - Entrée : « Page Opération : tableau de bord avec le cycle de vie et les voyants QCD ».
+
+### Tâche 3 — en ligne (n° 419)
+
+- Onglet Tableau de bord, après le cycle de vie et le QCD :
+  - **Photo et avancement** : photo de la fiche du premier logement qui en a une (« Photo de … »), sinon « Pas encore de photo du bâtiment » avec un lien vers une fiche ; barre d'avancement de l'opération (même valeur que l'onglet Financier) et une barre par logement ; « Avancement non calculable » si aucun logement n'est chiffré.
+  - **Localisation et notes** : carte et itinéraire de l'adresse de l'opération (même composant que la fiche, désormais partagé) ; notes de chaque logement en lecture avec « Modifier sur la fiche ».
+  - **Check-list** : to-do des logements de l'opération (en retard, puis priorité, puis échéance) ; on peut les cocher ou en ajouter, avec les mêmes fonctions que Notes & To-do ; visible seulement pour ceux qui ont déjà accès à Notes & To-do (par défaut admin et conducteur). Aucun droit modifié.
+- Vraies données Fourmond (base) : aucune photo, aucune note, aucune to-do sur les 4 logements → la page affiche les trois messages « pas encore… / aucune… ». Dans toute la base : 103 to-do (13 rattachées à un chantier), 12 photos, aucune note de chantier.
+- Effet de bord : la bulle « Mes tâches » relit la liste juste avant d'écrire, et la recharge si un enregistrement échoue.
+- Entrée : « Page Opération : tableau de bord — photo, avancement, localisation, notes et to-do ».
