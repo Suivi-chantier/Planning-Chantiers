@@ -109,3 +109,24 @@ export function galerieOperation({ chantiersOp = [], parChantier = {} } = {}) {
   });
   return { logements, total: logements.reduce((s, l) => s + l.total, 0) };
 }
+
+// Comptes rendus du plus récent au plus ancien (fiche chantier, tâche 8).
+// date_rapport est un TEXTE « JJ/MM/AAAA » : un tri SQL dessus est
+// alphabétique (« 30/09 » passait avant « 01/12 »). On trie donc sur la date
+// convertie ; une date illisible va en dernier, jamais à une place inventée.
+// Tri stable : à date égale, l'ordre reçu est conservé.
+export function trierRapportsRecentsDabord(rapports = []) {
+  return (rapports || [])
+    .map((r, i) => ({ r, i, d: dateRapportISO(r?.date_rapport) }))
+    .sort((a, b) => (a.d && b.d ? b.d.localeCompare(a.d) || a.i - b.i : a.d ? -1 : b.d ? 1 : a.i - b.i))
+    .map((x) => x.r);
+}
+
+// Date d'un compte rendu pour l'affichage : « JJ/MM/AAAA », ou « date
+// inconnue » si elle est illisible (jamais « Invalid Date »).
+export function libelleDateRapport(v) {
+  const iso = dateRapportISO(v);
+  if (!iso) return "date inconnue";
+  const [a, m, j] = iso.split("-");
+  return `${j}/${m}/${a}`;
+}

@@ -120,8 +120,8 @@ sur de vraies opérations (dont Fourmond) : l'écart attendu est nul.
 | 4 | Opération : onglet Financier — 4 cartes, détail au clic, tableau par logement, avertissements du diagramme réécrits | en ligne | Auto + tableau avant / après | Montants identiques avant / après sur les vraies opérations (écart 0) | n° 420 (fusionnée) |
 | 5 | Opération : onglets Facturation et Photo | en ligne | Auto | Contrôles verts ; total facturation = somme des logements | n° 421 (fusionnée) |
 | 6 | Diagramme financier : courbe « production générée » (fiche chantier et opération), lue dans des valeurs déjà enregistrées | en ligne | Auto + tableau avant / après | Courbe présente sur Fourmond ; mois sans relevé = trou, pas zéro ; autres courbes inchangées | n° 416 (fusionnée) |
-| 7 | Fiche chantier : même menu horizontal + onglet Tableau de bord dans l'ordre Cycle de vie → QCD → Photo et avancement → Localisation et notes | en cours | Auto | Contrôles verts ; aucune section perdue (inventaire avant / après) | |
-| 8 | Fiche chantier : onglets Facturation, Financier, Photo | à faire | Auto + tableau avant / après | Montants identiques avant / après sur de vrais chantiers | |
+| 7 | Fiche chantier : même menu horizontal + onglet Tableau de bord dans l'ordre Cycle de vie → QCD → Photo et avancement → Localisation et notes | en ligne | Auto | Contrôles verts ; aucune section perdue (inventaire avant / après) | n° 422 (fusionnée) |
+| 8 | Fiche chantier : onglets Facturation, Financier, Photo | en cours | Auto + tableau avant / après | Montants identiques avant / après sur de vrais chantiers | |
 | 9 | Page Phasage : cartes de chiffres réduites et regroupées | en ligne | Auto + tableau avant / après | Montants identiques ; chaque carte retirée reste accessible au détail | n° 415 (fusionnée) |
 
 Chaque tâche ajoute son entrée dans `src/Renovation/journalMaj.js` et soigne
@@ -168,6 +168,7 @@ l'affichage sur téléphone de ce qu'elle touche.
 - **05/12/2026** — Tâche 4 en ligne (n° 420 ; 42 contrôles verts du premier coup ; fusion par la session principale ; déploiement « success »). Le tableau des logements n'a pas été allégé : c'était facultatif, et deux contrôles existants vérifient ses libellés mot pour mot. Les montants de l'écran sont calculés dans le navigateur : le tableau avant / après sur les vrais chantiers est remplacé par une vérification de construction (`verif-operation-financier` contrôle les 28 expressions d'origine des 10 cartes), plus un repère tiré des relevés journaliers.
 - **05/12/2026** — Tâche 5 en ligne (n° 421 ; 40 contrôles verts du premier coup ; déploiement « success »). Le calcul « Facturé / Encaissé / Reste à facturer » de la fiche chantier a été déplacé tel quel dans une fonction partagée : la fiche et l'opération l'utilisent toutes les deux. Découverte signalée à François : sur Fourmond, 7 factures ProGBat ne sont rattachées à aucune échéance (3 sur 101, 3 sur Communs, 1 sur 102). Elles ne sont donc pas comptées dans le « Facturé », alors qu'elles sont en grande partie payées. Les rattacher depuis la fiche du logement.
 - **05/12/2026** — Plan des tâches 7 et 8 : la tâche 7 pose le menu sur la fiche chantier, refait le Tableau de bord et déplace tel quel le reste dans les onglets Facturation, Financier et Photo, pour qu'aucune section ne soit perdue entre les deux tâches. La tâche 8 retravaille ensuite ces trois onglets : cartes du Financier comme sur l'opération, et défauts de la galerie « Photos des équipes » relevés en tâche 5 (tri par date alphabétique, limite de 120 comptes rendus, dates mal affichées).
+- **05/12/2026** — Tâche 7 en ligne (n° 422 ; 43 contrôles verts du premier coup ; déploiement « success »). Un 5e onglet « Suivi terrain » a été ajouté à la fiche chantier pour les comptes rendus client, l'activité des équipes et les suggestions de matériaux des ouvriers : ces blocs ne rentraient dans aucun des 4 onglets prévus, et on n'en supprime aucun. Choix par défaut : une alerte de marge ou d'heures ouvre l'onglet Financier du chantier.
 
 ## Comptes rendus
 
@@ -264,3 +265,13 @@ Par logement au dernier relevé : 001 = 33 907 € / 40 421 € vendus ; 101 = 2
 
 - Photos Fourmond : aucune photo du bâtiment, aucune preuve en image ; environ 1 332 photos des équipes (001 : 663, 101 : 212, 102 : 408, Communs : 49).
 - Entrée : « Page Opération : onglets Facturation et Photo ».
+
+### Tâche 7 — en ligne (n° 422)
+
+- Fiche chantier : même menu que l'opération, sur ordinateur et sur téléphone. Onglets : Tableau de bord · Facturation · Financier · Photo · Suivi terrain. Les anciens onglets réservés au téléphone sont supprimés.
+- Restent au-dessus du menu, quel que soit l'onglet : nom, statut, Marquer perdu, Préparation PDF, bandeau de la fiche sécurité.
+- Tableau de bord dans l'ordre de François : Cycle de vie → QCD (passé sous la frise) → Photo et avancement → Localisation, notes du chantier, check-list des to-do du chantier, notes du terrain.
+- Facturation, Financier et Photo : blocs d'origine déplacés tels quels (à retravailler en tâche 8). Nouveau : « Facturation indisponible » avec la marche à suivre si aucun phasage n'est lié.
+- Inventaire avant / après : 19 sections, aucune perdue (détail dans la demande de fusion n° 422).
+- Les liens arrivent sur le bon onglet : « Gérer sur la fiche » ouvre Facturation, la page Photo de l'opération ouvre Photo, les alertes ouvrent Financier, la notification « facture à émettre » ouvre Facturation.
+- Aucun montant ni droit modifié. Entrée : « Fiche chantier : menu horizontal et tableau de bord ».

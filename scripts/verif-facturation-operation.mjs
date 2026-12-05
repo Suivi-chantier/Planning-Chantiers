@@ -187,10 +187,11 @@ test("12. photos : découpage des comptes rendus comme la galerie de la fiche, d
     { ouvrier: "Lu", date_rapport: "01/12/2026", taches: null },
   ]);
   assert.deepEqual(r.map((p) => [p.url, p.legende, p.date]), [["https://x/1.jpg", "Vue chantier", "2026-11-30"], ["https://x/2.jpg", "Bandes", "2026-11-30"]]);
-  // Même découpage que la fiche : photos_chantier puis taches[].photos.
+  // Même découpage que la fiche : depuis la tâche 8, la fiche affiche la même
+  // galerie (PhotosOperation → photosDesRapports), filtrée sur le chantier.
   const fiche = lire("src/Renovation/PageChantiers.jsx");
-  assert.match(fiche, /\(r\.photos_chantier \|\| \[\]\)\.forEach/);
-  assert.match(fiche, /\(t\.photos \|\| \[\]\)\.forEach/);
+  assert.match(fiche, /<PhotosOperation T=\{T\} acc=\{acc\} chantiersOp=\{chantiersPhoto\}/);
+  assert.match(lire("src/Renovation/PhotosOperation.jsx"), /photosDesRapports\(/);
 });
 
 test("13. photos : preuves du cycle de vie retenues seulement si ce sont des images", () => {
