@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-05",
     type: "amelioration",
+    titre: "Validation fin de journée : nouvelle présentation",
+    pages: [{ id: "validation", label: "Validation fin de journée" }],
+    quoi: "La page « Validation fin de journée » prend la même présentation que la Banque, Rapprochement factures et le Bilan de semaine. Un bandeau en haut regroupe la date, les jours encore à valider et les chiffres de la journée (à valider, validés, argent produit du jour et de la semaine, non envoyés, heures déclarées), avec la barre de progression. Les comptes rendus validés sont repliés en bas. Rien ne change dans la validation elle-même ni dans les chiffres.",
+    comment: "Changez de jour avec les flèches ou le calendrier du bandeau ; touchez un jour de « Encore à valider » pour y aller. Le bouton « Clôturer la journée » (ou « Rouvrir ») est dans le bandeau. Sous le bandeau, choisissez « Par chantier » ou « Par ouvrier » et touchez « Écarts seulement » pour ne garder que les comptes rendus à regarder. Chaque chantier est une carte dont le bord prend la couleur du compte rendu le plus urgent (rouge à arbitrer, orange écarts). Les boutons « Valider » et « Ouvrir et valider » fonctionnent comme avant. Sur téléphone, les boutons passent sous le compte rendu.",
+  },
+  {
+    date: "2026-12-05",
+    type: "amelioration",
     titre: "Bilan de semaine : nouvelle présentation, export PDF en tête",
     pages: [{ id: "bilan-semaine", label: "Bilan de semaine" }],
     quoi: "La page « Bilan de semaine » prend la même présentation que la Banque et Rapprochement factures, et devient plus légère. Le choix des chantiers à exporter et le bouton « Télécharger le PDF » sont maintenant tout en haut, juste sous le bandeau : c'est l'usage principal de la page. Les blocs secondaires (Alertes, Décisions attendues, Tendances par lot, La semaine qui vient, Rectifications des bilans déjà exportés, Bilans de clôture) sont repliés par défaut. Rien ne change dans les chiffres, le PDF ni l'archive des bilans exportés.",
