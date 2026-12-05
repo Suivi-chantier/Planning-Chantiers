@@ -41,6 +41,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-05",
     type: "amelioration",
+    titre: "Phasage : nouvelle présentation du haut de page",
+    pages: [{ id: "phasage-v2", label: "Phasage" }],
+    quoi: "Le haut du Phasage prend la même présentation que la Banque, le Bilan de semaine et les autres pages retravaillées. Un bandeau regroupe le titre, le nom du chantier ouvert avec l'état de la sauvegarde (« Sauvegardé », « Enregistrement… »), le choix du chantier, les vues en pastilles (Liste, Chronologique, Rang, Gantt, Prévisionnel) et les boutons PDF, Préparer le chantier, Hors devis, Suivi direction et Importer un devis. Rien ne change dans les cartes de chiffres, les colonnes, les vues ni la sauvegarde.",
+    comment: "Choisissez le chantier dans le bandeau, puis la vue avec les pastilles. Les boutons fonctionnent comme avant ; le bouton PDF exporte la vue affichée. L'état de la sauvegarde est écrit à côté du nom du chantier.",
+  },
+  {
+    date: "2026-12-05",
+    type: "amelioration",
     titre: "États financiers : nouvelle présentation",
     pages: [{ id: "etats-financiers", label: "États financiers" }],
     quoi: "La page « États financiers » prend la même présentation que la Banque, le Bilan de semaine et les autres pages retravaillées. Un bandeau en haut regroupe le titre, les boutons PDF et Sauvegarder, et l'état de la sauvegarde (« Modifications non sauvegardées » ou l'heure du dernier enregistrement). Les onglets (Frais généraux, Avancement de chantier, Achat, Situation, Analyse financière) deviennent des pastilles. Rien ne change dans les tableaux, les calculs ni la sauvegarde.",
