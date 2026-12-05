@@ -1,7 +1,8 @@
 import { libelleOuvrage } from "./libellesPhasageV1";
 import CarteLocalisation from "./CarteLocalisation.jsx";
 import React, { useState, useEffect, useRef, useMemo, Suspense } from "react";
-import { supabase, photoTransform, getClientId } from "../supabase";
+import { createPortal } from "react-dom";
+import { supabase, getClientId } from "../supabase";
 import { envoyerEmailApi } from "../emailApi";
 import { getBranchAccent, FONT, RADIUS, PHASES_DEFAUT, loadPhases, TAUX_MO_PREV_DEFAUT, LOGO_RENO_H, loadOperations, loadLots } from "../constants";
 import { useReglagesMarges } from "./reglagesMarges";
@@ -112,14 +113,19 @@ import MenuOngletsHorizontal from "./MenuOngletsHorizontal.jsx";
 import ChecklistTodosChantiers from "./ChecklistTodosChantiers.jsx";
 import { ONGLETS_FICHE_CHANTIER, ongletFicheValide, ONGLET_FICHE_DEFAUT } from "./ongletsFicheChantier.js";
 import { useIsMobile } from "./Navigation";
+import { KpiCard } from "./chantierFinanceUI";
+import KpiMargePrevueProbable from "./KpiMargePrevueProbable.jsx";
+import { FAMILLES_DETAIL as FAMILLES_DETAIL_FICHE, CLE_DETAIL_OUVERT as CLE_DETAIL_FICHE, lireDetailOuvert, avertissementsDiagrammeChantier } from "./ficheFinancierKpi.js";
+import PhotosOperation from "./PhotosOperation.jsx";
+import { trierRapportsRecentsDabord, libelleDateRapport } from "./photosOperation.js";
 import { filArianeChantier } from "./navigationOperations.js";
 import {
   HardHat, Building2, ArrowLeft, Pencil, Camera, Link2, MapPin,
   ChevronLeft, ChevronRight, ExternalLink, X, Check, ClipboardList,
-  Wallet, Banknote, Receipt, TrendingDown, TrendingUp, Image as ImageIcon,
+  Wallet, Banknote, Receipt, TrendingDown, TrendingUp,
   Clock, Search, Package, Calendar, Info, StickyNote, Bold, Italic, Underline,
   Palette, List, ListOrdered, ShieldCheck, Upload, Paperclip, Send, FileDown,
-  LayoutDashboard, ChartBar,
+  LayoutDashboard, ChartBar, Gauge, ChevronDown, AlertTriangle,
 } from "lucide-react";
 
 // Icônes du menu horizontal de la fiche chantier (mêmes que la page Opération).
@@ -1107,7 +1113,7 @@ function FriseCycleVie({ cv, cvCtx, chronoGroupes, statsGroupes, etapesFacturati
 // re-basé explicitement — l'ancienne référence part dans l'historique (table
 // INSERT-only, voir sql/202608_reference_financiere.sql). Le diagramme
 // lui-même arrive au Prompt 4 : ce bloc porte l'action et l'état.
-function BlocReferenceFinanciere({ T, chantierId, chantierNom, phasage, finance, auteur }) {
+function BlocReferenceFinanciere({ T, chantierId, chantierNom, phasage, finance, auteur, cibleReference = null }) {
   const [refs, setRefs] = useState({ courante: null, historique: [], erreur: null });
   const [modale, setModale] = useState(null); // "prendre" | "rebaser" | "historique"
   const [prep, setPrep] = useState(null);     // { prevues, recap } calculés à l'ouverture de la modale
@@ -1244,29 +1250,25 @@ function BlocReferenceFinanciere({ T, chantierId, chantierNom, phasage, finance,
   const courante = refs.courante;
   const recapC = courante?.recap || null;
 
-  return (
+  // Tâche 8 : avertissements du diagramme en phrases courtes (même style que
+  // la page Opération) ; chaque impossibilité d'avant reste dite.
+  const avertissements = avertissementsDiagrammeChantier({
+    referenceErreur: refs.erreur || null,
+    aReference: !!refs.courante,
+    recettes: reelles ? { renseigne: reelles.recettes.renseigne, statut: reelles.appariement?.statut, raison: reelles.recettes.raison } : null,
+    erreurDonnees: donnees.erreur,
+  });
+
+  // Tâche 8 : la référence figée (état + actions) se lit en bas de l'onglet
+  // Financier. Elle est rendue dans `cibleReference` (emplacement fourni par
+  // la fiche) ; mêmes données, mêmes actions, mêmes modales qu'avant.
+  const blocReference = (
     <div className="ch-stat-card" style={{ padding: "14px 18px" }}>
       <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
         <div style={{ fontWeight: 800, fontSize: 13.5, display: "inline-flex", alignItems: "center", gap: 6 }}>
-          <Icon as={ShieldCheck} size={14}/> Diagramme financier <span style={{ color: T.textMuted, fontWeight: 600 }}>dépenses · facturation · valeur générée</span>
+          <Icon as={ShieldCheck} size={14}/> Référence figée <span style={{ color: T.textMuted, fontWeight: 600 }}>courbes prévues (pointillés) du diagramme</span>
         </div>
         <div style={{ flex: 1 }}/>
-        {dataGraphe.length > 0 && (
-          <button style={btn(false)} title="Exporter le diagramme en PDF"
-            onClick={() => exporterDiagrammePDF({
-              titre: `Diagramme financier — ${chantierNom || chantierId}`,
-              sousTitre: courante
-                ? `Référence « ${courante.libelle} » prise le ${fmtDate(courante.date_prise)}${courante.auteur ? ` par ${courante.auteur}` : ""}`
-                : "Sans référence figée (réel seul)",
-              conteneur: grapheRef.current,
-              lignesInfos: ecarts?.renseigne ? [
-                ecarts.marge.renseigne ? `Marge en train de se constituer : ${fmtSigne(ecarts.marge.valeur)} (valeur générée − dépenses, à fin ${labelMois(ecarts.mois)})` : null,
-                ecarts.decalage.renseigne ? `Produit mais pas encore facturé : ${fmtSigne(ecarts.decalage.valeur)} (valeur générée − facturation)` : null,
-              ] : [],
-            })}>
-            PDF
-          </button>
-        )}
         {courante ? (
           <>
             {refs.historique.length > 0 && (
@@ -1308,18 +1310,47 @@ function BlocReferenceFinanciere({ T, chantierId, chantierNom, phasage, finance,
         <div style={{ marginTop: 6, fontSize: 12.5, color: "#e15a5a" }}>{erreurAction}</div>
       )}
 
-      {/* ── États financiers non appariés : le dire, plutôt que des courbes fausses ── */}
-      {reelles && !reelles.recettes.renseigne && (
-        <div style={{ marginTop: 10, padding: "8px 12px", borderRadius: 10, background: "rgba(245,166,35,.12)",
-          border: "1px solid rgba(245,166,35,.4)", fontSize: 12.5, color: "#b97a10", fontWeight: 600 }}>
-          {reelles.appariement.statut === "non_apparie"
-            ? <>États financiers non appariés à ce chantier (la jointure se fait par nom) : recettes et valeur générée réelles indisponibles — le nom du chantier doit correspondre à une ligne des États financiers.</>
-            : reelles.recettes.raison}
+    </div>
+  );
+
+  return (
+    <>
+    <div className="ch-stat-card" style={{ padding: "14px 18px" }}>
+      <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
+        <div style={{ fontWeight: 800, fontSize: 13.5, display: "inline-flex", alignItems: "center", gap: 6 }}>
+          <Icon as={ShieldCheck} size={14}/> Diagramme financier <span style={{ color: T.textMuted, fontWeight: 600 }}>dépenses · facturation · valeur générée</span>
         </div>
-      )}
-      {donnees.erreur && (
-        <div style={{ marginTop: 8, fontSize: 12.5, color: "#e15a5a" }}>Chargement des données du diagramme : {donnees.erreur}</div>
-      )}
+        <div style={{ flex: 1 }}/>
+        {dataGraphe.length > 0 && (
+          <button style={btn(false)} title="Exporter le diagramme en PDF"
+            onClick={() => exporterDiagrammePDF({
+              titre: `Diagramme financier — ${chantierNom || chantierId}`,
+              sousTitre: courante
+                ? `Référence « ${courante.libelle} » prise le ${fmtDate(courante.date_prise)}${courante.auteur ? ` par ${courante.auteur}` : ""}`
+                : "Sans référence figée (réel seul)",
+              conteneur: grapheRef.current,
+              lignesInfos: ecarts?.renseigne ? [
+                ecarts.marge.renseigne ? `Marge en train de se constituer : ${fmtSigne(ecarts.marge.valeur)} (valeur générée − dépenses, à fin ${labelMois(ecarts.mois)})` : null,
+                ecarts.decalage.renseigne ? `Produit mais pas encore facturé : ${fmtSigne(ecarts.decalage.valeur)} (valeur générée − facturation)` : null,
+              ] : [],
+            })}>
+            PDF
+          </button>
+        )}
+      </div>
+
+      {avertissements.map((a) => (
+        <div key={a.cle} role={a.ton === "info" ? undefined : "alert"} style={{
+          marginTop: 10, padding: "8px 12px", borderRadius: 10, fontSize: 12.5, lineHeight: 1.45,
+          ...(a.ton === "erreur"
+            ? { background: "rgba(225,90,90,.10)", border: "1px solid rgba(225,90,90,.4)", color: "#e15a5a" }
+            : a.ton === "alerte"
+              ? { background: "rgba(245,166,35,.12)", border: "1px solid rgba(245,166,35,.4)", color: "#b97a10" }
+              : { border: `1px dashed ${T.border}`, color: T.textSub }),
+        }}>
+          <strong>{a.texte}</strong>{a.action ? ` ${a.action}` : ""}
+        </div>
+      ))}
 
       {/* ── Le diagramme : 6 courbes cumulées (réel plein, référence pointillés) ── */}
       {dataGraphe.length > 0 ? (
@@ -1375,6 +1406,9 @@ function BlocReferenceFinanciere({ T, chantierId, chantierNom, phasage, finance,
           Écarts indisponibles — {ecarts.raison}
         </div>
       ))}
+
+    </div>
+    {cibleReference ? createPortal(blocReference, cibleReference) : blocReference}
 
       {/* ── Modale de prise / re-basage : récapitulatif AVANT de figer ── */}
       {(modale === "prendre" || modale === "rebaser") && prep && (
@@ -1470,7 +1504,7 @@ function BlocReferenceFinanciere({ T, chantierId, chantierNom, phasage, finance,
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 }
 
@@ -1912,7 +1946,18 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
   const [lotsCfg, setLotsCfg] = useState([]);
   useEffect(() => { loadLots().then(l => setLotsCfg(l || [])); }, []);
   const contexteMarges = { lots: lotsCfg, seuilsMarges: reglagesMarges.seuilsMarges, derivesHistoriques: reglagesMarges.derivesHistoriques };
-  const [lightboxGal, setLightboxGal]     = useState(null);
+  // Onglet Financier (tâche 8) : dépliant « Voir le détail des chiffres »,
+  // fermé par défaut et mémorisé sur l'appareil (clé propre à la fiche), et
+  // emplacement du bloc « Référence figée » en bas de l'onglet.
+  const [kpiDetailOuvert, setKpiDetailOuvert] = useState(() => {
+    try { return lireDetailOuvert(localStorage.getItem(CLE_DETAIL_FICHE)); } catch { return false; }
+  });
+  const basculerKpiDetail = () => setKpiDetailOuvert((v) => {
+    const n = !v;
+    try { localStorage.setItem(CLE_DETAIL_FICHE, n ? "1" : "0"); } catch { /* ignore */ }
+    return n;
+  });
+  const [cibleReferenceFin, setCibleReferenceFin] = useState(null);
   const [loadingTous, setLoadingTous]   = useState(false);
   const fileInputRef                    = useRef(null);
 
@@ -2074,44 +2119,30 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
     loadCR();
   }, [selected, loading, chantiers, phasages]);
 
-  // ── Chargement rapports équipe (table "rapports") pour la galerie photos ──
+  // ── Chargement rapports équipe (table "rapports") pour « Activité équipe
+  // récente » (onglet Suivi terrain). Tâche 8 : TOUS les comptes rendus du
+  // chantier (lecture par tranches, plus de limite à 120 qui en perdait), triés
+  // sur la date convertie — date_rapport est un texte « JJ/MM/AAAA », un tri SQL
+  // dessus est alphabétique (« 30/09 » passait avant « 03/12 »).
   useEffect(() => {
     if (!selected) { setRapportsEquipe([]); return; }
+    let actif = true;
     const load = async () => {
-      const { data } = await supabase
-        .from("rapports")
-        .select("id, ouvrier, chantier_id, chantier_nom, date_rapport, taches, photos_chantier")
-        .eq("chantier_id", selected)
-        .order("date_rapport", { ascending: false })
-        .limit(120);
-      if (data) setRapportsEquipe(data);
-      else {
-        const { data: d2 } = await supabase
-          .from("rapports")
-          .select("id, ouvrier, chantier_id, chantier_nom, date_rapport, taches")
-          .eq("chantier_id", selected)
-          .order("date_rapport", { ascending: false })
-          .limit(120);
-        setRapportsEquipe(d2 || []);
-      }
+      const lire = (colonnes) => lireToutParTranches((a, b) => supabase
+        .from("rapports").select(colonnes).eq("chantier_id", selected).order("id").range(a, b));
+      let res = await lire("id, ouvrier, chantier_id, chantier_nom, date_rapport, taches, photos_chantier");
+      if (res.error) res = await lire("id, ouvrier, chantier_id, chantier_nom, date_rapport, taches");
+      if (actif) setRapportsEquipe(trierRapportsRecentsDabord(res.data || []));
     };
     load();
+    return () => { actif = false; };
   }, [selected]);
 
-  const photosEquipe = (() => {
-    const all = [];
-    rapportsEquipe.forEach(r => {
-      (r.photos_chantier || []).forEach(url => {
-        all.push({ url, ouvrier: r.ouvrier, date: r.date_rapport, source: "Vue chantier" });
-      });
-      (r.taches || []).forEach(t => {
-        (t.photos || []).forEach(url => {
-          all.push({ url, ouvrier: r.ouvrier, date: r.date_rapport, source: t.planifie || "Tâche" });
-        });
-      });
-    });
-    return all;
-  })();
+  // Galerie de l'onglet Photo : le chantier ouvert, seul (référence stable).
+  const chantiersPhoto = useMemo(() => {
+    const c = chantiers.find(x => x.id === selected);
+    return c ? [c] : [];
+  }, [chantiers, selected]);
 
   const ouvrirLierModal = async () => {
     setShowLierModal(true);
@@ -2221,11 +2252,14 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
   // Table absente (SQL pas lancé) → liste vide : le bloc affiche l'échéancier
   // prévu, sans facture, comme avant la mise en service.
   const [facturesClient, setFacturesClient] = useState([]);
+  // Tâche 8 : lecture des factures en échec → on le DIT (« Facturation
+  // illisible », comme la page Opération), au lieu d'afficher « aucune facture ».
+  const [erreurFactures, setErreurFactures] = useState(null);
   const [echeancierDefaut, setEcheancierDefaut] = useState(ECHEANCIER_DEFAUT);
   const [rolesSituations, setRolesSituations] = useState(["admin", "conducteur"]);
   const [rechargeFactures, setRechargeFactures] = useState(0);
   useEffect(() => {
-    if (!cvChantierId) { setControlesGroupesSel([]); setReservesGroupesSel([]); setFacturesClient([]); return; }
+    if (!cvChantierId) { setControlesGroupesSel([]); setReservesGroupesSel([]); setFacturesClient([]); setErreurFactures(null); return; }
     let actif = true;
     (async () => {
       const [rc, rr, rf, rs] = await Promise.all([
@@ -2251,6 +2285,7 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
       setControlesGroupesSel(rc.error ? [] : (rc.data || []));
       setReservesGroupesSel(rr.error ? [] : (rr.data || []));
       setFacturesClient(rf.error ? [] : (rf.data || []));
+      setErreurFactures(rf.error ? (rf.error.message || String(rf.error)) : null);
       if (!rs.error && rs.data?.value) {
         if (Array.isArray(rs.data.value.lignes) && rs.data.value.lignes.length > 0) {
           setEcheancierDefaut(normaliserEcheancier(rs.data.value.lignes));
@@ -2408,6 +2443,97 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
     reelles: s.reelles + o.reelles,
     horsDevis: s.horsDevis + (o.horsDevis || 0),
   }), { vendues: 0, reelles: 0, horsDevis: 0 });
+
+  // ── Budget prévisionnel & suivi des coûts : calcul DÉPLACÉ TEL QUEL depuis
+  // le rendu de l'onglet Financier (tâche 8), pour que la carte « Marge prévue
+  // → marge probable » affiche exactement la même « Marge prévisionnelle » que
+  // les totaux du bloc Budget. Aucune formule modifiée.
+  const budgetChantier = selectedPhasage ? (() => {
+      const allTaches   = PHASES.flatMap(ph => (selectedPhasage.plan_travaux?.[ph.id] || []));
+      // Heures vendues : nouveau modèle = somme des heures_devis des ouvrages
+      // (source de vérité depuis le refactor). Fallback : somme des
+      // heures_vendues des tâches du planning (ancien modèle).
+      const totalHVenduOuvrages = (selectedPhasage.ouvrages || []).reduce(
+        (s, o) => s + (parseFloat(o.heures_devis) || 0), 0
+      );
+      const totalHVendues = totalHVenduOuvrages > 0
+        ? totalHVenduOuvrages
+        : allTaches.reduce((s, t) => s + (parseFloat(t.heures_vendues) || 0), 0);
+      // Coût MO prévisionnel : V2 = module (heures vendues × taux Admin,
+      // identique à Phasage V2). Repli V1 : même formule sur les heures
+      // vendues des tâches du plan.
+      const tauxMoyen      = tauxMOPrev > 0 ? tauxMOPrev : TAUX_MO_PREV_DEFAUT;
+      const coutMOPrev     = finances?.fin ? finances.moPrev : totalHVendues * tauxMoyen;
+      const coutMOReel     = finances?.coutMO || 0;
+
+      // Détail matériaux : par OUVRAGE en V2 (prévu = cout_materiaux estimé,
+      // réel = lignes de commande rattachées), par PHASE en repli legacy V1.
+      const hasV2Budget = (selectedPhasage.ouvrages || []).length > 0;
+      let lignesMat, totalMatReel, aucunMatPrev;
+      if (hasV2Budget) {
+        const ouvrages = selectedPhasage.ouvrages || [];
+        lignesMat = ouvrages.map(o => {
+          const coutPrev = parseFloat(o.cout_materiaux) || 0;
+          const coutReel = totalLignes(commandeLignesSelected.filter(l => l.ouvrage_id === o.id));
+          return {
+            id: o.id, label: libelleOuvrage(o) || "(sans nom)", couleur: acc.accent, emoji: null,
+            matsPrev: [], coutPrev, coutReel, dateCmd: null,
+            hasMat: coutPrev > 0 || coutReel > 0,
+            statutCmd: coutReel > 0 ? "commande" : "a_commander",
+          };
+        }).filter(l => l.hasMat);
+        // Lignes de commande non rattachées à un ouvrage → ligne récap.
+        const orphanReel = totalLignes(commandeLignesSelected.filter(l => !l.ouvrage_id));
+        if (orphanReel > 0) {
+          lignesMat.push({
+            id: "_orphan", label: "Commandes non rattachées", couleur: textMuted, emoji: null,
+            matsPrev: [], coutPrev: 0, coutReel: orphanReel, dateCmd: null,
+            hasMat: true, statutCmd: "commande",
+          });
+        }
+        // Réel = TOTAL des lignes de commande du chantier (source de vérité,
+        // identique à PhasageV2), y compris les lignes non rattachées.
+        totalMatReel = totalLignes(commandeLignesSelected);
+        aucunMatPrev = false;
+      } else {
+        // Agrégats matériaux par phase (ancien modèle V1)
+        lignesMat = PHASES.map(ph => {
+          const taches    = selectedPhasage.plan_travaux?.[ph.id] || [];
+          const matsPrev  = selectedPhasage.plan_travaux?.[ph.id + "__materiaux_prevus"] || [];
+          const coutCmd   = parseFloat(selectedPhasage.plan_travaux?.[ph.id + "__cout_commandes"]) || 0;
+          const dateCmd   = selectedPhasage.plan_travaux?.[ph.id + "__date_commande"] || null;
+          const coutPrev  = matsPrev.reduce((s, m) => s + (parseFloat(m.prix_ht) || 0) * (parseFloat(m.quantite) || 0), 0);
+          const coutMatTaches = taches.reduce((s, t) => s + (parseFloat(t.cout_materiel) || 0), 0);
+          const coutReel  = coutMatTaches + coutCmd;
+          return {
+            id: ph.id, label: ph.label, couleur: ph.couleur, emoji: ph.emoji,
+            matsPrev, coutPrev, coutReel, coutCmd, dateCmd,
+            hasMat: matsPrev.length > 0 || coutCmd > 0 || coutMatTaches > 0,
+            statutCmd: coutCmd > 0 ? "commande" : "a_commander",
+          };
+        }).filter(l => l.hasMat);
+        totalMatReel = lignesMat.reduce((s, l) => s + l.coutReel, 0);
+        aucunMatPrev = lignesMat.every(l => l.matsPrev.length === 0);
+      }
+
+      // Matériaux prévisionnel = somme des coûts matériaux estimés des
+      // ouvrages (cout_materiaux, calculé depuis les matériaux liés de la
+      // bibliothèque). Remplace l'ancien total basé sur les matériaux saisis
+      // manuellement par phase (vide après un import de devis).
+      const totalMatPrev = (selectedPhasage.ouvrages || []).reduce(
+        (s, o) => s + (parseFloat(o.cout_materiaux) || 0), 0
+      );
+      const coutTotalPrev = coutMOPrev + totalMatPrev;
+      const coutTotalReel = coutMOReel + totalMatReel;
+      const prixVendu    = parseFloat(selectedPhasage.prix_vendu) || 0;
+      const margePrev    = prixVendu - coutTotalPrev;
+      const margeReel    = prixVendu - coutTotalReel;
+
+      return {
+        totalHVendues, tauxMoyen, coutMOPrev, coutMOReel, hasV2Budget, lignesMat, totalMatReel, aucunMatPrev,
+        totalMatPrev, coutTotalPrev, coutTotalReel, prixVendu, margePrev, margeReel,
+      };
+  })() : null;
 
   // ── QCD (Point 2a) : les trois sommets, calculés par le module dédié à
   // partir des données déjà chargées (aucune requête supplémentaire).
@@ -3204,7 +3330,7 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
         .tache-row { border-bottom: 1px solid rgba(255,255,255,0.05); transition: background .12s; }
         .tache-row:hover { background: rgba(128,128,128,0.06); }
         .tache-row:last-child { border-bottom: none; }
-        @media(max-width:768px) { .ch-fin-grid { grid-template-columns: 1fr 1fr !important; } .ch-content-grid { grid-template-columns: 1fr !important; } .ch-map-grid { grid-template-columns: 1fr !important; } .ch-budget-grid { grid-template-columns: 1fr !important; } .ch-budget-totaux { grid-template-columns: 1fr 1fr !important; } }
+        @media(max-width:768px) { .pchan-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } .ch-fin-grid { grid-template-columns: 1fr 1fr !important; } .ch-content-grid { grid-template-columns: 1fr !important; } .ch-map-grid { grid-template-columns: 1fr !important; } .ch-budget-grid { grid-template-columns: 1fr !important; } .ch-budget-totaux { grid-template-columns: 1fr 1fr !important; } }
         @media(max-width:767px) {
           .pchan-detail .pchan-detail-header{padding:12px 14px!important;gap:10px!important}
           .pchan-detail .pchan-detail-header h1{font-size:18px!important}
@@ -3733,7 +3859,20 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
         {/* ── Facturation client : échéancier du contrat, import des factures
             (lecture automatique du montant) et encaissements. Les échéances
             cochent elles-mêmes la frise du Tableau de bord. ── */}
-        {selectedPhasage && (
+        {selectedPhasage && erreurFactures && (
+          <div role="alert" style={{ background: "rgba(225,90,90,0.10)", border: "1px solid rgba(225,90,90,0.4)", borderRadius: RADIUS.xl, padding: "14px 18px", color: "#e15a5a", fontSize: FONT.sm.size, display: "flex", gap: 10, alignItems: "flex-start", flexWrap: "wrap" }}>
+            <Icon as={AlertTriangle} size={15} style={{ flexShrink: 0, marginTop: 2 }}/>
+            <div style={{ flex: "1 1 240px", minWidth: 0 }}>
+              <strong>Facturation illisible</strong> : la lecture des factures de ce chantier a échoué ({erreurFactures}).
+              Les montants ne sont pas affichés plutôt que d'afficher des zéros ; aucune facture n'a été perdue.
+            </div>
+            <button type="button" onClick={rechargerFactures}
+              style={{ padding: "6px 12px", borderRadius: RADIUS.md, border: "1px solid rgba(225,90,90,0.5)", background: "transparent", color: "#e15a5a", fontFamily: "inherit", fontWeight: 700, fontSize: FONT.sm.size, cursor: "pointer" }}>
+              Réessayer
+            </button>
+          </div>
+        )}
+        {selectedPhasage && !erreurFactures && (
           <FacturationChantier T={T} chantierId={cvChantierId} phasageId={selectedPhasage.id}
             etat={etatFact} echeancier={echeancierChantier.lignes} echeancierSurcharge={echeancierChantier.surcharge}
             montantRef={montantRefFact} factures={facturesClient} chantiers={chantiers}
@@ -3750,251 +3889,188 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
 
         </>)}
 
-        {/* ════ Onglet Financier : blocs financiers de la fiche, déplacés tels quels ════ */}
+        {/* ════ Onglet Financier (tâche 8) : de haut en bas, 1) chiffres clés,
+             2) diagramme, 3) détails, 4) référence figée ════ */}
         {ongletFiche === "financier" && (<>
-        {/* ── Référence financière figée (Point 5) et diagramme financier ── */}
-        <BlocReferenceFinanciere T={T} chantierId={selected} chantierNom={selectedChantier?.nom || ""}
-          phasage={phasageAvecCycleVie} finance={finances?.fin || null} auteur={auteurCV}/>
-
-        {/* ── Section : Suivi des heures par ouvrage ── */}
-        {heuresParOuvrage.length > 0 && (
-          <div>
-            <div style={sectionTitle}>
-              <Icon as={Clock} size={13}/> Suivi des heures par ouvrage
-            </div>
-            <div style={{ background: card, border: `1px solid ${border}`, borderRadius: RADIUS.xl, overflow: "hidden" }}>
-              {/* Totaux en haut */}
-              {totalHeures.vendues > 0 && (() => {
-                const drift = (totalHeures.reelles / totalHeures.vendues) * 100;
-                const col = drift > 120 ? "#ef4444" : drift > 100 ? "#f59e0b" : "#22c55e";
-                return (
-                  <div style={{
-                    padding: "14px 16px",
-                    borderBottom: `1px solid ${border}`,
-                    display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap",
-                  }}>
-                    <span style={{ fontSize: FONT.xs.size, fontWeight: 700, color: textMuted, letterSpacing: 1, textTransform: "uppercase" }}>
-                      Total chantier
-                    </span>
-                    <span style={{ fontSize: FONT.lg.size, fontWeight: 800, color: text, letterSpacing: -0.3 }}>
-                      {fmtH(totalHeures.reelles)}h
-                      <span style={{ fontSize: FONT.sm.size, color: textMuted, fontWeight: 600, marginLeft: 4 }}>
-                        / {fmtH(totalHeures.vendues)}h prévues
-                        {totalHeures.horsDevis > 0 && ` + ${fmtH(totalHeures.horsDevis)}h hors devis`}
-                      </span>
-                    </span>
-                    {texteHorsDevisSelected && (
-                      <span style={{ flexBasis: "100%", fontSize: FONT.xs.size + 1, color: textMuted }}
-                        title="Gérées depuis le Phasage, bouton « Hors devis » (coûts = main-d'œuvre + frais généraux)">
-                        {texteHorsDevisSelected}
-                      </span>
-                    )}
-                    <span style={{
-                      display: "inline-flex", alignItems: "center", gap: 4,
-                      fontSize: FONT.xs.size + 1, fontWeight: 700, color: col,
-                      background: col + "18", border: `1px solid ${col}40`,
-                      borderRadius: RADIUS.pill, padding: "3px 10px",
-                      marginLeft: "auto",
-                    }}>
-                      <Icon as={drift > 100 ? TrendingUp : TrendingDown} size={11}/>
-                      {drift.toFixed(0)}%
-                    </span>
-                  </div>
-                );
-              })()}
-              {heuresParOuvrage.map(o => {
-                const drift = o.vendues > 0 ? (o.reelles / o.vendues) * 100 : (o.reelles > 0 ? 999 : 0);
-                const col = drift > 120 ? "#ef4444" : drift > 100 ? "#f59e0b" : "#22c55e";
-                const widthVendu  = Math.min(100, drift);
-                const widthOver   = Math.min(80, Math.max(0, drift - 100));
-                return (
-                  <div key={o.id} className="tache-row" style={{ padding: "12px 16px" }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 7 }}>
-                      <span style={{ width: 10, height: 10, borderRadius: "50%", background: o.couleur, flexShrink: 0 }}/>
-                      <span style={{ fontSize: FONT.sm.size + 1, fontWeight: 700, color: text, flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{o.label}</span>
-                      <span style={{ fontSize: FONT.sm.size, fontWeight: 700, color: col, flexShrink: 0 }}>
-                        {fmtH(o.reelles)}h / {fmtH(o.vendues)}h
-                        {o.vendues > 0 && (
-                          <span style={{ fontSize: FONT.xs.size, opacity: .8, marginLeft: 5, fontWeight: 700 }}>
-                            ({drift.toFixed(0)}%)
-                          </span>
-                        )}
-                      </span>
-                      {o.horsDevis > 0 && (
-                        <span title="Tâches hors devis : comptées dans le coût, pas comparées aux heures prévues" style={{ fontSize: FONT.xs.size + 1, fontWeight: 700, color: textMuted, flexShrink: 0 }}>
-                          + {fmtH(o.horsDevis)}h hors devis
-                        </span>
-                      )}
-                    </div>
-                    <div style={{ height: 6, borderRadius: 3, background: "rgba(128,128,128,0.2)", overflow: "hidden", display: "flex" }}>
-                      <div style={{ width: `${widthVendu}%`, background: col, transition: "width .4s ease" }}/>
-                      {widthOver > 0 && (
-                        <div style={{
-                          width: `${widthOver}%`,
-                          background: "repeating-linear-gradient(45deg, #ef4444, #ef4444 4px, rgba(239,68,68,0.6) 4px, rgba(239,68,68,0.6) 8px)",
-                        }}/>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {/* ── Section 2 : Finances ── */}
-        {finances && finances.prixVendu > 0 && (
-          <div>
-            <div style={sectionTitle}>
-              <Icon as={Wallet} size={13}/> Finances du chantier
-            </div>
-            <div className="ch-fin-grid" style={{ display: "grid", gridTemplateColumns: `repeat(${finances.fg > 0 ? 5 : 4},1fr)`, gap: 12 }}>
-              {[
-                { label: finances.fin ? "Vendu HT" : "Prix marché HT",
-                  val: fmt(finances.prixVendu), color: text,
-                  sub: finances.fin ? "Somme des ouvrages" : "Vendu au client", icon: Banknote },
-                { label: "Coût main d'œuvre", val: fmt(finances.coutMO),   color: "#60a5fa",  sub: "Heures réelles",  icon: HardHat },
-                { label: "Coût matériaux",    val: fmt(finances.coutMat),  color: "#f59e0b",  sub: "Matériaux",        icon: Receipt },
-                ...(finances.fg > 0 ? [{ label: "Frais généraux", val: fmt(finances.fg), color: "#a78bfa", sub: "Taux × heures réelles", icon: Wallet }] : []),
-                { label: finances.fin ? "Marge à l'avancement" : "Marge brute",
-                  val: fmt(finances.marge),
-                  color: finances.marge >= 0 ? "#22c55e" : "#e15a5a",
-                  sub: finances.fin
-                    ? `${finances.margePct.toFixed(1)}% de la production · probable ${fmt(finances.margeProbable)}${finances.repris ? " · chantier repris" : ""}`
-                    : `${finances.margePct.toFixed(1)}% du marché`,
-                  icon: finances.marge >= 0 ? TrendingUp : TrendingDown,
-                  bold: true },
-              ].map(s => (
-                <div key={s.label} className="ch-stat-card">
-                  <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: FONT.xs.size, color: textMuted, marginBottom: 6, fontWeight: 600, letterSpacing: .3, textTransform: "uppercase" }}>
-                    <Icon as={s.icon} size={11}/>
-                    {s.label}
-                  </div>
-                  <div style={{ fontSize: 20, fontWeight: s.bold ? 800 : 700, color: s.color, lineHeight: 1.15, letterSpacing: -0.3 }}>{s.val}</div>
-                  <div style={{ fontSize: FONT.xs.size, color: textMuted, marginTop: 4, opacity: .75 }}>{s.sub}</div>
-                </div>
-              ))}
-            </div>
-            {/* Contrôle d'écart : somme des ouvrages vs montant du devis saisi.
-                Un écart signale une donnée à corriger (avenant oublié, ouvrage
-                non chiffré), pas une marge. */}
-            {finances.fin?.warnings?.some(w => w.code === "ecart_vendu") && (
-              <div style={{ marginTop: 8, fontSize: FONT.xs.size + 1, color: "#f5a623", display: "flex", alignItems: "center", gap: 6 }}>
-                <Icon as={Info} size={12}/>
-                {finances.fin.warnings.find(w => w.code === "ecart_vendu").message}
+        {/* ── 1. Chiffres clés (tâche 8) : 4 cartes + « Voir le détail des chiffres »,
+             même modèle que la page Opération et le Phasage (ficheFinancierKpi.mjs).
+             Chaque valeur reprend EXACTEMENT l'expression d'avant (cartes « Finances
+             du chantier », totaux du budget prévisionnel, total des heures par
+             ouvrage) : aucun montant n'est recalculé. ── */}
+        {finances && finances.prixVendu > 0 && (() => {
+          const icoNeutre = textMuted;
+          const driftH = totalHeures.vendues > 0 ? (totalHeures.reelles / totalHeures.vendues) * 100 : null;
+          const colH = driftH == null ? null : driftH > 120 ? "#ef4444" : driftH > 100 ? "#f59e0b" : "#22c55e";
+          const sousHeures = `${fmtH(totalHeures.reelles)}h réelles / ${fmtH(totalHeures.vendues)}h prévues${totalHeures.horsDevis > 0 ? ` + ${fmtH(totalHeures.horsDevis)}h hors devis` : ""}`;
+          const margePrevRens = !!budgetChantier && budgetChantier.prixVendu > 0;
+          const couleurMargeAv = finances.marge >= 0 ? "#22c55e" : "#e15a5a";
+          const cartes = {
+            venduHT: (
+              <KpiCard T={T} icon={Banknote} iconColor={icoNeutre} bold
+                label={finances.fin ? "Vendu HT" : "Prix marché HT"}
+                value={fmt(finances.prixVendu)}
+                sub={finances.fin ? "Somme des ouvrages" : "Vendu au client"}/>
+            ),
+            margePrev: (
+              <KpiCard T={T} icon={TrendingUp} iconColor={margePrevRens ? (budgetChantier.margePrev >= 0 ? "#22c55e" : "#e15a5a") : icoNeutre}
+                label="Marge prévisionnelle"
+                value={margePrevRens ? fmt(budgetChantier.margePrev) : "—"}
+                sub={margePrevRens ? `Coût ${fmt(budgetChantier.coutTotalPrev)} vs ${fmt(budgetChantier.prixVendu)}` : "Prix vendu non renseigné dans le phasage"}/>
+            ),
+            coutMO: (
+              <KpiCard T={T} icon={HardHat} iconColor="#60a5fa" label="Coût main d'œuvre"
+                value={fmt(finances.coutMO)} sub="Heures réelles"/>
+            ),
+            coutMat: (
+              <KpiCard T={T} icon={Receipt} iconColor="#f59e0b" label="Coût matériaux"
+                value={fmt(finances.coutMat)} sub="Matériaux"/>
+            ),
+            fg: finances.fg > 0 ? (
+              <KpiCard T={T} icon={Wallet} iconColor="#a78bfa" label="Frais généraux"
+                value={fmt(finances.fg)} sub="Taux × heures réelles"/>
+            ) : null,
+            budgetRestant: finances.fin ? (
+              <KpiCard T={T} icon={Wallet} iconColor={icoNeutre} label="Budget restant"
+                value={fmt(finances.budgetRestant)} sub="vendu − coûts engagés · ce n'est pas une marge"/>
+            ) : null,
+            margeAvancement: (
+              <KpiCard T={T} icon={finances.marge >= 0 ? TrendingUp : TrendingDown} iconColor={couleurMargeAv} accent={couleurMargeAv} bold
+                label={finances.fin ? "Marge à l'avancement" : "Marge brute"}
+                value={fmt(finances.marge)}
+                sub={finances.fin
+                  ? `${finances.margePct.toFixed(1)}% de la production · probable ${fmt(finances.margeProbable)}${finances.repris ? " · chantier repris" : ""}`
+                  : `${finances.margePct.toFixed(1)}% du marché`}/>
+            ),
+            margeProbable: finances.fin ? (
+              <KpiCard T={T} icon={finances.margeProbable >= 0 ? TrendingUp : TrendingDown} iconColor={icoNeutre}
+                accent={finances.margeProbable < 0 ? "#e15a5a" : null}
+                label="Marge probable" value={fmt(finances.margeProbable)}
+                sub="si on continue au rythme actuel"/>
+            ) : null,
+            heures: (
+              <KpiCard T={T} icon={Clock} iconColor={colH || icoNeutre} accent={colH}
+                label="Total chantier (heures)"
+                value={driftH == null ? "—" : `${driftH.toFixed(0)}%`}
+                sub={driftH == null ? `${sousHeures} · dérive non calculable : aucune heure prévue` : sousHeures}/>
+            ),
+          };
+          return (
+            <div>
+              <div style={sectionTitle}>
+                <Icon as={Wallet} size={13}/> Finances du chantier
               </div>
-            )}
-            {finances.coutTotal > 0 && (
-              <div style={{ marginTop: 12, background: card, border: `1px solid ${border}`, borderRadius: RADIUS.lg, padding: "12px 16px" }}>
-                <div style={{ fontSize: FONT.xs.size + 1, color: textMuted, marginBottom: 8 }}>Décomposition du coût total ({fmt(finances.coutTotal)})</div>
-                <div style={{ display: "flex", height: 8, borderRadius: 6, overflow: "hidden", gap: 2 }}>
-                  <div style={{ flex: finances.coutMO || 0.001, background: "#60a5fa" }}/>
-                  <div style={{ flex: finances.coutMat || 0.001, background: "#f59e0b" }}/>
-                  {finances.fg > 0 && <div style={{ flex: finances.fg, background: "#a78bfa" }}/>}
-                </div>
-                <div style={{ display: "flex", gap: 16, marginTop: 8, flexWrap: "wrap" }}>
-                  <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: FONT.xs.size + 1, color: "#60a5fa", fontWeight: 600 }}>
-                    <span style={{ width: 8, height: 8, borderRadius: 2, background: "#60a5fa" }}/>
-                    Main d'œuvre {finances.coutTotal > 0 ? `${Math.round((finances.coutMO/finances.coutTotal)*100)}%` : ""}
-                  </span>
-                  <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: FONT.xs.size + 1, color: "#f59e0b", fontWeight: 600 }}>
-                    <span style={{ width: 8, height: 8, borderRadius: 2, background: "#f59e0b" }}/>
-                    Matériaux {finances.coutTotal > 0 ? `${Math.round((finances.coutMat/finances.coutTotal)*100)}%` : ""}
-                  </span>
-                  {finances.fg > 0 && (
-                    <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: FONT.xs.size + 1, color: "#a78bfa", fontWeight: 600 }}>
-                      <span style={{ width: 8, height: 8, borderRadius: 2, background: "#a78bfa" }}/>
-                      Frais généraux {finances.coutTotal > 0 ? `${Math.round((finances.fg/finances.coutTotal)*100)}%` : ""}
-                    </span>
+              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                {/* Rangée principale : 4 cartes (2 colonnes sur téléphone) */}
+                <div className="pchan-kpis" style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 12 }}>
+                  {cartes.venduHT}
+                  {finances.fin ? cartes.budgetRestant : (
+                    <KpiCard T={T} icon={Wallet} iconColor={icoNeutre} label="Budget restant" value="—"
+                      sub="non calculable : ancien phasage, sans ouvrages"/>
                   )}
+                  <KpiMargePrevueProbable T={T}
+                    couleurIcone={margePrevRens ? (budgetChantier.margePrev >= 0 ? "#22c55e" : "#e15a5a") : icoNeutre}
+                    prevue={{ valeur: margePrevRens ? budgetChantier.margePrev : null, renseigne: margePrevRens,
+                      texte: margePrevRens ? fmt(budgetChantier.margePrev) : "—" }}
+                    probable={{ valeur: finances.fin ? finances.margeProbable : null, renseigne: !!finances.fin,
+                      texte: finances.fin ? fmt(finances.margeProbable) : "—" }}/>
+                  {/* « Heures » = le total des heures par ouvrage (bloc du bas)
+                      (mêmes heures, même pourcentage, même couleur). */}
+                  <KpiCard T={T} icon={Gauge} iconColor={colH || icoNeutre} accent={colH} label="Heures"
+                    value={driftH == null ? "—" : `${driftH.toFixed(0)}%`}
+                    sub={driftH == null ? `${sousHeures} · dérive non calculable : aucune heure prévue` : sousHeures}/>
                 </div>
+                {/* Contrôle d'écart : somme des ouvrages vs montant du devis saisi.
+                    Un écart signale une donnée à corriger (avenant oublié, ouvrage
+                    non chiffré), pas une marge. */}
+                {finances.fin?.warnings?.some(w => w.code === "ecart_vendu") && (
+                  <div style={{ fontSize: FONT.xs.size + 1, color: "#f5a623", display: "flex", alignItems: "center", gap: 6 }}>
+                    <Icon as={Info} size={12}/>
+                    {finances.fin.warnings.find(w => w.code === "ecart_vendu").message}
+                  </div>
+                )}
+                {/* Dépliant : tous les chiffres d'avant, rangés en familles */}
+                <button type="button" onClick={basculerKpiDetail} aria-expanded={kpiDetailOuvert}
+                  style={{
+                    alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: 6,
+                    padding: "4px 10px", borderRadius: RADIUS.sm,
+                    border: `1px solid ${border}`, background: card, color: textSub,
+                    fontFamily: "inherit", fontSize: FONT.xs.size + 1, fontWeight: 700, cursor: "pointer",
+                  }}>
+                  <Icon as={kpiDetailOuvert ? ChevronDown : ChevronRight} size={13}/>
+                  {kpiDetailOuvert ? "Masquer le détail des chiffres" : "Voir le détail des chiffres"}
+                </button>
+                {kpiDetailOuvert && (
+                  <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                    {FAMILLES_DETAIL_FICHE.map((fam) => {
+                      const presentes = fam.cartes.filter((c) => cartes[c]);
+                      if (presentes.length === 0) return null;
+                      return (
+                        <div key={fam.cle}>
+                          <div style={{ fontSize: FONT.xs.size, fontWeight: 800, color: textMuted, letterSpacing: .6, textTransform: "uppercase", marginBottom: 6 }}>
+                            {fam.titre}
+                          </div>
+                          <div className="pchan-kpis" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 12 }}>
+                            {presentes.map((c) => <React.Fragment key={c}>{cartes[c]}</React.Fragment>)}
+                          </div>
+                          {fam.cle === "depense" && (<>
+                    {finances.coutTotal > 0 && (
+                      <div style={{ marginTop: 12, background: card, border: `1px solid ${border}`, borderRadius: RADIUS.lg, padding: "12px 16px" }}>
+                        <div style={{ fontSize: FONT.xs.size + 1, color: textMuted, marginBottom: 8 }}>Décomposition du coût total ({fmt(finances.coutTotal)})</div>
+                        <div style={{ display: "flex", height: 8, borderRadius: 6, overflow: "hidden", gap: 2 }}>
+                          <div style={{ flex: finances.coutMO || 0.001, background: "#60a5fa" }}/>
+                          <div style={{ flex: finances.coutMat || 0.001, background: "#f59e0b" }}/>
+                          {finances.fg > 0 && <div style={{ flex: finances.fg, background: "#a78bfa" }}/>}
+                        </div>
+                        <div style={{ display: "flex", gap: 16, marginTop: 8, flexWrap: "wrap" }}>
+                          <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: FONT.xs.size + 1, color: "#60a5fa", fontWeight: 600 }}>
+                            <span style={{ width: 8, height: 8, borderRadius: 2, background: "#60a5fa" }}/>
+                            Main d'œuvre {finances.coutTotal > 0 ? `${Math.round((finances.coutMO/finances.coutTotal)*100)}%` : ""}
+                          </span>
+                          <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: FONT.xs.size + 1, color: "#f59e0b", fontWeight: 600 }}>
+                            <span style={{ width: 8, height: 8, borderRadius: 2, background: "#f59e0b" }}/>
+                            Matériaux {finances.coutTotal > 0 ? `${Math.round((finances.coutMat/finances.coutTotal)*100)}%` : ""}
+                          </span>
+                          {finances.fg > 0 && (
+                            <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: FONT.xs.size + 1, color: "#a78bfa", fontWeight: 600 }}>
+                              <span style={{ width: 8, height: 8, borderRadius: 2, background: "#a78bfa" }}/>
+                              Frais généraux {finances.coutTotal > 0 ? `${Math.round((finances.fg/finances.coutTotal)*100)}%` : ""}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    )}
+
+                          </>)}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
-            )}
+            </div>
+          );
+        })()}
+        {!(finances && finances.prixVendu > 0) && (
+          <div style={{ background: card, border: `1px dashed ${border}`, borderRadius: RADIUS.xl, padding: "18px 20px", color: textSub, fontSize: FONT.sm.size }}>
+            {!selectedPhasage
+              ? "Chiffres indisponibles : aucun phasage n'est lié à ce chantier. Liez-en un depuis le Tableau de bord (« Lier un phasage existant ») ou créez-le dans la page Phasage."
+              : "Chiffres indisponibles : le prix de vente n'est pas renseigné dans le phasage de ce chantier (page Phasage)."}
           </div>
         )}
 
+        {/* ── 2. Diagramme financier (la référence figée qui l'accompagne se lit
+             en bas de l'onglet, emplacement cibleReferenceFin) ── */}
+        <BlocReferenceFinanciere T={T} chantierId={selected} chantierNom={selectedChantier?.nom || ""}
+          phasage={phasageAvecCycleVie} finance={finances?.fin || null} auteur={auteurCV}
+          cibleReference={cibleReferenceFin}/>
+
+        {/* ── 3. Détails : budget et suivi des coûts, heures par ouvrage ── */}
         {/* ── Section 2bis : Budget prévisionnel & suivi des coûts ── */}
-        {selectedPhasage && (() => {
-          const allTaches   = PHASES.flatMap(ph => (selectedPhasage.plan_travaux?.[ph.id] || []));
-          // Heures vendues : nouveau modèle = somme des heures_devis des ouvrages
-          // (source de vérité depuis le refactor). Fallback : somme des
-          // heures_vendues des tâches du planning (ancien modèle).
-          const totalHVenduOuvrages = (selectedPhasage.ouvrages || []).reduce(
-            (s, o) => s + (parseFloat(o.heures_devis) || 0), 0
-          );
-          const totalHVendues = totalHVenduOuvrages > 0
-            ? totalHVenduOuvrages
-            : allTaches.reduce((s, t) => s + (parseFloat(t.heures_vendues) || 0), 0);
-          // Coût MO prévisionnel : V2 = module (heures vendues × taux Admin,
-          // identique à Phasage V2). Repli V1 : même formule sur les heures
-          // vendues des tâches du plan.
-          const tauxMoyen      = tauxMOPrev > 0 ? tauxMOPrev : TAUX_MO_PREV_DEFAUT;
-          const coutMOPrev     = finances?.fin ? finances.moPrev : totalHVendues * tauxMoyen;
-          const coutMOReel     = finances?.coutMO || 0;
-
-          // Détail matériaux : par OUVRAGE en V2 (prévu = cout_materiaux estimé,
-          // réel = lignes de commande rattachées), par PHASE en repli legacy V1.
-          const hasV2Budget = (selectedPhasage.ouvrages || []).length > 0;
-          let lignesMat, totalMatReel, aucunMatPrev;
-          if (hasV2Budget) {
-            const ouvrages = selectedPhasage.ouvrages || [];
-            lignesMat = ouvrages.map(o => {
-              const coutPrev = parseFloat(o.cout_materiaux) || 0;
-              const coutReel = totalLignes(commandeLignesSelected.filter(l => l.ouvrage_id === o.id));
-              return {
-                id: o.id, label: libelleOuvrage(o) || "(sans nom)", couleur: acc.accent, emoji: null,
-                matsPrev: [], coutPrev, coutReel, dateCmd: null,
-                hasMat: coutPrev > 0 || coutReel > 0,
-                statutCmd: coutReel > 0 ? "commande" : "a_commander",
-              };
-            }).filter(l => l.hasMat);
-            // Lignes de commande non rattachées à un ouvrage → ligne récap.
-            const orphanReel = totalLignes(commandeLignesSelected.filter(l => !l.ouvrage_id));
-            if (orphanReel > 0) {
-              lignesMat.push({
-                id: "_orphan", label: "Commandes non rattachées", couleur: textMuted, emoji: null,
-                matsPrev: [], coutPrev: 0, coutReel: orphanReel, dateCmd: null,
-                hasMat: true, statutCmd: "commande",
-              });
-            }
-            // Réel = TOTAL des lignes de commande du chantier (source de vérité,
-            // identique à PhasageV2), y compris les lignes non rattachées.
-            totalMatReel = totalLignes(commandeLignesSelected);
-            aucunMatPrev = false;
-          } else {
-            // Agrégats matériaux par phase (ancien modèle V1)
-            lignesMat = PHASES.map(ph => {
-              const taches    = selectedPhasage.plan_travaux?.[ph.id] || [];
-              const matsPrev  = selectedPhasage.plan_travaux?.[ph.id + "__materiaux_prevus"] || [];
-              const coutCmd   = parseFloat(selectedPhasage.plan_travaux?.[ph.id + "__cout_commandes"]) || 0;
-              const dateCmd   = selectedPhasage.plan_travaux?.[ph.id + "__date_commande"] || null;
-              const coutPrev  = matsPrev.reduce((s, m) => s + (parseFloat(m.prix_ht) || 0) * (parseFloat(m.quantite) || 0), 0);
-              const coutMatTaches = taches.reduce((s, t) => s + (parseFloat(t.cout_materiel) || 0), 0);
-              const coutReel  = coutMatTaches + coutCmd;
-              return {
-                id: ph.id, label: ph.label, couleur: ph.couleur, emoji: ph.emoji,
-                matsPrev, coutPrev, coutReel, coutCmd, dateCmd,
-                hasMat: matsPrev.length > 0 || coutCmd > 0 || coutMatTaches > 0,
-                statutCmd: coutCmd > 0 ? "commande" : "a_commander",
-              };
-            }).filter(l => l.hasMat);
-            totalMatReel = lignesMat.reduce((s, l) => s + l.coutReel, 0);
-            aucunMatPrev = lignesMat.every(l => l.matsPrev.length === 0);
-          }
-
-          // Matériaux prévisionnel = somme des coûts matériaux estimés des
-          // ouvrages (cout_materiaux, calculé depuis les matériaux liés de la
-          // bibliothèque). Remplace l'ancien total basé sur les matériaux saisis
-          // manuellement par phase (vide après un import de devis).
-          const totalMatPrev = (selectedPhasage.ouvrages || []).reduce(
-            (s, o) => s + (parseFloat(o.cout_materiaux) || 0), 0
-          );
-          const coutTotalPrev = coutMOPrev + totalMatPrev;
-          const coutTotalReel = coutMOReel + totalMatReel;
-          const prixVendu    = parseFloat(selectedPhasage.prix_vendu) || 0;
-          const margePrev    = prixVendu - coutTotalPrev;
-          const margeReel    = prixVendu - coutTotalReel;
-
+        {selectedPhasage && budgetChantier && (() => {
+          const {
+            totalHVendues, tauxMoyen, coutMOPrev, coutMOReel, hasV2Budget, lignesMat, totalMatReel, aucunMatPrev,
+            totalMatPrev, coutTotalPrev, coutTotalReel, prixVendu, margePrev, margeReel,
+          } = budgetChantier;
           const fmtH = (n) => `${(+(parseFloat(n) || 0).toFixed(1))}h`;
           const fmtDate = (iso) => iso ? new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }) : null;
 
@@ -4168,52 +4244,105 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
           );
         })()}
 
+        {/* ── Section : Suivi des heures par ouvrage ── */}
+        {heuresParOuvrage.length > 0 && (
+          <div>
+            <div style={sectionTitle}>
+              <Icon as={Clock} size={13}/> Suivi des heures par ouvrage
+            </div>
+            <div style={{ background: card, border: `1px solid ${border}`, borderRadius: RADIUS.xl, overflow: "hidden" }}>
+              {/* Totaux en haut */}
+              {totalHeures.vendues > 0 && (() => {
+                const drift = (totalHeures.reelles / totalHeures.vendues) * 100;
+                const col = drift > 120 ? "#ef4444" : drift > 100 ? "#f59e0b" : "#22c55e";
+                return (
+                  <div style={{
+                    padding: "14px 16px",
+                    borderBottom: `1px solid ${border}`,
+                    display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap",
+                  }}>
+                    <span style={{ fontSize: FONT.xs.size, fontWeight: 700, color: textMuted, letterSpacing: 1, textTransform: "uppercase" }}>
+                      Total chantier
+                    </span>
+                    <span style={{ fontSize: FONT.lg.size, fontWeight: 800, color: text, letterSpacing: -0.3 }}>
+                      {fmtH(totalHeures.reelles)}h
+                      <span style={{ fontSize: FONT.sm.size, color: textMuted, fontWeight: 600, marginLeft: 4 }}>
+                        / {fmtH(totalHeures.vendues)}h prévues
+                        {totalHeures.horsDevis > 0 && ` + ${fmtH(totalHeures.horsDevis)}h hors devis`}
+                      </span>
+                    </span>
+                    {texteHorsDevisSelected && (
+                      <span style={{ flexBasis: "100%", fontSize: FONT.xs.size + 1, color: textMuted }}
+                        title="Gérées depuis le Phasage, bouton « Hors devis » (coûts = main-d'œuvre + frais généraux)">
+                        {texteHorsDevisSelected}
+                      </span>
+                    )}
+                    <span style={{
+                      display: "inline-flex", alignItems: "center", gap: 4,
+                      fontSize: FONT.xs.size + 1, fontWeight: 700, color: col,
+                      background: col + "18", border: `1px solid ${col}40`,
+                      borderRadius: RADIUS.pill, padding: "3px 10px",
+                      marginLeft: "auto",
+                    }}>
+                      <Icon as={drift > 100 ? TrendingUp : TrendingDown} size={11}/>
+                      {drift.toFixed(0)}%
+                    </span>
+                  </div>
+                );
+              })()}
+              {heuresParOuvrage.map(o => {
+                const drift = o.vendues > 0 ? (o.reelles / o.vendues) * 100 : (o.reelles > 0 ? 999 : 0);
+                const col = drift > 120 ? "#ef4444" : drift > 100 ? "#f59e0b" : "#22c55e";
+                const widthVendu  = Math.min(100, drift);
+                const widthOver   = Math.min(80, Math.max(0, drift - 100));
+                return (
+                  <div key={o.id} className="tache-row" style={{ padding: "12px 16px" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 7 }}>
+                      <span style={{ width: 10, height: 10, borderRadius: "50%", background: o.couleur, flexShrink: 0 }}/>
+                      <span style={{ fontSize: FONT.sm.size + 1, fontWeight: 700, color: text, flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{o.label}</span>
+                      <span style={{ fontSize: FONT.sm.size, fontWeight: 700, color: col, flexShrink: 0 }}>
+                        {fmtH(o.reelles)}h / {fmtH(o.vendues)}h
+                        {o.vendues > 0 && (
+                          <span style={{ fontSize: FONT.xs.size, opacity: .8, marginLeft: 5, fontWeight: 700 }}>
+                            ({drift.toFixed(0)}%)
+                          </span>
+                        )}
+                      </span>
+                      {o.horsDevis > 0 && (
+                        <span title="Tâches hors devis : comptées dans le coût, pas comparées aux heures prévues" style={{ fontSize: FONT.xs.size + 1, fontWeight: 700, color: textMuted, flexShrink: 0 }}>
+                          + {fmtH(o.horsDevis)}h hors devis
+                        </span>
+                      )}
+                    </div>
+                    <div style={{ height: 6, borderRadius: 3, background: "rgba(128,128,128,0.2)", overflow: "hidden", display: "flex" }}>
+                      <div style={{ width: `${widthVendu}%`, background: col, transition: "width .4s ease" }}/>
+                      {widthOver > 0 && (
+                        <div style={{
+                          width: `${widthOver}%`,
+                          background: "repeating-linear-gradient(45deg, #ef4444, #ef4444 4px, rgba(239,68,68,0.6) 4px, rgba(239,68,68,0.6) 8px)",
+                        }}/>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* ── 4. Référence figée du diagramme (état, prise, historique) ── */}
+        <div ref={setCibleReferenceFin} style={{ minWidth: 0 }}/>
+
         </>)}
 
-        {/* ════ Onglet Photo : photos des équipes, telles quelles ════ */}
+        {/* ════ Onglet Photo (tâche 8) : la galerie de la page Opération, filtrée
+             sur ce chantier — photo du bâtiment, « Photos des équipes » (tous les
+             comptes rendus, sans limite, dates converties), preuves en image du
+             cycle de vie ; groupées par jour, agrandissement au clic, « Afficher
+             plus » par paquets. Lecture seule, mêmes tables et buckets qu'avant. ════ */}
         {ongletFiche === "photo" && (<>
-        {/* ── Section 4 : Galerie photos équipe ── */}
-        <div>
-          <div style={{ ...sectionTitle, marginBottom: 12 }}>
-            <Icon as={ImageIcon} size={13}/>
-            Photos des équipes
-            {photosEquipe.length > 0 && <span style={{color:acc.accent, fontWeight: 800, marginLeft: 4 }}>· {photosEquipe.length}</span>}
-          </div>
-          {photosEquipe.length === 0 ? (
-            <div style={{
-              background: card, border: `2px dashed ${border}`, borderRadius: RADIUS.xl,
-              padding: "32px 20px", textAlign: "center", color: textMuted,
-            }}>
-              <Icon as={Camera} size={32} strokeWidth={1.5} style={{ opacity: .4, marginBottom: 10 }}/>
-              <div style={{ fontSize: FONT.base.size, fontWeight: 600, marginBottom: 5, color: text }}>Aucune photo pour ce chantier</div>
-              <div style={{ fontSize: FONT.xs.size + 1, opacity: .6 }}>
-                Les photos jointes par les ouvriers à leur compte rendu apparaîtront ici.
-              </div>
-            </div>
-          ) : (
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(140px,1fr))", gap: 10 }}>
-              {photosEquipe.map((ph, i) => (
-                <div key={i}
-                  onClick={() => setLightboxGal({ urls: photosEquipe.map(p => p.url), idx: i, items: photosEquipe })}
-                  style={{
-                    position:"relative", aspectRatio:"1/1", borderRadius:RADIUS.lg, overflow:"hidden",
-                    border:`1px solid ${border}`, cursor:"pointer", background:"#0a0c10",
-                  }}>
-                  <img src={photoTransform(ph.url,{width:256,height:256})} alt="" loading="lazy"
-                    style={{width:"100%",height:"100%",objectFit:"cover",display:"block"}}/>
-                  <div style={{position:"absolute",bottom:0,left:0,right:0,
-                    background:"linear-gradient(transparent, rgba(0,0,0,0.78))",
-                    padding:"14px 8px 6px",color:"#fff"}}>
-                    <div style={{display:"inline-flex",alignItems:"center",gap:4,fontSize:FONT.xs.size,fontWeight:700}}>
-                      <Icon as={HardHat} size={10}/> {ph.ouvrier}
-                    </div>
-                    <div style={{fontSize:FONT.xs.size - 1,opacity:.8,marginTop:1}}>{new Date(ph.date).toLocaleDateString("fr-FR",{day:"numeric",month:"short"})}</div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+        <PhotosOperation T={T} acc={acc} chantiersOp={chantiersPhoto} tousPhasages={phasages}
+          phasagesCharges={!loading} ficheChantier/>
 
         </>)}
 
@@ -4406,7 +4535,7 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
                         {r.ouvrier}
                       </span>
                       <span style={{ fontSize: FONT.xs.size + 1, color: textMuted }}>
-                        {r.date_rapport}
+                        {libelleDateRapport(r.date_rapport)}
                       </span>
                       {totalHeures > 0 && (
                         <span style={{ fontSize: FONT.xs.size + 1, color: "#f59e0b", fontWeight: 700 }}>
@@ -4482,64 +4611,8 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
       </div>
 
       {/* Lightbox galerie */}
-      {lightboxGal && (
-        <div onClick={()=>setLightboxGal(null)} style={{
-          position:"fixed",inset:0,background:"rgba(0,0,0,0.92)",zIndex:1200,
-          display:"flex",alignItems:"center",justifyContent:"center",padding:20,flexDirection:"column",gap:14
-        }}>
-          <img src={photoTransform(lightboxGal.urls[lightboxGal.idx],{width:1920,height:1920,resize:"contain",quality:80})} alt="" style={{
-            maxWidth:"100%",maxHeight:"calc(100vh - 140px)",objectFit:"contain",borderRadius:RADIUS.md
-          }} onClick={e=>e.stopPropagation()}/>
-          <div style={{display:"flex",gap:10,alignItems:"center",flexWrap:"wrap",justifyContent:"center"}} onClick={e=>e.stopPropagation()}>
-            {lightboxGal.urls.length > 1 && (
-              <>
-                <button onClick={()=>setLightboxGal(l=>({...l, idx:(l.idx-1+l.urls.length)%l.urls.length}))}
-                  style={{
-                    display:"inline-flex",alignItems:"center",justifyContent:"center",
-                    background:"rgba(255,255,255,0.1)",border:"1px solid rgba(255,255,255,0.2)",
-                    color:"#fff",borderRadius:RADIUS.md,padding:"8px 12px",cursor:"pointer",
-                    fontFamily:"inherit",
-                  }}>
-                  <Icon as={ChevronLeft} size={16}/>
-                </button>
-                <span style={{color:"#fff",fontSize:FONT.sm.size,fontWeight:600}}>{lightboxGal.idx+1} / {lightboxGal.urls.length}</span>
-                <button onClick={()=>setLightboxGal(l=>({...l, idx:(l.idx+1)%l.urls.length}))}
-                  style={{
-                    display:"inline-flex",alignItems:"center",justifyContent:"center",
-                    background:"rgba(255,255,255,0.1)",border:"1px solid rgba(255,255,255,0.2)",
-                    color:"#fff",borderRadius:RADIUS.md,padding:"8px 12px",cursor:"pointer",
-                    fontFamily:"inherit",
-                  }}>
-                  <Icon as={ChevronRight} size={16}/>
-                </button>
-              </>
-            )}
-            {lightboxGal.items && lightboxGal.items[lightboxGal.idx] && (
-              <span style={{display:"inline-flex",alignItems:"center",gap:6,color:"rgba(255,255,255,0.85)",fontSize:FONT.xs.size + 1}}>
-                <Icon as={HardHat} size={11}/>
-                {lightboxGal.items[lightboxGal.idx].ouvrier} · {new Date(lightboxGal.items[lightboxGal.idx].date).toLocaleDateString("fr-FR")} · {lightboxGal.items[lightboxGal.idx].source}
-              </span>
-            )}
-            <a href={lightboxGal.urls[lightboxGal.idx]} target="_blank" rel="noopener noreferrer"
-              style={{
-                display:"inline-flex",alignItems:"center",gap:5,
-                background:acc.accent,color:acc.onAccent,borderRadius:RADIUS.md,padding:"7px 12px",
-                fontFamily:"inherit",fontSize:FONT.sm.size,fontWeight:700,textDecoration:"none",
-              }}>
-              <Icon as={ExternalLink} size={12}/>
-              Ouvrir
-            </a>
-            <button onClick={()=>setLightboxGal(null)} style={{
-              background:"rgba(255,255,255,0.1)",
-              border:"1px solid rgba(255,255,255,0.2)",color:"#fff",borderRadius:RADIUS.md,
-              padding:"7px 14px",cursor:"pointer",fontFamily:"inherit",
-              fontSize:FONT.sm.size,fontWeight:600,
-            }}>
-              Fermer
-            </button>
-          </div>
-        </div>
-      )}
+      {/* Tâche 8 : l'agrandissement des photos est celui de la galerie
+          partagée (PhotosOperation.jsx), sans « Invalid Date ». */}
     </div>
   );
 }

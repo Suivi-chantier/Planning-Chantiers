@@ -99,7 +99,9 @@ const INVENTAIRE = {
     "<Icon as={MapPin} size={13}/> Localisation", "Notes du chantier", "<NotesChantier ", "<ChecklistTodosChantiers ", "<PageNotesOuvriers "],
   facturation: ["<FacturationChantier ", "Facturation indisponible"],
   financier: ["<BlocReferenceFinanciere ", "Suivi des heures par ouvrage", "Finances du chantier", "Budget prévisionnel & suivi des coûts"],
-  photo: ["Photos des équipes"],
+  // Tâche 8 : la galerie « Photos des équipes » est celle de la page Opération,
+  // filtrée sur le chantier (voir verif-fiche-chantier-onglets-t8.mjs).
+  photo: ["<PhotosOperation "],
   "suivi-terrain": ["Derniers comptes rendus client", "Activité équipe récente", "<PageSuggestionsMateriaux "],
 };
 
@@ -117,7 +119,7 @@ test("7. inventaire : chaque section d'avant est présente, dans son onglet", ()
 });
 
 test("8. blocs déplacés sans modification : mêmes branchements qu'avant", () => {
-  assert.match(page, /<BlocReferenceFinanciere T=\{T\} chantierId=\{selected\} chantierNom=\{selectedChantier\?\.nom \|\| ""\}\s+phasage=\{phasageAvecCycleVie\} finance=\{finances\?\.fin \|\| null\} auteur=\{auteurCV\}\/>/);
+  assert.match(page, /<BlocReferenceFinanciere T=\{T\} chantierId=\{selected\} chantierNom=\{selectedChantier\?\.nom \|\| ""\}\s+phasage=\{phasageAvecCycleVie\} finance=\{finances\?\.fin \|\| null\} auteur=\{auteurCV\}\s+cibleReference=\{cibleReferenceFin\}\/>/);
   assert.match(page, /<FacturationChantier T=\{T\} chantierId=\{cvChantierId\} phasageId=\{selectedPhasage\.id\}/);
   assert.match(page, /<BandeauQCD qcd=\{qcd\} overrides=\{qcdOverrides\} sansPhasage=\{!selectedPhasage\}/);
   assert.match(page, /\{finances && finances\.prixVendu > 0 && \(/, "Finances du chantier : même condition");

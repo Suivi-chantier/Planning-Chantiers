@@ -87,7 +87,10 @@ function Vignette({ photo, onClick, border }) {
   );
 }
 
-export default function PhotosOperation({ T, acc, chantiersOp = [], tousPhasages = [], phasagesCharges = false, onOpenChantier = null }) {
+// ficheChantier : galerie d'UN chantier, sur l'onglet Photo de sa fiche
+// (tâche 8) — mêmes sources, même tri par jour, même agrandissement ; seuls
+// les libellés changent (pas de nom de logement à répéter).
+export default function PhotosOperation({ T, acc, chantiersOp = [], tousPhasages = [], phasagesCharges = false, onOpenChantier = null, ficheChantier = false }) {
   const border = T.border, text = T.text, textMuted = T.textMuted;
   const ids = chantiersOp.map((c) => c.id).join("|");
   const [etat, setEtat] = useState({ cle: "", parChantier: null, erreur: null });
@@ -125,7 +128,7 @@ export default function PhotosOperation({ T, acc, chantiersOp = [], tousPhasages
   const carte = { background: T.surface, border: `1px solid ${border}`, borderRadius: 14, boxShadow: CARD_SHADOW, padding: "14px 16px", marginBottom: 16 };
   const titre = (
     <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: FONT.xs.size, fontWeight: 800, letterSpacing: .8, textTransform: "uppercase", color: textMuted, marginBottom: 8 }}>
-      <Icon as={Camera} size={13}/> Photos des logements{galerie && galerie.total > 0 ? ` · ${galerie.total}` : ""}
+      <Icon as={Camera} size={13}/> {ficheChantier ? "Photos du chantier" : "Photos des logements"}{galerie && galerie.total > 0 ? ` · ${galerie.total}` : ""}
     </div>
   );
 
@@ -147,13 +150,17 @@ export default function PhotosOperation({ T, acc, chantiersOp = [], tousPhasages
         {galerie && galerie.total === 0 && !etat.erreur && (
           <div style={{ border: `2px dashed ${border}`, borderRadius: RADIUS.xl, padding: "28px 16px", textAlign: "center", color: textMuted }}>
             <Icon as={Camera} size={30} strokeWidth={1.5} style={{ opacity: .4, marginBottom: 8 }}/>
-            <div style={{ fontSize: FONT.base.size, fontWeight: 600, color: text }}>Aucune photo pour les logements de cette opération</div>
-            <div style={{ fontSize: FONT.xs.size + 1, marginTop: 4 }}>La photo du bâtiment s'ajoute sur la fiche chantier ; les photos des équipes arrivent avec leurs comptes rendus.</div>
+            <div style={{ fontSize: FONT.base.size, fontWeight: 600, color: text }}>{ficheChantier ? "Aucune photo pour ce chantier" : "Aucune photo pour les logements de cette opération"}</div>
+            <div style={{ fontSize: FONT.xs.size + 1, marginTop: 4 }}>{ficheChantier
+              ? "La photo du bâtiment s'ajoute dans le Tableau de bord ; les photos jointes par les ouvriers à leur compte rendu apparaîtront ici."
+              : "La photo du bâtiment s'ajoute sur la fiche chantier ; les photos des équipes arrivent avec leurs comptes rendus."}</div>
           </div>
         )}
         {galerie && galerie.total > 0 && (
           <div style={{ fontSize: FONT.xs.size + 1, color: textMuted, lineHeight: 1.5 }}>
-            Les photos des fiches chantier, en lecture seule. Cliquer sur une photo pour l'agrandir.
+            {ficheChantier
+              ? "Photo du bâtiment, photos des équipes et preuves en image du cycle de vie, du jour le plus récent au plus ancien. Cliquer sur une photo pour l'agrandir."
+              : "Les photos des fiches chantier, en lecture seule. Cliquer sur une photo pour l'agrandir."}
           </div>
         )}
       </div>
@@ -166,7 +173,7 @@ export default function PhotosOperation({ T, acc, chantiersOp = [], tousPhasages
         return (
           <div key={l.id} style={carte}>
             <div style={{ display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap", marginBottom: 8 }}>
-              <div style={{ fontSize: FONT.base.size, fontWeight: 800, color: text, flex: 1, minWidth: 160 }}>{l.nom}</div>
+              {!ficheChantier && <div style={{ fontSize: FONT.base.size, fontWeight: 800, color: text, flex: 1, minWidth: 160 }}>{l.nom}</div>}
               <div style={{ fontSize: FONT.xs.size + 1, color: textMuted }}>
                 {l.total === 0 ? "aucune photo" : [
                   l.compte.batiment ? SOURCES_PHOTO.batiment.toLowerCase() : null,
