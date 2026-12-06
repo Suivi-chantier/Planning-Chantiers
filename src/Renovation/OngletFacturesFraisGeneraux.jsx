@@ -327,17 +327,22 @@ function DetailFactureFg({ T, acc, facture: f, onClose, onModifiee }) {
 // catégorie de la dernière facture de frais généraux du fournisseur, ou null.
 // `blocCreationFournisseur` (Scanner un document) : formulaire « Créer ce
 // fournisseur » (CreationFournisseurScan) affiché à la place du bouton direct.
+// `encadreAvoir` / `avoirBloque` : document lu comme un avoir → encadré rouge en
+// tête, boutons d'enregistrement désactivés (tâche 4 import-factures-groupe).
 export function RevueFactureFraisGeneraux({
   T, acc, valeurs, onChange, proposition, fournisseurs, fournSel, fournLecture, onChoisirFournisseur,
   onCreerFournisseur, creationFourn, iaErr, archivageErr, archivageEnCours, onReessayerArchivage,
   pretArchive, saving, saveErr, onEnregistrer, blocCreationFournisseur = null,
+  encadreAvoir = null, avoirBloque = false,
 }) {
   const s = styles(T, acc);
   const set = (k) => (v) => onChange({ ...valeurs, [k]: v });
   const controle = controlerFactureFg({ ...valeurs, fournisseur_id: fournSel?.id || "" });
-  const bloque = saving || !controle.ok || !pretArchive;
+  // Avoir détecté (EncadreAvoir, detectionAvoir.mjs) : jamais enregistré comme facture.
+  const bloque = saving || !controle.ok || !pretArchive || avoirBloque;
   return (
     <>
+      {encadreAvoir}
       {iaErr && (
         <div style={{ ...s.card, display: "flex", gap: 10, alignItems: "flex-start", background: SEMANTIC.warning.bg, border: `1px solid ${SEMANTIC.warning.border}` }}>
           <Icon as={AlertTriangle} size={18} color={SEMANTIC.warning.color} style={{ flexShrink: 0, marginTop: 2 }} />

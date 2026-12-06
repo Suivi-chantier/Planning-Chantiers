@@ -12,6 +12,7 @@
 // Façade front : importFacturesGroupe.js. Écritures : importFacturesGroupeDonnees.js.
 
 import { toNum, valeursFactureLue } from "./factureScannee.mjs";
+import { detecterAvoir } from "./detectionAvoir.mjs";
 import { categorieProposee, estCategorieFg, libelleCategorieFg, NATURE_CHANTIER as NAT_FACT_CHANTIER, NATURE_FRAIS_GENERAUX as NAT_FACT_FG } from "./facturesFraisGeneraux.mjs";
 
 /** Table de la liste « À attribuer ». */
@@ -277,64 +278,10 @@ export function idsAttribuees(lignes = []) {
 // alerte se lève à la main (« Supprimer » puis saisie unitaire), une facture
 // positive enregistrée à tort fausse les coûts.
 
-/** Phrases de la lecture qui désignent un avoir / un crédit. */
-const SIGNES_AVOIR = [
-  /\b(?:est|s'agit d'|s’agit d’)\s*(?:un|une)\s+(?:avoir|note de cr[ée]dit)\b/i,
-  /\bnote de cr[ée]dit\b|\bcredit note\b/i,
-  /\btrait(?:er|[ée]e?s?)\s+(?:comme\s+(?:un\s+)?cr[ée]dit|en\s+n[ée]gatif)/i,
-];
-
-/** N° de la facture d'origine cité par la lecture (« annule ou crédite la facture 490068127 »). */
-const ORIGINE_AVOIR = [
-  /(?:annule|cr[ée]dite|rectifie|corrige|se rapporte [àa])[^.]*?\bfacture\s+(?:d'origine\s+)?(?:n[°o]\s*)?([A-Z0-9][A-Z0-9/_-]{3,})/i,
-  /\bfacture d'origine\s+(?:n[°o]\s*)?([A-Z0-9][A-Z0-9/_-]{3,})/i,
-];
-
-/** Montant négatif imprimé dans le nom du fichier (« … - -978.26€.pdf »). */
-const NOM_FICHIER_NEGATIF = /(?:^|[\s_])-\d+(?:[.,]\d{1,2})?\s*€/;
-
-/**
- * Le document lu est-il un avoir ? Signes, du plus sûr au plus faible :
- * montant HT ou TTC lu négatif ; phrase de la lecture (`incertitudes`) qui le
- * dit ; montant négatif dans le nom du fichier.
- * @param {object} ligne ligne de `factures_a_attribuer` (peut porter `incertitudes`)
- * @param {object|null} extraction lecture brute (avec `incertitudes`), si chargée
- * @returns {{ avoir: boolean, motif: string|null, numeroOrigine: string|null }}
- */
-export function detecterAvoir(ligne = {}, extraction = null) {
-  const l = ligne || {};
-  const ext = extraction && typeof extraction === "object" && !Array.isArray(extraction) ? extraction : null;
-  const incertitudes = [
-    ...(Array.isArray(l.incertitudes) ? l.incertitudes : []),
-    ...(Array.isArray(ext?.incertitudes) ? ext.incertitudes : []),
-  ].map((x) => String(x ?? ""));
-  let numeroOrigine = null;
-  for (const t of incertitudes) {
-    for (const re of ORIGINE_AVOIR) {
-      const m = t.match(re);
-      if (m && !numeroOrigine) numeroOrigine = m[1].replace(/[.,;:]+$/, "");
-    }
-  }
-  const montants = [l.montant_ht, l.montant_ttc, ext?.montant_ht, ext?.montant_ttc].map(toNum).filter((n) => n != null);
-  let motif = null;
-  if (montants.some((n) => n < 0)) motif = "montant lu négatif";
-  else if (incertitudes.some((t) => SIGNES_AVOIR.some((re) => re.test(t)))) motif = "la lecture indique un avoir (crédit)";
-  else if (NOM_FICHIER_NEGATIF.test(String(l.nom_fichier || ""))) motif = "montant négatif dans le nom du fichier";
-  return { avoir: !!motif, motif, numeroOrigine: motif ? numeroOrigine : null };
-}
-
-/** Montant d'un avoir présenté comme un crédit : « −815,22 € HT (avoir) » (jamais positif). */
-export function montantAvoirAffiche(v) {
-  const n = toNum(v);
-  if (n == null) return "illisible HT (avoir)";
-  return `−${Math.abs(n).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} € HT (avoir)`;
-}
-
-/** Message d'une ligne avoir : pourquoi « Chantier » / « Frais généraux » sont désactivés, où le saisir. */
-export function texteBlocageAvoir({ numeroOrigine = null } = {}) {
-  const origine = numeroOrigine ? `de la facture d'origine n° ${numeroOrigine}` : "de sa facture d'origine (n° non lu)";
-  return `Avoir : à saisir comme avoir ${origine} depuis l'onglet « Factures de chantier », bouton « Créer un avoir fournisseur » (montant HT en négatif) ; il ne peut pas être enregistré comme facture. Si la facture d'origine est encore dans cette liste, attribuez-la d'abord pour pouvoir la choisir. Une fois l'avoir saisi, retirez-le de cette liste avec « Supprimer ».`;
-}
+// Détection d'un avoir : module partagé avec la saisie unitaire (detectionAvoir.mjs,
+// tâche 4) — une seule règle pour l'import groupé, « Nouvelle facture » et
+// « Scanner un document ».
+export { detecterAvoir, montantAvoirAffiche, texteBlocageAvoir } from "./detectionAvoir.mjs";
 
 /**
  * Seules les lignes lues ou illisibles s'attribuent (une illisible se complète

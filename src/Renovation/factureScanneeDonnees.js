@@ -13,6 +13,7 @@ import { pdfFileToImages, pdfFileToTextItems } from "../pdfToImages";
 import { lireFacturePdf, comparerLectures } from "./lecturePdfTexte.js";
 import { reconnaitreFournisseur } from "../constants";
 import { TOLERANCE_ECART, MESSAGE_FACTURE_EXISTANTE, ligneFactureARapprocher } from "./factureScannee.js";
+import { refusEnregistrementAvoir } from "./detectionAvoir.js";
 
 const EDGE_ANALYSE_FACTURE =
   "https://yooksnzhlffqgpzkcjhl.supabase.co/functions/v1/analyse-facture";
@@ -161,6 +162,10 @@ export async function lireFacture(fichiers, fournisseurs) {
  * @returns {Promise<{ id: string } | { erreur: string, doublon?: true }>}
  */
 export async function enregistrerFactureARapprocher(p) {
+  // Un avoir n'est JAMAIS enregistré comme facture (coût ajouté au lieu d'être
+  // retiré) : même règle que l'import groupé (detectionAvoir.mjs).
+  const refusAvoir = refusEnregistrementAvoir({ valeurs: { ...(p?.valeurs || {}), montant_ttc: p?.extraction?.montant_ttc }, extraction: p?.extraction, nomsFichiers: p?.nomsFichiers, pasUnAvoir: !!p?.pasUnAvoir });
+  if (refusAvoir) return { erreur: refusAvoir, avoir: true };
   let ligne;
   try { ligne = ligneFactureARapprocher(p); } catch (e) { return { erreur: e.message }; }
   const { data: doublon, error: eD } = await supabase.from("factures").select("id")

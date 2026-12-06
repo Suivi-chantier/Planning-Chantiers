@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-06",
+    type: "correctif",
+    titre: "Nouvelle facture et Scanner un document : un avoir ne peut plus être enregistré comme facture",
+    pages: [{ id: "rapprochement", label: "Rapprochement factures" }, { id: "capture-cmd", label: "Scanner un document" }],
+    quoi: "Quand on déposait un avoir fournisseur (un crédit) dans « Nouvelle facture » ou dans « Scanner un document », la lecture recopiait souvent ses montants en positif et ne le signalait que dans les « Points à vérifier ». L'avoir pouvait alors être enregistré comme une facture ordinaire : son montant était ajouté aux coûts au lieu d'en être retiré. Désormais, la même vérification que pour l'import groupé de factures s'applique à ces écrans, pour les factures de chantier comme pour les frais généraux : si le document est un avoir, un encadré rouge l'annonce en haut de l'écran de vérification, avec son montant présenté en crédit (par exemple « −815,22 € HT (avoir) »), et les boutons d'enregistrement comme facture (y compris « Archiver sans rapprocher ») sont désactivés.",
+    comment: "L'encadré indique où saisir l'avoir : onglet « Factures de chantier », bouton « Créer un avoir fournisseur », montant HT en négatif, avec le numéro de la facture d'origine quand la lecture l'a trouvé. Dans Rapprochement factures, le bouton « Ouvrir « Créer un avoir fournisseur » » ouvre directement ce formulaire, prérempli avec le fournisseur, le numéro, la date et le montant en négatif : vérifiez-les avant « Enregistrer l'avoir ». Si la lecture s'est trompée et que le document est bien une facture, le lien discret « Ce n'est pas un avoir » débloque l'enregistrement, mais seulement quand l'avoir n'a été repéré que par une remarque de la lecture : il n'apparaît jamais quand un montant lu est négatif. Aucune facture déjà enregistrée n'était un avoir passé inaperçu (vérifié sur la base le 06/12/2026).",
+  },
+  {
+    date: "2026-12-06",
     type: "nouveaute",
     titre: "Rapprochement factures : attribution rapide des factures importées",
     pages: [{ id: "rapprochement", label: "Rapprochement factures" }],
