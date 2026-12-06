@@ -10,6 +10,7 @@ on:
       - 'src/Renovation/importFacturesGroupeDonnees.js'
       - 'src/Renovation/ImportFacturesGroupe.jsx'
       - 'src/Renovation/RapprochementFactures.jsx'
+      - 'src/Renovation/PropositionPaiementScan.jsx'
       - 'src/Renovation/detectionAvoir.mjs'
       - 'src/Renovation/detectionAvoir.js'
       - 'src/Renovation/EncadreAvoir.jsx'

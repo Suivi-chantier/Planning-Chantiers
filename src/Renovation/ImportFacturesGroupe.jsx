@@ -23,12 +23,17 @@
 // par la fonction existante, bilan ligne par ligne. Les factures de chantier
 // restent attribuées une par une (rapprochement BL vérifié à la main).
 //
+// Paiement bancaire (tâche 5) : pas de fenêtre enchaînée après une attribution
+// groupée ; dans le bilan, chaque facture enregistrée porte « Chercher le
+// paiement », qui ouvre la fenêtre « Paiement trouvé » de Scanner un document
+// (PropositionPaiementScan, mêmes règles, administrateurs seulement).
+//
 // Règles : importFacturesGroupe.mjs. Lectures / écritures : importFacturesGroupeDonnees.js.
 import React, { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { FONT, RADIUS, SPACING, SEMANTIC } from "../constants";
 import { Icon } from "../ui";
 import { CARD_SHADOW } from "../mobileUI";
-import { FileText, Loader2, AlertTriangle, RefreshCw, UploadCloud, Eye, Inbox, Receipt, Building2, Trash2, CheckCircle2, X } from "lucide-react";
+import { FileText, Loader2, AlertTriangle, RefreshCw, UploadCloud, Eye, Inbox, Receipt, Building2, Trash2, CheckCircle2, X, Landmark } from "lucide-react";
 import {
   MESSAGE_TABLE_ABSENTE, MESSAGE_ATTRIBUTION, MESSAGE_ATTRIBUTION_INDISPONIBLE,
   NATURE_ATTRIB_CHANTIER, NATURE_ATTRIB_FRAIS_GENERAUX,
@@ -44,6 +49,7 @@ import {
   preparerAttribution, marquerFactureAttribuee, supprimerFactureAAttribuer,
   lireFacturesDesFournisseurs, attribuerGroupeFraisGeneraux,
 } from "./importFacturesGroupeDonnees";
+import PropositionPaiementScan from "./PropositionPaiementScan.jsx";
 
 /**
  * Liste « À attribuer » relue depuis la base + import groupé + attribution.
@@ -137,7 +143,7 @@ const dateFr = (iso) => (iso && /^\d{4}-\d{2}-\d{2}/.test(iso) ? `${iso.slice(8,
 // vérification existant (RapprochementFactures), déjà rempli.
 // `onFraisGenerauxEnregistres()` : après une attribution groupée, recharge
 // l'onglet Frais généraux.
-export function ListeAAttribuer({ T, acc, isMobile = false, aa, fournisseurs = [], inputRef, onAttribuer, onFraisGenerauxEnregistres }) {
+export function ListeAAttribuer({ T, acc, isMobile = false, aa, fournisseurs = [], inputRef, onAttribuer, onFraisGenerauxEnregistres, estAdmin = false }) {
   const { lignes, toutes, chargement, erreur, absente, recharger, importer, imp, disponible, attributionDisponible, resultat, setResultat, histo } = aa;
   // Attribution rapide : propositions et éligibilité de chaque ligne.
   const propositions = useMemo(() => {
@@ -155,6 +161,8 @@ export function ListeAAttribuer({ T, acc, isMobile = false, aa, fournisseurs = [
   const [categorieUnique, setCategorieUnique] = useState("");
   // { etape: "recap" | "enCours" | "bilan", recap, faits, total, bilan } ou null.
   const [groupe, setGroupe] = useState(null);
+  // Facture du bilan pour laquelle « Chercher le paiement » a été cliqué (id) ou null.
+  const [paiementBilan, setPaiementBilan] = useState(null);
   // Seules les lignes encore éligibles comptent (une ligne attribuée ou devenue inéligible sort de la sélection).
   const selection = idsEligibles.filter(id => coches.has(id));
   const toutCoche = idsEligibles.length > 0 && selection.length === idsEligibles.length;
@@ -171,6 +179,7 @@ export function ListeAAttribuer({ T, acc, isMobile = false, aa, fournisseurs = [
     setGroupe({ etape: "enCours", faits: 0, total: items.length });
     const resultats = await aa.attribuerGroupe(items, { onAvancement: ({ faits, total }) => setGroupe(g => ({ ...g, faits, total })) });
     setCoches(new Set());
+    setPaiementBilan(null);
     setGroupe({ etape: "bilan", bilan: bilanAttributionGroupee(resultats) });
     await onFraisGenerauxEnregistres?.();
   };
@@ -356,12 +365,24 @@ export function ListeAAttribuer({ T, acc, isMobile = false, aa, fournisseurs = [
         <div style={{ fontWeight: 800, color: SEMANTIC[groupe.bilan.ton].color, fontSize: FONT.sm.size }}>{groupe.bilan.texte}.</div>
         <div data-import-groupe-bilan style={{ marginTop: 6, display: "flex", flexDirection: "column", gap: 2 }}>
           {groupe.bilan.lignes.map((b, i) => (
-            <div key={i} style={{ fontSize: FONT.sm.size, color: b.statut === RESULTAT_ENREGISTREE ? T.text : SEMANTIC.danger.color }}>
-              {b.nom}{b.numero ? ` (n° ${b.numero})` : ""} : {b.texte}
+            <div key={i}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                <div style={{ flex: 1, minWidth: 200, fontSize: FONT.sm.size, color: b.statut === RESULTAT_ENREGISTREE ? T.text : SEMANTIC.danger.color }}>
+                  {b.nom}{b.numero ? ` (n° ${b.numero})` : ""} : {b.texte}
+                </div>
+                {estAdmin && b.factureId && paiementBilan !== b.factureId && (
+                  <button data-import-groupe-chercher-paiement={b.factureId} onClick={() => setPaiementBilan(b.factureId)} style={{ ...bouton, minHeight: 32, padding: "0 10px", fontSize: 12.5 }}>
+                    <Icon as={Landmark} size={14} /> Chercher le paiement
+                  </button>
+                )}
+              </div>
+              {estAdmin && b.factureId && paiementBilan === b.factureId && (
+                <PropositionPaiementScan T={T} acc={acc} estAdmin={estAdmin} piece={{ type: "facture", id: b.factureId }} />
+              )}
             </div>
           ))}
         </div>
-        <button onClick={() => setGroupe(null)} style={{ ...bouton, marginTop: 8 }}>Fermer</button>
+        <button onClick={() => { setPaiementBilan(null); setGroupe(null); }} style={{ ...bouton, marginTop: 8 }}>Fermer</button>
       </>)}
     </div>
   );

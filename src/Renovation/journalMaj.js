@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-06",
+    type: "amelioration",
+    titre: "Rapprochement factures : lier au paiement bancaire après l'attribution d'une facture importée",
+    pages: [{ id: "rapprochement", label: "Rapprochement factures" }, { id: "banque", label: "Banque" }],
+    quoi: "Quand une facture de la liste « À attribuer » est enregistrée (en chantier ou en frais généraux), l'application cherche aussitôt le paiement bancaire correspondant et propose de les lier, comme dans Scanner un document : même fenêtre « Paiement trouvé », mêmes règles que la page Banque, mêmes boutons. Réservé aux administrateurs, comme la Banque et l'import groupé.",
+    comment: "Après « Enregistrer » sur l'écran de vérification d'une facture importée, on revient à la liste « À attribuer » ; un encadré « Facture attribuée : <nom du fichier> » s'affiche en haut et, si un débit du même montant TTC au centime et à une date proche est trouvé, la fenêtre « Paiement trouvé » s'ouvre : « Lier » crée le lien (comme sur la page Banque), « Ce n'est pas ce paiement » l'écarte pour de bon, « Plus tard » ferme la fenêtre sans rien lier (un bouton « Voir » permet de la rouvrir tant qu'on reste sur la page). Rien n'est lié sans votre clic. Si la facture est refusée (doublon) ou si l'enregistrement échoue, aucune recherche n'est faite. Pour une attribution groupée en frais généraux, les fenêtres ne s'enchaînent pas : dans le bilan final, chaque facture enregistrée porte un bouton « Chercher le paiement », qui ouvre la même fenêtre pour cette facture. Si les mouvements bancaires ne peuvent pas être lus, une ligne le dit (« Recherche de paiement bancaire impossible ») ; sans montant TTC sur la facture, la recherche n'est pas faite et c'est écrit ; si rien ne correspond : « Aucun paiement bancaire correspondant pour l'instant ». La saisie d'une facture seule par « Nouvelle facture » ne propose pas encore cette fenêtre : passez par la page Banque.",
+  },
+  {
+    date: "2026-12-06",
     type: "correctif",
     titre: "Nouvelle facture et Scanner un document : un avoir ne peut plus être enregistré comme facture",
     pages: [{ id: "rapprochement", label: "Rapprochement factures" }, { id: "capture-cmd", label: "Scanner un document" }],
