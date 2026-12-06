@@ -82,6 +82,7 @@ après vérification.
 | 1 | Table « factures à attribuer » (migration additive + `profero_collaborateurs_seulement`) ; dépôt multiple dans Rapprochement factures, archivage + lecture fichier par fichier (3 à la fois), barre d'avancement, liste « À attribuer » ; doublons signalés | en ligne | contrôles verts + migration additive vérifiée | 70 PDF déposés en une fois apparaissent dans la liste ; coûts chantiers et encours identiques | #425 |
 | 2 | Attribution une par une : Chantier (écran de vérification prérempli, enregistrement « à rapprocher » par le circuit existant) / Frais généraux (catégorie, circuit existant) / Supprimer | en ligne | contrôles verts | une facture attribuée quitte la liste et apparaît dans le bon onglet, avec les mêmes valeurs qu'une saisie unitaire | #429 |
 | 3 | Attribution rapide : proposition d'après le fournisseur, sélection multiple et attribution groupée | en ligne | contrôles verts | plusieurs factures FLEET PRO attribuées « Frais généraux · Carburant » en un clic | #438 |
+| 4 | Protection des avoirs dans la saisie unitaire (« Nouvelle facture » chantier et frais généraux) : même détection que l'import groupé, montant présenté en crédit, enregistrement comme facture bloqué avec renvoi vers « Créer un avoir fournisseur » | en cours | contrôles verts | un avoir déposé seul ne peut plus être enregistré comme facture positive | — |
 
 ## Journal des décisions
 
@@ -159,6 +160,11 @@ après vérification.
 - 06/12/2026 — François : « oui, mets en ligne » (tâche 3). Questions sur
   les 23 factures absentes et la protection des avoirs en saisie unitaire
   toujours sans réponse.
+- 06/12/2026 — François : « oui, ajoute la protection des avoirs » → tâche 4
+  ajoutée (point en suspens n° 2 de la synthèse). Question de François sur
+  la fenêtre « lier à une transaction » : en ligne (#435/#436, autre
+  session), mais seulement dans Scanner un document et la saisie de ticket
+  de frais généraux, pas dans Rapprochement factures ni à l'attribution.
 
 ## Comptes rendus
 
