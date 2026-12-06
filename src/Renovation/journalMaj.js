@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-06",
+    type: "correctif",
+    titre: "Rapprochement factures et Scanner un document : avertissement pour les factures en dollars (ou autre devise)",
+    pages: [{ id: "rapprochement", label: "Rapprochement factures" }, { id: "capture-cmd", label: "Scanner un document" }],
+    quoi: "Une facture en dollars (abonnements de logiciels, par exemple) était lue avec son montant en dollars, sans la devise : 35 $ devenaient 35 € à l'enregistrement, alors que le débit réel sur le compte était de 31,24 € plus 1,02 € de frais de carte. Désormais, l'application repère les factures dans une autre monnaie que l'euro (dollars, livres sterling, francs suisses…) grâce au nom du fichier (« 35.00$ ») et aux remarques de la lecture (« Facture en dollars US »). Elle ne convertit jamais rien elle-même : c'est le montant débité sur votre relevé bancaire qui compte.",
+    comment: "Dans la liste « À attribuer », une telle facture porte un badge orange « $ USD » et son montant s'affiche « 35,00 (USD, à convertir) » au lieu d'un montant en euros ; elle ne peut pas être cochée pour l'attribution groupée (à attribuer une par une). Sur l'écran de vérification (Nouvelle facture de chantier ou de frais généraux, attribution depuis « À attribuer », Scanner un document), un encadré orange indique « Facture en dollars (35,00 $ lus) : les montants doivent être saisis en euros — reprenez le montant débité sur votre relevé bancaire ». Corrigez les montants, puis cochez « J'ai saisi les montants en euros » : le bouton d'enregistrement ne s'active qu'à ce moment-là. Pour une facture de chantier, la TVA et le TTC lus en dollars ne sont pas enregistrés (ils ne se modifient pas sur cet écran) : seuls le montant HT et les frais saisis en euros comptent. Les factures déjà enregistrées ne sont pas modifiées.",
+  },
+  {
+    date: "2026-12-06",
     type: "amelioration",
     titre: "Rapprochement factures : lier au paiement bancaire après l'attribution d'une facture importée",
     pages: [{ id: "rapprochement", label: "Rapprochement factures" }, { id: "banque", label: "Banque" }],

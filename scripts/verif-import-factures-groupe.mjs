@@ -28,6 +28,10 @@
 //     document » : encadré rouge, montant en crédit, enregistrement bloqué
 //     (écran ET couche données) ; « Ce n'est pas un avoir » seulement si le
 //     seul signe est une remarque de la lecture, jamais un montant négatif.
+//   - tâche 6 : facture en devise étrangère (detectionDevise.mjs) : badge et
+//     montant « à convertir » dans la liste, jamais cochable en attribution
+//     groupée, encadré orange + case « J'ai saisi les montants en euros »
+//     obligatoire (écran ET couche données), jamais de conversion ni de taux.
 //   - tâche 5 : après une attribution réussie depuis « À attribuer », la
 //     fenêtre « Paiement trouvé » de Scanner un document
 //     (PropositionPaiementScan, inchangé, administrateurs seulement) ; jamais
@@ -41,6 +45,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as G from "../src/Renovation/importFacturesGroupe.mjs";
 import * as D from "../src/Renovation/detectionAvoir.mjs";
+import * as V from "../src/Renovation/detectionDevise.mjs";
 
 const racine = fileURLToPath(new URL("..", import.meta.url));
 const lire = (rel) => readFileSync(join(racine, rel), "utf8");
@@ -437,7 +442,7 @@ test("26. avoir : montant en crédit, jamais attribuable comme facture, message 
   assert.match(G.texteBlocageAvoir({}), /de sa facture d'origine \(n° non lu\)/);
   // Écran : badge, montant en crédit, boutons désactivés, message ; double garde à l'ouverture.
   const comp = sansCommentaires(lire("src/Renovation/ImportFacturesGroupe.jsx"));
-  assert.match(comp, /const av = detecterAvoir\(l, l\.extraction\);\s*const peutAttribuer = attributionDisponible && attributionPossible\(l, l\.extraction\)/);
+  assert.match(comp, /const av = detecterAvoir\(l, l\.extraction\);\s*const dev = detecterDeviseLigne\(l, l\.extraction\);\s*const peutAttribuer = attributionDisponible && attributionPossible\(l, l\.extraction\)/);
   assert.ok(comp.includes("data-import-groupe-badge-avoir") && />Avoir<\/span>/.test(comp), "badge « Avoir »");
   assert.match(comp, /montantAvoirAffiche\(l\.montant_ht\)/);
   assert.match(comp, /data-import-groupe-blocage-avoir[^>]*>\{texteBlocageAvoir\(av\)\}/);
@@ -564,7 +569,7 @@ test("31. attribution groupée : enregistrement existant, une par une, marquage,
   const corps = d.slice(i);
   assert.match(corps, /for \(const \{ ligne, facture \} of items\)/, "une facture après l'autre");
   assert.match(corps, /const av = detecterAvoir\(ligne, ext\.extraction\);\s*if \(av\.avoir\)/, "avoir repéré dans la lecture complète : refusé");
-  assert.match(corps, /await enregistrerFactureFraisGeneraux\(completerAvecLecture\(facture, ext\.extraction\), \{ saisiPar, valider: false \}\)/, "fonction existante");
+  assert.match(corps, /await enregistrerFactureFraisGeneraux\(completerAvecLecture\(facture, ext\.extraction\), \{ saisiPar, valider: false, nomsFichiers: \[ligne\.nom_fichier\]\.filter\(Boolean\) \}\)/, "fonction existante");
   assert.match(corps, /await marquerFactureAttribuee\(ligne\.id, enr\.id\)/, "marquée attribuée comme en tâche 2");
   assert.match(corps, /catch \(e\) \{\s*r = \{ ligne, statut: RESULTAT_REFUSEE/, "une erreur n'arrête pas les autres");
   assert.match(d, /import \{ enregistrerFactureFraisGeneraux \} from "\.\/facturesFraisGenerauxDonnees";/);
@@ -620,9 +625,9 @@ test("33. tâche 4 : avoir bloqué dans « Nouvelle facture » (chantier, frais 
   for (const [fic, fn] of [["src/Renovation/factureScanneeDonnees.js", "enregistrerFactureARapprocher"], ["src/Renovation/facturesFraisGenerauxDonnees.js", "enregistrerFactureFraisGeneraux"]]) {
     const d = sansCommentaires(lire(fic));
     const i = d.indexOf(`export async function ${fn}`);
-    const corps = d.slice(i, i + 700);
+    const corps = d.slice(i, i + 1200);
     assert.match(corps, /const refusAvoir = refusEnregistrementAvoir\(/, fn);
-    assert.match(corps, /if \(refusAvoir\) return \{ erreur: refusAvoir, avoir: true \};\s*let ligne;/, `${fn} : refus avant l'insertion`);
+    assert.match(corps, /if \(refusAvoir\) return \{ erreur: refusAvoir, avoir: true \};\s*const refusDevise = refusEnregistrementDevise\([^;]*\);\s*if \(refusDevise\) return \{ erreur: refusDevise, devise: true \};\s*let ligne;/, `${fn} : refus avant l'insertion`);
     assert.match(d, /import \{ refusEnregistrementAvoir \} from "\.\/detectionAvoir\.js";/);
   }
   // Composant partagé : encadré, montant en crédit, renvoi, déblocage limité.
@@ -635,7 +640,7 @@ test("33. tâche 4 : avoir bloqué dans « Nouvelle facture » (chantier, frais 
   assert.ok(!/quand m[êe]me/i.test(enc), "aucun « enregistrer quand même »");
   // Frais généraux (écran partagé) : boutons désactivés.
   const fg = sansCommentaires(lire("src/Renovation/OngletFacturesFraisGeneraux.jsx"));
-  assert.match(fg, /const bloque = saving \|\| !controle\.ok \|\| !pretArchive \|\| avoirBloque;/);
+  assert.match(fg, /const bloque = saving \|\| !controle\.ok \|\| !pretArchive \|\| avoirBloque \|\| deviseBloque;/);
   assert.match(fg, /<>\s*\{encadreAvoir\}/, "encadré en tête");
   // Rapprochement factures : détection partagée, encadré en tête, trois boutons bloqués.
   const page = sansCommentaires(lire("src/Renovation/RapprochementFactures.jsx"));
@@ -647,10 +652,11 @@ test("33. tâche 4 : avoir bloqué dans « Nouvelle facture » (chantier, frais 
   assert.match(pageBrut, /<RevueFactureFraisGeneraux T=\{T\} acc=\{acc\} encadreAvoir=\{encadreAvoir\} avoirBloque=\{avoirBloque\}/);
   for (const fn of ["const confirmer = async", "const enregistrerFg = async", "const archiverSansRapprocher = async"]) {
     const i = page.indexOf(fn);
-    assert.match(page.slice(i, i + 200), /if \(refuserSiAvoir\(\)\) return;/, fn);
+    assert.match(page.slice(i, i + 200), /if \(refuserSiAvoir\(\) \|\| refuserSiDevise\(\)\) return;/, fn);
   }
-  assert.match(pageBrut, /onClick=\{confirmer\} disabled=\{saving \|\| !fournSel \|\| fichiers\.length !== photos\.length \|\| avoirBloque\}/);
-  assert.match(pageBrut, /onClick=\{archiverSansRapprocher\} disabled=\{saving \|\| !fournSel \|\| avoirBloque\}/);
+  assert.match(page, /const enregistrementBloque = avoirBloque \|\| deviseBloque;/);
+  assert.match(pageBrut, /onClick=\{confirmer\} disabled=\{saving \|\| !fournSel \|\| fichiers\.length !== photos\.length \|\| enregistrementBloque\}/);
+  assert.match(pageBrut, /onClick=\{archiverSansRapprocher\} disabled=\{saving \|\| !fournSel \|\| enregistrementBloque\}/);
   assert.match(page, /nomsFichiers: nomsFichiersSaisis, pasUnAvoir,/);
   assert.match(page, /montant: ht != null \? String\(-Math\.abs\(ht\)\) : ""/, "avoir pré-rempli en négatif");
   assert.equal((page.match(/rpc\("creer_avoir_fournisseur"/g) || []).length, 1, "un seul enregistrement d'avoir");
@@ -660,11 +666,11 @@ test("33. tâche 4 : avoir bloqué dans « Nouvelle facture » (chantier, frais 
   assert.match(scan, /const pasUnAvoir = !!fx\?\.pasUnAvoir && av\.debloquable;/);
   for (const fn of ["const enregistrerFactureFg = async", "const enregistrerFacture = async"]) {
     const i = scan.indexOf(fn);
-    assert.match(scan.slice(i, i + 400), /if \(refuserFactureSiAvoir\(\)\) return;/, fn);
+    assert.match(scan.slice(i, i + 400), /if \(refuserFactureSiAvoir\(\) \|\| refuserFactureSiDevise\(\)\) return;/, fn);
   }
   assert.match(scan, /<Header titre="Vérifier la facture" onBack=\{\(\) => setStep\("setup"\)\} \/>\s*\{encadreAvoirFx\}/);
   assert.match(scan, /encadreAvoir=\{encadreAvoirFx\} avoirBloque=\{avFx\.bloque\}/);
-  assert.match(scan, /!fx\.enregistrement && !avFx\.bloque;/);
+  assert.match(scan, /!fx\.enregistrement && !avFx\.bloque && !devFx\.bloque;/);
 });
 
 // ── Tâche 5 : fenêtre « Paiement trouvé » après l'attribution ───────────────
@@ -733,6 +739,109 @@ test("37. tâche 5 : composant de Scanner un document inchangé (mêmes règles,
   assert.match(lire("src/Renovation/factureScannee.mjs"), /export const peutScannerFacture = \(profil\) => profil\?\.role === "admin";/, "même restriction que Rapprochement factures (rôle admin)");
   assert.match(lire("src/Renovation/journalMaj.js"), /titre: "Rapprochement factures : lier au paiement bancaire après l'attribution d'une facture importée"/);
   assert.match(lire(".github/workflows/verify-import-factures-groupe.yml"), /- 'src\/Renovation\/PropositionPaiementScan\.jsx'/);
+});
+
+// ── Tâche 6 : facture en devise étrangère (exemples issus des tests, données fictives) ──
+test("38. tâche 6 : module pur, façade, une seule règle partagée", () => {
+  const pur = sansCommentaires(lire("src/Renovation/detectionDevise.mjs"));
+  assert.ok(!/supabase|new Date\(|Date\.now\(|localStorage|fetch\(|crypto\./.test(pur), "ni base, ni horloge, ni effet de bord");
+  assert.match(lire("src/Renovation/detectionDevise.js"), /export \* from "\.\/detectionDevise\.mjs";/);
+  assert.equal(G.detecterDeviseLigne, V.detecterDeviseLigne, "l'import groupé ré-exporte la règle partagée");
+  assert.ok(!/\btaux\b|\*\s*0\.\d|\/\s*1\.\d|convertir\(/i.test(pur.replace(/à convertir/g, "")), "aucune conversion, aucun taux");
+});
+
+test("39. tâche 6 : indices reconnus, faux positifs écartés (exemples issus des tests, données fictives)", () => {
+  // Nom de fichier : symbole ou code collé à un montant.
+  const n = V.detecterDevise({ nomsFichiers: ["LOGICIEL - 06_11 - INV-0042 - 35.00$.pdf"] });
+  assert.equal(n.etrangere, true); assert.equal(n.devise, "USD"); assert.equal(n.montantLu, 35);
+  assert.match(n.raison, /nom du fichier porte un montant en dollars \(« 35\.00\$ »\)/);
+  assert.equal(V.deviseNomFichier("x - $12.50.pdf").devise, "USD");
+  assert.equal(V.deviseNomFichier("x - 18,50£.pdf").devise, "GBP");
+  assert.equal(V.deviseNomFichier("x - CHF 40.pdf").devise, "CHF");
+  assert.equal(V.deviseNomFichier("x - 120 USD.pdf").devise, "USD");
+  // Remarques de la lecture (formulations du service de lecture).
+  assert.equal(V.deviseRemarque("Montants exprimés en USD et non en EUR. Conversion à prévoir."), "USD");
+  assert.equal(V.deviseRemarque("Facture en dollars US ($), pas en euros."), "USD");
+  assert.equal(V.deviseRemarque("Prix en livres sterling."), "GBP");
+  assert.equal(V.deviseRemarque("Montant total en dollars canadiens."), "CAD");
+  // Champ de devise de la lecture, s'il existe.
+  assert.equal(V.detecterDevise({ extraction: { devise: "GBP" } }).devise, "GBP");
+  assert.equal(V.detecterDevise({ extraction: { devise: "EUR" } }).etrangere, false);
+  // Faux positifs écartés : « $ » isolé dans un texte, euros, négation, noms sans montant.
+  for (const r of [
+    "Aucune TVA facturée : sous-total = montant dû = $35.00.",
+    "Facture en euros, pas en dollars.",
+    "Le règlement a été fait par CARTE BANCAIRE (EUR), pour 84.51 €.",
+    "Le fournisseur est établi hors UE (Australie).",
+    "Le numéro de facture est repris tel quel.",
+  ]) assert.equal(V.deviseRemarque(r), null, r);
+  for (const nom of ["GROSSISTE - 19_11 - 5042 - 17.54€ (1).pdf", "AUDIT-2026.pdf", "usd.pdf", "cadastre 2026.pdf", "facture.pdf"])
+    assert.equal(V.deviseNomFichier(nom), null, nom);
+  assert.equal(V.detecterDevise({}).etrangere, false);
+  // Ligne « À attribuer » : remarques chargées avec la liste + nom du fichier.
+  const L1 = { id: "d1", etat_lecture: "lue", nom_fichier: "facture.pdf", montant_ht: 20, montant_ttc: 20, incertitudes: ["Montants exprimés en USD et non en EUR."] };
+  assert.equal(V.detecterDeviseLigne(L1).devise, "USD");
+  assert.equal(V.detecterDeviseLigne({ ...L1, incertitudes: [] }).etrangere, false);
+});
+
+test("40. tâche 6 : textes, montant jamais présenté en euros, case obligatoire (exemples issus des tests, données fictives)", () => {
+  const dev = V.detecterDevise({ nomsFichiers: ["LOGICIEL - 35.00$.pdf"], extraction: { montant_ttc: 35 } });
+  assert.equal(V.texteEncadreDevise(dev), "Facture en dollars (35,00 $ lus) : les montants doivent être saisis en euros — reprenez le montant débité sur votre relevé bancaire (frais de carte compris ou non selon votre usage).");
+  assert.equal(V.montantDeviseAffiche(35, dev), "35,00 (USD, à convertir)");
+  assert.ok(!V.montantDeviseAffiche(35, dev).includes("€"), "jamais en euros");
+  assert.equal(V.montantDeviseAffiche(null, dev), "illisible (USD)", "pas de 0 inventé");
+  assert.equal(V.badgeDevise(dev), "$ USD");
+  assert.equal(V.LIBELLE_CASE_EUROS, "J'ai saisi les montants en euros");
+  assert.equal(V.raisonDeviseNonGroupable(dev), "Facture en dollars : à attribuer une par une pour saisir le montant en euros");
+  // Garde d'enregistrement : refus tant que la case n'est pas cochée ; jamais pour une facture en euros.
+  assert.match(V.refusEnregistrementDevise({ nomsFichiers: ["LOGICIEL - 35.00$.pdf"] }), /^Facture en dollars : saisissez les montants en euros .* cochez « J'ai saisi les montants en euros » avant d'enregistrer\.$/);
+  assert.equal(V.refusEnregistrementDevise({ nomsFichiers: ["LOGICIEL - 35.00$.pdf"], montantsEnEuros: true }), null);
+  assert.equal(V.refusEnregistrementDevise({ nomsFichiers: ["facture - 35.00€.pdf"] }), null);
+  // Attribution groupée : jamais cochable, avec sa raison.
+  const L2 = { id: "d2", etat_lecture: "lue", fournisseur_id: "f-log", numero: "INV-1", date_facture: "2026-11-06", montant_ht: 35, nom_fichier: "LOGICIEL - 35.00$.pdf", incertitudes: [] };
+  const e = G.eligibiliteGroupeFg(L2, { proposition: { type: G.PROPOSITION_FRAIS_GENERAUX, categorie: "logiciel_abonnement" } });
+  assert.deepEqual(e, { eligible: false, raison: "Facture en dollars : à attribuer une par une pour saisir le montant en euros." });
+  const c = G.construireAttributionGroupeeFg({ lignes: [L2], propositions: { d2: { type: G.PROPOSITION_FRAIS_GENERAUX, categorie: "logiciel_abonnement" } } });
+  assert.equal(c.aEnregistrer.length, 0); assert.equal(c.exclues.length, 1);
+  // L'attribution une par une reste possible (non bloquant).
+  assert.equal(G.attributionPossible(L2), true);
+});
+
+test("41. tâche 6 : écrans et couche données (Rapprochement, Scanner, liste, attribution groupée), journal, workflow", () => {
+  const enc = sansCommentaires(lire("src/Renovation/EncadreDevise.jsx"));
+  assert.match(enc, /if \(!dev\?\.etrangere\) return null;/);
+  assert.match(enc, /SEMANTIC\.warning/, "encadré orange");
+  assert.match(enc, /\{texteEncadreDevise\(dev\)\}/);
+  assert.match(enc, /type="checkbox" checked=\{!!confirme\}/);
+  assert.match(enc, /\{LIBELLE_CASE_EUROS\}/);
+  // Couche données : TVA / TTC en devise jamais enregistrés comme des euros (circuit chantier).
+  const sd = sansCommentaires(lire("src/Renovation/factureScanneeDonnees.js"));
+  assert.match(sd, /\.etrangere\) \{\s*ligne = \{ \.\.\.ligne, montant_tva: null, montant_ttc: null \};/);
+  assert.match(sd, /montantsEnEuros: !!p\?\.montantsEnEuros/);
+  assert.match(sansCommentaires(lire("src/Renovation/facturesFraisGenerauxDonnees.js")), /nomsFichiers = \[\], montantsEnEuros = false \} = \{\}\) \{/);
+  // Rapprochement factures : case propre à CETTE facture, encadré en tête, envoyée aux enregistrements.
+  const page = sansCommentaires(lire("src/Renovation/RapprochementFactures.jsx"));
+  const pageBrut = lire("src/Renovation/RapprochementFactures.jsx");
+  assert.match(page, /const deviseSaisie = detecterDevise\(\{ extraction, nomsFichiers: nomsFichiersSaisis \}\);/);
+  assert.match(page, /const eurosConfirmes = !!cleFactureDevise && eurosConfirmesPour === cleFactureDevise;/);
+  assert.match(page, /const deviseBloque = deviseSaisie\.etrangere && !eurosConfirmes;/);
+  assert.match(pageBrut, /\{encadreAvoir\}\s*\{encadreDevise\}/);
+  assert.match(pageBrut, /encadreDevise=\{encadreDevise\} deviseBloque=\{deviseBloque\}/);
+  assert.equal((page.match(/montantsEnEuros: eurosConfirmes/g) || []).length, 2, "chantier et frais généraux");
+  // Scanner un document.
+  const scan = sansCommentaires(lire("src/Renovation/CaptureCommandeMobile.jsx"));
+  assert.match(scan, /const dev = detecterDevise\(\{ extraction: fx\?\.extraction \|\| null, nomsFichiers: nomsFichiersScan\(\) \}\);/);
+  assert.match(scan, /\{encadreAvoirFx\}\s*\{encadreDeviseFx\}/);
+  assert.match(scan, /encadreDevise=\{encadreDeviseFx\} deviseBloque=\{devFx\.bloque\}/);
+  assert.equal((scan.match(/montantsEnEuros: deviseFacture\(facture\)\.eurosConfirmes/g) || []).length, 2);
+  // Liste « À attribuer » : badge, montant « à convertir ».
+  const comp = sansCommentaires(lire("src/Renovation/ImportFacturesGroupe.jsx"));
+  assert.match(comp, /data-import-groupe-badge-devise[^>]*>\{badgeDevise\(dev\)\}<\/span>/);
+  assert.match(comp, /\{montantDeviseAffiche\(l\.montant_ht, dev\)\} HT/);
+  // Journal et workflow.
+  assert.match(lire("src/Renovation/journalMaj.js"), /titre: "Rapprochement factures et Scanner un document : avertissement pour les factures en dollars \(ou autre devise\)"/);
+  const wf = lire(".github/workflows/verify-import-factures-groupe.yml");
+  for (const f of ["detectionDevise.mjs", "detectionDevise.js", "EncadreDevise.jsx"]) assert.ok(wf.includes(`- 'src/Renovation/${f}'`), f);
 });
 
 let echecs = 0;

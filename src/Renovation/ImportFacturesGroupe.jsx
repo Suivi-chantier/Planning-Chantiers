@@ -40,6 +40,7 @@ import {
   etatAffiche, montantAffiche, texteAvancement, texteBilanImport,
   lignesNonAttribuees, idsAttribuees, attributionPossible, texteResultatAttribution, texteConfirmationSuppression,
   detecterAvoir, montantAvoirAffiche, texteBlocageAvoir,
+  detecterDeviseLigne, montantDeviseAffiche, badgeDevise,
   propositionAttribution, eligibiliteGroupeFg, construireAttributionGroupeeFg, bilanAttributionGroupee, texteBoutonGroupe,
   PROPOSITION_CHANTIER, PROPOSITION_FRAIS_GENERAUX, RESULTAT_ENREGISTREE,
 } from "./importFacturesGroupe.js";
@@ -405,6 +406,8 @@ export function ListeAAttribuer({ T, acc, isMobile = false, aa, fournisseurs = [
           const e = etatAffiche(l, { attribuees });
           const ou = ouverture[l.id] || {};
           const av = detecterAvoir(l, l.extraction);
+          // Devise étrangère (tâche 6) : montant jamais présenté en euros, jamais converti.
+          const dev = detecterDeviseLigne(l, l.extraction);
           const peutAttribuer = attributionDisponible && attributionPossible(l, l.extraction) && !!onAttribuer && !ou.enCours;
           const sem = av.avoir ? SEMANTIC.danger : (SEMANTIC[e.ton] || SEMANTIC.info);
           const nom = nomFournisseur(l);
@@ -413,7 +416,7 @@ export function ListeAAttribuer({ T, acc, isMobile = false, aa, fournisseurs = [
           const elig = eligibilites[l.id] || { eligible: false, raison: null };
           const propose = (nat) => !!prop && prop.type === nat;
           return (
-            <div key={l.id} data-import-groupe-ligne={e.cle} data-import-groupe-avoir={av.avoir ? "oui" : undefined} style={{ ...carte, marginBottom: 0, padding: "12px 14px", borderLeft: `3px solid ${sem.color}`, display: "flex", gap: 12, alignItems: isMobile ? "flex-start" : "center", flexDirection: isMobile ? "column" : "row" }}>
+            <div key={l.id} data-import-groupe-ligne={e.cle} data-import-groupe-avoir={av.avoir ? "oui" : undefined} data-import-groupe-devise={dev.etrangere ? dev.devise : undefined} style={{ ...carte, marginBottom: 0, padding: "12px 14px", borderLeft: `3px solid ${sem.color}`, display: "flex", gap: 12, alignItems: isMobile ? "flex-start" : "center", flexDirection: isMobile ? "column" : "row" }}>
               {attributionDisponible && (
                 <input type="checkbox" data-import-groupe-coche={l.id}
                   checked={elig.eligible && coches.has(l.id)} disabled={!elig.eligible || groupe?.etape === "enCours"}
@@ -429,7 +432,9 @@ export function ListeAAttribuer({ T, acc, isMobile = false, aa, fournisseurs = [
                 <div style={{ fontSize: FONT.sm.size, color: T.textSub, marginTop: 2 }}>
                   N° {l.numero || "illisible"} · {dateFr(l.date_facture)} · {av.avoir
                     ? <strong style={{ color: SEMANTIC.danger.color }}>{montantAvoirAffiche(l.montant_ht)}</strong>
-                    : `${montantAffiche(l.montant_ht)} HT`}
+                    : dev.etrangere
+                      ? <strong data-import-groupe-montant-devise style={{ color: SEMANTIC.warning.color }}>{montantDeviseAffiche(l.montant_ht, dev)} HT</strong>
+                      : `${montantAffiche(l.montant_ht)} HT`}
                 </div>
                 <div style={{ fontSize: FONT.xs.size, color: T.textSub, marginTop: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{l.nom_fichier}</div>
                 {attributionDisponible && prop && (
@@ -441,6 +446,7 @@ export function ListeAAttribuer({ T, acc, isMobile = false, aa, fournisseurs = [
                   <div data-import-groupe-non-selectionnable style={{ fontSize: FONT.xs.size, marginTop: 2, color: T.textSub }}>Attribution groupée : {elig.raison}</div>
                 )}
               </div>
+              {dev.etrangere && <span data-import-groupe-badge-devise title={`Facture en ${dev.libelle} : ${dev.raison}. Montant à saisir en euros à l'attribution (aucune conversion automatique).`} style={{ fontSize: FONT.sm.size, fontWeight: 800, padding: "4px 10px", borderRadius: RADIUS.pill, color: "#fff", background: SEMANTIC.warning.color, letterSpacing: 0.4, whiteSpace: "nowrap" }}>{badgeDevise(dev)}</span>}
               {av.avoir && <span data-import-groupe-badge-avoir title={`Avoir détecté : ${av.motif}`} style={{ fontSize: FONT.sm.size, fontWeight: 800, padding: "4px 10px", borderRadius: RADIUS.pill, color: "#fff", background: SEMANTIC.danger.color, textTransform: "uppercase", letterSpacing: 0.4 }}>Avoir</span>}
               <span style={{ fontSize: FONT.xs.size, fontWeight: 700, padding: "4px 8px", borderRadius: RADIUS.pill, color: (SEMANTIC[e.ton] || SEMANTIC.info).color, background: (SEMANTIC[e.ton] || SEMANTIC.info).bg, border: `1px solid ${(SEMANTIC[e.ton] || SEMANTIC.info).border}`, maxWidth: isMobile ? "100%" : 320 }}>{e.libelle}</span>
               <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 2 }}>

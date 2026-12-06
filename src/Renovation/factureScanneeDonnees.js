@@ -14,6 +14,7 @@ import { lireFacturePdf, comparerLectures } from "./lecturePdfTexte.js";
 import { reconnaitreFournisseur } from "../constants";
 import { TOLERANCE_ECART, MESSAGE_FACTURE_EXISTANTE, ligneFactureARapprocher } from "./factureScannee.js";
 import { refusEnregistrementAvoir } from "./detectionAvoir.js";
+import { refusEnregistrementDevise, detecterDevise } from "./detectionDevise.js";
 
 const EDGE_ANALYSE_FACTURE =
   "https://yooksnzhlffqgpzkcjhl.supabase.co/functions/v1/analyse-facture";
@@ -166,8 +167,18 @@ export async function enregistrerFactureARapprocher(p) {
   // retiré) : même règle que l'import groupé (detectionAvoir.mjs).
   const refusAvoir = refusEnregistrementAvoir({ valeurs: { ...(p?.valeurs || {}), montant_ttc: p?.extraction?.montant_ttc }, extraction: p?.extraction, nomsFichiers: p?.nomsFichiers, pasUnAvoir: !!p?.pasUnAvoir });
   if (refusAvoir) return { erreur: refusAvoir, avoir: true };
+  // Facture en devise étrangère (detectionDevise.mjs) : enregistrée seulement
+  // si « J'ai saisi les montants en euros » est coché (jamais de conversion).
+  const refusDevise = refusEnregistrementDevise({ extraction: p?.extraction, nomsFichiers: p?.nomsFichiers, montantsEnEuros: !!p?.montantsEnEuros });
+  if (refusDevise) return { erreur: refusDevise, devise: true };
   let ligne;
   try { ligne = ligneFactureARapprocher(p); } catch (e) { return { erreur: e.message }; }
+  // Devise étrangère : TVA et TTC viennent de la lecture (en dollars…) et ne se
+  // saisissent pas sur cet écran → laissés vides plutôt qu'enregistrés comme
+  // des euros (aucune conversion). Le HT saisi en euros fait foi.
+  if (detecterDevise({ extraction: p?.extraction, nomsFichiers: p?.nomsFichiers }).etrangere) {
+    ligne = { ...ligne, montant_tva: null, montant_ttc: null };
+  }
   const { data: doublon, error: eD } = await supabase.from("factures").select("id")
     .eq("fournisseur_id", ligne.fournisseur_id).ilike("numero", String(p.valeurs.numero).trim()).limit(1);
   if (eD) return { erreur: "Contrôle des doublons impossible : " + eD.message };
