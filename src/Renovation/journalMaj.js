@@ -23,6 +23,14 @@ export const TYPES_MAJ = {
 
 export const JOURNAL_MAJ = [
   {
+    date: "2026-12-06",
+    type: "amelioration",
+    titre: "Opérations : nouvelle présentation de la liste",
+    pages: [{ id: "operations", label: "Opérations" }],
+    quoi: "La page d'accueil des Opérations prend le même style que la page d'une opération, la Banque et la Validation fin de journée. En haut, un bandeau sombre « Opérations » rappelle le nombre d'opérations, de logements rattachés et de chantiers hors opération, puis montre le nombre d'opérations dans chaque statut (À l'étude, En cours, Terminées, Perdues, Sans chantier) et, pour l'onglet affiché, le total vendu HT, la marge à l'avancement et le nombre de logements. Ces totaux sont simplement la somme des chiffres déjà affichés sur les cartes : rien n'est recalculé. Quand une opération n'a pas encore de chiffrage, le total le dit (« dont 1 opération sans chiffrage ») au lieu de faire croire à un total complet ; les logements sans phasage sont aussi signalés. Les anciens totaux « toutes opérations » restent affichés sous le bandeau. Chaque opération est une carte : couleur, nom, adresse (ou « adresse non renseignée »), statut, nombre de logements, avancement, vendu HT, marge à l'avancement, et la liste de ses premiers logements avec leur statut. Un avancement qu'on ne peut pas calculer (aucun logement chiffré) s'écrit « non calculable » au lieu de 0 %.",
+    comment: "Ouvrez Opérations. Cliquez sur un statut dans le bandeau, ou sur un onglet en pastille juste dessous (chaque pastille montre son nombre d'opérations), pour changer d'onglet ; l'onglet choisi est retenu sur l'appareil comme avant. Cliquez sur une carte pour ouvrir l'opération. Le bouton « Ouvrir les Réglages » du bandeau (administrateurs seulement, comme avant) mène à Réglages → Opérations pour créer ou modifier une opération. Sur ordinateur les cartes sont en grille, sur téléphone en une seule colonne.",
+  },
+  {
     date: "2026-12-05",
     type: "nouveaute",
     titre: "Rapprochement factures : attribuer les factures importées",

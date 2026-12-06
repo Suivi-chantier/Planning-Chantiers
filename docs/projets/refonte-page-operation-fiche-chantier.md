@@ -124,8 +124,8 @@ sur de vraies opérations (dont Fourmond) : l'écart attendu est nul.
 | 8 | Fiche chantier : onglets Facturation, Financier, Photo | en ligne | Auto + tableau avant / après | Montants identiques avant / après sur de vrais chantiers | n° 423 (fusionnée) |
 | 9 | Page Phasage : cartes de chiffres réduites et regroupées | en ligne | Auto + tableau avant / après | Montants identiques ; chaque carte retirée reste accessible au détail | n° 415 (fusionnée) |
 | 10 | Design — page d'une opération : bandeau en haut (comme Banque et Validation fin de journée), onglets en pastilles, contenu en cartes, version téléphone | en ligne | Auto | Contrôles verts ; aucun chiffre recalculé (le bandeau reprend les valeurs existantes) | n° 426 (fusionnée) |
-| 11 | Design — fiche chantier : même présentation | en attente de François | Auto | Contrôles verts ; aucun chiffre recalculé | n° 432 (44 contrôles verts, non fusionnée : Vercel bloqué) |
-| 12 | Design — liste des opérations : bandeau et opérations en cartes | à faire | Auto | Contrôles verts | |
+| 11 | Design — fiche chantier : même présentation | en ligne | Auto | Contrôles verts ; aucun chiffre recalculé | n° 432 (fusionnée) |
+| 12 | Design — liste des opérations : bandeau et opérations en cartes | en cours | Auto | Contrôles verts | |
 | 14 | Design — case de bandeau commune plus lisible (contraste), appliquée à toutes les pages à bandeau | à faire | Auto | Contrôles verts ; contraste des petits textes ≥ 7 mesuré | |
 | 13 | Design — page Phasage : bandeau en haut, le reste inchangé | abandonnée (déjà faite par une autre session : n° 433) | Auto | Contrôles verts ; aucun chiffre recalculé | |
 
@@ -183,6 +183,8 @@ l'affichage sur téléphone de ce qu'elle touche.
 - **05/12/2026** — **Arrêt : mises en ligne bloquées par Vercel.** Depuis 03:20 UTC, chaque déploiement, aperçu comme production, est refusé avec le message « Deployment rate limited — retry in 24 hours », car la limite de déploiements de l'offre gratuite est atteinte. Le dernier déploiement de production réussi est 36aeabc (États financiers). Trois fusions faites ensuite par d'autres sessions (n° 433, 427, 434) sont sur main mais **pas en ligne**. La tâche 11 (n° 432) a ses 44 contrôles GitHub verts, mais son statut Vercel est rouge pour cette raison. Elle n'est pas fusionnée : la règle est de ne jamais fusionner au rouge, et la mise en ligne ne pourrait de toute façon pas être vérifiée. Question à François : attendre la levée du blocage (environ 24 h), ou passer l'offre Vercel en payant ?
 - **05/12/2026** — Tâche 13 abandonnée : une autre session a déjà refait le haut du Phasage (n° 433, « Phasage : nouvelle présentation du haut de page »), fusionnée mais pas encore en ligne.
 - **05/12/2026** — Réponse de François : « on attend la levée du blocage ». Reprise prévue le 06/12/2026 vers 04:00 UTC. Dans l'ordre : vérifier qu'un nouveau déploiement passe, fusionner la tâche 11 (n° 432) si tous ses contrôles sont verts, constater la mise en ligne, puis lancer la tâche 12, puis la tâche 14.
+- **05/12/2026 04:30 UTC** — Vérification demandée par François (« vérifie »). Un aperçu Vercel lancé à 04:27 passe, et celui de la tâche 11 aussi. J'en ai conclu, à tort, que le blocage était levé : tâche 11 fusionnée (n° 432, 45 contrôles verts, statut Vercel vert). Mais le déploiement de **production** du commit de fusion b4fa8da a été refusé (« rate limited »). La limite semble glissante : certains déploiements passent, d'autres non. La tâche 11 est donc sur main **mais pas en ligne** ; elle partira avec le prochain déploiement de production accepté. Les tâches 12 et 14 attendent que la production se redéploie.
+- **06/12/2026 04:00 UTC** — Reprise programmée. Les déploiements de production passent de nouveau : 92b1375 le 05/12 à 22:13 UTC, puis 5325012 le 06/12 à 04:00 UTC, tous deux « success ». La tâche 11 (b4fa8da) est donc **en ligne depuis le 05/12 à 22:13 UTC**, avec les fusions des autres sessions (dont le haut de page du Phasage, n° 433). Tâche 12 lancée.
 
 ## Comptes rendus
 
@@ -304,6 +306,15 @@ Par logement au dernier relevé : 001 = 33 907 € / 40 421 € vendus ; 101 = 2
 - Onglets en pastilles (partagés avec la fiche chantier) ; contenus en cartes ; sur téléphone, tableaux des logements et de la facturation affichés en cartes.
 - Aucun chiffre recalculé : le bandeau range des valeurs déjà calculées (`verif-bandeau-operation`) ; `verif-operation-financier` passe sans modification.
 - Entrée : « Page Opération : nouvelle présentation ».
+
+### Tâche 11 — en ligne (n° 432)
+
+- Fiche chantier : bandeau sombre (retour à l'opération, chemin, nom, statut, Marquer perdu, phasage lié, Préparation PDF), puis le bandeau de la fiche sécurité sur tous les onglets.
+- Six cases cliquables : Vendu HT, Avancement, Production générée, Marge prévue → probable (la marge prévue de la fiche), Facturé, QCD du chantier (« forcé » si corrigé à la main). Pendant le chargement « … » ; si une donnée manque, le texte le dit, jamais 0.
+- Contenus en cartes ; les sections secondaires sont repliables (ouvertes sur ordinateur, repliées sur téléphone) ; tableau des matériaux en cartes sur téléphone. Aucune section ne disparaît.
+- La lecture de la facturation et des relevés est faite une seule fois puis partagée entre le bandeau et les onglets, sans requête supplémentaire. Aucun chiffre recalculé (`verif-bandeau-fiche-chantier`).
+- Mise en ligne retardée par la limite de déploiements de Vercel : fusion le 05/12 à 04:29 UTC, en ligne le 05/12 à 22:13 UTC.
+- Entrée : « Fiche chantier : nouvelle présentation ».
 
 ## Synthèse du projet
 
