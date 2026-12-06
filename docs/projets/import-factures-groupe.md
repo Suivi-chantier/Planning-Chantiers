@@ -81,7 +81,7 @@ après vérification.
 |----|-------|--------|------------|--------------------|-------------------|
 | 1 | Table « factures à attribuer » (migration additive + `profero_collaborateurs_seulement`) ; dépôt multiple dans Rapprochement factures, archivage + lecture fichier par fichier (3 à la fois), barre d'avancement, liste « À attribuer » ; doublons signalés | en ligne | contrôles verts + migration additive vérifiée | 70 PDF déposés en une fois apparaissent dans la liste ; coûts chantiers et encours identiques | #425 |
 | 2 | Attribution une par une : Chantier (écran de vérification prérempli, enregistrement « à rapprocher » par le circuit existant) / Frais généraux (catégorie, circuit existant) / Supprimer | en ligne | contrôles verts | une facture attribuée quitte la liste et apparaît dans le bon onglet, avec les mêmes valeurs qu'une saisie unitaire | #429 |
-| 3 | Attribution rapide : proposition d'après le fournisseur, sélection multiple et attribution groupée | en attente de François | contrôles verts | plusieurs factures FLEET PRO attribuées « Frais généraux · Carburant » en un clic | #438 |
+| 3 | Attribution rapide : proposition d'après le fournisseur, sélection multiple et attribution groupée | en ligne | contrôles verts | plusieurs factures FLEET PRO attribuées « Frais généraux · Carburant » en un clic | #438 |
 
 ## Journal des décisions
 
@@ -228,8 +228,10 @@ le délai, fusionner quand tout est vert, vérifier le déploiement.
 
 ### Tâche 3 — Attribution rapide (06/12/2026) — demande de fusion #438
 
-Statut : en attente de François (accord de mise en ligne ; aucune
-migration ; 30 contrôles verts ; non fusionnée).
+Statut : en ligne (06/12/2026) — accord de François, conflit
+journalMaj.js avec `main` résolu, 44 contrôles verts, fusion (commit
+babfb5a), déploiement Vercel « Production » terminé avec succès. Base
+après mise en ligne : 32 factures (inchangé), 47 à attribuer, 0 attribuée.
 
 - Proposition d'office sur chaque ligne d'après les factures déjà
   enregistrées du fournisseur reconnu (« Proposé : Frais généraux ·
@@ -244,3 +246,54 @@ migration ; 30 contrôles verts ; non fusionnée).
   SIDER), 6 non reconnus, 2 avoirs. Le cas « plusieurs FLEET PRO en un
   clic » ne pourra être constaté qu'après import des 23 factures absentes.
 - Question posée à François : « Je mets en ligne l'attribution rapide ? »
+
+### Synthèse finale — projet « Import groupé de factures » (06/12/2026)
+
+Projet terminé : trois demandes de fusion (#425, #429, #438), toutes en
+ligne, et deux ajouts de base purement additifs (table
+`factures_a_attribuer`, puis deux colonnes d'attribution), appliqués après
+accord de François.
+
+**Ce qui a changé pour la direction (administrateurs)**
+
+- Rapprochement factures : « Importer plusieurs factures » dépose d'un coup
+  tous les PDF du mois (un PDF = une facture), lus 3 par 3 avec une barre
+  d'avancement, rangés dans l'onglet « À attribuer ». Rien n'y compte dans
+  les chiffres tant que ce n'est pas attribué.
+- Chaque facture s'attribue « Chantier » (écran de vérification déjà rempli,
+  rapprochement BL habituel) ou « Frais généraux » (catégorie proposée), ou
+  se supprime. Le même PDF ne peut pas être réimporté.
+- Propositions d'office d'après les factures précédentes du fournisseur ;
+  attribution groupée en frais généraux pour les fournisseurs toujours
+  classés en frais généraux, après récapitulatif.
+- Garde-fous : doublons signalés ; avoirs repérés (badge, montant en
+  crédit, jamais enregistrés comme facture) ; plusieurs PDF déposés dans
+  l'écran « Nouvelle facture » → proposition d'import groupé.
+- Conducteurs et ouvriers : rien ne change (fonction réservée aux
+  administrateurs ; accès à la table : bureau sauf ouvriers, comme
+  `factures`).
+
+**Chiffres (requêtes sur la base réelle)**
+
+- Factures enregistrées : 32 avant, 32 après (aucune touchée par le
+  projet).
+- Import du 05/12/2026 : 47 factures lues, 13 500,72 € HT, 0 doublon,
+  2 avoirs repérés, 6 fournisseurs inconnus, 10 tickets Leroy Merlin sans
+  n° lu ; 0 attribuée au 06/12/2026.
+
+**Points en suspens (décisions de François)**
+
+1. 23 factures du dossier « FA 11 2026 » absentes de l'import (FLEET PRO,
+   GOOGLE, HDJ 49, HYPER U…) : laissées de côté exprès ?
+2. Protection des avoirs dans la saisie unitaire (« Nouvelle facture ») :
+   un avoir y est encore enregistrable comme facture positive.
+3. Le cas « plusieurs FLEET PRO en un clic » n'a pas pu être constaté sur
+   les vraies données (aucune ligne proposée « Frais généraux » parmi les 47).
+4. L'ouverture de l'application n'a jamais pu être testée depuis la
+   session (adresse refusée par le réseau) : seuls les contrôles et le
+   déploiement ont été vérifiés.
+
+**Entrées ajoutées au Journal des MAJ** : « Rapprochement factures :
+importer plusieurs factures d'un coup » (05/12) ; « Rapprochement
+factures : attribuer les factures importées » (05/12) ; « Rapprochement
+factures : attribution rapide des factures importées » (06/12).
