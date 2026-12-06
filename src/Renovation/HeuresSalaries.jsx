@@ -19,7 +19,7 @@ import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { supabase } from "../supabase";
 import { RADIUS } from "../constants";
 import { Icon } from "../ui";
-import { MobileHero, MobileTabs, MobileSection, CARD_SHADOW } from "../mobileUI";
+import { MobileHero, MobileTabs, MobileSection, CARD_SHADOW, HeroTuile, HERO } from "../mobileUI";
 import { tuilesHeuresSalaries } from "./accueilHeuresSalaries";
 import { fetchPointages, sumHeures } from "../pointages";
 import { fmtHeures } from "../rythmeSemaine";
@@ -378,19 +378,14 @@ export default function HeuresSalaries({
         }
       >
         <div style={{ marginTop: 12, display: "flex", alignItems: "center", gap: 8, fontSize: 15, fontWeight: 700, color: "#fff" }}>
-          <Icon as={Calendar} size={15} color="rgba(255,255,255,0.6)" />{labelPeriode.charAt(0).toUpperCase() + labelPeriode.slice(1)}
+          <Icon as={Calendar} size={15} color={HERO.libelle} />{labelPeriode.charAt(0).toUpperCase() + labelPeriode.slice(1)}
         </div>
         <div style={{ marginTop: 12, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 10 }}>
           {tuiles.map(t => (
-            <div key={t.cle} style={{
-              background: t.ton === "attention" ? "rgba(245,166,35,0.16)" : "rgba(255,255,255,0.07)",
-              border: `1px solid ${t.ton === "attention" ? "rgba(245,166,35,0.45)" : "rgba(255,255,255,0.12)"}`,
-              borderRadius: 13, padding: "10px 12px",
-            }}>
-              <div style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: 0.5, textTransform: "uppercase", color: "rgba(255,255,255,0.6)" }}>{t.libelle}</div>
-              <div style={{ fontSize: 20, fontWeight: 800, color: t.ton === "attention" ? "#f5b54a" : t.ton === "ok" ? "#7ee2a0" : "#fff", marginTop: 3, lineHeight: 1.1 }}>{t.valeur}</div>
-              <div style={{ fontSize: 11.5, color: "rgba(255,255,255,0.6)", marginTop: 3 }}>{t.sous}</div>
-            </div>
+            <HeroTuile key={t.cle} libelle={t.libelle} valeur={t.valeur}
+              tonValeur={t.ton === "attention" ? "orange" : t.ton === "ok" ? "vert" : undefined}
+              valeurStyle={{ lineHeight: 1.1 }} sous={t.sous}
+              style={{ gap: 4, ...(t.ton === "attention" ? { borderColor: "rgba(245,166,35,0.6)" } : {}) }}/>
           ))}
         </div>
       </MobileHero>

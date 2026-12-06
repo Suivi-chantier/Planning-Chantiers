@@ -7,7 +7,7 @@ import {
   LayoutDashboard, CalendarDays, Layers, ClipboardList, ShoppingCart, LogOut, ChevronRight, Eye, StickyNote, ListTree,
   Sun, Cloud, CloudFog, CloudDrizzle, CloudRain, CloudSnow, Zap,
 } from "lucide-react";
-import { MobileHero } from "../mobileUI";
+import { MobileHero, HERO } from "../mobileUI";
 import OuvrierDashboard from "./OuvrierDashboard";
 import OuvrierPlanning from "./OuvrierPlanning";
 import OuvrierChantiers from "./OuvrierChantiers";
@@ -199,7 +199,7 @@ export default function EspaceOuvrier({ user, profil, onLogout, preview = false 
       {wi && (
         <div style={{
           display:"flex", alignItems:"center", gap:7,
-          background:"rgba(255,255,255,0.10)", border:"1px solid rgba(255,255,255,0.14)",
+          background:HERO.caseFond, border:`1px solid ${HERO.caseBordure}`,
           borderRadius:13, padding:"8px 12px",
         }}>
           <Icon as={wi.icon} size={19} style={{ color:"#fff" }}/>
@@ -208,7 +208,7 @@ export default function EspaceOuvrier({ user, profil, onLogout, preview = false 
       )}
       <button onClick={onLogout} style={{
         display:"inline-flex", alignItems:"center", gap:6,
-        background:"rgba(255,255,255,0.10)", border:"1px solid rgba(255,255,255,0.16)",
+        background:HERO.caseFond, border:"1px solid rgba(255,255,255,0.2)",
         borderRadius:13, padding:"7px 11px", color:"#fff", cursor:"pointer",
         fontFamily:"inherit", fontSize:13, fontWeight:700,
       }}>

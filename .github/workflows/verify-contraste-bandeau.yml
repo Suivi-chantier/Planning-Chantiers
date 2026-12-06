@@ -1,0 +1,45 @@
+name: Verify Bandeaux — contraste des textes et case commune
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - 'src/contrasteHero.mjs'
+      - 'src/contrasteHero.js'
+      - 'src/mobileUI.jsx'
+      - 'src/Renovation/PageBanque.jsx'
+      - 'src/Renovation/PagePlanningCommandes.jsx'
+      - 'src/Renovation/BilanPeriode.jsx'
+      - 'src/Renovation/ValidationJournee.jsx'
+      - 'src/Renovation/PageOperations.jsx'
+      - 'src/Renovation/RapprochementFactures.jsx'
+      - 'src/Renovation/PageEncoursFournisseurs.jsx'
+      - 'src/Renovation/HeuresSalaries.jsx'
+      - 'src/Renovation/Planning.jsx'
+      - 'src/Renovation/Dashboard.jsx'
+      - 'src/Renovation/EtatsFinanciers.jsx'
+      - 'src/Renovation/NotesEtTodo.jsx'
+      - 'src/Renovation/PageChantiers.jsx'
+      - 'src/Renovation/PhasageV2.jsx'
+      - 'src/Renovation/PageJustificatifsEntreprise.jsx'
+      - 'src/Renovation/OuvrierMesPhases.jsx'
+      - 'src/Renovation/EspaceOuvrier.jsx'
+      - 'src/Renovation/CaptureCommandeMobile.jsx'
+      - 'src/Renovation/journalMaj.js'
+      - 'scripts/verif-contraste-bandeau.mjs'
+      - '.github/workflows/verify-contraste-bandeau.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Contraste des bandeaux (ratios WCAG sur le fond le plus clair, halos compris) et case commune sur toutes les pages
+        run: node scripts/verif-contraste-bandeau.mjs

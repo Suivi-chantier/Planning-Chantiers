@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "../supabase";
 import { FONT, RADIUS, getBranchAccent } from "../constants";
 import { Icon } from "../ui";
-import { MobileHero, MobileTabs } from "../mobileUI";
+import { MobileHero, MobileTabs, HERO } from "../mobileUI";
 import { chargerChantiers } from "./chantiersDonnees";
 import { filtrerChantiersActifs } from "./chantierActif";
 import { fraisGenerauxReelsParMois, messageLectureFg, libelleCategorieReelle } from "./fraisGenerauxFactures.js";
@@ -4590,9 +4590,10 @@ export default function PageEtatsFinanciers({ T, branch = "renovation" }) {
                       gap: 6,
                       padding: "4px 10px",
                       borderRadius: RADIUS.pill,
-                      background: "rgba(245,166,35,0.18)",
-                      color: "#f5b54a",
-                      fontSize: 12,
+                      background: HERO.caseFond,
+                      border: "1px solid rgba(245,166,35,0.6)",
+                      color: HERO.tons.orange,
+                      fontSize: 12.5,
                       fontWeight: 700,
                       letterSpacing: 0.3,
                     }}
@@ -4602,7 +4603,7 @@ export default function PageEtatsFinanciers({ T, branch = "renovation" }) {
                 )}
 
                 {!dirty && lastSavedAt && (
-                  <span style={{ fontSize: 12, color: "rgba(255,255,255,0.65)" }}>
+                  <span style={{ fontSize: 12.5, color: HERO.sous }}>
                     Enregistré à{" "}
                     {lastSavedAt.toLocaleTimeString("fr-FR", {
                       hour: "2-digit",
