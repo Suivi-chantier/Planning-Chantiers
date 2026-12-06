@@ -24,7 +24,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { FONT, RADIUS, SPACING, getBranchAccent } from "../constants";
 import { Icon } from "../ui";
-import { MobileHero, CARD_SHADOW } from "../mobileUI";
+import { MobileHero, CARD_SHADOW, HeroTuile, HERO } from "../mobileUI";
 import { tuilesJustificatifsEntreprise } from "./accueilJustificatifs";
 import { Plus, Camera, Paperclip, Lock } from "lucide-react";
 import { libelleJustificatif } from "./securite/points.js";
@@ -114,20 +114,15 @@ export default function PageJustificatifsEntreprise({ T, branch = "renovation", 
         <MobileHero accent={acc.accent}
           eyebrow={<span style={{ textTransform: "none" }}>Sécurité · documents permanents de Profero</span>}
           title="Justificatifs entreprise">
-          <div style={{ marginTop: 10, fontSize: 12.5, lineHeight: 1.5, color: "rgba(255,255,255,0.7)" }}>
+          <div style={{ marginTop: 10, fontSize: 12.5, lineHeight: 1.5, color: HERO.sous }}>
             Habilitations, formations, {estAdmin ? "aptitudes médicales (visibles des seuls administrateurs), " : ""}DUERP, modes opératoires…
             Un document valide est rattaché automatiquement aux fiches sécurité des chantiers qui l'attendent.
           </div>
           <div style={{ marginTop: 12, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 10 }}>
             {tuiles.map((t) => (
-              <div key={t.cle} style={{ borderRadius: 13, padding: "10px 12px",
-                background: t.ton === "alerte" ? "rgba(225,90,90,0.18)" : t.ton === "attention" ? "rgba(245,166,35,0.16)" : "rgba(255,255,255,0.07)",
-                border: `1px solid ${t.ton === "alerte" ? "rgba(225,90,90,0.5)" : t.ton === "attention" ? "rgba(245,166,35,0.45)" : "rgba(255,255,255,0.12)"}` }}>
-                <div style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: 0.5, textTransform: "uppercase", color: "rgba(255,255,255,0.6)" }}>{t.libelle}</div>
-                <div style={{ fontSize: 20, fontWeight: 800, marginTop: 3, lineHeight: 1.1,
-                  color: t.ton === "alerte" ? "#ff8a8a" : t.ton === "attention" ? "#f5b54a" : t.ton === "ok" ? "#7ee2a0" : "#fff" }}>{t.valeur}</div>
-                <div style={{ fontSize: 11.5, color: "rgba(255,255,255,0.6)", marginTop: 3 }}>{t.sous}</div>
-              </div>
+              <HeroTuile key={t.cle} libelle={t.libelle} valeur={t.valeur} valeurStyle={{ lineHeight: 1.1 }} sous={t.sous}
+                tonValeur={t.ton === "alerte" ? "rouge" : t.ton === "attention" ? "orange" : t.ton === "ok" ? "vert" : undefined}
+                style={{ gap: 4, ...(t.ton === "alerte" ? { borderColor: "rgba(225,90,90,0.65)" } : t.ton === "attention" ? { borderColor: "rgba(245,166,35,0.6)" } : {}) }}/>
             ))}
           </div>
           {donnees.charge && !donnees.erreur && !ajout && (

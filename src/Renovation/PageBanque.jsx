@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { FONT, SPACING, SEMANTIC, getBranchAccent } from "../constants";
 import { Icon, Badge } from "../ui";
 import { MobileHero, StatusDot, CARD_SHADOW } from "../mobileUI";
+import { HeroTuile, HeroPastille, HERO } from "../mobileUI";
 import { useIsMobile } from "../hooks";
 import {
   Landmark, Loader2, RefreshCw, AlertTriangle, Paperclip, CircleAlert, CircleHelp, CircleCheck, ArrowDownLeft,
@@ -295,8 +296,6 @@ export default function PageBanque({ T, branch = "renovation" }) {
     <style>{`
       @keyframes spinkf{to{transform:rotate(360deg)}}.spin{animation:spinkf 1s linear infinite}
       .bq-ligne:hover > td{background:${T.card}}
-      .bq-tuile{transition:background .15s, box-shadow .15s}
-      .bq-tuile:hover{background:rgba(255,255,255,0.13)!important}
       .bq-compte{transition:box-shadow .15s, border-color .15s}
       @media (max-width: 1100px) { .bq-tuiles { grid-template-columns: 1fr 1fr !important; } }
       @media (max-width: 900px) { .bq-hero-corps { grid-template-columns: 1fr !important; } }
@@ -332,46 +331,23 @@ export default function PageBanque({ T, branch = "renovation" }) {
   const heroDroite = (
     <div data-banque-synchro-globale data-etat-synchro={statutSynchro.etat || "inconnu"} style={{
       display: "flex", alignItems: "center", gap: 8, flexShrink: 0, maxWidth: "55%",
-      background: "rgba(255,255,255,0.10)", border: "1px solid rgba(255,255,255,0.14)", borderRadius: 13, padding: "8px 12px",
+      background: HERO.caseFond, border: `1px solid ${HERO.caseBordure}`, borderRadius: 13, padding: "8px 12px",
     }}>
       <StatusDot color={couleurStatut} />
       <span style={{ fontSize: 12.5, fontWeight: 700, color: "#fff", lineHeight: 1.3 }}>{statutSynchro.texte}</span>
     </div>
   );
-  const tuileHero = ({ icon, couleur, label, valeur, sous, actif, onClick, data }) => {
-    const Tag = onClick ? "button" : "div";
-    return (
-      <Tag type={onClick ? "button" : undefined} onClick={onClick} aria-pressed={onClick ? actif : undefined} className="bq-tuile" {...data}
-        style={{
-          display: "flex", flexDirection: "column", gap: 5, minWidth: 0, textAlign: "left", fontFamily: "inherit",
-          background: actif ? "rgba(255,255,255,0.16)" : "rgba(255,255,255,0.07)",
-          border: `1px solid ${actif ? couleur : "rgba(255,255,255,0.12)"}`, borderRadius: 13, padding: "10px 12px",
-          cursor: onClick ? "pointer" : "default", boxShadow: actif ? `0 0 0 1px ${couleur}` : "none",
-        }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-          <Icon as={icon} size={14} style={{ color: couleur, flexShrink: 0 }} />
-          <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: 0.5, textTransform: "uppercase", color: "rgba(255,255,255,0.65)" }}>{label}</span>
-        </div>
-        <div style={{ fontSize: 19, fontWeight: 800, color: "#fff", letterSpacing: -0.3, fontFamily: mono.fontFamily, lineHeight: 1.2 }}>{valeur}</div>
-        {sous && <div style={{ fontSize: 11.5, color: "rgba(255,255,255,0.6)", lineHeight: 1.35 }}>{sous}</div>}
-      </Tag>
-    );
-  };
+  // Cases et pastilles du bandeau : composants communs (src/mobileUI.jsx,
+  // tâche 14 — contraste relevé sur toutes les pages à bandeau).
+  const tuileHero = ({ icon, couleur, label, valeur, sous, actif, onClick, data }) => (
+    <HeroTuile icone={icon} couleurIcone={couleur} libelle={label} valeur={valeur} sous={sous || null}
+      actif={actif} onClick={onClick} {...data}
+      valeurStyle={{ fontSize: 19, letterSpacing: -0.3, fontFamily: mono.fontFamily, lineHeight: 1.2 }}/>
+  );
   const tresorerie = donnees ? tresorerieTotale(comptes) : null;
-  const pastilleHero = (icon, couleur, valeur, texte, data, onClick, actif) => {
-    const Tag = onClick ? "button" : "div";
-    return (
-      <Tag type={onClick ? "button" : undefined} onClick={onClick} aria-pressed={onClick ? actif : undefined} {...data} style={{
-        display: "flex", alignItems: "center", gap: 7, background: actif ? "rgba(255,255,255,0.16)" : "rgba(255,255,255,0.08)",
-        border: `1px solid ${actif ? couleur : "rgba(255,255,255,0.12)"}`, borderRadius: 11, padding: "7px 11px", fontFamily: "inherit",
-        cursor: onClick ? "pointer" : "default", textAlign: "left", minWidth: 0,
-      }}>
-        <Icon as={icon} size={14} style={{ color: couleur, flexShrink: 0 }} />
-        <span style={{ color: "#fff", fontWeight: 800, fontSize: 14 }}>{valeur}</span>
-        <span style={{ color: "rgba(255,255,255,0.65)", fontSize: 12, lineHeight: 1.3 }}>{texte}</span>
-      </Tag>
-    );
-  };
+  const pastilleHero = (icon, couleur, valeur, texte, data, onClick, actif) => (
+    <HeroPastille icone={icon} couleurIcone={couleur} valeur={valeur} texte={texte} onClick={onClick} actif={actif} {...data}/>
+  );
 
   const hero = (
     <div style={{ marginBottom: 18 }}>
@@ -379,28 +355,28 @@ export default function PageBanque({ T, branch = "renovation" }) {
         <div className="bq-hero-corps" style={{ marginTop: 16, display: "grid", gridTemplateColumns: "minmax(250px, 0.9fr) 2fr", gap: 18, alignItems: "start" }}>
           {/* Trésorerie totale des comptes affichés */}
           <div data-banque-tresorerie data-complet={tresorerie ? String(tresorerie.complet) : "inconnu"} style={{ minWidth: 0 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11, fontWeight: 700, letterSpacing: 0.8, textTransform: "uppercase", color: "rgba(255,255,255,0.6)" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11, fontWeight: 700, letterSpacing: 0.8, textTransform: "uppercase", color: HERO.libelle }}>
               <Icon as={Wallet} size={13} style={{ color: acc.accent }} /> Trésorerie totale{tresorerie && !tresorerie.complet && tresorerie.totalCts != null ? " (incomplète)" : ""}
             </div>
             <div className="bq-tresorerie-valeur" style={{ fontSize: 34, fontWeight: 800, letterSpacing: -0.8, marginTop: 4, lineHeight: 1.1, ...mono,
-              color: !tresorerie || tresorerie.totalCts == null ? "#fbbf24" : tresorerie.totalCts < 0 ? "#f87171" : "#fff" }}>
+              color: !tresorerie || tresorerie.totalCts == null ? HERO.tons.orange : tresorerie.totalCts < 0 ? HERO.tons.rouge : "#fff" }}>
               {!tresorerie ? (loading ? "…" : "illisible") : tresorerie.totalCts == null ? "inconnue" : eurosSigne(tresorerie.totalCts)}
             </div>
             {tresorerie && tresorerie.totalCts != null && (
-              <div style={{ fontSize: 12, color: "rgba(255,255,255,0.65)", marginTop: 4 }}>
+              <div style={{ fontSize: 12.5, color: HERO.sous, marginTop: 4 }}>
                 {tresorerie.nbSoldesConnus === tresorerie.nbComptes ? `Somme des ${pluriel(tresorerie.nbComptes, "compte")}` : `Somme de ${tresorerie.nbSoldesConnus} compte${tresorerie.nbSoldesConnus > 1 ? "s" : ""} sur ${tresorerie.nbComptes}`}
                 {tresorerie.soldeLe ? ` · solde le plus ancien au ${dateHeureLisible(tresorerie.soldeLe)}` : ""}
               </div>
             )}
             {!tresorerie && (
-              <div style={{ fontSize: 12, color: "rgba(255,255,255,0.65)", marginTop: 4 }}>
+              <div style={{ fontSize: 12.5, color: HERO.sous, marginTop: 4 }}>
                 {loading ? "Lecture des comptes en cours." : "Les comptes n'ont pas pu être lus : aucun total affiché."}
               </div>
             )}
             {tresorerie && tresorerie.alertes.length > 0 && (
               <div data-banque-tresorerie-alertes style={{ display: "flex", flexDirection: "column", gap: 3, marginTop: 8 }}>
                 {tresorerie.alertes.map((a) => (
-                  <div key={a} style={{ fontSize: 12, color: "#fbbf24", lineHeight: 1.35, display: "flex", gap: 6 }}>
+                  <div key={a} style={{ fontSize: 12.5, color: HERO.tons.orange, lineHeight: 1.35, display: "flex", gap: 6 }}>
                     <Icon as={AlertTriangle} size={13} style={{ flexShrink: 0, marginTop: 1 }} /> <span>{a}</span>
                   </div>
                 ))}
@@ -418,7 +394,7 @@ export default function PageBanque({ T, branch = "renovation" }) {
           {/* Chiffres clés de la période filtrée (mêmes totaux que les onglets) */}
           {donnees ? (
             <div style={{ minWidth: 0 }}>
-              <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: 0.8, textTransform: "uppercase", color: "rgba(255,255,255,0.6)", marginBottom: 8 }}>
+              <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: 0.8, textTransform: "uppercase", color: HERO.libelle, marginBottom: 8 }}>
                 {libellePeriode(filtres.du, filtres.au, aujourdhui)}{filtres.compteId !== "all" ? ` · ${nomCompte[filtres.compteId] || "compte choisi"}` : ""}
               </div>
               <div className="bq-tuiles" data-banque-totaux style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 10 }}>
@@ -436,14 +412,14 @@ export default function PageBanque({ T, branch = "renovation" }) {
                 {pastilleHero(CircleCheck, "#4ade80", String(nbE(ETATS.JUSTIFIE) + nbE(ETATS.NON_REQUIS) + nbE(ETATS.JUSTIFIE_QONTO)),
                   `justifiés ou rien à fournir (${nbE(ETATS.JUSTIFIE)} par pièce liée · ${nbE(ETATS.JUSTIFIE_QONTO)} dans Qonto · ${nbE(ETATS.NON_REQUIS)} sans justificatif attendu)`,
                   { "data-banque-compteur-justifies": true })}
-                {pastilleHero(History, "rgba(255,255,255,0.7)", String(nbE(ETATS.AVANT_SUIVI)),
+                {pastilleHero(History, HERO.libelle, String(nbE(ETATS.AVANT_SUIVI)),
                   debutSuivi.date ? `avant le suivi (débits avant le ${debutSuiviTexte} · aucun justificatif exigé)` : "avant le suivi (date de début illisible)",
                   { "data-banque-compteur-avant-suivi": true },
                   () => choisirEtat(filtres.etat === ETATS.AVANT_SUIVI ? "all" : ETATS.AVANT_SUIVI), filtres.etat === ETATS.AVANT_SUIVI)}
               </div>
             </div>
           ) : (
-            <div style={{ fontSize: 13, color: "rgba(255,255,255,0.6)", alignSelf: "center" }}>
+            <div style={{ fontSize: 13, color: HERO.sous, alignSelf: "center" }}>
               {loading ? <><Icon as={Loader2} size={14} className="spin" style={{ verticalAlign: -2, marginRight: 6 }} />Lecture des mouvements…</> : "Chiffres du mois indisponibles tant que la lecture échoue."}
             </div>
           )}

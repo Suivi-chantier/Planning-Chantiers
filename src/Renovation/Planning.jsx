@@ -17,7 +17,7 @@ import { JOURS, emptyCell, parseTachesFromPlanifie, getCurrentWeek, getTodayJour
 import { useIsMobile } from "./Navigation";
 import { filtrerChantiersActifs } from "./chantierActif";
 import { Icon } from "../ui";
-import { CARD_SHADOW, MobileSection, MobileHero } from "../mobileUI";
+import { CARD_SHADOW, MobileSection, MobileHero, HeroTuile, HERO } from "../mobileUI";
 import { resumeSemainePlanning, niveauHeuresOuvrier, resumeHeuresOuvriers } from "./accueilPlanning.js";
 import { syncDatePrevueTache } from "./phasagePlanning";
 import { capaciteJour, estJourNonTravaille, libelleRythme, detailRythme, semainesDansAnnee } from "../rythmeSemaine";
@@ -606,18 +606,11 @@ function PagePlanning({ chantiers: chantiersAll, ouvriers, ouvrierEmails, vehicu
         const lundi = getDateDuJour(0), dernier = getDateDuJour(JOURS.length - 1);
         const periode = `du ${lundi.getDate()} ${MOIS_COURTS[lundi.getMonth()]} au ${dernier.getDate()} ${MOIS_COURTS[dernier.getMonth()]} ${year}`;
         const prevuSemaine = textePrevu(argent.prevu?.semaine);
+        // Case commune des bandeaux (src/mobileUI.jsx, tâche 14 : contraste relevé).
         const tuile = (cle, icone, couleur, libelle, valeur, sous, titre) => (
-          <div key={cle} data-planning-tuile={cle} title={titre} style={{
-            display: "flex", flexDirection: "column", gap: 4, minWidth: 0, borderRadius: 13, padding: "10px 12px",
-            background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.12)", cursor: titre ? "help" : "default",
-          }}>
-            <span style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
-              <Icon as={icone} size={13} style={{ color: couleur, flexShrink: 0 }}/>
-              <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: 0.5, textTransform: "uppercase", color: "rgba(255,255,255,0.65)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{libelle}</span>
-            </span>
-            <span style={{ fontSize: isMobile ? 18 : 20, fontWeight: 800, color: "#fff", letterSpacing: -0.4, lineHeight: 1.1, whiteSpace: "nowrap" }}>{valeur}</span>
-            {sous && <span style={{ fontSize: 11.5, color: "rgba(255,255,255,0.6)", lineHeight: 1.3 }}>{sous}</span>}
-          </div>
+          <HeroTuile key={cle} data-planning-tuile={cle} title={titre} icone={icone} couleurIcone={couleur} libelle={libelle}
+            valeur={valeur} valeurStyle={{ fontSize: isMobile ? 18 : 20, lineHeight: 1.1, whiteSpace: "nowrap" }}
+            sous={sous || null} style={{ gap: 4 }}/>
         );
         const navigation = (
           <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
@@ -642,7 +635,7 @@ function PagePlanning({ chantiers: chantiersAll, ouvriers, ouvrierEmails, vehicu
               <div style={{ marginTop: 12, display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
                 {libelleRythme(year, week) && (
                   <span title={detailRythme(year, week)} style={{
-                    fontSize: 12, fontWeight: 700, color: "#fff", background: `${acc.accent}33`,
+                    fontSize: 12.5, fontWeight: 700, color: "#fff", background: HERO.caseFond,
                     border: `1px solid ${acc.accent}88`, borderRadius: 999, padding: "5px 11px", whiteSpace: "nowrap",
                   }}>{libelleRythme(year, week)}</span>
                 )}
@@ -650,8 +643,8 @@ function PagePlanning({ chantiers: chantiersAll, ouvriers, ouvrierEmails, vehicu
                   title={[tauxLiaison.explication, tauxLiaison.detail, tauxLiaison.aLier > 0 ? "Cliquer pour voir les lignes à lier." : null].filter(Boolean).join("\n")}
                   style={{
                     display: "inline-flex", alignItems: "center", gap: 5, fontFamily: "inherit", fontSize: 12, fontWeight: 700, cursor: "pointer",
-                    color: tauxLiaison.aLier > 0 ? "#fcd34d" : "rgba(255,255,255,0.8)",
-                    background: tauxLiaison.aLier > 0 ? "rgba(251,191,36,0.14)" : "rgba(255,255,255,0.06)",
+                    color: tauxLiaison.aLier > 0 ? HERO.tons.orange : HERO.sous,
+                    background: HERO.caseFond,
                     border: `1px solid ${tauxLiaison.aLier > 0 ? "rgba(251,191,36,0.55)" : "rgba(255,255,255,0.18)"}`,
                     borderRadius: 999, padding: "5px 11px", whiteSpace: "nowrap",
                   }}>

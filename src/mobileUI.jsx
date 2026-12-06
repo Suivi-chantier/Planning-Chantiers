@@ -9,10 +9,18 @@
 //   - MobileSection : carte accordéon (accent gauche coloré, métrique en pastille,
 //                     ouverture animée)
 //   - MobileCard    : carte générique surélevée (accent gauche optionnel)
+//   - HeroTuile / HeroPastille : case et pastille communes des bandeaux
+//
+// Présentation (demande de François du 05/12/2026, tâche 14) : même langage
+// que Banque, Validation… avec un contraste relevé dans tous les bandeaux
+// (couleurs et ratios dans src/contrasteHero.mjs).
 // ════════════════════════════════════════════════════════════════════════════
 import React, { useState } from "react";
 import { Icon } from "./ui";
 import { ChevronDown } from "lucide-react";
+import { HERO, HALO_ACCENT_ALPHA_HEX, HALO_BLEU, couleurTonHero, couleurLisibleBandeau } from "./contrasteHero.js";
+
+export { HERO, couleurTonHero, couleurLisibleBandeau };
 
 // Ombre douce en couches : donne la profondeur "appli pro" sur fond clair.
 export const CARD_SHADOW = "0 1px 2px rgba(16,24,40,0.04), 0 6px 18px rgba(16,24,40,0.06)";
@@ -21,6 +29,14 @@ export const CARD_SHADOW = "0 1px 2px rgba(16,24,40,0.04), 0 6px 18px rgba(16,24
 // eyebrow : petite ligne au-dessus (date, contexte) ; title : titre principal ;
 // right : élément à droite (météo, action…) ; chips : [{icon,value,label,color}] ;
 // children : contenu facultatif sous le titre (ex. sélecteur de chantier).
+// Contraste (demande de François du 05/12/2026, tâche 14) : halos atténués,
+// textes secondaires relevés, cases plus sombres que le fond — couleurs dans
+// src/contrasteHero.mjs, ratios vérifiés par scripts/verif-contraste-bandeau.mjs.
+const STYLE_HERO = `
+  .hero-tuile{transition:background .15s, border-color .15s}
+  .hero-tuile.hero-cliquable:hover{background:${HERO.caseFondSurvol}!important;border-color:rgba(255,255,255,0.28)!important}
+  .hero-tuile.hero-cliquable:focus-visible{outline:2px solid #fff;outline-offset:2px}
+`;
 export function MobileHero({ eyebrow, title, right, chips, accent = "#FFC200", logo, children }) {
   return (
     <div style={{
@@ -28,13 +44,14 @@ export function MobileHero({ eyebrow, title, right, chips, accent = "#FFC200", l
       background: "linear-gradient(135deg, #1c2536 0%, #2f3a52 60%, #3a3050 100%)",
       boxShadow: "0 12px 30px rgba(16,24,40,0.22)",
     }}>
-      <div style={{ position: "absolute", top: -50, right: -40, width: 170, height: 170, borderRadius: "50%", background: `radial-gradient(circle, ${accent}50, transparent 70%)` }}/>
-      <div style={{ position: "absolute", bottom: -60, left: -30, width: 140, height: 140, borderRadius: "50%", background: "radial-gradient(circle, rgba(91,138,245,0.25), transparent 70%)" }}/>
+      <style>{STYLE_HERO}</style>
+      <div style={{ position: "absolute", top: -50, right: -40, width: 170, height: 170, borderRadius: "50%", background: `radial-gradient(circle, ${accent}${HALO_ACCENT_ALPHA_HEX}, transparent 70%)`, pointerEvents: "none" }}/>
+      <div style={{ position: "absolute", bottom: -60, left: -30, width: 140, height: 140, borderRadius: "50%", background: `radial-gradient(circle, ${HALO_BLEU}, transparent 70%)`, pointerEvents: "none" }}/>
       <div style={{ position: "relative" }}>
         {logo && <img src={logo} alt="" style={{ height: 26, objectFit: "contain", objectPosition: "left", display: "block", marginBottom: 10 }}/>}
         <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10 }}>
           <div style={{ minWidth: 0 }}>
-            {eyebrow && <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: 0.4, color: "rgba(255,255,255,0.6)", textTransform: "capitalize" }}>{eyebrow}</div>}
+            {eyebrow && <div style={{ fontSize: 12.5, fontWeight: 700, letterSpacing: 0.3, color: HERO.eyebrow, textTransform: "capitalize" }}>{eyebrow}</div>}
             <div style={{ fontSize: 27, fontWeight: 800, letterSpacing: -0.4, color: "#fff", marginTop: 3, overflow: "hidden", textOverflow: "ellipsis" }}>{title}</div>
           </div>
           {right}
@@ -42,17 +59,108 @@ export function MobileHero({ eyebrow, title, right, chips, accent = "#FFC200", l
         {chips && chips.length > 0 && (
           <div style={{ marginTop: 14, display: "flex", gap: 8, flexWrap: "wrap" }}>
             {chips.map((c, i) => (
-              <div key={i} style={{ display: "flex", alignItems: "center", gap: 7, background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.12)", borderRadius: 11, padding: "7px 11px" }}>
-                {c.icon && <Icon as={c.icon} size={14} style={{ color: c.color || accent }}/>}
-                <span style={{ color: "#fff", fontWeight: 800, fontSize: 14 }}>{c.value}</span>
-                {c.label && <span style={{ color: "rgba(255,255,255,0.6)", fontSize: 12 }}>{c.label}</span>}
-              </div>
+              <HeroPastille key={i} icone={c.icon} couleurIcone={c.color || accent} valeur={c.value} texte={c.label}/>
             ))}
           </div>
         )}
         {children}
       </div>
     </div>
+  );
+}
+
+// ─── CASE DE BANDEAU (commune à toutes les pages à MobileHero) ─────────────────
+// icone / couleurIcone : petite icône (couleur vive conservée) ;
+// libelle : titre de la case (majuscules) ; valeur : chiffre principal ;
+// sous : petit texte (chaîne, élément, ou tableau de lignes) ;
+// tonSous / tonValeur : "neutre" | "vert" | "orange" | "rouge" | "bleu" ;
+// couleurValeur / couleurSousTexte : couleur explicite du chiffre / du petit
+// texte (une ancienne couleur vive est éclaircie automatiquement) ;
+// libelleEnBas : le libellé passe sous le chiffre (compteurs) ;
+// barre : pourcentage 0-100 (barre fine sous le chiffre), couleurBarre ;
+// actif / onClick : case cliquable (bouton, aria-pressed) ; accent : couleur
+// du contour quand la case est active. Tout autre attribut (data-*, aria-*,
+// title, className) est transmis tel quel.
+export function HeroTuile({
+  icone, couleurIcone, libelle, valeur, sous, tonSous, tonValeur, couleurValeur, couleurSousTexte,
+  barre, couleurBarre, actif, onClick, accent, valeurStyle, libelleStyle, style, className,
+  libelleEnBas = false, as, children, ...rest
+}) {
+  const Tag = as || (onClick ? "button" : "div");
+  const estBouton = Tag === "button";
+  const couleurChiffre = couleurValeur ? couleurLisibleBandeau(couleurValeur) : tonValeur ? couleurTonHero(tonValeur) : HERO.valeur;
+  const couleurSous = couleurSousTexte ? couleurLisibleBandeau(couleurSousTexte) : tonSous ? couleurTonHero(tonSous) : HERO.sous;
+  const sousEnGras = !!couleurSousTexte || (tonSous && tonSous !== "neutre");
+  const lignes = sous == null || sous === "" ? [] : Array.isArray(sous) ? sous : [sous];
+  const contour = actif ? (accent || couleurIcone || "#fff") : HERO.caseBordure;
+  const enTete = (icone || libelle != null) ? (
+    <span style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
+      {icone && <Icon as={icone} size={14} style={{ color: couleurIcone || HERO.libelle, flexShrink: 0 }}/>}
+      {libelle != null && (
+        <span style={{
+          fontSize: HERO.taillesMin.libelle, fontWeight: 700, letterSpacing: 0.4, textTransform: "uppercase",
+          color: actif ? "#fff" : HERO.libelle, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", ...libelleStyle,
+        }}>{libelle}</span>
+      )}
+    </span>
+  ) : null;
+  return (
+    <Tag
+      type={estBouton ? "button" : undefined}
+      onClick={onClick}
+      aria-pressed={estBouton && onClick && actif !== undefined ? !!actif : undefined}
+      className={["hero-tuile", onClick ? "hero-cliquable" : "", className || ""].join(" ").trim()}
+      {...rest}
+      style={{
+        display: "flex", flexDirection: "column", gap: 5, minWidth: 0, textAlign: "left", fontFamily: "inherit",
+        background: actif ? HERO.caseFondActif : HERO.caseFond,
+        border: `1px solid ${contour}`, borderRadius: 13, padding: "10px 12px",
+        boxShadow: actif ? `0 0 0 1px ${contour}` : "none",
+        cursor: onClick ? "pointer" : rest.title ? "help" : "default", color: "#fff",
+        ...style,
+      }}>
+      {!libelleEnBas && enTete}
+      {valeur != null && (
+        <span style={{ fontSize: 20, fontWeight: 800, color: couleurChiffre, letterSpacing: -0.4, lineHeight: 1.15, ...valeurStyle }}>{valeur}</span>
+      )}
+      {libelleEnBas && enTete}
+      {barre != null && Number.isFinite(Number(barre)) && (
+        <span style={{ display: "block", height: 5, borderRadius: 999, background: "rgba(255,255,255,0.16)", overflow: "hidden" }}>
+          <span style={{ display: "block", height: "100%", width: `${Math.max(0, Math.min(100, Number(barre)))}%`, background: couleurBarre || couleurIcone || "#fff", borderRadius: 999 }}/>
+        </span>
+      )}
+      {lignes.map((l, i) => (
+        <span key={i} style={{ display: "block", fontSize: HERO.taillesMin.sous, color: couleurSous, lineHeight: 1.35, fontWeight: sousEnGras ? 700 : 500 }}>{l}</span>
+      ))}
+      {children}
+    </Tag>
+  );
+}
+
+// ─── PASTILLE DE BANDEAU ──────────────────────────────────────────────────────
+// Petite pastille horizontale : icône, valeur en gras, texte. Même fond que
+// les cases. Cliquable si onClick (aria-pressed = actif).
+export function HeroPastille({ icone, couleurIcone, valeur, texte, tonTexte, actif, onClick, accent, style, className, children, ...rest }) {
+  const Tag = onClick ? "button" : "div";
+  const contour = actif ? (accent || couleurIcone || "#fff") : HERO.caseBordure;
+  return (
+    <Tag
+      type={onClick ? "button" : undefined}
+      onClick={onClick}
+      aria-pressed={onClick && actif !== undefined ? !!actif : undefined}
+      className={["hero-tuile", onClick ? "hero-cliquable" : "", className || ""].join(" ").trim()}
+      {...rest}
+      style={{
+        display: "flex", alignItems: "center", gap: 7, minWidth: 0, textAlign: "left", fontFamily: "inherit",
+        background: actif ? HERO.caseFondActif : HERO.caseFond, border: `1px solid ${contour}`,
+        borderRadius: 11, padding: "7px 11px", cursor: onClick ? "pointer" : "default", color: "#fff",
+        ...style,
+      }}>
+      {icone && <Icon as={icone} size={14} style={{ color: couleurIcone || HERO.libelle, flexShrink: 0 }}/>}
+      {valeur != null && valeur !== "" && <span style={{ color: "#fff", fontWeight: 800, fontSize: 14 }}>{valeur}</span>}
+      {texte != null && texte !== "" && <span style={{ color: tonTexte ? couleurTonHero(tonTexte) : HERO.sous, fontSize: HERO.taillesMin.sous, lineHeight: 1.3 }}>{texte}</span>}
+      {children}
+    </Tag>
   );
 }
 

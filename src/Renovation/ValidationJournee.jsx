@@ -17,7 +17,7 @@ import React, { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, CheckCircle2, Building2, Users, Inbox, Filter } from "lucide-react";
 import { Icon, InputNombre } from "../ui";
 import { RADIUS, SEMANTIC } from "../constants";
-import { MobileHero, MobileTabs, MobileSection, MobileCard, MobileEmptyState } from "../mobileUI";
+import { MobileHero, MobileTabs, MobileSection, MobileCard, MobileEmptyState, HeroTuile, HERO } from "../mobileUI";
 import { useIsMobile } from "../hooks";
 import { tuilesValidationJournee, resumeValidesJournee, pourcentageJournee, TONS_VALIDATION } from "./accueilValidation.js";
 import {
@@ -249,7 +249,7 @@ export default function ValidationJournee({
         }}/>
       </div>
       {joursRetard.length > 0 && (
-        <div data-validation-retard style={{ marginTop: 10, display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center", fontSize: 12.5, color: "rgba(255,255,255,0.7)" }}>
+        <div data-validation-retard style={{ marginTop: 10, display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center", fontSize: 12.5, color: HERO.sous }}>
           Encore à valider :
           {joursRetard.map(j => (
             <button key={j.date} onClick={() => setDateFilter(j.date)} style={{
@@ -262,14 +262,8 @@ export default function ValidationJournee({
       {tuiles.length > 0 && (
         <div data-validation-chiffres style={{ marginTop: 14, display: "grid", gridTemplateColumns: isMobile ? "1fr 1fr" : "repeat(auto-fit, minmax(160px, 1fr))", gap: 10 }}>
           {tuiles.map(t => (
-            <div key={t.cle} data-validation-tuile={t.cle} title={INFOS[t.cle]} style={{
-              display: "flex", flexDirection: "column", gap: 4, minWidth: 0, borderRadius: 13, padding: "10px 12px",
-              background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.12)", cursor: INFOS[t.cle] ? "help" : "default",
-            }}>
-              <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: 0.5, textTransform: "uppercase", color: "rgba(255,255,255,0.65)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.libelle}</span>
-              <span style={{ fontSize: 20, fontWeight: 800, color: couleurTuile(t.ton), letterSpacing: -0.4, lineHeight: 1.1, whiteSpace: "nowrap" }}>{t.valeur}</span>
-              {t.sous && <span style={{ fontSize: 11.5, color: "rgba(255,255,255,0.6)", lineHeight: 1.3 }}>{t.sous}</span>}
-            </div>
+            <HeroTuile key={t.cle} data-validation-tuile={t.cle} title={INFOS[t.cle]} libelle={t.libelle} valeur={t.valeur}
+              couleurValeur={couleurTuile(t.ton)} valeurStyle={{ whiteSpace: "nowrap" }} sous={t.sous || null}/>
           ))}
         </div>
       )}
@@ -278,7 +272,7 @@ export default function ValidationJournee({
           <div style={{ height: 8, borderRadius: 999, background: "rgba(255,255,255,0.14)", overflow: "hidden" }}>
             <div style={{ width: `${pct}%`, height: "100%", background: `linear-gradient(90deg, ${acc.accent}, ${acc.accentLight || acc.accent})`, borderRadius: 999 }}/>
           </div>
-          <div style={{ fontSize: 12, color: "rgba(255,255,255,0.65)", marginTop: 5 }}>Journée validée à {pct} % (comptes rendus reçus ou attendus)</div>
+          <div style={{ fontSize: 12.5, color: HERO.sous, marginTop: 5 }}>Journée validée à {pct} % (comptes rendus reçus ou attendus)</div>
         </div>
       )}
       {isMobile && actionsEntete && <div style={{ marginTop: 14, display: "flex", gap: 8 }}>{actionsEntete}</div>}

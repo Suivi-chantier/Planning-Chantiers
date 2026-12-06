@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-06",
     type: "amelioration",
+    titre: "Bandeaux : textes plus lisibles sur toutes les pages",
+    pages: [],
+    quoi: "Le bandeau sombre en haut des pages (Tableau de bord, Opérations, fiche chantier, Banque, Validation fin de journée, Bilan de semaine, Planning, Commandes à passer, Heures des salariés, Rapprochement factures, Encours fournisseurs, Scanner un document, États financiers, Notes & To-do, Phasage, Justificatifs entreprise et écrans des ouvriers) était difficile à lire : les petits textes gris et les titres des cases manquaient de contraste. Toutes ces pages utilisent maintenant la même case, plus lisible : la case est plus sombre que le fond au lieu d'être plus claire, les titres et les petits textes sont presque blancs et un peu plus grands, les textes en couleur (vert, orange, rouge, bleu) sont éclaircis pour ressortir sur le fond sombre, et les halos de couleur du bandeau sont atténués pour ne plus passer sous le texte. Les petits textes atteignent au moins le niveau de confort de lecture recommandé (contraste 7 pour 1, contre environ 4,7 avant) et les chiffres au moins 10 pour 1. Aucun chiffre, aucun texte et aucun bouton ne change : seule la présentation est modifiée.",
+    comment: "Rien à faire : ouvrez n'importe quelle page à bandeau. Les cases gardent les mêmes chiffres et se cliquent comme avant (une case cliquable ouvre toujours le même onglet ou le même filtre).",
+  },
+  {
+    date: "2026-12-06",
+    type: "amelioration",
     titre: "Opérations : nouvelle présentation de la liste",
     pages: [{ id: "operations", label: "Opérations" }],
     quoi: "La page d'accueil des Opérations prend le même style que la page d'une opération, la Banque et la Validation fin de journée. En haut, un bandeau sombre « Opérations » rappelle le nombre d'opérations, de logements rattachés et de chantiers hors opération, puis montre le nombre d'opérations dans chaque statut (À l'étude, En cours, Terminées, Perdues, Sans chantier) et, pour l'onglet affiché, le total vendu HT, la marge à l'avancement et le nombre de logements. Ces totaux sont simplement la somme des chiffres déjà affichés sur les cartes : rien n'est recalculé. Quand une opération n'a pas encore de chiffrage, le total le dit (« dont 1 opération sans chiffrage ») au lieu de faire croire à un total complet ; les logements sans phasage sont aussi signalés. Les anciens totaux « toutes opérations » restent affichés sous le bandeau. Chaque opération est une carte : couleur, nom, adresse (ou « adresse non renseignée »), statut, nombre de logements, avancement, vendu HT, marge à l'avancement, et la liste de ses premiers logements avec leur statut. Un avancement qu'on ne peut pas calculer (aucun logement chiffré) s'écrit « non calculable » au lieu de 0 %.",

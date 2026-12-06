@@ -16,7 +16,7 @@ import { lignesDeCout, estLigneEngagement } from "./lignesCoutChantier";
 import ChoixMateriau from "./ChoixMateriau";
 import { FONT, RADIUS, getBranchAccent, LOTS_DEFAUT, loadLots, loadGroupesTypes, loadEquipes, getCurrentWeek, getWeekId, LOGO_RENO_H } from "../constants";
 import { Icon, InputNombre } from "../ui";
-import { MobileHero, MobileTabs } from "../mobileUI";
+import { MobileHero, MobileTabs, HERO, couleurLisibleBandeau } from "../mobileUI";
 import {
   Sparkles, Building2, Boxes, Hammer, ClipboardList,
   ChevronDown, Plus, Trash2, FileSpreadsheet, X, Check, AlertTriangle,
@@ -2875,8 +2875,8 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
             {chantierId && (
               <span style={{
                 display: "inline-flex", alignItems: "center", gap: 5,
-                fontSize: 9, fontWeight: 700, letterSpacing: .6, textTransform: "uppercase",
-                color: statusColor, background: statusColor + "22", border: `1px solid ${statusColor}55`,
+                fontSize: 11.5, fontWeight: 700, letterSpacing: .4, textTransform: "uppercase",
+                color: couleurLisibleBandeau(statusColor), background: HERO.caseFond, border: `1px solid ${statusColor}88`,
                 borderRadius: 99, padding: "2px 8px",
               }}>
                 <span style={{ width: 6, height: 6, borderRadius: "50%", background: statusColor }}/>

@@ -8,7 +8,7 @@ import BandeauDuJour from "./blocsDuJour/BandeauDuJour";
 import { BlocsDuJour } from "./blocsDuJour/registre";
 import { estAssigne } from "../todoUtils";
 import { compterBesoinsEnAttente } from "./commandesAPasserDonnees.js";
-import { MobileHero, MobileStat, MobileSection, CARD_SHADOW } from "../mobileUI";
+import { MobileHero, MobileStat, MobileSection, CARD_SHADOW, HERO } from "../mobileUI";
 import {
   HardHat, TriangleAlert, Users, Building2, Package, ClipboardCheck,
   Sun, Cloud, CloudRain, CloudSnow, CloudDrizzle, CloudFog, Zap, Wind,
@@ -220,7 +220,7 @@ function PageDashboard({ chantiers, cells, commandes, notesData, weekId, T, prof
   const prenom = (profil?.prenom || profil?.nom || "").trim().split(" ")[0];
   const heroWi = weather && !weather.error && weather.current ? weatherInfo(weather.current.weather_code) : null;
   const heroWeatherRight = heroWi && (
-    <div style={{ display:"flex", alignItems:"center", gap:7, background:"rgba(255,255,255,0.10)", border:"1px solid rgba(255,255,255,0.14)", borderRadius:13, padding:"8px 12px", flexShrink:0 }}>
+    <div style={{ display:"flex", alignItems:"center", gap:7, background:HERO.caseFond, border:`1px solid ${HERO.caseBordure}`, borderRadius:13, padding:"8px 12px", flexShrink:0 }}>
       <Icon as={heroWi.icon} size={19} style={{ color:"#fff" }}/>
       <span style={{ fontSize:17, fontWeight:800, color:"#fff" }}>{Math.round(weather.current.temperature_2m)}°</span>
     </div>
