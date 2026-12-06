@@ -297,7 +297,7 @@ export function ListeAAttribuer({ T, acc, isMobile = false, aa, fournisseurs = [
         </button>
       </div>
       <div style={{ fontSize: FONT.xs.size, color: T.textSub }}>
-        L'attribution groupée ne concerne que les frais généraux. Les factures de chantier s'attribuent une par une (leurs bons de livraison sont à vérifier). Rien n'est enregistré sans confirmation.
+        L'attribution groupée ne concerne que les factures proposées en frais généraux. Les factures de chantier et la première facture d'un nouveau fournisseur s'attribuent une par une. Rien n'est enregistré sans confirmation.
       </div>
       {histo?.erreur && <div role="alert" style={{ fontSize: FONT.xs.size, color: SEMANTIC.danger.color }}>Propositions impossibles : les factures précédentes des fournisseurs n'ont pas pu être lues ({histo.erreur}).</div>}
     </div>

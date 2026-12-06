@@ -19,7 +19,8 @@
 //   - tâche 3 : proposition d'après les factures déjà enregistrées du même
 //     fournisseur (frais généraux · catégorie, ou chantier), jamais pour un
 //     avoir, un doublon, une illisible ou un fournisseur non reconnu (raison
-//     dite) ; attribution groupée en frais généraux seulement, par
+//     dite) ; attribution groupée réservée aux lignes proposées « Frais
+//     généraux » (première facture d'un fournisseur : une par une), par
 //     l'enregistrement existant, une erreur n'arrête pas les autres, bilan
 //     ligne par ligne ; aucune ligne sans n°, date ou montant (jamais 0).
 // Aucun réseau, aucune base : exemples issus des tests, données fictives.
@@ -480,10 +481,10 @@ test("27. proposition d'après les factures déjà enregistrées du fournisseur"
 
 test("28. sélection groupée : frais généraux seulement, champs obligatoires, jamais un avoir", () => {
   const el = (o, prop) => G.eligibiliteGroupeFg(L(o), { proposition: prop ?? G.propositionAttribution(L(o), { factures: DEJA }) });
-  assert.deepEqual(el({}), { eligible: true, raison: null });
-  assert.equal(el({ fournisseur_id: F_NEUF }).eligible, true, "fournisseur reconnu sans historique : cochable (catégorie à choisir)");
-  assert.equal(el({ fournisseur_id: F_MIXTE }).eligible, true);
+  assert.deepEqual(el({}), { eligible: true, raison: null }, "proposée « Frais généraux » : cochable");
   const refus = [
+    [{ fournisseur_id: F_NEUF }, /^Première facture de ce fournisseur : attribuez-la une par une\.$/],
+    [{ fournisseur_id: F_MIXTE }, /factures de chantier et de frais généraux : à attribuer une par une/],
     [{ fournisseur_id: F_GROSSISTE }, /Proposée en Chantier : à attribuer une par une/],
     [{ numero: null }, /N° de facture non lu.*aucun n° inventé/],
     [{ numero: "  " }, /N° de facture non lu/],
@@ -508,14 +509,15 @@ test("29. récapitulatif : catégorie proposée de chacune ou catégorie unique,
   const r = G.construireAttributionGroupeeFg({ lignes, propositions, fournisseurs });
   assert.deepEqual(r.aEnregistrer.map(x => [x.ligne.id, x.categorie]), [["l1", "carburant"]]);
   assert.deepEqual(r.exclues.map(x => x.ligne.id), ["l2", "l3", "l4"]);
-  assert.match(r.exclues[0].raison, /Aucune catégorie proposée : choisissez une catégorie pour toutes/);
+  assert.match(r.exclues[0].raison, /Première facture de ce fournisseur/, "sans historique : jamais en groupe, même avec une catégorie unique");
   assert.match(r.exclues[1].raison, /N° de facture non lu/);
   assert.match(r.exclues[2].raison, /Proposée en Chantier/);
   const f = r.aEnregistrer[0].facture;
   assert.deepEqual(f, { fournisseur_id: F_CARBU, fournisseur_nom: "CARBU FICTIF", numero: "C-3", date_facture: "2026-11-30", date_echeance: "",
     montant_ht: 120.5, montant_tva: 24.1, montant_ttc: 144.6, categorie_fg: "carburant", notes: "", fichiers: ["a_attribuer/c3.pdf"], extraction: null });
   const u = G.construireAttributionGroupeeFg({ lignes, propositions, fournisseurs, categorieUnique: "logiciel_abonnement" });
-  assert.deepEqual(u.aEnregistrer.map(x => [x.ligne.id, x.categorie]), [["l1", "logiciel_abonnement"], ["l2", "logiciel_abonnement"]], "catégorie unique pour toutes");
+  assert.deepEqual(u.aEnregistrer.map(x => [x.ligne.id, x.categorie]), [["l1", "logiciel_abonnement"]], "catégorie unique pour toutes, parmi les lignes éligibles seulement");
+  assert.deepEqual(u.exclues.map(x => x.ligne.id), ["l2", "l3", "l4"]);
   assert.equal(G.construireAttributionGroupeeFg({ lignes, propositions, categorieUnique: "inconnue" }).aEnregistrer.length, 1, "catégorie hors liste ignorée");
   // Lecture complète relue juste avant l'enregistrement : échéance et lecture gardées, n°/montants inchangés.
   const c = G.completerAvecLecture(f, { numero: "AUTRE", date_echeance: "2026-12-15", montant_ht: 999 });

@@ -504,8 +504,10 @@ export function propositionAttribution(ligne = {}, { factures = null, erreurFact
  * La ligne peut-elle être cochée pour l'attribution GROUPÉE en frais généraux ?
  * Mêmes champs obligatoires que l'enregistrement existant (fournisseur, n°,
  * date, montant HT) : une ligne sans n° lu ou sans montant est exclue avec sa
- * raison (jamais de 0 ni de n° inventé). Une ligne proposée « Chantier » est
- * exclue : les factures de chantier s'attribuent une par une (BL à vérifier).
+ * raison (jamais de 0 ni de n° inventé). SEULES les lignes proposées
+ * « Frais généraux » (fournisseur reconnu dont toutes les factures précédentes
+ * sont des frais généraux) sont cochables : proposée « Chantier », première
+ * facture d'un fournisseur, fournisseur mixte → une par une.
  * @returns {{ eligible: boolean, raison: string|null }}
  */
 export function eligibiliteGroupeFg(ligne = {}, { proposition = null, extraction = null } = {}) {
@@ -520,10 +522,14 @@ export function eligibiliteGroupeFg(ligne = {}, { proposition = null, extraction
   if (!DATE_ISO.test(String(l.date_facture || ""))) return non("Date de facture non lue : à attribuer une par une.");
   if (toNum(l.montant_ht) == null) return non("Montant HT non lu : à attribuer une par une (jamais 0 inventé).");
   if (proposition?.type === PROPOSITION_CHANTIER) return non("Proposée en Chantier : à attribuer une par une (rapprochement avec les BL).");
-  if (!proposition || (proposition.type == null && /non lues|en cours de lecture/.test(proposition.raison || ""))) {
-    return non("Factures précédentes du fournisseur non lues : nature inconnue, à attribuer une par une.");
-  }
-  return { eligible: true, raison: null };
+  if (proposition?.type === PROPOSITION_FRAIS_GENERAUX) return { eligible: true, raison: null };
+  // Seules les lignes proposées « Frais généraux » se cochent : une erreur de
+  // saisie groupée sortirait des achats de chantier des coûts chantier.
+  const raison = String(proposition?.raison || "");
+  if (/aucune facture précédente/.test(raison)) return non("Première facture de ce fournisseur : attribuez-la une par une.");
+  if (/factures de chantier .* et de frais généraux/.test(raison)) return non("Fournisseur aux factures de chantier et de frais généraux : à attribuer une par une.");
+  if (!proposition || /non lues|en cours de lecture/.test(raison)) return non("Factures précédentes du fournisseur non lues : nature inconnue, à attribuer une par une.");
+  return non("Pas de proposition « Frais généraux » : à attribuer une par une.");
 }
 
 /**
