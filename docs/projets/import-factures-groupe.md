@@ -82,7 +82,8 @@ après vérification.
 | 1 | Table « factures à attribuer » (migration additive + `profero_collaborateurs_seulement`) ; dépôt multiple dans Rapprochement factures, archivage + lecture fichier par fichier (3 à la fois), barre d'avancement, liste « À attribuer » ; doublons signalés | en ligne | contrôles verts + migration additive vérifiée | 70 PDF déposés en une fois apparaissent dans la liste ; coûts chantiers et encours identiques | #425 |
 | 2 | Attribution une par une : Chantier (écran de vérification prérempli, enregistrement « à rapprocher » par le circuit existant) / Frais généraux (catégorie, circuit existant) / Supprimer | en ligne | contrôles verts | une facture attribuée quitte la liste et apparaît dans le bon onglet, avec les mêmes valeurs qu'une saisie unitaire | #429 |
 | 3 | Attribution rapide : proposition d'après le fournisseur, sélection multiple et attribution groupée | en ligne | contrôles verts | plusieurs factures FLEET PRO attribuées « Frais généraux · Carburant » en un clic | #438 |
-| 4 | Protection des avoirs dans la saisie unitaire (« Nouvelle facture » chantier et frais généraux) : même détection que l'import groupé, montant présenté en crédit, enregistrement comme facture bloqué avec renvoi vers « Créer un avoir fournisseur » | en cours | contrôles verts | un avoir déposé seul ne peut plus être enregistré comme facture positive | — |
+| 4 | Protection des avoirs dans la saisie unitaire (« Nouvelle facture » chantier et frais généraux) : même détection que l'import groupé, montant présenté en crédit, enregistrement comme facture bloqué avec renvoi vers « Créer un avoir fournisseur » | en attente de François | contrôles verts | un avoir déposé seul ne peut plus être enregistré comme facture positive | #442 |
+| 5 | Fenêtre « Paiement trouvé » (même composant et mêmes règles que Scanner un document) après l'attribution d'une facture depuis « À attribuer » | à faire | contrôles verts | après attribution, le débit bancaire correspondant est proposé ; rien n'est lié sans clic | — |
 
 ## Journal des décisions
 
@@ -165,6 +166,14 @@ après vérification.
   la fenêtre « lier à une transaction » : en ligne (#435/#436, autre
   session), mais seulement dans Scanner un document et la saisie de ticket
   de frais généraux, pas dans Rapprochement factures ni à l'attribution.
+- 06/12/2026 — François : « oui, ajoute la fenêtre après l'attribution » →
+  tâche 5, démarrée quand la tâche 4 sera en ligne.
+- 06/12/2026 — Tâche 4 : règle de détection déplacée dans un module partagé
+  (`detectionAvoir.mjs`), utilisée par l'import groupé et la saisie
+  unitaire ; blocage aussi dans les deux fonctions d'enregistrement ;
+  « Ce n'est pas un avoir » seulement si la remarque de la lecture est le
+  seul signe ; « Archiver sans rapprocher » bloqué pour un avoir ; bouton
+  ouvrant le formulaire d'avoir prérempli (Rapprochement factures).
 
 ## Comptes rendus
 
@@ -303,3 +312,20 @@ accord de François.
 importer plusieurs factures d'un coup » (05/12) ; « Rapprochement
 factures : attribuer les factures importées » (05/12) ; « Rapprochement
 factures : attribution rapide des factures importées » (06/12).
+
+### Tâche 4 — Protection des avoirs en saisie unitaire (06/12/2026) — demande de fusion #442
+
+Statut : en attente de François (accord de mise en ligne ; aucune
+migration ; 44 contrôles verts, une correction d'un contrôle).
+
+- Écrans couverts : Rapprochement factures (Nouvelle facture chantier et
+  frais généraux), Scanner un document (factures chantier et frais
+  généraux, admin). Encadré rouge, montant en crédit, enregistrement comme
+  facture bloqué à l'écran et dans les fonctions d'enregistrement, renvoi
+  vers « Créer un avoir fournisseur » (formulaire prérempli depuis
+  Rapprochement factures).
+- Vérification des factures existantes (requêtes en lecture seule) : 33
+  factures, 0 avoir, 0 montant négatif, 0 remarque de lecture signalant un
+  avoir. Aucun avoir passé inaperçu.
+- Limite : le PDF de l'avoir n'est pas joint à l'avoir créé (le formulaire
+  existant n'accepte pas de fichier).
