@@ -1635,7 +1635,7 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
           <MobileTabs tabs={onglets} value={ongletAccueil} onChange={setOngletAccueil} accent={acc.accent} onAccent={acc.onAccent} T={T} />
         </div>
         {ongletAccueil === ONGLET_A_ATTRIBUER && estAdmin ? (
-          <ListeAAttribuer T={T} acc={acc} isMobile={isMobile} aa={aAttribuer} fournisseurs={fournisseurs} onAttribuer={ouvrirAttribution} />
+          <ListeAAttribuer T={T} acc={acc} isMobile={isMobile} aa={aAttribuer} fournisseurs={fournisseurs} onAttribuer={ouvrirAttribution} onFraisGenerauxEnregistres={loadFacturesFg} />
         ) : ongletAccueil === ONGLET_TICKETS ? (
           <OngletTicketsCaisse T={T} acc={acc} chantiers={chantiers} paiements={paiements} />
         ) : ongletAccueil === NATURE_FRAIS_GENERAUX ? (

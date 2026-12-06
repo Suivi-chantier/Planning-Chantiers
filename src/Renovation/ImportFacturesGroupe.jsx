@@ -15,8 +15,16 @@
 // il se saisit par le circuit existant « Créer un avoir fournisseur », jamais
 // comme une facture (qui ajouterait un coût au lieu de le retirer).
 //
+// Attribution rapide (tâche 3) : chaque ligne porte une proposition d'après les
+// factures déjà enregistrées du même fournisseur (« Proposé : Frais généraux ·
+// Carburant… » ou « Proposé : Chantier… »), jamais appliquée sans clic. Cases à
+// cocher + « Tout cocher » des lignes éligibles, puis « Attribuer N factures en
+// frais généraux » : récapitulatif, confirmation, enregistrement une par une
+// par la fonction existante, bilan ligne par ligne. Les factures de chantier
+// restent attribuées une par une (rapprochement BL vérifié à la main).
+//
 // Règles : importFacturesGroupe.mjs. Lectures / écritures : importFacturesGroupeDonnees.js.
-import React, { useState, useEffect, useCallback, useRef } from "react";
+import React, { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { FONT, RADIUS, SPACING, SEMANTIC } from "../constants";
 import { Icon } from "../ui";
 import { CARD_SHADOW } from "../mobileUI";
@@ -27,10 +35,14 @@ import {
   etatAffiche, montantAffiche, texteAvancement, texteBilanImport,
   lignesNonAttribuees, idsAttribuees, attributionPossible, texteResultatAttribution, texteConfirmationSuppression,
   detecterAvoir, montantAvoirAffiche, texteBlocageAvoir,
+  propositionAttribution, eligibiliteGroupeFg, construireAttributionGroupeeFg, bilanAttributionGroupee, texteBoutonGroupe,
+  PROPOSITION_CHANTIER, PROPOSITION_FRAIS_GENERAUX, RESULTAT_ENREGISTREE,
 } from "./importFacturesGroupe.js";
+import { CATEGORIES_FG, libelleCategorieFg } from "./facturesFraisGeneraux.js";
 import {
   lireFacturesAAttribuer, importerFactures, urlApercu,
   preparerAttribution, marquerFactureAttribuee, supprimerFactureAAttribuer,
+  lireFacturesDesFournisseurs, attribuerGroupeFraisGeneraux,
 } from "./importFacturesGroupeDonnees";
 
 /**
@@ -49,6 +61,9 @@ export function useFacturesAAttribuer({ fournisseurs = [], profil = null, actif 
   const [erreur, setErreur] = useState("");
   const [absente, setAbsente] = useState(false);
   const [imp, setImp] = useState({ enCours: false, faits: 0, total: 0, bilan: null });
+  // Factures déjà enregistrées des fournisseurs de la liste (proposition
+  // d'attribution) : data null tant qu'elles ne sont pas lues, erreur dite.
+  const [histo, setHisto] = useState({ data: null, erreur: null });
 
   const recharger = useCallback(async () => {
     if (!actif) return;
@@ -59,6 +74,11 @@ export function useFacturesAAttribuer({ fournisseurs = [], profil = null, actif 
     setErreur(error && !abs ? (error.message || String(error)) : "");
     setLignes(error ? null : data);
     setChargement(false);
+    if (!error) {
+      setHisto(h => ({ data: h.data, erreur: null }));
+      const h = await lireFacturesDesFournisseurs(lignesNonAttribuees(data).map(l => l.fournisseur_id));
+      setHisto(h);
+    }
   }, [actif]);
   useEffect(() => { recharger(); }, [recharger]);
 
@@ -96,8 +116,16 @@ export function useFacturesAAttribuer({ fournisseurs = [], profil = null, actif 
     await recharger();
   }, [recharger]);
 
+  // Attribution groupée en frais généraux (enregistrement existant, une par une).
+  const attribuerGroupe = useCallback(async (items, { onAvancement } = {}) => {
+    const resultats = await attribuerGroupeFraisGeneraux(items, { saisiPar: profil?.nom || profil?.email || null, onAvancement });
+    await recharger();
+    return resultats;
+  }, [profil, recharger]);
+
   const lignes = toutes == null ? null : lignesNonAttribuees(toutes);
   return {
+    histo, attribuerGroupe,
     lignes, toutes, chargement, erreur, absente, recharger, importer, imp, disponible: !absente && lignes != null,
     attributionDisponible, preparerAttribution, marquerAttribuee, supprimer, resultat, setResultat,
   };
@@ -107,8 +135,45 @@ const dateFr = (iso) => (iso && /^\d{4}-\d{2}-\d{2}/.test(iso) ? `${iso.slice(8,
 
 // `onAttribuer({ ligne, nature, fichiers, extraction })` : ouvre l'écran de
 // vérification existant (RapprochementFactures), déjà rempli.
-export function ListeAAttribuer({ T, acc, isMobile = false, aa, fournisseurs = [], inputRef, onAttribuer }) {
-  const { lignes, toutes, chargement, erreur, absente, recharger, importer, imp, disponible, attributionDisponible, resultat, setResultat } = aa;
+// `onFraisGenerauxEnregistres()` : après une attribution groupée, recharge
+// l'onglet Frais généraux.
+export function ListeAAttribuer({ T, acc, isMobile = false, aa, fournisseurs = [], inputRef, onAttribuer, onFraisGenerauxEnregistres }) {
+  const { lignes, toutes, chargement, erreur, absente, recharger, importer, imp, disponible, attributionDisponible, resultat, setResultat, histo } = aa;
+  // Attribution rapide : propositions et éligibilité de chaque ligne.
+  const propositions = useMemo(() => {
+    const m = {};
+    for (const l of lignes || []) m[l.id] = propositionAttribution(l, { factures: histo?.data ?? null, erreurFactures: histo?.erreur || null });
+    return m;
+  }, [lignes, histo]);
+  const eligibilites = useMemo(() => {
+    const m = {};
+    for (const l of lignes || []) m[l.id] = eligibiliteGroupeFg(l, { proposition: propositions[l.id] });
+    return m;
+  }, [lignes, propositions]);
+  const idsEligibles = (lignes || []).filter(l => eligibilites[l.id]?.eligible).map(l => l.id);
+  const [coches, setCoches] = useState(() => new Set());
+  const [categorieUnique, setCategorieUnique] = useState("");
+  // { etape: "recap" | "enCours" | "bilan", recap, faits, total, bilan } ou null.
+  const [groupe, setGroupe] = useState(null);
+  // Seules les lignes encore éligibles comptent (une ligne attribuée ou devenue inéligible sort de la sélection).
+  const selection = idsEligibles.filter(id => coches.has(id));
+  const toutCoche = idsEligibles.length > 0 && selection.length === idsEligibles.length;
+  const basculer = (id) => setCoches(c => { const n = new Set(c); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const toutCocher = () => setCoches(toutCoche ? new Set() : new Set(idsEligibles));
+  const ouvrirRecap = () => {
+    const choisies = (lignes || []).filter(l => selection.includes(l.id));
+    setGroupe({ etape: "recap", recap: construireAttributionGroupeeFg({ lignes: choisies, propositions, categorieUnique, fournisseurs }) });
+  };
+  const confirmerGroupe = async () => {
+    if (!groupe?.recap?.aEnregistrer?.length || groupe.etape !== "recap") return;
+    const items = groupe.recap.aEnregistrer;
+    setResultat(null);
+    setGroupe({ etape: "enCours", faits: 0, total: items.length });
+    const resultats = await aa.attribuerGroupe(items, { onAvancement: ({ faits, total }) => setGroupe(g => ({ ...g, faits, total })) });
+    setCoches(new Set());
+    setGroupe({ etape: "bilan", bilan: bilanAttributionGroupee(resultats) });
+    await onFraisGenerauxEnregistres?.();
+  };
   const [survol, setSurvol] = useState(false);
   const [apercu, setApercu] = useState({}); // id -> { enCours, erreur }
   const [ouverture, setOuverture] = useState({}); // id -> { enCours: nature, erreur }
@@ -210,6 +275,97 @@ export function ListeAAttribuer({ T, acc, isMobile = false, aa, fournisseurs = [
     </div>
   );
 
+  // Barre de sélection : « Tout cocher », catégorie unique, bouton groupé.
+  const barreSelection = attributionDisponible && lignes && lignes.length > 0 && (
+    <div data-import-groupe-selection style={{ ...carte, display: "flex", flexDirection: "column", gap: 8 }}>
+      <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+        <label style={{ display: "inline-flex", gap: 8, alignItems: "center", fontWeight: 700, fontSize: FONT.sm.size, color: T.text, cursor: idsEligibles.length ? "pointer" : "not-allowed" }}>
+          <input type="checkbox" data-import-groupe-tout-cocher checked={toutCoche} disabled={!idsEligibles.length || groupe?.etape === "enCours"} onChange={toutCocher} style={{ width: 18, height: 18 }} />
+          Tout cocher ({idsEligibles.length} facture{idsEligibles.length > 1 ? "s" : ""} sélectionnable{idsEligibles.length > 1 ? "s" : ""})
+        </label>
+        <label style={{ display: "inline-flex", gap: 6, alignItems: "center", fontSize: FONT.sm.size, color: T.textSub }}>
+          Catégorie :
+          <select data-import-groupe-categorie-unique value={categorieUnique} onChange={e => setCategorieUnique(e.target.value)} disabled={groupe?.etape === "enCours"}
+            style={{ minHeight: 36, borderRadius: 10, border: `1px solid ${T.border}`, background: T.surface, color: T.text, fontFamily: "inherit", fontSize: 13.5, padding: "0 8px" }}>
+            <option value="">catégorie proposée de chaque facture</option>
+            {CATEGORIES_FG.map(c => <option key={c.id} value={c.id}>{c.libelle} (pour toutes)</option>)}
+          </select>
+        </label>
+        <button data-import-groupe-attribuer-groupe onClick={ouvrirRecap} disabled={!selection.length || !!groupe}
+          style={{ ...bouton, background: selection.length && !groupe ? acc.accent : T.surface, color: selection.length && !groupe ? acc.onAccent : T.textSub, border: selection.length && !groupe ? "none" : bouton.border, opacity: selection.length && !groupe ? 1 : 0.6, cursor: selection.length && !groupe ? "pointer" : "not-allowed" }}>
+          <Icon as={Building2} size={15} /> {texteBoutonGroupe(selection.length)}
+        </button>
+      </div>
+      <div style={{ fontSize: FONT.xs.size, color: T.textSub }}>
+        L'attribution groupée ne concerne que les factures proposées en frais généraux. Les factures de chantier et la première facture d'un nouveau fournisseur s'attribuent une par une. Rien n'est enregistré sans confirmation.
+      </div>
+      {histo?.erreur && <div role="alert" style={{ fontSize: FONT.xs.size, color: SEMANTIC.danger.color }}>Propositions impossibles : les factures précédentes des fournisseurs n'ont pas pu être lues ({histo.erreur}).</div>}
+    </div>
+  );
+
+  const cellule = { padding: "6px 8px", borderBottom: `1px solid ${T.border}`, textAlign: "left", fontSize: FONT.sm.size, color: T.text };
+  const panneauGroupe = groupe && (
+    <div data-import-groupe-panneau={groupe.etape} role={groupe.etape === "recap" ? "dialog" : "status"} style={{ ...carte, borderColor: acc.accent, borderWidth: 2 }}>
+      {groupe.etape === "recap" && (<>
+        <div style={{ fontWeight: 800, fontSize: FONT.md.size, color: T.text, marginBottom: 6 }}>
+          {groupe.recap.aEnregistrer.length
+            ? `Enregistrer ${groupe.recap.aEnregistrer.length} facture${groupe.recap.aEnregistrer.length > 1 ? "s" : ""} en frais généraux ?`
+            : "Aucune facture à enregistrer"}
+        </div>
+        {groupe.recap.aEnregistrer.length > 0 && (
+          <div style={{ overflowX: "auto" }}>
+            <table data-import-groupe-recap style={{ width: "100%", borderCollapse: "collapse" }}>
+              <thead><tr>{["Fournisseur", "N°", "Date", "HT", "Catégorie"].map(h => <th key={h} style={{ ...cellule, color: T.textSub, fontWeight: 700 }}>{h}</th>)}</tr></thead>
+              <tbody>
+                {groupe.recap.aEnregistrer.map(({ ligne, facture, categorie }) => (
+                  <tr key={ligne.id}>
+                    <td style={cellule}>{facture.fournisseur_nom || "—"}</td>
+                    <td style={cellule}>{facture.numero}</td>
+                    <td style={cellule}>{dateFr(facture.date_facture)}</td>
+                    <td style={{ ...cellule, whiteSpace: "nowrap" }}>{montantAffiche(facture.montant_ht)}</td>
+                    <td style={cellule}>{libelleCategorieFg(categorie)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {groupe.recap.exclues.length > 0 && (
+          <div data-import-groupe-exclues style={{ marginTop: 8, fontSize: FONT.sm.size, color: T.textSub }}>
+            <div style={{ fontWeight: 700 }}>Non incluses :</div>
+            {groupe.recap.exclues.map(({ ligne, raison }) => <div key={ligne.id}>{ligne.nom_fichier} : {raison}</div>)}
+          </div>
+        )}
+        <div style={{ marginTop: 8, fontSize: FONT.xs.size, color: T.textSub }}>
+          Chaque facture est enregistrée comme dans l'onglet Frais généraux (statut « enregistrée », à valider ensuite), avec les mêmes contrôles et le même refus des doublons. Une facture refusée n'empêche pas les autres.
+        </div>
+        <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
+          <button data-import-groupe-confirmer onClick={confirmerGroupe} disabled={!groupe.recap.aEnregistrer.length}
+            style={{ ...bouton, background: acc.accent, color: acc.onAccent, border: "none", opacity: groupe.recap.aEnregistrer.length ? 1 : 0.6, cursor: groupe.recap.aEnregistrer.length ? "pointer" : "not-allowed" }}>
+            <Icon as={CheckCircle2} size={15} /> Confirmer l'enregistrement
+          </button>
+          <button onClick={() => setGroupe(null)} style={bouton}>Annuler</button>
+        </div>
+      </>)}
+      {groupe.etape === "enCours" && (
+        <div style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 700, color: T.text, fontSize: FONT.sm.size }}>
+          <Icon as={Loader2} size={16} className="spin" /> Enregistrement en frais généraux : {groupe.faits ?? 0} / {groupe.total ?? 0}
+        </div>
+      )}
+      {groupe.etape === "bilan" && (<>
+        <div style={{ fontWeight: 800, color: SEMANTIC[groupe.bilan.ton].color, fontSize: FONT.sm.size }}>{groupe.bilan.texte}.</div>
+        <div data-import-groupe-bilan style={{ marginTop: 6, display: "flex", flexDirection: "column", gap: 2 }}>
+          {groupe.bilan.lignes.map((b, i) => (
+            <div key={i} style={{ fontSize: FONT.sm.size, color: b.statut === RESULTAT_ENREGISTREE ? T.text : SEMANTIC.danger.color }}>
+              {b.nom}{b.numero ? ` (n° ${b.numero})` : ""} : {b.texte}
+            </div>
+          ))}
+        </div>
+        <button onClick={() => setGroupe(null)} style={{ ...bouton, marginTop: 8 }}>Fermer</button>
+      </>)}
+    </div>
+  );
+
   let contenu;
   if (chargement && lignes == null) {
     contenu = <div style={{ ...carte, textAlign: "center", color: T.textSub }}><Icon as={Loader2} size={18} className="spin" /> Chargement de la liste « À attribuer »…</div>;
@@ -232,8 +388,19 @@ export function ListeAAttribuer({ T, acc, isMobile = false, aa, fournisseurs = [
           const sem = av.avoir ? SEMANTIC.danger : (SEMANTIC[e.ton] || SEMANTIC.info);
           const nom = nomFournisseur(l);
           const ap = apercu[l.id] || {};
+          const prop = propositions[l.id];
+          const elig = eligibilites[l.id] || { eligible: false, raison: null };
+          const propose = (nat) => !!prop && prop.type === nat;
           return (
             <div key={l.id} data-import-groupe-ligne={e.cle} data-import-groupe-avoir={av.avoir ? "oui" : undefined} style={{ ...carte, marginBottom: 0, padding: "12px 14px", borderLeft: `3px solid ${sem.color}`, display: "flex", gap: 12, alignItems: isMobile ? "flex-start" : "center", flexDirection: isMobile ? "column" : "row" }}>
+              {attributionDisponible && (
+                <input type="checkbox" data-import-groupe-coche={l.id}
+                  checked={elig.eligible && coches.has(l.id)} disabled={!elig.eligible || groupe?.etape === "enCours"}
+                  onChange={() => basculer(l.id)}
+                  aria-label={elig.eligible ? `Cocher pour l'attribution groupée en frais généraux` : `Non sélectionnable : ${elig.raison}`}
+                  title={elig.eligible ? "Cocher pour l'attribution groupée en frais généraux" : `Non sélectionnable : ${elig.raison}`}
+                  style={{ width: 18, height: 18, flexShrink: 0, cursor: elig.eligible ? "pointer" : "not-allowed" }} />
+              )}
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontWeight: 800, color: T.text, fontSize: FONT.base.size }}>
                   {nom || (l.fournisseur_nom_lu ? `${l.fournisseur_nom_lu} (fournisseur non reconnu)` : l.etat_lecture === "illisible" ? "Fournisseur illisible" : "Fournisseur non lu")}
@@ -244,6 +411,14 @@ export function ListeAAttribuer({ T, acc, isMobile = false, aa, fournisseurs = [
                     : `${montantAffiche(l.montant_ht)} HT`}
                 </div>
                 <div style={{ fontSize: FONT.xs.size, color: T.textSub, marginTop: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{l.nom_fichier}</div>
+                {attributionDisponible && prop && (
+                  <div data-import-groupe-proposition={prop.type || "aucune"} style={{ fontSize: FONT.xs.size, marginTop: 4, fontWeight: prop.type ? 700 : 500, color: prop.type ? acc.accent : T.textSub }}>
+                    {prop.texte}
+                  </div>
+                )}
+                {attributionDisponible && !elig.eligible && elig.raison && prop?.type !== PROPOSITION_CHANTIER && (
+                  <div data-import-groupe-non-selectionnable style={{ fontSize: FONT.xs.size, marginTop: 2, color: T.textSub }}>Attribution groupée : {elig.raison}</div>
+                )}
               </div>
               {av.avoir && <span data-import-groupe-badge-avoir title={`Avoir détecté : ${av.motif}`} style={{ fontSize: FONT.sm.size, fontWeight: 800, padding: "4px 10px", borderRadius: RADIUS.pill, color: "#fff", background: SEMANTIC.danger.color, textTransform: "uppercase", letterSpacing: 0.4 }}>Avoir</span>}
               <span style={{ fontSize: FONT.xs.size, fontWeight: 700, padding: "4px 8px", borderRadius: RADIUS.pill, color: (SEMANTIC[e.ton] || SEMANTIC.info).color, background: (SEMANTIC[e.ton] || SEMANTIC.info).bg, border: `1px solid ${(SEMANTIC[e.ton] || SEMANTIC.info).border}`, maxWidth: isMobile ? "100%" : 320 }}>{e.libelle}</span>
@@ -257,12 +432,12 @@ export function ListeAAttribuer({ T, acc, isMobile = false, aa, fournisseurs = [
                 <div style={{ display: "flex", gap: 6, flexWrap: "wrap", justifyContent: isMobile ? "stretch" : "flex-end" }}>
                   <button data-import-groupe-attribuer="chantier" onClick={() => attribuer(l, NATURE_ATTRIB_CHANTIER)} disabled={!peutAttribuer}
                     title={av.avoir ? "Avoir : il ne peut pas être enregistré comme facture" : "Facture de chantier : écran de vérification déjà rempli, rapprochement avec ses BL"}
-                    style={{ ...bouton, flex: isMobile ? 1 : undefined, opacity: peutAttribuer ? 1 : 0.55, cursor: peutAttribuer ? "pointer" : "not-allowed" }}>
+                    style={{ ...bouton, flex: isMobile ? 1 : undefined, opacity: peutAttribuer ? 1 : 0.55, cursor: peutAttribuer ? "pointer" : "not-allowed", ...(propose(PROPOSITION_CHANTIER) ? { borderColor: acc.accent, borderWidth: 2 } : {}) }}>
                     <Icon as={ou.enCours === NATURE_ATTRIB_CHANTIER ? Loader2 : Receipt} size={15} className={ou.enCours === NATURE_ATTRIB_CHANTIER ? "spin" : undefined} /> Chantier
                   </button>
                   <button data-import-groupe-attribuer="frais_generaux" onClick={() => attribuer(l, NATURE_ATTRIB_FRAIS_GENERAUX)} disabled={!peutAttribuer}
                     title={av.avoir ? "Avoir : il ne peut pas être enregistré comme facture" : "Frais généraux : catégorie à choisir, ni BL ni chantier"}
-                    style={{ ...bouton, flex: isMobile ? 1 : undefined, opacity: peutAttribuer ? 1 : 0.55, cursor: peutAttribuer ? "pointer" : "not-allowed" }}>
+                    style={{ ...bouton, flex: isMobile ? 1 : undefined, opacity: peutAttribuer ? 1 : 0.55, cursor: peutAttribuer ? "pointer" : "not-allowed", ...(propose(PROPOSITION_FRAIS_GENERAUX) ? { borderColor: acc.accent, borderWidth: 2 } : {}) }}>
                     <Icon as={ou.enCours === NATURE_ATTRIB_FRAIS_GENERAUX ? Loader2 : Building2} size={15} className={ou.enCours === NATURE_ATTRIB_FRAIS_GENERAUX ? "spin" : undefined} /> Frais généraux
                   </button>
                   <button data-import-groupe-supprimer onClick={() => aa.supprimer(l)} disabled={!!ou.enCours} aria-label="Supprimer de la liste"
@@ -289,6 +464,8 @@ export function ListeAAttribuer({ T, acc, isMobile = false, aa, fournisseurs = [
       {lignes && !attributionDisponible
         ? alerte(SEMANTIC.warning, MESSAGE_ATTRIBUTION_INDISPONIBLE, { "data-import-groupe-attribution-indisponible": true })
         : <div style={{ fontSize: FONT.sm.size, color: T.textSub, marginBottom: SPACING.sm }}>{MESSAGE_ATTRIBUTION}</div>}
+      {panneauGroupe}
+      {barreSelection}
       {contenu}
     </div>
   );

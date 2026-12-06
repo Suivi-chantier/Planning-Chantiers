@@ -1,5 +1,5 @@
 // importFacturesGroupe — règles de l'IMPORT GROUPÉ DE FACTURES (projet
-// docs/projets/import-factures-groupe.md, tâches 1 et 2).
+// docs/projets/import-factures-groupe.md, tâches 1 à 3).
 //
 // Un PDF = une facture. Chaque PDF déposé est archivé (bucket privé
 // factures-privees, dossier « a_attribuer »), lu par le même service que la
@@ -12,6 +12,7 @@
 // Façade front : importFacturesGroupe.js. Écritures : importFacturesGroupeDonnees.js.
 
 import { toNum, valeursFactureLue } from "./factureScannee.mjs";
+import { categorieProposee, estCategorieFg, libelleCategorieFg, NATURE_CHANTIER as NAT_FACT_CHANTIER, NATURE_FRAIS_GENERAUX as NAT_FACT_FG } from "./facturesFraisGeneraux.mjs";
 
 /** Table de la liste « À attribuer ». */
 export const TABLE_A_ATTRIBUER = "factures_a_attribuer";
@@ -428,4 +429,198 @@ export function propositionImportGroupe({ fichiers = [], estAdmin = false, nbPdf
 /** Texte de l'encadré qui propose l'import groupé depuis l'écran d'une facture. */
 export function texteProposition(nbPdf) {
   return `Vous avez déposé ${nbPdf} PDF. Un PDF = une facture : pour les importer chacune séparément, utilisez l'import groupé.`;
+}
+
+// ── Tâche 3 : attribution rapide ────────────────────────────────────────────
+//
+// 1. Proposition d'office sur chaque ligne, d'après les factures DÉJÀ
+//    enregistrées (`factures`) du même fournisseur reconnu : toutes en frais
+//    généraux → « Frais généraux · <catégorie de la dernière> » (même règle que
+//    la catégorie proposée de la saisie unitaire : categorieProposee) ; toutes
+//    de chantier → « Chantier ». Une suggestion : jamais appliquée sans clic.
+// 2. Attribution groupée UNIQUEMENT en frais généraux : chaque facture passe
+//    par l'enregistrement existant (enregistrerFactureFraisGeneraux : mêmes
+//    contrôles, même refus de doublon), puis est marquée attribuée. Les
+//    factures de chantier restent attribuées une par une (vérification BL).
+// 3. Un avoir n'est jamais proposé ni sélectionnable.
+
+
+export const PROPOSITION_CHANTIER = "chantier";
+export const PROPOSITION_FRAIS_GENERAUX = "frais_generaux";
+
+/** Ligne marquée doublon (fournisseur + n° déjà vus) : ni proposition, ni attribution groupée. */
+export function estDoublon(ligne) {
+  return !!(ligne && (ligne.doublon_facture_id || ligne.doublon_a_attribuer_id));
+}
+
+/**
+ * Factures précédentes d'un fournisseur qui servent à la proposition : même
+ * fournisseur, nature chantier ou frais généraux, avoirs exclus (un avoir ne
+ * dit rien de la nature des factures).
+ */
+export function facturesPrecedentesFournisseur(fournisseurId, factures = []) {
+  if (!fournisseurId) return [];
+  return (factures || []).filter((f) => f && f.fournisseur_id === fournisseurId
+    && f.type_document !== "avoir"
+    && (f.nature === NAT_FACT_CHANTIER || f.nature === NAT_FACT_FG));
+}
+
+/**
+ * Proposition d'attribution d'une ligne « À attribuer ».
+ * @param {object} ligne ligne de `factures_a_attribuer`
+ * @param {{ factures?: object[]|null, erreurFactures?: string|null, extraction?: object|null }} p
+ *   factures : factures déjà enregistrées (id, fournisseur_id, nature,
+ *   categorie_fg, type_document, numero, date_facture, created_at) ; null =
+ *   pas encore lues.
+ * @returns {{ type: "chantier"|"frais_generaux"|null, categorie: string|null, texte: string, raison: string|null }}
+ *   type null : aucune proposition, `raison` dit pourquoi (jamais un silence).
+ */
+export function propositionAttribution(ligne = {}, { factures = null, erreurFactures = null, extraction = null } = {}) {
+  const aucune = (raison) => ({ type: null, categorie: null, texte: `Pas de proposition : ${raison}`, raison });
+  const l = ligne || {};
+  if (estAttribuee(l)) return aucune("facture déjà attribuée.");
+  if (detecterAvoir(l, extraction).avoir) return aucune("c'est un avoir (à saisir comme avoir, jamais comme facture).");
+  if (l.etat_lecture !== ETAT_LUE) return aucune("lecture impossible, la facture est à compléter à la main.");
+  if (estDoublon(l)) return aucune("doublon (même fournisseur et même n° qu'une autre facture).");
+  if (!l.fournisseur_id) return aucune("fournisseur non reconnu.");
+  if (erreurFactures) return aucune(`factures précédentes de ce fournisseur non lues (${erreurFactures}).`);
+  if (factures == null) return aucune("factures précédentes en cours de lecture.");
+  const prec = facturesPrecedentesFournisseur(l.fournisseur_id, factures);
+  if (!prec.length) return aucune("aucune facture précédente de ce fournisseur, à choisir.");
+  const nbFg = prec.filter((f) => f.nature === NAT_FACT_FG).length;
+  const nbCh = prec.length - nbFg;
+  if (nbFg && nbCh) return aucune(`ce fournisseur a des factures de chantier (${nbCh}) et de frais généraux (${nbFg}), à choisir.`);
+  if (nbCh) {
+    return { type: PROPOSITION_CHANTIER, categorie: null, raison: null,
+      texte: "Proposé : Chantier, d'après les factures précédentes de ce fournisseur" };
+  }
+  const cat = categorieProposee({ fournisseurId: l.fournisseur_id, factures: prec });
+  if (!cat) return aucune("catégorie des factures précédentes illisible, à choisir.");
+  return { type: PROPOSITION_FRAIS_GENERAUX, categorie: cat.categorie, raison: null,
+    texte: `Proposé : Frais généraux · ${libelleCategorieFg(cat.categorie)}, d'après les factures précédentes de ce fournisseur` };
+}
+
+/**
+ * La ligne peut-elle être cochée pour l'attribution GROUPÉE en frais généraux ?
+ * Mêmes champs obligatoires que l'enregistrement existant (fournisseur, n°,
+ * date, montant HT) : une ligne sans n° lu ou sans montant est exclue avec sa
+ * raison (jamais de 0 ni de n° inventé). SEULES les lignes proposées
+ * « Frais généraux » (fournisseur reconnu dont toutes les factures précédentes
+ * sont des frais généraux) sont cochables : proposée « Chantier », première
+ * facture d'un fournisseur, fournisseur mixte → une par une.
+ * @returns {{ eligible: boolean, raison: string|null }}
+ */
+export function eligibiliteGroupeFg(ligne = {}, { proposition = null, extraction = null } = {}) {
+  const non = (raison) => ({ eligible: false, raison });
+  const l = ligne || {};
+  if (estAttribuee(l)) return non("Déjà attribuée.");
+  if (detecterAvoir(l, extraction).avoir) return non("Avoir : jamais attribué comme facture.");
+  if (l.etat_lecture !== ETAT_LUE) return non("Lecture impossible : à attribuer une par une (champs à compléter).");
+  if (estDoublon(l)) return non("Doublon : à vérifier, puis « Supprimer » ou attribuer une par une.");
+  if (!l.fournisseur_id) return non("Fournisseur non reconnu : à attribuer une par une (choisir ou créer le fournisseur).");
+  if (!String(l.numero || "").trim()) return non("N° de facture non lu : à attribuer une par une (aucun n° inventé).");
+  if (!DATE_ISO.test(String(l.date_facture || ""))) return non("Date de facture non lue : à attribuer une par une.");
+  if (toNum(l.montant_ht) == null) return non("Montant HT non lu : à attribuer une par une (jamais 0 inventé).");
+  if (proposition?.type === PROPOSITION_CHANTIER) return non("Proposée en Chantier : à attribuer une par une (rapprochement avec les BL).");
+  if (proposition?.type === PROPOSITION_FRAIS_GENERAUX) return { eligible: true, raison: null };
+  // Seules les lignes proposées « Frais généraux » se cochent : une erreur de
+  // saisie groupée sortirait des achats de chantier des coûts chantier.
+  const raison = String(proposition?.raison || "");
+  if (/aucune facture précédente/.test(raison)) return non("Première facture de ce fournisseur : attribuez-la une par une.");
+  if (/factures de chantier .* et de frais généraux/.test(raison)) return non("Fournisseur aux factures de chantier et de frais généraux : à attribuer une par une.");
+  if (!proposition || /non lues|en cours de lecture/.test(raison)) return non("Factures précédentes du fournisseur non lues : nature inconnue, à attribuer une par une.");
+  return non("Pas de proposition « Frais généraux » : à attribuer une par une.");
+}
+
+/**
+ * Construit l'attribution groupée en frais généraux (récapitulatif affiché
+ * avant confirmation, puis enregistrement) : la catégorie est celle proposée
+ * pour chaque ligne, ou la catégorie unique choisie pour toutes.
+ * @param {{ lignes: object[], propositions?: Record<string, object>, categorieUnique?: string,
+ *           fournisseurs?: {id, nom}[] }} p
+ * @returns {{ aEnregistrer: { ligne: object, categorie: string, facture: object }[],
+ *             exclues: { ligne: object, raison: string }[] }}
+ *   facture : valeurs passées telles quelles à enregistrerFactureFraisGeneraux.
+ */
+export function construireAttributionGroupeeFg({ lignes = [], propositions = {}, categorieUnique = "", fournisseurs = [] } = {}) {
+  const aEnregistrer = [], exclues = [];
+  const unique = categorieUnique && estCategorieFg(categorieUnique) ? categorieUnique : "";
+  const vus = new Set();
+  for (const l of lignes || []) {
+    if (!l || vus.has(l.id)) continue;
+    vus.add(l.id);
+    const prop = propositions?.[l.id] || null;
+    const e = eligibiliteGroupeFg(l, { proposition: prop });
+    if (!e.eligible) { exclues.push({ ligne: l, raison: e.raison }); continue; }
+    const categorie = unique || (prop?.type === PROPOSITION_FRAIS_GENERAUX && estCategorieFg(prop.categorie) ? prop.categorie : "");
+    if (!categorie) { exclues.push({ ligne: l, raison: "Aucune catégorie proposée : choisissez une catégorie pour toutes, ou attribuez-la une par une." }); continue; }
+    const nomRef = (fournisseurs || []).find((f) => f.id === l.fournisseur_id)?.nom || null;
+    aEnregistrer.push({
+      ligne: l,
+      categorie,
+      facture: {
+        fournisseur_id: l.fournisseur_id,
+        fournisseur_nom: nomRef || l.fournisseur_nom_lu || null,
+        numero: String(l.numero).trim(),
+        date_facture: l.date_facture,
+        date_echeance: "",
+        montant_ht: toNum(l.montant_ht),
+        montant_tva: toNum(l.montant_tva),
+        montant_ttc: toNum(l.montant_ttc),
+        categorie_fg: categorie,
+        notes: "",
+        fichiers: Array.isArray(l.fichiers) ? l.fichiers.filter(Boolean) : [],
+        extraction: null,
+      },
+    });
+  }
+  return { aEnregistrer, exclues };
+}
+
+/**
+ * Complète la facture d'une attribution groupée avec la lecture complète
+ * stockée à l'import (relue juste avant l'enregistrement) : lecture gardée
+ * avec la facture (comme la saisie unitaire) et échéance lue, si valide.
+ * N°, date et montants restent ceux affichés dans le récapitulatif.
+ */
+export function completerAvecLecture(facture = {}, extraction = null) {
+  const ext = extraction && typeof extraction === "object" && !Array.isArray(extraction) ? extraction : null;
+  const echeance = ext && DATE_ISO.test(String(ext.date_echeance || "")) ? ext.date_echeance : "";
+  return { ...facture, extraction: ext, date_echeance: echeance };
+}
+
+export const RESULTAT_ENREGISTREE = "enregistree";
+export const RESULTAT_ENREGISTREE_NON_RETIREE = "enregistree_non_retiree";
+export const RESULTAT_REFUSEE = "refusee";
+
+/**
+ * Bilan final ligne par ligne d'une attribution groupée.
+ * @param {{ ligne: object, statut: string, erreur?: string|null }[]} resultats
+ * @returns {{ enregistrees: number, nonRetirees: number, refusees: number, texte: string, ton: "success"|"warning"|"danger",
+ *             lignes: { nom: string, numero: string, statut: string, texte: string }[] }}
+ */
+export function bilanAttributionGroupee(resultats = []) {
+  let enregistrees = 0, nonRetirees = 0, refusees = 0;
+  const lignes = (resultats || []).map((r) => {
+    const nom = String(r?.ligne?.nom_fichier || "").trim() || "facture";
+    const numero = String(r?.ligne?.numero || "").trim();
+    let texte;
+    if (r?.statut === RESULTAT_ENREGISTREE) { enregistrees++; texte = "enregistrée en frais généraux"; }
+    else if (r?.statut === RESULTAT_ENREGISTREE_NON_RETIREE) {
+      nonRetirees++;
+      texte = `enregistrée en frais généraux, mais pas retirée de la liste (${r.erreur || "erreur inconnue"}) : ne l'attribuez pas une seconde fois, supprimez-la de la liste`;
+    } else { refusees++; texte = `refusée : ${r?.erreur || "erreur inconnue"}`; }
+    return { nom, numero, statut: r?.statut || RESULTAT_REFUSEE, texte };
+  });
+  const total = lignes.length;
+  const parts = [`${enregistrees + nonRetirees} / ${total} facture${total > 1 ? "s" : ""} enregistrée${enregistrees + nonRetirees > 1 ? "s" : ""} en frais généraux`];
+  if (nonRetirees) parts.push(`${nonRetirees} restée${nonRetirees > 1 ? "s" : ""} dans la liste`);
+  if (refusees) parts.push(`${refusees} refusée${refusees > 1 ? "s" : ""}`);
+  const ton = refusees === total && total ? "danger" : (refusees || nonRetirees ? "warning" : "success");
+  return { enregistrees, nonRetirees, refusees, texte: parts.join(" · "), ton, lignes };
+}
+
+/** Libellé du bouton d'attribution groupée. */
+export function texteBoutonGroupe(n) {
+  return `Attribuer ${n} facture${n > 1 ? "s" : ""} en frais généraux`;
 }
