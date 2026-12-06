@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import VueAchatsParMois from "./VueAchatsParMois";
 import BoutonAfficherSuivants from "./BoutonAfficherSuivants";
-import { MobileHero, MobileTabs, MobileEmptyState, Pill, CARD_SHADOW } from "../mobileUI";
+import { MobileHero, MobileTabs, MobileEmptyState, Pill, CARD_SHADOW, HeroTuile, HERO } from "../mobileUI";
 import { useIsMobile } from "../hooks";
 import { chargerDonneesEncoursFournisseurs } from "./encoursFournisseursDonnees";
 import {
@@ -251,24 +251,18 @@ export default function PageEncoursFournisseurs({ T, branch = "renovation" }) {
   const tuile = ({ cle, icon, couleur, label, montant, sous, filtreCible, nombre, action, actifForce, gris }) => {
     const actif = actifForce ?? (!!filtreCible && parFournisseur && filtre === filtreCible);
     const cliquable = (!!filtreCible || !!action) && !loading && !erreur;
-    const Balise = cliquable ? "button" : "div";
+    // Case commune des bandeaux (src/mobileUI.jsx, tâche 14 : contraste
+    // relevé). Case grise (échéances antérieures au suivi, non comptées) :
+    // même fond sombre, contour en pointillés et chiffre atténué.
     return (
-      <Balise key={cle} type={cliquable ? "button" : undefined} aria-pressed={cliquable ? actif : undefined} data-encours-tuile={cle}
+      <HeroTuile key={cle} data-encours-tuile={cle} as={cliquable ? "button" : "div"} actif={actif}
         onClick={cliquable ? (action || (() => allerAuFiltre(filtreCible))) : undefined}
         title={gris ? label : undefined}
-        style={{
-          display: "flex", flexDirection: "column", gap: 4, minWidth: 0, textAlign: "left", fontFamily: "inherit",
-          background: gris ? (actif ? "rgba(160,166,180,0.28)" : "rgba(160,166,180,0.16)") : actif ? "rgba(255,255,255,0.16)" : "rgba(255,255,255,0.07)",
-          border: `1px solid ${actif ? couleur : "rgba(255,255,255,0.12)"}`, borderRadius: 13, padding: "10px 12px",
-          minHeight: 44, cursor: cliquable ? "pointer" : "default", boxShadow: actif ? `0 0 0 1px ${couleur}` : "none",
-        }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
-          <Icon as={icon} size={14} style={{ color: couleur, flexShrink: 0 }} />
-          <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: 0.5, textTransform: "uppercase", color: "rgba(255,255,255,0.65)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: gris ? "normal" : "nowrap", lineHeight: 1.25 }}>{label}</span>
-        </div>
-        <div style={{ fontSize: 20, fontWeight: 800, color: gris ? "rgba(255,255,255,0.6)" : "#fff", letterSpacing: -0.4, lineHeight: 1.1, whiteSpace: "nowrap" }}>{valeur(montant, { nombre })}</div>
-        {sous && <div style={{ fontSize: 11.5, color: "rgba(255,255,255,0.6)", lineHeight: 1.3 }}>{loading ? "chargement…" : erreur ? "lecture impossible" : sous}</div>}
-      </Balise>
+        icone={icon} couleurIcone={couleur} libelle={label}
+        libelleStyle={{ whiteSpace: gris ? "normal" : "nowrap", lineHeight: 1.25 }}
+        valeur={valeur(montant, { nombre })} couleurValeur={gris ? HERO.libelle : "#fff"} valeurStyle={{ lineHeight: 1.1, whiteSpace: "nowrap" }}
+        sous={sous ? (loading ? "chargement…" : erreur ? "lecture impossible" : sous) : null}
+        style={{ gap: 4, minHeight: 44, ...(gris ? { borderStyle: "dashed", borderColor: actif ? couleur : "rgba(255,255,255,0.3)" } : {}) }}/>
     );
   };
   const tuiles = [
@@ -323,30 +317,30 @@ export default function PageEncoursFournisseurs({ T, branch = "renovation" }) {
           eyebrow={<span style={{ textTransform: "none" }}>Ce que l'entreprise doit à ses fournisseurs de chantier · montants HT</span>}
           title="Encours fournisseurs"
           right={isMobile ? null : boutonPDF(onPDF)}>
-          <div style={{ fontSize: 13, color: "rgba(255,255,255,0.7)", marginTop: 4, lineHeight: 1.4 }}>{sousTitre}</div>
+          <div style={{ fontSize: 13, color: HERO.sous, marginTop: 4, lineHeight: 1.4 }}>{sousTitre}</div>
           {chiffres && (
             <>
               <div data-encours-total style={{ marginTop: 16, display: "flex", alignItems: isMobile ? "flex-start" : "baseline", flexDirection: isMobile ? "column" : "row", gap: isMobile ? 2 : 12 }}>
-                <span style={{ fontSize: 12, fontWeight: 700, letterSpacing: 0.5, textTransform: "uppercase", color: "rgba(255,255,255,0.65)" }}>Encours total à payer</span>
+                <span style={{ fontSize: 12, fontWeight: 700, letterSpacing: 0.5, textTransform: "uppercase", color: HERO.libelle }}>Encours total à payer</span>
                 <span style={{ fontSize: isMobile ? 30 : 34, fontWeight: 800, color: "#fff", letterSpacing: -0.6, lineHeight: 1.1, whiteSpace: "nowrap" }}>
                   {loading ? "…" : erreur ? "—" : `${eur(synthese.aPayer)} € HT`}
                 </span>
-                {!loading && !erreur && <span style={{ fontSize: 12.5, color: "rgba(255,255,255,0.6)" }}>
+                {!loading && !erreur && <span style={{ fontSize: 12.5, color: HERO.sous }}>
                   somme des « À payer » de tous les mois d'échéance{synthese.explicationAnterieur ? `, ${synthese.explicationAnterieur}` : ""}{noteBanque ? ", sans déduire les paiements bancaires" : ""}
                 </span>}
-                {erreur && <span style={{ fontSize: 12.5, color: "rgba(255,255,255,0.75)" }}>lecture impossible, montant inconnu</span>}
+                {erreur && <span style={{ fontSize: 12.5, color: HERO.sous }}>lecture impossible, montant inconnu</span>}
               </div>
               <div data-encours-chiffres style={{ marginTop: 14, display: "grid", gridTemplateColumns: isMobile ? "1fr 1fr" : `repeat(${tuiles.length}, minmax(0, 1fr))`, gap: 10 }}>
                 {tuiles}
               </div>
               {!loading && !erreur && (
-                <div data-encours-banque={noteBanque ? "non-prise-en-compte" : "prise-en-compte"} style={{ marginTop: 12, display: "flex", gap: 8, alignItems: "flex-start", fontSize: 12, lineHeight: 1.4, color: noteBanque ? "#fcd34d" : "rgba(255,255,255,0.6)" }}>
+                <div data-encours-banque={noteBanque ? "non-prise-en-compte" : "prise-en-compte"} style={{ marginTop: 12, display: "flex", gap: 8, alignItems: "flex-start", fontSize: 12.5, lineHeight: 1.4, color: noteBanque ? HERO.tons.orange : HERO.sous }}>
                   <Icon as={Landmark} size={14} style={{ flexShrink: 0, marginTop: 1 }} />
                   <span>{noteBanque || EXPLICATION_BANQUE_ENCOURS}</span>
                 </div>
               )}
               {!loading && !erreur && synthese.noteSuivi && (
-                <div data-encours-suivi-illisible style={{ marginTop: 8, display: "flex", gap: 8, alignItems: "flex-start", fontSize: 12, lineHeight: 1.4, color: "#fcd34d" }}>
+                <div data-encours-suivi-illisible style={{ marginTop: 8, display: "flex", gap: 8, alignItems: "flex-start", fontSize: 12.5, lineHeight: 1.4, color: HERO.tons.orange }}>
                   <Icon as={AlertTriangle} size={14} style={{ flexShrink: 0, marginTop: 1 }} />
                   <span>{synthese.noteSuivi}</span>
                 </div>

@@ -39,7 +39,7 @@ import { supabase } from "../supabase";
 import { lireToutParTranches } from "./lectureParTranches";
 import { loadOperations, loadGroupesTypes, loadEquipes, FONT, RADIUS, getBranchAccent, LOGO_RENO_H } from "../constants";
 import { Icon } from "../ui";
-import { CARD_SHADOW, MobileHero, StatusDot, MobileCard, MobileEmptyState } from "../mobileUI";
+import { CARD_SHADOW, MobileHero, StatusDot, MobileCard, MobileEmptyState, HeroTuile, HERO } from "../mobileUI";
 import { useIsMobile } from "../hooks";
 // Tâche 10 : cases du bandeau (module pur, valeurs déjà calculées).
 import { tuilesBandeauOperation, TONS_BANDEAU_OP } from "./bandeauOperation.js";
@@ -594,13 +594,13 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
     const entreesOnglet = parOperation.filter(({ op }) => (repartition.statutParOperation[op.id]?.statut || "vide") === ongletActif);
     const casesStatuts = tuilesStatutsOperations({ compteurs: operations === null ? null : repartition.compteurs, ongletActif });
     const casesTotaux = tuilesTotauxOnglet({ charge: operations !== null && etat.charge, entrees: entreesOnglet, eur, libelleOnglet: ongletInfo.label });
-    const ORANGE_HERO = "#fbbf24";
+    const ORANGE_HERO = HERO.tons.orange;
     const COULEUR_TON = {
       [TONS_LISTE_OP.OK]: "#4ade80", [TONS_LISTE_OP.ATTENTION]: ORANGE_HERO,
       [TONS_LISTE_OP.ALERTE]: "#f87171", [TONS_LISTE_OP.INCONNU]: ORANGE_HERO,
     };
     const ICONE_TOTAL = { vendu: Wallet, marge: TrendingUp, logements: HardHat };
-    const sep = <span aria-hidden="true" style={{ color: "rgba(255,255,255,0.35)" }}>·</span>;
+    const sep = <span aria-hidden="true" style={{ color: "rgba(255,255,255,0.5)" }}>·</span>;
     const listeVide = operations !== null && etat.charge && operations.length === 0;
 
     return (
@@ -637,7 +637,7 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
               </button>
             ) : null}>
             {/* Ancien sous-titre, mêmes compteurs. */}
-            <div style={{ marginTop: 8, fontSize: 12.5, color: "rgba(255,255,255,0.8)", display: "flex", alignItems: "center", gap: "4px 8px", flexWrap: "wrap" }}>
+            <div style={{ marginTop: 8, fontSize: 12.5, color: HERO.sous, display: "flex", alignItems: "center", gap: "4px 8px", flexWrap: "wrap" }}>
               <span>{(operations || []).length} opération{(operations || []).length > 1 ? "s" : ""}</span>
               {sep}
               <span>{nbRattaches} logement{nbRattaches > 1 ? "s" : ""} rattaché{nbRattaches > 1 ? "s" : ""}</span>
@@ -649,51 +649,37 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
                 {/* Nombre d'opérations par statut : un clic ouvre l'onglet. */}
                 <div data-operations-statuts style={{ marginTop: 14, display: "grid", gridTemplateColumns: isMobile ? "repeat(3, minmax(0, 1fr))" : "repeat(5, minmax(0, 1fr))", gap: 8 }}>
                   {casesStatuts.map((c) => (
-                    <button key={c.cle} type="button" className="pops-case" data-operations-statut={c.cle}
-                      onClick={() => choisirOnglet(c.cle)} aria-pressed={c.actif} title={`Afficher l'onglet ${c.libelle}`}
-                      style={{
-                        display: "flex", flexDirection: "column", gap: 2, minWidth: 0, textAlign: "left", fontFamily: "inherit",
-                        borderRadius: 12, padding: "8px 11px", cursor: "pointer",
-                        background: c.actif ? `${acc.accent}2e` : "rgba(255,255,255,0.07)",
-                        border: `1px solid ${c.actif ? acc.accent : "rgba(255,255,255,0.12)"}`,
-                      }}>
-                      <span style={{ fontSize: 20, fontWeight: 800, color: "#fff", lineHeight: 1.1 }}>{c.valeur}</span>
-                      <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: 0.4, textTransform: "uppercase", color: c.actif ? "#fff" : "rgba(255,255,255,0.7)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{c.libelle}</span>
-                    </button>
+                    <HeroTuile key={c.cle} className="pops-case" data-operations-statut={c.cle}
+                      onClick={() => choisirOnglet(c.cle)} actif={c.actif} accent={acc.accent} title={`Afficher l'onglet ${c.libelle}`}
+                      valeur={c.valeur} libelle={c.libelle} libelleEnBas
+                      style={{ gap: 2, borderRadius: 12, padding: "8px 11px" }} valeurStyle={{ letterSpacing: 0, lineHeight: 1.1 }}/>
                   ))}
                 </div>
 
                 {/* Totaux de l'onglet affiché = sommes des cartes ci-dessous. */}
-                <div style={{ marginTop: 12, fontSize: 11, fontWeight: 700, letterSpacing: 0.5, textTransform: "uppercase", color: "rgba(255,255,255,0.7)" }}>
+                <div style={{ marginTop: 12, fontSize: 11.5, fontWeight: 700, letterSpacing: 0.5, textTransform: "uppercase", color: HERO.libelle }}>
                   Onglet « {ongletInfo.label} »
                 </div>
                 <div data-operations-totaux style={{ marginTop: 6, display: "grid", gridTemplateColumns: isMobile ? "1fr 1fr" : "repeat(3, minmax(0, 1fr))", gap: 10 }}>
                   {casesTotaux.map((t) => (
-                    <div key={t.cle} data-operations-total={t.cle} style={{
-                      display: "flex", flexDirection: "column", gap: 4, minWidth: 0,
-                      borderRadius: 13, padding: "10px 12px",
-                      background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.12)",
-                      ...(isMobile && t.cle === "logements" ? { gridColumn: "1 / -1" } : {}),
-                    }}>
-                      <span style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
-                        <Icon as={t.cle === "marge" && t.tonValeur === TONS_LISTE_OP.ALERTE ? TrendingDown : (ICONE_TOTAL[t.cle] || Wallet)} size={13} style={{ color: acc.accent, flexShrink: 0 }}/>
-                        <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: 0.5, textTransform: "uppercase", color: "rgba(255,255,255,0.7)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.libelle}</span>
-                      </span>
-                      <span style={{ fontSize: isMobile ? 16 : 18, fontWeight: 800, color: COULEUR_TON[t.tonValeur] || "#fff", letterSpacing: -0.3, lineHeight: 1.15, overflowWrap: "anywhere" }}>{t.valeur}</span>
-                      {t.sous && <span style={{ fontSize: 11.5, color: COULEUR_TON[t.tonSous] || "rgba(255,255,255,0.7)", lineHeight: 1.3, fontWeight: t.tonSous ? 700 : 500 }}>{t.sous}</span>}
-                    </div>
+                    <HeroTuile key={t.cle} data-operations-total={t.cle}
+                      icone={t.cle === "marge" && t.tonValeur === TONS_LISTE_OP.ALERTE ? TrendingDown : (ICONE_TOTAL[t.cle] || Wallet)} couleurIcone={acc.accent}
+                      libelle={t.libelle} valeur={t.valeur} couleurValeur={COULEUR_TON[t.tonValeur] || "#fff"}
+                      valeurStyle={{ fontSize: isMobile ? 16 : 18, letterSpacing: -0.3, overflowWrap: "anywhere" }}
+                      sous={t.sous || null} couleurSousTexte={COULEUR_TON[t.tonSous]}
+                      style={{ gap: 4, ...(isMobile && t.cle === "logements" ? { gridColumn: "1 / -1" } : {}) }}/>
                   ))}
                 </div>
 
                 {/* Anciens totaux du haut de page (toutes opérations confondues), mêmes expressions. */}
                 {operations !== null && etat.charge && (
-                  <div data-operations-toutes style={{ marginTop: 10, fontSize: 12, color: "rgba(255,255,255,0.75)", display: "flex", alignItems: "center", gap: "4px 8px", flexWrap: "wrap" }}>
+                  <div data-operations-toutes style={{ marginTop: 10, fontSize: 12.5, color: HERO.sous, display: "flex", alignItems: "center", gap: "4px 8px", flexWrap: "wrap" }}>
                     <span style={{ fontWeight: 700 }}>Toutes opérations :</span>
                     <span>{operations.length} opération{operations.length > 1 ? "s" : ""}</span>
                     {sep}
                     <span>Vendu HT {eur(totaux.vendu)}</span>
                     {sep}
-                    <span>Marge à l'avancement <span style={{ fontWeight: 800, color: totaux.marge >= 0 ? "#4ade80" : "#f87171" }}>{eur(totaux.marge)}</span></span>
+                    <span>Marge à l'avancement <span style={{ fontWeight: 800, color: totaux.marge >= 0 ? HERO.tons.vert : HERO.tons.rouge }}>{eur(totaux.marge)}</span></span>
                   </div>
                 )}
               </>
@@ -1087,10 +1073,6 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
     <div className="pops-detail" style={{ flex: 1, overflowY: "auto", background: bg, padding: "24px 32px 40px" }}>
       <style>{`
         @media(max-width:768px) { .pops-detail { padding: 14px 12px 30px !important; } .pops-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } .pops-actions { width: 100%; } .pops-export-menu { min-width: 0 !important; } .pops-titre h1 { font-size: 22px !important; } }
-        .pops-tuile { transition: background .15s, border-color .15s; }
-        .pops-tuile:hover { background: rgba(255,255,255,0.13) !important; border-color: rgba(255,255,255,0.28) !important; }
-        .pops-tuile[aria-current="true"] { border-color: rgba(255,255,255,0.32) !important; }
-        .pops-tuile:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
         .pops-export-item:hover:not(:disabled) { background: rgba(128,128,128,0.12) !important; }
         .pops-row-clic:hover { background: ${acc.bg10}; }
         .p2-kpi-clic { transition: border-color .12s, transform .12s, box-shadow .12s; }
@@ -1113,8 +1095,8 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
           : clientsEntete.erreur ? "client illisible" : "client introuvable";
         const clientManquant = !op.client_id || (listeClients !== null && !clientOp);
         const texteCA = op.charge_affaires_id ? (op.charge_affaires_nom || "chargé d'affaires introuvable") : "aucun chargé d'affaires";
-        const sep = <span aria-hidden="true" style={{ color: "rgba(255,255,255,0.35)" }}>·</span>;
-        const ORANGE_HERO = "#fbbf24";
+        const sep = <span aria-hidden="true" style={{ color: "rgba(255,255,255,0.5)" }}>·</span>;
+        const ORANGE_HERO = HERO.tons.orange;
         // Boutons du bandeau : translucides sur fond sombre (comme Validation).
         const btnHero = {
           display: "inline-flex", alignItems: "center", gap: 7, padding: "8px 13px", minHeight: 38,
@@ -1137,7 +1119,7 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
         const statut = (
           <span title={`Statut calculé : ${so.raison}`} style={{
             display: "inline-flex", alignItems: "center", gap: 8, padding: "7px 12px", borderRadius: 11, whiteSpace: "nowrap",
-            background: "rgba(255,255,255,0.10)", border: "1px solid rgba(255,255,255,0.14)",
+            background: HERO.caseFond, border: `1px solid ${HERO.caseBordure}`,
             color: "#fff", fontSize: 12.5, fontWeight: 800,
           }}>
             <StatusDot color={so.color}/> {so.label}
@@ -1227,7 +1209,7 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
                    opérations pour en changer (sélecteur natif posé sur le titre). */
                 <div className="pops-titre" style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: 8, maxWidth: "100%" }}>
                   <h1 style={{ fontSize: "inherit", fontWeight: 800, color: "#fff", letterSpacing: -0.4, margin: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 }}>{op.nom}</h1>
-                  <Icon as={ChevronDown} size={20} style={{ color: "rgba(255,255,255,0.7)", flexShrink: 0 }}/>
+                  <Icon as={ChevronDown} size={20} style={{ color: HERO.libelle, flexShrink: 0 }}/>
                   <select value={op.id} onChange={(e) => ouvrirOp(e.target.value)}
                     aria-label={`Changer d'opération (actuelle : ${op.nom})`} title="Changer d'opération"
                     style={{ position: "absolute", inset: 0, width: "100%", height: "100%", opacity: 0, cursor: "pointer", fontSize: 16 }}>
@@ -1237,11 +1219,11 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
               }
               right={isMobile ? null : <div style={{ flexShrink: 0, maxWidth: "60%" }}>{actions}</div>}>
               {/* Client · chargé d'affaires + « Modifier » (→ onglet Client). */}
-              <div style={{ marginTop: 8, fontSize: 12.5, color: "rgba(255,255,255,0.75)", display: "flex", alignItems: "center", gap: "4px 8px", flexWrap: "wrap" }}>
-                <Icon as={Users} size={13} style={{ color: "rgba(255,255,255,0.6)" }}/>
-                <span style={{ color: clientManquant ? ORANGE_HERO : "rgba(255,255,255,0.85)", fontWeight: 600 }}>{texteClient}</span>
+              <div style={{ marginTop: 8, fontSize: 12.5, color: HERO.sous, display: "flex", alignItems: "center", gap: "4px 8px", flexWrap: "wrap" }}>
+                <Icon as={Users} size={13} style={{ color: HERO.libelle }}/>
+                <span style={{ color: clientManquant ? ORANGE_HERO : HERO.sous, fontWeight: 600 }}>{texteClient}</span>
                 {sep}
-                <span style={{ color: op.charge_affaires_id ? "rgba(255,255,255,0.85)" : ORANGE_HERO, fontWeight: 600 }}>{texteCA}</span>
+                <span style={{ color: op.charge_affaires_id ? HERO.sous : ORANGE_HERO, fontWeight: 600 }}>{texteCA}</span>
                 <button type="button" onClick={() => setOnglet("client")}
                   title="Régler le client et le chargé d'affaires de l'opération et de ses chantiers"
                   style={{ background: "transparent", border: "none", padding: 0, marginLeft: 4, color: "#fff", textDecoration: "underline", cursor: "pointer", fontFamily: "inherit", fontSize: "inherit", fontWeight: 800 }}>
@@ -1255,29 +1237,20 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
                     const qcdCouleur = t.statutQcd ? (QCD_COULEURS[t.statutQcd] || QCD_COULEURS.gris).color : null;
                     const couleurValeur = qcdCouleur || COULEUR_TON[t.tonValeur] || "#fff";
                     return (
-                      <button key={t.cle} type="button" data-operation-tuile={t.cle} className="pops-tuile"
+                      <HeroTuile key={t.cle} data-operation-tuile={t.cle} className="pops-tuile"
                         onClick={() => setOnglet(t.onglet)} title={`Ouvrir l'onglet ${NOM_ONGLET[t.onglet] || t.onglet}`}
                         aria-current={onglet === t.onglet ? "true" : undefined}
-                        style={{
-                          display: "flex", flexDirection: "column", gap: 4, minWidth: 0, textAlign: "left", fontFamily: "inherit",
-                          borderRadius: 13, padding: "10px 12px", cursor: "pointer",
-                          background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.12)",
-                        }}>
-                        <span style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
-                          <Icon as={ICONE_TUILE[t.cle] || Gauge} size={13} style={{ color: qcdCouleur || acc.accent, flexShrink: 0 }}/>
-                          <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: 0.5, textTransform: "uppercase", color: "rgba(255,255,255,0.65)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.libelle}</span>
-                        </span>
-                        <span style={{ display: "flex", alignItems: "center", gap: 7, minWidth: 0 }}>
-                          {qcdCouleur && <StatusDot color={qcdCouleur} size={10}/>}
-                          <span style={{ fontSize: isMobile ? 16 : 18, fontWeight: 800, color: couleurValeur, letterSpacing: -0.3, lineHeight: 1.15, minWidth: 0, overflowWrap: "anywhere" }}>{t.valeur}</span>
-                        </span>
-                        {t.barre != null && (
-                          <span style={{ display: "block", height: 5, borderRadius: 999, background: "rgba(255,255,255,0.14)", overflow: "hidden" }}>
-                            <span style={{ display: "block", width: `${Math.min(100, Math.max(0, t.barre))}%`, height: "100%", background: acc.accent, borderRadius: 999 }}/>
+                        icone={ICONE_TUILE[t.cle] || Gauge} couleurIcone={qcdCouleur || acc.accent} libelle={t.libelle}
+                        valeur={
+                          <span style={{ display: "flex", alignItems: "center", gap: 7, minWidth: 0 }}>
+                            {qcdCouleur && <StatusDot color={qcdCouleur} size={10}/>}
+                            <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{t.valeur}</span>
                           </span>
-                        )}
-                        {t.sous && <span style={{ fontSize: 11.5, color: COULEUR_TON[t.tonSous] || "rgba(255,255,255,0.6)", lineHeight: 1.3, fontWeight: t.tonSous ? 700 : 500 }}>{t.sous}</span>}
-                      </button>
+                        }
+                        couleurValeur={couleurValeur} valeurStyle={{ fontSize: isMobile ? 16 : 18, letterSpacing: -0.3 }}
+                        barre={t.barre} couleurBarre={acc.accent}
+                        sous={t.sous || null} couleurSousTexte={COULEUR_TON[t.tonSous]}
+                        style={{ gap: 4, ...(onglet === t.onglet ? { borderColor: "rgba(255,255,255,0.32)" } : {}) }}/>
                     );
                   })}
                 </div>

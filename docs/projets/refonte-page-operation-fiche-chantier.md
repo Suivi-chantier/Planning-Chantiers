@@ -125,8 +125,8 @@ sur de vraies opérations (dont Fourmond) : l'écart attendu est nul.
 | 9 | Page Phasage : cartes de chiffres réduites et regroupées | en ligne | Auto + tableau avant / après | Montants identiques ; chaque carte retirée reste accessible au détail | n° 415 (fusionnée) |
 | 10 | Design — page d'une opération : bandeau en haut (comme Banque et Validation fin de journée), onglets en pastilles, contenu en cartes, version téléphone | en ligne | Auto | Contrôles verts ; aucun chiffre recalculé (le bandeau reprend les valeurs existantes) | n° 426 (fusionnée) |
 | 11 | Design — fiche chantier : même présentation | en ligne | Auto | Contrôles verts ; aucun chiffre recalculé | n° 432 (fusionnée) |
-| 12 | Design — liste des opérations : bandeau et opérations en cartes | en cours | Auto | Contrôles verts | |
-| 14 | Design — case de bandeau commune plus lisible (contraste), appliquée à toutes les pages à bandeau | à faire | Auto | Contrôles verts ; contraste des petits textes ≥ 7 mesuré | |
+| 12 | Design — liste des opérations : bandeau et opérations en cartes | en ligne | Auto | Contrôles verts | n° 437 (fusionnée) |
+| 14 | Design — case de bandeau commune plus lisible (contraste), appliquée à toutes les pages à bandeau | en cours | Auto | Contrôles verts ; contraste des petits textes ≥ 7 mesuré | |
 | 13 | Design — page Phasage : bandeau en haut, le reste inchangé | abandonnée (déjà faite par une autre session : n° 433) | Auto | Contrôles verts ; aucun chiffre recalculé | |
 
 Chaque tâche ajoute son entrée dans `src/Renovation/journalMaj.js` et soigne
@@ -185,6 +185,7 @@ l'affichage sur téléphone de ce qu'elle touche.
 - **05/12/2026** — Réponse de François : « on attend la levée du blocage ». Reprise prévue le 06/12/2026 vers 04:00 UTC. Dans l'ordre : vérifier qu'un nouveau déploiement passe, fusionner la tâche 11 (n° 432) si tous ses contrôles sont verts, constater la mise en ligne, puis lancer la tâche 12, puis la tâche 14.
 - **05/12/2026 04:30 UTC** — Vérification demandée par François (« vérifie »). Un aperçu Vercel lancé à 04:27 passe, et celui de la tâche 11 aussi. J'en ai conclu, à tort, que le blocage était levé : tâche 11 fusionnée (n° 432, 45 contrôles verts, statut Vercel vert). Mais le déploiement de **production** du commit de fusion b4fa8da a été refusé (« rate limited »). La limite semble glissante : certains déploiements passent, d'autres non. La tâche 11 est donc sur main **mais pas en ligne** ; elle partira avec le prochain déploiement de production accepté. Les tâches 12 et 14 attendent que la production se redéploie.
 - **06/12/2026 04:00 UTC** — Reprise programmée. Les déploiements de production passent de nouveau : 92b1375 le 05/12 à 22:13 UTC, puis 5325012 le 06/12 à 04:00 UTC, tous deux « success ». La tâche 11 (b4fa8da) est donc **en ligne depuis le 05/12 à 22:13 UTC**, avec les fusions des autres sessions (dont le haut de page du Phasage, n° 433). Tâche 12 lancée.
+- **06/12/2026** — Tâche 12 en ligne (n° 437 ; 45 contrôles verts du premier coup ; déploiement de production « success »). Vercel ne crée plus d'aperçu pour les demandes de fusion depuis le 05/12 à 04:29 UTC ; seuls les déploiements de production tournent. La mise en ligne est donc vérifiée après la fusion. Tâche 14 lancée ; pages à bandeau recensées : Banque, Planning commandes, Bilan, Validation, Opérations, Rapprochement factures, Encours fournisseurs, Heures des salariés, Planning semaine, Tableau de bord, États financiers, Notes & To-do, fiche chantier, Phasage, Justificatifs, plus les écrans ouvriers (Mes phases, Espace ouvrier, Capture commande).
 
 ## Comptes rendus
 
@@ -315,6 +316,12 @@ Par logement au dernier relevé : 001 = 33 907 € / 40 421 € vendus ; 101 = 2
 - La lecture de la facturation et des relevés est faite une seule fois puis partagée entre le bandeau et les onglets, sans requête supplémentaire. Aucun chiffre recalculé (`verif-bandeau-fiche-chantier`).
 - Mise en ligne retardée par la limite de déploiements de Vercel : fusion le 05/12 à 04:29 UTC, en ligne le 05/12 à 22:13 UTC.
 - Entrée : « Fiche chantier : nouvelle présentation ».
+
+### Tâche 12 — en ligne (n° 437)
+
+- Page d'accueil d'Opérations : bandeau sombre (explication, compteurs, « Ouvrir les Réglages » pour ceux qui y avaient droit), 5 cases de statut cliquables (À l'étude, En cours, Terminées, Perdues, Sans chantier), 3 cases pour l'onglet affiché (Vendu HT, Marge à l'avancement, Logements, avec « dont N sans chiffrage (hors total) »).
+- Onglets en pastilles avec compteur ; une carte par opération (statut, logements, avancement — « non calculable » au lieu de 0 % —, vendu, marge à l'avancement, premiers logements).
+- Aucun chiffre recalculé (`verif-liste-operations`). Entrée : « Opérations : nouvelle présentation de la liste ».
 
 ## Synthèse du projet
 

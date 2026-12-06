@@ -4,7 +4,7 @@ import { useDraft, useDirtyGuard, useIsMobile } from "../hooks";
 import { pdfFileToImages } from "../pdfToImages";
 import { FONT, RADIUS, SPACING, SEMANTIC, getBranchAccent, PHASES_DEFAUT, LOTS_DEFAUT, loadLots, guessLotId, matchFournisseur, reconnaitreFournisseur } from "../constants";
 import { Icon } from "../ui";
-import { MobileHero, MobileTabs, CARD_SHADOW } from "../mobileUI";
+import { MobileHero, MobileTabs, CARD_SHADOW, HeroTuile } from "../mobileUI";
 import {
   etatCommande, fusionnerHistorique, filtrerHistorique, compterHistorique, typesPresents, regrouperParChantier,
   libelleType, FILTRES,
@@ -1454,22 +1454,12 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
     const valeurTuile = (n, erreur, chargement = loadingRecents) => (chargement ? "…" : erreur ? "—" : String(n));
     const tuile = ({ filtre, icon, couleur, label, valeur, sous }) => {
       const actif = filtreRapide === filtre;
+      // Case commune des bandeaux (src/mobileUI.jsx, tâche 14 : contraste relevé).
       return (
-        <button key={filtre} type="button" aria-pressed={actif} data-scan-tuile={filtre}
+        <HeroTuile key={filtre} actif={actif} data-scan-tuile={filtre}
           onClick={() => changerFiltre(actif ? FILTRES.TOUS : filtre)} className="scan-tuile"
-          style={{
-            display: "flex", flexDirection: "column", gap: 4, minWidth: 0, textAlign: "left", fontFamily: "inherit",
-            background: actif ? "rgba(255,255,255,0.16)" : "rgba(255,255,255,0.07)",
-            border: `1px solid ${actif ? couleur : "rgba(255,255,255,0.12)"}`, borderRadius: 13, padding: "10px 12px",
-            minHeight: 44, cursor: "pointer", boxShadow: actif ? `0 0 0 1px ${couleur}` : "none",
-          }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
-            <Icon as={icon} size={14} style={{ color: couleur, flexShrink: 0 }} />
-            <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: 0.5, textTransform: "uppercase", color: "rgba(255,255,255,0.65)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{label}</span>
-          </div>
-          <div style={{ fontSize: 22, fontWeight: 800, color: "#fff", letterSpacing: -0.4, lineHeight: 1.1 }}>{valeur}</div>
-          {sous && <div style={{ fontSize: 11.5, color: "rgba(255,255,255,0.6)", lineHeight: 1.3 }}>{sous}</div>}
-        </button>
+          icone={icon} couleurIcone={couleur} libelle={label} valeur={valeur} sous={sous || null}
+          style={{ gap: 4, minHeight: 44 }} valeurStyle={{ fontSize: 22, lineHeight: 1.1 }}/>
       );
     };
     const erreurLecture = !!erreurRecents;
@@ -1854,8 +1844,6 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
         {detailFacture && <DetailFactureModale element={detailFacture} T={T} acc={acc} onClose={() => setDetailFacture(null)} onOuvrirPage={onOuvrirPage} />}
         <style>{`@keyframes spinkf{to{transform:rotate(360deg)}}.spin{animation:spinkf 1s linear infinite}
           .scan-ligne:hover > td{background:${T.card || T.bg}}
-          .scan-tuile{transition:background .15s, box-shadow .15s}
-          .scan-tuile:hover{background:rgba(255,255,255,0.13)!important}
           @media (max-width: 1000px) { .scan-tuiles { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }`}</style>
       </div>
     );

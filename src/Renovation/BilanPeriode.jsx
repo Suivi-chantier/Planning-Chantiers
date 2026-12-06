@@ -13,7 +13,7 @@ import { supabase } from "../supabase";
 import { lireToutParTranches } from "./lectureParTranches";
 import { getCurrentWeek, getWeekId, LOGO_RENO_H, SEMANTIC, getBranchAccent } from "../constants";
 import { Icon } from "../ui";
-import { MobileHero, MobileTabs, MobileSection, MobileCard, Pill } from "../mobileUI";
+import { MobileHero, MobileTabs, MobileSection, MobileCard, Pill, HeroTuile, HERO } from "../mobileUI";
 import { useIsMobile } from "../hooks";
 import {
   AlertTriangle, BarChart3, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, ClipboardList, FileDown, History, ListChecks, Loader2, TrendingUp,
@@ -582,7 +582,7 @@ export default function PageBilanPeriode({ chantiers = [], T, branch = "renovati
           <button type="button" aria-label="Période suivante" style={{ ...boutonHero(false), padding: 0, width: 36 }} onClick={() => naviguer(1)}><Icon as={ChevronRight} size={17}/></button>
         </div>
       ) : (
-        <div style={{ display: "flex", alignItems: "center", gap: 6, color: "rgba(255,255,255,0.75)", fontSize: 13, flexWrap: "wrap" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 6, color: HERO.sous, fontSize: 13, flexWrap: "wrap" }}>
           <label style={{ display: "flex", alignItems: "center", gap: 6 }}>Du <input type="date" style={champDate} value={libre.debut} onChange={e => setLibre(l => ({ ...l, debut: e.target.value }))}/></label>
           <label style={{ display: "flex", alignItems: "center", gap: 6 }}>au <input type="date" style={champDate} value={libre.fin} onChange={e => setLibre(l => ({ ...l, fin: e.target.value }))}/></label>
         </div>
@@ -590,16 +590,12 @@ export default function PageBilanPeriode({ chantiers = [], T, branch = "renovati
     </div>
   );
   const couleurTuile = (t) => (t.ton === "alerte" ? "#f87171"
-    : t.ton === "signe" ? (t.signe == null ? "rgba(255,255,255,0.7)" : t.signe < -0.5 ? "#f87171" : t.signe > 0.5 ? "#4ade80" : "#fff") : "#fff");
+    : t.ton === "signe" ? (t.signe == null ? HERO.libelle : t.signe < -0.5 ? "#f87171" : t.signe > 0.5 ? "#4ade80" : "#fff") : "#fff");
   const tuilesHero = calcul ? (
     <div data-bilan-chiffres style={{ marginTop: 14, display: "grid", gridTemplateColumns: isMobile ? "1fr 1fr" : "repeat(auto-fit, minmax(170px, 1fr))", gap: 10 }}>
       {tuilesBandeauBilanV1(calcul.bandeau).map(t => (
-        <div key={t.cle} data-bilan-tuile={t.cle} style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0, background: "rgba(255,255,255,0.07)",
-          border: "1px solid rgba(255,255,255,0.12)", borderRadius: 13, padding: "10px 12px" }}>
-          <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: 0.5, textTransform: "uppercase", color: "rgba(255,255,255,0.65)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={t.libelle}>{t.libelle}</span>
-          <span style={{ fontSize: 20, fontWeight: 800, color: couleurTuile(t), letterSpacing: -0.4, lineHeight: 1.1, whiteSpace: "nowrap" }}>{t.valeur}</span>
-          {t.sous.map((x, i) => <span key={i} style={{ fontSize: 11.5, color: "rgba(255,255,255,0.6)", lineHeight: 1.3 }}>{x}</span>)}
-        </div>
+        <HeroTuile key={t.cle} data-bilan-tuile={t.cle} title={t.libelle} libelle={t.libelle} valeur={t.valeur}
+          couleurValeur={couleurTuile(t)} valeurStyle={{ whiteSpace: "nowrap" }} sous={t.sous} style={{ gap: 4, cursor: "default" }}/>
       ))}
     </div>
   ) : null;
@@ -608,7 +604,7 @@ export default function PageBilanPeriode({ chantiers = [], T, branch = "renovati
       <MobileHero accent={acc.accent} eyebrow={<span style={{ textTransform: "none" }}>Bilan des chantiers · relevés journaliers · montants HT</span>} title="Bilan de semaine">
         {selecteurPeriode}
         {calcul && (
-          <div style={{ marginTop: 10, fontSize: 12.5, color: "rgba(255,255,255,0.65)", lineHeight: 1.4 }}>
+          <div style={{ marginTop: 10, fontSize: 12.5, color: HERO.sous, lineHeight: 1.4 }}>
             Comparaison du <strong style={{ color: "#fff" }}>{fmtJourV3(donnees.bornes.dateDepart)}</strong> ({donnees.bornes.libelleDepart || "dernier jour travaillé avant la période"})
             {" "}au <strong style={{ color: "#fff" }}>{fmtJourV3(donnees.bornes.dateFin)}</strong> ({donnees.bornes.libelleFin || "dernier jour travaillé de la période"})
             {donnees.bornes.sansJourTravaille ? " — aucun jour travaillé sur la période" : ""}.

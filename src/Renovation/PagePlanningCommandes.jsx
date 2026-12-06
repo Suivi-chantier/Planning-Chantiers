@@ -24,7 +24,7 @@ import { modeleCommandesAPasser, statsCommandesAPasser, lignesACommander, indexM
 import { addDays, semainesCommandesV1, seauxCommandesV1, ongletsCommandesV1 } from "./commandesParSemaineV1.js";
 import { chargerAchatsTermines, achatsTerminesParChantier, marquerAchatsTermines, annulerAchatsTermines } from "./achatsLotsTermines";
 import { Icon } from "../ui";
-import { MobileHero, MobileTabs, CARD_SHADOW } from "../mobileUI";
+import { MobileHero, MobileTabs, CARD_SHADOW, HeroTuile } from "../mobileUI";
 import {
   ShoppingCart, Package, Calendar, Check, AlertTriangle, Building2,
   ArrowRight, Info, X, Mail, Plus, Trash2, Copy, ChevronLeft,
@@ -433,17 +433,11 @@ export default function PagePlanningCommandes({ chantiers = [], T, branch = "ren
                 { label: "Articles à commander", val: stats.nbACommander, color: acc.accent, icon: Package },
                 { label: "Reste à commander HT (enveloppes des lots)", val: eur(stats.totalHt), color: "#22c55e", icon: ShoppingCart },
               ].map((s, i) => (
-                <div key={s.label} data-commandes-tuile style={{
-                  display: "flex", flexDirection: "column", gap: 4, minWidth: 0, borderRadius: 13, padding: "10px 12px",
-                  background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.12)",
-                  gridColumn: isMobile && i === 2 ? "1 / -1" : undefined,
-                }}>
-                  <span style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
-                    <Icon as={s.icon} size={13} style={{ color: i === 0 ? "#8ab0ff" : i === 1 ? acc.accent : "#4ade80", flexShrink: 0 }}/>
-                    <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: 0.5, textTransform: "uppercase", color: "rgba(255,255,255,0.65)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={s.label}>{s.label}</span>
-                  </span>
-                  <span style={{ fontSize: 20, fontWeight: 800, color: "#fff", letterSpacing: -0.4, lineHeight: 1.1, whiteSpace: "nowrap" }}>{s.val}</span>
-                </div>
+                <HeroTuile key={s.label} data-commandes-tuile
+                  icone={s.icon} couleurIcone={i === 0 ? "#8ab0ff" : i === 1 ? acc.accent : "#4ade80"}
+                  libelle={s.label} title={s.label}
+                  valeur={s.val} valeurStyle={{ lineHeight: 1.1, whiteSpace: "nowrap" }}
+                  style={{ gap: 4, cursor: "default", gridColumn: isMobile && i === 2 ? "1 / -1" : undefined }}/>
               ))}
             </div>
           )}

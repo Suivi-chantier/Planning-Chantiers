@@ -3,7 +3,7 @@ import { supabase } from "../supabase";
 import { getBranchAccent, FONT, RADIUS } from "../constants";
 import { Icon } from "../ui";
 import { useDirtyGuard } from "../hooks";
-import { MobileHero, MobileStat, MobileCard, MobileTabs, MobileEmptyState, CARD_SHADOW } from "../mobileUI";
+import { MobileHero, MobileStat, MobileCard, MobileTabs, MobileEmptyState, CARD_SHADOW, HERO } from "../mobileUI";
 import {
   getAssignes, estAssigne, ECHEANCE_TYPES, echeanceLabel, computeEcheanceDate,
   envoyerEmailAssignation, envoyerEmailAssignationCopie, envoyerEmailsTerminee, envoyerEmailsMaj,
@@ -913,7 +913,7 @@ function PageNotesEtTodo({ T, profil, chantiers = [], branch = "renovation" }) {
   const syncRight = (
     <div style={{
       display: "flex", alignItems: "center", gap: 7, flexShrink: 0,
-      background: "rgba(255,255,255,0.10)", border: "1px solid rgba(255,255,255,0.14)",
+      background: HERO.caseFond, border: `1px solid ${HERO.caseBordure}`,
       borderRadius: 13, padding: "8px 12px",
     }}>
       <Icon as={saving ? RefreshCw : CircleCheck} size={15} style={{ color: saving ? "#fbbf24" : "#4ade80" }}/>

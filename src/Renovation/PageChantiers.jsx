@@ -121,7 +121,7 @@ import { chargerAchatsTermines, achatsTerminesParChantier } from "./achatsLotsTe
 // que le chunk "charts" ne pèse pas sur l'ouverture de la page Chantiers.
 const DiagrammeFinancierChart = React.lazy(() => import("./DiagrammeFinancierChart"));
 import { Icon } from "../ui";
-import { CARD_SHADOW, SummaryBar, MobileHero, MobileSection, MobileEmptyState, StatusDot } from "../mobileUI";
+import { CARD_SHADOW, SummaryBar, MobileHero, MobileSection, MobileEmptyState, StatusDot, HeroTuile, HERO, couleurLisibleBandeau } from "../mobileUI";
 // Tâche 11 : cases du bandeau de la fiche (module pur, valeurs déjà calculées).
 import { tuilesBandeauFicheChantier, TONS_BANDEAU_FICHE } from "./bandeauFicheChantier.js";
 import MenuOngletsHorizontal from "./MenuOngletsHorizontal.jsx";
@@ -3416,9 +3416,9 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
             toutes reprises de valeurs déjà calculées sur la fiche
             (bandeauFicheChantier.mjs). ── */}
         {(() => {
-          const ORANGE_HERO = "#fbbf24";
-          const ROUGE_HERO = "#f87171";
-          const sep = <span aria-hidden="true" style={{ color: "rgba(255,255,255,0.35)" }}>›</span>;
+          const ORANGE_HERO = HERO.tons.orange;
+          const ROUGE_HERO = HERO.tons.rouge;
+          const sep = <span aria-hidden="true" style={{ color: "rgba(255,255,255,0.5)" }}>›</span>;
           // Boutons du bandeau : translucides sur fond sombre (comme la page Opération).
           const btnHero = {
             display: "inline-flex", alignItems: "center", gap: 7, padding: "8px 13px", minHeight: 38,
@@ -3489,7 +3489,7 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
                     <Icon as={ArrowLeft} size={13}/>
                     {onOuvrirOperation && selectedChantier?.operation_id ? "Retour à l'opération" : "Retour"}
                   </button>
-                  <span aria-hidden="true" style={{ color: "rgba(255,255,255,0.35)" }}>·</span>
+                  <span aria-hidden="true" style={{ color: "rgba(255,255,255,0.5)" }}>·</span>
                   {/* Lot 5 : fil d'Ariane Opérations › Opération › Chantier. */}
                   {(() => {
                     const fa = filArianeChantier(selectedChantier, cvD.operations || []);
@@ -3512,7 +3512,7 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
                 <h1 style={{ fontSize: "inherit", fontWeight: 800, color: "#fff", letterSpacing: -0.4, margin: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: isMobileFiche ? "normal" : "nowrap" }}>{selectedChantier?.nom || "Chantier"}</h1>
               }
               right={isMobileFiche ? null : <div style={{ flexShrink: 0 }}>{actions}</div>}>
-              <div style={{ display: "flex", gap: "6px 10px", alignItems: "center", marginTop: 8, flexWrap: "wrap", fontSize: 12.5, color: "rgba(255,255,255,0.75)" }}>
+              <div style={{ display: "flex", gap: "6px 10px", alignItems: "center", marginTop: 8, flexWrap: "wrap", fontSize: 12.5, color: HERO.sous }}>
                 {/* Sélecteur de statut — toujours présent (même sans phasage) */}
                 <button
                   onClick={basculerStatut}
@@ -3573,17 +3573,17 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
                 )}
                 {setChantiers && estChantierPerdu(selectedChantier) && (
                   <button onClick={() => setModalePerte("annuler")} title="Remettre le chantier à l'étude (la perte reste dans l'historique)"
-                    style={petitBtnHero("rgba(255,255,255,0.75)")}>
+                    style={petitBtnHero(HERO.sous)}>
                     Annuler « perdu »
                   </button>
                 )}
-                {estChantierPerdu(selectedChantier) && <ResumePerte chantier={selectedChantier} T={{ ...T, textSub: "rgba(255,255,255,0.8)", textMuted: "rgba(255,255,255,0.6)" }}/>}
+                {estChantierPerdu(selectedChantier) && <ResumePerte chantier={selectedChantier} T={{ ...T, textSub: HERO.sous, textMuted: HERO.libelle }}/>}
                 {selectedPhasage ? (
                   <span style={{ display: "inline-flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-                    <Icon as={ClipboardList} size={13} style={{ color: "rgba(255,255,255,0.6)" }}/>
+                    <Icon as={ClipboardList} size={13} style={{ color: HERO.libelle }}/>
                     <span>{selectedPhasage.chantier_nom}</span>
                     {selectedPhasage.updated_at && (
-                      <span style={{ color: "rgba(255,255,255,0.55)" }}>
+                      <span style={{ color: HERO.libelle }}>
                         · Phasage maj {new Date(selectedPhasage.updated_at).toLocaleDateString("fr-FR")}
                       </span>
                     )}
@@ -3595,19 +3595,11 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
               {isMobileFiche && <div style={{ marginTop: 12 }}>{actions}</div>}
               <div className="pchan-tuiles" data-fiche-bandeau style={{ marginTop: 14, display: "grid", gridTemplateColumns: isMobileFiche ? "1fr 1fr" : "repeat(auto-fit, minmax(150px, 1fr))", gap: 10 }}>
                 {tuiles.map((t) => (
-                  <button key={t.cle} type="button" data-fiche-tuile={t.cle}
+                  <HeroTuile key={t.cle} data-fiche-tuile={t.cle}
                     onClick={() => setOngletFiche(t.onglet)} title={`Ouvrir l'onglet ${NOM_ONGLET[t.onglet] || t.onglet}`}
                     aria-current={ongletFiche === t.onglet ? "true" : undefined}
-                    style={{
-                      display: "flex", flexDirection: "column", gap: 4, minWidth: 0, textAlign: "left", fontFamily: "inherit",
-                      borderRadius: 13, padding: "10px 12px", cursor: "pointer",
-                      background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.12)",
-                    }}>
-                    <span style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
-                      <Icon as={ICONE_TUILE[t.cle] || Gauge} size={13} style={{ color: acc.accent, flexShrink: 0 }}/>
-                      <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: 0.5, textTransform: "uppercase", color: "rgba(255,255,255,0.65)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.libelle}</span>
-                    </span>
-                    {t.sommets ? (
+                    icone={ICONE_TUILE[t.cle] || Gauge} couleurIcone={acc.accent} libelle={t.libelle}
+                    valeur={t.sommets ? (
                       /* QCD : les trois sommets, comme le bloc Pilotage QCD. */
                       <span aria-label={t.valeur} style={{ display: "flex", flexDirection: "column", gap: 3, minWidth: 0 }}>
                         {t.sommets.map((x) => {
@@ -3615,24 +3607,20 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
                           return (
                             <span key={x.id} style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
                               <StatusDot color={c} size={8}/>
-                              <span style={{ fontSize: 12, fontWeight: 800, color: "rgba(255,255,255,0.85)", width: 12, flexShrink: 0 }}>{x.lettre}</span>
-                              <span style={{ fontSize: 12.5, fontWeight: 800, color: c, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                              <span style={{ fontSize: 12.5, fontWeight: 800, color: HERO.libelle, width: 12, flexShrink: 0 }}>{x.lettre}</span>
+                              <span style={{ fontSize: 12.5, fontWeight: 800, color: couleurLisibleBandeau(c), overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                                 {x.libelle}{x.force ? " (forcé)" : ""}
                               </span>
                             </span>
                           );
                         })}
                       </span>
-                    ) : (
-                      <span style={{ fontSize: isMobileFiche ? 16 : 18, fontWeight: 800, color: COULEUR_TON[t.tonValeur] || "#fff", letterSpacing: -0.3, lineHeight: 1.15, minWidth: 0, overflowWrap: "anywhere" }}>{t.valeur}</span>
-                    )}
-                    {t.barre != null && (
-                      <span style={{ display: "block", height: 5, borderRadius: 999, background: "rgba(255,255,255,0.14)", overflow: "hidden" }}>
-                        <span style={{ display: "block", width: `${Math.min(100, Math.max(0, t.barre))}%`, height: "100%", background: acc.accent, borderRadius: 999 }}/>
-                      </span>
-                    )}
-                    {t.sous && <span style={{ fontSize: 11.5, color: COULEUR_TON[t.tonSous] || "rgba(255,255,255,0.6)", lineHeight: 1.3, fontWeight: t.tonSous ? 700 : 500 }}>{t.sous}</span>}
-                  </button>
+                    ) : t.valeur}
+                    couleurValeur={t.sommets ? undefined : (COULEUR_TON[t.tonValeur] || "#fff")}
+                    valeurStyle={t.sommets ? { fontSize: 12.5, letterSpacing: 0 } : { fontSize: isMobileFiche ? 16 : 18, letterSpacing: -0.3, minWidth: 0, overflowWrap: "anywhere" }}
+                    barre={t.barre} couleurBarre={acc.accent}
+                    sous={t.sous || null} couleurSousTexte={COULEUR_TON[t.tonSous]}
+                    style={{ gap: 4, ...(ongletFiche === t.onglet ? { borderColor: "rgba(255,255,255,0.32)" } : {}) }}/>
                 ))}
               </div>
             </MobileHero>
