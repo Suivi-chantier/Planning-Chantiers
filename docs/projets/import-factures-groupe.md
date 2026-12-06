@@ -82,8 +82,8 @@ après vérification.
 | 1 | Table « factures à attribuer » (migration additive + `profero_collaborateurs_seulement`) ; dépôt multiple dans Rapprochement factures, archivage + lecture fichier par fichier (3 à la fois), barre d'avancement, liste « À attribuer » ; doublons signalés | en ligne | contrôles verts + migration additive vérifiée | 70 PDF déposés en une fois apparaissent dans la liste ; coûts chantiers et encours identiques | #425 |
 | 2 | Attribution une par une : Chantier (écran de vérification prérempli, enregistrement « à rapprocher » par le circuit existant) / Frais généraux (catégorie, circuit existant) / Supprimer | en ligne | contrôles verts | une facture attribuée quitte la liste et apparaît dans le bon onglet, avec les mêmes valeurs qu'une saisie unitaire | #429 |
 | 3 | Attribution rapide : proposition d'après le fournisseur, sélection multiple et attribution groupée | en ligne | contrôles verts | plusieurs factures FLEET PRO attribuées « Frais généraux · Carburant » en un clic | #438 |
-| 4 | Protection des avoirs dans la saisie unitaire (« Nouvelle facture » chantier et frais généraux) : même détection que l'import groupé, montant présenté en crédit, enregistrement comme facture bloqué avec renvoi vers « Créer un avoir fournisseur » | en attente de François | contrôles verts | un avoir déposé seul ne peut plus être enregistré comme facture positive | #442 |
-| 5 | Fenêtre « Paiement trouvé » (même composant et mêmes règles que Scanner un document) après l'attribution d'une facture depuis « À attribuer » | à faire | contrôles verts | après attribution, le débit bancaire correspondant est proposé ; rien n'est lié sans clic | — |
+| 4 | Protection des avoirs dans la saisie unitaire (« Nouvelle facture » chantier et frais généraux) : même détection que l'import groupé, montant présenté en crédit, enregistrement comme facture bloqué avec renvoi vers « Créer un avoir fournisseur » | en ligne | contrôles verts | un avoir déposé seul ne peut plus être enregistré comme facture positive | #442 |
+| 5 | Fenêtre « Paiement trouvé » (même composant et mêmes règles que Scanner un document) après l'attribution d'une facture depuis « À attribuer » | en cours | contrôles verts | après attribution, le débit bancaire correspondant est proposé ; rien n'est lié sans clic | — |
 
 ## Journal des décisions
 
@@ -316,8 +316,9 @@ factures : attribution rapide des factures importées » (06/12).
 
 ### Tâche 4 — Protection des avoirs en saisie unitaire (06/12/2026) — demande de fusion #442
 
-Statut : en attente de François (accord de mise en ligne ; aucune
-migration ; 44 contrôles verts, une correction d'un contrôle).
+Statut : en ligne (06/12/2026) — accord de François, 44 contrôles verts,
+fusion (commit 8ea7658), déploiement Vercel « Production » terminé avec
+succès. Tâche 5 démarrée.
 
 - Écrans couverts : Rapprochement factures (Nouvelle facture chantier et
   frais généraux), Scanner un document (factures chantier et frais
