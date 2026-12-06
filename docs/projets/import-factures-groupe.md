@@ -194,6 +194,7 @@ après vérification.
   d'enregistrement ; « Archiver sans rapprocher » : écran seulement). Pour
   une facture de chantier en devise, TVA et TTC laissés vides au lieu d'être
   enregistrés comme des euros (ils ne se modifient pas à l'écran).
+- 06/12/2026 — François : « oui, mets en ligne » (tâche 6).
 
 ## Comptes rendus
 
