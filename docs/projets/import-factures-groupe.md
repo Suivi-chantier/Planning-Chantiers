@@ -156,6 +156,9 @@ après vérification.
   laissait cocher 16 lignes LEROY MERLIN / SIDER (fournisseurs sans
   historique, très probablement des achats de chantier). Pas d'attribution
   groupée en chantier (vérification BL humaine).
+- 06/12/2026 — François : « oui, mets en ligne » (tâche 3). Questions sur
+  les 23 factures absentes et la protection des avoirs en saisie unitaire
+  toujours sans réponse.
 
 ## Comptes rendus
 
