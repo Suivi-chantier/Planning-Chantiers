@@ -174,6 +174,7 @@ après vérification.
   « Ce n'est pas un avoir » seulement si la remarque de la lecture est le
   seul signe ; « Archiver sans rapprocher » bloqué pour un avoir ; bouton
   ouvrant le formulaire d'avoir prérempli (Rapprochement factures).
+- 06/12/2026 — François : « oui, mets en ligne » (tâche 4).
 
 ## Comptes rendus
 
