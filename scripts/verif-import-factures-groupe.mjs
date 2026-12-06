@@ -23,6 +23,11 @@
 //     généraux » (première facture d'un fournisseur : une par une), par
 //     l'enregistrement existant, une erreur n'arrête pas les autres, bilan
 //     ligne par ligne ; aucune ligne sans n°, date ou montant (jamais 0).
+//   - tâche 4 : même détection d'avoir (detectionAvoir.mjs) dans la saisie
+//     unitaire « Nouvelle facture » (chantier, frais généraux) et « Scanner un
+//     document » : encadré rouge, montant en crédit, enregistrement bloqué
+//     (écran ET couche données) ; « Ce n'est pas un avoir » seulement si le
+//     seul signe est une remarque de la lecture, jamais un montant négatif.
 // Aucun réseau, aucune base : exemples issus des tests, données fictives.
 //   node scripts/verif-import-factures-groupe.mjs
 import assert from "node:assert/strict";
@@ -30,6 +35,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as G from "../src/Renovation/importFacturesGroupe.mjs";
+import * as D from "../src/Renovation/detectionAvoir.mjs";
 
 const racine = fileURLToPath(new URL("..", import.meta.url));
 const lire = (rel) => readFileSync(join(racine, rel), "utf8");
@@ -568,6 +574,92 @@ test("31. attribution groupée : enregistrement existant, une par une, marquage,
   assert.match(comp, /\{prop\.texte\}/, "proposition affichée, sans rien appliquer");
   assert.ok(!/setFgValeurs|onAttribuer\(\{[^}]*prop/.test(comp), "la proposition n'est jamais appliquée sans clic");
   assert.match(sansCommentaires(lire("src/Renovation/RapprochementFactures.jsx")), /onFraisGenerauxEnregistres=\{loadFacturesFg\}/);
+});
+
+test("32. tâche 4 : une seule détection, déblocage « Ce n'est pas un avoir » limité (exemples issus des tests, données fictives)", () => {
+  // Une seule règle : l'import groupé ré-exporte celle du module partagé.
+  assert.equal(G.detecterAvoir, D.detecterAvoir);
+  assert.equal(G.texteBlocageAvoir, D.texteBlocageAvoir);
+  assert.equal(G.montantAvoirAffiche, D.montantAvoirAffiche);
+  const imp = sansCommentaires(lire("src/Renovation/importFacturesGroupe.mjs"));
+  assert.ok(!/const SIGNES_AVOIR|function detecterAvoir/.test(imp), "pas de seconde règle dans l'import groupé");
+  // Exemple issu des tests, données fictives : avoir lu en positif, signalé par une remarque.
+  const REMARQUE = ["Le document est un AVOIR (n° AV-777), pas une facture. Il annule ou crédite la facture FA-0555. Les montants sont recopiés en positif, mais ils sont à traiter comme un crédit."];
+  const ext = { montant_ht: 120.5, montant_ttc: 144.6, incertitudes: REMARQUE };
+  const a = D.detecterAvoirSaisie({ valeurs: { montant_ht: "120.50" }, extraction: ext, nomsFichiers: ["scan.pdf"] });
+  assert.equal(a.avoir, true); assert.equal(a.debloquable, true); assert.equal(a.numeroOrigine, "FA-0555");
+  // Un montant négatif (lu ou saisi) ou un nom de fichier négatif : jamais débloquable.
+  assert.equal(D.detecterAvoirSaisie({ valeurs: { montant_ht: "-120.50" }, extraction: ext }).debloquable, false);
+  assert.equal(D.detecterAvoirSaisie({ valeurs: { montant_ht: "120.50" }, extraction: { ...ext, montant_ttc: -144.6 } }).debloquable, false);
+  assert.equal(D.detecterAvoirSaisie({ valeurs: {}, extraction: ext, nomsFichiers: ["GROSSISTE - AV-777 - -144.60€.pdf"] }).debloquable, false);
+  assert.equal(D.detecterAvoirSaisie({ valeurs: { montant_ht: -10 } }).avoir, true, "montant saisi négatif à la main : avoir");
+  // Facture ordinaire : rien.
+  const f = D.detecterAvoirSaisie({ valeurs: { montant_ht: "98.10" }, extraction: { montant_ht: 98.1, incertitudes: ["Le numéro de facture est repris tel quel."] }, nomsFichiers: ["facture.pdf"] });
+  assert.deepEqual(f, { avoir: false, motif: null, numeroOrigine: null, debloquable: false });
+  // Garde d'enregistrement : refus, sauf « Ce n'est pas un avoir » sur remarque seule.
+  const refus = D.refusEnregistrementAvoir({ valeurs: { montant_ht: "120.50" }, extraction: ext });
+  assert.match(refus, /^Avoir : à saisir comme avoir de la facture d'origine n° FA-0555 depuis l'onglet « Factures de chantier », bouton « Créer un avoir fournisseur » \(montant HT en négatif\) ; il ne peut pas être enregistré comme facture\.$/);
+  assert.equal(D.refusEnregistrementAvoir({ valeurs: { montant_ht: "120.50" }, extraction: ext, pasUnAvoir: true }), null);
+  assert.ok(D.refusEnregistrementAvoir({ valeurs: { montant_ht: "-120.50" }, extraction: ext, pasUnAvoir: true }), "montant négatif : « pas un avoir » ignoré");
+  assert.ok(D.refusEnregistrementAvoir({ valeurs: {}, extraction: ext, nomsFichiers: ["x - -144.60€.pdf"], pasUnAvoir: true }));
+  assert.equal(D.refusEnregistrementAvoir({ valeurs: { montant_ht: 98.1 }, extraction: {} }), null);
+  // Textes de l'encadré.
+  assert.equal(D.TITRE_ENCADRE_AVOIR, "Ce document est un avoir (un crédit du fournisseur), pas une facture.");
+  assert.match(D.texteMotifAvoir({ motif: "montant lu négatif" }), /négatif/);
+  assert.match(D.texteMotifAvoir(a), /recopiés en positif/);
+  assert.ok(!/Supprimer/.test(D.texteBlocageAvoir({}, { contexte: "saisie" })), "saisie unitaire : pas de renvoi vers la liste");
+});
+
+test("33. tâche 4 : avoir bloqué dans « Nouvelle facture » (chantier, frais généraux), « Scanner un document » et la couche données", () => {
+  // Couche données : refus avant toute écriture, pour les deux enregistrements.
+  for (const [fic, fn] of [["src/Renovation/factureScanneeDonnees.js", "enregistrerFactureARapprocher"], ["src/Renovation/facturesFraisGenerauxDonnees.js", "enregistrerFactureFraisGeneraux"]]) {
+    const d = sansCommentaires(lire(fic));
+    const i = d.indexOf(`export async function ${fn}`);
+    const corps = d.slice(i, i + 700);
+    assert.match(corps, /const refusAvoir = refusEnregistrementAvoir\(/, fn);
+    assert.match(corps, /if \(refusAvoir\) return \{ erreur: refusAvoir, avoir: true \};\s*let ligne;/, `${fn} : refus avant l'insertion`);
+    assert.match(d, /import \{ refusEnregistrementAvoir \} from "\.\/detectionAvoir\.js";/);
+  }
+  // Composant partagé : encadré, montant en crédit, renvoi, déblocage limité.
+  const enc = sansCommentaires(lire("src/Renovation/EncadreAvoir.jsx"));
+  assert.match(enc, /if \(!av\?\.avoir\) return null;/);
+  assert.match(enc, /\{TITRE_ENCADRE_AVOIR\}/);
+  assert.match(enc, /\{montantAvoirAffiche\(montantHt\)\}/);
+  assert.match(enc, /\{texteBlocageAvoir\(av, \{ contexte: "saisie" \}\)\}/);
+  assert.match(enc, /\{av\.debloquable && onPasUnAvoir && \(/, "« Ce n'est pas un avoir » seulement sur remarque seule");
+  assert.ok(!/quand m[êe]me/i.test(enc), "aucun « enregistrer quand même »");
+  // Frais généraux (écran partagé) : boutons désactivés.
+  const fg = sansCommentaires(lire("src/Renovation/OngletFacturesFraisGeneraux.jsx"));
+  assert.match(fg, /const bloque = saving \|\| !controle\.ok \|\| !pretArchive \|\| avoirBloque;/);
+  assert.match(fg, /<>\s*\{encadreAvoir\}/, "encadré en tête");
+  // Rapprochement factures : détection partagée, encadré en tête, trois boutons bloqués.
+  const page = sansCommentaires(lire("src/Renovation/RapprochementFactures.jsx"));
+  // Écran de revue : texte brut (sansCommentaires prend « image/* » pour un début de commentaire).
+  const pageBrut = lire("src/Renovation/RapprochementFactures.jsx");
+  assert.match(page, /const avoirSaisie = detecterAvoirSaisie\(\{/);
+  assert.match(page, /const pasUnAvoir = !!extraction && pasUnAvoirPour === extraction && avoirSaisie\.debloquable;/, "déblocage lié à cette lecture");
+  assert.match(pageBrut, /<Header titre="Rapprocher la facture" onBack=\{retourAccueil\} \/>\s*\{encadreAvoir\}/);
+  assert.match(pageBrut, /<RevueFactureFraisGeneraux T=\{T\} acc=\{acc\} encadreAvoir=\{encadreAvoir\} avoirBloque=\{avoirBloque\}/);
+  for (const fn of ["const confirmer = async", "const enregistrerFg = async", "const archiverSansRapprocher = async"]) {
+    const i = page.indexOf(fn);
+    assert.match(page.slice(i, i + 200), /if \(refuserSiAvoir\(\)\) return;/, fn);
+  }
+  assert.match(pageBrut, /onClick=\{confirmer\} disabled=\{saving \|\| !fournSel \|\| fichiers\.length !== photos\.length \|\| avoirBloque\}/);
+  assert.match(pageBrut, /onClick=\{archiverSansRapprocher\} disabled=\{saving \|\| !fournSel \|\| avoirBloque\}/);
+  assert.match(page, /nomsFichiers: nomsFichiersSaisis, pasUnAvoir,/);
+  assert.match(page, /montant: ht != null \? String\(-Math\.abs\(ht\)\) : ""/, "avoir pré-rempli en négatif");
+  assert.equal((page.match(/rpc\("creer_avoir_fournisseur"/g) || []).length, 1, "un seul enregistrement d'avoir");
+  // Scanner un document : même circuit, même garde.
+  const scan = sansCommentaires(lire("src/Renovation/CaptureCommandeMobile.jsx"));
+  assert.match(scan, /const avoirFacture = \(fx\) => \{\s*const av = detecterAvoirSaisie\(/);
+  assert.match(scan, /const pasUnAvoir = !!fx\?\.pasUnAvoir && av\.debloquable;/);
+  for (const fn of ["const enregistrerFactureFg = async", "const enregistrerFacture = async"]) {
+    const i = scan.indexOf(fn);
+    assert.match(scan.slice(i, i + 400), /if \(refuserFactureSiAvoir\(\)\) return;/, fn);
+  }
+  assert.match(scan, /<Header titre="Vérifier la facture" onBack=\{\(\) => setStep\("setup"\)\} \/>\s*\{encadreAvoirFx\}/);
+  assert.match(scan, /encadreAvoir=\{encadreAvoirFx\} avoirBloque=\{avFx\.bloque\}/);
+  assert.match(scan, /!fx\.enregistrement && !avFx\.bloque;/);
 });
 
 let echecs = 0;

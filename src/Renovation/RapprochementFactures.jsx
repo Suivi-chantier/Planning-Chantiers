@@ -18,6 +18,8 @@ import { ListeFacturesFraisGeneraux, RevueFactureFraisGeneraux } from "./OngletF
 import OngletTicketsCaisse from "./OngletTicketsCaisse.jsx";
 import { useFacturesAAttribuer, ListeAAttribuer } from "./ImportFacturesGroupe.jsx";
 import { lectureStockee, texteLigneIllisible, propositionImportGroupe, texteProposition, detecterAvoir, texteBlocageAvoir } from "./importFacturesGroupe.js";
+import { detecterAvoirSaisie } from "./detectionAvoir.js";
+import EncadreAvoir from "./EncadreAvoir.jsx";
 import { usePaiementsBanque, MentionPaiement } from "./PaiementsBanque.jsx";
 import { categorieProposee, valeursFactureFgDepuisLecture, NATURE_CHANTIER, NATURE_FRAIS_GENERAUX } from "./facturesFraisGeneraux.js";
 import { lireFacturesFraisGeneraux, enregistrerFactureFraisGeneraux } from "./facturesFraisGenerauxDonnees";
@@ -588,6 +590,9 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
   // mêmes contrôles, même enregistrement qu'une facture déposée seule ; seule
   // différence, la ligne est marquée attribuée après l'enregistrement réussi.
   const [attribution, setAttribution] = useState(null);
+  // « Ce n'est pas un avoir » (faux positif) : lecture pour laquelle l'avoir a
+  // été écarté. Liée à CETTE lecture : une nouvelle lecture remet la protection.
+  const [pasUnAvoirPour, setPasUnAvoirPour] = useState(null);
   // Plusieurs PDF déposés dans l'écran d'UNE facture (admin) : l'import groupé
   // est proposé avant toute analyse. `nbPdfUneFacture` = nombre de PDF pour
   // lequel l'utilisateur a répondu « c'est une seule facture » (0 = pas de réponse).
@@ -1040,8 +1045,51 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
   const montantFacture = toNum(fact.montant_ht);
   const ecartTotal = montantFacture != null ? montantFacture - totalBl - frais.reduce((n, x) => n + (toNum(x.montant_ht) || 0), 0) : null;
 
+  // Avoir lu comme une facture (tâche 4 import-factures-groupe) : même
+  // détection que l'import groupé (detectionAvoir.mjs), sur les montants
+  // affichés, la lecture et les noms des fichiers. Enregistrement comme
+  // facture bloqué ; « Ce n'est pas un avoir » ne débloque que si le seul
+  // signe est une remarque de la lecture (jamais un montant négatif).
+  const nomsFichiersSaisis = photos.map(p => p.file?.name || "");
+  const avoirSaisie = detecterAvoirSaisie({
+    valeurs: nature === NATURE_FRAIS_GENERAUX ? fgValeurs : { ...fact, montant_ttc: extraction?.montant_ttc },
+    extraction, nomsFichiers: nomsFichiersSaisis,
+  });
+  const pasUnAvoir = !!extraction && pasUnAvoirPour === extraction && avoirSaisie.debloquable;
+  const avoirBloque = avoirSaisie.avoir && !pasUnAvoir;
+  const refuserSiAvoir = () => {
+    if (!avoirBloque) return false;
+    setSaveErr(texteBlocageAvoir(avoirSaisie, { contexte: "saisie" }));
+    return true;
+  };
+  // « Ouvrir « Créer un avoir fournisseur » » : retour à l'onglet Factures de
+  // chantier, formulaire existant pré-rempli (fournisseur, n°, date, montant
+  // HT en NÉGATIF, facture d'origine si elle est déjà enregistrée) — à vérifier
+  // avant « Enregistrer l'avoir ». Même enregistrement (creer_avoir_fournisseur).
+  const ouvrirCreationAvoir = () => {
+    const fg = nature === NATURE_FRAIS_GENERAUX;
+    const v = fg ? fgValeurs : fact;
+    const fr = resolveFourn();
+    const ht = toNum(v.montant_ht);
+    const origine = fr.id && avoirSaisie.numeroOrigine
+      ? historique.find(it => it.kind === "facture" && it.raw?.fournisseur_id === fr.id && it.raw?.type_document !== "avoir"
+          && String(it.raw?.numero || "").trim() === avoirSaisie.numeroOrigine)?.raw?.id || ""
+      : "";
+    setAvoirForm({ fournisseur_id: fr.id || "", numero: String(v.numero || "").trim(), date: v.date_facture || "",
+      montant: ht != null ? String(-Math.abs(ht)) : "", origine });
+    setAvoirFormError(""); setAvoirFormVisible(true);
+    setAttribution(null); setOngletAccueil(NATURE_CHANTIER); setFiltreRapide(FILTRES_RAPPROCHEMENT.TOUS); setRecherche("");
+    setStep("home");
+  };
+  const encadreAvoir = (
+    <EncadreAvoir T={T} av={pasUnAvoir ? null : avoirSaisie}
+      montantHt={nature === NATURE_FRAIS_GENERAUX ? fgValeurs.montant_ht : fact.montant_ht}
+      onOuvrirAvoir={ouvrirCreationAvoir} onPasUnAvoir={() => setPasUnAvoirPour(extraction)} />
+  );
+
   const confirmer = async () => {
     if (saving || fichiers.length !== photos.length) return;
+    if (refuserSiAvoir()) return;
     setSaving(true); setSaveErr("");
 
     const fr = resolveFourn();
@@ -1051,6 +1099,7 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
     // refus du doublon (même fournisseur + même n°), ligne « à rapprocher ».
     const r = await enregistrerFactureARapprocher({
       fournisseur: fr, valeurs: fact, fichiers, extraction, factureUnitaire: !!factureUnitaire,
+      nomsFichiers: nomsFichiersSaisis, pasUnAvoir,
       fraisHt: frais.reduce((n, x) => n + (toNum(x.montant_ht) || 0), 0),
       saisiPar: profil?.nom || profil?.email || null,
     });
@@ -1113,11 +1162,12 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
   // coût chantier). `valider` : enregistrée directement « validée ».
   const enregistrerFg = async ({ valider }) => {
     if (saving || fichiers.length !== photos.length) return;
+    if (refuserSiAvoir()) return;
     const fr = resolveFourn();
     setSaving(true); setSaveErr("");
     const r = await enregistrerFactureFraisGeneraux({
       ...fgValeurs, fournisseur_id: fr.id, fournisseur_nom: fr.nom, fichiers, extraction,
-    }, { saisiPar: profil?.nom || profil?.email || null, valider });
+    }, { saisiPar: profil?.nom || profil?.email || null, valider, nomsFichiers: nomsFichiersSaisis, pasUnAvoir });
     setSaving(false);
     if (r.erreur) { setSaveErr(r.erreur); return; }
     await marquerSiAttribution(r.id, NATURE_FRAIS_GENERAUX);
@@ -1130,6 +1180,7 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
   // sans BL saisi). Ne crée aucune liaison et ne modifie aucune commande.
   const archiverSansRapprocher = async () => {
     if (saving || fichiers.length !== photos.length) return;
+    if (refuserSiAvoir()) return;
     if (!confirm("Archiver cette facture sans rapprocher les BL ?\n\nAucune commande ne sera modifiée. À utiliser pour les factures d'une période antérieure à la saisie des BL, ou les fournisseurs sans BL.")) return;
     const fr = resolveFourn();
     if (!fr.id) { setSaveErr("Fournisseur non reconnu : choisis-le dans la liste, ou crée-le avec le bouton prévu."); return; }
@@ -1774,7 +1825,7 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
       <div style={page}>
         <Header titre="Facture de frais généraux" onBack={retourAccueil} />
         {bandeauAttribution}
-        <RevueFactureFraisGeneraux T={T} acc={acc}
+        <RevueFactureFraisGeneraux T={T} acc={acc} encadreAvoir={encadreAvoir} avoirBloque={avoirBloque}
           valeurs={fgValeurs}
           onChange={(v) => { if (v.categorie_fg !== fgValeurs.categorie_fg) setFgCategorieChoisie(true); setFgValeurs(v); }}
           proposition={categorieProposee({ fournisseurId: fournId, factures: facturesFg })}
@@ -1794,6 +1845,7 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
   return (
     <div style={page}>
       <Header titre="Rapprocher la facture" onBack={retourAccueil} />
+      {encadreAvoir}
       {bandeauAttribution}
 
       {iaErr && (
@@ -2071,15 +2123,15 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
           : <span style={{ color: SEMANTIC.success.color, fontWeight: 600 }}>Tous les BL sont identifiés — validation comptable encore nécessaire.</span>}
       </div>
 
-      <button onClick={confirmer} disabled={saving || !fournSel || fichiers.length !== photos.length} style={btnPrimary(saving || !fournSel || fichiers.length !== photos.length)}>
+      <button onClick={confirmer} disabled={saving || !fournSel || fichiers.length !== photos.length || avoirBloque} style={btnPrimary(saving || !fournSel || fichiers.length !== photos.length || avoirBloque)}>
         {saving ? <Icon as={Loader2} size={20} className="spin" /> : <Icon as={Check} size={20} strokeWidth={2.5} />}
         {saving ? "Enregistrement…" : aucunManquant ? "Enregistrer le rapprochement" : "Enregistrer avec anomalies à traiter"}
       </button>
 
-      <button onClick={archiverSansRapprocher} disabled={saving || !fournSel} style={{
+      <button onClick={archiverSansRapprocher} disabled={saving || !fournSel || avoirBloque} style={{
         width: "100%", marginTop: SPACING.sm, padding: "12px", borderRadius: RADIUS.md,
-        border: `1px solid ${T.border}`, background: "transparent", color: T.textSub, opacity: fournSel ? 1 : 0.5,
-        fontFamily: "inherit", fontWeight: 600, fontSize: 14, cursor: saving || !fournSel ? "not-allowed" : "pointer",
+        border: `1px solid ${T.border}`, background: "transparent", color: T.textSub, opacity: fournSel && !avoirBloque ? 1 : 0.5,
+        fontFamily: "inherit", fontWeight: 600, fontSize: 14, cursor: saving || !fournSel || avoirBloque ? "not-allowed" : "pointer",
         display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
       }}>
         Archiver sans rapprocher

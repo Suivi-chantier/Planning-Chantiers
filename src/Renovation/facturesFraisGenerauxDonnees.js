@@ -9,6 +9,7 @@
 // coût chantier — garanti aussi par les déclencheurs SQL).
 import { supabase } from "../supabase";
 import { ligneFactureFg, STATUT_FG, NATURE_FRAIS_GENERAUX, estCategorieFg } from "./facturesFraisGeneraux.js";
+import { refusEnregistrementAvoir } from "./detectionAvoir.js";
 
 const COLONNES = "id, nature, type_document, categorie_fg, fournisseur_id, fournisseur_nom, numero, date_facture, date_echeance, montant_ht, montant_tva, montant_ttc, statut, fichiers, notes, saisi_par, created_at";
 
@@ -25,7 +26,10 @@ export function lireFacturesFraisGeneraux() {
  * « validée » si `valider`). Refuse un doublon (même fournisseur, même n°,
  * quelle que soit la nature). Rend { id } ou { erreur }.
  */
-export async function enregistrerFactureFraisGeneraux(facture, { saisiPar = null, valider = false } = {}) {
+export async function enregistrerFactureFraisGeneraux(facture, { saisiPar = null, valider = false, pasUnAvoir = false, nomsFichiers = [] } = {}) {
+  // Un avoir n'est JAMAIS enregistré comme facture : même règle que l'import groupé (detectionAvoir.mjs).
+  const refusAvoir = refusEnregistrementAvoir({ valeurs: facture, extraction: facture?.extraction, nomsFichiers, pasUnAvoir });
+  if (refusAvoir) return { erreur: refusAvoir, avoir: true };
   let ligne;
   try { ligne = ligneFactureFg(facture, { saisiPar, valider }); } catch (e) { return { erreur: e.message }; }
   const { data: doublon, error: eD } = await supabase.from("factures").select("id")
