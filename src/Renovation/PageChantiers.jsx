@@ -1,3 +1,14 @@
+// Présentation (demande de François du 05/12/2026, tâche 11 du projet
+// refonte-page-operation-fiche-chantier) : même langage que Banque,
+// Validation fin de journée et la page Opération (tâche 10) — bandeau
+// MobileHero en haut de la fiche (retour, fil d'Ariane, nom, statut, Marquer
+// perdu / Annuler « perdu », phasage, Préparation PDF) avec six cases
+// cliquables (Vendu HT, Avancement, Production générée, Marge prévue →
+// probable, Facturé, QCD du chantier) ; onglets en pastilles
+// (MenuOngletsHorizontal) ; contenu en cartes, le secondaire repliable
+// (MobileSection) ; sur téléphone, le tableau des matériaux passe en cartes.
+// Cases du bandeau : bandeauFicheChantier.mjs (valeurs DÉJÀ calculées par la
+// fiche, aucune nouvelle formule).
 import { libelleOuvrage } from "./libellesPhasageV1";
 import CarteLocalisation from "./CarteLocalisation.jsx";
 import React, { useState, useEffect, useRef, useMemo, Suspense } from "react";
@@ -69,7 +80,9 @@ import { MarquerPerduModal, AnnulerPerteModal, ResumePerte } from "./ComposantsC
 import {
   ECHEANCIER_DEFAUT, normaliserEcheancier, etapesFacturationTravaux, facturationParLigne,
 } from "./facturationClient";
-import FacturationChantier from "./FacturationChantier";
+// Tâche 11 : la lecture de la facturation (factures ProGBat, croisement,
+// bandeau) est faite une fois par la fiche, pour le bandeau et l'onglet.
+import FacturationChantier, { useLectureFacturationChantier, eurFacturationChantier } from "./FacturationChantier";
 // Facture à émettre (notification F1) : détection, statut du chantier, phasage
 // retenu et avancement, partagés avec le job serveur (module pur).
 import {
@@ -108,7 +121,9 @@ import { chargerAchatsTermines, achatsTerminesParChantier } from "./achatsLotsTe
 // que le chunk "charts" ne pèse pas sur l'ouverture de la page Chantiers.
 const DiagrammeFinancierChart = React.lazy(() => import("./DiagrammeFinancierChart"));
 import { Icon } from "../ui";
-import { CARD_SHADOW, SummaryBar } from "../mobileUI";
+import { CARD_SHADOW, SummaryBar, MobileHero, MobileSection, MobileEmptyState, StatusDot } from "../mobileUI";
+// Tâche 11 : cases du bandeau de la fiche (module pur, valeurs déjà calculées).
+import { tuilesBandeauFicheChantier, TONS_BANDEAU_FICHE } from "./bandeauFicheChantier.js";
 import MenuOngletsHorizontal from "./MenuOngletsHorizontal.jsx";
 import ChecklistTodosChantiers from "./ChecklistTodosChantiers.jsx";
 import { ONGLETS_FICHE_CHANTIER, ongletFicheValide, ONGLET_FICHE_DEFAUT } from "./ongletsFicheChantier.js";
@@ -125,7 +140,7 @@ import {
   Wallet, Banknote, Receipt, TrendingDown, TrendingUp,
   Clock, Search, Package, Calendar, Info, StickyNote, Bold, Italic, Underline,
   Palette, List, ListOrdered, ShieldCheck, Upload, Paperclip, Send, FileDown,
-  LayoutDashboard, ChartBar, Gauge, ChevronDown, AlertTriangle,
+  LayoutDashboard, ChartBar, Gauge, ChevronDown, AlertTriangle, Activity,
 } from "lucide-react";
 
 // Icônes du menu horizontal de la fiche chantier (mêmes que la page Opération).
@@ -1113,7 +1128,39 @@ function FriseCycleVie({ cv, cvCtx, chronoGroupes, statsGroupes, etapesFacturati
 // re-basé explicitement — l'ancienne référence part dans l'historique (table
 // INSERT-only, voir sql/202608_reference_financiere.sql). Le diagramme
 // lui-même arrive au Prompt 4 : ce bloc porte l'action et l'état.
-function BlocReferenceFinanciere({ T, chantierId, chantierNom, phasage, finance, auteur, cibleReference = null }) {
+// Production générée de la fiche (tâche 6) : relevés journaliers du chantier,
+// colonne production_cumulee déjà écrite par le serveur — lecture impossible =
+// courbe absente et message, jamais 0. Tâche 11 : lecture remontée dans la
+// fiche (elle vivait dans BlocReferenceFinanciere, monté seulement sur
+// l'onglet Financier) pour que la case « Production générée » du bandeau et la
+// courbe du diagramme lisent la MÊME série. Même requête qu'avant.
+function useRelevesProductionChantier(chantierId) {
+  const [lu, setLu] = useState({ cle: null, lignes: null, erreur: null });
+  useEffect(() => {
+    let actif = true;
+    if (!chantierId) { setLu({ cle: null, lignes: null, erreur: null }); return undefined; }
+    (async () => {
+      const rel = await lireToutParTranches((a, b) => supabase.from("chantier_releves_journaliers")
+        .select("chantier_id, date_releve, production_cumulee, avancement, warnings")
+        .eq("chantier_id", chantierId).order("date_releve").order("id").range(a, b));
+      if (!actif) return;
+      setLu({
+        cle: chantierId,
+        lignes: rel.error ? null : (rel.data || []),
+        erreur: rel.error ? (rel.error.message || String(rel.error)) : null,
+      });
+    })();
+    return () => { actif = false; };
+  }, [chantierId]);
+  const pret = !!chantierId && lu.cle === chantierId;
+  // Production générée : dernier relevé journalier de chaque mois (aucun calcul).
+  const production = useMemo(
+    () => (pret && lu.lignes) ? serieProductionGeneree(lu.lignes) : null,
+    [pret, lu]);
+  return { pret, erreur: pret ? lu.erreur : null, production };
+}
+
+function BlocReferenceFinanciere({ T, chantierId, chantierNom, phasage, finance, auteur, cibleReference = null, production: productionFiche = null, erreurReleves = null }) {
   const [refs, setRefs] = useState({ courante: null, historique: [], erreur: null });
   const [modale, setModale] = useState(null); // "prendre" | "rebaser" | "historique"
   const [prep, setPrep] = useState(null);     // { prevues, recap } calculés à l'ouverture de la modale
@@ -1137,24 +1184,20 @@ function BlocReferenceFinanciere({ T, chantierId, chantierNom, phasage, finance,
   // commande AVEC leur date métier (jointure commandes.date_doc — la seule
   // date fiable, cf. audit) + États financiers. Chargées par chantier,
   // indépendantes des données de la page (qui n'ont pas la jointure date).
-  // + relevés journaliers (production_cumulee, déjà écrite par le serveur)
-  // pour la courbe « Production générée » : lecture impossible = courbe
-  // absente et message, jamais 0.
-  const [donnees, setDonnees] = useState({ charge: false, pointages: [], commandeLignes: [], etatsFinanciers: null, releves: null, erreurReleves: null, erreur: null });
+  // Les relevés journaliers de la courbe « Production générée » sont lus par
+  // la fiche (useRelevesProductionChantier) et reçus en paramètre (tâche 11).
+  const [donnees, setDonnees] = useState({ charge: false, pointages: [], commandeLignes: [], etatsFinanciers: null, erreur: null });
   useEffect(() => {
     let actif = true;
-    setDonnees({ charge: false, pointages: [], commandeLignes: [], etatsFinanciers: null, releves: null, erreurReleves: null, erreur: null });
+    setDonnees({ charge: false, pointages: [], commandeLignes: [], etatsFinanciers: null, erreur: null });
     if (!chantierId) return;
     (async () => {
-      const [pts, cl, cfg, rel] = await Promise.all([
+      const [pts, cl, cfg] = await Promise.all([
         supabase.from("pointages").select("*").eq("chantier_id", chantierId),
         supabase.from("commande_lignes")
           .select("id, libelle, reference, quantite, prix_unitaire, prix_total, materiau_id, ouvrage_id, chantier_id, created_at, commande:commandes(date_doc, created_at, doc_type)")
           .eq("chantier_id", chantierId),
         supabase.from("planning_config").select("value").eq("key", "etats_financiers").maybeSingle(),
-        lireToutParTranches((a, b) => supabase.from("chantier_releves_journaliers")
-          .select("chantier_id, date_releve, production_cumulee, avancement, warnings")
-          .eq("chantier_id", chantierId).order("date_releve").order("id").range(a, b)),
       ]);
       if (!actif) return;
       setDonnees({
@@ -1162,8 +1205,6 @@ function BlocReferenceFinanciere({ T, chantierId, chantierNom, phasage, finance,
         pointages: pts.error ? [] : (pts.data || []),
         commandeLignes: cl.error ? [] : (cl.data || []),
         etatsFinanciers: cfg.error ? null : (cfg.data?.value || null),
-        releves: rel.error ? null : (rel.data || []),
-        erreurReleves: rel.error ? (rel.error.message || String(rel.error)) : null,
         erreur: pts.error?.message || cl.error?.message || cfg.error?.message || null,
       });
     })();
@@ -1177,10 +1218,9 @@ function BlocReferenceFinanciere({ T, chantierId, chantierNom, phasage, finance,
         etatsFinanciers: donnees.etatsFinanciers, chantierNom,
       })
     : null, [finance, donnees, chantierNom]);
-  // Production générée : dernier relevé journalier de chaque mois (aucun calcul).
-  const production = useMemo(
-    () => (donnees.charge && donnees.releves) ? serieProductionGeneree(donnees.releves) : null,
-    [donnees]);
+  // Production générée : série lue par la fiche, affichée comme avant une fois
+  // les autres données du diagramme chargées.
+  const production = donnees.charge ? productionFiche : null;
   const dataGraphe = useMemo(
     () => ajouterProductionAuGraphe(
       fusionnerSeriesPourGraphe({ reelles, reference: refs.courante?.series || null }), production),
@@ -1365,7 +1405,7 @@ function BlocReferenceFinanciere({ T, chantierId, chantierNom, phasage, finance,
           <div style={{ fontSize: 11.5, color: T.textMuted, textAlign: "center", marginTop: 2 }}>
             Trait plein = réel · pointillés = référence figée{courante ? ` (« ${courante.libelle} »)` : " (aucune prise)"} · courbes cumulées, € HT, par fin de mois · clic sur la légende = masquer/afficher
           </div>
-          <NoteProductionGeneree T={T} production={production} erreur={donnees.erreurReleves}/>
+          <NoteProductionGeneree T={T} production={production} erreur={erreurReleves}/>
         </div>
       ) : donnees.charge ? (
         <div style={{ marginTop: 10, fontSize: 12.5, color: T.textMuted }}>
@@ -1882,6 +1922,9 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
   const ongletAOuvrir = useRef(null);
   const chantierPrecedent = useRef(selected);
   const [statutMenuOpen, setStatutMenuOpen] = useState(false);
+  // Tâche 11 : position du menu de statut (fixe, calculée au clic : le
+  // bandeau du haut coupe ce qui dépasse de son cadre).
+  const [statutMenuPos, setStatutMenuPos] = useState(null);
 
   // Statut effectif d'un chantier : chantier.statut (source de vérité) ; fallback
   // sur phasage.statut pour compat avec l'existant ; défaut "en_cours" si phasage
@@ -2258,8 +2301,11 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
   const [echeancierDefaut, setEcheancierDefaut] = useState(ECHEANCIER_DEFAUT);
   const [rolesSituations, setRolesSituations] = useState(["admin", "conducteur"]);
   const [rechargeFactures, setRechargeFactures] = useState(0);
+  // Tâche 11 : chantier dont les factures manuelles sont lues (case « Facturé »
+  // du bandeau : « … » tant que la lecture n'est pas revenue, jamais 0).
+  const [facturesLuesPour, setFacturesLuesPour] = useState(null);
   useEffect(() => {
-    if (!cvChantierId) { setControlesGroupesSel([]); setReservesGroupesSel([]); setFacturesClient([]); setErreurFactures(null); return; }
+    if (!cvChantierId) { setControlesGroupesSel([]); setReservesGroupesSel([]); setFacturesClient([]); setErreurFactures(null); setFacturesLuesPour(null); return; }
     let actif = true;
     (async () => {
       const [rc, rr, rf, rs] = await Promise.all([
@@ -2286,6 +2332,7 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
       setReservesGroupesSel(rr.error ? [] : (rr.data || []));
       setFacturesClient(rf.error ? [] : (rf.data || []));
       setErreurFactures(rf.error ? (rf.error.message || String(rf.error)) : null);
+      setFacturesLuesPour(cvChantierId);
       if (!rs.error && rs.data?.value) {
         if (Array.isArray(rs.data.value.lignes) && rs.data.value.lignes.length > 0) {
           setEcheancierDefaut(normaliserEcheancier(rs.data.value.lignes));
@@ -2694,6 +2741,16 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
     meta: metaSelected, echeancierDefaut, prixVendu: finances?.prixVendu || 0,
     factures: facturesClient, avancement, etatsEtapes: cvEtats,
   });
+  // Tâche 11 : facturation (factures ProGBat, croisement, bandeau) lue UNE
+  // fois par la fiche, transmise à l'onglet Facturation et au bandeau du haut.
+  // Production générée : relevés journaliers lus une fois, transmis au
+  // diagramme de l'onglet Financier et au bandeau. Hooks avant le `return`
+  // anticipé de la vue liste.
+  const lectureFact = useLectureFacturationChantier({
+    chantierId: cvChantierId, etat: etatFact, montantRef: montantRefFact, actif: !!selectedPhasage,
+  });
+  const productionFiche = useRelevesProductionChantier(selected || null);
+  const isMobileFiche = useIsMobile();
   const todayCV = new Date().toISOString().slice(0, 10);
   const acompteCV = cvD.charge ? etatAcompteChantier({ factures: cvD.factures, reglements: cvD.reglements }) : null;
   const chargeCV = selectedChantier ? chargeAffairesEffectif(selectedChantier, operationSel) : { id: null };
@@ -3105,6 +3162,11 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
     letterSpacing: 1.2, textTransform: "uppercase", marginBottom: 12,
     display: "flex", alignItems: "center", gap: 8,
   };
+  // Tâche 11 : carte du kit (fond blanc surélevé, coins 16) pour chaque section.
+  const carteFiche = {
+    background: surface, border: `1px solid ${border}`, borderRadius: 16,
+    boxShadow: CARD_SHADOW, padding: "14px 16px", minWidth: 0,
+  };
 
   // ─── VUE LISTE ────────────────────────────────────────────────────────────────
   if (!selected) {
@@ -3345,154 +3407,240 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
         }
       `}</style>
 
-      {/* Header */}
-      <div className="pchan-detail-header" style={{
-        background: surface, borderBottom: `1px solid ${border}`,
-        padding: "14px 28px", display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap",
-      }}>
-        {/* Lot 5 : « Retour » ramène à l'opération du chantier (la liste
-            Chantiers n'est plus dans le menu) ; sans accès à Opérations ou
-            sans opération, retour à la liste comme avant. */}
-        <button onClick={() => {
-          if (onOuvrirOperation && selectedChantier?.operation_id) { onOuvrirOperation(selectedChantier.operation_id); return; }
-          setSelected(null); setCompteRendus([]);
-        }} style={{
-          display: "inline-flex", alignItems: "center", gap: 6,
-          background: "transparent", border: `1px solid ${border}`,
-          borderRadius: RADIUS.md, padding: "6px 12px",
-          color: textSub, fontSize: FONT.sm.size, fontWeight: 600,
-          cursor: "pointer", fontFamily: "inherit",
-          transition: "border-color .12s, color .12s",
-        }}
-          onMouseEnter={e => { e.currentTarget.style.borderColor = acc.accent; e.currentTarget.style.color = acc.accent; }}
-          onMouseLeave={e => { e.currentTarget.style.borderColor = border; e.currentTarget.style.color = textSub; }}>
-          <Icon as={ArrowLeft} size={14}/>
-          {onOuvrirOperation && selectedChantier?.operation_id ? "Retour à l'opération" : "Retour"}
-        </button>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          {/* Lot 5 : fil d'Ariane Opérations › Opération › Chantier. */}
-          {(() => {
-            const fa = filArianeChantier(selectedChantier, cvD.operations || []);
-            const lien = (libelle, cible) => onOuvrirOperation
-              ? <button onClick={() => onOuvrirOperation(cible)} style={{ border: "none", background: "none", padding: 0, color: acc.accent, fontFamily: "inherit", fontSize: "inherit", fontWeight: 700, cursor: "pointer" }}>{libelle}</button>
-              : <span>{libelle}</span>;
-            return (
-              <nav aria-label="Fil d'Ariane" style={{ fontSize: FONT.xs.size + 1, color: textMuted, marginBottom: 2, display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
-                {lien("Opérations", null)}<span>›</span>
-                {!cvD.charge ? <span>…</span>
-                  : fa.operationConnue ? lien(fa.operationNom, fa.operationId)
-                  : <span style={{ color: "#e15a5a", fontWeight: 700 }}>{fa.operationNom}</span>}
-                <span>›</span><span style={{ color: textSub, fontWeight: 600 }}>{fa.chantierNom}</span>
-              </nav>
-            );
-          })()}
-          <h1 style={{ fontSize: FONT.xl.size, fontWeight: 800, color: text, margin: 0, letterSpacing: -0.3 }}>{selectedChantier?.nom || "Chantier"}</h1>
-          <div style={{ display: "flex", gap: 10, alignItems: "center", marginTop: 4, flexWrap: "wrap" }}>
-            {/* Sélecteur de statut — toujours présent (même sans phasage) */}
-            <div style={{ position: "relative" }}>
-              <button
-                onClick={() => setStatutMenuOpen(o => !o)}
-                title="Changer le statut"
-                style={{
-                  display: "inline-flex", alignItems: "center", gap: 4,
-                  background: "transparent", border: "none", padding: 0,
-                  cursor: setChantiers ? "pointer" : "default",
-                  fontFamily: "inherit",
-                }}>
-                <StatutBadge statut={getStatut(selectedChantier, selectedPhasage)}/>
-                {setChantiers && (
-                  <Icon as={ChevronLeft} size={11} color={textMuted} style={{ transform: "rotate(-90deg)" }}/>
-                )}
+      <div className="pchan-detail-body" style={{ padding: "20px 28px 24px", display: "flex", flexDirection: "column", gap: 20, maxWidth: 1200, margin: "0 auto" }}>
+        {/* ── Bandeau de la fiche (tâche 11) : même bandeau que la page Opération,
+            Banque et Validation fin de journée. Mêmes actions et mêmes
+            conditions que l'ancien en-tête : retour, fil d'Ariane, nom, statut
+            (menu de changement), Marquer perdu / Annuler « perdu », phasage,
+            Préparation PDF. Six cases cliquables (chacune ouvre son onglet),
+            toutes reprises de valeurs déjà calculées sur la fiche
+            (bandeauFicheChantier.mjs). ── */}
+        {(() => {
+          const ORANGE_HERO = "#fbbf24";
+          const ROUGE_HERO = "#f87171";
+          const sep = <span aria-hidden="true" style={{ color: "rgba(255,255,255,0.35)" }}>›</span>;
+          // Boutons du bandeau : translucides sur fond sombre (comme la page Opération).
+          const btnHero = {
+            display: "inline-flex", alignItems: "center", gap: 7, padding: "8px 13px", minHeight: 38,
+            borderRadius: 11, border: "1px solid rgba(255,255,255,0.18)", background: "rgba(255,255,255,0.08)",
+            color: "#fff", fontWeight: 700, fontSize: FONT.sm.size, cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap",
+          };
+          const petitBtnHero = (couleur) => ({
+            background: "transparent", border: `1px solid ${couleur}`, color: couleur, borderRadius: RADIUS.pill,
+            padding: "3px 10px", fontSize: FONT.xs.size, fontWeight: 700, cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap",
+          });
+          // Menu « changer le statut » : en position fixe, calculée au clic
+          // sous le badge (le bandeau coupe ce qui dépasse de son cadre).
+          const basculerStatut = (e) => {
+            const r = e.currentTarget.getBoundingClientRect();
+            setStatutMenuPos({ top: Math.round(r.bottom + 6), left: Math.max(8, Math.round(Math.min(r.left, window.innerWidth - 180))) });
+            setStatutMenuOpen(o => !o);
+          };
+
+          // ── Dossier de préparation (PDF papier pour l'équipe) ──
+          // Visible seulement dans la fiche détaillée, donc quand un chantier
+          // est sélectionné. Sans rapport avec l'export du diagramme financier,
+          // qui reste dans le bloc Référence financière.
+          const actions = (
+            <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", justifyContent: isMobileFiche ? "flex-start" : "flex-end" }}>
+              <button onClick={exporterPreparationPDF} disabled={prepPdfBusy}
+                title="Imprimer la préparation du chantier : phases, ouvrages, tâches et matériaux — le même document que l'espace ouvrier, sans aucun chiffre financier"
+                style={{ ...btnHero, opacity: prepPdfBusy ? 0.7 : 1, cursor: prepPdfBusy ? "default" : "pointer" }}>
+                <Icon as={FileDown} size={15}/>
+                {prepPdfBusy ? "Préparation…" : "Préparation PDF"}
               </button>
-              {statutMenuOpen && setChantiers && !estChantierPerdu(selectedChantier) && (
-                <>
-                  <div onClick={() => setStatutMenuOpen(false)}
-                    style={{ position: "fixed", inset: 0, zIndex: 100 }}/>
-                  <div style={{
-                    position: "absolute", top: "calc(100% + 6px)", left: 0, zIndex: 101,
-                    background: surface, border: `1px solid ${border}`,
-                    borderRadius: RADIUS.md, boxShadow: "0 12px 32px rgba(0,0,0,0.4)",
-                    padding: 6, minWidth: 160,
-                    display: "flex", flexDirection: "column", gap: 2,
-                  }}>
-                    {/* « Perdu » ne s'obtient que par le bouton « Marquer perdu » (motif obligatoire). */}
-                    {STATUTS_CHOIX_MANUEL.map(s => {
-                      const def = STATUTS[s];
-                      const isCur = getStatut(selectedChantier, selectedPhasage) === s;
-                      return (
-                        <button key={s} onClick={() => changerStatutChantier(s)} style={{
-                          display: "flex", alignItems: "center", gap: 8,
-                          padding: "7px 10px", borderRadius: RADIUS.sm, border: "none",
-                          background: isCur ? def.bg : "transparent",
-                          color: isCur ? def.color : text,
-                          fontSize: FONT.sm.size, fontWeight: 600, textAlign: "left",
-                          cursor: "pointer", fontFamily: "inherit",
-                        }}
-                          onMouseEnter={e => { if (!isCur) e.currentTarget.style.background = "rgba(255,255,255,0.05)"; }}
-                          onMouseLeave={e => { if (!isCur) e.currentTarget.style.background = "transparent"; }}>
-                          <span style={{ width: 8, height: 8, borderRadius: "50%", background: def.color, flexShrink: 0 }}/>
-                          {def.label}
-                          {isCur && <Icon as={Check} size={12} style={{ marginLeft: "auto" }}/>}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </>
-              )}
             </div>
-            {/* Lot 2 : « Marquer perdu » (chantier À l'étude) / « Annuler perdu ». */}
-            {setChantiers && peutMarquerPerdu(selectedChantier).ok && (
-              <button onClick={() => setModalePerte("perdu")} title="Affaire non signée : motif obligatoire, arrête toutes les relances"
-                style={{ background: "transparent", border: `1px solid ${STATUTS.perdu.color}80`, color: STATUTS.perdu.color, borderRadius: RADIUS.pill, padding: "2px 10px", fontSize: FONT.xs.size, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>
-                Marquer perdu
-              </button>
-            )}
-            {setChantiers && estChantierPerdu(selectedChantier) && (
-              <button onClick={() => setModalePerte("annuler")} title="Remettre le chantier à l'étude (la perte reste dans l'historique)"
-                style={{ background: "transparent", border: `1px solid ${border}`, color: textSub, borderRadius: RADIUS.pill, padding: "2px 10px", fontSize: FONT.xs.size, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>
-                Annuler « perdu »
-              </button>
-            )}
-            {estChantierPerdu(selectedChantier) && <ResumePerte chantier={selectedChantier} T={T}/>}
-            {modalePerte === "perdu" && <MarquerPerduModal T={T} chantier={selectedChantier} onClose={() => setModalePerte(null)} onValider={marquerPerdu}/>}
-            {modalePerte === "annuler" && <AnnulerPerteModal T={T} chantier={selectedChantier} onClose={() => setModalePerte(null)} onValider={annulerPerte}/>}
-            {selectedPhasage ? (
-              <>
-                <span style={{ fontSize: FONT.xs.size + 1, color: textMuted }}>{selectedPhasage.chantier_nom}</span>
-                {selectedPhasage.updated_at && (
-                  <span style={{ fontSize: FONT.xs.size + 1, color: textMuted, opacity: .6 }}>
-                    · Phasage maj {new Date(selectedPhasage.updated_at).toLocaleDateString("fr-FR")}
-                  </span>
+          );
+
+          // Cases : valeurs DÉJÀ calculées par la fiche et ses onglets.
+          const margePrevRensBandeau = !!budgetChantier && budgetChantier.prixVendu > 0;
+          const tuiles = tuilesBandeauFicheChantier({
+            charge: !loading, aPhasage: !!selectedPhasage, finances, avancement, eur: fmt,
+            margePrevue: { renseigne: margePrevRensBandeau, valeur: margePrevRensBandeau ? budgetChantier.margePrev : null },
+            production: { pret: productionFiche.pret, erreur: productionFiche.erreur, serie: productionFiche.production },
+            facturation: {
+              pret: !lectureFact.progbat.chargement && facturesLuesPour === cvChantierId,
+              erreur: erreurFactures, erreurProgbat: lectureFact.progbat.erreurLecture || null,
+              bandeau: lectureFact.bandeau, eur: eurFacturationChantier,
+            },
+            qcd: { qcd, overrides: qcdOverrides, libelle: qcdStatutLabel },
+          });
+          const COULEUR_TON = {
+            [TONS_BANDEAU_FICHE.OK]: "#4ade80", [TONS_BANDEAU_FICHE.ATTENTION]: ORANGE_HERO,
+            [TONS_BANDEAU_FICHE.ALERTE]: ROUGE_HERO, [TONS_BANDEAU_FICHE.INCONNU]: ORANGE_HERO,
+          };
+          const ICONE_TUILE = { vendu: Wallet, avancement: Gauge, production: Activity, marges: finances?.margeProbable < 0 ? TrendingDown : TrendingUp, facturation: Receipt, qcd: ShieldCheck };
+          const NOM_ONGLET = Object.fromEntries(ONGLETS_FICHE_CHANTIER.map(o => [o.id, o.label]));
+
+          return (
+            <MobileHero accent={acc.accent}
+              eyebrow={
+                <span style={{ textTransform: "none", display: "inline-flex", alignItems: "center", gap: "4px 8px", flexWrap: "wrap" }}>
+                  {/* Lot 5 : « Retour » ramène à l'opération du chantier (la liste
+                      Chantiers n'est plus dans le menu) ; sans accès à Opérations ou
+                      sans opération, retour à la liste comme avant. */}
+                  <button onClick={() => {
+                    if (onOuvrirOperation && selectedChantier?.operation_id) { onOuvrirOperation(selectedChantier.operation_id); return; }
+                    setSelected(null); setCompteRendus([]);
+                  }} title={onOuvrirOperation && selectedChantier?.operation_id ? "Retour à l'opération" : "Retour à la liste des chantiers"} style={{
+                    display: "inline-flex", alignItems: "center", gap: 4, background: "transparent", border: "none", padding: 0,
+                    color: "#fff", fontFamily: "inherit", fontSize: "inherit", fontWeight: 800, cursor: "pointer",
+                  }}>
+                    <Icon as={ArrowLeft} size={13}/>
+                    {onOuvrirOperation && selectedChantier?.operation_id ? "Retour à l'opération" : "Retour"}
+                  </button>
+                  <span aria-hidden="true" style={{ color: "rgba(255,255,255,0.35)" }}>·</span>
+                  {/* Lot 5 : fil d'Ariane Opérations › Opération › Chantier. */}
+                  {(() => {
+                    const fa = filArianeChantier(selectedChantier, cvD.operations || []);
+                    const lien = (libelle, cible) => onOuvrirOperation
+                      ? <button onClick={() => onOuvrirOperation(cible)} style={{ border: "none", background: "none", padding: 0, color: "rgba(255,255,255,0.85)", fontFamily: "inherit", fontSize: "inherit", fontWeight: 700, cursor: "pointer", textDecoration: "underline", textUnderlineOffset: 2 }}>{libelle}</button>
+                      : <span>{libelle}</span>;
+                    return (
+                      <nav aria-label="Fil d'Ariane" style={{ display: "inline-flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+                        {lien("Opérations", null)}{sep}
+                        {!cvD.charge ? <span>…</span>
+                          : fa.operationConnue ? lien(fa.operationNom, fa.operationId)
+                          : <span style={{ color: ROUGE_HERO, fontWeight: 700 }}>{fa.operationNom}</span>}
+                        {sep}<span style={{ color: "rgba(255,255,255,0.85)", fontWeight: 600 }}>{fa.chantierNom}</span>
+                      </nav>
+                    );
+                  })()}
+                </span>
+              }
+              title={
+                <h1 style={{ fontSize: "inherit", fontWeight: 800, color: "#fff", letterSpacing: -0.4, margin: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: isMobileFiche ? "normal" : "nowrap" }}>{selectedChantier?.nom || "Chantier"}</h1>
+              }
+              right={isMobileFiche ? null : <div style={{ flexShrink: 0 }}>{actions}</div>}>
+              <div style={{ display: "flex", gap: "6px 10px", alignItems: "center", marginTop: 8, flexWrap: "wrap", fontSize: 12.5, color: "rgba(255,255,255,0.75)" }}>
+                {/* Sélecteur de statut — toujours présent (même sans phasage) */}
+                <button
+                  onClick={basculerStatut}
+                  title="Changer le statut"
+                  aria-haspopup={setChantiers ? "menu" : undefined} aria-expanded={setChantiers ? statutMenuOpen : undefined}
+                  style={{
+                    display: "inline-flex", alignItems: "center", gap: 4,
+                    background: "rgba(255,255,255,0.92)", border: "none", padding: 2, borderRadius: RADIUS.pill,
+                    cursor: setChantiers ? "pointer" : "default",
+                    fontFamily: "inherit",
+                  }}>
+                  <StatutBadge statut={getStatut(selectedChantier, selectedPhasage)}/>
+                  {setChantiers && (
+                    <Icon as={ChevronDown} size={12} color="#475569" style={{ marginRight: 4 }}/>
+                  )}
+                </button>
+                {statutMenuOpen && setChantiers && !estChantierPerdu(selectedChantier) && (
+                  <>
+                    <div onClick={() => setStatutMenuOpen(false)}
+                      style={{ position: "fixed", inset: 0, zIndex: 100 }}/>
+                    <div role="menu" style={{
+                      position: "fixed", top: statutMenuPos?.top ?? 120, left: statutMenuPos?.left ?? 24, zIndex: 101,
+                      background: surface, border: `1px solid ${border}`,
+                      borderRadius: RADIUS.md, boxShadow: "0 12px 32px rgba(0,0,0,0.4)",
+                      padding: 6, minWidth: 160,
+                      display: "flex", flexDirection: "column", gap: 2,
+                    }}>
+                      {/* « Perdu » ne s'obtient que par le bouton « Marquer perdu » (motif obligatoire). */}
+                      {STATUTS_CHOIX_MANUEL.map(s => {
+                        const def = STATUTS[s];
+                        const isCur = getStatut(selectedChantier, selectedPhasage) === s;
+                        return (
+                          <button key={s} role="menuitem" onClick={() => changerStatutChantier(s)} style={{
+                            display: "flex", alignItems: "center", gap: 8,
+                            padding: "7px 10px", borderRadius: RADIUS.sm, border: "none",
+                            background: isCur ? def.bg : "transparent",
+                            color: isCur ? def.color : text,
+                            fontSize: FONT.sm.size, fontWeight: 600, textAlign: "left",
+                            cursor: "pointer", fontFamily: "inherit",
+                          }}
+                            onMouseEnter={e => { if (!isCur) e.currentTarget.style.background = "rgba(128,128,128,0.08)"; }}
+                            onMouseLeave={e => { if (!isCur) e.currentTarget.style.background = "transparent"; }}>
+                            <span style={{ width: 8, height: 8, borderRadius: "50%", background: def.color, flexShrink: 0 }}/>
+                            {def.label}
+                            {isCur && <Icon as={Check} size={12} style={{ marginLeft: "auto" }}/>}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </>
                 )}
-              </>
-            ) : (
-              <span style={{ fontSize: FONT.sm.size, color: textMuted, opacity: .55, fontStyle: "italic" }}>Aucun phasage trouvé pour ce chantier</span>
-            )}
-          </div>
-        </div>
-
-        {/* ── Dossier de préparation (PDF papier pour l'équipe) ──
-            Visible seulement dans la fiche détaillée, donc quand un chantier
-            est sélectionné. Sans rapport avec l'export du diagramme financier,
-            qui reste dans le bloc Référence financière. */}
-        <button onClick={exporterPreparationPDF} disabled={prepPdfBusy}
-          title="Imprimer la préparation du chantier : phases, ouvrages, tâches et matériaux — le même document que l'espace ouvrier, sans aucun chiffre financier"
-          style={{
-            display: "inline-flex", alignItems: "center", gap: 7, flexShrink: 0,
-            background: prepPdfBusy ? "transparent" : acc.bg10,
-            border: `1px solid ${prepPdfBusy ? border : acc.border}`,
-            borderRadius: RADIUS.md, padding: "7px 14px",
-            color: prepPdfBusy ? textMuted : acc.accent,
-            fontSize: FONT.sm.size, fontWeight: 700,
-            cursor: prepPdfBusy ? "default" : "pointer", fontFamily: "inherit",
-            transition: "opacity .12s",
-          }}>
-          <Icon as={FileDown} size={15}/>
-          {prepPdfBusy ? "Préparation…" : "Préparation PDF"}
-        </button>
-      </div>
-
-      <div className="pchan-detail-body" style={{ padding: "24px 28px", display: "flex", flexDirection: "column", gap: 24, maxWidth: 1200, margin: "0 auto" }}>
+                {/* Lot 2 : « Marquer perdu » (chantier À l'étude) / « Annuler perdu ». */}
+                {setChantiers && peutMarquerPerdu(selectedChantier).ok && (
+                  <button onClick={() => setModalePerte("perdu")} title="Affaire non signée : motif obligatoire, arrête toutes les relances"
+                    style={petitBtnHero(ROUGE_HERO)}>
+                    Marquer perdu
+                  </button>
+                )}
+                {setChantiers && estChantierPerdu(selectedChantier) && (
+                  <button onClick={() => setModalePerte("annuler")} title="Remettre le chantier à l'étude (la perte reste dans l'historique)"
+                    style={petitBtnHero("rgba(255,255,255,0.75)")}>
+                    Annuler « perdu »
+                  </button>
+                )}
+                {estChantierPerdu(selectedChantier) && <ResumePerte chantier={selectedChantier} T={{ ...T, textSub: "rgba(255,255,255,0.8)", textMuted: "rgba(255,255,255,0.6)" }}/>}
+                {selectedPhasage ? (
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                    <Icon as={ClipboardList} size={13} style={{ color: "rgba(255,255,255,0.6)" }}/>
+                    <span>{selectedPhasage.chantier_nom}</span>
+                    {selectedPhasage.updated_at && (
+                      <span style={{ color: "rgba(255,255,255,0.55)" }}>
+                        · Phasage maj {new Date(selectedPhasage.updated_at).toLocaleDateString("fr-FR")}
+                      </span>
+                    )}
+                  </span>
+                ) : (
+                  <span style={{ color: ORANGE_HERO, fontStyle: "italic", fontWeight: 600 }}>Aucun phasage trouvé pour ce chantier</span>
+                )}
+              </div>
+              {isMobileFiche && <div style={{ marginTop: 12 }}>{actions}</div>}
+              <div className="pchan-tuiles" data-fiche-bandeau style={{ marginTop: 14, display: "grid", gridTemplateColumns: isMobileFiche ? "1fr 1fr" : "repeat(auto-fit, minmax(150px, 1fr))", gap: 10 }}>
+                {tuiles.map((t) => (
+                  <button key={t.cle} type="button" data-fiche-tuile={t.cle}
+                    onClick={() => setOngletFiche(t.onglet)} title={`Ouvrir l'onglet ${NOM_ONGLET[t.onglet] || t.onglet}`}
+                    aria-current={ongletFiche === t.onglet ? "true" : undefined}
+                    style={{
+                      display: "flex", flexDirection: "column", gap: 4, minWidth: 0, textAlign: "left", fontFamily: "inherit",
+                      borderRadius: 13, padding: "10px 12px", cursor: "pointer",
+                      background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.12)",
+                    }}>
+                    <span style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
+                      <Icon as={ICONE_TUILE[t.cle] || Gauge} size={13} style={{ color: acc.accent, flexShrink: 0 }}/>
+                      <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: 0.5, textTransform: "uppercase", color: "rgba(255,255,255,0.65)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.libelle}</span>
+                    </span>
+                    {t.sommets ? (
+                      /* QCD : les trois sommets, comme le bloc Pilotage QCD. */
+                      <span aria-label={t.valeur} style={{ display: "flex", flexDirection: "column", gap: 3, minWidth: 0 }}>
+                        {t.sommets.map((x) => {
+                          const c = (QCD_COULEURS[x.statut] || QCD_COULEURS.gris).color;
+                          return (
+                            <span key={x.id} style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
+                              <StatusDot color={c} size={8}/>
+                              <span style={{ fontSize: 12, fontWeight: 800, color: "rgba(255,255,255,0.85)", width: 12, flexShrink: 0 }}>{x.lettre}</span>
+                              <span style={{ fontSize: 12.5, fontWeight: 800, color: c, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                                {x.libelle}{x.force ? " (forcé)" : ""}
+                              </span>
+                            </span>
+                          );
+                        })}
+                      </span>
+                    ) : (
+                      <span style={{ fontSize: isMobileFiche ? 16 : 18, fontWeight: 800, color: COULEUR_TON[t.tonValeur] || "#fff", letterSpacing: -0.3, lineHeight: 1.15, minWidth: 0, overflowWrap: "anywhere" }}>{t.valeur}</span>
+                    )}
+                    {t.barre != null && (
+                      <span style={{ display: "block", height: 5, borderRadius: 999, background: "rgba(255,255,255,0.14)", overflow: "hidden" }}>
+                        <span style={{ display: "block", width: `${Math.min(100, Math.max(0, t.barre))}%`, height: "100%", background: acc.accent, borderRadius: 999 }}/>
+                      </span>
+                    )}
+                    {t.sous && <span style={{ fontSize: 11.5, color: COULEUR_TON[t.tonSous] || "rgba(255,255,255,0.6)", lineHeight: 1.3, fontWeight: t.tonSous ? 700 : 500 }}>{t.sous}</span>}
+                  </button>
+                ))}
+              </div>
+            </MobileHero>
+          );
+        })()}
+        {/* Modales « Marquer perdu » / « Annuler perdu » (ouvertes depuis le bandeau). */}
+        {modalePerte === "perdu" && <MarquerPerduModal T={T} chantier={selectedChantier} onClose={() => setModalePerte(null)} onValider={marquerPerdu}/>}
+        {modalePerte === "annuler" && <AnnulerPerteModal T={T} chantier={selectedChantier} onClose={() => setModalePerte(null)} onValider={annulerPerte}/>}
         {/* ── Fiche sécurité (tâche 7) : état, alerte, historique ── */}
         {selectedChantier && (
           <BandeauFicheSecurite T={T} acc={acc} chantier={selectedChantier}
@@ -3640,13 +3788,13 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
           peutForcer={!!selectedPhasage} onForcer={forcerSommetQCD} onRetourAuto={retourAutoSommetQCD} T={T}/>
 
         {/* ── 3. Photo et avancement ── */}
-        <div className="ch-content-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1.4fr", gap: 20 }}>
-          <div>
+        <div className="ch-content-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1.4fr", gap: 16 }}>
+          <div style={carteFiche}>
             <div style={sectionTitle}>
               <Icon as={Camera} size={13}/> Photo du bâtiment
             </div>
             <div className="ch-photo-upload" style={{
-              height: 240, borderRadius: RADIUS.xl, overflow: "hidden", position: "relative",
+              height: 220, borderRadius: 12, overflow: "hidden", position: "relative",
               border: `2px dashed ${border}`, cursor: "pointer", transition: "all .18s",
               background: "rgba(128,128,128,0.08)",
             }} onClick={() => fileInputRef.current?.click()}>
@@ -3680,8 +3828,8 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
             <input ref={fileInputRef} type="file" accept="image/*" style={{ display: "none" }} onChange={(e) => handlePhotoUpload(e, selected)}/>
           </div>
 
-          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-            <div style={sectionTitle}>
+          <div style={{ ...carteFiche, display: "flex", flexDirection: "column", gap: 12 }}>
+            <div style={{ ...sectionTitle, marginBottom: 0 }}>
               <Icon as={TrendingUp} size={13}/> Avancement global
             </div>
             {selectedPhasage ? (
@@ -3759,11 +3907,11 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
         </div>
 
         {/* ── 4. Localisation (adresse + carte + street view) et notes ── */}
-        <div>
+        <div style={carteFiche}>
           <div style={sectionTitle}>
             <Icon as={MapPin} size={13}/> Localisation
           </div>
-          <div style={{ background: card, border: `1px solid ${border}`, borderRadius: RADIUS.xl, padding: 16 }}>
+          <div>
             <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
               <input
                 value={adresseDraft}
@@ -3829,7 +3977,7 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
         </div>
 
         {/* ── Section : Notes du chantier ── */}
-        <div>
+        <div style={carteFiche}>
           <div style={sectionTitle}>
             <Icon as={StickyNote} size={13}/> Notes du chantier
           </div>
@@ -3848,9 +3996,10 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
         {/* ── Section : Notes du terrain (mémos et notes partagés par les
              ouvriers) — MÊME composant que la page « Notes des ouvriers »,
              chantier imposé. Les notes privées n'y sont jamais. */}
-        <div>
+        {/* Tâche 11 : section repliable (secondaire), ouverte par défaut sur ordinateur. */}
+        <MobileSection T={T} accent={acc.accent} icon={HardHat} title="Notes du terrain (ouvriers)" defaultOpen={!isMobileFiche}>
           <PageNotesOuvriers T={T} branch={branch} chantiers={chantiers} chantierId={selected}/>
-        </div>
+        </MobileSection>
 
         </>)}
 
@@ -3873,7 +4022,7 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
           </div>
         )}
         {selectedPhasage && !erreurFactures && (
-          <FacturationChantier T={T} chantierId={cvChantierId} phasageId={selectedPhasage.id}
+          <FacturationChantier T={T} chantierId={cvChantierId} phasageId={selectedPhasage.id} lecture={lectureFact}
             etat={etatFact} echeancier={echeancierChantier.lignes} echeancierSurcharge={echeancierChantier.surcharge}
             montantRef={montantRefFact} factures={facturesClient} chantiers={chantiers}
             peutModifier auteur={auteurCV}
@@ -3881,9 +4030,10 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
         )}
 
         {!selectedPhasage && (
-          <div style={{ background: card, border: `1px dashed ${border}`, borderRadius: RADIUS.xl, padding: "18px 20px", color: textSub, fontSize: FONT.sm.size }}>
-            Facturation indisponible : aucun phasage n'est lié à ce chantier. L'échéancier et les factures client
-            se gèrent à partir du phasage — liez-en un depuis le Tableau de bord (« Lier un phasage existant ») ou créez-le dans la page Phasage.
+          <div style={{ ...carteFiche, borderStyle: "dashed", display: "flex", gap: 10, alignItems: "flex-start", color: textSub, fontSize: FONT.sm.size, lineHeight: 1.5 }}>
+            <Icon as={Info} size={15} style={{ flexShrink: 0, marginTop: 2, color: textMuted }}/>
+            <span>Facturation indisponible : aucun phasage n'est lié à ce chantier. L'échéancier et les factures client
+            se gèrent à partir du phasage — liez-en un depuis le Tableau de bord (« Lier un phasage existant ») ou créez-le dans la page Phasage.</span>
           </div>
         )}
 
@@ -3955,7 +4105,7 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
             ),
           };
           return (
-            <div>
+            <div style={carteFiche}>
               <div style={sectionTitle}>
                 <Icon as={Wallet} size={13}/> Finances du chantier
               </div>
@@ -4051,7 +4201,8 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
           );
         })()}
         {!(finances && finances.prixVendu > 0) && (
-          <div style={{ background: card, border: `1px dashed ${border}`, borderRadius: RADIUS.xl, padding: "18px 20px", color: textSub, fontSize: FONT.sm.size }}>
+          <div style={{ ...carteFiche, borderStyle: "dashed", display: "flex", gap: 10, alignItems: "flex-start", color: textSub, fontSize: FONT.sm.size, lineHeight: 1.5 }}>
+            <Icon as={Info} size={15} style={{ flexShrink: 0, marginTop: 2, color: textMuted }}/>
             {!selectedPhasage
               ? "Chiffres indisponibles : aucun phasage n'est lié à ce chantier. Liez-en un depuis le Tableau de bord (« Lier un phasage existant ») ou créez-le dans la page Phasage."
               : "Chiffres indisponibles : le prix de vente n'est pas renseigné dans le phasage de ce chantier (page Phasage)."}
@@ -4062,7 +4213,7 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
              en bas de l'onglet, emplacement cibleReferenceFin) ── */}
         <BlocReferenceFinanciere T={T} chantierId={selected} chantierNom={selectedChantier?.nom || ""}
           phasage={phasageAvecCycleVie} finance={finances?.fin || null} auteur={auteurCV}
-          cibleReference={cibleReferenceFin}/>
+          cibleReference={cibleReferenceFin} production={productionFiche.production} erreurReleves={productionFiche.erreur}/>
 
         {/* ── 3. Détails : budget et suivi des coûts, heures par ouvrage ── */}
         {/* ── Section 2bis : Budget prévisionnel & suivi des coûts ── */}
@@ -4075,11 +4226,8 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
           const fmtDate = (iso) => iso ? new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }) : null;
 
           return (
-            <div>
-              <div style={sectionTitle}>
-                <Icon as={TrendingUp} size={13}/> Budget prévisionnel & suivi des coûts
-              </div>
-
+            /* Tâche 11 : détail repliable (secondaire), ouvert par défaut sur ordinateur. */
+            <MobileSection T={T} accent={acc.accent} icon={TrendingUp} title="Budget prévisionnel & suivi des coûts" defaultOpen={!isMobileFiche}>
               <div className="ch-budget-grid" style={{ display: "grid", gridTemplateColumns: "1fr 2fr", gap: 16 }}>
                 {/* ── SECTION 1 : Main d'œuvre ── */}
                 <div style={{ background: surface, border: `1px solid ${border}`, borderRadius: RADIUS.lg, padding: "14px 16px" }}>
@@ -4133,6 +4281,37 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
                           ? <>Renseigne les matériaux des ouvrages et les commandes depuis la page <strong style={{ color: text }}>Phasage</strong>.</>
                           : <>Ajoute des matériaux par phase depuis la page <strong style={{ color: text }}>Phasage</strong>.</>}
                       </div>
+                    </div>
+                  ) : isMobileFiche ? (
+                    /* Tâche 11 : sur téléphone, une carte par ligne (mêmes valeurs
+                       que les colonnes du tableau). */
+                    <div className="ch-budget-mat-cartes" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                      {lignesMat.map(l => (
+                        <div key={l.id} style={{ background: card, border: `1px solid ${border}`, borderRadius: 12, padding: "10px 12px", display: "flex", flexDirection: "column", gap: 6 }}>
+                          <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
+                            <span style={{ width: 8, height: 8, borderRadius: "50%", background: l.couleur, flexShrink: 0 }}/>
+                            <span style={{ flex: 1, minWidth: 0, fontSize: FONT.sm.size, fontWeight: 700, color: text }}>{l.emoji ? `${l.emoji} ` : ""}{l.label}</span>
+                            <span style={{
+                              fontSize: 10, fontWeight: 700, letterSpacing: .5, flexShrink: 0,
+                              padding: "2px 8px", borderRadius: RADIUS.pill, textTransform: "uppercase",
+                              background: l.statutCmd === "commande" ? "rgba(34,197,94,0.15)" : "rgba(245,166,35,0.15)",
+                              color:      l.statutCmd === "commande" ? "#22c55e" : "#f59e0b",
+                            }}>
+                              {l.statutCmd === "commande" ? "Commandé" : "À commander"}
+                            </span>
+                          </div>
+                          {!hasV2Budget && l.matsPrev.length > 0 && (
+                            <div style={{ fontSize: FONT.xs.size + 1, color: textSub, lineHeight: 1.5 }}>
+                              {l.matsPrev.map(m => `${m.libelle} (${m.quantite}${m.unite ? ` ${m.unite}` : ""})`).join(" · ")}
+                            </div>
+                          )}
+                          <div style={{ display: "flex", gap: 14, flexWrap: "wrap", fontSize: FONT.xs.size + 1, color: textMuted }}>
+                            <span>Prévu HT <strong style={{ color: "#f59e0b", fontFamily: "'DM Mono',monospace" }}>{l.coutPrev > 0 ? fmt(l.coutPrev) : "—"}</strong></span>
+                            <span>Réel HT <strong style={{ color: l.coutReel > l.coutPrev && l.coutPrev > 0 ? "#e15a5a" : text, fontFamily: "'DM Mono',monospace" }}>{l.coutReel > 0 ? fmt(l.coutReel) : "—"}</strong></span>
+                            {!hasV2Budget && <span>À cmd. avant <strong style={{ color: textSub }}>{fmtDate(l.dateCmd) || "—"}</strong></span>}
+                          </div>
+                        </div>
+                      ))}
                     </div>
                   ) : (
                     <div className="ch-budget-mat-wrap" style={{ overflowX: "auto" }}>
@@ -4240,17 +4419,15 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
                   </div>
                 )}
               </div>
-            </div>
+            </MobileSection>
           );
         })()}
 
         {/* ── Section : Suivi des heures par ouvrage ── */}
         {heuresParOuvrage.length > 0 && (
-          <div>
-            <div style={sectionTitle}>
-              <Icon as={Clock} size={13}/> Suivi des heures par ouvrage
-            </div>
-            <div style={{ background: card, border: `1px solid ${border}`, borderRadius: RADIUS.xl, overflow: "hidden" }}>
+          <MobileSection T={T} accent={acc.accent} icon={Clock} title="Suivi des heures par ouvrage"
+            summary={`${heuresParOuvrage.length} ouvrage${heuresParOuvrage.length > 1 ? "s" : ""}`} defaultOpen={!isMobileFiche}>
+            <div style={{ background: card, border: `1px solid ${border}`, borderRadius: 12, overflow: "hidden" }}>
               {/* Totaux en haut */}
               {totalHeures.vendues > 0 && (() => {
                 const drift = (totalHeures.reelles / totalHeures.vendues) * 100;
@@ -4327,7 +4504,7 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
                 );
               })}
             </div>
-          </div>
+          </MobileSection>
         )}
 
         {/* ── 4. Référence figée du diagramme (état, prise, historique) ── */}
@@ -4350,7 +4527,7 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
              client, activité des équipes, suggestions de matériaux des ouvriers ════ */}
         {ongletFiche === "suivi-terrain" && (<>
         {/* ── Section 3 : Comptes rendus ── */}
-        <div>
+        <div style={carteFiche}>
           <div>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
               <div style={{ ...sectionTitle, marginBottom: 0 }}>
@@ -4461,18 +4638,16 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
               </div>
             )}
 
-            <div style={{ background: card, border: `1px solid ${border}`, borderRadius: RADIUS.xl, overflow: "hidden" }}>
+            <div style={{ background: card, border: `1px solid ${border}`, borderRadius: 12, overflow: "hidden" }}>
               {loadingCR ? (
                 <div style={{ padding: 24, textAlign: "center", color: textMuted, fontSize: FONT.sm.size }}>Chargement…</div>
               ) : compteRendus.length === 0 ? (
-                <div style={{ padding: 24, textAlign: "center", color: textMuted, fontSize: FONT.sm.size }}>
-                  <div style={{ opacity: .55, marginBottom: 8 }}>Aucun compte rendu client pour ce chantier.</div>
-                  <div style={{ fontSize: FONT.xs.size + 1, opacity: .55, lineHeight: 1.6 }}>
-                    Dans la page « Compte rendu client », renseignez<br/>
-                    <strong style={{ color: text, opacity: .75 }}>{selectedChantier?.nom}</strong> dans le champ <em>Adresse</em><br/>
+                <MobileEmptyState T={T} icon={ClipboardList} title="Aucun compte rendu client pour ce chantier."
+                  hint={<>
+                    Dans la page « Compte rendu client », renseignez{" "}
+                    <strong style={{ color: text }}>{selectedChantier?.nom}</strong> dans le champ <em>Adresse</em>{" "}
                     pour lier automatiquement les CRs à ce chantier.
-                  </div>
-                </div>
+                  </>}/>
               ) : (
                 compteRendus.map((cr, i) => (
                   <div key={cr.id || i} className="tache-row" style={{ padding: "12px 16px" }}>
@@ -4511,13 +4686,10 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
 
         {/* ── Section : Activité équipe récente (rapports ouvriers) ── */}
         {rapportsEquipe.length > 0 && (
-          <div>
-            <div style={{ ...sectionTitle, marginBottom: 12 }}>
-              <Icon as={HardHat} size={13}/>
-              Activité équipe récente
-              <span style={{ color: acc.accent, fontWeight: 800, marginLeft: 4 }}>· {rapportsEquipe.length}</span>
-            </div>
-            <div style={{ background: card, border: `1px solid ${border}`, borderRadius: RADIUS.xl, overflow: "hidden" }}>
+          /* Tâche 11 : section repliable (secondaire), ouverte par défaut sur ordinateur. */
+          <MobileSection T={T} accent={acc.accent} icon={HardHat} title="Activité équipe récente"
+            summary={rapportsEquipe.length} defaultOpen={!isMobileFiche}>
+            <div style={{ background: card, border: `1px solid ${border}`, borderRadius: 12, overflow: "hidden" }}>
               {rapportsEquipe.slice(0, 8).map(r => {
                 const taches = r.taches || [];
                 const nbFaites    = taches.filter(t => t.statut === "faite").length;
@@ -4593,17 +4765,17 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
                 </div>
               )}
             </div>
-          </div>
+          </MobileSection>
         )}
 
         {/* ── Section : Suggestions de matériaux des ouvriers ──
              MÊME composant que la page centrale, avec le chantier imposé :
              il n'existe pas de seconde implémentation. Il affiche lui-même le
              nombre en attente et porte tout le traitement. */}
-        <div>
+        <MobileSection T={T} accent={acc.accent} icon={Package} title="Suggestions des ouvriers" defaultOpen={!isMobileFiche}>
           <PageSuggestionsMateriaux T={T} branch={branch} chantierId={selected}
             chantierNom={selectedChantier?.nom || ""}/>
-        </div>
+        </MobileSection>
 
         </>)}
         </div>
