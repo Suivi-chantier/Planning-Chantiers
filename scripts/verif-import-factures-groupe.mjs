@@ -634,16 +634,18 @@ test("33. tâche 4 : avoir bloqué dans « Nouvelle facture » (chantier, frais 
   assert.match(fg, /<>\s*\{encadreAvoir\}/, "encadré en tête");
   // Rapprochement factures : détection partagée, encadré en tête, trois boutons bloqués.
   const page = sansCommentaires(lire("src/Renovation/RapprochementFactures.jsx"));
+  // Écran de revue : texte brut (sansCommentaires prend « image/* » pour un début de commentaire).
+  const pageBrut = lire("src/Renovation/RapprochementFactures.jsx");
   assert.match(page, /const avoirSaisie = detecterAvoirSaisie\(\{/);
   assert.match(page, /const pasUnAvoir = !!extraction && pasUnAvoirPour === extraction && avoirSaisie\.debloquable;/, "déblocage lié à cette lecture");
-  assert.match(page, /<Header titre="Rapprocher la facture" onBack=\{retourAccueil\} \/>\s*\{encadreAvoir\}/);
-  assert.match(page, /<RevueFactureFraisGeneraux T=\{T\} acc=\{acc\} encadreAvoir=\{encadreAvoir\} avoirBloque=\{avoirBloque\}/);
+  assert.match(pageBrut, /<Header titre="Rapprocher la facture" onBack=\{retourAccueil\} \/>\s*\{encadreAvoir\}/);
+  assert.match(pageBrut, /<RevueFactureFraisGeneraux T=\{T\} acc=\{acc\} encadreAvoir=\{encadreAvoir\} avoirBloque=\{avoirBloque\}/);
   for (const fn of ["const confirmer = async", "const enregistrerFg = async", "const archiverSansRapprocher = async"]) {
     const i = page.indexOf(fn);
     assert.match(page.slice(i, i + 200), /if \(refuserSiAvoir\(\)\) return;/, fn);
   }
-  assert.match(page, /onClick=\{confirmer\} disabled=\{saving \|\| !fournSel \|\| fichiers\.length !== photos\.length \|\| avoirBloque\}/);
-  assert.match(page, /onClick=\{archiverSansRapprocher\} disabled=\{saving \|\| !fournSel \|\| avoirBloque\}/);
+  assert.match(pageBrut, /onClick=\{confirmer\} disabled=\{saving \|\| !fournSel \|\| fichiers\.length !== photos\.length \|\| avoirBloque\}/);
+  assert.match(pageBrut, /onClick=\{archiverSansRapprocher\} disabled=\{saving \|\| !fournSel \|\| avoirBloque\}/);
   assert.match(page, /nomsFichiers: nomsFichiersSaisis, pasUnAvoir,/);
   assert.match(page, /montant: ht != null \? String\(-Math\.abs\(ht\)\) : ""/, "avoir pré-rempli en négatif");
   assert.equal((page.match(/rpc\("creer_avoir_fournisseur"/g) || []).length, 1, "un seul enregistrement d'avoir");
