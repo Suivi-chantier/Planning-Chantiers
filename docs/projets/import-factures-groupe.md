@@ -84,7 +84,7 @@ après vérification.
 | 3 | Attribution rapide : proposition d'après le fournisseur, sélection multiple et attribution groupée | en ligne | contrôles verts | plusieurs factures FLEET PRO attribuées « Frais généraux · Carburant » en un clic | #438 |
 | 4 | Protection des avoirs dans la saisie unitaire (« Nouvelle facture » chantier et frais généraux) : même détection que l'import groupé, montant présenté en crédit, enregistrement comme facture bloqué avec renvoi vers « Créer un avoir fournisseur » | en ligne | contrôles verts | un avoir déposé seul ne peut plus être enregistré comme facture positive | #442 |
 | 5 | Fenêtre « Paiement trouvé » (même composant et mêmes règles que Scanner un document) après l'attribution d'une facture depuis « À attribuer » | en ligne | contrôles verts | après attribution, le débit bancaire correspondant est proposé ; rien n'est lié sans clic | #443 |
-| 6 | Avertissement « facture en devise étrangère » (liste À attribuer et écrans de vérification) : montant à saisir en euros, jamais converti automatiquement | en attente de François | contrôles verts | une facture en dollars affiche l'avertissement ; aucune conversion inventée | #444 |
+| 6 | Avertissement « facture en devise étrangère » (liste À attribuer et écrans de vérification) : montant à saisir en euros, jamais converti automatiquement | en ligne | contrôles verts | une facture en dollars affiche l'avertissement ; aucune conversion inventée | #444 |
 
 ## Journal des décisions
 
@@ -370,8 +370,9 @@ succès. Tâche 6 démarrée.
 
 ### Tâche 6 — Avertissement devises (06/12/2026) — demande de fusion #444
 
-Statut : en attente de François (accord de mise en ligne ; aucune
-migration ; 44 contrôles verts).
+Statut : en ligne (06/12/2026) — accord de François, 44 contrôles verts,
+fusion (commit 2dcffcc), déploiement Vercel « Production » terminé avec
+succès.
 
 - Badge « $ USD » et montant « à convertir » dans « À attribuer » ; encadré
   orange + case obligatoire sur les écrans de vérification (Rapprochement
@@ -381,3 +382,31 @@ migration ; 44 contrôles verts).
   35 enregistré comme euros, à corriger par François), 1 ligne à attribuer
   (OPENAI 4BAB9392-0024, 20 $). Le bilan de fin d'import additionne encore
   les montants lus, devises comprises.
+
+### Synthèse finale, complément — tâches 4 à 6 (06/12/2026)
+
+Projet terminé : six demandes de fusion en ligne (#425, #429, #438, #442,
+#443, #444), deux ajouts de base additifs.
+
+- Tâche 4 : un avoir n'est plus enregistrable comme facture, ni dans
+  l'import groupé, ni dans la saisie unitaire, ni dans Scanner un document ;
+  renvoi vers « Créer un avoir fournisseur » prérempli.
+- Tâche 5 : fenêtre « Paiement trouvé » après attribution (une par une ;
+  bouton dans le bilan d'une attribution groupée). Utile surtout à partir
+  des factures de décembre (suivi bancaire depuis le 01/12/2026).
+- Tâche 6 : avertissement « facture en devise étrangère », case « J'ai saisi
+  les montants en euros » obligatoire, aucune conversion automatique.
+
+Base au 06/12/2026 (requête) : 33 factures (dont la SUPABASE attribuée par
+François), 0 avoir, 46 à attribuer, 1 attribuée.
+
+Points en suspens : (1) corriger à la main le montant en euros de la
+facture SUPABASE ABCNEB-00013 (35 $ enregistrés comme 35 €) ; (2) 23
+factures du dossier de novembre non importées (question sans réponse) ;
+(3) l'ouverture de l'application n'a jamais pu être testée depuis la
+session ; (4) le bilan de fin d'import additionne les montants lus, devises
+comprises.
+
+Entrées ajoutées au Journal des MAJ (06/12) : protection des avoirs ; lier
+au paiement bancaire après l'attribution ; avertissement pour les factures
+en dollars (ou autre devise).
