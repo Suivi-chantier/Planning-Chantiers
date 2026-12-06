@@ -126,7 +126,7 @@ sur de vraies opérations (dont Fourmond) : l'écart attendu est nul.
 | 10 | Design — page d'une opération : bandeau en haut (comme Banque et Validation fin de journée), onglets en pastilles, contenu en cartes, version téléphone | en ligne | Auto | Contrôles verts ; aucun chiffre recalculé (le bandeau reprend les valeurs existantes) | n° 426 (fusionnée) |
 | 11 | Design — fiche chantier : même présentation | en ligne | Auto | Contrôles verts ; aucun chiffre recalculé | n° 432 (fusionnée) |
 | 12 | Design — liste des opérations : bandeau et opérations en cartes | en ligne | Auto | Contrôles verts | n° 437 (fusionnée) |
-| 14 | Design — case de bandeau commune plus lisible (contraste), appliquée à toutes les pages à bandeau | en cours | Auto | Contrôles verts ; contraste des petits textes ≥ 7 mesuré | |
+| 14 | Design — case de bandeau commune plus lisible (contraste), appliquée à toutes les pages à bandeau | en ligne | Auto | Contrôles verts ; contraste des petits textes ≥ 7 mesuré | n° 439 (fusionnée) |
 | 13 | Design — page Phasage : bandeau en haut, le reste inchangé | abandonnée (déjà faite par une autre session : n° 433) | Auto | Contrôles verts ; aucun chiffre recalculé | |
 
 Chaque tâche ajoute son entrée dans `src/Renovation/journalMaj.js` et soigne
@@ -186,6 +186,7 @@ l'affichage sur téléphone de ce qu'elle touche.
 - **05/12/2026 04:30 UTC** — Vérification demandée par François (« vérifie »). Un aperçu Vercel lancé à 04:27 passe, et celui de la tâche 11 aussi. J'en ai conclu, à tort, que le blocage était levé : tâche 11 fusionnée (n° 432, 45 contrôles verts, statut Vercel vert). Mais le déploiement de **production** du commit de fusion b4fa8da a été refusé (« rate limited »). La limite semble glissante : certains déploiements passent, d'autres non. La tâche 11 est donc sur main **mais pas en ligne** ; elle partira avec le prochain déploiement de production accepté. Les tâches 12 et 14 attendent que la production se redéploie.
 - **06/12/2026 04:00 UTC** — Reprise programmée. Les déploiements de production passent de nouveau : 92b1375 le 05/12 à 22:13 UTC, puis 5325012 le 06/12 à 04:00 UTC, tous deux « success ». La tâche 11 (b4fa8da) est donc **en ligne depuis le 05/12 à 22:13 UTC**, avec les fusions des autres sessions (dont le haut de page du Phasage, n° 433). Tâche 12 lancée.
 - **06/12/2026** — Tâche 12 en ligne (n° 437 ; 45 contrôles verts du premier coup ; déploiement de production « success »). Vercel ne crée plus d'aperçu pour les demandes de fusion depuis le 05/12 à 04:29 UTC ; seuls les déploiements de production tournent. La mise en ligne est donc vérifiée après la fusion. Tâche 14 lancée ; pages à bandeau recensées : Banque, Planning commandes, Bilan, Validation, Opérations, Rapprochement factures, Encours fournisseurs, Heures des salariés, Planning semaine, Tableau de bord, États financiers, Notes & To-do, fiche chantier, Phasage, Justificatifs, plus les écrans ouvriers (Mes phases, Espace ouvrier, Capture commande).
+- **06/12/2026** — Tâche 14 en ligne (n° 439 ; 54 contrôles verts du premier coup ; déploiement de production « success »). Projet terminé : toutes les tâches sont en ligne, sauf la tâche 13, abandonnée car déjà faite par une autre session.
 
 ## Comptes rendus
 
@@ -323,23 +324,46 @@ Par logement au dernier relevé : 001 = 33 907 € / 40 421 € vendus ; 101 = 2
 - Onglets en pastilles avec compteur ; une carte par opération (statut, logements, avancement — « non calculable » au lieu de 0 % —, vendu, marge à l'avancement, premiers logements).
 - Aucun chiffre recalculé (`verif-liste-operations`). Entrée : « Opérations : nouvelle présentation de la liste ».
 
+### Tâche 14 — en ligne (n° 439)
+
+- Une case et une pastille de bandeau communes, utilisées par les 18 pages à bandeau sombre : Banque, Commandes à passer, Bilan, Validation, Opérations (liste et détail), Rapprochement factures, Encours fournisseurs, Heures des salariés, Planning semaine, fiche chantier, Justificatifs, Scanner un document, Tableau de bord, Notes & To-do, Espace ouvrier, États financiers, Phasage, Mes phases.
+- La case est plus sombre que le fond, les petits textes sont presque blancs et un peu plus grands, les textes en couleur sont éclaircis et les halos de couleur atténués.
+- Contraste mesuré, sans halo : petits textes de 4,5–4,7 à 11,6–12,1 ; titres des cases de 5,0–5,3 à 10,7–11,2 ; petits textes rouges de 3,3–3,6 à 9,6–10,1. Même dans le pire cas, les deux halos superposés au maximum, tout reste au-dessus de 7. Le contrôle `verif-contraste-bandeau` vérifie ces seuils.
+- Aucun chiffre, texte ni clic modifié. Entrée : « Bandeaux : textes plus lisibles sur toutes les pages ».
+
 ## Synthèse du projet
 
 **Ce qui a changé**
-- **Page Opération** : un en-tête compact, puis un menu horizontal. Onglets : Tableau de bord (cycle de vie → QCD → photo et avancement → localisation, notes et check-list) · Facturation · Financier · Photo · Chemin de fer · Planifier · Client et chargé d'affaires. Les logements n'apparaissent plus trois fois ; le formulaire client / chargé d'affaires n'occupe plus le haut de la page.
-- **Fiche chantier** : le même menu (Tableau de bord, Facturation, Financier, Photo, Suivi terrain), avec le même ordre dans le tableau de bord.
-- **Phasage** : 4 cartes au lieu de 16, le reste dans le détail.
+- **Page Opération** : un bandeau sombre en haut, avec 6 cases cliquables (Vendu, Avancement, Production générée, Marge prévue → probable, Facturé, voyant QCD), puis un menu en pastilles. Onglets : Tableau de bord (cycle de vie → QCD → photo et avancement → localisation, notes et check-list) · Facturation · Financier · Photo · Chemin de fer · Planifier · Client et chargé d'affaires. Les logements n'apparaissent plus trois fois. Sur téléphone, les tableaux s'affichent en cartes.
+- **Liste des opérations** : bandeau, cases par statut, une carte par opération.
+- **Fiche chantier** : le même bandeau, le même menu (Tableau de bord, Facturation, Financier, Photo, Suivi terrain) et le même ordre dans le tableau de bord ; les sections secondaires sont repliables.
+- **Phasage** : 4 cartes de chiffres au lieu de 16, le reste dans le détail.
 - **Diagramme financier** : nouvelle courbe « Production générée », issue des relevés journaliers.
-- **Pour les conducteurs** : tout se trouve au même endroit sur l'opération et sur le chantier ; la check-list des to-do est sur les deux pages.
-- **Pour la direction** : 4 chiffres clés partout ; un voyant QCD de l'opération (le plus mauvais de ses logements) ; la facturation de toute l'opération sur un seul tableau.
+- **Toutes les pages à bandeau (18 pages)** : textes du bandeau nettement plus lisibles (contraste des petits textes passé d'environ 4,6 à environ 12).
+- **Pour les conducteurs** : tout se trouve au même endroit sur l'opération et sur le chantier, avec la check-list des to-do sur les deux pages ; bandeaux lisibles sur téléphone, y compris sur les écrans ouvriers.
+- **Pour la direction** : les chiffres clés sont en haut de chaque opération et de chaque chantier ; un voyant QCD de l'opération (le plus mauvais de ses logements) ; la facturation de toute l'opération sur un seul tableau.
 - **Aucun montant recalculé, aucun droit d'accès modifié, aucune migration.**
 
-**Principaux chiffres (opération Fourmond, base)** : production générée 86 404 € pour 110 031 € vendus (78,5 %) ; facturé 55 213 €, encaissé 49 150 € (reconstitution, à vérifier à l'écran) ; marge probable 12 179 € au relevé du 04/12.
+**Principaux chiffres (opération Fourmond, lus dans la base)** : production générée 86 404 € pour 110 031 € vendus (78,5 %) ; facturé 84 028 € à l'écran, après le rattachement des factures de FOURMOND 101 le 05/12 ; marge probable 12 179 € au relevé du 04/12.
 
 **Points en suspens**
-1. 7 factures ProGBat de Fourmond ne sont rattachées à aucune échéance : à rattacher depuis les fiches.
+1. 4 factures ProGBat de Fourmond ne sont toujours rattachées à aucune échéance (1 sur 102, 3 sur Communs) : à rattacher depuis les fiches.
 2. La marge prévisionnelle de la fiche chantier et celle du Phasage ne sont pas calculées de la même façon (écart antérieur au projet) : faut-il les aligner ?
-3. Fourmond : aucun contrôle de fin de groupe, donc la qualité est « non évaluée » et le voyant global ne peut pas être vert.
+3. Fourmond n'a aucun contrôle de fin de groupe : la qualité est donc « non évaluée » et le voyant global ne peut pas être vert.
 4. Choix pris par défaut : une alerte de marge ou d'heures ouvre l'onglet Financier du chantier.
+5. Le rendu des bandeaux n'a pas pu être regardé à l'œil depuis la session : à valider sur un téléphone.
 
-**Entrées ajoutées dans le journal des mises à jour** : « Page Opération : menu horizontal et en-tête plus compact » ; « Phasage : moins de cartes de chiffres, rangées par famille » ; « Diagramme financier : nouvelle courbe « Production générée » » ; « Page Opération : tableau de bord avec le cycle de vie et les voyants QCD » ; « Page Opération : tableau de bord — photo, avancement, localisation, notes et to-do » ; « Page Opération : onglet Financier — 4 cartes, détail par famille, avertissements du diagramme clarifiés » ; « Page Opération : onglets Facturation et Photo » ; « Fiche chantier : menu horizontal et tableau de bord » ; « Fiche chantier : onglets Financier, Photo et Facturation retravaillés ».
+**Entrées ajoutées dans le journal des mises à jour** :
+- « Page Opération : menu horizontal et en-tête plus compact »
+- « Phasage : moins de cartes de chiffres, rangées par famille »
+- « Diagramme financier : nouvelle courbe « Production générée » »
+- « Page Opération : tableau de bord avec le cycle de vie et les voyants QCD »
+- « Page Opération : tableau de bord — photo, avancement, localisation, notes et to-do »
+- « Page Opération : onglet Financier — 4 cartes, détail par famille, avertissements du diagramme clarifiés »
+- « Page Opération : onglets Facturation et Photo »
+- « Fiche chantier : menu horizontal et tableau de bord »
+- « Fiche chantier : onglets Financier, Photo et Facturation retravaillés »
+- « Page Opération : nouvelle présentation »
+- « Fiche chantier : nouvelle présentation »
+- « Opérations : nouvelle présentation de la liste »
+- « Bandeaux : textes plus lisibles sur toutes les pages »
