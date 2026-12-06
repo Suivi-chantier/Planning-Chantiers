@@ -84,7 +84,7 @@ après vérification.
 | 3 | Attribution rapide : proposition d'après le fournisseur, sélection multiple et attribution groupée | en ligne | contrôles verts | plusieurs factures FLEET PRO attribuées « Frais généraux · Carburant » en un clic | #438 |
 | 4 | Protection des avoirs dans la saisie unitaire (« Nouvelle facture » chantier et frais généraux) : même détection que l'import groupé, montant présenté en crédit, enregistrement comme facture bloqué avec renvoi vers « Créer un avoir fournisseur » | en ligne | contrôles verts | un avoir déposé seul ne peut plus être enregistré comme facture positive | #442 |
 | 5 | Fenêtre « Paiement trouvé » (même composant et mêmes règles que Scanner un document) après l'attribution d'une facture depuis « À attribuer » | en ligne | contrôles verts | après attribution, le débit bancaire correspondant est proposé ; rien n'est lié sans clic | #443 |
-| 6 | Avertissement « facture en devise étrangère » (liste À attribuer et écrans de vérification) : montant à saisir en euros, jamais converti automatiquement | en cours | contrôles verts | une facture en dollars affiche l'avertissement ; aucune conversion inventée | — |
+| 6 | Avertissement « facture en devise étrangère » (liste À attribuer et écrans de vérification) : montant à saisir en euros, jamais converti automatiquement | en attente de François | contrôles verts | une facture en dollars affiche l'avertissement ; aucune conversion inventée | #444 |
 
 ## Journal des décisions
 
@@ -188,6 +188,12 @@ après vérification.
   composant). Saisie unitaire hors « À attribuer » : pas de fenêtre (hors
   périmètre, inchangé).
 - 06/12/2026 — François : « oui, mets en ligne » (tâche 5).
+- 06/12/2026 — Tâche 6 : la lecture ne renvoie aucun champ de devise ;
+  détection par le nom du fichier et les remarques de la lecture. Case
+  « J'ai saisi les montants en euros » obligatoire (écran et fonctions
+  d'enregistrement ; « Archiver sans rapprocher » : écran seulement). Pour
+  une facture de chantier en devise, TVA et TTC laissés vides au lieu d'être
+  enregistrés comme des euros (ils ne se modifient pas à l'écran).
 
 ## Comptes rendus
 
@@ -360,3 +366,17 @@ succès. Tâche 6 démarrée.
   du suivi bancaire, 01/12/2026).
 - Deux workflows sans rapport (`verify-refonte-lot4`, `verify-organisation-jour`)
   échouent aussi sur `main` ; ils ne bloquent pas la fusion. Non touchés.
+
+### Tâche 6 — Avertissement devises (06/12/2026) — demande de fusion #444
+
+Statut : en attente de François (accord de mise en ligne ; aucune
+migration ; 44 contrôles verts).
+
+- Badge « $ USD » et montant « à convertir » dans « À attribuer » ; encadré
+  orange + case obligatoire sur les écrans de vérification (Rapprochement
+  factures, Scanner un document) ; jamais d'attribution groupée ; aucune
+  conversion.
+- Requêtes en base : 1 facture enregistrée concernée (SUPABASE ABCNEB-00013,
+  35 enregistré comme euros, à corriger par François), 1 ligne à attribuer
+  (OPENAI 4BAB9392-0024, 20 $). Le bilan de fin d'import additionne encore
+  les montants lus, devises comprises.
