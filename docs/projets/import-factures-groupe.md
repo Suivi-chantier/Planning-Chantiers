@@ -80,7 +80,7 @@ après vérification.
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
 | 1 | Table « factures à attribuer » (migration additive + `profero_collaborateurs_seulement`) ; dépôt multiple dans Rapprochement factures, archivage + lecture fichier par fichier (3 à la fois), barre d'avancement, liste « À attribuer » ; doublons signalés | en ligne | contrôles verts + migration additive vérifiée | 70 PDF déposés en une fois apparaissent dans la liste ; coûts chantiers et encours identiques | #425 |
-| 2 | Attribution une par une : Chantier (écran de vérification prérempli, enregistrement « à rapprocher » par le circuit existant) / Frais généraux (catégorie, circuit existant) / Supprimer | bloquée | contrôles verts | une facture attribuée quitte la liste et apparaît dans le bon onglet, avec les mêmes valeurs qu'une saisie unitaire | #429 |
+| 2 | Attribution une par une : Chantier (écran de vérification prérempli, enregistrement « à rapprocher » par le circuit existant) / Frais généraux (catégorie, circuit existant) / Supprimer | en ligne | contrôles verts | une facture attribuée quitte la liste et apparaît dans le bon onglet, avec les mêmes valeurs qu'une saisie unitaire | #429 |
 | 3 | Attribution rapide : proposition d'après le fournisseur, sélection multiple et attribution groupée | à faire | contrôles verts | plusieurs factures FLEET PRO attribuées « Frais généraux · Carburant » en un clic | — |
 
 ## Journal des décisions
@@ -144,6 +144,12 @@ après vérification.
   nouvelles fusions d'autres sessions) fusionnée dans la branche sans
   conflit ; nouvelle tentative de mise en ligne de #429 (accord de François
   du 05/12/2026).
+- 06/12/2026 — Une autre session a désactivé les aperçus Vercel des
+  branches `claude/*` (vercel.json) pour économiser la limite quotidienne :
+  plus de statut Vercel sur les demandes de fusion, seul le déploiement de
+  `main` en produit un. Tâche 2 fusionnée et en ligne. Tâche 3 en attente
+  des réponses de François (23 factures manquantes ; protection avoirs dans
+  la saisie unitaire).
 
 ## Comptes rendus
 
@@ -177,7 +183,12 @@ testée : le réseau de la session refuse l'adresse Vercel. Factures en base :
 
 ### Tâche 2 — Attribution une par une (05/12/2026) — demande de fusion #429
 
-Statut : bloquée (05/12/2026). Migration appliquée après accord de François
+Statut : en ligne (06/12/2026) — fusion de #429 (commit 5325012), 44
+contrôles verts, déploiement Vercel « Production » terminé avec succès
+(l'ouverture depuis la session reste impossible : adresse refusée par le
+réseau de la session). Base après mise en ligne : 32 factures (inchangé),
+47 factures à attribuer, 0 attribuée. Historique ci-dessous :
+bloquée (05/12/2026). Migration appliquée après accord de François
 (enregistrée sous 20261205032014, 2 colonnes vérifiées en base, table à 0
 ligne, `factures` inchangée : 32 lignes). Les 43 contrôles du code sont
 verts, mais l'hébergeur (Vercel) refuse toute nouvelle mise en ligne :
