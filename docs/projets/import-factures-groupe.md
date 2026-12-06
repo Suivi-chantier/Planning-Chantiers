@@ -187,6 +187,7 @@ après vérification.
   sans rapprocher » (sans TTC : message « montant TTC non renseigné » du
   composant). Saisie unitaire hors « À attribuer » : pas de fenêtre (hors
   périmètre, inchangé).
+- 06/12/2026 — François : « oui, mets en ligne » (tâche 5).
 
 ## Comptes rendus
 
