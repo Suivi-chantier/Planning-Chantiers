@@ -17,6 +17,7 @@ import ConfirmationLignesBl from "./ConfirmationLignesBl.jsx";
 import { ListeFacturesFraisGeneraux, RevueFactureFraisGeneraux } from "./OngletFacturesFraisGeneraux.jsx";
 import OngletTicketsCaisse from "./OngletTicketsCaisse.jsx";
 import { useFacturesAAttribuer, ListeAAttribuer } from "./ImportFacturesGroupe.jsx";
+import PropositionPaiementScan from "./PropositionPaiementScan.jsx";
 import { lectureStockee, texteLigneIllisible, propositionImportGroupe, texteProposition, detecterAvoir, texteBlocageAvoir } from "./importFacturesGroupe.js";
 import { detecterAvoirSaisie } from "./detectionAvoir.js";
 import EncadreAvoir from "./EncadreAvoir.jsx";
@@ -590,6 +591,17 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
   // mêmes contrôles, même enregistrement qu'une facture déposée seule ; seule
   // différence, la ligne est marquée attribuée après l'enregistrement réussi.
   const [attribution, setAttribution] = useState(null);
+  // Tâche 5 : facture créée par la dernière attribution réussie depuis « À
+  // attribuer » ({ piece: { type: "facture", id }, nom }) — la fenêtre
+  // « Paiement trouvé » de Scanner un document (PropositionPaiementScan, mêmes
+  // règles, administrateurs seulement) s'ouvre pour elle au retour à la liste.
+  // Doublon refusé ou enregistrement en échec : jamais posée, donc pas de fenêtre.
+  // Effacée dès qu'on quitte l'accueil (pas de seconde ouverture au retour).
+  const [paiementAttribution, setPaiementAttribution] = useState(null);
+  useEffect(() => { if (step !== "home") setPaiementAttribution(null); }, [step]);
+  const proposerPaiementAttribution = (factureId) => {
+    if (attribution && factureId) setPaiementAttribution({ piece: { type: "facture", id: factureId }, nom: attribution.ligne?.nom_fichier || "" });
+  };
   // « Ce n'est pas un avoir » (faux positif) : lecture pour laquelle l'avoir a
   // été écarté. Liée à CETTE lecture : une nouvelle lecture remet la protection.
   const [pasUnAvoirPour, setPasUnAvoirPour] = useState(null);
@@ -1155,6 +1167,7 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
     // Statut à rapprocher jusqu’à validation atomique des écritures en base.
     setSaving(false);
     await loadHistorique();
+    proposerPaiementAttribution(f.id);
     retourAccueil();
   };
 
@@ -1173,6 +1186,7 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
     await marquerSiAttribution(r.id, NATURE_FRAIS_GENERAUX);
     await loadFacturesFg();
     setOngletAccueil(NATURE_FRAIS_GENERAUX);
+    proposerPaiementAttribution(r.id);
     retourAccueil();
   };
 
@@ -1198,6 +1212,7 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
     await marquerSiAttribution(archivee?.id, NATURE_CHANTIER);
     setSaving(false);
     await loadHistorique();
+    proposerPaiementAttribution(archivee?.id);
     retourAccueil();
   };
 
@@ -1675,8 +1690,14 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
         <div style={{ marginBottom: SPACING.md }}>
           <MobileTabs tabs={onglets} value={ongletAccueil} onChange={setOngletAccueil} accent={acc.accent} onAccent={acc.onAccent} T={T} />
         </div>
+        {estAdmin && paiementAttribution && (
+          <div data-rappro-attribution-paiement style={{ ...card, padding: "10px 16px" }}>
+            <div style={{ fontSize: FONT.sm.size, fontWeight: 700, color: T.text }}>Facture attribuée{paiementAttribution.nom ? ` : ${paiementAttribution.nom}` : ""}</div>
+            <PropositionPaiementScan T={T} acc={acc} estAdmin={estAdmin} piece={paiementAttribution.piece} />
+          </div>
+        )}
         {ongletAccueil === ONGLET_A_ATTRIBUER && estAdmin ? (
-          <ListeAAttribuer T={T} acc={acc} isMobile={isMobile} aa={aAttribuer} fournisseurs={fournisseurs} onAttribuer={ouvrirAttribution} onFraisGenerauxEnregistres={loadFacturesFg} />
+          <ListeAAttribuer T={T} acc={acc} isMobile={isMobile} aa={aAttribuer} fournisseurs={fournisseurs} onAttribuer={ouvrirAttribution} onFraisGenerauxEnregistres={loadFacturesFg} estAdmin={estAdmin} />
         ) : ongletAccueil === ONGLET_TICKETS ? (
           <OngletTicketsCaisse T={T} acc={acc} chantiers={chantiers} paiements={paiements} />
         ) : ongletAccueil === NATURE_FRAIS_GENERAUX ? (

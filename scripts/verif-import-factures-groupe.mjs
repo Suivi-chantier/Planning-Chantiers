@@ -28,6 +28,11 @@
 //     document » : encadré rouge, montant en crédit, enregistrement bloqué
 //     (écran ET couche données) ; « Ce n'est pas un avoir » seulement si le
 //     seul signe est une remarque de la lecture, jamais un montant négatif.
+//   - tâche 5 : après une attribution réussie depuis « À attribuer », la
+//     fenêtre « Paiement trouvé » de Scanner un document
+//     (PropositionPaiementScan, inchangé, administrateurs seulement) ; jamais
+//     après un doublon refusé ou un échec ; attribution groupée : pas de
+//     fenêtres enchaînées, bouton « Chercher le paiement » par facture du bilan.
 // Aucun réseau, aucune base : exemples issus des tests, données fictives.
 //   node scripts/verif-import-factures-groupe.mjs
 import assert from "node:assert/strict";
@@ -660,6 +665,74 @@ test("33. tâche 4 : avoir bloqué dans « Nouvelle facture » (chantier, frais 
   assert.match(scan, /<Header titre="Vérifier la facture" onBack=\{\(\) => setStep\("setup"\)\} \/>\s*\{encadreAvoirFx\}/);
   assert.match(scan, /encadreAvoir=\{encadreAvoirFx\} avoirBloque=\{avFx\.bloque\}/);
   assert.match(scan, /!fx\.enregistrement && !avFx\.bloque;/);
+});
+
+// ── Tâche 5 : fenêtre « Paiement trouvé » après l'attribution ───────────────
+test("34. tâche 5 : bilan groupé — n° de facture créée sur chaque ligne enregistrée, jamais sur une refusée (exemples issus des tests, données fictives)", () => {
+  const b = G.bilanAttributionGroupee([
+    { ligne: L(), statut: G.RESULTAT_ENREGISTREE, factureId: "fact-1" },
+    { ligne: L({ id: "l2", nom_fichier: "B.pdf", numero: "B-1" }), statut: G.RESULTAT_REFUSEE, erreur: "Cette facture existe déjà pour ce fournisseur." },
+    { ligne: L({ id: "l3", nom_fichier: "C.pdf", numero: "C-9" }), statut: G.RESULTAT_ENREGISTREE_NON_RETIREE, erreur: "réseau coupé", factureId: "fact-3" },
+    { ligne: L({ id: "l4", nom_fichier: "D.pdf", numero: "D-2" }), statut: G.RESULTAT_REFUSEE, erreur: "x", factureId: "ne-doit-pas-sortir" },
+  ]);
+  assert.deepEqual(b.lignes.map(x => x.factureId), ["fact-1", null, "fact-3", null]);
+  assert.equal(b.texte, "2 / 4 factures enregistrées en frais généraux · 1 restée dans la liste · 2 refusées", "bilan inchangé");
+  const d = sansCommentaires(lire("src/Renovation/importFacturesGroupeDonnees.js"));
+  assert.match(d, /\{ ligne, statut: RESULTAT_ENREGISTREE, erreur: null, factureId: enr\.id \}/);
+  assert.match(d, /\{ ligne, statut: RESULTAT_ENREGISTREE_NON_RETIREE, erreur: m\.erreur, factureId: enr\.id \}/);
+});
+
+test("35. tâche 5 : attribution une par une — même fenêtre que Scanner un document, seulement après un enregistrement réussi", () => {
+  const page = sansCommentaires(lire("src/Renovation/RapprochementFactures.jsx"));
+  assert.match(page, /import PropositionPaiementScan from "\.\/PropositionPaiementScan\.jsx";/, "composant existant réutilisé");
+  assert.equal((page.match(/<PropositionPaiementScan /g) || []).length, 1, "une seule fenêtre dans la page");
+  assert.match(page, /\{estAdmin && paiementAttribution && \(\s*<div data-rappro-attribution-paiement[\s\S]{0,400}<PropositionPaiementScan T=\{T\} acc=\{acc\} estAdmin=\{estAdmin\} piece=\{paiementAttribution\.piece\} \/>/, "administrateurs seulement");
+  // Posée uniquement pour une facture venue de « À attribuer » (pas la saisie unitaire « Nouvelle facture »).
+  assert.match(page, /const proposerPaiementAttribution = \(factureId\) => \{\s*if \(attribution && factureId\) setPaiementAttribution\(\{ piece: \{ type: "facture", id: factureId \}/);
+  assert.equal((page.match(/setPaiementAttribution\(/g) || []).length, 2, "posée à un seul endroit, effacée à un seul endroit");
+  assert.match(page, /useEffect\(\(\) => \{ if \(step !== "home"\) setPaiementAttribution\(null\); \}, \[step\]\);/, "effacée en quittant l'accueil");
+  // Les trois enregistrements : la fenêtre n'est demandée qu'à la toute fin, après le succès.
+  for (const [fn, id] of [["const confirmer = async", "f.id"], ["const enregistrerFg = async", "r.id"], ["const archiverSansRapprocher = async", "archivee?.id"]]) {
+    const i = page.indexOf(fn);
+    const corps = page.slice(i, page.indexOf("retourAccueil();", i) + 20);
+    const j = corps.indexOf(`proposerPaiementAttribution(${id});`);
+    assert.ok(j > 0, fn + " : fenêtre demandée");
+    assert.match(corps.slice(j), /^proposerPaiementAttribution\([^)]*\);\s*retourAccueil\(\);/, fn + " : juste avant le retour à la liste");
+    for (const echec of ["if (r.erreur)", "if (error)", "setSaveErr("]) {
+      const k = corps.lastIndexOf(echec);
+      if (k >= 0) assert.ok(k < j, fn + " : un échec (doublon refusé compris) sort avant la fenêtre");
+    }
+  }
+  assert.match(page, /if \(r\.erreur\) \{ setSaveErr\(r\.erreur\); setSaving\(false\); return; \}/, "doublon refusé : sortie sans fenêtre");
+});
+
+test("36. tâche 5 : attribution groupée — pas de fenêtres enchaînées, « Chercher le paiement » par ligne enregistrée", () => {
+  const comp = sansCommentaires(lire("src/Renovation/ImportFacturesGroupe.jsx"));
+  assert.match(comp, /import PropositionPaiementScan from "\.\/PropositionPaiementScan\.jsx";/);
+  assert.equal((comp.match(/<PropositionPaiementScan /g) || []).length, 1);
+  assert.match(comp, /\{estAdmin && b\.factureId && paiementBilan !== b\.factureId && \(\s*<button data-import-groupe-chercher-paiement=\{b\.factureId\} onClick=\{\(\) => setPaiementBilan\(b\.factureId\)\}/);
+  assert.match(comp, /Chercher le paiement/);
+  assert.match(comp, /\{estAdmin && b\.factureId && paiementBilan === b\.factureId && \(\s*<PropositionPaiementScan T=\{T\} acc=\{acc\} estAdmin=\{estAdmin\} piece=\{\{ type: "facture", id: b\.factureId \}\} \/>/, "une seule fenêtre, sur clic");
+  const i = comp.indexOf("const confirmerGroupe = async");
+  const corps = comp.slice(i, comp.indexOf("};", i));
+  assert.ok(!/PropositionPaiementScan|setPaiementBilan\(b|paiementsPourPieceScannee/.test(corps), "aucune fenêtre ouverte d'office après l'attribution groupée");
+  assert.match(comp, /estAdmin = false \}\) \{/, "fermé par défaut");
+  const page = sansCommentaires(lire("src/Renovation/RapprochementFactures.jsx"));
+  assert.match(page, /onFraisGenerauxEnregistres=\{loadFacturesFg\} estAdmin=\{estAdmin\} \/>/);
+  assert.match(page, /const estAdmin = profil\?\.role === "admin";/);
+});
+
+test("37. tâche 5 : composant de Scanner un document inchangé (mêmes règles, administrateurs seulement), journal, workflow", () => {
+  const c = sansCommentaires(lire("src/Renovation/PropositionPaiementScan.jsx"));
+  assert.match(c, /export default function PropositionPaiementScan\(\{ T, acc, estAdmin, piece \}\)/);
+  assert.match(c, /if \(!estAdmin \|\| !piece\?\.id\) return null;/, "rien pour un non-administrateur");
+  assert.match(c, /paiementsPourPieceScannee\(\{ type: piece\.type, row: p\.row \}, d\)/, "mêmes règles que la Banque");
+  for (const t of ["Ce n'est pas ce paiement", "Plus tard", "Lier"]) assert.ok(c.includes(t), t);
+  const scan = sansCommentaires(lire("src/Renovation/CaptureCommandeMobile.jsx"));
+  assert.match(scan, /const estAdmin = peutScannerFacture\(profil\);/);
+  assert.match(lire("src/Renovation/factureScannee.mjs"), /export const peutScannerFacture = \(profil\) => profil\?\.role === "admin";/, "même restriction que Rapprochement factures (rôle admin)");
+  assert.match(lire("src/Renovation/journalMaj.js"), /titre: "Rapprochement factures : lier au paiement bancaire après l'attribution d'une facture importée"/);
+  assert.match(lire(".github/workflows/verify-import-factures-groupe.yml"), /- 'src\/Renovation\/PropositionPaiementScan\.jsx'/);
 });
 
 let echecs = 0;

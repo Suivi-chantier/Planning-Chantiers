@@ -542,9 +542,9 @@ export const RESULTAT_REFUSEE = "refusee";
 
 /**
  * Bilan final ligne par ligne d'une attribution groupée.
- * @param {{ ligne: object, statut: string, erreur?: string|null }[]} resultats
+ * @param {{ ligne: object, statut: string, erreur?: string|null, factureId?: string }[]} resultats
  * @returns {{ enregistrees: number, nonRetirees: number, refusees: number, texte: string, ton: "success"|"warning"|"danger",
- *             lignes: { nom: string, numero: string, statut: string, texte: string }[] }}
+ *             lignes: { nom: string, numero: string, statut: string, texte: string, factureId: string|null }[] }}
  */
 export function bilanAttributionGroupee(resultats = []) {
   let enregistrees = 0, nonRetirees = 0, refusees = 0;
@@ -557,7 +557,10 @@ export function bilanAttributionGroupee(resultats = []) {
       nonRetirees++;
       texte = `enregistrée en frais généraux, mais pas retirée de la liste (${r.erreur || "erreur inconnue"}) : ne l'attribuez pas une seconde fois, supprimez-la de la liste`;
     } else { refusees++; texte = `refusée : ${r?.erreur || "erreur inconnue"}`; }
-    return { nom, numero, statut: r?.statut || RESULTAT_REFUSEE, texte };
+    // factureId : facture créée (enregistrée, retirée ou non de la liste) —
+    // sert au bouton « Chercher le paiement » du bilan (tâche 5). Jamais pour une refusée.
+    const enregistree = r?.statut === RESULTAT_ENREGISTREE || r?.statut === RESULTAT_ENREGISTREE_NON_RETIREE;
+    return { nom, numero, statut: r?.statut || RESULTAT_REFUSEE, texte, factureId: enregistree ? (r?.factureId || null) : null };
   });
   const total = lignes.length;
   const parts = [`${enregistrees + nonRetirees} / ${total} facture${total > 1 ? "s" : ""} enregistrée${enregistrees + nonRetirees > 1 ? "s" : ""} en frais généraux`];
