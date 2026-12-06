@@ -83,8 +83,8 @@ après vérification.
 | 2 | Attribution une par une : Chantier (écran de vérification prérempli, enregistrement « à rapprocher » par le circuit existant) / Frais généraux (catégorie, circuit existant) / Supprimer | en ligne | contrôles verts | une facture attribuée quitte la liste et apparaît dans le bon onglet, avec les mêmes valeurs qu'une saisie unitaire | #429 |
 | 3 | Attribution rapide : proposition d'après le fournisseur, sélection multiple et attribution groupée | en ligne | contrôles verts | plusieurs factures FLEET PRO attribuées « Frais généraux · Carburant » en un clic | #438 |
 | 4 | Protection des avoirs dans la saisie unitaire (« Nouvelle facture » chantier et frais généraux) : même détection que l'import groupé, montant présenté en crédit, enregistrement comme facture bloqué avec renvoi vers « Créer un avoir fournisseur » | en ligne | contrôles verts | un avoir déposé seul ne peut plus être enregistré comme facture positive | #442 |
-| 5 | Fenêtre « Paiement trouvé » (même composant et mêmes règles que Scanner un document) après l'attribution d'une facture depuis « À attribuer » | en attente de François | contrôles verts | après attribution, le débit bancaire correspondant est proposé ; rien n'est lié sans clic | #443 |
-| 6 | Avertissement « facture en devise étrangère » (liste À attribuer et écrans de vérification) : montant à saisir en euros, jamais converti automatiquement | à faire | contrôles verts | une facture en dollars affiche l'avertissement ; aucune conversion inventée | — |
+| 5 | Fenêtre « Paiement trouvé » (même composant et mêmes règles que Scanner un document) après l'attribution d'une facture depuis « À attribuer » | en ligne | contrôles verts | après attribution, le débit bancaire correspondant est proposé ; rien n'est lié sans clic | #443 |
+| 6 | Avertissement « facture en devise étrangère » (liste À attribuer et écrans de vérification) : montant à saisir en euros, jamais converti automatiquement | en cours | contrôles verts | une facture en dollars affiche l'avertissement ; aucune conversion inventée | — |
 
 ## Journal des décisions
 
@@ -347,8 +347,9 @@ succès. Tâche 5 démarrée.
 
 ### Tâche 5 — Fenêtre « Paiement trouvé » après attribution (06/12/2026) — demande de fusion #443
 
-Statut : en attente de François (accord de mise en ligne ; aucune
-migration ; 44 contrôles verts).
+Statut : en ligne (06/12/2026) — accord de François, 44 contrôles verts,
+fusion (commit 5a12305), déploiement Vercel « Production » terminé avec
+succès. Tâche 6 démarrée.
 
 - Même composant que Scanner un document (`PropositionPaiementScan.jsx`,
   inchangé), réservé aux administrateurs. Attribution une par une : la
