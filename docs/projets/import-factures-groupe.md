@@ -79,8 +79,8 @@ après vérification.
 
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
-| 1 | Table « factures à attribuer » (migration additive + `profero_collaborateurs_seulement`) ; dépôt multiple dans Rapprochement factures, archivage + lecture fichier par fichier (3 à la fois), barre d'avancement, liste « À attribuer » ; doublons signalés | en attente de François | contrôles verts + migration additive vérifiée | 70 PDF déposés en une fois apparaissent dans la liste ; coûts chantiers et encours identiques | #425 |
-| 2 | Attribution une par une : Chantier (écran de vérification prérempli, enregistrement « à rapprocher » par le circuit existant) / Frais généraux (catégorie, circuit existant) / Supprimer | à faire | contrôles verts | une facture attribuée quitte la liste et apparaît dans le bon onglet, avec les mêmes valeurs qu'une saisie unitaire | — |
+| 1 | Table « factures à attribuer » (migration additive + `profero_collaborateurs_seulement`) ; dépôt multiple dans Rapprochement factures, archivage + lecture fichier par fichier (3 à la fois), barre d'avancement, liste « À attribuer » ; doublons signalés | en ligne | contrôles verts + migration additive vérifiée | 70 PDF déposés en une fois apparaissent dans la liste ; coûts chantiers et encours identiques | #425 |
+| 2 | Attribution une par une : Chantier (écran de vérification prérempli, enregistrement « à rapprocher » par le circuit existant) / Frais généraux (catégorie, circuit existant) / Supprimer | bloquée | contrôles verts | une facture attribuée quitte la liste et apparaît dans le bon onglet, avec les mêmes valeurs qu'une saisie unitaire | #429 |
 | 3 | Attribution rapide : proposition d'après le fournisseur, sélection multiple et attribution groupée | à faire | contrôles verts | plusieurs factures FLEET PRO attribuées « Frais généraux · Carburant » en un clic | — |
 
 ## Journal des décisions
@@ -112,13 +112,51 @@ après vérification.
 - 05/12/2026 — François : « oui, crée le tableau et mets en ligne »
   (accord sur la policy `bureau_all`, la migration et la mise en ligne de
   la tâche 1).
+- 05/12/2026 — Après fusion, la remise à zéro de la branche de travail a été
+  refusée par la configuration : la tâche 2 part d'une nouvelle branche
+  issue de `main`.
+- 05/12/2026 — François : « oui, ajoute les colonnes et mets en ligne »
+  (accord migration + mise en ligne de la tâche 2).
+- 05/12/2026 — Capture de François : 70 PDF déposés dans « Nouvelle facture
+  de frais généraux » (écran d'une seule facture) → lus comme 70 pages,
+  refus « 40 pages au maximum ». Ajout à la demande de fusion #429 : pour un
+  administrateur, plus d'un PDF dans l'écran d'une facture → encadré
+  proposant l'import groupé (fichiers déjà chargés), ou « c'est une seule
+  facture en plusieurs PDF ». 43 contrôles verts (une correction d'un
+  contrôle mal écrit).
+- 05/12/2026 — François : « verifie ». Constat en base : 47 factures
+  importées (toutes lues, 13 500,72 € HT, 47 PDF archivés, `factures`
+  inchangée à 32 lignes) ; les 23 premières du dossier par ordre alphabétique
+  (FLEET PRO, GOOGLE, HDJ 49, HYPER U…) absentes — question posée à
+  François. Demande de fusion #429 en conflit avec `main` (journalMaj.js,
+  autres sessions) : `main` fusionnée dans la branche, conflit résolu en
+  gardant toutes les entrées.
+- 05/12/2026 — Avoir REXEL 490068128 lu en positif (+815,22 € HT ; la
+  lecture ne le signale que dans ses remarques). Ajout à #429 : détection
+  prudente (montant négatif, remarque « avoir », montant négatif dans le nom
+  du fichier), badge « Avoir », montant affiché en crédit, attribution
+  Chantier / Frais généraux bloquée avec renvoi vers « Créer un avoir
+  fournisseur » (circuit existant). Sur les 47 lignes réelles : 2 détectés
+  (REXEL 490068128 ; reprise LEROY MERLIN 054085002020261110). 44 contrôles
+  verts. Constat : la saisie unitaire ne détecte pas non plus les avoirs
+  (risque existant, hors périmètre) — question posée à François.
+- 06/12/2026 — Reprise programmée après la limite Vercel : `main` (2
+  nouvelles fusions d'autres sessions) fusionnée dans la branche sans
+  conflit ; nouvelle tentative de mise en ligne de #429 (accord de François
+  du 05/12/2026).
 
 ## Comptes rendus
 
 ### Tâche 1 — Dépôt groupé et liste « À attribuer » (05/12/2026) — demande de fusion #425
 
-Statut : en attente de François (code prêt, 43 contrôles sur 43 verts ; non
-fusionné, migration non appliquée).
+Statut : en ligne (05/12/2026). Migration `factures_a_attribuer` appliquée
+après accord de François (enregistrée en base sous 20261205030214) ; table
+vérifiée avec ses deux policies (`bureau_all` permissive,
+`profero_collaborateurs_seulement` restrictive). 43 contrôles sur 43 verts,
+fusion (commit f72047f), déploiement Vercel « Production » terminé avec
+succès. L'ouverture de l'application depuis la session n'a pas pu être
+testée : le réseau de la session refuse l'adresse Vercel. Factures en base :
+32 avant, inchangé (la migration ne touche pas `factures`).
 
 - Ce qui change pour l'administrateur : dans Rapprochement factures, bouton
   « Importer plusieurs factures » (sélection multiple ou glisser-déposer de
@@ -136,3 +174,34 @@ fusionné, migration non appliquée).
   groupé indisponible : la base n'est pas encore à jour ».
 - Question posée à François : « Je peux créer le tableau en base (accès :
   tout le bureau sauf les ouvriers, comme les factures) et mettre en ligne ? »
+
+### Tâche 2 — Attribution une par une (05/12/2026) — demande de fusion #429
+
+Statut : bloquée (05/12/2026). Migration appliquée après accord de François
+(enregistrée sous 20261205032014, 2 colonnes vérifiées en base, table à 0
+ligne, `factures` inchangée : 32 lignes). Les 43 contrôles du code sont
+verts, mais l'hébergeur (Vercel) refuse toute nouvelle mise en ligne :
+« Deployment rate limited — retry in 24 hours » (limite de mises en ligne
+par jour de l'offre gratuite). Pas de fusion : une fusion maintenant ne
+serait pas mise en ligne et le contrôle Vercel est rouge. La version en
+ligne (tâche 1) fonctionne avec les nouvelles colonnes (ajout seulement).
+À reprendre : relancer la vérification de la demande de fusion #429 après
+le délai, fusionner quand tout est vert, vérifier le déploiement.
+
+- Sur chaque ligne « À attribuer » : « Chantier » et « Frais généraux »
+  ouvrent l'écran de vérification existant déjà rempli (lecture de l'import,
+  pas de seconde lecture IA ; PDF retéléchargé depuis le dossier privé pour
+  « Saisir ce BL » et « relire avec consignes »), enregistrement par les
+  fonctions existantes (mêmes contrôles, même refus de doublon). « Supprimer »
+  avec confirmation. Ligne illisible attribuable, champs vides, aucun montant
+  inventé.
+- Une facture attribuée quitte la liste ; son empreinte reste (pas de
+  réimport du même PDF). Après « Supprimer », le réimport reste possible.
+- Migration `supabase/migrations/20261205150000_factures_a_attribuer_attribution.sql`,
+  purement additive (2 colonnes + 1 contrainte + 1 index, table à 0 ligne,
+  aucune policy). Retour arrière :
+  `sql/202612_factures_a_attribuer_attribution_rollback.sql`. Avant
+  application, l'attribution est grisée avec « Attribution indisponible : la
+  base n'est pas encore à jour ».
+- Question posée à François : « J'ajoute les deux colonnes et je mets en
+  ligne ? »
