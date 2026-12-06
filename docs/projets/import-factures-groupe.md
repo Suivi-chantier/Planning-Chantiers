@@ -140,6 +140,10 @@ après vérification.
   (REXEL 490068128 ; reprise LEROY MERLIN 054085002020261110). 44 contrôles
   verts. Constat : la saisie unitaire ne détecte pas non plus les avoirs
   (risque existant, hors périmètre) — question posée à François.
+- 06/12/2026 — Reprise programmée après la limite Vercel : `main` (2
+  nouvelles fusions d'autres sessions) fusionnée dans la branche sans
+  conflit ; nouvelle tentative de mise en ligne de #429 (accord de François
+  du 05/12/2026).
 
 ## Comptes rendus
 
