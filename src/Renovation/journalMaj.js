@@ -23,6 +23,14 @@ export const TYPES_MAJ = {
 
 export const JOURNAL_MAJ = [
   {
+    date: "2026-12-06",
+    type: "nouveaute",
+    titre: "Rapprochement factures : attribution rapide des factures importées",
+    pages: [{ id: "rapprochement", label: "Rapprochement factures" }],
+    quoi: "Dans la liste « À attribuer », chaque facture d'un fournisseur déjà connu porte maintenant une proposition, d'après les factures déjà enregistrées de ce fournisseur : par exemple « Proposé : Frais généraux · Carburant, d'après les factures précédentes de ce fournisseur », ou « Proposé : Chantier ». Le bouton correspondant est mis en évidence, mais rien n'est appliqué sans votre clic. Quand il n'y a pas de proposition, la raison est écrite (fournisseur non reconnu, aucune facture précédente, avoir, doublon, lecture impossible, fournisseur qui a à la fois des factures de chantier et de frais généraux). Pour les frais généraux, plusieurs factures peuvent être attribuées d'un coup.",
+    comment: "Cochez les factures à passer en frais généraux (ou « Tout cocher »), puis « Attribuer N factures en frais généraux ». Chaque facture garde la catégorie proposée, ou prend la catégorie unique choisie dans la liste « Catégorie ». Un récapitulatif (fournisseur, numéro, date, montant HT, catégorie) s'affiche avant tout enregistrement : rien n'est enregistré sans « Confirmer l'enregistrement ». Chaque facture est enregistrée exactement comme dans l'onglet Frais généraux (statut « enregistrée », à valider ensuite), avec les mêmes contrôles et le même refus des doublons, puis quitte la liste. Si une facture est refusée, les autres sont quand même enregistrées, et le bilan final dit, facture par facture, ce qui a été enregistré ou refusé et pourquoi. Ne peuvent pas être cochées : les avoirs, les doublons, les factures illisibles, celles sans numéro, sans date ou sans montant lu (aucun montant n'est inventé), celles d'un fournisseur non reconnu, et celles proposées en « Chantier » : une facture de chantier s'attribue toujours une par une, car ses bons de livraison doivent être vérifiés.",
+  },
+  {
     date: "2026-12-05",
     type: "nouveaute",
     titre: "Rapprochement factures : attribuer les factures importées",

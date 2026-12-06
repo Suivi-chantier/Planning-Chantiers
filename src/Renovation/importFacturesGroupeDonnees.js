@@ -1,5 +1,5 @@
 // src/Renovation/importFacturesGroupeDonnees.js — lectures et écritures de
-// l'IMPORT GROUPÉ DE FACTURES (projet import-factures-groupe, tâches 1 et 2).
+// l'IMPORT GROUPÉ DE FACTURES (projet import-factures-groupe, tâches 1 à 3).
 //
 // Mêmes briques que la saisie unitaire de « Rapprochement factures » : même
 // bucket privé (factures-privees, dossier « a_attribuer »), même lecture
@@ -20,7 +20,10 @@ import {
   TABLE_A_ATTRIBUER, DOSSIER_A_ATTRIBUER, LECTURES_SIMULTANEES, ETAT_ILLISIBLE,
   trierFichiersDeposes, decouperEnLots, separerDoublonsFichier, chercherDoublonNumero,
   ligneAAttribuer, tableAbsente, erreurEmpreinteDejaPresente, colonneAttributionAbsente,
+  detecterAvoir, texteBlocageAvoir, completerAvecLecture,
+  RESULTAT_ENREGISTREE, RESULTAT_ENREGISTREE_NON_RETIREE, RESULTAT_REFUSEE,
 } from "./importFacturesGroupe.js";
+import { enregistrerFactureFraisGeneraux } from "./facturesFraisGenerauxDonnees";
 
 const COLONNES = "id, fichiers, nom_fichier, empreinte_sha256, etat_lecture, raison_illisible, fournisseur_id, fournisseur_nom_lu, tva_lue, numero, date_facture, montant_ht, montant_tva, montant_ttc, doublon_facture_id, doublon_a_attribuer_id, saisi_par, created_at, incertitudes:extraction->incertitudes";
 // `incertitudes` (remarques de la lecture) : seul endroit où la lecture signale
@@ -230,4 +233,70 @@ export async function importerFactures(fichiersDeposes, { fournisseurs = [], sai
     }));
   }
   return bilan;
+}
+
+// ── Tâche 3 : attribution rapide ────────────────────────────────────────────
+
+/**
+ * Factures déjà enregistrées des fournisseurs reconnus de la liste, pour la
+ * proposition d'attribution (nature, catégorie de la dernière). Lecture seule.
+ * @param {string[]} fournisseurIds
+ * @returns {Promise<{ data: object[]|null, erreur: string|null }>}
+ */
+export async function lireFacturesDesFournisseurs(fournisseurIds = []) {
+  const ids = [...new Set((fournisseurIds || []).filter(Boolean))];
+  if (!ids.length) return { data: [], erreur: null };
+  try {
+    const { data, error } = await supabase.from("factures")
+      .select("id, fournisseur_id, nature, categorie_fg, type_document, numero, date_facture, created_at")
+      .in("fournisseur_id", ids).limit(5000);
+    if (error) return { data: null, erreur: error.message || "erreur inconnue" };
+    return { data: data || [], erreur: null };
+  } catch (e) {
+    return { data: null, erreur: e?.message || "erreur réseau" };
+  }
+}
+
+/**
+ * Attribution groupée en FRAIS GÉNÉRAUX, une facture après l'autre (le refus
+ * de doublon de l'une voit les précédentes). Pour chacune : lecture complète
+ * stockée relue (un avoir repéré seulement là reste refusé), enregistrement
+ * par la fonction EXISTANTE (enregistrerFactureFraisGeneraux : mêmes
+ * contrôles, même refus de doublon), puis marquage « attribuée » comme en
+ * attribution unitaire. Une erreur n'arrête pas les autres. Ne lève jamais.
+ * @param {{ ligne: object, facture: object }[]} items  issus de construireAttributionGroupeeFg
+ * @returns {Promise<{ ligne: object, statut: string, erreur: string|null, factureId?: string }[]>}
+ */
+export async function attribuerGroupeFraisGeneraux(items = [], { saisiPar = null, onAvancement } = {}) {
+  const resultats = [];
+  let faits = 0;
+  onAvancement?.({ faits, total: items.length });
+  for (const { ligne, facture } of items) {
+    let r;
+    try {
+      const { data: ext, error: eExt } = await supabase.from(TABLE_A_ATTRIBUER).select("extraction").eq("id", ligne.id).maybeSingle();
+      if (eExt) r = { ligne, statut: RESULTAT_REFUSEE, erreur: "lecture enregistrée illisible (" + eExt.message + ")" };
+      else if (!ext) r = { ligne, statut: RESULTAT_REFUSEE, erreur: "n'est plus dans la liste (déjà attribuée ou supprimée)" };
+      else {
+        const av = detecterAvoir(ligne, ext.extraction);
+        if (av.avoir) r = { ligne, statut: RESULTAT_REFUSEE, erreur: texteBlocageAvoir(av) };
+        else {
+          const enr = await enregistrerFactureFraisGeneraux(completerAvecLecture(facture, ext.extraction), { saisiPar, valider: false });
+          if (enr.erreur) r = { ligne, statut: RESULTAT_REFUSEE, erreur: enr.erreur };
+          else {
+            const m = await marquerFactureAttribuee(ligne.id, enr.id);
+            r = m.erreur
+              ? { ligne, statut: RESULTAT_ENREGISTREE_NON_RETIREE, erreur: m.erreur, factureId: enr.id }
+              : { ligne, statut: RESULTAT_ENREGISTREE, erreur: null, factureId: enr.id };
+          }
+        }
+      }
+    } catch (e) {
+      r = { ligne, statut: RESULTAT_REFUSEE, erreur: e?.message || "erreur inconnue" };
+    }
+    resultats.push(r);
+    faits++;
+    onAvancement?.({ faits, total: items.length });
+  }
+  return resultats;
 }

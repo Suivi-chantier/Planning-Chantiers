@@ -16,6 +16,12 @@
 //     toute analyse ; photos et autres rôles : comportement inchangé.
 //   - avoir lu (montants recopiés en positif, signalé par la lecture) : badge
 //     « Avoir », montant en crédit, jamais attribuable comme facture.
+//   - tâche 3 : proposition d'après les factures déjà enregistrées du même
+//     fournisseur (frais généraux · catégorie, ou chantier), jamais pour un
+//     avoir, un doublon, une illisible ou un fournisseur non reconnu (raison
+//     dite) ; attribution groupée en frais généraux seulement, par
+//     l'enregistrement existant, une erreur n'arrête pas les autres, bilan
+//     ligne par ligne ; aucune ligne sans n°, date ou montant (jamais 0).
 // Aucun réseau, aucune base : exemples issus des tests, données fictives.
 //   node scripts/verif-import-factures-groupe.mjs
 import assert from "node:assert/strict";
@@ -433,6 +439,133 @@ test("26. avoir : montant en crédit, jamais attribuable comme facture, message 
   assert.equal((page.match(/rpc\("creer_avoir_fournisseur"/g) || []).length, 1);
   // Liste : les remarques de la lecture sont lues (seul signe d'un avoir aux montants positifs).
   assert.match(lire("src/Renovation/importFacturesGroupeDonnees.js"), /incertitudes:extraction->incertitudes";/);
+});
+
+// ── Tâche 3 : attribution rapide (exemples issus des tests, données fictives) ──
+const F_CARBU = "f-carbu", F_GROSSISTE = "f-grossiste", F_MIXTE = "f-mixte", F_NEUF = "f-neuf";
+const DEJA = [
+  { id: "x1", fournisseur_id: F_CARBU, nature: "frais_generaux", categorie_fg: "vehicule", type_document: "facture", numero: "C-1", date_facture: "2026-09-30", created_at: "2026-10-01" },
+  { id: "x2", fournisseur_id: F_CARBU, nature: "frais_generaux", categorie_fg: "carburant", type_document: "facture", numero: "C-2", date_facture: "2026-10-31", created_at: "2026-11-01" },
+  { id: "x3", fournisseur_id: F_GROSSISTE, nature: "chantier", categorie_fg: null, type_document: "facture", numero: "G-1", date_facture: "2026-10-12" },
+  { id: "x4", fournisseur_id: F_GROSSISTE, nature: "frais_generaux", categorie_fg: "outillage", type_document: "avoir", numero: "AV-9", date_facture: "2026-10-20" },
+  { id: "x5", fournisseur_id: F_MIXTE, nature: "chantier", categorie_fg: null, type_document: "facture", numero: "M-1", date_facture: "2026-10-01" },
+  { id: "x6", fournisseur_id: F_MIXTE, nature: "frais_generaux", categorie_fg: "autre", type_document: "facture", numero: "M-2", date_facture: "2026-10-02" },
+];
+const L = (o = {}) => ({ id: "l1", etat_lecture: "lue", fournisseur_id: F_CARBU, numero: "C-3", date_facture: "2026-11-30", montant_ht: 120.5, montant_tva: 24.1, montant_ttc: 144.6, nom_fichier: "CARBU - 30_11 - C-3 - 144.60€.pdf", fichiers: ["a_attribuer/c3.pdf"], ...o });
+
+test("27. proposition d'après les factures déjà enregistrées du fournisseur", () => {
+  const fg = G.propositionAttribution(L(), { factures: DEJA });
+  assert.equal(fg.type, "frais_generaux"); assert.equal(fg.categorie, "carburant", "catégorie de la DERNIÈRE facture (même règle que la saisie unitaire)");
+  assert.equal(fg.texte, "Proposé : Frais généraux · Carburant, d'après les factures précédentes de ce fournisseur");
+  const ch = G.propositionAttribution(L({ fournisseur_id: F_GROSSISTE }), { factures: DEJA });
+  assert.equal(ch.type, "chantier", "l'avoir du grossiste ne compte pas");
+  assert.equal(ch.texte, "Proposé : Chantier, d'après les factures précédentes de ce fournisseur");
+  // Aucune proposition : la raison est toujours dite.
+  const sans = (o, extra = {}) => G.propositionAttribution(L(o), { factures: DEJA, ...extra });
+  const cas = [
+    [sans({ fournisseur_id: null }), /fournisseur non reconnu/],
+    [sans({ etat_lecture: "illisible", numero: null, montant_ht: null }), /lecture impossible/],
+    [sans({ doublon_facture_id: "x2" }), /doublon/],
+    [sans({ doublon_a_attribuer_id: "l9" }), /doublon/],
+    [sans({ montant_ht: -50 }), /avoir/],
+    [sans({ incertitudes: ["Le document est un AVOIR. Il annule la facture C-2."] }), /avoir/],
+    [sans({ fournisseur_id: F_NEUF }), /aucune facture précédente/],
+    [sans({ fournisseur_id: F_MIXTE }), /chantier \(1\) et de frais généraux \(1\)/],
+    [sans({}, { factures: null, erreurFactures: "réseau coupé" }), /non lues \(réseau coupé\)/],
+    [sans({}, { factures: null }), /en cours de lecture/],
+    [sans({ attribuee_le: "2026-12-01T10:00:00Z" }), /déjà attribuée/],
+  ];
+  for (const [p, re] of cas) { assert.equal(p.type, null); assert.match(p.texte, /^Pas de proposition : /); assert.match(p.raison, re); }
+});
+
+test("28. sélection groupée : frais généraux seulement, champs obligatoires, jamais un avoir", () => {
+  const el = (o, prop) => G.eligibiliteGroupeFg(L(o), { proposition: prop ?? G.propositionAttribution(L(o), { factures: DEJA }) });
+  assert.deepEqual(el({}), { eligible: true, raison: null });
+  assert.equal(el({ fournisseur_id: F_NEUF }).eligible, true, "fournisseur reconnu sans historique : cochable (catégorie à choisir)");
+  assert.equal(el({ fournisseur_id: F_MIXTE }).eligible, true);
+  const refus = [
+    [{ fournisseur_id: F_GROSSISTE }, /Proposée en Chantier : à attribuer une par une/],
+    [{ numero: null }, /N° de facture non lu.*aucun n° inventé/],
+    [{ numero: "  " }, /N° de facture non lu/],
+    [{ montant_ht: null }, /Montant HT non lu.*jamais 0 inventé/],
+    [{ date_facture: null }, /Date de facture non lue/],
+    [{ fournisseur_id: null }, /Fournisseur non reconnu/],
+    [{ etat_lecture: "illisible" }, /Lecture impossible/],
+    [{ doublon_facture_id: "x2" }, /Doublon/],
+    [{ montant_ttc: -144.6 }, /Avoir/],
+    [{ nom_fichier: "CARBU - 30_11 - C-3 - -144.60€.pdf" }, /Avoir/],
+    [{ attribuee_facture_id: "x7" }, /Déjà attribuée/],
+  ];
+  for (const [o, re] of refus) { const e = el(o); assert.equal(e.eligible, false, JSON.stringify(o)); assert.match(e.raison, re); }
+  assert.equal(G.eligibiliteGroupeFg(L(), { proposition: G.propositionAttribution(L(), { factures: null, erreurFactures: "x" }) }).eligible, false, "historique non lu : nature inconnue");
+  assert.equal(G.eligibiliteGroupeFg(L(), { proposition: null }).eligible, false);
+});
+
+test("29. récapitulatif : catégorie proposée de chacune ou catégorie unique, exclusions dites", () => {
+  const lignes = [L(), L({ id: "l2", fournisseur_id: F_NEUF, numero: "N-1" }), L({ id: "l3", numero: null }), L({ id: "l4", fournisseur_id: F_GROSSISTE, numero: "G-2" })];
+  const propositions = Object.fromEntries(lignes.map(l => [l.id, G.propositionAttribution(l, { factures: DEJA })]));
+  const fournisseurs = [{ id: F_CARBU, nom: "CARBU FICTIF" }, { id: F_NEUF, nom: "NEUF FICTIF" }];
+  const r = G.construireAttributionGroupeeFg({ lignes, propositions, fournisseurs });
+  assert.deepEqual(r.aEnregistrer.map(x => [x.ligne.id, x.categorie]), [["l1", "carburant"]]);
+  assert.deepEqual(r.exclues.map(x => x.ligne.id), ["l2", "l3", "l4"]);
+  assert.match(r.exclues[0].raison, /Aucune catégorie proposée : choisissez une catégorie pour toutes/);
+  assert.match(r.exclues[1].raison, /N° de facture non lu/);
+  assert.match(r.exclues[2].raison, /Proposée en Chantier/);
+  const f = r.aEnregistrer[0].facture;
+  assert.deepEqual(f, { fournisseur_id: F_CARBU, fournisseur_nom: "CARBU FICTIF", numero: "C-3", date_facture: "2026-11-30", date_echeance: "",
+    montant_ht: 120.5, montant_tva: 24.1, montant_ttc: 144.6, categorie_fg: "carburant", notes: "", fichiers: ["a_attribuer/c3.pdf"], extraction: null });
+  const u = G.construireAttributionGroupeeFg({ lignes, propositions, fournisseurs, categorieUnique: "logiciel_abonnement" });
+  assert.deepEqual(u.aEnregistrer.map(x => [x.ligne.id, x.categorie]), [["l1", "logiciel_abonnement"], ["l2", "logiciel_abonnement"]], "catégorie unique pour toutes");
+  assert.equal(G.construireAttributionGroupeeFg({ lignes, propositions, categorieUnique: "inconnue" }).aEnregistrer.length, 1, "catégorie hors liste ignorée");
+  // Lecture complète relue juste avant l'enregistrement : échéance et lecture gardées, n°/montants inchangés.
+  const c = G.completerAvecLecture(f, { numero: "AUTRE", date_echeance: "2026-12-15", montant_ht: 999 });
+  assert.equal(c.date_echeance, "2026-12-15"); assert.equal(c.numero, "C-3"); assert.equal(c.montant_ht, 120.5); assert.equal(c.extraction.numero, "AUTRE");
+  assert.equal(G.completerAvecLecture(f, { date_echeance: "15/12/2026" }).date_echeance, "");
+  // Le contrôle EXISTANT des frais généraux accepte la facture construite.
+  return import("../src/Renovation/facturesFraisGeneraux.mjs").then(FG => {
+    assert.equal(FG.controlerFactureFg(c).ok, true);
+    assert.equal(FG.ligneFactureFg(c, { saisiPar: "test" }).statut, "a_rapprocher", "statut « enregistrée », comme l'onglet Frais généraux");
+  });
+});
+
+test("30. bilan ligne par ligne : enregistrée / refusée + raison, une erreur n'arrête pas les autres", () => {
+  const b = G.bilanAttributionGroupee([
+    { ligne: L(), statut: G.RESULTAT_ENREGISTREE },
+    { ligne: L({ id: "l2", nom_fichier: "B.pdf", numero: "B-1" }), statut: G.RESULTAT_REFUSEE, erreur: "Cette facture existe déjà pour ce fournisseur." },
+    { ligne: L({ id: "l3", nom_fichier: "C.pdf", numero: "C-9" }), statut: G.RESULTAT_ENREGISTREE_NON_RETIREE, erreur: "réseau coupé" },
+  ]);
+  assert.equal(b.texte, "2 / 3 factures enregistrées en frais généraux · 1 restée dans la liste · 1 refusée");
+  assert.equal(b.ton, "warning");
+  assert.deepEqual(b.lignes.map(x => x.texte.split(" :")[0]), ["enregistrée en frais généraux", "refusée", "enregistrée en frais généraux, mais pas retirée de la liste (réseau coupé)"]);
+  assert.match(b.lignes[1].texte, /refusée : Cette facture existe déjà pour ce fournisseur\./);
+  assert.match(b.lignes[2].texte, /ne l'attribuez pas une seconde fois/);
+  assert.equal(G.bilanAttributionGroupee([{ ligne: L(), statut: G.RESULTAT_ENREGISTREE }]).ton, "success");
+  assert.equal(G.texteBoutonGroupe(1), "Attribuer 1 facture en frais généraux");
+  assert.equal(G.texteBoutonGroupe(8), "Attribuer 8 factures en frais généraux");
+});
+
+test("31. attribution groupée : enregistrement existant, une par une, marquage, chantier jamais groupé", () => {
+  const d = sansCommentaires(lire("src/Renovation/importFacturesGroupeDonnees.js"));
+  const i = d.indexOf("export async function attribuerGroupeFraisGeneraux");
+  assert.ok(i > 0);
+  const corps = d.slice(i);
+  assert.match(corps, /for \(const \{ ligne, facture \} of items\)/, "une facture après l'autre");
+  assert.match(corps, /const av = detecterAvoir\(ligne, ext\.extraction\);\s*if \(av\.avoir\)/, "avoir repéré dans la lecture complète : refusé");
+  assert.match(corps, /await enregistrerFactureFraisGeneraux\(completerAvecLecture\(facture, ext\.extraction\), \{ saisiPar, valider: false \}\)/, "fonction existante");
+  assert.match(corps, /await marquerFactureAttribuee\(ligne\.id, enr\.id\)/, "marquée attribuée comme en tâche 2");
+  assert.match(corps, /catch \(e\) \{\s*r = \{ ligne, statut: RESULTAT_REFUSEE/, "une erreur n'arrête pas les autres");
+  assert.match(d, /import \{ enregistrerFactureFraisGeneraux \} from "\.\/facturesFraisGenerauxDonnees";/);
+  assert.match(d, /supabase\.from\("factures"\)\s*\.select\("id, fournisseur_id, nature, categorie_fg, type_document, numero, date_facture, created_at"\)/, "historique lu en lecture seule");
+  assert.ok(!/enregistrerFactureARapprocher|rapprocherLecture/.test(d), "aucune attribution groupée de chantier");
+  const comp = sansCommentaires(lire("src/Renovation/ImportFacturesGroupe.jsx"));
+  assert.match(comp, /construireAttributionGroupeeFg\(\{ lignes: choisies, propositions, categorieUnique, fournisseurs \}\)/);
+  assert.match(comp, /data-import-groupe-recap/, "récapitulatif avant enregistrement");
+  assert.match(comp, /data-import-groupe-confirmer onClick=\{confirmerGroupe\}/, "confirmation explicite");
+  assert.match(comp, /const selection = idsEligibles\.filter\(id => coches\.has\(id\)\);/, "seules les lignes éligibles sont envoyées");
+  assert.match(comp, /checked=\{elig\.eligible && coches\.has\(l\.id\)\} disabled=\{!elig\.eligible/);
+  assert.match(comp, /\{prop\.texte\}/, "proposition affichée, sans rien appliquer");
+  assert.ok(!/setFgValeurs|onAttribuer\(\{[^}]*prop/.test(comp), "la proposition n'est jamais appliquée sans clic");
+  assert.match(sansCommentaires(lire("src/Renovation/RapprochementFactures.jsx")), /onFraisGenerauxEnregistres=\{loadFacturesFg\}/);
 });
 
 let echecs = 0;
