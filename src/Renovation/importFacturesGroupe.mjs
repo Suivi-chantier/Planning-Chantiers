@@ -13,6 +13,7 @@
 
 import { toNum, valeursFactureLue } from "./factureScannee.mjs";
 import { detecterAvoir } from "./detectionAvoir.mjs";
+import { detecterDeviseLigne, raisonDeviseNonGroupable } from "./detectionDevise.mjs";
 import { categorieProposee, estCategorieFg, libelleCategorieFg, NATURE_CHANTIER as NAT_FACT_CHANTIER, NATURE_FRAIS_GENERAUX as NAT_FACT_FG } from "./facturesFraisGeneraux.mjs";
 
 /** Table de la liste « À attribuer ». */
@@ -282,6 +283,10 @@ export function idsAttribuees(lignes = []) {
 // tâche 4) — une seule règle pour l'import groupé, « Nouvelle facture » et
 // « Scanner un document ».
 export { detecterAvoir, montantAvoirAffiche, texteBlocageAvoir } from "./detectionAvoir.mjs";
+// Facture en devise étrangère (tâche 6) : module partagé avec la saisie
+// unitaire (detectionDevise.mjs). Jamais de conversion : montant à saisir en
+// euros, une par une.
+export { detecterDeviseLigne, montantDeviseAffiche, badgeDevise, raisonDeviseNonGroupable } from "./detectionDevise.mjs";
 
 /**
  * Seules les lignes lues ou illisibles s'attribuent (une illisible se complète
@@ -462,6 +467,8 @@ export function eligibiliteGroupeFg(ligne = {}, { proposition = null, extraction
   const l = ligne || {};
   if (estAttribuee(l)) return non("Déjà attribuée.");
   if (detecterAvoir(l, extraction).avoir) return non("Avoir : jamais attribué comme facture.");
+  const dev = detecterDeviseLigne(l, extraction);
+  if (dev.etrangere) return non(`${raisonDeviseNonGroupable(dev)}.`);
   if (l.etat_lecture !== ETAT_LUE) return non("Lecture impossible : à attribuer une par une (champs à compléter).");
   if (estDoublon(l)) return non("Doublon : à vérifier, puis « Supprimer » ou attribuer une par une.");
   if (!l.fournisseur_id) return non("Fournisseur non reconnu : à attribuer une par une (choisir ou créer le fournisseur).");

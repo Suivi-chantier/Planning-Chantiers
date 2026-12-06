@@ -31,6 +31,8 @@ import { lireFacturesFraisGeneraux, enregistrerFactureFraisGeneraux } from "./fa
 import { RevueFactureFraisGeneraux } from "./OngletFacturesFraisGeneraux.jsx";
 import { detecterAvoirSaisie, texteBlocageAvoir } from "./detectionAvoir.js";
 import EncadreAvoir from "./EncadreAvoir.jsx";
+import { detecterDevise, texteRefusDevise, COMPLEMENT_DEVISE_CHANTIER } from "./detectionDevise.js";
+import EncadreDevise from "./EncadreDevise.jsx";
 import { libelleMoisFg } from "./OngletFacturesFraisGeneraux.jsx";
 import SaisieTicketFraisGeneraux from "./SaisieTicketFraisGeneraux.jsx";
 import PropositionPaiementScan from "./PropositionPaiementScan.jsx";
@@ -1028,18 +1030,32 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
     if (bloque) setFacture(f => ({ ...f, erreur: texteBlocageAvoir(av, { contexte: "saisie" }) }));
     return bloque;
   };
+  // Facture en devise étrangère (tâche 6 import-factures-groupe) : même
+  // détection que Rapprochement factures (detectionDevise.mjs). NON bloquant :
+  // enregistrement possible une fois « J'ai saisi les montants en euros »
+  // coché (fx.eurosConfirmes, propre à CETTE lecture). Aucune conversion.
+  const deviseFacture = (fx) => {
+    const dev = detecterDevise({ extraction: fx?.extraction || null, nomsFichiers: nomsFichiersScan() });
+    const eurosConfirmes = !!fx?.eurosConfirmes;
+    return { dev, eurosConfirmes, bloque: dev.etrangere && !eurosConfirmes };
+  };
+  const refuserFactureSiDevise = () => {
+    const { dev, bloque } = deviseFacture(facture);
+    if (bloque) setFacture(f => ({ ...f, erreur: texteRefusDevise(dev) }));
+    return bloque;
+  };
 
   // Enregistre une facture de frais généraux : même fonction que Rapprochement
   // factures (contrôle, refus du doublon même fournisseur + même n°).
   const enregistrerFactureFg = async ({ valider }) => {
     if (!facture || facture.enregistrement || !facture.fichiers?.length || facture.fichiers.length !== photos.length) return;
-    if (refuserFactureSiAvoir()) return;
+    if (refuserFactureSiAvoir() || refuserFactureSiDevise()) return;
     const fr = fournisseurs.find(x => x.id === facture.fournId);
     setFacture(f => ({ ...f, enregistrement: true, erreur: "" }));
     const r = await enregistrerFactureFraisGeneraux({
       ...facture.fgValeurs, fournisseur_id: fr?.id || "", fournisseur_nom: fr?.nom || null,
       fichiers: facture.fichiers, extraction: facture.extraction,
-    }, { saisiPar: profil?.nom || profil?.email || null, valider, nomsFichiers: nomsFichiersScan(), pasUnAvoir: avoirFacture(facture).pasUnAvoir });
+    }, { saisiPar: profil?.nom || profil?.email || null, valider, nomsFichiers: nomsFichiersScan(), pasUnAvoir: avoirFacture(facture).pasUnAvoir, montantsEnEuros: deviseFacture(facture).eurosConfirmes });
     if (r.erreur) {
       setFacture(f => ({ ...f, enregistrement: false, erreur: /existe déjà/.test(r.erreur) ? `${r.erreur} Rien n'a été créé.` : r.erreur }));
       return;
@@ -1062,7 +1078,7 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
   const enregistrerFacture = async () => {
     if (!facture || facture.enregistrement || !facture.fichiers?.length || facture.fichiers.length !== photos.length) return;
     const fr = fournisseurs.find(x => x.id === facture.fournId);
-    if (refuserFactureSiAvoir()) return;
+    if (refuserFactureSiAvoir() || refuserFactureSiDevise()) return;
     const erreur = controlerFactureScannee({ fournisseurId: fr?.id, numero: facture.valeurs.numero });
     if (erreur) { setFacture(f => ({ ...f, erreur })); return; }
     setFacture(f => ({ ...f, enregistrement: true, erreur: "" }));
@@ -1070,6 +1086,7 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
       fournisseur: { id: fr.id, nom: fr.nom }, valeurs: facture.valeurs, fichiers: facture.fichiers,
       extraction: facture.extraction, fraisHt: 0, saisiPar: profil?.nom || profil?.email || null,
       nomsFichiers: nomsFichiersScan(), pasUnAvoir: avoirFacture(facture).pasUnAvoir,
+      montantsEnEuros: deviseFacture(facture).eurosConfirmes,
     });
     if (r.erreur) {
       setFacture(f => ({ ...f, enregistrement: false, erreur: r.doublon ? `${r.erreur} Rien n'a été créé.` : r.erreur }));
@@ -2073,6 +2090,13 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
         montantHt={fx.fg ? fx.fgValeurs?.montant_ht : fx.valeurs?.montant_ht}
         onPasUnAvoir={() => setFacture(f => ({ ...f, pasUnAvoir: true, erreur: "" }))} />
     );
+    // Encadré « devise étrangère » (même composant que Rapprochement factures).
+    const devFx = deviseFacture(fx);
+    const encadreDeviseFx = (
+      <EncadreDevise T={T} dev={devFx.dev} confirme={devFx.eurosConfirmes}
+        complement={fx.fg ? "" : COMPLEMENT_DEVISE_CHANTIER}
+        onConfirmer={(oui) => setFacture(f => ({ ...f, eurosConfirmes: oui, erreur: "" }))} />
+    );
     if (fx.fg) {
       const fournSel = fournisseurs.find(x => x.id === fx.fournId) || null;
       const illisiblesFg = champsIllisiblesFactureFg(fx.fgValeurs || {});
@@ -2088,6 +2112,7 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
             </div>
           )}
           <RevueFactureFraisGeneraux T={T} acc={acc} encadreAvoir={encadreAvoirFx} avoirBloque={avFx.bloque}
+            encadreDevise={encadreDeviseFx} deviseBloque={devFx.bloque}
             valeurs={fx.fgValeurs}
             onChange={(v) => setFacture(f => ({ ...f, erreur: "", fgCategorieChoisie: f.fgCategorieChoisie || v.categorie_fg !== f.fgValeurs.categorie_fg, fgValeurs: v }))}
             proposition={categorieProposee({ fournisseurId: fx.fournId, factures: facturesFg })}
@@ -2128,12 +2153,13 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
     const setV = (patch) => setFacture(f => ({ ...f, valeurs: { ...f.valeurs, ...patch }, erreur: "" }));
     const illisibles = champsIllisibles(v, fx.extraction);
     const archive = (fx.fichiers?.length || 0) === photos.length && photos.length > 0;
-    const pret = archive && !!fx.fournId && !!String(v.numero || "").trim() && !fx.enregistrement && !avFx.bloque;
+    const pret = archive && !!fx.fournId && !!String(v.numero || "").trim() && !fx.enregistrement && !avFx.bloque && !devFx.bloque;
     const montantAffiche = (x) => (montantLu(x) != null ? `${montantLu(x).toFixed(2)} €` : "illisible");
     return (
       <div style={page}>
         <Header titre="Vérifier la facture" onBack={() => setStep("setup")} />
         {encadreAvoirFx}
+        {encadreDeviseFx}
 
         {fx.iaErr && (
           <div style={{ ...card, display: "flex", gap: 10, alignItems: "flex-start", background: SEMANTIC.warning.bg, border: `1px solid ${SEMANTIC.warning.border}` }}>

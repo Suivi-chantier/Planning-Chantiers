@@ -281,7 +281,7 @@ export async function attribuerGroupeFraisGeneraux(items = [], { saisiPar = null
         const av = detecterAvoir(ligne, ext.extraction);
         if (av.avoir) r = { ligne, statut: RESULTAT_REFUSEE, erreur: texteBlocageAvoir(av) };
         else {
-          const enr = await enregistrerFactureFraisGeneraux(completerAvecLecture(facture, ext.extraction), { saisiPar, valider: false });
+          const enr = await enregistrerFactureFraisGeneraux(completerAvecLecture(facture, ext.extraction), { saisiPar, valider: false, nomsFichiers: [ligne.nom_fichier].filter(Boolean) });
           if (enr.erreur) r = { ligne, statut: RESULTAT_REFUSEE, erreur: enr.erreur };
           else {
             const m = await marquerFactureAttribuee(ligne.id, enr.id);
