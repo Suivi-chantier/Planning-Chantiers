@@ -12,6 +12,8 @@
 //   onglets sont des pastilles blanches surélevées ;
 // - sur téléphone : la barre défile horizontalement, sans déborder de l'écran,
 //   et l'onglet actif est ramené dans la zone visible ;
+// - compteur facultatif par onglet (`compte`) : nombre d'opérations par
+//   statut sur la liste des opérations (tâche 12) ;
 // - accessibilité : role="tablist" / role="tab", aria-selected, flèches gauche /
 //   droite, Début / Fin pour passer d'un onglet à l'autre au clavier.
 import React, { useEffect, useRef } from "react";
@@ -84,6 +86,15 @@ export default function MenuOngletsHorizontal({ T, acc, onglets = [], actif, onC
               }}>
               {o.icone && <Icon as={o.icone} size={15}/>}
               {o.label}
+              {/* Compteur facultatif (liste des opérations, tâche 12) : même
+                  pastille que les compteurs des onglets des autres pages. */}
+              {o.compte != null && (
+                <span style={{
+                  fontSize: 11, fontWeight: 800, lineHeight: 1, padding: "3px 7px", borderRadius: 999,
+                  background: estActif ? "rgba(0,0,0,0.16)" : "rgba(128,128,128,0.18)",
+                  color: estActif ? (acc.onAccent || "#111") : T.textSub,
+                }}>{o.compte}</span>
+              )}
             </button>
           );
         })}

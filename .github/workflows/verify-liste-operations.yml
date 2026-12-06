@@ -1,0 +1,29 @@
+name: Verify Opérations — nouvelle présentation de la liste
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - 'src/Renovation/listeOperations.mjs'
+      - 'src/Renovation/listeOperations.js'
+      - 'src/Renovation/navigationOperations.mjs'
+      - 'src/Renovation/PageOperations.jsx'
+      - 'src/Renovation/MenuOngletsHorizontal.jsx'
+      - 'src/Renovation/journalMaj.js'
+      - 'scripts/verif-liste-operations.mjs'
+      - '.github/workflows/verify-liste-operations.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Liste des opérations (bandeau, compteurs, totaux partiels signalés, cartes) (données fictives)
+        run: node scripts/verif-liste-operations.mjs

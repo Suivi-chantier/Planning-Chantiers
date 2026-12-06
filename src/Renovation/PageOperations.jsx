@@ -27,12 +27,19 @@
 // (MenuOngletsHorizontal) ; contenu en cartes ; sur téléphone, tableaux larges
 // remplacés par des cartes. Cases du bandeau : bandeauOperation.mjs (valeurs
 // DÉJÀ calculées par la page, aucune nouvelle formule).
+//
+// Liste des opérations (tâche 12, même demande) : bandeau MobileHero
+// « Opérations » (nombre d'opérations par statut — un clic ouvre l'onglet —,
+// totaux de l'onglet affiché = sommes des cartes, anciens totaux « toutes
+// opérations »), onglets par statut en pastilles avec compteurs
+// (MenuOngletsHorizontal), une carte MobileCard par opération (grille sur
+// ordinateur, une colonne sur téléphone). Cases : listeOperations.mjs.
 import React, { useState, useEffect, useMemo, useRef, Suspense } from "react";
 import { supabase } from "../supabase";
 import { lireToutParTranches } from "./lectureParTranches";
 import { loadOperations, loadGroupesTypes, loadEquipes, FONT, RADIUS, getBranchAccent, LOGO_RENO_H } from "../constants";
 import { Icon } from "../ui";
-import { CARD_SHADOW, SummaryBar, MobileHero, StatusDot } from "../mobileUI";
+import { CARD_SHADOW, MobileHero, StatusDot, MobileCard, MobileEmptyState } from "../mobileUI";
 import { useIsMobile } from "../hooks";
 // Tâche 10 : cases du bandeau (module pur, valeurs déjà calculées).
 import { tuilesBandeauOperation, TONS_BANDEAU_OP } from "./bandeauOperation.js";
@@ -90,6 +97,8 @@ import PhotosOperation from "./PhotosOperation.jsx";
 import FicheSecuriteOperation from "./FicheSecuriteOperation.jsx";
 // Lot 5 : Opérations porte d'entrée — onglets par statut calculé.
 import { ONGLETS_OPERATIONS, repartirOperationsParOnglet, ongletInitialOperations } from "./navigationOperations.js";
+// Tâche 12 : cases du bandeau et cartes de la liste (module pur, valeurs déjà calculées).
+import { tuilesStatutsOperations, tuilesTotauxOnglet, avancementCarteOperation, apercuLogements, TONS_LISTE_OP } from "./listeOperations.js";
 import { useReglagesMarges } from "./reglagesMarges";
 import { detailKpiOperation, carteDeriveOperation } from "./operationKpiDetail";
 // Tâche 4 : onglet Financier rangé comme la page Phasage (4 cartes + détail
@@ -572,31 +581,124 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
   );
 
   // ─── VUE LISTE ──────────────────────────────────────────────────────────────
+  // Tâche 12 (présentation, demande de François du 05/12/2026) : bandeau
+  // MobileHero (compteurs par statut = onglets, totaux de l'onglet affiché),
+  // onglets en pastilles (MenuOngletsHorizontal, compteurs visibles), une
+  // carte par opération (MobileCard). Aucun chiffre recalculé : les cases
+  // reprennent les compteurs de repartirOperationsParOnglet et les SOMMES des
+  // valeurs des cartes (listeOperations.mjs).
   if (!selection) {
     const totaux = parOperation.reduce((s, e) => ({ vendu: s.vendu + e.agg.vendu, marge: s.marge + e.agg.margeAvancement }), { vendu: 0, marge: 0 });
+    const nbRattaches = chantiers.filter((c) => c.operation_id).length;
+    const ongletInfo = ONGLETS_OPERATIONS.find((o) => o.id === ongletActif) || ONGLETS_OPERATIONS[1];
+    const entreesOnglet = parOperation.filter(({ op }) => (repartition.statutParOperation[op.id]?.statut || "vide") === ongletActif);
+    const casesStatuts = tuilesStatutsOperations({ compteurs: operations === null ? null : repartition.compteurs, ongletActif });
+    const casesTotaux = tuilesTotauxOnglet({ charge: operations !== null && etat.charge, entrees: entreesOnglet, eur, libelleOnglet: ongletInfo.label });
+    const ORANGE_HERO = "#fbbf24";
+    const COULEUR_TON = {
+      [TONS_LISTE_OP.OK]: "#4ade80", [TONS_LISTE_OP.ATTENTION]: ORANGE_HERO,
+      [TONS_LISTE_OP.ALERTE]: "#f87171", [TONS_LISTE_OP.INCONNU]: ORANGE_HERO,
+    };
+    const ICONE_TOTAL = { vendu: Wallet, marge: TrendingUp, logements: HardHat };
+    const sep = <span aria-hidden="true" style={{ color: "rgba(255,255,255,0.35)" }}>·</span>;
+    const listeVide = operations !== null && etat.charge && operations.length === 0;
+
     return (
       <div className="pops-list" style={{ flex: 1, overflowY: "auto", background: bg, padding: "28px 32px" }}>
         <style>{`
-          .operation-card { transition: all .18s; cursor: pointer; }
-          .operation-card:hover { transform: translateY(-3px); box-shadow: 0 16px 34px rgba(16,24,40,0.14); border-color: ${acc.border} !important; }
+          .operation-card { transition: transform .18s, box-shadow .18s; cursor: pointer; border-radius: 16px; }
+          .operation-card:hover { transform: translateY(-3px); box-shadow: 0 16px 34px rgba(16,24,40,0.14); }
+          .operation-card:focus-visible { outline: 2px solid ${acc.accent}; outline-offset: 2px; }
+          .pops-case:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
           @media(max-width:768px) { .operations-grid { grid-template-columns: 1fr !important; } .pops-list { padding: 14px 12px !important; } }
         `}</style>
 
-        <div style={{ marginBottom: 20, display: "flex", alignItems: "center", gap: 12 }}>
-          <div style={{
-            width: 36, height: 36, borderRadius: RADIUS.md,
-            background: acc.bg10, color: acc.accent,
-            display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
-          }}>
-            <Icon as={Building2} size={20} strokeWidth={2}/>
-          </div>
-          <div>
-            <h1 style={{ fontSize: FONT.xl.size + 4, fontWeight: 800, color: text, letterSpacing: -0.3, margin: 0 }}>Opérations</h1>
-            <p style={{ fontSize: FONT.xs.size + 1, color: textMuted, marginTop: 3 }}>
-              {(operations || []).length} opération{(operations || []).length > 1 ? "s" : ""} · {chantiers.filter((c) => c.operation_id).length} logement{chantiers.filter((c) => c.operation_id).length > 1 ? "s" : ""} rattaché{chantiers.filter((c) => c.operation_id).length > 1 ? "s" : ""}
-              {sansOperation > 0 ? ` · ${sansOperation} chantier${sansOperation > 1 ? "s" : ""} hors opération` : ""}
-            </p>
-          </div>
+        {/* ── Bandeau : même langage que Banque, Validation et la page d'une opération ── */}
+        <div style={{ marginBottom: 16 }}>
+          <MobileHero accent={acc.accent}
+            eyebrow={
+              <span style={{ textTransform: "none", display: "inline-flex", alignItems: "center", gap: "4px 8px", flexWrap: "wrap" }}>
+                <span>Vos opérations et leurs logements, rangées par statut</span>
+              </span>
+            }
+            title={
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
+                <Icon as={Building2} size={24} style={{ color: acc.accent }}/>
+                <h1 style={{ fontSize: "inherit", fontWeight: 800, color: "#fff", letterSpacing: -0.4, margin: 0 }}>Opérations</h1>
+              </span>
+            }
+            right={onOuvrirAdmin ? (
+              <button type="button" onClick={onOuvrirAdmin} title="Créer ou modifier les opérations dans Réglages → Opérations" style={{
+                display: "inline-flex", alignItems: "center", gap: 7, padding: "8px 13px", flexShrink: 0,
+                borderRadius: RADIUS.md, border: "1px solid rgba(255,255,255,0.22)", background: "rgba(255,255,255,0.1)",
+                color: "#fff", fontWeight: 700, fontSize: FONT.sm.size, cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap",
+              }}>
+                <Icon as={Settings} size={15}/> {isMobile ? "Réglages" : "Ouvrir les Réglages"}
+              </button>
+            ) : null}>
+            {/* Ancien sous-titre, mêmes compteurs. */}
+            <div style={{ marginTop: 8, fontSize: 12.5, color: "rgba(255,255,255,0.8)", display: "flex", alignItems: "center", gap: "4px 8px", flexWrap: "wrap" }}>
+              <span>{(operations || []).length} opération{(operations || []).length > 1 ? "s" : ""}</span>
+              {sep}
+              <span>{nbRattaches} logement{nbRattaches > 1 ? "s" : ""} rattaché{nbRattaches > 1 ? "s" : ""}</span>
+              {sansOperation > 0 && <>{sep}<span>{sansOperation} chantier{sansOperation > 1 ? "s" : ""} hors opération</span></>}
+            </div>
+
+            {!listeVide && (
+              <>
+                {/* Nombre d'opérations par statut : un clic ouvre l'onglet. */}
+                <div data-operations-statuts style={{ marginTop: 14, display: "grid", gridTemplateColumns: isMobile ? "repeat(3, minmax(0, 1fr))" : "repeat(5, minmax(0, 1fr))", gap: 8 }}>
+                  {casesStatuts.map((c) => (
+                    <button key={c.cle} type="button" className="pops-case" data-operations-statut={c.cle}
+                      onClick={() => choisirOnglet(c.cle)} aria-pressed={c.actif} title={`Afficher l'onglet ${c.libelle}`}
+                      style={{
+                        display: "flex", flexDirection: "column", gap: 2, minWidth: 0, textAlign: "left", fontFamily: "inherit",
+                        borderRadius: 12, padding: "8px 11px", cursor: "pointer",
+                        background: c.actif ? `${acc.accent}2e` : "rgba(255,255,255,0.07)",
+                        border: `1px solid ${c.actif ? acc.accent : "rgba(255,255,255,0.12)"}`,
+                      }}>
+                      <span style={{ fontSize: 20, fontWeight: 800, color: "#fff", lineHeight: 1.1 }}>{c.valeur}</span>
+                      <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: 0.4, textTransform: "uppercase", color: c.actif ? "#fff" : "rgba(255,255,255,0.7)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{c.libelle}</span>
+                    </button>
+                  ))}
+                </div>
+
+                {/* Totaux de l'onglet affiché = sommes des cartes ci-dessous. */}
+                <div style={{ marginTop: 12, fontSize: 11, fontWeight: 700, letterSpacing: 0.5, textTransform: "uppercase", color: "rgba(255,255,255,0.7)" }}>
+                  Onglet « {ongletInfo.label} »
+                </div>
+                <div data-operations-totaux style={{ marginTop: 6, display: "grid", gridTemplateColumns: isMobile ? "1fr 1fr" : "repeat(3, minmax(0, 1fr))", gap: 10 }}>
+                  {casesTotaux.map((t) => (
+                    <div key={t.cle} data-operations-total={t.cle} style={{
+                      display: "flex", flexDirection: "column", gap: 4, minWidth: 0,
+                      borderRadius: 13, padding: "10px 12px",
+                      background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.12)",
+                      ...(isMobile && t.cle === "logements" ? { gridColumn: "1 / -1" } : {}),
+                    }}>
+                      <span style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
+                        <Icon as={t.cle === "marge" && t.tonValeur === TONS_LISTE_OP.ALERTE ? TrendingDown : (ICONE_TOTAL[t.cle] || Wallet)} size={13} style={{ color: acc.accent, flexShrink: 0 }}/>
+                        <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: 0.5, textTransform: "uppercase", color: "rgba(255,255,255,0.7)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.libelle}</span>
+                      </span>
+                      <span style={{ fontSize: isMobile ? 16 : 18, fontWeight: 800, color: COULEUR_TON[t.tonValeur] || "#fff", letterSpacing: -0.3, lineHeight: 1.15, overflowWrap: "anywhere" }}>{t.valeur}</span>
+                      {t.sous && <span style={{ fontSize: 11.5, color: COULEUR_TON[t.tonSous] || "rgba(255,255,255,0.7)", lineHeight: 1.3, fontWeight: t.tonSous ? 700 : 500 }}>{t.sous}</span>}
+                    </div>
+                  ))}
+                </div>
+
+                {/* Anciens totaux du haut de page (toutes opérations confondues), mêmes expressions. */}
+                {operations !== null && etat.charge && (
+                  <div data-operations-toutes style={{ marginTop: 10, fontSize: 12, color: "rgba(255,255,255,0.75)", display: "flex", alignItems: "center", gap: "4px 8px", flexWrap: "wrap" }}>
+                    <span style={{ fontWeight: 700 }}>Toutes opérations :</span>
+                    <span>{operations.length} opération{operations.length > 1 ? "s" : ""}</span>
+                    {sep}
+                    <span>Vendu HT {eur(totaux.vendu)}</span>
+                    {sep}
+                    <span>Marge à l'avancement <span style={{ fontWeight: 800, color: totaux.marge >= 0 ? "#4ade80" : "#f87171" }}>{eur(totaux.marge)}</span></span>
+                  </div>
+                )}
+              </>
+            )}
+          </MobileHero>
         </div>
 
         {bandeauErreurs && <div style={{ marginBottom: 14 }}>{bandeauErreurs}</div>}
@@ -604,9 +706,9 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
         {operations === null || !etat.charge ? (
           <div style={{ textAlign: "center", color: textMuted, padding: 80, fontSize: FONT.base.size }}>Chargement…</div>
         ) : (operations.length === 0 ? (
-          <div style={{ textAlign: "center", padding: 60, color: textMuted }}>
-            <div style={{ fontSize: FONT.base.size, fontWeight: 600, marginBottom: 10 }}>Aucune opération pour le moment.</div>
-            <div style={{ fontSize: FONT.sm.size, marginBottom: 16 }}>Les opérations se créent dans Réglages → Opérations, puis chaque chantier s'y rattache.</div>
+          <MobileCard T={T} style={{ padding: "8px 16px 24px", textAlign: "center" }}>
+            <MobileEmptyState T={T} icon={Building2} title="Aucune opération pour le moment."
+              hint="Les opérations se créent dans Réglages → Opérations, puis chaque chantier s'y rattache."/>
             {onOuvrirAdmin && (
               <button onClick={onOuvrirAdmin} style={{
                 display: "inline-flex", alignItems: "center", gap: 7, padding: "9px 16px",
@@ -616,112 +718,117 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
                 <Icon as={Settings} size={15}/> Ouvrir les Réglages
               </button>
             )}
-          </div>
+          </MobileCard>
         ) : (
           <>
-            <div style={{ marginBottom: 18 }}>
-              <SummaryBar T={T} items={[
-                { label: "Opérations", value: operations.length,  color: acc.accent, icon: Building2 },
-                { label: "Vendu HT",   value: eur(totaux.vendu),  color: "#5b8af5",  icon: Wallet },
-                { label: "Marge à l'avancement", value: eur(totaux.marge), color: totaux.marge >= 0 ? "#22c55e" : "#e15a5a", icon: totaux.marge >= 0 ? TrendingUp : TrendingDown },
-              ]}/>
-            </div>
-
-            {/* ── Lot 5 : onglets par statut calculé de l'opération ── */}
-            <div role="tablist" aria-label="Statut des opérations" style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14 }}>
-              {ONGLETS_OPERATIONS.map((o) => {
-                const active = ongletActif === o.id;
-                const n = repartition.compteurs[o.id] || 0;
-                return (
-                  <button key={o.id} role="tab" aria-selected={active} onClick={() => choisirOnglet(o.id)} style={{
-                    display: "inline-flex", alignItems: "center", gap: 8, padding: "7px 16px", borderRadius: RADIUS.pill,
-                    border: `1px solid ${active ? acc.accent : border}`, background: active ? acc.bg10 : "transparent",
-                    color: active ? acc.accent : textSub, fontSize: FONT.sm.size, fontWeight: 700,
-                    cursor: "pointer", fontFamily: "inherit",
-                  }}>
-                    {o.label}
-                    <span style={{ fontSize: 11, fontWeight: 800, padding: "1px 7px", borderRadius: RADIUS.pill,
-                      background: active ? acc.accent : "rgba(128,128,128,0.18)", color: active ? "#1a1f2e" : textSub }}>{n}</span>
-                  </button>
-                );
-              })}
-            </div>
+            {/* ── Lot 5 : onglets par statut calculé de l'opération (pastilles, compteurs) ── */}
+            <MenuOngletsHorizontal T={T} acc={acc} actif={ongletActif} onChange={choisirOnglet}
+              ariaLabel="Statut des opérations"
+              onglets={ONGLETS_OPERATIONS.map((o) => ({ id: o.id, label: o.label, compte: repartition.compteurs[o.id] || 0 }))}/>
 
             {(repartition.compteurs[ongletActif] || 0) === 0 && (
-              <div style={{ textAlign: "center", padding: 40, color: textMuted, fontSize: FONT.sm.size }}>
-                {(ONGLETS_OPERATIONS.find((o) => o.id === ongletActif) || ONGLETS_OPERATIONS[1]).vide}
-              </div>
+              <MobileCard T={T}>
+                <MobileEmptyState T={T} icon={Building2} title={ongletInfo.vide}/>
+              </MobileCard>
             )}
 
             <div className="operations-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: 16 }}>
-              {parOperation.filter(({ op }) => (repartition.statutParOperation[op.id]?.statut || "vide") === ongletActif).map(({ op, chantiersOp, agg }) => (
-                <div key={op.id} className="operation-card" onClick={() => ouvrirOp(op.id)} style={{
-                  background: T.surface, border: `1px solid ${border}`, borderRadius: 16,
-                  boxShadow: CARD_SHADOW, overflow: "hidden",
-                }}>
-                  <div style={{ height: 5, background: op.couleur || "#888" }}/>
-                  <div style={{ padding: "14px 16px", display: "flex", flexDirection: "column", gap: 10 }}>
-                    <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontSize: FONT.md.size + 1, fontWeight: 800, color: text, letterSpacing: -0.2 }}>{op.nom}</div>
-                        {op.adresse && (
-                          <div style={{ fontSize: FONT.xs.size + 1, color: textMuted, marginTop: 2, display: "flex", alignItems: "center", gap: 5 }}>
-                            <Icon as={MapPin} size={11}/> <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{op.adresse}</span>
+              {parOperation.filter(({ op }) => (repartition.statutParOperation[op.id]?.statut || "vide") === ongletActif).map(({ op, chantiersOp, agg }) => {
+                const av = avancementCarteOperation(agg);
+                const apercu = apercuLogements(chantiersOp, 4);
+                const so = statutOperation(chantiersOp);
+                return (
+                  <div key={op.id} className="operation-card" role="button" tabIndex={0}
+                    aria-label={`Ouvrir l'opération ${op.nom}`}
+                    onClick={() => ouvrirOp(op.id)}
+                    onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); ouvrirOp(op.id); } }}>
+                    <MobileCard T={T} accent={op.couleur || "#888"} style={{ height: "100%", overflow: "hidden", boxSizing: "border-box" }}>
+                      <div style={{ padding: "14px 16px", display: "flex", flexDirection: "column", gap: 10 }}>
+                        <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
+                          <span style={{ marginTop: 6 }}><StatusDot color={op.couleur || "#888"} size={10}/></span>
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div style={{ fontSize: FONT.md.size + 1, fontWeight: 800, color: text, letterSpacing: -0.2, overflow: "hidden", textOverflow: "ellipsis" }}>{op.nom}</div>
+                            <div style={{ fontSize: FONT.xs.size + 1, color: textMuted, marginTop: 2, display: "flex", alignItems: "center", gap: 5, minWidth: 0 }}>
+                              <Icon as={MapPin} size={11}/>
+                              {op.adresse
+                                ? <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{op.adresse}</span>
+                                : <span style={{ fontStyle: "italic" }}>adresse non renseignée</span>}
+                            </div>
+                          </div>
+                          <BadgeStatut operation statut={so.statut} title={`Statut calculé : ${so.raison}`}/>
+                        </div>
+
+                        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+                          <span style={{
+                            fontSize: FONT.xs.size, fontWeight: 700, padding: "3px 10px", borderRadius: RADIUS.pill,
+                            background: acc.bg10, color: acc.accent, whiteSpace: "nowrap",
+                            display: "inline-flex", alignItems: "center", gap: 5,
+                          }}>
+                            <Icon as={HardHat} size={11}/> {chantiersOp.length} logement{chantiersOp.length > 1 ? "s" : ""}
+                          </span>
+                          {chantiersOp.length > 0 && Object.entries(agg.statuts).map(([sId, n]) => {
+                            const s = STATUTS[sId];
+                            return (
+                              <span key={sId} style={{
+                                fontSize: 10.5, fontWeight: 700, padding: "2px 8px", borderRadius: RADIUS.pill,
+                                color: s.color, background: s.bg, border: `1px solid ${s.color}40`,
+                              }}>{n} {s.label.toLowerCase()}</span>
+                            );
+                          })}
+                        </div>
+
+                        <div>
+                          <div style={{ display: "flex", justifyContent: "space-between", fontSize: FONT.xs.size + 1, color: textSub, marginBottom: 5 }}>
+                            <span>Avancement</span>
+                            {av.calculable
+                              ? <span style={{ fontWeight: 800, color: text }}>{av.texte}</span>
+                              : <span style={{ fontWeight: 700, fontStyle: "italic", color: textMuted }} title="Aucun logement chiffré (phasage avec prix de vente)">{av.texte}</span>}
+                          </div>
+                          {av.calculable && <ProgressBar value={agg.avancement} color={op.couleur}/>}
+                        </div>
+
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 10, borderTop: `1px solid ${border}`, paddingTop: 10 }}>
+                          <div>
+                            <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: .7, textTransform: "uppercase", color: textMuted }}>Vendu HT</div>
+                            <div style={{ fontSize: FONT.md.size, fontWeight: 800, color: text }}>{agg.vendu > 0 ? eur(agg.vendu) : "—"}</div>
+                          </div>
+                          <div style={{ textAlign: "right" }}>
+                            <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: .7, textTransform: "uppercase", color: textMuted }}>Marge à l'avancement</div>
+                            <div style={{ fontSize: FONT.md.size, fontWeight: 800, color: agg.vendu > 0 ? couleurMarge(agg.margeAvancement, agg.margeAvancementPct ?? 0) : textMuted }}>
+                              {agg.vendu > 0 ? `${eur(agg.margeAvancement)}${agg.margeAvancementPct != null ? ` · ${pctTxt(agg.margeAvancementPct)}` : ""}` : "—"}
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Mini-liste des logements (ordre de la page). */}
+                        {apercu.visibles.length > 0 && (
+                          <div data-operation-apercu-logements style={{ display: "flex", flexDirection: "column", gap: 4, borderTop: `1px solid ${border}`, paddingTop: 8 }}>
+                            {apercu.visibles.map((l) => {
+                              const st = STATUTS[l.statut] || null;
+                              return (
+                                <div key={l.id} style={{ display: "flex", alignItems: "center", gap: 7, fontSize: FONT.xs.size + 1, color: textSub, minWidth: 0 }}>
+                                  <StatusDot color={st ? st.color : "#9ca3af"} size={7}/>
+                                  <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flex: 1, minWidth: 0 }}>{l.nom}</span>
+                                  <span style={{ color: textMuted, whiteSpace: "nowrap", fontSize: FONT.xs.size }}>{st ? st.label.toLowerCase() : "statut inconnu"}</span>
+                                </div>
+                              );
+                            })}
+                            {apercu.reste > 0 && (
+                              <div style={{ fontSize: FONT.xs.size, color: textMuted }}>+ {apercu.reste} autre{apercu.reste > 1 ? "s" : ""} logement{apercu.reste > 1 ? "s" : ""}</div>
+                            )}
+                          </div>
+                        )}
+
+                        {agg.nbAvecPhasage < chantiersOp.length && (
+                          <div style={{ fontSize: FONT.xs.size, color: textMuted, fontStyle: "italic" }}>
+                            {chantiersOp.length - agg.nbAvecPhasage} logement{chantiersOp.length - agg.nbAvecPhasage > 1 ? "s" : ""} sans phasage — hors chiffres.
                           </div>
                         )}
                       </div>
-                      {(() => { const so = statutOperation(chantiersOp); return <BadgeStatut operation statut={so.statut} title={`Statut calculé : ${so.raison}`}/>; })()}
-                      <span style={{
-                        fontSize: FONT.xs.size, fontWeight: 700, padding: "3px 10px", borderRadius: RADIUS.pill,
-                        background: acc.bg10, color: acc.accent, whiteSpace: "nowrap", flexShrink: 0,
-                        display: "inline-flex", alignItems: "center", gap: 5,
-                      }}>
-                        <Icon as={HardHat} size={11}/> {chantiersOp.length} logement{chantiersOp.length > 1 ? "s" : ""}
-                      </span>
-                    </div>
-
-                    {chantiersOp.length > 0 && (
-                      <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                        {Object.entries(agg.statuts).map(([sId, n]) => {
-                          const s = STATUTS[sId];
-                          return (
-                            <span key={sId} style={{
-                              fontSize: 10.5, fontWeight: 700, padding: "2px 8px", borderRadius: RADIUS.pill,
-                              color: s.color, background: s.bg, border: `1px solid ${s.color}40`,
-                            }}>{n} {s.label.toLowerCase()}</span>
-                          );
-                        })}
-                      </div>
-                    )}
-
-                    <div>
-                      <div style={{ display: "flex", justifyContent: "space-between", fontSize: FONT.xs.size + 1, color: textSub, marginBottom: 5 }}>
-                        <span>Avancement</span><span style={{ fontWeight: 800, color: text }}>{agg.avancement}%</span>
-                      </div>
-                      <ProgressBar value={agg.avancement} color={op.couleur}/>
-                    </div>
-
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", borderTop: `1px solid ${border}`, paddingTop: 10 }}>
-                      <div>
-                        <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: .7, textTransform: "uppercase", color: textMuted }}>Vendu HT</div>
-                        <div style={{ fontSize: FONT.md.size, fontWeight: 800, color: text }}>{agg.vendu > 0 ? eur(agg.vendu) : "—"}</div>
-                      </div>
-                      <div style={{ textAlign: "right" }}>
-                        <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: .7, textTransform: "uppercase", color: textMuted }}>Marge à l'avancement</div>
-                        <div style={{ fontSize: FONT.md.size, fontWeight: 800, color: agg.vendu > 0 ? couleurMarge(agg.margeAvancement, agg.margeAvancementPct ?? 0) : textMuted }}>
-                          {agg.vendu > 0 ? `${eur(agg.margeAvancement)}${agg.margeAvancementPct != null ? ` · ${pctTxt(agg.margeAvancementPct)}` : ""}` : "—"}
-                        </div>
-                      </div>
-                    </div>
-
-                    {agg.nbAvecPhasage < chantiersOp.length && (
-                      <div style={{ fontSize: FONT.xs.size, color: textMuted, fontStyle: "italic" }}>
-                        {chantiersOp.length - agg.nbAvecPhasage} logement{chantiersOp.length - agg.nbAvecPhasage > 1 ? "s" : ""} sans phasage — hors chiffres.
-                      </div>
-                    )}
+                    </MobileCard>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </>
         ))}
