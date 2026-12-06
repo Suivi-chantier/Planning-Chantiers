@@ -19,6 +19,7 @@ on:
       - 'supabase/migrations/*_factures_a_attribuer_attribution.sql'
       - 'sql/202612_factures_a_attribuer_attribution_rollback.sql'
       - 'src/Renovation/facturesFraisGenerauxDonnees.js'
+      - 'src/Renovation/facturesFraisGeneraux.mjs'
       - 'scripts/verif-import-factures-groupe.mjs'
       - '.github/workflows/verify-import-factures-groupe.yml'
 
