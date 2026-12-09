@@ -1,0 +1,24 @@
+name: Verify Division Import
+
+on:
+  pull_request:
+    paths:
+      - 'src/Division/import/**'
+      - 'src/Division/geometrie/**'
+      - 'tests/division/**'
+      - 'scripts/verif-division-import.mjs'
+      - '.github/workflows/verify-division-import.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Import DXF de la division identique à Profero Plan (références)
+        run: node scripts/verif-division-import.mjs
