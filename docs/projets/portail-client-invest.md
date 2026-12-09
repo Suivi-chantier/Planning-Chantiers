@@ -159,13 +159,14 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 | 3 | « Voir comme le client » : lecture des données d'un client par un admin, aperçu en lecture seule dans le bureau | en ligne | arrêt droits (accord de Matthieu le 09/12) | fonction appliquée (20261209144706) ; visiteur et non-admin refusés après application ; 52 contrôles verts | #458 |
 | 4 | Charte bleu nuit et or, mise en page téléphone d'abord, ton chaleureux | en ligne | auto | captures téléphone et ordinateur (`docs/projets/captures/portail-t4/`, données fictives) ; 59 contrôles verts ; écran de connexion en ligne vérifié | #479 |
 | 5 | Accueil « Où en est votre projet ? » : étape expliquée, prochaine étape, qui agit | en ligne | auto | 11 étapes du référentiel couvertes, étape inconnue lisible, 7 cas « rien en cours » distincts (`verif-portail-ou-en-est`) ; 56 contrôles verts | #489 |
-| 6 | Carte du conseiller : photo, téléphone, WhatsApp, lien de prise de rendez-vous (réglés dans la fiche collaborateur) | **en attente de Matthieu** (code prêt, 63 contrôles verts ; migration NON appliquée) | arrêt droits (nouvelle vue client) | banc deux clients vert ; conseiller sans photo / sans lien : affichage propre | #497 (non fusionnée) |
-| — | **Démonstration étape 3** | à faire | arrêt | | |
+| 6 | Carte du conseiller : photo, téléphone, WhatsApp, lien de prise de rendez-vous (réglés dans la fiche collaborateur) | en ligne | arrêt droits (accord de Matthieu le 09/12) | migration appliquée (20261209181000) ; visiteur et compte sans portail refusés après application ; 63 contrôles verts | #497 |
+| 5b | Indication « vous devez agir » quand le bureau marque une étape comme attendant le client | en ligne | arrêt droits (accord de Matthieu le 09/12) | migration appliquée (20261209182731) ; banc deux clients vert ; 67 contrôles verts | #502 |
+| — | **Démonstration étape 3** | **en attente de Matthieu** | arrêt | déroulé ci-dessous (Comptes rendus) | |
 | 7 | Critères de recherche visibles (lecture seule) | à faire | auto + migration additive | aucun champ interne exposé | |
 | 8 | Biens montrés : case « Montrer au client » et motif d'écart sur la recherche (`invest_propositions`) ; vue client | à faire | arrêt droits (nouvelle vue client) | bien non coché invisible ; écarté sans motif refusé ; banc étanchéité deux clients | |
 | 9 | Envoi d'une opportunité validée au client ; fiche et mémorandum dans le portail | à faire | arrêt droits | version non validée impossible à envoyer ; aucun champ interdit | |
 | 10 | Réponse du client (3 choix, motif, délai 3 jours, « Sans réponse » après) | à faire | auto + migration additive | réponse après délai refusée ; tâche conseiller créée | |
-| 6b | Lien de réservation Google Agenda du conseiller (rendez-vous téléphonique par défaut) dans sa fiche | fait avec la tâche 6 (#497) | auto + migration additive | seuls les liens Google Agenda sont acceptés par la base ; conseiller sans lien : pas de bouton | #497 (non fusionnée) |
+| 6b | Lien de réservation Google Agenda du conseiller (rendez-vous téléphonique par défaut) dans sa fiche | en ligne (avec la tâche 6) | auto + migration additive | seuls les liens Google Agenda acceptés par la base ; sans lien : pas de bouton | #497 |
 | 11 | « Intéressé » → tâche conseiller + page de réservation du conseiller | à faire | auto | tâche créée une seule fois même si le client clique deux fois | |
 | 11a | Réglage « Responsable d'équipe » (choisi par admin / direction) | à faire | arrêt droits (qui peut le régler) | un non-admin non-direction ne peut pas le changer | |
 | 11b | Délai dépassé : « Sans réponse », tâche de relance, notification au responsable d'équipe ; bouton « Confier à un autre conseiller » pour lui seul | à faire | auto + migration additive | aucune réattribution sans clic du responsable ; ancien et nouveau conseiller notés dans l'historique | |
@@ -200,20 +201,13 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 
 ## Questions ouvertes (à trancher avant la tâche concernée)
 
-**Question en attente (09/12/2026), tâche 6 :** peut-on appliquer la migration
-qui montre à chaque client la carte de son conseiller (photo, nom, téléphone pro,
-WhatsApp, lien de rendez-vous Google Agenda), réglée par les seuls
-administrateurs, sans jamais son e-mail ni son rôle ?
+**En attente (09/12/2026) : démonstration de l'étape 3** (arrêt prévu par le
+projet). Voir le déroulé à la fin des comptes rendus. Question : « La
+démonstration est-elle validée, ou que faut-il corriger avant la suite
+(tâches 7 et suivantes) ? »
 
-**Question en attente (09/12/2026), tâche 5b :** sur 26 étapes en cours, 2
-attendent le client selon le bureau (colonne « qui agit » de l'étape), mais le
-portail ne le sait pas : sans tâche ou pièce visible, le client lit « Votre
-conseiller s'en occupe ». Ajoute-t-on à la vue client des étapes une simple
-indication « vous devez agir » (jamais le mot interne) ? Recommandation de
-Claude : oui. Ne bloque pas la tâche 6.
-
-**Tranchées le 09/12/2026 :** tâche 3, aperçu admin — oui ; téléphone corrigé
-par le client — validation du conseiller (tâche 1c).
+**Tranchées le 09/12/2026 :** tâche 6, carte du conseiller — oui ; tâche 5b,
+indication « vous devez agir » — oui.
 **Tranchée le 09/12/2026 :** tâche 1b, étapes 6 et 7 — mises en service.
 
 Historique ci-dessous.
@@ -332,6 +326,10 @@ C. **Site de Profero Groupe** — sur quel outil est-il fait (WordPress, Wix,
   table (policy UPDATE existante sur `invest_portail_reponses`), sans que le
   téléphone change. Sans gravité (aucune fuite) ; à resserrer avec la tâche 12
   si Matthieu le souhaite.
+- **09/12/2026 — Réponses de Matthieu : « 1. oui 2. oui »** (carte du conseiller ;
+  indication « vous devez agir »). Tâche 5b ajoutée. Migrations appliquées après
+  vérification, chacune suivie d'un contrôle des refus (visiteur, compte sans
+  portail).
 
 ## Comptes rendus
 
@@ -483,7 +481,7 @@ affiché (la base n'autorise qu'un dossier non clos par client). Captures
 tâche, puis ordre du journal partagé avec un autre projet). Déploiement
 terminé, application ouverte. Limite : voir la question 5b.
 
-**Tâche 6 et 6b — carte du conseiller (prête, en attente de Matthieu, #497).**
+**Tâche 6 et 6b — carte du conseiller (en ligne, #497 ; migration 20261209181000).**
 Le conseiller présenté est celui du dossier Invest du client (dossier non clos,
 sinon le plus récent), jamais un collaborateur désactivé ; le champ texte libre
 « conseiller » de la fiche client n'est pas utilisé (8 dossiers sur 25 ne
@@ -504,6 +502,31 @@ données fictives) dans `docs/projets/captures/portail-t6/`. Vérifié au passag
 la table `utilisateurs` est protégée par le déclencheur
 `utilisateurs_proteger_champs_sensibles`.
 
-**Prochaine étape pour la session qui reprend :** réponses de Matthieu (tâches
-6 et 5b) ; si oui pour 6 : appliquer la migration, vérifier, fusionner #497 ;
-puis démonstration de l'étape 3.
+**Tâche 5b — « vous devez agir » (en ligne, #502).** La vue client des étapes
+reçoit une seule colonne oui / non, `client_doit_agir`, vraie quand le bureau a
+désigné le client sur l'étape (`balle = 'client'`) ; aucune autre valeur
+interne (Profero, banque, notaire, tiers, collaborateur désigné) n'est exposée.
+En base : 2 étapes en cours attendent le client sur 275, dont 1 chez un client
+qui a un accès portail. Le bloc « Où en est votre projet ? » affiche alors
+« Nous avons besoin de vous » avec une phrase propre à l'étape et un lien vers
+la carte du conseiller (seulement si un conseiller est affiché). Migration
+20261209182731 ; aperçu admin mis à jour et toujours égal à l'écran client.
+Banc sur les 2 comptes réels, annulé : lignes et colonnes inchangées, aucune
+valeur interne visible, visiteur et compte sans portail refusés ; 275 étapes
+avant / après, empreinte identique. 67 contrôles verts, déploiement terminé.
+
+**Démonstration de l'étape 3 — déroulé proposé à Matthieu.**
+1. Réglages Invest → Utilisateurs → « Carte espace client » : remplir la carte
+   d'un conseiller (photo, téléphone, WhatsApp, lien Google Agenda).
+2. CRM → fiche du client qui a un accès portail → menu « ••• » → « Voir comme
+   le client » : nouvelle charte, « Où en est votre projet ? », carte du
+   conseiller, informations, documents à transmettre.
+3. Avec le compte client de démonstration (adresse Profero), sur téléphone,
+   ouvrir `/espace-client` : même écran ; corriger le téléphone → « en cours de
+   vérification » ; déposer une pièce.
+4. Retour sur la fiche client : accepter le téléphone, vérifier la pièce.
+Points jamais vus en conditions réelles jusqu'ici : dépôt réel d'une pièce,
+saisie réelle du téléphone, aperçu dans le vrai bureau.
+
+**Prochaine étape pour la session qui reprend :** retour de Matthieu sur la
+démonstration ; puis tâche 7 (critères de recherche visibles).
