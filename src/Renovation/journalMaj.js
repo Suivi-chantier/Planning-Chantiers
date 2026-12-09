@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-09",
+    type: "nouveaute",
+    titre: "Nouvelle page Plan v2 : les études de division d'un bâtiment, rattachées à un chantier",
+    pages: [{ id: "plan_v2", label: "Plan v2" }],
+    quoi: "Première brique de la page qui servira à étudier la division d'un bâtiment existant en logements (étude de préfaisabilité, qui ne remplace pas un plan d'exécution). On peut déjà créer une étude sur un chantier, y décrire les bâtiments et leurs niveaux (altitude, épaisseur de plancher, hauteur sous plafond), et archiver une étude terminée. Une hauteur non renseignée s'affiche « inconnue », jamais 0. Page visible des administrateurs et des conducteurs de travaux.",
+    comment: "Menu « Plan v2 » : choisissez un chantier, puis « Nouvelle étude » (nom obligatoire, adresse et notes facultatives). Dans l'étude : « Ajouter un bâtiment », puis « Ajouter un niveau » sur chaque bâtiment ; « Modifier » corrige un niveau. « Archiver l'étude » la retire de la liste sans rien supprimer (case « Afficher les études archivées » pour la retrouver). L'import du relevé iMapper, les contraintes et les découpes sont affichés « à venir » : ils arrivent dans les prochaines mises à jour.",
+  },
+  {
+    date: "2026-12-09",
     type: "correctif",
     titre: "Simulateur : un 0 saisi reste 0 (la comptabilité ne revient plus à 800 €)",
     pages: [{ id: "simulateur", label: "Simulateur" }, { id: "suivi_financier", label: "Suivi financier" }, { id: "sourcing", label: "Sourcing" }],

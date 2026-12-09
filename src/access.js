@@ -58,6 +58,11 @@ export const PAGES_RENOVATION = [
   { id: "plans",              label: "Plans"                       },
   { id: "phasage-v2",         label: "Phasage"                     },
   { id: "operations",         label: "Opérations"                  },
+  // Division de bâtiments (docs/projets/division-batiments.md, tâche 4) :
+  // admin + conducteur par défaut (décision de François du 09/12/2026).
+  // Admin la reçoit par l'auto-grant de fin de loadAccessConfig ; pour les
+  // conducteurs, la liste enregistrée en base remplace ce défaut.
+  { id: "plan_v2",            label: "Plan v2"                     },
   // Fiche sécurité, tâche 9 : justificatifs permanents de l'entreprise
   // (admin + conducteur, accord de François du 25/11/2026).
   { id: "justificatifs-entreprise", label: "Justificatifs entreprise" },
@@ -136,6 +141,7 @@ export const ROLE_PAGES_DEFAULT_RENOVATION = {
     "plans",
     "phasage-v2",
     "operations",
+    "plan_v2",
     "justificatifs-entreprise",
     "bibliotheque",
     "biblio-materiaux",
@@ -169,6 +175,7 @@ export const ROLE_PAGES_DEFAULT_RENOVATION = {
     "plans",
     "phasage-v2",
     "operations",
+    "plan_v2",
     "justificatifs-entreprise",
     "bibliotheque",
     "biblio-materiaux",
