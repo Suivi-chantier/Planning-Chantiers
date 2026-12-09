@@ -70,6 +70,12 @@ import { STATUTS_AFFICHAGE, statutOperation } from "./statutsChantier.js";
 import { estChantierActif } from "./chantierActif.js";
 import { BadgeStatut } from "./ComposantsCommerciaux.jsx";
 import OperationCommercial from "./OperationCommercial.jsx";
+// Passerelles Invest ↔ Rénovation, lot 2 : badge « Transmis par Invest » et
+// bloc « Provenance Invest ». Interrupteur coupé : aucune requête, page identique.
+import { usePasserellesActives } from "../Passerelles/passerellesDonnees.js";
+import { useLiensInvestOperations } from "../Passerelles/transmissionDonnees.js";
+import ProvenanceInvestOperation, { BadgeTransmisInvest } from "../Passerelles/ProvenanceInvestOperation.jsx";
+import { afficherBadgeTransmis, estMigrationAbsente, MESSAGE_MIGRATION_ABSENTE } from "../Passerelles/passerellesTransmission.js";
 // Projet refonte-page-operation-fiche-chantier (tâche 1) : menu horizontal
 // d'onglets commun (réutilisé plus tard par la fiche chantier) ; le nom du
 // client de l'en-tête est lu dans la même liste que le bloc « Client et
@@ -273,6 +279,9 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
   // Onglets de la fiche opération (menu horizontal) :
   // "tableau-de-bord" | "facturation" | "financier" | "photo" | "chemin-de-fer" | "planifier" | "client".
   const [onglet, setOnglet] = useState("tableau-de-bord");
+  // Passerelles (lot 2) : liens Invest lus seulement si l'interrupteur est ouvert pour cet utilisateur.
+  const passerellesActives = usePasserellesActives(profil);
+  const liensInvest = useLiensInvestOperations(passerellesActives);
   // Menu « Exporter ▾ » ouvert (même raison : hook avant le `return` anticipé).
   const [exportOuvert, setExportOuvert] = useState(false);
   // Position du menu « Exporter ▾ » (fixe, calculée au clic sous le bouton).
@@ -741,7 +750,10 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
                                 : <span style={{ fontStyle: "italic" }}>adresse non renseignée</span>}
                             </div>
                           </div>
-                          <BadgeStatut operation statut={so.statut} title={`Statut calculé : ${so.raison}`}/>
+                          <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "flex-end", gap: 4 }}>
+                            <BadgeStatut operation statut={so.statut} title={`Statut calculé : ${so.raison}`}/>
+                            {passerellesActives && afficherBadgeTransmis(op, liensInvest.parOperation.get(String(op.id))) && <BadgeTransmisInvest/>}
+                          </span>
                         </div>
 
                         <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
@@ -1287,6 +1299,15 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
           Remplace les pastilles Synthèse / Chemin de fer / Planifier.
           Tableau de bord : pour l'instant la synthèse du cycle de vie ;
           Financier : l'ancien onglet Synthèse, inchangé. */}
+      {passerellesActives && liensInvest.erreur && (
+        <div style={{ marginBottom: 14, fontSize: 12.5, color: "#d97706", fontWeight: 600 }}>
+          {estMigrationAbsente({ message: liensInvest.erreur }) ? MESSAGE_MIGRATION_ABSENTE : `Provenance Invest illisible : ${liensInvest.erreur}`}
+        </div>
+      )}
+      {passerellesActives && liensInvest.parOperation.get(String(op.id)) && (
+        <ProvenanceInvestOperation T={T} op={op} lien={liensInvest.parOperation.get(String(op.id))} chantiersOp={chantiersOp}
+          onAllerMarquerPerdu={() => setOnglet("client")}/>
+      )}
       <MenuOngletsHorizontal T={T} acc={acc} actif={onglet} onChange={setOnglet}
         ariaLabel={`Sections de l'opération ${op.nom}`}
         onglets={[
