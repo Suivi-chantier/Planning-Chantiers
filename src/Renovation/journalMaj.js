@@ -25,18 +25,18 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-09",
     type: "nouveaute",
-    titre: "Portail client Invest : en haut de son espace, le client voit « Où en est votre projet ? »",
-    pages: [{ id: "crm", label: "CRM Clients" }],
-    quoi: "Juste sous « Bonjour … », un nouveau bloc explique au client, en deux phrases chaleureuses, l'étape en cours de son accompagnement (ce qui se passe maintenant, pour lui), puis la prochaine étape, et enfin qui agit : « Votre conseiller s'en occupe » ou « Nous avons besoin de vous », avec la liste de ce qui l'attend (actions à faire, documents à nous transmettre, informations à compléter) et un lien vers la bonne rubrique. Chacune des 11 étapes de l'accompagnement a son texte. Rien n'est laissé vide : une étape que le portail ne connaît pas encore s'affiche « Votre projet suit son cours » ; un projet pas encore commencé, un projet terminé et un problème de chargement ont chacun leur message, distinct.",
-    comment: "Rien à faire : le bloc suit automatiquement les étapes du dossier (fiche dossier), les actions marquées visibles par le client, les pièces demandées et ses informations. Le client voit « Nous avons besoin de vous » dès qu'une action visible n'est pas faite, qu'une pièce demandée n'a pas été déposée (ou a été refusée), ou qu'une partie de ses informations est à revoir ; pendant l'étape Collecte, aussi tant qu'il n'a pas envoyé toutes ses informations. Sinon il lit « Votre conseiller s'en occupe ». Quand un client a plusieurs dossiers, c'est le dossier en cours qui est montré (un seul possible à la fois) ; sinon le plus récent des dossiers terminés. L'aperçu « Voir comme le client » (menu « ••• » de la fiche, administrateurs) montre le même bloc ; ses liens servent seulement à descendre jusqu'à la rubrique.",
-  },
-  {
-    date: "2026-12-09",
-    type: "nouveaute",
     titre: "Plan v2 : saisie des contraintes sur le plan (murs porteurs, chutes, hauteurs…), revue guidée et validation technique du niveau",
     pages: [{ id: "plan_v2", label: "Plan v2" }],
     quoi: "Après l'import du relevé, chaque niveau a maintenant un onglet « Contraintes ». On y note sur le plan ce qui limite une future division : mur porteur ou non, cloison modifiable, chute d'eaux usées, gaine, zone à garder libre, hauteur sous plafond, porte, fenêtre… (38 types). Une revue guidée liste ce qui bloque, ce qui reste à confirmer et ce qui manque, et le niveau peut ensuite être validé techniquement. Les informations non renseignées restent « inconnues » : elles ne sont jamais comptées comme bonnes.",
     comment: "Ouvrez une étude, puis la colonne Plan d'un niveau et l'onglet « Contraintes ». Choisissez un outil (Point, Ligne ou Zone) et le type de contrainte, puis cliquez sur le plan. Cliquez un mur ou une pièce pour indiquer sa nature, sa hauteur ou une contrainte rattachée ; verrouillez ce qui est sûr et ajoutez un commentaire. Chaque modification crée une nouvelle version du plan : boutons Annuler, Rétablir, Jalon et Historique en haut. La revue guidée (à droite quand rien n'est sélectionné) permet de localiser chaque point sur le plan, de confirmer d'un coup les éléments proposés et de lancer la validation technique, qui demande que la géométrie du niveau soit validée.",
+  },
+  {
+    date: "2026-12-09",
+    type: "nouveaute",
+    titre: "Portail client Invest : en haut de son espace, le client voit « Où en est votre projet ? »",
+    pages: [{ id: "crm", label: "CRM Clients" }],
+    quoi: "Juste sous « Bonjour … », un nouveau bloc explique au client, en deux phrases chaleureuses, l'étape en cours de son accompagnement (ce qui se passe maintenant, pour lui), puis la prochaine étape, et enfin qui agit : « Votre conseiller s'en occupe » ou « Nous avons besoin de vous », avec la liste de ce qui l'attend (actions à faire, documents à nous transmettre, informations à compléter) et un lien vers la bonne rubrique. Chacune des 11 étapes de l'accompagnement a son texte. Rien n'est laissé vide : une étape que le portail ne connaît pas encore s'affiche « Votre projet suit son cours » ; un projet pas encore commencé, un projet terminé et un problème de chargement ont chacun leur message, distinct.",
+    comment: "Rien à faire : le bloc suit automatiquement les étapes du dossier (fiche dossier), les actions marquées visibles par le client, les pièces demandées et ses informations. Le client voit « Nous avons besoin de vous » dès qu'une action visible n'est pas faite, qu'une pièce demandée n'a pas été déposée (ou a été refusée), ou qu'une partie de ses informations est à revoir ; pendant l'étape Collecte, aussi tant qu'il n'a pas envoyé toutes ses informations. Sinon il lit « Votre conseiller s'en occupe ». Quand un client a plusieurs dossiers, c'est le dossier en cours qui est montré (un seul possible à la fois) ; sinon le plus récent des dossiers terminés. L'aperçu « Voir comme le client » (menu « ••• » de la fiche, administrateurs) montre le même bloc ; ses liens servent seulement à descendre jusqu'à la rubrique.",
   },
   {
     date: "2026-12-09",
