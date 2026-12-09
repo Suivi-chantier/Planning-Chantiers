@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-09",
     type: "nouveaute",
+    titre: "Plan v2 : onglet « Exports » — télécharger les données d'un niveau (scénario de découpe, modèle pour la 3D, rapport d'import)",
+    pages: [{ id: "plan_v2", label: "Plan v2" }],
+    quoi: "Pour transmettre une étude à un architecte, un bureau d'études ou un logiciel 3D, vous pouvez maintenant télécharger les données d'un niveau sous forme de fichiers : le scénario de découpe choisi (lots, surfaces, réserves, score), le modèle paramétrique du niveau (murs, ouvertures, pièces, altitudes, prêt pour une modélisation 3D : les dimensions inconnues y restent vides et sont listées, jamais remplacées par 0) et le rapport d'import du relevé. Ce sont exactement les mêmes fichiers que dans Profero Plan.",
+    comment: "Dans Plan v2, ouvrez une étude, choisissez un niveau puis l'onglet « Exports ». Choisissez le scénario à exporter (celui retenu pour édition est proposé d'office) et cliquez sur « Télécharger » sous le fichier voulu. Le rapport PDF et le DXF du scénario ne sont pas disponibles (Profero Plan ne les faisait pas encore). Rien n'est modifié dans l'étude.",
+  },
+  {
+    date: "2026-12-09",
+    type: "nouveaute",
     titre: "Plan v2 : assistant IA qui lit l'étude et propose des actions, toujours à confirmer",
     pages: [{ id: "plan_v2", label: "Plan v2" }],
     quoi: "Chaque étude a maintenant une carte « Assistant IA ». On lui pose une question en français (« quelles contraintes manquent sur ce niveau ? », « ce mur est porteur, je l'ai constaté », « lance une recherche en T2 ») : il lit l'étude (niveaux, plans, contraintes, bilan de préparation, recherches de découpes, variantes et leurs règles Profero, comparaison de 2 ou 3 variantes, réglages des règles, relevé technique) et répond en séparant les faits vérifiés, les hypothèses, les recommandations et les limites. Il ne modifie jamais rien lui-même : il prépare des actions (nature d'un mur, commentaire ou verrou, contrainte rattachée à un élément, réglage d'une règle, recherche de découpes, redécoupage en mode B, propositions d'affectations d'usages, changement d'usage d'une pièce d'une variante) qui s'affichent avec le détail avant / après, et rien n'est appliqué tant que vous n'avez pas cliqué « Confirmer ». Il ne dessine jamais de géométrie et ne certifie ni conformité ni faisabilité. Un plafond de consommation par étude et par jour est affiché (300 questions au modèle, 600 000 jetons, 2 € par défaut) : une fois atteint, l'assistant le dit clairement et ne répond plus jusqu'au lendemain.",

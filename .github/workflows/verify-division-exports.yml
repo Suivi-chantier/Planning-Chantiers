@@ -1,0 +1,26 @@
+name: Verify Division Exports
+
+on:
+  pull_request:
+    paths:
+      - 'src/Division/**'
+      - 'src/Renovation/journalMaj.js'
+      - 'scripts/fixtures/releve-imapper-reference.dxf'
+      - 'tests/division/fixtures/**'
+      - 'tests/division/exports/**'
+      - 'scripts/verif-division-exports.mjs'
+      - '.github/workflows/verify-division-exports.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Exports de données (rapport d'import, modèle paramétrique, scénarios) identiques au vrai Profero Plan, écran Exports en lecture seule
+        run: node scripts/verif-division-exports.mjs

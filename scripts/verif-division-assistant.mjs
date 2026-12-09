@@ -515,7 +515,7 @@ ok(/executerActionPlan/.test(conv) && /enregistrerReglagesReglesPro/.test(conv) 
   && /journaliserAppel/.test(conv), "écritures uniquement par les fonctions existantes (executerActionPlan, réglages, recherche) et le journal division_assistant_*");
 ok(/PanneauAssistant/.test(lire("src/Division/ecrans/EcranEtude.jsx")), "EcranEtude.jsx : carte « Assistant IA » de l'étude");
 const S = await charger("src/Division/ecrans/saisieNiveau.mjs");
-ok(/assistant IA est déjà disponible/i.test(S.ETAPES_A_VENIR.find((e) => e.cle === "assistant").detail), "étape « à venir » : seuls les exports le restent, l'assistant est signalé disponible");
+ok(!S.ETAPES_A_VENIR.some((e) => /assistant/i.test(`${e.cle} ${e.titre} ${e.detail}`)), "l'assistant n'est plus affiché « à venir » (exports livrés à la tâche 18 : plus aucune étape à venir)");
 const J = (await charger("src/Renovation/journalMaj.js")).JOURNAL_MAJ;
 { // parmi les entrées du jour en tête du journal (d'autres tâches livrées le même jour peuvent la précéder)
   const e = J.find((x) => /assistant/i.test(x.titre) && x.pages?.some((p) => p.id === "plan_v2"));

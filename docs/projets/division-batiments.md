@@ -134,7 +134,7 @@ vivent dans `tests/division/`.
 | 15 | Écran mode B : outils d'édition des variantes, parcours guidé, révisions, comparateur avec écart de cloisons. | en ligne | Contrôles verts | Capture sur un vrai relevé | [#493](https://github.com/Suivi-chantier/Planning-Chantiers/pull/493) |
 | 16 | **Étape 7** — Usages : saisie, statuts, générateur d'affectations (module pur + écran). | en ligne | Contrôles verts | Références identiques ; capture | [#490](https://github.com/Suivi-chantier/Planning-Chantiers/pull/490) |
 | 17 | Assistant IA via `/api/ai` : outils typés, actions soumises à confirmation, plafond de coût, journal. | en ligne | Contrôles verts | Capture : une proposition confirmée puis appliquée | [#494](https://github.com/Suivi-chantier/Planning-Chantiers/pull/494) |
-| 18 | Exports de données (JSON, préparation 3D) ; bilan final de conformité aux références. | à faire | Contrôles verts | Tableau final références / moteur réécrit, écart nul | — |
+| 18 | Exports de données (JSON, préparation 3D) ; bilan final de conformité aux références. | en ligne | Contrôles verts | Tableau final références / moteur réécrit, écart nul | [#498](https://github.com/Suivi-chantier/Planning-Chantiers/pull/498) |
 
 ## Journal des décisions
 
@@ -232,6 +232,8 @@ vivent dans `tests/division/`.
 - 09/12/2026 — Tâche 17, réponses de François : plafond de l'assistant 2 € par étude et par jour (plus 300 appels et 600 000 jetons) ; accès admin + conducteurs (arrêt obligatoire « droits d'accès » levé par sa réponse). Même modèle que les Copilotes, via /api/ai (tâche `division_assistant` ajoutée au registre ; `api/ai.js` renvoie en plus les jetons d'entrée et de sortie, ajout rétrocompatible). Écarts : outils en JSON dans le texte (/api/ai ne gère pas les outils natifs) ; nombre écrit en texte refusé (plus strict) ; appel en échec journalisé avec coût « inconnu » (jamais 0) ; journée comptée depuis minuit heure locale (UTC dans l'original) ; plafond de coût absent de l'original. Aucun appel réel au modèle fait pendant le développement (réponses simulées) : premier vrai essai en production. Limite : la variante ouverte dans les onglets mode B / Usages n'est pas encore transmise à l'assistant (il la retrouve par la liste).
 
 - 09/12/2026 — Correctif ordre des clés (après enquête) : l'état du plan (`constraints`, identifiants UUID) et les fiches du relevé perdaient aussi leur ordre en jsonb. Effets constatés : ordre des listes (revue, revue guidée, réserves, verdicts du moteur de règles, sortie paramétrique, « À confirmer » du bilan) et une égalité latente (deux chutes à égale distance : chute retenue différente, verdict possible différent). Aucun verdict, scénario ni statut des cas existants ne changeait. Correction : module partagé `donnees/ordreCles.mjs` (utilisé aussi par `redecoupage/etatBase.mjs`) ; ordre enregistré à l'écriture (`planDonnees.enregistrerVersionPlan`, fiches) et rétabli à la lecture. Les versions et fiches déjà en base gardent l'ordre lu. Contrôles : faux clients qui rangent les clés comme jsonb.
+
+- 09/12/2026 — Tâche 18 : dans Profero Plan, les exports sont écrits par le navigateur (dossier Python vide) : trois fichiers JSON repris à l'identique (scénario, modèle paramétrique — même service que la tâche 7 —, rapport d'import) ; PDF et DXF « non disponibles » comme l'original. Décision du pilote : pas d'enregistrement de l'ordre des clés pour les rapports d'import et les scénarios (contenu identique ; seul l'ordre des clés diffère après relecture en base, sans effet pour un lecteur) ; ces 32 écarts sont classés « connus et bornés ». Bilan final `verif-division-conformite` : 8 926 cas et contrôles, 8 885 identiques, 41 écarts connus et bornés (9 géométrie, 32 ordre des clés des exports), 0 non expliqué — détail dans `tests/division/CONFORMITE.md`.
 
 ## Comptes rendus
 
@@ -342,3 +344,7 @@ Carte « Assistant IA » dans l'étude : 10+ outils typés (lecture de l'état, 
 ### Correctif — ordre des clés du plan et des fiches (en ligne le 09/12/2026, #495)
 
 Les listes du plan et du relevé retrouvent l'ordre de saisie de Profero Plan après relecture en base (nouvelles versions et fiches). Contrôles : contraintes 599/599 (dont 9 cas de relecture façon jsonb, cas des deux chutes à égale distance compris), écran relevé 101, tous les autres contrôles verts. Rien de visible à signaler au journal des MAJ (correction).
+
+### Tâche 18 — exports et bilan final de conformité (en ligne le 09/12/2026, #498)
+
+Onglet « Exports » sous le plan d'un niveau : scénario, modèle paramétrique (préparation 3D) et rapport d'import, mêmes noms et même contenu que Profero Plan (53 fichiers identiques au caractère près en calcul seul ; relus en base : contenu identique, ordre des clés parfois différent). Relevé réel G2 : modèle paramétrique et rapport d'import identiques au vrai Profero Plan ; aucun scénario (géométrie non validable). Bilan final : 8 926 cas et contrôles, 8 885 identiques, 41 écarts connus et bornés, 0 non expliqué (`tests/division/CONFORMITE.md`, contrôle `verif-division-conformite`).

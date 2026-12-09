@@ -212,6 +212,16 @@ par un script `verif-*` ; une différence est un contrôle rouge.
   `_ordre_cles`). Déterministe (vérifié avec une autre graine de hachage Python). Le dépôt Profero
   Plan n'est pas modifié.
 
+- `exports/cas-exports.json` (tâche 18) : les trois fichiers JSON de l'espace « Exports » de
+  Profero Plan (`scenario_<libellé>.json`, `parametrique_<niveau>.json`, `rapport_import.json`),
+  c'est-à-dire les réponses de son API (sérialisation de FastAPI, sans arrondi) que le navigateur
+  écrivait avec `JSON.stringify(données, null, 2)`. Vrai Profero Plan sur une base SQLite
+  temporaire : 6 plans de test (exemple issu des tests, données fictives ; parcours enfilade et
+  plateau avec leurs 8 générations 3A, contraintes d'exemple sur l'appartement) et le relevé
+  iMapper réel G2 (A-AREA = pièce). Identifiants et dates de la base remplacés par `<base>`.
+  Produit par `exports/generer_cas_exports.py`, contrôlé par `scripts/verif-division-exports.mjs`.
+  Le bilan de tous les contrôles est dans `CONFORMITE.md` (`scripts/verif-division-conformite.mjs`).
+
 ## Comment ils ont été produits
 
 - Profero Plan : dépôt `Planning-chantier`, commit
@@ -366,4 +376,5 @@ node scripts/verif-division-generateur.mjs            # + --releve-reel pour les
   disponible, les tests correspondants de Profero Plan sont eux-mêmes ignorés).
 - **Assistant IA** : réponses d'un fournisseur simulé ou d'OpenAI, pas un calcul
   déterministe ; il sera rebranché sur le service IA de l'application.
-- **Exports** (JSON de l'API) : simple mise en forme des données déjà couvertes.
+- **Exports** (JSON de l'API) : non couverts par la tâche 1 ; couverts depuis la tâche 18
+  (`exports/cas-exports.json`).

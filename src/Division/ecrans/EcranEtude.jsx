@@ -146,7 +146,7 @@ export default function EcranEtude({ T, acc, etudeInitiale, chantier, onRetour }
         <PanneauAssistant T={T} s={s} etude={etude} niveauOuvert={niveauOuvert} lectureSeule={archivee} onEtudeModifiee={actionAppliquee}/>
       </div>
 
-      <div style={s.card}>
+      {ETAPES_A_VENIR.length > 0 && <div style={s.card}>
         <div style={s.titre}>Étapes suivantes de l'étude</div>
         <div style={{ fontSize: 12.5, color: T.textSub, marginBottom: 10 }}>
           Ces étapes ne sont pas encore disponibles dans l'application : elles arrivent au fil des prochaines mises à jour.
@@ -163,7 +163,7 @@ export default function EcranEtude({ T, acc, etudeInitiale, chantier, onRetour }
             </div>
           ))}
         </div>
-      </div>
+      </div>}
     </>
   );
 }

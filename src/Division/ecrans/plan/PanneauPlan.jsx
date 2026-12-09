@@ -9,6 +9,7 @@
 // Onglet « Découpes (modes A et B) » : scénarios de regroupement de pièces sur la
 // version courante (decoupes/PanneauDecoupes.jsx). Onglet « Usages » : saisie,
 // statuts et affectations d'usages sur une variante (usages/PanneauUsages.jsx).
+// Onglet « Exports » (tâche 18) : fichiers JSON de l'original (exports/PanneauExports.jsx).
 // ─────────────────────────────────────────────────────────────────────────────
 import React, { useCallback, useEffect, useState } from "react";
 import { supabase } from "../../../supabase";
@@ -21,6 +22,7 @@ import PanneauDecoupes from "../decoupes/PanneauDecoupes.jsx";
 import PanneauUsages from "../usages/PanneauUsages.jsx";
 import BlocNiveauPlan from "./BlocNiveauPlan.jsx";
 import EcranContraintes from "../contraintes/EcranContraintes.jsx";
+import PanneauExports from "../exports/PanneauExports.jsx";
 
 const dateFr = (d) => (d ? new Date(d).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) : "");
 const ORIGINE = { IMPORT: "import du relevé", USER_EDIT: "modification", UNDO: "annulation", REDO: "rétablissement", CHECKPOINT: "jalon" };
@@ -56,7 +58,7 @@ export default function PanneauPlan({ T, s, etude, niveau, lectureSeule = false,
     <div data-plan-v2-panneau={niveau.id}>
       {v && (
         <div role="tablist" style={{ display: "flex", gap: 8, marginBottom: 12 }}>
-          {[["plan", "Plan et import"], ["contraintes", "Contraintes"], ["decoupes", "Découpes (modes A et B)"], ["usages", "Usages"]].map(([k, l]) => (
+          {[["plan", "Plan et import"], ["contraintes", "Contraintes"], ["decoupes", "Découpes (modes A et B)"], ["usages", "Usages"], ["exports", "Exports"]].map(([k, l]) => (
             <button key={k} type="button" role="tab" aria-selected={vue === k} aria-pressed={vue === k} data-plan-v2-onglet={k} data-plan-v2-vue={k}
               onClick={() => setVue(k)} style={s.bouton(vue === k)}>{l}</button>
           ))}
@@ -66,6 +68,8 @@ export default function PanneauPlan({ T, s, etude, niveau, lectureSeule = false,
         <PanneauDecoupes key={`${niveau.id}:${v.version}`} T={T} s={s} etude={etude} niveau={niveau} version={v} lectureSeule={lectureSeule}/>
       ) : v && vue === "usages" ? (
         <PanneauUsages key={niveau.id} T={T} s={s} etude={etude} niveau={niveau} lectureSeule={lectureSeule}/>
+      ) : v && vue === "exports" ? (
+        <PanneauExports key={`${niveau.id}:${v.version}`} T={T} s={s} client={supabase} niveau={niveau} version={v} importLigne={rapport.import} erreurImport={rapport.erreur}/>
       ) : v && vue === "contraintes" ? (
         <EcranContraintes T={T} s={s} etude={etude} niveau={niveau} version={v} lectureSeule={lectureSeule} onVersion={versionContraintes}/>
       ) : (<>
