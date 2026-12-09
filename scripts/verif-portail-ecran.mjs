@@ -90,8 +90,8 @@ await test("7. le téléchargement passe uniquement par la fonction portail-docu
 });
 await test("8. aucun module du bureau n'est importé par le portail (seule exception : la charte de couleurs, module sans aucun import)", () => {
   const imports = [...(JSX + lire("src/Portail/portailVue.mjs") + lire("src/Portail/MonDossier.jsx") + lire("src/Portail/MesPieces.jsx") + lire("src/Portail/portailChamps.mjs")
-    + lire("src/Portail/portailCharte.mjs") + AFFICHAGE.map(lire).join("\n")).matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual([...new Set(imports.filter((i) => i.startsWith(".")))].sort(), ["../Invest/charteFiche.mjs", "../supabase", "./MesPieces", "./MesPiecesEcran", "./MonDossier", "./MonDossierEcran", "./PortailEcran", "./portailChamps", "./portailCharte", "./portailVue"]);
+    + lire("src/Portail/portailCharte.mjs") + lire("src/Portail/ouEnEst.mjs") + AFFICHAGE.map(lire).join("\n")).matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual([...new Set(imports.filter((i) => i.startsWith(".")))].sort(), ["../Invest/charteFiche.mjs", "../supabase", "./MesPieces", "./MesPiecesEcran", "./MonDossier", "./MonDossierEcran", "./PortailEcran", "./ouEnEst", "./portailChamps", "./portailChamps.mjs", "./portailCharte", "./portailVue", "./portailVue.mjs"]);
   assert.ok(!/Invest|Renovation|App\.jsx|constants/.test(imports.filter((i) => i !== "../Invest/charteFiche.mjs").join(" ")));
   assert.ok(!/\bimport\b|require\(/.test(lire("src/Invest/charteFiche.mjs").replace(/\/\/.*$/gm, "")), "charteFiche.mjs ne charge rien d'autre");
 });
@@ -116,7 +116,7 @@ await test("11. la partie AFFICHAGE ne touche jamais la base : ni supabase, ni f
     assert.ok(!/supabase/i.test(code), `${f} : aucune mention de supabase`);
     assert.ok(!/\.(from|rpc|select|insert|update|upsert|delete|invoke|uploadToSignedUrl)\(|\bstorage\b|\bauth\.|fetch\(|window\.open|XMLHttpRequest/.test(code), `${f} : aucun appel de chargement ni d'écriture`);
     const imports = [...code.matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]);
-    for (const i of imports) assert.ok(["react", "./portailVue", "./portailChamps", "./portailCharte", "./MonDossierEcran", "./MesPiecesEcran"].includes(i), `${f} : import interdit ${i}`);
+    for (const i of imports) assert.ok(["react", "./portailVue", "./portailChamps", "./portailCharte", "./ouEnEst", "./MonDossierEcran", "./MesPiecesEcran"].includes(i), `${f} : import interdit ${i}`);
   }
 });
 await test("12. la partie CHARGEMENT alimente l'affichage : PortailClient rend EcranPortail ; MonDossier et MesPieces ne rendent plus rien", () => {
@@ -145,7 +145,7 @@ await test("13. l'affichage se construit seul, sans le module supabase (bundle e
     plugins: [{ name: "interdit-supabase", setup(b) { b.onResolve({ filter: /supabase/ }, (a) => ({ errors: [{ text: `import interdit dans l'affichage : ${a.path}` }] })); } }],
   });
   const fichiers = Object.keys(r.metafile.inputs).map((x) => x.replace(/\\/g, "/").replace(/^.*src\//, ""));
-  assert.deepEqual(fichiers.sort(), ["Invest/charteFiche.mjs", "Portail/MesPiecesEcran.jsx", "Portail/MonDossierEcran.jsx", "Portail/PortailEcran.jsx", "Portail/portailChamps.mjs",
+  assert.deepEqual(fichiers.sort(), ["Invest/charteFiche.mjs", "Portail/MesPiecesEcran.jsx", "Portail/MonDossierEcran.jsx", "Portail/PortailEcran.jsx", "Portail/ouEnEst.js", "Portail/ouEnEst.mjs", "Portail/portailChamps.mjs",
     "Portail/portailCharte.js", "Portail/portailCharte.mjs", "Portail/portailVue.js", "Portail/portailVue.mjs"]);
   const M = await import(`file://${sortie.replace(/\\/g, "/")}?t=${Date.now()}`);
   const React = require("react");

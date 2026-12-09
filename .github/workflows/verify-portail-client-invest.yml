@@ -48,6 +48,8 @@ on:
       - 'src/Invest/crm/DemandeTelephoneClient.jsx'
       - 'src/Invest/crm/ficheOffres.mjs'
       - 'scripts/verif-portail-telephone.mjs'
+      - 'src/Invest/dossiers/parcours.*'
+      - 'scripts/verif-portail-ou-en-est.mjs'
       - '.github/workflows/verify-portail-client-invest.yml'
 
 permissions:
@@ -82,3 +84,5 @@ jobs:
         run: node scripts/verif-portail-apercu.mjs
       - name: Téléphone saisi par le client (attend la validation du conseiller, étanchéité, refus, retour arrière)
         run: node scripts/verif-portail-telephone.mjs
+      - name: Accueil « Où en est votre projet ? » (textes par étape, étape inconnue, cas sans étape en cours, qui agit, aperçu identique)
+        run: node scripts/verif-portail-ou-en-est.mjs
