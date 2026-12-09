@@ -12,7 +12,8 @@ conformes sur PGlite, données fictives). **APPLIQUÉE en production le 01/10/20
 `invest_mission_actions.visible_client` (faux par défaut) + 4 vues en lecture seule
 (`portail_dossier`, `portail_etapes`, `portail_taches`, `portail_evenements`) qui ne montrent
 que des colonnes choisies, pour le seul client de l'appelant. Banc : 25/25 conformes, et
-3 casses volontaires de la migration détectées. **NON appliquée en production.**
+3 casses volontaires de la migration détectées. **Appliquée en production** (version `20261001200000`, constatée le 09/12/2026 ;
+la date exacte d'application n'est pas enregistrée par la base).
 Reste : documents partagés (table + stockage), écran portail, invitation, et une case
 « visible client » dans le CRM pour cocher tâches / événements / dossier.
 Sans effet immédiat : la table est vide, aucun client n'est accepté, aucune policy
@@ -64,7 +65,23 @@ client n'est ouverte.
 - Les fonctions d'envoi d'e-mails du bureau restent réservées aux
   collaborateurs (décidé en 3d).
 
-## Étape 3 — documents partagés (écrite, NON appliquée ni déployée)
+## État en production (relevé du 09/12/2026)
+| Étape | Migration (version réelle en base) | Fonction Edge | État |
+|---|---|---|---|
+| 1. Liaison compte ↔ client | `20261001190000` | — | appliquée le 01/10/2026 |
+| 2. Vues de lecture | `20261001200000` | — | appliquée (constat du 09/12/2026) |
+| 3. Documents partagés | `20261001210000` | `portail-document-url` (déployée le 01/10/2026, `verify_jwt` actif) | appliquée |
+| 4. Écran `/espace-client` | `20261001220000` | — | appliquée |
+| 5. Invitation | `20261001230000` | `portail-inviter-client` (déployée le 01/10/2026, `verify_jwt` actif) | appliquée |
+| 6. Le client renseigne ses informations | `20261209121847` (fichier du dépôt : `20261002180000`) | — | **appliquée le 09/12/2026** |
+| 7. Le client dépose ses pièces | `20261209121936` (fichier du dépôt : `20261002200000`) | `portail-depot-document` (version 1, déployée le 09/12/2026, `verify_jwt` actif) | **appliquée le 09/12/2026** |
+
+Étapes 6 et 7 : décision de Matthieu du 09/12/2026 (« Oui, mets-les en service »). Avant application : relecture,
+essai de chaque migration dans une transaction annulée, puis contrôle d'étanchéité entre les deux comptes portail réels
+dans une transaction annulée (aucune trace laissée en base). Les versions en base diffèrent de celles des fichiers
+parce que la migration a été appliquée le 09/12 sous son nom (`portail_client_invest_reponses`, `portail_client_invest_depots`).
+
+## Étape 3 — documents partagés (appliquée en production)
 - Migration `20261001210000_portail_client_invest_documents.sql` : table
   `invest_documents_partages` (le chemin DOIT être dans `clients/<client_id>/`),
   vue `portail_documents` (nom, date ; jamais le chemin), restrictive 3a.
@@ -79,7 +96,7 @@ client n'est ouverte.
   à faire après déploiement avec un compte client de test.
 - Hors périmètre de cette étape : documents des biens, EDL, urbanisme ; dépôt par le client.
 
-## Étape 4 — écran client `/espace-client` (écrite, NON appliquée ni déployée)
+## Étape 4 — écran client `/espace-client` (appliquée en production)
 - Page `src/Portail/PortailClient.jsx`, servie à `/espace-client` (chemin déjà réservé dans
   `vite.config.js` : le service worker du bureau ne l'intercepte pas). `main.jsx` charge le
   portail ou le bureau à la demande : un client ne télécharge pas le code du bureau.
@@ -96,7 +113,7 @@ client n'est ouverte.
 - Non vérifié : rendu à l'écran et téléphone ; connexion réelle d'un client (aucun compte n'existe
   encore) ; mot de passe oublié / création du mot de passe par lien d'invitation = étape suivante.
 
-## Étape 5 — invitation d'un client (écrite, NON appliquée ni déployée)
+## Étape 5 — invitation d'un client (appliquée en production, fonction déployée le 01/10/2026)
 Décision de Matthieu (01/10/2026) : bouton réservé aux **administrateurs et aux commerciaux**.
 - Base (`20261001230000`) : `portail_gestionnaire()` (admin / commercial actif). Sur
   `invest_portail_comptes`, les gestionnaires LISENT et RÉVOQUENT (colonnes statut, qui, quand) ;
@@ -116,7 +133,7 @@ Décision de Matthieu (01/10/2026) : bouton réservé aux **administrateurs et a
 - Non vérifié : envoi réel du courriel par la messagerie Profero avec ce contenu ; ouverture du
   lien par un vrai client ; durée de validité du lien (réglage Supabase, 1 h par défaut).
 
-## Étape 6 — le client renseigne et corrige ses données (écrite, NON appliquée ni déployée)
+## Étape 6 — le client renseigne et corrige ses données (appliquée le 09/12/2026, version `20261209121847`)
 Décision de Matthieu (02/10/2026), après avoir vécu l'espace client avec un compte de démonstration : fin du
 « lecture seule d'abord » pour la collecte. Principe retenu : **le client n'écrit jamais dans le dossier**.
 - Base (`20261002180000`) : table d'attente `invest_portail_reponses` (brouillon, soumis, valide, refuse, remplace) sans AUCUN accès
@@ -133,10 +150,9 @@ Décision de Matthieu (02/10/2026), après avoir vécu l'espace client avec un c
 - Hors périmètre de cette étape : dépôt de pièces par le client.
 - Banc : `verif-portail-reponses` 22/22, `verif-portail-ecran` 10/10 (adapté : la lecture seule est remplacée par « seule écriture =
   fonctions de la base »).
-- À appliquer par Matthieu : `supabase db query --linked -f supabase/migrations/20261002180000_portail_client_invest_reponses.sql`,
-  puis `supabase migration repair` (jamais `db push`).
+- Appliquée le 09/12/2026 (version en base `20261209121847`, nom `portail_client_invest_reponses`).
 
-## Étape 7 — le client dépose ses pièces (écrite, NON appliquée ni déployée)
+## Étape 7 — le client dépose ses pièces (appliquée le 09/12/2026, version `20261209121936`)
 Suite de l'étape 6, même principe : le client ne touche à rien en direct, tout arrive « à vérifier ».
 - Pièces demandées : celles du dossier de structuration au statut « Demandé » (`portail_pieces_demandees()` : identifiant et libellé
   seulement). Le client peut aussi déposer un « autre document » avec un libellé.
@@ -150,5 +166,6 @@ Suite de l'étape 6, même principe : le client ne touche à rien en direct, tou
 - Profero : panneau « Le client a déposé N pièces à vérifier » en tête de l'onglet Pièces (Ouvrir, Accepter = la pièce passe à « Reçu » dans
   le dossier, Refuser avec un motif que le client voit) ; le bandeau de la fiche client compte aussi les pièces.
 - Banc : `verif-portail-depots` (règles pures, ordre des contrôles de la fonction, base PGlite, retour arrière) ; `verif-portail-ecran` adapté.
-- À faire par Matthieu : appliquer la migration `20261002200000` ET déployer la fonction (`supabase functions deploy portail-depot-document`).
+- Appliquée le 09/12/2026 (version en base `20261209121936`, nom `portail_client_invest_depots`) ; fonction `portail-depot-document`
+  déployée le 09/12/2026 (version 1, `verify_jwt` actif).
   Non testé : le téléversement réel vers le stockage (aucun accès au stockage depuis les tests), à essayer avec le compte de démonstration.

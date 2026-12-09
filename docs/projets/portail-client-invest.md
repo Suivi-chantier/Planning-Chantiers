@@ -152,7 +152,8 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 |----|-------|--------|------------|--------------------|-------------------|
 | 0 | Validation de ce fichier par Matthieu | en ligne (validé le 09/12/2026) | arrêt | réponses aux questions ouvertes notées dans le journal | |
 | 0b | Skills Profero `portail-client` et `quotidien-immobilier` (`.claude/skills/`) | en ligne | auto | 44 contrôles verts ; skills listées par la session du 09/12 après fusion | #447 |
-| 1 | État réel : migrations portail appliquées ou non, fonctions déployées, essai avec un compte de démonstration | en cours (lancée le 09/12 en parallèle de la tâche 2, lecture seule, accord de Matthieu) | auto (lecture seule) | tableau « construit / en service » dans le compte rendu | |
+| 1 | État réel : migrations portail appliquées ou non, fonctions déployées, essai avec un compte de démonstration | en ligne (compte rendu du 09/12) | auto (lecture seule) | tableau « construit / en service » dans le compte rendu | — |
+| 1b | Étapes 6 et 7 de la version 1 (le client renseigne ses informations, dépose ses pièces) : présentes à l'écran mais absentes de la base | **en attente de Matthieu** | **arrêt obligatoire (droits)** | décision notée au journal ; puis migrations relues, appliquées, fonction déployée, banc étanchéité deux clients — ou blocs masqués | |
 | 2 | Écran du portail découpé : affichage séparé du chargement des données (prérequis de l'aperçu) | en ligne | auto | 20 contrôles verts (dont `verif-portail-ecran`, 16 points) ; application et `/espace-client` ouvertes après déploiement | #449 |
 | 3 | « Voir comme le client » : lecture des données d'un client par un admin, aperçu en lecture seule dans le bureau | à faire | **arrêt obligatoire (droits)** | un non-admin est refusé ; aperçu = écran client (même composants) ; aucun bouton d'écriture | |
 | 4 | Charte bleu nuit et or, mise en page téléphone d'abord, ton chaleureux | à faire | auto | captures téléphone et ordinateur | |
@@ -170,7 +171,7 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 | — | **Démonstration étape 5** | à faire | arrêt | | |
 | 12 | Fil de messages (table, écriture par fonction de la base, côté client et côté fiche client) | à faire | arrêt droits | banc étanchéité ; message vide / trop long refusé | |
 | 13 | Alerte conseiller à chaque message client (bandeau fiche + notification) | à faire | auto | | |
-| 14a | Modèle unique d'e-mail client (module pur partagé) ; inventaire des e-mails clients existants | en cours (inventaire des e-mails lancé le 09/12 avec la tâche 1) | auto | aperçu de chaque e-mail ; contrôle : tout e-mail client passe par le modèle | |
+| 14a | Modèle unique d'e-mail client (module pur partagé) ; inventaire des e-mails clients existants | à faire (inventaire fait le 09/12, voir compte rendu ; reste le module de modèle unique) | auto | aperçu de chaque e-mail ; contrôle : tout e-mail client passe par le modèle | |
 | 14b | Application du modèle aux e-mails existants : invitation au portail, pièces à transmettre, autres trouvés à l'inventaire | à faire | arrêt (démonstration avant mise en ligne) | e-mail de test reçu sur une adresse Profero, sur téléphone et ordinateur | |
 | 14 | Récapitulatif hebdomadaire par e-mail (contenu, tâche planifiée), au modèle unique | à faire | arrêt (premier envoi réel) | aperçu de l'e-mail ; semaine sans nouveauté = pas d'e-mail vide | |
 | 15 | Quotidien : sources et collecte automatique du lundi au vendredi (taux Banque de France, Légifrance, Judilibre, BOFiP…), week-end collecté pour le récap du lundi | à faire | auto | collecte en échec visible, jamais « pas d'actualité » | |
@@ -198,7 +199,13 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 
 ## Questions ouvertes (à trancher avant la tâche concernée)
 
-**Aucune question ouverte au 09/12/2026.** Historique ci-dessous.
+**Question en attente (09/12/2026), tâche 1b :** les étapes 6 et 7 (le client
+renseigne ses informations, dépose ses pièces) sont à l'écran mais pas dans la
+base. Applique-t-on leurs deux migrations et déploie-t-on la fonction de dépôt
+(après relecture et contrôle d'étanchéité entre deux clients), ou masque-t-on
+ces deux blocs en attendant ? Recommandation de Claude : appliquer.
+
+Historique ci-dessous.
 
 **Tranchées le 09/12/2026 (second tour, voir journal)**
 
@@ -283,6 +290,20 @@ C. **Site de Profero Groupe** — sur quel outil est-il fait (WordPress, Wix,
   clients (première moitié de 14a) tournent pendant la tâche 2. Raison : ce sont
   des lectures seules, sans code ni demande de fusion, qui ne dépendent pas de
   la tâche 2. Les tâches qui modifient l'écran restent une à une.
+- **09/12/2026 — Découverte de la tâche 1 : étapes 6 et 7 de la version 1 hors
+  service.** Les migrations `20261002180000` (réponses du client) et
+  `20261002200000` (dépôt de pièces) ne sont pas appliquées, la fonction
+  `portail-depot-document` n'est pas déployée ; l'écran client affiche pourtant
+  ces deux blocs (vérifié par une seconde requête : tables, fonctions et
+  migrations absentes). Ajout de la tâche 1b, arrêt obligatoire (ces migrations
+  ouvrent des fonctions au client). Les tâches 3 et suivantes attendent la
+  réponse, car l'aperçu doit montrer l'écran réel du client.
+- **09/12/2026 — Corrections du plan après l'inventaire.** Trois canaux d'envoi
+  aux clients (Resend, messagerie Apps Script, API Gmail de la relance
+  quotidienne), pas deux. L'invitation en ligne n'est pas celle du dépôt (à
+  redéployer en 14b). Aucun journal pour les envois Apps Script et Gmail : à
+  ajouter avant le premier envoi du récapitulatif (tâche 14). La fonction
+  `list-team-calendar-events` n'est pas déployée (tâches 11, 15-16).
 
 ## Comptes rendus
 
@@ -315,6 +336,40 @@ ouvertes sans erreur. Écran client non comparé visuellement avant / après : �
 regarder lors de la démonstration de l'étape 3. Pas d'entrée dans le journal
 des mises à jour (rien de visible pour les utilisateurs).
 
-**Prochaine étape pour la session qui reprend :** compte rendu de la tâche 1 et
-de l'inventaire des e-mails (en cours au 09/12), puis tâche 3 (arrêt
-obligatoire : droits).
+**Tâche 1 — état réel (lecture seule, 09/12).** Chiffres issus de requêtes sur
+la base de production, aucune modification.
+
+| Étape v1 | Code | En service | Remarques |
+|---|---|---|---|
+| 1. Compte client ↔ client Invest, contrôle d'accès | oui | oui | 2 comptes portail actifs (dont 1 adresse Profero, probablement de démonstration), sur 28 clients Invest |
+| 2. Vues de lecture (dossier, étapes, tâches, événements) | oui | oui | 5 tâches visibles client, 0 événement |
+| 3. Documents partagés | oui | oui | 2 documents partagés |
+| 4. Écran `/espace-client` | oui | oui | |
+| 5. Invitation | oui | oui | 2 invitations (02/10 et 09/12) ; **version en ligne ≠ version du dépôt** |
+| 6. Le client renseigne ses informations | oui | **non** | migration non appliquée ; « Mes informations » ne peut pas fonctionner |
+| 7. Le client dépose ses pièces | oui | **non** | migration non appliquée, fonction de dépôt non déployée ; 0 fichier déposé |
+
+Autres constats : la fiche client du bureau affiche « 0 réponse / 0 pièce » au
+lieu d'une erreur (`FicheClientV2.jsx`, contraire à l'invariant « une
+impossibilité reste visible ») ; le plan d'octobre dit les étapes 2 à 5 non
+appliquées, elles le sont. Hors projet, signalés seulement : 3 tables sans
+`profero_collaborateurs_seulement` (`facture_couts_chantiers`,
+`avoirs_fournisseurs_imputations`, `_tmp_import_combree`) ; des fonctions
+déployées sans code dans le dépôt (`send-mission-daily-reminders`,
+`create-mission-calendar-event`, etc.).
+
+**Inventaire des e-mails clients (première moitié de 14a).**
+
+| E-mail | Canal | Style actuel | Envois réels |
+|---|---|---|---|
+| Invitation à l'espace client | fonction `portail-inviter-client` → messagerie Apps Script | HTML gris / bleu nuit / or (en ligne) ; crème dans le dépôt | ≥ 2 (pas de journal) |
+| Pièces à nous transmettre | Resend (`api/send-email.js`) | HTML très simple, sans charte | 4 (journal, le 09/12) |
+| « Action à traiter » d'une tâche dont le responsable est « Client » | fonction `send-mission-email` (Apps Script) | e-mail interne, tutoiement | 0 (aucune tâche Client avec adresse) — **risque** |
+| Relance quotidienne d'une tâche échue « Client » | `send-mission-daily-reminders` (API Gmail, code absent du dépôt) | texte brut interne | 0 — **risque** |
+| Récapitulatif des échéances | Resend, tâche planifiée | interne | probablement 0 vers un client (destinataire exact non vérifiable) |
+
+Le modèle unique (14a) doit couvrir ou interdire les deux e-mails internes qui
+peuvent partir vers un client.
+
+**Prochaine étape pour la session qui reprend :** réponse de Matthieu sur la
+tâche 1b, puis tâche 3 (arrêt obligatoire : droits).
