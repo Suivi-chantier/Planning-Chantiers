@@ -151,8 +151,8 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
 | 0 | Validation de ce fichier par Matthieu | en ligne (validé le 09/12/2026) | arrêt | réponses aux questions ouvertes notées dans le journal | |
-| 0b | Skills Profero `portail-client` et `quotidien-immobilier` (`.claude/skills/`) | à faire | auto | fichiers relus ; chargés par une nouvelle session | |
-| 1 | État réel : migrations portail appliquées ou non, fonctions déployées, essai avec un compte de démonstration | bloquée (accès à la base absent de la session du 09/12 ; connecteur Supabase à activer par Matthieu) | auto (lecture seule) | tableau « construit / en service » dans le compte rendu | |
+| 0b | Skills Profero `portail-client` et `quotidien-immobilier` (`.claude/skills/`) | en ligne | auto | 44 contrôles verts ; skills listées par la session du 09/12 après fusion | #447 |
+| 1 | État réel : migrations portail appliquées ou non, fonctions déployées, essai avec un compte de démonstration | à faire (connecteur Supabase autorisé par Matthieu le 09/12 ; disponible dans une nouvelle session) | auto (lecture seule) | tableau « construit / en service » dans le compte rendu | |
 | 2 | Écran du portail découpé : affichage séparé du chargement des données (prérequis de l'aperçu) | à faire | auto | écran client identique (contrôle `verif-portail-ecran`) | |
 | 3 | « Voir comme le client » : lecture des données d'un client par un admin, aperçu en lecture seule dans le bureau | à faire | **arrêt obligatoire (droits)** | un non-admin est refusé ; aperçu = écran client (même composants) ; aucun bouton d'écriture | |
 | 4 | Charte bleu nuit et or, mise en page téléphone d'abord, ton chaleureux | à faire | auto | captures téléphone et ordinateur | |
@@ -266,6 +266,27 @@ C. **Site de Profero Groupe** — sur quel outil est-il fait (WordPress, Wix,
   tâches 0b et 2 n'en ont pas besoin et passent devant. Raison : avancer sans
   attendre le connecteur ; aucune des deux ne dépend du résultat de la tâche 1.
 
+- **09/12/2026 — Connecteur Supabase.** Matthieu a autorisé le connecteur
+  Claude.ai Supabase (compte suivi.chantier@, tous les projets de
+  l'organisation, lecture-écriture sur la base et les fonctions). Il n'est
+  visible que dans une session démarrée après l'autorisation. Les commandes
+  `claude mcp add` proposées par Supabase n'ont pas été utilisées (prévues pour
+  un poste local ; doublon du connecteur). Proposition en attente de réponse :
+  relire les « Agent Skills » de Supabase avant de les ajouter éventuellement.
+
 ## Comptes rendus
 
-(aucun pour l'instant)
+**Tâche 0b — skills (en ligne, #447).** Deux skills ajoutées dans
+`.claude/skills/` : `portail-client` (visibilité, sécurité, charte : bleu nuit
+`#071426`, or `#d6a84c`, reprise de `CHARTE_FICHE` dans
+`src/Invest/ficheClientInvestisseur.mjs` ; vocabulaire client, e-mails,
+messages 72 h, rendez-vous Google Agenda) et `quotidien-immobilier` (rubriques,
+rythme, valideurs, sources, format d'article, interdits). `.gitignore` modifié
+pour versionner `.claude/skills/`. Entrée ajoutée dans le journal des mises à
+jour. Règles ajoutées par Claude, signalées à Matthieu : toute nouvelle
+ouverture au client = arrêt ; un article multi-rubriques suit la validation la
+plus stricte ; pas de publication le week-end ; une vue client liste ses
+colonnes une par une. Aucun code applicatif modifié.
+
+**Prochaine étape pour la session qui reprend :** tâche 1 (état réel, lecture
+seule sur la base), puis tâche 2.
