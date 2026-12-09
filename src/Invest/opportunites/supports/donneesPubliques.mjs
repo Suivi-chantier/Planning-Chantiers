@@ -32,7 +32,7 @@ import { controlerConfidentialite } from "../checklist.mjs";
 import { photosDeVersion } from "../photosOpportunite.mjs";
 import { libelleStrategie } from "../listeOpportunites.mjs";
 import { normaliserReglages, mentionsPropres } from "./reglagesModeles.mjs";
-import { normaliserPresentation, BLOCS } from "./presentation.mjs";
+import { normaliserPresentation, BLOCS, reglesActuelles } from "./presentation.mjs";
 import { indicateursProposes, texteValeur, valeurPubliable, natureLibelle, A_CONFIRMER_PUBLIC } from "./indicateursPublics.mjs";
 
 const txt = (v) => (typeof v === "string" ? v.trim() : "");
@@ -82,10 +82,12 @@ function assembler({ opportunite = {}, version = null, bien = null, reglages = n
   const validee = !!version?.validee_le;
   const gelee = validee && donnees.presentation && typeof donnees.presentation === "object" ? donnees.presentation : null;
   const photosSource = photosDeVersion(version, opportunite.selection);
-  const conf = normaliserPresentation(gelee || opportunite.selection?.presentation, { opportunite, donnees, photos: photosSource });
+  // Version figée : une version validée avant la tâche 3c réseaux garde exactement son contenu.
+  const historique = !reglesActuelles(version);
+  const conf = normaliserPresentation(gelee || opportunite.selection?.presentation, { opportunite, donnees, photos: photosSource, historique });
   const modele = normaliserReglages(gelee?.modele || reglages);
 
-  const proposes = indicateursProposes(donnees);
+  const proposes = indicateursProposes(donnees, { historique });
   const indicateurs = conf.indicateurs
     .map((cle) => proposes.find((i) => i.cle === cle && i.selectionnable))
     .filter(Boolean)
@@ -100,7 +102,11 @@ function assembler({ opportunite = {}, version = null, bien = null, reglages = n
   const ville = txt(lire(donnees, "bien", "ville", "valeur")) || txt(bien?.ville);
   const secteur = txt(opportunite.secteur_public);
   // Référence du bien (Stock de biens) : texte court, sinon rien (pas de « · » orphelin sur les supports).
-  const referenceBien = txt(bien?.reference_interne).slice(0, 40);
+  // Version validée : UNIQUEMENT la valeur figée dans la version, jamais le bien lu en direct.
+  const figee = (v) => (typeof v === "string" ? v : "");
+  const referenceBien = (validee
+    ? txt(figee(gelee?.reference_bien) || figee(version?.donnees_publiques?.reference_bien))
+    : txt(bien?.reference_interne)).slice(0, 40);
   const blocs = Object.fromEntries(BLOCS.map(({ cle }) => [cle, conf.blocs[cle] !== false]));
   const risques = (Array.isArray(opportunite.risques) ? opportunite.risques : []).map(txt).filter(Boolean);
 
@@ -134,7 +140,7 @@ function assembler({ opportunite = {}, version = null, bien = null, reglages = n
     version: { numero: Number.isInteger(version?.numero) ? version.numero : null, validee },
     alertes,
   };
-  return { pub, conf, modele, donnees, validee, version, opportunite, bien };
+  return { pub, conf, modele, donnees, validee, version, opportunite, bien, historique };
 }
 
 // ─── Mémorandum d'investissement (tâche 11) ──────────────────────────────────
@@ -157,7 +163,7 @@ function ligneSaisie(libelle, entree, format) {
 }
 
 export function construireDonneesMemorandum(params = {}) {
-  const { pub, conf, modele, donnees, validee, version, opportunite, bien } = assembler(params);
+  const { pub, conf, modele, donnees, validee, version, opportunite, bien, historique } = assembler(params);
   const r = donnees.resultat;
   const cle = opportunite.strategie || donnees.strategie || "";
   const e = lire(donnees, "entrees") || {};
@@ -188,7 +194,8 @@ export function construireDonneesMemorandum(params = {}) {
   ];
   const division = [
     // « Logements après travaux » (= lots projetés) plutôt que « Lots créés » : décision de Matthieu du 09/12/2026.
-    ligne("Logements après travaux", lire(r, "division", "lotsProjetes"), "nombre"),
+    // Version validée avant cette décision : contenu figé inchangé (« Lots créés »).
+    historique ? ligne("Lots créés", lire(r, "division", "lotsCrees"), "nombre") : ligne("Logements après travaux", lire(r, "division", "lotsProjetes"), "nombre"),
     ligne("Valeur finale estimée", lire(r, "division", "valeurFinale")),
     ligne("Création de valeur estimée", lire(r, "division", "creationValeur")),
   ];

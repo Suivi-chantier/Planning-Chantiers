@@ -19,7 +19,7 @@ import { construireHtmlImageDiffusion, FORMATS_IMAGE } from "../src/Invest/oppor
 import { construireHtmlMemorandum } from "../src/Invest/opportunites/supports/memorandum.mjs";
 import { urlCarteVille, htmlCarteVille, villeCarte, HOTE_CARTE } from "../src/Invest/opportunites/supports/carteVille.mjs";
 import { indicateursProposes, texteValeur, ALIAS_INDICATEURS } from "../src/Invest/opportunites/supports/indicateursPublics.mjs";
-import { normaliserPresentation } from "../src/Invest/opportunites/supports/presentation.mjs";
+import { normaliserPresentation, figerPresentation, reglesActuelles, REGLES_SUPPORTS } from "../src/Invest/opportunites/supports/presentation.mjs";
 import { reponsePublique } from "../src/Invest/opportunites/pagePublique.mjs";
 import { donneesPubliquesAFiger } from "../src/Invest/opportunites/pagePubliqueFigee.mjs";
 
@@ -63,6 +63,16 @@ const opp = (patch = {}) => ({
 });
 const version = (patch = {}) => ({ id: "v1", numero: 1, donnees: donnees(), validee_le: null, ...patch });
 const pubDe = ({ o = opp(), v = version(), b = bien(), variante = "A" } = {}) => construireDonneesPubliques({ opportunite: o, version: v, bien: b, reglages: { ...REGLAGES, variante_fiche: variante }, urlsPhotos: URLS });
+// Version validée selon les règles actuelles : présentation figée comme le fait la validation (avec le bien).
+const versionValideeNouvelle = (b = bien()) => version({
+  donnees: { ...donnees(), presentation: figerPresentation({ opportunite: opp(), donnees: donnees(), photos: opp().selection.photos, reglages: REGLAGES, bien: b }) },
+  validee_le: "2026-12-09T10:00:00.000Z", valide_jusquau: "2027-01-08",
+});
+// Version validée AVANT la tâche 3c : présentation figée sans `regles_supports`, avec « lotsCrees » choisi.
+const versionValideeAncienne = () => {
+  const conf = normaliserPresentation({ indicateurs: ["surfaceExistante", "lotsCrees", "coutTransformation", "prixRevente"] }, { donnees: donnees(), photos: opp().selection.photos, historique: true });
+  return version({ donnees: { ...donnees(), presentation: { ...conf, modele: REGLAGES } }, validee_le: "2026-12-01T10:00:00.000Z", valide_jusquau: "2026-12-31" });
+};
 const memoDe = ({ o = opp(), v = version(), b = bien() } = {}) => construireDonneesMemorandum({ opportunite: o, version: v, bien: b, reglages: REGLAGES, urlsPhotos: URLS });
 
 function aucunPiege(texte, ou, { saufReferenceOpp = false } = {}) {
@@ -102,7 +112,7 @@ test("1d. mémorandum : bandeau de couverture avec la référence du bien (page 
   assert.ok(html.indexOf('class="kick"') < html.indexOf('data-page="2"'), "sur la première page");
 });
 test("1e. page publique : reference_bien figée à la validation, rendue par la liste blanche de lecture, affichée dans l'en-tête", () => {
-  const v = version({ validee_le: "2026-12-09T10:00:00.000Z", valide_jusquau: "2027-01-08" });
+  const v = versionValideeNouvelle();
   const col = donneesPubliquesAFiger({ opportunite: opp(), version: v, bien: bien(), reglages: REGLAGES });
   assert.equal(col.reference_bien, REF_BIEN);
   const rep = reponsePublique({ ...col, reference: PIEGES.reference_opp, adresse: PIEGES.adresse }, { urlsParChemin: URLS, opportuniteId: OPP_ID });
@@ -181,7 +191,7 @@ test("2f. PDF : la carte est retirée si elle ne peut pas être lue ou bloque la
   assert.ok(facade.includes("VITE_GOOGLE_MAPS_API_KEY") && facade.includes("VITE_GOOGLE_MAPS_KEY"));
   const mod = lire("src/Invest/opportunites/supports/carteVille.mjs");
   assert.equal(/import\.meta|process\.env|supabase|Date\.now|new Date/.test(mod.replace(/\/\/.*$/gm, "")), false, "module pur : clé en paramètre");
-  assert.ok(lire("src/Invest/opportunites/supports/EditeurSupports.jsx").includes("cleCarte: cleGoogleMapsNavigateur()"));
+  assert.ok(lire("src/Invest/opportunites/supports/EditeurSupports.jsx").includes("cleGoogleMapsNavigateur()"));
   const page = lire("src/PagePublique/PageOpportunitePublique.jsx");
   assert.ok(page.includes("urlCarteVille(rep.ville,") && page.includes("onError={() => setCarteKo(true)}"), "page publique : carte de la ville, retirée si elle ne charge pas");
   assert.equal(/latitude|longitude|\blat\b|\blng\b/.test(page), false);
@@ -205,8 +215,8 @@ test("3b. une configuration qui avait choisi « lotsCrees » affiche « Logement
   const pub = pubDe();
   const ind = pub.indicateurs.find((i) => i.cle === "logementsApresTravaux");
   assert.deepEqual([ind.libelle, ind.texte], ["Logements après travaux", "4"]);
-  const figee = { ...donnees(), presentation: { ...conf, indicateurs: ["surfaceExistante", "lotsCrees", "coutTransformation", "prixRevente"], modele: REGLAGES } };
-  const pubV = pubDe({ v: version({ donnees: figee, validee_le: "2026-12-01T10:00:00.000Z", valide_jusquau: "2026-12-31" }) });
+  // Nouvelle version validée (règles actuelles figées) : le nouvel indicateur est figé.
+  const pubV = pubDe({ v: versionValideeNouvelle() });
   assert.ok(pubV.indicateurs.some((i) => i.libelle === "Logements après travaux" && i.texte === "4"));
   const html = construireHtmlFicheCommerciale(pub);
   assert.ok(html.includes("Logements après travaux") && !html.includes("Lots créés"));
@@ -223,6 +233,51 @@ test("3d. lots projetés absents : « Logements après travaux » visible mais n
   const l = p.find((i) => i.cle === "logementsApresTravaux");
   assert.equal(l.selectionnable, false);
   assert.equal(l.texte, "à confirmer");
+});
+
+// ─── 3e. Versions figées (invariant de Matthieu : une version validée ne change jamais) ──
+test("3e. version validée AVANT la tâche 3c avec « Lots créés » figé : le support régénéré affiche « Lots créés » et la valeur figée (3)", () => {
+  const v = versionValideeAncienne();
+  assert.equal(reglesActuelles(v), false);
+  const pub = pubDe({ v });
+  const ind = pub.indicateurs.find((i) => i.cle === "lotsCrees");
+  assert.deepEqual([ind?.libelle, ind?.texte], ["Lots créés", "3"]);
+  assert.equal(pub.indicateurs.some((i) => i.libelle === "Logements après travaux"), false);
+  const html = construireHtmlFicheCommerciale(pub);
+  assert.ok(html.includes("Lots créés") && !html.includes("Logements après travaux"));
+  const m = memoDe({ v });
+  assert.deepEqual(m.memo.division.map((l) => [l.libelle, l.texte]).slice(0, 1), [["Lots créés", "3"]]);
+  assert.equal(construireHtmlMemorandum(m).includes("Logements après travaux"), false);
+});
+test("3f. version validée sans reference_bien figée, bien AVEC reference_interne : aucune référence affichée (jamais de lecture du bien en direct)", () => {
+  for (const v of [versionValideeAncienne(), version({ donnees: donnees(), validee_le: "2026-12-01T10:00:00.000Z", valide_jusquau: "2026-12-31" })]) {
+    const pub = pubDe({ v, b: bien({ reference_interne: REF_BIEN }) });
+    assert.equal(pub.reference_bien, "");
+    assert.deepEqual(kick(construireHtmlFicheCommerciale(pub)), ["Division · Opportunité investisseur"]);
+    for (const f of FORMATS_IMAGE) assert.ok(kick(construireHtmlImageDiffusion(pub, { format: f.id }))[0].endsWith("Opportunité investisseur"), f.id);
+    const m = memoDe({ v, b: bien({ reference_interne: REF_BIEN }) });
+    assert.deepEqual(kick(construireHtmlMemorandum(m)), ["Division · Opportunité investisseur"]);
+    const col = donneesPubliquesAFiger({ opportunite: opp(), version: v, bien: bien(), reglages: REGLAGES });
+    assert.equal(col.reference_bien, "", "page publique : rien de figé, rien d'affiché");
+  }
+});
+test("3g. version validée selon les règles actuelles : la référence vient de la version figée, pas du bien (renommé depuis)", () => {
+  const v = versionValideeNouvelle(bien({ reference_interne: REF_BIEN }));
+  assert.equal(v.donnees.presentation.regles_supports, REGLES_SUPPORTS);
+  assert.equal(reglesActuelles(v), true);
+  const pub = pubDe({ v, b: bien({ reference_interne: "PFI-AUTRE" }) });
+  assert.equal(pub.reference_bien, REF_BIEN);
+  assert.equal(JSON.stringify(pub).includes("PFI-AUTRE"), false);
+  assert.equal(pubDe({ v, b: null }).reference_bien, REF_BIEN);
+});
+test("3h. brouillon : nouveaux comportements (référence lue sur le bien, « Logements après travaux ») ; carte réservée aux brouillons et versions aux règles actuelles", () => {
+  assert.equal(reglesActuelles(version()), true);
+  const pub = pubDe();
+  assert.equal(pub.reference_bien, REF_BIEN);
+  assert.ok(pub.indicateurs.some((i) => i.libelle === "Logements après travaux"));
+  const ed = lire("src/Invest/opportunites/supports/EditeurSupports.jsx");
+  assert.ok(ed.includes("cleCarte: reglesActuelles(version) ? cleGoogleMapsNavigateur() : \"\""), "carte : seulement brouillon / règles actuelles");
+  assert.ok(lire("src/Invest/opportunites/validation.mjs").includes("figerPresentation({ opportunite, donnees: version.donnees, photos, reglages, bien })"), "la validation fige la référence du bien");
 });
 
 // ─── 4. Mensualité sans « + », cash-flow inchangé ────────────────────────────
@@ -247,7 +302,7 @@ test("4. mensualité estimée sans « + » sur les supports ; cash-flow toujours
 test("5. modules purs + façades ; journal des mises à jour ; workflow", () => {
   assert.equal(lire("src/Invest/opportunites/supports/carteVille.js").split("\n")[0], 'export * from "./carteVille.mjs";');
   const j = lire("src/Renovation/journalMaj.js");
-  assert.ok(j.includes('date: "2026-12-09"') && j.includes("Logements après travaux") && j.includes("carte"), "entrée du journal");
+  assert.ok(j.includes('date: "2026-12-09"') && j.includes("Logements après travaux") && j.includes("carte") && j.includes("prochaine version préparée"), "entrée du journal");
   assert.ok(lire(".github/workflows/verify-invest-opportunites-supports-3c.yml").includes("node scripts/verif-invest-opportunites-supports-3c.mjs"));
 });
 

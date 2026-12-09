@@ -18,7 +18,7 @@ import { brouillonEnCours } from "../validation.js";
 import { versionValidee } from "../transitions.js";
 import {
   FORMATS, BLOCS, POINTS_FORTS_MIN, POINTS_FORTS_MAX, INDICATEURS_MIN, INDICATEURS_MAX, PHOTOS_MAX,
-  normaliserPresentation, controlerPresentation, messageFormatAVenir, pointsFortsEnTexte, pointsFortsDepuisTexte,
+  normaliserPresentation, controlerPresentation, messageFormatAVenir, pointsFortsEnTexte, pointsFortsDepuisTexte, reglesActuelles,
 } from "./presentation.js";
 import { indicateursProposes } from "./indicateursPublics.js";
 import { construireDonneesPubliques, construireDonneesMemorandum } from "./donneesPubliques.js";
@@ -92,7 +92,8 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
 
   const photosSource = useMemo(() => photosDeVersion(version, opp.selection), [version, opp.selection]);
   const donnees = version?.donnees || {};
-  const proposes = useMemo(() => indicateursProposes(donnees), [donnees]);
+  // Version validée avant la tâche 3c réseaux : liste figée (« Lots créés »), comme les supports.
+  const proposes = useMemo(() => indicateursProposes(donnees, { historique: !reglesActuelles(version) }), [donnees, version]);
 
   const [reglages, setReglages] = useState(null);
   const [urls, setUrls] = useState({});
@@ -145,7 +146,8 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
   const filigrane = filigraneDe(diffusion);
   const rendu = useMemo(() => {
     // Carte Google de la ville (fiche A, mémorandum) : clé de la carte du Stock de biens ; sans clé, pas de carte.
-    const opts = { logoUrl, reference: opp.reference, filigrane, cleCarte: cleGoogleMapsNavigateur() };
+    // Réservée aux brouillons et aux versions validées selon les règles actuelles (une version figée avant ne change pas).
+    const opts = { logoUrl, reference: opp.reference, filigrane, cleCarte: reglesActuelles(version) ? cleGoogleMapsNavigateur() : "" };
     if (confPropre.format === "fiche") return { html: construireHtmlFicheCommerciale(pub, opts), largeur: FICHE_LARGEUR, hauteur: FICHE_HAUTEUR + 48, imprimable: true };
     if (confPropre.format === "memorandum") {
       const nb = construireMemorandum(memo, opts).pages;
@@ -156,7 +158,7 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
       return { html: construireHtmlImageDiffusion(pub, { logoUrl, filigrane, format: fImage.id }), largeur: fImage.largeur, hauteur: fImage.hauteur };
     }
     return null;
-  }, [pub, memo, confPropre.format, logoUrl, opp.reference, filigrane, fImage]);
+  }, [pub, memo, confPropre.format, logoUrl, opp.reference, filigrane, fImage, version]);
 
   // Registre (tâche 13) : chaque génération laisse une ligne. Un brouillon est enregistré diffusable = false.
   // Générer n'est pas diffuser : la diffusion se déclare dans le détail de l'opportunité.

@@ -15,6 +15,9 @@
 // configuration qui avait choisi « lotsCrees » affiche désormais ce nouvel
 // indicateur (correspondance `ALIAS_INDICATEURS`). Les écrans internes
 // (récapitulatif, Simulateur) gardent « Lots créés ».
+// VERSIONS FIGÉES : une version validée selon les règles d'avant (option
+// `historique`) garde exactement « Lots créés » et sa valeur, sans
+// correspondance : un support régénéré redonne le contenu figé.
 
 import { indicateursParStrategie, LIBELLES } from "../../calcul/calculOpportunite.mjs";
 
@@ -64,12 +67,12 @@ export function valeurPubliable(i) {
  * Indicateurs proposés pour une version : [{ cle, libelle, unite, valeur, nature,
  * texte, selectionnable, raison }]. `donnees` : `donnees` d'une version (format 1).
  */
-export function indicateursProposes(donnees) {
+export function indicateursProposes(donnees, { historique = false } = {}) {
   if (!donnees || typeof donnees !== "object" || !donnees.resultat || !donnees.strategie) return [];
   let vue;
   try { vue = indicateursParStrategie(donnees.resultat, donnees.strategie); } catch { return []; }
   const lotsProjetes = donnees.resultat?.division?.lotsProjetes;
-  const publics = [...vue.misEnAvant, ...vue.aConfirmer].map((i) => (i.cle === "lotsCrees"
+  const publics = [...vue.misEnAvant, ...vue.aConfirmer].map((i) => (i.cle === "lotsCrees" && !historique
     ? { ...(lotsProjetes && typeof lotsProjetes === "object" ? lotsProjetes : { valeur: null, nature: "a_confirmer" }), ...LOGEMENTS_APRES_TRAVAUX }
     : i));
   return publics.map((i) => {
