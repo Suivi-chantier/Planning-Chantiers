@@ -2,7 +2,8 @@
 // « Paramètres » de CutsInspector) : nombre exact de logements ou
 // exploration, typologies, gamme de travaux, seuils de confort, circulation
 // automatique, graine. Le lancement est refusé tant que la préparation est
-// bloquée (comme l'original).
+// bloquée (comme l'original). Mode B (redécoupage) : mêmes paramètres, plus
+// l'explication et les réglages des gabarits fournis par l'écran mode B.
 import React from "react";
 import { GAMMES, TYPOLOGIES } from "./decoupes.js";
 import { Alerte, Repli } from "./elements.jsx";
@@ -32,17 +33,18 @@ function Segments({ T, valeur, options, onChange, libelle }) {
   );
 }
 
-export default function ParametresGeneration({ T, s, saisie, onSaisie, peutLancer, enCours, lectureSeule, onLancer }) {
+export default function ParametresGeneration({ T, s, saisie, onSaisie, peutLancer, enCours, lectureSeule, onLancer, genMode = "A", onGenMode, modeB = null }) {
   const maj = (k, v) => onSaisie({ ...saisie, [k]: v });
   const court = { ...s.input, width: 80, padding: "6px 8px" };
   const typos = saisie.typologies;
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }} data-plan-v2-parametres="">
       <Champ T={T} libelle="Mode de génération">
-        <Segments T={T} libelle="Mode de génération" valeur="A" onChange={() => {}} options={[
+        <Segments T={T} libelle="Mode de génération" valeur={genMode} onChange={(v) => onGenMode?.(v)} options={[
           { valeur: "A", libelle: "A — Regroupement", titre: "Pièces existantes regroupées en lots" },
-          { valeur: "B", libelle: "B — Redécoupage (à venir)", titre: "Nouvelles cloisons et circulations : prochaine mise à jour", inactif: true }]}/>
+          { valeur: "B", libelle: "B — Redécoupage", titre: "Nouvelles cloisons et circulations", inactif: !modeB }]}/>
       </Champ>
+      {genMode === "B" && modeB?.info}
       <Champ T={T} libelle="Nombre de logements : mode">
         <Segments T={T} libelle="Mode du nombre de logements" valeur={saisie.mode} onChange={(v) => maj("mode", v)}
           options={[{ valeur: "exact", libelle: "Nombre exact" }, { valeur: "auto", libelle: "Exploration" }]}/>
@@ -87,9 +89,15 @@ export default function ParametresGeneration({ T, s, saisie, onSaisie, peutLance
           <input style={court} aria-label="Graine" value={saisie.graine} onChange={(e) => maj("graine", e.target.value)}/>
         </Champ>
       </Repli>
+      {genMode === "B" && modeB?.gabarits}
       {lectureSeule
         ? <Alerte genre="info">Étude archivée : consultation seule, aucune recherche ne peut être lancée.</Alerte>
-        : (
+        : genMode === "B" && modeB ? (
+          <button type="button" data-plan-v2-lancer-b="" disabled={!typos.length || !modeB.peutLancer || modeB.enCours} onClick={modeB.onLancer}
+            style={{ ...s.bouton(!!typos.length && modeB.peutLancer && !modeB.enCours), justifyContent: "center", width: "100%" }}>
+            {modeB.enCours ? "Redécoupage en cours… (la page reste utilisable)" : "Lancer le redécoupage"}
+          </button>
+        ) : (
           <button type="button" data-plan-v2-lancer="" disabled={!typos.length || !peutLancer || enCours} onClick={onLancer}
             style={{ ...s.bouton(!!typos.length && peutLancer && !enCours), justifyContent: "center", width: "100%" }}>
             {enCours ? "Recherche en cours… (la page reste utilisable)" : "Lancer la recherche"}

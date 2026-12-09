@@ -9,6 +9,10 @@
 // (lancerGenerateur.js) : la page n'est jamais figée. Enregistrement de la
 // génération, des scénarios et des lots (refus compris, comme l'original) par
 // la couche donnees/scenariosDonnees.js. Le plan source n'est jamais modifié.
+//
+// Mode B (tâche 15, dossier ../modeB/) : « Modifier la distribution » sur une
+// carte de scénario et « Lancer le redécoupage » créent des variantes ; une
+// variante ouverte remplace l'écran par son éditeur (EditeurVariante).
 // ─────────────────────────────────────────────────────────────────────────────
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "../../../supabase";
@@ -26,6 +30,10 @@ import ParametresGeneration from "./ParametresGeneration.jsx";
 import ResultatsGeneration from "./ResultatsGeneration.jsx";
 import ComparateurScenarios from "./ComparateurScenarios.jsx";
 import { Alerte } from "./elements.jsx";
+import { useContexteModeB } from "../modeB/useContexteModeB.js";
+import { useModeB } from "../modeB/useModeB.js";
+import EditeurVariante from "../modeB/EditeurVariante.jsx";
+import { InfoRedecoupage, ReglagesGabarits, ResultatsLot, VariantesEnregistrees } from "../modeB/BlocModeB.jsx";
 
 /** Génération relue en base (scénarios et lots compris) → { run, erreur }. */
 async function relireGeneration(ligne) {
@@ -54,6 +62,10 @@ export default function PanneauDecoupes({ T, s, etude, niveau, version, lectureS
   const [comparaison, setComparaison] = useState([]);
   const [comparateur, setComparateur] = useState(false);
   const [selection, setSelection] = useState(null);
+  const [genMode, setGenMode] = useState("A");
+  const [varianteOuverte, setVarianteOuverte] = useState(null);
+  const contexteB = useContexteModeB({ etude, niveau, version });
+  const b = useModeB({ etude, niveau, contexte: contexteB });
   const actif = useRef(true);
   useEffect(() => () => { actif.current = false; }, []);
 
@@ -130,6 +142,27 @@ export default function PanneauDecoupes({ T, s, etude, niveau, version, lectureS
     </div>
   );
   const peutLancer = ctx.charge && !ctx.erreur && preparation.rapport?.launch.can_launch === true;
+  const baseB = scAffiche || run?.scenarios[0] || null;
+  const lancerB = async () => {
+    const r = await b.redecouper(parametresDepuisSaisie(saisie), baseB, run);
+    if (r && actif.current) setOnglet("results");
+  };
+  const modifier = async (sc) => {
+    setAffiche(sc.rank);
+    const id = await b.creerDepuis(sc, run);
+    if (id && actif.current) setVarianteOuverte(id);
+  };
+  const modeB = contexteB.charge && !contexteB.erreur ? {
+    info: <InfoRedecoupage scenario={baseB}/>, gabarits: <ReglagesGabarits T={T} s={s} saisieB={b.saisieB} onSaisieB={b.setSaisieB}/>,
+    peutLancer: peutLancer && b.saisieB.cellules.length > 0, enCours: b.enCours, onLancer: lancerB,
+  } : null;
+
+  if (varianteOuverte) {
+    return (
+      <EditeurVariante T={T} s={s} etude={etude} niveau={niveau} version={version} contexte={contexteB} varianteId={varianteOuverte} run={run}
+        lectureSeule={lectureSeule} onFermer={() => setVarianteOuverte(null)}/>
+    );
+  }
 
   return (
     <div data-plan-v2-decoupes={niveau.id} style={{ display: "flex", gap: 14, flexWrap: "wrap", alignItems: "flex-start" }}>
@@ -141,14 +174,22 @@ export default function PanneauDecoupes({ T, s, etude, niveau, version, lectureS
         {!ctx.charge && <div style={s.vide}>Chargement…</div>}
         {ctx.erreur && <div style={s.erreur}>Recherche impossible : {ctx.erreur}.</div>}
         {message && <Alerte genre={message.genre} data-plan-v2-message-decoupes="">{message.texte}</Alerte>}
+        {contexteB.erreur && <Alerte genre="bloquant">Redécoupage (mode B) indisponible : {contexteB.erreur}.</Alerte>}
+        {b.message && <Alerte genre={b.message.genre} data-plan-v2-message-mode-b="">{b.message.texte}</Alerte>}
         {onglet === "params" && (<>
           <RapportPreparation T={T} s={s} preparation={preparation}/>
-          <ParametresGeneration T={T} s={s} saisie={saisie} onSaisie={setSaisie} peutLancer={peutLancer} enCours={enCours} lectureSeule={lectureSeule} onLancer={lancer}/>
+          <ParametresGeneration T={T} s={s} saisie={saisie} onSaisie={setSaisie} peutLancer={peutLancer} enCours={enCours} lectureSeule={lectureSeule} onLancer={lancer}
+            genMode={genMode} onGenMode={setGenMode} modeB={modeB}/>
         </>)}
         {onglet === "results" && (
           <ResultatsGeneration T={T} s={s} run={run} objets={etat.objects} versionPlan={version.version} affiche={affiche} onAfficher={setAffiche}
             comparaison={comparaison} onComparaison={setComparaison} onComparer={() => setComparateur(true)}
-            selection={selection} onRetenir={retenir} lectureSeule={lectureSeule}/>
+            selection={selection} onRetenir={retenir} lectureSeule={lectureSeule}
+            onModifier={contexteB.charge && !contexteB.erreur ? modifier : null} modifierOccupe={b.enCours}
+            avant={<>
+              <ResultatsLot key={b.lot?.lotId ?? "lot"} T={T} s={s} lot={b.lot} onOuvrir={setVarianteOuverte}/>
+              <VariantesEnregistrees T={T} s={s} liste={b.enregistrees} onAfficher={b.chargerEnregistrees} onOuvrir={setVarianteOuverte} occupe={b.enCours}/>
+            </>}/>
         )}
       </div>
       {comparateur && listeComparee.length >= 2 && (

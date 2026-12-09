@@ -68,8 +68,9 @@ export function niveauxDuBatiment(niveaux, batimentId) {
  * depuis la colonne « Plan » des niveaux (ecrans/plan/). Les contraintes
  * (tâche 10) se saisissent dans l'onglet « Contraintes » du même panneau ; le relevé
  * technique (tâche 11b) s'affiche sous le plan du niveau ouvert (ecrans/releve/).
+ * Les découpes (mode A regroupement, mode B redécoupage, tâches 13 et 15) se
+ * font dans l'onglet « Découpes » du même panneau.
  */
 export const ETAPES_A_VENIR = Object.freeze([
-  { cle: "decoupes", titre: "Découpes par redécoupage (mode B)", detail: "Nouvelles cloisons et circulations, édition des variantes et versions. Le regroupement de pièces (mode A) est déjà disponible : onglet « Découpes (mode A) » du plan de chaque niveau." },
   { cle: "assistant", titre: "Assistant et exports", detail: "Propositions de l'assistant (toujours à confirmer) et exports de données." },
 ]);

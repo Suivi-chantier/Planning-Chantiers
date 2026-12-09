@@ -69,7 +69,7 @@ export function repartirBrouillon(brouillon) {
 // level_status de Profero Plan) : même chiffre = même service, aucun doublon ici.
 
 // ── Bilan de préparation ─────────────────────────────────────────────────────
-export const MSG_MODE_B = "Aucune variante de redécoupage (mode B) pour ce niveau : aptitude non calculable tant qu'aucune variante n'existe (l'écran du redécoupage arrive dans une prochaine mise à jour).";
+export const MSG_MODE_B = "Aucune variante de redécoupage (mode B) pour ce niveau : aptitude non calculable tant qu'aucune variante n'existe (onglet « Découpes (modes A et B) » du plan du niveau : « Modifier la distribution » ou « Lancer le redécoupage »).";
 export const MSG_USAGES = "Variantes du niveau illisibles : aptitude des affectations d'usages non calculable.";
 export const AIDE_USAGES = "Créez une copie de travail d'un scénario retenu dans l'onglet « Usages » du plan.";
 export const MSG_REGLES = "Règles Profero : calcul impossible";

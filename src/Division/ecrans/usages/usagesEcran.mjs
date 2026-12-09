@@ -3,7 +3,7 @@
 // redecoupage/, contexte de calcul (ce que Profero Plan lit en base dans _env et basis), copie de
 // travail d'un scénario retenu, superposition des usages sur le plan.
 
-import { baseDeCalcul, etatInitial, evaluer, normaliserParametresB, nouvelleVariante, parametresBEnregistres } from "../../redecoupage/redecoupage.mjs";
+import { baseDeCalcul, normaliserParametresB } from "../../redecoupage/redecoupage.mjs";
 import { contexteNiveau } from "../../releve/rattachement.mjs";
 import { CLASS, USE_LABELS, USE_STATUS_LABELS, usagesDesEspaces } from "../../usages/usages.mjs";
 import { gammeEtPoids, niveauGenerateur, statutNiveauGenerateur } from "../decoupes/decoupes.mjs";
@@ -36,19 +36,8 @@ export function contexteCalcul({ versionPlan, niveau, validations, reglagesGamme
     reglagesPro: reglagesPro?.reglages ?? {}, base, rp };
 }
 
-/**
- * Copie de travail d'un scénario retenu (create_from_scenario) : pièces du plan, lots du scénario.
- * scenario : ligne division_scenarios avec ses lots ; generation : sa ligne division_generations.
- */
-export function copieDeTravail({ env, poids, base, scenario, generation, niveauId }) {
-  const rp = normaliserParametresB({ generation: generation.parametres });
-  const units = (scenario.lots ?? []).map((l) => ({ label: l.libelle, rooms: l.pieces }));
-  const st = etatInitial(env, units, scenario.circulations ?? [], rp.partition_thickness_m);
-  return nouvelleVariante({ id: null, level_id: niveauId, source_scenario_id: scenario.id, plan_version: env.level.plan_version,
-    state_version: env.level.state_version, label: `Variante de ${scenario.libelle}`, origin: "MANUAL",
-    params: parametresBEnregistres(rp), state: st, evaluation: evaluer(st, env, poids),
-    operation: { op: "copy_scenario", scenario_id: scenario.id }, base });
-}
+// Copie de travail d'un scénario retenu (create_from_scenario) : module commun (écrans Usages et Découpes mode B).
+export { copieDeTravail } from "../../redecoupage/copieDeTravail.mjs";
 
 const COULEUR_CLASSE = { L: "#2563eb", LK: "#2563eb", B: "#16a34a", K: "#d97706", W: "#0891b2", T: "#0891b2", U: "#0891b2",
   E: "#9333ea", D: "#9333ea", S: "#64748b" };

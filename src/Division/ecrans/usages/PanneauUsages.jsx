@@ -156,7 +156,7 @@ export default function PanneauUsages({ T, s, etude, niveau, lectureSeule = fals
             Nouvelle copie de travail du scénario retenu</button>)}
       </div>
       {!ctx.variantes.length && !ctx.selection && (
-        <Alerte genre="info">Retenez d’abord un scénario dans l’onglet « Découpes (mode A) » : les usages se saisissent sur une copie de travail.</Alerte>)}
+        <Alerte genre="info">Retenez d’abord un scénario dans l’onglet « Découpes (modes A et B) » : les usages se saisissent sur une copie de travail.</Alerte>)}
       {message && <Alerte genre={message.genre} data-plan-v2-message-usages="">{message.texte}</Alerte>}
       {ligne && !courant && <div style={s.vide}>Chargement de la variante…</div>}
       {courant?.erreur && <div style={s.erreur}>Variante illisible : {courant.erreur}.</div>}

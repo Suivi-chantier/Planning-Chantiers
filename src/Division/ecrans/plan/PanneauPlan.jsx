@@ -6,7 +6,7 @@
 // validation de la géométrie et sortie paramétrique (BlocNiveauPlan.jsx).
 // Onglet « Contraintes » (tâche 10) : saisie des contraintes, revue guidée,
 // validation technique (ecrans/contraintes/EcranContraintes.jsx).
-// Onglet « Découpes (mode A) » : scénarios de regroupement de pièces sur la
+// Onglet « Découpes (modes A et B) » : scénarios de regroupement de pièces sur la
 // version courante (decoupes/PanneauDecoupes.jsx). Onglet « Usages » : saisie,
 // statuts et affectations d'usages sur une variante (usages/PanneauUsages.jsx).
 // ─────────────────────────────────────────────────────────────────────────────
@@ -56,7 +56,7 @@ export default function PanneauPlan({ T, s, etude, niveau, lectureSeule = false,
     <div data-plan-v2-panneau={niveau.id}>
       {v && (
         <div role="tablist" style={{ display: "flex", gap: 8, marginBottom: 12 }}>
-          {[["plan", "Plan et import"], ["contraintes", "Contraintes"], ["decoupes", "Découpes (mode A)"], ["usages", "Usages"]].map(([k, l]) => (
+          {[["plan", "Plan et import"], ["contraintes", "Contraintes"], ["decoupes", "Découpes (modes A et B)"], ["usages", "Usages"]].map(([k, l]) => (
             <button key={k} type="button" role="tab" aria-selected={vue === k} aria-pressed={vue === k} data-plan-v2-onglet={k} data-plan-v2-vue={k}
               onClick={() => setVue(k)} style={s.bouton(vue === k)}>{l}</button>
           ))}
