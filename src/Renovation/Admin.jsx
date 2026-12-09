@@ -31,6 +31,7 @@ import CoefficientsVenteAdmin from "./CoefficientsVenteAdmin.jsx";
 import TauxFraisGenerauxAdmin from "./TauxFraisGenerauxAdmin.jsx";
 import SeuilsMargesAdmin from "./SeuilsMargesAdmin.jsx";
 import ReglagesRelancesAdmin from "./ReglagesRelancesAdmin.jsx";
+import ReglagesPasserellesAdmin from "../Passerelles/ReglagesPasserellesAdmin.jsx";
 import ReglagesNotificationsAdmin from "./ReglagesNotificationsAdmin.jsx";
 import SeuilsAvancementIncoherentAdmin from "./SeuilsAvancementIncoherentAdmin.jsx";
 import ControleJournalAvancement from "./ControleJournalAvancement.jsx";
@@ -3967,6 +3968,8 @@ function PageAdmin({ouvriers,setOuvriers,ouvrierEmails,setOuvrierEmails,tauxHora
     { id:"outils", label:"Outils", icon:Wrench, tabs:[
       ...(isAdmin ? [["historique", "Historique", RefreshCw]] : []),
       ...(isAdmin ? [["pointages",  "Pointages",  Activity]]  : []),
+      // Passerelles Invest ↔ Rénovation (lot 1) : interrupteur, coupé par défaut. Admin seulement.
+      ...(isAdmin ? [["passerelles", "Passerelles Invest", Plug]] : []),
       ["maintenance", "Maintenance", Wrench],
     ]},
   ];
@@ -4065,6 +4068,9 @@ function PageAdmin({ouvriers,setOuvriers,ouvrierEmails,setOuvrierEmails,tauxHora
 
       {adminTab==="relances" && isAdmin && (
         <ReglagesRelancesAdmin T={T} profil={profil}/>
+      )}
+      {adminTab==="passerelles" && isAdmin && (
+        <ReglagesPasserellesAdmin T={T} profil={profil}/>
       )}
       {adminTab==="mail-encours" && isAdmin && (
         <OngletMailEncours T={T} acc={acc}/>

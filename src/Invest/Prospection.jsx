@@ -94,6 +94,8 @@ const SOURCES = [
   "Partenaire",
   "Bouche-à-oreille",
   "Prospection directe",
+  // Passerelles Invest ↔ Rénovation (lot 1) : prospect créé par « Proposer à Invest » depuis une fiche client Rénovation.
+  "Client Rénovation",
   "Autre",
 ];
 

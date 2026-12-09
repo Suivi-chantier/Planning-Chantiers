@@ -6,7 +6,7 @@ fusion, aucune fusion sans le feu vert de François.
 | Lot | Contenu | Statut |
 |---|---|---|
 | 0 | État des lieux en lecture seule | terminé, validé le 09/12/2026 |
-| 1 | Une même personne des deux côtés | en cours |
+| 1 | Une même personne des deux côtés | en attente de François (demande de fusion ouverte, migration non appliquée) |
 | 2 | Transmission d'un bien à la Rénovation | à faire |
 | 3 | L'Invest suit les travaux | à faire |
 | 4 | Budget Invest, devis et coût réel | à faire |
@@ -275,6 +275,161 @@ devra être choisi à la main.
 
 ---
 
+## Lot 1 — une même personne des deux côtés (09/12/2026)
+
+**Statut : en attente de François.** Le code est prêt dans une demande de
+fusion, **non fusionnée**. La migration (une colonne) est écrite mais **pas
+appliquée** sur la base. Tant que l'interrupteur des Réglages est coupé (c'est
+le cas par défaut), l'application se comporte exactement comme avant.
+
+### Ce qui change, une fois l'interrupteur activé
+
+**Administrateurs (Réglages Rénovation)** : nouvel onglet Outils →
+« Passerelles Invest ». Une case à cocher active ou coupe tout le projet.
+Coupée : aucun bouton, aucun bloc, aucune lecture du lien Invest. Les liens
+déjà posés restent enregistrés, simplement plus affichés. Le « responsable des
+transmissions » (lot 2) est déjà prévu dans le réglage, sans écran pour
+l'instant.
+
+**Conseillers et commerciaux Invest (fiche client du CRM, Vue d'ensemble)** :
+nouveau bloc « Rénovation » :
+- la liste des clients Rénovation liés (la personne elle-même, sa ou ses
+  sociétés), avec leurs opérations, le statut de chaque opération et de
+  chaque chantier, tels qu'ils s'affichent dans la Rénovation (mêmes
+  libellés, mêmes couleurs). Lecture seule ;
+- « Créer le client Rénovation » : choix « En son nom » ou « Via une
+  société ». L'application montre d'abord les fiches Rénovation qui
+  ressemblent (même e-mail, même téléphone, même nom) : « C'est lui, lier »
+  ou « Créer une nouvelle fiche ». La nouvelle fiche s'ouvre dans le
+  formulaire client Rénovation habituel, avec les mêmes champs obligatoires :
+  - en son nom : nom, prénom, e-mail et téléphone repris. Pour un couple
+    enregistré sans prénom (« LÉO et LÉA »), le prénom reste vide et le
+    formulaire le réclame : rien n'est deviné ;
+  - via une société : raison sociale et adresse à saisir, nom du contact,
+    e-mail et téléphone repris ;
+  - l'adresse de facturation n'existe pas côté Invest : elle est toujours à
+    saisir ;
+- « Lier un client Rénovation existant » : recherche par nom, société,
+  e-mail, téléphone ou ville, puis « Lier » ;
+- « Délier » sur chaque fiche liée, après confirmation. La fiche
+  Rénovation n'est ni modifiée ni supprimée, seul le lien disparaît ;
+- une fiche Rénovation déjà liée à un **autre** investisseur n'est jamais
+  re-liée d'office : il faut d'abord la délier depuis la fiche de cet
+  investisseur.
+
+**Bureau Rénovation (fiche client, « Modifier la fiche »)** :
+- fiche liée : « Investisseur suivi par [conseiller] » et un lien « Ouvrir la
+  fiche Invest » (nouvel onglet). Pour qui n'a pas accès aux pages Invest
+  (la comptable par exemple), simplement « Investisseur suivi par Profero
+  Invest », sans lien et sans message d'erreur ;
+- fiche non liée : bouton « Proposer à Invest », visible seulement pour qui
+  peut créer un prospect Invest (pages Prospection ou CRM ; aujourd'hui les
+  4 administrateurs qui ont les deux branches). Il vérifie d'abord que la
+  personne n'existe pas déjà dans Prospection ou le CRM (même e-mail ou
+  téléphone : création refusée ; même nom seulement : « Créer quand même »
+  proposé), puis crée un prospect **sans conseiller**, qui arrive dans la
+  colonne « À attribuer » de Prospection, avec la nouvelle source « Client
+  Rénovation ». La fiche Rénovation d'origine est mémorisée dans le prospect
+  (sans nouvelle colonne) : la même fiche ne peut pas être proposée deux
+  fois.
+
+**Ouvriers** : rien ne change.
+
+### Qui voit quoi
+
+| Qui | Réglage | Bloc « Rénovation » (fiche Invest) | Mention sur la fiche Rénovation | « Proposer à Invest » |
+|---|---|---|---|---|
+| Admin (Camille, François, Loris, Matthieu) | oui | oui | oui, avec le conseiller et le lien | oui |
+| Commerciaux Invest (Tom, Benjamin), conseillers, direction Invest | non | oui | — (pas d'accès à la fiche Rénovation) | — |
+| Bureau Rénovation sans Invest (comptable, conducteurs) | non | — | oui, « suivi par Profero Invest » | non (masqué) |
+| Ouvriers | non | non | non | non |
+
+Les droits n'ont pas été modifiés : aucune policy, aucune fonction de base,
+aucun rôle, `src/access.js` inchangé. Vérifié sur la base le 09/12/2026 :
+- la fiche client Rénovation est lisible et modifiable par tout collaborateur
+  qui n'est pas ouvrier (commerciaux Invest compris) ;
+- les opérations et chantiers sont lisibles par les mêmes ;
+- le réglage (`planning_config`) est lisible par tous les non-ouvriers :
+  les commerciaux Invest-seuls lisent donc l'interrupteur ; la liste blanche
+  ne concerne que les ouvriers et les visiteurs non connectés ;
+- la création d'un prospect Invest est réservée aux pages Prospection ou
+  CRM : le bouton pose exactement cette question à la fonction de base
+  existante (`invest_peut_voir`) ;
+- les clients Invest ne sont lisibles que par les utilisateurs qui ont des
+  pages Invest : d'où la mention simple pour les autres.
+
+### Migration (écrite, NON appliquée)
+
+`supabase/migrations/20261209170000_passerelles_clients_invest.sql` :
+- **crée** une colonne facultative sur la fiche client Rénovation : le client
+  Invest correspondant. Vide pour toutes les fiches existantes. Si un client
+  Invest est supprimé, le lien est simplement effacé (la fiche Rénovation
+  reste) ;
+- **crée** un index sur cette colonne ;
+- ne crée aucune table, ne modifie aucune donnée, aucune policy, aucune
+  fonction, aucun droit.
+
+Vérifié avant : la colonne et l'index n'existent pas sur la base ; aucune
+table nouvelle, donc pas de policy `profero_collaborateurs_seulement` à
+poser (la colonne est couverte par celles de la table clients). Retour en
+arrière : `sql/202612_passerelles_clients_invest_rollback.sql` (retire la
+colonne, donc les liens posés ; le plus simple reste de couper
+l'interrupteur).
+
+**Ordre conseillé** : appliquer la migration, puis activer l'interrupteur.
+Activé sans la migration, rien ne casse : le bloc affiche « Liens Rénovation
+illisibles » et la fiche Rénovation « Lien Invest illisible ».
+
+### Reprise des données
+
+Aucune liaison automatique. À lier à la main par François, avec le bouton,
+une fois l'interrupteur activé (liste du lot 0, § 7) :
+
+| Client Invest | Client Rénovation | Indice |
+|---|---|---|
+| Jules LANDAIS | Jules LANDAIS (particulier) | même e-mail |
+| Fabien NORNIELLA | MAISON MONTAIGNE (société) | même e-mail |
+| Raphaël SANYAS | SCI LM MOYA (société) | même e-mail |
+| Marius CHAILLOU | CHAIL'INVEST (société) | probable, à confirmer |
+
+### Plan de test du lot 1
+
+1. **Interrupteur coupé (par défaut) : pages identiques.** Fiche client du CRM
+   Invest : pas de bloc « Rénovation ». Fiche client Rénovation (« Modifier
+   la fiche ») : ni mention Invest, ni « Proposer à Invest ». Création d'un
+   client Rénovation (Chiffrage, Opérations) : inchangée.
+2. Migration appliquée, interrupteur activé (Réglages → Outils → Passerelles
+   Invest).
+3. Fiche Invest de **Jules LANDAIS** → « Lier un client Rénovation
+   existant » → chercher « Landais » → « Lier ». Le bloc montre la fiche et
+   l'opération « Communs (Belligné) » avec le statut de ses chantiers.
+4. Fiche Invest de **Fabien NORNIELLA** → lier **MAISON MONTAIGNE** : ses
+   7 opérations apparaissent.
+5. Fiche Invest de **Raphaël SANYAS** → lier **SCI LM MOYA** : « Aucune
+   opération Rénovation pour cette fiche ».
+6. Fiche Invest de **Marius CHAILLOU** → si François confirme, lier
+   **CHAIL'INVEST** : l'opération « Montilliers » apparaît.
+7. Sur un client Invest sans fiche Rénovation : « Créer le client
+   Rénovation » → « En son nom » : la liste des ressemblances s'affiche
+   (ou « aucun client ne ressemble ») ; « Créer une nouvelle fiche » ouvre le
+   formulaire pré-rempli ; enregistrer refuse tant que l'adresse manque ;
+   après enregistrement, la fiche apparaît dans le bloc.
+8. Même chose « Via une société » : raison sociale vide à saisir, contact
+   pré-rempli.
+9. Un couple sans prénom (« LÉO et LÉA ») : « En son nom » laisse le prénom
+   vide et le formulaire le réclame.
+10. Fiche Rénovation de Jules LANDAIS (« Modifier la fiche ») : « Investisseur
+    suivi par … » et « Ouvrir la fiche Invest ».
+11. Connecté comme la comptable : même fiche → « Investisseur suivi par
+    Profero Invest », sans erreur, sans bouton.
+12. Fiche Rénovation non liée → « Proposer à Invest » → prospect créé dans
+    Prospection, colonne « À attribuer », source « Client Rénovation ». Un
+    second clic sur la même fiche est refusé (« déjà proposée »).
+13. « Délier » : confirmation, le lien disparaît, la fiche Rénovation reste.
+14. Couper l'interrupteur : tout disparaît, les liens restent en base.
+
+---
+
 ## Questions pour François
 
 Les questions Q1 à Q6 de la partie A3 sont toujours ouvertes. **Sans réponse,
@@ -303,12 +458,26 @@ ou « OK sauf Q11 : oui pour les commerciaux ».
 | 09/12/2026 | Q9 : **pas de date de fin prévue côté Invest** pour l'instant. Retiré du lot 3 ; seul le statut des chantiers indique où en sont les travaux | À rouvrir plus tard |
 | 09/12/2026 | François demande dans quel cas « Proposer à Invest » servirait. Explication donnée. Réponse : **on garde** le bouton au lot 1 | — |
 | 09/12/2026 | Q8, montant : **montant de référence de facturation**, affiché seulement une fois l'étape « Devis signé » validée. Lot 1 lancé | — |
+| 09/12/2026 | Lot 1 : tout passe par un interrupteur des Réglages Rénovation (onglet Outils → « Passerelles Invest »), coupé par défaut | Couper l'interrupteur |
+| 09/12/2026 | Lot 1 : le lien est une colonne facultative de la fiche client Rénovation (plusieurs fiches pour un même investisseur), écrite seulement par le module des fiches clients | Couper l'interrupteur ; sinon script de retour en arrière (retire la colonne) |
+| 09/12/2026 | Lot 1 : une fiche déjà liée à un autre investisseur n'est jamais re-liée d'office, il faut d'abord la délier | Règle isolée dans le module des passerelles |
+| 09/12/2026 | Lot 1 : ressemblances = même e-mail, même téléphone ou même nom (le nom peut figurer dans le contact ou la raison sociale d'une société). Le prénom n'est pas exigé, à cause des couples | Règle isolée dans le module des passerelles |
+| 09/12/2026 | Lot 1 : « Via une société » reprend aussi l'e-mail et le téléphone de l'investisseur (en plus du nom du contact) ; modifiables avant d'enregistrer | Modifier le pré-remplissage |
+| 09/12/2026 | Lot 1 : « Proposer à Invest » masqué quand la fiche est déjà liée à un investisseur ; la provenance est gardée dans les données du prospect, sans nouvelle colonne, ce qui empêche de proposer deux fois la même fiche | — |
+| 09/12/2026 | Lot 1 : aucun e-mail ni notification à la création d'un prospect par « Proposer à Invest » (le prospect apparaît « À attribuer ») | Ajouter une notification au lot 2 si souhaité |
+| 09/12/2026 | Lot 1 rendu, arrêt en attente de François : feu vert pour la migration et la fusion | — |
 
 ## Migrations
 
-Aucune à ce stade.
+| Lot | Fichier | Contenu | Statut |
+|---|---|---|---|
+| 1 | `20261209170000_passerelles_clients_invest.sql` | Colonne facultative « client Invest » sur la fiche client Rénovation + index | **non appliquée**, en attente de l'accord de François |
 
 ## Ce qui reste à faire par François
+
+- **Lot 1** : autoriser l'application de la migration, puis la fusion de la
+  demande de fusion ; activer l'interrupteur quand il le souhaite ; lier à la
+  main les quatre doublons (section Lot 1, « Reprise des données »).
 
 - Répondre aux questions Q1 à Q12 (ou valider les propositions).
 - Confirmer les rapprochements probables du § 7 (Chaillou ↔ CHAIL'INVEST,
@@ -317,3 +486,5 @@ Aucune à ce stade.
 ## Plan de test
 
 Lot 0 : rien à tester, aucune modification.
+
+Lot 1 : voir « Plan de test du lot 1 » dans la section du lot 1.
