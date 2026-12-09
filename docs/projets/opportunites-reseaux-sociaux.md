@@ -1,0 +1,169 @@
+# Projet : Opportunités — publication sur les réseaux sociaux
+
+Règles complètes : `CLAUDE.md`, section « Projets longs : travail en autonomie ».
+Projet précédent (socle du module) : `docs/projets/opportunites-investisseurs.md`.
+
+> **Statut : PROPOSITION du 09/12/2026, à valider par Matthieu.** Les sections
+> « Objectif métier » à « Validation automatique » sont un brouillon rédigé par
+> Claude à partir de la demande du 09/12/2026 (« faire un audit de l'onglet
+> Opportunités et le développer pour qu'il puisse être publié sur les différents
+> réseaux »). Dès que Matthieu les valide (ou les corrige), elles deviennent les
+> siennes et Claude ne les modifie plus.
+
+---
+
+## Audit du 09/12/2026 (Claude)
+
+### Ce qui existe déjà (en ligne depuis le 01/12/2026)
+
+| Brique | État | Utile pour les réseaux ? |
+|---|---|---|
+| Opportunité créée depuis un bien du stock, parcours en 6 étapes, checklist, validation admin/direction, version figée 30 jours | en ligne | oui : garantit qu'on ne publie qu'une version validée |
+| Données publiques filtrées côté serveur (jamais adresse, vendeur, agence, prix négocié, notes) | en ligne | oui : socle de confidentialité à garder |
+| Image de diffusion **1080 × 1350** (variante A Prestige) | en ligne | oui pour Instagram, Facebook, LinkedIn (fil) ; **non** pour les stories et les aperçus de lien |
+| Texte de publication : **2 formats** (WhatsApp ; LinkedIn / e-mail) | en ligne | partiel : rien pour Instagram, Facebook, stories ; pas de hashtags ; pas d'accroche « 2 premières lignes » LinkedIn |
+| Fiche commerciale, mémorandum PDF 4–6 pages | en ligne | oui en pièce jointe (LinkedIn document, e-mail), pas en publication |
+| Page publique `/o/:jeton` + formulaire « Je suis intéressé » + aperçu de lien (WhatsApp, Facebook, LinkedIn, X) | en ligne | oui, c'est la cible des liens publiés |
+| Registre des diffusions (canaux : WhatsApp, LinkedIn, e-mail, groupe, salon, autre) | en ligne | partiel : pas de Facebook, Instagram, TikTok ; saisie 100 % manuelle |
+| Tableau de bord et analyses par canal | en ligne | partiel : un prospect arrivé par la page est noté « page », sans savoir de quel réseau il vient |
+
+### Usage réel (requête sur la base du 09/12/2026, lecture seule)
+
+- 2 opportunités au total : 1 archivée, 1 convertie ; aucune en commercialisation.
+- 0 support généré, 0 diffusion déclarée, 0 page publique active, 0 demande reçue,
+  0 intérêt enregistré.
+
+**Lecture :** le module est complet sur le papier mais n'a jamais servi à publier.
+Avant d'ajouter des fonctions, il faut que le chemin « bien validé → publication »
+soit assez court pour être utilisé chaque semaine.
+
+### Manques constatés pour publier sur les réseaux
+
+1. **Formats d'image.** Un seul format (1080 × 1350). Manquent : story 1080 × 1920
+   (Instagram, Facebook, statut WhatsApp), carré 1080 × 1080, paysage 1200 × 627
+   (LinkedIn, Facebook, aperçu de lien) et **carrousel** (3 à 6 visuels : photo,
+   chiffres clés, points forts, appel à l'action) — c'est le format qui
+   fonctionne le mieux sur Instagram et LinkedIn pour de l'immobilier.
+2. **Aperçu de lien.** L'aperçu WhatsApp / LinkedIn / Facebook montre la photo brute
+   (`pagePublique.mjs`, `balisesOpenGraph`), pas un visuel aux couleurs Profero avec
+   les chiffres. Aucun format 1200 × 630 n'existe pour cela.
+3. **Textes par réseau.** Pas de version Instagram (pas de lien cliquable : « lien
+   en bio » ou « écrivez-nous en message »), Facebook (groupes d'investisseurs),
+   LinkedIn (accroche avant « voir plus », 3 à 5 hashtags), story (une phrase).
+   Pas de bibliothèque de hashtags réglée par l'admin. Pas de contrôle de longueur
+   par réseau (seul WhatsApp est contrôlé).
+4. **Traçabilité de la source.** Le même lien sert partout : un investisseur qui
+   remplit le formulaire est noté « page », sans savoir s'il vient de LinkedIn,
+   d'un groupe Facebook ou d'Instagram. Impossible de savoir quel réseau rapporte.
+5. **Canaux du registre.** Facebook, Instagram et TikTok n'existent pas comme canal
+   (contrainte en base sur `invest_opportunite_diffusions.canal` et
+   `invest_opportunite_interets.canal`) : une migration sera nécessaire.
+6. **Geste de publication.** Il faut télécharger l'image, copier le texte, ouvrir
+   le réseau, puis revenir déclarer la diffusion : 4 gestes, aucun lien entre eux.
+   Pas de « kit de publication » en un téléchargement, pas de partage direct depuis
+   le téléphone.
+7. **Risque de confidentialité propre aux réseaux.** Une photo de façade ou de rue
+   peut suffire à retrouver l'adresse, qui ne doit jamais être publique. Aucun
+   point de checklist ne le vérifie aujourd'hui.
+
+### Ce que nous recommandons de NE PAS faire maintenant
+
+- **Publication automatique par les API LinkedIn / Meta.** Elle impose une
+  validation des applications par LinkedIn et Meta (plusieurs semaines,
+  conditions strictes), des jetons à renouveler, et elle ne fonctionne pas pour
+  les groupes Facebook ni WhatsApp. Le gain est faible tant que le volume reste de
+  quelques opportunités par mois. Proposé en dernière étape, optionnelle.
+
+---
+
+<!-- Sections de Matthieu (brouillon à valider) : Claude ne les modifie plus après validation. -->
+
+## Objectif métier
+
+Une opportunité validée doit pouvoir être publiée sur LinkedIn, Facebook
+(page et groupes), Instagram et WhatsApp en quelques minutes, avec des visuels
+et des textes adaptés à chaque réseau, aux couleurs du Groupe Profero, sans
+ressaisie. Chaque investisseur qui répond doit être rattaché au CRM avec le
+réseau qui l'a amené, pour savoir quel canal rapporte des clients.
+
+## Règles et invariants
+
+- Toutes les règles du projet `opportunites-investisseurs.md` restent vraies :
+  seule une version validée se publie ; données publiques par liste blanche côté
+  serveur ; jamais d'adresse, vendeur, agence, prix négocié ni notes ; mention
+  « estimations prévisionnelles non garanties » sur chaque visuel et chaque texte,
+  sans possibilité de la retirer ; charte fixe (bleu nuit et or), réglée par
+  l'admin seulement.
+- Aucun chiffre recalculé pour les réseaux : les visuels et textes lisent les
+  données publiques déjà figées dans la version validée.
+- Une donnée « à confirmer » n'apparaît jamais comme un chiffre sur un réseau.
+- Un support déjà publié n'est jamais modifié en silence.
+
+## Hors périmètre
+
+- Profero Rénovation, l'espace ouvrier, le portail client.
+- Rédaction assistée par IA des textes (reportée).
+- Publicité payante (Meta Ads, LinkedIn Ads).
+- Publication automatique par API (étape 5 optionnelle, sur décision séparée).
+
+## Description des étapes
+
+1. **Formats d'image** — story 1080 × 1920, carré 1080 × 1080, paysage
+   1200 × 627, en plus du 1080 × 1350 ; le paysage devient l'image d'aperçu des
+   liens (WhatsApp, LinkedIn, Facebook).
+2. **Carrousel** — 3 à 6 visuels enchaînés (photo et titre, chiffres clés,
+   points forts, avant / après si disponible, appel à l'action), en images et en
+   PDF (document LinkedIn).
+3. **Textes par réseau** — LinkedIn, Facebook, Instagram, story, WhatsApp ;
+   bibliothèque de hashtags réglée par l'admin ; longueur contrôlée par réseau.
+4. **Kit de publication et suivi de la source** — un écran « Publier » par
+   réseau (visuel + texte prêts, bouton copier, téléchargement du kit complet,
+   partage direct depuis le téléphone) ; un lien par réseau pour savoir d'où
+   vient chaque demande ; canaux Facebook, Instagram, TikTok ajoutés ; diffusion
+   déclarée en un clic ; analyses par réseau.
+5. **(Optionnel, décision séparée)** Publication directe sur la page LinkedIn et
+   la page Facebook / Instagram du groupe par leurs API.
+
+## Validation automatique
+
+- Règle par défaut de `CLAUDE.md`, avec les arrêts obligatoires.
+- Arrêt en fin d'étape 1 et d'étape 4 : démonstration à Matthieu sur une vraie
+  opportunité validée.
+
+---
+
+<!-- Sections de Claude : mises à jour après chaque tâche et avant tout arrêt. -->
+
+## Tâches
+
+| N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
+|----|-------|--------|------------|--------------------|-------------------|
+| 0 | Validation du projet par Matthieu (sections ci-dessus + 4 questions du journal) | en attente de Matthieu | arrêt | réponses notées dans le journal | |
+| 1 | Formats story, carré, paysage (modules purs + aperçu dans l'éditeur + PNG) | à faire | auto | PNG aux dimensions exactes ; mention prévisionnelle présente sur chaque format ; aucune clé interdite (contrôle `verif-invest-opportunites-formats`, données fictives) | |
+| 2 | Image paysage utilisée comme aperçu de lien (`og:image`) de la page publique | à faire | **arrêt (surface publique)** | l'aperçu ne contient que des données publiques ; page désactivée → 404 inchangé | |
+| 3 | Point de checklist « Aucune photo ne permet de retrouver l'adresse » (coché à la main) | à faire | auto | envoi en validation refusé tant qu'il n'est pas coché | |
+| — | **Démonstration fin d'étape 1** | à faire | arrêt | | |
+| 4 | Carrousel 3 à 6 visuels (PNG) + PDF document LinkedIn | à faire | auto | nombre de visuels selon les données disponibles ; aucun visuel vide | |
+| 5 | Textes par réseau + bibliothèque de hashtags dans les réglages admin + longueurs | à faire | auto | longueur sous la limite de chaque réseau ; mention présente ; aucun lien dans le texte Instagram | |
+| 6 | Canaux Facebook, Instagram, TikTok (migration : élargit deux contraintes) | à faire | auto (migration additive vérifiée) | anciennes lignes intactes ; nouveaux canaux acceptés | |
+| 7 | Lien par réseau (`/o/:jeton?c=linkedin`) et canal enregistré sur la demande reçue | à faire | **arrêt (surface publique)** | une demande arrivée par le lien LinkedIn porte le canal LinkedIn ; canal inconnu → « page » | |
+| 8 | Écran « Publier » : par réseau, visuel + texte + copier + kit à télécharger + partage depuis le téléphone + « J'ai publié » pré-rempli | à faire | auto | diffusion déclarée en un clic avec le bon support et le bon canal | |
+| 9 | Analyses par réseau (demandes, intérêts, conversions) | à faire | auto | la somme par réseau retrouve le total du tableau de bord | |
+| — | **Démonstration fin d'étape 4** | à faire | arrêt | | |
+
+## Journal des décisions
+
+- **09/12/2026** — Audit réalisé (voir section « Audit »). Questions posées à
+  Matthieu, réponse attendue :
+  1. Réseaux prioritaires : LinkedIn, Facebook (page + groupes), Instagram,
+     WhatsApp — faut-il ajouter TikTok ?
+  2. Publication manuelle assistée (kit + copier + partage téléphone) d'abord,
+     API LinkedIn / Meta plus tard seulement si le volume le justifie : d'accord ?
+  3. Photos de façade / de rue autorisées sur les réseaux, sous réserve d'un point
+     de checklist « ne permet pas de retrouver l'adresse » ?
+  4. Hashtags : liste fixe réglée par l'admin (ex. #investissementimmobilier
+     #Angers #rendementlocatif), ou libres par opportunité ?
+
+## Comptes rendus
+
+_Aucun pour l'instant._
