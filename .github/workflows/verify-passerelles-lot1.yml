@@ -1,0 +1,24 @@
+name: Verify passerelles Invest-Rénovation (lot 1)
+
+on:
+  pull_request:
+    paths:
+      # Tout src/ : le script vérifie qu'aucun fichier n'écrit dans `clients` hors clientsDonnees.js.
+      - 'src/**'
+      - 'supabase/migrations/*_passerelles_clients_invest.sql'
+      - 'scripts/verif-passerelles-lot1.mjs'
+      - '.github/workflows/verify-passerelles-lot1.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Passerelles lot 1 (interrupteur, ressemblances, pré-remplissages, écritures clients, cas fictifs)
+        run: node scripts/verif-passerelles-lot1.mjs

@@ -105,3 +105,48 @@ export async function lierChiffrageChantier(projetId, chantierId) {
   if (!error) return { ok: true };
   return { ok: false, erreur: error.code === "23505" ? "Ce chiffrage est déjà rattaché à un chantier." : error.message };
 }
+
+// ─── Passerelles Invest ↔ Rénovation (lot 1) ────────────────────────────────
+// Lien facultatif clients.invest_client_id → invest_clients(id). Colonne posée
+// par la migration 20261209144601_passerelles_clients_invest.sql. Ces
+// fonctions ne sont appelées QUE lorsque l'interrupteur « Passerelles Invest ↔
+// Rénovation » est actif (Réglages) : interrupteur coupé, aucune requête ne lit
+// ni n'écrit cette colonne, et COLS_CLIENT ne la contient pas (les écrans
+// existants fonctionnent même si la migration n'est pas appliquée).
+// Seule écriture : la colonne invest_client_id, rien d'autre de la fiche.
+
+/** Fiches Rénovation liées à un client Invest → { clients, erreur }. */
+export async function chargerClientsLiesInvest(investClientId) {
+  if (!investClientId) return { clients: [], erreur: null };
+  const { data, error } = await supabase.from("clients").select(`${COLS_CLIENT}, invest_client_id`)
+    .eq("invest_client_id", investClientId).is("archive_le", null).order("nom").order("raison_sociale");
+  return { clients: data || [], erreur: error?.message || null };
+}
+
+/** Toutes les fiches Rénovation (non archivées) avec leur lien Invest → { clients, erreur }. */
+export async function chargerClientsAvecLienInvest() {
+  const { data, error } = await supabase.from("clients").select(`${COLS_CLIENT}, invest_client_id`)
+    .is("archive_le", null).order("nom").order("raison_sociale");
+  return { clients: data || [], erreur: error?.message || null };
+}
+
+/** Lien Invest d'une fiche → { investClientId: uuid | null, erreur }. */
+export async function chargerLienInvestClient(clientId) {
+  if (!clientId) return { investClientId: null, erreur: null };
+  const { data, error } = await supabase.from("clients").select("id, invest_client_id").eq("id", clientId).maybeSingle();
+  if (error) return { investClientId: null, erreur: error.message };
+  return { investClientId: data?.invest_client_id || null, erreur: null };
+}
+
+/**
+ * Pose (investClientId) ou retire (null) le lien d'une fiche Rénovation vers
+ * un client Invest. Écrit UNIQUEMENT la colonne invest_client_id.
+ * → { ok, client?, erreur? }
+ */
+export async function lierClientInvest(clientId, investClientId) {
+  if (!clientId) return { ok: false, erreur: "Fiche client Rénovation inconnue." };
+  const { data, error } = await supabase.from("clients").update({ invest_client_id: investClientId || null })
+    .eq("id", clientId).select(`${COLS_CLIENT}, invest_client_id`).single();
+  if (error) return { ok: false, erreur: error.message };
+  return { ok: true, client: data };
+}

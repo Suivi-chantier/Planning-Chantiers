@@ -405,3 +405,14 @@ François). 20 tables `division_*` rattachées à `chantiers`, RLS +
 sur 13 tables, 6 fonctions sans security definer. Fichier renommé à la version
 enregistrée lors de l'application (numéro provisoire 20261209140000).
 Retour arrière : `sql/202612_division_batiments_rollback.sql`.
+
+`20261209144601_passerelles_clients_invest.sql` — appliquée le 09/12/2026
+(projet « Passerelles Invest ↔ Rénovation », lot 1 ; accord de François du
+09/12/2026, par Claude via le connecteur Supabase). Purement additive : colonne facultative `clients.invest_client_id`
+(uuid, référence `invest_clients(id)` ON DELETE SET NULL) et son index. Aucune
+table, aucune donnée, aucune policy, aucune fonction modifiée. Le front ne lit
+ni n'écrit cette colonne tant que l'interrupteur des Réglages est coupé.
+Vérifié avant : colonne et index absents. Vérifié après : version
+20261209144601 enregistrée, colonne présente, 15 fiches clients, 0 liée.
+Fichier renommé à la version enregistrée (numéro provisoire 20261209170000).
+Retour arrière : `sql/202612_passerelles_clients_invest_rollback.sql`.

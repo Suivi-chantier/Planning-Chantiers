@@ -24,6 +24,9 @@ import FicheDocuments from "./FicheDocuments";
 import FicheActivite from "./FicheActivite";
 import CarteOpportunitesCrm from "../opportunites/CarteOpportunitesCrm";
 import { FilAriane, Onglets, SectionBloc, Carte, Discret, Vide, aujourdhuiIso, ROUGE } from "./ui";
+// Passerelles Invest ↔ Rénovation (lot 1) : bloc « Rénovation », monté seulement si l'interrupteur des Réglages est actif.
+import { usePasserellesActives } from "../../Passerelles/passerellesDonnees.js";
+import BlocRenovationInvest from "../../Passerelles/BlocRenovationInvest.jsx";
 
 const TABLES_2C = ["invest_personnes", "invest_postes_financiers", "invest_engagements", "invest_actifs_patrimoniaux", "invest_structures"];
 const ETUDE = "etude";
@@ -49,6 +52,7 @@ export default function FicheClientV2({ clientId, ongletInitial, missionInitiale
   const aujourdhui = aujourdhuiIso();
   const gestionnaire = ROLES_GESTIONNAIRES.includes(profil?.role);
   const admin = peutVoirCommeClient(profil);
+  const passerellesActives = usePasserellesActives(profil);
 
   const onOuvrirMission = (dossierId) => { setMissionOuverte(dossierId); setOnglet("missions"); };
   const onOuvrirEtude = () => { setMissionOuverte(ETUDE); setOnglet("missions"); };
@@ -139,6 +143,11 @@ export default function FicheClientV2({ clientId, ongletInitial, missionInitiale
       {onglet === "ensemble" && peutOpportunites && (
         <SectionBloc T={T} titre="Opportunités">
           <Carte T={T}><CarteOpportunitesCrm T={T} personne={{ type: "client", id: clientId }} profil={profil} onChange={rafraichir} /></Carte>
+        </SectionBloc>
+      )}
+      {onglet === "ensemble" && passerellesActives && (
+        <SectionBloc T={T} titre="Rénovation">
+          <Carte T={T}><BlocRenovationInvest T={T} client={client} /></Carte>
         </SectionBloc>
       )}
 
