@@ -71,7 +71,10 @@ objet (invitation, pièces demandées, récapitulatif, proposition…).
 - **Sans réponse après 3 jours** : la proposition passe « Sans réponse », le
   client ne peut plus y répondre dans le portail, le conseiller reçoit une tâche
   de relance et le **responsable d'équipe est notifié**. Si la relance reste sans
-  suite, le client est **confié à un autre conseiller** (voir questions ouvertes).
+  suite, le responsable d'équipe peut **confier le client à un autre conseiller** :
+  **jamais automatiquement**, toujours par sa décision (un clic + confirmation).
+- Le **responsable d'équipe** est une personne désignée par un admin ou la
+  direction (réglage modifiable), pas un rôle entier.
 
 **Échanges et notifications**
 - Un **fil de messages** par client avec son conseiller, dans le portail, avec
@@ -161,7 +164,8 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 | 10 | Réponse du client (3 choix, motif, délai 3 jours, « Sans réponse » après) | à faire | auto + migration additive | réponse après délai refusée ; tâche conseiller créée | |
 | 6b | Lien de réservation Google Agenda du conseiller (rendez-vous téléphonique par défaut) dans sa fiche | à faire | auto + migration additive | conseiller sans lien : message clair, jamais un bouton mort | |
 | 11 | « Intéressé » → tâche conseiller + page de réservation du conseiller | à faire | auto | tâche créée une seule fois même si le client clique deux fois | |
-| 11b | Délai dépassé : « Sans réponse », tâche de relance, notification au responsable d'équipe, réattribution à un autre conseiller | à faire | auto + arrêt si réattribution automatique | voir questions ouvertes A et B | |
+| 11a | Réglage « Responsable d'équipe » (choisi par admin / direction) | à faire | arrêt droits (qui peut le régler) | un non-admin non-direction ne peut pas le changer | |
+| 11b | Délai dépassé : « Sans réponse », tâche de relance, notification au responsable d'équipe ; bouton « Confier à un autre conseiller » pour lui seul | à faire | auto + migration additive | aucune réattribution sans clic du responsable ; ancien et nouveau conseiller notés dans l'historique | |
 | — | **Démonstration étape 5** | à faire | arrêt | | |
 | 12 | Fil de messages (table, écriture par fonction de la base, côté client et côté fiche client) | à faire | arrêt droits | banc étanchéité ; message vide / trop long refusé | |
 | 13 | Alerte conseiller à chaque message client (bandeau fiche + notification) | à faire | auto | | |
@@ -171,7 +175,7 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 | 15 | Quotidien : sources et collecte automatique du lundi au vendredi (taux Banque de France, Légifrance, Judilibre, BOFiP…), week-end collecté pour le récap du lundi | à faire | auto | collecte en échec visible, jamais « pas d'actualité » | |
 | 16 | Quotidien : brouillons rédigés par l'IA prêts à 7 h ; file de validation (conseiller ou Matthieu selon la rubrique) | à faire | auto + migration additive | aucun article publié sans validation ; un article de loi ne peut pas être validé par un conseiller | |
 | 17 | Quotidien : rubrique dans le portail | à faire | auto | | |
-| 17b | Quotidien : publication sur le site de Profero Groupe | à faire | arrêt (page publique) | voir question ouverte C | |
+| 17b | Quotidien : rubrique « Actualités » sur www.groupe-profero.com (dépôt `profero-site`) | à faire | arrêt (page publique) | seuls les articles validés sont publics ; page lisible par les moteurs de recherche | |
 | — | **Démonstration étape 8 — fin de projet** | à faire | arrêt | | |
 
 ## Journal des décisions
@@ -193,7 +197,9 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 
 ## Questions ouvertes (à trancher avant la tâche concernée)
 
-**Nouvelles (09/12/2026, après les réponses de Matthieu)**
+**Aucune question ouverte au 09/12/2026.** Historique ci-dessous.
+
+**Tranchées le 09/12/2026 (second tour, voir journal)**
 
 A. **Réattribution** — « si pas de réponse, envoyer à un autre conseiller » :
    compris comme « si la relance du conseiller reste sans réponse du client
@@ -242,6 +248,16 @@ C. **Site de Profero Groupe** — sur quel outil est-il fait (WordPress, Wix,
 - **09/12/2026 — Accès à la base.** Cette session n'a pas d'accès à la base
   Supabase : la tâche 1 (état réel) et toute migration demandent une session qui
   l'a, ou une vérification faite par Matthieu.
+
+- **09/12/2026 — Réponses de Matthieu (A, B, C).** (A) Réattribution : validation
+  humaine indispensable, jamais automatique. (B) Responsable d'équipe : une
+  personne choisie par la direction ou un admin. (C) Site de Profero Groupe :
+  fait par IA, Matthieu y accède par GitHub. Constat : dépôt
+  `Suivi-chantier/profero-site`, pages HTML statiques hébergées chez Vercel,
+  domaine www.groupe-profero.com. Piste retenue pour 17b, à confirmer au moment
+  de la tâche : une rubrique « Actualités » du site servie par l'application
+  (renvoi Vercel), pour ne pas modifier le site chaque jour et rester lisible par
+  les moteurs de recherche.
 
 ## Comptes rendus
 
