@@ -339,6 +339,6 @@ Onglet « Découpes (modes A et B) » : « Modifier la distribution » depuis un
 
 Carte « Assistant IA » dans l'étude : 10+ outils typés (lecture de l'état, des contraintes, des règles, des scénarios et variantes ; propositions d'opérations sur le plan, de réglages, de générations A / B / usages, de changements d'usage, comparaison de variantes). Toute proposition est essayée à blanc, affichée avec un avant / après, et n'est appliquée qu'après « Confirmer » via les services existants ; une proposition devenue périmée n'écrit rien. Plafond et compteur visibles, journal dans les tables `division_assistant_*`. Contrôle `verif-division-assistant` : 88 contrôles, comparés au vrai Profero Plan (générations 15/15, usages 4/4, comparaisons 4/4, arguments 34/35 — l'écart est le refus voulu d'un nombre écrit en texte). Captures avec réponses simulées, étiquetées.
 
-### Correctif — ordre des clés du plan et des fiches (mise en ligne demandée)
+### Correctif — ordre des clés du plan et des fiches (en ligne le 09/12/2026, #495)
 
 Les listes du plan et du relevé retrouvent l'ordre de saisie de Profero Plan après relecture en base (nouvelles versions et fiches). Contrôles : contraintes 599/599 (dont 9 cas de relecture façon jsonb, cas des deux chutes à égale distance compris), écran relevé 101, tous les autres contrôles verts. Rien de visible à signaler au journal des MAJ (correction).
