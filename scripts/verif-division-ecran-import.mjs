@@ -90,12 +90,14 @@ const modules = new Set();
 for (const f of ECRANS) for (const m of lire(f).matchAll(/from\s+"(?:\.\.\/)+donnees\/([^"]+)"/g)) modules.add(m[1]);
 for (const m of [...modules, "planDonnees.js"]) {
   const src = lire(`src/Division/donnees/${m}`);
-  // Tables nommées directement (.from("…")) ou passées à une fonction d'accès commune (fn(client, "…")) ;
-  // un module sans .from( délègue à un autre module de données (vérifié pour lui-même).
+  // Tables nommées directement (.from("…")) ou passées à un utilitaire du module (dernier / ajouter(client, "…")) ;
+  // un module sans .from( délègue à un autre module de données (vérifié pour lui-même) ;
+  // fonctions de la base (.rpc) : seulement division_*.
   const tables = [...src.matchAll(/\.from\("([^"]+)"\)/g), ...src.matchAll(/\(client, "([a-z_]+)"/g)].map((x) => x[1]);
-  const delegue = !/\.from\(/.test(src);
-  const variable = /\.from\(([^")][^)]*)\)/.test(src);
-  ok((delegue || tables.length > 0) && tables.every((t) => t.startsWith("division_")) && (!variable || tables.length > 0) && !/\.rpc\(/.test(src),
+  const delegue = !/\.from\(/.test(src) && !/\.rpc\(/.test(src);
+  const fromVariable = /\.from\(([^")][^)]*)\)/.test(src);
+  ok((delegue || tables.length > 0) && tables.every((t) => t.startsWith("division_")) && (!fromVariable || /\(client, "division_/.test(src))
+    && !/\.rpc\((?!"division_)/.test(src),
     `${m} : tables adressées toutes division_* (${[...new Set(tables)].join(", ") || "aucune : délègue à un autre module de données"})`);
 }
 ok(/`division\/\$\{chantierId\}\/\$\{etudeId\}`/.test(lire("src/Division/donnees/planDonnees.js")), "planDonnees.js : dépôt du DXF sous division/<chantier>/<étude>/");
