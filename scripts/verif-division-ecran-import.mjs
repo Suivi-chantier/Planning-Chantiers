@@ -91,8 +91,10 @@ for (const f of ECRANS) for (const m of lire(f).matchAll(/from\s+"(?:\.\.\/)+don
 for (const m of [...modules, "planDonnees.js"]) {
   const src = lire(`src/Division/donnees/${m}`);
   const tables = [...src.matchAll(/\.from\("([^"]+)"\)/g)].map((x) => x[1]);
-  ok(tables.length > 0 && tables.every((t) => t.startsWith("division_")) && !/\.from\(([^")][^)]*)\)/.test(src) && !/\.rpc\(/.test(src),
-    `${m} : tables adressées toutes division_* (${[...new Set(tables)].join(", ")})`);
+  // Un module sans aucun accès direct (ex. editionPlanDonnees.js, qui passe par planDonnees.js) est accepté.
+  const sansAcces = tables.length === 0 && !/\.from\(|\.rpc\(|\.storage\b/.test(src);
+  ok((sansAcces || tables.length > 0) && tables.every((t) => t.startsWith("division_")) && !/\.from\(([^")][^)]*)\)/.test(src) && !/\.rpc\(/.test(src),
+    `${m} : tables adressées toutes division_* (${[...new Set(tables)].join(", ") || "aucun accès direct, passe par les autres modules division"})`);
 }
 ok(/`division\/\$\{chantierId\}\/\$\{etudeId\}`/.test(lire("src/Division/donnees/planDonnees.js")), "planDonnees.js : dépôt du DXF sous division/<chantier>/<étude>/");
 
@@ -284,7 +286,8 @@ for (const f of [...ECRANS, "src/Division/donnees/importDonnees.js"]) {
 // ── 5. Étapes et journal ─────────────────────────────────────────────────────
 const S = await charger("src/Division/ecrans/saisieNiveau.mjs");
 const cles = S.ETAPES_A_VENIR.map((e) => e.cle);
-ok(!cles.includes("import") && ["contraintes", "releve", "decoupes", "assistant"].every((c) => cles.includes(c)), `étapes encore « à venir » : ${cles.join(", ")} (l'import n'y est plus)`);
+// Le relevé technique (tâche 11b) n'est plus « à venir » non plus (vérifié par verif-division-ecran-releve).
+ok(!cles.includes("import") && ["contraintes", "decoupes", "assistant"].every((c) => cles.includes(c)), `étapes encore « à venir » : ${cles.join(", ")} (l'import n'y est plus)`);
 const ECRAN = lire("src/Division/ecrans/EcranEtude.jsx");
 ok(/import PanneauPlan from "\.\/plan\/PanneauPlan\.jsx"/.test(ECRAN) && /versionsCourantesEtude\(supabase, etude\.id\)/.test(ECRAN), "EcranEtude.jsx : plan du niveau et versions courantes lues à l'ouverture");
 ok(/Importer le relevé iMapper \(DXF\)/.test(BLOC), "bouton « Importer le relevé iMapper (DXF) »");

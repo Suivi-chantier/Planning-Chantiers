@@ -60,8 +60,11 @@ function FicheElement({ o, T }) {
 /**
  * objets : [{ id, kind, layer, geometry, area_m2, label_point, element_type, classification, properties }].
  * cleCadrage : recadrage automatique quand elle change (nouvelle version, autre niveau).
+ * Saisie (relevé technique, facultatif) : `onClicMonde(p)` reçoit le point cliqué en mètres (au lieu de
+ * la sélection) ; `onDepotMonde(p, dataTransfer)` reçoit un glisser-déposer ; `superposition(vue)`
+ * dessine par-dessus le plan (coordonnées écran : versEcran(vue, p)).
  */
-export default function PlanKonva({ T, objets, cleCadrage = "", hauteur = 520 }) {
+export default function PlanKonva({ T, objets, cleCadrage = "", hauteur = 520, onClicMonde = null, onDepotMonde = null, superposition = null }) {
   const boite = useRef(null);
   const [taille, setTaille] = useState({ w: 640, h: hauteur });
   const [mesure, setMesure] = useState(false);
@@ -104,6 +107,7 @@ export default function PlanKonva({ T, objets, cleCadrage = "", hauteur = 520 })
     return [...e.evt.touches].map((t) => [t.clientX - r.left, t.clientY - r.top]);
   };
   const choisir = (ecran) => {
+    if (onClicMonde) { onClicMonde(versMonde(vue, ecran)); return; }
     const id = objetSous(affiches.filter((o) => !["releve", "stations"].includes(calqueDe(o))), versMonde(vue, ecran), TOLERANCE_PX / vue.echelle);
     setSelection(id);
   };
@@ -174,7 +178,9 @@ export default function PlanKonva({ T, objets, cleCadrage = "", hauteur = 520 })
         <span style={{ fontSize: 11.5, color: T.textMuted, marginLeft: "auto" }}>Molette ou pincement : zoom · glisser : déplacer · clic : détail</span>
       </div>
       <div ref={boite} data-plan-v2-canvas="" data-objets={affiches.length} data-etiquettes={etiquettes.length}
-        style={{ position: "relative", width: "100%", height: hauteur, borderRadius: 12, overflow: "hidden", border: `1px solid ${T.border}`, background: "#ffffff", touchAction: "none", cursor: "grab" }}>
+        onDragOver={onDepotMonde ? (e) => { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; } : undefined}
+        onDrop={onDepotMonde ? (e) => { e.preventDefault(); const r = boite.current.getBoundingClientRect(); onDepotMonde(versMonde(vue, [e.clientX - r.left, e.clientY - r.top]), e.dataTransfer); } : undefined}
+        style={{ position: "relative", width: "100%", height: hauteur, borderRadius: 12, overflow: "hidden", border: `1px solid ${T.border}`, background: "#ffffff", touchAction: "none", cursor: onClicMonde ? "crosshair" : "grab" }}>
         <Stage width={taille.w} height={taille.h} onWheel={surMolette} onMouseDown={surAppui} onMouseMove={surMouvement} onMouseUp={surRelache}
           onMouseLeave={() => { geste.current = null; }} onTouchStart={surToucher} onTouchMove={surGlisserDoigt} onTouchEnd={surLeverDoigt}>
           <Layer listening={false}>
@@ -184,6 +190,7 @@ export default function PlanKonva({ T, objets, cleCadrage = "", hauteur = 520 })
           <Layer listening={false}>
             <Group {...t}><CoucheObjets objets={affiches} selection={selection} echelle={vue.echelle}/></Group>
           </Layer>
+          {superposition && <Layer listening={false}>{superposition(vue)}</Layer>}
           <Layer listening={false}>
             {textes.map((o) => {
               const [sx, sy] = versEcran(vue, o.geometry.coordinates);

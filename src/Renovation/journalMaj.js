@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-09",
     type: "nouveaute",
+    titre: "Plan v2 : relevé technique d'un niveau (fiches A à F, équipements sur le plan, bilan de préparation)",
+    pages: [{ id: "plan_v2", label: "Plan v2" }],
+    quoi: "Sous le plan d'un niveau, une nouvelle partie « Relevé technique » rassemble ce qu'on sait du bâtiment et du niveau : type de bâtiment, structure, plomberie, électricité, objectifs de division… Chaque information a un statut (renseignée, à confirmer, inconnue) : une case vide reste « inconnue », rien n'est supposé. On y place aussi les équipements sur le plan (chutes, compteurs, tableau électrique, portes, fenêtres, entrée…), et un bilan dit ce qui manque avant de lancer des découpes. On peut enfin comparer les surfaces du plan aux métrés des PDF d'iMapper, pièce par pièce.",
+    comment: "Ouvrez le plan d'un niveau : la partie « Relevé technique » s'affiche dessous. Onglet « Fiches A–F » : ouvrez une rubrique, remplissez, puis « Enregistrer la rubrique » ; « Annuler » et « Rétablir » reviennent sur la fiche du niveau. Onglet « Équipements sur le plan » : glissez un élément de la bibliothèque sur le plan (ou choisissez-le puis touchez le plan) ; portes, fenêtres et entrées s'accrochent au mur le plus proche ; vérifiez l'aperçu, choisissez « confirmé », « observé » ou « supposé », puis « Valider ». Onglet « Comparaison aux métrés » : déposez les PDF iMapper « pour les devis ». Le bilan indique si les découpes (regroupement de pièces) peuvent aboutir ; le redécoupage et les affectations d'usages s'affichent « non calculable » tant qu'ils ne sont pas disponibles.",
+  },
+  {
+    date: "2026-12-09",
+    type: "nouveaute",
     titre: "Plan v2 : import du relevé iMapper (DXF) et affichage du plan d'un niveau",
     pages: [{ id: "plan_v2", label: "Plan v2" }],
     quoi: "Dans une étude de division, chaque niveau peut maintenant recevoir son relevé iMapper. Le fichier est lu par l'application (sans quitter la page), conservé tel quel, et le plan s'affiche : pièces avec leur surface, murs et ouvertures proposés (en tirets, à confirmer), éléments non reconnus (en pointillés) et emprise extérieure. À côté du plan, un résumé donne la surface de chaque pièce et la surface totale, et dit ce qui empêche encore de valider la géométrie. Une information absente s'affiche « inconnue », jamais 0.",
