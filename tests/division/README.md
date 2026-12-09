@@ -51,7 +51,6 @@ par un script `verif-*` ; une différence est un contrôle rouge.
   coordonnées sont arrondies à 6 décimales avant le calcul, pour que le moteur
   JavaScript lise exactement les mêmes nombres que Python.
 
-<<<<<<< HEAD
 - `etat/cas-etat-versions.json` (tâche 9) : réponses du vrai Profero Plan sur l'état du
   plan et ses versions. Exemple issu des tests, données fictives (plans de test
   `imapper_like_cm.dxf`, plan G1, et `appartement_12x9_mm.dxf`). Trois familles :
@@ -87,7 +86,6 @@ par un script `verif-*` ; une différence est un contrôle rouge.
   Déterministe (vérifié : deux exécutions avec des graines de hachage Python différentes
   donnent le même fichier). La base SQLite est créée dans un dossier temporaire, supprimé
   à la fin ; le dépôt Profero Plan n'est pas modifié.
-=======
 - `releve/cas-releve.json` et `releve/cas-bibliotheque.json` (tâche 11) : réponses du
   vrai Profero Plan pour le relevé technique. Exemple issu des tests, données fictives
   (plans synthétiques de Profero Plan, murs et points inventés).
@@ -119,7 +117,6 @@ par un script `verif-*` ; une différence est un contrôle rouge.
 
   Déterministes (vérifié : deux exécutions, dont une avec une autre graine de hachage
   Python, donnent le même fichier). Contrôlés par `scripts/verif-division-releve.mjs`.
->>>>>>> origin/main
 
 ## Comment ils ont été produits
 
@@ -217,21 +214,12 @@ Python différentes).
 - **Actualisation / rebasage des variantes 3B** (`redistribution.rebase`) et
   **révisions** (annuler, rétablir, sauvegarder une variante) : enchaînés par la
   couche base de données ; non exportés ici. À reprendre à la tâche 14.
-<<<<<<< HEAD
 - **Versions du plan** (annuler / rétablir / jalons) : gérées par la base ; non
   couvertes par la tâche 1, elles le sont depuis la tâche 9 (`etat/`, voir plus haut).
-- **Comparaison avec un relevé iMapper réel** (`importers.survey_compare`) et
-  tests sur exports réels : aucun export réel disponible (les tests
-  correspondants de Profero Plan sont eux-mêmes ignorés).
-=======
-- **Versions du plan** (annuler / rétablir / jalons) : gérées par la base ; la
-  tâche 9 vérifiera qu'annuler puis rétablir redonne l'état exact, sans besoin
-  de référence.
 - **Comparaison avec un relevé iMapper réel** : la comparaison elle-même
   (`importers.survey_compare`) est couverte depuis la tâche 11 sur des rapports
   synthétiques ; les tests sur exports réels restent impossibles (aucun export réel
   disponible, les tests correspondants de Profero Plan sont eux-mêmes ignorés).
->>>>>>> origin/main
 - **Assistant IA** : réponses d'un fournisseur simulé ou d'OpenAI, pas un calcul
   déterministe ; il sera rebranché sur le service IA de l'application.
 - **Exports** (JSON de l'API) : simple mise en forme des données déjà couvertes.
