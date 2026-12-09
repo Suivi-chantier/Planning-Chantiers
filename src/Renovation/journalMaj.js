@@ -23,6 +23,14 @@ export const TYPES_MAJ = {
 
 export const JOURNAL_MAJ = [
   {
+    date: "2026-12-09",
+    type: "amelioration",
+    titre: "Portail client Invest et quotidien immobilier : les règles décidées par Matthieu appliquées d'office",
+    pages: [],
+    quoi: "Les règles décidées par Matthieu pour le portail client Profero Invest (ce que le client peut voir ou non, vocabulaire chaleureux et vouvoiement, couleurs bleu nuit et or, modèle unique d'e-mail client, « Réponse sous 72 h ouvrées », prise de rendez-vous sur l'agenda du conseiller) et pour le quotidien immobilier (sources officielles uniquement, aucun chiffre sans source datée, validation par un conseiller ou par Matthieu selon la rubrique, rien publié sans validation) sont désormais écrites une fois pour toutes. Chaque fois que l'assistant de développement travaille sur le portail ou sur le quotidien, il les applique automatiquement, sans qu'il faille les lui rappeler.",
+    comment: "Rien ne change à l'écran pour l'instant : c'est une garantie pour les prochaines évolutions du portail client et du quotidien immobilier. Par exemple, les honoraires internes, le vendeur, l'agence, le lien d'annonce ou le prix négocié ne peuvent pas apparaître côté client, et un article de loi ou de fiscalité ne peut être validé que par Matthieu.",
+  },
+  {
     date: "2026-12-06",
     type: "correctif",
     titre: "Rapprochement factures et Scanner un document : avertissement pour les factures en dollars (ou autre devise)",
