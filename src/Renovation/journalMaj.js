@@ -33,6 +33,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-09",
     type: "nouveaute",
+    titre: "Opportunités : ajouter des photos depuis l'ordinateur ou Google Drive",
+    pages: [{ id: "opportunites", label: "Opportunités" }],
+    quoi: "Dans une opportunité, la section Photos ne se limite plus aux photos déjà rangées dans le dossier du bien : on peut ajouter une photo prise avec le téléphone, enregistrée sur l'ordinateur ou rangée dans Google Drive. La photo est rangée dans le dossier Photos du bien (on la retrouve donc aussi dans les documents du bien), puis ajoutée directement à la sélection de l'opportunité. Seules les vraies images JPEG, PNG ou WebP sont acceptées, 20 Mo au plus par photo ; une photo HEIC (iPhone) est refusée avec le message « exportez la photo en JPEG ».",
+    comment: "Ouvrez l'opportunité, section Photos : « Ajouter depuis l'ordinateur » (sur téléphone, cela propose aussi l'appareil photo ou la galerie ; plusieurs photos à la fois possibles) ou « Ajouter depuis Google Drive » (une fenêtre Google demande l'autorisation de lecture, puis vous choisissez une ou plusieurs images). Les photos ajoutées arrivent en fin de sélection : cochez ensuite « Droits de diffusion vérifiés », notez l'origine, et recochez « Aucune photo ne permet de retrouver l'adresse » (la case se décoche dès que les photos changent). Les boutons sont grisés quand la sélection est verrouillée (opportunité validée).",
+  },
+  {
+    date: "2026-12-09",
+    type: "nouveaute",
     titre: "Portail client Invest : en haut de son espace, le client voit « Où en est votre projet ? »",
     pages: [{ id: "crm", label: "CRM Clients" }],
     quoi: "Juste sous « Bonjour … », un nouveau bloc explique au client, en deux phrases chaleureuses, l'étape en cours de son accompagnement (ce qui se passe maintenant, pour lui), puis la prochaine étape, et enfin qui agit : « Votre conseiller s'en occupe » ou « Nous avons besoin de vous », avec la liste de ce qui l'attend (actions à faire, documents à nous transmettre, informations à compléter) et un lien vers la bonne rubrique. Chacune des 11 étapes de l'accompagnement a son texte. Rien n'est laissé vide : une étape que le portail ne connaît pas encore s'affiche « Votre projet suit son cours » ; un projet pas encore commencé, un projet terminé et un problème de chargement ont chacun leur message, distinct.",
