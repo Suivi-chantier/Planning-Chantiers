@@ -49,6 +49,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-09",
     type: "nouveaute",
+    titre: "Portail client Invest : en haut de son espace, le client voit « Où en est votre projet ? »",
+    pages: [{ id: "crm", label: "CRM Clients" }],
+    quoi: "Juste sous « Bonjour … », un nouveau bloc explique au client, en deux phrases chaleureuses, l'étape en cours de son accompagnement (ce qui se passe maintenant, pour lui), puis la prochaine étape, et enfin qui agit : « Votre conseiller s'en occupe » ou « Nous avons besoin de vous », avec la liste de ce qui l'attend (actions à faire, documents à nous transmettre, informations à compléter) et un lien vers la bonne rubrique. Chacune des 11 étapes de l'accompagnement a son texte. Rien n'est laissé vide : une étape que le portail ne connaît pas encore s'affiche « Votre projet suit son cours » ; un projet pas encore commencé, un projet terminé et un problème de chargement ont chacun leur message, distinct.",
+    comment: "Rien à faire : le bloc suit automatiquement les étapes du dossier (fiche dossier), les actions marquées visibles par le client, les pièces demandées et ses informations. Le client voit « Nous avons besoin de vous » dès qu'une action visible n'est pas faite, qu'une pièce demandée n'a pas été déposée (ou a été refusée), ou qu'une partie de ses informations est à revoir ; pendant l'étape Collecte, aussi tant qu'il n'a pas envoyé toutes ses informations. Sinon il lit « Votre conseiller s'en occupe ». Quand un client a plusieurs dossiers, c'est le dossier en cours qui est montré (un seul possible à la fois) ; sinon le plus récent des dossiers terminés. L'aperçu « Voir comme le client » (menu « ••• » de la fiche, administrateurs) montre le même bloc ; ses liens servent seulement à descendre jusqu'à la rubrique.",
+  },
+  {
+    date: "2026-12-09",
+    type: "nouveaute",
     titre: "Plan v2 : scénarios de découpe par regroupement de pièces (mode A), comparaison et choix d'un scénario",
     pages: [{ id: "plan_v2", label: "Plan v2" }],
     quoi: "Sur le plan d'un niveau, l'application propose maintenant des façons de découper l'étage en logements en regroupant les pièces existantes (sans nouvelle cloison). Avant de lancer, un bilan dit ce qui bloque (par exemple : géométrie pas encore validée), ce qui manque (entrées, passages entre pièces, chutes, fenêtres, hauteurs) et ce qui reste incertain. Chaque proposition affiche ses logements (typologie et surface), les surfaces privatives, communes et non affectées, une note sur 100 avec le détail des 5 critères, ses réserves et ses points bloquants. Une donnée inconnue s'affiche « inconnu », jamais comme un bon résultat ; une recherche coupée par la limite de temps est signalée « recherche non exhaustive ». Le plan d'origine n'est jamais modifié.",
