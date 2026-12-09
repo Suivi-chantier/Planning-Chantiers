@@ -263,7 +263,7 @@ test("15. rendu de l'aperçu (données fictives) : bandeau, contenu du client, A
     plugins: [{ name: "bouchons", setup(b) {
       b.onResolve({ filter: /\/supabase$/ }, () => ({ path: "supabase", namespace: "bouchon" }));
       b.onResolve({ filter: /^\.\/ui$/ }, () => ({ path: "ui", namespace: "bouchon" }));
-      b.onLoad({ filter: /.*/, namespace: "bouchon" }, (a) => ({ loader: "jsx", contents: a.path === "supabase"
+      b.onLoad({ filter: /.*/, namespace: "bouchon" }, (a) => ({ loader: "jsx", resolveDir: racine, contents: a.path === "supabase"
         ? `export const supabase = new Proxy({}, { get() { throw new Error("appel à la base pendant l'affichage"); } });`
         : `import React from "react"; export const ROUGE = "#dc2626"; export const Discret = ({ children, style }) => <div style={style}>{children}</div>;` }));
     } }],
