@@ -67,7 +67,7 @@ Règle par défaut de `CLAUDE.md`.
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
 | 1 | Module pur : calendrier des horaires collectifs (périodes + alternance 4j/5j), heures réelles par jour depuis les pointages, totaux semaine / mois, journées incomplètes signalées ; mise en page PDF individuelle mensuelle ; PDF d'octobre et novembre produits (hors appli) pour relecture par François | en ligne | Auto (aucune page) | Totaux des PDF = totaux de la base, ouvrier par ouvrier | #450 |
-| 2 | Page bureau « Relevés d'heures » : choix du mois et de l'ouvrier, PDF un par un ou tous (ZIP) + entrée `journalMaj.js` | en cours (demande de fusion ouverte, contrôles GitHub à attendre) | **Arrêt** : nouvelle page, qui la voit | Mêmes PDF que la tâche 1, depuis l'appli | #454 |
+| 2 | Page bureau « Relevés d'heures » : choix du mois et de l'ouvrier, PDF un par un ou tous (ZIP) + entrée `journalMaj.js` | en ligne (fusion le 09/12/2026, 57 contrôles verts ; accès revérifié en base : page dans la liste comptable seulement, admin par auto-grant) | **Arrêt** : nouvelle page, qui la voit | Mêmes PDF que la tâche 1, depuis l'appli | #454 |
 | 3 | Saisie des horaires réels (arrivée, départ, pauses) dans le compte rendu de l'ouvrier, validation bureau | abandonnée (décision de François du 09/12/2026 : tous les salariés suivent l'horaire collectif, pas de saisie des horaires réels) | Migration additive (colonnes) ; arrêt si droits | Un compte rendu avec horaires enregistré et relu | — |
 | 4 | Relevés : horaires réels quand ils existent, horaire de référence sinon, mention claire | abandonnée (décision de François du 09/12/2026 : tous les salariés suivent l'horaire collectif, pas de saisie des horaires réels) | Auto | Relevé mixte d'une semaine de test | — |
 
@@ -312,3 +312,42 @@ sélectionnable), comme les autres PDF de l'appli.
 - Non vérifié : la page ouverte dans l'appli par un vrai compte comptable
   (vérifié en base : la comptable lit pointages, comptes rendus et noms) ; le
   bouton ZIP n'a pas été cliqué dans un navigateur connecté.
+
+### 09/12/2026 — Synthèse finale du projet
+
+**Projet terminé** : tâches 1 et 2 en ligne (#450, #454) ; tâches 3 et 4
+abandonnées sur décision de François (horaire collectif pour tous, pas de
+saisie d'horaires par les ouvriers).
+
+**Ce qui a changé**
+
+- *Direction et comptable* : page « Relevés d'heures » (admin par
+  auto-grant, comptable par la configuration en base). Pour un mois : relevé
+  individuel PDF par ouvrier (horaire collectif de la période avec pause,
+  heures effectuées par jour, dont trajet, récapitulatif hebdomadaire, total
+  du mois, contrôle 10 h / 48 h), un par un ou tous en ZIP. En-tête : PROFERO
+  RENOVATION REHABILITATION, SAS, siège rue Paul Langevin 49240 Avrillé,
+  SIRET 921 024 584 00028, RCS Angers.
+- *Droits* : la comptable lit le nom et le rôle des ouvriers par une fonction
+  de lecture dédiée (migration `20261209121141_noms_ouvriers_releves`,
+  accord de François) ; aucune autre donnée des comptes.
+- Hors appli : modèle d'affichage de l'horaire collectif en vigueur depuis
+  le 19/10 remis à François (sans la partie « copie à l'inspection », à sa
+  demande ; l'obligation d'envoi lui a été rappelée).
+
+**Chiffres (vraie base)** : 14 relevés octobre-novembre 2026, 7 ouvriers ;
+total du PDF = total de la base pour les 14. Aucun dépassement 10 h / 48 h.
+Aucun chiffre financier touché.
+
+**Points en suspens**
+
+- Mohamed, 11/11 : compte rendu sans heures en attente de validation.
+- Steven, 10/11 : deux comptes rendus validés sans heures enregistrées.
+- La comptable ne voit pas « Heures des salariés » (question posée, sans
+  réponse ; rien changé).
+- Aucun test de la page dans un navigateur connecté depuis l'environnement
+  de Claude.
+
+**Entrée ajoutée dans `src/Renovation/journalMaj.js`** : « Relevés
+d'heures : le relevé individuel mensuel de chaque ouvrier, en PDF, pour un
+contrôle de l'Inspection du travail » (09/12/2026).
