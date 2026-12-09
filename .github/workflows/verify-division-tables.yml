@@ -1,0 +1,28 @@
+name: Verify Division — tables
+
+on:
+  pull_request:
+    paths:
+      - 'supabase/migrations/20261209132742_division_batiments.sql'
+      - 'sql/202612_division_batiments_rollback.sql'
+      - 'src/Division/donnees/**'
+      - 'scripts/verif-division-tables.mjs'
+      - '.github/workflows/verify-division-tables.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: PostgreSQL embarqué (PGlite, sans modifier package.json)
+        run: npm install --no-save --no-package-lock @electric-sql/pglite@0.5.8
+      - name: Tables division_* — additif, réservé aux collaborateurs, ajout seul, clé chantier, retour arrière (données fictives)
+        run: node scripts/verif-division-tables.mjs
+      - name: Non-régression — règles « réservé au bureau » évaluées une fois par requête
+        run: node scripts/verif-rls-role-une-fois.mjs

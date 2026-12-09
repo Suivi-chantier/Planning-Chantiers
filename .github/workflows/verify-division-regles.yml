@@ -1,0 +1,23 @@
+name: Verify Division Regles
+
+on:
+  pull_request:
+    paths:
+      - 'src/Division/regles/**'
+      - 'tests/division/**'
+      - 'scripts/verif-division-regles.mjs'
+      - '.github/workflows/verify-division-regles.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Contraintes, gammes, moteur de règles et règles PRO identiques à Profero Plan
+        run: node scripts/verif-division-regles.mjs
