@@ -127,8 +127,8 @@ vivent dans `tests/division/`.
 | 8b | Règles branchées sur la géométrie partagée (fin de la limite « pièces convexes ou orthogonales ») ; cas de formes libres calculés par le vrai Profero Plan. | en ligne | Contrôles verts | 199 + 111 cas reproduits sans écart | [#466](https://github.com/Suivi-chantier/Planning-Chantiers/pull/466) |
 | 9 | État du plan et opérations pures (modifier, verrouiller, commenter, diff) ; versions, annuler / rétablir, jalons, comparaison. | en cours | Contrôles verts | Script : annuler puis rétablir redonne l'état exact | — |
 | 10 | Écran Contraintes : outils Point / Ligne / Zone, nature des murs, hauteurs, revue guidée, validation technique. | à faire | Contrôles verts | Capture sur un vrai relevé | — |
-| 11 | **Étape 4** — Relevé technique : fiches A–F versionnées, bibliothèque d'équipements, rattachement des niveaux, bilan de préparation (module pur + écran). | en cours (partie calcul, 11a) | Contrôles verts | Références identiques ; capture | — |
-| 12 | **Étape 5** — Générateur mode A pur : rapport de préparation, graphe des pièces, lots candidats, sélection optimale (solveur JS en remplacement de CP-SAT), classement 5 critères. `verif-division-generateur`. | à faire | Contrôles verts | Scénarios identiques aux références (mêmes lots, mêmes scores) | — |
+| 11 | **Étape 4** — Relevé technique : fiches A–F versionnées, bibliothèque d'équipements, rattachement des niveaux, bilan de préparation (module pur + écran). | en cours (11a en ligne, #468 ; 11b écran à faire) | Contrôles verts | Références identiques ; capture | — |
+| 12 | **Étape 5** — Générateur mode A pur : rapport de préparation, graphe des pièces, lots candidats, sélection optimale (solveur JS en remplacement de CP-SAT), classement 5 critères. `verif-division-generateur`. | en cours | Contrôles verts | Scénarios identiques aux références (mêmes lots, mêmes scores) | — |
 | 13 | Écran Découpes mode A : paramètres, cartes de scénarios, superposition des lots, comparateur, sélection. Calcul dans un « worker » pour ne pas figer la page. | à faire | Contrôles verts | Capture sur un vrai relevé | — |
 | 14 | **Étape 6** — Redécoupage mode B pur (transformations, évaluation, générateur à gabarits, actualisation / rebasage). `verif-division-redecoupage`. | à faire | Contrôles verts | Références identiques | — |
 | 15 | Écran mode B : outils d'édition des variantes, parcours guidé, révisions, comparateur avec écart de cloisons. | à faire | Contrôles verts | Capture sur un vrai relevé | — |
@@ -204,6 +204,10 @@ vivent dans `tests/division/`.
 - 09/12/2026 — Tâches 6 (écran d'import) et 9 (état du plan et versions) lancées en parallèle.
 - 09/12/2026 — Tâche 11a : l'affectation optimale de la comparaison relevé / métrés reprend à l'identique l'algorithme d'OR-Tools 9.15 (calcul entier exact) et non un algorithme hongrois, qui ne départage pas les égalités de la même façon (vérifié sur 2 000 matrices tirées au hasard). Écart possible assumé : la liste des champs « à confirmer » du bilan suit l'ordre des clés lues en base (le jsonb ne garde pas l'ordre de saisie) ; sans effet sur les références, l'ordre peut différer quand plusieurs champs sont à confirmer. Tant que les tâches 12 et 14 ne sont pas en ligne, l'écran du bilan affichera l'aptitude « non calculable », jamais « prête ».
 
+- 09/12/2026 — Tâche 12, arrêt au point critique : le moteur d'origine garde au plus 5 scénarios par nombre de logements ; quand plusieurs sont à égalité à la limite, CP-SAT en garde un selon sa recherche interne (dépend de la graine : démontré sur un même modèle, graine 0/7 et graine 1 donnent un 5e scénario différent). 13 lancements de référence sur 43 sont concernés, uniquement sur les derniers rangs. Question posée à François ; réponse le 09/12/2026 : « Garder le meilleur » — parmi les ex aequo, d'abord sans point bloquant, puis note la plus haute, puis moins de réserves, puis empreinte croissante (égalité de circulations : plus petite liste triée). Les références touchées (11 sur 43, uniquement en mieux) sont recalculées avec cette règle dans une copie locale du moteur, signalée dans les fichiers.
+- 09/12/2026 — Tâche 9 : trois refus ajoutés là où l'original plantait (champ manquant dans une opération : `BAD_OPERATION` ; jalon sans nom : `LABEL_REQUIRED`) ; les contraintes créées depuis l'écran reçoivent un UUID. La tâche 6 a son propre enregistrement de la version d'import (`importDonnees.js`) : à unifier avec `enregistrerVersionImport` de la tâche 9 à la tâche 7.
+- 09/12/2026 — Tâche 6 : Konva 9 (et non 10) pour ne rien déplacer dans le fichier de verrouillage des paquets. Sur le relevé iMapper réel du dépôt, sans correspondance des calques, aucune pièce n'est reconnue (contours `A-AREA` « inconnus ») : l'étape de correspondance des calques de Profero Plan est ajoutée avant mise en ligne.
+
 ## Comptes rendus
 
 ### Tâche 1 — Réponses de référence (09/12/2026, en cours : demande de fusion à ouvrir)
@@ -262,7 +266,11 @@ Plus de limite de forme : PRO-005, PRO-006 et PRO-008 font désormais exactement
 
 Module pur `src/Division/import/` : lecture DXF, unités, classification, reconstruction iMapper (contours, murs, ouvertures, plans multiples), état initial du plan, validation géométrique, revue, sortie paramétrique. Contrôle `verif-division-import` : 80/80 cas de référence sans écart (exemple issu des tests, données fictives). Contrôle supplémentaire sur le relevé iMapper réel déjà présent dans le dépôt (`scripts/fixtures/releve-imapper-reference.dxf`, 5 717 éléments) : import, surfaces, validation, revue et sortie paramétrique identiques à Profero Plan.
 
-### Tâche 11a — relevé technique, partie calcul (en cours)
+### Tâche 11a — relevé technique, partie calcul (en ligne le 09/12/2026, #468)
 
 Modules purs `src/Division/releve/` : fiches A–F, bibliothèque des 27 équipements, versions des fiches, rattachement des niveaux, comparaison relevé / métrés, bilan de préparation. Attendus produits par le vrai Profero Plan (le bilan n'était pas couvert par la tâche 1). Contrôle `verif-division-releve` : 877/877 cas reproduits (exemple issu des tests, données fictives).
+
+### Tâche 9 — état du plan et versions (en cours)
+
+Modules purs `src/Division/etat/` (opérations, différences, versions : annuler, rétablir, jalons, comparaison) et `donnees/editionPlanDonnees.js` (verrou optimiste, conflit sans rien écrire). Attendus produits par le vrai Profero Plan sur une base temporaire (l'enchaînement des versions n'était pas couvert par la tâche 1). Contrôle `verif-division-etat` : 443/443, dont une suite de 400 actions où annuler puis rétablir redonne toujours l'état exact et où aucune version enregistrée n'est jamais modifiée (exemple issu des tests, données fictives).
 
