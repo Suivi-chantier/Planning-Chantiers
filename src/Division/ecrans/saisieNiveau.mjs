@@ -71,6 +71,5 @@ export function niveauxDuBatiment(niveaux, batimentId) {
  * Les découpes (mode A regroupement, mode B redécoupage, tâches 13 et 15) se
  * font dans l'onglet « Découpes » du même panneau.
  */
-export const ETAPES_A_VENIR = Object.freeze([
-  { cle: "assistant", titre: "Assistant", detail: "Propositions de l'assistant (toujours à confirmer)." },
-]);
+// Toutes les étapes sont disponibles (exports : tâche 18, assistant : tâche 17) : la carte n'est plus affichée.
+export const ETAPES_A_VENIR = Object.freeze([]);

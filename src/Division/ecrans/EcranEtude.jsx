@@ -3,7 +3,7 @@
 // archivage, bâtiments et niveaux (BlocBatiments), plan d'un niveau
 // (import du relevé iMapper et affichage : plan/PanneauPlan ; niveau actif,
 // validation de la géométrie, sortie paramétrique : plan/BlocNiveauPlan),
-// étapes à venir.
+// assistant IA (assistant/PanneauAssistant), étapes à venir.
 // À l'ouverture, la version courante du plan de chaque niveau est relue ; le
 // premier niveau qui a un plan s'affiche directement.
 // On n'efface jamais une étude : on l'archive (elle reste consultable avec
@@ -20,6 +20,7 @@ import { ETAPES_A_VENIR } from "./saisieNiveau.js";
 import { stylesPlanV2 } from "./stylesPlanV2.js";
 import BlocBatiments from "./BlocBatiments.jsx";
 import PanneauPlan from "./plan/PanneauPlan.jsx";
+import PanneauAssistant from "./assistant/PanneauAssistant.jsx";
 import PanneauReleve from "./releve/PanneauReleve.jsx";
 
 const dateFr = (d) => (d ? new Date(d).toLocaleDateString("fr-FR") : "");
@@ -33,6 +34,7 @@ export default function EcranEtude({ T, acc, etudeInitiale, chantier, onRetour }
   const [niveauOuvert, setNiveauOuvert] = useState(null);
   const [statuts, setStatuts] = useState({ charge: false, parNiveau: {}, erreur: null }); // validation de la géométrie par niveau
   const [rafraichir, setRafraichir] = useState(0);
+  const [appliquees, setAppliquees] = useState(0); // actions de l'assistant appliquées : plan relu
   const [revisionPlan, setRevisionPlan] = useState(0); // plan modifié depuis le relevé technique : il est relu
   const niveaux = useRef(null);
   const plansRef = useRef(plans);
@@ -65,6 +67,7 @@ export default function EcranEtude({ T, acc, etudeInitiale, chantier, onRetour }
     setNiveauOuvert((o) => (o ? liste.find((x) => x.id === o.id) || null : o)); // valeurs du niveau à jour (HSP…)
     ouvrirPremier();
   }, [ouvrirPremier]);
+  const actionAppliquee = useCallback(() => { setAppliquees((x) => x + 1); setRafraichir((x) => x + 1); }, []);
   const versionEnregistree = (niveauId, version) => {
     plansRef.current = { ...plansRef.current, parNiveau: { ...plansRef.current.parNiveau, [niveauId]: version } };
     setPlans(plansRef.current);
@@ -125,7 +128,7 @@ export default function EcranEtude({ T, acc, etudeInitiale, chantier, onRetour }
             <div style={s.titre}>Plan du niveau « {niveauOuvert.libelle} »</div>
             <button onClick={() => setNiveauOuvert(null)} style={s.boutonDiscret}>Fermer le plan</button>
           </div>
-          <PanneauPlan key={`${niveauOuvert.id}:${revisionPlan}`} T={T} s={s} etude={etude} niveau={niveauOuvert} lectureSeule={archivee} onVersion={versionEnregistree}
+          <PanneauPlan key={`${niveauOuvert.id}:${revisionPlan}:${appliquees}`} T={T} s={s} etude={etude} niveau={niveauOuvert} lectureSeule={archivee} onVersion={versionEnregistree}
             onNiveauModifie={niveauModifie} onStatut={statutNiveau}/>
         </div>
       )}
@@ -139,6 +142,11 @@ export default function EcranEtude({ T, acc, etudeInitiale, chantier, onRetour }
       )}
 
       <div style={s.card}>
+        <div style={s.titre}>Assistant IA</div>
+        <PanneauAssistant T={T} s={s} etude={etude} niveauOuvert={niveauOuvert} lectureSeule={archivee} onEtudeModifiee={actionAppliquee}/>
+      </div>
+
+      {ETAPES_A_VENIR.length > 0 && <div style={s.card}>
         <div style={s.titre}>Étapes suivantes de l'étude</div>
         <div style={{ fontSize: 12.5, color: T.textSub, marginBottom: 10 }}>
           Ces étapes ne sont pas encore disponibles dans l'application : elles arrivent au fil des prochaines mises à jour.
@@ -155,7 +163,7 @@ export default function EcranEtude({ T, acc, etudeInitiale, chantier, onRetour }
             </div>
           ))}
         </div>
-      </div>
+      </div>}
     </>
   );
 }

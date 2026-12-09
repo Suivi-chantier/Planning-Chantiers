@@ -5,25 +5,18 @@
 //
 // L'ordre des clés de l'état compte pour le moteur (ex. correspondances
 // pièces → espaces lors de l'actualisation) et une colonne jsonb le perd : il
-// est enregistré dans l'état sous `_ordre_cles` et rétabli à la lecture.
+// est enregistré dans l'état sous `_ordre_cles` et rétabli à la lecture
+// (service commun : donnees/ordreCles.mjs).
 // Vérifié par scripts/verif-division-ecran-mode-b.mjs (9 parcours du vrai
 // Profero Plan rejoués à travers un client qui range les clés comme jsonb).
 // ─────────────────────────────────────────────────────────────────────────────
 import { revision, tete } from "./revisions.mjs";
+import { avecOrdreCles, CLE_ORDRE, sansOrdreCles } from "../donnees/ordreCles.mjs";
 
-export const CLE_ORDRE = "_ordre_cles";
-const CLE_ETAT = "_etat"; // ordre des clés de l'état lui-même
+export { CLE_ORDRE };
 const DICTS = ["spaces", "circulations", "partitions", "doors", "assignments", "uses", "use_status", "use_review"];
-export function etatPourBase(st) {
-  return { ...st, [CLE_ORDRE]: { [CLE_ETAT]: Object.keys(st), ...Object.fromEntries(DICTS.filter((k) => st[k] && typeof st[k] === "object").map((k) => [k, Object.keys(st[k])])) } };
-}
-export function etatDepuisBase(etat) {
-  if (!etat) return null;
-  const { [CLE_ORDRE]: ordre, ...st } = etat;
-  const { [CLE_ETAT]: haut = [], ...dicts } = ordre ?? {};
-  for (const [k, cles] of Object.entries(dicts)) if (st[k]) st[k] = Object.fromEntries(cles.filter((c) => c in st[k]).map((c) => [c, st[k][c]]));
-  return Object.fromEntries([...haut.filter((k) => k in st), ...Object.keys(st).filter((k) => !haut.includes(k))].map((k) => [k, st[k]]));
-}
+export const etatPourBase = (st) => avecOrdreCles(st, DICTS);
+export const etatDepuisBase = (etat) => (etat ? sansOrdreCles(etat) : null);
 
 /** Lignes division_variantes + division_revisions → variante du moteur (révisions non courantes sans état si lues « légères »). */
 export function varianteDepuisLignes(l, revisions) {

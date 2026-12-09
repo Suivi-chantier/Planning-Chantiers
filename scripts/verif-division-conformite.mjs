@@ -40,6 +40,7 @@ const FAMILLES = {
   "verif-division-ecran-releve": ["Écran du relevé technique", "ecran"],
   "verif-division-ecran-decoupes": ["Écran Découpes mode A", "ecran"],
   "verif-division-ecran-mode-b": ["Écran Découpes mode B", "ecran"],
+  "verif-division-assistant": ["Assistant IA (outils, confirmations, plafond de coût, journal)", "ecran"],
   "verif-division-page": ["Page Plan v2 (accès, études, niveaux)", "structure"],
   "verif-division-tables": ["Tables de la base (protection, accès)", "structure"],
 };

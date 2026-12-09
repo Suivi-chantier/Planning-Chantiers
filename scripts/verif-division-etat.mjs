@@ -385,6 +385,16 @@ const scenariosFinaux = [];
 
 
 // ── 6. Couche de données (client Supabase factice, en mémoire) ───────────────
+// Colonnes rangées comme Postgres jsonb (clés par longueur puis par octets : l'ordre d'écriture est
+// perdu) ; planDonnees.js rétablit l'ordre des contraintes (_ordre_cles).
+const jsonb = (x) => {
+  const r = (v) => (Array.isArray(v) ? v.map(r) : v && typeof v === "object"
+    ? Object.fromEntries(Object.keys(v).sort((a, b) => Buffer.byteLength(a) - Buffer.byteLength(b) || Buffer.compare(Buffer.from(a), Buffer.from(b))).map((k) => [k, r(v[k])])) : v);
+  return x === undefined ? null : r(JSON.parse(JSON.stringify(x)));
+};
+const colonnesJsonb = (l) => Object.fromEntries(Object.entries(l).map(([k, v]) => [k, jsonb(v)]));
+const etatStocke = (l) => { const { _ordre_cles: _o, ...e } = l.etat; return e; }; // contenu de la colonne, sans l'ordre enregistré
+
 // Lire les versions → calcul pur → insérer : numéro unique (verrou optimiste), ajout seul.
 {
   const F = "Couche de données";
@@ -400,7 +410,7 @@ const scenariosFinaux = [];
           if (lignes.some((l) => l.niveau_id === q.ligne.niveau_id && l.version === q.ligne.version)) {
             return { data: null, error: { code: "23505", message: "duplicate key value violates unique constraint" } };
           }
-          const l = geler(JSON.parse(JSON.stringify({ ...q.ligne, id: `id-${lignes.length + 1}` })));
+          const l = geler(colonnesJsonb({ ...q.ligne, id: `id-${lignes.length + 1}` }));
           lignes.push(l);
           return { data: { ...l, etat: undefined, operations: undefined }, error: null };
         }
@@ -446,10 +456,10 @@ const scenariosFinaux = [];
   compter(F, course.conflit === true && course.code === "VERSION_CONFLICT" && lignes.length === 3 && lignes[2].id === "autre",
     "insertion concurrente (même numéro) : conflit, la version de l'autre est gardée", [JSON.stringify(course)]);
   const u = await executerActionPlan(client, { ...base, versionBase: 3, action: "annuler" });
-  compter(F, u.erreur === null && u.version.version === 4 && u.version.origine === "UNDO" && canonique(u.etat) === canonique(lignes[0].etat)
+  compter(F, u.erreur === null && u.version.version === 4 && u.version.origine === "UNDO" && canonique(u.etat) === canonique(etatStocke(lignes[0]))
     && u.peutRetablir, "annuler : état exact de la version 1", [JSON.stringify({ ...u, etat: undefined })]);
   const r = await executerActionPlan(client, { ...base, versionBase: 4, action: "retablir" });
-  compter(F, r.erreur === null && r.version.version === 5 && canonique(r.etat) === canonique(lignes[2].etat) && !r.peutRetablir,
+  compter(F, r.erreur === null && r.version.version === 5 && canonique(r.etat) === canonique(etatStocke(lignes[2])) && !r.peutRetablir,
     "rétablir : état exact d'avant l'annulation", [JSON.stringify({ ...r, etat: undefined })]);
   const j = await executerActionPlan(client, { ...base, versionBase: 5, action: "jalon", libelle: "Avant découpe" });
   compter(F, j.erreur === null && j.version.libelle === "Avant découpe" && j.version.origine === "CHECKPOINT", "jalon nommé", [JSON.stringify({ ...j, etat: undefined })]);

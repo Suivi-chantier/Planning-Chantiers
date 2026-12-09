@@ -437,3 +437,16 @@ Vérifié après : version 20261209153404 enregistrée, 5 colonnes et index
 présents, 39 opérations, 0 liée, contrôle de type = liste précédente + P1, P2.
 Edge Function send-push redéployée (version 9), fichiers relus identiques.
 Retour arrière : `sql/202612_passerelles_transmission_invest_rollback.sql`.
+
+`20261209163456_invest_notifications_destinataire.sql` — appliquée le 09/12/2026
+(projet « Refonte Invest », tâche 10 ; appliquée par la session principale
+pendant le lot 3 des Passerelles). Numéro d'origine 20261203120000, fichier
+renommé à la version enregistrée. Purement additive : trois colonnes
+facultatives sur `invest_action_notifications` (`destinataire_id`, `categorie`,
+`cle_etat`), un index (destinataire_id, created_at) et un index UNIQUE partiel
+(destinataire_id, cle_etat) là où cle_etat est renseignée. Aucune donnée
+réécrite, aucune policy, aucune fonction, aucun droit. Vérifié après : version
+20261209163456 enregistrée, 3 colonnes et 2 index présents, les 93 lignes
+existantes inchangées. Un conflit sur l'index unique (erreur 23505) signifie
+« déjà notifié » : la cloche et la tâche `passerelles_travaux` le traitent
+comme tel, pas comme une erreur.

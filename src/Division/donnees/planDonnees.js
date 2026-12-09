@@ -11,14 +11,22 @@
 //   Verrou optimiste : la nouvelle version porte le numéro base + 1 ; si une
 //   autre édition l'a déjà pris, la base refuse (unicité) et rien n'est écrasé.
 // - Version courante : la plus haute version du niveau (pas de compteur à part).
+// - Ordre des contraintes : jsonb range les clés autrement que Profero Plan ;
+//   l'ordre de création est enregistré dans l'état (`_ordre_cles`,
+//   donnees/ordreCles.mjs) et rétabli à chaque lecture d'état de version.
 // ─────────────────────────────────────────────────────────────────────────────
 import { executer, estConflit, MSG_CONFLIT, sha256Hex } from "./commun.js";
+import { avecOrdreCles, sansOrdreCles } from "./ordreCles.mjs";
 
 const COLS_FICHIER = "id, etude_id, niveau_id, type, nom_origine, sha256, taille_octets, bucket, chemin, cree_par, created_at";
 const COLS_IMPORT = "id, etude_id, fichier_source_id, cle_options, statut, unites_origine, facteur_echelle, transformation, statut_lecture, erreur, rapport, created_at";
 const COLS_VERSION_META = "id, etude_id, niveau_id, version, version_parent, origine, import_id, resume_changements, version_etat, etat_parent, pile_retablir, libelle, cree_par, created_at";
 const COLS_VERSION = `${COLS_VERSION_META}, operations, etat`;
 const COLS_VALIDATION = "id, etude_id, niveau_id, type, version_plan, version_etat, statut, bloquants, reserves, details, note, cree_par, created_at";
+
+const DICTS_ETAT = ["constraints"]; // identifiants créés à l'écran (UUID) : ordre de création perdu par jsonb
+/** Ligne lue en base → état du plan dans l'ordre de création des contraintes, sans `_ordre_cles`. */
+const versionLue = (l) => (l && l.etat ? { ...l, etat: sansOrdreCles(l.etat) } : l || null);
 
 export const ORIGINES_VERSION = ["IMPORT", "USER_EDIT", "UNDO", "REDO", "CHECKPOINT"];
 
@@ -90,14 +98,14 @@ export async function trouverImport(client, fichierSourceId, cleOptions) {
 export async function lireVersionCourante(client, niveauId) {
   const { data, erreur } = await executer(client.from("division_versions_plan").select(COLS_VERSION)
     .eq("niveau_id", niveauId).order("version", { ascending: false }).limit(1).maybeSingle());
-  return { version: data || null, erreur };
+  return { version: versionLue(data), erreur };
 }
 
 /** Une version précise d'un niveau → { version, erreur }. */
 export async function lireVersion(client, niveauId, numero) {
   const { data, erreur } = await executer(client.from("division_versions_plan").select(COLS_VERSION)
     .eq("niveau_id", niveauId).eq("version", numero).maybeSingle());
-  return { version: data || null, erreur };
+  return { version: versionLue(data), erreur };
 }
 
 /** Historique d'un niveau, sans les états (léger) → { versions, erreur }. */
@@ -120,7 +128,7 @@ export async function enregistrerVersionPlan(client, { etudeId, niveauId, versio
   const { data, erreur, code } = await executer(client.from("division_versions_plan").insert({
     etude_id: etudeId, niveau_id: niveauId, version: numero, version_parent: versionBase || null, origine,
     import_id: importId, resume_changements: resumeChangements, version_etat: versionEtat ?? numero,
-    etat_parent: etatParent, pile_retablir: pileRetablir || [], libelle, operations, etat,
+    etat_parent: etatParent, pile_retablir: pileRetablir || [], libelle, operations, etat: avecOrdreCles(etat, DICTS_ETAT),
   }).select(COLS_VERSION_META).single());
   if (erreur && estConflit(code, erreur)) return { version: null, conflit: true, erreur: MSG_CONFLIT };
   return { version: data, conflit: false, erreur };

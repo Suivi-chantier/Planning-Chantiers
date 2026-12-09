@@ -78,6 +78,14 @@ const egal = (famille, nom, attendu, obtenu) => { const d = differences(attendu,
 const vrai = (famille, nom, c, detail = "") => compter(famille, !!c, nom, detail ? [detail] : []);
 
 // ── Client Supabase simulé (tables en mémoire, horodatage croissant) ─────────
+// Colonnes rangées comme Postgres jsonb (clés par longueur puis par octets : l'ordre d'écriture est
+// perdu) ; planDonnees.js rétablit l'ordre des contraintes (_ordre_cles).
+const jsonb = (x) => {
+  const r = (v) => (Array.isArray(v) ? v.map(r) : v && typeof v === "object"
+    ? Object.fromEntries(Object.keys(v).sort((a, b) => Buffer.byteLength(a) - Buffer.byteLength(b) || Buffer.compare(Buffer.from(a), Buffer.from(b))).map((k) => [k, r(v[k])])) : v);
+  return x === undefined ? null : r(JSON.parse(JSON.stringify(x)));
+};
+const colonnesJsonb = (l) => Object.fromEntries(Object.entries(l).map(([k, v]) => [k, jsonb(v)]));
 function clientFictif() {
   const tables = {}, ecritures = [];
   let n = 0;
@@ -96,13 +104,13 @@ function clientFictif() {
             const t = (tables[table] = tables[table] || []);
             if (e.insertion) {
               n += 1;
-              const l = { id: `id-${String(n).padStart(4, "0")}`, created_at: `2026-12-09T00:${String(Math.floor(n / 60)).padStart(2, "0")}:${String(n % 60).padStart(2, "0")}Z`, ...JSON.parse(JSON.stringify(e.insertion)) };
+              const l = { id: `id-${String(n).padStart(4, "0")}`, created_at: `2026-12-09T00:${String(Math.floor(n / 60)).padStart(2, "0")}:${String(n % 60).padStart(2, "0")}Z`, ...colonnesJsonb(e.insertion) };
               if (table === "division_versions_plan" && t.some((x) => x.niveau_id === l.niveau_id && x.version === l.version)) return res({ data: null, error: { code: "23505", message: "duplicate key" } });
               t.push(l);
               return res({ data: JSON.parse(JSON.stringify(l)), error: null });
             }
             let lignes = t.filter((l) => e.filtres.every(([c, v]) => l[c] === v));
-            if (e.maj) { for (const l of lignes) Object.assign(l, e.maj); }
+            if (e.maj) { for (const l of lignes) Object.assign(l, colonnesJsonb(e.maj)); }
             for (const [c, asc] of [...e.tris].reverse()) lignes = lignes.slice().sort((a, b) => (a[c] > b[c] ? 1 : a[c] < b[c] ? -1 : 0) * (asc ? 1 : -1));
             if (e.limite) lignes = lignes.slice(0, e.limite);
             const copie = JSON.parse(JSON.stringify(lignes));
@@ -289,7 +297,11 @@ for (const cas of CAS.cas) {
   const a = await ID.enregistrerVersionImport(cli, { ...ctx, importLigne: imp1, etat, versionCourante: null, resume: { fichier: "a.dxf" } });
   vrai(F, "1er import : version 1, origine IMPORT, rattachée à l'import, résumé gardé", a.version?.version === 1 && a.version.origine === "IMPORT" && a.version.import_id === "imp-1" && a.version.resume_changements.fichier === "a.dxf" && !a.deja);
   const cur1 = (await PD.lireVersionCourante(cli, ctx.niveauId)).version;
-  vrai(F, "état enregistré = état produit par le moteur", JSON.stringify(cur1.etat) === JSON.stringify(etat));
+  // jsonb ne garde pas l'ordre des clés à l'intérieur des objets (sans effet sur les calculs) ; l'ordre des
+  // éléments et des contraintes, lui, est conservé (_ordre_cles, planDonnees.js).
+  const canon = (x) => JSON.stringify(jsonb(x));
+  const ordre = (e) => JSON.stringify([Object.keys(e), Object.keys(e.objects || {}), Object.keys(e.constraints || {})]);
+  vrai(F, "état enregistré = état produit par le moteur (contenu, ordre des éléments et des contraintes)", canon(cur1.etat) === canon(etat) && ordre(cur1.etat) === ordre(etat));
   const b = await ID.enregistrerVersionImport(cli, { ...ctx, importLigne: imp1, etat, versionCourante: cur1 });
   vrai(F, "même relevé déjà courant : rien n'est réécrit", b.deja && cli.tables.division_versions_plan.length === 1);
   const c = await ID.enregistrerVersionImport(cli, { ...ctx, importLigne: { id: "x", statut: "FAILED" }, etat, versionCourante: cur1 });

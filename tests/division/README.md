@@ -171,6 +171,18 @@ par un script `verif-*` ; une différence est un contrôle rouge.
   Déterministe (vérifié : deux exécutions, dont une avec une autre graine de hachage Python,
   donnent le même fichier). Le dépôt Profero Plan n'est pas modifié.
 
+- `assistant/references-assistant.json` : assistant IA de Profero Plan (`app/assistant`) —
+  réduction de l'historique, contrôle avant appel, limites, propositions de réglages et de
+  génération, validation des arguments d'outils, consignes du système. Produit sans aucun appel
+  au modèle par `assistant/generer_references_assistant.py`, contrôlé par
+  `scripts/verif-division-assistant.mjs` (modèle simulé, aucun appel réseau).
+
+  ```bash
+  cd /chemin/Planning-chantier/services/api && PYTHONPATH=. /tmp/venv-profero/bin/python \
+    /chemin/tests/division/assistant/generer_references_assistant.py /chemin/tests/division/assistant/references-assistant.json
+  node scripts/verif-division-assistant.mjs
+  ```
+
 - `usages/cas-usages.json` (tâche 16) : réponses du vrai Profero Plan pour les usages des pièces
   (saisie, statuts) et le générateur d'affectations d'usages (`app/usages/generator.py`, version
   3c2.1.0). Exemple issu des tests, données fictives (plans synthétiques de Profero Plan). Produit

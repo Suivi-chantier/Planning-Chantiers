@@ -89,6 +89,15 @@ const comparer = (famille, nom, obtenu, attendu) => {
 };
 
 // ── Client Supabase en mémoire (select / eq / order / limit / maybeSingle / single / insert) ──
+// Les colonnes sont rangées comme Postgres jsonb (clés par longueur puis par octets : l'ordre
+// d'écriture est perdu) ; planDonnees.js rétablit l'ordre des contraintes (_ordre_cles).
+const jsonb = (x) => {
+  const r = (v) => (Array.isArray(v) ? v.map(r) : v && typeof v === "object"
+    ? Object.fromEntries(Object.keys(v).sort((a, b) => Buffer.byteLength(a) - Buffer.byteLength(b) || Buffer.compare(Buffer.from(a), Buffer.from(b))).map((k) => [k, r(v[k])]))
+    : v);
+  return x === undefined ? null : r(JSON.parse(JSON.stringify(x)));
+};
+const colonnesJsonb = (l) => Object.fromEntries(Object.entries(l).map(([k, v]) => [k, jsonb(v)]));
 function clientFictif() {
   const tables = {};
   let n = 0;
@@ -101,7 +110,7 @@ function clientFictif() {
         if (!table.startsWith("division_")) return { data: null, error: { message: `table hors division_* : ${table}` } };
         if (q.insertion) {
           n += 1;
-          const l = Object.freeze(JSON.parse(JSON.stringify({ id: `id-${n}`, created_at: `2026-12-09T10:${String(Math.floor(n / 60)).padStart(2, "0")}:${String(n % 60).padStart(2, "0")}Z`, ...q.insertion })));
+          const l = Object.freeze(JSON.parse(JSON.stringify({ id: `id-${n}`, created_at: `2026-12-09T10:${String(Math.floor(n / 60)).padStart(2, "0")}:${String(n % 60).padStart(2, "0")}Z`, ...colonnesJsonb(q.insertion) })));
           if (table === "division_versions_plan" && t.some((x) => x.niveau_id === l.niveau_id && x.version === l.version)) {
             return { data: null, error: { code: "23505", message: "duplicate key value violates unique constraint" } };
           }
@@ -261,6 +270,96 @@ for (const sc of REF.scenarios) {
   compter(F4, vp.conflit && !vp.validation && (client.tables.division_validations_niveau || []).length === nv,
     `${sc.nom} : validation technique sur une version périmée → conflit, rien d'écrit`, [vp.erreur]);
   if (sc.nom === "releve-reel-g2") capture = { etat0, courante };
+}
+
+// ── 2 (suite). Ordre des contraintes malgré jsonb (identifiants UUID créés à l'écran) ──────────
+// jsonb range les clés par longueur puis par octets ; Profero Plan garde l'ordre de création, dont
+// dépendent l'ordre des listes (revue, moteur de règles) et la chute « la plus proche » à égalité.
+// planDonnees.js enregistre l'ordre sous `_ordre_cles` et le rétablit à chaque lecture.
+{
+  const F = "Ordre des contraintes relu en base";
+  const PD = await charger("src/Division/donnees/planDonnees.js");
+  const { evaluate } = await charger("src/Division/regles/moteurRegles.mjs");
+  // UUID décroissants : chaque nouvelle contrainte se range AVANT les précédentes dans jsonb.
+  const uuidDecroissant = () => { let n = 0; return () => `${(0xfffffff0 - ++n).toString(16)}-0000-4000-8000-${String(n).padStart(12, "0")}`; };
+  const renommer = (etat, ids) => {
+    let t = JSON.stringify(etat);
+    for (const [a, b] of ids) t = t.split(JSON.stringify(a)).join(JSON.stringify(b));
+    return JSON.parse(t);
+  };
+  const relire = async (etat, naif = false) => {
+    const cli = clientFictif();
+    const w = await ED.enregistrerVersionImport(cli, { etudeId: etude, niveauId: "n-ordre", etat });
+    if (naif) for (const l of cli.tables.division_versions_plan) delete l.etat._ordre_cles;
+    const r = await PD.lireVersionCourante(cli, "n-ordre");
+    return { etat: r.version?.etat, erreur: w.erreur || r.erreur, stocke: cli.tables.division_versions_plan[0]?.etat };
+  };
+  const sortiesRevue = (etat) => ({ revue: VN.revueNiveau(etat), guidee: RG.construireRevue(VN.revueNiveau(etat), null) });
+
+  // a) Relevé G2 à la dernière version : contraintes renommées en UUID décroissants (ordre jsonb ≠ ordre de création).
+  if (capture) {
+    const gen = uuidDecroissant();
+    const etatU = renommer(capture.courante.etat, Object.keys(capture.courante.etat.constraints).map((k) => [k, gen()]));
+    const lu = await relire(etatU);
+    const ordreStocke = Object.keys(lu.stocke?.constraints || {});
+    compter(F, !lu.erreur && JSON.stringify(ordreStocke) !== JSON.stringify(Object.keys(etatU.constraints)),
+      "G2 : en base (jsonb), les contraintes sont bien rangées autrement que dans l'ordre de création", [lu.erreur]);
+    compter(F, JSON.stringify(Object.keys(lu.etat?.constraints || {})) === JSON.stringify(Object.keys(etatU.constraints)) && !("_ordre_cles" in (lu.etat || {})),
+      "G2 : relu par lireVersionCourante, ordre de création rétabli et `_ordre_cles` retiré");
+    const d = ecarts(pur(sortiesRevue(lu.etat)), pur(sortiesRevue(etatU)));
+    compter(F, d.length === 0, "G2 : revue et revue guidée identiques à l'état en mémoire", d);
+    const naif = await relire(etatU, true);
+    compter(F, ecarts(pur(sortiesRevue(naif.etat)), pur(sortiesRevue(etatU))).length > 0,
+      "G2 (diagnostic) : sans l'ordre enregistré, la revue relue serait différente (le contrôle a des dents)");
+  }
+
+  // b) Deux chutes à égale distance (cas-formes-libres, entrée ee30eaaf1f07) : la première créée l'emporte.
+  {
+    const cas = JSON.parse(lire("tests/division/regles/cas-formes-libres.json")).entrees_partagees.ee30eaaf1f07;
+    // eu créée avant eu2, mais l'UUID de eu2 se range avant celui de eu dans jsonb.
+    const etatU = renommer(cas, [["eu", "f3a1c2d4-0000-4000-8000-000000000001"], ["eu2", "1b7e9a00-0000-4000-8000-000000000002"]]);
+    const action = { action: "RELOCATE_WET_ROOM", geometry: cas.objects.ENV.geometry };
+    const resume = (r) => pur({ verdict: r.verdict, evaluations: r.evaluations, unknowns: r.unknowns, blocking: r.blocking, conditions: r.conditions, penalty: r.penalty });
+    const attendu = resume(evaluate(etatU, action, null));
+    const lu = await relire(etatU);
+    const d = ecarts(resume(evaluate(lu.etat, action, null)), attendu);
+    compter(F, !lu.erreur && d.length === 0 && attendu.evaluations.find((e) => e.rule_id === "R07_WET_ROOM")?.evidence?.stack === "f3a1c2d4-0000-4000-8000-000000000001",
+      "deux chutes à égale distance, écrites puis relues : même résultat que dans l'ordre de création (chute créée la première, R07_SLOPE évaluée)", [lu.erreur, ...d]);
+    const naif = await relire(etatU, true);
+    compter(F, ecarts(resume(evaluate(naif.etat, action, null)), attendu).length > 0,
+      "deux chutes à égale distance (diagnostic) : sans l'ordre enregistré, une autre chute serait retenue");
+  }
+
+  // c) Chemin d'édition : contraintes posées à l'écran (executerActionPlan, UUID) puis relues.
+  if (capture) {
+    const cli = clientFictif();
+    const base = { etudeId: etude, niveauId: "n-edit" };
+    let v = (await ED.enregistrerVersionImport(cli, { ...base, etat: capture.etat0 })).version;
+    const creees = [];
+    const gen = uuidDecroissant();
+    for (const e of REF.scenarios[0].etapes.filter((x) => x.action === "operations" && !x.erreur && x.operations[0].op === "add_constraint").slice(0, 5)) {
+      const r = await ED.executerActionPlan(cli, { ...base, versionBase: v.version, action: "edition", operations: e.operations, nouvelId: gen });
+      if (r.erreur) { compter(F, false, `édition ${e.nom}`, [r.erreur]); break; }
+      v = r.version; creees.push(...r.creees);
+    }
+    const lu = await PD.lireVersionCourante(cli, "n-edit");
+    const ordre = Object.keys(lu.version?.etat?.constraints || {});
+    compter(F, creees.length === 5 && JSON.stringify(ordre.slice(-creees.length)) === JSON.stringify(creees),
+      `contraintes posées à l'écran (${creees.length}, UUID) : relues dans l'ordre de création`, [ordre.join(", ")]);
+    const ann = await ED.executerActionPlan(cli, { ...base, versionBase: v.version, action: "annuler" });
+    const lu2 = await PD.lireVersionCourante(cli, "n-edit");
+    compter(F, !ann.erreur && JSON.stringify(Object.keys(lu2.version?.etat?.constraints || {}).slice(-4)) === JSON.stringify(creees.slice(0, 4)),
+      "annuler (état parent relu en base) : ordre de création conservé", [ann.erreur]);
+  }
+
+  // d) Version ancienne sans `_ordre_cles` : repli sur l'ordre lu, sans erreur.
+  {
+    const cli = clientFictif();
+    cli.tables.division_versions_plan = [{ id: "ancienne", niveau_id: "n-ancien", version: 1, etat: jsonb({ objects: {}, constraints: { zz: { type: "COLUMN" }, a: { type: "COLUMN" } } }) }];
+    const r = await PD.lireVersionCourante(cli, "n-ancien");
+    compter(F, !r.erreur && JSON.stringify(Object.keys(r.version?.etat?.constraints || {})) === JSON.stringify(["a", "zz"]),
+      "version ancienne sans ordre enregistré : lue telle quelle (ordre de la base)");
+  }
 }
 
 // ── 1 (suite). Outils : saisies insuffisantes, accrochage, désignation ──────

@@ -31,7 +31,7 @@ avec ses propres fonctions et, quand il le faut, sur une base SQLite temporaire)
 
 | Famille de références | Contrôle | Nombre de cas | Identiques | Écarts connus et bornés | Écarts non expliqués |
 |---|---|---:|---:|---:|---:|
-| Écran Contraintes (étapes rejouées contre Profero Plan) | `verif-division-contraintes` | 590 contrôles | 590 | 0 | 0 |
+| Écran Contraintes (étapes rejouées contre Profero Plan) | `verif-division-contraintes` | 599 contrôles | 599 | 0 | 0 |
 | État du plan et versions (annuler, rétablir, jalons) | `verif-division-etat` | 443 contrôles | 443 | 0 | 0 |
 | Exports de données (JSON, préparation 3D) | `verif-division-exports` | 158 fichiers et contrôles | 126 | 32 | 0 |
 | Générateur de découpes mode A | `verif-division-generateur` | 164 cas | 164 | 0 | 0 |
@@ -47,10 +47,11 @@ avec ses propres fonctions et, quand il le faut, sur une base SQLite temporaire)
 
 | Famille de références | Contrôle | Nombre de cas | Identiques | Écarts connus et bornés | Écarts non expliqués |
 |---|---|---:|---:|---:|---:|
+| Assistant IA (outils, confirmations, plafond de coût, journal) | `verif-division-assistant` | 88 contrôles | 88 | 0 | 0 |
 | Écran Découpes mode A | `verif-division-ecran-decoupes` | 190 contrôles | 190 | 0 | 0 |
-| Écran d'import et affichage du plan | `verif-division-ecran-import` | 568 contrôles | 568 | 0 | 0 |
+| Écran d'import et affichage du plan | `verif-division-ecran-import` | 586 contrôles | 586 | 0 | 0 |
 | Écran Découpes mode B | `verif-division-ecran-mode-b` | 148 contrôles | 148 | 0 | 0 |
-| Écran du relevé technique | `verif-division-ecran-releve` | 98 contrôles | 98 | 0 | 0 |
+| Écran du relevé technique | `verif-division-ecran-releve` | 101 contrôles | 101 | 0 | 0 |
 
 **Fichiers, base et accès (pas de réponse de Profero Plan)**
 
@@ -60,7 +61,7 @@ avec ses propres fonctions et, quand il le faut, sur une base SQLite temporaire)
 | Réponses de référence (fichiers, empreintes des DXF) | `verif-division-references` | 20 contrôles | 20 | 0 | 0 |
 | Tables de la base (protection, accès) | `verif-division-tables` | 205 contrôles | 205 | 0 | 0 |
 
-**Total : 8 808 cas et contrôles, 8 767 identiques, 41 écarts connus et bornés, écarts non expliqués : 0.**
+**Total : 8 926 cas et contrôles, 8 885 identiques, 41 écarts connus et bornés, écarts non expliqués : 0.**
 
 <!-- tableau:fin -->
 
@@ -71,16 +72,16 @@ avec ses propres fonctions et, quand il le faut, sur une base SQLite temporaire)
 | Géométrie | 1 | Un identifiant de redécoupage tombe pile sur l'arrondi à 9 décimales des références ; retrouvé en essayant les deux côtés de l'égalité. | 09/12/2026 — Tâche 2 |
 | Géométrie | 3 | Tampons (élargissement d'une forme) : un sommet d'arc diffère de moins de 0,000000000000001 m. | 09/12/2026 — Tâche 2 |
 | Géométrie | 5 | Tampons dont les contours se recoupent : même forme et même surface, sommets dans un autre ordre. | 09/12/2026 — Tâche 2 |
-| Exports | 8 | Rapport d'import relu en base : même contenu, mais la base (jsonb) range les clés du rapport dans un autre ordre (par longueur puis alphabétique). | 09/12/2026 — Ordre des clés jsonb |
-| Exports | 23 | Données de scénario relues en base : même contenu, clés de certains champs (score, surfaces…) rangées autrement par la base. | 09/12/2026 — Ordre des clés jsonb |
-| Exports | 1 | Modèle paramétrique d'un niveau portant des contraintes à identifiant UUID : ouvertures, escaliers, rampants et dimensions inconnues listés dans un autre ordre, champs de chaque ouverture aussi ; disparaîtra avec le correctif en cours (ordre enregistré sous `_ordre_cles` dans `donnees/planDonnees.js`). | 09/12/2026 — Ordre des clés jsonb (« correctif en cours ») |
+| Exports | 8 | Ordre des clés seulement : rapport d'import relu en base, même contenu, mais la base (jsonb) range les clés du rapport par longueur puis ordre alphabétique. | 09/12/2026 — Ordre des clés jsonb (décision du pilote : `_ordre_cles` non étendu au rapport d'import) |
+| Exports | 23 | Ordre des clés seulement : données de scénario relues en base, même contenu, clés de certains champs (score, surfaces…) rangées autrement par la base. | 09/12/2026 — Ordre des clés jsonb (décision du pilote : `_ordre_cles` non étendu aux scénarios) |
+| Exports | 1 | Ordre des clés seulement : modèle paramétrique d'un niveau portant des contraintes (appartement de test) ; depuis le correctif `_ordre_cles` (`donnees/ordreCles.mjs`), l'ordre des ouvertures, escaliers, rampants et dimensions inconnues est celui de l'original ; seuls les champs de chaque ouverture (largeur, hauteur, allège, repris des valeurs de la contrainte) sortent dans un autre ordre. | 09/12/2026 — Ordre des clés jsonb |
 
 Pour les exports, chaque fichier est produit deux fois par le contrôle : « moteur seul »
 (tous identiques au caractère près à l'original : 53 fichiers) et « relu en base », comme
-dans l'application (identifiants UUID, base simulée qui range les clés comme Postgres).
-Les 32 écarts ci-dessus sont tous dans la seconde façon ; un programme qui lit ces
-fichiers JSON n'est pas gêné par l'ordre des clés, mais l'ordre des listes du modèle
-paramétrique, lui, est un vrai écart tant que le correctif n'est pas en ligne.
+dans l'application (identifiants UUID, base simulée qui range les clés comme Postgres,
+lecture par `src/Division/donnees/`). Les 32 écarts ci-dessus sont tous dans la seconde
+façon et ne portent que sur l'ordre des clés : le contenu (valeurs, listes et leur ordre)
+est identique ; un programme qui lit ces fichiers JSON n'est pas gêné.
 Les identifiants et les dates propres à la base (`id`, `run_id`, `level_id`,
 `source_file_id`, `created_at`) diffèrent par nature et sont mis de côté des deux côtés
 (dates au format de Supabase, avec le fuseau `+00:00`).
@@ -104,14 +105,15 @@ Les identifiants et les dates propres à la base (`id`, `run_id`, `level_id`,
   (exemple issu des tests, données fictives). Le relevé réel G2 a 2 contours invalides :
   sa géométrie ne peut pas être validée (comme dans l'original), donc **aucun scénario
   de découpe, aucune variante et aucun usage n'a été comparé sur un vrai relevé**.
-- **L'assistant IA** : réponses non déterministes, aucune réponse de référence possible
-  (contrôles de structure seulement, tâche 17).
+- **L'assistant IA** : réponses non déterministes, aucune réponse de référence possible ;
+  ses outils, confirmations, plafond de coût et journal sont contrôlés (`verif-division-assistant`,
+  tâche 17), pas ses réponses.
 - **La vraie base Supabase** : les contrôles passent par une base simulée (y compris le
   rangement des clés façon jsonb) ; seule la protection des tables est vérifiée sur un
-  vrai moteur Postgres (`verif-division-tables`). L'ordre des clés de l'état du plan
-  relu en base n'est pas encore rétabli (correctif en cours) : effets sur l'ordre des
-  listes (revue, réserves, modèle paramétrique) et une égalité latente du moteur de
-  règles.
+  vrai moteur Postgres (`verif-division-tables`). L'ordre des contraintes de l'état du
+  plan et des fiches du relevé est rétabli à la lecture (`_ordre_cles`) ; l'ordre des
+  clés à l'intérieur des autres champs relus en base (valeurs d'une contrainte, rapport
+  d'import, scénarios) ne l'est pas (décision du pilote : sans effet pour un lecteur).
 - **L'apparence des écrans** : comparée à l'original sur captures, pas automatiquement.
 - **Comparaison relevé / métrés iMapper** : seulement les 6 PDF du relevé G2.
 - **Ce que Profero Plan ne faisait pas** : exports PDF et DXF, import PDF ou image, DWG,

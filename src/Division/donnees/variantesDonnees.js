@@ -16,7 +16,7 @@
 import { executer } from "./commun.js";
 import { creerVariante } from "./scenariosDonnees.js";
 import { listerValidations, listerVersions, lireVersion } from "./planDonnees.js";
-import { lireFicheReleve, lireReglagesGammes, lireReglagesReglesPro } from "./reglagesDonnees.js";
+import { ficheLue, lireFicheReleve, lireReglagesGammes, lireReglagesReglesPro } from "./reglagesDonnees.js";
 import { listerNiveaux } from "./etudesDonnees.js";
 
 const COLS_VARIANTE = "id, etude_id, niveau_id, scenario_source_id, version_plan, version_etat, libelle, origine, lot_generation_id, rang, parametres, gabarit, version, revision_courante, pile_retablir, revision_enregistree, cree_par, created_at, updated_at";
@@ -54,7 +54,7 @@ export async function lireFicheVersion(client, { etudeId, portee, cibleId, versi
   let q = client.from("division_fiches_releve").select("id, version, donnees, rattachement").eq("etude_id", etudeId).eq("portee", portee)
     .eq(portee === "BUILDING" ? "batiment_id" : "niveau_id", cibleId).eq("version", version);
   const { data, erreur } = await executer(q.maybeSingle());
-  return { ligne: data || null, erreur };
+  return { ligne: ficheLue(data), erreur }; // ordre de saisie des champs rétabli (_ordre_cles)
 }
 
 /** État du plan à une version donnée (plan de la recherche 3A ou de la variante) → { etat, erreur }. */

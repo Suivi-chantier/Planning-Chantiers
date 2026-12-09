@@ -49,7 +49,14 @@ function ecarts(obtenu, attendu, chemin = "", out = []) {
 }
 const pur = (x) => JSON.parse(JSON.stringify(x));
 
+// Postgres jsonb : clés rangées par longueur (octets) puis par octets (l'ordre d'écriture est perdu).
+const jsonb = (x) => {
+  const r = (v) => (Array.isArray(v) ? v.map(r) : v && typeof v === "object"
+    ? Object.fromEntries(Object.keys(v).sort((a, b) => Buffer.byteLength(a) - Buffer.byteLength(b) || Buffer.compare(Buffer.from(a), Buffer.from(b))).map((k) => [k, r(v[k])])) : v);
+  return x === undefined ? null : r(JSON.parse(JSON.stringify(x)));
+};
 // Client Supabase fictif (select / eq / order / limit / maybeSingle / single / insert ; unicités des versions).
+// Les colonnes insérées sont rangées comme jsonb (planDonnees / reglagesDonnees rétablissent l'ordre : _ordre_cles).
 function clientFictif(tables = {}, { echec = null } = {}) {
   let n = 0;
   const ecritures = [];
@@ -71,7 +78,7 @@ function clientFictif(tables = {}, { echec = null } = {}) {
           if (echec === table) return res({ data: null, error: { message: "lecture refusée (simulée)" } });
           const t = (tables[table] = tables[table] || []);
           if (e.ins) {
-            const l = { id: `id-${++n}`, created_at: `2026-12-09T10:00:${String(n).padStart(2, "0")}Z`, ...pur(e.ins) };
+            const l = { id: `id-${++n}`, created_at: `2026-12-09T10:00:${String(n).padStart(2, "0")}Z`, ...Object.fromEntries(Object.entries(e.ins).map(([k, v]) => [k, jsonb(v)])) };
             if (uniques[table]?.(l, l) && t.some((x) => uniques[table](x, l))) return res({ data: null, error: { code: "23505", message: "duplicate key" } });
             t.push(l);
             return res({ data: l, error: null });
@@ -176,6 +183,29 @@ for (const seq of REL.fiches) {
     === JSON.stringify({ BUILDING: { heating: { value: "PAC" } }, LEVEL: { target_units: { value: 2 } } }), "rubrique enregistrée : champs répartis entre fiche du bâtiment et fiche du niveau");
   const fn = await RD.lireFichesNiveaux(cli, "e");
   ok(fn.parNiveau.n1?.version === 1 && !fn.parNiveau.n2, "fiches en vigueur de tous les niveaux (rattachements, projection)");
+  // Ordre de saisie des champs relu en base (jsonb range « ownership » avant « altimetric_reference ») :
+  // « À confirmer » du bilan dans l'ordre de Profero Plan.
+  const cj = clientFictif();
+  const ctxB = { etudeId: "e", portee: "BUILDING", cibleId: "b1", batimentsEtude: ["b1"] };
+  const s1 = await RD.enregistrerFiche(cj, { ...ctxB, versionBase: 0, data: { altimetric_reference: { value: "NGF", status: "TO_CONFIRM" } } });
+  const s2 = await RD.enregistrerFiche(cj, { ...ctxB, versionBase: 1, data: { ownership: { value: "COPROPRIETE", status: "TO_CONFIRM" } } });
+  const stocke = Object.keys(cj.tables.division_fiches_releve[1].donnees).filter((k) => k !== "_ordre_cles");
+  const luB = await RD.lireEntreesBilan(cj, { etudeId: "e", niveauId: "n1", batimentId: "b1" });
+  const niv = { id: "n1", batiment_id: "b1", libelle: "RDC", altitude_m: null, hsp_m: 2.5, epaisseur_plancher_m: null };
+  const bilanDe = (fb) => E.calculerBilan({ niveau: niv, nbNiveaux: 1, fiches: { niveau: luB.fiches.niveau, batiment: fb }, version: null, validations: [] }).bilan;
+  const tc = bilanDe(luB.fiches.batiment).to_confirm.map((x) => x.key);
+  ok(!s1.erreur && !s2.erreur && !luB.erreur && JSON.stringify(stocke) === JSON.stringify(["ownership", "altimetric_reference"])
+    && JSON.stringify(Object.keys(luB.fiches.batiment.data)) === JSON.stringify(["altimetric_reference", "ownership"])
+    && JSON.stringify(Object.keys(s2.fiche.data)) === JSON.stringify(["altimetric_reference", "ownership"])
+    && JSON.stringify(tc) === JSON.stringify(["altimetric_reference", "ownership"]),
+    `fiche relue en base (clés rangées comme jsonb) : ordre de saisie rétabli, « À confirmer » du bilan = ${tc.join(", ")} (comme Profero Plan)`);
+  const naif = { ...luB.fiches.batiment, data: Object.fromEntries(stocke.map((k) => [k, luB.fiches.batiment.data[k]])) };
+  ok(JSON.stringify(bilanDe(naif).to_confirm.map((x) => x.key)) !== JSON.stringify(tc), "  (diagnostic) sans l'ordre enregistré, « À confirmer » serait dans un autre ordre");
+  const ancien = clientFictif({ division_fiches_releve: [{ etude_id: "e", portee: "BUILDING", batiment_id: "b1", version: 1, version_parent: 0, pile_retablir: [],
+    origine: "SAVE", donnees: jsonb({ altimetric_reference: { value: null, status: "UNKNOWN" }, ownership: { value: null, status: "UNKNOWN" } }), rattachement: null }] });
+  const la = await RD.lireFiche(ancien, ctxB);
+  ok(!la.erreur && JSON.stringify(Object.keys(la.fiche.data)) === JSON.stringify(["ownership", "altimetric_reference"]),
+    "fiche ancienne sans ordre enregistré : lue telle quelle (ordre de la base)");
   const ko = await RD.lireEntreesBilan(clientFictif({}, { echec: "division_validations_niveau" }), { etudeId: "e", niveauId: "n1", batimentId: "b1" });
   ok(ko.erreur && /refusée/.test(ko.erreur), "lecture en échec : erreur affichée, jamais confondue avec « aucune donnée »");
 }
@@ -267,11 +297,6 @@ ok(jamaisPret, `${REL.bilans.length} bilans de Profero Plan : 3A telle que calcu
   ok(E.suggestionsAffichees(cv.bilan, { aVariante: true }) === cv.bilan.suggestions, "avec une variante : compléments prioritaires du bilan tels quels");
   // Variante relue en base : état rangé comme jsonb, ordre rétabli par redecoupage/etatBase.mjs (_ordre_cles).
   const EB = await charger("src/Division/redecoupage/etatBase.mjs");
-  const jsonb = (x) => {
-    const r = (v) => (Array.isArray(v) ? v.map(r) : v && typeof v === "object"
-      ? Object.fromEntries(Object.keys(v).sort((a, b) => a.length - b.length || Buffer.compare(Buffer.from(a), Buffer.from(b))).map((k) => [k, r(v[k])])) : v);
-    return r(JSON.parse(JSON.stringify(x)));
-  };
   const cj = E.calculerBilan({ niveau, nbNiveaux: 1, fiches, version: v1, validations: [], niveaux: niveauxEtude, fichesNiveaux: {},
     modeB: { reglagesPro: {}, variante, revision: { etat: jsonb(EB.etatPourBase(etatVar)), evaluation: jsonb(revision.evaluation) }, planVariante: v1, autres: [] } });
   ok(JSON.stringify(cj.bilan) === JSON.stringify(cv.bilan) && /etatDepuisBase\(revision\.etat\)/.test(PUR),

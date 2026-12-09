@@ -18,9 +18,9 @@
 //      contraintes créées, client simulé qui range les clés comme Postgres
 //      jsonb (par longueur puis par octets), lecture par src/Division/donnees/.
 // Classement de chaque fichier : identique au caractère près ; écart connu et
-// borné (même contenu, seul l'ordre des clés ou des listes change à cause de
-// jsonb — journal des décisions du 09/12/2026, correctif en cours sur l'état
-// du plan) ; écart non expliqué (contrôle rouge). Les champs propres à la base
+// borné (même contenu, seul l'ordre des clés change à cause de jsonb —
+// journal des décisions du 09/12/2026 ; l'ordre des contraintes de l'état du
+// plan est rétabli par donnees/ordreCles.mjs) ; écart non expliqué (contrôle rouge). Les champs propres à la base
 // (identifiants, dates) sont mis de côté des deux côtés (« <base> »).
 // Puis contrôles de l'écran : lectures seules par donnees/, aucune écriture,
 // onglet branché, tailles, module pur, entrée du journal des mises à jour.
@@ -118,8 +118,8 @@ const canon = (x, listes) => {
   if (x && typeof x === "object") return Object.fromEntries(Object.keys(x).sort().map((k) => [k, canon(x[k], listes)]));
   return x;
 };
-const RAISON_CLES = "même contenu ; ordre des clés d'objets relus en base (jsonb)";
-const RAISON_LISTES = "même contenu ; ordre de listes et de clés relus en base (jsonb, correctif de l'état du plan en cours)";
+const RAISON_CLES = "ordre des clés seulement : même contenu, clés d'objets relus en base rangées par jsonb (décision du pilote : _ordre_cles non étendu)";
+const RAISON_LISTES = "même contenu mais ordre de listes différent après relecture en base (jsonb) : ne devrait plus arriver depuis le correctif _ordre_cles";
 /** → { etat, detail }. `champsBase` : champs propres à la base, mis de côté. `remplacer` : UUID → ctr-NNNN. */
 function classer(fichier, nomAttendu, attendu, champsBase, remplacer = (s) => s) {
   if (fichier.nom !== nomAttendu) return { etat: "echec", detail: `nom ${fichier.nom} ≠ ${nomAttendu}` };

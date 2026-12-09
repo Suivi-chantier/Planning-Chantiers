@@ -71,6 +71,7 @@ const { runAlertesChantiers }  = require("./_cron/cron-alertes-chantiers.js");
 const { runNouveauxChantiers, runSyntheseSemaine } = require("./_cron/cron-notifications-direction.js");
 const { runAlertesSecurite }   = require("./_cron/cron-alertes-securite.js");
 const { runPasserellesAbandons } = require("./_cron/cron-passerelles-abandons.js");
+const { runPasserellesTravaux } = require("./_cron/cron-passerelles-travaux.js");
 
 // Une tâche = un nom, une fenêtre horaire Paris (ou null si elle ne s'appelle
 // que par `?job=`), et la fonction à exécuter.
@@ -202,6 +203,16 @@ const TACHES = {
   passerelles_abandons: {
     fenetre: (t) => heureAttendue(t.weekday) !== null && ((t.hour >= 3 && t.hour < 5) || (t.hour >= 13 && t.hour <= 19)),
     run: (req, supabase) => runPasserellesAbandons(req, supabase),
+  },
+  // Passerelles Invest ↔ Rénovation, lot 3 : devis signé, démarrage et fin des
+  // travaux d'un bien transmis → notification dans la cloche Invest du
+  // conseiller du bien (à défaut, de l'acquéreur), une fois par événement et
+  // par opération. Ne fait rien si l'interrupteur des passerelles est coupé.
+  // Mêmes créneaux que passerelles_abandons (aucun nouveau réveil).
+  // `?job=passerelles_travaux&simulation=1` : sans rien écrire.
+  passerelles_travaux: {
+    fenetre: (t) => heureAttendue(t.weekday) !== null && ((t.hour >= 3 && t.hour < 5) || (t.hour >= 13 && t.hour <= 19)),
+    run: (req, supabase) => runPasserellesTravaux(req, supabase),
   },
 };
 

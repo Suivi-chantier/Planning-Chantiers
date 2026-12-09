@@ -14,7 +14,7 @@
 // Chaque fonction renvoie { …, erreur } et ne lève pas (convention de commun.js).
 // ─────────────────────────────────────────────────────────────────────────────
 import { executer } from "./commun.js";
-import { enregistrerFicheReleve, lireReglagesGammes, lireReglagesReglesPro } from "./reglagesDonnees.js";
+import { enregistrerFicheReleve, ficheLue, lireReglagesGammes, lireReglagesReglesPro } from "./reglagesDonnees.js";
 import { lireVersion, lireVersionCourante, listerValidations } from "./planDonnees.js";
 import { lireRevision, listerVariantes } from "./scenariosDonnees.js";
 import { listerNiveaux } from "./etudesDonnees.js";
@@ -29,7 +29,7 @@ export async function lireHistoriqueFiche(client, { etudeId, portee, cibleId }) 
   let q = client.from("division_fiches_releve").select(COLS).eq("etude_id", etudeId).eq("portee", portee);
   q = portee === "BUILDING" ? q.eq("batiment_id", cibleId) : q.eq("niveau_id", cibleId);
   const { data, erreur } = await executer(q.order("version", { ascending: true }));
-  return { historique: data || [], erreur };
+  return { historique: (data || []).map(ficheLue), erreur };
 }
 
 /**
@@ -80,7 +80,7 @@ export async function lireFichesNiveaux(client, etudeId) {
     .eq("etude_id", etudeId).eq("portee", "LEVEL").order("version", { ascending: false }));
   if (erreur) return { parNiveau: {}, erreur };
   const parNiveau = {};
-  for (const l of data || []) if (!parNiveau[l.niveau_id]) parNiveau[l.niveau_id] = vueFiche("LEVEL", l.niveau_id, l);
+  for (const l of data || []) if (!parNiveau[l.niveau_id]) parNiveau[l.niveau_id] = vueFiche("LEVEL", l.niveau_id, ficheLue(l));
   return { parNiveau, erreur: null };
 }
 
