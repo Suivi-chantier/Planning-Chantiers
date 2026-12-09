@@ -20,6 +20,13 @@ par un script `verif-*` ; une différence est un contrôle rouge.
   relevé technique) et cas représentatifs des tests Python de Profero Plan qui ne
   partent pas d'un DXF (plans construits en mémoire).
 - `generer_references.py` : le script qui produit tout cela.
+- `geometrie/cas-shapely.json` (tâche 2) : résultats de Shapely pour chaque
+  opération géométrique du moteur (surfaces, validation, union, intersection,
+  différence, tampons, découpes, distances, prédicats, transformations, index
+  spatial, polygonisation), appliquée aux polygones des réponses de référence et
+  à des cas difficiles (pièce en L, polygone tourné, oblique, trous, points
+  dupliqués, polygones invalides). Produit par `geometrie/generer_cas_shapely.py`
+  (même environnement Python), contrôlé par `scripts/verif-division-geometrie.mjs`.
 
 ## Comment ils ont été produits
 
