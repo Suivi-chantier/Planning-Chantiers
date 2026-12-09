@@ -205,7 +205,11 @@ function fichiers(dir) {
   return out;
 }
 const SRC = fichiers("src");
-const PASSERELLES = SRC.filter((f) => f.startsWith("src/Passerelles/"));
+// Fichiers du lot 1. Le lot 2 (transmission d'un bien, opérations écrites par
+// chantiersDonnees.js, notification par send-push) a ses propres garde-fous :
+// scripts/verif-passerelles-lot2.mjs.
+const LOT1 = ["BlocRenovationInvest.jsx", "PasserellesFicheClientRenovation.jsx", "ReglagesPasserellesAdmin.jsx", "passerellesDonnees.js", "passerellesInvestRenovation.js", "passerellesInvestRenovation.mjs"];
+const PASSERELLES = SRC.filter((f) => f.startsWith("src/Passerelles/") && LOT1.includes(f.slice("src/Passerelles/".length)));
 
 test("15. écritures dans `clients` : uniquement src/Renovation/clientsDonnees.js", () => {
   const ecrit = /from\(\s*["'`]clients["'`]\s*\)\s*\.\s*(insert|update|upsert|delete)\s*\(/;
@@ -214,7 +218,11 @@ test("15. écritures dans `clients` : uniquement src/Renovation/clientsDonnees.j
   const cd = lire("src/Renovation/clientsDonnees.js");
   assert.match(cd, /export async function lierClientInvest\(clientId, investClientId\)/);
   assert.match(cd, /\.update\(\{ invest_client_id: investClientId \|\| null \}\)/, "le lien n'écrit que la colonne invest_client_id");
-  const fautifsLien = SRC.filter((f) => f !== "src/Renovation/clientsDonnees.js" && /invest_client_id\s*:/.test(sansCommentaires(lire(f))));
+  // Lot 2 : operations.invest_client_id (l'acquéreur, autre table) est préparé par
+  // passerellesTransmission.mjs et écrit par chantiersDonnees.js seulement
+  // (contrôlé par scripts/verif-passerelles-lot2.mjs).
+  const LOT2_OPERATIONS = ["src/Passerelles/passerellesTransmission.mjs"];
+  const fautifsLien = SRC.filter((f) => f !== "src/Renovation/clientsDonnees.js" && !LOT2_OPERATIONS.includes(f) && /invest_client_id\s*:/.test(sansCommentaires(lire(f))));
   assert.deepEqual(fautifsLien, [], "invest_client_id n'est écrit nulle part ailleurs");
 });
 test("16. colonne pas encore appliquée tolérée : les lectures existantes ne la demandent pas", () => {
@@ -234,9 +242,13 @@ test("17. interrupteur coupé : blocs et boutons non montés (Invest et Rénovat
   const modale = sansCommentaires(lire("src/Renovation/ComposantsCommerciaux.jsx"));
   assert.match(modale, /const passerellesActives = usePasserellesActives\(\);/);
   assert.match(modale, /\{!nouveau && passerellesActives && <PasserellesFicheClientRenovation /);
-  for (const comp of ["BlocRenovationInvest", "PasserellesFicheClientRenovation"]) {
+  // Lot 2 : le bloc « Rénovation » est aussi monté par la fenêtre « Transmettre
+  // à la Rénovation » (étape 2), elle-même conditionnée à l'interrupteur
+  // (vérifié par scripts/verif-passerelles-lot2.mjs).
+  const attendus = { BlocRenovationInvest: ["src/Invest/crm/FicheClientV2.jsx", "src/Passerelles/TransmissionBienRenovation.jsx"], PasserellesFicheClientRenovation: ["src/Renovation/ComposantsCommerciaux.jsx"] };
+  for (const [comp, ou] of Object.entries(attendus)) {
     const usages = SRC.filter((f) => new RegExp(`<${comp}\\b`).test(sansCommentaires(lire(f))));
-    assert.equal(usages.length, 1, `${comp} monté à un seul endroit`);
+    assert.deepEqual(usages.sort(), [...ou].sort(), `${comp} monté seulement là où l'interrupteur est vérifié`);
   }
   const prop = sansCommentaires(lire("src/Passerelles/PasserellesFicheClientRenovation.jsx"));
   assert.match(prop, /if \(!peutProposer\) return null;/, "« Proposer à Invest » masqué sans droit de création de prospect");

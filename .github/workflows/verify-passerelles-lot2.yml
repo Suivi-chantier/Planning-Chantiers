@@ -1,0 +1,28 @@
+name: Verify passerelles Invest-Rénovation (lot 2)
+
+on:
+  pull_request:
+    paths:
+      # Tout src/ : le script vérifie qu'aucun fichier n'écrit dans `operations` hors chantiersDonnees.js.
+      - 'src/**'
+      - 'api/**'
+      - 'supabase/functions/**'
+      - 'supabase/migrations/*_passerelles_transmission_invest.sql'
+      - 'supabase/migrations/README.md'
+      - 'sql/202612_passerelles_transmission_invest_rollback.sql'
+      - 'scripts/verif-passerelles-lot2.mjs'
+      - '.github/workflows/verify-passerelles-lot2.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Passerelles lot 2 (transmission d'un bien, budget figé, abandon, notification à une personne, garde-fous, cas fictifs)
+        run: node scripts/verif-passerelles-lot2.mjs

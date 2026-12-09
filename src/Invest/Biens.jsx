@@ -27,6 +27,8 @@ import { listerEDLDuBien } from "./edlStore";
 import CommercialiserBien from "./opportunites/CommercialiserBien";
 import { ficheClientDepuisSimulation } from "./donneesFicheClient.js";
 import OpportunitesDuBien from "./opportunites/OpportunitesDuBien";
+// Passerelles Invest ↔ Rénovation, lot 2 : « Transmettre à la Rénovation » (rien d'affiché si l'interrupteur est coupé).
+import TransmissionBienRenovation from "../Passerelles/TransmissionBienRenovation.jsx";
 
 function AutoScoreBienCard({ bien, T=THEMES_INV.dark }) {
   const score = computeAutoBienScore(bien);
@@ -4600,6 +4602,7 @@ function FicheBien({ id, profil, onRetour, T=THEMES_INV.dark, peutOpportunites=f
           </div>
 
           <div style={{ display:"flex", flexDirection:"column", gap:16, minWidth:0 }}>
+            <TransmissionBienRenovation T={T} bien={bien} profil={profil} onChange={charger} />
             <ClientsAssociesCard />
             <UrbanismeCard />
             <EtatsDesLieuxCard />

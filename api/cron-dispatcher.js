@@ -70,6 +70,7 @@ const { runPointConducteurs }  = require("./_cron/cron-point-conducteurs.js");
 const { runAlertesChantiers }  = require("./_cron/cron-alertes-chantiers.js");
 const { runNouveauxChantiers, runSyntheseSemaine } = require("./_cron/cron-notifications-direction.js");
 const { runAlertesSecurite }   = require("./_cron/cron-alertes-securite.js");
+const { runPasserellesAbandons } = require("./_cron/cron-passerelles-abandons.js");
 
 // Une tâche = un nom, une fenêtre horaire Paris (ou null si elle ne s'appelle
 // que par `?job=`), et la fonction à exécuter.
@@ -190,6 +191,17 @@ const TACHES = {
   alertes_securite: {
     fenetre: null,
     run: (req, supabase, t) => runAlertesSecurite(req, supabase, t),
+  },
+
+  // Passerelles Invest ↔ Rénovation, lot 2 (décision Q3) : bien transmis puis
+  // abandonné côté Invest → notification P2 au chargé d'affaires (à défaut au
+  // responsable des transmissions). Ne fait rien si l'interrupteur des
+  // passerelles est coupé. Aucun nouveau créneau : il passe avec les appels
+  // déjà en place des jours ouvrés (02h UTC = veille Invest, 14h50 UTC =
+  // rappel rapport). `?job=passerelles_abandons&simulation=1` : sans envoi.
+  passerelles_abandons: {
+    fenetre: (t) => heureAttendue(t.weekday) !== null && ((t.hour >= 3 && t.hour < 5) || (t.hour >= 13 && t.hour <= 19)),
+    run: (req, supabase) => runPasserellesAbandons(req, supabase),
   },
 };
 

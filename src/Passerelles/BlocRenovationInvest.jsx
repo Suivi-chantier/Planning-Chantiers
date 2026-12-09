@@ -14,6 +14,8 @@
 // Écritures : uniquement via src/Renovation/clientsDonnees.js
 // (enregistrerClient, lierClientInvest). Aucun rapprochement automatique.
 // Pas d'icône Lucide (règle des fiches CRM).
+// Lot 2 : aussi monté par la fenêtre « Transmettre à la Rénovation » (étape 2,
+// client Rénovation), qui reçoit la liste des fiches liées par onLiensModifies.
 // ─────────────────────────────────────────────────────────────────────────────
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { chargerClientsLiesInvest, chargerClientsAvecLienInvest, lierClientInvest, libelleClient } from "../Renovation/clientsDonnees.js";
@@ -26,7 +28,7 @@ import {
 
 const ROUGE = "#dc2626", ORANGE = "#d97706";
 
-export default function BlocRenovationInvest({ T, client }) {
+export default function BlocRenovationInvest({ T, client, onLiensModifies = null }) {
   const investId = client?.id;
   const [lies, setLies] = useState(null);            // { clients, erreur }
   const [ops, setOps] = useState(null);              // { operations, chantiers, erreur }
@@ -41,6 +43,7 @@ export default function BlocRenovationInvest({ T, client }) {
   const charger = useCallback(async () => {
     const r = await chargerClientsLiesInvest(investId);
     setLies(r);
+    onLiensModifies?.(r); // lot 2 : la fenêtre de transmission choisit parmi ces fiches
     if (r.erreur || !r.clients.length) { setOps({ operations: [], chantiers: [], erreur: null }); return; }
     setOps(await chargerOperationsDesClients(r.clients.map((c) => c.id)));
   }, [investId, rev]); // eslint-disable-line react-hooks/exhaustive-deps
