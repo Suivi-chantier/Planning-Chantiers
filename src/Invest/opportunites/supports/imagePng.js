@@ -1,5 +1,6 @@
 // src/Invest/opportunites/supports/imagePng.js — image de diffusion en PNG
-// 1080 × 1350 (tâche 12). Côté navigateur uniquement (le rendu du HTML reste
+// 1080 × 1350 (tâche 12) ; formats story 1080 × 1920, carré 1080 × 1080 et
+// paysage 1200 × 627 (réseaux sociaux, tâche 1) : option `format`. Côté navigateur uniquement (le rendu du HTML reste
 // dans `imageDiffusion.mjs`, module pur).
 //
 // Méthode : le HTML de l'image est monté hors écran, les polices et les images
@@ -10,14 +11,18 @@
 // pour que la capture ne soit pas bloquée. Si une photo ne peut pas être lue,
 // l'image est produite sans elle et l'appelant en est informé (jamais en silence).
 
-import { construireImage } from "./imageDiffusion.js";
+import { construireImage, formatImage } from "./imageDiffusion.js";
 import { IMAGE_LARGEUR, IMAGE_HAUTEUR } from "./commun.js";
 
 const LIEN_POLICES = "pf-polices-image";
 const POLICES = ['700 92px "Barlow Condensed"', '600 22px Inter', '400 22px Inter'];
 
-/** Nom du fichier : `OPP-AAAA-NNNN-image.png` (référence nettoyée). */
-export const nomFichierImage = (reference) => `${String(reference || "OPP").replace(/[^A-Za-z0-9_-]/g, "") || "OPP"}-image.png`;
+/** Nom du fichier : `OPP-AAAA-NNNN-image.png` (portrait) ou `OPP-AAAA-NNNN-image-story.png` (autres formats). */
+export const nomFichierImage = (reference, format = "portrait") => {
+  const ref = String(reference || "OPP").replace(/[^A-Za-z0-9_-]/g, "") || "OPP";
+  const f = formatImage(format).id;
+  return f === "portrait" ? `${ref}-image.png` : `${ref}-image-${f}.png`;
+};
 
 function lireEnDataUrl(blob) {
   return new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = () => ko(r.error); r.readAsDataURL(blob); });
@@ -49,10 +54,10 @@ const imageChargee = (img) => (img.complete && img.naturalWidth > 0 ? Promise.re
 
 /**
  * @param {object} pub    données publiques (photos[0].url = lien signé)
- * @param {object} o      { logoUrl, filigrane }
+ * @param {object} o      { logoUrl, filigrane, format } — format : "portrait" (défaut), "story", "carre", "paysage"
  * @returns {Promise<{ ok: boolean, blob?: Blob, largeur?: number, hauteur?: number, avertissements: string[], erreur?: string }>}
  */
-export async function genererImagePng(pub, { logoUrl, filigrane = null } = {}) {
+export async function genererImagePng(pub, { logoUrl, filigrane = null, format = "portrait" } = {}) {
   const avertissements = [];
   let hote = null;
   try {
@@ -63,27 +68,28 @@ export async function genererImagePng(pub, { logoUrl, filigrane = null } = {}) {
       if (local) donnees = { ...pub, photos: [{ ...pub.photos[0], url: local }, ...pub.photos.slice(1)] };
       else { donnees = { ...pub, photos: [] }; avertissements.push("La photo principale n'a pas pu être lue : l'image est produite sans photo."); }
     }
-    const { css, corps } = construireImage(donnees, { logoUrl, filigrane });
+    // Dimensions exactes du format choisi (portrait : IMAGE_LARGEUR × IMAGE_HAUTEUR).
+    const { css, corps, classe = "pf-image", largeur: L = IMAGE_LARGEUR, hauteur: H = IMAGE_HAUTEUR } = construireImage(donnees, { logoUrl, filigrane, format });
     await chargerPolices();
     hote = document.createElement("div");
     hote.setAttribute("aria-hidden", "true");
-    hote.style.cssText = `position:fixed;left:0;top:0;width:${IMAGE_LARGEUR}px;height:${IMAGE_HAUTEUR}px;z-index:-1;pointer-events:none;overflow:hidden`;
+    hote.style.cssText = `position:fixed;left:0;top:0;width:${L}px;height:${H}px;z-index:-1;pointer-events:none;overflow:hidden`;
     hote.innerHTML = `<style>${css}</style>${corps}`;
     document.body.appendChild(hote);
-    const racine = hote.querySelector(".pf-image");
+    const racine = hote.querySelector(`.${classe}`);
     const imgs = [...racine.querySelectorAll("img")];
     const etats = await Promise.all(imgs.map(imageChargee));
     if (etats.some((e) => !e)) avertissements.push("Une image (logo ou photo) n'a pas pu être chargée : vérifiez le résultat.");
     await document.fonts.ready;
     const html2canvas = (await import("html2canvas")).default; // chargé à la demande
     let canevas = await html2canvas(racine, {
-      scale: 1, width: IMAGE_LARGEUR, height: IMAGE_HAUTEUR, windowWidth: IMAGE_LARGEUR, windowHeight: IMAGE_HAUTEUR,
+      scale: 1, width: L, height: H, windowWidth: L, windowHeight: H,
       x: 0, y: 0, scrollX: 0, scrollY: 0, useCORS: true, allowTaint: false, backgroundColor: "#071426", logging: false,
     });
-    if (canevas.width !== IMAGE_LARGEUR || canevas.height !== IMAGE_HAUTEUR) {
+    if (canevas.width !== L || canevas.height !== H) {
       const fixe = document.createElement("canvas");
-      fixe.width = IMAGE_LARGEUR; fixe.height = IMAGE_HAUTEUR;
-      fixe.getContext("2d").drawImage(canevas, 0, 0, IMAGE_LARGEUR, IMAGE_HAUTEUR);
+      fixe.width = L; fixe.height = H;
+      fixe.getContext("2d").drawImage(canevas, 0, 0, L, H);
       canevas = fixe;
     }
     const blob = await new Promise((ok) => canevas.toBlob(ok, "image/png"));

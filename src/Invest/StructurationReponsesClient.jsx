@@ -2,6 +2,8 @@
 // Le client n'écrit jamais dans le dossier : chaque partie envoyée arrive ici « à vérifier ». Le collaborateur voit les
 // écarts avec le dossier, puis l'intègre (le dossier de cette page est modifié et enregistré par la sauvegarde habituelle)
 // ou la renvoie au client avec une note. Calculs : src/Portail/portailChamps.mjs.
+// Les demandes de changement de téléphone (section « telephone ») sont traitées sur la fiche client
+// (src/Invest/crm/DemandeTelephoneClient.jsx), pas ici.
 import React, { useCallback, useEffect, useState } from "react";
 import { supabase } from "../supabase";
 import { FONT, RADIUS, SPACING } from "../constants";
@@ -18,7 +20,7 @@ export default function ReponsesClient({ T, clientId, data, profil, onAppliquer 
 
   const charger = useCallback(async () => {
     if (!clientId) { setLignes([]); return; }
-    const r = await supabase.from("invest_portail_reponses").select("id,section,donnees,statut,soumis_le").eq("client_id", clientId).eq("statut", "soumis").order("soumis_le", { ascending: true });
+    const r = await supabase.from("invest_portail_reponses").select("id,section,donnees,statut,soumis_le").eq("client_id", clientId).eq("statut", "soumis").neq("section", "telephone").order("soumis_le", { ascending: true });
     if (r.error) { if (r.error.code === "42P01" || /does not exist|schema cache/i.test(r.error.message || "")) setAbsente(true); else setErreur(r.error.message); setLignes([]); return; }
     setLignes(r.data || []);
   }, [clientId]);
