@@ -11,6 +11,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import React, { useState } from "react";
 import { LIBELLES_STATUT, lireLongueurReelle, texteMesure } from "../../niveaux/niveaux.js";
+import ContoursInvalides from "./ContoursInvalides.jsx";
 
 const COULEUR = { VALIDATED: "#15803d", VALIDATED_WITH_RESERVES: "#b45309", REFUSED: "#e15a5a", STALE: "#6b7280", NONE: "#6b7280" };
 
@@ -35,9 +36,10 @@ function Alerte({ couleur, titre, children }) {
 /**
  * statut : statut du niveau (statutNiveau) ; null pendant la lecture ; erreurStatut : lecture en échec.
  * analyse : analyserPlan du moteur ; rapport : rapport d'import (contours ouverts) ; mesure : dernière mesure.
+ * contours : contours invalides à corriger (contoursInvalides) ; localiser(id) : les montrer sur le plan.
  * onValider({ echelleConfirmee, reference }) → Promise<{ validation, refus, conflit, erreur }>.
  */
-export default function ValidationGeometrie({ T, s, statut, erreurStatut = null, analyse, rapport, mesure, lectureSeule = false, onValider, onRecharger }) {
+export default function ValidationGeometrie({ T, s, statut, erreurStatut = null, analyse, rapport, mesure, lectureSeule = false, onValider, onRecharger, contours = [], localiser = null }) {
   const [echelle, setEchelle] = useState(false);
   const [attendue, setAttendue] = useState("");
   const [envoi, setEnvoi] = useState({ enCours: false, resultat: null });
@@ -69,7 +71,10 @@ export default function ValidationGeometrie({ T, s, statut, erreurStatut = null,
       <div style={{ fontWeight: 800, fontSize: 13.5, margin: "10px 0 4px" }}>Valider la géométrie</div>
       <div>Statut : {erreurStatut ? <span style={s.inconnu}>inconnu ({erreurStatut})</span> : statut ? <Pastille statut={statut.geometry.status}/> : "…"}</div>
       {blocages === null ? <div style={s.inconnu}>Blocages inconnus (analyse indisponible).</div>
-        : blocages.map((b) => <Alerte key={b.code} couleur="#e15a5a"><span data-plan-v2-blocage={b.code}>{b.message}</span></Alerte>)}
+        : blocages.map((b) => (
+          <Alerte key={b.code} couleur="#e15a5a"><span data-plan-v2-blocage={b.code}>{b.message}</span>
+            {b.code === "GEOMETRY_INVALID" && <ContoursInvalides contours={contours} localiser={localiser}/>}</Alerte>
+        ))}
       {!lectureSeule && (<>
         <label style={{ display: "flex", gap: 6, alignItems: "center", margin: "6px 0" }}>
           <input type="checkbox" checked={echelle} onChange={(e) => setEchelle(e.target.checked)} data-plan-v2-echelle=""/> J'ai vérifié l'échelle du plan

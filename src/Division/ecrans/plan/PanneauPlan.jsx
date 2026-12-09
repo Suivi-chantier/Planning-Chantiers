@@ -81,8 +81,8 @@ export default function PanneauPlan({ T, s, etude, niveau, lectureSeule = false,
               {message ? <span style={{ marginLeft: 6, color: T.text }}>— {message}</span> : null}
             </div>
             <VuePlan T={T} s={s} etat={v.etat} niveau={niveau} version={v.version} cleCadrage={`${niveau.id}:${v.version}`}
-              panneau={({ analyse, mesure }) => (
-                <BlocNiveauPlan T={T} s={s} client={supabase} etude={etude} niveau={niveau} version={v.version} analyse={analyse} mesure={mesure}
+              panneau={({ analyse, mesure, contours, localiser }) => (
+                <BlocNiveauPlan T={T} s={s} client={supabase} etude={etude} niveau={niveau} version={v.version} analyse={analyse} mesure={mesure} contours={contours} localiser={localiser}
                   rapport={rapport.import?.rapport} lectureSeule={lectureSeule} onNiveauModifie={onNiveauModifie} onStatut={onStatut} onRecharger={charger}/>
               )}/>
             <div style={{ marginTop: 14 }}>

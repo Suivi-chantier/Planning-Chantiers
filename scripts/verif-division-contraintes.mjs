@@ -338,6 +338,21 @@ for (const sc of REF.scenarios) {
   const plan = src["PlanSaisie.jsx"] || "";
   compter(F, /geometrieSaisie\(/.test(plan) && /accrocher\(/.test(plan) && /elementSous\(/.test(plan) && /opDeplacer|onDeplacer/.test(plan),
     "plan : outils Point / Ligne / Zone (accrochage, désignation, déplacement d'un point)");
+  // Contours invalides de G2 : identifiant, calque, type, « Localiser », consigne (décision du 09/12/2026 : comme l'original).
+  const NV = await charger("src/Division/niveaux/niveaux.mjs");
+  const g2 = REF.scenarios.find((x) => x.nom === "releve-reel-g2");
+  const octetsG2 = readFileSync(join(racine, "scripts/fixtures/releve-imapper-reference.dxf"));
+  const etatG2 = IP.executerImport(octetsG2, { groupePlan: g2.source.groupe_plan, correspondance: g2.source.correspondance }).etat;
+  const ci = NV.contoursInvalides(etatG2);
+  const attenduCi = REF.scenarios[0].etapes.find((e) => e.action === "validate_geometry").validation.blockers.find((b) => b.code === "GEOMETRY_INVALID").refs;
+  compter(F, JSON.stringify(ci.map((c) => [c.id, c.calque, c.type])) === JSON.stringify([["obj-0028", "A-WALL", "WALL"], ["obj-0040", "A-WALL-MERGED", "WALL"]])
+    && JSON.stringify(ci.map((c) => c.id)) === JSON.stringify(attenduCi),
+    `G2 : contours invalides à corriger = ${ci.map((c) => `${c.id} (${c.calque}, ${c.type})`).join(", ")} (mêmes que le refus de Profero Plan)`);
+  const liste = lire("src/Division/ecrans/plan/ContoursInvalides.jsx");
+  compter(F, /CONSIGNE_CONTOURS_INVALIDES/.test(liste) && /Localiser/.test(liste) && /c\.calque/.test(liste) && /c\.type/.test(liste)
+    && NV.CONSIGNE_CONTOURS_INVALIDES === "À corriger dans le fichier DXF (logiciel de dessin), puis réimporter le relevé."
+    && /<ContoursInvalides /.test(lire("src/Division/ecrans/plan/ValidationGeometrie.jsx")) && /<ContoursInvalides /.test(src["RevueGuidee.jsx"] || ""),
+    "contours invalides : identifiant, calque, type, « Localiser » et consigne, sous « Valider la géométrie » et dans la revue guidée");
   compter(F, /useMesure\(/.test(plan) && /CoucheMesure/.test(plan) && !/Math\.hypot\(suite/.test(plan),
     "Mesure : celle de la tâche 7 (useMesure, CoucheMesure), pas de second calcul");
   const vn = lire("src/Division/contraintes/validationNiveau.mjs");

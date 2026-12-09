@@ -13,6 +13,8 @@ import { LIBELLE_CONFIRMATION } from "../../contraintes/outilsSaisie.js";
 import { Pastille, Section, lienStyle } from "./uiContraintes.jsx";
 import ValidationTechnique from "./ValidationTechnique.jsx";
 import ReglesPro from "./ReglesPro.jsx";
+import ContoursInvalides from "../plan/ContoursInvalides.jsx";
+import { contoursInvalides } from "../../niveaux/niveaux.js";
 
 const COULEUR = { blocking: "#e15a5a", conditional: "#b45309", unknown: "#64748b", info: "#2563eb" };
 
@@ -79,7 +81,9 @@ export default function RevueGuidee({ T, s, etat, analyse, lectureSeule, onOps, 
           {!groupes[l.cle].length && <div style={{ fontSize: 12, color: T.textMuted }}>Rien à signaler.</div>}
           {groupes[l.cle].map((it) => (
             <div key={it.cle} style={{ borderLeft: `3px solid ${COULEUR[l.genre]}`, padding: "3px 8px", margin: "4px 0", fontSize: 12.5 }}>
-              {it.texte}<div><Refs refs={it.refs} etat={etat} localiser={localiser}/></div>
+              {it.texte}
+              {it.cle === "GEOMETRY_INVALID" ? <ContoursInvalides contours={contoursInvalides(etat)} localiser={localiser}/>
+                : <div><Refs refs={it.refs} etat={etat} localiser={localiser}/></div>}
             </div>
           ))}
         </Section>
