@@ -2,6 +2,8 @@
 // Vérifie l'accueil « Où en est votre projet ? » de l'espace client (/espace-client, tâche 5 du
 // projet portail client Invest v2) : textes par étape, étape inconnue lisible, cas « rien en cours »
 // distincts, qui agit, aucun mot interdit, rendu identique dans l'aperçu en lecture seule.
+// Tâche 5b : indication client_doit_agir de la vue portail_etapes (« Nous avons besoin de vous » même sans
+// tâche ni pièce, renvoi vers la carte du conseiller), comportement inchangé si la colonne est absente.
 // Exemples issus des tests, données fictives : aucune donnée réelle, aucune connexion à la base.
 //   npm ci && node scripts/verif-portail-ou-en-est.mjs   (esbuild, react et react-dom pour le rendu)
 import assert from "node:assert/strict";
@@ -10,6 +12,7 @@ import { createRequire } from "node:module";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ouEnEstLeProjet, TEXTES_ETAPES, ETAPE_INCONNUE, texteEtape } from "../src/Portail/ouEnEst.mjs";
+import { propsApercu } from "../src/Portail/apercuVue.mjs";
 import { etatSection, libelleEtape } from "../src/Portail/portailVue.mjs";
 import { motsInterditsTrouves } from "../src/Portail/portailCharte.mjs";
 import { CLES_ETAPES, STATUTS_ETAPE } from "../src/Invest/dossiers/parcours.mjs";
@@ -46,6 +49,7 @@ await test("1. un texte client pour CHAQUE étape du référentiel du code (parc
     assert.ok(t.maintenant.length > 40 && t.ensuite.length > 20, `${cle} : explication et suite rédigées`);
     assert.ok(["client", "conseiller"].includes(t.acteur), `${cle} : qui agit par défaut`);
     assert.ok(/\b(vous|votre|vos)\b/i.test(t.maintenant), `${cle} : texte adressé au client (vouvoiement)`);
+    assert.match(t.attente, /^Votre conseiller attend .*\bvotre\b/, `${cle} : attente du conseiller rédigée (tâche 5b)`);
   }
   assert.ok(Object.keys(STATUTS_ETAPE).every((s) => ["a_venir", "en_cours", "en_attente", "bloquee", "terminee", "non_applicable"].includes(s)), "statuts connus du module");
 });
@@ -148,13 +152,15 @@ await test("7. plusieurs dossiers : le dossier en cours ; sinon le plus récent 
 });
 
 await test("8. aucun mot interdit (skill portail-client) : table des textes et tous les blocs calculés", () => {
-  const tous = [ETAPE_INCONNUE, ...Object.values(TEXTES_ETAPES)].flatMap((t) => [t.titre, t.maintenant, t.ensuite]);
+  const tous = [ETAPE_INCONNUE, ...Object.values(TEXTES_ETAPES)].flatMap((t) => [t.titre, t.maintenant, t.ensuite, t.attente]);
   for (const t of tous) assert.deepEqual(motsInterditsTrouves(t), [], `« ${t} »`);
   for (const t of tous) assert.ok(!/honoraire|vendeu|agence|n[ée]goci|commission/i.test(t), `jamais d'honoraires, de vendeur, d'agence ni de négociation : « ${t} »`);
   const scenarios = [];
   for (const cle of [...CLES_ETAPES, "etape_inconnue"]) for (const statut of ["en_cours", "en_attente", "bloquee"])
     scenarios.push({ etapes: S([etape("signature", "terminee"), etape(cle, statut)]), taches: S([{ id: "t", status: "a_faire", due_date: "2026-01-01" }]),
-      pieces: { etat: "pret", demandees: [{ id: "p" }], depots: [] }, infos: { etat: "pret", reponses: { foyer: { statut: "refuse" } } } });
+      pieces: { etat: "pret", demandees: [{ id: "p" }], depots: [] }, infos: { etat: "pret", reponses: { foyer: { statut: "refuse" } } } },
+      { etapes: S([etape("signature", "terminee"), etape(cle, statut, { client_doit_agir: true })]), conseiller: S([{ nom_complet: "Conseiller fictif" }]) },
+      { etapes: S([etape("signature", "terminee"), etape(cle, statut, { client_doit_agir: true })]), conseiller: S([]) });
   scenarios.push({ etapes: ERR }, { dossiers: S([]) }, { dossiers: S([{ ...D1, statut: "clos" }]) }, { dossiers: S([{ ...D1, statut: "abandonne" }]) },
     { dossiers: S([{ ...D1, statut: "suspendu" }]) }, { etapes: S(parcours(["terminee", "a_venir"])) }, { taches: ERR }, { pieces: { etat: "chargement" } });
   for (const o of scenarios) for (const b of calc(o)) assert.deepEqual(motsInterditsTrouves(textes(b)), [], textes(b));
@@ -184,6 +190,8 @@ const ESPACE = {
   documents: S([]), evenements: S([]),
 };
 const PIECES = { etat: "pret", demandees: [{ id: "p1", label: "Pièce fictive" }], depots: [] };
+const CONSEILLER = S([{ nom_complet: "Conseiller fictif", photo: null, telephone: "01 00 00 00 00", whatsapp: null, lien_rdv: null }]);
+const ETAPES_AGIR = S(parcours(["terminee", "terminee", "terminee", "terminee", "terminee", "en_cours"]).map((e) => ({ ...e, client_doit_agir: e.statut === "en_cours" })));
 const html = (props) => {
   if (!M) throw new Error("rendu indisponible (contrôle 9 en échec)");
   const React = require("react");
@@ -214,13 +222,15 @@ await test("11. rendu identique en lecture seule (aperçu du bureau) : liens de 
     { espace: { ...ESPACE, dossiers: S([]) }, infos: { etat: "chargement" }, pieces: { etat: "chargement" } },
     { espace: { ...ESPACE, etapes: S(parcours(Array(11).fill("terminee"))) }, infos: INFOS_ENVOYEES, pieces: PIECES_VIDES },
     { espace: { ...ESPACE, etapes: S([etape("etape_inconnue", "en_cours")]) }, infos: INFOS_ENVOYEES, pieces: PIECES },
+    { espace: { ...ESPACE, taches: S([]), etapes: ETAPES_AGIR, conseiller: CONSEILLER }, infos: INFOS_ENVOYEES, pieces: PIECES_VIDES },
+    { espace: { ...ESPACE, taches: S([]), etapes: ETAPES_AGIR, conseiller: ERR }, infos: INFOS_ENVOYEES, pieces: PIECES_VIDES },
   ];
   for (const props of cas) {
     const client = bloc(html({ ...props, lectureSeule: false }));
     const apercu = bloc(html({ ...props, lectureSeule: true }));
     assert.equal(apercu, client, "même bloc pour le client et l'aperçu");
     assert.ok(!/<button|<input|<form|<select|<textarea/.test(apercu), "aucun bouton ni champ dans le bloc");
-    for (const a of apercu.match(/<a [^>]*>/g) || []) assert.match(a, /^<a class="pc-btn" href="#pc-(taches|pieces|infos)"/, "seulement des liens vers une rubrique de la page");
+    for (const a of apercu.match(/<a [^>]*>/g) || []) assert.match(a, /^<a class="pc-btn" href="#pc-(taches|pieces|infos|conseiller)"/, "seulement des liens vers une rubrique de la page");
     assert.deepEqual(motsInterditsTrouves(texteVisible(apercu)), [], "aucun mot interdit à l'écran");
   }
   const code = lire("src/Portail/PortailEcran.jsx");
@@ -236,6 +246,96 @@ await test("12. étape inconnue et erreur à l'écran : textes lisibles, erreur 
   const err = bloc(html({ espace: { ...ESPACE, etapes: ERR }, infos: INFOS_ENVOYEES, pieces: PIECES_VIDES }));
   assert.match(err, /role="alert"[^>]*>Impossible d'afficher où en est votre projet/);
   assert.ok(!/s'en occupe|Nous avons besoin|bientôt démarrer|terminé/.test(err));
+});
+
+// ── Tâche 5b : le bureau indique que l'étape attend le client (client_doit_agir) ─────────────────
+const agir = (statuts, drapeau = (e) => e.statut !== "terminee" && e.statut !== "a_venir") =>
+  S(parcours(statuts).map((e) => ({ ...e, client_doit_agir: drapeau(e) })));
+const EN_RECHERCHE = ["terminee", "terminee", "terminee", "terminee", "terminee", "en_cours"];
+
+await test("13. 5b : étape en cours marquée « attend le client », sans tâche ni pièce → « Nous avons besoin de vous » avec le texte de l'étape", () => {
+  const sans = un({ etapes: agir(EN_RECHERCHE) });
+  assert.equal(sans.qui.acteur, "client"); assert.equal(sans.qui.titre, "Nous avons besoin de vous");
+  assert.deepEqual(sans.qui.besoins, [{ cle: "etape-recherche", texte: `${TEXTES_ETAPES.recherche.attente} : n'hésitez pas à le contacter.`, ancre: null, lien: null }],
+    "sans carte du conseiller affichée : texte seul, jamais un lien mort");
+  assert.equal(sans.qui.texte, "");
+  const avec = un({ etapes: agir(EN_RECHERCHE), conseiller: S([{ nom_complet: "Conseiller fictif" }]) });
+  assert.deepEqual(avec.qui.besoins.map((x) => [x.ancre, x.lien]), [["pc-conseiller", "Contacter votre conseiller"]], "renvoi vers la carte du conseiller");
+  for (const c of [S([]), ERR, undefined, { etat: "chargement" }]) assert.equal(un({ etapes: agir(EN_RECHERCHE), conseiller: c }).qui.besoins[0].ancre, null, "carte vide, illisible ou en chargement : pas de lien");
+  for (const cle of CLES_ETAPES) {
+    const b = un({ etapes: S([etape(cle, "en_cours", { client_doit_agir: true })]) });
+    assert.equal(b.qui.acteur, "client", cle);
+    assert.ok(b.qui.besoins[0].texte.startsWith(`${TEXTES_ETAPES[cle].attente} : `), `${cle} : texte propre à l'étape`);
+  }
+  const inc = un({ etapes: S([{ id: "z", dossier_id: "d1", etape: "etape_future_x", statut: "en_cours", client_doit_agir: true }]) });
+  assert.equal(inc.qui.acteur, "client"); assert.equal(inc.qui.besoins[0].texte, `${ETAPE_INCONNUE.attente} : n'hésitez pas à le contacter.`);
+  const att = un({ etapes: agir(["terminee", "terminee", "terminee", "terminee", "terminee", "en_attente"]) });
+  assert.equal(att.enAttente, "Cette étape attend un retour de votre part pour avancer.", "étape en attente du client : pas « votre conseiller vous tient informé »");
+});
+
+await test("14. 5b : une tâche, une pièce ou une information précise passe AVANT le texte générique ; étape parallèle marquée ; rubrique illisible signalée", () => {
+  const tache = un({ etapes: agir(EN_RECHERCHE), taches: S([{ id: "t1", status: "a_faire" }]) });
+  assert.deepEqual(tache.qui.besoins.map((x) => x.cle), ["taches"], "le précis remplace le générique");
+  const piece = un({ etapes: agir(EN_RECHERCHE), pieces: { etat: "pret", demandees: [{ id: "p1" }], depots: [] } });
+  assert.deepEqual(piece.qui.besoins.map((x) => x.cle), ["pieces"]);
+  const par = un({ etapes: agir(["terminee", "terminee", "terminee", "terminee", "terminee", "terminee", "terminee", "en_cours", "a_venir", "en_cours"], (e) => e.etape === "acquisition") });
+  assert.equal(par.titre, libelleEtape("financement"));
+  assert.deepEqual(par.qui.besoins.map((x) => x.cle), ["etape-acquisition"], "étape menée en parallèle qui attend le client");
+  const deux = un({ etapes: agir(["terminee", "terminee", "terminee", "terminee", "terminee", "terminee", "terminee", "en_cours", "a_venir", "en_cours"]) });
+  assert.deepEqual(deux.qui.besoins.map((x) => x.cle), ["etape-financement", "etape-acquisition"]);
+  const err = un({ etapes: agir(EN_RECHERCHE), taches: ERR });
+  assert.equal(err.qui.acteur, "client", "on sait que le client doit agir, même si une rubrique est illisible");
+  assert.match(err.qui.texte, /pas pu être vérifiées/);
+  const charge = un({ etapes: agir(EN_RECHERCHE), pieces: { etat: "chargement" } });
+  assert.equal(charge.qui.acteur, "client");
+  const finie = un({ etapes: S(parcours(EN_RECHERCHE).map((e) => ({ ...e, client_doit_agir: e.statut === "terminee" }))) });
+  assert.equal(finie.qui.acteur, "conseiller", "seules les étapes EN COURS comptent");
+});
+
+await test("15. 5b : colonne absente (ancienne vue), fausse, nulle ou mal typée → exactement le comportement de la tâche 5", () => {
+  const ref = calc();
+  for (const v of [false, null, "true", 1, undefined]) {
+    const b = calc({ etapes: S(parcours(EN_RECHERCHE).map((e) => ({ ...e, client_doit_agir: v }))) });
+    assert.deepEqual(b, ref, `client_doit_agir = ${JSON.stringify(v)}`);
+  }
+  assert.deepEqual(calc({ conseiller: S([{ nom_complet: "Conseiller fictif" }]) }), ref, "la carte du conseiller seule ne change rien");
+  assert.equal(ref[0].qui.titre, "Votre conseiller s'en occupe");
+  const att = calc({ etapes: S(parcours(["terminee", "terminee", "terminee", "terminee", "terminee", "bloquee"])) })[0];
+  assert.match(att.enAttente, /votre conseiller vous tient informé/);
+});
+
+await test("16. 5b : chargement côté client (colonne lue, repli sur l'ancienne vue) et aperçu du bureau qui suit automatiquement", () => {
+  const code = lire("src/Portail/PortailClient.jsx").replace(/\/\/.*$/gm, "");
+  assert.match(code, /lire\("portail_etapes", "id,dossier_id,etape,statut,date_debut,date_fin,client_doit_agir"\)/);
+  assert.match(code, /const COLONNES_ETAPES_T5 = "id,dossier_id,etape,statut,date_debut,date_fin";/);
+  assert.match(code, /if \(!r\.error \|\| !\/client_doit_agir\/\.test\([^)]*\)\) return r;\s*return supabase\.from\("portail_etapes"\)\.select\(COLONNES_ETAPES_T5\);/,
+    "repli seulement si la colonne manque ; toute autre erreur reste une erreur");
+  assert.match(code, /etapes: etatSection\(et\)/);
+  const ecran = lire("src/Portail/PortailEcran.jsx");
+  assert.match(ecran, /ouEnEstLeProjet\(\{ [^}]*conseiller: espace\.conseiller \}\)/);
+  assert.match(ecran, /\{x\.ancre && <LienRubrique ancre=\{x\.ancre\}>\{x\.lien\}<\/LienRubrique>\}/, "pas de lien sans ancre");
+  // Aperçu : la réponse de portail_apercu_client (exemple issu des tests, données fictives) donne le même bloc.
+  const p = propsApercu({ error: null, data: { compte_portail: true, client: { prenom: "Alice" }, dossiers: [D1],
+    etapes: ETAPES_AGIR.lignes, taches: [], documents: [], evenements: [], conseiller: CONSEILLER.lignes, reponses: [],
+    donnees_dossier: {}, pieces_demandees: [], depots: [] } });
+  const viaApercu = ouEnEstLeProjet({ dossiers: p.espace.dossiers, etapes: p.espace.etapes, taches: p.espace.taches, pieces: p.pieces,
+    infos: { etat: "pret", reponses: INFOS_ENVOYEES.reponses }, aujourdhui: JOUR, conseiller: p.espace.conseiller });
+  const direct = ouEnEstLeProjet({ dossiers: S([D1]), etapes: ETAPES_AGIR, taches: S([]), pieces: PIECES_VIDES, infos: INFOS_ENVOYEES, aujourdhui: JOUR, conseiller: CONSEILLER });
+  assert.deepEqual(viaApercu, direct); assert.equal(direct[0].qui.besoins[0].ancre, "pc-conseiller");
+});
+
+await test("17. 5b à l'écran : « Nous avons besoin de vous » et lien vers la carte du conseiller présente dans la page ; aucun mot interdit", () => {
+  const h = html({ espace: { ...ESPACE, taches: S([]), etapes: ETAPES_AGIR, conseiller: CONSEILLER }, infos: INFOS_ENVOYEES, pieces: PIECES_VIDES });
+  const b = bloc(h);
+  assert.ok(b.includes("Nous avons besoin de vous") && b.includes(TEXTES_ETAPES.recherche.attente) && b.includes("n'hésitez pas à le contacter"), texteVisible(b));
+  assert.ok(b.includes('href="#pc-conseiller"') && b.includes("Contacter votre conseiller"));
+  assert.ok(h.includes('id="pc-conseiller"'), "la carte visée existe dans la page");
+  assert.ok(!b.includes("s'en occupe"));
+  const sansCarte = bloc(html({ espace: { ...ESPACE, taches: S([]), etapes: ETAPES_AGIR, conseiller: S([]) }, infos: INFOS_ENVOYEES, pieces: PIECES_VIDES }));
+  assert.ok(sansCarte.includes("Nous avons besoin de vous") && !/<a /.test(sansCarte), "aucun conseiller présenté : texte sans lien");
+  for (const x of [b, sansCarte]) assert.deepEqual(motsInterditsTrouves(texteVisible(x)), [], texteVisible(x));
+  const ancien = bloc(html({ espace: { ...ESPACE, taches: S([]), conseiller: CONSEILLER }, infos: INFOS_ENVOYEES, pieces: PIECES_VIDES }));
+  assert.ok(ancien.includes("Votre conseiller s'en occupe"), "sans l'indication : comportement de la tâche 5");
 });
 
 console.log(`\n${n}/${total} contrôles conformes`);

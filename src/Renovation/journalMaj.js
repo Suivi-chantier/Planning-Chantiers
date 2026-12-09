@@ -112,6 +112,14 @@ export const JOURNAL_MAJ = [
   },
   {
     date: "2026-12-09",
+    type: "amelioration",
+    titre: "Portail client Invest : quand une étape attend le client, son espace le lui dit (« Nous avons besoin de vous »)",
+    pages: [{ id: "crm", label: "CRM Clients" }],
+    quoi: "Jusqu'ici, quand vous indiquiez dans le dossier qu'une étape attend le client (Balle : Client) sans lui avoir créé d'action ni demandé de pièce, son espace affichait quand même « Votre conseiller s'en occupe ». Désormais, il lit « Nous avons besoin de vous », avec une phrase propre à l'étape (par exemple « Votre conseiller attend votre avis sur la stratégie qu'il vous a présentée : n'hésitez pas à le contacter ») et un lien « Contacter votre conseiller » qui descend jusqu'à la carte de son conseiller. Le client ne voit jamais le mot « balle », ni qui d'autre a la main (Profero, banque, notaire…), ni le nom du collaborateur désigné : seulement le fait que l'étape attend un retour de sa part.",
+    comment: "Rien de nouveau à faire : réglez comme d'habitude la balle de l'étape en cours dans le dossier Invest. Dès qu'elle est sur « Client », l'espace du client affiche « Nous avons besoin de vous ». S'il a aussi une action à faire, une pièce à transmettre ou des informations à compléter, c'est cette demande précise qui s'affiche, avec son lien. L'aperçu « Voir comme le client » (menu « ••• » de la fiche client, administrateurs) montre exactement la même chose.",
+  },
+  {
+    date: "2026-12-09",
     type: "nouveaute",
     titre: "Portail client Invest : en haut de son espace, le client voit « Où en est votre projet ? »",
     pages: [{ id: "crm", label: "CRM Clients" }],

@@ -21,6 +21,8 @@ import {
 } from "./portailVue";
 
 const aujourdhui = () => new Date().toISOString().slice(0, 10);
+/** Colonnes des étapes avant la tâche 5b (vue sans client_doit_agir). */
+const COLONNES_ETAPES_T5 = "id,dossier_id,etape,statut,date_debut,date_fin";
 
 function Connexion({ onConnecte }) {
   const [email, setEmail] = useState("");
@@ -113,10 +115,18 @@ function Espace({ onDeconnexion }) {
   const [espace, setEspace] = useState(null);
   const charger = useCallback(async () => {
     const lire = (v, colonnes) => supabase.from(v).select(colonnes);
+    // Étapes : client_doit_agir = le bureau attend le client sur cette étape (tâche 5b). Si la vue ne la
+    // porte pas encore (ancienne version de la base), on relit les colonnes de la tâche 5 : même écran
+    // qu'avant, jamais une erreur pour une indication manquante.
+    const lireEtapes = async () => {
+      const r = await lire("portail_etapes", "id,dossier_id,etape,statut,date_debut,date_fin,client_doit_agir");
+      if (!r.error || !/client_doit_agir/.test(`${r.error.message || ""} ${r.error.details || ""} ${r.error.hint || ""}`)) return r;
+      return supabase.from("portail_etapes").select(COLONNES_ETAPES_T5);
+    };
     const [cl, dos, et, ta, dc, ev, co] = await Promise.all([
       lire("portail_client", "prenom,nom,telephone"),
       lire("portail_dossier", "id,reference,libelle,statut,date_ouverture,lettre_mission_statut,lettre_mission_signee_le"),
-      lire("portail_etapes", "id,dossier_id,etape,statut,date_debut,date_fin"),
+      lireEtapes(),
       lire("portail_taches", "id,dossier_id,step_label,action_title,status,due_date,completed_at"),
       lire("portail_documents", "id,dossier_id,libelle,partage_le").order("partage_le", { ascending: false }),
       lire("portail_evenements", "id,dossier_id,type,resume,survenu_le").order("survenu_le", { ascending: false }).limit(10),
