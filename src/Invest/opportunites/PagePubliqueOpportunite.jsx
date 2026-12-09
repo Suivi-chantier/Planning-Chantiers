@@ -2,19 +2,31 @@
 // du détail d'une opportunité (tâche 17) : interrupteur, copie du lien, lien
 // régénérable (l'ancien cesse aussitôt de fonctionner).
 // Règles dans pagePublique.mjs / pagePubliqueFigee.mjs ; ici, affichage et base.
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { supabase } from "../../supabase";
-import { genererJeton, jetonValide, lienPublic, LONGUEUR_JETON } from "./pagePublique.js";
+import { genererJeton, jetonValide, lienPublic, LONGUEUR_JETON, etatApercuLien } from "./pagePublique.js";
+import { chargerSupportsImages } from "./registreSupabase.js";
 import { peutActiverPagePublique } from "./pagePubliqueFigee.js";
 import { aujourdhui } from "./detailOpportunite.js";
 
 const msg = (e) => e?.message || "Erreur inconnue";
 const nouveauJeton = () => genererJeton(globalThis.crypto.getRandomValues(new Uint8Array(LONGUEUR_JETON)));
 
-export default function PagePubliqueOpportunite({ T, opp, courante, utilisateur, rafraichir }) {
+export default function PagePubliqueOpportunite({ T, opp, courante, utilisateur, rafraichir, version: cle }) {
   const [occupe, setOccupe] = useState(false);
   const [info, setInfo] = useState("");
   const [erreur, setErreur] = useState("");
+  // Aperçu du lien (réseaux sociaux, tâche 2) : même choix que le serveur (`etatApercuLien` → `choisirSupportApercu`).
+  const [apercu, setApercu] = useState(null); // null = lecture en cours ; { inconnu: true } = registre illisible
+
+  useEffect(() => {
+    let vivant = true;
+    chargerSupportsImages(supabase, opp.id, opp.version_courante_id).then((r) => {
+      if (!vivant) return;
+      setApercu(r.ok ? etatApercuLien(r.supports, { opportuniteId: opp.id, versionCouranteId: opp.version_courante_id }) : { inconnu: true });
+    });
+    return () => { vivant = false; };
+  }, [opp.id, opp.version_courante_id, cle]);
 
   const garde = peutActiverPagePublique({ opportunite: opp, version: courante, aujourdhui: aujourdhui() });
   const active = opp.page_active === true;
@@ -59,6 +71,11 @@ export default function PagePubliqueOpportunite({ T, opp, courante, utilisateur,
       <div style={{ fontSize: 12.5, color: T.textMuted, lineHeight: 1.45 }}>
         Page sans connexion, accessible par un lien secret. Elle montre seulement la ville et le secteur, les photos, les chiffres clés avec leur nature, les points forts et la mention prévisionnelle. Jamais l'adresse, le vendeur, l'agence, le prix négocié ni les notes.
       </div>
+      {apercu && (
+        <div data-apercu-lien style={{ marginTop: 8, fontSize: 12.5, color: apercu.inconnu ? "#dc2626" : apercu.paysage ? "#16a34a" : T.textMuted }}>
+          {apercu.inconnu ? "Aperçu du lien : état inconnu (le registre des supports n'a pas pu être lu)." : apercu.texte}
+        </div>
+      )}
       {!active && !garde.ok && <ul style={{ margin: "8px 0 0", paddingLeft: 18, fontSize: 12.5, color: "#d97706" }}>{garde.raisons.map((r) => <li key={r}>{r}</li>)}</ul>}
       {active && !garde.ok && <div style={{ marginTop: 8, fontSize: 12.5, color: "#dc2626" }}>La page est activée mais n'est plus visible du public ({garde.raisons.join(" ")}). Les visiteurs voient « page non disponible ».</div>}
       {active && lien && (

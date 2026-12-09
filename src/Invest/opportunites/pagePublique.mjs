@@ -17,6 +17,8 @@
 
 import { MENTION_PREVISIONNELLE } from "../ficheClientInvestisseur.mjs";
 import { cheminValide } from "./photosOpportunite.mjs";
+import { cheminSupport } from "./supports/fichiersSupports.mjs";
+import { formatImage } from "./supports/imageDiffusion.mjs";
 
 export const LONGUEUR_JETON = 32;
 export const DUREE_URL_PHOTO_SECONDES = 1800; // ≤ 1 h
@@ -94,10 +96,78 @@ export function textesApercu(rep) {
   return { titre: titre.slice(0, 120), description: description.slice(0, 200) };
 }
 
-/** Balises <meta> de l'aperçu (WhatsApp, Facebook, LinkedIn, X). Valeurs échappées. */
-export function balisesOpenGraph(rep, { urlPage = "" } = {}) {
+// ─── Image d'aperçu « paysage » (réseaux sociaux, tâche 2) ──────────────────
+// L'aperçu de lien montre l'image de diffusion PAYSAGE (1200 × 627) quand elle
+// existe : fichier PNG FIGÉ d'un support du registre, diffusable, généré pour la
+// VERSION COURANTE. Ce fichier ne contient que des données publiques (il est
+// construit depuis `construireDonneesPubliques`). Sinon : photo principale.
+// Le chemin du fichier n'est JAMAIS pris de la requête : il est relu au registre
+// et doit être exactement `{opportunite}/supports/{support}.png`.
+
+/** Format paysage (dimensions et variante au registre) : une seule définition, celle de l'image de diffusion. */
+export const FORMAT_APERCU = formatImage("paysage");
+export const VARIANTE_APERCU = FORMAT_APERCU.variante; // « A-paysage »
+/** Valeur du paramètre `image` de la route serveur qui sert l'image d'aperçu. */
+export const PARAM_IMAGE_APERCU = "apercu";
+
+/**
+ * Support d'aperçu à servir : le plus récent `image` / `A-paysage` / diffusable,
+ * de la version courante, avec un fichier figé au chemin attendu. null sinon.
+ * @param {Array} supports      lignes du registre (n'importe lesquelles : tout est revérifié ici)
+ * @param {object} p
+ * @param {string} p.opportuniteId
+ * @param {string} p.versionCouranteId
+ */
+export function choisirSupportApercu(supports, { opportuniteId, versionCouranteId } = {}) {
+  if (!opportuniteId || !versionCouranteId) return null;
+  const bons = (Array.isArray(supports) ? supports : []).filter((s) => s && typeof s === "object"
+    && s.opportunite_id === opportuniteId && s.version_id === versionCouranteId
+    && s.type === "image" && s.variante === VARIANTE_APERCU && s.diffusable === true
+    && typeof s.chemin === "string" && s.chemin !== "" && s.chemin === cheminSupport(opportuniteId, s.id, "image"));
+  bons.sort((a, b) => String(b.genere_le || "").localeCompare(String(a.genere_le || "")));
+  return bons[0] || null;
+}
+
+/** Empreinte courte (FNV-1a 32 bits) : change quand le fichier change, sans exposer d'identifiant. */
+const empreinteCourte = (s) => {
+  let h = 0x811c9dc5;
+  for (const ch of String(s)) { h ^= ch.codePointAt(0); h = Math.imul(h, 0x01000193) >>> 0; }
+  return h.toString(36);
+};
+
+/** Adresse absolue de l'image d'aperçu (`origine` = https://hôte). Vide si le jeton ou l'origine est invalide. */
+export function urlImageApercu(origine, jeton, support) {
+  const o = String(origine || "").replace(/\/+$/, "");
+  if (!jetonValide(jeton) || !/^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(o)) return "";
+  const v = support?.id ? `&v=${empreinteCourte(support.id)}` : "";
+  return `${o}/api/opportunite-publique?jeton=${jeton}&image=${PARAM_IMAGE_APERCU}${v}`;
+}
+
+/** Le fichier lu est-il bien un PNG ? (signature des 8 premiers octets) */
+export const estPng = (octets) => !!octets && octets.length > 8
+  && [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a].every((b, i) => octets[i] === b);
+
+/** État de l'aperçu de lien, pour l'écran collaborateur (même choix que le serveur). */
+export function etatApercuLien(supports, { opportuniteId, versionCouranteId } = {}) {
+  const s = choisirSupportApercu(supports, { opportuniteId, versionCouranteId });
+  return s
+    ? { paysage: true, texte: "Aperçu du lien : image paysage" }
+    : { paysage: false, texte: "Aperçu du lien : photo principale — générez l'image Paysage pour un aperçu aux couleurs Profero" };
+}
+
+/**
+ * Balises <meta> de l'aperçu (WhatsApp, Facebook, LinkedIn, X). Valeurs échappées.
+ * `urlApercu` (tâche 2 réseaux) : adresse de l'image paysage figée ; absente → photo principale.
+ */
+export function balisesOpenGraph(rep, { urlPage = "", urlApercu = "" } = {}) {
   const { titre, description } = textesApercu(rep);
-  const image = (rep?.photos || []).find((p) => p.principale)?.url || "";
+  const paysage = typeof urlApercu === "string" && /^https:\/\//.test(urlApercu) ? urlApercu : "";
+  const image = paysage || (rep?.photos || []).find((p) => p.principale)?.url || "";
+  const dimensions = paysage ? [
+    `<meta property="og:image:type" content="image/png">`,
+    `<meta property="og:image:width" content="${FORMAT_APERCU.largeur}">`,
+    `<meta property="og:image:height" content="${FORMAT_APERCU.hauteur}">`,
+  ] : [];
   const m = [
     `<title>${esc(titre)}</title>`,
     `<meta name="robots" content="noindex, nofollow">`,
@@ -107,7 +177,7 @@ export function balisesOpenGraph(rep, { urlPage = "" } = {}) {
     `<meta property="og:title" content="${esc(titre)}">`,
     `<meta property="og:description" content="${esc(description)}">`,
     ...(urlPage ? [`<meta property="og:url" content="${esc(urlPage)}">`] : []),
-    ...(image ? [`<meta property="og:image" content="${esc(image)}">`, `<meta name="twitter:card" content="summary_large_image">`, `<meta name="twitter:image" content="${esc(image)}">`] : [`<meta name="twitter:card" content="summary">`]),
+    ...(image ? [`<meta property="og:image" content="${esc(image)}">`, ...dimensions, `<meta name="twitter:card" content="summary_large_image">`, `<meta name="twitter:image" content="${esc(image)}">`] : [`<meta name="twitter:card" content="summary">`]),
     `<meta name="twitter:title" content="${esc(titre)}">`,
     `<meta name="twitter:description" content="${esc(description)}">`,
   ];

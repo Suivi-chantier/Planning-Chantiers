@@ -41,6 +41,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-09",
     type: "amelioration",
+    titre: "Opportunités : le lien partagé sur WhatsApp, LinkedIn ou Facebook s'affiche avec l'image Profero au format paysage",
+    pages: [{ id: "opportunites", label: "Opportunités" }],
+    quoi: "Quand on colle le lien de la page publique d'une opportunité dans WhatsApp, LinkedIn ou Facebook, la vignette qui apparaît montrait jusqu'ici la photo principale brute. Elle montre désormais l'image de diffusion au format paysage, aux couleurs du Groupe Profero, avec les chiffres clés et la mention « estimations prévisionnelles non garanties ». Rien d'autre ne devient public : c'est exactement l'image déjà validée et conservée pour cette opportunité.",
+    comment: "Dans la fiche de l'opportunité, « Préparer les supports », format « Image », choisir « Paysage » puis télécharger l'image (version validée, sans écart) : elle est conservée et devient automatiquement la vignette du lien. La section « Page publique » indique « Aperçu du lien : image paysage » ; sinon « Aperçu du lien : photo principale », avec l'invitation à générer l'image Paysage. Seule une image paysage de la version validée en cours est utilisée ; après une nouvelle version, il faut la régénérer. Les réseaux gardent parfois l'ancienne vignette en mémoire quelque temps.",
+  },
+  {
+    date: "2026-12-09",
+    type: "amelioration",
     titre: "Opportunités : nouveau point de checklist « Aucune photo ne permet de retrouver l'adresse »",
     pages: [{ id: "opportunites", label: "Opportunités" }],
     quoi: "Les photos de façade et de rue sont désormais autorisées pour publier une opportunité sur les réseaux sociaux, à une condition : la personne qui prépare l'opportunité confirme, en cochant une case, qu'aucune photo retenue ne permet de retrouver l'adresse du bien (numéro de rue, plaque, enseigne, vue reconnaissable). Tant que cette case n'est pas cochée, l'opportunité ne peut pas être envoyée en validation. Les opportunités déjà validées ne sont pas remises en cause : le point s'applique à la prochaine version envoyée en validation.",

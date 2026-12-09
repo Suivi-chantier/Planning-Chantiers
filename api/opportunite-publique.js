@@ -6,6 +6,13 @@
 //        balises d'aperçu de lien (WhatsApp…). vercel.json y envoie les robots
 //        d'aperçu qui demandent /o/:jeton ; les navigateurs reçoivent l'app normale.
 //
+// Réseaux sociaux, tâche 2, même fonction :
+//   GET /api/opportunite-publique?jeton=…&image=apercu → PNG de l'image de diffusion
+//        PAYSAGE (1200 × 627) figée pour la version courante, utilisée comme
+//        og:image de l'aperçu de lien. Mêmes conditions que la lecture publique
+//        (même fonction `lirePagePublique`), chemin relu au registre (jamais pris
+//        de la requête), tout refus = le même 404 que le JSON.
+//
 // Tâche 18, même fonction, par méthode HTTP (réserve de 12 fonctions Vercel) — formulaire
 // « Je suis intéressé », voir api/_lib/opportuniteInteretRoute.js :
 //   GET  /api/opportunite-publique?jeton=…&formulaire=1 → horodatage signé + texte de consentement
@@ -21,7 +28,7 @@
 //   SUPABASE_SERVICE_ROLE_KEY            — clé de service (lecture, côté serveur)
 
 const { createClient } = require("@supabase/supabase-js");
-const { lirePagePublique } = require("./_lib/opportunitePublique");
+const { lirePagePublique, lireImageApercu } = require("./_lib/opportunitePublique");
 const { creerLimiteur, ipDe } = require("./_lib/limiteDebit");
 const { creerGestionnaireInteret } = require("./_lib/opportuniteInteretRoute");
 
@@ -47,6 +54,11 @@ const PAGE_INTROUVABLE = `<!DOCTYPE html><html lang="fr"><head><meta charset="UT
 function introuvableHtml(res) {
   poser(res, { ...ENTETES_COMMUNS, "Cache-Control": CACHE_NON, "Content-Type": "text/html; charset=utf-8" });
   return res.status(404).send(PAGE_INTROUVABLE);
+}
+
+function indisponible(res) {
+  poser(res, { ...ENTETES_COMMUNS, "Cache-Control": CACHE_NON, "Content-Type": "application/json; charset=utf-8" });
+  return res.status(503).send(JSON.stringify({ erreur: "indisponible" }));
 }
 
 function dependancesParDefaut() {
@@ -81,6 +93,7 @@ function creerHandler(surcharges = {}) {
     if (req.method === "POST" || (req.method === "GET" && String((req.query && req.query.formulaire) || "") === "1")) return gererInteret(req, res);
     const deps = { ...dependancesParDefaut(), ...surcharges };
     const html = String((req.query && req.query.format) || "") === "html";
+    const image = String((req.query && req.query.image) || "") === "apercu"; // = PARAM_IMAGE_APERCU (pagePublique.mjs)
 
     if (req.method !== "GET" && req.method !== "HEAD") {
       poser(res, { ...ENTETES_COMMUNS, Allow: "GET, HEAD, POST", "Cache-Control": CACHE_NON });
@@ -99,14 +112,22 @@ function creerHandler(surcharges = {}) {
     const mod = await import("../src/Invest/opportunites/pagePublique.mjs");
     const aujourdhui = deps.maintenant().toISOString().slice(0, 10);
     let r;
-    try { r = await lirePagePublique({ jeton, admin: deps.admin(), aujourdhui, mod }); }
+    try { r = await lirePagePublique({ jeton, admin: deps.admin(), aujourdhui, mod, sansPhotos: image, avecApercu: html || image }); }
     catch { r = { ok: false, code: "erreur" }; }
 
-    if (!r.ok && r.code === "erreur") {
-      poser(res, { ...ENTETES_COMMUNS, "Cache-Control": CACHE_NON, "Content-Type": "application/json; charset=utf-8" });
-      return res.status(503).send(JSON.stringify({ erreur: "indisponible" }));
-    }
+    if (!r.ok && r.code === "erreur") return indisponible(res);
     if (!r.ok) return html ? introuvableHtml(res) : introuvableJson(res);
+
+    if (image) {
+      if (r.apercuErreur) return indisponible(res);
+      if (!r.apercu) return introuvableJson(res); // pas d'image paysage diffusable pour la version courante
+      let f;
+      try { f = await lireImageApercu({ admin: deps.admin(), mod, support: r.apercu }); }
+      catch { f = { ok: false, code: "erreur" }; }
+      if (!f.ok) return f.code === "erreur" ? indisponible(res) : introuvableJson(res);
+      poser(res, { ...ENTETES_COMMUNS, "Cache-Control": CACHE_OK, "Content-Type": "image/png", "Content-Length": String(f.octets.length) });
+      return req.method === "HEAD" ? res.status(200).end() : res.status(200).send(f.octets);
+    }
 
     if (!html) {
       poser(res, { ...ENTETES_COMMUNS, "Cache-Control": CACHE_OK, "Content-Type": "application/json; charset=utf-8" });
@@ -114,7 +135,9 @@ function creerHandler(surcharges = {}) {
     }
     const hote = String((req.headers && req.headers.host) || "");
     const urlPage = /^[a-z0-9.-]+(:\d+)?$/i.test(hote) ? `https://${hote}/o/${jeton}` : "";
-    const balises = mod.balisesOpenGraph(r.reponse, { urlPage });
+    // Image paysage figée si elle existe ; sinon (ou registre illisible) : photo principale, comme avant.
+    const urlApercu = r.apercu && urlPage ? mod.urlImageApercu(`https://${hote}`, jeton, r.apercu) : "";
+    const balises = mod.balisesOpenGraph(r.reponse, { urlPage, urlApercu });
     const app = await deps.chargerApp(req);
     poser(res, { ...ENTETES_COMMUNS, "Cache-Control": CACHE_OK, "Content-Type": "text/html; charset=utf-8" });
     return res.status(200).send(mod.injecterBalises(app, balises));
