@@ -5,8 +5,11 @@
 // résultat, puis construction des anneaux (MaximalEdgeRing → OverlayEdgeRing). Les polygones
 // produits ont donc la même forme ET le même ordre de sommets que ceux de Profero Plan
 // (contour extérieur en sens horaire, trous en sens antihoraire, même premier sommet).
+// Étiquetage des arêtes comme GEOS (OverlayLabeller : propagation autour des nœuds).
 // Limite connue : GEOS se replie sur un « snapping » quand le calcul flottant échoue ; ce repli
-// n'est pas repris (jamais rencontré sur les plans de test) — une erreur est alors levée.
+// n'est pas repris tel quel : on réessaie d'abord avec une localisation point par point, puis
+// sur une grille au nanomètre (voir `superposer`). Rencontré une seule fois dans les cas de
+// test (bande de cloison posée au ras du bord d'une pièce tournée à 30°, tâche 14).
 
 import { orientation, memePoint } from "./robuste.mjs";
 import { construireAretes, enveloppeDecoupe } from "./noeuds.mjs";
@@ -98,15 +101,10 @@ function etiquetteDepuis(a) {
   });
 }
 
-/** Point intérieur à une arête (milieu du premier segment non nul), pour la localiser. */
-function pointDArete(pts) {
-  return [(pts[0][0] + pts[1][0]) / 2, (pts[0][1] + pts[1][1]) / 2];
-}
-
+/** Localisation d'un point dans la partie surfacique d'une entrée (vide : extérieur). */
 function localiserDans(entree, p) {
-  if (!entree.polys.length) return EXT;
-  const l = localiserPoint(p, { type: "MultiPolygon", coordinates: entree.polys });
-  return l === EXTERIEUR ? EXT : INT;
+  if (!entree.polys.length) return EXTERIEUR;
+  return localiserPoint(p, { type: "MultiPolygon", coordinates: entree.polys });
 }
 
 function resultatOp(op, l0, l1) {
@@ -120,8 +118,9 @@ function resultatOp(op, l0, l1) {
 }
 
 // ── graphe ─────────────────────────────────────────────────────────────────────────────
-function construireGraphe(aretes, entrees) {
+function construireGraphe(aretes, entrees, parPoint = false) {
   const demi = [];
+  const avants = [];
   const noeuds = new Map();
   const inserer = (e) => {
     demi.push(e);
@@ -132,17 +131,99 @@ function construireGraphe(aretes, entrees) {
   };
   for (const a of aretes) {
     const et = etiquetteDepuis(a);
-    // localisation des arêtes qui ne bordent pas une géométrie (au lieu de la propagation de GEOS)
-    et.forEach((l, i) => {
-      if (l.dim === "aucune") l.ligne = localiserDans(entrees[i], pointDArete(a.pts));
-      else if (l.dim === "effondree") l.ligne = l.trou ? INT : EXT;
-    });
     const e0 = new DemiArete(a.pts, et, true), e1 = new DemiArete(a.pts, et, false);
     e0.sym = e1; e1.sym = e0; e0.next = e1; e1.next = e0;
+    avants.push(e0);
     inserer(e0);
     inserer(e1);
   }
-  return { demi, noeuds };
+  const graphe = { demi, noeuds, avants };
+  if (parPoint) etiqueterParPoint(graphe, entrees);
+  else etiqueter(graphe, entrees);
+  return graphe;
+}
+
+// ── étiquetage des arêtes qui ne bordent pas une géométrie (GEOS OverlayLabeller) ───────
+// Propagation autour de chaque nœud (côtés gauche / droit des arêtes de bord), puis arêtes
+// effondrées, propagation le long des arêtes linéaires et enfin localisation des arêtes
+// isolées par leurs deux extrémités. Une localisation par point intérieur donnerait un
+// résultat incohérent quand une arête longe presque exactement un bord de l'autre géométrie.
+const estBord = (l) => l.dim === "bord";
+const estLineaire = (l) => l.dim === "ligne" || l.dim === "effondree";
+function gaucheDe(e, i) {
+  const l = e.etiquette[i];
+  if (l.dim === "bord") return e.avant ? l.gauche : l.droite;
+  return l.ligne;
+}
+/**
+ * Étiquetage de secours (ancienne méthode) : localisation d'un point au milieu du premier
+ * segment de chaque arête. Utilisé seulement quand la propagation échoue (conflit de côtés),
+ * là où GEOS passerait à son « snapping ».
+ */
+function etiqueterParPoint(graphe, entrees) {
+  for (const e of graphe.avants) {
+    e.etiquette.forEach((l, i) => {
+      if (l.dim === "aucune") {
+        const m = [(e.pts[0][0] + e.pts[1][0]) / 2, (e.pts[0][1] + e.pts[1][1]) / 2];
+        l.ligne = localiserDans(entrees[i], m) === EXTERIEUR ? EXT : INT;
+      } else if (l.dim === "effondree") l.ligne = l.trou ? INT : EXT;
+    });
+  }
+}
+function etiqueter(graphe, entrees) {
+  const surface = entrees.map((g) => g.polys.length > 0);
+  for (const n of graphe.noeuds.values()) {
+    for (let i = 0; i < 2; i++) {
+      if (!surface[i] || n.oNext() === n) continue;
+      let debut = null, e = n;
+      do {
+        if (estBord(e.etiquette[i])) { debut = e; break; }
+        e = e.oNext();
+      } while (e !== n);
+      if (debut === null) continue;
+      let loc = gaucheDe(debut, i);
+      e = debut.oNext();
+      do {
+        const l = e.etiquette[i];
+        if (!estBord(l)) l.ligne = loc;
+        else {
+          if (e.droite(i) !== loc) throw new Error("Superposition : conflit de côtés");
+          loc = gaucheDe(e, i);
+        }
+        e = e.oNext();
+      } while (e !== debut);
+    }
+  }
+  const lineaire = () => {
+    for (let i = 0; i < 2; i++) {
+      const pile = graphe.avants.filter((e) => estLineaire(e.etiquette[i]) && e.etiquette[i].ligne !== INCONNU);
+      const entreeLigne = !surface[i] && entrees[i].lignes.length > 0;
+      while (pile.length) {
+        const eN = pile.shift();
+        const loc = eN.etiquette[i].ligne;
+        if (entreeLigne && loc !== EXT) continue;
+        let e = eN.oNext();
+        do {
+          const l = e.etiquette[i];
+          if (l.ligne === INCONNU) { l.ligne = loc; pile.unshift(e.sym); }
+          e = e.oNext();
+        } while (e !== eN);
+      }
+    }
+  };
+  lineaire();
+  for (const e of graphe.avants) {
+    for (const l of e.etiquette) if (l.dim === "effondree" && l.ligne === INCONNU) l.ligne = l.trou ? INT : EXT;
+  }
+  lineaire();
+  for (const e of graphe.avants) {
+    e.etiquette.forEach((l, i) => {
+      if (l.ligne !== INCONNU || l.dim === "ligne") return;
+      if (!surface[i]) { l.ligne = EXT; return; }
+      const a = localiserDans(entrees[i], e.orig), b = localiserDans(entrees[i], e.dest);
+      l.ligne = a !== EXTERIEUR && b !== EXTERIEUR ? INT : EXT;
+    });
+  }
 }
 
 function marquerResultat(graphe, op) {
@@ -380,8 +461,21 @@ export function superposer(a, b, op, { direct = false, repli = false } = {}) {
   if (op === "difference" && videA) return vide(dimVide);
   if ((op === "union" || op === "symdifference") && videA && videB) return vide(dimVide);
   if (A.points.length || B.points.length) throw new Error("Superposition avec des points : non prise en charge");
+  const echec = (e) => { if (!/^Superposition/.test(e.message)) throw e; };
   try {
-    return calculer(a, b, A, B, envA, envB, op, dA, dB, dimVide);
+    try {
+      return calculer(a, b, A, B, envA, envB, op, dA, dB, dimVide, { controle: true });
+    } catch (e) { echec(e); }
+    // GEOS OverlayNGRobust : nouveaux essais avec accrochage des sommets (tolérance croissante)
+    const mag = Math.max(...[envA, envB].filter(Boolean).flat().map(Math.abs));
+    let tol = mag / 1e12;
+    for (let k = 0; k < 5 && tol > 0; k++, tol *= 10) {
+      try {
+        return calculer(a, b, A, B, envA, envB, op, dA, dB, dimVide, { accrochage: tol });
+      } catch (e) { echec(e); }
+    }
+    // dernier essai sur les coordonnées d'origine : arêtes localisées point par point
+    return calculer(a, b, A, B, envA, envB, op, dA, dB, dimVide, { parPoint: true });
   } catch (e) {
     // Repli (à la manière d'OverlayNGRobust de GEOS, qui passe alors à l'arrondi sur grille) :
     // nouvel essai avec les coordonnées arrondies au nanomètre. Résultat topologiquement sûr,
@@ -408,10 +502,10 @@ function surGrille(g) {
   }
 }
 
-function calculer(a, b, A, B, envA, envB, op, dA, dB, dimVide) {
+function calculer(a, b, A, B, envA, envB, op, dA, dB, dimVide, { parPoint = false, controle = false, accrochage = 0 } = {}) {
   const envD = envA && envB ? enveloppeDecoupe(op, envA, envB, A.polys, B.polys) : op === "difference" ? enveloppeDecoupe(op, envA, envA, A.polys, B.polys) : null;
-  const aretes = construireAretes([A, B], envD);
-  const graphe = construireGraphe(aretes, [A, B]);
+  const aretes = construireAretes([A, B], envD, { accrochage, controle });
+  const graphe = construireGraphe(aretes, [A, B], parPoint);
   marquerResultat(graphe, op);
   const resultat = graphe.demi.filter((e) => e.resultatSurface);
   const polys = construirePolygones(resultat);

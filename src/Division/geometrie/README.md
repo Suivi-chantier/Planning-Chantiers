@@ -89,10 +89,18 @@ vérification (références de la tâche 1 et corpus `tests/division/geometrie/c
 
 ## Limites connues
 
-- Superposition : pas de repli « accrochage » (`SnappingNoder`) de GEOS. En cas d'échec
-  topologique (bords quasi confondus à 1e-15 près), nouvel essai avec les coordonnées
-  arrondies au nanomètre : résultat sûr, sommets possiblement décalés de 1e-9 m par rapport
-  à Shapely. Superposition avec des points (`intersection(point, polygone)`) non prise en
+- Superposition (revue à la tâche 14) : comme GEOS `OverlayNGRobust`, le calcul flottant est
+  suivi d'un contrôle du découpage (`FastNodingValidator`) ; en cas d'échec, nouveaux essais
+  avec accrochage des sommets (`SnappingNoder`, tolérance = grandeur des coordonnées × 1e-12,
+  multipliée par 10 jusqu'à 5 fois). Les arêtes qui ne bordent pas une géométrie sont
+  étiquetées comme dans GEOS (`OverlayLabeller` : propagation autour des nœuds, puis
+  localisation par les deux extrémités), et non plus par un point au milieu de l'arête, qui se
+  trompait quand une arête longe un bord à 1e-15 près (cloison posée au ras du bord d'une pièce
+  tournée de 30° : 2 identifiants 3B et un refus différaient de Shapely ; désormais identiques).
+  Non repris : `overlaySnapBoth` et l'arrondi sur grille (`SnapRoundingNoder`) de GEOS ; à leur
+  place, derniers recours jamais atteints par les cas de test : étiquetage point par point, puis
+  coordonnées arrondies au nanomètre. Corpus Shapely inchangé (4 387 / 4 396, mêmes 9 écarts
+  connus). Superposition avec des points (`intersection(point, polygone)`) non prise en
   charge : utiliser `localiserPoint` / `contient`.
 - Corrigé à la tâche 8b : une ligne posée exactement sur le bord d'une surface (cloison le long
   d'une zone) faisait échouer la superposition ; la localisation « ligne » d'une arête de ligne
