@@ -281,6 +281,6 @@ Modules purs `src/Division/etat/` (opérations, différences, versions : annuler
 
 Dans la page Plan v2 : dépôt du DXF (lecture en arrière-plan, ~10 s sur un vrai relevé), choix du plan (G1–G4), rapport d'import, fichier source rangé avec les documents du chantier, affichage du plan (Konva), et étape « Correspondance des calques ». Sur le relevé iMapper réel du dépôt, plan G2, en déclarant le calque A-AREA comme pièce : 6 pièces, 56,72 m², identiques au vrai Profero Plan (identifiants, calques, surfaces). Contrôle `verif-division-ecran-import` : 189/189 ; `verif-division-page` : 65/65 ; compilation vérifiée. Capture faite sur une page de démonstration locale avec ce relevé, pas encore dans l'application avec la base.
 
-### Tâche 12 — générateur de découpes, mode A (mise en ligne demandée)
+### Tâche 12 — générateur de découpes, mode A (en ligne le 09/12/2026, #473)
 
 Module pur `src/Division/generateur/` (préparation, graphe des pièces, lots candidats, solveur exact en remplacement de CP-SAT, hauteurs, score 5 critères), utilisable en arrière-plan (Web Worker). Contrôle `verif-division-generateur` (exemple issu des tests, données fictives) : 27/27 cas des tests de Profero Plan, 16/16 lancements sur les plans DXF, 120/120 plans en grille tirés au hasard, chaque cas calculé deux fois (même résultat). Références recalculées avec la règle « garder le meilleur » (décision du 09/12/2026), signalées dans les fichiers. Aucun cas de référence au-delà de 70 ms. Rien de visible pour les utilisateurs tant que l'écran (tâche 13) n'est pas fait.
