@@ -1,0 +1,28 @@
+name: Verify Division Conformite
+
+on:
+  pull_request:
+    paths:
+      - 'src/Division/**'
+      - 'src/Renovation/journalMaj.js'
+      - 'supabase/migrations/20261209132742_division_batiments.sql'
+      - 'scripts/fixtures/releve-imapper-reference.dxf'
+      - 'tests/division/**'
+      - 'scripts/verif-division-*.mjs'
+      - '.github/workflows/verify-division-conformite.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: PostgreSQL embarqué (PGlite, sans modifier package.json) pour le contrôle des tables
+        run: npm install --no-save --no-package-lock @electric-sql/pglite@0.5.8
+      - name: Bilan final de conformité — tous les contrôles verif-division-*, écarts non expliqués = 0
+        run: node scripts/verif-division-conformite.mjs

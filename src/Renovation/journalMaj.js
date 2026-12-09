@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-09",
     type: "nouveaute",
+    titre: "Plan v2 : onglet « Exports » — télécharger les données d'un niveau (scénario de découpe, modèle pour la 3D, rapport d'import)",
+    pages: [{ id: "plan_v2", label: "Plan v2" }],
+    quoi: "Pour transmettre une étude à un architecte, un bureau d'études ou un logiciel 3D, vous pouvez maintenant télécharger les données d'un niveau sous forme de fichiers : le scénario de découpe choisi (lots, surfaces, réserves, score), le modèle paramétrique du niveau (murs, ouvertures, pièces, altitudes, prêt pour une modélisation 3D : les dimensions inconnues y restent vides et sont listées, jamais remplacées par 0) et le rapport d'import du relevé. Ce sont exactement les mêmes fichiers que dans Profero Plan.",
+    comment: "Dans Plan v2, ouvrez une étude, choisissez un niveau puis l'onglet « Exports ». Choisissez le scénario à exporter (celui retenu pour édition est proposé d'office) et cliquez sur « Télécharger » sous le fichier voulu. Le rapport PDF et le DXF du scénario ne sont pas disponibles (Profero Plan ne les faisait pas encore). Rien n'est modifié dans l'étude.",
+  },
+  {
+    date: "2026-12-09",
+    type: "nouveaute",
     titre: "Plan v2 : redécoupage des logements (mode B) — nouvelles cloisons, portes et couloirs, versions et comparaison des variantes de découpe",
     pages: [{ id: "plan_v2", label: "Plan v2" }],
     quoi: "Vous pouvez maintenant aller plus loin que le simple regroupement de pièces : ajouter, déplacer ou supprimer une cloison, couper une grande pièce en deux avec une porte, créer un couloir commun, fusionner deux espaces, réaffecter une pièce à un autre logement. L'application recalcule aussitôt les surfaces et les alertes (pièce sans fenêtre, logement trop petit, cloison à étudier…). Rien n'est jamais perdu : chaque modification crée une version, on peut annuler, rétablir et enregistrer. Le scénario de départ et le plan relevé restent toujours intacts. L'application peut aussi proposer d'elle-même jusqu'à 5 redécoupages, et vous pouvez les comparer côte à côte, avec le nombre de cloisons ajoutées ou retirées.",

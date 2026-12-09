@@ -524,8 +524,9 @@ ok(Object.keys(M.OUTILS).filter((o) => o.startsWith("rd_")).length === 9 && M.ou
 const S = await charger("src/Division/ecrans/saisieNiveau.mjs");
 ok(!S.ETAPES_A_VENIR.some((e) => e.cle === "decoupes"), "étape « Découpes » plus affichée « à venir »");
 const { JOURNAL_MAJ } = await charger("src/Renovation/journalMaj.js");
-const entree = JOURNAL_MAJ[0];
-ok(entree.date === "2026-12-09" && /mode B/.test(entree.titre) && /découpe/i.test(entree.titre) && entree.pages.some((x) => x.id === "plan_v2") && entree.quoi && entree.comment,
+const ie = JOURNAL_MAJ.findIndex((e) => /mode B/.test(e.titre)); // en tête parmi les entrées du jour (d'autres tâches ajoutent la leur)
+const entree = JOURNAL_MAJ[ie] || {};
+ok(ie >= 0 && JOURNAL_MAJ.slice(0, ie).every((e) => e.date === entree.date) && entree.date === "2026-12-09" && /mode B/.test(entree.titre) && /découpe/i.test(entree.titre) && entree.pages.some((x) => x.id === "plan_v2") && entree.quoi && entree.comment,
   `journalMaj.js : « ${entree.titre} » en tête`);
 
 console.log(`\n${nb} contrôles réussis — écran Découpes mode B.`);
