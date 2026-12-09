@@ -38,6 +38,22 @@
 // d'abonnement est supprimée ; succès → last_used_at mis à jour ; autre erreur
 // → ligne gardée, échec signalé (pushRegles.suiteReponseService).
 //
+// POST { mode: "personne", type: "P1"|"P2", utilisateur_id, titre, texte, lien,
+//   cle_regroupement, simulation? } — même secret serveur. Notification à UNE
+//   personne nommée (utilisateurs.id), projet Passerelles Invest ↔
+//   Rénovation, lot 2 (_partage/passerellesNotificationsV1.mjs). Mêmes règles
+//   que le mode serveur : interrupteur général, préférence, plage de silence,
+//   regroupement (index unique user_id, type, cle_regroupement). Utilisé par
+//   la tâche planifiée api/_cron/cron-passerelles-abandons.js (P2).
+//
+// POST { mode: "transmission_invest", operation_id } avec le jeton d'un
+//   collaborateur bureau (même identification que le mode test). Après une
+//   transmission d'un bien Invest : le SERVEUR relit l'opération (bien lié,
+//   transmise il y a moins de 30 minutes), l'interrupteur des passerelles,
+//   puis désigne lui-même le destinataire (chargé d'affaires → responsable
+//   des transmissions → « sans destinataire ») : le navigateur ne choisit
+//   jamais qui est notifié. Une seule notification P1 par opération.
+//
 // GET : auto-contrôle sans envoi ni secret — vérifie que la bibliothèque
 // charge et chiffre (clés jetables générées à la volée) et dit si les clés
 // VAPID du serveur sont configurées. Sert au contrôle après déploiement.
@@ -64,6 +80,10 @@ import {
 } from "../_partage/notificationsPushV1.mjs"
 import { lireUtilisateurs } from "../_partage/utilisateursPush.ts"
 import { envoisParPersonne, simulationParPersonne, validerGroupe } from "../_partage/pushGroupeV1.mjs"
+import {
+  CLE_PASSERELLES_SERVEUR, TYPE_TRANSMISSION, contenuTransmission, destinataireNotification, planifierEnvoiPersonne,
+  transmissionRecente, validerDemandePersonne, validerDemandeTransmission, estAdminRole, positionPasserelles,
+} from "../_partage/passerellesNotificationsV1.mjs"
 
 type Abonnement = { id: string; endpoint: string; p256dh: string; auth: string; appareil: string | null }
 type Resultat = { id: string; appareil: string | null; ok: boolean; statut: number | null; suite: string }
@@ -363,6 +383,95 @@ async function modeReportes(admin: SupabaseClient) {
   return json({ ok: true, dues: dus.length, envoyes, echecs, autres, configure: cles.ok })
 }
 
+// ── Notifications à une personne nommée (Passerelles Invest ↔ Rénovation, lot 2) ──
+type Personne = { id: string; nom: string | null; email: string | null; auth_id: string | null }
+
+/** Écrit (puis envoie) la notification d'UNE personne. Mêmes règles que le mode serveur. */
+async function envoyerAPersonne(
+  admin: SupabaseClient,
+  p: { type: string; utilisateur: Personne; titre: string; texte: string; lien: string; cle: string; simulation: boolean },
+) {
+  const maintenant = Date.now()
+  const reglages = await lireReglages(admin)
+  const authId = p.utilisateur.auth_id as string
+  const [appareils, preferences] = await Promise.all([lireAppareils(admin, [authId]), lirePreferences(admin, [authId])])
+  const cles = lireClesVapid()
+  const { data: deja, error: errDeja } = await admin.from("notifications").select("id")
+    .eq("type", p.type).eq("cle_regroupement", p.cle).eq("user_id", authId).limit(1)
+  if (errDeja) throw new Error("Lecture de la boîte de réception impossible.")
+  const plan = planifierEnvoiPersonne({
+    reglages, type: p.type, utilisateur: p.utilisateur, preferences: preferences[authId] ?? {},
+    nbAppareils: (appareils[authId] ?? []).length, deja: (deja ?? []).length > 0,
+    maintenantMs: maintenant, vapidConfiguree: cles.ok,
+  })
+  if (!plan.ok) return { ok: false, error: plan.erreur }
+  const destinataire = p.utilisateur.nom || p.utilisateur.email || ""
+  if (!plan.ligne || p.simulation) {
+    return { ok: true, simulation: p.simulation, destinataire, bloque_par: plan.bloque_par,
+      push_statut: plan.ligne?.push_statut ?? null, ecrites_en_boite: 0 }
+  }
+  const { data: crees, error: errIns } = await admin.from("notifications").upsert([{
+    user_id: authId, type: p.type, titre: p.titre, texte: p.texte, lien: p.lien,
+    cle_regroupement: p.cle, push_statut: plan.ligne.push_statut, push_prevu_le: iso(plan.ligne.push_prevu_le),
+  }], { onConflict: "user_id,type,cle_regroupement", ignoreDuplicates: true })
+    .select("id, user_id, type, titre, texte, lien, push_statut")
+  if (errIns) throw new Error("Écriture dans la boîte de réception impossible.")
+  let statut = plan.ligne.push_statut
+  for (const n of crees ?? []) {
+    if (n.push_statut !== "a_envoyer" || !cles.ok) continue
+    webpush.setVapidDetails(cles.sujet, cles.publique, cles.privee)
+    statut = (await pousserNotification(admin, n, appareils[authId] ?? [])).statut
+  }
+  return { ok: true, simulation: false, destinataire, bloque_par: (crees ?? []).length ? null : "deja_notifie",
+    push_statut: statut, ecrites_en_boite: (crees ?? []).length }
+}
+
+async function modePersonne(admin: SupabaseClient, corps: unknown) {
+  const d = validerDemandePersonne(corps)
+  if (!d.ok) return json({ error: d.erreur }, d.statut)
+  const utilisateurs = await lireUtilisateurs(admin)
+  const u = utilisateurs.find((x) => String(x.id) === d.utilisateurId)
+  if (!u) return json({ error: "Destinataire introuvable parmi les utilisateurs." }, 404)
+  if (!u.auth_id || u.actif !== true || String(u.role).toLowerCase() === "ouvrier") {
+    return json({ error: "Destinataire sans compte actif (ou ouvrier) : notification impossible." }, 409)
+  }
+  const r = await envoyerAPersonne(admin, { type: d.type, utilisateur: u, titre: d.titre, texte: d.texte, lien: d.lien, cle: d.cle_regroupement, simulation: d.simulation })
+  return json(r, r.ok ? 200 : 400)
+}
+
+async function modeTransmissionInvest(req: Request, corps: unknown) {
+  const qui = await identifierAppelant(req)
+  if (!qui.ok) return qui.reponse
+  const d = validerDemandeTransmission(corps)
+  if (!d.ok) return json({ error: d.erreur }, d.statut)
+  const { data: op, error: errOp } = await qui.admin.from("operations")
+    .select("id, nom, charge_affaires_id, charge_affaires_nom, invest_bien_id, invest_transmis_le, invest_transmis_par")
+    .eq("id", d.operationId).maybeSingle()
+  if (errOp) return json({ error: "Lecture de l'opération impossible." }, 500)
+  if (!op?.invest_bien_id) return json({ error: "Cette opération n'a pas été transmise par Invest." }, 409)
+  if (!transmissionRecente(op.invest_transmis_le, Date.now())) {
+    return json({ error: "Transmission trop ancienne : la notification n'est envoyée qu'au moment de la transmission." }, 409)
+  }
+  const { data: cfg, error: errCfg } = await qui.admin.from("planning_config").select("value").eq("key", CLE_PASSERELLES_SERVEUR).maybeSingle()
+  if (errCfg) return json({ error: "Lecture du réglage des passerelles impossible." }, 500)
+  if (positionPasserelles(cfg?.value) === "admin" && !estAdminRole(qui.role)) {
+    return json({ error: "Passerelles réservées aux administrateurs (tests)." }, 403)
+  }
+  const utilisateurs = await lireUtilisateurs(qui.admin)
+  const dest = destinataireNotification({ operation: op, interrupteur: cfg?.value ?? null, utilisateurs })
+  if (dest.bloque === "coupe") return json({ ok: true, bloque: "coupe", message: dest.message })
+  if (!dest.ok) return json({ ok: true, sans_destinataire: true, message: dest.message, ecartes: dest.ecartes })
+  const { data: bien } = await qui.admin.from("invest_biens").select("adresse, ville").eq("id", op.invest_bien_id).maybeSingle()
+  const contenu = contenuTransmission({
+    operation: op, bienLibelle: [bien?.adresse, bien?.ville].filter(Boolean).join(", ") || "Un bien", transmisPar: op.invest_transmis_par,
+  })
+  const r = await envoyerAPersonne(qui.admin, {
+    type: TYPE_TRANSMISSION, utilisateur: dest.utilisateur as Personne, titre: contenu.titre, texte: contenu.texte,
+    lien: contenu.lien, cle: contenu.cle_regroupement, simulation: false,
+  })
+  return json({ ...r, source: dest.libelleSource, ecartes: dest.ecartes }, r.ok ? 200 : 400)
+}
+
 // ── Mode « test » : l'utilisateur connecté, ses propres appareils ───────────
 async function modeTest(req: Request) {
   const qui = await identifierAppelant(req)
@@ -432,8 +541,10 @@ Deno.serve(async (req) => {
       if (!(await estAppelServeur(req))) return json({ error: "Réservé aux appels du serveur." }, 401)
       const admin = clientServeur()
       if (!admin) return json({ error: "Configuration serveur incomplète." }, 500)
+      if (demande.mode === "personne") return await modePersonne(admin, corps)
       return demande.mode === "reportes" ? await modeReportes(admin) : await modeServeur(admin, corps)
     }
+    if (demande.mode === "transmission_invest") return await modeTransmissionInvest(req, corps)
     return await modeTest(req)
   } catch (err) {
     return json({ error: (err as Error).message }, 500)

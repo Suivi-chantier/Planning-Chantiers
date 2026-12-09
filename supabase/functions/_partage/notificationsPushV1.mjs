@@ -250,7 +250,7 @@ export function validerPreferences(corps) {
   return { ok: true, types };
 }
 
-const estRenovation = (u) => {
+export const estRenovation = (u) => {
   const b = Array.isArray(u?.branches) ? u.branches : null;
   return !b || b.length === 0 || b.includes("renovation");
 };

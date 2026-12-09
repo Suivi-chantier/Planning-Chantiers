@@ -79,13 +79,17 @@ export async function executerActionPlan(client, { etudeId, niveauId, versionBas
 
 /**
  * Enregistre la version créée par un import (état initial du plan). Annulable vers l'état
- * précédent s'il y en a un. → { version, conflit, erreur }.
+ * précédent s'il y en a un. SEUL chemin d'écriture d'une version IMPORT (l'écran d'import y
+ * passe par importDonnees.enregistrerVersionImport). `versionBase` (facultatif) : numéro de
+ * la version que l'écran affichait (0 = aucun plan) ; si une autre version a été enregistrée
+ * entre-temps, rien n'est écrit (conflit). → { version, conflit, erreur }.
  */
-export async function enregistrerVersionImport(client, { etudeId, niveauId, etat, importId = null, resume = null }) {
+export async function enregistrerVersionImport(client, { etudeId, niveauId, etat, importId = null, resume = null, versionBase = undefined }) {
   const meta = await listerVersions(client, niveauId);
   if (meta.erreur) return { version: null, conflit: false, erreur: meta.erreur };
-  const p = preparerImport(meta.versions, { etat, importId, resume });
   const cur = versionCourante(meta.versions);
+  if (versionBase !== undefined && (cur ? cur.version : 0) !== Number(versionBase || 0)) return { version: null, conflit: true, erreur: MSG_CONFLIT };
+  const p = preparerImport(meta.versions, { etat, importId, resume });
   return inserer(client, etudeId, niveauId, cur ? cur.version : 0, p.ligne);
 }
 

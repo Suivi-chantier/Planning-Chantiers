@@ -5,10 +5,13 @@
 // connexion). Partagée par send-push (destinataires) et notifications-pilotage
 // (appareils par rôle), pour qu'un même chiffre vienne de la même lecture.
 // Client service role uniquement (jamais le navigateur).
+// `id` (utilisateurs.id) : sert aux notifications à une personne nommée
+// (chargé d'affaires, responsable des transmissions — Passerelles, lot 2).
 
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2"
 
 export type UtilisateurPush = {
+  id: string
   email: string | null
   nom: string | null
   role: string
@@ -18,7 +21,7 @@ export type UtilisateurPush = {
 }
 
 export async function lireUtilisateurs(admin: SupabaseClient): Promise<UtilisateurPush[]> {
-  const { data, error } = await admin.from("utilisateurs").select("email, nom, role, actif, branches")
+  const { data, error } = await admin.from("utilisateurs").select("id, email, nom, role, actif, branches")
   if (error) throw new Error("Lecture des utilisateurs impossible.")
   const comptes = new Map<string, string>()
   for (let page = 1; page <= 20; page++) {
