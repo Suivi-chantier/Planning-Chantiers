@@ -158,7 +158,7 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 | 2 | Écran du portail découpé : affichage séparé du chargement des données (prérequis de l'aperçu) | en ligne | auto | 20 contrôles verts (dont `verif-portail-ecran`, 16 points) ; application et `/espace-client` ouvertes après déploiement | #449 |
 | 3 | « Voir comme le client » : lecture des données d'un client par un admin, aperçu en lecture seule dans le bureau | en ligne | arrêt droits (accord de Matthieu le 09/12) | fonction appliquée (20261209144706) ; visiteur et non-admin refusés après application ; 52 contrôles verts | #458 |
 | 4 | Charte bleu nuit et or, mise en page téléphone d'abord, ton chaleureux | en ligne | auto | captures téléphone et ordinateur (`docs/projets/captures/portail-t4/`, données fictives) ; 59 contrôles verts ; écran de connexion en ligne vérifié | #479 |
-| 5 | Accueil « Où en est votre projet ? » : étape expliquée, prochaine étape, qui agit | à faire | auto | contrôle des textes par étape ; étape inconnue lisible | |
+| 5 | Accueil « Où en est votre projet ? » : étape expliquée, prochaine étape, qui agit | en ligne | auto | 11 étapes du référentiel couvertes, étape inconnue lisible, 7 cas « rien en cours » distincts (`verif-portail-ou-en-est`) ; 56 contrôles verts | #489 |
 | 6 | Carte du conseiller : photo, téléphone, WhatsApp, lien de prise de rendez-vous (réglés dans la fiche collaborateur) | à faire | auto + migration additive | conseiller sans photo / sans lien : affichage propre, jamais vide | |
 | — | **Démonstration étape 3** | à faire | arrêt | | |
 | 7 | Critères de recherche visibles (lecture seule) | à faire | auto + migration additive | aucun champ interne exposé | |
@@ -200,7 +200,12 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 
 ## Questions ouvertes (à trancher avant la tâche concernée)
 
-**Aucune question en attente au 09/12/2026 (soir).**
+**Question en attente (09/12/2026), tâche 5b :** sur 26 étapes en cours, 2
+attendent le client selon le bureau (colonne « qui agit » de l'étape), mais le
+portail ne le sait pas : sans tâche ou pièce visible, le client lit « Votre
+conseiller s'en occupe ». Ajoute-t-on à la vue client des étapes une simple
+indication « vous devez agir » (jamais le mot interne) ? Recommandation de
+Claude : oui. Ne bloque pas la tâche 6.
 
 **Tranchées le 09/12/2026 :** tâche 3, aperçu admin — oui ; téléphone corrigé
 par le client — validation du conseiller (tâche 1c).
@@ -458,6 +463,20 @@ tests, données fictives) dans `docs/projets/captures/portail-t4/`. Après
 déploiement, la nouvelle page de connexion `/espace-client` est en ligne, sans
 erreur. Non vérifié : vrai téléphone, vrai compte client.
 
-**Prochaine étape pour la session qui reprend :** tâches 5 (accueil « Où en
-est votre projet ? ») et 6 (carte du conseiller), puis démonstration de
-l'étape 3.
+**Tâche 5 — « Où en est votre projet ? » (en ligne, #489).** Bloc juste après
+« Bonjour … » : étape en cours expliquée, prochaine étape, et « Votre conseiller
+s'en occupe » ou « Nous avons besoin de vous » avec un lien vers la rubrique
+(tâche à faire, document demandé, information à revoir ou à compléter pendant
+Collecte / Documents). Textes dans un module pur (`src/Portail/ouEnEst.mjs`),
+un par étape du référentiel (11) ; étape inconnue, tout terminé, pas commencé,
+entre deux étapes, en pause, arrêté et données indisponibles affichés
+distinctement. Plusieurs étapes en cours (9 dossiers sur 25) : la première du
+parcours est expliquée, les autres citées « En parallèle ». Un seul dossier
+affiché (la base n'autorise qu'un dossier non clos par client). Captures
+(exemple issu des tests, données fictives) dans
+`docs/projets/captures/portail-t5/`. 2 corrections utilisées (contrôles de la
+tâche, puis ordre du journal partagé avec un autre projet). Déploiement
+terminé, application ouverte. Limite : voir la question 5b.
+
+**Prochaine étape pour la session qui reprend :** tâche 6 (carte du
+conseiller), puis démonstration de l'étape 3.

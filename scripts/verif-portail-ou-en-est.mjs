@@ -1,0 +1,241 @@
+#!/usr/bin/env node
+// Vérifie l'accueil « Où en est votre projet ? » de l'espace client (/espace-client, tâche 5 du
+// projet portail client Invest v2) : textes par étape, étape inconnue lisible, cas « rien en cours »
+// distincts, qui agit, aucun mot interdit, rendu identique dans l'aperçu en lecture seule.
+// Exemples issus des tests, données fictives : aucune donnée réelle, aucune connexion à la base.
+//   npm ci && node scripts/verif-portail-ou-en-est.mjs   (esbuild, react et react-dom pour le rendu)
+import assert from "node:assert/strict";
+import { readFileSync, mkdirSync } from "node:fs";
+import { createRequire } from "node:module";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { ouEnEstLeProjet, TEXTES_ETAPES, ETAPE_INCONNUE, texteEtape } from "../src/Portail/ouEnEst.mjs";
+import { etatSection, libelleEtape } from "../src/Portail/portailVue.mjs";
+import { motsInterditsTrouves } from "../src/Portail/portailCharte.mjs";
+import { CLES_ETAPES, STATUTS_ETAPE } from "../src/Invest/dossiers/parcours.mjs";
+
+const racine = fileURLToPath(new URL("..", import.meta.url));
+const lire = (r) => readFileSync(join(racine, r), "utf8");
+let n = 0, total = 0;
+const test = async (nom, fn) => { total++; try { await fn(); n++; console.log(`  ✔ ${nom}`); } catch (e) { console.log(`  ✘ ${nom}\n      ${e.message.split("\n")[0]}`); process.exitCode = 1; } };
+
+// ── Données fictives (exemple issu des tests, données fictives) ─────────────────────────────────
+const S = (lignes, erreur = null) => etatSection({ data: lignes, error: erreur });
+const ERR = S(null, { message: "lecture impossible (fictif)" });
+const JOUR = "2026-12-09";
+const D1 = { id: "d1", libelle: "Dossier fictif", statut: "actif", date_ouverture: "2026-09-01" };
+const etape = (cle, statut, extra = {}) => ({ id: `${cle}-${statut}`, dossier_id: "d1", etape: cle, statut, ...extra });
+const parcours = (statuts) => CLES_ETAPES.map((cle, i) => etape(cle, statuts[i] ?? "a_venir"));
+const PIECES_VIDES = { etat: "pret", demandees: [], depots: [] };
+const INFOS_ENVOYEES = { etat: "pret", reponses: Object.fromEntries(["foyer", "flux", "patrimoine", "dettes", "objectifs"].map((s) => [s, { section: s, statut: "soumis" }])) };
+const calc = (o = {}) => ouEnEstLeProjet({ dossiers: S([D1]), etapes: S(parcours(["terminee", "terminee", "terminee", "terminee", "terminee", "en_cours"])),
+  taches: S([]), pieces: PIECES_VIDES, infos: INFOS_ENVOYEES, aujourdhui: JOUR, ...o });
+const un = (o) => { const b = calc(o); assert.equal(b.length, 1, "un seul bloc attendu"); return b[0]; };
+const textes = (b) => [b.titre, b.texte, b.depuis, b.enAttente, ...b.paralleles, b.prochaine?.titre, b.prochaine?.texte,
+  b.qui?.titre, b.qui?.texte, ...(b.qui?.besoins || []).flatMap((x) => [x.texte, x.lien])].filter(Boolean).join(" · ");
+
+await test("1. un texte client pour CHAQUE étape du référentiel du code (parcours.mjs) et de la contrainte de la base", () => {
+  assert.deepEqual(Object.keys(TEXTES_ETAPES), [...CLES_ETAPES], "mêmes étapes, même ordre que ETAPES_PARCOURS");
+  const sql = lire("supabase/migrations/20260930190000_invest_dossiers_tranche1.sql");
+  const m = sql.match(/etape\s+text not null check \(etape in \(([^)]*)\)/);
+  assert.ok(m, "contrainte des étapes trouvée dans la migration");
+  assert.deepEqual([...m[1].matchAll(/'([a-z_]+)'/g)].map((x) => x[1]).sort(), [...CLES_ETAPES].sort(), "la base n'accepte que ces étapes");
+  for (const cle of CLES_ETAPES) {
+    const t = TEXTES_ETAPES[cle];
+    assert.equal(t.titre, libelleEtape(cle), `${cle} : titre = nom de l'étape à l'écran`);
+    assert.ok(t.maintenant.length > 40 && t.ensuite.length > 20, `${cle} : explication et suite rédigées`);
+    assert.ok(["client", "conseiller"].includes(t.acteur), `${cle} : qui agit par défaut`);
+    assert.ok(/\b(vous|votre|vos)\b/i.test(t.maintenant), `${cle} : texte adressé au client (vouvoiement)`);
+  }
+  assert.ok(Object.keys(STATUTS_ETAPE).every((s) => ["a_venir", "en_cours", "en_attente", "bloquee", "terminee", "non_applicable"].includes(s)), "statuts connus du module");
+});
+
+await test("2. étape en cours : titre, explication, date de début, prochaine étape réelle (une étape sans objet est sautée)", () => {
+  const b = un({ etapes: S([...parcours(["terminee", "terminee", "terminee", "terminee", "terminee", "terminee", "en_cours", "non_applicable"]).map((e) => (e.etape === "opportunites" ? { ...e, date_debut: "2026-11-02" } : e))]) });
+  assert.equal(b.etat, "en_cours");
+  assert.equal(b.titre, libelleEtape("opportunites"));
+  assert.equal(b.texte, TEXTES_ETAPES.opportunites.maintenant);
+  assert.equal(b.depuis, "En cours depuis le 02/11/2026");
+  assert.equal(b.prochaine.titre, libelleEtape("structuration"), "financement sans objet : la prochaine est structuration");
+  assert.equal(b.prochaine.texte, TEXTES_ETAPES.structuration.ensuite);
+  const dern = un({ etapes: S(parcours(Array(10).fill("terminee").concat(["en_cours"]))) });
+  assert.equal(dern.prochaine, null); assert.equal(dern.derniere, true, "dernière étape signalée, pas un bloc vide");
+  const par = un({ etapes: S(parcours(["terminee", "terminee", "terminee", "terminee", "terminee", "terminee", "terminee", "en_cours", "a_venir", "en_cours"])) });
+  assert.equal(par.titre, libelleEtape("financement")); assert.deepEqual(par.paralleles, [libelleEtape("acquisition")], "étapes menées en parallèle citées");
+  const att = un({ etapes: S(parcours(["terminee", "terminee", "terminee", "terminee", "terminee", "bloquee"])) });
+  assert.equal(att.titre, libelleEtape("recherche")); assert.match(att.enAttente, /attend un élément/);
+});
+
+await test("3. étape inconnue (valeur absente de la table) : texte lisible et neutre, jamais la clé brute ni un bloc vide", () => {
+  for (const cle of ["etape_future_x", "", null]) {
+    const b = un({ etapes: S([etape("signature", "terminee"), { id: "z", dossier_id: "d1", etape: cle, statut: "en_cours" }]) });
+    assert.equal(b.etat, "inconnu");
+    assert.equal(b.titre, ETAPE_INCONNUE.titre); assert.equal(b.texte, ETAPE_INCONNUE.maintenant);
+    assert.match(b.texte, /Votre conseiller fait avancer votre projet/);
+    if (cle) assert.ok(!textes(b).includes(cle) && !textes(b).includes("etape future"), "aucun code brut");
+    assert.ok(b.qui, "qui agit toujours indiqué");
+    assert.equal(b.derniere, false, "une étape inconnue n'est jamais annoncée comme la dernière");
+  }
+  assert.equal(texteEtape("zzz"), ETAPE_INCONNUE);
+  const st = un({ etapes: S([etape("signature", "terminee"), etape("collecte", "statut_futur")]) });
+  assert.equal(st.etat, "inconnu", "statut inconnu : ni terminé, ni pas commencé");
+  assert.ok(!textes(st).includes("statut_futur"));
+});
+
+await test("4. aucune étape en cours : « tout est terminé », « pas encore commencé » et « données indisponibles » sont trois états distincts", () => {
+  const termine = [un({ etapes: S(parcours(Array(11).fill("terminee"))) }), un({ dossiers: S([{ ...D1, statut: "clos" }]) })];
+  const pasCommence = [un({ etapes: S(parcours([])) }), un({ etapes: S([]) }), un({ dossiers: S([]) })];
+  const indispo = [un({ etapes: ERR }), un({ dossiers: ERR }), un({ dossiers: undefined })];
+  for (const b of termine) assert.equal(b.etat, "termine");
+  for (const b of pasCommence) assert.equal(b.etat, "pas_commence");
+  for (const b of indispo) { assert.equal(b.etat, "indisponible"); assert.match(b.texte, /^Impossible d'afficher où en est votre projet/); assert.equal(b.qui, null, "une erreur ne dit pas qui agit"); }
+  const t = (l) => new Set(l.map((b) => b.titre + b.texte));
+  const [a, p, i] = [t(termine), t(pasCommence), t(indispo)];
+  for (const x of a) assert.ok(!p.has(x) && !i.has(x)); for (const x of p) assert.ok(!i.has(x));
+  for (const b of [...pasCommence, ...indispo]) assert.ok(!/termin/i.test(b.titre + b.texte), "jamais « terminé » par défaut");
+  for (const b of [...termine, ...indispo]) assert.ok(!/bientôt démarrer/.test(b.titre));
+  const entre = un({ etapes: S(parcours(["terminee", "terminee", "a_venir"])) });
+  assert.equal(entre.etat, "entre_deux"); assert.equal(entre.prochaine.titre, libelleEtape("documents"));
+  assert.equal(un({ dossiers: S([{ ...D1, statut: "abandonne" }]) }).etat, "arrete");
+  assert.match(un({ dossiers: S([{ ...D1, statut: "suspendu" }]) }).enAttente, /en pause/);
+});
+
+await test("5. qui agit = client quand une tâche client est en attente ou une pièce est demandée ; sinon le conseiller", () => {
+  const conseiller = un();
+  assert.equal(conseiller.qui.acteur, "conseiller"); assert.equal(conseiller.qui.titre, "Votre conseiller s'en occupe");
+  const tache = un({ taches: S([{ id: "t1", action_title: "Action fictive", status: "a_faire", due_date: "2026-12-01" }]) });
+  assert.equal(tache.qui.acteur, "client"); assert.equal(tache.qui.titre, "Nous avons besoin de vous");
+  assert.deepEqual(tache.qui.besoins.map((x) => [x.cle, x.ancre]), [["taches", "pc-taches"]]);
+  assert.match(tache.qui.besoins[0].texte, /1 action vous attend, à faire au plus vite/);
+  const piece = un({ pieces: { etat: "pret", demandees: [{ id: "p1", label: "Pièce fictive" }], depots: [] } });
+  assert.equal(piece.qui.acteur, "client"); assert.deepEqual(piece.qui.besoins.map((x) => x.ancre), ["pc-pieces"]);
+  const refusee = un({ pieces: { etat: "pret", demandees: [{ id: "p1" }], depots: [{ piece_cle: "p1", statut: "refuse" }] } });
+  assert.equal(refusee.qui.acteur, "client", "pièce refusée : à renvoyer");
+  for (const statut of ["a_verifier", "accepte"]) assert.equal(un({ pieces: { etat: "pret", demandees: [{ id: "p1" }], depots: [{ piece_cle: "p1", statut }] } }).qui.acteur, "conseiller", `pièce ${statut} : rien à faire`);
+  for (const status of ["fait", "non_concerne"]) assert.equal(un({ taches: S([{ id: "t", status }]) }).qui.acteur, "conseiller", `tâche ${status} : rien à faire`);
+  assert.equal(un({ taches: S([{ id: "t", dossier_id: "autre", status: "a_faire" }]) }).qui.acteur, "conseiller", "tâche d'un autre dossier ignorée");
+  const aRevoir = un({ infos: { etat: "pret", reponses: { ...INFOS_ENVOYEES.reponses, flux: { statut: "refuse" } } } });
+  assert.equal(aRevoir.qui.acteur, "client"); assert.deepEqual(aRevoir.qui.besoins.map((x) => x.ancre), ["pc-infos"]);
+  const collecte = parcours(["terminee", "en_cours"]);
+  assert.equal(un({ etapes: S(collecte), infos: { etat: "pret", reponses: {} } }).qui.acteur, "client", "collecte : informations à compléter");
+  assert.equal(un({ etapes: S(collecte), infos: INFOS_ENVOYEES }).qui.acteur, "conseiller", "collecte : tout est envoyé, le conseiller relit");
+  assert.equal(un({ infos: { etat: "pret", reponses: {} } }).qui.acteur, "conseiller", "hors collecte : des informations non envoyées ne bloquent pas");
+  const tout = un({ taches: S([{ id: "t", status: "a_faire" }, { id: "u", status: "a_faire", due_date: "2027-01-01" }]), pieces: { etat: "pret", demandees: [{ id: "p1" }, { id: "p2" }], depots: [] } });
+  assert.deepEqual(tout.qui.besoins.map((x) => x.texte), ["2 actions vous attendent", "2 documents à nous transmettre"]);
+});
+
+await test("6. une rubrique illisible n'est jamais présentée comme « rien à faire » ; en chargement, on l'annonce", () => {
+  for (const o of [{ taches: ERR }, { pieces: { etat: "erreur" } }]) {
+    const b = un(o);
+    assert.equal(b.qui.acteur, "inconnu"); assert.ok(!/s'en occupe|rien à faire pour le moment/.test(b.qui.titre + b.qui.texte));
+  }
+  const mixte = un({ taches: ERR, pieces: { etat: "pret", demandees: [{ id: "p1" }], depots: [] } });
+  assert.equal(mixte.qui.acteur, "client"); assert.match(mixte.qui.texte, /pas pu être vérifiées/);
+  assert.equal(un({ pieces: { etat: "chargement" } }).qui.acteur, "verification");
+});
+
+await test("7. plusieurs dossiers : le dossier en cours ; sinon le plus récent des dossiers terminés ; un bloc par dossier en cours", () => {
+  const clos = { id: "d0", libelle: "Ancien dossier fictif", statut: "clos", date_ouverture: "2025-01-01" };
+  const b = calc({ dossiers: S([clos, D1]) });
+  assert.equal(b.length, 1); assert.equal(b[0].dossierId, "d1");
+  const h = calc({ dossiers: S([clos, { ...clos, id: "d2", statut: "clos", date_ouverture: "2026-02-01" }]) });
+  assert.equal(h.length, 1); assert.equal(h[0].dossierId, "d2"); assert.equal(h[0].etat, "termine");
+  const deux = calc({ dossiers: S([D1, { ...D1, id: "d3", libelle: "Second dossier fictif" }]) });
+  assert.deepEqual(deux.map((x) => x.dossierId), ["d1", "d3"]);
+  assert.equal(deux[1].etat, "pas_commence", "les étapes d'un dossier ne débordent pas sur l'autre");
+  const sql = lire("supabase/migrations/20260930190000_invest_dossiers_tranche1.sql");
+  assert.match(sql, /create unique index if not exists invest_dossiers_un_non_clos_par_client\s+on public\.invest_dossiers \(client_id\) where statut in \('ouvert','actif','suspendu'\)/, "au plus un dossier en cours par client (base)");
+});
+
+await test("8. aucun mot interdit (skill portail-client) : table des textes et tous les blocs calculés", () => {
+  const tous = [ETAPE_INCONNUE, ...Object.values(TEXTES_ETAPES)].flatMap((t) => [t.titre, t.maintenant, t.ensuite]);
+  for (const t of tous) assert.deepEqual(motsInterditsTrouves(t), [], `« ${t} »`);
+  for (const t of tous) assert.ok(!/honoraire|vendeu|agence|n[ée]goci|commission/i.test(t), `jamais d'honoraires, de vendeur, d'agence ni de négociation : « ${t} »`);
+  const scenarios = [];
+  for (const cle of [...CLES_ETAPES, "etape_inconnue"]) for (const statut of ["en_cours", "en_attente", "bloquee"])
+    scenarios.push({ etapes: S([etape("signature", "terminee"), etape(cle, statut)]), taches: S([{ id: "t", status: "a_faire", due_date: "2026-01-01" }]),
+      pieces: { etat: "pret", demandees: [{ id: "p" }], depots: [] }, infos: { etat: "pret", reponses: { foyer: { statut: "refuse" } } } });
+  scenarios.push({ etapes: ERR }, { dossiers: S([]) }, { dossiers: S([{ ...D1, statut: "clos" }]) }, { dossiers: S([{ ...D1, statut: "abandonne" }]) },
+    { dossiers: S([{ ...D1, statut: "suspendu" }]) }, { etapes: S(parcours(["terminee", "a_venir"])) }, { taches: ERR }, { pieces: { etat: "chargement" } });
+  for (const o of scenarios) for (const b of calc(o)) assert.deepEqual(motsInterditsTrouves(textes(b)), [], textes(b));
+  const code = lire("src/Portail/ouEnEst.mjs").replace(/\/\/.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.ok(!/supabase|Date\.now|new Date|\bDate\(|fetch\(|\bwindow\.|\bdocument\./.test(code), "module pur : aucune base, aucune horloge, aucun effet de bord");
+  assert.deepEqual([...code.matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]).sort(), ["./portailChamps.mjs", "./portailVue.mjs"]);
+  assert.equal(lire("src/Portail/ouEnEst.js").trim(), 'export * from "./ouEnEst.mjs";', "façade .js");
+});
+
+// ── Rendu réel (react-dom/server) : l'écran du client et l'aperçu en lecture seule ─────────────────
+const require = createRequire(import.meta.url);
+let M = null;
+await test("9. l'écran se construit avec le bloc (bundle esbuild, sans supabase)", async () => {
+  const esbuild = require("esbuild");
+  const cache = join(racine, "node_modules", ".cache", "verif-portail-ou-en-est");
+  mkdirSync(cache, { recursive: true });
+  const sortie = join(cache, "ecran.mjs");
+  await esbuild.build({ entryPoints: [join(racine, "src/Portail/PortailEcran.jsx")], outfile: sortie, bundle: true, format: "esm", platform: "node",
+    packages: "external", logLevel: "silent", resolveExtensions: [".jsx", ".js", ".mjs", ".json"],
+    plugins: [{ name: "interdit-supabase", setup(b) { b.onResolve({ filter: /supabase/ }, (a) => ({ errors: [{ text: `import interdit : ${a.path}` }] })); } }] });
+  M = await import(`file://${sortie.replace(/\\/g, "/")}?t=${Date.now()}`);
+});
+const ESPACE = {
+  client: { prenom: "Alice", nom: "Exemple" }, dossiers: S([D1]),
+  etapes: S(parcours(["terminee", "terminee", "terminee", "terminee", "terminee", "en_cours"])),
+  taches: S([{ id: "t1", dossier_id: "d1", action_title: "Action fictive", status: "a_faire", due_date: "2026-12-20" }]),
+  documents: S([]), evenements: S([]),
+};
+const PIECES = { etat: "pret", demandees: [{ id: "p1", label: "Pièce fictive" }], depots: [] };
+const html = (props) => {
+  if (!M) throw new Error("rendu indisponible (contrôle 9 en échec)");
+  const React = require("react");
+  const { renderToStaticMarkup } = require("react-dom/server");
+  return renderToStaticMarkup(React.createElement(M.EspaceClientEcran, { aujourdhui: JOUR, actions: {}, ...props })).replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
+};
+const bloc = (h) => { const m = h.match(/<section class="pc-carte" id="pc-ou-en-est">[\s\S]*?<\/section>/); assert.ok(m, "bloc « Où en est votre projet ? » rendu"); return m[0]; };
+const texteVisible = (h) => h.replace(/<style[\s\S]*?<\/style>/g, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+
+await test("10. le bloc est juste après l'accueil « Bonjour … », avec l'étape, la suite et « Nous avons besoin de vous » renvoyant aux rubriques", () => {
+  const h = html({ espace: ESPACE, infos: INFOS_ENVOYEES, pieces: PIECES });
+  assert.match(h, /<\/section><section class="pc-carte" id="pc-ou-en-est">/, "premier bloc après l'accueil");
+  assert.ok(h.indexOf("Bonjour Alice") < h.indexOf("Où en est votre projet ?"));
+  const b = bloc(h);
+  for (const t of ["En ce moment", "Recherche de biens", TEXTES_ETAPES.recherche.maintenant, "Prochaine étape", libelleEtape("opportunites"), "Nous avons besoin de vous", "1 action vous attend", "1 document à nous transmettre"])
+    assert.ok(b.includes(t), `attendu : ${t}`);
+  for (const a of ["pc-taches", "pc-pieces"]) { assert.ok(b.includes(`href="#${a}"`), `lien vers ${a}`); assert.ok(h.includes(`id="${a}"`), `rubrique ${a} présente`); }
+  assert.ok(h.includes('id="pc-infos"'));
+  const c = bloc(html({ espace: { ...ESPACE, taches: S([]) }, infos: INFOS_ENVOYEES, pieces: PIECES_VIDES }));
+  assert.ok(c.includes("Votre conseiller s'en occupe") && !c.includes("Nous avons besoin de vous") && !/<a /.test(c));
+});
+
+await test("11. rendu identique en lecture seule (aperçu du bureau) : liens de navigation seulement, aucune écriture", () => {
+  const cas = [
+    { espace: ESPACE, infos: INFOS_ENVOYEES, pieces: PIECES },
+    { espace: { ...ESPACE, taches: S([]) }, infos: INFOS_ENVOYEES, pieces: PIECES_VIDES },
+    { espace: { ...ESPACE, etapes: ERR }, infos: { etat: "erreur" }, pieces: { etat: "erreur" } },
+    { espace: { ...ESPACE, dossiers: S([]) }, infos: { etat: "chargement" }, pieces: { etat: "chargement" } },
+    { espace: { ...ESPACE, etapes: S(parcours(Array(11).fill("terminee"))) }, infos: INFOS_ENVOYEES, pieces: PIECES_VIDES },
+    { espace: { ...ESPACE, etapes: S([etape("etape_inconnue", "en_cours")]) }, infos: INFOS_ENVOYEES, pieces: PIECES },
+  ];
+  for (const props of cas) {
+    const client = bloc(html({ ...props, lectureSeule: false }));
+    const apercu = bloc(html({ ...props, lectureSeule: true }));
+    assert.equal(apercu, client, "même bloc pour le client et l'aperçu");
+    assert.ok(!/<button|<input|<form|<select|<textarea/.test(apercu), "aucun bouton ni champ dans le bloc");
+    for (const a of apercu.match(/<a [^>]*>/g) || []) assert.match(a, /^<a class="pc-btn" href="#pc-(taches|pieces|infos)"/, "seulement des liens vers une rubrique de la page");
+    assert.deepEqual(motsInterditsTrouves(texteVisible(apercu)), [], "aucun mot interdit à l'écran");
+  }
+  const code = lire("src/Portail/PortailEcran.jsx");
+  const lien = code.match(/function LienRubrique[\s\S]*?\n}\n/)[0];
+  assert.ok(!/actions|\ba\.|onDeposer|onEnregistrer|rpc|fetch|location/.test(lien), "le lien ne déclenche que la navigation dans la page");
+  assert.match(code, /<OuEnEst espace=\{espace\} infos=\{infos\} pieces=\{pieces\} aujourdhui=\{aujourdhui\} \/>/, "le bloc ne reçoit aucune action");
+  assert.match(lire("src/Invest/crm/ApercuClient.jsx"), /<EspaceClientEcran [^>]*lectureSeule=\{true\}/, "l'aperçu affiche le même composant");
+});
+
+await test("12. étape inconnue et erreur à l'écran : textes lisibles, erreur annoncée comme telle", () => {
+  const inc = texteVisible(bloc(html({ espace: { ...ESPACE, etapes: S([etape("etape_inconnue", "en_cours")]) }, infos: INFOS_ENVOYEES, pieces: PIECES_VIDES })));
+  assert.ok(inc.includes(ETAPE_INCONNUE.titre) && inc.includes("Votre conseiller fait avancer votre projet") && !inc.includes("etape"), inc);
+  const err = bloc(html({ espace: { ...ESPACE, etapes: ERR }, infos: INFOS_ENVOYEES, pieces: PIECES_VIDES }));
+  assert.match(err, /role="alert"[^>]*>Impossible d'afficher où en est votre projet/);
+  assert.ok(!/s'en occupe|Nous avons besoin|bientôt démarrer|terminé/.test(err));
+});
+
+console.log(`\n${n}/${total} contrôles conformes`);
