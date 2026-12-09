@@ -132,7 +132,7 @@ vivent dans `tests/division/`.
 | 13 | Écran Découpes mode A : paramètres, cartes de scénarios, superposition des lots, comparateur, sélection. Calcul dans un « worker » pour ne pas figer la page. | en ligne | Contrôles verts | Capture sur un vrai relevé | [#482](https://github.com/Suivi-chantier/Planning-Chantiers/pull/482) |
 | 14 | **Étape 6** — Redécoupage mode B pur (transformations, évaluation, générateur à gabarits, actualisation / rebasage). `verif-division-redecoupage`. | en ligne | Contrôles verts | Références identiques | [#483](https://github.com/Suivi-chantier/Planning-Chantiers/pull/483) |
 | 15 | Écran mode B : outils d'édition des variantes, parcours guidé, révisions, comparateur avec écart de cloisons. | à faire | Contrôles verts | Capture sur un vrai relevé | — |
-| 16 | **Étape 7** — Usages : saisie, statuts, générateur d'affectations (module pur + écran). | en ligne | Contrôles verts | Références identiques ; capture | (PR à venir) |
+| 16 | **Étape 7** — Usages : saisie, statuts, générateur d'affectations (module pur + écran). | en ligne | Contrôles verts | Références identiques ; capture | [#490](https://github.com/Suivi-chantier/Planning-Chantiers/pull/490) |
 | 17 | Assistant IA via `/api/ai` : outils typés, actions soumises à confirmation, plafond de coût, journal. | à faire | Contrôles verts | Capture : une proposition confirmée puis appliquée | — |
 | 18 | Exports de données (JSON, préparation 3D) ; bilan final de conformité aux références. | à faire | Contrôles verts | Tableau final références / moteur réécrit, écart nul | — |
 
@@ -321,6 +321,6 @@ Onglet « Contraintes » sous le plan d'un niveau : outils Point / Ligne / Zone 
 
 Carte « Relevé technique » sous le plan d'un niveau : fiches A–F (statut par champ, enregistrer / annuler / rétablir, conflits signalés), rattachement des niveaux, équipements sur le plan (bibliothèque des 27 éléments, accrochage aux murs, y compris aux contours de murs à 4 côtés d'un relevé iMapper — décision de François), comparaison aux métrés iMapper, bilan de préparation. Contrôle `verif-division-ecran-releve` : 96/96 ; sur le relevé réel G2 contre les 6 PDF iMapper réels : 6 pièces conformes, écart total +0,0044 m², identique au vrai Profero Plan. Fiches et équipements des captures : exemple, données fictives.
 
-### Tâche 16 — usages (mise en ligne demandée)
+### Tâche 16 — usages (en ligne le 09/12/2026, #490)
 
 Module pur `src/Division/usages/` (catalogue, saisie et statuts, générateur d'affectations) et onglet « Usages » : choix de la découpe, copie de travail du scénario retenu, plan coloré par usage, saisie (usage, existant, confirmer, verrouiller), propositions calculées en arrière-plan. Contrôle `verif-division-usages` (exemple issu des tests, données fictives) : 7/7 cas, 27/27 scénarios 3A, 15/15 variantes 3B, 3/3 parcours en base, 126 propositions identiques au vrai Profero Plan, relecture façon jsonb comprise. Relevé réel G2 : aucune solution (comme l'original) ; à l'écran, « Retenez d'abord un scénario » tant que la géométrie n'est pas validable.
