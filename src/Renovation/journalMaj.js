@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-09",
     type: "amelioration",
+    titre: "Opportunités : nouveau point de checklist « Aucune photo ne permet de retrouver l'adresse »",
+    pages: [{ id: "opportunites", label: "Opportunités" }],
+    quoi: "Les photos de façade et de rue sont désormais autorisées pour publier une opportunité sur les réseaux sociaux, à une condition : la personne qui prépare l'opportunité confirme, en cochant une case, qu'aucune photo retenue ne permet de retrouver l'adresse du bien (numéro de rue, plaque, enseigne, vue reconnaissable). Tant que cette case n'est pas cochée, l'opportunité ne peut pas être envoyée en validation. Les opportunités déjà validées ne sont pas remises en cause : le point s'applique à la prochaine version envoyée en validation.",
+    comment: "Fiche d'une opportunité, section « Checklist de validation » (juste sous les photos) : cocher « Aucune photo ne permet de retrouver l'adresse » après avoir regardé chaque photo retenue. Le parcours le rappelle à l'étape « Photos » (« Adresse à vérifier sur les photos ») et le bouton « Envoyer en validation » explique ce qui manque. Si l'on ajoute ou retire une photo après avoir coché, la case se décoche d'elle-même et il faut revérifier ; changer seulement l'ordre ou la photo principale ne la décoche pas. Ce n'est pas un contrôle automatique : c'est l'œil du préparateur qui fait foi.",
+  },
+  {
+    date: "2026-12-09",
+    type: "amelioration",
     titre: "Portail client Invest : le nouveau téléphone donné par le client est vérifié par son conseiller avant d'être enregistré",
     pages: [{ id: "crm", label: "CRM Clients" }],
     quoi: "Jusqu'ici, quand un client corrigeait son numéro de téléphone dans son espace client, la fiche était modifiée tout de suite, sans contrôle. Désormais, comme pour le reste de ses informations, le nouveau numéro attend la validation du conseiller : la fiche garde l'ancien numéro tant que personne n'a accepté. Le client voit dans son espace que son nouveau numéro est « en cours de vérification par votre conseiller », puis s'il a été enregistré ou non.",

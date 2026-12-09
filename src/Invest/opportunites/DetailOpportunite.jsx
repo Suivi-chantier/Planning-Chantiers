@@ -111,7 +111,7 @@ export default function DetailOpportunite({ id, profil, T, onClose, onChange, on
     const v = versionDeTravail || courante;
     if (!v) return null;
     const cl = Array.isArray(v.checklist) ? v.checklist : [];
-    return evaluerChecklist({ donnees: v.donnees, opportunite: detail.opp, bien: detail.bien, simulation: detail.simulation, manuel: cl, aujourdhui: jour });
+    return evaluerChecklist({ donnees: v.donnees, opportunite: detail.opp, bien: detail.bien, simulation: detail.simulation, manuel: cl, aujourdhui: jour, versionValidee: versionValidee(v) });
   }, [detail, versionDeTravail, courante, jour]);
 
   if (erreur && !detail) return Fenetre(T, onClose, <div style={{ color: ROUGE, fontSize: 14 }}>Lecture impossible : {erreur}</div>);
@@ -157,7 +157,7 @@ export default function DetailOpportunite({ id, profil, T, onClose, onChange, on
   });
 
   const cocher = (cle, coche) => lancer(async () => {
-    const r = await enregistrerCases(supabase, versionDeTravail, majCaseManuelle(manuel, cle, coche, jour));
+    const r = await enregistrerCases(supabase, versionDeTravail, majCaseManuelle(manuel, cle, coche, jour, detail.opp.selection));
     if (!r.ok) setErreur(r.erreur);
   });
 
@@ -286,8 +286,9 @@ export default function DetailOpportunite({ id, profil, T, onClose, onChange, on
                 <div style={{ minWidth: 0 }}>
                   <div style={{ fontSize: 13, fontWeight: 700, color: i.ok ? T.text : ROUGE }}>{i.libelle}{i.mode === "manuel" && i.ok ? " ✓" : ""}</div>
                   {i.date && <div style={{ fontSize: 12, color: T.textMuted }}>Vérifiée le {dateFr(i.date)}</div>}
+                  {i.aide && i.applicable !== false && <div style={{ fontSize: 12, color: T.textMuted }}>{i.aide}</div>}
                   {!i.ok && i.detail && <div style={{ fontSize: 12, color: T.textMuted }}>{i.detail}</div>}
-                  {i.ok && i.cle === "hypotheses_locatives" && i.applicable === false && <div style={{ fontSize: 12, color: T.textMuted }}>{i.detail}</div>}
+                  {i.ok && i.applicable === false && <div style={{ fontSize: 12, color: T.textMuted }}>{i.detail}</div>}
                 </div>
               </div>
             ))}

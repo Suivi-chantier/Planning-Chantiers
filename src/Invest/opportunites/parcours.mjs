@@ -67,8 +67,10 @@ export function evaluerParcours({ opportunite = {}, donnees = null, checklist = 
     m.chiffres.push(...manque(checklist, "hypotheses_locatives", "Hypothèses locatives absentes"));
   }
 
-  // 3 Photos : sélection, principale, droits.
-  m.photos = [...manque(checklist, "photos_selectionnees", "Photos à sélectionner"), ...manque(checklist, "droits_photos", "Droits des photos à vérifier")];
+  // 3 Photos : sélection, principale, droits, aucune adresse reconnaissable.
+  // Depuis le 09/12/2026 : case cochée à la main « aucune photo ne permet de retrouver l'adresse ».
+  m.photos = [...manque(checklist, "photos_selectionnees", "Photos à sélectionner"), ...manque(checklist, "droits_photos", "Droits des photos à vérifier"),
+    ...manque(checklist, "photos_sans_adresse", "Adresse à vérifier sur les photos")];
   if (!checklist) m.photos.push("Photos non évaluées");
 
   // 4 Textes et checklist.
