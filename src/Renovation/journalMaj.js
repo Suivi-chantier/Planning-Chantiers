@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-09",
+    type: "correctif",
+    titre: "Devis ProGBat : le nom du chantier et le chantier déjà créé restent affichés",
+    pages: [],
+    quoi: "Dans la fenêtre « Devis ProGBat », après une tentative de création de chantier refusée par ProGBat, le nom et le code prévus du chantier s'affichaient « — » : ils restent maintenant visibles. Et quand le chantier ProGBat est déjà créé, la carte « Chantier » n'affiche plus « manquant » en rouge : elle indique le numéro du chantier ProGBat utilisé par le devis.",
+    comment: "Rien à faire : ouvrez la fenêtre « Devis ProGBat » d'un chiffrage comme d'habitude.",
+  },
+  {
+    date: "2026-12-09",
     type: "nouveaute",
     titre: "Plan v2 : assistant IA qui lit l'étude et propose des actions, toujours à confirmer",
     pages: [{ id: "plan_v2", label: "Plan v2" }],

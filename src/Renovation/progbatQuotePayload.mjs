@@ -764,6 +764,8 @@ export function construirePayloadDevisProGBat({ projet = {}, lignes = [], lotsOr
       objet: entete.champs.object ?? null,
       validite: entete.champs.validityDate ?? null,
       thirdId: entete.champs.thirdId ?? null,
+      businessId: entete.champs.businessId ?? null,
+      yardId: entete.champs.yardId ?? null,
       businessLabel: entete.champs.businessLabel ?? null,
       yardLabel: entete.champs.yardLabel ?? null,
       adresse_chantier: [entete.champs.businessAddress, entete.champs.businessAddress2, [entete.champs.businessPostcode, entete.champs.businessCity].filter(Boolean).join(" "), entete.champs.businessCountry].filter(Boolean).join(", ") || null,
