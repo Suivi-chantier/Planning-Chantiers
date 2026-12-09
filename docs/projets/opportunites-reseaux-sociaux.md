@@ -3,12 +3,9 @@
 Règles complètes : `CLAUDE.md`, section « Projets longs : travail en autonomie ».
 Projet précédent (socle du module) : `docs/projets/opportunites-investisseurs.md`.
 
-> **Statut : PROPOSITION du 09/12/2026, à valider par Matthieu.** Les sections
-> « Objectif métier » à « Validation automatique » sont un brouillon rédigé par
-> Claude à partir de la demande du 09/12/2026 (« faire un audit de l'onglet
-> Opportunités et le développer pour qu'il puisse être publié sur les différents
-> réseaux »). Dès que Matthieu les valide (ou les corrige), elles deviennent les
-> siennes et Claude ne les modifie plus.
+> **Statut : validé par Matthieu le 09/12/2026** (réponses aux 4 questions de
+> l'audit, voir journal). Les sections « Objectif métier » à « Validation
+> automatique » sont désormais les siennes : Claude ne les modifie plus.
 
 ---
 
@@ -76,7 +73,7 @@ soit assez court pour être utilisé chaque semaine.
 
 ---
 
-<!-- Sections de Matthieu (brouillon à valider) : Claude ne les modifie plus après validation. -->
+<!-- Sections de Matthieu : Claude ne les modifie jamais. -->
 
 ## Objectif métier
 
@@ -102,6 +99,7 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
 ## Hors périmètre
 
 - Profero Rénovation, l'espace ouvrier, le portail client.
+- TikTok (réponse de Matthieu du 09/12/2026).
 - Rédaction assistée par IA des textes (reportée).
 - Publicité payante (Meta Ads, LinkedIn Ads).
 - Publication automatique par API (étape 5 optionnelle, sur décision séparée).
@@ -115,11 +113,12 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
    points forts, avant / après si disponible, appel à l'action), en images et en
    PDF (document LinkedIn).
 3. **Textes par réseau** — LinkedIn, Facebook, Instagram, story, WhatsApp ;
-   bibliothèque de hashtags réglée par l'admin ; longueur contrôlée par réseau.
+   liste fixe de hashtags réglée par l'admin (pas de hashtags libres par
+   opportunité) ; longueur contrôlée par réseau.
 4. **Kit de publication et suivi de la source** — un écran « Publier » par
    réseau (visuel + texte prêts, bouton copier, téléchargement du kit complet,
    partage direct depuis le téléphone) ; un lien par réseau pour savoir d'où
-   vient chaque demande ; canaux Facebook, Instagram, TikTok ajoutés ; diffusion
+   vient chaque demande ; canaux Facebook et Instagram ajoutés ; diffusion
    déclarée en un clic ; analyses par réseau.
 5. **(Optionnel, décision séparée)** Publication directe sur la page LinkedIn et
    la page Facebook / Instagram du groupe par leurs API.
@@ -138,14 +137,14 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
 
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
-| 0 | Validation du projet par Matthieu (sections ci-dessus + 4 questions du journal) | en attente de Matthieu | arrêt | réponses notées dans le journal | |
+| 0 | Validation du projet par Matthieu (sections ci-dessus + 4 questions du journal) | en ligne (validé le 09/12/2026) | arrêt | réponses notées dans le journal | |
 | 1 | Formats story, carré, paysage (modules purs + aperçu dans l'éditeur + PNG) | à faire | auto | PNG aux dimensions exactes ; mention prévisionnelle présente sur chaque format ; aucune clé interdite (contrôle `verif-invest-opportunites-formats`, données fictives) | |
 | 2 | Image paysage utilisée comme aperçu de lien (`og:image`) de la page publique | à faire | **arrêt (surface publique)** | l'aperçu ne contient que des données publiques ; page désactivée → 404 inchangé | |
 | 3 | Point de checklist « Aucune photo ne permet de retrouver l'adresse » (coché à la main) | à faire | auto | envoi en validation refusé tant qu'il n'est pas coché | |
 | — | **Démonstration fin d'étape 1** | à faire | arrêt | | |
 | 4 | Carrousel 3 à 6 visuels (PNG) + PDF document LinkedIn | à faire | auto | nombre de visuels selon les données disponibles ; aucun visuel vide | |
 | 5 | Textes par réseau + bibliothèque de hashtags dans les réglages admin + longueurs | à faire | auto | longueur sous la limite de chaque réseau ; mention présente ; aucun lien dans le texte Instagram | |
-| 6 | Canaux Facebook, Instagram, TikTok (migration : élargit deux contraintes) | à faire | auto (migration additive vérifiée) | anciennes lignes intactes ; nouveaux canaux acceptés | |
+| 6 | Canaux Facebook et Instagram (migration : élargit deux contraintes) | à faire | auto (migration additive vérifiée) | anciennes lignes intactes ; nouveaux canaux acceptés | |
 | 7 | Lien par réseau (`/o/:jeton?c=linkedin`) et canal enregistré sur la demande reçue | à faire | **arrêt (surface publique)** | une demande arrivée par le lien LinkedIn porte le canal LinkedIn ; canal inconnu → « page » | |
 | 8 | Écran « Publier » : par réseau, visuel + texte + copier + kit à télécharger + partage depuis le téléphone + « J'ai publié » pré-rempli | à faire | auto | diffusion déclarée en un clic avec le bon support et le bon canal | |
 | 9 | Analyses par réseau (demandes, intérêts, conversions) | à faire | auto | la somme par réseau retrouve le total du tableau de bord | |
@@ -163,6 +162,11 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
      de checklist « ne permet pas de retrouver l'adresse » ?
   4. Hashtags : liste fixe réglée par l'admin (ex. #investissementimmobilier
      #Angers #rendementlocatif), ou libres par opportunité ?
+- **09/12/2026** — Réponses de Matthieu : (1) pas de TikTok ; (2) oui, publication
+  manuelle assistée d'abord ; (3) oui, photos de façade / rue autorisées avec le
+  point de checklist ; (4) liste fixe de hashtags réglée par l'admin. Projet
+  validé ; sections de Matthieu mises au propre en conséquence (TikTok retiré,
+  hashtags fixes). Démarrage de la tâche 1.
 
 ## Comptes rendus
 
