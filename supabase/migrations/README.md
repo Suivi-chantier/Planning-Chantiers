@@ -396,3 +396,12 @@ et suppression des propositions ignorées pour les admins actifs
 modification. Aucune fonction nouvelle ; aucune autre table. Version
 provisoire, à renommer à la version enregistrée lors de l'application.
 Retour arrière : `sql/202612_banque_propositions_ecriture_admin_rollback.sql`.
+
+`20261209132742_division_batiments.sql` — **appliquée le 09/12/2026** (projet
+« Division de bâtiments », page Plan v2, tâche 3 ; mode projet, migration
+purement additive vérifiée ; droits « bureau oui, ouvriers non » accordés par
+François). 20 tables `division_*` rattachées à `chantiers`, RLS +
+`profero_collaborateurs_seulement` + `bureau_all`, ajout seul par déclencheur
+sur 13 tables, 6 fonctions sans security definer. Fichier renommé à la version
+enregistrée lors de l'application (numéro provisoire 20261209140000).
+Retour arrière : `sql/202612_division_batiments_rollback.sql`.

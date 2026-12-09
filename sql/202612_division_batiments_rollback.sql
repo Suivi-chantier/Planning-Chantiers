@@ -1,4 +1,4 @@
--- Retour arrière de supabase/migrations/20261209140000_division_batiments.sql
+-- Retour arrière de supabase/migrations/20261209132742_division_batiments.sql
 -- (projet division-batiments, tâche 3). Supprime les 20 tables division_*,
 -- leurs déclencheurs, index et policies (emportés avec les tables), et les
 -- 6 fonctions de la migration. Aucune table existante n'est touchée.
