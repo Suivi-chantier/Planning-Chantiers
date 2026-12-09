@@ -33,19 +33,41 @@ const RENO = [
 ];
 
 // ─── 1. Interrupteur ────────────────────────────────────────────────────────
-test("1. interrupteur : coupé sauf actif === true (absent, illisible, chaîne « true » → coupé)", () => {
+test("1. interrupteur 3 positions : mode reconnu, ancien actif:true sans mode ⇒ « tous », tout le reste ⇒ « coupe »", () => {
   assert.equal(P.CLE_PASSERELLES, "passerelles_invest_renovation");
-  for (const v of [null, undefined, "", "true", 1, [], {}, { actif: "true" }, { actif: 1 }, { actif: false }]) {
+  assert.deepEqual(P.MODES_PASSERELLES.map((m) => [m.id, m.label]), [["coupe", "Coupé"], ["admin", "Admins seulement (tests)"], ["tous", "Tout le monde"]]);
+  for (const v of [null, undefined, "", "true", 1, [], {}, { actif: "true" }, { actif: 1 }, { actif: false }, { mode: "inconnu" }, { mode: "inconnu", actif: true }, { mode: "coupe", actif: true }]) {
+    assert.equal(P.lireInterrupteurPasserelles(v).mode, "coupe", JSON.stringify(v));
     assert.equal(P.lireInterrupteurPasserelles(v).actif, false, JSON.stringify(v));
   }
-  const r = P.lireInterrupteurPasserelles({ actif: true, responsable_transmissions_id: " u-1 ", modifie_par: "Admin", modifie_le: "2026-12-09T10:00:00Z" });
-  assert.deepEqual(r, { actif: true, responsableTransmissionsId: "u-1", modifiePar: "Admin", modifieLe: "2026-12-09T10:00:00Z" });
+  assert.equal(P.lireInterrupteurPasserelles({ actif: true }).mode, "tous", "compatibilité");
+  assert.equal(P.lireInterrupteurPasserelles({ mode: "admin" }).mode, "admin");
+  assert.equal(P.lireInterrupteurPasserelles({ mode: "tous" }).mode, "tous");
+  const r = P.lireInterrupteurPasserelles({ mode: "admin", responsable_transmissions_id: " u-1 ", modifie_par: "Admin", modifie_le: "2026-12-09T10:00:00Z" });
+  assert.deepEqual(r, { mode: "admin", actif: true, responsableTransmissionsId: "u-1", modifiePar: "Admin", modifieLe: "2026-12-09T10:00:00Z" });
 });
-test("2. valeur enregistrée : responsable des transmissions conservé, date fournie par l'appelant", () => {
-  const v = P.valeurInterrupteurPasserelles({ actif: true, responsableTransmissionsId: "u-1", auteur: "Admin", le: "2026-12-09T10:00:00Z" });
-  assert.deepEqual(v, { actif: true, responsable_transmissions_id: "u-1", modifie_par: "Admin", modifie_le: "2026-12-09T10:00:00Z" });
-  assert.equal(P.valeurInterrupteurPasserelles({ actif: "oui" }).actif, false);
-  assert.deepEqual(P.lireInterrupteurPasserelles(v).actif, true, "aller-retour");
+test("1b. passerellesVisiblesPour : coupe → personne ; admin → admins seulement ; tous → tout le monde", () => {
+  for (const estAdmin of [true, false]) {
+    assert.equal(P.passerellesVisiblesPour({ mode: "coupe" }, { estAdmin }), false);
+    assert.equal(P.passerellesVisiblesPour({ mode: "admin" }, { estAdmin }), estAdmin);
+    assert.equal(P.passerellesVisiblesPour({ mode: "tous" }, { estAdmin }), true);
+    assert.equal(P.passerellesVisiblesPour(null, { estAdmin }), false);
+    assert.equal(P.passerellesVisiblesPour({ actif: true }, { estAdmin }), true, "ancienne valeur brute");
+    assert.equal(P.passerellesVisiblesPour(P.lireInterrupteurPasserelles({ mode: "admin" }), { estAdmin }), estAdmin, "valeur lue");
+  }
+  assert.equal(P.passerellesVisiblesPour({ mode: "admin" }), false, "admin non précisé ⇒ non");
+});
+test("1c. administrateur = rôle admin du profil (notion déjà en place), commercial ou comptable ⇒ non", () => {
+  for (const role of ["admin", "Admin", "super_admin", "Super Admin"]) assert.equal(P.estAdminProfil({ role }), true, role);
+  for (const role of ["commercial", "conseiller", "direction", "comptable", "conducteur", "ouvrier", "", null]) assert.equal(P.estAdminProfil({ role }), false, String(role));
+  assert.equal(P.estAdminProfil(null), false);
+});
+test("2. valeur enregistrée : mode, actif seulement pour « tous », responsable conservé, date fournie par l'appelant", () => {
+  const v = P.valeurInterrupteurPasserelles({ mode: "admin", responsableTransmissionsId: "u-1", auteur: "Admin", le: "2026-12-09T10:00:00Z" });
+  assert.deepEqual(v, { mode: "admin", actif: false, responsable_transmissions_id: "u-1", modifie_par: "Admin", modifie_le: "2026-12-09T10:00:00Z" });
+  assert.equal(P.valeurInterrupteurPasserelles({ mode: "tous" }).actif, true);
+  assert.equal(P.valeurInterrupteurPasserelles({ mode: "oui" }).mode, "coupe");
+  for (const mode of ["coupe", "admin", "tous"]) assert.equal(P.lireInterrupteurPasserelles(P.valeurInterrupteurPasserelles({ mode })).mode, mode, `aller-retour ${mode}`);
 });
 
 // ─── 2. Ressemblances ───────────────────────────────────────────────────────
@@ -204,9 +226,10 @@ test("16. colonne pas encore appliquée tolérée : les lectures existantes ne l
 test("17. interrupteur coupé : blocs et boutons non montés (Invest et Rénovation)", () => {
   const don = sansCommentaires(lire("src/Passerelles/passerellesDonnees.js"));
   assert.match(don, /const \[actif, setActif\] = useState\(false\)/, "coupé tant que rien n'est lu");
-  assert.match(don, /setActif\(r\.reglages\.actif === true\)/);
+  assert.match(don, /if \(r\.reglages\.mode !== "admin"\) \{ setActif\(passerellesVisiblesPour\(r\.reglages, \{ estAdmin: false \}\)\); return; \}/, "coupé ou tous : aucune autre requête");
+  assert.match(don, /setActif\(passerellesVisiblesPour\(r\.reglages, \{ estAdmin: estAdminProfil\(p\) \}\)\)/, "admins seulement : rôle du profil courant");
   const fiche = sansCommentaires(lire("src/Invest/crm/FicheClientV2.jsx"));
-  assert.match(fiche, /const passerellesActives = usePasserellesActives\(\);/);
+  assert.match(fiche, /const passerellesActives = usePasserellesActives\(profil\);/, "côté Invest : profil courant");
   assert.match(fiche, /onglet === "ensemble" && passerellesActives && \(\s*<SectionBloc T=\{T\} titre="Rénovation">\s*<Carte T=\{T\}><BlocRenovationInvest /);
   const modale = sansCommentaires(lire("src/Renovation/ComposantsCommerciaux.jsx"));
   assert.match(modale, /const passerellesActives = usePasserellesActives\(\);/);
@@ -222,6 +245,9 @@ test("17. interrupteur coupé : blocs et boutons non montés (Invest et Rénovat
   assert.match(prop, /if \(!invest\.lisible\) return <div style=\{cadre\}>Investisseur suivi par Profero Invest\.<\/div>;/, "invest_clients illisible : mention simple, sans erreur");
 });
 test("18. Réglages : onglet admin seulement ; source « Client Rénovation » dans Prospection", () => {
+  const reg = sansCommentaires(lire("src/Passerelles/ReglagesPasserellesAdmin.jsx"));
+  assert.match(reg, /type="radio"/, "trois choix radio");
+  assert.match(reg, /MODES_PASSERELLES\.map/);
   const admin = lire("src/Renovation/Admin.jsx");
   assert.match(admin, /\.\.\.\(isAdmin \? \[\["passerelles", "Passerelles Invest", Plug\]\] : \[\]\)/);
   assert.match(admin, /\{adminTab==="passerelles" && isAdmin && \(\s*<ReglagesPasserellesAdmin T=\{T\} profil=\{profil\}\/>/);

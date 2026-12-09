@@ -16,7 +16,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import { useEffect, useState } from "react";
 import { supabase } from "../supabase";
-import { CLE_PASSERELLES, lireInterrupteurPasserelles, valeurInterrupteurPasserelles, prospectDepuisClientRenovation, prospectVientDuClient } from "./passerellesInvestRenovation.js";
+import { CLE_PASSERELLES, lireInterrupteurPasserelles, valeurInterrupteurPasserelles, passerellesVisiblesPour, estAdminProfil, prospectDepuisClientRenovation, prospectVientDuClient } from "./passerellesInvestRenovation.js";
 import { chercherDoublon, messageDoublon } from "../Invest/prospectsUnifies.mjs";
 
 // ─── Interrupteur ────────────────────────────────────────────────────────────
@@ -34,20 +34,48 @@ export function chargerInterrupteurPasserelles({ forcer = false } = {}) {
   return enCours;
 }
 
-/** Hook : true seulement quand l'interrupteur est lu ET actif. */
-export function usePasserellesActives() {
+/**
+ * Profil de l'utilisateur connecté (sa propre ligne de utilisateurs, toujours
+ * lisible). Lu seulement en position « Admins seulement » quand l'écran n'a
+ * pas le profil sous la main (fiche client Rénovation).
+ */
+let profilEnCours = null;
+function chargerMonProfil() {
+  if (!profilEnCours) {
+    profilEnCours = supabase.auth.getUser()
+      .then(({ data }) => (data?.user?.email ? supabase.from("utilisateurs").select("role").eq("email", data.user.email).maybeSingle() : { data: null }))
+      .then((r) => r?.data || null)
+      .catch(() => null);
+  }
+  return profilEnCours;
+}
+
+/**
+ * Hook : true seulement quand l'interrupteur est lu ET ouvert à cet
+ * utilisateur (« Tout le monde », ou « Admins seulement » et l'utilisateur est
+ * admin : rôle admin du profil, notion déjà en place). `profil` : profil
+ * courant s'il est connu ; sinon il est relu, et seulement en position
+ * « Admins seulement ». Coupé : aucune autre requête que l'interrupteur.
+ */
+export function usePasserellesActives(profil = null) {
   const [actif, setActif] = useState(false);
+  const role = profil?.role ?? null;
   useEffect(() => {
     let vivant = true;
-    chargerInterrupteurPasserelles().then((r) => { if (vivant) setActif(r.reglages.actif === true); });
+    chargerInterrupteurPasserelles().then(async (r) => {
+      if (!vivant) return;
+      if (r.reglages.mode !== "admin") { setActif(passerellesVisiblesPour(r.reglages, { estAdmin: false })); return; }
+      const p = role != null ? { role } : await chargerMonProfil();
+      if (vivant) setActif(passerellesVisiblesPour(r.reglages, { estAdmin: estAdminProfil(p) }));
+    });
     return () => { vivant = false; };
-  }, []);
+  }, [role]);
   return actif;
 }
 
-export async function enregistrerInterrupteurPasserelles({ actif, responsableTransmissionsId = null, auteur = "" }) {
+export async function enregistrerInterrupteurPasserelles({ mode, responsableTransmissionsId = null, auteur = "" }) {
   const le = new Date().toISOString();
-  const value = valeurInterrupteurPasserelles({ actif, responsableTransmissionsId, auteur, le });
+  const value = valeurInterrupteurPasserelles({ mode, responsableTransmissionsId, auteur, le });
   const { error } = await supabase.from("planning_config")
     .upsert({ key: CLE_PASSERELLES, value, updated_at: le }, { onConflict: "key" });
   enCours = null; // relecture au prochain écran ouvert

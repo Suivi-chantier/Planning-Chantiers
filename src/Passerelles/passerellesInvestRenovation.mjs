@@ -8,9 +8,11 @@
 // passerellesInvestRenovation.js.
 //
 // Contenu :
-//   1. lireInterrupteurPasserelles() : l'interrupteur des Réglages
-//      (planning_config « passerelles_invest_renovation »). Absent, illisible
-//      ou actif ≠ true → COUPÉ. Coupé, l'application se comporte comme avant.
+//   1. lireInterrupteurPasserelles() / passerellesVisiblesPour() :
+//      l'interrupteur des Réglages (planning_config
+//      « passerelles_invest_renovation »), 3 positions : « coupe », « admin »
+//      (tests), « tous ». Absent ou illisible → COUPÉ. Coupé, l'application
+//      se comporte comme avant.
 //   2. ressemblancesClientsRenovation() : clients Rénovation qui RESSEMBLENT
 //      à une personne (même e-mail, même téléphone, même nom). Rien n'est
 //      rapproché automatiquement : la liste est proposée, le lien se pose
@@ -37,17 +39,41 @@ import { estChantierArchive } from "../Renovation/chantierActif.mjs";
 const txt = (v) => (v == null ? "" : String(v).trim());
 const memeId = (a, b) => a != null && b != null && String(a) === String(b);
 
-// ─── 1. Interrupteur ─────────────────────────────────────────────────────────
+// ─── 1. Interrupteur (3 positions, décision Q6) ──────────────────────────────
 export const CLE_PASSERELLES = "passerelles_invest_renovation";
 
 /**
- * Lecture tolérante : tout ce qui n'est pas explicitement `actif: true` est
- * coupé. → { actif, responsableTransmissionsId, modifiePar, modifieLe }
+ * Décision Q6 de François : fonction livrée coupée, ouverte d'abord aux
+ * administrateurs pour les tests, puis à tout le monde.
+ */
+export const MODES_PASSERELLES = Object.freeze([
+  Object.freeze({ id: "coupe", label: "Coupé" }),
+  Object.freeze({ id: "admin", label: "Admins seulement (tests)" }),
+  Object.freeze({ id: "tous", label: "Tout le monde" }),
+]);
+const MODES_VALIDES = MODES_PASSERELLES.map((m) => m.id);
+
+/**
+ * Position de l'interrupteur. `mode` reconnu → ce mode ; ancienne valeur
+ * `actif: true` sans mode → « tous » ; tout le reste (absent, illisible,
+ * mode inconnu) → « coupe ».
+ */
+export function modePasserelles(valeur) {
+  const v = valeur && typeof valeur === "object" && !Array.isArray(valeur) ? valeur : {};
+  if (v.mode !== undefined && v.mode !== null) return MODES_VALIDES.includes(v.mode) ? v.mode : "coupe";
+  return v.actif === true ? "tous" : "coupe";
+}
+
+/**
+ * Lecture tolérante. → { mode, actif, responsableTransmissionsId, modifiePar, modifieLe }
+ * `actif` : vrai dès que la fonction est ouverte à quelqu'un (admin ou tous).
  */
 export function lireInterrupteurPasserelles(valeur) {
   const v = valeur && typeof valeur === "object" && !Array.isArray(valeur) ? valeur : {};
+  const mode = modePasserelles(v);
   return {
-    actif: v.actif === true,
+    mode,
+    actif: mode !== "coupe",
     responsableTransmissionsId: txt(v.responsable_transmissions_id) || null,
     modifiePar: txt(v.modifie_par) || null,
     modifieLe: txt(v.modifie_le) || null,
@@ -55,13 +81,34 @@ export function lireInterrupteurPasserelles(valeur) {
 }
 
 /**
- * Valeur à enregistrer. Le responsable des transmissions (lot 2) est conservé
- * tel quel quand on bascule l'interrupteur. `le` : date ISO fournie par
- * l'appelant (aucune horloge ici).
+ * Administrateur au sens déjà en place dans l'application : rôle « admin »
+ * (ou « super_admin », même normalisation que les accès Invest). Aucune
+ * nouvelle règle de droits.
  */
-export function valeurInterrupteurPasserelles({ actif, responsableTransmissionsId = null, auteur = "", le = null } = {}) {
+export function estAdminProfil(profil) {
+  const r = txt(profil?.role).toLowerCase().replace(/\s+/g, "_");
+  return r === "admin" || r === "super_admin";
+}
+
+/** Les passerelles sont-elles visibles pour cet utilisateur ? coupe → non ; admin → admins ; tous → oui. */
+export function passerellesVisiblesPour(reglage, { estAdmin = false } = {}) {
+  const mode = reglage && typeof reglage === "object" && MODES_VALIDES.includes(reglage.mode) ? reglage.mode : modePasserelles(reglage);
+  if (mode === "tous") return true;
+  if (mode === "admin") return estAdmin === true;
+  return false;
+}
+
+/**
+ * Valeur à enregistrer. `actif` reste écrit (vrai seulement pour « tous »)
+ * pour qu'une ancienne lecture ne montre jamais la fonction à tous en mode
+ * test. Le responsable des transmissions (lot 2) est conservé. `le` : date
+ * ISO fournie par l'appelant (aucune horloge ici).
+ */
+export function valeurInterrupteurPasserelles({ mode, responsableTransmissionsId = null, auteur = "", le = null } = {}) {
+  const m = MODES_VALIDES.includes(mode) ? mode : "coupe";
   return {
-    actif: actif === true,
+    mode: m,
+    actif: m === "tous",
     responsable_transmissions_id: txt(responsableTransmissionsId) || null,
     modifie_par: txt(auteur) || null,
     modifie_le: txt(le) || null,

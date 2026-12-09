@@ -48,7 +48,7 @@ export default function FicheClientV2({ clientId, ongletInitial, missionInitiale
   const [portail, setPortail] = useState(null);           // "actif" | "non_active" | null (illisible ou non autorisé)
   const aujourdhui = aujourdhuiIso();
   const gestionnaire = ROLES_GESTIONNAIRES.includes(profil?.role);
-  const passerellesActives = usePasserellesActives();
+  const passerellesActives = usePasserellesActives(profil);
 
   const onOuvrirMission = (dossierId) => { setMissionOuverte(dossierId); setOnglet("missions"); };
   const onOuvrirEtude = () => { setMissionOuverte(ETUDE); setOnglet("missions"); };

@@ -282,11 +282,17 @@ fusion, **non fusionnée**. La migration (une colonne) est écrite mais **pas
 appliquée** sur la base. Tant que l'interrupteur des Réglages est coupé (c'est
 le cas par défaut), l'application se comporte exactement comme avant.
 
-### Ce qui change, une fois l'interrupteur activé
+### Ce qui change, une fois l'interrupteur ouvert
 
 **Administrateurs (Réglages Rénovation)** : nouvel onglet Outils →
-« Passerelles Invest ». Une case à cocher active ou coupe tout le projet.
-Coupée : aucun bouton, aucun bloc, aucune lecture du lien Invest. Les liens
+« Passerelles Invest ». Un interrupteur à **trois positions** (décision Q6) :
+- « Coupé » (par défaut) : aucun bouton, aucun bloc, aucune lecture du lien
+  Invest, pour personne ;
+- « Admins seulement (tests) » : seuls les administrateurs (rôle admin de
+  leur profil) voient les nouveautés décrites ci-dessous ; pour tous les
+  autres, l'application reste comme avant ;
+- « Tout le monde » : chacun voit ce que ses accès lui permettent (tableau
+  « Qui voit quoi »). Les liens
 déjà posés restent enregistrés, simplement plus affichés. Le « responsable des
 transmissions » (lot 2) est déjà prévu dans le réglage, sans écran pour
 l'instant.
@@ -337,6 +343,10 @@ nouveau bloc « Rénovation » :
 
 ### Qui voit quoi
 
+Tableau valable en position « Tout le monde ». En position « Admins
+seulement (tests) », seule la ligne Admin s'applique : tous les autres ne
+voient rien de changé.
+
 | Qui | Réglage | Bloc « Rénovation » (fiche Invest) | Mention sur la fiche Rénovation | « Proposer à Invest » |
 |---|---|---|---|---|
 | Admin (Camille, François, Loris, Matthieu) | oui | oui | oui, avec le conseiller et le lien | oui |
@@ -376,14 +386,14 @@ arrière : `sql/202612_passerelles_clients_invest_rollback.sql` (retire la
 colonne, donc les liens posés ; le plus simple reste de couper
 l'interrupteur).
 
-**Ordre conseillé** : appliquer la migration, puis activer l'interrupteur.
-Activé sans la migration, rien ne casse : le bloc affiche « Liens Rénovation
+**Ordre conseillé** : appliquer la migration, puis passer l'interrupteur sur
+« Admins seulement (tests) », puis « Tout le monde ». Ouvert sans la migration, rien ne casse : le bloc affiche « Liens Rénovation
 illisibles » et la fiche Rénovation « Lien Invest illisible ».
 
 ### Reprise des données
 
 Aucune liaison automatique. À lier à la main par François, avec le bouton,
-une fois l'interrupteur activé (liste du lot 0, § 7) :
+une fois l'interrupteur ouvert (liste du lot 0, § 7) :
 
 | Client Invest | Client Rénovation | Indice |
 |---|---|---|
@@ -398,8 +408,13 @@ une fois l'interrupteur activé (liste du lot 0, § 7) :
    Invest : pas de bloc « Rénovation ». Fiche client Rénovation (« Modifier
    la fiche ») : ni mention Invest, ni « Proposer à Invest ». Création d'un
    client Rénovation (Chiffrage, Opérations) : inchangée.
-2. Migration appliquée, interrupteur activé (Réglages → Outils → Passerelles
-   Invest).
+2. Migration appliquée, interrupteur sur « Admins seulement (tests) »
+   (Réglages → Outils → Passerelles Invest). **Connecté comme un commercial
+   Invest (Tom ou Benjamin)** : la fiche client du CRM n'a pas de bloc
+   « Rénovation ». Connecté comme la comptable : la fiche client Rénovation
+   n'a ni mention Invest ni bouton. Connecté comme admin : tout apparaît. Les
+   étapes 3 à 13 se font en admin dans cette position ; l'étape 11 demande la
+   position « Tout le monde ».
 3. Fiche Invest de **Jules LANDAIS** → « Lier un client Rénovation
    existant » → chercher « Landais » → « Lier ». Le bloc montre la fiche et
    l'opération « Communs (Belligné) » avec le statut de ses chantiers.
@@ -426,7 +441,8 @@ une fois l'interrupteur activé (liste du lot 0, § 7) :
     Prospection, colonne « À attribuer », source « Client Rénovation ». Un
     second clic sur la même fiche est refusé (« déjà proposée »).
 13. « Délier » : confirmation, le lien disparaît, la fiche Rénovation reste.
-14. Couper l'interrupteur : tout disparaît, les liens restent en base.
+14. Repasser sur « Coupé » : tout disparaît pour tout le monde, les liens
+    restent en base.
 
 ---
 
@@ -466,6 +482,7 @@ ou « OK sauf Q11 : oui pour les commerciaux ».
 | 09/12/2026 | Lot 1 : « Proposer à Invest » masqué quand la fiche est déjà liée à un investisseur ; la provenance est gardée dans les données du prospect, sans nouvelle colonne, ce qui empêche de proposer deux fois la même fiche | — |
 | 09/12/2026 | Lot 1 : aucun e-mail ni notification à la création d'un prospect par « Proposer à Invest » (le prospect apparaît « À attribuer ») | Ajouter une notification au lot 2 si souhaité |
 | 09/12/2026 | Lot 1 rendu, arrêt en attente de François : feu vert pour la migration et la fusion | — |
+| 09/12/2026 | Lot 1 corrigé : interrupteur à **3 positions** (« Coupé », « Admins seulement (tests) », « Tout le monde ») au lieu de 2. Raison : décision Q6 de François (« fonction livrée désactivée, réservée à l'admin pour les tests, puis ouverte à tous »). « Admin » = rôle admin du profil, notion déjà en place ; aucun droit modifié. Une ancienne valeur « activé » sans position est lue « Tout le monde » | Mettre l'interrupteur sur « Coupé » |
 
 ## Migrations
 
@@ -476,7 +493,7 @@ ou « OK sauf Q11 : oui pour les commerciaux ».
 ## Ce qui reste à faire par François
 
 - **Lot 1** : autoriser l'application de la migration, puis la fusion de la
-  demande de fusion ; activer l'interrupteur quand il le souhaite ; lier à la
+  demande de fusion ; ouvrir l'interrupteur (admins, puis tout le monde) quand il le souhaite ; lier à la
   main les quatre doublons (section Lot 1, « Reprise des données »).
 
 - Répondre aux questions Q1 à Q12 (ou valider les propositions).
