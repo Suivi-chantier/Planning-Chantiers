@@ -57,6 +57,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-09",
     type: "amelioration",
+    titre: "Portail client Invest : l'espace client passe aux couleurs bleu nuit et or du groupe, pensé d'abord pour le téléphone",
+    pages: [{ id: "crm", label: "CRM Clients" }],
+    quoi: "L'espace client de vos clients Profero Invest (et l'écran de connexion) prend la charte bleu nuit et or des supports Opportunités, à la place du fond crème. Il est conçu d'abord pour le téléphone : une seule colonne, texte plus grand, boutons larges faciles à toucher, rien qui dépasse de l'écran ; il reste confortable sur ordinateur. Les textes sont plus chaleureux et parlent au client : « Votre projet avance », « Vos informations », « Documents à nous transmettre », « Documents de votre conseiller ». Aucun mot interne (« bloquée », « non concerné »…) n'apparaît, et un contrôle automatique le vérifie à chaque modification.",
+    comment: "Rien à faire : le changement est visible dès que le client ouvre son espace. L'aperçu « Voir comme le client » de la fiche client (menu « ••• », administrateurs) montre automatiquement le nouvel écran. Le contenu ne change pas : mêmes étapes, mêmes tâches, mêmes documents ; seule la présentation et la formulation changent. Un dossier en pause s'affiche « En pause » au lieu de « Suspendu ».",
+  },
+  {
+    date: "2026-12-09",
+    type: "amelioration",
     titre: "Portail client Invest : le nouveau téléphone donné par le client est vérifié par son conseiller avant d'être enregistré",
     pages: [{ id: "crm", label: "CRM Clients" }],
     quoi: "Jusqu'ici, quand un client corrigeait son numéro de téléphone dans son espace client, la fiche était modifiée tout de suite, sans contrôle. Désormais, comme pour le reste de ses informations, le nouveau numéro attend la validation du conseiller : la fiche garde l'ancien numéro tant que personne n'a accepté. Le client voit dans son espace que son nouveau numéro est « en cours de vérification par votre conseiller », puis s'il a été enregistré ou non.",
