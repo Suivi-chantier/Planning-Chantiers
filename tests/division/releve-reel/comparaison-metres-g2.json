@@ -1,0 +1,340 @@
+{
+ "description": "Profero Plan (survey_compare) : relevé iMapper réel du dépôt, plan G2 (A-AREA = pièce), comparé aux métrés de ses PDF.",
+ "source": {
+  "dxf_sha256": "70bdb3e11ad4837e0bc8b3969169607ce86b678165ad658031982e44361cba0b",
+  "pdf_sha256": "ced0d5992db441b432c916baacf774094aac7f6d588b28b8fcc8debd6e8894bd"
+ },
+ "mesurees": [
+  {
+   "ref": "obj-0121",
+   "group": "G2",
+   "area_m2": 11.704569309460998,
+   "perimeter_mm": 13773.839824711024,
+   "edges_mm": [
+    3463.745104051971,
+    3454.620507378488,
+    444.4535633786728,
+    50.00064404585238,
+    2986.2622324303675,
+    3374.7577734256715
+   ]
+  },
+  {
+   "ref": "obj-0122",
+   "group": "G2",
+   "area_m2": 6.392059192772498,
+   "perimeter_mm": 11363.434169151835,
+   "edges_mm": [
+    917.9326271796847,
+    421.20035271827567,
+    672.8180301775515,
+    53.72749175236104,
+    528.2913677583604,
+    1766.7666101454938,
+    67.8100201813855,
+    1526.7353311704032,
+    2033.6616562668426,
+    3374.490681801477
+   ]
+  },
+  {
+   "ref": "obj-0123",
+   "group": "G2",
+   "area_m2": 23.498261534610002,
+   "perimeter_mm": 19873.773707160515,
+   "edges_mm": [
+    2134.1661070771875,
+    374.1449585387989,
+    2411.8804302867093,
+    5512.909625591281,
+    4427.733960079919,
+    1994.2581538559646,
+    3018.6804717306536
+   ]
+  },
+  {
+   "ref": "obj-0124",
+   "group": "G2",
+   "area_m2": 4.045783169352999,
+   "perimeter_mm": 8231.79133605457,
+   "edges_mm": [
+    2452.134744289758,
+    1368.7554358149594,
+    2202.7878089151036,
+    2208.113347034749
+   ]
+  },
+  {
+   "ref": "obj-0125",
+   "group": "G2",
+   "area_m2": 7.803026445347498,
+   "perimeter_mm": 11823.441429173306,
+   "edges_mm": [
+    1153.852940857283,
+    553.4633230847361,
+    827.7005315934013,
+    539.4633351767291,
+    1034.1291640491525,
+    2216.4866687090635,
+    3313.257808757115,
+    2185.0876569458255
+   ]
+  },
+  {
+   "ref": "obj-0126",
+   "group": "G2",
+   "area_m2": 3.2806913241794997,
+   "perimeter_mm": 7351.123594261803,
+   "edges_mm": [
+    1526.6908825250116,
+    2148.872937221975,
+    1526.7863405604596,
+    2148.773433954357
+   ]
+  }
+ ],
+ "reference": [
+  {
+   "plan": "non indiqué",
+   "room": 3,
+   "area_m2": 11.7,
+   "perimeter_mm": 13774.0,
+   "walls_mm": [
+    3375.0,
+    2986.0,
+    50.0,
+    444.0,
+    3455.0,
+    3464.0
+   ]
+  },
+  {
+   "plan": "non indiqué",
+   "room": 4,
+   "area_m2": 6.39,
+   "perimeter_mm": 11363.0,
+   "walls_mm": [
+    3374.0,
+    2034.0,
+    1527.0,
+    68.0,
+    1767.0,
+    528.0,
+    54.0,
+    673.0,
+    421.0,
+    918.0
+   ]
+  },
+  {
+   "plan": "non indiqué",
+   "room": 5,
+   "area_m2": 23.5,
+   "perimeter_mm": 19874.0,
+   "walls_mm": [
+    3019.0,
+    1994.0,
+    4428.0,
+    5513.0,
+    2412.0,
+    374.0,
+    2134.0
+   ]
+  },
+  {
+   "plan": "non indiqué",
+   "room": 6,
+   "area_m2": 4.05,
+   "perimeter_mm": 8232.0,
+   "walls_mm": [
+    2208.0,
+    2203.0,
+    1369.0,
+    2452.0
+   ]
+  },
+  {
+   "plan": "non indiqué",
+   "room": 7,
+   "area_m2": 7.8,
+   "perimeter_mm": 11823.0,
+   "walls_mm": [
+    2185.0,
+    3313.0,
+    2216.0,
+    1034.0,
+    539.0,
+    828.0,
+    553.0,
+    1154.0
+   ]
+  },
+  {
+   "plan": "non indiqué",
+   "room": 8,
+   "area_m2": 3.28,
+   "perimeter_mm": 7351.0,
+   "walls_mm": [
+    2149.0,
+    1527.0,
+    2149.0,
+    1527.0
+   ]
+  }
+ ],
+ "resultat": {
+  "rows": [
+   {
+    "plan": "non indiqué",
+    "room": 3,
+    "profero_ref": "obj-0121",
+    "profero_group": "G2",
+    "area_ref_m2": 11.7,
+    "area_profero_m2": 11.704569309460998,
+    "area_diff_m2": 0.004569309460999094,
+    "area_diff_pct": 0.03905392701708627,
+    "rounds_to_ref": true,
+    "perimeter_ref_mm": 13774.0,
+    "perimeter_profero_mm": 13773.839824711024,
+    "perimeter_diff_mm": -0.16017528897646116,
+    "edges_ref": 6,
+    "edges_profero": 6,
+    "edge_max_diff_mm": 0.45356337867281127,
+    "match_cost_mm": 1.7532302877385888,
+    "next_best_cost_mm": 23686.360362290034,
+    "status": "VALIDÉ"
+   },
+   {
+    "plan": "non indiqué",
+    "room": 4,
+    "profero_ref": "obj-0122",
+    "profero_group": "G2",
+    "area_ref_m2": 6.39,
+    "area_profero_m2": 6.392059192772498,
+    "area_diff_m2": 0.0020591927724984416,
+    "area_diff_pct": 0.0322252390062354,
+    "rounds_to_ref": true,
+    "perimeter_ref_mm": 11363.0,
+    "perimeter_profero_mm": 11363.434169151835,
+    "perimeter_diff_mm": 0.4341691518347943,
+    "edges_ref": 10,
+    "edges_profero": 10,
+    "edge_max_diff_mm": 0.49068180147696694,
+    "match_cost_mm": 2.964804556225495,
+    "next_best_cost_mm": 21908.121199573838,
+    "status": "VALIDÉ"
+   },
+   {
+    "plan": "non indiqué",
+    "room": 5,
+    "profero_ref": "obj-0123",
+    "profero_group": "G2",
+    "area_ref_m2": 23.5,
+    "area_profero_m2": 23.498261534610002,
+    "area_diff_m2": -0.0017384653899981117,
+    "area_diff_pct": -0.007397725063821752,
+    "rounds_to_ref": true,
+    "perimeter_ref_mm": 19874.0,
+    "perimeter_profero_mm": 19873.773707160515,
+    "perimeter_diff_mm": -0.22629283948481316,
+    "edges_ref": 7,
+    "edges_profero": 7,
+    "edge_max_diff_mm": 0.31952826934639234,
+    "match_cost_mm": 1.591024622873249,
+    "next_best_cost_mm": 23686.280651747504,
+    "status": "VALIDÉ"
+   },
+   {
+    "plan": "non indiqué",
+    "room": 6,
+    "profero_ref": "obj-0124",
+    "profero_group": "G2",
+    "area_ref_m2": 4.05,
+    "area_profero_m2": 4.045783169352999,
+    "area_diff_m2": -0.0042168306470005135,
+    "area_diff_pct": -0.10411927523458059,
+    "rounds_to_ref": true,
+    "perimeter_ref_mm": 8232.0,
+    "perimeter_profero_mm": 8231.79133605457,
+    "perimeter_diff_mm": -0.20866394543008937,
+    "edges_ref": 4,
+    "edges_profero": 4,
+    "edge_max_diff_mm": 0.2445641850406446,
+    "match_cost_mm": 0.9135105398743235,
+    "next_best_cost_mm": 2077.0718004792216,
+    "status": "VALIDÉ"
+   },
+   {
+    "plan": "non indiqué",
+    "room": 7,
+    "profero_ref": "obj-0125",
+    "profero_group": "G2",
+    "area_ref_m2": 7.8,
+    "area_profero_m2": 7.803026445347498,
+    "area_diff_m2": 0.0030264453474977415,
+    "area_diff_pct": 0.03880058137817617,
+    "rounds_to_ref": true,
+    "perimeter_ref_mm": 11823.0,
+    "perimeter_profero_mm": 11823.441429173306,
+    "perimeter_diff_mm": 0.44142917330646014,
+    "edges_ref": 8,
+    "edges_profero": 8,
+    "edge_max_diff_mm": 0.4866687090634514,
+    "match_cost_mm": 2.7759134452437593,
+    "next_best_cost_mm": 21909.661359117817,
+    "status": "VALIDÉ"
+   },
+   {
+    "plan": "non indiqué",
+    "room": 8,
+    "profero_ref": "obj-0126",
+    "profero_group": "G2",
+    "area_ref_m2": 3.28,
+    "area_profero_m2": 3.2806913241794997,
+    "area_diff_m2": 0.0006913241794999081,
+    "area_diff_pct": 0.02107695669207037,
+    "rounds_to_ref": true,
+    "perimeter_ref_mm": 7351.0,
+    "perimeter_profero_mm": 7351.123594261803,
+    "perimeter_diff_mm": 0.12359426180319133,
+    "edges_ref": 4,
+    "edges_profero": 4,
+    "edge_max_diff_mm": 0.3091174749883976,
+    "match_cost_mm": 0.9999999999997726,
+    "next_best_cost_mm": 2077.134576526417,
+    "status": "VALIDÉ"
+   }
+  ],
+  "plan_map": {
+   "G2": "non indiqué"
+  },
+  "plan_issues": [],
+  "totals": [
+   {
+    "plan": "non indiqué",
+    "profero_group": "G2",
+    "rooms": 6,
+    "area_ref_m2": 56.72,
+    "area_profero_m2": 56.724390975723495,
+    "diff_m2": 0.0043909757234956714
+   }
+  ],
+  "total": {
+   "area_ref_m2": 56.72,
+   "area_profero_m2": 56.724390975723495,
+   "diff_m2": 0.0043909757234956714
+  },
+  "unmatched_profero": [],
+  "unmatched_reference": [],
+  "duplicates_profero": [],
+  "criteria": {
+   "area_room_m2": 0.02,
+   "area_total_m2": 0.1,
+   "length_mm": 5.0
+  }
+ },
+ "verdict": [
+  true,
+  []
+ ]
+}
