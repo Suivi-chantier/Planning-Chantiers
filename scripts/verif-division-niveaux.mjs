@@ -328,7 +328,7 @@ for (const cas of CAS.cas) {
   const PK = lire(`${P}/PlanKonva.jsx`);
   vrai(F, "plan : outil « Mesure » (useMesure, CoucheMesure), affichage « Mesure : … m »", /useMesure\(/.test(PK) && /<CoucheMesure/.test(PK) && /Mesure : <b>\{texteMesure/.test(PK) && /onMesure/.test(PK));
   const VP = lire(`${P}/VuePlan.jsx`);
-  vrai(F, "même analyse pour le résumé, la validation et la sortie paramétrique", /panneau\?\.\(\{ analyse, mesure \}\)/.test(VP) && /analyserPlan\(etat, niveauMoteur\(niveau, version\)\)/.test(VP));
+  vrai(F, "même analyse pour le résumé, la validation et la sortie paramétrique", /panneau\?\.\(\{ analyse, mesure(, [a-z, ]+)? \}\)/.test(VP) && /analyserPlan\(etat, niveauMoteur\(niveau, version\)\)/.test(VP));
   vrai(F, "panneau du plan : BlocNiveauPlan branché", /<BlocNiveauPlan /.test(lire(`${P}/PanneauPlan.jsx`)));
   vrai(F, "tableau des niveaux : statut de la géométrie par niveau", /statutsNiveauxEtude\(supabase, etude\.id\)/.test(lire("src/Division/ecrans/EcranEtude.jsx")) && /<Pastille /.test(lire("src/Division/ecrans/BlocBatiments.jsx")));
   vrai(F, "résumé : plus de « arrive à l'étape suivante »", !/arrive à l'étape suivante/.test(lire(`${P}/ResumePlan.jsx`)));

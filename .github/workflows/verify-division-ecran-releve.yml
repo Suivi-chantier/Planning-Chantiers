@@ -1,0 +1,28 @@
+name: Verify Division Ecran Releve
+
+on:
+  pull_request:
+    paths:
+      - 'src/Division/**'
+      - 'src/Renovation/journalMaj.js'
+      - 'src/Renovation/releveImapper.mjs'
+      - 'scripts/fixtures/releve-imapper-reference.dxf'
+      - 'scripts/fixtures/releve-imapper-reference-pdf.json'
+      - 'tests/division/releve/**'
+      - 'tests/division/releve-reel/**'
+      - 'scripts/verif-division-ecran-releve.mjs'
+      - '.github/workflows/verify-division-ecran-releve.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Écran du relevé technique (fiches A–F par la couche de données, bilan, équipements, comparaison aux métrés du relevé réel)
+        run: node scripts/verif-division-ecran-releve.mjs
