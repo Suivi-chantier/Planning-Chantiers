@@ -1,8 +1,13 @@
-// Page « Relevés d'heures » — tâche 2 du projet docs/projets/releves-heures.md.
+// Onglet « Relevés » de la page « Heures des salariés » (HeuresSalaries.jsx) —
+// projet docs/projets/releves-heures.md, tâches 2 et 2b. Était la page
+// autonome « Relevés d'heures » jusqu'au 09/12/2026 ; demande de François du
+// 09/12/2026 : l'intégrer à « Heures des salariés ». Composant intégrable :
+// pas d'en-tête de page (le bandeau est celui de « Heures des salariés »), donc
+// visible par les rôles qui ont accès à « Heures des salariés ».
 //
 // Relevé individuel mensuel des heures de travail (contrôle de l'Inspection du
 // travail) : choix du mois et de l'ouvrier, aperçu, PDF un par un ou tous dans
-// un ZIP. Visible par admin et comptable (accord de François du 09/12/2026).
+// un ZIP.
 //
 // LECTURE SEULE. Chiffres : module pur relevesHeures.mjs (horaires collectifs,
 // alternance et identité de l'employeur configurés là, une seule fois) ;
@@ -12,7 +17,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { FileDown, Download, Eye, Info, Calendar, User } from "lucide-react";
 import { Icon } from "../ui";
-import { MobileHero, MobileSection, HeroTuile } from "../mobileUI";
+import { MobileSection, CARD_SHADOW } from "../mobileUI";
 import { LOGO_RENO_H } from "../constants";
 import {
   construireReleve, htmlReleveHeures, nomFichierReleve, ouvriersDuMois, nomZipReleves, libelleMois,
@@ -40,7 +45,7 @@ function telecharger(blob, nom) {
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 
-export default function PageRelevesHeures({ T }) {
+export default function OngletRelevesHeures({ T }) {
   const [mois, setMois] = useState(moisPrecedent);
   const [donnees, setDonnees] = useState(null);       // { pointages, rapports, noms, erreurNoms, erreur }
   const [chargement, setChargement] = useState(true);
@@ -101,21 +106,26 @@ export default function PageRelevesHeures({ T }) {
   });
   const champ = { padding: "8px 10px", borderRadius: 10, border: `1px solid ${T.border}`, background: T.surface, color: T.text, fontFamily: "inherit", fontSize: 13 };
 
+  // Chiffres du mois (anciennement les cases du bandeau de la page autonome).
+  const resume = [
+    { cle: "heures", libelle: `Heures — ${libelleMois(mois)}`, valeur: chargement ? "…" : donnees?.erreur ? "illisible" : fmtHeuresReleve(totalSel),
+      sous: chargement ? "chargement des pointages…" : choix ? choix : "tous les ouvriers, trajet compris" },
+    { cle: "releves", libelle: "Relevés", valeur: chargement ? "…" : String(selection.length), sous: "ouvriers avec heures ou compte rendu" },
+    { cle: "signales", libelle: "Jours signalés", valeur: chargement ? "…" : String(nbSignales), attention: nbSignales > 0,
+      sous: "compte rendu en attente ou sans heures, hors horaire, > 10 h…" },
+  ];
+
   return (
-    <div style={{ flex: 1, overflow: "auto", padding: "20px 24px", background: T.bg, minHeight: 0 }}>
-      <MobileHero
-        eyebrow={<span style={{ textTransform: "none" }}>Contrôle de l'Inspection du travail · lecture seule</span>}
-        title="Relevés d'heures"
-        accent={T.accent}
-      >
-        <div style={{ marginTop: 12, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 10 }}>
-          <HeroTuile libelle={`Heures — ${libelleMois(mois)}`} valeur={chargement ? "…" : donnees?.erreur ? "illisible" : fmtHeuresReleve(totalSel)}
-            sous={chargement ? "chargement des pointages…" : choix ? choix : "tous les ouvriers, trajet compris"}/>
-          <HeroTuile libelle="Relevés" valeur={chargement ? "…" : String(selection.length)} sous="ouvriers avec heures ou compte rendu"/>
-          <HeroTuile libelle="Jours signalés" valeur={chargement ? "…" : String(nbSignales)} tonValeur={nbSignales ? "orange" : undefined}
-            sous="compte rendu en attente ou sans heures, hors horaire, > 10 h…"/>
-        </div>
-      </MobileHero>
+    <div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 10 }}>
+        {resume.map((t) => (
+          <div key={t.cle} style={{ padding: "11px 14px", borderRadius: 14, background: T.surface, border: `1px solid ${t.attention ? "rgba(245,166,35,0.6)" : T.border}`, boxShadow: CARD_SHADOW }}>
+            <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: 0.4, textTransform: "uppercase", color: T.textMuted }}>{t.libelle}</div>
+            <div style={{ fontSize: 22, fontWeight: 800, color: t.attention ? "#d98a2b" : T.text, lineHeight: 1.2 }}>{t.valeur}</div>
+            <div style={{ fontSize: 12, color: T.textMuted }}>{t.sous}</div>
+          </div>
+        ))}
+      </div>
 
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10, margin: "16px 0 12px" }}>
         <label style={{ display: "flex", alignItems: "center", gap: 6, color: T.textSub, fontSize: 13, fontWeight: 600 }}>

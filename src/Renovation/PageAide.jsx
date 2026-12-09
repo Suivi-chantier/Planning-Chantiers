@@ -253,7 +253,7 @@ export const AIDE_CONTENU = {
   },
   "heures-salaries": {
     titre: "Heures des salariés",
-    sousTitre: "Vue par salarié pour préparer la paie du mois.",
+    sousTitre: "Vue par salarié pour préparer la paie du mois, et relevés individuels mensuels pour un contrôle de l'Inspection du travail.",
     intro: "Un tableau avec les salariés en lignes et les jours en colonnes : le total d'heures validées de chacun, jour par jour. Contrairement aux vues de coût, on additionne TOUTES les heures payées (tâches, indirect, trajets), tous chantiers confondus.",
     etapes: [
       "Choisissez la granularité : jour, semaine ou mois (mois par défaut).",
@@ -261,28 +261,17 @@ export const AIDE_CONTENU = {
       "En vue mois, le bandeau du haut indique s'il reste des CR à valider avant de clôturer la paie.",
       "Cliquez sur une case pour voir le détail (chantiers, tâches, heures indirectes) et remonter au CR source.",
       "Activez « Vue détaillée » pour éclater chaque case par chantier ; exportez le récapitulatif en CSV.",
+      "Onglet « Relevés » : choisissez le mois (le mois précédent par défaut), puis un ouvrier pour voir l'aperçu de son relevé, ou gardez « Tous ».",
+      "Toujours dans « Relevés » : téléchargez le PDF d'un ouvrier, ou tous les relevés du mois dans un ZIP.",
     ],
     savoir: [
       "Une case n'apparaît que si le CR a été validé. « À valider » (bordure pointillée) = planifié mais pas encore validé.",
       "Cette page est en lecture seule : pour corriger une heure, revalidez le CR dans la page Validation.",
       "Le sous-total d'une semaine se colore au-delà de 39 h (alerte forte à 48 h) : c'est un simple repère, pas un calcul de majoration.",
       "Absences, clôture et export paie arriveront après décision avec le comptable.",
-    ],
-  },
-  "releves-heures": {
-    titre: "Relevés d'heures",
-    sousTitre: "Relevé individuel mensuel des heures, à présenter lors d'un contrôle de l'Inspection du travail.",
-    intro: "Pour chaque ouvrier et chaque mois : une ligne par jour travaillé, l'horaire collectif de l'entreprise, les heures effectuées (comptes rendus validés, trajet compris), un récapitulatif par semaine et le total du mois.",
-    etapes: [
-      "Choisissez le mois (le mois précédent par défaut).",
-      "Choisissez un ouvrier pour voir l'aperçu de son relevé, ou gardez « Tous ».",
-      "Téléchargez le PDF d'un ouvrier, ou tous les relevés du mois dans un ZIP.",
-    ],
-    savoir: [
-      "Les heures de début et de fin et les pauses sont l'horaire collectif applicable à l'ensemble des salariés sur la période ; le relevé le dit.",
-      "Les heures effectuées sont le même chiffre que la page « Heures des salariés » : un compte rendu non validé compte pour 0 h et le jour est signalé.",
-      "Le temps de trajet est compris dans les heures (décision de François du 09/12/2026) ; la colonne « dont trajet » le détaille.",
-      "Un jour férié travaillé est indiqué en information ; les dépassements de 10 h par jour ou 48 h par semaine sont signalés en rouge.",
+      "Relevés : une ligne par jour travaillé, l'horaire collectif de l'entreprise (début, pause, fin), les heures effectuées, un récapitulatif par semaine et le total du mois. Les heures de début et de fin et les pauses sont l'horaire collectif applicable à l'ensemble des salariés sur la période ; le relevé le dit.",
+      "Relevés : les heures effectuées sont le même chiffre que les vues jour / semaine / mois ; un compte rendu non validé compte pour 0 h et le jour est signalé. Le temps de trajet est compris (décision de François du 09/12/2026), la colonne « dont trajet » le détaille.",
+      "Relevés : un jour férié travaillé est indiqué en information ; les dépassements de 10 h par jour ou 48 h par semaine sont signalés en rouge.",
     ],
   },
   plans: {

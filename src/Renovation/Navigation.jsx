@@ -136,7 +136,7 @@ const ROLE_LABELS = { admin:"Administrateur", conducteur:"Conducteur de travaux"
 const ROLE_PAGES = {
   admin: [
     "dashboard","chantiers","planning","bilan-semaine","alertes","retours-terrain","planning-mensuel","notes-todo","notes-ouvriers","capture-cmd","rapprochement","encours-fournisseurs","bl-en-attente","banque","planning-commandes",
-    "equipe","qualite-cr","inventaire-equipes","validation","heures-salaries","releves-heures","plans","phasage-v2","operations","justificatifs-entreprise","bibliotheque","biblio-materiaux","suggestions-mat",
+    "equipe","qualite-cr","inventaire-equipes","validation","heures-salaries","plans","phasage-v2","operations","justificatifs-entreprise","bibliotheque","biblio-materiaux","suggestions-mat",
     "info-client","etats-financiers","guide-ouvrages","journal-maj","admin"
   ],
   conducteur: [
@@ -148,7 +148,7 @@ const ROLE_PAGES = {
     "dashboard","chantiers","operations","planning","notes-ouvriers","plans","info-client","journal-maj"
   ],
   comptable: [
-    "dashboard","chantiers","bilan-semaine","notes-ouvriers","biblio-materiaux","phasage-v2","operations","heures-salaries","releves-heures","etats-financiers","journal-maj"
+    "dashboard","chantiers","bilan-semaine","notes-ouvriers","biblio-materiaux","phasage-v2","operations","heures-salaries","etats-financiers","journal-maj"
   ],
   // Lot 6 : sans cette entrée, un chargé d'affaires retomberait sur le menu admin.
   charge_affaires: [
@@ -184,7 +184,6 @@ const ALL_NAV_ITEMS = [
   { id:"inventaire-equipes", icon:Wrench,        label:"Matériel",   longLabel:"Inventaire des équipes" },
   { id:"validation",       icon:CheckCircle2,    label:"Valid.",     longLabel:"Validation de fin de journée" },
   { id:"heures-salaries",  icon:Clock,           label:"Heures",     longLabel:"Heures des salariés" },
-  { id:"releves-heures",   icon:FileText,        label:"Relevés",    longLabel:"Relevés d'heures" },
   { id:"plans",            icon:Ruler,           label:"Plans",      longLabel:"Plans"               },
   { id:"phasage-v2",       icon:ListChecks,      label:"Phasage",    longLabel:"Phasage" },
   { id:"bibliotheque",     icon:BookOpen,        label:"Biblio.",    longLabel:"Biblio. ouvrages"    },
@@ -412,7 +411,6 @@ const allNav = [
   { id:"inventaire-equipes", icon:Wrench,        label:"Inventaire des équipes" },
   { id:"validation",       icon:CheckCircle2,    label:"Validation fin de journée" },
   { id:"heures-salaries",  icon:Clock,           label:"Heures des salariés" },
-  { id:"releves-heures",   icon:FileText,        label:"Relevés d'heures" },
   { id:"plans",            icon:Ruler,           label:"Plans"            },
   { id:"phasage-v2",       icon:ListChecks,      label:"Phasage" },
   { id:"bibliotheque",     icon:BookOpen,        label:"Biblio. ouvrages" },

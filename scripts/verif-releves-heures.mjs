@@ -17,7 +17,7 @@
 // inventés. Aucune base, aucun réseau.
 //   node scripts/verif-releves-heures.mjs
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -240,7 +240,7 @@ test("module pur : aucun accès Supabase, aucune horloge ; façade .js", () => {
   assert.equal(readFileSync(join(racine, "src/Renovation/relevesHeures.js"), "utf8").includes('export * from "./relevesHeures.mjs"'), true);
 });
 
-// ── Tâche 2 : page « Relevés d'heures » (lecture statique + module pur) ──────
+// ── Tâches 2 et 2b : onglet « Relevés » de « Heures des salariés » ────────────
 test("ouvriers du mois : nom complet lu, sinon prénom + « nom complet non disponible »", () => {
   const liste = ouvriersDuMois({
     mois: "2026-11",
@@ -258,18 +258,28 @@ test("employeur : une seule configuration (SIRET du siège confirmé par Franço
   assert.equal(ENTREPRISE_RELEVES.siret, "921 024 584 00028");
 });
 
-test("page : visible admin + comptable (défauts), routée, au menu ; lecture seule ; mêmes briques que l'appli", () => {
+test("onglet « Relevés » de « Heures des salariés » (tâche 2b) : plus de page autonome ; lecture seule ; mêmes briques que l'appli", () => {
+  // Demande de François du 09/12/2026 : les relevés sont un onglet de la page
+  // « Heures des salariés » ; la page « Relevés d'heures » n'existe plus.
   const acc = readFileSync(join(racine, "src/access.js"), "utf8");
-  const bloc = (role) => acc.slice(acc.indexOf(`  ${role}: [`, acc.indexOf("ROLE_PAGES_DEFAULT_RENOVATION")), acc.indexOf("],", acc.indexOf(`  ${role}: [`, acc.indexOf("ROLE_PAGES_DEFAULT_RENOVATION"))));
-  assert.match(acc, /id: "releves-heures",\s+label: "Relevés d'heures"/);
-  assert.ok(bloc("admin").includes('"releves-heures"'));
-  assert.ok(bloc("comptable").includes('"releves-heures"'));
-  for (const r of ["conducteur", "commercial", "charge_affaires"]) assert.ok(!bloc(r).includes('"releves-heures"'), r);
+  assert.ok(!acc.includes("releves-heures"), "access.js : plus d'enregistrement ni de défaut par rôle");
   const app = readFileSync(join(racine, "src/App.jsx"), "utf8");
-  assert.match(app, /p==="releves-heures"\s+&& \(canAccess\(role,"releves-heures"\)/);
+  assert.ok(!app.includes("releves-heures") && !app.includes("PageRelevesHeures"), "App.jsx : plus de route");
   const nav = readFileSync(join(racine, "src/Renovation/Navigation.jsx"), "utf8");
-  assert.equal((nav.match(/id:"releves-heures"/g) || []).length, 2);
-  const page = readFileSync(join(racine, "src/Renovation/PageRelevesHeures.jsx"), "utf8");
+  assert.ok(!nav.includes("releves-heures"), "Navigation.jsx : plus d'entrée de menu");
+  const aide = readFileSync(join(racine, "src/Renovation/PageAide.jsx"), "utf8");
+  assert.ok(!aide.includes('"releves-heures"'), "PageAide.jsx : plus d'aide de page autonome");
+  assert.match(aide, /Onglet « Relevés »/, "aide déplacée dans « Heures des salariés »");
+  assert.ok(!existsSync(join(racine, "src/Renovation/PageRelevesHeures.jsx")), "ancienne page supprimée");
+  const hs = readFileSync(join(racine, "src/Renovation/HeuresSalaries.jsx"), "utf8");
+  assert.match(hs, /lazy\(\(\) => import\("\.\/OngletRelevesHeures"\)\)/);
+  assert.match(hs, /\{ id: "releves", label: "Relevés", icon: FileText \}/);
+  assert.match(hs, /<OngletRelevesHeures T=\{T\} \/>/);
+  // Les trois vues existantes restent là.
+  for (const v of ['{ id: "jour", label: "Jour", icon: Clock }', '{ id: "semaine", label: "Semaine", icon: CalendarDays }', '{ id: "mois", label: "Mois", icon: Calendar }']) assert.ok(hs.includes(v), v);
+  const page = readFileSync(join(racine, "src/Renovation/OngletRelevesHeures.jsx"), "utf8");
+  assert.ok(!/MobileHero/.test(page), "onglet intégrable : pas d'en-tête de page propre");
+  assert.match(page, /import \{ chargerDonneesReleves \} from "\.\/relevesHeuresDonnees\.js"/);
   assert.match(page, /import \{ rendrePdfBlob \} from "\.\/securitePdfRendu\.js"/);
   assert.match(page, /import \{ zipStocke \} from "\.\/securiteDossierControle\.js"/);
   assert.ok(!/signature/i.test(page));
@@ -284,7 +294,8 @@ test("page : visible admin + comptable (défauts), routée, au menu ; lecture se
   assert.match(mig, /revoke all on function public\.noms_ouvriers_releves\(\) from public, anon;/);
   assert.ok(!/invest_dossier_etapes|insert|update |delete /i.test(mig.replace(/--.*$/gm, "")), "lecture seule, jamais invest_dossier_etapes");
   const jm = readFileSync(join(racine, "src/Renovation/journalMaj.js"), "utf8");
-  assert.match(jm, /pages: \[\{ id: "releves-heures", label: "Relevés d'heures" \}\]/);
+  assert.ok(!jm.includes('id: "releves-heures"'), "journal : plus de lien vers la page autonome");
+  assert.match(jm, /titre: "Relevés d'heures : ils sont maintenant un onglet de la page « Heures des salariés »"/);
 });
 
 console.log(`\n${n} vérifications réussies (exemples issus des tests, données fictives).`);
