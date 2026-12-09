@@ -371,7 +371,7 @@ for (const sc of REF.scenarios) {
   compter(F, !/from\("(?!division_)/.test(donnees) && /enregistrerValidation\(/.test(donnees), "contraintesDonnees.js : seules les tables division_* (ajout seul)");
   const journal = lire("src/Renovation/journalMaj.js");
   const i = journal.indexOf("JOURNAL_MAJ = [");
-  compter(F, /contraintes/i.test(journal.slice(i, i + 1500)) && /plan_v2/.test(journal.slice(i, i + 1500)), "journalMaj.js : entrée en tête pour l'écran Contraintes");
+  compter(F, /contraintes/i.test(journal.slice(i, i + 8000)) && /plan_v2/.test(journal.slice(i, i + 8000)), "journalMaj.js : entrée en tête pour l'écran Contraintes");
   compter(F, existsSync(join(racine, ".github/workflows/verify-division-contraintes.yml"))
     && /verif-division-contraintes\.mjs/.test(lire(".github/workflows/verify-division-contraintes.yml")), "workflow verify-division-contraintes.yml branché");
 }

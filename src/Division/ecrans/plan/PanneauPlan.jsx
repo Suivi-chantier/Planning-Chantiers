@@ -7,7 +7,8 @@
 // Onglet « Contraintes » (tâche 10) : saisie des contraintes, revue guidée,
 // validation technique (ecrans/contraintes/EcranContraintes.jsx).
 // Onglet « Découpes (mode A) » : scénarios de regroupement de pièces sur la
-// version courante (decoupes/PanneauDecoupes.jsx).
+// version courante (decoupes/PanneauDecoupes.jsx). Onglet « Usages » : saisie,
+// statuts et affectations d'usages sur une variante (usages/PanneauUsages.jsx).
 // ─────────────────────────────────────────────────────────────────────────────
 import React, { useCallback, useEffect, useState } from "react";
 import { supabase } from "../../../supabase";
@@ -17,6 +18,7 @@ import BlocImport from "./BlocImport.jsx";
 import VuePlan from "./VuePlan.jsx";
 import RapportImport from "./RapportImport.jsx";
 import PanneauDecoupes from "../decoupes/PanneauDecoupes.jsx";
+import PanneauUsages from "../usages/PanneauUsages.jsx";
 import BlocNiveauPlan from "./BlocNiveauPlan.jsx";
 import EcranContraintes from "../contraintes/EcranContraintes.jsx";
 
@@ -54,7 +56,7 @@ export default function PanneauPlan({ T, s, etude, niveau, lectureSeule = false,
     <div data-plan-v2-panneau={niveau.id}>
       {v && (
         <div role="tablist" style={{ display: "flex", gap: 8, marginBottom: 12 }}>
-          {[["plan", "Plan et import"], ["contraintes", "Contraintes"], ["decoupes", "Découpes (mode A)"]].map(([k, l]) => (
+          {[["plan", "Plan et import"], ["contraintes", "Contraintes"], ["decoupes", "Découpes (mode A)"], ["usages", "Usages"]].map(([k, l]) => (
             <button key={k} type="button" role="tab" aria-selected={vue === k} aria-pressed={vue === k} data-plan-v2-onglet={k} data-plan-v2-vue={k}
               onClick={() => setVue(k)} style={s.bouton(vue === k)}>{l}</button>
           ))}
@@ -62,6 +64,8 @@ export default function PanneauPlan({ T, s, etude, niveau, lectureSeule = false,
       )}
       {v && vue === "decoupes" ? (
         <PanneauDecoupes key={`${niveau.id}:${v.version}`} T={T} s={s} etude={etude} niveau={niveau} version={v} lectureSeule={lectureSeule}/>
+      ) : v && vue === "usages" ? (
+        <PanneauUsages key={niveau.id} T={T} s={s} etude={etude} niveau={niveau} lectureSeule={lectureSeule}/>
       ) : v && vue === "contraintes" ? (
         <EcranContraintes T={T} s={s} etude={etude} niveau={niveau} version={v} lectureSeule={lectureSeule} onVersion={versionContraintes}/>
       ) : (<>
