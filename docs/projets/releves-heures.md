@@ -66,8 +66,8 @@ Règle par défaut de `CLAUDE.md`.
 
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
-| 1 | Module pur : calendrier des horaires collectifs (périodes + alternance 4j/5j), heures réelles par jour depuis les pointages, totaux semaine / mois, journées incomplètes signalées ; mise en page PDF individuelle mensuelle ; PDF d'octobre et novembre produits (hors appli) pour relecture par François | en cours (demande de fusion ouverte, contrôles GitHub à attendre) | Auto (aucune page) | Totaux des PDF = totaux de la base, ouvrier par ouvrier | #450 |
-| 2 | Page bureau « Relevés d'heures » : choix du mois et de l'ouvrier, PDF un par un ou tous (ZIP) + entrée `journalMaj.js` | à faire | **Arrêt** : nouvelle page, qui la voit | Mêmes PDF que la tâche 1, depuis l'appli | — |
+| 1 | Module pur : calendrier des horaires collectifs (périodes + alternance 4j/5j), heures réelles par jour depuis les pointages, totaux semaine / mois, journées incomplètes signalées ; mise en page PDF individuelle mensuelle ; PDF d'octobre et novembre produits (hors appli) pour relecture par François | en ligne | Auto (aucune page) | Totaux des PDF = totaux de la base, ouvrier par ouvrier | #450 |
+| 2 | Page bureau « Relevés d'heures » : choix du mois et de l'ouvrier, PDF un par un ou tous (ZIP) + entrée `journalMaj.js` | en attente de François | **Arrêt** : nouvelle page, qui la voit | Mêmes PDF que la tâche 1, depuis l'appli | — |
 | 3 | Saisie des horaires réels (arrivée, départ, pauses) dans le compte rendu de l'ouvrier, validation bureau | à faire | Migration additive (colonnes) ; arrêt si droits | Un compte rendu avec horaires enregistré et relu | — |
 | 4 | Relevés : horaires réels quand ils existent, horaire de référence sinon, mention claire | à faire | Auto | Relevé mixte d'une semaine de test | — |
 
@@ -141,6 +141,27 @@ effectif du relevé ?
 - Constat : la quasi-totalité des journées vaut exactement la durée de
   référence (8h45 puis 9h45) : les comptes rendus sont saisis pour atteindre la
   cible de l'appli, trajet compris.
+
+**09/12/2026 — Tâche 1 en ligne** (#450 fusionnée, 20 contrôles verts).
+
+**09/12/2026 — Tâche 2 arrêtée avant de coder : la comptable ne peut pas lire
+les noms complets des ouvriers.** Essai en transaction annulée, en se faisant
+passer pour la comptable (rôle `authenticated`, identifiant et e-mail du
+compte) : elle lit les pointages (1 290 lignes en octobre-novembre), les
+comptes rendus, les ressources du planning et la configuration des accès ; mais
+dans `utilisateurs` elle ne voit QUE sa propre ligne (policy
+`utilisateurs_select` : soi-même ou admin). Or le nom complet de l'ouvrier
+(« Davy BRUNETEAU ») n'existe que dans `utilisateurs` ; le planning ne connaît
+que le prénom (« Davy »). Ouvrir la page à la comptable sans rien changer
+donnerait des relevés au seul prénom pour elle (et au nom complet pour un
+admin) : deux documents différents pour le même relevé. Aucune policy n'a été
+touchée, la configuration des accès n'a pas été modifiée.
+Constat annexe : la liste enregistrée en base pour le rôle comptable ne
+contient pas « Heures des salariés » (la liste par défaut du code la contient,
+mais la base la remplace) : la comptable ne voit pas cette page aujourd'hui.
+Question à François : « Pour que la comptable sorte les relevés au nom
+complet, on lui ouvre la lecture des noms des ouvriers (nom + rôle seulement,
+pas les e-mails), ou les relevés gardent le prénom seul ? »
 
 ## Comptes rendus
 
