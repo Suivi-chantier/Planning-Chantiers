@@ -51,6 +51,7 @@ const TACHES = [
   require("./taches/releve_photos"),
   require("./taches/bilan_synthese"),
   require("./taches/cr_dictee"),
+  require("./taches/division_assistant"),
 ];
 
 module.exports = Object.fromEntries(TACHES.map((t) => [t.id, t]));

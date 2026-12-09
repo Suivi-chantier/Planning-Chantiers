@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-09",
     type: "nouveaute",
+    titre: "Plan v2 : assistant IA qui lit l'étude et propose des actions, toujours à confirmer",
+    pages: [{ id: "plan_v2", label: "Plan v2" }],
+    quoi: "Chaque étude a maintenant une carte « Assistant IA ». On lui pose une question en français (« quelles contraintes manquent sur ce niveau ? », « ce mur est porteur, je l'ai constaté », « lance une recherche en T2 ») : il lit l'étude (niveaux, plans, contraintes, bilan de préparation, recherches de découpes, réglages des règles, relevé technique) et répond en séparant les faits vérifiés, les hypothèses, les recommandations et les limites. Il ne modifie jamais rien lui-même : il prépare des actions (nature d'un mur, commentaire ou verrou, contrainte rattachée à un élément, réglage d'une règle, recherche de découpes) qui s'affichent avec le détail avant / après, et rien n'est appliqué tant que vous n'avez pas cliqué « Confirmer ». Il ne dessine jamais de géométrie et ne certifie ni conformité ni faisabilité. Un plafond de consommation par étude et par jour est affiché (300 questions au modèle, 600 000 jetons, 2 € par défaut) : une fois atteint, l'assistant le dit clairement et ne répond plus jusqu'au lendemain.",
+    comment: "Ouvrez une étude dans « Plan v2 », puis le plan d'un niveau si la question porte sur un niveau (l'assistant travaille sur le niveau ouvert). Dans la carte « Assistant IA », tapez votre question ou cliquez un raccourci. Les actions proposées s'affichent sous la réponse : « Confirmer » les applique (nouvelle version du plan, nouvelle version des réglages ou nouvelle recherche, toujours annulables ou conservées), « Refuser » les écarte. Si le plan a changé entre la proposition et la confirmation, l'action est marquée « périmée » et rien n'est écrit : redemandez une proposition. Le compteur du jour est affiché en haut de la carte ; chaque échange est enregistré avec l'étude.",
+  },
+  {
+    date: "2026-12-09",
+    type: "nouveaute",
     titre: "Plan v2 : scénarios de découpe par regroupement de pièces (mode A), comparaison et choix d'un scénario",
     pages: [{ id: "plan_v2", label: "Plan v2" }],
     quoi: "Sur le plan d'un niveau, l'application propose maintenant des façons de découper l'étage en logements en regroupant les pièces existantes (sans nouvelle cloison). Avant de lancer, un bilan dit ce qui bloque (par exemple : géométrie pas encore validée), ce qui manque (entrées, passages entre pièces, chutes, fenêtres, hauteurs) et ce qui reste incertain. Chaque proposition affiche ses logements (typologie et surface), les surfaces privatives, communes et non affectées, une note sur 100 avec le détail des 5 critères, ses réserves et ses points bloquants. Une donnée inconnue s'affiche « inconnu », jamais comme un bon résultat ; une recherche coupée par la limite de temps est signalée « recherche non exhaustive ». Le plan d'origine n'est jamais modifié.",
