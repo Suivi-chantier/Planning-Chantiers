@@ -1835,8 +1835,10 @@ function SuiviFinancier({ profil, T=THEMES_INV.dark }) {
   const tauxRNPeriode = finPct(totalRN, totalCA);
   const lastPeriodIndex = selectedMonthIndices[selectedMonthIndices.length - 1] ?? SUIVI_FIN_MONTHS.length - 1;
   const tresoFinPeriode = selectedMonthIndices.length === FIN_ALL_MONTH_INDICES.length ? finLastNonZero(calc.treso) : finNum(calc.treso?.[lastPeriodIndex]);
-  const objectifCA = finNum(params.objectifCA || 100000);
-  const objectifTreso = finNum(params.objectifTreso || 30000);
+  // Un objectif saisi à 0 reste 0 ; seul un champ vide prend la valeur par défaut.
+  const finVide = (v) => v === undefined || v === null || v === "";
+  const objectifCA = finVide(params.objectifCA) ? 100000 : finNum(params.objectifCA);
+  const objectifTreso = finVide(params.objectifTreso) ? 30000 : finNum(params.objectifTreso);
   const tauxEncaissementProjete = finPct(totalCA, totalCAProjete);
 
 

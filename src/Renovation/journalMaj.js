@@ -24,6 +24,30 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-09",
+    type: "correctif",
+    titre: "Simulateur : un 0 saisi reste 0 (la comptabilité ne revient plus à 800 €)",
+    pages: [{ id: "simulateur", label: "Simulateur" }, { id: "suivi_financier", label: "Suivi financier" }, { id: "sourcing", label: "Sourcing" }],
+    quoi: "Quand on mettait à 0 la comptabilité société, la taxe foncière, l'assurance, l'apport, le taux ou la durée d'emprunt, la surface, le prix, les imprévus ou la TMI, la valeur par défaut (800 €, 1 000 €, 600 €, 20 000 €…) revenait à la réouverture de la simulation, et les chiffres affichés (charges, cash-flow, rendement net) étaient calculés avec cette valeur. Désormais, un 0 saisi est conservé. Même correctif pour les objectifs de CA et de trésorerie du suivi financier et pour le score minimum d'alerte d'un critère de sourcing.",
+    comment: "Rien à faire : saisissez 0, il reste 0. Seul un champ jamais rempli prend encore la valeur par défaut. Attention : les quelques simulations créées depuis une fiche bien et jamais complétées affichent désormais les 0 enregistrés (charges, apport) au lieu des valeurs par défaut ; complétez-les si besoin.",
+  },
+  {
+    date: "2026-12-09",
+    type: "amelioration",
+    titre: "Relevés d'heures : ils sont maintenant un onglet de la page « Heures des salariés »",
+    pages: [{ id: "heures-salaries", label: "Heures des salariés" }],
+    quoi: "Les relevés individuels mensuels des ouvriers (contrôle de l'Inspection du travail) ne sont plus une page à part : ils se trouvent dans la page « Heures des salariés », à côté des vues jour, semaine et mois. Tout est au même endroit, avec les mêmes heures (comptes rendus validés, trajet compris). Les relevés eux-mêmes ne changent pas.",
+    comment: "Menu « Heures des salariés », onglet « Relevés » : choisissez le mois, puis un ouvrier pour voir l'aperçu de son relevé, ou gardez « Tous ». « PDF » télécharge le relevé d'un ouvrier, « Tous les relevés (ZIP) » ceux de tous les ouvriers du mois. Les vues jour, semaine et mois restent comme avant. L'entrée de menu « Relevés d'heures » disparaît.",
+  },
+  {
+    date: "2026-12-09",
+    type: "nouveaute",
+    titre: "Relevés d'heures : le relevé individuel mensuel de chaque ouvrier, en PDF, pour un contrôle de l'Inspection du travail",
+    pages: [{ id: "heures-salaries", label: "Heures des salariés" }],
+    quoi: "Suite au contrôle de l'Inspection du travail, l'application produit pour chaque ouvrier et chaque mois un relevé individuel présentable : une ligne par jour travaillé avec l'horaire collectif de l'entreprise (début, pause, fin), les heures effectuées, l'écart, un récapitulatif par semaine (y compris les semaines à cheval sur deux mois) et le total du mois. Les heures sont celles des comptes rendus validés, trajet compris (même chiffre que la page « Heures des salariés ») ; tous les salariés suivant le même horaire collectif, le relevé l'indique clairement. Page réservée aux administrateurs et à la comptable.",
+    comment: "Menu « Relevés d'heures » : choisissez le mois, puis un ouvrier pour voir l'aperçu de son relevé, ou gardez « Tous ». Le bouton « PDF » télécharge le relevé d'un ouvrier ; « Tous les relevés (ZIP) » télécharge ceux de tous les ouvriers du mois en un seul fichier. Les jours à vérifier sont signalés en rouge (compte rendu en attente de validation ou sans heures, jour hors horaire collectif, plus de 10 h dans la journée ou plus de 48 h dans la semaine) ; un jour férié travaillé est simplement indiqué.",
+  },
+  {
+    date: "2026-12-09",
     type: "nouveaute",
     titre: "Portail client Invest : vos clients peuvent maintenant renseigner leurs informations et déposer leurs pièces depuis leur espace",
     pages: [{ id: "crm", label: "CRM Clients" }],

@@ -382,8 +382,10 @@ export function indicateursParStrategie(resultat, strategie) {
 // `lots`…) en entrées explicites, sans rien inventer :
 //  - prix affiché → "reel" ; les autres champs présents → "estime" ;
 //  - un champ que le Simulateur remplace par une valeur par défaut quand il
-//    vaut 0 ou est absent (lecture `||` de `lireEntreesSimulation`) est
-//    ABSENT ici, pas la valeur par défaut ;
+//    est absent est ABSENT ici, pas la valeur par défaut ; à 0, il est aussi
+//    ABSENT (« à confirmer ») : depuis le 09/12/2026 le Simulateur conserve le
+//    0, mais la fiche bien pose des 0 d'attente (charges, apport) qu'on ne
+//    distingue pas d'un 0 saisi — on ne les reprend donc pas comme de vrais 0 ;
 //  - honoraires et raccordements (Enedis) à 0 → ABSENTS, donc « à confirmer »
 //    (réponse de Matthieu du 30/11/2026 : un 0 de simulation n'est pas un vrai
 //    0 ; le consultant saisit 0 explicitement dans l'opportunité s'il n'y en a
@@ -410,7 +412,7 @@ export function entreesDepuisSimulation(donnees, options = {}) {
   const s0 = donnees?.selects || {};
   const e = {};
   const num = (v) => (typeof v === "string" && v.trim() !== "" ? Number(v) : v);
-  // Champ lu avec `||` par le Simulateur : 0 ou absent → absent.
+  // 0 ou absent → absent (« à confirmer »).
   const parDefaut = (cle, src, nature = "estime") => {
     const v = num(d0[src]);
     if (estNombre(v) && v !== 0) e[cle] = { valeur: v, nature };
