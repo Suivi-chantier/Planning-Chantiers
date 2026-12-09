@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-09",
     type: "nouveaute",
+    titre: "Opportunités : l'image de diffusion existe en format story, carré et paysage pour les réseaux sociaux",
+    pages: [{ id: "opportunites", label: "Opportunités" }],
+    quoi: "Une opportunité peut maintenant être publiée avec une image adaptée à chaque réseau : story (1080 × 1920) pour les stories Instagram et Facebook et le statut WhatsApp, carré (1080 × 1080) pour le fil Instagram et Facebook, paysage (1200 × 627) pour LinkedIn et les liens Facebook. Le format portrait d'origine (1080 × 1350) ne change pas. Même charte bleu nuit et or, même logo, mêmes informations publiques : jamais d'adresse, de vendeur, d'agence, de prix négocié ni de notes.",
+    comment: "Dans « Préparer les supports », choisir le format « Image », puis le format de l'image : Portrait, Story, Carré ou Paysage. L'aperçu montre l'image exacte ; « Télécharger l'image (PNG) » la produit aux dimensions du format, avec le format dans le nom du fichier (par exemple OPP-2026-0042-image-story.png). La story montre la photo, le titre, la ville, 4 chiffres clés au plus et l'appel « Recevoir le dossier » ; le carré et le paysage gardent 3 chiffres clés au plus (les premiers choisis). Un chiffre encore « à confirmer » n'apparaît jamais. La mention « estimations prévisionnelles, non garanties » figure toujours en entier sur chaque format, et une opportunité non diffusable porte le filigrane « BROUILLON ». Les textes trop longs sont raccourcis avec « … » pour rester dans le cadre. Chaque téléchargement est noté au registre des supports avec son format.",
+  },
+  {
+    date: "2026-12-09",
+    type: "nouveaute",
     titre: "Portail client Invest : « Voir comme le client », l'écran exact de votre client, en lecture seule",
     pages: [{ id: "crm", label: "CRM Clients" }],
     quoi: "Un administrateur peut désormais voir l'espace client d'un client Profero Invest exactement comme le client le voit (son dossier, ses étapes, ses tâches, ses documents, ses informations et ses pièces), sans se connecter à son compte. Utile pour vérifier ce qui est montré avant d'en parler avec lui.",
