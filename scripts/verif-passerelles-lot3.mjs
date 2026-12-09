@@ -125,6 +125,12 @@ await test("6. Q5 : aucune heure, main-d'œuvre, achat, marge ni coût réel dan
   const parcourir = (o) => { if (o && typeof o === "object") for (const [k, v] of Object.entries(o)) { cles.add(k); parcourir(v); } };
   parcourir(vue);
   parcourir(R.avancementLogement(CHANTIERS[0], PHASAGES));
+  for (const p of PHASAGES.filter((x) => x.chantier_id !== "c3")) {
+    const brut = computeChantierFinance({ phasage: p }).brut;
+    const a = R.avancementLogement(CHANTIERS.find((c) => c.id === p.chantier_id), PHASAGES);
+    assert.equal(a.valeur, brut.avancementChantier, "même avancement que computeChantierFinance");
+    assert.equal(a.poids, brut.prixHTChantier, "même poids (vendu HT) que computeChantierFinance");
+  }
   const interdit = /marge|cout|coût|heure|mo(Reel|Prev)|achat|^mat|^fg|pointage|commande|debours|production|derive/i;
   assert.deepEqual([...cles].filter((k) => interdit.test(k)), []);
   assert.ok(!/marge|coût|heures?\b|main-d/i.test(JSON.stringify(vue)), "aucun texte de coût");
@@ -223,15 +229,14 @@ const SRC = fichiers("src");
 const LOT3 = ["src/Invest/travauxRenovation.mjs", "src/Invest/travauxRenovation.js", "src/Invest/travauxRenovationDonnees.js", "src/Passerelles/TravauxRenovationInvest.jsx"];
 const UI_INVEST = ["src/Invest/travauxRenovationDonnees.js", "src/Passerelles/TravauxRenovationInvest.jsx", "src/Invest/dossiers/MissionTravaux.jsx"];
 
-await test("11. module pur : ni base, ni horloge ; façade .js ; chantierFinance importé pour le seul computeChantierFinance (avancement)", () => {
+await test("11. module pur : ni base, ni horloge ; façade .js ; de chantierFinance, seules les briques de l'avancement", () => {
   const pur = sansCommentaires(lire("src/Invest/travauxRenovation.mjs"));
   assert.ok(!/supabase|Date\.now|new Date\(|fetch\(/.test(pur));
   assert.match(lire("src/Invest/travauxRenovation.js"), /export \* from "\.\/travauxRenovation\.mjs";/);
   const imp = pur.match(/import \{([^}]*)\} from "\.\.\/chantierFinance\.mjs";/);
   assert.ok(imp, "import de chantierFinance explicite");
-  assert.deepEqual(imp[1].split(",").map((x) => x.trim()).filter(Boolean), ["computeChantierFinance"]);
-  assert.match(pur, /const brut = computeChantierFinance\(\{ phasage: ph\[0\] \}\)\?\.brut \|\| \{\};/);
-  assert.equal((pur.match(/brut\.[a-zA-Z]+/g) || []).filter((x) => !["brut.avancementChantier", "brut.prixHTChantier"].includes(x)).length, 0, "seuls avancementChantier et son poids sortent");
+  assert.deepEqual(imp[1].split(",").map((x) => x.trim()).filter(Boolean), ["avancementChantier", "prixHTOuvrage"]);
+  assert.ok(!/computeChantierFinance/.test(pur), "aucun calcul de coût chargé");
   for (const f of UI_INVEST) assert.ok(!/chantierFinance/.test(sansCommentaires(lire(f))), `${f} n'importe pas chantierFinance`);
 });
 await test("12. Invest : jamais de pointages, commandes, achats, coûts ; Rénovation en lecture seule", () => {

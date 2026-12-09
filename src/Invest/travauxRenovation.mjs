@@ -20,14 +20,16 @@
 //   - facturé / encaissé         : bandeau de facturationLogement, total par
 //                                  agregerFacturationOperation (mêmes fonctions que
 //                                  l'onglet Facturation de l'opération)
-//   - avancement d'un logement   : brut.avancementChantier de computeChantierFinance
-//                                  (chantierFinance.mjs), le chiffre « Par logement »
+//   - avancement d'un logement   : avancementChantier(ouvrages) et, pour le poids,
+//                                  prixHTOuvrage (chantierFinance.mjs) : les briques
+//                                  exactes de brut.avancementChantier / brut.prixHTChantier
+//                                  de computeChantierFinance, le chiffre « Par logement »
 //                                  de la page Opération ;
 //     avancement de l'opération  : agregerOperation (operationExportModele.mjs) puis
 //                                  avancementCarteOperation (listeOperations.mjs).
-//     De computeChantierFinance, SEULS avancementChantier et prixHTChantier
-//     (le poids de la moyenne) sont gardés : heures, main-d'œuvre, achats,
-//     marges et coût réel ne sortent jamais de ce module (Q5 de François).
+//     De chantierFinance.mjs, SEULES ces deux briques sont importées : heures,
+//     main-d'œuvre, achats, marges et coût réel ne sont ni calculés ni
+//     renvoyés par ce module (Q5 de François).
 //
 // Décisions de François : Q5 (montants visibles, jamais de coût), Q8 (devis
 // signé = étape « Devis signé » validée ; montant = montant de référence de
@@ -43,7 +45,7 @@ import { etatsCycleVie } from "../Renovation/cycleVie.mjs";
 import { agregerFacturationOperation } from "../Renovation/facturationOperation.mjs";
 import { agregerOperation } from "../Renovation/operationExportModele.mjs";
 import { avancementCarteOperation } from "../Renovation/listeOperations.mjs";
-import { computeChantierFinance } from "../chantierFinance.mjs";
+import { avancementChantier, prixHTOuvrage } from "../chantierFinance.mjs";
 import { identifiantPourNom } from "./notificationsAuto.mjs";
 
 const txt = (v) => (v == null ? "" : String(v).trim());
@@ -101,10 +103,14 @@ export function avancementLogement(chantier, phasages = []) {
   if (ph.length === 0) return { calculable: false, valeur: null, texte: "non calculable", raison: "aucun phasage relié à ce logement", poids: 0 };
   if (ph.length > 1) return { calculable: false, valeur: null, texte: "non calculable", raison: `${ph.length} phasages reliés à ce logement`, poids: 0 };
   if (!arr(ph[0].ouvrages).length) return { calculable: false, valeur: null, texte: "non calculable", raison: "phasage sans ouvrage chiffré", poids: 0 };
-  const brut = computeChantierFinance({ phasage: ph[0] })?.brut || {};
-  const valeur = Number.isFinite(brut.avancementChantier) ? brut.avancementChantier : null;
+  // Les deux briques dont computeChantierFinance tire brut.avancementChantier et
+  // brut.prixHTChantier, appelées telles quelles (sans charger les coûts).
+  const avancement = avancementChantier(ph[0].ouvrages);
+  const valeur = Number.isFinite(avancement) ? avancement : null;
   if (valeur === null) return { calculable: false, valeur: null, texte: "non calculable", raison: "avancement illisible", poids: 0 };
-  return { calculable: true, valeur, texte: `${valeur}%`, raison: "", poids: Number(brut.prixHTChantier) || 0 };
+  let poids = 0;
+  for (const o of ph[0].ouvrages) poids += prixHTOuvrage(o);
+  return { calculable: true, valeur, texte: `${valeur}%`, raison: "", poids };
 }
 
 /**
