@@ -60,6 +60,13 @@ test("1. la chaîne de statuts s'enchaîne, les sauts sont refusés", () => {
   assert.equal(transitionAutorisee("en_preparation", "en_commercialisation"), false);
   assert.equal(transitionAutorisee("validee", "en_preparation"), false);
   assert.equal(transitionAutorisee("en_preparation", "en_preparation"), false);
+  // Tâche 3d (réseaux sociaux) : les deux retours en arrière passent par un geste à part
+  // (rôle + motif, verif-invest-opportunites-retour-arriere) ; la marche avant ne les ouvre pas.
+  assert.equal(transitionAutorisee("reservee", "en_commercialisation"), false);
+  assert.equal(transitionAutorisee("en_commercialisation", "validee"), false);
+  assert.equal(transitionAutorisee("convertie", "reservee"), false);
+  assert.deepEqual(TRANSITIONS.en_commercialisation, ["reservee", "suspendue", "archivee"]);
+  assert.deepEqual(TRANSITIONS.reservee, ["convertie", "suspendue", "archivee"]);
 });
 test("1b. suspendue et archivée depuis tout statut ; reprise vers le statut d'avant ; archivée définitive", () => {
   for (const s of STATUTS.filter((x) => x !== "suspendue" && x !== "archivee")) {

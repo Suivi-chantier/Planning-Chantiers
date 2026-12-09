@@ -8,7 +8,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { supabase } from "../../supabase";
 import { libelleStatut, libelleStrategie } from "./listeOpportunites.js";
 import { postesASaisir, lotsActifsDeVersion, INVITE_REDACTION } from "./sourceOpportunite.js";
-import { gestesDisponibles, peutPreparerNouvelleVersion, versionValidee, versionExpiree, peutValider, LIBELLES_STATUTS } from "./transitions.js";
+import { gestesDisponibles, peutPreparerNouvelleVersion, versionValidee, versionExpiree, peutValider, LIBELLES_STATUTS, verifierRetourArriere, MOTIF_RETOUR_MIN } from "./transitions.js";
 import { evaluerChecklist, majCaseManuelle } from "./checklist.js";
 import { texteValeurEcart, sourceChangeDepuisBrouillon } from "./empreinte.js";
 import { brouillonEnCours } from "./validation.js";
@@ -22,7 +22,7 @@ import ParcoursOpportunite from "./ParcoursOpportunite.jsx";
 import EditeurSupports from "./supports/EditeurSupports.jsx";
 import {
   chargerDetail, detecterEcarts, changerStatut, enregistrerTextes, completerBrouillon, enregistrerCases,
-  preparerNouvelleVersion, validerVersion, aujourdhui, STATUTS_TEXTES_MODIFIABLES, STATUTS_BROUILLON_MODIFIABLE,
+  preparerNouvelleVersion, validerVersion, aujourdhui, STATUTS_TEXTES_MODIFIABLES, STATUTS_BROUILLON_MODIFIABLE, retourArriere,
 } from "./detailOpportunite.js";
 import { reprendreSource } from "./detailOpportunite.js";
 import { lotsOuLoyersManquants, peutReprendreSource, MESSAGE_LOTS_MANQUANTS, LIBELLE_OUVRIR_SIMULATEUR, LIBELLE_REPRISE, MESSAGE_SIMULATION_CHANGEE } from "./repriseSource.js";
@@ -38,6 +38,7 @@ const LIBELLES_EVENEMENTS = {
 };
 
 LIBELLES_EVENEMENTS.reprise_source = "Chiffres repris de la simulation";
+LIBELLES_EVENEMENTS.retour_arriere = "Retour en arrière";
 LIBELLES_EVENEMENTS.presentation = "Configuration des supports enregistrée";
 LIBELLES_EVENEMENTS.page_publique = "Page publique (activation, lien)";
 
@@ -70,6 +71,7 @@ export default function DetailOpportunite({ id, profil, T, onClose, onChange, on
   const [textes, setTextes] = useState(null);
   const [editeurOuvert, setEditeurOuvert] = useState(false);
   const [majInterets, setMajInterets] = useState(0); // relit la liste des intéressés après une proposition
+  const [retour, setRetour] = useState(null); // tâche 3d : { geste, motif, raisons } pendant la saisie du motif
 
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
@@ -134,7 +136,26 @@ export default function DetailOpportunite({ id, profil, T, onClose, onChange, on
     await charger(); onChangeRef.current?.();
   };
 
-  const surGeste = (g) => lancer(async () => {
+  const surGeste = (g) => {
+    if (g.retourArriere) { setRetour({ geste: g, motif: "", raisons: [] }); return; }
+    return surGesteAvant(g);
+  };
+
+  // Tâche 3d : confirmation du retour en arrière, motif obligatoire (refus clair si vide).
+  const confirmerRetour = () => {
+    const { geste, motif } = retour;
+    const v = verifierRetourArriere({ opportunite: opp, utilisateur }, geste.vers, motif);
+    if (!v.ok) { setRetour((r) => ({ ...r, raisons: v.raisons })); return; }
+    setRetour(null);
+    return lancer(async () => {
+      const r = await retourArriere(supabase, opp, geste.vers, utilisateur, motif);
+      if (!r.ok) { setErreur(r.erreur); return; }
+      setSucces([`${geste.libelle} : l'opportunité est revenue « ${LIBELLES_STATUTS[geste.vers]} ».${r.avertissement ? "" : " Motif inscrit au journal."}`, ...r.rappels]);
+      if (r.avertissement) setInfos([r.avertissement]);
+    });
+  };
+
+  const surGesteAvant = (g) => lancer(async () => {
     if (g.vers === "validee") {
       if (g.confirmationRequise && !window.confirm("Vous avez préparé cette version : la valider vous-même sera tracé dans le journal. Confirmer la validation ?")) return;
       const r = await validerVersion(supabase, detail, versionDeTravail, utilisateur, evaluation, { confirmationPreparateur: g.confirmationRequise === true });
@@ -143,6 +164,7 @@ export default function DetailOpportunite({ id, profil, T, onClose, onChange, on
     }
     const r = await changerStatut(supabase, opp, g.vers, profil?.id);
     if (!r.ok) setErreur(r.erreur);
+    else if (r.avertissement) setInfos([r.avertissement]);
   });
 
   const sauverPostes = () => lancer(async () => {
@@ -263,8 +285,8 @@ export default function DetailOpportunite({ id, profil, T, onClose, onChange, on
         {gestes.length === 0 && <div style={{ fontSize: 13, color: T.textMuted }}>Aucune action possible depuis « {LIBELLES_STATUTS[opp.statut]} ».</div>}
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "flex-start" }}>
           {gestes.map((g) => (
-            <div key={g.vers} style={{ display: "flex", flexDirection: "column", gap: 4, alignItems: "flex-start", maxWidth: 320 }}>
-              <button className={`inv-btn ${g.possible ? "inv-btn-gold" : "inv-btn-out"}`} disabled={occupe || !g.possible} onClick={() => surGeste(g)}>{g.libelle}</button>
+            <div key={g.cle || g.vers} style={{ display: "flex", flexDirection: "column", gap: 4, alignItems: "flex-start", maxWidth: 320 }}>
+              <button className={`inv-btn ${g.possible ? (g.retourArriere ? "inv-btn-out" : "inv-btn-gold") : "inv-btn-out"}`} disabled={occupe || !g.possible} onClick={() => surGeste(g)}>{g.libelle}</button>
               {g.possible && g.confirmationRequise && <span style={{ fontSize: 12, color: ORANGE }}>Vous avez préparé cette version : la valider vous-même sera tracé dans le journal.</span>}
               {!g.possible && <span style={{ fontSize: 12, color: T.textMuted }}>{g.raisons.join(" ")}</span>}
             </div>
@@ -372,6 +394,7 @@ export default function DetailOpportunite({ id, profil, T, onClose, onChange, on
               {e.detail?.de && e.detail?.vers ? ` : ${LIBELLES_STATUTS[e.detail.de] || e.detail.de} → ${LIBELLES_STATUTS[e.detail.vers] || e.detail.vers}` : ""}
               {e.type === "ecart_detecte" && Array.isArray(e.detail?.champs) ? ` (${e.detail.champs.length} champ(s))` : ""}
               {e.detail?.version ? ` · version ${e.detail.version}` : ""}
+              {e.type === "retour_arriere" && e.detail?.motif ? ` · motif : ${e.detail.motif}` : ""}
             </span>
             <span style={{ color: T.textMuted, whiteSpace: "nowrap" }}>{heureFr(e.created_at)} · {nomDe(e.auteur)}</span>
           </div>
@@ -383,6 +406,28 @@ export default function DetailOpportunite({ id, profil, T, onClose, onChange, on
   return (
     <>
       {contenu}
+      {retour && (
+        <div role="dialog" aria-modal="true" aria-label={retour.geste.libelle} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.55)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 320, padding: 12 }}
+          onClick={(e) => { if (e.target === e.currentTarget) setRetour(null); }}>
+          <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 14, padding: "18px 20px", width: "100%", maxWidth: 460 }}>
+            <div style={{ fontSize: 16, fontWeight: 900, color: T.text, marginBottom: 6 }}>{retour.geste.libelle}</div>
+            <div style={{ fontSize: 13, color: T.textSub, marginBottom: 10 }}>
+              L'opportunité repassera de « {LIBELLES_STATUTS[opp.statut]} » à « {LIBELLES_STATUTS[retour.geste.vers]} ».
+              {opp.statut === "en_commercialisation" ? " La page publique ne sera plus visible (lien conservé) ; les diffusions déjà enregistrées restent." : " Les intéressés ne sont pas modifiés : mettez-les à jour vous-même si besoin."}
+            </div>
+            <label style={labelSt(T)} htmlFor="motif-retour">Motif (obligatoire, inscrit au journal)</label>
+            <textarea id="motif-retour" className="inv-inp" rows={3} autoFocus style={{ width: "100%", textAlign: "left", resize: "vertical" }} value={retour.motif}
+              placeholder={opp.statut === "reservee" ? "Ex. : l'investisseur s'est désisté" : "Ex. : bien plus disponible temporairement"}
+              onChange={(e) => { const motif = e.target.value; setRetour((r) => ({ ...r, motif, raisons: [] })); }} />
+            {retour.raisons.length > 0 && <div role="alert" style={{ color: ROUGE, fontSize: 12.5, marginTop: 6 }}>{retour.raisons.map((r) => <div key={r}>{r}</div>)}</div>}
+            <div style={{ fontSize: 11.5, color: T.textMuted, marginTop: 4 }}>Au moins {MOTIF_RETOUR_MIN} caractères.</div>
+            <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", marginTop: 12 }}>
+              <button className="inv-btn inv-btn-out" onClick={() => setRetour(null)}>Annuler</button>
+              <button className="inv-btn inv-btn-gold" disabled={occupe} onClick={confirmerRetour}>Confirmer</button>
+            </div>
+          </div>
+        </div>
+      )}
       {editeurOuvert && <EditeurSupports T={T} profil={profil} detail={detail} onClose={() => setEditeurOuvert(false)} onChange={() => { charger(); onChangeRef.current?.(); }} />}
     </>
   );

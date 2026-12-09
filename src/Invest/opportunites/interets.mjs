@@ -162,5 +162,9 @@ export function nomPersonne(interet, prospects, clients) {
   return n || "Personne introuvable";
 }
 
+/** Tâche 3d : noms des intéressés encore au statut commercial « Réservé » (rappel après « Annuler la réservation »). */
+export const nomsInteretsReserves = (interets, prospects, clients) =>
+  (interets || []).filter((i) => i.statut_commercial === "reserve").map((i) => nomPersonne(i, prospects, clients));
+
 export const typePersonne = (interet) => (interet.prospect_id ? "prospect" : "client");
 export { normaliserEmail };

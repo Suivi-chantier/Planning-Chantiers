@@ -4,10 +4,12 @@
 // uniquement les appels Supabase et l'horloge.
 import { simulationsDuBien, construireSource, completerDonnees, saisiesBrutesDeVersion } from "./sourceOpportunite.js";
 import { ecartsSource, majEcartsNecessaire } from "./empreinte.js";
-import { patchTransition, evenementTransition, STATUT_APRES_NOUVELLE_VERSION, peutPreparerNouvelleVersion } from "./transitions.js";
+import { patchTransition, evenementTransition, STATUT_APRES_NOUVELLE_VERSION, peutPreparerNouvelleVersion, estRetourArriere, verifierRetourArriere, rappelsRetourArriere } from "./transitions.js";
 import { preparerValidation, numeroNouvelleVersion } from "./validation.js";
 import { peutReprendreSource, reprendreDepuisSource, avertissementsNouvelleVersion } from "./repriseSource.js";
 import { lireReglages } from "./supports/reglagesSupabase.js";
+import { nomsInteretsReserves } from "./interets.js";
+import { chargerInteressesOpportunite } from "./interetsSupabase.js";
 
 export const STATUTS_TEXTES_MODIFIABLES = ["a_preparer", "en_preparation", "en_attente_validation"];
 export const STATUTS_BROUILLON_MODIFIABLE = ["a_preparer", "en_preparation"];
@@ -38,7 +40,8 @@ export async function chargerDetail(supabase, id) {
 }
 
 async function evenement(supabase, opportuniteId, type, detail, auteur) {
-  await supabase.from("invest_opportunite_evenements").insert({ opportunite_id: opportuniteId, type, detail: detail || {}, auteur: auteur || null });
+  const { error } = await supabase.from("invest_opportunite_evenements").insert({ opportunite_id: opportuniteId, type, detail: detail || {}, auteur: auteur || null });
+  return error ? msg(error) : null;
 }
 
 /**
@@ -59,12 +62,38 @@ export async function detecterEcarts(supabase, detail, auteurId) {
   return { ecarts, ecrit: true };
 }
 
-export async function changerStatut(supabase, opp, vers, auteurId) {
+/**
+ * Change le statut et inscrit l'événement au journal. Retour en arrière (tâche 3d) :
+ * `options` = { motif, role } obligatoires, contrôlés ici aussi (refus avant toute écriture).
+ */
+export async function changerStatut(supabase, opp, vers, auteurId, options = {}) {
+  if (estRetourArriere(opp.statut, vers)) {
+    const v = verifierRetourArriere({ opportunite: opp, utilisateur: { role: options.role } }, vers, options.motif);
+    if (!v.ok) return { ok: false, erreur: v.raisons.join(" ") };
+  }
   const { error } = await supabase.from("invest_opportunites").update(patchTransition(opp, vers)).eq("id", opp.id);
   if (error) return { ok: false, erreur: msg(error) };
-  const e = evenementTransition(opp, vers, auteurId);
-  await evenement(supabase, opp.id, e.type, e.detail, auteurId);
-  return { ok: true };
+  const e = evenementTransition(opp, vers, auteurId, { motif: options.motif });
+  const erreurJournal = await evenement(supabase, opp.id, e.type, e.detail, auteurId);
+  return { ok: true, avertissement: erreurJournal ? `Statut changé, mais l'événement n'a pas pu être inscrit au journal : ${erreurJournal}` : null };
+}
+
+/**
+ * Tâche 3d : retour en arrière (même écriture que changerStatut), puis rappels.
+ * Rien n'est modifié automatiquement sur les intérêts : après « Annuler la
+ * réservation », on lit ceux encore « Réservé » pour le rappel. Une lecture en
+ * échec est dite (rappel « liste illisible »), jamais lue comme « aucun ».
+ */
+export async function retourArriere(supabase, opp, vers, utilisateur, motif) {
+  const r = await changerStatut(supabase, opp, vers, utilisateur?.id, { motif, role: utilisateur?.role });
+  if (!r.ok) return { ...r, rappels: [] };
+  let noms = [];
+  if (opp.statut === "reservee") {
+    const l = await chargerInteressesOpportunite(supabase, opp.id);
+    noms = l.ok ? nomsInteretsReserves(l.interets, l.prospects, l.clients) : null;
+  }
+  const rappels = rappelsRetourArriere(opp.statut, vers, { nomsInteretsReserves: noms });
+  return { ok: true, avertissement: r.avertissement, rappels };
 }
 
 export async function enregistrerTextes(supabase, opp, textes, auteurId) {
