@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-09",
     type: "nouveaute",
+    titre: "Portail client Invest : « Voir comme le client », l'écran exact de votre client, en lecture seule",
+    pages: [{ id: "crm", label: "CRM Clients" }],
+    quoi: "Un administrateur peut désormais voir l'espace client d'un client Profero Invest exactement comme le client le voit (son dossier, ses étapes, ses tâches, ses documents, ses informations et ses pièces), sans se connecter à son compte. Utile pour vérifier ce qui est montré avant d'en parler avec lui.",
+    comment: "Sur la fiche du client (CRM), menu « ••• » puis « Voir comme le client » (administrateurs seulement). Un bandeau rappelle qu'il s'agit d'un aperçu en lecture seule : aucun bouton d'envoi, de saisie ou de dépôt n'est affiché. Si le client n'a pas encore d'accès au portail, l'aperçu le dit au lieu d'afficher un écran vide ; si la lecture échoue, l'erreur est affichée.",
+  },
+  {
+    date: "2026-12-09",
+    type: "nouveaute",
     titre: "Passerelles Invest ↔ Rénovation : relier une même personne des deux côtés (désactivé par défaut)",
     pages: [{ id: "admin", label: "Réglages" }, { id: "crm", label: "CRM Clients (Invest)" }, { id: "prospection", label: "Prospection (Invest)" }],
     quoi: "Un investisseur suivi par Profero Invest est souvent aussi client de la Rénovation, en son nom ou via une société. On peut maintenant relier les deux fiches : la fiche Invest montre ses clients Rénovation, leurs opérations et où en sont les chantiers ; la fiche client Rénovation indique quel conseiller Invest le suit. Dans l'autre sens, un client Rénovation qui pourrait investir peut être proposé à Invest en un clic. Rien n'est rapproché automatiquement : l'application propose les fiches qui se ressemblent, et le lien n'est posé qu'après un clic. Cette fonction est désactivée par défaut derrière un interrupteur : tant qu'il est coupé, rien ne change.",

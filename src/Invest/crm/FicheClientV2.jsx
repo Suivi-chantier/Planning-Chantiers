@@ -14,6 +14,8 @@ import StructurationPatrimoniale from "../Structuration";
 import { ONGLETS_CLIENT, ongletValide, construireClient } from "./crmV2Vue";
 import { construireMissions, completudePatrimoine, syntheseDocuments, actionsAFaire, etatDossier, filtrerActivite, piecesEtude } from "./ficheOffres";
 import AccesPortail, { ROLES_GESTIONNAIRES } from "./AccesPortail";
+import ApercuClient from "./ApercuClient";
+import { peutVoirCommeClient } from "../../Portail/apercuVue";
 import FicheEntete from "./FicheEntete";
 import FicheEnsemble from "./FicheEnsemble";
 import FicheMissions from "./FicheMissions";
@@ -38,6 +40,7 @@ export default function FicheClientV2({ clientId, ongletInitial, missionInitiale
   const [rev, setRev] = useState(0);
   const [modifie, setModifie] = useState(false);
   const [portailOuvert, setPortailOuvert] = useState(false);
+  const [apercu, setApercu] = useState(false);          // « Voir comme le client » (administrateurs)
   const [journal, setJournal] = useState(false);          // « ••• → Journal système » : événements techniques visibles
   const [signalNote, setSignalNote] = useState(0);
   const [signalNouvelle, setSignalNouvelle] = useState(0);
@@ -48,6 +51,7 @@ export default function FicheClientV2({ clientId, ongletInitial, missionInitiale
   const [portail, setPortail] = useState(null);           // "actif" | "non_active" | null (illisible ou non autorisé)
   const aujourdhui = aujourdhuiIso();
   const gestionnaire = ROLES_GESTIONNAIRES.includes(profil?.role);
+  const admin = peutVoirCommeClient(profil);
   const passerellesActives = usePasserellesActives(profil);
 
   const onOuvrirMission = (dossierId) => { setMissionOuverte(dossierId); setOnglet("missions"); };
@@ -113,6 +117,7 @@ export default function FicheClientV2({ clientId, ongletInitial, missionInitiale
   const menu = [
     renderModifierClient && { cle: "modifier", libelle: "Modifier le client", onClick: () => setModifie(true) },
     gestionnaire && { cle: "portail", libelle: "Gérer l'accès au portail", onClick: () => setPortailOuvert(true) },
+    admin && { cle: "apercu", libelle: "Voir comme le client", onClick: () => setApercu(true) },
     { cle: "journal", libelle: "Journal système", onClick: () => { setJournal(true); setOnglet("activite"); } },
     { cle: "archiver", libelle: "Archiver le client", indisponible: "Pas encore disponible : demande une évolution de la base" },
   ].filter(Boolean);
@@ -128,6 +133,7 @@ export default function FicheClientV2({ clientId, ongletInitial, missionInitiale
           <button className="inv-btn inv-btn-sm" onClick={() => setPortailOuvert(false)}>Fermer</button>
         </Carte>
       )}
+      {apercu && admin && <ApercuClient T={T} client={client} onFermer={() => setApercu(false)} />}
       <Onglets T={T} compact onglets={ONGLETS_CLIENT} actif={onglet} onChange={(o) => { setOnglet(o); if (o !== "missions") setMissionOuverte(null); }}
         compteurs={{ missions: illisible ? null : modele.missions.enCours.length + modele.missions.terminees.length }} />
       {donnees.lectureIncomplete && <Discret T={T} style={{ color: ROUGE, marginBottom: 14 }}>Lecture incomplète : {donnees.lectureIncomplete}</Discret>}
