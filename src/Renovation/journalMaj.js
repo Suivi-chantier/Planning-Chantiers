@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-09",
+    type: "nouveaute",
+    titre: "Chiffrage : « Ajuster la ligne » — heures, matériaux et texte modifiables sur une seule ligne",
+    pages: [{ id: "info-client", label: "Chiffrage" }],
+    quoi: "Un ouvrage de la bibliothèque ne colle pas toujours exactement au chantier (passage en goulotte, quelques prises en moins, une heure de plus…). Jusqu'ici, il fallait créer un nouvel ouvrage dès qu'on voulait changer autre chose que le coefficient ou le taux horaire. Désormais, on part de l'ouvrage et on l'ajuste directement sur la ligne du devis, sans toucher à la bibliothèque ni aux autres chiffrages.",
+    comment: "Onglet Ouvrages du Chiffrage : bouton « Ajuster la ligne » sur chaque ligne issue de la bibliothèque. La fenêtre permet de modifier le texte qui part sur le devis (le code de l'ouvrage est conservé), d'ajouter ou retirer des heures par unité (boutons −1 h / +1 h ou saisie), de changer la quantité d'un matériau, de le retirer, ou d'ajouter un matériau de la bibliothèque. Un tableau Actuel / Après montre l'effet sur les heures, le coût, le prix, la marge et le total avant d'enregistrer. Le calcul est le même que pour le reste du chiffrage, avec le coefficient et le taux horaire de la ligne. Une ligne ajustée porte un repère bleu « ajustée » (le survoler détaille les changements, cliquer rouvre la fenêtre). « Tout remettre comme l'ouvrage » annule les ajustements. Le bouton ↻ (actualiser depuis la bibliothèque) garde les ajustements et les réapplique par-dessus l'ouvrage à jour. L'ancien bouton « Modifier matériaux », qui modifie l'ouvrage dans la bibliothèque pour tous les chiffrages, s'appelle maintenant « Modifier l'ouvrage (biblio.) ». Un chiffrage signé n'est pas modifiable.",
+  },
+  {
+    date: "2026-12-09",
     type: "correctif",
     titre: "Simulateur : un 0 saisi reste 0 (la comptabilité ne revient plus à 800 €)",
     pages: [{ id: "simulateur", label: "Simulateur" }, { id: "suivi_financier", label: "Suivi financier" }, { id: "sourcing", label: "Sourcing" }],

@@ -1,0 +1,34 @@
+name: Verify Ajustements de ligne (Chiffrage)
+
+on:
+  pull_request:
+    paths:
+      - 'src/Renovation/ajustementsLigne.mjs'
+      - 'src/Renovation/ajustementsLigne.js'
+      - 'src/Renovation/AjusterLigne.jsx'
+      - 'src/Renovation/chiffragePricing.mjs'
+      - 'src/Renovation/codeOuvrage.mjs'
+      - 'src/Renovation/PageInfoClient.jsx'
+      - 'scripts/verif-ajustements-ligne.mjs'
+      - '.github/workflows/verify-ajustements-ligne.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Fixtures ajustements de ligne (heures, matériaux, texte, actualisation)
+        run: node scripts/verif-ajustements-ligne.mjs
+      - name: Fixtures chiffrage (non-régression)
+        run: node scripts/verif-chiffrage-pricing.mjs
+      - name: Installer dépendances
+        run: npm ci
+      - name: Build Vite
+        run: npm run build
