@@ -38,8 +38,10 @@ export default function FicheClientV2({ clientId, ongletInitial, missionInitiale
   const [journal, setJournal] = useState(false);          // « ••• → Journal système » : événements techniques visibles
   const [signalNote, setSignalNote] = useState(0);
   const [signalNouvelle, setSignalNouvelle] = useState(0);
-  const [depotsClient, setDepotsClient] = useState(0);    // pièces déposées par le client, à vérifier
-  const [reponsesClient, setReponsesClient] = useState(0); // parties envoyées par le client depuis son espace, à vérifier
+  // Pièces déposées / parties envoyées par le client depuis son espace, à vérifier.
+  // Nombre lu, ou null si la lecture a échoué : « illisible » ne doit jamais s'afficher comme « 0 ».
+  const [depotsClient, setDepotsClient] = useState(0);
+  const [reponsesClient, setReponsesClient] = useState(0);
   const [portail, setPortail] = useState(null);           // "actif" | "non_active" | null (illisible ou non autorisé)
   const aujourdhui = aujourdhuiIso();
   const gestionnaire = ROLES_GESTIONNAIRES.includes(profil?.role);
@@ -62,9 +64,9 @@ export default function FicheClientV2({ clientId, ongletInitial, missionInitiale
       ...TABLES_2C.map((t) => supabase.from(t).select("*").eq("client_id", clientId)),
     ]);
     if (rc.error) { setErreur(rc.error.message); return; }
-    // Table absente (migration non appliquée) ou illisible : on n'affiche rien, ce n'est pas une erreur de la fiche.
-    supabase.from("invest_portail_reponses").select("id").eq("client_id", clientId).eq("statut", "soumis").then((r) => setReponsesClient(r.error ? 0 : (r.data || []).length));
-    supabase.from("invest_portail_depots").select("id").eq("client_id", clientId).eq("statut", "a_verifier").then((r) => setDepotsClient(r.error ? 0 : (r.data || []).length));
+    // Lecture impossible : null (affiché « lecture impossible »), jamais 0 — une impossibilité reste visible.
+    supabase.from("invest_portail_reponses").select("id").eq("client_id", clientId).eq("statut", "soumis").then((r) => setReponsesClient(r.error ? null : (r.data || []).length));
+    supabase.from("invest_portail_depots").select("id").eq("client_id", clientId).eq("statut", "a_verifier").then((r) => setDepotsClient(r.error ? null : (r.data || []).length));
     if (gestionnaire) {
       supabase.from("invest_portail_comptes").select("statut").eq("client_id", clientId).then((r) => setPortail(r.error ? null : (r.data || []).some((l) => l.statut === "actif") ? "actif" : "non_active"));
     }

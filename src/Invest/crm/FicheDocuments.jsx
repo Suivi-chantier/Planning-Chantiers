@@ -68,6 +68,7 @@ export default function FicheDocuments({ T, client, profil, depotsClient, etude,
         </button>}>
         {message && <Discret T={T} style={{ color: VERT, marginBottom: 8 }}>{message}</Discret>}
         {erreur && <Discret T={T} style={{ color: ROUGE, marginBottom: 8 }}>{erreur}</Discret>}
+        {depotsClient === null && <Discret T={T} style={{ color: ROUGE, marginBottom: 8, fontWeight: 800 }}>Impossible de lire les pièces déposées par le client depuis son espace pour le moment.</Discret>}
         {depotsClient > 0 && <Discret T={T} style={{ color: ORANGE, marginBottom: 8, fontWeight: 800 }}>Le client a déposé {depotsClient} pièce{depotsClient > 1 ? "s" : ""} depuis son espace : à vérifier{etude ? "" : " (étude patrimoniale requise pour les intégrer)"}.
           {etude && <> <button className="inv-btn inv-btn-sm" onClick={onOuvrirEtude}>Vérifier</button></>}</Discret>}
         {synth.categories.map((c) => (
