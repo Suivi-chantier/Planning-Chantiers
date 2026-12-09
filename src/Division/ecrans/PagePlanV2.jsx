@@ -80,8 +80,8 @@ export default function PagePlanV2({ T, branch = "renovation", chantiers = [] })
           title="Plan v2">
           <div style={{ marginTop: 10, fontSize: 12.5, lineHeight: 1.5, color: HERO.sous }}>
             Étudier la division d'un bâtiment existant en logements. Chaque étude est rattachée à un chantier.
-            Elle ne remplace pas un plan d'exécution. Pour l'instant : études, bâtiments et niveaux ;
-            l'import du relevé, les contraintes et les découpes arrivent dans les prochaines mises à jour.
+            Elle ne remplace pas un plan d'exécution. Disponible : études, bâtiments et niveaux,
+            import du relevé iMapper et relevé technique ; les contraintes et les découpes arrivent dans les prochaines mises à jour.
           </div>
         </MobileHero>
       </div>

@@ -70,8 +70,14 @@ function FicheElement({ o, T }) {
  * superposition : lots d'un scénario dessinés par-dessus le plan (écran Découpes), plan atténué ;
  * bandeau : texte affiché au-dessus du dessin.
  * focus : { id, n } — sélectionne l'objet et le centre (lien « Localiser »).
+ * Saisie (relevé technique, facultatif) : `onClicMonde(p)` reçoit le point cliqué en mètres (au lieu de
+ * la sélection) ; `onDepotMonde(p, dataTransfer)` reçoit un glisser-déposer ; `dessinSaisie(vue)`
+ * dessine par-dessus le plan (coordonnées écran : versEcran(vue, p)).
+ * Priorité des clics : l'outil « Mesure » actif les garde tous (dépôts ignorés) ; sinon la saisie du relevé
+ * si `onClicMonde` est fourni ; sinon la sélection (« Localiser » ne passe pas par les clics).
  */
-export default function PlanKonva({ T, objets, cleCadrage = "", hauteur = 520, onMesure = null, superposition = null, bandeau = null, focus = null }) {
+export default function PlanKonva({ T, objets, cleCadrage = "", hauteur = 520, onMesure = null, superposition = null, bandeau = null, focus = null,
+  onClicMonde = null, onDepotMonde = null, dessinSaisie = null }) {
   const boite = useRef(null);
   const [taille, setTaille] = useState({ w: 640, h: hauteur });
   const [mesure, setMesure] = useState(false);
@@ -127,6 +133,7 @@ export default function PlanKonva({ T, objets, cleCadrage = "", hauteur = 520, o
   };
   const choisir = (ecran) => {
     if (outil === "mesure") { mesureOutil.cliquer(ecran); return; }
+    if (onClicMonde) { onClicMonde(versMonde(vue, ecran)); return; }
     const id = objetSous(affiches.filter((o) => !["releve", "stations"].includes(calqueDe(o))), versMonde(vue, ecran), TOLERANCE_PX / vue.echelle);
     setSelection(id);
   };
@@ -201,11 +208,14 @@ export default function PlanKonva({ T, objets, cleCadrage = "", hauteur = 520, o
         {mesureOutil.mesure && <span data-plan-v2-mesure={mesureOutil.mesure.distance_m} style={{ fontSize: 12.5 }}>Mesure : <b>{texteMesure(mesureOutil.mesure.distance_m)}</b></span>}
         <span style={{ fontSize: 11.5, color: T.textMuted, marginLeft: "auto" }}>{outil === "mesure"
           ? "Mesure : deux clics (accrochage aux sommets) · Échap : effacer"
+          : onClicMonde ? "Molette ou pincement : zoom · glisser : déplacer · clic : poser l'élément choisi"
           : "Molette ou pincement : zoom · glisser : déplacer · clic : détail"}</span>
       </div>
       {bandeau}
       <div ref={boite} data-plan-v2-canvas="" data-objets={affiches.length} data-etiquettes={etiquettes.length} data-superposition={superposition?.length ?? 0}
-        style={{ position: "relative", width: "100%", height: hauteur, borderRadius: 12, overflow: "hidden", border: `1px solid ${T.border}`, background: "#ffffff", touchAction: "none", cursor: outil === "mesure" ? "crosshair" : "grab" }}>
+        onDragOver={onDepotMonde && outil !== "mesure" ? (e) => { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; } : undefined}
+        onDrop={onDepotMonde && outil !== "mesure" ? (e) => { e.preventDefault(); const r = boite.current.getBoundingClientRect(); onDepotMonde(versMonde(vue, [e.clientX - r.left, e.clientY - r.top]), e.dataTransfer); } : undefined}
+        style={{ position: "relative", width: "100%", height: hauteur, borderRadius: 12, overflow: "hidden", border: `1px solid ${T.border}`, background: "#ffffff", touchAction: "none", cursor: outil === "mesure" || onClicMonde ? "crosshair" : "grab" }}>
         <Stage width={taille.w} height={taille.h} onWheel={surMolette} onMouseDown={surAppui} onMouseMove={surMouvement} onMouseUp={surRelache}
           onMouseLeave={() => { geste.current = null; }} onTouchStart={surToucher} onTouchMove={surGlisserDoigt} onTouchEnd={surLeverDoigt}>
           <Layer listening={false}>
@@ -217,6 +227,7 @@ export default function PlanKonva({ T, objets, cleCadrage = "", hauteur = 520, o
             {superposition && <Group {...t}><CoucheLots items={superposition}/></Group>}
             <Group {...t}><CoucheMesure outil={outil === "mesure" ? mesureOutil : null} echelle={vue.echelle}/></Group>
           </Layer>
+          {dessinSaisie && <Layer listening={false}>{dessinSaisie(vue)}</Layer>}
           <Layer listening={false}>
             {textes.map((o) => {
               const [sx, sy] = versEcran(vue, o.geometry.coordinates);

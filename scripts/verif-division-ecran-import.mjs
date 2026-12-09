@@ -290,7 +290,8 @@ for (const f of [...ECRANS, "src/Division/donnees/importDonnees.js"]) {
 // ── 5. Étapes et journal ─────────────────────────────────────────────────────
 const S = await charger("src/Division/ecrans/saisieNiveau.mjs");
 const cles = S.ETAPES_A_VENIR.map((e) => e.cle);
-ok(!cles.includes("import") && !cles.includes("contraintes") && ["releve", "decoupes", "assistant"].every((c) => cles.includes(c)), `étapes encore « à venir » : ${cles.join(", ")} (l'import et les contraintes n'y sont plus)`);
+// Le relevé technique (tâche 11b) n'est plus « à venir » non plus (vérifié par verif-division-ecran-releve).
+ok(!cles.includes("import") && !cles.includes("contraintes") && !cles.includes("releve") && ["decoupes", "assistant"].every((c) => cles.includes(c)), `étapes encore « à venir » : ${cles.join(", ")} (l'import, les contraintes et le relevé n'y sont plus)`);
 const ECRAN = lire("src/Division/ecrans/EcranEtude.jsx");
 ok(/import PanneauPlan from "\.\/plan\/PanneauPlan\.jsx"/.test(ECRAN) && /versionsCourantesEtude\(supabase, etude\.id\)/.test(ECRAN), "EcranEtude.jsx : plan du niveau et versions courantes lues à l'ouverture");
 ok(/Importer le relevé iMapper \(DXF\)/.test(BLOC), "bouton « Importer le relevé iMapper (DXF) »");
