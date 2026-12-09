@@ -207,6 +207,27 @@ test("15. aucune donnée du portail client n'est lue ou exposée par ces écrans
   assert.ok(!/ficheOffres|FicheClientV2|invest_notes|invest_dossier_evenements/.test(portail), "le portail n'importe rien de la fiche CRM et ne lit ni notes ni journal");
 });
 
+test("16. envois du client (réponses, pièces) : une lecture impossible reste visible, jamais « 0 »", () => {
+  const f = (n) => sansCommentaires(lire(`src/Invest/crm/${n}.jsx`));
+  const fiche = f("FicheClientV2");
+  assert.ok(!/r\.error \? 0\b/.test(fiche), "aucun « r.error ? 0 » : une erreur de lecture n'est pas un zéro");
+  assert.match(fiche, /setReponsesClient\(r\.error \? null :/, "réponses illisibles → null");
+  assert.match(fiche, /setDepotsClient\(r\.error \? null :/, "pièces illisibles → null");
+  const completude = F.completudePatrimoine({}), docs = F.syntheseDocuments({}, {});
+  const client = { email: "a@b.fr", telephone: "0600000000" };
+  const ill = F.etatDossier({ patrimoine: completude, documents: docs, portail: "actif", missions: [], client, depotsAVerifier: null, reponsesAVerifier: null });
+  assert.deepEqual(ill.anomalies.map((a) => a.code), ["depots_illisibles", "reponses_illisibles"]);
+  assert.match(ill.anomalies[0].libelle, /lecture impossible/);
+  const zero = F.etatDossier({ patrimoine: completude, documents: docs, portail: "actif", missions: [], client, depotsAVerifier: 0, reponsesAVerifier: 0 });
+  assert.deepEqual(zero.anomalies, [], "zéro envoi : aucune anomalie (état vide ≠ état inconnu)");
+  const a = F.actionsAFaire({ aVerifier: { depots: null, reponses: 0 }, aujourdhui: AUJ });
+  assert.deepEqual(a.tout.map((x) => x.id), ["verifications-illisibles"]);
+  assert.match(a.tout[0].titre, /lecture impossible/);
+  assert.equal(F.actionsAFaire({ aVerifier: { depots: 0, reponses: 0 }, aujourdhui: AUJ }).total, 0);
+  const d = f("FicheDocuments");
+  assert.match(d, /depotsClient === null && <Discret[^>]*>Impossible de lire les pièces déposées/, "onglet Documents : message d'erreur distinct");
+});
+
 let echecs = 0;
 for (const [n, f] of cas) { try { await f(); console.log(`  ✓ ${n}`); } catch (e) { echecs++; console.log(`  ✗ ${n}\n      ${e.message.split("\n").slice(0, 8).join("\n      ")}`); } }
 console.log(`\n${cas.length - echecs}/${cas.length} vérifications réussies`);

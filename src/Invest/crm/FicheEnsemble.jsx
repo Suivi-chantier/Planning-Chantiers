@@ -139,7 +139,7 @@ export default function FicheEnsemble({ T, clientId, commentaire, vue, activite,
         </div>
         {etat.anomalies.length > 0 && (
           <ul style={{ margin: "10px 0 0", padding: 0, listStyle: "none", display: "flex", gap: 6, flexWrap: "wrap" }}>
-            {etat.anomalies.map((x) => <li key={x.code}><Pastille couleur={x.code === "retard" || x.code === "bloquee" ? ROUGE : ORANGE}>{x.libelle}</Pastille></li>)}
+            {etat.anomalies.map((x) => <li key={x.code}><Pastille couleur={x.code === "retard" || x.code === "bloquee" || x.code.endsWith("_illisibles") ? ROUGE : ORANGE}>{x.libelle}</Pastille></li>)}
           </ul>
         )}
       </SectionBloc>

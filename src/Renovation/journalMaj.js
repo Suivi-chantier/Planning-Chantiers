@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-09",
+    type: "nouveaute",
+    titre: "Portail client Invest : vos clients peuvent maintenant renseigner leurs informations et déposer leurs pièces depuis leur espace",
+    pages: [{ id: "crm", label: "CRM Clients" }],
+    quoi: "Depuis son espace client, un client Profero Invest peut désormais compléter ou corriger ses informations (foyer, revenus et charges, patrimoine, crédits, objectifs), corriger son numéro de téléphone, et déposer les pièces que son conseiller lui demande (PDF, JPG ou PNG, 10 Mo au plus), ou un autre document. Rien de ce qu'il envoie n'entre directement dans son dossier : tout arrive « à vérifier » chez Profero, et chaque client ne voit que ses propres envois.",
+    comment: "Sur la fiche du client (CRM), le bloc « À faire » et « État du dossier » signalent les réponses et les pièces envoyées par le client, à vérifier ; un conseiller les ouvre depuis l'étude patrimoniale, puis les accepte ou les refuse. Le numéro de téléphone corrigé par le client remplace directement celui de la fiche. Si la lecture de ces envois échoue, la fiche l'indique en rouge (« lecture impossible ») au lieu d'afficher zéro.",
+  },
+  {
+    date: "2026-12-09",
     type: "amelioration",
     titre: "Portail client Invest et quotidien immobilier : les règles décidées par Matthieu appliquées d'office",
     pages: [],

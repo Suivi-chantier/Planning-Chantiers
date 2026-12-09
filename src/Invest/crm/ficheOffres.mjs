@@ -347,6 +347,10 @@ export function actionsAFaire({ missions = [], taches = [], dossiers = [], docum
       mission: null, dossierId: null, echeance: null, retardJours: 0, priorite: "Faible", boutons: ["completer"] });
   }
   const nVerif = (aVerifier.depots || 0) + (aVerifier.reponses || 0);
+  if (aVerifier.depots === null || aVerifier.reponses === null) {
+    items.push({ id: "verifications-illisibles", source: "verification", titre: "Envois du client depuis son espace : lecture impossible pour le moment, à contrôler",
+      mission: null, dossierId: null, echeance: null, retardJours: 0, priorite: "Haute", boutons: ["ouvrir_etude"] });
+  }
   if (nVerif > 0) {
     items.push({ id: "verifications", source: "verification", titre: `Vérifier ce que le client a envoyé (${[aVerifier.reponses ? `${aVerifier.reponses} réponse${aVerifier.reponses > 1 ? "s" : ""}` : null, aVerifier.depots ? `${aVerifier.depots} pièce${aVerifier.depots > 1 ? "s" : ""}` : null].filter(Boolean).join(", ")})`,
       mission: null, dossierId: null, echeance: null, retardJours: 0, priorite: "Haute", boutons: ["ouvrir_etude"] });
@@ -373,6 +377,9 @@ export function etatDossier({ patrimoine, documents, portail, missions = [], cli
   if (bloquees.length) anomalies.push({ code: "bloquee", libelle: `${bloquees.length} mission${bloquees.length > 1 ? "s" : ""} bloquée${bloquees.length > 1 ? "s" : ""}` });
   if (!plein(client.email)) anomalies.push({ code: "email", libelle: "E-mail non renseigné" });
   if (!plein(client.telephone)) anomalies.push({ code: "telephone", libelle: "Téléphone non renseigné" });
+  // null = lecture impossible : une anomalie visible, jamais confondue avec « rien à vérifier ».
+  if (depotsAVerifier === null) anomalies.push({ code: "depots_illisibles", libelle: "Pièces déposées par le client : lecture impossible" });
+  if (reponsesAVerifier === null) anomalies.push({ code: "reponses_illisibles", libelle: "Réponses du client : lecture impossible" });
   if (depotsAVerifier > 0) anomalies.push({ code: "depots", libelle: `${depotsAVerifier} pièce${depotsAVerifier > 1 ? "s" : ""} déposée${depotsAVerifier > 1 ? "s" : ""} à vérifier` });
   if (reponsesAVerifier > 0) anomalies.push({ code: "reponses", libelle: `${reponsesAVerifier} réponse${reponsesAVerifier > 1 ? "s" : ""} du client à vérifier` });
   return {
