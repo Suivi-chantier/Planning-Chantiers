@@ -133,7 +133,7 @@ vivent dans `tests/division/`.
 | 14 | **Étape 6** — Redécoupage mode B pur (transformations, évaluation, générateur à gabarits, actualisation / rebasage). `verif-division-redecoupage`. | en ligne | Contrôles verts | Références identiques | [#483](https://github.com/Suivi-chantier/Planning-Chantiers/pull/483) |
 | 15 | Écran mode B : outils d'édition des variantes, parcours guidé, révisions, comparateur avec écart de cloisons. | en ligne | Contrôles verts | Capture sur un vrai relevé | [#493](https://github.com/Suivi-chantier/Planning-Chantiers/pull/493) |
 | 16 | **Étape 7** — Usages : saisie, statuts, générateur d'affectations (module pur + écran). | en ligne | Contrôles verts | Références identiques ; capture | [#490](https://github.com/Suivi-chantier/Planning-Chantiers/pull/490) |
-| 17 | Assistant IA via `/api/ai` : outils typés, actions soumises à confirmation, plafond de coût, journal. | en ligne | Contrôles verts | Capture : une proposition confirmée puis appliquée | (PR à venir) |
+| 17 | Assistant IA via `/api/ai` : outils typés, actions soumises à confirmation, plafond de coût, journal. | en ligne | Contrôles verts | Capture : une proposition confirmée puis appliquée | [#494](https://github.com/Suivi-chantier/Planning-Chantiers/pull/494) |
 | 18 | Exports de données (JSON, préparation 3D) ; bilan final de conformité aux références. | à faire | Contrôles verts | Tableau final références / moteur réécrit, écart nul | — |
 
 ## Journal des décisions
@@ -333,6 +333,6 @@ Module pur `src/Division/usages/` (catalogue, saisie et statuts, générateur d'
 
 Onglet « Découpes (modes A et B) » : « Modifier la distribution » depuis un scénario, redécoupage à gabarits en arrière-plan, éditeur de variante (9 outils, parcours guidé en 6 étapes, aperçu avant validation, annuler / rétablir, révisions), actualisation après changement du relevé (conflits affichés), comparateur avec écart de cloisons, règles PRO de la variante. Contrôle `verif-division-ecran-mode-b` : 148/148 (exemple issu des tests, données fictives) — plan « plateau » : 10 variantes relues identiques aux références (notes 63,12 / 63,12 / 51,09 / 51,09 / 48,37) ; les 9 parcours de référence (75 étapes, 12 refus) rejoués avec une base qui range les clés comme Postgres : identiques. Relevé réel G2 : redécoupage refusé, raison affichée (géométrie non validée).
 
-### Tâche 17 — assistant IA (mise en ligne demandée)
+### Tâche 17 — assistant IA (en ligne le 09/12/2026, #494)
 
 Carte « Assistant IA » dans l'étude : 10+ outils typés (lecture de l'état, des contraintes, des règles, des scénarios et variantes ; propositions d'opérations sur le plan, de réglages, de générations A / B / usages, de changements d'usage, comparaison de variantes). Toute proposition est essayée à blanc, affichée avec un avant / après, et n'est appliquée qu'après « Confirmer » via les services existants ; une proposition devenue périmée n'écrit rien. Plafond et compteur visibles, journal dans les tables `division_assistant_*`. Contrôle `verif-division-assistant` : 88 contrôles, comparés au vrai Profero Plan (générations 15/15, usages 4/4, comparaisons 4/4, arguments 34/35 — l'écart est le refus voulu d'un nombre écrit en texte). Captures avec réponses simulées, étiquetées.
