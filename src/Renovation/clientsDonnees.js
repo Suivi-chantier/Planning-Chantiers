@@ -108,7 +108,7 @@ export async function lierChiffrageChantier(projetId, chantierId) {
 
 // ─── Passerelles Invest ↔ Rénovation (lot 1) ────────────────────────────────
 // Lien facultatif clients.invest_client_id → invest_clients(id). Colonne posée
-// par la migration 20261209170000_passerelles_clients_invest.sql. Ces
+// par la migration 20261209144601_passerelles_clients_invest.sql. Ces
 // fonctions ne sont appelées QUE lorsque l'interrupteur « Passerelles Invest ↔
 // Rénovation » est actif (Réglages) : interrupteur coupé, aucune requête ne lit
 // ni n'écrit cette colonne, et COLS_CLIENT ne la contient pas (les écrans

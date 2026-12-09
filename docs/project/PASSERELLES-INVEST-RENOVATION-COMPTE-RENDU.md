@@ -6,7 +6,7 @@ fusion, aucune fusion sans le feu vert de François.
 | Lot | Contenu | Statut |
 |---|---|---|
 | 0 | État des lieux en lecture seule | terminé, validé le 09/12/2026 |
-| 1 | Une même personne des deux côtés | en attente de François (demande de fusion ouverte, migration non appliquée) |
+| 1 | Une même personne des deux côtés | migration appliquée, mise en ligne en cours (accord de François du 09/12/2026) |
 | 2 | Transmission d'un bien à la Rénovation | à faire |
 | 3 | L'Invest suit les travaux | à faire |
 | 4 | Budget Invest, devis et coût réel | à faire |
@@ -368,9 +368,9 @@ aucun rôle, `src/access.js` inchangé. Vérifié sur la base le 09/12/2026 :
 - les clients Invest ne sont lisibles que par les utilisateurs qui ont des
   pages Invest : d'où la mention simple pour les autres.
 
-### Migration (écrite, NON appliquée)
+### Migration (appliquée le 09/12/2026)
 
-`supabase/migrations/20261209170000_passerelles_clients_invest.sql` :
+`supabase/migrations/20261209144601_passerelles_clients_invest.sql` :
 - **crée** une colonne facultative sur la fiche client Rénovation : le client
   Invest correspondant. Vide pour toutes les fiches existantes. Si un client
   Invest est supprimé, le lien est simplement effacé (la fiche Rénovation
@@ -485,12 +485,13 @@ ou « OK sauf Q11 : oui pour les commerciaux ».
 | 09/12/2026 | Lot 1 : aucun e-mail ni notification à la création d'un prospect par « Proposer à Invest » (le prospect apparaît « À attribuer ») | Ajouter une notification au lot 2 si souhaité |
 | 09/12/2026 | Lot 1 rendu, arrêt en attente de François : feu vert pour la migration et la fusion | — |
 | 09/12/2026 | Lot 1 corrigé : interrupteur à **3 positions** (« Coupé », « Admins seulement (tests) », « Tout le monde ») au lieu de 2. Raison : décision Q6 de François (« fonction livrée désactivée, réservée à l'admin pour les tests, puis ouverte à tous »). « Admin » = rôle admin du profil, notion déjà en place ; aucun droit modifié. Une ancienne valeur « activé » sans position est lue « Tout le monde » | Mettre l'interrupteur sur « Coupé » |
+| 09/12/2026 | François : « oui aux deux ». Migration appliquée (version 20261209144601, fichier renommé) et lot 1 mis en ligne, interrupteur laissé sur « Coupé » | `sql/202612_passerelles_clients_invest_rollback.sql` ; interrupteur sur « Coupé » |
 
 ## Migrations
 
 | Lot | Fichier | Contenu | Statut |
 |---|---|---|---|
-| 1 | `20261209170000_passerelles_clients_invest.sql` | Colonne facultative « client Invest » sur la fiche client Rénovation + index | **non appliquée**, en attente de l'accord de François |
+| 1 | `20261209144601_passerelles_clients_invest.sql` | Colonne facultative « client Invest » sur la fiche client Rénovation + index | **appliquée le 09/12/2026** (accord de François). Avant : colonne et index absents. Après : version 20261209144601 enregistrée, colonne présente, 15 fiches, 0 liée |
 
 ## Ce qui reste à faire par François
 

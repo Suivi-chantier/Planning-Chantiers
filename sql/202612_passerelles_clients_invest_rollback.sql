@@ -1,4 +1,4 @@
--- Retour arrière de supabase/migrations/20261209170000_passerelles_clients_invest.sql
+-- Retour arrière de supabase/migrations/20261209144601_passerelles_clients_invest.sql
 -- (Passerelles Invest ↔ Rénovation, lot 1).
 --
 -- ATTENTION : retire la colonne clients.invest_client_id, donc les liens
