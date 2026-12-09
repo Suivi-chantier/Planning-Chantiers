@@ -33,6 +33,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-09",
     type: "nouveaute",
+    titre: "Opportunités : l'image de diffusion existe en format story, carré et paysage pour les réseaux sociaux",
+    pages: [{ id: "opportunites", label: "Opportunités" }],
+    quoi: "Une opportunité peut maintenant être publiée avec une image adaptée à chaque réseau : story (1080 × 1920) pour les stories Instagram et Facebook et le statut WhatsApp, carré (1080 × 1080) pour le fil Instagram et Facebook, paysage (1200 × 627) pour LinkedIn et les liens Facebook. Le format portrait d'origine (1080 × 1350) ne change pas. Même charte bleu nuit et or, même logo, mêmes informations publiques : jamais d'adresse, de vendeur, d'agence, de prix négocié ni de notes.",
+    comment: "Dans « Préparer les supports », choisir le format « Image », puis le format de l'image : Portrait, Story, Carré ou Paysage. L'aperçu montre l'image exacte ; « Télécharger l'image (PNG) » la produit aux dimensions du format, avec le format dans le nom du fichier (par exemple OPP-2026-0042-image-story.png). La story montre la photo, le titre, la ville, 4 chiffres clés au plus et l'appel « Recevoir le dossier » ; le carré et le paysage gardent 3 chiffres clés au plus (les premiers choisis). Un chiffre encore « à confirmer » n'apparaît jamais. La mention « estimations prévisionnelles, non garanties » figure toujours en entier sur chaque format, et une opportunité non diffusable porte le filigrane « BROUILLON ». Les textes trop longs sont raccourcis avec « … » pour rester dans le cadre. Chaque téléchargement est noté au registre des supports avec son format.",
+  },
+  {
+    date: "2026-12-09",
+    type: "nouveaute",
     titre: "Plan v2 : import du relevé iMapper (DXF) et affichage du plan d'un niveau",
     pages: [{ id: "plan_v2", label: "Plan v2" }],
     quoi: "Dans une étude de division, chaque niveau peut maintenant recevoir son relevé iMapper. Le fichier est lu par l'application (sans quitter la page), conservé tel quel, et le plan s'affiche : pièces avec leur surface, murs et ouvertures proposés (en tirets, à confirmer), éléments non reconnus (en pointillés) et emprise extérieure. À côté du plan, un résumé donne la surface de chaque pièce et la surface totale, et dit ce qui empêche encore de valider la géométrie. Une information absente s'affiche « inconnue », jamais 0.",

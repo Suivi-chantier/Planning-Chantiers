@@ -35,11 +35,14 @@ export function ligneSupport({ opportunite, version, type, variante, diffusable,
   };
 }
 
-/** Variante enregistrée selon le format de l'éditeur (fiche : variante des réglages ; texte : version choisie). */
-export function varianteDe(type, { varianteFiche, formatTexte } = {}) {
+/** Formats d'image et leur variante au registre (portrait : « A », inchangé). Même table que FORMATS_IMAGE (imageDiffusion.mjs). */
+export const VARIANTES_IMAGE = Object.freeze({ portrait: "A", story: "A-story", carre: "A-carre", paysage: "A-paysage" });
+
+/** Variante enregistrée selon le format de l'éditeur (fiche : variante des réglages ; texte : version choisie ; image : format choisi). */
+export function varianteDe(type, { varianteFiche, formatTexte, formatImage } = {}) {
   if (type === "fiche") return varianteFiche === "C" ? "C" : "A";
   if (type === "memorandum") return "C";
-  if (type === "image") return "A";
+  if (type === "image") return VARIANTES_IMAGE[formatImage] || "A";
   return plein(formatTexte) ? formatTexte : "whatsapp";
 }
 
