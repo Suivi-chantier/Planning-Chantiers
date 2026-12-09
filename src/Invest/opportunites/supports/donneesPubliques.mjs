@@ -10,7 +10,11 @@
 // une nouvelle colonne. Jamais présents : adresse, vendeur, agence, lien
 // d'annonce, prix négocié ou d'acquisition, ligne de coût par poste, notes et
 // commentaires internes, historique de négociation, identifiants de la base,
-// référence interne, chemins de stockage.
+// chemins de stockage. Seule exception, décision explicite de Matthieu du
+// 09/12/2026 (tâche 3c réseaux) : la référence du bien dans le Stock de biens
+// (`invest_biens.reference_interne`, ex. « PFI-0161 ») sort sous la clé
+// `reference_bien`, pour repérer le bien lors d'un appel client. Elle ne dit
+// rien de l'adresse. La référence de l'opportunité (OPP-…) reste en pied de page.
 //
 // Autorisés : ville et secteur public ; les textes commerciaux de la
 // configuration ; les indicateurs CHOISIS (jamais « à confirmer ») ; le coût
@@ -47,7 +51,7 @@ function lignesFinancement(resultat) {
     ...(honoraires ? [ligne("dont honoraires Profero Invest", honoraires)] : []),
     ligne("Apport", lire(resultat, "financement", "apport")),
     ligne("Montant emprunté", lire(resultat, "financement", "montantEmprunte")),
-    ligne("Mensualité estimée", lire(resultat, "financement", "mensualite"), "euros_mois"),
+    ligne("Mensualité estimée", lire(resultat, "financement", "mensualite"), "montant_mois"), // un montant : jamais de « + »
   ];
 }
 
@@ -57,7 +61,7 @@ function logementsPublics(donnees) {
   const nature = champ?.nature === "a_confirmer" ? null : natureLibelle(champ?.nature);
   return lots.map((l, i) => {
     const connu = typeof l.loyer === "number" && Number.isFinite(l.loyer) && l.loyer > 0;
-    return { libelle: `Logement ${i + 1}`, type: txt(l.type), loyer: connu ? texteValeur("euros_mois", l.loyer).replace("+", "") : A_CONFIRMER_PUBLIC, aConfirmer: !connu, nature: connu ? nature : null };
+    return { libelle: `Logement ${i + 1}`, type: txt(l.type), loyer: connu ? texteValeur("montant_mois", l.loyer) : A_CONFIRMER_PUBLIC, aConfirmer: !connu, nature: connu ? nature : null };
   });
 }
 
@@ -65,7 +69,7 @@ function logementsPublics(donnees) {
  * @param {object} p
  * @param {object} p.opportunite  ligne invest_opportunites (titre, accroche, description, points_forts, risques, secteur_public, strategie, selection)
  * @param {object|null} p.version  version utilisée (brouillon ou validée) : donnees, validee_le, valide_jusquau, numero
- * @param {object|null} p.bien     ligne invest_biens (seulement la ville est lue ; l'adresse sert au contrôle d'alerte)
+ * @param {object|null} p.bien     ligne invest_biens (seules la ville et la référence interne sont lues ; l'adresse sert au contrôle d'alerte)
  * @param {object} p.reglages      réglages admin courants (ignorés pour une version validée qui a figé les siens)
  * @param {object} p.urlsPhotos    { chemin: lien } liens temporaires des photos
  */
@@ -95,6 +99,8 @@ function assembler({ opportunite = {}, version = null, bien = null, reglages = n
 
   const ville = txt(lire(donnees, "bien", "ville", "valeur")) || txt(bien?.ville);
   const secteur = txt(opportunite.secteur_public);
+  // Référence du bien (Stock de biens) : texte court, sinon rien (pas de « · » orphelin sur les supports).
+  const referenceBien = txt(bien?.reference_interne).slice(0, 40);
   const blocs = Object.fromEntries(BLOCS.map(({ cle }) => [cle, conf.blocs[cle] !== false]));
   const risques = (Array.isArray(opportunite.risques) ? opportunite.risques : []).map(txt).filter(Boolean);
 
@@ -108,6 +114,7 @@ function assembler({ opportunite = {}, version = null, bien = null, reglages = n
     format: conf.format,
     variante: modele.variante_fiche,
     strategie: libelleStrategie(opportunite.strategie || donnees.strategie),
+    reference_bien: referenceBien,
     titre: conf.titre,
     accroche: conf.accroche,
     description: conf.description,
@@ -180,7 +187,8 @@ export function construireDonneesMemorandum(params = {}) {
     ligne("Durée estimée de l'opération", lire(r, "achatRevente", "dureeMois"), "mois"),
   ];
   const division = [
-    ligne("Lots créés", lire(r, "division", "lotsCrees"), "nombre"),
+    // « Logements après travaux » (= lots projetés) plutôt que « Lots créés » : décision de Matthieu du 09/12/2026.
+    ligne("Logements après travaux", lire(r, "division", "lotsProjetes"), "nombre"),
     ligne("Valeur finale estimée", lire(r, "division", "valeurFinale")),
     ligne("Création de valeur estimée", lire(r, "division", "creationValeur")),
   ];

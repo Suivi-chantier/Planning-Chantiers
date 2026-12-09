@@ -26,7 +26,7 @@
 // structure : aucune clé de style n'existe ici.
 
 import { normaliserReglages, mentionsPropres } from "./reglagesModeles.mjs";
-import { indicateursProposes } from "./indicateursPublics.mjs";
+import { indicateursProposes, cleIndicateurPublique } from "./indicateursPublics.mjs";
 import { normaliser as normaliserPhotos } from "../photosOpportunite.mjs";
 
 export const FORMATS = Object.freeze([
@@ -80,7 +80,7 @@ export function normaliserPresentation(brut, { opportunite = {}, donnees = {}, p
     ? unique((Array.isArray(b.photos) ? b.photos : []).filter((c) => chemins.includes(c)))
     : chemins;
   const indicateurs = "indicateurs" in b
-    ? unique((Array.isArray(b.indicateurs) ? b.indicateurs : []).filter((c) => choisissables.includes(c)))
+    ? unique((Array.isArray(b.indicateurs) ? b.indicateurs : []).map(cleIndicateurPublique).filter((c) => choisissables.includes(c)))
     : choisissables.slice(0, INDICATEURS_MIN);
   return {
     titre: "titre" in b ? texte(b.titre) : texte(opportunite.titre),

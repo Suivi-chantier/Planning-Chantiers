@@ -13,7 +13,12 @@
 //      main), seul ce qui est écrit ci-dessous peut sortir.
 // Jamais présents : adresse, vendeur, agence, lien d'annonce, prix négocié ou
 // d'acquisition, ligne de coût par poste, notes, identifiants de la base,
-// référence interne, chemins de stockage, alertes de confidentialité.
+// référence de l'opportunité, chemins de stockage, alertes de confidentialité.
+// Seule référence publique, décision explicite de Matthieu du 09/12/2026 (tâche
+// 3c réseaux) : `reference_bien`, la référence du bien dans le Stock de biens
+// (ex. « PFI-0161 »), affichée dans l'en-tête pour repérer le bien lors d'un
+// appel. Les versions validées avant cette décision ne la contiennent pas :
+// chaîne vide, rien n'est affiché.
 
 import { MENTION_PREVISIONNELLE } from "../ficheClientInvestisseur.mjs";
 import { cheminValide } from "./photosOpportunite.mjs";
@@ -71,6 +76,7 @@ export function reponsePublique(colonne, { urlsParChemin = {}, opportuniteId } =
     accroche: txt(c.accroche, 400),
     description: txt(c.description, 3000),
     strategie: txt(c.strategie, 80),
+    reference_bien: txt(c.reference_bien, 40),
     ville: txt(c.ville, 120),
     secteur: txt(c.secteur, 120),
     points_forts: texteSimple(c.points_forts, 6),

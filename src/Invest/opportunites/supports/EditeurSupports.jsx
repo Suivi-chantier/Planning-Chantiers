@@ -32,6 +32,7 @@ import { enregistrerSupport } from "../registreSupabase.js";
 import { conserverSupport } from "./fichiersSupports.js";
 import { deposerFichier } from "../fichiersSupabase.js";
 import { genererPdfBlob } from "./pdfSupport.js";
+import { cleGoogleMapsNavigateur } from "./carteVille.js";
 import { genererImagePng, telechargerBlob, nomFichierImage, copierTexte } from "./imagePng.js";
 import { construireTextes, LONGUEUR_WHATSAPP_MAX } from "./textePublication.js";
 import { FICHE_HAUTEUR, IMAGE_LARGEUR, IMAGE_HAUTEUR, FICHE_LARGEUR } from "./commun.js";
@@ -143,7 +144,8 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
   const diffusion = useMemo(() => controlerDiffusabilite({ opportunite: opp, version, pub: memo, aujourdhui: new Date().toISOString() }), [opp, version, memo]);
   const filigrane = filigraneDe(diffusion);
   const rendu = useMemo(() => {
-    const opts = { logoUrl, reference: opp.reference, filigrane };
+    // Carte Google de la ville (fiche A, mémorandum) : clé de la carte du Stock de biens ; sans clé, pas de carte.
+    const opts = { logoUrl, reference: opp.reference, filigrane, cleCarte: cleGoogleMapsNavigateur() };
     if (confPropre.format === "fiche") return { html: construireHtmlFicheCommerciale(pub, opts), largeur: FICHE_LARGEUR, hauteur: FICHE_HAUTEUR + 48, imprimable: true };
     if (confPropre.format === "memorandum") {
       const nb = construireMemorandum(memo, opts).pages;

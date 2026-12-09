@@ -82,8 +82,8 @@ test("1. données publiques : aucun champ piège (adresse, vendeur, agence, lien
   aucunPiege(json, "dans les données publiques");
   assert.equal(pub.ville, "Exempleville");
   assert.equal(pub.secteur, "Exempleville");
-  assert.deepEqual(Object.keys(pub).sort(), ["accroche", "alertes", "blocs", "coordonnees", "description", "financement", "format", "indicateurs", "localisation", "logements", "mentions", "photos", "points_forts", "risques", "secteur", "strategie", "titre", "validite", "variante", "version", "ville"].sort(),
-    "l'objet public a exactement les champs de la liste blanche");
+  assert.deepEqual(Object.keys(pub).sort(), ["accroche", "alertes", "blocs", "coordonnees", "description", "financement", "format", "indicateurs", "localisation", "logements", "mentions", "photos", "points_forts", "reference_bien", "risques", "secteur", "strategie", "titre", "validite", "variante", "version", "ville"].sort(),
+    "l'objet public a exactement les champs de la liste blanche (reference_bien : décision de Matthieu du 09/12/2026, tâche 3c réseaux)");
 });
 test("1b. une colonne nouvelle sur l'opportunité ne sort pas (liste blanche, pas filtre)", () => {
   const pub = pubDe(opp({ nouvelle_colonne_secrete: "SECRET-FUTUR", sous: { x: "SECRET-FUTUR" } }), brouillon({ ...complet, secret_futur: "SECRET-FUTUR" }));
