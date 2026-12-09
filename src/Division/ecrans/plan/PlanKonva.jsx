@@ -19,6 +19,8 @@ import {
   placerEtiquettes, objetSous, nomPiece, texteSurface,
 } from "./affichagePlan.js";
 import { CoucheObjets, ordreDessin } from "./CouchesPlan.jsx";
+import { CoucheLots, EtiquettesLots } from "../decoupes/CoucheSuperposition.jsx";
+import { etiquettesSuperposition } from "../decoupes/decoupes.js";
 import CoucheMesure from "./CoucheMesure.jsx";
 import { useMesure } from "./useMesure.js";
 import { texteMesure } from "../../niveaux/niveaux.js";
@@ -65,13 +67,17 @@ function FicheElement({ o, T }) {
  * objets : [{ id, kind, layer, geometry, area_m2, label_point, element_type, classification, properties }].
  * cleCadrage : recadrage automatique quand elle change (nouvelle version, autre niveau).
  * onMesure({ a, b, distance_m }) : dernière mesure terminée (outil « Mesure »).
+ * superposition : lots d'un scénario dessinés par-dessus le plan (écran Découpes), plan atténué ;
+ * bandeau : texte affiché au-dessus du dessin.
+ * focus : { id, n } — sélectionne l'objet et le centre (lien « Localiser »).
  * Saisie (relevé technique, facultatif) : `onClicMonde(p)` reçoit le point cliqué en mètres (au lieu de
- * la sélection) ; `onDepotMonde(p, dataTransfer)` reçoit un glisser-déposer ; `superposition(vue)`
+ * la sélection) ; `onDepotMonde(p, dataTransfer)` reçoit un glisser-déposer ; `dessinSaisie(vue)`
  * dessine par-dessus le plan (coordonnées écran : versEcran(vue, p)).
- * Priorité : quand l'outil « Mesure » est actif, il garde tous les clics et les dépôts sont ignorés ;
- * la saisie du relevé ne reçoit les clics qu'avec l'outil « Sélection ».
+ * Priorité des clics : l'outil « Mesure » actif les garde tous (dépôts ignorés) ; sinon la saisie du relevé
+ * si `onClicMonde` est fourni ; sinon la sélection (« Localiser » ne passe pas par les clics).
  */
-export default function PlanKonva({ T, objets, cleCadrage = "", hauteur = 520, onMesure = null, onClicMonde = null, onDepotMonde = null, superposition = null }) {
+export default function PlanKonva({ T, objets, cleCadrage = "", hauteur = 520, onMesure = null, superposition = null, bandeau = null, focus = null,
+  onClicMonde = null, onDepotMonde = null, dessinSaisie = null }) {
   const boite = useRef(null);
   const [taille, setTaille] = useState({ w: 640, h: hauteur });
   const [mesure, setMesure] = useState(false);
@@ -106,6 +112,16 @@ export default function PlanKonva({ T, objets, cleCadrage = "", hauteur = 520, o
     setVue(cadrer(cible, taille.w, taille.h));
     setSelection(null);
   }, [cleCadrage, cible, mesure, taille.w, taille.h]);
+
+  useEffect(() => {
+    const o = focus && objets.find((x) => x.id === focus.id);
+    const b = o ? emprise([{ geometry: o.geometry, properties: {} }]) : null;
+    if (!b) return;
+    const v = cadrer({ minX: b.minX - 1.5, minY: b.minY - 1.5, maxX: b.maxX + 1.5, maxY: b.maxY + 1.5 }, taille.w, taille.h);
+    const e = Math.min(v.echelle, 160), cx = (b.minX + b.maxX) / 2, cy = (b.minY + b.maxY) / 2;
+    setVue({ echelle: e, decalX: taille.w / 2 - cx * e, decalY: taille.h / 2 + cy * e });
+    setSelection(focus.id);
+  }, [focus]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const position = (e) => {
     const p = e.target.getStage()?.getPointerPosition();
@@ -171,10 +187,11 @@ export default function PlanKonva({ T, objets, cleCadrage = "", hauteur = 520, o
   const lignes = grille ? lignesGrille(vue, taille.w, taille.h, pas) : { xs: [], ys: [] };
   const barre = barreEchelle(vue.echelle);
   const t = transformationGroupe(vue);
-  const etiquettes = useMemo(() => placerEtiquettes(
+  const etiquettes = useMemo(() => (superposition ? [] : placerEtiquettes(
     affiches.filter((o) => o.element_type === "ROOM" && o.kind === "POLYGON" && o.label_point)
       .map((o) => ({ id: o.id, surface: o.area_m2 ?? null, ancre: o.label_point, anneau: o.geometry.coordinates[0], nom: nomPiece(o) })),
-    vue, taille, selection), [affiches, vue, taille, selection]);
+    vue, taille, selection)), [affiches, vue, taille, selection, superposition]);
+  const etiquettesLots = useMemo(() => (superposition ? etiquettesSuperposition(superposition, (p) => versEcran(vue, p)) : []), [superposition, vue]);
   const textes = affiches.filter((o) => o.kind === "TEXT" && o.geometry?.type === "Point");
   const choisi = selection ? objets.find((o) => o.id === selection) : null;
   const basculer = (cle) => setVisibles((v) => new Set(v.has(cle) ? [...v].filter((k) => k !== cle) : [...v, cle]));
@@ -194,7 +211,8 @@ export default function PlanKonva({ T, objets, cleCadrage = "", hauteur = 520, o
           : onClicMonde ? "Molette ou pincement : zoom · glisser : déplacer · clic : poser l'élément choisi"
           : "Molette ou pincement : zoom · glisser : déplacer · clic : détail"}</span>
       </div>
-      <div ref={boite} data-plan-v2-canvas="" data-objets={affiches.length} data-etiquettes={etiquettes.length}
+      {bandeau}
+      <div ref={boite} data-plan-v2-canvas="" data-objets={affiches.length} data-etiquettes={etiquettes.length} data-superposition={superposition?.length ?? 0}
         onDragOver={onDepotMonde && outil !== "mesure" ? (e) => { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; } : undefined}
         onDrop={onDepotMonde && outil !== "mesure" ? (e) => { e.preventDefault(); const r = boite.current.getBoundingClientRect(); onDepotMonde(versMonde(vue, [e.clientX - r.left, e.clientY - r.top]), e.dataTransfer); } : undefined}
         style={{ position: "relative", width: "100%", height: hauteur, borderRadius: 12, overflow: "hidden", border: `1px solid ${T.border}`, background: "#ffffff", touchAction: "none", cursor: outil === "mesure" || onClicMonde ? "crosshair" : "grab" }}>
@@ -205,10 +223,11 @@ export default function PlanKonva({ T, objets, cleCadrage = "", hauteur = 520, o
             {lignes.ys.map((y) => { const sy = versEcran(vue, [0, y])[1]; return <Line key={`gy${y}`} points={[0, sy, taille.w, sy]} stroke={y === 0 ? "#c7cdd8" : "#eef0f4"} strokeWidth={1}/>; })}
           </Layer>
           <Layer listening={false}>
-            <Group {...t}><CoucheObjets objets={affiches} selection={selection} echelle={vue.echelle}/></Group>
+            <Group {...t} opacity={superposition ? 0.35 : 1}><CoucheObjets objets={affiches} selection={selection} echelle={vue.echelle}/></Group>
+            {superposition && <Group {...t}><CoucheLots items={superposition}/></Group>}
             <Group {...t}><CoucheMesure outil={outil === "mesure" ? mesureOutil : null} echelle={vue.echelle}/></Group>
           </Layer>
-          {superposition && <Layer listening={false}>{superposition(vue)}</Layer>}
+          {dessinSaisie && <Layer listening={false}>{dessinSaisie(vue)}</Layer>}
           <Layer listening={false}>
             {textes.map((o) => {
               const [sx, sy] = versEcran(vue, o.geometry.coordinates);
@@ -222,6 +241,7 @@ export default function PlanKonva({ T, objets, cleCadrage = "", hauteur = 520, o
                 ))}
               </Group>
             ))}
+            <EtiquettesLots etiquettes={etiquettesLots}/>
             <Rect x={16} y={taille.h - 30} width={barre.px} height={5} fill="#10213f"/>
             <Text x={16} y={taille.h - 22} fontSize={11} fill="#10213f" text={barre.libelle}/>
           </Layer>

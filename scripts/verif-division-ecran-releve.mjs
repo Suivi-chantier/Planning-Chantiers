@@ -116,7 +116,7 @@ ok(/from "\.\.\/releve\/fiches\.js"/.test(DON) && /preparerEnregistrement\(/.tes
 ok(/import \{ bilanPreparation \} from "\.\.\/\.\.\/releve\/bilan\.mjs"/.test(PUR) && /import \{ rapportPreparation \} from "\.\.\/\.\.\/generateur\/generateur\.mjs"/.test(PUR)
   && /import \{ comparer, mesurer \} from "\.\.\/\.\.\/releve\/comparaison\.mjs"/.test(PUR),
   "bilan, rapport de préparation 3A et comparaison : modules déjà en ligne (releve/, generateur/), aucun recalcul parallèle");
-ok(/aptitudesAffichees\(r, \{ erreurPreparation \}\)/.test(lire(`${DOSSIER}/BilanReleve.jsx`)) && !/"READY"/.test(lire(`${DOSSIER}/BilanReleve.jsx`).replace(/a\.statut !== "READY"/, "")),
+ok(/aptitudesAffichees\(r, \{ erreurPreparation, aVariante \}\)/.test(lire(`${DOSSIER}/BilanReleve.jsx`)) && !/"READY"/.test(lire(`${DOSSIER}/BilanReleve.jsx`).replace(/a\.statut !== "READY"/, "")),
   "BilanReleve.jsx : aptitudes lues dans aptitudesAffichees, aucune aptitude écrite en dur");
 ok(/executerActionPlan\(client, \{[^}]*action: "edition", operations: \[operation\]/.test(lire(`${DOSSIER}/PanneauReleve.jsx`)),
   "équipement validé : nouvelle version du plan par executerActionPlan (annulable)");
@@ -214,15 +214,55 @@ ok(apt0[0].statut === c0.bilan.aptitude["3A"].status && apt0[0].statut === "NOT_
   `relevé réel G2 sans validation ni entrée : découpes « ${apt0[0].etat} » (${apt0[0].explication})`);
 ok(apt0[1].statut === "NON_CALCULABLE" && apt0[2].statut === "NON_CALCULABLE", "redécoupage et affectations d'usages : « non calculable »");
 ok(E.aptitudesAffichees(c0.bilan, { erreurPreparation: "x" })[0].statut === "NON_CALCULABLE", "rapport de préparation en échec : découpes « non calculable », jamais « prête »");
-// Toutes les combinaisons d'aptitude du bilan : 3B / USAGES jamais affichées autrement que « non calculable ».
+// Toutes les combinaisons d'aptitude du bilan : sans variante, 3B / USAGES « non calculable » ; avec variante, telles que calculées.
 const jamaisPret = REL.bilans.every((b) => {
   const e = b.entrees;
   const bi = R.bilanPreparation({ niveau: e.niveau, nbNiveaux: e.nb_niveaux, ficheNiveau: e.fiche_niveau, ficheBatiment: e.fiche_batiment, plan: e.plan,
     statutGeometrie: e.statut_geometrie, preparation: e.preparation, reglesNonEvaluables: e.regles_non_evaluables, aVariante: e.a_variante });
   const a = E.aptitudesAffichees(bi);
-  return a[0].statut === bi.aptitude["3A"].status && a[1].statut === "NON_CALCULABLE" && a[2].statut === "NON_CALCULABLE";
+  const av = E.aptitudesAffichees(bi, { aVariante: true });
+  return a[0].statut === bi.aptitude["3A"].status && a[1].statut === "NON_CALCULABLE" && a[2].statut === "NON_CALCULABLE"
+    && av[1].statut === bi.aptitude["3B"].status && av[2].statut === bi.aptitude.USAGES.status;
 });
-ok(jamaisPret, `${REL.bilans.length} bilans de Profero Plan : 3A affichée telle que calculée, 3B et usages toujours « non calculable »`);
+ok(jamaisPret, `${REL.bilans.length} bilans de Profero Plan : 3A telle que calculée ; 3B et usages « non calculable » sans variante, tels que calculés avec une variante`);
+
+// Entrées mode B (redecoupage/bilanModeB.mjs, tâche 14) : règles PRO non évaluables et variante, comme _rules_not_evaluable.
+{
+  const RB = await charger("src/Division/redecoupage/redecoupage.mjs");
+  const RT = await charger("src/Division/releve/rattachement.mjs");
+  const cfg = defaultConfig();
+  const niveauxEtude = [{ id: "n1", altitude_m: null }];
+  const survey = RT.contexteNiveau({ levelId: "n1", ficheNiveau: fiches.niveau, ficheBatiment: fiches.batiment, niveaux: [{ id: "n1", elevation_m: null, alignment: null }] });
+  const st = N.statutNiveau(v1, []);
+  const env = RB.construireEnvironnement(etatG2, E.niveauGenerateur(niveau, v1), st, {}, cfg.EQUILIBREE, survey);
+  const sansVar = { reglagesPro: {}, variante: null, revision: null, planVariante: null, autres: [] };
+  const t0 = Date.now();
+  const cb = E.calculerBilan({ niveau, nbNiveaux: 1, fiches, version: v1, validations: [], modeB: sansVar, niveaux: niveauxEtude, fichesNiveaux: {} });
+  const duree = Date.now() - t0;
+  const attendu = RB.reglesNonEvaluables({ variante: null, env, poids: cfg.score_weights, reglagesPro: {}, autres: [] });
+  ok(!cb.erreurRegles && !cb.aVariante && JSON.stringify(cb.bilan.rules_not_evaluable) === JSON.stringify(attendu) && attendu.length > 0
+    && attendu.every((r) => r.subject === "plan sans affectation"),
+    `relevé réel G2 sans variante : ${attendu.length} règles PRO non évaluables sur le « plan sans affectation » (= reglesNonEvaluables de la tâche 14, ${duree} ms)`);
+  const ab = E.aptitudesAffichees(cb.bilan, { aVariante: cb.aVariante });
+  ok(ab[1].statut === "NON_CALCULABLE" && ab[1].explication === E.MSG_MODE_B && ab[2].statut === "NON_CALCULABLE",
+    `sans variante : redécoupage « ${ab[1].etat} » (${ab[1].explication})`);
+  // Avec une variante (révision courante = copie de travail initiale) : aptitudes 3B et usages calculées par le bilan.
+  const etatVar = RB.etatInitial(env);
+  const variante = { id: "var-1", created_at: "2026-12-09T10:00:00Z", rang: 1, libelle: "Variante 1", version_plan: 1, parametres: { generation: {} }, revision_courante: 1 };
+  const revision = { etat: etatVar, evaluation: RB.evaluer(etatVar, env, cfg.score_weights) };
+  const cv = E.calculerBilan({ niveau, nbNiveaux: 1, fiches, version: v1, validations: [], niveaux: niveauxEtude, fichesNiveaux: {},
+    modeB: { reglagesPro: {}, variante, revision, planVariante: v1, autres: [] } });
+  const attenduV = RB.reglesNonEvaluables({ variante: { label: "Variante 1", state: etatVar, evaluation: revision.evaluation }, env, reglagesPro: {}, autres: [] });
+  const av = E.aptitudesAffichees(cv.bilan, { aVariante: cv.aVariante });
+  ok(cv.aVariante && JSON.stringify(cv.bilan.rules_not_evaluable) === JSON.stringify(attenduV) && attenduV.every((r) => r.subject === "Variante 1")
+    && av[1].statut === cv.bilan.aptitude["3B"].status && av[2].statut === cv.bilan.aptitude.USAGES.status,
+    `avec une variante : règles évaluées sur « Variante 1 » ; redécoupage « ${av[1].etat} », usages « ${av[2].etat} » (calculés)`);
+  ok(E.suggestionsAffichees(cv.bilan, { aVariante: true }) === cv.bilan.suggestions, "avec une variante : compléments prioritaires du bilan tels quels");
+  const DONB = lire("src/Division/donnees/releveDonnees.js");
+  ok(/import \{ entreesBilanModeB \} from "\.\.\/\.\.\/redecoupage\/bilanModeB\.mjs"/.test(PUR) && /listerVariantes\(client, niveauId\)/.test(DONB)
+    && /lireRevision\(client, variante\.id, variante\.revision_courante\)/.test(DONB) && /lireReglagesReglesPro\(client, etudeId\)/.test(DONB),
+    "entrées mode B : entreesBilanModeB (tâche 14) ; variantes, révision courante et réglages PRO lus par scenariosDonnees / reglagesDonnees");
+}
 ok(E.suggestionsAffichees(c0.bilan).every((x) => x.action !== "Une découpe (variante) du niveau" && !x.unlocks.includes("3B") && !x.unlocks.includes("USAGES")),
   "compléments prioritaires : rien qui suppose le mode B");
 
@@ -273,7 +313,7 @@ const ECRAN = lire("src/Division/ecrans/EcranEtude.jsx");
 ok(/import PanneauReleve from "\.\/releve\/PanneauReleve\.jsx"/.test(ECRAN) && /<PanneauReleve key=\{niveauOuvert\.id\}/.test(ECRAN) && /setRevisionPlan/.test(ECRAN),
   "EcranEtude.jsx : relevé technique sous le plan du niveau ouvert ; plan relu après un équipement");
 const PK = lire("src/Division/ecrans/plan/PlanKonva.jsx");
-ok(/onClicMonde = null, onDepotMonde = null, superposition = null/.test(PK) && /if \(onClicMonde\) \{ onClicMonde\(versMonde\(vue, ecran\)\); return; \}/.test(PK),
+ok(/onClicMonde = null, onDepotMonde = null, dessinSaisie = null/.test(PK) && /if \(onClicMonde\) \{ onClicMonde\(versMonde\(vue, ecran\)\); return; \}/.test(PK),
   "PlanKonva.jsx : saisie facultative (clic, dépôt, superposition) ; affichage inchangé sans ces options");
 {
   const choisir = PK.slice(PK.indexOf("const choisir"), PK.indexOf("const choisir") + 400);

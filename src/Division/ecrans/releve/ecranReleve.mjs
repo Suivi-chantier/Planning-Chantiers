@@ -18,6 +18,9 @@ import { defaultConfig, gammeDe } from "../../regles/gammes.mjs";
 import { rapportPreparation } from "../../generateur/generateur.mjs";
 import { decouperPdfImapper } from "../../../Renovation/releveImapper.mjs";
 import { statutNiveau } from "../../niveaux/validationNiveau.mjs";
+import { contexteNiveau } from "../../releve/rattachement.mjs";
+import { construireEnvironnement } from "../../redecoupage/contexte.mjs";
+import { entreesBilanModeB } from "../../redecoupage/bilanModeB.mjs";
 
 // ── Libellés (SurveyPanel.tsx) ───────────────────────────────────────────────
 export const STATUT_LIBELLE = Object.freeze({ KNOWN: "Renseigné", TO_CONFIRM: "À confirmer", UNKNOWN: "Inconnu" });
@@ -65,9 +68,9 @@ export function repartirBrouillon(brouillon) {
 // level_status de Profero Plan) : même chiffre = même service, aucun doublon ici.
 
 // ── Bilan de préparation ─────────────────────────────────────────────────────
-export const MSG_MODE_B = "Le redécoupage (mode B) n'est pas encore disponible dans l'application : aptitude non calculable.";
-export const MSG_USAGES = "Les affectations d'usages dépendent du redécoupage (mode B), pas encore disponible : aptitude non calculable.";
-export const MSG_REGLES = "Règles Profero non évaluables : non calculées (elles s'évaluent sur une découpe du redécoupage, pas encore disponible).";
+export const MSG_MODE_B = "Aucune variante de redécoupage (mode B) pour ce niveau : aptitude non calculable tant qu'aucune variante n'existe (l'écran du redécoupage arrive dans une prochaine mise à jour).";
+export const MSG_USAGES = "Les affectations d'usages portent sur une variante de redécoupage (mode B) ; aucune pour ce niveau : aptitude non calculable.";
+export const MSG_REGLES = "Règles Profero : calcul impossible";
 const BLOCAGE_USAGES = "Une découpe (variante) du niveau";
 
 /** Niveau au format du moteur 3A (BuildingLevel de Profero Plan). */
@@ -78,13 +81,41 @@ export function niveauGenerateur(niveau, version) {
 }
 
 /**
+ * Entrées « mode B » du bilan (_latest_variant, _rules_not_evaluable de Profero Plan), via redecoupage/bilanModeB.mjs :
+ * - sans variante du niveau : règles PRO évaluées sur le plan sans affectation (paramètres de redécoupage par défaut,
+ *   gamme Équilibrée, poids de score des réglages) ;
+ * - avec variante : sur sa révision courante, environnement de la variante (version du plan et paramètres enregistrés).
+ * `modeB` : lecture de lireEntreesModeB ; `niveaux` / `fichesNiveaux` : niveaux de l'étude et fiches en vigueur
+ * (rattachements du level_context).
+ */
+export function entreesModeB({ niveau, version, statut, fiches, configGammes, modeB, niveaux = [], fichesNiveaux = {} }) {
+  if (!version || !modeB) return { aVariante: false, reglesNonEvaluables: [] };
+  const cfg = configGammes || defaultConfig();
+  const survey = contexteNiveau({ levelId: niveau.id, ficheNiveau: fiches.niveau, ficheBatiment: fiches.batiment,
+    niveaux: niveaux.map((n) => ({ id: n.id, elevation_m: n.altitude_m, alignment: fichesNiveaux[n.id]?.alignment ?? null })) });
+  const { variante, revision, planVariante } = modeB;
+  const generation = (variante && variante.parametres && variante.parametres.generation) || {};
+  const pv = variante ? planVariante : version;
+  const env = construireEnvironnement(pv.etat, niveauGenerateur(niveau, pv), statut, generation,
+    gammeDe(cfg, generation.tier || "EQUILIBREE"), survey);
+  const altitude = (id) => { const n = niveaux.find((x) => x.id === id); return n && n.altitude_m != null ? Number(n.altitude_m) : null; };
+  return entreesBilanModeB({
+    aPlan: true,
+    variantes: variante ? [{ id: variante.id, created_at: variante.created_at, rank: variante.rang, label: variante.libelle }] : [],
+    revisionCourante: revision ? { state: revision.etat, evaluation: revision.evaluation } : null,
+    env, poids: generation.weights || cfg.score_weights || {}, reglagesPro: modeB.reglagesPro || {},
+    autres: (modeB.autres || []).map((a) => ({ elevation_m: altitude(a.niveauId), state: a.revision.etat, level_id: a.niveauId })),
+  });
+}
+
+/**
  * Bilan d'un niveau (readiness de Profero Plan) à partir des lectures de l'écran.
  * - rapport de préparation 3A : celui du générateur (paramètres par défaut, gamme Équilibrée des réglages de l'étude) ;
- * - variante et règles PRO : mode B pas encore disponible → non transmis (l'écran l'affiche « non calculable »).
+ * - variante et règles PRO non évaluables : entreesModeB (redecoupage/bilanModeB.mjs), comme l'original.
  * `niveau` : ligne division_niveaux ; `version` : version courante du plan (avec `etat`) ou null ;
  * `fiches` : { niveau, batiment } (vues de fiche) ; `configGammes` : config enregistrée ou null (défaut du moteur).
  */
-export function calculerBilan({ niveau, nbNiveaux, fiches, version, validations, configGammes = null }) {
+export function calculerBilan({ niveau, nbNiveaux, fiches, version, validations, configGammes = null, modeB = null, niveaux = [], fichesNiveaux = {} }) {
   const plan = version ? version.etat : null;
   const statut = statutNiveau(version, validations);
   let preparation = null;
@@ -97,33 +128,46 @@ export function calculerBilan({ niveau, nbNiveaux, fiches, version, validations,
       erreurPreparation = e?.message || String(e);
     }
   }
+  let entrees = { aVariante: false, reglesNonEvaluables: [] };
+  let erreurRegles = null;
+  try {
+    entrees = entreesModeB({ niveau, version, statut, fiches, configGammes, modeB, niveaux, fichesNiveaux });
+  } catch (e) {
+    erreurRegles = e?.message || String(e);
+  }
   const n = (v) => (v === null || v === undefined ? null : Number(v));
   const bilan = bilanPreparation({
     niveau: { id: niveau.id, label: niveau.libelle, elevation_m: n(niveau.altitude_m), ceiling_height_m: n(niveau.hsp_m),
       floor_thickness_m: n(niveau.epaisseur_plancher_m) },
     nbNiveaux, ficheNiveau: fiches.niveau, ficheBatiment: fiches.batiment, plan, statutGeometrie: statut,
-    preparation, reglesNonEvaluables: [], aVariante: false,
+    preparation, reglesNonEvaluables: entrees.reglesNonEvaluables, aVariante: entrees.aVariante,
   });
-  return { bilan, statut, preparation, erreurPreparation };
+  return { bilan, statut, preparation, erreurPreparation, erreurRegles, aVariante: entrees.aVariante };
 }
 
 /**
- * Aptitudes telles que l'écran les montre : 3A calculée (rapport de préparation réel), 3B et usages
- * « non calculable » tant que le mode B n'est pas en service. Jamais « prête » sans calcul.
+ * Aptitudes telles que l'écran les montre : 3A calculée (rapport de préparation réel). 3B et usages : calculés par
+ * le bilan quand une variante de redécoupage existe pour le niveau ; sinon « non calculable » (l'écran du mode B
+ * n'est pas encore en service). Jamais « prête » sans calcul.
  */
-export function aptitudesAffichees(bilan, { erreurPreparation = null } = {}) {
-  const a3 = bilan.aptitude["3A"];
+export function aptitudesAffichees(bilan, { erreurPreparation = null, aVariante = false } = {}) {
+  const a = bilan.aptitude;
+  const calculee = (cle) => ({ cle, statut: a[cle].status, explication: a[cle].explanation });
   return [
     erreurPreparation
       ? { cle: "3A", statut: "NON_CALCULABLE", explication: `Rapport de préparation impossible : ${erreurPreparation}` }
-      : { cle: "3A", statut: a3.status, explication: a3.explanation },
-    { cle: "3B", statut: "NON_CALCULABLE", explication: MSG_MODE_B },
-    { cle: "USAGES", statut: "NON_CALCULABLE", explication: MSG_USAGES },
+      : calculee("3A"),
+    aVariante ? calculee("3B") : { cle: "3B", statut: "NON_CALCULABLE", explication: MSG_MODE_B },
+    aVariante ? calculee("USAGES") : { cle: "USAGES", statut: "NON_CALCULABLE", explication: MSG_USAGES },
   ].map((x) => ({ ...x, libelle: GENERATION_LIBELLE[x.cle], etat: APTITUDE_LIBELLE[x.statut] }));
 }
 
-/** Suggestions du bilan sans ce qui dépend du mode B (variante supposée absente) : ordre du bilan conservé. */
-export function suggestionsAffichees(bilan) {
+/**
+ * Suggestions du bilan. Sans variante : sans « Une découpe (variante) du niveau » ni les mentions 3B / usages
+ * (aptitudes non calculables) ; ordre du bilan conservé. Avec variante : telles quelles.
+ */
+export function suggestionsAffichees(bilan, { aVariante = false } = {}) {
+  if (aVariante) return bilan.suggestions;
   return bilan.suggestions.filter((s) => s.action !== BLOCAGE_USAGES)
     .map((s) => ({ ...s, unlocks: s.unlocks.filter((u) => u !== "3B" && u !== "USAGES") }));
 }

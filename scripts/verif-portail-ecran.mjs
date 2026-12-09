@@ -10,6 +10,8 @@ import { createRequire } from "node:module";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { populationDuJeton, bonjour, etapesTriees, tachesClient, etatSection, libelleEtape, statutEtape, dateFr } from "../src/Portail/portailVue.mjs";
+import { C as CHARTE_PORTAIL, MOTS_INTERDITS_CLIENT, motsInterditsTrouves } from "../src/Portail/portailCharte.mjs";
+import { CHARTE_FICHE } from "../src/Invest/charteFiche.mjs";
 
 const racine = fileURLToPath(new URL("..", import.meta.url));
 const lire = (r) => readFileSync(join(racine, r), "utf8");
@@ -86,11 +88,12 @@ await test("7. le téléchargement passe uniquement par la fonction portail-docu
   assert.match(JSX, /functions\.invoke\("portail-document-url"/);
   assert.ok(!/storage\.from|createSignedUrl|invest-documents/.test(JSX));
 });
-await test("8. aucun module du bureau n'est importé par le portail", () => {
+await test("8. aucun module du bureau n'est importé par le portail (seule exception : la charte de couleurs, module sans aucun import)", () => {
   const imports = [...(JSX + lire("src/Portail/portailVue.mjs") + lire("src/Portail/MonDossier.jsx") + lire("src/Portail/MesPieces.jsx") + lire("src/Portail/portailChamps.mjs")
-    + AFFICHAGE.map(lire).join("\n")).matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual([...new Set(imports.filter((i) => i.startsWith(".")))].sort(), ["../supabase", "./MesPieces", "./MesPiecesEcran", "./MonDossier", "./MonDossierEcran", "./PortailEcran", "./portailChamps", "./portailVue"]);
-  assert.ok(!/Invest|Renovation|App\.jsx|constants/.test(imports.join(" ")));
+    + lire("src/Portail/portailCharte.mjs") + AFFICHAGE.map(lire).join("\n")).matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual([...new Set(imports.filter((i) => i.startsWith(".")))].sort(), ["../Invest/charteFiche.mjs", "../supabase", "./MesPieces", "./MesPiecesEcran", "./MonDossier", "./MonDossierEcran", "./PortailEcran", "./portailChamps", "./portailCharte", "./portailVue"]);
+  assert.ok(!/Invest|Renovation|App\.jsx|constants/.test(imports.filter((i) => i !== "../Invest/charteFiche.mjs").join(" ")));
+  assert.ok(!/\bimport\b|require\(/.test(lire("src/Invest/charteFiche.mjs").replace(/\/\/.*$/gm, "")), "charteFiche.mjs ne charge rien d'autre");
 });
 await test("9. main.jsx : /espace-client charge le portail, le reste le bureau ; PWA bureau non enregistrée sur le portail", () => {
   assert.match(MAIN, /\/\^\\\/espace-client\(\\\/\|\$\)\/\.test\(window\.location\.pathname\)/);
@@ -113,7 +116,7 @@ await test("11. la partie AFFICHAGE ne touche jamais la base : ni supabase, ni f
     assert.ok(!/supabase/i.test(code), `${f} : aucune mention de supabase`);
     assert.ok(!/\.(from|rpc|select|insert|update|upsert|delete|invoke|uploadToSignedUrl)\(|\bstorage\b|\bauth\.|fetch\(|window\.open|XMLHttpRequest/.test(code), `${f} : aucun appel de chargement ni d'écriture`);
     const imports = [...code.matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]);
-    for (const i of imports) assert.ok(["react", "./portailVue", "./portailChamps", "./MonDossierEcran", "./MesPiecesEcran"].includes(i), `${f} : import interdit ${i}`);
+    for (const i of imports) assert.ok(["react", "./portailVue", "./portailChamps", "./portailCharte", "./MonDossierEcran", "./MesPiecesEcran"].includes(i), `${f} : import interdit ${i}`);
   }
 });
 await test("12. la partie CHARGEMENT alimente l'affichage : PortailClient rend EcranPortail ; MonDossier et MesPieces ne rendent plus rien", () => {
@@ -141,8 +144,9 @@ await test("13. l'affichage se construit seul, sans le module supabase (bundle e
     packages: "external", logLevel: "silent", metafile: true, resolveExtensions: [".jsx", ".js", ".mjs", ".json"], // comme Vite (portailChamps.mjs)
     plugins: [{ name: "interdit-supabase", setup(b) { b.onResolve({ filter: /supabase/ }, (a) => ({ errors: [{ text: `import interdit dans l'affichage : ${a.path}` }] })); } }],
   });
-  const fichiers = Object.keys(r.metafile.inputs).map((x) => x.replace(/\\/g, "/").replace(/^.*src\/Portail\//, ""));
-  assert.deepEqual(fichiers.sort(), ["MesPiecesEcran.jsx", "MonDossierEcran.jsx", "PortailEcran.jsx", "portailChamps.mjs", "portailVue.js", "portailVue.mjs"]);
+  const fichiers = Object.keys(r.metafile.inputs).map((x) => x.replace(/\\/g, "/").replace(/^.*src\//, ""));
+  assert.deepEqual(fichiers.sort(), ["Invest/charteFiche.mjs", "Portail/MesPiecesEcran.jsx", "Portail/MonDossierEcran.jsx", "Portail/PortailEcran.jsx", "Portail/portailChamps.mjs",
+    "Portail/portailCharte.js", "Portail/portailCharte.mjs", "Portail/portailVue.js", "Portail/portailVue.mjs"]);
   const M = await import(`file://${sortie.replace(/\\/g, "/")}?t=${Date.now()}`);
   const React = require("react");
   const { renderToStaticMarkup } = require("react-dom/server");
@@ -151,7 +155,7 @@ await test("13. l'affichage se construit seul, sans le module supabase (bundle e
   const actions = Object.fromEntries(["deconnexion", "telecharger", "enregistrerReponse", "majTelephone", "rechargerInfos", "deposer", "rechargerPieces"].map((k) => [k, espion(k)]));
   const html = (props) => renderToStaticMarkup(React.createElement(M.default, { aujourdhui: "2026-10-01", actions, ...props }))
     .replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
-  rendu = { html, appels };
+  rendu = { html, appels, module: M };
 });
 
 // Données fictives (exemple issu des tests, données fictives) : aucun client réel.
@@ -196,11 +200,12 @@ await test("16. chargement, erreur et vide restent trois états distincts (écra
   for (const ls of [false, true]) {
     assert.ok(html({ espace: null, infos: INFOS, pieces: PIECES, lectureSeule: ls }).includes("Chargement de votre espace…"));
     const err = html({ espace: { ...ESPACE, dossiers: section(null, { message: "x" }), documents: section([], { message: "x" }), taches: section(null, { message: "x" }) }, infos: { etat: "erreur" }, pieces: { etat: "erreur" }, lectureSeule: ls });
-    for (const t of ["Impossible d'afficher votre dossier", "Impossible d'afficher vos documents", "Impossible d'afficher vos tâches", "Impossible d'afficher vos informations", "Impossible d'afficher vos pièces"]) assert.ok(err.includes(t), `erreur attendue : ${t}`);
-    for (const t of ["Aucun dossier", "Aucun document", "Rien à faire", "ne vous a pas demandé", "Chargement de vos informations"]) assert.ok(!err.includes(t), `une erreur affichée comme « rien » : ${t}`);
+    for (const t of ["Impossible d'afficher votre projet", "Impossible d'afficher vos documents", "Impossible d'afficher vos prochaines actions", "Impossible d'afficher vos informations", "Impossible d'afficher les documents demandés"]) assert.ok(err.includes(t), `erreur attendue : ${t}`);
+    for (const t of ["prépare votre dossier", "pas encore partagé", "Rien à faire", "ne vous a pas demandé", "Chargement de vos informations", "Votre projet avance"]) assert.ok(!err.includes(t), `une erreur affichée comme « rien » ou comme un progrès : ${t}`);
     const vide = html({ espace: { ...ESPACE, dossiers: section([]), documents: section([]), taches: section([]), evenements: section([]) }, infos: { etat: "chargement" }, pieces: { etat: "pret", demandees: [], depots: [] }, lectureSeule: ls });
-    for (const t of ["Aucun dossier n'est partagé", "Aucun document n'est partagé", "Rien à faire de votre côté", "Aucune nouvelle", "ne vous a pas demandé de pièce", "Chargement de vos informations…"]) assert.ok(vide.includes(t), `état attendu : ${t}`);
+    for (const t of ["Votre conseiller prépare votre dossier", "Votre conseiller ne vous a pas encore partagé de document", "Rien à faire de votre côté", "Pas encore de nouvelle", "ne vous a pas demandé de document", "Chargement de vos informations…"]) assert.ok(vide.includes(t), `état attendu : ${t}`);
     assert.ok(!/Impossible d'afficher/.test(vide), "un état vide n'est pas une erreur");
+    assert.ok(!vide.includes("Votre projet avance"), "aucun projet affiché : on ne dit pas qu'il avance");
   }
 });
 
@@ -215,6 +220,87 @@ await test("17. téléphone : un nouveau numéro « en cours de vérification »
     const sans = html({ espace: ESPACE, infos: INFOS, pieces: PIECES, lectureSeule: ls });
     assert.ok(!/data-demande-telephone/.test(sans), "aucune demande : aucun message");
   }
+});
+
+// ── Charte bleu nuit et or, téléphone d'abord, ton chaleureux (tâche 4 du projet portail v2) ─────
+const sansCommentaires = (code) => code.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "").replace(/\s\/\/ .*$/gm, "");
+await test("18. charte bleu nuit et or : couleurs prises dans CHARTE_FICHE (aucun code recopié), fond bleu nuit, plus de fond crème", () => {
+  for (const [cle, val] of [["fond", "marine900"], ["marine", "marine900"], ["or", "or500"], ["orFonce", "or600"], ["creme", "creme"], ["texte", "encre"], ["doux", "discret"], ["bleu", "bleu700"]])
+    assert.equal(CHARTE_PORTAIL[cle], CHARTE_FICHE[val], `couleur ${cle} = CHARTE_FICHE.${val}`);
+  assert.equal(CHARTE_FICHE.marine900, "#071426");
+  assert.equal(CHARTE_FICHE.or500, "#d6a84c");
+  for (const f of AFFICHAGE) {
+    const code = sansCommentaires(lire(f));
+    assert.ok(!/#[0-9a-fA-F]{6}\b/.test(code), `${f} : aucun code couleur recopié (tout vient de portailCharte)`);
+    assert.match(code, /import \{[^}]*\bC\b[^}]*\} from "\.\/portailCharte"/, `${f} : couleurs importées de portailCharte`);
+  }
+  const { CSS_ESPACE } = rendu?.module || {};
+  assert.ok(CSS_ESPACE, "CSS de l'espace disponible (contrôle 13)");
+  assert.match(CSS_ESPACE, new RegExp(`\\.pc-racine\\{[^}]*background-color:${CHARTE_FICHE.marine900}`), "fond principal bleu nuit");
+  assert.ok(!new RegExp(`\\.pc-racine\\{[^}]*background(-color)?:${CHARTE_FICHE.creme}`).test(CSS_ESPACE), "le crème n'est plus le fond principal");
+  assert.match(CSS_ESPACE, new RegExp(`\\.pc-btn-or\\{[^}]*background:${CHARTE_FICHE.or500}`), "bouton principal or");
+});
+await test("19. téléphone d'abord : zones tactiles de 44 px au moins, texte de 16 px, champs à 16 px (pas de zoom forcé), grilles sans débordement", () => {
+  const { CSS_ESPACE } = rendu?.module || {};
+  assert.ok(CSS_ESPACE, "CSS de l'espace disponible (contrôle 13)");
+  const regle = (css, sel) => { const m = css.match(new RegExp(`(^|\\})\\s*${sel.replace(/[.[\]"=]/g, "\\$&")}\\{([^}]*)\\}`, "m")); assert.ok(m, `règle ${sel} présente`); return m[2]; };
+  const px = (decl, prop) => { const m = decl.match(new RegExp(`(^|;)${prop}:(\\d+)px`)); return m ? Number(m[2]) : 0; };
+  assert.ok(px(regle(CSS_ESPACE, ".pc-btn"), "min-height") >= 44, "boutons : 44 px au moins");
+  assert.ok(px(regle(CSS_ESPACE, ".pc-input"), "min-height") >= 44, "champs : 44 px au moins");
+  assert.ok(px(regle(CSS_ESPACE, ".pc-input"), "font-size") >= 16, "champs : 16 px (évite le zoom automatique du téléphone)");
+  assert.ok(px(regle(CSS_ESPACE, ".pc-racine"), "font-size") >= 16, "texte courant : 16 px");
+  assert.ok(px(regle(CSS_ESPACE, ".pc-details summary"), "min-height") >= 44, "« Déjà fait » : 44 px au moins");
+  assert.match(regle(CSS_ESPACE, ".pc-etapes"), /minmax\(min\(100%,/, "grille des étapes : jamais plus large que l'écran");
+  const MD = lire("src/Portail/MonDossierEcran.jsx").replace(/\$\{[^}]*\}/g, "X"); // couleurs interpolées retirées
+  assert.ok(px(regle(MD, ".md-onglet"), "min-height") >= 44, "onglets : 44 px au moins");
+  assert.ok(px(regle(MD, ".md-case label"), "min-height") >= 44, "cases à cocher : ligne de 44 px");
+  assert.match(regle(MD, ".md-grille"), /minmax\(min\(100%,/, "grille du formulaire : jamais plus large que l'écran");
+  assert.match(regle(MD, ".md-onglets"), /minmax\(min\(100%,/, "onglets : jamais plus larges que l'écran");
+  for (const f of AFFICHAGE) assert.ok(!/fontSize: 1[0-2]\b|font-size:1[0-2]px/.test(sansCommentaires(lire(f)).replace(/\.pc-logo-sous\{[^}]*\}/, "")), `${f} : aucun texte sous 13 px (hors logo)`);
+});
+// Texte visible d'un rendu : sans balises, sans feuille de style, entités décodées.
+const texteVisible = (h) => h.replace(/<style[\s\S]*?<\/style>/g, " ").replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/\s+/g, " ");
+await test("20. aucun mot interdit (skill portail-client) dans les textes lus par le client : écran, aperçu, vide, erreur, refus, connexion", () => {
+  // Le détecteur lui-même : chaque famille de mots interdits est bien reconnue.
+  for (const [t, attendu] of [["La balle est chez vous", "balle"], ["Étape bloquée", "bloqu"], ["Non concerné", "concern"], ["Sans honoraires internes", "honoraires"], ["Le vendeur a accepté", "vendeur"],
+    ["Prix négocié : 1 €", "négoci"], ["Vois avec ton conseiller", "tutoiement"], ["statut a_venir", "snake_case"], ["Lien d'annonce", "annonce"], ["Votre agence", "agence"]])
+    assert.ok(motsInterditsTrouves(t).some((n) => n.toLowerCase().includes(attendu)), `détecteur : « ${t} »`);
+  assert.deepEqual(motsInterditsTrouves("Votre projet avance : votre conseiller vérifie vos documents."), []);
+  assert.ok(MOTS_INTERDITS_CLIENT.length >= 10);
+  const { html } = exiger();
+  // Exemple issu des tests, données fictives : statuts internes « bloquee », « non_applicable », « non_concerne » fournis exprès.
+  const jargon = { ...ESPACE,
+    etapes: section([{ id: 1, dossier_id: "d1", etape: "recherche", statut: "bloquee" }, { id: 2, dossier_id: "d1", etape: "financement", statut: "non_applicable" }, { id: 3, dossier_id: "d1", etape: "signature", statut: "terminee" }]),
+    taches: section([{ id: "t1", action_title: "Tâche fictive", status: "a_faire", due_date: "2026-09-01" }, { id: "t2", action_title: "Tâche écartée", status: "non_concerne" }, { id: "t3", action_title: "Tâche faite", status: "fait" }]),
+    dossiers: section([{ ...ESPACE.dossiers.lignes[0], statut: "suspendu", lettre_mission_statut: "a_emettre" }]) };
+  const PIECES_TOUS = { ...PIECES, depots: [...PIECES.depots, { id: "x3", piece_cle: "p1", nom_fichier: "refus.pdf", statut: "refuse", motif: "Illisible" }] };
+  const telRefus = { ...INFOS, reponses: { ...INFOS.reponses, telephone: { section: "telephone", statut: "refuse", donnees: { telephone: "07 99 99 99 99" }, note_traitement: "Motif fictif" } } };
+  const ecrans = [];
+  for (const ls of [false, true]) {
+    ecrans.push([`écran (lecture seule ${ls})`, html({ espace: jargon, infos: telRefus, pieces: PIECES_TOUS, lectureSeule: ls })]);
+    ecrans.push([`vide (${ls})`, html({ espace: { ...ESPACE, dossiers: section([]), documents: section([]), taches: section([]), evenements: section([]) }, infos: { etat: "chargement" }, pieces: { etat: "pret", demandees: [], depots: [] }, lectureSeule: ls })]);
+    ecrans.push([`erreur (${ls})`, html({ espace: { ...ESPACE, dossiers: section(null, { message: "x" }), etapes: section(null, { message: "x" }), documents: section(null, { message: "x" }), taches: section(null, { message: "x" }), evenements: section(null, { message: "x" }) }, infos: { etat: "erreur" }, pieces: { etat: "erreur" }, lectureSeule: ls })]);
+    ecrans.push([`chargement (${ls})`, html({ espace: null, infos: INFOS, pieces: PIECES, lectureSeule: ls })]);
+  }
+  for (const [nom, h] of ecrans) assert.deepEqual(motsInterditsTrouves(texteVisible(h)), [], `${nom} : mot interdit à l'écran`);
+  const ecran = texteVisible(ecrans[0][1]);
+  assert.ok(ecran.includes("En attente") && ecran.includes("Sans objet") && !ecran.includes("Tâche écartée"), "statuts internes traduits, tâche « non concernée » masquée");
+  // Écrans de connexion, de mot de passe, lien expiré, accès refusé (PortailClient.jsx) : textes JSX et messages.
+  const code = sansCommentaires(JSX);
+  const textes = [...code.matchAll(/>([^<>{}]*[A-Za-zÀ-ÿ][^<>{}]*)</g), ...[...code.matchAll(/"([^"\n]*)"/g)].filter((m) => /\s/.test(m[1]))].map((m) => m[1]);
+  assert.ok(textes.some((t) => t.includes("Se connecter")) && textes.some((t) => t.includes("Bienvenue")), "textes de connexion trouvés");
+  const regles = MOTS_INTERDITS_CLIENT.filter(([nom]) => !/snake_case/.test(nom)); // les clés techniques du code (token_hash…) ne sont pas affichées
+  for (const t of textes) for (const [nom, re] of regles) assert.ok(!re.test(t), `PortailClient.jsx : ${nom} dans « ${t.trim()} »`);
+});
+await test("21. ton chaleureux : vouvoiement et formulations claires (« Votre projet avance », libellés client)", () => {
+  const { html } = exiger();
+  const h = texteVisible(html({ espace: ESPACE, infos: INFOS, pieces: PIECES, lectureSeule: false }));
+  for (const t of ["Votre espace client", "Votre projet avance", "Votre projet", "Ce qui vous concerne", "Vos informations", "Documents à nous transmettre", "Documents de votre conseiller", "Les dernières nouvelles"])
+    assert.ok(h.includes(t), `libellé attendu : ${t}`);
+  for (const t of ["Mes informations", "Pièces à nous transmettre", "Dernières nouvelles", "Voici l'avancement"]) assert.ok(!h.includes(t), `ancien libellé encore présent : ${t}`);
+  const code = sansCommentaires(JSX);
+  for (const t of ["Bienvenue", "Connexion", "Se connecter", "Ce lien n'est plus valable", "Espace réservé aux clients"]) assert.ok(code.includes(t), `connexion : ${t}`);
+  assert.ok(!/>Connexion<\/h1>/.test(code), "la connexion accueille le client (« Bienvenue ») au lieu d'un titre technique");
 });
 
 console.log(`\n${n}/${total} contrôles conformes`);

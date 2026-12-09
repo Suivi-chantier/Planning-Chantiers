@@ -14,8 +14,10 @@
 // Chaque fonction renvoie { …, erreur } et ne lève pas (convention de commun.js).
 // ─────────────────────────────────────────────────────────────────────────────
 import { executer } from "./commun.js";
-import { enregistrerFicheReleve, lireReglagesGammes } from "./reglagesDonnees.js";
-import { lireVersionCourante, listerValidations } from "./planDonnees.js";
+import { enregistrerFicheReleve, lireReglagesGammes, lireReglagesReglesPro } from "./reglagesDonnees.js";
+import { lireVersion, lireVersionCourante, listerValidations } from "./planDonnees.js";
+import { lireRevision, listerVariantes } from "./scenariosDonnees.js";
+import { listerNiveaux } from "./etudesDonnees.js";
 import { argumentsEnregistrement, lireFiche as lireFichePure, preparerAnnulerRetablir, preparerEnregistrement, vueFiche } from "../releve/fiches.js";
 import { controlerDemandeRattachement } from "../releve/rattachement.js";
 
@@ -83,21 +85,59 @@ export async function lireFichesNiveaux(client, etudeId) {
 }
 
 /**
+ * Dernière variante (mode B) d'un niveau avec sa révision courante (_latest_variant + _revision de Profero Plan)
+ * → { variante (ligne division_variantes) | null, revision (ligne division_revisions) | null, erreur }.
+ * listerVariantes trie déjà comme list_variants (création décroissante, puis rang).
+ */
+async function derniereVarianteNiveau(client, niveauId) {
+  const v = await listerVariantes(client, niveauId);
+  if (v.erreur || !v.variantes.length) return { variante: null, revision: null, erreur: v.erreur };
+  const variante = v.variantes[0];
+  const r = await lireRevision(client, variante.id, variante.revision_courante);
+  if (!r.erreur && !r.revision) return { variante, revision: null, erreur: "Révision courante de la variante introuvable." };
+  return { variante, revision: r.revision, erreur: r.erreur };
+}
+
+/**
+ * Entrées « mode B » du bilan (redecoupage/bilanModeB.mjs) : réglages des règles PRO, dernière variante du niveau
+ * (révision courante et version du plan sur laquelle elle a été faite), dernières variantes des autres niveaux.
+ * → { reglagesPro, variante, revision, planVariante, autres: [{ niveauId, variante, revision }], erreur }.
+ */
+export async function lireEntreesModeB(client, { etudeId, niveauId }) {
+  const [pro, niv, ici] = await Promise.all([
+    lireReglagesReglesPro(client, etudeId), listerNiveaux(client, etudeId), derniereVarianteNiveau(client, niveauId),
+  ]);
+  const autresNiveaux = (niv.niveaux || []).filter((n) => n.id !== niveauId);
+  const autres = await Promise.all(autresNiveaux.map(async (n) => ({ niveauId: n.id, ...(await derniereVarianteNiveau(client, n.id)) })));
+  let planVariante = null;
+  let erreurPlan = null;
+  if (ici.variante) {
+    const pv = await lireVersion(client, niveauId, ici.variante.version_plan);
+    planVariante = pv.version || null;
+    erreurPlan = pv.erreur || (pv.version ? null : "Version du plan de la variante introuvable.");
+  }
+  const erreur = [pro.erreur, niv.erreur, ici.erreur, erreurPlan, ...autres.map((a) => a.erreur)].filter(Boolean)[0] || null;
+  return { reglagesPro: pro.ligne ? pro.ligne.reglages : {}, variante: ici.variante, revision: ici.revision, planVariante,
+    autres: autres.filter((a) => a.variante && a.revision), erreur };
+}
+
+/**
  * Tout ce que lit le bilan de préparation d'un niveau : fiches (niveau, bâtiment), version courante
  * du plan, validations du niveau, réglages des gammes → { fiches, version, validations, configGammes, erreur }.
  * Une lecture en échec n'est jamais confondue avec « aucune donnée » : `erreur` non vide.
  */
 export async function lireEntreesBilan(client, { etudeId, niveauId, batimentId }) {
-  const [fn, fb, v, val, g] = await Promise.all([
+  const [fn, fb, v, val, g, mb] = await Promise.all([
     lireFiche(client, { etudeId, portee: "LEVEL", cibleId: niveauId }),
     lireFiche(client, { etudeId, portee: "BUILDING", cibleId: batimentId }),
     lireVersionCourante(client, niveauId),
     listerValidations(client, niveauId),
     lireReglagesGammes(client, etudeId),
+    lireEntreesModeB(client, { etudeId, niveauId }),
   ]);
-  const erreur = [fn, fb, v, val, g].map((x) => x.erreur).filter(Boolean)[0] || null;
+  const erreur = [fn, fb, v, val, g, mb].map((x) => x.erreur).filter(Boolean)[0] || null;
   return {
     fiches: { niveau: fn.fiche, batiment: fb.fiche }, version: v.version, validations: val.validations,
-    configGammes: g.ligne ? g.ligne.config : null, erreur,
+    configGammes: g.ligne ? g.ligne.config : null, modeB: mb, erreur,
   };
 }

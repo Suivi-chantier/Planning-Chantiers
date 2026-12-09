@@ -32,10 +32,10 @@ function Repli({ T, titre, ouvert = false, children }) {
   );
 }
 
-export default function BilanReleve({ T, bilan, erreurPreparation = null }) {
+export default function BilanReleve({ T, bilan, erreurPreparation = null, erreurRegles = null, aVariante = false }) {
   const r = bilan;
-  const aptitudes = aptitudesAffichees(r, { erreurPreparation });
-  const suggestions = suggestionsAffichees(r);
+  const aptitudes = aptitudesAffichees(r, { erreurPreparation, aVariante });
+  const suggestions = suggestionsAffichees(r, { aVariante });
   const nonConfirmes = r.to_confirm.length + r.unconfirmed_elements.length;
   const petit = { fontSize: 12, color: T.textSub };
   return (
@@ -84,7 +84,13 @@ export default function BilanReleve({ T, bilan, erreurPreparation = null }) {
             <tbody>{Object.entries(r.inventory).sort().map(([t, n]) => (
               <tr key={t}><td style={{ paddingRight: 10 }}>{t}</td><td>{n.confirmed}</td><td>{n.observed}</td><td>{n.proposed + n.unknown}</td><td>{n.planned}</td></tr>))}</tbody></table>
         </Repli>)}
-      <Repli T={T} titre="Règles Profero non évaluables"><div style={petit}>{MSG_REGLES}</div></Repli>
+      {erreurRegles && <div style={{ ...petit, color: "#e15a5a" }} data-releve-regles-erreur="">{MSG_REGLES} ({erreurRegles}).</div>}
+      {r.rules_not_evaluable.length > 0 && (
+        <Repli T={T} titre={`Règles Profero non évaluables (${r.rules_not_evaluable.length})`}>
+          <div style={petit} data-releve-regles-sujet={r.rules_not_evaluable[0].subject}>Évaluées sur : {r.rules_not_evaluable[0].subject}.</div>
+          <ul style={{ margin: 0, paddingLeft: 18 }} data-releve-regles={r.rules_not_evaluable.length}>
+            {r.rules_not_evaluable.map((x) => <li key={x.rule_id}>{x.rule_id} {x.title} : {x.missing_data.join(", ")}</li>)}</ul>
+        </Repli>)}
       {r.reserves.length > 0 && (
         <Repli T={T} titre={`Réserves techniques (${r.reserves.length})`}>
           <ul style={{ margin: 0, paddingLeft: 18 }}>{r.reserves.map((x, i) => <li key={i}>{x}</li>)}</ul></Repli>)}

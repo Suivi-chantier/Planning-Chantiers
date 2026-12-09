@@ -126,7 +126,7 @@ export default function EquipementsPlan({ T, s, etat, niveau, niveaux, fichesNiv
     if (ok) setApercu(null);
   };
   const dessin = dessinApercu(apercu);
-  const superposition = (vue) => (
+  const dessinSaisie = (vue) => (
     <>
       {projection.elements.flatMap((e) => ghostRings(e.geometry, 0.18).map((a, i) => (
         <Line key={`p${e.stable_id}${i}`} points={plat(vue, a)} closed stroke="#1d4ed8" dash={[3, 3]} strokeWidth={1.5}/>)))}
@@ -155,7 +155,7 @@ export default function EquipementsPlan({ T, s, etat, niveau, niveaux, fichesNiv
             <button type="button" onClick={terminer} style={s.bouton()}>Terminer le tracé</button>
             <button type="button" onClick={() => setTrace([])} style={s.boutonDiscret}>Effacer</button>
           </div>)}
-        <PlanKonva T={T} objets={objets} cleCadrage={cleCadrage} hauteur={560} superposition={superposition}
+        <PlanKonva T={T} objets={objets} cleCadrage={cleCadrage} hauteur={560} dessinSaisie={dessinSaisie}
           onClicMonde={item && !desactive ? clic : null}
           onDepotMonde={!desactive && !apercu ? (p, dt) => { const id = dt.getData(DND_TYPE); if (id) deposer(id, p); } : null}/>
         <label style={{ display: "block", fontSize: 12.5, marginTop: 8 }}>Projeter les réseaux d'un autre niveau (affichage)

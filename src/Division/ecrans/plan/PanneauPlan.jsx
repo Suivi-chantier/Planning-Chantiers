@@ -4,6 +4,10 @@
 // Analyse (contrôle de la géométrie, revue) : analyserPlan du moteur, sur
 // l'état enregistré (VuePlan.jsx). Sous le plan (tâche 7) : niveau actif,
 // validation de la géométrie et sortie paramétrique (BlocNiveauPlan.jsx).
+// Onglet « Contraintes » (tâche 10) : saisie des contraintes, revue guidée,
+// validation technique (ecrans/contraintes/EcranContraintes.jsx).
+// Onglet « Découpes (mode A) » : scénarios de regroupement de pièces sur la
+// version courante (decoupes/PanneauDecoupes.jsx).
 // ─────────────────────────────────────────────────────────────────────────────
 import React, { useCallback, useEffect, useState } from "react";
 import { supabase } from "../../../supabase";
@@ -12,7 +16,9 @@ import { lireImportEtFichier } from "../../donnees/importDonnees.js";
 import BlocImport from "./BlocImport.jsx";
 import VuePlan from "./VuePlan.jsx";
 import RapportImport from "./RapportImport.jsx";
+import PanneauDecoupes from "../decoupes/PanneauDecoupes.jsx";
 import BlocNiveauPlan from "./BlocNiveauPlan.jsx";
+import EcranContraintes from "../contraintes/EcranContraintes.jsx";
 
 const dateFr = (d) => (d ? new Date(d).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) : "");
 const ORIGINE = { IMPORT: "import du relevé", USER_EDIT: "modification", UNDO: "annulation", REDO: "rétablissement", CHECKPOINT: "jalon" };
@@ -21,6 +27,7 @@ export default function PanneauPlan({ T, s, etude, niveau, lectureSeule = false,
   const [plan, setPlan] = useState({ charge: false, version: null, erreur: null });
   const [rapport, setRapport] = useState({ import: null, fichier: null, erreur: null });
   const [message, setMessage] = useState(null);
+  const [vue, setVue] = useState("plan");
 
   const charger = useCallback(async () => {
     setPlan({ charge: false, version: null, erreur: null });
@@ -42,8 +49,22 @@ export default function PanneauPlan({ T, s, etude, niveau, lectureSeule = false,
   };
 
   const v = plan.version;
+  const versionContraintes = (nv) => { setPlan({ charge: true, version: nv, erreur: null }); onVersion?.(niveau.id, nv); };
   return (
     <div data-plan-v2-panneau={niveau.id}>
+      {v && (
+        <div role="tablist" style={{ display: "flex", gap: 8, marginBottom: 12 }}>
+          {[["plan", "Plan et import"], ["contraintes", "Contraintes"], ["decoupes", "Découpes (mode A)"]].map(([k, l]) => (
+            <button key={k} type="button" role="tab" aria-selected={vue === k} aria-pressed={vue === k} data-plan-v2-onglet={k} data-plan-v2-vue={k}
+              onClick={() => setVue(k)} style={s.bouton(vue === k)}>{l}</button>
+          ))}
+        </div>
+      )}
+      {v && vue === "decoupes" ? (
+        <PanneauDecoupes key={`${niveau.id}:${v.version}`} T={T} s={s} etude={etude} niveau={niveau} version={v} lectureSeule={lectureSeule}/>
+      ) : v && vue === "contraintes" ? (
+        <EcranContraintes T={T} s={s} etude={etude} niveau={niveau} version={v} lectureSeule={lectureSeule} onVersion={versionContraintes}/>
+      ) : (<>
       {!lectureSeule && !plan.erreur && plan.charge && (
         <BlocImport s={s} T={T} etude={etude} niveau={niveau} versionCourante={v} importCourant={rapport.import} onImporte={importe}/>
       )}
@@ -60,8 +81,8 @@ export default function PanneauPlan({ T, s, etude, niveau, lectureSeule = false,
               {message ? <span style={{ marginLeft: 6, color: T.text }}>— {message}</span> : null}
             </div>
             <VuePlan T={T} s={s} etat={v.etat} niveau={niveau} version={v.version} cleCadrage={`${niveau.id}:${v.version}`}
-              panneau={({ analyse, mesure }) => (
-                <BlocNiveauPlan T={T} s={s} client={supabase} etude={etude} niveau={niveau} version={v.version} analyse={analyse} mesure={mesure}
+              panneau={({ analyse, mesure, contours, localiser }) => (
+                <BlocNiveauPlan T={T} s={s} client={supabase} etude={etude} niveau={niveau} version={v.version} analyse={analyse} mesure={mesure} contours={contours} localiser={localiser}
                   rapport={rapport.import?.rapport} lectureSeule={lectureSeule} onNiveauModifie={onNiveauModifie} onStatut={onStatut} onRecharger={charger}/>
               )}/>
             <div style={{ marginTop: 14 }}>
@@ -71,6 +92,7 @@ export default function PanneauPlan({ T, s, etude, niveau, lectureSeule = false,
             </div>
           </>)}
       </div>
+      </>)}
     </div>
   );
 }

@@ -52,8 +52,9 @@ export default function PanneauReleve({ T, s, etude, niveau, lectureSeule = fals
   useEffect(() => { setErreur(null); setInfo(null); charger(); }, [charger, revision]);
 
   const calcul = useMemo(() => (entrees.charge && !entrees.erreur
-    ? calculerBilan({ niveau, nbNiveaux: niveaux.length || 1, fiches: entrees.fiches, version: entrees.version, validations: entrees.validations, configGammes: entrees.configGammes })
-    : null), [entrees, niveau, niveaux.length]);
+    ? calculerBilan({ niveau, nbNiveaux: niveaux.length || 1, fiches: entrees.fiches, version: entrees.version, validations: entrees.validations, configGammes: entrees.configGammes,
+      modeB: entrees.modeB, niveaux, fichesNiveaux })
+    : null), [entrees, niveau, niveaux, fichesNiveaux]);
 
   const desactive = lectureSeule;
   const portees = { niveauxEtude: niveaux.map((n) => n.id), batimentsEtude: null };
@@ -124,7 +125,7 @@ export default function PanneauReleve({ T, s, etude, niveau, lectureSeule = fals
       {onglet === "metres" && entrees.version && <ComparaisonMetres T={T} s={s} etat={entrees.version.etat} lecturesInitiales={lecturesMetres}/>}
       <div style={{ display: "flex", gap: 14, flexWrap: "wrap", alignItems: "flex-start", marginTop: 10 }}>
         <div style={{ flex: "1 1 280px", minWidth: 260, padding: "10px 12px", border: `1px solid ${T.border}`, borderRadius: 12 }}>
-          <BilanReleve T={T} bilan={calcul.bilan} erreurPreparation={calcul.erreurPreparation}/>
+          <BilanReleve T={T} bilan={calcul.bilan} erreurPreparation={calcul.erreurPreparation} erreurRegles={calcul.erreurRegles} aVariante={calcul.aVariante}/>
         </div>
         {onglet === "fiches" && (
           <div style={{ flex: "2 1 420px", minWidth: 0 }}>

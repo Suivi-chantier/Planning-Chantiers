@@ -1,0 +1,159 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// Page « Plan v2 » — écran « Découpes », mode A (regroupement de pièces),
+// repris de l'espace Découpes de Profero Plan (spaces/CutsSpace.tsx) :
+// plan Konva avec le scénario affiché par-dessus, et à côté les onglets
+// « Paramètres » (rapport de préparation, paramètres, lancement) et
+// « Résultats » (cartes, comparateur, sélection).
+//
+// Calcul : le générateur (src/Division/generateur/) tourne dans un Web Worker
+// (lancerGenerateur.js) : la page n'est jamais figée. Enregistrement de la
+// génération, des scénarios et des lots (refus compris, comme l'original) par
+// la couche donnees/scenariosDonnees.js. Le plan source n'est jamais modifié.
+// ─────────────────────────────────────────────────────────────────────────────
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { supabase } from "../../../supabase";
+import { listerValidations } from "../../donnees/planDonnees.js";
+import { lireReglagesGammes } from "../../donnees/reglagesDonnees.js";
+import { enregistrerGeneration, listerGenerations, lireScenarios, lireSelection, selectionnerScenario } from "../../donnees/scenariosDonnees.js";
+import {
+  SAISIE_PAR_DEFAUT, argumentsGenerateur, depuisEnregistrement, generationAffichable, messageRefus, parametresDepuisSaisie,
+  superpositionScenario, versEnregistrement,
+} from "./decoupes.js";
+import { lancerGenerateur } from "./lancerGenerateur.js";
+import PlanKonva from "../plan/PlanKonva.jsx";
+import RapportPreparation from "./RapportPreparation.jsx";
+import ParametresGeneration from "./ParametresGeneration.jsx";
+import ResultatsGeneration from "./ResultatsGeneration.jsx";
+import ComparateurScenarios from "./ComparateurScenarios.jsx";
+import { Alerte } from "./elements.jsx";
+
+/** Génération relue en base (scénarios et lots compris) → { run, erreur }. */
+async function relireGeneration(ligne) {
+  const l = await lireScenarios(supabase, ligne.id);
+  return l.erreur ? { run: null, erreur: l.erreur } : { run: depuisEnregistrement(ligne, l.scenarios), erreur: null };
+}
+
+function Onglets({ T, onglet, onChange, nb }) {
+  const o = (cle, libelle) => (
+    <button key={cle} type="button" role="tab" aria-selected={onglet === cle} onClick={() => onChange(cle)} data-plan-v2-onglet-decoupes={cle}
+      style={{ flex: 1, padding: "7px 8px", border: "none", borderBottom: `2px solid ${onglet === cle ? T.text : "transparent"}`, background: "none",
+        color: onglet === cle ? T.text : T.textMuted, fontWeight: 800, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>{libelle}</button>
+  );
+  return <div role="tablist" style={{ display: "flex", borderBottom: `1px solid ${T.border}` }}>{o("params", "Paramètres")}{o("results", `Résultats${nb != null ? ` (${nb})` : ""}`)}</div>;
+}
+
+export default function PanneauDecoupes({ T, s, etude, niveau, version, lectureSeule = false }) {
+  const [ctx, setCtx] = useState({ charge: false, validations: [], configGammes: null, erreur: null });
+  const [preparation, setPreparation] = useState({ enCours: false, rapport: null, erreur: null });
+  const [saisie, setSaisie] = useState(SAISIE_PAR_DEFAUT);
+  const [onglet, setOnglet] = useState("params");
+  const [run, setRun] = useState(null);
+  const [enCours, setEnCours] = useState(false);
+  const [message, setMessage] = useState(null); // { genre, texte }
+  const [affiche, setAffiche] = useState(null);
+  const [comparaison, setComparaison] = useState([]);
+  const [comparateur, setComparateur] = useState(false);
+  const [selection, setSelection] = useState(null);
+  const actif = useRef(true);
+  useEffect(() => () => { actif.current = false; }, []);
+
+  const etat = version.etat;
+  const charger = useCallback(async () => {
+    const [v, g, gen, sel] = await Promise.all([listerValidations(supabase, niveau.id), lireReglagesGammes(supabase, etude.id),
+      listerGenerations(supabase, niveau.id), lireSelection(supabase, niveau.id)]);
+    if (!actif.current) return;
+    const erreur = v.erreur ? `validations du niveau illisibles (${v.erreur})` : g.erreur ? `réglages des gammes illisibles (${g.erreur})` : null;
+    const c = { charge: true, validations: v.validations, configGammes: g.ligne?.config || null, erreur };
+    setCtx(c);
+    setSelection(sel.selection);
+    if (gen.erreur || sel.erreur) setMessage({ genre: "bloquant", texte: `Recherches précédentes illisibles : ${gen.erreur || sel.erreur}.` });
+    const derniere = generationAffichable(gen.generations);
+    if (derniere) {
+      const r = await relireGeneration(derniere);
+      if (!actif.current) return;
+      if (r.erreur) setMessage({ genre: "bloquant", texte: `Scénarios de la dernière recherche illisibles : ${r.erreur}.` });
+      else { setRun(r.run); setAffiche(r.run.scenarios[0]?.rank ?? null); }
+    }
+    if (erreur) return;
+    setPreparation({ enCours: true, rapport: null, erreur: null });
+    const p = await lancerGenerateur("preparation", argumentsGenerateur("preparation", { etat, niveau, version, validations: c.validations, configGammes: c.configGammes }));
+    if (actif.current) setPreparation({ enCours: false, rapport: p.ok ? p.resultat : null, erreur: p.ok ? null : p.erreur });
+  }, [etude.id, niveau, version, etat]);
+  useEffect(() => { charger(); }, [charger]);
+
+  const lancer = async () => {
+    setMessage(null);
+    setEnCours(true);
+    const params = parametresDepuisSaisie(saisie);
+    const r = await lancerGenerateur("generer", argumentsGenerateur("generer", { etat, niveau, version, validations: ctx.validations, configGammes: ctx.configGammes, params }));
+    if (!actif.current) return;
+    if (!r.ok) { setEnCours(false); setMessage({ genre: "bloquant", texte: `Paramètres refusés : ${r.erreur}` }); return; }
+    const res = r.resultat;
+    const { generation, scenarios } = versEnregistrement(res, { etudeId: etude.id, niveauId: niveau.id, dureeMs: r.dureeMs });
+    const e = await enregistrerGeneration(supabase, generation, scenarios);
+    if (!actif.current) return;
+    setEnCours(false);
+    const nonEnregistre = e.erreur ? ` Enregistrement impossible (${e.erreur}).` : "";
+    if (res.status === "REFUSED") { setMessage({ genre: "bloquant", texte: `${messageRefus(res)}${nonEnregistre}` }); return; }
+    let affichee = null;
+    if (!e.erreur) {
+      const l = await relireGeneration({ ...generation, id: e.generationId, created_at: null });
+      if (!actif.current) return;
+      affichee = l.run;
+      if (l.erreur) setMessage({ genre: "bloquant", texte: `Recherche enregistrée mais relecture impossible (${l.erreur}) : sélection indisponible.` });
+    } else {
+      setMessage({ genre: "bloquant", texte: `Résultats affichés mais non enregistrés : ${e.erreur}. Aucun scénario ne peut être retenu.` });
+    }
+    if (!affichee) affichee = depuisEnregistrement({ ...generation, id: null, created_at: null }, scenarios.map((sc) => ({ ...sc, id: null, generation_id: null, niveau_id: niveau.id })));
+    setRun(affichee);
+    setAffiche(affichee.scenarios[0]?.rank ?? null);
+    setComparaison([]);
+    setOnglet("results");
+  };
+
+  const retenir = async (sc) => {
+    const r = await selectionnerScenario(supabase, { etudeId: etude.id, niveauId: niveau.id, scenarioId: sc.id });
+    if (!actif.current) return;
+    if (r.erreur) setMessage({ genre: "bloquant", texte: `Sélection impossible : ${r.erreur}` });
+    else setSelection(r.selection);
+  };
+
+  const objetsListe = useMemo(() => Object.entries(etat?.objects || {}).map(([id, o]) => ({ id, ...o })), [etat]);
+  const scAffiche = run?.scenarios.find((x) => x.rank === affiche) || null;
+  const superposition = useMemo(() => (scAffiche ? superpositionScenario(scAffiche, etat.objects) : null), [scAffiche, etat]);
+  const listeComparee = (run?.scenarios || []).filter((x) => comparaison.includes(x.rank));
+  const bandeau = scAffiche && (
+    <div data-plan-v2-bandeau-scenario={scAffiche.rank}
+      style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center", fontSize: 12.5, padding: "6px 10px", marginBottom: 6, borderRadius: 8, background: "rgba(37,99,235,0.08)" }}>
+      <span><b>{scAffiche.label}</b> · {scAffiche.n_units} lots — proposition indépendante, plan d’origine inchangé.</span>
+      <button type="button" onClick={() => setAffiche(null)} style={s.boutonDiscret}>Masquer</button>
+    </div>
+  );
+  const peutLancer = ctx.charge && !ctx.erreur && preparation.rapport?.launch.can_launch === true;
+
+  return (
+    <div data-plan-v2-decoupes={niveau.id} style={{ display: "flex", gap: 14, flexWrap: "wrap", alignItems: "flex-start" }}>
+      <div style={{ flex: "3 1 420px", minWidth: 0 }}>
+        <PlanKonva T={T} objets={objetsListe} cleCadrage={`decoupes:${niveau.id}:${version.version}`} superposition={superposition} bandeau={bandeau}/>
+      </div>
+      <div style={{ flex: "2 1 300px", minWidth: 280, display: "flex", flexDirection: "column", gap: 10 }}>
+        <Onglets T={T} onglet={onglet} onChange={setOnglet} nb={run ? run.scenarios.length : null}/>
+        {!ctx.charge && <div style={s.vide}>Chargement…</div>}
+        {ctx.erreur && <div style={s.erreur}>Recherche impossible : {ctx.erreur}.</div>}
+        {message && <Alerte genre={message.genre} data-plan-v2-message-decoupes="">{message.texte}</Alerte>}
+        {onglet === "params" && (<>
+          <RapportPreparation T={T} s={s} preparation={preparation}/>
+          <ParametresGeneration T={T} s={s} saisie={saisie} onSaisie={setSaisie} peutLancer={peutLancer} enCours={enCours} lectureSeule={lectureSeule} onLancer={lancer}/>
+        </>)}
+        {onglet === "results" && (
+          <ResultatsGeneration T={T} s={s} run={run} objets={etat.objects} versionPlan={version.version} affiche={affiche} onAfficher={setAffiche}
+            comparaison={comparaison} onComparaison={setComparaison} onComparer={() => setComparateur(true)}
+            selection={selection} onRetenir={retenir} lectureSeule={lectureSeule}/>
+        )}
+      </div>
+      {comparateur && listeComparee.length >= 2 && (
+        <ComparateurScenarios T={T} s={s} liste={listeComparee} objets={etat.objects} onFermer={() => setComparateur(false)}/>
+      )}
+    </div>
+  );
+}

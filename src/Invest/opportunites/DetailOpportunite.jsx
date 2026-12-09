@@ -355,7 +355,7 @@ export default function DetailOpportunite({ id, profil, T, onClose, onChange, on
 
       <DiffusionsOpportunite T={T} opp={opp} courante={courante} utilisateur={utilisateur} nomDe={nomDe} version={evenements.length} rafraichir={() => { charger(); onChangeRef.current?.(); }} />
 
-      <PagePubliqueOpportunite T={T} opp={opp} courante={courante} utilisateur={utilisateur} rafraichir={() => { charger(); onChangeRef.current?.(); }} />
+      <PagePubliqueOpportunite T={T} opp={opp} courante={courante} utilisateur={utilisateur} version={`${evenements.length}-${editeurOuvert}`} rafraichir={() => { charger(); onChangeRef.current?.(); }} />
 
       <DemandesOpportunite T={T} opp={opp} profil={profil} rafraichir={() => onChangeRef.current?.()} surRapprochement={() => setMajInterets((n) => n + 1)} />
 

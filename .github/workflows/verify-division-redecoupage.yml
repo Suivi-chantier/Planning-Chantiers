@@ -1,0 +1,27 @@
+name: Verify Division Redecoupage
+
+on:
+  pull_request:
+    paths:
+      - 'src/Division/redecoupage/**'
+      - 'src/Division/geometrie/**'
+      - 'src/Division/regles/**'
+      - 'src/Division/generateur/**'
+      - 'src/Division/import/**'
+      - 'tests/division/**'
+      - 'scripts/verif-division-redecoupage.mjs'
+      - '.github/workflows/verify-division-redecoupage.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Redécoupage mode B identique à Profero Plan (opérations, générateur, révisions, rebasage)
+        run: node scripts/verif-division-redecoupage.mjs

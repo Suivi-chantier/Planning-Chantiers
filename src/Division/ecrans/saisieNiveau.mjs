@@ -65,11 +65,11 @@ export function niveauxDuBatiment(niveaux, batimentId) {
 /**
  * Étapes suivantes du projet : affichées « à venir », sans bouton actif.
  * L'import du relevé iMapper (DXF) est disponible (tâche 6) : il se lance
- * depuis la colonne « Plan » des niveaux (ecrans/plan/). Le relevé technique
- * (tâche 11b) s'affiche sous le plan du niveau ouvert (ecrans/releve/).
+ * depuis la colonne « Plan » des niveaux (ecrans/plan/). Les contraintes
+ * (tâche 10) se saisissent dans l'onglet « Contraintes » du même panneau ; le relevé
+ * technique (tâche 11b) s'affiche sous le plan du niveau ouvert (ecrans/releve/).
  */
 export const ETAPES_A_VENIR = Object.freeze([
-  { cle: "contraintes", titre: "Contraintes", detail: "Murs porteurs, gaines, chutes, fenêtres, zones interdites, hauteurs." },
-  { cle: "decoupes", titre: "Découpes", detail: "Scénarios par regroupement de pièces (mode A) et par redécoupage (mode B), comparaison et versions." },
+  { cle: "decoupes", titre: "Découpes par redécoupage (mode B)", detail: "Nouvelles cloisons et circulations, édition des variantes et versions. Le regroupement de pièces (mode A) est déjà disponible : onglet « Découpes (mode A) » du plan de chaque niveau." },
   { cle: "assistant", titre: "Assistant et exports", detail: "Propositions de l'assistant (toujours à confirmer) et exports de données." },
 ]);
