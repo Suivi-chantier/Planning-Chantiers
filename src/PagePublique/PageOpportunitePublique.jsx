@@ -14,6 +14,7 @@
 // e-mail / téléphone.
 import React, { useEffect, useState } from "react";
 import { htmlLogoGroupe, LOGO_SYMBOLE_DEFAUT } from "../Invest/logoGroupe.js";
+import { urlCarteVille, cleGoogleMapsNavigateur } from "../Invest/opportunites/supports/carteVille.js";
 
 const LOGO_HTML = htmlLogoGroupe({ symboleUrl: LOGO_SYMBOLE_DEFAUT, variante: "clair", hauteur: 52 });
 const C = { marine: "#071426", bleu: "#133477", or: "#d6a84c", orFonce: "#b8872c", creme: "#f7f1e5", encre: "#111827", doux: "#667085", bord: "rgba(15,23,42,.12)" };
@@ -50,6 +51,7 @@ const CSS = `
   .pp-galerie{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .pp-galerie img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;display:block}
   .pp-mention{font-size:12.5px;line-height:1.45;color:${C.doux}}
+  .pp-carte-ville{display:block;width:100%;height:auto;margin-top:10px;border:1px solid ${C.bord};border-radius:10px}
   .pp-barre{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:3px solid ${C.or};padding:10px 12px;display:flex;gap:10px;justify-content:center;z-index:5}
   .pp-btn{flex:1;max-width:340px;text-align:center;text-decoration:none;cursor:pointer;font:700 15px 'Inter',system-ui,sans-serif;border-radius:12px;padding:13px 10px;min-height:46px;border:1px solid ${C.marine}}
   .pp-btn-or{background:linear-gradient(135deg,#fff0c8,${C.or});color:${C.marine};border-color:${C.or}}
@@ -212,6 +214,7 @@ function FormulaireInteret({ jeton, rep, objet, onFermer }) {
 export default function PageOpportunitePublique() {
   const [etat, setEtat] = useState({ statut: "chargement", rep: null });
   const [formulaire, setFormulaire] = useState(null); // null, ou l'objet : "dossier" | "rendez_vous" | "interesse"
+  const [carteKo, setCarteKo] = useState(false); // la carte de la ville n'a pas chargé : on la retire
 
   useEffect(() => {
     const jeton = jetonDeLUrl();
@@ -246,6 +249,11 @@ export default function PageOpportunitePublique() {
   const avecFormulaire = !!rep.coordonnees?.email;
   const dossier = avecFormulaire ? null : lienDossier(rep), rdv = avecFormulaire ? null : lienRendezVous(rep);
   const Nature = ({ n }) => (n ? <span className="pp-nature-c">({n})</span> : null);
+  // En-tête : « {Stratégie} · Opportunité investisseur · {référence du bien} » (référence absente : rien).
+  const bandeau = [rep.strategie, "Opportunité investisseur", rep.reference_bien].filter(Boolean).join(" · ");
+  // Carte Google de la VILLE seulement (jamais l'adresse ni des coordonnées). Sans clé, sans ville
+  // ou image qui ne charge pas : la carte n'apparaît pas.
+  const carte = carteKo ? "" : urlCarteVille(rep.ville, { cle: cleGoogleMapsNavigateur(), largeur: 600, hauteur: 420 });
 
   return (
     <div className="pp" data-page="opportunite-publique">
@@ -255,7 +263,7 @@ export default function PageOpportunitePublique() {
         {principale && <img className="pp-photo" src={principale.url} alt={rep.titre || "Photo du bien"} />}
         <div className="pp-hero-txt">
           {lieu && <span className="pp-lieu">{lieu}</span>}
-          {rep.strategie && <span className="pp-strat">{rep.strategie}</span>}
+          <span className="pp-strat">{bandeau}</span>
           <h1>{rep.titre || "Opportunité d'investissement"}</h1>
           {rep.accroche && <p className="pp-acc">{rep.accroche}</p>}
         </div>
@@ -269,6 +277,14 @@ export default function PageOpportunitePublique() {
                 <div className="pp-kpi" key={i.libelle}><span className="pp-chiffre">{i.texte}</span><i>{i.libelle}</i>{i.nature && <span className="pp-nature">{i.nature}</span>}</div>
               ))}
             </div>
+          </div>
+        )}
+
+        {carte && (
+          <div className="pp-carte"><h2>Localisation</h2>
+            <p style={{ margin: 0, fontWeight: 700 }}>{lieu}</p>
+            <p className="pp-mention" style={{ margin: "2px 0 0" }}>Adresse exacte communiquée aux investisseurs qualifiés</p>
+            <img className="pp-carte-ville" src={carte} alt={`Carte : ${rep.ville}, France`} loading="lazy" onError={() => setCarteKo(true)} />
           </div>
         )}
 

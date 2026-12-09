@@ -1,0 +1,24 @@
+name: Verify Division Usages
+
+on:
+  pull_request:
+    paths:
+      - 'src/Division/**'
+      - 'src/Renovation/journalMaj.js'
+      - 'tests/division/**'
+      - 'scripts/verif-division-usages.mjs'
+      - '.github/workflows/verify-division-usages.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Usages (saisie, statuts, générateur d'affectations) identiques à Profero Plan, écran branché
+        run: node scripts/verif-division-usages.mjs

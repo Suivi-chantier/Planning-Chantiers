@@ -17,12 +17,9 @@ import { BY_ID, effective, PRO_RULESET_VERSION, ReglagesError, USE_LABELS } from
 import { normaliserParametres, ParametresInvalides } from "../generateur/modele.mjs";
 import { appliquerOperations, statutMur } from "../etat/operations.mjs";
 import { differenceEtats } from "../etat/difference.mjs";
-import { archNote, combine, evaluate as evaluerPro } from "../regles/proEvaluation.mjs";
-import { defaultConfig, gammeDe } from "../regles/gammes.mjs";
-import { statutNiveau } from "../niveaux/validationNiveau.mjs";
-import { contexteNiveau } from "../releve/rattachement.mjs";
-import { construireEnvironnement } from "../redecoupage/contexte.mjs";
-import { niveauGenerateur } from "../ecrans/decoupes/decoupes.mjs";
+import { appliquer as appliquerOperationB, normaliserParametresB, parametresBEnregistres } from "../redecoupage/generateurB.mjs";
+import { ErreurOperation } from "../redecoupage/operations.mjs";
+import { ErreurParametresUsages, normaliserParametresUsages } from "../usages/generateurUsages.mjs";
 
 export class ErreurOutil extends Error {
   constructor(message) { super(message); this.name = "ErreurOutil"; }
@@ -131,26 +128,41 @@ export function vueVariante({ variante, revision }) {
 }
 
 /**
- * evaluate_rules (_pro de Profero Plan) : règles PRO évaluées sur la révision courante d'une variante, dans
- * l'environnement de la variante (version du plan et paramètres enregistrés, statut du niveau, gamme, relevé),
- * construit comme le bilan du relevé technique (ecranReleve.entreesModeB). Lecture seule, aucun calcul inventé.
- * `fiches` : { niveau, batiment } (vues de fiche) ; `fichesNiveaux` : { niveauId: fiche } (rattachements).
+ * evaluate_rules : mise en forme de l'original. `evaluation` : verdicts des règles PRO calculés par le service
+ * de l'écran mode B (serviceModeB.reglesPro : { results, summary }) sur la révision courante de la variante.
  */
-export function evaluationReglesVariante({ variante, revision, planVariante, niveau, versionCourante, validations,
-  configGammes = null, reglages = {}, fiches = {}, niveaux = [], fichesNiveaux = {} }) {
-  if (!revision) throw new ErreurOutil("Révision introuvable.");
-  if (!planVariante) throw new ErreurOutil("Version du plan de la variante introuvable.");
-  const cfg = configGammes || defaultConfig();
-  const survey = contexteNiveau({ levelId: niveau.id, ficheNiveau: fiches.niveau ?? null, ficheBatiment: fiches.batiment ?? null,
-    niveaux: niveaux.map((n) => ({ id: n.id, elevation_m: n.altitude_m, alignment: fichesNiveaux[n.id]?.alignment ?? null })) });
-  const generation = variante.parametres?.generation || {};
-  const env = construireEnvironnement(planVariante.etat, niveauGenerateur(niveau, planVariante), statutNiveau(versionCourante, validations),
-    generation, gammeDe(cfg, generation.tier || "EQUILIBREE"), survey);
-  const ev = revision.evaluation || {};
-  const res = evaluerPro({ state: revision.etat, evaluation: ev, env, others: [] }, effective(reglages || {}));
-  return { variant_id: variante.id, label: variante.libelle, summary: { ...combine(ev.status, res), architecture: archNote(res) },
-    results: res.map((r) => ({ rule_id: r.rule_id, title: r.title, category: r.category, status: r.status, score: r.score,
+export function vueEvaluationRegles(variante, evaluation) {
+  return { variant_id: variante.id, label: variante.label, summary: evaluation.summary,
+    results: evaluation.results.map((r) => ({ rule_id: r.rule_id, title: r.title, category: r.category, status: r.status, score: r.score,
       coverage: r.coverage, missing_data: r.missing_data, explanations: (r.explanations || []).slice(0, 3), reserves: r.reserves })) };
+}
+
+const ecart = (a, b) => Math.abs(a - b);
+/**
+ * compare_variants (2 ou 3 variantes). `items` : [{ variante: { id, label, rank }, resume (get_variant),
+ * evaluation: { results, summary } }] dans l'ordre demandé ; la première sert de référence.
+ */
+export function vueComparaison(items) {
+  const vs = items.map(({ variante: v, resume: s, evaluation: e }) => ({
+    variant_id: v.id, label: v.label, rank: v.rank ?? null, technical_status: s.technical_status, n_units: s.n_units, surfaces_m2: s.surfaces_m2,
+    geometric_score: s.geometric_score, architecture_note: e.summary.architecture.note, rules_coverage: e.summary.architecture.coverage,
+    rules: Object.fromEntries(e.results.map((r) => [r.rule_id, { status: r.status, score: r.score }])),
+    uses: Object.values(s.uses || {}).map((x) => `${x.use} (${x.lot ?? "None"})`).sort(),
+  }));
+  const ref = vs[0];
+  const diffs = [];
+  for (const other of vs.slice(1)) {
+    for (const rid of Object.keys(ref.rules).sort()) {
+      const r = ref.rules[rid];
+      const o = other.rules[rid] || {};
+      if (r.score != null && o.score != null && ecart(r.score, o.score) >= 5) {
+        diffs.push({ rule_id: rid, title: BY_ID[rid].title, [ref.label]: r.score, [other.label]: o.score });
+      } else if (r.status !== (o.status ?? null)) {
+        diffs.push({ rule_id: rid, title: BY_ID[rid].title, [ref.label]: r.status, [other.label]: o.status ?? null });
+      }
+    }
+  }
+  return { variants: vs, rule_differences: diffs, note: "Notes architecturales PROVISOIRES, distinctes du score géométrique historique." };
 }
 
 /** Réglages des règles en vigueur → { version, reglages, regles (effectives) }. */
@@ -208,20 +220,81 @@ export function parametresGeneration(args) {
     weights: p.weights, max_rooms_per_unit: p.max_rooms_per_unit };
 }
 
-/** propose_generation : seul le regroupement de pièces (mode A) est proposable pour l'instant. */
-export function proposerGeneration({ args, niveaux, ui }) {
-  if (args.kind !== "grouping") {
-    throw new ErreurOutil(args.kind === "usages"
-      ? "Les affectations d'usages ne sont pas encore proposables par l'assistant dans cette version de l'application."
-      : "Le redécoupage (mode B) n'est pas encore proposable par l'assistant dans cette version de l'application.");
+const EFFET_GENERATION = "Crée de nouvelles propositions ; ne modifie ni le plan source ni les variantes existantes.";
+const ORDRE_B = ["corridor_width_m", "partition_thickness_m", "max_variants", "max_targets", "cells", "templates", "engine_time_limit_s"];
+
+/**
+ * propose_generation : affectations d'usages sur une variante (`variante` : { id, label, version }, lue par
+ * l'appelant), redécoupage mode B d'un niveau, ou regroupement de pièces (mode A).
+ */
+export function proposerGeneration({ args, niveaux, ui, variante = null }) {
+  let contenu, resume, base = {};
+  if (args.kind === "usages") {
+    if (!variante) throw new ErreurOutil("Aucune variante indiquée ni ouverte.");
+    let prm;
+    try { prm = normaliserParametresUsages(args.typologies ? { typologies: args.typologies } : {}); } catch (e) {
+      if (e instanceof ErreurParametresUsages) throw new ErreurOutil(e.message);
+      throw e;
+    }
+    contenu = { variant_id: variante.id, params: prm };
+    resume = `Générer jusqu'à ${prm.max_variants} affectations d'usages sur « ${variante.label} » (typologies ${prm.typologies.join(", ")})`;
+    base = { variant_version: variante.version };
+  } else {
+    const lv = niveauDe(niveaux, ui, args.level_id);
+    const gp = parametresGeneration(args);
+    if (args.kind === "redistribution") {
+      const rp = parametresBEnregistres(normaliserParametresB({}));
+      contenu = { level_id: lv.id, scenario_id: args.scenario_id ?? null, params: { generation: gp, ...Object.fromEntries(ORDRE_B.map((k) => [k, rp[k]])) } };
+      resume = `Lancer un redécoupage (mode B) sur le niveau ${lv.libelle}`;
+    } else {
+      contenu = { level_id: lv.id, params: gp };
+      resume = `Lancer une recherche de découpes (mode A) sur le niveau ${lv.libelle}`;
+    }
   }
-  const lv = niveauDe(niveaux, ui, args.level_id);
-  const params = parametresGeneration(args);
-  const contenu = { level_id: lv.id, params };
-  return action("generate_grouping", contenu, {
-    summary: `Lancer une recherche de découpes (mode A) sur le niveau ${lv.libelle}`, params, rationale: args.rationale || "",
-    effect: "Crée de nouvelles propositions ; ne modifie ni le plan source ni les variantes existantes.",
-  }, {});
+  return action(`generate_${args.kind}`, contenu, { summary: resume, params: contenu.params, rationale: args.rationale || "", effect: EFFET_GENERATION }, base);
+}
+
+const STATUT_USAGE = { EXISTING_CONFIRMED: "existant confirmé", PROPOSED: "proposé", PROJECTED_CONFIRMED: "projeté confirmé" };
+/** Usage d'un espace, en clair (_use_text). */
+export function texteUsage(x) {
+  if (!x.use) return "inconnu";
+  return `${USE_LABELS[x.use] ?? x.use} — ${STATUT_USAGE[x.status || "PROPOSED"] ?? x.status}${x.locked ? " · verrouillé" : ""}`;
+}
+const usageDe = (st, k) => ({ use: st.uses?.[k] ?? null, status: st.use_status?.[k] ?? null, locked: (st.use_locked || []).includes(k) });
+
+/**
+ * propose_usage_changes : essai à blanc de chaque opération par le moteur de redécoupage (même fonction que
+ * l'application d'une révision : verrous, vocabulaire), sur la révision courante. `variante` : variante du
+ * moteur (révision courante complète) ; `env` : son environnement (celui de l'écran Usages).
+ */
+export function proposerUsages({ args, variante, env }) {
+  const cur = variante.revisions.find((r) => r.revision === variante.current_revision);
+  if (!cur?.state) throw new ErreurOutil("Révision introuvable.");
+  let st = cur.state;
+  const changes = [];
+  for (const op of args.operations) {
+    const d = Object.fromEntries(Object.entries(op).filter(([, v]) => v !== null && v !== undefined));
+    let st2;
+    try { st2 = appliquerOperationB(st, d, env).state; } catch (e) {
+      if (e instanceof ErreurOperation) throw new ErreurOutil(`Opération refusée par le moteur : ${e.message} [${e.code}]`);
+      throw e;
+    }
+    const cles = [...new Set([...Object.keys(st2.uses || {}), ...Object.keys(st.uses || {})])];
+    for (const k of cles) {
+      const b = usageDe(st, k), af = usageDe(st2, k);
+      if (b.use !== af.use || b.status !== af.status || b.locked !== af.locked) {
+        const lot = st2.assignments?.[k];
+        changes.push({ space_id: k, element: `${lot ? `Lot ${lot}` : "Espace"} · ${USE_LABELS[b.use || af.use || ""] ?? "pièce"}`,
+          before: b, after: af, before_text: texteUsage(b), after_text: texteUsage(af) });
+      }
+    }
+    st = st2;
+  }
+  const ops = args.operations.map((o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== null && v !== undefined)));
+  return action("usage_changes", { variant_id: variante.id, operations: ops }, {
+    summary: `${args.operations.length} modification(s) d'usage sur « ${variante.label} »`, changes, rationale: args.rationale || "",
+    effect: "Crée une nouvelle révision de la variante (annulable).",
+  }, { variant_version: variante.version });
 }
 
 const CHAMP_REGLE = { enabled: "activée", category: "catégorie", priority: "priorité (1 = haute)" };
@@ -346,6 +419,11 @@ export function texteResultat(type, r) {
   if (type === "rule_settings") return `Réglages des règles : version ${r.config_version} enregistrée.`;
   if (type === "generate_grouping") return r.status === "REFUSED" ? `Recherche refusée : ${r.message || "voir l'onglet Découpes"}.`
     : `Recherche enregistrée (${r.n_scenarios ?? "?"} scénario(s)) : résultats dans l'onglet « Découpes (mode A) ».`;
+  if (type === "generate_usages" || type === "generate_redistribution") {
+    const n = (r.variant_ids || []).length;
+    return `${n} variante(s) enregistrée(s)${r.status && r.status !== "OK" ? ` (statut ${r.status})` : ""} : ${type === "generate_usages" ? "onglet « Usages »" : "onglet « Découpes », mode B"}.`;
+  }
+  if (type === "usage_changes") return `Révision ${r.revision} de la variante enregistrée (annulable).`;
   return JSON.stringify(r).slice(0, 300);
 }
 

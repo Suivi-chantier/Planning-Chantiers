@@ -92,20 +92,33 @@ const niveauxTest = [{ id: "n1", libelle: "R+1" }];
 let nbGen = 0;
 for (const c of REF.generation) {
   const v = P.validerArguments("propose_generation", c.arguments);
-  const r = !v.ok ? { refus_arguments: true } : c.arguments.kind !== "grouping" ? { hors_perimetre: true }
-    : enAction(() => O.proposerGeneration({ args: c.arguments, niveaux: niveauxTest, ui: c.ui }));
-  assert.ok(egal(r, c.attendu), `${JSON.stringify(r)}\n≠ ${JSON.stringify(c.attendu)}`);
+  const vid = c.arguments.variant_id || c.ui.variant_id;
+  const variante = vid ? { id: vid, label: "Variante A", version: 3 } : null; // _variant simulé côté Python (mêmes valeurs)
+  const r = !v.ok ? { refus_arguments: true } : enAction(() => O.proposerGeneration({ args: c.arguments, niveaux: niveauxTest, ui: c.ui, variante }));
+  const att = c.attendu.erreur === "Niveau introuvable" ? { erreur: "Niveau introuvable dans cette étude." } : c.attendu; // message de la base simulée
+  assert.ok(egal(r, att), `${JSON.stringify(r)}\n≠ ${JSON.stringify(att)}`);
   nbGen++;
 }
-ok(nbGen === REF.generation.length, `propositions de recherche de découpes (mode A) : ${nbGen}/${REF.generation.length} identiques (paramètres exacts, refus)`);
-ok(/pas encore proposable/.test(enAction(() => O.proposerGeneration({ args: { kind: "redistribution" }, niveaux: niveauxTest, ui: { level_id: "n1" } })).erreur),
-  "redécoupage (mode B) et usages : refus explicite « pas encore proposable » (écrans des tâches 15 et 16)");
+ok(nbGen === REF.generation.length, `propositions de génération (regroupement A, redécoupage B, affectations d'usages) : ${nbGen}/${REF.generation.length} identiques (paramètres exacts, refus)`);
+ok(REF.texte_usage.every((c) => O.texteUsage(c.x) === c.attendu), `usage d'un espace en clair : ${REF.texte_usage.length}/${REF.texte_usage.length} identiques (« ${REF.texte_usage[2].attendu} »)`);
+let nbCmp = 0;
+for (const c of REF.comparaison) {
+  const items = c.ids.map((id) => {
+    const f = c.fixtures[id];
+    return { variante: { id, label: f.label, rank: f.rank }, resume: f.s,
+      evaluation: { results: f.r.map(([rule_id, status, score]) => ({ rule_id, status, score })), summary: { architecture: f.arch } } };
+  });
+  const r = O.vueComparaison(items);
+  assert.ok(egal(r, c.attendu), `${JSON.stringify(r)}\n≠ ${JSON.stringify(c.attendu)}`);
+  nbCmp++;
+}
+ok(nbCmp === REF.comparaison.length, `comparaison de variantes : ${nbCmp}/${REF.comparaison.length} identiques (écarts de notes ≥ 5, statuts, usages, libellés identiques)`);
 const ecartsArgs = REF.arguments.filter((a) => P.validerArguments(a.outil, a.arguments).ok !== a.accepte);
 ok(ecartsArgs.length === 1 && ecartsArgs[0].arguments.settings["PRO-001"].params.min_shared_m === "1",
   `arguments acceptés / refusés : ${REF.arguments.length - 1}/${REF.arguments.length} identiques ; seul écart connu, plus strict : un nombre écrit en texte (« 1 ») est refusé`);
 ok(Object.entries(REF.outils_origine).filter(([n]) => P.OUTILS_PAR_NOM[n]).every(([n, g]) => (g === "READ" ? "LECTURE" : "PROPOSITION") === P.OUTILS_PAR_NOM[n].genre)
-  && ["compare_variants", "propose_usage_changes"].every((n) => !P.OUTILS_PAR_NOM[n]) && P.OUTILS_PAR_NOM.evaluate_rules && P.OUTILS_PAR_NOM.propose_plan_operations,
-  `outils : ${P.OUTILS.length} exposés, même genre que l'original ; non exposés (pas encore branchés) : compare_variants, propose_usage_changes ; ajout : propose_plan_operations`);
+  && Object.keys(REF.outils_origine).every((n) => P.OUTILS_PAR_NOM[n]) && P.OUTILS_PAR_NOM.propose_plan_operations,
+  `outils : ${P.OUTILS.length} exposés, tous ceux de l'original (${Object.keys(REF.outils_origine).length}) avec le même genre ; ajout : propose_plan_operations`);
 const regles = REF.systeme.texte.split(/\n(?=\d\. )/).slice(1).map((r) => r.replace(/\s+/g, " ").slice(0, 60)
   .replace("Le projet est fixé par l'application : tu ne peux ni ch", "L'étude est fixée par l'application : tu ne peux ni ch"));
 const sys = P.SYSTEME.replace(/\s+/g, " ");
@@ -216,6 +229,24 @@ function clientFictif() {
       return q;
     },
     rpc(nom, args) {
+      const V = (tables.division_variantes = tables.division_variantes || []), R = (tables.division_revisions = tables.division_revisions || []);
+      const champsR = (rv) => ({ operation: copieJ(rv.operation ?? null), etat: copieJ(rv.etat ?? null), evaluation: copieJ(rv.evaluation ?? null),
+        problemes: copieJ(rv.problemes ?? []), base: copieJ(rv.base ?? null) });
+      if (nom === "division_creer_variante") { // même contrat que la fonction SQL (variante + révision 1, tout ou rien)
+        const l = { ...copieJ(args.p_variante), id: `variante-${++n}`, version: 1, revision_courante: 1, pile_retablir: [], revision_enregistree: null, created_at: "2026-12-09T11:00:00Z" };
+        V.push(l);
+        R.push({ id: `revision-${++n}`, etude_id: l.etude_id, variante_id: l.id, revision: 1, revision_parent: null, ...champsR(args.p_revision) });
+        return Promise.resolve({ data: l.id, error: null });
+      }
+      if (nom === "division_ajouter_revision") { // verrou optimiste sur la version de la variante
+        const v = V.find((x) => x.id === args.p_variante_id);
+        if (!v) return Promise.resolve({ data: null, error: { message: "Variante introuvable.", code: "P0002" } });
+        if (v.version !== args.p_version_attendue) return Promise.resolve({ data: null, error: { message: "VERSION_CONFLICT: la variante a changé", code: "40001" } });
+        const k = Math.max(0, ...R.filter((r) => r.variante_id === v.id).map((r) => r.revision)) + 1;
+        R.push({ id: `revision-${++n}`, etude_id: v.etude_id, variante_id: v.id, revision: k, revision_parent: v.revision_courante, ...champsR(args.p_revision) });
+        Object.assign(v, { revision_courante: k, pile_retablir: [], version: v.version + 1 });
+        return Promise.resolve({ data: k, error: null });
+      }
       const t = (tables.division_generations = tables.division_generations || []);
       if (nom !== "division_enregistrer_generation") return Promise.resolve({ data: null, error: { message: `rpc ${nom}` } });
       const id = `generation-${++n}`;
@@ -269,7 +300,11 @@ function modeleSimule({ panne = null } = {}) {
     return repondre("**Faits vérifiés**\n- Réponse simple.");
   };
 }
-const deps = (o = {}) => ({ client: cli, appelerModele: modeleSimule(o), lancerGenerateur: async (type, args) => ({ ...traiterMessage({ id: 1, type, args }), dureeMs: 5 }) });
+const TB = await charger("src/Division/ecrans/modeB/travailleurModeB.mjs");
+const TU = await charger("src/Division/usages/travailleur.mjs");
+const deps = (o = {}) => ({ client: cli, appelerModele: modeleSimule(o), lancerGenerateur: async (type, args) => ({ ...traiterMessage({ id: 1, type, args }), dureeMs: 5 }),
+  lancerModeB: async (type, args) => ({ ...TB.traiterMessage({ id: 1, type, args: copieJ(args) }), dureeMs: 5 }),
+  lancerUsages: async (args) => ({ ...TU.traiterMessage({ id: 1, args: copieJ(args) }), dureeMs: 5 }) });
 const limites = P.limitesEffectives(null);
 const ui = { level_id: niveauG2.id, space: "plan" };
 
@@ -346,10 +381,11 @@ const ch = await C.chargerAssistant(cli, etude.id);
 ok(ch.conso.appels === cli.tables.division_assistant_appels.length && ch.conso.coutIncomplet === true && ch.actions.length === cli.tables.division_assistant_actions.length
   && ch.limites.coutParJour === 2, `rechargement : consommation du jour relue dans le journal (${ch.conso.appels} appels, coût « au moins », un appel au coût inconnu)`);
 
-// ── 4 bis. evaluate_rules sur une variante (règles PRO, mêmes modules que le bilan du relevé) ─────────────
+// ── 4 bis. Variantes (mode B) et usages : services des écrans des tâches 15 et 16 ─────────────────────────
 {
   const RC = await charger("src/Division/redecoupage/contexte.mjs");
   const RE = await charger("src/Division/redecoupage/evaluation.mjs");
+  const EB = await charger("src/Division/redecoupage/etatBase.mjs");
   const BM = await charger("src/Division/redecoupage/bilanModeB.mjs");
   const G = await charger("src/Division/regles/gammes.mjs");
   const D = await charger("src/Division/ecrans/decoupes/decoupes.mjs");
@@ -362,17 +398,30 @@ ok(ch.conso.appels === cli.tables.division_assistant_appels.length && ch.conso.c
     G.gammeDe(G.defaultConfig(), "EQUILIBREE"), survey);
   const st = RC.etatInitial(env);
   const evv = RE.evaluer(st, env, {});
-  cli.tables.division_variantes = [{ id: "var-1", etude_id: etude.id, niveau_id: niveauG2.id, version_plan: 1, version_etat: 1, libelle: "Variante test (données fictives)",
-    origine: "MANUAL", rang: 1, parametres: {}, revision_courante: 1, revision_enregistree: 1, created_at: "2026-12-09T09:30:00Z" }];
-  cli.tables.division_revisions = [{ id: "rev-1", etude_id: etude.id, variante_id: "var-1", revision: 1, etat: JSON.parse(JSON.stringify(st)), evaluation: JSON.parse(JSON.stringify(evv)) }];
+  const espaces = Object.keys(st.spaces).sort();
+  // variante 2 : deux lots (pièces partagées en deux groupes, données fictives) pour que le générateur d'affectations ait des lots
+  const lotsFictifs = [espaces.slice(0, Math.ceil(espaces.length / 2)), espaces.slice(Math.ceil(espaces.length / 2))]
+    .map((ids, i) => ({ label: `Lot ${"AB"[i]}`, rooms: ids.map((x) => ({ existing_room_stable_id: x })) }));
+  const st2 = RC.etatInitial(env, lotsFictifs);
+  st2.uses[espaces[0]] = "BEDROOM"; st2.use_status = { ...(st2.use_status || {}), [espaces[0]]: "PROPOSED" };
+  const ligneVar = (id, libelle) => ({ id, etude_id: etude.id, niveau_id: niveauG2.id, scenario_source_id: null, version_plan: 1, version_etat: 1, libelle,
+    origine: "MANUAL", lot_generation_id: null, rang: 1, parametres: {}, gabarit: null, version: 1, revision_courante: 1, pile_retablir: [],
+    revision_enregistree: 1, created_at: "2026-12-09T09:30:00Z" });
+  // états enregistrés comme l'écran les enregistre (ordre des clés sous _ordre_cles), relus par etatDepuisBase
+  cli.tables.division_variantes = [ligneVar("var-1", "Variante test 1 (données fictives)"), ligneVar("var-2", "Variante test 2 (données fictives)")];
+  cli.tables.division_revisions = [
+    { id: "rev-1", etude_id: etude.id, variante_id: "var-1", revision: 1, revision_parent: null, operation: null, etat: EB.etatPourBase(st), evaluation: copieJ(evv), problemes: [], base: null },
+    { id: "rev-2", etude_id: etude.id, variante_id: "var-2", revision: 1, revision_parent: null, operation: null, etat: EB.etatPourBase(st2), evaluation: copieJ(RE.evaluer(st2, env, {})), problemes: [], base: null }];
   const reglagesEnBase = (cli.tables.division_reglages_regles_pro || []).reduce((a, b) => (!a || b.version > a.version ? b : a), null)?.reglages || {};
   const q = { etude, ui: { level_id: niveauG2.id, variant_id: "var-1" } };
+  const nRev = () => cli.tables.division_revisions.length, nVar = () => cli.tables.division_variantes.length;
+
   const r = await C.executerOutil(deps(), "evaluate_rules", {}, q);
   const attendu = BM.reglesNonEvaluables({ variante: null, env, poids: {}, reglagesPro: reglagesEnBase }).map((x) => x.rule_id).join(",");
   const ne = r.ok ? r.contenu.data.results.filter((x) => x.status === "NOT_EVALUABLE").map((x) => x.rule_id).join(",") : null;
   ok(r.ok && r.contenu.data.variant_id === "var-1" && r.contenu.data.results.length === 10 && ne === attendu && r.contenu.data.summary.architecture.provisional === true
     && "pro_status" in r.contenu.data.summary && r.contenu.data.results.every((x) => x.explanations.length <= 3),
-    `evaluate_rules : 10 règles PRO évaluées sur la variante (relevé G2), mêmes règles non évaluables, dans le même ordre (réglages de l'étude), que le bilan du relevé (${attendu || "aucune"})`);
+    `evaluate_rules : service reglesPro de l'écran mode B, 10 règles PRO, mêmes règles non évaluables (même ordre, réglages de l'étude) que le bilan du relevé (${attendu || "aucune"})`);
   const m = await C.executerOutil(deps(), "get_missing_data", { variant_id: "var-1" }, { etude, ui: { level_id: niveauG2.id } });
   ok(m.ok && Array.isArray(m.contenu.data.rules) && m.contenu.data.rules.every((x) => x.missing_data.length) && m.contenu.data.level.label === niveauG2.libelle,
     `get_missing_data avec variante : règles qui manquent de données (${m.contenu?.data?.rules?.length}) + préparation du niveau, comme l'original`);
@@ -380,6 +429,54 @@ ok(ch.conso.appels === cli.tables.division_assistant_appels.length && ch.conso.c
   ok(m0.ok && !("rules" in m0.contenu.data), "get_missing_data sans variante : partie « niveau » seule (comme l'original)");
   const inconnue = await C.executerOutil(deps(), "evaluate_rules", { variant_id: "nulle-part" }, q);
   ok(!inconnue.ok && /introuvable/.test(inconnue.contenu.error), "evaluate_rules : variante d'une autre étude ou inconnue refusée");
+  const gv = await C.executerOutil(deps(), "get_variant", { variant_id: "var-2" }, q);
+  ok(gv.ok && gv.contenu.data.uses[espaces[0]]?.use === "Chambre" && !JSON.stringify(gv.contenu.data).includes(EB.CLE_ORDRE),
+    "get_variant : état relu par etatDepuisBase (ordre des clés rétabli, aucune clé technique exposée)");
+  const cmp = await C.executerOutil(deps(), "compare_variants", { variant_ids: ["var-1", "var-2"] }, q);
+  ok(cmp.ok && cmp.contenu.data.variants.length === 2 && cmp.contenu.data.variants[1].uses.length === 1 && Array.isArray(cmp.contenu.data.rule_differences),
+    `compare_variants : 2 variantes (usages, règles, ${cmp.contenu?.data?.rule_differences?.length} écart(s) de règles)`);
+
+  // Proposition de changements d'usage : essai à blanc par le moteur, rien n'est écrit avant « Confirmer »
+  const opsU = [{ op: "set_use", space_id: espaces[1], use: "LIVING", status: "EXISTING_CONFIRMED" }, { op: "lock_use", space_id: espaces[1], locked: true }];
+  const pu = await C.executerOutil(deps(), "propose_usage_changes", { operations: opsU, rationale: "Constat sur place (données fictives)" }, q);
+  const chU = pu.action?.apercu.changes || [];
+  ok(pu.ok && pu.action.type === "usage_changes" && egal(pu.action.base, { variant_version: 1 }) && chU.length === 2 && chU[0].before_text === "inconnu"
+    && chU[0].after_text === "Séjour — existant confirmé" && chU[1].after_text === "Séjour — existant confirmé · verrouillé" && nRev() === 2,
+    `propose_usage_changes : 2 changements (« ${chU[0]?.before_text} » → « ${chU[1]?.after_text} »), AUCUNE révision écrite avant confirmation`);
+  const pr = await C.executerOutil(deps(), "propose_usage_changes", { operations: [{ op: "set_use", space_id: "nulle-part", use: "WC" }] }, q);
+  ok(!pr.ok && pr.contenu.error === "Opération refusée par le moteur : Espace introuvable. [NOT_FOUND]", `opération refusée par le moteur : « ${pr.contenu.error} »`);
+  const prv = await C.executerOutil(deps(), "propose_usage_changes", { operations: [{ op: "lock_use", space_id: espaces[2] }] }, q);
+  ok(!prv.ok && /Aucun usage à verrouiller/.test(prv.contenu.error), "verrou sans usage refusé par le moteur");
+
+  // Confirmation : par les fonctions des écrans (appliquerRevision + ajouterRevision), une révision par opération
+  const ins = (a) => cli.from("division_assistant_actions").insert({ conversation_id: conv1.id, etude_id: etude.id, type: a.type, contenu: a.contenu,
+    apercu: a.apercu, base: a.base }).select().single();
+  const conv1 = cli.tables.division_assistant_conversations[0];
+  const aU = (await ins(pu.action)).data;
+  const dU = await C.deciderActionAssistant(deps(), { etude, action: aU, confirmer: true });
+  const var1 = cli.tables.division_variantes.find((v) => v.id === "var-1");
+  const derniere = EB.etatDepuisBase(cli.tables.division_revisions.filter((x) => x.variante_id === "var-1").at(-1).etat);
+  ok(!dU.erreur && dU.action.statut === "CONFIRMED" && dU.action.resultat.revision === 3 && var1.version === 3 && nRev() === 4
+    && derniere.uses[espaces[1]] === "LIVING" && derniere.use_status[espaces[1]] === "EXISTING_CONFIRMED" && derniere.use_locked.includes(espaces[1]),
+    "confirmation des usages : 2 révisions ajoutées (verrou optimiste), séjour existant confirmé et verrouillé, annulable");
+  const aU2 = (await ins(pu.action)).data;
+  const dU2 = await C.deciderActionAssistant(deps(), { etude, action: aU2, confirmer: true });
+  ok(dU2.action.statut === "STALE" && /La variante a changé/.test(dU2.erreur) && nRev() === 4, "proposition périmée (variante modifiée depuis) : rien n'est écrit");
+
+  // Affectations d'usages (générateur des usages) et redécoupage (service mode B), proposés puis confirmés
+  const pg = await C.executerOutil(deps(), "propose_generation", { kind: "usages", variant_id: "var-2", typologies: ["T2", "T3"] }, q);
+  ok(pg.ok && pg.action.type === "generate_usages" && egal(pg.action.base, { variant_version: 1 }) && nVar() === 2,
+    `propose_generation (usages) : « ${pg.action?.apercu.summary} », rien de créé avant confirmation`);
+  const dG = await C.deciderActionAssistant(deps(), { etude, action: (await ins(pg.action)).data, confirmer: true });
+  const nouvelles = cli.tables.division_variantes.filter((v) => v.origine === "USAGES");
+  ok(!dG.erreur && dG.action.statut === "CONFIRMED" && dG.action.resultat.variant_ids.length === nouvelles.length && nouvelles.every((v) => v.lot_generation_id === dG.action.resultat.batch_id)
+    && cli.tables.division_revisions.find((x) => x.variante_id === "var-2" && x.revision === 2) === undefined,
+    `confirmation : générateur d'affectations (${dG.action.resultat.status}, ${nouvelles.length} variante(s) USAGES enregistrées par division_creer_variante) ; variante de départ intacte`);
+  const pb = await C.executerOutil(deps(), "propose_generation", { kind: "redistribution" }, q);
+  const dB = await C.deciderActionAssistant(deps(), { etude, action: (await ins(pb.action)).data, confirmer: true });
+  ok(pb.ok && pb.action.type === "generate_redistribution" && dB.action.statut === "FAILED" && /géométrie du niveau doit être validée/.test(dB.erreur)
+    && !cli.tables.division_variantes.some((v) => v.origine === "GENERATED"),
+    `redécoupage confirmé sur un niveau dont la géométrie n'est pas validée : refus du service mode B (« ${dB.erreur} »), rien de créé`);
   delete cli.tables.division_variantes; delete cli.tables.division_revisions;
 }
 

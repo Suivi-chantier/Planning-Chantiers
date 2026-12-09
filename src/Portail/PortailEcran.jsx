@@ -15,6 +15,7 @@ import MonDossierEcran from "./MonDossierEcran";
 import MesPiecesEcran from "./MesPiecesEcran";
 import { bonjour, etapesTriees, tachesClient, dateFr, LETTRE, STATUT_DOSSIER } from "./portailVue";
 import { C, TON } from "./portailCharte";
+import { ouEnEstLeProjet } from "./ouEnEst";
 
 // Symbole or du Groupe Profero (même image que les supports Opportunités), lisible sur le bleu nuit.
 const SYMBOLE = "/logos/groupe-profero-symbole.png";
@@ -64,6 +65,20 @@ export const CSS_ESPACE = `
   .pc-etapes{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:8px}
   .pc-etape{background:${C.creme};border-radius:12px;padding:10px 14px;min-height:52px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 10px}
   .pc-etape-titre{font-weight:600;overflow-wrap:anywhere}
+  .pc-carte[id]{scroll-margin-top:16px}
+  .pc-oe-bloc+.pc-oe-bloc{border-top:1px solid ${C.bord};margin-top:18px;padding-top:18px}
+  .pc-oe-dossier{font-weight:600;color:${C.doux};font-size:15px;margin:0 0 10px;overflow-wrap:anywhere}
+  .pc-oe-repere{margin:0 0 4px;font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:${C.orFonce}}
+  .pc-oe-etape{margin:0;font-family:${TITRES};font-size:26px;font-weight:700;line-height:1.1;color:${C.marine};overflow-wrap:anywhere}
+  .pc-oe-texte{margin:8px 0 0;font-size:16px;color:${C.texte}}
+  .pc-oe-suite{margin-top:16px;padding:12px 14px;border-radius:12px;background:${C.creme}}
+  .pc-oe-suite-titre{font-weight:700;color:${C.marine};overflow-wrap:anywhere}
+  .pc-oe-qui{margin-top:16px;padding:14px;border-radius:12px;border:1px solid ${C.bord};border-left:4px solid ${C.bleu}}
+  .pc-oe-qui[data-qui="client"]{border-left-color:${C.or};background:${C.creme}}
+  .pc-oe-qui[data-qui="inconnu"]{border-left-color:${C.rouge}}
+  .pc-oe-qui-titre{font-weight:700;font-size:17px;color:${C.marine}}
+  .pc-oe-besoins{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
+  .pc-oe-besoin{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}
   .pc-details summary{cursor:pointer;color:${C.doux};font-size:15px;padding:10px 0;min-height:44px}
   @media (min-width:600px){.pc-carte{padding:22px 26px}.pc-main{padding-top:36px}}
   @media (max-width:520px){.pc-ligne{flex-direction:column;align-items:stretch;gap:8px}.pc-ligne .pc-btn{width:100%}.pc-etiquette{display:none}}
@@ -75,7 +90,7 @@ ${CSS_ESPACE}`;
 export const Pastille = ({ ton, children }) => (
   <span className="pc-pastille" style={{ color: TON[ton] || C.doux, background: `${TON[ton] || C.doux}14`, border: `1px solid ${TON[ton] || C.doux}35` }}>{children}</span>
 );
-export const Carte = ({ titre, children }) => <section className="pc-carte"><h2 className="pc-h2">{titre}</h2>{children}</section>;
+export const Carte = ({ titre, id, children }) => <section className="pc-carte" id={id}><h2 className="pc-h2">{titre}</h2>{children}</section>;
 export const Erreur = ({ children }) => <div role="alert" className="pc-erreur">{children}</div>;
 export const Info = ({ children }) => <div className="pc-info">{children}</div>;
 
@@ -120,6 +135,57 @@ function Document({ doc, telecharger, lectureSeule }) {
   );
 }
 
+/**
+ * Lien vers une rubrique de l'espace (« Nous avons besoin de vous »). Simple navigation dans la page,
+ * sans changer l'adresse : identique pour le client et dans l'aperçu en lecture seule, aucune écriture.
+ */
+function LienRubrique({ ancre, children }) {
+  const aller = (ev) => {
+    const cible = typeof document !== "undefined" ? document.getElementById(ancre) : null;
+    if (!cible) return;
+    ev.preventDefault();
+    cible.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  return <a className="pc-btn" href={`#${ancre}`} onClick={aller} style={{ fontSize: 15, padding: "8px 14px" }}>{children}</a>;
+}
+
+/** Un bloc « Où en est votre projet ? » (voir ouEnEst.mjs : étape en cours, prochaine étape, qui agit). */
+function BlocOuEnEst({ b, plusieurs }) {
+  if (b.etat === "indisponible") return <div className="pc-oe-bloc" data-ou-en-est="indisponible"><Erreur>{b.texte}</Erreur></div>;
+  const enCours = b.etat === "en_cours" || b.etat === "inconnu";
+  return (
+    <div className="pc-oe-bloc" data-ou-en-est={b.etat}>
+      {plusieurs && <p className="pc-oe-dossier">{b.dossierLibelle || "Votre accompagnement Profero Invest"}</p>}
+      <p className="pc-oe-repere">{enCours ? "En ce moment" : "Votre projet"}</p>
+      <h3 className="pc-oe-etape">{b.titre}</h3>
+      {b.depuis && <div className="pc-meta" style={{ marginTop: 4 }}>{b.depuis}</div>}
+      <p className="pc-oe-texte">{b.texte}</p>
+      {b.enAttente && <p className="pc-info" style={{ margin: "8px 0 0" }}>{b.enAttente}</p>}
+      {b.paralleles.length > 0 && <p className="pc-info" style={{ margin: "8px 0 0" }}>En parallèle : {b.paralleles.join(", ")}.</p>}
+      {b.prochaine
+        ? <div className="pc-oe-suite"><p className="pc-oe-repere">Prochaine étape</p><div className="pc-oe-suite-titre">{b.prochaine.titre}</div><div style={{ fontSize: 15, color: C.doux }}>{b.prochaine.texte}</div></div>
+        : enCours && b.derniere && <div className="pc-oe-suite"><p className="pc-oe-repere">Prochaine étape</p><div style={{ fontSize: 15, color: C.doux }}>C'est la dernière étape de votre accompagnement.</div></div>}
+      {b.qui && (
+        <div className="pc-oe-qui" data-qui={b.qui.acteur} role={b.qui.acteur === "inconnu" ? "alert" : undefined}>
+          <div className="pc-oe-qui-titre">{b.qui.titre}{b.qui.besoins.length > 0 ? " :" : ""}</div>
+          {b.qui.besoins.length > 0 && <ul className="pc-oe-besoins">{b.qui.besoins.map((x) => (
+            <li key={x.cle} className="pc-oe-besoin"><span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{x.texte}</span><LienRubrique ancre={x.ancre}>{x.lien}</LienRubrique></li>))}</ul>}
+          {b.qui.texte && <div className="pc-info" style={{ marginTop: b.qui.besoins.length ? 10 : 4 }}>{b.qui.texte}</div>}
+        </div>)}
+    </div>
+  );
+}
+
+/** Accueil « Où en est votre projet ? » : un bloc par dossier retenu (en pratique, le dossier en cours). */
+function OuEnEst({ espace, infos, pieces, aujourdhui }) {
+  const blocs = ouEnEstLeProjet({ dossiers: espace.dossiers, etapes: espace.etapes, taches: espace.taches, pieces, infos, aujourdhui });
+  return (
+    <Carte titre="Où en est votre projet ?" id="pc-ou-en-est">
+      {blocs.map((b, i) => <BlocOuEnEst key={b.dossierId || i} b={b} plusieurs={blocs.length > 1} />)}
+    </Carte>
+  );
+}
+
 /** Phrase d'accueil : « Votre projet avance » seulement quand un projet est réellement affiché. */
 function introAccueil(dossiers) {
   if (dossiers.etat === "ok") return "Votre projet avance : retrouvez ici chaque étape de votre accompagnement, vos documents et ce que votre conseiller attend de vous.";
@@ -154,6 +220,8 @@ export function EspaceClientEcran({ espace, infos, pieces, aujourdhui, lectureSe
         <div className="pc-filet" />
       </section>
 
+      <OuEnEst espace={espace} infos={infos} pieces={pieces} aujourdhui={aujourdhui} />
+
       {dossiers.etat === "erreur" && <Carte titre="Votre projet"><Erreur>Impossible d'afficher votre projet pour le moment. Réessayez dans quelques instants ou contactez votre conseiller.</Erreur></Carte>}
       {dossiers.etat === "vide" && <Carte titre="Votre projet"><Info>Votre conseiller prépare votre dossier. Il apparaîtra ici dès qu'il sera prêt.</Info></Carte>}
       {dossiers.lignes.map((d) => (
@@ -177,7 +245,7 @@ export function EspaceClientEcran({ espace, infos, pieces, aujourdhui, lectureSe
         </Carte>
       ))}
 
-      <Carte titre="Ce qui vous concerne">
+      <Carte titre="Ce qui vous concerne" id="pc-taches">
         {taches.etat === "erreur" ? <Erreur>Impossible d'afficher vos prochaines actions pour le moment.</Erreur>
           : taches.etat === "vide" ? <Info>Rien à faire de votre côté pour le moment : votre conseiller avance pour vous.</Info>
           : <>
@@ -192,12 +260,12 @@ export function EspaceClientEcran({ espace, infos, pieces, aujourdhui, lectureSe
             </>}
       </Carte>
 
-      <Carte titre="Vos informations">
+      <Carte titre="Vos informations" id="pc-infos">
         <MonDossierEcran {...infos} lectureSeule={lectureSeule}
           onEnregistrer={a.enregistrerReponse} onMajTelephone={a.majTelephone} onRecharger={a.rechargerInfos} />
       </Carte>
 
-      <Carte titre="Documents à nous transmettre">
+      <Carte titre="Documents à nous transmettre" id="pc-pieces">
         <MesPiecesEcran {...pieces} lectureSeule={lectureSeule} onDeposer={a.deposer} onRecharger={a.rechargerPieces} />
       </Carte>
 

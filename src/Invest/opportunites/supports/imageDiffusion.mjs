@@ -17,7 +17,7 @@ import { htmlLogoGroupe } from "../../logoGroupe.mjs";
 import { MENTION_PREVISIONNELLE } from "../../ficheClientInvestisseur.mjs";
 import { estMentionObligatoire } from "./reglagesModeles.mjs";
 import {
-  CHARTE_FICHE as C, LOGO_FICHE_DEFAUT, esc, urlSure, documentHtml, IMAGE_LARGEUR, IMAGE_HAUTEUR, texteValidite, htmlCoordonnees, htmlFiligrane, cssFiligrane,
+  CHARTE_FICHE as C, LOGO_FICHE_DEFAUT, esc, urlSure, documentHtml, IMAGE_LARGEUR, IMAGE_HAUTEUR, texteValidite, htmlCoordonnees, htmlFiligrane, cssFiligrane, suffixeReferenceBien,
 } from "./commun.mjs";
 
 const R = ".pf-image";
@@ -60,7 +60,7 @@ export function construireImage(pub, { logoUrl = LOGO_FICHE_DEFAUT, filigrane = 
   const corps = `<div class="pf-image" style="width:${IMAGE_LARGEUR}px;height:${IMAGE_HAUTEUR}px">
  ${photo ? `<img class="fond" src="${esc(photo)}" alt="">` : ""}<div class="voile"></div>
  <div class="haut"><div class="logo">${htmlLogoGroupe({ symboleUrl: logo, variante: "fonce", hauteur: 104 })}</div>${lieu ? `<div class="ville">${esc(lieu)}</div>` : ""}</div>
- <div class="titre"><div class="kick">${esc(pub.strategie)} · Opportunité investisseur</div><h1>${esc(pub.titre || "Opportunité d'investissement")}</h1>${pub.accroche ? `<div class="acc">${esc(pub.accroche)}</div>` : ""}<div class="or"></div></div>
+ <div class="titre"><div class="kick">${esc(pub.strategie)} · Opportunité investisseur${suffixeReferenceBien(pub)}</div><h1>${esc(pub.titre || "Opportunité d'investissement")}</h1>${pub.accroche ? `<div class="acc">${esc(pub.accroche)}</div>` : ""}<div class="or"></div></div>
  <div class="cartes" style="--cols:${pub.indicateurs.length === 4 ? 2 : 3}">${cartes}</div>
  <div class="bas">${mentions}<div class="pied"><span>${htmlCoordonnees(pub) || "<b>Profero Invest</b>"}</span><span>${esc(texteValidite(pub.validite))}</span></div></div>
  ${htmlFiligrane(filigrane)}</div>`;
@@ -179,7 +179,7 @@ function construireImageReseau(pub, { logoUrl, filigrane, format: f }) {
   const { obligatoire, autres } = mentionsImage(pub);
   const mentions = `<p class="mo">${esc(obligatoire)}</p>${autres.length ? `<p class="mc">${esc(couper(autres.join(" "), g.autresMax))}</p>` : ""}`;
   const coord = htmlCoordonnees(pub || { coordonnees: {} });
-  const titre = `<div class="titre"><div class="kick">${esc(couper(pub?.strategie, 40))}${pub?.strategie ? " · " : ""}Opportunité investisseur</div><h1>${esc(couper(pub?.titre, g.titreMax) || "Opportunité d'investissement")}</h1>${txt(pub?.accroche) ? `<div class="acc">${esc(couper(pub.accroche, g.accMax))}</div>` : ""}<div class="or"></div></div>`;
+  const titre = `<div class="titre"><div class="kick">${esc(couper(pub?.strategie, 40))}${pub?.strategie ? " · " : ""}Opportunité investisseur${suffixeReferenceBien(pub, 20)}</div><h1>${esc(couper(pub?.titre, g.titreMax) || "Opportunité d'investissement")}</h1>${txt(pub?.accroche) ? `<div class="acc">${esc(couper(pub.accroche, g.accMax))}</div>` : ""}<div class="or"></div></div>`;
   const cta = g.cta ? `<div class="cta"><div class="bouton">Recevoir le dossier</div><span>${coord || "<b>Profero Invest</b>"}</span></div>` : "";
   const pied = `<div class="pied"><span>${g.cta ? "Adresse communiquée aux investisseurs qualifiés" : (coord ? `Recevoir le dossier : ${coord}` : "Recevoir le dossier : <b>Profero Invest</b>")}</span><span>${esc(texteValidite(pub?.validite))}</span></div>`;
   const bas = `<div class="bas">${mentions}${pied}</div>`;

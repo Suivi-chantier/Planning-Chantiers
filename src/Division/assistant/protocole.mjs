@@ -94,17 +94,21 @@ export const OUTILS = Object.freeze([
   { nom: "evaluate_rules", genre: "LECTURE", libelle: "Évaluation des règles",
     description: "Évaluation des règles PRO-001 à PRO-010 sur une variante (statuts, notes, couverture, données manquantes, réserves).",
     schema: objet({ variant_id: VARIANTE }) },
+  { nom: "compare_variants", genre: "LECTURE", libelle: "Comparaison de variantes",
+    description: "Compare 2 ou 3 variantes : surfaces, score géométrique, note architecturale, règles.",
+    schema: objet({ variant_ids: { type: "array", items: { type: "string" }, minItems: 2, maxItems: 3 } }, ["variant_ids"]) },
   { nom: "get_missing_data", genre: "LECTURE", libelle: "Données manquantes",
     description: "Données manquantes ou incertaines (règles d'une variante et préparation du niveau).", schema: objet({ level_id: NIVEAU, variant_id: VARIANTE }) },
   { nom: "get_survey", genre: "LECTURE", libelle: "Relevé technique",
     description: "Relevé technique du niveau : fiches du niveau et du bâtiment, rattachement (lecture seule ; l'assistant ne modifie jamais le relevé).",
     schema: objet({ level_id: NIVEAU }) },
   { nom: "propose_generation", genre: "PROPOSITION", libelle: "Proposition : génération",
-    description: "PROPOSE (sans exécuter) une recherche de découpes par regroupement de pièces (mode A, kind « grouping »). "
-      + "L'utilisateur doit confirmer. Le redécoupage (mode B) et les affectations d'usages ne sont pas encore proposables.",
+    description: "PROPOSE (sans exécuter) une génération : affectations d'usages sur une variante (usages), redécoupage mode B "
+      + "d'un niveau (redistribution, à partir d'un scénario 3A ou du plan sans affectation) ou regroupement de pièces (grouping, mode A). "
+      + "L'utilisateur doit confirmer.",
     schema: objet({
       kind: { type: "string", enum: ["usages", "redistribution", "grouping"],
-        description: "grouping : regroupement de pièces (mode A) ; usages et redistribution : pas encore disponibles" },
+        description: "usages : affectations d'usages sur une variante ; redistribution : redécoupage (mode B) ; grouping : regroupement de pièces (mode A)" },
       variant_id: chaine("usages : variante de départ"), level_id: NIVEAU, scenario_id: chaine("redistribution : scénario de départ"),
       typologies: TYPOLOGIES, n_units: { type: ["integer", "null"], minimum: 1, maximum: 30 }, rationale: MOTIF,
     }, ["kind"]) },
@@ -113,6 +117,13 @@ export const OUTILS = Object.freeze([
       + "L'utilisateur doit confirmer.",
     schema: objet({ settings: { type: "object", additionalProperties: REGLAGE_REGLE, description: "Réglages par règle (PRO-xxx)" },
       reset: { type: "boolean" }, rationale: MOTIF }) },
+  { nom: "propose_usage_changes", genre: "PROPOSITION", libelle: "Proposition : usages",
+    description: "PROPOSE (sans exécuter) des changements d'usage sur une variante (set_use, lock_use, confirm_uses). "
+      + "Chaque opération est contrôlée par le moteur ; l'utilisateur doit confirmer. Ne confirme jamais un usage existant sans constat.",
+    schema: objet({ variant_id: VARIANTE, operations: { type: "array", minItems: 1, maxItems: 40, items: objet({
+      op: { type: "string", enum: ["set_use", "lock_use", "confirm_uses"] }, space_id: chaine("Espace"), use: chaine("Usage (code)"),
+      status: { type: ["string", "null"], enum: ["EXISTING_CONFIRMED", "PROPOSED", "PROJECTED_CONFIRMED", null] },
+      locked: { type: ["boolean", "null"] } }, ["op"]) }, rationale: MOTIF }, ["operations"]) },
   { nom: "propose_plan_operations", genre: "PROPOSITION", libelle: "Proposition : plan et contraintes",
     description: "PROPOSE (sans exécuter) des opérations sur le plan du niveau, SANS géométrie : nature d'un mur (set_wall_structure), "
       + "confirmation ou classement d'éléments, contrainte rattachée à un élément existant (add_constraint avec target_stable_id), "

@@ -14,10 +14,12 @@ import { chargerAssistant, deciderActionAssistant, poserQuestion } from "../../a
 import { appelerModele } from "../../assistant/appelModele.js";
 import { compteurJour, MODELE, RACCOURCIS, REGLAGES } from "../../assistant/assistant.js";
 import { lancerGenerateur } from "../decoupes/lancerGenerateur.js";
+import { lancerModeB } from "../modeB/lancerModeB.js";
+import { lancerUsages } from "../usages/lancerUsages.js";
 import { Alerte, Pastille } from "../decoupes/elements.jsx";
 import MessageAssistant from "./MessageAssistant.jsx";
 
-const DEPS = { client: supabase, appelerModele, lancerGenerateur };
+const DEPS = { client: supabase, appelerModele, lancerGenerateur, lancerModeB, lancerUsages };
 
 export default function PanneauAssistant({ T, s, etude, niveauOuvert = null, lectureSeule = false, onEtudeModifiee, deps = DEPS }) {
   const [etat, setEtat] = useState({ charge: false, limites: null, conso: null, conversation: null, actions: [], erreur: null });

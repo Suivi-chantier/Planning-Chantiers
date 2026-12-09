@@ -38,7 +38,7 @@ export function preparerValidation({ opportunite, version, bien, simulation, uti
   if (raisons.length) return { ok: false, raisons, ecarts };
   const champs = champsSource(bien, simulation);
   const photos = photosAFiger(opportunite?.selection);
-  const presentation = figerPresentation({ opportunite, donnees: version.donnees, photos, reglages });
+  const presentation = figerPresentation({ opportunite, donnees: version.donnees, photos, reglages, bien });
   const duree = dureeValiditeJours(reglages);
   const donneesFigees = { ...version.donnees, source_champs: champs, photos, presentation };
   const valideJusquau = ajouterJours(aujourdhui, duree);

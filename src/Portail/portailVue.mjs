@@ -13,6 +13,8 @@ const ETAPES = Object.freeze([
 ]);
 const ORDRE = Object.freeze(Object.fromEntries(ETAPES.map(([cle], i) => [cle, i])));
 const LIBELLE = Object.freeze(Object.fromEntries(ETAPES));
+/** Rang d'une étape dans le parcours ; une clé inconnue passe en dernier. */
+export const ordreEtape = (cle) => ORDRE[cle] ?? 99;
 
 /** Libellé client d'une étape ; une clé inconnue reste lisible (jamais vide). */
 export const libelleEtape = (cle) => LIBELLE[cle] ?? (cle ? String(cle).replace(/_/g, " ") : "Étape");
@@ -45,7 +47,7 @@ export function bonjour(client) {
 }
 
 export function etapesTriees(etapes = []) {
-  return [...etapes].sort((a, b) => (ORDRE[a.etape] ?? 99) - (ORDRE[b.etape] ?? 99)).map((e) => {
+  return [...etapes].sort((a, b) => ordreEtape(a.etape) - ordreEtape(b.etape)).map((e) => {
     const [libelle, ton] = statutEtape(e.statut);
     return { id: e.id, cle: e.etape, titre: libelleEtape(e.etape), statut: libelle, ton, debut: e.date_debut ?? null, fin: e.date_fin ?? null };
   });

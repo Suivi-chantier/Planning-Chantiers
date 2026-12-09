@@ -2688,7 +2688,1169 @@
     "level_id": "n1"
    },
    "attendu": {
-    "hors_perimetre": true
+    "erreur": "Aucune variante indiquée ni ouverte."
+   }
+  },
+  {
+   "arguments": {
+    "kind": "usages",
+    "variant_id": "v7",
+    "typologies": [
+     "T2",
+     "T3"
+    ],
+    "rationale": "Deux T2"
+   },
+   "ui": {},
+   "attendu": {
+    "preview": {
+     "summary": "Générer jusqu'à 5 affectations d'usages sur « Variante A » (typologies T2, T3)",
+     "params": {
+      "typologies": [
+       "T2",
+       "T3"
+      ],
+      "lot_typologies": {},
+      "max_variants": 5,
+      "quality_gap": 25,
+      "min_principal_m2": 7.0,
+      "min_principal_width_m": 2.2,
+      "min_wet_m2": 1.5,
+      "candidates_per_lot": 6
+     },
+     "rationale": "Deux T2",
+     "effect": "Crée de nouvelles propositions ; ne modifie ni le plan source ni les variantes existantes."
+    },
+    "payload": {
+     "variant_id": "v7",
+     "params": {
+      "typologies": [
+       "T2",
+       "T3"
+      ],
+      "lot_typologies": {},
+      "max_variants": 5,
+      "quality_gap": 25,
+      "min_principal_m2": 7.0,
+      "min_principal_width_m": 2.2,
+      "min_wet_m2": 1.5,
+      "candidates_per_lot": 6
+     }
+    },
+    "base": {
+     "variant_version": 3
+    },
+    "kind": "generate_usages"
+   }
+  },
+  {
+   "arguments": {
+    "kind": "usages"
+   },
+   "ui": {
+    "level_id": "n1",
+    "variant_id": "v9"
+   },
+   "attendu": {
+    "preview": {
+     "summary": "Générer jusqu'à 5 affectations d'usages sur « Variante A » (typologies T1, T2, T3, T4+)",
+     "params": {
+      "typologies": [
+       "T1",
+       "T2",
+       "T3",
+       "T4+"
+      ],
+      "lot_typologies": {},
+      "max_variants": 5,
+      "quality_gap": 25,
+      "min_principal_m2": 7.0,
+      "min_principal_width_m": 2.2,
+      "min_wet_m2": 1.5,
+      "candidates_per_lot": 6
+     },
+     "rationale": "",
+     "effect": "Crée de nouvelles propositions ; ne modifie ni le plan source ni les variantes existantes."
+    },
+    "payload": {
+     "variant_id": "v9",
+     "params": {
+      "typologies": [
+       "T1",
+       "T2",
+       "T3",
+       "T4+"
+      ],
+      "lot_typologies": {},
+      "max_variants": 5,
+      "quality_gap": 25,
+      "min_principal_m2": 7.0,
+      "min_principal_width_m": 2.2,
+      "min_wet_m2": 1.5,
+      "candidates_per_lot": 6
+     }
+    },
+    "base": {
+     "variant_version": 3
+    },
+    "kind": "generate_usages"
+   }
+  },
+  {
+   "arguments": {
+    "kind": "redistribution"
+   },
+   "ui": {
+    "level_id": "n1"
+   },
+   "attendu": {
+    "preview": {
+     "summary": "Lancer un redécoupage (mode B) sur le niveau R+1",
+     "params": {
+      "generation": {
+       "n_units": null,
+       "n_min": 2,
+       "n_max": 8,
+       "typologies": [
+        "T1",
+        "T2",
+        "T3",
+        "T4+"
+       ],
+       "comfort": {
+        "T1": 18,
+        "T2": 30,
+        "T3": 45,
+        "T4+": 60,
+        "principal_room_m2": 9
+       },
+       "tier": "EQUILIBREE",
+       "preserve": [],
+       "allow_auto_circulation": true,
+       "max_scenarios": 5,
+       "seed": 0,
+       "time_limit_s": 10,
+       "weights": null,
+       "max_rooms_per_unit": 8
+      },
+      "corridor_width_m": 1.2,
+      "partition_thickness_m": 0.07,
+      "max_variants": 5,
+      "max_targets": 3,
+      "cells": [
+       2,
+       3
+      ],
+      "templates": [
+       "SPLIT",
+       "CORRIDOR_CELLS"
+      ],
+      "engine_time_limit_s": 3
+     },
+     "rationale": "",
+     "effect": "Crée de nouvelles propositions ; ne modifie ni le plan source ni les variantes existantes."
+    },
+    "payload": {
+     "level_id": "n1",
+     "scenario_id": null,
+     "params": {
+      "generation": {
+       "n_units": null,
+       "n_min": 2,
+       "n_max": 8,
+       "typologies": [
+        "T1",
+        "T2",
+        "T3",
+        "T4+"
+       ],
+       "comfort": {
+        "T1": 18,
+        "T2": 30,
+        "T3": 45,
+        "T4+": 60,
+        "principal_room_m2": 9
+       },
+       "tier": "EQUILIBREE",
+       "preserve": [],
+       "allow_auto_circulation": true,
+       "max_scenarios": 5,
+       "seed": 0,
+       "time_limit_s": 10,
+       "weights": null,
+       "max_rooms_per_unit": 8
+      },
+      "corridor_width_m": 1.2,
+      "partition_thickness_m": 0.07,
+      "max_variants": 5,
+      "max_targets": 3,
+      "cells": [
+       2,
+       3
+      ],
+      "templates": [
+       "SPLIT",
+       "CORRIDOR_CELLS"
+      ],
+      "engine_time_limit_s": 3
+     }
+    },
+    "base": {},
+    "kind": "generate_redistribution"
+   }
+  },
+  {
+   "arguments": {
+    "kind": "redistribution",
+    "scenario_id": "sc1",
+    "n_units": 3,
+    "typologies": [
+     "T1",
+     "T2"
+    ]
+   },
+   "ui": {
+    "level_id": "n1"
+   },
+   "attendu": {
+    "preview": {
+     "summary": "Lancer un redécoupage (mode B) sur le niveau R+1",
+     "params": {
+      "generation": {
+       "n_units": 3,
+       "n_min": 2,
+       "n_max": 8,
+       "typologies": [
+        "T1",
+        "T2"
+       ],
+       "comfort": {
+        "T1": 18,
+        "T2": 30,
+        "T3": 45,
+        "T4+": 60,
+        "principal_room_m2": 9
+       },
+       "tier": "EQUILIBREE",
+       "preserve": [],
+       "allow_auto_circulation": true,
+       "max_scenarios": 5,
+       "seed": 0,
+       "time_limit_s": 10,
+       "weights": null,
+       "max_rooms_per_unit": 8
+      },
+      "corridor_width_m": 1.2,
+      "partition_thickness_m": 0.07,
+      "max_variants": 5,
+      "max_targets": 3,
+      "cells": [
+       2,
+       3
+      ],
+      "templates": [
+       "SPLIT",
+       "CORRIDOR_CELLS"
+      ],
+      "engine_time_limit_s": 3
+     },
+     "rationale": "",
+     "effect": "Crée de nouvelles propositions ; ne modifie ni le plan source ni les variantes existantes."
+    },
+    "payload": {
+     "level_id": "n1",
+     "scenario_id": "sc1",
+     "params": {
+      "generation": {
+       "n_units": 3,
+       "n_min": 2,
+       "n_max": 8,
+       "typologies": [
+        "T1",
+        "T2"
+       ],
+       "comfort": {
+        "T1": 18,
+        "T2": 30,
+        "T3": 45,
+        "T4+": 60,
+        "principal_room_m2": 9
+       },
+       "tier": "EQUILIBREE",
+       "preserve": [],
+       "allow_auto_circulation": true,
+       "max_scenarios": 5,
+       "seed": 0,
+       "time_limit_s": 10,
+       "weights": null,
+       "max_rooms_per_unit": 8
+      },
+      "corridor_width_m": 1.2,
+      "partition_thickness_m": 0.07,
+      "max_variants": 5,
+      "max_targets": 3,
+      "cells": [
+       2,
+       3
+      ],
+      "templates": [
+       "SPLIT",
+       "CORRIDOR_CELLS"
+      ],
+      "engine_time_limit_s": 3
+     }
+    },
+    "base": {},
+    "kind": "generate_redistribution"
+   }
+  },
+  {
+   "arguments": {
+    "kind": "redistribution",
+    "level_id": "n2"
+   },
+   "ui": {},
+   "attendu": {
+    "erreur": "Niveau introuvable"
+   }
+  }
+ ],
+ "texte_usage": [
+  {
+   "x": {
+    "use": null,
+    "status": null,
+    "locked": false
+   },
+   "attendu": "inconnu"
+  },
+  {
+   "x": {
+    "use": "BEDROOM",
+    "status": null,
+    "locked": false
+   },
+   "attendu": "Chambre — proposé"
+  },
+  {
+   "x": {
+    "use": "LIVING",
+    "status": "EXISTING_CONFIRMED",
+    "locked": true
+   },
+   "attendu": "Séjour — existant confirmé · verrouillé"
+  },
+  {
+   "x": {
+    "use": "XYZ",
+    "status": "AUTRE",
+    "locked": false
+   },
+   "attendu": "XYZ — AUTRE"
+  }
+ ],
+ "comparaison": [
+  {
+   "ids": [
+    "va",
+    "vb"
+   ],
+   "fixtures": {
+    "va": {
+     "label": "A",
+     "rank": 1,
+     "s": {
+      "technical_status": "CONDITIONNEL",
+      "n_units": 2,
+      "surfaces_m2": {
+       "total": 80.5
+      },
+      "geometric_score": 71.2,
+      "uses": {
+       "s1": {
+        "use": "Chambre",
+        "lot": "A"
+       },
+       "s2": {
+        "use": "Séjour",
+        "lot": null
+       }
+      }
+     },
+     "r": [
+      [
+       "PRO-001",
+       "PASS",
+       80.0
+      ],
+      [
+       "PRO-002",
+       "NOT_EVALUABLE",
+       null
+      ],
+      [
+       "PRO-003",
+       "NOT_SATISFIED",
+       40.0
+      ]
+     ],
+     "arch": {
+      "note": 61.5,
+      "coverage": 0.5
+     }
+    },
+    "vb": {
+     "label": "B",
+     "rank": 2,
+     "s": {
+      "technical_status": "INVALIDE",
+      "n_units": 3,
+      "surfaces_m2": {
+       "total": 79.0
+      },
+      "geometric_score": 60.0,
+      "uses": {
+       "s3": {
+        "use": "WC",
+        "lot": "B"
+       }
+      }
+     },
+     "r": [
+      [
+       "PRO-001",
+       "PASS",
+       76.0
+      ],
+      [
+       "PRO-002",
+       "PASS",
+       90.0
+      ],
+      [
+       "PRO-003",
+       "NOT_SATISFIED",
+       40.0
+      ]
+     ],
+     "arch": {
+      "note": null,
+      "coverage": 0.0
+     }
+    },
+    "vc": {
+     "label": "A",
+     "rank": null,
+     "s": {
+      "technical_status": "PREFAISABLE_A_CONFIRMER",
+      "n_units": 2,
+      "surfaces_m2": {},
+      "geometric_score": null,
+      "uses": {}
+     },
+     "r": [
+      [
+       "PRO-001",
+       "NOT_SATISFIED",
+       70.0
+      ],
+      [
+       "PRO-003",
+       "PASS",
+       null
+      ]
+     ],
+     "arch": {
+      "note": 50.0,
+      "coverage": 0.2
+     }
+    }
+   },
+   "attendu": {
+    "variants": [
+     {
+      "variant_id": "va",
+      "label": "A",
+      "rank": 1,
+      "technical_status": "CONDITIONNEL",
+      "n_units": 2,
+      "surfaces_m2": {
+       "total": 80.5
+      },
+      "geometric_score": 71.2,
+      "architecture_note": 61.5,
+      "rules_coverage": 0.5,
+      "rules": {
+       "PRO-001": {
+        "status": "PASS",
+        "score": 80.0
+       },
+       "PRO-002": {
+        "status": "NOT_EVALUABLE",
+        "score": null
+       },
+       "PRO-003": {
+        "status": "NOT_SATISFIED",
+        "score": 40.0
+       }
+      },
+      "uses": [
+       "Chambre (A)",
+       "Séjour (None)"
+      ]
+     },
+     {
+      "variant_id": "vb",
+      "label": "B",
+      "rank": 2,
+      "technical_status": "INVALIDE",
+      "n_units": 3,
+      "surfaces_m2": {
+       "total": 79.0
+      },
+      "geometric_score": 60.0,
+      "architecture_note": null,
+      "rules_coverage": 0.0,
+      "rules": {
+       "PRO-001": {
+        "status": "PASS",
+        "score": 76.0
+       },
+       "PRO-002": {
+        "status": "PASS",
+        "score": 90.0
+       },
+       "PRO-003": {
+        "status": "NOT_SATISFIED",
+        "score": 40.0
+       }
+      },
+      "uses": [
+       "WC (B)"
+      ]
+     }
+    ],
+    "rule_differences": [
+     {
+      "rule_id": "PRO-002",
+      "title": "Proximité des évacuations EU/EV",
+      "A": "NOT_EVALUABLE",
+      "B": "PASS"
+     }
+    ],
+    "note": "Notes architecturales PROVISOIRES, distinctes du score géométrique historique."
+   }
+  },
+  {
+   "ids": [
+    "va",
+    "vb",
+    "vc"
+   ],
+   "fixtures": {
+    "va": {
+     "label": "A",
+     "rank": 1,
+     "s": {
+      "technical_status": "CONDITIONNEL",
+      "n_units": 2,
+      "surfaces_m2": {
+       "total": 80.5
+      },
+      "geometric_score": 71.2,
+      "uses": {
+       "s1": {
+        "use": "Chambre",
+        "lot": "A"
+       },
+       "s2": {
+        "use": "Séjour",
+        "lot": null
+       }
+      }
+     },
+     "r": [
+      [
+       "PRO-001",
+       "PASS",
+       80.0
+      ],
+      [
+       "PRO-002",
+       "NOT_EVALUABLE",
+       null
+      ],
+      [
+       "PRO-003",
+       "NOT_SATISFIED",
+       40.0
+      ]
+     ],
+     "arch": {
+      "note": 61.5,
+      "coverage": 0.5
+     }
+    },
+    "vb": {
+     "label": "B",
+     "rank": 2,
+     "s": {
+      "technical_status": "INVALIDE",
+      "n_units": 3,
+      "surfaces_m2": {
+       "total": 79.0
+      },
+      "geometric_score": 60.0,
+      "uses": {
+       "s3": {
+        "use": "WC",
+        "lot": "B"
+       }
+      }
+     },
+     "r": [
+      [
+       "PRO-001",
+       "PASS",
+       76.0
+      ],
+      [
+       "PRO-002",
+       "PASS",
+       90.0
+      ],
+      [
+       "PRO-003",
+       "NOT_SATISFIED",
+       40.0
+      ]
+     ],
+     "arch": {
+      "note": null,
+      "coverage": 0.0
+     }
+    },
+    "vc": {
+     "label": "A",
+     "rank": null,
+     "s": {
+      "technical_status": "PREFAISABLE_A_CONFIRMER",
+      "n_units": 2,
+      "surfaces_m2": {},
+      "geometric_score": null,
+      "uses": {}
+     },
+     "r": [
+      [
+       "PRO-001",
+       "NOT_SATISFIED",
+       70.0
+      ],
+      [
+       "PRO-003",
+       "PASS",
+       null
+      ]
+     ],
+     "arch": {
+      "note": 50.0,
+      "coverage": 0.2
+     }
+    }
+   },
+   "attendu": {
+    "variants": [
+     {
+      "variant_id": "va",
+      "label": "A",
+      "rank": 1,
+      "technical_status": "CONDITIONNEL",
+      "n_units": 2,
+      "surfaces_m2": {
+       "total": 80.5
+      },
+      "geometric_score": 71.2,
+      "architecture_note": 61.5,
+      "rules_coverage": 0.5,
+      "rules": {
+       "PRO-001": {
+        "status": "PASS",
+        "score": 80.0
+       },
+       "PRO-002": {
+        "status": "NOT_EVALUABLE",
+        "score": null
+       },
+       "PRO-003": {
+        "status": "NOT_SATISFIED",
+        "score": 40.0
+       }
+      },
+      "uses": [
+       "Chambre (A)",
+       "Séjour (None)"
+      ]
+     },
+     {
+      "variant_id": "vb",
+      "label": "B",
+      "rank": 2,
+      "technical_status": "INVALIDE",
+      "n_units": 3,
+      "surfaces_m2": {
+       "total": 79.0
+      },
+      "geometric_score": 60.0,
+      "architecture_note": null,
+      "rules_coverage": 0.0,
+      "rules": {
+       "PRO-001": {
+        "status": "PASS",
+        "score": 76.0
+       },
+       "PRO-002": {
+        "status": "PASS",
+        "score": 90.0
+       },
+       "PRO-003": {
+        "status": "NOT_SATISFIED",
+        "score": 40.0
+       }
+      },
+      "uses": [
+       "WC (B)"
+      ]
+     },
+     {
+      "variant_id": "vc",
+      "label": "A",
+      "rank": null,
+      "technical_status": "PREFAISABLE_A_CONFIRMER",
+      "n_units": 2,
+      "surfaces_m2": {},
+      "geometric_score": null,
+      "architecture_note": 50.0,
+      "rules_coverage": 0.2,
+      "rules": {
+       "PRO-001": {
+        "status": "NOT_SATISFIED",
+        "score": 70.0
+       },
+       "PRO-003": {
+        "status": "PASS",
+        "score": null
+       }
+      },
+      "uses": []
+     }
+    ],
+    "rule_differences": [
+     {
+      "rule_id": "PRO-002",
+      "title": "Proximité des évacuations EU/EV",
+      "A": "NOT_EVALUABLE",
+      "B": "PASS"
+     },
+     {
+      "rule_id": "PRO-001",
+      "title": "Mutualisation des pièces humides",
+      "A": 70.0
+     },
+     {
+      "rule_id": "PRO-002",
+      "title": "Proximité des évacuations EU/EV",
+      "A": null
+     },
+     {
+      "rule_id": "PRO-003",
+      "title": "Lumière naturelle",
+      "A": "PASS"
+     }
+    ],
+    "note": "Notes architecturales PROVISOIRES, distinctes du score géométrique historique."
+   }
+  },
+  {
+   "ids": [
+    "vb",
+    "va"
+   ],
+   "fixtures": {
+    "va": {
+     "label": "A",
+     "rank": 1,
+     "s": {
+      "technical_status": "CONDITIONNEL",
+      "n_units": 2,
+      "surfaces_m2": {
+       "total": 80.5
+      },
+      "geometric_score": 71.2,
+      "uses": {
+       "s1": {
+        "use": "Chambre",
+        "lot": "A"
+       },
+       "s2": {
+        "use": "Séjour",
+        "lot": null
+       }
+      }
+     },
+     "r": [
+      [
+       "PRO-001",
+       "PASS",
+       80.0
+      ],
+      [
+       "PRO-002",
+       "NOT_EVALUABLE",
+       null
+      ],
+      [
+       "PRO-003",
+       "NOT_SATISFIED",
+       40.0
+      ]
+     ],
+     "arch": {
+      "note": 61.5,
+      "coverage": 0.5
+     }
+    },
+    "vb": {
+     "label": "B",
+     "rank": 2,
+     "s": {
+      "technical_status": "INVALIDE",
+      "n_units": 3,
+      "surfaces_m2": {
+       "total": 79.0
+      },
+      "geometric_score": 60.0,
+      "uses": {
+       "s3": {
+        "use": "WC",
+        "lot": "B"
+       }
+      }
+     },
+     "r": [
+      [
+       "PRO-001",
+       "PASS",
+       76.0
+      ],
+      [
+       "PRO-002",
+       "PASS",
+       90.0
+      ],
+      [
+       "PRO-003",
+       "NOT_SATISFIED",
+       40.0
+      ]
+     ],
+     "arch": {
+      "note": null,
+      "coverage": 0.0
+     }
+    },
+    "vc": {
+     "label": "A",
+     "rank": null,
+     "s": {
+      "technical_status": "PREFAISABLE_A_CONFIRMER",
+      "n_units": 2,
+      "surfaces_m2": {},
+      "geometric_score": null,
+      "uses": {}
+     },
+     "r": [
+      [
+       "PRO-001",
+       "NOT_SATISFIED",
+       70.0
+      ],
+      [
+       "PRO-003",
+       "PASS",
+       null
+      ]
+     ],
+     "arch": {
+      "note": 50.0,
+      "coverage": 0.2
+     }
+    }
+   },
+   "attendu": {
+    "variants": [
+     {
+      "variant_id": "vb",
+      "label": "B",
+      "rank": 2,
+      "technical_status": "INVALIDE",
+      "n_units": 3,
+      "surfaces_m2": {
+       "total": 79.0
+      },
+      "geometric_score": 60.0,
+      "architecture_note": null,
+      "rules_coverage": 0.0,
+      "rules": {
+       "PRO-001": {
+        "status": "PASS",
+        "score": 76.0
+       },
+       "PRO-002": {
+        "status": "PASS",
+        "score": 90.0
+       },
+       "PRO-003": {
+        "status": "NOT_SATISFIED",
+        "score": 40.0
+       }
+      },
+      "uses": [
+       "WC (B)"
+      ]
+     },
+     {
+      "variant_id": "va",
+      "label": "A",
+      "rank": 1,
+      "technical_status": "CONDITIONNEL",
+      "n_units": 2,
+      "surfaces_m2": {
+       "total": 80.5
+      },
+      "geometric_score": 71.2,
+      "architecture_note": 61.5,
+      "rules_coverage": 0.5,
+      "rules": {
+       "PRO-001": {
+        "status": "PASS",
+        "score": 80.0
+       },
+       "PRO-002": {
+        "status": "NOT_EVALUABLE",
+        "score": null
+       },
+       "PRO-003": {
+        "status": "NOT_SATISFIED",
+        "score": 40.0
+       }
+      },
+      "uses": [
+       "Chambre (A)",
+       "Séjour (None)"
+      ]
+     }
+    ],
+    "rule_differences": [
+     {
+      "rule_id": "PRO-002",
+      "title": "Proximité des évacuations EU/EV",
+      "B": "PASS",
+      "A": "NOT_EVALUABLE"
+     }
+    ],
+    "note": "Notes architecturales PROVISOIRES, distinctes du score géométrique historique."
+   }
+  },
+  {
+   "ids": [
+    "va",
+    "vc"
+   ],
+   "fixtures": {
+    "va": {
+     "label": "A",
+     "rank": 1,
+     "s": {
+      "technical_status": "CONDITIONNEL",
+      "n_units": 2,
+      "surfaces_m2": {
+       "total": 80.5
+      },
+      "geometric_score": 71.2,
+      "uses": {
+       "s1": {
+        "use": "Chambre",
+        "lot": "A"
+       },
+       "s2": {
+        "use": "Séjour",
+        "lot": null
+       }
+      }
+     },
+     "r": [
+      [
+       "PRO-001",
+       "PASS",
+       80.0
+      ],
+      [
+       "PRO-002",
+       "NOT_EVALUABLE",
+       null
+      ],
+      [
+       "PRO-003",
+       "NOT_SATISFIED",
+       40.0
+      ]
+     ],
+     "arch": {
+      "note": 61.5,
+      "coverage": 0.5
+     }
+    },
+    "vb": {
+     "label": "B",
+     "rank": 2,
+     "s": {
+      "technical_status": "INVALIDE",
+      "n_units": 3,
+      "surfaces_m2": {
+       "total": 79.0
+      },
+      "geometric_score": 60.0,
+      "uses": {
+       "s3": {
+        "use": "WC",
+        "lot": "B"
+       }
+      }
+     },
+     "r": [
+      [
+       "PRO-001",
+       "PASS",
+       76.0
+      ],
+      [
+       "PRO-002",
+       "PASS",
+       90.0
+      ],
+      [
+       "PRO-003",
+       "NOT_SATISFIED",
+       40.0
+      ]
+     ],
+     "arch": {
+      "note": null,
+      "coverage": 0.0
+     }
+    },
+    "vc": {
+     "label": "A",
+     "rank": null,
+     "s": {
+      "technical_status": "PREFAISABLE_A_CONFIRMER",
+      "n_units": 2,
+      "surfaces_m2": {},
+      "geometric_score": null,
+      "uses": {}
+     },
+     "r": [
+      [
+       "PRO-001",
+       "NOT_SATISFIED",
+       70.0
+      ],
+      [
+       "PRO-003",
+       "PASS",
+       null
+      ]
+     ],
+     "arch": {
+      "note": 50.0,
+      "coverage": 0.2
+     }
+    }
+   },
+   "attendu": {
+    "variants": [
+     {
+      "variant_id": "va",
+      "label": "A",
+      "rank": 1,
+      "technical_status": "CONDITIONNEL",
+      "n_units": 2,
+      "surfaces_m2": {
+       "total": 80.5
+      },
+      "geometric_score": 71.2,
+      "architecture_note": 61.5,
+      "rules_coverage": 0.5,
+      "rules": {
+       "PRO-001": {
+        "status": "PASS",
+        "score": 80.0
+       },
+       "PRO-002": {
+        "status": "NOT_EVALUABLE",
+        "score": null
+       },
+       "PRO-003": {
+        "status": "NOT_SATISFIED",
+        "score": 40.0
+       }
+      },
+      "uses": [
+       "Chambre (A)",
+       "Séjour (None)"
+      ]
+     },
+     {
+      "variant_id": "vc",
+      "label": "A",
+      "rank": null,
+      "technical_status": "PREFAISABLE_A_CONFIRMER",
+      "n_units": 2,
+      "surfaces_m2": {},
+      "geometric_score": null,
+      "architecture_note": 50.0,
+      "rules_coverage": 0.2,
+      "rules": {
+       "PRO-001": {
+        "status": "NOT_SATISFIED",
+        "score": 70.0
+       },
+       "PRO-003": {
+        "status": "PASS",
+        "score": null
+       }
+      },
+      "uses": []
+     }
+    ],
+    "rule_differences": [
+     {
+      "rule_id": "PRO-001",
+      "title": "Mutualisation des pièces humides",
+      "A": 70.0
+     },
+     {
+      "rule_id": "PRO-002",
+      "title": "Proximité des évacuations EU/EV",
+      "A": null
+     },
+     {
+      "rule_id": "PRO-003",
+      "title": "Lumière naturelle",
+      "A": "PASS"
+     }
+    ],
+    "note": "Notes architecturales PROVISOIRES, distinctes du score géométrique historique."
    }
   }
  ],
@@ -2842,6 +4004,147 @@
    "arguments": {
     "kind": "grouping",
     "typologies": []
+   },
+   "accepte": true
+  },
+  {
+   "outil": "evaluate_rules",
+   "arguments": {},
+   "accepte": true
+  },
+  {
+   "outil": "evaluate_rules",
+   "arguments": {
+    "variant_id": "v1"
+   },
+   "accepte": true
+  },
+  {
+   "outil": "evaluate_rules",
+   "arguments": {
+    "variant_id": 3
+   },
+   "accepte": false
+  },
+  {
+   "outil": "compare_variants",
+   "arguments": {
+    "variant_ids": [
+     "a",
+     "b"
+    ]
+   },
+   "accepte": true
+  },
+  {
+   "outil": "compare_variants",
+   "arguments": {
+    "variant_ids": [
+     "a"
+    ]
+   },
+   "accepte": false
+  },
+  {
+   "outil": "compare_variants",
+   "arguments": {
+    "variant_ids": [
+     "a",
+     "b",
+     "c",
+     "d"
+    ]
+   },
+   "accepte": false
+  },
+  {
+   "outil": "compare_variants",
+   "arguments": {},
+   "accepte": false
+  },
+  {
+   "outil": "propose_usage_changes",
+   "arguments": {
+    "operations": [
+     {
+      "op": "set_use",
+      "space_id": "s1",
+      "use": "BEDROOM"
+     }
+    ]
+   },
+   "accepte": true
+  },
+  {
+   "outil": "propose_usage_changes",
+   "arguments": {
+    "operations": []
+   },
+   "accepte": false
+  },
+  {
+   "outil": "propose_usage_changes",
+   "arguments": {
+    "operations": [
+     {
+      "op": "split_space"
+     }
+    ]
+   },
+   "accepte": false
+  },
+  {
+   "outil": "propose_usage_changes",
+   "arguments": {
+    "operations": [
+     {
+      "op": "set_use",
+      "status": "AUTRE"
+     }
+    ]
+   },
+   "accepte": false
+  },
+  {
+   "outil": "propose_usage_changes",
+   "arguments": {
+    "variant_id": "v1",
+    "operations": [
+     {
+      "op": "lock_use",
+      "space_id": "s1",
+      "locked": true
+     }
+    ],
+    "rationale": "ok"
+   },
+   "accepte": true
+  },
+  {
+   "outil": "propose_usage_changes",
+   "arguments": {
+    "operations": [
+     {
+      "op": "confirm_uses",
+      "inconnu": 1
+     }
+    ]
+   },
+   "accepte": false
+  },
+  {
+   "outil": "propose_generation",
+   "arguments": {
+    "kind": "redistribution",
+    "scenario_id": "sc"
+   },
+   "accepte": true
+  },
+  {
+   "outil": "propose_generation",
+   "arguments": {
+    "kind": "usages",
+    "variant_id": "v"
    },
    "accepte": true
   }

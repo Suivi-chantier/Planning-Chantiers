@@ -26,7 +26,7 @@ import {
 } from "./protocole.mjs";
 import {
   ErreurOutil, NON_FIABLE, NOTE_PROPOSITION, niveauDe, proposerGeneration, proposerOperationsPlan, proposerReglesPro, reglagesAEnregistrer,
-  evaluationReglesVariante, varianteDe, vueContexte, vueContraintes, vueDonneesManquantes, vueRegles, vueReleve, vueScenariosVariantes, vueVariante,
+  proposerUsages, varianteDe, vueComparaison, vueContexte, vueEvaluationRegles, vueContraintes, vueDonneesManquantes, vueRegles, vueReleve, vueScenariosVariantes, vueVariante,
 } from "./outils.mjs";
 import {
   consommationDepuis, creerConversation, deciderAction, enregistrerMessages, journaliserAppel, listerActions, listerConversations,
@@ -34,10 +34,10 @@ import {
 } from "../donnees/assistantDonnees.js";
 import { listerBatiments, listerNiveaux } from "../donnees/etudesDonnees.js";
 import { statutsNiveauxEtude } from "../donnees/niveauxDonnees.js";
-import { listerValidations, lireVersion, lireVersionCourante } from "../donnees/planDonnees.js";
-import { lireFiche, lireFichesNiveaux } from "../donnees/releveDonnees.js";
+import { listerValidations, lireVersionCourante } from "../donnees/planDonnees.js";
+import { calculUsages, executerGenerationUsages, executerRedecoupage, executerUsages, reglesVariante, varianteEtude } from "./variantes.js";
 import { lireFicheReleve, lireReglagesGammes, lireReglagesReglesPro, enregistrerReglagesReglesPro } from "../donnees/reglagesDonnees.js";
-import { enregistrerGeneration, listerGenerations, listerVariantes, lireRevision, lireScenarios } from "../donnees/scenariosDonnees.js";
+import { enregistrerGeneration, listerGenerations, listerVariantes, lireScenarios } from "../donnees/scenariosDonnees.js";
 import { executerActionPlan } from "../donnees/editionPlanDonnees.js";
 import { vueFiche } from "../releve/fiches.mjs";
 import { argumentsGenerateur, messageRefus, versEnregistrement } from "../ecrans/decoupes/decoupes.mjs";
@@ -81,27 +81,12 @@ async function preparationNiveau(deps, etudeId, niveau, version) {
   return r.ok ? { preparation: r.resultat, erreur: null } : { preparation: null, erreur: r.erreur };
 }
 
-/** Variante de l'étude (_variant) et sa révision courante. */
-async function varianteEtude(client, ctx, id) {
-  const vs = [];
-  for (const n of ctx.niveaux) vs.push(...lu(await listerVariantes(client, n.id), "Variantes").variantes);
-  const variante = vs.find((x) => x.id === id) || echec("Variante introuvable dans cette étude.");
-  return { variante, revision: lu(await lireRevision(client, variante.id, variante.revision_courante), "Révision").revision };
-}
-
-/** Règles PRO évaluées sur une variante (_pro) : mêmes lectures que le bilan du relevé technique. */
-async function evaluerVariante(client, etudeId, ctx, id) {
-  const { variante: v, revision } = await varianteEtude(client, ctx, id);
-  const niveau = ctx.niveaux.find((n) => n.id === v.niveau_id) || echec("Niveau de la variante introuvable.");
-  const [pv, vc, val, g, pro, fn, fb, fs] = await Promise.all([lireVersion(client, niveau.id, v.version_plan), lireVersionCourante(client, niveau.id),
-    listerValidations(client, niveau.id), lireReglagesGammes(client, etudeId), lireReglagesReglesPro(client, etudeId),
-    lireFiche(client, { etudeId, portee: "LEVEL", cibleId: niveau.id }), lireFiche(client, { etudeId, portee: "BUILDING", cibleId: niveau.batiment_id }),
-    lireFichesNiveaux(client, etudeId)]);
-  return { variante: v, evaluation: evaluationReglesVariante({ variante: v, revision, planVariante: lu(pv, "Plan de la variante").version, niveau,
-    versionCourante: lu(vc, "Plan du niveau").version, validations: lu(val, "Validations").validations, configGammes: lu(g, "Gammes").ligne?.config || null,
-    reglages: lu(pro, "Réglages des règles").ligne?.reglages || {}, fiches: { niveau: lu(fn, "Fiche du niveau").fiche, batiment: lu(fb, "Fiche du bâtiment").fiche },
-    niveaux: ctx.niveaux, fichesNiveaux: lu(fs, "Fiches des niveaux").parNiveau }) };
-}
+const revisionCourante = (v) => v.revisions.find((r) => r.revision === v.current_revision);
+/** get_variant (_variant_summary) sur la variante lue par le service des variantes (état relu par etatDepuisBase). */
+const resumeVariante = (ligne, variante) => {
+  const cur = revisionCourante(variante);
+  return vueVariante({ variante: ligne, revision: cur ? { etat: cur.state, evaluation: cur.evaluation } : null });
+};
 
 async function lecture(deps, nom, args, q) {
   const { client } = deps;
@@ -109,15 +94,27 @@ async function lecture(deps, nom, args, q) {
   const ctx = q.ctx || (q.ctx = await contexteEtude(client, etudeId));
   if (nom === "get_project_context") return vueContexte({ etude: q.etude, ...ctx, ui: q.ui });
   if (nom === "get_rules") return vueRegles(lu(await lireReglagesReglesPro(client, etudeId), "Réglages des règles").ligne);
+  const cible = { etudeId, niveaux: ctx.niveaux };
   if (nom === "get_variant") {
-    const { variante, revision } = await varianteEtude(client, ctx, varianteDe(q.ui, args.variant_id));
-    return vueVariante({ variante, revision });
+    const { ligne, variante } = await varianteEtude(client, { ...cible, id: varianteDe(q.ui, args.variant_id) });
+    return resumeVariante(ligne, variante);
   }
-  if (nom === "evaluate_rules") return (await evaluerVariante(client, etudeId, ctx, varianteDe(q.ui, args.variant_id))).evaluation;
+  if (nom === "evaluate_rules") {
+    const r = await reglesVariante(deps, { ...cible, id: varianteDe(q.ui, args.variant_id) });
+    return vueEvaluationRegles(r.variante, r.evaluation);
+  }
+  if (nom === "compare_variants") {
+    const items = [];
+    for (const id of args.variant_ids) {
+      const { ligne, variante } = await varianteEtude(client, { ...cible, id });
+      items.push({ variante, resume: resumeVariante(ligne, variante), evaluation: (await reglesVariante(deps, { ...cible, id })).evaluation });
+    }
+    return vueComparaison(items);
+  }
   if (nom === "get_missing_data") {
     const idv = args.variant_id || q.ui?.variant_id;
-    const ev = idv ? await evaluerVariante(client, etudeId, ctx, idv) : null;
-    const niv = niveauDe(ctx.niveaux, q.ui, args.level_id || ev?.variante.niveau_id);
+    const ev = idv ? await reglesVariante(deps, { ...cible, id: idv }) : null;
+    const niv = niveauDe(ctx.niveaux, q.ui, args.level_id || ev?.niveau.id);
     const version = await versionNiveau(client, niv);
     const p = await preparationNiveau(deps, etudeId, niv, version);
     return vueDonneesManquantes({ niveau: niv, preparation: p.preparation, erreurPreparation: p.erreur, evaluation: ev?.evaluation });
@@ -144,7 +141,15 @@ async function lecture(deps, nom, args, q) {
 async function proposition(deps, nom, args, q) {
   const { client } = deps;
   const ctx = q.ctx || (q.ctx = await contexteEtude(client, q.etude.id));
-  if (nom === "propose_generation") return proposerGeneration({ args, niveaux: ctx.niveaux, ui: q.ui });
+  const cible = { etudeId: q.etude.id, niveaux: ctx.niveaux };
+  if (nom === "propose_generation") {
+    const variante = args.kind === "usages" ? (await varianteEtude(client, { ...cible, id: varianteDe(q.ui, args.variant_id) })).variante : null;
+    return proposerGeneration({ args, niveaux: ctx.niveaux, ui: q.ui, variante });
+  }
+  if (nom === "propose_usage_changes") {
+    const { variante, calc } = await calculUsages(client, { ...cible, id: varianteDe(q.ui, args.variant_id) });
+    return proposerUsages({ args, variante, env: calc.env });
+  }
   if (nom === "propose_rule_settings") return proposerReglesPro({ args, ligne: lu(await lireReglagesReglesPro(client, q.etude.id), "Réglages des règles").ligne });
   const niveau = niveauDe(ctx.niveaux, q.ui, args.level_id);
   return proposerOperationsPlan({ args, niveaux: ctx.niveaux, ui: q.ui, version: await versionNiveau(client, niveau) });
@@ -325,6 +330,15 @@ async function appliquer(deps, etude, a) {
     if (e.erreur) return rate(`Recherche faite mais non enregistrée : ${e.erreur}`);
     return { statut: "CONFIRMED", resultat: { status: r.resultat.status, run_id: e.generationId, n_scenarios: scenarios.length,
       ...(r.resultat.status === "REFUSED" ? { message: messageRefus(r.resultat) } : {}) } };
+  }
+  if (["usage_changes", "generate_usages", "generate_redistribution"].includes(a.type)) {
+    const n = lu(await listerNiveaux(client, etude.id), "Niveaux").niveaux;
+    const f = { usage_changes: executerUsages, generate_usages: executerGenerationUsages, generate_redistribution: executerRedecoupage }[a.type];
+    let r;
+    try { r = await f(deps, { etudeId: etude.id, niveaux: n, contenu: p, base: a.base || {} }); } catch (e) {
+      return rate(e instanceof ErreurOutil ? e.message : `${e?.message || e}${e?.code ? ` [${e.code}]` : ""}`);
+    }
+    return r.perimee ? conflit(r.message.replace(/ Rien n'a été modifié.*$/, "")) : { statut: "CONFIRMED", resultat: r.resultat };
   }
   return rate(`Type d'action inconnu : ${a.type}`, "ACTION_UNKNOWN");
 }

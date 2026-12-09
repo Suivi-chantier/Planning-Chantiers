@@ -369,12 +369,10 @@ for (const sc of REF.scenarios) {
   compter(F, !S.ETAPES_A_VENIR.some((e) => e.cle === "contraintes"), "étape « Contraintes » plus affichée « à venir »");
   const donnees = lire("src/Division/donnees/contraintesDonnees.js");
   compter(F, !/from\("(?!division_)/.test(donnees) && /enregistrerValidation\(/.test(donnees), "contraintesDonnees.js : seules les tables division_* (ajout seul)");
-  // Parmi les entrées du jour en tête du journal (d'autres tâches livrées le même jour peuvent la précéder).
+  // En tête des entrées du jour (d'autres tâches livrées le même jour peuvent la précéder, ex. tâche 15).
   const { JOURNAL_MAJ } = await charger("src/Renovation/journalMaj.js");
-  const entree = JOURNAL_MAJ.find((e) => e.pages?.some((x) => x.id === "plan_v2") && /contraintes/i.test(e.titre));
-  const rang = JOURNAL_MAJ.indexOf(entree);
-  compter(F, !!entree && rang >= 0 && JOURNAL_MAJ.slice(0, rang).every((e) => e.date === entree.date),
-    "journalMaj.js : entrée de l'écran Contraintes parmi les entrées du jour en tête");
+  const ic = JOURNAL_MAJ.findIndex((e) => /contraintes/i.test(e.titre) && e.pages?.some((x) => x.id === "plan_v2"));
+  compter(F, ic >= 0 && JOURNAL_MAJ.slice(0, ic).every((e) => e.date === JOURNAL_MAJ[ic].date), "journalMaj.js : entrée en tête pour l'écran Contraintes (entrées du jour)");
   compter(F, existsSync(join(racine, ".github/workflows/verify-division-contraintes.yml"))
     && /verif-division-contraintes\.mjs/.test(lire(".github/workflows/verify-division-contraintes.yml")), "workflow verify-division-contraintes.yml branché");
 }
