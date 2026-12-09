@@ -166,6 +166,52 @@ Le script ne modifie pas le dépôt Profero Plan. Lancé deux fois, il produit
 exactement les mêmes fichiers (vérifié, y compris avec des graines de hachage
 Python différentes).
 
+## Modifications locales : règle de départage (décision de François du 09/12/2026)
+
+Les références du générateur 3A (`communs/generateur-3a.json`, et les parties
+`generateur_3a_par_defaut` / `parcours_application.generateur_3a` des six plans DXF)
+ne sont **pas** la sortie brute de Profero Plan : leur en-tête porte
+`profero_plan.modifications_locales` = « règle de départage (décision de François du
+09/12/2026) : tests/division/departage_3a.py ». Les autres familles (import,
+géométrie, règles, 3B, usages, relevé) sont la sortie brute, inchangée octet pour octet.
+
+**Pourquoi.** Profero Plan choisit les scénarios avec CP-SAT (OR-Tools), limité à 5
+solutions par nombre de lots. Quand plusieurs découpages ont le même objectif à la
+limite, CP-SAT garde ceux qu'il trouve en premier : le résultat dépend alors de la
+graine, du nombre de fils et de l'ordre des candidats. Étude faite (tâche 12) sur les
+43 lancements des références : 15 appels du solveur ont un groupe d'ex aequo coupé à la
+limite ; en changeant seulement la graine, 8 fils ou l'ordre des candidats, 3 à 13
+lancements sur 43 changent de scénarios. Preuve sur un modèle identique (enfilade,
+3 lots) : graines 0 et 7 gardent en 5e position [R1][R3][R4,R5,R6], graine 1 garde
+[R1][R2,R3][R5,R6]. Aucun programme JS ne peut reproduire ce hasard : il fallait une règle.
+
+**La règle** (`departage_3a.py`, appliquée à une COPIE en mémoire du moteur, le dépôt
+Profero Plan n'est pas modifié) : CP-SAT énumère TOUTES les solutions de chaque niveau
+d'objectif (du meilleur vers le moins bon) ; à objectif égal pour un même ensemble de
+lots, on garde la plus petite liste triée de pièces converties en circulation ; le
+groupe d'ex aequo coupé par la limite est départagé par : sans point bloquant d'abord,
+puis score le plus haut, puis le moins de réserves, puis empreinte croissante.
+
+**Effet mesuré** : 12 lancements sur 43 changent par rapport à la sortie brute.
+11 par la règle (communs : enfilade 3 lots, graine 7, R6 sans liaison, zone interdite,
+confort abaissé, HSP 2,0, données complètes, poids surface seule ; enfilade_m parcours
+ECONOMIQUE / EQUILIBREE / AMBITIEUSE à 3 lots), 1 par l'arrondi des entrées (ci-dessous :
+« typologies demandées T2 », diagnostics seulement). `verif-division-references` reste
+vert sans changer d'empreinte de fixture.
+
+**Arrondi des entrées.** Les 27 cas communs construisent leurs pièces en Python ; leurs
+coordonnées sont arrondies (9 décimales, comme le JSON) AVANT le calcul, pour que le JS
+lise exactement les mêmes nombres (sinon 59,999999999 m² au lieu de 60 change une typologie).
+
+**Cas aléatoires** : `generateur/cas-aleatoires.json` (120 plans en grille, graine
+20261209, 45 aboutis / 75 sans solution), calculés par Profero Plan avec la même règle :
+
+```bash
+/tmp/venv-profero/bin/python tests/division/generer_references.py /chemin/Planning-chantier
+/tmp/venv-profero/bin/python tests/division/generateur/generer_cas_aleatoires.py /chemin/Planning-chantier
+node scripts/verif-division-generateur.mjs            # + --releve-reel pour les durées sur le relevé réel
+```
+
 ## Règles d'écriture des JSON
 
 - **Arrondis** : tous les nombres décimaux sont arrondis à 9 chiffres après la
@@ -211,7 +257,7 @@ Python différentes).
 | Moteur de règles contextuel (R00–R16, gammes) | couvert : 10 cas, 104 évaluations | `imapper_like_cm.json` (`moteur_regles_plan_G1`) |
 | Règles PRO-001 à PRO-010 (référentiel, réglages, synthèse) | couvert : 40 cas | `communs/regles-pro-referentiel.json`, `communs/regles-pro-cas.json`, et sur chaque variante 3B des plans DXF |
 | Validation des géométries, moteur de règles et règles PRO sur des formes non convexes ou obliques | couvert : 9 + 88 + 14 cas | `regles/cas-formes-libres.json` (tâche 8b) |
-| Générateur 3A : rapport de préparation, scénarios (lots, scores, statuts, réserves, diagnostics) | couvert : 27 cas des tests + 16 lancements sur les DXF | `communs/generateur-3a.json`, `generateur_3a_par_defaut` et `parcours_application.generateur_3a` |
+| Générateur 3A : rapport de préparation, scénarios (lots, scores, statuts, réserves, diagnostics) | couvert : 27 cas des tests + 16 lancements sur les DXF + 120 cas aléatoires (avec la règle de départage, voir plus haut) | `communs/generateur-3a.json`, `generateur_3a_par_defaut` et `parcours_application.generateur_3a`, `generateur/cas-aleatoires.json` |
 | Redécoupage 3B : opérations, évaluation, générateur de variantes, formes en L / obliques / tournées | couvert : 29 cas + 3 lancements sur les DXF | `communs/redecoupage-3b.json`, `parcours_application.redecoupage_3b` |
 | Usages : générateur d'affectations | couvert : 7 cas | `communs/usages.json` |
 | Relevé technique : catalogue des fiches A–F | couvert | `communs/releve-technique-catalogue.json` |

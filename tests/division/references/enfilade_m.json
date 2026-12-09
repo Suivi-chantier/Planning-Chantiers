@@ -4346,13 +4346,13 @@
          "origin": "DESIGNATED",
          "room_stable_id": "obj-0007",
          "serves": [
-          "35d274d3-dafa-5a41-a38e-27570d044344",
-          "bf56c512-bceb-5b20-ad98-4d4d02d4586d",
-          "b497980c-ba9e-58a8-9d1d-084f8c7cfe5a"
+          "f4311ebb-8995-582b-8e48-7e75eb91e4e5",
+          "d45942cb-dccf-55f8-ae1d-0b3467a6e774",
+          "d5026eb6-20da-58d2-8892-a2bde0d1fe3b"
          ]
         }
        ],
-       "fingerprint": "9cefc6c9a61e1ca48e42c2c0",
+       "fingerprint": "090b96efe89adb687b7cc237",
        "issues": [
         {
          "code": "PROVISIONAL",
@@ -4389,7 +4389,8 @@
          "code": "LIGHT_UNKNOWN",
          "message": "Éclairement naturel des pièces principales inconnu.",
          "refs": [
-          "obj-0001"
+          "obj-0001",
+          "obj-0002"
          ],
          "required_validation": null,
          "rule_id": "R09",
@@ -4415,8 +4416,8 @@
          "code": "LIGHT_UNKNOWN",
          "message": "Éclairement naturel des pièces principales inconnu.",
          "refs": [
-          "obj-0002",
-          "obj-0003"
+          "obj-0003",
+          "obj-0004"
          ],
          "required_validation": null,
          "rule_id": "R09",
@@ -4442,8 +4443,7 @@
          "code": "LIGHT_UNKNOWN",
          "message": "Éclairement naturel des pièces principales inconnu.",
          "refs": [
-          "obj-0005",
-          "obj-0006"
+          "obj-0005"
          ],
          "required_validation": null,
          "rule_id": "R09",
@@ -4491,7 +4491,7 @@
         {
          "area_m2": 10.0,
          "reason": "aucun lot accessible et conforme aux paramètres",
-         "room_stable_id": "obj-0004"
+         "room_stable_id": "obj-0006"
         }
        ],
        "units": [
@@ -4503,11 +4503,16 @@
            "obj-0007"
           ]
          },
-         "area_m2": 15.0,
+         "area_m2": 25.0,
          "constraint_refs": [
           {
            "role": "ROOM",
            "stable_id": "obj-0001",
+           "type": "ROOM"
+          },
+          {
+           "role": "ROOM",
+           "stable_id": "obj-0002",
            "type": "ROOM"
           }
          ],
@@ -4517,23 +4522,47 @@
             [
              [
               0.0,
-              1.6
-             ],
-             [
-              3.0,
-              1.6
+              6.6
              ],
              [
               3.0,
               6.6
              ],
              [
-              0.0,
-              6.6
+              3.0,
+              1.6
              ],
              [
               0.0,
               1.6
+             ],
+             [
+              0.0,
+              6.6
+             ]
+            ]
+           ],
+           [
+            [
+             [
+              3.1,
+              6.6
+             ],
+             [
+              5.1,
+              6.6
+             ],
+             [
+              5.1,
+              1.6
+             ],
+             [
+              3.1,
+              1.6
+             ],
+             [
+              3.1,
+              6.6
              ]
             ]
            ]
@@ -4553,7 +4582,8 @@
            "code": "LIGHT_UNKNOWN",
            "message": "Éclairement naturel des pièces principales inconnu.",
            "refs": [
-            "obj-0001"
+            "obj-0001",
+            "obj-0002"
            ],
            "required_validation": null,
            "rule_id": "R09",
@@ -4576,9 +4606,14 @@
            "area_m2": 15.0,
            "existing_room_stable_id": "obj-0001",
            "principal_candidate": true
+          },
+          {
+           "area_m2": 10.0,
+           "existing_room_stable_id": "obj-0002",
+           "principal_candidate": true
           }
          ],
-         "stable_id": "35d274d3-dafa-5a41-a38e-27570d044344",
+         "stable_id": "f4311ebb-8995-582b-8e48-7e75eb91e4e5",
          "typology": "T1",
          "validation_state": "PROVISIONAL"
         },
@@ -4594,12 +4629,12 @@
          "constraint_refs": [
           {
            "role": "ROOM",
-           "stable_id": "obj-0002",
+           "stable_id": "obj-0003",
            "type": "ROOM"
           },
           {
            "role": "ROOM",
-           "stable_id": "obj-0003",
+           "stable_id": "obj-0004",
            "type": "ROOM"
           }
          ],
@@ -4608,23 +4643,23 @@
            [
             [
              [
-              3.1,
+              5.2,
               6.6
              ],
              [
-              5.1,
+              8.2,
               6.6
              ],
              [
-              5.1,
+              8.2,
               1.6
              ],
              [
-              3.1,
+              5.2,
               1.6
              ],
              [
-              3.1,
+              5.2,
               6.6
              ]
             ]
@@ -4632,23 +4667,23 @@
            [
             [
              [
-              5.2,
+              8.3,
               6.6
              ],
              [
-              8.2,
+              10.3,
               6.6
              ],
              [
-              8.2,
+              10.3,
               1.6
              ],
              [
-              5.2,
+              8.3,
               1.6
              ],
              [
-              5.2,
+              8.3,
               6.6
              ]
             ]
@@ -4669,8 +4704,8 @@
            "code": "LIGHT_UNKNOWN",
            "message": "Éclairement naturel des pièces principales inconnu.",
            "refs": [
-            "obj-0002",
-            "obj-0003"
+            "obj-0003",
+            "obj-0004"
            ],
            "required_validation": null,
            "rule_id": "R09",
@@ -4690,17 +4725,17 @@
          "modifications": [],
          "rooms": [
           {
-           "area_m2": 10.0,
-           "existing_room_stable_id": "obj-0002",
-           "principal_candidate": true
-          },
-          {
            "area_m2": 15.0,
            "existing_room_stable_id": "obj-0003",
            "principal_candidate": true
+          },
+          {
+           "area_m2": 10.0,
+           "existing_room_stable_id": "obj-0004",
+           "principal_candidate": true
           }
          ],
-         "stable_id": "bf56c512-bceb-5b20-ad98-4d4d02d4586d",
+         "stable_id": "d45942cb-dccf-55f8-ae1d-0b3467a6e774",
          "typology": "T1",
          "validation_state": "PROVISIONAL"
         },
@@ -4712,16 +4747,11 @@
            "obj-0007"
           ]
          },
-         "area_m2": 25.0,
+         "area_m2": 15.0,
          "constraint_refs": [
           {
            "role": "ROOM",
            "stable_id": "obj-0005",
-           "type": "ROOM"
-          },
-          {
-           "role": "ROOM",
-           "stable_id": "obj-0006",
            "type": "ROOM"
           }
          ],
@@ -4731,47 +4761,23 @@
             [
              [
               10.4,
-              6.6
-             ],
-             [
-              13.4,
-              6.6
+              1.6
              ],
              [
               13.4,
               1.6
              ],
              [
+              13.4,
+              6.6
+             ],
+             [
+              10.4,
+              6.6
+             ],
+             [
               10.4,
               1.6
-             ],
-             [
-              10.4,
-              6.6
-             ]
-            ]
-           ],
-           [
-            [
-             [
-              13.5,
-              6.6
-             ],
-             [
-              15.5,
-              6.6
-             ],
-             [
-              15.5,
-              1.6
-             ],
-             [
-              13.5,
-              1.6
-             ],
-             [
-              13.5,
-              6.6
              ]
             ]
            ]
@@ -4791,8 +4797,7 @@
            "code": "LIGHT_UNKNOWN",
            "message": "Éclairement naturel des pièces principales inconnu.",
            "refs": [
-            "obj-0005",
-            "obj-0006"
+            "obj-0005"
            ],
            "required_validation": null,
            "rule_id": "R09",
@@ -4815,14 +4820,9 @@
            "area_m2": 15.0,
            "existing_room_stable_id": "obj-0005",
            "principal_candidate": true
-          },
-          {
-           "area_m2": 10.0,
-           "existing_room_stable_id": "obj-0006",
-           "principal_candidate": true
           }
          ],
-         "stable_id": "b497980c-ba9e-58a8-9d1d-084f8c7cfe5a",
+         "stable_id": "d5026eb6-20da-58d2-8892-a2bde0d1fe3b",
          "typology": "T1",
          "validation_state": "PROVISIONAL"
         }
@@ -7712,13 +7712,13 @@
          "origin": "DESIGNATED",
          "room_stable_id": "obj-0007",
          "serves": [
-          "35d274d3-dafa-5a41-a38e-27570d044344",
-          "bf56c512-bceb-5b20-ad98-4d4d02d4586d",
-          "b497980c-ba9e-58a8-9d1d-084f8c7cfe5a"
+          "f4311ebb-8995-582b-8e48-7e75eb91e4e5",
+          "d45942cb-dccf-55f8-ae1d-0b3467a6e774",
+          "d5026eb6-20da-58d2-8892-a2bde0d1fe3b"
          ]
         }
        ],
-       "fingerprint": "9cefc6c9a61e1ca48e42c2c0",
+       "fingerprint": "090b96efe89adb687b7cc237",
        "issues": [
         {
          "code": "PROVISIONAL",
@@ -7755,7 +7755,8 @@
          "code": "LIGHT_UNKNOWN",
          "message": "Éclairement naturel des pièces principales inconnu.",
          "refs": [
-          "obj-0001"
+          "obj-0001",
+          "obj-0002"
          ],
          "required_validation": null,
          "rule_id": "R09",
@@ -7781,8 +7782,8 @@
          "code": "LIGHT_UNKNOWN",
          "message": "Éclairement naturel des pièces principales inconnu.",
          "refs": [
-          "obj-0002",
-          "obj-0003"
+          "obj-0003",
+          "obj-0004"
          ],
          "required_validation": null,
          "rule_id": "R09",
@@ -7808,8 +7809,7 @@
          "code": "LIGHT_UNKNOWN",
          "message": "Éclairement naturel des pièces principales inconnu.",
          "refs": [
-          "obj-0005",
-          "obj-0006"
+          "obj-0005"
          ],
          "required_validation": null,
          "rule_id": "R09",
@@ -7857,7 +7857,7 @@
         {
          "area_m2": 10.0,
          "reason": "aucun lot accessible et conforme aux paramètres",
-         "room_stable_id": "obj-0004"
+         "room_stable_id": "obj-0006"
         }
        ],
        "units": [
@@ -7869,11 +7869,16 @@
            "obj-0007"
           ]
          },
-         "area_m2": 15.0,
+         "area_m2": 25.0,
          "constraint_refs": [
           {
            "role": "ROOM",
            "stable_id": "obj-0001",
+           "type": "ROOM"
+          },
+          {
+           "role": "ROOM",
+           "stable_id": "obj-0002",
            "type": "ROOM"
           }
          ],
@@ -7883,23 +7888,47 @@
             [
              [
               0.0,
-              1.6
-             ],
-             [
-              3.0,
-              1.6
+              6.6
              ],
              [
               3.0,
               6.6
              ],
              [
-              0.0,
-              6.6
+              3.0,
+              1.6
              ],
              [
               0.0,
               1.6
+             ],
+             [
+              0.0,
+              6.6
+             ]
+            ]
+           ],
+           [
+            [
+             [
+              3.1,
+              6.6
+             ],
+             [
+              5.1,
+              6.6
+             ],
+             [
+              5.1,
+              1.6
+             ],
+             [
+              3.1,
+              1.6
+             ],
+             [
+              3.1,
+              6.6
              ]
             ]
            ]
@@ -7919,7 +7948,8 @@
            "code": "LIGHT_UNKNOWN",
            "message": "Éclairement naturel des pièces principales inconnu.",
            "refs": [
-            "obj-0001"
+            "obj-0001",
+            "obj-0002"
            ],
            "required_validation": null,
            "rule_id": "R09",
@@ -7942,9 +7972,14 @@
            "area_m2": 15.0,
            "existing_room_stable_id": "obj-0001",
            "principal_candidate": true
+          },
+          {
+           "area_m2": 10.0,
+           "existing_room_stable_id": "obj-0002",
+           "principal_candidate": true
           }
          ],
-         "stable_id": "35d274d3-dafa-5a41-a38e-27570d044344",
+         "stable_id": "f4311ebb-8995-582b-8e48-7e75eb91e4e5",
          "typology": "T1",
          "validation_state": "PROVISIONAL"
         },
@@ -7960,12 +7995,12 @@
          "constraint_refs": [
           {
            "role": "ROOM",
-           "stable_id": "obj-0002",
+           "stable_id": "obj-0003",
            "type": "ROOM"
           },
           {
            "role": "ROOM",
-           "stable_id": "obj-0003",
+           "stable_id": "obj-0004",
            "type": "ROOM"
           }
          ],
@@ -7974,23 +8009,23 @@
            [
             [
              [
-              3.1,
+              5.2,
               6.6
              ],
              [
-              5.1,
+              8.2,
               6.6
              ],
              [
-              5.1,
+              8.2,
               1.6
              ],
              [
-              3.1,
+              5.2,
               1.6
              ],
              [
-              3.1,
+              5.2,
               6.6
              ]
             ]
@@ -7998,23 +8033,23 @@
            [
             [
              [
-              5.2,
+              8.3,
               6.6
              ],
              [
-              8.2,
+              10.3,
               6.6
              ],
              [
-              8.2,
+              10.3,
               1.6
              ],
              [
-              5.2,
+              8.3,
               1.6
              ],
              [
-              5.2,
+              8.3,
               6.6
              ]
             ]
@@ -8035,8 +8070,8 @@
            "code": "LIGHT_UNKNOWN",
            "message": "Éclairement naturel des pièces principales inconnu.",
            "refs": [
-            "obj-0002",
-            "obj-0003"
+            "obj-0003",
+            "obj-0004"
            ],
            "required_validation": null,
            "rule_id": "R09",
@@ -8056,17 +8091,17 @@
          "modifications": [],
          "rooms": [
           {
-           "area_m2": 10.0,
-           "existing_room_stable_id": "obj-0002",
-           "principal_candidate": true
-          },
-          {
            "area_m2": 15.0,
            "existing_room_stable_id": "obj-0003",
            "principal_candidate": true
+          },
+          {
+           "area_m2": 10.0,
+           "existing_room_stable_id": "obj-0004",
+           "principal_candidate": true
           }
          ],
-         "stable_id": "bf56c512-bceb-5b20-ad98-4d4d02d4586d",
+         "stable_id": "d45942cb-dccf-55f8-ae1d-0b3467a6e774",
          "typology": "T1",
          "validation_state": "PROVISIONAL"
         },
@@ -8078,16 +8113,11 @@
            "obj-0007"
           ]
          },
-         "area_m2": 25.0,
+         "area_m2": 15.0,
          "constraint_refs": [
           {
            "role": "ROOM",
            "stable_id": "obj-0005",
-           "type": "ROOM"
-          },
-          {
-           "role": "ROOM",
-           "stable_id": "obj-0006",
            "type": "ROOM"
           }
          ],
@@ -8097,47 +8127,23 @@
             [
              [
               10.4,
-              6.6
-             ],
-             [
-              13.4,
-              6.6
+              1.6
              ],
              [
               13.4,
               1.6
              ],
              [
+              13.4,
+              6.6
+             ],
+             [
+              10.4,
+              6.6
+             ],
+             [
               10.4,
               1.6
-             ],
-             [
-              10.4,
-              6.6
-             ]
-            ]
-           ],
-           [
-            [
-             [
-              13.5,
-              6.6
-             ],
-             [
-              15.5,
-              6.6
-             ],
-             [
-              15.5,
-              1.6
-             ],
-             [
-              13.5,
-              1.6
-             ],
-             [
-              13.5,
-              6.6
              ]
             ]
            ]
@@ -8157,8 +8163,7 @@
            "code": "LIGHT_UNKNOWN",
            "message": "Éclairement naturel des pièces principales inconnu.",
            "refs": [
-            "obj-0005",
-            "obj-0006"
+            "obj-0005"
            ],
            "required_validation": null,
            "rule_id": "R09",
@@ -8181,14 +8186,9 @@
            "area_m2": 15.0,
            "existing_room_stable_id": "obj-0005",
            "principal_candidate": true
-          },
-          {
-           "area_m2": 10.0,
-           "existing_room_stable_id": "obj-0006",
-           "principal_candidate": true
           }
          ],
-         "stable_id": "b497980c-ba9e-58a8-9d1d-084f8c7cfe5a",
+         "stable_id": "d5026eb6-20da-58d2-8892-a2bde0d1fe3b",
          "typology": "T1",
          "validation_state": "PROVISIONAL"
         }
@@ -11078,13 +11078,13 @@
          "origin": "DESIGNATED",
          "room_stable_id": "obj-0007",
          "serves": [
-          "35d274d3-dafa-5a41-a38e-27570d044344",
-          "bf56c512-bceb-5b20-ad98-4d4d02d4586d",
-          "b497980c-ba9e-58a8-9d1d-084f8c7cfe5a"
+          "f4311ebb-8995-582b-8e48-7e75eb91e4e5",
+          "d45942cb-dccf-55f8-ae1d-0b3467a6e774",
+          "d5026eb6-20da-58d2-8892-a2bde0d1fe3b"
          ]
         }
        ],
-       "fingerprint": "9cefc6c9a61e1ca48e42c2c0",
+       "fingerprint": "090b96efe89adb687b7cc237",
        "issues": [
         {
          "code": "PROVISIONAL",
@@ -11121,7 +11121,8 @@
          "code": "LIGHT_UNKNOWN",
          "message": "Éclairement naturel des pièces principales inconnu.",
          "refs": [
-          "obj-0001"
+          "obj-0001",
+          "obj-0002"
          ],
          "required_validation": null,
          "rule_id": "R09",
@@ -11147,8 +11148,8 @@
          "code": "LIGHT_UNKNOWN",
          "message": "Éclairement naturel des pièces principales inconnu.",
          "refs": [
-          "obj-0002",
-          "obj-0003"
+          "obj-0003",
+          "obj-0004"
          ],
          "required_validation": null,
          "rule_id": "R09",
@@ -11174,8 +11175,7 @@
          "code": "LIGHT_UNKNOWN",
          "message": "Éclairement naturel des pièces principales inconnu.",
          "refs": [
-          "obj-0005",
-          "obj-0006"
+          "obj-0005"
          ],
          "required_validation": null,
          "rule_id": "R09",
@@ -11223,7 +11223,7 @@
         {
          "area_m2": 10.0,
          "reason": "aucun lot accessible et conforme aux paramètres",
-         "room_stable_id": "obj-0004"
+         "room_stable_id": "obj-0006"
         }
        ],
        "units": [
@@ -11235,11 +11235,16 @@
            "obj-0007"
           ]
          },
-         "area_m2": 15.0,
+         "area_m2": 25.0,
          "constraint_refs": [
           {
            "role": "ROOM",
            "stable_id": "obj-0001",
+           "type": "ROOM"
+          },
+          {
+           "role": "ROOM",
+           "stable_id": "obj-0002",
            "type": "ROOM"
           }
          ],
@@ -11249,23 +11254,47 @@
             [
              [
               0.0,
-              1.6
-             ],
-             [
-              3.0,
-              1.6
+              6.6
              ],
              [
               3.0,
               6.6
              ],
              [
-              0.0,
-              6.6
+              3.0,
+              1.6
              ],
              [
               0.0,
               1.6
+             ],
+             [
+              0.0,
+              6.6
+             ]
+            ]
+           ],
+           [
+            [
+             [
+              3.1,
+              6.6
+             ],
+             [
+              5.1,
+              6.6
+             ],
+             [
+              5.1,
+              1.6
+             ],
+             [
+              3.1,
+              1.6
+             ],
+             [
+              3.1,
+              6.6
              ]
             ]
            ]
@@ -11285,7 +11314,8 @@
            "code": "LIGHT_UNKNOWN",
            "message": "Éclairement naturel des pièces principales inconnu.",
            "refs": [
-            "obj-0001"
+            "obj-0001",
+            "obj-0002"
            ],
            "required_validation": null,
            "rule_id": "R09",
@@ -11308,9 +11338,14 @@
            "area_m2": 15.0,
            "existing_room_stable_id": "obj-0001",
            "principal_candidate": true
+          },
+          {
+           "area_m2": 10.0,
+           "existing_room_stable_id": "obj-0002",
+           "principal_candidate": true
           }
          ],
-         "stable_id": "35d274d3-dafa-5a41-a38e-27570d044344",
+         "stable_id": "f4311ebb-8995-582b-8e48-7e75eb91e4e5",
          "typology": "T1",
          "validation_state": "PROVISIONAL"
         },
@@ -11326,12 +11361,12 @@
          "constraint_refs": [
           {
            "role": "ROOM",
-           "stable_id": "obj-0002",
+           "stable_id": "obj-0003",
            "type": "ROOM"
           },
           {
            "role": "ROOM",
-           "stable_id": "obj-0003",
+           "stable_id": "obj-0004",
            "type": "ROOM"
           }
          ],
@@ -11340,23 +11375,23 @@
            [
             [
              [
-              3.1,
+              5.2,
               6.6
              ],
              [
-              5.1,
+              8.2,
               6.6
              ],
              [
-              5.1,
+              8.2,
               1.6
              ],
              [
-              3.1,
+              5.2,
               1.6
              ],
              [
-              3.1,
+              5.2,
               6.6
              ]
             ]
@@ -11364,23 +11399,23 @@
            [
             [
              [
-              5.2,
+              8.3,
               6.6
              ],
              [
-              8.2,
+              10.3,
               6.6
              ],
              [
-              8.2,
+              10.3,
               1.6
              ],
              [
-              5.2,
+              8.3,
               1.6
              ],
              [
-              5.2,
+              8.3,
               6.6
              ]
             ]
@@ -11401,8 +11436,8 @@
            "code": "LIGHT_UNKNOWN",
            "message": "Éclairement naturel des pièces principales inconnu.",
            "refs": [
-            "obj-0002",
-            "obj-0003"
+            "obj-0003",
+            "obj-0004"
            ],
            "required_validation": null,
            "rule_id": "R09",
@@ -11422,17 +11457,17 @@
          "modifications": [],
          "rooms": [
           {
-           "area_m2": 10.0,
-           "existing_room_stable_id": "obj-0002",
-           "principal_candidate": true
-          },
-          {
            "area_m2": 15.0,
            "existing_room_stable_id": "obj-0003",
            "principal_candidate": true
+          },
+          {
+           "area_m2": 10.0,
+           "existing_room_stable_id": "obj-0004",
+           "principal_candidate": true
           }
          ],
-         "stable_id": "bf56c512-bceb-5b20-ad98-4d4d02d4586d",
+         "stable_id": "d45942cb-dccf-55f8-ae1d-0b3467a6e774",
          "typology": "T1",
          "validation_state": "PROVISIONAL"
         },
@@ -11444,16 +11479,11 @@
            "obj-0007"
           ]
          },
-         "area_m2": 25.0,
+         "area_m2": 15.0,
          "constraint_refs": [
           {
            "role": "ROOM",
            "stable_id": "obj-0005",
-           "type": "ROOM"
-          },
-          {
-           "role": "ROOM",
-           "stable_id": "obj-0006",
            "type": "ROOM"
           }
          ],
@@ -11463,47 +11493,23 @@
             [
              [
               10.4,
-              6.6
-             ],
-             [
-              13.4,
-              6.6
+              1.6
              ],
              [
               13.4,
               1.6
              ],
              [
+              13.4,
+              6.6
+             ],
+             [
+              10.4,
+              6.6
+             ],
+             [
               10.4,
               1.6
-             ],
-             [
-              10.4,
-              6.6
-             ]
-            ]
-           ],
-           [
-            [
-             [
-              13.5,
-              6.6
-             ],
-             [
-              15.5,
-              6.6
-             ],
-             [
-              15.5,
-              1.6
-             ],
-             [
-              13.5,
-              1.6
-             ],
-             [
-              13.5,
-              6.6
              ]
             ]
            ]
@@ -11523,8 +11529,7 @@
            "code": "LIGHT_UNKNOWN",
            "message": "Éclairement naturel des pièces principales inconnu.",
            "refs": [
-            "obj-0005",
-            "obj-0006"
+            "obj-0005"
            ],
            "required_validation": null,
            "rule_id": "R09",
@@ -11547,14 +11552,9 @@
            "area_m2": 15.0,
            "existing_room_stable_id": "obj-0005",
            "principal_candidate": true
-          },
-          {
-           "area_m2": 10.0,
-           "existing_room_stable_id": "obj-0006",
-           "principal_candidate": true
           }
          ],
-         "stable_id": "b497980c-ba9e-58a8-9d1d-084f8c7cfe5a",
+         "stable_id": "d5026eb6-20da-58d2-8892-a2bde0d1fe3b",
          "typology": "T1",
          "validation_state": "PROVISIONAL"
         }
@@ -18280,7 +18280,7 @@
  ],
  "profero_plan": {
   "commit": "ca7fb8ab0472118bfe7ed11ced09dfea91eee381",
-  "modifications_locales": false,
+  "modifications_locales": "règle de départage (décision de François du 09/12/2026) : tests/division/departage_3a.py",
   "versions_moteur": {
    "catalogue": "1.2.0",
    "classifieur": "0.2.0",
