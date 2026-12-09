@@ -1,0 +1,299 @@
+#!/usr/bin/env node
+// Vérifie l'aperçu « Voir comme le client » (tâche 3 du projet portail-client-invest) :
+//   - la fonction de base portail_apercu_client (migration 20261209160000) : administrateurs seulement,
+//     lecture seule, et lecture des MÊMES vues / colonnes / fonctions que l'écran du client ;
+//   - sur un VRAI PostgreSQL (PGlite) : l'aperçu d'un admin = ce que le client lit lui-même, pour deux
+//     clients fictifs ; refus pour tout autre rôle et pour anon ; identité de l'admin rétablie ;
+//   - le bureau : mêmes composants que le client, lectureSeule, aucun bouton d'écriture, bouton
+//     réservé aux administrateurs.
+// Données : exemple issu des tests, données fictives (aucune donnée réelle).
+//   npm ci && npm install --no-save @electric-sql/pglite@0.5.8
+//   node scripts/verif-portail-apercu.mjs
+import assert from "node:assert/strict";
+import { mkdirSync } from "node:fs";
+import { createRequire } from "node:module";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { ID, J, jeton, lire, nouvelleBase, sous, lanceur } from "./lib/banc-invest.mjs";
+import { propsApercu, bandeauApercu, peutVoirCommeClient } from "../src/Portail/apercuVue.mjs";
+
+const { test, lancer } = lanceur();
+const racine = fileURLToPath(new URL("..", import.meta.url));
+const APERCU = "supabase/migrations/20261209160000_portail_client_invest_apercu.sql";
+const SQL = lire(APERCU);
+const CODE_SQL = SQL.replace(/--.*$/gm, "");
+const CORPS = (CODE_SQL.match(/as \$\$([\s\S]*?)\$\$;/) || [])[1] || "";
+const ROLLBACK = lire("sql/202612_portail_client_invest_apercu_rollback.sql");
+const PORTAIL = lire("src/Portail/PortailClient.jsx");
+const MON = lire("src/Portail/MonDossier.jsx");
+const PIE = lire("src/Portail/MesPieces.jsx");
+const APERCU_JSX = lire("src/Invest/crm/ApercuClient.jsx");
+const FICHE = lire("src/Invest/crm/FicheClientV2.jsx");
+const sansCommentaires = (s) => s.replace(/\/\/.*$/gm, "");
+
+// ── 1. La migration ne crée qu'une fonction, sûre ─────────────────────────────────────────────
+test("1. migration purement additive : une seule fonction créée, rien d'autre (ni table, ni vue, ni policy, ni donnée)", () => {
+  const creations = [...CODE_SQL.matchAll(/\bcreate\s+(or\s+replace\s+)?(\w+)\s+([\w.]+)/gi)].map((m) => `${m[2].toLowerCase()} ${m[3]}`);
+  assert.deepEqual(creations, ["function public.portail_apercu_client"]);
+  assert.ok(!/\b(alter|drop|truncate|policy)\b/i.test(CODE_SQL), "aucune modification d'objet existant");
+  assert.ok(!/\b(insert\s+into|update\s+public|delete\s+from)\b/i.test(CODE_SQL), "aucune écriture de données");
+  assert.match(ROLLBACK, /drop function if exists public\.portail_apercu_client\(uuid\);/);
+});
+test("2. fonction STABLE, SECURITY DEFINER, search_path vide ; droits : ni public ni anon, exécution par authenticated seulement", () => {
+  assert.match(CODE_SQL, /language plpgsql\s+stable\s+security definer\s+set search_path = ''/);
+  assert.match(CODE_SQL, /revoke all on function public\.portail_apercu_client\(uuid\) from public, anon, authenticated;/);
+  const grants = [...CODE_SQL.matchAll(/grant\s+(\w+)\s+on\s+function\s+public\.portail_apercu_client\(uuid\)\s+to\s+([\w, ]+);/gi)].map((m) => `${m[1]} ${m[2]}`);
+  assert.deepEqual(grants, ["execute authenticated"]);
+});
+test("3. contrôle administrateur AVANT toute lecture et avant tout changement d'identité ; refus 42501", () => {
+  const controle = CORPS.indexOf("public.is_admin()");
+  assert.ok(controle > 0, "is_admin() appelé");
+  assert.match(CORPS, /if not \(coalesce\(public\.is_admin\(\), false\) and coalesce\(public\.est_collaborateur_actif\(\), false\)\) then\s+raise exception 'Accès refusé' using errcode = '42501';/);
+  for (const apres of ["set_config", "invest_portail_comptes", "portail_dossier", "portail_donnees_dossier"]) assert.ok(CORPS.indexOf(apres) > controle, `${apres} après le contrôle`);
+});
+test("4. lecture seule : aucune écriture, jamais invest_dossier_etapes en direct, aucune fonction d'écriture du portail", () => {
+  assert.ok(!/\b(insert|update|delete|merge|truncate|copy)\b/i.test(CORPS), "aucune instruction d'écriture");
+  assert.ok(!/invest_dossier_etapes/.test(CORPS), "les étapes ne sont lues que par la vue portail_etapes");
+  assert.ok(!/portail_enregistrer_reponse|portail_maj_telephone|execute\s/i.test(CORPS), "ni fonction d'écriture, ni SQL dynamique");
+  const tables = [...CORPS.matchAll(/\bfrom\s+public\.(\w+)/g)].map((m) => m[1]).filter((t) => !t.startsWith("portail_"));
+  assert.deepEqual([...new Set(tables)], ["invest_portail_comptes"], "seule table lue : le compte portail du client (comme portail_client_id())");
+  // identité rétablie : les trois réglages lus avant sont réécrits après la lecture
+  for (const g of ["request.jwt.claims", "request.jwt.claim", "request.jwt.claim.sub"])
+    assert.ok(new RegExp(`set_config\\('${g.replace(/\./g, "\\.")}', coalesce\\(v_\\w+, ''\\), true\\)`).test(CORPS), `réglage ${g} rétabli`);
+});
+
+// ── 2. Mêmes vues, mêmes colonnes, même ordre que l'écran du client ─────────────────────────────
+const normalise = (cols) => cols.split(",").map((c) => c.trim().replace(/^v\./, "")).join(",");
+const lecturesFront = () => {
+  const m = new Map();
+  for (const [, v, cols] of PORTAIL.matchAll(/lire\("(portail_\w+)", "([^"]+)"\)/g)) m.set(v, cols);
+  for (const src of [MON, PIE]) for (const [, v, cols] of src.matchAll(/\.from\("(portail_\w+)"\)\.select\("([^"]+)"\)/g)) m.set(v, cols);
+  return m;
+};
+const lecturesSql = () => {
+  const m = new Map();
+  for (const [, cols, v] of CORPS.matchAll(/select\s+((?:v\.\w+,?\s*)+)\s+from public\.(portail_\w+) v/g)) m.set(v, normalise(cols));
+  return m;
+};
+test("5. l'aperçu lit exactement les vues de l'écran du client, avec les mêmes colonnes", () => {
+  const front = lecturesFront(), sql = lecturesSql();
+  assert.deepEqual([...sql.keys()].sort(), [...front.keys()].sort(), "mêmes vues");
+  assert.equal(front.size, 8);
+  for (const [v, cols] of front) assert.equal(sql.get(v), cols, `colonnes de ${v}`);
+});
+test("6. mêmes fonctions de lecture que le client (sans aucune fonction d'écriture) et même ordre d'affichage", () => {
+  const rpcClient = [...(MON + PIE).matchAll(/\.rpc\("(portail_\w+)"/g)].map((m) => m[1]).filter((f) => !/enregistrer|maj_/.test(f)).sort();
+  const rpcSql = [...CORPS.matchAll(/public\.(portail_\w+)\(\)/g)].map((m) => m[1]).filter((f) => f !== "portail_client_id").sort();
+  assert.deepEqual(rpcSql, rpcClient);
+  assert.match(PORTAIL, /lire\("portail_documents", "[^"]+"\)\.order\("partage_le", \{ ascending: false \}\)/);
+  assert.match(CORPS, /jsonb_agg\(to_jsonb\(x\) order by x\.partage_le desc\)/);
+  assert.match(PORTAIL, /lire\("portail_evenements", "[^"]+"\)\.order\("survenu_le", \{ ascending: false \}\)\.limit\(10\)/);
+  assert.match(CORPS, /from public\.portail_evenements v order by v\.survenu_le desc limit 10/);
+  assert.match(PIE, /\.order\("depose_le", \{ ascending: false \}\)/);
+  assert.match(CORPS, /jsonb_agg\(to_jsonb\(x\) order by x\.depose_le desc\)/);
+});
+
+// ── 3. Banc réel (PGlite) : aperçu admin = écran du client, refus pour les autres ───────────────
+const M = {
+  liaison: "supabase/migrations/20261001190000_portail_client_invest_liaison.sql",
+  lecture: "supabase/migrations/20261001200000_portail_client_invest_lecture.sql",
+  documents: "supabase/migrations/20261001210000_portail_client_invest_documents.sql",
+  ecran: "supabase/migrations/20261001220000_portail_client_invest_ecran.sql",
+  reponses: "supabase/migrations/20261002180000_portail_client_invest_reponses.sql",
+  depots: "supabase/migrations/20261002200000_portail_client_invest_depots.sql",
+};
+const CB = "11111111-1111-1111-1111-1111111111b9", UB = "00000000-0000-0000-0000-0000000000b9", CSANS = "11111111-1111-1111-1111-1111111111c9";
+const JB = jeton(UB, "b@exemple.fr", "client_invest");
+const DA = "22222222-2222-2222-2222-2222222222f1", DA_CACHE = "22222222-2222-2222-2222-2222222222f2", DB = "22222222-2222-2222-2222-2222222222f3";
+const ETUDE = { collecte: { profil: { situation_familiale: "Marié(e)", revenus_nets_mois: "4800" }, documents: [
+  { id: "rib", label: "RIB", statut: "Demandé" }, { id: "pi", label: "Pièce d'identité", statut: "Reçu" }] }, analyse: { diagnostic: "CONFIDENTIEL" } };
+
+async function base() {
+  const db = await nouvelleBase([M.liaison]);
+  await db.exec(`
+    alter table public.invest_clients add column if not exists telephone text;
+    alter table public.invest_dossiers add column if not exists libelle text, add column if not exists date_ouverture date,
+      add column if not exists lettre_mission_statut text, add column if not exists lettre_mission_signee_le date,
+      add column if not exists portail_visible boolean not null default false;
+    create table public.invest_dossier_etapes (id uuid primary key default gen_random_uuid(), dossier_id uuid, operation_id uuid, etape text, statut text, date_debut date, date_fin date, commentaire text);
+    create table public.invest_dossier_evenements (id uuid primary key default gen_random_uuid(), dossier_id uuid, client_id uuid, type text, resume text, survenu_le timestamptz default now(), visible_client boolean not null default false);
+    create table public.invest_mission_actions (id uuid primary key default gen_random_uuid(), client_id uuid, dossier_id uuid, step_label text, action_title text, status text, due_date date, completed_at timestamptz, commentaire text);
+    create table public.invest_structuration_patrimoniale (id uuid primary key default gen_random_uuid(), client_id uuid, donnees jsonb, created_at timestamptz default now());
+    do $$ declare t text; begin
+      foreach t in array array['invest_dossiers','invest_dossier_etapes','invest_dossier_evenements','invest_mission_actions'] loop
+        execute format('alter table public.%I enable row level security', t);
+        execute format('grant all on public.%I to authenticated, service_role', t);
+        execute format('create policy ouvert on public.%I for all to authenticated using (true) with check (true)', t);
+        execute format('create policy profero_collaborateurs_seulement on public.%I as restrictive for all to authenticated using ((select public.est_collaborateur_actif())) with check ((select public.est_collaborateur_actif()))', t);
+      end loop; end $$;
+    insert into auth.users (id, email) values ('${UB}','b@exemple.fr');
+    insert into public.invest_clients (id, prenom, nom) values ('${CB}','Bob','Client B'), ('${CSANS}','Sans','Compte');
+    update public.invest_clients set telephone = '06 00 00 00 01' where id = '${ID.cA}';
+    insert into public.invest_portail_comptes (client_id, auth_user_id) values ('${ID.cA}','${ID.client}'), ('${CB}','${UB}');`);
+  for (const k of ["lecture", "documents", "ecran", "reponses", "depots"]) await db.exec(lire(M[k]));
+  await db.exec(SQL);
+  // Jeu fictif : pour chaque client, des éléments montrés ET des éléments cachés (qui ne doivent jamais apparaître).
+  await db.exec(`
+    insert into public.invest_dossiers (id, client_id, reference, libelle, statut, portail_visible) values
+      ('${DA}','${ID.cA}','INV-A','Dossier fictif A','actif',true), ('${DA_CACHE}','${ID.cA}','INV-A-CACHE','Caché','actif',false),
+      ('${DB}','${CB}','INV-B','Dossier fictif B','actif',true);
+    insert into public.invest_dossier_etapes (dossier_id, etape, statut) values ('${DA}','recherche','en_cours'), ('${DA_CACHE}','signature','terminee'), ('${DB}','collecte','en_cours');
+    insert into public.invest_mission_actions (client_id, dossier_id, action_title, status, visible_client) values
+      ('${ID.cA}','${DA}','Tâche montrée A','a_faire',true), ('${ID.cA}','${DA}','Tâche interne A','a_faire',false), ('${CB}','${DB}','Tâche montrée B','a_faire',true);
+    insert into public.invest_dossier_evenements (dossier_id, client_id, resume, visible_client, survenu_le)
+      select '${DA}','${ID.cA}','Nouvelle A ' || g, g % 2 = 0, now() - (g || ' days')::interval from generate_series(1, 30) g;
+    insert into public.invest_documents_partages (client_id, dossier_id, chemin, libelle, statut) values
+      ('${ID.cA}','${DA}','clients/${ID.cA}/a.pdf','Document A','partage'), ('${ID.cA}',null,'clients/${ID.cA}/r.pdf','Retiré A','retire'),
+      ('${CB}','${DB}','clients/${CB}/b.pdf','Document B','partage');
+    insert into public.invest_structuration_patrimoniale (client_id, donnees) values ('${ID.cA}', '${JSON.stringify(ETUDE).replace(/'/g, "''")}'::jsonb);`);
+  // Saisie et dépôt fictifs du client A, par ses propres fonctions.
+  const r = await sous(db, "authenticated", J.client, `select public.portail_enregistrer_reponse('foyer', '{"profession":"Ingénieur"}'::jsonb, false)`);
+  assert.equal(r.erreur, null, r.erreur?.message);
+  await db.query(`insert into public.invest_portail_depots (client_id, libelle, nom_fichier, chemin, statut, taille, piece_cle)
+    values ($1, 'RIB', 'rib.pdf', $2, 'a_verifier', 1000, 'rib')`, [ID.cA, `clients/${ID.cA}/depots-client/x-rib.pdf`]);
+  return db;
+}
+// Ce que lit le CLIENT lui-même : les vues et fonctions, sous son propre jeton, comme l'écran /espace-client.
+const VU_PAR_LE_CLIENT = `select jsonb_build_object('compte_portail', true,
+  'client', (select to_jsonb(x) from (select prenom, nom, telephone from public.portail_client limit 1) x),
+  'dossiers', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from (select id, reference, libelle, statut, date_ouverture, lettre_mission_statut, lettre_mission_signee_le from public.portail_dossier) x),
+  'etapes', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from (select id, dossier_id, etape, statut, date_debut, date_fin from public.portail_etapes) x),
+  'taches', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from (select id, dossier_id, step_label, action_title, status, due_date, completed_at from public.portail_taches) x),
+  'documents', (select coalesce(jsonb_agg(to_jsonb(x) order by x.partage_le desc), '[]') from (select id, dossier_id, libelle, partage_le from public.portail_documents) x),
+  'evenements', (select coalesce(jsonb_agg(to_jsonb(x) order by x.survenu_le desc), '[]') from (select id, dossier_id, type, resume, survenu_le from public.portail_evenements order by survenu_le desc limit 10) x),
+  'reponses', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from (select section, statut, donnees, soumis_le, traite_le, note_traitement, modifie_le from public.portail_reponses) x),
+  'donnees_dossier', public.portail_donnees_dossier(),
+  'pieces_demandees', public.portail_pieces_demandees(),
+  'depots', (select coalesce(jsonb_agg(to_jsonb(x) order by x.depose_le desc), '[]') from (select id, piece_cle, libelle, nom_fichier, taille, statut, depose_le, motif from public.portail_depots) x)) as v`;
+const apercu = (db, jt, client) => sous(db, "authenticated", jt, `select public.portail_apercu_client($1) as v`, [client]);
+
+let db;
+test("7. banc : l'aperçu d'un admin est IDENTIQUE à ce que lit chacun des deux clients fictifs", async () => {
+  db = await base();
+  for (const [client, jt, attendu] of [[ID.cA, J.client, { dossiers: 1, etapes: 1, taches: 1, documents: 1, evenements: 10, reponses: 1, pieces: 1, depots: 1 }],
+    [CB, JB, { dossiers: 1, etapes: 1, taches: 1, documents: 1, evenements: 0, reponses: 0, pieces: 0, depots: 0 }]]) {
+    const vu = await sous(db, "authenticated", jt, VU_PAR_LE_CLIENT);
+    assert.equal(vu.erreur, null, vu.erreur?.message);
+    const ap = await apercu(db, J.admin, client);
+    assert.equal(ap.erreur, null, ap.erreur?.message);
+    assert.deepEqual(ap.rows[0].v, vu.rows[0].v, `client ${client} : aperçu ≠ écran du client`);
+    const v = ap.rows[0].v;
+    const compte = { dossiers: v.dossiers.length, etapes: v.etapes.length, taches: v.taches.length, documents: v.documents.length, evenements: v.evenements.length,
+      reponses: v.reponses.length, pieces: v.pieces_demandees.length, depots: v.depots.length };
+    assert.deepEqual(compte, attendu, "comptages attendus du jeu fictif");
+  }
+});
+test("8. banc : rien de caché ne fuit dans l'aperçu (dossier non montré, tâche interne, document retiré, analyse interne, autre client)", async () => {
+  const texte = JSON.stringify((await apercu(db, J.admin, ID.cA)).rows[0].v);
+  for (const interdit of ["INV-A-CACHE", "Tâche interne A", "Retiré A", "CONFIDENTIEL", "Nouvelle A 1\"", "Dossier fictif B", "Tâche montrée B"]) assert.ok(!texte.includes(interdit), `fuite : ${interdit}`);
+  assert.ok(texte.includes("Alice") && texte.includes("Dossier fictif A"), "contenu du client A présent");
+});
+test("9. banc : refus côté base pour commercial, ouvrier, client du portail, jeton falsifié, compte sans rôle et anon", async () => {
+  for (const [nom, role, jt] of [["commercial", "authenticated", J.commercial], ["ouvrier", "authenticated", J.ouvrier], ["client du portail", "authenticated", J.client],
+    ["commercial étiqueté client", "authenticated", J.commercialFalsifie], ["admin étiqueté client", "authenticated", { ...J.admin, profero_population: "client_invest" }],
+    ["compte sans rôle", "authenticated", J.libre], ["anon", "anon", { role: "anon" }]]) {
+    const r = await sous(db, role, jt, `select public.portail_apercu_client($1) as v`, [CB]);
+    assert.ok(r.erreur, `${nom} : aucun refus`);
+    assert.equal(r.erreur.code, "42501", `${nom} : ${r.erreur.message}`);
+  }
+});
+test("10. banc : identité de l'admin rétablie après l'aperçu ; client sans compte portail = « pas d'accès », jamais un écran vide", async () => {
+  const r = await sous(db, "authenticated", J.admin, `select public.portail_apercu_client($1) as v, auth.uid() as uid, auth.email() as email, public.portail_client_id() as cid, public.is_admin() as admin`, [ID.cA]);
+  assert.equal(r.erreur, null, r.erreur?.message);
+  assert.deepEqual([r.rows[0].uid, r.rows[0].email, r.rows[0].cid, r.rows[0].admin], [ID.admin, "admin@test.fr", null, true]);
+  const s = await apercu(db, J.admin, CSANS);
+  assert.deepEqual(s.rows[0].v, { compte_portail: false });
+  assert.equal(propsApercu({ data: s.rows[0].v, error: null }).etat, "sans_compte");
+});
+test("11. banc : aucune écriture possible dans une fonction STABLE (mécanisme qui protège l'aperçu) ; retour arrière propre", async () => {
+  await assert.rejects(db.exec(`create function public.essai() returns void language plpgsql stable as $$ begin update public.invest_dossier_etapes set statut = statut; end $$; select public.essai();`),
+    /not allowed in a non-volatile function/);
+  await db.exec(ROLLBACK);
+  const r = await db.query(`select count(*)::int as n from pg_proc where proname = 'portail_apercu_client'`);
+  assert.equal(r.rows[0].n, 0);
+  const vu = await sous(db, "authenticated", J.client, `select count(*)::int as n from public.portail_dossier`);
+  assert.equal(vu.rows[0].n, 1, "l'écran du client est intact après le retour arrière");
+});
+
+// ── 4. Bureau : mêmes composants, lecture seule, bouton réservé aux admins ──────────────────────
+test("12. l'aperçu du bureau utilise le composant du client (EspaceClientEcran) avec lectureSeule, sans aucune action", () => {
+  const code = sansCommentaires(APERCU_JSX);
+  assert.match(code, /import \{ EspaceClientEcran, CSS_ESPACE \} from "\.\.\/\.\.\/Portail\/PortailEcran";/);
+  assert.match(code, /<EspaceClientEcran [^>]*lectureSeule=\{true\} actions=\{\{\}\} \/>/);
+  assert.equal((code.match(/<EspaceClientEcran\b/g) || []).length, 1);
+  assert.deepEqual([...code.matchAll(/\.rpc\("(\w+)"/g)].map((m) => m[1]), ["portail_apercu_client"], "une seule lecture, par la fonction réservée aux admins");
+  assert.ok(!/\.(from|insert|update|upsert|delete|invoke)\(|storage|functions\./.test(code), "aucune autre lecture ni écriture");
+  // Le portail lui-même ne dépend toujours pas du bureau.
+  assert.ok(!/from "\.\.\/Invest|from "\.\.\/Renovation/.test(lire("src/Portail/apercuVue.mjs")));
+});
+test("13. bouton « Voir comme le client » : administrateurs seulement (fiche client), aperçu jamais rendu sans ce droit", () => {
+  for (const [role, attendu] of [["admin", true], ["commercial", false], ["direction", false], ["super_admin", false], ["comptable", false], ["ouvrier", false], [undefined, false]])
+    assert.equal(peutVoirCommeClient(role ? { role } : null), attendu, `rôle ${role}`);
+  const code = sansCommentaires(FICHE);
+  assert.match(code, /const admin = peutVoirCommeClient\(profil\);/);
+  assert.match(code, /admin && \{ cle: "apercu", libelle: "Voir comme le client", onClick: \(\) => setApercu\(true\) \}/);
+  assert.match(code, /\{apercu && admin && <ApercuClient T=\{T\} client=\{client\} onFermer=\{\(\) => setApercu\(false\)\} \/>\}/);
+  assert.equal((code.match(/Voir comme le client/g) || []).length, 1);
+});
+test("14. réponse de la base → écran : erreur jamais présentée comme vide ; refus reconnu ; sections du client reconstituées", () => {
+  assert.deepEqual(propsApercu({ data: null, error: { code: "42501", message: "Accès refusé" } }), { etat: "erreur", refuse: true, message: "Accès refusé" });
+  assert.equal(propsApercu({ data: null, error: { message: "réseau" } }).refuse, false);
+  assert.equal(propsApercu(undefined).etat, "erreur");
+  const p = propsApercu({ data: { compte_portail: true, client: { prenom: "Alice" }, dossiers: [], etapes: null, taches: [], documents: [], evenements: [], reponses: null,
+    donnees_dossier: {}, pieces_demandees: [], depots: [] }, error: null });
+  assert.equal(p.espace.dossiers.etat, "vide");
+  assert.equal(p.espace.etapes.etat, "erreur", "section illisible = erreur, jamais vide");
+  assert.equal(p.infos.etat, "erreur");
+  assert.equal(p.pieces.etat, "pret");
+  assert.equal(bandeauApercu({ prenom: "Alice", nom: "Exemple" }), "Aperçu — vous voyez l'écran de Alice tel qu'il le voit ; lecture seule");
+  assert.equal(bandeauApercu(null), "Aperçu — vous voyez l'écran de ce client tel qu'il le voit ; lecture seule");
+});
+
+// Rendu réel de l'aperçu (react-dom/server) : ApercuClient.jsx construit avec esbuild, supabase remplacé
+// par un module qui échoue à tout appel (l'affichage ne doit en faire aucun).
+test("15. rendu de l'aperçu (données fictives) : bandeau, contenu du client, AUCUN bouton d'écriture ni champ actif", async () => {
+  const require = createRequire(import.meta.url);
+  const esbuild = require("esbuild");
+  const cache = join(racine, "node_modules", ".cache", "verif-portail-apercu");
+  mkdirSync(cache, { recursive: true });
+  const sortie = join(cache, "apercu.mjs");
+  await esbuild.build({
+    entryPoints: [join(racine, "src/Invest/crm/ApercuClient.jsx")], outfile: sortie, bundle: true, format: "esm", platform: "node",
+    packages: "external", logLevel: "silent", resolveExtensions: [".jsx", ".js", ".mjs", ".json"],
+    plugins: [{ name: "bouchons", setup(b) {
+      b.onResolve({ filter: /\/supabase$/ }, () => ({ path: "supabase", namespace: "bouchon" }));
+      b.onResolve({ filter: /^\.\/ui$/ }, () => ({ path: "ui", namespace: "bouchon" }));
+      b.onLoad({ filter: /.*/, namespace: "bouchon" }, (a) => ({ loader: "jsx", resolveDir: racine, contents: a.path === "supabase"
+        ? `export const supabase = new Proxy({}, { get() { throw new Error("appel à la base pendant l'affichage"); } });`
+        : `import React from "react"; export const ROUGE = "#dc2626"; export const Discret = ({ children, style }) => <div style={style}>{children}</div>;` }));
+    } }],
+  });
+  const Mod = await import(`file://${sortie.replace(/\\/g, "/")}?t=${Date.now()}`);
+  const React = require("react");
+  const { renderToStaticMarkup } = require("react-dom/server");
+  // Exemple issu des tests, données fictives.
+  const vue = propsApercu({ error: null, data: { compte_portail: true, client: { prenom: "Alice", nom: "Exemple", telephone: "06 00 00 00 00" },
+    dossiers: [{ id: "d1", reference: "INV-TEST", libelle: "Dossier fictif", statut: "actif", date_ouverture: "2026-09-01", lettre_mission_statut: "signee", lettre_mission_signee_le: "2026-09-02" }],
+    etapes: [{ id: 1, dossier_id: "d1", etape: "recherche", statut: "en_cours" }], taches: [{ id: "t1", action_title: "Tâche fictive", status: "a_faire", due_date: "2026-12-01" }],
+    documents: [{ id: "doc1", libelle: "Document fictif", partage_le: "2026-09-10" }], evenements: [{ id: "e1", resume: "Nouvelle fictive", survenu_le: "2026-09-15" }],
+    reponses: [{ section: "foyer", statut: "brouillon", donnees: { enfants_liste: [{}] } }], donnees_dossier: {},
+    pieces_demandees: [{ id: "p1", label: "Pièce fictive" }], depots: [{ id: "x1", piece_cle: "p1", nom_fichier: "fictif.pdf", statut: "a_verifier", depose_le: "2026-09-20", taille: 2048 }] } });
+  const h = renderToStaticMarkup(React.createElement(Mod.ApercuClientEcran, { T: {}, client: { prenom: "Alice" }, vue, aujourdhui: "2026-10-01", onFermer: () => {} }))
+    .replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
+  assert.ok(h.includes("Aperçu — vous voyez l'écran de Alice tel qu'il le voit ; lecture seule"));
+  for (const t of ["Bonjour Alice", "Dossier fictif", "Recherche de biens", "Tâche fictive", "Document fictif", "Nouvelle fictive", "Pièce fictive", "fictif.pdf"]) assert.ok(h.includes(t), `contenu du client attendu : ${t}`);
+  for (const t of ["Se déconnecter", "Enregistrer le brouillon", "Envoyer à mon conseiller", ">Enregistrer<", "Déposer", "Choisir le fichier", "Retirer", "Ajouter un enfant", "Télécharger", 'type="file"', "Un autre document"])
+    assert.ok(!h.includes(t), `action d'écriture rendue dans l'aperçu : ${t}`);
+  const boutons = (h.match(/<button[^>]*>[^<]*/g) || []).filter((b) => !/role="tab"/.test(b));
+  assert.deepEqual(boutons.map((b) => b.replace(/<button[^>]*>/, "")), ["Fermer l'aperçu"], "seul bouton hors onglets : fermer l'aperçu");
+  const champs = h.match(/<(input|select|textarea)\b[^>]*>/g) || [];
+  assert.ok(champs.length > 0 && champs.every((c) => /\sdisabled=""/.test(c)), "tout champ est désactivé");
+  assert.ok(!/<form\b/.test(h));
+  assert.ok(!/html,body/.test(h), "aucun style global injecté dans le bureau");
+  for (const etat of [{ etat: "chargement" }, { etat: "sans_compte" }, { etat: "erreur", refuse: true, message: "x" }]) {
+    const x = renderToStaticMarkup(React.createElement(Mod.ApercuClientEcran, { T: {}, client: { prenom: "Alice" }, vue: etat, aujourdhui: "2026-10-01", onFermer: () => {} }));
+    assert.ok(!x.includes("Bonjour"), `${etat.etat} : pas d'écran client vide affiché`);
+  }
+});
+
+await lancer();

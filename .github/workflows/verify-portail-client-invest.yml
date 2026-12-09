@@ -38,6 +38,10 @@ on:
       - 'scripts/verif-portail-visibilite-crm.mjs'
       - 'src/Invest/dossiers/FicheDossier.jsx'
       - 'src/Invest/dossiers/ficheDossierVue.mjs'
+      - 'supabase/migrations/20261209160000_portail_client_invest_apercu.sql'
+      - 'sql/202612_portail_client_invest_apercu_rollback.sql'
+      - 'src/Invest/crm/ApercuClient.jsx'
+      - 'scripts/verif-portail-apercu.mjs'
       - '.github/workflows/verify-portail-client-invest.yml'
 
 permissions:
@@ -68,3 +72,5 @@ jobs:
         run: node scripts/verif-portail-reponses.mjs
       - name: Dépôt de pièces par le client (règles, ordre des contrôles de la fonction, base, retour arrière)
         run: node scripts/verif-portail-depots.mjs
+      - name: Aperçu « Voir comme le client » (admin seulement, lecture seule, même écran que le client)
+        run: node scripts/verif-portail-apercu.mjs

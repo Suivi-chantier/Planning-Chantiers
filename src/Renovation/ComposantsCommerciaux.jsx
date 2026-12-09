@@ -16,6 +16,10 @@ import { estObligatoire, controlerFiche, genererCodeClient, TYPES_CLIENT } from 
 import { FICHE_CLIENT_VIDE, enregistrerClient, libelleClient, nomCollaborateur } from "./clientsDonnees.js";
 import { RessemblancesProgbat, NoteClientProgbat } from "./ClientsProgbat.jsx";
 import { CHAMPS_RELUS_PROGBAT } from "./progbatAutomatisation.js";
+// Passerelles Invest ↔ Rénovation (lot 1) : mention « Investisseur suivi par »
+// et « Proposer à Invest », montées seulement si l'interrupteur est actif.
+import { usePasserellesActives } from "../Passerelles/passerellesDonnees.js";
+import PasserellesFicheClientRenovation from "../Passerelles/PasserellesFicheClientRenovation.jsx";
 
 const couleurs = (T = {}) => ({
   surface: T.surface || "#262a32", card: T.card || "rgba(255,255,255,0.04)", border: T.border || "rgba(255,255,255,0.1)",
@@ -105,6 +109,7 @@ export function FicheClientModal({ T, client = null, initial = null, onClose, on
   // Lot 4 (demande de Loris du 06/11) : un NOUVEAU client montre d'abord les
   // clients ProGBat qui lui ressemblent ; enregistrer exige de les écarter.
   const nouveau = !client?.id;
+  const passerellesActives = usePasserellesActives();
   const [accuse, setAccuse] = useState(false);
   const [etatPg, setEtatPg] = useState({ ressemblances: 0 });
   const bloqueParProgbat = nouveau && etatPg.ressemblances > 0 && !accuse;
@@ -163,6 +168,7 @@ export function FicheClientModal({ T, client = null, initial = null, onClose, on
             return out;
           })} />
         )}
+        {!nouveau && passerellesActives && <PasserellesFicheClientRenovation T={T} client={client} />}
         <ListeManquants T={T} manquants={manquants} titre="Enregistrement refusé, il manque :" />
         {erreur && <div style={{ color: "#e15a5a", fontSize: FONT.sm.size }}>Enregistrement impossible : {erreur}</div>}
         <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
