@@ -298,6 +298,10 @@ ou « OK sauf Q11 : oui pour les commerciaux ».
 | Date | Décision | Retour en arrière |
 |---|---|---|
 | 09/12/2026 | Lot 0 rendu, arrêt en attente de François | — |
+| 09/12/2026 | Réponse de François : « OK pour tout sauf Q8 ; Q9 : ne pas se baser dessus pour l'instant ». Q1 à Q7 et Q10 à Q12 : propositions retenues | — |
+| 09/12/2026 | Q8 : un devis est **signé** dès que l'étape « Devis signé » du cycle de vie est validée (import du devis signé). Avant, l'Invest affiche « devis non signé ». Reste à confirmer le **montant** affiché (aucun montant n'est enregistré à l'import, seulement la date) | Règle isolée dans le module de lecture du lot 3 |
+| 09/12/2026 | Q9 : **pas de date de fin prévue côté Invest** pour l'instant. Retiré du lot 3 ; seul le statut des chantiers indique où en sont les travaux | À rouvrir plus tard |
+| 09/12/2026 | François demande dans quel cas « Proposer à Invest » servirait. Explication donnée ; en attente de sa décision de garder ou retirer ce bouton du lot 1 | — |
 
 ## Migrations
 
