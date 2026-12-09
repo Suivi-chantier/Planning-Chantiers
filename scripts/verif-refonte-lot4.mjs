@@ -290,6 +290,12 @@ await test("7b. code du chantier ProGBat : premier code libre, aperçu = code en
   assert.equal(A.codeChantierLibre("ABC", ["ABC", "ABC2"]), "ABC 3", "« ABC 2 » et « ABC2 » : même code");
   assert.equal(A.codeChantierLibre("ABC", ["ABC", "ABC 3"]), "ABC 2", "le premier trou est pris");
   assert.equal(A.codeChantierLibre("", ["ABC"]), "");
+  // 09/12/2026 : ProGBat ne distingue les codes que sur 50 caractères (exemple issu des tests, données fictives).
+  const long = "TESTEUR SARL TESTVILLE RESIDENCE DU TEST R+2 APPT 1 LOT 06";
+  const libre = A.codeChantierLibre("TESTEUR SARL TESTVILLE RESIDENCE DU TEST R+2 APPT 1 LOT 05", [long]);
+  assert.equal(libre, "TESTEUR SARL TESTVILLE RESIDENCE DU TEST R+2 APP 2", "même début sur 50 caractères = code pris ; le suffixe tient dans 50");
+  assert.ok(libre.length <= 50);
+  assert.equal(A.codeChantierLibre("TESTEUR SARL RES TEST R+2 APPT 2 LOT 05", [long]), "TESTEUR SARL RES TEST R+2 APPT 2 LOT 05", "début différent : code libre");
   assert.equal(A.chantierPortantCode("abc 2", [{ id: 7, code: "ABC 2" }]), 7);
   assert.match(A.messageCodePris("ABC", 7), /Un chantier ProGBat porte déjà ce code : « ABC » \(chantier ProGBat n° 7\)/);
 

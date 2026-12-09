@@ -190,6 +190,12 @@ test("10. identifiants ProGBat générés (« NOM VILLE »)", () => {
   assert.equal(genererCodeClient({ type: "societe", raison_sociale: "SCI Les Érables", ville: "Angers" }), "SCI LES ERABLES ANGERS");
   assert.equal(genererCodeClient({ type: "particulier", nom: "Corral", ville: "" }), "", "incomplet : rien d'inventé");
   assert.equal(genererCodeChantierProgbat({ codeClient: "CORRAL ANGERS", reference: "T2 - R+2" }), "CORRAL ANGERS T2 R+2");
+  // 09/12/2026 : 50 caractères au plus, ville retirée d'abord, abréviations (exemple issu des tests, données fictives)
+  assert.equal(genererCodeChantierProgbat({ codeClient: "TESTEUR INVEST TESTVILLE", reference: "Résidence Test – R+2 appartement 2 (lot 05)" }), "TESTEUR INVEST RES TEST R+2 APPT 2 LOT 05");
+  assert.equal(genererCodeChantierProgbat({ codeClient: "TESTEUR INVEST TESTVILLE", reference: "Résidence Test – R+2 appartement 1 (lot 06) – reprise en T2" }), "TESTEUR RES TEST R+2 APPT 1 LOT 06 REPRISE EN T2");
+  for (const ref of ["Un très très long nom de logement qui dépasse à lui seul la limite de ProGBat", "x"]) {
+    assert.ok(genererCodeChantierProgbat({ codeClient: "TESTEUR INVEST TESTVILLE", reference: ref }).length <= 50);
+  }
   assert.equal(genererNomChantierProgbat({ clientAffichage: "Dupont Marie", reference: "T2" }), "Dupont Marie — T2");
   assert.equal(normaliserCode("  sainte-gemmes "), "STE GEMMES");
   const r = construireEnTeteDevis(projetComplet(), { taxes: TAXES });
