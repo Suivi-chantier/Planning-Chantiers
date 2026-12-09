@@ -28,13 +28,13 @@ Premier besoin : relevés d'octobre et de novembre 2026.
 - Horaires collectifs successifs de l'entreprise (réponse de François, 09/12) :
   - **jusqu'au 30/08/2026** — semaine de 4 jours : lundi à mercredi
     7h30-12h / 12h30-18h ; jeudi 7h30-12h / 12h30-17h.
-  - **du 31/08 au 20/09/2026** — alternance d'une semaine de 5 jours et d'une
+  - **du 31/08 au 04/10/2026** — alternance d'une semaine de 5 jours et d'une
     semaine de 4 jours :
     - 5 jours : lundi à jeudi 7h30-12h / 13h-16h30 ; vendredi 7h30-12h /
       13h-15h30 ;
     - 4 jours : lundi à mercredi 7h30-12h / 12h30-18h ; jeudi 7h30-12h /
       12h30-17h.
-  - **du 21/09 au 18/10/2026** — alternance 5 jours (43 h) / 4 jours (35 h) :
+  - **du 05/10 au 18/10/2026** — alternance 5 jours (43 h) / 4 jours (35 h) :
     - 5 jours : lundi à jeudi 7h30-12h / 12h45-17h ; vendredi 7h30-12h /
       12h45-16h15 ;
     - 4 jours : lundi à jeudi 7h30-12h / 12h45-17h.
