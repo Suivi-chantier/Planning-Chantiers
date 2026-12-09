@@ -4,9 +4,9 @@ Règles complètes : `CLAUDE.md`, section « Projets longs : travail en autonomi
 Historique de la version 1 (7 étapes d'octobre 2026) : `docs/project/PORTAIL-CLIENT-INVEST-PLAN.md`.
 
 > Les sections de Matthieu ci-dessous sont **rédigées par Claude le 09/12/2026 à
-> partir des réponses de Matthieu aux 19 questions du même jour**. Elles ne font
-> foi qu'une fois relues et validées par Matthieu (voir « Questions ouvertes » en
-> fin de fichier). Après validation, Claude ne les modifie plus.
+> partir des réponses de Matthieu (19 questions de cadrage, puis 6 questions
+> complémentaires et la demande sur les e-mails, le même jour)**. Elles font foi
+> dès que Matthieu valide le fichier ; ensuite Claude ne les modifie plus.
 
 ---
 
@@ -29,7 +29,10 @@ Il échange avec son conseiller par un fil de messages dans le portail au lieu
 d'e-mails éparpillés. Un administrateur peut voir l'écran exact du client sans se
 connecter à son compte, pour vérifier et ajuster ce qui est montré.
 
-Le quotidien immobilier sert aussi au marketing (site, LinkedIn).
+Le quotidien immobilier est aussi publié sur le site de Profero Groupe.
+
+Tous les e-mails reçus par les clients ont le même style, quel que soit leur
+objet (invitation, pièces demandées, récapitulatif, proposition…).
 
 ## Règles et invariants
 
@@ -61,23 +64,35 @@ Le quotidien immobilier sert aussi au marketing (site, LinkedIn).
 - Le client répond « Intéressé », « J'ai une question » ou « Pas pour moi »
   (avec un motif).
 - Délai de réponse : **3 jours** au plus.
-- « Intéressé » crée **une tâche pour le conseiller ET une prise de rendez-vous**
-  (Google Agenda, jamais le calendrier iPhone).
+- « Intéressé » crée **une tâche pour le conseiller** et propose au client de
+  **choisir lui-même un créneau** sur la page de réservation Google Agenda de son
+  conseiller (jamais le calendrier iPhone). **Rendez-vous téléphonique par
+  défaut.**
+- **Sans réponse après 3 jours** : la proposition passe « Sans réponse », le
+  client ne peut plus y répondre dans le portail, le conseiller reçoit une tâche
+  de relance et le **responsable d'équipe est notifié**. Si la relance reste sans
+  suite, le client est **confié à un autre conseiller** (voir questions ouvertes).
 
 **Échanges et notifications**
-- Un **fil de messages** par client avec son conseiller, dans le portail.
+- Un **fil de messages** par client avec son conseiller, dans le portail, avec
+  l'engagement affiché : **« Réponse sous 72 h ouvrées »**.
 - E-mail au client : **un récapitulatif hebdomadaire** (pas d'e-mail à chaque
   événement), par la messagerie Profero.
+- **Un seul modèle d'e-mail client** (charte bleu nuit et or, logo, signature du
+  conseiller, pied de page identique) pour tous les e-mails envoyés aux clients
+  Invest, quel que soit le canal d'envoi.
 - Carte du conseiller : photo, téléphone, WhatsApp, prise de rendez-vous.
 
 **Quotidien immobilier**
-- Publication **chaque jour**, même contenu pour tous les clients.
-- **Rien n'est publié sans validation humaine.** Le valideur dépend de
-  l'importance du sujet (voir questions ouvertes).
+- Publication **du lundi au vendredi**, brouillons prêts à 7 h ; le **lundi
+  matin**, un **récapitulatif du week-end** en plus. Même contenu pour tous.
+- **Rien n'est publié sans validation humaine** : taux et actualité générale
+  validés par un conseiller ; loi, fiscalité et jurisprudence validées par
+  Matthieu.
 - Résumés rédigés par Profero avec lien vers la source ; jamais de recopie
   d'article de presse. Mention « Information générale, ne constitue pas un conseil
   personnalisé » sur chaque article.
-- Réutilisable pour le marketing (site, LinkedIn).
+- Publié aussi sur le **site de Profero Groupe** (seulement les articles validés).
 
 **Mode aperçu « Voir comme le client »**
 - **Administrateurs seulement**, **lecture seule**, même écran que le client.
@@ -111,9 +126,10 @@ Le quotidien immobilier sert aussi au marketing (site, LinkedIn).
 5. **Propositions** — envoi d'une opportunité validée, réponse du client en
    3 jours, tâche et rendez-vous après « Intéressé ».
 6. **Messages** — fil de messages client ↔ conseiller, avec alerte côté bureau.
-7. **Récapitulatif hebdomadaire** par e-mail.
+7. **E-mails clients** — un modèle unique appliqué à tous les e-mails clients
+   existants, puis le récapitulatif hebdomadaire.
 8. **Quotidien immobilier** — collecte et brouillons automatiques chaque matin,
-   validation, publication dans le portail, export marketing.
+   validation, publication dans le portail et sur le site de Profero Groupe.
 
 ## Validation automatique
 
@@ -143,14 +159,19 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 | 8 | Biens montrés : case « Montrer au client » et motif d'écart sur la recherche (`invest_propositions`) ; vue client | à faire | arrêt droits (nouvelle vue client) | bien non coché invisible ; écarté sans motif refusé ; banc étanchéité deux clients | |
 | 9 | Envoi d'une opportunité validée au client ; fiche et mémorandum dans le portail | à faire | arrêt droits | version non validée impossible à envoyer ; aucun champ interdit | |
 | 10 | Réponse du client (3 choix, motif, délai 3 jours, « Sans réponse » après) | à faire | auto + migration additive | réponse après délai refusée ; tâche conseiller créée | |
-| 11 | « Intéressé » → tâche conseiller + prise de rendez-vous Google Agenda | à faire | auto | voir question ouverte 3 | |
+| 6b | Lien de réservation Google Agenda du conseiller (rendez-vous téléphonique par défaut) dans sa fiche | à faire | auto + migration additive | conseiller sans lien : message clair, jamais un bouton mort | |
+| 11 | « Intéressé » → tâche conseiller + page de réservation du conseiller | à faire | auto | tâche créée une seule fois même si le client clique deux fois | |
+| 11b | Délai dépassé : « Sans réponse », tâche de relance, notification au responsable d'équipe, réattribution à un autre conseiller | à faire | auto + arrêt si réattribution automatique | voir questions ouvertes A et B | |
 | — | **Démonstration étape 5** | à faire | arrêt | | |
 | 12 | Fil de messages (table, écriture par fonction de la base, côté client et côté fiche client) | à faire | arrêt droits | banc étanchéité ; message vide / trop long refusé | |
 | 13 | Alerte conseiller à chaque message client (bandeau fiche + notification) | à faire | auto | | |
-| 14 | Récapitulatif hebdomadaire par e-mail (contenu, tâche planifiée) | à faire | arrêt (premier envoi réel) | aperçu de l'e-mail ; semaine sans nouveauté = pas d'e-mail vide | |
-| 15 | Quotidien : sources et collecte automatique chaque matin (taux Banque de France, Légifrance, Judilibre, BOFiP…) | à faire | auto | collecte en échec visible, jamais « pas d'actualité » | |
-| 16 | Quotidien : brouillons rédigés par l'IA, file de validation dans le bureau | à faire | auto + migration additive | aucun article publié sans validation | |
-| 17 | Quotidien : rubrique dans le portail + export marketing (texte LinkedIn, page publique) | à faire | arrêt (page publique) | | |
+| 14a | Modèle unique d'e-mail client (module pur partagé) ; inventaire des e-mails clients existants | à faire | auto | aperçu de chaque e-mail ; contrôle : tout e-mail client passe par le modèle | |
+| 14b | Application du modèle aux e-mails existants : invitation au portail, pièces à transmettre, autres trouvés à l'inventaire | à faire | arrêt (démonstration avant mise en ligne) | e-mail de test reçu sur une adresse Profero, sur téléphone et ordinateur | |
+| 14 | Récapitulatif hebdomadaire par e-mail (contenu, tâche planifiée), au modèle unique | à faire | arrêt (premier envoi réel) | aperçu de l'e-mail ; semaine sans nouveauté = pas d'e-mail vide | |
+| 15 | Quotidien : sources et collecte automatique du lundi au vendredi (taux Banque de France, Légifrance, Judilibre, BOFiP…), week-end collecté pour le récap du lundi | à faire | auto | collecte en échec visible, jamais « pas d'actualité » | |
+| 16 | Quotidien : brouillons rédigés par l'IA prêts à 7 h ; file de validation (conseiller ou Matthieu selon la rubrique) | à faire | auto + migration additive | aucun article publié sans validation ; un article de loi ne peut pas être validé par un conseiller | |
+| 17 | Quotidien : rubrique dans le portail | à faire | auto | | |
+| 17b | Quotidien : publication sur le site de Profero Groupe | à faire | arrêt (page publique) | voir question ouverte C | |
 | — | **Démonstration étape 8 — fin de projet** | à faire | arrêt | | |
 
 ## Journal des décisions
@@ -172,6 +193,21 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 
 ## Questions ouvertes (à trancher avant la tâche concernée)
 
+**Nouvelles (09/12/2026, après les réponses de Matthieu)**
+
+A. **Réattribution** — « si pas de réponse, envoyer à un autre conseiller » :
+   compris comme « si la relance du conseiller reste sans réponse du client
+   pendant N jours, le client est confié à un autre conseiller ». Combien de
+   jours, et la réattribution est-elle automatique ou décidée par le
+   responsable d'équipe (recommandé : décidée par lui, en un clic) ?
+B. **Responsable d'équipe** — qui est-ce (une personne nommée, ou le rôle
+   « direction ») ?
+C. **Site de Profero Groupe** — sur quel outil est-il fait (WordPress, Wix,
+   Webflow, autre) et qui y a accès ? Cela décide si le quotidien y est envoyé
+   automatiquement ou affiché par une page de l'application intégrée au site.
+
+**Tranchées le 09/12/2026 (voir journal)**
+
 1. **Valideur du quotidien** — proposition : taux et actualité générale validés
    par un conseiller ; loi, fiscalité et jurisprudence validés par Matthieu.
    D'accord ?
@@ -187,6 +223,25 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
    (« réponse sous 24 h ouvrées ») ?
 6. **Marketing** — le quotidien doit-il être publié sur une page publique du
    site Profero, ou seulement fourni en texte prêt à copier pour LinkedIn ?
+
+- **09/12/2026 — Réponses de Matthieu aux 6 questions complémentaires.** (1)
+  Valideurs du quotidien : OK (conseiller pour taux et actualité générale,
+  Matthieu pour loi, fiscalité, jurisprudence). (2) Lundi au vendredi, avec un
+  récapitulatif du week-end le lundi matin. (3) Réservation par le client sur la
+  page Google Agenda du conseiller : OK, rendez-vous téléphonique par défaut.
+  (4) « Sans réponse » + tâche de relance : OK, et notifier le responsable
+  d'équipe, puis confier le client à un autre conseiller si toujours sans
+  réponse. (5) Afficher « Réponse sous 72 h ouvrées ». (6) Quotidien publié sur
+  le site de Profero Groupe.
+- **09/12/2026 — Nouvelle demande : un style unique pour tous les e-mails
+  clients.** Ajout des tâches 14a et 14b. Constat : les e-mails clients partent
+  aujourd'hui par deux canaux (Resend via `api/send-email.js`, et la messagerie
+  Profero Apps Script pour l'invitation au portail) avec deux styles différents
+  (texte simple pour les pièces à transmettre, fond crème pour l'invitation). Le
+  modèle unique sera un module pur utilisé par les deux canaux.
+- **09/12/2026 — Accès à la base.** Cette session n'a pas d'accès à la base
+  Supabase : la tâche 1 (état réel) et toute migration demandent une session qui
+  l'a, ou une vérification faite par Matthieu.
 
 ## Comptes rendus
 
