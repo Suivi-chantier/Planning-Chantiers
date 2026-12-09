@@ -5,8 +5,8 @@ fusion, aucune fusion sans le feu vert de François.
 
 | Lot | Contenu | Statut |
 |---|---|---|
-| 0 | État des lieux en lecture seule | **Terminé — en attente de François** |
-| 1 | Une même personne des deux côtés | à faire |
+| 0 | État des lieux en lecture seule | terminé, validé le 09/12/2026 |
+| 1 | Une même personne des deux côtés | en cours |
 | 2 | Transmission d'un bien à la Rénovation | à faire |
 | 3 | L'Invest suit les travaux | à faire |
 | 4 | Budget Invest, devis et coût réel | à faire |
@@ -301,7 +301,8 @@ ou « OK sauf Q11 : oui pour les commerciaux ».
 | 09/12/2026 | Réponse de François : « OK pour tout sauf Q8 ; Q9 : ne pas se baser dessus pour l'instant ». Q1 à Q7 et Q10 à Q12 : propositions retenues | — |
 | 09/12/2026 | Q8 : un devis est **signé** dès que l'étape « Devis signé » du cycle de vie est validée (import du devis signé). Avant, l'Invest affiche « devis non signé ». Reste à confirmer le **montant** affiché (aucun montant n'est enregistré à l'import, seulement la date) | Règle isolée dans le module de lecture du lot 3 |
 | 09/12/2026 | Q9 : **pas de date de fin prévue côté Invest** pour l'instant. Retiré du lot 3 ; seul le statut des chantiers indique où en sont les travaux | À rouvrir plus tard |
-| 09/12/2026 | François demande dans quel cas « Proposer à Invest » servirait. Explication donnée ; en attente de sa décision de garder ou retirer ce bouton du lot 1 | — |
+| 09/12/2026 | François demande dans quel cas « Proposer à Invest » servirait. Explication donnée. Réponse : **on garde** le bouton au lot 1 | — |
+| 09/12/2026 | Q8, montant : **montant de référence de facturation**, affiché seulement une fois l'étape « Devis signé » validée. Lot 1 lancé | — |
 
 ## Migrations
 
