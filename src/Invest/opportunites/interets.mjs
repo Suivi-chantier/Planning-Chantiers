@@ -166,5 +166,10 @@ export function nomPersonne(interet, prospects, clients) {
 export const nomsInteretsReserves = (interets, prospects, clients) =>
   (interets || []).filter((i) => i.statut_commercial === "reserve").map((i) => nomPersonne(i, prospects, clients));
 
+/** Tâche 3e : noms des intéressés encore actifs (ni convertis, ni perdus), rappelés avant une nouvelle version. */
+export const STATUTS_INTERET_CLOS = Object.freeze(["converti", "perdu"]);
+export const nomsInteretsActifs = (interets, prospects, clients) =>
+  (interets || []).filter((i) => !STATUTS_INTERET_CLOS.includes(i.statut_commercial)).map((i) => nomPersonne(i, prospects, clients));
+
 export const typePersonne = (interet) => (interet.prospect_id ? "prospect" : "client");
 export { normaliserEmail };

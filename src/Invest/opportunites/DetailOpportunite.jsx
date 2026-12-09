@@ -8,7 +8,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { supabase } from "../../supabase";
 import { libelleStatut, libelleStrategie } from "./listeOpportunites.js";
 import { postesASaisir, lotsActifsDeVersion, INVITE_REDACTION } from "./sourceOpportunite.js";
-import { gestesDisponibles, peutPreparerNouvelleVersion, versionValidee, versionExpiree, peutValider, LIBELLES_STATUTS, verifierRetourArriere, MOTIF_RETOUR_MIN } from "./transitions.js";
+import { gestesDisponibles, peutPreparerNouvelleVersion, verifierNouvelleVersion, confirmationNouvelleVersion, LIBELLES_MOTIFS_NOUVELLE_VERSION, versionValidee, versionExpiree, peutValider, LIBELLES_STATUTS, verifierRetourArriere, MOTIF_RETOUR_MIN } from "./transitions.js";
 import { evaluerChecklist, majCaseManuelle } from "./checklist.js";
 import { texteValeurEcart, sourceChangeDepuisBrouillon } from "./empreinte.js";
 import { brouillonEnCours } from "./validation.js";
@@ -22,7 +22,7 @@ import ParcoursOpportunite from "./ParcoursOpportunite.jsx";
 import EditeurSupports from "./supports/EditeurSupports.jsx";
 import {
   chargerDetail, detecterEcarts, changerStatut, enregistrerTextes, completerBrouillon, enregistrerCases,
-  preparerNouvelleVersion, validerVersion, aujourdhui, STATUTS_TEXTES_MODIFIABLES, STATUTS_BROUILLON_MODIFIABLE, retourArriere,
+  preparerNouvelleVersion, validerVersion, aujourdhui, STATUTS_TEXTES_MODIFIABLES, STATUTS_BROUILLON_MODIFIABLE, retourArriere, lireInteressesActifs,
 } from "./detailOpportunite.js";
 import { reprendreSource } from "./detailOpportunite.js";
 import { lotsOuLoyersManquants, peutReprendreSource, MESSAGE_LOTS_MANQUANTS, LIBELLE_OUVRIR_SIMULATEUR, LIBELLE_REPRISE, MESSAGE_SIMULATION_CHANGEE } from "./repriseSource.js";
@@ -191,8 +191,18 @@ export default function DetailOpportunite({ id, profil, T, onClose, onChange, on
   const nouvelleVersion = () => lancer(async () => {
     const r = await preparerNouvelleVersion(supabase, detail, utilisateur);
     if (!r.ok) { setErreur(r.erreur); return; }
+    if (r.motif === "a_la_demande") setSucces(r.rappels || []);
     if (r.avertissements?.length) setInfos(r.avertissements);
   });
+
+  // Tâche 3e : nouvelle version à la demande (admin et direction), avec confirmation.
+  const nouvelleVersionDemande = async () => {
+    setOccupe(true);
+    const noms = opp.statut === "en_commercialisation" ? await lireInteressesActifs(supabase, opp.id) : [];
+    setOccupe(false);
+    if (!window.confirm(confirmationNouvelleVersion(opp, { nomsInteressesActifs: noms }))) return;
+    return nouvelleVersion();
+  };
 
   const reprise = () => lancer(async () => {
     const r = await reprendreSource(supabase, detail, versionDeTravail, profil?.id);
@@ -207,6 +217,9 @@ export default function DetailOpportunite({ id, profil, T, onClose, onChange, on
     ? () => { onOuvrirSimulateur(bien.id, opp.simulation_id || null); onClose?.(); } : null;
   const champ = { width: "100%", textAlign: "left" };
   const ecarts = Array.isArray(opp.ecarts) ? opp.ecarts : [];
+  // Bouton « à la demande » dans « Statut et actions » ; le cas « à actualiser » garde son bouton dans le bandeau rouge.
+  const nvDemande = verifierNouvelleVersion(opp, { role: profil?.role });
+  const boutonNvDemande = nvDemande.ok && nvDemande.motif === "a_la_demande";
 
   const contenu = Fenetre(T, onClose, (
     <>
@@ -237,7 +250,7 @@ export default function DetailOpportunite({ id, profil, T, onClose, onChange, on
           <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13, color: T.text }}>
             {ecarts.map((e) => <li key={e.champ}><b>{e.libelle}</b> : {texteValeurEcart(e.avant)} → {texteValeurEcart(e.apres)}</li>)}
           </ul>
-          {peutPreparerNouvelleVersion(opp) && (
+          {peutPreparerNouvelleVersion(opp, { role: profil?.role }) && (
             <button className="inv-btn inv-btn-gold" style={{ marginTop: 10 }} disabled={occupe} onClick={nouvelleVersion}>Préparer une nouvelle version</button>
           )}
         </div>
@@ -292,6 +305,12 @@ export default function DetailOpportunite({ id, profil, T, onClose, onChange, on
             </div>
           ))}
         </div>
+        {boutonNvDemande && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 4, alignItems: "flex-start", marginTop: 10 }}>
+            <button className="inv-btn inv-btn-out" disabled={occupe} onClick={nouvelleVersionDemande}>Préparer une nouvelle version</button>
+            <span style={{ fontSize: 12, color: T.textMuted }}>Pour ajouter des photos ou profiter des nouveaux supports. La version validée reste intacte ; l'opportunité repasse en préparation jusqu'à la validation de la nouvelle version.</span>
+          </div>
+        )}
         {!peutValider(profil?.role) && <div style={{ fontSize: 12, color: T.textMuted, marginTop: 8 }}>La validation est réservée à l'administrateur et à la direction. La direction ne valide jamais une version qu'elle a préparée ; un administrateur le peut, avec confirmation et trace dans le journal.</div>}
       </Section>
 
@@ -395,6 +414,7 @@ export default function DetailOpportunite({ id, profil, T, onClose, onChange, on
               {e.type === "ecart_detecte" && Array.isArray(e.detail?.champs) ? ` (${e.detail.champs.length} champ(s))` : ""}
               {e.detail?.version ? ` · version ${e.detail.version}` : ""}
               {e.type === "retour_arriere" && e.detail?.motif ? ` · motif : ${e.detail.motif}` : ""}
+              {e.type === "nouvelle_version" && LIBELLES_MOTIFS_NOUVELLE_VERSION[e.detail?.motif] ? ` · ${LIBELLES_MOTIFS_NOUVELLE_VERSION[e.detail.motif]}` : ""}
             </span>
             <span style={{ color: T.textMuted, whiteSpace: "nowrap" }}>{heureFr(e.created_at)} · {nomDe(e.auteur)}</span>
           </div>

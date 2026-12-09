@@ -81,6 +81,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-09",
     type: "amelioration",
+    titre: "Opportunités : préparer une nouvelle version à la demande, même si le bien n'a pas changé",
+    pages: [{ id: "opportunites", label: "Opportunités" }],
+    quoi: "Jusqu'ici, « Préparer une nouvelle version » n'était proposé que lorsque le bien ou la simulation avait changé (bandeau rouge « À actualiser »). L'administrateur et la direction peuvent maintenant préparer une nouvelle version à tout moment sur une opportunité validée ou en commercialisation : par exemple pour ajouter des photos intérieures ou profiter des nouveaux supports (référence du bien, carte, « Logements après travaux »). La version validée reste intacte : ses chiffres, ses supports et ses fichiers ne changent pas. La nouvelle version repart du bien et de la simulation actuels et reprend les textes, les photos et la configuration des supports. L'opportunité repasse « En préparation » : aucune nouvelle diffusion et page publique non visible jusqu'à la validation de la nouvelle version. Le journal de l'opportunité indique si la nouvelle version a été préparée « à la demande » ou pour une actualisation. Non proposé sur une opportunité réservée, convertie, suspendue ou archivée.",
+    comment: "Ouvrez l'opportunité, section « Statut et actions », bouton « Préparer une nouvelle version ». Une fenêtre de confirmation rappelle ce qui va se passer ; si l'opportunité est en commercialisation, elle prévient que la commercialisation est interrompue jusqu'à la validation et liste les intéressés encore actifs. Complétez ensuite la nouvelle version (photos, textes, supports), faites-la valider, puis repassez en commercialisation. Quand le bien a changé, le bouton reste dans le bandeau rouge « À actualiser », comme avant.",
+  },
+  {
+    date: "2026-12-09",
+    type: "amelioration",
     titre: "Opportunités : revenir en arrière — « Annuler la réservation » et « Retirer de la commercialisation »",
     pages: [{ id: "opportunites", label: "Opportunités" }],
     quoi: "Une opportunité réservée ou en commercialisation n'est plus bloquée dans son statut. « Annuler la réservation » la remet en commercialisation (par exemple quand l'investisseur se désiste). « Retirer de la commercialisation » la remet à l'état « Validée » (on arrête de la diffuser : bien plus disponible pour un temps, erreur…). Ces deux retours sont réservés à l'administrateur et à la direction ; un commercial ou un conseiller voit le bouton grisé avec la raison. Un motif est obligatoire et s'inscrit dans le journal de l'opportunité, avec l'ancien et le nouveau statut, l'auteur et la date. Une opportunité convertie reste définitive ; suspendre, reprendre et archiver ne changent pas.",

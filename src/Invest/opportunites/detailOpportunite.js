@@ -4,11 +4,11 @@
 // uniquement les appels Supabase et l'horloge.
 import { simulationsDuBien, construireSource, completerDonnees, saisiesBrutesDeVersion } from "./sourceOpportunite.js";
 import { ecartsSource, majEcartsNecessaire } from "./empreinte.js";
-import { patchTransition, evenementTransition, STATUT_APRES_NOUVELLE_VERSION, peutPreparerNouvelleVersion, estRetourArriere, verifierRetourArriere, rappelsRetourArriere } from "./transitions.js";
+import { patchTransition, evenementTransition, STATUT_APRES_NOUVELLE_VERSION, verifierNouvelleVersion, detailEvenementNouvelleVersion, rappelsNouvelleVersion, estRetourArriere, verifierRetourArriere, rappelsRetourArriere } from "./transitions.js";
 import { preparerValidation, numeroNouvelleVersion } from "./validation.js";
 import { peutReprendreSource, reprendreDepuisSource, avertissementsNouvelleVersion } from "./repriseSource.js";
 import { lireReglages } from "./supports/reglagesSupabase.js";
-import { nomsInteretsReserves } from "./interets.js";
+import { nomsInteretsReserves, nomsInteretsActifs } from "./interets.js";
 import { chargerInteressesOpportunite } from "./interetsSupabase.js";
 
 export const STATUTS_TEXTES_MODIFIABLES = ["a_preparer", "en_preparation", "en_attente_validation"];
@@ -123,10 +123,17 @@ export async function enregistrerCases(supabase, brouillon, manuel) {
   return error ? { ok: false, erreur: msg(error) } : { ok: true };
 }
 
-/** Version n+1 brouillon, recalculée depuis le bien et la simulation actuels. */
+/**
+ * Version n+1 brouillon, recalculée depuis le bien et la simulation actuels.
+ * Deux cas (voir verifierNouvelleVersion) : actualisation (le bien a changé) ou
+ * à la demande (tâche 3e, admin et direction). La version validée n'est pas
+ * touchée ; textes, photos et configuration des supports (sur l'opportunité)
+ * sont repris tels quels.
+ */
 export async function preparerNouvelleVersion(supabase, detail, utilisateur) {
   const { opp, versions, bien, simulation } = detail;
-  if (!peutPreparerNouvelleVersion(opp)) return { ok: false, erreur: "Aucune actualisation à préparer." };
+  const autorisation = verifierNouvelleVersion(opp, { role: utilisateur?.role });
+  if (!autorisation.ok) return { ok: false, erreur: autorisation.raisons.join(" ") };
   if (!simulation) return { ok: false, erreur: "La simulation source est introuvable : impossible de recalculer." };
   const courante = versions.find((v) => v.id === opp.version_courante_id) || versions[0];
   const source = construireSource({
@@ -139,9 +146,19 @@ export async function preparerNouvelleVersion(supabase, detail, utilisateur) {
   if (error || !ver) return { ok: false, erreur: msg(error) };
   const { error: e2 } = await supabase.from("invest_opportunites").update({ statut: STATUT_APRES_NOUVELLE_VERSION }).eq("id", opp.id);
   if (e2) return { ok: false, erreur: msg(e2) };
-  await evenement(supabase, opp.id, "nouvelle_version", { version: numero, depuis: courante?.numero ?? null }, utilisateur.id);
+  const erreurJournal = await evenement(supabase, opp.id, "nouvelle_version", detailEvenementNouvelleVersion({ opp, numero, depuis: courante?.numero ?? null, motif: autorisation.motif }), utilisateur.id);
   const avertissements = avertissementsNouvelleVersion({ opportunite: opp, bien, simulation });
-  return { ok: true, numero, avertissements };
+  if (erreurJournal) avertissements.push(`Nouvelle version créée, mais l'événement n'a pas pu être inscrit au journal : ${erreurJournal}`);
+  return { ok: true, numero, motif: autorisation.motif, avertissements, rappels: rappelsNouvelleVersion(opp, numero) };
+}
+
+/**
+ * Tâche 3e : noms des intéressés encore actifs, rappelés dans la confirmation
+ * d'une nouvelle version en commercialisation. null si la liste est illisible.
+ */
+export async function lireInteressesActifs(supabase, opportuniteId) {
+  const l = await chargerInteressesOpportunite(supabase, opportuniteId);
+  return l.ok ? nomsInteretsActifs(l.interets, l.prospects, l.clients) : null;
 }
 
 /** Valide la version brouillon : la fige, remplace l'ancienne, met à jour l'opportunité. */
