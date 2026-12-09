@@ -6,7 +6,8 @@
 // Étude de préfaisabilité de la division d'un bâtiment existant en logements.
 // Cette première version : choix d'un chantier, liste de ses études, création
 // d'une étude, puis (EcranEtude) bâtiments, niveaux et archivage. Les étapes
-// suivantes (import DXF, contraintes, découpes…) sont affichées « à venir ».
+// suivantes (contraintes, découpes…) sont affichées « à venir » ; l'import du
+// relevé iMapper et l'affichage du plan sont dans EcranEtude (plan/).
 //
 // Écritures : uniquement dans les tables division_* via src/Division/donnees/
 // (contrôlé par scripts/verif-division-page.mjs). La table chantiers est lue

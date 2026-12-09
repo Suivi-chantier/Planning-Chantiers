@@ -33,6 +33,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-09",
     type: "nouveaute",
+    titre: "Plan v2 : import du relevé iMapper (DXF) et affichage du plan d'un niveau",
+    pages: [{ id: "plan_v2", label: "Plan v2" }],
+    quoi: "Dans une étude de division, chaque niveau peut maintenant recevoir son relevé iMapper. Le fichier est lu par l'application (sans quitter la page), conservé tel quel, et le plan s'affiche : pièces avec leur surface, murs et ouvertures proposés (en tirets, à confirmer), éléments non reconnus (en pointillés) et emprise extérieure. À côté du plan, un résumé donne la surface de chaque pièce et la surface totale, et dit ce qui empêche encore de valider la géométrie. Une information absente s'affiche « inconnue », jamais 0.",
+    comment: "Ouvrez une étude, puis dans « Bâtiments et niveaux », colonne « Plan », cliquez « Importer le relevé » sur le niveau voulu, puis « Importer le relevé iMapper (DXF) » et choisissez le fichier exporté d'iMapper. La lecture prend quelques secondes pour un gros relevé ; la page reste utilisable pendant ce temps. Si le fichier n'indique pas son unité, l'application demande millimètres, centimètres ou mètres. S'il contient plusieurs plans (G1, G2…), la liste s'affiche avec le nombre d'éléments, de pièces, de murs et l'emprise de chacun : choisissez le plan de ce niveau (« Importer seulement G2 »). Si les pièces ne sont pas reconnues (certains relevés rangent les contours de pièces dans un calque « A-AREA »), ouvrez « Correspondance des calques » : la liste des calques du fichier s'affiche avec leur nombre d'éléments ; indiquez ce que contient chacun (pièce, mur, porte, fenêtre, ouverture) puis « Relancer l'import avec cette correspondance ». Un seul calque par contour : deux calques qui portent les mêmes contours donnent chaque pièce en double, ce que le résumé signale. Un même fichier redéposé n'est pas enregistré deux fois. Le plan se déplace à la souris ou au doigt, se zoome à la molette ou en pinçant, et « Ajuster à l'écran » le recadre ; les cases sous le plan affichent ou masquent les calques (points de relevé, faces de murs, textes…). Cliquer un élément affiche sa fiche. Le rapport d'import (plans détectés, avertissements, éléments ignorés) est sous le plan. À la réouverture de l'étude, le plan enregistré du premier niveau importé s'affiche directement. La validation de la géométrie arrive dans une prochaine mise à jour.",
+  },
+  {
+    date: "2026-12-09",
+    type: "nouveaute",
     titre: "Portail client Invest : « Voir comme le client », l'écran exact de votre client, en lecture seule",
     pages: [{ id: "crm", label: "CRM Clients" }],
     quoi: "Un administrateur peut désormais voir l'espace client d'un client Profero Invest exactement comme le client le voit (son dossier, ses étapes, ses tâches, ses documents, ses informations et ses pièces), sans se connecter à son compte. Utile pour vérifier ce qui est montré avant d'en parler avec lui.",
