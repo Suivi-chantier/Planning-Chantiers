@@ -157,7 +157,7 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 | 1c | Téléphone saisi par le client : en attente de validation du conseiller (Accepter / Refuser sur la fiche client) | en ligne | arrêt droits (accord de Matthieu le 09/12) | migration appliquée (20261209151735) ; banc deux clients 26/26 ; 54 contrôles verts | #474 |
 | 2 | Écran du portail découpé : affichage séparé du chargement des données (prérequis de l'aperçu) | en ligne | auto | 20 contrôles verts (dont `verif-portail-ecran`, 16 points) ; application et `/espace-client` ouvertes après déploiement | #449 |
 | 3 | « Voir comme le client » : lecture des données d'un client par un admin, aperçu en lecture seule dans le bureau | en ligne | arrêt droits (accord de Matthieu le 09/12) | fonction appliquée (20261209144706) ; visiteur et non-admin refusés après application ; 52 contrôles verts | #458 |
-| 4 | Charte bleu nuit et or, mise en page téléphone d'abord, ton chaleureux | à faire | auto | captures téléphone et ordinateur | |
+| 4 | Charte bleu nuit et or, mise en page téléphone d'abord, ton chaleureux | en ligne | auto | captures téléphone et ordinateur (`docs/projets/captures/portail-t4/`, données fictives) ; 59 contrôles verts ; écran de connexion en ligne vérifié | #479 |
 | 5 | Accueil « Où en est votre projet ? » : étape expliquée, prochaine étape, qui agit | à faire | auto | contrôle des textes par étape ; étape inconnue lisible | |
 | 6 | Carte du conseiller : photo, téléphone, WhatsApp, lien de prise de rendez-vous (réglés dans la fiche collaborateur) | à faire | auto + migration additive | conseiller sans photo / sans lien : affichage propre, jamais vide | |
 | — | **Démonstration étape 3** | à faire | arrêt | | |
@@ -444,6 +444,20 @@ refusé) ; comptes et empreinte des téléphones identiques avant / après.
 essai depuis un vrai compte client et dans le vrai bureau (démonstration de
 l'étape 3).
 
-**Prochaine étape pour la session qui reprend :** tâches 4 (charte bleu nuit et
-or), 5 (accueil « Où en est votre projet ? ») et 6 (carte du conseiller), puis
-démonstration de l'étape 3.
+**Tâche 4 — charte bleu nuit et or (en ligne, #479).** Fond bleu nuit, en-tête
+avec le symbole doré, cartes blanches à liseré or, boutons or ; une colonne sur
+téléphone, zones tactiles ≥ 44 px, texte 16 px, aucun débordement (mesuré à
+360, 390 et 1366 px). Écrans de connexion, mot de passe, lien expiré et accès
+refusé à la même charte. Libellés réécrits au ton chaleureux (« Votre projet
+avance », « Vos informations », « Documents à nous transmettre », « Bien reçu,
+votre conseiller le vérifie »…), liste complète dans #479. Couleurs tirées d'un
+module de charte unique (`src/Invest/charteFiche.mjs`, `CHARTE_FICHE` déplacée
+sans changement pour le bureau). Nouveau contrôle : aucun mot interdit de la
+skill dans l'écran client, dans tous les états. Captures (exemple issu des
+tests, données fictives) dans `docs/projets/captures/portail-t4/`. Après
+déploiement, la nouvelle page de connexion `/espace-client` est en ligne, sans
+erreur. Non vérifié : vrai téléphone, vrai compte client.
+
+**Prochaine étape pour la session qui reprend :** tâches 5 (accueil « Où en
+est votre projet ? ») et 6 (carte du conseiller), puis démonstration de
+l'étape 3.

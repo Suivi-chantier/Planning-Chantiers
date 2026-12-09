@@ -33,6 +33,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-09",
     type: "nouveaute",
+    titre: "Plan v2 : saisie des contraintes sur le plan (murs porteurs, chutes, hauteurs…), revue guidée et validation technique du niveau",
+    pages: [{ id: "plan_v2", label: "Plan v2" }],
+    quoi: "Après l'import du relevé, chaque niveau a maintenant un onglet « Contraintes ». On y note sur le plan ce qui limite une future division : mur porteur ou non, cloison modifiable, chute d'eaux usées, gaine, zone à garder libre, hauteur sous plafond, porte, fenêtre… (38 types). Une revue guidée liste ce qui bloque, ce qui reste à confirmer et ce qui manque, et le niveau peut ensuite être validé techniquement. Les informations non renseignées restent « inconnues » : elles ne sont jamais comptées comme bonnes.",
+    comment: "Ouvrez une étude, puis la colonne Plan d'un niveau et l'onglet « Contraintes ». Choisissez un outil (Point, Ligne ou Zone) et le type de contrainte, puis cliquez sur le plan. Cliquez un mur ou une pièce pour indiquer sa nature, sa hauteur ou une contrainte rattachée ; verrouillez ce qui est sûr et ajoutez un commentaire. Chaque modification crée une nouvelle version du plan : boutons Annuler, Rétablir, Jalon et Historique en haut. La revue guidée (à droite quand rien n'est sélectionné) permet de localiser chaque point sur le plan, de confirmer d'un coup les éléments proposés et de lancer la validation technique, qui demande que la géométrie du niveau soit validée.",
+  },
+  {
+    date: "2026-12-09",
+    type: "nouveaute",
     titre: "Plan v2 : scénarios de découpe par regroupement de pièces (mode A), comparaison et choix d'un scénario",
     pages: [{ id: "plan_v2", label: "Plan v2" }],
     quoi: "Sur le plan d'un niveau, l'application propose maintenant des façons de découper l'étage en logements en regroupant les pièces existantes (sans nouvelle cloison). Avant de lancer, un bilan dit ce qui bloque (par exemple : géométrie pas encore validée), ce qui manque (entrées, passages entre pièces, chutes, fenêtres, hauteurs) et ce qui reste incertain. Chaque proposition affiche ses logements (typologie et surface), les surfaces privatives, communes et non affectées, une note sur 100 avec le détail des 5 critères, ses réserves et ses points bloquants. Une donnée inconnue s'affiche « inconnu », jamais comme un bon résultat ; une recherche coupée par la limite de temps est signalée « recherche non exhaustive ». Le plan d'origine n'est jamais modifié.",
@@ -65,6 +73,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-09",
     type: "amelioration",
+    titre: "Portail client Invest : l'espace client passe aux couleurs bleu nuit et or du groupe, pensé d'abord pour le téléphone",
+    pages: [{ id: "crm", label: "CRM Clients" }],
+    quoi: "L'espace client de vos clients Profero Invest (et l'écran de connexion) prend la charte bleu nuit et or des supports Opportunités, à la place du fond crème. Il est conçu d'abord pour le téléphone : une seule colonne, texte plus grand, boutons larges faciles à toucher, rien qui dépasse de l'écran ; il reste confortable sur ordinateur. Les textes sont plus chaleureux et parlent au client : « Votre projet avance », « Vos informations », « Documents à nous transmettre », « Documents de votre conseiller ». Aucun mot interne (« bloquée », « non concerné »…) n'apparaît, et un contrôle automatique le vérifie à chaque modification.",
+    comment: "Rien à faire : le changement est visible dès que le client ouvre son espace. L'aperçu « Voir comme le client » de la fiche client (menu « ••• », administrateurs) montre automatiquement le nouvel écran. Le contenu ne change pas : mêmes étapes, mêmes tâches, mêmes documents ; seule la présentation et la formulation changent. Un dossier en pause s'affiche « En pause » au lieu de « Suspendu ».",
+  },
+  {
+    date: "2026-12-09",
+    type: "amelioration",
     titre: "Portail client Invest : le nouveau téléphone donné par le client est vérifié par son conseiller avant d'être enregistré",
     pages: [{ id: "crm", label: "CRM Clients" }],
     quoi: "Jusqu'ici, quand un client corrigeait son numéro de téléphone dans son espace client, la fiche était modifiée tout de suite, sans contrôle. Désormais, comme pour le reste de ses informations, le nouveau numéro attend la validation du conseiller : la fiche garde l'ancien numéro tant que personne n'a accepté. Le client voit dans son espace que son nouveau numéro est « en cours de vérification par votre conseiller », puis s'il a été enregistré ou non.",
@@ -79,6 +95,14 @@ export const JOURNAL_MAJ = [
     comment: "Dans « Préparer les supports », choisir le format « Image », puis le format de l'image : Portrait, Story, Carré ou Paysage. L'aperçu montre l'image exacte ; « Télécharger l'image (PNG) » la produit aux dimensions du format, avec le format dans le nom du fichier (par exemple OPP-2026-0042-image-story.png). La story montre la photo, le titre, la ville, 4 chiffres clés au plus et l'appel « Recevoir le dossier » ; le carré et le paysage gardent 3 chiffres clés au plus (les premiers choisis). Un chiffre encore « à confirmer » n'apparaît jamais. La mention « estimations prévisionnelles, non garanties » figure toujours en entier sur chaque format, et une opportunité non diffusable porte le filigrane « BROUILLON ». Les textes trop longs sont raccourcis avec « … » pour rester dans le cadre. Chaque téléchargement est noté au registre des supports avec son format.",
   },
 
+  {
+    date: "2026-12-09",
+    type: "nouveaute",
+    titre: "Plan v2 : relevé technique d'un niveau (fiches A à F, équipements sur le plan, bilan de préparation)",
+    pages: [{ id: "plan_v2", label: "Plan v2" }],
+    quoi: "Sous le plan d'un niveau, une nouvelle partie « Relevé technique » rassemble ce qu'on sait du bâtiment et du niveau : type de bâtiment, structure, plomberie, électricité, objectifs de division… Chaque information a un statut (renseignée, à confirmer, inconnue) : une case vide reste « inconnue », rien n'est supposé. On y place aussi les équipements sur le plan (chutes, compteurs, tableau électrique, portes, fenêtres, entrée…), et un bilan dit ce qui manque avant de lancer des découpes. On peut enfin comparer les surfaces du plan aux métrés des PDF d'iMapper, pièce par pièce.",
+    comment: "Ouvrez le plan d'un niveau : la partie « Relevé technique » s'affiche dessous. Onglet « Fiches A–F » : ouvrez une rubrique, remplissez, puis « Enregistrer la rubrique » ; « Annuler » et « Rétablir » reviennent sur la fiche du niveau. Onglet « Équipements sur le plan » : glissez un élément de la bibliothèque sur le plan (ou choisissez-le puis touchez le plan) ; portes, fenêtres et entrées s'accrochent au mur le plus proche ; vérifiez l'aperçu, choisissez « confirmé », « observé » ou « supposé », puis « Valider ». Onglet « Comparaison aux métrés » : déposez les PDF iMapper « pour les devis ». Le bilan indique si les découpes (regroupement de pièces) peuvent aboutir ; le redécoupage et les affectations d'usages s'affichent « non calculable » tant qu'ils ne sont pas disponibles.",
+  },
   {
     date: "2026-12-09",
     type: "nouveaute",

@@ -1,0 +1,197 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// Page « Plan v2 » — écran Contraintes d'un niveau (ConstraintsSpace.tsx et
+// PlanStage.tsx de Profero Plan). Plan avec outils Sélection / Point / Ligne /
+// Zone / Mesure, fiche de l'élément sélectionné (nature des murs, hauteurs,
+// valeurs, verrou, commentaire, verdicts du moteur de règles), revue guidée,
+// validation technique, règles PRO, versions (annuler, rétablir, jalon,
+// historique). Toute écriture du plan passe par executerActionPlan ; la
+// validation technique par validerTechniqueNiveau. Les analyses sont
+// recalculées sur l'état courant à chaque version (analyserContraintes).
+// ─────────────────────────────────────────────────────────────────────────────
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { supabase } from "../../../supabase";
+import { executerActionPlan, comparerVersionsPlan, lireHistoriquePlan } from "../../donnees/editionPlanDonnees.js";
+import { lireVersion, lireVersionCourante } from "../../donnees/planDonnees.js";
+import { lireValidationsNiveau, validerTechniqueNiveau } from "../../donnees/contraintesDonnees.js";
+import { lireReglagesGammes, lireReglagesReglesPro } from "../../donnees/reglagesDonnees.js";
+import { BY_TYPE } from "../../regles/catalogue.js";
+import { GAMME_PAR_DEFAUT, LIBELLE_GAMME, analyserContraintes } from "../../contraintes/analyseContraintes.js";
+import { derniereValidation } from "../../contraintes/validationNiveau.js";
+import { LISTE_OUTILS, OUTILS, opAjout, opDeplacer, statutsMurs, typeActif, typesPourOutil } from "../../contraintes/outilsSaisie.js";
+import PlanSaisie from "./PlanSaisie.jsx";
+import InspecteurElement from "./InspecteurElement.jsx";
+import RevueGuidee from "./RevueGuidee.jsx";
+import BarreVersions from "./BarreVersions.jsx";
+import { champStyle } from "./uiContraintes.jsx";
+
+const liste = (dict) => Object.entries(dict || {}).map(([id, x]) => ({ id, ...x }));
+
+function Message({ T, s, m, onFermer, onRecharger }) {
+  if (!m) return null;
+  const refus = m.genre === "refus";
+  return (
+    <div role={refus ? "alert" : "status"} data-plan-v2-message={m.code || m.genre}
+      style={{ ...(refus ? s.erreur : {}), fontSize: 12.5, padding: "6px 10px", borderRadius: 8, marginBottom: 8, background: refus ? undefined : "#15803d14" }}>
+      {m.texte}{m.code ? ` (${m.code})` : ""}
+      {m.conflit && <button type="button" onClick={onRecharger} style={{ ...s.bouton(), marginLeft: 8 }}>Recharger</button>}
+      <button type="button" onClick={onFermer} aria-label="Fermer" style={{ ...s.boutonDiscret, marginLeft: 8 }}>✕</button>
+    </div>
+  );
+}
+
+export default function EcranContraintes({ T, s, etude, niveau, version, lectureSeule = false, onVersion }) {
+  const etat = version.etat;
+  const [selection, setSelection] = useState(null);
+  const [focus, setFocus] = useState(null);
+  const [outil, setOutil] = useState("select");
+  const [type, setType] = useState("");
+  const [message, setMessage] = useState(null);
+  const [enCours, setEnCours] = useState(false);
+  const [histo, setHisto] = useState({ historique: [], erreur: null });
+  const [validations, setValidations] = useState({ liste: [], erreur: null, enCours: false, derniere: null, message: null });
+  const [reglages, setReglages] = useState({ gammes: null, pro: null, erreur: null });
+  const [gamme, setGamme] = useState(GAMME_PAR_DEFAUT);
+  const [consultee, setConsultee] = useState(null);
+  const [difference, setDifference] = useState(null);
+
+  const chargerHisto = useCallback(async () => setHisto(await lireHistoriquePlan(supabase, niveau.id)), [niveau.id]);
+  const chargerValidations = useCallback(async () => {
+    const r = await lireValidationsNiveau(supabase, niveau.id);
+    setValidations((v) => ({ ...v, liste: r.validations || [], erreur: r.erreur }));
+  }, [niveau.id]);
+  useEffect(() => { chargerHisto(); }, [chargerHisto, version.version]);
+  useEffect(() => { chargerValidations(); }, [chargerValidations]);
+  useEffect(() => {
+    let actif = true;
+    Promise.all([lireReglagesGammes(supabase, etude.id), lireReglagesReglesPro(supabase, etude.id)]).then(([g, p]) => {
+      if (actif) setReglages({ gammes: g.ligne?.config ?? null, pro: p.ligne?.reglages ?? {}, erreur: g.erreur || p.erreur || null });
+    });
+    return () => { actif = false; };
+  }, [etude.id]);
+
+  const etatAffiche = consultee?.etat || etat;
+  const analyse = useMemo(() => analyserContraintes({ etat: etatAffiche, niveau, version: consultee?.ligne || version, validations: validations.liste,
+    configGammes: reglages.gammes, gamme }), [etatAffiche, niveau, consultee, version, validations.liste, reglages.gammes, gamme]);
+  const objets = useMemo(() => liste(etatAffiche.objects), [etatAffiche]);
+  const contraintes = useMemo(() => liste(etatAffiche.constraints), [etatAffiche]);
+  const statuts = useMemo(() => statutsMurs(contraintes), [contraintes]);
+  const courante = histo.historique.find((h) => h.courante);
+  const peutAnnuler = !!courante && courante.version === version.version && courante.peut_annuler;
+  const peutRetablir = !!courante && courante.version === version.version && courante.peut_retablir;
+  const ecritureBloquee = lectureSeule || enCours || !!consultee;
+
+  const executer = async (action, { operations = [], libelle = null } = {}) => {
+    if (ecritureBloquee) return;
+    setEnCours(true);
+    const r = await executerActionPlan(supabase, { etudeId: etude.id, niveauId: niveau.id, versionBase: version.version, action, operations, libelle });
+    setEnCours(false);
+    if (r.erreur) {
+      setMessage({ genre: "refus", texte: r.erreur, code: r.code, conflit: r.conflit, details: r.details });
+      return;
+    }
+    const texte = { annuler: "Modification annulée.", retablir: "Modification rétablie.", jalon: `Jalon « ${libelle} » enregistré.` }[action]
+      || (r.creees.length ? `Contrainte ajoutée : ${BY_TYPE[r.etat.constraints[r.creees[0]]?.type]?.label ?? ""}.` : "Modification enregistrée.");
+    setMessage({ genre: "ok", texte: `${texte} Version ${r.version.version}.` });
+    if (r.creees.length) setSelection(r.creees[0]);
+    else if (selection && !r.etat.objects[selection] && !r.etat.constraints[selection]) setSelection(null);
+    onVersion?.({ ...r.version, etat: r.etat });
+  };
+  const onOps = (operations) => executer("edition", { operations });
+
+  const recharger = async () => {
+    const v = await lireVersionCourante(supabase, niveau.id);
+    if (v.erreur || !v.version) { setMessage({ genre: "refus", texte: v.erreur || "Aucun plan pour ce niveau." }); return; }
+    setMessage(null); setConsultee(null);
+    onVersion?.(v.version);
+    chargerValidations();
+  };
+
+  const valider = async (note) => {
+    setValidations((v) => ({ ...v, enCours: true, message: null }));
+    const r = await validerTechniqueNiveau(supabase, { etudeId: etude.id, niveauId: niveau.id, versionBase: version.version, note });
+    if (r.conflit) setMessage({ genre: "refus", texte: r.erreur, code: "VERSION_CONFLICT", conflit: true });
+    setValidations((v) => ({ ...v, enCours: false, derniere: r.validation, message: r.conflit ? null : r.erreur }));
+    if (r.validation) chargerValidations();
+  };
+
+  const consulter = async (n) => {
+    setDifference(null);
+    if (!n) { setConsultee(null); return; }
+    const r = await lireVersion(supabase, niveau.id, n);
+    if (r.erreur || !r.version?.etat) { setMessage({ genre: "refus", texte: r.erreur || `Version ${n} illisible.` }); return; }
+    setSelection(null); setOutil("select");
+    setConsultee({ numero: n, etat: r.version.etat, ligne: r.version });
+  };
+  const comparer = async (n) => {
+    const r = await comparerVersionsPlan(supabase, niveau.id, n, version.version);
+    if (r.erreur) setMessage({ genre: "refus", texte: r.erreur, code: r.code }); else setDifference(r.difference);
+  };
+
+  // Raccourcis : Ctrl+Z annuler, Ctrl+Maj+Z / Ctrl+Y rétablir (hors champs de saisie).
+  useEffect(() => {
+    const touche = (e) => {
+      if (!(e.ctrlKey || e.metaKey) || /INPUT|TEXTAREA|SELECT/.test(e.target?.tagName || "")) return;
+      const k = e.key.toLowerCase();
+      if (k === "z" && !e.shiftKey && peutAnnuler) { e.preventDefault(); executer("annuler"); }
+      else if (((k === "z" && e.shiftKey) || k === "y") && peutRetablir) { e.preventDefault(); executer("retablir"); }
+    };
+    window.addEventListener("keydown", touche);
+    return () => window.removeEventListener("keydown", touche);
+  });
+
+  const choisirOutil = (o) => { setOutil(o); setType((t) => typeActif(o, t)); };
+  const localiser = (id, repli = null) => {
+    const cible = etatAffiche.objects[id] || etatAffiche.constraints[id]?.geometry ? id : repli || id;
+    setSelection(id); setFocus({ id: cible, n: Date.now() });
+  };
+  const derniere = validations.derniere || derniereValidation(validations.liste, "TECHNICAL");
+
+  const barreOutils = (
+    <>
+      {LISTE_OUTILS.map((o) => (
+        <button key={o} type="button" title={OUTILS[o].aide} aria-pressed={outil === o} data-plan-v2-outil={o}
+          disabled={o !== "select" && o !== "measure" && ecritureBloquee} onClick={() => choisirOutil(o)} style={s.bouton(outil === o)}>{OUTILS[o].libelle}</button>
+      ))}
+      {typesPourOutil(outil).length > 0 && (
+        <select aria-label="Type de contrainte" value={type} onChange={(e) => setType(e.target.value)} style={{ ...champStyle(T), width: 230 }}>
+          {typesPourOutil(outil).map((t) => <option key={t.type} value={t.type}>{t.label}</option>)}
+        </select>
+      )}
+    </>
+  );
+
+  return (
+    <div data-plan-v2-ecran-contraintes={niveau.id}>
+      <BarreVersions T={T} s={s} version={version.version} peutAnnuler={peutAnnuler} peutRetablir={peutRetablir} enCours={enCours}
+        lectureSeule={lectureSeule} onAction={(a, libelle) => ["annuler", "retablir", "jalon"].includes(a) && executer(a, { libelle })} historique={histo.historique}
+        consultee={consultee?.numero} onConsulter={consulter} difference={difference} onComparer={comparer}/>
+      {histo.erreur && <div style={{ ...s.erreur, fontSize: 12 }}>Historique illisible ({histo.erreur}).</div>}
+      {reglages.erreur && <div style={{ ...s.erreur, fontSize: 12 }}>Réglages de l'étude illisibles ({reglages.erreur}) : valeurs par défaut.</div>}
+      <Message T={T} s={s} m={message} onFermer={() => setMessage(null)} onRecharger={recharger}/>
+      <div style={{ fontSize: 12, color: T.textSub, marginBottom: 6 }}>{OUTILS[outil].aide}
+        <label style={{ marginLeft: 12 }}>Gamme des règles :{" "}
+          <select aria-label="Gamme" value={gamme} onChange={(e) => setGamme(e.target.value)} style={{ ...champStyle(T), width: "auto", padding: "2px 6px" }}>
+            {Object.entries(LIBELLE_GAMME).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+          </select></label>
+      </div>
+      <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "flex-start" }}>
+        <div style={{ flex: "1 1 560px", minWidth: 0 }}>
+          <PlanSaisie T={T} objets={objets} contraintes={contraintes} selection={selection} onSelection={setSelection} outil={outil}
+            onGeometrie={(g) => type && onOps([opAjout(type, g)])}
+            onDeplacer={ecritureBloquee ? null : (id, p) => onOps([opDeplacer(id, p[0], p[1])])}
+            statuts={statuts} cleCadrage={`${niveau.id}`} focus={focus} barreOutils={barreOutils}/>
+        </div>
+        <div style={{ flex: "0 1 400px", minWidth: 300, maxHeight: 760, overflow: "auto" }}>
+          {selection ? (
+            <InspecteurElement T={T} s={s} etat={etatAffiche} id={selection} lectureSeule={ecritureBloquee} onOps={onOps}
+              onSelection={localiser} onRetour={() => setSelection(null)} configGammes={reglages.gammes} gamme={gamme} niveau={niveau}/>
+          ) : (
+            <RevueGuidee T={T} s={s} etat={etatAffiche} analyse={analyse} lectureSeule={ecritureBloquee} onOps={onOps} localiser={localiser}
+              reglagesPro={reglages.pro}
+              validation={{ statut: analyse.statut, derniere, erreur: validations.message || validations.erreur, enCours: validations.enCours, onValider: valider }}/>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

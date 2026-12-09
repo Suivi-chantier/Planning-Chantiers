@@ -15,7 +15,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { supabase } from "../supabase";
 import { useMonDossier } from "./MonDossier";
 import { useMesPieces } from "./MesPieces";
-import EcranPortail, { C, Carte, Erreur, Info, CadrePortail as Cadre } from "./PortailEcran";
+import EcranPortail, { Carte, Erreur, Info, CadrePortail as Cadre } from "./PortailEcran";
 import {
   POPULATION_CLIENT, populationDuJeton, etatSection, lireLienInvitation, validerMotDePasse,
 } from "./portailVue";
@@ -35,24 +35,29 @@ function Connexion({ onConnecte }) {
     setEnvoi(false);
     if (error) {
       setErreur(/Accès Profero refusé/.test(error.message || "")
-        ? "Votre accès n'est pas (ou plus) autorisé. Contactez votre conseiller Profero."
-        : "Adresse e-mail ou mot de passe incorrect.");
+        ? "Votre accès à l'espace client n'est pas ou plus ouvert. Votre conseiller Profero peut vous aider."
+        : "L'adresse e-mail ou le mot de passe ne correspond pas. Vérifiez votre saisie et réessayez.");
       return;
     }
     onConnecte(data.session);
   };
   return (
-    <main className="pc-main" style={{ maxWidth: 440 }}>
+    <main className="pc-main" style={{ maxWidth: 460 }}>
+      <section className="pc-hero">
+        <p className="pc-surtitre">Votre espace client</p>
+        <h1 className="pc-titre">Bienvenue</h1>
+        <p className="pc-intro">Suivez l'avancement de votre projet, échangez vos documents et retrouvez votre accompagnement Profero Invest, où que vous soyez.</p>
+        <div className="pc-filet" />
+      </section>
       <form className="pc-carte" onSubmit={valider} noValidate>
-        <h1 style={{ margin: "0 0 4px", fontSize: 24 }}>Connexion</h1>
-        <p style={{ margin: "0 0 16px", color: C.doux, fontSize: 14 }}>Suivez l'avancement de votre accompagnement.</p>
-        <label style={{ display: "block", fontSize: 13, fontWeight: 700, marginBottom: 6 }} htmlFor="pc-email">Adresse e-mail</label>
+        <h2 className="pc-h2">Connexion</h2>
+        <label className="pc-libelle" htmlFor="pc-email">Adresse e-mail</label>
         <input id="pc-email" className="pc-input" type="email" autoComplete="username" inputMode="email" autoCapitalize="none" value={email} onChange={(e) => setEmail(e.target.value)} />
-        <label style={{ display: "block", fontSize: 13, fontWeight: 700, margin: "14px 0 6px" }} htmlFor="pc-mdp">Mot de passe</label>
+        <label className="pc-libelle" style={{ marginTop: 16 }} htmlFor="pc-mdp">Mot de passe</label>
         <input id="pc-mdp" className="pc-input" type="password" autoComplete="current-password" value={mdp} onChange={(e) => setMdp(e.target.value)} />
         {erreur && <div style={{ marginTop: 12 }}><Erreur>{erreur}</Erreur></div>}
-        <button className="pc-btn pc-btn-or" type="submit" disabled={envoi} style={{ width: "100%", marginTop: 16 }}>{envoi ? "Connexion…" : "Se connecter"}</button>
-        <p style={{ margin: "14px 0 0", color: C.doux, fontSize: 13 }}>Mot de passe oublié ou problème d'accès ? Contactez votre conseiller Profero : il vous enverra un nouveau lien.</p>
+        <button className="pc-btn pc-btn-or" type="submit" disabled={envoi} style={{ width: "100%", marginTop: 20, minHeight: 50 }}>{envoi ? "Connexion…" : "Se connecter"}</button>
+        <p className="pc-meta" style={{ margin: "16px 0 0" }}>Mot de passe oublié ou difficulté pour vous connecter ? Écrivez simplement à votre conseiller Profero : il vous enverra un nouveau lien.</p>
       </form>
     </main>
   );
@@ -74,16 +79,21 @@ function ChoixMotDePasse({ onTermine }) {
     onTermine(data.session);
   };
   return (
-    <main className="pc-main" style={{ maxWidth: 440 }}>
+    <main className="pc-main" style={{ maxWidth: 460 }}>
+      <section className="pc-hero">
+        <p className="pc-surtitre">Votre espace client</p>
+        <h1 className="pc-titre">Bienvenue chez Profero Invest</h1>
+        <p className="pc-intro">Une dernière étape : choisissez votre mot de passe. Il vous servira à revenir dans votre espace quand vous le souhaitez.</p>
+        <div className="pc-filet" />
+      </section>
       <form className="pc-carte" onSubmit={valider} noValidate>
-        <h1 style={{ margin: "0 0 4px", fontSize: 24 }}>Choisissez votre mot de passe</h1>
-        <p style={{ margin: "0 0 16px", color: C.doux, fontSize: 14 }}>Il vous servira à vous reconnecter à votre espace client.</p>
-        <label style={{ display: "block", fontSize: 13, fontWeight: 700, marginBottom: 6 }} htmlFor="pc-nmdp">Nouveau mot de passe (8 caractères minimum)</label>
+        <h2 className="pc-h2">Choisissez votre mot de passe</h2>
+        <label className="pc-libelle" htmlFor="pc-nmdp">Nouveau mot de passe (8 caractères minimum)</label>
         <input id="pc-nmdp" className="pc-input" type="password" autoComplete="new-password" value={mdp} onChange={(e) => setMdp(e.target.value)} />
-        <label style={{ display: "block", fontSize: 13, fontWeight: 700, margin: "14px 0 6px" }} htmlFor="pc-cmdp">Confirmez le mot de passe</label>
+        <label className="pc-libelle" style={{ marginTop: 16 }} htmlFor="pc-cmdp">Confirmez le mot de passe</label>
         <input id="pc-cmdp" className="pc-input" type="password" autoComplete="new-password" value={conf} onChange={(e) => setConf(e.target.value)} />
         {erreur && <div style={{ marginTop: 12 }}><Erreur>{erreur}</Erreur></div>}
-        <button className="pc-btn pc-btn-or" type="submit" disabled={envoi} style={{ width: "100%", marginTop: 16 }}>{envoi ? "Enregistrement…" : "Enregistrer et accéder à mon espace"}</button>
+        <button className="pc-btn pc-btn-or" type="submit" disabled={envoi} style={{ width: "100%", marginTop: 20, minHeight: 50 }}>{envoi ? "Enregistrement…" : "Enregistrer et accéder à mon espace"}</button>
       </form>
     </main>
   );
@@ -161,15 +171,15 @@ export default function PortailClient() {
 
   const deconnexion = useCallback(async () => { await supabase.auth.signOut(); setPhase("connexion"); }, []);
 
-  if (phase === "chargement") return <Cadre><main className="pc-main"><Info>Chargement…</Info></main></Cadre>;
+  if (phase === "chargement") return <Cadre><main className="pc-main" style={{ maxWidth: 460 }}><div className="pc-carte"><Info>Chargement de votre espace…</Info></div></main></Cadre>;
   if (phase === "connexion") return <Cadre><Connexion onConnecte={decider} /></Cadre>;
   if (phase === "motdepasse") return <Cadre><ChoixMotDePasse onTermine={decider} /></Cadre>;
   if (phase === "lieninvalide") {
     return (
       <Cadre>
         <main className="pc-main" style={{ maxWidth: 520 }}>
-          <Carte titre="Lien non valide">
-            <p style={{ margin: "0 0 14px" }}>Ce lien n'est plus valide : il a peut-être déjà été utilisé ou a expiré. Contactez votre conseiller Profero, qui vous enverra un nouveau lien.</p>
+          <Carte titre="Ce lien n'est plus valable">
+            <p style={{ margin: "0 0 16px" }}>Il a peut-être déjà servi, ou il a expiré. Pas d'inquiétude : votre conseiller Profero peut vous en envoyer un nouveau. Si vous avez déjà choisi votre mot de passe, connectez-vous directement.</p>
             <button className="pc-btn pc-btn-or" onClick={() => setPhase("connexion")}>Aller à la connexion</button>
           </Carte>
         </main>
@@ -180,10 +190,10 @@ export default function PortailClient() {
     return (
       <Cadre>
         <main className="pc-main" style={{ maxWidth: 520 }}>
-          <Carte titre="Accès non autorisé">
-            <p style={{ margin: "0 0 14px" }}>Cet espace est réservé aux clients de Profero Invest. Vous êtes connecté avec un autre type de compte.</p>
+          <Carte titre="Espace réservé aux clients">
+            <p style={{ margin: "0 0 16px" }}>Cet espace est réservé aux clients de Profero Invest. Vous êtes connecté avec un autre type de compte.</p>
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-              <a className="pc-btn pc-btn-or" href="/" style={{ textDecoration: "none", display: "inline-flex", alignItems: "center" }}>Retour à l'application Profero</a>
+              <a className="pc-btn pc-btn-or" href="/">Retour à l'application Profero</a>
             </div>
           </Carte>
         </main>

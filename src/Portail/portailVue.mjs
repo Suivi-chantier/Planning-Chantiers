@@ -25,7 +25,7 @@ const STATUT_ETAPE = Object.freeze({
 export const statutEtape = (s) => STATUT_ETAPE[s] ?? [s ? String(s) : "—", "neutre"];
 
 export const LETTRE = Object.freeze({ a_emettre: "En préparation", envoyee: "Envoyée", signee: "Signée" });
-export const STATUT_DOSSIER = Object.freeze({ ouvert: "Ouvert", actif: "En cours", suspendu: "Suspendu", clos: "Terminé", abandonne: "Arrêté" });
+export const STATUT_DOSSIER = Object.freeze({ ouvert: "Ouvert", actif: "En cours", suspendu: "En pause", clos: "Terminé", abandonne: "Arrêté" });
 
 /** Claim posée par le hook d'accès dans le jeton ; null si le jeton est illisible. */
 export function populationDuJeton(accessToken) {
