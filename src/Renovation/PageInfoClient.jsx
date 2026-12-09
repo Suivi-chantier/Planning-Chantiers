@@ -20,6 +20,8 @@ import { chargerClients, chargerCollaborateurs, chargerLiensChiffrage, lierChiff
 import { chargerOperations, modifierOperationCommercial } from "./chantiersDonnees.js";
 import ConditionsVenteChiffrage from "./ConditionsVenteChiffrage.jsx";
 import ConditionsVenteLigne from "./ConditionsVenteLigne.jsx";
+import AjusterLigne from "./AjusterLigne.jsx";
+import { lireAjustements, ligneEstAjustee, resumerAjustements, ouvrageAjuste, rebaserAjustements } from "./ajustementsLigne.js";
 import { lireConditionsProjet, decrireConditionsLigne, lireModesLigne, libelleSource } from "./conditionsChiffrage.mjs";
 import { expliquerPrixMainOeuvre, formaterTauxHT, diagnostiquerListe } from "./tauxHorairesVente.mjs";
 import { expliquerPrixMateriaux, formaterCoefficient, diagnostiquerCoefficients } from "./coefficientsVente.mjs";
@@ -47,7 +49,7 @@ import {
   Camera, Copy, Euro, ChevronLeft as ChevronLeftIcon,
   ImagePlus, ArrowUp, ArrowDown, Send, StickyNote, Edit2, Image as ImageIcon,
   Video, Film, Library, Wallet, Clock, PenTool, Type as TypeIcon, Play,
-  RefreshCw, Home, Receipt, Info, Lock, SlidersHorizontal, Package,
+  RefreshCw, Home, Receipt, Info, Lock, SlidersHorizontal, Package, Wrench,
 } from "lucide-react";
 
 // Ordre des lots = chronologie d'un chantier (démolition → finitions).
@@ -240,6 +242,7 @@ export default function PageInfoClient({ T, branch = "renovation", chantiers = [
   const [toDeleteLigne, setToDeleteLigne] = useState(null);
   const [voirDetailLigne, setVoirDetailLigne] = useState(null); // ligne dont on affiche le détail du coût
   const [conditionsLigne, setConditionsLigne] = useState(null); // ligne dont on modifie coefficient / taux horaire
+  const [ajusterLigne, setAjusterLigne] = useState(null);       // ligne dont on ajuste texte / heures / matériaux
   // Timers de debounce, indexés par clé. BUG corrigé : auparavant un seul ref
   // partagé annulait les saves des autres opérations (ex : taper un nom client
   // puis modifier une quantité d'ouvrage avant 800ms écrasait la save du nom).
@@ -1247,9 +1250,14 @@ export default function PageInfoClient({ T, branch = "renovation", chantiers = [
     if (!ligne?.bibliotheque_id) return;
     const { data: o } = await supabase.from("bibliotheque_ratios").select("*").eq("id", ligne.bibliotheque_id).maybeSingle();
     if (!o) { alert("L'ouvrage source n'existe plus dans la bibliothèque : la ligne garde son snapshot."); return; }
-    const calcul = calculBiblio(o, lireModesLigne(ligne));
-    const diffs = differencesSnapshot(ligne, o, calcul);
-    setActualisation({ ligne, ouvrage: o, calcul, diffs, patch: appliquerActualisation(ligne, o, calcul) });
+    // Ajustements de la ligne (texte, heures, matériaux) réappliqués par-dessus
+    // l'ouvrage actualisé : ils ne sont jamais perdus par une actualisation.
+    const aj = lireAjustements(ligne);
+    const oLigne = ouvrageAjuste(o, aj);
+    const calcul = calculBiblio(oLigne, lireModesLigne(ligne));
+    const diffs = differencesSnapshot(ligne, oLigne, calcul);
+    const patch = { ...appliquerActualisation(ligne, oLigne, calcul), ...(aj ? { ajustements_ligne: rebaserAjustements(aj, o, biblio?.materiaux || []) } : {}) };
+    setActualisation({ ligne, ouvrage: o, calcul, diffs, patch });
   }
   async function confirmerActualisation() {
     if (!actualisation) return;
@@ -1286,11 +1294,14 @@ export default function PageInfoClient({ T, branch = "renovation", chantiers = [
     if (!o) { setMajBiblio({ libelle: lignes[0].item, nb: lignes.length, supprime: true }); return; }
     const indexMats = indexerMateriaux(b.materiaux);
     const majs = lignes.map(l => {
-      const calcul = calculerOuvrage(o, {
+      const aj = lireAjustements(l);          // ajustements de la ligne réappliqués par-dessus
+      const oLigne = ouvrageAjuste(o, aj);
+      const calcul = calculerOuvrage(oLigne, {
         materiaux: indexMats, coutHoraire: b.coutHoraire, tauxHoraires: b.tauxHoraires,
         coefficientsVente: b.coefficients, conditions: conditionsProjet, modesLigne: lireModesLigne(l),
       });
-      return { ligne: l, diffs: differencesSnapshot(l, o, calcul), patch: appliquerActualisation(l, o, calcul) };
+      const patch = { ...appliquerActualisation(l, oLigne, calcul), ...(aj ? { ajustements_ligne: rebaserAjustements(aj, o, b.materiaux) } : {}) };
+      return { ligne: l, diffs: differencesSnapshot(l, oLigne, calcul), patch };
     }).filter(m => m.diffs.length > 0);
     if (majs.length === 0) { setMajBiblio({ libelle: o.libelle, nb: lignes.length, aucun: true }); return; }
     if (chiffrageEstTermine(statut)) { setMajBiblio({ libelle: o.libelle, nb: majs.length, fige: true, statut }); return; }
@@ -1615,13 +1626,25 @@ export default function PageInfoClient({ T, branch = "renovation", chantiers = [
         {condLigne.badge && (
           <span title={condLigne.lignes.join("\n")} style={{ ...pill("#a78bfa"), fontWeight:700 }}>{condLigne.badge}</span>
         )}
+        {ligneEstAjustee(sel) && (
+          <span title={`Ligne ajustée (cette ligne seulement) :\n${resumerAjustements(sel).join("\n")}`} style={{ ...pill("#4db8ff"), fontWeight:700, cursor:"pointer" }} onClick={()=>setAjusterLigne(sel)}>
+            <Icon as={Wrench} size={10}/> ajustée
+          </span>
+        )}
         <button title={`Coefficient et taux horaire de vente de CETTE ligne (aucun autre ouvrage, aucun autre chiffrage, ni la bibliothèque).${condLigne.lignes.length ? "\n" + condLigne.lignes.join("\n") : ""}`}
           onClick={()=>setConditionsLigne(sel)} style={iconBtnSec}><Icon as={SlidersHorizontal} size={12}/></button>
+        {snap && sel.bibliotheque_id && (
+          <button title="Ajuster CETTE ligne seulement : texte du devis, heures, matériaux ajoutés ou retirés. La bibliothèque et les autres lignes ne changent pas."
+            onClick={()=>setAjusterLigne(sel)}
+            style={{ ...iconBtnSec, width:"auto", gap:5, padding:"0 9px", fontFamily:"inherit", fontSize:FONT.xs.size, fontWeight:700, whiteSpace:"nowrap" }}>
+            <Icon as={Wrench} size={12}/> Ajuster la ligne
+          </button>
+        )}
         {sel.bibliotheque_id && onModifierMateriaux && (
           <button title={`Ouvrir « ${sel.item} » dans la bibliothèque pour en modifier les matériaux. Au retour, les lignes de ce chiffrage issues de cet ouvrage sont réactualisées (sauf chiffrage terminé).`}
             onClick={()=>ouvrirMateriauxBiblio(sel)}
             style={{ ...iconBtnSec, width:"auto", gap:5, padding:"0 9px", fontFamily:"inherit", fontSize:FONT.xs.size, fontWeight:700, whiteSpace:"nowrap" }}>
-            <Icon as={Package} size={12}/> Modifier matériaux
+            <Icon as={Package} size={12}/> Modifier l'ouvrage (biblio.)
           </button>
         )}
         {sel.bibliotheque_id && (
@@ -3511,6 +3534,14 @@ export default function PageInfoClient({ T, branch = "renovation", chantiers = [
       })()}
 
       {/* ── MODAL CONDITIONS DE VENTE D'UNE LIGNE (dérogation coefficient / taux) ── */}
+      {ajusterLigne && (
+        <AjusterLigne T={T} acc={acc} projet={projetActif}
+          ligne={ouvrages.find(o => o.id === ajusterLigne.id) || ajusterLigne}
+          materiaux={biblio?.materiaux || []}
+          onEnregistre={(l) => setOuvrages(prev => prev.map(x => x.id === l.id ? l : x))}
+          onClose={()=>setAjusterLigne(null)}/>
+      )}
+
       {conditionsLigne && (
         <ConditionsVenteLigne T={T} acc={acc} projet={projetActif} projetId={projetId}
           ligne={ouvrages.find(o => o.id === conditionsLigne.id) || conditionsLigne}
