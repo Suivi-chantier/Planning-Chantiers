@@ -5,8 +5,8 @@ Historique de la version 1 (7 étapes d'octobre 2026) : `docs/project/PORTAIL-CL
 
 > Les sections de Matthieu ci-dessous sont **rédigées par Claude le 09/12/2026 à
 > partir des réponses de Matthieu (19 questions de cadrage, puis 6 questions
-> complémentaires et la demande sur les e-mails, le même jour)**. Elles font foi
-> dès que Matthieu valide le fichier ; ensuite Claude ne les modifie plus.
+> complémentaires et la demande sur les e-mails, le même jour)**. **Validées par
+> Matthieu le 09/12/2026** : elles font foi, Claude ne les modifie plus.
 
 ---
 
@@ -150,8 +150,9 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
-| 0 | Validation de ce fichier par Matthieu | en attente de Matthieu | arrêt | réponses aux questions ouvertes notées dans le journal | |
-| 1 | État réel : migrations portail appliquées ou non, fonctions déployées, essai avec un compte de démonstration | à faire | auto (lecture seule) | tableau « construit / en service » dans le compte rendu | |
+| 0 | Validation de ce fichier par Matthieu | en ligne (validé le 09/12/2026) | arrêt | réponses aux questions ouvertes notées dans le journal | |
+| 0b | Skills Profero `portail-client` et `quotidien-immobilier` (`.claude/skills/`) | à faire | auto | fichiers relus ; chargés par une nouvelle session | |
+| 1 | État réel : migrations portail appliquées ou non, fonctions déployées, essai avec un compte de démonstration | bloquée (accès à la base absent de la session du 09/12 ; connecteur Supabase à activer par Matthieu) | auto (lecture seule) | tableau « construit / en service » dans le compte rendu | |
 | 2 | Écran du portail découpé : affichage séparé du chargement des données (prérequis de l'aperçu) | à faire | auto | écran client identique (contrôle `verif-portail-ecran`) | |
 | 3 | « Voir comme le client » : lecture des données d'un client par un admin, aperçu en lecture seule dans le bureau | à faire | **arrêt obligatoire (droits)** | un non-admin est refusé ; aperçu = écran client (même composants) ; aucun bouton d'écriture | |
 | 4 | Charte bleu nuit et or, mise en page téléphone d'abord, ton chaleureux | à faire | auto | captures téléphone et ordinateur | |
@@ -258,6 +259,12 @@ C. **Site de Profero Groupe** — sur quel outil est-il fait (WordPress, Wix,
   de la tâche : une rubrique « Actualités » du site servie par l'application
   (renvoi Vercel), pour ne pas modifier le site chaque jour et rester lisible par
   les moteurs de recherche.
+
+- **09/12/2026 — Fichier validé par Matthieu (« c'est ok »).** Mode projet.
+  Ajout de la tâche 0b (skills, demandée dans la première discussion). Ordre
+  modifié : la tâche 1 demande l'accès à la base, absent de cette session ; les
+  tâches 0b et 2 n'en ont pas besoin et passent devant. Raison : avancer sans
+  attendre le connecteur ; aucune des deux ne dépend du résultat de la tâche 1.
 
 ## Comptes rendus
 
