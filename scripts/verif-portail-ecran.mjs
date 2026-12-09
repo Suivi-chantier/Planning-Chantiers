@@ -204,4 +204,17 @@ await test("16. chargement, erreur et vide restent trois états distincts (écra
   }
 });
 
+await test("17. téléphone : un nouveau numéro « en cours de vérification » ou refusé est affiché au client, et à l'identique dans l'aperçu", () => {
+  const { html } = exiger();
+  const avec = (tel) => ({ ...INFOS, reponses: { ...INFOS.reponses, telephone: tel } });
+  for (const ls of [false, true]) {
+    const att = html({ espace: ESPACE, infos: avec({ section: "telephone", statut: "soumis", donnees: { telephone: "07 99 99 99 99" }, soumis_le: "2026-12-09" }), pieces: PIECES, lectureSeule: ls });
+    assert.ok(att.includes("Votre nouveau numéro (07 99 99 99 99) est en cours de vérification par votre conseiller"), "demande en attente affichée");
+    const ref = html({ espace: ESPACE, infos: avec({ section: "telephone", statut: "refuse", donnees: { telephone: "07 99 99 99 99" }, traite_le: "2026-12-10", note_traitement: "Motif fictif" }), pieces: PIECES, lectureSeule: ls });
+    assert.ok(ref.includes("n'a pas retenu le numéro 07 99 99 99 99") && ref.includes("« Motif fictif »") && ref.includes("numéro actuel est conservé"), "refus clair, avec le motif");
+    const sans = html({ espace: ESPACE, infos: INFOS, pieces: PIECES, lectureSeule: ls });
+    assert.ok(!/data-demande-telephone/.test(sans), "aucune demande : aucun message");
+  }
+});
+
 console.log(`\n${n}/${total} contrôles conformes`);

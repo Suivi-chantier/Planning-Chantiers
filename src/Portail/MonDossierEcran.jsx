@@ -6,6 +6,7 @@
 // champs désactivés, aucun bouton d'enregistrement, d'envoi, d'ajout ou de retrait.
 import React, { useEffect, useMemo, useState } from "react";
 import { SECTIONS, SCHEMA, avancementClient } from "./portailChamps";
+import { etatDemandeTelephone } from "./portailVue";
 
 const C = { texte: "#111827", doux: "#667085", bord: "rgba(15,23,42,.12)", or: "#d6a84c", vert: "#16a34a", bleu: "#2563eb", ambre: "#b45309", rouge: "#b91c1c", marine: "#071426" };
 const CSS = `
@@ -76,7 +77,8 @@ function Section({ cle, valeurs, setValeurs, desactive, lectureSeule }) {
  * @param etat       "chargement" | "pret" | "erreur"
  * @param reponses   section -> { statut, donnees, soumis_le, traite_le, note_traitement, ... } (vue portail_reponses)
  * @param connu      valeurs déjà connues de Profero (fonction portail_donnees_dossier)
- * @param telephone  téléphone actuel du client
+ * @param telephone  téléphone actuel du client (celui de la fiche : un nouveau numéro attend la validation du conseiller)
+ *                   La demande de changement éventuelle arrive dans reponses.telephone.
  * @param lectureSeule  vrai pour l'aperçu du bureau
  * @param onEnregistrer(section, donnees, soumettre) -> Promise<{ error }>
  * @param onMajTelephone(telephone) -> Promise<{ error }>
@@ -90,6 +92,7 @@ export default function MonDossierEcran({ etat, reponses = VIDE, connu = VIDE, t
   const [occupe, setOccupe] = useState(false);
   const [tel, setTel] = useState(telephone || "");
   const [messageTel, setMessageTel] = useState("");
+  const [erreurTel, setErreurTel] = useState(false);
   // Après chaque chargement, le formulaire repart de ce qui est enregistré (comme avant le découpage).
   useEffect(() => { setValeurs(valeursInitiales(reponses, connu)); }, [reponses, connu]);
 
@@ -105,10 +108,19 @@ export default function MonDossierEcran({ etat, reponses = VIDE, connu = VIDE, t
   };
   const majTel = async () => {
     if (lectureSeule || typeof onMajTelephone !== "function") return;
-    setMessageTel("");
+    setMessageTel(""); setErreurTel(false);
     const { error } = await onMajTelephone(tel);
-    setMessageTel(error ? "Numéro invalide : utilisez des chiffres, des espaces et le signe +." : "Numéro enregistré.");
+    if (error) {
+      setErreurTel(true);
+      setMessageTel(error.code === "22023" ? "Numéro invalide : utilisez des chiffres, des espaces et le signe +." : "Votre numéro n'a pas pu être envoyé. Réessayez dans un instant ou contactez votre conseiller.");
+      return;
+    }
+    setMessageTel(String(tel).trim() === String(telephone || "").trim()
+      ? "C'est déjà le numéro connu de votre conseiller : rien à vérifier."
+      : "Merci ! Votre conseiller va vérifier ce numéro avant de l'enregistrer.");
+    if (typeof onRecharger === "function") await onRecharger();
   };
+  const demandeTel = etatDemandeTelephone(reponses.telephone);
 
   if (etat === "erreur") return <div role="alert" style={{ color: C.rouge }}>Impossible d'afficher vos informations pour le moment. Réessayez plus tard ou contactez votre conseiller.</div>;
   if (etat !== "pret") return <div style={{ color: C.doux }}>Chargement de vos informations…</div>;
@@ -148,8 +160,9 @@ export default function MonDossierEcran({ etat, reponses = VIDE, connu = VIDE, t
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
           <input className="pc-input" style={{ maxWidth: 260 }} inputMode="tel" disabled={lectureSeule} value={tel} onChange={(e) => setTel(e.target.value)} aria-label="Votre numéro de téléphone" />
           {!lectureSeule && <button className="pc-btn" onClick={majTel}>Enregistrer</button>}
-          {messageTel && <span role="status" style={{ color: messageTel.startsWith("Numéro invalide") ? C.rouge : C.vert, fontSize: 14 }}>{messageTel}</span>}
+          {messageTel && <span role={erreurTel ? "alert" : "status"} style={{ color: erreurTel ? C.rouge : C.vert, fontSize: 14 }}>{messageTel}</span>}
         </div>
+        {demandeTel && <div data-demande-telephone={demandeTel.ton} role="status" style={{ color: { attente: C.bleu, valide: C.vert, refuse: C.rouge }[demandeTel.ton] || C.doux, fontSize: 14, marginTop: 8 }}>{demandeTel.texte}</div>}
         <div style={{ color: C.doux, fontSize: 13, marginTop: 6 }}>Pour changer votre adresse e-mail (votre identifiant de connexion), contactez votre conseiller.</div>
       </div>
     </div>
