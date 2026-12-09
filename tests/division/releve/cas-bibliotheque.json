@@ -1,0 +1,7793 @@
+{
+ "format": "division-releve-bibliotheque/1",
+ "nature": "exemple issu des tests, données fictives (murs et points inventés)",
+ "profero_plan": {
+  "commit": "ca7fb8ab0472118bfe7ed11ced09dfea91eee381",
+  "fichier": "apps/web/src/features/survey/library.ts"
+ },
+ "bibliotheque": [
+  {
+   "id": "water_main",
+   "label": "Arrivée générale EF",
+   "type": "WATER_SUPPLY",
+   "symbol": "EF",
+   "placement": "point",
+   "group": "Ponctuels",
+   "values": {
+    "kind": "ARRIVEE_GENERALE_EF"
+   }
+  },
+  {
+   "id": "water_meter",
+   "label": "Compteur d’eau",
+   "type": "WATER_METER",
+   "symbol": "CPT",
+   "placement": "point",
+   "group": "Ponctuels"
+  },
+  {
+   "id": "backflow",
+   "label": "Disconnecteur hydraulique",
+   "type": "BACKFLOW_PREVENTER",
+   "symbol": "DIS",
+   "placement": "point",
+   "group": "Ponctuels"
+  },
+  {
+   "id": "valve",
+   "label": "Vanne",
+   "type": "VALVE",
+   "symbol": "VAN",
+   "placement": "point",
+   "group": "Ponctuels"
+  },
+  {
+   "id": "stack_eu",
+   "label": "Colonne EU",
+   "type": "SOIL_STACK",
+   "symbol": "EU",
+   "placement": "point",
+   "group": "Ponctuels",
+   "values": {
+    "kind": "EU"
+   }
+  },
+  {
+   "id": "stack_ev",
+   "label": "Colonne EV",
+   "type": "SOIL_STACK",
+   "symbol": "EV",
+   "placement": "point",
+   "group": "Ponctuels",
+   "values": {
+    "kind": "EV"
+   }
+  },
+  {
+   "id": "rain",
+   "label": "Chute EP",
+   "type": "RAINWATER_PIPE",
+   "symbol": "EP",
+   "placement": "point",
+   "group": "Ponctuels"
+  },
+  {
+   "id": "panel",
+   "label": "Tableau électrique",
+   "type": "ELECTRICAL",
+   "symbol": "TE",
+   "placement": "point",
+   "group": "Ponctuels",
+   "values": {
+    "kind": "TABLEAU"
+   }
+  },
+  {
+   "id": "breaker",
+   "label": "Disjoncteur de branchement",
+   "type": "ELECTRICAL",
+   "symbol": "DB",
+   "placement": "point",
+   "group": "Ponctuels",
+   "values": {
+    "kind": "DISJONCTEUR_BRANCHEMENT"
+   }
+  },
+  {
+   "id": "vent_outlet",
+   "label": "Bouche / sortie de ventilation",
+   "type": "VENTILATION",
+   "symbol": "VMC",
+   "placement": "point",
+   "group": "Ponctuels",
+   "values": {
+    "element": "BOUCHE"
+   }
+  },
+  {
+   "id": "column",
+   "label": "Poteau",
+   "type": "COLUMN",
+   "symbol": "PT",
+   "placement": "point",
+   "group": "Ponctuels"
+  },
+  {
+   "id": "shaft",
+   "label": "Gaine technique",
+   "type": "TECH_SHAFT",
+   "symbol": "GT",
+   "placement": "point",
+   "group": "Ponctuels"
+  },
+  {
+   "id": "height_point",
+   "label": "Hauteur ponctuelle",
+   "type": "HEIGHT_POINT",
+   "symbol": "H",
+   "placement": "point",
+   "group": "Ponctuels"
+  },
+  {
+   "id": "pipe",
+   "label": "Canalisation",
+   "type": "PIPE",
+   "symbol": "CAN",
+   "placement": "line",
+   "group": "Linéaires"
+  },
+  {
+   "id": "duct",
+   "label": "Conduit",
+   "type": "DUCT",
+   "symbol": "CND",
+   "placement": "line",
+   "group": "Linéaires"
+  },
+  {
+   "id": "beam",
+   "label": "Poutre",
+   "type": "BEAM",
+   "symbol": "PO",
+   "placement": "line",
+   "group": "Linéaires"
+  },
+  {
+   "id": "elec_net",
+   "label": "Réseau électrique",
+   "type": "ELECTRICAL",
+   "symbol": "ELEC",
+   "placement": "line",
+   "group": "Linéaires",
+   "values": {
+    "kind": "RESEAU"
+   }
+  },
+  {
+   "id": "vent_net",
+   "label": "Réseau de ventilation",
+   "type": "VENTILATION",
+   "symbol": "VMC",
+   "placement": "line",
+   "group": "Linéaires",
+   "values": {
+    "element": "RESEAU"
+   }
+  },
+  {
+   "id": "trap",
+   "label": "Trémie",
+   "type": "FLOOR_OPENING",
+   "symbol": "TR",
+   "placement": "polygon",
+   "group": "Surfaciques"
+  },
+  {
+   "id": "slope",
+   "label": "Zone sous rampant",
+   "type": "SLOPED_CEILING",
+   "symbol": "RMP",
+   "placement": "polygon",
+   "group": "Surfaciques"
+  },
+  {
+   "id": "height_zone",
+   "label": "Zone de hauteur variable",
+   "type": "HEIGHT_ZONE",
+   "symbol": "HV",
+   "placement": "polygon",
+   "group": "Surfaciques"
+  },
+  {
+   "id": "inaccessible",
+   "label": "Zone inaccessible",
+   "type": "INACCESSIBLE_ZONE",
+   "symbol": "INA",
+   "placement": "polygon",
+   "group": "Surfaciques"
+  },
+  {
+   "id": "reservation",
+   "label": "Réservation technique",
+   "type": "RESERVED_ZONE",
+   "symbol": "RES",
+   "placement": "polygon",
+   "group": "Surfaciques",
+   "values": {
+    "purpose": "Réservation technique"
+   }
+  },
+  {
+   "id": "entrance",
+   "label": "Entrée du niveau",
+   "type": "ENTRANCE",
+   "symbol": "ENT",
+   "placement": "wall",
+   "group": "Rattachés à une paroi",
+   "wall": "across"
+  },
+  {
+   "id": "door",
+   "label": "Porte",
+   "type": "INTERIOR_DOOR",
+   "symbol": "PI",
+   "placement": "wall",
+   "group": "Rattachés à une paroi",
+   "wall": "across",
+   "values": {
+    "width_m": 0.9
+   }
+  },
+  {
+   "id": "window",
+   "label": "Fenêtre",
+   "type": "WINDOW",
+   "symbol": "FEN",
+   "placement": "wall",
+   "group": "Rattachés à une paroi",
+   "wall": "along",
+   "width_m": 1.2,
+   "values": {
+    "width_m": 1.2
+   }
+  },
+  {
+   "id": "blocked",
+   "label": "Ouverture condamnée",
+   "type": "BLOCKED_OPENING",
+   "symbol": "OC",
+   "placement": "wall",
+   "group": "Rattachés à une paroi",
+   "wall": "along",
+   "width_m": 1,
+   "values": {
+    "width_m": 1
+   }
+  }
+ ],
+ "dnd_type": "application/x-profero-library",
+ "murs": [
+  {
+   "id": "W",
+   "fp": [
+    [
+     0,
+     5
+    ],
+    [
+     10,
+     5
+    ],
+    [
+     10,
+     5.2
+    ],
+    [
+     0,
+     5.2
+    ]
+   ]
+  },
+  {
+   "id": "V",
+   "fp": [
+    [
+     12,
+     0
+    ],
+    [
+     12.3,
+     0
+    ],
+    [
+     12.3,
+     8
+    ],
+    [
+     12,
+     8
+    ]
+   ]
+  },
+  {
+   "id": "O",
+   "fp": [
+    [
+     2,
+     8
+    ],
+    [
+     8.928203,
+     12
+    ],
+    [
+     8.828203,
+     12.173205
+    ],
+    [
+     1.9,
+     8.173205
+    ]
+   ]
+  },
+  {
+   "id": "C",
+   "fp": [
+    [
+     4,
+     0
+    ],
+    [
+     4.1,
+     0
+    ],
+    [
+     4.1,
+     0.8
+    ],
+    [
+     4,
+     0.8
+    ]
+   ]
+  },
+  {
+   "id": "D",
+   "fp": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "id": "Z",
+   "fp": [
+    [
+     6,
+     1
+    ],
+    [
+     6,
+     1
+    ],
+    [
+     6,
+     1
+    ],
+    [
+     6,
+     1
+    ]
+   ]
+  }
+ ],
+ "accrochages": [
+  {
+   "point": [
+    3,
+    4.8
+   ],
+   "murs": [
+    "W"
+   ],
+   "item": "door",
+   "attendu": {
+    "wall_id": "W",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       3,
+       4.85
+      ],
+      [
+       3,
+       5.35
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    9.8,
+    5.4
+   ],
+   "murs": [
+    "W"
+   ],
+   "item": "window",
+   "attendu": {
+    "wall_id": "W",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       9.2,
+       5.1
+      ],
+      [
+       10,
+       5.1
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    3,
+    3
+   ],
+   "murs": [
+    "W"
+   ],
+   "item": "door",
+   "attendu": null
+  },
+  {
+   "point": [
+    7.68,
+    10.19
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "door",
+   "distance_max": 1.5,
+   "attendu": {
+    "wall_id": "O",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       7.283,
+       10.877
+      ],
+      [
+       7.033,
+       11.31
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    10.934,
+    4.232
+   ],
+   "murs": [
+    "W",
+    "D",
+    "Z"
+   ],
+   "item": "entrance",
+   "attendu": null
+  },
+  {
+   "point": [
+    5.531,
+    8.949
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "window",
+   "attendu": null
+  },
+  {
+   "point": [
+    5.382,
+    9.001
+   ],
+   "murs": [
+    "W",
+    "V",
+    "C",
+    "D"
+   ],
+   "item": "blocked",
+   "attendu": null
+  },
+  {
+   "point": [
+    4.078,
+    1.68
+   ],
+   "murs": [
+    "W",
+    "V",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "door",
+   "attendu": null
+  },
+  {
+   "point": [
+    7.391,
+    3.321
+   ],
+   "murs": [
+    "V",
+    "O",
+    "Z"
+   ],
+   "item": "entrance",
+   "distance_max": 1.5,
+   "attendu": null
+  },
+  {
+   "point": [
+    8.531,
+    0.579
+   ],
+   "murs": [
+    "V",
+    "O",
+    "D"
+   ],
+   "item": "window",
+   "attendu": null
+  },
+  {
+   "point": [
+    13.826,
+    10.197
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "D",
+    "Z"
+   ],
+   "item": "blocked",
+   "attendu": null
+  },
+  {
+   "point": [
+    4,
+    9.695
+   ],
+   "murs": [
+    "W",
+    "V",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "door",
+   "attendu": null
+  },
+  {
+   "point": [
+    13.673,
+    1.916
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "Z"
+   ],
+   "item": "entrance",
+   "attendu": null
+  },
+  {
+   "point": [
+    9.788,
+    1.426
+   ],
+   "murs": [
+    "W",
+    "O",
+    "D",
+    "Z"
+   ],
+   "item": "window",
+   "distance_max": 1.5,
+   "attendu": null
+  },
+  {
+   "point": [
+    9.144,
+    7.588
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "blocked",
+   "attendu": null
+  },
+  {
+   "point": [
+    1.003,
+    12.323
+   ],
+   "murs": [
+    "V",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "door",
+   "attendu": null
+  },
+  {
+   "point": [
+    12.191,
+    8.713
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "entrance",
+   "attendu": {
+    "wall_id": "V",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       12.45,
+       8
+      ],
+      [
+       11.85,
+       8
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    -0.484,
+    -0.384
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "Z"
+   ],
+   "item": "window",
+   "attendu": null
+  },
+  {
+   "point": [
+    5.993,
+    9.312
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "Z"
+   ],
+   "item": "blocked",
+   "distance_max": 1.5,
+   "attendu": {
+    "wall_id": "O",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       5.08,
+       9.894
+      ],
+      [
+       5.946,
+       10.394
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    0.049,
+    2.4
+   ],
+   "murs": [
+    "W",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "door",
+   "attendu": null
+  },
+  {
+   "point": [
+    3.209,
+    0.772
+   ],
+   "murs": [
+    "W",
+    "V",
+    "C",
+    "Z"
+   ],
+   "item": "entrance",
+   "attendu": null
+  },
+  {
+   "point": [
+    1.449,
+    4.851
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "window",
+   "attendu": {
+    "wall_id": "W",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       0.849,
+       5.1
+      ],
+      [
+       2.049,
+       5.1
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    3.293,
+    -0.348
+   ],
+   "murs": [
+    "W",
+    "O",
+    "C",
+    "Z"
+   ],
+   "item": "blocked",
+   "attendu": null
+  },
+  {
+   "point": [
+    8.607,
+    9.042
+   ],
+   "murs": [
+    "V",
+    "O",
+    "D",
+    "Z"
+   ],
+   "item": "door",
+   "distance_max": 1.5,
+   "attendu": null
+  },
+  {
+   "point": [
+    9.938,
+    5.882
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "Z"
+   ],
+   "item": "entrance",
+   "attendu": null
+  },
+  {
+   "point": [
+    7.384,
+    10.174
+   ],
+   "murs": [
+    "V",
+    "D",
+    "Z"
+   ],
+   "item": "window",
+   "attendu": null
+  },
+  {
+   "point": [
+    10.598,
+    2.192
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "D"
+   ],
+   "item": "blocked",
+   "attendu": null
+  },
+  {
+   "point": [
+    5.436,
+    10.316
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "door",
+   "attendu": {
+    "wall_id": "O",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       5.655,
+       9.937
+      ],
+      [
+       5.405,
+       10.37
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    12.16,
+    11.727
+   ],
+   "murs": [
+    "O",
+    "C",
+    "D"
+   ],
+   "item": "entrance",
+   "distance_max": 1.5,
+   "attendu": null
+  },
+  {
+   "point": [
+    2.409,
+    3.536
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "window",
+   "attendu": null
+  },
+  {
+   "point": [
+    8.152,
+    6.511
+   ],
+   "murs": [
+    "W",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "blocked",
+   "attendu": null
+  },
+  {
+   "point": [
+    3.279,
+    8.7
+   ],
+   "murs": [
+    "V",
+    "O",
+    "C",
+    "D"
+   ],
+   "item": "door",
+   "attendu": {
+    "wall_id": "O",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       3.337,
+       8.599
+      ],
+      [
+       3.087,
+       9.032
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    6.072,
+    1.606
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "entrance",
+   "attendu": null
+  },
+  {
+   "point": [
+    1.581,
+    5.923
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "window",
+   "distance_max": 1.5,
+   "attendu": {
+    "wall_id": "W",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       0.981,
+       5.1
+      ],
+      [
+       2.181,
+       5.1
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    10.255,
+    7.902
+   ],
+   "murs": [
+    "V",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "blocked",
+   "attendu": null
+  },
+  {
+   "point": [
+    5.486,
+    0.195
+   ],
+   "murs": [
+    "V",
+    "O",
+    "C",
+    "D"
+   ],
+   "item": "door",
+   "attendu": null
+  },
+  {
+   "point": [
+    5.099,
+    1.356
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "D"
+   ],
+   "item": "entrance",
+   "attendu": null
+  },
+  {
+   "point": [
+    10.459,
+    3.431
+   ],
+   "murs": [
+    "W",
+    "O",
+    "C"
+   ],
+   "item": "window",
+   "attendu": null
+  },
+  {
+   "point": [
+    13.857,
+    2.32
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "Z"
+   ],
+   "item": "blocked",
+   "distance_max": 1.5,
+   "attendu": null
+  },
+  {
+   "point": [
+    9.012,
+    0.25
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "D",
+    "Z"
+   ],
+   "item": "door",
+   "attendu": null
+  },
+  {
+   "point": [
+    2.179,
+    10.345
+   ],
+   "murs": [
+    "W",
+    "V",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "entrance",
+   "attendu": null
+  },
+  {
+   "point": [
+    8.079,
+    2.413
+   ],
+   "murs": [
+    "V",
+    "O",
+    "D",
+    "Z"
+   ],
+   "item": "window",
+   "attendu": null
+  },
+  {
+   "point": [
+    1.167,
+    7.478
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "D"
+   ],
+   "item": "blocked",
+   "attendu": null
+  },
+  {
+   "point": [
+    5.048,
+    11.216
+   ],
+   "murs": [
+    "W",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "door",
+   "distance_max": 1.5,
+   "attendu": null
+  },
+  {
+   "point": [
+    5.087,
+    11.088
+   ],
+   "murs": [
+    "D"
+   ],
+   "item": "entrance",
+   "attendu": null
+  },
+  {
+   "point": [
+    0.351,
+    8.014
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "Z"
+   ],
+   "item": "window",
+   "attendu": null
+  },
+  {
+   "point": [
+    2.658,
+    1.615
+   ],
+   "murs": [
+    "W",
+    "V",
+    "C",
+    "D"
+   ],
+   "item": "blocked",
+   "attendu": null
+  },
+  {
+   "point": [
+    8.774,
+    5.019
+   ],
+   "murs": [
+    "W",
+    "O",
+    "C",
+    "D"
+   ],
+   "item": "door",
+   "attendu": {
+    "wall_id": "W",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       8.774,
+       4.85
+      ],
+      [
+       8.774,
+       5.35
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    8.35,
+    10.133
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "Z"
+   ],
+   "item": "entrance",
+   "distance_max": 1.5,
+   "attendu": {
+    "wall_id": "O",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       7.761,
+       11.153
+      ],
+      [
+       7.511,
+       11.586
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    1.492,
+    11.821
+   ],
+   "murs": [
+    "W",
+    "V",
+    "C",
+    "Z"
+   ],
+   "item": "window",
+   "attendu": null
+  },
+  {
+   "point": [
+    2.702,
+    8.715
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "Z"
+   ],
+   "item": "blocked",
+   "attendu": {
+    "wall_id": "O",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       2.353,
+       8.319
+      ],
+      [
+       3.219,
+       8.819
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    5.601,
+    10.586
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "Z"
+   ],
+   "item": "door",
+   "attendu": {
+    "wall_id": "O",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       5.896,
+       10.076
+      ],
+      [
+       5.646,
+       10.509
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    11.092,
+    1.508
+   ],
+   "murs": [
+    "W",
+    "V",
+    "D",
+    "Z"
+   ],
+   "item": "entrance",
+   "attendu": null
+  },
+  {
+   "point": [
+    7.953,
+    4.841
+   ],
+   "murs": [
+    "W",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "window",
+   "distance_max": 1.5,
+   "attendu": {
+    "wall_id": "W",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       7.353,
+       5.1
+      ],
+      [
+       8.553,
+       5.1
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    0.317,
+    4.839
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "Z"
+   ],
+   "item": "blocked",
+   "attendu": {
+    "wall_id": "W",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       0,
+       5.1
+      ],
+      [
+       0.817,
+       5.1
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    7.167,
+    1.242
+   ],
+   "murs": [
+    "V",
+    "O",
+    "C",
+    "D"
+   ],
+   "item": "door",
+   "attendu": null
+  },
+  {
+   "point": [
+    7.347,
+    8.105
+   ],
+   "murs": [
+    "V",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "entrance",
+   "attendu": null
+  },
+  {
+   "point": [
+    2.179,
+    9.976
+   ],
+   "murs": [
+    "W",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "window",
+   "attendu": null
+  },
+  {
+   "point": [
+    -0.404,
+    12.873
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "blocked",
+   "distance_max": 1.5,
+   "attendu": null
+  },
+  {
+   "point": [
+    0.672,
+    10.49
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "Z"
+   ],
+   "item": "door",
+   "attendu": null
+  },
+  {
+   "point": [
+    3.703,
+    3.961
+   ],
+   "murs": [
+    "W",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "entrance",
+   "attendu": null
+  },
+  {
+   "point": [
+    -0.964,
+    7.794
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "window",
+   "attendu": null
+  },
+  {
+   "point": [
+    4.611,
+    6.468
+   ],
+   "murs": [
+    "W",
+    "V",
+    "C"
+   ],
+   "item": "blocked",
+   "attendu": null
+  },
+  {
+   "point": [
+    10.371,
+    6.55
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "door",
+   "distance_max": 1.5,
+   "attendu": {
+    "wall_id": "W",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       10,
+       4.85
+      ],
+      [
+       10,
+       5.35
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    13.298,
+    12.33
+   ],
+   "murs": [
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "entrance",
+   "attendu": null
+  },
+  {
+   "point": [
+    9.681,
+    10.776
+   ],
+   "murs": [
+    "W",
+    "V",
+    "C",
+    "Z"
+   ],
+   "item": "window",
+   "attendu": null
+  },
+  {
+   "point": [
+    2.303,
+    9.787
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "blocked",
+   "attendu": null
+  },
+  {
+   "point": [
+    4.255,
+    10.351
+   ],
+   "murs": [
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "door",
+   "attendu": null
+  },
+  {
+   "point": [
+    -0.481,
+    3.944
+   ],
+   "murs": [
+    "V",
+    "C",
+    "D"
+   ],
+   "item": "entrance",
+   "distance_max": 1.5,
+   "attendu": null
+  },
+  {
+   "point": [
+    12.683,
+    8.239
+   ],
+   "murs": [
+    "W",
+    "O"
+   ],
+   "item": "window",
+   "attendu": null
+  },
+  {
+   "point": [
+    2.837,
+    11.222
+   ],
+   "murs": [
+    "W",
+    "O"
+   ],
+   "item": "blocked",
+   "attendu": null
+  },
+  {
+   "point": [
+    10.33,
+    -0.412
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "Z"
+   ],
+   "item": "door",
+   "attendu": null
+  },
+  {
+   "point": [
+    13.375,
+    -0.739
+   ],
+   "murs": [
+    "W",
+    "V"
+   ],
+   "item": "entrance",
+   "attendu": null
+  },
+  {
+   "point": [
+    7.383,
+    7.046
+   ],
+   "murs": [
+    "W",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "window",
+   "distance_max": 1.5,
+   "attendu": null
+  },
+  {
+   "point": [
+    13.216,
+    2.969
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "D"
+   ],
+   "item": "blocked",
+   "attendu": null
+  },
+  {
+   "point": [
+    -0.74,
+    -0.798
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "D",
+    "Z"
+   ],
+   "item": "door",
+   "attendu": null
+  },
+  {
+   "point": [
+    -0.839,
+    9.471
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "D"
+   ],
+   "item": "entrance",
+   "attendu": null
+  },
+  {
+   "point": [
+    1.413,
+    9.27
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "Z"
+   ],
+   "item": "window",
+   "attendu": null
+  },
+  {
+   "point": [
+    5.318,
+    6.513
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "blocked",
+   "distance_max": 1.5,
+   "attendu": {
+    "wall_id": "W",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       4.818,
+       5.1
+      ],
+      [
+       5.818,
+       5.1
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    2.881,
+    10.64
+   ],
+   "murs": [
+    "V",
+    "O",
+    "C",
+    "D"
+   ],
+   "item": "door",
+   "attendu": null
+  },
+  {
+   "point": [
+    1.93,
+    -0.64
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "entrance",
+   "attendu": null
+  },
+  {
+   "point": [
+    11.533,
+    9.622
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "Z"
+   ],
+   "item": "window",
+   "attendu": null
+  },
+  {
+   "point": [
+    13.576,
+    12.44
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "Z"
+   ],
+   "item": "blocked",
+   "attendu": null
+  },
+  {
+   "point": [
+    13.576,
+    3.855
+   ],
+   "murs": [
+    "W",
+    "D"
+   ],
+   "item": "door",
+   "distance_max": 1.5,
+   "attendu": null
+  },
+  {
+   "point": [
+    1.775,
+    8.15
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C"
+   ],
+   "item": "entrance",
+   "attendu": {
+    "wall_id": "O",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       2.075,
+       7.87
+      ],
+      [
+       1.825,
+       8.303
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    5.501,
+    6.487
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "D",
+    "Z"
+   ],
+   "item": "window",
+   "attendu": null
+  },
+  {
+   "point": [
+    1.457,
+    -0.061
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C"
+   ],
+   "item": "blocked",
+   "attendu": null
+  },
+  {
+   "point": [
+    6.091,
+    4.321
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "Z"
+   ],
+   "item": "door",
+   "attendu": null
+  },
+  {
+   "point": [
+    11.677,
+    5.984
+   ],
+   "murs": [
+    "C",
+    "D"
+   ],
+   "item": "entrance",
+   "distance_max": 1.5,
+   "attendu": null
+  },
+  {
+   "point": [
+    11.212,
+    10.563
+   ],
+   "murs": [
+    "V",
+    "O",
+    "C",
+    "D"
+   ],
+   "item": "window",
+   "attendu": null
+  },
+  {
+   "point": [
+    5.967,
+    -0.052
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "D"
+   ],
+   "item": "blocked",
+   "attendu": null
+  },
+  {
+   "point": [
+    -0.543,
+    1.758
+   ],
+   "murs": [
+    "V",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "door",
+   "attendu": null
+  },
+  {
+   "point": [
+    5.578,
+    4.871
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "D",
+    "Z"
+   ],
+   "item": "entrance",
+   "attendu": {
+    "wall_id": "W",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       5.578,
+       4.85
+      ],
+      [
+       5.578,
+       5.35
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    5.003,
+    4.279
+   ],
+   "murs": [
+    "V",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "window",
+   "distance_max": 1.5,
+   "attendu": null
+  },
+  {
+   "point": [
+    5.282,
+    12.666
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "D"
+   ],
+   "item": "blocked",
+   "attendu": null
+  },
+  {
+   "point": [
+    2.775,
+    1.736
+   ],
+   "murs": [
+    "W",
+    "V",
+    "Z"
+   ],
+   "item": "door",
+   "attendu": null
+  },
+  {
+   "point": [
+    1.067,
+    10.706
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "Z"
+   ],
+   "item": "entrance",
+   "attendu": null
+  },
+  {
+   "point": [
+    8.881,
+    12.551
+   ],
+   "murs": [
+    "W",
+    "V",
+    "D"
+   ],
+   "item": "window",
+   "attendu": null
+  },
+  {
+   "point": [
+    8.54,
+    12.003
+   ],
+   "murs": [
+    "W",
+    "O",
+    "C",
+    "D"
+   ],
+   "item": "blocked",
+   "distance_max": 1.5,
+   "attendu": {
+    "wall_id": "O",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       8.155,
+       11.669
+      ],
+      [
+       8.878,
+       12.087
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    1.667,
+    11.722
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "D"
+   ],
+   "item": "door",
+   "attendu": null
+  },
+  {
+   "point": [
+    12.744,
+    7.373
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O"
+   ],
+   "item": "entrance",
+   "attendu": {
+    "wall_id": "V",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       12.45,
+       7.373
+      ],
+      [
+       11.85,
+       7.373
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    7.436,
+    11.801
+   ],
+   "murs": [
+    "W",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "window",
+   "attendu": null
+  },
+  {
+   "point": [
+    1.447,
+    11.679
+   ],
+   "murs": [
+    "W",
+    "V",
+    "C",
+    "D"
+   ],
+   "item": "blocked",
+   "attendu": null
+  },
+  {
+   "point": [
+    2.513,
+    8.909
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "door",
+   "distance_max": 1.5,
+   "attendu": {
+    "wall_id": "O",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       2.853,
+       8.319
+      ],
+      [
+       2.603,
+       8.752
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    11.875,
+    8.5
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "D"
+   ],
+   "item": "entrance",
+   "attendu": {
+    "wall_id": "V",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       12.45,
+       8
+      ],
+      [
+       11.85,
+       8
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    9.584,
+    12.962
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "window",
+   "attendu": null
+  },
+  {
+   "point": [
+    5.505,
+    8.552
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "Z"
+   ],
+   "item": "blocked",
+   "attendu": null
+  },
+  {
+   "point": [
+    7.104,
+    8.322
+   ],
+   "murs": [
+    "V",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "door",
+   "attendu": null
+  },
+  {
+   "point": [
+    5.232,
+    11.791
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "Z"
+   ],
+   "item": "entrance",
+   "distance_max": 1.5,
+   "attendu": {
+    "wall_id": "O",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       6.141,
+       10.217
+      ],
+      [
+       5.891,
+       10.65
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    3.165,
+    2.284
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "window",
+   "attendu": null
+  },
+  {
+   "point": [
+    1.544,
+    7.172
+   ],
+   "murs": [
+    "V",
+    "O",
+    "D",
+    "Z"
+   ],
+   "item": "blocked",
+   "attendu": null
+  },
+  {
+   "point": [
+    4.888,
+    0.206
+   ],
+   "murs": [
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "door",
+   "attendu": null
+  },
+  {
+   "point": [
+    2.656,
+    -0.531
+   ],
+   "murs": [
+    "W",
+    "O",
+    "C"
+   ],
+   "item": "entrance",
+   "attendu": null
+  },
+  {
+   "point": [
+    13.364,
+    5.005
+   ],
+   "murs": [
+    "W",
+    "C",
+    "Z"
+   ],
+   "item": "window",
+   "distance_max": 1.5,
+   "attendu": null
+  },
+  {
+   "point": [
+    7.384,
+    8.822
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "blocked",
+   "attendu": null
+  },
+  {
+   "point": [
+    4.658,
+    9.329
+   ],
+   "murs": [
+    "V",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "door",
+   "attendu": null
+  },
+  {
+   "point": [
+    6.761,
+    6.4
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "Z"
+   ],
+   "item": "entrance",
+   "attendu": null
+  },
+  {
+   "point": [
+    10.781,
+    -0.996
+   ],
+   "murs": [
+    "V",
+    "D",
+    "Z"
+   ],
+   "item": "window",
+   "attendu": null
+  },
+  {
+   "point": [
+    9.693,
+    -0.622
+   ],
+   "murs": [
+    "W",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "blocked",
+   "distance_max": 1.5,
+   "attendu": null
+  },
+  {
+   "point": [
+    0.956,
+    3.937
+   ],
+   "murs": [
+    "W",
+    "V",
+    "C",
+    "Z"
+   ],
+   "item": "door",
+   "attendu": null
+  },
+  {
+   "point": [
+    10.199,
+    10.182
+   ],
+   "murs": [
+    "W",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "entrance",
+   "attendu": null
+  },
+  {
+   "point": [
+    11.382,
+    1.959
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "D",
+    "Z"
+   ],
+   "item": "window",
+   "attendu": null
+  },
+  {
+   "point": [
+    11.814,
+    3.064
+   ],
+   "murs": [
+    "V",
+    "C",
+    "Z"
+   ],
+   "item": "blocked",
+   "attendu": {
+    "wall_id": "V",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       12.15,
+       2.564
+      ],
+      [
+       12.15,
+       3.564
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    10.362,
+    0.563
+   ],
+   "murs": [
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "door",
+   "distance_max": 1.5,
+   "attendu": null
+  },
+  {
+   "point": [
+    4.133,
+    6.56
+   ],
+   "murs": [
+    "W",
+    "V",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "entrance",
+   "attendu": null
+  },
+  {
+   "point": [
+    6.746,
+    0.259
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "window",
+   "attendu": null
+  },
+  {
+   "point": [
+    4.803,
+    7.103
+   ],
+   "murs": [
+    "W",
+    "V",
+    "Z"
+   ],
+   "item": "blocked",
+   "attendu": null
+  },
+  {
+   "point": [
+    7.793,
+    5.215
+   ],
+   "murs": [
+    "V",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "door",
+   "attendu": null
+  },
+  {
+   "point": [
+    2.062,
+    4.323
+   ],
+   "murs": [
+    "W",
+    "V",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "entrance",
+   "distance_max": 1.5,
+   "attendu": {
+    "wall_id": "W",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       2.062,
+       4.85
+      ],
+      [
+       2.062,
+       5.35
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    6.378,
+    10.616
+   ],
+   "murs": [
+    "W",
+    "V",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "window",
+   "attendu": null
+  },
+  {
+   "point": [
+    11.784,
+    7.431
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C"
+   ],
+   "item": "blocked",
+   "attendu": {
+    "wall_id": "V",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       12.15,
+       6.931
+      ],
+      [
+       12.15,
+       7.931
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    2.964,
+    7.607
+   ],
+   "murs": [
+    "W",
+    "V",
+    "D",
+    "Z"
+   ],
+   "item": "door",
+   "attendu": null
+  },
+  {
+   "point": [
+    3.99,
+    6.077
+   ],
+   "murs": [
+    "W",
+    "V",
+    "C"
+   ],
+   "item": "entrance",
+   "attendu": null
+  },
+  {
+   "point": [
+    1.389,
+    1.485
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "window",
+   "distance_max": 1.5,
+   "attendu": null
+  },
+  {
+   "point": [
+    8.032,
+    0.911
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "Z"
+   ],
+   "item": "blocked",
+   "attendu": null
+  },
+  {
+   "point": [
+    3.444,
+    10.623
+   ],
+   "murs": [
+    "O",
+    "C",
+    "D"
+   ],
+   "item": "door",
+   "attendu": null
+  },
+  {
+   "point": [
+    7.69,
+    2.753
+   ],
+   "murs": [
+    "V",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "entrance",
+   "attendu": null
+  },
+  {
+   "point": [
+    7.656,
+    11.994
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "Z"
+   ],
+   "item": "window",
+   "attendu": {
+    "wall_id": "O",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       7.402,
+       11.234
+      ],
+      [
+       8.441,
+       11.834
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    7.71,
+    2.177
+   ],
+   "murs": [
+    "V",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "blocked",
+   "distance_max": 1.5,
+   "attendu": null
+  },
+  {
+   "point": [
+    2.94,
+    -0.561
+   ],
+   "murs": [
+    "W",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "door",
+   "attendu": null
+  },
+  {
+   "point": [
+    7.349,
+    6.221
+   ],
+   "murs": [
+    "V",
+    "O",
+    "C",
+    "Z"
+   ],
+   "item": "entrance",
+   "attendu": null
+  },
+  {
+   "point": [
+    6.197,
+    9.134
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "D"
+   ],
+   "item": "window",
+   "attendu": null
+  },
+  {
+   "point": [
+    1.386,
+    4.16
+   ],
+   "murs": [
+    "W",
+    "O",
+    "C",
+    "D"
+   ],
+   "item": "blocked",
+   "attendu": null
+  },
+  {
+   "point": [
+    9.633,
+    12.948
+   ],
+   "murs": [
+    "O",
+    "C",
+    "D"
+   ],
+   "item": "door",
+   "distance_max": 1.5,
+   "attendu": {
+    "wall_id": "O",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       9.003,
+       11.87
+      ],
+      [
+       8.753,
+       12.303
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    2.405,
+    5.173
+   ],
+   "murs": [
+    "V",
+    "O",
+    "Z"
+   ],
+   "item": "entrance",
+   "attendu": null
+  },
+  {
+   "point": [
+    5.115,
+    4.397
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "Z"
+   ],
+   "item": "window",
+   "attendu": null
+  },
+  {
+   "point": [
+    1.362,
+    8.162
+   ],
+   "murs": [
+    "V",
+    "O",
+    "C",
+    "D"
+   ],
+   "item": "blocked",
+   "attendu": {
+    "wall_id": "O",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       1.95,
+       8.087
+      ],
+      [
+       2.383,
+       8.337
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    3.84,
+    5.042
+   ],
+   "murs": [
+    "W",
+    "O",
+    "D",
+    "Z"
+   ],
+   "item": "door",
+   "attendu": {
+    "wall_id": "W",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       3.84,
+       4.85
+      ],
+      [
+       3.84,
+       5.35
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    0.747,
+    1.326
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "Z"
+   ],
+   "item": "entrance",
+   "distance_max": 1.5,
+   "attendu": null
+  },
+  {
+   "point": [
+    9.392,
+    0.888
+   ],
+   "murs": [
+    "W",
+    "V",
+    "C",
+    "D"
+   ],
+   "item": "window",
+   "attendu": null
+  },
+  {
+   "point": [
+    2.211,
+    -0.359
+   ],
+   "murs": [
+    "V",
+    "O",
+    "C",
+    "D"
+   ],
+   "item": "blocked",
+   "attendu": null
+  },
+  {
+   "point": [
+    2.606,
+    4.126
+   ],
+   "murs": [
+    "W",
+    "V",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "door",
+   "attendu": null
+  },
+  {
+   "point": [
+    6.694,
+    1.848
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "entrance",
+   "attendu": null
+  },
+  {
+   "point": [
+    4.942,
+    -0.905
+   ],
+   "murs": [
+    "V",
+    "O",
+    "C",
+    "D"
+   ],
+   "item": "window",
+   "distance_max": 1.5,
+   "attendu": {
+    "wall_id": "C",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       4.05,
+       0
+      ],
+      [
+       4.05,
+       0.6
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    9.287,
+    -0.824
+   ],
+   "murs": [
+    "O",
+    "C",
+    "Z"
+   ],
+   "item": "blocked",
+   "attendu": null
+  },
+  {
+   "point": [
+    12.64,
+    -0.444
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "door",
+   "attendu": {
+    "wall_id": "V",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       12.45,
+       0
+      ],
+      [
+       11.85,
+       0
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    2.834,
+    12.375
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "entrance",
+   "attendu": null
+  },
+  {
+   "point": [
+    5.551,
+    3.497
+   ],
+   "murs": [
+    "C",
+    "D"
+   ],
+   "item": "window",
+   "attendu": null
+  },
+  {
+   "point": [
+    1.976,
+    10.503
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "Z"
+   ],
+   "item": "blocked",
+   "distance_max": 1.5,
+   "attendu": null
+  },
+  {
+   "point": [
+    4.7,
+    5.242
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "door",
+   "attendu": {
+    "wall_id": "W",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       4.7,
+       4.85
+      ],
+      [
+       4.7,
+       5.35
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    12.373,
+    3.844
+   ],
+   "murs": [
+    "V",
+    "O",
+    "Z"
+   ],
+   "item": "entrance",
+   "attendu": {
+    "wall_id": "V",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       12.45,
+       3.844
+      ],
+      [
+       11.85,
+       3.844
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    12.831,
+    6.097
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "D"
+   ],
+   "item": "window",
+   "attendu": {
+    "wall_id": "V",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       12.15,
+       5.497
+      ],
+      [
+       12.15,
+       6.697
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    9.896,
+    3.126
+   ],
+   "murs": [
+    "V",
+    "O",
+    "Z"
+   ],
+   "item": "blocked",
+   "attendu": null
+  },
+  {
+   "point": [
+    11.185,
+    4.155
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "Z"
+   ],
+   "item": "door",
+   "distance_max": 1.5,
+   "attendu": {
+    "wall_id": "V",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       12.45,
+       4.155
+      ],
+      [
+       11.85,
+       4.155
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    -0.206,
+    4.708
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "D"
+   ],
+   "item": "entrance",
+   "attendu": {
+    "wall_id": "W",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       0,
+       4.85
+      ],
+      [
+       0,
+       5.35
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    1.174,
+    2.265
+   ],
+   "murs": [
+    "V",
+    "O",
+    "C"
+   ],
+   "item": "window",
+   "attendu": null
+  },
+  {
+   "point": [
+    13.59,
+    12.809
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "blocked",
+   "attendu": null
+  },
+  {
+   "point": [
+    4.601,
+    2.304
+   ],
+   "murs": [
+    "D",
+    "Z"
+   ],
+   "item": "door",
+   "attendu": null
+  },
+  {
+   "point": [
+    9.283,
+    3.503
+   ],
+   "murs": [
+    "W",
+    "O",
+    "C",
+    "D"
+   ],
+   "item": "entrance",
+   "distance_max": 1.5,
+   "attendu": {
+    "wall_id": "W",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       9.283,
+       4.85
+      ],
+      [
+       9.283,
+       5.35
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    0.478,
+    10.326
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "window",
+   "attendu": null
+  },
+  {
+   "point": [
+    -0.13,
+    11.279
+   ],
+   "murs": [
+    "V",
+    "O",
+    "Z"
+   ],
+   "item": "blocked",
+   "attendu": null
+  },
+  {
+   "point": [
+    6.72,
+    3.7
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "door",
+   "attendu": null
+  },
+  {
+   "point": [
+    3.005,
+    1.073
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "D"
+   ],
+   "item": "entrance",
+   "attendu": null
+  },
+  {
+   "point": [
+    8.997,
+    12.384
+   ],
+   "murs": [
+    "W",
+    "V",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "window",
+   "distance_max": 1.5,
+   "attendu": null
+  },
+  {
+   "point": [
+    8.94,
+    4.805
+   ],
+   "murs": [
+    "W",
+    "C",
+    "D"
+   ],
+   "item": "blocked",
+   "attendu": {
+    "wall_id": "W",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       8.44,
+       5.1
+      ],
+      [
+       9.44,
+       5.1
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    -0.733,
+    8.589
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C"
+   ],
+   "item": "door",
+   "attendu": null
+  },
+  {
+   "point": [
+    3.308,
+    11.639
+   ],
+   "murs": [
+    "W",
+    "V",
+    "C",
+    "Z"
+   ],
+   "item": "entrance",
+   "attendu": null
+  },
+  {
+   "point": [
+    10.69,
+    5.262
+   ],
+   "murs": [
+    "W",
+    "V",
+    "D",
+    "Z"
+   ],
+   "item": "window",
+   "attendu": null
+  },
+  {
+   "point": [
+    1.78,
+    7.838
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "D"
+   ],
+   "item": "blocked",
+   "distance_max": 1.5,
+   "attendu": {
+    "wall_id": "O",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       1.95,
+       8.087
+      ],
+      [
+       2.383,
+       8.337
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    2.402,
+    1.538
+   ],
+   "murs": [
+    "W",
+    "C",
+    "Z"
+   ],
+   "item": "door",
+   "attendu": null
+  },
+  {
+   "point": [
+    11.178,
+    0.471
+   ],
+   "murs": [
+    "W",
+    "O",
+    "C",
+    "D"
+   ],
+   "item": "entrance",
+   "attendu": null
+  },
+  {
+   "point": [
+    8.176,
+    2.058
+   ],
+   "murs": [
+    "V",
+    "C"
+   ],
+   "item": "window",
+   "attendu": null
+  },
+  {
+   "point": [
+    -0.691,
+    11.468
+   ],
+   "murs": [
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "blocked",
+   "attendu": null
+  },
+  {
+   "point": [
+    4.239,
+    11.557
+   ],
+   "murs": [
+    "W",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "door",
+   "distance_max": 1.5,
+   "attendu": null
+  },
+  {
+   "point": [
+    5.264,
+    5.151
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "Z"
+   ],
+   "item": "entrance",
+   "attendu": {
+    "wall_id": "W",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       5.264,
+       4.85
+      ],
+      [
+       5.264,
+       5.35
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    0.775,
+    8.472
+   ],
+   "murs": [
+    "V",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "window",
+   "attendu": null
+  },
+  {
+   "point": [
+    13.855,
+    11.539
+   ],
+   "murs": [
+    "V",
+    "O",
+    "C",
+    "D"
+   ],
+   "item": "blocked",
+   "attendu": null
+  },
+  {
+   "point": [
+    13.49,
+    11.947
+   ],
+   "murs": [
+    "W",
+    "O",
+    "C"
+   ],
+   "item": "door",
+   "attendu": null
+  },
+  {
+   "point": [
+    8.828,
+    3.97
+   ],
+   "murs": [
+    "W",
+    "O",
+    "Z"
+   ],
+   "item": "entrance",
+   "distance_max": 1.5,
+   "attendu": {
+    "wall_id": "W",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       8.828,
+       4.85
+      ],
+      [
+       8.828,
+       5.35
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    4.176,
+    8.804
+   ],
+   "murs": [
+    "V",
+    "O",
+    "C"
+   ],
+   "item": "window",
+   "attendu": {
+    "wall_id": "O",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       3.411,
+       8.93
+      ],
+      [
+       4.45,
+       9.53
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    10.02,
+    6.297
+   ],
+   "murs": [
+    "W",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "blocked",
+   "attendu": null
+  },
+  {
+   "point": [
+    9.119,
+    11.75
+   ],
+   "murs": [
+    "V",
+    "D",
+    "Z"
+   ],
+   "item": "door",
+   "attendu": null
+  },
+  {
+   "point": [
+    7.705,
+    7.46
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "entrance",
+   "attendu": null
+  },
+  {
+   "point": [
+    6.952,
+    11.944
+   ],
+   "murs": [
+    "W",
+    "V",
+    "C",
+    "D"
+   ],
+   "item": "window",
+   "distance_max": 1.5,
+   "attendu": null
+  },
+  {
+   "point": [
+    10.485,
+    9.933
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "D"
+   ],
+   "item": "blocked",
+   "attendu": null
+  },
+  {
+   "point": [
+    0.723,
+    11.926
+   ],
+   "murs": [
+    "W",
+    "C",
+    "Z"
+   ],
+   "item": "door",
+   "attendu": null
+  },
+  {
+   "point": [
+    13.499,
+    11.378
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "D"
+   ],
+   "item": "entrance",
+   "attendu": null
+  },
+  {
+   "point": [
+    3.428,
+    9.098
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "D"
+   ],
+   "item": "window",
+   "attendu": {
+    "wall_id": "O",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       2.977,
+       8.679
+      ],
+      [
+       4.016,
+       9.279
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    2.254,
+    7.929
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O"
+   ],
+   "item": "blocked",
+   "distance_max": 1.5,
+   "attendu": {
+    "wall_id": "O",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       1.95,
+       8.087
+      ],
+      [
+       2.543,
+       8.429
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    5.192,
+    11.789
+   ],
+   "murs": [
+    "C",
+    "Z"
+   ],
+   "item": "door",
+   "attendu": null
+  },
+  {
+   "point": [
+    10.419,
+    11.481
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "entrance",
+   "attendu": null
+  },
+  {
+   "point": [
+    2.448,
+    0.567
+   ],
+   "murs": [
+    "V",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "window",
+   "attendu": null
+  },
+  {
+   "point": [
+    1.455,
+    4.568
+   ],
+   "murs": [
+    "V",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "blocked",
+   "attendu": null
+  },
+  {
+   "point": [
+    9.239,
+    6.62
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "door",
+   "distance_max": 1.5,
+   "attendu": {
+    "wall_id": "W",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       9.239,
+       4.85
+      ],
+      [
+       9.239,
+       5.35
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    3.094,
+    3.132
+   ],
+   "murs": [
+    "W",
+    "O",
+    "C",
+    "Z"
+   ],
+   "item": "entrance",
+   "attendu": null
+  },
+  {
+   "point": [
+    7.473,
+    0.445
+   ],
+   "murs": [
+    "W",
+    "V",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "window",
+   "attendu": null
+  },
+  {
+   "point": [
+    12.19,
+    -0.828
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "Z"
+   ],
+   "item": "blocked",
+   "attendu": null
+  },
+  {
+   "point": [
+    9.366,
+    11.547
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "door",
+   "attendu": null
+  },
+  {
+   "point": [
+    11.621,
+    9.182
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "D",
+    "Z"
+   ],
+   "item": "entrance",
+   "distance_max": 1.5,
+   "attendu": {
+    "wall_id": "V",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       12.45,
+       8
+      ],
+      [
+       11.85,
+       8
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    9.841,
+    8.408
+   ],
+   "murs": [
+    "W",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "window",
+   "attendu": null
+  },
+  {
+   "point": [
+    0.823,
+    -0.802
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "D",
+    "Z"
+   ],
+   "item": "blocked",
+   "attendu": null
+  },
+  {
+   "point": [
+    -0.019,
+    0.185
+   ],
+   "murs": [
+    "W",
+    "V",
+    "D",
+    "Z"
+   ],
+   "item": "door",
+   "attendu": null
+  },
+  {
+   "point": [
+    2.729,
+    -0.025
+   ],
+   "murs": [
+    "V",
+    "O",
+    "C"
+   ],
+   "item": "entrance",
+   "attendu": null
+  },
+  {
+   "point": [
+    3.079,
+    0.022
+   ],
+   "murs": [
+    "W",
+    "V",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "window",
+   "distance_max": 1.5,
+   "attendu": {
+    "wall_id": "C",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       4.05,
+       0
+      ],
+      [
+       4.05,
+       0.622
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    8.578,
+    10.808
+   ],
+   "murs": [
+    "W",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "blocked",
+   "attendu": null
+  },
+  {
+   "point": [
+    5.512,
+    5.571
+   ],
+   "murs": [
+    "W",
+    "V",
+    "C",
+    "D"
+   ],
+   "item": "door",
+   "attendu": {
+    "wall_id": "W",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       5.512,
+       4.85
+      ],
+      [
+       5.512,
+       5.35
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    4.874,
+    3.073
+   ],
+   "murs": [
+    "V",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "entrance",
+   "attendu": null
+  },
+  {
+   "point": [
+    8.96,
+    10.99
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "D"
+   ],
+   "item": "window",
+   "attendu": null
+  },
+  {
+   "point": [
+    10.849,
+    11.888
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O"
+   ],
+   "item": "blocked",
+   "distance_max": 1.5,
+   "attendu": null
+  },
+  {
+   "point": [
+    8.671,
+    2.202
+   ],
+   "murs": [
+    "W",
+    "V",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "door",
+   "attendu": null
+  },
+  {
+   "point": [
+    11.069,
+    7.108
+   ],
+   "murs": [
+    "W",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "entrance",
+   "attendu": null
+  },
+  {
+   "point": [
+    10.666,
+    0.734
+   ],
+   "murs": [
+    "V",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "window",
+   "attendu": null
+  },
+  {
+   "point": [
+    0.717,
+    1.498
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "D"
+   ],
+   "item": "blocked",
+   "attendu": null
+  },
+  {
+   "point": [
+    3.185,
+    8.251
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "door",
+   "distance_max": 1.5,
+   "attendu": {
+    "wall_id": "O",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       3.072,
+       8.446
+      ],
+      [
+       2.822,
+       8.879
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    12.214,
+    2.204
+   ],
+   "murs": [
+    "V",
+    "O",
+    "D",
+    "Z"
+   ],
+   "item": "entrance",
+   "attendu": {
+    "wall_id": "V",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       12.45,
+       2.204
+      ],
+      [
+       11.85,
+       2.204
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    2.764,
+    12.943
+   ],
+   "murs": [
+    "C"
+   ],
+   "item": "window",
+   "attendu": null
+  },
+  {
+   "point": [
+    10.739,
+    10.009
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "blocked",
+   "attendu": null
+  },
+  {
+   "point": [
+    3.197,
+    12.205
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O"
+   ],
+   "item": "door",
+   "attendu": null
+  },
+  {
+   "point": [
+    3.838,
+    5.451
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "Z"
+   ],
+   "item": "entrance",
+   "distance_max": 1.5,
+   "attendu": {
+    "wall_id": "W",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       3.838,
+       4.85
+      ],
+      [
+       3.838,
+       5.35
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    1.822,
+    4.516
+   ],
+   "murs": [
+    "W",
+    "V",
+    "C"
+   ],
+   "item": "window",
+   "attendu": {
+    "wall_id": "W",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       1.222,
+       5.1
+      ],
+      [
+       2.422,
+       5.1
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    8.4,
+    -0.042
+   ],
+   "murs": [
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "blocked",
+   "attendu": null
+  },
+  {
+   "point": [
+    4.57,
+    5.442
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "Z"
+   ],
+   "item": "door",
+   "attendu": {
+    "wall_id": "W",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       4.57,
+       4.85
+      ],
+      [
+       4.57,
+       5.35
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    8.418,
+    6.34
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "D",
+    "Z"
+   ],
+   "item": "entrance",
+   "attendu": null
+  },
+  {
+   "point": [
+    8.687,
+    8.432
+   ],
+   "murs": [
+    "W",
+    "V",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "window",
+   "distance_max": 1.5,
+   "attendu": null
+  },
+  {
+   "point": [
+    -0.203,
+    1.855
+   ],
+   "murs": [
+    "W",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "blocked",
+   "attendu": null
+  },
+  {
+   "point": [
+    7.346,
+    11.789
+   ],
+   "murs": [
+    "V",
+    "O",
+    "C",
+    "Z"
+   ],
+   "item": "door",
+   "attendu": {
+    "wall_id": "O",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       7.725,
+       11.132
+      ],
+      [
+       7.475,
+       11.565
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    6.989,
+    6.277
+   ],
+   "murs": [
+    "W",
+    "V",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "entrance",
+   "attendu": null
+  },
+  {
+   "point": [
+    0.155,
+    11.932
+   ],
+   "murs": [
+    "W",
+    "V",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "window",
+   "attendu": null
+  },
+  {
+   "point": [
+    10.782,
+    6.782
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "D"
+   ],
+   "item": "blocked",
+   "distance_max": 1.5,
+   "attendu": {
+    "wall_id": "V",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       12.15,
+       6.282
+      ],
+      [
+       12.15,
+       7.282
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    5.618,
+    7.264
+   ],
+   "murs": [
+    "V",
+    "O",
+    "C",
+    "D"
+   ],
+   "item": "door",
+   "attendu": null
+  },
+  {
+   "point": [
+    6.623,
+    2.177
+   ],
+   "murs": [
+    "W",
+    "O",
+    "C",
+    "Z"
+   ],
+   "item": "entrance",
+   "attendu": null
+  },
+  {
+   "point": [
+    11.339,
+    11.796
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "D"
+   ],
+   "item": "window",
+   "attendu": null
+  },
+  {
+   "point": [
+    5.221,
+    1.521
+   ],
+   "murs": [
+    "V",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "blocked",
+   "attendu": null
+  },
+  {
+   "point": [
+    0.376,
+    2.367
+   ],
+   "murs": [
+    "V",
+    "C",
+    "Z"
+   ],
+   "item": "door",
+   "distance_max": 1.5,
+   "attendu": null
+  },
+  {
+   "point": [
+    4.965,
+    -0.96
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "entrance",
+   "attendu": null
+  },
+  {
+   "point": [
+    13.435,
+    9.266
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "Z"
+   ],
+   "item": "window",
+   "attendu": null
+  },
+  {
+   "point": [
+    10.828,
+    8.543
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "blocked",
+   "attendu": null
+  },
+  {
+   "point": [
+    8.277,
+    12.154
+   ],
+   "murs": [
+    "W",
+    "D",
+    "Z"
+   ],
+   "item": "door",
+   "attendu": null
+  },
+  {
+   "point": [
+    10.179,
+    5.212
+   ],
+   "murs": [
+    "W",
+    "O",
+    "D",
+    "Z"
+   ],
+   "item": "entrance",
+   "distance_max": 1.5,
+   "attendu": {
+    "wall_id": "W",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       10,
+       4.85
+      ],
+      [
+       10,
+       5.35
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    0.837,
+    5.126
+   ],
+   "murs": [
+    "V",
+    "D",
+    "Z"
+   ],
+   "item": "window",
+   "attendu": null
+  },
+  {
+   "point": [
+    5.941,
+    10.328
+   ],
+   "murs": [
+    "V",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "blocked",
+   "attendu": {
+    "wall_id": "O",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       5.481,
+       10.125
+      ],
+      [
+       6.347,
+       10.625
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    8.749,
+    12.476
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "D"
+   ],
+   "item": "door",
+   "attendu": {
+    "wall_id": "O",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       9.003,
+       11.87
+      ],
+      [
+       8.753,
+       12.303
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    10.898,
+    4.69
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C"
+   ],
+   "item": "entrance",
+   "attendu": null
+  },
+  {
+   "point": [
+    0.171,
+    6.874
+   ],
+   "murs": [
+    "O",
+    "Z"
+   ],
+   "item": "window",
+   "distance_max": 1.5,
+   "attendu": null
+  },
+  {
+   "point": [
+    3.91,
+    0.37
+   ],
+   "murs": [
+    "W",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "blocked",
+   "attendu": {
+    "wall_id": "C",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       4.05,
+       0
+      ],
+      [
+       4.05,
+       0.8
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    3.767,
+    11.646
+   ],
+   "murs": [
+    "W",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "door",
+   "attendu": null
+  },
+  {
+   "point": [
+    13.386,
+    12.298
+   ],
+   "murs": [
+    "V",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "entrance",
+   "attendu": null
+  },
+  {
+   "point": [
+    0.818,
+    4.89
+   ],
+   "murs": [
+    "V",
+    "O",
+    "C",
+    "D"
+   ],
+   "item": "window",
+   "attendu": null
+  },
+  {
+   "point": [
+    11.069,
+    7.75
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "D"
+   ],
+   "item": "blocked",
+   "distance_max": 1.5,
+   "attendu": {
+    "wall_id": "V",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       12.15,
+       7.25
+      ],
+      [
+       12.15,
+       8
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    3.346,
+    3.52
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "Z"
+   ],
+   "item": "door",
+   "attendu": null
+  },
+  {
+   "point": [
+    2.95,
+    5.993
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "entrance",
+   "attendu": null
+  },
+  {
+   "point": [
+    8.792,
+    0.084
+   ],
+   "murs": [
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "window",
+   "attendu": null
+  },
+  {
+   "point": [
+    2.594,
+    11.358
+   ],
+   "murs": [
+    "W",
+    "V",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "blocked",
+   "attendu": null
+  },
+  {
+   "point": [
+    -0.005,
+    11.951
+   ],
+   "murs": [
+    "W",
+    "O",
+    "Z"
+   ],
+   "item": "door",
+   "distance_max": 1.5,
+   "attendu": null
+  },
+  {
+   "point": [
+    5.275,
+    6.161
+   ],
+   "murs": [
+    "V",
+    "C",
+    "Z"
+   ],
+   "item": "entrance",
+   "attendu": null
+  },
+  {
+   "point": [
+    2.239,
+    5.394
+   ],
+   "murs": [
+    "W",
+    "C",
+    "D"
+   ],
+   "item": "window",
+   "attendu": {
+    "wall_id": "W",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       1.639,
+       5.1
+      ],
+      [
+       2.839,
+       5.1
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    1.432,
+    1.632
+   ],
+   "murs": [
+    "W",
+    "D"
+   ],
+   "item": "blocked",
+   "attendu": null
+  },
+  {
+   "point": [
+    1.801,
+    -0.386
+   ],
+   "murs": [
+    "W",
+    "V",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "door",
+   "attendu": null
+  },
+  {
+   "point": [
+    -0.651,
+    -0.495
+   ],
+   "murs": [
+    "O",
+    "Z"
+   ],
+   "item": "entrance",
+   "distance_max": 1.5,
+   "attendu": null
+  },
+  {
+   "point": [
+    10.844,
+    1.047
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "window",
+   "attendu": null
+  },
+  {
+   "point": [
+    13.178,
+    -0.502
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "Z"
+   ],
+   "item": "blocked",
+   "attendu": null
+  },
+  {
+   "point": [
+    6.948,
+    4.764
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "door",
+   "attendu": {
+    "wall_id": "W",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       6.948,
+       4.85
+      ],
+      [
+       6.948,
+       5.35
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    4.308,
+    0.718
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "entrance",
+   "attendu": {
+    "wall_id": "C",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       4.25,
+       0.718
+      ],
+      [
+       3.85,
+       0.718
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    1.093,
+    10.892
+   ],
+   "murs": [
+    "W",
+    "C",
+    "Z"
+   ],
+   "item": "window",
+   "distance_max": 1.5,
+   "attendu": null
+  },
+  {
+   "point": [
+    10.662,
+    0.923
+   ],
+   "murs": [
+    "W",
+    "C"
+   ],
+   "item": "blocked",
+   "attendu": null
+  },
+  {
+   "point": [
+    5.496,
+    1.69
+   ],
+   "murs": [
+    "W",
+    "D"
+   ],
+   "item": "door",
+   "attendu": null
+  },
+  {
+   "point": [
+    4.63,
+    2.798
+   ],
+   "murs": [],
+   "item": "entrance",
+   "attendu": null
+  },
+  {
+   "point": [
+    3.889,
+    3.308
+   ],
+   "murs": [
+    "V",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "window",
+   "attendu": null
+  },
+  {
+   "point": [
+    3.37,
+    8.368
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "blocked",
+   "distance_max": 1.5,
+   "attendu": {
+    "wall_id": "O",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       2.704,
+       8.522
+      ],
+      [
+       3.57,
+       9.022
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    8.495,
+    4.649
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "door",
+   "attendu": {
+    "wall_id": "W",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       8.495,
+       4.85
+      ],
+      [
+       8.495,
+       5.35
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    13.422,
+    1.596
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "D",
+    "Z"
+   ],
+   "item": "entrance",
+   "attendu": null
+  },
+  {
+   "point": [
+    11.52,
+    0.132
+   ],
+   "murs": [
+    "W",
+    "O",
+    "C"
+   ],
+   "item": "window",
+   "attendu": null
+  },
+  {
+   "point": [
+    -0.092,
+    10.536
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "blocked",
+   "attendu": null
+  },
+  {
+   "point": [
+    1.904,
+    12.99
+   ],
+   "murs": [
+    "W",
+    "O",
+    "D",
+    "Z"
+   ],
+   "item": "door",
+   "distance_max": 1.5,
+   "attendu": null
+  },
+  {
+   "point": [
+    -0.976,
+    9.176
+   ],
+   "murs": [
+    "W",
+    "O",
+    "D"
+   ],
+   "item": "entrance",
+   "attendu": null
+  },
+  {
+   "point": [
+    4.966,
+    5.747
+   ],
+   "murs": [
+    "W",
+    "Z"
+   ],
+   "item": "window",
+   "attendu": {
+    "wall_id": "W",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       4.366,
+       5.1
+      ],
+      [
+       5.566,
+       5.1
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    6.274,
+    8.795
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "D",
+    "Z"
+   ],
+   "item": "blocked",
+   "attendu": null
+  },
+  {
+   "point": [
+    8.999,
+    6.075
+   ],
+   "murs": [
+    "W",
+    "V"
+   ],
+   "item": "door",
+   "attendu": null
+  },
+  {
+   "point": [
+    3.498,
+    10.053
+   ],
+   "murs": [
+    "O",
+    "C",
+    "D"
+   ],
+   "item": "entrance",
+   "distance_max": 1.5,
+   "attendu": {
+    "wall_id": "O",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       4.087,
+       9.032
+      ],
+      [
+       3.837,
+       9.465
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    1.94,
+    12.928
+   ],
+   "murs": [
+    "W",
+    "O",
+    "C",
+    "Z"
+   ],
+   "item": "window",
+   "attendu": null
+  },
+  {
+   "point": [
+    11.941,
+    -0.033
+   ],
+   "murs": [
+    "W",
+    "C",
+    "Z"
+   ],
+   "item": "blocked",
+   "attendu": null
+  },
+  {
+   "point": [
+    2.916,
+    -0.766
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "D"
+   ],
+   "item": "door",
+   "attendu": null
+  },
+  {
+   "point": [
+    11.243,
+    10.376
+   ],
+   "murs": [
+    "V",
+    "O",
+    "D",
+    "Z"
+   ],
+   "item": "entrance",
+   "attendu": null
+  },
+  {
+   "point": [
+    0.051,
+    8.554
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O"
+   ],
+   "item": "window",
+   "distance_max": 1.5,
+   "attendu": null
+  },
+  {
+   "point": [
+    11.157,
+    8.811
+   ],
+   "murs": [
+    "V",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "blocked",
+   "attendu": null
+  },
+  {
+   "point": [
+    2.967,
+    6.748
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "Z"
+   ],
+   "item": "door",
+   "attendu": null
+  },
+  {
+   "point": [
+    12.48,
+    10.133
+   ],
+   "murs": [
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "entrance",
+   "attendu": null
+  },
+  {
+   "point": [
+    3.244,
+    3.025
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "D",
+    "Z"
+   ],
+   "item": "window",
+   "attendu": null
+  },
+  {
+   "point": [
+    2.733,
+    4.211
+   ],
+   "murs": [
+    "V",
+    "O",
+    "C",
+    "D"
+   ],
+   "item": "blocked",
+   "distance_max": 1.5,
+   "attendu": null
+  },
+  {
+   "point": [
+    4.728,
+    12.784
+   ],
+   "murs": [
+    "W",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "door",
+   "attendu": null
+  },
+  {
+   "point": [
+    4.844,
+    2.619
+   ],
+   "murs": [
+    "W",
+    "V",
+    "C",
+    "D"
+   ],
+   "item": "entrance",
+   "attendu": null
+  },
+  {
+   "point": [
+    4.09,
+    12.327
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "Z"
+   ],
+   "item": "window",
+   "attendu": null
+  },
+  {
+   "point": [
+    0.666,
+    1.267
+   ],
+   "murs": [
+    "W",
+    "V",
+    "C",
+    "D"
+   ],
+   "item": "blocked",
+   "attendu": null
+  },
+  {
+   "point": [
+    3.852,
+    0.514
+   ],
+   "murs": [
+    "W",
+    "O",
+    "Z"
+   ],
+   "item": "door",
+   "distance_max": 1.5,
+   "attendu": null
+  },
+  {
+   "point": [
+    11.089,
+    1.247
+   ],
+   "murs": [
+    "V",
+    "O",
+    "C",
+    "Z"
+   ],
+   "item": "entrance",
+   "attendu": null
+  },
+  {
+   "point": [
+    0.538,
+    2.485
+   ],
+   "murs": [
+    "W",
+    "V",
+    "D",
+    "Z"
+   ],
+   "item": "window",
+   "attendu": null
+  },
+  {
+   "point": [
+    0.823,
+    11.409
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "Z"
+   ],
+   "item": "blocked",
+   "attendu": null
+  },
+  {
+   "point": [
+    2.675,
+    9.656
+   ],
+   "murs": [
+    "W",
+    "V",
+    "D",
+    "Z"
+   ],
+   "item": "door",
+   "attendu": null
+  },
+  {
+   "point": [
+    2.955,
+    6.686
+   ],
+   "murs": [
+    "W",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "entrance",
+   "distance_max": 1.5,
+   "attendu": {
+    "wall_id": "W",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       2.955,
+       4.85
+      ],
+      [
+       2.955,
+       5.35
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    12.062,
+    12.218
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "window",
+   "attendu": null
+  },
+  {
+   "point": [
+    13.51,
+    8.748
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C"
+   ],
+   "item": "blocked",
+   "attendu": null
+  },
+  {
+   "point": [
+    -0.809,
+    10.499
+   ],
+   "murs": [
+    "V",
+    "Z"
+   ],
+   "item": "door",
+   "attendu": null
+  },
+  {
+   "point": [
+    0.838,
+    3.085
+   ],
+   "murs": [
+    "W",
+    "O",
+    "C",
+    "Z"
+   ],
+   "item": "entrance",
+   "attendu": null
+  },
+  {
+   "point": [
+    5.982,
+    3.426
+   ],
+   "murs": [
+    "W",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "window",
+   "distance_max": 1.5,
+   "attendu": null
+  },
+  {
+   "point": [
+    0.585,
+    2.641
+   ],
+   "murs": [
+    "W",
+    "Z"
+   ],
+   "item": "blocked",
+   "attendu": null
+  },
+  {
+   "point": [
+    5.691,
+    3.589
+   ],
+   "murs": [
+    "W",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "door",
+   "attendu": null
+  },
+  {
+   "point": [
+    8.036,
+    12.517
+   ],
+   "murs": [
+    "V",
+    "O",
+    "C",
+    "D",
+    "Z"
+   ],
+   "item": "entrance",
+   "attendu": null
+  },
+  {
+   "point": [
+    10.295,
+    1.774
+   ],
+   "murs": [
+    "W",
+    "V",
+    "D",
+    "Z"
+   ],
+   "item": "window",
+   "attendu": null
+  },
+  {
+   "point": [
+    -0.322,
+    11.089
+   ],
+   "murs": [
+    "W",
+    "V",
+    "D"
+   ],
+   "item": "blocked",
+   "distance_max": 1.5,
+   "attendu": null
+  },
+  {
+   "point": [
+    5.967,
+    5.726
+   ],
+   "murs": [
+    "V",
+    "O",
+    "C",
+    "Z"
+   ],
+   "item": "door",
+   "attendu": null
+  },
+  {
+   "point": [
+    -0.869,
+    0.877
+   ],
+   "murs": [
+    "W",
+    "O",
+    "C",
+    "D"
+   ],
+   "item": "entrance",
+   "attendu": null
+  },
+  {
+   "point": [
+    11.597,
+    6.383
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "C",
+    "Z"
+   ],
+   "item": "window",
+   "attendu": {
+    "wall_id": "V",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       12.15,
+       5.783
+      ],
+      [
+       12.15,
+       6.983
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "point": [
+    6.502,
+    4.524
+   ],
+   "murs": [
+    "W",
+    "V",
+    "O",
+    "Z"
+   ],
+   "item": "blocked",
+   "attendu": {
+    "wall_id": "W",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       6.002,
+       5.1
+      ],
+      [
+       7.002,
+       5.1
+      ]
+     ]
+    }
+   }
+  }
+ ],
+ "apercus": [
+  {
+   "geometrie": {
+    "type": "Point",
+    "coordinates": [
+     1,
+     1
+    ]
+   },
+   "attendu": [
+    [
+     [
+      0.75,
+      0.75
+     ],
+     [
+      1.25,
+      0.75
+     ],
+     [
+      1.25,
+      1.25
+     ],
+     [
+      0.75,
+      1.25
+     ],
+     [
+      0.75,
+      0.75
+     ]
+    ]
+   ]
+  },
+  {
+   "geometrie": {
+    "type": "Point",
+    "coordinates": [
+     1,
+     1
+    ]
+   },
+   "taille": 0.18,
+   "attendu": [
+    [
+     [
+      0.8200000000000001,
+      0.8200000000000001
+     ],
+     [
+      1.18,
+      0.8200000000000001
+     ],
+     [
+      1.18,
+      1.18
+     ],
+     [
+      0.8200000000000001,
+      1.18
+     ],
+     [
+      0.8200000000000001,
+      0.8200000000000001
+     ]
+    ]
+   ]
+  },
+  {
+   "geometrie": {
+    "type": "Point",
+    "coordinates": [
+     -3.25,
+     7.5
+    ]
+   },
+   "attendu": [
+    [
+     [
+      -3.5,
+      7.25
+     ],
+     [
+      -3,
+      7.25
+     ],
+     [
+      -3,
+      7.75
+     ],
+     [
+      -3.5,
+      7.75
+     ],
+     [
+      -3.5,
+      7.25
+     ]
+    ]
+   ]
+  },
+  {
+   "geometrie": {
+    "type": "Point",
+    "coordinates": [
+     -3.25,
+     7.5
+    ]
+   },
+   "taille": 0.18,
+   "attendu": [
+    [
+     [
+      -3.43,
+      7.32
+     ],
+     [
+      -3.07,
+      7.32
+     ],
+     [
+      -3.07,
+      7.68
+     ],
+     [
+      -3.43,
+      7.68
+     ],
+     [
+      -3.43,
+      7.32
+     ]
+    ]
+   ]
+  },
+  {
+   "geometrie": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      0,
+      0
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      2,
+      2
+     ]
+    ]
+   },
+   "attendu": [
+    [
+     [
+      0,
+      0.06
+     ],
+     [
+      2,
+      0.06
+     ],
+     [
+      2,
+      -0.06
+     ],
+     [
+      0,
+      -0.06
+     ],
+     [
+      0,
+      0.06
+     ]
+    ],
+    [
+     [
+      1.94,
+      0
+     ],
+     [
+      1.94,
+      2
+     ],
+     [
+      2.06,
+      2
+     ],
+     [
+      2.06,
+      0
+     ],
+     [
+      1.94,
+      0
+     ]
+    ]
+   ]
+  },
+  {
+   "geometrie": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      0,
+      0
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      2,
+      2
+     ]
+    ]
+   },
+   "taille": 0.18,
+   "attendu": [
+    [
+     [
+      0,
+      0.06
+     ],
+     [
+      2,
+      0.06
+     ],
+     [
+      2,
+      -0.06
+     ],
+     [
+      0,
+      -0.06
+     ],
+     [
+      0,
+      0.06
+     ]
+    ],
+    [
+     [
+      1.94,
+      0
+     ],
+     [
+      1.94,
+      2
+     ],
+     [
+      2.06,
+      2
+     ],
+     [
+      2.06,
+      0
+     ],
+     [
+      1.94,
+      0
+     ]
+    ]
+   ]
+  },
+  {
+   "geometrie": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      1,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "attendu": [
+    [
+     [
+      1,
+      1
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ]
+   ]
+  },
+  {
+   "geometrie": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      1,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "taille": 0.18,
+   "attendu": [
+    [
+     [
+      1,
+      1
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ]
+   ]
+  },
+  {
+   "geometrie": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      0.3,
+      0.7
+     ],
+     [
+      4.1,
+      -2.9
+     ],
+     [
+      5,
+      5
+     ]
+    ]
+   },
+   "attendu": [
+    [
+     [
+      0.34126467887464695,
+      0.7435571610343495
+     ],
+     [
+      4.141264678874647,
+      -2.85644283896565
+     ],
+     [
+      4.0587353211253525,
+      -2.9435571610343496
+     ],
+     [
+      0.258735321125353,
+      0.6564428389656504
+     ],
+     [
+      0.34126467887464695,
+      0.7435571610343495
+     ]
+    ],
+    [
+     [
+      4.0403856111672685,
+      -2.89320848734817
+     ],
+     [
+      4.940385611167269,
+      5.00679151265183
+     ],
+     [
+      5.059614388832731,
+      4.99320848734817
+     ],
+     [
+      4.159614388832731,
+      -2.90679151265183
+     ],
+     [
+      4.0403856111672685,
+      -2.89320848734817
+     ]
+    ]
+   ]
+  },
+  {
+   "geometrie": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      0.3,
+      0.7
+     ],
+     [
+      4.1,
+      -2.9
+     ],
+     [
+      5,
+      5
+     ]
+    ]
+   },
+   "taille": 0.18,
+   "attendu": [
+    [
+     [
+      0.34126467887464695,
+      0.7435571610343495
+     ],
+     [
+      4.141264678874647,
+      -2.85644283896565
+     ],
+     [
+      4.0587353211253525,
+      -2.9435571610343496
+     ],
+     [
+      0.258735321125353,
+      0.6564428389656504
+     ],
+     [
+      0.34126467887464695,
+      0.7435571610343495
+     ]
+    ],
+    [
+     [
+      4.0403856111672685,
+      -2.89320848734817
+     ],
+     [
+      4.940385611167269,
+      5.00679151265183
+     ],
+     [
+      5.059614388832731,
+      4.99320848734817
+     ],
+     [
+      4.159614388832731,
+      -2.90679151265183
+     ],
+     [
+      4.0403856111672685,
+      -2.89320848734817
+     ]
+    ]
+   ]
+  },
+  {
+   "geometrie": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       0,
+       0
+      ],
+      [
+       3,
+       0
+      ],
+      [
+       3,
+       2
+      ],
+      [
+       0,
+       2
+      ],
+      [
+       0,
+       0
+      ]
+     ],
+     [
+      [
+       1,
+       1
+      ],
+      [
+       2,
+       1
+      ],
+      [
+       2,
+       1.5
+      ],
+      [
+       1,
+       1
+      ]
+     ]
+    ]
+   },
+   "attendu": [
+    [
+     [
+      0,
+      0
+     ],
+     [
+      3,
+      0
+     ],
+     [
+      3,
+      2
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      0,
+      0
+     ]
+    ]
+   ]
+  },
+  {
+   "geometrie": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       0,
+       0
+      ],
+      [
+       3,
+       0
+      ],
+      [
+       3,
+       2
+      ],
+      [
+       0,
+       2
+      ],
+      [
+       0,
+       0
+      ]
+     ],
+     [
+      [
+       1,
+       1
+      ],
+      [
+       2,
+       1
+      ],
+      [
+       2,
+       1.5
+      ],
+      [
+       1,
+       1
+      ]
+     ]
+    ]
+   },
+   "taille": 0.18,
+   "attendu": [
+    [
+     [
+      0,
+      0
+     ],
+     [
+      3,
+      0
+     ],
+     [
+      3,
+      2
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      0,
+      0
+     ]
+    ]
+   ]
+  },
+  {
+   "geometrie": {
+    "type": "MultiPoint",
+    "coordinates": [
+     [
+      0,
+      0
+     ]
+    ]
+   },
+   "attendu": []
+  },
+  {
+   "geometrie": {
+    "type": "MultiPoint",
+    "coordinates": [
+     [
+      0,
+      0
+     ]
+    ]
+   },
+   "taille": 0.18,
+   "attendu": []
+  }
+ ],
+ "reperes": [
+  {
+   "point": [
+    110.386,
+    -12.103
+   ],
+   "de": {
+    "dx_m": 0,
+    "dy_m": 0,
+    "rotation_deg": 0
+   },
+   "vers": {
+    "dx_m": 0,
+    "dy_m": 0,
+    "rotation_deg": 0
+   },
+   "attendu": [
+    110.386,
+    -12.103
+   ]
+  },
+  {
+   "point": [
+    72.688,
+    9.254
+   ],
+   "de": {
+    "dx_m": 0,
+    "dy_m": 0,
+    "rotation_deg": 0
+   },
+   "vers": {
+    "dx_m": -100,
+    "dy_m": 0,
+    "rotation_deg": 0
+   },
+   "attendu": [
+    172.688,
+    9.254
+   ]
+  },
+  {
+   "point": [
+    58.015,
+    17.7
+   ],
+   "de": {
+    "dx_m": 0,
+    "dy_m": 0,
+    "rotation_deg": 0
+   },
+   "vers": {
+    "dx_m": 0,
+    "dy_m": 0,
+    "rotation_deg": 90
+   },
+   "attendu": [
+    17.700000000000003,
+    -58.015
+   ]
+  },
+  {
+   "point": [
+    54.479,
+    17.283
+   ],
+   "de": {
+    "dx_m": 0,
+    "dy_m": 0,
+    "rotation_deg": 0
+   },
+   "vers": {
+    "dx_m": 3.5,
+    "dy_m": -2.25,
+    "rotation_deg": 17
+   },
+   "attendu": [
+    54.462356662588796,
+    3.7746836631655754
+   ]
+  },
+  {
+   "point": [
+    21.225,
+    18.824
+   ],
+   "de": {
+    "dx_m": 0,
+    "dy_m": 0,
+    "rotation_deg": 0
+   },
+   "vers": {
+    "dx_m": -12,
+    "dy_m": 40,
+    "rotation_deg": -135
+   },
+   "attendu": [
+    -8.519929606516708,
+    38.46731600332937
+   ]
+  },
+  {
+   "point": [
+    96.2,
+    18.456
+   ],
+   "de": {
+    "dx_m": 0,
+    "dy_m": 0,
+    "rotation_deg": 0
+   },
+   "vers": {
+    "dx_m": 0.1,
+    "dy_m": 0.2,
+    "rotation_deg": 360
+   },
+   "attendu": [
+    96.10000000000001,
+    18.256000000000025
+   ]
+  },
+  {
+   "point": [
+    -5.927,
+    -9.876
+   ],
+   "de": {
+    "dx_m": -100,
+    "dy_m": 0,
+    "rotation_deg": 0
+   },
+   "vers": {
+    "dx_m": 0,
+    "dy_m": 0,
+    "rotation_deg": 0
+   },
+   "attendu": [
+    -105.92699999999999,
+    -9.876
+   ]
+  },
+  {
+   "point": [
+    49.205,
+    -4.703
+   ],
+   "de": {
+    "dx_m": -100,
+    "dy_m": 0,
+    "rotation_deg": 0
+   },
+   "vers": {
+    "dx_m": -100,
+    "dy_m": 0,
+    "rotation_deg": 0
+   },
+   "attendu": [
+    49.205,
+    -4.703
+   ]
+  },
+  {
+   "point": [
+    33.199,
+    0.097
+   ],
+   "de": {
+    "dx_m": -100,
+    "dy_m": 0,
+    "rotation_deg": 0
+   },
+   "vers": {
+    "dx_m": 0,
+    "dy_m": 0,
+    "rotation_deg": 90
+   },
+   "attendu": [
+    0.09699999999999591,
+    66.801
+   ]
+  },
+  {
+   "point": [
+    78.616,
+    -8.9
+   ],
+   "de": {
+    "dx_m": -100,
+    "dy_m": 0,
+    "rotation_deg": 0
+   },
+   "vers": {
+    "dx_m": 3.5,
+    "dy_m": -2.25,
+    "rotation_deg": 17
+   },
+   "attendu": [
+    -25.740959383790372,
+    0.9159508731663957
+   ]
+  },
+  {
+   "point": [
+    -2.608,
+    12.669
+   ],
+   "de": {
+    "dx_m": -100,
+    "dy_m": 0,
+    "rotation_deg": 0
+   },
+   "vers": {
+    "dx_m": -12,
+    "dy_m": 40,
+    "rotation_deg": -135
+   },
+   "attendu": [
+    83.39546666636022,
+    -44.74359579314118
+   ]
+  },
+  {
+   "point": [
+    25.032,
+    18.859
+   ],
+   "de": {
+    "dx_m": -100,
+    "dy_m": 0,
+    "rotation_deg": 0
+   },
+   "vers": {
+    "dx_m": 0.1,
+    "dy_m": 0.2,
+    "rotation_deg": 360
+   },
+   "attendu": [
+    -75.068,
+    18.658999999999985
+   ]
+  },
+  {
+   "point": [
+    66.361,
+    -13.987
+   ],
+   "de": {
+    "dx_m": 0,
+    "dy_m": 0,
+    "rotation_deg": 90
+   },
+   "vers": {
+    "dx_m": 0,
+    "dy_m": 0,
+    "rotation_deg": 0
+   },
+   "attendu": [
+    13.987000000000004,
+    66.361
+   ]
+  },
+  {
+   "point": [
+    80.575,
+    8.278
+   ],
+   "de": {
+    "dx_m": 0,
+    "dy_m": 0,
+    "rotation_deg": 90
+   },
+   "vers": {
+    "dx_m": -100,
+    "dy_m": 0,
+    "rotation_deg": 0
+   },
+   "attendu": [
+    91.72200000000001,
+    80.575
+   ]
+  },
+  {
+   "point": [
+    19.34,
+    17.561
+   ],
+   "de": {
+    "dx_m": 0,
+    "dy_m": 0,
+    "rotation_deg": 90
+   },
+   "vers": {
+    "dx_m": 0,
+    "dy_m": 0,
+    "rotation_deg": 90
+   },
+   "attendu": [
+    19.34,
+    17.561
+   ]
+  },
+  {
+   "point": [
+    55.551,
+    -8.639
+   ],
+   "de": {
+    "dx_m": 0,
+    "dy_m": 0,
+    "rotation_deg": 90
+   },
+   "vers": {
+    "dx_m": 3.5,
+    "dy_m": -2.25,
+    "rotation_deg": 17
+   },
+   "attendu": [
+    21.81382704557295,
+    53.77287300884927
+   ]
+  },
+  {
+   "point": [
+    112.541,
+    -6.032
+   ],
+   "de": {
+    "dx_m": 0,
+    "dy_m": 0,
+    "rotation_deg": 90
+   },
+   "vers": {
+    "dx_m": -12,
+    "dy_m": 40,
+    "rotation_deg": -135
+   },
+   "attendu": [
+    -64.04478249240918,
+    -38.54368353569751
+   ]
+  },
+  {
+   "point": [
+    -15.103,
+    7.033
+   ],
+   "de": {
+    "dx_m": 0,
+    "dy_m": 0,
+    "rotation_deg": 90
+   },
+   "vers": {
+    "dx_m": 0.1,
+    "dy_m": 0.2,
+    "rotation_deg": 360
+   },
+   "attendu": [
+    -7.132999999999997,
+    -15.303
+   ]
+  },
+  {
+   "point": [
+    90.524,
+    2.566
+   ],
+   "de": {
+    "dx_m": 3.5,
+    "dy_m": -2.25,
+    "rotation_deg": 17
+   },
+   "vers": {
+    "dx_m": 0,
+    "dy_m": 0,
+    "rotation_deg": 0
+   },
+   "attendu": [
+    89.31830593447928,
+    26.67053420212217
+   ]
+  },
+  {
+   "point": [
+    -0.011,
+    -15.408
+   ],
+   "de": {
+    "dx_m": 3.5,
+    "dy_m": -2.25,
+    "rotation_deg": 17
+   },
+   "vers": {
+    "dx_m": -100,
+    "dy_m": 0,
+    "rotation_deg": 0
+   },
+   "attendu": [
+    107.99434387405233,
+    -16.9879597686304
+   ]
+  },
+  {
+   "point": [
+    23.133,
+    8.93
+   ],
+   "de": {
+    "dx_m": 3.5,
+    "dy_m": -2.25,
+    "rotation_deg": 17
+   },
+   "vers": {
+    "dx_m": 0,
+    "dy_m": 0,
+    "rotation_deg": 90
+   },
+   "attendu": [
+    13.053236116100978,
+    -23.01131859651886
+   ]
+  },
+  {
+   "point": [
+    -14.244,
+    -2.106
+   ],
+   "de": {
+    "dx_m": 3.5,
+    "dy_m": -2.25,
+    "rotation_deg": 17
+   },
+   "vers": {
+    "dx_m": 3.5,
+    "dy_m": -2.25,
+    "rotation_deg": 17
+   },
+   "attendu": [
+    -14.244,
+    -2.1060000000000008
+   ]
+  },
+  {
+   "point": [
+    104.062,
+    -14.681
+   ],
+   "de": {
+    "dx_m": 3.5,
+    "dy_m": -2.25,
+    "rotation_deg": 17
+   },
+   "vers": {
+    "dx_m": -12,
+    "dy_m": 40,
+    "rotation_deg": -135
+   },
+   "attendu": [
+    -66.07387399808583,
+    102.65211999091039
+   ]
+  },
+  {
+   "point": [
+    100.276,
+    4.781
+   ],
+   "de": {
+    "dx_m": 3.5,
+    "dy_m": -2.25,
+    "rotation_deg": 17
+   },
+   "vers": {
+    "dx_m": 0.1,
+    "dy_m": 0.2,
+    "rotation_deg": 360
+   },
+   "attendu": [
+    97.89658658866992,
+    31.439958101036453
+   ]
+  },
+  {
+   "point": [
+    -17.578,
+    9.063
+   ],
+   "de": {
+    "dx_m": -12,
+    "dy_m": 40,
+    "rotation_deg": -135
+   },
+   "vers": {
+    "dx_m": 0,
+    "dy_m": 0,
+    "rotation_deg": 0
+   },
+   "attendu": [
+    6.838031757590812,
+    46.02101424180346
+   ]
+  },
+  {
+   "point": [
+    111.399,
+    2.511
+   ],
+   "de": {
+    "dx_m": -12,
+    "dy_m": 40,
+    "rotation_deg": -135
+   },
+   "vers": {
+    "dx_m": -100,
+    "dy_m": 0,
+    "rotation_deg": 0
+   },
+   "attendu": [
+    11.00455681015923,
+    -40.546533444959636
+   ]
+  },
+  {
+   "point": [
+    73.765,
+    -5.174
+   ],
+   "de": {
+    "dx_m": -12,
+    "dy_m": 40,
+    "rotation_deg": -135
+   },
+   "vers": {
+    "dx_m": 0,
+    "dy_m": 0,
+    "rotation_deg": 90
+   },
+   "attendu": [
+    -8.501161228366495,
+    67.81830220008487
+   ]
+  },
+  {
+   "point": [
+    -13.965,
+    17.923
+   ],
+   "de": {
+    "dx_m": -12,
+    "dy_m": 40,
+    "rotation_deg": -135
+   },
+   "vers": {
+    "dx_m": 3.5,
+    "dy_m": -2.25,
+    "rotation_deg": 17
+   },
+   "attendu": [
+    18.274682761195013,
+    35.66673803013508
+   ]
+  },
+  {
+   "point": [
+    48.465,
+    -5.612
+   ],
+   "de": {
+    "dx_m": -12,
+    "dy_m": 40,
+    "rotation_deg": -135
+   },
+   "vers": {
+    "dx_m": -12,
+    "dy_m": 40,
+    "rotation_deg": -135
+   },
+   "attendu": [
+    48.465,
+    -5.612000000000002
+   ]
+  },
+  {
+   "point": [
+    -4.514,
+    -9.748
+   ],
+   "de": {
+    "dx_m": -12,
+    "dy_m": 40,
+    "rotation_deg": -135
+   },
+   "vers": {
+    "dx_m": 0.1,
+    "dy_m": 0.2,
+    "rotation_deg": 360
+   },
+   "attendu": [
+    -15.800996892730403,
+    49.88475691328253
+   ]
+  },
+  {
+   "point": [
+    74.744,
+    2.059
+   ],
+   "de": {
+    "dx_m": 0.1,
+    "dy_m": 0.2,
+    "rotation_deg": 360
+   },
+   "vers": {
+    "dx_m": 0,
+    "dy_m": 0,
+    "rotation_deg": 0
+   },
+   "attendu": [
+    74.844,
+    2.258999999999982
+   ]
+  },
+  {
+   "point": [
+    59.148,
+    15.398
+   ],
+   "de": {
+    "dx_m": 0.1,
+    "dy_m": 0.2,
+    "rotation_deg": 360
+   },
+   "vers": {
+    "dx_m": -100,
+    "dy_m": 0,
+    "rotation_deg": 0
+   },
+   "attendu": [
+    159.24800000000002,
+    15.597999999999985
+   ]
+  },
+  {
+   "point": [
+    100.409,
+    -18.045
+   ],
+   "de": {
+    "dx_m": 0.1,
+    "dy_m": 0.2,
+    "rotation_deg": 360
+   },
+   "vers": {
+    "dx_m": 0,
+    "dy_m": 0,
+    "rotation_deg": 90
+   },
+   "attendu": [
+    -17.84500000000002,
+    -100.509
+   ]
+  },
+  {
+   "point": [
+    118.001,
+    9.371
+   ],
+   "de": {
+    "dx_m": 0.1,
+    "dy_m": 0.2,
+    "rotation_deg": 360
+   },
+   "vers": {
+    "dx_m": 3.5,
+    "dy_m": -2.25,
+    "rotation_deg": 17
+   },
+   "attendu": [
+    113.04960725964729,
+    -22.20161121269134
+   ]
+  },
+  {
+   "point": [
+    -16.313,
+    -5.313
+   ],
+   "de": {
+    "dx_m": 0.1,
+    "dy_m": 0.2,
+    "rotation_deg": 360
+   },
+   "vers": {
+    "dx_m": -12,
+    "dy_m": 40,
+    "rotation_deg": -135
+   },
+   "attendu": [
+    34.878749088807645,
+    28.92066735052979
+   ]
+  },
+  {
+   "point": [
+    -14.286,
+    -0.474
+   ],
+   "de": {
+    "dx_m": 0.1,
+    "dy_m": 0.2,
+    "rotation_deg": 360
+   },
+   "vers": {
+    "dx_m": 0.1,
+    "dy_m": 0.2,
+    "rotation_deg": 360
+   },
+   "attendu": [
+    -14.286,
+    -0.474
+   ]
+  }
+ ],
+ "geometries_reperes": [
+  {
+   "geometrie": {
+    "type": "Point",
+    "coordinates": [
+     1,
+     1
+    ]
+   },
+   "de": {
+    "dx_m": -100,
+    "dy_m": 0,
+    "rotation_deg": 0
+   },
+   "vers": {
+    "dx_m": 3.5,
+    "dy_m": -2.25,
+    "rotation_deg": 17
+   },
+   "attendu": {
+    "type": "Point",
+    "coordinates": [
+     -97.07102944586224,
+     33.076090190960386
+    ]
+   }
+  },
+  {
+   "geometrie": {
+    "type": "Point",
+    "coordinates": [
+     -3.25,
+     7.5
+    ]
+   },
+   "de": {
+    "dx_m": 0,
+    "dy_m": 0,
+    "rotation_deg": 90
+   },
+   "vers": {
+    "dx_m": -12,
+    "dy_m": 40,
+    "rotation_deg": -135
+   },
+   "attendu": {
+    "type": "Point",
+    "coordinates": [
+     27.400387770978718,
+     33.76434880165764
+    ]
+   }
+  },
+  {
+   "geometrie": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      0,
+      0
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      2,
+      2
+     ]
+    ]
+   },
+   "de": {
+    "dx_m": 3.5,
+    "dy_m": -2.25,
+    "rotation_deg": 17
+   },
+   "vers": {
+    "dx_m": 0.1,
+    "dy_m": 0.2,
+    "rotation_deg": 360
+   },
+   "attendu": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      3.4000000000000004,
+      -2.4499999999999993
+     ],
+     [
+      5.312609511926072,
+      -1.865256590554525
+     ],
+     [
+      4.727866102480598,
+      0.04735292137154578
+     ]
+    ]
+   }
+  },
+  {
+   "geometrie": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      1,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "de": {
+    "dx_m": -12,
+    "dy_m": 40,
+    "rotation_deg": -135
+   },
+   "vers": {
+    "dx_m": 0,
+    "dy_m": 0,
+    "rotation_deg": 0
+   },
+   "attendu": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -12,
+      38.58578643762691
+     ],
+     [
+      -12,
+      38.58578643762691
+     ]
+    ]
+   }
+  },
+  {
+   "geometrie": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      0.3,
+      0.7
+     ],
+     [
+      4.1,
+      -2.9
+     ],
+     [
+      5,
+      5
+     ]
+    ]
+   },
+   "de": {
+    "dx_m": 0.1,
+    "dy_m": 0.2,
+    "rotation_deg": 360
+   },
+   "vers": {
+    "dx_m": -100,
+    "dy_m": 0,
+    "rotation_deg": 0
+   },
+   "attendu": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      100.4,
+      0.8999999999999999
+     ],
+     [
+      104.2,
+      -2.7000000000000006
+     ],
+     [
+      105.1,
+      5.199999999999999
+     ]
+    ]
+   }
+  },
+  {
+   "geometrie": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       0,
+       0
+      ],
+      [
+       3,
+       0
+      ],
+      [
+       3,
+       2
+      ],
+      [
+       0,
+       2
+      ],
+      [
+       0,
+       0
+      ]
+     ],
+     [
+      [
+       1,
+       1
+      ],
+      [
+       2,
+       1
+      ],
+      [
+       2,
+       1.5
+      ],
+      [
+       1,
+       1
+      ]
+     ]
+    ]
+   },
+   "de": {
+    "dx_m": 0,
+    "dy_m": 0,
+    "rotation_deg": 0
+   },
+   "vers": {
+    "dx_m": 0,
+    "dy_m": 0,
+    "rotation_deg": 90
+   },
+   "attendu": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       0,
+       0
+      ],
+      [
+       1.8369701987210297e-16,
+       -3
+      ],
+      [
+       2,
+       -3
+      ],
+      [
+       2,
+       1.2246467991473532e-16
+      ],
+      [
+       0,
+       0
+      ]
+     ],
+     [
+      [
+       1,
+       -0.9999999999999999
+      ],
+      [
+       1.0000000000000002,
+       -2
+      ],
+      [
+       1.5000000000000002,
+       -2
+      ],
+      [
+       1,
+       -0.9999999999999999
+      ]
+     ]
+    ]
+   }
+  }
+ ]
+}
