@@ -159,13 +159,13 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 | 3 | « Voir comme le client » : lecture des données d'un client par un admin, aperçu en lecture seule dans le bureau | en ligne | arrêt droits (accord de Matthieu le 09/12) | fonction appliquée (20261209144706) ; visiteur et non-admin refusés après application ; 52 contrôles verts | #458 |
 | 4 | Charte bleu nuit et or, mise en page téléphone d'abord, ton chaleureux | en ligne | auto | captures téléphone et ordinateur (`docs/projets/captures/portail-t4/`, données fictives) ; 59 contrôles verts ; écran de connexion en ligne vérifié | #479 |
 | 5 | Accueil « Où en est votre projet ? » : étape expliquée, prochaine étape, qui agit | en ligne | auto | 11 étapes du référentiel couvertes, étape inconnue lisible, 7 cas « rien en cours » distincts (`verif-portail-ou-en-est`) ; 56 contrôles verts | #489 |
-| 6 | Carte du conseiller : photo, téléphone, WhatsApp, lien de prise de rendez-vous (réglés dans la fiche collaborateur) | à faire | auto + migration additive | conseiller sans photo / sans lien : affichage propre, jamais vide | |
+| 6 | Carte du conseiller : photo, téléphone, WhatsApp, lien de prise de rendez-vous (réglés dans la fiche collaborateur) | **en attente de Matthieu** (code prêt, 63 contrôles verts ; migration NON appliquée) | arrêt droits (nouvelle vue client) | banc deux clients vert ; conseiller sans photo / sans lien : affichage propre | #497 (non fusionnée) |
 | — | **Démonstration étape 3** | à faire | arrêt | | |
 | 7 | Critères de recherche visibles (lecture seule) | à faire | auto + migration additive | aucun champ interne exposé | |
 | 8 | Biens montrés : case « Montrer au client » et motif d'écart sur la recherche (`invest_propositions`) ; vue client | à faire | arrêt droits (nouvelle vue client) | bien non coché invisible ; écarté sans motif refusé ; banc étanchéité deux clients | |
 | 9 | Envoi d'une opportunité validée au client ; fiche et mémorandum dans le portail | à faire | arrêt droits | version non validée impossible à envoyer ; aucun champ interdit | |
 | 10 | Réponse du client (3 choix, motif, délai 3 jours, « Sans réponse » après) | à faire | auto + migration additive | réponse après délai refusée ; tâche conseiller créée | |
-| 6b | Lien de réservation Google Agenda du conseiller (rendez-vous téléphonique par défaut) dans sa fiche | à faire | auto + migration additive | conseiller sans lien : message clair, jamais un bouton mort | |
+| 6b | Lien de réservation Google Agenda du conseiller (rendez-vous téléphonique par défaut) dans sa fiche | fait avec la tâche 6 (#497) | auto + migration additive | seuls les liens Google Agenda sont acceptés par la base ; conseiller sans lien : pas de bouton | #497 (non fusionnée) |
 | 11 | « Intéressé » → tâche conseiller + page de réservation du conseiller | à faire | auto | tâche créée une seule fois même si le client clique deux fois | |
 | 11a | Réglage « Responsable d'équipe » (choisi par admin / direction) | à faire | arrêt droits (qui peut le régler) | un non-admin non-direction ne peut pas le changer | |
 | 11b | Délai dépassé : « Sans réponse », tâche de relance, notification au responsable d'équipe ; bouton « Confier à un autre conseiller » pour lui seul | à faire | auto + migration additive | aucune réattribution sans clic du responsable ; ancien et nouveau conseiller notés dans l'historique | |
@@ -199,6 +199,11 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
   (`list-team-calendar-events`) : réutilisés pour les tâches 11 et 15-16.
 
 ## Questions ouvertes (à trancher avant la tâche concernée)
+
+**Question en attente (09/12/2026), tâche 6 :** peut-on appliquer la migration
+qui montre à chaque client la carte de son conseiller (photo, nom, téléphone pro,
+WhatsApp, lien de rendez-vous Google Agenda), réglée par les seuls
+administrateurs, sans jamais son e-mail ni son rôle ?
 
 **Question en attente (09/12/2026), tâche 5b :** sur 26 étapes en cours, 2
 attendent le client selon le bureau (colonne « qui agit » de l'étape), mais le
@@ -478,5 +483,27 @@ affiché (la base n'autorise qu'un dossier non clos par client). Captures
 tâche, puis ordre du journal partagé avec un autre projet). Déploiement
 terminé, application ouverte. Limite : voir la question 5b.
 
-**Prochaine étape pour la session qui reprend :** tâche 6 (carte du
-conseiller), puis démonstration de l'étape 3.
+**Tâche 6 et 6b — carte du conseiller (prête, en attente de Matthieu, #497).**
+Le conseiller présenté est celui du dossier Invest du client (dossier non clos,
+sinon le plus récent), jamais un collaborateur désactivé ; le champ texte libre
+« conseiller » de la fiche client n'est pas utilisé (8 dossiers sur 25 ne
+concordent pas). Nouvelle table `invest_conseiller_cartes` (photo réduite à
+320 px rangée dans la ligne, téléphone pro, WhatsApp, lien de réservation),
+avec `profero_collaborateurs_seulement` et accès administrateurs seulement ;
+contraintes : liens Google Agenda uniquement, WhatsApp au format international.
+Vue client `portail_conseiller` (5 colonnes : nom, photo, téléphone, WhatsApp,
+lien). Aperçu admin mis à jour. Réglage dans Réglages Invest → Utilisateurs →
+« Carte espace client » (administrateurs). Banc sur la base réelle, annulé :
+chaque client ne voit que son conseiller, aucune colonne non publique,
+visiteur, compte sans portail et collaborateur non admin refusés, aperçu égal à
+l'écran client ; comptages identiques. Comptages : 28 clients dont 3 sans
+conseiller attribué ; 2 conseillers ; aucun téléphone de conseiller saisi
+aujourd'hui. « Réponse sous 72 h ouvrées » non affiché sur la carte : il
+porte sur le fil de messages (tâche 12). Captures (exemple issu des tests,
+données fictives) dans `docs/projets/captures/portail-t6/`. Vérifié au passage :
+la table `utilisateurs` est protégée par le déclencheur
+`utilisateurs_proteger_champs_sensibles`.
+
+**Prochaine étape pour la session qui reprend :** réponses de Matthieu (tâches
+6 et 5b) ; si oui pour 6 : appliquer la migration, vérifier, fusionner #497 ;
+puis démonstration de l'étape 3.
