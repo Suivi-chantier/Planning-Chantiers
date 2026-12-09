@@ -134,7 +134,7 @@ vivent dans `tests/division/`.
 | 15 | Écran mode B : outils d'édition des variantes, parcours guidé, révisions, comparateur avec écart de cloisons. | en ligne | Contrôles verts | Capture sur un vrai relevé | [#493](https://github.com/Suivi-chantier/Planning-Chantiers/pull/493) |
 | 16 | **Étape 7** — Usages : saisie, statuts, générateur d'affectations (module pur + écran). | en ligne | Contrôles verts | Références identiques ; capture | [#490](https://github.com/Suivi-chantier/Planning-Chantiers/pull/490) |
 | 17 | Assistant IA via `/api/ai` : outils typés, actions soumises à confirmation, plafond de coût, journal. | en ligne | Contrôles verts | Capture : une proposition confirmée puis appliquée | [#494](https://github.com/Suivi-chantier/Planning-Chantiers/pull/494) |
-| 18 | Exports de données (JSON, préparation 3D) ; bilan final de conformité aux références. | en ligne | Contrôles verts | Tableau final références / moteur réécrit, écart nul | (PR à venir) |
+| 18 | Exports de données (JSON, préparation 3D) ; bilan final de conformité aux références. | en ligne | Contrôles verts | Tableau final références / moteur réécrit, écart nul | [#498](https://github.com/Suivi-chantier/Planning-Chantiers/pull/498) |
 
 ## Journal des décisions
 
@@ -345,6 +345,6 @@ Carte « Assistant IA » dans l'étude : 10+ outils typés (lecture de l'état, 
 
 Les listes du plan et du relevé retrouvent l'ordre de saisie de Profero Plan après relecture en base (nouvelles versions et fiches). Contrôles : contraintes 599/599 (dont 9 cas de relecture façon jsonb, cas des deux chutes à égale distance compris), écran relevé 101, tous les autres contrôles verts. Rien de visible à signaler au journal des MAJ (correction).
 
-### Tâche 18 — exports et bilan final de conformité (mise en ligne demandée)
+### Tâche 18 — exports et bilan final de conformité (en ligne le 09/12/2026, #498)
 
 Onglet « Exports » sous le plan d'un niveau : scénario, modèle paramétrique (préparation 3D) et rapport d'import, mêmes noms et même contenu que Profero Plan (53 fichiers identiques au caractère près en calcul seul ; relus en base : contenu identique, ordre des clés parfois différent). Relevé réel G2 : modèle paramétrique et rapport d'import identiques au vrai Profero Plan ; aucun scénario (géométrie non validable). Bilan final : 8 926 cas et contrôles, 8 885 identiques, 41 écarts connus et bornés, 0 non expliqué (`tests/division/CONFORMITE.md`, contrôle `verif-division-conformite`).
