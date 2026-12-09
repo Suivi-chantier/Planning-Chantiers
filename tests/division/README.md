@@ -66,6 +66,73 @@ par un script `verif-*` ; une différence est un contrôle rouge.
   <venv Profero Plan>/bin/python tests/division/releve-reel/generer_correspondance.py /chemin/Planning-chantier
   ```
 
+- `etat/cas-etat-versions.json` (tâche 9) : réponses du vrai Profero Plan sur l'état du
+  plan et ses versions. Exemple issu des tests, données fictives (plans de test
+  `imapper_like_cm.dxf`, plan G1, et `appartement_12x9_mm.dxf`). Trois familles :
+  - `operations` (75 cas) : chaque opération d'édition (`classify`, `confirm_elements`,
+    `set_wall_structure`, `add_constraint`, `update_constraint`, `delete_constraint`,
+    `set_locked`, `set_comment`) et ses refus (élément verrouillé, introuvable, cible de
+    mauvais type, catalogue, doublon, opération inconnue, lot atomique…), calculés par la
+    fonction pure `apply_operations`, avec la différence `diff_states` ;
+  - `differences` (4 cas) : `diff_states` sur des états construits à la main (objets ajoutés
+    ou retirés, champs non détaillés, `0.0` contre `None`, état vide) ;
+  - `versions` (7 scénarios, 106 étapes) : la couche base de Profero Plan
+    (`persistence/editing.py` : éditions, annuler, rétablir, jalons, comparaison, conflits de
+    version, refus sur élément verrouillé ; `persistence/plans.py` : import et réimport)
+    rejouée sur une base SQLite temporaire créée par les migrations de Profero Plan, en
+    suivant les scénarios de ses tests (`test_phase2.py` : 02, 05, 06, 06b, 07, 09, 10,
+    catalogue ; `test_persistence.py` : confirmation et conflit). Chaque étape enregistre la
+    version créée (numéro, parent, origine, `version_etat`, `etat_parent`, `pile_retablir`,
+    libellé, résumé), « peut annuler / rétablir », ou l'erreur ; puis l'historique complet.
+    Les états sont écrits en différence de l'état importé (contraintes complètes + objets
+    modifiés).
+
+  Identifiants stables : objets `obj-0001`… (compteur remis à zéro à chaque import),
+  contraintes `ctr-0001`… (compteur remis à zéro à chaque cas ou scénario), niveau
+  `niveau-1`. Produit par `etat/generer_cas_etat.py`, contrôlé par
+  `scripts/verif-division-etat.mjs`, qui vérifie en plus qu'annuler puis rétablir redonne
+  l'état exact et qu'aucune action ne modifie une version déjà enregistrée.
+
+  ```bash
+  /tmp/venv-profero/bin/python tests/division/etat/generer_cas_etat.py /chemin/Planning-chantier
+  node scripts/verif-division-etat.mjs
+  ```
+
+  Déterministe (vérifié : deux exécutions avec des graines de hachage Python différentes
+  donnent le même fichier). La base SQLite est créée dans un dossier temporaire, supprimé
+  à la fin ; le dépôt Profero Plan n'est pas modifié.
+- `releve/cas-releve.json` et `releve/cas-bibliotheque.json` (tâche 11) : réponses du
+  vrai Profero Plan pour le relevé technique. Exemple issu des tests, données fictives
+  (plans synthétiques de Profero Plan, murs et points inventés).
+  - `cas-releve.json`, produit par `releve/generer_cas_releve.py` : le script lance
+    l'application Profero Plan complète (API + service du relevé) sur une base SQLite
+    temporaire, jetée à la fin, et rejoue les scénarios de `test_survey.py`,
+    `test_rt2.py` et `test_survey_compare.py` plus quelques variantes. Il enregistre
+    62 étapes de fiches (enregistrer, annuler, rétablir, rattachement, avec les
+    erreurs), 18 bilans de préparation, 2 contextes transmis aux moteurs,
+    10 comparaisons aux métrés (+ 3 mesures de contours) et 400 affectations
+    d'OR-Tools (matrices à graine fixe, beaucoup d'ex æquo). **Bilan de
+    préparation** : Profero Plan le calcule en lisant la base ; pendant l'appel réel,
+    le script intercepte ce que le bilan lit (fiches, niveau, état du plan, statut de
+    la géométrie, rapport de préparation 3A, règles non évaluables, existence d'une
+    variante) et l'enregistre comme entrées du cas, à côté de la réponse. Les
+    identifiants tirés au hasard sont remplacés par des compteurs (`id-0001`,
+    `ctr-0001`, `lot-0001`).
+  - `cas-bibliotheque.json`, produit par `releve/generer_cas_bibliotheque.mjs` : la
+    bibliothèque d'équipements de Profero Plan est écrite en TypeScript côté interface
+    (`apps/web/src/features/survey/library.ts`) ; le script charge ce fichier d'origine
+    (Node 22, types effacés) et enregistre 323 accrochages aux parois, 14 aperçus et
+    42 changements de repère entre niveaux.
+
+  ```bash
+  /tmp/venv-profero/bin/python tests/division/releve/generer_cas_releve.py /chemin/Planning-chantier
+  node --experimental-strip-types tests/division/releve/generer_cas_bibliotheque.mjs /chemin/Planning-chantier
+  node scripts/verif-division-releve.mjs
+  ```
+
+  Déterministes (vérifié : deux exécutions, dont une avec une autre graine de hachage
+  Python, donnent le même fichier). Contrôlés par `scripts/verif-division-releve.mjs`.
+
 ## Comment ils ont été produits
 
 - Profero Plan : dépôt `Planning-chantier`, commit
@@ -137,6 +204,8 @@ Python différentes).
 | Classification des noms de calques et de blocs | couvert | `communs/geometrie-import.json` |
 | Validation de la géométrie (blocages), revue, sortie paramétrique (préparation 3D) | couvert | `plan_complet` de chaque plan |
 | Opérations de saisie (confirmer, contraintes, nature des murs, verrou) et différence entre versions | partiel : celles des parcours de test | `parcours_application` (enfilade, plateau), cas du moteur de règles (iMapper) |
+| Opérations de saisie : toutes les opérations et leurs refus, différence entre états (tâche 9) | couvert : 75 + 4 cas | `etat/cas-etat-versions.json` (`operations`, `differences`) |
+| Versions du plan : édition, annuler, rétablir, jalons, comparaison, conflits, réimport (tâche 9) | couvert : 7 scénarios, 106 étapes + historiques | `etat/cas-etat-versions.json` (`versions`) |
 | Référentiel des contraintes (5 catégories, 38 types, version 1.2.0) | couvert | `communs/catalogue-contraintes.json` |
 | Gammes (configuration par défaut, configurations refusées) | couvert | `communs/gammes.json` |
 | Moteur de règles contextuel (R00–R16, gammes) | couvert : 10 cas, 104 évaluations | `imapper_like_cm.json` (`moteur_regles_plan_G1`) |
@@ -146,25 +215,26 @@ Python différentes).
 | Redécoupage 3B : opérations, évaluation, générateur de variantes, formes en L / obliques / tournées | couvert : 29 cas + 3 lancements sur les DXF | `communs/redecoupage-3b.json`, `parcours_application.redecoupage_3b` |
 | Usages : générateur d'affectations | couvert : 7 cas | `communs/usages.json` |
 | Relevé technique : catalogue des fiches A–F | couvert | `communs/releve-technique-catalogue.json` |
+| Relevé technique : fiches (versions, annuler / rétablir, erreurs), rattachement des niveaux, bilan de préparation, contexte des moteurs, comparaison aux métrés, affectation OR-Tools, bibliothèque d'équipements | couvert : 62 + 18 + 2 + 13 + 400 + 381 cas (tâche 11) | `releve/cas-releve.json`, `releve/cas-bibliotheque.json` |
 
 ## Ce qui n'est pas couvert (et pourquoi)
 
-- **Bilan de préparation du relevé technique** (`survey.service.readiness`) : le
-  calcul lit directement la base de données (fiches, versions, variantes) ; il
-  n'existe pas de fonction pure à appeler. À reprendre à la tâche 11 en
-  isolant le calcul.
+- **Bilan de préparation du relevé technique** : couvert depuis la tâche 11
+  (`releve/cas-releve.json`, entrées interceptées pendant l'appel réel). Le rapport de
+  préparation 3A et les règles non évaluables y sont des ENTRÉES : leur calcul relève
+  des tâches 12 (générateur 3A) et 14 (variantes 3B).
 - **Fiches de relevé remplies** : les fixtures n'en contiennent pas ; les
   moteurs reçoivent un relevé vide (comme un niveau sans fiche dans
   l'application).
 - **Actualisation / rebasage des variantes 3B** (`redistribution.rebase`) et
   **révisions** (annuler, rétablir, sauvegarder une variante) : enchaînés par la
   couche base de données ; non exportés ici. À reprendre à la tâche 14.
-- **Versions du plan** (annuler / rétablir / jalons) : gérées par la base ; la
-  tâche 9 vérifiera qu'annuler puis rétablir redonne l'état exact, sans besoin
-  de référence.
-- **Comparaison avec un relevé iMapper réel** (`importers.survey_compare`) et
-  tests sur exports réels : aucun export réel disponible (les tests
-  correspondants de Profero Plan sont eux-mêmes ignorés).
+- **Versions du plan** (annuler / rétablir / jalons) : gérées par la base ; non
+  couvertes par la tâche 1, elles le sont depuis la tâche 9 (`etat/`, voir plus haut).
+- **Comparaison avec un relevé iMapper réel** : la comparaison elle-même
+  (`importers.survey_compare`) est couverte depuis la tâche 11 sur des rapports
+  synthétiques ; les tests sur exports réels restent impossibles (aucun export réel
+  disponible, les tests correspondants de Profero Plan sont eux-mêmes ignorés).
 - **Assistant IA** : réponses d'un fournisseur simulé ou d'OpenAI, pas un calcul
   déterministe ; il sera rebranché sur le service IA de l'application.
 - **Exports** (JSON de l'API) : simple mise en forme des données déjà couvertes.
