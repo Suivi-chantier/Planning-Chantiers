@@ -1777,7 +1777,7 @@ L’annonce reste modifiable manuellement.`
       source: critereForm.source || "leboncoin_direct",
       frequence: critereForm.frequence || "quotidien",
       actif: !!critereForm.actif,
-      score_min_alerte: parseNumber(critereForm.score_min_alerte) || 65,
+      score_min_alerte: parseNumber(critereForm.score_min_alerte) ?? 65,
     };
 
     const result = editingCritereId

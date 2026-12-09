@@ -18,7 +18,7 @@ import {
 import {
   INVEST_ACC, LOT_TYPES, NIVEAUX, GESTION_PRICES, DEFAULT_LOTS, BUDGET_SECTIONS, COMP_FISCA, pmt, fmt, fmtPct, fmtMois, actLots, initBudgetState, openFicheClientInvestisseurPDF, THEMES_INV, SU, WA, DA, IN, getCSS, CSS, NumInput, ETAPES_CLIENT, TYPES_PLANNING_INVEST, isoDate, getWeekRange, isActionLateOrThisWeek, normTxt, compareValues, SortableHeader, KPICard, DASH_STAGE_COLORS, fmtDashboardEur, fmtDashboardPct, safeDate, daysBetween, isFilledDash, getClientName, getBienLabel, getBienScore, isBienFicheComplete, hasSimulateurBien, isGeolocBien, CLIENT_STRATEGIES_INVEST, CLIENT_TRAVAUX_ACCEPTES, CLIENT_URGENCE_INVEST, CLIENT_FISCALITES_INVEST, OFFRE_STATUTS_INVEST, CLIENT_DOCUMENT_CHECKLIST, BIEN_DOCUMENT_CHECKLIST, emptyClientStrategy, clientStrategy, checklistPct, getNumberLoose, bienTotalCost, bienLotsCount, computeAutoBienScore, computeClientBienMatch, DashboardPanel, DashboardAlertList, FILE_ICONS, DOCUMENT_CATEGORIES_BIEN, GOOGLE_DRIVE_API_KEY, GOOGLE_DRIVE_CLIENT_ID, GOOGLE_DRIVE_APP_ID, GOOGLE_DRIVE_SCOPE, GOOGLE_DRIVE_LINKS_TABLE, getGoogleDriveConfig, GOOGLE_DRIVE_SCRIPT_PROMISES, loadExternalScriptOnce, GOOGLE_DRIVE_FOLDER_MIME, GOOGLE_DRIVE_SHORTCUT_MIME, isGoogleDriveFolderMime, isGoogleDriveShortcutMime, getDriveEffectiveId, getDriveEffectiveMimeType, isGoogleDriveFolderItem, isGoogleDriveShortcutItem, getDriveUrlForDoc, normalizeDriveDoc, getFileIcon, fmtSize, GoogleDriveLinksSection, DocumentsSection, MISSION_COLLABORATEURS, HONORAIRE_BASE_CONTRAT_HT, HONORAIRE_CONSEIL_MOYEN_HT, STATUTS_PROP, CompletionBar
 } from "./_shared";
-import { calculerEntrees } from "./calcul/calculOperation";
+import { calculerEntrees, lireEntreesSimulation } from "./calcul/calculOperation";
 import { donneesFicheClient } from "./donneesFicheClient.js";
 
 // ─── CENTRE DE SIMULATION LIBRE ───────────────────────────────────────────────
@@ -364,43 +364,36 @@ function Simulateur({ projet, profil, onRetour, theme="dark", setTheme, embedded
   }, []);
 
   // ── Entrées ──────────────────────────────────────────────────────────────────
-  const d0 = projet?.donnees?.inputs || {};
-  const s0 = projet?.donnees?.selects || {};
-  const [prixAffiche,   setPrixAffiche]   = useState(d0.prixAffiche||280000);
-  const [prixNegocie,   setPrixNegocie]   = useState(d0.prixNegocie||250000);
-  const [tauxNotaire,   setTauxNotaire]   = useState(d0.tauxNotaire||0.08);
-  const [fraisNotaireManuel, setFraisNotaireManuel] = useState(d0.fraisNotaireManuel ?? null);
-  const [surface,       setSurface]       = useState(d0.surface||237);
-  const [budgetTravaux, setBudgetTravaux] = useState(d0.budgetTravaux||0);
-  const [honoraires,    setHonoraires]    = useState(d0.honoraires||0);
-  const [enedis,        setEnedis]        = useState(d0.enedis||0);
-  const [taxeFonciere,  setTaxeFonciere]  = useState(d0.taxeFonciere||1000);
-  const [assurance,     setAssurance]     = useState(d0.assurance||600);
-  const [compta,        setCompta]        = useState(d0.compta||800);
-  const [provisions,    setProvisions]    = useState(d0.provisions ?? 0);
-  const [apport1,       setApport1]       = useState(d0.apport1||20000);
-  const [apport2,       setApport2]       = useState(d0.apport2||20000);
-  const [taux1,         setTaux1]         = useState(d0.taux1||4.32);
-  const [taux2,         setTaux2]         = useState(d0.taux2||3.14);
-  const [duree1,        setDuree1]        = useState(d0.duree1||20);
-  const [duree2,        setDuree2]        = useState(d0.duree2||25);
-  const [coefEtat,      setCoefEtat]      = useState(d0.coefEtat||1.0);
-  const [imprevusPct,   setImprevusPct]   = useState(d0.imprevusPct||10);
-  const [gestionActive, setGestionActive] = useState(s0.gestionActive||false);
-  const [modeDetention, setModeDetention] = useState(s0.modeDetention||"IS");
-  const [tmi,           setTmi]           = useState(parseFloat(s0.tmi)||0.30);
-  const [selectedScen,  setSelectedScen]  = useState(s0.selectedScenario||1);
-  const [lots, setLots] = useState(projet?.donnees?.lots || DEFAULT_LOTS.map(l=>({...l})));
-  const [budgetQty,   setBudgetQty]   = useState(()=>{
-    const b=initBudgetState(projet?.donnees?.lots||DEFAULT_LOTS, d0.surface||237);
-    if(projet?.donnees?.budgetQty) Object.assign(b.qty, projet.donnees.budgetQty);
-    return b.qty;
-  });
-  const [budgetPrice, setBudgetPrice] = useState(()=>{
-    const b=initBudgetState(projet?.donnees?.lots||DEFAULT_LOTS, d0.surface||237);
-    if(projet?.donnees?.budgetPrice) Object.assign(b.price, projet.donnees.budgetPrice);
-    return b.price;
-  });
+  // Lecture unique d'une simulation enregistrée (moteur calculOperation) :
+  // une valeur absente prend la valeur par défaut, un 0 enregistré reste 0.
+  const [e0] = useState(() => lireEntreesSimulation(projet?.donnees));
+  const [prixAffiche,   setPrixAffiche]   = useState(e0.prixAffiche);
+  const [prixNegocie,   setPrixNegocie]   = useState(e0.prixNegocie);
+  const [tauxNotaire,   setTauxNotaire]   = useState(e0.tauxNotaire);
+  const [fraisNotaireManuel, setFraisNotaireManuel] = useState(e0.fraisNotaireManuel);
+  const [surface,       setSurface]       = useState(e0.surface);
+  const [budgetTravaux, setBudgetTravaux] = useState(e0.budgetTravaux);
+  const [honoraires,    setHonoraires]    = useState(e0.honoraires);
+  const [enedis,        setEnedis]        = useState(e0.enedis);
+  const [taxeFonciere,  setTaxeFonciere]  = useState(e0.taxeFonciere);
+  const [assurance,     setAssurance]     = useState(e0.assurance);
+  const [compta,        setCompta]        = useState(e0.compta);
+  const [provisions,    setProvisions]    = useState(e0.provisions);
+  const [apport1,       setApport1]       = useState(e0.apport1);
+  const [apport2,       setApport2]       = useState(e0.apport2);
+  const [taux1,         setTaux1]         = useState(e0.taux1);
+  const [taux2,         setTaux2]         = useState(e0.taux2);
+  const [duree1,        setDuree1]        = useState(e0.duree1);
+  const [duree2,        setDuree2]        = useState(e0.duree2);
+  const [coefEtat,      setCoefEtat]      = useState(e0.coefEtat);
+  const [imprevusPct,   setImprevusPct]   = useState(e0.imprevusPct);
+  const [gestionActive, setGestionActive] = useState(e0.gestionActive);
+  const [modeDetention, setModeDetention] = useState(e0.modeDetention);
+  const [tmi,           setTmi]           = useState(e0.tmi);
+  const [selectedScen,  setSelectedScen]  = useState(e0.selectedScen);
+  const [lots, setLots] = useState(e0.lots);
+  const [budgetQty,   setBudgetQty]   = useState(e0.budgetQty);
+  const [budgetPrice, setBudgetPrice] = useState(e0.budgetPrice);
   const [customDivers, setCustomDivers] = useState(projet?.donnees?.customDivers||[]);
   const [desc,      setDesc]      = useState(projet?.donnees?.descriptions?.description||"");
   const [travaux,   setTravaux]   = useState(projet?.donnees?.descriptions?.travaux||"");

@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-09",
+    type: "correctif",
+    titre: "Simulateur : un 0 saisi reste 0 (la comptabilité ne revient plus à 800 €)",
+    pages: [{ id: "simulateur", label: "Simulateur" }, { id: "suivi_financier", label: "Suivi financier" }, { id: "sourcing", label: "Sourcing" }],
+    quoi: "Quand on mettait à 0 la comptabilité société, la taxe foncière, l'assurance, l'apport, le taux ou la durée d'emprunt, la surface, le prix, les imprévus ou la TMI, la valeur par défaut (800 €, 1 000 €, 600 €, 20 000 €…) revenait à la réouverture de la simulation, et les chiffres affichés (charges, cash-flow, rendement net) étaient calculés avec cette valeur. Désormais, un 0 saisi est conservé. Même correctif pour les objectifs de CA et de trésorerie du suivi financier et pour le score minimum d'alerte d'un critère de sourcing.",
+    comment: "Rien à faire : saisissez 0, il reste 0. Seul un champ jamais rempli prend encore la valeur par défaut. Attention : les quelques simulations créées depuis une fiche bien et jamais complétées affichent désormais les 0 enregistrés (charges, apport) au lieu des valeurs par défaut ; complétez-les si besoin.",
+  },
+  {
+    date: "2026-12-09",
     type: "amelioration",
     titre: "Relevés d'heures : ils sont maintenant un onglet de la page « Heures des salariés »",
     pages: [{ id: "heures-salaries", label: "Heures des salariés" }],
