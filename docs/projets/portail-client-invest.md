@@ -152,8 +152,8 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 |----|-------|--------|------------|--------------------|-------------------|
 | 0 | Validation de ce fichier par Matthieu | en ligne (validé le 09/12/2026) | arrêt | réponses aux questions ouvertes notées dans le journal | |
 | 0b | Skills Profero `portail-client` et `quotidien-immobilier` (`.claude/skills/`) | en ligne | auto | 44 contrôles verts ; skills listées par la session du 09/12 après fusion | #447 |
-| 1 | État réel : migrations portail appliquées ou non, fonctions déployées, essai avec un compte de démonstration | à faire (connecteur Supabase autorisé par Matthieu le 09/12 ; disponible dans une nouvelle session) | auto (lecture seule) | tableau « construit / en service » dans le compte rendu | |
-| 2 | Écran du portail découpé : affichage séparé du chargement des données (prérequis de l'aperçu) | à faire | auto | écran client identique (contrôle `verif-portail-ecran`) | |
+| 1 | État réel : migrations portail appliquées ou non, fonctions déployées, essai avec un compte de démonstration | en cours (lancée le 09/12 en parallèle de la tâche 2, lecture seule, accord de Matthieu) | auto (lecture seule) | tableau « construit / en service » dans le compte rendu | |
+| 2 | Écran du portail découpé : affichage séparé du chargement des données (prérequis de l'aperçu) | en ligne | auto | 20 contrôles verts (dont `verif-portail-ecran`, 16 points) ; application et `/espace-client` ouvertes après déploiement | #449 |
 | 3 | « Voir comme le client » : lecture des données d'un client par un admin, aperçu en lecture seule dans le bureau | à faire | **arrêt obligatoire (droits)** | un non-admin est refusé ; aperçu = écran client (même composants) ; aucun bouton d'écriture | |
 | 4 | Charte bleu nuit et or, mise en page téléphone d'abord, ton chaleureux | à faire | auto | captures téléphone et ordinateur | |
 | 5 | Accueil « Où en est votre projet ? » : étape expliquée, prochaine étape, qui agit | à faire | auto | contrôle des textes par étape ; étape inconnue lisible | |
@@ -170,7 +170,7 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 | — | **Démonstration étape 5** | à faire | arrêt | | |
 | 12 | Fil de messages (table, écriture par fonction de la base, côté client et côté fiche client) | à faire | arrêt droits | banc étanchéité ; message vide / trop long refusé | |
 | 13 | Alerte conseiller à chaque message client (bandeau fiche + notification) | à faire | auto | | |
-| 14a | Modèle unique d'e-mail client (module pur partagé) ; inventaire des e-mails clients existants | à faire | auto | aperçu de chaque e-mail ; contrôle : tout e-mail client passe par le modèle | |
+| 14a | Modèle unique d'e-mail client (module pur partagé) ; inventaire des e-mails clients existants | en cours (inventaire des e-mails lancé le 09/12 avec la tâche 1) | auto | aperçu de chaque e-mail ; contrôle : tout e-mail client passe par le modèle | |
 | 14b | Application du modèle aux e-mails existants : invitation au portail, pièces à transmettre, autres trouvés à l'inventaire | à faire | arrêt (démonstration avant mise en ligne) | e-mail de test reçu sur une adresse Profero, sur téléphone et ordinateur | |
 | 14 | Récapitulatif hebdomadaire par e-mail (contenu, tâche planifiée), au modèle unique | à faire | arrêt (premier envoi réel) | aperçu de l'e-mail ; semaine sans nouveauté = pas d'e-mail vide | |
 | 15 | Quotidien : sources et collecte automatique du lundi au vendredi (taux Banque de France, Légifrance, Judilibre, BOFiP…), week-end collecté pour le récap du lundi | à faire | auto | collecte en échec visible, jamais « pas d'actualité » | |
@@ -274,6 +274,16 @@ C. **Site de Profero Groupe** — sur quel outil est-il fait (WordPress, Wix,
   un poste local ; doublon du connecteur). Proposition en attente de réponse :
   relire les « Agent Skills » de Supabase avant de les ajouter éventuellement.
 
+- **09/12/2026 — Accès à la base rétabli.** Le connecteur Supabase de claude.ai
+  est disponible dans la session ; essai de lecture réussi. Un environnement
+  cloud « Planning-Chantiers » a aussi été créé (accès à `mcp.supabase.com` et à
+  la base), utile seulement si on le choisit pour une prochaine session.
+- **09/12/2026 — Travail en parallèle (accord de Matthieu, « oui »).** Exception
+  à « une tâche à la fois » : la tâche 1 (état réel) et l'inventaire des e-mails
+  clients (première moitié de 14a) tournent pendant la tâche 2. Raison : ce sont
+  des lectures seules, sans code ni demande de fusion, qui ne dépendent pas de
+  la tâche 2. Les tâches qui modifient l'écran restent une à une.
+
 ## Comptes rendus
 
 **Tâche 0b — skills (en ligne, #447).** Deux skills ajoutées dans
@@ -288,5 +298,23 @@ ouverture au client = arrêt ; un article multi-rubriques suit la validation la
 plus stricte ; pas de publication le week-end ; une vue client liste ses
 colonnes une par une. Aucun code applicatif modifié.
 
-**Prochaine étape pour la session qui reprend :** tâche 1 (état réel, lecture
-seule sur la base), puis tâche 2.
+**Tâche 2 — écran du portail découpé (en ligne, #449).** L'écran du client est
+séparé en deux : une partie qui affiche (`PortailEcran.jsx`,
+`MonDossierEcran.jsx`, `MesPiecesEcran.jsx`, aucun accès à la base) et une
+partie qui charge les données (`PortailClient.jsx`, hooks `useMonDossier`,
+`useMesPieces`). Un mode `lectureSeule` masque tous les boutons d'écriture
+(déconnexion, brouillon, envoi, téléphone, dépôt, téléchargement) et désactive
+les champs : c'est la base de l'aperçu admin (tâche 3), qui n'aura qu'à fournir
+ses propres données à `EcranPortail` (ou `EspaceClientEcran`, sans en-tête ni
+CSS plein écran, plus adapté au bureau). Contrôle `verif-portail-ecran` porté à
+16 points (aucun appel à la base dans l'affichage ; lecture seule sans action ;
+chargement / erreur / vide distincts). Un contrôle rouge au premier passage
+(résolution des fichiers `.mjs`), corrigé en une fois. Après fusion :
+déploiement Vercel terminé, page de connexion du bureau et `/espace-client`
+ouvertes sans erreur. Écran client non comparé visuellement avant / après : à
+regarder lors de la démonstration de l'étape 3. Pas d'entrée dans le journal
+des mises à jour (rien de visible pour les utilisateurs).
+
+**Prochaine étape pour la session qui reprend :** compte rendu de la tâche 1 et
+de l'inventaire des e-mails (en cours au 09/12), puis tâche 3 (arrêt
+obligatoire : droits).
