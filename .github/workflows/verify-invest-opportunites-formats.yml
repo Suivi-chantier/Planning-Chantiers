@@ -1,0 +1,25 @@
+name: Verify Opportunités réseaux sociaux T1 (formats story, carré, paysage)
+
+on:
+  pull_request:
+    paths:
+      - 'src/Invest/opportunites/**'
+      - 'src/Invest/ficheClientInvestisseur.mjs'
+      - 'src/Invest/logoGroupe.mjs'
+      - 'src/Invest/calcul/**'
+      - 'scripts/verif-invest-opportunites-formats.mjs'
+      - '.github/workflows/verify-invest-opportunites-formats.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Formats d'image story, carré, paysage ; portrait inchangé (données fictives)
+        run: node scripts/verif-invest-opportunites-formats.mjs
