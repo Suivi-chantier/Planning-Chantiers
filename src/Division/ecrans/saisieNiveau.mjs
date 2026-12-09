@@ -72,5 +72,5 @@ export function niveauxDuBatiment(niveaux, batimentId) {
  * font dans l'onglet « Découpes » du même panneau.
  */
 export const ETAPES_A_VENIR = Object.freeze([
-  { cle: "assistant", titre: "Assistant et exports", detail: "Propositions de l'assistant (toujours à confirmer) et exports de données." },
+  { cle: "assistant", titre: "Exports de données", detail: "Exports des données de l'étude. L'assistant IA est déjà disponible : carte « Assistant IA » de l'étude (propositions toujours à confirmer)." },
 ]);
