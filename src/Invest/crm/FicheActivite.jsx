@@ -4,7 +4,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { supabase } from "../../supabase";
 import { FILTRES_ACTIVITE, categorieActivite, filtrerActivite } from "./ficheOffres";
-import { Section, Discret, dateCourte, ROUGE, VERT, BLEU, GRIS } from "./ui";
+import { SectionBloc, Discret, dateCourte, ROUGE, VERT, BLEU, GRIS } from "./ui";
 
 const TYPES_NOTE = [["commentaire", "Note"], ["appel", "Appel"], ["rendez-vous", "Rendez-vous"], ["relance", "Relance"], ["document", "Document"], ["autre", "Autre"]];
 const COULEUR = { notes: VERT, appels: VERT, rdv: VERT, emails: BLEU, missions: BLEU, technique: GRIS };
@@ -44,15 +44,15 @@ export default function FicheActivite({ T, vue, client, profil, onAjoute, journa
   };
   return (
     <>
-      <Section T={T} compact titre="Ajouter une note">
+      <SectionBloc T={T} compact titre="Ajouter une note">
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-start" }}>
           <select className="inv-sel" value={note.type} onChange={(e) => setNote((n) => ({ ...n, type: e.target.value }))} aria-label="Type de note">{TYPES_NOTE.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
           <textarea ref={zone} className="inv-inp" rows={2} style={{ textAlign: "left", flex: "1 1 320px", minHeight: 44 }} placeholder="Compte rendu d'appel, échange, remarque…" value={note.contenu} onChange={(e) => setNote((n) => ({ ...n, contenu: e.target.value }))} />
           <button className="inv-btn inv-btn-blue inv-btn-sm" onClick={ajouter} disabled={envoi || !note.contenu.trim()}>{envoi ? "Enregistrement…" : "Enregistrer"}</button>
         </div>
         {erreur && <Discret T={T} style={{ color: ROUGE, marginTop: 6 }}>{erreur}</Discret>}
-      </Section>
-      <Section T={T} compact titre={`Activité · ${items.length}`} action={
+      </SectionBloc>
+      <SectionBloc T={T} compact titre={`Activité · ${items.length}`} action={
         <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
           {FILTRES_ACTIVITE.map((f) => (
             <button key={f.cle} onClick={() => { setFiltre(f.cle); setLimite(30); }} className="inv-btn inv-btn-sm" style={filtre === f.cle ? { background: T.accentBg, color: T.accent } : undefined}>{f.libelle}</button>
@@ -65,7 +65,7 @@ export default function FicheActivite({ T, vue, client, profil, onAjoute, journa
         )}
         {items.length === 0 ? <Discret T={T}>Aucun élément pour ce filtre.</Discret> : <ListeActivite T={T} items={items.slice(0, limite)} />}
         {items.length > limite && <button className="inv-btn inv-btn-sm" style={{ marginTop: 12 }} onClick={() => setLimite((l) => l + 30)}>Afficher plus ({items.length - limite} restants)</button>}
-      </Section>
+      </SectionBloc>
     </>
   );
 }

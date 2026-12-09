@@ -1,0 +1,27 @@
+name: Verify Invest CRM cohérence de la fiche
+
+on:
+  pull_request:
+    paths:
+      - 'src/Invest/crm/**'
+      - 'src/Invest/styleRenovation.*'
+      - 'src/Invest/CRM.jsx'
+      - 'src/Invest/dossiers/**'
+      - 'src/Invest/_shared.jsx'
+      - 'src/Renovation/journalMaj.js'
+      - 'scripts/verif-invest-crm-fiche-coherence.mjs'
+      - '.github/workflows/verify-invest-crm-fiche-coherence.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Fiche client Invest (frise à 11 étapes, budget une source, capacité bancaire, statut de pièce unique)
+        run: node scripts/verif-invest-crm-fiche-coherence.mjs

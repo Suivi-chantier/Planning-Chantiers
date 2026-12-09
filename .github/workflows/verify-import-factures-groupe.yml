@@ -1,0 +1,52 @@
+name: Verify Import groupé de factures (liste « À attribuer », attribution)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - 'src/Renovation/importFacturesGroupe.mjs'
+      - 'src/Renovation/importFacturesGroupe.js'
+      - 'src/Renovation/importFacturesGroupeDonnees.js'
+      - 'src/Renovation/ImportFacturesGroupe.jsx'
+      - 'src/Renovation/RapprochementFactures.jsx'
+      - 'src/Renovation/PropositionPaiementScan.jsx'
+      - 'src/Renovation/detectionAvoir.mjs'
+      - 'src/Renovation/detectionAvoir.js'
+      - 'src/Renovation/EncadreAvoir.jsx'
+      - 'src/Renovation/detectionDevise.mjs'
+      - 'src/Renovation/detectionDevise.js'
+      - 'src/Renovation/EncadreDevise.jsx'
+      - 'src/Renovation/CaptureCommandeMobile.jsx'
+      - 'src/Renovation/OngletFacturesFraisGeneraux.jsx'
+      - 'src/Renovation/factureScannee.mjs'
+      - 'src/Renovation/factureScanneeDonnees.js'
+      - 'src/Renovation/journalMaj.js'
+      - 'src/access.js'
+      - 'supabase/migrations/*_factures_a_attribuer.sql'
+      - 'sql/202612_factures_a_attribuer_rollback.sql'
+      - 'supabase/migrations/*_factures_a_attribuer_attribution.sql'
+      - 'sql/202612_factures_a_attribuer_attribution_rollback.sql'
+      - 'src/Renovation/facturesFraisGenerauxDonnees.js'
+      - 'src/Renovation/facturesFraisGeneraux.mjs'
+      - 'scripts/verif-import-factures-groupe.mjs'
+      - '.github/workflows/verify-import-factures-groupe.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Dépendances (build)
+        run: npm ci
+      - name: Un PDF = une facture, doublons, illisible jamais 0 €, migration additive, aucun chiffre touché
+        run: node scripts/verif-import-factures-groupe.mjs
+      - name: Build Vite (Rapprochement factures)
+        run: npm run build

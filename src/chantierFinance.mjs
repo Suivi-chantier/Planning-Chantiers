@@ -11,6 +11,9 @@
 //    ET depuis les crons CommonJS de /api via `await import(".../chantierFinance.mjs")`
 //    — l'extension .mjs force le parsing ESM côté Node sans toucher package.json.
 //  • Aucune dépendance npm.
+//  • Bons de commande / accusés de réception (engagements) : jamais dans le
+//    coût chantier (décision de François du 28/11/2026). Retirés à l'entrée de
+//    chaque fonction qui reçoit des lignes de commande (lignesDeCout).
 //
 // Chaque indicateur du retour est un objet « Donnee » :
 //   { cle, label, sousLabel, valeur, valeurTexte, format, formule,
@@ -22,6 +25,8 @@
 //     les modales kpiDetail de PhasageV2, affichables sans transformation.
 //   - renseigne: false = donnée d'entrée absente (≠ un vrai zéro calculé).
 // ─────────────────────────────────────────────────────────────────────────────
+
+import { lignesDeCout } from "./Renovation/lignesCoutChantier.mjs";
 
 // ── Constantes métier ────────────────────────────────────────────────────────
 // Taux MO prévisionnel de repli si le réglage Admin est vide (= constants.js).
@@ -296,6 +301,24 @@ function tachesPondereesOuvrage(ouvrage) {
   const taches = sansReprise.length > 0 ? sansReprise : comp;
   const base = baseHeuresOuvrage(ouvrage);
   return taches.map(t => ({ t, poids: heuresPrevuesTache(t, ouvrage, base) }));
+}
+
+// Valeur au devis d'une tâche (part du prix de l'ouvrage qu'elle fait gagner
+// en passant de 0 à 100 %) : MÊME pondération que avancementOuvrageExact, donc
+// que la production du Bilan (prix × avancement). Sert à l'argent PRÉVU du
+// Planning semaine (04/12/2026).
+//   - { compte:false } : tâche hors de l'avancement (hors devis, reprise) →
+//     elle ne rapporte rien, comme dans la production réelle ;
+//   - { compte:true, valeur, heures } : valeur en € et heures prévues (poids).
+//     heures = 0 : moyenne simple (pas d'heures prévues sur l'ouvrage).
+export function valeurDevisTache(t, ouvrage) {
+  const tp = tachesPondereesOuvrage(ouvrage);
+  const x = tp.find(e => e.t === t || (t?.id != null && String(e.t?.id) === String(t.id)));
+  if (!x) return { compte: false, valeur: 0, heures: 0 };
+  const prix = prixHTOuvrage(ouvrage);
+  const total = tp.reduce((s, e) => s + e.poids, 0);
+  const part = total > 0 ? x.poids / total : 1 / tp.length;
+  return { compte: true, valeur: prix * part, heures: total > 0 ? x.poids : 0 };
 }
 
 // Ouvrage TERMINÉ : toutes les tâches qui comptent dans son avancement (mêmes
@@ -698,7 +721,8 @@ export function coutsParNature(lignes) {
 //     Un article déclaré sans montant (marqué avant cette date) n'est pas
 //     valorisé : il est compté et signalé (`nbDeclaresSansMontant`).
 export const LOT_SANS_LOT = "_sans_lot";
-export function resteACommanderEnveloppes({ ouvrages = [], commandeLignes = [], lots = [], achatsTermines = [] } = {}) {
+export function resteACommanderEnveloppes({ ouvrages = [], commandeLignes: lignesRecues = [], lots = [], achatsTermines = [] } = {}) {
+  const commandeLignes = lignesDeCout(lignesRecues); // engagements : hors coût, hors « commandé »
   const labelLot = (id) => id === LOT_SANS_LOT ? "Sans lot" : ((lots || []).find(l => l.id === id)?.label || id);
   const parLot = new Map();
   const lot = (id) => {
@@ -846,6 +870,44 @@ export function margePrevueDevis({ vendu, moPrev, matPrev, heuresVendues, tauxFG
   if (v.some(x => !Number.isFinite(x))) return null;
   const [vd, mo, mat, hv, fg] = v;
   return vd - mo - mat - fg * hv;
+}
+
+/**
+ * Marge du devis APRÈS frais généraux (01/12/2026).
+ * La « marge » de totauxDevis est une marge sur coûts directs : vente HT −
+ * (matériaux + main-d'œuvre au coût horaire chargé + coûts directs). Elle ne
+ * retire PAS les frais généraux. Ici on les retire, avec la même formule que
+ * la « Marge prév. » du Phasage (margePrevueDevis, ci-dessus) :
+ *   frais généraux = heures du devis × taux de frais généraux du jour
+ *   marge après FG = vente HT − MO − matériaux − coûts directs − frais généraux
+ * @param totaux  résultat de totauxDevis (chiffragePricing.mjs)
+ * @param heures  résultat de heuresDevis (mêmes lignes)
+ * @param tauxFG  taux de frais généraux en €/h (tauxFGALaDate du barème)
+ * @returns {{ fraisGeneraux, marge, tauxMarge, heures, tauxFG, heuresPartielles }}
+ *   marge / tauxMarge null quand la marge avant FG n'est pas fiable ou que le
+ *   taux manque ; heuresPartielles = true si des lignes n'ont pas d'heures
+ *   connues (frais généraux alors sous-estimés : à signaler, jamais masquer).
+ */
+export function margeApresFraisGeneraux(totaux, heures, tauxFG) {
+  const num = (x) => (x == null || x === "" || !Number.isFinite(Number(x)) ? null : Number(x));
+  const arr2 = (x) => (x == null ? null : Math.sign(x) * Math.round((Math.abs(x) + 1e-9) * 100) / 100);
+  const h = num(heures?.total);
+  const t = num(tauxFG);
+  const heuresPartielles = heures ? !heures.complet : true;
+  const fg = h != null && t != null ? arr2(h * t) : null;
+  const vide = { fraisGeneraux: fg, marge: null, tauxMarge: null, heures: h, tauxFG: t, heuresPartielles };
+  if (!totaux || totaux.marge == null || fg == null) return vide;
+  const m = margePrevueDevis({
+    vendu: totaux.venteHT,
+    moPrev: totaux.coutMainOeuvre,
+    matPrev: (num(totaux.coutMateriaux) ?? 0) + (num(totaux.coutDirect) ?? 0),
+    heuresVendues: h,
+    tauxFG: t,
+  });
+  if (m == null) return vide;
+  const marge = arr2(m);
+  const v = num(totaux.venteHT);
+  return { ...vide, marge, tauxMarge: v != null && v > 0 ? arr2(marge / v * 100) : null };
 }
 
 // Marge prévue au devis d'un relevé journalier (colonnes vendu_ht, mo_prev,
@@ -1036,7 +1098,8 @@ export function productionCumulee(ouvrages, etat = null) {
 // de matériaux sans lot et les autres natures (sous-traitance, location,
 // déchets, autre) sont imputées directement. null si l'avancement d'un
 // ouvrage est inconnu à la date (`etat`).
-export function materiauxImputesALAvancement({ ouvrages = [], commandeLignes = [], lots = [], etat = null } = {}) {
+export function materiauxImputesALAvancement({ ouvrages = [], commandeLignes: lignesRecues = [], lots = [], etat = null } = {}) {
+  const commandeLignes = lignesDeCout(lignesRecues); // engagements : jamais dans le coût
   const labelLot = (id) => id === LOT_SANS_LOT ? "Sans lot" : ((lots || []).find(l => l.id === id)?.label || id);
   const parLot = new Map();
   const lot = (id) => {
@@ -1318,7 +1381,7 @@ const signeEur = (n) => `${n >= 0 ? "+" : ""}${eur(n)}`;
 export function computeChantierFinance({
   phasage,             // ligne de la table phasages (ouvrages, plan_travaux, ...)
   pointages = [],      // pointages du chantier (déjà chargés)
-  commandeLignes = [], // lignes de commande du chantier
+  commandeLignes: lignesRecues = [], // lignes de commande du chantier (bons de commande / accusés retirés ci-dessous)
   tauxHoraires = {},   // map { nom_ouvrier: taux } (réglages Admin)
   tauxMOPrev = 0,      // taux MO prévisionnel global (réglages Admin)
   lots = [],           // config des lots (planning_config.lots_travaux)
@@ -1334,6 +1397,9 @@ export function computeChantierFinance({
   derivesHistoriques = null, // planning_config.derives_historiques_lots (.lots) — absent = pas d'historique
 } = {}) {
   const ouvrages = Array.isArray(phasage?.ouvrages) ? phasage.ouvrages : [];
+  // Un bon de commande / accusé de réception n'entre jamais dans le coût
+  // chantier : seuls ses BL, tickets ou la facture y entrent (28/11/2026).
+  const commandeLignes = lignesDeCout(lignesRecues);
   const meta = phasage?.plan_travaux?.meta || {};
   const ppt = indexPointagesParTache(pointages);
   const baremeFG = normaliserBaremeFG(tauxFG);
@@ -2295,7 +2361,7 @@ export function margeAvancementALaDate({
   tauxFG = null, journal = [], date = null,
 } = {}) {
   const ouvrages = Array.isArray(phasage?.ouvrages) ? phasage.ouvrages : [];
-  const lignes = (commandeLignes || []).filter(l => avantFin(dateImputationLigne(l), date));
+  const lignes = lignesDeCout(commandeLignes).filter(l => avantFin(dateImputationLigne(l), date));
   const fin = computeChantierFinance({
     phasage,
     pointages: (pointages || []).filter(p => avantFin(datePointage(p), date)),
@@ -2342,7 +2408,7 @@ export function margeReelleSemaine({
   const ptsComptes = ptsPeriode.filter(compte);
   const heures = sumHeures(ptsComptes);
   const heuresHorsPlan = sumHeures(ptsPeriode.filter(p => !compte(p)));
-  const lignesPeriode = (commandeLignes || []).filter(l => dansPeriode(dateImputationLigne(l), du, au));
+  const lignesPeriode = lignesDeCout(commandeLignes).filter(l => dansPeriode(dateImputationLigne(l), du, au));
   const tauxFGVus = new Set();
   const fgPeriodeDate = fgDePointages(ptsComptes, baremeFG, tauxFGVus);
   const texteTauxPeriode = texteTauxFG(tauxFGVus.size > 0 ? tauxFGVus : [tauxFGALaDate(baremeFG, au)]);

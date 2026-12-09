@@ -9,6 +9,7 @@ import { ETAPES_PARCOURS, CLES_ETAPES, etapePourNouvelleTache } from "./dossiers
 import { A_CLASSER, champsNouvelleTache } from "./dossiers/dossierVue";
 import FicheDossier from "./dossiers/FicheDossier";
 import CrmV2 from "./crm/CrmV2";
+import { chercherDoublon, messageDoublon } from "./prospectsUnifies.mjs";
 import { indexerPilotage, projeterClient, resumePilotage } from "./dossiers/pilotage";
 import { OngletAcces } from "../Renovation/Admin";
 import {
@@ -23,7 +24,7 @@ import {
 
 import {
   INVEST_ACC, LOT_TYPES, NIVEAUX, GESTION_PRICES, DEFAULT_LOTS, BUDGET_SECTIONS, COMP_FISCA, pmt, fmt, fmtPct, fmtMois, actLots, initBudgetState, openFicheClientInvestisseurPDF, THEMES_INV, SU, WA, DA, IN, getCSS, CSS, NumInput, ETAPES_CLIENT, TYPES_PLANNING_INVEST, isoDate, getWeekRange, isActionLateOrThisWeek, normTxt, compareValues, SortableHeader, KPICard, DASH_STAGE_COLORS, fmtDashboardEur, fmtDashboardPct, safeDate, daysBetween, isFilledDash, getClientName, getBienLabel, getBienScore, isBienFicheComplete, hasSimulateurBien, isGeolocBien, CLIENT_STRATEGIES_INVEST, CLIENT_TRAVAUX_ACCEPTES, CLIENT_URGENCE_INVEST, CLIENT_FISCALITES_INVEST, OFFRE_STATUTS_INVEST, CLIENT_DOCUMENT_CHECKLIST, BIEN_DOCUMENT_CHECKLIST, emptyClientStrategy, clientStrategy, checklistPct, getNumberLoose, bienTotalCost, bienLotsCount, computeAutoBienScore, computeClientBienMatch, DashboardPanel, DashboardAlertList, FILE_ICONS, DOCUMENT_CATEGORIES_BIEN, GOOGLE_DRIVE_API_KEY, GOOGLE_DRIVE_CLIENT_ID, GOOGLE_DRIVE_APP_ID, GOOGLE_DRIVE_SCOPE, GOOGLE_DRIVE_LINKS_TABLE, getGoogleDriveConfig, GOOGLE_DRIVE_SCRIPT_PROMISES, loadExternalScriptOnce, GOOGLE_DRIVE_FOLDER_MIME, GOOGLE_DRIVE_SHORTCUT_MIME, isGoogleDriveFolderMime, isGoogleDriveShortcutMime, getDriveEffectiveId, getDriveEffectiveMimeType, isGoogleDriveFolderItem, isGoogleDriveShortcutItem, getDriveUrlForDoc, normalizeDriveDoc, getFileIcon, fmtSize, GoogleDriveLinksSection, DocumentsSection, MISSION_COLLABORATEURS, HONORAIRE_BASE_CONTRAT_HT, HONORAIRE_CONSEIL_MOYEN_HT, STATUTS_PROP, CompletionBar,
-  readNavTarget, useAnnuaireInvest, emailPourResponsable, responsablesInvest
+  readNavTarget, useAnnuaireInvest, emailPourResponsable, responsablesInvest, NAV
 } from "./_shared";
 import { creerNotificationInvest } from "./notifications";
 import { decrireRelance, analyserRelance } from "./relances.mjs";
@@ -454,37 +455,17 @@ function computeCRMClientTimeline(client = {}, missionActions = [], propositions
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CRM V2 par défaut ; l'ancienne interface reste accessible, séparée, pendant
-// la transition (« Ancienne vue CRM »). Aucun ancien composant n'est supprimé.
+// CRM V2 : seule interface. Le bouton de retour à l'ancienne interface et sa préférence mémorisée ont été retirés
+// (transition terminée, 03/12/2026). La fonction CRMAncien plus bas n'est plus appelée : elle est
+// conservée telle quelle, car des contrôles historiques lisent encore ce fichier (à supprimer à part).
 // ─────────────────────────────────────────────────────────────────────────────
-const CLE_VUE_CRM = "invest-crm-vue";
-function lireVueCrm() { try { return window.localStorage.getItem(CLE_VUE_CRM) === "ancienne"; } catch { return false; } }
 function CRM(props) {
-  const { profil, T=THEMES_INV.dark, initialFilter, onOpenStructuration, onOpenBien } = props;
-  const [ancienne, setAncienne] = useState(lireVueCrm);
-  const choisir = (v) => {
-    setAncienne(v);
-    try { if (v) window.localStorage.setItem(CLE_VUE_CRM, "ancienne"); else window.localStorage.removeItem(CLE_VUE_CRM); } catch { /* préférence non mémorisée */ }
-  };
-  // Une fiche client demandée depuis ailleurs (tableau de bord, notification) s'ouvre dans la V2.
-  useEffect(() => {
-    const cible = readNavTarget(initialFilter);
-    if ((cible.action === "open" || cible.action === "actions") && cible.id) setAncienne(false);
-  }, [initialFilter]);
-  if (ancienne) {
-    return (
-      <div>
-        <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", gap:12, flexWrap:"wrap", padding:"10px 28px", background:`${WA}18`, borderBottom:`1px solid ${WA}40`, fontSize:13, color:T.text }}>
-          <span><b>Ancienne vue CRM</b> — conservée temporairement pendant la transition vers le nouveau CRM.</span>
-          <button className="inv-btn inv-btn-blue inv-btn-sm" onClick={() => choisir(false)}>Revenir au nouveau CRM</button>
-        </div>
-        <CRMAncien {...props} />
-      </div>
-    );
-  }
+  const { profil, T=THEMES_INV.dark, initialFilter, onOpenStructuration, onOpenBien, peutOpportunites = false, onNavigate = null } = props;
   return (
-    <CrmV2 profil={profil} T={T} initialFilter={initialFilter} onOpenStructuration={onOpenStructuration} onOpenBien={onOpenBien} onAncienneVue={() => choisir(true)}
-      renderNouveauClient={({ onFerme, onCree }) => <FormulaireClient profil={profil} T={T} onSave={onCree} onClose={onFerme} />}
+    <CrmV2 profil={profil} T={T} initialFilter={initialFilter} onOpenStructuration={onOpenStructuration} onOpenBien={onOpenBien} peutOpportunites={peutOpportunites}
+      onOuvrirProspect={onNavigate ? (id) => onNavigate("prospection", NAV.ficheProspect(id)) : null}
+      renderNouveauClient={({ onFerme, onCree, onOuvrirClient }) => <FormulaireClient profil={profil} T={T} onSave={onCree} onClose={onFerme}
+        onOuvrirExistant={(d) => { if (d.type === "client") onOuvrirClient?.(d.id); else if (onNavigate) onNavigate("prospection", NAV.ficheProspect(d.id)); }} />}
       renderModifierClient={({ client, onFerme, onSauve }) => <FormulaireClient client={client} profil={profil} T={T} onSave={onSauve} onClose={onFerme} />} />
   );
 }
@@ -1630,7 +1611,7 @@ function CRMAncien({ profil, T=THEMES_INV.dark, onOpenStructuration, onOpenBien,
   );
 }
 
-function FormulaireClient({ client, profil, onSave, onClose, T=THEMES_INV.dark }) {
+function FormulaireClient({ client, profil, onSave, onClose, onOuvrirExistant = null, T=THEMES_INV.dark }) {
   const isEdit = !!client;
   const draftKey = "invest-client-" + (client?.id || "new");
   // Valeurs telles que chargées : le brouillon localStorage n'est sauvegardé
@@ -1657,6 +1638,30 @@ function FormulaireClient({ client, profil, onSave, onClose, T=THEMES_INV.dark }
   const sauvegarder = async () => {
     if (!form.nom.trim()) return;
     setSaving(true);
+    if (!isEdit) {
+      // Jamais deux lignes pour la même personne (fiche client ou prospect de Prospection).
+      const [rp, rc] = await Promise.all([
+        supabase.from("invest_prospects").select("id,nom,prenom,email,telephone,statut,converted_client_id,is_deleted").eq("is_deleted", false),
+        supabase.from("invest_clients").select("id,nom,prenom,email,telephone,statut"),
+      ]);
+      if (rp.error || rc.error) {
+        alert("Impossible de vérifier les doublons (" + (rp.error || rc.error).message + ") : rien n'a été créé.");
+        setSaving(false);
+        return;
+      }
+      const doublon = chercherDoublon(form, { prospects: rp.data || [], clients: rc.data || [] });
+      if (doublon) {
+        const phrase = messageDoublon(doublon);
+        const ou = doublon.type === "client" ? "la fiche client" : "la fiche dans Prospection";
+        if (doublon.fort) {
+          setSaving(false);
+          if (onOuvrirExistant && window.confirm(phrase + "\n\nOn ne crée pas de doublon. Ouvrir " + ou + " ?")) onOuvrirExistant(doublon);
+          else if (!onOuvrirExistant) alert(phrase + "\n\nOn ne crée pas de doublon : ouvre l'existant depuis la liste.");
+          return;
+        }
+        if (onOuvrirExistant && window.confirm(phrase + "\n\nOK : ouvrir " + ou + ".\nAnnuler : créer quand même (si c'est un homonyme).")) { setSaving(false); onOuvrirExistant(doublon); return; }
+      }
+    }
     // Seuls les champs existants dans la table sont envoyés
     const payload = {
       nom:                   form.nom.trim(),

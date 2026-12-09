@@ -1,7 +1,9 @@
 // src/Invest/crm/FicheEntete.jsx — en-tête de la fiche client : NOM Prénom, statut, conseiller, téléphone, e-mail,
 // et les trois gestes du quotidien [＋ Nouvelle mission] [＋ Note] [•••]. Aucune donnée n'est écrite ici.
 import React, { useEffect, useRef, useState } from "react";
-import { Pastille, BLEU, ORANGE } from "./ui";
+import { BandeauAccueil } from "../styleRenovation.jsx";
+import { MARQUE } from "../../constants";
+import { Pastille } from "./ui";
 
 export default function FicheEntete({ T, entete, onNouvelleMission, onNote, actionsMenu }) {
   const [ouvert, setOuvert] = useState(false);
@@ -13,22 +15,25 @@ export default function FicheEntete({ T, entete, onNouvelleMission, onNote, acti
     document.addEventListener("mousedown", ferme); document.addEventListener("keydown", echap);
     return () => { document.removeEventListener("mousedown", ferme); document.removeEventListener("keydown", echap); };
   }, [ouvert]);
+  const creme = "rgba(247,241,229,0.82)";
+  const lien = { color: creme, overflowWrap: "anywhere" };
+  const sous = (
+    <span style={{ display: "flex", gap: "4px 14px", flexWrap: "wrap", alignItems: "center", fontSize: 13 }}>
+      <Pastille couleur="#9db8ff">{entete.statutRelation}</Pastille>
+      <span>Conseiller : <b>{entete.conseiller || "non défini"}</b></span>
+      {entete.telephone ? <a href={`tel:${entete.telephone}`} style={lien}>{entete.telephone}</a> : <span style={{ color: "#ffc069" }}>Téléphone non renseigné</span>}
+      {entete.email ? <a href={`mailto:${entete.email}`} style={lien}>{entete.email}</a> : <span style={{ color: "#ffc069" }}>E-mail non renseigné</span>}
+    </span>
+  );
+  const clair = { background: "rgba(255,255,255,0.10)", border: "1px solid rgba(247,241,229,0.30)", color: MARQUE.creme };
   return (
-    <header style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 16, flexWrap: "wrap", marginBottom: 14 }}>
-      <div style={{ minWidth: 0 }}>
-        <h1 style={{ margin: 0, fontSize: 24, fontWeight: 900, color: T.text, letterSpacing: -0.4 }}>{entete.nom}</h1>
-        <div style={{ display: "flex", gap: 14, flexWrap: "wrap", alignItems: "center", marginTop: 6, fontSize: 13, color: T.textSub }}>
-          <Pastille couleur={BLEU}>{entete.statutRelation}</Pastille>
-          <span>Conseiller : <b style={{ color: T.text }}>{entete.conseiller || "non défini"}</b></span>
-          {entete.telephone ? <a href={`tel:${entete.telephone}`} style={{ color: T.textSub }}>{entete.telephone}</a> : <span style={{ color: ORANGE }}>Téléphone non renseigné</span>}
-          {entete.email ? <a href={`mailto:${entete.email}`} style={{ color: T.textSub, overflowWrap: "anywhere" }}>{entete.email}</a> : <span style={{ color: ORANGE }}>E-mail non renseigné</span>}
-        </div>
-      </div>
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+    <div style={{ marginBottom: 14 }}>
+    <BandeauAccueil titre={entete.nom} sous={sous} actions={(
+      <>
         <button className="inv-btn inv-btn-blue inv-btn-sm" onClick={onNouvelleMission}>＋ Nouvelle mission</button>
-        <button className="inv-btn inv-btn-sm" onClick={onNote}>＋ Note</button>
+        <button className="inv-btn inv-btn-out inv-btn-sm" style={clair} onClick={onNote}>＋ Note</button>
         <div ref={zone} style={{ position: "relative" }}>
-          <button className="inv-btn inv-btn-sm" aria-haspopup="menu" aria-expanded={ouvert} aria-label="Autres actions" onClick={() => setOuvert((v) => !v)}>•••</button>
+          <button className="inv-btn inv-btn-out inv-btn-sm" style={clair} aria-haspopup="menu" aria-expanded={ouvert} aria-label="Autres actions" onClick={() => setOuvert((v) => !v)}>•••</button>
           {ouvert && (
             <div role="menu" style={{ position: "absolute", right: 0, top: "calc(100% + 4px)", zIndex: 20, minWidth: 220, background: T.surface || T.card, border: `1px solid ${T.border}`, borderRadius: 10, boxShadow: "0 8px 24px rgba(0,0,0,.18)", padding: 4 }}>
               {actionsMenu.map((a) => (
@@ -41,7 +46,8 @@ export default function FicheEntete({ T, entete, onNouvelleMission, onNote, acti
             </div>
           )}
         </div>
-      </div>
-    </header>
+      </>
+    )} />
+    </div>
   );
 }

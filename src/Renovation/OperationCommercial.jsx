@@ -26,26 +26,40 @@ import {
 } from "./ComposantsCommerciaux.jsx";
 import { ChoixClientProgbatModal, NoteClientProgbat, useRelectureAutoProgbat } from "./ClientsProgbat.jsx";
 import { controlerFiche } from "./reglesSaisieProgbat.js";
+// Projet refonte-page-operation-fiche-chantier, tâche 1 : le tableau par
+// chantier ne montre par défaut que les chantiers qui s'écartent de
+// l'opération (client ou chargé d'affaires propre). Filtrage d'affichage
+// seulement : enregistrement et règles de saisie inchangés.
+import { repartirPersonnalisation } from "./operationPersonnalisation.js";
 
-export default function OperationCommercial({ T, op, chantiersOp = [], chantiers = [], setChantiers, saveConfig, profil, onOperationModifiee }) {
+export default function OperationCommercial({ T, op, chantiersOp = [], chantiers = [], setChantiers, saveConfig, profil, onOperationModifiee, onClientsCharges }) {
   const [clients, setClients] = useState([]);
   const [erreurClients, setErreurClients] = useState(null);
+  const [clientsLus, setClientsLus] = useState(false);
   const [collab, setCollab] = useState({ collaborateurs: [], complete: true });
   const [ficheClient, setFicheClient] = useState(null);   // { cible: "operation" | chantierId, client? }
   const [perte, setPerte] = useState(null);               // { mode: "perdu" | "annuler", chantier }
   const [choixProgbat, setChoixProgbat] = useState(null); // { cible: "operation" | chantierId } — lot 4
   const [infoProgbat, setInfoProgbat] = useState(null);   // message après choix d'un client ProGBat
+  const [tousLesChantiers, setTousLesChantiers] = useState(false); // false = seulement ceux qui s'écartent de l'opération
   const peutModifier = !!(setChantiers && saveConfig);
   const border = T.border, text = T.text, textSub = T.textSub, textMuted = T.textMuted;
 
   useEffect(() => {
     let actif = true;
-    chargerClients().then((r) => { if (actif) { setClients(r.clients); setErreurClients(r.erreur); } });
+    chargerClients().then((r) => { if (actif) { setClients(r.clients); setErreurClients(r.erreur); setClientsLus(true); } });
     chargerCollaborateurs().then((r) => { if (actif) setCollab(r); });
     return () => { actif = false; };
   }, []);
 
+  // L'en-tête de la page Opération affiche le nom du client : il suit la même
+  // liste (création d'une fiche, client ProGBat repris…).
+  // (seulement une fois la liste lue : une liste encore vide n'est pas « client introuvable »).
+  useEffect(() => { if (clientsLus) onClientsCharges?.({ clients, erreur: erreurClients }); }, [clientsLus, clients, erreurClients]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const statutOp = useMemo(() => statutOperation(chantiersOp), [chantiersOp]);
+  const repartition = useMemo(() => repartirPersonnalisation(chantiersOp), [chantiersOp]);
+  const chantiersAffiches = tousLesChantiers ? chantiersOp : repartition.personnalises;
   const clientParId = useMemo(() => new Map(clients.map((c) => [c.id, c])), [clients]);
   const clientOp = op.client_id ? clientParId.get(op.client_id) : null;
   const auteur = profil?.nom || profil?.email || "";
@@ -134,6 +148,27 @@ export default function OperationCommercial({ T, op, chantiersOp = [], chantiers
       </div>
 
       {chantiersOp.length > 0 && (
+        <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 8 }}>
+          <div style={{ flex: 1, minWidth: 200, fontSize: FONT.sm.size, color: textSub }}>
+            {tousLesChantiers
+              ? `Tous les chantiers de l'opération (${chantiersOp.length}).`
+              : repartition.personnalises.length === 0
+                ? "Tous les chantiers suivent l'opération (client et chargé d'affaires)."
+                : `${repartition.personnalises.length} chantier${repartition.personnalises.length > 1 ? "s ont" : " a"} un client ou un chargé d'affaires propre`
+                  + (repartition.suivantOperation.length > 0
+                    ? ` · ${repartition.suivantOperation.length} autre${repartition.suivantOperation.length > 1 ? "s suivent" : " suit"} l'opération.`
+                    : ".")}
+          </div>
+          <button type="button" onClick={() => setTousLesChantiers((v) => !v)} aria-pressed={tousLesChantiers}
+            style={{ background: "transparent", border: `1px solid ${border}`, color: textSub, borderRadius: RADIUS.pill, padding: "5px 12px", fontSize: FONT.xs.size + 1, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>
+            {tousLesChantiers
+              ? "Ne montrer que les chantiers personnalisés"
+              : repartition.personnalises.length === 0 ? "Personnaliser un chantier" : "Afficher tous les chantiers"}
+          </button>
+        </div>
+      )}
+
+      {chantiersAffiches.length > 0 && (
         <div style={{ overflowX: "auto" }}>
           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: FONT.sm.size, color: text }}>
             <thead>
@@ -146,7 +181,7 @@ export default function OperationCommercial({ T, op, chantiersOp = [], chantiers
               </tr>
             </thead>
             <tbody>
-              {chantiersOp.map((c) => {
+              {chantiersAffiches.map((c) => {
                 const ce = clientEffectif(c, op);
                 const ca = chargeAffairesEffectif(c, op);
                 return (

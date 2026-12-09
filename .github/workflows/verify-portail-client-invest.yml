@@ -31,6 +31,8 @@ on:
       - 'sql/202610_portail_client_invest_depots_rollback.sql'
       - 'supabase/functions/portail-depot-document/**'
       - 'scripts/verif-portail-depots.mjs'
+      - 'scripts/lib/banc-invest.mjs'
+      - 'sql/202611_invest_schema_origine_description.sql'
       - 'src/Invest/StructurationDepotsClient.jsx'
       - 'src/Invest/StructurationReponsesClient.jsx'
       - 'scripts/verif-portail-visibilite-crm.mjs'

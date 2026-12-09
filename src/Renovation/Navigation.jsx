@@ -4,9 +4,9 @@ import {
   LayoutDashboard, HardHat, Calendar, CalendarDays, ClipboardList, Package,
   Users, Ruler, ListChecks, BookOpen, BookMarked, Layers, IdCard, FileText, Settings,
   ChevronLeft, ChevronRight, Sun, Moon, LogOut, LayoutGrid, Menu, X, ShoppingCart,
-  Calculator, CheckCircle2, Camera, Receipt, Wallet,
+  Calculator, CheckCircle2, Camera, Receipt, Wallet, Hourglass, Landmark,
   Pencil, Check, RotateCcw, GripVertical, Clock, ChartBar, Newspaper, Wrench, Building2, Lightbulb, Bell, NotebookPen,
-  MessageSquare, ClipboardCheck, Smartphone, CalendarCheck, CalendarX, ShieldCheck,
+  MessageSquare, ClipboardCheck, Smartphone, CalendarCheck, CalendarX, ShieldCheck, Plus,
 } from "lucide-react";
 import { LOGO_RENO_H, LOGO_RENO_V, getBranchAccent, RADIUS, FONT } from "../constants";
 import { Icon } from "../ui";
@@ -135,12 +135,12 @@ const ROLE_LABELS = { admin:"Administrateur", conducteur:"Conducteur de travaux"
 // ─── PAGES PAR RÔLE ───────────────────────────────────────────────────────────
 const ROLE_PAGES = {
   admin: [
-    "dashboard","chantiers","planning","bilan-semaine","alertes","retours-terrain","planning-mensuel","notes-todo","notes-ouvriers","commandes","capture-cmd","rapprochement","encours-fournisseurs","planning-commandes",
+    "dashboard","chantiers","planning","bilan-semaine","alertes","retours-terrain","planning-mensuel","notes-todo","notes-ouvriers","capture-cmd","rapprochement","encours-fournisseurs","bl-en-attente","banque","planning-commandes",
     "equipe","qualite-cr","inventaire-equipes","validation","heures-salaries","plans","phasage-v2","operations","justificatifs-entreprise","bibliotheque","biblio-materiaux","suggestions-mat",
     "info-client","etats-financiers","guide-ouvrages","journal-maj","admin"
   ],
   conducteur: [
-    "dashboard","chantiers","planning","bilan-semaine","alertes","retours-terrain","planning-mensuel","notes-todo","notes-ouvriers","commandes","capture-cmd","rapprochement","encours-fournisseurs","planning-commandes",
+    "dashboard","chantiers","planning","bilan-semaine","alertes","retours-terrain","planning-mensuel","notes-todo","notes-ouvriers","capture-cmd","rapprochement","encours-fournisseurs","planning-commandes",
     "equipe","qualite-cr","inventaire-equipes","validation","heures-salaries","plans","phasage-v2","operations","justificatifs-entreprise","bibliotheque","biblio-materiaux","suggestions-mat",
     "info-client","journal-maj"
   ],
@@ -148,7 +148,7 @@ const ROLE_PAGES = {
     "dashboard","chantiers","operations","planning","notes-ouvriers","plans","info-client","journal-maj"
   ],
   comptable: [
-    "dashboard","chantiers","bilan-semaine","notes-ouvriers","commandes","biblio-materiaux","phasage-v2","operations","heures-salaries","etats-financiers","journal-maj"
+    "dashboard","chantiers","bilan-semaine","notes-ouvriers","biblio-materiaux","phasage-v2","operations","heures-salaries","etats-financiers","journal-maj"
   ],
   // Lot 6 : sans cette entrée, un chargé d'affaires retomberait sur le menu admin.
   charge_affaires: [
@@ -173,9 +173,11 @@ const ALL_NAV_ITEMS = [
   { id:"notes-ouvriers",   icon:NotebookPen,     label:"Terrain",    longLabel:"Notes des ouvriers"  },
   { id:"planning-mensuel", icon:CalendarDays,    label:"Mensuel",    longLabel:"Planning mensuel"    },
   { id:"commandes",        icon:Package,         label:"Cmd.",       longLabel:"Commandes"           },
-  { id:"capture-cmd",      icon:Camera,          label:"Saisie",     longLabel:"Saisie commande (mobile)" },
+  { id:"capture-cmd",      icon:Camera,          label:"Scanner",    longLabel:"Scanner un document" },
   { id:"rapprochement",    icon:Receipt,         label:"Factures",   longLabel:"Rapprochement factures" },
   { id:"encours-fournisseurs", icon:Wallet,      label:"Encours",    longLabel:"Encours fournisseurs" },
+  { id:"bl-en-attente",    icon:Hourglass,       label:"BL attente", longLabel:"BL en attente de facture" },
+  { id:"banque",           icon:Landmark,        label:"Banque",     longLabel:"Banque" },
   { id:"planning-commandes", icon:ShoppingCart,  label:"À passer",   longLabel:"Commandes à passer" },
   { id:"equipe",           icon:Users,           label:"Équipe",     longLabel:"Équipe"              },
   { id:"qualite-cr",       icon:ClipboardCheck,  label:"Qualité CR", longLabel:"Qualité des comptes rendus" },
@@ -398,9 +400,11 @@ const allNav = [
   { id:"notes-todo",       icon:ClipboardList,   label:"Notes & To-do"    },
   { id:"notes-ouvriers",   icon:NotebookPen,     label:"Notes des ouvriers" },
   { id:"commandes",        icon:Package,         label:"Commandes"        },
-  { id:"capture-cmd",      icon:Camera,          label:"Saisie commande"  },
+  { id:"capture-cmd",      icon:Camera,          label:"Scanner un document" },
   { id:"rapprochement",    icon:Receipt,         label:"Rapprochement factures" },
   { id:"encours-fournisseurs", icon:Wallet,      label:"Encours fournisseurs" },
+  { id:"bl-en-attente",    icon:Hourglass,       label:"BL en attente de facture" },
+  { id:"banque",           icon:Landmark,        label:"Banque"           },
   { id:"planning-commandes", icon:ShoppingCart,  label:"Commandes à passer" },
   { id:"equipe",           icon:Users,           label:"Équipe"           },
   { id:"qualite-cr",       icon:ClipboardCheck,  label:"Qualité des comptes rendus" },
@@ -432,6 +436,10 @@ function idsPagesDuMenu(role, rolePages) {
 function Sidebar({
   page, setPage, T, role = "admin", branch = "renovation",
   rolePages = null, onOuvrirDansNouvelOnglet = null,
+  // Petit « + » du pied de menu : ouvre un deuxième onglet, ce qui fait
+  // apparaître la barre d'onglets (masquée tant qu'il n'y a qu'un onglet).
+  // null = pas de bouton (barre déjà visible).
+  onNouvelOnglet = null,
   // Tout l'ancien contenu de la topbar :
   profil, theme, setTheme, onLogout, peutChangerBranche, onRetourPortail,
   onOuvrirProfil = null,
@@ -646,9 +654,22 @@ function Sidebar({
           </span>
         )}
 
+        {/* Nouvel onglet : fait apparaître la barre d'onglets */}
+        {onNouvelOnglet && !editOrder && (
+          <button onClick={onNouvelOnglet} title="Nouvel onglet" aria-label="Nouvel onglet" style={{
+            marginLeft: collapsed ? 0 : "auto",
+            background:"transparent", border:"none", cursor:"pointer", padding:5,
+            color:"rgba(255,255,255,0.4)", display:"flex", borderRadius:RADIUS.md, flexShrink:0,
+          }}
+            onMouseEnter={e => { e.currentTarget.style.background = "rgba(255,255,255,0.08)"; e.currentTarget.style.color = "rgba(255,255,255,0.75)"; }}
+            onMouseLeave={e => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = "rgba(255,255,255,0.4)"; }}>
+            <Icon as={Plus} size={14}/>
+          </button>
+        )}
+
         {/* Modifier l'ordre des onglets */}
         {!collapsed && (
-          <div style={{ marginLeft:"auto", display:"flex", alignItems:"center", gap:2 }}>
+          <div style={{ marginLeft: onNouvelOnglet && !editOrder ? 0 : "auto", display:"flex", alignItems:"center", gap:2 }}>
             {editOrder ? (
               <>
                 {ordrePerso && (

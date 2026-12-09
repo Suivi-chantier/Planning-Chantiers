@@ -52,6 +52,19 @@ import {
 // l'application (src/Renovation/prixLignesAchat.mjs). Avant, sur un ticket dont
 // la remise fidélité était déjà déduite ligne par ligne, elle la retranchait une
 // seconde fois puis faussait la dernière ligne pour retomber sur le total.
+//
+// ACCUSÉ DE RÉCEPTION / FACTURE (30/11/2026, projet rapprochement-factures,
+// tâche 6) : l'IA reconnaît un accusé de réception de commande (doc_type
+// « accuse_reception », son n° va dans commande_numero, jamais dans doc_numero)
+// et signale un document qui ressemble à une facture (ressemble_facture,
+// indice_type). Le classement final est fait par l'application
+// (src/Renovation/documentAchatScanne.mjs), qui regarde aussi le nom du fichier.
+//
+// TICKETS DE CAISSE (02/12/2026, projet banque-et-factures, tâche 7) : la
+// lecture renvoie aussi montant_tva et montant_ttc, recopiés tels qu'imprimés
+// (null si absents, jamais calculés ni mis à 0). Le TTC est le montant payé,
+// celui que la banque montrera (liaison mouvement ↔ ticket, tâche 8). Champs
+// ajoutés : les écrans qui ne les lisent pas sont inchangés.
 // ─────────────────────────────────────────────────────────────────────────────
 
 const corsHeaders = {
@@ -184,7 +197,7 @@ serve(async (req) => {
             {
               type: "text",
               text: `Tu es un assistant spécialisé dans l'analyse de documents d'achat BTP
-(bons de livraison, tickets de comptoir, bons de commande).
+(bons de livraison, tickets de comptoir, bons de commande, accusés de réception de commande).
 ATTENTION : le document peut être réparti sur PLUSIEURS images/pages ci-dessus.
 Considère-les comme UN SEUL document : un seul en-tête (fournisseur, numéro, date,
 total) et UNE SEULE liste de lignes cumulant les articles de toutes les pages.
@@ -193,10 +206,16 @@ Réponds UNIQUEMENT avec un objet JSON valide, sans texte avant ni après, sans 
 Format :
 {
   "fournisseur": "nom du fournisseur si détecté, sinon chaîne vide",
-  "doc_type": "bl | ticket | bon_commande (le type du document ; 'bl' pour un bon de livraison, 'ticket' pour un ticket de caisse/comptoir, 'bon_commande' pour un bon de commande)",
+  "doc_type": "bl | ticket | bon_commande | accuse_reception (le type du document ; 'bl' pour un bon de livraison, 'ticket' pour un ticket de caisse/comptoir, 'bon_commande' pour un bon de commande, 'accuse_reception' pour un accusé de réception de commande)",
+  "indice_type": "les mots imprimés qui montrent le type du document, recopiés tels quels (ex. « ACCUSE DE RECEPTION N° 000925398 », « BON DE LIVRAISON », « FACTURE N° 961106792 »)",
+  "ressemble_facture": true si le document est une FACTURE (titre « Facture », n° de facture, échéance, conditions de paiement, total TTC à payer) et non un BL / ticket / bon de commande / accusé de réception, sinon false,
   "doc_numero": "le numéro du document (n° de BL, ticket, bon de commande) ou null si introuvable",
   "date_doc": "date du document au format AAAA-MM-JJ, ou null",
+  "commande_numero": "numéro de commande DU FOURNISSEUR (Rexel : « Notre Réf », Partedis : « Cde No », Zolpan : « N° Cde ») ou null",
+  "reference_client": "référence donnée PAR LE CLIENT (Rexel : « Votre commande » et « Chantier n° », Partedis : « V/ref client », Zolpan : « Réf. de cde client ») ou null — « Votre commande : FOURMOND » est une référence client, jamais un numéro de commande",
   "montant_ht": nombre (total HT du document) ou null,
+  "montant_tva": nombre (total de la TVA du document) ou null,
+  "montant_ttc": nombre (total TTC du document = montant payé) ou null,
   "lignes": [
     {
       "designation": "nom exact du produit",
@@ -208,8 +227,20 @@ Format :
   ]
 }
 Ne pas inclure totaux, TVA, frais de port dans les LIGNES (le total HT va dans montant_ht).
+montant_tva et montant_ttc : recopie le total de TVA et le total TTC IMPRIMÉS sur le
+document (ticket : « Total TTC », « Montant payé », « Net à payer »). S'ils ne sont pas
+imprimés ou pas lisibles, mets null : ne les calcule pas, ne mets jamais 0 à la place.
 Prix en nombres décimaux. Cherche activement le numéro de document : il est souvent
 en haut à droite, libellé "BL", "Bon de livraison", "Ticket", "N°", "Commande".
+
+ACCUSÉ DE RÉCEPTION DE COMMANDE (doc_type = "accuse_reception") :
+Reconnais-le à « ACCUSE DE RECEPTION N° … », « Accusé de réception de commande » ou
+« Nous accusons réception de votre commande ». Ce n'est PAS un bon de livraison : rien
+n'est encore livré. Son numéro est le NUMÉRO DE COMMANDE du fournisseur :
+- mets-le dans "commande_numero" (Rexel : précédé de l'agence si elle est imprimée,
+  ex. « 4900-000925398 ») ;
+- "doc_numero" = null (le n° de BL viendra avec la livraison) ;
+- les lignes et montant_ht se lisent comme pour un bon de commande.
 
 RÈGLE IMPORTANTE POUR LES BONS DE LIVRAISON (doc_type = "bl") :
 Un BL a souvent trois colonnes de quantité : "Quantité commandée", "Quantité livrée"

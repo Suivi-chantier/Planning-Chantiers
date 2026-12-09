@@ -64,6 +64,7 @@ import { libelleOuvrage, nomTache, nomTacheDevis } from "./libellesPhasageV1";
 import { remarqueAffichee } from "./dicteeCrV1";
 // CR-5 : page de la journée (écarts en clair, résumé, arbitrage groupé).
 import ValidationJournee from "./ValidationJournee";
+import { productionJourneeV1, decalerJourProductionV1, productionSemaineV1, bornesSemaineProductionV1, joursWeekEndSemaineV1 } from "./productionJourneeV1";
 import {
   classerRapport, peutValiderDirect, resumeJournee, joursEnRetard, poserArbitrage, appliquerArbitrages,
   heuresJourOuvrier, CLE_STOCKAGE_ARBITRAGES, arbitragesDuJour, stockerArbitragesDuJour, fusionnerArbitrages,
@@ -374,6 +375,52 @@ function PageValidation({ chantiers = [], ouvriers = [], tauxHoraires = {}, T, b
       });
   }, []);
 
+  // Argent produit dans la journée (comptes rendus validés) : relevés
+  // journaliers du jour et dernier relevé avant, lus tels quels (même chiffre
+  // que la production du Bilan). Lecture impossible : « inconnu », jamais 0.
+  const [relevesProduction, setRelevesProduction] = useState({ date: null, lignes: null });
+  const chargerRelevesProduction = async (date, rs) => {
+    const ids = [...new Set((rs || []).filter(r => r.statut === "valide").map(r => r.chantier_id).filter(Boolean).map(String))];
+    if (ids.length === 0) { if (date === dateFilterRef.current) setRelevesProduction({ date, lignes: [] }); return; }
+    const res = await lireToutParTranches((a, b) => supabase.from("chantier_releves_journaliers")
+      .select("chantier_id, date_releve, production_cumulee, calcule_le")
+      .in("chantier_id", ids).lte("date_releve", date).gte("date_releve", decalerJourProductionV1(date, -365))
+      .order("date_releve").order("id").range(a, b));
+    if (res.error) console.warn("Validation — relevés (argent produit) :", res.error.message || res.error);
+    if (date !== dateFilterRef.current) return; // on a changé de jour entre-temps
+    setRelevesProduction({ date, lignes: res.error ? null : res.data });
+  };
+  // Total de la semaine (même chiffre que le Bilan semaine) : relevés de tous
+  // les chantiers de la semaine, dernier relevé avant, pointages du week-end.
+  const [donneesSemaine, setDonneesSemaine] = useState({ date: null, releves: null, joursTravailles: [] });
+  const chargerProductionSemaine = async (date) => {
+    const b = bornesSemaineProductionV1(date);
+    if (!b) return;
+    const col = "chantier_id, date_releve, avancement, production_cumulee";
+    const debutFenetre = decalerJourProductionV1(b.periode.debut, -3);
+    const [semaine, weekEnd] = await Promise.all([
+      lireToutParTranches((a, z) => supabase.from("chantier_releves_journaliers").select(col)
+        .gte("date_releve", debutFenetre).lte("date_releve", b.periode.fin).order("date_releve").order("id").range(a, z)),
+      lireToutParTranches((a, z) => supabase.from("pointages").select("date")
+        .in("date", joursWeekEndSemaineV1(date)).gt("heures", 0).order("id").range(a, z)),
+    ]);
+    let releves = semaine.error ? null : semaine.data;
+    const ids = [...new Set((releves || []).map(r => String(r.chantier_id)))];
+    if (releves && ids.length > 0) {
+      const avant = await lireToutParTranches((a, z) => supabase.from("chantier_releves_journaliers").select(col)
+        .in("chantier_id", ids).lt("date_releve", debutFenetre).gte("date_releve", decalerJourProductionV1(date, -365))
+        .order("date_releve").order("id").range(a, z));
+      releves = avant.error ? null : [...avant.data, ...releves];
+      if (avant.error) console.warn("Validation — relevés avant la semaine :", avant.error.message || avant.error);
+    }
+    if (semaine.error) console.warn("Validation — relevés de la semaine :", semaine.error.message || semaine.error);
+    if (weekEnd.error) console.warn("Validation — pointages du week-end :", weekEnd.error.message || weekEnd.error);
+    if (date !== dateFilterRef.current) return;
+    setDonneesSemaine({ date, releves: weekEnd.error ? null : releves, joursTravailles: (weekEnd.data || []).map(p => p.date) });
+  };
+  const dateFilterRef = useRef(dateFilter);
+  useEffect(() => { dateFilterRef.current = dateFilter; }, [dateFilter]);
+
   const load = async () => {
     setLoading(true);
     setStatutColManquante(false);
@@ -481,6 +528,8 @@ function PageValidation({ chantiers = [], ouvriers = [], tauxHoraires = {}, T, b
     }
     // CR-6 : avancement retenu relu depuis le navigateur (et nettoyé).
     rechargerArbitrages(dateFilter, rs || []);
+    chargerRelevesProduction(dateFilter, rs || []);
+    chargerProductionSemaine(dateFilter);
 
     setLoading(false);
   };
@@ -668,6 +717,19 @@ function PageValidation({ chantiers = [], ouvriers = [], tauxHoraires = {}, T, b
   const resume = useMemo(() => resumeJournee({ rapports, classements, attendus, heuresAttenduesParOuvrier }),
     [rapports, classements, attendus, heuresAttenduesParOuvrier]);
   const joursRetard = useMemo(() => joursEnRetard(enAttenteRecents, dateFilter), [enAttenteRecents, dateFilter]);
+  const rapportsRef = useRef(rapports);
+  useEffect(() => { rapportsRef.current = rapports; }, [rapports]);
+  const productionJour = useMemo(() => {
+    if (relevesProduction.date !== dateFilter || relevesProduction.lignes == null) {
+      return relevesProduction.date === dateFilter && relevesProduction.lignes == null ? { erreur: true } : null;
+    }
+    return productionJourneeV1({ date: dateFilter, releves: relevesProduction.lignes, rapportsValides: rapports.filter(r => r.statut === "valide") });
+  }, [relevesProduction, rapports, dateFilter]);
+  const productionSemaine = useMemo(() => {
+    if (donneesSemaine.date !== dateFilter || !(chantiers || []).length) return null; // chantiers pas encore chargés : jamais « 0 € »
+    if (donneesSemaine.releves == null) return { erreur: true };
+    return productionSemaineV1({ date: dateFilter, releves: donneesSemaine.releves, chantiers, joursTravailles: donneesSemaine.joursTravailles });
+  }, [donneesSemaine, chantiers, dateFilter]);
   const avancementParChantier = useMemo(() => {
     const m = {};
     phasages.forEach(ph => { if (Array.isArray(ph.ouvrages) && ph.ouvrages.length) m[String(ph.chantier_id)] = avancementChantier(ph.ouvrages); });
@@ -1199,7 +1261,14 @@ function PageValidation({ chantiers = [], ouvriers = [], tauxHoraires = {}, T, b
 
     // Relevé journalier du jour du rapport (et des jours suivants) : recalcul
     // en arrière-plan, jamais bloquant.
-    demanderRecalculReleve({ chantierId: rapport.chantier_id, date: dateISO });
+    // Une fois le relevé recalculé, l'argent produit du jour est relu.
+    // Un compte rendu dispense l'ouvrier des autres chantiers où il était
+    // planifié ce jour-là : leur relevé (complétude) est recalculé aussi.
+    if (dateISO === dateFilter) cellsJour.filter(c => String(c.chantier_id) !== String(rapport.chantier_id)
+      && (c.ouvriers || []).some(o => normalizeNom(o) === normalizeNom(rapport.ouvrier)))
+      .forEach(c => demanderRecalculReleve({ chantierId: c.chantier_id, date: dateISO }));
+    demanderRecalculReleve({ chantierId: rapport.chantier_id, date: dateISO })
+      .then(() => { if (dateISO === dateFilterRef.current) { chargerRelevesProduction(dateISO, rapportsRef.current); chargerProductionSemaine(dateISO); } });
 
     setValidating(false);
     setOpenedId(null);
@@ -1497,6 +1566,8 @@ function PageValidation({ chantiers = [], ouvriers = [], tauxHoraires = {}, T, b
           )}
           rapports={rapports} classements={classements} attendus={attendus} resume={resume} joursRetard={joursRetard}
           avancementParChantier={avancementParChantier}
+          productionJour={productionJour}
+          productionSemaine={productionSemaine}
           arbitrages={arbitrages}
           onAppliquerArbitrage={appliquerArbitrage}
           peutDirect={peutDirect} onValiderDirect={validerDirect} onOuvrir={setOpenedId}

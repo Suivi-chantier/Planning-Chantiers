@@ -29,7 +29,7 @@ import {
   Check, Clock, AlertTriangle, AlertOctagon, CalendarClock, Minus, HelpCircle, Plus,
   ArrowRight, ChevronDown, RefreshCw, Layers, FlaskConical,
 } from "lucide-react";
-import { MobileHero, MobileCard, MobileEmptyState, CARD_SHADOW } from "../mobileUI";
+import { MobileHero, MobileCard, MobileEmptyState, CARD_SHADOW, HERO } from "../mobileUI";
 import { fmtH } from "../chantierFinance";
 import { libelleQuantite, fmtQuantite } from "./suiviQuantite";
 import {
@@ -193,7 +193,7 @@ function LigneTache({ t, prenom, T, action = null, vuePiece = false }) {
 
 // ── Bandeau d'ouvrage ───────────────────────────────────────────────────────
 function BandeauOuvrage({ o, T }) {
-  const qte = o.quantite != null && o.unite ? ` · ${fmtH(o.quantite)} ${o.unite}` : "";
+  const qte = "";   // 30/11/2026 : plus de surface affichée (suivi en % seulement)
   return (
     <div style={{ background: T.card, padding: "10px 14px", borderTop: `1px solid ${T.border}` }}>
       <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
@@ -405,7 +405,7 @@ export default function OuvrierMesPhases({ prenom, T, accent = "#FFC200", hero }
       <select value={chantierId} onChange={e => setChantierId(e.target.value)} disabled={!chantiers || chantiers.length === 0}
         aria-label="Chantier" style={{
           width: "100%", minHeight: 48, appearance: "none", WebkitAppearance: "none",
-          background: "rgba(255,255,255,0.10)", border: "1px solid rgba(255,255,255,0.18)", borderRadius: 13,
+          background: HERO.caseFond, border: "1px solid rgba(255,255,255,0.22)", borderRadius: 13,
           color: "#fff", fontFamily: "inherit", fontSize: 16, fontWeight: 800, padding: "0 40px 0 32px", cursor: "pointer",
         }}>
         {!chantiers && <option value="">Chargement…</option>}

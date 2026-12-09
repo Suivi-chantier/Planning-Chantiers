@@ -7,16 +7,18 @@ import { explicationLigne, NATURES_TACHE, horsDevisParDefaut } from "./motifsCom
 // rendu, l'onglet Phases et la Validation.
 import {
   etatSuivi, avancementRecalcule, sommeQuantitesValidees, libelleQuantite, fmtQuantite, normaliserUnite,
-  quantiteValide, MODE_QUANTITE,
+  quantiteReprise, repriseCorrigee, MODE_QUANTITE,
 } from "./suiviQuantite";
 // Répartition des heures vendues d'un ouvrage sur ses tâches : module pur
 // (testé par scripts/verif-hors-devis.mjs), déplacé tel quel d'ici.
 import { repartirHeuresVendues } from "./repartitionHeuresVendues.mjs";
+import { lignesDeCout, estLigneEngagement } from "./lignesCoutChantier";
 import ChoixMateriau from "./ChoixMateriau";
 import { FONT, RADIUS, getBranchAccent, LOTS_DEFAUT, loadLots, loadGroupesTypes, loadEquipes, getCurrentWeek, getWeekId, LOGO_RENO_H } from "../constants";
 import { Icon, InputNombre } from "../ui";
+import { MobileHero, MobileTabs, HERO, couleurLisibleBandeau } from "../mobileUI";
 import {
-  ListChecks, Sparkles, Building2, Boxes, Hammer, ClipboardList,
+  Sparkles, Building2, Boxes, Hammer, ClipboardList,
   ChevronDown, Plus, Trash2, FileSpreadsheet, X, Check, AlertTriangle,
   Pencil, Settings, FileDown, GanttChartSquare, LayoutGrid,
   Banknote, HardHat, Receipt, TrendingUp, TrendingDown, Percent, Clock, Target,
@@ -91,7 +93,11 @@ import {
 } from "../chantierFinance";
 // Composants partagés (KPI, infobulles, modale de ventilation) — communs avec
 // la page Bilan semaine. La présentation vit là, le contenu dans les Donnee.
-import { KpiCard, KpiDetailModal, cfgFromDonnee, InfoBulle } from "./chantierFinanceUI";
+import { KpiCard, KpiDetailModal, cfgFromDonnee, InfoBulle, Donnee } from "./chantierFinanceUI";
+import { FAMILLES_DETAIL as FAMILLES_DETAIL_KPI, CLE_DETAIL_OUVERT, lireDetailOuvert } from "./phasageKpi";
+// Carte « Marge prévue → marge probable » : composant partagé avec l'onglet
+// Financier de la page Opération (tâche 4).
+import KpiMargePrevueProbable from "./KpiMargePrevueProbable.jsx";
 import { chargerAchatsTermines, marquerAchatsTermines, annulerAchatsTermines } from "./achatsLotsTermines";
 import { demanderRecalculReleve } from "./relevesJournaliersApi";
 import HorsDevisPhasage from "./HorsDevisPhasage";
@@ -467,6 +473,16 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
     try { localStorage.setItem("p2_kpi_collapsed", n ? "1" : "0"); } catch { /* ignore */ }
     return n;
   });
+  // Dépliant « Voir le détail des chiffres » sous les 4 cartes principales
+  // (tâche 9) : fermé par défaut, état mémorisé localement.
+  const [kpiDetailOuvert, setKpiDetailOuvert] = useState(() => {
+    try { return lireDetailOuvert(localStorage.getItem(CLE_DETAIL_OUVERT)); } catch { return false; }
+  });
+  const toggleKpiDetailOuvert = () => setKpiDetailOuvert(v => {
+    const n = !v;
+    try { localStorage.setItem(CLE_DETAIL_OUVERT, n ? "1" : "0"); } catch { /* ignore */ }
+    return n;
+  });
   // Lignes de commande du chantier + panneau "Matériaux & commandes"
   const [commandeLignes, setCommandeLignes] = useState([]);
   const [matPanel, setMatPanel] = useState(null); // { type: 'lot'|'ouvrage', id }
@@ -755,7 +771,7 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
   const loadCommandeLignes = React.useCallback(async () => {
     if (!chantierId) { setCommandeLignes([]); return; }
     const { data } = await supabase.from("commande_lignes")
-      .select("id, libelle, reference, quantite, unite, prix_unitaire, prix_total, materiau_id, lot_id, nature, ouvrage_id, chantier_id, commande:commandes(statut_completude, statut_facturation, fournisseur_nom, doc_numero)")
+      .select("id, libelle, reference, quantite, unite, prix_unitaire, prix_total, materiau_id, lot_id, nature, ouvrage_id, chantier_id, commande:commandes(statut_completude, statut_facturation, fournisseur_nom, doc_numero, doc_type)")
       .eq("chantier_id", chantierId);
     setCommandeLignes(data || []);
   }, [chantierId]);
@@ -840,6 +856,8 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
   const estCommande = (materiauId, lignes) => materiauId != null && lignes.some(l => String(l.materiau_id) === String(materiauId));
   const statutLigne = (l) => {
     const c = l.commande || {};
+    // Engagement (bon de commande / accusé de réception) : jamais dans le coût.
+    if (estLigneEngagement(l)) return { label: "Bon de commande · hors coût", color: "#94a3b8" };
     if (c.statut_facturation === "facture") return { label: "Facturé", color: "#22c55e" };
     if (c.statut_completude === "complete") return { label: "Complété", color: "#5b8af5" };
     return { label: "À compléter", color: "#eab308" };
@@ -1388,6 +1406,19 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
   const updateTacheQte = (o, t, patch) => {
     const av = avancementRecalcule({ ...t, ...patch }, o, sommeQuantitesValidees(tachePointages(t)));
     updateTache(o.id, t.id, av == null ? patch : { ...patch, avancement: av });
+  };
+  // Correction de l'avancement d'une tâche allumée, malgré les quantités des
+  // comptes rendus : le point de départ devient la correction qui donne cet
+  // avancement (négatif si les comptes rendus en ont trop déclaré). Les
+  // pointages ne sont pas touchés et les comptes rendus suivants s'ajoutent.
+  const corrigerAvancementQte = (o, t, n) => {
+    const av = Math.max(0, Math.min(100, n || 0));
+    const sq = suiviQte(t, o);
+    choisirDateAvancement(t, dateAvancementTache(t));
+    updateTacheQte(o, t, {
+      quantite_reprise: repriseCorrigee({ avancement: av, quantite: sq.quantite, validee: sq.validee }),
+      quantite_terminee: av >= 100 ? (t.quantite_terminee || true) : null,
+    });
   };
 
   // Supprimer une tâche qui portait un % de la répartition rééquilibre les
@@ -2833,169 +2864,277 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
         }
       `}</style>
 
-      {/* ── Header avec sélecteur chantier ── */}
-      <div style={{
-        padding: "14px 22px", borderBottom: `1px solid ${T.border}`,
-        background: T.surface,
-        display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap",
-      }}>
-        <div style={{
-          width: 34, height: 34, borderRadius: RADIUS.md, flexShrink: 0,
-          background: acc.bg10, color: acc.accent,
-          display: "flex", alignItems: "center", justifyContent: "center",
-        }}>
-          <Icon as={ListChecks} size={18} strokeWidth={2}/>
-        </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <div style={{ fontSize: FONT.lg.size, fontWeight: 800, color: T.text, letterSpacing: -0.2 }}>Phasage</div>
-          <span style={{
-            display: "inline-flex", alignItems: "center", gap: 4,
-            background: acc.bg10, color: acc.accent, border: `1px solid ${acc.border}`,
-            borderRadius: RADIUS.pill, padding: "2px 9px",
-            fontSize: 10, fontWeight: 800, letterSpacing: .8, textTransform: "uppercase",
-          }}>
-            <Icon as={Sparkles} size={10}/>
-            V2
-          </span>
-        </div>
-
-        {/* Badge statut sauvegarde — visible seulement si on a un chantier ouvert */}
-        {chantierId && (
-          <span style={{
-            display: "inline-flex", alignItems: "center", gap: 5,
-            fontSize: 9, fontWeight: 700, letterSpacing: .6, textTransform: "uppercase",
-            color: statusColor, background: statusColor + "18", border: `1px solid ${statusColor}40`,
-            borderRadius: 99, padding: "2px 8px",
-          }}>
-            <span style={{ width: 6, height: 6, borderRadius: "50%", background: statusColor }}/>
-            {statusLbl}
-          </span>
-        )}
-
-        {/* Boutons d'action chantier */}
-        {chantierId && (
-          <>
-            <input ref={fileInputRef} type="file" accept=".xlsx,.xls,.csv" onChange={onFilePicked} style={{ display: "none" }}/>
-            {/* Toggle Liste / Gantt */}
-            <div style={{
-              marginLeft: "auto",
-              display: "inline-flex", borderRadius: RADIUS.md,
-              border: `1px solid ${T.border}`, background: T.card, overflow: "hidden",
-            }}>
-              {[
-                { id: "list",         icon: LayoutGrid,        label: "Liste" },
-                { id: "chrono",       icon: ListOrdered,       label: "Chronologique" },
-                { id: "rang",         icon: Network,           label: "Rang" },
-                { id: "gantt",        icon: GanttChartSquare,  label: "Gantt" },
-                { id: "previsionnel", icon: Calendar,          label: "Prévisionnel" },
-              ].map(opt => {
-                const active = viewMode === opt.id;
-                return (
-                  <button key={opt.id} onClick={() => setViewMode(opt.id)}
-                    title={opt.label}
-                    style={{
-                      display: "inline-flex", alignItems: "center", gap: 5,
-                      padding: "7px 12px", border: "none",
-                      background: active ? acc.bg10 : "transparent",
-                      color: active ? acc.accent : T.textSub,
-                      fontFamily: "inherit", fontSize: FONT.xs.size + 1, fontWeight: 700,
-                      cursor: "pointer", transition: "all .12s",
-                    }}>
-                    <Icon as={opt.icon} size={13}/>
-                    {opt.label}
-                  </button>
-                );
-              })}
-            </div>
-            <button onClick={viewMode === "gantt" ? exportGanttPDF : viewMode === "previsionnel" ? exportPrevisionnelPDF : viewMode === "chrono" ? exportChronoPDF : viewMode === "rang" ? exportRangPDF : exportRapportPDF}
-              title={viewMode === "gantt" ? "Exporter le Gantt en PDF (paysage)" : viewMode === "previsionnel" ? "Exporter le prévisionnel client en PDF" : viewMode === "chrono" ? "Exporter le planning chantier en PDF (par groupe)" : viewMode === "rang" ? "Exporter l'ordre logique par rangs en PDF" : "Exporter le phasage en PDF"}
-              style={{
-                display: "inline-flex", alignItems: "center", gap: 6,
-                padding: "8px 14px", borderRadius: RADIUS.md,
-                border: `1px solid ${T.border}`, background: T.card, color: T.textSub,
-                fontFamily: "inherit", fontSize: FONT.sm.size, fontWeight: 700, cursor: "pointer",
-                transition: "all .12s",
-              }}
-              onMouseEnter={e => { e.currentTarget.style.color = acc.accent; e.currentTarget.style.borderColor = acc.border; }}
-              onMouseLeave={e => { e.currentTarget.style.color = T.textSub; e.currentTarget.style.borderColor = T.border; }}>
-              <Icon as={FileDown} size={14}/>
-              PDF {viewMode === "gantt" ? "Gantt" : viewMode === "previsionnel" ? "Prévisionnel" : viewMode === "chrono" ? "Planning" : viewMode === "rang" ? "Rang" : ""}
-            </button>
-            <button onClick={() => setPreparationOuverte(true)}
-              title="Parcours guidé : pièces du logement, puis répartition des ouvrages par pièce"
-              style={{
-                display: "inline-flex", alignItems: "center", gap: 6,
-                padding: "8px 14px", borderRadius: RADIUS.md,
-                border: `1px solid ${acc.border}`, background: acc.bg10, color: acc.accent,
-                fontFamily: "inherit", fontSize: FONT.sm.size, fontWeight: 700, cursor: "pointer",
+      {/* ── Bandeau (demande de François du 05/12/2026) : même présentation
+           que Banque / Bilan de semaine. Titre, sélecteur de chantier, état
+           de la sauvegarde, vues en pastilles et boutons d'action (inchangés). ── */}
+      <div className="p2-bandeau" style={{ flexShrink: 0, padding: "12px 16px 10px", background: T.bg }}>
+        <MobileHero accent={acc.accent}
+          eyebrow={<span style={{ textTransform: "none", display: "inline-flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+            Phasage · {chantierId ? (chantiers.find(c => String(c.id) === String(chantierId))?.nom || "Chantier") : "Choisissez un chantier"}
+            {/* Badge statut sauvegarde — visible seulement si on a un chantier ouvert */}
+            {chantierId && (
+              <span style={{
+                display: "inline-flex", alignItems: "center", gap: 5,
+                fontSize: 11.5, fontWeight: 700, letterSpacing: .4, textTransform: "uppercase",
+                color: couleurLisibleBandeau(statusColor), background: HERO.caseFond, border: `1px solid ${statusColor}88`,
+                borderRadius: 99, padding: "2px 8px",
               }}>
-              Préparer le chantier
-            </button>
-            {resumeHorsDevis.taches.length > 0 && (
-              <button onClick={() => setHorsDevisOuvert(true)}
-                title="Tâches hors devis : réaffecter, intégrer, avenant ou geste commercial"
-                style={{
+                <span style={{ width: 6, height: 6, borderRadius: "50%", background: statusColor }}/>
+                {statusLbl}
+              </span>
+            )}
+          </span>}
+          title="Phasage"
+          right={
+              <div style={{ position: "relative", minWidth: 240, maxWidth: "100%" }}>
+                <Icon as={Building2} size={13} color={T.textMuted}
+                  style={{ position: "absolute", left: 11, top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }}/>
+                <select
+                  value={chantierId}
+                  onChange={e => setChantierId(e.target.value)}
+                  style={{
+                    width: "100%",
+                    appearance: "none", WebkitAppearance: "none", MozAppearance: "none",
+                    padding: "9px 32px 9px 32px",
+                    borderRadius: RADIUS.md,
+                    border: `1px solid ${T.border}`,
+                    background: T.fieldBg || T.card,
+                    color: chantierId ? T.text : T.textMuted,
+                    fontFamily: "inherit", fontSize: FONT.sm.size, fontWeight: 600,
+                    outline: "none", cursor: "pointer",
+                  }}>
+                  <option value="">— Sélectionner un chantier —</option>
+                  {chantiers.map(c => <option key={c.id} value={c.id}>{c.nom}</option>)}
+                </select>
+                <Icon as={ChevronDown} size={13} color={T.textMuted}
+                  style={{ position: "absolute", right: 11, top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }}/>
+              </div>
+          }>
+          {chantierId && (
+            <div style={{ marginTop: 12, display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+              <input ref={fileInputRef} type="file" accept=".xlsx,.xls,.csv" onChange={onFilePicked} style={{ display: "none" }}/>
+              {/* Vues : Liste / Chronologique / Rang / Gantt / Prévisionnel */}
+              <MobileTabs T={T} accent={acc.accent} onAccent={acc.onAccent}
+                value={viewMode} onChange={setViewMode}
+                tabs={[
+                  { id: "list",         icon: LayoutGrid,        label: "Liste" },
+                  { id: "chrono",       icon: ListOrdered,       label: "Chronologique" },
+                  { id: "rang",         icon: Network,           label: "Rang" },
+                  { id: "gantt",        icon: GanttChartSquare,  label: "Gantt" },
+                  { id: "previsionnel", icon: Calendar,          label: "Prévisionnel" },
+                ]}/>
+              <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                <button onClick={viewMode === "gantt" ? exportGanttPDF : viewMode === "previsionnel" ? exportPrevisionnelPDF : viewMode === "chrono" ? exportChronoPDF : viewMode === "rang" ? exportRangPDF : exportRapportPDF}
+                  title={viewMode === "gantt" ? "Exporter le Gantt en PDF (paysage)" : viewMode === "previsionnel" ? "Exporter le prévisionnel client en PDF" : viewMode === "chrono" ? "Exporter le planning chantier en PDF (par groupe)" : viewMode === "rang" ? "Exporter l'ordre logique par rangs en PDF" : "Exporter le phasage en PDF"}
+                  style={{
+                    display: "inline-flex", alignItems: "center", gap: 6,
+                    padding: "8px 14px", borderRadius: RADIUS.md,
+                    border: `1px solid ${T.border}`, background: T.card, color: T.textSub,
+                    fontFamily: "inherit", fontSize: FONT.sm.size, fontWeight: 700, cursor: "pointer",
+                    transition: "all .12s",
+                  }}
+                  onMouseEnter={e => { e.currentTarget.style.color = acc.accent; e.currentTarget.style.borderColor = acc.border; }}
+                  onMouseLeave={e => { e.currentTarget.style.color = T.textSub; e.currentTarget.style.borderColor = T.border; }}>
+                  <Icon as={FileDown} size={14}/>
+                  PDF {viewMode === "gantt" ? "Gantt" : viewMode === "previsionnel" ? "Prévisionnel" : viewMode === "chrono" ? "Planning" : viewMode === "rang" ? "Rang" : ""}
+                </button>
+                <button onClick={() => setPreparationOuverte(true)}
+                  title="Parcours guidé : pièces du logement, puis répartition des ouvrages par pièce"
+                  style={{
+                    display: "inline-flex", alignItems: "center", gap: 6,
+                    padding: "8px 14px", borderRadius: RADIUS.md,
+                    border: `1px solid ${acc.border}`, background: acc.bg10, color: acc.accent,
+                    fontFamily: "inherit", fontSize: FONT.sm.size, fontWeight: 700, cursor: "pointer",
+                  }}>
+                  Préparer le chantier
+                </button>
+                {resumeHorsDevis.taches.length > 0 && (
+                  <button onClick={() => setHorsDevisOuvert(true)}
+                    title="Tâches hors devis : réaffecter, intégrer, avenant ou geste commercial"
+                    style={{
+                      display: "inline-flex", alignItems: "center", gap: 6,
+                      padding: "8px 12px", borderRadius: RADIUS.md,
+                      border: `1px solid ${resumeHorsDevis.aArbitrer.nb > 0 ? "#e05c5c" : T.border}`, background: T.card,
+                      color: resumeHorsDevis.aArbitrer.nb > 0 ? "#e05c5c" : T.textSub,
+                      fontFamily: "inherit", fontSize: FONT.sm.size, fontWeight: 700, cursor: "pointer",
+                    }}>
+                    Hors devis · {resumeHorsDevis.taches.length}{resumeHorsDevis.aArbitrer.nb > 0 ? ` (${resumeHorsDevis.aArbitrer.nb} à arbitrer)` : ""}
+                  </button>
+                )}
+                <button onClick={() => setShowSuiviDirection(true)} title="Suivi direction (marge cible, prime)"
+                  style={{
+                    display: "inline-flex", alignItems: "center", justifyContent: "center",
+                    width: 36, height: 36, borderRadius: RADIUS.md,
+                    border: `1px solid ${T.border}`, background: T.card, color: T.textSub,
+                    cursor: "pointer", transition: "all .12s",
+                  }}
+                  onMouseEnter={e => { e.currentTarget.style.color = acc.accent; e.currentTarget.style.borderColor = acc.border; }}
+                  onMouseLeave={e => { e.currentTarget.style.color = T.textSub; e.currentTarget.style.borderColor = T.border; }}>
+                  <Icon as={Settings} size={14}/>
+                </button>
+                <button onClick={() => fileInputRef.current?.click()} style={{
                   display: "inline-flex", alignItems: "center", gap: 6,
-                  padding: "8px 12px", borderRadius: RADIUS.md,
-                  border: `1px solid ${resumeHorsDevis.aArbitrer.nb > 0 ? "#e05c5c" : T.border}`, background: T.card,
-                  color: resumeHorsDevis.aArbitrer.nb > 0 ? "#e05c5c" : T.textSub,
+                  padding: "8px 14px", borderRadius: RADIUS.md,
+                  border: `1px solid ${acc.border}`, background: acc.bg10, color: acc.accent,
                   fontFamily: "inherit", fontSize: FONT.sm.size, fontWeight: 700, cursor: "pointer",
                 }}>
-                Hors devis · {resumeHorsDevis.taches.length}{resumeHorsDevis.aArbitrer.nb > 0 ? ` (${resumeHorsDevis.aArbitrer.nb} à arbitrer)` : ""}
-              </button>
-            )}
-            <button onClick={() => setShowSuiviDirection(true)} title="Suivi direction (marge cible, prime)"
-              style={{
-                display: "inline-flex", alignItems: "center", justifyContent: "center",
-                width: 36, height: 36, borderRadius: RADIUS.md,
-                border: `1px solid ${T.border}`, background: T.card, color: T.textSub,
-                cursor: "pointer", transition: "all .12s",
-              }}
-              onMouseEnter={e => { e.currentTarget.style.color = acc.accent; e.currentTarget.style.borderColor = acc.border; }}
-              onMouseLeave={e => { e.currentTarget.style.color = T.textSub; e.currentTarget.style.borderColor = T.border; }}>
-              <Icon as={Settings} size={14}/>
-            </button>
-            <button onClick={() => fileInputRef.current?.click()} style={{
-              display: "inline-flex", alignItems: "center", gap: 6,
-              padding: "8px 14px", borderRadius: RADIUS.md,
-              border: `1px solid ${acc.border}`, background: acc.bg10, color: acc.accent,
-              fontFamily: "inherit", fontSize: FONT.sm.size, fontWeight: 700, cursor: "pointer",
-            }}>
-              <Icon as={FileSpreadsheet} size={14}/>
-              Importer un devis
-            </button>
-          </>
-        )}
-
-        {/* Sélecteur chantier */}
-        <div style={{ position: "relative", marginLeft: chantierId ? 0 : "auto", minWidth: 240 }}>
-          <Icon as={Building2} size={13} color={T.textMuted}
-            style={{ position: "absolute", left: 11, top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }}/>
-          <select
-            value={chantierId}
-            onChange={e => setChantierId(e.target.value)}
-            style={{
-              width: "100%",
-              appearance: "none", WebkitAppearance: "none", MozAppearance: "none",
-              padding: "9px 32px 9px 32px",
-              borderRadius: RADIUS.md,
-              border: `1px solid ${T.border}`,
-              background: T.fieldBg || T.card,
-              color: chantierId ? T.text : T.textMuted,
-              fontFamily: "inherit", fontSize: FONT.sm.size, fontWeight: 600,
-              outline: "none", cursor: "pointer",
-            }}>
-            <option value="">— Sélectionner un chantier —</option>
-            {chantiers.map(c => <option key={c.id} value={c.id}>{c.nom}</option>)}
-          </select>
-          <Icon as={ChevronDown} size={13} color={T.textMuted}
-            style={{ position: "absolute", right: 11, top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }}/>
-        </div>
+                  <Icon as={FileSpreadsheet} size={14}/>
+                  Importer un devis
+                </button>
+              </div>
+            </div>
+          )}
+        </MobileHero>
       </div>
 
       {/* ── Sous-header chantier (KPI + barre d'avancement, persistant) ── */}
       {chantierId && !loadingPhasage && ouvrages.length > 0 && (() => {
         const margeColor = couleurMarge(fin.brut.margeAvancement, fin.brut.productionCumulee > 0 ? fin.brut.margeAvancement / fin.brut.productionCumulee * 100 : 0);
+        // Cartes de chiffres (tâche 9, 05/12/2026) : 4 cartes principales +
+        // dépliant « Voir le détail des chiffres » rangé en familles
+        // (src/Renovation/phasageKpi.mjs). Chaque carte du détail reprend
+        // EXACTEMENT les props d'avant (valeur, sous-titre, clic) : aucun
+        // montant n'est recalculé. Couleurs : neutres, sauf celles qui disent
+        // la santé (marges, dérive des heures, dépassements).
+        const icoNeutre = T.textMuted;
+        const sousHeuresMois = moisCourant.heures > 0
+          ? `${moisCourant.label} · voir le détail`
+          : `${moisCourant.label} · aucun pointage`;
+        const cartesKpi = {
+          venduHT: (
+            <KpiCard T={T} icon={Banknote} iconColor={icoNeutre} label={fin.venduHT.label}
+              donnee={fin.venduHT} dateRef={todayRefISO}
+              value={fin.venduHT.valeurTexte}
+              sub={fin.venduHT.sousLabel}
+              onClick={() => setKpiDetail("vendu")}/>
+          ),
+          moPrev: (
+            <KpiCard T={T} icon={Target} iconColor={icoNeutre} label={fin.moPrev.label}
+              donnee={fin.moPrev} dateRef={todayRefISO}
+              value={fin.moPrev.valeurTexte}
+              sub={fin.moPrev.sousLabel}
+              onClick={() => setKpiDetail("mo_prev")}/>
+          ),
+          matPrev: (
+            <KpiCard T={T} icon={Boxes} iconColor={icoNeutre} label={fin.matPrev.label}
+              donnee={fin.matPrev} dateRef={todayRefISO}
+              value={fin.matPrev.valeurTexte}
+              sub={fin.matPrev.sousLabel}
+              onClick={() => setKpiDetail("commandes_prev")}/>
+          ),
+          margePrev: (
+            <KpiCard T={T}
+              icon={margePrevChantier >= 0 ? TrendingUp : TrendingDown}
+              iconColor={couleurMarge(margePrevChantier, margePrevPctChantier)} label={fin.margePrev.label}
+              donnee={fin.margePrev} dateRef={todayRefISO}
+              value={fin.margePrev.valeurTexte}
+              sub={fin.margePrev.sousLabel}
+              onClick={() => setKpiDetail("marge_prev")}/>
+          ),
+          heuresReelles: (
+            <KpiCard T={T} icon={Clock} iconColor={icoNeutre} label={fin.heuresReelles.label}
+              donnee={fin.heuresReelles} dateRef={todayRefISO}
+              value={fin.heuresReelles.valeurTexte}
+              sub={fin.heuresReelles.sousLabel}
+              accent={couleurDerive(heuresComparablesChantier, heuresVenduesChantier)}
+              onClick={() => setKpiDetail("heures")}/>
+          ),
+          heuresCeMois: (
+            <KpiCard T={T} icon={Calendar} iconColor={icoNeutre} label="Heures ce mois"
+              value={moisCourant.heures > 0 ? `${moisCourant.heures.toFixed(0)}h` : "—"}
+              sub={sousHeuresMois}
+              onClick={() => setMoisModal(true)}/>
+          ),
+          moReel: (
+            <KpiCard T={T} icon={HardHat} iconColor={icoNeutre} label={fin.moReel.label}
+              donnee={fin.moReel} dateRef={todayRefISO}
+              value={fin.moReel.valeurTexte}
+              sub={fin.moReel.sousLabel}
+              accent={coutMOTotalChantier > prixHTChantier && prixHTChantier > 0 ? "#e15a5a" : null}
+              onClick={() => setKpiDetail("mo")}/>
+          ),
+          trajets: (
+            <KpiCard T={T} icon={Car} iconColor={icoNeutre} label={fin.trajets.label}
+              donnee={fin.trajets} dateRef={todayRefISO}
+              value={fin.trajets.valeurTexte}
+              sub={fin.trajets.sousLabel}
+              onClick={() => setKpiDetail("trajet")}/>
+          ),
+          indirect: (
+            <KpiCard T={T} icon={Clock} iconColor={icoNeutre} label={fin.indirect.label}
+              donnee={fin.indirect} dateRef={todayRefISO}
+              value={fin.indirect.valeurTexte}
+              sub={fin.indirect.sousLabel}
+              onClick={() => setKpiDetail("indirect")}/>
+          ),
+          matReel: (
+            <KpiCard T={T} icon={Receipt} iconColor={icoNeutre} label={fin.matReel.label}
+              donnee={fin.matReel} dateRef={todayRefISO}
+              value={fin.matReel.valeurTexte}
+              sub={fin.matReel.sousLabel}
+              onClick={() => { setMatKpiSearch(""); setMatKpiModal(true); }}/>
+          ),
+          fg: (
+            <KpiCard T={T} icon={Percent} iconColor={icoNeutre} label={fin.fg.label}
+              donnee={fin.fg} dateRef={todayRefISO}
+              value={fin.fg.valeurTexte}
+              sub={fin.fg.sousLabel}
+              onClick={() => setKpiDetail("fg")}/>
+          ),
+          // Trois marges (étape 2) : le constat, si le reste suit le devis,
+          // si on continue au rythme actuel. Puis le budget restant
+          // (ancienne « marge nette », qui n'est pas une marge).
+          margeAvancement: (
+            <KpiCard T={T}
+              icon={fin.brut.margeAvancement >= 0 ? TrendingUp : TrendingDown}
+              iconColor={margeColor} label={fin.margeAvancement.label}
+              donnee={fin.margeAvancement} dateRef={todayRefISO}
+              value={fin.margeAvancement.valeurTexte}
+              sub={fin.margeAvancement.sousLabel}
+              accent={margeColor} bold={true}
+              onClick={() => setKpiDetail("marge_avancement")}/>
+          ),
+          margeATerminaison: (
+            <KpiCard T={T}
+              icon={fin.brut.margeATerminaison >= 0 ? TrendingUp : TrendingDown}
+              iconColor={icoNeutre} label={fin.margeATerminaison.label}
+              donnee={fin.margeATerminaison} dateRef={todayRefISO}
+              value={fin.margeATerminaison.valeurTexte}
+              sub={fin.margeATerminaison.sousLabel}
+              onClick={() => setKpiDetail("marge_terminaison")}/>
+          ),
+          margeProbable: (
+            <KpiCard T={T}
+              icon={fin.brut.margeProbable >= 0 ? TrendingUp : TrendingDown}
+              iconColor={icoNeutre} label={fin.margeProbable.label}
+              donnee={fin.margeProbable} dateRef={todayRefISO}
+              value={fin.margeProbable.valeurTexte}
+              sub={fin.margeProbable.sousLabel}
+              accent={fin.brut.margeProbable < 0 ? "#e15a5a" : null}
+              onClick={() => setMargesLotsOuvert(true)}/>
+          ),
+          // Affichée seulement quand il y a des matériaux en avance (comme avant).
+          materiauxEnAvance: fin.brut.materiauxEnAvance > 0.5 ? (
+            <KpiCard T={T} icon={Boxes} iconColor={icoNeutre} label={fin.materiauxEnAvance.label}
+              donnee={fin.materiauxEnAvance} dateRef={todayRefISO}
+              value={fin.materiauxEnAvance.valeurTexte}
+              sub={fin.materiauxEnAvance.sousLabel}
+              onClick={() => setKpiDetail("mat_avance")}/>
+          ) : null,
+          budgetRestant: (
+            <KpiCard T={T} icon={Banknote} iconColor={icoNeutre} label={fin.budgetRestant.label}
+              donnee={fin.budgetRestant} dateRef={todayRefISO}
+              value={fin.budgetRestant.valeurTexte}
+              sub={fin.budgetRestant.sousLabel}
+              onClick={() => setKpiDetail("budget")}/>
+          ),
+        };
+        const carteCibleEtPrime = (margeCible > 0 || primeChant > 0) ? (
+          <KpiCibleEtPrime T={T}
+            margeCible={margeCible} margePct={prixHTChantier > 0 ? fin.brut.margeProbable / prixHTChantier * 100 : 0}
+            prime={primeChant} seuilPrime={seuilPrime}
+            prixHT={prixHTChantier}/>
+        ) : null;
         return (
           <div style={{
             flexShrink: 0,
@@ -3005,116 +3144,71 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
             display: "flex", flexDirection: "column", gap: 8,
           }}>
             {!kpiCollapsed && (
+            <>
+            {/* Rangée principale : 4 cartes */}
             <div className="p2-kpi-grid" style={{
               display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))",
+              gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
               gap: 10,
             }}>
-              <KpiCard T={T} icon={Banknote} iconColor="#f5c400" label={fin.venduHT.label}
-                donnee={fin.venduHT} dateRef={todayRefISO}
-                value={fin.venduHT.valeurTexte}
-                sub={fin.venduHT.sousLabel}
-                onClick={() => setKpiDetail("vendu")}/>
-              <KpiCard T={T} icon={Target} iconColor="#818cf8" label={fin.moPrev.label}
-                donnee={fin.moPrev} dateRef={todayRefISO}
-                value={fin.moPrev.valeurTexte}
-                sub={fin.moPrev.sousLabel}
-                onClick={() => setKpiDetail("mo_prev")}/>
-              <KpiCard T={T} icon={Boxes} iconColor="#fb923c" label={fin.matPrev.label}
-                donnee={fin.matPrev} dateRef={todayRefISO}
-                value={fin.matPrev.valeurTexte}
-                sub={fin.matPrev.sousLabel}
-                onClick={() => setKpiDetail("commandes_prev")}/>
-              <KpiCard T={T}
-                icon={margePrevChantier >= 0 ? TrendingUp : TrendingDown}
-                iconColor={couleurMarge(margePrevChantier, margePrevPctChantier)} label={fin.margePrev.label}
-                donnee={fin.margePrev} dateRef={todayRefISO}
-                value={fin.margePrev.valeurTexte}
-                sub={fin.margePrev.sousLabel}
-                onClick={() => setKpiDetail("marge_prev")}/>
-              <KpiCard T={T} icon={Clock} iconColor="#5b9cf6" label={fin.heuresReelles.label}
+              {cartesKpi.venduHT}
+              {cartesKpi.budgetRestant}
+              <KpiMargePrevueProbable T={T} dateRef={todayRefISO}
+                couleurIcone={couleurMarge(margePrevChantier, margePrevPctChantier)}
+                prevue={{ valeur: fin.brut.margePrevChantier, renseigne: fin.margePrev.renseigne !== false,
+                  texte: fin.margePrev.valeurTexte, donnee: fin.margePrev, onClick: () => setKpiDetail("marge_prev") }}
+                probable={{ valeur: fin.brut.margeProbable, renseigne: fin.margeProbable.renseigne !== false,
+                  texte: fin.margeProbable.valeurTexte, donnee: fin.margeProbable, onClick: () => setMargesLotsOuvert(true) }}/>
+              <KpiCard T={T} icon={Clock} iconColor={icoNeutre} label="Heures"
                 donnee={fin.heuresReelles} dateRef={todayRefISO}
                 value={fin.heuresReelles.valeurTexte}
-                sub={fin.heuresReelles.sousLabel}
+                sub={`${fin.heuresReelles.sousLabel} · ce mois : ${moisCourant.heures > 0 ? `${moisCourant.heures.toFixed(0)}h` : "aucun pointage"}`}
                 accent={couleurDerive(heuresComparablesChantier, heuresVenduesChantier)}
                 onClick={() => setKpiDetail("heures")}/>
-              <KpiCard T={T} icon={Calendar} iconColor="#5b9cf6" label="Heures ce mois"
-                value={moisCourant.heures > 0 ? `${moisCourant.heures.toFixed(0)}h` : "—"}
-                sub={moisCourant.heures > 0
-                  ? `${moisCourant.label} · voir le détail`
-                  : `${moisCourant.label} · aucun pointage`}
-                onClick={() => setMoisModal(true)}/>
-              <KpiCard T={T} icon={HardHat} iconColor="#60a5fa" label={fin.moReel.label}
-                donnee={fin.moReel} dateRef={todayRefISO}
-                value={fin.moReel.valeurTexte}
-                sub={fin.moReel.sousLabel}
-                accent={coutMOTotalChantier > prixHTChantier && prixHTChantier > 0 ? "#e15a5a" : null}
-                onClick={() => setKpiDetail("mo")}/>
-              <KpiCard T={T} icon={Car} iconColor="#f59e0b" label={fin.trajets.label}
-                donnee={fin.trajets} dateRef={todayRefISO}
-                value={fin.trajets.valeurTexte}
-                sub={fin.trajets.sousLabel}
-                onClick={() => setKpiDetail("trajet")}/>
-              <KpiCard T={T} icon={Clock} iconColor="#f59e0b" label={fin.indirect.label}
-                donnee={fin.indirect} dateRef={todayRefISO}
-                value={fin.indirect.valeurTexte}
-                sub={fin.indirect.sousLabel}
-                onClick={() => setKpiDetail("indirect")}/>
-              <KpiCard T={T} icon={Receipt} iconColor="#f97316" label={fin.matReel.label}
-                donnee={fin.matReel} dateRef={todayRefISO}
-                value={fin.matReel.valeurTexte}
-                sub={fin.matReel.sousLabel}
-                onClick={() => { setMatKpiSearch(""); setMatKpiModal(true); }}/>
-              <KpiCard T={T} icon={Percent} iconColor="#a78bfa" label={fin.fg.label}
-                donnee={fin.fg} dateRef={todayRefISO}
-                value={fin.fg.valeurTexte}
-                sub={fin.fg.sousLabel}
-                onClick={() => setKpiDetail("fg")}/>
-              {/* Trois marges (étape 2) : le constat, si le reste suit le devis,
-                  si on continue au rythme actuel. Puis le budget restant
-                  (ancienne « marge nette », qui n'est pas une marge). */}
-              <KpiCard T={T}
-                icon={fin.brut.margeAvancement >= 0 ? TrendingUp : TrendingDown}
-                iconColor={margeColor} label={fin.margeAvancement.label}
-                donnee={fin.margeAvancement} dateRef={todayRefISO}
-                value={fin.margeAvancement.valeurTexte}
-                sub={fin.margeAvancement.sousLabel}
-                accent={margeColor} bold={true}
-                onClick={() => setKpiDetail("marge_avancement")}/>
-              <KpiCard T={T}
-                icon={fin.brut.margeATerminaison >= 0 ? TrendingUp : TrendingDown}
-                iconColor="#8b5cf6" label={fin.margeATerminaison.label}
-                donnee={fin.margeATerminaison} dateRef={todayRefISO}
-                value={fin.margeATerminaison.valeurTexte}
-                sub={fin.margeATerminaison.sousLabel}
-                onClick={() => setKpiDetail("marge_terminaison")}/>
-              <KpiCard T={T}
-                icon={fin.brut.margeProbable >= 0 ? TrendingUp : TrendingDown}
-                iconColor="#8b5cf6" label={fin.margeProbable.label}
-                donnee={fin.margeProbable} dateRef={todayRefISO}
-                value={fin.margeProbable.valeurTexte}
-                sub={fin.margeProbable.sousLabel}
-                accent={fin.brut.margeProbable < 0 ? "#e15a5a" : null}
-                onClick={() => setMargesLotsOuvert(true)}/>
-              {fin.brut.materiauxEnAvance > 0.5 && (
-                <KpiCard T={T} icon={Boxes} iconColor="#fb923c" label={fin.materiauxEnAvance.label}
-                  donnee={fin.materiauxEnAvance} dateRef={todayRefISO}
-                  value={fin.materiauxEnAvance.valeurTexte}
-                  sub={fin.materiauxEnAvance.sousLabel}
-                  onClick={() => setKpiDetail("mat_avance")}/>
-              )}
-              <KpiCard T={T} icon={Banknote} iconColor="#9ca3af" label={fin.budgetRestant.label}
-                donnee={fin.budgetRestant} dateRef={todayRefISO}
-                value={fin.budgetRestant.valeurTexte}
-                sub={fin.budgetRestant.sousLabel}
-                onClick={() => setKpiDetail("budget")}/>
-              {(margeCible > 0 || primeChant > 0) && (
-                <KpiCibleEtPrime T={T}
-                  margeCible={margeCible} margePct={prixHTChantier > 0 ? fin.brut.margeProbable / prixHTChantier * 100 : 0}
-                  prime={primeChant} seuilPrime={seuilPrime}
-                  prixHT={prixHTChantier}/>
-              )}
             </div>
+            {/* Dépliant : toutes les cartes, rangées en familles */}
+            <button onClick={toggleKpiDetailOuvert}
+              aria-expanded={kpiDetailOuvert}
+              style={{
+                alignSelf: "flex-start",
+                display: "inline-flex", alignItems: "center", gap: 6,
+                padding: "4px 10px", borderRadius: RADIUS.sm,
+                border: `1px solid ${T.border}`, background: T.card, color: T.textSub,
+                fontFamily: "inherit", fontSize: FONT.xs.size + 1, fontWeight: 700, cursor: "pointer",
+              }}>
+              <Icon as={kpiDetailOuvert ? ChevronUp : ChevronDown} size={13}/>
+              {kpiDetailOuvert ? "Masquer le détail des chiffres" : "Voir le détail des chiffres"}
+            </button>
+            {kpiDetailOuvert && (
+              <div className="p2-kpi-detail" style={{
+                display: "flex", flexDirection: "column", gap: 10,
+                maxHeight: "45vh", overflowY: "auto", paddingRight: 2,
+              }}>
+                {FAMILLES_DETAIL_KPI.map(fam => {
+                  const cartes = fam.cartes.map(c => cartesKpi[c]).filter(Boolean);
+                  if (fam.cle === "marges" && carteCibleEtPrime) cartes.push(carteCibleEtPrime);
+                  if (cartes.length === 0) return null;
+                  return (
+                    <div key={fam.cle}>
+                      <div style={{
+                        fontSize: FONT.xs.size, fontWeight: 800, color: T.textMuted,
+                        letterSpacing: .6, textTransform: "uppercase", marginBottom: 6,
+                      }}>
+                        {fam.titre}
+                      </div>
+                      <div className="p2-kpi-grid" style={{
+                        display: "grid",
+                        gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))",
+                        gap: 10,
+                      }}>
+                        {cartes.map((carte, i) => <React.Fragment key={i}>{carte}</React.Fragment>)}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+            </>
             )}
             <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
               <div style={{
@@ -3888,7 +3982,9 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
 
       {/* ── Modale édition ouvrage ── */}
       {matKpiModal && (() => {
-        const lignes = commandeLignes;
+        // Mêmes lignes que le coût matériaux (bons de commande / accusés retirés).
+        const lignes = lignesDeCout(commandeLignes);
+        const nbEngagements = commandeLignes.length - lignes.length;
         const sansPrix = (l) => l.prix_total == null && l.prix_unitaire == null;
         const sansPrixCount = lignes.filter(sansPrix).length;
         const lotLabelOf = (id) => lots.find(l => l.id === id)?.label || (id || null);
@@ -3915,6 +4011,7 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
                   <div style={{ fontSize: FONT.xs.size, color: T.textMuted }}>
                     {chantier?.nom || ""} · {lignes.length} ligne{lignes.length > 1 ? "s" : ""}
                     {sansPrixCount > 0 && <span style={{ color: "#f5a623", fontWeight: 700 }}> · {sansPrixCount} sans prix</span>}
+                    {nbEngagements > 0 && <span> · {nbEngagements} ligne{nbEngagements > 1 ? "s" : ""} de bon de commande hors coût (comptées à l'arrivée du BL)</span>}
                   </div>
                 </div>
                 <button onClick={() => setMatKpiModal(false)} style={{ background: "transparent", border: "none", color: T.textMuted, cursor: "pointer", flexShrink: 0 }}><Icon as={X} size={18}/></button>
@@ -4549,25 +4646,10 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
                 l'avancement est calculé : cumul / quantité prévue. */}
             {(() => {
               const sq = suiviQte(t, o);
-              const uo = normaliserUnite(o.unite);
               return (
                 <>
-                  {uo && (
-                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, alignItems: "end" }}>
-                      <ModalField label={`Quantité de la tâche (${uo})`}>
-                        <InputNombre min="0" valeur={t.quantite ?? ""}
-                          onValeur={n => updateTacheQte(o, t, { quantite: n != null && n > 0 ? n : null })}
-                          placeholder={o.quantite != null && o.quantite !== "" ? `${fmtQuantite(o.quantite)} (ouvrage)` : "—"}
-                          style={modalInp(T)}/>
-                      </ModalField>
-                      <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: FONT.sm.size, color: T.text, cursor: "pointer", paddingBottom: 10 }}>
-                        <input type="checkbox" checked={t.suivi_pourcent === true}
-                          onChange={e => updateTacheQte(o, t, { suivi_pourcent: e.target.checked })}
-                          style={{ width: 16, height: 16, accentColor: "#2563eb" }}/>
-                        <span><strong>Suivi en %</strong> (approvisionnement, protection…)</span>
-                      </label>
-                    </div>
-                  )}
+                  {/* 30/11/2026 : plus de suivi en surface (« Quantité de la
+                      tâche » et « Suivi en % » retirés) : tout se suit en %. */}
                   {sq.mode === MODE_QUANTITE && (
                     <div style={{ background: T.fieldBg || T.card, border: `1px solid ${T.border}`, borderRadius: RADIUS.md, padding: "10px 12px" }}>
                       <div style={{ fontSize: 9, fontWeight: 800, letterSpacing: .8, textTransform: "uppercase", color: T.textMuted, marginBottom: 6 }}>
@@ -4580,9 +4662,10 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
                             {sq.ecart ? <span style={{ color: T.textSub }}> · {sq.ecart}</span> : null}
                           </div>
                           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, alignItems: "end", marginTop: 8 }}>
-                            <ModalField label={`Déjà posé hors comptes rendus (${sq.unite})`}>
-                              <InputNombre min="0" valeur={t.quantite_reprise ?? 0}
-                                onValeur={n => updateTacheQte(o, t, { quantite_reprise: quantiteValide(n) })}
+                            <ModalField label={`Correction hors comptes rendus (${sq.unite})`}>
+                              <InputNombre valeur={t.quantite_reprise ?? 0}
+                                onValeur={n => updateTacheQte(o, t, { quantite_reprise: quantiteReprise(n) })}
+                                title="Positif : déjà posé avant les comptes rendus. Négatif : quantité trop déclarée dans les comptes rendus, à retirer."
                                 style={modalInp(T)}/>
                             </ModalField>
                             <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: FONT.sm.size, color: T.text, cursor: "pointer", paddingBottom: 10 }}>
@@ -4593,7 +4676,10 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
                             </label>
                           </div>
                           <div style={{ fontSize: FONT.xs.size, color: T.textMuted, marginTop: 4 }}>
-                            Dont {fmtQuantite(sq.validee)} {sq.unite} validés dans les comptes rendus. L'avancement se calcule : il ne se saisit plus ici.
+                            Dont {fmtQuantite(sq.validee)} {sq.unite} validés dans les comptes rendus.
+                            {sq.depart < 0 ? <> Correction : {fmtQuantite(sq.depart)} {sq.unite} retirés.</> : null}
+                            {" "}Si l'avancement réel est différent, corrigez-le dans « Avancement (%) » ci-dessous
+                            (ou saisissez une correction négative ici) : les comptes rendus suivants continueront de s'ajouter.
                           </div>
                         </>
                       ) : (
@@ -4651,17 +4737,29 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
               </ModalField>
               <ModalField label="Avancement (%)">
                 {suiviQte(t, o).mode === MODE_QUANTITE && suiviQte(t, o).allumee ? (
-                  <div title="Calculé depuis les quantités posées" style={{ ...modalInp(T), opacity: 0.7, cursor: "not-allowed" }}>
-                    {suiviQte(t, o).avancement} % (calculé)
+                <>
+                  <InputNombre min="0" max="100" valeur={suiviQte(t, o).avancement}
+                    entier onValeur={n => corrigerAvancementQte(o, t, n)} vide={0}
+                    title="Calculé depuis les quantités posées. Saisir un autre % corrige l'avancement : la différence est enregistrée comme correction hors comptes rendus."
+                    style={modalInp(T)}/>
+                  <div style={{ display: "flex", gap: 6, alignItems: "center", marginTop: 4, minWidth: 0 }}>
+                    <span style={{ fontSize: FONT.xs.size, color: T.textMuted, whiteSpace: "nowrap" }}>réalisé le</span>
+                    {champDateAvancement(t, { minWidth: 0, flex: 1 })}
                   </div>
+                  <div style={{ fontSize: FONT.xs.size, color: T.textMuted, marginTop: 4, fontStyle: "italic" }}>
+                    {suiviQte(t, o).depart < 0 ? "Corrigé à la main (comptes rendus surestimés)" : "Calculé depuis les comptes rendus — modifiable"}
+                  </div>
+                </>
                 ) : (
-                <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                <>
                   <InputNombre min="0" max="100" valeur={t.avancement ?? ""}
                     entier onValeur={n => majAvancementTache(o.id, t, n)} vide={0}
-                    placeholder="0" style={{ ...modalInp(T), flex: 1 }}/>
-                  <span style={{ fontSize: FONT.xs.size, color: T.textMuted, whiteSpace: "nowrap" }}>réalisé le</span>
-                  {champDateAvancement(t, { padding: "8px 10px" })}
-                </div>
+                    placeholder="0" style={modalInp(T)}/>
+                  <div style={{ display: "flex", gap: 6, alignItems: "center", marginTop: 4, minWidth: 0 }}>
+                    <span style={{ fontSize: FONT.xs.size, color: T.textMuted, whiteSpace: "nowrap" }}>réalisé le</span>
+                    {champDateAvancement(t, { minWidth: 0, flex: 1 })}
+                  </div>
+                </>
                 )}
               </ModalField>
             </div>
@@ -7155,7 +7253,7 @@ function RepartitionPourcentages({ ouvrage, nomOuvrage, onEnregistrer, onClose, 
 // ─── KPI Card (variante visuelle avec icône) ──────────────────────────────────
 // ─── Composants modale d'édition ───────────────────────────────────────────────
 const modalInp = (T) => ({
-  width: "100%", padding: "9px 12px", borderRadius: RADIUS.md,
+  width: "100%", boxSizing: "border-box", padding: "9px 12px", borderRadius: RADIUS.md,
   border: `1px solid ${T.border}`, background: T.fieldBg || T.card,
   color: T.text, fontSize: FONT.sm.size, fontFamily: "inherit", outline: "none",
 });

@@ -1,13 +1,28 @@
 {
+  "git": {
+    "deploymentEnabled": { "claude/*": false }
+  },
   "functions": {
     "api/cron-snapshot-hebdo.js": { "maxDuration": 60 },
     "api/cron-dispatcher.js": { "maxDuration": 60 },
     "api/releves-journaliers.js": { "maxDuration": 60 }
   },
   "rewrites": [
+    {
+      "source": "/o/:jeton",
+      "has": [{ "type": "header", "key": "user-agent", "value": ".*(WhatsApp|facebookexternalhit|Facebot|Twitterbot|LinkedInBot|Slackbot|TelegramBot|Discordbot|SkypeUriPreview|Applebot).*" }],
+      "destination": "/api/opportunite-publique?jeton=:jeton&format=html"
+    },
     { "source": "/((?!assets/).*)", "destination": "/index.html" }
   ],
   "headers": [
+    {
+      "source": "/o/(.*)",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive" },
+        { "key": "Referrer-Policy", "value": "no-referrer" }
+      ]
+    },
     {
       "source": "/",
       "headers": [

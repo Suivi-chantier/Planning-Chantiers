@@ -1,0 +1,42 @@
+name: Verify Invest Opportunités T18 (formulaire d'intérêt de la page publique)
+
+on:
+  pull_request:
+    paths:
+      - 'api/opportunite-publique.js'
+      - 'api/_lib/opportuniteInteret.js'
+      - 'api/_lib/opportuniteInteretRoute.js'
+      - 'api/_lib/opportunitePublique.js'
+      - 'api/_lib/limiteDebit.js'
+      - 'supabase/migrations/20261130150000_invest_opportunites.sql'
+      - 'supabase/migrations/20261130210000_invest_opportunites_registre.sql'
+      - 'supabase/migrations/20261201150000_invest_opportunite_interets.sql'
+      - 'supabase/migrations/20261201170000_invest_opportunite_demandes.sql'
+      - 'sql/202611_invest_opportunite_demandes_rollback.sql'
+      - 'sql/202611_invest_schema_origine_description.sql'
+      - 'src/Invest/opportunites/**'
+      - 'src/Invest/crm/rapprochement.mjs'
+      - 'src/Invest/notifications.jsx'
+      - 'src/PagePublique/**'
+      - 'src/Renovation/journalMaj.js'
+      - 'scripts/lib/banc-invest.mjs'
+      - 'scripts/verif-invest-opportunites-formulaire.mjs'
+      - '.github/workflows/verify-invest-opportunites-formulaire.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Dépendances (la route serveur charge le client Supabase, sans jamais l'appeler)
+        run: npm ci
+      - name: PostgreSQL embarqué (PGlite, sans modifier package.json)
+        run: npm install --no-save --no-package-lock @electric-sql/pglite@0.5.8
+      - name: Formulaire d'intérêt — table fermée aux anonymes, route serveur, anti-spam, rapprochement (données fictives)
+        run: node scripts/verif-invest-opportunites-formulaire.mjs

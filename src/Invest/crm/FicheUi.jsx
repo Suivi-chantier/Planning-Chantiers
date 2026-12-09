@@ -6,7 +6,7 @@ import { eur, ORANGE, VERT } from "./ui";
 /** Frise : étapes faites (pleines), étape en cours (fortement mise en avant), étapes à venir (grises). */
 export function Frise({ T, frise }) {
   return (
-    <ol aria-label="Avancement de la mission" style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: `repeat(${frise.etapes.length}, minmax(0,1fr))`, gap: 4 }}>
+    <ol aria-label="Avancement de la mission" style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: `repeat(auto-fit, minmax(${frise.etapes.length > 8 ? 74 : 60}px, 1fr))`, gap: "8px 4px" }}>
       {frise.etapes.map((e) => {
         const courante = e.libelle === frise.courante && !frise.terminee;
         const fait = e.etat === "fait";
@@ -16,7 +16,7 @@ export function Frise({ T, frise }) {
             <div style={{ height: courante ? 6 : 4, borderRadius: 3, background: fait ? couleur : courante ? T.accent : `${T.textMuted}40`, marginBottom: 6 }} />
             <div style={{ fontSize: courante ? 12.5 : 11.5, fontWeight: courante ? 900 : fait ? 700 : 600, color: courante ? T.text : fait ? T.textSub : T.textMuted,
               overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
-              title={`${e.libelle} — ${fait ? "fait" : courante ? "en cours" : e.etat === "cours" ? "entamé" : "à venir"}`}>
+              title={`${e.numero ? `${e.numero}/${frise.etapes.length} · ` : ""}${e.libelle} — ${fait ? "fait" : courante ? "en cours" : e.etat === "cours" ? "entamé" : "à venir"}`}>
               {fait ? "✓ " : courante ? "● " : e.etat === "cours" ? "◐ " : "○ "}{e.libelle}
             </div>
           </li>
@@ -33,9 +33,11 @@ export function ChampsMission({ T, champs }) {
       {champs.map((c) => (
         <div key={c.cle} style={{ minWidth: 0 }}>
           <dt style={{ fontSize: 11.5, color: T.textMuted, fontWeight: 700 }}>{c.libelle}</dt>
-          <dd style={{ margin: "1px 0 0", fontSize: 13.5, fontWeight: c.valeur == null ? 600 : 800, color: c.valeur == null ? ORANGE : T.text, overflowWrap: "anywhere" }}>
-            {c.valeur == null ? "À compléter" : c.type === "eur" ? eur(c.valeur) : String(c.valeur)}
+          <dd style={{ margin: "1px 0 0", fontSize: 13.5, fontWeight: c.valeur == null ? 600 : 800, color: c.valeur == null ? ORANGE : T.text, overflowWrap: "anywhere" }}
+            title={c.type === "texte" && c.valeur != null ? String(c.valeur) : undefined}>
+            {c.valeur == null ? (c.videLibelle || "À compléter") : c.type === "eur" ? eur(c.valeur) : c.type === "texte" && String(c.valeur).length > 90 ? `${String(c.valeur).slice(0, 90)}…` : String(c.valeur)}
           </dd>
+          {c.source && <dd style={{ margin: "1px 0 0", fontSize: 10.5, color: T.textMuted, fontWeight: 500 }}>{c.source}</dd>}
         </div>
       ))}
     </dl>

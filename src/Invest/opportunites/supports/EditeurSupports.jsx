@@ -1,0 +1,421 @@
+// src/Invest/opportunites/supports/EditeurSupports.jsx — éditeur de supports
+// d'une opportunité (tâche 10) : réglages du consultant à gauche, aperçu en
+// temps réel à droite. Ouvert depuis le détail d'une opportunité
+// (« Préparer les supports »).
+//
+// Les consultants règlent les textes, les photos, les indicateurs, les blocs
+// visibles et le format de diffusion ; ils ne changent ni les couleurs, ni la
+// typographie, ni la structure. L'aperçu ne montre que les données publiques
+// (donneesPubliques.mjs). Les règles sont dans presentation.mjs ; ici,
+// uniquement l'affichage et les appels à la base.
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { supabase } from "../../../supabase";
+import { useIsMobile } from "../../../hooks";
+import { LOGO_GROUPE_SYMBOLE } from "../../../constants";
+import { photosDeVersion } from "../photosOpportunite.js";
+import { urlsSignees } from "../photosSupabase.js";
+import { brouillonEnCours } from "../validation.js";
+import { versionValidee } from "../transitions.js";
+import {
+  FORMATS, BLOCS, POINTS_FORTS_MIN, POINTS_FORTS_MAX, INDICATEURS_MIN, INDICATEURS_MAX, PHOTOS_MAX,
+  normaliserPresentation, controlerPresentation, messageFormatAVenir, pointsFortsEnTexte, pointsFortsDepuisTexte,
+} from "./presentation.js";
+import { indicateursProposes } from "./indicateursPublics.js";
+import { construireDonneesPubliques, construireDonneesMemorandum } from "./donneesPubliques.js";
+import { construireHtmlMemorandum, construireMemorandum, MEMO_HAUTEUR_PAGE, LONGUEUR_MAX_TEXTE } from "./memorandum.js";
+import { controlerDiffusabilite, filigraneDe } from "./diffusabilite.js";
+import { rendreImprimable } from "./impression.js";
+import { construireHtmlFicheCommerciale } from "./ficheCommerciale.js";
+import { construireHtmlImageDiffusion } from "./imageDiffusion.js";
+import { varianteDe } from "../registre.js";
+import { enregistrerSupport } from "../registreSupabase.js";
+import { conserverSupport } from "./fichiersSupports.js";
+import { deposerFichier } from "../fichiersSupabase.js";
+import { genererPdfBlob } from "./pdfSupport.js";
+import { genererImagePng, telechargerBlob, nomFichierImage, copierTexte } from "./imagePng.js";
+import { construireTextes, LONGUEUR_WHATSAPP_MAX } from "./textePublication.js";
+import { FICHE_HAUTEUR, IMAGE_LARGEUR, IMAGE_HAUTEUR, FICHE_LARGEUR } from "./commun.js";
+import { MENTION_PREVISIONNELLE } from "../../ficheClientInvestisseur.js";
+import { lireReglages, enregistrerPresentation } from "./reglagesSupabase.js";
+import { STATUTS_TEXTES_MODIFIABLES } from "../detailOpportunite.js";
+
+const ROUGE = "#dc2626", VERT = "#16a34a", ORANGE = "#d97706";
+const lib = (T) => ({ fontSize: 11, fontWeight: 700, color: T.textMuted, display: "block", marginBottom: 4 });
+
+function Bloc({ T, titre, aide, children }) {
+  return (
+    <div style={{ border: `1px solid ${T.border}`, borderRadius: 12, padding: "12px 14px", marginBottom: 12 }}>
+      <div style={{ fontSize: 13.5, fontWeight: 800, color: T.text }}>{titre}</div>
+      {aide && <div style={{ fontSize: 12, color: T.textMuted, margin: "2px 0 8px" }}>{aide}</div>}
+      <div style={{ marginTop: aide ? 0 : 8 }}>{children}</div>
+    </div>
+  );
+}
+
+/** Cadre d'aperçu : un document HTML de taille fixe, réduit pour tenir dans la colonne. */
+function CadreApercu({ html, largeur, hauteurMin }) {
+  const conteneur = useRef(null);
+  const cadre = useRef(null);
+  const [echelle, setEchelle] = useState(1);
+  const [hauteur, setHauteur] = useState(hauteurMin);
+  useEffect(() => {
+    const maj = () => { const w = conteneur.current?.clientWidth || largeur; setEchelle(Math.min(1, w / largeur)); };
+    maj();
+    window.addEventListener("resize", maj);
+    return () => window.removeEventListener("resize", maj);
+  }, [largeur]);
+  const mesurer = () => {
+    try {
+      const h = cadre.current?.contentDocument?.documentElement?.scrollHeight;
+      if (h) setHauteur(Math.max(hauteurMin, h));
+    } catch { /* mesure facultative */ }
+  };
+  return (
+    <div ref={conteneur} style={{ width: "100%" }}>
+      <div style={{ width: largeur * echelle, height: hauteur * echelle, overflow: "hidden", margin: "0 auto", borderRadius: 6 }}>
+        <iframe ref={cadre} title="Aperçu du support" srcDoc={html} onLoad={mesurer}
+          style={{ width: largeur, height: hauteur, border: 0, transform: `scale(${echelle})`, transformOrigin: "top left", background: "#fff" }} />
+      </div>
+      {hauteur > hauteurMin + 4 && <div style={{ fontSize: 12, color: ORANGE, marginTop: 6 }}>Le contenu dépasse le format : raccourcissez un texte ou masquez un bloc.</div>}
+    </div>
+  );
+}
+
+export default function EditeurSupports({ T, profil, detail, onClose, onChange }) {
+  const mobile = useIsMobile();
+  const { opp, versions, bien } = detail;
+  const brouillon = useMemo(() => brouillonEnCours(versions), [versions]);
+  const courante = useMemo(() => versions.find((v) => v.id === opp.version_courante_id) || null, [versions, opp.version_courante_id]);
+  const version = brouillon || courante || versions[0] || null;
+  const editable = !!version && !versionValidee(version) && STATUTS_TEXTES_MODIFIABLES.includes(opp.statut);
+
+  const photosSource = useMemo(() => photosDeVersion(version, opp.selection), [version, opp.selection]);
+  const donnees = version?.donnees || {};
+  const proposes = useMemo(() => indicateursProposes(donnees), [donnees]);
+
+  const [reglages, setReglages] = useState(null);
+  const [urls, setUrls] = useState({});
+  const [conf, setConf] = useState(() => normaliserPresentation(opp.selection?.presentation, { opportunite: opp, donnees, photos: photosSource }));
+  const [enregistre, setEnregistre] = useState(conf);
+  const [occupe, setOccupe] = useState(false);
+  const [message, setMessage] = useState(null);
+  const [pngEnCours, setPngEnCours] = useState(false);
+  const [formatTexte, setFormatTexte] = useState("whatsapp");
+  const zoneTexte = useRef(null);
+
+  useEffect(() => { let v = true; lireReglages(supabase).then((r) => { if (v) setReglages(r); }); return () => { v = false; }; }, []);
+  const cles = photosSource.map((p) => p.chemin).join("|");
+  useEffect(() => {
+    let v = true;
+    urlsSignees(supabase, photosSource.map((p) => p.chemin)).then((u) => { if (v) setUrls(u); });
+    return () => { v = false; };
+  }, [cles]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const modifie = JSON.stringify(conf) !== JSON.stringify(enregistre);
+  const maj = (patch) => setConf((c) => normaliserPresentation({ ...c, ...patch }, { opportunite: opp, donnees, photos: photosSource }));
+
+  // Texte des points forts : saisi tel quel (une ligne vide reste visible) ; normalisé à l'enregistrement.
+  const [ptsTexte, setPtsTexte] = useState(pointsFortsEnTexte(conf.points_forts));
+  const [mentionsTexte, setMentionsTexte] = useState((conf.mentions || []).join("\n"));
+  const surPoints = (t) => { setPtsTexte(t); setConf((c) => ({ ...c, points_forts: pointsFortsDepuisTexte(t) })); };
+  const surMentions = (t) => { setMentionsTexte(t); setConf((c) => normaliserPresentation({ ...c, mentions: t.split(/\r?\n/) }, { opportunite: opp, donnees, photos: photosSource })); };
+
+  const confPropre = useMemo(() => normaliserPresentation(conf, { opportunite: opp, donnees, photos: photosSource }), [conf, opp, donnees, photosSource]);
+  const controle = useMemo(() => controlerPresentation(confPropre, { donnees }), [confPropre, donnees]);
+
+  const pub = useMemo(() => construireDonneesPubliques({
+    opportunite: { ...opp, selection: { ...(opp.selection || {}), presentation: confPropre } },
+    version, bien, reglages, urlsPhotos: urls,
+  }), [opp, confPropre, version, bien, reglages, urls]);
+
+  const logoUrl = typeof window !== "undefined" ? `${window.location.origin}${LOGO_GROUPE_SYMBOLE}` : LOGO_GROUPE_SYMBOLE;
+  const aVenir = messageFormatAVenir(confPropre.format);
+
+  // Mémorandum : données publiques complètes (plan de financement, analyse, hypothèses).
+  const memo = useMemo(() => construireDonneesMemorandum({
+    opportunite: { ...opp, selection: { ...(opp.selection || {}), presentation: confPropre } },
+    version, bien, reglages, urlsPhotos: urls,
+  }), [opp, confPropre, version, bien, reglages, urls]);
+  // Diffusable ? Sinon l'aperçu et l'impression portent le filigrane « BROUILLON — non diffusable ».
+  const diffusion = useMemo(() => controlerDiffusabilite({ opportunite: opp, version, pub: memo, aujourdhui: new Date().toISOString() }), [opp, version, memo]);
+  const filigrane = filigraneDe(diffusion);
+  const rendu = useMemo(() => {
+    const opts = { logoUrl, reference: opp.reference, filigrane };
+    if (confPropre.format === "fiche") return { html: construireHtmlFicheCommerciale(pub, opts), largeur: FICHE_LARGEUR, hauteur: FICHE_HAUTEUR + 48, imprimable: true };
+    if (confPropre.format === "memorandum") {
+      const nb = construireMemorandum(memo, opts).pages;
+      return { html: construireHtmlMemorandum(memo, opts), largeur: FICHE_LARGEUR, hauteur: nb * (MEMO_HAUTEUR_PAGE + 18) + 48, imprimable: true, pages: nb, avertissements: construireMemorandum(memo, opts).avertissements };
+    }
+    if (confPropre.format === "image") return { html: construireHtmlImageDiffusion(pub, { logoUrl, filigrane }), largeur: IMAGE_LARGEUR, hauteur: IMAGE_HAUTEUR };
+    return null;
+  }, [pub, memo, confPropre.format, logoUrl, opp.reference, filigrane]);
+
+  // Registre (tâche 13) : chaque génération laisse une ligne. Un brouillon est enregistré diffusable = false.
+  // Générer n'est pas diffuser : la diffusion se déclare dans le détail de l'opportunité.
+  // Support diffusable : le fichier est déposé AVANT l'insertion de la ligne (registre en ajout seul).
+  // Si le dépôt échoue, la ligne est quand même enregistrée (chemin nul) et un avertissement est rendu.
+  // Renvoie null (tout va bien), ou { texte } à afficher.
+  const noter = async (type, variante, fabriquer) => {
+    const r = await conserverSupport(
+      { opportunite: opp, version, type, variante, diffusable: diffusion.diffusable === true, auteurId: profil?.id, idSupport: crypto.randomUUID() },
+      { fabriquer, deposer: (chemin, blob, mime) => deposerFichier(supabase, chemin, blob, mime), inserer: (ligne) => enregistrerSupport(supabase, ligne) },
+    );
+    if (!r.ok) return "Support non enregistré dans le registre : " + r.erreur + (r.avertissement ? " " + r.avertissement : "");
+    onChange?.();
+    return r.avertissement || null;
+  };
+  const messageNote = (debut, e) => (e ? { ton: "erreur", texte: `${debut} ${e}` } : { ton: "ok", texte: `${debut} Enregistré dans le registre${diffusion.diffusable ? " avec son fichier figé" : " (brouillon : aucun fichier conservé)"} (génération, pas diffusion).` });
+
+  // « Télécharger en PDF » : le HTML s'ouvre dans une fenêtre et l'impression se lance (comme la fiche client).
+  const telechargerPdf = async () => {
+    if (!rendu?.imprimable) return;
+    const win = window.open("", "_blank", "width=900,height=700");
+    if (!win) { alert("Autorisez les pop-ups."); return; }
+    win.document.write(rendreImprimable(rendu.html));
+    win.document.close();
+    const type = confPropre.format === "memorandum" ? "memorandum" : "fiche";
+    setMessage({ ton: "ok", texte: diffusion.diffusable ? "Préparation du fichier PDF figé…" : "Enregistrement…" });
+    const avertPdf = [];
+    const e = await noter(type, varianteDe(type, { varianteFiche: pub?.variante }), async () => {
+      const g = await genererPdfBlob(rendu.html, { nom: `${opp.reference || "OPP"}-${type}.pdf` });
+      avertPdf.push(...g.avertissements);
+      return g.blob;
+    });
+    setMessage(messageNote("Impression ouverte.", [...avertPdf, e].filter(Boolean).join(" ") || null));
+  };
+
+  // « Télécharger l'image (PNG) » : 1080 × 1350 exactement, nom OPP-AAAA-NNNN-image.png.
+  const telechargerPng = async () => {
+    setPngEnCours(true); setMessage(null);
+    const r = await genererImagePng(pub, { logoUrl, filigrane });
+    setPngEnCours(false);
+    if (!r.ok) { setMessage({ ton: "erreur", texte: r.erreur }); return; }
+    telechargerBlob(r.blob, nomFichierImage(opp.reference));
+    const e = await noter("image", varianteDe("image"), async () => r.blob);
+    const avert = r.avertissements.length ? r.avertissements.join(" ") : "";
+    setMessage(messageNote("Image téléchargée.", [avert, e].filter(Boolean).join(" ") || null));
+  };
+
+  // Texte de publication : mêmes données publiques que les autres supports.
+  const textes = useMemo(() => (confPropre.format === "texte" ? construireTextes(pub, { filigrane, reference: opp.reference }) : []), [pub, confPropre.format, filigrane, opp.reference]);
+  const texteActif = textes.find((t) => t.id === formatTexte) || textes[0] || null;
+  const copier = async () => {
+    if (!texteActif) return;
+    const r = await copierTexte(texteActif.texte, zoneTexte.current);
+    if (r.ok) {
+      const e = await noter("texte", varianteDe("texte", { formatTexte: texteActif.id }), async () => new Blob([texteActif.texte], { type: "text/plain" }));
+      setMessage(messageNote("Texte copié.", e));
+      return;
+    }
+    setMessage( { ton: "erreur", texte: "La copie automatique est refusée par le navigateur : le texte est sélectionné, faites Ctrl+C (ou Cmd+C) pour le copier." });
+  };
+
+  const basculerIndicateur = (cle) => {
+    const choisis = confPropre.indicateurs;
+    maj({ indicateurs: choisis.includes(cle) ? choisis.filter((c) => c !== cle) : [...choisis, cle] });
+  };
+  const basculerPhoto = (chemin) => {
+    const choisies = confPropre.photos;
+    maj({ photos: choisies.includes(chemin) ? choisies.filter((c) => c !== chemin) : [...choisies, chemin] });
+  };
+  const deplacer = (chemin, sens) => {
+    const l = [...confPropre.photos]; const i = l.indexOf(chemin); const j = i + sens;
+    if (i < 0 || j < 0 || j >= l.length) return;
+    [l[i], l[j]] = [l[j], l[i]];
+    maj({ photos: l });
+  };
+
+  const enregistrer = async () => {
+    setOccupe(true); setMessage(null);
+    const r = await enregistrerPresentation(supabase, opp.id, confPropre, profil?.id);
+    setOccupe(false);
+    if (!r.ok) { setMessage({ ton: "erreur", texte: r.erreur }); return; }
+    setConf(confPropre); setEnregistre(confPropre); setPtsTexte(pointsFortsEnTexte(confPropre.points_forts)); setMentionsTexte(confPropre.mentions.join("\n"));
+    setMessage({ ton: "ok", texte: "Configuration enregistrée. Elle sera figée dans la version à la validation." });
+    onChange?.();
+  };
+  const fermer = () => { if (modifie && !window.confirm("Des modifications ne sont pas enregistrées. Fermer quand même ?")) return; onClose?.(); };
+
+  const champ = { width: "100%", textAlign: "left" };
+  const choisisIndic = confPropre.indicateurs;
+  const photosChoisies = confPropre.photos.map((c) => photosSource.find((p) => p.chemin === c)).filter(Boolean);
+  const photosLibres = photosSource.filter((p) => !confPropre.photos.includes(p.chemin));
+  const miniature = (p) => (urls[p.chemin]
+    ? <img src={urls[p.chemin]} alt="" style={{ width: 64, height: 48, objectFit: "cover", borderRadius: 6 }} />
+    : <div style={{ width: 64, height: 48, borderRadius: 6, background: T.input }} />);
+  const dsp = !editable;
+
+  return (
+    <div style={{ position: "fixed", inset: 0, zIndex: 320, background: T.bg || T.surface, display: "flex", flexDirection: "column" }} role="dialog" aria-label="Préparer les supports">
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, padding: "12px 18px", borderBottom: `1px solid ${T.border}`, flexWrap: "wrap" }}>
+        <div>
+          <div style={{ fontSize: 12, fontWeight: 800, color: T.accent }}>{opp.reference}</div>
+          <div style={{ fontSize: 17, fontWeight: 900, color: T.text }}>Préparer les supports</div>
+        </div>
+        <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+          {message && <span role="status" style={{ fontSize: 12.5, color: message.ton === "ok" ? VERT : ROUGE }}>{message.texte}</span>}
+          {rendu?.imprimable && <button className="inv-btn inv-btn-out" onClick={telechargerPdf} title={diffusion.diffusable ? "" : "Le PDF portera le filigrane « BROUILLON — non diffusable »"}>Télécharger en PDF</button>}
+          {confPropre.format === "image" && <button className="inv-btn inv-btn-out" disabled={pngEnCours} onClick={telechargerPng} title={diffusion.diffusable ? "" : "L'image portera le filigrane « BROUILLON — non diffusable »"}>{pngEnCours ? "Préparation de l'image…" : "Télécharger l'image (PNG)"}</button>}
+          {confPropre.format === "texte" && texteActif && <button className="inv-btn inv-btn-out" onClick={copier}>Copier</button>}
+          {editable && <button className="inv-btn inv-btn-gold" disabled={occupe || !modifie} onClick={enregistrer}>{occupe ? "Enregistrement…" : modifie ? "Enregistrer" : "Enregistré"}</button>}
+          <button className="inv-btn inv-btn-out" onClick={fermer}>Fermer</button>
+        </div>
+      </div>
+
+      <div style={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: mobile ? "1fr" : "minmax(340px, 440px) 1fr", overflow: mobile ? "auto" : "hidden" }}>
+        <div style={{ overflowY: mobile ? "visible" : "auto", padding: "14px 16px", borderRight: mobile ? 0 : `1px solid ${T.border}` }}>
+          {!editable && (
+            <div role="status" style={{ border: `1px solid ${ORANGE}`, background: `${ORANGE}14`, borderRadius: 10, padding: "8px 12px", fontSize: 12.5, color: T.text, marginBottom: 12 }}>
+              {version && versionValidee(version)
+                ? "Cette version est validée : sa configuration est figée. Pour la modifier, préparez une nouvelle version."
+                : "La configuration n'est plus modifiable à ce statut de l'opportunité."}
+            </div>
+          )}
+
+          <Bloc T={T} titre="Format de diffusion">
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+              {FORMATS.map((f) => (
+                <button key={f.id} type="button" aria-pressed={confPropre.format === f.id}
+                  className={`inv-btn ${confPropre.format === f.id ? "inv-btn-gold" : "inv-btn-out"} inv-btn-sm`} onClick={() => maj({ format: f.id })}>{f.libelle}</button>
+              ))}
+            </div>
+            {aVenir && <div style={{ fontSize: 12, color: T.textMuted, marginTop: 8 }}>{aVenir}</div>}
+          </Bloc>
+
+          <Bloc T={T} titre="Textes commerciaux">
+            <div style={{ display: "grid", gap: 10 }}>
+              <div><label style={lib(T)}>Titre commercial</label>
+                <input className="inv-inp" style={champ} disabled={dsp} value={conf.titre} onChange={(e) => setConf((c) => ({ ...c, titre: e.target.value }))} /></div>
+              <div><label style={lib(T)}>Accroche</label>
+                <input className="inv-inp" style={champ} disabled={dsp} value={conf.accroche} onChange={(e) => setConf((c) => ({ ...c, accroche: e.target.value }))} /></div>
+              <div><label style={lib(T)}>Description</label>
+                <textarea className="inv-inp" rows={5} style={{ ...champ, resize: "vertical" }} disabled={dsp} value={conf.description} onChange={(e) => setConf((c) => ({ ...c, description: e.target.value }))} /></div>
+              <div>
+                <label style={lib(T)}>Points forts (un par ligne, {POINTS_FORTS_MIN} à {POINTS_FORTS_MAX})</label>
+                <textarea className="inv-inp" rows={5} style={{ ...champ, resize: "vertical" }} disabled={dsp} value={ptsTexte} onChange={(e) => surPoints(e.target.value)} />
+                <div style={{ fontSize: 11.5, marginTop: 2, color: confPropre.points_forts.length >= POINTS_FORTS_MIN && confPropre.points_forts.length <= POINTS_FORTS_MAX ? T.textMuted : ROUGE }}>{confPropre.points_forts.length} point(s) fort(s)</div>
+              </div>
+            </div>
+          </Bloc>
+
+          {confPropre.format === "memorandum" && (
+            <Bloc T={T} titre="Textes du mémorandum" aide={`Facultatifs, ${LONGUEUR_MAX_TEXTE} caractères au plus chacun. Jamais l'adresse du bien. Une page sans texte affiche « à compléter ».`}>
+              <div style={{ display: "grid", gap: 10 }}>
+                <div><label style={lib(T)}>Environnement (quartier, transports, commerces, demande locative)</label>
+                  <textarea className="inv-inp" rows={4} style={{ ...champ, resize: "vertical" }} disabled={dsp} value={conf.environnement || ""} onChange={(e) => setConf((c) => ({ ...c, environnement: e.target.value }))} /></div>
+                <div><label style={lib(T)}>Programme de transformation (travaux décrits, sans budget ligne à ligne)</label>
+                  <textarea className="inv-inp" rows={4} style={{ ...champ, resize: "vertical" }} disabled={dsp} value={conf.programme || ""} onChange={(e) => setConf((c) => ({ ...c, programme: e.target.value }))} /></div>
+                <div><label style={lib(T)}>Hypothèses complémentaires</label>
+                  <textarea className="inv-inp" rows={3} style={{ ...champ, resize: "vertical" }} disabled={dsp} value={conf.hypotheses || ""} onChange={(e) => setConf((c) => ({ ...c, hypotheses: e.target.value }))} /></div>
+              </div>
+            </Bloc>
+          )}
+
+          <Bloc T={T} titre="Photos" aide={`Choisies parmi la sélection de l'opportunité, dans l'ordre d'affichage (la première sert de photo principale du support, ${PHOTOS_MAX} au plus).`}>
+            {photosSource.length === 0 && <div style={{ fontSize: 12.5, color: T.textMuted }}>Aucune photo sélectionnée : choisissez-les dans la section « Photos » de la fiche de l'opportunité.</div>}
+            <div style={{ display: "grid", gap: 6 }}>
+              {photosChoisies.map((p, i) => (
+                <div key={p.chemin} style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                  {miniature(p)}
+                  <span style={{ flex: 1, fontSize: 12.5, color: T.text }}>#{i + 1}{i === 0 ? " · principale du support" : ""}</span>
+                  {editable && (
+                    <>
+                      <button className="inv-btn inv-btn-out inv-btn-sm" aria-label="Monter" disabled={i === 0} onClick={() => deplacer(p.chemin, -1)}>↑</button>
+                      <button className="inv-btn inv-btn-out inv-btn-sm" aria-label="Descendre" disabled={i === photosChoisies.length - 1} onClick={() => deplacer(p.chemin, 1)}>↓</button>
+                      <button className="inv-btn inv-btn-out inv-btn-sm" onClick={() => basculerPhoto(p.chemin)}>Retirer</button>
+                    </>
+                  )}
+                </div>
+              ))}
+              {photosLibres.map((p) => (
+                <div key={p.chemin} style={{ display: "flex", gap: 8, alignItems: "center", opacity: 0.75 }}>
+                  {miniature(p)}
+                  <span style={{ flex: 1, fontSize: 12.5, color: T.textMuted }}>Non utilisée</span>
+                  {editable && <button className="inv-btn inv-btn-out inv-btn-sm" disabled={photosChoisies.length >= PHOTOS_MAX} onClick={() => basculerPhoto(p.chemin)}>Utiliser</button>}
+                </div>
+              ))}
+            </div>
+          </Bloc>
+
+          <Bloc T={T} titre="Indicateurs" aide={`Choisissez ${INDICATEURS_MIN} à ${INDICATEURS_MAX} indicateurs. Un indicateur « à confirmer » reste visible mais ne peut pas être choisi.`}>
+            {proposes.length === 0 && <div style={{ fontSize: 12.5, color: T.textMuted }}>Aucun indicateur : la version n'a pas de résultat de calcul.</div>}
+            <div style={{ display: "grid", gap: 6 }}>
+              {proposes.map((i) => {
+                const coche = choisisIndic.includes(i.cle);
+                const bloque = !i.selectionnable || (!coche && choisisIndic.length >= INDICATEURS_MAX);
+                return (
+                  <label key={i.cle} style={{ display: "flex", gap: 8, alignItems: "flex-start", fontSize: 12.5, color: i.selectionnable ? T.text : T.textMuted }}>
+                    <input type="checkbox" checked={coche} disabled={dsp || bloque} onChange={() => basculerIndicateur(i.cle)} style={{ marginTop: 3 }} />
+                    <span>
+                      <b>{i.libelle}</b> · {i.selectionnable ? i.texte : <i style={{ color: ORANGE }}>à confirmer</i>}
+                      {!i.selectionnable && i.raison && <span style={{ display: "block", fontSize: 11.5 }}>{i.raison}</span>}
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+            <div style={{ fontSize: 11.5, marginTop: 6, color: choisisIndic.length >= INDICATEURS_MIN ? T.textMuted : ROUGE }}>{choisisIndic.length} indicateur(s) choisi(s)</div>
+          </Bloc>
+
+          <Bloc T={T} titre="Blocs visibles">
+            <div style={{ display: "grid", gap: 6 }}>
+              {BLOCS.map((b) => (
+                <label key={b.cle} style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 12.5, color: T.text }}>
+                  <input type="checkbox" checked={confPropre.blocs[b.cle]} disabled={dsp} onChange={(e) => maj({ blocs: { ...confPropre.blocs, [b.cle]: e.target.checked } })} />{b.libelle}
+                </label>
+              ))}
+            </div>
+          </Bloc>
+
+          <Bloc T={T} titre="Mentions">
+            <div style={{ fontSize: 12, color: T.text, background: T.input, borderRadius: 8, padding: "8px 10px", marginBottom: 8 }}>
+              <b>Mention obligatoire (non retirable)</b><br />{MENTION_PREVISIONNELLE}
+            </div>
+            {reglages?.mentions_defaut?.length > 0 && (
+              <div style={{ fontSize: 12, color: T.textMuted, marginBottom: 8 }}><b>Mentions par défaut (réglées par l'administrateur)</b><br />{reglages.mentions_defaut.join(" · ")}</div>
+            )}
+            <label style={lib(T)}>Mentions complémentaires (une par ligne)</label>
+            <textarea className="inv-inp" rows={3} style={{ ...champ, resize: "vertical" }} disabled={dsp} value={mentionsTexte} onChange={(e) => surMentions(e.target.value)} />
+          </Bloc>
+
+          <Bloc T={T} titre="Avant de diffuser">
+            {diffusion.diffusable
+              ? <div style={{ fontSize: 12.5, color: VERT }}>Support diffusable : version validée, non expirée, sans écart.</div>
+              : <div style={{ fontSize: 12.5, color: ORANGE, marginBottom: 6 }}><b>Non diffusable</b> (l'aperçu et le PDF portent le filigrane « BROUILLON — non diffusable ») :
+                  <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>{diffusion.raisons.map((r) => <li key={r}>{r}</li>)}</ul></div>}
+            {rendu?.avertissements?.length > 0 && <ul style={{ margin: "0 0 6px", paddingLeft: 18, fontSize: 12.5, color: ORANGE }}>{rendu.avertissements.map((a) => <li key={a}>{a}</li>)}</ul>}
+            {controle.complete && pub.alertes.length === 0 && <div style={{ fontSize: 12.5, color: VERT }}>Configuration complète.</div>}
+            <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12.5, color: ROUGE }}>
+              {controle.problemes.map((p) => <li key={p}>{p}</li>)}
+              {pub.alertes.map((a, i) => <li key={`${a.lieu}-${i}`}>Donnée confidentielle dans « {a.lieu} » : {a.motif}. À retirer avant la validation.</li>)}
+            </ul>
+          </Bloc>
+        </div>
+
+        <div style={{ overflow: mobile ? "visible" : "auto", padding: "14px 16px", background: T.input }}>
+          <div style={{ fontSize: 12, fontWeight: 800, color: T.textMuted, marginBottom: 8 }}>
+            Aperçu en direct · données publiques seulement · {version && versionValidee(version) ? `version ${version.numero} validée` : "brouillon, non validé"}
+          </div>
+          {confPropre.format === "texte" && texteActif && (
+            <div>
+              <div style={{ display: "flex", gap: 6, marginBottom: 8, flexWrap: "wrap" }}>
+                {textes.map((t) => (
+                  <button key={t.id} type="button" aria-pressed={texteActif.id === t.id} className={`inv-btn ${texteActif.id === t.id ? "inv-btn-gold" : "inv-btn-out"} inv-btn-sm`} onClick={() => setFormatTexte(t.id)}>{t.libelle}</button>
+                ))}
+              </div>
+              <textarea ref={zoneTexte} readOnly aria-label="Texte de publication" value={texteActif.texte} onFocus={(e) => e.target.select()}
+                style={{ width: "100%", minHeight: 420, boxSizing: "border-box", fontSize: 14, lineHeight: 1.5, padding: 12, borderRadius: 10, border: `1px solid ${T.border}`, background: T.surface || "#fff", color: T.text, resize: "vertical" }} />
+              <div style={{ fontSize: 12, marginTop: 6, color: texteActif.trop_long ? ORANGE : T.textMuted }}>
+                {texteActif.longueur} caractères{texteActif.id === "whatsapp" ? ` (limite conseillée : ${LONGUEUR_WHATSAPP_MAX})` : ""}. Données publiques seulement ; pas d'adresse.
+                {!diffusion.diffusable && " Le texte porte la mention « BROUILLON — non diffusable » : ne le diffusez pas avant validation."}
+              </div>
+            </div>
+          )}
+          {rendu
+            ? <CadreApercu key={confPropre.format} html={rendu.html} largeur={rendu.largeur} hauteurMin={rendu.hauteur} />
+            : aVenir ? <div style={{ border: `1px dashed ${T.border}`, borderRadius: 12, padding: 28, textAlign: "center", color: T.textMuted, fontSize: 14 }}>{aVenir}</div> : null}
+        </div>
+      </div>
+    </div>
+  );
+}

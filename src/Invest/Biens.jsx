@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback, useImperativeHandle, useMemo } from "react";
 import { supabase } from "../supabase";
 import { loadDraft, saveDraft, clearDraft } from "../hooks";
-import { LOGO_INVEST_H, LOGO_INVEST_V, FONT, RADIUS, SPACING, SEMANTIC, getBranchAccent } from "../constants";
+import { FONT, RADIUS, SPACING, SEMANTIC, getBranchAccent } from "../constants";
 import { Icon } from "../ui";
 import AdresseInput from "../AdresseAutocomplete";
 import { loadAccessConfig, canAccess as canAccessInvest, ROLE_PAGES_DEFAULT_INVEST, PAGES_INVEST } from "../access";
@@ -21,7 +21,11 @@ import {
   readNavTarget
 } from "./_shared";
 import Simulateur from "./Simulateur";
+import { champsChiffresAEcrire } from "./calcul/ecritureChiffresBien";
 import { listerEDLDuBien } from "./edlStore";
+import CommercialiserBien from "./opportunites/CommercialiserBien";
+import { ficheClientDepuisSimulation } from "./donneesFicheClient.js";
+import OpportunitesDuBien from "./opportunites/OpportunitesDuBien";
 
 function AutoScoreBienCard({ bien, T=THEMES_INV.dark }) {
   const score = computeAutoBienScore(bien);
@@ -180,10 +184,13 @@ function AnalyseRapideBienCard({ bien, T=THEMES_INV.dark, onSaved }) {
   const [msg, setMsg] = useState("");
   const save = async () => {
     const visite_data = { ...(bien.visite_data || {}), analyse_rapide:{ ...a, saved_at:new Date().toISOString() } };
-    const payload = { visite_data };
-    if (a.total > 0) payload.cout_total = Math.round(a.total);
-    if (a.rendement > 0) payload.rendement_brut = Number(a.rendement.toFixed(2));
-    if (Number.isFinite(a.cash) && a.cash !== 0) payload.cashflow_estime = Math.round(a.cash);
+    // Les chiffres agrégés du bien ne sont écrits que pour un bien sans
+    // simulation : sinon c'est le Simulateur qui fait foi (tâche 4).
+    const valeurs = {};
+    if (a.total > 0) valeurs.cout_total = Math.round(a.total);
+    if (a.rendement > 0) valeurs.rendement_brut = Number(a.rendement.toFixed(2));
+    if (Number.isFinite(a.cash) && a.cash !== 0) valeurs.cashflow_estime = Math.round(a.cash);
+    const payload = { visite_data, ...champsChiffresAEcrire({ source: "analyse_rapide", bien, valeurs }) };
     const { error } = await supabase.from("invest_biens").update(payload).eq("id", bien.id);
     if (error) setMsg(`Erreur : ${error.message}`); else { setMsg("Analyse rapide sauvegardée"); onSaved?.(); setTimeout(()=>setMsg(""),2200); }
   };
@@ -1332,10 +1339,12 @@ function BienGoogleMapCard({ bien, T = THEMES_INV.dark, title = "Localisation du
 }
 
 
-function StockBiens({ profil, T=THEMES_INV.dark, initialFilter }) {
+function StockBiens({ profil, T=THEMES_INV.dark, initialFilter, peutOpportunites=false, onNavigate=null }) {
   const [biens, setBiens]       = useState([]);
   const [loading, setLoading]   = useState(true);
   const [ficheId, setFicheId]   = useState(null);
+  // Ouverture directe d'un onglet de la fiche (ex. Simulateur depuis une opportunité).
+  const [ouvertureFiche, setOuvertureFiche] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [filtreStatut, setFiltreStatut] = useState("");
   const [filtreVille, setFiltreVille]   = useState("");
@@ -1361,7 +1370,10 @@ function StockBiens({ profil, T=THEMES_INV.dark, initialFilter }) {
     if (!initialFilter) return;
     const cible = readNavTarget(initialFilter);
 
-    if (cible.action === "open" && cible.id) { setFicheId(cible.id); return; }
+    if (cible.action === "open" && cible.id) {
+      setOuvertureFiche(initialFilter.onglet ? { onglet: initialFilter.onglet, simulationId: initialFilter.simulationId || null, ts: initialFilter._ts || Date.now() } : null);
+      setFicheId(cible.id); return;
+    }
 
     setFiltreStatut(""); setFiltreVille(""); setFiltreAgentImmobilier(""); setSpecialFilter(""); setSearch("");
     if (cible.key === "statut") setFiltreStatut(cible.value || "");
@@ -1423,7 +1435,7 @@ function StockBiens({ profil, T=THEMES_INV.dark, initialFilter }) {
     );
   }
 
-  if (ficheId) return <FicheBien id={ficheId} profil={profil} T={T} onRetour={() => { setFicheId(null); charger(); }} />;
+  if (ficheId) return <FicheBien key={`${ficheId}-${ouvertureFiche?.ts || 0}`} ongletInitial={ouvertureFiche?.onglet || null} simulationInitiale={ouvertureFiche?.simulationId || null} id={ficheId} profil={profil} T={T} peutOpportunites={peutOpportunites} onNavigate={onNavigate} onRetour={() => { setFicheId(null); charger(); }} />;
 
   return (
     <div style={{ padding:`${SPACING.xl}px ${SPACING.xl+4}px`, maxWidth:1500, margin:"0 auto" }}>
@@ -1622,8 +1634,11 @@ function InpNum(props) { return <input className="inv-inp" type="number" {...pro
 function FormulaireBien({ bien, profil, onSave, onClose, T=THEMES_INV.dark }) {
   const isEdit = !!bien;
   const draftKey = "invest-bien-" + (bien?.id || "new");
-  // Valeurs telles que chargées (auto-calcul du coût total inclus) : le brouillon
-  // localStorage n'est sauvegardé que si la saisie s'en écarte.
+  // Valeurs telles que chargées : le brouillon localStorage n'est sauvegardé que
+  // si la saisie s'en écarte.
+  // Coût total, rendement brut et cash-flow : affichés pour information, jamais
+  // recalculés ni enregistrés par ce formulaire (aucun champ de saisie) ; c'est
+  // le Simulateur qui les écrit (règle : calcul/ecritureChiffresBien.mjs).
   const pristine = useMemo(() => {
     const p = {
       adresse: bien?.adresse||"", ville: bien?.ville||"", code_postal: bien?.code_postal||"",
@@ -1638,8 +1653,6 @@ function FormulaireBien({ bien, profil, onSave, onClose, T=THEMES_INV.dark }) {
       date_visite: bien?.date_visite||"",
       reference_interne: bien?.reference_interne||"", conseiller_profero: bien?.conseiller_profero||"", source_bien: bien?.source_bien||"",
     };
-    const ct = (parseFloat(p.prix_vente)||0) + (parseFloat(p.prix_travaux)||0);
-    if (ct > 0) p.cout_total = ct;
     return p;
   }, [bien]);
   const [form, setForm] = useState(() => loadDraft(draftKey) || pristine);
@@ -1649,12 +1662,6 @@ function FormulaireBien({ bien, profil, onSave, onClose, T=THEMES_INV.dark }) {
     if (JSON.stringify(form) !== JSON.stringify(pristine)) saveDraft(draftKey, form);
     else clearDraft(draftKey);
   }, [form, draftKey, pristine]);
-
-  // Auto-calcul coût total
-  useEffect(() => {
-    const ct = (parseFloat(form.prix_vente)||0) + (parseFloat(form.prix_travaux)||0);
-    if (ct > 0) setForm(f => ({ ...f, cout_total: ct }));
-  }, [form.prix_vente, form.prix_travaux]);
 
   const sauvegarder = async () => {
     setSaving(true);
@@ -1680,9 +1687,10 @@ function FormulaireBien({ bien, profil, onSave, onClose, T=THEMES_INV.dark }) {
       statut:                  form.statut || "À analyser",
       prix_vente:              parseFloat(form.prix_vente) || 0,
       prix_travaux:            parseFloat(form.prix_travaux) || 0,
-      cout_total:              parseFloat(form.cout_total) || 0,
-      rendement_brut:          parseFloat(form.rendement_brut) || 0,
-      cashflow_estime:         parseFloat(form.cashflow_estime) || 0,
+      // Coût total, rendement brut, cash-flow : volontairement absents. Le
+      // formulaire n'a aucun champ pour les saisir ; les renvoyer écrasait les
+      // chiffres du Simulateur (règle doitEcrireCoutTotal, source "formulaire",
+      // sans saisie manuelle → jamais).
       montant_offre:           parseFloat(form.montant_offre) || 0,
       date_relance:            form.date_relance || null,
       date_visite:             form.date_visite || null,
@@ -3233,179 +3241,6 @@ function ComparateurBiensNomade({ biens = [], selectedIds = [], onToggle, onOpen
   );
 }
 
-function openFicheClientInvestisseurPDFAvecMap(data = {}) {
-  const esc = (x) => String(x ?? "").replace(/[&<>\"']/g, c => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;",
-  }[c]));
-
-  const eur = (v) => {
-    const n = Number(v || 0);
-    if (!Number.isFinite(n) || n === 0) return "—";
-    return new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(n) + " €";
-  };
-
-  const pct = (v) => {
-    const n = Number(v || 0);
-    if (!Number.isFinite(n) || n === 0) return "—";
-    return n.toFixed(2).replace(".", ",") + " %";
-  };
-
-  const showAddress = data.showAddress !== false;
-  const exactAddress = String(data.address || "").trim();
-  const publicLocation = String(data.publicLocation || data.ville || "Secteur communiqué sur demande").trim();
-  const displayedLocation = showAddress && exactAddress ? exactAddress : publicLocation;
-  const locationTitle = showAddress ? "Localisation du bien" : "Localisation indicative";
-  const subtitle = showAddress
-    ? (data.subtitle || "Analyse de rentabilité")
-    : (data.publicSubtitle || "Opportunité présentée à la communauté Profero");
-  const mapEmbed = showAddress ? (data.mapEmbedUrl || googleMapsEmbedUrl(exactAddress || data.mapAddress || "")) : "";
-  const mapLink = showAddress ? (data.mapSearchUrl || googleMapsSearchUrl(exactAddress || data.mapAddress || "")) : "";
-  const logo = LOGO_INVEST_H || LOGO_INVEST_V || "";
-  const photoUrl = String(data.photoUrl || "").trim();
-  const lots = Array.isArray(data.lots) ? data.lots : [];
-  const lotRows = lots.map((l, index) => `
-    <tr>
-      <td><strong>${esc(l.type || `Lot ${index + 1}`)}</strong><span>${esc(l.comment || "")}</span></td>
-      <td>${esc(l.niveau || "—")}</td>
-      <td>${esc(l.m2 || 0)} m²</td>
-      <td>${eur(l.loyer)}/mois</td>
-      <td>${eur(l.gestion)}/mois</td>
-    </tr>
-  `).join("");
-
-  const photoBlock = photoUrl
-    ? `<img class="hero-img" src="${esc(photoUrl)}" alt="Visuel du bien" />`
-    : `<div class="hero-placeholder"><strong>Visuel du projet</strong><span>Ajoutez une photo dans le dossier investisseur pour un rendu plus attractif</span></div>`;
-
-  const win = window.open("", "_blank", "width=980,height=780");
-  if (!win) {
-    alert("Autorisez les pop-ups pour générer la fiche client.");
-    return;
-  }
-
-  win.document.write(`<!doctype html>
-<html>
-<head>
-<meta charset="utf-8">
-<title>${esc(data.title || "Fiche client investisseur")}</title>
-<style>
-  *{box-sizing:border-box;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;color-adjust:exact!important}
-  :root{--blue:#0f1b2d;--blue2:#14213d;--blue3:#20395f;--gold:#c9a34a;--gold2:#f4d58a;--white:#ffffff;--paper:#f4f6fa;--line:#e5eaf2;--text:#172033;--muted:#667085;--green:#157347;--danger:#b42318}
-  html,body{margin:0;background:var(--paper);color:var(--text);font-family:Arial,Helvetica,sans-serif;line-height:1.42}
-  .toolbar{position:fixed;right:18px;top:18px;z-index:10;display:flex;gap:8px;align-items:center;background:rgba(15,27,45,.94);border:1px solid rgba(255,255,255,.14);border-radius:18px;padding:10px 12px;box-shadow:0 18px 45px rgba(15,27,45,.28)}
-  .toolbar span{font-size:11px;color:rgba(255,255,255,.68);font-weight:700}.btn{background:var(--gold);color:var(--blue);border:0;border-radius:999px;padding:11px 16px;font-weight:900;cursor:pointer;white-space:nowrap}
-  .wrap{max-width:980px;margin:0 auto;background:#fff;min-height:100vh;box-shadow:0 24px 80px rgba(15,27,45,.18)}
-  .hero{background:linear-gradient(135deg,var(--blue) 0%,var(--blue2) 55%,var(--blue3) 100%);color:#fff;padding:32px 38px 30px;position:relative;overflow:hidden}.hero:before{content:"";position:absolute;right:-120px;top:-145px;width:390px;height:390px;border-radius:50%;background:rgba(201,163,74,.16)}.hero:after{content:"";position:absolute;left:-170px;bottom:-210px;width:450px;height:450px;border-radius:50%;background:rgba(255,255,255,.045)}
-  .brand{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:24px}.brand img{max-height:46px;max-width:250px;object-fit:contain;filter:brightness(0) invert(1)}.brand .tag{font-size:11px;letter-spacing:2.1px;text-transform:uppercase;color:rgba(255,255,255,.68);font-weight:900;text-align:right}
-  h1{position:relative;z-index:1;font-size:35px;line-height:1.04;margin:0 0 9px;font-weight:900;letter-spacing:-.6px;max-width:760px}.sub{position:relative;z-index:1;font-size:14px;color:rgba(255,255,255,.78);line-height:1.45;max-width:720px}.location-line{margin-top:7px;color:#fff;font-weight:800}.privacy{display:inline-flex;align-items:center;gap:7px;margin-top:14px;border:1px solid rgba(201,163,74,.62);background:rgba(201,163,74,.12);color:var(--gold2);border-radius:999px;padding:8px 12px;font-size:10.5px;font-weight:900;text-transform:uppercase;letter-spacing:.9px;position:relative;z-index:1}.privacy.dark{color:rgba(255,255,255,.78);border-color:rgba(255,255,255,.24);background:rgba(255,255,255,.07)}
-  .hero-grid{position:relative;z-index:1;display:grid;grid-template-columns:1fr 300px;gap:20px;align-items:end;margin-top:22px}.hero-claim{font-size:19px;line-height:1.32;font-weight:900;color:#f8fafc}.hero-img,.hero-placeholder{width:100%;height:190px;border-radius:20px;border:1px solid rgba(255,255,255,.18);object-fit:cover;display:block;box-shadow:0 16px 42px rgba(0,0,0,.28)}.hero-placeholder{display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;background:rgba(255,255,255,.08);color:rgba(255,255,255,.78);padding:18px}.hero-placeholder span{font-size:11px;margin-top:7px;color:rgba(255,255,255,.55);line-height:1.35}
-  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:18px 38px;background:#fff}.kpi{background:#f8fafc;border:1px solid var(--line);border-radius:16px;padding:14px 12px;border-left:4px solid var(--gold)}.kpi .v{font-size:21px;font-weight:900;color:var(--blue2);line-height:1.08}.kpi .l{font-size:9.7px;color:var(--muted);text-transform:uppercase;letter-spacing:.85px;margin-top:5px;font-weight:900}
-  .sec{padding:20px 38px;border-top:1px solid var(--line)}.title{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:900;text-transform:uppercase;letter-spacing:1.55px;color:var(--blue2);margin-bottom:12px}.title:before{content:"";width:28px;height:3px;border-radius:999px;background:var(--gold);display:inline-block;flex-shrink:0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 22px}.row{display:flex;justify-content:space-between;gap:18px;border-bottom:1px solid #edf1f7;padding:8px 0;font-size:13px}.row span{color:var(--muted)}.row b{color:var(--blue2);text-align:right}
-  .split{display:grid;grid-template-columns:1.05fr .95fr;gap:15px}.box{background:#f8fafc;border:1px solid var(--line);border-radius:16px;padding:14px}.box.dark{background:var(--blue2);border-color:var(--blue2);color:white}.box.gold{background:#fff8ea;border-color:#efd497}.box h3{margin:0 0 7px;color:var(--blue2);font-size:12px;text-transform:uppercase;letter-spacing:.85px}.box.dark h3{color:var(--gold2)}.box p{margin:0;color:#334155;font-size:13.2px;white-space:pre-wrap}.box.dark p{color:rgba(255,255,255,.84)}
-  table{width:100%;border-collapse:separate;border-spacing:0;font-size:12px;overflow:hidden;border-radius:14px;border:1px solid var(--line)}th{background:var(--blue2);color:#fff;text-align:left;padding:10px 9px;font-size:9.7px;text-transform:uppercase;letter-spacing:.8px}td{padding:10px 9px;border-bottom:1px solid #edf1f7;color:#172033;vertical-align:top}tr:last-child td{border-bottom:0}td span{display:block;color:var(--muted);font-size:11px;margin-top:3px}
-  .map{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#f8fafc}.map iframe{width:100%;height:255px;border:0;display:block}.map-foot{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 13px;font-size:12px;color:var(--muted);border-top:1px solid var(--line)}.map-foot a{color:var(--blue2);font-weight:900;text-decoration:none}.indicative{background:#fff8ea;border:1px solid #efd497;color:#684b0f;border-radius:16px;padding:15px 16px;font-size:13px;line-height:1.55;font-weight:700}
-  .txt{font-size:13.4px;line-height:1.62;color:#263244;white-space:pre-wrap}.reco{background:linear-gradient(135deg,#fff8ea,#ffffff);border:1px solid #ead9a8;border-radius:16px;padding:15px 16px;font-size:14px;font-weight:800;color:var(--blue2);white-space:pre-wrap}.footer{background:var(--blue);color:rgba(255,255,255,.74);padding:18px 38px;font-size:11.5px}.footer strong{color:var(--gold2)}
-  @page{size:A4;margin:0}
-  @media print{html,body{background:#fff!important}.toolbar{display:none!important}.wrap{max-width:none;width:210mm;box-shadow:none}.hero{background:var(--blue2)!important;background-image:linear-gradient(135deg,#0f1b2d,#14213d 55%,#20395f)!important}.sec{break-inside:avoid}.kpi,.box{break-inside:avoid}.map iframe{height:210px}.kpis{grid-template-columns:repeat(4,1fr)!important}.hero-grid{grid-template-columns:1fr 265px!important}.hero-img,.hero-placeholder{height:165px!important}}
-</style>
-</head>
-<body>
-  <div class="toolbar"><span>Export PDF</span><button class="btn" onclick="window.print()">Imprimer / PDF</button></div>
-  <div class="wrap">
-    <div class="hero">
-      <div class="brand">
-        ${logo ? `<img src="${esc(logo)}" alt="Profero Invest">` : `<div class="tag">Groupe Profero</div>`}
-        <div class="tag">${esc(data.dateEdition || "")}</div>
-      </div>
-      <h1>${esc(data.title || "Fiche investisseur")}</h1>
-      <div class="sub">${esc(subtitle)}<div class="location-line">${showAddress ? "Adresse : " : "Secteur : "}${esc(displayedLocation || "—")}</div></div>
-      <div class="privacy ${showAddress ? "" : "dark"}">${showAddress ? "Adresse exacte affichée" : "Adresse masquée pour diffusion communauté"}</div>
-      <div class="hero-grid">
-        <div class="hero-claim">${esc(data.claim || data.recommandation || "Projet immobilier analysé et structuré par Profero Invest.")}</div>
-        ${photoBlock}
-      </div>
-    </div>
-
-    <div class="kpis">
-      <div class="kpi"><div class="v">${eur(data.coutTotal)}</div><div class="l">Coût global</div></div>
-      <div class="kpi"><div class="v">${pct(data.rendementBrutPct)}</div><div class="l">Rendement brut</div></div>
-      <div class="kpi"><div class="v">${eur(data.cashflowS1)}/mois</div><div class="l">Cash-flow</div></div>
-      <div class="kpi"><div class="v">${eur(data.totLoyer)}/mois</div><div class="l">Loyers</div></div>
-    </div>
-
-    ${mapEmbed ? `
-    <div class="sec">
-      <div class="title">${locationTitle}</div>
-      <div class="map">
-        <iframe src="${esc(mapEmbed)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
-        <div class="map-foot">
-          <span>${esc(displayedLocation || data.mapAddress || "")}</span>
-          <a href="${esc(mapLink)}" target="_blank" rel="noreferrer">Ouvrir dans Google Maps →</a>
-        </div>
-      </div>
-    </div>` : `
-    <div class="sec">
-      <div class="title">${locationTitle}</div>
-      <div class="indicative">L’adresse exacte du projet n’est pas affichée dans cette version afin de permettre une diffusion à la communauté. Elle pourra être communiquée après qualification de l’investisseur.</div>
-    </div>`}
-
-    <div class="sec">
-      <div class="title">Synthèse financière</div>
-      <div class="grid">
-        <div class="row"><span>Prix d'achat / offre</span><b>${eur(data.prixAchat)}</b></div>
-        <div class="row"><span>Budget travaux</span><b>${eur(data.budgetTravaux)}</b></div>
-        <div class="row"><span>Surface</span><b>${esc(data.surface || "—")} m²</b></div>
-        <div class="row"><span>Logements</span><b>${esc(data.logements || "—")}</b></div>
-        <div class="row"><span>Loyers annuels</span><b>${eur(data.totLoyerAn)}</b></div>
-        <div class="row"><span>Charges annuelles</span><b>${eur(data.chargesAnnuelles)}</b></div>
-        <div class="row"><span>Mensualité estimée</span><b>${eur(data.mensualiteS1)}/mois</b></div>
-        <div class="row"><span>Rendement net</span><b>${pct(data.rendementNetPct)}</b></div>
-        <div class="row"><span>Point d'équilibre</span><b>${Number(data.pointEquilibreMois || 0).toFixed(1).replace(".", ",")} mois</b></div>
-        <div class="row"><span>Marge de sécurité</span><b>${pct(data.margeSecuritePct)}</b></div>
-      </div>
-    </div>
-
-    <div class="sec">
-      <div class="title">Configuration locative cible</div>
-      <table>
-        <thead><tr><th>Lot</th><th>Niveau</th><th>Surface</th><th>Loyer</th><th>Gestion</th></tr></thead>
-        <tbody>${lotRows || `<tr><td colspan="5">Aucun lot renseigné</td></tr>`}</tbody>
-      </table>
-    </div>
-
-    <div class="sec">
-      <div class="title">Projet et conviction Profero</div>
-      <div class="split">
-        <div class="box dark"><h3>Présentation du projet</h3><p>${esc(data.description || "")}</p></div>
-        <div class="box"><h3>Travaux envisagés</h3><p>${esc(data.travaux || "")}</p></div>
-      </div>
-    </div>
-
-    <div class="sec">
-      <div class="title">Atouts et recommandation</div>
-      <div class="reco">${esc(data.atouts || data.recommandation || "")}</div>
-    </div>
-
-    <div class="footer">
-      <strong>Groupe Profero · Profero Invest</strong><br>
-      Fiche de présentation non contractuelle, établie à partir des hypothèses disponibles. Les chiffres sont à confirmer par devis, financement, diagnostics et validation réglementaire.
-    </div>
-  </div>
-</body>
-</html>`);
-  win.document.close();
-}
-
-function dossierEscapeHtml(value) {
-  return String(value ?? "").replace(/[&<>\"']/g, c => ({
-    "&":"&amp;", "<":"&lt;", ">":"&gt;", '\"':"&quot;", "'":"&#39;"
-  }[c]));
-}
-
 function dossierFmtEur(value) {
   const n = getNumberLoose(value);
   if (!Number.isFinite(n) || n === 0) return "—";
@@ -3591,453 +3426,6 @@ function mergeDossierPresentationData(bien = {}, selectedSimulationId = "") {
     photos: cleanDossierMediaList(saved.photos || defaults.photos),
     plans: cleanDossierMediaList(saved.plans || defaults.plans),
   };
-}
-
-function renderDossierHtmlParagraph(value = "") {
-  return dossierEscapeHtml(value || "").replace(/\n/g, "<br>");
-}
-
-function renderDossierMediaGrid(items = [], fallbackLabel = "Visuel à ajouter") {
-  const clean = cleanDossierMediaList(items).filter(x => x.url);
-  if (!clean.length) {
-    return `<div class="visual-empty"><strong>${dossierEscapeHtml(fallbackLabel)}</strong><span>Ajoutez une URL d’image, un lien Drive public ou une image hébergée depuis la fiche bien.</span></div>`;
-  }
-  return `<div class="media-grid">${clean.map((item, idx) => `
-    <figure>
-      <img src="${dossierEscapeHtml(item.url)}" alt="${dossierEscapeHtml(item.titre || fallbackLabel)} ${idx + 1}" />
-      <figcaption><strong>${dossierEscapeHtml(item.titre || `Visuel ${idx + 1}`)}</strong>${item.legende ? `<br>${dossierEscapeHtml(item.legende)}` : ""}</figcaption>
-    </figure>
-  `).join("")}</div>`;
-}
-
-function openFicheInvestisseurUnePage({ bien = {}, dossier = {}, selectedSimulationId = "", showAddress = true } = {}) {
-  const esc = (x) => String(x ?? "").replace(/[&<>\"']/g, c => ({
-    "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
-  }[c]));
-  const txt = (value = "", max = 520) => {
-    const raw = String(value || "").replace(/\s+/g, " ").trim();
-    if (!raw) return "À compléter dans le dossier investisseur.";
-    return raw.length > max ? raw.slice(0, max - 1).trim() + "…" : raw;
-  };
-  const nl = (value = "", max = 520) => esc(txt(value, max)).replace(/\n/g, "<br>");
-  const eur = (value) => dossierFmtEur(value);
-  const pct = (value) => dossierFmtPct(value);
-
-  const metrics = getSimulationMetricsFromBien(bien, selectedSimulationId);
-  const lots = getDossierLotsFromBien(bien, selectedSimulationId);
-  const exactAddress = [bien.adresse, bien.code_postal, bien.ville].filter(Boolean).join(", ");
-  const publicLocation = bien.ville ? `${bien.ville} · secteur communiqué sur demande` : "Secteur communiqué sur demande";
-  const displayedLocation = showAddress && exactAddress ? exactAddress : publicLocation;
-  const title = showAddress
-    ? ([bien.adresse, bien.ville].filter(Boolean).join(" · ") || dossier.titre || "Fiche investisseur")
-    : `${bien.ville || "Opportunité immobilière"} · Fiche investisseur`;
-  const logo = LOGO_INVEST_H || LOGO_INVEST_V || "";
-  const photoUrl = String(dossier.photo_url || bien.visite_data?.photo_principale_url || bien.photo_url || "").trim();
-  const mapEmbed = showAddress ? googleMapsEmbedUrlForBien(bien) : "";
-  const mapLink = showAddress ? googleMapsSearchUrl(getBienMapQuery(bien) || getBienFullAddress(bien)) : "";
-  const dateEdition = dossier.date_edition ? new Date(dossier.date_edition).toLocaleDateString("fr-FR") : new Date().toLocaleDateString("fr-FR");
-  const totalLoyers = metricValue(metrics.loyerMensuel, lots.reduce((s,l)=>s+(Number(l.loyer)||0),0));
-  const prixCible = metricValue(metrics.prix, bien.montant_offre, bien.prix_vente);
-  const travaux = metricValue(metrics.travaux, bien.prix_travaux);
-  const coutTotal = metricValue(metrics.coutTotal, bien.cout_total);
-  const rendement = metricValue(metrics.rendement, bien.rendement_brut);
-  const cashflow = metricValue(metrics.cashflow, bien.cashflow_estime);
-  const surface = metricValue(metrics.surface, bien.surface_totale, bien.visite_data?.general?.surface_totale);
-  const lotRows = lots.slice(0, 5).map((lot, index) => `
-    <tr>
-      <td><strong>${esc(lot.type || `Lot ${index + 1}`)}</strong><span>${esc(lot.niveau || "")}</span></td>
-      <td>${lot.surface ? `${esc(lot.surface)} m²` : "—"}</td>
-      <td>${eur(lot.loyer)}/mois</td>
-    </tr>
-  `).join("");
-  const extraLots = lots.length > 5 ? `<div class="more-lots">+ ${lots.length - 5} autre(s) lot(s) dans le dossier complet</div>` : "";
-  const photoBlock = photoUrl
-    ? `<img class="hero-photo" src="${esc(photoUrl)}" alt="Photo du projet" />`
-    : `<div class="hero-empty"><strong>Photo du projet</strong><span>Ajouter une photo dans l’onglet Dossier investisseur</span></div>`;
-
-  const win = window.open("", "_blank", "width=980,height=780");
-  if (!win) {
-    alert("Autorisez les pop-ups pour générer la fiche investisseur.");
-    return;
-  }
-
-  win.document.write(`<!doctype html>
-<html>
-<head>
-<meta charset="utf-8">
-<title>${esc(title)}</title>
-<style>
-  *{box-sizing:border-box;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;color-adjust:exact!important}
-  :root{--blue:#0f1b2d;--blue2:#14213d;--blue3:#20395f;--gold:#c9a34a;--gold2:#f4d58a;--paper:#f3f5f9;--line:#e5eaf2;--text:#172033;--muted:#667085;--green:#157347;--orange:#b45309}
-  html,body{margin:0;background:var(--paper);color:var(--text);font-family:Arial,Helvetica,sans-serif;line-height:1.32}
-  .toolbar{position:fixed;right:18px;top:18px;z-index:30;display:flex;gap:8px;align-items:center;background:rgba(15,27,45,.94);border:1px solid rgba(255,255,255,.14);border-radius:18px;padding:9px 11px;box-shadow:0 18px 45px rgba(15,27,45,.28)}
-  .toolbar span{font-size:11px;color:rgba(255,255,255,.68);font-weight:700}.btn{background:var(--gold);color:var(--blue);border:0;border-radius:999px;padding:10px 15px;font-weight:900;cursor:pointer;white-space:nowrap}
-  .sheet{width:210mm;min-height:297mm;margin:0 auto;background:#fff;box-shadow:0 24px 80px rgba(15,27,45,.18);overflow:hidden;position:relative}
-  .top{height:74mm;background:linear-gradient(135deg,var(--blue) 0%,var(--blue2) 55%,var(--blue3) 100%);color:#fff;padding:10mm 11mm 8mm;position:relative;overflow:hidden}.top:before{content:"";position:absolute;right:-35mm;top:-42mm;width:112mm;height:112mm;border-radius:50%;background:rgba(201,163,74,.16)}.top:after{content:"";position:absolute;left:-48mm;bottom:-58mm;width:120mm;height:120mm;border-radius:50%;background:rgba(255,255,255,.045)}
-  .brand{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:7mm}.brand img{max-height:12mm;max-width:62mm;object-fit:contain;filter:brightness(0) invert(1)}.brand .meta{text-align:right;color:rgba(255,255,255,.72);font-size:8.5pt;text-transform:uppercase;letter-spacing:1.5px;font-weight:900}
-  .hero-grid{position:relative;z-index:1;display:grid;grid-template-columns:1.05fr .95fr;gap:8mm;align-items:start}.hero-title h1{font-size:23pt;line-height:1.02;margin:0 0 3mm;font-weight:900;letter-spacing:-.4px}.loc{font-size:10.5pt;color:rgba(255,255,255,.82);font-weight:700}.privacy{display:inline-block;margin-top:4mm;border:1px solid rgba(201,163,74,.68);background:rgba(201,163,74,.12);color:var(--gold2);border-radius:999px;padding:2.3mm 3.5mm;font-size:7.5pt;font-weight:900;text-transform:uppercase;letter-spacing:.7px}.claim{margin-top:4mm;font-size:12.3pt;color:#f8fafc;font-weight:900;line-height:1.28}.hero-photo,.hero-empty{width:100%;height:43mm;border-radius:6mm;border:1px solid rgba(255,255,255,.20);object-fit:cover;display:block;box-shadow:0 8mm 18mm rgba(0,0,0,.25)}.hero-empty{display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;background:rgba(255,255,255,.08);color:rgba(255,255,255,.78);padding:5mm}.hero-empty span{font-size:8pt;margin-top:2mm;color:rgba(255,255,255,.58)}
-  .content{padding:7mm 10mm 8mm}.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:2.4mm;margin-bottom:4.5mm}.kpi{background:#f8fafc;border:1px solid var(--line);border-radius:4mm;padding:3mm 2.6mm;border-left:1.1mm solid var(--gold);min-height:17mm}.kpi .v{font-size:13pt;font-weight:900;color:var(--blue2);line-height:1}.kpi .l{font-size:6.8pt;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-top:1.8mm;font-weight:900}
-  .main{display:grid;grid-template-columns:1.1fr .9fr;gap:4mm}.stack{display:flex;flex-direction:column;gap:3.1mm}.box{background:#f8fafc;border:1px solid var(--line);border-radius:4.2mm;padding:3.4mm;break-inside:avoid}.box.dark{background:var(--blue2);border-color:var(--blue2);color:#fff}.box.gold{background:#fff8ea;border-color:#efd497}.box h2,.box h3{margin:0 0 1.8mm;color:var(--blue2);font-size:8pt;text-transform:uppercase;letter-spacing:.75px}.box.dark h2,.box.dark h3{color:var(--gold2)}.box p{margin:0;color:#334155;font-size:8.8pt;line-height:1.38}.box.dark p{color:rgba(255,255,255,.86)}
-  .section-title{display:flex;align-items:center;gap:2.5mm;color:var(--blue2);font-size:8.5pt;font-weight:900;text-transform:uppercase;letter-spacing:1px;margin:0 0 2mm}.section-title:before{content:"";width:8mm;height:.8mm;background:var(--gold);border-radius:999px;display:block}
-  table{width:100%;border-collapse:collapse;border:1px solid var(--line);border-radius:3.5mm;overflow:hidden;font-size:8.2pt}th{background:var(--blue2);color:#fff;text-align:left;padding:2.1mm 2mm;font-size:6.6pt;text-transform:uppercase;letter-spacing:.55px}td{border-top:1px solid #edf1f7;padding:2.1mm 2mm;color:#172033;vertical-align:top}td strong{color:var(--blue2)}td span{display:block;color:var(--muted);font-size:7pt;margin-top:.6mm}.more-lots{font-size:7.4pt;color:var(--muted);font-weight:800;margin-top:1.6mm;text-align:right}
-  .map{height:32mm;border-radius:4mm;overflow:hidden;border:1px solid var(--line);background:#f8fafc}.map iframe{width:100%;height:100%;border:0;display:block}.map-note{font-size:7.6pt;color:var(--muted);margin-top:1.6mm}.map-note a{color:var(--blue2);font-weight:900;text-decoration:none}.public-note{background:#fff8ea;border:1px solid #efd497;color:#684b0f;border-radius:4mm;padding:3mm;font-size:8.4pt;font-weight:800;line-height:1.35}
-  .footer{position:absolute;left:0;right:0;bottom:0;background:var(--blue);color:rgba(255,255,255,.72);padding:3.2mm 10mm;font-size:7.5pt;display:flex;align-items:center;justify-content:space-between;gap:8mm}.footer strong{color:var(--gold2)}
-  @page{size:A4;margin:0}
-  @media print{html,body{background:#fff!important;margin:0!important;padding:0!important}.toolbar{display:none!important}.sheet{width:210mm!important;height:297mm!important;margin:0!important;box-shadow:none!important;overflow:hidden!important}.top{background:linear-gradient(135deg,var(--blue) 0%,var(--blue2) 55%,var(--blue3) 100%)!important}.box.dark{background:var(--blue2)!important;color:#fff!important}.kpi{background:#f8fafc!important;border-left-color:var(--gold)!important}.footer{background:var(--blue)!important}.hero-photo{box-shadow:none!important}}
-</style>
-</head>
-<body>
-<div class="toolbar"><span>Fiche synthèse une page<br>Export PDF optimisé</span><button class="btn" onclick="window.print()">Imprimer / PDF</button></div>
-<div class="sheet">
-  <section class="top">
-    <div class="brand">
-      ${logo ? `<img src="${logo}" alt="Profero Invest" />` : `<div style="font-weight:900;font-size:18pt;letter-spacing:1px">PROFERO INVEST</div>`}
-      <div class="meta">Fiche investisseur<br>${esc(dateEdition)}</div>
-    </div>
-    <div class="hero-grid">
-      <div class="hero-title">
-        <h1>${esc(title)}</h1>
-        <div class="loc">${esc(displayedLocation)}</div>
-        <div class="privacy">${showAddress ? "Adresse exacte affichée" : "Version communauté · adresse masquée"}</div>
-        <div class="claim">${esc(txt(dossier.accroche || dossier.phrase_couverture || "Projet immobilier structuré par Profero Invest.", 210))}</div>
-      </div>
-      <div>${photoBlock}</div>
-    </div>
-  </section>
-
-  <main class="content">
-    <div class="kpis">
-      <div class="kpi"><div class="v">${eur(coutTotal)}</div><div class="l">Coût global</div></div>
-      <div class="kpi"><div class="v">${eur(prixCible)}</div><div class="l">Prix cible</div></div>
-      <div class="kpi"><div class="v">${eur(travaux)}</div><div class="l">Travaux</div></div>
-      <div class="kpi"><div class="v">${eur(totalLoyers)}</div><div class="l">Loyers / mois</div></div>
-      <div class="kpi"><div class="v">${pct(rendement)}</div><div class="l">Rendement brut</div></div>
-      <div class="kpi"><div class="v">${eur(cashflow)}</div><div class="l">Cash-flow / mois</div></div>
-    </div>
-
-    <div class="main">
-      <div class="stack">
-        <div class="box dark"><h2>Vision du projet</h2><p>${nl(dossier.projet_global || dossier.synthese_executive, 430)}</p></div>
-        <div class="box"><h3>Transformation & travaux</h3><p>${nl(dossier.programme_travaux || dossier.vision_avant_apres, 360)}</p></div>
-        <div class="box gold"><h3>Stratégie locative</h3><p>${nl(dossier.strategie_locative || dossier.demande_locative, 310)}</p></div>
-        <div class="box">
-          <div class="section-title">Configuration cible</div>
-          <table>
-            <thead><tr><th>Lot</th><th>Surface</th><th>Loyer cible</th></tr></thead>
-            <tbody>${lotRows || `<tr><td colspan="3">Configuration à compléter dans la simulation</td></tr>`}</tbody>
-          </table>
-          ${extraLots}
-        </div>
-      </div>
-
-      <div class="stack">
-        <div class="box"><h3>${esc(dossier.analyse_ville_titre || "Analyse de la ville")}</h3><p>${nl(dossier.analyse_ville, 300)}</p></div>
-        <div class="box"><h3>Quartier & demande locative</h3><p>${nl(`${dossier.analyse_quartier || ""}\n${dossier.demande_locative || ""}`, 390)}</p></div>
-        <div class="box dark"><h3>Pourquoi ce projet donne envie</h3><p>${nl(dossier.arguments_investisseurs || dossier.points_forts, 390)}</p></div>
-        <div class="box"><h3>Vigilance maîtrisée</h3><p>${nl(`${dossier.points_vigilance || ""}\n${dossier.reponse_aux_risques || ""}`, 330)}</p></div>
-        ${showAddress && mapEmbed ? `<div class="map"><iframe src="${mapEmbed}" loading="lazy"></iframe></div><div class="map-note"><a href="${mapLink}" target="_blank">Ouvrir la localisation dans Google Maps →</a></div>` : `<div class="public-note">Adresse exacte masquée pour une diffusion à la communauté. Elle peut être communiquée après qualification de l’investisseur.</div>`}
-      </div>
-    </div>
-  </main>
-
-  <div class="footer">
-    <div><strong>Groupe Profero · Profero Invest</strong><br>Fiche de présentation non contractuelle, établie à partir des hypothèses disponibles.</div>
-    <div style="text-align:right">${esc(dossier.responsable || "Profero Invest")}<br>${surface ? `${esc(surface)} m² · ` : ""}${lots.length || "—"} lot(s) cible(s)</div>
-  </div>
-</div>
-</body>
-</html>`);
-  win.document.close();
-}
-
-
-function openDossierPresentationInvestisseurPDF({ bien = {}, dossier = {}, selectedSimulationId = "" }) {
-  const metrics = getSimulationMetricsFromBien(bien, selectedSimulationId);
-  const lots = getDossierLotsFromBien(bien, selectedSimulationId);
-  const adresse = [bien.adresse, bien.code_postal, bien.ville].filter(Boolean).join(" ");
-  const mapEmbed = googleMapsEmbedUrlForBien(bien);
-  const mapLink = googleMapsSearchUrl(getBienMapQuery(bien) || adresse);
-  const logo = LOGO_INVEST_H || LOGO_INVEST_V || "";
-  const photoUrl = String(dossier.photo_url || "").trim();
-  const dateEdition = dossier.date_edition ? new Date(dossier.date_edition).toLocaleDateString("fr-FR") : new Date().toLocaleDateString("fr-FR");
-  const totalLoyers = lots.reduce((s,l)=>s+(Number(l.loyer)||0),0) || metrics.loyerMensuel || 0;
-  const prixCible = metricValue(metrics.prix, bien.montant_offre, bien.prix_vente);
-  const travaux = metricValue(metrics.travaux, bien.prix_travaux);
-  const coutTotal = metricValue(metrics.coutTotal, bien.cout_total);
-  const rendement = metricValue(metrics.rendement, bien.rendement_brut);
-  const cashflow = metricValue(metrics.cashflow, bien.cashflow_estime);
-  const surface = metrics.surface || bien.surface_totale || bien.visite_data?.general?.surface_totale || 0;
-  const photoGallery = cleanDossierMediaList(dossier.photos || []);
-  const planGallery = cleanDossierMediaList(dossier.plans || []);
-
-  const lotRows = lots.map(l => `
-    <tr>
-      <td>${dossierEscapeHtml(l.numero)}</td>
-      <td><strong>${dossierEscapeHtml(l.type)}</strong><br><span>${dossierEscapeHtml(l.niveau || "—")}</span></td>
-      <td>${l.surface ? dossierEscapeHtml(l.surface) + " m²" : "—"}</td>
-      <td>${dossierFmtEur(l.loyer)}/mois</td>
-      <td>${dossierEscapeHtml(l.commentaire || "")}</td>
-    </tr>
-  `).join("");
-
-  const photoBlock = photoUrl
-    ? `<img class="hero-photo" src="${dossierEscapeHtml(photoUrl)}" alt="Photo principale du bien" />`
-    : `<div class="photo-placeholder"><div>Photo principale du bien</div><span>Ajoutez une URL d’image dans la préparation du dossier</span></div>`;
-
-  const win = window.open("", "_blank", "width=1120,height=840");
-  if (!win) {
-    alert("Autorisez les pop-ups pour générer le dossier investisseur.");
-    return;
-  }
-
-  win.document.write(`<!doctype html>
-<html>
-<head>
-<meta charset="utf-8">
-<title>${dossierEscapeHtml(dossier.titre || "Dossier investisseur")}</title>
-<style>
-  *{box-sizing:border-box;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;color-adjust:exact!important}
-  html{background:#e7ebf3}
-  body{margin:0;background:#e7ebf3;color:#172033;font-family:Arial,Helvetica,sans-serif;line-height:1.36}
-  .print-toolbar{position:fixed;right:18px;top:18px;z-index:50;display:flex;align-items:center;gap:10px;background:rgba(17,24,39,.94);color:white;border:1px solid rgba(255,255,255,.16);border-radius:18px;padding:10px 12px;box-shadow:0 18px 50px rgba(0,0,0,.28);backdrop-filter:blur(10px)}
-  .print-toolbar span{font-size:11px;color:rgba(255,255,255,.72);font-weight:700;line-height:1.25}
-  .print-btn{background:#c9a34a;color:#111827;border:0;border-radius:999px;padding:11px 16px;font-weight:900;box-shadow:0 8px 22px rgba(201,163,74,.28);cursor:pointer;white-space:nowrap}
-
-  .doc{width:1060px;margin:0 auto;background:#ffffff;min-height:100vh;box-shadow:0 24px 90px rgba(15,23,42,.22)}
-  .cover{min-height:650px;background:#14213d;background-image:linear-gradient(135deg,#0f172a 0%,#14213d 48%,#243b63 100%);color:#ffffff;padding:38px 44px 34px;position:relative;overflow:hidden;page-break-after:always;break-after:page}
-  .cover:after{content:"";position:absolute;right:-125px;top:-150px;width:430px;height:430px;border-radius:50%;background:rgba(201,163,74,.18)}
-  .cover:before{content:"";position:absolute;left:-170px;bottom:-205px;width:455px;height:455px;border-radius:50%;background:rgba(255,255,255,.055)}
-  .brand{display:flex;justify-content:space-between;align-items:center;gap:20px;position:relative;z-index:1;margin-bottom:28px}
-  .brand img{max-height:48px;max-width:270px;object-fit:contain;filter:brightness(0) invert(1)}
-  .brand .meta{text-align:right;color:rgba(255,255,255,.72);font-size:11px;text-transform:uppercase;letter-spacing:1.8px;font-weight:800}
-  h1{font-size:43px;line-height:1.02;margin:0 0 12px;font-weight:900;letter-spacing:-.9px;max-width:810px;position:relative;z-index:1}
-  .subtitle{font-size:16px;color:rgba(255,255,255,.82);max-width:790px;position:relative;z-index:1}
-  .cover-claim{margin-top:18px;font-size:22px;font-weight:900;max-width:805px;line-height:1.27;color:#f8fafc;position:relative;z-index:1}
-  .badge{display:inline-block;margin-top:16px;border:1px solid rgba(201,163,74,.72);background:rgba(201,163,74,.13);color:#f4d58a;border-radius:999px;padding:8px 13px;font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:1.1px;position:relative;z-index:1}
-  .cover-photo{margin-top:24px;position:relative;z-index:1}
-  .hero-photo{width:100%;height:305px;object-fit:cover;border-radius:22px;display:block;box-shadow:0 18px 52px rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.18)}
-  .photo-placeholder{height:300px;border-radius:22px;background:rgba(255,255,255,.08);border:1px dashed rgba(255,255,255,.34);display:flex;align-items:center;justify-content:center;flex-direction:column;color:rgba(255,255,255,.82);font-weight:900;text-transform:uppercase;letter-spacing:1px}.photo-placeholder span{font-weight:600;text-transform:none;letter-spacing:0;margin-top:8px;font-size:12px;color:rgba(255,255,255,.58)}
-
-  .page{padding:30px 40px;background:#ffffff;border-top:1px solid #e8edf5;page-break-inside:auto;break-inside:auto}
-  .page.major{page-break-before:always;break-before:page}
-  .page.compact{padding-top:24px;padding-bottom:24px}
-  .section-title{margin:0 0 14px;font-size:15px;color:#14213d;text-transform:uppercase;letter-spacing:1.55px;font-weight:900;display:flex;align-items:center;gap:10px}
-  .section-title:before{content:"";display:block;width:30px;height:3px;background:#c9a34a;border-radius:999px;flex-shrink:0}
-  .lead{font-size:18px;color:#172033;font-weight:900;margin:0 0 12px;line-height:1.33}
-  .text{font-size:13.5px;color:#334155;white-space:pre-line}.muted{color:#64748b}.gold{color:#b98d22}.dark{color:#14213d}
-
-  .summary-layout{display:grid;grid-template-columns:1.05fr .95fr;gap:15px;align-items:stretch}
-  .metric-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
-  .kpi{background:#f8fafc;border:1px solid #e5eaf2;border-radius:14px;padding:11px 10px;border-left:4px solid #c9a34a;page-break-inside:avoid;break-inside:avoid}
-  .kpi .v{font-size:18px;font-weight:900;color:#14213d;line-height:1.06}.kpi .l{font-size:9.5px;color:#64748b;text-transform:uppercase;letter-spacing:.7px;margin-top:5px;font-weight:900}
-
-  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-  .stack{display:flex;flex-direction:column;gap:12px}
-  .box{background:#f8fafc;border:1px solid #e5eaf2;border-radius:15px;padding:13px;page-break-inside:avoid;break-inside:avoid}
-  .box.darkbox{background:#14213d;color:white;border:0}.box.goldbox{background:#fff8ea;border:1px solid #efd497}
-  .box h3{margin:0 0 6px;color:#14213d;font-size:12px;text-transform:uppercase;letter-spacing:.85px}.box.darkbox h3{color:#f4d58a}
-  .box p{margin:0;color:#334155;font-size:13px;white-space:pre-line}.box.darkbox p{color:rgba(255,255,255,.84)}
-
-  .media-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.media-grid figure{margin:0;background:#f8fafc;border:1px solid #e5eaf2;border-radius:14px;overflow:hidden;break-inside:avoid;page-break-inside:avoid}.media-grid img{width:100%;height:190px;object-fit:cover;display:block}.media-grid figcaption{padding:8px 10px;color:#475569;font-size:11.7px;line-height:1.25}.media-grid figcaption strong{color:#14213d}.visual-empty{height:170px;border-radius:14px;background:#f8fafc;border:1px dashed #cbd5e1;display:flex;align-items:center;justify-content:center;flex-direction:column;color:#64748b;text-align:center;padding:18px}.visual-empty span{font-size:12px;margin-top:5px;color:#94a3b8;font-weight:600}
-  .media-compact .media-grid img{height:160px}.plans .media-grid img{height:215px;object-fit:contain;background:#ffffff}
-
-  .project{display:grid;grid-template-columns:1.08fr .92fr;gap:12px;align-items:stretch}.project-card{background:#14213d;background-image:linear-gradient(135deg,#14213d,#233c65);color:white;border-radius:17px;padding:17px;page-break-inside:avoid;break-inside:avoid}.project-card h3{margin:0 0 8px;color:#f4d58a;font-size:12px;text-transform:uppercase;letter-spacing:1.05px}.project-card p{margin:0;font-size:14px;color:rgba(255,255,255,.86);white-space:pre-line}
-  .timeline{display:grid;gap:7px}.step{display:grid;grid-template-columns:28px 1fr;gap:8px;align-items:start}.step b{width:28px;height:28px;border-radius:50%;background:#c9a34a;color:#111827;display:flex;align-items:center;justify-content:center;font-size:11px}.step span{font-size:12.5px;color:#334155;padding-top:4px}
-
-  table{width:100%;border-collapse:collapse;border:1px solid #e5eaf2;border-radius:14px;overflow:hidden;page-break-inside:auto;break-inside:auto}th{background:#14213d;color:white;font-size:9.5px;text-transform:uppercase;letter-spacing:.8px;text-align:left;padding:8px}td{border-top:1px solid #e5eaf2;padding:8px;font-size:12.5px;color:#334155;vertical-align:top}td strong{color:#14213d}td span{color:#64748b;font-size:11px}
-  .risk{background:#fff8ec;border:1px solid #f2d5a2;border-radius:15px;padding:13px;page-break-inside:avoid;break-inside:avoid}.risk strong{color:#b45309}.success{background:#eefaf3;border:1px solid #bde7cc;border-radius:15px;padding:13px;page-break-inside:avoid;break-inside:avoid}.success strong{color:#157347}
-  .footer{background:#111827;color:rgba(255,255,255,.72);padding:20px 40px;font-size:11.5px}.footer strong{color:#f4d58a}
-
-  .section-gap{margin-top:14px}.micro-gap{margin-top:10px}.map-wrap{margin-top:12px;border-radius:16px;overflow:hidden;border:1px solid #e5eaf2;background:#f8fafc}.map-wrap iframe{width:100%;height:205px;border:0;display:block}.map-link{font-size:11px;margin-top:6px}.map-link a{color:#b98d22;font-weight:900;text-decoration:none}
-
-  @page{size:A4;margin:0}
-  @media print{
-    html,body{width:210mm;background:#ffffff!important;margin:0!important;padding:0!important;line-height:1.30!important}
-    .print-toolbar{display:none!important}
-    .doc{width:210mm!important;margin:0!important;box-shadow:none!important;background:#ffffff!important}
-    .cover{min-height:297mm!important;padding:16mm 14mm!important;background:#14213d!important;background-image:linear-gradient(135deg,#111827 0%,#182743 58%,#263a60 100%)!important;color:#ffffff!important}
-    .cover:after{background:rgba(201,163,74,.18)!important}.cover:before{background:rgba(255,255,255,.05)!important}
-    h1{font-size:32pt!important}.subtitle{font-size:12.5pt!important}.cover-claim{font-size:16.5pt!important}.hero-photo{height:88mm!important;box-shadow:none!important}
-    .page{padding:9.5mm 11mm!important;border-top:1px solid #e8edf5!important;background:#ffffff!important;page-break-inside:auto!important;break-inside:auto!important}.page.major{page-break-before:always!important;break-before:page!important}.page.compact{padding-top:8mm!important;padding-bottom:8mm!important}
-    .section-title{color:#14213d!important;margin-bottom:7px!important;font-size:11pt!important}.section-title:before{background:#c9a34a!important}
-    .lead{font-size:15pt!important;margin-bottom:8px!important}.text{font-size:10pt!important}
-    .summary-layout{grid-template-columns:1.05fr .95fr!important;gap:8px!important}.metric-grid{gap:5px!important}
-    .kpi{background:#f8fafc!important;border:1px solid #e5eaf2!important;border-left:4px solid #c9a34a!important;box-shadow:none!important;padding:7px 8px!important;border-radius:11px!important}.kpi .v{color:#14213d!important;font-size:13pt!important}.kpi .l{color:#64748b!important;font-size:7.3pt!important;margin-top:3px!important}
-    .grid2{gap:7px!important}.grid3{gap:6px!important}.stack{gap:7px!important}
-    .box{background:#f8fafc!important;border:1px solid #e5eaf2!important;padding:8px!important;border-radius:11px!important}.box.darkbox{background:#14213d!important;color:#ffffff!important}.box.goldbox{background:#fff8ea!important;border:1px solid #efd497!important}.box.darkbox h3{color:#f4d58a!important}.box.darkbox p{color:rgba(255,255,255,.86)!important}.box h3{margin-bottom:4px!important;font-size:8.2pt!important}.box p{font-size:9.4pt!important}
-    .project{gap:7px!important}.project-card{background:#14213d!important;background-image:linear-gradient(135deg,#14213d,#233c65)!important;color:#ffffff!important;padding:11px!important;border-radius:12px!important}.project-card h3{color:#f4d58a!important;margin-bottom:5px!important}.project-card p{color:rgba(255,255,255,.88)!important;font-size:9.7pt!important}
-    .timeline{gap:5px!important}.step{grid-template-columns:23px 1fr!important;gap:6px!important}.step b{width:23px!important;height:23px!important}.step span{font-size:9pt!important;padding-top:3px!important}
-    th{background:#14213d!important;color:#ffffff!important;padding:5px!important;font-size:7pt!important}td{background:#ffffff!important;color:#334155!important;padding:5px!important;font-size:8.7pt!important}
-    .risk{background:#fff8ec!important;border:1px solid #f2d5a2!important;padding:8px!important;border-radius:11px!important}.success{background:#eefaf3!important;border:1px solid #bde7cc!important;padding:8px!important;border-radius:11px!important}
-    .footer{background:#111827!important;color:rgba(255,255,255,.72)!important;padding:12px 11mm!important;font-size:8.3pt!important}.footer strong{color:#f4d58a!important}
-    .media-grid{gap:6px!important}.media-grid img{height:48mm!important}.media-compact .media-grid img{height:39mm!important}.plans .media-grid img{height:48mm!important}.media-grid figure{background:#f8fafc!important;border:1px solid #e5eaf2!important;page-break-inside:avoid!important;break-inside:avoid!important;border-radius:10px!important}.media-grid figcaption{padding:5px 7px!important;font-size:8.2pt!important}.visual-empty{height:42mm!important;border-radius:11px!important}
-    .section-gap{margin-top:7px!important}.micro-gap{margin-top:5px!important}.map-wrap{margin-top:7px!important;border-radius:11px!important}.map-wrap iframe{height:48mm!important}.map-link{font-size:7.8pt!important;margin-top:4px!important}
-    a{color:inherit!important;text-decoration:none!important}
-  }
-</style>
-</head>
-<body>
-<div class="print-toolbar">
-  <span>Pour exporter : Imprimer → Enregistrer au format PDF.<br>Les couleurs sont conservées par la feuille d’impression.</span>
-  <button class="print-btn" onclick="window.print()">Imprimer / PDF</button>
-</div>
-<div class="doc">
-  <section class="cover">
-    <div class="brand">
-      ${logo ? `<img src="${logo}" alt="Profero Invest" />` : `<div style="font-weight:900;font-size:22px;letter-spacing:1px">PROFERO INVEST</div>`}
-      <div class="meta">Dossier investisseur<br>${dossierEscapeHtml(dateEdition)}</div>
-    </div>
-    <h1>${dossierEscapeHtml(dossier.titre || "Dossier investisseur")}</h1>
-    <div class="subtitle">${dossierEscapeHtml(dossier.sous_titre || adresse || "Projet immobilier")}</div>
-    <div class="cover-claim">${dossierEscapeHtml(dossier.phrase_couverture || "Projet immobilier structuré pour investisseurs")}</div>
-    <div class="badge">Analyse · Projet · Rentabilité · Accompagnement</div>
-    <div class="cover-photo">${photoBlock}</div>
-  </section>
-
-  <section class="page compact">
-    <h2 class="section-title">Synthèse investisseur</h2>
-    <div class="summary-layout">
-      <div class="stack">
-        <div class="box darkbox">
-          <h3>Ce qu’il faut retenir</h3>
-          <p>${dossierEscapeHtml(dossier.accroche || "Synthèse du projet")}</p>
-        </div>
-        <div class="box">
-          <h3>Vision Profero du projet</h3>
-          <p>${renderDossierHtmlParagraph(dossier.synthese_executive)}</p>
-        </div>
-        <div class="box goldbox">
-          <h3>Profil investisseur cible</h3>
-          <p>${renderDossierHtmlParagraph(dossier.profil_investisseur)}</p>
-        </div>
-      </div>
-      <div>
-        <div class="metric-grid">
-          <div class="kpi"><div class="v">${dossierFmtEur(prixCible)}</div><div class="l">Prix cible</div></div>
-          <div class="kpi"><div class="v">${dossierFmtEur(travaux)}</div><div class="l">Travaux</div></div>
-          <div class="kpi"><div class="v">${dossierFmtEur(coutTotal)}</div><div class="l">Coût global</div></div>
-          <div class="kpi"><div class="v">${dossierFmtEur(totalLoyers)}</div><div class="l">Loyers mensuels</div></div>
-          <div class="kpi"><div class="v">${dossierFmtPct(rendement)}</div><div class="l">Rendement brut</div></div>
-          <div class="kpi"><div class="v">${dossierFmtEur(cashflow)}</div><div class="l">Cash-flow / mois</div></div>
-          <div class="kpi"><div class="v">${lots.length || "—"}</div><div class="l">Lots cibles</div></div>
-          <div class="kpi"><div class="v">${surface ? `${dossierEscapeHtml(surface)} m²` : "—"}</div><div class="l">Surface</div></div>
-          <div class="kpi"><div class="v">${dossierEscapeHtml(bien.statut || "À analyser")}</div><div class="l">Statut</div></div>
-          <div class="kpi"><div class="v">${dossierEscapeHtml(dossier.responsable || "Profero")}</div><div class="l">Suivi par</div></div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  ${dossier.afficher_page_ville !== false ? `
-  <section class="page">
-    <h2 class="section-title">Emplacement, ville et demande locative</h2>
-    <div class="grid2">
-      <div class="stack">
-        <div class="box"><h3>${dossierEscapeHtml(dossier.analyse_ville_titre || "Analyse de la ville")}</h3><p>${renderDossierHtmlParagraph(dossier.analyse_ville)}</p></div>
-        <div class="box"><h3>Dynamique économique</h3><p>${renderDossierHtmlParagraph(dossier.dynamique_economique)}</p></div>
-      </div>
-      <div class="stack">
-        <div class="box darkbox"><h3>Quartier et micro-localisation</h3><p>${renderDossierHtmlParagraph(dossier.analyse_quartier)}</p></div>
-        <div class="box"><h3>Demande locative et population cible</h3><p>${renderDossierHtmlParagraph(dossier.demande_locative)}<br><br>${renderDossierHtmlParagraph(dossier.population_cible)}</p></div>
-      </div>
-    </div>
-    ${mapEmbed ? `<div class="map-wrap"><iframe src="${mapEmbed}" loading="lazy"></iframe></div><div class="map-link"><a href="${mapLink}" target="_blank">Ouvrir la localisation dans Google Maps →</a></div>` : ""}
-  </section>` : ""}
-
-  <section class="page major">
-    <h2 class="section-title">Le bien et le projet de transformation</h2>
-    <div class="project">
-      <div class="project-card"><h3>Projet proposé</h3><p>${renderDossierHtmlParagraph(dossier.projet_global)}</p></div>
-      <div class="box"><h3>Vision avant / après</h3><p>${renderDossierHtmlParagraph(dossier.vision_avant_apres)}</p></div>
-    </div>
-    <div class="grid2 section-gap">
-      <div class="box"><h3>Programme travaux</h3><p>${renderDossierHtmlParagraph(dossier.programme_travaux)}</p></div>
-      <div class="box"><h3>Stratégie locative</h3><p>${renderDossierHtmlParagraph(dossier.strategie_locative)}</p></div>
-    </div>
-    ${dossier.afficher_page_photos !== false ? `
-    <div class="media-compact section-gap">
-      <h2 class="section-title" style="margin-top:4px">Photos du bien</h2>
-      ${renderDossierMediaGrid(photoGallery, "Photos du bien")}
-    </div>` : ""}
-  </section>
-
-  ${dossier.afficher_page_plans !== false ? `
-  <section class="page">
-    <h2 class="section-title">Plans et configuration projetée</h2>
-    <div class="plans">
-      ${renderDossierMediaGrid(planGallery, "Plans du projet")}
-    </div>
-  </section>` : ""}
-
-  <section class="page major">
-    <h2 class="section-title">Configuration locative et analyse financière</h2>
-    <div class="grid2">
-      <div>
-        <table>
-          <thead><tr><th>Lot</th><th>Typologie</th><th>Surface</th><th>Loyer cible</th><th>Commentaire</th></tr></thead>
-          <tbody>${lotRows || `<tr><td colspan="5">Aucun lot renseigné</td></tr>`}</tbody>
-        </table>
-      </div>
-      <div class="stack">
-        <div class="box darkbox"><h3>Lecture financière</h3><p>${renderDossierHtmlParagraph(dossier.analyse_financiere_commentaire)}</p></div>
-        <div class="metric-grid">
-          <div class="kpi"><div class="v">${dossierFmtEur(prixCible)}</div><div class="l">Prix cible</div></div>
-          <div class="kpi"><div class="v">${dossierFmtEur(travaux)}</div><div class="l">Travaux</div></div>
-          <div class="kpi"><div class="v">${dossierFmtEur(coutTotal)}</div><div class="l">Coût global</div></div>
-          <div class="kpi"><div class="v">${dossierFmtEur(totalLoyers)}</div><div class="l">Loyers / mois</div></div>
-          <div class="kpi"><div class="v">${dossierFmtPct(rendement)}</div><div class="l">Rendement brut</div></div>
-          <div class="kpi"><div class="v">${dossierFmtEur(cashflow)}</div><div class="l">Cash-flow / mois</div></div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="page">
-    <h2 class="section-title">Conviction investisseur</h2>
-    <div class="grid2">
-      <div class="success"><strong>Arguments investisseurs</strong><br><br>${renderDossierHtmlParagraph(dossier.arguments_investisseurs)}</div>
-      <div class="box"><h3>Points forts identifiés</h3><p>${renderDossierHtmlParagraph(dossier.points_forts)}</p></div>
-    </div>
-    ${dossier.afficher_page_risques !== false ? `
-    <div class="grid2 section-gap">
-      <div class="risk"><strong>Points de vigilance</strong><br><br>${renderDossierHtmlParagraph(dossier.points_vigilance)}</div>
-      <div class="box"><h3>Réponse Profero</h3><p>${renderDossierHtmlParagraph(dossier.reponse_aux_risques)}</p></div>
-    </div>` : ""}
-  </section>
-
-  ${dossier.afficher_page_accompagnement !== false ? `
-  <section class="page">
-    <h2 class="section-title">Accompagnement Profero et prochaine étape</h2>
-    <div class="project">
-      <div class="project-card"><h3>Notre rôle</h3><p>${renderDossierHtmlParagraph(dossier.accompagnement_profero)}</p></div>
-      <div class="timeline">
-        <div class="step"><b>1</b><span>Analyse du bien, du secteur et des hypothèses d’investissement.</span></div>
-        <div class="step"><b>2</b><span>Structuration du projet : lots, travaux, stratégie locative et chiffrage.</span></div>
-        <div class="step"><b>3</b><span>Aide à la décision : risques, offre, prochaines étapes et arbitrages.</span></div>
-        <div class="step"><b>4</b><span>Coordination opérationnelle possible selon le projet et les intervenants retenus.</span></div>
-      </div>
-    </div>
-    <div class="grid2 section-gap">
-      <div class="box darkbox"><h3>Conclusion Profero Invest</h3><p>${renderDossierHtmlParagraph(dossier.conclusion)}</p></div>
-      <div class="box"><h3>Prochaine étape</h3><p>${renderDossierHtmlParagraph(dossier.prochaine_etape)}</p></div>
-    </div>
-  </section>` : `
-  <section class="page">
-    <h2 class="section-title">Conclusion et prochaines étapes</h2>
-    <div class="grid2">
-      <div class="box darkbox"><h3>Conclusion Profero Invest</h3><p>${renderDossierHtmlParagraph(dossier.conclusion)}</p></div>
-      <div class="box"><h3>Prochaine étape</h3><p>${renderDossierHtmlParagraph(dossier.prochaine_etape)}</p></div>
-    </div>
-  </section>`}
-
-  <div class="footer">
-    <strong>Profero Invest</strong><br>
-    ${renderDossierHtmlParagraph(dossier.conditions)}
-  </div>
-</div>
-</body>
-</html>`);
-  win.document.close();
 }
 
 function DossierField({ label, value, onChange, textarea=false, rows=3, placeholder="", T=THEMES_INV.dark }) {
@@ -4243,10 +3631,6 @@ function DossierPresentationInvestisseurCard({ bien, T = THEMES_INV.dark, onSave
     setData(buildDossierPresentationDefaults(bien, selectedSimulationId));
   };
 
-  const generateDossierComplet = () => openDossierPresentationInvestisseurPDF({ bien, dossier:data, selectedSimulationId });
-  const generateFicheAdresse = () => openFicheInvestisseurUnePage({ bien, dossier:data, selectedSimulationId, showAddress:true });
-  const generateFicheCommunaute = () => openFicheInvestisseurUnePage({ bien, dossier:data, selectedSimulationId, showAddress:false });
-
   const sections = [
     ["identite", "Identité", Briefcase],
     ["visuels", "Photos & plans", ImageIcon],
@@ -4424,11 +3808,7 @@ function DossierPresentationInvestisseurCard({ bien, T = THEMES_INV.dark, onSave
             <div style={{height:8,borderRadius:RADIUS.pill,background:T.input,overflow:"hidden",border:`1px solid ${T.border}`,marginBottom:12}}>
               <div style={{height:"100%",width:`${completion}%`,background:completion>=80?SU:completion>=45?WA:DA,transition:"width .2s"}}/>
             </div>
-            <div style={{display:"grid",gridTemplateColumns:"1fr",gap:7,marginBottom:8}}>
-              <button className="inv-btn inv-btn-gold" onClick={generateFicheAdresse} style={{width:"100%",justifyContent:"center"}}><Icon as={FileText} size={13}/> Fiche 1 page avec adresse</button>
-              <button className="inv-btn inv-btn-out" onClick={generateFicheCommunaute} style={{width:"100%",justifyContent:"center"}}><Icon as={Send} size={13}/> Fiche communauté</button>
-              <button className="inv-btn inv-btn-blue" onClick={generateDossierComplet} style={{width:"100%",justifyContent:"center"}}><Icon as={Download} size={13}/> Dossier complet PDF</button>
-            </div>
+            <div style={{fontSize:FONT.xs.size+1,color:T.textSub,lineHeight:1.5,marginBottom:10}}>Ces textes sont repris dans les supports de l'opportunité.</div>
             <button className="inv-btn inv-btn-blue" onClick={save} disabled={saving} style={{width:"100%",justifyContent:"center",marginBottom:8}}><Icon as={saving ? RefreshCw : Save} size={13} style={saving ? {animation:"spin 1s linear infinite"} : undefined}/> {saving?"Sauvegarde…":"Sauvegarder"}</button>
             <button className="inv-btn inv-btn-out inv-btn-sm" onClick={resetDefaults} style={{width:"100%",justifyContent:"center"}}>Reprendre textes auto</button>
           </div>
@@ -4499,7 +3879,7 @@ function DossierPresentationInvestisseurCard({ bien, T = THEMES_INV.dark, onSave
 }
 
 
-function FicheBien({ id, profil, onRetour, T=THEMES_INV.dark }) {
+function FicheBien({ id, profil, onRetour, T=THEMES_INV.dark, peutOpportunites=false, onNavigate=null, ongletInitial=null, simulationInitiale=null }) {
   const [bien, setBien]       = useState(null);
   const [props, setProps]     = useState([]);
   // Dossiers d'urbanisme rattachés à ce bien. La colonne bien_id et son index
@@ -4524,10 +3904,11 @@ function FicheBien({ id, profil, onRetour, T=THEMES_INV.dark }) {
   }, [newProp, id]);
   const [geolocatingBien, setGeolocatingBien] = useState(false);
   const [geoMessageBien, setGeoMessageBien] = useState("");
-  const [ficheTab, setFicheTab] = useState("fiche");
+  const [ficheTab, setFicheTab] = useState(["fiche","terrain","simulateur","dossier"].includes(ongletInitial) ? ongletInitial : "fiche");
   const ficheVisiteRef = useRef(null);
   const [visiteSaveState, setVisiteSaveState] = useState({ saving:false, saved:false });
-  const [selectedSimulationId, setSelectedSimulationId] = useState("");
+  const [selectedSimulationId, setSelectedSimulationId] = useState(simulationInitiale || "");
+  const [oppRafraichir, setOppRafraichir] = useState(0);
 
   const charger = async () => {
     const [{ data: b }, { data: p }, { data: c }] = await Promise.all([
@@ -4846,30 +4227,21 @@ function FicheBien({ id, profil, onRetour, T=THEMES_INV.dark }) {
   const conclusionBien = visiteDataBien.conclusion || {};
   const generalBien = visiteDataBien.general || {};
   const financeBien = visiteDataBien.finance || {};
-  const genererFicheBienPDF = ({ showAddress = true } = {}) => {
-    // Compatibilité : certains boutons ou anciens emplacements de l’onglet fiche bien
-    // appellent encore genererFicheBienPDF(). On les redirige vers la nouvelle
-    // fiche client Profero pour éviter d’ouvrir l’ancien modèle.
-    return genererPresentationClientPDF({ showAddress });
-  };
-
-
-  const genererPresentationClientPDF = ({ showAddress = true } = {}) => {
-    // Nouvelle fiche synthèse : elle reprend les textes et visuels de l’onglet
-    // Dossier investisseur pour garder un rendu commercial cohérent.
-    const dossier = mergeDossierPresentationData(bien, activeSimulationId);
-    openFicheInvestisseurUnePage({
-      bien,
-      dossier,
-      selectedSimulationId: activeSimulationId,
-      showAddress,
+  // « Fiche client » (fiche 4c) : même constructeur que le Simulateur, sur la simulation active du bien.
+  const ouvrirFicheClient = () => {
+    const r = ficheClientDepuisSimulation(activeSimulation?.donnees, {
+      dateEdition: new Date().toLocaleDateString("fr-FR", { day:"2-digit", month:"2-digit", year:"numeric" }),
     });
+    if (!r.ok) { alert(r.message); return; }
+    openFicheClientInvestisseurPDF(r.data);
   };
 
   const quitterFicheBien = async () => {
     onRetour();
   };
 
+  // Depuis une opportunité : ouvre l'onglet Simulateur sur la simulation source.
+  const ouvrirSimulateurDepuisOpp = (simId) => { if (simId) setSelectedSimulationId(simId); setFicheTab("simulateur"); };
   const changerOngletFiche = async (key) => {
     setFicheTab(key);
   };
@@ -5056,11 +4428,8 @@ function FicheBien({ id, profil, onRetour, T=THEMES_INV.dark }) {
             <div className="inv-card-hd blue" style={{justifyContent:"space-between",gap:10,flexWrap:"wrap"}}>
               <span style={{display:"inline-flex",alignItems:"center",gap:6}}><Icon as={Sparkles} size={13} strokeWidth={2.2}/>Synthèse rapide du bien</span>
               <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
-                <button className="inv-btn inv-btn-gold inv-btn-sm" onClick={() => genererPresentationClientPDF({ showAddress:true })}>
-                  <Icon as={FileText} size={12}/> Fiche client Profero
-                </button>
-                <button className="inv-btn inv-btn-out inv-btn-sm" onClick={() => genererPresentationClientPDF({ showAddress:false })}>
-                  <Icon as={Send} size={12}/> Version communauté
+                <button className="inv-btn inv-btn-gold inv-btn-sm" onClick={ouvrirFicheClient}>
+                  <Icon as={FileText} size={12}/> Fiche client
                 </button>
               </div>
             </div>
@@ -5205,6 +4574,7 @@ function FicheBien({ id, profil, onRetour, T=THEMES_INV.dark }) {
             <ClientsAssociesCard />
             <UrbanismeCard />
             <EtatsDesLieuxCard />
+            {peutOpportunites && <OpportunitesDuBien bienId={id} T={T} profil={profil} rafraichir={oppRafraichir} onOuvrirPage={onNavigate ? () => onNavigate("opportunites") : null} onOuvrirSimulateur={ouvrirSimulateurDepuisOpp} />}
 
             <div className="inv-card">
               <div className="inv-card-hd gold"><span style={{display:"inline-flex",alignItems:"center",gap:6}}><Icon as={Sparkles} size={13}/>Actions rapides</span></div>
@@ -5212,8 +4582,8 @@ function FicheBien({ id, profil, onRetour, T=THEMES_INV.dark }) {
                 <button className="inv-btn inv-btn-blue inv-btn-sm" onClick={() => setFicheTab("terrain")} style={{width:"100%",justifyContent:"center"}}><Icon as={PhoneIcon} size={12}/> Remplir la visite terrain</button>
                 <button className="inv-btn inv-btn-out inv-btn-sm" onClick={() => setFicheTab("simulateur")} style={{width:"100%",justifyContent:"center"}}><Icon as={BarChart3} size={12}/> Ouvrir le simulateur</button>
                 <button className="inv-btn inv-btn-gold inv-btn-sm" onClick={() => setFicheTab("dossier")} style={{width:"100%",justifyContent:"center"}}><Icon as={Briefcase} size={12}/> Préparer le dossier investisseur</button>
-                <button className="inv-btn inv-btn-blue inv-btn-sm" onClick={() => genererPresentationClientPDF({ showAddress:true })} style={{width:"100%",justifyContent:"center"}}><Icon as={FileText} size={12}/> Fiche investisseur 1 page</button>
-                <button className="inv-btn inv-btn-out inv-btn-sm" onClick={() => genererPresentationClientPDF({ showAddress:false })} style={{width:"100%",justifyContent:"center"}}><Icon as={Send} size={12}/> Fiche communauté sans adresse</button>
+                {peutOpportunites && <CommercialiserBien bien={bien} profil={profil} T={T} icone={<Icon as={Send} size={12}/>} style={{width:"100%",justifyContent:"center"}} onOuvrirSimulateur={ouvrirSimulateurDepuisOpp} onChange={() => setOppRafraichir(n => n + 1)} />}
+                <button className="inv-btn inv-btn-blue inv-btn-sm" onClick={ouvrirFicheClient} style={{width:"100%",justifyContent:"center"}}><Icon as={FileText} size={12}/> Fiche client</button>
                 <button className="inv-btn inv-btn-out inv-btn-sm" onClick={() => setShowEdit(true)} style={{width:"100%",justifyContent:"center"}}><Icon as={Pencil} size={12}/> Modifier les infos principales</button>
               </div>
             </div>

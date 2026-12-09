@@ -20,12 +20,13 @@ import FicheMissions from "./FicheMissions";
 import FichePatrimoine from "./FichePatrimoine";
 import FicheDocuments from "./FicheDocuments";
 import FicheActivite from "./FicheActivite";
-import { FilAriane, Onglets, Carte, Discret, Vide, aujourdhuiIso, ROUGE } from "./ui";
+import CarteOpportunitesCrm from "../opportunites/CarteOpportunitesCrm";
+import { FilAriane, Onglets, SectionBloc, Carte, Discret, Vide, aujourdhuiIso, ROUGE } from "./ui";
 
 const TABLES_2C = ["invest_personnes", "invest_postes_financiers", "invest_engagements", "invest_actifs_patrimoniaux", "invest_structures"];
 const ETUDE = "etude";
 
-export default function FicheClientV2({ clientId, ongletInitial, missionInitiale = null, profil, T, onRetour, renderModifierClient, onOpenBien = null }) {
+export default function FicheClientV2({ clientId, ongletInitial, missionInitiale = null, profil, T, onRetour, renderModifierClient, onOpenBien = null, peutOpportunites = false }) {
   const [donnees, setDonnees] = useState(null);
   const [erreur, setErreur] = useState("");
   const [onglet, setOnglet] = useState(missionInitiale ? "missions" : ongletValide(ongletInitial));
@@ -127,6 +128,11 @@ export default function FicheClientV2({ clientId, ongletInitial, missionInitiale
 
       {onglet === "ensemble" && <FicheEnsemble T={T} clientId={clientId} commentaire={donnees.client?.notes_rapides} vue={vue} activite={modele.activite} cartes={modele.missions.enCours} actions={modele.actions} etat={modele.etat} illisible={illisible}
         onOnglet={setOnglet} onOuvrirMission={onOuvrirMission} onOuvrirEtude={onOuvrirEtude} onChange={rafraichir} />}
+      {onglet === "ensemble" && peutOpportunites && (
+        <SectionBloc T={T} titre="Opportunités">
+          <Carte T={T}><CarteOpportunitesCrm T={T} personne={{ type: "client", id: clientId }} profil={profil} onChange={rafraichir} /></Carte>
+        </SectionBloc>
+      )}
 
       {onglet === "missions" && (missionOuverte
         ? <>

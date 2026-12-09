@@ -1,0 +1,28 @@
+name: Verify Invest Opportunités T9 (photos)
+
+on:
+  pull_request:
+    paths:
+      - 'supabase/migrations/20261130190000_invest_opportunites_bucket.sql'
+      - 'sql/202611_invest_opportunites_bucket_rollback.sql'
+      - 'supabase/migrations/20261125121322_securite_fiches_chantier.sql'
+      - 'src/Invest/opportunites/**'
+      - 'scripts/lib/banc-invest.mjs'
+      - 'scripts/verif-invest-opportunites-photos.mjs'
+      - '.github/workflows/verify-invest-opportunites-photos.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: PostgreSQL embarqué (PGlite, sans modifier package.json)
+        run: npm install --no-save --no-package-lock @electric-sql/pglite@0.5.8
+      - name: Opportunités — photos, checklist, liste, bucket privé et policies (données fictives)
+        run: node scripts/verif-invest-opportunites-photos.mjs

@@ -607,7 +607,7 @@ function BilanSemaineContent({ rapports, chantiers, weekId, onPrevWeek, onNextWe
           fetchTout("pointages", "*"),
           // created_at + date_doc : date d'imputation des achats dans la marge
           // réelle de la semaine (dateImputationLigne du module).
-          fetchTout("commande_lignes", "id, libelle, reference, quantite, unite, prix_unitaire, prix_total, materiau_id, lot_id, nature, ouvrage_id, chantier_id, created_at, commande:commandes(fournisseur_nom, date_doc)"),
+          fetchTout("commande_lignes", "id, libelle, reference, quantite, unite, prix_unitaire, prix_total, materiau_id, lot_id, nature, ouvrage_id, chantier_id, created_at, commande:commandes(fournisseur_nom, date_doc, doc_type)"),
           // Lots « achats terminés » : reste à commander à 0 (marge à terminaison).
           chargerAchatsTermines(),
         ]);

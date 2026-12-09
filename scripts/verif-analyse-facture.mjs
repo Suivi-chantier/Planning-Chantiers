@@ -34,7 +34,9 @@ const REGLES_C = lire("supabase/functions/analyse-commande/validation.mjs");
 const INDEX = lire("supabase/functions/analyse-facture/index.ts");
 const INDEX_CODE = INDEX.split("\n").filter((l) => !l.trimStart().startsWith("//")).join("\n");
 const CONFIG = lire("supabase/config.toml");
-const ECRAN = lire("src/Renovation/RapprochementFactures.jsx");
+// L'appel à analyse-facture vit dans le module partagé par Rapprochement
+// factures et Scanner un document (projet « Scanner un document », tâche 2).
+const ECRAN = lire("src/Renovation/RapprochementFactures.jsx") + "\n" + lire("src/Renovation/factureScanneeDonnees.js");
 
 const b64 = (n) => "A".repeat(Math.ceil(n / 3) * 4); // ~n octets décodés
 const image = (octets = 1024, mediaType = "image/jpeg") => ({ base64: b64(octets), mediaType });
@@ -189,6 +191,10 @@ test("13. index.ts : modèle, plafond, prompt et format de réponse inchangés p
   assert.match(INDEX_CODE, /output_config: \{ effort: "medium" \}/);
   assert.match(INDEX_CODE, /Tu extrais les données de factures fournisseurs BTP/);
   assert.match(INDEX_CODE, /Conserver tous les BL de toutes les pages, sans doublons\./);
+  // Rexel : « Notre Réf » = n° de commande ; « Votre commande » = référence client.
+  assert.match(INDEX, /commande_numero : numéro de commande DU FOURNISSEUR[^\n]*Rexel : le numéro qui suit « Notre Réf: »/);
+  assert.match(INDEX, /« Votre commande » est TOUJOURS la référence client, JAMAIS le numéro de commande/);
+  assert.equal((INDEX.match(/\$\{REGLES_REFERENCES\}/g) || []).length, 2, "les règles de références sont dans les deux consignes");
   assert.match(INDEX_CODE, /const data = await response\.json\(\)/);
   assert.match(INDEX_CODE, /return json\(data, 200\)/);
 });
@@ -200,6 +206,25 @@ test("14. l'écran envoie la session de l'utilisateur et affiche le message du r
 
 test("15. config.toml : la passerelle exige toujours un jeton", () => {
   assert.match(CONFIG, /\[functions\.analyse-facture\]\s*\nverify_jwt = true/);
+});
+
+test("16. consignes fournisseur : relues avec le client de l'utilisateur, après validation, ajoutées aux deux consignes", () => {
+  // Le navigateur ne transmet qu'un identifiant (UUID), jamais le texte.
+  assert.match(INDEX_CODE, /const fournisseurId = lireFournisseurId\(corps\)/);
+  assert.match(INDEX_CODE, /await client\s*\.from\("fournisseurs"\)\s*\.select\("nom,consignes_lecture"\)\s*\.eq\("id", fournisseurId\)/);
+  assert.ok(INDEX_CODE.indexOf("lireFournisseurId(corps)") > INDEX_CODE.indexOf("validerCorps(corps)"),
+    "l'identifiant n'est lu qu'après la validation du corps");
+  assert.ok(INDEX_CODE.indexOf('from("fournisseurs")') < INDEX_CODE.indexOf('fetch("https://api.anthropic.com'));
+  // Une seule consigne assemblée, qui couvre la facture entière ET le BL ciblé.
+  assert.match(INDEX_CODE, /text: assemblerConsigne\(blCible \? consigneBlCible\(blCible\) : `Tu extrais/);
+  assert.match(INDEX_CODE, /`, \{ fournisseur: fournisseurConnu \}\)/);
+  // Le texte des consignes ne sort jamais dans un journal.
+  for (const l of INDEX_CODE.split("\n").filter((x) => /console\.(log|warn|error)/.test(x))) {
+    assert.ok(!/consignes_lecture\}|\$\{fournisseurConnu\}/.test(l), `journal interdit : ${l.trim()}`);
+  }
+  // L'écran transmet l'identifiant du fournisseur, pas ses consignes.
+  assert.match(ECRAN, /fournisseur_id: fournisseurId/);
+  assert.ok(!/consignes_lecture:/.test(ECRAN), "l'écran n'envoie jamais le texte des consignes");
 });
 
 // ═══════════════════════════════════════════════════════════════════════════

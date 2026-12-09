@@ -57,7 +57,8 @@ function docsHTML(docs = []) {
           ${d.date ? `<span class="en-doc-date">${esc(d.date)}</span>` : ""}
           ${d.payeComptant ? `<span class="en-doc-tag" style="color:${C_PAYE};">payé comptant</span>` : ""}
           <span class="en-doc-val">${esc(eur(d.montant))}</span>
-        </div>${(d.bls || []).map(b => `
+        </div>${d.paiementBanque ? `
+        <div class="en-doc en-bl"><span class="en-doc-lib" style="color:${C_PAYE};">Banque : ${esc(d.paiementBanque)}</span></div>` : ""}${(d.bls || []).map(b => `
         <div class="en-doc en-bl">
           <span class="en-doc-lib">BL n° ${esc(b.numero)}</span>
           ${b.ecart ? `<span class="en-doc-tag" style="color:${C_A_PAYER};">écart</span>` : ""}
@@ -105,11 +106,16 @@ const CSS_ENCOURS = `
 
 // mois : [{ label, nbFournisseurs, aPayer, paye, total,
 //           fournisseurs: [{ nom, saisi, facture, paye, aPayer, total,
-//             docs: [{ libelle, date, montant, payeComptant,
+//             docs: [{ libelle, date, montant, payeComptant, paiementBanque (texte, tâche 11 banque-et-factures),
 //                      bls: [{ numero, montant, ecart }] }] }] }]
 //        triés du plus récent au plus ancien, comme à l'écran.
 // moisCourant : { label, aPayer, paye, total }
-export function buildEncoursDocHTML({ mois = [], moisCourant, filtreFournisseur = "", logoUrl, dateGen = "" }) {
+// noteAnterieurs : (décision de François du 05/12/2026) phrase de la page sur
+//   les échéances antérieures au suivi bancaire (« hors X € … non
+//   vérifiables »), écrite sous les chiffres clés et la synthèse ; vide sinon.
+// mois[].mention / fournisseurs[].mention : « antérieur au suivi bancaire —
+//   non vérifié … » quand la page les affiche (montants non comptés, en gris).
+export function buildEncoursDocHTML({ mois = [], moisCourant, filtreFournisseur = "", logoUrl, dateGen = "", noteAnterieurs = "" }) {
   const sommes = mois.reduce((t, g) => ({
     aPayer: t.aPayer + (Number(g.aPayer) || 0),
     paye: t.paye + (Number(g.paye) || 0),
@@ -123,13 +129,13 @@ export function buildEncoursDocHTML({ mois = [], moisCourant, filtreFournisseur 
     tuile({ label: `Payé comptant · ${mc.label}`, valeur: eur(mc.paye), accent: C_PAYE }),
     tuile({ label: `Total · ${mc.label}`, valeur: eur(mc.total) }),
     tuile({ label: "À payer · tous les mois", valeur: eur(sommes.aPayer), accent: C_A_PAYER,
-      sous: `${mois.length} mois listé${s(mois.length)}` }),
+      sous: `${mois.length} mois listé${s(mois.length)}${noteAnterieurs ? " · " + noteAnterieurs : ""}` }),
   ].join("");
 
   // ── Synthèse par mois ──
   const lignesSynthese = mois.map(g => `
     <tr>
-      <td class="en-lib en-cap">${esc(g.label)}</td>
+      <td class="en-lib"><span class="en-cap">${esc(g.label)}</span>${g.mention ? `<div style="font-size:7pt;font-weight:600;color:${GRIS};">${esc(g.mention)}</div>` : ""}</td>
       <td class="num">${esc(String(g.nbFournisseurs))}</td>
       ${tdMontant(g.aPayer, C_A_PAYER)}
       ${tdMontant(g.paye, C_PAYE)}
@@ -151,7 +157,8 @@ export function buildEncoursDocHTML({ mois = [], moisCourant, filtreFournisseur 
       </tr>
     </tbody>
   </table>
-  <div class="en-note">${esc(NOTE_ENCOURS)}</div>`;
+  <div class="en-note">${esc(NOTE_ENCOURS)}</div>${noteAnterieurs ? `
+  <div class="en-note" data-encours-anterieurs>Encours ${esc(noteAnterieurs)}.</div>` : ""}`;
 
   // ── Détail de chaque mois ──
   const detail = mois.map(g => {
@@ -161,7 +168,7 @@ export function buildEncoursDocHTML({ mois = [], moisCourant, filtreFournisseur 
       const ecartCol = ecart == null ? GRIS : (Math.abs(ecart) < 1 ? C_PAYE : C_A_PAYER);
       return `
       <tr${(pf.docs || []).length ? ' class="en-f-docs"' : ""}>
-        <td class="en-lib">${esc(pf.nom)}</td>
+        <td class="en-lib"${pf.mention ? ` style="color:${GRIS};"` : ""}>${esc(pf.nom)}${pf.mention ? `<div style="font-size:7pt;font-weight:600;color:${GRIS};">${esc(pf.mention)}</div>` : ""}</td>
         <td class="num">${esc(eurOuTiret(pf.saisi))}</td>
         <td class="num">${esc(eurOuTiret(pf.facture))}</td>
         <td class="num" style="color:${ecartCol};">${esc(ecartTxt)}</td>
@@ -174,7 +181,7 @@ export function buildEncoursDocHTML({ mois = [], moisCourant, filtreFournisseur 
   <div class="en-mois">
     <div class="en-mois-head">
       <span class="en-mois-nom bc">${esc(g.label)}</span>
-      <span class="en-mois-nb">${esc(`${g.nbFournisseurs} fournisseur${s(g.nbFournisseurs)}`)}</span>
+      <span class="en-mois-nb">${esc(`${g.nbFournisseurs} fournisseur${s(g.nbFournisseurs)}`)}${g.mention ? ` · ${esc(g.mention)}` : ""}</span>
       <span class="en-mois-chiffres">
         <span style="color:${C_A_PAYER};">À payer <b>${esc(eur(g.aPayer))}</b></span>
         <span style="color:${C_PAYE};">Payé <b>${esc(eur(g.paye))}</b></span>

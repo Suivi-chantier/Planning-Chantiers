@@ -33,6 +33,15 @@ on:
       - 'scripts/verif-planning-group-inference-v1.mjs'
       - 'scripts/verif-planning-dependency-inference-v1.mjs'
       - 'scripts/verif-planning-eligibility-v1.mjs'
+      - 'src/Renovation/ouvriersTacheAjoutee.mjs'
+      - 'src/Renovation/ouvriersTacheAjoutee.js'
+      - 'scripts/verif-ouvriers-tache-ajoutee.mjs'
+      - 'src/Renovation/argentPlanningSemaineV1.mjs'
+      - 'src/Renovation/argentPlanningSemaineV1.js'
+      - 'src/Renovation/useArgentPlanningSemaine.js'
+      - 'src/Renovation/Planning.jsx'
+      - 'src/chantierFinance.mjs'
+      - 'scripts/verif-argent-planning-semaine.mjs'
       - '.github/workflows/verify-planning-resources-v1.yml'
 
 permissions:
@@ -47,6 +56,10 @@ jobs:
         with:
           node-version: '22'
           cache: npm
+      - name: Argent prévu du Planning semaine
+        run: node scripts/verif-argent-planning-semaine.mjs
+      - name: Ouvriers attribués à une tâche ajoutée depuis le phasage
+        run: node scripts/verif-ouvriers-tache-ajoutee.mjs
       - name: Fixtures modèle métier chantier 01
         run: node scripts/verif-planning-model-v1.mjs
       - name: Fixtures audit bibliothèque chantier 01

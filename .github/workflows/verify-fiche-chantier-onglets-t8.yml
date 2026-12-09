@@ -1,0 +1,29 @@
+name: Verify Fiche chantier (onglets Financier, Photo, Facturation)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'scripts/verif-fiche-chantier-onglets-t8.mjs'
+      - '.github/workflows/verify-fiche-chantier-onglets-t8.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Dépendances (build)
+        run: npm ci
+      - name: Cartes du Financier (expressions d'origine), tri des photos, facturation illisible
+        run: node scripts/verif-fiche-chantier-onglets-t8.mjs
+      - name: Build Vite (fiche chantier)
+        run: npm run build

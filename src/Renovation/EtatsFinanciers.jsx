@@ -2,8 +2,10 @@ import React, { useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "../supabase";
 import { FONT, RADIUS, getBranchAccent } from "../constants";
 import { Icon } from "../ui";
+import { MobileHero, MobileTabs, HERO } from "../mobileUI";
 import { chargerChantiers } from "./chantiersDonnees";
 import { filtrerChantiersActifs } from "./chantierActif";
+import { fraisGenerauxReelsParMois, messageLectureFg, libelleCategorieReelle } from "./fraisGenerauxFactures.js";
 import {
   SANS_DONNEE,
   donneesLieesLigne,
@@ -3550,6 +3552,30 @@ export default function PageEtatsFinanciers({ T, branch = "renovation" }) {
   const [activeAvancementPeriodId, setActiveAvancementPeriodId] = useState(DEFAULT_AVANCEMENT_PERIODS[0].id);
   const [activeAchatPeriodId, setActiveAchatPeriodId] = useState(DEFAULT_ACHAT_PERIODS[0].id);
   const [months, setMonths] = useState(emptyMonths());
+  // Frais généraux réels enregistrés (projet banque-et-factures, tâche 12) :
+  // factures et tickets de frais généraux + frais de factures fournisseurs
+  // imputés en frais généraux. Calcul : fraisGenerauxReelsParMois (seule
+  // source). Lecture seule ; n'entre dans aucun autre calcul de la page.
+  const anneeFg = new Date().getFullYear();
+  const [fgReels, setFgReels] = useState(null); // null = pas encore lu ; { erreurs: [] } si une lecture échoue
+  useEffect(() => {
+    let actif = true;
+    Promise.all([
+      supabase.from("factures")
+        .select("id, nature, type_document, categorie_fg, numero, fournisseur_nom, date_facture, montant_ht, statut")
+        .eq("nature", "frais_generaux").limit(5000),
+      supabase.from("facture_frais")
+        .select("montant_ht, libelle, facture:factures(numero, date_facture, statut, fournisseur_nom)")
+        .eq("imputation", "frais_generaux").limit(5000),
+    ]).then(([rF, rFrais]) => {
+      if (!actif) return;
+      const erreurs = [];
+      if (rF.error) erreurs.push(`Factures et tickets de frais généraux — ${messageLectureFg(rF.error)}`);
+      if (rFrais.error) erreurs.push(`Frais de factures fournisseurs — ${messageLectureFg(rFrais.error)}`);
+      setFgReels(erreurs.length ? { erreurs } : fraisGenerauxReelsParMois({ factures: rF.data || [], fraisFactures: rFrais.data || [], annee: anneeFg }));
+    }).catch((e) => { if (actif) setFgReels({ erreurs: [`Lecture impossible : ${e?.message || e}`] }); });
+    return () => { actif = false; };
+  }, [anneeFg]);
   const [avancement, setAvancement] = useState(() => normalizeAvancement());
   const [achat, setAchat] = useState(() => normalizeAchat());
   const [loading, setLoading] = useState(true);
@@ -4497,162 +4523,104 @@ export default function PageEtatsFinanciers({ T, branch = "renovation" }) {
           boxSizing: "border-box",
         }}
       >
-        {/* ─── Header ─────────────────────────────────────────────────────────── */}
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 12,
-            marginBottom: 18,
-            flexWrap: "wrap",
-          }}
-        >
-          <div>
-            <div
-              style={{
-                fontSize: 11,
-                fontWeight: 700,
-                letterSpacing: 2,
-                textTransform: "uppercase",
-                color: acc.accent,
-                opacity: 0.75,
-                marginBottom: 4,
-              }}
-            >
-              Suivi mensuel · Annuel
-            </div>
-
-            <div style={{ fontSize: 24, fontWeight: 800, color: T.text, letterSpacing: 0.3 }}>
-              États financiers
-            </div>
-          </div>
-
-          <div className="ef-actions" style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 12, flexWrap: "wrap" }}>
-            {dirty && (
-              <span
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 6,
-                  padding: "4px 10px",
-                  borderRadius: RADIUS.pill,
-                  background: "rgba(245,166,35,0.12)",
-                  color: "#f5a623",
-                  fontSize: 12,
-                  fontWeight: 700,
-                  letterSpacing: 0.3,
-                }}
-              >
-                ● Modifications non sauvegardées
-              </span>
-            )}
-
-            {!dirty && lastSavedAt && (
-              <span style={{ fontSize: 12, color: T.textMuted }}>
-                Enregistré à{" "}
-                {lastSavedAt.toLocaleTimeString("fr-FR", {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })}
-              </span>
-            )}
-
-            <button
-              onClick={imprimerSynthese}
-              title="Générer une synthèse PDF de la page"
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 8,
-                padding: "9px 16px",
-                borderRadius: RADIUS.md,
-                border: `1px solid ${T.border}`,
-                cursor: "pointer",
-                background: T.card,
-                color: T.text,
-                fontFamily: "inherit",
-                fontSize: 13,
-                fontWeight: 800,
-                letterSpacing: 0.3,
-                textTransform: "uppercase",
-                transition: "background .12s",
-              }}
-            >
-              <Icon as={FileText} size={14} />
-              PDF
-            </button>
-
-            <button
-              onClick={save}
-              disabled={saving || !dirty}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 8,
-                padding: "9px 18px",
-                borderRadius: RADIUS.md,
-                border: "none",
-                cursor: saving || !dirty ? "not-allowed" : "pointer",
-                background: saving || !dirty ? T.card : acc.accent,
-                color: saving || !dirty ? T.textMuted : "#111",
-                fontFamily: "inherit",
-                fontSize: 13,
-                fontWeight: 800,
-                letterSpacing: 0.5,
-                textTransform: "uppercase",
-                opacity: saving || !dirty ? 0.6 : 1,
-                transition: "background .12s, opacity .12s",
-              }}
-            >
-              <Icon as={Save} size={14} />
-              {saving ? "Enregistrement…" : "Sauvegarder"}
-            </button>
-          </div>
-        </div>
-
-        {/* ─── Onglets internes ──────────────────────────────────────────────── */}
-        <div
-          className="ef-tabs"
-          style={{
-            display: "flex",
-            gap: 8,
-            marginBottom: 22,
-            borderBottom: `1px solid ${T.border}`,
-          }}
-        >
-          {tabs.map(tab => {
-            const isActive = activeTab === tab.id;
-
-            return (
+        {/* ─── Bandeau (demande de François du 05/12/2026) : même présentation
+             que Banque / Bilan de semaine. Titre, état de la sauvegarde,
+             boutons PDF et Sauvegarder, puis onglets en pastilles. ── */}
+        <div style={{ marginBottom: 14 }}>
+          <MobileHero accent={acc.accent}
+            eyebrow={<span style={{ textTransform: "none" }}>Suivi mensuel · annuel</span>}
+            title="États financiers">
+            <div className="ef-actions" style={{ marginTop: 14, display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
               <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className="ef-tab"
+                onClick={imprimerSynthese}
+                title="Générer une synthèse PDF de la page"
                 style={{
                   display: "inline-flex",
                   alignItems: "center",
                   gap: 8,
-                  padding: "11px 14px",
-                  border: "none",
-                  borderBottom: `2px solid ${isActive ? acc.accent : "transparent"}`,
-                  background: isActive ? `${acc.accent}12` : "transparent",
-                  color: isActive ? acc.accent : T.textSub,
+                  padding: "9px 16px",
+                  borderRadius: RADIUS.md,
+                  border: "1px solid rgba(255,255,255,0.18)",
+                  cursor: "pointer",
+                  background: "rgba(255,255,255,0.1)",
+                  color: "#fff",
                   fontFamily: "inherit",
                   fontSize: 13,
                   fontWeight: 800,
-                  letterSpacing: 0.2,
-                  cursor: "pointer",
-                  borderTopLeftRadius: RADIUS.md,
-                  borderTopRightRadius: RADIUS.md,
-                  transition: "background .12s, color .12s, border-color .12s",
+                  letterSpacing: 0.3,
+                  textTransform: "uppercase",
+                  transition: "background .12s",
                 }}
               >
-                <Icon as={tab.icon} size={14} />
-                {tab.label}
+                <Icon as={FileText} size={14} />
+                PDF
               </button>
-            );
-          })}
+
+              <button
+                onClick={save}
+                disabled={saving || !dirty}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 8,
+                  padding: "9px 18px",
+                  borderRadius: RADIUS.md,
+                  border: "none",
+                  cursor: saving || !dirty ? "not-allowed" : "pointer",
+                  background: saving || !dirty ? "rgba(255,255,255,0.08)" : acc.accent,
+                  color: saving || !dirty ? "rgba(255,255,255,0.55)" : "#111",
+                  fontFamily: "inherit",
+                  fontSize: 13,
+                  fontWeight: 800,
+                  letterSpacing: 0.5,
+                  textTransform: "uppercase",
+                  opacity: saving || !dirty ? 0.6 : 1,
+                  transition: "background .12s, opacity .12s",
+                }}
+              >
+                <Icon as={Save} size={14} />
+                {saving ? "Enregistrement…" : "Sauvegarder"}
+              </button>
+              <span style={{ marginLeft: "auto", display: "inline-flex", alignItems: "center" }}>
+                {dirty && (
+                  <span
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 6,
+                      padding: "4px 10px",
+                      borderRadius: RADIUS.pill,
+                      background: HERO.caseFond,
+                      border: "1px solid rgba(245,166,35,0.6)",
+                      color: HERO.tons.orange,
+                      fontSize: 12.5,
+                      fontWeight: 700,
+                      letterSpacing: 0.3,
+                    }}
+                  >
+                    ● Modifications non sauvegardées
+                  </span>
+                )}
+
+                {!dirty && lastSavedAt && (
+                  <span style={{ fontSize: 12.5, color: HERO.sous }}>
+                    Enregistré à{" "}
+                    {lastSavedAt.toLocaleTimeString("fr-FR", {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                  </span>
+                )}
+              </span>
+            </div>
+          </MobileHero>
+        </div>
+
+        {/* ─── Onglets internes ──────────────────────────────────────────────── */}
+        <div className="ef-tabs" style={{ marginBottom: 20 }}>
+          <MobileTabs T={T} accent={acc.accent} onAccent={acc.onAccent || "#111"}
+            value={activeTab} onChange={setActiveTab}
+            tabs={tabs.map(tab => ({ id: tab.id, label: tab.label, icon: tab.icon }))}/>
         </div>
 
         {/* ─── Contenu des onglets ───────────────────────────────────────────── */}
@@ -4671,6 +4639,8 @@ export default function PageEtatsFinanciers({ T, branch = "renovation" }) {
             moyH={moyH}
             tauxHoraire={tauxHoraire}
             cellInputStyle={cellInputStyle}
+            fgReels={fgReels}
+            anneeFg={anneeFg}
           />
         )}
 
@@ -4747,6 +4717,8 @@ function FraisGenerauxTab({
   moyH,
   tauxHoraire,
   cellInputStyle,
+  fgReels,
+  anneeFg,
 }) {
   return (
     <>
@@ -4922,6 +4894,9 @@ function FraisGenerauxTab({
         </div>
       </div>
 
+      {/* ─── Frais généraux réels enregistrés (pièces saisies) ──────────────── */}
+      <FraisGenerauxReels T={T} acc={acc} fgReels={fgReels} anneeFg={anneeFg} months={months} />
+
       {/* ─── Note explicative ───────────────────────────────────────────────── */}
       <div
         style={{
@@ -4948,6 +4923,240 @@ function FraisGenerauxTab({
     </>
   );
 }
+
+// ─── Frais généraux réels enregistrés (banque-et-factures, tâche 12) ────────
+// Affichage seul : tous les chiffres viennent de fraisGenerauxReelsParMois
+// (fraisGenerauxFactures.mjs). Le total saisi à la main est affiché à côté,
+// tel quel, sans écart calculé ni « vrai » chiffre.
+const fmtEur2 = (n) =>
+  new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n) + " €";
+const pluriel = (n, un, plusieurs) => `${n} ${n > 1 ? plusieurs : un}`;
+const LIBELLE_SOURCE_FG = { facture: "Facture", ticket: "Ticket", frais_facture: "Frais de facture" };
+
+function FraisGenerauxReels({ T, acc, fgReels, anneeFg, months }) {
+  const [ouvert, setOuvert] = useState(null);
+  const thStyle = (align = "left") => ({
+    textAlign: align, padding: "10px 12px", fontSize: 11, fontWeight: 700, letterSpacing: 1.2,
+    textTransform: "uppercase", color: T.textSub, whiteSpace: "nowrap",
+  });
+  const muted = { fontSize: 12, color: T.textMuted || T.textSub, fontStyle: "italic" };
+  const alerte = { fontSize: 11.5, color: "#b7791f", display: "flex", alignItems: "center", gap: 4, marginTop: 2 };
+  const saisieMain = (id) => {
+    const brut = months?.[id]?.fg;
+    if (brut == null || String(brut).trim() === "") return <span style={muted}>non saisi</span>;
+    const n = Number(String(brut).replace(/\s/g, "").replace(",", "."));
+    return Number.isFinite(n) ? fmtEur2(n) : <span style={muted}>valeur illisible</span>;
+  };
+
+  return (
+    <div
+      style={{
+        background: T.surface, border: `1px solid ${T.border}`, borderRadius: 16,
+        boxShadow: "0 1px 2px rgba(16,24,40,0.04), 0 6px 18px rgba(16,24,40,0.06)",
+        padding: 18, marginBottom: 20,
+      }}
+    >
+      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
+        <Icon as={FileText} size={16} style={{ color: acc.accent }} />
+        <div style={{ fontSize: 15, fontWeight: 800, color: T.text }}>
+          Frais généraux réels enregistrés — {anneeFg}
+        </div>
+      </div>
+      <div style={{ fontSize: 12.5, color: T.textSub, marginBottom: 12 }}>
+        Par mois et par catégorie, en euros hors taxes, à partir des pièces saisies dans l'application.
+        À côté : le total saisi à la main ci-dessus, inchangé.
+      </div>
+
+      {fgReels == null ? (
+        <div style={{ fontSize: 12.5, color: T.textSub }}>Lecture en cours…</div>
+      ) : fgReels.erreurs ? (
+        <div style={{ fontSize: 12.5, color: T.danger || "#ef4444", display: "grid", gap: 4 }}>
+          {fgReels.erreurs.map((e, i) => (
+            <div key={i} style={{ display: "flex", gap: 6, alignItems: "flex-start" }}>
+              <Icon as={AlertTriangle} size={13} style={{ marginTop: 2, flexShrink: 0 }} />
+              <span>{e}</span>
+            </div>
+          ))}
+          <div style={{ color: T.textSub }}>Le tableau n'est pas affiché : il serait incomplet.</div>
+        </div>
+      ) : (
+        <>
+          <div style={{ overflowX: "auto" }}>
+            <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 560 }}>
+              <thead>
+                <tr style={{ borderBottom: `1px solid ${T.border}` }}>
+                  <th style={thStyle()}>Mois</th>
+                  <th style={thStyle()}>Par catégorie (HT)</th>
+                  <th style={thStyle("right")}>Enregistré (HT)</th>
+                  <th style={thStyle("right")}>Saisi à la main</th>
+                </tr>
+              </thead>
+              <tbody>
+                {MOIS.map((m) => {
+                  const g = fgReels.mois.find((x) => x.mois === m.id);
+                  const estOuvert = ouvert === m.id;
+                  return (
+                    <React.Fragment key={m.id}>
+                      <tr className="ef-row" style={{ borderBottom: `1px solid ${T.border}`, verticalAlign: "top" }}>
+                        <td style={{ padding: "9px 12px", fontSize: 13.5, fontWeight: 600, color: T.text, whiteSpace: "nowrap" }}>
+                          {m.label}
+                          {g.nombre > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => setOuvert(estOuvert ? null : m.id)}
+                              style={{
+                                display: "block", marginTop: 2, padding: 0, border: "none", background: "none",
+                                color: acc.accent, fontSize: 11.5, fontWeight: 600, cursor: "pointer", fontFamily: "inherit",
+                              }}
+                            >
+                              {estOuvert ? "Masquer" : "Voir"} {pluriel(g.nombre, "pièce", "pièces")}
+                            </button>
+                          )}
+                        </td>
+                        <td style={{ padding: "9px 12px", fontSize: 12.5, color: T.text }}>
+                          {g.aucunePiece ? (
+                            <span style={muted}>aucune pièce enregistrée</span>
+                          ) : (
+                            <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                              {g.parCategorie.map((c) => (
+                                <span
+                                  key={c.categorie || "sans"}
+                                  style={{
+                                    padding: "2px 8px", borderRadius: 999, background: T.card,
+                                    border: `1px solid ${T.border}`, whiteSpace: "nowrap",
+                                  }}
+                                >
+                                  {c.libelle} : <strong>{c.totalHt == null ? "HT inconnu" : fmtEur2(c.totalHt)}</strong>
+                                  {c.totalHt != null && c.sansHt > 0 && <span style={{ color: "#b7791f" }}> + {c.sansHt} sans HT</span>}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                          {g.nonValidees > 0 && (
+                            <div style={alerte}>
+                              <Icon as={AlertTriangle} size={11} />
+                              {pluriel(g.nonValidees, "pièce", "pièces")} encore à valider, non comptée{g.nonValidees > 1 ? "s" : ""}
+                            </div>
+                          )}
+                        </td>
+                        <td style={{ padding: "9px 12px", textAlign: "right", fontSize: 13.5, fontWeight: 700, color: T.text, whiteSpace: "nowrap" }}>
+                          {g.aucunePiece ? (
+                            <span style={{ ...muted, fontWeight: 400 }}>—</span>
+                          ) : g.totalHt == null ? (
+                            <span style={{ color: "#b7791f", fontWeight: 600, fontSize: 12 }}>montant HT inconnu</span>
+                          ) : (
+                            fmtEur2(g.totalHt)
+                          )}
+                          {g.sansHt > 0 && (
+                            <div style={{ ...alerte, justifyContent: "flex-end", fontWeight: 500 }}>
+                              montant HT inconnu, {pluriel(g.sansHt, "pièce", "pièces")}
+                            </div>
+                          )}
+                        </td>
+                        <td style={{ padding: "9px 12px", textAlign: "right", fontSize: 13.5, color: T.textSub, whiteSpace: "nowrap" }}>
+                          {saisieMain(m.id)}
+                        </td>
+                      </tr>
+                      {estOuvert && (
+                        <tr style={{ borderBottom: `1px solid ${T.border}`, background: T.card }}>
+                          <td colSpan={4} style={{ padding: "6px 12px 10px 24px" }}>
+                            {g.pieces.map((p, i) => (
+                              <div key={i} style={{ display: "flex", justifyContent: "space-between", gap: 12, fontSize: 12, color: T.textSub, padding: "3px 0" }}>
+                                <span>
+                                  {LIBELLE_SOURCE_FG[p.source] || p.source} — {p.fournisseur || "fournisseur non renseigné"}
+                                  {p.numero ? ` — n° ${p.numero}` : ""}{p.libelle ? ` — ${p.libelle}` : ""} — {p.date.split("-").reverse().join("/")}
+                                  {" "}({p.source === "frais_facture" ? "frais de facture" : libelleCourtCat(p)})
+                                </span>
+                                <span style={{ whiteSpace: "nowrap", color: p.montantHt == null ? "#b7791f" : T.text }}>
+                                  {p.montantHt == null ? "HT inconnu" : fmtEur2(p.montantHt)}
+                                </span>
+                              </div>
+                            ))}
+                          </td>
+                        </tr>
+                      )}
+                    </React.Fragment>
+                  );
+                })}
+              </tbody>
+              <tfoot>
+                <tr style={{ background: T.card, verticalAlign: "top" }}>
+                  <td style={{ padding: "12px", fontSize: 12, fontWeight: 700, letterSpacing: 1, textTransform: "uppercase", color: T.textSub }}>
+                    Total {anneeFg}
+                  </td>
+                  <td style={{ padding: "12px", fontSize: 12.5, color: T.text }}>
+                    {fgReels.categories.length === 0 ? (
+                      <span style={muted}>aucune pièce enregistrée cette année</span>
+                    ) : (
+                      fgReels.categories.map((c) => (
+                        <div key={c.categorie || "sans"}>
+                          {c.libelle} : <strong>{c.totalHt == null ? "HT inconnu" : fmtEur2(c.totalHt)}</strong>
+                          {c.sansHt > 0 && <span style={{ color: "#b7791f" }}> ({c.sansHt} sans HT)</span>}
+                        </div>
+                      ))
+                    )}
+                  </td>
+                  <td style={{ padding: "12px", textAlign: "right", fontSize: 14, fontWeight: 800, color: T.text, whiteSpace: "nowrap" }}>
+                    {fgReels.totalHt == null ? <span style={{ ...muted, fontWeight: 400 }}>—</span> : fmtEur2(fgReels.totalHt)}
+                  </td>
+                  <td style={{ padding: "12px", textAlign: "right", fontSize: 12, color: T.textSub }}>
+                    voir le tableau ci-dessus
+                  </td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+
+          {(fgReels.sansHt > 0 || fgReels.nonValidees > 0 || fgReels.sansDate > 0) && (
+            <div style={{ ...alerte, marginTop: 10, fontSize: 12 }}>
+              <Icon as={AlertTriangle} size={12} />
+              <span>
+                {[
+                  fgReels.sansHt > 0 && `montant HT inconnu : ${pluriel(fgReels.sansHt, "pièce validée", "pièces validées")}, non comptée${fgReels.sansHt > 1 ? "s" : ""} dans les totaux`,
+                  fgReels.nonValidees > 0 && `${pluriel(fgReels.nonValidees, "pièce", "pièces")} encore à valider, non comptée${fgReels.nonValidees > 1 ? "s" : ""}`,
+                  fgReels.sansDate > 0 && `${pluriel(fgReels.sansDate, "pièce", "pièces")} sans date de facture, rangée${fgReels.sansDate > 1 ? "s" : ""} dans aucun mois`,
+                ].filter(Boolean).join(" · ")}
+              </span>
+            </div>
+          )}
+        </>
+      )}
+
+      {/* Explication obligatoire : d'où viennent les chiffres. */}
+      <div
+        style={{
+          display: "flex", alignItems: "flex-start", gap: 10, marginTop: 14, padding: "12px 14px",
+          borderRadius: RADIUS.md, background: T.card, border: `1px solid ${T.border}`,
+          fontSize: 12.5, color: T.textSub, lineHeight: 1.55,
+        }}
+      >
+        <Icon as={Info} size={14} style={{ marginTop: 2, flexShrink: 0, color: T.textMuted }} />
+        <div>
+          <strong style={{ color: T.text }}>D'où viennent ces chiffres.</strong> Ils additionnent, au mois de la date
+          de facture et en montant <strong style={{ color: T.text }}>hors taxes</strong> : les factures de frais généraux
+          et les tickets de caisse de frais généraux (Rapprochement factures → onglets « Frais généraux » et « Tickets de
+          caisse »), et les frais des factures fournisseurs classés « frais généraux » (P.F.A., frais de facturation…).
+          Seules les pièces <strong style={{ color: T.text }}>validées</strong> comptent, comme pour ces frais de
+          facture jusqu'ici : une pièce encore à valider peut changer, elle est signalée sous son mois mais pas
+          additionnée. Une pièce sans montant HT n'est jamais comptée 0 € : elle est signalée.
+          <br />
+          <strong style={{ color: T.text }}>Ils ne remplacent pas le total saisi à la main</strong>, qui reste celui
+          des moyennes et du taux horaire FG ci-dessus ; ils n'y sont pas ajoutés. Les deux sont montrés côte à côte,
+          sans calcul d'écart : le total saisi à la main ne précise pas s'il est hors taxes ou toutes taxes comprises,
+          et il peut inclure des frais jamais saisis dans l'application (salaires du bureau, loyers payés sans facture
+          enregistrée…).
+          <br />
+          <strong style={{ color: T.text }}>Un mois peut être incomplet</strong> : les factures et tickets de frais
+          généraux s'enregistrent dans l'application depuis le 02/12/2026 ; les mois précédents n'en contiennent que ce
+          qui a été saisi après coup. « Aucune pièce enregistrée » veut dire que rien n'a
+          été saisi pour ce mois, pas qu'il n'y a eu aucun frais.
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const libelleCourtCat = (p) => (p.categorie ? libelleCategorieReelle(p.categorie) : "sans catégorie");
 
 // ─── ONGLET 2 : AVANCEMENT DE CHANTIER ───────────────────────────────────────
 export function AvancementChantierTab({

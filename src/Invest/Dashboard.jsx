@@ -19,7 +19,9 @@ import {
 } from "./_shared";
 import { creerNotificationInvest } from "./notifications";
 import { champsNouvelleTache } from "./dossiers/dossierVue";
-import { BandeOnglets, ListeATraiter, PrioritesCompact, SuiviDossiersCompact, levelColor, DASHBOARD_VUE_CSS } from "./DashboardVue";
+import { BandeauJournee, TuilesJournee, BlocATraiter, PrioritesCompact, AvancementDossiers, EquipeCharge, levelColor, DASHBOARD_VUE_CSS } from "./DashboardVue";
+import { VERDICTS, preparerDecision, champsManquants, commentAEnregistrer, verdictDepuisDecision } from "./validationUnClic.mjs";
+import { niveauxUrgence, chiffresTuiles, phraseJournee, dossiersChezPartenaire, prenomDe } from "./dashboardPresentation.mjs";
 
 // ─────────────────────────────────────────────────────────────
 // TABLEAU DE BORD V9 — Pilotage par dossier consolidé
@@ -35,11 +37,11 @@ import { BandeOnglets, ListeATraiter, PrioritesCompact, SuiviDossiersCompact, le
 // ─────────────────────────────────────────────────────────────
 
 import {
-  V9_COLONNES, V9_DECISIONS,
+  V9_COLONNES,
   isoDate, normTxt, safeDate, fmtDashboardEur,
   todayIso, safeArr, isFuture, joinNonEmpty, levelLabel,
   entityKey, emptyRoutine, decisionKey, routineDepuisLignes, isResolvedToday,
-  defaultDecision, missingDecisionFields, priorityComplete,
+  defaultDecision, priorityComplete,
   consolidateData, filterDossiers, sortDossiers, repartirEnColonnes,
   planFromRoutine, chargerTableauBord,
 } from "./tableauBord.mjs";
@@ -48,13 +50,6 @@ import {
 // via responsablesInvest(). Sert tant que l'annuaire n'est pas chargé, pour
 // qu'un sélecteur ne soit jamais vide.
 const V9_RESPONSABLES_FALLBACK = ["Matthieu", "Tom", "Benjamin", "Camille", "Autre"];
-const V9_ENTITY_FILTERS = [
-  { key:"all", label:"Tous", icon:LayoutDashboard },
-  { key:"prospect", label:"Prospects", icon:Phone },
-  { key:"client", label:"Clients", icon:Briefcase },
-  { key:"bien", label:"Biens", icon:Home },
-  { key:"team", label:"Équipe", icon:Users },
-];
 // Habillage des colonnes partagées : clés, libellés et explications viennent du
 // module, les icônes et couleurs restent une affaire d'écran.
 const V9_COLUMN_STYLE = {
@@ -84,7 +79,7 @@ function DossierCard({ item, T=THEMES_INV.dark, onOpen, onDecide, compact=false 
       </div>
       <div style={{ display:"flex", gap:6, flexShrink:0 }}><button className="inv-btn inv-btn-out inv-btn-sm" onClick={() => onOpen?.(item)}><Icon as={Eye} size={12}/>Fiche</button><button className="inv-btn inv-btn-gold inv-btn-sm" onClick={() => onDecide?.(item)} disabled={item.readOnly}><Icon as={ClipboardCheck} size={12}/>Décider</button></div>
     </div>
-    <div style={{ display:"grid", gap:6, marginTop:SPACING.sm }}>{safeArr(item.alerts).slice(0, compact ? 2 : 4).map(a => <div key={a.code} style={{ display:"flex", justifyContent:"space-between", gap:8, border:`1px solid ${levelColor(a.level, T)}30`, background:T.card, borderRadius:RADIUS.md, padding:"7px 8px" }}><span style={{ fontSize:FONT.xs.size + 1, color:T.textSub, fontWeight:800 }}>{a.label}</span>{a.due_date && <span style={{ color:levelColor(a.level, T), fontFamily:"'DM Mono',monospace", fontSize:FONT.xs.size }}>{safeDate(a.due_date)}</span>}</div>)}</div>
+    <div style={{ display:"grid", gap:6, marginTop:SPACING.sm }}>{safeArr(item.alerts).slice(0, compact ? 2 : 4).map(a => <div key={a.code} style={{ display:"flex", justifyContent:"space-between", gap:8, border:`1px solid ${levelColor(a.level, T)}30`, background:T.card, borderRadius:RADIUS.md, padding:"7px 8px" }}><span style={{ fontSize:FONT.xs.size + 1, color:T.textSub, fontWeight:800 }}>{a.label}</span>{a.due_date && <span style={{ color:levelColor(a.level, T), fontVariantNumeric:"tabular-nums", fontSize:FONT.xs.size }}>{safeDate(a.due_date)}</span>}</div>)}</div>
     <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:8, marginTop:SPACING.sm, fontSize:FONT.xs.size + 1, color:T.textMuted }}><div><strong style={{ color:T.textSub }}>Resp.</strong> {item.responsable || "—"}</div><div><strong style={{ color:T.textSub }}>Échéance</strong> {safeDate(item.due_date)}</div><div style={{ gridColumn:"1 / -1" }}><strong style={{ color:T.textSub }}>Action</strong> {item.next_action || "—"}</div></div>
   </article>;
 }
@@ -95,17 +90,19 @@ function ActionPlanPDF({ plan=[], T=THEMES_INV.dark, onPrint }) {
   </SectionCard>;
 }
 function DetailField({ label, value, T=THEMES_INV.dark, mono=false }) {
-  return <div style={{ border:`1px solid ${T.border}`, background:T.input, borderRadius:RADIUS.md, padding:"8px 9px" }}><div style={{ fontSize:FONT.xs.size, color:T.textMuted, fontWeight:900, textTransform:"uppercase", letterSpacing:.5 }}>{label}</div><div style={{ fontSize:FONT.sm.size + 1, color:T.text, fontWeight:800, marginTop:3, fontFamily:mono ? "'DM Mono',monospace" : "inherit" }}>{value || "—"}</div></div>;
+  return <div style={{ border:`1px solid ${T.border}`, background:T.input, borderRadius:RADIUS.md, padding:"8px 9px" }}><div style={{ fontSize:FONT.xs.size, color:T.textMuted, fontWeight:900, textTransform:"uppercase", letterSpacing:.5 }}>{label}</div><div style={{ fontSize:FONT.sm.size + 1, color:T.text, fontWeight:800, marginTop:3, fontVariantNumeric:"tabular-nums" }}>{value || "—"}</div></div>;
 }
 function DecisionDrawer({ item, decision, setDecision, responsables, T=THEMES_INV.dark, onClose, onSave, onOpenFull, saving=false }) {
   if (!item) return null;
   const d = decision || defaultDecision(item);
-  const missing = missingDecisionFields(item, d);
+  const jour = todayIso();
+  const verdict = d.verdict || verdictDepuisDecision(item.type, d.decision);
+  const missing = champsManquants({ ...d, verdict });
   const set = patch => setDecision?.({ ...d, ...patch });
-  const decisions = V9_DECISIONS[item.type] || V9_DECISIONS.team;
   const fieldGrid = { display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))", gap:8 };
-  const isBien = item.type === "bien";
-  return <div style={{ position:"fixed", inset:0, zIndex:80, background:"rgba(15,23,42,.32)", display:"flex", justifyContent:"flex-end" }} onMouseDown={e => { if (e.target === e.currentTarget) onClose?.(); }}><aside style={{ width:"min(560px,100%)", height:"100%", background:T.card, borderLeft:`1px solid ${T.border}`, boxShadow:"-12px 0 30px rgba(15,23,42,.18)", display:"flex", flexDirection:"column" }}><div style={{ padding:SPACING.lg, borderBottom:`1px solid ${T.border}`, display:"flex", justifyContent:"space-between", gap:12 }}><div><div style={{ display:"flex", gap:6, flexWrap:"wrap", marginBottom:7 }}><AlertBadge level={item.level} T={T}>{levelLabel(item.level)}</AlertBadge><AlertBadge level="info" T={T}>{item.type}</AlertBadge></div><div style={{ fontSize:FONT.xl.size, fontWeight:900, color:T.text }}>{item.label}</div><div style={{ fontSize:FONT.sm.size, color:T.textMuted, marginTop:3 }}>{item.subtitle}</div></div><button className="inv-btn inv-btn-out inv-btn-sm" onClick={onClose}><Icon as={X} size={13}/>Fermer</button></div><div style={{ padding:SPACING.lg, overflowY:"auto", display:"grid", gap:SPACING.md }}><section style={{ border:`1px solid ${T.border}`, borderRadius:RADIUS.lg, background:T.card, padding:SPACING.md }}><div style={{ fontWeight:900, color:T.text, marginBottom:8 }}>Alertes consolidées</div><div style={{ display:"grid", gap:6 }}>{safeArr(item.alerts).length ? item.alerts.map(a => <div key={a.code} style={{ display:"flex", justifyContent:"space-between", gap:8, border:`1px solid ${levelColor(a.level, T)}35`, background:T.input, borderRadius:RADIUS.md, padding:"7px 8px" }}><span style={{ color:T.textSub, fontWeight:800 }}>{a.label}</span>{a.due_date && <span style={{ fontFamily:"'DM Mono',monospace", color:levelColor(a.level, T) }}>{safeDate(a.due_date)}</span>}</div>) : <div style={{ color:T.textMuted }}>Aucune alerte.</div>}</div></section><section style={{ border:`1px solid ${T.border}`, borderRadius:RADIUS.lg, background:T.card, padding:SPACING.md }}><div style={{ fontWeight:900, color:T.text, marginBottom:8 }}>Lecture rapide</div><div style={fieldGrid}>{item.type === "prospect" && <><DetailField label="Score" value={`${item.score || 0}/100`} T={T} mono/><DetailField label="Budget" value={fmtDashboardEur(item.meta?.budget)} T={T}/><DetailField label="Capacité" value={fmtDashboardEur(item.meta?.capacity)} T={T}/><DetailField label="Téléphone" value={item.meta?.phone} T={T}/><DetailField label="Email" value={item.meta?.email} T={T}/><DetailField label="Source" value={item.meta?.source} T={T}/><DetailField label="Objectif" value={item.meta?.goal} T={T}/><DetailField label="Dernier contact" value={safeDate(item.meta?.lastContact)} T={T}/></>}{item.type === "client" && <><DetailField label="Étape" value={item.meta?.step} T={T}/><DetailField label="Statut" value={item.meta?.status} T={T}/><DetailField label="Budget" value={fmtDashboardEur(item.meta?.budget)} T={T}/><DetailField label="Dernière activité" value={safeDate(item.meta?.lastActivity)} T={T}/></>}{item.type === "bien" && <><DetailField label="Statut" value={item.meta?.statut} T={T}/><DetailField label="Prix" value={fmtDashboardEur(item.meta?.prix)} T={T}/><DetailField label="Travaux" value={fmtDashboardEur(item.meta?.travaux)} T={T}/><DetailField label="Rendement" value={item.meta?.rendement ? fmtDashboardPct(item.meta.rendement) : "—"} T={T}/><DetailField label="Cash-flow" value={fmtDashboardEur(item.meta?.cashflow)} T={T}/><DetailField label="Score" value={item.meta?.score} T={T} mono/></>}{item.type === "team" && <><DetailField label="Responsable" value={item.responsable} T={T}/><DetailField label="Statut" value={item.meta?.status} T={T}/><DetailField label="Échéance" value={safeDate(item.due_date)} T={T}/></>}</div><button className="inv-btn inv-btn-out inv-btn-sm" style={{ marginTop:SPACING.sm }} onClick={() => onOpenFull?.(item)}><Icon as={ExternalLink} size={12}/>Ouvrir la fiche complète</button></section><section style={{ border:`1px solid ${missing.length ? WA : SU}55`, borderRadius:RADIUS.lg, background:T.input, padding:SPACING.md }}><div style={{ display:"flex", justifyContent:"space-between", gap:8, marginBottom:SPACING.sm }}><div style={{ fontWeight:900, color:T.text }}>Décision du jour</div>{missing.length ? <AlertBadge level="warning" T={T}>{missing.length} champ(s) manquant(s)</AlertBadge> : <AlertBadge level="success" T={T}>Complet</AlertBadge>}</div><div style={{ display:"grid", gap:8 }}><select className="inv-sel" value={d.decision || ""} onChange={e => set({ decision:e.target.value })}><option value="">Décision</option>{decisions.map(x => <option key={x}>{x}</option>)}</select><select className="inv-sel" value={d.responsable || ""} onChange={e => set({ responsable:e.target.value })}><option value="">Responsable</option>{(responsables || V9_RESPONSABLES_FALLBACK).map(r => <option key={r}>{r}</option>)}</select><input className="inv-inp" value={d.next_action || ""} onChange={e => set({ next_action:e.target.value })} placeholder="Action future" style={{ width:"100%", textAlign:"left" }}/><input className="inv-inp" type="date" value={d.due_date || ""} onChange={e => set({ due_date:e.target.value })} style={{ width:"100%" }}/>{isBien && (normTxt(d.decision).includes("proposer") || normTxt(d.decision).includes("matcher")) && <input className="inv-inp" value={d.client_id || ""} onChange={e => set({ client_id:e.target.value })} placeholder="Client à matcher / proposer" style={{ width:"100%", textAlign:"left" }}/>} {isBien && normTxt(d.decision).includes("offre") && <input className="inv-inp" value={d.offer_amount || ""} onChange={e => set({ offer_amount:e.target.value })} placeholder="Montant de l’offre" style={{ width:"100%", textAlign:"left" }}/>}<textarea className="inv-inp" value={d.comment || ""} onChange={e => set({ comment:e.target.value })} placeholder="Commentaire obligatoire" style={{ minHeight:92, width:"100%", textAlign:"left" }}/><label style={{ display:"flex", alignItems:"center", gap:7, fontSize:FONT.sm.size, color:T.textSub }}><input type="checkbox" checked={Boolean(d.force_validated)} onChange={e => set({ force_validated:e.target.checked })}/> Validation forcée</label>{d.force_validated && <textarea className="inv-inp" value={d.force_reason || ""} onChange={e => set({ force_reason:e.target.value })} placeholder="Motif obligatoire du forçage" style={{ minHeight:70, width:"100%", textAlign:"left" }}/>}<button className="inv-btn inv-btn-gold" disabled={saving || missing.length > 0} onClick={() => onSave?.(item, d)}><Icon as={Check} size={14}/>{saving ? "Validation…" : "Valider le suivi du jour"}</button>{missing.length > 0 && <div style={{ color:WA, fontSize:FONT.xs.size + 1 }}>Complète : {missing.join(", ")}</div>}</div></section></div></aside></div>;
+  const abandon = verdict === "abandon";
+  const choisir = cle => set(preparerDecision(item, cle, { jour, note:d.comment || "" }));
+  return <div style={{ position:"fixed", inset:0, zIndex:80, background:"rgba(15,23,42,.32)", display:"flex", justifyContent:"flex-end" }} onMouseDown={e => { if (e.target === e.currentTarget) onClose?.(); }}><aside style={{ width:"min(560px,100%)", height:"100%", background:T.card, borderLeft:`1px solid ${T.border}`, boxShadow:"-12px 0 30px rgba(15,23,42,.18)", display:"flex", flexDirection:"column" }}><div style={{ padding:SPACING.lg, borderBottom:`1px solid ${T.border}`, display:"flex", justifyContent:"space-between", gap:12 }}><div><div style={{ display:"flex", gap:6, flexWrap:"wrap", marginBottom:7 }}><AlertBadge level={item.level} T={T}>{levelLabel(item.level)}</AlertBadge><AlertBadge level="info" T={T}>{item.type}</AlertBadge></div><div style={{ fontSize:FONT.xl.size, fontWeight:900, color:T.text }}>{item.label}</div><div style={{ fontSize:FONT.sm.size, color:T.textMuted, marginTop:3 }}>{item.subtitle}</div></div><button className="inv-btn inv-btn-out inv-btn-sm" onClick={onClose}><Icon as={X} size={13}/>Fermer</button></div><div style={{ padding:SPACING.lg, overflowY:"auto", display:"grid", gap:SPACING.md }}><section style={{ border:`1px solid ${T.border}`, borderRadius:RADIUS.lg, background:T.card, padding:SPACING.md }}><div style={{ fontWeight:900, color:T.text, marginBottom:8 }}>Alertes consolidées</div><div style={{ display:"grid", gap:6 }}>{safeArr(item.alerts).length ? item.alerts.map(a => <div key={a.code} style={{ display:"flex", justifyContent:"space-between", gap:8, border:`1px solid ${levelColor(a.level, T)}35`, background:T.input, borderRadius:RADIUS.md, padding:"7px 8px" }}><span style={{ color:T.textSub, fontWeight:800 }}>{a.label}</span>{a.due_date && <span style={{ color:levelColor(a.level, T) }}>{safeDate(a.due_date)}</span>}</div>) : <div style={{ color:T.textMuted }}>Aucune alerte.</div>}</div></section><section style={{ border:`1px solid ${T.border}`, borderRadius:RADIUS.lg, background:T.card, padding:SPACING.md }}><div style={{ fontWeight:900, color:T.text, marginBottom:8 }}>Lecture rapide</div><div style={fieldGrid}>{item.type === "prospect" && <><DetailField label="Score" value={`${item.score || 0}/100`} T={T} mono/><DetailField label="Budget" value={fmtDashboardEur(item.meta?.budget)} T={T}/><DetailField label="Capacité" value={fmtDashboardEur(item.meta?.capacity)} T={T}/><DetailField label="Téléphone" value={item.meta?.phone} T={T}/><DetailField label="Email" value={item.meta?.email} T={T}/><DetailField label="Source" value={item.meta?.source} T={T}/><DetailField label="Objectif" value={item.meta?.goal} T={T}/><DetailField label="Dernier contact" value={safeDate(item.meta?.lastContact)} T={T}/></>}{item.type === "client" && <><DetailField label="Étape" value={item.meta?.step} T={T}/><DetailField label="Statut" value={item.meta?.status} T={T}/><DetailField label="Budget" value={fmtDashboardEur(item.meta?.budget)} T={T}/><DetailField label="Dernière activité" value={safeDate(item.meta?.lastActivity)} T={T}/></>}{item.type === "bien" && <><DetailField label="Statut" value={item.meta?.statut} T={T}/><DetailField label="Prix" value={fmtDashboardEur(item.meta?.prix)} T={T}/><DetailField label="Travaux" value={fmtDashboardEur(item.meta?.travaux)} T={T}/><DetailField label="Rendement" value={item.meta?.rendement ? fmtDashboardPct(item.meta.rendement) : "—"} T={T}/><DetailField label="Cash-flow" value={fmtDashboardEur(item.meta?.cashflow)} T={T}/><DetailField label="Score" value={item.meta?.score} T={T} mono/></>}{item.type === "team" && <><DetailField label="Responsable" value={item.responsable} T={T}/><DetailField label="Statut" value={item.meta?.status} T={T}/><DetailField label="Échéance" value={safeDate(item.due_date)} T={T}/></>}</div><button className="inv-btn inv-btn-out inv-btn-sm" style={{ marginTop:SPACING.sm }} onClick={() => onOpenFull?.(item)}><Icon as={ExternalLink} size={12}/>Ouvrir la fiche complète</button></section><section style={{ border:`1px solid ${missing.length ? WA : SU}55`, borderRadius:RADIUS.lg, background:T.input, padding:SPACING.md }}><div style={{ fontWeight:900, color:T.text, fontSize:FONT.lg.size, marginBottom:4 }}>Qu'est-ce qui a été fait ?</div><div style={{ color:T.textMuted, fontSize:FONT.sm.size, marginBottom:SPACING.sm }}>Une réponse suffit : la suite est déjà remplie.</div><div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(150px,1fr))", gap:8 }}>{VERDICTS.map(v => { const actif = verdict === v.cle; return <button key={v.cle} type="button" className={`inv-btn ${actif ? "inv-btn-gold" : "inv-btn-out"}`} aria-pressed={actif} onClick={() => choisir(v.cle)} style={{ minHeight:52, fontSize:FONT.base.size, fontWeight:800, whiteSpace:"normal" }}>{v.label}</button>; })}</div>{verdict && <div style={{ color:T.textSub, fontSize:FONT.sm.size, marginTop:8 }}>{VERDICTS.find(v => v.cle === verdict)?.aide}</div>}{verdict && <div style={{ display:"grid", gap:8, marginTop:SPACING.md }}>{!abandon && <><label style={{ fontSize:FONT.xs.size, color:T.textMuted, fontWeight:800 }}>Qui s'en occupe<select className="inv-sel" value={d.responsable || ""} onChange={e => set({ responsable:e.target.value })} style={{ width:"100%", marginTop:3 }}><option value="">Choisir…</option>{(responsables || V9_RESPONSABLES_FALLBACK).map(r => <option key={r}>{r}</option>)}</select></label><label style={{ fontSize:FONT.xs.size, color:T.textMuted, fontWeight:800 }}>Prochaine action<input className="inv-inp" value={d.next_action || ""} onChange={e => set({ next_action:e.target.value })} placeholder="Prochaine action" style={{ width:"100%", textAlign:"left", marginTop:3 }}/></label><label style={{ fontSize:FONT.xs.size, color:T.textMuted, fontWeight:800 }}>Pour quand<input className="inv-inp" type="date" value={d.due_date || ""} onChange={e => set({ due_date:e.target.value })} style={{ width:"100%", marginTop:3 }}/></label></>}<label style={{ fontSize:FONT.xs.size, color:abandon ? WA : T.textMuted, fontWeight:800 }}>{abandon ? "Pourquoi on abandonne (obligatoire)" : "Note (facultative)"}<textarea className="inv-inp" value={d.comment || ""} onChange={e => set({ comment:e.target.value })} placeholder={abandon ? "Raison de l'abandon" : "Ajouter une précision si utile"} style={{ minHeight:72, width:"100%", textAlign:"left", marginTop:3 }}/></label></div>}<button className="inv-btn inv-btn-gold" style={{ marginTop:SPACING.md, width:"100%", minHeight:46, fontSize:FONT.base.size }} disabled={saving || missing.length > 0} onClick={() => onSave?.(item, { ...d, verdict })}><Icon as={Check} size={14}/>{saving ? "Validation…" : "Valider"}</button>{missing.length > 0 && <div style={{ color:WA, fontSize:FONT.xs.size + 1, marginTop:6 }}>Il manque : {missing.join(", ")}</div>}</section></div></aside></div>;
 }
 function printPlan(plan=[]) {
   const owners = Array.from(new Set(plan.map(p => p.responsable || "À définir")));
@@ -119,7 +116,6 @@ function TableauBord({ profil, T=THEMES_INV.dark, onNavigate }) {
   const [error, setError] = useState("");
   const [filter, setFilter] = useState("all");
   const [activeView, setActiveView] = useState("pilotage");
-  const [onglet, setOnglet] = useState("decision");
   const [mesDossiers, setMesDossiers] = useState(false);
   const [planOuvert, setPlanOuvert] = useState(false);
   const [selected, setSelected] = useState(null);
@@ -216,7 +212,6 @@ function TableauBord({ profil, T=THEMES_INV.dark, onNavigate }) {
   const data = useMemo(() => consolidateData({ clients, crmProspects, biens, propositions, planning, actions,
     dossiersInvest, etapesInvest, utilisateurs:utilisateursInvest, jour:todayIso(), profil, pilote }),
     [clients, crmProspects, biens, propositions, planning, actions, dossiersInvest, etapesInvest, utilisateursInvest, profil, pilote]);
-  const nomsClients = useMemo(() => new Map(safeArr(clients).map(c => [c.id, `${c.prenom || ""} ${c.nom || ""}`.trim() || c.nom || "Client"])), [clients]);
   const doneItems = useMemo(() => safeArr(data.allDossiers).filter(d => isResolvedToday(routine, d)), [data.allDossiers, routine]);
   // Même répartition que celle du mail du matin, au même endroit du code.
   const byColumnTous = useMemo(
@@ -229,6 +224,19 @@ function TableauBord({ profil, T=THEMES_INV.dark, onNavigate }) {
     const miens = (l) => safeArr(l).filter(d => estUtilisateurCourant(d.responsable, profil));
     return { decision:miens(byColumnTous.decision), watch:miens(byColumnTous.watch), delegated:miens(byColumnTous.delegated), done:miens(byColumnTous.done) };
   }, [byColumnTous, mesDossiers, profil]);
+  // Présentation seulement : les mêmes dossiers, rangés en deux niveaux d'urgence (dashboardPresentation.mjs).
+  const jourPresent = todayIso();
+  const niveaux = useMemo(() => niveauxUrgence(byColumn, jourPresent), [byColumn, jourPresent]);
+  // Les tuiles et la phrase comptent TOUS les dossiers (filtres exclus) : le filtre ne change que la liste.
+  const colonnesTuiles = useMemo(() => repartirEnColonnes({ dossiers:data.allDossiers, routine, filtre:"all" }), [data.allDossiers, routine]);
+  const chiffres = useMemo(() => chiffresTuiles({ colonnes:colonnesTuiles, jour:jourPresent, donneesChargees:!loading && !error }), [colonnesTuiles, jourPresent, loading, error]);
+  const phrase = useMemo(() => phraseJournee({
+    aTraiter: chiffres.retard === null ? null : chiffres.retard + chiffres.aujourdhui,
+    enRetard: chiffres.retard,
+    partenaires: dossiersChezPartenaire(data.suiviInvest, data.avancementInconnu),
+    enCours: data.avancementInconnu ? null : safeArr(data.pilotages).length,
+  }), [chiffres, data]);
+  const dossiersOuverts = useMemo(() => safeArr(data.allDossiers).filter(d => !isResolvedToday(routine, d)), [data.allDossiers, routine]);
   const plan = useMemo(() => planFromRoutine(routine, data.allDossiers), [routine, data.allDossiers]);
   const currentDecision = decisionItem ? (routine.decisions?.[decisionKey(decisionItem)] || defaultDecision(decisionItem)) : null;
   const openDetail = item => setSelected(item);
@@ -314,8 +322,10 @@ function TableauBord({ profil, T=THEMES_INV.dark, onNavigate }) {
     }
   };
   const saveDecision = async (item, d) => {
-    const miss = missingDecisionFields(item, d);
-    if (miss.length) { setError(`Validation impossible : complète ${miss.join(", ")}.`); return; }
+    const miss = champsManquants(d);
+    if (miss.length) { setError(`Validation impossible : il manque ${miss.join(", ")}.`); return; }
+    // La note est facultative : la colonne « commentaire » reçoit alors la réponse choisie, jamais du vide.
+    d = { ...d, comment:commentAEnregistrer(d) };
     setSaving(true); setError("");
     try {
       await applyEntityUpdate(item, d);
@@ -329,19 +339,16 @@ function TableauBord({ profil, T=THEMES_INV.dark, onNavigate }) {
   const printPdf = () => printPlan(plan);
 
   const renderPilotage = () => <>
-    <BandeOnglets onglet={onglet} setOnglet={setOnglet} byColumn={byColumn} stats={data.stats} T={T} />
-    <div style={{ display:"flex", gap:8, flexWrap:"wrap", marginBottom:SPACING.md }}>
-      {V9_ENTITY_FILTERS.map(f => { const active = filter === f.key; return <button key={f.key} className={`inv-btn ${active ? "inv-btn-gold" : "inv-btn-out"} inv-btn-sm`} onClick={() => setFilter(f.key)}><Icon as={f.icon} size={12}/>{f.label}</button>; })}
-      <span style={{ width:1, height:22, background:T.border, alignSelf:"center" }}/>
-      <button className={`inv-btn ${mesDossiers ? "inv-btn-gold" : "inv-btn-out"} inv-btn-sm`} onClick={() => setMesDossiers(m => !m)}><Icon as={UserCheck} size={12}/>Mes dossiers</button>
-    </div>
+    <BandeauJournee prenom={prenomDe(profil)} phrase={phrase} />
+    <TuilesJournee T={T} chiffres={chiffres} />
     <div className="dbv-corps">
       <div>
-        <ListeATraiter key={onglet + filter} onglet={onglet} items={byColumn[onglet]} T={T} onOpen={openDetail} onDecide={openDecision}/>
+        <BlocATraiter T={T} niveaux={niveaux} mes={mesDossiers} setMes={setMesDossiers} filtreType={filter} setFiltreType={setFilter} onOpen={openDetail} onDecide={openDecision}/>
       </div>
-      <aside>
+      <aside className="dbv-droite">
         <PrioritesCompact routine={routine} setRoutine={setRoutine} responsables={responsables} T={T}/>
-        <SuiviDossiersCompact data={data} nomsClients={nomsClients} T={T} onOpenClient={(id) => onNavigate?.("crm", NAV.ficheClient(id))}/>
+        <AvancementDossiers data={data} T={T}/>
+        <EquipeCharge dossiers={dossiersOuverts} responsables={responsables} T={T}/>
       </aside>
     </div>
     <div style={{ marginTop:SPACING.lg }}>
@@ -371,11 +378,8 @@ function TableauBord({ profil, T=THEMES_INV.dark, onNavigate }) {
   const renderEquipe = () => <SectionCard title="Pilotage équipe à distance" icon={Users} subtitle="Actions déléguées et notifications collaborateurs" T={T}><div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(260px,1fr))", gap:SPACING.md }}>{(responsables || V9_RESPONSABLES_FALLBACK).map(r => { const list = data.allDossiers.filter(d => d.responsable === r && (d.category === "delegated" || d.type === "team")); return <div key={r} style={{ border:`1px solid ${T.border}`, background:T.input, borderRadius:RADIUS.lg, padding:SPACING.md }}><div style={{ display:"flex", justifyContent:"space-between", gap:8, marginBottom:8 }}><strong style={{ color:T.text }}>{r}</strong><AlertBadge level={list.some(x => x.level === "danger") ? "danger" : "info"} T={T}>{list.length}</AlertBadge></div>{list.slice(0,8).map(item => <button key={item.key} onClick={() => openDetail(item)} style={{ width:"100%", textAlign:"left", border:"none", background:"transparent", padding:"7px 0", borderTop:`1px solid ${T.border}`, cursor:"pointer", fontFamily:"inherit" }}><div style={{ color:T.text, fontWeight:800, fontSize:FONT.sm.size }}>{item.next_action || item.label}</div><div style={{ color:T.textMuted, fontSize:FONT.xs.size }}>{item.label} · {safeDate(item.due_date)}</div></button>)}</div> })}</div>{notifsParDestinataire.length > 0 && <div style={{ marginTop:SPACING.md, paddingTop:SPACING.sm, borderTop:`1px solid ${T.border}`, color:T.textMuted, fontSize:FONT.sm.size, display:"flex", gap:SPACING.md, flexWrap:"wrap" }}>{notifsParDestinataire.map(([qui, n]) => <span key={qui}><strong style={{ color:T.textSub }}>{qui}</strong> : {n} non lue{n > 1 ? "s" : ""}</span>)}</div>}</SectionCard>;
 
   return <div style={{ padding:`${SPACING.xl}px ${SPACING.xl + 4}px`, maxWidth:1500, margin:"0 auto" }}>
-    <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", gap:SPACING.md, flexWrap:"wrap", marginBottom:SPACING.lg }}>
-      <div>
-        <div style={{ fontSize:FONT.h2.size, fontWeight:900, color:T.text }}>Tableau de bord</div>
-        <div style={{ fontSize:FONT.sm.size + 1, color:T.textSub, marginTop:2 }}>{new Date().toLocaleDateString("fr-FR", { weekday:"long", day:"numeric", month:"long" })}{pilote ? ` · ${pilote}` : ""} — un dossier = une ligne, sans doublon.</div>
-      </div>
+    <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", gap:SPACING.md, flexWrap:"wrap", marginBottom:SPACING.md }}>
+      <div style={{ fontSize:FONT.sm.size + 1, color:T.textSub }}>{new Date().toLocaleDateString("fr-FR", { weekday:"long", day:"numeric", month:"long" })}</div>
       <div style={{ display:"flex", gap:8, flexWrap:"wrap", alignItems:"center" }}>
         {[["pilotage", LayoutGrid, "Pilotage"], ["metier", ListChecks, "Vue métier"], ["equipe", Users, "Équipe"]].map(([k, ic, lb]) => <button key={k} className={`inv-btn ${activeView === k ? "inv-btn-gold" : "inv-btn-out"} inv-btn-sm`} onClick={() => setActiveView(k)}><Icon as={ic} size={12}/>{lb}</button>)}
         <span style={{ width:1, height:22, background:T.border }}/>

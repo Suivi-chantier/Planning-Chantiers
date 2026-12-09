@@ -1,0 +1,25 @@
+name: Verify Invest Opportunités T7 (création)
+
+on:
+  pull_request:
+    paths:
+      - 'src/Invest/opportunites/**'
+      - 'src/Invest/PageInvest.jsx'
+      - 'src/Invest/Biens.jsx'
+      - 'src/Invest/calcul/**'
+      - 'scripts/verif-invest-opportunites-creation.mjs'
+      - '.github/workflows/verify-invest-opportunites-creation.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Création d une opportunité — pré-remplissage, natures, manquants, secteur public, format (données fictives)
+        run: node scripts/verif-invest-opportunites-creation.mjs

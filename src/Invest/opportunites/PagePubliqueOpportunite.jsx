@@ -1,0 +1,75 @@
+// src/Invest/opportunites/PagePubliqueOpportunite.jsx — section « Page publique »
+// du détail d'une opportunité (tâche 17) : interrupteur, copie du lien, lien
+// régénérable (l'ancien cesse aussitôt de fonctionner).
+// Règles dans pagePublique.mjs / pagePubliqueFigee.mjs ; ici, affichage et base.
+import React, { useState } from "react";
+import { supabase } from "../../supabase";
+import { genererJeton, jetonValide, lienPublic, LONGUEUR_JETON } from "./pagePublique.js";
+import { peutActiverPagePublique } from "./pagePubliqueFigee.js";
+import { aujourdhui } from "./detailOpportunite.js";
+
+const msg = (e) => e?.message || "Erreur inconnue";
+const nouveauJeton = () => genererJeton(globalThis.crypto.getRandomValues(new Uint8Array(LONGUEUR_JETON)));
+
+export default function PagePubliqueOpportunite({ T, opp, courante, utilisateur, rafraichir }) {
+  const [occupe, setOccupe] = useState(false);
+  const [info, setInfo] = useState("");
+  const [erreur, setErreur] = useState("");
+
+  const garde = peutActiverPagePublique({ opportunite: opp, version: courante, aujourdhui: aujourdhui() });
+  const active = opp.page_active === true;
+  const lien = active ? lienPublic(window.location.origin, opp.page_jeton) : "";
+
+  const ecrire = async (patch, action) => {
+    setOccupe(true); setErreur(""); setInfo("");
+    const { error } = await supabase.from("invest_opportunites").update(patch).eq("id", opp.id);
+    if (error) { setErreur(`La base a refusé : ${msg(error)}`); setOccupe(false); return false; }
+    // Le journal ne contient jamais le jeton.
+    await supabase.from("invest_opportunite_evenements").insert({ opportunite_id: opp.id, type: "page_publique", detail: { action, version: courante?.numero ?? null }, auteur: utilisateur?.id || null });
+    setOccupe(false); rafraichir?.();
+    return true;
+  };
+
+  const basculer = async () => {
+    if (active) { await ecrire({ page_active: false }, "desactivee"); return; }
+    if (!garde.ok) { setErreur(garde.raisons.join(" ")); return; }
+    const jeton = jetonValide(opp.page_jeton) ? opp.page_jeton : nouveauJeton();
+    if (await ecrire({ page_active: true, page_jeton: jeton }, "activee")) setInfo("Page publique activée. Copiez le lien pour le partager.");
+  };
+
+  const regenerer = async () => {
+    if (!window.confirm("Générer un nouveau lien ? L'ancien lien cessera immédiatement de fonctionner, partout où il a été partagé.")) return;
+    if (await ecrire({ page_jeton: nouveauJeton() }, "jeton_regenere")) setInfo("Nouveau lien généré : l'ancien ne fonctionne plus.");
+  };
+
+  const copier = async () => {
+    try { await navigator.clipboard.writeText(lien); setInfo("Lien copié."); } catch { setInfo("Copie impossible : sélectionnez le lien et copiez-le à la main."); }
+  };
+
+  const bouton = { padding: "7px 12px", fontSize: 13 };
+  return (
+    <div data-section="Page publique" style={{ border: `1px solid ${T.border}`, borderRadius: 12, padding: "14px 16px", marginBottom: 14 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 8 }}>
+        <div style={{ fontSize: 14, fontWeight: 800, color: T.text }}>Page publique</div>
+        <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, fontWeight: 700, color: T.text, cursor: occupe ? "default" : "pointer" }}>
+          <input type="checkbox" role="switch" checked={active} disabled={occupe || (!active && !garde.ok)} onChange={basculer} />
+          {active ? "Activée" : "Désactivée"}
+        </label>
+      </div>
+      <div style={{ fontSize: 12.5, color: T.textMuted, lineHeight: 1.45 }}>
+        Page sans connexion, accessible par un lien secret. Elle montre seulement la ville et le secteur, les photos, les chiffres clés avec leur nature, les points forts et la mention prévisionnelle. Jamais l'adresse, le vendeur, l'agence, le prix négocié ni les notes.
+      </div>
+      {!active && !garde.ok && <ul style={{ margin: "8px 0 0", paddingLeft: 18, fontSize: 12.5, color: "#d97706" }}>{garde.raisons.map((r) => <li key={r}>{r}</li>)}</ul>}
+      {active && !garde.ok && <div style={{ marginTop: 8, fontSize: 12.5, color: "#dc2626" }}>La page est activée mais n'est plus visible du public ({garde.raisons.join(" ")}). Les visiteurs voient « page non disponible ».</div>}
+      {active && lien && (
+        <div style={{ marginTop: 10, display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+          <input readOnly value={lien} onFocus={(e) => e.target.select()} style={{ flex: "1 1 260px", minWidth: 0, padding: "7px 10px", borderRadius: 8, border: `1px solid ${T.border}`, background: T.input, color: T.text, fontSize: 12.5 }} />
+          <button type="button" className="inv-btn inv-btn-out" style={bouton} onClick={copier}>Copier le lien</button>
+          <button type="button" className="inv-btn inv-btn-out" style={bouton} disabled={occupe} onClick={regenerer}>Régénérer le lien</button>
+        </div>
+      )}
+      {info && <div style={{ marginTop: 8, fontSize: 12.5, color: "#16a34a" }}>{info}</div>}
+      {erreur && <div style={{ marginTop: 8, fontSize: 12.5, color: "#dc2626" }}>{erreur}</div>}
+    </div>
+  );
+}

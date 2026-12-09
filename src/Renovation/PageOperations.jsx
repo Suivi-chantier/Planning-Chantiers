@@ -16,16 +16,40 @@
 // regroupement côté client), avec pagination sur pointages / commande_lignes
 // (la limite Supabase de 1 000 lignes tronquerait les gros volumes). Changer
 // d'opération ne recharge rien.
+//
+// Présentation (demande de François du 05/12/2026, tâche 10 du projet
+// refonte-page-operation-fiche-chantier) : même langage que Banque,
+// Validation fin de journée, Rapprochement factures et Bilan de semaine —
+// bandeau MobileHero en haut (retour, adresse, logements, nom avec changement
+// d'opération, statut calculé, Fiche sécurité, Exporter ▾, client et chargé
+// d'affaires) avec six cases cliquables (Vendu HT, Avancement, Production
+// générée, Marge prévue → probable, Facturé, QCD) ; onglets en pastilles
+// (MenuOngletsHorizontal) ; contenu en cartes ; sur téléphone, tableaux larges
+// remplacés par des cartes. Cases du bandeau : bandeauOperation.mjs (valeurs
+// DÉJÀ calculées par la page, aucune nouvelle formule).
+//
+// Liste des opérations (tâche 12, même demande) : bandeau MobileHero
+// « Opérations » (nombre d'opérations par statut — un clic ouvre l'onglet —,
+// totaux de l'onglet affiché = sommes des cartes, anciens totaux « toutes
+// opérations »), onglets par statut en pastilles avec compteurs
+// (MenuOngletsHorizontal), une carte MobileCard par opération (grille sur
+// ordinateur, une colonne sur téléphone). Cases : listeOperations.mjs.
 import React, { useState, useEffect, useMemo, useRef, Suspense } from "react";
 import { supabase } from "../supabase";
 import { lireToutParTranches } from "./lectureParTranches";
 import { loadOperations, loadGroupesTypes, loadEquipes, FONT, RADIUS, getBranchAccent, LOGO_RENO_H } from "../constants";
 import { Icon } from "../ui";
-import { CARD_SHADOW, SummaryBar } from "../mobileUI";
+import { CARD_SHADOW, MobileHero, StatusDot, MobileCard, MobileEmptyState, HeroTuile, HERO } from "../mobileUI";
+import { useIsMobile } from "../hooks";
+// Tâche 10 : cases du bandeau (module pur, valeurs déjà calculées).
+import { tuilesBandeauOperation, TONS_BANDEAU_OP } from "./bandeauOperation.js";
+import { QCD_COULEURS } from "./qcdAffichage.js";
 import { computeChantierFinance, eur, fmtH, couleurMarge } from "../chantierFinance";
 import { chargerAchatsTermines, achatsTerminesParChantier } from "./achatsLotsTermines";
 import { seriesReellesChantier, consoliderSeries, fusionnerSeriesPourGraphe } from "./diagrammeFinancier";
 import { loadReferencesFinancieres } from "./referenceFinanciere";
+import { serieProductionGeneree, consoliderProductionGeneree, ajouterProductionAuGraphe } from "./productionGeneree";
+import NoteProductionGeneree from "./NoteProductionGeneree.jsx";
 import { KpiCard } from "./chantierFinanceUI";
 import { buildOperationDocHTML } from "./operationDoc";
 // Préparation des chantiers dans le dossier PDF : mêmes règles que l'espace
@@ -46,18 +70,49 @@ import { STATUTS_AFFICHAGE, statutOperation } from "./statutsChantier.js";
 import { estChantierActif } from "./chantierActif.js";
 import { BadgeStatut } from "./ComposantsCommerciaux.jsx";
 import OperationCommercial from "./OperationCommercial.jsx";
+// Projet refonte-page-operation-fiche-chantier (tâche 1) : menu horizontal
+// d'onglets commun (réutilisé plus tard par la fiche chantier) ; le nom du
+// client de l'en-tête est lu dans la même liste que le bloc « Client et
+// chargé d'affaires » (chargerClients / libelleClient).
+import MenuOngletsHorizontal from "./MenuOngletsHorizontal.jsx";
+import { chargerClients, libelleClient } from "./clientsDonnees.js";
 import SyntheseCycleVieOperation from "./SyntheseCycleVieOperation.jsx";
+// Tâche 2 : voyants QCD des logements (le même que leur fiche chantier) et de
+// l'opération (le plus mauvais des logements, module pur qcdOperation.mjs).
+import { BandeauQCDOperation, libelleGlobalQCDOperation } from "./QCDOperation.jsx";
+import { qcdLogement, agregerQCDOperation } from "./qcdOperation.js";
+import { chargerQualiteQCD } from "./qcdDonnees.js";
+// Tâche 3 : photo et avancement, localisation, notes et to-do des logements.
+import { trouverPhasage } from "./factureAEmettre";
+import { choisirPhotoOperation } from "./tableauDeBordOperation.js";
+import LocalisationNotesOperation from "./LocalisationNotesOperation.jsx";
+import { estChantierArchive } from "./chantierActif.js";
+// Tâche 5 : onglets Facturation et Photo (lecture seule, données des fiches).
+// Tâche 10 : la facturation est lue une fois par la page (useFacturationOperation)
+// pour que le bandeau affiche le même total que l'onglet.
+import FacturationOperation, { useFacturationOperation, eurFacturation } from "./FacturationOperation.jsx";
+import PhotosOperation from "./PhotosOperation.jsx";
 // Fiche de préparation sécurité (projet fiche-securite-chantier, tâche 2) :
 // bloc Bâtiment de l'opération + pastille de la fiche de chaque chantier.
 import FicheSecuriteOperation from "./FicheSecuriteOperation.jsx";
 // Lot 5 : Opérations porte d'entrée — onglets par statut calculé.
 import { ONGLETS_OPERATIONS, repartirOperationsParOnglet, ongletInitialOperations } from "./navigationOperations.js";
+// Tâche 12 : cases du bandeau et cartes de la liste (module pur, valeurs déjà calculées).
+import { tuilesStatutsOperations, tuilesTotauxOnglet, avancementCarteOperation, apercuLogements, TONS_LISTE_OP } from "./listeOperations.js";
 import { useReglagesMarges } from "./reglagesMarges";
 import { detailKpiOperation, carteDeriveOperation } from "./operationKpiDetail";
+// Tâche 4 : onglet Financier rangé comme la page Phasage (4 cartes + détail
+// par famille), carte « Marge prévue → probable » partagée avec le Phasage.
+import {
+  FAMILLES_DETAIL as FAMILLES_DETAIL_KPI, CLE_DETAIL_OUVERT as CLE_DETAIL_KPI_OP,
+  lireDetailOuvert, avertissementsDiagramme,
+} from "./operationFinancierKpi";
+import KpiMargePrevueProbable from "./KpiMargePrevueProbable.jsx";
 import {
   Building2, ArrowLeft, MapPin, HardHat, Wallet, Clock, Package, Receipt,
   TrendingUp, TrendingDown, Settings, ExternalLink, Banknote, FileDown,
   ChartBar, TrainFront, FileText, CalendarClock, ChevronDown, ChevronRight, X, Gauge, ShieldCheck,
+  LayoutDashboard, Users, Download, Camera, Activity,
 } from "lucide-react";
 
 // recharts reste dans son chunk dédié (même règle que la fiche Chantier).
@@ -96,6 +151,9 @@ function fetchTout(table, select) {
 // Les statuts reconnus par l'écran : agregerOperation range sous « en cours »
 // tout chantier dont le statut est vide ou inconnu.
 const STATUTS_IDS = Object.keys(STATUTS);
+
+// Liste vide stable (dépendance de hook : pas un nouveau tableau à chaque rendu).
+const AUCUN_CHANTIER = [];
 
 const pctTxt = (p) => (p == null ? "—" : `${p.toFixed(1)} %`);
 
@@ -194,7 +252,7 @@ function KpiOperationModal({ detail, pres, opNom, T, onClose }) {
   );
 }
 
-export default function PageOperations({ chantiers = [], T, branch = "renovation", onOpenChantier, onOuvrirAdmin, peutPlanifier = false, setChantiers = null, saveConfig = null, profil = null, operationDemandee = null, onOperationConsumed = null }) {
+export default function PageOperations({ chantiers = [], T, branch = "renovation", onOpenChantier, onOuvrirAdmin, peutPlanifier = false, peutVoirTodos = false, setChantiers = null, saveConfig = null, profil = null, operationDemandee = null, onOperationConsumed = null }) {
   const acc = getBranchAccent(branch);
   const [operations, setOperations] = useState(null); // null = chargement
   const [etat, setEtat] = useState({ charge: false, phasages: [], phasagesParChantier: {}, ptsByChantier: {}, clByChantier: {}, cfg: {}, refsParChantier: {}, erreurs: [] });
@@ -212,7 +270,17 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
   });
   const [periode, setPeriode] = useState("12");
   const [masques, setMasques] = useState({});
-  const [onglet, setOnglet] = useState("synthese"); // "synthese" | "chemin-de-fer" | "planifier"
+  // Onglets de la fiche opération (menu horizontal) :
+  // "tableau-de-bord" | "facturation" | "financier" | "photo" | "chemin-de-fer" | "planifier" | "client".
+  const [onglet, setOnglet] = useState("tableau-de-bord");
+  // Menu « Exporter ▾ » ouvert (même raison : hook avant le `return` anticipé).
+  const [exportOuvert, setExportOuvert] = useState(false);
+  // Position du menu « Exporter ▾ » (fixe, calculée au clic sous le bouton).
+  const [exportPos, setExportPos] = useState(null);
+  const exportRef = useRef(null);
+  // Fiches client pour l'en-tête (nom du client de l'opération) : même source
+  // que le bloc « Client et chargé d'affaires », qui la tient à jour.
+  const [clientsEntete, setClientsEntete] = useState({ clients: null, erreur: null });
   // Génération du dossier PDF en cours. Déclaré ICI avec les autres hooks :
   // la vue liste sort par un `return` anticipé plus bas, un useState placé
   // après serait un hook conditionnel.
@@ -223,9 +291,49 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
   const [notif, setNotif] = useState(null); // { ton: "ok"|"alerte"|"erreur", texte }
   // Détail d'un KPI (clic sur une carte) : "vendu" | "mo" | "derive" | "mat" | "fg" | "marge" | "marge_prev".
   const [kpiDetail, setKpiDetail] = useState(null);
+  // Dépliant « Voir le détail des chiffres » de l'onglet Financier (tâche 4) :
+  // fermé par défaut, mémorisé sur l'appareil (clé propre à cette page).
+  const [kpiDetailOuvert, setKpiDetailOuvert] = useState(() => {
+    try { return lireDetailOuvert(localStorage.getItem(CLE_DETAIL_KPI_OP)); } catch { return false; }
+  });
+  const basculerKpiDetail = () => setKpiDetailOuvert((v) => {
+    const n = !v;
+    try { localStorage.setItem(CLE_DETAIL_KPI_OP, n ? "1" : "0"); } catch { /* ignore */ }
+    return n;
+  });
   // Panneau « Fiche sécurité » ouvert (même raison : hook avant le `return` anticipé).
   const [ficheSecuOuverte, setFicheSecuOuverte] = useState(false);
   const grapheRef = useRef(null);
+
+  useEffect(() => {
+    let actif = true;
+    chargerClients().then((r) => { if (actif) setClientsEntete({ clients: r.clients, erreur: r.erreur }); },
+      (e) => { if (actif) setClientsEntete({ clients: [], erreur: e?.message || String(e) }); });
+    return () => { actif = false; };
+  }, []);
+
+  // Menu « Exporter ▾ » : se ferme au clic à côté ou avec Échap.
+  useEffect(() => {
+    if (!exportOuvert) return undefined;
+    const dehors = (e) => { if (exportRef.current && !exportRef.current.contains(e.target)) setExportOuvert(false); };
+    const echap = (e) => { if (e.key === "Escape") setExportOuvert(false); };
+    document.addEventListener("mousedown", dehors);
+    document.addEventListener("touchstart", dehors);
+    document.addEventListener("keydown", echap);
+    // Tâche 10 : le menu est posé en position fixe (le bandeau du haut coupe
+    // ce qui dépasse) ; il se ferme si la page défile ou change de taille.
+    const fermer = () => setExportOuvert(false);
+    const auDefilement = (e) => { if (!(exportRef.current && exportRef.current.contains(e.target))) fermer(); };
+    document.addEventListener("scroll", auDefilement, true);
+    window.addEventListener("resize", fermer);
+    return () => {
+      document.removeEventListener("mousedown", dehors);
+      document.removeEventListener("touchstart", dehors);
+      document.removeEventListener("keydown", echap);
+      document.removeEventListener("scroll", auDefilement, true);
+      window.removeEventListener("resize", fermer);
+    };
+  }, [exportOuvert]);
 
   // ── Chargement : une passe pour toutes les opérations ──
   useEffect(() => {
@@ -243,7 +351,7 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
         lireToutParTranches((a, b) => supabase.from("phasages").select("*").order("id").range(a, b), 10),
         fetchTout("pointages", "*"),
         fetchTout("commande_lignes",
-          "id, libelle, reference, quantite, prix_unitaire, prix_total, materiau_id, lot_id, nature, ouvrage_id, chantier_id, created_at, commande:commandes(date_doc, created_at, fournisseur_nom)"),
+          "id, libelle, reference, quantite, prix_unitaire, prix_total, materiau_id, lot_id, nature, ouvrage_id, chantier_id, created_at, commande:commandes(date_doc, created_at, fournisseur_nom, doc_type)"),
         supabase.from("planning_config").select("key,value").in("key", ["taux_horaires", "taux_mo_previsionnel", "etats_financiers", "lots_travaux", "fg_taux_horaires"]),
         chargerAchatsTermines(),
       ]);
@@ -257,6 +365,11 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
         if (!cur || String(ph.updated_at || "") > String(cur.updated_at || "")) parChantier[ph.chantier_id] = ph;
       });
       const phasages = Object.values(parChantier).filter((ph) => (ph.ouvrages || []).length > 0);
+      // Nombre de phasages par chantier : le voyant QCD d'un logement n'est
+      // affiché que s'il n'en a qu'un (sinon la fiche chantier et cette page
+      // pourraient ne pas lire le même phasage).
+      const nbPhasagesParChantier = {};
+      (phRes.data || []).forEach((ph) => { nbPhasagesParChantier[ph.chantier_id] = (nbPhasagesParChantier[ph.chantier_id] || 0) + 1; });
 
       const ptsByChantier = {};
       (ptsRes.data || []).forEach((p) => { (ptsByChantier[p.chantier_id] ||= []).push(p); });
@@ -272,7 +385,7 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
       // `phasages` (filtré sur les phasages chiffrés) alimente les calculs ;
       // `parChantier` garde AUSSI les phasages vides, dont l'export Markdown a
       // besoin pour dire « ce chantier n'a pas de phasage exploitable ».
-      setEtat({ charge: true, phasages, phasagesParChantier: parChantier, ptsByChantier, clByChantier, cfg, refsParChantier: refsRes.parChantier || {}, erreurs,
+      setEtat({ charge: true, phasages, phasagesParChantier: parChantier, nbPhasagesParChantier, tousPhasages: phRes.data || [], ptsByChantier, clByChantier, cfg, refsParChantier: refsRes.parChantier || {}, erreurs,
         achatsParChantier: achatsTerminesParChantier(achatsRes.data) });
     })();
     return () => { actif = false; };
@@ -322,6 +435,7 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
 
   const ouvrirOp = (id) => {
     setFicheSecuOuverte(false);
+    setExportOuvert(false);
     setOpId(id);
     try { localStorage.setItem("operations_selected", id || ""); } catch { /* mémoire du navigateur indisponible */ }
   };
@@ -333,6 +447,116 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
     onOperationConsumed?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [operationDemandee]);
+
+  // Production générée (diagramme de l'opération) : relevés journaliers des
+  // logements chiffrés de l'opération ouverte — colonne production_cumulee
+  // déjà écrite par le serveur, aucun calcul. Hook avant le `return` anticipé.
+  const idsProduction = selection
+    ? selection.chantiersOp.filter((c) => finParChantier[c.id]).map((c) => c.id).join("|")
+    : "";
+  const [relevesOp, setRelevesOp] = useState({ cle: "", lignes: null, erreur: null });
+  useEffect(() => {
+    if (!idsProduction) return;
+    let actif = true;
+    (async () => {
+      const res = await lireToutParTranches((a, b) => supabase.from("chantier_releves_journaliers")
+        .select("chantier_id, date_releve, production_cumulee, avancement, warnings")
+        .in("chantier_id", idsProduction.split("|")).order("date_releve").order("id").range(a, b));
+      if (!actif) return;
+      setRelevesOp({ cle: idsProduction, lignes: res.error ? null : (res.data || []),
+        erreur: res.error ? (res.error.message || String(res.error)) : null });
+    })();
+    return () => { actif = false; };
+  }, [idsProduction]);
+
+  // ── QCD (tâche 2) : contrôles + réserves des logements de l'opération
+  //    ouverte, lus avec les mêmes colonnes que la fiche chantier
+  //    (qcdDonnees.js). Hook avant le `return` anticipé. ──
+  const idsQualite = selection ? selection.chantiersOp.map((c) => c.id).join("|") : "";
+  const [qualiteOp, setQualiteOp] = useState({ cle: "", parChantier: {}, erreur: null });
+  useEffect(() => {
+    if (!idsQualite) return;
+    let actif = true;
+    chargerQualiteQCD(idsQualite.split("|")).then((r) => {
+      if (actif) setQualiteOp({ cle: idsQualite, parChantier: r.parChantier, erreur: r.erreur });
+    }, (e) => {
+      if (actif) setQualiteOp({ cle: idsQualite, parChantier: {}, erreur: e?.message || String(e) });
+    });
+    return () => { actif = false; };
+  }, [idsQualite]);
+  const qualiteChargee = !!idsQualite && qualiteOp.cle === idsQualite && etat.charge;
+
+  // Par logement : avancement (même chiffre que le tableau Financier) et QCD
+  // (mêmes entrées que la fiche : finance brute, contrôles, réserves,
+  // corrections manuelles du phasage). Quand on ne peut pas garantir le même
+  // résultat que la fiche, « QCD indisponible » et la raison.
+  const tableauDeBord = useMemo(() => {
+    if (!selection) return { infos: {}, agregat: null };
+    const todayISO = new Date().toISOString().slice(0, 10);
+    const infos = {};
+    const logements = selection.chantiersOp.map((c) => {
+      const brut = finParChantier[c.id]?.finance.brut || null;
+      const actifQCD = estChantierActif(c, { inclureTermines: true });
+      const nbPh = etat.nbPhasagesParChantier?.[c.id] || 0;
+      let qcd = null;
+      let info;
+      if (!actifQCD) {
+        const exclu = estChantierArchive(c) ? "archivé" : (STATUTS[c.statut]?.label || c.statut || "hors exploitation").toLowerCase();
+        info = { exclu };
+      } else if (!qualiteChargee) {
+        info = { chargement: true };
+      } else {
+        const indisponible = nbPh === 0 ? "Aucun phasage relié à ce logement : voir sa fiche chantier."
+          : nbPh > 1 ? `${nbPh} phasages reliés à ce logement : la fiche chantier pourrait ne pas lire le même que cette page.`
+          : !brut ? "Phasage sans ouvrage chiffré (ancien format) : voir la fiche chantier."
+          : null;
+        const q = qualiteOp.parChantier[c.id] || { reserves: [], controles: [] };
+        qcd = qcdLogement({
+          brut, indisponible,
+          qualiteCtx: { reserves: q.reserves, controles: q.controles, todayISO },
+          meta: etat.phasagesParChantier?.[c.id]?.plan_travaux?.meta || null,
+        });
+        info = { disponible: qcd.disponible, raison: qcd.raison, overrides: qcd.overrides,
+          demarrage: { delai: !!qcd.qcd?.delai?.demarrage } };
+      }
+      infos[c.id] = {
+        avancement: brut ? brut.avancementChantier : null,
+        avancementAbsent: actifQCD ? "sans phasage chiffré" : "hors chiffres",
+        qcd: info,
+      };
+      return { ...c, qcd };
+    });
+    if (!qualiteChargee) return { infos, agregat: null };
+    const agregat = agregerQCDOperation(logements);
+    agregat.pris.forEach((p) => { if (infos[p.id]?.qcd) infos[p.id].qcd.statuts = p.statuts; });
+    return { infos, agregat };
+  }, [selection, finParChantier, etat, qualiteOp, qualiteChargee]);
+
+  // Tâche 3 : photo du bâtiment de chaque logement = celle de sa fiche
+  // chantier (phasages.photo_batiment, phasage retrouvé par trouverPhasage
+  // comme sur la fiche). Hook avant le `return` anticipé.
+  const photoOperation = useMemo(() => {
+    if (!selection || !etat.charge) return null;
+    const photoParChantier = {};
+    selection.chantiersOp.forEach((c) => {
+      const ph = trouverPhasage(etat.tousPhasages || [], c);
+      if (ph?.photo_batiment) photoParChantier[c.id] = ph.photo_batiment;
+    });
+    return choisirPhotoOperation({ chantiersOp: selection.chantiersOp, photoParChantier });
+  }, [selection, etat]);
+
+  // Tâche 10 : facturation des logements lue UNE fois à l'ouverture de
+  // l'opération (mêmes fonctions que l'onglet Facturation, qui reçoit ce
+  // résultat) pour que le bandeau affiche le même total. Seulement pour ceux
+  // qui ouvrent les fiches chantier (même droit que l'onglet). Hook avant le
+  // `return` anticipé.
+  const facturationOp = useFacturationOperation({
+    chantiersOp: selection ? selection.chantiersOp : AUCUN_CHANTIER,
+    tousPhasages: etat.tousPhasages || AUCUN_CHANTIER,
+    phasagesCharges: etat.charge,
+    actif: !!selection && !!onOpenChantier,
+  });
+  const isMobile = useIsMobile();
 
   // Lot 5 : répartition par statut CALCULÉ (statutOperation), une opération
   // dans un seul onglet ; « Sans chantier » a son onglet, toujours affiché.
@@ -357,31 +581,110 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
   );
 
   // ─── VUE LISTE ──────────────────────────────────────────────────────────────
+  // Tâche 12 (présentation, demande de François du 05/12/2026) : bandeau
+  // MobileHero (compteurs par statut = onglets, totaux de l'onglet affiché),
+  // onglets en pastilles (MenuOngletsHorizontal, compteurs visibles), une
+  // carte par opération (MobileCard). Aucun chiffre recalculé : les cases
+  // reprennent les compteurs de repartirOperationsParOnglet et les SOMMES des
+  // valeurs des cartes (listeOperations.mjs).
   if (!selection) {
     const totaux = parOperation.reduce((s, e) => ({ vendu: s.vendu + e.agg.vendu, marge: s.marge + e.agg.margeAvancement }), { vendu: 0, marge: 0 });
+    const nbRattaches = chantiers.filter((c) => c.operation_id).length;
+    const ongletInfo = ONGLETS_OPERATIONS.find((o) => o.id === ongletActif) || ONGLETS_OPERATIONS[1];
+    const entreesOnglet = parOperation.filter(({ op }) => (repartition.statutParOperation[op.id]?.statut || "vide") === ongletActif);
+    const casesStatuts = tuilesStatutsOperations({ compteurs: operations === null ? null : repartition.compteurs, ongletActif });
+    const casesTotaux = tuilesTotauxOnglet({ charge: operations !== null && etat.charge, entrees: entreesOnglet, eur, libelleOnglet: ongletInfo.label });
+    const ORANGE_HERO = HERO.tons.orange;
+    const COULEUR_TON = {
+      [TONS_LISTE_OP.OK]: "#4ade80", [TONS_LISTE_OP.ATTENTION]: ORANGE_HERO,
+      [TONS_LISTE_OP.ALERTE]: "#f87171", [TONS_LISTE_OP.INCONNU]: ORANGE_HERO,
+    };
+    const ICONE_TOTAL = { vendu: Wallet, marge: TrendingUp, logements: HardHat };
+    const sep = <span aria-hidden="true" style={{ color: "rgba(255,255,255,0.5)" }}>·</span>;
+    const listeVide = operations !== null && etat.charge && operations.length === 0;
+
     return (
       <div className="pops-list" style={{ flex: 1, overflowY: "auto", background: bg, padding: "28px 32px" }}>
         <style>{`
-          .operation-card { transition: all .18s; cursor: pointer; }
-          .operation-card:hover { transform: translateY(-3px); box-shadow: 0 16px 34px rgba(16,24,40,0.14); border-color: ${acc.border} !important; }
+          .operation-card { transition: transform .18s, box-shadow .18s; cursor: pointer; border-radius: 16px; }
+          .operation-card:hover { transform: translateY(-3px); box-shadow: 0 16px 34px rgba(16,24,40,0.14); }
+          .operation-card:focus-visible { outline: 2px solid ${acc.accent}; outline-offset: 2px; }
+          .pops-case:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
           @media(max-width:768px) { .operations-grid { grid-template-columns: 1fr !important; } .pops-list { padding: 14px 12px !important; } }
         `}</style>
 
-        <div style={{ marginBottom: 20, display: "flex", alignItems: "center", gap: 12 }}>
-          <div style={{
-            width: 36, height: 36, borderRadius: RADIUS.md,
-            background: acc.bg10, color: acc.accent,
-            display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
-          }}>
-            <Icon as={Building2} size={20} strokeWidth={2}/>
-          </div>
-          <div>
-            <h1 style={{ fontSize: FONT.xl.size + 4, fontWeight: 800, color: text, letterSpacing: -0.3, margin: 0 }}>Opérations</h1>
-            <p style={{ fontSize: FONT.xs.size + 1, color: textMuted, marginTop: 3 }}>
-              {(operations || []).length} opération{(operations || []).length > 1 ? "s" : ""} · {chantiers.filter((c) => c.operation_id).length} logement{chantiers.filter((c) => c.operation_id).length > 1 ? "s" : ""} rattaché{chantiers.filter((c) => c.operation_id).length > 1 ? "s" : ""}
-              {sansOperation > 0 ? ` · ${sansOperation} chantier${sansOperation > 1 ? "s" : ""} hors opération` : ""}
-            </p>
-          </div>
+        {/* ── Bandeau : même langage que Banque, Validation et la page d'une opération ── */}
+        <div style={{ marginBottom: 16 }}>
+          <MobileHero accent={acc.accent}
+            eyebrow={
+              <span style={{ textTransform: "none", display: "inline-flex", alignItems: "center", gap: "4px 8px", flexWrap: "wrap" }}>
+                <span>Vos opérations et leurs logements, rangées par statut</span>
+              </span>
+            }
+            title={
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
+                <Icon as={Building2} size={24} style={{ color: acc.accent }}/>
+                <h1 style={{ fontSize: "inherit", fontWeight: 800, color: "#fff", letterSpacing: -0.4, margin: 0 }}>Opérations</h1>
+              </span>
+            }
+            right={onOuvrirAdmin ? (
+              <button type="button" onClick={onOuvrirAdmin} title="Créer ou modifier les opérations dans Réglages → Opérations" style={{
+                display: "inline-flex", alignItems: "center", gap: 7, padding: "8px 13px", flexShrink: 0,
+                borderRadius: RADIUS.md, border: "1px solid rgba(255,255,255,0.22)", background: "rgba(255,255,255,0.1)",
+                color: "#fff", fontWeight: 700, fontSize: FONT.sm.size, cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap",
+              }}>
+                <Icon as={Settings} size={15}/> {isMobile ? "Réglages" : "Ouvrir les Réglages"}
+              </button>
+            ) : null}>
+            {/* Ancien sous-titre, mêmes compteurs. */}
+            <div style={{ marginTop: 8, fontSize: 12.5, color: HERO.sous, display: "flex", alignItems: "center", gap: "4px 8px", flexWrap: "wrap" }}>
+              <span>{(operations || []).length} opération{(operations || []).length > 1 ? "s" : ""}</span>
+              {sep}
+              <span>{nbRattaches} logement{nbRattaches > 1 ? "s" : ""} rattaché{nbRattaches > 1 ? "s" : ""}</span>
+              {sansOperation > 0 && <>{sep}<span>{sansOperation} chantier{sansOperation > 1 ? "s" : ""} hors opération</span></>}
+            </div>
+
+            {!listeVide && (
+              <>
+                {/* Nombre d'opérations par statut : un clic ouvre l'onglet. */}
+                <div data-operations-statuts style={{ marginTop: 14, display: "grid", gridTemplateColumns: isMobile ? "repeat(3, minmax(0, 1fr))" : "repeat(5, minmax(0, 1fr))", gap: 8 }}>
+                  {casesStatuts.map((c) => (
+                    <HeroTuile key={c.cle} className="pops-case" data-operations-statut={c.cle}
+                      onClick={() => choisirOnglet(c.cle)} actif={c.actif} accent={acc.accent} title={`Afficher l'onglet ${c.libelle}`}
+                      valeur={c.valeur} libelle={c.libelle} libelleEnBas
+                      style={{ gap: 2, borderRadius: 12, padding: "8px 11px" }} valeurStyle={{ letterSpacing: 0, lineHeight: 1.1 }}/>
+                  ))}
+                </div>
+
+                {/* Totaux de l'onglet affiché = sommes des cartes ci-dessous. */}
+                <div style={{ marginTop: 12, fontSize: 11.5, fontWeight: 700, letterSpacing: 0.5, textTransform: "uppercase", color: HERO.libelle }}>
+                  Onglet « {ongletInfo.label} »
+                </div>
+                <div data-operations-totaux style={{ marginTop: 6, display: "grid", gridTemplateColumns: isMobile ? "1fr 1fr" : "repeat(3, minmax(0, 1fr))", gap: 10 }}>
+                  {casesTotaux.map((t) => (
+                    <HeroTuile key={t.cle} data-operations-total={t.cle}
+                      icone={t.cle === "marge" && t.tonValeur === TONS_LISTE_OP.ALERTE ? TrendingDown : (ICONE_TOTAL[t.cle] || Wallet)} couleurIcone={acc.accent}
+                      libelle={t.libelle} valeur={t.valeur} couleurValeur={COULEUR_TON[t.tonValeur] || "#fff"}
+                      valeurStyle={{ fontSize: isMobile ? 16 : 18, letterSpacing: -0.3, overflowWrap: "anywhere" }}
+                      sous={t.sous || null} couleurSousTexte={COULEUR_TON[t.tonSous]}
+                      style={{ gap: 4, ...(isMobile && t.cle === "logements" ? { gridColumn: "1 / -1" } : {}) }}/>
+                  ))}
+                </div>
+
+                {/* Anciens totaux du haut de page (toutes opérations confondues), mêmes expressions. */}
+                {operations !== null && etat.charge && (
+                  <div data-operations-toutes style={{ marginTop: 10, fontSize: 12.5, color: HERO.sous, display: "flex", alignItems: "center", gap: "4px 8px", flexWrap: "wrap" }}>
+                    <span style={{ fontWeight: 700 }}>Toutes opérations :</span>
+                    <span>{operations.length} opération{operations.length > 1 ? "s" : ""}</span>
+                    {sep}
+                    <span>Vendu HT {eur(totaux.vendu)}</span>
+                    {sep}
+                    <span>Marge à l'avancement <span style={{ fontWeight: 800, color: totaux.marge >= 0 ? HERO.tons.vert : HERO.tons.rouge }}>{eur(totaux.marge)}</span></span>
+                  </div>
+                )}
+              </>
+            )}
+          </MobileHero>
         </div>
 
         {bandeauErreurs && <div style={{ marginBottom: 14 }}>{bandeauErreurs}</div>}
@@ -389,9 +692,9 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
         {operations === null || !etat.charge ? (
           <div style={{ textAlign: "center", color: textMuted, padding: 80, fontSize: FONT.base.size }}>Chargement…</div>
         ) : (operations.length === 0 ? (
-          <div style={{ textAlign: "center", padding: 60, color: textMuted }}>
-            <div style={{ fontSize: FONT.base.size, fontWeight: 600, marginBottom: 10 }}>Aucune opération pour le moment.</div>
-            <div style={{ fontSize: FONT.sm.size, marginBottom: 16 }}>Les opérations se créent dans Réglages → Opérations, puis chaque chantier s'y rattache.</div>
+          <MobileCard T={T} style={{ padding: "8px 16px 24px", textAlign: "center" }}>
+            <MobileEmptyState T={T} icon={Building2} title="Aucune opération pour le moment."
+              hint="Les opérations se créent dans Réglages → Opérations, puis chaque chantier s'y rattache."/>
             {onOuvrirAdmin && (
               <button onClick={onOuvrirAdmin} style={{
                 display: "inline-flex", alignItems: "center", gap: 7, padding: "9px 16px",
@@ -401,112 +704,117 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
                 <Icon as={Settings} size={15}/> Ouvrir les Réglages
               </button>
             )}
-          </div>
+          </MobileCard>
         ) : (
           <>
-            <div style={{ marginBottom: 18 }}>
-              <SummaryBar T={T} items={[
-                { label: "Opérations", value: operations.length,  color: acc.accent, icon: Building2 },
-                { label: "Vendu HT",   value: eur(totaux.vendu),  color: "#5b8af5",  icon: Wallet },
-                { label: "Marge à l'avancement", value: eur(totaux.marge), color: totaux.marge >= 0 ? "#22c55e" : "#e15a5a", icon: totaux.marge >= 0 ? TrendingUp : TrendingDown },
-              ]}/>
-            </div>
-
-            {/* ── Lot 5 : onglets par statut calculé de l'opération ── */}
-            <div role="tablist" aria-label="Statut des opérations" style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14 }}>
-              {ONGLETS_OPERATIONS.map((o) => {
-                const active = ongletActif === o.id;
-                const n = repartition.compteurs[o.id] || 0;
-                return (
-                  <button key={o.id} role="tab" aria-selected={active} onClick={() => choisirOnglet(o.id)} style={{
-                    display: "inline-flex", alignItems: "center", gap: 8, padding: "7px 16px", borderRadius: RADIUS.pill,
-                    border: `1px solid ${active ? acc.accent : border}`, background: active ? acc.bg10 : "transparent",
-                    color: active ? acc.accent : textSub, fontSize: FONT.sm.size, fontWeight: 700,
-                    cursor: "pointer", fontFamily: "inherit",
-                  }}>
-                    {o.label}
-                    <span style={{ fontSize: 11, fontWeight: 800, padding: "1px 7px", borderRadius: RADIUS.pill,
-                      background: active ? acc.accent : "rgba(128,128,128,0.18)", color: active ? "#1a1f2e" : textSub }}>{n}</span>
-                  </button>
-                );
-              })}
-            </div>
+            {/* ── Lot 5 : onglets par statut calculé de l'opération (pastilles, compteurs) ── */}
+            <MenuOngletsHorizontal T={T} acc={acc} actif={ongletActif} onChange={choisirOnglet}
+              ariaLabel="Statut des opérations"
+              onglets={ONGLETS_OPERATIONS.map((o) => ({ id: o.id, label: o.label, compte: repartition.compteurs[o.id] || 0 }))}/>
 
             {(repartition.compteurs[ongletActif] || 0) === 0 && (
-              <div style={{ textAlign: "center", padding: 40, color: textMuted, fontSize: FONT.sm.size }}>
-                {(ONGLETS_OPERATIONS.find((o) => o.id === ongletActif) || ONGLETS_OPERATIONS[1]).vide}
-              </div>
+              <MobileCard T={T}>
+                <MobileEmptyState T={T} icon={Building2} title={ongletInfo.vide}/>
+              </MobileCard>
             )}
 
             <div className="operations-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: 16 }}>
-              {parOperation.filter(({ op }) => (repartition.statutParOperation[op.id]?.statut || "vide") === ongletActif).map(({ op, chantiersOp, agg }) => (
-                <div key={op.id} className="operation-card" onClick={() => ouvrirOp(op.id)} style={{
-                  background: T.surface, border: `1px solid ${border}`, borderRadius: 16,
-                  boxShadow: CARD_SHADOW, overflow: "hidden",
-                }}>
-                  <div style={{ height: 5, background: op.couleur || "#888" }}/>
-                  <div style={{ padding: "14px 16px", display: "flex", flexDirection: "column", gap: 10 }}>
-                    <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontSize: FONT.md.size + 1, fontWeight: 800, color: text, letterSpacing: -0.2 }}>{op.nom}</div>
-                        {op.adresse && (
-                          <div style={{ fontSize: FONT.xs.size + 1, color: textMuted, marginTop: 2, display: "flex", alignItems: "center", gap: 5 }}>
-                            <Icon as={MapPin} size={11}/> <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{op.adresse}</span>
+              {parOperation.filter(({ op }) => (repartition.statutParOperation[op.id]?.statut || "vide") === ongletActif).map(({ op, chantiersOp, agg }) => {
+                const av = avancementCarteOperation(agg);
+                const apercu = apercuLogements(chantiersOp, 4);
+                const so = statutOperation(chantiersOp);
+                return (
+                  <div key={op.id} className="operation-card" role="button" tabIndex={0}
+                    aria-label={`Ouvrir l'opération ${op.nom}`}
+                    onClick={() => ouvrirOp(op.id)}
+                    onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); ouvrirOp(op.id); } }}>
+                    <MobileCard T={T} accent={op.couleur || "#888"} style={{ height: "100%", overflow: "hidden", boxSizing: "border-box" }}>
+                      <div style={{ padding: "14px 16px", display: "flex", flexDirection: "column", gap: 10 }}>
+                        <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
+                          <span style={{ marginTop: 6 }}><StatusDot color={op.couleur || "#888"} size={10}/></span>
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div style={{ fontSize: FONT.md.size + 1, fontWeight: 800, color: text, letterSpacing: -0.2, overflow: "hidden", textOverflow: "ellipsis" }}>{op.nom}</div>
+                            <div style={{ fontSize: FONT.xs.size + 1, color: textMuted, marginTop: 2, display: "flex", alignItems: "center", gap: 5, minWidth: 0 }}>
+                              <Icon as={MapPin} size={11}/>
+                              {op.adresse
+                                ? <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{op.adresse}</span>
+                                : <span style={{ fontStyle: "italic" }}>adresse non renseignée</span>}
+                            </div>
+                          </div>
+                          <BadgeStatut operation statut={so.statut} title={`Statut calculé : ${so.raison}`}/>
+                        </div>
+
+                        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+                          <span style={{
+                            fontSize: FONT.xs.size, fontWeight: 700, padding: "3px 10px", borderRadius: RADIUS.pill,
+                            background: acc.bg10, color: acc.accent, whiteSpace: "nowrap",
+                            display: "inline-flex", alignItems: "center", gap: 5,
+                          }}>
+                            <Icon as={HardHat} size={11}/> {chantiersOp.length} logement{chantiersOp.length > 1 ? "s" : ""}
+                          </span>
+                          {chantiersOp.length > 0 && Object.entries(agg.statuts).map(([sId, n]) => {
+                            const s = STATUTS[sId];
+                            return (
+                              <span key={sId} style={{
+                                fontSize: 10.5, fontWeight: 700, padding: "2px 8px", borderRadius: RADIUS.pill,
+                                color: s.color, background: s.bg, border: `1px solid ${s.color}40`,
+                              }}>{n} {s.label.toLowerCase()}</span>
+                            );
+                          })}
+                        </div>
+
+                        <div>
+                          <div style={{ display: "flex", justifyContent: "space-between", fontSize: FONT.xs.size + 1, color: textSub, marginBottom: 5 }}>
+                            <span>Avancement</span>
+                            {av.calculable
+                              ? <span style={{ fontWeight: 800, color: text }}>{av.texte}</span>
+                              : <span style={{ fontWeight: 700, fontStyle: "italic", color: textMuted }} title="Aucun logement chiffré (phasage avec prix de vente)">{av.texte}</span>}
+                          </div>
+                          {av.calculable && <ProgressBar value={agg.avancement} color={op.couleur}/>}
+                        </div>
+
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 10, borderTop: `1px solid ${border}`, paddingTop: 10 }}>
+                          <div>
+                            <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: .7, textTransform: "uppercase", color: textMuted }}>Vendu HT</div>
+                            <div style={{ fontSize: FONT.md.size, fontWeight: 800, color: text }}>{agg.vendu > 0 ? eur(agg.vendu) : "—"}</div>
+                          </div>
+                          <div style={{ textAlign: "right" }}>
+                            <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: .7, textTransform: "uppercase", color: textMuted }}>Marge à l'avancement</div>
+                            <div style={{ fontSize: FONT.md.size, fontWeight: 800, color: agg.vendu > 0 ? couleurMarge(agg.margeAvancement, agg.margeAvancementPct ?? 0) : textMuted }}>
+                              {agg.vendu > 0 ? `${eur(agg.margeAvancement)}${agg.margeAvancementPct != null ? ` · ${pctTxt(agg.margeAvancementPct)}` : ""}` : "—"}
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Mini-liste des logements (ordre de la page). */}
+                        {apercu.visibles.length > 0 && (
+                          <div data-operation-apercu-logements style={{ display: "flex", flexDirection: "column", gap: 4, borderTop: `1px solid ${border}`, paddingTop: 8 }}>
+                            {apercu.visibles.map((l) => {
+                              const st = STATUTS[l.statut] || null;
+                              return (
+                                <div key={l.id} style={{ display: "flex", alignItems: "center", gap: 7, fontSize: FONT.xs.size + 1, color: textSub, minWidth: 0 }}>
+                                  <StatusDot color={st ? st.color : "#9ca3af"} size={7}/>
+                                  <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flex: 1, minWidth: 0 }}>{l.nom}</span>
+                                  <span style={{ color: textMuted, whiteSpace: "nowrap", fontSize: FONT.xs.size }}>{st ? st.label.toLowerCase() : "statut inconnu"}</span>
+                                </div>
+                              );
+                            })}
+                            {apercu.reste > 0 && (
+                              <div style={{ fontSize: FONT.xs.size, color: textMuted }}>+ {apercu.reste} autre{apercu.reste > 1 ? "s" : ""} logement{apercu.reste > 1 ? "s" : ""}</div>
+                            )}
+                          </div>
+                        )}
+
+                        {agg.nbAvecPhasage < chantiersOp.length && (
+                          <div style={{ fontSize: FONT.xs.size, color: textMuted, fontStyle: "italic" }}>
+                            {chantiersOp.length - agg.nbAvecPhasage} logement{chantiersOp.length - agg.nbAvecPhasage > 1 ? "s" : ""} sans phasage — hors chiffres.
                           </div>
                         )}
                       </div>
-                      {(() => { const so = statutOperation(chantiersOp); return <BadgeStatut operation statut={so.statut} title={`Statut calculé : ${so.raison}`}/>; })()}
-                      <span style={{
-                        fontSize: FONT.xs.size, fontWeight: 700, padding: "3px 10px", borderRadius: RADIUS.pill,
-                        background: acc.bg10, color: acc.accent, whiteSpace: "nowrap", flexShrink: 0,
-                        display: "inline-flex", alignItems: "center", gap: 5,
-                      }}>
-                        <Icon as={HardHat} size={11}/> {chantiersOp.length} logement{chantiersOp.length > 1 ? "s" : ""}
-                      </span>
-                    </div>
-
-                    {chantiersOp.length > 0 && (
-                      <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                        {Object.entries(agg.statuts).map(([sId, n]) => {
-                          const s = STATUTS[sId];
-                          return (
-                            <span key={sId} style={{
-                              fontSize: 10.5, fontWeight: 700, padding: "2px 8px", borderRadius: RADIUS.pill,
-                              color: s.color, background: s.bg, border: `1px solid ${s.color}40`,
-                            }}>{n} {s.label.toLowerCase()}</span>
-                          );
-                        })}
-                      </div>
-                    )}
-
-                    <div>
-                      <div style={{ display: "flex", justifyContent: "space-between", fontSize: FONT.xs.size + 1, color: textSub, marginBottom: 5 }}>
-                        <span>Avancement</span><span style={{ fontWeight: 800, color: text }}>{agg.avancement}%</span>
-                      </div>
-                      <ProgressBar value={agg.avancement} color={op.couleur}/>
-                    </div>
-
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", borderTop: `1px solid ${border}`, paddingTop: 10 }}>
-                      <div>
-                        <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: .7, textTransform: "uppercase", color: textMuted }}>Vendu HT</div>
-                        <div style={{ fontSize: FONT.md.size, fontWeight: 800, color: text }}>{agg.vendu > 0 ? eur(agg.vendu) : "—"}</div>
-                      </div>
-                      <div style={{ textAlign: "right" }}>
-                        <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: .7, textTransform: "uppercase", color: textMuted }}>Marge à l'avancement</div>
-                        <div style={{ fontSize: FONT.md.size, fontWeight: 800, color: agg.vendu > 0 ? couleurMarge(agg.margeAvancement, agg.margeAvancementPct ?? 0) : textMuted }}>
-                          {agg.vendu > 0 ? `${eur(agg.margeAvancement)}${agg.margeAvancementPct != null ? ` · ${pctTxt(agg.margeAvancementPct)}` : ""}` : "—"}
-                        </div>
-                      </div>
-                    </div>
-
-                    {agg.nbAvecPhasage < chantiersOp.length && (
-                      <div style={{ fontSize: FONT.xs.size, color: textMuted, fontStyle: "italic" }}>
-                        {chantiersOp.length - agg.nbAvecPhasage} logement{chantiersOp.length - agg.nbAvecPhasage > 1 ? "s" : ""} sans phasage — hors chiffres.
-                      </div>
-                    )}
+                    </MobileCard>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </>
         ))}
@@ -732,13 +1040,31 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
       reference: finParChantier[c.id].reference,
     }));
   const consolide = consoliderSeries(entrees);
+  // Production générée : somme des logements, mois complets seulement.
+  const relevesPrets = relevesOp.cle === idsProduction && relevesOp.lignes;
+  const productionOp = relevesPrets
+    ? consoliderProductionGeneree(entrees.map((e) => ({
+        chantierId: e.chantierId, nom: e.nom,
+        serie: serieProductionGeneree(relevesOp.lignes.filter((r) => r.chantier_id === e.chantierId)),
+      })))
+    : null;
   const dataGraphe = (() => {
-    const rows = fusionnerSeriesPourGraphe({ reelles: consolide.reelles, reference: consolide.reference });
+    const rows = ajouterProductionAuGraphe(
+      fusionnerSeriesPourGraphe({ reelles: consolide.reelles, reference: consolide.reference }), productionOp);
     if (periode === "tout") return rows;
     const d = new Date(); d.setMonth(d.getMonth() - parseInt(periode, 10) + 1);
     const cutoff = d.toISOString().slice(0, 7);
     return rows.filter((r) => r.mois >= cutoff);
   })();
+
+  // Message « aucun chantier » : affiché dans les onglets qui dépendent des
+  // chantiers ; l'onglet « Client et chargé d'affaires » reste accessible.
+  const aucunChantier = (
+    <div style={{ textAlign: "center", padding: 60, color: textMuted }}>
+      <div style={{ fontSize: FONT.base.size, fontWeight: 600, marginBottom: 8 }}>Aucun chantier rattaché à cette opération.</div>
+      <div style={{ fontSize: FONT.sm.size }}>Un nouveau chantier se crée depuis Chiffrage → « Nouveau chiffrage » (opération → chantier → client). Le déplacement d'un chantier existant se fait dans Réglages → Chantiers.</div>
+    </div>
+  );
 
   const th = { textAlign: "right", padding: "8px 10px", fontWeight: 700, fontSize: FONT.xs.size, textTransform: "uppercase", letterSpacing: .6, color: textMuted, whiteSpace: "nowrap" };
   const td = { padding: "9px 10px", textAlign: "right", fontSize: FONT.sm.size, color: textSub, whiteSpace: "nowrap" };
@@ -746,78 +1072,193 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
   return (
     <div className="pops-detail" style={{ flex: 1, overflowY: "auto", background: bg, padding: "24px 32px 40px" }}>
       <style>{`
-        @media(max-width:768px) { .pops-detail { padding: 14px 12px 30px !important; } .pops-kpis { grid-template-columns: repeat(2, 1fr) !important; } .pops-export-md { flex: 1 1 100%; justify-content: center; } }
+        @media(max-width:768px) { .pops-detail { padding: 14px 12px 30px !important; } .pops-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } .pops-actions { width: 100%; } .pops-export-menu { min-width: 0 !important; } .pops-titre h1 { font-size: 22px !important; } }
+        .pops-export-item:hover:not(:disabled) { background: rgba(128,128,128,0.12) !important; }
         .pops-row-clic:hover { background: ${acc.bg10}; }
         .p2-kpi-clic { transition: border-color .12s, transform .12s, box-shadow .12s; }
         .p2-kpi-clic:hover { border-color: ${acc.accent} !important; transform: translateY(-1px); box-shadow: 0 4px 14px rgba(16,24,40,0.12); }
       `}</style>
 
-      {/* ── En-tête ── */}
-      <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap", marginBottom: 18 }}>
-        <button onClick={() => ouvrirOp(null)} style={{
-          display: "inline-flex", alignItems: "center", gap: 7, padding: "8px 14px",
-          borderRadius: RADIUS.md, border: `1px solid ${border}`, background: T.surface,
-          color: textSub, fontWeight: 700, fontSize: FONT.sm.size, cursor: "pointer", fontFamily: "inherit",
-        }}>
-          <Icon as={ArrowLeft} size={15}/> Opérations
-        </button>
-        <span style={{ width: 14, height: 14, borderRadius: 5, background: op.couleur || "#888", flexShrink: 0 }}/>
-        <div style={{ flex: 1, minWidth: 200 }}>
-          <h1 style={{ fontSize: FONT.xl.size + 2, fontWeight: 800, color: text, letterSpacing: -0.3, margin: 0 }}>{op.nom}</h1>
-          <div style={{ fontSize: FONT.xs.size + 1, color: textMuted, marginTop: 3, display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-            {op.adresse && <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><Icon as={MapPin} size={12}/>{op.adresse}</span>}
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><Icon as={HardHat} size={12}/>{chantiersOp.length} logement{chantiersOp.length > 1 ? "s" : ""}</span>
-          </div>
-        </div>
-        <select value={op.id} onChange={(e) => ouvrirOp(e.target.value)} style={selectStyle} title="Changer d'opération">
-          {(operations || []).map((o) => <option key={o.id} value={o.id}>{o.nom}</option>)}
-        </select>
-        {/* Fiche de préparation sécurité : bloc Bâtiment + une fiche par chantier. */}
-        <button onClick={() => setFicheSecuOuverte(true)}
-          title="Fiche de préparation sécurité : données du bâtiment et état de la fiche de chaque chantier"
-          style={{
-            display: "inline-flex", alignItems: "center", gap: 7, padding: "8px 14px",
-            borderRadius: RADIUS.md, border: `1px solid ${acc.border}`, background: acc.bg10,
-            color: acc.accent, fontWeight: 700, fontSize: FONT.sm.size, cursor: "pointer", fontFamily: "inherit",
+      {/* ── Bandeau (tâche 10, même langage que Banque et Validation) : retour,
+          adresse, logements, nom = changement d'opération, statut calculé,
+          Fiche sécurité, Exporter ▾, client et chargé d'affaires (tâche 1),
+          puis les chiffres clés en cases cliquables (bandeauOperation.mjs). ── */}
+      {(() => {
+        const so = statutOperation(chantiersOp);
+        // Client de l'opération : même lecture que le bloc « Client et chargé
+        // d'affaires » (fiche client → libelleClient ; absente → « introuvable »).
+        const listeClients = clientsEntete.clients;
+        const clientOp = op.client_id && listeClients ? listeClients.find((c) => c.id === op.client_id) : null;
+        const texteClient = !op.client_id ? "aucun client"
+          : listeClients === null ? "client : lecture…"
+          : clientOp ? libelleClient(clientOp)
+          : clientsEntete.erreur ? "client illisible" : "client introuvable";
+        const clientManquant = !op.client_id || (listeClients !== null && !clientOp);
+        const texteCA = op.charge_affaires_id ? (op.charge_affaires_nom || "chargé d'affaires introuvable") : "aucun chargé d'affaires";
+        const sep = <span aria-hidden="true" style={{ color: "rgba(255,255,255,0.5)" }}>·</span>;
+        const ORANGE_HERO = HERO.tons.orange;
+        // Boutons du bandeau : translucides sur fond sombre (comme Validation).
+        const btnHero = {
+          display: "inline-flex", alignItems: "center", gap: 7, padding: "8px 13px", minHeight: 38,
+          borderRadius: 11, border: "1px solid rgba(255,255,255,0.18)", background: "rgba(255,255,255,0.08)",
+          color: "#fff", fontWeight: 700, fontSize: FONT.sm.size, cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap",
+        };
+        const exportEnCours = pdfBusy || mdBusy;
+        const itemExport = (busy) => ({
+          display: "flex", alignItems: "center", gap: 9, width: "100%", textAlign: "left",
+          padding: "9px 12px", border: "none", borderRadius: RADIUS.md, background: "transparent",
+          color: busy ? textMuted : text, fontSize: FONT.sm.size, fontWeight: 600,
+          cursor: busy ? "default" : "pointer", fontFamily: "inherit",
+        });
+        const basculerExport = () => {
+          const r = exportRef.current?.getBoundingClientRect();
+          if (r) setExportPos({ top: Math.round(r.bottom + 6), right: Math.max(8, Math.round(window.innerWidth - r.right)) });
+          setExportOuvert((v) => !v);
+        };
+
+        const statut = (
+          <span title={`Statut calculé : ${so.raison}`} style={{
+            display: "inline-flex", alignItems: "center", gap: 8, padding: "7px 12px", borderRadius: 11, whiteSpace: "nowrap",
+            background: HERO.caseFond, border: `1px solid ${HERO.caseBordure}`,
+            color: "#fff", fontSize: 12.5, fontWeight: 800,
           }}>
-          <Icon as={ShieldCheck} size={15}/> Fiche sécurité
-        </button>
-        {/* Bouton PDF unique de la fiche : il édite le dossier complet
-            (finances + préparation de chaque logement). Pas de second bouton —
-            le détail tâches/matériaux s'imprime depuis la fiche chantier. */}
-        {chantiersOp.length > 0 && (
-          <button onClick={exportFichePDF} disabled={pdfBusy}
-            title="Exporter le dossier de l'opération en PDF : synthèse financière et préparation de chaque logement (document interne, contient les marges)"
-            style={{
-              display: "inline-flex", alignItems: "center", gap: 7, padding: "8px 14px",
-              borderRadius: RADIUS.md,
-              border: `1px solid ${pdfBusy ? border : acc.border}`,
-              background: pdfBusy ? "transparent" : acc.bg10,
-              color: pdfBusy ? textMuted : acc.accent,
-              fontWeight: 700, fontSize: FONT.sm.size,
-              cursor: pdfBusy ? "default" : "pointer", fontFamily: "inherit",
-            }}>
-            <Icon as={FileDown} size={15}/> {pdfBusy ? "Préparation…" : "Dossier PDF"}
-          </button>
-        )}
-        {/* Export texte destiné à être déposé comme source dans un projet
-            ChatGPT : un seul .md, opération + détail de chaque chantier. */}
-        {chantiersOp.length > 0 && (
-          <button onClick={exporterMarkdown} disabled={mdBusy} className="pops-export-md"
-            title="Télécharger un fichier Markdown unique (synthèse de l'opération + détail complet de chaque chantier) à ajouter comme source d'un projet ChatGPT. Document interne : il contient les marges."
-            style={{
-              display: "inline-flex", alignItems: "center", gap: 7, padding: "8px 14px",
-              borderRadius: RADIUS.md,
-              border: `1px solid ${mdBusy ? border : acc.border}`,
-              background: mdBusy ? "transparent" : acc.bg10,
-              color: mdBusy ? textMuted : acc.accent,
-              fontWeight: 700, fontSize: FONT.sm.size,
-              cursor: mdBusy ? "default" : "pointer", fontFamily: "inherit",
-            }}>
-            <Icon as={FileText} size={15}/> {mdBusy ? "Génération…" : "Exporter pour ChatGPT (.md)"}
-          </button>
-        )}
-      </div>
+            <StatusDot color={so.color}/> {so.label}
+          </span>
+        );
+        const actions = (
+          <div className="pops-actions" style={{ position: "relative", display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", justifyContent: isMobile ? "flex-start" : "flex-end" }}>
+            {statut}
+            {/* Fiche de préparation sécurité : bloc Bâtiment + une fiche par chantier. */}
+            <button onClick={() => setFicheSecuOuverte(true)}
+              title="Fiche de préparation sécurité : données du bâtiment et état de la fiche de chaque chantier"
+              style={btnHero}>
+              <Icon as={ShieldCheck} size={15}/> Fiche sécurité
+            </button>
+            {/* Exporter ▾ : Dossier PDF (finances + préparation de chaque
+                logement) et fichier Markdown pour un projet ChatGPT. Mêmes
+                fonctions qu'avant, mêmes états « en cours ». Menu en position
+                fixe : le bandeau coupe ce qui dépasse de son cadre. */}
+            {chantiersOp.length > 0 && (
+              <div ref={exportRef} className="pops-export-wrap" style={{ position: "relative" }}>
+                <button type="button" onClick={basculerExport}
+                  aria-haspopup="menu" aria-expanded={exportOuvert}
+                  style={{ ...btnHero, opacity: exportEnCours ? 0.75 : 1 }}>
+                  <Icon as={Download} size={15}/> {pdfBusy ? "Préparation…" : mdBusy ? "Génération…" : "Exporter"} <Icon as={ChevronDown} size={14}/>
+                </button>
+                {exportOuvert && (
+                  <div role="menu" className="pops-export-menu" style={{
+                    position: "fixed", zIndex: 900, minWidth: 260,
+                    ...(isMobile ? { left: 12, right: 12, top: exportPos?.top ?? 120 } : { right: exportPos?.right ?? 24, top: exportPos?.top ?? 120 }),
+                    background: T.surface, border: `1px solid ${border}`, borderRadius: 12,
+                    boxShadow: "0 12px 30px rgba(16,24,40,0.24)", padding: 6,
+                  }}>
+                    <button type="button" role="menuitem" disabled={pdfBusy}
+                      onClick={() => { setExportOuvert(false); exportFichePDF(); }}
+                      title="Exporter le dossier de l'opération en PDF : synthèse financière et préparation de chaque logement (document interne, contient les marges)"
+                      className="pops-export-item" style={itemExport(pdfBusy)}>
+                      <Icon as={FileDown} size={15}/> {pdfBusy ? "Préparation…" : "Dossier PDF"}
+                    </button>
+                    <button type="button" role="menuitem" disabled={mdBusy}
+                      onClick={() => { setExportOuvert(false); exporterMarkdown(); }}
+                      title="Télécharger un fichier Markdown unique (synthèse de l'opération + détail complet de chaque chantier) à ajouter comme source d'un projet ChatGPT. Document interne : il contient les marges."
+                      className="pops-export-item" style={itemExport(mdBusy)}>
+                      <Icon as={FileText} size={15}/> {mdBusy ? "Génération…" : "Fichier pour ChatGPT (.md)"}
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        );
+
+        // Cases : valeurs DÉJÀ calculées par la page et ses onglets.
+        const tuiles = tuilesBandeauOperation({
+          charge: etat.charge, agg, eur,
+          production: { attendu: !!idsProduction, pret: !!relevesPrets, erreur: relevesOp.cle === idsProduction ? relevesOp.erreur : null, serie: productionOp },
+          facturation: { autorise: !!onOpenChantier, resultat: facturationOp.resultat, erreur: facturationOp.erreur, eur: eurFacturation },
+          qcd: { agregat: tableauDeBord.agregat, libelle: libelleGlobalQCDOperation(tableauDeBord.agregat), erreur: qualiteOp.erreur },
+        });
+        const COULEUR_TON = {
+          [TONS_BANDEAU_OP.OK]: "#4ade80", [TONS_BANDEAU_OP.ATTENTION]: ORANGE_HERO,
+          [TONS_BANDEAU_OP.ALERTE]: "#f87171", [TONS_BANDEAU_OP.INCONNU]: ORANGE_HERO,
+        };
+        const ICONE_TUILE = { vendu: Wallet, avancement: Gauge, production: Activity, marges: agg.margeProbable < 0 ? TrendingDown : TrendingUp, facturation: Receipt, qcd: ShieldCheck };
+        const NOM_ONGLET = { "tableau-de-bord": "Tableau de bord", financier: "Financier", facturation: "Facturation" };
+
+        return (
+          <div style={{ marginBottom: 16 }}>
+            <MobileHero accent={acc.accent}
+              eyebrow={
+                <span style={{ textTransform: "none", display: "inline-flex", alignItems: "center", gap: "4px 8px", flexWrap: "wrap" }}>
+                  <button type="button" onClick={() => ouvrirOp(null)} title="Revenir à la liste des opérations" style={{
+                    display: "inline-flex", alignItems: "center", gap: 4, background: "transparent", border: "none", padding: 0,
+                    color: "#fff", fontFamily: "inherit", fontSize: "inherit", fontWeight: 800, cursor: "pointer",
+                  }}>
+                    <Icon as={ArrowLeft} size={13}/> Opérations
+                  </button>
+                  {sep}
+                  {op.adresse
+                    ? <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><Icon as={MapPin} size={12}/>{op.adresse}</span>
+                    : <span style={{ fontStyle: "italic", color: ORANGE_HERO }}>adresse non renseignée</span>}
+                  {sep}
+                  <span>{chantiersOp.length} logement{chantiersOp.length > 1 ? "s" : ""}</span>
+                </span>
+              }
+              title={
+                /* Nom de l'opération = titre ; un clic ouvre la liste des
+                   opérations pour en changer (sélecteur natif posé sur le titre). */
+                <div className="pops-titre" style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: 8, maxWidth: "100%" }}>
+                  <h1 style={{ fontSize: "inherit", fontWeight: 800, color: "#fff", letterSpacing: -0.4, margin: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 }}>{op.nom}</h1>
+                  <Icon as={ChevronDown} size={20} style={{ color: HERO.libelle, flexShrink: 0 }}/>
+                  <select value={op.id} onChange={(e) => ouvrirOp(e.target.value)}
+                    aria-label={`Changer d'opération (actuelle : ${op.nom})`} title="Changer d'opération"
+                    style={{ position: "absolute", inset: 0, width: "100%", height: "100%", opacity: 0, cursor: "pointer", fontSize: 16 }}>
+                    {(operations || []).map((o) => <option key={o.id} value={o.id}>{o.nom}</option>)}
+                  </select>
+                </div>
+              }
+              right={isMobile ? null : <div style={{ flexShrink: 0, maxWidth: "60%" }}>{actions}</div>}>
+              {/* Client · chargé d'affaires + « Modifier » (→ onglet Client). */}
+              <div style={{ marginTop: 8, fontSize: 12.5, color: HERO.sous, display: "flex", alignItems: "center", gap: "4px 8px", flexWrap: "wrap" }}>
+                <Icon as={Users} size={13} style={{ color: HERO.libelle }}/>
+                <span style={{ color: clientManquant ? ORANGE_HERO : HERO.sous, fontWeight: 600 }}>{texteClient}</span>
+                {sep}
+                <span style={{ color: op.charge_affaires_id ? HERO.sous : ORANGE_HERO, fontWeight: 600 }}>{texteCA}</span>
+                <button type="button" onClick={() => setOnglet("client")}
+                  title="Régler le client et le chargé d'affaires de l'opération et de ses chantiers"
+                  style={{ background: "transparent", border: "none", padding: 0, marginLeft: 4, color: "#fff", textDecoration: "underline", cursor: "pointer", fontFamily: "inherit", fontSize: "inherit", fontWeight: 800 }}>
+                  Modifier
+                </button>
+              </div>
+              {isMobile && <div style={{ marginTop: 12 }}>{actions}</div>}
+              {chantiersOp.length > 0 && (
+                <div className="pops-tuiles" data-operation-bandeau style={{ marginTop: 14, display: "grid", gridTemplateColumns: isMobile ? "1fr 1fr" : "repeat(auto-fit, minmax(150px, 1fr))", gap: 10 }}>
+                  {tuiles.map((t) => {
+                    const qcdCouleur = t.statutQcd ? (QCD_COULEURS[t.statutQcd] || QCD_COULEURS.gris).color : null;
+                    const couleurValeur = qcdCouleur || COULEUR_TON[t.tonValeur] || "#fff";
+                    return (
+                      <HeroTuile key={t.cle} data-operation-tuile={t.cle} className="pops-tuile"
+                        onClick={() => setOnglet(t.onglet)} title={`Ouvrir l'onglet ${NOM_ONGLET[t.onglet] || t.onglet}`}
+                        aria-current={onglet === t.onglet ? "true" : undefined}
+                        icone={ICONE_TUILE[t.cle] || Gauge} couleurIcone={qcdCouleur || acc.accent} libelle={t.libelle}
+                        valeur={
+                          <span style={{ display: "flex", alignItems: "center", gap: 7, minWidth: 0 }}>
+                            {qcdCouleur && <StatusDot color={qcdCouleur} size={10}/>}
+                            <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{t.valeur}</span>
+                          </span>
+                        }
+                        couleurValeur={couleurValeur} valeurStyle={{ fontSize: isMobile ? 16 : 18, letterSpacing: -0.3 }}
+                        barre={t.barre} couleurBarre={acc.accent}
+                        sous={t.sous || null} couleurSousTexte={COULEUR_TON[t.tonSous]}
+                        style={{ gap: 4, ...(onglet === t.onglet ? { borderColor: "rgba(255,255,255,0.32)" } : {}) }}/>
+                    );
+                  })}
+                </div>
+              )}
+            </MobileHero>
+          </div>
+        );
+      })()}
 
       {ficheSecuOuverte && (
         <FicheSecuriteOperation T={T} acc={acc} op={op} chantiersOp={chantiersOp} profil={profil}
@@ -842,100 +1283,267 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
 
       {bandeauErreurs && <div style={{ marginBottom: 14 }}>{bandeauErreurs}</div>}
 
-      {/* Lot 2 : statut calculé, client et chargé d'affaires, Marquer perdu. */}
-      <OperationCommercial T={T} op={op} chantiersOp={chantiersOp} chantiers={chantiers}
-        setChantiers={setChantiers} saveConfig={saveConfig} profil={profil}
-        onOperationModifiee={(maj) => setOperations((l) => (l || []).map((o) => (o.id === maj.id ? { ...o, ...maj } : o)))}/>
+      {/* ── Menu horizontal (projet refonte-page-operation-fiche-chantier) ──
+          Remplace les pastilles Synthèse / Chemin de fer / Planifier.
+          Tableau de bord : pour l'instant la synthèse du cycle de vie ;
+          Financier : l'ancien onglet Synthèse, inchangé. */}
+      <MenuOngletsHorizontal T={T} acc={acc} actif={onglet} onChange={setOnglet}
+        ariaLabel={`Sections de l'opération ${op.nom}`}
+        onglets={[
+          { id: "tableau-de-bord", label: "Tableau de bord", icone: LayoutDashboard },
+          // Tâche 5 : Facturation et Photo lisent les fiches chantier → mêmes
+          // personnes que la fiche (onOpenChantier = canAccess(role, "chantiers")).
+          ...(onOpenChantier ? [{ id: "facturation", label: "Facturation", icone: Receipt }] : []),
+          { id: "financier", label: "Financier", icone: ChartBar },
+          ...(onOpenChantier ? [{ id: "photo", label: "Photo", icone: Camera }] : []),
+          { id: "chemin-de-fer", label: "Chemin de fer", icone: TrainFront },
+          ...(peutPlanifier ? [{ id: "planifier", label: "Planifier", icone: CalendarClock }] : []),
+          { id: "client", label: "Client et chargé d'affaires", icone: Users },
+        ]}/>
 
-      {/* Lot 3 : synthèse en lecture seule du cycle de vie de ses chantiers. */}
-      {/* Lot 5 : c'est aussi la liste des chantiers de l'opération, chacun
-          avec sa mini-frise ; un clic ouvre la fiche chantier. */}
-      <SyntheseCycleVieOperation T={T} chantiersOp={chantiersOp} phasagesParChantier={etat.phasagesParChantier} onOpenChantier={onOpenChantier}/>
-
-      {chantiersOp.length === 0 ? (
-        <div style={{ textAlign: "center", padding: 60, color: textMuted }}>
-          <div style={{ fontSize: FONT.base.size, fontWeight: 600, marginBottom: 8 }}>Aucun chantier rattaché à cette opération.</div>
-          <div style={{ fontSize: FONT.sm.size }}>Un nouveau chantier se crée depuis Chiffrage → « Nouveau chiffrage » (opération → chantier → client). Le déplacement d'un chantier existant se fait dans Réglages → Chantiers.</div>
-        </div>
-      ) : (
+      <div role="tabpanel" aria-labelledby={`onglet-${onglet}`}>
+      {onglet === "client" ? (
+        /* Lot 2 : statut calculé, client et chargé d'affaires, Marquer perdu. */
+        <OperationCommercial T={T} op={op} chantiersOp={chantiersOp} chantiers={chantiers}
+          setChantiers={setChantiers} saveConfig={saveConfig} profil={profil}
+          onClientsCharges={setClientsEntete}
+          onOperationModifiee={(maj) => setOperations((l) => (l || []).map((o) => (o.id === maj.id ? { ...o, ...maj } : o)))}/>
+      ) : onglet === "tableau-de-bord" ? (
         <>
-          {/* ── Onglets : Synthèse (finances) / Chemin de fer (planning) ── */}
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
-            {[["synthese", "Synthèse", ChartBar], ["chemin-de-fer", "Chemin de fer", TrainFront], ...(peutPlanifier ? [["planifier", "Planifier", CalendarClock]] : [])].map(([id, label, Ic]) => {
-              const active = onglet === id;
-              return (
-                <button key={id} onClick={() => setOnglet(id)} style={{
-                  display: "inline-flex", alignItems: "center", gap: 8,
-                  padding: "7px 16px", borderRadius: RADIUS.pill,
-                  border: `1px solid ${active ? acc.accent : border}`,
-                  background: active ? acc.bg10 : "transparent",
-                  color: active ? acc.accent : textSub,
-                  fontSize: FONT.sm.size, fontWeight: 700,
-                  cursor: "pointer", fontFamily: "inherit", transition: "all .15s",
-                }}>
-                  <Icon as={Ic} size={14}/> {label}
-                </button>
-              );
-            })}
-          </div>
-
-          {onglet === "planifier" && peutPlanifier ? (
-            <Suspense fallback={<div style={{ color: textMuted, fontSize: 13, padding: 20 }}>Chargement du moteur de planning…</div>}>
-              <PlanificationOperation T={T} acc={acc} op={op} chantiersOp={chantiersOp}/>
-            </Suspense>
-          ) : onglet === "chemin-de-fer" ? (
-            <Suspense fallback={<div style={{ color: textMuted, fontSize: 13, padding: 20 }}>Chargement du chemin de fer…</div>}>
-              <CheminDeFerVue chantiers={chantiers} T={T} branch={branch} onOuvrirAdmin={onOuvrirAdmin} opIdForce={op.id} embedded/>
-            </Suspense>
-          ) : (
+          {/* Lot 3 : synthèse en lecture seule du cycle de vie de ses chantiers. */}
+          {/* Lot 5 : c'est aussi la liste des chantiers de l'opération, chacun
+              avec sa mini-frise ; un clic ouvre la fiche chantier. */}
+          {/* Tâche 2 (refonte) : LA liste des logements — statut, mini-frise,
+              avancement et voyant QCD de chacun — puis le QCD de l'opération.
+              Le tableau de l'onglet Financier ne bouge pas. */}
+          <SyntheseCycleVieOperation T={T} chantiersOp={chantiersOp} phasagesParChantier={etat.phasagesParChantier} onOpenChantier={onOpenChantier}
+            infosParChantier={tableauDeBord.infos}/>
+          {chantiersOp.length > 0 && (
+            <BandeauQCDOperation T={T} agregat={tableauDeBord.agregat} erreur={qualiteOp.erreur} onOpenChantier={onOpenChantier}/>
+          )}
+          {/* Tâche 3 (refonte) : photo du bâtiment et avancement, puis
+              localisation, notes des logements et check-list / to-do. */}
+          {chantiersOp.length > 0 && (() => {
+            const premier = chantiersOp[0];
+            const avancementCalculable = agg.nbAvecPhasage > 0 && agg.vendu > 0;
+            return (
+              <div className="pops-photo-av" style={{ display: "grid", gridTemplateColumns: "1fr 1.4fr", gap: 16, marginBottom: 16 }}>
+                <style>{"@media(max-width:768px) { .pops-photo-av { grid-template-columns: 1fr !important; } }"}</style>
+                <div style={{ background: T.surface, border: `1px solid ${border}`, borderRadius: 14, boxShadow: CARD_SHADOW, padding: "14px 16px" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: FONT.xs.size, fontWeight: 800, letterSpacing: .8, textTransform: "uppercase", color: textMuted, marginBottom: 8 }}>
+                    <Icon as={Camera} size={13}/> Photo du bâtiment
+                  </div>
+                  {!onOpenChantier ? (
+                    <div style={{ fontSize: FONT.sm.size, color: textMuted }}>La photo du bâtiment se trouve sur les fiches chantier, auxquelles votre profil n'a pas accès.</div>
+                  ) : !etat.charge ? (
+                    <div style={{ fontSize: FONT.sm.size, color: textMuted, fontStyle: "italic" }}>Chargement…</div>
+                  ) : photoOperation ? (
+                    <>
+                      <div style={{ height: 220, borderRadius: 12, overflow: "hidden", background: "rgba(128,128,128,0.08)" }}>
+                        <img src={photoOperation.url} alt={`Bâtiment — ${op.nom}`} loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}/>
+                      </div>
+                      {photoOperation.source === "logement" && (
+                        <button type="button" onClick={() => onOpenChantier(photoOperation.chantierId)}
+                          title="Ouvrir la fiche de ce logement (la photo s'y modifie)"
+                          style={{ marginTop: 6, background: "transparent", border: "none", padding: 0, color: textSub, cursor: "pointer", fontFamily: "inherit", fontSize: FONT.xs.size + 1, textDecoration: "underline" }}>
+                          Photo de {photoOperation.chantierNom}
+                        </button>
+                      )}
+                    </>
+                  ) : (
+                    <div style={{ height: 220, borderRadius: 12, border: `2px dashed ${border}`, background: "rgba(128,128,128,0.06)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8, color: textMuted, padding: 12, textAlign: "center" }}>
+                      <Icon as={Camera} size={32} strokeWidth={1.5} style={{ opacity: .5 }}/>
+                      <span style={{ fontSize: FONT.sm.size, fontWeight: 600 }}>Pas encore de photo du bâtiment</span>
+                      <button type="button" onClick={() => onOpenChantier(premier.id)}
+                        style={{ background: "transparent", border: "none", padding: 0, color: acc.accent, cursor: "pointer", fontFamily: "inherit", fontSize: FONT.xs.size + 1, fontWeight: 700, textDecoration: "underline" }}>
+                        Ajouter une photo depuis la fiche de {premier.nom}
+                      </button>
+                    </div>
+                  )}
+                </div>
+                <div style={{ background: T.surface, border: `1px solid ${border}`, borderRadius: 14, boxShadow: CARD_SHADOW, padding: "14px 16px", display: "flex", flexDirection: "column", gap: 12 }}>
+                  {/* Même valeur, même libellé que l'onglet Financier (agg.avancement). */}
+                  <div>
+                    <div style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: FONT.sm.size, color: textSub, marginBottom: 6 }}>
+                      <span style={{ fontWeight: 700 }}>Avancement de l'opération <span style={{ fontWeight: 500, color: textMuted }}>(pondéré par le vendu HT de chaque logement)</span></span>
+                      {etat.charge && avancementCalculable && <span style={{ fontWeight: 800, color: text }}>{agg.avancement}%</span>}
+                    </div>
+                    {!etat.charge ? (
+                      <div style={{ fontSize: FONT.sm.size, color: textMuted, fontStyle: "italic" }}>Chargement…</div>
+                    ) : avancementCalculable ? (
+                      <ProgressBar value={agg.avancement} color={op.couleur} height={8}/>
+                    ) : (
+                      <div style={{ fontSize: FONT.sm.size, color: "#f5a623", fontWeight: 600 }}>Avancement non calculable : aucun logement chiffré (phasage avec prix de vente).</div>
+                    )}
+                  </div>
+                  {etat.charge && (
+                    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                      <div style={{ fontSize: FONT.xs.size, fontWeight: 800, letterSpacing: .7, textTransform: "uppercase", color: textMuted }}>Par logement</div>
+                      {chantiersOp.map((c) => {
+                        const info = tableauDeBord.infos[c.id];
+                        return (
+                          <div key={c.id}>
+                            <div style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: FONT.xs.size + 1, color: textSub, marginBottom: 3 }}>
+                              <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 }}>{c.nom}</span>
+                              {info?.avancement != null
+                                ? <span style={{ fontWeight: 800, color: text }}>{info.avancement}%</span>
+                                : <span style={{ fontStyle: "italic", color: textMuted, whiteSpace: "nowrap" }}>{info?.avancementAbsent || "avancement inconnu"}</span>}
+                            </div>
+                            {info?.avancement != null && <ProgressBar value={info.avancement} color={c.couleur || op.couleur} height={5}/>}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
+          {chantiersOp.length > 0 && (
+            <LocalisationNotesOperation T={T} acc={acc} op={op} chantiersOp={chantiersOp}
+              onOpenChantier={onOpenChantier} peutVoirTodos={peutVoirTodos} profil={profil}/>
+          )}
+          {chantiersOp.length === 0 && aucunChantier}
+        </>
+      ) : chantiersOp.length === 0 ? (
+        aucunChantier
+      ) : onglet === "facturation" && onOpenChantier ? (
+        /* Tâche 5 : facturation de chaque logement, lue comme sur sa fiche. */
+        <FacturationOperation T={T} acc={acc} facturation={facturationOp} onOpenChantier={onOpenChantier}/>
+      ) : onglet === "photo" && onOpenChantier ? (
+        /* Tâche 5 : photos des fiches chantier des logements. */
+        <PhotosOperation T={T} acc={acc} chantiersOp={chantiersOp} tousPhasages={etat.tousPhasages || []}
+          phasagesCharges={etat.charge} onOpenChantier={onOpenChantier}/>
+      ) : onglet === "planifier" && peutPlanifier ? (
+        <Suspense fallback={<div style={{ color: textMuted, fontSize: 13, padding: 20 }}>Chargement du moteur de planning…</div>}>
+          <PlanificationOperation T={T} acc={acc} op={op} chantiersOp={chantiersOp}/>
+        </Suspense>
+      ) : onglet === "chemin-de-fer" ? (
+        <Suspense fallback={<div style={{ color: textMuted, fontSize: 13, padding: 20 }}>Chargement du chemin de fer…</div>}>
+          <CheminDeFerVue chantiers={chantiers} T={T} branch={branch} onOuvrirAdmin={onOuvrirAdmin} opIdForce={op.id} embedded/>
+        </Suspense>
+      ) : (
           <>
-          {/* ── KPI financiers agrégés ── */}
-          <div className="pops-kpis" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 12, marginBottom: 16 }}>
-            <KpiCard T={T} icon={Wallet} iconColor="#5b8af5" label="Vendu HT" bold
-              value={agg.vendu > 0 ? eur(agg.vendu) : "—"}
-              sub={`${agg.nbAvecPhasage}/${agg.nbChantiers} logements chiffrés`}
-              onClick={() => setKpiDetail("vendu")}/>
-            <KpiCard T={T} icon={Clock} iconColor="#f5a623" label="Coût MO réel"
-              value={eur(agg.moReel)}
-              sub={`${fmtH(agg.hReelles)} h réelles / ${fmtH(agg.hVendues)} h prévues${agg.hHorsDevis > 0 ? ` (dont ${fmtH(agg.hHorsDevis)}h hors devis)` : ""}`}
-              onClick={() => setKpiDetail("mo")}/>
-            {(() => {
-              const d = carteDeriveOperation(agg);
-              return (
-                <KpiCard T={T} icon={Gauge} iconColor={d.couleur || "#818cf8"} label="Dérive heures prévues"
+          {/* ── KPI financiers agrégés (tâche 4 : 4 cartes + détail par famille,
+               comme la page Phasage — operationFinancierKpi.mjs). Chaque carte
+               du détail reprend EXACTEMENT les props d'avant (valeur, sous-titre,
+               clic, couleurs de santé) : aucun montant n'est recalculé. Icônes
+               neutres, sauf celles qui disent la santé. ── */}
+          {(() => {
+            const icoNeutre = textMuted;
+            const d = carteDeriveOperation(agg);
+            const sousHeures = `${fmtH(agg.hReelles)} h réelles / ${fmtH(agg.hVendues)} h prévues${agg.hHorsDevis > 0 ? ` (dont ${fmtH(agg.hHorsDevis)}h hors devis)` : ""}`;
+            const couleurMargePrev = agg.vendu > 0 ? couleurMarge(agg.margePrev, agg.margePrevPct ?? 0) : textMuted;
+            const cartesKpi = {
+              venduHT: (
+                <KpiCard T={T} icon={Wallet} iconColor={icoNeutre} label="Vendu HT" bold
+                  value={agg.vendu > 0 ? eur(agg.vendu) : "—"}
+                  sub={`${agg.nbAvecPhasage}/${agg.nbChantiers} logements chiffrés`}
+                  onClick={() => setKpiDetail("vendu")}/>
+              ),
+              margePrev: (
+                <KpiCard T={T} icon={Banknote} iconColor={couleurMargePrev} label="Marge prévisionnelle"
+                  value={agg.vendu > 0 ? eur(agg.margePrev) : "—"}
+                  sub={agg.vendu > 0 ? `${pctTxt(agg.margePrevPct)} au devis` : undefined}
+                  onClick={() => setKpiDetail("marge_prev")}/>
+              ),
+              coutMO: (
+                <KpiCard T={T} icon={Clock} iconColor={icoNeutre} label="Coût MO réel"
+                  value={eur(agg.moReel)}
+                  sub={sousHeures}
+                  onClick={() => setKpiDetail("mo")}/>
+              ),
+              matReel: (
+                <KpiCard T={T} icon={Package} iconColor={icoNeutre} label="Matériaux réels"
+                  value={eur(agg.mat)}
+                  sub={agg.matPrev > 0 ? `prévu : ${eur(agg.matPrev)}` : undefined}
+                  onClick={() => setKpiDetail("mat")}/>
+              ),
+              fg: (
+                <KpiCard T={T} icon={Receipt} iconColor={icoNeutre} label="Frais généraux"
+                  value={agg.fg > 0 ? eur(agg.fg) : "—"}
+                  onClick={() => setKpiDetail("fg")}/>
+              ),
+              budgetRestant: (
+                <KpiCard T={T} icon={Wallet} iconColor={icoNeutre}
+                  label="Budget restant" value={agg.vendu > 0 ? eur(agg.marge) : "—"}
+                  sub="vendu − coûts engagés · ce n'est pas une marge"
+                  onClick={() => setKpiDetail("budget")}/>
+              ),
+              margeAvancement: (
+                <KpiCard T={T} icon={agg.margeAvancement >= 0 ? TrendingUp : TrendingDown} iconColor={margeColor} accent={margeColor} bold
+                  label="Marge à l'avancement" value={agg.vendu > 0 ? eur(agg.margeAvancement) : "—"}
+                  sub={agg.vendu > 0 ? (agg.margeAvancementPct != null ? `${pctTxt(agg.margeAvancementPct)} de la production` : "rien de produit pour l'instant") : "vendu HT non renseigné"}
+                  onClick={() => setKpiDetail("marge")}/>
+              ),
+              // Marge à terminaison (demande de François du 09/11/2026), juste
+              // avant la marge probable, comme dans le Bilan : somme des marges
+              // à terminaison des logements (computeChantierFinance).
+              margeATerminaison: (
+                <KpiCard T={T} icon={agg.margeATerminaison >= 0 ? TrendingUp : TrendingDown} iconColor={icoNeutre}
+                  label="Marge à terminaison" value={agg.vendu > 0 ? eur(agg.margeATerminaison) : "—"}
+                  sub={agg.vendu > 0 ? `${pctTxt(agg.margeATerminaisonPct)} du vendu · si le reste se passe comme le devis` : undefined}/>
+              ),
+              margeProbable: (
+                <KpiCard T={T} icon={agg.margeProbable >= 0 ? TrendingUp : TrendingDown} iconColor={icoNeutre}
+                  label="Marge probable" value={agg.vendu > 0 ? eur(agg.margeProbable) : "—"}
+                  sub={agg.vendu > 0 ? `${pctTxt(agg.margeProbablePct)} du vendu · si on continue au rythme actuel` : undefined}/>
+              ),
+              derive: (
+                <KpiCard T={T} icon={Gauge} iconColor={d.couleur || icoNeutre} label="Dérive heures prévues"
                   value={d.valeurTexte} sub={d.sousLabel} accent={d.couleur}
                   onClick={() => setKpiDetail("derive")}/>
-              );
-            })()}
-            <KpiCard T={T} icon={Package} iconColor="#5b8af5" label="Matériaux réels"
-              value={eur(agg.mat)}
-              sub={agg.matPrev > 0 ? `prévu : ${eur(agg.matPrev)}` : undefined}
-              onClick={() => setKpiDetail("mat")}/>
-            <KpiCard T={T} icon={Receipt} iconColor="#c084fc" label="Frais généraux"
-              value={agg.fg > 0 ? eur(agg.fg) : "—"}
-              onClick={() => setKpiDetail("fg")}/>
-            <KpiCard T={T} icon={agg.margeAvancement >= 0 ? TrendingUp : TrendingDown} iconColor={margeColor} accent={margeColor} bold
-              label="Marge à l'avancement" value={agg.vendu > 0 ? eur(agg.margeAvancement) : "—"}
-              sub={agg.vendu > 0 ? (agg.margeAvancementPct != null ? `${pctTxt(agg.margeAvancementPct)} de la production` : "rien de produit pour l'instant") : "vendu HT non renseigné"}
-              onClick={() => setKpiDetail("marge")}/>
-            {/* Marge à terminaison (demande de François du 09/11/2026), juste
-                avant la marge probable, comme dans le Bilan : somme des marges
-                à terminaison des logements (computeChantierFinance). */}
-            <KpiCard T={T} icon={agg.margeATerminaison >= 0 ? TrendingUp : TrendingDown} iconColor="#8b5cf6"
-              label="Marge à terminaison" value={agg.vendu > 0 ? eur(agg.margeATerminaison) : "—"}
-              sub={agg.vendu > 0 ? `${pctTxt(agg.margeATerminaisonPct)} du vendu · si le reste se passe comme le devis` : undefined}/>
-            <KpiCard T={T} icon={agg.margeProbable >= 0 ? TrendingUp : TrendingDown} iconColor="#8b5cf6"
-              label="Marge probable" value={agg.vendu > 0 ? eur(agg.margeProbable) : "—"}
-              sub={agg.vendu > 0 ? `${pctTxt(agg.margeProbablePct)} du vendu · si on continue au rythme actuel` : undefined}/>
-            <KpiCard T={T} icon={Wallet} iconColor="#9ca3af"
-              label="Budget restant" value={agg.vendu > 0 ? eur(agg.marge) : "—"}
-              sub="vendu − coûts engagés · ce n'est pas une marge"
-              onClick={() => setKpiDetail("budget")}/>
-            <KpiCard T={T} icon={Banknote} iconColor="#22c55e" label="Marge prévisionnelle"
-              value={agg.vendu > 0 ? eur(agg.margePrev) : "—"}
-              sub={agg.vendu > 0 ? `${pctTxt(agg.margePrevPct)} au devis` : undefined}
-              onClick={() => setKpiDetail("marge_prev")}/>
-          </div>
+              ),
+            };
+            return (
+              <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 16 }}>
+                {/* Rangée principale : 4 cartes (2 colonnes sur téléphone) */}
+                <div className="pops-kpis" style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 12 }}>
+                  {cartesKpi.venduHT}
+                  {cartesKpi.budgetRestant}
+                  <KpiMargePrevueProbable T={T} couleurIcone={couleurMargePrev}
+                    prevue={{ valeur: agg.margePrev, renseigne: agg.vendu > 0,
+                      texte: agg.vendu > 0 ? eur(agg.margePrev) : "—", onClick: () => setKpiDetail("marge_prev") }}
+                    probable={{ valeur: agg.margeProbable, renseigne: agg.vendu > 0,
+                      texte: agg.vendu > 0 ? eur(agg.margeProbable) : "—" }}/>
+                  {/* « Heures » = la carte « Dérive heures prévues » (même valeur,
+                      même couleur, même clic), heures réelles / prévues en dessous
+                      (mêmes expressions que « Coût MO réel ») ; si la dérive n'est
+                      pas calculable, la raison reste écrite. */}
+                  <KpiCard T={T} icon={Gauge} iconColor={d.couleur || icoNeutre} label="Heures"
+                    value={d.valeurTexte}
+                    sub={agg.derive == null ? `${sousHeures} · ${d.sousLabel}` : sousHeures}
+                    accent={d.couleur}
+                    onClick={() => setKpiDetail("derive")}/>
+                </div>
+                {/* Dépliant : les 10 cartes d'avant, rangées en familles */}
+                <button onClick={basculerKpiDetail} aria-expanded={kpiDetailOuvert}
+                  style={{
+                    alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: 6,
+                    padding: "4px 10px", borderRadius: RADIUS.sm,
+                    border: `1px solid ${border}`, background: T.card, color: textSub,
+                    fontFamily: "inherit", fontSize: FONT.xs.size + 1, fontWeight: 700, cursor: "pointer",
+                  }}>
+                  <Icon as={kpiDetailOuvert ? ChevronDown : ChevronRight} size={13}/>
+                  {kpiDetailOuvert ? "Masquer le détail des chiffres" : "Voir le détail des chiffres"}
+                </button>
+                {kpiDetailOuvert && (
+                  <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                    {FAMILLES_DETAIL_KPI.map((fam) => (
+                      <div key={fam.cle}>
+                        <div style={{ fontSize: FONT.xs.size, fontWeight: 800, color: textMuted, letterSpacing: .6, textTransform: "uppercase", marginBottom: 6 }}>
+                          {fam.titre}
+                        </div>
+                        <div className="pops-kpis" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 12 }}>
+                          {fam.cartes.map((c) => <React.Fragment key={c}>{cartesKpi[c]}</React.Fragment>)}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
 
           {/* ── Avancement + décomposition du vendu ── */}
           <div style={{ background: T.surface, border: `1px solid ${border}`, borderRadius: 14, boxShadow: CARD_SHADOW, padding: "14px 16px", marginBottom: 16, display: "flex", flexDirection: "column", gap: 12 }}>
@@ -973,83 +1581,143 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
             )}
           </div>
 
-          {/* ── Tableau des logements ── */}
-          <div style={{ background: T.surface, border: `1px solid ${border}`, borderRadius: 14, boxShadow: CARD_SHADOW, padding: "6px 4px", marginBottom: 16, overflowX: "auto" }}>
-            <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 850 }}>
-              <thead>
-                <tr>
-                  <th style={{ ...th, textAlign: "left" }}>Logement</th>
-                  <th style={{ ...th, textAlign: "left" }}>Statut</th>
-                  <th style={th}>Avanc.</th>
-                  <th style={th}>Vendu HT</th>
-                  <th style={th}>Coût MO</th>
-                  <th style={th}>Matériaux</th>
-                  <th style={th}>Marge prév.</th>
-                  <th style={th}>Marge à l'avancement</th>
-                  <th style={th}>Marge à terminaison</th>
-                  <th style={th}>Marge probable</th>
-                  <th style={th}>Heures (réel/vendu)</th>
-                </tr>
-              </thead>
-              <tbody>
-                {chantiersOp.map((c) => {
-                  const f = finParChantier[c.id];
-                  const b = f?.finance.brut;
-                  const s = STATUTS[c.statut] || STATUTS.en_cours;
-                  const mColor = b && b.prixHTChantier > 0 ? couleurMarge(b.margeAvancement, b.productionCumulee > 0 ? b.margeAvancement / b.productionCumulee * 100 : 0) : textMuted;
-                  const mPrevColor = b && b.prixHTChantier > 0 ? couleurMarge(b.margePrevChantier, b.margePrevPctChantier ?? 0) : textMuted;
-                  return (
-                    <tr key={c.id} className={onOpenChantier ? "pops-row-clic" : undefined}
-                      onClick={onOpenChantier ? () => onOpenChantier(c.id) : undefined}
-                      style={{ borderTop: `1px solid ${border}`, cursor: onOpenChantier ? "pointer" : "default" }}>
-                      <td style={{ ...td, textAlign: "left", color: text, fontWeight: 700 }}>
-                        <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-                          <span style={{ width: 9, height: 9, borderRadius: 3, background: c.couleur || "#888", flexShrink: 0 }}/>
-                          {c.nom}
-                          {onOpenChantier && <Icon as={ExternalLink} size={11} style={{ opacity: .45 }}/>}
-                        </span>
-                      </td>
-                      <td style={{ ...td, textAlign: "left" }}>
-                        <span style={{
-                          fontSize: 10.5, fontWeight: 700, padding: "2px 9px", borderRadius: RADIUS.pill,
-                          color: s.color, background: s.bg, border: `1px solid ${s.color}40`, whiteSpace: "nowrap",
-                        }}>{s.label}</span>
-                      </td>
-                      {!b ? (
-                        <td colSpan={9} style={{ ...td, textAlign: "left", fontStyle: "italic", color: textMuted }}>Sans phasage — hors chiffres</td>
-                      ) : (
-                        <>
-                          <td style={{ ...td, fontWeight: 700, color: text }}>{b.avancementChantier}%</td>
-                          <td style={td}>{b.prixHTChantier > 0 ? eur(b.prixHTChantier) : "—"}</td>
-                          <td style={td}>{eur(b.coutMOTotalChantier)}</td>
-                          <td style={td}>{eur(b.coutMatChantier)}</td>
-                          <td style={{ ...td, fontWeight: 700, color: mPrevColor }}>{b.prixHTChantier > 0 ? eur(b.margePrevChantier) : "—"}</td>
-                          <td style={{ ...td, fontWeight: 800, color: mColor }}>{b.prixHTChantier > 0 ? `${eur(b.margeAvancement)}${b.repris ? " · repris" : ""}` : "—"}</td>
-                          <td style={{ ...td, fontWeight: 700, color: b.margeATerminaison >= 0 ? "#8b5cf6" : "#e15a5a" }}>{b.prixHTChantier > 0 ? eur(b.margeATerminaison) : "—"}</td>
-                          <td style={{ ...td, fontWeight: 700, color: b.margeProbable >= 0 ? "#8b5cf6" : "#e15a5a" }}>{b.prixHTChantier > 0 ? eur(b.margeProbable) : "—"}</td>
-                          <td style={td}>{fmtH(b.heuresReellesTotalChantier)}h / {fmtH(b.heuresVenduesChantier)}h{b.heuresHorsDevisChantier > 0 ? ` (dont ${fmtH(b.heuresHorsDevisChantier)}h hors devis)` : ""}</td>
-                        </>
-                      )}
+          {/* ── Tableau des logements (tâche 10 : cartes sur téléphone).
+               Valeurs d'une ligne écrites UNE fois (valeursLogement /
+               valeursTotal) et lues par le tableau comme par les cartes. ── */}
+          {(() => {
+            const valeursLogement = (c) => {
+              const b = finParChantier[c.id]?.finance.brut;
+              if (!b) return null;
+              const mColor = b.prixHTChantier > 0 ? couleurMarge(b.margeAvancement, b.productionCumulee > 0 ? b.margeAvancement / b.productionCumulee * 100 : 0) : textMuted;
+              const mPrevColor = b.prixHTChantier > 0 ? couleurMarge(b.margePrevChantier, b.margePrevPctChantier ?? 0) : textMuted;
+              return {
+                avancement: { texte: `${b.avancementChantier}%`, couleur: text, gras: 700 },
+                vendu: { texte: b.prixHTChantier > 0 ? eur(b.prixHTChantier) : "—" },
+                mo: { texte: eur(b.coutMOTotalChantier) },
+                mat: { texte: eur(b.coutMatChantier) },
+                margePrev: { texte: b.prixHTChantier > 0 ? eur(b.margePrevChantier) : "—", couleur: mPrevColor, gras: 700 },
+                margeAv: { texte: b.prixHTChantier > 0 ? `${eur(b.margeAvancement)}${b.repris ? " · repris" : ""}` : "—", couleur: mColor, gras: 800 },
+                margeTerm: { texte: b.prixHTChantier > 0 ? eur(b.margeATerminaison) : "—", couleur: b.margeATerminaison >= 0 ? "#8b5cf6" : "#e15a5a", gras: 700 },
+                margeProb: { texte: b.prixHTChantier > 0 ? eur(b.margeProbable) : "—", couleur: b.margeProbable >= 0 ? "#8b5cf6" : "#e15a5a", gras: 700 },
+                heures: { texte: `${fmtH(b.heuresReellesTotalChantier)}h / ${fmtH(b.heuresVenduesChantier)}h${b.heuresHorsDevisChantier > 0 ? ` (dont ${fmtH(b.heuresHorsDevisChantier)}h hors devis)` : ""}` },
+              };
+            };
+            const valeursTotal = {
+              avancement: { texte: `${agg.avancement}%`, couleur: text, gras: 800 },
+              vendu: { texte: agg.vendu > 0 ? eur(agg.vendu) : "—", couleur: text, gras: 800 },
+              mo: { texte: eur(agg.moReel), couleur: text, gras: 800 },
+              mat: { texte: eur(agg.mat), couleur: text, gras: 800 },
+              margePrev: { texte: agg.vendu > 0 ? eur(agg.margePrev) : "—", couleur: agg.vendu > 0 ? couleurMarge(agg.margePrev, agg.margePrevPct ?? 0) : textMuted, gras: 800 },
+              margeAv: { texte: agg.vendu > 0 ? eur(agg.margeAvancement) : "—", couleur: margeColor, gras: 800 },
+              margeTerm: { texte: agg.vendu > 0 ? eur(agg.margeATerminaison) : "—", couleur: agg.margeATerminaison >= 0 ? "#8b5cf6" : "#e15a5a", gras: 800 },
+              margeProb: { texte: agg.vendu > 0 ? eur(agg.margeProbable) : "—", couleur: agg.margeProbable >= 0 ? "#8b5cf6" : "#e15a5a", gras: 800 },
+              heures: { texte: `${fmtH(agg.hReelles)}h / ${fmtH(agg.hVendues)}h${agg.hHorsDevis > 0 ? ` (dont ${fmtH(agg.hHorsDevis)}h hors devis)` : ""}`, couleur: text, gras: 800 },
+            };
+            // Ordre et libellés des colonnes (cartes téléphone ; le tableau a
+            // ses en-têtes écrits ci-dessous, dans le même ordre).
+            const COLONNES = [
+              ["avancement", "Avancement"], ["vendu", "Vendu HT"], ["mo", "Coût MO"], ["mat", "Matériaux"],
+              ["margePrev", "Marge prév."], ["margeAv", "Marge à l'avancement"], ["margeTerm", "Marge à terminaison"],
+              ["margeProb", "Marge probable"], ["heures", "Heures (réel/vendu)"],
+            ];
+            const cellule = (v) => <td style={{ ...td, ...(v.couleur ? { color: v.couleur } : {}), ...(v.gras ? { fontWeight: v.gras } : {}) }}>{v.texte}</td>;
+            const pastilleStatut = (c) => {
+              const s = STATUTS[c.statut] || STATUTS.en_cours;
+              return (
+                <span style={{
+                  fontSize: 10.5, fontWeight: 700, padding: "2px 9px", borderRadius: RADIUS.pill,
+                  color: s.color, background: s.bg, border: `1px solid ${s.color}40`, whiteSpace: "nowrap",
+                }}>{s.label}</span>
+              );
+            };
+
+            if (isMobile) {
+              const ligne = (libelle, v) => (
+                <div key={libelle} style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 10, padding: "4px 0", fontSize: FONT.sm.size }}>
+                  <span style={{ color: textMuted }}>{libelle}</span>
+                  <span style={{ textAlign: "right", color: v.couleur || textSub, fontWeight: v.gras || 600 }}>{v.texte}</span>
+                </div>
+              );
+              return (
+                <div data-operation-logements-cartes style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 16 }}>
+                  <div style={{ fontSize: FONT.xs.size, fontWeight: 800, letterSpacing: .7, textTransform: "uppercase", color: textMuted }}>Logements</div>
+                  {chantiersOp.map((c) => {
+                    const v = valeursLogement(c);
+                    return (
+                      <div key={c.id} className={onOpenChantier ? "pops-row-clic" : undefined}
+                        onClick={onOpenChantier ? () => onOpenChantier(c.id) : undefined}
+                        style={{ background: T.surface, border: `1px solid ${border}`, borderLeft: `3px solid ${c.couleur || "#888"}`, borderRadius: 14, boxShadow: CARD_SHADOW, padding: "11px 13px", cursor: onOpenChantier ? "pointer" : "default" }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6, flexWrap: "wrap" }}>
+                          <span style={{ fontWeight: 800, color: text, fontSize: FONT.sm.size + 1, flex: 1, minWidth: 0 }}>{c.nom}</span>
+                          {pastilleStatut(c)}
+                          {onOpenChantier && <Icon as={ExternalLink} size={12} style={{ opacity: .45 }}/>}
+                        </div>
+                        {!v
+                          ? <div style={{ fontSize: FONT.sm.size, fontStyle: "italic", color: textMuted }}>Sans phasage — hors chiffres</div>
+                          : COLONNES.map(([cle, libelle]) => ligne(libelle, v[cle]))}
+                      </div>
+                    );
+                  })}
+                  <div style={{ background: T.card, border: `1px solid ${border}`, borderRadius: 14, padding: "11px 13px" }}>
+                    <div style={{ fontWeight: 900, color: text, fontSize: FONT.sm.size + 1, marginBottom: 6 }}>Total opération</div>
+                    {COLONNES.map(([cle, libelle]) => ligne(libelle, valeursTotal[cle]))}
+                  </div>
+                </div>
+              );
+            }
+
+            return (
+              <div style={{ background: T.surface, border: `1px solid ${border}`, borderRadius: 16, boxShadow: CARD_SHADOW, padding: "6px 4px", marginBottom: 16, overflowX: "auto" }}>
+                <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 850 }}>
+                  <thead>
+                    <tr>
+                      <th style={{ ...th, textAlign: "left" }}>Logement</th>
+                      <th style={{ ...th, textAlign: "left" }}>Statut</th>
+                      <th style={th}>Avanc.</th>
+                      <th style={th}>Vendu HT</th>
+                      <th style={th}>Coût MO</th>
+                      <th style={th}>Matériaux</th>
+                      <th style={th}>Marge prév.</th>
+                      <th style={th}>Marge à l'avancement</th>
+                      <th style={th}>Marge à terminaison</th>
+                      <th style={th}>Marge probable</th>
+                      <th style={th}>Heures (réel/vendu)</th>
                     </tr>
-                  );
-                })}
-                {/* Ligne de total */}
-                <tr style={{ borderTop: `2px solid ${border}` }}>
-                  <td style={{ ...td, textAlign: "left", fontWeight: 800, color: text }}>Total opération</td>
-                  <td style={td}/>
-                  <td style={{ ...td, fontWeight: 800, color: text }}>{agg.avancement}%</td>
-                  <td style={{ ...td, fontWeight: 800, color: text }}>{agg.vendu > 0 ? eur(agg.vendu) : "—"}</td>
-                  <td style={{ ...td, fontWeight: 800, color: text }}>{eur(agg.moReel)}</td>
-                  <td style={{ ...td, fontWeight: 800, color: text }}>{eur(agg.mat)}</td>
-                  <td style={{ ...td, fontWeight: 800, color: agg.vendu > 0 ? couleurMarge(agg.margePrev, agg.margePrevPct ?? 0) : textMuted }}>{agg.vendu > 0 ? eur(agg.margePrev) : "—"}</td>
-                  <td style={{ ...td, fontWeight: 800, color: margeColor }}>{agg.vendu > 0 ? eur(agg.margeAvancement) : "—"}</td>
-                  <td style={{ ...td, fontWeight: 800, color: agg.margeATerminaison >= 0 ? "#8b5cf6" : "#e15a5a" }}>{agg.vendu > 0 ? eur(agg.margeATerminaison) : "—"}</td>
-                  <td style={{ ...td, fontWeight: 800, color: agg.margeProbable >= 0 ? "#8b5cf6" : "#e15a5a" }}>{agg.vendu > 0 ? eur(agg.margeProbable) : "—"}</td>
-                  <td style={{ ...td, fontWeight: 800, color: text }}>{fmtH(agg.hReelles)}h / {fmtH(agg.hVendues)}h{agg.hHorsDevis > 0 ? ` (dont ${fmtH(agg.hHorsDevis)}h hors devis)` : ""}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+                  </thead>
+                  <tbody>
+                    {chantiersOp.map((c) => {
+                      const v = valeursLogement(c);
+                      return (
+                        <tr key={c.id} className={onOpenChantier ? "pops-row-clic" : undefined}
+                          onClick={onOpenChantier ? () => onOpenChantier(c.id) : undefined}
+                          style={{ borderTop: `1px solid ${border}`, cursor: onOpenChantier ? "pointer" : "default" }}>
+                          <td style={{ ...td, textAlign: "left", color: text, fontWeight: 700 }}>
+                            <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                              <span style={{ width: 9, height: 9, borderRadius: 3, background: c.couleur || "#888", flexShrink: 0 }}/>
+                              {c.nom}
+                              {onOpenChantier && <Icon as={ExternalLink} size={11} style={{ opacity: .45 }}/>}
+                            </span>
+                          </td>
+                          <td style={{ ...td, textAlign: "left" }}>{pastilleStatut(c)}</td>
+                          {!v ? (
+                            <td colSpan={9} style={{ ...td, textAlign: "left", fontStyle: "italic", color: textMuted }}>Sans phasage — hors chiffres</td>
+                          ) : (
+                            <>{COLONNES.map(([cle]) => <React.Fragment key={cle}>{cellule(v[cle])}</React.Fragment>)}</>
+                          )}
+                        </tr>
+                      );
+                    })}
+                    {/* Ligne de total */}
+                    <tr style={{ borderTop: `2px solid ${border}` }}>
+                      <td style={{ ...td, textAlign: "left", fontWeight: 800, color: text }}>Total opération</td>
+                      <td style={td}/>
+                      {COLONNES.map(([cle]) => <React.Fragment key={cle}>{cellule(valeursTotal[cle])}</React.Fragment>)}
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            );
+          })()}
 
           {/* ── Diagramme financier consolidé de l'opération ── */}
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -1067,17 +1735,20 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
                 <option value="tout">Tout l'historique</option>
               </select>
             </div>
-            {consolide.stats.sansReference.length > 0 && (
-              <div style={{ padding: "8px 12px", borderRadius: 10, border: `1px dashed ${border}`, fontSize: 12.5, color: textSub }}>
-                <strong>Sans référence figée</strong> (hors courbes de référence — prendre la référence depuis la fiche chantier) : {consolide.stats.sansReference.map((c) => c.nom).join(" · ")}
-              </div>
-            )}
-            {consolide.stats.nonApparies.length > 0 && (
-              <div style={{ padding: "8px 12px", borderRadius: 10, background: "rgba(245,166,35,.12)",
-                border: "1px solid rgba(245,166,35,.4)", fontSize: 12.5, color: "#b97a10", fontWeight: 600 }}>
-                Non apparié{consolide.stats.nonApparies.length > 1 ? "s" : ""} aux États financiers (jointure par nom) — absent{consolide.stats.nonApparies.length > 1 ? "s" : ""} des recettes réelles : {consolide.stats.nonApparies.map((c) => c.nom).join(" · ")}
-              </div>
-            )}
+            {/* Avertissements en phrases courtes, avec ce qu'il faut faire
+                (tâche 4) ; les logements concernés restent nommés en dépliant. */}
+            {avertissementsDiagramme(consolide.stats).map((a) => (
+              <details key={a.cle} style={a.ton === "alerte"
+                ? { padding: "8px 12px", borderRadius: 10, background: "rgba(245,166,35,.12)", border: "1px solid rgba(245,166,35,.4)", fontSize: 12.5, color: "#b97a10" }
+                : { padding: "8px 12px", borderRadius: 10, border: `1px dashed ${border}`, fontSize: 12.5, color: textSub }}>
+                <summary style={{ cursor: "pointer", lineHeight: 1.45 }}>
+                  <strong>{a.texte}</strong> {a.action}
+                </summary>
+                <div style={{ marginTop: 6, lineHeight: 1.45 }}>
+                  {a.noms.length > 1 ? "Logements concernés" : "Logement concerné"} : {a.noms.join(" · ")}
+                </div>
+              </details>
+            ))}
             {dataGraphe.length > 0 ? (
               <div ref={grapheRef} style={{ background: T.surface, border: `1px solid ${border}`, borderRadius: 12, padding: "16px 14px 6px", minWidth: 0 }}>
                 <Suspense fallback={<div style={{ color: textMuted, fontSize: 13, padding: 20 }}>Chargement du graphique…</div>}>
@@ -1088,15 +1759,17 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
                 <div style={{ fontSize: 11.5, color: textMuted, textAlign: "center", margin: "2px 0 8px" }}>
                   Trait plein = réel · pointillés = référence figée · somme des logements de l'opération, cumuls mensuels € HT · clic sur la légende = masquer/afficher
                 </div>
+                <NoteProductionGeneree T={T} production={productionOp} operation
+                  moisVisibles={dataGraphe.map((r) => r.mois)}
+                  erreur={relevesOp.cle === idsProduction ? relevesOp.erreur : null}/>
               </div>
             ) : (
               <div style={{ color: textMuted, fontSize: 13 }}>Aucune donnée mensuelle sur la période choisie.</div>
             )}
           </div>
           </>
-          )}
-        </>
       )}
+      </div>
 
       {kpiDetail && (() => {
         // Présentation seule (icône, couleur) : le contenu vient du module pur

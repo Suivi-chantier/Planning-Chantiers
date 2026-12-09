@@ -153,7 +153,7 @@ export async function chargerDonneesExportOperation({
     parIds("rapports",
       "id, chantier_id, ouvrier, date_rapport, taches, remarque, submitted_at, photos_chantier, trajet_matin_min, trajet_soir_min, statut, valide_par, heures_indirectes"),
     parIds("commande_lignes",
-      "id, chantier_id, libelle, reference, quantite, unite, prix_unitaire, prix_total, materiau_id, lot_id, nature, ouvrage_id, created_at, commande:commandes(id, doc_numero, numero_en_attente, date_doc, fournisseur_nom, statut_completude, statut_facturation)"),
+      "id, chantier_id, libelle, reference, quantite, unite, prix_unitaire, prix_total, materiau_id, lot_id, nature, ouvrage_id, created_at, commande:commandes(id, doc_numero, numero_en_attente, date_doc, fournisseur_nom, statut_completude, statut_facturation, doc_type)"),
     parIds("besoins",
       "id, chantier_id, article, quantite, unite, ouvrier_demandeur, statut, notes, priorite, created_at, materiau_id"),
     parIds("controles_groupe",

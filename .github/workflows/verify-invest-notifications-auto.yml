@@ -1,0 +1,27 @@
+name: Verify Invest notifications automatiques
+
+on:
+  pull_request:
+    paths:
+      - 'src/Invest/notifications.jsx'
+      - 'src/Invest/notificationsAuto.*'
+      - 'src/Invest/tableauBord.mjs'
+      - 'src/Invest/dashboardPresentation.mjs'
+      - 'src/Invest/annuaire.mjs'
+      - 'supabase/migrations/20261203120000_invest_notifications_destinataire.sql'
+      - 'scripts/verif-invest-notifications-auto.mjs'
+      - '.github/workflows/verify-invest-notifications-auto.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Notifications automatiques Invest (cloche classée, destinataire par compte, silence 20 h à 7 h)
+        run: node scripts/verif-invest-notifications-auto.mjs

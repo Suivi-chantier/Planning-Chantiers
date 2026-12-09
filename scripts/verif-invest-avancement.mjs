@@ -176,14 +176,14 @@ test("14. module pur : ni base, ni horloge, ni écriture", () => {
 
 test("15. câblage : Synthèse par défaut, les trois vues partagent les mêmes lignes, seule l'édition d'étape écrit", () => {
   const V2 = lire("src/Invest/crm/CrmV2.jsx"), SY = lire("src/Invest/crm/CrmSynthese.jsx"), AV = lire("src/Invest/crm/CrmAvancement.jsx"), PA = lire("src/Invest/crm/CrmEtapePanneau.jsx");
-  assert.match(V2, /useState\("synthese"\)/);
+  assert.match(V2, /useState\(VUE_PAR_DEFAUT\)/);
   assert.match(V2, /lignesAvancement\(/); assert.match(V2, /syntheseClients\(/); assert.match(V2, /<CrmSynthese /); assert.match(V2, /<CrmAvancement /);
   assert.match(V2, /<CrmEtapePanneau /); assert.match(V2, /charger\(\)/, "toute modification recharge les données partagées");
   assert.ok(!/\.(update|insert|delete|upsert)\(/.test(V2 + SY + AV), "tableaux en lecture seule");
   assert.match(PA, /PanneauEtape/, "même panneau que la fiche Dossier");
   assert.ok(!/from\("invest_dossiers"\)\.(update|insert|delete|upsert)|from\("invest_clients"\)\.(update|insert|delete|upsert)|delete\(/.test(PA), "le panneau ne touche ni dossiers, ni clients, ni ne supprime");
   assert.match(PA, /from\("invest_dossier_etapes"\)\.update\(\{ date_debut: debut \|\| null, date_fin: fin \|\| null \}\)/, "seules les dates sont écrites en direct");
-  assert.match(AV, /position: "sticky"/); assert.match(AV, /top: 0/); assert.match(AV, /ETAPES_PARCOURS\.map/);
+  assert.match(AV, /ETAPES_PARCOURS\.map/); assert.ok(!/overflow: "auto"/.test(AV), "plus de défilement latéral : les 11 étapes tiennent à l'écran");
   assert.ok(!/etape_num|invest_clients\.etape/.test(V2 + SY + AV + PA + lire("src/Invest/crm/avancementVue.mjs")), "aucun retour aux 13 anciennes étapes");
 });
 

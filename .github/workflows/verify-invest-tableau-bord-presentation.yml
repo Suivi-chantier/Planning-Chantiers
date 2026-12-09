@@ -1,0 +1,28 @@
+name: Verify Invest tableau de bord présentation
+
+on:
+  pull_request:
+    paths:
+      - 'src/Invest/dashboardPresentation.mjs'
+      - 'src/Invest/_shared.jsx'
+      - 'src/Invest/Dashboard.jsx'
+      - 'src/Invest/DashboardVue.jsx'
+      - 'src/Invest/tableauBord.mjs'
+      - 'src/Invest/styleRenovation.*'
+      - 'src/Renovation/journalMaj.js'
+      - 'scripts/verif-invest-tableau-bord-presentation.mjs'
+      - '.github/workflows/verify-invest-tableau-bord-presentation.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Tableau de bord Invest (présentation, deux niveaux, un client = une ligne, non disponible)
+        run: node scripts/verif-invest-tableau-bord-presentation.mjs

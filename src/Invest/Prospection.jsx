@@ -1,9 +1,24 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "../supabase";
-import { loadDraft, saveDraft, clearDraft } from "../hooks";
+import { loadDraft, saveDraft, clearDraft, useIsMobile } from "../hooks";
 import { Icon } from "../ui";
-import { FONT, RADIUS } from "../constants";
-import { THEMES_INV, SU, WA, DA, fmtDashboardEur, readNavTarget, useAnnuaireInvest } from "./_shared";
+import { FONT, RADIUS, MARQUE } from "../constants";
+import { TuileChiffre, BlocCarte, BandeauAccueil } from "./styleRenovation.jsx";
+import {
+  EXPLICATIONS_TUILES, valeursTuiles, detailTotalProspects, couleurConseiller, joursDeRetard,
+  colonnesPipeline, LARGEUR_COLONNE_TELEPHONE,
+} from "./prospectionPresentation.mjs";
+import {
+  estEnRelance, etapeAffichage, libelleCompteur, libelleStatut, rangTri, statutCible,
+  statutPourCompteur, troisiemeRelance, compteurRelance,
+} from "./prospectionRelances.mjs";
+import { expliquerScore } from "./prospectionScoreExplication.mjs";
+import { THEMES_INV, SU, WA, DA, fmtDashboardEur, readNavTarget, useAnnuaireInvest, NAV } from "./_shared";
+import { fichesCrmEnProspects, chercherDoublon, messageDoublon } from "./prospectsUnifies.mjs";
+import CarteOpportunitesCrm from "./opportunites/CarteOpportunitesCrm";
+import { rattacherInteretsAuClient } from "./opportunites/carteCrmSupabase";
+import { messageRattachement } from "./opportunites/carteCrm";
+import { normaliserEmail, normaliserTelephone, motifIlikeExact, trouverParTelephone } from "./crm/rapprochement";
 import {
   UserPlus,
   Search,
@@ -58,14 +73,15 @@ import {
 const STATUTS = [
   { id: "nouveau", label: "Nouveau", icon: UserPlus, color: "#60A5FA", tone: "Lead entrant" },
   { id: "contact", label: "Contact", icon: Phone, color: "#F59E0B", tone: "Premier échange" },
-  { id: "relance", label: "Relance", icon: RefreshCw, color: "#FB923C", tone: "À relancer" },
-  { id: "relance_1", label: "Relance 1", icon: Clock, color: "#F97316", tone: "Suivi actif" },
-  { id: "relance_2", label: "Relance 2", icon: AlertTriangle, color: "#EF4444", tone: "Dernière relance" },
+  // Une seule étape « À relancer » : le compteur (1re, 2e, 3e relance) vient de prospectionRelances.mjs.
+  { id: "relance", label: "À relancer", icon: RefreshCw, color: "#FB923C", tone: "1re, 2e ou 3e relance" },
   { id: "rdv", label: "RDV", icon: Calendar, color: "#8B5CF6", tone: "Rendez-vous" },
   { id: "proposition", label: "Proposition", icon: Target, color: "#22C55E", tone: "Offre envoyée" },
   { id: "signe", label: "Signé", icon: CheckCircle2, color: SU, tone: "Converti" },
   { id: "perdu", label: "Perdu", icon: XCircle, color: "#64748B", tone: "Sorti du pipe" },
 ];
+
+const TEXTE_AIDE_IMPORT = "Import accepté : CSV, JSON, TXT, VCF ou liste collée. Champs reconnus : prénom, nom, téléphone, email, source, responsable, objectif, budget, zone, relance, note.";
 
 const SOURCES = [
   "",
@@ -244,7 +260,8 @@ function prospectName(p) {
 
 function statusOf(statut) {
   if (statut === "converti") return STATUTS.find((s) => s.id === "signe");
-  return STATUTS.find((s) => s.id === statut) || STATUTS[0];
+  const etape = etapeAffichage(statut);
+  return STATUTS.find((s) => s.id === etape) || STATUTS[0];
 }
 
 function statusSoftBg(statut) {
@@ -261,7 +278,7 @@ function isLostStatus(statut) {
 }
 
 function isRelaunchStatus(statut) {
-  return ["relance", "relance_1", "relance_2"].includes(statut);
+  return estEnRelance(statut);
 }
 
 function moneyValue(p) {
@@ -394,15 +411,15 @@ function transformationScoreDetail(p = {}) {
       break;
     case "relance":
       avancement = 8;
-      reasons.push("Prospect en relance simple.");
+      reasons.push("Prospect en 1re relance.");
       break;
     case "relance_1":
       avancement = 6;
-      reasons.push("Prospect en Relance 1.");
+      reasons.push("Prospect en 2e relance.");
       break;
     case "relance_2":
       avancement = 3;
-      reasons.push("Prospect en Relance 2 : probabilité plus faible.");
+      reasons.push("Prospect en 3e relance : probabilité plus faible.");
       break;
     case "nouveau":
     default:
@@ -468,9 +485,9 @@ function transformationScoreDetail(p = {}) {
     penalties.push("Aucune prochaine action planifiée.");
   }
 
-  if (p.statut === "relance_2" && !p.date_rdv) {
+  if (troisiemeRelance(p.statut) && !p.date_rdv) {
     penalty -= 10;
-    penalties.push("Relance 2 sans RDV : probabilité de transformation réduite.");
+    penalties.push("3e relance sans RDV : probabilité de transformation réduite.");
   }
 
   if (!p.telephone && !p.email) {
@@ -514,7 +531,10 @@ function priorityScore(p) {
 
 function temperature(p) {
   const detail = transformationScoreDetail(p);
+  const explication = expliquerScore(detail);
   return {
+    phrase: explication.phrase,
+    pesePlus: explication.pesePlus,
     label: detail.label,
     color: detail.color,
     score: detail.score,
@@ -1085,7 +1105,7 @@ function ChartBar({ label, value, max, color, T, valueLabel }) {
         >
           {label}
         </div>
-        <div style={{ color: T.text, fontSize: 11.5, fontWeight: 900, fontFamily: "'DM Mono', monospace" }}>
+        <div style={{ color: T.text, fontSize: 11.5, fontWeight: 900, fontVariantNumeric: "tabular-nums" }}>
           {valueLabel || value}
         </div>
       </div>
@@ -1140,7 +1160,7 @@ function FunnelStep({ label, count, total, color, T }) {
     <div style={{ border: `1px solid ${T.border}`, background: T.cardHover, borderRadius: RADIUS.md, padding: 10 }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
         <div style={{ color: T.text, fontSize: 12, fontWeight: 900 }}>{label}</div>
-        <div style={{ color, fontSize: 12, fontWeight: 900, fontFamily: "'DM Mono', monospace" }}>{count}</div>
+        <div style={{ color, fontSize: 12, fontWeight: 900, fontVariantNumeric: "tabular-nums" }}>{count}</div>
       </div>
       <div style={{ height: 7, borderRadius: 999, background: "rgba(148,163,184,.16)", overflow: "hidden", marginBottom: 6 }}>
         <div style={{ width: `${Math.max(4, pct)}%`, height: "100%", background: color, borderRadius: 999 }} />
@@ -1208,7 +1228,7 @@ function AdvancedBarRow({ label, value, max, color, T, helper, valueLabel }) {
           </div>
           {helper ? <div style={{ color: T.textMuted, fontSize: 10, marginTop: 1 }}>{helper}</div> : null}
         </div>
-        <div style={{ color: T.text, fontSize: 11.5, fontWeight: 950, fontFamily: "'DM Mono', monospace", flexShrink: 0 }}>{valueLabel || value}</div>
+        <div style={{ color: T.text, fontSize: 11.5, fontWeight: 950, fontVariantNumeric: "tabular-nums", flexShrink: 0 }}>{valueLabel || value}</div>
       </div>
       <div style={{ height: 9, borderRadius: 999, background: "rgba(148,163,184,.15)", overflow: "hidden" }}>
         <div style={{ width: `${pct}%`, height: "100%", borderRadius: 999, background: color || T.accent }} />
@@ -1279,7 +1299,7 @@ function ConversionSourceCard({ data, T }) {
             <div key={row.label} style={{ marginBottom: 13 }}>
               <div style={{ display: "flex", justifyContent: "space-between", gap: 8, marginBottom: 5 }}>
                 <div style={{ color: T.textSub, fontSize: 11.5, fontWeight: 900 }}>{row.label}</div>
-                <div style={{ color: T.text, fontSize: 11.5, fontWeight: 950, fontFamily: "'DM Mono', monospace" }}>
+                <div style={{ color: T.text, fontSize: 11.5, fontWeight: 950, fontVariantNumeric: "tabular-nums" }}>
                   {row.signed}/{row.total} · {row.rate}%
                 </div>
               </div>
@@ -1491,7 +1511,7 @@ function KpiAnalysisView({ prospects, stats, T }) {
   const late = prospects.filter((p) => isLate(p.date_prochaine_action) && isActiveProspect(p)).length;
   const withoutNextAction = prospects.filter((p) => isActiveProspect(p) && !p.date_prochaine_action).length;
   const withoutContact = prospects.filter((p) => !p.telephone && !p.email).length;
-  const relance2 = prospects.filter((p) => p.statut === "relance_2").length;
+  const relance2 = prospects.filter((p) => troisiemeRelance(p.statut)).length;
   const propositions = prospects.filter((p) => ["proposition", "signe", "converti"].includes(p.statut)).length;
   const rdv = prospects.filter((p) => p.statut === "rdv" || p.date_rdv).length;
   const caPotential = prospects.reduce((sum, p) => sum + moneyValue(p), 0);
@@ -1504,7 +1524,7 @@ function KpiAnalysisView({ prospects, stats, T }) {
 
   const byStatus = STATUTS.map((s) => ({
     label: s.label,
-    value: prospects.filter((p) => p.statut === s.id || (s.id === "signe" && p.statut === "converti")).length,
+    value: prospects.filter((p) => etapeAffichage(p.statut) === s.id || (s.id === "signe" && p.statut === "converti")).length,
     color: s.color,
     helper: s.tone,
   }));
@@ -1553,7 +1573,7 @@ function KpiAnalysisView({ prospects, stats, T }) {
 
   const insights = [];
   if (late > 0) insights.push({ icon: AlertTriangle, color: DA, label: `${late} prospect(s) en retard`, text: "Des relances sont dépassées. À traiter en priorité dans la vue Planning." });
-  if (relance2 > 0) insights.push({ icon: RefreshCw, color: "#EF4444", label: `${relance2} prospect(s) en Relance 2`, text: "Ces prospects risquent de sortir du tunnel. Prévoir une décision : dernier appel, RDV, ou perdu." });
+  if (relance2 > 0) insights.push({ icon: RefreshCw, color: "#EF4444", label: `${relance2} prospect(s) en 3e relance`, text: "Ces prospects risquent de sortir du tunnel. Prévoir une décision : dernier appel, RDV, ou perdu." });
   if (withoutNextAction > 0) insights.push({ icon: Clock, color: WA, label: `${withoutNextAction} prospect(s) sans prochaine action`, text: "Chaque prospect actif devrait avoir une prochaine action et une date de relance." });
   if (withoutContact > 0) insights.push({ icon: Mail, color: WA, label: `${withoutContact} prospect(s) sans contact`, text: "Téléphone ou email manquant : la qualité de la donnée doit être améliorée." });
   if (conversionRate >= 25 && total >= 4) insights.push({ icon: CheckCircle2, color: SU, label: "Conversion encourageante", text: `Le taux de conversion est de ${conversionRate}%. L'enjeu est maintenant d'augmenter le volume qualifié.` });
@@ -1562,7 +1582,7 @@ function KpiAnalysisView({ prospects, stats, T }) {
   return (
     <div style={{ display: "grid", gap: 12 }}>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10 }}>
-        <AnalysisStatCard icon={Users} label="Prospects" value={total} helper={`${active} actifs`} color="#60A5FA" T={T} />
+        <AnalysisStatCard icon={Users} label="Prospects (total)" value={total} helper={detailTotalProspects({ total, actifs: active, signes: signed, perdus: lost })} color="#60A5FA" T={T} />
         <AnalysisStatCard icon={TrendingUp} label="Conversion" value={`${conversionRate}%`} helper={`${signed} signé(s) · ${lostRate}% perdus`} color={conversionRate >= 25 ? SU : WA} T={T} />
         <AnalysisStatCard icon={Calendar} label="RDV" value={`${rdvRate}%`} helper={`${rdv} RDV identifiés`} color="#8B5CF6" T={T} />
         <AnalysisStatCard icon={Target} label="Proposition" value={`${proposalRate}%`} helper={`${propositions} proposition(s)`} color="#22C55E" T={T} />
@@ -1598,7 +1618,7 @@ function KpiAnalysisView({ prospects, stats, T }) {
           data={[
             { label: "Sans prochaine action", value: withoutNextAction, helper: "Prospects actifs" },
             { label: "Sans téléphone / email", value: withoutContact, helper: "Données de contact" },
-            { label: "Relance 2", value: relance2, helper: "Risque de perte" },
+            { label: "3e relance", value: relance2, helper: "Risque de perte" },
             { label: "En retard", value: late, helper: "Relance dépassée" },
           ].filter((row) => row.value > 0)}
           T={T}
@@ -1685,66 +1705,11 @@ function Select({ value, onChange, options }) {
   );
 }
 
-function Kpi({ icon, label, value, color, T }) {
-  return (
-    <div
-      className="inv-card"
-      style={{
-        padding: "10px 12px",
-        display: "flex",
-        alignItems: "center",
-        gap: 10,
-        minHeight: 58,
-      }}
-    >
-      <div
-        style={{
-          width: 32,
-          height: 32,
-          borderRadius: RADIUS.md,
-          background: `${color}18`,
-          color,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          flexShrink: 0,
-        }}
-      >
-        <Icon as={icon} size={16} />
-      </div>
-
-      <div style={{ minWidth: 0 }}>
-        <div
-          style={{
-            color: T.textMuted,
-            fontSize: 10,
-            fontWeight: 900,
-            textTransform: "uppercase",
-            letterSpacing: 0.5,
-          }}
-        >
-          {label}
-        </div>
-        <div
-          style={{
-            color: T.text,
-            fontSize: 17,
-            fontWeight: 900,
-            fontFamily: "'DM Mono', monospace",
-          }}
-        >
-          {value}
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function StatusPills({ value, onChange }) {
   return (
     <div style={{ display: "grid", gridTemplateColumns: "repeat(6, 1fr)", gap: 6 }}>
       {STATUTS.map((s) => {
-        const active = value === s.id || (value === "converti" && s.id === "signe");
+        const active = etapeAffichage(value) === s.id || (value === "converti" && s.id === "signe");
         return (
           <button
             key={s.id}
@@ -1766,6 +1731,30 @@ function StatusPills({ value, onChange }) {
           </button>
         );
       })}
+      {estEnRelance(value) && (
+        <div data-compteur-relances style={{ gridColumn: "1 / -1", display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", marginTop: 2 }}>
+          <span style={{ fontSize: 11, fontWeight: 800, color: "#9CA3AF" }}>Compteur :</span>
+          {[1, 2, 3].map((n) => {
+            const st = statutPourCompteur(n);
+            const actif = compteurRelance(value) === n;
+            return (
+              <button
+                key={n}
+                type="button"
+                onClick={() => onChange(st)}
+                style={{
+                  border: `1px solid ${actif ? "#FB923C" : "rgba(148,163,184,.22)"}`,
+                  background: actif ? "#FB923C22" : "transparent",
+                  color: actif ? "#FB923C" : "#9CA3AF",
+                  borderRadius: 999, height: 26, padding: "0 10px", fontSize: 11, fontWeight: 900, cursor: "pointer",
+                }}
+              >
+                {libelleCompteur(st)}
+              </button>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
@@ -1792,93 +1781,77 @@ function QuickFilterButton({ active, icon, label, count, color, onClick, T }) {
     >
       <Icon as={icon} size={13} />
       {label}
-      {typeof count === "number" && <span style={{ fontFamily: "'DM Mono', monospace" }}>{count}</span>}
+      {typeof count === "number" && <span style={{ fontVariantNumeric: "tabular-nums" }}>{count}</span>}
     </button>
   );
 }
 
-function ProspectDragCard({ p, selected, onClick, onDragStart, onDragEnd, T, showStatus = false }) {
+function ProspectDragCard({ p, selected, onClick, onDragStart, onDragEnd, T, showStatus = false, glisser = true }) {
   const temp = temperature(p);
   const late = isLate(p.date_prochaine_action);
+  const statut = statusOf(p.statut);
+  const retard = joursDeRetard(p.date_prochaine_action, todayIso());
+  const conseiller = conseillerDisplayName(p.responsable);
+  const couleurC = couleurConseiller(conseillerKey(p.responsable));
 
   return (
     <button
       type="button"
-      draggable
-      onDragStart={(e) => onDragStart(e, p)}
+      draggable={glisser}
+      data-carte-prospect={statut.id}
+      onDragStart={(e) => { if (p._depuisCrm) { e.preventDefault(); return; } onDragStart(e, p); }}
       onDragEnd={onDragEnd}
       onClick={onClick}
       title={showStatus ? "Glisser-déposer dans la colonne d'un conseiller pour lui attribuer ce prospect" : "Glisser-déposer dans une autre colonne pour changer le statut"}
       style={{
         width: "100%",
         border: `1px solid ${selected ? T.accent : T.border}`,
-        background: selected ? T.accentBg : T.card,
-        borderRadius: RADIUS.md,
-        padding: "8px 8px",
-        cursor: "grab",
+        borderLeft: `3px solid ${late ? DA : statut.color}`,
+        background: selected ? T.accentBg : `linear-gradient(155deg, ${statut.color}16, ${T.card} 62%)`,
+        borderRadius: 12,
+        padding: "9px 9px 8px",
+        cursor: glisser ? "grab" : "pointer",
         textAlign: "left",
-        marginBottom: 7,
-        boxShadow: selected ? `0 0 0 1px ${T.accent}30` : "none",
+        marginBottom: 8,
+        boxShadow: selected ? `0 0 0 1px ${T.accent}30` : "0 1px 3px rgba(0,0,0,0.14)",
+        display: "block",
+        minWidth: 0,
       }}
     >
-      <div style={{ display: "grid", gridTemplateColumns: "16px 1fr", gap: 6, alignItems: "start" }}>
-        <div style={{ color: T.textMuted, paddingTop: 2 }}>
-          <Icon as={GripVertical} size={13} />
-        </div>
+      <div style={{ color: T.text, fontWeight: 800, fontSize: 13, lineHeight: 1.25, overflowWrap: "anywhere" }}>
+        {prospectName(p)}
+      </div>
 
-        <div style={{ minWidth: 0 }}>
-          <div
-            style={{
-              color: T.text,
-              fontWeight: 900,
-              fontSize: 12,
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
-            }}
-          >
-            {prospectName(p)}
-          </div>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 5 }}>
+        <span
+          data-etiquette-conseiller="oui"
+          style={{
+            display: "inline-block", padding: "1px 8px", borderRadius: 999, background: `${couleurC}22`, color: couleurC,
+            border: `1px solid ${couleurC}55`, fontSize: 10.5, fontWeight: 700, maxWidth: "100%",
+            overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+          }}
+        >
+          {conseiller || "À attribuer"}
+        </span>
+        {showStatus && <Badge color={statut.color} T={T}>{libelleStatut(p.statut, statut.label)}</Badge>}
+        {!showStatus && estEnRelance(p.statut) && <Badge color={statut.color} T={T}>{libelleCompteur(p.statut)}</Badge>}
+        {p._depuisCrm && <Badge color="#2563eb" T={T}>Fiche CRM Clients</Badge>}
+      </div>
 
-          {showStatus && (
-            <div style={{ marginTop: 4 }}>
-              <Badge color={statusOf(p.statut).color} T={T}>{statusOf(p.statut).label}</Badge>
-            </div>
-          )}
+      <div style={{ color: late ? DA : T.textSub, fontSize: 11, marginTop: 6, display: "flex", alignItems: "flex-start", gap: 4, minWidth: 0 }}>
+        <span style={{ flexShrink: 0, paddingTop: 1 }}><Icon as={Clock} size={11} /></span>
+        <span style={{ overflowWrap: "anywhere", lineHeight: 1.3 }}>
+          {p.prochaine_action || "Aucune action"}
+          {p.date_prochaine_action ? ` · ${fmtDate(p.date_prochaine_action)}` : ""}
+          {retard > 0 ? ` · en retard de ${retard} j` : ""}
+        </span>
+      </div>
 
-          <div
-            style={{
-              color: T.textMuted,
-              fontSize: 10.5,
-              marginTop: 2,
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
-            }}
-          >
-            {[p.telephone, p.email].filter(Boolean).join(" · ") || "Coordonnées à compléter"}
-          </div>
-
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "1fr auto",
-              gap: 6,
-              alignItems: "center",
-              marginTop: 7,
-            }}
-          >
-            <div style={{ color: late ? DA : T.textSub, fontSize: 10.5, display: "flex", alignItems: "center", gap: 4, minWidth: 0 }}>
-              <Icon as={Clock} size={12} />
-              <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                {p.prochaine_action || "Aucune action"}
-                {p.date_prochaine_action ? ` · ${fmtDate(p.date_prochaine_action)}` : ""}
-              </span>
-            </div>
-
-            <Badge color={temp.color} T={T}>{temp.label} · {temp.score}/100</Badge>
-          </div>
-        </div>
+      <div style={{ marginTop: 6 }}>
+        <Badge color={temp.color} T={T}>{temp.label} · {temp.score}/100</Badge>
+      </div>
+      <div data-phrase-score="oui" title={temp.phrase} style={{ color: T.textMuted, fontSize: 10.5, lineHeight: 1.3, marginTop: 4, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+        {temp.phrase}
       </div>
     </button>
   );
@@ -1895,6 +1868,7 @@ function PipelineColumn({
   onDragOver,
   onDragLeave,
   onDrop,
+  glisser,
   T,
 }) {
   const IconStatus = statut.icon;
@@ -1902,77 +1876,64 @@ function PipelineColumn({
 
   return (
     <div
+      data-colonne-pipeline={statut.id}
       onDragOver={(e) => onDragOver(e, statut.id)}
       onDragLeave={onDragLeave}
       onDrop={(e) => onDrop(e, statut.id)}
       style={{
-        background: activeDrop ? `${statut.color}18` : "rgba(255,255,255,.032)",
+        background: activeDrop ? `${statut.color}18` : T.card,
         border: `1px solid ${activeDrop ? statut.color : T.border}`,
         borderTop: `3px solid ${statut.color}`,
-        borderRadius: 22,
-        padding: 10,
-        minHeight: 520,
-        transition: "all .12s ease",
-        boxShadow: activeDrop ? `0 18px 45px ${statut.color}18` : "0 14px 35px rgba(2,6,23,.16)",
+        borderRadius: 16,
+        boxShadow: "0 1px 3px rgba(0,0,0,0.18)",
+        padding: 8,
+        minWidth: 0,
+        alignSelf: "start",
+        transition: "background .12s ease, border-color .12s ease",
       }}
     >
       <div
         style={{
           display: "flex",
-          alignItems: "flex-start",
+          alignItems: "center",
           justifyContent: "space-between",
-          gap: 10,
-          marginBottom: 12,
-          padding: "10px 10px 11px",
-          borderRadius: 16,
-          background: statusSoftBg(statut.id),
-          border: `1px solid ${statut.color}35`,
+          gap: 6,
+          marginBottom: 8,
+          padding: "2px 2px 8px",
+          borderBottom: `1px solid ${T.rowBorder || T.border}`,
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: 9, minWidth: 0 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
           <div
             style={{
-              width: 32,
-              height: 32,
-              borderRadius: 12,
-              background: `${statut.color}20`,
-              border: `1px solid ${statut.color}45`,
-              color: statut.color,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              flexShrink: 0,
+              width: 24, height: 24, borderRadius: RADIUS.md, background: `${statut.color}1a`, color: statut.color,
+              display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
             }}
           >
-            <Icon as={IconStatus} size={15} />
+            <Icon as={IconStatus} size={13} strokeWidth={2} />
           </div>
-
-          <div style={{ minWidth: 0 }}>
-            <div
-              style={{
-                color: T.text,
-                fontSize: 13,
-                fontWeight: 950,
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
-              }}
-            >
-              {statut.label}
-            </div>
-            <div style={{ color: T.textMuted, fontSize: 10.5, marginTop: 1 }}>
-              {statut.tone || "Suivi commercial"}
-            </div>
+          <div
+            style={{
+              color: T.textSub, fontSize: FONT.xs.size, fontWeight: 700, letterSpacing: 0.8, textTransform: "uppercase",
+              overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+            }}
+            title={statut.tone}
+          >
+            {statut.label}
           </div>
         </div>
 
-        <div style={{ textAlign: "right", flexShrink: 0 }}>
-          <div style={{ color: T.text, fontSize: 15, fontWeight: 950, lineHeight: 1 }}>{prospects.length}</div>
-          <div style={{ color: T.textMuted, fontSize: 10, marginTop: 3 }}>prospect(s)</div>
-        </div>
+        <span
+          style={{
+            minWidth: 22, textAlign: "center", padding: "1px 7px", borderRadius: 999, background: `${statut.color}22`,
+            color: statut.color, fontSize: 12, fontWeight: 800, flexShrink: 0,
+          }}
+        >
+          {prospects.length}
+        </span>
       </div>
 
-      <div style={{ minHeight: 112 }}>
+      <div>
         {prospects.length === 0 ? (
           <div
             style={{
@@ -1981,11 +1942,10 @@ function PipelineColumn({
               color: activeDrop ? statut.color : T.textMuted,
               fontSize: 11,
               textAlign: "center",
-              padding: "34px 8px",
-              background: "rgba(255,255,255,.02)",
+              padding: "14px 6px",
             }}
           >
-            Déposer ici
+            {glisser ? "Déposer ici" : "Aucun prospect"}
           </div>
         ) : (
           prospects.map((p) => (
@@ -1996,6 +1956,7 @@ function PipelineColumn({
               onClick={() => onSelect(p)}
               onDragStart={onDragStart}
               onDragEnd={onDragEnd}
+              glisser={glisser}
               T={T}
             />
           ))
@@ -2008,6 +1969,7 @@ function PipelineColumn({
 function PlanningMiniCard({ p, onClick, selected, T }) {
   const temp = temperature(p);
   const late = isLate(p.date_prochaine_action);
+  const retard = joursDeRetard(p.date_prochaine_action, todayIso());
 
   return (
     <button
@@ -2016,46 +1978,34 @@ function PlanningMiniCard({ p, onClick, selected, T }) {
       style={{
         width: "100%",
         border: `1px solid ${selected ? T.accent : T.border}`,
+        borderLeft: `3px solid ${late ? DA : T.border}`,
         background: selected ? T.accentBg : T.card,
-        borderRadius: RADIUS.md,
-        padding: "7px 8px",
+        borderRadius: 10,
+        padding: "8px 9px",
         cursor: "pointer",
         textAlign: "left",
         marginBottom: 6,
+        display: "block",
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6 }}>
-        <div
-          style={{
-            color: T.text,
-            fontSize: 12,
-            fontWeight: 900,
-            overflow: "hidden",
-            whiteSpace: "nowrap",
-            textOverflow: "ellipsis",
-          }}
-        >
-          {prospectName(p)}
-        </div>
-        <Badge color={temp.color} T={T}>{temp.label} · {temp.score}/100</Badge>
+      <div style={{ color: T.text, fontSize: 12.5, fontWeight: 800, lineHeight: 1.25, overflowWrap: "anywhere" }}>
+        {prospectName(p)}
       </div>
 
-      <div
-        style={{
-          color: late ? DA : T.textSub,
-          fontSize: 10.5,
-          marginTop: 4,
-          display: "flex",
-          alignItems: "center",
-          gap: 4,
-          minWidth: 0,
-        }}
-      >
-        <Icon as={ListChecks} size={10} />
-        <span style={{ overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>
+      <div style={{ color: late ? DA : T.textSub, fontSize: 11, marginTop: 4, display: "flex", alignItems: "flex-start", gap: 4 }}>
+        <span style={{ flexShrink: 0, paddingTop: 1 }}><Icon as={ListChecks} size={11} /></span>
+        <span style={{ overflowWrap: "anywhere", lineHeight: 1.3 }}>
           {p.prochaine_action || "Action à définir"}
           {p.date_prochaine_action ? ` · ${fmtDate(p.date_prochaine_action)}` : ""}
+          {retard > 0 ? ` · en retard de ${retard} j` : ""}
         </span>
+      </div>
+
+      <div style={{ marginTop: 5 }}>
+        <Badge color={temp.color} T={T}>{temp.label} · {temp.score}/100</Badge>
+      </div>
+      <div data-phrase-score="oui" title={temp.phrase} style={{ color: T.textMuted, fontSize: 10.5, lineHeight: 1.3, marginTop: 4, overflowWrap: "anywhere" }}>
+        {temp.phrase}
       </div>
     </button>
   );
@@ -2066,12 +2016,16 @@ function PlanningBucket({ title, subtitle, icon, color, items, onSelect, selecte
 
   return (
     <div
+      data-planning-bucket={title}
       style={{
         border: `1px solid ${T.border}`,
-        background: T.cardHover,
-        borderRadius: RADIUS.lg,
-        padding: 9,
-        minHeight: 130,
+        borderTop: `3px solid ${color}`,
+        background: T.card,
+        borderRadius: 16,
+        boxShadow: "0 1px 3px rgba(0,0,0,0.18)",
+        padding: 10,
+        alignSelf: "start",
+        minWidth: 0,
       }}
     >
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 8 }}>
@@ -2079,44 +2033,32 @@ function PlanningBucket({ title, subtitle, icon, color, items, onSelect, selecte
           <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
             <span
               style={{
-                width: 24,
-                height: 24,
-                borderRadius: RADIUS.md,
-                background: `${color}18`,
-                color,
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-                flexShrink: 0,
+                width: 24, height: 24, borderRadius: RADIUS.md, background: `${color}1a`, color,
+                display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
               }}
             >
               <Icon as={IconBucket} size={13} />
             </span>
-            <span style={{ color: T.text, fontSize: 12, fontWeight: 900 }}>{title}</span>
+            <span style={{ color: T.textSub, fontSize: FONT.xs.size, fontWeight: 700, letterSpacing: 1, textTransform: "uppercase" }}>{title}</span>
           </div>
-          <div style={{ color: T.textMuted, fontSize: 10.5, marginTop: 3 }}>{subtitle}</div>
+          <div style={{ color: T.textMuted, fontSize: 11, marginTop: 3 }}>{subtitle}</div>
         </div>
 
         <Badge color={color} T={T}>{items.length}</Badge>
       </div>
 
-      <div style={{ maxHeight: 128, overflowY: "auto", paddingRight: 2 }}>
+      <div style={{ maxHeight: 420, overflowY: "auto", paddingRight: 2 }}>
         {items.length === 0 ? (
           <div
             style={{
-              color: T.textMuted,
-              fontSize: 11,
-              border: `1px dashed ${T.border}`,
-              borderRadius: RADIUS.md,
-              padding: "34px 8px",
-              background: "rgba(255,255,255,.02)",
-              textAlign: "center",
+              color: T.textMuted, fontSize: 11, border: `1px dashed ${T.border}`, borderRadius: RADIUS.md,
+              padding: "12px 8px", textAlign: "center",
             }}
           >
             Rien à faire
           </div>
         ) : (
-          items.slice(0, 6).map((p) => (
+          items.map((p) => (
             <PlanningMiniCard
               key={p.id}
               p={p}
@@ -2133,20 +2075,17 @@ function PlanningBucket({ title, subtitle, icon, color, items, onSelect, selecte
 
 function PlanningPanel({ buckets, onSelect, selectedId, T }) {
   return (
-    <div className="inv-card" style={{ padding: 10, marginBottom: 12 }}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, marginBottom: 9 }}>
-        <div>
-          <div style={{ color: T.text, fontSize: 14, fontWeight: 900, display: "flex", alignItems: "center", gap: 6 }}>
-            <Icon as={CalendarDays} size={15} />
-            Planning commercial
-          </div>
-          <div style={{ color: T.textMuted, fontSize: 11, marginTop: 2 }}>
-            Visualisation des actions à faire : retard, aujourd'hui, demain, 7 jours, 14 jours, 30 jours et 3 mois
-          </div>
-        </div>
+    <BlocCarte
+      T={T}
+      titre="Planning commercial"
+      icone={CalendarDays}
+      ton="bleu"
+      padding="12px"
+    >
+      <div style={{ color: T.textMuted, fontSize: 12, marginBottom: 10 }}>
+        Actions à faire : en retard d'abord, puis aujourd'hui, demain, 7 jours, 14 jours, 30 jours et 3 mois.
       </div>
-
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(205px, 1fr))", gap: 10 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))", gap: 10 }}>
         {buckets.map((bucket) => (
           <PlanningBucket
             key={bucket.id}
@@ -2157,7 +2096,7 @@ function PlanningPanel({ buckets, onSelect, selectedId, T }) {
           />
         ))}
       </div>
-    </div>
+    </BlocCarte>
   );
 }
 
@@ -2166,24 +2105,26 @@ function ViewButton({ active, icon, label, helper, onClick, T }) {
     <button
       type="button"
       onClick={onClick}
+      title={helper}
+      data-vue={label}
       style={{
         border: `1px solid ${active ? T.accent : T.border}`,
-        background: active ? T.accentBg : T.cardHover,
+        background: active ? T.accentBg : "transparent",
         color: active ? T.accent : T.textSub,
         borderRadius: RADIUS.md,
-        padding: "8px 10px",
+        padding: "7px 12px",
         cursor: "pointer",
-        textAlign: "left",
-        minHeight: 52,
+        display: "inline-flex",
+        alignItems: "center",
+        gap: 6,
+        fontSize: 13,
+        fontWeight: 700,
+        whiteSpace: "nowrap",
+        flexShrink: 0,
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 13, fontWeight: 900 }}>
-        <Icon as={icon} size={14} />
-        {label}
-      </div>
-      <div style={{ fontSize: 10.5, color: active ? T.textSub : T.textMuted, marginTop: 3 }}>
-        {helper}
-      </div>
+      <Icon as={icon} size={14} />
+      {label}
     </button>
   );
 }
@@ -2199,7 +2140,8 @@ function ListView({ prospects, selectedId, onSelect, onStatusChange, T }) {
     });
 
   return (
-    <div className="inv-card" style={{ padding: 0, overflow: "hidden" }}>
+    <div className="inv-card" style={{ padding: 0, overflowX: "auto" }}>
+      <div style={{ minWidth: 760 }}>
       <div
         style={{
           display: "grid",
@@ -2272,6 +2214,9 @@ function ListView({ prospects, selectedId, onSelect, onStatusChange, T }) {
                     <Badge color={temp.color} T={T}>{temp.label} · {temp.score}/100</Badge>
                     {p.source && <span style={{ color: T.textMuted, fontSize: 10.5 }}>{p.source}</span>}
                   </div>
+                  <div data-phrase-score="oui" title={temp.phrase} style={{ color: T.textMuted, fontSize: 10.5, marginTop: 3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    {temp.phrase}
+                  </div>
                 </div>
 
                 <div style={{ minWidth: 0 }}>
@@ -2303,7 +2248,7 @@ function ListView({ prospects, selectedId, onSelect, onStatusChange, T }) {
                 <div onClick={(e) => e.stopPropagation()}>
                   <select
                     className="inv-sel"
-                    value={p.statut === "converti" ? "signe" : p.statut || "nouveau"}
+                    value={p.statut === "converti" ? "signe" : etapeAffichage(p.statut || "nouveau")}
                     onChange={(e) => onStatusChange(p.id, e.target.value)}
                     style={{
                       height: 30,
@@ -2317,6 +2262,9 @@ function ListView({ prospects, selectedId, onSelect, onStatusChange, T }) {
                       <option key={s.id} value={s.id}>{s.label}</option>
                     ))}
                   </select>
+                  {estEnRelance(p.statut) && (
+                    <div style={{ fontSize: 10.5, fontWeight: 800, color: st.color, marginTop: 2 }}>{libelleCompteur(p.statut)}</div>
+                  )}
                 </div>
 
                 <div
@@ -2355,7 +2303,7 @@ function ListView({ prospects, selectedId, onSelect, onStatusChange, T }) {
                     fontSize: 12,
                     fontWeight: 900,
                     textAlign: "right",
-                    fontFamily: "'DM Mono', monospace",
+                    fontVariantNumeric: "tabular-nums",
                   }}
                 >
                   {fmtDashboardEur(Number(p.ca_potentiel_ht || p.honoraires_estimes_ht || 0) || 0)}
@@ -2365,11 +2313,13 @@ function ListView({ prospects, selectedId, onSelect, onStatusChange, T }) {
           })
         )}
       </div>
+      </div>
     </div>
   );
 }
 
 function PipelineView({
+  glisser,
   grouped,
   selectedId,
   dragOverStatus,
@@ -2385,11 +2335,8 @@ function PipelineView({
     <div
       className="inv-prospection-kanban"
       style={{
-        display: "grid",
-        gridTemplateColumns: `repeat(${STATUTS.length}, minmax(270px, 1fr))`,
-        gap: 12,
-        overflowX: "auto",
-        padding: "2px 2px 12px",
+        "--inv-cols": colonnesPipeline(STATUTS.map((s) => s.id)),
+        "--inv-cols-tel": `repeat(${STATUTS.length}, minmax(${LARGEUR_COLONNE_TELEPHONE}px, ${LARGEUR_COLONNE_TELEPHONE}px))`,
       }}
     >
       {grouped.map(({ statut, prospects: items }) => (
@@ -2405,6 +2352,7 @@ function PipelineView({
           onDragOver={onDragOver}
           onDragLeave={onDragLeave}
           onDrop={onDrop}
+          glisser={glisser}
           T={T}
         />
       ))}
@@ -2418,17 +2366,14 @@ function PipelineView({
 // déposer dans « À attribuer » : seul un contact entrant y reste, jamais
 // l'inverse.
 function ConseillerBoardView({
-  columns, selectedId, dragOverKey, onSelect, onDragStart, onDragEnd, onDragOverKey, onDragLeave, onDropKey, T,
+  glisser, columns, selectedId, dragOverKey, onSelect, onDragStart, onDragEnd, onDragOverKey, onDragLeave, onDropKey, T,
 }) {
   return (
     <div
       className="inv-prospection-kanban"
       style={{
-        display: "grid",
-        gridTemplateColumns: `repeat(${columns.length}, minmax(270px, 1fr))`,
-        gap: 12,
-        overflowX: "auto",
-        padding: "2px 2px 12px",
+        "--inv-cols": `repeat(${columns.length}, minmax(210px, 1fr))`,
+        "--inv-cols-tel": `repeat(${columns.length}, minmax(${LARGEUR_COLONNE_TELEPHONE}px, ${LARGEUR_COLONNE_TELEPHONE}px))`,
       }}
     >
       {columns.map((col) => {
@@ -2442,27 +2387,29 @@ function ConseillerBoardView({
             onDragLeave={accepte ? onDragLeave : undefined}
             onDrop={accepte ? (e) => onDropKey(e, col) : undefined}
             style={{
-              background: activeDrop ? `${color}18` : "rgba(255,255,255,.032)",
+              background: activeDrop ? `${color}18` : T.card,
               border: `1px solid ${activeDrop ? color : T.border}`,
               borderTop: `3px solid ${color}`,
-              borderRadius: 22,
-              padding: 10,
-              minHeight: 420,
-              transition: "all .12s ease",
+              borderRadius: 16,
+              boxShadow: "0 1px 3px rgba(0,0,0,0.18)",
+              padding: 8,
+              minWidth: 0,
+              alignSelf: "start",
+              transition: "background .12s ease, border-color .12s ease",
             }}
           >
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, marginBottom: 12, padding: "10px 10px 11px", borderRadius: 16, border: `1px solid ${color}35`, background: `${color}12` }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 8, padding: "2px 2px 8px", borderBottom: `1px solid ${T.rowBorder || T.border}` }}>
               <div style={{ minWidth: 0 }}>
-                <div style={{ color: T.text, fontSize: 13, fontWeight: 950, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{col.label}</div>
-                <div style={{ color: T.textMuted, fontSize: 10.5, marginTop: 1 }}>
+                <div style={{ color: T.textSub, fontSize: FONT.xs.size, fontWeight: 700, letterSpacing: 0.8, textTransform: "uppercase", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{col.label}</div>
+                <div style={{ color: T.textMuted, fontSize: 10.5, marginTop: 2 }}>
                   {col.aAttribuer ? "Contacts entrants à attribuer" : `${col.actifs} en cours`}
                 </div>
               </div>
-              <div style={{ color: T.text, fontSize: 15, fontWeight: 950 }}>{col.prospects.length}</div>
+              <span style={{ minWidth: 22, textAlign: "center", padding: "1px 7px", borderRadius: 999, background: `${color}22`, color, fontSize: 12, fontWeight: 800, flexShrink: 0 }}>{col.prospects.length}</span>
             </div>
             {col.prospects.length === 0 ? (
-              <div style={{ border: `1px dashed ${T.border}`, borderRadius: RADIUS.md, color: T.textMuted, fontSize: 11, textAlign: "center", padding: "34px 8px" }}>
-                {col.aAttribuer ? "Aucun contact en attente d'attribution" : "Déposer ici pour attribuer"}
+              <div style={{ border: `1px dashed ${T.border}`, borderRadius: RADIUS.md, color: T.textMuted, fontSize: 11, textAlign: "center", padding: "14px 6px" }}>
+                {col.aAttribuer ? "Aucun contact en attente d'attribution" : (glisser ? "Déposer ici pour attribuer" : "Aucun prospect")}
               </div>
             ) : (
               col.prospects.map((p) => (
@@ -2470,6 +2417,7 @@ function ConseillerBoardView({
                   key={p.id}
                   p={p}
                   showStatus
+                  glisser={glisser}
                   selected={selectedId === p.id}
                   onClick={() => onSelect(p)}
                   onDragStart={onDragStart}
@@ -2666,10 +2614,6 @@ function ProspectSummaryCard({ prospect, T }) {
         padding: 12,
         margin: "10px 0 14px",
         background: "linear-gradient(135deg, rgba(255,255,255,.06), rgba(255,255,255,.025))",
-        position: "sticky",
-        top: 0,
-        zIndex: 3,
-        backdropFilter: "blur(10px)",
       }}
     >
       <div
@@ -2743,6 +2687,7 @@ function ProspectSummaryCard({ prospect, T }) {
 function ScoreTransformationCard({ prospect, T }) {
   const detail = transformationScoreDetail(prospect);
   const maxBreakdown = 35;
+  const explication = expliquerScore(detail);
 
   const breakdownRows = [
     ["Intention", detail.breakdown.intention, 35],
@@ -2756,69 +2701,37 @@ function ScoreTransformationCard({ prospect, T }) {
       style={{
         border: `1px solid ${detail.color}45`,
         borderRadius: 22,
-        padding: 14,
+        padding: 12,
         margin: "0 0 12px",
         background: `linear-gradient(135deg, ${detail.color}18, rgba(255,255,255,.035))`,
         boxShadow: `0 18px 45px ${detail.color}14`,
       }}
     >
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "minmax(260px, .82fr) minmax(420px, 1.25fr) minmax(260px, .9fr)",
-          gap: 14,
-          alignItems: "stretch",
-        }}
-      >
-        <div
-          style={{
-            border: `1px solid ${detail.color}30`,
-            borderRadius: 18,
-            padding: 12,
-            background: "rgba(255,255,255,.035)",
-            display: "flex",
-            flexDirection: "column",
-            justifyContent: "space-between",
-            minHeight: 126,
-          }}
-        >
-          <div>
-            <div style={{ color: T.text, fontSize: 14, fontWeight: 950, display: "flex", alignItems: "center", gap: 7 }}>
-              <Icon as={TrendingUp} size={15} />
-              Score de transformation
-            </div>
-            <div style={{ color: T.textMuted, fontSize: 11.5, marginTop: 3, lineHeight: 1.35 }}>
-              Probabilité estimée que le prospect signe un accompagnement Profero Invest.
-            </div>
-          </div>
-
-          <div style={{ display: "flex", alignItems: "end", justifyContent: "space-between", gap: 10, marginTop: 10 }}>
-            <div>
-              <div style={{ color: detail.color, fontSize: 34, lineHeight: 1, fontWeight: 950 }}>
-                {detail.score}/100
-              </div>
-              <div style={{ color: detail.color, fontSize: 12, fontWeight: 950, marginTop: 4 }}>
-                {detail.label}
-              </div>
-            </div>
-
-            <Badge color={detail.color} T={T}>
-              {detail.label}
-            </Badge>
-          </div>
-
-          <div style={{ height: 10, borderRadius: 999, background: "rgba(148,163,184,.18)", overflow: "hidden", marginTop: 11 }}>
-            <div
-              style={{
-                width: `${Math.max(3, detail.score)}%`,
-                height: "100%",
-                background: detail.color,
-                borderRadius: 999,
-              }}
-            />
+            <div data-score-compact="oui" style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
+        <div style={{ flexShrink: 0 }}>
+          <div style={{ color: detail.color, fontSize: 26, lineHeight: 1, fontWeight: 950 }}>{detail.score}/100</div>
+          <div style={{ color: T.textMuted, fontSize: 10, fontWeight: 900, textTransform: "uppercase", letterSpacing: ".06em", marginTop: 3 }}>Score de transformation</div>
+        </div>
+        <div style={{ flex: "1 1 260px", minWidth: 0 }}>
+          <div data-phrase-score="oui" style={{ color: T.text, fontSize: 13.5, fontWeight: 800, lineHeight: 1.35 }}>{explication.phrase}</div>
+          {explication.pesePlus && <div style={{ color: T.textSub, fontSize: 11.5, marginTop: 2 }}>{explication.pesePlus}</div>}
+          <div style={{ height: 6, borderRadius: 999, background: "rgba(148,163,184,.18)", overflow: "hidden", marginTop: 7 }}>
+            <div style={{ width: `${Math.max(3, detail.score)}%`, height: "100%", background: detail.color, borderRadius: 999 }} />
           </div>
         </div>
+      </div>
 
+      <details style={{ marginTop: 8 }}>
+        <summary style={{ cursor: "pointer", color: T.textMuted, fontSize: 11.5, fontWeight: 800 }}>Voir le détail du score</summary>
+<div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
+          gap: 14,
+          alignItems: "stretch",
+          marginTop: 10,
+        }}
+      >
         <div
           style={{
             border: `1px solid ${T.border}`,
@@ -2916,6 +2829,7 @@ function ScoreTransformationCard({ prospect, T }) {
           )}
         </div>
       </div>
+      </details>
     </div>
   );
 }
@@ -3119,7 +3033,7 @@ function ActionRow({ action, T }) {
           </div>
         </div>
 
-        <div style={{ color: T.textSub, fontSize: 12, fontWeight: 850, whiteSpace: "nowrap", fontFamily: "'DM Mono', monospace" }}>
+        <div style={{ color: T.textSub, fontSize: 12, fontWeight: 850, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
           {fmtDate(action.date_action)}
         </div>
       </div>
@@ -3180,7 +3094,7 @@ function ActionRow({ action, T }) {
   );
 }
 
-export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter = null }) {
+export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter = null, peutOpportunites = false, onNavigate = null }) {
   const [prospects, setProspects] = useState([]);
   const [selected, setSelected] = useState(null);
   const [isCreating, setIsCreating] = useState(false);
@@ -3193,6 +3107,8 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
   const [advisorFilter, setAdvisorFilter] = useState("all");
   const [viewMode, setViewMode] = useState("pipeline");
   const [bulkImportOpen, setBulkImportOpen] = useState(false);
+  const [importAideOpen, setImportAideOpen] = useState(false);
+  const telephone = useIsMobile();
   const [bulkImportText, setBulkImportText] = useState(() => loadDraft("invest-prospection-import") || "");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -3251,11 +3167,42 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
       setError(err.message || "Erreur de chargement");
       setProspects([]);
     } else {
-      setProspects(data || []);
+      // Les fiches « Prospect » du CRM Clients apparaissent aussi ici (en lecture,
+      // sans copie) ; une personne déjà présente dans la table n'est pas doublée.
+      const { data: clients, error: errClients } = await supabase
+        .from("invest_clients")
+        .select("id,nom,prenom,email,telephone,statut,conseiller,source,budget,prochaine_action,date_prochaine_action,created_at,strategie_data");
+      if (errClients) {
+        setError(`Les fiches « Prospect » du CRM Clients n'ont pas pu être chargées (${errClients.message}) : elles ne sont pas affichées ici.`);
+        setProspects(data || []);
+      } else {
+        setProspects([...(data || []), ...fichesCrmEnProspects({ prospects: data || [], clients: clients || [] })]);
+      }
     }
 
     setLoading(false);
   }, []);
+
+  // Personnes déjà connues (prospects + fiches clients), relues à chaque saisie :
+  // un collègue a pu créer la même personne il y a une minute.
+  const lireConnus = async () => {
+    const [rp, rc] = await Promise.all([
+      supabase.from("invest_prospects").select("id,nom,prenom,email,telephone,statut,converted_client_id,is_deleted").eq("is_deleted", false),
+      supabase.from("invest_clients").select("id,nom,prenom,email,telephone,statut"),
+    ]);
+    if (rp.error || rc.error) return { erreur: (rp.error || rc.error).message, prospects: [], clients: [] };
+    return { erreur: null, prospects: rp.data || [], clients: rc.data || [] };
+  };
+
+  const ouvrirExistant = (doublon) => {
+    if (doublon.type === "client") {
+      if (onNavigate) onNavigate("crm", NAV.ficheClient(doublon.id));
+      else setMsg("Cette personne a une fiche dans le CRM Clients : ouvre le CRM pour la consulter.");
+      return;
+    }
+    const p = prospects.find((x) => String(x.id) === String(doublon.id));
+    if (p) selectProspect(p);
+  };
 
   const loadActions = useCallback(async (id) => {
     if (!id) {
@@ -3403,8 +3350,16 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
     const hot = prospects.filter((p) => temperature(p).label === "Chaud" && !["perdu", "converti", "signe"].includes(p.statut)).length;
     const ca = prospects.reduce((s, p) => s + (Number(p.ca_potentiel_ht || p.honoraires_estimes_ht || 0) || 0), 0);
 
-    return { actifs, rdv, relances, relancePipeline, today, hot, ca };
+    const nbAvecMontant = prospects.filter((p) => moneyValue(p) > 0).length;
+
+    return { actifs, rdv, relances, relancePipeline, today, hot, ca, nbAvecMontant };
   }, [prospects]);
+
+  // Tuiles du haut : « non disponible » tant que la liste n'est pas chargée ou si le chargement a échoué.
+  const tuiles = useMemo(
+    () => valeursTuiles(prospects.length === 0 && (loading || error) ? null : stats),
+    [stats, prospects.length, loading, error],
+  );
 
   const planningBuckets = useMemo(() => {
     const today = todayIso();
@@ -3554,7 +3509,7 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
   const grouped = useMemo(() => {
     return STATUTS.map((s) => ({
       statut: s,
-      prospects: filtered.filter((p) => p.statut === s.id || (s.id === "signe" && p.statut === "converti")),
+      prospects: filtered.filter((p) => etapeAffichage(p.statut) === s.id || (s.id === "signe" && p.statut === "converti")),
     }));
   }, [filtered]);
 
@@ -3580,7 +3535,8 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
       if (!col) { col = { key: clef, label: conseillerDisplayName(p.responsable), prospects: [] }; colonnes.push(col); }
       col.prospects.push(p);
     });
-    const ordre = (p) => STATUTS.findIndex((st) => st.id === (p.statut === "converti" ? "signe" : p.statut));
+    const ordreEtapes = STATUTS.map((st) => st.id);
+    const ordre = (p) => rangTri(p.statut === "converti" ? "signe" : p.statut, ordreEtapes);
     const trier = (a, b) => ordre(a) - ordre(b)
       || String(a.date_prochaine_action || "9999").localeCompare(String(b.date_prochaine_action || "9999"));
     const termine = (p) => ["perdu", "converti", "signe"].includes(p.statut);
@@ -3598,6 +3554,7 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
     setDragOverKey(null);
     const prospect = prospects.find((p) => p.id === prospectId);
     if (!prospect || conseillerKey(prospect.responsable) === col.key) return;
+    if (prospect._depuisCrm) { setMsg("Cette personne est une fiche du CRM Clients : son conseiller se change dans le CRM."); return; }
     setError("");
     setProspects((prev) => prev.map((p) => (p.id === prospectId ? { ...p, responsable: col.label } : p)));
     const { error: err } = await supabase
@@ -3621,6 +3578,12 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
   };
 
   const selectProspect = (p) => {
+    if (p?._depuisCrm) {
+      // Fiche saisie dans le CRM Clients : elle se consulte et se modifie là-bas.
+      if (onNavigate) onNavigate("crm", NAV.ficheClient(p._clientId));
+      else setMsg("Cette personne est une fiche du CRM Clients : ouvre le CRM pour la consulter.");
+      return;
+    }
     setIsCreating(false);
     setSelected(p);
     const fresh = prospectToForm(p);
@@ -3710,9 +3673,26 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
       return payload;
     });
 
+    // Doublons : les personnes déjà connues (ou répétées dans la liste) sont écartées.
+    const connus = await lireConnus();
+    if (connus.erreur) {
+      setError(`Impossible de vérifier les doublons (${connus.erreur}) : rien n'a été importé.`);
+      return [];
+    }
+    const gardes = [];
+    let ecartes = 0;
+    for (const pl of payloads) {
+      if (chercherDoublon(pl, { prospects: [...connus.prospects, ...gardes], clients: connus.clients })) { ecartes += 1; continue; }
+      gardes.push(pl);
+    }
+    if (!gardes.length) {
+      setError(`Import annulé : les ${ecartes} personne(s) existent déjà (CRM Clients ou Prospection).`);
+      return [];
+    }
+
     const { data, error: err } = await supabase
       .from("invest_prospects")
-      .insert(payloads)
+      .insert(gardes)
       .select("*");
 
     if (err) {
@@ -3748,7 +3728,7 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
       );
     }
 
-    setMsg(data?.length > 1 ? `${data.length} prospects importés.` : "Prospect importé.");
+    setMsg((data?.length > 1 ? `${data.length} prospects importés.` : "Prospect importé.") + (ecartes ? ` ${ecartes} déjà connu(s), non importé(s).` : ""));
     setTimeout(() => setMsg(""), 2600);
 
     return data || [];
@@ -3823,6 +3803,31 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
       setError("Renseigne au minimum un prénom, un nom ou une société.");
       setSaving(false);
       return;
+    }
+
+    if (isNew) {
+      // Jamais deux lignes pour la même personne : e-mail, téléphone ou nom + prénom.
+      const connus = await lireConnus();
+      if (connus.erreur) {
+        setError(`Impossible de vérifier les doublons (${connus.erreur}) : rien n'a été créé.`);
+        setSaving(false);
+        return;
+      }
+      const doublon = chercherDoublon(payload, connus);
+      if (doublon) {
+        const phrase = messageDoublon(doublon);
+        setSaving(false);
+        if (doublon.fort) {
+          if (window.confirm(`${phrase}\n\nOn ne crée pas de doublon. Ouvrir la fiche existante ?`)) ouvrirExistant(doublon);
+          else setError(`${phrase} Rien n'a été créé.`);
+          return;
+        }
+        if (window.confirm(`${phrase}\n\nOK : ouvrir la fiche existante.\nAnnuler : créer quand même (si c'est un homonyme).`)) {
+          ouvrirExistant(doublon);
+          return;
+        }
+        setSaving(true);
+      }
     }
 
     let res;
@@ -3947,7 +3952,10 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
 
   const updateProspectStatus = async (prospectId, newStatus) => {
     const prospect = prospects.find((p) => p.id === prospectId);
-    if (!prospect || prospect.statut === newStatus) return;
+    if (!prospect) return;
+    if (prospect._depuisCrm) { setMsg("Cette personne est une fiche du CRM Clients : son statut se change dans le CRM."); return; }
+    newStatus = statutCible(prospect.statut, newStatus);
+    if (prospect.statut === newStatus) return;
 
     setError("");
     setMsg("");
@@ -3989,7 +3997,7 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
     await addHistoryEntry({
       prospectId,
       type_action: "changement statut",
-      resume: `Statut mis à jour : ${statusOf(prospect.statut).label} → ${statusOf(newStatus).label}`,
+      resume: `Statut mis à jour : ${libelleStatut(prospect.statut, statusOf(prospect.statut).label)} → ${libelleStatut(newStatus, statusOf(newStatus).label)}`,
       resultat: "Statut modifié",
       prochaine_action: data.prochaine_action || "",
       date_prochaine_action: data.date_prochaine_action || null,
@@ -4013,6 +4021,7 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
   };
 
   const quickStatus = async (statut) => {
+    statut = statutCible(form.statut, statut);
     setField("statut", statut);
 
     if (!selected?.id) return;
@@ -4284,14 +4293,15 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
   };
 
   const findExistingClient = async (prospect) => {
-    const email = String(prospect.email || "").trim();
-    const telephone = String(prospect.telephone || "").replace(/\\D/g, "");
+    const email = normaliserEmail(prospect.email);
+    const telephone = normaliserTelephone(prospect.telephone);
 
     if (email) {
+      // E-mail : comparaison insensible à la casse (ilike sans joker : % et _ échappés).
       const { data, error: err } = await supabase
         .from("invest_clients")
         .select("id, nom, prenom, email, telephone")
-        .eq("email", email)
+        .ilike("email", motifIlikeExact(email))
         .limit(1)
         .maybeSingle();
 
@@ -4299,18 +4309,29 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
     }
 
     if (telephone) {
+      // Téléphone : les numéros sont saisis sous des formes très variées
+      // (espaces, points, +33…), qu'une requête ne sait pas comparer. On lit
+      // les clients qui ont un téléphone et on compare les numéros normalisés
+      // ici : la table des clients est petite (quelques centaines de lignes au
+      // plus), la lecture reste légère.
       const { data, error: err } = await supabase
         .from("invest_clients")
         .select("id, nom, prenom, email, telephone")
-        .eq("telephone", prospect.telephone)
-        .limit(1)
-        .maybeSingle();
+        .not("telephone", "is", null)
+        .neq("telephone", "");
 
-      if (!err && data?.id) return data;
+      if (!err) {
+        const trouve = trouverParTelephone(data || [], telephone);
+        if (trouve?.id) return trouve;
+      }
     }
 
     return null;
   };
+
+  // Message sur les intérêts rattachés à la conversion (null = rien à dire).
+  const infoRattachement = useRef(null);
+  const avecRattachement = (texte) => (infoRattachement.current ? `${texte} ${infoRattachement.current}` : texte);
 
   const markProspectAsConverted = async (clientId, prospect, mode = "créé") => {
     const convertedAt = new Date().toISOString();
@@ -4343,6 +4364,15 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
         prochaine_action: "",
         date_prochaine_action: null,
       });
+
+    // Opportunités (tâche 15) : les intérêts du prospect passent au client. Un
+    // échec n'annule pas la conversion : il est dit à l'écran, jamais en silence.
+    // Sans le droit « opportunités », la lecture est vide : rien n'est tenté.
+    infoRattachement.current = null;
+    if (peutOpportunites) {
+      const r = await rattacherInteretsAuClient(supabase, { prospectId: selected.id, clientId, auteur: auteur(profil) });
+      infoRattachement.current = messageRattachement(r);
+    }
 
     setSelected(data);
     setForm(prospectToForm(data));
@@ -4418,8 +4448,8 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
       const lie = await markProspectAsConverted(existingClient.id, cleanProspect, "lié à un client existant");
       setSaving(false);
       if (!lie) return;   // markProspectAsConverted a déjà posé le message d'erreur
-      setMsg("Prospect lié au client existant.");
-      setTimeout(() => setMsg(""), 2400);
+      setMsg(avecRattachement("Prospect lié au client existant."));
+      setTimeout(() => setMsg(""), infoRattachement.current ? 9000 : 2400);
       return;
     }
 
@@ -4539,12 +4569,13 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
         `Client créé, mais la base n'a pas accepté toutes les colonnes : ${perdus} ` +
         "n'ont pas été enregistrés. À compléter à la main dans la fiche client."
       );
+      if (infoRattachement.current) setError((e) => `${e} ${infoRattachement.current}`);
       setMsg("");
       return;
     }
 
-    setMsg("Prospect converti en nouveau client CRM.");
-    setTimeout(() => setMsg(""), 2400);
+    setMsg(avecRattachement("Prospect converti en nouveau client CRM."));
+    setTimeout(() => setMsg(""), infoRattachement.current ? 9000 : 2400);
   };
 
   const copyText = async (text, label) => {
@@ -4565,6 +4596,37 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
   return (
     <div style={{ padding: "16px 18px", maxWidth: 1680, margin: "0 auto" }}>
       <style>{`
+        .inv-prospection-kanban {
+          display: grid;
+          grid-template-columns: var(--inv-cols);
+          gap: 8px;
+          overflow-x: auto;
+          padding: 2px 2px 12px;
+          -webkit-overflow-scrolling: touch;
+          overscroll-behavior-x: contain;
+        }
+        .inv-prosp-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+        .inv-prosp-tuiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+        .inv-prosp-barre-vues { display: flex; gap: 6px; flex-wrap: wrap; }
+        .inv-prosp-barre-filtres { display: grid; grid-template-columns: minmax(200px, 1fr) 220px auto; gap: 10px; align-items: center; }
+        @media (max-width: 1100px) {
+          .inv-prosp-tuiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        @media (max-width: 767px) {
+          .inv-prospection-kanban {
+            grid-template-columns: var(--inv-cols-tel);
+            scroll-snap-type: x proximity;
+            touch-action: pan-x pan-y;
+            padding-bottom: 8px;
+          }
+          .inv-prospection-kanban > * { scroll-snap-align: start; }
+          .inv-prosp-actions { width: 100%; }
+          .inv-prosp-actions button { flex: 1 1 calc(50% - 4px); justify-content: center; min-width: 0; }
+          .inv-prosp-tuiles { gap: 8px; }
+          .inv-prosp-barre-vues { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 2px; }
+          .inv-prosp-barre-filtres { grid-template-columns: 1fr; }
+          .inv-prosp-filtres-rapides { justify-content: flex-start !important; }
+        }
         .inv-prospection-kanban::-webkit-scrollbar { height: 10px; }
         .inv-prospection-kanban::-webkit-scrollbar-thumb { background: rgba(201,163,74,.35); border-radius: 999px; }
         .inv-prospection-kanban::-webkit-scrollbar-track { background: rgba(255,255,255,.04); border-radius: 999px; }
@@ -4599,15 +4661,14 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
 
         .inv-prospect-footer-actions {
           position: sticky;
-          bottom: 0;
+          bottom: -16px;
           z-index: 4;
-          margin: 12px 0 10px;
-          border-radius: 18px;
-          padding: 10px;
-          border: 1px solid rgba(148,163,184,.18);
-          background: rgba(15,23,42,.88);
-          backdrop-filter: blur(10px);
-          box-shadow: 0 -18px 45px rgba(2,6,23,.28);
+          margin: 12px -16px -16px;
+          border-radius: 0;
+          padding: 10px 16px;
+          border-top: 1px solid rgba(148,163,184,.28);
+          background: var(--inv-fiche-fond, #0f172a);
+          box-shadow: 0 -8px 18px rgba(2,6,23,.18);
         }
 
         @media (max-width: 1080px) {
@@ -4623,65 +4684,56 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
           }
         }
       `}</style>
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "1fr auto",
-          gap: 12,
-          alignItems: "start",
-          marginBottom: 12,
-        }}
-      >
-        <div>
-          <div style={{ color: T.text, fontSize: 24, fontWeight: 900, marginBottom: 3 }}>
-            CRM Prospection
-          </div>
-          <div style={{ color: T.textSub, fontSize: 13 }}>
-            Pipeline commercial harmonisé, relances, planning et analyse des leads entrants.
-          </div>
-        </div>
-
-        <div style={{ display: "flex", gap: 8 }}>
-          <button className="inv-btn inv-btn-out" type="button" onClick={loadProspects} disabled={loading}>
-            <Icon as={RefreshCw} size={14} />
-            Actualiser
-          </button>
-
-          <input
-            ref={importInputRef}
-            type="file"
-            accept=".csv,.json,.txt,.vcf,text/csv,application/json,text/plain"
-            onChange={handleImportProspects}
-            style={{ display: "none" }}
-          />
-
-          <button
-            className="inv-btn inv-btn-out"
-            type="button"
-            onClick={() => importInputRef.current?.click()}
-            disabled={importing}
-            title="Importer un prospect depuis CSV, JSON, TXT ou contact VCF"
-          >
-            <Icon as={Upload} size={14} />
-            {importing ? "Import..." : "Importer"}
-          </button>
-
-          <button
-            className="inv-btn inv-btn-out"
-            type="button"
-            onClick={() => setBulkImportOpen(true)}
-            disabled={importing}
-            title="Coller directement une liste de prospects"
-          >
-            <Icon as={ListChecks} size={14} />
-            Coller une liste
-          </button>
-
-          <button className="inv-btn inv-btn-blue" type="button" onClick={newProspect}>
-            <Icon as={UserPlus} size={14} />
-            Nouveau prospect
-          </button>
-        </div>
+      <div style={{ marginBottom: 12 }}>
+        <input
+          ref={importInputRef}
+          type="file"
+          accept=".csv,.json,.txt,.vcf,text/csv,application/json,text/plain"
+          onChange={handleImportProspects}
+          style={{ display: "none" }}
+        />
+        <BandeauAccueil
+          titre="CRM Prospection"
+          sous="Pipeline commercial, relances, planning et analyse des leads entrants."
+          icone={Target}
+          actions={(
+            <div className="inv-prosp-actions">
+              <button className="inv-btn inv-btn-out" type="button" onClick={loadProspects} disabled={loading} style={{ background: "rgba(255,255,255,0.10)", border: "1px solid rgba(247,241,229,0.30)", color: MARQUE.creme }}>
+                <Icon as={RefreshCw} size={14} />
+                Actualiser
+              </button>
+              <button
+                className="inv-btn inv-btn-out"
+                type="button"
+                onClick={() => setImportAideOpen(true)}
+                disabled={importing}
+                style={{ background: "rgba(255,255,255,0.10)", border: "1px solid rgba(247,241,229,0.30)", color: MARQUE.creme }}
+              >
+                <Icon as={Upload} size={14} />
+                {importing ? "Import..." : "Importer"}
+              </button>
+              <button
+                className="inv-btn inv-btn-out"
+                type="button"
+                onClick={() => setBulkImportOpen(true)}
+                disabled={importing}
+                style={{ background: "rgba(255,255,255,0.10)", border: "1px solid rgba(247,241,229,0.30)", color: MARQUE.creme }}
+              >
+                <Icon as={ListChecks} size={14} />
+                Coller une liste
+              </button>
+              <button
+                className="inv-btn inv-btn-blue"
+                type="button"
+                onClick={newProspect}
+                style={{ background: MARQUE.or500, borderColor: MARQUE.or500, color: MARQUE.marine900, fontWeight: 700 }}
+              >
+                <Icon as={UserPlus} size={14} />
+                Nouveau prospect
+              </button>
+            </div>
+          )}
+        />
       </div>
 
       {error && (
@@ -4716,43 +4768,84 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
         </div>
       )}
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10, marginBottom: 12 }}>
-        <Kpi icon={Users} label="Prospects actifs" value={stats.actifs} color="#60A5FA" T={T} />
-        <Kpi icon={RefreshCw} label="En relance" value={stats.relancePipeline} color="#F97316" T={T} />
-        <Kpi icon={Clock} label="À traiter" value={stats.today} color={stats.today > 0 ? WA : SU} T={T} />
-        <Kpi icon={Euro} label="CA potentiel" value={fmtDashboardEur(stats.ca)} color={SU} T={T} />
+      <div className="inv-prosp-tuiles">
+        <TuileChiffre T={T} libelle="Prospects actifs" valeur={tuiles.actifs} ton="bleu" icone={Users} explication={EXPLICATIONS_TUILES.actifs} />
+        <TuileChiffre T={T} libelle="En relance" valeur={tuiles.relance} ton="orange" icone={RefreshCw} explication={EXPLICATIONS_TUILES.relance} />
+        <TuileChiffre T={T} libelle="À traiter" valeur={tuiles.atraiter} ton={tuiles.atraiter > 0 ? "rouge" : "vert"} icone={Clock} explication={EXPLICATIONS_TUILES.atraiter} />
+        <TuileChiffre T={T} libelle="CA potentiel" valeur={tuiles.ca === null ? null : fmtDashboardEur(tuiles.ca)} ton="vert" icone={Euro} explication={EXPLICATIONS_TUILES.ca} />
       </div>
 
-      <div className="inv-card" style={{ padding: 12, marginBottom: 12, background: "linear-gradient(135deg, rgba(255,255,255,.05), rgba(255,255,255,.025))" }}>
-        <div style={{ color: T.textMuted, fontSize: 11, marginBottom: 7 }}>
-          Import accepté : CSV, JSON, TXT, VCF ou liste collée. Champs reconnus : prénom, nom, téléphone, email, source, responsable, objectif, budget, zone, relance, note.
-        </div>
-        <div style={{ display: "grid", gridTemplateColumns: "minmax(260px, 1fr) 220px auto", gap: 10, alignItems: "center" }}>
-          <div style={{ position: "relative" }}>
-            <Icon as={Search} size={14} style={{ position: "absolute", left: 10, top: 10, color: T.textMuted }} />
-            <input
-              className="inv-inp"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Rechercher un prospect..."
-              style={{ width: "100%", height: 34, paddingLeft: 32 }}
-            />
-          </div>
+      <div style={{ marginBottom: 14 }}>
+        <BlocCarte T={T} titre="Vues et filtres" icone={Target} ton="bleu" padding="12px 14px">
+          <div style={{ display: "grid", gap: 10 }}>
+            <div className="inv-prosp-barre-vues" data-barre-outils="vues">
+              <ViewButton
+            active={viewMode === "pipeline"}
+            icon={Target}
+            label="Pipeline"
+            helper="Drag & drop par statut"
+            onClick={() => setViewMode("pipeline")}
+            T={T}
+          />
+              <ViewButton
+            active={viewMode === "conseillers"}
+            icon={Users}
+            label="Par conseiller"
+            helper="Une colonne par conseiller, entrants à attribuer"
+            onClick={() => setViewMode("conseillers")}
+            T={T}
+          />
+              <ViewButton
+            active={viewMode === "liste"}
+            icon={ListChecks}
+            label="Liste"
+            helper="Lecture détaillée et rapide"
+            onClick={() => setViewMode("liste")}
+            T={T}
+          />
+              <ViewButton
+            active={viewMode === "planning"}
+            icon={CalendarDays}
+            label="Planning"
+            helper="Relances à 7j, 14j, 30j et 3 mois"
+            onClick={() => setViewMode("planning")}
+            T={T}
+          />
+              <ViewButton
+            active={viewMode === "analyse"}
+            icon={BarChart3}
+            label="Analyse"
+            helper="Graphiques, sources et Fluidify"
+            onClick={() => setViewMode("analyse")}
+            T={T}
+          />
+            </div>
+            <div className="inv-prosp-barre-filtres" data-barre-outils="filtres">
+              <div style={{ position: "relative" }}>
+                <Icon as={Search} size={14} style={{ position: "absolute", left: 10, top: 10, color: T.textMuted }} />
+                <input
+                  className="inv-inp"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Rechercher un prospect..."
+                  style={{ width: "100%", height: 34, paddingLeft: 32, textAlign: "left" }}
+                />
+              </div>
 
-          <select
-            className="inv-sel"
-            value={advisorFilter}
-            onChange={(e) => setAdvisorFilter(e.target.value)}
-            style={{ height: 34, fontSize: 13 }}
-            title="Filtrer par conseiller"
-          >
-            <option value="all">Tous les conseillers</option>
-            {conseillerOptions.map((advisor) => (
-              <option key={advisor.key} value={advisor.key}>{advisor.label}</option>
-            ))}
-          </select>
+              <select
+                className="inv-sel"
+                value={advisorFilter}
+                onChange={(e) => setAdvisorFilter(e.target.value)}
+                style={{ height: 34, fontSize: 13 }}
+                title="Filtrer par conseiller"
+              >
+                <option value="all">Tous les conseillers</option>
+                {conseillerOptions.map((advisor) => (
+                  <option key={advisor.key} value={advisor.key}>{advisor.label}</option>
+                ))}
+              </select>
 
-          <div style={{ display: "flex", gap: 7, flexWrap: "wrap", justifyContent: "flex-end" }}>
+              <div className="inv-prosp-filtres-rapides" style={{ display: "flex", gap: 7, flexWrap: "wrap", justifyContent: "flex-end" }}>
             <QuickFilterButton
               active={quickFilter === "all"}
               icon={Users}
@@ -4798,52 +4891,9 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
               T={T}
             />
           </div>
-        </div>
-      </div>
-
-      <div className="inv-card" style={{ padding: 10, marginBottom: 12 }}>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 8 }}>
-          <ViewButton
-            active={viewMode === "pipeline"}
-            icon={Target}
-            label="Pipeline"
-            helper="Drag & drop par statut"
-            onClick={() => setViewMode("pipeline")}
-            T={T}
-          />
-          <ViewButton
-            active={viewMode === "conseillers"}
-            icon={Users}
-            label="Par conseiller"
-            helper="Une colonne par conseiller, entrants à attribuer"
-            onClick={() => setViewMode("conseillers")}
-            T={T}
-          />
-          <ViewButton
-            active={viewMode === "liste"}
-            icon={ListChecks}
-            label="Liste"
-            helper="Lecture détaillée et rapide"
-            onClick={() => setViewMode("liste")}
-            T={T}
-          />
-          <ViewButton
-            active={viewMode === "planning"}
-            icon={CalendarDays}
-            label="Planning"
-            helper="Relances à 7j, 14j, 30j et 3 mois"
-            onClick={() => setViewMode("planning")}
-            T={T}
-          />
-          <ViewButton
-            active={viewMode === "analyse"}
-            icon={BarChart3}
-            label="Analyse"
-            helper="Graphiques, sources et Fluidify"
-            onClick={() => setViewMode("analyse")}
-            T={T}
-          />
-        </div>
+            </div>
+          </div>
+        </BlocCarte>
       </div>
 
       <div style={{ marginBottom: 14 }}>
@@ -4862,6 +4912,7 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
             />
           ) : viewMode === "conseillers" ? (
             <ConseillerBoardView
+              glisser={!telephone}
               columns={conseillerColumns}
               selectedId={selected?.id}
               dragOverKey={dragOverKey}
@@ -4883,6 +4934,7 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
             />
           ) : (
             <PipelineView
+              glisser={!telephone}
               grouped={grouped}
               selectedId={selected?.id}
               dragOverStatus={dragOverStatus}
@@ -5214,6 +5266,7 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
                 <div
                   className="inv-prospect-footer-actions"
                   style={{
+                    "--inv-fiche-fond": T.card,
                     display: "grid",
                     gridTemplateColumns: "minmax(0, 1fr) auto",
                     gap: 10,
@@ -5296,6 +5349,24 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
                   />
                 </FicheSection>
 
+                {selected?.id && peutOpportunites && (
+                  <FicheSection
+                    T={T}
+                    icon={Target}
+                    title="Opportunités"
+                    helper="Les opportunités auxquelles cette personne s'intéresse, et celles qu'on peut lui proposer."
+                    accent="#C9A34A"
+                  >
+                    <CarteOpportunitesCrm
+                      T={T}
+                      personne={{ type: "prospect", id: selected.id }}
+                      profil={profil}
+                      clientConvertiId={selected.converted_client_id || null}
+                      onChange={() => loadActions(selected.id)}
+                    />
+                  </FicheSection>
+                )}
+
                 {selected?.id && (
                   <div
                     className="inv-prospect-actions-grid"
@@ -5375,6 +5446,43 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
         </div>
       )}
 
+      {importAideOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          onMouseDown={(e) => { if (e.target === e.currentTarget) setImportAideOpen(false); }}
+          style={{ position: "fixed", inset: 0, zIndex: 9999, background: "rgba(2,6,23,.72)", display: "flex", alignItems: "center", justifyContent: "center", padding: 18 }}
+        >
+          <div className="inv-card" onMouseDown={(e) => e.stopPropagation()} style={{ width: "min(520px, 96vw)", padding: 0 }}>
+            <div className="inv-card-hd blue" style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                <Icon as={Upload} size={14} />
+                Importer des prospects
+              </span>
+              <button className="inv-btn inv-btn-out inv-btn-sm" type="button" onClick={() => setImportAideOpen(false)}>
+                <Icon as={X} size={12} />
+              </button>
+            </div>
+            <div className="inv-card-bd" style={{ padding: 14 }}>
+              <div data-aide-import="oui" style={{ color: T.textSub, fontSize: 13, lineHeight: 1.5, marginBottom: 12 }}>
+                {TEXTE_AIDE_IMPORT}
+              </div>
+              <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
+                <button className="inv-btn inv-btn-out" type="button" onClick={() => setImportAideOpen(false)}>Annuler</button>
+                <button
+                  className="inv-btn inv-btn-blue"
+                  type="button"
+                  onClick={() => { setImportAideOpen(false); importInputRef.current?.click(); }}
+                >
+                  <Icon as={Upload} size={14} />
+                  Choisir un fichier
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {bulkImportOpen && (
         <div
           role="dialog"
@@ -5425,6 +5533,8 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
 
             <div className="inv-card-bd" style={{ padding: 14 }}>
               <div style={{ color: T.textSub, fontSize: 13, lineHeight: 1.5, marginBottom: 10 }}>
+                {TEXTE_AIDE_IMPORT}
+                <br />
                 Colle une liste de prospects. Tu peux utiliser un CSV avec en-têtes, ou une ligne par prospect au format simple :
                 <br />
                 <strong style={{ color: T.text }}>Nom complet ; Téléphone ; Email ; Source ; Objectif ; Budget ; Zone ; Note</strong>
@@ -5436,7 +5546,7 @@ export default function Prospection({ profil, T = THEMES_INV.dark, initialFilter
                 onChange={(e) => setBulkImportText(e.target.value)}
                 placeholder={`prenom;nom;telephone;email;source;responsable;objectif;budget;zone;note\nJean;Dupont;0600000000;jean@email.fr;Fluidify;Matthieu;Créer du patrimoine;250000;Angers;Lead entrant qualifié\nMarie Martin;0611111111;marie@email.fr;Instagram;Cash-flow;200000;Saumur;À rappeler rapidement`}
                 rows={12}
-                style={{ width: "100%", fontSize: 13, fontFamily: "'DM Mono', monospace" }}
+                style={{ width: "100%", fontSize: 13, fontVariantNumeric: "tabular-nums" }}
               />
 
               <div

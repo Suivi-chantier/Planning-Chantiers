@@ -28,7 +28,7 @@ function LigneMission({ T, m, couleur, aujourdhui, onMission, onClient }) {
       onClick={() => onMission(m.clientId, m.dossierId)} onKeyDown={(e) => { if (e.key === "Enter") onMission(m.clientId, m.dossierId); }}>
       <div className="crm-cel">
         <button onClick={(e) => { e.stopPropagation(); onClient(m.clientId); }} title="Ouvrir la fiche client" style={{ border: 0, background: "none", padding: 0, cursor: "pointer", fontSize: 14.5, fontWeight: 900, color: T.text }}>{m.client}</button>
-        <span style={{ color: T.textMuted, fontSize: 12 }}> · {m.offre.court || m.offre.libelle}{m.etape ? ` · ${m.etape}` : ""}</span>
+        <span style={{ color: T.textMuted, fontSize: 12 }}> · {m.offre.court || m.offre.libelle}{(m.etapeDossier || m.etape) ? ` · ${m.etapeDossier || m.etape}` : ""}</span>
       </div>
       <div className="crm-cel" style={{ fontWeight: 700, color: T.text }} title={m.action}>
         {m.action || <span style={{ color: ORANGE }}>Aucune action prévue</span>}
@@ -101,7 +101,7 @@ export function ClientsListe({ T, donnees, missions, idsMissionsMoi, estMoi, per
               <div key={l.id} className="crm-lig crm-clic" role="button" tabIndex={0} onClick={() => onClient(l.id)} onKeyDown={(e) => { if (e.key === "Enter") onClient(l.id); }}
                 style={{ gridTemplateColumns: COL_CLIENT, borderLeft: `3px solid ${l.urgent ? ROUGE : "transparent"}`, padding: "10px 12px" }}>
                 <div className="crm-cel" style={{ fontWeight: 900, color: T.text, fontSize: 14.5 }}>{l.nom}</div>
-                <div className="crm-cel" style={{ color: T.textSub }}>{m0 ? `${m0.reference} · ${m0.etape || m0.jalon || m0.offre}${l.missions.length > 1 ? ` (+${l.missions.length - 1})` : ""}` : <span style={{ color: T.textMuted }}>Aucune mission</span>}</div>
+                <div className="crm-cel" style={{ color: T.textSub }}>{m0 ? `${m0.reference} · ${m0.etapeDossier || m0.etape || m0.jalon || m0.offre}${l.missions.length > 1 ? ` (+${l.missions.length - 1})` : ""}` : <span style={{ color: T.textMuted }}>Aucune mission</span>}</div>
                 <div className="crm-cel" style={{ color: T.text }}>{l.prochaineAction ? <>{l.prochaineAction}{l.echeance && <> · <Echeance T={T} iso={l.echeance} aujourdhui={aujourdhui} /></>}</> : <span style={{ color: T.textMuted }}>—</span>}</div>
               </div>
             );

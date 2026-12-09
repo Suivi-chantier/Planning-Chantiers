@@ -1,0 +1,34 @@
+name: Verify Invest Opportunités T17 (page publique)
+
+on:
+  pull_request:
+    paths:
+      - 'api/opportunite-publique.js'
+      - 'api/_lib/opportunitePublique.js'
+      - 'api/_lib/limiteDebit.js'
+      - 'src/Invest/opportunites/**'
+      - 'src/Invest/ficheClientInvestisseur.mjs'
+      - 'src/PagePublique/**'
+      - 'src/main.jsx'
+      - 'src/Renovation/journalMaj.js'
+      - 'vite.config.js'
+      - 'vercel.json'
+      - 'supabase/migrations/**'
+      - 'scripts/verif-invest-opportunites-page-publique.mjs'
+      - '.github/workflows/verify-invest-opportunites-page-publique.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Dépendances (la route serveur charge le client Supabase, sans jamais l'appeler)
+        run: npm ci
+      - name: Page publique, route serveur, aperçu de lien, interrupteur (données fictives)
+        run: node scripts/verif-invest-opportunites-page-publique.mjs

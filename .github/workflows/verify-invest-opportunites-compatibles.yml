@@ -1,0 +1,26 @@
+name: Verify Invest Opportunités T16 (investisseurs compatibles)
+
+on:
+  pull_request:
+    paths:
+      - 'src/Invest/opportunites/**'
+      - 'src/Invest/crm/rapprochement.mjs'
+      - 'scripts/lib/banc-invest.mjs'
+      - 'scripts/verif-invest-opportunites-compatibles.mjs'
+      - '.github/workflows/verify-invest-opportunites-compatibles.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Banc de test (PGlite, requis par le module commun du banc ; sans modifier package.json)
+        run: npm install --no-save --no-package-lock @electric-sql/pglite@0.5.8
+      - name: Investisseurs compatibles — budget, zone, stratégie, exclusions, proposition (données fictives)
+        run: node scripts/verif-invest-opportunites-compatibles.mjs

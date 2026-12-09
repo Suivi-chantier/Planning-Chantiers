@@ -13,6 +13,8 @@ import { syntheseObjectifs } from "../dossiers/questionnaireDossier.mjs";
 import { stadeAcquisition } from "../dossiers/calculAcquisition.mjs";
 import { calculerParcours, docsRequisRecus } from "../structurationParcours.mjs";
 import { avancementCollecte } from "../structurationCollecte.mjs";
+import { ETAPES_PARCOURS, etapeCourante } from "../dossiers/parcours.mjs";
+import { besoinClient } from "./avancementVue.mjs";
 
 const jour = (v) => (v ? String(v).slice(0, 10) : null);
 const joursEntre = (de, a) => Math.round((Date.parse(`${a}T12:00:00Z`) - Date.parse(`${de}T12:00:00Z`)) / 86400000);
@@ -40,7 +42,37 @@ function assembler(libelles, etats) {
 }
 
 /**
- * Frise de l'Offre 2, déduite des 11 étapes internes (jamais stockée) et des acquisitions de la mission.
+ * Frise d'un dossier : les 11 étapes du parcours, dans l'ordre. L'étape actuelle vient de `etapeCourante`, la même fonction que la
+ * vue Avancement (même chiffre = même service) : la fiche et l'Avancement placent donc le dossier à la même étape.
+ * Une étape sans ligne n'est jamais « faite » (dossier historique incomplet : elle reste « à venir »).
+ */
+export function friseDossier({ etapes = [] } = {}) {
+  const siennes = etapes.filter((e) => e && !e.operation_id);
+  const courante = etapeCourante(siennes);
+  const liste = ETAPES_PARCOURS.map((ref) => {
+    const ligne = siennes.find((e) => e.etape === ref.cle);
+    const etat = !ligne ? "avenir" : ETAPE_FINIE.has(ligne.statut) ? "fait" : ligne.statut === "a_venir" ? "avenir" : "cours";
+    return { cle: ref.cle, numero: ref.numero, libelle: ref.libelle, etat };
+  });
+  const applicables = liste.filter((e) => siennes.some((l) => l.etape === e.cle && l.statut !== "non_applicable"));
+  return { etapes: liste, courante: courante ? courante.libelle : null, numeroCourant: courante ? ETAPES_PARCOURS.find((e) => e.cle === courante.etape)?.numero ?? null : null,
+    terminee: applicables.length > 0 && applicables.every((e) => e.etat === "fait"), source: "etapes" };
+}
+
+/**
+ * Capacité bancaire : la seule donnée saisie est « Capacité bancaire / refinancement » de l'étude patrimoniale
+ * (donnees.analyse.analyse_bancaire, à défaut donnees.analyse.capacite_emprunt). Texte libre ; null = non renseignée.
+ */
+export function capaciteBancaire(donnees = null) {
+  const a = donnees && typeof donnees === "object" ? donnees.analyse || {} : {};
+  const t = [a.analyse_bancaire, a.capacite_emprunt].find((v) => plein(v));
+  return t === undefined ? null : String(t).trim();
+}
+
+export const SOURCE_BUDGET = "Repris de la fiche client";
+
+/**
+ * Frise de l'Offre 2 (ancienne frise à 7 étapes, plus affichée : la fiche lit friseDossier), déduite des 11 étapes internes (jamais stockée) et des acquisitions de la mission.
  * Projet = signature → stratégie ; Bien = opportunités ; Offre = offre acceptée ; Travaux / Location : dates des acquisitions.
  */
 export function friseOffre2({ etapes = [], acquisitions = [] } = {}) {
@@ -84,8 +116,9 @@ export function friseOffre3({ donnees = null, dossier = null, etapes = [] } = {}
 
 // ── Missions ────────────────────────────────────────────────────────────────────────────────────
 /** Champs d'une mission Offre 2 : valeur ou null (affiché « À compléter »). */
-export function champsOffre2({ dossier, acquisitions = [] }) {
+export function champsOffre2({ dossier, acquisitions = [], client = null, structuration = null }) {
   const syn = syntheseObjectifs(dossier?.questionnaire_data || {});
+  const capacite = capaciteBancaire(structuration);
   const acq = acquisitions.filter((a) => !jour(a.abandon_le));
   const bien = acq.length ? acq[acq.length - 1] : null;
   const prix = acq.find((a) => a.prix_signe != null && a.prix_signe !== "")?.prix_signe ?? null;
@@ -93,9 +126,11 @@ export function champsOffre2({ dossier, acquisitions = [] }) {
   return [
     { cle: "projet", libelle: "Projet", valeur: val(dossier?.libelle) },
     { cle: "bien", libelle: "Bien", valeur: val(bien?.libelle) },
-    { cle: "budget", libelle: "Budget", valeur: val(syn.budget), type: "eur" },
+    // Budget : UNE seule source, la fiche client (celle qui alimente la liste). Le questionnaire du dossier n'est plus lu ici.
+    { cle: "budget", libelle: "Budget", valeur: besoinClient(client || {}).budget, type: "eur", source: SOURCE_BUDGET },
     { cle: "apport", libelle: "Apport", valeur: val(syn.apport), type: "eur" },
-    { cle: "capacite", libelle: "Capacité bancaire", valeur: null },
+    { cle: "capacite", libelle: "Capacité bancaire", valeur: capacite, type: "texte", videLibelle: "Non renseignée",
+      source: capacite ? "Saisie dans l'étude patrimoniale" : "À saisir dans l'étude patrimoniale (Capacité bancaire / refinancement)" },
     { cle: "secteur", libelle: "Secteur", valeur: val(Array.isArray(syn.zones) ? syn.zones.join(", ") : syn.zones) },
     { cle: "objectif", libelle: "Objectif", valeur: val(syn.objectif) },
     { cle: "prix", libelle: "Prix", valeur: val(prix), type: "eur" },
@@ -116,13 +151,13 @@ export function construireMissions({ vue, dossiers = [], etapes = [], acquisitio
     const d = dossierPar.get(m.dossierId);
     const offre3 = m.offre.code === "offre3";
     const mesEtapes = etapes.filter((e) => e.dossier_id === m.dossierId);
-    const frise = offre3 ? friseOffre3({ donnees, dossier: d, etapes: mesEtapes }) : friseOffre2({ etapes: mesEtapes, acquisitions: acquisitions.filter((a) => a.dossier_id === m.dossierId) });
+    const frise = offre3 ? friseOffre3({ donnees, dossier: d, etapes: mesEtapes }) : friseDossier({ etapes: mesEtapes });
     return {
       cle: m.dossierId, dossierId: m.dossierId, offre: offre3 ? "offre3" : "offre2", offreLibelle: m.offre.court ? `${m.offre.court} — ${m.offre.libelle}` : m.offre.libelle,
       reference: m.reference, intitule: m.libelle || m.offre.libelle, conseiller: m.conseiller, statut: m.statutLibelle,
-      frise, etape: frise.courante || m.jalon, prochaineAction: m.action || null, echeance: m.echeance, retardJours: m.retardJours,
+      frise, etape: offre3 ? (frise.courante || m.jalon) : (frise.courante || null), prochaineAction: m.action || null, echeance: m.echeance, retardJours: m.retardJours,
       blocages: m.blocages, balle: m.balle,
-      champs: offre3 ? champsOffre3({ parcours, donnees }) : champsOffre2({ dossier: d, acquisitions: acquisitions.filter((a) => a.dossier_id === m.dossierId) }),
+      champs: offre3 ? champsOffre3({ parcours, donnees }) : champsOffre2({ dossier: d, acquisitions: acquisitions.filter((a) => a.dossier_id === m.dossierId), client, structuration: donnees }),
       etude: offre3 && !!structuration,
     };
   };

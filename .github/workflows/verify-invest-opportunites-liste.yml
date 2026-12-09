@@ -1,0 +1,23 @@
+name: Verify Invest Opportunités T6 (liste)
+
+on:
+  pull_request:
+    paths:
+      - 'src/Invest/opportunites/**'
+      - 'src/Invest/PageInvest.jsx'
+      - 'scripts/verif-invest-opportunites-liste.mjs'
+      - '.github/workflows/verify-invest-opportunites-liste.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Liste des opportunités — chiffres, « à confirmer », filtres, tri (données fictives)
+        run: node scripts/verif-invest-opportunites-liste.mjs

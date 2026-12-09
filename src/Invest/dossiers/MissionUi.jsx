@@ -28,13 +28,14 @@ export const Pastille = ({ couleur, children, titre }) => (
 );
 
 /** Donnée : valeur ou « À compléter » (jamais 0 à la place d'une absence ; un vrai 0 s'affiche 0). */
-export function Donnee({ T, libelle, valeur, type, fort }) {
+export function Donnee({ T, libelle, valeur, type, fort, source }) {
   const absent = valeur === null || valeur === undefined || valeur === "";
   const texte = absent ? "À compléter" : type === "eur" ? eur(valeur) : type === "pct" ? `${String(valeur).replace(".", ",")} %` : String(valeur);
   return (
     <div style={{ minWidth: 0 }}>
       <div style={{ fontSize: 10.5, color: T.textMuted, fontWeight: 700 }}>{libelle}</div>
       <div style={{ fontSize: fort ? 14.5 : 12.5, fontWeight: absent ? 600 : fort ? 900 : 700, color: absent ? "#b45309" : T.text, overflowWrap: "anywhere" }}>{texte}</div>
+      {source && <div style={{ fontSize: 10, color: T.textMuted, fontWeight: 500 }}>{source}</div>}
     </div>
   );
 }

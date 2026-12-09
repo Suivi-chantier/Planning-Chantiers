@@ -1,0 +1,30 @@
+name: Verify Invest Opportunités T8 (validation)
+
+on:
+  pull_request:
+    paths:
+      - 'supabase/migrations/20261130170000_invest_opportunites_validation.sql'
+      - 'sql/202611_invest_opportunites_validation_rollback.sql'
+      - 'supabase/migrations/20261130180000_invest_opportunites_autovalidation.sql'
+      - 'sql/202611_invest_opportunites_autovalidation_rollback.sql'
+      - 'src/Invest/opportunites/**'
+      - 'src/Invest/calcul/**'
+      - 'scripts/lib/banc-invest.mjs'
+      - 'scripts/verif-invest-opportunites-validation.mjs'
+      - '.github/workflows/verify-invest-opportunites-validation.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: PostgreSQL embarqué (PGlite, sans modifier package.json)
+        run: npm install --no-save --no-package-lock @electric-sql/pglite@0.5.8
+      - name: Opportunités — transitions, checklist, validation, empreinte, écarts, contrôle en base (données fictives)
+        run: node scripts/verif-invest-opportunites-validation.mjs

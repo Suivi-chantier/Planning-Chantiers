@@ -1,7 +1,8 @@
 // DiagrammeFinancierChart — rendu recharts du diagramme financier (Point 5).
 //
 // Composant d'AFFICHAGE pur : reçoit les lignes fusionnées par
-// fusionnerSeriesPourGraphe (une ligne par mois, 6 clés de série) et dessine
+// fusionnerSeriesPourGraphe (une ligne par mois, 6 clés de série) — plus
+// la clé prodReel ajoutée par ajouterProductionAuGraphe (productionGeneree.mjs) et dessine
 // les courbes cumulées — réel en trait plein, référence figée en pointillés,
 // une couleur par flux. Aucun calcul financier ici.
 //
@@ -13,12 +14,14 @@ import {
   ResponsiveContainer, ComposedChart, Line, XAxis, YAxis,
   CartesianGrid, Tooltip as RTooltip, Legend,
 } from "recharts";
+import { COULEUR_PRODUCTION } from "./productionGeneree";
 
 // Une couleur par FLUX (le style de trait distingue réel / référence).
 export const COULEURS_FLUX = {
   valeur: "#22c55e",    // valeur générée
   recettes: "#5B8AF5",  // facturation
   depenses: "#e15a5a",  // dépenses
+  production: COULEUR_PRODUCTION, // production générée (relevés journaliers)
 };
 
 const SERIES = [
@@ -28,6 +31,9 @@ const SERIES = [
   { key: "recRef",  flux: "recettes", ref: true,  nom: "Facturation (référence)" },
   { key: "depReel", flux: "depenses", ref: false, nom: "Dépenses (réel)" },
   { key: "depRef",  flux: "depenses", ref: true,  nom: "Dépenses (référence)" },
+  // Production générée lue dans les relevés journaliers (production_cumulee) :
+  // jamais reportée, un mois sans relevé est un trou (connectNulls false).
+  { key: "prodReel", flux: "production", ref: false, nom: "Production générée (relevés)" },
 ];
 
 export default function DiagrammeFinancierChart({ T, data = [], hauteur = 300, masques = {}, onToggleSerie = null }) {

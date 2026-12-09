@@ -45,7 +45,7 @@ export default function MissionEnsemble({ T, fiche, m, naviguer, ouvrirDefinir, 
   const obj = Object.fromEntries(m.criteres.objectifs.map((o) => [o.cle, o.valeur]));
   const strategie = m.strategie?.message_cle || m.strategie?.recommandation || null;
   const projetDonnees = [
-    { cle: "objectif", libelle: "Objectif", valeur: obj.objectif }, { cle: "budget", libelle: "Budget", valeur: obj.budget, type: "eur" }, { cle: "apport", libelle: "Apport", valeur: obj.apport, type: "eur" },
+    { cle: "objectif", libelle: "Objectif", valeur: obj.objectif }, { cle: "budget", libelle: "Budget", valeur: obj.budget, type: "eur", source: m.criteres.objectifs.find((o) => o.cle === "budget")?.source }, { cle: "apport", libelle: "Apport", valeur: obj.apport, type: "eur" },
     { cle: "capacite", libelle: "Capacité d'investissement", valeur: capacite, type: "eur" }, { cle: "zone", libelle: "Zone", valeur: obj.zones }, { cle: "typo", libelle: "Typologie", valeur: obj.typologies },
     { cle: "strategie", libelle: "Stratégie retenue", valeur: strategie },
   ];

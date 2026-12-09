@@ -6,7 +6,7 @@
 // Seule écriture de ce composant : invest_clients.notes_rapides. Note interne, jamais montrée au client.
 import React, { useEffect, useState } from "react";
 import { supabase } from "../../supabase";
-import { Section, Discret, ROUGE, VERT } from "./ui";
+import { SectionBloc, Discret, ROUGE, VERT } from "./ui";
 
 export default function CommentaireGeneral({ T, clientId, valeur, onEnregistre }) {
   const enregistre = valeur || "";
@@ -30,7 +30,7 @@ export default function CommentaireGeneral({ T, clientId, valeur, onEnregistre }
   };
 
   return (
-    <Section T={T} compact titre="Commentaire général">
+    <SectionBloc T={T} compact titre="Commentaire général">
       <textarea className="inv-textarea" rows={4} value={texte} onChange={(e) => setTexte(e.target.value)} aria-label="Commentaire général"
         placeholder="Résumé rapide : besoin, échange, frein, décision, suite à donner…" style={{ width: "100%", fontSize: 14, lineHeight: 1.5 }} />
       <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 6, flexWrap: "wrap" }}>
@@ -39,6 +39,6 @@ export default function CommentaireGeneral({ T, clientId, valeur, onEnregistre }
         {retour && <Discret T={T} style={{ color: retour.ok ? VERT : ROUGE, fontWeight: 700 }}>{retour.message}</Discret>}
         {!modifie && !retour && <Discret T={T}>Note interne : le client ne la voit pas.</Discret>}
       </div>
-    </Section>
+    </SectionBloc>
   );
 }

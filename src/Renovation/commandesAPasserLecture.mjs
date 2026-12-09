@@ -45,7 +45,7 @@ export function lirePhasagesCommandesAvec(client) {
 export function lireLignesCommandesAvec(client) {
   return lireToutParTranches((a, b) => client
     .from("commande_lignes")
-    .select("id, libelle, reference, quantite, unite, prix_unitaire, prix_total, materiau_id, lot_id, nature, ouvrage_id, chantier_id, phasage_id, commande:commandes(id, doc_numero, numero_en_attente, date_doc, fournisseur_nom, statut_completude, statut_facturation, type_evenement)")
+    .select("id, libelle, reference, quantite, unite, prix_unitaire, prix_total, materiau_id, lot_id, nature, ouvrage_id, chantier_id, phasage_id, commande:commandes(id, doc_numero, numero_en_attente, date_doc, fournisseur_nom, statut_completude, statut_facturation, type_evenement, doc_type)")
     .order("id").range(a, b));
 }
 

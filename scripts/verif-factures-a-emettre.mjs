@@ -124,7 +124,8 @@ test("9. regroupement : UNE notification par jour, « N factures à émettre »,
   assert.equal(F.contenuPushRegroupeF1({ lignes: [], dateParis: "2026-11-09" }), null, "rien à notifier → aucune notification");
   const un = F.contenuPushRegroupeF1({ lignes: [elt("ch fictif/1", "CHANTIER FICTIF", "Facture de situation n° 1", 3000)], dateParis: "2026-11-09" });
   assert.equal(un.titre, "1 facture à émettre");
-  assert.equal(un.lien, "/?page=chantiers&chantier=ch%20fictif%2F1", "une seule échéance : lien vers sa fiche");
+  // Tâche 7 (refonte fiche chantier) : la fiche s'ouvre sur son onglet Facturation.
+  assert.equal(un.lien, "/?page=chantiers&chantier=ch%20fictif%2F1&onglet=facturation", "une seule échéance : lien vers l'onglet Facturation de sa fiche");
   assert.match(un.texte, /^CHANTIER FICTIF · Facture de situation n° 1 · 3[\s  ]000 € HT$/);
   assert.equal(un.cle_regroupement, "F1-2026-11-09");
   const deux = F.contenuPushRegroupeF1({ lignes: [elt("a", "A", "Démarrage", 100), elt("b", "B", "Solde", 200)], dateParis: "2026-11-09" });
@@ -304,7 +305,7 @@ test("17. envoi : UN appel send-push pour la journée, puis les échéances sont
   assert.equal(corps.length, 1, "une seule notification");
   assert.deepEqual([corps[0].mode, corps[0].type, corps[0].cle_regroupement, corps[0].titre],
     ["serveur", "F1", "F1-2026-11-09", "2 factures à émettre"]);
-  assert.equal(corps[0].lien, "/?page=chantiers&chantier=ch-fictif-1", "un seul chantier : sa fiche");
+  assert.equal(corps[0].lien, "/?page=chantiers&chantier=ch-fictif-1&onglet=facturation", "un seul chantier : onglet Facturation de sa fiche");
   assert.equal(r.inscrites, 2);
   assert.deepEqual(sb.ecritures.map((e) => [e[0], e[1]]), [["notifications_etat", "upsert"]]);
   assert.deepEqual(sb.ecritures[0][2].map((l) => [l.type, l.cle_objet]),

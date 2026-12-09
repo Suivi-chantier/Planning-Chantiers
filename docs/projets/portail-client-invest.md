@@ -1,0 +1,292 @@
+# Projet : Portail client Profero Invest — version 2
+
+Règles complètes : `CLAUDE.md`, section « Projets longs : travail en autonomie ».
+Historique de la version 1 (7 étapes d'octobre 2026) : `docs/project/PORTAIL-CLIENT-INVEST-PLAN.md`.
+
+> Les sections de Matthieu ci-dessous sont **rédigées par Claude le 09/12/2026 à
+> partir des réponses de Matthieu (19 questions de cadrage, puis 6 questions
+> complémentaires et la demande sur les e-mails, le même jour)**. **Validées par
+> Matthieu le 09/12/2026** : elles font foi, Claude ne les modifie plus.
+
+---
+
+<!-- Sections de Matthieu : Claude ne les modifie jamais (une fois validées). -->
+
+## Objectif métier
+
+Le portail client (`/espace-client`) devient le lieu unique d'échange entre un
+client Profero Invest et son conseiller. En l'ouvrant sur son téléphone, le
+client doit comprendre sans appeler :
+
+- où en est son accompagnement, ce qui se passe maintenant et ce qui vient ;
+- le travail fait pour lui : les biens que Profero a choisi de lui montrer, y
+  compris ceux écartés et pourquoi — c'est la preuve de l'exigence de Profero ;
+- les propositions d'investissement qui lui sont faites, et y répondre ;
+- qui est son conseiller et comment le joindre ;
+- l'actualité immobilière du jour (taux, banques, lois, jurisprudence).
+
+Il échange avec son conseiller par un fil de messages dans le portail au lieu
+d'e-mails éparpillés. Un administrateur peut voir l'écran exact du client sans se
+connecter à son compte, pour vérifier et ajuster ce qui est montré.
+
+Le quotidien immobilier est aussi publié sur le site de Profero Groupe.
+
+Tous les e-mails reçus par les clients ont le même style, quel que soit leur
+objet (invitation, pièces demandées, récapitulatif, proposition…).
+
+## Règles et invariants
+
+**Image et ton**
+- Charte **bleu nuit et or** du groupe (comme les supports Opportunités), à la
+  place du fond crème actuel.
+- Pensé **téléphone d'abord**, confortable aussi sur ordinateur.
+- Ton **chaleureux** (« Votre projet avance »), vouvoiement, jamais de jargon
+  interne (« balle », « bloquée », « non concerné »).
+
+**Ce que voit le client — rien par défaut**
+- Règles de la version 1 inchangées : seuls les tâches, événements, documents et
+  dossiers **choisis par Profero** sont visibles ; jamais d'honoraires internes,
+  de notes internes, de vendeur, d'agence, de lien d'annonce, d'historique de
+  négociation.
+- **Biens** : le client ne voit que les biens que Profero choisit de lui montrer.
+  Pas de compteur de tous les biens étudiés.
+- **Bien écarté** : la raison est affichée (liste de motifs + précision
+  éventuelle). Un bien montré comme écarté doit avoir une raison.
+- **Critères de recherche** (budget, zone, rendement visé…) : visibles, non
+  modifiables par le client.
+- **Propositions d'investissement** : uniquement une version d'opportunité
+  **validée** (admin ou direction, règles du projet Opportunités). L'adresse
+  exacte est visible pour un client sous mission signée.
+- Les chiffres d'une proposition sont ceux de la version validée (même service,
+  même explication), présentés comme estimations prévisionnelles non garanties.
+
+**Réponse à une proposition**
+- Le client répond « Intéressé », « J'ai une question » ou « Pas pour moi »
+  (avec un motif).
+- Délai de réponse : **3 jours** au plus.
+- « Intéressé » crée **une tâche pour le conseiller** et propose au client de
+  **choisir lui-même un créneau** sur la page de réservation Google Agenda de son
+  conseiller (jamais le calendrier iPhone). **Rendez-vous téléphonique par
+  défaut.**
+- **Sans réponse après 3 jours** : la proposition passe « Sans réponse », le
+  client ne peut plus y répondre dans le portail, le conseiller reçoit une tâche
+  de relance et le **responsable d'équipe est notifié**. Si la relance reste sans
+  suite, le responsable d'équipe peut **confier le client à un autre conseiller** :
+  **jamais automatiquement**, toujours par sa décision (un clic + confirmation).
+- Le **responsable d'équipe** est une personne désignée par un admin ou la
+  direction (réglage modifiable), pas un rôle entier.
+
+**Échanges et notifications**
+- Un **fil de messages** par client avec son conseiller, dans le portail, avec
+  l'engagement affiché : **« Réponse sous 72 h ouvrées »**.
+- E-mail au client : **un récapitulatif hebdomadaire** (pas d'e-mail à chaque
+  événement), par la messagerie Profero.
+- **Un seul modèle d'e-mail client** (charte bleu nuit et or, logo, signature du
+  conseiller, pied de page identique) pour tous les e-mails envoyés aux clients
+  Invest, quel que soit le canal d'envoi.
+- Carte du conseiller : photo, téléphone, WhatsApp, prise de rendez-vous.
+
+**Quotidien immobilier**
+- Publication **du lundi au vendredi**, brouillons prêts à 7 h ; le **lundi
+  matin**, un **récapitulatif du week-end** en plus. Même contenu pour tous.
+- **Rien n'est publié sans validation humaine** : taux et actualité générale
+  validés par un conseiller ; loi, fiscalité et jurisprudence validées par
+  Matthieu.
+- Résumés rédigés par Profero avec lien vers la source ; jamais de recopie
+  d'article de presse. Mention « Information générale, ne constitue pas un conseil
+  personnalisé » sur chaque article.
+- Publié aussi sur le **site de Profero Groupe** (seulement les articles validés).
+
+**Mode aperçu « Voir comme le client »**
+- **Administrateurs seulement**, **lecture seule**, même écran que le client.
+
+**Règles de `CLAUDE.md`**
+- `profero_collaborateurs_seulement` sur toute nouvelle table ; l'ouverture au
+  client se fait table par table, par des vues ou fonctions dédiées.
+- Une impossibilité reste visible : une erreur de chargement ne s'affiche jamais
+  comme « rien à afficher ».
+
+## Hors périmètre
+
+- Portail des clients de Profero Rénovation (suivi de chantier).
+- Modification par le client de ses critères de recherche.
+- Saisie ou dépôt depuis le mode aperçu.
+- Contenu du quotidien différent selon les clients.
+- Application mobile installable (le portail reste une page web adaptée au
+  téléphone).
+
+## Description des étapes
+
+1. **État réel** — vérifier ce qui est réellement en service (étapes 1 à 7 de la
+   version 1), dont la saisie et le dépôt de pièces.
+2. **Voir comme le client** — bouton sur la fiche client (admin), aperçu en
+   lecture seule identique à l'écran du client.
+3. **Nouvelle expérience** — charte bleu nuit et or, accueil « Où en est votre
+   projet ? » (étape en cours expliquée, prochaine étape, qui agit), carte du
+   conseiller, version téléphone.
+4. **Recherche** — critères visibles, biens montrés avec leur statut, biens
+   écartés avec la raison.
+5. **Propositions** — envoi d'une opportunité validée, réponse du client en
+   3 jours, tâche et rendez-vous après « Intéressé ».
+6. **Messages** — fil de messages client ↔ conseiller, avec alerte côté bureau.
+7. **E-mails clients** — un modèle unique appliqué à tous les e-mails clients
+   existants, puis le récapitulatif hebdomadaire.
+8. **Quotidien immobilier** — collecte et brouillons automatiques chaque matin,
+   validation, publication dans le portail et sur le site de Profero Groupe.
+
+## Validation automatique
+
+Règle par défaut de `CLAUDE.md`. Arrêts supplémentaires demandés :
+- démonstration à Matthieu à la fin des étapes 3, 5 et 8 ;
+- tout premier envoi réel d'un e-mail à un client.
+
+---
+
+<!-- Sections de Claude : mises à jour après chaque tâche et avant tout arrêt. -->
+
+## Tâches
+
+Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abandonnée.
+
+| N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
+|----|-------|--------|------------|--------------------|-------------------|
+| 0 | Validation de ce fichier par Matthieu | en ligne (validé le 09/12/2026) | arrêt | réponses aux questions ouvertes notées dans le journal | |
+| 0b | Skills Profero `portail-client` et `quotidien-immobilier` (`.claude/skills/`) | en ligne | auto | 44 contrôles verts ; skills listées par la session du 09/12 après fusion | #447 |
+| 1 | État réel : migrations portail appliquées ou non, fonctions déployées, essai avec un compte de démonstration | à faire (connecteur Supabase autorisé par Matthieu le 09/12 ; disponible dans une nouvelle session) | auto (lecture seule) | tableau « construit / en service » dans le compte rendu | |
+| 2 | Écran du portail découpé : affichage séparé du chargement des données (prérequis de l'aperçu) | à faire | auto | écran client identique (contrôle `verif-portail-ecran`) | |
+| 3 | « Voir comme le client » : lecture des données d'un client par un admin, aperçu en lecture seule dans le bureau | à faire | **arrêt obligatoire (droits)** | un non-admin est refusé ; aperçu = écran client (même composants) ; aucun bouton d'écriture | |
+| 4 | Charte bleu nuit et or, mise en page téléphone d'abord, ton chaleureux | à faire | auto | captures téléphone et ordinateur | |
+| 5 | Accueil « Où en est votre projet ? » : étape expliquée, prochaine étape, qui agit | à faire | auto | contrôle des textes par étape ; étape inconnue lisible | |
+| 6 | Carte du conseiller : photo, téléphone, WhatsApp, lien de prise de rendez-vous (réglés dans la fiche collaborateur) | à faire | auto + migration additive | conseiller sans photo / sans lien : affichage propre, jamais vide | |
+| — | **Démonstration étape 3** | à faire | arrêt | | |
+| 7 | Critères de recherche visibles (lecture seule) | à faire | auto + migration additive | aucun champ interne exposé | |
+| 8 | Biens montrés : case « Montrer au client » et motif d'écart sur la recherche (`invest_propositions`) ; vue client | à faire | arrêt droits (nouvelle vue client) | bien non coché invisible ; écarté sans motif refusé ; banc étanchéité deux clients | |
+| 9 | Envoi d'une opportunité validée au client ; fiche et mémorandum dans le portail | à faire | arrêt droits | version non validée impossible à envoyer ; aucun champ interdit | |
+| 10 | Réponse du client (3 choix, motif, délai 3 jours, « Sans réponse » après) | à faire | auto + migration additive | réponse après délai refusée ; tâche conseiller créée | |
+| 6b | Lien de réservation Google Agenda du conseiller (rendez-vous téléphonique par défaut) dans sa fiche | à faire | auto + migration additive | conseiller sans lien : message clair, jamais un bouton mort | |
+| 11 | « Intéressé » → tâche conseiller + page de réservation du conseiller | à faire | auto | tâche créée une seule fois même si le client clique deux fois | |
+| 11a | Réglage « Responsable d'équipe » (choisi par admin / direction) | à faire | arrêt droits (qui peut le régler) | un non-admin non-direction ne peut pas le changer | |
+| 11b | Délai dépassé : « Sans réponse », tâche de relance, notification au responsable d'équipe ; bouton « Confier à un autre conseiller » pour lui seul | à faire | auto + migration additive | aucune réattribution sans clic du responsable ; ancien et nouveau conseiller notés dans l'historique | |
+| — | **Démonstration étape 5** | à faire | arrêt | | |
+| 12 | Fil de messages (table, écriture par fonction de la base, côté client et côté fiche client) | à faire | arrêt droits | banc étanchéité ; message vide / trop long refusé | |
+| 13 | Alerte conseiller à chaque message client (bandeau fiche + notification) | à faire | auto | | |
+| 14a | Modèle unique d'e-mail client (module pur partagé) ; inventaire des e-mails clients existants | à faire | auto | aperçu de chaque e-mail ; contrôle : tout e-mail client passe par le modèle | |
+| 14b | Application du modèle aux e-mails existants : invitation au portail, pièces à transmettre, autres trouvés à l'inventaire | à faire | arrêt (démonstration avant mise en ligne) | e-mail de test reçu sur une adresse Profero, sur téléphone et ordinateur | |
+| 14 | Récapitulatif hebdomadaire par e-mail (contenu, tâche planifiée), au modèle unique | à faire | arrêt (premier envoi réel) | aperçu de l'e-mail ; semaine sans nouveauté = pas d'e-mail vide | |
+| 15 | Quotidien : sources et collecte automatique du lundi au vendredi (taux Banque de France, Légifrance, Judilibre, BOFiP…), week-end collecté pour le récap du lundi | à faire | auto | collecte en échec visible, jamais « pas d'actualité » | |
+| 16 | Quotidien : brouillons rédigés par l'IA prêts à 7 h ; file de validation (conseiller ou Matthieu selon la rubrique) | à faire | auto + migration additive | aucun article publié sans validation ; un article de loi ne peut pas être validé par un conseiller | |
+| 17 | Quotidien : rubrique dans le portail | à faire | auto | | |
+| 17b | Quotidien : rubrique « Actualités » sur www.groupe-profero.com (dépôt `profero-site`) | à faire | arrêt (page publique) | seuls les articles validés sont publics ; page lisible par les moteurs de recherche | |
+| — | **Démonstration étape 8 — fin de projet** | à faire | arrêt | | |
+
+## Journal des décisions
+
+- **09/12/2026 — Réponses de Matthieu aux 19 questions de cadrage.** Bleu nuit et
+  or ; téléphone d'abord ; photo et coordonnées du conseiller ; ton chaleureux ;
+  seuls les biens choisis sont montrés ; raison d'écart affichée ; critères
+  visibles non modifiables ; proposition = opportunité validée ; adresse exacte
+  possible sous mission signée ; « Intéressé » = tâche + rendez-vous ; 3 jours
+  pour répondre ; fil de messages ; récapitulatif hebdomadaire ; quotidien
+  vraiment quotidien, même contenu pour tous, aussi pour le marketing ; valideur
+  « selon importance » (à préciser) ; aperçu admin seulement, lecture seule.
+- **09/12/2026 — Constat technique.** La recherche d'un client repose déjà sur
+  `invest_propositions` (statuts À analyser, Proposé, Visite prévue, Visité,
+  Refusé, Retenu) : les tâches 7-8 s'y appuient au lieu de créer un second
+  suivi. L'application dispose déjà d'un service d'IA (`api/ai.js`), de tâches
+  planifiées (`api/cron-dispatcher.js`) et d'une lecture de l'agenda d'équipe
+  (`list-team-calendar-events`) : réutilisés pour les tâches 11 et 15-16.
+
+## Questions ouvertes (à trancher avant la tâche concernée)
+
+**Aucune question ouverte au 09/12/2026.** Historique ci-dessous.
+
+**Tranchées le 09/12/2026 (second tour, voir journal)**
+
+A. **Réattribution** — « si pas de réponse, envoyer à un autre conseiller » :
+   compris comme « si la relance du conseiller reste sans réponse du client
+   pendant N jours, le client est confié à un autre conseiller ». Combien de
+   jours, et la réattribution est-elle automatique ou décidée par le
+   responsable d'équipe (recommandé : décidée par lui, en un clic) ?
+B. **Responsable d'équipe** — qui est-ce (une personne nommée, ou le rôle
+   « direction ») ?
+C. **Site de Profero Groupe** — sur quel outil est-il fait (WordPress, Wix,
+   Webflow, autre) et qui y a accès ? Cela décide si le quotidien y est envoyé
+   automatiquement ou affiché par une page de l'application intégrée au site.
+
+**Tranchées le 09/12/2026 (voir journal)**
+
+1. **Valideur du quotidien** — proposition : taux et actualité générale validés
+   par un conseiller ; loi, fiscalité et jurisprudence validés par Matthieu.
+   D'accord ?
+2. **Jours de publication** — du lundi au vendredi (brouillons prêts à 7 h), ou
+   aussi le week-end ?
+3. **Rendez-vous après « Intéressé »** — proposition : le client choisit un
+   créneau sur la page de réservation Google Agenda de son conseiller (simple,
+   fiable), plutôt qu'un rendez-vous créé automatiquement à l'aveugle. D'accord ?
+4. **Proposition sans réponse après 3 jours** — elle passe « Sans réponse » et le
+   conseiller reçoit une tâche de relance ; le client ne peut plus répondre dans
+   le portail. D'accord ?
+5. **Délai de réponse du conseiller aux messages** — affiche-t-on un engagement
+   (« réponse sous 24 h ouvrées ») ?
+6. **Marketing** — le quotidien doit-il être publié sur une page publique du
+   site Profero, ou seulement fourni en texte prêt à copier pour LinkedIn ?
+
+- **09/12/2026 — Réponses de Matthieu aux 6 questions complémentaires.** (1)
+  Valideurs du quotidien : OK (conseiller pour taux et actualité générale,
+  Matthieu pour loi, fiscalité, jurisprudence). (2) Lundi au vendredi, avec un
+  récapitulatif du week-end le lundi matin. (3) Réservation par le client sur la
+  page Google Agenda du conseiller : OK, rendez-vous téléphonique par défaut.
+  (4) « Sans réponse » + tâche de relance : OK, et notifier le responsable
+  d'équipe, puis confier le client à un autre conseiller si toujours sans
+  réponse. (5) Afficher « Réponse sous 72 h ouvrées ». (6) Quotidien publié sur
+  le site de Profero Groupe.
+- **09/12/2026 — Nouvelle demande : un style unique pour tous les e-mails
+  clients.** Ajout des tâches 14a et 14b. Constat : les e-mails clients partent
+  aujourd'hui par deux canaux (Resend via `api/send-email.js`, et la messagerie
+  Profero Apps Script pour l'invitation au portail) avec deux styles différents
+  (texte simple pour les pièces à transmettre, fond crème pour l'invitation). Le
+  modèle unique sera un module pur utilisé par les deux canaux.
+- **09/12/2026 — Accès à la base.** Cette session n'a pas d'accès à la base
+  Supabase : la tâche 1 (état réel) et toute migration demandent une session qui
+  l'a, ou une vérification faite par Matthieu.
+
+- **09/12/2026 — Réponses de Matthieu (A, B, C).** (A) Réattribution : validation
+  humaine indispensable, jamais automatique. (B) Responsable d'équipe : une
+  personne choisie par la direction ou un admin. (C) Site de Profero Groupe :
+  fait par IA, Matthieu y accède par GitHub. Constat : dépôt
+  `Suivi-chantier/profero-site`, pages HTML statiques hébergées chez Vercel,
+  domaine www.groupe-profero.com. Piste retenue pour 17b, à confirmer au moment
+  de la tâche : une rubrique « Actualités » du site servie par l'application
+  (renvoi Vercel), pour ne pas modifier le site chaque jour et rester lisible par
+  les moteurs de recherche.
+
+- **09/12/2026 — Fichier validé par Matthieu (« c'est ok »).** Mode projet.
+  Ajout de la tâche 0b (skills, demandée dans la première discussion). Ordre
+  modifié : la tâche 1 demande l'accès à la base, absent de cette session ; les
+  tâches 0b et 2 n'en ont pas besoin et passent devant. Raison : avancer sans
+  attendre le connecteur ; aucune des deux ne dépend du résultat de la tâche 1.
+
+- **09/12/2026 — Connecteur Supabase.** Matthieu a autorisé le connecteur
+  Claude.ai Supabase (compte suivi.chantier@, tous les projets de
+  l'organisation, lecture-écriture sur la base et les fonctions). Il n'est
+  visible que dans une session démarrée après l'autorisation. Les commandes
+  `claude mcp add` proposées par Supabase n'ont pas été utilisées (prévues pour
+  un poste local ; doublon du connecteur). Proposition en attente de réponse :
+  relire les « Agent Skills » de Supabase avant de les ajouter éventuellement.
+
+## Comptes rendus
+
+**Tâche 0b — skills (en ligne, #447).** Deux skills ajoutées dans
+`.claude/skills/` : `portail-client` (visibilité, sécurité, charte : bleu nuit
+`#071426`, or `#d6a84c`, reprise de `CHARTE_FICHE` dans
+`src/Invest/ficheClientInvestisseur.mjs` ; vocabulaire client, e-mails,
+messages 72 h, rendez-vous Google Agenda) et `quotidien-immobilier` (rubriques,
+rythme, valideurs, sources, format d'article, interdits). `.gitignore` modifié
+pour versionner `.claude/skills/`. Entrée ajoutée dans le journal des mises à
+jour. Règles ajoutées par Claude, signalées à Matthieu : toute nouvelle
+ouverture au client = arrêt ; un article multi-rubriques suit la validation la
+plus stricte ; pas de publication le week-end ; une vue client liste ses
+colonnes une par une. Aucun code applicatif modifié.
+
+**Prochaine étape pour la session qui reprend :** tâche 1 (état réel, lecture
+seule sur la base), puis tâche 2.

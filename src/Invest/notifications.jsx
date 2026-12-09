@@ -5,6 +5,11 @@ import { Bell, Check, X, ExternalLink } from "lucide-react";
 import { THEMES_INV, SU, WA, DA } from "./_shared";
 import { NAV } from "./_shared";
 import { estUtilisateurCourant } from "./annuaire.mjs";
+import {
+  detecterAutomatiques, ligneEstPourMoi, identifiantPourNom,
+  composerBoite, grouperParCategorie, compterNonLues, clesALesGarder,
+} from "./notificationsAuto.mjs";
+import { chargerTableauBord, consolidateData, repartirEnColonnes, routineDepuisLignes, todayIso } from "./tableauBord.mjs";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // CENTRE DE NOTIFICATIONS
@@ -30,6 +35,12 @@ import { estUtilisateurCourant } from "./annuaire.mjs";
 // divergé.
 // ─────────────────────────────────────────────────────────────────────────────
 
+// Tâche 10 (refonte Invest) : la cloche se remplit aussi toute seule — retards,
+// blocages, échéances du jour — à partir du MÊME classement que le tableau de
+// bord et le mail du matin (notificationsAuto.mjs ne détecte rien, il range).
+// Destinataire : la colonne additive `destinataire_id` (identifiant du compte)
+// fait foi quand elle est remplie ; les anciennes lignes gardent le rattrapage
+// par le nom, à l'affichage, sans rien réécrire.
 const TABLE = "invest_action_notifications";
 const PLAFOND = 200;   // au-delà, c'est un historique, pas une liste d'attente
 
@@ -49,6 +60,19 @@ function estNonLue(n) {
 //
 // Ne bloque JAMAIS l'appelant : une notification qui échoue ne doit pas
 // empêcher l'action qu'elle accompagne. L'échec part en console.
+// Annuaire (id, nom, e-mail) lu une seule fois par session : sert à retrouver
+// l'identifiant du compte à partir du nom saisi. Échec = null, jamais bloquant.
+let annuairePromesse = null;
+function lireAnnuaire() {
+  if (!annuairePromesse) {
+    annuairePromesse = Promise.resolve(supabase.from("utilisateurs").select("id,nom,email,actif"))
+      .then(({ data, error }) => (error ? null : (data || [])), () => null);
+  }
+  return annuairePromesse;
+}
+
+const colonneAbsente = (e) => e && (e.code === "42703" || e.code === "PGRST204" || /destinataire_id/.test(String(e.message || "")));
+
 export async function creerNotificationInvest({
   destinataire, titre, message,
   entiteType = null, entiteId = null, actionId = null,
@@ -60,7 +84,7 @@ export async function creerNotificationInvest({
   if (estUtilisateurCourant(destinataire, profil)) return null;
 
   try {
-    const { data, error } = await supabase.from(TABLE).insert({
+    const ligne = {
       action_id: actionId || null,
       recipient: destinataire,
       title: titre || "Nouvelle action assignée",
@@ -71,7 +95,15 @@ export async function creerNotificationInvest({
       status: "unread",
       source_module: source,
       created_by: profil?.email || profil?.nom || null,
-    }).select("id").single();
+    };
+    // Identifiant du compte, quand on peut le trancher (un seul compte répond à ce nom).
+    const idCompte = identifiantPourNom(await lireAnnuaire(), destinataire);
+    let { data, error } = await supabase.from(TABLE)
+      .insert(idCompte ? { ...ligne, destinataire_id: idCompte } : ligne).select("id").single();
+    // Colonne pas encore créée sur cette base : on écrit comme avant (le nom suffit).
+    if (error && idCompte && colonneAbsente(error)) {
+      ({ data, error } = await supabase.from(TABLE).insert(ligne).select("id").single());
+    }
     if (error) throw error;
     return data?.id || null;
   } catch (e) {
@@ -95,10 +127,10 @@ export function useNotificationsInvest(profil) {
       if (error.code !== "42P01") console.warn("[Invest] notifications:", error.message);
       setListe([]); setChargement(false); return;
     }
-    // Filtrage côté client : `recipient` est un nom, pas un identifiant, et
-    // l'appariement tolère prénom, nom complet ou partie locale de l'e-mail.
-    // Une clause SQL ne saurait pas exprimer ça.
-    setListe((data || []).filter(n => estUtilisateurCourant(n.recipient, profil)));
+    // Filtrage côté client : identifiant du compte quand la ligne en porte un,
+    // sinon rattrapage par le nom (prénom, nom complet ou partie locale de
+    // l'e-mail). Une clause SQL ne saurait pas exprimer ce rattrapage.
+    setListe((data || []).filter(n => ligneEstPourMoi(n, profil)));
     setChargement(false);
   }, [profil]);
 
@@ -137,6 +169,86 @@ export function useNotificationsInvest(profil) {
   return { liste, nonLues, chargement, marquerLue, marquerToutesLues, recharger: charger };
 }
 
+// ── Notifications automatiques (retards, blocages, échéances du jour) ───────
+//
+// Calculées sur l'appareil, pour la personne connectée, avec le MÊME chargement
+// et le MÊME classement que le tableau de bord (chargerTableauBord,
+// consolidateData, repartirEnColonnes) : aucune détection réécrite ici.
+// « Lu » est retenu par clé d'état dans le navigateur : un dossier qui reste en
+// retard à la même échéance ne revient pas chaque matin ; un changement d'état
+// (nouvelle échéance, passage en « bloqué ») redevient non lu.
+// Limite assumée : la mémoire de lecture est propre à l'appareil (l'envoi sur
+// le téléphone et la mémoire côté serveur sont une étape à part).
+const REFRAICHIR_MS = 20 * 60 * 1000;
+
+const cleLues = (profil) => `invest_notif_auto_lues_${profil?.id || profil?.email || "anonyme"}`;
+function lireLues(profil) {
+  try {
+    const v = JSON.parse(window.localStorage.getItem(cleLues(profil)) || "[]");
+    return Array.isArray(v) ? v : [];
+  } catch { return []; }
+}
+function ecrireLues(profil, liste) {
+  try { window.localStorage.setItem(cleLues(profil), JSON.stringify(clesALesGarder(liste))); } catch { /* sans mémoire : tout redevient non lu, sans casser l'écran */ }
+}
+
+export function useNotificationsAutomatiques(profil) {
+  const [automatiques, setAutomatiques] = useState([]);
+  // chargement | ok | indisponible : une détection impossible n'a jamais l'air d'un « rien à signaler ».
+  const [etat, setEtat] = useState("chargement");
+  const [lues, setLues] = useState(() => lireLues(profil));
+  const profilRef = useRef(profil);
+  profilRef.current = profil;
+
+  const charger = useCallback(async () => {
+    const p = profilRef.current;
+    if (!p) return;
+    const jour = todayIso();
+    let requisEnEchec = false;
+    const d = await chargerTableauBord(supabase, { jour, onErreur: (_l, _e, requis) => { if (requis) requisEnEchec = true; } });
+    if (requisEnEchec) { setAutomatiques([]); setEtat("indisponible"); return; }
+    const pilote = p.nom || p.prenom || String(p.email || "").split("@")[0] || "";
+    const data = consolidateData({
+      clients: d.clients, crmProspects: d.crmProspects, biens: d.biens, propositions: d.propositions,
+      planning: d.planning, actions: d.actions, dossiersInvest: d.dossiersInvest, etapesInvest: d.etapesInvest,
+      utilisateurs: d.utilisateurs, jour, profil: p, pilote,
+    });
+    const colonnes = repartirEnColonnes({ dossiers: data.allDossiers, routine: routineDepuisLignes(d.routineRows), filtre: "all" });
+    setAutomatiques(detecterAutomatiques({ colonnes, jour, estMoi: (r) => estUtilisateurCourant(r, p) }));
+    setEtat("ok");
+  }, []);
+
+  useEffect(() => {
+    if (!profil) return undefined;
+    setLues(lireLues(profil));
+    const debut = setTimeout(() => { charger().catch(() => setEtat("indisponible")); }, 2500);
+    const rythme = setInterval(() => {
+      if (typeof document === "undefined" || !document.hidden) charger().catch(() => setEtat("indisponible"));
+    }, REFRAICHIR_MS);
+    return () => { clearTimeout(debut); clearInterval(rythme); };
+  }, [profil?.id, profil?.email, charger]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const marquerLues = useCallback((cles) => {
+    setLues((prev) => {
+      const suite = [...new Set([...prev, ...cles])];
+      ecrireLues(profilRef.current, suite);
+      return suite;
+    });
+  }, []);
+
+  return { automatiques, etat, lues, marquerLues };
+}
+
+// Cible de navigation d'une notification automatique : la fiche du dossier.
+function cibleAuto(e) {
+  if (!e?.id) return null;
+  if (e.type === "client") return NAV.ficheClient(e.id);
+  if (e.type === "bien") return NAV.ficheBien(e.id);
+  if (e.type === "prospect") return e.sourceTable === "invest_clients" ? NAV.ficheClient(e.id) : NAV.ficheProspect(e.id, e.sourceTable);
+  if (e.type === "team") return e.clientId ? NAV.actionsClient(e.clientId, e.id) : null;
+  return null;
+}
+
 // Cible de navigation d'une notification, exprimée dans le contrat NAV.
 // `linked_entity_type` vaut « prospect », « client », « bien » ou « team »,
 // posé par createNotification (Dashboard.jsx).
@@ -166,7 +278,10 @@ function ageLisible(iso) {
 
 export function ClocheNotifications({ profil, theme = "dark", onNaviguer, collapsed = false }) {
   const T = THEMES_INV[theme] || THEMES_INV.dark;
-  const { liste, nonLues, marquerLue, marquerToutesLues } = useNotificationsInvest(profil);
+  const { liste, marquerLue, marquerToutesLues } = useNotificationsInvest(profil);
+  const { automatiques, etat, lues, marquerLues } = useNotificationsAutomatiques(profil);
+  const entrees = useMemo(() => composerBoite({ automatiques, lignes: liste, lues }), [automatiques, liste, lues]);
+  const groupes = useMemo(() => grouperParCategorie(entrees), [entrees]);
   const [ouvert, setOuvert] = useState(false);
   const conteneur = useRef(null);
 
@@ -184,13 +299,27 @@ export function ClocheNotifications({ profil, theme = "dark", onNaviguer, collap
     };
   }, [ouvert]);
 
-  const ouvrir = (n) => {
-    if (estNonLue(n)) marquerLue(n.id);
-    const cible = cibleDe(n);
+  const ouvrir = (e) => {
+    let cible;
+    if (e.origine === "auto") {
+      if (!e.lue) marquerLues([e.cle]);
+      cible = cibleAuto(e);
+    } else {
+      if (!e.lue) marquerLue(e.id);
+      cible = cibleDe(e.ligne);
+    }
     if (cible && onNaviguer) { onNaviguer(cible.tab, cible); setOuvert(false); }
   };
 
-  const compte = nonLues.length;
+  // « Tout marquer comme lu » : les automatiques (par clé d'état) et les lignes confiées.
+  const toutMarquerLu = () => {
+    marquerLues(entrees.filter(e => e.origine === "auto" && !e.lue).map(e => e.cle));
+    marquerToutesLues();
+  };
+
+  const compte = compterNonLues(entrees);
+  const COULEURS = { retard: DA, bloque: "#c2410c", aujourdhui: WA, confie: T.accent };
+  const LIMITES = { retard: 8, bloque: 8, aujourdhui: 8, confie: 15 };
 
   return (
     <div ref={conteneur} style={{ position: "relative", flexShrink: 0 }}>
@@ -221,7 +350,7 @@ export function ClocheNotifications({ profil, theme = "dark", onNaviguer, collap
       {ouvert && (
         <div className="inv-notif-panel" style={{
           position: "absolute", bottom: collapsed ? 40 : "auto", top: collapsed ? "auto" : 40,
-          left: 0, width: 320, maxHeight: 420, overflowY: "auto", zIndex: 200,
+          left: 0, width: 340, maxWidth: "calc(100vw - 24px)", maxHeight: 420, overflowY: "auto", zIndex: 200,
           background: T.card, border: `1px solid ${T.border}`, borderRadius: 10,
           boxShadow: "0 12px 32px rgba(0,0,0,.28)",
         }}>
@@ -235,9 +364,9 @@ export function ClocheNotifications({ profil, theme = "dark", onNaviguer, collap
             </strong>
             <div style={{ display: "flex", gap: 6 }}>
               {compte > 0 && (
-                <button onClick={marquerToutesLues} title="Tout marquer comme lu"
+                <button onClick={toutMarquerLu} title="Tout marquer comme lu"
                   style={{ background: "transparent", border: "none", cursor: "pointer", color: T.accent, fontSize: 11, fontWeight: 700, padding: "2px 4px" }}>
-                  <Icon as={Check} size={12} /> Tout lu
+                  <Icon as={Check} size={12} /> Tout marquer comme lu
                 </button>
               )}
               <button onClick={() => setOuvert(false)} aria-label="Fermer"
@@ -247,15 +376,35 @@ export function ClocheNotifications({ profil, theme = "dark", onNaviguer, collap
             </div>
           </div>
 
-          {liste.length === 0 ? (
-            <div style={{ padding: "26px 16px", textAlign: "center", color: T.textMuted, fontSize: 12.5 }}>
-              Rien qui vous soit adressé.
+          {etat === "indisponible" && (
+            <div style={{ padding: "8px 13px", fontSize: 11, color: T.textSub, borderBottom: `1px solid ${T.border}` }}>
+              Détection automatique non disponible : les retards, blocages et échéances n'ont pas pu être lus. Les tâches confiées restent affichées.
             </div>
-          ) : liste.slice(0, 40).map(n => {
-            const neuve = estNonLue(n);
-            const cible = cibleDe(n);
+          )}
+          {etat === "chargement" && entrees.length === 0 && (
+            <div style={{ padding: "8px 13px", fontSize: 11, color: T.textMuted }}>Recherche des retards et échéances…</div>
+          )}
+          {entrees.length === 0 ? (
+            etat !== "chargement" && (
+              <div style={{ padding: "26px 16px", textAlign: "center", color: T.textMuted, fontSize: 12.5 }}>
+                {etat === "ok" ? "Rien à signaler : aucun retard, blocage ni échéance aujourd'hui." : "Rien qui vous soit adressé."}
+              </div>
+            )
+          ) : groupes.map(g => (
+            <div key={g.code}>
+              <div style={{
+                padding: "7px 13px", fontSize: 10.5, fontWeight: 800, letterSpacing: .6, textTransform: "uppercase",
+                color: COULEURS[g.code], background: "transparent", borderBottom: `1px solid ${T.border}`,
+                borderLeft: `3px solid ${COULEURS[g.code]}`,
+              }}>
+                {g.libelle} · {g.entrees.length}
+              </div>
+              {g.entrees.slice(0, LIMITES[g.code]).map(e => {
+            const neuve = !e.lue;
+            const cible = e.origine === "auto" ? cibleAuto(e) : cibleDe(e.ligne);
+            const n = { id: e.id, title: e.titre, message: e.message, created_at: e.quand, priority: e.priorite };
             return (
-              <button key={n.id} onClick={() => ouvrir(n)}
+              <button key={e.id} onClick={() => ouvrir(e)}
                 style={{
                   display: "block", width: "100%", textAlign: "left", cursor: cible ? "pointer" : "default",
                   padding: "10px 13px", border: "none", borderBottom: `1px solid ${T.border}`,
@@ -273,14 +422,21 @@ export function ClocheNotifications({ profil, theme = "dark", onNaviguer, collap
                   <div style={{ fontSize: 11.5, color: T.textSub, marginTop: 3, lineHeight: 1.4 }}>{n.message}</div>
                 )}
                 <div style={{ fontSize: 10.5, color: T.textMuted, marginTop: 4, display: "flex", gap: 8, alignItems: "center" }}>
-                  <span>{ageLisible(n.created_at)}</span>
+                  <span>{e.origine === "auto" ? (e.echeance ? `échéance ${e.echeance.split("-").reverse().join("/")}` : "") : ageLisible(n.created_at)}</span>
                   {cible && <span style={{ color: T.accent, display: "inline-flex", alignItems: "center", gap: 3 }}>
                     <Icon as={ExternalLink} size={9} /> ouvrir
                   </span>}
                 </div>
               </button>
             );
-          })}
+              })}
+              {g.entrees.length > LIMITES[g.code] && (
+                <div style={{ padding: "7px 13px", fontSize: 11, color: T.textSub, borderBottom: `1px solid ${T.border}` }}>
+                  et {g.entrees.length - LIMITES[g.code]} autre{g.entrees.length - LIMITES[g.code] > 1 ? "s" : ""} : voir le Tableau de bord
+                </div>
+              )}
+            </div>
+          ))}
         </div>
       )}
     </div>

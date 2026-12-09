@@ -194,6 +194,11 @@ const VJ = readFileSync(new URL("../src/Renovation/ValidationJournee.jsx", impor
 ok(!/exécute le SQL|Détail technique|SQL du P\d/.test(V), "aucun message technique à l'écran (ils vont aux journaux)");
 ok(/<ValidationJournee/.test(V) && /validerRapport\(\{ rapport: r, lignes, indirectes \}\)/.test(V), "« Valider » direct = la même validation que la fenêtre");
 ok(/comptesRendusAttendus\(/.test(V), "non envoyés : la règle des relevés journaliers (même chiffre = même service)");
+{
+  const VJ = readFileSync(new URL("../src/Renovation/ValidationJournee.jsx", import.meta.url), "utf8");
+  ok(!/attendus\.filter\(a => a\.statut === "manquant" && !vus\.has/.test(VJ) && /vus\.has\(String\(a\.chantier_id\)\)\) return;/.test(VJ),
+    "un seul bloc par chantier même avec plusieurs ouvriers manquants");
+}
 ok(/Appliquer aux deux/.test(VJ) && /dashed/.test(VJ) && /Écarts seulement/.test(VJ), "encarts et filtre présents");
 ok(!/Tout valider/i.test(VJ), "pas de « tout valider d'un clic »");
 

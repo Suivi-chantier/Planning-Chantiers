@@ -61,7 +61,14 @@ export default function OuvrageProgbatSync({ ouvrage, categorieLabel = "", T, ac
     if (error && !data) {
       let corps = null;
       try { corps = error?.context?.json ? await error.context.json() : null; } catch { /* pas de corps lisible */ }
-      if (corps) return corps;
+      // Réponse de la fonction elle-même (ok: true/false + error) : on la rend.
+      // Sinon c'est la plateforme qui a coupé la fonction (ex. HTTP 546, temps
+      // de calcul dépassé) : le dire, plutôt qu'un « Préparation impossible » muet.
+      if (corps && typeof corps.ok === "boolean") return corps;
+      const http = error?.context?.status;
+      if (http) throw new Error(body?.action === "sync"
+        ? `Le serveur a été interrompu avant de répondre (HTTP ${http}) : vérifier dans ProGBat avant de recommencer.`
+        : `Le serveur a été interrompu avant de répondre (HTTP ${http}). Rien n'a été envoyé à ProGBat : réessayer.`);
       throw new Error(error.message || "Appel de la synchronisation impossible.");
     }
     if (!data) throw new Error("Réponse vide de la synchronisation.");

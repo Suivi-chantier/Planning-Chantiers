@@ -38,6 +38,7 @@ import {
   lireLogementProjet, verifierPreparationDevis, normaliserUnite, num as numOrNull,
   heuresDevis,
 } from "./chiffragePricing.mjs";
+import { normaliserBaremeFG, tauxFGALaDate, margeApresFraisGeneraux } from "../chantierFinance";
 import { libelleDevisMulti, validerMultiOuvrages, verifierRegroupement, libelleCourtLigne } from "./multiOuvrages.js";
 import {
   UserCircle, Plus, Trash2, Search, Calendar, MapPin, FileText, Hammer,
@@ -139,7 +140,7 @@ function decoderLibelleCode(libelle) {
 // (bouton « Modifier matériaux » d'une ligne d'ouvrage). Au retour, les lignes
 // de CE chiffrage issues de l'ouvrage modifié sont réactualisées automatiquement
 // tant que le chiffrage n'est pas terminé.
-export default function PageInfoClient({ T, branch = "renovation", chantiers = [], setChantiers = null, saveConfig = null, profil = null, onModifierMateriaux = null, retourBiblio = null, onRetourBiblioConsomme = null }) {
+export default function PageInfoClient({ T, branch = "renovation", chantiers = [], setChantiers = null, saveConfig = null, profil = null, tauxFG = null, onModifierMateriaux = null, retourBiblio = null, onRetourBiblioConsomme = null }) {
   const acc = getBranchAccent(branch);
   const [projets, setProjets]         = useState([]);
   const [projetId, setProjetId]       = useState(null);
@@ -1389,7 +1390,7 @@ export default function PageInfoClient({ T, branch = "renovation", chantiers = [
       const st = statutMeta(infos.statut);
       const html = buildChiffrageDocHTML({
         infos, statut: { label: st.label, color: st.color },
-        ouvrages, multiOuvrages: multis || [], lotsOrdre, groupes: groupesDevis, totaux: totauxProjet, logement: logementInfo, preparation, interne,
+        ouvrages, multiOuvrages: multis || [], lotsOrdre, groupes: groupesDevis, totaux: totauxProjet, margeFG, logement: logementInfo, preparation, interne,
         cotes,
         notesPages: interne ? [] : notesImgs, plans: interne ? [] : plansImgs, croquis: interne ? [] : croquisImgs,
         medias: interne ? [] : photos.map(p => ({ type: p.type === "video" ? "video" : "image", url: p.url, label: p.label, commentaire: p.commentaire })),
@@ -1450,6 +1451,11 @@ export default function PageInfoClient({ T, branch = "renovation", chantiers = [
   // Heures de main-d'œuvre du devis : quantité × cadence figée sur chaque ligne
   // (heuresDevis, chiffragePricing.mjs). Lignes sans cadence = total partiel signalé.
   const heuresProjet = heuresDevis(ouvrages);
+  // Marge après frais généraux : heures du devis × taux de frais généraux du
+  // jour (Réglages → Taux horaires → Frais généraux), même formule que la
+  // « Marge prév. » du Phasage (margePrevueDevis).
+  const tauxFGJour = tauxFGALaDate(normaliserBaremeFG(tauxFG), new Date().toISOString().slice(0, 10));
+  const margeFG = margeApresFraisGeneraux(totauxProjet, heuresProjet, tauxFGJour);
   const controlesMulti = validerMultiOuvrages({ multiOuvrages: multis || [], lignes: ouvrages, tvaPctDefaut: numOrNull(infos.tva_pct) });
   const preparation = verifierPreparationDevis(infos, ouvrages, totauxProjet, { multiOuvrages: multis, controlesMulti });
 
@@ -2660,7 +2666,8 @@ export default function PageInfoClient({ T, branch = "renovation", chantiers = [
                       <div style={{ display:"flex", gap:10, flexWrap:"wrap" }}>
                         {carteKpi("Total vente HT", fmtEur2(t.venteHT), { color: t.venteHT > 0 ? "#22c55e" : T.textMuted, sub: t.nbLignesSansPrix > 0 ? `${t.nbLignesSansPrix} ligne${t.nbLignesSansPrix>1?"s":""} sans prix` : `${t.nbLignes} ligne${t.nbLignes>1?"s":""}`, flex:"2 1 200px" })}
                         {carteKpi("Coût total", t.coutsIncomplets && t.nbLignesAvecCout === 0 ? "—" : fmtEur2(t.coutTotal), { sub: `matériaux ${fmtEur2(t.coutMateriaux)} · MO ${fmtEur2(t.coutMainOeuvre)}${t.coutDirect > 0 ? ` · direct ${fmtEur2(t.coutDirect)}` : ""}${t.coutsIncomplets ? " · partiel" : ""}` })}
-                        {carteKpi("Marge", t.marge == null ? "—" : fmtEur2(t.marge), { color: t.marge == null ? T.textMuted : t.marge >= 0 ? "#22c55e" : "#e15a5a", sub: t.tauxMargeReel == null ? (t.coutsIncomplets ? "non fiable : lignes sans coût figé" : "—") : `taux réel global ${fmtPct(t.tauxMargeReel)} (pondéré)` })}
+                        {carteKpi("Marge avant frais généraux", t.marge == null ? "—" : fmtEur2(t.marge), { color: t.marge == null ? T.textMuted : t.marge >= 0 ? "#22c55e" : "#e15a5a", sub: t.tauxMargeReel == null ? (t.coutsIncomplets ? "non fiable : lignes sans coût figé" : "—") : `${fmtPct(t.tauxMargeReel)} de la vente · vente − coût total, frais généraux non déduits` })}
+                        {carteKpi("Marge après frais généraux", margeFG.marge == null ? "—" : fmtEur2(margeFG.marge), { color: margeFG.marge == null ? T.textMuted : margeFG.marge >= 0 ? "#22c55e" : "#e15a5a", sub: margeFG.marge == null ? (t.marge == null ? "non calculable : marge avant frais généraux non fiable" : "non calculable : heures du devis inconnues") : `${fmtPct(margeFG.tauxMarge)} de la vente · frais généraux ${fmtEur2(margeFG.fraisGeneraux)} (${fmtHeures(margeFG.heures)} × ${fmtEur2(margeFG.tauxFG)}/h)${margeFG.heuresPartielles ? " · partiel : lignes sans heures" : ""}` })}
                         {carteKpi("TVA", t.tva == null ? "à choisir" : fmtEur2(t.tva), { color: t.tva == null ? "#f5a623" : T.text, sub: Object.entries(t.tvaDetail || {}).map(([k, v]) => `${k} % → ${fmtEur2(v)}`).join(" · ") || null })}
                         {carteKpi("Total TTC", t.ttc == null ? "—" : fmtEur2(t.ttc), { color: t.ttc == null ? T.textMuted : T.text })}
                         {budgetClient != null && !isNaN(budgetClient) && carteKpi("Budget client", fmtEur2(budgetClient), { sub: t.ecartBudget == null ? "écart : —" : `écart ${t.ecartBudget > 0 ? "+" : "−"}${fmtEur2(Math.abs(t.ecartBudget))}`, color: t.ecartBudget == null ? T.text : t.ecartBudget > 0 ? "#e15a5a" : "#22c55e" })}

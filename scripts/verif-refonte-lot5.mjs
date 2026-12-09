@@ -101,9 +101,13 @@ test("6. liens « ouvrir le chantier » : un seul chemin, la fiche reste servie 
   const app = sansCommentaires(lire("src/App.jsx"));
   const ouvertures = app.match(/setPage\("chantiers"\)/g) || [];
   assert.equal(ouvertures.length, 1, "setPage(\"chantiers\") seulement dans ouvrirFicheChantier");
-  assert.match(app, /const ouvrirFicheChantier = \(chantierId\) => \{\s*setChantierToOpen\(chantierId\);\s*setPage\("chantiers"\);\s*\};/);
+  // Refonte fiche chantier (tâche 7) : la fonction reçoit aussi l'onglet de
+  // la fiche à ouvrir (facultatif) ; toujours le seul chemin vers la fiche.
+  assert.match(app, /const ouvrirFicheChantier = \(chantierId, onglet = null\) => \{\s*setChantierToOpen\(chantierId\);\s*setOngletFicheToOpen\([^;\n]*\);\s*setPage\("chantiers"\);\s*\};/);
   assert.match(app, /<PageNotesOuvriers [^>]*onOuvrirChantier=\{\(id\)=>ouvrirFicheChantier\(id\)\}/, "Notes des ouvriers");
-  assert.match(app, /<PageAlertes [^>]*onOuvrirChantier=\{\(a\)=>ouvrirFicheChantier\(a\.chantierId\)\}/, "Alertes");
+  // Refonte fiche chantier (tâche 7) : une alerte porte sur la marge ou les
+  // heures, la fiche s'ouvre donc sur son onglet Financier (même fonction).
+  assert.match(app, /<PageAlertes [^>]*onOuvrirChantier=\{\(a\)=>ouvrirFicheChantier\(a\.chantierId,"financier"\)\}/, "Alertes");
   assert.match(app, /<PageOperations [^>]*onOpenChantier=\{canAccess\(role,"chantiers"\) \? ouvrirFicheChantier : null\}/, "Opérations");
   assert.match(app, /\{p==="chantiers"\s+&& \(canAccess\(role,"chantiers"\)\s+\? <PageChantiers [^\n]*initialSelectedId=\{actif\?chantierToOpen:null\}[^\n]*onOuvrirOperation=\{canAccess\(role,"operations"\) \? ouvrirOperation : null\}/, "fiche chantier toujours servie");
   // Aucun autre écran ne navigue seul vers « chantiers ».
@@ -117,8 +121,11 @@ test("7. fiche Opération : liste des chantiers avec mini-frise, clic = fiche ch
   assert.match(ops, /<SyntheseCycleVieOperation [^>]*onOpenChantier=\{onOpenChantier\}/);
   assert.match(ops, /ONGLETS_OPERATIONS\.map/, "onglets affichés");
   assert.match(ops, /repartition\.statutParOperation\[op\.id\]\?\.statut \|\| "vide"\) === ongletActif/, "grille filtrée par onglet");
-  for (const onglet of ['"synthese"', '"chemin-de-fer"', '"planifier"']) assert.ok(ops.includes(onglet), `onglet actuel ${onglet} conservé`);
-  assert.match(ops, /<OperationCommercial /, "en-tête client / chargé d'affaires conservé");
+  // Projet refonte-page-operation-fiche-chantier (tâche 1) : l'ancien onglet
+  // « Synthèse » devient « Financier », le formulaire client / chargé
+  // d'affaires passe dans son onglet (détail : verif-operation-menu-onglets).
+  for (const onglet of ['"financier"', '"chemin-de-fer"', '"planifier"', '"client"']) assert.ok(ops.includes(onglet), `onglet ${onglet} présent`);
+  assert.match(ops, /<OperationCommercial /, "bloc client / chargé d'affaires conservé (onglet Client)");
   const syn = lire("src/Renovation/SyntheseCycleVieOperation.jsx");
   assert.match(syn, /onClick=\{onOpenChantier \? \(\) => onOpenChantier\(c\.id\) : undefined\}/);
   assert.match(syn, /resumeCycleVieChantier\(/, "mini-frise = module du lot 3");

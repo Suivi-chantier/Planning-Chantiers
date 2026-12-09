@@ -32,10 +32,23 @@ export const PAGES_RENOVATION = [
   { id: "planning-mensuel",   label: "Planning mensuel"            },
   { id: "notes-todo",         label: "Notes & To-do"               },
   { id: "notes-ouvriers",     label: "Notes des ouvriers"          },
+  // « Commandes » : retirée du menu de admin, conducteur et comptable
+  // (décision de François du 30/11/2026 : les corrections se font dans
+  // « Saisie commande », devenue « Scanner un document »). La page existe toujours et peut être redonnée
+  // dans Réglages → Accès.
   { id: "commandes",          label: "Commandes"                   },
-  { id: "capture-cmd",        label: "Saisie commande (mobile)"    },
+  { id: "capture-cmd",        label: "Scanner un document"         },
   { id: "rapprochement",      label: "Rapprochement factures"      },
   { id: "encours-fournisseurs", label: "Encours fournisseurs"      },
+  // Rapprochement factures, tâche 15 : admin SEULEMENT (décision de François
+  // du 30/11/2026) — présent uniquement dans la liste par défaut d'admin, qui
+  // le reçoit par l'auto-grant de fin de loadAccessConfig.
+  { id: "bl-en-attente",      label: "BL en attente de facture"    },
+  // Banque et factures, tâche 4 : admin SEULEMENT (décision de François du
+  // 02/12/2026) — présent uniquement dans la liste par défaut d'admin, qui le
+  // reçoit par l'auto-grant de fin de loadAccessConfig. Les données sont en
+  // plus protégées en base (lecture réservée aux administrateurs actifs).
+  { id: "banque",             label: "Banque"                      },
   { id: "planning-commandes", label: "Planning commandes (5 sem.)" },
   { id: "equipe",             label: "Équipe"                      },
   { id: "qualite-cr",         label: "Qualité des comptes rendus"  },
@@ -64,6 +77,7 @@ export const PAGES_INVEST = [
   { id: "crm",             label: "CRM Clients" },
   { id: "sourcing",        label: "Sourcing" },
   { id: "biens",           label: "Biens" },
+  { id: "opportunites",    label: "Opportunités" },
   { id: "simulateur",      label: "Simulateur" },
   { id: "etat_des_lieux",  label: "État des lieux" },
   { id: "urbanisme",       label: "Urbanisme" },
@@ -108,10 +122,11 @@ export const ROLE_PAGES_DEFAULT_RENOVATION = {
     "planning-mensuel",
     "notes-todo",
     "notes-ouvriers",
-    "commandes",
     "capture-cmd",
     "rapprochement",
     "encours-fournisseurs",
+    "bl-en-attente",
+    "banque",
     "planning-commandes",
     "equipe",
     "qualite-cr",
@@ -142,7 +157,6 @@ export const ROLE_PAGES_DEFAULT_RENOVATION = {
     "planning-mensuel",
     "notes-todo",
     "notes-ouvriers",
-    "commandes",
     "capture-cmd",
     "rapprochement",
     "encours-fournisseurs",
@@ -179,7 +193,6 @@ export const ROLE_PAGES_DEFAULT_RENOVATION = {
     "chantiers",
     "bilan-semaine",
     "notes-ouvriers",
-    "commandes",
     "rapprochement",
     "encours-fournisseurs",
     "biblio-materiaux",
@@ -229,6 +242,7 @@ const INVEST_ADMIN_PAGES = [
   "crm",
   "sourcing",
   "biens",
+  "opportunites",
   "simulateur",
   "etat_des_lieux",
   "urbanisme",
@@ -243,6 +257,7 @@ const INVEST_DIRECTION_PAGES = [
   "crm",
   "sourcing",
   "biens",
+  "opportunites",
   "simulateur",
   "etat_des_lieux",
   "urbanisme",
@@ -255,6 +270,7 @@ const INVEST_COMMERCIAL_PAGES = [
   "prospection",
   "crm",
   "biens",
+  "opportunites",
   "simulateur",
   "etat_des_lieux",
   "urbanisme",
@@ -265,6 +281,7 @@ const INVEST_CONSEILLER_PAGES = [
   "prospection",
   "crm",
   "biens",
+  "opportunites",
   "simulateur",
   "etat_des_lieux",
   "urbanisme",

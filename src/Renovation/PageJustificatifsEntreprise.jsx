@@ -24,7 +24,9 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { FONT, RADIUS, SPACING, getBranchAccent } from "../constants";
 import { Icon } from "../ui";
-import { ShieldCheck, Plus, Camera, Paperclip, Lock } from "lucide-react";
+import { MobileHero, CARD_SHADOW, HeroTuile, HERO } from "../mobileUI";
+import { tuilesJustificatifsEntreprise } from "./accueilJustificatifs";
+import { Plus, Camera, Paperclip, Lock } from "lucide-react";
 import { libelleJustificatif } from "./securite/points.js";
 import {
   lignesJustificatifsEntreprise, comptesParEtat, filtrerLignes, personnesDistinctes, typesProposesEntreprise,
@@ -63,6 +65,7 @@ export default function PageJustificatifsEntreprise({ T, branch = "renovation", 
   const lignes = donnees.charge ? lignesJustificatifsEntreprise({ justificatifs: donnees.liste, etats: donnees.etats, estAdmin }) : null;
   const visibles = filtrerLignes(lignes, filtres);
   const comptes = comptesParEtat(lignes);
+  const tuiles = tuilesJustificatifsEntreprise({ charge: donnees.charge, erreur: donnees.erreur, comptes });
   const personnes = personnesDistinctes(lignes);
   const types = typesProposesEntreprise(estAdmin);
 
@@ -94,7 +97,7 @@ export default function PageJustificatifsEntreprise({ T, branch = "renovation", 
   };
 
   const page = { flex: 1, minHeight: 0, overflowY: "auto", background: T.bg, color: T.text, fontFamily: "inherit", padding: SPACING.lg, paddingBottom: 96, maxWidth: 1000, margin: "0 auto", boxSizing: "border-box" };
-  const card = { background: T.surface, border: `1px solid ${T.border}`, borderRadius: RADIUS.lg, padding: "14px 16px", marginBottom: SPACING.sm };
+  const card = { background: T.surface, border: `1px solid ${T.border}`, borderRadius: 16, padding: "14px 16px", marginBottom: SPACING.sm, boxShadow: CARD_SHADOW };
   const label = { display: "block", fontSize: FONT.xs.size, fontWeight: 700, letterSpacing: 0.6, textTransform: "uppercase", color: T.textSub, marginBottom: 6 };
   const input = { width: "100%", boxSizing: "border-box", padding: "9px 11px", background: T.bg, border: `1px solid ${T.border}`, borderRadius: RADIUS.md, color: T.text, fontSize: 14, fontFamily: "inherit", outline: "none" };
   const bouton = (actif = true) => ({ display: "inline-flex", alignItems: "center", gap: 6, padding: "8px 12px", minHeight: 38, borderRadius: RADIUS.md,
@@ -105,14 +108,33 @@ export default function PageJustificatifsEntreprise({ T, branch = "renovation", 
 
   return (
     <div style={page}>
-      <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6 }}>
-        <Icon as={ShieldCheck} size={22} style={{ color: acc.accent }}/>
-        <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800 }}>Justificatifs entreprise</h1>
+      {/* Bandeau (demande de François du 05/12/2026) : titre, bouton d'ajout,
+          comptes par statut (mêmes comptes qu'avant, comptesParEtat). */}
+      <div style={{ marginBottom: 14 }}>
+        <MobileHero accent={acc.accent}
+          eyebrow={<span style={{ textTransform: "none" }}>Sécurité · documents permanents de Profero</span>}
+          title="Justificatifs entreprise">
+          <div style={{ marginTop: 10, fontSize: 12.5, lineHeight: 1.5, color: HERO.sous }}>
+            Habilitations, formations, {estAdmin ? "aptitudes médicales (visibles des seuls administrateurs), " : ""}DUERP, modes opératoires…
+            Un document valide est rattaché automatiquement aux fiches sécurité des chantiers qui l'attendent.
+          </div>
+          <div style={{ marginTop: 12, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 10 }}>
+            {tuiles.map((t) => (
+              <HeroTuile key={t.cle} libelle={t.libelle} valeur={t.valeur} valeurStyle={{ lineHeight: 1.1 }} sous={t.sous}
+                tonValeur={t.ton === "alerte" ? "rouge" : t.ton === "attention" ? "orange" : t.ton === "ok" ? "vert" : undefined}
+                style={{ gap: 4, ...(t.ton === "alerte" ? { borderColor: "rgba(225,90,90,0.65)" } : t.ton === "attention" ? { borderColor: "rgba(245,166,35,0.6)" } : {}) }}/>
+            ))}
+          </div>
+          {donnees.charge && !donnees.erreur && !ajout && (
+            <div style={{ marginTop: 12 }}>
+            <button onClick={ouvrirAjout} style={{ display: "inline-flex", alignItems: "center", gap: 7, minHeight: 40, padding: "0 14px", borderRadius: 12, border: "none",
+              background: `linear-gradient(135deg, ${acc.accent}, ${acc.accentDark || acc.accent})`, color: acc.onAccent, fontWeight: 800, fontSize: 13, cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap", flexShrink: 0 }}>
+              <Icon as={Plus} size={15}/> Ajouter un justificatif
+            </button>
+            </div>
+          )}
+        </MobileHero>
       </div>
-      <p style={{ margin: "0 0 14px", fontSize: 13.5, color: T.textSub }}>
-        Documents permanents de Profero : habilitations, formations, {estAdmin ? "aptitudes médicales (visibles des seuls administrateurs), " : ""}DUERP, modes opératoires…
-        Un document valide est rattaché automatiquement aux fiches sécurité des chantiers qui l'attendent.
-      </p>
 
       <div style={card}>
         {!donnees.charge ? (
@@ -121,13 +143,6 @@ export default function PageJustificatifsEntreprise({ T, branch = "renovation", 
           <div style={{ fontSize: 13, color: ROUGE, fontWeight: 700 }}>Justificatifs illisibles ({donnees.erreur}) : la liste ne peut pas être affichée. <button onClick={charger} style={{ ...bouton(), marginLeft: 8 }}>Réessayer</button></div>
         ) : (
           <>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 14, fontSize: 13.5, marginBottom: 10 }}>
-              <span><b style={{ color: ROUGE }}>{comptes.expire}</b> expiré{comptes.expire > 1 ? "s" : ""}</span>
-              <span><b style={{ color: ORANGE }}>{comptes.expire_bientot}</b> expire{comptes.expire_bientot > 1 ? "nt" : ""} sous 30 jours</span>
-              <span><b style={{ color: VERT }}>{comptes.valide}</b> valide{comptes.valide > 1 ? "s" : ""}</span>
-              <span><b>{comptes.sans_expiration}</b> sans date d'expiration</span>
-              {comptes.inconnu > 0 && <span style={{ color: ROUGE, fontWeight: 700 }}>{comptes.inconnu} statut{comptes.inconnu > 1 ? "s" : ""} illisible{comptes.inconnu > 1 ? "s" : ""}</span>}
-            </div>
             {donnees.erreurEtats && (
               <div style={{ fontSize: 12.5, color: ROUGE, fontWeight: 600, marginBottom: 8 }}>
                 Statuts d'expiration illisibles ({donnees.erreurEtats}) : les documents datés s'affichent « statut illisible ».
@@ -148,11 +163,10 @@ export default function PageJustificatifsEntreprise({ T, branch = "renovation", 
                   {types.map((t) => <option key={t} value={t}>{libelleJustificatif(t)}</option>)}
                 </select>
               </div>
-              {!ajout && <button onClick={ouvrirAjout} style={{ ...bouton(), marginLeft: "auto" }}><Icon as={Plus} size={14}/> Ajouter un justificatif</button>}
             </div>
 
             {ajout && (
-              <div style={{ padding: "12px 14px", borderRadius: RADIUS.lg, border: `1px solid ${T.border}`, marginBottom: 12 }}>
+              <div style={{ padding: "12px 14px", borderRadius: 14, border: `1px solid ${acc.border}`, background: acc.bg10, marginBottom: 12 }}>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 10 }}>
                   <div>
                     <label style={label}>Type de document</label>

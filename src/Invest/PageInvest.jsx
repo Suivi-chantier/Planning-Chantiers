@@ -12,7 +12,7 @@ import {
   TrendingUp, Wallet, Euro, MapPin, ExternalLink, Filter, ArrowLeft,
   Lock, AlertTriangle, ChevronDown, ChevronUp, Eye, Image as ImageIcon,
   Upload, Copy, Sparkles, Sun, Moon, LogOut, LayoutGrid, Send, Phone as PhoneIcon,
-  Handshake, Bell, Briefcase, Hammer, ClipboardList, Landmark,
+  Handshake, Bell, Briefcase, Hammer, ClipboardList, Landmark, Target,
 } from "lucide-react";
 
 import {
@@ -28,6 +28,7 @@ import SuiviFinancier from "./SuiviFinancier";
 import AdminInvest from "./Admin";
 import Simulateur, { ListeProjets } from "./Simulateur";
 import Sourcing from "./Sourcing";
+import Opportunites from "./opportunites/Opportunites";
 import EtatDesLieux from "./EtatDesLieux";
 import Urbanisme from "./Urbanisme";
 import BarreOnglets, { MAX_ONGLETS } from "../Renovation/BarreOnglets";
@@ -41,6 +42,7 @@ const INVEST_PAGES_BASE = [
   { id: "crm", label: "CRM Clients" },
   { id: "sourcing", label: "Sourcing" },
   { id: "biens", label: "Biens" },
+  { id: "opportunites", label: "Opportunités" },
   { id: "etat_des_lieux", label: "État des lieux" },
   { id: "urbanisme", label: "Urbanisme" },
   { id: "simulateur", label: "Simulateur" },
@@ -53,7 +55,7 @@ const INVEST_PAGES_BASE = [
 // réservé aux clients qui ont un sujet de structuration.
 const INVEST_GROUPES = {
   dashboard: "Pilotage", prospection: "Pilotage", crm: "Pilotage",
-  sourcing: "Biens", biens: "Biens", etat_des_lieux: "Biens", urbanisme: "Biens",
+  sourcing: "Biens", biens: "Biens", opportunites: "Biens", etat_des_lieux: "Biens", urbanisme: "Biens",
   simulateur: "Finance", finance: "Finance", suivi_financier: "Finance",
 };
 
@@ -317,6 +319,7 @@ function SidebarInvest({ page, setPage, theme, setTheme, profil, onRetourPortail
     crm:        Users,
     sourcing:   Search,
     biens:      Building2,
+    opportunites: Target,
     simulateur: BarChart3,
     etat_des_lieux: ClipboardList,
     urbanisme:  Landmark,
@@ -773,10 +776,11 @@ export default function PageInvest({ profil, onRetourPortail, onLogout }) {
           return (
           <div key={o.id} style={{ display: actif ? "block" : "none" }}>
         {p === "dashboard"  && (canSee("dashboard")  ? <TableauBord profil={profil} T={T} onNavigate={naviguer} />                                      : <AccesRefuseInvest T={T} page="dashboard"/>)}
-        {p === "prospection" && (canSee("prospection") ? <Prospection profil={profil} T={T} initialFilter={actif ? prospectionInitialFilter : null} /> : <AccesRefuseInvest T={T} page="prospection"/>)}
-        {p === "crm"        && (canSee("crm")        ? <CRM profil={profil} T={T} initialFilter={actif ? crmInitialFilter : null} onOpenStructuration={ouvrirStructurationDepuisClient} onOpenBien={ouvrirBienDepuisClient} />        : <AccesRefuseInvest T={T} page="crm"/>)}
+        {p === "prospection" && (canSee("prospection") ? <Prospection profil={profil} T={T} initialFilter={actif ? prospectionInitialFilter : null} peutOpportunites={canSee("opportunites")} onNavigate={naviguer} /> : <AccesRefuseInvest T={T} page="prospection"/>)}
+        {p === "crm"        && (canSee("crm")        ? <CRM profil={profil} T={T} onNavigate={naviguer} initialFilter={actif ? crmInitialFilter : null} onOpenStructuration={ouvrirStructurationDepuisClient} onOpenBien={ouvrirBienDepuisClient} peutOpportunites={canSee("opportunites")} />        : <AccesRefuseInvest T={T} page="crm"/>)}
         {p === "sourcing"   && (canSee("sourcing")   ? <Sourcing profil={profil} T={T} /> : <AccesRefuseInvest T={T} page="sourcing"/>)}
-        {p === "biens"      && (canSee("biens")      ? <StockBiens profil={profil} T={T} initialFilter={actif ? biensInitialFilter : null} />                                          : <AccesRefuseInvest T={T} page="biens"/>)}
+        {p === "biens"      && (canSee("biens")      ? <StockBiens profil={profil} T={T} initialFilter={actif ? biensInitialFilter : null} peutOpportunites={canSee("opportunites")} onNavigate={naviguer} />                                          : <AccesRefuseInvest T={T} page="biens"/>)}
+        {p === "opportunites" && (canSee("opportunites") ? <Opportunites T={T} profil={profil} onNavigate={canSee("biens") ? naviguer : null} /> : <AccesRefuseInvest T={T} page="opportunites"/>)}
         {p === "etat_des_lieux" && (canSee("etat_des_lieux") ? <EtatDesLieux profil={profil} T={T} initialFilter={actif ? edlInitialFilter : null} /> : <AccesRefuseInvest T={T} page="etat_des_lieux"/>)}
         {p === "urbanisme" && (canSee("urbanisme") ? <Urbanisme profil={profil} T={T} initialFilter={actif ? urbanismeInitialFilter : null} /> : <AccesRefuseInvest T={T} page="urbanisme"/>)}
         {p === "finance"    && (canSee("finance")    ? <DashboardFinancier profil={profil} T={T} />                                        : <AccesRefuseInvest T={T} page="finance"/>)}

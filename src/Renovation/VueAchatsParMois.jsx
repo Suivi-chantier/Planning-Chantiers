@@ -19,7 +19,7 @@ const moisLabel = (ym) => {
 };
 const eur = (n) => (Number(n) || 0).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const dateFR = (iso) => { const d = iso ? new Date(iso + "T00:00:00") : null; return d && !isNaN(d.getTime()) ? d.toLocaleDateString("fr-FR") : ""; };
-const LIB_TYPE = { bl: "BL", ticket: "Ticket", bon_commande: "Bon de commande" };
+const LIB_TYPE = { bl: "BL", ticket: "Ticket", bon_commande: "Bon de commande", accuse_reception: "Accusé de réception" };
 export const docAchatLabel = (d) => {
   const n = d.numero ? ` n° ${d.numero}` : "";
   if (d.kind === "frais") return `${d.libelle || "Frais"} · facture${n}`;
@@ -66,7 +66,8 @@ export default function VueAchatsParMois({ T, acc, entete }) {
             .order("id")),
           toutLire(() => supabase.from("commande_lignes").select("id, commande_id, chantier_id, prix_total").order("id")),
           toutLire(() => supabase.from("factures")
-            .select("id, numero, fournisseur_id, fournisseur_nom, montant_ht, frais_ht, date_facture, periode, created_at, statut, type_document")
+            .select("id, numero, fournisseur_id, fournisseur_nom, montant_ht, frais_ht, date_facture, periode, created_at, statut, type_document, facture_unitaire:extraction->facture_unitaire")
+            .neq("nature", "frais_generaux") // frais généraux (tâche 6) : pas des achats de chantier
             .order("id")),
           toutLire(() => supabase.from("facture_bl").select("id, facture_id, commande_id, bl_numero, montant_ht, statut, date_livraison").order("id")),
           toutLire(() => supabase.from("facture_frais").select("id, facture_id, libelle, montant_ht, chantier_id").order("id")),
@@ -177,6 +178,13 @@ export default function VueAchatsParMois({ T, acc, entete }) {
             <div style={{ fontSize: FONT.lg.size, fontWeight: 800, color: t.color }}>{eur(t.val)} €</div>
           </div>
         ))}
+      </div>
+      {/* Décision de François du 05/12/2026 : l'encours (vues « Par fournisseur » et
+          « Par échéance de paiement ») ne compte plus les échéances antérieures au
+          suivi bancaire. Cette vue-ci montre des achats (coûts), pas un encours :
+          elle n'en masque aucun, et le dit pour qu'aucun total ne diffère sans explication. */}
+      <div data-achats-note-encours style={{ fontSize: FONT.xs.size + 1, color: T.textSub, lineHeight: 1.4, margin: "0 2px 12px" }}>
+        Cette vue range les achats (coûts) au mois où ils ont été faits : ce n'est pas l'encours à payer. Les échéances antérieures au suivi bancaire, non comptées dans l'encours des deux autres vues, y restent donc comptées comme achats.
       </div>
 
       <div style={{ display: "flex", gap: SPACING.sm, marginBottom: SPACING.md, flexWrap: "wrap" }}>

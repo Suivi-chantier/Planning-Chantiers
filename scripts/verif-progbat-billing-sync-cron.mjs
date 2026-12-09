@@ -503,15 +503,17 @@ test("aucune donnée nominative ni bancaire dans le rapport horaire", async () =
 // ═══════════════════════════════════════════════════════════════════════════
 test("18. vérification JWT désactivée UNIQUEMENT pour la fonction cron", () => {
   // Une seule désactivation dans tout le fichier.
+  // (+ qonto-synchro, passage automatique de la banque, porte = même secret serveur)
   const desactivations = CONFIG_CODE.match(/verify_jwt\s*=\s*false/g) || [];
-  assert.equal(desactivations.length, 1, "une seule fonction sans JWT");
+  assert.equal(desactivations.length, 2, "deux fonctions sans JWT : les deux passages automatiques");
+  assert.match(CONFIG_CODE, /\[functions\.qonto-synchro\]\s*\nverify_jwt\s*=\s*false/);
   // Et c'est bien celle du cron.
   assert.match(CONFIG_CODE, /\[functions\.progbat-billing-sync-cron\]\s*\nverify_jwt\s*=\s*false/);
   // La synchronisation manuelle garde son JWT, explicitement.
   assert.match(CONFIG_CODE, /\[functions\.progbat-billing-sync\]\s*\nverify_jwt\s*=\s*true/);
   assert.match(CONFIG_CODE, /\[functions\.progbat-billing-dry-run\]\s*\nverify_jwt\s*=\s*true/);
   // Aucune désactivation globale.
-  assert.ok(!/^\s*verify_jwt\s*=\s*false/m.test(CONFIG_CODE.replace(/\[functions\.progbat-billing-sync-cron\][\s\S]*?\n\n/, "")),
+  assert.ok(!/^\s*verify_jwt\s*=\s*false/m.test(CONFIG_CODE.replace(/\[functions\.progbat-billing-sync-cron\][\s\S]*?\n\n/, "").replace(/\[functions\.qonto-synchro\]\s*\nverify_jwt\s*=\s*false/, "")),
     "aucune désactivation hors de la fonction cron");
   // Toutes les fonctions du dépôt sont listées : aucune ne peut s'ouvrir par omission.
   const dossier = fileURLToPath(new URL("../supabase/functions", import.meta.url));

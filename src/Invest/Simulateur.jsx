@@ -18,6 +18,8 @@ import {
 import {
   INVEST_ACC, LOT_TYPES, NIVEAUX, GESTION_PRICES, DEFAULT_LOTS, BUDGET_SECTIONS, COMP_FISCA, pmt, fmt, fmtPct, fmtMois, actLots, initBudgetState, openFicheClientInvestisseurPDF, THEMES_INV, SU, WA, DA, IN, getCSS, CSS, NumInput, ETAPES_CLIENT, TYPES_PLANNING_INVEST, isoDate, getWeekRange, isActionLateOrThisWeek, normTxt, compareValues, SortableHeader, KPICard, DASH_STAGE_COLORS, fmtDashboardEur, fmtDashboardPct, safeDate, daysBetween, isFilledDash, getClientName, getBienLabel, getBienScore, isBienFicheComplete, hasSimulateurBien, isGeolocBien, CLIENT_STRATEGIES_INVEST, CLIENT_TRAVAUX_ACCEPTES, CLIENT_URGENCE_INVEST, CLIENT_FISCALITES_INVEST, OFFRE_STATUTS_INVEST, CLIENT_DOCUMENT_CHECKLIST, BIEN_DOCUMENT_CHECKLIST, emptyClientStrategy, clientStrategy, checklistPct, getNumberLoose, bienTotalCost, bienLotsCount, computeAutoBienScore, computeClientBienMatch, DashboardPanel, DashboardAlertList, FILE_ICONS, DOCUMENT_CATEGORIES_BIEN, GOOGLE_DRIVE_API_KEY, GOOGLE_DRIVE_CLIENT_ID, GOOGLE_DRIVE_APP_ID, GOOGLE_DRIVE_SCOPE, GOOGLE_DRIVE_LINKS_TABLE, getGoogleDriveConfig, GOOGLE_DRIVE_SCRIPT_PROMISES, loadExternalScriptOnce, GOOGLE_DRIVE_FOLDER_MIME, GOOGLE_DRIVE_SHORTCUT_MIME, isGoogleDriveFolderMime, isGoogleDriveShortcutMime, getDriveEffectiveId, getDriveEffectiveMimeType, isGoogleDriveFolderItem, isGoogleDriveShortcutItem, getDriveUrlForDoc, normalizeDriveDoc, getFileIcon, fmtSize, GoogleDriveLinksSection, DocumentsSection, MISSION_COLLABORATEURS, HONORAIRE_BASE_CONTRAT_HT, HONORAIRE_CONSEIL_MOYEN_HT, STATUTS_PROP, CompletionBar
 } from "./_shared";
+import { calculerEntrees } from "./calcul/calculOperation";
+import { donneesFicheClient } from "./donneesFicheClient.js";
 
 // ─── CENTRE DE SIMULATION LIBRE ───────────────────────────────────────────────
 function ListeProjets({ profil, onOuvrir, onNouveauProjet, inline, T=THEMES_INV.dark }) {
@@ -418,49 +420,21 @@ function Simulateur({ projet, profil, onRetour, theme="dark", setTheme, embedded
   }, []);
 
   // ── Calculs dérivés ─────────────────────────────────────────────────────────
-  const fn          = fraisNotaireManuel != null ? fraisNotaireManuel : prixNegocie * tauxNotaire;
-  const prixAchat   = prixNegocie + fn;
-  const coutTotal   = prixAchat + budgetTravaux + honoraires + enedis;
-  const aLots       = actLots(lots);
-  const totLoyer    = aLots.reduce((s,l)=>s+l.loyer,0);
-  const totLoyerAn  = totLoyer*12;
-  const totGestMois = gestionActive ? aLots.reduce((s,l)=>s+(GESTION_PRICES[l.type]||0),0) : 0;
-  const totGestAn   = totGestMois*12;
-  const totCharges  = taxeFonciere+assurance+compta+totGestAn+provisions;
-  const af1=coutTotal-apport1, af2=coutTotal-apport2;
-  const m1=pmt(af1,taux1,duree1), m2=pmt(af2,taux2,duree2);
-  const ann1=m1*12, ann2=m2*12;
-  const rb = coutTotal>0 ? totLoyerAn/coutTotal : 0;
-  const rn = coutTotal>0 ? (totLoyerAn-totCharges)/coutTotal : 0;
-  const cfm1=(totLoyerAn-totCharges)/12-m1, cfm2=(totLoyerAn-totCharges)/12-m2;
-  const ct1=totCharges+ann1, ct2=totCharges+ann2;
-  const pe1=totLoyerAn>0?ct1/totLoyerAn:0, pe2=totLoyerAn>0?ct2/totLoyerAn:0;
-  const cfSel=selectedScen===1?cfm1:cfm2, peSel=selectedScen===1?pe1:pe2;
-
-  // Fiscalité rapide
-  const res=totLoyerAn-totCharges-ann1;
-  const ab=coutTotal*0.85/30, at=budgetTravaux/10;
-  let impotRapide=0;
-  if(modeDetention==="IS"){const r2=totLoyerAn-totCharges-ann1*.7-ab;impotRapide=r2>0?Math.min(r2,42500)*.15+Math.max(r2-42500,0)*.25:0;}
-  else if(modeDetention==="IR"){const rf=totLoyerAn-totCharges-ann1*.7;impotRapide=Math.max(rf,0)*(tmi+.172);}
-  else{const rl=res-ab-at;impotRapide=Math.max(rl,0)*tmi;}
-  const cfNetRapide=res-impotRapide;
-
-  // Fiscalité détaillée
-  const rIS=totLoyerAn-totCharges-ann1*.7-ab;
-  const isT1=Math.min(Math.max(rIS,0),42500)*.15, isT2=Math.max(rIS-42500,0)*.25;
-  const cfIS=res-(isT1+isT2);
-  const rf=totLoyerAn-totCharges-ann1*.7;
-  const irImp=Math.max(rf,0)*tmi, irPS=Math.max(rf,0)*.172, cfIR=res-irImp-irPS;
-  const rL=res-ab-at, lImp=Math.max(rL,0)*tmi, cfL=res-lImp;
-
-  // Budget travaux
-  let budgetSub=0;
-  BUDGET_SECTIONS.forEach(sec=>sec.items.forEach(item=>{budgetSub+=(budgetQty[item.id]||0)*(budgetPrice[item.id]||0);}));
-  customDivers.forEach(cd=>{budgetSub+=(cd.qty||0)*(cd.price||0);});
-  const budgetImp=budgetSub*(imprevusPct/100);
-  const budgetCoef=(budgetSub+budgetImp)*coefEtat;
-  const budgetTTC=budgetCoef*1.10;
+  // Moteur unique : src/Invest/calcul/calculOperation.mjs (extrait à l'identique
+  // de ce bloc, Opportunités investisseurs tâche 2). Mêmes noms qu'avant.
+  const {
+    fn, prixAchat, coutTotal, aLots, totLoyer, totLoyerAn, totGestMois, totGestAn, totCharges,
+    af1, af2, m1, m2, ann1, ann2, rb, rn, cfm1, cfm2, ct1, ct2, pe1, pe2, cfSel, peSel,
+    res, ab, at, impotRapide, cfNetRapide,
+    rIS, isT1, isT2, cfIS, rf, irImp, irPS, cfIR, rL, lImp, cfL,
+    budgetSub, budgetImp, budgetCoef, budgetTTC,
+  } = calculerEntrees({
+    prixNegocie, tauxNotaire, fraisNotaireManuel, budgetTravaux, honoraires, enedis,
+    taxeFonciere, assurance, compta, provisions,
+    apport1, apport2, taux1, taux2, duree1, duree2,
+    coefEtat, imprevusPct, gestionActive, modeDetention, tmi, selectedScen,
+    lots, budgetQty, budgetPrice, customDivers,
+  });
 
   // ── Sauvegarde : stock uniquement en mode embedded, local sinon ───────────────
   const collectState = useCallback(()=>({
@@ -471,7 +445,7 @@ function Simulateur({ projet, profil, onRetour, theme="dark", setTheme, embedded
     customDivers:customDivers.map(c=>({...c})),
     descriptions:{description:desc,travaux,atouts,adresse},
     // USAGE INTERNE — ne jamais reprendre ce champ dans un export investisseur
-    // (genererFicheClient, genererFiche, dossier_presentation de la fiche bien).
+    // (genererFicheClient, genererFicheAnalyse, dossier_presentation de la fiche bien).
     note_interne: noteInterne,
     photos:photos.slice(),
     bien_id: bienId || null,
@@ -632,7 +606,7 @@ function Simulateur({ projet, profil, onRetour, theme="dark", setTheme, embedded
   };
 
   // ── Fiche PDF ────────────────────────────────────────────────────────────────
-  const genererFiche=()=>{
+  const genererFicheAnalyse=()=>{
     const win=window.open("","_blank","width=900,height=700");
     if(!win){alert("Autorisez les pop-ups.");return;}
     const fmtN=v=>Math.round(v).toLocaleString("fr-FR");
@@ -724,52 +698,23 @@ function Simulateur({ projet, profil, onRetour, theme="dark", setTheme, embedded
   };
 
   // ── Fiche de Présentation Client ─────────────────────────────────────────────
-  // Vue commerciale séduisante destinée à être partagée avec un client investisseur.
-  // Cache les infos sensibles (prix négocié, budget travaux, marges) et met en
-  // avant les indicateurs vendeurs (rendement, cash-flow, loyers, photos, map).
+  // Vue commerciale destinée à être partagée avec un client investisseur.
+  // Ne transmet PAS le prix négocié ni le montant du budget travaux (ni en
+  // chiffre, ni dans le texte « Travaux prévus ») ; le coût total de
+  // l'opération, les loyers, rendements, cash-flow et financement S1 restent
+  // affichés. Le HTML est construit par ficheClientInvestisseur.mjs, qui ignore
+  // ces deux montants même s'ils lui sont passés.
   const genererFicheClient = () => {
     const client = clientId ? clientsList.find(c => c.id === clientId) : null;
     const clientFullName = client ? `${client.prenom||""} ${client.nom||""}`.trim() : "";
-    const lotsPDF = aLots.map((l, i) => ({
-      type: l.type,
-      niveau: l.niveau,
-      m2: l.m2,
-      loyer: l.loyer,
-      gestion: gestionActive ? (GESTION_PRICES[l.type] || 0) : 0,
-      comment: l.comment || "",
-    }));
-
-    openFicheClientInvestisseurPDF({
-      title: nom,
-      subtitle: "Analyse de Rentabilité",
-      client: clientFullName,
-      address: adresse,
+    // Même constructeur que la fiche du bien (donneesFicheClient.mjs).
+    openFicheClientInvestisseurPDF(donneesFicheClient({
+      nom, client: clientFullName, adresse,
       dateEdition: new Date().toLocaleDateString("fr-FR", { day:"2-digit", month:"2-digit", year:"numeric" }),
-      lots: lotsPDF,
-      surface,
-      logements: aLots.length,
-      prixAchat: prixNegocie,
-      budgetTravaux,
-      coutTotal,
-      totLoyer,
-      totLoyerAn,
-      chargesAnnuelles: totCharges,
-      annuiteS1: ann1,
-      mensualiteS1: m1,
-      cashflowS1: cfm1,
-      rendementBrutPct: rb * 100,
-      rendementNetPct: rn * 100,
-      pointEquilibreMois: pe1 * 12,
-      margeSecuritePct: (1 - pe1) * 100,
-      totalGestionMois: totGestMois,
-      apportS1: apport1,
-      tauxS1: taux1,
-      dureeS1: duree1,
-      description: desc || "Projet d’investissement immobilier analysé par Profero Invest.",
-      travaux: travaux || (budgetTravaux > 0 ? `Budget travaux estimé : ${new Intl.NumberFormat("fr-FR", {maximumFractionDigits:0}).format(budgetTravaux)} €.` : "Travaux à préciser après validation technique et devis."),
-      atouts: atouts || `Rentabilité brute estimée à ${(rb*100).toFixed(2).replace(".", ",")} %. Cash-flow S1 estimé à ${new Intl.NumberFormat("fr-FR", {maximumFractionDigits:0}).format(cfm1)} €/mois.`,
-      recommandation: cfSel >= 0 && rb >= 0.08 ? "Opportunité à approfondir" : "Analyse à confirmer",
-    });
+      entrees: { gestionActive, surface, apport1, taux1, duree1 },
+      calcul: { aLots, coutTotal, totLoyer, totLoyerAn, totCharges, ann1, m1, cfm1, rb, rn, pe1, totGestMois, cfSel },
+      description: desc, travaux, atouts,
+    }));
   };
 
   // ── Champ numérique : utilise NumInput (défini top-level) ──────────────────
@@ -894,6 +839,9 @@ function Simulateur({ projet, profil, onRetour, theme="dark", setTheme, embedded
             <>
               <button className="inv-btn inv-btn-sm inv-btn-danger" onClick={()=>setShowReset(true)}>
                 <Icon as={RefreshCw} size={12} strokeWidth={2.2}/> Reset
+              </button>
+              <button className="inv-btn inv-btn-sm inv-btn-out" onClick={genererFicheAnalyse} title="Analyser en interne : fiche d'analyse complète (usage interne)">
+                <Icon as={FileText} size={12} strokeWidth={2.2}/> Fiche d'analyse
               </button>
               <button className="inv-btn inv-btn-sm inv-btn-blue" onClick={genererFicheClient} title="Générer la fiche client investisseur">
                 <Icon as={Sparkles} size={12} strokeWidth={2.2}/> Fiche client

@@ -30,8 +30,14 @@
 //    70 / 85 m² ».
 //
 // 4. Une quantité VALIDÉE est toujours ≥ 0 (cadences propres) : une erreur
-//    se corrige par « Corriger » sur le rapport fautif, ou par « Déjà posé
-//    hors comptes rendus » (le point de départ) dans Phasage V2.
+//    se corrige par « Corriger » sur le rapport fautif, ou par la
+//    « Correction hors comptes rendus » (le point de départ) dans Phasage V2.
+//    Depuis le 30/11/2026, ce point de départ peut être NÉGATIF : il retire
+//    du cumul une quantité trop déclarée dans les comptes rendus, sans toucher
+//    aux pointages (les cadences restent celles validées). Le conducteur peut
+//    aussi saisir directement l'avancement réel : le point de départ est alors
+//    recalculé (avancement × quantité − validé, repriseCorrigee) et les
+//    comptes rendus suivants continuent de s'ajouter. Le cumul reste ≥ 0.
 // ─────────────────────────────────────────────────────────────────────────────
 
 export const MODE_QUANTITE = "quantite";
@@ -70,10 +76,18 @@ export function quantitePrevue(tache, ouvrage) {
 //             marquage EXPLICITE du conducteur, jamais une déduction)
 //   ouvrage : { unite, quantite, libelle }
 // Rend { mode, unite, quantite, raison }.
-export function modeSuivi(tache, ouvrage) {
+//
+// 30/11/2026 — décision de François : plus de suivi en surface. Toutes les
+// tâches se suivent en % d'avancement, dans les comptes rendus, la
+// Validation, le phasage et l'écran ouvrier (SUIVI_QUANTITE_ACTIF = false).
+// Le mécanisme reste ici, testé (option { quantiteActive: true }), pour
+// pouvoir être rallumé ; les quantités déjà validées ne sont pas effacées.
+export const SUIVI_QUANTITE_ACTIF = false;
+export function modeSuivi(tache, ouvrage, { quantiteActive = SUIVI_QUANTITE_ACTIF } = {}) {
   const unite = normaliserUnite(ouvrage?.unite);
   const quantite = quantitePrevue(tache, ouvrage);
   const pourcent = (raison) => ({ mode: MODE_POURCENT, unite, quantite, raison });
+  if (!quantiteActive) return pourcent("desactive");
   if (tache?.suivi_pourcent === true) return pourcent("force");
   if (tache?.hors_devis === true) return pourcent("hors_devis");
   if (String(ouvrage?.libelle ?? "").trim().toLowerCase() === DIVERS) return pourcent("divers");
@@ -89,7 +103,7 @@ export const estTerminee = (tache) => !!tache?.quantite_terminee;
 // Point de départ : figé s'il existe, sinon provisoire (avancement × quantité).
 export function pointDeDepart(tache, quantite) {
   const r = num(tache?.quantite_reprise);
-  if (r != null) return Math.max(0, r);
+  if (r != null) return arrondi2(r);   // figé — négatif = correction à la baisse
   const av = Math.max(0, Math.min(100, num(tache?.avancement) ?? 0));
   return arrondi2((av / 100) * (num(quantite) ?? 0));
 }
@@ -106,6 +120,18 @@ export const resteAPoser = (quantite, total) => Math.max(0, arrondi2((num(quanti
 
 // Quantité validée : jamais négative, arrondie au centième.
 export const quantiteValide = (v) => Math.max(0, arrondi2(num(v) ?? 0));
+
+// Point de départ saisi à la main (Phasage V2) : peut être négatif, arrondi
+// au centième.
+export const quantiteReprise = (v) => arrondi2(num(v) ?? 0);
+
+// Correction de l'avancement d'une tâche allumée : le point de départ qui
+// donne exactement cet avancement compte tenu des quantités déjà validées.
+//   avancement 60 %, quantité 176,4, validé 176,4 → −70,56
+export function repriseCorrigee({ avancement, quantite, validee }) {
+  const av = Math.max(0, Math.min(100, num(avancement) ?? 0));
+  return arrondi2((av / 100) * (num(quantite) ?? 0) - (num(validee) ?? 0));
+}
 
 // « 51 », « 51,5 », « 12,25 »
 export function fmtQuantite(n) {
@@ -154,11 +180,11 @@ export function sommesParTache(pointages) {
 // État complet d'une tâche (onglet Phases, carte de l'ouvrier, Validation).
 //   validee : somme des quantités validées (pointages) ; attente : somme des
 //   quantités déclarées dans les comptes rendus pas encore validés.
-export function etatSuivi(tache, ouvrage, { validee = 0, attente = 0 } = {}) {
-  const m = modeSuivi(tache, ouvrage);
+export function etatSuivi(tache, ouvrage, { validee = 0, attente = 0, quantiteActive = SUIVI_QUANTITE_ACTIF } = {}) {
+  const m = modeSuivi(tache, ouvrage, { quantiteActive });
   if (m.mode !== MODE_QUANTITE) return { ...m, allumee: false };
   const depart = pointDeDepart(tache, m.quantite);
-  const cumul = arrondi2(depart + (num(validee) ?? 0));
+  const cumul = Math.max(0, arrondi2(depart + (num(validee) ?? 0)));
   const terminee = estTerminee(tache);
   return {
     ...m,

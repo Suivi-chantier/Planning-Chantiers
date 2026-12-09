@@ -244,3 +244,155 @@ ajoutés au verrou `profero_collaborateurs_seulement`. Appliquée par
 `apply_migration` (version enregistrée 20261125121322 ; le fichier, préparé
 sous 20261125114305, a été renommé pour correspondre). Essayée avant dans des
 transactions annulées. Détail : `docs/projets/fiche-securite-chantier.md`.
+
+`20261202101044_qonto_connexion.sql` — **appliquée le 02/12/2026** (projet « Banque
+connectée et toutes les factures », tâche 1) : table `qonto_connexion` (une
+ligne : identifiant et clé de l'API Qonto), fermée au navigateur (aucune
+policy permissive, droits d'anon et authenticated retirés) + policy
+`profero_collaborateurs_seulement`. Lue uniquement par la fonction Edge
+`qonto-connexion` (clé service role, administrateurs actifs). Purement
+additive, aucun SECURITY DEFINER. Touche aux droits d'accès : appliquée après
+accord de François. Retour arrière : `sql/202612_qonto_connexion_rollback.sql`.
+
+`20261202102230_banque_comptes_transactions.sql` — **appliquée le 02/12/2026**
+(projet « Banque connectée et toutes les factures », tâches 2+3, mode projet,
+migration purement additive) : tables `comptes_bancaires`,
+`transactions_bancaires` (identifiant Qonto unique, montant signé en euros,
+réponse Qonto brute conservée) et `qonto_synchro_verrou` (une ligne : un seul
+passage de synchronisation à la fois), 2 index (compte + date). Fermées au
+navigateur (aucune policy permissive, droits d'anon et authenticated retirés)
++ policy `profero_collaborateurs_seulement`. Aucun SECURITY DEFINER. Écrites
+uniquement par la fonction Edge `qonto-synchro` (clé service role).
+Vérifié avant : aucun des objets n'existait ; après : migration enregistrée,
+RLS active, seule policy = la restrictive, aucun droit anon/authenticated.
+Fichier préparé sous 20261202150000, renommé pour correspondre à la version
+enregistrée. Retour arrière : `sql/202612_banque_comptes_transactions_rollback.sql`.
+
+`20261202103201_qonto_synchro_planifiee.sql` — **appliquée le 02/12/2026**
+(même projet) : uniquement la planification pg_cron `qonto-synchro`, toutes
+les 15 minutes, même mécanisme que `progbat-devis-statut` (pg_net + secret
+Vault `progbat_billing_cron_secret`). Aucune table, policy, fonction ni droit.
+Fichier préparé sous 20261202160000, renommé pour correspondre.
+
+`20261202110056_banque_lecture_admin.sql` — **appliquée le 02/12/2026** (projet
+« Banque connectée et toutes les factures », tâche 4) : lecture seule de
+`comptes_bancaires` et `transactions_bancaires` pour les admins actifs
+(`is_admin()` existante) ; aucune écriture depuis le navigateur. Appliquée
+après accord de François. Retour arrière : `sql/202612_banque_lecture_admin_rollback.sql`.
+
+`20261202110931_banque_justificatif_regles_decisions.sql` — **appliquée le
+02/12/2026** (projet « Banque connectée et toutes les factures », tâche 5,
+mode projet, migration purement additive) : tables `banque_regles_justificatif`
+(règles « pas de justificatif attendu », modifiables, 20 règles génériques
+initiales : 2 automatiques pour les frais posés par la banque, 18 propositions)
+et `banque_justificatif_decisions` (décision humaine par mouvement, rattachée à
+l'identifiant Qonto, à part de `transactions_bancaires` que la synchro
+réécrit). Fermées au navigateur + policy `profero_collaborateurs_seulement`.
+Aucun SECURITY DEFINER. Vérifié avant : aucun des objets n'existait ; après :
+migration enregistrée, RLS active, seule policy = la restrictive, aucun droit
+anon/authenticated. Fichier préparé sous 20261202170000, renommé pour
+correspondre. Retour arrière : `sql/202612_banque_justificatif_regles_decisions_rollback.sql`.
+
+`20261202123929_banque_justificatif_ecriture_admin.sql` — **appliquée le 02/12/2026 (accord de François)**
+(même projet, tâche 5 ; droits d'accès = accord de François requis) : lecture
+et écriture des règles et des décisions pour les admins actifs (`is_admin()`
+existante, `decide_par` = utilisateur connecté). Les mouvements et comptes
+restent en lecture seule. Retour arrière :
+`sql/202612_banque_justificatif_ecriture_admin_rollback.sql`.
+
+`20261202113811_banque_commission_carte_automatique.sql` — **appliquée le
+02/12/2026** (projet « Banque connectée et toutes les factures », tâche 5,
+mode projet, réécriture d'une donnée) : la règle « FRAIS CARTE A L ETRANGER »
+de `banque_regles_justificatif` passe de « proposition » à « automatique »
+(décision de François du 02/12/2026). Compte d'abord la ligne visée et
+s'arrête si ce n'est pas exactement une. Vérifié avant : 1 ligne visée, essai
+dans une transaction annulée ; après : 1 ligne mise à jour, 3 règles
+automatiques sur 20. Sauvegarde : `sauvegarde_20261202_banque_regle_commission_carte`
+(1 ligne ; RLS + seule policy `profero_collaborateurs_seulement`, aucun droit
+anon/authenticated). Retour arrière : dans l'en-tête du fichier. Fichier
+préparé sous 20261202190000, renommé pour correspondre.
+
+`20261202113819_banque_debut_suivi_justificatifs.sql` — **appliquée le
+02/12/2026** (même projet, tâche 5, purement additive) : une ligne de réglage
+`planning_config` `banque_debut_suivi_justificatifs` = `"2026-12-01"`
+(justificatifs exigés à partir du 01/12/2026 ; les débits antérieurs
+s'affichent « avant le suivi »). `on conflict do nothing` ; aucune table,
+policy ni fonction ; la lecture par les admins passe par la policy existante
+de `planning_config` (bureau). Vérifié avant : clé absente ; après : migration
+enregistrée, valeur lue. Fichier préparé sous 20261202190100, renommé.
+
+`20261202125521_factures_frais_generaux.sql` — **appliquée le 02/12/2026**
+(projet « Banque connectée et toutes les factures », tâche 6, mode projet,
+purement additive) : colonnes `factures.nature` (`chantier` par défaut —
+valeur des 16 factures existantes — ou `frais_generaux`) et
+`factures.categorie_fg` (liste fermée : loyer, assurance, téléphone /
+internet, carburant, logiciel / abonnement, banque, honoraires, véhicule,
+énergie, fournitures de bureau, formation, publicité, outillage, autre ;
+obligatoire pour les frais généraux, vide sinon), index (nature, date), et
+déclencheurs (fonctions NON SECURITY DEFINER) qui refusent toute liaison BL,
+tout frais, tout coût chantier et toute imputation d'avoir sur une facture de
+frais généraux, et le passage en frais généraux d'une facture déjà liée.
+Aucune table, policy ni droit nouveaux : les colonnes suivent les policies de
+`factures`. Vérifié avant : objets absents, essai complet dans une
+transaction annulée (16/16 factures « chantier », 4 refus attendus) ; après :
+migration enregistrée, 5 déclencheurs, policies de `factures` inchangées.
+Fichier préparé sous 20261202200000, renommé pour correspondre. Retour
+arrière : `sql/202612_factures_frais_generaux_rollback.sql`.
+
+`20261202134041_tickets_caisse.sql` — **appliquée le 02/12/2026** (projet
+« Banque connectée et toutes les factures », tâche 7, mode projet, purement
+additive) : colonnes `commandes.montant_ttc` et `commandes.montant_tva`
+(totaux lus sur un ticket de chantier, vides si illisibles, jamais 0 ; le coût
+chantier ne les lit pas) et contrainte `factures_ticket_frais_generaux_check`
+(un document `factures` de type « ticket » est toujours de nature
+`frais_generaux` ; un ticket de chantier va dans `commandes`). Aucune table,
+policy, fonction ni droit nouveaux. Vérifié avant : objets absents, essai
+complet dans une transaction annulée (506 commandes / 16 factures inchangées,
+ticket de frais généraux accepté, ticket « chantier » dans `factures`
+refusé) ; après : migration enregistrée, 2 colonnes, contrainte posée,
+policies de `commandes` et `factures` inchangées (4), empreinte des lignes de
+coût identique. Fichier préparé sous 20261202210000, renommé pour
+correspondre. Retour arrière : `sql/202612_tickets_caisse_rollback.sql`.
+Fonction `analyse-commande` redéployée (version 30) : la lecture renvoie aussi
+`montant_ttc` et `montant_tva`, recopiés tels qu'imprimés.
+
+`20261202141333_banque_liens_justificatifs.sql` — **appliquée le 02/12/2026** (projet
+« Banque connectée et toutes les factures », tâche 8, purement additive ;
+version provisoire, à renommer à la version enregistrée lors de
+l'application) : table `banque_liens_justificatifs` (débit désigné par son
+identifiant Qonto, pièce = facture OU ticket de chantier par deux clés
+étrangères et un contrôle « exactement une », montant affecté > 0, écart
+accepté avec motif obligatoire, auteur et date), index uniques (jamais deux
+fois la même pièce sur le même débit), déclencheur de contrôle NON SECURITY
+DEFINER (débit seulement, pas d'avoir, commande = ticket, somme des liens ≤
+montant du débit), RLS + seule policy `profero_collaborateurs_seulement`,
+aucun droit anon/authenticated. Ne modifie aucune pièce ni aucun mouvement ;
+clés étrangères en ON DELETE RESTRICT. Retour arrière :
+`sql/202612_banque_liens_justificatifs_rollback.sql`.
+
+`20261202141531_banque_liens_ecriture_admin.sql` — **appliquée le 02/12/2026 (accord de François), droits
+d'accès : accord de François requis** (même projet, tâche 8) : lecture,
+ajout, acceptation d'un écart (mise à jour limitée à `ecart_accepte`,
+`motif_ecart`, `lie_par`, `lie_le`) et suppression des liens pour les admins
+actifs (`is_admin()` existante, `lie_par` = utilisateur connecté). Aucune
+fonction nouvelle ; mouvements, comptes, factures et commandes inchangés.
+Retour arrière : `sql/202612_banque_liens_ecriture_admin_rollback.sql`.
+
+`20261202142530_banque_propositions_ignorees.sql` — **appliquée le 02/12/2026** (projet
+« Banque connectée et toutes les factures », tâche 9, purement additive ;
+essai en transaction annulée avant) : table `banque_propositions_ignorees`
+(« cette pièce n'est plus proposée pour ce débit » : identifiant Qonto du
+débit, facture OU ticket de chantier, auteur, date ; jamais deux fois le même
+couple ; clés étrangères en ON DELETE CASCADE), RLS + seule policy
+`profero_collaborateurs_seulement`, aucun droit anon/authenticated, aucune
+fonction. Table à part plutôt que `banque_justificatif_decisions` (une seule
+décision par mouvement, qui change son classement). Retour arrière :
+`sql/202612_banque_propositions_ignorees_rollback.sql`.
+
+`20261202150050_banque_propositions_ecriture_admin.sql` — **appliquée le 02/12/2026 (accord de François), droits
+d'accès : accord de François requis** (même projet, tâche 9) : lecture, ajout
+et suppression des propositions ignorées pour les admins actifs
+(`is_admin()` existante, `ignore_par` = utilisateur connecté), aucune
+modification. Aucune fonction nouvelle ; aucune autre table. Version
+provisoire, à renommer à la version enregistrée lors de l'application.
+Retour arrière : `sql/202612_banque_propositions_ecriture_admin_rollback.sql`.

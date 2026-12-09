@@ -173,7 +173,7 @@ export const AIDE_CONTENU = {
     ],
   },
   "capture-cmd": {
-    titre: "Saisie d'une commande (mobile)",
+    titre: "Scanner un document",
     sousTitre: "Prendre en photo un bon ou un ticket pour l'enregistrer vite fait.",
     intro: "Conçue pour le terrain : on photographie un document (bon de livraison, ticket, facture) et l'IA en extrait automatiquement le contenu.",
     etapes: [
@@ -247,7 +247,7 @@ export const AIDE_CONTENU = {
       "Vous pouvez ajouter des heures indirectes (trajets, imprévus) depuis le formulaire.",
       "Un rapport marqué « Formulaire bêta » vient du nouveau compte rendu : le statut « Bloqué » et les motifs choisis par l'ouvrier s'affichent à la place de la remarque. Le relevé « X h sur Y h prévues » disparaît si vous réaffectez, découpez ou corrigez la ligne ; le motif de l'ouvrier reste.",
       "Une ligne marquée « Ajoutée par l'ouvrier » est une tâche non prévue au planning, choisie par l'ouvrier dans le phasage (« J'ai fait autre chose ») : elle est déjà rattachée à sa tâche et se valide comme les autres.",
-      "Un bloc « Suivi en quantité » apparaît sur une tâche mesurée en m², ml, m³ ou unités : quantité posée déclarée, quantité validée (préremplie, jamais négative), cumul avant → après et avancement qui en résulte. Cochez « Tâche terminée » pour la passer à 100 % même si le total reste sous la quantité prévue (l'écart reste affiché). Un pourcentage de l'ancien formulaire y est converti en quantité. Les photos « après » sont marquées ; « Photo « après » manquante » signale un Terminé envoyé sans photo (la photo est recommandée à l'ouvrier, jamais exigée ; « hors connexion » si son téléphone était hors ligne).",
+      "Toutes les tâches se valident en % d'avancement (plus de suivi en surface depuis le 30/11/2026). Les photos « après » sont marquées ; « Photo « après » manquante » signale un Terminé envoyé sans photo (la photo est recommandée à l'ouvrier, jamais exigée ; « hors connexion » si son téléphone était hors ligne).",
       "Un bloc « Nouvelle tâche proposée » signale un travail absent du phasage, proposé par l'ouvrier dans un ouvrage avec sa nature. Par défaut la tâche est créée à la validation du rapport (sans heures prévues, « Hors devis » prérempli selon la nature) ; vous pouvez changer l'ouvrage, la nature, la case, la rattacher à une tâche existante ou la laisser en tâche libre. Revalider le même rapport ne la recrée pas.",
     ],
   },
@@ -297,7 +297,7 @@ export const AIDE_CONTENU = {
       "Vous pouvez importer un devis Excel pour pré-remplir ouvrages et tâches.",
       "Les matériaux définis ici alimentent la page Commandes.",
       "Dans « Modifier la tâche », choisissez sa nature (demande du client, imprévu, oubli du phasage, reprise) et cochez « Hors devis » pour un travail non vendu : ses heures comptent dans le coût mais ne sont plus comparées aux heures prévues de l'ouvrage (ni dérive, ni dépassement, ni avancement). Elles s'affichent à part : « + X h hors devis ».",
-      "Suivi en quantité : une tâche dont l'ouvrage est en m², ml, m³ ou U (quantité supérieure à 1) se suit en quantité posée dans le nouveau compte rendu. « Suivi en % » le désactive pour une tâche ; « Quantité de la tâche » remplace celle de l'ouvrage. Dès la première quantité validée, l'avancement se calcule (total posé / quantité prévue) ; corrigez-le avec « Déjà posé hors comptes rendus » ou « Tâche terminée ».",
+      "Avancement : chaque tâche se suit en % d'avancement, saisi par l'ouvrier dans son compte rendu et modifiable ici dans « Modifier la tâche ». Il n'y a plus de suivi en m² ou en quantité posée (décision du 30/11/2026).",
     ],
   },
   bibliotheque: {

@@ -1653,7 +1653,7 @@ test("62. 2d migration : additive, rejouable ; retour arrière rend les fonction
   await db.exec(ROLLBACK_2D);
   for (const f of ["invest_collecte_journal", "invest_collecte_regles"]) assert.equal(await def(db, f), await def(avec2c, f), `${f} rendue à la 2c`);
   assert.equal(await def(db, "invest_questionnaire_avant_ecriture"), undefined);
-  assert.match(FICHE, /<ProjetSituationCard T=\{T\} dossierId=\{fiche\.dossier\.id\} dossierEnCoursId=\{fiche\.dossierEnCours\?\.id \?\? null\} integre \/>/, "intégrée à la fiche Dossier (Chantier 1.2)");
+  assert.match(FICHE, /<ProjetSituationCard T=\{T\} dossierId=\{fiche\.dossier\.id\} dossierEnCoursId=\{fiche\.dossierEnCours\?\.id \?\? null\} integre budgetFiche=\{besoinClient\(client\)\.budget\} \/>/, "intégrée à la fiche Dossier (Chantier 1.2) ; budget repris de la fiche client (tâche 9)");
 });
 
 

@@ -24,6 +24,7 @@ import { modeleCommandesAPasser, statsCommandesAPasser, lignesACommander, indexM
 import { addDays, semainesCommandesV1, seauxCommandesV1, ongletsCommandesV1 } from "./commandesParSemaineV1.js";
 import { chargerAchatsTermines, achatsTerminesParChantier, marquerAchatsTermines, annulerAchatsTermines } from "./achatsLotsTermines";
 import { Icon } from "../ui";
+import { MobileHero, MobileTabs, CARD_SHADOW, HeroTuile } from "../mobileUI";
 import {
   ShoppingCart, Package, Calendar, Check, AlertTriangle, Building2,
   ArrowRight, Info, X, Mail, Plus, Trash2, Copy, ChevronLeft,
@@ -362,6 +363,23 @@ export default function PagePlanningCommandes({ chantiers = [], T, branch = "ren
     }
   };
 
+  // Bouton « Commandes de la semaine » (dans le bandeau).
+  const boutonSemaine = (
+    <button onClick={() => setVendrediOpen(true)} data-commandes-semaine style={{
+      display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 44,
+      background: `linear-gradient(135deg, ${acc.accent}, ${acc.accentDark || acc.accent})`, color: acc.onAccent, border: "none",
+      borderRadius: 13, padding: "0 16px", width: isMobile ? "100%" : undefined,
+      fontFamily: "inherit", fontSize: FONT.sm.size, fontWeight: 800, cursor: "pointer",
+      boxShadow: `0 6px 18px ${acc.accent}40`, whiteSpace: "nowrap",
+    }}>
+      <Icon as={CalendarClock} size={16}/>
+      Commandes de la semaine
+      <span style={{ background: "rgba(0,0,0,0.18)", borderRadius: RADIUS.pill, padding: "1px 8px", fontSize: 12 }}>
+        {stats.nbACommander}
+      </span>
+    </button>
+  );
+
   return (
     <div className="page-padding pgc-page" style={{ flex: 1, overflowY: "auto", padding: "24px 28px", background: bg }}>
       {/* Conflit : le phasage a été modifié ailleurs. Aucun bouton de forçage. */}
@@ -385,7 +403,7 @@ export default function PagePlanningCommandes({ chantiers = [], T, branch = "ren
       )}
       <style>{`
         .pgc-page .pgc-cols { display: grid; grid-template-columns: 260px 320px 1fr; gap: 14px; align-items: start; }
-        .pgc-page .pgc-pane { background: ${surface}; border: 1px solid ${border}; border-radius: ${RADIUS.lg}px; overflow: hidden; display: flex; flex-direction: column; }
+        .pgc-page .pgc-pane { background: ${surface}; border: 1px solid ${border}; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; box-shadow: ${CARD_SHADOW}; }
         .pgc-page .pgc-list { max-height: calc(100vh - 230px); overflow-y: auto; }
         .pgc-page .pgc-item { width: 100%; text-align: left; background: transparent; border: none; border-bottom: 1px solid ${border}; padding: 11px 13px; cursor: pointer; color: ${text}; font-family: inherit; transition: background .12s; display: flex; flex-direction: column; gap: 3px; }
         .pgc-page .pgc-item:hover { background: ${card}; }
@@ -399,98 +417,40 @@ export default function PagePlanningCommandes({ chantiers = [], T, branch = "ren
         }
       `}</style>
 
-      {/* ── HEADER ── */}
-      <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 16, flexWrap: "wrap" }}>
-        <div style={{
-          width: 36, height: 36, borderRadius: RADIUS.md, flexShrink: 0,
-          background: acc.bg10, color: acc.accent,
-          display: "flex", alignItems: "center", justifyContent: "center",
-        }}>
-          <Icon as={ShoppingCart} size={20} strokeWidth={2}/>
-        </div>
-        <div style={{ flex: 1, minWidth: 200 }}>
-          <h1 style={{ fontSize: FONT.xl.size + 4, fontWeight: 800, color: text, letterSpacing: -0.3, margin: 0 }}>
-            Commandes
-          </h1>
-          <div style={{ fontSize: FONT.xs.size + 1, color: textMuted, marginTop: 3 }}>
-            Par chantier et par ouvrage — articles à commander et commandes déjà passées.
-          </div>
-        </div>
-        {/* Bouton "commande du vendredi" */}
-        {!loading && vue === "ouvrage" && stats.nbACommander > 0 && (
-          <button onClick={() => setVendrediOpen(true)} style={{
-            display: "inline-flex", alignItems: "center", gap: 8,
-            background: acc.accent, color: "#1a1a1a", border: "none",
-            borderRadius: RADIUS.md, padding: "10px 16px",
-            fontFamily: "inherit", fontSize: FONT.sm.size, fontWeight: 800, cursor: "pointer",
-            boxShadow: `0 6px 18px ${acc.accent}40`,
-          }}>
-            <Icon as={CalendarClock} size={16}/>
-            Commandes de la semaine
-            <span style={{ background: "rgba(0,0,0,0.18)", borderRadius: RADIUS.pill, padding: "1px 8px", fontSize: 12 }}>
-              {stats.nbACommander}
-            </span>
-          </button>
-        )}
-      </div>
-
-      {/* ── ONGLETS : Par ouvrage / Demandes ouvriers ── */}
-      <div style={{ display: "flex", gap: 8, marginBottom: 16, flexWrap: "wrap" }}>
-        {[
-          { id: "ouvrage",  label: "Par ouvrage", badge: null },
-          { id: "demandes", label: "Demandes ouvriers", badge: paniers.length },
-        ].map(t => {
-          const actif = vue === t.id;
-          return (
-            <button key={t.id} onClick={() => setVue(t.id)} style={{
-              display: "inline-flex", alignItems: "center", gap: 7,
-              background: actif ? acc.accent : surface, color: actif ? "#1a1a1a" : textSub,
-              border: `1px solid ${actif ? acc.accent : border}`, borderRadius: RADIUS.md,
-              padding: "8px 15px", fontFamily: "inherit", fontSize: FONT.sm.size, fontWeight: 800,
-              cursor: "pointer",
-            }}>
-              <Icon as={t.id === "demandes" ? Inbox : Boxes} size={15}/>
-              {t.label}
-              {t.badge != null && t.badge > 0 && (
-                <span style={{
-                  background: actif ? "rgba(0,0,0,0.18)" : acc.bg10, color: actif ? "#1a1a1a" : acc.accent,
-                  borderRadius: RADIUS.pill, padding: "1px 8px", fontSize: 12, fontWeight: 800,
-                }}>{t.badge}</span>
-              )}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* ── STATS ── */}
-      {!loading && vue === "ouvrage" && modele.length > 0 && (
-        <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 16 }}>
-          {[
-            { label: "Chantiers en cours", val: stats.nbChantiers, color: text, icon: Building2 },
-            { label: "Articles à commander", val: stats.nbACommander, color: acc.accent, icon: Package },
-            { label: "Reste à commander HT (enveloppes des lots)", val: eur(stats.totalHt), color: "#22c55e", icon: ShoppingCart },
-          ].map(s => (
-            <div key={s.label} style={{
-              flex: "1 1 160px",
-              background: surface, border: `1px solid ${border}`,
-              borderRadius: RADIUS.lg, padding: "11px 14px",
-              display: "flex", alignItems: "center", gap: 10,
-            }}>
-              <div style={{
-                width: 32, height: 32, borderRadius: RADIUS.md, flexShrink: 0,
-                background: s.color + "18", color: s.color,
-                display: "flex", alignItems: "center", justifyContent: "center",
-              }}>
-                <Icon as={s.icon} size={16}/>
-              </div>
-              <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: FONT.xl.size, fontWeight: 800, color: s.color, letterSpacing: -.4, lineHeight: 1 }}>{s.val}</div>
-                <div style={{ fontSize: FONT.xs.size, color: textMuted, marginTop: 3, fontWeight: 600, letterSpacing: .3 }}>{s.label}</div>
-              </div>
+      {/* ── BANDEAU (demande de François du 05/12/2026) : même présentation
+          que Banque / Rapprochement / Bilan / Validation / Planning. Chiffres
+          de la page (mêmes libellés, même module), bouton « Commandes de la
+          semaine », onglets en pastilles. ── */}
+      <div data-commandes-bandeau style={{ marginBottom: 14 }}>
+        <MobileHero accent={acc.accent}
+          eyebrow={<span style={{ textTransform: "none" }}>Par chantier et par ouvrage — articles à commander et commandes déjà passées</span>}
+          title="Commandes à passer"
+          right={!isMobile && !loading && vue === "ouvrage" && stats.nbACommander > 0 ? boutonSemaine : null}>
+          {!loading && vue === "ouvrage" && modele.length > 0 && (
+            <div data-commandes-chiffres style={{ marginTop: 14, display: "grid", gridTemplateColumns: isMobile ? "1fr 1fr" : "repeat(auto-fit, minmax(180px, 1fr))", gap: 10 }}>
+              {[
+                { label: "Chantiers en cours", val: stats.nbChantiers, color: text, icon: Building2 },
+                { label: "Articles à commander", val: stats.nbACommander, color: acc.accent, icon: Package },
+                { label: "Reste à commander HT (enveloppes des lots)", val: eur(stats.totalHt), color: "#22c55e", icon: ShoppingCart },
+              ].map((s, i) => (
+                <HeroTuile key={s.label} data-commandes-tuile
+                  icone={s.icon} couleurIcone={i === 0 ? "#8ab0ff" : i === 1 ? acc.accent : "#4ade80"}
+                  libelle={s.label} title={s.label}
+                  valeur={s.val} valeurStyle={{ lineHeight: 1.1, whiteSpace: "nowrap" }}
+                  style={{ gap: 4, cursor: "default", gridColumn: isMobile && i === 2 ? "1 / -1" : undefined }}/>
+              ))}
             </div>
-          ))}
-        </div>
-      )}
+          )}
+          {isMobile && !loading && vue === "ouvrage" && stats.nbACommander > 0 && <div style={{ marginTop: 14 }}>{boutonSemaine}</div>}
+        </MobileHero>
+      </div>
+      <div data-commandes-onglets style={{ marginBottom: 14 }}>
+        <MobileTabs T={T} accent={acc.accent} onAccent={acc.onAccent} value={vue} onChange={setVue}
+          tabs={[
+            { id: "ouvrage", label: "Par ouvrage", icon: Boxes, count: loading ? null : modele.length },
+            { id: "demandes", label: "Demandes ouvriers", icon: Inbox, count: paniers.length > 0 ? paniers.length : null },
+          ]}/>
+      </div>
 
       {/* ── CONTENU ── */}
       {vue === "demandes" ? (
@@ -867,7 +827,7 @@ function OuvrageDetail({ chantier, ouvrage, onBack, onCommander, onAnnulerMarque
             ))}
           </div>
           <div style={{ marginTop: 8, fontSize: FONT.xs.size, color: textMuted, fontStyle: "italic" }}>
-            Comptés comme commandés : retirés du reste à commander du lot, la marge remonte d'autant. Aucun coût n'est ajouté : seules les commandes saisies (page Saisie commande) comptent comme coûts. Pensez à saisir la facture si ce n'est pas déjà fait.
+            Comptés comme commandés : retirés du reste à commander du lot, la marge remonte d'autant. Aucun coût n'est ajouté : seules les commandes saisies (page Scanner un document) comptent comme coûts. Pensez à saisir la facture si ce n'est pas déjà fait.
           </div>
         </div>
       )}
@@ -1481,7 +1441,7 @@ function ModaleCommande({ titre, lignesInit, dateBesoinInit, fournisseurs, mater
                   {groupes.filter(g => g.email && !doitEnvoyer(g)).length > 0 && ` · ${groupes.filter(g => g.email && !doitEnvoyer(g)).length} sans envoi (passée hors appli)`}
                   {groupes.filter(g => !g.email).length > 0 && ` · ${groupes.filter(g => !g.email).length} groupe(s) sans email (à passer manuellement)`}
                   {" — décochez « Envoyer le mail » pour une commande passée par téléphone ou au comptoir. "}
-                  Aucun bon de commande n'est créé ici : la commande réelle sera saisie à réception (page Saisie commande).
+                  Aucun bon de commande n'est créé ici : la commande réelle sera saisie à réception (page Scanner un document).
                 </span>
               </div>
 
