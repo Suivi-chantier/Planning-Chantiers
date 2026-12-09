@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-09",
     type: "nouveaute",
+    titre: "Plan v2 : scénarios de découpe par regroupement de pièces (mode A), comparaison et choix d'un scénario",
+    pages: [{ id: "plan_v2", label: "Plan v2" }],
+    quoi: "Sur le plan d'un niveau, l'application propose maintenant des façons de découper l'étage en logements en regroupant les pièces existantes (sans nouvelle cloison). Avant de lancer, un bilan dit ce qui bloque (par exemple : géométrie pas encore validée), ce qui manque (entrées, passages entre pièces, chutes, fenêtres, hauteurs) et ce qui reste incertain. Chaque proposition affiche ses logements (typologie et surface), les surfaces privatives, communes et non affectées, une note sur 100 avec le détail des 5 critères, ses réserves et ses points bloquants. Une donnée inconnue s'affiche « inconnu », jamais comme un bon résultat ; une recherche coupée par la limite de temps est signalée « recherche non exhaustive ». Le plan d'origine n'est jamais modifié.",
+    comment: "Ouvrez le plan d'un niveau puis cliquez « Découpes (mode A) ». Onglet « Paramètres » : lisez le bilan « Préparation », choisissez le nombre de logements (nombre exact, ou « Exploration » de 2 à N), les typologies, la gamme de travaux (économique, équilibrée, ambitieuse) et, si besoin, les surfaces de confort, puis « Lancer la recherche ». Le calcul se fait en arrière-plan : la page reste utilisable. Tant que la géométrie du niveau n'est pas validée, le bouton reste grisé et le bilan l'explique. Onglet « Résultats » : « Afficher sur le plan » colore chaque logement (couleur et motif de trait différents) ; cochez « Comparer » sur 2 ou 3 propositions puis « Comparer » pour les voir côte à côte ; « Retenir pour édition » enregistre votre choix. Chaque recherche est enregistrée et la dernière se réaffiche à l'ouverture. Le redécoupage avec nouvelles cloisons (mode B) arrive dans une prochaine mise à jour.",
+  },
+  {
+    date: "2026-12-09",
+    type: "nouveaute",
     titre: "Plan v2 : import du relevé iMapper (DXF) et affichage du plan d'un niveau",
     pages: [{ id: "plan_v2", label: "Plan v2" }],
     quoi: "Dans une étude de division, chaque niveau peut maintenant recevoir son relevé iMapper. Le fichier est lu par l'application (sans quitter la page), conservé tel quel, et le plan s'affiche : pièces avec leur surface, murs et ouvertures proposés (en tirets, à confirmer), éléments non reconnus (en pointillés) et emprise extérieure. À côté du plan, un résumé donne la surface de chaque pièce et la surface totale, et dit ce qui empêche encore de valider la géométrie. Une information absente s'affiche « inconnue », jamais 0.",

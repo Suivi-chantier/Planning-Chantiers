@@ -1,0 +1,26 @@
+name: Verify Division Ecran Decoupes
+
+on:
+  pull_request:
+    paths:
+      - 'src/Division/**'
+      - 'src/Renovation/journalMaj.js'
+      - 'scripts/fixtures/releve-imapper-reference.dxf'
+      - 'tests/division/**'
+      - 'supabase/migrations/20261209132742_division_batiments.sql'
+      - 'scripts/verif-division-ecran-decoupes.mjs'
+      - '.github/workflows/verify-division-ecran-decoupes.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Écran Découpes mode A (worker, paramètres, enregistrement, scénarios = références, relevé réel refusé et expliqué)
+        run: node scripts/verif-division-ecran-decoupes.mjs
