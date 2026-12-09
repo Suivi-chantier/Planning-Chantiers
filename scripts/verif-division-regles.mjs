@@ -13,7 +13,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-import { catalogDict, CATALOG_VERSION } from "../src/Division/regles/catalogue.mjs";
+import { BY_TYPE, catalogDict, CATALOG_VERSION, validateGeometry } from "../src/Division/regles/catalogue.mjs";
 import { defaultConfig, TIER_KEYS, TIER_SCHEMA_VERSION, validateTierConfig } from "../src/Division/regles/gammes.mjs";
 import { evaluate as evaluerAction, RULESET_VERSION } from "../src/Division/regles/moteurRegles.mjs";
 import { construireContexte } from "../src/Division/regles/proContexte.mjs";
@@ -22,6 +22,7 @@ import { effective, PRO_RULESET_VERSION, USE_LABELS } from "../src/Division/regl
 
 const REF = fileURLToPath(new URL("../tests/division/references/", import.meta.url));
 const lire = (nom) => JSON.parse(readFileSync(`${REF}${nom}`, "utf8"));
+const FORMES = fileURLToPath(new URL("../tests/division/regles/cas-formes-libres.json", import.meta.url));
 const TOLERANCE = 1e-6;
 
 // ------------------------------------------------------------------ comparaison
@@ -216,6 +217,44 @@ for (const c of usages.cas) {
       return [...ecarts(jsonPur(res), v.rules, "rules"), ...ecarts(jsonPur(archNote(res)), v.architecture, "architecture")];
     });
   }
+}
+
+// ------------------------------------------------------------------ 8. formes libres (tâche 8b)
+// Plan synthétique dont toutes les pièces, murs et zones sont non convexes ou obliques (tourné de 23°),
+// passé dans le vrai Profero Plan par tests/division/regles/generer_cas_formes.py.
+
+const formes = JSON.parse(readFileSync(FORMES, "utf8"));
+for (const c of formes.validation_geometrie) {
+  cas("Formes libres : validation des géométries", c.nom, () => {
+    try {
+      validateGeometry(BY_TYPE[c.type], c.geometrie, false);
+      return ecarts({ ok: true }, c.resultat, "resultat");
+    } catch (e) {
+      if (e.name !== "CatalogError") throw e;
+      return ecarts({ erreur: { code: e.code, message: e.message, field: e.field } }, c.resultat, "resultat");
+    }
+  });
+}
+{
+  const plan = partage(formes, formes.moteur_regles.plan);
+  for (const c of formes.moteur_regles.cas) {
+    for (const [gamme, attendus] of Object.entries(c.resultats_par_gamme)) {
+      const tier = gamme === "SANS_GAMME" ? null : GAMMES[gamme];
+      c.actions.forEach((a, i) => {
+        cas("Formes libres : moteur de règles", `${c.nom} / ${gamme} / ${a.action} ${a.target_stable_id ?? i}`,
+          () => ecarts(jsonPur(evaluerAction(plan, a, tier)), attendus[i], "verdict"));
+      });
+    }
+  }
+}
+for (const c of formes.regles_pro) {
+  cas("Formes libres : règles PRO", c.nom, () => {
+    const e = c.entree;
+    const env = construireContexte({ plan: partage(formes, e.plan), level: e.niveau, status: e.statut, params: e.parametres,
+      tier: gammeParLibelle(e.gamme), survey: e.survey });
+    const autres = e.autres_niveaux.map((o) => ({ elevation_m: o.elevation_m, level_id: o.level_id, state: partage(formes, o.etat) }));
+    return rejouerPro(env, partage(formes, e.etat), partage(formes, e.evaluation_3b), e.reglages, autres, c);
+  });
 }
 
 // ------------------------------------------------------------------ bilan

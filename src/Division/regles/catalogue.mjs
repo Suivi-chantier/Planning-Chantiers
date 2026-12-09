@@ -5,7 +5,8 @@
 // est `null` = INCONNUE ; elle n'est jamais remplacée par une valeur par défaut « favorable ».
 // Module pur : aucune base, aucune horloge.
 
-import { aire, longueur, parties, segmentsSeCoupent } from "./geomLocale.mjs";
+import { aire, coordonnees, estValide, estVide, longueur } from "../geometrie/geometrie.mjs";
+import { forme } from "./formes.mjs";
 import { pyListRepr, pyStrRepr } from "./pyCompat.mjs";
 
 export const CATALOG_VERSION = "1.2.0"; // 1.2.0 : relevé technique (équipements, hauteurs, ouvertures condamnées)
@@ -188,25 +189,13 @@ export function validateValues(ct, values) {
   return out;
 }
 
-/** Validité simple d'une géométrie (équivalent de is_valid de Shapely pour points, lignes, polygones simples). */
+/** `is_valid` de Shapely (module géométrique partagé), après lecture comme `shape()` (anneaux refermés). */
 function geometrieValide(g) {
-  const q = parties(g);
-  const coords = [...q.pts, ...q.lignes.flat(), ...q.polys.flat(2)];
+  const f = forme(g);
+  const coords = coordonnees(f);
   if (!coords.length || !coords.every((p) => Array.isArray(p) && p.length >= 2 && p.every(estNombre))) return false;
-  if (g.type === "LineString") return longueur(g) > 0;
-  if (g.type === "Polygon") {
-    for (const r of q.polys[0]) {
-      if (r.length < 4) return false;
-      const segs = r.slice(0, -1).map((p, i) => [p, r[i + 1]]);
-      for (let i = 0; i < segs.length; i += 1) {
-        for (let j = i + 1; j < segs.length; j += 1) {
-          const voisins = j === i + 1 || (i === 0 && j === segs.length - 1);
-          if (!voisins && segmentsSeCoupent(segs[i][0], segs[i][1], segs[j][0], segs[j][1])) return false;
-        }
-      }
-    }
-  }
-  return true;
+  if (f.type === "Polygon" && f.coordinates.some((r) => r.length < 4)) return false;
+  return !estVide(f) && estValide(f);
 }
 
 export function validateGeometry(ct, geometry, hasTarget) {
@@ -226,7 +215,7 @@ export function validateGeometry(ct, geometry, hasTarget) {
   } catch (e) {
     throw new CatalogError("CONSTRAINT_BAD_GEOMETRY", `Géométrie illisible : ${e.message}`, "geometry");
   }
-  if (!ok || (gtype === "Polygon" && aire(geometry) <= 0) || (gtype === "LineString" && longueur(geometry) <= 0)) {
+  if (!ok || (gtype === "Polygon" && aire(forme(geometry)) <= 0) || (gtype === "LineString" && longueur(geometry) <= 0)) {
     throw new CatalogError("CONSTRAINT_BAD_GEOMETRY", "Géométrie invalide (vide, nulle ou auto-intersectante)", "geometry");
   }
 }
