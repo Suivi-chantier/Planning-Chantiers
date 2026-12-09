@@ -67,9 +67,10 @@ Règle par défaut de `CLAUDE.md`.
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
 | 1 | Module pur : calendrier des horaires collectifs (périodes + alternance 4j/5j), heures réelles par jour depuis les pointages, totaux semaine / mois, journées incomplètes signalées ; mise en page PDF individuelle mensuelle ; PDF d'octobre et novembre produits (hors appli) pour relecture par François | en ligne | Auto (aucune page) | Totaux des PDF = totaux de la base, ouvrier par ouvrier | #450 |
-| 2 | Page bureau « Relevés d'heures » : choix du mois et de l'ouvrier, PDF un par un ou tous (ZIP) + entrée `journalMaj.js` | en cours (demande de fusion ouverte, contrôles GitHub à attendre) | **Arrêt** : nouvelle page, qui la voit | Mêmes PDF que la tâche 1, depuis l'appli | #454 |
+| 2 | Page bureau « Relevés d'heures » : choix du mois et de l'ouvrier, PDF un par un ou tous (ZIP) + entrée `journalMaj.js` | en ligne (fusion le 09/12/2026, 57 contrôles verts ; accès revérifié en base : page dans la liste comptable seulement, admin par auto-grant) | **Arrêt** : nouvelle page, qui la voit | Mêmes PDF que la tâche 1, depuis l'appli | #454 |
 | 3 | Saisie des horaires réels (arrivée, départ, pauses) dans le compte rendu de l'ouvrier, validation bureau | abandonnée (décision de François du 09/12/2026 : tous les salariés suivent l'horaire collectif, pas de saisie des horaires réels) | Migration additive (colonnes) ; arrêt si droits | Un compte rendu avec horaires enregistré et relu | — |
 | 4 | Relevés : horaires réels quand ils existent, horaire de référence sinon, mention claire | abandonnée (décision de François du 09/12/2026 : tous les salariés suivent l'horaire collectif, pas de saisie des horaires réels) | Auto | Relevé mixte d'une semaine de test | — |
+| 2b | Relevés intégrés à « Heures des salariés » (onglet « Relevés » à côté de jour / semaine / mois) ; suppression de la page autonome « Relevés d'heures » (menu, route, `access.js`, aide) + entrée `journalMaj.js` | en attente de François (demande de fusion ouverte ; ouverture de « Heures des salariés » à la comptable à appliquer en base après la mise en ligne) | **Arrêt** : droits (`access.js`, configuration des accès en base) | Onglet « Relevés » affichant les mêmes relevés ; plus aucune trace de `releves-heures` dans le code | #456 |
 
 ## Journal des décisions
 
@@ -230,6 +231,62 @@ mentions laissait un cadre vide en bas de page 1 avec html2pdf : corrigé
 (liste sans cadre). Les PDF produits par html2pdf sont des images (texte non
 sélectionnable), comme les autres PDF de l'appli.
 
+**09/12/2026 — Nouvelle demande de François (tâche 2b).** « Au lieu de créer
+une nouvelle page Relevés d'heures, intègre cela dans la page Heures des
+salariés, via un nouvel onglet ou autre. » Les relevés deviennent l'onglet
+« Relevés » de « Heures des salariés » ; la page autonome est retirée (menu,
+route, `access.js` et défauts par rôle, aide). Conséquence : la comptable, qui
+voyait « Relevés d'heures » par la liste en base, ne voit plus les relevés tant
+que « heures-salaries » n'est pas ajouté à son rôle en base (sa liste en base
+remplace la liste par défaut du code). Admin : « heures-salaries » est dans sa
+liste en base (et dans sa liste par défaut, auto-grant). Conducteur,
+commercial, chargé d'affaires, super_admin : « heures-salaries » absent de
+leur liste en base, ils ne voient ni la page ni l'onglet.
+
+**09/12/2026 — Ce que montre « Heures des salariés » (vérifié dans le code et
+en base, pour la décision sur la comptable).**
+- À l'écran : heures validées par salarié et par jour / semaine / mois, tous
+  les salariés (pas seulement soi), chantiers de chaque journée (nom et
+  couleur), détail d'une case (tâches, heures indirectes avec leur motif, ex.
+  « Trajet »), comptes rendus en attente (nom + date), heures attendues avec
+  les absences saisies dans Réglages → Ressources : la case affiche « absent »
+  ou « abs. Xh » et l'infobulle reprend le **motif saisi** de l'absence (texte
+  libre). Export CSV des heures du mois. Lien vers la page Validation.
+- **Aucun taux horaire, coût ni salaire affiché.** La page reçoit
+  `tauxHoraires` en paramètre mais ne s'en sert pas. Les lignes de pointage
+  sont lues en entier (`select("*")`, colonne `taux_horaire` comprise) mais ce
+  taux n'est jamais affiché ; c'est la même lecture que l'onglet « Relevés »
+  (et que l'ancienne page déjà ouverte à la comptable).
+- Lecture de la comptable vérifiée en base (transaction annulée, en se faisant
+  passer pour son compte) : pointages (569 lignes en novembre), comptes rendus,
+  planning (`planning_cells`), ressources et absences
+  (`planning_resource_events`, 26 lignes actives), configuration des heures —
+  tout est lisible ; `utilisateurs` : sa seule ligne. Les noms complets de
+  l'onglet passent toujours par `noms_ouvriers_releves()` (migration
+  `20261209121141_noms_ouvriers_releves`), appelée par
+  `relevesHeuresDonnees.js`, inchangé.
+
+**09/12/2026 — Réponse de François (transmise par la session principale) :
+« Oui, ouvre Heures des salariés à la comptable. »** À appliquer en base
+seulement APRÈS la fusion et la mise en ligne de la tâche 2b (sinon la
+comptable perdrait les relevés entre les deux, ou garderait une entrée de menu
+disparue). Requête préparée, **non exécutée** (la session principale
+l'applique) — valeur actuelle lue en base le 09/12/2026, rôle comptable :
+`["dashboard","chantiers","biblio-materiaux","phasage","etats-financiers","dashboard-analyse","info-client","visite","bibliotheque","phasage-v2","plans","equipe","planning-commandes","notes-todo","planning-mensuel","planning","notes-ouvriers","operations","releves-heures"]`.
+
+```sql
+-- Rôle comptable : + heures-salaries, − releves-heures. Autres rôles inchangés.
+-- Ne s'applique que si la liste n'a pas bougé depuis la lecture (attendu : 1 ligne).
+update public.planning_config
+set value = jsonb_set(value, '{comptable}',
+  '["dashboard","chantiers","biblio-materiaux","phasage","etats-financiers","dashboard-analyse","info-client","visite","bibliotheque","phasage-v2","plans","equipe","planning-commandes","notes-todo","planning-mensuel","planning","notes-ouvriers","operations","heures-salaries"]'::jsonb)
+where key = 'access_pages_renovation'
+  and value->'comptable' = '["dashboard","chantiers","biblio-materiaux","phasage","etats-financiers","dashboard-analyse","info-client","visite","bibliotheque","phasage-v2","plans","equipe","planning-commandes","notes-todo","planning-mensuel","planning","notes-ouvriers","operations","releves-heures"]'::jsonb;
+```
+
+Après : relire `value->'comptable'` et vérifier que les autres rôles sont
+identiques.
+
 ## Comptes rendus
 
 **09/12/2026 — Tâche 1 (module + PDF d'octobre et novembre).**
@@ -312,3 +369,68 @@ sélectionnable), comme les autres PDF de l'appli.
 - Non vérifié : la page ouverte dans l'appli par un vrai compte comptable
   (vérifié en base : la comptable lit pointages, comptes rendus et noms) ; le
   bouton ZIP n'a pas été cliqué dans un navigateur connecté.
+
+### 09/12/2026 — Synthèse finale du projet
+
+**Projet terminé** : tâches 1 et 2 en ligne (#450, #454) ; tâches 3 et 4
+abandonnées sur décision de François (horaire collectif pour tous, pas de
+saisie d'horaires par les ouvriers).
+
+**Ce qui a changé**
+
+- *Direction et comptable* : page « Relevés d'heures » (admin par
+  auto-grant, comptable par la configuration en base). Pour un mois : relevé
+  individuel PDF par ouvrier (horaire collectif de la période avec pause,
+  heures effectuées par jour, dont trajet, récapitulatif hebdomadaire, total
+  du mois, contrôle 10 h / 48 h), un par un ou tous en ZIP. En-tête : PROFERO
+  RENOVATION REHABILITATION, SAS, siège rue Paul Langevin 49240 Avrillé,
+  SIRET 921 024 584 00028, RCS Angers.
+- *Droits* : la comptable lit le nom et le rôle des ouvriers par une fonction
+  de lecture dédiée (migration `20261209121141_noms_ouvriers_releves`,
+  accord de François) ; aucune autre donnée des comptes.
+- Hors appli : modèle d'affichage de l'horaire collectif en vigueur depuis
+  le 19/10 remis à François (sans la partie « copie à l'inspection », à sa
+  demande ; l'obligation d'envoi lui a été rappelée).
+
+**Chiffres (vraie base)** : 14 relevés octobre-novembre 2026, 7 ouvriers ;
+total du PDF = total de la base pour les 14. Aucun dépassement 10 h / 48 h.
+Aucun chiffre financier touché.
+
+**Points en suspens**
+
+- Mohamed, 11/11 : compte rendu sans heures en attente de validation.
+- Steven, 10/11 : deux comptes rendus validés sans heures enregistrées.
+- La comptable ne voit pas « Heures des salariés » (question posée, sans
+  réponse ; rien changé).
+- Aucun test de la page dans un navigateur connecté depuis l'environnement
+  de Claude.
+
+**Entrée ajoutée dans `src/Renovation/journalMaj.js`** : « Relevés
+d'heures : le relevé individuel mensuel de chaque ouvrier, en PDF, pour un
+contrôle de l'Inspection du travail » (09/12/2026).
+
+**09/12/2026 — Tâche 2b (relevés intégrés à « Heures des salariés »).**
+- Écran : la page « Heures des salariés » a un 4ᵉ onglet « Relevés », à côté
+  de Jour / Semaine / Mois. Il contient tout l'ancien écran « Relevés
+  d'heures » (mois, ouvrier, aperçu, PDF, ZIP, « Comment lire ces
+  relevés ») ; ses trois chiffres (heures du mois, nombre de relevés, jours
+  signalés) sont en cases sous les onglets. Sur cet onglet, le bandeau garde le
+  titre « Heures des salariés » sans la navigation de période ni les chiffres
+  de la grille, et le bouton « Vue détaillée » est masqué. Les vues jour /
+  semaine / mois ne changent pas.
+- Code : `PageRelevesHeures.jsx` renommé `OngletRelevesHeures.jsx` (sans
+  en-tête de page), chargé à l'ouverture de l'onglet ; page autonome retirée
+  de `App.jsx`, `Navigation.jsx` (menus bureau et mobile, listes par rôle),
+  `access.js` (enregistrement et défauts admin / comptable) ; aide déplacée
+  dans celle de « Heures des salariés » ; entrée `journalMaj.js`
+  (amélioration) ; le lien de l'entrée du 09/12 pointe maintenant vers
+  « Heures des salariés ».
+- Vérifié en local : `verif-releves-heures` (23 vérifications, exemples issus
+  des tests, données fictives), scripts qui lisent `access.js`,
+  `Navigation.jsx`, `App.jsx`, `PageAide.jsx`, `journalMaj.js` ou
+  `HeuresSalaries.jsx` : verts, sauf `verif-organisation-jour`,
+  `verif-acces-profero-hook` et `verif-utilisateurs-champs-sensibles`, en échec
+  à l'identique AVANT le changement (dépendance absente en local / cas déjà
+  rouge) ; compilation (`vite build`) réussie.
+- Non vérifié : l'onglet ouvert dans un navigateur connecté ; configuration
+  d'accès en base non modifiée (requête préparée au journal).
