@@ -21,14 +21,18 @@ import {
 export { GESTION_PRICES, DEFAULT_LOTS, BUDGET_SECTIONS, pmt, actLots, initBudgetState };
 
 // ─── Lecture d'une simulation enregistrée ────────────────────────────────────
-// Reproduit exactement l'ouverture d'une simulation par le Simulateur
-// (valeurs initiales des champs, `Simulateur.jsx`, bloc « Entrées ») :
-// une valeur absente — ou nulle, puisque le Simulateur utilise `||` — est
-// remplacée par la valeur par défaut de l'écran.
+// Valeurs à l'ouverture d'une simulation (le Simulateur part de cette lecture,
+// `Simulateur.jsx`, bloc « Entrées ») : une valeur ABSENTE est remplacée par la
+// valeur par défaut de l'écran ; un 0 enregistré est CONSERVÉ.
+// Correctif du 09/12/2026 : l'ancienne lecture `||` remplaçait aussi les 0
+// (comptabilité saisie à 0 → revenait à 800 € à la réouverture ; idem taxe
+// foncière, assurance, apport, taux, durée, surface, prix, imprévus, TMI).
+export const ouDefaut = (v, defaut) => (v === 0 ? 0 : (v || defaut));
 export function lireEntreesSimulation(donnees) {
   const d0 = donnees?.inputs || {};
   const s0 = donnees?.selects || {};
-  const budgetInit = () => initBudgetState(donnees?.lots||DEFAULT_LOTS, d0.surface||237);
+  const tmiLue = parseFloat(s0.tmi);
+  const budgetInit = () => initBudgetState(donnees?.lots||DEFAULT_LOTS, ouDefaut(d0.surface, 237));
   const budgetQty = (() => {
     const b = budgetInit();
     if (donnees?.budgetQty) Object.assign(b.qty, donnees.budgetQty);
@@ -40,29 +44,29 @@ export function lireEntreesSimulation(donnees) {
     return b.price;
   })();
   return {
-    prixAffiche:        d0.prixAffiche||280000,
-    prixNegocie:        d0.prixNegocie||250000,
-    tauxNotaire:        d0.tauxNotaire||0.08,
+    prixAffiche:        ouDefaut(d0.prixAffiche, 280000),
+    prixNegocie:        ouDefaut(d0.prixNegocie, 250000),
+    tauxNotaire:        ouDefaut(d0.tauxNotaire, 0.08),
     fraisNotaireManuel: d0.fraisNotaireManuel ?? null,
-    surface:            d0.surface||237,
-    budgetTravaux:      d0.budgetTravaux||0,
-    honoraires:         d0.honoraires||0,
-    enedis:             d0.enedis||0,
-    taxeFonciere:       d0.taxeFonciere||1000,
-    assurance:          d0.assurance||600,
-    compta:             d0.compta||800,
+    surface:            ouDefaut(d0.surface, 237),
+    budgetTravaux:      ouDefaut(d0.budgetTravaux, 0),
+    honoraires:         ouDefaut(d0.honoraires, 0),
+    enedis:             ouDefaut(d0.enedis, 0),
+    taxeFonciere:       ouDefaut(d0.taxeFonciere, 1000),
+    assurance:          ouDefaut(d0.assurance, 600),
+    compta:             ouDefaut(d0.compta, 800),
     provisions:         d0.provisions ?? 0,
-    apport1:            d0.apport1||20000,
-    apport2:            d0.apport2||20000,
-    taux1:              d0.taux1||4.32,
-    taux2:              d0.taux2||3.14,
-    duree1:             d0.duree1||20,
-    duree2:             d0.duree2||25,
-    coefEtat:           d0.coefEtat||1.0,
-    imprevusPct:        d0.imprevusPct||10,
+    apport1:            ouDefaut(d0.apport1, 20000),
+    apport2:            ouDefaut(d0.apport2, 20000),
+    taux1:              ouDefaut(d0.taux1, 4.32),
+    taux2:              ouDefaut(d0.taux2, 3.14),
+    duree1:             ouDefaut(d0.duree1, 20),
+    duree2:             ouDefaut(d0.duree2, 25),
+    coefEtat:           ouDefaut(d0.coefEtat, 1.0),
+    imprevusPct:        ouDefaut(d0.imprevusPct, 10),
     gestionActive:      s0.gestionActive||false,
     modeDetention:      s0.modeDetention||"IS",
-    tmi:                parseFloat(s0.tmi)||0.30,
+    tmi:                Number.isNaN(tmiLue) ? 0.30 : tmiLue,
     selectedScen:       s0.selectedScenario||1,
     lots:               donnees?.lots || DEFAULT_LOTS.map(l=>({...l})),
     budgetQty,

@@ -206,7 +206,29 @@ const REF = (() => {
 })();
 // ═════════════════════════ fin de la référence figée ═════════════════════════
 
-const referenceSimulation = (donnees) => REF.calc(REF.lire({ donnees }));
+// ─── Correctif du 09/12/2026 : un 0 enregistré est conservé à l'ouverture ────
+// La copie figée lit les champs avec `||` : un 0 saisi (comptabilité, taxe
+// foncière, apport…) redevenait la valeur par défaut (800 €, 1 000 €, 20 000 €…)
+// à chaque réouverture. Règle attendue désormais : valeur ABSENTE → valeur par
+// défaut (inchangé), valeur 0 enregistrée → 0. L'étalon reste la copie figée ;
+// seuls les champs enregistrés à 0 sont remis à 0 (et le budget travaux
+// recalculé avec une surface de 0 quand c'est elle qui vaut 0).
+const CHAMPS_ZERO_CONSERVE = ["prixAffiche", "prixNegocie", "tauxNotaire", "surface", "budgetTravaux", "honoraires", "enedis",
+  "taxeFonciere", "assurance", "compta", "apport1", "apport2", "taux1", "taux2", "duree1", "duree2", "coefEtat", "imprevusPct"];
+function lireAttendue(donnees) {
+  const r = REF.lire({ donnees });
+  const d0 = donnees?.inputs || {};
+  for (const k of CHAMPS_ZERO_CONSERVE) if (d0[k] === 0) r[k] = 0;
+  const tmi = parseFloat(donnees?.selects?.tmi);
+  if (tmi === 0) r.tmi = 0;
+  if (d0.surface === 0) {
+    const b = REF.initBudgetState(donnees?.lots || REF.DEFAULT_LOTS, 0);
+    r.budgetQty = Object.assign(b.qty, donnees?.budgetQty || {});
+    r.budgetPrice = Object.assign(b.price, donnees?.budgetPrice || {});
+  }
+  return r;
+}
+const referenceSimulation = (donnees) => REF.calc(lireAttendue(donnees));
 
 // Égalité stricte de chaque sortie (Object.is : 0 et -0 distincts, NaN = NaN).
 function ecartsSorties(avant, apres) {
@@ -266,7 +288,7 @@ function modeFixtures() {
   let comparaisons = 0;
   for (const { nom, donnees } of cas) {
     // a) Ouverture d'une simulation enregistrée : calculerSimulation(donnees).
-    const ecartsLecture = ecartsSorties(REF.lire({ donnees }), moteur.lireEntreesSimulation(donnees));
+    const ecartsLecture = ecartsSorties(lireAttendue(donnees), moteur.lireEntreesSimulation(donnees));
     assert.deepEqual(ecartsLecture, [], `[${nom}] lecture des données : ${ecartsLecture.join(" ; ")}`);
     const ecarts = ecartsSorties(referenceSimulation(donnees), moteur.calculerSimulation(donnees));
     assert.deepEqual(ecarts, [], `[${nom}] calculerSimulation : ${ecarts.join(" ; ")}`);
@@ -276,16 +298,26 @@ function modeFixtures() {
     //    par défaut (c'est ce que fait le Simulateur à chaque frappe). On part
     //    des données lues, puis on remet à zéro certains champs comme après
     //    « Réinitialiser » — les zéros ne sont alors pas remplacés.
-    const entrees = { ...REF.lire({ donnees }), ...(donnees?.__ecran || {}) };
+    const entrees = { ...lireAttendue(donnees), ...(donnees?.__ecran || {}) };
     const ecartsEcran = ecartsSorties(REF.calc(entrees), moteur.calculerEntrees(entrees));
     assert.deepEqual(ecartsEcran, [], `[${nom}] calculerEntrees : ${ecartsEcran.join(" ; ")}`);
     comparaisons++;
   }
+  // Le cas qui a provoqué le correctif : comptabilité saisie à 0.
+  assert.equal(moteur.lireEntreesSimulation({ inputs: { compta: 0 } }).compta, 0, "comptabilité 0 enregistrée → doit rester 0 (revenait à 800 €)");
+  assert.equal(moteur.lireEntreesSimulation({ inputs: {} }).compta, 800, "comptabilité absente → valeur par défaut 800 €");
+  assert.equal(moteur.lireEntreesSimulation({ inputs: { taxeFonciere: 0, assurance: 0, apport1: 0, taux1: 0 } }).taux1, 0);
+  assert.equal(moteur.lireEntreesSimulation({ selects: { tmi: "0" } }).tmi, 0, "TMI 0 % conservée");
+  ok("un 0 enregistré reste 0 à la réouverture (comptabilité, charges, apport, taux, TMI) ; une valeur absente prend la valeur par défaut");
+
   ok(`${cas.length} cas fictifs × 2 (ouverture d'une simulation enregistrée, calcul à l'écran) = ${comparaisons} comparaisons, toutes les sorties strictement égales`);
 
   // 3. Le Simulateur est bien branché sur le moteur, sans calcul parallèle.
   const simu = readFileSync(join(racine, "src/Invest/Simulateur.jsx"), "utf8");
-  assert.match(simu, /import \{ calculerEntrees \} from "\.\/calcul\/calculOperation";/);
+  assert.match(simu, /import \{ calculerEntrees, lireEntreesSimulation \} from "\.\/calcul\/calculOperation";/);
+  // Ouverture d'une simulation : une seule lecture, celle du moteur (plus de `d0.x||défaut` dans l'écran).
+  assert.match(simu, /useState\(\(\) => lireEntreesSimulation\(projet\?\.donnees\)\)/, "le Simulateur doit lire la simulation avec lireEntreesSimulation");
+  assert.ok(!/d0\.\w+\s*\|\|/.test(simu), "lecture `d0.x || défaut` encore présente dans Simulateur.jsx : un 0 saisi serait remplacé");
   for (const ancien of ["pmt(af1,taux1,duree1)", "const fn          =", "budgetTTC=budgetCoef*1.10", "impotRapide=Math.max"]) {
     assert.ok(!simu.includes(ancien), `ancien calcul encore présent dans Simulateur.jsx : ${ancien}`);
   }
@@ -404,6 +436,8 @@ function casLimites() {
     { nom: "lots non renseignés (« Sélectionner »)", donnees: base({}, {}, { lots: [L("Sélectionner", 0), L("Sélectionner", 400)] }) },
     { nom: "prix 0 (remplacé à l'ouverture, conservé à l'écran)", donnees: { ...base({ prixNegocie: 0, prixAffiche: 0 }), __ecran: { prixNegocie: 0 } } },
     { nom: "tout à zéro à l'écran (après Réinitialiser)", donnees: { ...base({}, {}, { lots: [L("Sélectionner", 0)] }), __ecran: zeros } },
+    { nom: "comptabilité 0 enregistrée (reste 0 à l'ouverture)", donnees: base({ prixNegocie: 200000, compta: 0 }) },
+    { nom: "charges, apport, surface et TMI à 0 enregistrés", donnees: base({ prixNegocie: 150000, taxeFonciere: 0, assurance: 0, compta: 0, apport1: 0, apport2: 0, surface: 0 }, { tmi: "0" }) },
     { nom: "frais de notaire manuels", donnees: base({ prixNegocie: 200000, fraisNotaireManuel: 15400 }) },
     { nom: "frais de notaire manuels à 0", donnees: base({ prixNegocie: 200000, fraisNotaireManuel: 0 }) },
     { nom: "taux de notaire 3 % (neuf)", donnees: base({ prixNegocie: 180000, tauxNotaire: 0.03 }) },
