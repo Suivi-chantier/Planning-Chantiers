@@ -250,7 +250,8 @@ test("21. migration : purement additive (colonne facultative + index), ON DELETE
   const sql = lire(`supabase/migrations/${noms[0]}`).replace(/--[^\n]*/g, "").toLowerCase();
   assert.match(sql, /alter table public\.clients\s+add column if not exists invest_client_id uuid\s+references public\.invest_clients\(id\) on delete set null;/);
   assert.match(sql, /create index if not exists clients_invest_client_id_idx\s+on public\.clients \(invest_client_id\);/);
-  assert.ok(!/\bdrop\b|\bdelete\b|\btruncate\b|\bupdate\b|\binsert\b|\bpolicy\b|\bgrant\b|\brevoke\b|security\s+definer|create\s+(or\s+replace\s+)?function|create table|not null|\bunique\b/.test(sql));
+  const reste = sql.replace("on delete set null", "");
+  assert.ok(!/\bdrop\b|\bdelete\b|\btruncate\b|\bupdate\b|\binsert\b|\bpolicy\b|\bgrant\b|\brevoke\b|security\s+definer|create\s+(or\s+replace\s+)?function|create table|not null|\bunique\b/.test(reste), "rien d'autre que créer");
 });
 test("22. journal des mises à jour : entrée en langage métier, désactivé par défaut", () => {
   const j = lire("src/Renovation/journalMaj.js");
