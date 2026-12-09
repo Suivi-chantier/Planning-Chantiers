@@ -1,0 +1,160 @@
+---
+name: portail-client
+description: Règles du portail client Profero Invest (/espace-client) décidées par Matthieu. À charger AVANT toute modification de src/Portail/, des vues ou fonctions de base portail_*, des fonctions Edge portail-*, ou de tout e-mail envoyé à un client Invest (invitation, pièces demandées, récapitulatif, proposition).
+---
+
+# Portail client Profero Invest
+
+Le portail (`/espace-client`) est le lieu unique d'échange entre un client
+Profero Invest et son conseiller. Le client l'ouvre surtout sur son téléphone et
+doit comprendre sans appeler : où en est son accompagnement, le travail fait
+pour lui, les propositions qu'on lui fait, qui est son conseiller.
+
+Le fichier projet `docs/projets/portail-client-invest.md` fait foi en cas de
+doute ; cette skill en résume les règles permanentes.
+
+## Fichiers à lire avant de toucher au portail
+
+- `docs/projets/portail-client-invest.md` — projet en cours (version 2).
+- `docs/project/PORTAIL-CLIENT-INVEST-PLAN.md` — historique de la version 1.
+- `src/Portail/portailVue.mjs` — logique pure et vocabulaire client.
+- `src/Portail/portailChamps.mjs`, `PortailClient.jsx`, `MonDossier.jsx`,
+  `MesPieces.jsx` — écrans.
+- `supabase/migrations/*portail*` — liaison compte/client, vues `portail_*`,
+  fonctions `portail_*`, dépôts.
+- `supabase/functions/portail-*` — invitation, dépôt, lien de document.
+- `scripts/verif-portail-*.mjs` — bancs de contrôle existants.
+
+## Visibilité : rien n'est montré par défaut
+
+- Le client ne voit que ce que Profero a **choisi** de lui montrer : tâches,
+  événements, documents, dossiers, biens marqués visibles. Une nouvelle colonne
+  « visible client » est **fausse par défaut**.
+- Ne fuit **jamais** vers le client, ni à l'écran, ni dans une vue, ni dans un
+  e-mail, ni dans une réponse d'API :
+  - honoraires internes ;
+  - notes internes ;
+  - vendeur ;
+  - agence ;
+  - lien d'annonce ;
+  - historique de négociation ;
+  - prix négocié.
+- Biens : seulement ceux que Profero choisit de montrer, sans compteur de tous
+  les biens étudiés. Un bien montré comme écarté porte **toujours** une raison.
+- Critères de recherche : visibles, jamais modifiables par le client.
+- Propositions : uniquement une version d'opportunité **validée** ; ses chiffres
+  sont ceux de la version validée (même service, même explication), présentés
+  comme estimations prévisionnelles non garanties. Adresse exacte seulement
+  sous mission signée.
+- Une vue client liste ses colonnes une par une (jamais `select *`) : une
+  colonne ajoutée plus tard à la table ne doit pas apparaître toute seule.
+
+## Le client n'écrit jamais en direct dans le dossier
+
+Toute saisie du client (réponses, téléphone, dépôts de pièces, réponse à une
+proposition, messages) passe par une **fonction de la base** (`portail_*`) ou
+une fonction Edge `portail-*` qui contrôle et nettoie ce qui arrive. Elle
+atterrit dans une table d'attente et arrive **« à vérifier »** côté bureau : un
+collaborateur accepte ou refuse. Le client n'a aucun droit d'écriture sur les
+tables du dossier ni sur le stockage.
+
+## Sécurité
+
+- Toute table de `public` et tout bucket portent la policy RESTRICTIVE
+  `profero_collaborateurs_seulement` ; une nouvelle table la reçoit dans sa
+  migration.
+- L'ouverture au client se fait **table par table**, par des vues
+  (`security_barrier`) ou fonctions dédiées, filtrées sur le client de la
+  connexion (`portail_client_id()`), jamais sur un identifiant passé par
+  l'écran.
+- Toute nouvelle ouverture au client est un **arrêt obligatoire** (droits
+  d'accès) : on montre la vue à Matthieu avant de l'appliquer.
+- **Test d'étanchéité** obligatoire pour toute nouvelle vue ou fonction client :
+  deux clients fictifs, aucun ne voit les données de l'autre ni le bureau
+  (modèle : `scripts/verif-portail-client-invest.mjs`).
+- **Mode aperçu « Voir comme le client »** : administrateurs seulement,
+  **lecture seule**, mêmes composants que l'écran du client. Aucun bouton
+  d'écriture, aucune saisie, aucun dépôt depuis l'aperçu.
+
+## Image : bleu nuit et or, téléphone d'abord
+
+Palette exacte des supports Opportunités (`CHARTE_FICHE`, définie dans
+`src/Invest/ficheClientInvestisseur.mjs` et réexportée par
+`src/Invest/opportunites/supports/commun.mjs`). L'importer plutôt que recopier
+les codes :
+
+| Rôle | Nom | Code |
+|------|-----|------|
+| Bleu nuit (fond principal) | `marine900` | `#071426` |
+| Bleu soutenu | `bleu700` | `#133477` |
+| Or (accent) | `or500` | `#d6a84c` |
+| Or foncé | `or600` | `#b8872c` |
+| Crème (fond clair secondaire) | `creme` | `#f7f1e5` |
+| Texte | `encre` | `#111827` |
+| Texte discret | `discret` | `#667085` |
+
+Polices des supports : Barlow Condensed (titres) et Inter (texte).
+Le fond crème n'est plus le fond principal du portail. On conçoit d'abord pour
+un téléphone (une colonne, boutons larges, textes lisibles sans zoom), puis on
+vérifie le confort sur ordinateur.
+
+## Ton et vocabulaire client
+
+Ton chaleureux (« Votre projet avance »), vouvoiement, phrases courtes. Jamais
+de jargon interne. Correspondances déjà en place dans `portailVue.mjs` :
+
+| Interne | Ce que lit le client |
+|---------|----------------------|
+| `bloquee` | « En attente » |
+| `en_attente` | « En attente » |
+| `a_venir` / `en_cours` / `terminee` | « À venir » / « En cours » / « Terminée » |
+| `non_applicable` | « Sans objet » |
+| tâche `non_concerne` | n'est pas affichée |
+| lettre `a_emettre` / `envoyee` / `signee` | « En préparation » / « Envoyée » / « Signée » |
+| dossier `clos` / `abandonne` | « Terminé » / « Arrêté » |
+| « balle » (qui doit agir) | jamais affiché : dire en clair qui agit (formulation à valider à la tâche 5) |
+
+Une clé ou un statut inconnu reste lisible (jamais vide, jamais « Terminé » par
+défaut). Les noms d'étapes viennent de `libelleEtape()` : on les réutilise.
+
+## Une erreur n'est jamais « rien à afficher »
+
+Chaque section distingue trois états : chargé, vide, **erreur** (voir
+`etatSection()` dans `portailVue.mjs`). Une erreur de chargement affiche un
+message d'erreur clair (« Impossible de charger … pour le moment »), jamais
+« Aucun document » ou un écran vide. Un conseiller sans photo ou sans lien de
+rendez-vous : affichage propre et message clair, jamais un bouton mort.
+
+## E-mails aux clients
+
+- **Un seul modèle** pour tous les e-mails envoyés aux clients Invest, quel que
+  soit l'objet et le canal d'envoi (Resend via `api/send-email.js` ou messagerie
+  Profero) : charte bleu nuit et or, logo, signature du conseiller, pied de page
+  identique. Le modèle est un module pur partagé ; aucun e-mail client ne
+  construit son propre HTML.
+- Pas d'e-mail à chaque événement : un récapitulatif hebdomadaire. Une semaine
+  sans nouveauté n'envoie pas d'e-mail vide.
+- Tout **premier envoi réel** d'un e-mail à un client est un arrêt : on attend
+  le feu vert de Matthieu.
+
+## Échanges et rendez-vous
+
+- Fil de messages client ↔ conseiller dans le portail, avec l'engagement
+  affiché : **« Réponse sous 72 h ouvrées »**.
+- Rendez-vous : le client choisit lui-même un créneau sur la **page de
+  réservation Google Agenda de son conseiller** (jamais le calendrier iPhone,
+  jamais un rendez-vous créé à l'aveugle). **Rendez-vous téléphonique par
+  défaut.**
+- Réponse à une proposition : « Intéressé », « J'ai une question » ou « Pas
+  pour moi » (avec motif), sous 3 jours ; ensuite « Sans réponse ». Une
+  réattribution à un autre conseiller n'est **jamais automatique**.
+
+## Avant de rendre un travail sur le portail
+
+- Aucun champ interdit dans les vues, écrans, e-mails ajoutés.
+- Nouvelle table : `profero_collaborateurs_seulement` présente.
+- Nouvelle vue ou fonction client : test d'étanchéité deux clients branché
+  dans un `scripts/verif-*.mjs` et un workflow.
+- États erreur / vide / chargé distincts à l'écran.
+- Exemples tirés des tests signalés « exemple issu des tests, données
+  fictives ».
