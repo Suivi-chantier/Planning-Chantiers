@@ -119,11 +119,11 @@ vivent dans `tests/division/`.
 | 1 | **Étape 1** — Réponses de référence : script (dans une copie locale de Profero Plan) qui fait tourner le moteur Python sur les 6 DXF de test et enregistre en JSON imports, surfaces, contrôles, règles, scénarios 3A/3B. Copie des DXF et des JSON dans `tests/division/`. Aucun écran. | en ligne | Contrôles verts | JSON produits par le vrai moteur, nombre de cas listé | [#457](https://github.com/Suivi-chantier/Planning-Chantiers/pull/457) |
 | 2 | Module pur de géométrie (validation de polygone, surface, union, découpe, distance, index spatial) : bibliothèque libre à choisir (licence vérifiée). `verif-division-geometrie`. | à faire | Contrôles verts | Surfaces identiques aux références à 1e-6 m² | — |
 | 3 | Tables Supabase (études rattachées à `chantiers`, niveaux, fichiers sources, versions de plan, contraintes, validations, gammes, relevé technique, usages, générations, scénarios, lots, variantes, révisions, journal assistant), migration additive + `profero_collaborateurs_seulement` ; couche de lecture / écriture. | en ligne | Migration additive vérifiée | Tables créées, policy posée, l'application s'ouvre | [#459](https://github.com/Suivi-chantier/Planning-Chantiers/pull/459) |
-| 4 | Page « Plan v2 » : `src/access.js` (admin + conducteurs, réponse du 09/12/2026), navigation, liste des études par chantier, création d'une étude et de ses niveaux. Entrée `journalMaj.js`. | à faire | **Arrêt obligatoire (droits d'accès)** : relecture de la configuration en base avant mise en ligne | Page visible des rôles prévus (configuration relue) | — |
+| 4 | Page « Plan v2 » : `src/access.js` (admin + conducteurs, réponse du 09/12/2026), navigation, liste des études par chantier, création d'une étude et de ses niveaux. Entrée `journalMaj.js`. | en cours | **Arrêt obligatoire (droits d'accès)** : relecture de la configuration en base avant mise en ligne | Page visible des rôles prévus (configuration relue) | — |
 | 5 | **Étape 2** — Import DXF pur (unités, entités, blocs, textes, cotes, classification identifié / proposé / inconnu, reconstruction iMapper : marqueurs, contours, murs et ouvertures, plans multiples). `verif-division-import`. | à faire | Contrôles verts | Réponses de référence identiques sur les 6 DXF | — |
 | 6 | Dépôt du DXF dans la page, rapport d'import, choix du plan (G1–G4), fichier source conservé ; affichage du plan (interface Konva de Profero Plan reprise). | à faire | Contrôles verts | Capture sur un vrai relevé en base | — |
 | 7 | Niveaux (altitudes, HSP), mesure, validation de la géométrie, sortie paramétrique. | à faire | Contrôles verts | Surfaces affichées = références ; capture | — |
-| 8 | **Étape 3** — Référentiel de contraintes (5 catégories, 38 types — catalogue v1.2.0) + moteur de règles contextuel + PRO-001..010 + gammes, en modules purs. `verif-division-regles`. | en cours | Contrôles verts | Réponses de référence identiques | — |
+| 8 | **Étape 3** — Référentiel de contraintes (5 catégories, 38 types — catalogue v1.2.0) + moteur de règles contextuel + PRO-001..010 + gammes, en modules purs. `verif-division-regles`. | en ligne | Contrôles verts | Réponses de référence identiques | [#462](https://github.com/Suivi-chantier/Planning-Chantiers/pull/462) |
 | 9 | État du plan et opérations pures (modifier, verrouiller, commenter, diff) ; versions, annuler / rétablir, jalons, comparaison. | à faire | Contrôles verts | Script : annuler puis rétablir redonne l'état exact | — |
 | 10 | Écran Contraintes : outils Point / Ligne / Zone, nature des murs, hauteurs, revue guidée, validation technique. | à faire | Contrôles verts | Capture sur un vrai relevé | — |
 | 11 | **Étape 4** — Relevé technique : fiches A–F versionnées, bibliothèque d'équipements, rattachement des niveaux, bilan de préparation (module pur + écran). | à faire | Contrôles verts | Références identiques ; capture | — |
@@ -190,6 +190,8 @@ vivent dans `tests/division/`.
 - 09/12/2026 — Tâches 2, 3 et 8 lancées en parallèle, chacune sur sa branche.
 - 09/12/2026 — Tâche 8 : en attendant le module de géométrie partagé (tâche 2), les règles utilisent une géométrie locale (`src/Division/regles/geomLocale.mjs`, `geomConstructions.mjs`, `proGeometrie.mjs`) limitée aux pièces convexes ou orthogonales ; toute autre forme lève « Géométrie non prise en charge » au lieu d'un résultat approché. À remplacer par le module partagé avant les écrans (tâche 10). 9 verdicts du moteur de règles contenus dans les références des générateurs seront rejoués aux tâches 12 (6) et 14 (3).
 
+- 09/12/2026 — Tâche 4 : la configuration des accès en base (`planning_config.access_pages_renovation`) remplace la liste par défaut pour chaque rôle sauf admin. Sans modification, seul admin voit « Plan v2 » (ajout automatique). Pour appliquer la décision de François (admin + conducteurs), `plan_v2` est ajouté à la liste `conducteur` en base après la mise en ligne de la page. `super_admin` ne la verra pas (question posée à François).
+
 ## Comptes rendus
 
 ### Tâche 1 — Réponses de référence (09/12/2026, en cours : demande de fusion à ouvrir)
@@ -226,7 +228,11 @@ des fichiers de test synthétiques de Profero Plan) :
 
 20 tables `division_*` créées en base, chacune rattachée (directement ou par son étude) à un chantier existant. Vérifié après application : 20 tables avec protection activée, 20 avec « réservé aux collaborateurs », 20 avec « bureau oui, ouvriers non », aucune fonction à droits élevés, migration enregistrée sous `20261209132742` (fichier renommé en conséquence dans la tâche 8). Purement additive : rien de l'existant n'est modifié. Contrôle `verif-division-tables` : 187/187. Les DXF iront dans le stockage existant des documents de chantier. Pas d'entrée `journalMaj.js` (rien de visible).
 
-### Tâche 8 — contraintes, règles et gammes (en cours)
+### Tâche 8 — contraintes, règles et gammes (en ligne le 09/12/2026, #462)
 
 Modules purs `src/Division/regles/` : référentiel des contraintes (38 types), gammes, moteur de règles, règles PRO-001 à 010. Contrôle `verif-division-regles` : 199 cas de référence reproduits sans écart (exemple issu des tests, données fictives). Pas d'entrée `journalMaj.js` (rien de visible).
+
+### Tâche 4 — page Plan v2 (en cours)
+
+Page « Plan v2 » : choix du chantier, études du chantier (création, archivage sans suppression), bâtiments et niveaux (une hauteur vide s'affiche « inconnue », jamais 0). Import DXF, contraintes, relevé technique, découpes, assistant et exports affichés « à venir », sans bouton. Contrôle `verif-division-page` : 61/61 ; compilation de l'application vérifiée.
 
