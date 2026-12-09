@@ -3,7 +3,7 @@ name: Verify Division — tables
 on:
   pull_request:
     paths:
-      - 'supabase/migrations/20261209140000_division_batiments.sql'
+      - 'supabase/migrations/20261209132742_division_batiments.sql'
       - 'sql/202612_division_batiments_rollback.sql'
       - 'src/Division/donnees/**'
       - 'scripts/verif-division-tables.mjs'

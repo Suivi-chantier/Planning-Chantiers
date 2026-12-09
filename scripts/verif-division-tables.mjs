@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Vérifie la migration 20261209140000_division_batiments.sql (projet division
+// Vérifie la migration 20261209132742_division_batiments.sql (projet division
 // de bâtiments, tâche 3) sur un VRAI PostgreSQL embarqué (PGlite, en mémoire),
 // avec le minimum de schéma de production nécessaire, reconstruit ici :
 // rôles Supabase, auth.jwt() / auth.uid(), public.chantiers (clé text),
@@ -30,7 +30,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const racine = fileURLToPath(new URL("..", import.meta.url));
 const lire = (rel) => readFileSync(join(racine, rel), "utf8");
-const MIGRATION = lire("supabase/migrations/20261209140000_division_batiments.sql");
+const MIGRATION = lire("supabase/migrations/20261209132742_division_batiments.sql");
 const ROLLBACK = lire("sql/202612_division_batiments_rollback.sql");
 const { PGlite } = await import(
   process.env.PGLITE_MODULE ? pathToFileURL(process.env.PGLITE_MODULE).href : "@electric-sql/pglite"
