@@ -141,8 +141,11 @@ export function chargeUtileTest() {
  *  - "reportes" : rattrapage des push reportés dont l'heure est venue
  *                 (job ?job=push_reportes du dispatcher). Même secret.
  */
-export const MODES_SEND_PUSH = Object.freeze(["test", "serveur", "reportes"]);
-export const MODES_SERVEUR = Object.freeze(["serveur", "reportes"]);
+// « personne » (serveur) et « transmission_invest » (utilisateur connecté) :
+// notifications à une personne nommée, Passerelles Invest ↔ Rénovation, lot 2
+// (_partage/passerellesNotificationsV1.mjs).
+export const MODES_SEND_PUSH = Object.freeze(["test", "serveur", "reportes", "personne", "transmission_invest"]);
+export const MODES_SERVEUR = Object.freeze(["serveur", "reportes", "personne"]);
 
 export function validerDemandeSendPush(corps) {
   const mode = String(corps?.mode || "test");

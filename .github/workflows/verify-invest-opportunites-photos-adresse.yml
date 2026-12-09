@@ -1,0 +1,23 @@
+name: Verify Invest Opportunités réseaux sociaux T3 (photos sans adresse)
+
+on:
+  pull_request:
+    paths:
+      - 'src/Invest/opportunites/**'
+      - 'src/Invest/calcul/**'
+      - 'scripts/verif-invest-opportunites-photos-adresse.mjs'
+      - '.github/workflows/verify-invest-opportunites-photos-adresse.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Point de checklist « aucune photo ne permet de retrouver l adresse » (données fictives)
+        run: node scripts/verif-invest-opportunites-photos-adresse.mjs

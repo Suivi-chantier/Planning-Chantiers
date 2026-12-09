@@ -252,6 +252,12 @@ ok(D.basculerComparaison([1, 2, 3], 4, true).length === 3 && D.basculerComparais
 
 // Statut du niveau (level_status).
 {
+  const SRC = lire(`${DOSSIER}/decoupes.mjs`);
+  const N = await charger("src/Division/niveaux/niveaux.mjs");
+  ok(/import \{ statutNiveau \} from "\.\.\/\.\.\/niveaux\/niveaux\.mjs"/.test(SRC) && !/function derniere|validated_version/.test(SRC),
+    "statut du niveau : même service que la validation de la géométrie (statutNiveau, tâche 7), aucune copie");
+  const vv = { version: 4, version_etat: 4 };
+  ok(pareil(D.statutNiveauGenerateur(vv, validee(4)), N.statutNiveau(vv, validee(4))), "statut du générateur = statutNiveau de l'écran Niveaux");
   const v = { version: 3, version_etat: 3 };
   const s0 = D.statutNiveauGenerateur(v, []);
   const sPerime = D.statutNiveauGenerateur(v, validee(2));

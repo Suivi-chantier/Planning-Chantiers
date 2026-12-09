@@ -4,13 +4,20 @@
 // Module PUR : aucun accès Supabase, aucune horloge (la date du jour arrive en
 // paramètre), aucun effet de bord. Façade front : `checklist.js`.
 //
-// Neuf points. Huit se contrôlent seuls : données financières, postes
+// Dix points. Huit se contrôlent seuls : données financières, postes
 // optionnels, hypothèses locatives, risques, confidentialité et, depuis la
 // tâche 9, « photos sélectionnées » et « droits vérifiés », et depuis le
 // correctif du 01/12/2026 « textes rédigés pour l'investisseur », lus dans
-// `invest_opportunites.selection.photos` (photosOpportunite.mjs). Un seul reste
-// une case cochée à la main : disponibilité vérifiée, avec sa date (valable
-// moins de 7 jours).
+// `invest_opportunites.selection.photos` (photosOpportunite.mjs). Deux restent
+// des cases cochées à la main : disponibilité vérifiée, avec sa date (valable
+// moins de 7 jours), et, depuis le 09/12/2026 (décision de Matthieu, photos de
+// façade et de rue autorisées sur les réseaux), « aucune photo ne permet de
+// retrouver l'adresse ». Cette coche garde l'empreinte des photos retenues au
+// moment où elle est posée (`photos`) : si la sélection change ensuite, la case
+// redevient décochée et doit être revérifiée.
+// Version déjà validée (`versionValidee: true`) dont la checklist figée ne
+// contient pas un point manuel ajouté depuis : le point est « non applicable »
+// (aucune invalidation rétroactive) ; il s'applique à la prochaine version.
 // Les cases manuelles sont gardées dans `invest_opportunite_versions.checklist`
 // de la version brouillon : [{ cle, coche, date }]. À la validation, la
 // checklist complète évaluée y est figée.
@@ -27,7 +34,17 @@ export const DELAI_DISPONIBILITE_JOURS = 7;
 
 export const ITEMS_MANUELS = Object.freeze([
   { cle: "disponibilite_verifiee", libelle: `Disponibilité du bien vérifiée depuis moins de ${DELAI_DISPONIBILITE_JOURS} jours`, datee: true },
+  {
+    cle: "photos_sans_adresse", libelle: "Aucune photo ne permet de retrouver l'adresse", liePhotos: true,
+    aide: "Vérifiez qu'aucune photo ne montre un numéro de rue, une plaque, une enseigne ou une vue qui permettrait de retrouver l'adresse.",
+  },
 ]);
+
+/** Empreinte des photos retenues (chemins triés) : sert à décocher un point lié aux photos quand la sélection change. */
+export function empreintePhotosRetenues(selection) {
+  const photos = Array.isArray(selection?.photos) ? selection.photos : [];
+  return photos.map((p) => String(p?.chemin ?? "")).filter(Boolean).sort().join("|");
+}
 
 const estNombre = (v) => typeof v === "number" && Number.isFinite(v);
 const sansAccent = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -105,8 +122,17 @@ function hypothesesLocatives(donnees) {
   return { applicable: true, ok: loyersOk };
 }
 
-function itemManuel(def, manuel, aujourdhui) {
+function itemManuel(def, manuel, aujourdhui, { selection, versionValidee = false } = {}) {
   const saisie = (manuel || []).find((m) => m?.cle === def.cle);
+  if (!saisie && versionValidee) {
+    return { cle: def.cle, libelle: def.libelle, mode: "manuel", ok: true, applicable: false, coche: false, detail: "point ajouté après la validation de cette version : s'appliquera à la prochaine version", ...(def.aide ? { aide: def.aide } : {}) };
+  }
+  if (def.liePhotos) {
+    const coche = saisie?.coche === true && !versionValidee ? String(saisie?.photos ?? "") === empreintePhotosRetenues(selection) : saisie?.coche === true;
+    const changees = saisie?.coche === true && !coche;
+    return { cle: def.cle, libelle: def.libelle, mode: "manuel", ok: coche, coche, aide: def.aide,
+      detail: coche ? null : changees ? "les photos retenues ont changé depuis la coche : à revérifier" : "case à cocher" };
+  }
   const coche = saisie?.coche === true;
   if (!def.datee) return { cle: def.cle, libelle: def.libelle, mode: "manuel", ok: coche, coche, detail: coche ? null : "case à cocher" };
   const date = saisie?.date ? String(saisie.date).slice(0, 10) : null;
@@ -145,10 +171,13 @@ export function controlerTextesRediges({ opportunite, bien, simulation } = {}) {
 /**
  * Évalue la checklist d'une version brouillon.
  * Entrées : `donnees` (version), `opportunite` (avec sa `selection` de photos), `bien` (pour la confidentialité), `simulation` (source, pour repérer les textes copiés),
- * `manuel` (cases cochées), `aujourdhui` (AAAA-MM-JJ).
+ * `manuel` (cases cochées), `aujourdhui` (AAAA-MM-JJ), `versionValidee` (la
+ * version évaluée est déjà validée : ses cases figées ne sont jamais rejugées
+ * sur un point ajouté depuis).
  * Sortie : { items: [{ cle, libelle, mode, ok, detail }], complete, manquants: [libellés] }.
  */
-export function evaluerChecklist({ donnees, opportunite, bien, simulation = null, manuel = [], aujourdhui } = {}) {
+export function evaluerChecklist({ donnees, opportunite, bien, simulation = null, manuel = [], aujourdhui, versionValidee = false } = {}) {
+  const manuelDe = (cle) => itemManuel(ITEMS_MANUELS.find((d) => d.cle === cle), manuel, aujourdhui, { selection: opportunite?.selection, versionValidee });
   const items = [];
   const manquantsFin = Array.isArray(donnees?.manquants) ? donnees.manquants : [];
   items.push({
@@ -181,17 +210,22 @@ export function evaluerChecklist({ donnees, opportunite, bien, simulation = null
   const photos = evaluerPhotos(opportunite?.selection);
   items.push({ cle: "photos_selectionnees", libelle: "Photos sélectionnées (au moins une, dont une principale)", mode: "auto", ok: photos.selectionnees.ok, detail: photos.selectionnees.detail });
   items.push({ cle: "droits_photos", libelle: "Droits de diffusion vérifiés, origine notée, pour chaque photo", mode: "auto", ok: photos.droits.ok, detail: photos.droits.detail });
-  for (const def of ITEMS_MANUELS) items.push(itemManuel(def, manuel, aujourdhui));
+  items.push(manuelDe("photos_sans_adresse"));
+  items.push(manuelDe("disponibilite_verifiee"));
   const manquants = items.filter((i) => !i.ok).map((i) => i.libelle);
   return { items, complete: manquants.length === 0, manquants };
 }
 
-/** Mise à jour d'une case manuelle (la date n'est posée que pour la disponibilité). */
-export function majCaseManuelle(manuel, cle, coche, aujourdhui) {
+/**
+ * Mise à jour d'une case manuelle (la date n'est posée que pour la disponibilité ;
+ * l'empreinte des photos retenues, `selection`, seulement pour le point photos).
+ */
+export function majCaseManuelle(manuel, cle, coche, aujourdhui, selection = null) {
   const def = ITEMS_MANUELS.find((d) => d.cle === cle);
   if (!def) return manuel || [];
   const reste = (manuel || []).filter((m) => m?.cle !== cle);
   const entree = { cle, coche: !!coche };
   if (def.datee) entree.date = coche ? String(aujourdhui).slice(0, 10) : null;
+  if (def.liePhotos) entree.photos = coche ? empreintePhotosRetenues(selection) : null;
   return [...reste, entree];
 }

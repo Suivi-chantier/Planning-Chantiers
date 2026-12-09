@@ -14,6 +14,7 @@
 // (src/Division/generateur/), lancé dans un Web Worker (lancerGenerateur.js).
 // ─────────────────────────────────────────────────────────────────────────────
 import { defaultConfig, TIER_KEYS } from "../../regles/gammes.mjs";
+import { statutNiveau } from "../../niveaux/niveaux.mjs";
 
 export const TYPOLOGIES = Object.freeze(["T1", "T2", "T3", "T4+"]);
 export const GAMMES = Object.freeze([
@@ -80,33 +81,12 @@ export function niveauGenerateur(niveau, version) {
   };
 }
 
-/** Dernière validation d'un type (la plus récente ; à égalité de date, identifiant croissant). */
-function derniere(validations, type) {
-  const l = (validations || []).filter((v) => v.type === type);
-  l.sort((x, y) => (String(y.created_at) > String(x.created_at) ? 1 : String(y.created_at) < String(x.created_at) ? -1
-    : String(x.id) < String(y.id) ? -1 : String(x.id) > String(y.id) ? 1 : 0));
-  return l[0] || null;
-}
-const courante = (v, version) => !!v && v.statut !== "REFUSED" && v.version_etat === numeroEtat(version);
-function etatValidation(v, version) {
-  const ok = courante(v, version);
-  return { status: ok ? v.statut : v && v.statut !== "REFUSED" ? "STALE" : v ? v.statut : "NONE", validated_version: v ? v.version_plan : null };
-}
-
 /**
- * Statut du niveau pour le générateur (validation.level_status) : la
- * géométrie doit être validée sur l'état courant du plan
- * (division_validations_niveau, type GEOMETRY).
+ * Statut du niveau pour le générateur (validation.level_status) : même service
+ * que l'écran de validation (statutNiveau, src/Division/niveaux/, tâche 7) ; la
+ * géométrie doit être validée sur l'état courant du plan.
  */
-export function statutNiveauGenerateur(version, validations) {
-  const g = derniere(validations, "GEOMETRY");
-  const t = derniere(validations, "TECHNICAL");
-  return {
-    plan_version: version.version, state_version: numeroEtat(version),
-    geometry: etatValidation(g, version), technical: etatValidation(t, version),
-    available_for_generator: courante(g, version), technically_validated: courante(t, version),
-  };
-}
+export const statutNiveauGenerateur = (version, validations) => statutNiveau(version, validations);
 
 /**
  * Gamme et poids (generation._context) : réglages des gammes de l'étude

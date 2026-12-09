@@ -146,7 +146,7 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
 | 0 | Validation du projet par Matthieu (sections ci-dessus + 4 questions du journal) | en ligne (validé le 09/12/2026) | arrêt | réponses notées dans le journal | |
-| 1 | Formats story, carré, paysage (modules purs + aperçu dans l'éditeur + PNG) | en cours (demande de fusion ouverte, contrôles GitHub en attente) | auto | PNG aux dimensions exactes ; mention prévisionnelle présente sur chaque format ; aucune clé interdite (contrôle `verif-invest-opportunites-formats`, données fictives) | #475 |
+| 1 | Formats story, carré, paysage (modules purs + aperçu dans l'éditeur + PNG) | en ligne (09/12/2026 ; 63 contrôles verts ; déploiement Vercel terminé ; application ouverte sans erreur) | auto | PNG aux dimensions exactes ; mention prévisionnelle présente sur chaque format ; aucune clé interdite (contrôle `verif-invest-opportunites-formats`, données fictives) | #475 |
 | 2 | Image paysage utilisée comme aperçu de lien (`og:image`) de la page publique | à faire | **arrêt (surface publique)** | l'aperçu ne contient que des données publiques ; page désactivée → 404 inchangé | |
 | 3 | Point de checklist « Aucune photo ne permet de retrouver l'adresse » (coché à la main) | à faire | auto | envoi en validation refusé tant qu'il n'est pas coché | |
 | — | **Démonstration fin d'étape 1** | à faire | arrêt | | |
@@ -192,7 +192,28 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
   format choisi non mémorisé dans l'opportunité (registre seulement, variantes
   `A`, `A-story`, `A-carre`, `A-paysage`, sans migration). Compilation et rendu
   réel des polices non vérifiés en local : GitHub et la démonstration font foi.
+- **09/12/2026** — Ordre modifié : la tâche 3 (point de checklist photos) passe
+  avant la tâche 2 (aperçu de lien). Raison : la tâche 2 touche la page publique
+  et impose un arrêt avant mise en ligne ; la tâche 3 peut partir seule.
+- **09/12/2026** — Après la fusion de #475, le renvoi forcé de la branche
+  `claude/blissful-mendel-q8k2li` a été refusé par la configuration : travail
+  poursuivi sur une nouvelle branche partie de `main`
+  (`claude/opportunites-reseaux-179683027622615`), sans contournement.
 
 ## Comptes rendus
 
-_Aucun pour l'instant._
+### Tâche 1 — 09/12/2026 — en ligne (#475)
+
+- **Ce qui change.** Dans « Préparer les supports », format « Image » : choix
+  Portrait 1080 × 1350 (inchangé), Story 1080 × 1920, Carré 1080 × 1080, Paysage
+  1200 × 627. Aperçu exact, PNG aux bonnes dimensions, format dans le nom du
+  fichier et dans la variante du registre (`A-story`, `A-carre`, `A-paysage`).
+  Mention prévisionnelle toujours présente, filigrane « BROUILLON » si non
+  diffusable, chiffre « à confirmer » jamais affiché.
+- **Vérifié (exemples issus des tests, données fictives).** 63 contrôles GitHub
+  verts, dont le nouveau `verif-invest-opportunites-formats` (14 contrôles) ;
+  portrait identique à l'ancien (empreinte du rendu). Conflit avec `main` sur
+  `journalMaj.js` résolu en gardant les deux entrées du jour. Déploiement Vercel
+  réussi ; page de connexion de l'application ouverte sans erreur.
+- **Non vérifié.** Rendu final avec les vraies polices et une vraie photo : à la
+  démonstration de fin d'étape 1. Aucun chiffre financier touché ; aucun SQL.
