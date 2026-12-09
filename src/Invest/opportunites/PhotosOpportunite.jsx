@@ -4,13 +4,21 @@
 // noter l'origine. À la sélection, la photo est COPIÉE (2000 px max, JPEG) dans
 // le bucket privé `invest-opportunites` ; l'affichage passe par des liens
 // signés. Les règles sont dans photosOpportunite.mjs.
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+// Tâche 3b (réseaux sociaux) : « Ajouter depuis l'ordinateur » et « Ajouter
+// depuis Google Drive » déposent l'image dans le dossier Photos du bien, puis la
+// copient dans l'opportunité comme une photo du bien (règles : importPhotos.mjs).
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "../../supabase";
 import {
   photosCandidates, photosDeSelection, normaliser, ajouterPhoto, retirerPhoto, deplacerPhoto, designerPrincipale, majPhoto,
   evaluerPhotos, peutAjouter, ORIGINES, MAX_PHOTOS,
 } from "./photosOpportunite.js";
 import { chargerFichiersBien, urlsSignees, urlsFichiersBien, copierPhoto, enregistrerPhotos, supprimerCopie } from "./photosSupabase.js";
+import { ACCEPT_INPUT, importPossible } from "./importPhotos.js";
+import { importerPhotos, fichiersDepuisDrive, fichiersDepuisOrdinateur } from "./importPhotosSupabase.js";
+import {
+  getGoogleDriveConfig, driveConfigure, ensureGoogleDriveLibrariesLoaded, explicationDriveNonPret, demanderJetonGoogle, ouvrirPickerImages,
+} from "../googleDrive.js";
 
 const ROUGE = "#dc2626", VERT = "#16a34a";
 
@@ -22,6 +30,9 @@ export default function PhotosOpportunite({ T, opp, bien, modifiable, auteurId, 
   const [choix, setChoix] = useState(false);
   const [occupe, setOccupe] = useState(false);
   const [erreur, setErreur] = useState("");
+  const [info, setInfo] = useState("");
+  const inputRef = useRef(null);
+  const jetonRef = useRef("");
 
   const cheminsKey = photos.map((p) => p.chemin).join("|");
   useEffect(() => {
@@ -30,13 +41,16 @@ export default function PhotosOpportunite({ T, opp, bien, modifiable, auteurId, 
     return () => { vivant = false; };
   }, [cheminsKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const ouvrirChoix = useCallback(async () => {
-    setChoix(true);
-    if (fichiers !== null) return;
+  const rechargerFichiersBien = useCallback(async () => {
     const noms = await chargerFichiersBien(supabase, bien.id);
     setFichiers(noms);
     setApercus(await urlsFichiersBien(supabase, bien.id, noms));
-  }, [bien?.id, fichiers]);
+  }, [bien?.id]);
+  const ouvrirChoix = useCallback(async () => {
+    setChoix(true);
+    if (fichiers !== null) return;
+    await rechargerFichiersBien();
+  }, [fichiers, rechargerFichiersBien]);
 
   const candidates = useMemo(() => photosCandidates({ bien, fichiers: fichiers || [] }), [bien, fichiers]);
   const dejaPrises = new Set(photos.map((p) => p.source).filter(Boolean));
@@ -62,6 +76,52 @@ export default function PhotosOpportunite({ T, opp, bien, modifiable, auteurId, 
   });
   const modifier = (suite) => agir(() => sauver(suite));
 
+  // ─── Ajout depuis l'ordinateur / le téléphone ou Google Drive (tâche 3b) ───
+  const ajout = importPossible({ modifiable, photos });
+  const importer = (preparer) => agir(async () => {
+    setInfo("");
+    const liste = await preparer();
+    if (!liste.length) return;
+    const r = await importerPhotos(supabase, { opp, bien, modifiable, fichiers: liste, auteurId, maintenant: Date.now() });
+    if (r.erreurs.length) setErreur(r.erreurs.join(" "));
+    if (r.ajoutees) setInfo(`${r.ajoutees} photo(s) ajoutée(s) au dossier Photos du bien et à l'opportunité. Pensez à cocher les droits et l'origine.`);
+    if (r.deposees) { if (choix) await rechargerFichiersBien(); else setFichiers(null); }
+  });
+  const choisirSurOrdinateur = (e) => {
+    const liste = fichiersDepuisOrdinateur(e.target.files);
+    e.target.value = ""; // permet de rechoisir le même fichier
+    if (liste.length) importer(async () => liste);
+  };
+  // Les scripts Google sont préparés à l'avance (comme pour les liens Drive du
+  // bien) : la fenêtre d'autorisation doit s'ouvrir directement au clic.
+  const [drivePret, setDrivePret] = useState(false);
+  const preparerDrive = useCallback(() => ensureGoogleDriveLibrariesLoaded().then(() => setDrivePret(true)), []);
+  useEffect(() => {
+    if (!modifiable || !driveConfigure()) return;
+    preparerDrive().catch(() => {});
+  }, [modifiable, preparerDrive]);
+  const ouvrirDrive = async () => {
+    setErreur(""); setInfo("");
+    const cfg = getGoogleDriveConfig();
+    const explication = explicationDriveNonPret({ configure: driveConfigure(cfg), pret: drivePret });
+    if (explication) {
+      setErreur(explication);
+      if (driveConfigure(cfg) && !drivePret) preparerDrive().catch((e) => setErreur(e?.message || "Impossible de préparer Google Drive."));
+      return;
+    }
+    setOccupe(true);
+    try {
+      const jeton = jetonRef.current || await demanderJetonGoogle({ clientId: cfg.clientId, consentement: true });
+      jetonRef.current = jeton;
+      ouvrirPickerImages({
+        jeton, apiKey: cfg.apiKey, appId: cfg.appId,
+        onChoisis: (docs) => importer(() => fichiersDepuisDrive(docs, jeton)),
+      });
+    } catch (e) {
+      setErreur(e?.message || "Impossible d'ouvrir Google Drive.");
+    } finally { setOccupe(false); }
+  };
+
   const bouton = { padding: "2px 8px" };
   return (
     <div style={{ border: `1px solid ${T.border}`, borderRadius: 12, padding: "14px 16px", marginBottom: 14 }}>
@@ -72,6 +132,7 @@ export default function PhotosOpportunite({ T, opp, bien, modifiable, auteurId, 
         </span>
       </div>
       {erreur && <div role="alert" style={{ color: ROUGE, fontSize: 13, marginBottom: 8 }}>{erreur}</div>}
+      {info && <div role="status" style={{ color: VERT, fontSize: 13, marginBottom: 8 }}>{info}</div>}
       {photos.length === 0 && <div style={{ fontSize: 13, color: T.textMuted, marginBottom: 8 }}>Aucune photo sélectionnée. Les photos choisies sont copiées (2000 px au plus) pour les supports de diffusion.</div>}
 
       <div style={{ display: "grid", gap: 10 }}>
@@ -105,6 +166,14 @@ export default function PhotosOpportunite({ T, opp, bien, modifiable, auteurId, 
           </div>
         ))}
       </div>
+
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
+        <button className="inv-btn inv-btn-out" disabled={occupe || !ajout.ok} title={ajout.raison || "JPEG, PNG ou WebP, 20 Mo au plus par photo"} onClick={() => inputRef.current?.click()}>Ajouter depuis l'ordinateur</button>
+        <button className="inv-btn inv-btn-out" disabled={occupe || !ajout.ok} title={ajout.raison || "Images JPEG, PNG ou WebP de votre Google Drive"} onClick={ouvrirDrive}>Ajouter depuis Google Drive</button>
+        <input ref={inputRef} type="file" accept={ACCEPT_INPUT} multiple style={{ display: "none" }} disabled={!ajout.ok} onChange={choisirSurOrdinateur} />
+      </div>
+      {modifiable && ajout.raison && <div style={{ fontSize: 12, color: T.textMuted, marginTop: 6 }}>{ajout.raison}</div>}
+      {modifiable && <div style={{ fontSize: 11.5, color: T.textMuted, marginTop: 6 }}>La photo ajoutée est aussi rangée dans le dossier Photos du bien.</div>}
 
       {modifiable ? (
         <div style={{ marginTop: 10 }}>

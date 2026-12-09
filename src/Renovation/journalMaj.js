@@ -33,10 +33,26 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-09",
     type: "nouveaute",
+    titre: "Plan v2 : usages des pièces (séjour, chambre, salle d'eau…) et propositions d'affectations d'usages",
+    pages: [{ id: "plan_v2", label: "Plan v2" }],
+    quoi: "Sur une découpe d'un niveau, vous indiquez l'usage de chaque pièce (entrée, séjour, cuisine, séjour-cuisine, chambre, salle d'eau, salle de bains, WC, buanderie, rangement, dégagement) et son statut : usage existant confirmé (constaté sur place), usage projeté confirmé, ou simple proposition. Une pièce sans usage reste « Inconnu », jamais un usage choisi par défaut. Un usage peut être verrouillé pour qu'aucune proposition ne le change. L'application peut aussi proposer jusqu'à 5 façons de répartir les usages dans les logements, sans créer de cloison, de porte, de fenêtre ni de réseau : pièces d'eau près de la chute, cuisine adossée à la salle d'eau, pièces principales éclairées… Chaque proposition affiche une note provisoire sur 100 (à part du score de la découpe), les règles satisfaites, non satisfaites ou non évaluables faute de données, et le « pourquoi ». La découpe de départ et le plan d'origine ne sont jamais modifiés. Dans le relevé technique, le bilan de préparation indique aussi si des affectations d'usages peuvent aboutir sur le niveau (sans découpe : « ne peut pas aboutir », avec le chemin pour en créer une).",
+    comment: "Ouvrez le plan d'un niveau puis cliquez « Usages ». Choisissez la découpe dans la liste ; s'il n'y en a pas, retenez d'abord un scénario dans « Découpes (mode A) » puis cliquez « Nouvelle copie de travail du scénario retenu ». Dans le tableau, choisissez l'usage de chaque pièce (enregistré aussitôt comme « projeté confirmé ») ; « Existant » le marque comme constaté sur place, « Verrouiller » le protège. « Confirmer les usages proposés » valide toutes les propositions d'un coup, « Enregistrer cette variante » marque l'état retenu. Pour des propositions : cochez les typologies souhaitées (T1 à T4+) puis « Générer les affectations » ; le calcul se fait en arrière-plan. Chaque proposition est enregistrée comme une nouvelle variante : « Ouvrir » l'affiche pour la vérifier et confirmer ses usages. Quand une salle d'eau ou une chambre exigerait une cloison, l'écran l'explique (« Aucune affectation complète ») : il faut d'abord redécouper.",
+  },
+  {
+    date: "2026-12-09",
+    type: "nouveaute",
     titre: "Plan v2 : saisie des contraintes sur le plan (murs porteurs, chutes, hauteurs…), revue guidée et validation technique du niveau",
     pages: [{ id: "plan_v2", label: "Plan v2" }],
     quoi: "Après l'import du relevé, chaque niveau a maintenant un onglet « Contraintes ». On y note sur le plan ce qui limite une future division : mur porteur ou non, cloison modifiable, chute d'eaux usées, gaine, zone à garder libre, hauteur sous plafond, porte, fenêtre… (38 types). Une revue guidée liste ce qui bloque, ce qui reste à confirmer et ce qui manque, et le niveau peut ensuite être validé techniquement. Les informations non renseignées restent « inconnues » : elles ne sont jamais comptées comme bonnes.",
     comment: "Ouvrez une étude, puis la colonne Plan d'un niveau et l'onglet « Contraintes ». Choisissez un outil (Point, Ligne ou Zone) et le type de contrainte, puis cliquez sur le plan. Cliquez un mur ou une pièce pour indiquer sa nature, sa hauteur ou une contrainte rattachée ; verrouillez ce qui est sûr et ajoutez un commentaire. Chaque modification crée une nouvelle version du plan : boutons Annuler, Rétablir, Jalon et Historique en haut. La revue guidée (à droite quand rien n'est sélectionné) permet de localiser chaque point sur le plan, de confirmer d'un coup les éléments proposés et de lancer la validation technique, qui demande que la géométrie du niveau soit validée.",
+  },
+  {
+    date: "2026-12-09",
+    type: "nouveaute",
+    titre: "Opportunités : ajouter des photos depuis l'ordinateur ou Google Drive",
+    pages: [{ id: "opportunites", label: "Opportunités" }],
+    quoi: "Dans une opportunité, la section Photos ne se limite plus aux photos déjà rangées dans le dossier du bien : on peut ajouter une photo prise avec le téléphone, enregistrée sur l'ordinateur ou rangée dans Google Drive. La photo est rangée dans le dossier Photos du bien (on la retrouve donc aussi dans les documents du bien), puis ajoutée directement à la sélection de l'opportunité. Seules les vraies images JPEG, PNG ou WebP sont acceptées, 20 Mo au plus par photo ; une photo HEIC (iPhone) est refusée avec le message « exportez la photo en JPEG ».",
+    comment: "Ouvrez l'opportunité, section Photos : « Ajouter depuis l'ordinateur » (sur téléphone, cela propose aussi l'appareil photo ou la galerie ; plusieurs photos à la fois possibles) ou « Ajouter depuis Google Drive » (une fenêtre Google demande l'autorisation de lecture, puis vous choisissez une ou plusieurs images). Les photos ajoutées arrivent en fin de sélection : cochez ensuite « Droits de diffusion vérifiés », notez l'origine, et recochez « Aucune photo ne permet de retrouver l'adresse » (la case se décoche dès que les photos changent). Les boutons sont grisés quand la sélection est verrouillée (opportunité validée).",
   },
   {
     date: "2026-12-09",

@@ -171,6 +171,35 @@ par un script `verif-*` ; une différence est un contrôle rouge.
   Déterministe (vérifié : deux exécutions, dont une avec une autre graine de hachage Python,
   donnent le même fichier). Le dépôt Profero Plan n'est pas modifié.
 
+- `usages/cas-usages.json` (tâche 16) : réponses du vrai Profero Plan pour les usages des pièces
+  (saisie, statuts) et le générateur d'affectations d'usages (`app/usages/generator.py`, version
+  3c2.1.0). Exemple issu des tests, données fictives (plans synthétiques de Profero Plan). Produit
+  par `usages/generer_cas_usages.py`, qui reprend le banc de `redecoupage/generer_cas_redecoupage.py`
+  (application complète sur une base SQLite temporaire, jetée à la fin). Trois familles :
+  - `scenarios_3a` (27 cas) : le générateur d'affectations sur CHAQUE scénario 3A des parcours de
+    test (enfilade, plateau), avec des variantes de paramètres (typologie imposée à un lot, typologies
+    permises et nombre de propositions, gabarits relevés) et un réglage PRO enregistré (PRO-003) ;
+  - `variantes_3b` (15 cas) : le générateur sur chaque variante du générateur mode B des tests ;
+  - `parcours` (3 parcours, 28 étapes et un relevé du contexte) : l'enchaînement par l'API — catalogue des usages, copie de
+    travail, saisie (usage inconnu, existant, projeté, verrou, refus), propositions enregistrées
+    comme variantes (origine USAGES), paramètres refusés, aucune solution, confirmation, annuler,
+    rétablir, sauvegarder, lecture. Pour chaque étape : la requête, la réponse, ce que Profero Plan
+    a lu en base, puis chaque variante telle qu'elle est en base (avec l'ordre d'insertion des
+    dictionnaires de l'état).
+
+  Identifiants tirés au hasard remplacés par des compteurs (`id-0001`, `lot-0001`). Les gros objets
+  communs (plans, états, évaluations) sont écrits une fois dans `entrees_partagees`.
+
+  ```bash
+  /tmp/venv-profero/bin/python tests/division/usages/generer_cas_usages.py /chemin/Planning-chantier
+  node scripts/verif-division-usages.mjs                 # + --releve-reel pour le relevé réel G2
+  ```
+
+  Le contrôle rejoue aussi les parcours en relisant chaque écriture à travers un faux client qui
+  range les clés comme jsonb (ordre rétabli par `src/Division/redecoupage/etatBase.mjs`, clé
+  `_ordre_cles`). Déterministe (vérifié avec une autre graine de hachage Python). Le dépôt Profero
+  Plan n'est pas modifié.
+
 ## Comment ils ont été produits
 
 - Profero Plan : dépôt `Planning-chantier`, commit
@@ -298,7 +327,8 @@ node scripts/verif-division-generateur.mjs            # + --releve-reel pour les
 | Générateur 3A : rapport de préparation, scénarios (lots, scores, statuts, réserves, diagnostics) | couvert : 27 cas des tests + 16 lancements sur les DXF + 120 cas aléatoires (avec la règle de départage, voir plus haut) | `communs/generateur-3a.json`, `generateur_3a_par_defaut` et `parcours_application.generateur_3a`, `generateur/cas-aleatoires.json` |
 | Redécoupage 3B : opérations, évaluation, générateur de variantes, formes en L / obliques / tournées | couvert : 29 cas + 3 lancements sur les DXF | `communs/redecoupage-3b.json`, `parcours_application.redecoupage_3b` |
 | Redécoupage 3B : révisions (aperçu, annuler, rétablir, sauvegarder, conflits), actualisation / rebasage sur un relevé modifié, entrées mode B du bilan de préparation (tâche 14) | couvert : 9 parcours (75 étapes, vrai Profero Plan sur base temporaire) + 14 cas de fonctions pures + 3 bilans | `redecoupage/cas-redecoupage.json` |
-| Usages : générateur d'affectations | couvert : 7 cas | `communs/usages.json` |
+| Usages : générateur d'affectations | couvert : 7 cas + 27 scénarios 3A + 15 variantes 3B (tâche 16) | `communs/usages.json`, `usages/cas-usages.json` |
+| Usages : saisie, statuts, propositions enregistrées comme variantes, confirmation, annuler / rétablir (tâche 16) | couvert : 3 parcours, 28 étapes (vrai Profero Plan sur base temporaire) | `usages/cas-usages.json` (`parcours`) |
 | Relevé technique : catalogue des fiches A–F | couvert | `communs/releve-technique-catalogue.json` |
 | Relevé technique : fiches (versions, annuler / rétablir, erreurs), rattachement des niveaux, bilan de préparation, contexte des moteurs, comparaison aux métrés, affectation OR-Tools, bibliothèque d'équipements | couvert : 62 + 18 + 2 + 13 + 400 + 381 cas (tâche 11) | `releve/cas-releve.json`, `releve/cas-bibliotheque.json` |
 
@@ -313,10 +343,9 @@ node scripts/verif-division-generateur.mjs            # + --releve-reel pour les
   moteurs reçoivent un relevé vide (comme un niveau sans fiche dans
   l'application).
 - **Actualisation / rebasage des variantes 3B** et **révisions** : couverts depuis la
-  tâche 14 (`redecoupage/cas-redecoupage.json`, voir plus haut). Restent non couverts : le
-  générateur d'affectations d'usages appelé par l'API (sa sortie est une ENTRÉE des parcours
-  RT.2, couverte par `communs/usages.json`) et l'ordre de la liste des variantes (date de
-  création, gérée par la base).
+  tâche 14 (`redecoupage/cas-redecoupage.json`, voir plus haut) ; le générateur d'affectations
+  d'usages appelé par l'API l'est depuis la tâche 16 (`usages/cas-usages.json`). Reste non
+  couvert : l'ordre de la liste des variantes (date de création, gérée par la base).
 - **Versions du plan** (annuler / rétablir / jalons) : gérées par la base ; non
   couvertes par la tâche 1, elles le sont depuis la tâche 9 (`etat/`, voir plus haut).
 - **Comparaison avec un relevé iMapper réel** : la comparaison elle-même

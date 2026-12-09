@@ -19,6 +19,7 @@ import {
 } from "../../redecoupage/redecoupage.mjs";
 import { archNote, combine, evaluate as evaluerPro } from "../../regles/proEvaluation.mjs";
 import { effective } from "../../regles/proReferentiel.mjs";
+import { copieDeTravail } from "../../redecoupage/copieDeTravail.mjs";
 import { gammeEtPoids } from "../decoupes/decoupes.mjs";
 
 export const MSG_GEOMETRIE_NON_VALIDEE = "La géométrie du niveau doit être validée sur sa version courante avant le redécoupage.";
@@ -47,20 +48,17 @@ const lotsDe = (sc) => sc.units.map((u) => ({ label: u.label, rooms: u.rooms }))
 
 /**
  * « Modifier la distribution » (create_from_scenario) : copie de travail d'un
- * scénario 3A (le scénario reste inchangé). Paramètres = ceux de la recherche
- * 3A (generation) sauf paramètres explicites. Le plan est celui de la version
- * de la recherche.
+ * scénario 3A affiché (format de l'écran Découpes : units, label, id), par la
+ * fonction commune copieDeTravail. Paramètres = ceux de la recherche 3A
+ * (generation) sauf paramètres explicites. Le plan est celui de la version de
+ * la recherche.
  */
 export function creerDepuisScenario({ ctx, scenario, parametresRecherche, params = null, label = null, base }) {
   try {
-    const { env, poids, rp } = environnement({ ...ctx, params: params ?? { generation: parametresRecherche } });
-    const st = etatInitial(env, lotsDe(scenario), scenario.circulations, rp.partition_thickness_m);
-    const variante = nouvelleVariante({
-      id: null, level_id: ctx.level.level_id, source_scenario_id: scenario.id, plan_version: ctx.level.plan_version,
-      state_version: ctx.level.state_version, label: label || `Variante de ${scenario.label}`, origin: "MANUAL",
-      params: parametresBEnregistres(rp), state: st, evaluation: evaluer(st, env, poids),
-      operation: { op: "copy_scenario", scenario_id: scenario.id }, base,
-    });
+    const { env, poids } = environnement({ ...ctx, params: params ?? { generation: parametresRecherche } });
+    const ligne = { id: scenario.id, libelle: scenario.label, circulations: scenario.circulations,
+      lots: scenario.units.map((u) => ({ libelle: u.label, pieces: u.rooms })) };
+    const variante = copieDeTravail({ env, poids, base, scenario: ligne, generation: { parametres: parametresRecherche }, niveauId: ctx.level.level_id, params, label });
     return { ok: true, variante };
   } catch (e) {
     return { ok: false, erreur: erreurDe(e) };

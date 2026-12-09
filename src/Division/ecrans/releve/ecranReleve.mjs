@@ -70,7 +70,8 @@ export function repartirBrouillon(brouillon) {
 
 // ── Bilan de préparation ─────────────────────────────────────────────────────
 export const MSG_MODE_B = "Aucune variante de redécoupage (mode B) pour ce niveau : aptitude non calculable tant qu'aucune variante n'existe (onglet « Découpes (modes A et B) » du plan du niveau : « Modifier la distribution » ou « Lancer le redécoupage »).";
-export const MSG_USAGES = "Les affectations d'usages portent sur une variante de redécoupage (mode B) ; aucune pour ce niveau : aptitude non calculable.";
+export const MSG_USAGES = "Variantes du niveau illisibles : aptitude des affectations d'usages non calculable.";
+export const AIDE_USAGES = "Créez une copie de travail d'un scénario retenu dans l'onglet « Usages » du plan.";
 export const MSG_REGLES = "Règles Profero : calcul impossible";
 const BLOCAGE_USAGES = "Une découpe (variante) du niveau";
 
@@ -135,21 +136,27 @@ export function calculerBilan({ niveau, nbNiveaux, fiches, version, validations,
     entrees = entreesModeB({ niveau, version, statut, fiches, configGammes, modeB, niveaux, fichesNiveaux });
   } catch (e) {
     erreurRegles = e?.message || String(e);
+    // règles non évaluables en échec : l'existence d'une variante reste connue (lecture faite)
+    entrees = { aVariante: Boolean(plan && modeB && modeB.variante), reglesNonEvaluables: [] };
   }
+  // variantes non lues (modeB absent alors qu'un plan existe) : existence inconnue, jamais « aucune »
+  const aVariante = plan && !modeB ? null : entrees.aVariante;
   const n = (v) => (v === null || v === undefined ? null : Number(v));
   const bilan = bilanPreparation({
     niveau: { id: niveau.id, label: niveau.libelle, elevation_m: n(niveau.altitude_m), ceiling_height_m: n(niveau.hsp_m),
       floor_thickness_m: n(niveau.epaisseur_plancher_m) },
     nbNiveaux, ficheNiveau: fiches.niveau, ficheBatiment: fiches.batiment, plan, statutGeometrie: statut,
-    preparation, reglesNonEvaluables: entrees.reglesNonEvaluables, aVariante: entrees.aVariante,
+    preparation, reglesNonEvaluables: entrees.reglesNonEvaluables, aVariante: Boolean(aVariante),
   });
-  return { bilan, statut, preparation, erreurPreparation, erreurRegles, aVariante: entrees.aVariante };
+  return { bilan, statut, preparation, erreurPreparation, erreurRegles, aVariante };
 }
 
 /**
- * Aptitudes telles que l'écran les montre : 3A calculée (rapport de préparation réel). 3B et usages : calculés par
- * le bilan quand une variante de redécoupage existe pour le niveau ; sinon « non calculable » (l'écran du mode B
- * n'est pas encore en service). Jamais « prête » sans calcul.
+ * Aptitudes telles que l'écran les montre : 3A calculée (rapport de préparation réel). 3B : calculée par le bilan
+ * quand une variante de redécoupage existe pour le niveau ; sinon « non calculable ». Affectations d'usages (écran
+ * « Usages », tâche 16) : toujours calculées par le bilan (sans variante : « ne peut pas aboutir », avec l'aide
+ * pour en créer une) ; « non calculable » seulement si l'existence d'une variante est inconnue (aVariante null).
+ * Jamais « prête » sans calcul.
  */
 export function aptitudesAffichees(bilan, { erreurPreparation = null, aVariante = false } = {}) {
   const a = bilan.aptitude;
@@ -159,18 +166,21 @@ export function aptitudesAffichees(bilan, { erreurPreparation = null, aVariante 
       ? { cle: "3A", statut: "NON_CALCULABLE", explication: `Rapport de préparation impossible : ${erreurPreparation}` }
       : calculee("3A"),
     aVariante ? calculee("3B") : { cle: "3B", statut: "NON_CALCULABLE", explication: MSG_MODE_B },
-    aVariante ? calculee("USAGES") : { cle: "USAGES", statut: "NON_CALCULABLE", explication: MSG_USAGES },
+    aVariante === null || aVariante === undefined ? { cle: "USAGES", statut: "NON_CALCULABLE", explication: MSG_USAGES }
+      : aVariante ? calculee("USAGES") : { ...calculee("USAGES"), aide: AIDE_USAGES },
   ].map((x) => ({ ...x, libelle: GENERATION_LIBELLE[x.cle], etat: APTITUDE_LIBELLE[x.statut] }));
 }
 
 /**
- * Suggestions du bilan. Sans variante : sans « Une découpe (variante) du niveau » ni les mentions 3B / usages
- * (aptitudes non calculables) ; ordre du bilan conservé. Avec variante : telles quelles.
+ * Suggestions du bilan. Avec variante : telles quelles. Sans variante : sans les mentions 3B (aptitude non
+ * calculable) ; « Une découpe (variante) du niveau » et les mentions des usages restent (aptitude calculée). Variantes
+ * illisibles (aVariante null) : sans les mentions 3B ni usages. Ordre du bilan conservé.
  */
 export function suggestionsAffichees(bilan, { aVariante = false } = {}) {
   if (aVariante) return bilan.suggestions;
-  return bilan.suggestions.filter((s) => s.action !== BLOCAGE_USAGES)
-    .map((s) => ({ ...s, unlocks: s.unlocks.filter((u) => u !== "3B" && u !== "USAGES") }));
+  const inconnu = aVariante === null || aVariante === undefined;
+  return bilan.suggestions.filter((s) => !inconnu || s.action !== BLOCAGE_USAGES)
+    .map((s) => ({ ...s, unlocks: s.unlocks.filter((u) => u !== "3B" && (!inconnu || u !== "USAGES")) }));
 }
 
 // ── Équipements (contraintes du plan) ────────────────────────────────────────
