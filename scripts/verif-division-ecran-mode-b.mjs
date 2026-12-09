@@ -125,7 +125,9 @@ ok(!/\.(delete|upsert|insert)\(/.test(VDS) && [...VDS.matchAll(/\.from\("([a-z_]
 "variantesDonnees.js : tables division_* seulement, aucune suppression ni insertion directe, aucune version de plan écrite");
 
 const EB = lire("src/Division/redecoupage/etatBase.mjs");
-ok([...EB.matchAll(/^import .* from "([^"]+)";$/gm)].every((m) => m[1] === "./revisions.mjs") && !/Date|Math\.random|supabase/.test(EB)
+const OC = lire("src/Division/donnees/ordreCles.mjs"); // service commun de l'ordre des clés (variantes, plan, fiches)
+ok([...EB.matchAll(/^import .* from "([^"]+)";$/gm)].every((m) => ["./revisions.mjs", "../donnees/ordreCles.mjs"].includes(m[1])) && !/Date|Math\.random|supabase/.test(EB)
+  && !/^import /m.test(OC) && !/Date|Math\.random|supabase/.test(OC)
   && /from "\.\.\/\.\.\/redecoupage\/etatBase\.mjs"/.test(lire(`${DOSSIER}/modeB.mjs`)),
 "passage variante ↔ base : module pur commun redecoupage/etatBase.mjs (ordre des clés conservé), repris par l'écran");
 const ER = lire("src/Division/ecrans/releve/ecranReleve.mjs");
