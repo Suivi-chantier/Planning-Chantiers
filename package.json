@@ -12,10 +12,12 @@
     "docx": "^9.6.1",
     "html2canvas": "^1.4.1",
     "html2pdf.js": "^0.14.0",
+    "konva": "^9.3.22",
     "lucide-react": "^1.14.0",
     "pdfjs-dist": "^4.10.38",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
+    "react-konva": "^18.2.16",
     "recharts": "^3.8.1",
     "xlsx": "^0.18.5"
   },

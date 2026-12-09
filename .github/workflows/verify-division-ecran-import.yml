@@ -1,0 +1,25 @@
+name: Verify Division Ecran Import
+
+on:
+  pull_request:
+    paths:
+      - 'src/Division/**'
+      - 'src/Renovation/journalMaj.js'
+      - 'scripts/fixtures/releve-imapper-reference.dxf'
+      - 'tests/division/fixtures/**'
+      - 'scripts/verif-division-ecran-import.mjs'
+      - '.github/workflows/verify-division-ecran-import.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Écran d'import du relevé (worker, moteur seul, écritures division_*) et import de bout en bout du relevé réel
+        run: node scripts/verif-division-ecran-import.mjs

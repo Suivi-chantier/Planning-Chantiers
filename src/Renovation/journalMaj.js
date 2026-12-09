@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-09",
     type: "nouveaute",
+    titre: "Plan v2 : import du relevé iMapper (DXF) et affichage du plan d'un niveau",
+    pages: [{ id: "plan_v2", label: "Plan v2" }],
+    quoi: "Dans une étude de division, chaque niveau peut maintenant recevoir son relevé iMapper. Le fichier est lu par l'application (sans quitter la page), conservé tel quel, et le plan s'affiche : pièces avec leur surface, murs et ouvertures proposés (en tirets, à confirmer), éléments non reconnus (en pointillés) et emprise extérieure. À côté du plan, un résumé donne la surface de chaque pièce et la surface totale, et dit ce qui empêche encore de valider la géométrie. Une information absente s'affiche « inconnue », jamais 0.",
+    comment: "Ouvrez une étude, puis dans « Bâtiments et niveaux », colonne « Plan », cliquez « Importer le relevé » sur le niveau voulu, puis « Importer le relevé iMapper (DXF) » et choisissez le fichier exporté d'iMapper. La lecture prend quelques secondes pour un gros relevé ; la page reste utilisable pendant ce temps. Si le fichier n'indique pas son unité, l'application demande millimètres, centimètres ou mètres. S'il contient plusieurs plans (G1, G2…), la liste s'affiche avec le nombre d'éléments, de pièces, de murs et l'emprise de chacun : choisissez le plan de ce niveau (« Importer seulement G2 »). Un même fichier redéposé n'est pas enregistré deux fois. Le plan se déplace à la souris ou au doigt, se zoome à la molette ou en pinçant, et « Ajuster à l'écran » le recadre ; les cases sous le plan affichent ou masquent les calques (points de relevé, faces de murs, textes…). Cliquer un élément affiche sa fiche. Le rapport d'import (plans détectés, avertissements, éléments ignorés) est sous le plan. À la réouverture de l'étude, le plan enregistré du premier niveau importé s'affiche directement. La validation de la géométrie arrive dans une prochaine mise à jour.",
+  },
+  {
+    date: "2026-12-09",
+    type: "nouveaute",
     titre: "Chiffrage : « Ajuster la ligne » — heures, matériaux et texte modifiables sur une seule ligne",
     pages: [{ id: "info-client", label: "Chiffrage" }, { id: "phasage-v2", label: "Phasage" }],
     quoi: "Un ouvrage de la bibliothèque ne colle pas toujours exactement au chantier (passage en goulotte, quelques prises en moins, une heure de plus…). Jusqu'ici, il fallait créer un nouvel ouvrage dès qu'on voulait changer autre chose que le coefficient ou le taux horaire. Désormais, on part de l'ouvrage et on l'ajuste directement sur la ligne du devis, sans toucher à la bibliothèque ni aux autres chiffrages.",
