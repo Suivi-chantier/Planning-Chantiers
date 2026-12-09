@@ -305,3 +305,24 @@ export function poserLienInvestOperation(id, champs) {
     return { ok: true, operation: res.data };
   });
 }
+
+// ─── Passerelles Invest ↔ Rénovation, lot 3 : l'Invest suit les travaux ─────
+// LECTURE SEULE, et seulement l'opération du bien et ses chantiers (jamais
+// toutes les données Rénovation). Colonnes strictement utiles : statut, nom,
+// chargé d'affaires ; aucune colonne de coût.
+const COLS_CHANTIER_SUIVI_INVEST = "id, operation_id, nom, statut, ordre, created_at, archive_le, client_id, charge_affaires_id, charge_affaires_nom";
+
+/**
+ * Opération (non archivée) transmise depuis ce bien Invest, et ses chantiers
+ * non archivés → { operation | null, chantiers, erreur, code }.
+ */
+export async function chargerOperationEtChantiersDuBien(bienId) {
+  if (!bienId) return { operation: null, chantiers: [], erreur: null, code: null };
+  const ro = await supabase.from("operations").select(COLS_LIEN_INVEST).eq("invest_bien_id", bienId).is("archive_le", null).limit(1);
+  if (ro.error) return { operation: null, chantiers: [], erreur: ro.error.message, code: ro.error.code || null };
+  const operation = (ro.data || [])[0] || null;
+  if (!operation) return { operation: null, chantiers: [], erreur: null, code: null };
+  const rc = await supabase.from("chantiers").select(COLS_CHANTIER_SUIVI_INVEST).eq("operation_id", operation.id).is("archive_le", null);
+  if (rc.error) return { operation, chantiers: [], erreur: rc.error.message, code: rc.error.code || null };
+  return { operation, chantiers: trierLignes(rc.data || []), erreur: null, code: null };
+}

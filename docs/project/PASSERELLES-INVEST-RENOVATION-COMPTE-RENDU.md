@@ -7,8 +7,8 @@ fusion, aucune fusion sans le feu vert de François.
 |---|---|---|
 | 0 | État des lieux en lecture seule | terminé, validé le 09/12/2026 |
 | 1 | Une même personne des deux côtés | en ligne le 09/12/2026, interrupteur sur « Coupé » |
-| 2 | Transmission d'un bien à la Rénovation | migration appliquée, send-push déployée, mise en ligne en cours (accord de François du 09/12/2026) |
-| 3 | L'Invest suit les travaux | à faire |
+| 2 | Transmission d'un bien à la Rénovation | en ligne le 09/12/2026 |
+| 3 | L'Invest suit les travaux | en attente de François (demande de fusion prête, non fusionnée ; aucune migration) |
 | 4 | Budget Invest, devis et coût réel | à faire |
 
 ---
@@ -634,6 +634,196 @@ Tant qu'il n'est pas redéployé :
 
 ---
 
+## Lot 3 — l'Invest suit les travaux (09/12/2026)
+
+**Statut : en attente de François.** Le code est prêt dans une demande de
+fusion, **non fusionnée**. **Aucune migration** n'est nécessaire. Rien ne
+change pour personne tant que l'interrupteur « Passerelles Invest » reste sur
+« Coupé ».
+
+### Ce qui change, une fois l'interrupteur ouvert
+
+**Conseillers, commerciaux et direction Invest (fiche d'un bien transmis,
+Stock de biens)** : nouvelle carte « Travaux Profero Rénovation », sous la
+carte « Rénovation » du lot 2. Lecture seule. Elle montre :
+- l'opération, son statut (« En cours », « Terminée »…) et le chargé
+  d'affaires ;
+- l'avancement de l'opération, ou « non calculable » ;
+- pour chaque chantier : son statut, le **devis signé**, le **facturé**,
+  l'**encaissé** et l'avancement ;
+- le total de l'opération (devis signés, facturé, encaissé) ;
+- à qui partent les notifications, ou « notification sans destinataire :
+  conseiller non renseigné » ;
+- les notifications déjà envoyées.
+
+Bien non transmis : rien de nouveau (le bouton du lot 2 suffit).
+
+**Dossier d'un client (CRM), onglet Travaux** : quand le bien de
+l'acquisition a été transmis à la Rénovation :
+- le champ « Chantier (nom) » est remplacé par un bouton « Voir l'opération »
+  et la même carte ;
+- ce qui avait été tapé dans ce champ n'est pas effacé : il reste en base et
+  s'affiche « Ancienne saisie : … » ;
+- quand tous les chantiers sont terminés, l'onglet propose « Fin des
+  travaux : le … — Valider ». Rien n'est enregistré sans le clic. Les
+  contrôles habituels des dates s'appliquent (par exemple « La fin des
+  travaux suppose un début des travaux ») et leur message s'affiche si la
+  date est refusée.
+
+Interrupteur coupé, ou bien non transmis : onglet identique à avant.
+
+**Bureau Rénovation, ouvriers** : rien ne change.
+
+### Qui voit quoi
+
+| Position de l'interrupteur | Ce qu'on voit |
+|---|---|
+| Coupé | Application identique. Aucune lecture nouvelle (sauf l'interrupteur, déjà lu depuis le lot 1). Aucune notification |
+| Admins seulement (tests) | Carte et onglet Travaux pour les administrateurs seulement ; notifications seulement si le destinataire est administrateur |
+| Tout le monde | Toute personne qui ouvre le Stock de biens (admin, direction, commercial, conseiller) voit la carte ; l'onglet Travaux, ceux qui ouvrent les dossiers du CRM |
+
+Aucun droit n'a été modifié : pas de nouvelle règle d'accès, pas de fonction
+de base, pas de rôle, liste des pages inchangée. Les tables lues côté
+Rénovation (opérations, chantiers, phasages, cycle de vie, factures,
+règlements) sont déjà lisibles par tout collaborateur qui n'est pas ouvrier.
+
+### D'où vient chaque chiffre (aucun recalcul)
+
+| Affiché côté Invest | Source côté Rénovation |
+|---|---|
+| Statut d'un chantier | Le même libellé et la même couleur que les pages Chantiers et Opérations |
+| Statut de l'opération | Le même calcul que la page Opérations (déduit des chantiers) |
+| Chargé d'affaires | Celui du chantier, sinon celui de l'opération (règle existante) |
+| Devis signé (oui / non) | L'étape « Devis signé » du cycle de vie du chantier, lue comme la fiche chantier (décision Q8). Non validée : « devis non signé », jamais 0 € |
+| Montant du devis signé | Le « Marché HT » de l'onglet Facturation : somme des ouvrages du phasage, ou montant saisi à la main. C'est la base du « Reste à facturer » (Q8) |
+| Facturé, Encaissé | Le bloc « Facturation client » de chaque fiche chantier : factures saisies et ProGBat, règlements compris, en HT. Même lecture, même calcul et même mise en forme que l'onglet Facturation de l'opération |
+| Totaux de l'opération | Le même total que l'onglet Facturation. S'il manque la facturation d'un chantier : « total incomplet » et le nom du chantier. Le total des devis signés ne compte que les chantiers signés et dit combien ne le sont pas |
+| Avancement d'un chantier | Le chiffre « Par logement » de la page Opération. Chantier à l'étude, sans phasage ou sans ouvrage chiffré : « non calculable » |
+| Avancement de l'opération | Le même chiffre que la page Opération (moyenne pondérée par le vendu HT de chaque logement), ou « non calculable » |
+
+### Ce qui n'est jamais montré côté Invest
+
+Heures, coût de main-d'œuvre, achats, marges, coût réel (décision Q5) : le
+module de lecture ne les renvoie pas, et le script de vérification le
+contrôle (aucune de ces valeurs dans ce que reçoit l'écran, aucune lecture
+des pointages, commandes ou achats).
+
+**Aucune date de fin prévue** (décision Q9) : ni planning, ni Bilan Semaine.
+
+### Notifications (cloche Invest)
+
+- Trois événements par opération transmise, **une seule fois chacun** :
+  - devis signé (étape « Devis signé » validée sur au moins un chantier) ;
+  - démarrage des travaux (au moins un chantier « En cours » ; un chantier en
+    pause ou terminé compte aussi, il est forcément passé par « En cours ») ;
+  - chantiers terminés (tous terminés, voir la règle ci-dessous).
+- Destinataire (Q10) : le conseiller du bien ; s'il est vide ou si son nom ne
+  correspond à aucun compte, le conseiller de l'acquéreur ; sinon personne,
+  et la carte l'écrit : « notification sans destinataire : conseiller non
+  renseigné ».
+- Elles arrivent dans la cloche Invest, pas sur le téléphone (comme toutes
+  les notifications Invest aujourd'hui). Un clic ouvre la fiche du bien.
+- Détection par une tâche automatique, à un seul endroit, avec les réveils
+  déjà programmés (pas de nouveau réveil, pas de nouvelle fonction en ligne).
+  Interrupteur coupé : elle s'arrête sans rien lire.
+- Une opération déjà avancée au moment où on ouvre l'interrupteur reçoit au
+  premier passage les notifications des événements déjà atteints (par exemple
+  « démarrage » pour un chantier déjà en cours).
+
+### Règle « tous les chantiers terminés »
+
+Tous les chantiers non archivés de l'opération sont « Terminé », il y en a au
+moins un, et les chantiers « Perdu » ne comptent pas. C'est exactement la
+règle qui donne le statut « Terminée » à une opération sur la page
+Opérations. Un chantier encore « À l'étude » (un devis complémentaire, par
+exemple) ou sans statut empêche la proposition.
+
+**Date proposée** : la date de réception la plus tardive (étape « Réception
++ PV » du cycle de vie, champ « Date de réception »), seulement si chaque
+chantier terminé en a une. Sinon la date est à saisir, et l'onglet dit pour
+quels chantiers elle manque. Le journal des statuts n'est pas utilisé : il ne
+date pas le passage en « Terminé » (vérifié sur la base, voir ci-dessous).
+
+**Début des travaux : pas de proposition.** Aucune donnée existante ne date
+le passage d'un chantier en « En cours » (le journal des statuts ne contient
+qu'une reprise de données du 25/11/2026 pour ce passage). Proposer une date
+serait l'inventer. La date de démarrage reste à saisir à la main, comme avant.
+
+### Constats sur la vraie base (requêtes du 09/12/2026)
+
+- **Devis signé** : sur 46 chantiers planifiés, en cours ou terminés, **8
+  seulement** ont l'étape « Devis signé » validée dans le cycle de vie. Les
+  4 logements de **Montilliers** ne l'ont pas : la carte affichera
+  « devis non signé » pour chacun, alors que les travaux sont en cours. C'est
+  l'application stricte de Q8. Pour voir les montants, il faut valider
+  l'étape « Devis signé » sur ces fiches chantier (import du devis signé).
+  La notification « devis signé » ne partira pas non plus tant que ce n'est
+  pas fait.
+- **Journal des statuts** : il n'enregistre pas les changements de statut
+  faits à la main (seulement « perdu », la bascule à la signature, la fiche
+  sécurité, et une reprise de données du 25/11/2026). D'où le choix de la
+  date de réception ci-dessus.
+- **Dédoublonnage des notifications Invest** : la mise à jour de base
+  prévue par le projet « refonte Invest » (`20261203120000_invest_notifications_destinataire`,
+  destinataire par compte et « une seule fois » garanti par la base) **n'est
+  pas appliquée**. Le lot 3 n'en dépend pas : chaque notification porte sa
+  clé « opération + événement », et la tâche ne réécrit jamais une clé déjà
+  présente. Le jour où cette migration est appliquée, la tâche remplit aussi
+  ses colonnes, et la base refuse alors elle-même un doublon. Sans elle, les
+  notifications du lot 3 sont rangées dans « Confié par un collègue » de la
+  cloche.
+
+### Choix faits (et comment revenir en arrière)
+
+| Choix | Pourquoi | Retour en arrière |
+|---|---|---|
+| « Encaissé » (et non « Réglé ») | Même libellé que la Rénovation, demandé par le cahier (même chiffre, même explication) | Libellé isolé dans le module |
+| Total « devis signé » = seulement les chantiers signés, avec le nombre de non signés | Ne pas présenter un devis non signé comme signé, ni le cacher | Règle isolée dans le module |
+| Date de fin proposée = date de réception la plus tardive | Seule donnée existante qui date la fin d'un chantier | Règle isolée dans le module |
+| Pas de proposition de date de début | Aucune donnée existante ne la date | — |
+| Notifications : une tâche automatique, cloche seulement | Un seul endroit décide ; pas de téléphone pour l'Invest aujourd'hui | Couper l'interrupteur |
+| Carte de la fiche du bien sans second bouton « Voir l'opération » | Celui de la carte du lot 2 est juste au-dessus | — |
+
+### Plan de test du lot 3
+
+1. **Interrupteur sur « Coupé ».** Fiche d'un bien et onglet Travaux d'un
+   dossier : identiques à aujourd'hui.
+2. **Interrupteur sur « Admins seulement », connecté en admin.** Transmettre
+   le bien de Montiliers à l'opération Montilliers (plan de test du lot 2,
+   étape 4).
+3. **Fiche du bien de Montiliers** : carte « Travaux Profero Rénovation ».
+   Comparer avec la page Opérations → Montilliers :
+   - statut de l'opération et de chaque chantier identiques ;
+   - chargé d'affaires : Loris Bessonneau ;
+   - avancement de l'opération et de chaque logement : mêmes chiffres que
+     « Avancement de l'opération » et « Par logement » ;
+   - facturé et encaissé de chaque logement et du total : mêmes chiffres que
+     l'onglet Facturation ;
+   - devis signé : « devis non signé » sur chaque logement tant que l'étape
+     n'est pas validée (voir les constats) ;
+   - aucune heure, aucun coût, aucune marge, aucune date de fin.
+4. **Devis signé.** Valider l'étape « Devis signé » d'un logement sur sa
+   fiche chantier : la carte affiche alors son « Marché HT » de l'onglet
+   Facturation, et le total des devis signés le compte.
+5. **Connecté comme un commercial (Tom ou Benjamin)**, interrupteur sur
+   « Tout le monde » : même carte, mêmes chiffres, sans message d'erreur.
+6. **Onglet Travaux** du dossier dont l'acquisition porte ce bien : le
+   champ « Chantier (nom) » a disparu au profit de « Voir l'opération » et de
+   la carte ; un nom saisi auparavant apparaît en « Ancienne saisie : … ».
+   Couper l'interrupteur : le champ revient avec son texte.
+7. **Fin des travaux.** Sur une opération dont tous les chantiers sont
+   terminés (« Fin des travaux : le … — Valider ») : avec une date de
+   réception sur chaque chantier, elle est pré-remplie ; sinon l'onglet dit
+   pour quels chantiers elle manque. Sans date de début saisie, « Valider »
+   affiche « La fin des travaux suppose un début des travaux. ».
+8. **Notifications.** Lancer la tâche en simulation
+   (`?job=passerelles_travaux&simulation=1`) : elle liste qui recevrait quoi,
+   ou « notification sans destinataire : conseiller non renseigné ». Puis en
+   vrai : la notification apparaît dans la cloche Invest du conseiller ; un
+   second passage n'envoie rien de plus.
+
+---
+
 ## Questions pour François
 
 **Réponses de François du 09/12/2026 (voir le journal) : propositions retenues
@@ -678,6 +868,12 @@ ou « OK sauf Q11 : oui pour les commerciaux ».
 | 09/12/2026 | Lot 2 : un bien archivé côté Invest est traité comme abandonné | Règle isolée dans le module des biens |
 | 09/12/2026 | Lot 2 rendu, arrêt en attente de François : feu vert pour la migration, la mise à jour du service d'envoi des notifications et la fusion | — |
 | 09/12/2026 | François : « oui aux trois ». Migration appliquée (version 20261209153404, fichier renommé), send-push redéployée (version 9, fichiers relus identiques), lot 2 mis en ligne, interrupteur inchangé | `sql/202612_passerelles_transmission_invest_rollback.sql` ; send-push : redéployer la version de main ; interrupteur sur « Coupé » |
+| 09/12/2026 | Lot 2 en ligne. Lot 3 lancé avec Q5, Q8, Q9, Q10 | — |
+| 09/12/2026 | Lot 3 : un seul module de lecture pour la fiche du bien et l'onglet Travaux ; chaque chiffre vient d'une fonction Rénovation existante (facturation de l'onglet Facturation, avancement de la page Opération, statuts) | Couper l'interrupteur |
+| 09/12/2026 | Lot 3 : « tous terminés » = règle existante du statut « Terminée » d'une opération (perdus exclus, au moins un chantier) ; date proposée = date de réception la plus tardive, sinon saisie libre. Pas de proposition de date de début (aucune donnée ne la date) | Règle isolée dans le module |
+| 09/12/2026 | Lot 3 : notifications par une tâche du dispatcher, dans la cloche Invest, une fois par événement et par opération (clé dans la notification). Constat : la migration 20261203120000 (dédoublonnage par la base) n'est pas appliquée ; le lot 3 fonctionne sans elle | Couper l'interrupteur |
+| 09/12/2026 | Lot 3 : constat sur la base, 8 chantiers sur 46 (planifiés, en cours, terminés) ont l'étape « Devis signé » validée, aucun à Montilliers : la règle Q8 affichera « devis non signé » pour ces logements | À décider par François (valider les étapes, ou revoir Q8) |
+| 09/12/2026 | Lot 3 rendu, arrêt en attente de François : feu vert pour la fusion (aucune migration) | — |
 
 ## Migrations
 
@@ -687,6 +883,11 @@ ou « OK sauf Q11 : oui pour les commerciaux ».
 | 2 | `20261209153404_passerelles_transmission_invest.sql` | 5 colonnes facultatives « provenance Invest » sur les opérations, règle « une opération par bien », types de notification P1 et P2 | **appliquée le 09/12/2026** (accord de François). Avant : colonnes et index absents, types existants tous dans la nouvelle liste. Après : version enregistrée, 5 colonnes + index, 39 opérations, 0 liée. send-push redéployée (version 9) |
 
 ## Ce qui reste à faire par François
+
+- **Lot 3** : autoriser la mise en ligne (aucune migration). Décider si les
+  chantiers en cours sans étape « Devis signé » validée (dont les 4 de
+  Montilliers) doivent être régularisés sur leurs fiches, pour que l'Invest
+  voie leurs montants.
 
 - **Lot 2** : autoriser l'application de la migration et la mise à jour du
   service d'envoi des notifications, puis la mise en ligne ; choisir le
@@ -707,3 +908,5 @@ Lot 0 : rien à tester, aucune modification.
 Lot 1 : voir « Plan de test du lot 1 » dans la section du lot 1.
 
 Lot 2 : voir « Plan de test du lot 2 » dans la section du lot 2.
+
+Lot 3 : voir « Plan de test du lot 3 » dans la section du lot 3.
