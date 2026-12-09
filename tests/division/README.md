@@ -51,6 +51,38 @@ par un script `verif-*` ; une différence est un contrôle rouge.
   coordonnées sont arrondies à 6 décimales avant le calcul, pour que le moteur
   JavaScript lise exactement les mêmes nombres que Python.
 
+- `releve/cas-releve.json` et `releve/cas-bibliotheque.json` (tâche 11) : réponses du
+  vrai Profero Plan pour le relevé technique. Exemple issu des tests, données fictives
+  (plans synthétiques de Profero Plan, murs et points inventés).
+  - `cas-releve.json`, produit par `releve/generer_cas_releve.py` : le script lance
+    l'application Profero Plan complète (API + service du relevé) sur une base SQLite
+    temporaire, jetée à la fin, et rejoue les scénarios de `test_survey.py`,
+    `test_rt2.py` et `test_survey_compare.py` plus quelques variantes. Il enregistre
+    62 étapes de fiches (enregistrer, annuler, rétablir, rattachement, avec les
+    erreurs), 18 bilans de préparation, 2 contextes transmis aux moteurs,
+    10 comparaisons aux métrés (+ 3 mesures de contours) et 400 affectations
+    d'OR-Tools (matrices à graine fixe, beaucoup d'ex æquo). **Bilan de
+    préparation** : Profero Plan le calcule en lisant la base ; pendant l'appel réel,
+    le script intercepte ce que le bilan lit (fiches, niveau, état du plan, statut de
+    la géométrie, rapport de préparation 3A, règles non évaluables, existence d'une
+    variante) et l'enregistre comme entrées du cas, à côté de la réponse. Les
+    identifiants tirés au hasard sont remplacés par des compteurs (`id-0001`,
+    `ctr-0001`, `lot-0001`).
+  - `cas-bibliotheque.json`, produit par `releve/generer_cas_bibliotheque.mjs` : la
+    bibliothèque d'équipements de Profero Plan est écrite en TypeScript côté interface
+    (`apps/web/src/features/survey/library.ts`) ; le script charge ce fichier d'origine
+    (Node 22, types effacés) et enregistre 323 accrochages aux parois, 14 aperçus et
+    42 changements de repère entre niveaux.
+
+  ```bash
+  /tmp/venv-profero/bin/python tests/division/releve/generer_cas_releve.py /chemin/Planning-chantier
+  node --experimental-strip-types tests/division/releve/generer_cas_bibliotheque.mjs /chemin/Planning-chantier
+  node scripts/verif-division-releve.mjs
+  ```
+
+  Déterministes (vérifié : deux exécutions, dont une avec une autre graine de hachage
+  Python, donnent le même fichier). Contrôlés par `scripts/verif-division-releve.mjs`.
+
 ## Comment ils ont été produits
 
 - Profero Plan : dépôt `Planning-chantier`, commit
@@ -131,13 +163,14 @@ Python différentes).
 | Redécoupage 3B : opérations, évaluation, générateur de variantes, formes en L / obliques / tournées | couvert : 29 cas + 3 lancements sur les DXF | `communs/redecoupage-3b.json`, `parcours_application.redecoupage_3b` |
 | Usages : générateur d'affectations | couvert : 7 cas | `communs/usages.json` |
 | Relevé technique : catalogue des fiches A–F | couvert | `communs/releve-technique-catalogue.json` |
+| Relevé technique : fiches (versions, annuler / rétablir, erreurs), rattachement des niveaux, bilan de préparation, contexte des moteurs, comparaison aux métrés, affectation OR-Tools, bibliothèque d'équipements | couvert : 62 + 18 + 2 + 13 + 400 + 381 cas (tâche 11) | `releve/cas-releve.json`, `releve/cas-bibliotheque.json` |
 
 ## Ce qui n'est pas couvert (et pourquoi)
 
-- **Bilan de préparation du relevé technique** (`survey.service.readiness`) : le
-  calcul lit directement la base de données (fiches, versions, variantes) ; il
-  n'existe pas de fonction pure à appeler. À reprendre à la tâche 11 en
-  isolant le calcul.
+- **Bilan de préparation du relevé technique** : couvert depuis la tâche 11
+  (`releve/cas-releve.json`, entrées interceptées pendant l'appel réel). Le rapport de
+  préparation 3A et les règles non évaluables y sont des ENTRÉES : leur calcul relève
+  des tâches 12 (générateur 3A) et 14 (variantes 3B).
 - **Fiches de relevé remplies** : les fixtures n'en contiennent pas ; les
   moteurs reçoivent un relevé vide (comme un niveau sans fiche dans
   l'application).
@@ -147,9 +180,10 @@ Python différentes).
 - **Versions du plan** (annuler / rétablir / jalons) : gérées par la base ; la
   tâche 9 vérifiera qu'annuler puis rétablir redonne l'état exact, sans besoin
   de référence.
-- **Comparaison avec un relevé iMapper réel** (`importers.survey_compare`) et
-  tests sur exports réels : aucun export réel disponible (les tests
-  correspondants de Profero Plan sont eux-mêmes ignorés).
+- **Comparaison avec un relevé iMapper réel** : la comparaison elle-même
+  (`importers.survey_compare`) est couverte depuis la tâche 11 sur des rapports
+  synthétiques ; les tests sur exports réels restent impossibles (aucun export réel
+  disponible, les tests correspondants de Profero Plan sont eux-mêmes ignorés).
 - **Assistant IA** : réponses d'un fournisseur simulé ou d'OpenAI, pas un calcul
   déterministe ; il sera rebranché sur le service IA de l'application.
 - **Exports** (JSON de l'API) : simple mise en forme des données déjà couvertes.

@@ -120,12 +120,12 @@ vivent dans `tests/division/`.
 | 2 | Module pur de géométrie (validation de polygone, surface, union, découpe, distance, index spatial) : bibliothèque libre à choisir (licence vérifiée). `verif-division-geometrie`. | en ligne | Contrôles verts | Surfaces identiques aux références à 1e-6 m² | [#465](https://github.com/Suivi-chantier/Planning-Chantiers/pull/465) |
 | 3 | Tables Supabase (études rattachées à `chantiers`, niveaux, fichiers sources, versions de plan, contraintes, validations, gammes, relevé technique, usages, générations, scénarios, lots, variantes, révisions, journal assistant), migration additive + `profero_collaborateurs_seulement` ; couche de lecture / écriture. | en ligne | Migration additive vérifiée | Tables créées, policy posée, l'application s'ouvre | [#459](https://github.com/Suivi-chantier/Planning-Chantiers/pull/459) |
 | 4 | Page « Plan v2 » : `src/access.js` (admin + conducteurs, réponse du 09/12/2026), navigation, liste des études par chantier, création d'une étude et de ses niveaux. Entrée `journalMaj.js`. | en ligne | **Arrêt obligatoire (droits d'accès)** : relecture de la configuration en base avant mise en ligne | Page visible des rôles prévus (configuration relue) | [#463](https://github.com/Suivi-chantier/Planning-Chantiers/pull/463) |
-| 5 | **Étape 2** — Import DXF pur (unités, entités, blocs, textes, cotes, classification identifié / proposé / inconnu, reconstruction iMapper : marqueurs, contours, murs et ouvertures, plans multiples). `verif-division-import`. | en cours | Contrôles verts | Réponses de référence identiques sur les 6 DXF | — |
-| 6 | Dépôt du DXF dans la page, rapport d'import, choix du plan (G1–G4), fichier source conservé ; affichage du plan (interface Konva de Profero Plan reprise). | à faire | Contrôles verts | Capture sur un vrai relevé en base | — |
+| 5 | **Étape 2** — Import DXF pur (unités, entités, blocs, textes, cotes, classification identifié / proposé / inconnu, reconstruction iMapper : marqueurs, contours, murs et ouvertures, plans multiples). `verif-division-import`. | en ligne | Contrôles verts | Réponses de référence identiques sur les 6 DXF | [#467](https://github.com/Suivi-chantier/Planning-Chantiers/pull/467) |
+| 6 | Dépôt du DXF dans la page, rapport d'import, choix du plan (G1–G4), fichier source conservé ; affichage du plan (interface Konva de Profero Plan reprise). | en cours | Contrôles verts | Capture sur un vrai relevé en base | — |
 | 7 | Niveaux (altitudes, HSP), mesure, validation de la géométrie, sortie paramétrique. | à faire | Contrôles verts | Surfaces affichées = références ; capture | — |
 | 8 | **Étape 3** — Référentiel de contraintes (5 catégories, 38 types — catalogue v1.2.0) + moteur de règles contextuel + PRO-001..010 + gammes, en modules purs. `verif-division-regles`. | en ligne | Contrôles verts | Réponses de référence identiques | [#462](https://github.com/Suivi-chantier/Planning-Chantiers/pull/462) |
 | 8b | Règles branchées sur la géométrie partagée (fin de la limite « pièces convexes ou orthogonales ») ; cas de formes libres calculés par le vrai Profero Plan. | en ligne | Contrôles verts | 199 + 111 cas reproduits sans écart | [#466](https://github.com/Suivi-chantier/Planning-Chantiers/pull/466) |
-| 9 | État du plan et opérations pures (modifier, verrouiller, commenter, diff) ; versions, annuler / rétablir, jalons, comparaison. | à faire | Contrôles verts | Script : annuler puis rétablir redonne l'état exact | — |
+| 9 | État du plan et opérations pures (modifier, verrouiller, commenter, diff) ; versions, annuler / rétablir, jalons, comparaison. | en cours | Contrôles verts | Script : annuler puis rétablir redonne l'état exact | — |
 | 10 | Écran Contraintes : outils Point / Ligne / Zone, nature des murs, hauteurs, revue guidée, validation technique. | à faire | Contrôles verts | Capture sur un vrai relevé | — |
 | 11 | **Étape 4** — Relevé technique : fiches A–F versionnées, bibliothèque d'équipements, rattachement des niveaux, bilan de préparation (module pur + écran). | en cours (partie calcul, 11a) | Contrôles verts | Références identiques ; capture | — |
 | 12 | **Étape 5** — Générateur mode A pur : rapport de préparation, graphe des pièces, lots candidats, sélection optimale (solveur JS en remplacement de CP-SAT), classement 5 critères. `verif-division-generateur`. | à faire | Contrôles verts | Scénarios identiques aux références (mêmes lots, mêmes scores) | — |
@@ -201,6 +201,9 @@ vivent dans `tests/division/`.
 - 09/12/2026 — Tâche 5 : lecteur DXF dédié (`src/Division/import/`) plutôt qu'une extension de `releveImapper.mjs`, qui reste inchangé. DXF binaire et DWG refusés avec un message clair. Import d'un relevé de ~5 700 éléments : ~10 s sous Node, l'écran (tâche 6) le lancera dans un worker.
 - 09/12/2026 — Tâche 11 découpée : 11a (calcul pur, en parallèle de la tâche 5) puis 11b (écran, après l'affichage du plan, tâche 6).
 
+- 09/12/2026 — Tâches 6 (écran d'import) et 9 (état du plan et versions) lancées en parallèle.
+- 09/12/2026 — Tâche 11a : l'affectation optimale de la comparaison relevé / métrés reprend à l'identique l'algorithme d'OR-Tools 9.15 (calcul entier exact) et non un algorithme hongrois, qui ne départage pas les égalités de la même façon (vérifié sur 2 000 matrices tirées au hasard). Écart possible assumé : la liste des champs « à confirmer » du bilan suit l'ordre des clés lues en base (le jsonb ne garde pas l'ordre de saisie) ; sans effet sur les références, l'ordre peut différer quand plusieurs champs sont à confirmer. Tant que les tâches 12 et 14 ne sont pas en ligne, l'écran du bilan affichera l'aptitude « non calculable », jamais « prête ».
+
 ## Comptes rendus
 
 ### Tâche 1 — Réponses de référence (09/12/2026, en cours : demande de fusion à ouvrir)
@@ -255,7 +258,11 @@ Module pur `src/Division/geometrie/` (15 modules) : validation, surfaces, union,
 
 Plus de limite de forme : PRO-005, PRO-006 et PRO-008 font désormais exactement le calcul de Profero Plan. 111 nouveaux cas sur un plan inventé tourné de 23° (pièces en L, en U, en flèche, concaves, murs obliques), calculés par le vrai Profero Plan : 111/111 reproduits ; les 199 cas d'origine restent sans écart (exemple issu des tests, données fictives).
 
-### Tâche 5 — import DXF (en cours)
+### Tâche 5 — import DXF (en ligne le 09/12/2026, #467)
 
 Module pur `src/Division/import/` : lecture DXF, unités, classification, reconstruction iMapper (contours, murs, ouvertures, plans multiples), état initial du plan, validation géométrique, revue, sortie paramétrique. Contrôle `verif-division-import` : 80/80 cas de référence sans écart (exemple issu des tests, données fictives). Contrôle supplémentaire sur le relevé iMapper réel déjà présent dans le dépôt (`scripts/fixtures/releve-imapper-reference.dxf`, 5 717 éléments) : import, surfaces, validation, revue et sortie paramétrique identiques à Profero Plan.
+
+### Tâche 11a — relevé technique, partie calcul (en cours)
+
+Modules purs `src/Division/releve/` : fiches A–F, bibliothèque des 27 équipements, versions des fiches, rattachement des niveaux, comparaison relevé / métrés, bilan de préparation. Attendus produits par le vrai Profero Plan (le bilan n'était pas couvert par la tâche 1). Contrôle `verif-division-releve` : 877/877 cas reproduits (exemple issu des tests, données fictives).
 
