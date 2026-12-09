@@ -150,8 +150,8 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
 | 2 | Image paysage utilisée comme aperçu de lien (`og:image`) de la page publique | en ligne (09/12/2026 ; accord de Matthieu « OUI » ; 69 contrôles verts ; déploiement terminé ; jeton inconnu → 404 vérifié en production) | **arrêt (surface publique)** | l'aperçu ne contient que des données publiques ; page désactivée → 404 inchangé | #481 |
 | 3 | Point de checklist « Aucune photo ne permet de retrouver l'adresse » (coché à la main) | en ligne (09/12/2026 ; 64 contrôles verts ; déploiement terminé ; application ouverte sans erreur) | auto | envoi en validation refusé tant qu'il n'est pas coché | #478 |
 | 3b | Photos de l'opportunité : ajouter depuis l'ordinateur ou depuis Google Drive (fichier copié dans le dossier Photos du bien, puis sélectionnable) | en ligne (09/12/2026 ; 75 contrôles verts ; déploiement terminé ; application ouverte sans erreur) | auto | contrôle (données fictives) : seuls les images sont acceptées ; le fichier arrive dans `biens/{id}/photos/` ; aucune policy ni bucket modifié | #488 |
-| 3c | Supports : référence du bien (Stock de biens, ex. PFI-0161) dans le bandeau ; carte Google de la ville sous le nom de la ville ; « Logements après travaux » au lieu de « Lots créés » ; mensualité sans « + » | en cours | auto | contrôle (données fictives) : référence du bien dans le bandeau de chaque support ; carte construite à partir de la ville seule (jamais latitude/longitude du bien) ; repli sans carte ; aucune donnée interdite | |
-| — | **Démonstration fin d'étape 1** | en attente de Matthieu (après 3c) | arrêt | | |
+| 3c | Supports : référence du bien (Stock de biens, ex. PFI-0161) dans le bandeau ; carte Google de la ville sous le nom de la ville ; « Logements après travaux » au lieu de « Lots créés » ; mensualité sans « + » | en ligne (09/12/2026 ; 73 contrôles verts ; déploiement terminé ; application ouverte sans erreur) | auto | contrôle (données fictives) : référence du bien dans le bandeau de chaque support ; carte construite à partir de la ville seule (jamais latitude/longitude du bien) ; repli sans carte ; aucune donnée interdite #491 |
+| — | **Démonstration fin d'étape 1** | en attente de Matthieu (nouvelle version de OPP-2026-0003 à préparer) | arrêt | | |
 | P1 | Plan de répartition des lots (visuel aux couleurs Profero depuis les lots de la version validée, mention « Plan indicatif, surfaces estimées ») | à faire | auto | aucun lot inventé ; lot sans surface → « surface à confirmer » ; mention présente (données fictives) | |
 | P2 | Import de rendus de projection : nature « projection » distincte des photos réelles, mention incrustée non retirable, checklist « au moins une photo réelle » | à faire | auto (arrêt si migration ou bucket touché) | un rendu ne peut pas être marqué photo réelle ; mention présente sur tous les supports qui l'utilisent | |
 | P3 | Essai : rendu « après travaux » généré par un service d'images à partir d'une photo intérieure | à faire | **arrêt (choix du service, clé, coût)** | mention incrustée ; aucune photo extérieure envoyée ; coût par image affiché | |
@@ -326,3 +326,32 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
   sans modifier son contrôle. 75 contrôles verts ; déploiement terminé ;
   application ouverte sans erreur.
 - **Non vérifié.** Fenêtre Google Drive et dépôt depuis un téléphone en réel.
+
+### Tâche 3c — 09/12/2026 — en ligne (#491)
+
+- **Ce qui change (nouvelles versions seulement).** Bandeau « {Stratégie} ·
+  Opportunité investisseur · {référence du bien} » (ex. PFI-0161) sur la fiche A,
+  la fiche C (« Fiche d'analyse »), les 4 formats d'image, le mémorandum et la
+  page publique ; carte Google Maps Static de la France avec repère or sur la
+  ville (nom de ville seul, jamais coordonnées ni adresse) sur la fiche A, le
+  mémorandum et la page publique ; « Logements après travaux » (= lots projetés
+  du moteur) au lieu de « Lots créés » ; mensualité sans « + » (toutes versions,
+  présentation seule).
+- **Versions figées respectées.** Première livraison corrigée avant fusion : elle
+  appliquait la référence et le nouveau libellé aux versions déjà validées lors
+  d'une régénération. Désormais la validation fige `regles_supports: 2` et la
+  référence du bien ; une version validée avant la tâche régénère exactement son
+  contenu (« Lots créés », sans référence, sans carte dans l'éditeur).
+- **Écart accepté.** La page publique d'une version validée avant la tâche
+  afficherait la carte (aucune donnée ajoutée : elle vient du nom de ville figé).
+  Vérifié en base le 09/12/2026 : aucune page publique active (OPP-2026-0001 à
+  0003), donc aucun support diffusé ne change.
+- **Liste blanche publique.** Un champ ajouté : `reference_bien`, décision de
+  Matthieu.
+- **Vérifié (exemples issus des tests, données fictives).** Nouveau contrôle
+  `verif-invest-opportunites-supports-3c` 23/23 ; contrôles existants adaptés
+  sans assertion affaiblie ; 73 contrôles GitHub verts ; déploiement terminé ;
+  application ouverte sans erreur.
+- **À faire par Matthieu (Google Cloud).** Activer « Maps Static API » sur la clé
+  Google Maps ; restreindre la clé aux domaines de l'application (elle apparaît
+  dans la page publique). Rendu réel de la carte non vu.
