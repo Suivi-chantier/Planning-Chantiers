@@ -6,7 +6,7 @@ import {
   ChevronLeft, ChevronRight, Sun, Moon, LogOut, LayoutGrid, Menu, X, ShoppingCart,
   Calculator, CheckCircle2, Camera, Receipt, Wallet, Hourglass, Landmark,
   Pencil, Check, RotateCcw, GripVertical, Clock, ChartBar, Newspaper, Wrench, Building2, Lightbulb, Bell, NotebookPen,
-  MessageSquare, ClipboardCheck, Smartphone, CalendarCheck, CalendarX, ShieldCheck, Plus,
+  MessageSquare, ClipboardCheck, Smartphone, CalendarCheck, CalendarX, ShieldCheck, Plus, Building,
 } from "lucide-react";
 import { LOGO_RENO_H, LOGO_RENO_V, getBranchAccent, RADIUS, FONT } from "../constants";
 import { Icon } from "../ui";
@@ -136,12 +136,12 @@ const ROLE_LABELS = { admin:"Administrateur", conducteur:"Conducteur de travaux"
 const ROLE_PAGES = {
   admin: [
     "dashboard","chantiers","planning","bilan-semaine","alertes","retours-terrain","planning-mensuel","notes-todo","notes-ouvriers","capture-cmd","rapprochement","encours-fournisseurs","bl-en-attente","banque","planning-commandes",
-    "equipe","qualite-cr","inventaire-equipes","validation","heures-salaries","plans","phasage-v2","operations","justificatifs-entreprise","bibliotheque","biblio-materiaux","suggestions-mat",
+    "equipe","qualite-cr","inventaire-equipes","validation","heures-salaries","plans","phasage-v2","operations","plan_v2","justificatifs-entreprise","bibliotheque","biblio-materiaux","suggestions-mat",
     "info-client","etats-financiers","guide-ouvrages","journal-maj","admin"
   ],
   conducteur: [
     "dashboard","chantiers","planning","bilan-semaine","alertes","retours-terrain","planning-mensuel","notes-todo","notes-ouvriers","capture-cmd","rapprochement","encours-fournisseurs","planning-commandes",
-    "equipe","qualite-cr","inventaire-equipes","validation","heures-salaries","plans","phasage-v2","operations","justificatifs-entreprise","bibliotheque","biblio-materiaux","suggestions-mat",
+    "equipe","qualite-cr","inventaire-equipes","validation","heures-salaries","plans","phasage-v2","operations","plan_v2","justificatifs-entreprise","bibliotheque","biblio-materiaux","suggestions-mat",
     "info-client","journal-maj"
   ],
   commercial: [
@@ -186,6 +186,7 @@ const ALL_NAV_ITEMS = [
   { id:"heures-salaries",  icon:Clock,           label:"Heures",     longLabel:"Heures des salariés" },
   { id:"plans",            icon:Ruler,           label:"Plans",      longLabel:"Plans"               },
   { id:"phasage-v2",       icon:ListChecks,      label:"Phasage",    longLabel:"Phasage" },
+  { id:"plan_v2",          icon:Building,        label:"Plan v2",    longLabel:"Plan v2" },
   { id:"bibliotheque",     icon:BookOpen,        label:"Biblio.",    longLabel:"Biblio. ouvrages"    },
   { id:"biblio-materiaux", icon:Layers,          label:"Matériaux",  longLabel:"Biblio. matériaux"   },
   { id:"info-client",      icon:IdCard,          label:"Chiffrage",  longLabel:"Chiffrage"           },
@@ -413,6 +414,7 @@ const allNav = [
   { id:"heures-salaries",  icon:Clock,           label:"Heures des salariés" },
   { id:"plans",            icon:Ruler,           label:"Plans"            },
   { id:"phasage-v2",       icon:ListChecks,      label:"Phasage" },
+  { id:"plan_v2",          icon:Building,        label:"Plan v2" },
   { id:"bibliotheque",     icon:BookOpen,        label:"Biblio. ouvrages" },
   { id:"biblio-materiaux", icon:Layers,          label:"Biblio. matériaux"},
   { id:"info-client",      icon:IdCard,          label:"Chiffrage"        },

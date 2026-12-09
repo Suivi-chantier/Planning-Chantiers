@@ -21,7 +21,9 @@
 // RÈGLE DE REPORT (même règle que l'import du devis, PhasageV2.confirmImport)
 // ---------------------------------------------------------------------------
 // Pour chaque ouvrage du phasage lié à l'ouvrage (bibliotheque_id) :
-//   • heures estimées de l'ouvrage = cadence × quantité (inchangées si la
+//   • heures estimées de l'ouvrage = cadence × quantité — cadence AJUSTÉE au
+//     chiffrage si l'ouvrage vient d'une ligne ajustée (cadenceAjusteeChiffrage),
+//     sinon celle de la bibliothèque (inchangées si la
 //     cadence ou la quantité manque — on n'efface jamais une heure) ;
 //   • chaque tâche RECONNUE (même étape de la bibliothèque : identifiant
 //     source, à défaut même nom) reprend le % de la bibliothèque ;
@@ -74,9 +76,20 @@ export function mentionHeuresPrevues(ouvrage) {
   const devis = heuresDevisOrigine(ouvrage);
   const fmt = (n) => `${String(Math.round(n * 100) / 100).replace(".", ",")} h`;
   if (src === SOURCE_PREVUES_DEVIS) return "prévu = devis, pas de cadence";
-  const libelleSource = src === SOURCE_PREVUES_MANUEL ? "saisi à la main" : "cadence bibliothèque";
+  const libelleSource = src === SOURCE_PREVUES_MANUEL ? "saisi à la main"
+    : cadenceAjusteeChiffrage(ouvrage) != null ? "cadence ajustée au chiffrage" : "cadence bibliothèque";
   if (devis == null) return libelleSource;
   return `${libelleSource} · devis : ${fmt(devis)}`;
+}
+
+// Heures / unité d'un ouvrage importé depuis une ligne AJUSTÉE du chiffrage
+// (PhasageV2.confirmImport → ajuste_depuis_chiffrage). Elles remplacent la
+// cadence de la bibliothèque au report : l'ajustement fait sur le chiffrage
+// n'est pas écrasé par un enregistrement de l'ouvrage dans la bibliothèque
+// (les % des étapes, eux, suivent toujours la bibliothèque).
+export function cadenceAjusteeChiffrage(ouvrage) {
+  const h = num(ouvrage?.ajuste_depuis_chiffrage?.heures_unitaires);
+  return h != null && h > 0 ? h : null;
 }
 
 // Nom comparable : casse, accents et espaces multiples ignorés.
@@ -160,7 +173,7 @@ export function reporterSurOuvrage(ouvrage, ouvrageBiblio) {
   // quantité, sinon inchangées.
   const manuel = sourceHeuresPrevues(ouvrage) === SOURCE_PREVUES_MANUEL;
   const heuresManuelles = manuel ? num(ouvrage?.heures_devis) : null;
-  const cadence = num(ouvrageBiblio?.cadence);
+  const cadence = cadenceAjusteeChiffrage(ouvrage) ?? num(ouvrageBiblio?.cadence);
   const quantite = num(ouvrage?.quantite);
   const parCadence = !manuel && cadence != null && cadence > 0 && quantite != null && quantite > 0;
   const heuresOuvrage = heuresManuelles != null ? heuresManuelles

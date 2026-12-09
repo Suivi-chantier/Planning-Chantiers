@@ -1,0 +1,22 @@
+name: Verify Division References
+
+on:
+  pull_request:
+    paths:
+      - 'tests/division/**'
+      - 'scripts/verif-division-references.mjs'
+      - '.github/workflows/verify-division-references.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Réponses de référence Profero Plan complètes et intactes
+        run: node scripts/verif-division-references.mjs

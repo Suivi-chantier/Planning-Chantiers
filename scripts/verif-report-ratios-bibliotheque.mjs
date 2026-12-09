@@ -60,6 +60,22 @@ const ouvrageChantier = () => ({
   assert.deepEqual(r.nonReconnues, []);
 }
 
+// 1 bis. Ouvrage importé d'une ligne AJUSTÉE du chiffrage (exemple issu des
+//    tests, données fictives) : la cadence ajustée (3 h/u) l'emporte sur celle
+//    de la bibliothèque (2 h/u) ; les % suivent toujours la bibliothèque.
+{
+  const o = { ...ouvrageChantier(), ajuste_depuis_chiffrage: { ligne_id: "l1", heures_unitaires: 3 } };
+  const r = reporterSurOuvrage(o, biblio);
+  assert.equal(r.ouvrage.heures_estimees, 30, "cadence ajustée 3 × quantité 10");
+  assert.equal(r.ouvrage.heures_devis, 30);
+  assert.deepEqual(r.ouvrage.taches.map(t => t.ratio), [20, 30, 50]);
+  assert.deepEqual(r.ouvrage.taches.map(t => t.heures_vendues), [6, 9, 15]);
+  assert.equal(mentionHeuresPrevues(r.ouvrage), "cadence ajustée au chiffrage · devis : 30 h");
+  // Heures saisies à la main : toujours prioritaires
+  const m = reporterSurOuvrage({ ...o, heures_prevues_source: "manuel", heures_devis: 12 }, biblio);
+  assert.equal(m.ouvrage.heures_devis, 12);
+}
+
 // 2. L'avancement suit la nouvelle répartition (80 % → 50 %).
 {
   const ph = [ouvrageChantier()];

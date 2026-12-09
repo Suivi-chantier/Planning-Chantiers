@@ -1,0 +1,864 @@
+{
+ "classification_blocs": [
+  {
+   "bloc": "PORTE_90",
+   "resultat": [
+    "DOOR",
+    "PROPOSED",
+    "BLOCK_NAME_HEURISTIC"
+   ]
+  },
+  {
+   "bloc": "FENETRE_120",
+   "resultat": [
+    "WINDOW",
+    "PROPOSED",
+    "BLOCK_NAME_HEURISTIC"
+   ]
+  },
+  {
+   "bloc": "TABLE",
+   "resultat": [
+    null,
+    "UNKNOWN",
+    "NONE"
+   ]
+  },
+  {
+   "bloc": "PIED",
+   "resultat": [
+    null,
+    "UNKNOWN",
+    "NONE"
+   ]
+  },
+  {
+   "bloc": "DOOR-1",
+   "resultat": [
+    "DOOR",
+    "PROPOSED",
+    "BLOCK_NAME_HEURISTIC"
+   ]
+  }
+ ],
+ "classification_calques": [
+  {
+   "calque": "MURS",
+   "correspondance": null,
+   "resultat": [
+    "WALL",
+    "PROPOSED",
+    "LAYER_NAME_HEURISTIC"
+   ]
+  },
+  {
+   "calque": "A-WALL",
+   "correspondance": null,
+   "resultat": [
+    "WALL",
+    "PROPOSED",
+    "LAYER_NAME_HEURISTIC"
+   ]
+  },
+  {
+   "calque": "Fenêtres",
+   "correspondance": null,
+   "resultat": [
+    "WINDOW",
+    "PROPOSED",
+    "LAYER_NAME_HEURISTIC"
+   ]
+  },
+  {
+   "calque": "PORTEUR",
+   "correspondance": null,
+   "resultat": [
+    null,
+    "UNKNOWN",
+    "NONE"
+   ]
+  },
+  {
+   "calque": "MUR_PORTE",
+   "correspondance": null,
+   "resultat": [
+    null,
+    "UNKNOWN",
+    "AMBIGUOUS_NAME"
+   ]
+  },
+  {
+   "calque": "CALQUE_3",
+   "correspondance": null,
+   "resultat": [
+    null,
+    "UNKNOWN",
+    "NONE"
+   ]
+  },
+  {
+   "calque": "calque_3",
+   "correspondance": {
+    "CALQUE_3": "WALL"
+   },
+   "resultat": [
+    "WALL",
+    "IDENTIFIED",
+    "USER_MAPPING"
+   ]
+  },
+  {
+   "calque": "Piece__1",
+   "correspondance": null,
+   "resultat": [
+    "ROOM",
+    "PROPOSED",
+    "LAYER_NAME_HEURISTIC"
+   ]
+  },
+  {
+   "calque": "Floorplans_Walls_Plan_1",
+   "correspondance": null,
+   "resultat": [
+    "WALL",
+    "PROPOSED",
+    "LAYER_NAME_HEURISTIC"
+   ]
+  },
+  {
+   "calque": "Pts_Scan_1",
+   "correspondance": null,
+   "resultat": [
+    null,
+    "UNKNOWN",
+    "NONE"
+   ]
+  },
+  {
+   "calque": "Mapper_Scan_1",
+   "correspondance": null,
+   "resultat": [
+    null,
+    "UNKNOWN",
+    "NONE"
+   ]
+  },
+  {
+   "calque": "BAIES",
+   "correspondance": null,
+   "resultat": [
+    "WINDOW",
+    "PROPOSED",
+    "LAYER_NAME_HEURISTIC"
+   ]
+  }
+ ],
+ "format": "division-references/1",
+ "imports_particuliers": [
+  {
+   "erreur": {
+    "code": "IMPORT_EMPTY_FILE",
+    "field": null,
+    "geometry_refs": null,
+    "message": "Fichier vide.",
+    "recoverable": true,
+    "type": "DomainError"
+   },
+   "nom": "fichier vide",
+   "octets_si_court": "",
+   "options": {},
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "erreur": {
+    "code": "IMPORT_CORRUPT_FILE",
+    "field": null,
+    "geometry_refs": null,
+    "message": "Fichier DXF illisible ou corrompu : File '<fichier temporaire>.dxf' is not a DXF file.",
+    "recoverable": true,
+    "type": "DomainError"
+   },
+   "nom": "contenu illisible",
+   "octets_si_court": "n'importe quoi\u0000ÿ",
+   "options": {},
+   "sha256": "8997d034b71abcb33a542cc6db2140687cf15d207b71b06df8392a1c6883922d"
+  },
+  {
+   "erreur": {
+    "code": "IMPORT_CORRUPT_FILE",
+    "field": null,
+    "geometry_refs": null,
+    "message": "Fichier DXF illisible ou corrompu : DXFStructureError: missing ENDSEC tag.",
+    "recoverable": true,
+    "type": "DomainError"
+   },
+   "nom": "DXF tronqué",
+   "octets_si_court": "0\nSECTION\n2\nENTITIES\n0\nLWPOLYLINE\n",
+   "options": {},
+   "sha256": "cfcfd88b5f66f79b467d54572263cf853d95923a08a7775bc90985c61d064949"
+  },
+  {
+   "erreur": {
+    "code": "IMPORT_DWG_UNSUPPORTED",
+    "field": null,
+    "geometry_refs": null,
+    "message": "Format DWG non pris en charge nativement : exportez le plan en DXF.",
+    "recoverable": true,
+    "type": "DomainError"
+   },
+   "nom": "en-tête DWG",
+   "octets_si_court": "AC1032\u0000\u0000\u0000",
+   "options": {},
+   "sha256": "799c448108f3bb4a74250c295417dc5aa2e39885e6fa4d08d39e3958799a5423"
+  },
+  {
+   "erreur": {
+    "code": "IMPORT_UNITS_UNKNOWN",
+    "field": null,
+    "geometry_refs": null,
+    "message": "Unité absente du DXF : précisez-la (mm, cm, m). Aucune unité n'est devinée.",
+    "recoverable": true,
+    "type": "DomainError"
+   },
+   "nom": "rectangle_10x8_m.dxf avec $INSUNITS = 0 (unité absente)",
+   "octets_si_court": null,
+   "options": {},
+   "sha256": "c35c3175d7080fd0765752f9baa3c37476e97285a2ca9978ed2374cc5ff68489"
+  },
+  {
+   "nom": "même fichier, unité imposée « mm »",
+   "octets_si_court": null,
+   "options": {
+    "units_override": "mm"
+   },
+   "resultat": {
+    "calques": [
+     "ENVELOPPE"
+    ],
+    "elements": [
+     {
+      "area_m2": 8e-05,
+      "classification": "UNKNOWN",
+      "classification_source": "NONE",
+      "element_type": null,
+      "geometry": {
+       "coordinates": [
+        [
+         [
+          0.0,
+          0.0
+         ],
+         [
+          0.01,
+          0.0
+         ],
+         [
+          0.01,
+          0.008
+         ],
+         [
+          0.0,
+          0.008
+         ],
+         [
+          0.0,
+          0.0
+         ]
+        ]
+       ],
+       "type": "Polygon"
+      },
+      "handle": "30",
+      "id": "obj-0001",
+      "kind": "POLYGON",
+      "label_point": [
+       0.005,
+       0.004
+      ],
+      "layer": "ENVELOPPE",
+      "properties": {
+       "closed": true,
+       "plan_group": "G1",
+       "source_handle": "30"
+      }
+     }
+    ],
+    "entites_ignorees": {},
+    "facteur_vers_m": 0.001,
+    "journal": [
+     "Unité imposée par l'utilisateur : mm (en-tête : UNSPECIFIED)"
+    ],
+    "polylignes": [
+     {
+      "closed": true,
+      "handle": "30",
+      "layer": "ENVELOPPE",
+      "points_m": [
+       [
+        0.0,
+        0.0
+       ],
+       [
+        0.01,
+        0.0
+       ],
+       [
+        0.01,
+        0.008
+       ],
+       [
+        0.0,
+        0.008
+       ]
+      ]
+     }
+    ],
+    "rapport": {
+     "absorbed": {},
+     "classifier_version": "0.2.0",
+     "discarded": [],
+     "elements_by_classification": {
+      "UNKNOWN": 1
+     },
+     "elements_by_type": {
+      "UNCLASSIFIED": 1
+     },
+     "layers": [
+      {
+       "classifications": {
+        "UNCLASSIFIED:UNKNOWN": 1
+       },
+       "entities": 1,
+       "layer": "ENVELOPPE"
+      }
+     ],
+     "log": [
+      "Unité imposée par l'utilisateur : mm (en-tête : UNSPECIFIED)"
+     ],
+     "plan_groups": [
+      {
+       "bbox": [
+        0.0,
+        0.0,
+        0.01,
+        0.008
+       ],
+       "elements": 1,
+       "envelope_area_m2": null,
+       "label": "G1",
+       "layers": [
+        "ENVELOPPE"
+       ],
+       "openings_proposed": 0,
+       "rooms": 0,
+       "rooms_area_m2": 0,
+       "survey_layers": [],
+       "walls_proposed": 0
+      }
+     ],
+     "reconstruction": {
+      "marker_max_m": 0.1,
+      "plan_gap_m": 1.0,
+      "snap_tolerance_m": 0.001,
+      "wall_thickness_range_m": [
+       0.04,
+       0.9
+      ]
+     },
+     "selected_plan_group": null,
+     "unrecognized": [],
+     "unrecognized_truncated": false,
+     "walls_from_parallel_lines": 0,
+     "warnings": []
+    },
+    "statut_lecture": "NEEDS_CONFIRMATION",
+    "transformation": {
+     "note": "coord_m = coord_source * scale ; aucune translation ni rotation",
+     "scale": 0.001,
+     "translate": [
+      0.0,
+      0.0
+     ],
+     "type": "scale"
+    },
+    "unites_confirmees": true,
+    "unites_origine": "mm"
+   },
+   "sha256": "c35c3175d7080fd0765752f9baa3c37476e97285a2ca9978ed2374cc5ff68489"
+  },
+  {
+   "erreur": {
+    "code": "IMPORT_BAD_UNITS",
+    "field": null,
+    "geometry_refs": null,
+    "message": "Unité inconnue : pouce",
+    "recoverable": true,
+    "type": "DomainError"
+   },
+   "nom": "même fichier, unité imposée inconnue",
+   "octets_si_court": null,
+   "options": {
+    "units_override": "pouce"
+   },
+   "sha256": "c35c3175d7080fd0765752f9baa3c37476e97285a2ca9978ed2374cc5ff68489"
+  },
+  {
+   "erreur": {
+    "code": "IMPORT_BAD_MAPPING",
+    "field": null,
+    "geometry_refs": null,
+    "message": "types inconnus dans la correspondance : {'ENVELOPPE': 'TOIT'} (autorisés : ['DOOR', 'OPENING', 'ROOM', 'WALL', 'WINDOW'])",
+    "recoverable": true,
+    "type": "DomainError"
+   },
+   "nom": "rectangle_10x8_m.dxf, correspondance de calques invalide",
+   "octets_si_court": null,
+   "options": {
+    "layer_mapping": {
+     "ENVELOPPE": "TOIT"
+    }
+   },
+   "sha256": "2ff02a328ac3bd5804552afe9a42616365049a8634e0314cf0e67c74546c3452"
+  },
+  {
+   "nom": "rectangle_10x8_m.dxf, correspondance explicite ENVELOPPE -> ROOM",
+   "octets_si_court": null,
+   "options": {
+    "layer_mapping": {
+     "ENVELOPPE": "ROOM"
+    }
+   },
+   "resultat": {
+    "calques": [
+     "ENVELOPPE"
+    ],
+    "elements": [
+     {
+      "area_m2": 80.0,
+      "classification": "IDENTIFIED",
+      "classification_source": "USER_MAPPING",
+      "element_type": "ROOM",
+      "geometry": {
+       "coordinates": [
+        [
+         [
+          0.0,
+          0.0
+         ],
+         [
+          10.0,
+          0.0
+         ],
+         [
+          10.0,
+          8.0
+         ],
+         [
+          0.0,
+          8.0
+         ],
+         [
+          0.0,
+          0.0
+         ]
+        ]
+       ],
+       "type": "Polygon"
+      },
+      "handle": "30",
+      "id": "obj-0001",
+      "kind": "POLYGON",
+      "label_point": [
+       5.0,
+       4.0
+      ],
+      "layer": "ENVELOPPE",
+      "properties": {
+       "closed": true,
+       "plan_group": "G1",
+       "source_handle": "30"
+      }
+     }
+    ],
+    "entites_ignorees": {},
+    "facteur_vers_m": 1.0,
+    "journal": [
+     "Unité lue dans l'en-tête DXF : m"
+    ],
+    "polylignes": [
+     {
+      "closed": true,
+      "handle": "30",
+      "layer": "ENVELOPPE",
+      "points_m": [
+       [
+        0.0,
+        0.0
+       ],
+       [
+        10.0,
+        0.0
+       ],
+       [
+        10.0,
+        8.0
+       ],
+       [
+        0.0,
+        8.0
+       ]
+      ]
+     }
+    ],
+    "rapport": {
+     "absorbed": {},
+     "classifier_version": "0.2.0",
+     "discarded": [],
+     "elements_by_classification": {
+      "IDENTIFIED": 1
+     },
+     "elements_by_type": {
+      "ROOM": 1
+     },
+     "layers": [
+      {
+       "classifications": {
+        "ROOM:IDENTIFIED": 1
+       },
+       "entities": 1,
+       "layer": "ENVELOPPE"
+      }
+     ],
+     "log": [
+      "Unité lue dans l'en-tête DXF : m"
+     ],
+     "plan_groups": [
+      {
+       "bbox": [
+        0.0,
+        0.0,
+        10.0,
+        8.0
+       ],
+       "elements": 1,
+       "envelope_area_m2": null,
+       "label": "G1",
+       "layers": [
+        "ENVELOPPE"
+       ],
+       "openings_proposed": 0,
+       "rooms": 1,
+       "rooms_area_m2": 80.0,
+       "survey_layers": [],
+       "walls_proposed": 0
+      }
+     ],
+     "reconstruction": {
+      "marker_max_m": 0.1,
+      "plan_gap_m": 1.0,
+      "snap_tolerance_m": 0.001,
+      "wall_thickness_range_m": [
+       0.04,
+       0.9
+      ]
+     },
+     "selected_plan_group": null,
+     "unrecognized": [],
+     "unrecognized_truncated": false,
+     "walls_from_parallel_lines": 0,
+     "warnings": []
+    },
+    "statut_lecture": "NEEDS_CONFIRMATION",
+    "transformation": {
+     "note": "coord_m = coord_source * scale ; aucune translation ni rotation",
+     "scale": 1.0,
+     "translate": [
+      0.0,
+      0.0
+     ],
+     "type": "scale"
+    },
+    "unites_confirmees": true,
+    "unites_origine": "m"
+   },
+   "sha256": "2ff02a328ac3bd5804552afe9a42616365049a8634e0314cf0e67c74546c3452"
+  }
+ ],
+ "nature": "exemple issu des tests, données fictives (cas des tests de Profero Plan)",
+ "polygones": [
+  {
+   "contour": [
+    [
+     0,
+     0
+    ],
+    [
+     10,
+     0
+    ],
+    [
+     10,
+     8
+    ],
+    [
+     0,
+     8
+    ],
+    [
+     0,
+     0
+    ]
+   ],
+   "nom": "T01 rectangle 10 x 8",
+   "surface_m2": 80.0,
+   "trous": [],
+   "valide": true
+  },
+  {
+   "contour": [
+    [
+     0,
+     0
+    ],
+    [
+     10,
+     0
+    ],
+    [
+     10,
+     8
+    ],
+    [
+     0,
+     8
+    ],
+    [
+     0,
+     0
+    ]
+   ],
+   "nom": "T02 trou central",
+   "surface_m2": 76.0,
+   "trous": [
+    [
+     [
+      4,
+      3
+     ],
+     [
+      6,
+      3
+     ],
+     [
+      6,
+      5
+     ],
+     [
+      4,
+      5
+     ],
+     [
+      4,
+      3
+     ]
+    ]
+   ],
+   "valide": true
+  },
+  {
+   "contour": [
+    [
+     0,
+     0
+    ],
+    [
+     10,
+     0
+    ],
+    [
+     10,
+     8
+    ],
+    [
+     0,
+     8
+    ]
+   ],
+   "erreur": {
+    "code": "R01_OPEN_CONTOUR",
+    "field": "exterior",
+    "geometry_refs": null,
+    "message": "Contour ouvert ou trop court : il doit être fermé.",
+    "recoverable": true,
+    "type": "DomainError"
+   },
+   "nom": "T04 contour ouvert",
+   "trous": [],
+   "valide": false
+  },
+  {
+   "contour": [
+    [
+     0,
+     0
+    ],
+    [
+     10,
+     8
+    ],
+    [
+     10,
+     0
+    ],
+    [
+     0,
+     8
+    ],
+    [
+     0,
+     0
+    ]
+   ],
+   "erreur": {
+    "code": "R01_INVALID_POLYGON",
+    "field": "exterior",
+    "geometry_refs": null,
+    "message": "Polygone invalide : Self-intersection[5 4]",
+    "recoverable": true,
+    "type": "DomainError"
+   },
+   "nom": "T05 auto-intersection (nœud papillon)",
+   "trous": [],
+   "valide": false
+  },
+  {
+   "contour": [
+    [
+     0,
+     0
+    ],
+    [
+     10,
+     0
+    ],
+    [
+     10,
+     8
+    ],
+    [
+     0,
+     8
+    ],
+    [
+     0,
+     0
+    ]
+   ],
+   "erreur": {
+    "code": "R01_INVALID_POLYGON",
+    "field": "exterior",
+    "geometry_refs": null,
+    "message": "Polygone invalide : Hole lies outside shell[20 20]",
+    "recoverable": true,
+    "type": "DomainError"
+   },
+   "nom": "trou hors contour",
+   "trous": [
+    [
+     [
+      20,
+      20
+     ],
+     [
+      21,
+      20
+     ],
+     [
+      21,
+      21
+     ],
+     [
+      20,
+      21
+     ],
+     [
+      20,
+      20
+     ]
+    ]
+   ],
+   "valide": false
+  },
+  {
+   "contour": [
+    [
+     0,
+     0
+    ],
+    [
+     5,
+     0
+    ],
+    [
+     10,
+     0
+    ],
+    [
+     0,
+     0
+    ]
+   ],
+   "erreur": {
+    "code": "R01_INVALID_POLYGON",
+    "field": "exterior",
+    "geometry_refs": null,
+    "message": "Polygone invalide : Self-intersection[5 0]",
+    "recoverable": true,
+    "type": "DomainError"
+   },
+   "nom": "surface nulle (points alignés)",
+   "trous": [],
+   "valide": false
+  },
+  {
+   "contour": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     0,
+     0
+    ]
+   ],
+   "erreur": {
+    "code": "R01_OPEN_CONTOUR",
+    "field": "exterior",
+    "geometry_refs": null,
+    "message": "Contour ouvert ou trop court : il doit être fermé.",
+    "recoverable": true,
+    "type": "DomainError"
+   },
+   "nom": "moins de 4 points",
+   "trous": [],
+   "valide": false
+  }
+ ],
+ "profero_plan": {
+  "commit": "ca7fb8ab0472118bfe7ed11ced09dfea91eee381",
+  "modifications_locales": false,
+  "versions_moteur": {
+   "catalogue": "1.2.0",
+   "classifieur": "0.2.0",
+   "generateur_3a": "3a.1.0",
+   "generateur_3b": "3b.1.0",
+   "regles_contextuelles": "2026.11-p2",
+   "regles_pro": "pro-2026.11-2",
+   "usages": "3c2.1.0"
+  }
+ }
+}

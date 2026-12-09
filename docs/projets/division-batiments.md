@@ -1,0 +1,276 @@
+# Projet : Division de bâtiments (intégration de Profero Plan)
+
+Dec 9, 2026 · @General
+
+Rédigé par Claude le 09/12/2026 à partir des réponses de François dans la
+conversation : **à relire et corriger par François avant de lancer le projet.**
+Règles complètes : `CLAUDE.md`, section « Projets longs : travail en autonomie ».
+
+Source reprise : dépôt `Suivi-chantier/Planning-chantier` (application
+« Profero Plan », Phase 3B + RT.2, environ 17 000 lignes de moteur Python et
+12 000 lignes d'interface). Ce dépôt reste en l'état : il sert de référence.
+
+---
+
+<!-- Sections de François : Claude ne les modifie jamais. -->
+
+## Objectif métier
+
+Intégrer à l'application une page **« Plan v2 »** (nom provisoire, à renommer plus tard) qui reprend
+toutes les fonctionnalités de Profero Plan. Elle aide à étudier la division d'un
+bâtiment existant en logements, sous forme d'une étude de préfaisabilité. Elle ne
+remplace pas un plan d'exécution. On y fait, sans quitter l'application :
+
+- l'import du relevé iMapper (DXF), avec contrôle et validation de la géométrie ;
+- la saisie des contraintes : murs porteurs, gaines, chutes, fenêtres, zones
+  interdites, hauteurs, etc. ;
+- le relevé technique (fiches A–F) ;
+- la génération de scénarios de découpe : regroupement de pièces (mode A) et
+  redécoupage avec nouvelles cloisons et circulations (mode B), dans les trois
+  gammes économique, équilibrée et ambitieuse ;
+- la comparaison, l'édition et les versions des scénarios ;
+- l'assistant IA, qui propose et ne fait jamais rien sans confirmation ;
+- les exports de données.
+
+Chaque étude est **rattachée à un chantier existant**. La page est visible des
+**admins et des conducteurs** dès le départ.
+
+## Règles et invariants
+
+1. **Tout est réécrit en JavaScript dans l'application** : aucun service Python
+   à héberger à part. Les données vivent dans Supabase, les calculs dans des
+   modules purs `.mjs` (invariant de `CLAUDE.md`).
+2. **Mêmes résultats que Profero Plan.** Sur les fichiers de test de Profero
+   Plan (DXF synthétiques), le moteur réécrit donne les mêmes surfaces, les
+   mêmes statuts, les mêmes réserves et les mêmes scénarios que l'original. Les
+   réponses de l'original sont enregistrées une fois pour toutes (« réponses de
+   référence ») et comparées par les scripts `verif-*`.
+3. **Les principes de Profero Plan sont conservés** : mètres partout ; surfaces
+   calculées seulement par le moteur ; une donnée inconnue n'est jamais un
+   « conforme » (UNKNOWN ≠ PASS) ; aucune IA dans la chaîne géométrique ; le
+   meilleur statut possible reste « préfaisable à confirmer » ; un scénario ne
+   modifie jamais le plan source.
+4. **Une impossibilité reste visible** : un calcul qui n'aboutit pas, ou une
+   recherche de scénarios coupée par la limite de temps, l'affiche comme tel.
+5. **Rien n'est modifié dans l'existant de l'application** (plans, relevés,
+   chantiers). L'import iMapper existant (`releveImapper.mjs`) peut être
+   réutilisé ou étendu, sans changer son comportement pour les pages actuelles.
+6. Nouvelles tables avec la policy `profero_collaborateurs_seulement` ;
+   nouvelle page dans `src/access.js` ; entrée dans `journalMaj.js`.
+7. L'assistant IA passe par le service IA déjà en place (`/api/ai`), avec un
+   plafond de coût, au lieu d'OpenAI.
+
+## Hors périmètre
+
+- Ce que Profero Plan ne faisait pas encore : exports PDF/DXF, import PDF ou
+  image, DWG, rendu 3D, redécoupage multi-niveaux.
+- La reprise des projets de démonstration enregistrés en local dans Profero
+  Plan.
+- Le branchement aux autres pages (phasage, chiffrage, espace ouvrier).
+- La suppression du dépôt Profero Plan.
+
+## Description des étapes
+
+1. **Fondations** : réponses de référence enregistrées, modules de géométrie,
+   tables, page vide visible des admins et conducteurs, étude rattachée à un
+   chantier.
+2. **Relevé** : import DXF iMapper (contours, murs, ouvertures, plans
+   multiples), affichage du plan, niveaux et hauteurs, validation de la
+   géométrie.
+3. **Contraintes** : référentiel de contraintes, outils de saisie (point, ligne,
+   zone, nature des murs, verrou, commentaire), moteur de règles, règles
+   PRO-001 à 010, gammes, versions (annuler, rétablir, jalons, comparaison),
+   validation technique.
+4. **Relevé technique** : fiches A–F, bibliothèque d'équipements, bilan de
+   préparation.
+5. **Découpes mode A** : rapport de préparation, génération des scénarios par
+   regroupement, classement, comparateur.
+6. **Découpes mode B** : redécoupage, édition des variantes, révisions,
+   actualisation des variantes.
+7. **Usages et assistant IA**, puis **exports** de données.
+
+À la fin de chaque étape, la partie concernée fonctionne dans l'application sur
+un vrai relevé iMapper déjà en base.
+
+## Validation automatique
+
+Règle par défaut de `CLAUDE.md`, avec ces ajouts :
+
+- une différence entre le moteur réécrit et les réponses de référence de
+  Profero Plan est un contrôle rouge : on ne met pas en ligne ;
+- aucune écriture dans les tables existantes (`plans`, `chantiers`…) depuis la
+  nouvelle page ;
+- comptes rendus avec captures faites sur un vrai relevé, jamais sur un exemple
+  inventé (sinon mention « exemple issu des tests, données fictives »).
+
+---
+
+<!-- Sections de Claude : mises à jour après chaque tâche et avant tout arrêt. -->
+
+## Tâches
+
+Statuts : à faire, en cours, en attente de François, en ligne, bloquée, abandonnée.
+Tous les fichiers vivent dans `src/Division/` (modules purs `.mjs` + façade
+`.js`, composants courts). Les réponses de référence et les fichiers de test
+vivent dans `tests/division/`.
+
+| N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
+|----|-------|--------|------------|--------------------|-------------------|
+| 1 | **Étape 1** — Réponses de référence : script (dans une copie locale de Profero Plan) qui fait tourner le moteur Python sur les 6 DXF de test et enregistre en JSON imports, surfaces, contrôles, règles, scénarios 3A/3B. Copie des DXF et des JSON dans `tests/division/`. Aucun écran. | en ligne | Contrôles verts | JSON produits par le vrai moteur, nombre de cas listé | [#457](https://github.com/Suivi-chantier/Planning-Chantiers/pull/457) |
+| 2 | Module pur de géométrie (validation de polygone, surface, union, découpe, distance, index spatial) : bibliothèque libre à choisir (licence vérifiée). `verif-division-geometrie`. | en ligne | Contrôles verts | Surfaces identiques aux références à 1e-6 m² | [#465](https://github.com/Suivi-chantier/Planning-Chantiers/pull/465) |
+| 3 | Tables Supabase (études rattachées à `chantiers`, niveaux, fichiers sources, versions de plan, contraintes, validations, gammes, relevé technique, usages, générations, scénarios, lots, variantes, révisions, journal assistant), migration additive + `profero_collaborateurs_seulement` ; couche de lecture / écriture. | en ligne | Migration additive vérifiée | Tables créées, policy posée, l'application s'ouvre | [#459](https://github.com/Suivi-chantier/Planning-Chantiers/pull/459) |
+| 4 | Page « Plan v2 » : `src/access.js` (admin + conducteurs, réponse du 09/12/2026), navigation, liste des études par chantier, création d'une étude et de ses niveaux. Entrée `journalMaj.js`. | en ligne | **Arrêt obligatoire (droits d'accès)** : relecture de la configuration en base avant mise en ligne | Page visible des rôles prévus (configuration relue) | [#463](https://github.com/Suivi-chantier/Planning-Chantiers/pull/463) |
+| 5 | **Étape 2** — Import DXF pur (unités, entités, blocs, textes, cotes, classification identifié / proposé / inconnu, reconstruction iMapper : marqueurs, contours, murs et ouvertures, plans multiples). `verif-division-import`. | en ligne | Contrôles verts | Réponses de référence identiques sur les 6 DXF | [#467](https://github.com/Suivi-chantier/Planning-Chantiers/pull/467) |
+| 6 | Dépôt du DXF dans la page, rapport d'import, choix du plan (G1–G4), fichier source conservé ; affichage du plan (interface Konva de Profero Plan reprise). | en cours | Contrôles verts | Capture sur un vrai relevé en base | — |
+| 7 | Niveaux (altitudes, HSP), mesure, validation de la géométrie, sortie paramétrique. | à faire | Contrôles verts | Surfaces affichées = références ; capture | — |
+| 8 | **Étape 3** — Référentiel de contraintes (5 catégories, 38 types — catalogue v1.2.0) + moteur de règles contextuel + PRO-001..010 + gammes, en modules purs. `verif-division-regles`. | en ligne | Contrôles verts | Réponses de référence identiques | [#462](https://github.com/Suivi-chantier/Planning-Chantiers/pull/462) |
+| 8b | Règles branchées sur la géométrie partagée (fin de la limite « pièces convexes ou orthogonales ») ; cas de formes libres calculés par le vrai Profero Plan. | en ligne | Contrôles verts | 199 + 111 cas reproduits sans écart | [#466](https://github.com/Suivi-chantier/Planning-Chantiers/pull/466) |
+| 9 | État du plan et opérations pures (modifier, verrouiller, commenter, diff) ; versions, annuler / rétablir, jalons, comparaison. | en cours | Contrôles verts | Script : annuler puis rétablir redonne l'état exact | — |
+| 10 | Écran Contraintes : outils Point / Ligne / Zone, nature des murs, hauteurs, revue guidée, validation technique. | à faire | Contrôles verts | Capture sur un vrai relevé | — |
+| 11 | **Étape 4** — Relevé technique : fiches A–F versionnées, bibliothèque d'équipements, rattachement des niveaux, bilan de préparation (module pur + écran). | en cours (11a en ligne, #468 ; 11b écran à faire) | Contrôles verts | Références identiques ; capture | — |
+| 12 | **Étape 5** — Générateur mode A pur : rapport de préparation, graphe des pièces, lots candidats, sélection optimale (solveur JS en remplacement de CP-SAT), classement 5 critères. `verif-division-generateur`. | en cours | Contrôles verts | Scénarios identiques aux références (mêmes lots, mêmes scores) | — |
+| 13 | Écran Découpes mode A : paramètres, cartes de scénarios, superposition des lots, comparateur, sélection. Calcul dans un « worker » pour ne pas figer la page. | à faire | Contrôles verts | Capture sur un vrai relevé | — |
+| 14 | **Étape 6** — Redécoupage mode B pur (transformations, évaluation, générateur à gabarits, actualisation / rebasage). `verif-division-redecoupage`. | à faire | Contrôles verts | Références identiques | — |
+| 15 | Écran mode B : outils d'édition des variantes, parcours guidé, révisions, comparateur avec écart de cloisons. | à faire | Contrôles verts | Capture sur un vrai relevé | — |
+| 16 | **Étape 7** — Usages : saisie, statuts, générateur d'affectations (module pur + écran). | à faire | Contrôles verts | Références identiques ; capture | — |
+| 17 | Assistant IA via `/api/ai` : outils typés, actions soumises à confirmation, plafond de coût, journal. | à faire | Contrôles verts | Capture : une proposition confirmée puis appliquée | — |
+| 18 | Exports de données (JSON, préparation 3D) ; bilan final de conformité aux références. | à faire | Contrôles verts | Tableau final références / moteur réécrit, écart nul | — |
+
+## Journal des décisions
+
+- 09/12/2026 — Réponses de François : (1) tout réécrire en JavaScript plutôt
+  qu'héberger le moteur Python à part ; (2) page visible des admins et des
+  conducteurs dès le départ ; (3) chaque étude rattachée à un chantier.
+- 09/12/2026 — Remplacements techniques prévus (à confirmer à la tâche
+  concernée) : bibliothèque Python de géométrie (Shapely) remplacée par une
+  bibliothèque JS libre ; lecture DXF (ezdxf) réécrite en partant de
+  `lireDXF` de `releveImapper.mjs` ; solveur d'optimisation (OR-Tools CP-SAT)
+  remplacé par un solveur JS. Le problème posé est petit (choix de lots parmi
+  des candidats) : une recherche exacte maison ou un solveur libre suffit.
+  Interface : reprise de l'interface Konva de Profero Plan (react-konva
+  compatible React 18), plutôt qu'une réécriture en SVG.
+- 09/12/2026 — François valide le fichier et lance le projet à partir de la tâche 1. La page s'appelle « Plan v2 » pour l'instant (renommage prévu plus tard) ; le nom a été changé dans l'objectif métier à sa demande.
+- 09/12/2026 — Lien avec le projet « nouvel éditeur de plans » (annulé le
+  25/11/2026) : rien n'en est repris, il n'en reste rien en ligne.
+- 09/12/2026 — Tâche 1, décisions sur les réponses de référence :
+  (1) **arrondi** : tous les nombres décimaux à 9 chiffres après la virgule,
+  `-0.0` écrit `0.0` ; les comparaisons JS se feront avec une tolérance
+  (1e-6 m² pour les surfaces), jamais à l'égalité stricte ;
+  (2) **identifiants** : les UUID tirés au hasard par Profero Plan (objets
+  importés, contraintes créées) sont remplacés par `obj-0001`… (ordre de
+  l'import) et `ctr-0001`… (ordre de création). Le moteur trie souvent par
+  identifiant : le moteur JS devra recevoir ces mêmes identifiants pour
+  comparer ; les identifiants calculés par le moteur (lots uuid5, empreintes,
+  espaces `sp-…`) sont gardés tels quels ;
+  (3) le script appelle les fonctions pures de Profero Plan, sans API ni base ;
+  les étapes faites en base (valider la géométrie, appliquer les opérations)
+  sont reproduites avec les mêmes fonctions pures ;
+  (4) **non couvert, avec raison** (détail dans `tests/division/README.md`) :
+  bilan de préparation du relevé technique (calcul mêlé à la base),
+  actualisation / révisions des variantes 3B (enchaînées par la base),
+  versions du plan (base), comparaison avec un relevé iMapper réel (aucun
+  export réel), assistant IA (non déterministe), exports.
+- 09/12/2026 — Écart constaté avec le tableau des tâches : le référentiel de
+  contraintes de Profero Plan (version 1.2.0) compte **38 types** dans
+  5 catégories, et non 27 (tâche 8). La tâche 8 devra reprendre les 38 types
+  enregistrés dans `tests/division/references/communs/catalogue-contraintes.json`.
+- 09/12/2026 — Point d'attention pour la tâche 12 : le solveur CP-SAT renvoie,
+  pour un nombre de lots donné, au plus 5 solutions ; quand plusieurs
+  solutions ont la même valeur (cas fréquent sur l'enfilade : trois scénarios
+  à 60,89), le choix de celles qui sont renvoyées dépend de la recherche
+  interne de CP-SAT. Le solveur JS devra reproduire exactement l'ensemble
+  renvoyé (ordre d'énumération et départage) ou la comparaison sera rouge sur
+  ces cas : à traiter en priorité au début de la tâche 12.
+
+- 09/12/2026 — Décision de François : les tâches indépendantes peuvent tourner en même temps (assouplissement de la règle « une tâche à la fois » de `CLAUDE.md` pour ce projet). Chaque tâche garde sa propre demande de fusion et ses contrôles verts. Première vague après la tâche 1 : tâches 2, 3 et 8. Les écrans et les découpes restent l'un après l'autre. Seule la session principale met à jour ce fichier, pour éviter les conflits.
+
+- 09/12/2026 — Décision de François : mise en ligne par Claude à chaque tâche dès que les contrôles sont verts, sans lui redemander.
+- 09/12/2026 — Tâche 3, arrêt obligatoire (droits d'accès) levé par François : les données des études sont ouvertes au bureau mais pas aux ouvriers (policy permissive `bureau_all` en plus de `profero_collaborateurs_seulement`, même modèle que 13 autres migrations). La page elle-même reste réservée aux admins et conducteurs (tâche 4).
+- 09/12/2026 — Tâche 3 : DXF stockés dans le bucket existant `chantier-documents` (`division/<chantier>/<étude>/`), pour rester purement additif. Limite : ce bucket permet la suppression d'un fichier par un collaborateur ; la ligne en base, elle, reste immuable avec son empreinte. Objets géométriques et contraintes rangés dans l'état jsonb de chaque version (une version = une seule insertion). Usages = variantes d'origine USAGES (comme l'original). Consommation IA du jour recalculée depuis le journal des appels (une seule source).
+
+- 09/12/2026 — Tâches 2, 3 et 8 lancées en parallèle, chacune sur sa branche.
+- 09/12/2026 — Tâche 8 : en attendant le module de géométrie partagé (tâche 2), les règles utilisent une géométrie locale (`src/Division/regles/geomLocale.mjs`, `geomConstructions.mjs`, `proGeometrie.mjs`) limitée aux pièces convexes ou orthogonales ; toute autre forme lève « Géométrie non prise en charge » au lieu d'un résultat approché. À remplacer par le module partagé avant les écrans (tâche 10). 9 verdicts du moteur de règles contenus dans les références des générateurs seront rejoués aux tâches 12 (6) et 14 (3).
+
+- 09/12/2026 — Tâche 4 : la configuration des accès en base (`planning_config.access_pages_renovation`) remplace la liste par défaut pour chaque rôle sauf admin. Sans modification, seul admin voit « Plan v2 » (ajout automatique). Pour appliquer la décision de François (admin + conducteurs), `plan_v2` est ajouté à la liste `conducteur` en base après la mise en ligne de la page. `super_admin` ne la verra pas (question posée à François).
+
+- 09/12/2026 — François : les comptes Super Admin ne voient pas la page Plan v2 (« non pas besoin »).
+- 09/12/2026 — Tâche 2 : aucune dépendance ajoutée ; algorithmes de JTS (licence EDL-1.0) réécrits en suivant GEOS 3.14.1 (JSTS et Turf écartés : ordre des sommets différent, donc identifiants 3B différents). 9 écarts connus et bornés, comptés à part sans faire échouer le contrôle : 1 identifiant 3B ambigu à cause de l'arrondi des références à 9 décimales (retrouvé en essayant les deux côtés de l'égalité) ; 3 tampons avec un écart < 1e-15 m sur un sommet d'arc ; 5 tampons dont les contours se recoupent (même forme et même surface, ordre des sommets différent). Aucun écart de surface. À surveiller à la tâche 14 (identifiants après fusion d'espaces).
+
+- 09/12/2026 — Tâche 8b ajoutée au plan (raison : lever tout de suite la limite provisoire de la tâche 8 plutôt qu'à la tâche 10, en parallèle de la tâche 5). Deux ajouts au module de géométrie, vérifiés contre Shapely : `touche` entre points et lignes, et correction d'un plantage quand une ligne longe exactement le bord d'une surface.
+
+- 09/12/2026 — Tâche 5 : lecteur DXF dédié (`src/Division/import/`) plutôt qu'une extension de `releveImapper.mjs`, qui reste inchangé. DXF binaire et DWG refusés avec un message clair. Import d'un relevé de ~5 700 éléments : ~10 s sous Node, l'écran (tâche 6) le lancera dans un worker.
+- 09/12/2026 — Tâche 11 découpée : 11a (calcul pur, en parallèle de la tâche 5) puis 11b (écran, après l'affichage du plan, tâche 6).
+
+- 09/12/2026 — Tâches 6 (écran d'import) et 9 (état du plan et versions) lancées en parallèle.
+- 09/12/2026 — Tâche 11a : l'affectation optimale de la comparaison relevé / métrés reprend à l'identique l'algorithme d'OR-Tools 9.15 (calcul entier exact) et non un algorithme hongrois, qui ne départage pas les égalités de la même façon (vérifié sur 2 000 matrices tirées au hasard). Écart possible assumé : la liste des champs « à confirmer » du bilan suit l'ordre des clés lues en base (le jsonb ne garde pas l'ordre de saisie) ; sans effet sur les références, l'ordre peut différer quand plusieurs champs sont à confirmer. Tant que les tâches 12 et 14 ne sont pas en ligne, l'écran du bilan affichera l'aptitude « non calculable », jamais « prête ».
+
+- 09/12/2026 — Tâche 12, arrêt au point critique : le moteur d'origine garde au plus 5 scénarios par nombre de logements ; quand plusieurs sont à égalité à la limite, CP-SAT en garde un selon sa recherche interne (dépend de la graine : démontré sur un même modèle, graine 0/7 et graine 1 donnent un 5e scénario différent). 13 lancements de référence sur 43 sont concernés, uniquement sur les derniers rangs. Question posée à François ; réponse le 09/12/2026 : « Garder le meilleur » — parmi les ex aequo, d'abord sans point bloquant, puis note la plus haute, puis moins de réserves, puis empreinte croissante (égalité de circulations : plus petite liste triée). Les références touchées (11 sur 43, uniquement en mieux) sont recalculées avec cette règle dans une copie locale du moteur, signalée dans les fichiers.
+- 09/12/2026 — Tâche 9 : trois refus ajoutés là où l'original plantait (champ manquant dans une opération : `BAD_OPERATION` ; jalon sans nom : `LABEL_REQUIRED`) ; les contraintes créées depuis l'écran reçoivent un UUID. La tâche 6 a son propre enregistrement de la version d'import (`importDonnees.js`) : à unifier avec `enregistrerVersionImport` de la tâche 9 à la tâche 7.
+- 09/12/2026 — Tâche 6 : Konva 9 (et non 10) pour ne rien déplacer dans le fichier de verrouillage des paquets. Sur le relevé iMapper réel du dépôt, sans correspondance des calques, aucune pièce n'est reconnue (contours `A-AREA` « inconnus ») : l'étape de correspondance des calques de Profero Plan est ajoutée avant mise en ligne.
+
+## Comptes rendus
+
+### Tâche 1 — Réponses de référence (09/12/2026, en cours : demande de fusion à ouvrir)
+
+Ce qui est fait (exemple issu des tests, données fictives : tous les plans sont
+des fichiers de test synthétiques de Profero Plan) :
+
+- Profero Plan (commit `ca7fb8a`) installé à part, ses tests lancés une fois :
+  **245 réussis, 14 ignorés, 0 échec** (les 14 ignorés demandent un vrai export
+  iMapper ou une clé OpenAI, absents : normal).
+- `tests/division/generer_references.py` fait tourner le vrai moteur Python et
+  enregistre ses réponses ; `tests/division/fixtures/` contient les **6 plans
+  DXF** de test, `tests/division/references/` une réponse par DXF et
+  10 fichiers communs.
+- Couverture : import DXF (8 imports, dont les 2 plans séparés du fichier
+  iMapper, et 9 cas d'erreurs ou d'options), géométrie (7 cas de polygones +
+  tous les contours des plans), classification (17 noms), validation, revue et
+  sortie paramétrique de chaque plan, référentiel de contraintes, gammes,
+  moteur de règles (10 cas, 104 évaluations), règles PRO-001 à 010 (40 cas),
+  générateur 3A (27 cas des tests + 16 lancements sur les DXF), redécoupage 3B
+  (29 cas + 3 lancements sur les DXF, avec les règles PRO de chaque variante),
+  usages (7 cas), catalogue du relevé technique. Non couvert : voir journal.
+- Déterminisme vérifié : le script lancé plusieurs fois (y compris avec des
+  graines de hachage Python différentes) donne exactement les mêmes fichiers.
+- Contrôle `scripts/verif-division-references.mjs` (workflow
+  `verify-division-references.yml`) : chaque DXF a sa réponse, chaque JSON se
+  lit et a la structure attendue, chaque DXF correspond à son empreinte
+  sha256 ; lancé une fois en local : 20/20 contrôles réussis (et il refuse bien
+  un DXF modifié).
+- Pas d'entrée dans `src/Renovation/journalMaj.js` : rien de visible pour les
+  utilisateurs dans cette tâche.
+
+### Tâche 3 — tables des études (en ligne le 09/12/2026, #459)
+
+20 tables `division_*` créées en base, chacune rattachée (directement ou par son étude) à un chantier existant. Vérifié après application : 20 tables avec protection activée, 20 avec « réservé aux collaborateurs », 20 avec « bureau oui, ouvriers non », aucune fonction à droits élevés, migration enregistrée sous `20261209132742` (fichier renommé en conséquence dans la tâche 8). Purement additive : rien de l'existant n'est modifié. Contrôle `verif-division-tables` : 187/187. Les DXF iront dans le stockage existant des documents de chantier. Pas d'entrée `journalMaj.js` (rien de visible).
+
+### Tâche 8 — contraintes, règles et gammes (en ligne le 09/12/2026, #462)
+
+Modules purs `src/Division/regles/` : référentiel des contraintes (38 types), gammes, moteur de règles, règles PRO-001 à 010. Contrôle `verif-division-regles` : 199 cas de référence reproduits sans écart (exemple issu des tests, données fictives). Pas d'entrée `journalMaj.js` (rien de visible).
+
+### Tâche 4 — page Plan v2 (en ligne le 09/12/2026, #463)
+
+Après mise en ligne et déploiement : `plan_v2` ajouté à la liste `conducteur` de `planning_config.access_pages_renovation` (17 → 18 pages, rien d'autre changé). Visible : admin (ajout automatique) et conducteurs. Non visible : super_admin (décision de François), commercial, comptable, charge_affaires, ouvrier.
+
+Page « Plan v2 » : choix du chantier, études du chantier (création, archivage sans suppression), bâtiments et niveaux (une hauteur vide s'affiche « inconnue », jamais 0). Import DXF, contraintes, relevé technique, découpes, assistant et exports affichés « à venir », sans bouton. Contrôle `verif-division-page` : 61/61 ; compilation de l'application vérifiée.
+
+### Tâche 2 — géométrie (en ligne le 09/12/2026, #465)
+
+Module pur `src/Division/geometrie/` (15 modules) : validation, surfaces, union, intersection, différence, découpe, tampons, distances, transformations, index spatial, identifiants stables. Contrôle `verif-division-geometrie` : 4387 / 4396 résultats identiques à Shapely au caractère près, les 9 autres expliqués au journal ; toutes les surfaces identiques (exemple issu des tests, données fictives). La géométrie locale provisoire de la tâche 8 sera remplacée par ce module avant les écrans (tâche 10).
+
+### Tâche 8b — règles sur la géométrie partagée (en ligne le 09/12/2026, #466)
+
+Plus de limite de forme : PRO-005, PRO-006 et PRO-008 font désormais exactement le calcul de Profero Plan. 111 nouveaux cas sur un plan inventé tourné de 23° (pièces en L, en U, en flèche, concaves, murs obliques), calculés par le vrai Profero Plan : 111/111 reproduits ; les 199 cas d'origine restent sans écart (exemple issu des tests, données fictives).
+
+### Tâche 5 — import DXF (en ligne le 09/12/2026, #467)
+
+Module pur `src/Division/import/` : lecture DXF, unités, classification, reconstruction iMapper (contours, murs, ouvertures, plans multiples), état initial du plan, validation géométrique, revue, sortie paramétrique. Contrôle `verif-division-import` : 80/80 cas de référence sans écart (exemple issu des tests, données fictives). Contrôle supplémentaire sur le relevé iMapper réel déjà présent dans le dépôt (`scripts/fixtures/releve-imapper-reference.dxf`, 5 717 éléments) : import, surfaces, validation, revue et sortie paramétrique identiques à Profero Plan.
+
+### Tâche 11a — relevé technique, partie calcul (en ligne le 09/12/2026, #468)
+
+Modules purs `src/Division/releve/` : fiches A–F, bibliothèque des 27 équipements, versions des fiches, rattachement des niveaux, comparaison relevé / métrés, bilan de préparation. Attendus produits par le vrai Profero Plan (le bilan n'était pas couvert par la tâche 1). Contrôle `verif-division-releve` : 877/877 cas reproduits (exemple issu des tests, données fictives).
+
+### Tâche 9 — état du plan et versions (en cours)
+
+Modules purs `src/Division/etat/` (opérations, différences, versions : annuler, rétablir, jalons, comparaison) et `donnees/editionPlanDonnees.js` (verrou optimiste, conflit sans rien écrire). Attendus produits par le vrai Profero Plan sur une base temporaire (l'enchaînement des versions n'était pas couvert par la tâche 1). Contrôle `verif-division-etat` : 443/443, dont une suite de 400 actions où annuler puis rétablir redonne toujours l'état exact et où aucune version enregistrée n'est jamais modifiée (exemple issu des tests, données fictives).
+

@@ -1,0 +1,1570 @@
+{
+ "format": "division-references/1",
+ "identifiants": "objets importés obj-0001… dans l'ordre de l'import ; contraintes créées ctr-0001…",
+ "import": {
+  "calques": [
+   "0",
+   "ENVELOPPE",
+   "FENETRES",
+   "MURS",
+   "MUR_PORTEUR",
+   "PORTES",
+   "PORTEUR",
+   "TEXTE"
+  ],
+  "elements": [
+   {
+    "area_m2": 108.0,
+    "classification": "UNKNOWN",
+    "classification_source": "NONE",
+    "element_type": null,
+    "geometry": {
+     "coordinates": [
+      [
+       [
+        0.0,
+        0.0
+       ],
+       [
+        12.0,
+        0.0
+       ],
+       [
+        12.0,
+        9.0
+       ],
+       [
+        0.0,
+        9.0
+       ],
+       [
+        0.0,
+        0.0
+       ]
+      ]
+     ],
+     "type": "Polygon"
+    },
+    "handle": "4B",
+    "id": "obj-0001",
+    "kind": "POLYGON",
+    "label_point": [
+     6.0,
+     4.5
+    ],
+    "layer": "ENVELOPPE",
+    "properties": {
+     "closed": true,
+     "plan_group": "G1",
+     "source_handle": "4B"
+    }
+   },
+   {
+    "area_m2": null,
+    "classification": "PROPOSED",
+    "classification_source": "LAYER_NAME_HEURISTIC",
+    "element_type": "WALL",
+    "geometry": {
+     "coordinates": [
+      [
+       6.0,
+       0.0
+      ],
+      [
+       6.0,
+       9.0
+      ]
+     ],
+     "type": "LineString"
+    },
+    "handle": "4C",
+    "id": "obj-0002",
+    "kind": "POLYLINE",
+    "label_point": null,
+    "layer": "MUR_PORTEUR",
+    "properties": {
+     "height_m": null,
+     "plan_group": "G1",
+     "source_handle": "4C",
+     "structural_status": "UNKNOWN",
+     "thickness_m": 0.2,
+     "thickness_source": "POLYLINE_WIDTH"
+    }
+   },
+   {
+    "area_m2": null,
+    "classification": "PROPOSED",
+    "classification_source": "LAYER_NAME_HEURISTIC",
+    "element_type": "WALL",
+    "geometry": {
+     "coordinates": [
+      [
+       6.0,
+       6.0
+      ],
+      [
+       6.162890625,
+       5.859375
+      ],
+      [
+       6.335625,
+       5.7375
+      ],
+      [
+       6.516796875,
+       5.634375
+      ],
+      [
+       6.705,
+       5.55
+      ],
+      [
+       6.898828125,
+       5.484375
+      ],
+      [
+       7.096875,
+       5.4375
+      ],
+      [
+       7.297734375,
+       5.409375
+      ],
+      [
+       7.5,
+       5.4
+      ],
+      [
+       7.702265625,
+       5.409375
+      ],
+      [
+       7.903125,
+       5.4375
+      ],
+      [
+       8.101171875,
+       5.484375
+      ],
+      [
+       8.295,
+       5.55
+      ],
+      [
+       8.483203125,
+       5.634375
+      ],
+      [
+       8.664375,
+       5.7375
+      ],
+      [
+       8.837109375,
+       5.859375
+      ],
+      [
+       9.0,
+       6.0
+      ]
+     ],
+     "type": "LineString"
+    },
+    "handle": "4E",
+    "id": "obj-0003",
+    "kind": "POLYLINE",
+    "label_point": null,
+    "layer": "MURS",
+    "properties": {
+     "flatten_tolerance_m": 0.005,
+     "height_m": null,
+     "plan_group": "G1",
+     "source_handle": "4E",
+     "structural_status": "UNKNOWN",
+     "thickness_m": null,
+     "thickness_source": "UNKNOWN"
+    }
+   },
+   {
+    "area_m2": null,
+    "classification": "PROPOSED",
+    "classification_source": "BLOCK_NAME_HEURISTIC",
+    "element_type": "DOOR",
+    "geometry": {
+     "coordinates": [
+      2.0,
+      4.5
+     ],
+     "type": "Point"
+    },
+    "handle": "50",
+    "id": "obj-0004",
+    "kind": "POINT",
+    "label_point": [
+     2.0,
+     4.5
+    ],
+    "layer": "PORTES",
+    "properties": {
+     "block_name": "PORTE_90",
+     "hinge_m": [
+      2.0,
+      4.5
+     ],
+     "mirrored": false,
+     "opening_direction": "ARC_DETECTED",
+     "plan_group": "G1",
+     "rotation_deg": 0.0,
+     "swing_path_m": [
+      [
+       2.9,
+       4.5
+      ],
+      [
+       2.881715199,
+       4.681381391
+      ],
+      [
+       2.829273539,
+       4.850320616
+      ],
+      [
+       2.746294135,
+       5.003198558
+      ],
+      [
+       2.636396103,
+       5.136396103
+      ],
+      [
+       2.503198558,
+       5.246294135
+      ],
+      [
+       2.350320616,
+       5.329273539
+      ],
+      [
+       2.181381391,
+       5.381715199
+      ],
+      [
+       2.0,
+       5.4
+      ]
+     ],
+     "width_m": 0.9,
+     "x_scale": 1.0,
+     "y_scale": 1.0
+    }
+   },
+   {
+    "area_m2": null,
+    "classification": "PROPOSED",
+    "classification_source": "BLOCK_NAME_HEURISTIC",
+    "element_type": "WINDOW",
+    "geometry": {
+     "coordinates": [
+      3.0,
+      9.0
+     ],
+     "type": "Point"
+    },
+    "handle": "52",
+    "id": "obj-0005",
+    "kind": "POINT",
+    "label_point": [
+     3.0,
+     9.0
+    ],
+    "layer": "FENETRES",
+    "properties": {
+     "block_name": "FENETRE_120",
+     "mirrored": false,
+     "opening_direction": "UNKNOWN",
+     "plan_group": "G1",
+     "rotation_deg": 0.0,
+     "x_scale": 1.0,
+     "y_scale": 1.0
+    }
+   },
+   {
+    "area_m2": 1.28,
+    "classification": "UNKNOWN",
+    "classification_source": "NONE",
+    "element_type": null,
+    "geometry": {
+     "coordinates": [
+      [
+       [
+        8.0,
+        7.0
+       ],
+       [
+        9.6,
+        7.0
+       ],
+       [
+        9.6,
+        7.8
+       ],
+       [
+        8.0,
+        7.8
+       ],
+       [
+        8.0,
+        7.0
+       ]
+      ]
+     ],
+     "type": "Polygon"
+    },
+    "handle": "54",
+    "id": "obj-0006",
+    "kind": "POLYGON",
+    "label_point": [
+     8.8,
+     7.4
+    ],
+    "layer": "0",
+    "properties": {
+     "closed": true,
+     "from_block_insert": "54",
+     "plan_group": "G1",
+     "source_handle": "54"
+    }
+   },
+   {
+    "area_m2": null,
+    "classification": "PROPOSED",
+    "classification_source": "LAYER_NAME_HEURISTIC",
+    "element_type": "DOOR",
+    "geometry": {
+     "coordinates": [
+      [
+       7.8,
+       4.5
+      ],
+      [
+       7.783746843,
+       4.661227903
+      ],
+      [
+       7.737132034,
+       4.811396103
+      ],
+      [
+       7.663372564,
+       4.947287607
+      ],
+      [
+       7.565685425,
+       5.065685425
+      ],
+      [
+       7.447287607,
+       5.163372564
+      ],
+      [
+       7.311396103,
+       5.237132034
+      ],
+      [
+       7.161227903,
+       5.283746843
+      ],
+      [
+       7.0,
+       5.3
+      ]
+     ],
+     "type": "LineString"
+    },
+    "handle": "56",
+    "id": "obj-0007",
+    "kind": "ARC",
+    "label_point": null,
+    "layer": "PORTES",
+    "properties": {
+     "center_m": [
+      7.0,
+      4.5
+     ],
+     "end_deg": 90.0,
+     "flatten_tolerance_m": 0.005,
+     "hinge_m": [
+      7.0,
+      4.5
+     ],
+     "opening_direction": "ARC_DETECTED",
+     "plan_group": "G1",
+     "radius_m": 0.8,
+     "source_handle": "56",
+     "start_deg": 0.0,
+     "swing_path_m": [
+      [
+       7.8,
+       4.5
+      ],
+      [
+       7.783746843,
+       4.661227903
+      ],
+      [
+       7.737132034,
+       4.811396103
+      ],
+      [
+       7.663372564,
+       4.947287607
+      ],
+      [
+       7.565685425,
+       5.065685425
+      ],
+      [
+       7.447287607,
+       5.163372564
+      ],
+      [
+       7.311396103,
+       5.237132034
+      ],
+      [
+       7.161227903,
+       5.283746843
+      ],
+      [
+       7.0,
+       5.3
+      ]
+     ],
+     "width_m": 0.8
+    }
+   },
+   {
+    "area_m2": null,
+    "classification": "UNKNOWN",
+    "classification_source": "ANNOTATION",
+    "element_type": null,
+    "geometry": {
+     "coordinates": [
+      2.0,
+      2.0
+     ],
+     "type": "Point"
+    },
+    "handle": "57",
+    "id": "obj-0008",
+    "kind": "TEXT",
+    "label_point": [
+     2.0,
+     2.0
+    ],
+    "layer": "TEXTE",
+    "properties": {
+     "height_m": 0.0025,
+     "plan_group": "G1",
+     "role": "ANNOTATION",
+     "rotation_deg": 0.0,
+     "source_handle": "57",
+     "text": "Séjour"
+    }
+   },
+   {
+    "area_m2": null,
+    "classification": "PROPOSED",
+    "classification_source": "LAYER_NAME_HEURISTIC",
+    "element_type": "WALL",
+    "geometry": {
+     "coordinates": [
+      [
+       0.0,
+       4.5
+      ],
+      [
+       6.0,
+       4.5
+      ]
+     ],
+     "type": "LineString"
+    },
+    "handle": "4D",
+    "id": "obj-0009",
+    "kind": "LINE",
+    "label_point": null,
+    "layer": "MURS",
+    "properties": {
+     "height_m": null,
+     "plan_group": "G1",
+     "source_handle": "4D",
+     "structural_status": "UNKNOWN",
+     "thickness_m": null,
+     "thickness_source": "UNKNOWN"
+    }
+   },
+   {
+    "area_m2": null,
+    "classification": "UNKNOWN",
+    "classification_source": "NONE",
+    "element_type": null,
+    "geometry": {
+     "coordinates": [
+      [
+       9.0,
+       0.0
+      ],
+      [
+       9.0,
+       3.0
+      ]
+     ],
+     "type": "LineString"
+    },
+    "handle": "4F",
+    "id": "obj-0010",
+    "kind": "LINE",
+    "label_point": null,
+    "layer": "PORTEUR",
+    "properties": {
+     "plan_group": "G1",
+     "source_handle": "4F"
+    }
+   },
+   {
+    "area_m2": null,
+    "classification": "UNKNOWN",
+    "classification_source": "NONE",
+    "element_type": null,
+    "geometry": {
+     "coordinates": [
+      [
+       8.0,
+       7.0
+      ],
+      [
+       8.05,
+       7.0
+      ]
+     ],
+     "type": "LineString"
+    },
+    "handle": "54",
+    "id": "obj-0011",
+    "kind": "LINE",
+    "label_point": null,
+    "layer": "0",
+    "properties": {
+     "from_block_insert": "54",
+     "plan_group": "G1",
+     "source_handle": "54"
+    }
+   }
+  ],
+  "entites_ignorees": {
+   "CIRCLE": 1
+  },
+  "facteur_vers_m": 0.001,
+  "journal": [
+   "Unité lue dans l'en-tête DXF : mm",
+   "Éléments non reconnus conservés au rapport : CIRCLE x1",
+   "Bloc TABLE (54) : décomposé en entités",
+   "Bloc PIED (54) : décomposé en entités"
+  ],
+  "polylignes": [
+   {
+    "closed": true,
+    "handle": "4B",
+    "layer": "ENVELOPPE",
+    "points_m": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      12.0,
+      0.0
+     ],
+     [
+      12.0,
+      9.0
+     ],
+     [
+      0.0,
+      9.0
+     ]
+    ]
+   },
+   {
+    "closed": false,
+    "handle": "4C",
+    "layer": "MUR_PORTEUR",
+    "points_m": [
+     [
+      6.0,
+      0.0
+     ],
+     [
+      6.0,
+      9.0
+     ]
+    ]
+   },
+   {
+    "closed": false,
+    "handle": "4D",
+    "layer": "MURS",
+    "points_m": [
+     [
+      0.0,
+      4.5
+     ],
+     [
+      6.0,
+      4.5
+     ]
+    ]
+   },
+   {
+    "closed": false,
+    "handle": "4E",
+    "layer": "MURS",
+    "points_m": [
+     [
+      6.0,
+      6.0
+     ],
+     [
+      6.162890625,
+      5.859375
+     ],
+     [
+      6.335625,
+      5.7375
+     ],
+     [
+      6.516796875,
+      5.634375
+     ],
+     [
+      6.705,
+      5.55
+     ],
+     [
+      6.898828125,
+      5.484375
+     ],
+     [
+      7.096875,
+      5.4375
+     ],
+     [
+      7.297734375,
+      5.409375
+     ],
+     [
+      7.5,
+      5.4
+     ],
+     [
+      7.702265625,
+      5.409375
+     ],
+     [
+      7.903125,
+      5.4375
+     ],
+     [
+      8.101171875,
+      5.484375
+     ],
+     [
+      8.295,
+      5.55
+     ],
+     [
+      8.483203125,
+      5.634375
+     ],
+     [
+      8.664375,
+      5.7375
+     ],
+     [
+      8.837109375,
+      5.859375
+     ],
+     [
+      9.0,
+      6.0
+     ]
+    ]
+   },
+   {
+    "closed": false,
+    "handle": "4F",
+    "layer": "PORTEUR",
+    "points_m": [
+     [
+      9.0,
+      0.0
+     ],
+     [
+      9.0,
+      3.0
+     ]
+    ]
+   },
+   {
+    "closed": true,
+    "handle": "54",
+    "layer": "0",
+    "points_m": [
+     [
+      8.0,
+      7.0
+     ],
+     [
+      9.6,
+      7.0
+     ],
+     [
+      9.6,
+      7.8
+     ],
+     [
+      8.0,
+      7.8
+     ]
+    ]
+   },
+   {
+    "closed": false,
+    "handle": "54",
+    "layer": "0",
+    "points_m": [
+     [
+      8.0,
+      7.0
+     ],
+     [
+      8.05,
+      7.0
+     ]
+    ]
+   }
+  ],
+  "rapport": {
+   "absorbed": {},
+   "classifier_version": "0.2.0",
+   "discarded": [],
+   "elements_by_classification": {
+    "PROPOSED": 6,
+    "UNKNOWN": 5
+   },
+   "elements_by_type": {
+    "DOOR": 2,
+    "UNCLASSIFIED": 5,
+    "WALL": 3,
+    "WINDOW": 1
+   },
+   "layers": [
+    {
+     "classifications": {
+      "UNCLASSIFIED:UNKNOWN": 2,
+      "UNRECOGNIZED": 1
+     },
+     "entities": 2,
+     "layer": "0"
+    },
+    {
+     "classifications": {
+      "UNCLASSIFIED:UNKNOWN": 1
+     },
+     "entities": 1,
+     "layer": "ENVELOPPE"
+    },
+    {
+     "classifications": {
+      "WINDOW:PROPOSED": 1
+     },
+     "entities": 1,
+     "layer": "FENETRES"
+    },
+    {
+     "classifications": {
+      "WALL:PROPOSED": 2
+     },
+     "entities": 2,
+     "layer": "MURS"
+    },
+    {
+     "classifications": {
+      "WALL:PROPOSED": 1
+     },
+     "entities": 1,
+     "layer": "MUR_PORTEUR"
+    },
+    {
+     "classifications": {
+      "DOOR:PROPOSED": 2
+     },
+     "entities": 2,
+     "layer": "PORTES"
+    },
+    {
+     "classifications": {
+      "UNCLASSIFIED:UNKNOWN": 1
+     },
+     "entities": 1,
+     "layer": "PORTEUR"
+    },
+    {
+     "classifications": {
+      "UNCLASSIFIED:UNKNOWN": 1
+     },
+     "entities": 1,
+     "layer": "TEXTE"
+    }
+   ],
+   "log": [
+    "Unité lue dans l'en-tête DXF : mm",
+    "Éléments non reconnus conservés au rapport : CIRCLE x1",
+    "Bloc TABLE (54) : décomposé en entités",
+    "Bloc PIED (54) : décomposé en entités"
+   ],
+   "plan_groups": [
+    {
+     "bbox": [
+      0.0,
+      0.0,
+      12.0,
+      9.0
+     ],
+     "elements": 11,
+     "envelope_area_m2": null,
+     "label": "G1",
+     "layers": [
+      "0",
+      "ENVELOPPE",
+      "FENETRES",
+      "MURS",
+      "MUR_PORTEUR",
+      "PORTES",
+      "PORTEUR",
+      "TEXTE"
+     ],
+     "openings_proposed": 0,
+     "rooms": 0,
+     "rooms_area_m2": 0,
+     "survey_layers": [],
+     "walls_proposed": 0
+    }
+   ],
+   "reconstruction": {
+    "marker_max_m": 0.1,
+    "plan_gap_m": 1.0,
+    "snap_tolerance_m": 0.001,
+    "wall_thickness_range_m": [
+     0.04,
+     0.9
+    ]
+   },
+   "selected_plan_group": null,
+   "unrecognized": [
+    {
+     "entity_type": "CIRCLE",
+     "handle": "58",
+     "layer": "0",
+     "reason": "cercle isolé : type non exploité en V1"
+    }
+   ],
+   "unrecognized_truncated": false,
+   "walls_from_parallel_lines": 0,
+   "warnings": [
+    {
+     "code": "CONTOUR_INCOMPLETE",
+     "handles": [
+      "4F"
+     ],
+     "layer": "PORTEUR",
+     "message": "Contour ouvert (1 segments, écart 3.000 m) : non fermé automatiquement.",
+     "open_ends_m": [
+      [
+       9.0,
+       0.0
+      ],
+      [
+       9.0,
+       3.0
+      ]
+     ]
+    },
+    {
+     "code": "CONTOUR_INCOMPLETE",
+     "handles": [
+      "54"
+     ],
+     "layer": "0",
+     "message": "Contour ouvert (1 segments, écart 0.050 m) : non fermé automatiquement.",
+     "open_ends_m": [
+      [
+       8.0,
+       7.0
+      ],
+      [
+       8.05,
+       7.0
+      ]
+     ]
+    }
+   ]
+  },
+  "statut_lecture": "NEEDS_CONFIRMATION",
+  "transformation": {
+   "note": "coord_m = coord_source * scale ; aucune translation ni rotation",
+   "scale": 0.001,
+   "translate": [
+    0.0,
+    0.0
+   ],
+   "type": "scale"
+  },
+  "unites_confirmees": true,
+  "unites_origine": "mm"
+ },
+ "nature": "exemple issu des tests, données fictives (fixture DXF synthétique de Profero Plan)",
+ "plan_complet": {
+  "generateur_3a_par_defaut": {
+   "entree": {
+    "gamme": "EQUILIBREE",
+    "niveau": {
+     "ceiling_height_m": null,
+     "elevation_m": null,
+     "label": "RDC",
+     "level_id": "niveau-1",
+     "plan_version": 1,
+     "state_version": 1
+    },
+    "parametres": {
+     "allow_auto_circulation": true,
+     "comfort": {
+      "T1": 18,
+      "T2": 30,
+      "T3": 45,
+      "T4_PLUS": 60,
+      "principal_room_m2": 9
+     },
+     "max_rooms_per_unit": 8,
+     "max_scenarios": 5,
+     "n_max": 8,
+     "n_min": 2,
+     "n_units": null,
+     "preserve": [],
+     "seed": 1,
+     "tier": "EQUILIBREE",
+     "time_limit_s": 10,
+     "typologies": [
+      "T1",
+      "T2",
+      "T3",
+      "T4+"
+     ],
+     "weights": null
+    },
+    "poids": {
+     "area_efficiency": 20.0,
+     "flexibility": 10.0,
+     "quality": 30.0,
+     "technical_feasibility": 15.0,
+     "work_simplicity": 25.0
+    },
+    "statut": {
+     "available_for_generator": true,
+     "geometry": {
+      "status": "VALIDATED",
+      "validated_version": 1
+     },
+     "plan_version": 1,
+     "state_version": 1,
+     "technical": {
+      "status": "NONE",
+      "validated_version": null
+     },
+     "technically_validated": false
+    }
+   },
+   "preparation": {
+    "blockers": [
+     {
+      "code": "NO_ROOMS",
+      "message": "Aucune pièce fermée sur ce niveau."
+     }
+    ],
+    "confirmed": {
+     "common_rooms": [],
+     "entrances": 0,
+     "known_connections": 0,
+     "locked_elements": [],
+     "planned_connections": 0,
+     "rooms_confirmed": 0,
+     "rooms_total": 0,
+     "soil_stacks_known": 0,
+     "stairs": [],
+     "walls": {
+      "BEARING": 0,
+      "NON_BEARING": 0,
+      "UNKNOWN": 3
+     },
+     "windows_known": 0
+    },
+    "connections": [],
+    "entrances": [],
+    "launch": {
+     "can_launch": false,
+     "conditions": [
+      "Géométrie validée sur la version courante (obligatoire)",
+      "Pièces fermées, valides et sans chevauchement (obligatoire)",
+      "Sans entrée ni passage connus, aucun lot accessible ne peut être proposé",
+      "Inconnues (ouvertures, réseaux, hauteurs) : exploration étiquetée provisoire, aucune conclusion de faisabilité définitive"
+     ],
+     "mode": "PROVISIONAL"
+    },
+    "level": {
+     "ceiling_height_m": null,
+     "elevation_m": null,
+     "label": "RDC",
+     "level_id": "niveau-1",
+     "plan_version": 1,
+     "state_version": 1
+    },
+    "missing": [
+     {
+      "code": "NO_ENTRANCE",
+      "message": "Aucune entrée ni porte extérieure confirmée : aucun lot ne peut être déclaré accessible."
+     },
+     {
+      "code": "NO_KNOWN_CONNECTION",
+      "message": "Aucun passage entre pièces connu : chaque lot sera limité à une pièce desservie directement."
+     },
+     {
+      "code": "NO_SOIL_STACK",
+      "message": "Aucune chute EU/EV existante confirmée : raccordements indéterminés."
+     },
+     {
+      "code": "NO_WINDOW",
+      "message": "Aucune fenêtre confirmée : éclairement des pièces inconnu."
+     }
+    ],
+    "rooms": [],
+    "status": {
+     "available_for_generator": true,
+     "geometry": {
+      "status": "VALIDATED",
+      "validated_version": 1
+     },
+     "plan_version": 1,
+     "state_version": 1,
+     "technical": {
+      "status": "NONE",
+      "validated_version": null
+     },
+     "technically_validated": false
+    },
+    "uncertainties": [
+     {
+      "code": "WALLS_UNKNOWN",
+      "message": "3 mur(s) de nature inconnue."
+     },
+     {
+      "code": "NOT_TECHNICALLY_VALIDATED",
+      "message": "Niveau non validé techniquement : résultats provisoires."
+     }
+    ]
+   },
+   "resultat": {
+    "diagnostics": {
+     "reasons": [
+      "Aucune pièce fermée sur ce niveau."
+     ]
+    },
+    "exhaustive": true,
+    "generator_version": "3a.1.0",
+    "level": {
+     "ceiling_height_m": null,
+     "elevation_m": null,
+     "label": "RDC",
+     "level_id": "niveau-1",
+     "plan_version": 1,
+     "state_version": 1
+    },
+    "params": {
+     "allow_auto_circulation": true,
+     "comfort": {
+      "T1": 18,
+      "T2": 30,
+      "T3": 45,
+      "T4_PLUS": 60,
+      "principal_room_m2": 9
+     },
+     "max_rooms_per_unit": 8,
+     "max_scenarios": 5,
+     "n_max": 8,
+     "n_min": 2,
+     "n_units": null,
+     "preserve": [],
+     "seed": 1,
+     "tier": "EQUILIBREE",
+     "time_limit_s": 10,
+     "typologies": [
+      "T1",
+      "T2",
+      "T3",
+      "T4+"
+     ],
+     "weights": null
+    },
+    "preparation": {
+     "blockers": [
+      {
+       "code": "NO_ROOMS",
+       "message": "Aucune pièce fermée sur ce niveau."
+      }
+     ],
+     "confirmed": {
+      "common_rooms": [],
+      "entrances": 0,
+      "known_connections": 0,
+      "locked_elements": [],
+      "planned_connections": 0,
+      "rooms_confirmed": 0,
+      "rooms_total": 0,
+      "soil_stacks_known": 0,
+      "stairs": [],
+      "walls": {
+       "BEARING": 0,
+       "NON_BEARING": 0,
+       "UNKNOWN": 3
+      },
+      "windows_known": 0
+     },
+     "connections": [],
+     "entrances": [],
+     "launch": {
+      "can_launch": false,
+      "conditions": [
+       "Géométrie validée sur la version courante (obligatoire)",
+       "Pièces fermées, valides et sans chevauchement (obligatoire)",
+       "Sans entrée ni passage connus, aucun lot accessible ne peut être proposé",
+       "Inconnues (ouvertures, réseaux, hauteurs) : exploration étiquetée provisoire, aucune conclusion de faisabilité définitive"
+      ],
+      "mode": "PROVISIONAL"
+     },
+     "missing": [
+      {
+       "code": "NO_ENTRANCE",
+       "message": "Aucune entrée ni porte extérieure confirmée : aucun lot ne peut être déclaré accessible."
+      },
+      {
+       "code": "NO_KNOWN_CONNECTION",
+       "message": "Aucun passage entre pièces connu : chaque lot sera limité à une pièce desservie directement."
+      },
+      {
+       "code": "NO_SOIL_STACK",
+       "message": "Aucune chute EU/EV existante confirmée : raccordements indéterminés."
+      },
+      {
+       "code": "NO_WINDOW",
+       "message": "Aucune fenêtre confirmée : éclairement des pièces inconnu."
+      }
+     ],
+     "rooms": [],
+     "uncertainties": [
+      {
+       "code": "WALLS_UNKNOWN",
+       "message": "3 mur(s) de nature inconnue."
+      },
+      {
+       "code": "NOT_TECHNICALLY_VALIDATED",
+       "message": "Niveau non validé techniquement : résultats provisoires."
+      }
+     ]
+    },
+    "scenarios": [],
+    "status": "REFUSED"
+   }
+  },
+  "geometrie": {
+   "polygones": [
+    {
+     "calque": "ENVELOPPE",
+     "id": "obj-0001",
+     "shapely_explication": "Valid Geometry",
+     "shapely_is_valid": true,
+     "surface_import_m2": 108.0,
+     "surface_m2": 108.0,
+     "type": null,
+     "valide": true
+    },
+    {
+     "calque": "0",
+     "id": "obj-0006",
+     "shapely_explication": "Valid Geometry",
+     "shapely_is_valid": true,
+     "surface_import_m2": 1.28,
+     "surface_m2": 1.28,
+     "type": null,
+     "valide": true
+    }
+   ]
+  },
+  "parametrique": {
+   "floor": {
+    "thickness_m": null,
+    "z_m": null
+   },
+   "level": {
+    "ceiling_height_m": null,
+    "elevation_m": null,
+    "floor_thickness_m": null,
+    "id": "niveau-1",
+    "label": "RDC",
+    "plan_version": 1,
+    "z_order": 0
+   },
+   "note": "Données préparatoires à une extrusion paramétrique ; aucun rendu 3D.",
+   "openings": [
+    {
+     "geometry": {
+      "coordinates": [
+       2.0,
+       4.5
+      ],
+      "type": "Point"
+     },
+     "height_m": null,
+     "sill_height_m": null,
+     "stable_id": "obj-0004",
+     "type": "DOOR",
+     "width_m": 0.9
+    },
+    {
+     "geometry": {
+      "coordinates": [
+       3.0,
+       9.0
+      ],
+      "type": "Point"
+     },
+     "height_m": null,
+     "sill_height_m": null,
+     "stable_id": "obj-0005",
+     "type": "WINDOW",
+     "width_m": null
+    },
+    {
+     "geometry": {
+      "coordinates": [
+       [
+        7.8,
+        4.5
+       ],
+       [
+        7.783746843,
+        4.661227903
+       ],
+       [
+        7.737132034,
+        4.811396103
+       ],
+       [
+        7.663372564,
+        4.947287607
+       ],
+       [
+        7.565685425,
+        5.065685425
+       ],
+       [
+        7.447287607,
+        5.163372564
+       ],
+       [
+        7.311396103,
+        5.237132034
+       ],
+       [
+        7.161227903,
+        5.283746843
+       ],
+       [
+        7.0,
+        5.3
+       ]
+      ],
+      "type": "LineString"
+     },
+     "height_m": null,
+     "sill_height_m": null,
+     "stable_id": "obj-0007",
+     "type": "DOOR",
+     "width_m": 0.8
+    }
+   ],
+   "rooms": [],
+   "schema_version": "0.1.0",
+   "sloped_ceilings": [],
+   "unit_system": "m",
+   "unknowns": [
+    {
+     "field": "elevation_m",
+     "ref": "level"
+    },
+    {
+     "field": "floor_thickness_m",
+     "ref": "level"
+    },
+    {
+     "field": "ceiling_height_m",
+     "ref": "level"
+    },
+    {
+     "field": "height_m",
+     "ref": "obj-0002"
+    },
+    {
+     "field": "thickness_m",
+     "ref": "obj-0003"
+    },
+    {
+     "field": "height_m",
+     "ref": "obj-0003"
+    },
+    {
+     "field": "sill_height_m",
+     "ref": "obj-0004"
+    },
+    {
+     "field": "height_m",
+     "ref": "obj-0004"
+    },
+    {
+     "field": "sill_height_m",
+     "ref": "obj-0005"
+    },
+    {
+     "field": "height_m",
+     "ref": "obj-0005"
+    },
+    {
+     "field": "sill_height_m",
+     "ref": "obj-0007"
+    },
+    {
+     "field": "height_m",
+     "ref": "obj-0007"
+    },
+    {
+     "field": "thickness_m",
+     "ref": "obj-0009"
+    },
+    {
+     "field": "height_m",
+     "ref": "obj-0009"
+    }
+   ],
+   "vertical_links": [],
+   "walls": [
+    {
+     "axis_m": [
+      [
+       6.0,
+       0.0
+      ],
+      [
+       6.0,
+       9.0
+      ]
+     ],
+     "base_z_m": null,
+     "confirmed": false,
+     "height_m": null,
+     "height_source": null,
+     "stable_id": "obj-0002",
+     "structural_status": "UNKNOWN",
+     "thickness_m": 0.2
+    },
+    {
+     "axis_m": [
+      [
+       6.0,
+       6.0
+      ],
+      [
+       6.162890625,
+       5.859375
+      ],
+      [
+       6.335625,
+       5.7375
+      ],
+      [
+       6.516796875,
+       5.634375
+      ],
+      [
+       6.705,
+       5.55
+      ],
+      [
+       6.898828125,
+       5.484375
+      ],
+      [
+       7.096875,
+       5.4375
+      ],
+      [
+       7.297734375,
+       5.409375
+      ],
+      [
+       7.5,
+       5.4
+      ],
+      [
+       7.702265625,
+       5.409375
+      ],
+      [
+       7.903125,
+       5.4375
+      ],
+      [
+       8.101171875,
+       5.484375
+      ],
+      [
+       8.295,
+       5.55
+      ],
+      [
+       8.483203125,
+       5.634375
+      ],
+      [
+       8.664375,
+       5.7375
+      ],
+      [
+       8.837109375,
+       5.859375
+      ],
+      [
+       9.0,
+       6.0
+      ]
+     ],
+     "base_z_m": null,
+     "confirmed": false,
+     "height_m": null,
+     "height_source": null,
+     "stable_id": "obj-0003",
+     "structural_status": "UNKNOWN",
+     "thickness_m": null
+    },
+    {
+     "axis_m": [
+      [
+       0.0,
+       4.5
+      ],
+      [
+       6.0,
+       4.5
+      ]
+     ],
+     "base_z_m": null,
+     "confirmed": false,
+     "height_m": null,
+     "height_source": null,
+     "stable_id": "obj-0009",
+     "structural_status": "UNKNOWN",
+     "thickness_m": null
+    }
+   ]
+  },
+  "revue": {
+   "constraints_with_unknown_values": [],
+   "locked": [],
+   "openings_type_unknown": [],
+   "rooms_without_ceiling_height": [],
+   "unconfirmed_constraints": [],
+   "unconfirmed_count": 6,
+   "unconfirmed_elements": {
+    "DOOR": [
+     "obj-0004",
+     "obj-0007"
+    ],
+    "WALL": [
+     "obj-0002",
+     "obj-0003",
+     "obj-0009"
+    ],
+    "WINDOW": [
+     "obj-0005"
+    ]
+   },
+   "walls_structure_unknown": [
+    "obj-0002",
+    "obj-0003",
+    "obj-0009"
+   ],
+   "walls_total": 3
+  },
+  "validation_geometrie": {
+   "blocages": [],
+   "details": {
+    "closed_contours": 2,
+    "plan_groups": [
+     "G1"
+    ]
+   },
+   "statut_niveau": {
+    "available_for_generator": true,
+    "geometry": {
+     "status": "VALIDATED",
+     "validated_version": 1
+    },
+    "plan_version": 1,
+    "state_version": 1,
+    "technical": {
+     "status": "NONE",
+     "validated_version": null
+    },
+    "technically_validated": false
+   }
+  }
+ },
+ "plans_detectes": [
+  "G1"
+ ],
+ "profero_plan": {
+  "commit": "ca7fb8ab0472118bfe7ed11ced09dfea91eee381",
+  "modifications_locales": false,
+  "versions_moteur": {
+   "catalogue": "1.2.0",
+   "classifieur": "0.2.0",
+   "generateur_3a": "3a.1.0",
+   "generateur_3b": "3b.1.0",
+   "regles_contextuelles": "2026.11-p2",
+   "regles_pro": "pro-2026.11-2",
+   "usages": "3c2.1.0"
+  }
+ },
+ "source": {
+  "fichier": "appartement_12x9_mm.dxf",
+  "octets": 19780,
+  "sha256": "87d987d3c74df3265dd3bf8bdee5a4c952c2e3037ecf7fc010428b029d99b0d5"
+ }
+}
