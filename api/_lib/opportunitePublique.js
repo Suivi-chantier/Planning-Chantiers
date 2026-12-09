@@ -21,9 +21,11 @@ const INTROUVABLE = Object.freeze({ ok: false, code: "introuvable" });
  * @param {string} p.aujourdhui  date du jour AAAA-MM-JJ
  * @param {object} p.mod         module `pagePublique.mjs`
  * @param {boolean} [p.sansPhotos] ne signe aucune photo (tâche 18 : le formulaire n'en a pas besoin)
- * @returns {Promise<{ok:true, reponse:object, opportuniteId:string} | {ok:false, code:"introuvable"|"erreur"}>}
+ * @param {boolean} [p.avecApercu] cherche aussi l'image d'aperçu paysage (réseaux sociaux, tâche 2)
+ * @returns {Promise<{ok:true, reponse:object, opportuniteId:string, apercu?:object|null, apercuErreur?:boolean} | {ok:false, code:"introuvable"|"erreur"}>}
+ *   `apercu` : ligne du registre { id, chemin } — usage SERVEUR uniquement, jamais renvoyée au visiteur.
  */
-async function lirePagePublique({ jeton, admin, aujourdhui, mod, sansPhotos = false }) {
+async function lirePagePublique({ jeton, admin, aujourdhui, mod, sansPhotos = false, avecApercu = false }) {
   if (!mod.jetonValide(jeton)) return INTROUVABLE;
 
   const { data: opp, error } = await admin.from("invest_opportunites")
@@ -55,7 +57,43 @@ async function lirePagePublique({ jeton, admin, aujourdhui, mod, sansPhotos = fa
   }
   // La validité est celle de la ligne de version (pas celle recopiée dans la colonne).
   const reponse = mod.reponsePublique({ ...col, validite: { jusquau } }, { urlsParChemin, opportuniteId: opp.id });
-  return { ok: true, reponse, opportuniteId: opp.id };
+  if (!avecApercu) return { ok: true, reponse, opportuniteId: opp.id };
+  // Aperçu de lien : APRÈS toutes les conditions ci-dessus (aucun chemin parallèle).
+  const a = await lireSupportApercu({ admin, mod, opportuniteId: opp.id, versionCouranteId: opp.version_courante_id });
+  return { ok: true, reponse, opportuniteId: opp.id, apercu: a.support, apercuErreur: a.erreur };
 }
 
-module.exports = { lirePagePublique, BUCKET_PHOTOS };
+/**
+ * Support d'aperçu paysage de la version courante (registre des supports).
+ * Colonnes nommées (jamais select *) ; le choix final et la vérification du
+ * chemin sont faits par le module pur (`choisirSupportApercu`).
+ */
+async function lireSupportApercu({ admin, mod, opportuniteId, versionCouranteId }) {
+  try {
+    const { data, error } = await admin.from("invest_opportunite_supports")
+      .select("id,opportunite_id,version_id,type,variante,diffusable,chemin,genere_le")
+      .eq("opportunite_id", opportuniteId).eq("version_id", versionCouranteId)
+      .eq("type", "image").eq("variante", mod.VARIANTE_APERCU).eq("diffusable", true)
+      .order("genere_le", { ascending: false }).limit(10);
+    if (error) return { support: null, erreur: true };
+    return { support: mod.choisirSupportApercu(data, { opportuniteId, versionCouranteId }), erreur: false };
+  } catch { return { support: null, erreur: true }; }
+}
+
+const TAILLE_MAX_APERCU = 15 * 1024 * 1024; // limite du bucket
+
+/**
+ * Octets PNG de l'image d'aperçu. Le chemin vient du registre (jamais de la requête)
+ * et a déjà été vérifié par `choisirSupportApercu`.
+ * @returns {Promise<{ok:true, octets:Buffer} | {ok:false, code:"introuvable"|"erreur"}>}
+ */
+async function lireImageApercu({ admin, mod, support }) {
+  if (!support || typeof support.chemin !== "string") return INTROUVABLE;
+  const { data, error } = await admin.storage.from(BUCKET_PHOTOS).download(support.chemin);
+  if (error || !data) return { ok: false, code: "erreur" };
+  const octets = Buffer.from(await data.arrayBuffer());
+  if (octets.length > TAILLE_MAX_APERCU || !mod.estPng(octets)) return INTROUVABLE; // on ne sert rien d'autre qu'un PNG
+  return { ok: true, octets };
+}
+
+module.exports = { lirePagePublique, lireImageApercu, BUCKET_PHOTOS };

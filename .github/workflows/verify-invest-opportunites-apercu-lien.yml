@@ -1,0 +1,32 @@
+name: Verify Invest Opportunités réseaux T2 (aperçu de lien paysage)
+
+on:
+  pull_request:
+    paths:
+      - 'api/opportunite-publique.js'
+      - 'api/_lib/opportunitePublique.js'
+      - 'api/_lib/limiteDebit.js'
+      - 'src/Invest/opportunites/**'
+      - 'src/Invest/ficheClientInvestisseur.mjs'
+      - 'src/Invest/logoGroupe.mjs'
+      - 'src/Renovation/journalMaj.js'
+      - 'vercel.json'
+      - 'supabase/migrations/**'
+      - 'scripts/verif-invest-opportunites-apercu-lien.mjs'
+      - '.github/workflows/verify-invest-opportunites-apercu-lien.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Dépendances (la route serveur charge le client Supabase, sans jamais l'appeler)
+        run: npm ci
+      - name: Image paysage en aperçu des liens partagés (données fictives)
+        run: node scripts/verif-invest-opportunites-apercu-lien.mjs
