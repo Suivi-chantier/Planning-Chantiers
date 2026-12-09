@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - 'src/Division/regles/**'
+      - 'src/Division/geometrie/**'
       - 'tests/division/**'
       - 'scripts/verif-division-regles.mjs'
       - '.github/workflows/verify-division-regles.yml'

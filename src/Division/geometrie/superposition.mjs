@@ -89,7 +89,13 @@ class DemiArete {
 function etiquetteDepuis(a) {
   return a.etiquette.map((l) => {
     if (l.dim === -1) return { dim: "aucune", ligne: INCONNU, trou: l.trou };
+<<<<<<< HEAD
     if (l.dim === 1) return { dim: "ligne", ligne: INT, trou: false };
+=======
+    // ligne : localisation « ligne » inconnue (GEOS OverlayLabel::initLine), donc jamais intérieure
+    // pour le choix des arêtes surfaciques ; une ligne posée sur un bord ne crée pas de surface
+    if (l.dim === 1) return { dim: "ligne", ligne: INCONNU, trou: false };
+>>>>>>> origin/main
     if (l.delta === 0) return { dim: "effondree", ligne: INCONNU, trou: l.trou };
     const s = Math.sign(l.delta);
     return { dim: "bord", gauche: s > 0 ? EXT : INT, droite: s > 0 ? INT : EXT, ligne: INT, trou: l.trou };

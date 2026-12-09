@@ -10,8 +10,8 @@
 // départage les pièces voisines d'une liaison par la surface recouverte ; ici seul le nombre de pièces
 // voisines est utilisé (les règles PRO ne lisent pas quelles pièces une liaison relie).
 
-import { cercle, tamponSegment } from "./geomConstructions.mjs";
-import { distance, intersecte, longueurDans, polygone } from "./geomLocale.mjs";
+import { aire, distance, intersecte, intersection, longueur, tampon } from "../geometrie/geometrie.mjs";
+import { forme, polygone } from "./formes.mjs";
 import { evaluate as evaluerAction, wallStatus } from "./moteurRegles.mjs";
 
 export const CONNECT_DISTANCE_M = 0.35;
@@ -19,17 +19,10 @@ const ACCESS_TYPES = ["ENTRANCE", "EXTERIOR_DOOR", "PRESERVED_ACCESS"];
 
 const triCles = (obj) => Object.keys(obj).sort();
 
-/** Tampon par défaut de Shapely (bouts ronds) d'une géométrie simple : point ou segment. */
-function tampon(g, r) {
-  if (g.type === "Point") return cercle(g.coordinates, r);
-  if (g.type === "LineString" && g.coordinates.length === 2) return tamponSegment(g, r);
-  throw new Error(`Géométrie non prise en charge pour une zone tampon : ${g.type}`);
-}
-
 /** Emprise d'un mur : footprint_m, sinon axe élargi de l'épaisseur (0,20 m par défaut). */
 export function empriseMur(o) {
   const fp = o.properties?.footprint_m;
-  return fp ? polygone(fp) : tampon(o.geometry, (o.properties?.thickness_m || 0.2) / 2);
+  return fp ? polygone(fp) : tampon(forme(o.geometry), (o.properties?.thickness_m || 0.2) / 2);
 }
 
 function piecesSource(plan) {
@@ -50,8 +43,7 @@ function murTraverse(plan, g) {
     if (o.element_type !== "WALL") continue;
     const wg = empriseMur(o);
     if (intersecte(wg, g)) {
-      if (g.type !== "LineString") throw new Error("Géométrie non prise en charge : liaison non linéaire");
-      const inter = longueurDans(g, wg);
+      const inter = g.type === "LineString" ? longueur(intersection(wg, g)) : aire(intersection(wg, g));
       if (best === null || inter > best[0]) best = [inter, sid];
     }
   }
@@ -60,33 +52,28 @@ function murTraverse(plan, g) {
 
 /**
  * Fenêtres exploitables (window_geoms) : contraintes WINDOW existantes CONFIRMÉES et fenêtres
- * identifiées du plan. Une fenêtre posée dans un mur plus épais est élargie de
- * (épaisseur / 2 + 5 cm − 0,35 m) : renvoyée ici comme { id, geom, elargissement, width_m, height_m }.
+ * identifiées du plan. Une fenêtre posée dans un mur plus épais est élargie (zone tampon) de
+ * (épaisseur / 2 + 5 cm − 0,35 m) : renvoyée ici comme { id, geom, width_m, height_m }.
  */
 export function fenetres(plan) {
   const raw = [];
   for (const k of triCles(plan.constraints)) {
     const c = plan.constraints[k];
     if (c.type === "WINDOW" && c.geometry && c.existence === "EXISTING" && c.confirmation === "CONFIRMED") {
-      raw.push([k, c.geometry, c.values?.width_m ?? null, c.values?.height_m ?? null]);
+      raw.push([k, forme(c.geometry), c.values?.width_m ?? null, c.values?.height_m ?? null]);
     }
   }
   for (const k of triCles(plan.objects)) {
     const o = plan.objects[k];
-    if (o.element_type === "WINDOW" && o.classification === "IDENTIFIED") raw.push([k, o.geometry, null, null]);
+    if (o.element_type === "WINDOW" && o.classification === "IDENTIFIED") raw.push([k, forme(o.geometry), null, null]);
   }
   const murs = Object.values(plan.objects).filter((o) => o.element_type === "WALL" && o.properties?.footprint_m)
     .map((o) => [o.properties.thickness_m, polygone(o.properties.footprint_m)]);
   return raw.map(([id, g, w, h]) => {
     const t = Math.max(0.0, ...murs.filter(([, fp]) => intersecte(fp, g)).map(([th]) => th || 0.0));
     const extra = t / 2 + 0.05 - CONNECT_DISTANCE_M;
-    return { id, geom: g, elargissement: extra > 0 ? extra : 0, width_m: w, height_m: h };
+    return { id, geom: extra > 0 ? tampon(g, extra) : g, width_m: w, height_m: h };
   });
-}
-
-/** Distance d'une fenêtre (élargie si besoin) à une géométrie. */
-export function distanceFenetre(f, g) {
-  return Math.max(0, distance(f.geom, g) - f.elargissement);
 }
 
 /**
@@ -104,7 +91,7 @@ export function construireContexte({ plan, level, status, params, tier, survey =
   for (const csid of triCles(cons)) {
     const c = cons[csid];
     if (!(c.type === "INTERIOR_DOOR" || ACCESS_TYPES.includes(c.type)) || !c.geometry) continue;
-    const g = c.geometry;
+    const g = forme(c.geometry);
     const known = c.existence === "EXISTING" && c.confirmation === "CONFIRMED";
     const planned = c.existence === "PLANNED";
     if (c.type === "INTERIOR_DOOR") {
@@ -123,13 +110,13 @@ export function construireContexte({ plan, level, status, params, tier, survey =
   for (const sid of triCles(plan.objects)) { // portes identifiées (blocs DXF confirmés)
     const o = plan.objects[sid];
     if (o.element_type !== "DOOR" || o.classification !== "IDENTIFIED") continue;
-    const g = tampon(o.geometry, 0.05);
+    const g = tampon(forme(o.geometry), 0.05);
     const n = nbPiecesProches(g, polys);
     if (n >= 2) env.links.push({ id: sid, geom: g, kind: "KNOWN", verdict: null, wall: null });
-    else if (n === 1) env.entrances.push({ id: sid, geom: o.geometry });
+    else if (n === 1) env.entrances.push({ id: sid, geom: forme(o.geometry) });
   }
   env.windows = fenetres(plan);
   env.stacks = triCles(cons).filter((k) => cons[k].type === "SOIL_STACK" && cons[k].existence === "EXISTING"
-    && cons[k].confirmation === "CONFIRMED").map((k) => [k, cons[k].geometry]);
+    && cons[k].confirmation === "CONFIRMED").map((k) => [k, forme(cons[k].geometry)]);
   return env;
 }

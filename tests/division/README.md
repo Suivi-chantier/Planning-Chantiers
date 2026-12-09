@@ -27,6 +27,32 @@ par un script `verif-*` ; une différence est un contrôle rouge.
   à des cas difficiles (pièce en L, polygone tourné, oblique, trous, points
   dupliqués, polygones invalides). Produit par `geometrie/generer_cas_shapely.py`
   (même environnement Python), contrôlé par `scripts/verif-division-geometrie.mjs`.
+<<<<<<< HEAD
+=======
+- `regles/cas-formes-libres.json` (tâche 8b) : réponses du vrai Profero Plan sur
+  un petit plan inventé dont toutes les formes sont non convexes ou obliques
+  (pièce en L, pièce en U, pièce « en flèche », pièce concave à bord oblique,
+  mur oblique de largeur variable, mur épais avec fenêtre, zones en U, enveloppe
+  à pan coupé ; tout le plan tourné de 23°). Couvre la validation des
+  géométries (9 cas), le moteur de règles contextuel (22 actions × 4 gammes =
+  88 verdicts : cloisons dans / hors de l'enveloppe, contact ou traversée d'un
+  accès linéaire, d'une entrée ponctuelle, d'une zone interdite en U, d'une zone
+  verrouillée ; pièce d'eau concave ; façade, ouverture et démolition de murs
+  obliques ; rampant non convexe) et les règles PRO-001 à PRO-010 (14 cas, dont
+  PRO-005 dans une chambre en U et en flèche, PRO-006 sur 6 formes, PRO-008 avec
+  rotation de repère). Produit par `regles/generer_cas_formes.py`, contrôlé par
+  `scripts/verif-division-regles.mjs`. Exemple issu des tests, données fictives.
+
+  ```bash
+  /tmp/venv-profero/bin/python tests/division/regles/generer_cas_formes.py /chemin/Planning-chantier
+  node scripts/verif-division-regles.mjs
+  ```
+
+  Déterministe (aucun hasard, aucune horloge ; vérifié : deux exécutions avec
+  des graines de hachage Python différentes donnent le même fichier). Les
+  coordonnées sont arrondies à 6 décimales avant le calcul, pour que le moteur
+  JavaScript lise exactement les mêmes nombres que Python.
+>>>>>>> origin/main
 
 ## Comment ils ont été produits
 
@@ -103,6 +129,7 @@ Python différentes).
 | Gammes (configuration par défaut, configurations refusées) | couvert | `communs/gammes.json` |
 | Moteur de règles contextuel (R00–R16, gammes) | couvert : 10 cas, 104 évaluations | `imapper_like_cm.json` (`moteur_regles_plan_G1`) |
 | Règles PRO-001 à PRO-010 (référentiel, réglages, synthèse) | couvert : 40 cas | `communs/regles-pro-referentiel.json`, `communs/regles-pro-cas.json`, et sur chaque variante 3B des plans DXF |
+| Validation des géométries, moteur de règles et règles PRO sur des formes non convexes ou obliques | couvert : 9 + 88 + 14 cas | `regles/cas-formes-libres.json` (tâche 8b) |
 | Générateur 3A : rapport de préparation, scénarios (lots, scores, statuts, réserves, diagnostics) | couvert : 27 cas des tests + 16 lancements sur les DXF | `communs/generateur-3a.json`, `generateur_3a_par_defaut` et `parcours_application.generateur_3a` |
 | Redécoupage 3B : opérations, évaluation, générateur de variantes, formes en L / obliques / tournées | couvert : 29 cas + 3 lancements sur les DXF | `communs/redecoupage-3b.json`, `parcours_application.redecoupage_3b` |
 | Usages : générateur d'affectations | couvert : 7 cas | `communs/usages.json` |

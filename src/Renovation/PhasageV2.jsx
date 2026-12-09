@@ -26,6 +26,7 @@ import {
   ChevronUp, ChevronRight, Filter, CalendarClock, ClipboardCheck, Network,
 } from "lucide-react";
 import { parseDevisExcel } from "../devisImport";
+import { ajustementPourImport } from "./ajustementsLigne.js";
 import {
   PLANNING_MODEL_VERSION, codeOuvrageDepuisLibelle, construireTachesDepuisOuvrageV2,
   estOuvrageV2, normaliserOuvrageV2,
@@ -1745,7 +1746,11 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
       const { items, unknownLotHeaders } = await parseDevisExcel(
         file, lots, bibliotheque, archivesBiblio.disponible ? archivesBiblio.ids : []
       );
-      setImportState({ items, unknownLotHeaders, parsing: false, error: null });
+      // Lignes du (des) chiffrage(s) rattaché(s) à ce chantier : une ligne
+      // AJUSTÉE dans le Chiffrage (heures, matériaux) donne ses valeurs à
+      // l'import, à la place de celles de la bibliothèque (ajustementPourImport).
+      const chiffrage = await chargerLignesChiffrageChantier(chantierId);
+      setImportState({ items, unknownLotHeaders, parsing: false, error: null, lignesChiffrage: chiffrage.lignes, erreurChiffrage: chiffrage.erreur });
     } catch (err) {
       console.error("Parsing devis:", err);
       setImportState({ items: [], unknownLotHeaders: [], parsing: false, error: err.message || "Impossible de lire le fichier." });
@@ -1753,6 +1758,19 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
     // Reset input pour permettre re-import du même fichier après cancel
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
+
+  // Lignes de chiffrage rattachées au chantier (chantier_projets). Une erreur
+  // de lecture n'empêche pas l'import : elle est signalée dans l'aperçu.
+  async function chargerLignesChiffrageChantier(idChantier) {
+    if (!idChantier) return { lignes: [], erreur: null };
+    const { data: liens, error: e1 } = await supabase.from("chantier_projets").select("projet_id").eq("chantier_id", idChantier);
+    if (e1) return { lignes: [], erreur: e1.message };
+    const ids = (liens || []).map(l => l.projet_id).filter(Boolean);
+    if (ids.length === 0) return { lignes: [], erreur: null };
+    const { data, error } = await supabase.from("profero_ouvrages_selectionnes")
+      .select("id, projet_id, bibliotheque_id, item, quantite, zone, calcul_detail, ajustements_ligne").in("projet_id", ids);
+    return { lignes: data || [], erreur: error ? error.message : null };
+  }
 
   const updateImportItem = (key, patch) => {
     setImportState(s => ({ ...s, items: s.items.map(it => it._key === key ? { ...it, ...patch } : it) }));
@@ -1770,7 +1788,11 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
     const newOuvrages = selected.map(it => {
       const isV2 = !!it.match && estOuvrageV2(it.match);
       const ref = isV2 ? normaliserOuvrageV2(it.match) : it.match;
-      const cadence = parseFloat(ref?.cadence) || null;
+      // Ligne ajustée dans le Chiffrage : ses heures / unité et ses matériaux
+      // remplacent ceux de la bibliothèque (sinon : comportement d'avant).
+      const ajChiffrage = ref ? ajustementPourImport({ bibliothequeId: ref.id, libelle: it.libelle, quantite: it.quantite }, importState.lignesChiffrage || []) : { statut: "aucune" };
+      const depuisChiffrage = ajChiffrage.statut === "ajustee";
+      const cadence = depuisChiffrage ? ajChiffrage.heuresUnitaires : (parseFloat(ref?.cadence) || null);
       const heuresEstimees = cadence && it.quantite ? parseFloat((cadence * it.quantite).toFixed(2)) : null;
       const sousTaches = ref?.sous_taches || [];
       const sumRatios = sousTaches.reduce((sum, st) => sum + (parseFloat(st.ratio) || 0), 0);
@@ -1818,7 +1840,7 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
         });
       }
 
-      const liens = (ref?.materiaux_liens || [])
+      const liens = (depuisChiffrage ? ajChiffrage.materiauxLiens : (ref?.materiaux_liens || []))
         .filter(ml => ml && ml.materiau_id != null)
         .map(ml => ({
           materiau_id: ml.materiau_id,
@@ -1864,6 +1886,8 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
         heures_estimees: heuresEstimees,
         bibliotheque_id: ref?.id || null,
         materiaux_liens: liens,
+        // Heures / matériaux repris d'une ligne AJUSTÉE du chiffrage (traçabilité)
+        ...(depuisChiffrage ? { ajuste_depuis_chiffrage: { ligne_id: ajChiffrage.ligne?.id ?? null, projet_id: ajChiffrage.ligne?.projet_id ?? null, heures_unitaires: ajChiffrage.heuresUnitaires, importe_le: importedAt } } : {}),
         ...(coutMateriaux != null ? { cout_materiaux: coutMateriaux } : {}),
         ...(isV2 ? {
           code_ouvrage: codeOuvrage,
@@ -7386,7 +7410,7 @@ function ImportDevisModal({ state, lots, bibliotheque = [], T, accent, accentBor
             <div style={{ fontSize: FONT.xs.size + 1, color: T.textMuted, marginTop: 2 }}>
               {parsing ? "Analyse en cours…"
                 : error ? "Erreur"
-                : `${items.length} ouvrage${items.length > 1 ? "s" : ""} détecté${items.length > 1 ? "s" : ""} · ${nbMatchCode} par code · ${nbMatchLbl} par similarité${nbMatchMan > 0 ? ` · ${nbMatchMan} manuel${nbMatchMan > 1 ? "s" : ""}` : ""}${nbMatchArchive > 0 ? ` · ${nbMatchArchive} sur ouvrage archivé` : ""} · ${nbSel} sélectionné${nbSel > 1 ? "s" : ""}`}
+                : `${items.length} ouvrage${items.length > 1 ? "s" : ""} détecté${items.length > 1 ? "s" : ""} · ${nbMatchCode} par code · ${nbMatchLbl} par similarité${nbMatchMan > 0 ? ` · ${nbMatchMan} manuel${nbMatchMan > 1 ? "s" : ""}` : ""}${nbMatchArchive > 0 ? ` · ${nbMatchArchive} sur ouvrage archivé` : ""}${state.erreurChiffrage ? ` · chiffrage du chantier illisible (${state.erreurChiffrage}) : ajustements non repris` : ""} · ${nbSel} sélectionné${nbSel > 1 ? "s" : ""}`}
             </div>
           </div>
           <button onClick={onClose} title="Fermer" style={{
@@ -7491,6 +7515,26 @@ function ImportDevisModal({ state, lots, bibliotheque = [], T, accent, accentBor
                                   Ouvrage archivé — vérifiez avant d'importer
                                 </span>
                               )}
+                              {/* Ligne ajustée dans le Chiffrage (heures, matériaux) :
+                                  ses valeurs remplacent celles de la bibliothèque. */}
+                              {(() => {
+                                const aj = ajustementPourImport({ bibliothequeId: it.match.id, libelle: it.libelle, quantite: it.quantite }, state.lignesChiffrage || []);
+                                if (aj.statut === "ajustee") return (
+                                  <span title={`Cette ligne a été ajustée dans le Chiffrage : ses heures et ses matériaux sont repris à la place de ceux de la bibliothèque.\n${(aj.resume || []).join("\n")}`}
+                                    style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: FONT.xs.size, fontWeight: 700, color: "#4db8ff",
+                                      background: "rgba(77,184,255,.10)", border: "1px solid rgba(77,184,255,.32)", padding: "1px 7px", borderRadius: RADIUS.pill }}>
+                                    <Icon as={Check} size={9}/> Ajusté au chiffrage : {String(aj.heuresUnitaires).replace(".", ",")} h / unité
+                                  </span>
+                                );
+                                if (aj.statut === "ambigu") return (
+                                  <span title={`${aj.nb} lignes du chiffrage correspondent à cet ouvrage avec des ajustements différents, et le texte ou la quantité ne permettent pas de savoir laquelle est la bonne. Les heures et matériaux de la bibliothèque sont utilisés.`}
+                                    style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: FONT.xs.size, fontWeight: 700, color: "#f5a623",
+                                      background: "rgba(245,166,35,.10)", border: "1px solid rgba(245,166,35,.32)", padding: "1px 7px", borderRadius: RADIUS.pill }}>
+                                    <Icon as={AlertTriangle} size={9}/> Ajustement du chiffrage non repris (plusieurs lignes possibles) — bibliothèque utilisée
+                                  </span>
+                                );
+                                return null;
+                              })()}
                             </>
                           ) : (
                             <span style={{ fontStyle: "italic" }}>

@@ -9,9 +9,8 @@
 // n'atteste une conformité. Module pur : l'état du plan { objects, constraints } et la gamme arrivent
 // en paramètre (gamme = paramètres d'une gamme, ou null).
 
-import {
-  contientAvecTolerance, distance, intersecte, longueur, polygone, seTouchent,
-} from "./geomLocale.mjs";
+import { contientAvecTolerance, distance, intersecte, longueur, touche } from "../geometrie/geometrie.mjs";
+import { forme, polygone } from "./formes.mjs";
 import { pyFixed, pyFloatRepr, pySum } from "./pyCompat.mjs";
 
 export const RULESET_VERSION = "2026.11-p2";
@@ -42,7 +41,7 @@ function targetGeom(st, sid) {
   if (sid && sid in st.objects) {
     const o = st.objects[sid];
     const fp = o.properties?.footprint_m;
-    return fp ? polygone(fp) : o.geometry;
+    return fp ? polygone(fp) : forme(o.geometry);
   }
   return null;
 }
@@ -67,7 +66,7 @@ export function evaluate(st, action, tier = null) {
       [act.target_stable_id]));
     return verdict(act, evs);
   }
-  const g = act.geometry || targetGeom(st, act.target_stable_id);
+  const g = act.geometry ? forme(act.geometry) : targetGeom(st, act.target_stable_id);
 
   // R16 — verrouillage : un élément verrouillé ne peut être modifié par aucune action.
   if (tgt !== undefined && tgt.locked && act.action !== "KEEP_WALL") {
@@ -75,7 +74,7 @@ export function evaluate(st, action, tier = null) {
   }
   if (g && act.action !== "KEEP_WALL") {
     for (const [sid, c] of Object.entries(st.constraints)) {
-      const cg = c.geometry || targetGeom(st, c.target_stable_id);
+      const cg = c.geometry ? forme(c.geometry) : targetGeom(st, c.target_stable_id);
       if (c.locked && cg && intersecte(cg, g)) {
         evs.push(ev("R16_LOCKED", "FAIL", "BLOCKING", `Intersecte une contrainte verrouillée (${c.type}).`, null, [sid]));
       }
@@ -110,7 +109,7 @@ function structure(st, act, tier) {
     out.push(ev("R05_UNCONFIRMED_WALL", "UNKNOWN", "CONDITIONAL",
       "Mur proposé par l'import, non confirmé : géométrie à confirmer.", null, [sid]));
   }
-  const length = Number(o.properties?.length_m || longueur(o.geometry));
+  const length = Number(o.properties?.length_m || longueur(forme(o.geometry)));
   if (status === "UNKNOWN") {
     out.push(ev("R05_UNKNOWN_STRUCTURE", "UNKNOWN", "CONDITIONAL",
       "Nature structurelle inconnue : classification ou diagnostic requis.", "Diagnostic structure", [sid]));
@@ -146,8 +145,8 @@ export function isExterior(st, sid) {
     && (x.properties?.plan_group ?? null) === (o.properties?.plan_group ?? null));
   if (!env.length) return null;
   const t = o.properties?.thickness_m || 0.3;
-  const anneau = { type: "LineString", coordinates: polygone(env[0].geometry.coordinates[0]).coordinates[0] };
-  return distance(o.geometry, anneau) <= t * 0.6;
+  const anneau = { type: "LineString", coordinates: polygone(env[0].geometry.coordinates[0]).coordinates[0] }; // exterior
+  return distance(forme(o.geometry), anneau) <= t * 0.6;
 }
 
 function facade(st, act, tier) {
@@ -205,7 +204,7 @@ function networks(st, act, tier, g) {
   }
   let best = null;
   for (const [sid, c] of stacks) { // min() de Python : premier minimum rencontré
-    const d = distance(g, c.geometry);
+    const d = distance(g, forme(c.geometry));
     if (best === null || d < best.d) best = { sid, c, d };
   }
   const { sid, c, d } = best;
@@ -239,7 +238,7 @@ function height(st, act, g) {
   }
   if (g) {
     for (const [csid, c] of Object.entries(st.constraints)) {
-      if ((c.type === "SLOPED_CEILING" || c.type === "HEIGHT_ZONE") && c.geometry && intersecte(c.geometry, g)) {
+      if ((c.type === "SLOPED_CEILING" || c.type === "HEIGHT_ZONE") && c.geometry && intersecte(forme(c.geometry), g)) {
         out.push(ev("R13_SLOPED", "CONDITIONAL", "CONDITIONAL",
           "Rampant ou hauteur variable : surfaces sous faible hauteur à déduire selon la convention applicable.",
           "Métré des hauteurs", [csid]));
@@ -252,8 +251,8 @@ function height(st, act, g) {
 function zones(st, act, g) {
   const out = [];
   for (const [sid, c] of Object.entries(st.constraints)) {
-    const cg = c.geometry;
-    if (!cg || !intersecte(cg, g) || seTouchent(cg, g)) continue;
+    const cg = c.geometry ? forme(c.geometry) : null;
+    if (!cg || !intersecte(cg, g) || touche(cg, g)) continue;
     const t = c.type;
     if (t === "FORBIDDEN_ZONE") {
       out.push(ev("R_ZONE_FORBIDDEN", "FAIL", "BLOCKING", "Action dans une zone interdite.", null, [sid]));
@@ -276,7 +275,7 @@ function insideEnvelope(st, g) {
   const envs = Object.values(st.objects).filter((o) => o.properties?.role === "ENVELOPE" && o.kind === "POLYGON")
     .map((o) => polygone(o.geometry.coordinates[0]));
   if (!envs.length) return [ev("R02_ENVELOPE", "UNKNOWN", "CONDITIONAL", "Enveloppe inconnue : position non vérifiable.")];
-  if (envs.some((e) => contientAvecTolerance(e, g, 1e-6))) return [ev("R02_ENVELOPE", "PASS", "INFO", "Dans l'enveloppe.")];
+  if (envs.some((e) => contientAvecTolerance(e, g))) return [ev("R02_ENVELOPE", "PASS", "INFO", "Dans l'enveloppe.")];
   return [ev("R02_ENVELOPE", "FAIL", "BLOCKING", "Géométrie hors de l'enveloppe du bâtiment.")];
 }
 
