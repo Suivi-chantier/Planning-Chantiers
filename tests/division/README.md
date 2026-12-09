@@ -27,8 +27,6 @@ par un script `verif-*` ; une différence est un contrôle rouge.
   à des cas difficiles (pièce en L, polygone tourné, oblique, trous, points
   dupliqués, polygones invalides). Produit par `geometrie/generer_cas_shapely.py`
   (même environnement Python), contrôlé par `scripts/verif-division-geometrie.mjs`.
-<<<<<<< HEAD
-=======
 - `regles/cas-formes-libres.json` (tâche 8b) : réponses du vrai Profero Plan sur
   un petit plan inventé dont toutes les formes sont non convexes ou obliques
   (pièce en L, pièce en U, pièce « en flèche », pièce concave à bord oblique,
@@ -52,7 +50,6 @@ par un script `verif-*` ; une différence est un contrôle rouge.
   des graines de hachage Python différentes donnent le même fichier). Les
   coordonnées sont arrondies à 6 décimales avant le calcul, pour que le moteur
   JavaScript lise exactement les mêmes nombres que Python.
->>>>>>> origin/main
 
 ## Comment ils ont été produits
 

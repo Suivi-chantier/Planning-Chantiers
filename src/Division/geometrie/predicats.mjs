@@ -76,9 +76,6 @@ export function touche(a, b) {
     if (lignesDe(x).length && localiserMorceaux({ type: "MultiLineString", coordinates: lignesDe(x) }, s).has(INTERIEUR)) return false;
     return true;
   }
-<<<<<<< HEAD
-  throw new Error("touche : cas sans surface non pris en charge");
-=======
   return toucheSansSurface(a, b);
 }
 
@@ -117,7 +114,6 @@ function toucheSansSurface(a, b) {
     }
   }
   return true;
->>>>>>> origin/main
 }
 
 /** Deux surfaces dont l'intersection est une surface, sans que l'une contienne l'autre. */
