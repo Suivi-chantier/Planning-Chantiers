@@ -1,0 +1,28 @@
+name: Verify Relevés d'heures
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - 'src/Renovation/relevesHeures.mjs'
+      - 'src/Renovation/relevesHeures.js'
+      - 'src/Renovation/charteDocProfero.mjs'
+      - 'src/chantierFinance.mjs'
+      - 'src/rythmeSemaine.mjs'
+      - 'scripts/verif-releves-heures.mjs'
+      - '.github/workflows/verify-releves-heures.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Relevés d'heures — horaires collectifs, alternance, semaines à cheval, drapeaux, alertes 10 h / 48 h, mention « horaire de référence » (module pur, exemples fictifs)
+        run: node scripts/verif-releves-heures.mjs
