@@ -379,10 +379,13 @@ test("7b. écran « Page publique » : ligne « Aperçu du lien » calculée par
 });
 test("7c. journalMaj.js : entrée du 2026-12-09 sur l'aperçu des liens", () => {
   const j = lire("src/Renovation/journalMaj.js");
+  // D'autres mises à jour du même jour peuvent être fusionnées avant celle-ci :
+  // on cherche l'entrée du 2026-12-09 sur l'aperçu des liens, où qu'elle soit.
   const debut = j.indexOf("export const JOURNAL_MAJ = [");
-  const premiere = j.slice(debut, j.indexOf("},", debut));
-  assert.match(premiere, /date: "2026-12-09"/);
-  assert.match(premiere, /aperçu/i);
+  const entrees = j.slice(debut).split(/\n  \{\n/).slice(1);
+  const trouvee = entrees.find((e) => /date: "2026-12-09"/.test(e) && /titre: "[^"]*lien partagé[^"]*"/.test(e));
+  assert.ok(trouvee, "aucune entrée du 2026-12-09 sur le lien partagé");
+  assert.match(trouvee, /aperçu/i);
 });
 
 let echecs = 0;

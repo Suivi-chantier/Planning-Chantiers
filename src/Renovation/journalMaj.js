@@ -29,7 +29,8 @@ export const JOURNAL_MAJ = [
     pages: [{ id: "plan_v2", label: "Plan v2" }],
     quoi: "Sous le plan d'un niveau, trois nouveaux blocs. « Niveau actif » : altitude, hauteur sous plafond et épaisseur de plancher, modifiables sur place ; une valeur non saisie reste « inconnue », jamais 0. « Valider la géométrie » : l'application dit si les contours sont fermés et valides, ce qui bloque encore la validation (contour invalide, plusieurs plans sur le niveau…), et enregistre votre validation. « Modèle paramétrique du niveau » : la préparation 3D du niveau (murs, ouvertures, pièces avec leur volume quand la hauteur est connue), avec la liste des dimensions inconnues, téléchargeable en fichier JSON. Une validation vaut pour l'état exact du plan : si le plan est modifié ensuite, le niveau passe « à revalider ».",
     comment: "Ouvrez le plan d'un niveau. Pour mesurer, cliquez « Mesure » au-dessus du plan puis deux points (le curseur s'accroche aux angles des pièces et des murs) : la longueur s'affiche ; Échap efface. Pour valider : cochez « J'ai vérifié l'échelle du plan » ; si vous connaissez une cote réelle (une largeur de pièce par exemple), mesurez-la sur le plan et saisissez sa longueur réelle : un écart de plus de 1 % refuse la validation. Cliquez « Valider la géométrie » : le résultat (validée, ou refusée avec ses raisons) s'affiche et reste enregistré. Le tableau « Bâtiments et niveaux » montre pour chaque niveau le statut de sa géométrie (non validée, validée, à revalider, refusée). Pour la préparation 3D, cliquez « Télécharger (JSON) ».",
-  },  {
+  },
+  {
     date: "2026-12-09",
     type: "amelioration",
     titre: "Opportunités : le lien partagé sur WhatsApp, LinkedIn ou Facebook s'affiche avec l'image Profero au format paysage",
