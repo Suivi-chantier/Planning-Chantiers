@@ -147,7 +147,7 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
 |----|-------|--------|------------|--------------------|-------------------|
 | 0 | Validation du projet par Matthieu (sections ci-dessus + 4 questions du journal) | en ligne (validé le 09/12/2026) | arrêt | réponses notées dans le journal | |
 | 1 | Formats story, carré, paysage (modules purs + aperçu dans l'éditeur + PNG) | en ligne (09/12/2026 ; 63 contrôles verts ; déploiement Vercel terminé ; application ouverte sans erreur) | auto | PNG aux dimensions exactes ; mention prévisionnelle présente sur chaque format ; aucune clé interdite (contrôle `verif-invest-opportunites-formats`, données fictives) | #475 |
-| 2 | Image paysage utilisée comme aperçu de lien (`og:image`) de la page publique | en cours | **arrêt (surface publique)** | l'aperçu ne contient que des données publiques ; page désactivée → 404 inchangé | |
+| 2 | Image paysage utilisée comme aperçu de lien (`og:image`) de la page publique | en attente de Matthieu (surface publique) | **arrêt (surface publique)** | l'aperçu ne contient que des données publiques ; page désactivée → 404 inchangé | #481 |
 | 3 | Point de checklist « Aucune photo ne permet de retrouver l'adresse » (coché à la main) | en ligne (09/12/2026 ; 64 contrôles verts ; déploiement terminé ; application ouverte sans erreur) | auto | envoi en validation refusé tant qu'il n'est pas coché | #478 |
 | — | **Démonstration fin d'étape 1** | à faire | arrêt | | |
 | P1 | Plan de répartition des lots (visuel aux couleurs Profero depuis les lots de la version validée, mention « Plan indicatif, surfaces estimées ») | à faire | auto | aucun lot inventé ; lot sans surface → « surface à confirmer » ; mention présente (données fictives) | |
@@ -236,3 +236,28 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
   ouverte sans erreur.
 - **Point ouvert.** « Étape suivante » fait défiler jusqu'à la section Photos, pas
   jusqu'à la case (juste en dessous).
+
+### Tâche 2 — 09/12/2026 — en attente de Matthieu (#481, non fusionnée)
+
+- **Ce qui change.** L'aperçu d'un lien `/o/:jeton` partagé (WhatsApp, LinkedIn,
+  Facebook) montre l'image paysage 1200 × 627 aux couleurs Profero si elle a été
+  générée et figée pour la version en cours ; sinon la photo principale, comme
+  avant. Dans la section « Page publique » : « Aperçu du lien : image paysage »
+  ou « photo principale — générez l'image Paysage… » ; « état inconnu » en rouge
+  si le registre est illisible.
+- **Ce qui devient public (arrêt obligatoire).** Un seul fichier : le PNG paysage
+  figé de la version en cours (titre, ville, 3 chiffres clés avec leur nature,
+  photo principale, mention prévisionnelle, coordonnées commerciales). Servi par
+  la fonction existante (`?jeton=…&image=apercu`) aux mêmes conditions que la
+  page publique, plus : support `A-paysage`, diffusable, de la version en cours,
+  fichier au chemin attendu, vrai PNG ≤ 15 Mo. Tout refus = même 404 ; chemin
+  jamais lu dans la requête ; mêmes en-têtes (noindex, nosniff, no-referrer,
+  cache 30 s). Aucune migration, policy, droit, `access.js` ni `vercel.json`
+  modifié.
+- **Vérifié (exemples issus des tests, données fictives).** Nouveau contrôle
+  `verif-invest-opportunites-apercu-lien` 24/24 (19 cas de refus → 404
+  identique) ; `page-publique` 28/28 inchangé. Contrôles GitHub : en cours.
+- **Non vérifié.** Vrai robot d'aperçu et vraies données : aucune opportunité
+  en commercialisation ni image générée en base aujourd'hui ; à la démonstration.
+- **Question à Matthieu.** « Rendre public ce seul fichier image, aux mêmes
+  conditions que la page publique : oui ou non ? »
