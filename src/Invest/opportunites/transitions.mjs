@@ -13,6 +13,14 @@
 // depuis une archivée, définitive). La reprise d'une suspension ramène au
 // statut d'avant (`statut_avant_suspension`). Un refus de validation renvoie en
 // préparation.
+//
+// Tâche 3d (projet réseaux sociaux, 09/12/2026) : deux retours en arrière, à
+// part de la marche avant (`TRANSITIONS` et `transitionAutorisee` restent la
+// marche avant) : « Annuler la réservation » (réservée → en commercialisation)
+// et « Retirer de la commercialisation » (en commercialisation → validée).
+// Réservés aux rôles de validation (admin, super_admin, direction), motif
+// obligatoire, tracés au journal (type « retour_arriere »). « Convertie »
+// reste définitive.
 
 export const STATUTS = Object.freeze([
   "a_preparer", "en_preparation", "en_attente_validation", "validee",
@@ -40,6 +48,13 @@ export const TRANSITIONS = Object.freeze({
   archivee:              [],
 });
 
+/** Retours en arrière (tâche 3d) : un seul par statut de départ. */
+export const RETOURS_ARRIERE = Object.freeze({
+  reservee: Object.freeze({ vers: "en_commercialisation", cle: "annuler_reservation", libelle: "Annuler la réservation" }),
+  en_commercialisation: Object.freeze({ vers: "validee", cle: "retirer_commercialisation", libelle: "Retirer de la commercialisation" }),
+});
+export const MOTIF_RETOUR_MIN = 5;
+
 const STATUTS_REPRISE_POSSIBLE = STATUTS.filter((s) => s !== "suspendue" && s !== "archivee");
 
 export const normaliserRole = (role) => String(role ?? "").trim().toLowerCase().replace(/\s+/g, "_");
@@ -53,6 +68,48 @@ export function transitionAutorisee(de, vers, { statutAvantSuspension = null } =
   if ((TRANSITIONS[de] ?? []).includes(vers)) return true;
   if (de === "suspendue") return vers === statutAvantSuspension && STATUTS_REPRISE_POSSIBLE.includes(vers);
   return false;
+}
+
+/** Retour en arrière ouvert entre ces deux statuts ? (seulement les deux de `RETOURS_ARRIERE`) */
+export const estRetourArriere = (de, vers) => !!RETOURS_ARRIERE[de] && RETOURS_ARRIERE[de].vers === vers;
+
+/** Motif nettoyé (espaces de bord retirés, espaces multiples réduits). */
+export const motifNettoye = (motif) => String(motif ?? "").replace(/\s+/g, " ").trim();
+
+/**
+ * Contrôle d'un retour en arrière. Contexte : { opportunite, utilisateur: { role } }.
+ * `motif` : texte libre obligatoire (au moins MOTIF_RETOUR_MIN caractères).
+ * `{ sansMotif: true }` : contrôle du rôle et du statut seulement (bouton affiché
+ * avant la saisie du motif). Renvoie { ok, raisons } : jamais un refus muet.
+ */
+export function verifierRetourArriere(ctx, vers, motif, { sansMotif = false } = {}) {
+  const de = ctx?.opportunite?.statut;
+  if (!estRetourArriere(de, vers)) {
+    return { ok: false, raisons: [`Retour de « ${LIBELLES_STATUTS[de] ?? de} » à « ${LIBELLES_STATUTS[vers] ?? vers} » non autorisé.`] };
+  }
+  const raisons = [];
+  if (!peutValider(ctx?.utilisateur?.role)) raisons.push("Réservé à l'administrateur et à la direction.");
+  if (!sansMotif && motifNettoye(motif).length < MOTIF_RETOUR_MIN) raisons.push(`Indiquez le motif (au moins ${MOTIF_RETOUR_MIN} caractères) : il sera inscrit au journal.`);
+  return { ok: raisons.length === 0, raisons };
+}
+
+/**
+ * Rappels affichés après un retour en arrière réussi (rien n'est modifié
+ * automatiquement). `nomsInteretsReserves` : noms des intéressés au statut
+ * commercial « Réservé », ou null si la liste n'a pas pu être lue.
+ */
+export function rappelsRetourArriere(de, vers, { nomsInteretsReserves = [] } = {}) {
+  if (!estRetourArriere(de, vers)) return [];
+  const rappels = [];
+  if (de === "reservee") {
+    if (nomsInteretsReserves === null) rappels.push("Liste des intéressés illisible : vérifiez à la main si un intéressé est encore marqué « Réservé ».");
+    else for (const nom of nomsInteretsReserves) rappels.push(`Pensez à mettre à jour l'intérêt de ${nom} (encore marqué « Réservé »).`);
+  }
+  if (de === "en_commercialisation") {
+    rappels.push("La page publique n'est plus visible (lien introuvable) ; l'interrupteur et le lien sont conservés. Elle redeviendra visible à la remise en commercialisation si la version est toujours valable.");
+    rappels.push("Les diffusions et supports déjà enregistrés restent dans l'historique.");
+  }
+  return rappels;
 }
 
 // ─── Dates (chaînes AAAA-MM-JJ, sans horloge) ────────────────────────────────
@@ -128,12 +185,19 @@ export function gestesDisponibles(ctx) {
   if (!opp) return [];
   const cibles = [...(TRANSITIONS[opp.statut] ?? [])];
   if (opp.statut === "suspendue" && opp.statut_avant_suspension && STATUTS_REPRISE_POSSIBLE.includes(opp.statut_avant_suspension)) cibles.unshift(opp.statut_avant_suspension);
-  return cibles.map((vers) => {
+  const gestes = cibles.map((vers) => {
     const r = verifierTransition(vers === "validee" ? { ...ctx, confirmationPreparateur: true } : ctx, vers);
     const confirmationRequise = vers === "validee" && r.ok && validationParPreparateur(ctx.versionATravailler || ctx.version, ctx.utilisateur);
     const reprise = opp.statut === "suspendue" && vers === opp.statut_avant_suspension;
     return { vers, libelle: reprise ? `Reprendre (retour à « ${LIBELLES_STATUTS[vers]} »)` : opp.statut === "a_preparer" && vers === "en_preparation" ? "Commencer la préparation" : LIBELLES_GESTES[vers] ?? LIBELLES_STATUTS[vers], reprise, possible: r.ok, raisons: r.raisons, confirmationRequise };
   });
+  // Tâche 3d : le retour en arrière, après la marche avant ; motif demandé à la confirmation.
+  const retour = RETOURS_ARRIERE[opp.statut];
+  if (retour) {
+    const r = verifierRetourArriere(ctx, retour.vers, null, { sansMotif: true });
+    gestes.push({ vers: retour.vers, cle: retour.cle, libelle: retour.libelle, reprise: false, retourArriere: true, motifRequis: true, possible: r.ok, raisons: r.raisons, confirmationRequise: false });
+  }
+  return gestes;
 }
 
 const LIBELLES_GESTES = {
@@ -147,8 +211,14 @@ export function patchTransition(opp, vers) {
   return { statut: vers, statut_avant_suspension: vers === "suspendue" ? opp.statut : null };
 }
 
-/** Événement du journal pour une transition. */
-export function evenementTransition(opp, vers, auteurId) {
+/** Événement du journal pour une transition. Retour en arrière : type « retour_arriere », motif dans le détail. */
+export function evenementTransition(opp, vers, auteurId, { motif = null } = {}) {
+  if (estRetourArriere(opp.statut, vers)) {
+    return {
+      opportunite_id: opp.id, type: "retour_arriere",
+      detail: { de: opp.statut, vers, geste: RETOURS_ARRIERE[opp.statut].cle, motif: motifNettoye(motif) }, auteur: auteurId ?? null,
+    };
+  }
   return {
     opportunite_id: opp.id, type: vers === "suspendue" ? "suspension" : opp.statut === "suspendue" && vers !== "archivee" ? "reprise" : "statut",
     detail: { de: opp.statut, vers }, auteur: auteurId ?? null,
