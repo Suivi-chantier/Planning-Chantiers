@@ -42,6 +42,11 @@ on:
       - 'sql/202612_portail_client_invest_apercu_rollback.sql'
       - 'src/Invest/crm/ApercuClient.jsx'
       - 'scripts/verif-portail-apercu.mjs'
+      - 'supabase/migrations/20261209180000_portail_client_invest_telephone_a_verifier.sql'
+      - 'sql/202612_portail_client_invest_telephone_rollback.sql'
+      - 'src/Invest/crm/DemandeTelephoneClient.jsx'
+      - 'src/Invest/crm/ficheOffres.mjs'
+      - 'scripts/verif-portail-telephone.mjs'
       - '.github/workflows/verify-portail-client-invest.yml'
 
 permissions:
@@ -74,3 +79,5 @@ jobs:
         run: node scripts/verif-portail-depots.mjs
       - name: Aperçu « Voir comme le client » (admin seulement, lecture seule, même écran que le client)
         run: node scripts/verif-portail-apercu.mjs
+      - name: Téléphone saisi par le client (attend la validation du conseiller, étanchéité, refus, retour arrière)
+        run: node scripts/verif-portail-telephone.mjs
