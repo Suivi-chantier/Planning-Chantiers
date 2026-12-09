@@ -1,4 +1,4 @@
--- Retour arrière de supabase/migrations/20261209180000_passerelles_transmission_invest.sql
+-- Retour arrière de supabase/migrations/20261209153404_passerelles_transmission_invest.sql
 -- (Passerelles Invest ↔ Rénovation, lot 2). Numéro provisoire : à aligner sur
 -- la version enregistrée si la migration est appliquée sous un autre numéro.
 --

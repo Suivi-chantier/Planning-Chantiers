@@ -327,7 +327,7 @@ await test("24. migration : purement additive, FK ON DELETE SET NULL, index uniq
   assert.ok(!/\bdrop\b|\bdelete\b|\btruncate\b|\bupdate\b|\binsert\b|\bpolicy\b|\bgrant\b|\brevoke\b|security\s+definer|create\s+(or\s+replace\s+)?function|create table|not null default|\brole\b|cron\.schedule/.test(reste), "rien d'autre que créer / élargir");
   const alters = sql.match(/alter table [^\s]+/g) || [];
   assert.ok(alters.every((a) => /public\.(operations|notifications|notifications_etat)$/.test(a)), alters.join(", "));
-  assert.match(lire("supabase/migrations/README.md"), /20261209180000_passerelles_transmission_invest\.sql` — \*\*NON appliquée, numéro\nprovisoire\*\*/);
+  assert.match(lire("supabase/migrations/README.md"), /20261209153404_passerelles_transmission_invest\.sql` — appliquée le 09\/12\/2026/);
   assert.match(lire("sql/202612_passerelles_transmission_invest_rollback.sql"), /drop index if exists public\.operations_invest_bien_id_uniq/);
 });
 await test("25. send-push : « transmission_invest » identifie l'appelant AVANT toute lecture, le serveur choisit le destinataire ; « personne » derrière le secret serveur", () => {

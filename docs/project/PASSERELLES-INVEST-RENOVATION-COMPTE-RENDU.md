@@ -7,7 +7,7 @@ fusion, aucune fusion sans le feu vert de François.
 |---|---|---|
 | 0 | État des lieux en lecture seule | terminé, validé le 09/12/2026 |
 | 1 | Une même personne des deux côtés | en ligne le 09/12/2026, interrupteur sur « Coupé » |
-| 2 | Transmission d'un bien à la Rénovation | en attente de François (migration et mise en ligne) |
+| 2 | Transmission d'un bien à la Rénovation | migration appliquée, send-push déployée, mise en ligne en cours (accord de François du 09/12/2026) |
 | 3 | L'Invest suit les travaux | à faire |
 | 4 | Budget Invest, devis et coût réel | à faire |
 
@@ -533,7 +533,7 @@ nouveau rôle, liste des pages inchangée.
 
 ### Migration (NON appliquée, numéro provisoire)
 
-Fichier : `20261209180000_passerelles_transmission_invest.sql`.
+Fichier : `20261209153404_passerelles_transmission_invest.sql` (appliquée le 09/12/2026).
 
 **Ce qu'elle ajoute**
 - Sur les opérations, 5 informations facultatives, vides pour toutes les
@@ -677,13 +677,14 @@ ou « OK sauf Q11 : oui pour les commerciaux ».
 | 09/12/2026 | Lot 1 en ligne (migration version 20261209144601), interrupteur sur « Coupé ». Lot 2 lancé avec les réponses Q1 (destinataire : chargé d'affaires, sinon responsable des transmissions choisi dans les Réglages, sinon « sans destinataire » affiché), Q2 (budget figé, bandeau si modifié), Q3 (abandon : bandeau et notification, aucun changement automatique) | — |
 | 09/12/2026 | Lot 2 : un bien archivé côté Invest est traité comme abandonné | Règle isolée dans le module des biens |
 | 09/12/2026 | Lot 2 rendu, arrêt en attente de François : feu vert pour la migration, la mise à jour du service d'envoi des notifications et la fusion | — |
+| 09/12/2026 | François : « oui aux trois ». Migration appliquée (version 20261209153404, fichier renommé), send-push redéployée (version 9, fichiers relus identiques), lot 2 mis en ligne, interrupteur inchangé | `sql/202612_passerelles_transmission_invest_rollback.sql` ; send-push : redéployer la version de main ; interrupteur sur « Coupé » |
 
 ## Migrations
 
 | Lot | Fichier | Contenu | Statut |
 |---|---|---|---|
 | 1 | `20261209144601_passerelles_clients_invest.sql` | Colonne facultative « client Invest » sur la fiche client Rénovation + index | **appliquée le 09/12/2026** (accord de François). Avant : colonne et index absents. Après : version 20261209144601 enregistrée, colonne présente, 15 fiches, 0 liée |
-| 2 | `20261209180000_passerelles_transmission_invest.sql` | 5 colonnes facultatives « provenance Invest » sur les opérations, règle « une opération par bien », types de notification P1 et P2 | **NON appliquée, numéro provisoire** |
+| 2 | `20261209153404_passerelles_transmission_invest.sql` | 5 colonnes facultatives « provenance Invest » sur les opérations, règle « une opération par bien », types de notification P1 et P2 | **appliquée le 09/12/2026** (accord de François). Avant : colonnes et index absents, types existants tous dans la nouvelle liste. Après : version enregistrée, 5 colonnes + index, 39 opérations, 0 liée. send-push redéployée (version 9) |
 
 ## Ce qui reste à faire par François
 
