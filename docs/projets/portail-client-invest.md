@@ -153,7 +153,7 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 | 0 | Validation de ce fichier par Matthieu | en ligne (validé le 09/12/2026) | arrêt | réponses aux questions ouvertes notées dans le journal | |
 | 0b | Skills Profero `portail-client` et `quotidien-immobilier` (`.claude/skills/`) | en ligne | auto | 44 contrôles verts ; skills listées par la session du 09/12 après fusion | #447 |
 | 1 | État réel : migrations portail appliquées ou non, fonctions déployées, essai avec un compte de démonstration | en ligne (compte rendu du 09/12) | auto (lecture seule) | tableau « construit / en service » dans le compte rendu | — |
-| 1b | Étapes 6 et 7 de la version 1 (le client renseigne ses informations, dépose ses pièces) : présentes à l'écran mais absentes de la base | **en attente de Matthieu** | **arrêt obligatoire (droits)** | décision notée au journal ; puis migrations relues, appliquées, fonction déployée, banc étanchéité deux clients — ou blocs masqués | |
+| 1b | Étapes 6 et 7 de la version 1 (le client renseigne ses informations, dépose ses pièces) : présentes à l'écran mais absentes de la base | en ligne | arrêt droits (accord de Matthieu le 09/12) | migrations appliquées (20261209121847, 20261209121936) ; fonction `portail-depot-document` v1 déployée ; banc d'étanchéité deux clients vert ; 47 contrôles verts | #453 |
 | 2 | Écran du portail découpé : affichage séparé du chargement des données (prérequis de l'aperçu) | en ligne | auto | 20 contrôles verts (dont `verif-portail-ecran`, 16 points) ; application et `/espace-client` ouvertes après déploiement | #449 |
 | 3 | « Voir comme le client » : lecture des données d'un client par un admin, aperçu en lecture seule dans le bureau | à faire | **arrêt obligatoire (droits)** | un non-admin est refusé ; aperçu = écran client (même composants) ; aucun bouton d'écriture | |
 | 4 | Charte bleu nuit et or, mise en page téléphone d'abord, ton chaleureux | à faire | auto | captures téléphone et ordinateur | |
@@ -199,11 +199,14 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 
 ## Questions ouvertes (à trancher avant la tâche concernée)
 
-**Question en attente (09/12/2026), tâche 1b :** les étapes 6 et 7 (le client
-renseigne ses informations, dépose ses pièces) sont à l'écran mais pas dans la
-base. Applique-t-on leurs deux migrations et déploie-t-on la fonction de dépôt
-(après relecture et contrôle d'étanchéité entre deux clients), ou masque-t-on
-ces deux blocs en attendant ? Recommandation de Claude : appliquer.
+**Question en attente (09/12/2026) :** quand un client corrige son numéro de
+téléphone dans le portail, la fiche client est modifiée tout de suite, sans
+vérification par le conseiller (contraire à la règle « le téléphone arrive à
+vérifier » de la skill portail). Garde-t-on ce fonctionnement, ou le numéro
+doit-il attendre la validation du conseiller ? Recommandation de Claude : attendre
+la validation. Ne bloque pas la tâche 3.
+
+**Tranchée le 09/12/2026 :** tâche 1b, étapes 6 et 7 — mises en service.
 
 Historique ci-dessous.
 
@@ -304,6 +307,13 @@ C. **Site de Profero Groupe** — sur quel outil est-il fait (WordPress, Wix,
   redéployer en 14b). Aucun journal pour les envois Apps Script et Gmail : à
   ajouter avant le premier envoi du récapitulatif (tâche 14). La fonction
   `list-team-calendar-events` n'est pas déployée (tâches 11, 15-16).
+- **09/12/2026 — Réponse de Matthieu sur la tâche 1b : « oui, mets-les en
+  service ».** Migrations des étapes 6 et 7 relues, essayées dans une
+  transaction annulée, appliquées ; fonction de dépôt déployée ; banc
+  d'étanchéité sur les deux vrais comptes portail (annulé, comptes inchangés).
+  Versions réelles des migrations différentes de celles du dépôt (appliquées le
+  09/12). Réserve remontée à Matthieu : correction du téléphone écrite
+  directement dans la fiche client.
 
 ## Comptes rendus
 
@@ -371,5 +381,25 @@ déployées sans code dans le dépôt (`send-mission-daily-reminders`,
 Le modèle unique (14a) doit couvrir ou interdire les deux e-mails internes qui
 peuvent partir vers un client.
 
-**Prochaine étape pour la session qui reprend :** réponse de Matthieu sur la
-tâche 1b, puis tâche 3 (arrêt obligatoire : droits).
+**Tâche 1b — étapes 6 et 7 en service (en ligne, #453).** Relecture : aucun
+objet préexistant, dépendances présentes, nouvelles tables
+(`invest_portail_reponses`, `invest_portail_depots`) avec
+`profero_collaborateurs_seulement`, fonctions SECURITY DEFINER filtrées sur
+`portail_client_id()` avec `search_path` vide, aucune écriture dans
+`invest_dossier_etapes`, aucune donnée supprimée ni réécrite. Essai à blanc
+puis application (versions 20261209121847 et 20261209121936, vérifiées dans la
+liste des migrations). Fonction `portail-depot-document` v1 active, contrôle du
+jeton comme les autres fonctions portail. Banc d'étanchéité sur les 2 comptes
+réels, dans une transaction annulée : chaque client ne voit et ne modifie que
+ses propres lignes ; un compte sans portail, un jeton sans population client et
+un visiteur anonyme ne voient rien ; écriture directe dans les tables refusée.
+Comptes avant / après identiques (28 clients, 2 comptes portail, 275 étapes de
+dossier, 436 fichiers). Code : la fiche client affiche « lecture impossible »
+au lieu de « 0 » ; entrée ajoutée au journal des mises à jour (CRM Clients) ;
+plan d'octobre remis à jour. 47 contrôles verts ; déploiement terminé ;
+application et `/espace-client` ouvertes sans erreur. Non vérifié : un vrai
+dépôt de pièce et une vraie saisie depuis un compte client (à faire lors de la
+démonstration de l'étape 3).
+
+**Prochaine étape pour la session qui reprend :** tâche 3 « Voir comme le
+client » (arrêt obligatoire : droits).
