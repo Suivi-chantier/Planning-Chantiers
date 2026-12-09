@@ -24,6 +24,13 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-09",
+    type: "nouveaute",
+    titre: "Plan v2 : hauteurs des niveaux, mesure sur le plan et validation de la géométrie",
+    pages: [{ id: "plan_v2", label: "Plan v2" }],
+    quoi: "Sous le plan d'un niveau, trois nouveaux blocs. « Niveau actif » : altitude, hauteur sous plafond et épaisseur de plancher, modifiables sur place ; une valeur non saisie reste « inconnue », jamais 0. « Valider la géométrie » : l'application dit si les contours sont fermés et valides, ce qui bloque encore la validation (contour invalide, plusieurs plans sur le niveau…), et enregistre votre validation. « Modèle paramétrique du niveau » : la préparation 3D du niveau (murs, ouvertures, pièces avec leur volume quand la hauteur est connue), avec la liste des dimensions inconnues, téléchargeable en fichier JSON. Une validation vaut pour l'état exact du plan : si le plan est modifié ensuite, le niveau passe « à revalider ».",
+    comment: "Ouvrez le plan d'un niveau. Pour mesurer, cliquez « Mesure » au-dessus du plan puis deux points (le curseur s'accroche aux angles des pièces et des murs) : la longueur s'affiche ; Échap efface. Pour valider : cochez « J'ai vérifié l'échelle du plan » ; si vous connaissez une cote réelle (une largeur de pièce par exemple), mesurez-la sur le plan et saisissez sa longueur réelle : un écart de plus de 1 % refuse la validation. Cliquez « Valider la géométrie » : le résultat (validée, ou refusée avec ses raisons) s'affiche et reste enregistré. Le tableau « Bâtiments et niveaux » montre pour chaque niveau le statut de sa géométrie (non validée, validée, à revalider, refusée). Pour la préparation 3D, cliquez « Télécharger (JSON) ».",
+  },  {
+    date: "2026-12-09",
     type: "amelioration",
     titre: "Opportunités : nouveau point de checklist « Aucune photo ne permet de retrouver l'adresse »",
     pages: [{ id: "opportunites", label: "Opportunités" }],
@@ -46,6 +53,7 @@ export const JOURNAL_MAJ = [
     quoi: "Une opportunité peut maintenant être publiée avec une image adaptée à chaque réseau : story (1080 × 1920) pour les stories Instagram et Facebook et le statut WhatsApp, carré (1080 × 1080) pour le fil Instagram et Facebook, paysage (1200 × 627) pour LinkedIn et les liens Facebook. Le format portrait d'origine (1080 × 1350) ne change pas. Même charte bleu nuit et or, même logo, mêmes informations publiques : jamais d'adresse, de vendeur, d'agence, de prix négocié ni de notes.",
     comment: "Dans « Préparer les supports », choisir le format « Image », puis le format de l'image : Portrait, Story, Carré ou Paysage. L'aperçu montre l'image exacte ; « Télécharger l'image (PNG) » la produit aux dimensions du format, avec le format dans le nom du fichier (par exemple OPP-2026-0042-image-story.png). La story montre la photo, le titre, la ville, 4 chiffres clés au plus et l'appel « Recevoir le dossier » ; le carré et le paysage gardent 3 chiffres clés au plus (les premiers choisis). Un chiffre encore « à confirmer » n'apparaît jamais. La mention « estimations prévisionnelles, non garanties » figure toujours en entier sur chaque format, et une opportunité non diffusable porte le filigrane « BROUILLON ». Les textes trop longs sont raccourcis avec « … » pour rester dans le cadre. Chaque téléchargement est noté au registre des supports avec son format.",
   },
+
   {
     date: "2026-12-09",
     type: "nouveaute",

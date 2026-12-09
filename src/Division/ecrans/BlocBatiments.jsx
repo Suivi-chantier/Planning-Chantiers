@@ -5,7 +5,8 @@
 // (règles de saisie : saisieNiveau.mjs). Écritures : division_batiments et
 // division_niveaux uniquement (src/Division/donnees/etudesDonnees.js).
 // Colonne « Plan » : version courante du plan de chaque niveau (lue par
-// EcranEtude) et bouton d'ouverture du plan / de l'import du relevé.
+// EcranEtude), statut de la géométrie (non validée, validée, à revalider,
+// refusée) et bouton d'ouverture du plan / de l'import du relevé.
 // ─────────────────────────────────────────────────────────────────────────────
 import React, { useCallback, useEffect, useState } from "react";
 import { Plus, Pencil, Map as IconePlan } from "lucide-react";
@@ -14,6 +15,7 @@ import { supabase } from "../../supabase";
 import { listerBatiments, creerBatiment, listerNiveaux, creerNiveau, modifierNiveau } from "../donnees/etudesDonnees.js";
 import { validerNiveau, afficherMetres, metresVersSaisie, niveauxDuBatiment } from "./saisieNiveau.js";
 import { stylesPlanV2 } from "./stylesPlanV2.js";
+import { Pastille } from "./plan/ValidationGeometrie.jsx";
 
 const NIVEAU_VIDE = { libelle: "", altitude: "", epaisseur: "", hsp: "" };
 
@@ -42,7 +44,7 @@ function FormNiveau({ s, T, acc, initial, enCours, erreurs, onAnnuler, onValider
   );
 }
 
-export default function BlocBatiments({ T, acc, etudeId, lectureSeule = false, plans = null, niveauOuvertId = null, onOuvrirPlan = null, onNiveauxCharges = null }) {
+export default function BlocBatiments({ T, acc, etudeId, lectureSeule = false, plans = null, statuts = null, rafraichir = 0, niveauOuvertId = null, onOuvrirPlan = null, onNiveauxCharges = null }) {
   const s = stylesPlanV2(T, acc);
   const [donnees, setDonnees] = useState({ charge: false, batiments: [], niveaux: [], erreurBat: null, erreurNiv: null });
   const [nouveauBat, setNouveauBat] = useState(null);               // texte du libellé, null = fermé
@@ -55,7 +57,7 @@ export default function BlocBatiments({ T, acc, etudeId, lectureSeule = false, p
     const [b, n] = await Promise.all([listerBatiments(supabase, etudeId), listerNiveaux(supabase, etudeId)]);
     setDonnees({ charge: true, batiments: b.batiments, niveaux: n.niveaux, erreurBat: b.erreur, erreurNiv: n.erreur });
     if (!b.erreur && !n.erreur) onNiveauxCharges?.(b.batiments.flatMap((bat) => niveauxDuBatiment(n.niveaux, bat.id)));
-  }, [etudeId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [etudeId, rafraichir]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { charger(); }, [charger]);
 
   const ajouterBatiment = async () => {
@@ -162,6 +164,10 @@ export default function BlocBatiments({ T, acc, etudeId, lectureSeule = false, p
                               {plans && <td style={s.td} data-plan-v2-plan-niveau={n.id}>
                                 {!plans.charge ? "…" : plans.erreur ? <span style={s.inconnu}>inconnu</span>
                                   : plans.parNiveau[n.id] ? `version ${plans.parNiveau[n.id].version}` : <span style={s.inconnu}>aucun plan</span>}
+                                {plans.parNiveau?.[n.id] && statuts?.charge && (
+                                  <div style={{ marginTop: 3 }}>{statuts.erreur || !statuts.parNiveau[n.id] ? <span style={s.inconnu}>géométrie : statut inconnu</span>
+                                    : <Pastille statut={statuts.parNiveau[n.id].geometry.status} prefixe="Géométrie "/>}</div>
+                                )}
                                 {onOuvrirPlan && (
                                   <div><button onClick={() => onOuvrirPlan(n)} style={{ ...s.boutonDiscret, marginTop: 4, ...(niveauOuvertId === n.id ? { borderColor: acc.border, color: acc.accent } : {}) }}>
                                     <Icon as={IconePlan} size={12}/> {plans.parNiveau?.[n.id] ? "Voir le plan" : lectureSeule ? "Plan" : "Importer le relevé"}

@@ -1,7 +1,9 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // Page « Plan v2 » — une étude ouverte : en-tête (nom, adresse, notes),
 // archivage, bâtiments et niveaux (BlocBatiments), plan d'un niveau
-// (import du relevé iMapper et affichage : plan/PanneauPlan), étapes à venir.
+// (import du relevé iMapper et affichage : plan/PanneauPlan ; niveau actif,
+// validation de la géométrie, sortie paramétrique : plan/BlocNiveauPlan),
+// étapes à venir.
 // À l'ouverture, la version courante du plan de chaque niveau est relue ; le
 // premier niveau qui a un plan s'affiche directement.
 // On n'efface jamais une étude : on l'archive (elle reste consultable avec
@@ -13,6 +15,7 @@ import { Icon } from "../../ui";
 import { supabase } from "../../supabase";
 import { archiverEtude } from "../donnees/etudesDonnees.js";
 import { versionsCourantesEtude } from "../donnees/importDonnees.js";
+import { statutsNiveauxEtude } from "../donnees/niveauxDonnees.js";
 import { ETAPES_A_VENIR } from "./saisieNiveau.js";
 import { stylesPlanV2 } from "./stylesPlanV2.js";
 import BlocBatiments from "./BlocBatiments.jsx";
@@ -27,6 +30,8 @@ export default function EcranEtude({ T, acc, etudeInitiale, chantier, onRetour }
   const archivee = !!etude.archivee_le;
   const [plans, setPlans] = useState({ charge: false, parNiveau: {}, erreur: null });
   const [niveauOuvert, setNiveauOuvert] = useState(null);
+  const [statuts, setStatuts] = useState({ charge: false, parNiveau: {}, erreur: null }); // validation de la géométrie par niveau
+  const [rafraichir, setRafraichir] = useState(0);
   const niveaux = useRef(null);
   const plansRef = useRef(plans);
   const auto = useRef(false);
@@ -48,8 +53,11 @@ export default function EcranEtude({ T, acc, etudeInitiale, chantier, onRetour }
       setPlans(plansRef.current);
       ouvrirPremier();
     });
+    statutsNiveauxEtude(supabase, etude.id).then((r) => { if (actif) setStatuts({ charge: true, parNiveau: r.parNiveau, erreur: r.erreur }); });
     return () => { actif = false; };
   }, [etude.id, ouvrirPremier]);
+  const statutNiveau = useCallback((niveauId, st) => setStatuts((x) => ({ ...x, parNiveau: { ...x.parNiveau, [niveauId]: st } })), []);
+  const niveauModifie = useCallback((n) => { setNiveauOuvert(n); setRafraichir((x) => x + 1); }, []);
   const niveauxCharges = useCallback((liste) => {
     niveaux.current = liste;
     setNiveauOuvert((o) => (o ? liste.find((x) => x.id === o.id) || null : o)); // valeurs du niveau à jour (HSP…)
@@ -102,7 +110,7 @@ export default function EcranEtude({ T, acc, etudeInitiale, chantier, onRetour }
         {archivage.erreur && <div style={{ ...s.erreur, marginTop: 8 }}>{archivage.erreur}</div>}
       </div>
 
-      <BlocBatiments T={T} acc={acc} etudeId={etude.id} lectureSeule={archivee} plans={plans}
+      <BlocBatiments T={T} acc={acc} etudeId={etude.id} lectureSeule={archivee} plans={plans} statuts={statuts} rafraichir={rafraichir}
         niveauOuvertId={niveauOuvert?.id || null} onOuvrirPlan={setNiveauOuvert} onNiveauxCharges={niveauxCharges}/>
 
       {plans.erreur && <div style={{ ...s.card, ...s.erreur }}>Versions des plans illisibles ({plans.erreur}) : l'état des plans par niveau est inconnu.</div>}
@@ -113,7 +121,8 @@ export default function EcranEtude({ T, acc, etudeInitiale, chantier, onRetour }
             <div style={s.titre}>Plan du niveau « {niveauOuvert.libelle} »</div>
             <button onClick={() => setNiveauOuvert(null)} style={s.boutonDiscret}>Fermer le plan</button>
           </div>
-          <PanneauPlan key={niveauOuvert.id} T={T} s={s} etude={etude} niveau={niveauOuvert} lectureSeule={archivee} onVersion={versionEnregistree}/>
+          <PanneauPlan key={niveauOuvert.id} T={T} s={s} etude={etude} niveau={niveauOuvert} lectureSeule={archivee} onVersion={versionEnregistree}
+            onNiveauModifie={niveauModifie} onStatut={statutNiveau}/>
         </div>
       )}
 
