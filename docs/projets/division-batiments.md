@@ -117,9 +117,9 @@ vivent dans `tests/division/`.
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
 | 1 | **Étape 1** — Réponses de référence : script (dans une copie locale de Profero Plan) qui fait tourner le moteur Python sur les 6 DXF de test et enregistre en JSON imports, surfaces, contrôles, règles, scénarios 3A/3B. Copie des DXF et des JSON dans `tests/division/`. Aucun écran. | en ligne | Contrôles verts | JSON produits par le vrai moteur, nombre de cas listé | [#457](https://github.com/Suivi-chantier/Planning-Chantiers/pull/457) |
-| 2 | Module pur de géométrie (validation de polygone, surface, union, découpe, distance, index spatial) : bibliothèque libre à choisir (licence vérifiée). `verif-division-geometrie`. | à faire | Contrôles verts | Surfaces identiques aux références à 1e-6 m² | — |
+| 2 | Module pur de géométrie (validation de polygone, surface, union, découpe, distance, index spatial) : bibliothèque libre à choisir (licence vérifiée). `verif-division-geometrie`. | en cours | Contrôles verts | Surfaces identiques aux références à 1e-6 m² | — |
 | 3 | Tables Supabase (études rattachées à `chantiers`, niveaux, fichiers sources, versions de plan, contraintes, validations, gammes, relevé technique, usages, générations, scénarios, lots, variantes, révisions, journal assistant), migration additive + `profero_collaborateurs_seulement` ; couche de lecture / écriture. | en ligne | Migration additive vérifiée | Tables créées, policy posée, l'application s'ouvre | [#459](https://github.com/Suivi-chantier/Planning-Chantiers/pull/459) |
-| 4 | Page « Plan v2 » : `src/access.js` (admin + conducteurs, réponse du 09/12/2026), navigation, liste des études par chantier, création d'une étude et de ses niveaux. Entrée `journalMaj.js`. | en cours | **Arrêt obligatoire (droits d'accès)** : relecture de la configuration en base avant mise en ligne | Page visible des rôles prévus (configuration relue) | — |
+| 4 | Page « Plan v2 » : `src/access.js` (admin + conducteurs, réponse du 09/12/2026), navigation, liste des études par chantier, création d'une étude et de ses niveaux. Entrée `journalMaj.js`. | en ligne | **Arrêt obligatoire (droits d'accès)** : relecture de la configuration en base avant mise en ligne | Page visible des rôles prévus (configuration relue) | [#463](https://github.com/Suivi-chantier/Planning-Chantiers/pull/463) |
 | 5 | **Étape 2** — Import DXF pur (unités, entités, blocs, textes, cotes, classification identifié / proposé / inconnu, reconstruction iMapper : marqueurs, contours, murs et ouvertures, plans multiples). `verif-division-import`. | à faire | Contrôles verts | Réponses de référence identiques sur les 6 DXF | — |
 | 6 | Dépôt du DXF dans la page, rapport d'import, choix du plan (G1–G4), fichier source conservé ; affichage du plan (interface Konva de Profero Plan reprise). | à faire | Contrôles verts | Capture sur un vrai relevé en base | — |
 | 7 | Niveaux (altitudes, HSP), mesure, validation de la géométrie, sortie paramétrique. | à faire | Contrôles verts | Surfaces affichées = références ; capture | — |
@@ -192,6 +192,9 @@ vivent dans `tests/division/`.
 
 - 09/12/2026 — Tâche 4 : la configuration des accès en base (`planning_config.access_pages_renovation`) remplace la liste par défaut pour chaque rôle sauf admin. Sans modification, seul admin voit « Plan v2 » (ajout automatique). Pour appliquer la décision de François (admin + conducteurs), `plan_v2` est ajouté à la liste `conducteur` en base après la mise en ligne de la page. `super_admin` ne la verra pas (question posée à François).
 
+- 09/12/2026 — François : les comptes Super Admin ne voient pas la page Plan v2 (« non pas besoin »).
+- 09/12/2026 — Tâche 2 : aucune dépendance ajoutée ; algorithmes de JTS (licence EDL-1.0) réécrits en suivant GEOS 3.14.1 (JSTS et Turf écartés : ordre des sommets différent, donc identifiants 3B différents). 9 écarts connus et bornés, comptés à part sans faire échouer le contrôle : 1 identifiant 3B ambigu à cause de l'arrondi des références à 9 décimales (retrouvé en essayant les deux côtés de l'égalité) ; 3 tampons avec un écart < 1e-15 m sur un sommet d'arc ; 5 tampons dont les contours se recoupent (même forme et même surface, ordre des sommets différent). Aucun écart de surface. À surveiller à la tâche 14 (identifiants après fusion d'espaces).
+
 ## Comptes rendus
 
 ### Tâche 1 — Réponses de référence (09/12/2026, en cours : demande de fusion à ouvrir)
@@ -232,7 +235,13 @@ des fichiers de test synthétiques de Profero Plan) :
 
 Modules purs `src/Division/regles/` : référentiel des contraintes (38 types), gammes, moteur de règles, règles PRO-001 à 010. Contrôle `verif-division-regles` : 199 cas de référence reproduits sans écart (exemple issu des tests, données fictives). Pas d'entrée `journalMaj.js` (rien de visible).
 
-### Tâche 4 — page Plan v2 (en cours)
+### Tâche 4 — page Plan v2 (en ligne le 09/12/2026, #463)
+
+Après mise en ligne et déploiement : `plan_v2` ajouté à la liste `conducteur` de `planning_config.access_pages_renovation` (17 → 18 pages, rien d'autre changé). Visible : admin (ajout automatique) et conducteurs. Non visible : super_admin (décision de François), commercial, comptable, charge_affaires, ouvrier.
 
 Page « Plan v2 » : choix du chantier, études du chantier (création, archivage sans suppression), bâtiments et niveaux (une hauteur vide s'affiche « inconnue », jamais 0). Import DXF, contraintes, relevé technique, découpes, assistant et exports affichés « à venir », sans bouton. Contrôle `verif-division-page` : 61/61 ; compilation de l'application vérifiée.
+
+### Tâche 2 — géométrie (en cours)
+
+Module pur `src/Division/geometrie/` (15 modules) : validation, surfaces, union, intersection, différence, découpe, tampons, distances, transformations, index spatial, identifiants stables. Contrôle `verif-division-geometrie` : 4387 / 4396 résultats identiques à Shapely au caractère près, les 9 autres expliqués au journal ; toutes les surfaces identiques (exemple issu des tests, données fictives). La géométrie locale provisoire de la tâche 8 sera remplacée par ce module avant les écrans (tâche 10).
 

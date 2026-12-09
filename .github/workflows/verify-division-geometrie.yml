@@ -1,0 +1,23 @@
+name: Verify Division Geometrie
+
+on:
+  pull_request:
+    paths:
+      - 'src/Division/geometrie/**'
+      - 'tests/division/**'
+      - 'scripts/verif-division-geometrie.mjs'
+      - '.github/workflows/verify-division-geometrie.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Module géométrique de la division identique à Shapely (références et corpus)
+        run: node scripts/verif-division-geometrie.mjs
