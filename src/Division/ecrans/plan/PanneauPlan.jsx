@@ -4,6 +4,8 @@
 // Analyse (contrôle de la géométrie, revue) : analyserPlan du moteur, sur
 // l'état enregistré (VuePlan.jsx). Sous le plan (tâche 7) : niveau actif,
 // validation de la géométrie et sortie paramétrique (BlocNiveauPlan.jsx).
+// Onglet « Découpes (mode A) » : scénarios de regroupement de pièces sur la
+// version courante (decoupes/PanneauDecoupes.jsx).
 // ─────────────────────────────────────────────────────────────────────────────
 import React, { useCallback, useEffect, useState } from "react";
 import { supabase } from "../../../supabase";
@@ -12,6 +14,7 @@ import { lireImportEtFichier } from "../../donnees/importDonnees.js";
 import BlocImport from "./BlocImport.jsx";
 import VuePlan from "./VuePlan.jsx";
 import RapportImport from "./RapportImport.jsx";
+import PanneauDecoupes from "../decoupes/PanneauDecoupes.jsx";
 import BlocNiveauPlan from "./BlocNiveauPlan.jsx";
 
 const dateFr = (d) => (d ? new Date(d).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) : "");
@@ -21,6 +24,7 @@ export default function PanneauPlan({ T, s, etude, niveau, lectureSeule = false,
   const [plan, setPlan] = useState({ charge: false, version: null, erreur: null });
   const [rapport, setRapport] = useState({ import: null, fichier: null, erreur: null });
   const [message, setMessage] = useState(null);
+  const [vue, setVue] = useState("plan");
 
   const charger = useCallback(async () => {
     setPlan({ charge: false, version: null, erreur: null });
@@ -42,8 +46,20 @@ export default function PanneauPlan({ T, s, etude, niveau, lectureSeule = false,
   };
 
   const v = plan.version;
+  const onglet = (cle, libelle) => (
+    <button type="button" onClick={() => setVue(cle)} aria-pressed={vue === cle} data-plan-v2-vue={cle} style={s.bouton(vue === cle)}>{libelle}</button>
+  );
+  if (v && vue === "decoupes") {
+    return (
+      <div data-plan-v2-panneau={niveau.id}>
+        <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>{onglet("plan", "Plan et import")}{onglet("decoupes", "Découpes (mode A)")}</div>
+        <PanneauDecoupes key={`${niveau.id}:${v.version}`} T={T} s={s} etude={etude} niveau={niveau} version={v} lectureSeule={lectureSeule}/>
+      </div>
+    );
+  }
   return (
     <div data-plan-v2-panneau={niveau.id}>
+      {v && <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>{onglet("plan", "Plan et import")}{onglet("decoupes", "Découpes (mode A)")}</div>}
       {!lectureSeule && !plan.erreur && plan.charge && (
         <BlocImport s={s} T={T} etude={etude} niveau={niveau} versionCourante={v} importCourant={rapport.import} onImporte={importe}/>
       )}
