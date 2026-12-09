@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-09",
     type: "nouveaute",
+    titre: "Plan v2 : scénarios de découpe par regroupement de pièces (mode A), comparaison et choix d'un scénario",
+    pages: [{ id: "plan_v2", label: "Plan v2" }],
+    quoi: "Sur le plan d'un niveau, l'application propose maintenant des façons de découper l'étage en logements en regroupant les pièces existantes (sans nouvelle cloison). Avant de lancer, un bilan dit ce qui bloque (par exemple : géométrie pas encore validée), ce qui manque (entrées, passages entre pièces, chutes, fenêtres, hauteurs) et ce qui reste incertain. Chaque proposition affiche ses logements (typologie et surface), les surfaces privatives, communes et non affectées, une note sur 100 avec le détail des 5 critères, ses réserves et ses points bloquants. Une donnée inconnue s'affiche « inconnu », jamais comme un bon résultat ; une recherche coupée par la limite de temps est signalée « recherche non exhaustive ». Le plan d'origine n'est jamais modifié.",
+    comment: "Ouvrez le plan d'un niveau puis cliquez « Découpes (mode A) ». Onglet « Paramètres » : lisez le bilan « Préparation », choisissez le nombre de logements (nombre exact, ou « Exploration » de 2 à N), les typologies, la gamme de travaux (économique, équilibrée, ambitieuse) et, si besoin, les surfaces de confort, puis « Lancer la recherche ». Le calcul se fait en arrière-plan : la page reste utilisable. Tant que la géométrie du niveau n'est pas validée, le bouton reste grisé et le bilan l'explique. Onglet « Résultats » : « Afficher sur le plan » colore chaque logement (couleur et motif de trait différents) ; cochez « Comparer » sur 2 ou 3 propositions puis « Comparer » pour les voir côte à côte ; « Retenir pour édition » enregistre votre choix. Chaque recherche est enregistrée et la dernière se réaffiche à l'ouverture. Le redécoupage avec nouvelles cloisons (mode B) arrive dans une prochaine mise à jour.",
+  },
+  {
+    date: "2026-12-09",
+    type: "nouveaute",
     titre: "Plan v2 : hauteurs des niveaux, mesure sur le plan et validation de la géométrie",
     pages: [{ id: "plan_v2", label: "Plan v2" }],
     quoi: "Sous le plan d'un niveau, trois nouveaux blocs. « Niveau actif » : altitude, hauteur sous plafond et épaisseur de plancher, modifiables sur place ; une valeur non saisie reste « inconnue », jamais 0. « Valider la géométrie » : l'application dit si les contours sont fermés et valides, ce qui bloque encore la validation (contour invalide, plusieurs plans sur le niveau…), et enregistre votre validation. « Modèle paramétrique du niveau » : la préparation 3D du niveau (murs, ouvertures, pièces avec leur volume quand la hauteur est connue), avec la liste des dimensions inconnues, téléchargeable en fichier JSON. Une validation vaut pour l'état exact du plan : si le plan est modifié ensuite, le niveau passe « à revalider ».",
