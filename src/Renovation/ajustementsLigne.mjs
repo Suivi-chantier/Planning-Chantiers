@@ -412,3 +412,50 @@ function fmt(n) {
   if (v == null) return "—";
   return String(arrondir(v, 3)).replace(".", ",");
 }
+
+// ─── Import du devis dans le Phasage ─────────────────────────────────────────
+const normTexte = (s) => str(s).toLowerCase().replace(/\s+/g, " ");
+
+/** Heures et matériaux EFFECTIFS d'une ligne (ajustés si elle l'est). */
+function compositionLigne(ligne) {
+  const d = ligne?.calcul_detail || {};
+  return {
+    heuresUnitaires: num(d.heures_unitaires),
+    materiauxLiens: (Array.isArray(d.materiaux) ? d.materiaux : [])
+      .filter(m => m && m.materiau_id != null)
+      .map(m => ({ materiau_id: m.materiau_id, quantite: num(m.quantite) })),
+  };
+}
+const signatureComposition = (c) => JSON.stringify([c.heuresUnitaires, [...c.materiauxLiens].sort((a, b) => String(a.materiau_id).localeCompare(String(b.materiau_id))).map(m => [String(m.materiau_id), m.quantite])]);
+
+/**
+ * Ligne de chiffrage correspondant à une ligne du devis importé dans le
+ * Phasage, pour reprendre ses heures et matériaux AJUSTÉS au lieu de ceux de
+ * la bibliothèque.
+ *   1. lignes du (des) chiffrage(s) rattaché(s) au chantier issues du même ouvrage ;
+ *   2. resserrées sur le même texte (le devis reprend le texte de la ligne),
+ *      sinon sur la même quantité ;
+ *   3. aucune ajustée → « aucune » (comportement d'avant : bibliothèque) ;
+ *      toutes de même composition → « ajustee » ; sinon « ambigu » (on ne
+ *      devine pas : bibliothèque, et l'aperçu le signale).
+ * @param item    { bibliothequeId, libelle, quantite } (ligne du devis importé)
+ * @param lignes  lignes profero_ouvrages_selectionnes des chiffrages du chantier
+ * @returns {{ statut: 'aucune'|'ajustee'|'ambigu', ligne?, heuresUnitaires?, materiauxLiens?, resume?, nb? }}
+ */
+export function ajustementPourImport({ bibliothequeId = null, libelle = "", quantite = null } = {}, lignes = []) {
+  if (bibliothequeId == null) return { statut: "aucune" };
+  const candidates = (Array.isArray(lignes) ? lignes : []).filter(l => l && l.bibliotheque_id != null && String(l.bibliotheque_id) === String(bibliothequeId));
+  if (candidates.length === 0) return { statut: "aucune" };
+  const t = normTexte(libelle);
+  let retenues = t ? candidates.filter(l => normTexte(l.item) === t || normTexte(texteSansCode(l.item)) === normTexte(texteSansCode(libelle))) : [];
+  if (retenues.length === 0 && num(quantite) != null) retenues = candidates.filter(l => egal(num(l.quantite), num(quantite)));
+  if (retenues.length === 0) retenues = candidates;
+  if (!retenues.some(ligneEstAjustee)) return { statut: "aucune" };
+  const compos = retenues.map(compositionLigne);
+  const sig = signatureComposition(compos[0]);
+  if (!compos.every(c => signatureComposition(c) === sig) || compos[0].heuresUnitaires == null || compos[0].heuresUnitaires <= 0) {
+    return { statut: "ambigu", nb: retenues.length };
+  }
+  const ligne = retenues.find(ligneEstAjustee);
+  return { statut: "ajustee", ligne, ...compos[0], resume: resumerAjustements(ligne) };
+}

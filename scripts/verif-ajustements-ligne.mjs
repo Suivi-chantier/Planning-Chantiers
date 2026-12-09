@@ -194,3 +194,36 @@ ok("texte : code conservé, texte remplacé", () => {
 });
 
 console.log(`\n${n} vérifications réussies (données fictives).`);
+
+// ─── Import du devis dans le Phasage ─────────────────────────────────────────
+import { ajustementPourImport } from "../src/Renovation/ajustementsLigne.mjs";
+console.log("Import du devis dans le Phasage :");
+const LIGNE_AUTRE_ZONE = { ...LIGNE, id: "l2", zone: "Studio", quantite: "1" };
+
+ok("ligne non ajustée : bibliothèque, comme avant", () => {
+  assert.equal(ajustementPourImport({ bibliothequeId: "o-elec", libelle: LIGNE.item, quantite: 2 }, [LIGNE]).statut, "aucune");
+  assert.equal(ajustementPourImport({ bibliothequeId: "o-autre", libelle: "x" }, [LIGNE_AJ]).statut, "aucune");
+  assert.equal(ajustementPourImport({ bibliothequeId: null }, [LIGNE_AJ]).statut, "aucune");
+});
+
+ok("ligne ajustée retrouvée par son texte : heures et matériaux ajustés", () => {
+  const r = ajustementPourImport({ bibliothequeId: "o-elec", libelle: LIGNE_AJ.item, quantite: 2 }, [LIGNE_AUTRE_ZONE, LIGNE_AJ]);
+  assert.equal(r.statut, "ajustee");
+  assert.equal(r.heuresUnitaires, 42);
+  assert.deepEqual(r.materiauxLiens.map(m => [m.materiau_id, m.quantite]), [["prise", 12], ["boite", 12], ["cable", 100], ["saillie", 1]]);
+});
+
+ok("même ouvrage, plusieurs lignes : resserré sur la quantité", () => {
+  const r = ajustementPourImport({ bibliothequeId: "o-elec", libelle: "E-900 : autre texte", quantite: 2 }, [LIGNE_AUTRE_ZONE, LIGNE_AJ]);
+  assert.equal(r.statut, "ajustee");
+  const r2 = ajustementPourImport({ bibliothequeId: "o-elec", libelle: "E-900 : autre texte", quantite: 1 }, [LIGNE_AUTRE_ZONE, LIGNE_AJ]);
+  assert.equal(r2.statut, "aucune");
+});
+
+ok("lignes indiscernables de compositions différentes : signalé, jamais deviné", () => {
+  const r = ajustementPourImport({ bibliothequeId: "o-elec", libelle: "E-900 : autre texte", quantite: 9 }, [LIGNE_AUTRE_ZONE, LIGNE_AJ]);
+  assert.equal(r.statut, "ambigu");
+  assert.equal(r.nb, 2);
+});
+
+console.log(`\n${n} vérifications réussies au total (données fictives).`);

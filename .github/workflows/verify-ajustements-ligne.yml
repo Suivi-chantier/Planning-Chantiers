@@ -9,6 +9,8 @@ on:
       - 'src/Renovation/chiffragePricing.mjs'
       - 'src/Renovation/codeOuvrage.mjs'
       - 'src/Renovation/PageInfoClient.jsx'
+      - 'src/Renovation/PhasageV2.jsx'
+      - 'src/Renovation/reportRatiosBibliotheque.mjs'
       - 'scripts/verif-ajustements-ligne.mjs'
       - '.github/workflows/verify-ajustements-ligne.yml'
 
@@ -26,6 +28,8 @@ jobs:
           cache: npm
       - name: Fixtures ajustements de ligne (heures, matériaux, texte, actualisation)
         run: node scripts/verif-ajustements-ligne.mjs
+      - name: Report bibliothèque → phasage (cadence ajustée au chiffrage)
+        run: node scripts/verif-report-ratios-bibliotheque.mjs
       - name: Fixtures chiffrage (non-régression)
         run: node scripts/verif-chiffrage-pricing.mjs
       - name: Installer dépendances
