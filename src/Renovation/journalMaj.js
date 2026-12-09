@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-09",
     type: "nouveaute",
+    titre: "Portail client Invest : « Voir comme le client », l'écran exact de votre client, en lecture seule",
+    pages: [{ id: "crm", label: "CRM Clients" }],
+    quoi: "Un administrateur peut désormais voir l'espace client d'un client Profero Invest exactement comme le client le voit (son dossier, ses étapes, ses tâches, ses documents, ses informations et ses pièces), sans se connecter à son compte. Utile pour vérifier ce qui est montré avant d'en parler avec lui.",
+    comment: "Sur la fiche du client (CRM), menu « ••• » puis « Voir comme le client » (administrateurs seulement). Un bandeau rappelle qu'il s'agit d'un aperçu en lecture seule : aucun bouton d'envoi, de saisie ou de dépôt n'est affiché. Si le client n'a pas encore d'accès au portail, l'aperçu le dit au lieu d'afficher un écran vide ; si la lecture échoue, l'erreur est affichée.",
+  },
+  {
+    date: "2026-12-09",
+    type: "nouveaute",
     titre: "Portail client Invest : vos clients peuvent maintenant renseigner leurs informations et déposer leurs pièces depuis leur espace",
     pages: [{ id: "crm", label: "CRM Clients" }],
     quoi: "Depuis son espace client, un client Profero Invest peut désormais compléter ou corriger ses informations (foyer, revenus et charges, patrimoine, crédits, objectifs), corriger son numéro de téléphone, et déposer les pièces que son conseiller lui demande (PDF, JPG ou PNG, 10 Mo au plus), ou un autre document. Rien de ce qu'il envoie n'entre directement dans son dossier : tout arrive « à vérifier » chez Profero, et chaque client ne voit que ses propres envois.",

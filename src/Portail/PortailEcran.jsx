@@ -20,8 +20,9 @@ export const C = { fond: "#f7f1e5", carte: "#ffffff", texte: "#111827", doux: "#
   vert: "#16a34a", bleu: "#2563eb", ambre: "#b45309", rouge: "#b91c1c" };
 const TON = { fait: C.vert, actif: C.bleu, attente: C.ambre, neutre: C.doux };
 
-const CSS = `
-  html,body{margin:0}
+// Styles de l'espace (classes pc-*, sans règle globale) : partagés avec l'aperçu du bureau
+// (ApercuClient.jsx), qui les injecte sans toucher à html/body ni occuper toute la hauteur.
+export const CSS_ESPACE = `
   .pc-racine{min-height:100vh;background:${C.fond};color:${C.texte};font-family:'Barlow',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;-webkit-text-size-adjust:100%}
   .pc-racine *{box-sizing:border-box}
   .pc-entete{background:#fff;color:${C.texte};border-bottom:3px solid ${C.or}}
@@ -39,6 +40,10 @@ const CSS = `
   .pc-etapes{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
   @media (max-width:520px){.pc-ligne{flex-direction:column;align-items:flex-start;gap:6px}}
 `;
+// Écran plein du client : même styles + marge du document à zéro.
+const CSS = `
+  html,body{margin:0}
+${CSS_ESPACE}`;
 export const Pastille = ({ ton, children }) => (
   <span className="pc-pastille" style={{ color: TON[ton] || C.doux, background: `${TON[ton] || C.doux}14`, border: `1px solid ${TON[ton] || C.doux}35` }}>{children}</span>
 );
