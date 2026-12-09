@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-09",
+    type: "amelioration",
+    titre: "Portail client Invest : le nouveau téléphone donné par le client est vérifié par son conseiller avant d'être enregistré",
+    pages: [{ id: "crm", label: "CRM Clients" }],
+    quoi: "Jusqu'ici, quand un client corrigeait son numéro de téléphone dans son espace client, la fiche était modifiée tout de suite, sans contrôle. Désormais, comme pour le reste de ses informations, le nouveau numéro attend la validation du conseiller : la fiche garde l'ancien numéro tant que personne n'a accepté. Le client voit dans son espace que son nouveau numéro est « en cours de vérification par votre conseiller », puis s'il a été enregistré ou non.",
+    comment: "Fiche du client (CRM) : un encadré « Le client a donné un nouveau numéro de téléphone » apparaît en haut, avec l'ancien et le nouveau numéro et deux boutons, « Accepter » (le téléphone de la fiche change) et « Refuser » (un motif facultatif est montré au client). La demande est aussi comptée dans « À faire maintenant » et dans l'état du dossier. Si le client saisit plusieurs numéros à la suite, seul le dernier est à vérifier. Si la lecture échoue, la fiche l'indique en rouge au lieu de laisser croire qu'il n'y a rien à vérifier.",
+  },
+  {
+    date: "2026-12-09",
     type: "nouveaute",
     titre: "Portail client Invest : « Voir comme le client », l'écran exact de votre client, en lecture seule",
     pages: [{ id: "crm", label: "CRM Clients" }],
