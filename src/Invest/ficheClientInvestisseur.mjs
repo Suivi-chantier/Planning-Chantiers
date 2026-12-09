@@ -18,6 +18,7 @@
 
 import { htmlLogoGroupe, LOGO_SYMBOLE_DEFAUT } from "./logoGroupe.mjs";
 import { GESTION_PRICES } from "./calcul/constantesSimulation.mjs";
+import { CHARTE_FICHE } from "./charteFiche.mjs";
 
 /** Champs qui ne doivent jamais apparaître sur la fiche client. */
 export const CHAMPS_MASQUES_FICHE_CLIENT = Object.freeze(["prixAchat", "prixNegocie", "budgetTravaux"]);
@@ -26,14 +27,11 @@ export const CHAMPS_MASQUES_FICHE_CLIENT = Object.freeze(["prixAchat", "prixNego
 export const LOGO_FICHE_DEFAUT = LOGO_SYMBOLE_DEFAUT;
 
 /**
- * Couleurs de la charte : mêmes valeurs que `MARQUE` (`src/constants.js`),
- * recopiées parce que `constants.js` charge Supabase et ne peut pas être lu
- * par un module pur. `verif-invest-fiche-client` vérifie qu'elles sont égales.
+ * Couleurs de la charte : définies dans `charteFiche.mjs` (module sans import, partagé
+ * avec l'espace client), mêmes valeurs que `MARQUE` (`src/constants.js`).
+ * `verif-invest-fiche-client` vérifie qu'elles sont égales.
  */
-export const CHARTE_FICHE = Object.freeze({
-  marine900: "#071426", bleu700: "#133477", or500: "#d6a84c", or600: "#b8872c",
-  creme: "#f7f1e5", encre: "#111827", discret: "#667085",
-});
+export { CHARTE_FICHE };
 
 /** Zoom de la carte : échelle de la commune. */
 export const ZOOM_CARTE_VILLE = 12;

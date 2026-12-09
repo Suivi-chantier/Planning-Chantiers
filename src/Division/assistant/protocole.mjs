@@ -34,6 +34,7 @@ export const DEVISE = "EUR";
  * Limites quotidiennes par étude. Appels et jetons : valeurs de Profero Plan
  * (daily_calls_per_project, daily_tokens_per_project). Coût : Profero Plan n'en
  * fixait pas par défaut (aucun tarif connu) ; ici 2 € par étude et par jour.
+ * DÉCISION DE FRANÇOIS (09/12/2026) : plafond de 2 € par étude et par jour conservé.
  * Surchargeables par étude (table division_assistant_limites).
  */
 export const LIMITES_DEFAUT = Object.freeze({ appelsParJour: 300, jetonsParJour: 600_000, coutParJour: 2.0 });
@@ -90,8 +91,11 @@ export const OUTILS = Object.freeze([
     description: "Variante : statut technique, surfaces (moteur), lots, blocages, réserves, usages.", schema: objet({ variant_id: VARIANTE }) },
   { nom: "get_rules", genre: "LECTURE", libelle: "Règles Profero",
     description: "Règles architecturales PRO-001 à PRO-010 et réglages de l'étude.", schema: objet({}) },
+  { nom: "evaluate_rules", genre: "LECTURE", libelle: "Évaluation des règles",
+    description: "Évaluation des règles PRO-001 à PRO-010 sur une variante (statuts, notes, couverture, données manquantes, réserves).",
+    schema: objet({ variant_id: VARIANTE }) },
   { nom: "get_missing_data", genre: "LECTURE", libelle: "Données manquantes",
-    description: "Données manquantes ou incertaines (préparation du niveau).", schema: objet({ level_id: NIVEAU, variant_id: VARIANTE }) },
+    description: "Données manquantes ou incertaines (règles d'une variante et préparation du niveau).", schema: objet({ level_id: NIVEAU, variant_id: VARIANTE }) },
   { nom: "get_survey", genre: "LECTURE", libelle: "Relevé technique",
     description: "Relevé technique du niveau : fiches du niveau et du bâtiment, rattachement (lecture seule ; l'assistant ne modifie jamais le relevé).",
     schema: objet({ level_id: NIVEAU }) },

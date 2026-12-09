@@ -21,6 +21,7 @@ import { stylesPlanV2 } from "./stylesPlanV2.js";
 import BlocBatiments from "./BlocBatiments.jsx";
 import PanneauPlan from "./plan/PanneauPlan.jsx";
 import PanneauAssistant from "./assistant/PanneauAssistant.jsx";
+import PanneauReleve from "./releve/PanneauReleve.jsx";
 
 const dateFr = (d) => (d ? new Date(d).toLocaleDateString("fr-FR") : "");
 
@@ -34,6 +35,7 @@ export default function EcranEtude({ T, acc, etudeInitiale, chantier, onRetour }
   const [statuts, setStatuts] = useState({ charge: false, parNiveau: {}, erreur: null }); // validation de la géométrie par niveau
   const [rafraichir, setRafraichir] = useState(0);
   const [appliquees, setAppliquees] = useState(0); // actions de l'assistant appliquées : plan relu
+  const [revisionPlan, setRevisionPlan] = useState(0); // plan modifié depuis le relevé technique : il est relu
   const niveaux = useRef(null);
   const plansRef = useRef(plans);
   const auto = useRef(false);
@@ -70,6 +72,8 @@ export default function EcranEtude({ T, acc, etudeInitiale, chantier, onRetour }
     plansRef.current = { ...plansRef.current, parNiveau: { ...plansRef.current.parNiveau, [niveauId]: version } };
     setPlans(plansRef.current);
   };
+
+  const versionReleve = (niveauId, version) => { versionEnregistree(niveauId, version); setRevisionPlan((r) => r + 1); };
 
   const basculerArchive = async () => {
     const question = archivee
@@ -124,8 +128,16 @@ export default function EcranEtude({ T, acc, etudeInitiale, chantier, onRetour }
             <div style={s.titre}>Plan du niveau « {niveauOuvert.libelle} »</div>
             <button onClick={() => setNiveauOuvert(null)} style={s.boutonDiscret}>Fermer le plan</button>
           </div>
-          <PanneauPlan key={`${niveauOuvert.id}:${appliquees}`} T={T} s={s} etude={etude} niveau={niveauOuvert} lectureSeule={archivee} onVersion={versionEnregistree}
+          <PanneauPlan key={`${niveauOuvert.id}:${revisionPlan}:${appliquees}`} T={T} s={s} etude={etude} niveau={niveauOuvert} lectureSeule={archivee} onVersion={versionEnregistree}
             onNiveauModifie={niveauModifie} onStatut={statutNiveau}/>
+        </div>
+      )}
+
+      {niveauOuvert && (
+        <div style={s.card} data-plan-v2-releve={niveauOuvert.id}>
+          <div style={s.titre}>Relevé technique du niveau « {niveauOuvert.libelle} »</div>
+          <PanneauReleve key={niveauOuvert.id} T={T} s={s} etude={etude} niveau={niveauOuvert} lectureSeule={archivee} onVersionPlan={versionReleve}
+            revision={JSON.stringify(statuts.parNiveau[niveauOuvert.id] ?? null)}/>
         </div>
       )}
 

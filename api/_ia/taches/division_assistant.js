@@ -30,7 +30,7 @@ module.exports = {
   id: "division_assistant",
   libelle: "Assistant de la page Plan v2 (division de bâtiments)",
   // Page réservée aux administrateurs et aux conducteurs (src/access.js).
-  roles: ["admin", "conducteur"],
+  roles: ["admin", "conducteur"], // DÉCISION DE FRANÇOIS (09/12/2026) : accès admin + conducteurs conservé.
   // Même modèle que les Copilotes Invest et Rénovation. Valeurs reprises de
   // protocole.mjs (MODELE, MAX_JETONS_SORTIE, COUT_MAX_APPEL_EUR) : le script
   // de vérification contrôle qu'elles sont identiques.

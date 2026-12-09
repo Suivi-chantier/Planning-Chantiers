@@ -17,6 +17,12 @@ import { BY_ID, effective, PRO_RULESET_VERSION, ReglagesError, USE_LABELS } from
 import { normaliserParametres, ParametresInvalides } from "../generateur/modele.mjs";
 import { appliquerOperations, statutMur } from "../etat/operations.mjs";
 import { differenceEtats } from "../etat/difference.mjs";
+import { archNote, combine, evaluate as evaluerPro } from "../regles/proEvaluation.mjs";
+import { defaultConfig, gammeDe } from "../regles/gammes.mjs";
+import { statutNiveau } from "../niveaux/validationNiveau.mjs";
+import { contexteNiveau } from "../releve/rattachement.mjs";
+import { construireEnvironnement } from "../redecoupage/contexte.mjs";
+import { niveauGenerateur } from "../ecrans/decoupes/decoupes.mjs";
 
 export class ErreurOutil extends Error {
   constructor(message) { super(message); this.name = "ErreurOutil"; }
@@ -124,6 +130,29 @@ export function vueVariante({ variante, revision }) {
   return out;
 }
 
+/**
+ * evaluate_rules (_pro de Profero Plan) : règles PRO évaluées sur la révision courante d'une variante, dans
+ * l'environnement de la variante (version du plan et paramètres enregistrés, statut du niveau, gamme, relevé),
+ * construit comme le bilan du relevé technique (ecranReleve.entreesModeB). Lecture seule, aucun calcul inventé.
+ * `fiches` : { niveau, batiment } (vues de fiche) ; `fichesNiveaux` : { niveauId: fiche } (rattachements).
+ */
+export function evaluationReglesVariante({ variante, revision, planVariante, niveau, versionCourante, validations,
+  configGammes = null, reglages = {}, fiches = {}, niveaux = [], fichesNiveaux = {} }) {
+  if (!revision) throw new ErreurOutil("Révision introuvable.");
+  if (!planVariante) throw new ErreurOutil("Version du plan de la variante introuvable.");
+  const cfg = configGammes || defaultConfig();
+  const survey = contexteNiveau({ levelId: niveau.id, ficheNiveau: fiches.niveau ?? null, ficheBatiment: fiches.batiment ?? null,
+    niveaux: niveaux.map((n) => ({ id: n.id, elevation_m: n.altitude_m, alignment: fichesNiveaux[n.id]?.alignment ?? null })) });
+  const generation = variante.parametres?.generation || {};
+  const env = construireEnvironnement(planVariante.etat, niveauGenerateur(niveau, planVariante), statutNiveau(versionCourante, validations),
+    generation, gammeDe(cfg, generation.tier || "EQUILIBREE"), survey);
+  const ev = revision.evaluation || {};
+  const res = evaluerPro({ state: revision.etat, evaluation: ev, env, others: [] }, effective(reglages || {}));
+  return { variant_id: variante.id, label: variante.libelle, summary: { ...combine(ev.status, res), architecture: archNote(res) },
+    results: res.map((r) => ({ rule_id: r.rule_id, title: r.title, category: r.category, status: r.status, score: r.score,
+      coverage: r.coverage, missing_data: r.missing_data, explanations: (r.explanations || []).slice(0, 3), reserves: r.reserves })) };
+}
+
 /** Réglages des règles en vigueur → { version, reglages, regles (effectives) }. */
 export function reglesEnVigueur(ligne) {
   const reglages = ligne?.reglages || {};
@@ -137,13 +166,17 @@ export function vueRegles(ligne) {
     enabled: r.enabled, values: r.values, required_data: r.required_data, description: r.description })) };
 }
 
-/** get_missing_data (partie « niveau » ; l'évaluation des règles d'une variante n'est pas encore branchée). */
-export function vueDonneesManquantes({ niveau, preparation, erreurPreparation = null }) {
-  return {
-    level: preparation ? { label: niveau.libelle, missing: preparation.missing ?? null, uncertainties: preparation.uncertainties ?? null,
-      blockers: preparation.blockers ?? null } : { label: niveau.libelle, inconnu: true, raison: erreurPreparation || "rapport de préparation non établi" },
-    rules: { inconnu: true, raison: "Évaluation des règles PRO sur une variante : pas encore disponible dans l'assistant." },
-  };
+/**
+ * get_missing_data : données manquantes du niveau (rapport de préparation) et, si une variante est désignée ou
+ * ouverte, règles PRO de cette variante qui manquent de données (`evaluation` : sortie d'evaluationReglesVariante).
+ */
+export function vueDonneesManquantes({ niveau, preparation, erreurPreparation = null, evaluation = null }) {
+  const out = {};
+  if (evaluation) out.rules = evaluation.results.filter((r) => r.missing_data && r.missing_data.length)
+    .map((r) => ({ rule_id: r.rule_id, title: r.title, status: r.status, missing_data: r.missing_data }));
+  out.level = preparation ? { label: niveau.libelle, missing: preparation.missing ?? null, uncertainties: preparation.uncertainties ?? null,
+    blockers: preparation.blockers ?? null } : { label: niveau.libelle, inconnu: true, raison: erreurPreparation || "rapport de préparation non établi" };
+  return out;
 }
 
 /** get_survey : fiches du niveau et du bâtiment (vueFiche du relevé technique). */

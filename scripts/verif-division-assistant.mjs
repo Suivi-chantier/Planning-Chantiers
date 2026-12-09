@@ -104,8 +104,8 @@ const ecartsArgs = REF.arguments.filter((a) => P.validerArguments(a.outil, a.arg
 ok(ecartsArgs.length === 1 && ecartsArgs[0].arguments.settings["PRO-001"].params.min_shared_m === "1",
   `arguments acceptés / refusés : ${REF.arguments.length - 1}/${REF.arguments.length} identiques ; seul écart connu, plus strict : un nombre écrit en texte (« 1 ») est refusé`);
 ok(Object.entries(REF.outils_origine).filter(([n]) => P.OUTILS_PAR_NOM[n]).every(([n, g]) => (g === "READ" ? "LECTURE" : "PROPOSITION") === P.OUTILS_PAR_NOM[n].genre)
-  && ["evaluate_rules", "compare_variants", "propose_usage_changes"].every((n) => !P.OUTILS_PAR_NOM[n]) && P.OUTILS_PAR_NOM.propose_plan_operations,
-  `outils : ${P.OUTILS.length} exposés, même genre que l'original ; non exposés (pas encore branchés) : evaluate_rules, compare_variants, propose_usage_changes ; ajout : propose_plan_operations`);
+  && ["compare_variants", "propose_usage_changes"].every((n) => !P.OUTILS_PAR_NOM[n]) && P.OUTILS_PAR_NOM.evaluate_rules && P.OUTILS_PAR_NOM.propose_plan_operations,
+  `outils : ${P.OUTILS.length} exposés, même genre que l'original ; non exposés (pas encore branchés) : compare_variants, propose_usage_changes ; ajout : propose_plan_operations`);
 const regles = REF.systeme.texte.split(/\n(?=\d\. )/).slice(1).map((r) => r.replace(/\s+/g, " ").slice(0, 60)
   .replace("Le projet est fixé par l'application : tu ne peux ni ch", "L'étude est fixée par l'application : tu ne peux ni ch"));
 const sys = P.SYSTEME.replace(/\s+/g, " ");
@@ -346,6 +346,43 @@ const ch = await C.chargerAssistant(cli, etude.id);
 ok(ch.conso.appels === cli.tables.division_assistant_appels.length && ch.conso.coutIncomplet === true && ch.actions.length === cli.tables.division_assistant_actions.length
   && ch.limites.coutParJour === 2, `rechargement : consommation du jour relue dans le journal (${ch.conso.appels} appels, coût « au moins », un appel au coût inconnu)`);
 
+// ── 4 bis. evaluate_rules sur une variante (règles PRO, mêmes modules que le bilan du relevé) ─────────────
+{
+  const RC = await charger("src/Division/redecoupage/contexte.mjs");
+  const RE = await charger("src/Division/redecoupage/evaluation.mjs");
+  const BM = await charger("src/Division/redecoupage/bilanModeB.mjs");
+  const G = await charger("src/Division/regles/gammes.mjs");
+  const D = await charger("src/Division/ecrans/decoupes/decoupes.mjs");
+  const NV = await charger("src/Division/niveaux/validationNiveau.mjs");
+  const RT = await charger("src/Division/releve/rattachement.mjs");
+  const v1 = cli.tables.division_versions_plan.find((v) => v.version === 1);
+  const vc = cli.tables.division_versions_plan.reduce((a, b) => (b.version > a.version ? b : a));
+  const survey = RT.contexteNiveau({ levelId: niveauG2.id, niveaux: [{ id: niveauG2.id, elevation_m: niveauG2.altitude_m, alignment: null }] });
+  const env = RC.construireEnvironnement(v1.etat, D.niveauGenerateur(niveauG2, v1), NV.statutNiveau(vc, cli.tables.division_validations_niveau || []), {},
+    G.gammeDe(G.defaultConfig(), "EQUILIBREE"), survey);
+  const st = RC.etatInitial(env);
+  const evv = RE.evaluer(st, env, {});
+  cli.tables.division_variantes = [{ id: "var-1", etude_id: etude.id, niveau_id: niveauG2.id, version_plan: 1, version_etat: 1, libelle: "Variante test (données fictives)",
+    origine: "MANUAL", rang: 1, parametres: {}, revision_courante: 1, revision_enregistree: 1, created_at: "2026-12-09T09:30:00Z" }];
+  cli.tables.division_revisions = [{ id: "rev-1", etude_id: etude.id, variante_id: "var-1", revision: 1, etat: JSON.parse(JSON.stringify(st)), evaluation: JSON.parse(JSON.stringify(evv)) }];
+  const reglagesEnBase = (cli.tables.division_reglages_regles_pro || []).reduce((a, b) => (!a || b.version > a.version ? b : a), null)?.reglages || {};
+  const q = { etude, ui: { level_id: niveauG2.id, variant_id: "var-1" } };
+  const r = await C.executerOutil(deps(), "evaluate_rules", {}, q);
+  const attendu = BM.reglesNonEvaluables({ variante: null, env, poids: {}, reglagesPro: reglagesEnBase }).map((x) => x.rule_id).join(",");
+  const ne = r.ok ? r.contenu.data.results.filter((x) => x.status === "NOT_EVALUABLE").map((x) => x.rule_id).join(",") : null;
+  ok(r.ok && r.contenu.data.variant_id === "var-1" && r.contenu.data.results.length === 10 && ne === attendu && r.contenu.data.summary.architecture.provisional === true
+    && "pro_status" in r.contenu.data.summary && r.contenu.data.results.every((x) => x.explanations.length <= 3),
+    `evaluate_rules : 10 règles PRO évaluées sur la variante (relevé G2), mêmes règles non évaluables, dans le même ordre (réglages de l'étude), que le bilan du relevé (${attendu || "aucune"})`);
+  const m = await C.executerOutil(deps(), "get_missing_data", { variant_id: "var-1" }, { etude, ui: { level_id: niveauG2.id } });
+  ok(m.ok && Array.isArray(m.contenu.data.rules) && m.contenu.data.rules.every((x) => x.missing_data.length) && m.contenu.data.level.label === niveauG2.libelle,
+    `get_missing_data avec variante : règles qui manquent de données (${m.contenu?.data?.rules?.length}) + préparation du niveau, comme l'original`);
+  const m0 = await C.executerOutil(deps(), "get_missing_data", {}, { etude, ui: { level_id: niveauG2.id } });
+  ok(m0.ok && !("rules" in m0.contenu.data), "get_missing_data sans variante : partie « niveau » seule (comme l'original)");
+  const inconnue = await C.executerOutil(deps(), "evaluate_rules", { variant_id: "nulle-part" }, q);
+  ok(!inconnue.ok && /introuvable/.test(inconnue.contenu.error), "evaluate_rules : variante d'une autre étude ou inconnue refusée");
+  delete cli.tables.division_variantes; delete cli.tables.division_revisions;
+}
+
 // ── 5. Tâche serveur et route /api/ai ────────────────────────────────────────
 const require = createRequire(import.meta.url);
 const REG = require(join(racine, "api/_ia/registre.js"));
@@ -383,6 +420,10 @@ ok(/PanneauAssistant/.test(lire("src/Division/ecrans/EcranEtude.jsx")), "EcranEt
 const S = await charger("src/Division/ecrans/saisieNiveau.mjs");
 ok(/assistant IA est déjà disponible/i.test(S.ETAPES_A_VENIR.find((e) => e.cle === "assistant").detail), "étape « à venir » : seuls les exports le restent, l'assistant est signalé disponible");
 const J = (await charger("src/Renovation/journalMaj.js")).JOURNAL_MAJ;
-ok(J.slice(0, 8).some((e) => e.date === "2026-12-09" && /assistant/i.test(e.titre) && e.pages.some((p) => p.id === "plan_v2")), "journal des MAJ : entrée « assistant » (Plan v2)");
+{ // parmi les entrées du jour en tête du journal (d'autres tâches livrées le même jour peuvent la précéder)
+  const e = J.find((x) => /assistant/i.test(x.titre) && x.pages?.some((p) => p.id === "plan_v2"));
+  const rang = J.indexOf(e);
+  ok(e && e.date === "2026-12-09" && J.slice(0, rang).every((x) => x.date === e.date), "journal des MAJ : entrée « assistant » (Plan v2) parmi les entrées du jour");
+}
 
 console.log(`\n${nb} contrôles réussis.`);
