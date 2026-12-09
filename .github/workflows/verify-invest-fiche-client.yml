@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - 'src/Invest/ficheClientInvestisseur.*'
+      - 'src/Invest/charteFiche.*'
       - 'src/Invest/_shared.jsx'
       - 'src/Invest/Simulateur.jsx'
       - 'src/Invest/calcul/constantesSimulation.mjs'

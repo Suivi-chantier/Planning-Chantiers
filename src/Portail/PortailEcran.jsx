@@ -14,42 +14,70 @@ import React, { useState } from "react";
 import MonDossierEcran from "./MonDossierEcran";
 import MesPiecesEcran from "./MesPiecesEcran";
 import { bonjour, etapesTriees, tachesClient, dateFr, LETTRE, STATUT_DOSSIER } from "./portailVue";
+import { C, TON } from "./portailCharte";
 
-const LOGO = "/logos/profero-invest-h.png";
-export const C = { fond: "#f7f1e5", carte: "#ffffff", texte: "#111827", doux: "#667085", bord: "rgba(15,23,42,.12)", marine: "#071426", or: "#d6a84c", orFonce: "#b8872c",
-  vert: "#16a34a", bleu: "#2563eb", ambre: "#b45309", rouge: "#b91c1c" };
-const TON = { fait: C.vert, actif: C.bleu, attente: C.ambre, neutre: C.doux };
+// Symbole or du Groupe Profero (même image que les supports Opportunités), lisible sur le bleu nuit.
+const SYMBOLE = "/logos/groupe-profero-symbole.png";
+export { C };
 
+// Charte bleu nuit et or du groupe (portailCharte.mjs ← CHARTE_FICHE), pensée téléphone d'abord :
+// une colonne, texte de 16 px, zones tactiles d'au moins 44 px, aucun débordement horizontal.
 // Styles de l'espace (classes pc-*, sans règle globale) : partagés avec l'aperçu du bureau
 // (ApercuClient.jsx), qui les injecte sans toucher à html/body ni occuper toute la hauteur.
+const TITRES = "'Barlow Condensed','Barlow',system-ui,sans-serif";
 export const CSS_ESPACE = `
-  .pc-racine{min-height:100vh;background:${C.fond};color:${C.texte};font-family:'Barlow',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;-webkit-text-size-adjust:100%}
+  .pc-racine{min-height:100vh;background-color:${C.fond};background-image:radial-gradient(130% 420px at 50% -120px,${C.fondHaut} 0%,${C.fond} 72%);background-repeat:no-repeat;color:${C.surFond};font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-size:16px;line-height:1.5;-webkit-text-size-adjust:100%}
   .pc-racine *{box-sizing:border-box}
-  .pc-entete{background:#fff;color:${C.texte};border-bottom:3px solid ${C.or}}
-  .pc-entete-in{max-width:960px;margin:0 auto;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
-  .pc-main{max-width:960px;margin:0 auto;padding:20px 16px 48px;display:flex;flex-direction:column;gap:16px}
-  .pc-carte{background:${C.carte};border:1px solid ${C.bord};border-radius:16px;padding:16px 18px}
-  .pc-h2{margin:0 0 10px;font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:${C.doux}}
-  .pc-btn{font:inherit;font-weight:700;font-size:14px;border-radius:10px;border:1px solid ${C.bord};background:#fff;color:${C.texte};padding:9px 14px;cursor:pointer;min-height:40px}
+  .pc-entete{border-bottom:1px solid ${C.bordSurFond}}
+  .pc-entete-in{max-width:760px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px}
+  .pc-logo{display:flex;align-items:center;gap:10px;min-width:0}
+  .pc-logo img{height:36px;width:auto;flex:none}
+  .pc-logo-nom{font-family:${TITRES};font-weight:700;font-size:22px;letter-spacing:.08em;line-height:1;color:#fff}
+  .pc-logo-sous{font-size:11px;font-weight:600;letter-spacing:.3em;line-height:1;margin-top:5px;color:${C.or}}
+  .pc-entete-droite{display:flex;align-items:center;gap:12px}
+  .pc-etiquette{color:${C.or};font-size:13px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap}
+  .pc-main{max-width:760px;margin:0 auto;padding:24px 16px 56px;display:flex;flex-direction:column;gap:16px}
+  .pc-hero{padding:4px 2px 8px}
+  .pc-surtitre{margin:0 0 6px;font-size:13px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:${C.or}}
+  .pc-titre{margin:0;font-family:${TITRES};font-weight:700;font-size:clamp(32px,8.5vw,44px);line-height:1.05;color:#fff;overflow-wrap:anywhere}
+  .pc-intro{margin:10px 0 0;color:${C.surFondDoux};font-size:16px;max-width:560px}
+  .pc-filet{width:56px;height:3px;border-radius:2px;background:${C.or};margin-top:16px}
+  .pc-carte{background:${C.carte};color:${C.texte};border-radius:18px;border-top:3px solid ${C.or};padding:18px 16px;box-shadow:0 12px 32px rgba(0,0,0,.28);min-width:0}
+  .pc-h2{margin:0 0 12px;font-family:${TITRES};font-size:23px;font-weight:700;line-height:1.15;color:${C.marine};overflow-wrap:anywhere}
+  .pc-btn{font:inherit;font-weight:600;font-size:16px;line-height:1.2;border-radius:12px;border:1px solid rgba(7,20,38,.22);background:#fff;color:${C.marine};padding:10px 18px;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;justify-content:center;text-align:center;text-decoration:none}
+  .pc-btn:hover{border-color:${C.orFonce}}
   .pc-btn:disabled{opacity:.6;cursor:default}
-  .pc-btn-or{background:linear-gradient(135deg,#fff0c8,${C.or});border-color:${C.or};color:${C.marine}}
-  .pc-input{font:inherit;font-size:16px;width:100%;padding:11px 12px;border:1px solid ${C.bord};border-radius:10px;background:#fff;color:${C.texte}}
-  .pc-ligne{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid ${C.bord}}
+  .pc-btn-or{background:${C.or};border-color:${C.or};color:${C.marine}}
+  .pc-btn-or:hover{background:${C.orFonce};border-color:${C.orFonce}}
+  .pc-btn-clair{background:transparent;border-color:${C.bordSurFond};color:#fff}
+  .pc-btn-clair:hover{border-color:${C.or}}
+  .pc-btn:focus-visible,.pc-input:focus-visible,.pc-racine summary:focus-visible,.pc-racine [role="tab"]:focus-visible{outline:3px solid ${C.or};outline-offset:2px}
+  .pc-input{font:inherit;font-size:16px;width:100%;min-height:48px;padding:11px 14px;border:1px solid rgba(7,20,38,.28);border-radius:12px;background:#fff;color:${C.texte}}
+  .pc-input:disabled{background:${C.creme};color:${C.texte};opacity:1}
+  .pc-libelle{display:block;font-size:15px;font-weight:600;margin:0 0 6px;color:${C.texte}}
+  .pc-ligne{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid ${C.bord}}
   .pc-ligne:first-of-type{border-top:0}
-  .pc-pastille{display:inline-block;font-size:12px;font-weight:800;border-radius:999px;padding:2px 9px;white-space:nowrap}
-  .pc-etapes{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
-  @media (max-width:520px){.pc-ligne{flex-direction:column;align-items:flex-start;gap:6px}}
+  .pc-pastille{display:inline-block;font-size:13px;font-weight:600;border-radius:999px;padding:3px 10px;white-space:nowrap}
+  .pc-meta{color:${C.doux};font-size:14px}
+  .pc-info{color:${C.doux};font-size:15px}
+  .pc-erreur{color:${C.rouge};font-size:15px;font-weight:500}
+  .pc-etapes{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:8px}
+  .pc-etape{background:${C.creme};border-radius:12px;padding:10px 14px;min-height:52px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 10px}
+  .pc-etape-titre{font-weight:600;overflow-wrap:anywhere}
+  .pc-details summary{cursor:pointer;color:${C.doux};font-size:15px;padding:10px 0;min-height:44px}
+  @media (min-width:600px){.pc-carte{padding:22px 26px}.pc-main{padding-top:36px}}
+  @media (max-width:520px){.pc-ligne{flex-direction:column;align-items:stretch;gap:8px}.pc-ligne .pc-btn{width:100%}.pc-etiquette{display:none}}
 `;
-// Écran plein du client : même styles + marge du document à zéro.
+// Écran plein du client : même styles + marge et fond du document (pas de bande claire en fin de page).
 const CSS = `
-  html,body{margin:0}
+  html,body{margin:0;background:${C.fond}}
 ${CSS_ESPACE}`;
 export const Pastille = ({ ton, children }) => (
   <span className="pc-pastille" style={{ color: TON[ton] || C.doux, background: `${TON[ton] || C.doux}14`, border: `1px solid ${TON[ton] || C.doux}35` }}>{children}</span>
 );
 export const Carte = ({ titre, children }) => <section className="pc-carte"><h2 className="pc-h2">{titre}</h2>{children}</section>;
-export const Erreur = ({ children }) => <div role="alert" style={{ color: C.rouge, fontSize: 14 }}>{children}</div>;
-export const Info = ({ children }) => <div style={{ color: C.doux, fontSize: 14 }}>{children}</div>;
+export const Erreur = ({ children }) => <div role="alert" className="pc-erreur">{children}</div>;
+export const Info = ({ children }) => <div className="pc-info">{children}</div>;
 
 /** En-tête et fond de l'espace client. Le bouton « Se déconnecter » n'existe jamais en lecture seule. */
 export function CadrePortail({ children, onDeconnexion, lectureSeule = false }) {
@@ -57,10 +85,13 @@ export function CadrePortail({ children, onDeconnexion, lectureSeule = false }) 
     <div className="pc-racine">
       <style>{CSS}</style>
       <header className="pc-entete"><div className="pc-entete-in">
-        <img src={LOGO} alt="Profero Invest" style={{ height: 34, objectFit: "contain" }} />
-        <div style={{ display: "flex", alignItems: "center", gap: 12, fontSize: 13 }}>
-          <span style={{ color: C.marine, fontWeight: 800, letterSpacing: ".08em", textTransform: "uppercase" }}>Espace client</span>
-          {onDeconnexion && !lectureSeule && <button className="pc-btn" onClick={onDeconnexion} style={{ minHeight: 34, padding: "5px 11px", fontSize: 13 }}>Se déconnecter</button>}
+        <div className="pc-logo" role="img" aria-label="Profero Invest">
+          <img src={SYMBOLE} alt="" />
+          <div><div className="pc-logo-nom">PROFERO</div><div className="pc-logo-sous">INVEST</div></div>
+        </div>
+        <div className="pc-entete-droite">
+          <span className="pc-etiquette">Espace client</span>
+          {onDeconnexion && !lectureSeule && <button className="pc-btn pc-btn-clair" onClick={onDeconnexion} style={{ fontSize: 15, padding: "8px 14px" }}>Se déconnecter</button>}
         </div>
       </div></header>
       {children}
@@ -80,8 +111,8 @@ function Document({ doc, telecharger, lectureSeule }) {
   return (
     <div className="pc-ligne">
       <div style={{ minWidth: 0 }}>
-        <div style={{ fontWeight: 700, overflowWrap: "anywhere" }}>{doc.libelle}</div>
-        <div style={{ color: C.doux, fontSize: 13 }}>Partagé le {dateFr(doc.partage_le)}</div>
+        <div style={{ fontWeight: 600, overflowWrap: "anywhere" }}>{doc.libelle}</div>
+        <div className="pc-meta">Partagé le {dateFr(doc.partage_le)}</div>
         {etat && etat !== "…" && <Erreur>{etat}</Erreur>}
       </div>
       {avecBouton && <button className="pc-btn" onClick={lancer} disabled={etat === "…"} aria-label={`Télécharger ${doc.libelle}`}>{etat === "…" ? "Ouverture…" : "Télécharger"}</button>}
@@ -89,13 +120,20 @@ function Document({ doc, telecharger, lectureSeule }) {
   );
 }
 
+/** Phrase d'accueil : « Votre projet avance » seulement quand un projet est réellement affiché. */
+function introAccueil(dossiers) {
+  if (dossiers.etat === "ok") return "Votre projet avance : retrouvez ici chaque étape de votre accompagnement, vos documents et ce que votre conseiller attend de vous.";
+  if (dossiers.etat === "vide") return "Bienvenue dans votre espace. Vous y suivrez pas à pas l'avancement de votre projet avec votre conseiller.";
+  return "Bienvenue dans votre espace client Profero Invest.";
+}
+
 /**
  * Contenu de l'espace client (sans l'en-tête).
  *
  * @param espace   null pendant le chargement, sinon { client, dossiers, etapes, taches, documents, evenements }
  *                 où chaque section est le résultat d'etatSection() ({ etat: "ok"|"vide"|"erreur", lignes }).
- * @param infos    « Mes informations » : { etat: "chargement"|"pret"|"erreur", reponses, connu, telephone }.
- * @param pieces   « Pièces à nous transmettre » : { etat: "chargement"|"pret"|"erreur", demandees, depots }.
+ * @param infos    « Vos informations » : { etat: "chargement"|"pret"|"erreur", reponses, connu, telephone }.
+ * @param pieces   « Documents à nous transmettre » : { etat: "chargement"|"pret"|"erreur", demandees, depots }.
  * @param aujourdhui  date du jour "AAAA-MM-JJ" (sert aux tâches en retard).
  * @param lectureSeule  vrai pour l'aperçu du bureau : aucune action d'écriture n'est affichée ni appelée.
  * @param actions  fonctions de la partie chargement (ignorées en lecture seule) :
@@ -104,72 +142,75 @@ function Document({ doc, telecharger, lectureSeule }) {
  */
 export function EspaceClientEcran({ espace, infos, pieces, aujourdhui, lectureSeule = false, actions = {} }) {
   const a = lectureSeule ? {} : actions;
-  if (!espace) return <main className="pc-main"><Info>Chargement de votre espace…</Info></main>;
+  if (!espace) return <main className="pc-main"><div className="pc-carte"><Info>Chargement de votre espace…</Info></div></main>;
   const { dossiers, etapes, taches, documents, evenements } = espace;
   const t = tachesClient(taches.lignes, aujourdhui);
   return (
     <main className="pc-main">
-      <div>
-        <h1 style={{ margin: 0, fontSize: 28 }}>{bonjour(espace.client)}</h1>
-        <p style={{ margin: "4px 0 0", color: C.doux }}>Voici l'avancement de votre accompagnement.</p>
-      </div>
+      <section className="pc-hero">
+        <p className="pc-surtitre">Votre espace client</p>
+        <h1 className="pc-titre">{bonjour(espace.client)}</h1>
+        <p className="pc-intro">{introAccueil(dossiers)}</p>
+        <div className="pc-filet" />
+      </section>
 
-      {dossiers.etat === "erreur" && <Carte titre="Votre dossier"><Erreur>Impossible d'afficher votre dossier pour le moment. Réessayez plus tard ou contactez votre conseiller.</Erreur></Carte>}
-      {dossiers.etat === "vide" && <Carte titre="Votre dossier"><Info>Aucun dossier n'est partagé pour le moment. Votre conseiller vous le présentera ici dès qu'il sera prêt.</Info></Carte>}
+      {dossiers.etat === "erreur" && <Carte titre="Votre projet"><Erreur>Impossible d'afficher votre projet pour le moment. Réessayez dans quelques instants ou contactez votre conseiller.</Erreur></Carte>}
+      {dossiers.etat === "vide" && <Carte titre="Votre projet"><Info>Votre conseiller prépare votre dossier. Il apparaîtra ici dès qu'il sera prêt.</Info></Carte>}
       {dossiers.lignes.map((d) => (
-        <Carte key={d.id} titre={`Votre dossier ${d.reference || ""}`.trim()}>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "6px 18px", marginBottom: 12 }}>
-            <strong style={{ fontSize: 18 }}>{d.libelle || "Accompagnement Profero Invest"}</strong>
+        <Carte key={d.id} titre="Votre projet">
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px 14px", marginBottom: 6 }}>
+            <strong style={{ fontSize: 18, overflowWrap: "anywhere" }}>{d.libelle || "Votre accompagnement Profero Invest"}</strong>
             <Pastille ton={d.statut === "clos" ? "fait" : d.statut === "suspendu" ? "attente" : "actif"}>{STATUT_DOSSIER[d.statut] || d.statut}</Pastille>
           </div>
-          <div style={{ color: C.doux, fontSize: 14, marginBottom: 12 }}>
-            {d.date_ouverture && <>Ouvert le {dateFr(d.date_ouverture)}</>}
-            {LETTRE[d.lettre_mission_statut] && <> · Lettre de mission : {LETTRE[d.lettre_mission_statut].toLowerCase()}{d.lettre_mission_signee_le && d.lettre_mission_statut === "signee" ? ` le ${dateFr(d.lettre_mission_signee_le)}` : ""}</>}
+          <div className="pc-meta" style={{ marginBottom: 14 }}>
+            {[d.reference && `Référence ${d.reference}`, d.date_ouverture && `Ouvert le ${dateFr(d.date_ouverture)}`,
+              LETTRE[d.lettre_mission_statut] && `Lettre de mission : ${LETTRE[d.lettre_mission_statut].toLowerCase()}${d.lettre_mission_signee_le && d.lettre_mission_statut === "signee" ? ` le ${dateFr(d.lettre_mission_signee_le)}` : ""}`]
+              .filter(Boolean).join(" · ")}
           </div>
           {etapes.etat === "erreur"
-            ? <Erreur>Impossible d'afficher les étapes pour le moment.</Erreur>
-            : <div className="pc-etapes">{etapesTriees(etapes.lignes.filter((e) => e.dossier_id === d.id)).map((e) => (
-                <div key={e.id} style={{ border: `1px solid ${C.bord}`, borderRadius: 12, padding: "10px 12px" }}>
-                  <div style={{ fontWeight: 700, marginBottom: 6 }}>{e.titre}</div>
+            ? <Erreur>Impossible d'afficher les étapes de votre projet pour le moment.</Erreur>
+            : <ol className="pc-etapes" aria-label="Étapes de votre accompagnement">{etapesTriees(etapes.lignes.filter((e) => e.dossier_id === d.id)).map((e) => (
+                <li key={e.id} className="pc-etape">
+                  <span className="pc-etape-titre">{e.titre}</span>
                   <Pastille ton={e.ton}>{e.statut}</Pastille>
-                </div>))}</div>}
+                </li>))}</ol>}
         </Carte>
       ))}
 
-      <Carte titre="Mes informations">
+      <Carte titre="Ce qui vous concerne">
+        {taches.etat === "erreur" ? <Erreur>Impossible d'afficher vos prochaines actions pour le moment.</Erreur>
+          : taches.etat === "vide" ? <Info>Rien à faire de votre côté pour le moment : votre conseiller avance pour vous.</Info>
+          : <>
+              {t.aFaire.length === 0 && <Info>Rien à faire de votre côté pour le moment : votre conseiller avance pour vous.</Info>}
+              {t.aFaire.map((x) => (
+                <div className="pc-ligne" key={x.id}>
+                  <div style={{ minWidth: 0 }}><div style={{ fontWeight: 600, overflowWrap: "anywhere" }}>{x.titre}</div>{x.etape && <div className="pc-meta">{x.etape}</div>}</div>
+                  <div style={{ fontSize: 14, fontWeight: 500, color: x.enRetard ? C.rouge : C.doux }}>{x.echeance ? `${x.enRetard ? "Attendu depuis le " : "Pour le "}${dateFr(x.echeance)}` : "À faire"}</div>
+                </div>))}
+              {t.terminees.length > 0 && <details className="pc-details" style={{ marginTop: 4 }}><summary>Déjà fait ({t.terminees.length})</summary>
+                {t.terminees.map((x) => <div className="pc-ligne" key={x.id}><div style={{ minWidth: 0, overflowWrap: "anywhere" }}>{x.titre}</div><Pastille ton="fait">Terminée</Pastille></div>)}</details>}
+            </>}
+      </Carte>
+
+      <Carte titre="Vos informations">
         <MonDossierEcran {...infos} lectureSeule={lectureSeule}
           onEnregistrer={a.enregistrerReponse} onMajTelephone={a.majTelephone} onRecharger={a.rechargerInfos} />
       </Carte>
 
-      <Carte titre="Pièces à nous transmettre">
+      <Carte titre="Documents à nous transmettre">
         <MesPiecesEcran {...pieces} lectureSeule={lectureSeule} onDeposer={a.deposer} onRecharger={a.rechargerPieces} />
       </Carte>
 
-      <Carte titre="Ce qui vous concerne">
-        {taches.etat === "erreur" ? <Erreur>Impossible d'afficher vos tâches pour le moment.</Erreur>
-          : taches.etat === "vide" ? <Info>Rien à faire de votre côté pour le moment.</Info>
-          : <>
-              {t.aFaire.length === 0 && <Info>Rien à faire de votre côté pour le moment.</Info>}
-              {t.aFaire.map((x) => (
-                <div className="pc-ligne" key={x.id}>
-                  <div><div style={{ fontWeight: 700 }}>{x.titre}</div>{x.etape && <div style={{ color: C.doux, fontSize: 13 }}>{x.etape}</div>}</div>
-                  <div style={{ whiteSpace: "nowrap", fontSize: 13, color: x.enRetard ? C.rouge : C.doux }}>{x.echeance ? `${x.enRetard ? "À faire depuis le " : "Pour le "}${dateFr(x.echeance)}` : "À faire"}</div>
-                </div>))}
-              {t.terminees.length > 0 && <details style={{ marginTop: 8 }}><summary style={{ cursor: "pointer", color: C.doux, fontSize: 14 }}>Terminées ({t.terminees.length})</summary>
-                {t.terminees.map((x) => <div className="pc-ligne" key={x.id}><div>{x.titre}</div><Pastille ton="fait">Terminée</Pastille></div>)}</details>}
-            </>}
-      </Carte>
-
-      <Carte titre="Vos documents">
+      <Carte titre="Documents de votre conseiller">
         {documents.etat === "erreur" ? <Erreur>Impossible d'afficher vos documents pour le moment.</Erreur>
-          : documents.etat === "vide" ? <Info>Aucun document n'est partagé pour le moment.</Info>
+          : documents.etat === "vide" ? <Info>Votre conseiller ne vous a pas encore partagé de document. Ils apparaîtront ici.</Info>
           : documents.lignes.map((doc) => <Document key={doc.id} doc={doc} telecharger={a.telecharger} lectureSeule={lectureSeule} />)}
       </Carte>
 
-      <Carte titre="Dernières nouvelles">
+      <Carte titre="Les dernières nouvelles">
         {evenements.etat === "erreur" ? <Erreur>Impossible d'afficher les dernières nouvelles pour le moment.</Erreur>
-          : evenements.etat === "vide" ? <Info>Aucune nouvelle pour le moment.</Info>
-          : evenements.lignes.map((e) => <div className="pc-ligne" key={e.id}><div>{e.resume}</div><div style={{ color: C.doux, fontSize: 13, whiteSpace: "nowrap" }}>{dateFr(e.survenu_le)}</div></div>)}
+          : evenements.etat === "vide" ? <Info>Pas encore de nouvelle : votre conseiller vous tiendra informé ici.</Info>
+          : evenements.lignes.map((e) => <div className="pc-ligne" key={e.id}><div style={{ minWidth: 0, overflowWrap: "anywhere" }}>{e.resume}</div><div className="pc-meta" style={{ whiteSpace: "nowrap" }}>{dateFr(e.survenu_le)}</div></div>)}
       </Carte>
     </main>
   );

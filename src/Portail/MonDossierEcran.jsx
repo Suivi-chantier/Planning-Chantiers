@@ -7,17 +7,22 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { SECTIONS, SCHEMA, avancementClient } from "./portailChamps";
 import { etatDemandeTelephone } from "./portailVue";
+import { C } from "./portailCharte";
 
-const C = { texte: "#111827", doux: "#667085", bord: "rgba(15,23,42,.12)", or: "#d6a84c", vert: "#16a34a", bleu: "#2563eb", ambre: "#b45309", rouge: "#b91c1c", marine: "#071426" };
+// Couleurs : charte bleu nuit et or de l'espace client (portailCharte.mjs ← CHARTE_FICHE).
 const CSS = `
-  .md-grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
-  .md-champ label{display:block;font-size:13px;font-weight:700;margin-bottom:5px}
-  .md-champ .pc-input{min-height:44px}
-  .md-unite{color:${C.doux};font-weight:500}
-  .md-liste-item{border:1px solid ${C.bord};border-radius:12px;padding:12px;margin-top:10px}
-  .md-onglets{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
-  .md-onglet{flex:1 0 150px;text-align:left;font:inherit;border:1px solid ${C.bord};border-radius:12px;background:#fff;padding:10px 12px;cursor:pointer}
-  .md-onglet[aria-selected="true"]{border-color:${C.or};background:#fff8e6}
+  .md-grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px}
+  .md-champ{min-width:0}
+  .md-champ label{display:block;font-size:15px;font-weight:600;margin-bottom:6px}
+  .md-case label{display:flex;gap:10px;align-items:center;font-weight:500;min-height:44px;cursor:pointer}
+  .md-case input{width:22px;height:22px;accent-color:${C.marine};flex:none}
+  .md-unite{color:${C.doux};font-weight:400}
+  .md-liste-item{border:1px solid ${C.bord};border-radius:12px;padding:14px;margin-top:10px;background:#fff}
+  .md-onglets{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,148px),1fr));gap:8px}
+  .md-onglet{font:inherit;text-align:left;border:1px solid ${C.bord};border-radius:12px;background:#fff;color:${C.texte};padding:10px 12px;cursor:pointer;min-height:56px;min-width:0}
+  .md-onglet[aria-selected="true"]{border:2px solid ${C.or};background:${C.creme};padding:9px 11px}
+  .md-bloc{border-top:1px solid ${C.bord};margin-top:20px;padding-top:16px}
+  .md-message{font-size:15px;margin-bottom:10px}
 `;
 const STATUT = {
   vide: { t: "À compléter", c: C.doux }, brouillon: { t: "Brouillon enregistré", c: C.ambre },
@@ -33,7 +38,7 @@ const valeursInitiales = (reponses, connu) =>
 function Champ({ def, valeur, onChange, id, desactive }) {
   const lib = <>{def.l}{def.u ? <span className="md-unite"> ({def.u})</span> : null}</>;
   if (def.t === "bool") {
-    return <div className="md-champ" style={{ gridColumn: "1 / -1" }}><label style={{ display: "flex", gap: 8, alignItems: "center", fontWeight: 600 }}>
+    return <div className="md-champ md-case" style={{ gridColumn: "1 / -1" }}><label>
       <input type="checkbox" disabled={desactive} checked={valeur === true} onChange={(e) => onChange(e.target.checked)} />{def.l}</label></div>;
   }
   if (def.t === "enum") {
@@ -58,11 +63,11 @@ function Section({ cle, valeurs, setValeurs, desactive, lectureSeule }) {
         const items = Array.isArray(valeurs[liste]) ? valeurs[liste] : [];
         return (
           <div key={liste} style={{ marginTop: 16 }}>
-            <div style={{ fontWeight: 800 }}>{l.l}</div>
+            <div style={{ fontWeight: 600 }}>{l.l}</div>
             {items.map((it, i) => (
               <div key={i} className="md-liste-item">
                 <div className="md-grille">{Object.entries(l.champs).map(([k, def]) => <Champ key={k} id={`md-${cle}-${liste}-${i}-${k}`} def={def} valeur={it[k]} desactive={desactive} onChange={(v) => majItem(liste, i, k, v)} />)}</div>
-                {!lectureSeule && <button type="button" className="pc-btn" style={{ marginTop: 10, minHeight: 36, padding: "5px 11px", fontSize: 13 }} onClick={() => setValeurs({ ...valeurs, [liste]: items.filter((_, j) => j !== i) })}>Retirer</button>}
+                {!lectureSeule && <button type="button" className="pc-btn" style={{ marginTop: 10 }} onClick={() => setValeurs({ ...valeurs, [liste]: items.filter((_, j) => j !== i) })}>Retirer</button>}
               </div>
             ))}
             {!lectureSeule && items.length < l.max && <button type="button" className="pc-btn" style={{ marginTop: 10 }} onClick={() => setValeurs({ ...valeurs, [liste]: [...items, {}] })}>{l.ajout}</button>}
@@ -122,48 +127,48 @@ export default function MonDossierEcran({ etat, reponses = VIDE, connu = VIDE, t
   };
   const demandeTel = etatDemandeTelephone(reponses.telephone);
 
-  if (etat === "erreur") return <div role="alert" style={{ color: C.rouge }}>Impossible d'afficher vos informations pour le moment. Réessayez plus tard ou contactez votre conseiller.</div>;
-  if (etat !== "pret") return <div style={{ color: C.doux }}>Chargement de vos informations…</div>;
+  if (etat === "erreur") return <div role="alert" className="pc-erreur">Impossible d'afficher vos informations pour le moment. Réessayez dans quelques instants ou contactez votre conseiller.</div>;
+  if (etat !== "pret") return <div className="pc-info">Chargement de vos informations…</div>;
   const sec = SECTIONS.find((s) => s.cle === ouverte);
   const st = reponses[ouverte]?.statut || "vide";
   return (
     <div>
       <style>{CSS}</style>
-      <p style={{ margin: "0 0 12px", color: C.doux, fontSize: 14 }}>
-        Renseignez ou corrigez vos informations à votre rythme, par grandes parties. Des montants approximatifs suffisent pour commencer. Ce que vous envoyez est vérifié par votre conseiller avant d'être intégré à votre dossier.
+      <p style={{ margin: "0 0 14px", color: C.doux, fontSize: 15 }}>
+        Complétez ou corrigez vos informations à votre rythme, partie par partie. Des montants approximatifs suffisent pour commencer. Votre conseiller relit ce que vous envoyez avant de l'intégrer à votre dossier.
         {" "}<strong>{progression.envoyees} partie{progression.envoyees > 1 ? "s" : ""} sur {progression.total} envoyée{progression.envoyees > 1 ? "s" : ""}.</strong>
       </p>
       <div className="md-onglets" role="tablist">
         {progression.parSection.map((s) => (
           <button key={s.cle} role="tab" aria-selected={s.cle === ouverte} className="md-onglet" onClick={() => { setOuverte(s.cle); setMessage(""); setErreur(""); }}>
-            <div style={{ fontWeight: 800 }}>{s.libelle}</div>
-            <div style={{ fontSize: 12, color: (STATUT[s.statut] || STATUT.vide).c, fontWeight: 700 }}>{(STATUT[s.statut] || STATUT.vide).t}</div>
+            <div style={{ fontWeight: 600, overflowWrap: "anywhere" }}>{s.libelle}</div>
+            <div style={{ fontSize: 13, color: (STATUT[s.statut] || STATUT.vide).c, fontWeight: 600 }}>{(STATUT[s.statut] || STATUT.vide).t}</div>
           </button>
         ))}
       </div>
-      <div style={{ marginTop: 14 }}>
-        <div style={{ fontSize: 18, fontWeight: 800 }}>{sec.libelle}</div>
-        <div style={{ color: C.doux, fontSize: 14, margin: "2px 0 12px" }}>{sec.intro}</div>
-        {st === "soumis" && <div style={{ color: C.bleu, fontSize: 14, marginBottom: 10 }}>Envoyé le {dateFr(reponses[ouverte].soumis_le)} : en attente de la vérification de votre conseiller. Vous pouvez encore corriger puis renvoyer.</div>}
-        {st === "valide" && <div style={{ color: C.vert, fontSize: 14, marginBottom: 10 }}>Ces informations ont été prises en compte{reponses[ouverte].traite_le ? ` le ${dateFr(reponses[ouverte].traite_le)}` : ""}. Vous pouvez les corriger si besoin.</div>}
-        {st === "refuse" && <div style={{ color: C.rouge, fontSize: 14, marginBottom: 10 }}>Votre conseiller souhaite revenir avec vous sur cette partie{reponses[ouverte].note_traitement ? ` : « ${reponses[ouverte].note_traitement} »` : "."}</div>}
+      <div style={{ marginTop: 18 }}>
+        <div style={{ fontSize: 19, fontWeight: 600, color: C.marine }}>{sec.libelle}</div>
+        <div style={{ color: C.doux, fontSize: 15, margin: "2px 0 14px" }}>{sec.intro}</div>
+        {st === "soumis" && <div className="md-message" style={{ color: C.bleu }}>Envoyé le {dateFr(reponses[ouverte].soumis_le)} : votre conseiller va vérifier ces informations. Vous pouvez encore les corriger puis les renvoyer.</div>}
+        {st === "valide" && <div className="md-message" style={{ color: C.vert }}>Ces informations ont été prises en compte{reponses[ouverte].traite_le ? ` le ${dateFr(reponses[ouverte].traite_le)}` : ""}. Vous pouvez les corriger si besoin.</div>}
+        {st === "refuse" && <div className="md-message" style={{ color: C.rouge }}>Votre conseiller souhaite revenir avec vous sur cette partie{reponses[ouverte].note_traitement ? ` : « ${reponses[ouverte].note_traitement} »` : "."}</div>}
         <Section cle={ouverte} valeurs={valeurs[ouverte] || {}} setValeurs={(v) => setValeurs({ ...valeurs, [ouverte]: v })} desactive={occupe || lectureSeule} lectureSeule={lectureSeule} />
-        {erreur && <div role="alert" style={{ color: C.rouge, marginTop: 12 }}>{erreur}</div>}
-        {message && <div role="status" style={{ color: C.vert, marginTop: 12 }}>{message}</div>}
+        {erreur && <div role="alert" className="pc-erreur" style={{ marginTop: 12 }}>{erreur}</div>}
+        {message && <div role="status" style={{ color: C.vert, marginTop: 12, fontSize: 15 }}>{message}</div>}
         {!lectureSeule && <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 14 }}>
           <button className="pc-btn" disabled={occupe} onClick={() => enregistrer(false)}>Enregistrer le brouillon</button>
           <button className="pc-btn pc-btn-or" disabled={occupe} onClick={() => enregistrer(true)}>Envoyer à mon conseiller</button>
         </div>}
       </div>
-      <div style={{ borderTop: `1px solid ${C.bord}`, marginTop: 18, paddingTop: 14 }}>
-        <div style={{ fontWeight: 800, marginBottom: 6 }}>Votre téléphone</div>
+      <div className="md-bloc">
+        <label htmlFor="md-telephone" className="pc-libelle" style={{ fontSize: 17, color: C.marine }}>Votre téléphone</label>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
-          <input className="pc-input" style={{ maxWidth: 260 }} inputMode="tel" disabled={lectureSeule} value={tel} onChange={(e) => setTel(e.target.value)} aria-label="Votre numéro de téléphone" />
+          <input id="md-telephone" className="pc-input" style={{ flex: "1 1 200px", maxWidth: 280 }} inputMode="tel" disabled={lectureSeule} value={tel} onChange={(e) => setTel(e.target.value)} aria-label="Votre numéro de téléphone" />
           {!lectureSeule && <button className="pc-btn" onClick={majTel}>Enregistrer</button>}
-          {messageTel && <span role={erreurTel ? "alert" : "status"} style={{ color: erreurTel ? C.rouge : C.vert, fontSize: 14 }}>{messageTel}</span>}
+          {messageTel && <span role={erreurTel ? "alert" : "status"} style={{ color: erreurTel ? C.rouge : C.vert, fontSize: 15 }}>{messageTel}</span>}
         </div>
-        {demandeTel && <div data-demande-telephone={demandeTel.ton} role="status" style={{ color: { attente: C.bleu, valide: C.vert, refuse: C.rouge }[demandeTel.ton] || C.doux, fontSize: 14, marginTop: 8 }}>{demandeTel.texte}</div>}
-        <div style={{ color: C.doux, fontSize: 13, marginTop: 6 }}>Pour changer votre adresse e-mail (votre identifiant de connexion), contactez votre conseiller.</div>
+        {demandeTel && <div data-demande-telephone={demandeTel.ton} role="status" style={{ color: { attente: C.bleu, valide: C.vert, refuse: C.rouge }[demandeTel.ton] || C.doux, fontSize: 15, marginTop: 10 }}>{demandeTel.texte}</div>}
+        <div className="pc-meta" style={{ marginTop: 8 }}>Pour changer votre adresse e-mail (votre identifiant de connexion), il suffit de le demander à votre conseiller.</div>
       </div>
     </div>
   );
