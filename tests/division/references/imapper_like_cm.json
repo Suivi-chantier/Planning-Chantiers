@@ -37131,7 +37131,7 @@
  ],
  "profero_plan": {
   "commit": "ca7fb8ab0472118bfe7ed11ced09dfea91eee381",
-  "modifications_locales": false,
+  "modifications_locales": "règle de départage (décision de François du 09/12/2026) : tests/division/departage_3a.py",
   "versions_moteur": {
    "catalogue": "1.2.0",
    "classifieur": "0.2.0",

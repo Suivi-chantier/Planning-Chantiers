@@ -1,122 +1,54 @@
-// Contexte d'évaluation des règles PRO (« Env » de Profero Plan), PROVISOIRE.
+// Contexte d'évaluation des règles PRO (« Env » de Profero Plan : redistribution.context.build_env).
 //
-// Profero Plan construit ce contexte avec redistribution.context.build_env, qui appelle la
-// préparation du générateur 3A (generator.preparation.prepare). Ces deux modules relèvent des tâches
-// 12 (générateur 3A) et 14 (redécoupage 3B). Ici, on n'en reprend QUE ce que lisent les règles PRO :
-// murs (emprise, verrou, nature), liaisons utilisables, entrées, fenêtres exploitables, chutes EU/EV
-// confirmées. À remplacer par l'environnement des tâches 12 / 14 dès qu'il existera.
-//
-// Écart connu, sans effet sur les règles PRO : en cas d'égalité de distance, la préparation d'origine
-// départage les pièces voisines d'une liaison par la surface recouverte ; ici seul le nombre de pièces
-// voisines est utilisé (les règles PRO ne lisent pas quelles pièces une liaison relie).
+// Construit, comme l'original, à partir de la VRAIE préparation du générateur 3A (tâche 12,
+// src/Division/generateur/preparation.mjs) : liaisons utilisables (portes connues confirmées, passages
+// projetés évalués par le moteur de règles), entrées, chutes EU/EV, statut des pièces. Murs et fenêtres
+// avec la même méthode d'association que la préparation 3A. Lecture seule : le plan n'est jamais modifié.
 
-import { aire, distance, intersecte, intersection, longueur, tampon } from "../geometrie/geometrie.mjs";
-import { forme, polygone } from "./formes.mjs";
-import { evaluate as evaluerAction, wallStatus } from "./moteurRegles.mjs";
+import { tampon } from "../geometrie/geometrie.mjs";
+import { empriseMur, fenetres, preparer } from "../generateur/preparation.mjs";
+import { normaliserParametres } from "../generateur/modele.mjs";
+import { forme } from "./formes.mjs";
+import { wallStatus } from "./moteurRegles.mjs";
 
-export const CONNECT_DISTANCE_M = 0.35;
-const ACCESS_TYPES = ["ENTRANCE", "EXTERIOR_DOOR", "PRESERVED_ACCESS"];
+export { CONNECT_DISTANCE_M, empriseMur, fenetres } from "../generateur/preparation.mjs";
 
 const triCles = (obj) => Object.keys(obj).sort();
 
-/** Emprise d'un mur : footprint_m, sinon axe élargi de l'épaisseur (0,20 m par défaut). */
-export function empriseMur(o) {
-  const fp = o.properties?.footprint_m;
-  return fp ? polygone(fp) : tampon(forme(o.geometry), (o.properties?.thickness_m || 0.2) / 2);
-}
-
-function piecesSource(plan) {
-  const out = {};
-  for (const [k, o] of Object.entries(plan.objects)) {
-    if (o.element_type === "ROOM" && o.kind === "POLYGON") out[k] = polygone(o.geometry.coordinates[0]);
-  }
-  return out;
-}
-
-function nbPiecesProches(g, polys) {
-  return Object.values(polys).filter((p) => distance(p, g) <= CONNECT_DISTANCE_M).length;
-}
-
-function murTraverse(plan, g) {
-  let best = null;
-  for (const [sid, o] of Object.entries(plan.objects)) {
-    if (o.element_type !== "WALL") continue;
-    const wg = empriseMur(o);
-    if (intersecte(wg, g)) {
-      const inter = g.type === "LineString" ? longueur(intersection(wg, g)) : aire(intersection(wg, g));
-      if (best === null || inter > best[0]) best = [inter, sid];
-    }
-  }
-  return best ? best[1] : null;
-}
-
-/**
- * Fenêtres exploitables (window_geoms) : contraintes WINDOW existantes CONFIRMÉES et fenêtres
- * identifiées du plan. Une fenêtre posée dans un mur plus épais est élargie (zone tampon) de
- * (épaisseur / 2 + 5 cm − 0,35 m) : renvoyée ici comme { id, geom, width_m, height_m }.
- */
-export function fenetres(plan) {
-  const raw = [];
-  for (const k of triCles(plan.constraints)) {
-    const c = plan.constraints[k];
-    if (c.type === "WINDOW" && c.geometry && c.existence === "EXISTING" && c.confirmation === "CONFIRMED") {
-      raw.push([k, forme(c.geometry), c.values?.width_m ?? null, c.values?.height_m ?? null]);
-    }
-  }
-  for (const k of triCles(plan.objects)) {
-    const o = plan.objects[k];
-    if (o.element_type === "WINDOW" && o.classification === "IDENTIFIED") raw.push([k, forme(o.geometry), null, null]);
-  }
-  const murs = Object.values(plan.objects).filter((o) => o.element_type === "WALL" && o.properties?.footprint_m)
-    .map((o) => [o.properties.thickness_m, polygone(o.properties.footprint_m)]);
-  return raw.map(([id, g, w, h]) => {
-    const t = Math.max(0.0, ...murs.filter(([, fp]) => intersecte(fp, g)).map(([th]) => th || 0.0));
-    const extra = t / 2 + 0.05 - CONNECT_DISTANCE_M;
-    return { id, geom: extra > 0 ? tampon(g, extra) : g, width_m: w, height_m: h };
-  });
+function geomDe(plan, sid) {
+  if (sid in plan.constraints && plan.constraints[sid].geometry) return forme(plan.constraints[sid].geometry);
+  if (sid in plan.objects) return forme(plan.objects[sid].geometry);
+  return null;
 }
 
 /**
  * Contexte des règles PRO pour un niveau : { plan, level, status, tier, params, survey, walls, links,
- * entrances, windows, stacks }. plan = { objects, constraints } ; tier = paramètres de la gamme.
+ * entrances, windows, stacks, room_status, locked_sources, preparation }. plan = { objects, constraints } ;
+ * tier = paramètres de la gamme ; params = paramètres de génération (format de Profero Plan).
  */
 export function construireContexte({ plan, level, status, params, tier, survey = {} }) {
-  const env = { plan, level, status, tier, params, survey, walls: {}, links: [], entrances: [], windows: [], stacks: [] };
+  const inp = preparer(plan, level, status, normaliserParametres(params ?? {}), tier);
+  const env = { plan, level, status, tier, params, survey, walls: {}, links: [], entrances: [], windows: [], stacks: [],
+    room_status: {}, locked_sources: [], preparation: inp.report };
   for (const sid of triCles(plan.objects)) {
     const o = plan.objects[sid];
     if (o.element_type === "WALL") env.walls[sid] = { footprint: empriseMur(o), locked: Boolean(o.locked), status: wallStatus(plan, sid) };
   }
-  const polys = piecesSource(plan);
-  const cons = plan.constraints;
-  for (const csid of triCles(cons)) {
-    const c = cons[csid];
-    if (!(c.type === "INTERIOR_DOOR" || ACCESS_TYPES.includes(c.type)) || !c.geometry) continue;
-    const g = forme(c.geometry);
-    const known = c.existence === "EXISTING" && c.confirmation === "CONFIRMED";
-    const planned = c.existence === "PLANNED";
-    if (c.type === "INTERIOR_DOOR") {
-      if (nbPiecesProches(g, polys) < 2) continue;
-      if (known) env.links.push({ id: csid, geom: g, kind: "KNOWN", verdict: null, wall: null });
-      else if (planned) {
-        const wall = murTraverse(plan, g);
-        const res = wall ? evaluerAction(plan, { action: "OPEN_WALL", target_stable_id: wall, geometry: g }, tier) : null;
-        const verdict = res ? res.verdict : "UNKNOWN";
-        if (verdict !== "FAIL") env.links.push({ id: csid, geom: g, kind: "PLANNED", verdict, wall });
-      }
-    } else if (nbPiecesProches(g, polys) >= 1 && (known || (c.type === "PRESERVED_ACCESS" && c.confirmation === "CONFIRMED"))) {
-      env.entrances.push({ id: csid, geom: g });
-    }
+  inp.connections.forEach((c, i) => {
+    if (!c.usable) return;
+    const sid = c.ref ? c.ref.stable_id : c.object_stable_id;
+    let g = sid ? geomDe(plan, sid) : null;
+    if (g === null) return;
+    if (c.object_stable_id && !c.ref) g = tampon(g, 0.05);
+    env.links.push({ id: sid || `link-${i}`, geom: g, kind: c.kind, verdict: c.rule_verdict, wall: c.wall_stable_id });
+  });
+  for (const e of inp.entrances) {
+    const g = geomDe(plan, e.constraint_ref.stable_id);
+    if (g !== null) env.entrances.push({ id: e.constraint_ref.stable_id, geom: g });
   }
-  for (const sid of triCles(plan.objects)) { // portes identifiées (blocs DXF confirmés)
-    const o = plan.objects[sid];
-    if (o.element_type !== "DOOR" || o.classification !== "IDENTIFIED") continue;
-    const g = tampon(forme(o.geometry), 0.05);
-    const n = nbPiecesProches(g, polys);
-    if (n >= 2) env.links.push({ id: sid, geom: g, kind: "KNOWN", verdict: null, wall: null });
-    else if (n === 1) env.entrances.push({ id: sid, geom: forme(o.geometry) });
-  }
-  env.windows = fenetres(plan);
-  env.stacks = triCles(cons).filter((k) => cons[k].type === "SOIL_STACK" && cons[k].existence === "EXISTING"
-    && cons[k].confirmation === "CONFIRMED").map((k) => [k, forme(cons[k].geometry)]);
+  env.windows = fenetres(plan); // même méthode d'association que la préparation 3A
+  env.stacks = inp.stacks;
+  for (const [k, r] of Object.entries(inp.rooms)) env.room_status[k] = r.status;
+  env.locked_sources = Object.keys(inp.rooms).filter((k) => ["LOCKED", "PRESERVED"].includes(inp.rooms[k].status)).sort();
   return env;
 }
