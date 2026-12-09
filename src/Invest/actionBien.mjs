@@ -48,3 +48,35 @@ export function actionPourBien({ statut, echeance, jour } = {}) {
   const depassee = jourValide(echeance) && jourValide(jour) && String(echeance).slice(0, 10) < String(jour).slice(0, 10);
   return { texte: depassee && regle.enRetard ? regle.enRetard : regle.action, pertinente: true };
 }
+
+// ─── Passerelles Invest ↔ Rénovation, lot 2 ─────────────────────────────────
+// Règles de statut écrites UNE fois ici (le statut du bien est un texte libre
+// écrit à plusieurs endroits : formulaire, visite terrain, tableau de bord).
+
+/** Statuts (normalisés) qui permettent de transmettre le bien à la Rénovation. */
+export const STATUTS_TRANSMISSIBLES = Object.freeze(["offre acceptee", "en cours d'acquisition"]);
+
+/** Le bien peut-il être transmis à la Rénovation ? « Offre acceptée » ou « En cours d'acquisition ». */
+export function bienTransmissible(statut) {
+  return STATUTS_TRANSMISSIBLES.includes(norm(statut));
+}
+
+/**
+ * Le bien est-il abandonné côté Invest ? (décision Q3 de François)
+ *  - statut « Abandonné » → motif « abandonne » ;
+ *  - statut « Offre refusée » → motif « offre_refusee » ;
+ *  - bien archivé dans le Stock de biens (archive_le, ou statut « Archivé »
+ *    écrit par le tableau de bord) → motif « archive ». L'archivage a été
+ *    livré pour « les biens abandonnés ou qui ne sont plus d'actualité »
+ *    (journal des mises à jour du 09/12/2026) : il est traité comme un abandon.
+ * → { abandonne, motif, libelle }
+ */
+export function abandonBien(bien) {
+  const s = norm(bien?.statut);
+  if (s === "abandonne") return { abandonne: true, motif: "abandonne", libelle: "statut « Abandonné »" };
+  if (s === "offre refusee") return { abandonne: true, motif: "offre_refusee", libelle: "offre refusée" };
+  if (s === "archive" || (bien?.archive_le != null && String(bien.archive_le).trim() !== "")) {
+    return { abandonne: true, motif: "archive", libelle: "bien archivé dans le Stock de biens" };
+  }
+  return { abandonne: false, motif: null, libelle: "" };
+}

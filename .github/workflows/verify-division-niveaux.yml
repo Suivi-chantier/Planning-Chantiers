@@ -1,0 +1,28 @@
+name: Verify Division Niveaux
+
+on:
+  pull_request:
+    paths:
+      - 'src/Division/**'
+      - 'src/Renovation/journalMaj.js'
+      - 'scripts/fixtures/releve-imapper-reference.dxf'
+      - 'tests/division/fixtures/**'
+      - 'tests/division/references/**'
+      - 'tests/division/releve-reel/**'
+      - 'tests/division/niveaux/**'
+      - 'scripts/verif-division-niveaux.mjs'
+      - '.github/workflows/verify-division-niveaux.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Niveaux, mesure, validation de la géométrie et sortie paramétrique (réponses de Profero Plan, relevé réel G2)
+        run: node scripts/verif-division-niveaux.mjs

@@ -416,3 +416,24 @@ Vérifié avant : colonne et index absents. Vérifié après : version
 20261209144601 enregistrée, colonne présente, 15 fiches clients, 0 liée.
 Fichier renommé à la version enregistrée (numéro provisoire 20261209170000).
 Retour arrière : `sql/202612_passerelles_clients_invest_rollback.sql`.
+
+`20261209153404_passerelles_transmission_invest.sql` — appliquée le 09/12/2026
+(projet « Passerelles Invest ↔ Rénovation », lot 2 : transmission
+d'un bien à la Rénovation ; accord de François du 09/12/2026, par Claude via le
+connecteur Supabase ; numéro provisoire 20261209180000, fichier renommé à la
+version enregistrée). Purement
+additive : cinq colonnes facultatives sur `operations` (`invest_bien_id`,
+`invest_client_id` en référence ON DELETE SET NULL, `invest_transmis_le`,
+`invest_transmis_par`, `invest_budget_transmis`), un index UNIQUE partiel
+`operations_invest_bien_id_uniq` (une seule opération par bien), et les types
+de notification P1 / P2 ajoutés aux contrôles de type de `notifications` et
+`notifications_etat` (liste complète reprise de la base, seulement élargie).
+Aucune table, aucune donnée, aucune policy, aucune fonction, aucun droit.
+Vérifié en lecture le 09/12/2026 : colonnes et index absents ; contrôles de
+type actuels = C1…D4, S1, S2 (+ test). Le front ne lit ni n'écrit ces colonnes
+tant que l'interrupteur des Réglages est coupé, et affiche un message lisible
+s'il est ouvert sans la migration.
+Vérifié après : version 20261209153404 enregistrée, 5 colonnes et index
+présents, 39 opérations, 0 liée, contrôle de type = liste précédente + P1, P2.
+Edge Function send-push redéployée (version 9), fichiers relus identiques.
+Retour arrière : `sql/202612_passerelles_transmission_invest_rollback.sql`.

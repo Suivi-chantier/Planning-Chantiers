@@ -266,3 +266,42 @@ export async function creerOperation(objet) {
   const ligne = connues.operation?.get(objet.id);
   return { ok: !!ligne, operation: ligne ? depuisLigneOperation(ligne) : null, erreur: ligne ? null : "Opération non créée" };
 }
+
+// ─── Passerelles Invest ↔ Rénovation, lot 2 : lien opération ↔ bien Invest ──
+// Colonnes facultatives (migration *_passerelles_transmission_invest.sql). Elles
+// ne sont PAS dans COLS_OPERATION : la lecture et l'enregistrement habituels
+// des opérations ne les demandent jamais, et marchent donc avant comme après
+// la migration. Lues et écrites UNIQUEMENT ici, et seulement quand
+// l'interrupteur « Passerelles Invest ↔ Rénovation » est ouvert.
+const COLS_LIEN_INVEST = "id, nom, adresse, client_id, charge_affaires_id, charge_affaires_nom, archive_le, invest_bien_id, invest_client_id, invest_transmis_le, invest_transmis_par, invest_budget_transmis";
+const CHAMPS_LIEN_INVEST = ["invest_bien_id", "invest_client_id", "invest_transmis_le", "invest_transmis_par", "invest_budget_transmis"];
+
+/** Opérations transmises par Invest → { liens: [ligne], erreur, code }. Colonnes absentes : erreur (jamais « aucun lien »). */
+export async function chargerLiensInvestOperations({ bienId = null } = {}) {
+  let q = supabase.from("operations").select(COLS_LIEN_INVEST).not("invest_bien_id", "is", null);
+  if (bienId) q = q.eq("invest_bien_id", bienId);
+  const { data, error } = await q;
+  return error ? { liens: [], erreur: error.message, code: error.code || null } : { liens: data || [], erreur: null, code: null };
+}
+
+/**
+ * Pose le lien Invest sur une opération : n'écrit QUE les colonnes invest_*
+ * (jamais le client, le chargé d'affaires, ni aucun chantier). Seulement si
+ * l'opération n'est liée à aucun bien (on n'écrase jamais un lien) ; l'index
+ * unique de la base refuse un bien déjà transmis.
+ * → { ok, operation?, dejaLiee?, erreur?, code? }
+ */
+export function poserLienInvestOperation(id, champs) {
+  const propre = {};
+  CHAMPS_LIEN_INVEST.forEach((k) => { if (k in (champs || {})) propre[k] = champs[k] ?? null; });
+  if (!propre.invest_bien_id) return Promise.resolve({ ok: false, erreur: "Bien Invest manquant." });
+  return enFile(async () => {
+    marquerEcritureConfig(CLE_ECHO_OPERATIONS);
+    const res = await supabase.from("operations").update(propre).eq("id", id).is("invest_bien_id", null)
+      .select(COLS_LIEN_INVEST).maybeSingle();
+    marquerEcritureConfig(CLE_ECHO_OPERATIONS);
+    if (res.error) return { ok: false, erreur: res.error.message, code: res.error.code || null };
+    if (!res.data) return { ok: false, dejaLiee: true, erreur: "Opération déjà liée à un bien Invest (ou introuvable)." };
+    return { ok: true, operation: res.data };
+  });
+}
