@@ -109,24 +109,32 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
 1. **Formats d'image** — story 1080 × 1920, carré 1080 × 1080, paysage
    1200 × 627, en plus du 1080 × 1350 ; le paysage devient l'image d'aperçu des
    liens (WhatsApp, LinkedIn, Facebook).
-2. **Carrousel** — 3 à 6 visuels enchaînés (photo et titre, chiffres clés,
-   points forts, avant / après si disponible, appel à l'action), en images et en
+2. **Visuels de projection** (ajout du 09/12/2026, décision de Matthieu) —
+   plan de répartition des lots aux couleurs Profero, tiré des lots de la
+   version validée (« Plan indicatif, surfaces estimées ») ; import de rendus
+   (architecte, home staging virtuel, croquis) ; puis, en essai, rendus générés
+   par un service d'images à partir des photos intérieures (sans adresse).
+   Tout visuel de projection porte, incrustée et non retirable, la mention
+   « Visuel de projection, non contractuel » ; il n'est jamais confondu avec une
+   photo réelle et chaque opportunité garde au moins une photo réelle.
+3. **Carrousel** — 3 à 6 visuels enchaînés (photo et titre, chiffres clés,
+   plan des lots, rendu après travaux, points forts, appel à l'action), en images et en
    PDF (document LinkedIn).
-3. **Textes par réseau** — LinkedIn, Facebook, Instagram, story, WhatsApp ;
+4. **Textes par réseau** — LinkedIn, Facebook, Instagram, story, WhatsApp ;
    liste fixe de hashtags réglée par l'admin (pas de hashtags libres par
    opportunité) ; longueur contrôlée par réseau.
-4. **Kit de publication et suivi de la source** — un écran « Publier » par
+5. **Kit de publication et suivi de la source** — un écran « Publier » par
    réseau (visuel + texte prêts, bouton copier, téléchargement du kit complet,
    partage direct depuis le téléphone) ; un lien par réseau pour savoir d'où
    vient chaque demande ; canaux Facebook et Instagram ajoutés ; diffusion
    déclarée en un clic ; analyses par réseau.
-5. **(Optionnel, décision séparée)** Publication directe sur la page LinkedIn et
+6. **(Optionnel, décision séparée)** Publication directe sur la page LinkedIn et
    la page Facebook / Instagram du groupe par leurs API.
 
 ## Validation automatique
 
 - Règle par défaut de `CLAUDE.md`, avec les arrêts obligatoires.
-- Arrêt en fin d'étape 1 et d'étape 4 : démonstration à Matthieu sur une vraie
+- Arrêt en fin d'étape 1, d'étape 2 et d'étape 5 : démonstration à Matthieu sur une vraie
   opportunité validée.
 
 ---
@@ -138,10 +146,14 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
 | 0 | Validation du projet par Matthieu (sections ci-dessus + 4 questions du journal) | en ligne (validé le 09/12/2026) | arrêt | réponses notées dans le journal | |
-| 1 | Formats story, carré, paysage (modules purs + aperçu dans l'éditeur + PNG) | à faire | auto | PNG aux dimensions exactes ; mention prévisionnelle présente sur chaque format ; aucune clé interdite (contrôle `verif-invest-opportunites-formats`, données fictives) | |
+| 1 | Formats story, carré, paysage (modules purs + aperçu dans l'éditeur + PNG) | en cours (demande de fusion ouverte, contrôles GitHub en attente) | auto | PNG aux dimensions exactes ; mention prévisionnelle présente sur chaque format ; aucune clé interdite (contrôle `verif-invest-opportunites-formats`, données fictives) | #475 |
 | 2 | Image paysage utilisée comme aperçu de lien (`og:image`) de la page publique | à faire | **arrêt (surface publique)** | l'aperçu ne contient que des données publiques ; page désactivée → 404 inchangé | |
 | 3 | Point de checklist « Aucune photo ne permet de retrouver l'adresse » (coché à la main) | à faire | auto | envoi en validation refusé tant qu'il n'est pas coché | |
 | — | **Démonstration fin d'étape 1** | à faire | arrêt | | |
+| P1 | Plan de répartition des lots (visuel aux couleurs Profero depuis les lots de la version validée, mention « Plan indicatif, surfaces estimées ») | à faire | auto | aucun lot inventé ; lot sans surface → « surface à confirmer » ; mention présente (données fictives) | |
+| P2 | Import de rendus de projection : nature « projection » distincte des photos réelles, mention incrustée non retirable, checklist « au moins une photo réelle » | à faire | auto (arrêt si migration ou bucket touché) | un rendu ne peut pas être marqué photo réelle ; mention présente sur tous les supports qui l'utilisent | |
+| P3 | Essai : rendu « après travaux » généré par un service d'images à partir d'une photo intérieure | à faire | **arrêt (choix du service, clé, coût)** | mention incrustée ; aucune photo extérieure envoyée ; coût par image affiché | |
+| — | **Démonstration fin d'étape 2** | à faire | arrêt | | |
 | 4 | Carrousel 3 à 6 visuels (PNG) + PDF document LinkedIn | à faire | auto | nombre de visuels selon les données disponibles ; aucun visuel vide | |
 | 5 | Textes par réseau + bibliothèque de hashtags dans les réglages admin + longueurs | à faire | auto | longueur sous la limite de chaque réseau ; mention présente ; aucun lien dans le texte Instagram | |
 | 6 | Canaux Facebook et Instagram (migration : élargit deux contraintes) | à faire | auto (migration additive vérifiée) | anciennes lignes intactes ; nouveaux canaux acceptés | |
@@ -167,6 +179,19 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
   point de checklist ; (4) liste fixe de hashtags réglée par l'admin. Projet
   validé ; sections de Matthieu mises au propre en conséquence (TikTok retiré,
   hashtags fixes). Démarrage de la tâche 1.
+- **09/12/2026** — Proposition de Matthieu : « photos de synthèse ou plan fictif
+  qui donnent envie ». Réponses de Matthieu : (1) oui à plan des lots + import
+  de rendus maintenant, génération par IA en essai ensuite ; (2) oui à l'envoi
+  des photos intérieures (sans adresse) à un service d'images payant ; (3) oui à
+  la mention « Visuel de projection, non contractuel » incrustée et non
+  retirable. Plan modifié : nouvelle étape 2 « Visuels de projection » (tâches
+  P1 à P3) insérée avant le carrousel, qui reprendra plan et rendus. Raison :
+  donner envie sans présenter une projection comme une photo réelle.
+- **09/12/2026** — Tâche 1, choix du sous-agent acceptés : paysage plafonné à 3
+  chiffres clés ; carré et paysage avec l'appel « Recevoir le dossier » en pied ;
+  format choisi non mémorisé dans l'opportunité (registre seulement, variantes
+  `A`, `A-story`, `A-carre`, `A-paysage`, sans migration). Compilation et rendu
+  réel des polices non vérifiés en local : GitHub et la démonstration font foi.
 
 ## Comptes rendus
 
