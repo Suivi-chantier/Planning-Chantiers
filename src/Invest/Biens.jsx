@@ -29,6 +29,8 @@ import { ficheClientDepuisSimulation } from "./donneesFicheClient.js";
 import OpportunitesDuBien from "./opportunites/OpportunitesDuBien";
 // Passerelles Invest ↔ Rénovation, lot 2 : « Transmettre à la Rénovation » (rien d'affiché si l'interrupteur est coupé).
 import TransmissionBienRenovation from "../Passerelles/TransmissionBienRenovation.jsx";
+// Passerelles, lot 3 : « Travaux Profero Rénovation » (bien transmis seulement, interrupteur ouvert).
+import TravauxRenovationBien from "../Passerelles/TravauxRenovationInvest.jsx";
 
 function AutoScoreBienCard({ bien, T=THEMES_INV.dark }) {
   const score = computeAutoBienScore(bien);
@@ -4603,6 +4605,7 @@ function FicheBien({ id, profil, onRetour, T=THEMES_INV.dark, peutOpportunites=f
 
           <div style={{ display:"flex", flexDirection:"column", gap:16, minWidth:0 }}>
             <TransmissionBienRenovation T={T} bien={bien} profil={profil} onChange={charger} />
+            <TravauxRenovationBien T={T} bienId={bien.id} profil={profil} />
             <ClientsAssociesCard />
             <UrbanismeCard />
             <EtatsDesLieuxCard />

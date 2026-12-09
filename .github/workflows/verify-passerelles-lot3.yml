@@ -1,0 +1,25 @@
+name: Verify passerelles Invest-Rénovation (lot 3)
+
+on:
+  pull_request:
+    paths:
+      # Tout src/ : le script vérifie où le bloc est monté et qu'aucun écran Invest ne lit de coûts.
+      - 'src/**'
+      - 'api/**'
+      - 'supabase/migrations/**'
+      - 'scripts/verif-passerelles-lot3.mjs'
+      - '.github/workflows/verify-passerelles-lot3.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Passerelles lot 3 (suivi des travaux côté Invest, mêmes chiffres que la Rénovation, jamais de coût, notifications, garde-fous, cas fictifs)
+        run: node scripts/verif-passerelles-lot3.mjs

@@ -8,7 +8,7 @@ on:
       - 'src/Invest/tableauBord.mjs'
       - 'src/Invest/dashboardPresentation.mjs'
       - 'src/Invest/annuaire.mjs'
-      - 'supabase/migrations/20261203120000_invest_notifications_destinataire.sql'
+      - 'supabase/migrations/20261209163456_invest_notifications_destinataire.sql'
       - 'scripts/verif-invest-notifications-auto.mjs'
       - '.github/workflows/verify-invest-notifications-auto.yml'
 

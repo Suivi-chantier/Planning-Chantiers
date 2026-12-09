@@ -182,7 +182,7 @@ ok("création d'une notification : identifiant du compte ajouté, et repli si la
 });
 
 ok("migration : purement additive (colonnes + index), aucune policy, aucun droit, aucune fonction, rien de supprimé", () => {
-  const sql = lire("supabase/migrations/20261203120000_invest_notifications_destinataire.sql")
+  const sql = lire("supabase/migrations/20261209163456_invest_notifications_destinataire.sql")
     .split("\n").filter((l) => !l.trim().startsWith("--")).join("\n").toLowerCase();
   assert.ok(!/\b(policy|grant|revoke|drop|delete|update|truncate|security definer|create function|create or replace)\b/.test(sql), "rien d'autre que des ajouts");
   assert.equal((sql.match(/add column if not exists/g) || []).length, 3);
