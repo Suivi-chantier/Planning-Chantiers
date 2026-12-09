@@ -132,7 +132,7 @@ vivent dans `tests/division/`.
 | 13 | Écran Découpes mode A : paramètres, cartes de scénarios, superposition des lots, comparateur, sélection. Calcul dans un « worker » pour ne pas figer la page. | en ligne | Contrôles verts | Capture sur un vrai relevé | [#482](https://github.com/Suivi-chantier/Planning-Chantiers/pull/482) |
 | 14 | **Étape 6** — Redécoupage mode B pur (transformations, évaluation, générateur à gabarits, actualisation / rebasage). `verif-division-redecoupage`. | en ligne | Contrôles verts | Références identiques | [#483](https://github.com/Suivi-chantier/Planning-Chantiers/pull/483) |
 | 15 | Écran mode B : outils d'édition des variantes, parcours guidé, révisions, comparateur avec écart de cloisons. | à faire | Contrôles verts | Capture sur un vrai relevé | — |
-| 16 | **Étape 7** — Usages : saisie, statuts, générateur d'affectations (module pur + écran). | à faire | Contrôles verts | Références identiques ; capture | — |
+| 16 | **Étape 7** — Usages : saisie, statuts, générateur d'affectations (module pur + écran). | en ligne | Contrôles verts | Références identiques ; capture | (PR à venir) |
 | 17 | Assistant IA via `/api/ai` : outils typés, actions soumises à confirmation, plafond de coût, journal. | à faire | Contrôles verts | Capture : une proposition confirmée puis appliquée | — |
 | 18 | Exports de données (JSON, préparation 3D) ; bilan final de conformité aux références. | à faire | Contrôles verts | Tableau final références / moteur réécrit, écart nul | — |
 
@@ -223,6 +223,9 @@ vivent dans `tests/division/`.
 - 09/12/2026 — Tâche 10 : validation de la géométrie, statut du niveau et mesure partagés avec la tâche 7 (un seul service ; départage des validations de même date par identifiant, comme l'original). Règles PRO non évaluées sur le plan seul (elles jugent un découpage). Contrôle `verif-division-ecran-import` : une seule règle d'accès aux données (module passant par un autre module de données ou nom de table en paramètre, `division_*` exigé partout).
 
 - 09/12/2026 — Tâche 11b : bilan de préparation branché sur le vrai rapport 3A (tâche 12), le statut de géométrie de la tâche 7 et `entreesBilanModeB` (tâche 14). Sans variante, « Redécoupage » et « Affectations d'usages » affichent « non calculable » avec la raison (l'original afficherait « ne peut pas aboutir » pour les usages) ; avec une variante, les deux sont calculés. Comparaison relevé / métrés mise à l'écran (script seulement dans l'original), pièces repérées par identifiant de plan. Suggestions du bilan supposant le mode B retirées tant que l'écran mode B (tâche 15) n'est pas en ligne.
+
+- 09/12/2026 — Ordre des clés jsonb : la base range les clés d'un objet par longueur puis ordre alphabétique ; l'état relu d'une variante perd l'ordre des espaces, cloisons, lots, dont le moteur dépend (tâche 15 : 6 parcours de référence sur 9 changent sans correction). Correction commune `src/Division/redecoupage/etatBase.mjs` : l'ordre est enregistré sous `_ordre_cles` et rétabli à la lecture ; utilisée par les usages, le bilan et le mode B. Vérification de l'état du plan lui-même en cours.
+- 09/12/2026 — Tâche 16 : pas de solveur dans le générateur d'usages (énumération complète, tri sur clés complètes : pas d'égalité laissée au hasard). Aptitude « Affectations d'usages » du bilan : règle de l'original (« ne peut pas aboutir » sans variante, statut calculé sinon ; « non calculable » seulement si les variantes n'ont pas pu être lues). Écarts : usage sans statut affiché « statut non enregistré » (et non « proposé »), autres niveaux non transmis à la base de calcul, typologies T1–T3 cochées par défaut comme l'interface d'origine.
 
 ## Comptes rendus
 
@@ -317,3 +320,7 @@ Onglet « Contraintes » sous le plan d'un niveau : outils Point / Ligne / Zone 
 ### Tâche 11b — écran du relevé technique (en ligne le 09/12/2026, #487)
 
 Carte « Relevé technique » sous le plan d'un niveau : fiches A–F (statut par champ, enregistrer / annuler / rétablir, conflits signalés), rattachement des niveaux, équipements sur le plan (bibliothèque des 27 éléments, accrochage aux murs, y compris aux contours de murs à 4 côtés d'un relevé iMapper — décision de François), comparaison aux métrés iMapper, bilan de préparation. Contrôle `verif-division-ecran-releve` : 96/96 ; sur le relevé réel G2 contre les 6 PDF iMapper réels : 6 pièces conformes, écart total +0,0044 m², identique au vrai Profero Plan. Fiches et équipements des captures : exemple, données fictives.
+
+### Tâche 16 — usages (mise en ligne demandée)
+
+Module pur `src/Division/usages/` (catalogue, saisie et statuts, générateur d'affectations) et onglet « Usages » : choix de la découpe, copie de travail du scénario retenu, plan coloré par usage, saisie (usage, existant, confirmer, verrouiller), propositions calculées en arrière-plan. Contrôle `verif-division-usages` (exemple issu des tests, données fictives) : 7/7 cas, 27/27 scénarios 3A, 15/15 variantes 3B, 3/3 parcours en base, 126 propositions identiques au vrai Profero Plan, relecture façon jsonb comprise. Relevé réel G2 : aucune solution (comme l'original) ; à l'écran, « Retenez d'abord un scénario » tant que la géométrie n'est pas validable.
