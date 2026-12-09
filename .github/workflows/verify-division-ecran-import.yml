@@ -7,6 +7,7 @@ on:
       - 'src/Renovation/journalMaj.js'
       - 'scripts/fixtures/releve-imapper-reference.dxf'
       - 'tests/division/fixtures/**'
+      - 'tests/division/releve-reel/**'
       - 'scripts/verif-division-ecran-import.mjs'
       - '.github/workflows/verify-division-ecran-import.yml'
 

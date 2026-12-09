@@ -43,7 +43,7 @@ export default function PanneauPlan({ T, s, etude, niveau, lectureSeule = false,
   return (
     <div data-plan-v2-panneau={niveau.id}>
       {!lectureSeule && !plan.erreur && plan.charge && (
-        <BlocImport s={s} T={T} etude={etude} niveau={niveau} versionCourante={v} onImporte={importe}/>
+        <BlocImport s={s} T={T} etude={etude} niveau={niveau} versionCourante={v} importCourant={rapport.import} onImporte={importe}/>
       )}
       {lectureSeule && <div style={{ fontSize: 12.5, color: T.textSub }}>Étude archivée : consultation seule.</div>}
       <div style={{ marginTop: 12 }}>

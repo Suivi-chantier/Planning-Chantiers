@@ -215,6 +215,40 @@ function comparerResume(nom, res) {
 const rReel = comparerResume("relevé réel G2", choisi);
 ok(rReel.pieces.length === 0 && rReel.surfaceTotale === null && rReel.enveloppes.length === 1 && rReel.contours.length === 12,
   `relevé réel G2 : aucune pièce reconnue (affiché comme tel, pas « 0 m² »), enveloppe ${AP.texteSurface(rReel.enveloppes[0].surface)}, ${rReel.contours.length} contours non reconnus`);
+// Correspondance des calques (relevé réel, plan G2) : mêmes pièces et surfaces que le vrai
+// Profero Plan avec la même correspondance (tests/division/releve-reel/correspondance-g2.json,
+// produit par generer_correspondance.py ; données réelles du dépôt).
+const refCorr = JSON.parse(lire("tests/division/releve-reel/correspondance-g2.json"));
+const { createHash } = await import("node:crypto");
+ok(refCorr.source.sha256 === createHash("sha256").update(octetsReel).digest("hex"), "attendus Profero Plan : produits sur ce même relevé réel (empreinte identique)");
+for (const cas of refCorr.cas) {
+  const r = IP.executerImport(octetsReel, { groupePlan: "G2", correspondance: cas.correspondance });
+  const res = AP.resumePlan(r.etat, analyserPlan(r.etat, IP.niveauMoteur({ id: "n", libelle: "RDC" }, 1)));
+  const memes = res.pieces.length === cas.nb_pieces && cas.pieces.every((p) => {
+    const q = res.pieces.find((x) => x.id === p.id);
+    return q && proche(q.surface, p.surface_m2, 1e-8) && r.etat.objects[p.id].layer === p.calque && r.etat.objects[p.id].classification === p.classement;
+  });
+  ok(r.ok && memes && proche(res.surfaceTotale, cas.surface_totale_m2, 1e-8),
+    `relevé réel G2, correspondance ${Object.entries(cas.correspondance).map(([k, v]) => `${k}=${v}`).join(" + ")} : ${res.pieces.length} pièces, ${AP.texteSurface(res.surfaceTotale)} — identique à Profero Plan`);
+  ok(res.doublons.length === (Object.keys(cas.correspondance).length === 2 ? 6 : 0), `  pièces en double signalées : ${res.doublons.length}`);
+  const g2 = r.import.rapport.plan_groups.find((g) => g.label === "G2");
+  const g2ref = cas.plan_groups.find((g) => g.label === "G2");
+  ok(g2.rooms === g2ref.rooms && g2.walls_proposed === g2ref.walls_proposed && proche(g2.rooms_area_m2, g2ref.rooms_area_m2, 1e-8),
+    `  rapport, plan G2 : ${g2.rooms} pièces, « murs déduits » ${g2.walls_proposed} (comme Profero Plan : seuls les murs reconstruits de traits parallèles sont comptés)`);
+}
+ok(IP.cleOptions({ groupePlan: "G2", correspondance: { "A-AREA": "ROOM" } }) !== IP.cleOptions({ groupePlan: "G2" })
+  && IP.cleOptions({ correspondance: {} }) === IP.cleOptions({}) && IP.cleOptions({ correspondance: { b: "WALL", a: "ROOM" } }) === IP.cleOptions({ correspondance: { a: "ROOM", b: "WALL" } }),
+  "clé d'options : autre correspondance = autre import ; vide = sans correspondance ; ordre des calques indifférent");
+const reprise = IP.optionsDeCle(IP.cleOptions({ groupePlan: "G2", correspondance: { "A-AREA": "ROOM" } }));
+ok(reprise.groupePlan === "G2" && reprise.correspondance["A-AREA"] === "ROOM", "options du plan courant relues depuis sa clé (reprises pour un nouvel import)");
+const tCorr = await ID.enregistrerTentativeImport(cli, { etudeId: ctx.etudeId, fichierSourceId: f1.fichier.id, cleOptions: IP.cleOptions({ groupePlan: "G2", correspondance: { "A-AREA": "ROOM" } }),
+  resultat: IP.executerImport(octetsReel, { groupePlan: "G2", correspondance: { "A-AREA": "ROOM" } }) });
+ok(!tCorr.deja && tCorr.import.id !== tG2.import.id, "même fichier, autre correspondance : nouvel import enregistré");
+const mauvaise = IP.executerImport(sansUnite, { unites: "m", correspondance: { X: "PLAFOND" } });
+ok(!mauvaise.ok && mauvaise.erreur.code === "IMPORT_BAD_MAPPING", `correspondance invalide refusée : ${IP.texteErreur(mauvaise.erreur)}`);
+ok(IP.calquesDuRapport(choisi.import.rapport).some((c) => c.calque === "A-AREA" && c.elements === 6), "calques proposés à la correspondance : lus dans le rapport (A-AREA, 6 éléments)");
+ok(/CorrespondanceCalques/.test(BLOC) && /correspondance \}\)/.test(BLOC), "BlocImport.jsx : étape de correspondance des calques, relance avec `correspondance`");
+
 const appart = IP.executerImport(new Uint8Array(readFileSync(join(racine, "tests/division/fixtures/enfilade_m.dxf"))), {});
 const rAppart = comparerResume("plan de test « enfilade » (données fictives)", appart);
 ok(rAppart.pieces.length > 0 && rAppart.surfaceTotale !== null, `plan de test : ${rAppart.pieces.length} pièces, total ${AP.texteSurface(rAppart.surfaceTotale)}`);

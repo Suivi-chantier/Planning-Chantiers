@@ -25,7 +25,7 @@ export function TablePlans({ s, T, groupes, choisi = null, onChoisir = null, enC
       <table data-plan-v2-plans={groupes.length} style={{ width: "100%", borderCollapse: "collapse", minWidth: 620 }}>
         <thead><tr>
           <th style={s.th}>Plan</th><th style={s.th}>Nom iMapper*</th><th style={s.th}>Éléments</th><th style={s.th}>Pièces</th>
-          <th style={s.th}>Murs prop.</th><th style={s.th}>Ouv. prop.</th><th style={s.th}>Enveloppe</th><th style={s.th}>Emprise</th>{onChoisir && <th style={s.th}></th>}
+          <th style={s.th} title="Murs reconstruits à partir de traits parallèles (comptage du rapport de Profero Plan)">Murs déduits**</th><th style={s.th}>Ouv. prop.</th><th style={s.th}>Enveloppe</th><th style={s.th}>Emprise</th>{onChoisir && <th style={s.th}></th>}
         </tr></thead>
         <tbody>{groupes.map((g) => (
           <tr key={g.label}>
@@ -43,7 +43,7 @@ export function TablePlans({ s, T, groupes, choisi = null, onChoisir = null, enC
           </tr>))}
         </tbody>
       </table>
-      <div style={{ fontSize: 11, color: T.textMuted, marginTop: 4 }}>* Déduit du nom de calque « …Plan_n » du fichier. G1, G2… : numérotation par position dans le fichier. Un niveau ne doit contenir qu'un plan pour que sa géométrie puisse être validée.</div>
+      <div style={{ fontSize: 11, color: T.textMuted, marginTop: 4 }}>* Déduit du nom de calque « …Plan_n » du fichier. G1, G2… : numérotation par position dans le fichier. Un niveau ne doit contenir qu'un plan pour que sa géométrie puisse être validée. ** Murs reconstruits à partir de deux traits parallèles ; les murs dessinés directement sur un calque de murs n'y sont pas comptés (même comptage que Profero Plan).</div>
     </div>
   );
 }

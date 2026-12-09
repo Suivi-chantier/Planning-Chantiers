@@ -51,6 +51,21 @@ par un script `verif-*` ; une différence est un contrôle rouge.
   coordonnées sont arrondies à 6 décimales avant le calcul, pour que le moteur
   JavaScript lise exactement les mêmes nombres que Python.
 
+- `releve-reel/correspondance-g2.json` (tâche 6) : **données réelles du dépôt**
+  (pas un plan de test). Réponses du vrai Profero Plan (`import_dxf`) sur le relevé
+  iMapper réel `scripts/fixtures/releve-imapper-reference.dxf` (empreinte sha256
+  enregistrée), plan G2, avec une correspondance de calques : `A-AREA` = pièce,
+  `A-AREA-ONE-POLYLINE` = pièce, puis les deux ensemble. Sans correspondance, le
+  moteur ne reconnaît aucune pièce sur ce relevé (contours classés « inconnus ») ;
+  avec l'un des deux calques : 6 pièces, 56,72 m² ; avec les deux : 12 pièces
+  (chaque contour en double, les deux calques portent les mêmes contours).
+  Produit par `releve-reel/generer_correspondance.py`, contrôlé par
+  `scripts/verif-division-ecran-import.mjs`.
+
+  ```bash
+  <venv Profero Plan>/bin/python tests/division/releve-reel/generer_correspondance.py /chemin/Planning-chantier
+  ```
+
 ## Comment ils ont été produits
 
 - Profero Plan : dépôt `Planning-chantier`, commit

@@ -17,9 +17,49 @@ export const UNITES_PROPOSEES = Object.freeze([
   { valeur: "m", libelle: "mètres (m)" },
 ]);
 
+/** Types proposés pour la correspondance des calques (ceux du moteur, classification.mjs). */
+export const TYPES_CORRESPONDANCE = Object.freeze([
+  { valeur: "WALL", libelle: "Mur" },
+  { valeur: "DOOR", libelle: "Porte" },
+  { valeur: "WINDOW", libelle: "Fenêtre" },
+  { valeur: "ROOM", libelle: "Pièce" },
+  { valeur: "OPENING", libelle: "Ouverture" },
+]);
+
+/**
+ * Correspondance normalisée { calque: type } : entrées vides retirées ;
+ * aucune entrée → null (comme l'original : sans correspondance et correspondance
+ * vide donnent la même clé d'options).
+ */
+export function normaliserCorrespondance(c) {
+  if (!c || typeof c !== "object") return null;
+  const e = Object.entries(c).filter(([k, v]) => String(k).trim() && v);
+  return e.length ? Object.fromEntries(e) : null;
+}
+
 /** Options d'import normalisées : { unites, correspondance, groupePlan } (null = non précisé). */
 export function optionsImport({ unites = null, correspondance = null, groupePlan = null } = {}) {
-  return { unites: unites || null, correspondance: correspondance || null, groupePlan: groupePlan || null };
+  return { unites: unites || null, correspondance: normaliserCorrespondance(correspondance), groupePlan: groupePlan || null };
+}
+
+/** Options relues depuis la clé enregistrée d'un import (division_imports.cle_options) ; illisible → options vides. */
+export function optionsDeCle(cle) {
+  try {
+    const o = JSON.parse(cle || "{}");
+    return optionsImport({ unites: o.unites, correspondance: o.correspondance, groupePlan: o.groupe_plan });
+  } catch (e) { return optionsImport(); }
+}
+
+/**
+ * Calques du fichier d'après le rapport du moteur (rapport.layers) :
+ * [{ calque, elements, classements: { IDENTIFIED: n, … } }], par nom.
+ */
+export function calquesDuRapport(rapport) {
+  return (rapport?.layers || []).map((l) => ({
+    calque: l.layer,
+    elements: l.entities ?? Object.values(l.classifications || {}).reduce((a, b) => a + b, 0),
+    classements: l.classifications || {},
+  })).sort((a, b) => a.calque.localeCompare(b.calque, "fr", { numeric: true }));
 }
 
 const trie = (v) => (v && typeof v === "object" && !Array.isArray(v)

@@ -239,8 +239,15 @@ export function resumePlan(etat, analyse = null) {
   const objets = Object.entries(etat?.objects || {}).map(([id, o]) => ({ id, ...o }));
   const parNom = (a, b) => nomPiece(a).localeCompare(nomPiece(b), "fr", { numeric: true });
   const pieces = objets.filter((o) => o.element_type === "ROOM" && o.kind === "POLYGON").sort(parNom)
-    .map((o) => ({ id: o.id, nom: nomPiece(o), surface: o.area_m2 ?? null, groupe: o.properties?.plan_group ?? null }));
+    .map((o) => ({ id: o.id, nom: /^Piece__/i.test(o.layer || "") ? nomPiece(o) : `${o.layer} · ${o.id}`, surface: o.area_m2 ?? null, groupe: o.properties?.plan_group ?? null }));
   const sansSurface = pieces.filter((p) => p.surface === null).length;
+  // Pièces en double : même contour déclaré sur deux calques (même point d'étiquette et même surface du moteur).
+  const vues = new Map();
+  for (const o of objets.filter((x) => x.element_type === "ROOM" && x.kind === "POLYGON")) {
+    const cle = `${JSON.stringify(o.label_point)}|${o.area_m2}`;
+    vues.set(cle, [...(vues.get(cle) || []), o.id]);
+  }
+  const doublons = [...vues.values()].filter((ids) => ids.length > 1);
   const enveloppes = objets.filter((o) => o.properties?.role === "ENVELOPE")
     .map((o) => ({ id: o.id, surface: o.area_m2 ?? null, groupe: o.properties?.plan_group ?? null }));
   const contours = objets.filter((o) => calqueDe(o) === "contours")
@@ -250,6 +257,7 @@ export function resumePlan(etat, analyse = null) {
     pieces,
     surfaceTotale: pieces.length && !sansSurface ? pieces.reduce((s, p) => s + p.surface, 0) : null,
     piecesSansSurface: sansSurface,
+    doublons,
     enveloppes,
     contours,
     murs: compte((o) => o.element_type === "WALL"),

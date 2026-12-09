@@ -8,7 +8,9 @@
 //      la page reste utilisable) ;
 //   3. enregistrement de la tentative (réussie ou en échec, avec son erreur) ;
 //   4. cas à trancher : unité inconnue → mm / cm / m puis relance ; plusieurs
-//      plans → liste G1, G2… et relance sur le plan choisi ;
+//      plans → liste G1, G2… et relance sur le plan choisi ; correspondance
+//      des calques (ex. A-AREA = pièce) → relance avec `correspondance`
+//      (reprise de l'import du plan courant, lue dans sa clé d'options) ;
 //   5. version de plan origine IMPORT avec l'état produit par le moteur.
 // Écritures : src/Division/donnees/ uniquement (tables division_*, chemin
 // division/ du stockage des documents de chantier).
@@ -19,9 +21,10 @@ import { Icon } from "../../../ui";
 import { supabase } from "../../../supabase";
 import { enregistrerFichierSource } from "../../donnees/planDonnees.js";
 import { enregistrerTentativeImport, enregistrerVersionImport } from "../../donnees/importDonnees.js";
-import { UNITES_PROPOSEES, optionsImport, cleOptions, choixPlanNecessaire, groupesPlans, uniteDemandee, texteErreur, resumeVersionImport } from "./importPlan.js";
+import { UNITES_PROPOSEES, optionsImport, optionsDeCle, calquesDuRapport, cleOptions, choixPlanNecessaire, groupesPlans, uniteDemandee, texteErreur, resumeVersionImport } from "./importPlan.js";
 import { lancerImportDxf } from "./lancerImport.js";
 import { TablePlans } from "./RapportImport.jsx";
+import CorrespondanceCalques from "./CorrespondanceCalques.jsx";
 
 const ETAPES = [
   { cle: "depot", libelle: "Dépôt du fichier" },
@@ -49,18 +52,31 @@ function Progression({ T, etape, debut }) {
 /**
  * etude : ligne division_etudes (chantier_id) ; niveau : ligne division_niveaux ;
  * versionCourante : version courante du niveau (null = aucun plan) ;
+ * importCourant : ligne division_imports de ce plan (options et calques repris) ;
  * onImporte({ version, etat, importLigne, fichier, message }) : nouveau plan à afficher.
  */
-export default function BlocImport({ s, T, etude, niveau, versionCourante, onImporte }) {
+export default function BlocImport({ s, T, etude, niveau, versionCourante, importCourant = null, onImporte }) {
   const [fichier, setFichier] = useState(null);       // File choisi
   const [source, setSource] = useState(null);         // ligne division_fichiers_sources
   const [etat, setEtat] = useState({ etape: "repos" }); // repos | depot | calcul | enregistrement | unite | choixPlan | erreur | fini
   const [unite, setUnite] = useState("");
-  const [options, setOptions] = useState(optionsImport());
+  const [options, setOptions] = useState(() => optionsDeCle(importCourant?.cle_options));
+  const [correspondance, setCorrespondance] = useState(() => optionsDeCle(importCourant?.cle_options).correspondance);
+  const [rapportLu, setRapportLu] = useState(null);   // rapport de la dernière lecture (calques du fichier)
+  const [voirCalques, setVoirCalques] = useState(false);
   const entree = useRef(null);
   const occupe = ["depot", "calcul", "enregistrement"].includes(etat.etape);
 
-  const choisirFichier = (f) => { setFichier(f || null); setSource(null); setUnite(""); setOptions(optionsImport()); setEtat({ etape: "repos" }); };
+  // Plan courant (re)lu : ses options (correspondance, plan choisi) servent de point de départ.
+  useEffect(() => {
+    if (fichier) return;
+    const o = optionsDeCle(importCourant?.cle_options);
+    setOptions(o); setCorrespondance(o.correspondance);
+  }, [importCourant?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const choisirFichier = (f) => { setFichier(f || null); setSource(null); setUnite(""); setRapportLu(null); setOptions(optionsImport({ correspondance })); setEtat({ etape: "repos" }); };
+  const rapport = rapportLu || importCourant?.rapport || null;
+  const calques = calquesDuRapport(rapport);
+  const sansPiece = rapport && !(rapport.elements_by_type?.ROOM);
 
   const creerVersion = async (resultat, importLigne, src, infoFichier) => {
     setEtat((e) => ({ ...e, etape: "enregistrement" }));
@@ -92,6 +108,7 @@ export default function BlocImport({ s, T, etude, niveau, versionCourante, onImp
     let octets;
     try { octets = await fichier.arrayBuffer(); } catch (e) { setEtat({ etape: "erreur", message: `Lecture du fichier impossible : ${e?.message || e}` }); return; }
     const resultat = await lancerImportDxf(octets, o);
+    if (resultat?.ok) { setRapportLu(resultat.import.rapport); setCorrespondance(o.correspondance); }
     setEtat({ etape: "enregistrement", debut });
     const t = await enregistrerTentativeImport(supabase, { etudeId: etude.id, fichierSourceId: src.id, cleOptions: cleOptions(o), resultat });
     if (t.erreur || !t.import) { setEtat({ etape: "erreur", message: `Import calculé mais non enregistré : ${t.erreur || "réponse vide"}` }); return; }
@@ -113,10 +130,25 @@ export default function BlocImport({ s, T, etude, niveau, versionCourante, onImp
           <Icon as={Upload} size={14}/> {versionCourante ? "Réimporter un relevé iMapper (DXF)" : "Importer le relevé iMapper (DXF)"}
         </button>
         {fichier && <span style={{ fontSize: 13 }}>Fichier : <b>{fichier.name}</b> ({Math.round(fichier.size / 1024).toLocaleString("fr-FR")} Ko)</span>}
-        {fichier && etat.etape === "repos" && <button onClick={() => lancer({})} style={s.bouton()} data-plan-v2-lancer="">Lancer l'import</button>}
+        {fichier && etat.etape === "repos" && <button onClick={() => lancer({ correspondance })} style={s.bouton()} data-plan-v2-lancer="">Lancer l'import</button>}
+        {calques.length > 0 && !occupe && (
+          <button onClick={() => setVoirCalques(!voirCalques)} style={s.boutonDiscret} data-plan-v2-voir-correspondance="">
+            {voirCalques ? "Masquer" : "Correspondance des calques"}{correspondance ? ` (${Object.keys(correspondance).length} déclaré${Object.keys(correspondance).length > 1 ? "s" : ""})` : ""}
+          </button>
+        )}
       </div>
       <div style={{ fontSize: 11.5, color: T.textMuted, marginTop: 4 }}>DXF texte uniquement (DWG et DXF binaire non pris en charge : exportez en DXF depuis iMapper).
         {versionCourante ? " Un nouvel import crée une nouvelle version du plan ; les versions précédentes restent conservées." : ""}</div>
+
+      {calques.length > 0 && !occupe && (voirCalques || (sansPiece && etat.etape !== "choixPlan")) && (
+        <CorrespondanceCalques s={s} T={T} calques={calques} valeur={correspondance} onChange={setCorrespondance} enCours={occupe}
+          peutRelancer={!!fichier} onRelancer={() => lancer({ ...options, correspondance })}/>
+      )}
+      {correspondance && !occupe && (
+        <div style={{ fontSize: 12, color: T.textSub, marginTop: 6 }} data-plan-v2-correspondance-active="">
+          Correspondance appliquée au prochain import : {Object.entries(correspondance).map(([k, v]) => `${k} = ${v}`).join(", ")}
+        </div>
+      )}
 
       {occupe && <Progression T={T} etape={etat.etape} debut={etat.debut || Date.now()}/>}
 

@@ -37,6 +37,12 @@ export default function ResumePlan({ T, s, resume, niveau }) {
           : r.surfaceTotale === null ? <span style={s.inconnu}>inconnue ({r.piecesSansSurface} pièce(s) sans surface)</span>
           : <span data-plan-v2-surface-totale="">{texteSurface(r.surfaceTotale)}</span>}/>
       <div style={{ fontSize: 11, color: T.textMuted }}>Surfaces au sol calculées par le moteur d'import.</div>
+      {r.doublons.length > 0 && (
+        <div data-plan-v2-doublons={r.doublons.length} style={{ color: "#b45309", fontWeight: 700, fontSize: 12, marginTop: 4 }}>
+          {r.doublons.length} pièce(s) en double (même contour sur deux calques) : la surface totale les compte deux fois.
+          Réimportez en ne déclarant qu'un seul de ces calques comme pièce.
+        </div>
+      )}
 
       <Titre T={T}>Enveloppe</Titre>
       {r.enveloppes.length === 0 ? <div style={s.inconnu}>non détectée</div>
