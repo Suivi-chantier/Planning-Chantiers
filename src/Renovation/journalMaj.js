@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-09",
     type: "nouveaute",
+    titre: "Plan v2 : hauteurs des niveaux, mesure sur le plan et validation de la géométrie",
+    pages: [{ id: "plan_v2", label: "Plan v2" }],
+    quoi: "Sous le plan d'un niveau, trois nouveaux blocs. « Niveau actif » : altitude, hauteur sous plafond et épaisseur de plancher, modifiables sur place ; une valeur non saisie reste « inconnue », jamais 0. « Valider la géométrie » : l'application dit si les contours sont fermés et valides, ce qui bloque encore la validation (contour invalide, plusieurs plans sur le niveau…), et enregistre votre validation. « Modèle paramétrique du niveau » : la préparation 3D du niveau (murs, ouvertures, pièces avec leur volume quand la hauteur est connue), avec la liste des dimensions inconnues, téléchargeable en fichier JSON. Une validation vaut pour l'état exact du plan : si le plan est modifié ensuite, le niveau passe « à revalider ».",
+    comment: "Ouvrez le plan d'un niveau. Pour mesurer, cliquez « Mesure » au-dessus du plan puis deux points (le curseur s'accroche aux angles des pièces et des murs) : la longueur s'affiche ; Échap efface. Pour valider : cochez « J'ai vérifié l'échelle du plan » ; si vous connaissez une cote réelle (une largeur de pièce par exemple), mesurez-la sur le plan et saisissez sa longueur réelle : un écart de plus de 1 % refuse la validation. Cliquez « Valider la géométrie » : le résultat (validée, ou refusée avec ses raisons) s'affiche et reste enregistré. Le tableau « Bâtiments et niveaux » montre pour chaque niveau le statut de sa géométrie (non validée, validée, à revalider, refusée). Pour la préparation 3D, cliquez « Télécharger (JSON) ».",
+  },
+  {
+    date: "2026-12-09",
+    type: "nouveaute",
     titre: "Plan v2 : import du relevé iMapper (DXF) et affichage du plan d'un niveau",
     pages: [{ id: "plan_v2", label: "Plan v2" }],
     quoi: "Dans une étude de division, chaque niveau peut maintenant recevoir son relevé iMapper. Le fichier est lu par l'application (sans quitter la page), conservé tel quel, et le plan s'affiche : pièces avec leur surface, murs et ouvertures proposés (en tirets, à confirmer), éléments non reconnus (en pointillés) et emprise extérieure. À côté du plan, un résumé donne la surface de chaque pièce et la surface totale, et dit ce qui empêche encore de valider la géométrie. Une information absente s'affiche « inconnue », jamais 0.",
