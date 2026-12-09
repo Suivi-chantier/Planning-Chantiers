@@ -36,7 +36,7 @@
 //     réponse = facture brouillon (code provisoire « $… »).
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { controlerFiche, notesFiche, genererCodeClient, genererNomChantierProgbat, genererCodeChantierProgbat, chantierDepuisProjet } from "./reglesSaisieProgbat.mjs";
+import { controlerFiche, notesFiche, genererCodeClient, genererNomChantierProgbat, genererCodeChantierProgbat, chantierDepuisProjet, LONGUEUR_MAX_CODE_CHANTIER } from "./reglesSaisieProgbat.mjs";
 import { decouperNomPrenom } from "./progbatNomPrenom.mjs";
 import { etatsEtapesRepris } from "./cycleVieReprise.mjs";
 import { STATUTS_DEVIS, STATUT_INTROUVABLE, interpreterStatutDevis, synchroniserStatutsDevis } from "./progbatStatutDevis.mjs";
@@ -372,7 +372,10 @@ export function construireCorpsChantier({ thirdId = null, projet = {}, client = 
 
 /** Clé de comparaison d'un code : sans casse, sans accents, sans espaces. */
 export function cleCodeProgbat(code) {
-  return str(code).normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/\s+/g, "");
+  // Comparaison sur les 50 premiers caractères seulement (voir
+  // LONGUEUR_MAX_CODE_CHANTIER) : deux codes au même début sont « le même ».
+  const debut = str(code).replace(/\s+/g, " ").trim().slice(0, LONGUEUR_MAX_CODE_CHANTIER);
+  return debut.normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/\s+/g, "");
 }
 
 /**
@@ -386,7 +389,9 @@ export function codeChantierLibre(base, codesExistants = []) {
   const pris = new Set((Array.isArray(codesExistants) ? codesExistants : []).map(cleCodeProgbat).filter(Boolean));
   if (!pris.has(cleCodeProgbat(b))) return b;
   for (let i = 2; i < 10000; i++) {
-    const c = `${b} ${i}`;
+    // Le suffixe doit tenir dans les 50 caractères : la fin de la base est coupée si besoin.
+    const suffixe = ` ${i}`;
+    const c = `${b.slice(0, LONGUEUR_MAX_CODE_CHANTIER - suffixe.length).trim()}${suffixe}`;
     if (!pris.has(cleCodeProgbat(c))) return c;
   }
   return "";

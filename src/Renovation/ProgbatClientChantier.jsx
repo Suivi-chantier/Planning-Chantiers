@@ -59,7 +59,9 @@ export default function ProgbatClientChantier({ T, acc, projetId, onEtat, onChan
   const [message, setMessage] = useState(null);         // { ok, texte }
 
   const appliquer = (rep) => {
-    if (rep?.etapes) { setEtat(rep); onEtat?.(rep.etapes); }
+    // Seule l'action « etat » renvoie le nom et le code prévus du chantier :
+    // on les garde quand une autre action (création refusée…) remplace l'état.
+    if (rep?.etapes) { setEtat((prec) => ({ ...rep, generes: rep.generes ?? prec?.generes })); onEtat?.(rep.etapes); }
   };
   const charger = async () => {
     setErreur(null);

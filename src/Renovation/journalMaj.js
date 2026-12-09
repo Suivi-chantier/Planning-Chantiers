@@ -24,6 +24,22 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-09",
+    type: "correctif",
+    titre: "Chantiers ProGBat : codes raccourcis à 50 caractères pour éviter les refus de ProGBat",
+    pages: [],
+    quoi: "ProGBat refusait (« ProGBat indisponible (500) ») de créer un chantier dont le code commençait comme celui d'un chantier déjà créé, par exemple deux appartements du même immeuble. Les codes de chantier proposés tiennent maintenant en 50 caractères : les mots longs sont abrégés (APPARTEMENT devient APPT, LOGEMENT devient LGT…) et, si c'est encore trop long, la ville du client est retirée du code. La vérification « code déjà pris » compare aussi les 50 premiers caractères. Les chantiers déjà créés dans ProGBat gardent leur code.",
+    comment: "Rien à changer : « Créer le chantier dans ProGBat » affiche le nouveau code dans l'aperçu avant la création.",
+  },
+  {
+    date: "2026-12-09",
+    type: "correctif",
+    titre: "Devis ProGBat : le nom du chantier et le chantier déjà créé restent affichés",
+    pages: [],
+    quoi: "Dans la fenêtre « Devis ProGBat », après une tentative de création de chantier refusée par ProGBat, le nom et le code prévus du chantier s'affichaient « — » : ils restent maintenant visibles. Et quand le chantier ProGBat est déjà créé, la carte « Chantier » n'affiche plus « manquant » en rouge : elle indique le numéro du chantier ProGBat utilisé par le devis.",
+    comment: "Rien à faire : ouvrez la fenêtre « Devis ProGBat » d'un chiffrage comme d'habitude.",
+  },
+  {
+    date: "2026-12-09",
     type: "nouveaute",
     titre: "Plan v2 : onglet « Exports » — télécharger les données d'un niveau (scénario de découpe, modèle pour la 3D, rapport d'import)",
     pages: [{ id: "plan_v2", label: "Plan v2" }],

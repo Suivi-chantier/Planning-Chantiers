@@ -313,7 +313,11 @@ export default function ProgbatApercuDevis({ T, acc, projetId, projet, lignes, l
                   : <div style={{ color: T.textSub }}>Facturation : {entete.adresse_client || vide}</div>}
               </>)}
               {carte("Chantier", MapPin, <>
-                <div>{entete.adresse_chantier || vide}</div>
+                {/* Chantier ProGBat déjà relié : le payload n'envoie que businessId / yardId
+                    (pas d'adresse), ce n'est donc pas un manque. */}
+                {(entete.businessId ?? projetPg?.progbat_business_id) != null
+                  ? <div style={{ color: T.textSub }}>Chantier ProGBat existant · businessId {entete.businessId ?? projetPg.progbat_business_id}{(entete.yardId ?? projetPg?.progbat_yard_id) != null ? ` · yardId ${entete.yardId ?? projetPg.progbat_yard_id}` : ""} : son adresse ProGBat fait foi</div>
+                  : <div>{entete.adresse_chantier || vide}</div>}
                 {entete.businessLabel && <div style={{ color: T.textSub }}>businessLabel : {entete.businessLabel}</div>}
               </>)}
               {carte("Devis", Receipt, <>

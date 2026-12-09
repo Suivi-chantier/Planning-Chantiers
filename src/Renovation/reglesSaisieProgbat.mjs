@@ -243,10 +243,35 @@ export function genererNomChantierProgbat({ clientAffichage = "", reference = ""
   return [txt(clientAffichage), txt(reference)].filter(Boolean).join(" — ");
 }
 
-/** Code du chantier ProGBat : code client + référence normalisée (« + » gardé : R+2). */
+// Longueur maximale d'un code de chantier ProGBat (correctif du 09/12/2026).
+// Constat : ProGBat a créé « GALLARD INVEST JUVARDEIL SABLE ILE R+2 APPARTEMENT 1
+// LOT 06 » (58 caractères), puis refusé en erreur 500 chaque création dont le
+// code commençait par les mêmes 50 caractères (lot 05, lot 06 reprise en T2).
+// Hypothèse retenue : ProGBat ne distingue les codes que sur 50 caractères.
+// Les codes restent donc dans 50 caractères, et l'unicité est vérifiée sur ces
+// 50 premiers caractères (cleCodeProgbat).
+export const LONGUEUR_MAX_CODE_CHANTIER = 50;
+const ABREVIATIONS_CODE = Object.freeze({
+  APPARTEMENT: "APPT", APPARTEMENTS: "APPTS", LOGEMENT: "LGT", LOGEMENTS: "LGTS",
+  BATIMENT: "BAT", BATIMENTS: "BATS", ETAGE: "ET", RESIDENCE: "RES",
+});
+
+/**
+ * Code du chantier ProGBat : code client + référence normalisée (« + » gardé : R+2),
+ * en 50 caractères au plus. Mots longs abrégés (APPARTEMENT → APPT…) ; si c'est
+ * encore trop long, on retire d'abord les derniers mots du code client (la ville),
+ * en gardant au moins son premier mot, car la référence du logement est ce qui
+ * distingue deux chantiers d'un même client ; en dernier recours, coupure à 50.
+ */
 export function genererCodeChantierProgbat({ codeClient = "", reference = "" } = {}) {
   if (!txt(codeClient) || !txt(reference)) return "";
-  return `${normaliserCode(codeClient)} ${normaliserCode(reference, { garderPlus: true })}`.trim();
+  const abreger = (mots) => mots.map((m) => ABREVIATIONS_CODE[m] || m);
+  const client = abreger(normaliserCode(codeClient).split(" ").filter(Boolean));
+  const ref = abreger(normaliserCode(reference, { garderPlus: true }).split(" ").filter(Boolean)).join(" ");
+  const max = LONGUEUR_MAX_CODE_CHANTIER;
+  const assembler = () => [client.join(" "), ref].filter(Boolean).join(" ");
+  while (client.length > 1 && assembler().length > max) client.pop();
+  return assembler().slice(0, max).trim();
 }
 
 // ─── Astérisques du formulaire de chiffrage (colonnes de profero_projets) ───
