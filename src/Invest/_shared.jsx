@@ -20,6 +20,10 @@ import { OngletAcces } from "../Renovation/Admin";
 import { GESTION_PRICES, DEFAULT_LOTS, BUDGET_SECTIONS, pmt, actLots, initBudgetState } from "./calcul/calculOperation";
 import { construireHtmlFicheClientInvestisseur } from "./ficheClientInvestisseur";
 import {
+  GOOGLE_DRIVE_API_KEY, GOOGLE_DRIVE_CLIENT_ID, GOOGLE_DRIVE_APP_ID, GOOGLE_DRIVE_SCOPE, getGoogleDriveConfig,
+  GOOGLE_DRIVE_SCRIPT_PROMISES, loadExternalScriptOnce, ensureGoogleDriveLibrariesLoaded, demanderJetonGoogle, explicationDriveNonPret,
+} from "./googleDrive";
+import {
   LayoutDashboard, Users, Building2, BarChart3, Settings, Plus, Trash2,
   Pencil, ChevronRight, ChevronLeft, Search, RefreshCw, Save, Download,
   X, Check, Phone, Calendar, MessageSquare, FileText, Mail, Home,
@@ -707,113 +711,7 @@ const DOCUMENT_CATEGORIES_BIEN = [
 ];
 
 
-const GOOGLE_DRIVE_API_KEY = (
-  (typeof import.meta !== "undefined" && import.meta.env && import.meta.env.VITE_GOOGLE_DRIVE_API_KEY)
-  || (typeof process !== "undefined" && process.env && process.env.REACT_APP_GOOGLE_DRIVE_API_KEY)
-  || ""
-);
-const GOOGLE_DRIVE_CLIENT_ID = (
-  (typeof import.meta !== "undefined" && import.meta.env && import.meta.env.VITE_GOOGLE_DRIVE_CLIENT_ID)
-  || (typeof process !== "undefined" && process.env && process.env.REACT_APP_GOOGLE_DRIVE_CLIENT_ID)
-  || ""
-);
-const GOOGLE_DRIVE_APP_ID = (
-  (typeof import.meta !== "undefined" && import.meta.env && import.meta.env.VITE_GOOGLE_DRIVE_APP_ID)
-  || (typeof process !== "undefined" && process.env && process.env.REACT_APP_GOOGLE_DRIVE_APP_ID)
-  || ""
-);
-const GOOGLE_DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.readonly";
 const GOOGLE_DRIVE_LINKS_TABLE = "invest_drive_links";
-
-function getGoogleDriveConfig() {
-  return {
-    apiKey: (GOOGLE_DRIVE_API_KEY || "").trim(),
-    clientId: (GOOGLE_DRIVE_CLIENT_ID || "").trim(),
-    appId: (GOOGLE_DRIVE_APP_ID || "").trim(),
-  };
-}
-
-const GOOGLE_DRIVE_SCRIPT_PROMISES = {};
-let GOOGLE_DRIVE_LIBRARIES_PROMISE = null;
-
-function loadExternalScriptOnce(src, id, isReady) {
-  if (typeof window === "undefined") return Promise.reject(new Error("Navigateur indisponible"));
-  if (typeof isReady === "function" && isReady()) return Promise.resolve();
-  const key = id || src;
-  if (GOOGLE_DRIVE_SCRIPT_PROMISES[key]) return GOOGLE_DRIVE_SCRIPT_PROMISES[key];
-
-  GOOGLE_DRIVE_SCRIPT_PROMISES[key] = new Promise((resolve, reject) => {
-    const existing = (id && document.getElementById(id)) || [...document.scripts].find(s => s.src === src);
-    const finish = () => {
-      const start = Date.now();
-      const check = () => {
-        if (!isReady || isReady()) return resolve();
-        if (Date.now() - start > 10000) return reject(new Error(`Chargement Google incomplet : ${src}`));
-        window.setTimeout(check, 80);
-      };
-      check();
-    };
-
-    if (existing) {
-      existing.addEventListener?.("load", finish, { once:true });
-      existing.addEventListener?.("error", () => reject(new Error(`Impossible de charger ${src}`)), { once:true });
-      finish();
-      return;
-    }
-
-    const script = document.createElement("script");
-    if (id) script.id = id;
-    script.src = src;
-    script.async = true;
-    script.defer = true;
-    script.onload = finish;
-    script.onerror = () => reject(new Error(`Impossible de charger ${src}`));
-    document.head.appendChild(script);
-  }).catch((e) => {
-    delete GOOGLE_DRIVE_SCRIPT_PROMISES[key];
-    throw e;
-  });
-
-  return GOOGLE_DRIVE_SCRIPT_PROMISES[key];
-}
-
-async function ensureGoogleDriveLibrariesLoaded() {
-  if (typeof window !== "undefined" && window.google?.accounts?.oauth2 && window.google?.picker) return;
-  if (GOOGLE_DRIVE_LIBRARIES_PROMISE) return GOOGLE_DRIVE_LIBRARIES_PROMISE;
-
-  GOOGLE_DRIVE_LIBRARIES_PROMISE = (async () => {
-    await loadExternalScriptOnce(
-      "https://accounts.google.com/gsi/client",
-      "google-gsi-client",
-      () => !!window.google?.accounts?.oauth2
-    );
-    await loadExternalScriptOnce(
-      "https://apis.google.com/js/api.js",
-      "google-api-js",
-      () => !!window.gapi
-    );
-    if (!window.gapi) throw new Error("Google API indisponible");
-    if (!window.google?.picker) {
-      await new Promise((resolve, reject) => {
-        let done = false;
-        const finish = () => { if (!done) { done = true; window.clearTimeout(timer); resolve(); } };
-        const fail = (msg) => { if (!done) { done = true; window.clearTimeout(timer); reject(new Error(msg)); } };
-        const timer = window.setTimeout(() => fail("Google Picker ne répond pas. Rechargez la page puis réessayez."), 12000);
-        window.gapi.load("picker", {
-          callback: finish,
-          onerror: () => fail("Google Picker indisponible"),
-          ontimeout: () => fail("Google Picker indisponible"),
-          timeout: 12000,
-        });
-      });
-    }
-  })().catch((e) => {
-    GOOGLE_DRIVE_LIBRARIES_PROMISE = null;
-    throw e;
-  });
-
-  return GOOGLE_DRIVE_LIBRARIES_PROMISE;
-}
 
 const GOOGLE_DRIVE_FOLDER_MIME = "application/vnd.google-apps.folder";
 const GOOGLE_DRIVE_SHORTCUT_MIME = "application/vnd.google-apps.shortcut";
@@ -890,7 +788,6 @@ function GoogleDriveLinksSection({ folder, T = THEMES_INV.dark, profil = null })
   const [driveExplorerFolderId, setDriveExplorerFolderId] = useState("root");
   const [driveExplorerPath, setDriveExplorerPath] = useState([{ id:"root", name:"Mon Drive" }]);
   const tokenRef = useRef("");
-  const tokenClientRef = useRef(null);
 
   const cfg = getGoogleDriveConfig();
   const isConfigured = !!cfg.apiKey && !!cfg.clientId;
@@ -971,48 +868,7 @@ function GoogleDriveLinksSection({ folder, T = THEMES_INV.dark, profil = null })
     await charger();
   };
 
-  const demanderTokenGoogle = () => new Promise((resolve, reject) => {
-    if (!window.google?.accounts?.oauth2) {
-      reject(new Error("Google Identity Services n'est pas disponible."));
-      return;
-    }
-
-    let finished = false;
-    const timer = window.setTimeout(() => {
-      if (finished) return;
-      finished = true;
-      reject(new Error("Aucune réponse de Google. Autorisez les pop-ups pour planning-chantiers.vercel.app et vérifiez que votre email est dans les utilisateurs de test OAuth."));
-    }, 9000);
-
-    const finish = (fn, value) => {
-      if (finished) return;
-      finished = true;
-      window.clearTimeout(timer);
-      fn(value);
-    };
-
-    tokenClientRef.current = window.google.accounts.oauth2.initTokenClient({
-      client_id: cfg.clientId,
-      scope: GOOGLE_DRIVE_SCOPE,
-      callback: (tokenResponse) => {
-        if (tokenResponse?.error) {
-          finish(reject, new Error(tokenResponse.error_description || tokenResponse.error));
-          return;
-        }
-        if (!tokenResponse?.access_token) {
-          finish(reject, new Error("Google n'a pas renvoyé de jeton d'accès. Vérifiez les utilisateurs de test OAuth et les pop-ups."));
-          return;
-        }
-        finish(resolve, tokenResponse.access_token);
-      },
-      error_callback: (error) => {
-        const type = error?.type || error?.message || "popup_closed_or_failed";
-        finish(reject, new Error(type === "popup_failed_to_open" ? "La fenêtre Google a été bloquée par le navigateur. Autorisez les pop-ups pour ce site." : `Connexion Google interrompue : ${type}`));
-      },
-    });
-
-    tokenClientRef.current.requestAccessToken({ prompt: tokenRef.current ? "" : "consent" });
-  });
+  const demanderTokenGoogle = () => demanderJetonGoogle({ clientId: cfg.clientId, consentement: !tokenRef.current });
 
   const obtenirToken = async () => {
     const token = tokenRef.current || await demanderTokenGoogle();
@@ -1127,18 +983,8 @@ function GoogleDriveLinksSection({ folder, T = THEMES_INV.dark, profil = null })
   };
 
   const checkReadyOrExplain = () => {
-    if (!isConfigured) {
-      setErr("Configuration Google Drive incomplète : ajoutez VITE_GOOGLE_DRIVE_API_KEY et VITE_GOOGLE_DRIVE_CLIENT_ID.");
-      return false;
-    }
-    if (!googleReady) {
-      setErr("Google Drive est encore en préparation. Attendez 2 secondes puis réessayez.");
-      return false;
-    }
-    if (!window.google?.accounts?.oauth2 || !window.google?.picker) {
-      setErr("Les librairies Google Drive ne sont pas prêtes. Rechargez la page puis réessayez.");
-      return false;
-    }
+    const explication = explicationDriveNonPret({ configure: isConfigured, pret: googleReady });
+    if (explication) { setErr(explication); return false; }
     return true;
   };
 

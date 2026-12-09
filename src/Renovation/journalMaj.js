@@ -33,6 +33,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-09",
     type: "nouveaute",
+    titre: "Opportunités : ajouter des photos depuis l'ordinateur ou Google Drive",
+    pages: [{ id: "opportunites", label: "Opportunités" }],
+    quoi: "Dans une opportunité, la section Photos ne se limite plus aux photos déjà rangées dans le dossier du bien : on peut ajouter une photo prise avec le téléphone, enregistrée sur l'ordinateur ou rangée dans Google Drive. La photo est rangée dans le dossier Photos du bien (on la retrouve donc aussi dans les documents du bien), puis ajoutée directement à la sélection de l'opportunité. Seules les vraies images JPEG, PNG ou WebP sont acceptées, 20 Mo au plus par photo ; une photo HEIC (iPhone) est refusée avec le message « exportez la photo en JPEG ».",
+    comment: "Ouvrez l'opportunité, section Photos : « Ajouter depuis l'ordinateur » (sur téléphone, cela propose aussi l'appareil photo ou la galerie ; plusieurs photos à la fois possibles) ou « Ajouter depuis Google Drive » (une fenêtre Google demande l'autorisation de lecture, puis vous choisissez une ou plusieurs images). Les photos ajoutées arrivent en fin de sélection : cochez ensuite « Droits de diffusion vérifiés », notez l'origine, et recochez « Aucune photo ne permet de retrouver l'adresse » (la case se décoche dès que les photos changent). Les boutons sont grisés quand la sélection est verrouillée (opportunité validée).",
+  },
+  {
+    date: "2026-12-09",
+    type: "nouveaute",
     titre: "Plan v2 : scénarios de découpe par regroupement de pièces (mode A), comparaison et choix d'un scénario",
     pages: [{ id: "plan_v2", label: "Plan v2" }],
     quoi: "Sur le plan d'un niveau, l'application propose maintenant des façons de découper l'étage en logements en regroupant les pièces existantes (sans nouvelle cloison). Avant de lancer, un bilan dit ce qui bloque (par exemple : géométrie pas encore validée), ce qui manque (entrées, passages entre pièces, chutes, fenêtres, hauteurs) et ce qui reste incertain. Chaque proposition affiche ses logements (typologie et surface), les surfaces privatives, communes et non affectées, une note sur 100 avec le détail des 5 critères, ses réserves et ses points bloquants. Une donnée inconnue s'affiche « inconnu », jamais comme un bon résultat ; une recherche coupée par la limite de temps est signalée « recherche non exhaustive ». Le plan d'origine n'est jamais modifié.",

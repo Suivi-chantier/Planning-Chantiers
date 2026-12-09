@@ -147,9 +147,10 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
 |----|-------|--------|------------|--------------------|-------------------|
 | 0 | Validation du projet par Matthieu (sections ci-dessus + 4 questions du journal) | en ligne (validé le 09/12/2026) | arrêt | réponses notées dans le journal | |
 | 1 | Formats story, carré, paysage (modules purs + aperçu dans l'éditeur + PNG) | en ligne (09/12/2026 ; 63 contrôles verts ; déploiement Vercel terminé ; application ouverte sans erreur) | auto | PNG aux dimensions exactes ; mention prévisionnelle présente sur chaque format ; aucune clé interdite (contrôle `verif-invest-opportunites-formats`, données fictives) | #475 |
-| 2 | Image paysage utilisée comme aperçu de lien (`og:image`) de la page publique | en attente de Matthieu (surface publique) | **arrêt (surface publique)** | l'aperçu ne contient que des données publiques ; page désactivée → 404 inchangé | #481 |
+| 2 | Image paysage utilisée comme aperçu de lien (`og:image`) de la page publique | en ligne (09/12/2026 ; accord de Matthieu « OUI » ; 69 contrôles verts ; déploiement terminé ; jeton inconnu → 404 vérifié en production) | **arrêt (surface publique)** | l'aperçu ne contient que des données publiques ; page désactivée → 404 inchangé | #481 |
 | 3 | Point de checklist « Aucune photo ne permet de retrouver l'adresse » (coché à la main) | en ligne (09/12/2026 ; 64 contrôles verts ; déploiement terminé ; application ouverte sans erreur) | auto | envoi en validation refusé tant qu'il n'est pas coché | #478 |
-| — | **Démonstration fin d'étape 1** | à faire | arrêt | | |
+| 3b | Photos de l'opportunité : ajouter depuis l'ordinateur ou depuis Google Drive (fichier copié dans le dossier Photos du bien, puis sélectionnable) | en cours | auto | contrôle (données fictives) : seuls les images sont acceptées ; le fichier arrive dans `biens/{id}/photos/` ; aucune policy ni bucket modifié | |
+| — | **Démonstration fin d'étape 1** | en attente de Matthieu (après 3b) | arrêt | | |
 | P1 | Plan de répartition des lots (visuel aux couleurs Profero depuis les lots de la version validée, mention « Plan indicatif, surfaces estimées ») | à faire | auto | aucun lot inventé ; lot sans surface → « surface à confirmer » ; mention présente (données fictives) | |
 | P2 | Import de rendus de projection : nature « projection » distincte des photos réelles, mention incrustée non retirable, checklist « au moins une photo réelle » | à faire | auto (arrêt si migration ou bucket touché) | un rendu ne peut pas être marqué photo réelle ; mention présente sur tous les supports qui l'utilisent | |
 | P3 | Essai : rendu « après travaux » généré par un service d'images à partir d'une photo intérieure | à faire | **arrêt (choix du service, clé, coût)** | mention incrustée ; aucune photo extérieure envoyée ; coût par image affiché | |
@@ -195,6 +196,18 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
 - **09/12/2026** — Ordre modifié : la tâche 3 (point de checklist photos) passe
   avant la tâche 2 (aperçu de lien). Raison : la tâche 2 touche la page publique
   et impose un arrêt avant mise en ligne ; la tâche 3 peut partir seule.
+- **09/12/2026** — Demande de Matthieu pendant la préparation de la
+  démonstration (bien PFI-0161, simulation à 4 lots) : pouvoir choisir les
+  photos de l'opportunité aussi depuis Google Drive ou l'ordinateur, pas
+  seulement parmi les photos du bien. Tâche 3b ajoutée avant la démonstration.
+  Choix : le fichier est copié dans le dossier Photos du bien (bucket
+  `invest-documents`, déjà utilisé), il devient donc aussi visible dans les
+  documents du bien, sans nouvelle table, bucket ni policy. Le Drive existant ne
+  fait que des liens (`invest_drive_links`) : ici le fichier doit être
+  téléchargé (droit `drive.readonly` déjà demandé) pour être figé dans la
+  version validée.
+- **09/12/2026** — Réponse de Matthieu à la tâche 2 (surface publique) :
+  « OUI ». Mise en ligne (#481).
 - **09/12/2026** — Après la fusion de #475, le renvoi forcé de la branche
   `claude/blissful-mendel-q8k2li` a été refusé par la configuration : travail
   poursuivi sur une nouvelle branche partie de `main`
@@ -237,7 +250,7 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
 - **Point ouvert.** « Étape suivante » fait défiler jusqu'à la section Photos, pas
   jusqu'à la case (juste en dessous).
 
-### Tâche 2 — 09/12/2026 — en attente de Matthieu (#481, non fusionnée)
+### Tâche 2 — 09/12/2026 — en ligne (#481)
 
 - **Ce qui change.** L'aperçu d'un lien `/o/:jeton` partagé (WhatsApp, LinkedIn,
   Facebook) montre l'image paysage 1200 × 627 aux couleurs Profero si elle a été
@@ -259,5 +272,18 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
   identique) ; `page-publique` 28/28 inchangé. Contrôles GitHub : en cours.
 - **Non vérifié.** Vrai robot d'aperçu et vraies données : aucune opportunité
   en commercialisation ni image générée en base aujourd'hui ; à la démonstration.
-- **Question à Matthieu.** « Rendre public ce seul fichier image, aux mêmes
-  conditions que la page publique : oui ou non ? »
+- **Réponse de Matthieu (09/12/2026) : « OUI ».** Fusion après deux conflits
+  sur `journalMaj.js` (entrées du jour gardées, aucune entrée de `main` perdue)
+  et une correction du contrôle 7c (il exigeait l'entrée en tête du journal ;
+  il la cherche désormais où qu'elle soit, et échoue toujours si elle manque).
+  69 contrôles verts ; déploiement terminé ; application ouverte sans erreur ;
+  route d'image avec jeton inconnu → 404 en production.
+
+### Arrêt — démonstration de fin d'étape 1 — 09/12/2026
+
+- **Fait.** Tâches 1, 3 et 2 en ligne.
+- **Bloque.** Aucune opportunité n'est en commercialisation en base (2 au
+  total : 1 archivée, 1 convertie) : rien de réel à montrer tant qu'une
+  opportunité n'est pas créée et validée.
+- **Question à Matthieu.** « Sur quel bien du stock fait-on la démonstration ?
+  (vous créez l'opportunité avec « Commercialiser ce bien », je vous guide) »
