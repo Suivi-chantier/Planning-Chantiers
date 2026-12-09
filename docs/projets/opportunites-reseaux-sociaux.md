@@ -151,8 +151,9 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
 | 3 | Point de checklist « Aucune photo ne permet de retrouver l'adresse » (coché à la main) | en ligne (09/12/2026 ; 64 contrôles verts ; déploiement terminé ; application ouverte sans erreur) | auto | envoi en validation refusé tant qu'il n'est pas coché | #478 |
 | 3b | Photos de l'opportunité : ajouter depuis l'ordinateur ou depuis Google Drive (fichier copié dans le dossier Photos du bien, puis sélectionnable) | en ligne (09/12/2026 ; 75 contrôles verts ; déploiement terminé ; application ouverte sans erreur) | auto | contrôle (données fictives) : seuls les images sont acceptées ; le fichier arrive dans `biens/{id}/photos/` ; aucune policy ni bucket modifié | #488 |
 | 3c | Supports : référence du bien (Stock de biens, ex. PFI-0161) dans le bandeau ; carte Google de la ville sous le nom de la ville ; « Logements après travaux » au lieu de « Lots créés » ; mensualité sans « + » | en ligne (09/12/2026 ; 73 contrôles verts ; déploiement terminé ; application ouverte sans erreur) | auto | contrôle (données fictives) : référence du bien dans le bandeau de chaque support ; carte construite à partir de la ville seule (jamais latitude/longitude du bien) ; repli sans carte ; aucune donnée interdite #491 |
-| 3d | Retour en arrière : « Annuler la réservation » (réservée → en commercialisation) et « Retirer de la commercialisation » (en commercialisation → validée), admin et direction, motif obligatoire, tracé dans le journal | en cours | auto | contrôle (données fictives) : seuls ces deux retours sont ouverts ; motif vide refusé ; commercial / conseiller refusés ; événement écrit avec le motif ; page publique hors commercialisation → 404 inchangé | |
-| — | **Démonstration fin d'étape 1** | en attente de Matthieu (nouvelle version de OPP-2026-0003 à préparer) | arrêt | | |
+| 3d | Retour en arrière : « Annuler la réservation » (réservée → en commercialisation) et « Retirer de la commercialisation » (en commercialisation → validée), admin et direction, motif obligatoire, tracé dans le journal | en ligne (09/12/2026 ; 79 contrôles verts ; déploiement terminé ; application ouverte sans erreur) | auto | contrôle (données fictives) : seuls ces deux retours sont ouverts ; motif vide refusé ; commercial / conseiller refusés ; événement écrit avec le motif ; page publique hors commercialisation → 404 inchangé #500 |
+| 3e | **Nouvelle version à la demande** : bouton « Préparer une nouvelle version » sur une opportunité validée ou en commercialisation, même sans changement du bien (admin/direction), pour ajouter des photos ou profiter des nouveaux supports | en cours | mise en ligne seule | bouton visible et actif sur OPP-2026-0003 ; version 1 inchangée ; nouvelle version en préparation, diffusion bloquée jusqu'à validation ; `verif-*` vert | |
+| — | **Démonstration fin d'étape 1** | en attente de Matthieu (version 1 validée avant la mise en ligne de 3c : préparer une version 2) | arrêt | | |
 | P1 | Plan de répartition des lots (visuel aux couleurs Profero depuis les lots de la version validée, mention « Plan indicatif, surfaces estimées ») | à faire | auto | aucun lot inventé ; lot sans surface → « surface à confirmer » ; mention présente (données fictives) | |
 | P2 | Import de rendus de projection : nature « projection » distincte des photos réelles, mention incrustée non retirable, checklist « au moins une photo réelle » | à faire | auto (arrêt si migration ou bucket touché) | un rendu ne peut pas être marqué photo réelle ; mention présente sur tous les supports qui l'utilisent | |
 | P3 | Essai : rendu « après travaux » généré par un service d'images à partir d'une photo intérieure | à faire | **arrêt (choix du service, clé, coût)** | mention incrustée ; aucune photo extérieure envoyée ; coût par image affiché | |
@@ -238,6 +239,20 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
   `claude/blissful-mendel-q8k2li` a été refusé par la configuration : travail
   poursuivi sur une nouvelle branche partie de `main`
   (`claude/opportunites-reseaux-179683027622615`), sans contournement.
+- **09/12/2026** — Réponses de Matthieu sur le retour en arrière : réservé à
+  admin et direction (déjà le cas : `ROLES_VALIDATION`, super_admin compris),
+  pas de retour depuis « convertie » (déjà le cas). Aucune modification.
+- **09/12/2026** — Démonstration, premier passage (captures de Matthieu) : la
+  version 1 de OPP-2026-0003 a été validée à 16:33 UTC, avant la mise en ligne
+  de 3c (fusion #491 à 17:52 UTC). Vérifié en base : ni `reference_bien` ni
+  `regles_supports` figés. La fiche montre donc l'ancien rendu (« Lots créés 3 »,
+  pas de référence, pas de carte) : c'est le comportement voulu (versions
+  validées figées), pas un défaut. Une seule photo (façade), page publique
+  désactivée, images non générées. Suite : préparer une version 2.
+- **09/12/2026** — Manque découvert : « Préparer une nouvelle version » n'est
+  proposé que si le bien a changé (`a_actualiser`). Matthieu ne peut donc pas
+  préparer la version 2 pour ajouter ses photos. Ajout de la tâche 3e avant la
+  démonstration (pas de changement d'objectif, ni de droits en base).
 
 ## Comptes rendus
 
@@ -365,3 +380,23 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
 - **À faire par Matthieu (Google Cloud).** Activer « Maps Static API » sur la clé
   Google Maps ; restreindre la clé aux domaines de l'application (elle apparaît
   dans la page publique). Rendu réel de la carte non vu.
+
+### Tâche 3d — 09/12/2026 — en ligne (#500)
+
+- **Ce qui change.** Section « Statut et actions » : « Annuler la réservation »
+  (réservée → en commercialisation) et « Retirer de la commercialisation » (en
+  commercialisation → validée). Actifs pour admin, super admin et direction ;
+  grisés pour commercial et conseiller, avec la raison. Motif obligatoire (5
+  caractères minimum) ; événement `retour_arriere` au journal (ancien et nouveau
+  statut, geste, motif, auteur). « Convertie » reste définitive.
+- **Effets.** Page publique introuvable après un retrait (interrupteur et lien
+  inchangés ; jusqu'à 30 s de cache) ; carte CRM sans l'opportunité ; diffusions
+  et supports conservés ; rappel « Pensez à mettre à jour l'intérêt de X »
+  après une annulation de réservation (rien n'était automatisé dans l'autre
+  sens) ; tableau de bord sans double comptage.
+- **Vérifié (exemples issus des tests, données fictives).** Nouveau contrôle
+  `verif-invest-opportunites-retour-arriere` (11) ; `validation` étendu sans
+  assertion retirée ; 79 contrôles GitHub verts ; déploiement terminé ;
+  application ouverte sans erreur. Aucune migration.
+- **Questions ouvertes à Matthieu.** Ouvrir aussi aux commerciaux ? Retour
+  depuis « convertie » ?

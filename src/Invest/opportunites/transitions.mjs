@@ -226,8 +226,65 @@ export function evenementTransition(opp, vers, auteurId, { motif = null } = {}) 
 }
 
 // ─── Nouvelle version ────────────────────────────────────────────────────────
-/** « Préparer une nouvelle version » : seulement quand l'opportunité est à actualiser et déjà validée. */
-export const peutPreparerNouvelleVersion = (opp) =>
-  !!opp && opp.a_actualiser === true && ["validee", "en_commercialisation"].includes(opp.statut);
+// Deux cas, mêmes statuts de départ (validée, en commercialisation) :
+// - « actualisation » : le bien ou la simulation a changé (`a_actualiser`) ;
+//   ouvert comme avant la tâche 3e (aucun contrôle de rôle ajouté) ;
+// - « à la demande » (tâche 3e, projet réseaux sociaux, 09/12/2026) : sans
+//   changement du bien, pour ajouter des photos ou profiter des nouveaux
+//   supports ; réservé aux rôles de validation (admin, super_admin, direction).
+// Dans les deux cas la version validée reste figée ; la nouvelle repart du bien
+// et de la simulation actuels ; l'opportunité repasse en préparation (page
+// publique et diffusions bloquées jusqu'à la validation de la nouvelle version).
+export const STATUTS_NOUVELLE_VERSION = Object.freeze(["validee", "en_commercialisation"]);
+export const MOTIFS_NOUVELLE_VERSION = Object.freeze({ actualisation: "actualisation", a_la_demande: "a_la_demande" });
+export const LIBELLES_MOTIFS_NOUVELLE_VERSION = Object.freeze({ actualisation: "actualisation (le bien a changé)", a_la_demande: "à la demande" });
+
+/**
+ * Peut-on préparer une nouvelle version ? Renvoie { ok, motif, raisons } :
+ * motif « actualisation » ou « a_la_demande » si ok, raisons lisibles sinon.
+ */
+export function verifierNouvelleVersion(opp, { role = null } = {}) {
+  if (!opp) return { ok: false, motif: null, raisons: ["Opportunité introuvable."] };
+  if (!STATUTS_NOUVELLE_VERSION.includes(opp.statut)) {
+    return { ok: false, motif: null, raisons: [`Une nouvelle version se prépare depuis une opportunité validée ou en commercialisation (statut actuel : « ${LIBELLES_STATUTS[opp.statut] ?? opp.statut ?? "inconnu"} »).`] };
+  }
+  if (opp.a_actualiser === true) return { ok: true, motif: MOTIFS_NOUVELLE_VERSION.actualisation, raisons: [] };
+  if (!peutValider(role)) return { ok: false, motif: null, raisons: ["Préparer une nouvelle version sans changement du bien est réservé à l'administrateur et à la direction."] };
+  return { ok: true, motif: MOTIFS_NOUVELLE_VERSION.a_la_demande, raisons: [] };
+}
+
+/** « Préparer une nouvelle version » possible ? (sans rôle : seul le cas « à actualiser » est ouvert, comme avant). */
+export const peutPreparerNouvelleVersion = (opp, ctx = {}) => verifierNouvelleVersion(opp, ctx).ok;
+
+/** Détail de l'événement « nouvelle_version » du journal. */
+export const detailEvenementNouvelleVersion = ({ opp, numero, depuis = null, motif }) =>
+  ({ version: numero, depuis, motif, statut_avant: opp?.statut ?? null });
+
+/**
+ * Texte de confirmation avant « Préparer une nouvelle version » (à la demande).
+ * `nomsInteressesActifs` : noms des intéressés encore actifs, ou null si la
+ * liste n'a pas pu être lue (dit, jamais lu comme « aucun »).
+ */
+export function confirmationNouvelleVersion(opp, { nomsInteressesActifs = [] } = {}) {
+  const lignes = [
+    "Préparer une nouvelle version ?",
+    "La version validée reste intacte (chiffres, supports et fichiers déjà générés ne changent pas). La nouvelle version repart du bien et de la simulation actuels ; textes, photos et configuration des supports sont repris.",
+    "L'opportunité repassera « En préparation » : aucune nouvelle diffusion jusqu'à la validation de la nouvelle version.",
+  ];
+  if (opp?.statut === "en_commercialisation") {
+    lignes.push("Attention : la commercialisation est interrompue jusqu'à la validation de la nouvelle version (page publique non visible, lien conservé). Après validation, il faudra repasser en commercialisation.");
+    if (nomsInteressesActifs === null) lignes.push("Liste des intéressés illisible : vérifiez-la à la main.");
+    else if (nomsInteressesActifs.length > 0) lignes.push(`Intéressés actifs (${nomsInteressesActifs.length}) : ${nomsInteressesActifs.join(", ")}.`);
+    else lignes.push("Aucun intéressé actif.");
+  }
+  return lignes.join("\n\n");
+}
+
+/** Rappels affichés après la création d'une nouvelle version. */
+export function rappelsNouvelleVersion(opp, numero) {
+  const r = [`Version ${numero} en préparation : complétez-la puis faites-la valider. La version validée précédente reste intacte.`];
+  if (opp?.statut === "en_commercialisation") r.push("Commercialisation interrompue : la page publique n'est plus visible et aucune diffusion n'est possible jusqu'à la validation. Ensuite, repassez en commercialisation.");
+  return r;
+}
 /** Statut après création d'une nouvelle version : retour en préparation (la diffusion est bloquée). */
 export const STATUT_APRES_NOUVELLE_VERSION = "en_preparation";

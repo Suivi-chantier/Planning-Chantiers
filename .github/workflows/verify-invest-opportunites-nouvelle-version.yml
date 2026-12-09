@@ -1,0 +1,24 @@
+name: Verify Invest Opportunités 3e (nouvelle version à la demande)
+
+on:
+  pull_request:
+    paths:
+      - 'src/Invest/opportunites/**'
+      - 'api/_lib/opportunitePublique.js'
+      - 'supabase/migrations/**'
+      - 'scripts/verif-invest-opportunites-nouvelle-version.mjs'
+      - '.github/workflows/verify-invest-opportunites-nouvelle-version.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Nouvelle version à la demande (données fictives)
+        run: node scripts/verif-invest-opportunites-nouvelle-version.mjs
