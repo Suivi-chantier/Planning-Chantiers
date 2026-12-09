@@ -151,6 +151,7 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
 | 3 | Point de checklist « Aucune photo ne permet de retrouver l'adresse » (coché à la main) | en ligne (09/12/2026 ; 64 contrôles verts ; déploiement terminé ; application ouverte sans erreur) | auto | envoi en validation refusé tant qu'il n'est pas coché | #478 |
 | 3b | Photos de l'opportunité : ajouter depuis l'ordinateur ou depuis Google Drive (fichier copié dans le dossier Photos du bien, puis sélectionnable) | en ligne (09/12/2026 ; 75 contrôles verts ; déploiement terminé ; application ouverte sans erreur) | auto | contrôle (données fictives) : seuls les images sont acceptées ; le fichier arrive dans `biens/{id}/photos/` ; aucune policy ni bucket modifié | #488 |
 | 3c | Supports : référence du bien (Stock de biens, ex. PFI-0161) dans le bandeau ; carte Google de la ville sous le nom de la ville ; « Logements après travaux » au lieu de « Lots créés » ; mensualité sans « + » | en ligne (09/12/2026 ; 73 contrôles verts ; déploiement terminé ; application ouverte sans erreur) | auto | contrôle (données fictives) : référence du bien dans le bandeau de chaque support ; carte construite à partir de la ville seule (jamais latitude/longitude du bien) ; repli sans carte ; aucune donnée interdite #491 |
+| 3d | Retour en arrière : « Annuler la réservation » (réservée → en commercialisation) et « Retirer de la commercialisation » (en commercialisation → validée), admin et direction, motif obligatoire, tracé dans le journal | en cours | auto | contrôle (données fictives) : seuls ces deux retours sont ouverts ; motif vide refusé ; commercial / conseiller refusés ; événement écrit avec le motif ; page publique hors commercialisation → 404 inchangé | |
 | — | **Démonstration fin d'étape 1** | en attente de Matthieu (nouvelle version de OPP-2026-0003 à préparer) | arrêt | | |
 | P1 | Plan de répartition des lots (visuel aux couleurs Profero depuis les lots de la version validée, mention « Plan indicatif, surfaces estimées ») | à faire | auto | aucun lot inventé ; lot sans surface → « surface à confirmer » ; mention présente (données fictives) | |
 | P2 | Import de rendus de projection : nature « projection » distincte des photos réelles, mention incrustée non retirable, checklist « au moins une photo réelle » | à faire | auto (arrêt si migration ou bucket touché) | un rendu ne peut pas être marqué photo réelle ; mention présente sur tous les supports qui l'utilisent | |
@@ -197,6 +198,15 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
 - **09/12/2026** — Ordre modifié : la tâche 3 (point de checklist photos) passe
   avant la tâche 2 (aperçu de lien). Raison : la tâche 2 touche la page publique
   et impose un arrêt avant mise en ligne ; la tâche 3 peut partir seule.
+- **09/12/2026** — Question de Matthieu : peut-on revenir en arrière quand une
+  opportunité est commercialisée ou réservée ? « Si non il le faut. » Constat :
+  non (`transitions.mjs` : marche avant seulement ; suspendre ramène au même
+  statut ; archiver est définitif). Tâche 3d ajoutée. Choix de Claude, à
+  confirmer à la démonstration : deux retours seulement, réservés à admin et
+  direction (mêmes rôles que la validation), motif obligatoire, événement au
+  journal. « Convertie » reste définitive (non demandé). Aucune migration : la
+  base ne contrôle que la validation des versions. La page publique n'est
+  servie qu'en commercialisation : un retrait la rend introuvable (404).
 - **09/12/2026** — Retours de Matthieu sur la fiche commerciale OPP-2026-0003
   (bien PFI-0161, validée) : (1) ajouter une carte de la ville dans l'espace
   vide sous la localisation — choix de Matthieu : **vraie carte Google** (carte
