@@ -524,8 +524,10 @@ ok(Object.keys(M.OUTILS).filter((o) => o.startsWith("rd_")).length === 9 && M.ou
 const S = await charger("src/Division/ecrans/saisieNiveau.mjs");
 ok(!S.ETAPES_A_VENIR.some((e) => e.cle === "decoupes"), "étape « Découpes » plus affichée « à venir »");
 const { JOURNAL_MAJ } = await charger("src/Renovation/journalMaj.js");
-const entree = JOURNAL_MAJ[0];
-ok(entree.date === "2026-12-09" && /mode B/.test(entree.titre) && /découpe/i.test(entree.titre) && entree.pages.some((x) => x.id === "plan_v2") && entree.quoi && entree.comment,
-  `journalMaj.js : « ${entree.titre} » en tête`);
+// Parmi les entrées du jour en tête du journal (d'autres tâches livrées le même jour peuvent la précéder).
+const entree = JOURNAL_MAJ.find((e) => /mode B/.test(e.titre) && /découpe/i.test(e.titre) && e.pages?.some((x) => x.id === "plan_v2"));
+const rangB = JOURNAL_MAJ.indexOf(entree);
+ok(entree && entree.date === "2026-12-09" && JOURNAL_MAJ.slice(0, rangB).every((e) => e.date === entree.date) && entree.quoi && entree.comment,
+  `journalMaj.js : « ${entree?.titre} » parmi les entrées du jour`);
 
 console.log(`\n${nb} contrôles réussis — écran Découpes mode B.`);

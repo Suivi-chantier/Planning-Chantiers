@@ -11,7 +11,7 @@
 //
 // Contrat (§ 3.3) :
 //   POST /api/ai  { tache, entree, contexte? }  + Authorization: Bearer <jwt>
-//   → 200 { ok:true, job_id, resultat, confiance?, meta:{ modele, duree_ms, cout_eur } }
+//   → 200 { ok:true, job_id, resultat, confiance?, meta:{ modele, duree_ms, cout_eur, jetons_entree, jetons_sortie } }
 //   → 4xx/5xx { ok:false, job_id, erreur:{ code, message } }
 //     codes : non_authentifie, non_autorise, tache_inconnue, quota_depasse,
 //     entree_invalide, sortie_invalide, modele_indisponible,
@@ -535,6 +535,11 @@ module.exports = async function handler(req, res) {
       resultat,
       meta: { modele: tache.modele, duree_ms: job.duree_ms, cout_eur: job.cout_eur },
     };
+    // Jetons consommés (tous tours compris), pour les tâches qui tiennent leur
+    // propre budget en jetons (assistant de la page Plan v2). Ajout seul : les
+    // appelants existants ignorent ces champs.
+    corps.meta.jetons_entree = job.tokens_entree;
+    corps.meta.jetons_sortie = job.tokens_sortie;
     // Les sorties d'outils sont jointes TELLES QUELLES, collectées côté
     // serveur. Le modèle ne les réémet pas : c'est le seul mécanisme
     // anti-hallucination qui ne dépende pas de sa bonne volonté — l'interface

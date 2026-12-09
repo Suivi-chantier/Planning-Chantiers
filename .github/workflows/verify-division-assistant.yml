@@ -1,0 +1,29 @@
+name: Verify Division Assistant
+
+on:
+  pull_request:
+    paths:
+      - 'src/Division/**'
+      - 'src/Renovation/journalMaj.js'
+      - 'api/ai.js'
+      - 'api/_ia/**'
+      - 'scripts/fixtures/releve-imapper-reference.dxf'
+      - 'tests/division/assistant/**'
+      - 'scripts/verif-division-assistant.mjs'
+      - '.github/workflows/verify-division-assistant.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Dépendances (registre de /api/ai)
+        run: npm ci
+      - name: Assistant IA de la page Plan v2 (réponses du modèle simulées, aucun appel réseau)
+        run: node scripts/verif-division-assistant.mjs
