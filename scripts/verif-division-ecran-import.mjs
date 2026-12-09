@@ -287,7 +287,7 @@ for (const f of [...ECRANS, "src/Division/donnees/importDonnees.js"]) {
 // ── 5. Étapes et journal ─────────────────────────────────────────────────────
 const S = await charger("src/Division/ecrans/saisieNiveau.mjs");
 const cles = S.ETAPES_A_VENIR.map((e) => e.cle);
-ok(!cles.includes("import") && ["contraintes", "releve", "decoupes", "assistant"].every((c) => cles.includes(c)), `étapes encore « à venir » : ${cles.join(", ")} (l'import n'y est plus)`);
+ok(!cles.includes("import") && ["contraintes", "releve", "assistant"].every((c) => cles.includes(c)), `étapes encore « à venir » : ${cles.join(", ")} (l'import n'y est plus)`);
 const ECRAN = lire("src/Division/ecrans/EcranEtude.jsx");
 ok(/import PanneauPlan from "\.\/plan\/PanneauPlan\.jsx"/.test(ECRAN) && /versionsCourantesEtude\(supabase, etude\.id\)/.test(ECRAN), "EcranEtude.jsx : plan du niveau et versions courantes lues à l'ouverture");
 ok(/Importer le relevé iMapper \(DXF\)/.test(BLOC), "bouton « Importer le relevé iMapper (DXF) »");

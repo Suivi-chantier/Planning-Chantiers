@@ -4,7 +4,7 @@
 // Analyse (contrôle de la géométrie, revue) : analyserPlan du moteur, sur
 // l'état enregistré (VuePlan.jsx). Sous le plan (tâche 7) : niveau actif,
 // validation de la géométrie et sortie paramétrique (BlocNiveauPlan.jsx).
-// Onglet « Découpes (mode A) » : scénarios de regroupement de pièces sur la
+// Onglet « Découpes (modes A et B) » : scénarios de regroupement de pièces sur la
 // version courante (decoupes/PanneauDecoupes.jsx).
 // ─────────────────────────────────────────────────────────────────────────────
 import React, { useCallback, useEffect, useState } from "react";
@@ -52,14 +52,14 @@ export default function PanneauPlan({ T, s, etude, niveau, lectureSeule = false,
   if (v && vue === "decoupes") {
     return (
       <div data-plan-v2-panneau={niveau.id}>
-        <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>{onglet("plan", "Plan et import")}{onglet("decoupes", "Découpes (mode A)")}</div>
+        <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>{onglet("plan", "Plan et import")}{onglet("decoupes", "Découpes (modes A et B)")}</div>
         <PanneauDecoupes key={`${niveau.id}:${v.version}`} T={T} s={s} etude={etude} niveau={niveau} version={v} lectureSeule={lectureSeule}/>
       </div>
     );
   }
   return (
     <div data-plan-v2-panneau={niveau.id}>
-      {v && <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>{onglet("plan", "Plan et import")}{onglet("decoupes", "Découpes (mode A)")}</div>}
+      {v && <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>{onglet("plan", "Plan et import")}{onglet("decoupes", "Découpes (modes A et B)")}</div>}
       {!lectureSeule && !plan.erreur && plan.charge && (
         <BlocImport s={s} T={T} etude={etude} niveau={niveau} versionCourante={v} importCourant={rapport.import} onImporte={importe}/>
       )}

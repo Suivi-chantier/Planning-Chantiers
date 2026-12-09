@@ -303,13 +303,13 @@ for (const f of [...fichiers, "src/Division/ecrans/plan/PlanKonva.jsx", "src/Div
   ok(n < 600, `${f} : ${n} lignes (< 600)`);
 }
 const PP = lire("src/Division/ecrans/plan/PanneauPlan.jsx");
-ok(/import PanneauDecoupes from "\.\.\/decoupes\/PanneauDecoupes\.jsx"/.test(PP) && /Découpes \(mode A\)/.test(PP), "PanneauPlan.jsx : onglet « Découpes (mode A) » du plan du niveau");
+ok(/import PanneauDecoupes from "\.\.\/decoupes\/PanneauDecoupes\.jsx"/.test(PP) && /Découpes \(modes? A( et B)?\)/.test(PP), "PanneauPlan.jsx : onglet « Découpes » du plan du niveau");
 const PK = lire("src/Division/ecrans/plan/PlanKonva.jsx");
 ok(/superposition = null/.test(PK) && /<CoucheLots items=\{superposition\}\/>/.test(PK) && /opacity=\{superposition \? 0\.35 : 1\}/.test(PK),
   "PlanKonva.jsx : scénario superposé, plan d'origine atténué (rien n'est modifié)");
 const S = await charger("src/Division/ecrans/saisieNiveau.mjs");
-const etape = S.ETAPES_A_VENIR.find((e) => e.cle === "decoupes");
-ok(etape && /mode B/.test(etape.titre) && /mode A\) est déjà disponible/.test(etape.detail), `étape « à venir » : ${etape?.titre}`);
+// Tâche 15 : le mode B est disponible, l'étape « Découpes » n'est plus « à venir ».
+ok(!S.ETAPES_A_VENIR.some((e) => e.cle === "decoupes"), "étape « Découpes » plus affichée « à venir » (modes A et B disponibles)");
 const { JOURNAL_MAJ } = await charger("src/Renovation/journalMaj.js");
 const entree = JOURNAL_MAJ.find((e) => e.pages?.some((x) => x.id === "plan_v2") && /découpe/i.test(e.titre));
 ok(entree && entree.date === "2026-12-09" && JOURNAL_MAJ[0] === entree && entree.quoi && entree.comment, `journalMaj.js : « ${entree?.titre} » en tête`);

@@ -1,7 +1,8 @@
 // Écran « Découpes » (mode A) — carte d'un scénario (ScenarioCard) :
 // statut, miniature issue des géométries réelles, surfaces, score et
 // critères, réserves et points bloquants, affichage sur le plan, case
-// « Comparer », « Retenir pour édition » (sélection enregistrée).
+// « Comparer », « Retenir pour édition » (sélection enregistrée) et
+// « Modifier la distribution » (copie de travail en mode B).
 import React, { useMemo } from "react";
 import { carteScenario, miniature, superpositionScenario } from "./decoupes.js";
 import { Alerte, Pastille, Repli } from "./elements.jsx";
@@ -31,7 +32,7 @@ function Constats({ T, titre, liste, genre }) {
   );
 }
 
-export default function CarteScenario({ T, s, sc, objets, affiche, onAfficher, compare, compareDesactive, onComparer, retenu, onRetenir, lectureSeule }) {
+export default function CarteScenario({ T, s, sc, objets, affiche, onAfficher, compare, compareDesactive, onComparer, retenu, onRetenir, onModifier, modifierOccupe = false, lectureSeule }) {
   const c = carteScenario(sc);
   return (
     <article data-plan-v2-scenario={sc.rank} aria-label={sc.label}
@@ -65,6 +66,12 @@ export default function CarteScenario({ T, s, sc, objets, affiche, onAfficher, c
         {!lectureSeule && sc.id && (
           <button type="button" onClick={onRetenir} disabled={retenu} style={s.boutonDiscret} data-plan-v2-retenir={sc.rank}>
             {retenu ? "✓ Retenu pour édition" : "Retenir pour édition"}
+          </button>
+        )}
+        {!lectureSeule && onModifier && (
+          <button type="button" onClick={onModifier} disabled={!sc.id || modifierOccupe} style={s.bouton(!!sc.id && !modifierOccupe)} data-plan-v2-modifier-distribution={sc.rank}
+            title={sc.id ? "Copie de travail modifiable (mode B) ; le scénario reste inchangé" : "Scénario non enregistré : copie de travail impossible"}>
+            Modifier la distribution
           </button>
         )}
         {lectureSeule && retenu && <span style={{ fontSize: 12, fontWeight: 700 }}>✓ Retenu pour édition</span>}

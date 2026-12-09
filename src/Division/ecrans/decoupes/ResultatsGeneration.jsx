@@ -8,11 +8,12 @@ import { Alerte } from "./elements.jsx";
 import CarteScenario from "./CarteScenario.jsx";
 
 export default function ResultatsGeneration({ T, s, run, objets, versionPlan, affiche, onAfficher, comparaison, onComparaison, onComparer,
-  selection, onRetenir, lectureSeule }) {
-  if (!run) return <div style={s.vide}>Aucune recherche lancée sur ce niveau.</div>;
+  selection, onRetenir, onModifier, modifierOccupe, lectureSeule, avant = null }) {
+  if (!run) return <>{avant}<div style={s.vide}>Aucune recherche lancée sur ce niveau.</div></>;
   const nbCompare = comparaison.length;
   return (
     <section style={{ display: "flex", flexDirection: "column", gap: 8 }} data-plan-v2-run={run.status} data-plan-v2-exhaustive={String(run.exhaustive)}>
+      {avant}
       <div style={{ fontSize: 11.5, color: T.textMuted }} data-plan-v2-resume-run="">{resumeGeneration(run)}</div>
       {!run.exhaustive && (
         <Alerte genre="conditionnel">Recherche non exhaustive : la limite de temps a coupé l'exploration. D'autres découpes, éventuellement meilleures, peuvent exister.</Alerte>
@@ -35,7 +36,8 @@ export default function ResultatsGeneration({ T, s, run, objets, versionPlan, af
           onAfficher={() => onAfficher(affiche === sc.rank ? null : sc.rank)}
           compare={comparaison.includes(sc.rank)} compareDesactive={nbCompare >= 3}
           onComparer={(coche) => onComparaison(basculerComparaison(comparaison, sc.rank, coche))}
-          retenu={!!sc.id && selection?.scenario_id === sc.id} onRetenir={() => onRetenir(sc)} lectureSeule={lectureSeule}/>
+          retenu={!!sc.id && selection?.scenario_id === sc.id} onRetenir={() => onRetenir(sc)}
+          onModifier={onModifier ? () => onModifier(sc) : null} modifierOccupe={modifierOccupe} lectureSeule={lectureSeule}/>
       ))}
     </section>
   );
