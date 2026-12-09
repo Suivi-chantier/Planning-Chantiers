@@ -66,7 +66,7 @@ Règle par défaut de `CLAUDE.md`.
 
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
-| 1 | Module pur : calendrier des horaires collectifs (périodes + alternance 4j/5j), heures réelles par jour depuis les pointages, totaux semaine / mois, journées incomplètes signalées ; mise en page PDF individuelle mensuelle ; PDF d'octobre et novembre produits (hors appli) pour relecture par François | en cours (demande de fusion ouverte, contrôles GitHub à attendre) | Auto (aucune page) | Totaux des PDF = totaux de la base, ouvrier par ouvrier | — |
+| 1 | Module pur : calendrier des horaires collectifs (périodes + alternance 4j/5j), heures réelles par jour depuis les pointages, totaux semaine / mois, journées incomplètes signalées ; mise en page PDF individuelle mensuelle ; PDF d'octobre et novembre produits (hors appli) pour relecture par François | en cours (demande de fusion ouverte, contrôles GitHub à attendre) | Auto (aucune page) | Totaux des PDF = totaux de la base, ouvrier par ouvrier | #450 |
 | 2 | Page bureau « Relevés d'heures » : choix du mois et de l'ouvrier, PDF un par un ou tous (ZIP) + entrée `journalMaj.js` | à faire | **Arrêt** : nouvelle page, qui la voit | Mêmes PDF que la tâche 1, depuis l'appli | — |
 | 3 | Saisie des horaires réels (arrivée, départ, pauses) dans le compte rendu de l'ouvrier, validation bureau | à faire | Migration additive (colonnes) ; arrêt si droits | Un compte rendu avec horaires enregistré et relu | — |
 | 4 | Relevés : horaires réels quand ils existent, horaire de référence sinon, mention claire | à faire | Auto | Relevé mixte d'une semaine de test | — |
