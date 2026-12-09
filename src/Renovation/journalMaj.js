@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-09",
+    type: "nouveaute",
+    titre: "Plan v2 : scénarios de découpe par regroupement de pièces (mode A), comparaison et choix d'un scénario",
+    pages: [{ id: "plan_v2", label: "Plan v2" }],
+    quoi: "Sur le plan d'un niveau, l'application propose maintenant des façons de découper l'étage en logements en regroupant les pièces existantes (sans nouvelle cloison). Avant de lancer, un bilan dit ce qui bloque (par exemple : géométrie pas encore validée), ce qui manque (entrées, passages entre pièces, chutes, fenêtres, hauteurs) et ce qui reste incertain. Chaque proposition affiche ses logements (typologie et surface), les surfaces privatives, communes et non affectées, une note sur 100 avec le détail des 5 critères, ses réserves et ses points bloquants. Une donnée inconnue s'affiche « inconnu », jamais comme un bon résultat ; une recherche coupée par la limite de temps est signalée « recherche non exhaustive ». Le plan d'origine n'est jamais modifié.",
+    comment: "Ouvrez le plan d'un niveau puis cliquez « Découpes (mode A) ». Onglet « Paramètres » : lisez le bilan « Préparation », choisissez le nombre de logements (nombre exact, ou « Exploration » de 2 à N), les typologies, la gamme de travaux (économique, équilibrée, ambitieuse) et, si besoin, les surfaces de confort, puis « Lancer la recherche ». Le calcul se fait en arrière-plan : la page reste utilisable. Tant que la géométrie du niveau n'est pas validée, le bouton reste grisé et le bilan l'explique. Onglet « Résultats » : « Afficher sur le plan » colore chaque logement (couleur et motif de trait différents) ; cochez « Comparer » sur 2 ou 3 propositions puis « Comparer » pour les voir côte à côte ; « Retenir pour édition » enregistre votre choix. Chaque recherche est enregistrée et la dernière se réaffiche à l'ouverture. Le redécoupage avec nouvelles cloisons (mode B) arrive dans une prochaine mise à jour.",
+  },
+  {
+    date: "2026-12-09",
     type: "amelioration",
     titre: "Portail client Invest : le nouveau téléphone donné par le client est vérifié par son conseiller avant d'être enregistré",
     pages: [{ id: "crm", label: "CRM Clients" }],
@@ -37,14 +45,6 @@ export const JOURNAL_MAJ = [
     pages: [{ id: "opportunites", label: "Opportunités" }],
     quoi: "Une opportunité peut maintenant être publiée avec une image adaptée à chaque réseau : story (1080 × 1920) pour les stories Instagram et Facebook et le statut WhatsApp, carré (1080 × 1080) pour le fil Instagram et Facebook, paysage (1200 × 627) pour LinkedIn et les liens Facebook. Le format portrait d'origine (1080 × 1350) ne change pas. Même charte bleu nuit et or, même logo, mêmes informations publiques : jamais d'adresse, de vendeur, d'agence, de prix négocié ni de notes.",
     comment: "Dans « Préparer les supports », choisir le format « Image », puis le format de l'image : Portrait, Story, Carré ou Paysage. L'aperçu montre l'image exacte ; « Télécharger l'image (PNG) » la produit aux dimensions du format, avec le format dans le nom du fichier (par exemple OPP-2026-0042-image-story.png). La story montre la photo, le titre, la ville, 4 chiffres clés au plus et l'appel « Recevoir le dossier » ; le carré et le paysage gardent 3 chiffres clés au plus (les premiers choisis). Un chiffre encore « à confirmer » n'apparaît jamais. La mention « estimations prévisionnelles, non garanties » figure toujours en entier sur chaque format, et une opportunité non diffusable porte le filigrane « BROUILLON ». Les textes trop longs sont raccourcis avec « … » pour rester dans le cadre. Chaque téléchargement est noté au registre des supports avec son format.",
-  },
-  {
-    date: "2026-12-09",
-    type: "nouveaute",
-    titre: "Plan v2 : scénarios de découpe par regroupement de pièces (mode A), comparaison et choix d'un scénario",
-    pages: [{ id: "plan_v2", label: "Plan v2" }],
-    quoi: "Sur le plan d'un niveau, l'application propose maintenant des façons de découper l'étage en logements en regroupant les pièces existantes (sans nouvelle cloison). Avant de lancer, un bilan dit ce qui bloque (par exemple : géométrie pas encore validée), ce qui manque (entrées, passages entre pièces, chutes, fenêtres, hauteurs) et ce qui reste incertain. Chaque proposition affiche ses logements (typologie et surface), les surfaces privatives, communes et non affectées, une note sur 100 avec le détail des 5 critères, ses réserves et ses points bloquants. Une donnée inconnue s'affiche « inconnu », jamais comme un bon résultat ; une recherche coupée par la limite de temps est signalée « recherche non exhaustive ». Le plan d'origine n'est jamais modifié.",
-    comment: "Ouvrez le plan d'un niveau puis cliquez « Découpes (mode A) ». Onglet « Paramètres » : lisez le bilan « Préparation », choisissez le nombre de logements (nombre exact, ou « Exploration » de 2 à N), les typologies, la gamme de travaux (économique, équilibrée, ambitieuse) et, si besoin, les surfaces de confort, puis « Lancer la recherche ». Le calcul se fait en arrière-plan : la page reste utilisable. Tant que la géométrie du niveau n'est pas validée, le bouton reste grisé et le bilan l'explique. Onglet « Résultats » : « Afficher sur le plan » colore chaque logement (couleur et motif de trait différents) ; cochez « Comparer » sur 2 ou 3 propositions puis « Comparer » pour les voir côte à côte ; « Retenir pour édition » enregistre votre choix. Chaque recherche est enregistrée et la dernière se réaffiche à l'ouverture. Le redécoupage avec nouvelles cloisons (mode B) arrive dans une prochaine mise à jour.",
   },
   {
     date: "2026-12-09",
