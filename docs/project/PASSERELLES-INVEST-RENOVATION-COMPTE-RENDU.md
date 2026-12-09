@@ -448,9 +448,11 @@ une fois l'interrupteur ouvert (liste du lot 0, § 7) :
 
 ## Questions pour François
 
-Les questions Q1 à Q6 de la partie A3 sont toujours ouvertes. **Sans réponse,
-j'applique la proposition par défaut écrite dans le cahier.** Six nouvelles
-questions viennent de l'état des lieux :
+**Réponses de François du 09/12/2026 (voir le journal) : propositions retenues
+pour Q1 à Q7 et Q10 à Q12. Q8 modifiée : un devis est signé dès que l'étape
+« Devis signé » du cycle de vie est validée ; montant affiché = montant de
+référence de facturation. Q9 : pas de date de fin prévue côté Invest pour
+l'instant.** Tableau d'origine conservé ci-dessous pour mémoire :
 
 | # | Question | Ma proposition |
 |---|---|---|
