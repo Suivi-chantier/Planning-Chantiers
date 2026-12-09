@@ -1,17 +1,22 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // Page « Plan v2 » — une étude ouverte : en-tête (nom, adresse, notes),
-// archivage, bâtiments et niveaux (BlocBatiments), étapes à venir.
+// archivage, bâtiments et niveaux (BlocBatiments), plan d'un niveau
+// (import du relevé iMapper et affichage : plan/PanneauPlan), étapes à venir.
+// À l'ouverture, la version courante du plan de chaque niveau est relue ; le
+// premier niveau qui a un plan s'affiche directement.
 // On n'efface jamais une étude : on l'archive (elle reste consultable avec
 // « Afficher les études archivées »).
 // ─────────────────────────────────────────────────────────────────────────────
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, Archive, ArchiveRestore, Clock } from "lucide-react";
 import { Icon } from "../../ui";
 import { supabase } from "../../supabase";
 import { archiverEtude } from "../donnees/etudesDonnees.js";
+import { versionsCourantesEtude } from "../donnees/importDonnees.js";
 import { ETAPES_A_VENIR } from "./saisieNiveau.js";
 import { stylesPlanV2 } from "./stylesPlanV2.js";
 import BlocBatiments from "./BlocBatiments.jsx";
+import PanneauPlan from "./plan/PanneauPlan.jsx";
 
 const dateFr = (d) => (d ? new Date(d).toLocaleDateString("fr-FR") : "");
 
@@ -20,6 +25,40 @@ export default function EcranEtude({ T, acc, etudeInitiale, chantier, onRetour }
   const [etude, setEtude] = useState(etudeInitiale);
   const [archivage, setArchivage] = useState({ enCours: false, erreur: null });
   const archivee = !!etude.archivee_le;
+  const [plans, setPlans] = useState({ charge: false, parNiveau: {}, erreur: null });
+  const [niveauOuvert, setNiveauOuvert] = useState(null);
+  const niveaux = useRef(null);
+  const plansRef = useRef(plans);
+  const auto = useRef(false);
+
+  // Ouverture automatique du premier niveau qui a un plan (une seule fois,
+  // quand les niveaux ET les versions sont lus, dans n'importe quel ordre).
+  const ouvrirPremier = useCallback(() => {
+    const p = plansRef.current;
+    if (auto.current || !niveaux.current || !p.charge) return;
+    auto.current = true;
+    const n = niveaux.current.find((x) => p.parNiveau[x.id]);
+    if (n) setNiveauOuvert(n);
+  }, []);
+  useEffect(() => {
+    let actif = true;
+    versionsCourantesEtude(supabase, etude.id).then((r) => {
+      if (!actif) return;
+      plansRef.current = { charge: true, parNiveau: r.parNiveau, erreur: r.erreur };
+      setPlans(plansRef.current);
+      ouvrirPremier();
+    });
+    return () => { actif = false; };
+  }, [etude.id, ouvrirPremier]);
+  const niveauxCharges = useCallback((liste) => {
+    niveaux.current = liste;
+    setNiveauOuvert((o) => (o ? liste.find((x) => x.id === o.id) || null : o)); // valeurs du niveau à jour (HSP…)
+    ouvrirPremier();
+  }, [ouvrirPremier]);
+  const versionEnregistree = (niveauId, version) => {
+    plansRef.current = { ...plansRef.current, parNiveau: { ...plansRef.current.parNiveau, [niveauId]: version } };
+    setPlans(plansRef.current);
+  };
 
   const basculerArchive = async () => {
     const question = archivee
@@ -63,7 +102,20 @@ export default function EcranEtude({ T, acc, etudeInitiale, chantier, onRetour }
         {archivage.erreur && <div style={{ ...s.erreur, marginTop: 8 }}>{archivage.erreur}</div>}
       </div>
 
-      <BlocBatiments T={T} acc={acc} etudeId={etude.id} lectureSeule={archivee}/>
+      <BlocBatiments T={T} acc={acc} etudeId={etude.id} lectureSeule={archivee} plans={plans}
+        niveauOuvertId={niveauOuvert?.id || null} onOuvrirPlan={setNiveauOuvert} onNiveauxCharges={niveauxCharges}/>
+
+      {plans.erreur && <div style={{ ...s.card, ...s.erreur }}>Versions des plans illisibles ({plans.erreur}) : l'état des plans par niveau est inconnu.</div>}
+
+      {niveauOuvert && (
+        <div style={s.card} data-plan-v2-plan-ouvert={niveauOuvert.id}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+            <div style={s.titre}>Plan du niveau « {niveauOuvert.libelle} »</div>
+            <button onClick={() => setNiveauOuvert(null)} style={s.boutonDiscret}>Fermer le plan</button>
+          </div>
+          <PanneauPlan key={niveauOuvert.id} T={T} s={s} etude={etude} niveau={niveauOuvert} lectureSeule={archivee} onVersion={versionEnregistree}/>
+        </div>
+      )}
 
       <div style={s.card}>
         <div style={s.titre}>Étapes suivantes de l'étude</div>

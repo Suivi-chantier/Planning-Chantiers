@@ -1,0 +1,70 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// Page « Plan v2 » — plan d'un niveau : import du relevé, plan affiché
+// (version courante, relue à l'ouverture), résumé à côté, rapport d'import.
+// Analyse (contrôle de la géométrie, revue) : analyserPlan du moteur, sur
+// l'état enregistré (VuePlan.jsx) ; affichage seulement.
+// ─────────────────────────────────────────────────────────────────────────────
+import React, { useCallback, useEffect, useState } from "react";
+import { supabase } from "../../../supabase";
+import { lireVersionCourante } from "../../donnees/planDonnees.js";
+import { lireImportEtFichier } from "../../donnees/importDonnees.js";
+import BlocImport from "./BlocImport.jsx";
+import VuePlan from "./VuePlan.jsx";
+import RapportImport from "./RapportImport.jsx";
+
+const dateFr = (d) => (d ? new Date(d).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) : "");
+const ORIGINE = { IMPORT: "import du relevé", USER_EDIT: "modification", UNDO: "annulation", REDO: "rétablissement", CHECKPOINT: "jalon" };
+
+export default function PanneauPlan({ T, s, etude, niveau, lectureSeule = false, onVersion }) {
+  const [plan, setPlan] = useState({ charge: false, version: null, erreur: null });
+  const [rapport, setRapport] = useState({ import: null, fichier: null, erreur: null });
+  const [message, setMessage] = useState(null);
+
+  const charger = useCallback(async () => {
+    setPlan({ charge: false, version: null, erreur: null });
+    setRapport({ import: null, fichier: null, erreur: null });
+    const v = await lireVersionCourante(supabase, niveau.id);
+    setPlan({ charge: true, version: v.version, erreur: v.erreur });
+    if (v.version?.import_id) {
+      const r = await lireImportEtFichier(supabase, v.version.import_id);
+      setRapport({ import: r.import, fichier: r.fichier, erreur: r.erreur });
+    }
+  }, [niveau.id]);
+  useEffect(() => { setMessage(null); charger(); }, [charger]);
+
+  const importe = ({ version, etat, importLigne, fichier, message: m }) => {
+    setPlan({ charge: true, version: { ...version, etat }, erreur: null });
+    setRapport({ import: importLigne, fichier, erreur: null });
+    setMessage(m);
+    onVersion?.(niveau.id, version);
+  };
+
+  const v = plan.version;
+  return (
+    <div data-plan-v2-panneau={niveau.id}>
+      {!lectureSeule && !plan.erreur && plan.charge && (
+        <BlocImport s={s} T={T} etude={etude} niveau={niveau} versionCourante={v} importCourant={rapport.import} onImporte={importe}/>
+      )}
+      {lectureSeule && <div style={{ fontSize: 12.5, color: T.textSub }}>Étude archivée : consultation seule.</div>}
+      <div style={{ marginTop: 12 }}>
+        {!plan.charge ? <div style={s.vide}>Chargement du plan…</div>
+          : plan.erreur ? (
+            <div style={s.erreur}>Plan illisible ({plan.erreur}) : il ne peut pas être affiché.
+              <button onClick={charger} style={{ ...s.bouton(), marginLeft: 8 }}>Réessayer</button></div>
+          ) : !v ? <div style={s.vide}>Aucun plan pour ce niveau : importez le relevé iMapper (DXF).</div>
+          : (<>
+            <div style={{ fontSize: 12.5, color: T.textSub, marginBottom: 8 }} data-plan-v2-version={v.version}>
+              Version {v.version} du plan · {ORIGINE[v.origine] || v.origine} · {dateFr(v.created_at)}
+              {message ? <span style={{ marginLeft: 6, color: T.text }}>— {message}</span> : null}
+            </div>
+            <VuePlan T={T} s={s} etat={v.etat} niveau={niveau} version={v.version} cleCadrage={`${niveau.id}:${v.version}`}/>
+            <div style={{ marginTop: 14 }}>
+              <div style={{ ...s.titre, fontSize: 14 }}>Rapport d'import</div>
+              {rapport.erreur ? <div style={s.erreur}>Rapport illisible ({rapport.erreur}).</div>
+                : <RapportImport s={s} T={T} importLigne={rapport.import} fichier={rapport.fichier}/>}
+            </div>
+          </>)}
+      </div>
+    </div>
+  );
+}

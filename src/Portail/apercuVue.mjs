@@ -1,0 +1,45 @@
+// src/Portail/apercuVue.mjs — logique PURE de l'aperçu « Voir comme le client » (bureau, admin).
+//
+// La fonction de base portail_apercu_client(p_client_id) (réservée aux administrateurs) lit les
+// MÊMES vues portail_* et fonctions que l'écran du client, sous l'identité du compte portail du
+// client. Ce module transforme sa réponse ({ data, error } de supabase-js) en propriétés de
+// l'écran du client (EspaceClientEcran), exactement comme PortailClient.jsx, MonDossier.jsx et
+// MesPieces.jsx le font pour le client : mêmes sections, même etatSection().
+// Aucun accès Supabase, aucune horloge, aucun effet de bord.
+import { etatSection } from "./portailVue.mjs";
+
+const SECTIONS = ["dossiers", "etapes", "taches", "documents", "evenements"];
+
+/**
+ * @param reponse  { data, error } de supabase.rpc("portail_apercu_client", { p_client_id }).
+ * @returns { etat: "erreur", refuse, message }      lecture impossible (jamais présentée comme « rien »)
+ *        | { etat: "sans_compte" }                   le client n'a pas d'accès actif : il ne voit rien
+ *        | { etat: "pret", espace, infos, pieces }   propriétés d'EspaceClientEcran
+ */
+export function propsApercu(reponse) {
+  if (!reponse || reponse.error || !reponse.data || typeof reponse.data !== "object") {
+    const code = reponse?.error?.code;
+    return { etat: "erreur", refuse: code === "42501", message: reponse?.error?.message || "réponse vide" };
+  }
+  const d = reponse.data;
+  if (d.compte_portail !== true) return { etat: "sans_compte" };
+  const espace = { client: d.client ?? null };
+  for (const s of SECTIONS) espace[s] = etatSection({ data: d[s], error: Array.isArray(d[s]) ? null : { message: `${s} illisible` } });
+  const reponses = Array.isArray(d.reponses) ? d.reponses : null;
+  const infos = reponses
+    ? { etat: "pret", reponses: Object.fromEntries(reponses.map((x) => [x.section, x])), connu: d.donnees_dossier || {}, telephone: d.client?.telephone || "" }
+    : { etat: "erreur" };
+  const pieces = Array.isArray(d.pieces_demandees) && Array.isArray(d.depots)
+    ? { etat: "pret", demandees: d.pieces_demandees, depots: d.depots }
+    : { etat: "erreur" };
+  return { etat: "pret", espace, infos, pieces };
+}
+
+/** Bandeau de l'aperçu : prénom du client (sinon nom, sinon « ce client »). */
+export function bandeauApercu(client) {
+  const qui = String(client?.prenom || "").trim() || String(client?.nom || "").trim() || "ce client";
+  return `Aperçu — vous voyez l'écran de ${qui} tel qu'il le voit ; lecture seule`;
+}
+
+/** Seuls les administrateurs voient le bouton (la base refuse de toute façon les autres rôles). */
+export const peutVoirCommeClient = (profil) => profil?.role === "admin";

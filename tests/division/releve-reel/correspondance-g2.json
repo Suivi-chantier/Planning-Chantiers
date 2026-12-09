@@ -1,0 +1,320 @@
+{
+  "description": "Profero Plan (moteur Python) sur le relevé iMapper réel du dépôt, plan G2, avec correspondance de calques.",
+  "source": {
+    "fichier": "scripts/fixtures/releve-imapper-reference.dxf",
+    "sha256": "70bdb3e11ad4837e0bc8b3969169607ce86b678165ad658031982e44361cba0b"
+  },
+  "options": {
+    "units": null,
+    "plan_group": "G2"
+  },
+  "cas": [
+    {
+      "nom": "A-AREA",
+      "correspondance": {
+        "A-AREA": "ROOM"
+      },
+      "elements": 5585,
+      "pieces": [
+        {
+          "id": "obj-0121",
+          "calque": "A-AREA",
+          "classement": "IDENTIFIED",
+          "surface_m2": 11.704569309
+        },
+        {
+          "id": "obj-0122",
+          "calque": "A-AREA",
+          "classement": "IDENTIFIED",
+          "surface_m2": 6.392059193
+        },
+        {
+          "id": "obj-0123",
+          "calque": "A-AREA",
+          "classement": "IDENTIFIED",
+          "surface_m2": 23.498261535
+        },
+        {
+          "id": "obj-0124",
+          "calque": "A-AREA",
+          "classement": "IDENTIFIED",
+          "surface_m2": 4.045783169
+        },
+        {
+          "id": "obj-0125",
+          "calque": "A-AREA",
+          "classement": "IDENTIFIED",
+          "surface_m2": 7.803026445
+        },
+        {
+          "id": "obj-0126",
+          "calque": "A-AREA",
+          "classement": "IDENTIFIED",
+          "surface_m2": 3.280691324
+        }
+      ],
+      "nb_pieces": 6,
+      "surface_totale_m2": 56.724390975,
+      "elements_by_classification": {
+        "PROPOSED": 79,
+        "UNKNOWN": 5500,
+        "IDENTIFIED": 6
+      },
+      "plan_groups": [
+        {
+          "label": "G1",
+          "rooms": 0,
+          "rooms_area_m2": 0.0,
+          "walls_proposed": 0
+        },
+        {
+          "label": "G2",
+          "rooms": 6,
+          "rooms_area_m2": 56.724390976,
+          "walls_proposed": 0
+        },
+        {
+          "label": "G3",
+          "rooms": 0,
+          "rooms_area_m2": 0.0,
+          "walls_proposed": 0
+        },
+        {
+          "label": "G4",
+          "rooms": 0,
+          "rooms_area_m2": 0.0,
+          "walls_proposed": 0
+        },
+        {
+          "label": "G5",
+          "rooms": 0,
+          "rooms_area_m2": 0.0,
+          "walls_proposed": 0
+        },
+        {
+          "label": "G6",
+          "rooms": 0,
+          "rooms_area_m2": 0.0,
+          "walls_proposed": 0
+        }
+      ]
+    },
+    {
+      "nom": "A-AREA-ONE-POLYLINE",
+      "correspondance": {
+        "A-AREA-ONE-POLYLINE": "ROOM"
+      },
+      "elements": 5585,
+      "pieces": [
+        {
+          "id": "obj-0045",
+          "calque": "A-AREA-ONE-POLYLINE",
+          "classement": "IDENTIFIED",
+          "surface_m2": 11.704569309
+        },
+        {
+          "id": "obj-0046",
+          "calque": "A-AREA-ONE-POLYLINE",
+          "classement": "IDENTIFIED",
+          "surface_m2": 6.392059193
+        },
+        {
+          "id": "obj-0047",
+          "calque": "A-AREA-ONE-POLYLINE",
+          "classement": "IDENTIFIED",
+          "surface_m2": 23.498261535
+        },
+        {
+          "id": "obj-0048",
+          "calque": "A-AREA-ONE-POLYLINE",
+          "classement": "IDENTIFIED",
+          "surface_m2": 4.045783169
+        },
+        {
+          "id": "obj-0049",
+          "calque": "A-AREA-ONE-POLYLINE",
+          "classement": "IDENTIFIED",
+          "surface_m2": 7.803026445
+        },
+        {
+          "id": "obj-0050",
+          "calque": "A-AREA-ONE-POLYLINE",
+          "classement": "IDENTIFIED",
+          "surface_m2": 3.280691324
+        }
+      ],
+      "nb_pieces": 6,
+      "surface_totale_m2": 56.724390975,
+      "elements_by_classification": {
+        "PROPOSED": 79,
+        "IDENTIFIED": 6,
+        "UNKNOWN": 5500
+      },
+      "plan_groups": [
+        {
+          "label": "G1",
+          "rooms": 0,
+          "rooms_area_m2": 0.0,
+          "walls_proposed": 0
+        },
+        {
+          "label": "G2",
+          "rooms": 6,
+          "rooms_area_m2": 56.724390976,
+          "walls_proposed": 0
+        },
+        {
+          "label": "G3",
+          "rooms": 0,
+          "rooms_area_m2": 0.0,
+          "walls_proposed": 0
+        },
+        {
+          "label": "G4",
+          "rooms": 0,
+          "rooms_area_m2": 0.0,
+          "walls_proposed": 0
+        },
+        {
+          "label": "G5",
+          "rooms": 0,
+          "rooms_area_m2": 0.0,
+          "walls_proposed": 0
+        },
+        {
+          "label": "G6",
+          "rooms": 0,
+          "rooms_area_m2": 0.0,
+          "walls_proposed": 0
+        }
+      ]
+    },
+    {
+      "nom": "les-deux",
+      "correspondance": {
+        "A-AREA": "ROOM",
+        "A-AREA-ONE-POLYLINE": "ROOM"
+      },
+      "elements": 5585,
+      "pieces": [
+        {
+          "id": "obj-0045",
+          "calque": "A-AREA-ONE-POLYLINE",
+          "classement": "IDENTIFIED",
+          "surface_m2": 11.704569309
+        },
+        {
+          "id": "obj-0046",
+          "calque": "A-AREA-ONE-POLYLINE",
+          "classement": "IDENTIFIED",
+          "surface_m2": 6.392059193
+        },
+        {
+          "id": "obj-0047",
+          "calque": "A-AREA-ONE-POLYLINE",
+          "classement": "IDENTIFIED",
+          "surface_m2": 23.498261535
+        },
+        {
+          "id": "obj-0048",
+          "calque": "A-AREA-ONE-POLYLINE",
+          "classement": "IDENTIFIED",
+          "surface_m2": 4.045783169
+        },
+        {
+          "id": "obj-0049",
+          "calque": "A-AREA-ONE-POLYLINE",
+          "classement": "IDENTIFIED",
+          "surface_m2": 7.803026445
+        },
+        {
+          "id": "obj-0050",
+          "calque": "A-AREA-ONE-POLYLINE",
+          "classement": "IDENTIFIED",
+          "surface_m2": 3.280691324
+        },
+        {
+          "id": "obj-0121",
+          "calque": "A-AREA",
+          "classement": "IDENTIFIED",
+          "surface_m2": 11.704569309
+        },
+        {
+          "id": "obj-0122",
+          "calque": "A-AREA",
+          "classement": "IDENTIFIED",
+          "surface_m2": 6.392059193
+        },
+        {
+          "id": "obj-0123",
+          "calque": "A-AREA",
+          "classement": "IDENTIFIED",
+          "surface_m2": 23.498261535
+        },
+        {
+          "id": "obj-0124",
+          "calque": "A-AREA",
+          "classement": "IDENTIFIED",
+          "surface_m2": 4.045783169
+        },
+        {
+          "id": "obj-0125",
+          "calque": "A-AREA",
+          "classement": "IDENTIFIED",
+          "surface_m2": 7.803026445
+        },
+        {
+          "id": "obj-0126",
+          "calque": "A-AREA",
+          "classement": "IDENTIFIED",
+          "surface_m2": 3.280691324
+        }
+      ],
+      "nb_pieces": 12,
+      "surface_totale_m2": 113.44878195,
+      "elements_by_classification": {
+        "PROPOSED": 79,
+        "IDENTIFIED": 12,
+        "UNKNOWN": 5494
+      },
+      "plan_groups": [
+        {
+          "label": "G1",
+          "rooms": 0,
+          "rooms_area_m2": 0.0,
+          "walls_proposed": 0
+        },
+        {
+          "label": "G2",
+          "rooms": 12,
+          "rooms_area_m2": 113.448781951,
+          "walls_proposed": 0
+        },
+        {
+          "label": "G3",
+          "rooms": 0,
+          "rooms_area_m2": 0.0,
+          "walls_proposed": 0
+        },
+        {
+          "label": "G4",
+          "rooms": 0,
+          "rooms_area_m2": 0.0,
+          "walls_proposed": 0
+        },
+        {
+          "label": "G5",
+          "rooms": 0,
+          "rooms_area_m2": 0.0,
+          "walls_proposed": 0
+        },
+        {
+          "label": "G6",
+          "rooms": 0,
+          "rooms_area_m2": 0.0,
+          "walls_proposed": 0
+        }
+      ]
+    }
+  ]
+}
