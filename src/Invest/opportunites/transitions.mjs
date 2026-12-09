@@ -106,7 +106,7 @@ export function verifierTransition(ctx, vers) {
     else if (!checklist.complete) raisons.push(`Checklist incomplète : ${checklist.manquants.join(" ; ")}.`);
   }
   if (vers === "en_attente_validation") {
-    // Tâche 8d : mêmes huit points que la validation. On n'envoie pas en validation un brouillon incomplet.
+    // Tâche 8d : mêmes points que la validation (dix depuis le 09/12/2026). On n'envoie pas en validation un brouillon incomplet.
     if (!checklist) raisons.push("Checklist non évaluée.");
     else if (!checklist.complete) raisons.push(`Checklist incomplète : ${checklist.manquants.join(" ; ")}.`);
   }
