@@ -51,13 +51,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+          cache: npm
+      - name: Dépendances (react, react-dom, esbuild pour le rendu de l'écran client)
+        run: npm ci
       - name: PostgreSQL embarqué (PGlite, sans modifier package.json)
         run: npm install --no-save --no-package-lock @electric-sql/pglite@0.5.8
       - name: Hook client_invest, étanchéité entre clients, révocation, retour arrière
         run: node scripts/verif-portail-client-invest.mjs
       - name: Cases « visible par le client » de la fiche dossier
         run: node scripts/verif-portail-visibilite-crm.mjs
-      - name: Écran client /espace-client (logique, lecture seule, isolement du bureau)
+      - name: Écran client /espace-client (logique, lecture seule, isolement du bureau, affichage séparé du chargement)
         run: node scripts/verif-portail-ecran.mjs
       - name: Invitation d'un client (droit, ordre des contrôles, courriel, écran)
         run: node scripts/verif-portail-invitation.mjs
