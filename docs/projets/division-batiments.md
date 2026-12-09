@@ -16,7 +16,7 @@ Source reprise : dépôt `Suivi-chantier/Planning-chantier` (application
 
 ## Objectif métier
 
-Intégrer à l'application une page **« Division de bâtiment »** qui reprend
+Intégrer à l'application une page **« Plan v2 »** (nom provisoire, à renommer plus tard) qui reprend
 toutes les fonctionnalités de Profero Plan. Elle aide à étudier la division d'un
 bâtiment existant en logements, sous forme d'une étude de préfaisabilité. Elle ne
 remplace pas un plan d'exécution. On y fait, sans quitter l'application :
@@ -119,7 +119,7 @@ vivent dans `tests/division/`.
 | 1 | **Étape 1** — Réponses de référence : script (dans une copie locale de Profero Plan) qui fait tourner le moteur Python sur les 6 DXF de test et enregistre en JSON imports, surfaces, contrôles, règles, scénarios 3A/3B. Copie des DXF et des JSON dans `tests/division/`. Aucun écran. | à faire | Contrôles verts | JSON produits par le vrai moteur, nombre de cas listé | — |
 | 2 | Module pur de géométrie (validation de polygone, surface, union, découpe, distance, index spatial) : bibliothèque libre à choisir (licence vérifiée). `verif-division-geometrie`. | à faire | Contrôles verts | Surfaces identiques aux références à 1e-6 m² | — |
 | 3 | Tables Supabase (études rattachées à `chantiers`, niveaux, fichiers sources, versions de plan, contraintes, validations, gammes, relevé technique, usages, générations, scénarios, lots, variantes, révisions, journal assistant), migration additive + `profero_collaborateurs_seulement` ; couche de lecture / écriture. | à faire | Migration additive vérifiée | Tables créées, policy posée, l'application s'ouvre | — |
-| 4 | Page « Division de bâtiment » : `src/access.js` (admin + conducteurs, réponse du 09/12/2026), navigation, liste des études par chantier, création d'une étude et de ses niveaux. Entrée `journalMaj.js`. | à faire | **Arrêt obligatoire (droits d'accès)** : relecture de la configuration en base avant mise en ligne | Page visible des rôles prévus (configuration relue) | — |
+| 4 | Page « Plan v2 » : `src/access.js` (admin + conducteurs, réponse du 09/12/2026), navigation, liste des études par chantier, création d'une étude et de ses niveaux. Entrée `journalMaj.js`. | à faire | **Arrêt obligatoire (droits d'accès)** : relecture de la configuration en base avant mise en ligne | Page visible des rôles prévus (configuration relue) | — |
 | 5 | **Étape 2** — Import DXF pur (unités, entités, blocs, textes, cotes, classification identifié / proposé / inconnu, reconstruction iMapper : marqueurs, contours, murs et ouvertures, plans multiples). `verif-division-import`. | à faire | Contrôles verts | Réponses de référence identiques sur les 6 DXF | — |
 | 6 | Dépôt du DXF dans la page, rapport d'import, choix du plan (G1–G4), fichier source conservé ; affichage du plan (interface Konva de Profero Plan reprise). | à faire | Contrôles verts | Capture sur un vrai relevé en base | — |
 | 7 | Niveaux (altitudes, HSP), mesure, validation de la géométrie, sortie paramétrique. | à faire | Contrôles verts | Surfaces affichées = références ; capture | — |
@@ -148,6 +148,7 @@ vivent dans `tests/division/`.
   des candidats) : une recherche exacte maison ou un solveur libre suffit.
   Interface : reprise de l'interface Konva de Profero Plan (react-konva
   compatible React 18), plutôt qu'une réécriture en SVG.
+- 09/12/2026 — François valide le fichier et lance le projet à partir de la tâche 1. La page s'appelle « Plan v2 » pour l'instant (renommage prévu plus tard) ; le nom a été changé dans l'objectif métier à sa demande.
 - 09/12/2026 — Lien avec le projet « nouvel éditeur de plans » (annulé le
   25/11/2026) : rien n'en est repris, il n'en reste rien en ligne.
 
