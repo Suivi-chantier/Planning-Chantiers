@@ -69,8 +69,9 @@ function FicheElement({ o, T }) {
  * onMesure({ a, b, distance_m }) : dernière mesure terminée (outil « Mesure »).
  * superposition : lots d'un scénario dessinés par-dessus le plan (écran Découpes), plan atténué ;
  * bandeau : texte affiché au-dessus du dessin.
+ * focus : { id, n } — sélectionne l'objet et le centre (lien « Localiser »).
  */
-export default function PlanKonva({ T, objets, cleCadrage = "", hauteur = 520, onMesure = null, superposition = null, bandeau = null }) {
+export default function PlanKonva({ T, objets, cleCadrage = "", hauteur = 520, onMesure = null, superposition = null, bandeau = null, focus = null }) {
   const boite = useRef(null);
   const [taille, setTaille] = useState({ w: 640, h: hauteur });
   const [mesure, setMesure] = useState(false);
@@ -105,6 +106,16 @@ export default function PlanKonva({ T, objets, cleCadrage = "", hauteur = 520, o
     setVue(cadrer(cible, taille.w, taille.h));
     setSelection(null);
   }, [cleCadrage, cible, mesure, taille.w, taille.h]);
+
+  useEffect(() => {
+    const o = focus && objets.find((x) => x.id === focus.id);
+    const b = o ? emprise([{ geometry: o.geometry, properties: {} }]) : null;
+    if (!b) return;
+    const v = cadrer({ minX: b.minX - 1.5, minY: b.minY - 1.5, maxX: b.maxX + 1.5, maxY: b.maxY + 1.5 }, taille.w, taille.h);
+    const e = Math.min(v.echelle, 160), cx = (b.minX + b.maxX) / 2, cy = (b.minY + b.maxY) / 2;
+    setVue({ echelle: e, decalX: taille.w / 2 - cx * e, decalY: taille.h / 2 + cy * e });
+    setSelection(focus.id);
+  }, [focus]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const position = (e) => {
     const p = e.target.getStage()?.getPointerPosition();

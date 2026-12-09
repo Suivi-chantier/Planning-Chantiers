@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-09",
     type: "nouveaute",
+    titre: "Plan v2 : saisie des contraintes sur le plan (murs porteurs, chutes, hauteurs…), revue guidée et validation technique du niveau",
+    pages: [{ id: "plan_v2", label: "Plan v2" }],
+    quoi: "Après l'import du relevé, chaque niveau a maintenant un onglet « Contraintes ». On y note sur le plan ce qui limite une future division : mur porteur ou non, cloison modifiable, chute d'eaux usées, gaine, zone à garder libre, hauteur sous plafond, porte, fenêtre… (38 types). Une revue guidée liste ce qui bloque, ce qui reste à confirmer et ce qui manque, et le niveau peut ensuite être validé techniquement. Les informations non renseignées restent « inconnues » : elles ne sont jamais comptées comme bonnes.",
+    comment: "Ouvrez une étude, puis la colonne Plan d'un niveau et l'onglet « Contraintes ». Choisissez un outil (Point, Ligne ou Zone) et le type de contrainte, puis cliquez sur le plan. Cliquez un mur ou une pièce pour indiquer sa nature, sa hauteur ou une contrainte rattachée ; verrouillez ce qui est sûr et ajoutez un commentaire. Chaque modification crée une nouvelle version du plan : boutons Annuler, Rétablir, Jalon et Historique en haut. La revue guidée (à droite quand rien n'est sélectionné) permet de localiser chaque point sur le plan, de confirmer d'un coup les éléments proposés et de lancer la validation technique, qui demande que la géométrie du niveau soit validée.",
+  },
+  {
+    date: "2026-12-09",
+    type: "nouveaute",
     titre: "Plan v2 : scénarios de découpe par regroupement de pièces (mode A), comparaison et choix d'un scénario",
     pages: [{ id: "plan_v2", label: "Plan v2" }],
     quoi: "Sur le plan d'un niveau, l'application propose maintenant des façons de découper l'étage en logements en regroupant les pièces existantes (sans nouvelle cloison). Avant de lancer, un bilan dit ce qui bloque (par exemple : géométrie pas encore validée), ce qui manque (entrées, passages entre pièces, chutes, fenêtres, hauteurs) et ce qui reste incertain. Chaque proposition affiche ses logements (typologie et surface), les surfaces privatives, communes et non affectées, une note sur 100 avec le détail des 5 critères, ses réserves et ses points bloquants. Une donnée inconnue s'affiche « inconnu », jamais comme un bon résultat ; une recherche coupée par la limite de temps est signalée « recherche non exhaustive ». Le plan d'origine n'est jamais modifié.",

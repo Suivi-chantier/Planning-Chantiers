@@ -16,7 +16,7 @@ import FicheNiveau from "./FicheNiveau.jsx";
 import ValidationGeometrie from "./ValidationGeometrie.jsx";
 import SortieParametrique from "./SortieParametrique.jsx";
 
-export default function BlocNiveauPlan({ T, s, client, etude, niveau, version, analyse, rapport, mesure, lectureSeule = false, onNiveauModifie, onStatut, onRecharger }) {
+export default function BlocNiveauPlan({ T, s, client, etude, niveau, version, analyse, rapport, mesure, contours = [], localiser = null, lectureSeule = false, onNiveauModifie, onStatut, onRecharger }) {
   const [statut, setStatut] = useState({ charge: false, valeur: null, erreur: null });
   const lire = useCallback(async () => {
     const r = await lireStatutNiveau(client, niveau.id);
@@ -40,7 +40,7 @@ export default function BlocNiveauPlan({ T, s, client, etude, niveau, version, a
     <div data-plan-v2-bloc-niveau={niveau.id} style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "flex-start", marginTop: 14 }}>
       <div style={carte}><FicheNiveau T={T} s={s} niveau={niveau} lectureSeule={lectureSeule} onEnregistrer={enregistrerNiveau}/></div>
       <div style={carte}>
-        <ValidationGeometrie T={T} s={s} statut={statut.valeur} erreurStatut={statut.erreur} analyse={analyse} rapport={rapport} mesure={mesure}
+        <ValidationGeometrie T={T} s={s} statut={statut.valeur} erreurStatut={statut.erreur} analyse={analyse} rapport={rapport} mesure={mesure} contours={contours} localiser={localiser}
           lectureSeule={lectureSeule} onValider={valider} onRecharger={onRecharger}/>
       </div>
       <div style={carte}><SortieParametrique T={T} s={s} parametrique={analyse?.parametrique} libelleNiveau={niveau.libelle}/></div>

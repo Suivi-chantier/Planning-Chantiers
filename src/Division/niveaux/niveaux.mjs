@@ -3,3 +3,4 @@
 export * from "./validationNiveau.mjs";
 export * from "./mesure.mjs";
 export * from "./parametrique.mjs";
+export * from "./contoursInvalides.mjs";

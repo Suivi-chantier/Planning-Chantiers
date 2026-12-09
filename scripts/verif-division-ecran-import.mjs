@@ -91,11 +91,14 @@ for (const f of ECRANS) for (const m of lire(f).matchAll(/from\s+"(?:\.\.\/)+don
 for (const m of [...modules, "planDonnees.js"]) {
   const src = lire(`src/Division/donnees/${m}`);
   // Tables nommées directement (.from("…")) ou passées à un utilitaire du module (dernier / ajouter(client, "…")) ;
+  // un module sans .from( délègue à un autre module de données (vérifié pour lui-même) ;
   // fonctions de la base (.rpc) : seulement division_*.
   const tables = [...src.matchAll(/\.from\("([^"]+)"\)/g), ...src.matchAll(/\(client, "([a-z_]+)"/g)].map((x) => x[1]);
+  const delegue = !/\.from\(/.test(src) && !/\.rpc\(/.test(src);
   const fromVariable = /\.from\(([^")][^)]*)\)/.test(src);
-  ok(tables.length > 0 && tables.every((t) => t.startsWith("division_")) && (!fromVariable || /\(client, "division_/.test(src)) && !/\.rpc\((?!"division_)/.test(src),
-    `${m} : tables adressées toutes division_* (${[...new Set(tables)].join(", ")})`);
+  ok((delegue || tables.length > 0) && tables.every((t) => t.startsWith("division_")) && (!fromVariable || /\(client, "division_/.test(src))
+    && !/\.rpc\((?!"division_)/.test(src),
+    `${m} : tables adressées toutes division_* (${[...new Set(tables)].join(", ") || "aucune : délègue à un autre module de données"})`);
 }
 ok(/`division\/\$\{chantierId\}\/\$\{etudeId\}`/.test(lire("src/Division/donnees/planDonnees.js")), "planDonnees.js : dépôt du DXF sous division/<chantier>/<étude>/");
 
@@ -287,7 +290,7 @@ for (const f of [...ECRANS, "src/Division/donnees/importDonnees.js"]) {
 // ── 5. Étapes et journal ─────────────────────────────────────────────────────
 const S = await charger("src/Division/ecrans/saisieNiveau.mjs");
 const cles = S.ETAPES_A_VENIR.map((e) => e.cle);
-ok(!cles.includes("import") && ["contraintes", "releve", "decoupes", "assistant"].every((c) => cles.includes(c)), `étapes encore « à venir » : ${cles.join(", ")} (l'import n'y est plus)`);
+ok(!cles.includes("import") && !cles.includes("contraintes") && ["releve", "decoupes", "assistant"].every((c) => cles.includes(c)), `étapes encore « à venir » : ${cles.join(", ")} (l'import et les contraintes n'y sont plus)`);
 const ECRAN = lire("src/Division/ecrans/EcranEtude.jsx");
 ok(/import PanneauPlan from "\.\/plan\/PanneauPlan\.jsx"/.test(ECRAN) && /versionsCourantesEtude\(supabase, etude\.id\)/.test(ECRAN), "EcranEtude.jsx : plan du niveau et versions courantes lues à l'ouverture");
 ok(/Importer le relevé iMapper \(DXF\)/.test(BLOC), "bouton « Importer le relevé iMapper (DXF) »");
