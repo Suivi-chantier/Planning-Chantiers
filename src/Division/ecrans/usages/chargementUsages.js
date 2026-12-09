@@ -26,7 +26,7 @@ export async function chargerNiveau(etude, niveau) {
 export async function chargerVariante(ligne) {
   const [r, pv] = await Promise.all([lireRevision(supabase, ligne.id, ligne.revision_courante), lireVersion(supabase, ligne.niveau_id, ligne.version_plan)]);
   const erreur = r.erreur || (!r.revision && "révision courante introuvable") || pv.erreur || (!pv.version && `version ${ligne.version_plan} du plan introuvable`);
-  return { variante: erreur ? null : varianteDepuisLignes(ligne, r.revision), versionPlan: pv.version, erreur: erreur || null };
+  return { variante: erreur ? null : varianteDepuisLignes(ligne, [r.revision]), versionPlan: pv.version, erreur: erreur || null };
 }
 
 /** Version donnée du plan (état compris) → { version, erreur } ; absente = erreur affichée. */

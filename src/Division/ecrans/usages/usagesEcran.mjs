@@ -11,30 +11,8 @@ import { gammeEtPoids, niveauGenerateur, statutNiveauGenerateur } from "../decou
 export const ORIGINE = { MANUAL: "copie de travail", GENERATED: "redécoupage", USAGES: "affectation proposée" };
 export const fmt = (x, d = 1) => (x === null || x === undefined || !Number.isFinite(x) ? "inconnue" : x.toFixed(d).replace(".", ","));
 
-/** Variante JS (module redecoupage) depuis sa ligne et sa révision courante. */
-export function varianteDepuisLignes(l, rev) {
-  return {
-    id: l.id, level_id: l.niveau_id, source_scenario_id: l.scenario_source_id ?? null, plan_version: l.version_plan,
-    state_version: l.version_etat, label: l.libelle, origin: l.origine, batch_id: l.lot_generation_id ?? null, rank: l.rang ?? null,
-    template: l.gabarit ?? null, params: l.parametres ?? {}, version: l.version, current_revision: l.revision_courante,
-    redo_stack: l.pile_retablir ?? [], saved_revision: l.revision_enregistree ?? null,
-    revisions: rev ? [{ revision: rev.revision, parent_revision: rev.revision_parent ?? null, operation: rev.operation ?? null,
-      state: rev.etat, evaluation: rev.evaluation, issues: rev.problemes ?? [], basis: rev.base ?? null }] : [],
-  };
-}
-
-/** Révision → colonnes de division_revisions (division_ajouter_revision / division_creer_variante). */
-export const ligneRevision = (r) => ({ operation: r.operation ?? null, etat: r.state, evaluation: r.evaluation, problemes: r.issues ?? [], base: r.basis ?? null });
-
-/** Nouvelle variante (révision 1) → arguments de division_creer_variante. */
-export function lignesNouvelleVariante(v, etudeId) {
-  return {
-    variante: { etude_id: etudeId, niveau_id: v.level_id, scenario_source_id: v.source_scenario_id, version_plan: v.plan_version,
-      version_etat: v.state_version, libelle: v.label, origine: v.origin, lot_generation_id: v.batch_id, rang: v.rank,
-      parametres: v.params, gabarit: v.template },
-    revision: ligneRevision(v.revisions[0]),
-  };
-}
+// Passage variante ↔ lignes en base (ordre des clés conservé malgré jsonb, sous `_ordre_cles`) : module commun.
+export { etatDepuisBase, etatPourBase, ligneRevision, lignesNouvelleVariante, varianteDepuisLignes } from "../../redecoupage/etatBase.mjs";
 
 /**
  * Contexte de calcul d'une variante (_env et basis de Profero Plan) à partir de ce que l'écran a lu :

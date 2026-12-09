@@ -8,6 +8,8 @@
 //   4. l'enchaînement en base produit par le vrai Profero Plan sur une base temporaire : propositions
 //      enregistrées comme variantes (origine USAGES), paramètres refusés, aucune solution, saisie (inconnu,
 //      existant, projeté, verrou, refus), confirmation, annuler, rétablir, sauvegarder, catalogue des usages ;
+//      le même enchaînement rejoué en relisant chaque écriture à travers un faux client qui range les clés
+//      comme jsonb (redecoupage/etatBase.mjs rétablit l'ordre enregistré sous _ordre_cles) ;
 //   5. le déterminisme (chaque calcul refait deux fois), l'état d'entrée jamais modifié, l'écran branché
 //      (Web Worker, écritures uniquement dans les tables division_*, aucune modification de base).
 //
@@ -25,6 +27,7 @@ import {
   ErreurParametresUsages, bilanSaisie, catalogueUsages, genererUsages, proposerAffectations, usagesDesEspaces,
 } from "../src/Division/usages/usages.mjs";
 import { traiterMessage } from "../src/Division/usages/travailleur.mjs";
+import { CLE_ORDRE, ligneRevision, lignesNouvelleVariante, varianteDepuisLignes } from "../src/Division/redecoupage/etatBase.mjs";
 import { defaultConfig } from "../src/Division/regles/gammes.mjs";
 import { effective } from "../src/Division/regles/proReferentiel.mjs";
 
@@ -149,7 +152,7 @@ const erreurAttendue = (a) => ({ code: a.code, message: a.message, geometry_refs
 
 const sansVides = (op) => Object.fromEntries(Object.entries(op).filter(([, x]) => x !== null && x !== undefined));
 
-function rejouer(e, variantes) {
+function rejouer(e, variantes, base = null) {
   const ent = e.entrees;
   const envs = ent.environnements.map(envDeCle);
   const baseDe = (pv) => ent.bases.find((b) => b.plan_version === pv) ?? null;
@@ -158,7 +161,7 @@ function rejouer(e, variantes) {
   const req = e.requete;
   const v = variantes.get(e.variantes[0]);
   const ecrire = (nv) => {
-    variantes.set(nv.id, nv);
+    variantes.set(nv.id, base ? base.ecrire(nv) : nv);
     return vuePublique(nv, baseActuelle());
   };
   try {
@@ -183,7 +186,7 @@ function rejouer(e, variantes) {
           base: baseDe(v.plan_version), versionPlan: versionsPlan(v.plan_version), batchId: att.batch_id,
           ids: att.variants.map((x) => x.id) });
         const controles = JSON.stringify(v) === avant ? [] : ["la variante de départ a été modifiée"];
-        propositions += r.variants.length;
+        if (!base) propositions += r.variants.length;
         return { obtenu: { ...r, variants: r.variants.map(ecrire) }, controles };
       }
       case "usages_refus": {
@@ -208,38 +211,99 @@ function rejouer(e, variantes) {
   }
 }
 
-for (const sc of CU.parcours) {
-  cas("Enchaînement en base (vrai Profero Plan, base temporaire)", sc.nom, () => {
-    const out = [];
-    const variantes = new Map(Object.entries(sc.depart).map(([k, s]) => [k, varianteDe(s)]));
-    sc.etapes.forEach((e, i) => {
-      if (e.action === "contexte") return;
-      const avant = new Map([...variantes].map(([k, x]) => [k, JSON.stringify(x)]));
-      const r = rejouer(e, variantes);
-      const lib = `étape ${i + 1} (${e.action}${e.statut_http >= 300 ? ` refusée ${e.attendu.code ?? e.statut_http}` : ""})`;
-      out.push(...(r.controles ?? []).map((x) => `${lib} ${x}`));
-      if (e.action === "usages_refus") {
-        if (!r.refus) out.push(`${lib} : paramètres acceptés au lieu d'être refusés`);
-        else if (r.refus.length !== e.attendu.detail.length) out.push(`${lib} : ${r.refus.length} refus au lieu de ${e.attendu.detail.length}`);
-      } else {
-        out.push(...ecarts(jsonPur(r.obtenu), e.statut_http >= 300 ? erreurAttendue(e.attendu) : e.attendu, lib));
+/**
+ * Faux client : ce que l'écran envoie (division_creer_variante / division_ajouter_revision, puis pointeur) est
+ * rangé comme Postgres jsonb (clés par longueur puis par octets : l'ordre d'écriture est perdu), puis relu
+ * comme l'écran (varianteDepuisLignes). `naif` : sans l'ordre enregistré sous _ordre_cles (diagnostic).
+ */
+const jsonb = (x) => {
+  const r = (v) => (Array.isArray(v) ? v.map(r) : v && typeof v === "object"
+    ? Object.fromEntries(Object.keys(v).sort((a, b) => a.length - b.length || Buffer.compare(Buffer.from(a), Buffer.from(b))).map((k) => [k, r(v[k])]))
+    : v);
+  return x === undefined ? null : r(JSON.parse(JSON.stringify(x)));
+};
+function fauxClient(naif = false) {
+  const tables = { division_variantes: new Map(), division_revisions: [] };
+  const ligneRev = (r) => {
+    const l = ligneRevision(r);
+    if (naif && l.etat) delete l.etat[CLE_ORDRE];
+    return Object.fromEntries(Object.entries(l).map(([k, x]) => [k, jsonb(x)]));
+  };
+  return {
+    tables,
+    ecrire(nv) {
+      let l = tables.division_variantes.get(nv.id);
+      const deja = new Set(tables.division_revisions.filter((r) => r.variante_id === nv.id).map((r) => r.revision));
+      if (!l) { // division_creer_variante : ligne aux valeurs par défaut de la table, révision 1
+        const { variante } = lignesNouvelleVariante(nv, "etude");
+        l = { id: nv.id, ...Object.fromEntries(Object.entries(variante).map(([k, x]) => [k, ["parametres", "gabarit"].includes(k) ? jsonb(x) : x ?? null])),
+          version: 1, revision_courante: 1, pile_retablir: [], revision_enregistree: null };
+        tables.division_variantes.set(nv.id, l);
       }
-      if (e.statut_http >= 300 || ["lire", "catalogue"].includes(e.action)) {
-        for (const [k, s] of avant) if (JSON.stringify(variantes.get(k)) !== s) out.push(`${lib} : la variante ${k} a changé`);
+      for (const r of nv.revisions) { // division_ajouter_revision pour chaque révision nouvelle
+        if (deja.has(r.revision)) continue;
+        tables.division_revisions.push({ variante_id: nv.id, revision: r.revision, revision_parent: r.parent_revision, ...ligneRev(r) });
       }
-      for (const [vid, snap] of Object.entries(e.apres)) {
-        const obtenu = variantes.get(vid);
-        out.push(...ecarts(jsonPur(obtenu), varianteDe(snap), `${lib} variante ${vid} en base`));
-        const ancienne = avant.get(vid);
-        if (ancienne) {
-          for (const rv of JSON.parse(ancienne).revisions) {
-            const n = obtenu.revisions.find((x) => x.revision === rv.revision);
-            if (JSON.stringify(n) !== JSON.stringify(rv)) out.push(`${lib} : révision ${rv.revision} modifiée`);
-          }
+      Object.assign(l, { version: nv.version, revision_courante: nv.current_revision, pile_retablir: jsonb(nv.redo_stack),
+        revision_enregistree: nv.saved_revision, libelle: nv.label, version_plan: nv.plan_version, version_etat: nv.state_version });
+      const { created_at, updated_at, ...lu } = varianteDepuisLignes(structuredClone(l),
+        structuredClone(tables.division_revisions.filter((r) => r.variante_id === nv.id)));
+      return lu;
+    },
+  };
+}
+/** Même ordre des clés dans les dictionnaires que parcourt le moteur (ordre relevé dans Profero Plan, cf. reordonner). */
+const DICTS = ["spaces", "circulations", "partitions", "doors", "assignments", "uses", "use_status", "use_review"];
+const memeOrdre = (a, b) => DICTS.every((k) => !b[k] || Object.keys(a[k] ?? {}).join() === Object.keys(b[k]).join());
+
+function parcourir(sc, base = null) {
+  const out = [];
+  const variantes = new Map(Object.entries(sc.depart).map(([k, s]) => [k, base ? base.ecrire(varianteDe(s)) : varianteDe(s)]));
+  sc.etapes.forEach((e, i) => {
+    if (e.action === "contexte") return;
+    const avant = new Map([...variantes].map(([k, x]) => [k, JSON.stringify(x)]));
+    const r = rejouer(e, variantes, base);
+    const lib = `étape ${i + 1} (${e.action}${e.statut_http >= 300 ? ` refusée ${e.attendu.code ?? e.statut_http}` : ""})`;
+    out.push(...(r.controles ?? []).map((x) => `${lib} ${x}`));
+    if (e.action === "usages_refus") {
+      if (!r.refus) out.push(`${lib} : paramètres acceptés au lieu d'être refusés`);
+      else if (r.refus.length !== e.attendu.detail.length) out.push(`${lib} : ${r.refus.length} refus au lieu de ${e.attendu.detail.length}`);
+    } else {
+      out.push(...ecarts(jsonPur(r.obtenu), e.statut_http >= 300 ? erreurAttendue(e.attendu) : e.attendu, lib));
+    }
+    if (e.statut_http >= 300 || ["lire", "catalogue"].includes(e.action)) {
+      for (const [k, s] of avant) if (JSON.stringify(variantes.get(k)) !== s) out.push(`${lib} : la variante ${k} a changé`);
+    }
+    for (const [vid, snap] of Object.entries(e.apres)) {
+      const obtenu = variantes.get(vid);
+      const attendu = varianteDe(snap);
+      out.push(...ecarts(jsonPur(obtenu), attendu, `${lib} variante ${vid} en base`));
+      for (const rv of attendu.revisions) {
+        const n = obtenu.revisions.find((x) => x.revision === rv.revision);
+        if (n?.state && !memeOrdre(n.state, rv.state)) out.push(`${lib} : variante ${vid} révision ${rv.revision} relue dans un autre ordre de clés`);
+      }
+      const ancienne = avant.get(vid);
+      if (ancienne) {
+        for (const rv of JSON.parse(ancienne).revisions) {
+          const n = obtenu.revisions.find((x) => x.revision === rv.revision);
+          if (JSON.stringify(n) !== JSON.stringify(rv)) out.push(`${lib} : révision ${rv.revision} modifiée`);
         }
       }
-    });
-    return out;
+    }
+  });
+  return out;
+}
+
+for (const sc of CU.parcours) {
+  cas("Enchaînement en base (vrai Profero Plan, base temporaire)", sc.nom, () => parcourir(sc));
+}
+// Même enchaînement, chaque écriture relue à travers le faux client jsonb : résultats identiques aux références.
+const touchesSansOrdre = [];
+for (const sc of CU.parcours) {
+  cas("Relecture en base (faux client jsonb, ordre des clés rétabli)", sc.nom, () => {
+    const d = parcourir(sc, fauxClient(true)); // diagnostic : sans _ordre_cles
+    if (d.length) touchesSansOrdre.push(`${sc.nom} : ${d.filter((x) => !x.includes("autre ordre")).length} écart(s) de résultat, ${d.filter((x) => x.includes("autre ordre")).length} état(s) dans un autre ordre`);
+    return parcourir(sc, fauxClient());
   });
 }
 
@@ -289,6 +353,9 @@ cas("Saisie et écran", "écran : Web Worker, tables division_* seulement, aucun
   }
   if (/\.from\(|\.rpc\(/.test(tout)) out.push("l'écran accède à la base directement au lieu de passer par donnees/");
   if (!/from "\.\.\/\.\.\/donnees\/scenariosDonnees\.js"/.test(tout)) out.push("écritures attendues via donnees/scenariosDonnees.js");
+  if (!/from "\.\.\/\.\.\/redecoupage\/etatBase\.mjs"/.test(readFileSync(`${ECRAN}usagesEcran.mjs`, "utf8"))) {
+    out.push("passage variante ↔ base attendu via redecoupage/etatBase.mjs (ordre des clés conservé malgré jsonb)");
+  }
   for (const f of fichiers) {
     const n = readFileSync(`${ECRAN}${f}`, "utf8").split("\n").length;
     if (n > 260) out.push(`${f} : ${n} lignes (composant trop long)`);
@@ -329,6 +396,7 @@ console.log("Usages (saisie, statuts, générateur d'affectations) — comparais
   + "(exemple issu des tests, données fictives)");
 console.log(`(tolérance numérique ${TOLERANCE} ; propositions comparées : ${propositions})\n`);
 for (const [nom, f] of familles) console.log(`  ${f.ok === f.total ? "OK " : "KO "} ${nom} : ${f.ok} / ${f.total} cas reproduits`);
+console.log(`\nDiagnostic : sans l'ordre des clés enregistré (_ordre_cles), ${touchesSansOrdre.length} parcours sur ${CU.parcours.length} seraient relus autrement en base${touchesSansOrdre.length ? ` (${touchesSansOrdre.join(" ; ")})` : ""}.`);
 const lents = [...durees].sort((a, b) => b[1] - a[1]).slice(0, 3);
 console.log(`\nDurée totale ${durees.reduce((s, d) => s + d[1], 0).toFixed(0)} ms ; plus longs : ${lents.map(([n, d]) => `${n} (${d.toFixed(0)} ms)`).join(" ; ")}`);
 if (echecs.length) {
