@@ -60,6 +60,7 @@ export default function BilanReleve({ T, bilan, erreurPreparation = null, erreur
               <span>{a.libelle}</span><Pastille couleur={COULEUR[a.statut]} titre={a.explication}>{a.etat}</Pastille>
             </div>
             {a.statut !== "READY" && <div style={petit}>{a.explication}</div>}
+            {a.aide && <div data-apt-aide="" style={petit}>{a.aide}</div>}
           </div>
         ))}
       </div>

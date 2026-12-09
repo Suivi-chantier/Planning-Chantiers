@@ -4,8 +4,8 @@
 // et spaces/ConstraintsSpace.tsx) :
 //   - fiche du niveau versionnée (annuler / rétablir) et fiches A–F ;
 //   - bilan de préparation (aptitude des découpes : rapport de préparation 3A
-//     réel ; redécoupage et usages « non calculable » tant que le mode B n'est
-//     pas en service) ;
+//     réel ; redécoupage « non calculable » sans variante ; affectations
+//     d'usages calculées par le bilan, écran « Usages » de la tâche 16) ;
 //   - équipements posés sur le plan (bibliothèque, accrochage aux parois) ;
 //   - rattachement des niveaux ; comparaison aux métrés d'iMapper.
 // Écritures : division_fiches_releve (releveDonnees.js) et versions du plan

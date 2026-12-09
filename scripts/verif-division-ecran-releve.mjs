@@ -212,19 +212,25 @@ ok(JSON.stringify(c0.bilan) === JSON.stringify(direct), "bilan affiché = bilanP
 const apt0 = E.aptitudesAffichees(c0.bilan);
 ok(apt0[0].statut === c0.bilan.aptitude["3A"].status && apt0[0].statut === "NOT_READY" && /Géométrie validée/.test(apt0[0].explication) && /Aucune entrée confirmée/.test(apt0[0].explication),
   `relevé réel G2 sans validation ni entrée : découpes « ${apt0[0].etat} » (${apt0[0].explication})`);
-ok(apt0[1].statut === "NON_CALCULABLE" && apt0[2].statut === "NON_CALCULABLE", "redécoupage et affectations d'usages : « non calculable »");
+ok(apt0[1].statut === "NON_CALCULABLE" && apt0[2].statut === c0.bilan.aptitude.USAGES.status && apt0[2].statut === "NOT_READY"
+  && /Une découpe \(variante\) du niveau/.test(apt0[2].explication) && apt0[2].aide === E.AIDE_USAGES,
+  `sans variante : redécoupage « non calculable » ; affectations d'usages « ${apt0[2].etat} » telle que calculée (${apt0[2].explication}), avec l'aide vers l'onglet Usages`);
+ok(c0.aVariante === null && E.aptitudesAffichees(c0.bilan, { aVariante: c0.aVariante })[2].statut === "NON_CALCULABLE",
+  "variantes non lues : existence inconnue, affectations d'usages « non calculable » (jamais « aucune variante »)");
 ok(E.aptitudesAffichees(c0.bilan, { erreurPreparation: "x" })[0].statut === "NON_CALCULABLE", "rapport de préparation en échec : découpes « non calculable », jamais « prête »");
-// Toutes les combinaisons d'aptitude du bilan : sans variante, 3B / USAGES « non calculable » ; avec variante, telles que calculées.
+// Toutes les combinaisons d'aptitude du bilan : sans variante, 3B « non calculable », USAGES telle que calculée ; avec variante,
+// telles que calculées ; variantes illisibles : USAGES « non calculable ».
 const jamaisPret = REL.bilans.every((b) => {
   const e = b.entrees;
   const bi = R.bilanPreparation({ niveau: e.niveau, nbNiveaux: e.nb_niveaux, ficheNiveau: e.fiche_niveau, ficheBatiment: e.fiche_batiment, plan: e.plan,
     statutGeometrie: e.statut_geometrie, preparation: e.preparation, reglesNonEvaluables: e.regles_non_evaluables, aVariante: e.a_variante });
   const a = E.aptitudesAffichees(bi);
   const av = E.aptitudesAffichees(bi, { aVariante: true });
-  return a[0].statut === bi.aptitude["3A"].status && a[1].statut === "NON_CALCULABLE" && a[2].statut === "NON_CALCULABLE"
-    && av[1].statut === bi.aptitude["3B"].status && av[2].statut === bi.aptitude.USAGES.status;
+  return a[0].statut === bi.aptitude["3A"].status && a[1].statut === "NON_CALCULABLE" && a[2].statut === bi.aptitude.USAGES.status
+    && av[1].statut === bi.aptitude["3B"].status && av[2].statut === bi.aptitude.USAGES.status
+    && E.aptitudesAffichees(bi, { aVariante: null })[2].statut === "NON_CALCULABLE";
 });
-ok(jamaisPret, `${REL.bilans.length} bilans de Profero Plan : 3A telle que calculée ; 3B et usages « non calculable » sans variante, tels que calculés avec une variante`);
+ok(jamaisPret, `${REL.bilans.length} bilans de Profero Plan : 3A telle que calculée ; 3B « non calculable » sans variante ; usages tels que calculés (« non calculable » si variantes illisibles)`);
 
 // Entrées mode B (redecoupage/bilanModeB.mjs, tâche 14) : règles PRO non évaluables et variante, comme _rules_not_evaluable.
 {
@@ -244,8 +250,9 @@ ok(jamaisPret, `${REL.bilans.length} bilans de Profero Plan : 3A telle que calcu
     && attendu.every((r) => r.subject === "plan sans affectation"),
     `relevé réel G2 sans variante : ${attendu.length} règles PRO non évaluables sur le « plan sans affectation » (= reglesNonEvaluables de la tâche 14, ${duree} ms)`);
   const ab = E.aptitudesAffichees(cb.bilan, { aVariante: cb.aVariante });
-  ok(ab[1].statut === "NON_CALCULABLE" && ab[1].explication === E.MSG_MODE_B && ab[2].statut === "NON_CALCULABLE",
-    `sans variante : redécoupage « ${ab[1].etat} » (${ab[1].explication})`);
+  ok(ab[1].statut === "NON_CALCULABLE" && ab[1].explication === E.MSG_MODE_B && cb.aVariante === false
+    && ab[2].statut === cb.bilan.aptitude.USAGES.status && ab[2].statut === "NOT_READY",
+    `sans variante : redécoupage « ${ab[1].etat} » (${ab[1].explication}) ; usages « ${ab[2].etat} » (${ab[2].explication})`);
   // Avec une variante (révision courante = copie de travail initiale) : aptitudes 3B et usages calculées par le bilan.
   const etatVar = RB.etatInitial(env);
   const variante = { id: "var-1", created_at: "2026-12-09T10:00:00Z", rang: 1, libelle: "Variante 1", version_plan: 1, parametres: { generation: {} }, revision_courante: 1 };
@@ -258,13 +265,26 @@ ok(jamaisPret, `${REL.bilans.length} bilans de Profero Plan : 3A telle que calcu
     && av[1].statut === cv.bilan.aptitude["3B"].status && av[2].statut === cv.bilan.aptitude.USAGES.status,
     `avec une variante : règles évaluées sur « Variante 1 » ; redécoupage « ${av[1].etat} », usages « ${av[2].etat} » (calculés)`);
   ok(E.suggestionsAffichees(cv.bilan, { aVariante: true }) === cv.bilan.suggestions, "avec une variante : compléments prioritaires du bilan tels quels");
+  // Variante relue en base : état rangé comme jsonb, ordre rétabli par redecoupage/etatBase.mjs (_ordre_cles).
+  const EB = await charger("src/Division/redecoupage/etatBase.mjs");
+  const jsonb = (x) => {
+    const r = (v) => (Array.isArray(v) ? v.map(r) : v && typeof v === "object"
+      ? Object.fromEntries(Object.keys(v).sort((a, b) => a.length - b.length || Buffer.compare(Buffer.from(a), Buffer.from(b))).map((k) => [k, r(v[k])])) : v);
+    return r(JSON.parse(JSON.stringify(x)));
+  };
+  const cj = E.calculerBilan({ niveau, nbNiveaux: 1, fiches, version: v1, validations: [], niveaux: niveauxEtude, fichesNiveaux: {},
+    modeB: { reglagesPro: {}, variante, revision: { etat: jsonb(EB.etatPourBase(etatVar)), evaluation: jsonb(revision.evaluation) }, planVariante: v1, autres: [] } });
+  ok(JSON.stringify(cj.bilan) === JSON.stringify(cv.bilan) && /etatDepuisBase\(revision\.etat\)/.test(PUR),
+    "variante relue en base (clés rangées comme jsonb, ordre enregistré sous _ordre_cles) : même bilan");
   const DONB = lire("src/Division/donnees/releveDonnees.js");
   ok(/import \{ entreesBilanModeB \} from "\.\.\/\.\.\/redecoupage\/bilanModeB\.mjs"/.test(PUR) && /listerVariantes\(client, niveauId\)/.test(DONB)
     && /lireRevision\(client, variante\.id, variante\.revision_courante\)/.test(DONB) && /lireReglagesReglesPro\(client, etudeId\)/.test(DONB),
     "entrées mode B : entreesBilanModeB (tâche 14) ; variantes, révision courante et réglages PRO lus par scenariosDonnees / reglagesDonnees");
 }
-ok(E.suggestionsAffichees(c0.bilan).every((x) => x.action !== "Une découpe (variante) du niveau" && !x.unlocks.includes("3B") && !x.unlocks.includes("USAGES")),
-  "compléments prioritaires : rien qui suppose le mode B");
+ok(E.suggestionsAffichees(c0.bilan, { aVariante: null }).every((x) => x.action !== "Une découpe (variante) du niveau" && !x.unlocks.includes("3B") && !x.unlocks.includes("USAGES"))
+  && E.suggestionsAffichees(c0.bilan, { aVariante: false }).every((x) => !x.unlocks.includes("3B"))
+  && E.suggestionsAffichees(c0.bilan, { aVariante: false }).length === c0.bilan.suggestions.length,
+  "compléments prioritaires : rien qui suppose le mode B ; sans variante, ceux des usages restent (aptitude calculée)");
 
 // ── 5. Relevé réel G2 : équipements, puis comparaison aux métrés ─────────────
 const murs = E.mursAccrochage(etatG2.objects);
