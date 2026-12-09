@@ -55,6 +55,9 @@ export const PAGES_RENOVATION = [
   { id: "inventaire-equipes", label: "Inventaire des équipes"      },
   { id: "validation",        label: "Validation fin de journée"   },
   { id: "heures-salaries",    label: "Heures des salariés"         },
+  // Relevés d'heures (projet docs/projets/releves-heures.md, tâche 2) : admin
+  // et comptable (accord de François du 09/12/2026).
+  { id: "releves-heures",     label: "Relevés d'heures"            },
   { id: "plans",              label: "Plans"                       },
   { id: "phasage-v2",         label: "Phasage"                     },
   { id: "operations",         label: "Opérations"                  },
@@ -133,6 +136,7 @@ export const ROLE_PAGES_DEFAULT_RENOVATION = {
     "inventaire-equipes",
     "validation",
     "heures-salaries",
+    "releves-heures",
     "plans",
     "phasage-v2",
     "operations",
@@ -199,6 +203,7 @@ export const ROLE_PAGES_DEFAULT_RENOVATION = {
     "phasage-v2",
     "operations",
     "heures-salaries",
+    "releves-heures",
     "etats-financiers",
     "journal-maj",
   ],

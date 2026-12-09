@@ -7,6 +7,13 @@ on:
     paths:
       - 'src/Renovation/relevesHeures.mjs'
       - 'src/Renovation/relevesHeures.js'
+      - 'src/Renovation/relevesHeuresDonnees.js'
+      - 'src/Renovation/PageRelevesHeures.jsx'
+      - 'src/Renovation/Navigation.jsx'
+      - 'src/Renovation/journalMaj.js'
+      - 'src/App.jsx'
+      - 'src/access.js'
+      - 'supabase/migrations/20261209121141_noms_ouvriers_releves.sql'
       - 'src/Renovation/charteDocProfero.mjs'
       - 'src/chantierFinance.mjs'
       - 'src/rythmeSemaine.mjs'

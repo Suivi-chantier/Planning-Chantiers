@@ -269,6 +269,22 @@ export const AIDE_CONTENU = {
       "Absences, clôture et export paie arriveront après décision avec le comptable.",
     ],
   },
+  "releves-heures": {
+    titre: "Relevés d'heures",
+    sousTitre: "Relevé individuel mensuel des heures, à présenter lors d'un contrôle de l'Inspection du travail.",
+    intro: "Pour chaque ouvrier et chaque mois : une ligne par jour travaillé, l'horaire collectif de l'entreprise, les heures effectuées (comptes rendus validés, trajet compris), un récapitulatif par semaine et le total du mois.",
+    etapes: [
+      "Choisissez le mois (le mois précédent par défaut).",
+      "Choisissez un ouvrier pour voir l'aperçu de son relevé, ou gardez « Tous ».",
+      "Téléchargez le PDF d'un ouvrier, ou tous les relevés du mois dans un ZIP.",
+    ],
+    savoir: [
+      "Les heures de début et de fin et les pauses sont l'horaire collectif applicable à l'ensemble des salariés sur la période ; le relevé le dit.",
+      "Les heures effectuées sont le même chiffre que la page « Heures des salariés » : un compte rendu non validé compte pour 0 h et le jour est signalé.",
+      "Le temps de trajet est compris dans les heures (décision de François du 09/12/2026) ; la colonne « dont trajet » le détaille.",
+      "Un jour férié travaillé est indiqué en information ; les dépassements de 10 h par jour ou 48 h par semaine sont signalés en rouge.",
+    ],
+  },
   plans: {
     titre: "Plans du chantier",
     sousTitre: "Dessiner, mesurer et annoter les plans d'un chantier.",
