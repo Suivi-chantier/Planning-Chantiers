@@ -1,0 +1,517 @@
+{
+ "format": "division-references/1",
+ "identifiants": "objets importés obj-0001… dans l'ordre de l'import ; contraintes créées ctr-0001…",
+ "import": {
+  "calques": [
+   "ENVELOPPE"
+  ],
+  "elements": [
+   {
+    "area_m2": 80.0,
+    "classification": "UNKNOWN",
+    "classification_source": "NONE",
+    "element_type": null,
+    "geometry": {
+     "coordinates": [
+      [
+       [
+        0.0,
+        0.0
+       ],
+       [
+        10.0,
+        0.0
+       ],
+       [
+        10.0,
+        8.0
+       ],
+       [
+        0.0,
+        8.0
+       ],
+       [
+        0.0,
+        0.0
+       ]
+      ]
+     ],
+     "type": "Polygon"
+    },
+    "handle": "30",
+    "id": "obj-0001",
+    "kind": "POLYGON",
+    "label_point": [
+     5.0,
+     4.0
+    ],
+    "layer": "ENVELOPPE",
+    "properties": {
+     "closed": true,
+     "plan_group": "G1",
+     "source_handle": "30"
+    }
+   }
+  ],
+  "entites_ignorees": {},
+  "facteur_vers_m": 1.0,
+  "journal": [
+   "Unité lue dans l'en-tête DXF : m"
+  ],
+  "polylignes": [
+   {
+    "closed": true,
+    "handle": "30",
+    "layer": "ENVELOPPE",
+    "points_m": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      10.0,
+      0.0
+     ],
+     [
+      10.0,
+      8.0
+     ],
+     [
+      0.0,
+      8.0
+     ]
+    ]
+   }
+  ],
+  "rapport": {
+   "absorbed": {},
+   "classifier_version": "0.2.0",
+   "discarded": [],
+   "elements_by_classification": {
+    "UNKNOWN": 1
+   },
+   "elements_by_type": {
+    "UNCLASSIFIED": 1
+   },
+   "layers": [
+    {
+     "classifications": {
+      "UNCLASSIFIED:UNKNOWN": 1
+     },
+     "entities": 1,
+     "layer": "ENVELOPPE"
+    }
+   ],
+   "log": [
+    "Unité lue dans l'en-tête DXF : m"
+   ],
+   "plan_groups": [
+    {
+     "bbox": [
+      0.0,
+      0.0,
+      10.0,
+      8.0
+     ],
+     "elements": 1,
+     "envelope_area_m2": null,
+     "label": "G1",
+     "layers": [
+      "ENVELOPPE"
+     ],
+     "openings_proposed": 0,
+     "rooms": 0,
+     "rooms_area_m2": 0,
+     "survey_layers": [],
+     "walls_proposed": 0
+    }
+   ],
+   "reconstruction": {
+    "marker_max_m": 0.1,
+    "plan_gap_m": 1.0,
+    "snap_tolerance_m": 0.001,
+    "wall_thickness_range_m": [
+     0.04,
+     0.9
+    ]
+   },
+   "selected_plan_group": null,
+   "unrecognized": [],
+   "unrecognized_truncated": false,
+   "walls_from_parallel_lines": 0,
+   "warnings": []
+  },
+  "statut_lecture": "NEEDS_CONFIRMATION",
+  "transformation": {
+   "note": "coord_m = coord_source * scale ; aucune translation ni rotation",
+   "scale": 1.0,
+   "translate": [
+    0.0,
+    0.0
+   ],
+   "type": "scale"
+  },
+  "unites_confirmees": true,
+  "unites_origine": "m"
+ },
+ "nature": "exemple issu des tests, données fictives (fixture DXF synthétique de Profero Plan)",
+ "plan_complet": {
+  "generateur_3a_par_defaut": {
+   "entree": {
+    "gamme": "EQUILIBREE",
+    "niveau": {
+     "ceiling_height_m": null,
+     "elevation_m": null,
+     "label": "RDC",
+     "level_id": "niveau-1",
+     "plan_version": 1,
+     "state_version": 1
+    },
+    "parametres": {
+     "allow_auto_circulation": true,
+     "comfort": {
+      "T1": 18,
+      "T2": 30,
+      "T3": 45,
+      "T4_PLUS": 60,
+      "principal_room_m2": 9
+     },
+     "max_rooms_per_unit": 8,
+     "max_scenarios": 5,
+     "n_max": 8,
+     "n_min": 2,
+     "n_units": null,
+     "preserve": [],
+     "seed": 1,
+     "tier": "EQUILIBREE",
+     "time_limit_s": 10,
+     "typologies": [
+      "T1",
+      "T2",
+      "T3",
+      "T4+"
+     ],
+     "weights": null
+    },
+    "poids": {
+     "area_efficiency": 20.0,
+     "flexibility": 10.0,
+     "quality": 30.0,
+     "technical_feasibility": 15.0,
+     "work_simplicity": 25.0
+    },
+    "statut": {
+     "available_for_generator": true,
+     "geometry": {
+      "status": "VALIDATED",
+      "validated_version": 1
+     },
+     "plan_version": 1,
+     "state_version": 1,
+     "technical": {
+      "status": "NONE",
+      "validated_version": null
+     },
+     "technically_validated": false
+    }
+   },
+   "preparation": {
+    "blockers": [
+     {
+      "code": "NO_ROOMS",
+      "message": "Aucune pièce fermée sur ce niveau."
+     }
+    ],
+    "confirmed": {
+     "common_rooms": [],
+     "entrances": 0,
+     "known_connections": 0,
+     "locked_elements": [],
+     "planned_connections": 0,
+     "rooms_confirmed": 0,
+     "rooms_total": 0,
+     "soil_stacks_known": 0,
+     "stairs": [],
+     "walls": {
+      "BEARING": 0,
+      "NON_BEARING": 0,
+      "UNKNOWN": 0
+     },
+     "windows_known": 0
+    },
+    "connections": [],
+    "entrances": [],
+    "launch": {
+     "can_launch": false,
+     "conditions": [
+      "Géométrie validée sur la version courante (obligatoire)",
+      "Pièces fermées, valides et sans chevauchement (obligatoire)",
+      "Sans entrée ni passage connus, aucun lot accessible ne peut être proposé",
+      "Inconnues (ouvertures, réseaux, hauteurs) : exploration étiquetée provisoire, aucune conclusion de faisabilité définitive"
+     ],
+     "mode": "PROVISIONAL"
+    },
+    "level": {
+     "ceiling_height_m": null,
+     "elevation_m": null,
+     "label": "RDC",
+     "level_id": "niveau-1",
+     "plan_version": 1,
+     "state_version": 1
+    },
+    "missing": [
+     {
+      "code": "NO_ENTRANCE",
+      "message": "Aucune entrée ni porte extérieure confirmée : aucun lot ne peut être déclaré accessible."
+     },
+     {
+      "code": "NO_KNOWN_CONNECTION",
+      "message": "Aucun passage entre pièces connu : chaque lot sera limité à une pièce desservie directement."
+     },
+     {
+      "code": "NO_SOIL_STACK",
+      "message": "Aucune chute EU/EV existante confirmée : raccordements indéterminés."
+     },
+     {
+      "code": "NO_WINDOW",
+      "message": "Aucune fenêtre confirmée : éclairement des pièces inconnu."
+     }
+    ],
+    "rooms": [],
+    "status": {
+     "available_for_generator": true,
+     "geometry": {
+      "status": "VALIDATED",
+      "validated_version": 1
+     },
+     "plan_version": 1,
+     "state_version": 1,
+     "technical": {
+      "status": "NONE",
+      "validated_version": null
+     },
+     "technically_validated": false
+    },
+    "uncertainties": [
+     {
+      "code": "NOT_TECHNICALLY_VALIDATED",
+      "message": "Niveau non validé techniquement : résultats provisoires."
+     }
+    ]
+   },
+   "resultat": {
+    "diagnostics": {
+     "reasons": [
+      "Aucune pièce fermée sur ce niveau."
+     ]
+    },
+    "exhaustive": true,
+    "generator_version": "3a.1.0",
+    "level": {
+     "ceiling_height_m": null,
+     "elevation_m": null,
+     "label": "RDC",
+     "level_id": "niveau-1",
+     "plan_version": 1,
+     "state_version": 1
+    },
+    "params": {
+     "allow_auto_circulation": true,
+     "comfort": {
+      "T1": 18,
+      "T2": 30,
+      "T3": 45,
+      "T4_PLUS": 60,
+      "principal_room_m2": 9
+     },
+     "max_rooms_per_unit": 8,
+     "max_scenarios": 5,
+     "n_max": 8,
+     "n_min": 2,
+     "n_units": null,
+     "preserve": [],
+     "seed": 1,
+     "tier": "EQUILIBREE",
+     "time_limit_s": 10,
+     "typologies": [
+      "T1",
+      "T2",
+      "T3",
+      "T4+"
+     ],
+     "weights": null
+    },
+    "preparation": {
+     "blockers": [
+      {
+       "code": "NO_ROOMS",
+       "message": "Aucune pièce fermée sur ce niveau."
+      }
+     ],
+     "confirmed": {
+      "common_rooms": [],
+      "entrances": 0,
+      "known_connections": 0,
+      "locked_elements": [],
+      "planned_connections": 0,
+      "rooms_confirmed": 0,
+      "rooms_total": 0,
+      "soil_stacks_known": 0,
+      "stairs": [],
+      "walls": {
+       "BEARING": 0,
+       "NON_BEARING": 0,
+       "UNKNOWN": 0
+      },
+      "windows_known": 0
+     },
+     "connections": [],
+     "entrances": [],
+     "launch": {
+      "can_launch": false,
+      "conditions": [
+       "Géométrie validée sur la version courante (obligatoire)",
+       "Pièces fermées, valides et sans chevauchement (obligatoire)",
+       "Sans entrée ni passage connus, aucun lot accessible ne peut être proposé",
+       "Inconnues (ouvertures, réseaux, hauteurs) : exploration étiquetée provisoire, aucune conclusion de faisabilité définitive"
+      ],
+      "mode": "PROVISIONAL"
+     },
+     "missing": [
+      {
+       "code": "NO_ENTRANCE",
+       "message": "Aucune entrée ni porte extérieure confirmée : aucun lot ne peut être déclaré accessible."
+      },
+      {
+       "code": "NO_KNOWN_CONNECTION",
+       "message": "Aucun passage entre pièces connu : chaque lot sera limité à une pièce desservie directement."
+      },
+      {
+       "code": "NO_SOIL_STACK",
+       "message": "Aucune chute EU/EV existante confirmée : raccordements indéterminés."
+      },
+      {
+       "code": "NO_WINDOW",
+       "message": "Aucune fenêtre confirmée : éclairement des pièces inconnu."
+      }
+     ],
+     "rooms": [],
+     "uncertainties": [
+      {
+       "code": "NOT_TECHNICALLY_VALIDATED",
+       "message": "Niveau non validé techniquement : résultats provisoires."
+      }
+     ]
+    },
+    "scenarios": [],
+    "status": "REFUSED"
+   }
+  },
+  "geometrie": {
+   "polygones": [
+    {
+     "calque": "ENVELOPPE",
+     "id": "obj-0001",
+     "shapely_explication": "Valid Geometry",
+     "shapely_is_valid": true,
+     "surface_import_m2": 80.0,
+     "surface_m2": 80.0,
+     "type": null,
+     "valide": true
+    }
+   ]
+  },
+  "parametrique": {
+   "floor": {
+    "thickness_m": null,
+    "z_m": null
+   },
+   "level": {
+    "ceiling_height_m": null,
+    "elevation_m": null,
+    "floor_thickness_m": null,
+    "id": "niveau-1",
+    "label": "RDC",
+    "plan_version": 1,
+    "z_order": 0
+   },
+   "note": "Données préparatoires à une extrusion paramétrique ; aucun rendu 3D.",
+   "openings": [],
+   "rooms": [],
+   "schema_version": "0.1.0",
+   "sloped_ceilings": [],
+   "unit_system": "m",
+   "unknowns": [
+    {
+     "field": "elevation_m",
+     "ref": "level"
+    },
+    {
+     "field": "floor_thickness_m",
+     "ref": "level"
+    },
+    {
+     "field": "ceiling_height_m",
+     "ref": "level"
+    }
+   ],
+   "vertical_links": [],
+   "walls": []
+  },
+  "revue": {
+   "constraints_with_unknown_values": [],
+   "locked": [],
+   "openings_type_unknown": [],
+   "rooms_without_ceiling_height": [],
+   "unconfirmed_constraints": [],
+   "unconfirmed_count": 0,
+   "unconfirmed_elements": {},
+   "walls_structure_unknown": [],
+   "walls_total": 0
+  },
+  "validation_geometrie": {
+   "blocages": [],
+   "details": {
+    "closed_contours": 1,
+    "plan_groups": [
+     "G1"
+    ]
+   },
+   "statut_niveau": {
+    "available_for_generator": true,
+    "geometry": {
+     "status": "VALIDATED",
+     "validated_version": 1
+    },
+    "plan_version": 1,
+    "state_version": 1,
+    "technical": {
+     "status": "NONE",
+     "validated_version": null
+    },
+    "technically_validated": false
+   }
+  }
+ },
+ "plans_detectes": [
+  "G1"
+ ],
+ "profero_plan": {
+  "commit": "ca7fb8ab0472118bfe7ed11ced09dfea91eee381",
+  "modifications_locales": false,
+  "versions_moteur": {
+   "catalogue": "1.2.0",
+   "classifieur": "0.2.0",
+   "generateur_3a": "3a.1.0",
+   "generateur_3b": "3b.1.0",
+   "regles_contextuelles": "2026.11-p2",
+   "regles_pro": "pro-2026.11-2",
+   "usages": "3c2.1.0"
+  }
+ },
+ "source": {
+  "fichier": "rectangle_10x8_m.dxf",
+  "octets": 15584,
+  "sha256": "2ff02a328ac3bd5804552afe9a42616365049a8634e0314cf0e67c74546c3452"
+ }
+}

@@ -116,7 +116,7 @@ vivent dans `tests/division/`.
 
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
-| 1 | **Étape 1** — Réponses de référence : script (dans une copie locale de Profero Plan) qui fait tourner le moteur Python sur les 6 DXF de test et enregistre en JSON imports, surfaces, contrôles, règles, scénarios 3A/3B. Copie des DXF et des JSON dans `tests/division/`. Aucun écran. | à faire | Contrôles verts | JSON produits par le vrai moteur, nombre de cas listé | — |
+| 1 | **Étape 1** — Réponses de référence : script (dans une copie locale de Profero Plan) qui fait tourner le moteur Python sur les 6 DXF de test et enregistre en JSON imports, surfaces, contrôles, règles, scénarios 3A/3B. Copie des DXF et des JSON dans `tests/division/`. Aucun écran. | en cours | Contrôles verts | JSON produits par le vrai moteur, nombre de cas listé | — |
 | 2 | Module pur de géométrie (validation de polygone, surface, union, découpe, distance, index spatial) : bibliothèque libre à choisir (licence vérifiée). `verif-division-geometrie`. | à faire | Contrôles verts | Surfaces identiques aux références à 1e-6 m² | — |
 | 3 | Tables Supabase (études rattachées à `chantiers`, niveaux, fichiers sources, versions de plan, contraintes, validations, gammes, relevé technique, usages, générations, scénarios, lots, variantes, révisions, journal assistant), migration additive + `profero_collaborateurs_seulement` ; couche de lecture / écriture. | à faire | Migration additive vérifiée | Tables créées, policy posée, l'application s'ouvre | — |
 | 4 | Page « Plan v2 » : `src/access.js` (admin + conducteurs, réponse du 09/12/2026), navigation, liste des études par chantier, création d'une étude et de ses niveaux. Entrée `journalMaj.js`. | à faire | **Arrêt obligatoire (droits d'accès)** : relecture de la configuration en base avant mise en ligne | Page visible des rôles prévus (configuration relue) | — |
@@ -151,7 +151,64 @@ vivent dans `tests/division/`.
 - 09/12/2026 — François valide le fichier et lance le projet à partir de la tâche 1. La page s'appelle « Plan v2 » pour l'instant (renommage prévu plus tard) ; le nom a été changé dans l'objectif métier à sa demande.
 - 09/12/2026 — Lien avec le projet « nouvel éditeur de plans » (annulé le
   25/11/2026) : rien n'en est repris, il n'en reste rien en ligne.
+- 09/12/2026 — Tâche 1, décisions sur les réponses de référence :
+  (1) **arrondi** : tous les nombres décimaux à 9 chiffres après la virgule,
+  `-0.0` écrit `0.0` ; les comparaisons JS se feront avec une tolérance
+  (1e-6 m² pour les surfaces), jamais à l'égalité stricte ;
+  (2) **identifiants** : les UUID tirés au hasard par Profero Plan (objets
+  importés, contraintes créées) sont remplacés par `obj-0001`… (ordre de
+  l'import) et `ctr-0001`… (ordre de création). Le moteur trie souvent par
+  identifiant : le moteur JS devra recevoir ces mêmes identifiants pour
+  comparer ; les identifiants calculés par le moteur (lots uuid5, empreintes,
+  espaces `sp-…`) sont gardés tels quels ;
+  (3) le script appelle les fonctions pures de Profero Plan, sans API ni base ;
+  les étapes faites en base (valider la géométrie, appliquer les opérations)
+  sont reproduites avec les mêmes fonctions pures ;
+  (4) **non couvert, avec raison** (détail dans `tests/division/README.md`) :
+  bilan de préparation du relevé technique (calcul mêlé à la base),
+  actualisation / révisions des variantes 3B (enchaînées par la base),
+  versions du plan (base), comparaison avec un relevé iMapper réel (aucun
+  export réel), assistant IA (non déterministe), exports.
+- 09/12/2026 — Écart constaté avec le tableau des tâches : le référentiel de
+  contraintes de Profero Plan (version 1.2.0) compte **38 types** dans
+  5 catégories, et non 27 (tâche 8). La tâche 8 devra reprendre les 38 types
+  enregistrés dans `tests/division/references/communs/catalogue-contraintes.json`.
+- 09/12/2026 — Point d'attention pour la tâche 12 : le solveur CP-SAT renvoie,
+  pour un nombre de lots donné, au plus 5 solutions ; quand plusieurs
+  solutions ont la même valeur (cas fréquent sur l'enfilade : trois scénarios
+  à 60,89), le choix de celles qui sont renvoyées dépend de la recherche
+  interne de CP-SAT. Le solveur JS devra reproduire exactement l'ensemble
+  renvoyé (ordre d'énumération et départage) ou la comparaison sera rouge sur
+  ces cas : à traiter en priorité au début de la tâche 12.
 
 ## Comptes rendus
 
-(aucun pour l'instant)
+### Tâche 1 — Réponses de référence (09/12/2026, en cours : demande de fusion à ouvrir)
+
+Ce qui est fait (exemple issu des tests, données fictives : tous les plans sont
+des fichiers de test synthétiques de Profero Plan) :
+
+- Profero Plan (commit `ca7fb8a`) installé à part, ses tests lancés une fois :
+  **245 réussis, 14 ignorés, 0 échec** (les 14 ignorés demandent un vrai export
+  iMapper ou une clé OpenAI, absents : normal).
+- `tests/division/generer_references.py` fait tourner le vrai moteur Python et
+  enregistre ses réponses ; `tests/division/fixtures/` contient les **6 plans
+  DXF** de test, `tests/division/references/` une réponse par DXF et
+  10 fichiers communs.
+- Couverture : import DXF (8 imports, dont les 2 plans séparés du fichier
+  iMapper, et 9 cas d'erreurs ou d'options), géométrie (7 cas de polygones +
+  tous les contours des plans), classification (17 noms), validation, revue et
+  sortie paramétrique de chaque plan, référentiel de contraintes, gammes,
+  moteur de règles (10 cas, 104 évaluations), règles PRO-001 à 010 (40 cas),
+  générateur 3A (27 cas des tests + 16 lancements sur les DXF), redécoupage 3B
+  (29 cas + 3 lancements sur les DXF, avec les règles PRO de chaque variante),
+  usages (7 cas), catalogue du relevé technique. Non couvert : voir journal.
+- Déterminisme vérifié : le script lancé plusieurs fois (y compris avec des
+  graines de hachage Python différentes) donne exactement les mêmes fichiers.
+- Contrôle `scripts/verif-division-references.mjs` (workflow
+  `verify-division-references.yml`) : chaque DXF a sa réponse, chaque JSON se
+  lit et a la structure attendue, chaque DXF correspond à son empreinte
+  sha256 ; lancé une fois en local : 20/20 contrôles réussis (et il refuse bien
+  un DXF modifié).
+- Pas d'entrée dans `src/Renovation/journalMaj.js` : rien de visible pour les
+  utilisateurs dans cette tâche.

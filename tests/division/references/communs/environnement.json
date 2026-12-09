@@ -1,0 +1,51 @@
+{
+ "decimales": 9,
+ "environnement": {
+  "ezdxf": "1.4.5",
+  "geos": "3.14.1",
+  "ortools": "9.15.6755",
+  "python": "3.12.3",
+  "shapely": "2.2.0"
+ },
+ "fixtures": [
+  {
+   "fichier": "annotations_mm.dxf",
+   "sha256": "a0caa4804fa2465ecb9e019b41fdba59c776bd5e47eed357792090c5ced6dd07"
+  },
+  {
+   "fichier": "appartement_12x9_mm.dxf",
+   "sha256": "87d987d3c74df3265dd3bf8bdee5a4c952c2e3037ecf7fc010428b029d99b0d5"
+  },
+  {
+   "fichier": "enfilade_m.dxf",
+   "sha256": "51f23b37fef35903c127e44749eda7b241fd226445fe5a23ae714262f328b372"
+  },
+  {
+   "fichier": "imapper_like_cm.dxf",
+   "sha256": "804dfd2f17961e7b47e1e2ad25119b70a2f547ec00b7850066f725e14f80bca3"
+  },
+  {
+   "fichier": "plateau_m.dxf",
+   "sha256": "466361656ff0131b11f098ffd60207fda2f5a6bcea2d5a0299c72db710038625"
+  },
+  {
+   "fichier": "rectangle_10x8_m.dxf",
+   "sha256": "2ff02a328ac3bd5804552afe9a42616365049a8634e0314cf0e67c74546c3452"
+  }
+ ],
+ "format": "division-references/1",
+ "nature": "exemple issu des tests, données fictives (cas des tests de Profero Plan)",
+ "profero_plan": {
+  "commit": "ca7fb8ab0472118bfe7ed11ced09dfea91eee381",
+  "modifications_locales": false,
+  "versions_moteur": {
+   "catalogue": "1.2.0",
+   "classifieur": "0.2.0",
+   "generateur_3a": "3a.1.0",
+   "generateur_3b": "3b.1.0",
+   "regles_contextuelles": "2026.11-p2",
+   "regles_pro": "pro-2026.11-2",
+   "usages": "3c2.1.0"
+  }
+ }
+}

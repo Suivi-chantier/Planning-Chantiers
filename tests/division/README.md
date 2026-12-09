@@ -1,0 +1,124 @@
+# Réponses de référence de Profero Plan (projet « Division de bâtiments »)
+
+**Exemple issu des tests, données fictives.** Tous les plans de ce dossier sont des
+fichiers de test synthétiques de Profero Plan (appartements, couloirs et pièces
+dessinés pour l'occasion). Aucun n'est un relevé iMapper réel, aucun ne correspond
+à un chantier.
+
+## À quoi servent ces fichiers
+
+Le projet réécrit en JavaScript le moteur de Profero Plan (application Python).
+La règle du projet est : **mêmes résultats que Profero Plan**. Pour pouvoir le
+vérifier, on a fait tourner une fois le vrai moteur Python sur ses fichiers de
+test et on a enregistré ses réponses (« réponses de référence »). Chaque module
+JavaScript réécrit (tâches 2, 5, 8, 11, 12, 14, 16…) sera comparé à ces réponses
+par un script `verif-*` ; une différence est un contrôle rouge.
+
+- `fixtures/*.dxf` : les 6 plans DXF de test de Profero Plan, copiés tels quels.
+- `references/<plan>.json` : la réponse du moteur pour chaque plan DXF.
+- `references/communs/*.json` : référentiels (contraintes, gammes, règles PRO,
+  relevé technique) et cas représentatifs des tests Python de Profero Plan qui ne
+  partent pas d'un DXF (plans construits en mémoire).
+- `generer_references.py` : le script qui produit tout cela.
+
+## Comment ils ont été produits
+
+- Profero Plan : dépôt `Planning-chantier`, commit
+  `ca7fb8ab0472118bfe7ed11ced09dfea91eee381` (enregistré aussi dans chaque JSON,
+  champ `profero_plan.commit`).
+- Python 3.12.3, Shapely 2.2.0 (GEOS 3.14.1), ezdxf 1.4.5, OR-Tools 9.15.6755
+  (versions exactes de Profero Plan ; détail dans `references/communs/environnement.json`).
+- Avant de produire les références, les tests de Profero Plan ont été lancés :
+  245 réussis, 14 ignorés (tests qui demandent un vrai export iMapper ou une clé
+  OpenAI, absents ici : c'est normal), 0 échec.
+- Le script appelle directement les fonctions de calcul de Profero Plan (import
+  DXF, géométrie, règles, générateurs), sans serveur ni base de données. Les
+  étapes que l'application fait en base (valider la géométrie, appliquer les
+  opérations de saisie) sont reproduites avec les mêmes fonctions pures.
+
+## Comment les régénérer
+
+À ne faire que si Profero Plan change (les références décrivent une version précise).
+
+```bash
+# 1. environnement Python de Profero Plan (une fois, hors du dépôt)
+uv venv --python 3.12 /tmp/venv-profero
+uv pip install --python /tmp/venv-profero/bin/python -r /chemin/Planning-chantier/services/api/pyproject.toml pytest httpx
+# 2. production (écrase fixtures/ et references/)
+/tmp/venv-profero/bin/python tests/division/generer_references.py /chemin/Planning-chantier
+# 3. contrôle
+node scripts/verif-division-references.mjs
+```
+
+Le script ne modifie pas le dépôt Profero Plan. Lancé deux fois, il produit
+exactement les mêmes fichiers (vérifié, y compris avec des graines de hachage
+Python différentes).
+
+## Règles d'écriture des JSON
+
+- **Arrondis** : tous les nombres décimaux sont arrondis à 9 chiffres après la
+  virgule (`round(x, 9)` de Python, arrondi au pair) ; `-0.0` est écrit `0.0`.
+  Un nombre impossible serait écrit `"NaN"` ou `"Infinity"` (aucun n'apparaît
+  aujourd'hui). Pour comparer le moteur JavaScript, utiliser une tolérance
+  (1e-6 m² pour les surfaces, comme prévu au projet), pas une égalité stricte.
+- **Ordre** : clés triées ; ensembles écrits en listes triées ; listes du moteur
+  gardées dans l'ordre du moteur (l'ordre fait partie du résultat : rangs des
+  scénarios, ordre des éléments importés…).
+- **Identifiants** : l'application d'origine tire des identifiants au hasard
+  (UUID) pour les objets importés et les contraintes créées. Ici, ils sont
+  remplacés par des identifiants stables : `obj-0001`, `obj-0002`… dans l'ordre
+  de l'import, et `ctr-0001`, `ctr-0002`… dans l'ordre de création des
+  contraintes (compteur remis à zéro pour chaque plan). Le moteur trie souvent
+  par identifiant : le moteur JavaScript doit recevoir **ces mêmes
+  identifiants** pour reproduire les mêmes réponses. Les identifiants déjà
+  calculés par le moteur (lots, empreintes de scénarios, espaces `sp-…`,
+  cloisons, portes) sont conservés tels quels.
+- **Pas d'horodatage ni de durée.** Le nom aléatoire du fichier temporaire
+  d'import, cité par un message d'erreur d'ezdxf, est remplacé par
+  `<fichier temporaire>.dxf`.
+- **Entrées partagées** (fichiers `communs/` avec des `cas`) : les gros objets
+  communs à plusieurs cas (plan, état de travail, évaluation 3B) sont écrits une
+  fois dans `entrees_partagees` et cités par une clé de 12 caractères.
+- Niveau utilisé pour les plans DXF : `niveau-1`, libellé « RDC », altitude et
+  hauteur sous plafond inconnues ; géométrie « validée » si le moteur ne trouve
+  aucun blocage (échelle confirmée), validation technique non faite.
+
+## Ce qui est couvert
+
+| Module de Profero Plan | Couverture | Où |
+|---|---|---|
+| Import DXF : unités, transformation, éléments classés (identifié / proposé / inconnu), textes, cotes, blocs, marqueurs iMapper, contours reconstruits avec surfaces, murs et ouvertures proposés, plans multiples, avertissements, rejets, erreurs | couvert | `references/<plan>.json` (`import`, `import_par_plan`, `import_plan_inconnu`), `communs/geometrie-import.json` (fichiers vides, corrompus, DWG, unité absente ou imposée, correspondance de calques) |
+| Géométrie : validation des polygones, surfaces | couvert | `plan_complet.geometrie`, `communs/geometrie-import.json` (`polygones`) |
+| Classification des noms de calques et de blocs | couvert | `communs/geometrie-import.json` |
+| Validation de la géométrie (blocages), revue, sortie paramétrique (préparation 3D) | couvert | `plan_complet` de chaque plan |
+| Opérations de saisie (confirmer, contraintes, nature des murs, verrou) et différence entre versions | partiel : celles des parcours de test | `parcours_application` (enfilade, plateau), cas du moteur de règles (iMapper) |
+| Référentiel des contraintes (5 catégories, 38 types, version 1.2.0) | couvert | `communs/catalogue-contraintes.json` |
+| Gammes (configuration par défaut, configurations refusées) | couvert | `communs/gammes.json` |
+| Moteur de règles contextuel (R00–R16, gammes) | couvert : 10 cas, 104 évaluations | `imapper_like_cm.json` (`moteur_regles_plan_G1`) |
+| Règles PRO-001 à PRO-010 (référentiel, réglages, synthèse) | couvert : 40 cas | `communs/regles-pro-referentiel.json`, `communs/regles-pro-cas.json`, et sur chaque variante 3B des plans DXF |
+| Générateur 3A : rapport de préparation, scénarios (lots, scores, statuts, réserves, diagnostics) | couvert : 27 cas des tests + 16 lancements sur les DXF | `communs/generateur-3a.json`, `generateur_3a_par_defaut` et `parcours_application.generateur_3a` |
+| Redécoupage 3B : opérations, évaluation, générateur de variantes, formes en L / obliques / tournées | couvert : 29 cas + 3 lancements sur les DXF | `communs/redecoupage-3b.json`, `parcours_application.redecoupage_3b` |
+| Usages : générateur d'affectations | couvert : 7 cas | `communs/usages.json` |
+| Relevé technique : catalogue des fiches A–F | couvert | `communs/releve-technique-catalogue.json` |
+
+## Ce qui n'est pas couvert (et pourquoi)
+
+- **Bilan de préparation du relevé technique** (`survey.service.readiness`) : le
+  calcul lit directement la base de données (fiches, versions, variantes) ; il
+  n'existe pas de fonction pure à appeler. À reprendre à la tâche 11 en
+  isolant le calcul.
+- **Fiches de relevé remplies** : les fixtures n'en contiennent pas ; les
+  moteurs reçoivent un relevé vide (comme un niveau sans fiche dans
+  l'application).
+- **Actualisation / rebasage des variantes 3B** (`redistribution.rebase`) et
+  **révisions** (annuler, rétablir, sauvegarder une variante) : enchaînés par la
+  couche base de données ; non exportés ici. À reprendre à la tâche 14.
+- **Versions du plan** (annuler / rétablir / jalons) : gérées par la base ; la
+  tâche 9 vérifiera qu'annuler puis rétablir redonne l'état exact, sans besoin
+  de référence.
+- **Comparaison avec un relevé iMapper réel** (`importers.survey_compare`) et
+  tests sur exports réels : aucun export réel disponible (les tests
+  correspondants de Profero Plan sont eux-mêmes ignorés).
+- **Assistant IA** : réponses d'un fournisseur simulé ou d'OpenAI, pas un calcul
+  déterministe ; il sera rebranché sur le service IA de l'application.
+- **Exports** (JSON de l'API) : simple mise en forme des données déjà couvertes.

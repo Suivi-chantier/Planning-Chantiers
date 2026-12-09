@@ -1,0 +1,242 @@
+{
+ "configurations_refusees": [
+  {
+   "config": {
+    "AMBITIEUSE": {
+     "allow_new_drains": true,
+     "allow_new_facade_openings": true,
+     "allow_partition_changes": true,
+     "allow_structural_openings": true,
+     "allow_wet_room_relocation": true,
+     "circulation_optimization": true,
+     "label": "Ambitieuse",
+     "max_drain_distance_m": 8.0,
+     "max_new_facade_openings": 4,
+     "max_partition_demolition_m": 60.0,
+     "max_structural_openings": 3,
+     "max_wet_room_relocations": 6,
+     "network_change_level": "SIGNIFICANT",
+     "penalty_facade_opening": 20.0,
+     "penalty_partition_m": 1.0,
+     "penalty_structural_opening": 25.0,
+     "penalty_wet_room_relocation": 10.0
+    },
+    "ECONOMIQUE": {
+     "allow_new_drains": false,
+     "allow_new_facade_openings": false,
+     "allow_partition_changes": true,
+     "allow_structural_openings": false,
+     "allow_wet_room_relocation": false,
+     "circulation_optimization": false,
+     "label": "Économique",
+     "max_drain_distance_m": 1.5,
+     "max_new_facade_openings": 0,
+     "max_partition_demolition_m": 6.0,
+     "max_structural_openings": 2,
+     "max_wet_room_relocations": 0,
+     "network_change_level": "MINIMAL",
+     "penalty_facade_opening": 100.0,
+     "penalty_partition_m": 4.0,
+     "penalty_structural_opening": 100.0,
+     "penalty_wet_room_relocation": 60.0
+    },
+    "EQUILIBREE": {
+     "allow_new_drains": true,
+     "allow_new_facade_openings": false,
+     "allow_partition_changes": true,
+     "allow_structural_openings": false,
+     "allow_wet_room_relocation": true,
+     "circulation_optimization": true,
+     "label": "Équilibrée",
+     "max_drain_distance_m": 4.0,
+     "max_new_facade_openings": 0,
+     "max_partition_demolition_m": 20.0,
+     "max_structural_openings": 0,
+     "max_wet_room_relocations": 2,
+     "network_change_level": "LIMITED",
+     "penalty_facade_opening": 50.0,
+     "penalty_partition_m": 2.0,
+     "penalty_structural_opening": 60.0,
+     "penalty_wet_room_relocation": 25.0
+    },
+    "schema_version": "1.0.0",
+    "score_weights": {
+     "area_efficiency": 20,
+     "confirmed": false,
+     "flexibility": 10,
+     "quality": 30,
+     "technical_feasibility": 15,
+     "work_simplicity": 25
+    }
+   },
+   "erreur": {
+    "messages": [
+     "Value error, max_structural_openings doit valoir 0 si allow_structural_openings est faux"
+    ],
+    "type": "ValidationError"
+   },
+   "nom": "plafond sans autorisation"
+  },
+  {
+   "config": {
+    "AMBITIEUSE": {
+     "allow_new_drains": true,
+     "allow_new_facade_openings": true,
+     "allow_partition_changes": true,
+     "allow_structural_openings": true,
+     "allow_wet_room_relocation": true,
+     "circulation_optimization": true,
+     "label": "Ambitieuse",
+     "max_drain_distance_m": 8.0,
+     "max_new_facade_openings": 4,
+     "max_partition_demolition_m": 60.0,
+     "max_structural_openings": 3,
+     "max_wet_room_relocations": 6,
+     "network_change_level": "SIGNIFICANT",
+     "penalty_facade_opening": 20.0,
+     "penalty_partition_m": 1.0,
+     "penalty_structural_opening": 25.0,
+     "penalty_wet_room_relocation": 10.0
+    },
+    "ECONOMIQUE": {
+     "allow_new_drains": false,
+     "allow_new_facade_openings": false,
+     "allow_partition_changes": true,
+     "allow_structural_openings": false,
+     "allow_wet_room_relocation": false,
+     "circulation_optimization": false,
+     "label": "Économique",
+     "max_drain_distance_m": 1.5,
+     "max_new_facade_openings": 0,
+     "max_partition_demolition_m": 6.0,
+     "max_structural_openings": 0,
+     "max_wet_room_relocations": 0,
+     "network_change_level": "MINIMAL",
+     "penalty_facade_opening": 100.0,
+     "penalty_partition_m": 4.0,
+     "penalty_structural_opening": 100.0,
+     "penalty_wet_room_relocation": 60.0
+    },
+    "EQUILIBREE": {
+     "allow_new_drains": true,
+     "allow_new_facade_openings": false,
+     "allow_partition_changes": true,
+     "allow_structural_openings": false,
+     "allow_wet_room_relocation": true,
+     "circulation_optimization": true,
+     "label": "Équilibrée",
+     "max_drain_distance_m": 10.0,
+     "max_new_facade_openings": 0,
+     "max_partition_demolition_m": 20.0,
+     "max_structural_openings": 0,
+     "max_wet_room_relocations": 2,
+     "network_change_level": "LIMITED",
+     "penalty_facade_opening": 50.0,
+     "penalty_partition_m": 2.0,
+     "penalty_structural_opening": 60.0,
+     "penalty_wet_room_relocation": 25.0
+    },
+    "schema_version": "1.0.0",
+    "score_weights": {
+     "area_efficiency": 20,
+     "confirmed": false,
+     "flexibility": 10,
+     "quality": 30,
+     "technical_feasibility": 15,
+     "work_simplicity": 25
+    }
+   },
+   "erreur": {
+    "messages": [
+     "Value error, Gammes incohérentes sur « max_drain_distance_m » : Économique ≤ Équilibrée ≤ Ambitieuse attendu (1.5 / 10.0 / 8.0)"
+    ],
+    "type": "ValidationError"
+   },
+   "nom": "gammes non monotones"
+  }
+ ],
+ "format": "division-references/1",
+ "nature": "exemple issu des tests, données fictives (cas des tests de Profero Plan)",
+ "par_defaut": {
+  "AMBITIEUSE": {
+   "allow_new_drains": true,
+   "allow_new_facade_openings": true,
+   "allow_partition_changes": true,
+   "allow_structural_openings": true,
+   "allow_wet_room_relocation": true,
+   "circulation_optimization": true,
+   "label": "Ambitieuse",
+   "max_drain_distance_m": 8.0,
+   "max_new_facade_openings": 4,
+   "max_partition_demolition_m": 60.0,
+   "max_structural_openings": 3,
+   "max_wet_room_relocations": 6,
+   "network_change_level": "SIGNIFICANT",
+   "penalty_facade_opening": 20.0,
+   "penalty_partition_m": 1.0,
+   "penalty_structural_opening": 25.0,
+   "penalty_wet_room_relocation": 10.0
+  },
+  "ECONOMIQUE": {
+   "allow_new_drains": false,
+   "allow_new_facade_openings": false,
+   "allow_partition_changes": true,
+   "allow_structural_openings": false,
+   "allow_wet_room_relocation": false,
+   "circulation_optimization": false,
+   "label": "Économique",
+   "max_drain_distance_m": 1.5,
+   "max_new_facade_openings": 0,
+   "max_partition_demolition_m": 6.0,
+   "max_structural_openings": 0,
+   "max_wet_room_relocations": 0,
+   "network_change_level": "MINIMAL",
+   "penalty_facade_opening": 100.0,
+   "penalty_partition_m": 4.0,
+   "penalty_structural_opening": 100.0,
+   "penalty_wet_room_relocation": 60.0
+  },
+  "EQUILIBREE": {
+   "allow_new_drains": true,
+   "allow_new_facade_openings": false,
+   "allow_partition_changes": true,
+   "allow_structural_openings": false,
+   "allow_wet_room_relocation": true,
+   "circulation_optimization": true,
+   "label": "Équilibrée",
+   "max_drain_distance_m": 4.0,
+   "max_new_facade_openings": 0,
+   "max_partition_demolition_m": 20.0,
+   "max_structural_openings": 0,
+   "max_wet_room_relocations": 2,
+   "network_change_level": "LIMITED",
+   "penalty_facade_opening": 50.0,
+   "penalty_partition_m": 2.0,
+   "penalty_structural_opening": 60.0,
+   "penalty_wet_room_relocation": 25.0
+  },
+  "schema_version": "1.0.0",
+  "score_weights": {
+   "area_efficiency": 20,
+   "confirmed": false,
+   "flexibility": 10,
+   "quality": 30,
+   "technical_feasibility": 15,
+   "work_simplicity": 25
+  }
+ },
+ "profero_plan": {
+  "commit": "ca7fb8ab0472118bfe7ed11ced09dfea91eee381",
+  "modifications_locales": false,
+  "versions_moteur": {
+   "catalogue": "1.2.0",
+   "classifieur": "0.2.0",
+   "generateur_3a": "3a.1.0",
+   "generateur_3b": "3b.1.0",
+   "regles_contextuelles": "2026.11-p2",
+   "regles_pro": "pro-2026.11-2",
+   "usages": "3c2.1.0"
+  }
+ },
+ "schema_version": "1.0.0"
+}
