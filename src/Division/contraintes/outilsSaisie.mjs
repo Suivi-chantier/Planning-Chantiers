@@ -39,18 +39,8 @@ export function typeActif(outil, courant) {
 }
 
 // ── Accrochage et construction (drawing.ts) ──────────────────────────────────
-/** Point accroché : sommet le plus proche à moins de `tolMonde` m, sinon la grille (si pas), sinon le point. */
-export function accrocher(p, sommets, tolMonde, pasGrille = null) {
-  let meilleur = null;
-  let d0 = tolMonde;
-  for (const v of sommets) {
-    const d = Math.hypot(v[0] - p[0], v[1] - p[1]);
-    if (d <= d0) { meilleur = v; d0 = d; }
-  }
-  if (meilleur) return { point: [meilleur[0], meilleur[1]], accroche: "vertex" };
-  if (pasGrille) return { point: [Math.round(p[0] / pasGrille) * pasGrille, Math.round(p[1] / pasGrille) * pasGrille], accroche: "grid" };
-  return { point: [p[0], p[1]], accroche: null };
-}
+// Accrochage aux sommets : celui de l'outil Mesure (tâche 7, niveaux/mesure.mjs), un seul calcul.
+export { accrocher, sommetsAccrochables, TOLERANCE_ACCROCHAGE_PX } from "../niveaux/mesure.mjs";
 
 /** Géométrie saisie (buildGeometry) ; null si la saisie est insuffisante. */
 export function geometrieSaisie(outil, points) {
@@ -65,18 +55,6 @@ export function geometrieSaisie(outil, points) {
     return { type: "Polygon", coordinates: [anneau] };
   }
   return null;
-}
-
-/** Sommets accrochables (collectVertices), hors nuages de points. */
-export function sommetsAccrochables(geometries, limite = 20000) {
-  const out = [];
-  const parcourir = (c) => {
-    if (out.length >= limite) return;
-    if (Array.isArray(c) && c.length === 2 && typeof c[0] === "number" && typeof c[1] === "number") out.push([c[0], c[1]]);
-    else if (Array.isArray(c)) c.forEach(parcourir);
-  };
-  for (const g of geometries) if (g && g.type !== "MultiPoint") parcourir(g.coordinates);
-  return out;
 }
 
 // ── Désignation (pick.ts) ────────────────────────────────────────────────────

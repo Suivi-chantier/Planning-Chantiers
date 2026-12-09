@@ -154,8 +154,9 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 | 0b | Skills Profero `portail-client` et `quotidien-immobilier` (`.claude/skills/`) | en ligne | auto | 44 contrôles verts ; skills listées par la session du 09/12 après fusion | #447 |
 | 1 | État réel : migrations portail appliquées ou non, fonctions déployées, essai avec un compte de démonstration | en ligne (compte rendu du 09/12) | auto (lecture seule) | tableau « construit / en service » dans le compte rendu | — |
 | 1b | Étapes 6 et 7 de la version 1 (le client renseigne ses informations, dépose ses pièces) : présentes à l'écran mais absentes de la base | en ligne | arrêt droits (accord de Matthieu le 09/12) | migrations appliquées (20261209121847, 20261209121936) ; fonction `portail-depot-document` v1 déployée ; banc d'étanchéité deux clients vert ; 47 contrôles verts | #453 |
+| 1c | Téléphone saisi par le client : en attente de validation du conseiller (Accepter / Refuser sur la fiche client) | en ligne | arrêt droits (accord de Matthieu le 09/12) | migration appliquée (20261209151735) ; banc deux clients 26/26 ; 54 contrôles verts | #474 |
 | 2 | Écran du portail découpé : affichage séparé du chargement des données (prérequis de l'aperçu) | en ligne | auto | 20 contrôles verts (dont `verif-portail-ecran`, 16 points) ; application et `/espace-client` ouvertes après déploiement | #449 |
-| 3 | « Voir comme le client » : lecture des données d'un client par un admin, aperçu en lecture seule dans le bureau | **en attente de Matthieu** (code prêt, 50 contrôles verts ; fonction de base NON appliquée) | **arrêt obligatoire (droits)** | un non-admin est refusé ; aperçu = écran client (même composants) ; aucun bouton d'écriture | #458 (non fusionnée) |
+| 3 | « Voir comme le client » : lecture des données d'un client par un admin, aperçu en lecture seule dans le bureau | en ligne | arrêt droits (accord de Matthieu le 09/12) | fonction appliquée (20261209144706) ; visiteur et non-admin refusés après application ; 52 contrôles verts | #458 |
 | 4 | Charte bleu nuit et or, mise en page téléphone d'abord, ton chaleureux | à faire | auto | captures téléphone et ordinateur | |
 | 5 | Accueil « Où en est votre projet ? » : étape expliquée, prochaine étape, qui agit | à faire | auto | contrôle des textes par étape ; étape inconnue lisible | |
 | 6 | Carte du conseiller : photo, téléphone, WhatsApp, lien de prise de rendez-vous (réglés dans la fiche collaborateur) | à faire | auto + migration additive | conseiller sans photo / sans lien : affichage propre, jamais vide | |
@@ -199,20 +200,10 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 
 ## Questions ouvertes (à trancher avant la tâche concernée)
 
-**Question en attente (09/12/2026), tâche 3 :** autorises-tu l'ajout en base de
-la fonction `portail_apercu_client`, qui permet aux seuls administrateurs de
-voir, en lecture seule, l'écran exact d'un client du portail ? (Banc sur la base
-réelle, annulé : aperçu identique à l'écran des 2 clients ; commercial,
-comptable, client et visiteur refusés. Rien n'est écrit, rien n'est journalisé :
-aucune table de journal de consultation n'existe.)
+**Aucune question en attente au 09/12/2026 (soir).**
 
-**Question en attente (09/12/2026) :** quand un client corrige son numéro de
-téléphone dans le portail, la fiche client est modifiée tout de suite, sans
-vérification par le conseiller (contraire à la règle « le téléphone arrive à
-vérifier » de la skill portail). Garde-t-on ce fonctionnement, ou le numéro
-doit-il attendre la validation du conseiller ? Recommandation de Claude : attendre
-la validation. Ne bloque pas la tâche 3.
-
+**Tranchées le 09/12/2026 :** tâche 3, aperçu admin — oui ; téléphone corrigé
+par le client — validation du conseiller (tâche 1c).
 **Tranchée le 09/12/2026 :** tâche 1b, étapes 6 et 7 — mises en service.
 
 Historique ci-dessous.
@@ -321,6 +312,16 @@ C. **Site de Profero Groupe** — sur quel outil est-il fait (WordPress, Wix,
   Versions réelles des migrations différentes de celles du dépôt (appliquées le
   09/12). Réserve remontée à Matthieu : correction du téléphone écrite
   directement dans la fiche client.
+- **09/12/2026 — Réponses de Matthieu : (1) « oui » à la fonction d'aperçu
+  `portail_apercu_client` ; (2) « OK pour la validation du conseiller » pour le
+  téléphone.** Tâche 1c ajoutée. Fusion de #458 retardée par trois conflits
+  successifs avec d'autres projets fusionnés le même jour (journal des mises à
+  jour, `FicheClientV2.jsx`) : résolus en gardant les deux côtés.
+- **09/12/2026 — Point signalé, non traité (droits) :** un collaborateur peut
+  encore passer une demande de téléphone à « validé » par écriture directe en
+  table (policy UPDATE existante sur `invest_portail_reponses`), sans que le
+  téléphone change. Sans gravité (aucune fuite) ; à resserrer avec la tâche 12
+  si Matthieu le souhaite.
 
 ## Comptes rendus
 
@@ -408,7 +409,9 @@ application et `/espace-client` ouvertes sans erreur. Non vérifié : un vrai
 dépôt de pièce et une vraie saisie depuis un compte client (à faire lors de la
 démonstration de l'étape 3).
 
-**Tâche 3 — Voir comme le client (prête, en attente de Matthieu, #458).** Une
+**Tâche 3 — Voir comme le client (en ligne, #458).** Fonction appliquée après
+accord de Matthieu (version 20261209144706) ; après application, refus vérifié
+pour un visiteur et pour un compte non administrateur. Une
 seule fonction de base, `portail_apercu_client(client)`
 (`supabase/migrations/20261209160000_portail_client_invest_apercu.sql`, retour
 arrière dans `sql/202612_portail_client_invest_apercu_rollback.sql`). Elle
@@ -426,6 +429,21 @@ page, `src/access.js` inchangé. Non vérifié : aperçu dans le vrai bureau (la
 fonction n'est pas en base). Hors tâche : deux workflows
 (`verify-refonte-lot4`, `verify-organisation-jour`) échouent aussi sur `main`.
 
-**Prochaine étape pour la session qui reprend :** réponse de Matthieu sur la
-tâche 3 ; si oui : appliquer la migration, vérifier, fusionner #458, ouvrir
-l'aperçu dans le bureau ; puis tâches 4 à 6 et démonstration de l'étape 3.
+**Tâche 1c — téléphone à valider (en ligne, #474).** Réutilise les réponses du
+portail (section `telephone`), sans nouvelle table. Le client saisit : la fiche
+garde l'ancien numéro, une seule demande en attente (la dernière remplace la
+précédente ; saisir son numéro actuel n'en crée pas). Le conseiller (page CRM ou
+Structuration) accepte ou refuse sur la fiche client ; le client voit « en cours
+de vérification », puis « vérifié » ou « refusé » avec le motif ; l'aperçu admin
+montre la même chose. Migration (version 20261209151735) : 0 ligne touchée,
+retour arrière dans `sql/202612_portail_client_invest_telephone_rollback.sql`.
+Banc sur les 2 comptes réels, annulé : 26/26 (client refusé à la validation,
+autre client sans visibilité, comptable et visiteur refusés, numéro invalide
+refusé) ; comptes et empreinte des téléphones identiques avant / après.
+54 contrôles verts ; déploiement terminé ; application ouverte. Non vérifié :
+essai depuis un vrai compte client et dans le vrai bureau (démonstration de
+l'étape 3).
+
+**Prochaine étape pour la session qui reprend :** tâches 4 (charte bleu nuit et
+or), 5 (accueil « Où en est votre projet ? ») et 6 (carte du conseiller), puis
+démonstration de l'étape 3.

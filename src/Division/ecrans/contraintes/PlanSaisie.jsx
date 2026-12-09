@@ -4,7 +4,8 @@
 // déplacement), outils : Sélection (clic = fiche ; glisser une contrainte
 // ponctuelle sélectionnée = la déplacer), Point, Ligne, Zone (accrochage aux
 // sommets à 10 px ; double-clic ou Entrée pour terminer, Échap pour annuler,
-// Retour arrière pour retirer le dernier point), Mesure (deux clics).
+// Retour arrière pour retirer le dernier point), Mesure : celle de la tâche 7
+// (useMesure, CoucheMesure ; même accrochage et même distance).
 // La géométrie saisie est transmise telle quelle (onGeometrie) : l'écran en
 // fait l'opération de Profero Plan. Rien n'est modifié ici.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -17,10 +18,13 @@ import {
   placerEtiquettes, nomPiece,
 } from "../plan/affichagePlan.js";
 import { CoucheObjets, ordreDessin } from "../plan/CouchesPlan.jsx";
-import { accrocher, elementSous, elementsDesignables, geometrieSaisie, sommetsAccrochables } from "../../contraintes/outilsSaisie.js";
+import { TOLERANCE_ACCROCHAGE_PX as TOL_ACCROCHE_PX, accrocher, elementSous, elementsDesignables, geometrieSaisie, sommetsAccrochables } from "../../contraintes/outilsSaisie.js";
+import { texteMesure } from "../../niveaux/niveaux.js";
+import { useMesure } from "../plan/useMesure.js";
+import CoucheMesure from "../plan/CoucheMesure.jsx";
 import { CoucheContraintes, CoucheMurs, CoucheSaisie, EtiquettesContraintes } from "./CoucheContraintes.jsx";
 
-const TOL_DESIGNATION_PX = 6, TOL_ACCROCHE_PX = 10, SEUIL_GLISSER_PX = 3, ZOOM_FOCUS_MAX = 160;
+const TOL_DESIGNATION_PX = 6, SEUIL_GLISSER_PX = 3, ZOOM_FOCUS_MAX = 160;
 const MASQUES = ["releve", "stations", "faces"];
 
 function Bouton({ T, titre, onClick, children }) {
@@ -39,7 +43,6 @@ export default function PlanSaisie({ T, objets, contraintes, selection, onSelect
   const [vue, setVue] = useState({ echelle: 40, decalX: 40, decalY: hauteur - 40 });
   const [brouillon, setBrouillon] = useState([]);
   const [curseur, setCurseur] = useState(null);
-  const [mesure, setMesure] = useState(null);
   const [fantome, setFantome] = useState(null);
   const geste = useRef(null);
 
@@ -47,9 +50,10 @@ export default function PlanSaisie({ T, objets, contraintes, selection, onSelect
   const dessinees = useMemo(() => contraintes.filter((c) => c.geometry), [contraintes]);
   const cible = useMemo(() => emprise(objets), [objets]);
   const designables = useMemo(() => elementsDesignables(affiches.filter((o) => o.kind !== "TEXT"), dessinees), [affiches, dessinees]);
+  const mesureOutil = useMesure({ actif: outil === "measure", objets: affiches, vue });
   const saisie = outil !== "select";
-  const sommets = useMemo(() => (saisie ? sommetsAccrochables([...affiches.map((o) => o.geometry), ...dessinees.map((c) => c.geometry)]) : []),
-    [affiches, dessinees, saisie]);
+  const sommets = useMemo(() => (saisie && outil !== "measure" ? sommetsAccrochables([...affiches.map((o) => o.geometry), ...dessinees.map((c) => c.geometry)]) : []),
+    [affiches, dessinees, saisie, outil]);
   const sommetsObjets = useMemo(() => (onDeplacer ? sommetsAccrochables(affiches.map((o) => o.geometry)) : []), [affiches, onDeplacer]);
 
   useEffect(() => {
@@ -76,7 +80,7 @@ export default function PlanSaisie({ T, objets, contraintes, selection, onSelect
     const cx = (b.minX + b.maxX) / 2, cy = (b.minY + b.maxY) / 2;
     setVue({ echelle: e, decalX: taille.w / 2 - cx * e, decalY: taille.h / 2 + cy * e });
   }, [focus]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { setBrouillon([]); setMesure(null); setCurseur(null); }, [outil]);
+  useEffect(() => { setBrouillon([]); setCurseur(null); }, [outil]);
 
   const terminer = (pts) => {
     const g = geometrieSaisie(outil, pts);
@@ -86,7 +90,7 @@ export default function PlanSaisie({ T, objets, contraintes, selection, onSelect
   useEffect(() => {
     const clavier = (e) => {
       if (e.target?.closest?.("input,textarea,select")) return;
-      if (e.key === "Escape") { setBrouillon([]); setMesure(null); }
+      if (e.key === "Escape") setBrouillon([]);
       if (e.key === "Enter" && brouillon.length) terminer(brouillon);
       if (e.key === "Backspace" && brouillon.length) setBrouillon((d) => d.slice(0, -1));
     };
@@ -98,14 +102,9 @@ export default function PlanSaisie({ T, objets, contraintes, selection, onSelect
   const position = (e) => { const p = e.target.getStage()?.getPointerPosition(); return p ? [p.x, p.y] : [0, 0]; };
   const cliquer = (ecran, double) => {
     if (outil === "select") { onSelection?.(elementSous(designables, versMonde(vue, ecran), TOL_DESIGNATION_PX, vue.echelle)); return; }
+    if (outil === "measure") { mesureOutil.cliquer(ecran); return; }
     const p = accroche(ecran).point;
     if (outil === "point") { terminer([p]); return; }
-    if (outil === "measure") {
-      const suite = [...brouillon, p];
-      if (suite.length === 2) { setMesure({ a: suite[0], b: suite[1], distance: Math.hypot(suite[1][0] - suite[0][0], suite[1][1] - suite[0][1]) }); setBrouillon([]); }
-      else { setMesure(null); setBrouillon(suite); }
-      return;
-    }
     if (double && brouillon.length) { terminer(brouillon); return; }
     setBrouillon([...brouillon, p]);
   };
@@ -121,7 +120,8 @@ export default function PlanSaisie({ T, objets, contraintes, selection, onSelect
     }
   };
   const surMouvement = (e) => {
-    if (saisie) setCurseur(accroche(position(e)));
+    if (outil === "measure") mesureOutil.survoler(position(e));
+    else if (saisie) setCurseur(accroche(position(e)));
     const g = geste.current;
     if (!g || g.doigts) return;
     const dx = e.evt.clientX - g.x, dy = e.evt.clientY - g.y;
@@ -181,7 +181,7 @@ export default function PlanSaisie({ T, objets, contraintes, selection, onSelect
               <button type="button" onClick={() => terminer(brouillon)} style={{ border: 0, background: "none", color: "#d6246e", cursor: "pointer", fontWeight: 700 }}>Terminer</button>·
               <button type="button" onClick={() => setBrouillon([])} style={{ border: 0, background: "none", color: T.textMuted, cursor: "pointer" }}>Annuler</button></span>
           )}
-          {mesure && <span data-plan-v2-mesure="" style={{ fontSize: 12 }}>Mesure : <b>{mesure.distance.toFixed(3).replace(".", ",")} m</b></span>}
+          {mesureOutil.mesure && <span data-plan-v2-mesure={mesureOutil.mesure.distance_m} style={{ fontSize: 12 }}>Mesure : <b>{texteMesure(mesureOutil.mesure.distance_m)}</b></span>}
           <Bouton T={T} titre="Dézoomer" onClick={() => setVue((v) => zoomerEn(v, [taille.w / 2, taille.h / 2], 1 / 1.2))}><Icon as={ZoomOut} size={14}/></Bouton>
           <Bouton T={T} titre="Zoomer" onClick={() => setVue((v) => zoomerEn(v, [taille.w / 2, taille.h / 2], 1.2))}><Icon as={ZoomIn} size={14}/></Bouton>
           <Bouton T={T} titre="Ajuster à l'écran" onClick={() => cible && setVue(cadrer(cible, taille.w, taille.h))}><Icon as={Maximize} size={14}/></Bouton>
@@ -201,7 +201,8 @@ export default function PlanSaisie({ T, objets, contraintes, selection, onSelect
               <CoucheObjets objets={affiches} selection={selection} echelle={vue.echelle}/>
               <CoucheMurs objets={affiches} statuts={statuts}/>
               <CoucheContraintes contraintes={dessinees} selection={selection} echelle={vue.echelle}/>
-              <CoucheSaisie brouillon={brouillon} curseur={curseur} outil={outil} mesure={mesure} fantome={fantome} echelle={vue.echelle}/>
+              <CoucheSaisie brouillon={brouillon} curseur={curseur} outil={outil} fantome={fantome} echelle={vue.echelle}/>
+              <CoucheMesure outil={outil === "measure" ? mesureOutil : null} echelle={vue.echelle}/>
             </Group>
           </Layer>
           <Layer listening={false}>

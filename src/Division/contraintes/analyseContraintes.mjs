@@ -17,7 +17,8 @@ import { evaluate as evaluerAction } from "../regles/moteurRegles.mjs";
 import { effective } from "../regles/proReferentiel.mjs";
 import { construireContexte } from "../regles/proContexte.mjs";
 import { rapportPreparation } from "../generateur/generateur.mjs";
-import { revueNiveau, statutNiveau, numeroEtat } from "./validationNiveau.mjs";
+import { revueNiveau, statutNiveau } from "./validationNiveau.mjs";
+import { numeroEtat } from "../etat/versions.mjs";
 import { construireRevue, themesRevue } from "./revueGuidee.mjs";
 
 export const GAMME_PAR_DEFAUT = "EQUILIBREE";
@@ -28,7 +29,7 @@ export { TIER_KEYS };
 export function niveauGenerateur(niveau, version) {
   const n = (v) => (v === null || v === undefined || v === "" ? null : Number(v));
   return { level_id: niveau?.id ?? null, label: niveau?.libelle ?? null, elevation_m: n(niveau?.altitude_m),
-    ceiling_height_m: n(niveau?.hsp_m), plan_version: version?.version ?? null, state_version: numeroEtat(version) };
+    ceiling_height_m: n(niveau?.hsp_m), plan_version: version?.version ?? null, state_version: version ? numeroEtat(version) : null };
 }
 
 /** Paramètres de la gamme (réglages de l'étude, sinon réglages par défaut du moteur). */
@@ -54,7 +55,7 @@ export function resumeContexte(env) {
  */
 export function analyserContraintes({ etat, niveau, version, validations = [], configGammes = null, gamme = GAMME_PAR_DEFAUT }) {
   const revue = revueNiveau(etat);
-  const statut = statutNiveau(validations, version);
+  const statut = statutNiveau(version, validations);
   const out = { revue, statut, preparation: null, groupes: null, themes: null, contexte: null, erreur: null };
   const lvl = niveauGenerateur(niveau, version);
   try {

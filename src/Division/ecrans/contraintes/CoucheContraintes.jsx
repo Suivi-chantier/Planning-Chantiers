@@ -70,8 +70,8 @@ export function EtiquettesContraintes({ contraintes, vue, attenue = false }) {
   });
 }
 
-/** Saisie en cours (tracé provisoire, mesure, fantôme de déplacement, sommet accroché) — monde. */
-export function CoucheSaisie({ brouillon, curseur, outil, mesure, fantome, echelle }) {
+/** Saisie en cours (tracé provisoire, fantôme de déplacement, sommet accroché) — monde. */
+export function CoucheSaisie({ brouillon, curseur, outil, fantome, echelle }) {
   const px = (n) => n / echelle;
   return (
     <Group listening={false}>
@@ -80,7 +80,6 @@ export function CoucheSaisie({ brouillon, curseur, outil, mesure, fantome, echel
           closed={outil === "polygon"} strokeScaleEnabled={false}/>
       )}
       {brouillon.map((p, i) => <Circle key={i} x={p[0]} y={p[1]} radius={px(3)} fill={SEL}/>)}
-      {mesure && <Line points={aplatir([mesure.a, mesure.b])} stroke="#0f172a" strokeWidth={2} strokeScaleEnabled={false}/>}
       {fantome && <Circle x={fantome[0]} y={fantome[1]} radius={px(9)} stroke={SEL} strokeWidth={2} dash={[4, 3]} strokeScaleEnabled={false}/>}
       {curseur?.accroche === "vertex" && outil !== "select" && (
         <Rect x={curseur.point[0] - px(5)} y={curseur.point[1] - px(5)} width={px(10)} height={px(10)} stroke={SEL} strokeWidth={1.5} strokeScaleEnabled={false}/>

@@ -5,7 +5,7 @@
 // Le résultat (même refusé) est enregistré dans division_validations_niveau.
 // ─────────────────────────────────────────────────────────────────────────────
 import React, { useState } from "react";
-import { LIBELLE_STATUT } from "../../contraintes/validationNiveau.js";
+import { LIBELLES_STATUT as LIBELLE_STATUT } from "../../contraintes/validationNiveau.js";
 import { Pastille, Section, champStyle, lienStyle } from "./uiContraintes.jsx";
 
 const GENRE = { NONE: "neutral", VALIDATED: "validated", VALIDATED_WITH_RESERVES: "conditional", REFUSED: "blocking", STALE: "unknown" };

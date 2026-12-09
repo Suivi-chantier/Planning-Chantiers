@@ -6,8 +6,8 @@ fusion, aucune fusion sans le feu vert de François.
 | Lot | Contenu | Statut |
 |---|---|---|
 | 0 | État des lieux en lecture seule | terminé, validé le 09/12/2026 |
-| 1 | Une même personne des deux côtés | migration appliquée, mise en ligne en cours (accord de François du 09/12/2026) |
-| 2 | Transmission d'un bien à la Rénovation | à faire |
+| 1 | Une même personne des deux côtés | en ligne le 09/12/2026, interrupteur sur « Coupé » |
+| 2 | Transmission d'un bien à la Rénovation | migration appliquée, send-push déployée, mise en ligne en cours (accord de François du 09/12/2026) |
 | 3 | L'Invest suit les travaux | à faire |
 | 4 | Budget Invest, devis et coût réel | à faire |
 
@@ -446,6 +446,194 @@ une fois l'interrupteur ouvert (liste du lot 0, § 7) :
 
 ---
 
+## Lot 2 — transmettre un bien acheté à la Rénovation (09/12/2026)
+
+Statut : **en attente de François**. Le code est prêt ; la migration n'est pas
+appliquée et le service d'envoi des notifications n'est pas encore mis à jour.
+Rien ne change pour personne tant que l'interrupteur « Passerelles Invest »
+reste sur « Coupé ».
+
+### Ce qui change, une fois l'interrupteur ouvert
+
+**Conseillers Invest (fiche d'un bien)**
+- Un bouton « Transmettre à la Rénovation » apparaît quand le bien est
+  « Offre acceptée » ou « En cours d'acquisition ».
+- Il ouvre une fenêtre en 3 étapes :
+  1. **Acquéreur.** Il est pré-choisi seulement s'il n'y a qu'une seule
+     proposition « offre en cours » (Châteauneuf : LÉO et LÉA). Sinon on choisit
+     soi-même ; l'application ne devine jamais.
+  2. **Fiche client Rénovation.** On lie une fiche existante ou on en crée une,
+     avec la même fenêtre qu'au lot 1.
+  3. **Opération.** « Créer une opération » (nom et adresse du bien, sans
+     chantier, sans chargé d'affaires) ou « Rattacher à une opération
+     existante ».
+     - Les opérations de la même ville ou du même code postal sont proposées
+       en premier, même avec une orthographe proche (Montiliers / Montilliers).
+     - Une opération déjà liée à un autre bien est affichée mais ne peut pas
+       être choisie.
+- Un récapitulatif s'affiche avant de valider : bien, acquéreur, fiche client,
+  opération, budget transmis.
+- Le budget transmis est le budget travaux du bien (même règle que la vue
+  Mission). S'il est vide, la fenêtre affiche « budget non renseigné » et rien
+  n'est enregistré à la place d'un montant.
+- Après la transmission, la fiche affiche « Transmis à la Rénovation le … par
+  … » et un bouton « Voir l'opération ». Le bouton de transmission disparaît.
+  Une deuxième transmission est impossible : la base elle-même refuse deux
+  opérations pour un même bien, même en cas de double clic.
+
+**Chargés d'affaires et bureau Rénovation (page Opérations)**
+- Une opération transmise sans chargé d'affaires porte le badge « Transmis par
+  Invest ».
+- La fiche de l'opération montre un bloc « Provenance Invest » en lecture
+  seule :
+  - le bien, sa photo, les données de visite, l'annonce et le dossier Drive ;
+  - le budget transmis ;
+  - les dates d'acquisition, « non renseignée » quand elles manquent ;
+  - le conseiller Invest et l'acquéreur.
+- **Budget figé (Q2).** Si le budget est modifié ensuite côté Invest, un
+  bandeau « budget Invest modifié : X € → Y € » s'affiche. Le budget transmis
+  ne change pas.
+- **Abandon (Q3).** Si le bien est ensuite abandonné, refusé ou archivé côté
+  Invest, un bandeau le signale avec un bouton vers « Marquer perdu ». Rien
+  n'est changé automatiquement : ni statut, ni chantier.
+- Une personne qui n'a pas accès aux pages Invest (par exemple la comptable)
+  voit seulement : « Provenance Invest : transmis le … ; détails réservés à
+  l'équipe Invest ».
+
+**Notifications (Q1)**
+- « Nouveau bien transmis par Invest » va au chargé d'affaires de l'opération.
+- S'il n'y en a pas (cas d'une opération créée par la transmission), elle va
+  au « Responsable des transmissions Invest ».
+- Ce responsable se choisit dans les Réglages (Outils → Passerelles Invest),
+  parmi les utilisateurs Rénovation actifs.
+- Sans destinataire, l'application l'écrit en toutes lettres : « transmission
+  sans destinataire : à désigner dans les Réglages ».
+- « Bien transmis abandonné côté Invest » suit les mêmes règles de
+  destinataire.
+- Ces notifications respectent les règles des autres :
+  - interrupteur général des notifications ;
+  - heures de silence ;
+  - préférences de chacun ;
+  - une seule notification par opération.
+- L'abandon est détecté par une tâche automatique, à un seul endroit :
+  - elle tourne en semaine, la nuit et l'après-midi ;
+  - elle profite des réveils déjà programmés, sans nouveau réveil ;
+  - un même abandon n'est notifié qu'une fois.
+
+### Qui voit quoi, selon l'interrupteur
+
+| Position | Ce qu'on voit |
+|---|---|
+| Coupé | Application identique à aujourd'hui. Seule lecture ajoutée : celle de l'interrupteur, qui existait déjà au lot 1. Aucune notification, aucune tâche automatique ne fait quoi que ce soit |
+| Admins seulement (tests) | Bouton, badge, bloc et notifications pour les administrateurs seulement. Un non-administrateur n'est jamais notifié, même s'il est chargé d'affaires ou responsable des transmissions |
+| Tout le monde | Comme décrit ci-dessus. Le bloc détaillé est réservé à ceux qui ont accès aux pages Invest ; les autres voient la version courte |
+
+Aucun droit d'accès n'a été modifié : pas de nouvelle règle d'accès, pas de
+nouveau rôle, liste des pages inchangée.
+
+### Migration (NON appliquée, numéro provisoire)
+
+Fichier : `20261209153404_passerelles_transmission_invest.sql` (appliquée le 09/12/2026).
+
+**Ce qu'elle ajoute**
+- Sur les opérations, 5 informations facultatives, vides pour toutes les
+  opérations existantes :
+  - le bien Invest ;
+  - l'acquéreur ;
+  - la date de transmission ;
+  - qui a transmis ;
+  - le budget figé.
+- Si un bien ou un client Invest est supprimé, seul le lien disparaît.
+  L'opération et ses chantiers restent.
+- Une règle « une seule opération par bien ».
+- Les deux nouveaux types de notification (P1, P2) dans la liste des types
+  acceptés. La liste existante est reprise telle quelle.
+
+**Ce qu'elle ne fait pas**
+- Rien n'est supprimé ni réécrit.
+- Elle ne crée aucune table et ne touche à aucune règle d'accès.
+
+**Vérifications faites sur la base (lecture seule, 09/12/2026)**
+- Ces colonnes et cette règle n'existent pas encore.
+- La liste actuelle des types de notification est C1 à D4, S1, S2 et test.
+
+**Retour en arrière** : `sql/202612_passerelles_transmission_invest_rollback.sql`.
+
+Tant que la migration n'est pas appliquée, avec l'interrupteur ouvert :
+- la fiche du bien affiche « Transmission Invest indisponible : la mise à
+  jour de la base (lot 2) n'est pas encore appliquée » ;
+- la page Opérations fonctionne comme aujourd'hui.
+
+### Service d'envoi des notifications à mettre à jour
+
+Le service « send-push » doit être redéployé. Il gagne deux façons d'envoyer :
+- **à une personne nommée**, utilisée par la tâche automatique des abandons ;
+- **notification de transmission**, demandée par la fiche du bien juste après
+  la transmission. C'est le service qui choisit le destinataire, jamais le
+  navigateur.
+
+Tant qu'il n'est pas redéployé :
+- la transmission fonctionne ;
+- la fenêtre affiche « service des notifications pas encore mis à jour
+  (déploiement en attente) » ;
+- aucune notification n'est envoyée.
+
+### Choix faits (et comment revenir en arrière)
+
+| Choix | Pourquoi | Retour en arrière |
+|---|---|---|
+| Un bien **archivé** côté Invest est traité comme abandonné (bandeau + notification) | Un bien archivé ne sera plus acheté ; ne rien dire laisserait l'opération en attente sans raison | Règle isolée dans le module des biens (une ligne) |
+| La transmission ne crée **aucun chantier** et ne touche à aucun chantier existant (Q7) | Décision de François | — |
+| Si la création échoue au moment de poser le lien (ex. : quelqu'un a transmis le même bien au même instant), l'opération vide qui vient d'être créée est archivée et un message l'explique | Ne pas laisser d'opération orpheline | — |
+| Notifications de transmission et d'abandon : deux nouveaux types (P1, P2) adressés à une personne, à côté des notifications par rôle | Les notifications existantes vont à un rôle ; celles-ci vont à une personne précise | Couper l'interrupteur |
+| Détection des abandons par une tâche automatique, au lieu d'un calcul à chaque ouverture de page | Un seul endroit décide d'envoyer, et un abandon n'est notifié qu'une fois | Couper l'interrupteur : la tâche ne lit plus rien |
+
+### Plan de test du lot 2
+
+À faire après la migration et la mise à jour du service d'envoi.
+
+1. **Interrupteur sur « Coupé ».** Fiche du bien Châteauneuf et page
+   Opérations : rien de nouveau, tout est identique à aujourd'hui.
+2. **Interrupteur sur « Admins seulement », transmission de Châteauneuf.**
+   - Le bouton « Transmettre à la Rénovation » est visible (le bien est
+     « Offre acceptée »).
+   - Étape 1 : LÉO et LÉA sont pré-choisis.
+   - Étape 2 : lier ou créer la fiche client Rénovation.
+   - Étape 3 : « Créer une opération ».
+   - Le récapitulatif montre un budget de 101 918 €.
+   - Après validation, la fiche affiche « Transmis à la Rénovation le … par … »
+     et le bouton « Voir l'opération » ouvre la nouvelle opération, sans
+     chantier, avec le badge « Transmis par Invest » et le bloc « Provenance
+     Invest ».
+3. **Deuxième transmission impossible.** Le bouton n'apparaît plus sur la
+   fiche de Châteauneuf. Avec deux onglets ouverts, la seconde validation est
+   refusée (« Ce bien a déjà été transmis à la Rénovation »).
+4. **Montiliers, rattachement.** Le bien doit d'abord passer « Offre acceptée ».
+   - Étape 3 : l'opération existante « Montilliers » est proposée en tête,
+     malgré l'orthographe différente.
+   - « Rattacher » ; ses chantiers, son statut et son chargé d'affaires (Loris
+     Bessonneau) ne changent pas.
+5. **Notification.**
+   - Montiliers : notification reçue par le chargé d'affaires de l'opération.
+   - Châteauneuf : par le responsable des transmissions choisi dans les
+     Réglages.
+   - Sans responsable désigné : message « transmission sans destinataire : à
+     désigner dans les Réglages ».
+6. **Abandon.**
+   - Passer un bien transmis à « Abandonné » côté Invest.
+   - Après le passage suivant de la tâche automatique, le chargé d'affaires
+     (ou le responsable) reçoit une notification.
+   - L'opération montre le bandeau d'abandon avec le bouton vers « Marquer
+     perdu ».
+   - Aucun statut ni chantier n'a changé.
+7. **Budget.** Modifier le budget travaux du bien côté Invest : le bandeau
+   « budget Invest modifié : 101 918 € → … » apparaît sur l'opération.
+8. **Comptable.** Avec l'interrupteur sur « Tout le monde », la comptable ouvre
+   l'opération : elle voit « Provenance Invest : transmis le … ; détails
+   réservés à l'équipe Invest », sans message d'erreur.
+
+---
+
 ## Questions pour François
 
 **Réponses de François du 09/12/2026 (voir le journal) : propositions retenues
@@ -486,14 +674,23 @@ ou « OK sauf Q11 : oui pour les commerciaux ».
 | 09/12/2026 | Lot 1 rendu, arrêt en attente de François : feu vert pour la migration et la fusion | — |
 | 09/12/2026 | Lot 1 corrigé : interrupteur à **3 positions** (« Coupé », « Admins seulement (tests) », « Tout le monde ») au lieu de 2. Raison : décision Q6 de François (« fonction livrée désactivée, réservée à l'admin pour les tests, puis ouverte à tous »). « Admin » = rôle admin du profil, notion déjà en place ; aucun droit modifié. Une ancienne valeur « activé » sans position est lue « Tout le monde » | Mettre l'interrupteur sur « Coupé » |
 | 09/12/2026 | François : « oui aux deux ». Migration appliquée (version 20261209144601, fichier renommé) et lot 1 mis en ligne, interrupteur laissé sur « Coupé » | `sql/202612_passerelles_clients_invest_rollback.sql` ; interrupteur sur « Coupé » |
+| 09/12/2026 | Lot 1 en ligne (migration version 20261209144601), interrupteur sur « Coupé ». Lot 2 lancé avec les réponses Q1 (destinataire : chargé d'affaires, sinon responsable des transmissions choisi dans les Réglages, sinon « sans destinataire » affiché), Q2 (budget figé, bandeau si modifié), Q3 (abandon : bandeau et notification, aucun changement automatique) | — |
+| 09/12/2026 | Lot 2 : un bien archivé côté Invest est traité comme abandonné | Règle isolée dans le module des biens |
+| 09/12/2026 | Lot 2 rendu, arrêt en attente de François : feu vert pour la migration, la mise à jour du service d'envoi des notifications et la fusion | — |
+| 09/12/2026 | François : « oui aux trois ». Migration appliquée (version 20261209153404, fichier renommé), send-push redéployée (version 9, fichiers relus identiques), lot 2 mis en ligne, interrupteur inchangé | `sql/202612_passerelles_transmission_invest_rollback.sql` ; send-push : redéployer la version de main ; interrupteur sur « Coupé » |
 
 ## Migrations
 
 | Lot | Fichier | Contenu | Statut |
 |---|---|---|---|
 | 1 | `20261209144601_passerelles_clients_invest.sql` | Colonne facultative « client Invest » sur la fiche client Rénovation + index | **appliquée le 09/12/2026** (accord de François). Avant : colonne et index absents. Après : version 20261209144601 enregistrée, colonne présente, 15 fiches, 0 liée |
+| 2 | `20261209153404_passerelles_transmission_invest.sql` | 5 colonnes facultatives « provenance Invest » sur les opérations, règle « une opération par bien », types de notification P1 et P2 | **appliquée le 09/12/2026** (accord de François). Avant : colonnes et index absents, types existants tous dans la nouvelle liste. Après : version enregistrée, 5 colonnes + index, 39 opérations, 0 liée. send-push redéployée (version 9) |
 
 ## Ce qui reste à faire par François
+
+- **Lot 2** : autoriser l'application de la migration et la mise à jour du
+  service d'envoi des notifications, puis la mise en ligne ; choisir le
+  « Responsable des transmissions Invest » dans les Réglages.
 
 - **Lot 1** : autoriser l'application de la migration, puis la fusion de la
   demande de fusion ; ouvrir l'interrupteur (admins, puis tout le monde) quand il le souhaite ; lier à la
@@ -508,3 +705,5 @@ ou « OK sauf Q11 : oui pour les commerciaux ».
 Lot 0 : rien à tester, aucune modification.
 
 Lot 1 : voir « Plan de test du lot 1 » dans la section du lot 1.
+
+Lot 2 : voir « Plan de test du lot 2 » dans la section du lot 2.

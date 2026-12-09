@@ -12,7 +12,8 @@
 // Chaque fonction renvoie { …, erreur } et ne lève pas.
 // ─────────────────────────────────────────────────────────────────────────────
 import { enregistrerValidation, listerValidations, lireVersionCourante } from "./planDonnees.js";
-import { derniereValidation, estCourante, numeroEtat, validationTechnique } from "../contraintes/validationNiveau.js";
+import { conflitVersion, derniereValidation, estCourante, validationTechnique } from "../contraintes/validationNiveau.js";
+import { numeroEtat } from "../etat/versions.mjs";
 
 /** Validations d'un niveau (géométrie et technique, la plus récente d'abord) → { validations, erreur }. */
 export const lireValidationsNiveau = (client, niveauId) => listerValidations(client, niveauId);
@@ -26,10 +27,8 @@ export async function validerTechniqueNiveau(client, { etudeId, niveauId, versio
   const cur = await lireVersionCourante(client, niveauId);
   if (cur.erreur) return { validation: null, conflit: false, erreur: cur.erreur };
   if (!cur.version) return { validation: null, conflit: false, erreur: "Aucun plan pour ce niveau." };
-  if (cur.version.version !== versionBase) {
-    return { validation: null, conflit: true,
-      erreur: `Validation demandée sur v${versionBase}, dernière version v${cur.version.version} : rechargez.` };
-  }
+  const conflit = conflitVersion(versionBase, cur.version.version);
+  if (conflit) return { validation: null, conflit: true, erreur: `${conflit.message} Rechargez.` };
   const lues = await listerValidations(client, niveauId, "GEOMETRY");
   if (lues.erreur) return { validation: null, conflit: false, erreur: lues.erreur };
   const geometrie = derniereValidation(lues.validations, "GEOMETRY");

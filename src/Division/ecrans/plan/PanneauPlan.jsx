@@ -2,7 +2,8 @@
 // Page « Plan v2 » — plan d'un niveau : import du relevé, plan affiché
 // (version courante, relue à l'ouverture), résumé à côté, rapport d'import.
 // Analyse (contrôle de la géométrie, revue) : analyserPlan du moteur, sur
-// l'état enregistré (VuePlan.jsx) ; affichage seulement.
+// l'état enregistré (VuePlan.jsx). Sous le plan (tâche 7) : niveau actif,
+// validation de la géométrie et sortie paramétrique (BlocNiveauPlan.jsx).
 // Onglet « Contraintes » (tâche 10) : saisie des contraintes, revue guidée,
 // validation technique (ecrans/contraintes/EcranContraintes.jsx).
 // ─────────────────────────────────────────────────────────────────────────────
@@ -13,12 +14,13 @@ import { lireImportEtFichier } from "../../donnees/importDonnees.js";
 import BlocImport from "./BlocImport.jsx";
 import VuePlan from "./VuePlan.jsx";
 import RapportImport from "./RapportImport.jsx";
+import BlocNiveauPlan from "./BlocNiveauPlan.jsx";
 import EcranContraintes from "../contraintes/EcranContraintes.jsx";
 
 const dateFr = (d) => (d ? new Date(d).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) : "");
 const ORIGINE = { IMPORT: "import du relevé", USER_EDIT: "modification", UNDO: "annulation", REDO: "rétablissement", CHECKPOINT: "jalon" };
 
-export default function PanneauPlan({ T, s, etude, niveau, lectureSeule = false, onVersion }) {
+export default function PanneauPlan({ T, s, etude, niveau, lectureSeule = false, onVersion, onNiveauModifie, onStatut }) {
   const [plan, setPlan] = useState({ charge: false, version: null, erreur: null });
   const [rapport, setRapport] = useState({ import: null, fichier: null, erreur: null });
   const [message, setMessage] = useState(null);
@@ -72,7 +74,11 @@ export default function PanneauPlan({ T, s, etude, niveau, lectureSeule = false,
               Version {v.version} du plan · {ORIGINE[v.origine] || v.origine} · {dateFr(v.created_at)}
               {message ? <span style={{ marginLeft: 6, color: T.text }}>— {message}</span> : null}
             </div>
-            <VuePlan T={T} s={s} etat={v.etat} niveau={niveau} version={v.version} cleCadrage={`${niveau.id}:${v.version}`}/>
+            <VuePlan T={T} s={s} etat={v.etat} niveau={niveau} version={v.version} cleCadrage={`${niveau.id}:${v.version}`}
+              panneau={({ analyse, mesure }) => (
+                <BlocNiveauPlan T={T} s={s} client={supabase} etude={etude} niveau={niveau} version={v.version} analyse={analyse} mesure={mesure}
+                  rapport={rapport.import?.rapport} lectureSeule={lectureSeule} onNiveauModifie={onNiveauModifie} onStatut={onStatut} onRecharger={charger}/>
+              )}/>
             <div style={{ marginTop: 14 }}>
               <div style={{ ...s.titre, fontSize: 14 }}>Rapport d'import</div>
               {rapport.erreur ? <div style={s.erreur}>Rapport illisible ({rapport.erreur}).</div>

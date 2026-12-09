@@ -7,7 +7,7 @@
 import assert from "node:assert/strict";
 import { construireSource, simulationsDuBien } from "../src/Invest/opportunites/sourceOpportunite.mjs";
 import { preparerValidation } from "../src/Invest/opportunites/validation.mjs";
-import { evaluerChecklist, controlerConfidentialite } from "../src/Invest/opportunites/checklist.mjs";
+import { evaluerChecklist, controlerConfidentialite, empreintePhotosRetenues } from "../src/Invest/opportunites/checklist.mjs";
 import { ligneOpportunite } from "../src/Invest/opportunites/listeOpportunites.mjs";
 import {
   photosAFiger, photosDeVersion, photoPrincipaleAffichee, cheminsProteges, cheminsASupprimer, retirerPhoto, selectionAvecPhotos,
@@ -259,7 +259,7 @@ test("5f. alerte de confidentialité : un texte contenant l'adresse est signalé
 // ─── Photos figées ───────────────────────────────────────────────────────────
 const ctxValidation = (selection, reglages = null) => {
   const o = opp({ selection, statut: "en_attente_validation" });
-  const v = brouillon(complet, { checklist: [{ cle: "disponibilite_verifiee", coche: true, date: "2026-11-29" }] });
+  const v = brouillon(complet, { checklist: [{ cle: "disponibilite_verifiee", coche: true, date: "2026-11-29" }, { cle: "photos_sans_adresse", coche: true, photos: empreintePhotosRetenues(selection) }] });
   const cl = evaluerChecklist({ donnees: v.donnees, opportunite: o, bien, manuel: v.checklist, aujourdhui: "2026-12-01" });
   return { opportunite: o, version: v, bien: { ...bien, statut: bien.statut }, simulation, utilisateur: { id: "u-admin", role: "admin" }, checklist: cl, maintenant: "2026-12-01T10:00:00.000Z", confirmationPreparateur: false, reglages };
 };

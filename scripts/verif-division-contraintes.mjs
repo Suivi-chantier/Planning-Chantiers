@@ -42,7 +42,7 @@ const VN = await charger("src/Division/contraintes/validationNiveau.mjs");
 const AC = await charger("src/Division/contraintes/analyseContraintes.mjs");
 const ED = await charger("src/Division/donnees/editionPlanDonnees.js");
 const CD = await charger("src/Division/donnees/contraintesDonnees.js");
-const PD = await charger("src/Division/donnees/planDonnees.js");
+const ND = await charger("src/Division/donnees/niveauxDonnees.js");
 
 // ── Comparaison (nombres : écart ≤ 1e-6, références arrondies à 9 décimales) ──
 const TOL = 1e-6;
@@ -211,10 +211,16 @@ for (const sc of REF.scenarios) {
       if (r.erreur) break;
       courante = { ...r.version, etat: r.etat };
     } else if (e.action === "validate_geometry") {
-      // Validation de la géométrie (tâche 7) : la ligne enregistrée par Profero Plan est reprise telle quelle.
-      const v = e.validation;
-      await PD.enregistrerValidation(client, { ...base, type: "GEOMETRY", versionPlan: v.plan_version, versionEtat: v.state_version,
-        statut: v.status, bloquants: v.blockers, reserves: v.reserves, details: v.details, note: v.note });
+      // Validation de la géométrie : service de la tâche 7 (validerGeometrieNiveau), comparé à Profero Plan.
+      const r = await ND.validerGeometrieNiveau(client, { ...base, versionBase: courante.version, echelleConfirmee: !!e.scale_confirmed, note: e.validation.note });
+      const v = r.validation;
+      compter(F4, !r.erreur && !!v, `${nom} : géométrie (tâche 7) enregistrée`, [r.erreur]);
+      if (v) {
+        comparer(F4, `${nom} : géométrie ${e.validation.status} (service de la tâche 7)`, {
+          type: v.type, statut: v.statut, version_plan: v.version_plan, version_etat: v.version_etat, bloquants: v.bloquants, reserves: v.reserves, details: v.details,
+        }, { type: e.validation.kind, statut: e.validation.status, version_plan: e.validation.plan_version, version_etat: e.validation.state_version,
+          bloquants: e.validation.blockers, reserves: e.validation.reserves, details: e.validation.details });
+      }
       await verifierLecture(nom, e, courante);
       continue;
     } else if (e.action === "validate_technical") {
@@ -294,10 +300,10 @@ for (const sc of REF.scenarios) {
   const t = RG.themesRevue(vide, null);
   compter(F, t[0].genre === "unknown" && t[0].texte === "aucun mur identifié sur ce plan" && t[1].genre === "blocking" && t[1].texte === "…",
     "sans mur ni rapport de préparation : structure « inconnue », accès « … » (jamais présentés comme validés)");
-  const s = VN.statutNiveau([], { version: 3, version_etat: 2 });
+  const s = VN.statutNiveau({ version: 3, version_etat: 2 }, []);
   compter(F, s.geometry.status === "NONE" && s.technical.status === "NONE" && !s.available_for_generator && s.state_version === 2, "aucune validation : statut « non validée »");
   const val = [{ type: "TECHNICAL", statut: "VALIDATED", version_plan: 2, version_etat: 2, created_at: "2" }, { type: "GEOMETRY", statut: "VALIDATED", version_plan: 2, version_etat: 2, created_at: "1" }];
-  const s2 = VN.statutNiveau(val, { version: 3, version_etat: 3 });
+  const s2 = VN.statutNiveau({ version: 3, version_etat: 3 }, val);
   compter(F, s2.geometry.status === "STALE" && s2.technical.status === "STALE" && !s2.technically_validated, "plan modifié après validation : « à revalider »");
   const pro = AC.reglesProSurPlan();
   compter(F, pro.length === 10 && pro.every((r) => r.statut === "NOT_EVALUABLE") && !pro.some((r) => r.statut === "PASS"),
@@ -332,6 +338,13 @@ for (const sc of REF.scenarios) {
   const plan = src["PlanSaisie.jsx"] || "";
   compter(F, /geometrieSaisie\(/.test(plan) && /accrocher\(/.test(plan) && /elementSous\(/.test(plan) && /opDeplacer|onDeplacer/.test(plan),
     "plan : outils Point / Ligne / Zone (accrochage, désignation, déplacement d'un point)");
+  compter(F, /useMesure\(/.test(plan) && /CoucheMesure/.test(plan) && !/Math\.hypot\(suite/.test(plan),
+    "Mesure : celle de la tâche 7 (useMesure, CoucheMesure), pas de second calcul");
+  const vn = lire("src/Division/contraintes/validationNiveau.mjs");
+  const os = lire("src/Division/contraintes/outilsSaisie.mjs");
+  compter(F, /from "\.\.\/niveaux\/validationNiveau\.mjs"/.test(vn) && !/function (statutNiveau|derniereValidation|estCourante)\b/.test(vn)
+    && /from "\.\.\/niveaux\/mesure\.mjs"/.test(os) && !/function (accrocher|sommetsAccrochables)\b/.test(os),
+    "un seul service : statut du niveau, validation de la géométrie et accrochage repris de la tâche 7");
   const revue = ["RevueGuidee.jsx", "ReglesPro.jsx", "ValidationTechnique.jsx"].map((f) => src[f] || "").join("\n");
   compter(F, /construireRevue|groupes/.test(revue) && /themes/.test(revue) && /operationConfirmerTout\(/.test(revue) && /reglesProSurPlan\(/.test(revue),
     "revue guidée : 4 niveaux, thèmes, confirmation des éléments proposés, règles PRO");
