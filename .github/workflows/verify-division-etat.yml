@@ -1,0 +1,27 @@
+name: Verify Division Etat
+
+on:
+  pull_request:
+    paths:
+      - 'src/Division/etat/**'
+      - 'src/Division/donnees/**'
+      - 'src/Division/geometrie/**'
+      - 'src/Division/regles/**'
+      - 'src/Division/import/**'
+      - 'tests/division/**'
+      - 'scripts/verif-division-etat.mjs'
+      - '.github/workflows/verify-division-etat.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: État du plan et versions identiques à Profero Plan (annuler puis rétablir exact, ajout seul)
+        run: node scripts/verif-division-etat.mjs

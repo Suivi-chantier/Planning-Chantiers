@@ -76,7 +76,44 @@ export function touche(a, b) {
     if (lignesDe(x).length && localiserMorceaux({ type: "MultiLineString", coordinates: lignesDe(x) }, s).has(INTERIEUR)) return false;
     return true;
   }
-  throw new Error("touche : cas sans surface non pris en charge");
+  return toucheSansSurface(a, b);
+}
+
+// Bord des composantes linéaires (règle « mod 2 » de GEOS) : extrémités présentes un nombre
+// impair de fois ; une ligne fermée n'a pas de bord.
+function bordLineaire(g) {
+  const n = new Map();
+  for (const l of lignesDe(g)) {
+    if (l.length < 2) continue;
+    for (const p of [l[0], l[l.length - 1]]) {
+      const k = `${p[0]},${p[1]}`;
+      n.set(k, (n.get(k) || 0) + 1);
+    }
+  }
+  return new Set([...n].filter(([, c]) => c % 2 === 1).map(([k]) => k));
+}
+
+// `touches` entre points et lignes (Profero Plan, règles des zones : contrainte ponctuelle ou
+// linéaire contre une action linéaire) : aucun point commun intérieur aux deux géométries.
+function toucheSansSurface(a, b) {
+  const cle = (p) => `${p[0]},${p[1]}`;
+  const da = dimension(a), db = dimension(b);
+  if (da === 0 && db === 0) return false; // des points communs sont intérieurs aux deux
+  if (da === 0 || db === 0) {
+    const [pts, l] = da === 0 ? [pointsDe(a), b] : [pointsDe(b), a];
+    const bord = bordLineaire(l);
+    const segs = segments(l);
+    return pts.every((p) => bord.has(cle(p)) || !segs.some(([r, s]) => intersectionSegments(p, p, r, s).type > 0));
+  }
+  const bordA = bordLineaire(a), bordB = bordLineaire(b);
+  for (const [p, q] of segments(a)) {
+    for (const [r, s] of segments(b)) {
+      const x = intersectionSegments(p, q, r, s);
+      if (x.type === 2) return false; // recouvrement : intérieurs communs
+      if (x.type === 1 && !bordA.has(cle(x.points[0])) && !bordB.has(cle(x.points[0]))) return false;
+    }
+  }
+  return true;
 }
 
 /** Deux surfaces dont l'intersection est une surface, sans que l'une contienne l'autre. */

@@ -14,6 +14,7 @@ import {
   Lock, AlertTriangle, ChevronDown, ChevronUp, Eye, Image as ImageIcon,
   Upload, Copy, Sparkles, Sun, Moon, LogOut, LayoutGrid, Send, Phone as PhoneIcon,
   Handshake, Bell, Briefcase, Hammer, Landmark, ClipboardList,
+  Archive, ArchiveRestore,
 } from "lucide-react";
 
 import {
@@ -1354,6 +1355,20 @@ function StockBiens({ profil, T=THEMES_INV.dark, initialFilter, peutOpportunites
   const [compareIds, setCompareIds] = useState([]);
   const [showComparateur, setShowComparateur] = useState(false);
   const [sortConfig, setSortConfig] = useState({ key:"created_at", direction:"desc" });
+  // Biens archivés : masqués de la liste principale (et de la carte), visibles
+  // seulement via le bouton « Biens archivés ». archive_le null = bien actif.
+  const [voirArchives, setVoirArchives] = useState(false);
+
+  const basculerArchive = async (b) => {
+    const archiver = !b.archive_le;
+    const libelle = b.adresse || "ce bien";
+    if (archiver && !window.confirm(`Archiver ${libelle} ?\n\nIl n'apparaîtra plus dans le Stock de biens. Rien n'est supprimé : vous le retrouverez dans « Biens archivés ».`)) return;
+    const archive_le = archiver ? new Date().toISOString() : null;
+    const { error } = await supabase.from("invest_biens").update({ archive_le }).eq("id", b.id);
+    if (error) { alert("Archivage impossible : " + error.message); return; }
+    setBiens(prev => prev.map(x => x.id === b.id ? { ...x, archive_le } : x));
+    if (archiver) setCompareIds(prev => prev.filter(id => id !== b.id));
+  };
 
   const charger = async () => {
     setLoading(true);
@@ -1390,7 +1405,9 @@ function StockBiens({ profil, T=THEMES_INV.dark, initialFilter, peutOpportunites
   ].filter(Boolean).join(" ").trim();
   const handleSort = (key) => setSortConfig(prev => ({ key, direction: prev.key === key && prev.direction === "asc" ? "desc" : "asc" }));
 
+  const nbArchives = biens.filter(b => b.archive_le).length;
   let filtered = biens.filter(b => {
+    if (!!b.archive_le !== voirArchives) return false;
     if (filtreStatut && b.statut !== filtreStatut) return false;
     if (filtreVille && b.ville !== filtreVille) return false;
     if (filtreAgentImmobilier && !normTxt(getAgentImmobilierLabel(b)).includes(normTxt(filtreAgentImmobilier))) return false;
@@ -1408,8 +1425,8 @@ function StockBiens({ profil, T=THEMES_INV.dark, initialFilter, peutOpportunites
 
   const fmtDate = d => d ? new Date(d).toLocaleDateString("fr-FR",{day:"2-digit",month:"short"}) : "—";
   const fmtEur  = v => v > 0 ? new Intl.NumberFormat("fr-FR",{maximumFractionDigits:0}).format(v)+" €" : "—";
-  const aRelancer = biens.filter(b => b.date_relance && b.date_relance <= today).length;
-  const gridCols = "46px .85fr 2fr 1.15fr 1fr 1fr 1fr 1fr 80px";
+  const aRelancer = biens.filter(b => !b.archive_le && b.date_relance && b.date_relance <= today).length;
+  const gridCols = "46px .85fr 2fr 1.15fr 1fr 1fr 1fr 1fr 150px";
 
   const toggleCompareBien = (bienId) => {
     setCompareIds(prev => {
@@ -1449,10 +1466,10 @@ function StockBiens({ profil, T=THEMES_INV.dark, initialFilter, peutOpportunites
             <Icon as={Building2} size={22} strokeWidth={2}/>
           </div>
           <div>
-            <div style={{ fontSize:FONT.h2.size, fontWeight:800, color:T.text, letterSpacing:-0.3 }}>Stock de Biens</div>
+            <div style={{ fontSize:FONT.h2.size, fontWeight:800, color:T.text, letterSpacing:-0.3 }}>{voirArchives ? "Biens archivés" : "Stock de Biens"}</div>
             <div style={{ fontSize:FONT.sm.size+1, color:T.textMuted, marginTop:2, display:"inline-flex", alignItems:"center", gap:8 }}>
-              {filtered.length} bien{filtered.length!==1?"s":""}
-              {aRelancer > 0 && (
+              {filtered.length} bien{filtered.length!==1?"s":""}{voirArchives ? " archivé"+(filtered.length!==1?"s":"") : ""}
+              {!voirArchives && aRelancer > 0 && (
                 <span style={{ display:"inline-flex", alignItems:"center", gap:4, color:DA, fontWeight:700 }}>
                   · <Icon as={Bell} size={11} strokeWidth={2.2}/> {aRelancer} à relancer
                 </span>
@@ -1461,6 +1478,11 @@ function StockBiens({ profil, T=THEMES_INV.dark, initialFilter, peutOpportunites
           </div>
         </div>
         <div style={{ display:"flex", alignItems:"center", gap:8, flexWrap:"wrap" }}>
+          <button className="inv-btn inv-btn-out" onClick={() => setVoirArchives(v => !v)} title={voirArchives ? "Revenir au stock de biens" : "Voir les biens archivés"}>
+            {voirArchives
+              ? <><Icon as={X} size={13} strokeWidth={2.2}/> Retour au stock</>
+              : <><Icon as={Archive} size={13} strokeWidth={2.2}/> Biens archivés ({nbArchives})</>}
+          </button>
           <button className="inv-btn inv-btn-blue" onClick={() => setShowComparateur(true)}>
             <Icon as={BarChart3} size={13} strokeWidth={2.2}/> Comparateur {compareIds.length > 0 ? `(${compareIds.length}/3)` : ""}
           </button>
@@ -1548,7 +1570,7 @@ function StockBiens({ profil, T=THEMES_INV.dark, initialFilter, peutOpportunites
               <div/>
             </div>
             {filtered.length === 0 ? (
-              <div style={{ textAlign:"center", padding:`${SPACING.xl}px 0`, color:T.textMuted, fontSize:FONT.base.size, fontStyle:"italic" }}>Aucun bien trouvé</div>
+              <div style={{ textAlign:"center", padding:`${SPACING.xl}px 0`, color:T.textMuted, fontSize:FONT.base.size, fontStyle:"italic" }}>{voirArchives ? "Aucun bien archivé" : "Aucun bien trouvé"}</div>
             ) : filtered.map(b => {
               const couleurStatut = STATUT_BIEN_COLORS[b.statut] || T.textMuted;
               const enRelance = b.date_relance && b.date_relance <= today;
@@ -1611,7 +1633,14 @@ function StockBiens({ profil, T=THEMES_INV.dark, initialFilter, peutOpportunites
                     {enRelance && <Icon as={Bell} size={11} strokeWidth={2.2}/>}
                     {fmtDate(b.date_relance)}
                   </div>
-                  <div style={{ textAlign:"right" }}>
+                  <div style={{ display:"flex", justifyContent:"flex-end", alignItems:"center", gap:8 }}>
+                    <button
+                      className="inv-btn inv-btn-out inv-btn-sm"
+                      onClick={(e) => { e.stopPropagation(); basculerArchive(b); }}
+                      title={b.archive_le ? `Archivé le ${new Date(b.archive_le).toLocaleDateString("fr-FR")} — remettre dans le stock` : "Archiver : retirer ce bien du stock sans le supprimer"}
+                    >
+                      <Icon as={b.archive_le ? ArchiveRestore : Archive} size={12} strokeWidth={2.2}/> {b.archive_le ? "Désarchiver" : "Archiver"}
+                    </button>
                     <span style={{ fontSize:FONT.sm.size, color:T.accent, fontWeight:700, display:"inline-flex", alignItems:"center", gap:3 }}>
                       Ouvrir <Icon as={ChevronRight} size={12} strokeWidth={2.5}/>
                     </span>

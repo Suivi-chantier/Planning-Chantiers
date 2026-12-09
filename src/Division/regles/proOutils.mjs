@@ -1,7 +1,8 @@
 // Outils communs des règles PRO (statut, note, couverture, appariement, file de priorité) — extraits de
 // app/prorules/evaluate.py de Profero Plan. Module pur.
 
-import { tourner } from "./geomConstructions.mjs";
+import { tourner, translater } from "../geometrie/geometrie.mjs";
+import { forme } from "./formes.mjs";
 import { pyRound, pySum } from "./pyCompat.mjs";
 
 export const PASS = "PASS";
@@ -20,7 +21,7 @@ export function usesOf(st) {
 }
 
 export function spacesOf(st) {
-  return Object.fromEntries(Object.entries(st.spaces).map(([k, s]) => [k, s.polygon]));
+  return Object.fromEntries(Object.entries(st.spaces).map(([k, s]) => [k, forme(s.polygon)]));
 }
 
 export const uniquesTries = (l) => [...new Set(l)].sort();
@@ -39,13 +40,10 @@ export function frame(env, levelId) {
   return [al.reference_level_id, al.dx_m, al.dy_m, al.rotation_deg];
 }
 
-export function toFrame(geoms, fr) {
+/** _to_frame de Profero Plan : rotation autour de l'origine (0, 0) puis translation. */
+export function toFrame(g, fr) {
   const [, dx, dy, rot] = fr;
-  return geoms.map((g) => {
-    const r = tourner(g, rot);
-    const t = (x, prof) => (prof === 0 ? [x[0] + dx, x[1] + dy] : x.map((y) => t(y, prof - 1)));
-    return { type: r.type, coordinates: t(r.coordinates, r.type === "Polygon" ? 2 : 3) };
-  });
+  return translater(tourner(g, rot, [0, 0]), dx, dy);
 }
 
 export function res(rule, status, score, coverage, evaluated = null, missing = null, explanations = null, reserves = null, extra = {}) {
