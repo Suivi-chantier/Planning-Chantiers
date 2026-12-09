@@ -17,6 +17,7 @@ import { BY_TYPE } from "../../regles/catalogue.mjs";
 import { defaultConfig, gammeDe } from "../../regles/gammes.mjs";
 import { rapportPreparation } from "../../generateur/generateur.mjs";
 import { decouperPdfImapper } from "../../../Renovation/releveImapper.mjs";
+import { statutNiveau } from "../../niveaux/validationNiveau.mjs";
 
 // ── Libellés (SurveyPanel.tsx) ───────────────────────────────────────────────
 export const STATUT_LIBELLE = Object.freeze({ KNOWN: "Renseigné", TO_CONFIRM: "À confirmer", UNKNOWN: "Inconnu" });
@@ -59,26 +60,9 @@ export function repartirBrouillon(brouillon) {
   return out;
 }
 
-// ── Statut de validation d'un niveau (validation.level_status) ───────────────
-/**
- * `validations` : lignes de division_validations_niveau du niveau, la plus récente d'abord ;
- * `version` : version courante du plan (ligne de division_versions_plan) ou null.
- */
-export function statutNiveau(validations, version) {
-  if (!version) return null;
-  const etat = version.version_etat ?? version.version;
-  const derniere = (type) => (validations || []).find((v) => v.type === type) || null;
-  const courante = (v) => Boolean(v && v.statut !== "REFUSED" && v.version_etat === etat);
-  const statut = (v) => (courante(v) ? v.statut : v && v.statut !== "REFUSED" ? "STALE" : v ? v.statut : "NONE");
-  const g = derniere("GEOMETRY");
-  const t = derniere("TECHNICAL");
-  return {
-    plan_version: version.version, state_version: etat,
-    geometry: { status: statut(g), validated_version: g ? g.version_plan : null },
-    technical: { status: statut(t), validated_version: t ? t.version_plan : null },
-    available_for_generator: courante(g), technically_validated: courante(t),
-  };
-}
+// ── Statut de validation d'un niveau ─────────────────────────────────────────
+// Le statut (Géométrie / Technique) est celui de la tâche 7 (niveaux/validationNiveau.mjs,
+// level_status de Profero Plan) : même chiffre = même service, aucun doublon ici.
 
 // ── Bilan de préparation ─────────────────────────────────────────────────────
 export const MSG_MODE_B = "Le redécoupage (mode B) n'est pas encore disponible dans l'application : aptitude non calculable.";
@@ -102,7 +86,7 @@ export function niveauGenerateur(niveau, version) {
  */
 export function calculerBilan({ niveau, nbNiveaux, fiches, version, validations, configGammes = null }) {
   const plan = version ? version.etat : null;
-  const statut = statutNiveau(validations, version);
+  const statut = statutNiveau(version, validations);
   let preparation = null;
   let erreurPreparation = null;
   if (plan) {
@@ -154,6 +138,8 @@ export const libelleType = (type) => BY_TYPE[type]?.label ?? type;
  * Murs pour l'accrochage des portes, fenêtres et entrées : emprise `footprint_m` (murs reconstruits, comme
  * Profero Plan) ; à défaut, contour du mur quand c'est un quadrilatère (murs d'un relevé iMapper, lus par
  * leur calque : Profero Plan ne les proposait pas à l'accrochage, faute d'emprise). Rien d'autre n'est déduit.
+ * Décision de François (09/12/2026) : « Garder » cet accrochage sur les contours de murs à 4 côtés d'un
+ * relevé iMapper (sans lui, aucune entrée ne peut être posée sur un relevé iMapper).
  */
 export function mursAccrochage(objets) {
   const murs = mursDuPlan(objets);

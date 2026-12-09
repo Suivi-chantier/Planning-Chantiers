@@ -33,7 +33,7 @@ const PHOTOS_OK = { photos: [{ chemin: "a/1.jpg", ordre: 1, principale: true, dr
 const oppComplete = (extra = {}) => ({ id: "o1", bien_id: "bien-test", simulation_id: "s1", statut: "en_preparation", titre: "Titre", accroche: "Accroche", description: "Description rédigée pour l'investisseur (test).",
   points_forts: ["Point fort"], risques: ["Risque travaux"], selection: PHOTOS_OK, secteur_public: "Villetest", ...extra });
 const JOUR = "2026-12-01";
-const manuelOk = majCaseManuelle([], "disponibilite_verifiee", true, JOUR);
+const manuelOk = majCaseManuelle(majCaseManuelle([], "disponibilite_verifiee", true, JOUR), "photos_sans_adresse", true, JOUR, PHOTOS_OK);
 const parcours = (opp, donnees, manuel = manuelOk, bien = bienLots) =>
   evaluerParcours({ opportunite: opp, donnees, checklist: donnees ? evaluerChecklist({ donnees, opportunite: opp, bien, manuel, aujourdhui: JOUR }) : null });
 const etats = (p) => p.etapes.map((e) => e.etat);
@@ -72,7 +72,8 @@ test("droits des photos non vérifiés : étape 3 en cours", () => {
 });
 
 test("textes : titre, accroche, points forts, risques, disponibilité signalés", () => {
-  const p = parcours(oppComplete({ titre: "", accroche: " ", points_forts: [], risques: [] }), donneesDe(bienLots), []);
+  // Seule la case « photos sans adresse » est cochée (étape 3 faite) ; la disponibilité ne l'est pas.
+  const p = parcours(oppComplete({ titre: "", accroche: " ", points_forts: [], risques: [] }), donneesDe(bienLots), majCaseManuelle([], "photos_sans_adresse", true, JOUR, PHOTOS_OK));
   const m = p.etapes[3].manquants.join(" | ");
   for (const t of ["Titre manquant", "Accroche manquante", "Points forts manquants", "Risques à saisir", "Disponibilité à vérifier"]) assert.match(m, new RegExp(t));
   assert.equal(p.etapes[3].etat, "en_cours");

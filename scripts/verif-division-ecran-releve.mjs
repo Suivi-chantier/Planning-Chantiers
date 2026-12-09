@@ -185,13 +185,16 @@ ok(JSON.stringify(E.saisirValeur({ status: "TO_CONFIRM" }, 3)) === JSON.stringif
 ok(E.lireNombre("2,5") === 2.5 && E.lireNombre("") === null && Number.isNaN(E.lireNombre("abc")), "nombre : virgule acceptée, vide = inconnu, illisible refusé à l'enregistrement");
 
 // ── 4. Aptitude et statut de la géométrie ────────────────────────────────────
+const N = await charger("src/Division/niveaux/validationNiveau.mjs");
+ok(!("statutNiveau" in E) && /import \{ statutNiveau \} from "\.\.\/\.\.\/niveaux\/validationNiveau\.mjs"/.test(readFileSync(join(racine, "src/Division/ecrans/releve/ecranReleve.mjs"), "utf8")),
+  "statut de la géométrie : celui de la tâche 7 (niveaux/validationNiveau.mjs), aucun doublon dans l'écran du relevé");
 const ver = { version: 3, version_etat: 2 };
 const val = (type, statut, version_etat) => ({ type, statut, version_etat, version_plan: version_etat });
-ok(E.statutNiveau([], ver).geometry.status === "NONE" && !E.statutNiveau([], ver).available_for_generator, "géométrie jamais validée : NONE, pas disponible");
-ok(E.statutNiveau([val("GEOMETRY", "VALIDATED", 2)], ver).available_for_generator, "validation sur l'état courant (version_etat) : disponible pour le générateur");
-ok(E.statutNiveau([val("GEOMETRY", "VALIDATED", 1)], ver).geometry.status === "STALE", "validation d'un ancien état : STALE");
-ok(E.statutNiveau([val("GEOMETRY", "REFUSED", 2), val("GEOMETRY", "VALIDATED", 2)], ver).geometry.status === "REFUSED", "la plus récente compte (refusée → REFUSED)");
-ok(E.statutNiveau([], null) === null, "sans plan : aucun statut");
+ok(N.statutNiveau(ver, []).geometry.status === "NONE" && !N.statutNiveau(ver, []).available_for_generator, "géométrie jamais validée : NONE, pas disponible");
+ok(N.statutNiveau(ver, [val("GEOMETRY", "VALIDATED", 2)]).available_for_generator, "validation sur l'état courant (version_etat) : disponible pour le générateur");
+ok(N.statutNiveau(ver, [val("GEOMETRY", "VALIDATED", 1)]).geometry.status === "STALE", "validation d'un ancien état : STALE");
+ok(N.statutNiveau(ver, [val("GEOMETRY", "REFUSED", 2), val("GEOMETRY", "VALIDATED", 2)]).geometry.status === "REFUSED", "la plus récente compte (refusée → REFUSED)");
+ok(N.statutNiveau(null, []) === null, "sans plan : aucun statut");
 
 const etatG2 = (await charger("src/Division/ecrans/plan/importPlan.mjs")).executerImport(
   new Uint8Array(readFileSync(join(racine, "scripts/fixtures/releve-imapper-reference.dxf"))), { groupePlan: "G2", correspondance: { "A-AREA": "ROOM" } }).etat;
@@ -200,10 +203,10 @@ const vue0 = (portee, id) => ({ scope: portee, target_id: id, version: 0, data: 
 const fiches = { niveau: vue0("LEVEL", "n1"), batiment: vue0("BUILDING", "b1") };
 const v1 = { version: 1, version_etat: 1, etat: etatG2 };
 const c0 = E.calculerBilan({ niveau, nbNiveaux: 1, fiches, version: v1, validations: [] });
-const prepDirecte = G.rapportPreparation(etatG2, E.niveauGenerateur(niveau, v1), E.statutNiveau([], v1), {}, defaultConfig().EQUILIBREE);
+const prepDirecte = G.rapportPreparation(etatG2, E.niveauGenerateur(niveau, v1), N.statutNiveau(v1, []), {}, defaultConfig().EQUILIBREE);
 ok(JSON.stringify(c0.preparation) === JSON.stringify(prepDirecte), "rapport de préparation 3A = rapportPreparation du générateur (paramètres par défaut, gamme Équilibrée)");
 const direct = R.bilanPreparation({ niveau: { id: "n1", label: "RDC", elevation_m: null, ceiling_height_m: 2.5, floor_thickness_m: null }, nbNiveaux: 1,
-  ficheNiveau: fiches.niveau, ficheBatiment: fiches.batiment, plan: etatG2, statutGeometrie: E.statutNiveau([], v1), preparation: prepDirecte,
+  ficheNiveau: fiches.niveau, ficheBatiment: fiches.batiment, plan: etatG2, statutGeometrie: N.statutNiveau(v1, []), preparation: prepDirecte,
   reglesNonEvaluables: [], aVariante: false });
 ok(JSON.stringify(c0.bilan) === JSON.stringify(direct), "bilan affiché = bilanPreparation (module de la tâche 11a), mêmes entrées");
 const apt0 = E.aptitudesAffichees(c0.bilan);
@@ -226,7 +229,7 @@ ok(E.suggestionsAffichees(c0.bilan).every((x) => x.action !== "Une découpe (var
 // ── 5. Relevé réel G2 : équipements, puis comparaison aux métrés ─────────────
 const murs = E.mursAccrochage(etatG2.objects);
 ok(B.mursDuPlan(etatG2.objects).every((m) => m.fp.length === 0) && murs.filter((m) => m.fp.length === 4).length === 28,
-  "relevé iMapper : aucun mur avec emprise (comme Profero Plan) ; 28 murs quadrilatères utilisables pour l'accrochage");
+  "relevé iMapper : aucun mur avec emprise (comme Profero Plan) ; 28 murs quadrilatères utilisables pour l'accrochage (décision de François du 09/12/2026 : garder)");
 const loin = B.deposerElement("door", [-50, -50], murs);
 ok(!loin.apercu && /aucun mur identifié à proximité/.test(loin.message), `porte loin de tout mur : rien n'est créé (« ${loin.message} »)`);
 const ent = B.deposerElement("entrance", [8.6, 14.1], murs);
@@ -272,6 +275,14 @@ ok(/import PanneauReleve from "\.\/releve\/PanneauReleve\.jsx"/.test(ECRAN) && /
 const PK = lire("src/Division/ecrans/plan/PlanKonva.jsx");
 ok(/onClicMonde = null, onDepotMonde = null, superposition = null/.test(PK) && /if \(onClicMonde\) \{ onClicMonde\(versMonde\(vue, ecran\)\); return; \}/.test(PK),
   "PlanKonva.jsx : saisie facultative (clic, dépôt, superposition) ; affichage inchangé sans ces options");
+{
+  const choisir = PK.slice(PK.indexOf("const choisir"), PK.indexOf("const choisir") + 400);
+  ok(choisir.indexOf('if (outil === "mesure")') >= 0 && choisir.indexOf('if (outil === "mesure")') < choisir.indexOf("if (onClicMonde)")
+    && /onDrop=\{onDepotMonde && outil !== "mesure"/.test(PK),
+    "PlanKonva.jsx : l'outil « Mesure » (tâche 7) garde les clics ; la pose d'équipement ne les reçoit qu'avec « Sélection », dépôts ignorés pendant la mesure");
+}
+ok(/revision=\{JSON\.stringify\(statuts\.parNiveau\[niveauOuvert\.id\]/.test(ECRAN),
+  "EcranEtude.jsx : le bilan du relevé est relu quand le statut du niveau change (validation de la géométrie, tâche 7)");
 const S = await charger("src/Division/ecrans/saisieNiveau.mjs");
 ok(!S.ETAPES_A_VENIR.some((e) => e.cle === "releve"), `relevé technique plus « à venir » (restent : ${S.ETAPES_A_VENIR.map((e) => e.cle).join(", ")})`);
 const { JOURNAL_MAJ } = await charger("src/Renovation/journalMaj.js");

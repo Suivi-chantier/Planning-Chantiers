@@ -27,8 +27,11 @@ import ComparaisonMetres from "./ComparaisonMetres.jsx";
 
 const ONGLETS = [["fiches", "Fiches A–F"], ["equipements", "Équipements sur le plan"], ["metres", "Comparaison aux métrés"]];
 
-/** `client` : client Supabase (par défaut celui de l'application ; la page de démonstration en passe un en mémoire). */
-export default function PanneauReleve({ T, s, etude, niveau, lectureSeule = false, onVersionPlan, client = supabase, lecturesMetres = null }) {
+/**
+ * `client` : client Supabase (par défaut celui de l'application ; la page de démonstration en passe un en mémoire).
+ * `revision` : change quand le statut du niveau change ailleurs (validation de la géométrie, tâche 7) → le bilan est relu.
+ */
+export default function PanneauReleve({ T, s, etude, niveau, lectureSeule = false, onVersionPlan, client = supabase, lecturesMetres = null, revision = "" }) {
   const [entrees, setEntrees] = useState({ charge: false, erreur: null });
   const [niveaux, setNiveaux] = useState([]);
   const [fichesNiveaux, setFichesNiveaux] = useState({});
@@ -46,7 +49,7 @@ export default function PanneauReleve({ T, s, etude, niveau, lectureSeule = fals
     setNiveaux(n.niveaux || []);
     setFichesNiveaux(f.parNiveau || {});
   }, [client, etude.id, niveau.id, niveau.batiment_id]);
-  useEffect(() => { setErreur(null); setInfo(null); charger(); }, [charger]);
+  useEffect(() => { setErreur(null); setInfo(null); charger(); }, [charger, revision]);
 
   const calcul = useMemo(() => (entrees.charge && !entrees.erreur
     ? calculerBilan({ niveau, nbNiveaux: niveaux.length || 1, fiches: entrees.fiches, version: entrees.version, validations: entrees.validations, configGammes: entrees.configGammes })
