@@ -18,7 +18,7 @@
 //   6. saisie des niveaux (module pur saisieNiveau.mjs) : vide = inconnu
 //      (null, jamais 0), virgule acceptée, HSP > 0, épaisseur >= 0 ; aucun
 //      « || 0 » / « ?? 0 » sur une hauteur dans les écrans ;
-//   7. étapes suivantes affichées « à venir » (contraintes, découpes), sans
+//   7. étapes suivantes affichées « à venir » (découpes ; contraintes livrées en tâche 10), sans
 //      bouton ; l'import DXF n'y est plus (disponible depuis la tâche 6) ;
 //   8. entrée « Nouvelle page Plan v2 » dans le journal des MAJ.
 // Données : fictives (valeurs de saisie écrites ici).
@@ -177,7 +177,7 @@ ok(/inconnue/.test(lire(`${DOSSIER_ECRANS}/BlocBatiments.jsx`)), "BlocBatiments.
 
 // ── 7. Étapes à venir ────────────────────────────────────────────────────────
 const cles = S.ETAPES_A_VENIR.map((e) => e.cle);
-ok(["contraintes", "decoupes"].every((c) => cles.includes(c)), `étapes à venir : ${cles.join(", ")}`);
+ok(!cles.includes("contraintes") && ["decoupes"].every((c) => cles.includes(c)), `étapes à venir : ${cles.join(", ")} (les contraintes n'y sont plus)`);
 // L'import du relevé (tâche 6) est disponible : il n'est plus « à venir » (vérifié en détail par verif-division-ecran-import).
 ok(!cles.includes("import"), "l'import du relevé n'est plus affiché « à venir »");
 const ECRAN = lire(`${DOSSIER_ECRANS}/EcranEtude.jsx`);

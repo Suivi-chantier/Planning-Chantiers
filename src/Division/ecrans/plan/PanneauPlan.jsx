@@ -3,6 +3,8 @@
 // (version courante, relue à l'ouverture), résumé à côté, rapport d'import.
 // Analyse (contrôle de la géométrie, revue) : analyserPlan du moteur, sur
 // l'état enregistré (VuePlan.jsx) ; affichage seulement.
+// Onglet « Contraintes » (tâche 10) : saisie des contraintes, revue guidée,
+// validation technique (ecrans/contraintes/EcranContraintes.jsx).
 // ─────────────────────────────────────────────────────────────────────────────
 import React, { useCallback, useEffect, useState } from "react";
 import { supabase } from "../../../supabase";
@@ -11,6 +13,7 @@ import { lireImportEtFichier } from "../../donnees/importDonnees.js";
 import BlocImport from "./BlocImport.jsx";
 import VuePlan from "./VuePlan.jsx";
 import RapportImport from "./RapportImport.jsx";
+import EcranContraintes from "../contraintes/EcranContraintes.jsx";
 
 const dateFr = (d) => (d ? new Date(d).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) : "");
 const ORIGINE = { IMPORT: "import du relevé", USER_EDIT: "modification", UNDO: "annulation", REDO: "rétablissement", CHECKPOINT: "jalon" };
@@ -19,6 +22,7 @@ export default function PanneauPlan({ T, s, etude, niveau, lectureSeule = false,
   const [plan, setPlan] = useState({ charge: false, version: null, erreur: null });
   const [rapport, setRapport] = useState({ import: null, fichier: null, erreur: null });
   const [message, setMessage] = useState(null);
+  const [onglet, setOnglet] = useState("plan");
 
   const charger = useCallback(async () => {
     setPlan({ charge: false, version: null, erreur: null });
@@ -40,8 +44,19 @@ export default function PanneauPlan({ T, s, etude, niveau, lectureSeule = false,
   };
 
   const v = plan.version;
+  const versionContraintes = (nv) => { setPlan({ charge: true, version: nv, erreur: null }); onVersion?.(niveau.id, nv); };
   return (
     <div data-plan-v2-panneau={niveau.id}>
+      {v && (
+        <div role="tablist" style={{ display: "flex", gap: 6, marginBottom: 10 }}>
+          {[["plan", "Plan et import"], ["contraintes", "Contraintes"]].map(([k, l]) => (
+            <button key={k} type="button" role="tab" aria-selected={onglet === k} data-plan-v2-onglet={k} onClick={() => setOnglet(k)} style={s.bouton(onglet === k)}>{l}</button>
+          ))}
+        </div>
+      )}
+      {v && onglet === "contraintes" ? (
+        <EcranContraintes T={T} s={s} etude={etude} niveau={niveau} version={v} lectureSeule={lectureSeule} onVersion={versionContraintes}/>
+      ) : (<>
       {!lectureSeule && !plan.erreur && plan.charge && (
         <BlocImport s={s} T={T} etude={etude} niveau={niveau} versionCourante={v} importCourant={rapport.import} onImporte={importe}/>
       )}
@@ -65,6 +80,7 @@ export default function PanneauPlan({ T, s, etude, niveau, lectureSeule = false,
             </div>
           </>)}
       </div>
+      </>)}
     </div>
   );
 }

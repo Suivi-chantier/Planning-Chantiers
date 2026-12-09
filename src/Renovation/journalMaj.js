@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-09",
+    type: "nouveaute",
+    titre: "Plan v2 : saisie des contraintes sur le plan (murs porteurs, chutes, hauteurs…), revue guidée et validation technique du niveau",
+    pages: [{ id: "plan_v2", label: "Plan v2" }],
+    quoi: "Après l'import du relevé, chaque niveau a maintenant un onglet « Contraintes ». On y note sur le plan ce qui limite une future division : mur porteur ou non, cloison modifiable, chute d'eaux usées, gaine, zone à garder libre, hauteur sous plafond, porte, fenêtre… (38 types). Une revue guidée liste ce qui bloque, ce qui reste à confirmer et ce qui manque, et le niveau peut ensuite être validé techniquement. Les informations non renseignées restent « inconnues » : elles ne sont jamais comptées comme bonnes.",
+    comment: "Ouvrez une étude, puis la colonne Plan d'un niveau et l'onglet « Contraintes ». Choisissez un outil (Point, Ligne ou Zone) et le type de contrainte, puis cliquez sur le plan. Cliquez un mur ou une pièce pour indiquer sa nature, sa hauteur ou une contrainte rattachée ; verrouillez ce qui est sûr et ajoutez un commentaire. Chaque modification crée une nouvelle version du plan : boutons Annuler, Rétablir, Jalon et Historique en haut. La revue guidée (à droite quand rien n'est sélectionné) permet de localiser chaque point sur le plan, de confirmer d'un coup les éléments proposés et de lancer la validation technique, qui demande que la géométrie du niveau soit validée.",
+  },
+  {
+    date: "2026-12-09",
     type: "amelioration",
     titre: "Portail client Invest : le nouveau téléphone donné par le client est vérifié par son conseiller avant d'être enregistré",
     pages: [{ id: "crm", label: "CRM Clients" }],
