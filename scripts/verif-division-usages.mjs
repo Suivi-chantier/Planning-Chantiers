@@ -361,6 +361,11 @@ cas("Saisie et écran", "écran : Web Worker, tables division_* seulement, aucun
     if (n > 260) out.push(`${f} : ${n} lignes (composant trop long)`);
   }
   if (!/PanneauUsages/.test(readFileSync(`${RACINE}src/Division/ecrans/plan/PanneauPlan.jsx`, "utf8"))) out.push("onglet Usages non branché");
+  const releve = `${RACINE}src/Division/ecrans/releve/ecranReleve.mjs`;
+  if (existsSync(releve)) { // tâche 11b : aptitude « Affectations d'usages » du bilan
+    const r = readFileSync(releve, "utf8");
+    if (!/AIDE_USAGES/.test(r) || !/etatDepuisBase\(revision\.etat\)/.test(r)) out.push("aptitude « Affectations d'usages » du bilan non branchée");
+  }
   const journal = readFileSync(`${RACINE}src/Renovation/journalMaj.js`, "utf8");
   if (!/affectations? d'usages|usages des pièces/i.test(journal)) out.push("entrée du journal des mises à jour absente");
   return out;
