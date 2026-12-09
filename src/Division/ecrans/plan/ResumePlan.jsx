@@ -2,7 +2,7 @@
 // Page « Plan v2 » — résumé à côté du plan : surfaces par pièce et totale
 // (moteur, jamais recalculées), enveloppe, contours non reconnus, contrôle de
 // la géométrie et revue calculés par analyserPlan. Affichage seulement : la
-// validation de la géométrie par l'utilisateur arrive à l'étape suivante.
+// validation de la géométrie se fait sous le plan (BlocNiveauPlan.jsx).
 // Une donnée absente s'affiche « inconnue ».
 // ─────────────────────────────────────────────────────────────────────────────
 import React from "react";
@@ -70,7 +70,7 @@ export default function ResumePlan({ T, s, resume, niveau }) {
           <ul style={{ margin: "4px 0 0 18px", padding: 0 }}>{r.blocages.map((b) => <li key={b.code}>{b.message}</li>)}</ul>
         </div>
       )}
-      <div style={{ fontSize: 11, color: T.textMuted, marginTop: 4 }}>Statut de la géométrie : <b>non validée</b>. La validation par l'utilisateur arrive à l'étape suivante.</div>
+      <div style={{ fontSize: 11, color: T.textMuted, marginTop: 4 }}>Statut et validation : « Valider la géométrie », sous le plan.</div>
 
       <Titre T={T}>Revue (à confirmer)</Titre>
       {!rv ? <div style={s.inconnu}>inconnue (analyse indisponible)</div> : (<>

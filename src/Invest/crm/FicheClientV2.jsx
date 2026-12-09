@@ -15,6 +15,7 @@ import { ONGLETS_CLIENT, ongletValide, construireClient } from "./crmV2Vue";
 import { construireMissions, completudePatrimoine, syntheseDocuments, actionsAFaire, etatDossier, filtrerActivite, piecesEtude } from "./ficheOffres";
 import AccesPortail, { ROLES_GESTIONNAIRES } from "./AccesPortail";
 import ApercuClient from "./ApercuClient";
+import DemandeTelephoneClient from "./DemandeTelephoneClient";
 import { peutVoirCommeClient } from "../../Portail/apercuVue";
 import FicheEntete from "./FicheEntete";
 import FicheEnsemble from "./FicheEnsemble";
@@ -48,6 +49,8 @@ export default function FicheClientV2({ clientId, ongletInitial, missionInitiale
   // Nombre lu, ou null si la lecture a échoué : « illisible » ne doit jamais s'afficher comme « 0 ».
   const [depotsClient, setDepotsClient] = useState(0);
   const [reponsesClient, setReponsesClient] = useState(0);
+  // Nouveau téléphone saisi par le client, en attente de validation : tableau, ou null si illisible.
+  const [demandesTel, setDemandesTel] = useState([]);
   const [portail, setPortail] = useState(null);           // "actif" | "non_active" | null (illisible ou non autorisé)
   const aujourdhui = aujourdhuiIso();
   const gestionnaire = ROLES_GESTIONNAIRES.includes(profil?.role);
@@ -73,7 +76,8 @@ export default function FicheClientV2({ clientId, ongletInitial, missionInitiale
     ]);
     if (rc.error) { setErreur(rc.error.message); return; }
     // Lecture impossible : null (affiché « lecture impossible »), jamais 0 — une impossibilité reste visible.
-    supabase.from("invest_portail_reponses").select("id").eq("client_id", clientId).eq("statut", "soumis").then((r) => setReponsesClient(r.error ? null : (r.data || []).length));
+    supabase.from("invest_portail_reponses").select("id").eq("client_id", clientId).eq("statut", "soumis").neq("section", "telephone").then((r) => setReponsesClient(r.error ? null : (r.data || []).length));
+    supabase.from("invest_portail_reponses").select("id,donnees,soumis_le").eq("client_id", clientId).eq("section", "telephone").eq("statut", "soumis").then((r) => setDemandesTel(r.error ? null : (r.data || [])));
     supabase.from("invest_portail_depots").select("id").eq("client_id", clientId).eq("statut", "a_verifier").then((r) => setDepotsClient(r.error ? null : (r.data || []).length));
     if (gestionnaire) {
       supabase.from("invest_portail_comptes").select("statut").eq("client_id", clientId).then((r) => setPortail(r.error ? null : (r.data || []).some((l) => l.statut === "actif") ? "actif" : "non_active"));
@@ -90,6 +94,7 @@ export default function FicheClientV2({ clientId, ongletInitial, missionInitiale
   useEffect(() => { charger(); }, [charger]);
   const rafraichir = () => setRev((x) => x + 1);
 
+  const telephoneAVerifier = demandesTel === null ? null : demandesTel.length;
   const vue = useMemo(() => donnees ? construireClient({ ...donnees, aujourdhui }) : null, [donnees, aujourdhui]);
   const modele = useMemo(() => {
     if (!donnees || !vue) return null;
@@ -99,10 +104,10 @@ export default function FicheClientV2({ clientId, ongletInitial, missionInitiale
     const completude = completudePatrimoine(donnees.collecte, donnees.structuration?.donnees);
     const ouverts = new Set(donnees.dossiers.filter((d) => ["ouvert", "actif", "suspendu"].includes(d.statut)).map((d) => d.id));
     const actions = actionsAFaire({ missions: missions.enCours, taches: donnees.taches.filter((t) => !t.dossier_id || ouverts.has(t.dossier_id)), dossiers: donnees.dossiers,
-      documents: docs, patrimoine: completude, donnees: donnees.structuration?.donnees, aVerifier: { depots: depotsClient, reponses: reponsesClient }, aujourdhui });
-    const etat = etatDossier({ patrimoine: completude, documents: docs, portail, missions: missions.enCours, client: donnees.client, depotsAVerifier: depotsClient, reponsesAVerifier: reponsesClient });
+      documents: docs, patrimoine: completude, donnees: donnees.structuration?.donnees, aVerifier: { depots: depotsClient, reponses: reponsesClient, telephone: telephoneAVerifier }, aujourdhui });
+    const etat = etatDossier({ patrimoine: completude, documents: docs, portail, missions: missions.enCours, client: donnees.client, depotsAVerifier: depotsClient, reponsesAVerifier: reponsesClient, telephoneAVerifier });
     return { missions, docs, completude, actions, etat, activite: filtrerActivite(vue.historique, { filtre: "tout", technique: false }), piecesEtude: piecesEtude(donnees.structuration?.donnees) };
-  }, [donnees, vue, depotsClient, reponsesClient, portail, aujourdhui]);
+  }, [donnees, vue, depotsClient, reponsesClient, telephoneAVerifier, portail, aujourdhui]);
 
   if (erreur) return (<><FilAriane T={T} elements={[{ libelle: "CRM", onClick: onRetour }, { libelle: "Client" }]} /><Vide T={T} titre="Client illisible" texte={erreur} /></>);
   if (!vue || !modele) return (<><FilAriane T={T} elements={[{ libelle: "CRM", onClick: onRetour }, { libelle: "Client" }]} /><Discret T={T}>Chargement du client…</Discret></>);
@@ -133,6 +138,7 @@ export default function FicheClientV2({ clientId, ongletInitial, missionInitiale
           <button className="inv-btn inv-btn-sm" onClick={() => setPortailOuvert(false)}>Fermer</button>
         </Carte>
       )}
+      <DemandeTelephoneClient T={T} demandes={demandesTel} telephoneActuel={client.telephone} onTraite={rafraichir} />
       {apercu && admin && <ApercuClient T={T} client={client} onFermer={() => setApercu(false)} />}
       <Onglets T={T} compact onglets={ONGLETS_CLIENT} actif={onglet} onChange={(o) => { setOnglet(o); if (o !== "missions") setMissionOuverte(null); }}
         compteurs={{ missions: illisible ? null : modele.missions.enCours.length + modele.missions.terminees.length }} />

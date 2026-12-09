@@ -1,7 +1,8 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // Division de bâtiments — enregistrement d'un import de relevé (tâche 6).
-// S'appuie sur planDonnees.js (fichier source, import, version) sans le
-// modifier. Tables : division_imports, division_fichiers_sources,
+// S'appuie sur planDonnees.js (fichier source, import) et sur
+// editionPlanDonnees.js (version IMPORT : chemin unique, tâche 7).
+// Tables : division_imports, division_fichiers_sources,
 // division_versions_plan. Aucune autre écriture.
 //
 // Ordre (écran BlocImport) :
@@ -12,10 +13,12 @@
 //      ou en échec avec son erreur ; déjà enregistrée → renvoyée telle quelle ;
 //   3. enregistrerVersionImport : version n+1 origine IMPORT avec l'état
 //      produit par le moteur (etatDepuisImport) ; si la version courante du
-//      niveau vient déjà de cet import, rien n'est réécrit.
+//      niveau vient déjà de cet import, rien n'est réécrit. L'écriture passe
+//      par editionPlanDonnees.enregistrerVersionImport (chemin unique).
 // ─────────────────────────────────────────────────────────────────────────────
 import { executer } from "./commun.js";
-import { trouverImport, enregistrerImport, enregistrerVersionPlan } from "./planDonnees.js";
+import { trouverImport, enregistrerImport } from "./planDonnees.js";
+import { enregistrerVersionImport as enregistrerVersionImportPlan } from "./editionPlanDonnees.js";
 
 const COLS_IMPORT = "id, etude_id, fichier_source_id, cle_options, statut, unites_origine, facteur_echelle, transformation, statut_lecture, erreur, rapport, created_at";
 const COLS_FICHIER = "id, etude_id, niveau_id, type, nom_origine, sha256, taille_octets, bucket, chemin, cree_par, created_at";
@@ -51,15 +54,22 @@ export async function enregistrerTentativeImport(client, { etudeId, fichierSourc
  * Crée la version IMPORT d'un niveau → { version, deja, conflit, erreur }.
  * `versionCourante` : ligne de la version courante (null = aucun plan) ;
  * la nouvelle version porte le numéro suivant (1 pour un premier import).
+ *
+ * Un seul chemin d'écriture (tâche 7) : ici, on ne garde que les règles propres à
+ * l'écran d'import (import en échec → aucune version ; relevé déjà courant → rien
+ * n'est réécrit) ; la version elle-même est préparée et écrite par
+ * editionPlanDonnees.enregistrerVersionImport (calcul pur preparerImport de
+ * src/Division/etat/, comme Profero Plan : état parent renseigné, donc un import
+ * peut être annulé vers le plan précédent), avec le même verrou : si une autre
+ * version a été enregistrée depuis `versionCourante`, rien n'est écrit.
  */
 export async function enregistrerVersionImport(client, { etudeId, niveauId, importLigne, etat, versionCourante, resume = null }) {
   if (!importLigne?.id || importLigne.statut !== "SUCCEEDED") return { version: null, deja: false, conflit: false, erreur: "Import en échec : aucune version de plan créée." };
   if (versionCourante && versionCourante.origine === "IMPORT" && versionCourante.import_id === importLigne.id) {
     return { version: versionCourante, deja: true, conflit: false, erreur: null };
   }
-  const r = await enregistrerVersionPlan(client, {
-    etudeId, niveauId, versionBase: versionCourante?.version ?? 0, origine: "IMPORT", etat,
-    importId: importLigne.id, resumeChangements: resume,
+  const r = await enregistrerVersionImportPlan(client, {
+    etudeId, niveauId, etat, importId: importLigne.id, resume, versionBase: versionCourante?.version ?? 0,
   });
   return { version: r.version, deja: false, conflit: r.conflit, erreur: r.erreur };
 }
@@ -67,7 +77,7 @@ export async function enregistrerVersionImport(client, { etudeId, niveauId, impo
 /** Version courante de chaque niveau d'une étude, sans les états (léger) → { parNiveau, erreur }. */
 export async function versionsCourantesEtude(client, etudeId) {
   const { data, erreur } = await executer(client.from("division_versions_plan")
-    .select("niveau_id, version, origine, import_id, created_at").eq("etude_id", etudeId).order("version", { ascending: false }));
+    .select("niveau_id, version, version_etat, origine, import_id, created_at").eq("etude_id", etudeId).order("version", { ascending: false }));
   const parNiveau = {};
   for (const v of data || []) if (!parNiveau[v.niveau_id]) parNiveau[v.niveau_id] = v;
   return { parNiveau, erreur };
