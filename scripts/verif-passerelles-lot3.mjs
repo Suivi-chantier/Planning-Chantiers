@@ -192,6 +192,8 @@ await test("10. notifications : trois événements, une fois par événement et 
   const base = {
     operations: [{ ...OP }], chantiers: [CH("c1", "en_cours"), CH("c4", "termine")], phasages: [], lignesCycleVie: { c1: [signe("c1")] },
     biens: [{ id: "b-1", adresse: "1 rue Fictive", ville: "Villefictive", conseiller_profero: "Conseiller Un" }], clients: [], utilisateurs: UTIL,
+    // opération déjà connue sans événement (passage de référence fait) : ses événements sont nouveaux
+    reglageModifieLe: "2026-12-01T08:00:00Z", memoire: { modifieLe: "2026-12-01T08:00:00Z", operations: { "op-1": [] } },
   };
   const p = R.planNotificationsTravaux({ ...base, position: "tous" });
   assert.deepEqual(p.aEnvoyer.map((x) => x.evenement), ["devis_signe", "travaux_demarres"]);
@@ -289,15 +291,20 @@ await test("16. Q9 : aucune date de fin prévue (ni planning, ni Bilan Semaine) 
   const tout = [...LOT3, "src/Invest/dossiers/MissionTravaux.jsx"].map((f) => sansCommentaires(lire(f))).join("\n");
   assert.ok(!/finPrevisionnelle|fin_prevue|fin prévue|bilan_semaine|bilanSemaine|simulation|planning/i.test(tout));
 });
-await test("17. tâche planifiée : dans le dispatcher, interrupteur lu d'abord, seule écriture = cloche Invest ; aucune fonction Vercel ajoutée", () => {
+await test("17. tâche planifiée : dans le dispatcher, interrupteur lu d'abord, écritures = cloche Invest + mémoire des événements vus ; aucune fonction Vercel ajoutée", () => {
   const disp = lire("api/cron-dispatcher.js");
   assert.match(disp, /require\("\.\/_cron\/cron-passerelles-travaux\.js"\)/);
   assert.match(disp, /passerelles_travaux: \{\s*fenetre: \(t\) =>/);
   const job = sansCommentaires(lire("api/_cron/cron-passerelles-travaux.js"));
-  assert.ok(job.indexOf('lireInterrupteurPasserelles(cfg?.value ?? null).mode') < job.indexOf('.from("operations")'));
+  assert.ok(job.indexOf('lireInterrupteurPasserelles(cfg?.value ?? null)') < job.indexOf('.from("operations")'));
+  assert.ok(job.indexOf('if (position === "coupe") return') < job.indexOf('R.CLE_MEMOIRE_TRAVAUX'), "coupé : la mémoire n'est ni lue ni écrite");
   assert.match(job, /if \(position === "coupe"\) return/);
   const ecritures = job.match(/\.from\([^)]*\)\.(upsert|insert|update|delete)\(/g) || [];
-  assert.ok(ecritures.length === 2 && ecritures.every((e) => /from\(TABLE\)\.insert\(/.test(e)), ecritures.join(" | "));
+  assert.equal(ecritures.length, 3, ecritures.join(" | "));
+  assert.equal(ecritures.filter((e) => /from\(TABLE\)\.insert\(/.test(e)).length, 2, "cloche Invest (avec / sans colonnes de la migration)");
+  assert.equal(ecritures.filter((e) => /from\("planning_config"\)\.upsert\(/.test(e)).length, 1, "mémoire des événements vus");
+  assert.match(job, /\.upsert\(\{ key: R\.CLE_MEMOIRE_TRAVAUX, value \}/, "seule clé planning_config écrite : la mémoire");
+  assert.match(job, /if \(!simulation\) \{\s*const value = R\.memoireApresEnvoi/, "simulation : mémoire non écrite");
   assert.match(job, /const TABLE = "invest_action_notifications";/);
   assert.match(job, /if \(simulation\) \{ resultat\.detail\.push\(ligne\); continue; \}/);
   assert.ok(!/appelerSendPush|send-push|webpush/.test(job), "cloche seulement, pas de téléphone");
@@ -309,10 +316,82 @@ await test("18. aucun droit touché, aucune migration du lot 3, journal des mise
   assert.ok(!/from\s+["'](\.\.\/)+access(\.js)?["']/.test(tout));
   assert.ok(!/invest_dossier_etapes|progbat-|\.rpc\(/i.test(tout));
   assert.deepEqual(readdirSync(join(racine, "supabase/migrations")).filter((f) => /passerelles_travaux|passerelles_suivi/.test(f)), []);
-  assert.ok(existsSync(join(racine, "supabase/migrations/20261203120000_invest_notifications_destinataire.sql")), "dédoublonnage par index : migration existante, réutilisée");
+  assert.ok(existsSync(join(racine, "supabase/migrations/20261209163456_invest_notifications_destinataire.sql")), "dédoublonnage par index : migration appliquée le 09/12/2026, réutilisée");
+  assert.ok(!existsSync(join(racine, "supabase/migrations/20261203120000_invest_notifications_destinataire.sql")), "ancien numéro : fichier renommé");
   const j = lire("src/Renovation/journalMaj.js");
   assert.match(j, /Passerelles Invest ↔ Rénovation : l'Invest suit les travaux d'un bien transmis \(désactivé par défaut\)/);
   assert.match(j, /interrupteur « Passerelles Invest »/);
+});
+
+await test("19. passé : premier passage, opération transmise déjà avancée, interrupteur rouvert = mémorisé SANS notification ; seuls les événements suivants notifient", () => {
+  const base = {
+    operations: [{ ...OP }], chantiers: [CH("c1", "en_cours")], phasages: [], lignesCycleVie: { c1: [signe("c1")] },
+    biens: [{ id: "b-1", conseiller_profero: "Conseiller Un" }, { id: "b-2", conseiller_profero: "Conseiller Un" }], clients: [], utilisateurs: UTIL,
+    position: "tous", reglageModifieLe: "2026-12-01T08:00:00Z",
+  };
+  // a) tout premier passage : aucune mémoire → rien envoyé, deux événements mémorisés
+  const p1 = R.planNotificationsTravaux({ ...base, memoire: null });
+  assert.equal(p1.reference, true);
+  assert.equal(p1.aEnvoyer.length, 0, "pas de rafale au premier passage");
+  assert.deepEqual(p1.silencieux.map((x) => x.evenement), ["devis_signe", "travaux_demarres"]);
+  const m1 = R.lireMemoireTravaux(R.memoireApresEnvoi({ plan: p1, ecrits: [], reglageModifieLe: base.reglageModifieLe }));
+  assert.deepEqual(m1.operations, { "op-1": ["devis_signe", "travaux_demarres"] });
+  // b) passage suivant, rien de neuf → rien ; puis fin des travaux → UNE notification
+  assert.equal(R.planNotificationsTravaux({ ...base, memoire: m1 }).aEnvoyer.length, 0);
+  const p2 = R.planNotificationsTravaux({ ...base, chantiers: [CH("c1", "termine")], memoire: m1 });
+  assert.equal(p2.reference, false);
+  assert.deepEqual(p2.aEnvoyer.map((x) => x.evenement), ["travaux_termines"]);
+  const m2 = R.lireMemoireTravaux(R.memoireApresEnvoi({ plan: p2, ecrits: [p2.aEnvoyer[0].cle], reglageModifieLe: base.reglageModifieLe }));
+  assert.deepEqual(m2.operations["op-1"], ["devis_signe", "travaux_demarres", "travaux_termines"]);
+  assert.equal(R.planNotificationsTravaux({ ...base, chantiers: [CH("c1", "termine")], memoire: m2 }).aEnvoyer.length, 0, "une seule fois");
+  // c) envoi raté (ni écrit ni 23505) : non mémorisé, retenté au passage suivant
+  const m2rate = R.lireMemoireTravaux(R.memoireApresEnvoi({ plan: p2, ecrits: [], reglageModifieLe: base.reglageModifieLe }));
+  assert.deepEqual(R.planNotificationsTravaux({ ...base, chantiers: [CH("c1", "termine")], memoire: m2rate }).aEnvoyer.map((x) => x.evenement), ["travaux_termines"]);
+  // d) opération transmise plus tard, déjà avancée → mémorisée sans notification ; l'autre opération suit son cours
+  const OP2 = { ...OP, id: "op-2", nom: "Opération Fictive Deux", invest_bien_id: "b-2" };
+  const avecOp2 = { ...base, operations: [{ ...OP }, OP2], chantiers: [CH("c1", "en_cours"), CH("d1", "termine", { operation_id: "op-2" })] };
+  const p3 = R.planNotificationsTravaux({ ...avecOp2, memoire: m1 });
+  assert.equal(p3.reference, false);
+  assert.equal(p3.aEnvoyer.length, 0, "pas de rafale pour une opération déjà avancée");
+  assert.deepEqual(p3.silencieux.map((x) => [x.operation.id, x.evenement, x.raison]), [["op-2", "travaux_demarres", "opération découverte déjà avancée"], ["op-2", "travaux_termines", "opération découverte déjà avancée"]]);
+  // e) opération transmise SANS événement : mémorisée vide, son premier événement notifie
+  const p4 = R.planNotificationsTravaux({ ...avecOp2, chantiers: [CH("c1", "en_cours"), CH("d1", "a_l_etude", { operation_id: "op-2" })], memoire: m1 });
+  const m4 = R.lireMemoireTravaux(R.memoireApresEnvoi({ plan: p4, ecrits: [], reglageModifieLe: base.reglageModifieLe }));
+  assert.deepEqual(m4.operations["op-2"], []);
+  assert.deepEqual(R.planNotificationsTravaux({ ...avecOp2, chantiers: [CH("c1", "en_cours"), CH("d1", "en_cours", { operation_id: "op-2" })], memoire: m4 }).aEnvoyer.map((x) => [x.operation.id, x.evenement]), [["op-2", "travaux_demarres"]]);
+  // f) interrupteur coupé puis rouvert (modifie_le du réglage changé) : passage de référence, pas de rafale
+  const p5 = R.planNotificationsTravaux({ ...base, chantiers: [CH("c1", "termine")], memoire: m1, reglageModifieLe: "2026-12-05T09:00:00Z" });
+  assert.equal(p5.reference, true);
+  assert.equal(p5.aEnvoyer.length, 0, "réouverture : la fin atteinte pendant la coupure est mémorisée sans notification");
+  const m5 = R.lireMemoireTravaux(R.memoireApresEnvoi({ plan: p5, ecrits: [], reglageModifieLe: "2026-12-05T09:00:00Z" }));
+  assert.equal(m5.modifieLe, "2026-12-05T09:00:00Z");
+  assert.equal(R.planNotificationsTravaux({ ...base, chantiers: [CH("c1", "termine")], memoire: m5, reglageModifieLe: "2026-12-05T09:00:00Z" }).reference, false);
+  // g) coupé : rien, et la mémoire n'est pas touchée
+  const pc = R.planNotificationsTravaux({ ...base, position: "coupe", memoire: m1 });
+  assert.deepEqual([pc.aEnvoyer.length, pc.silencieux.length, Object.keys(pc.vus).length], [0, 0, 0]);
+  // h) sans destinataire : ni envoyé ni mémorisé (retenté quand le conseiller est renseigné)
+  const sans = R.planNotificationsTravaux({ ...base, biens: [{ id: "b-1" }], chantiers: [CH("c1", "termine")], memoire: m1 });
+  assert.equal(sans.sansDestinataire.length, 1);
+  assert.ok(!sans.vus["op-1"].includes("travaux_termines"));
+  // i) déjà dans la cloche (action_id) mais absent de la mémoire : mémorisé, pas renvoyé
+  const dj = R.planNotificationsTravaux({ ...base, chantiers: [CH("c1", "termine")], memoire: m1, dejaEnvoyees: [R.cleEvenementTravaux("op-1", "travaux_termines")] });
+  assert.equal(dj.aEnvoyer.length, 0);
+  assert.ok(dj.vus["op-1"].includes("travaux_termines"));
+  // j) opération qui n'est plus transmise : oubliée de la mémoire
+  assert.deepEqual(Object.keys(R.memoireApresEnvoi({ plan: R.planNotificationsTravaux({ ...base, operations: [], memoire: m1 }) }).operations), []);
+  // k) mémoire illisible = aucune mémoire (passage de référence, donc silencieux)
+  assert.equal(R.lireMemoireTravaux("n'importe quoi"), null);
+  assert.equal(R.lireMemoireTravaux([1]), null);
+});
+await test("20. tâche planifiée : conflit 23505 sur l'index unique = déjà notifiée (mémorisée, pas une erreur)", () => {
+  const job = sansCommentaires(lire("api/_cron/cron-passerelles-travaux.js"));
+  assert.match(job, /if \(error && error\.code === "23505"\) \{ ligne\.deja_notifiee = true; error = null; \}/);
+  assert.match(job, /ligne\.ecrite = !error;/);
+  assert.match(job, /else ecrits\.push\(x\.cle\);/);
+  assert.ok(job.indexOf('error.code === "23505"') < job.indexOf("ecrits.push"), "23505 traité avant la mémorisation");
+  assert.match(job, /if \(error && colonneAbsente\(error\)\)/, "repli sans les colonnes de la migration conservé");
+  assert.match(job, /memoire, dejaEnvoyees:/);
+  assert.match(job, /reglageModifieLe: interrupteur\.modifieLe/);
 });
 
 console.log(`${n} tests passés`);

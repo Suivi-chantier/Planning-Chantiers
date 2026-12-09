@@ -327,8 +327,32 @@ export function contenuNotificationTravaux({ evenement, operation, bien }) {
   return { titre: ev?.titre || "Travaux Rénovation", message: message || "" };
 }
 
+// ─── Mémoire « événements déjà vus » (planning_config) ──────────────────────
+// Décision de François (09/12/2026) : un événement DÉJÀ atteint quand la tâche
+// le découvre pour la première fois est enregistré SANS prévenir personne ;
+// seuls les événements atteints ensuite produisent une notification. Pas de
+// rafale :
+//   - au tout premier passage (aucune mémoire) ;
+//   - pour une opération transmise plus tard alors qu'elle est déjà avancée
+//     (opération absente de la mémoire) ;
+//   - quand le réglage de l'interrupteur a été enregistré depuis le dernier
+//     passage (coupé puis rouvert, par exemple) : la date d'enregistrement du
+//     réglage (modifie_le) a changé, ce passage sert de nouvelle référence.
+// Mémoire : clé planning_config « passerelles_travaux_vus », écrite par la
+// seule tâche planifiée (aucune nouvelle table).
+export const CLE_MEMOIRE_TRAVAUX = "passerelles_travaux_vus";
+
+/** Lecture tolérante → { modifieLe, operations: { opId: [événements] } } | null (aucune mémoire). */
+export function lireMemoireTravaux(valeur) {
+  if (!valeur || typeof valeur !== "object" || Array.isArray(valeur)) return null;
+  const ops = valeur.operations && typeof valeur.operations === "object" && !Array.isArray(valeur.operations) ? valeur.operations : {};
+  const operations = {};
+  for (const [id, evts] of Object.entries(ops)) operations[id] = arr(evts).map(String);
+  return { modifieLe: txt(valeur.modifie_le) || null, operations };
+}
+
 /**
- * Ce que la tâche planifiée doit écrire dans invest_action_notifications.
+ * Ce que la tâche planifiée doit faire.
  * @param {object} p
  * @param {object[]} p.operations    opérations transmises (invest_bien_id, invest_client_id), non archivées
  * @param {object[]} p.chantiers     chantiers de ces opérations
@@ -338,25 +362,40 @@ export function contenuNotificationTravaux({ evenement, operation, bien }) {
  * @param {object[]} p.clients       invest_clients (id, conseiller)
  * @param {object[]} p.utilisateurs  utilisateurs (id, nom, email, role, actif)
  * @param {string} p.position        position de l'interrupteur
+ * @param {string|null} p.reglageModifieLe  modifie_le du réglage de l'interrupteur
+ * @param {object|null} p.memoire    lireMemoireTravaux(valeur de planning_config)
  * @param {Iterable<string>} p.dejaEnvoyees  clés déjà écrites (action_id)
- * → { aEnvoyer: [{ cle, evenement, operation, bien, destinataire, ligne }], sansDestinataire: [{ cle, evenement, operation, message }] }
+ * → { reference, aEnvoyer: [{ cle, evenement, operation, bien, destinataire, ligne, complement }],
+ *     sansDestinataire: [...], silencieux: [{ cle, evenement, operation, raison }], vus: { opId: [événements] } }
+ * `vus` = mémoire à enregistrer SANS les envois en cours : la tâche y ajoute
+ * chaque envoi réussi (memoireApresEnvoi).
  */
-export function planNotificationsTravaux({ operations = [], chantiers = [], phasages = [], lignesCycleVie = {}, biens = [], clients = [], utilisateurs = [], position = "coupe", dejaEnvoyees = [] } = {}) {
-  const aEnvoyer = []; const sansDestinataire = [];
-  if (position === "coupe") return { aEnvoyer, sansDestinataire };
+export function planNotificationsTravaux({ operations = [], chantiers = [], phasages = [], lignesCycleVie = {}, biens = [], clients = [], utilisateurs = [], position = "coupe", reglageModifieLe = null, memoire = null, dejaEnvoyees = [] } = {}) {
+  const aEnvoyer = []; const sansDestinataire = []; const silencieux = []; const vus = {};
+  if (position === "coupe") return { reference: false, aEnvoyer, sansDestinataire, silencieux, vus };
+  const reference = !memoire || (memoire.modifieLe || null) !== (txt(reglageModifieLe) || null);
   const deja = new Set([...(dejaEnvoyees || [])].map(String));
   for (const op of arr(operations)) {
     if (!op?.id || !op.invest_bien_id || op.archive_le) continue;
     const ch = arr(chantiers).filter((c) => memeId(c?.operation_id, op.id));
     const etat = etatTravaux({ chantiers: ch, phasages, lignesCycleVie });
     const evenements = [etat.devisSigne && "devis_signe", etat.demarres && "travaux_demarres", etat.termines && "travaux_termines"].filter(Boolean);
-    if (!evenements.length) continue;
+    const connus = memoire?.operations?.[op.id];
+    const nouvelleOp = connus === undefined;
+    const memo = new Set(reference || nouvelleOp ? [] : connus);
     const bien = arr(biens).find((b) => memeId(b?.id, op.invest_bien_id)) || null;
     const acquereur = arr(clients).find((c) => memeId(c?.id, op.invest_client_id)) || null;
-    const dest = destinataireInvest({ bien, acquereur, utilisateurs: arr(utilisateurs), position });
+    let dest = null;
     for (const evenement of evenements) {
       const cle = cleEvenementTravaux(op.id, evenement);
-      if (deja.has(cle)) continue;
+      if (reference || nouvelleOp) {
+        memo.add(evenement);
+        silencieux.push({ cle, evenement, operation: op, raison: reference ? "premier passage (référence)" : "opération découverte déjà avancée" });
+        continue;
+      }
+      if (memo.has(evenement)) continue;
+      if (deja.has(cle)) { memo.add(evenement); continue; }
+      dest ||= destinataireInvest({ bien, acquereur, utilisateurs: arr(utilisateurs), position });
       if (!dest.ok) { sansDestinataire.push({ cle, evenement, operation: op, message: dest.message }); continue; }
       const c = contenuNotificationTravaux({ evenement, operation: op, bien });
       aEnvoyer.push({
@@ -367,13 +406,31 @@ export function planNotificationsTravaux({ operations = [], chantiers = [], phas
           action_id: cle, priority: "normal", status: "unread",
           source_module: SOURCE_NOTIFICATIONS_TRAVAUX, created_by: "Passerelles Invest ↔ Rénovation",
         },
-        // Colonnes de la migration 20261203120000 (destinataire par compte, clé
-        // d'état unique) : ajoutées seulement si elles existent en base.
+        // Colonnes de la migration 20261209163456 (destinataire par compte, clé
+        // d'état unique par destinataire) ; repli sans elles si absentes.
         complement: { destinataire_id: String(dest.utilisateur.id), cle_etat: cle },
       });
     }
+    vus[op.id] = [...memo];
   }
-  return { aEnvoyer, sansDestinataire };
+  return { reference, aEnvoyer, sansDestinataire, silencieux, vus };
+}
+
+/**
+ * Mémoire à enregistrer après les envois : `vus` du plan + événements dont la
+ * notification est écrite (ou l'était déjà). Un envoi raté n'est pas mémorisé :
+ * il sera retenté au passage suivant. Opérations non transmises : oubliées.
+ */
+export function memoireApresEnvoi({ plan, ecrits = [], reglageModifieLe = null } = {}) {
+  const operations = {};
+  for (const [id, evts] of Object.entries(plan?.vus || {})) operations[id] = [...evts];
+  const faits = new Set([...(ecrits || [])].map(String));
+  for (const x of arr(plan?.aEnvoyer)) {
+    if (!faits.has(x.cle)) continue;
+    const id = String(x.operation.id);
+    if (!(operations[id] || []).includes(x.evenement)) (operations[id] ||= []).push(x.evenement);
+  }
+  return { version: 1, modifie_le: txt(reglageModifieLe) || null, operations };
 }
 
 /** Lignes de la table invest_action_notifications déjà écrites par ce lot → historique lisible. */

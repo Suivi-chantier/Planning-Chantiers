@@ -726,9 +726,29 @@ des pointages, commandes ou achats).
 - Détection par une tâche automatique, à un seul endroit, avec les réveils
   déjà programmés (pas de nouveau réveil, pas de nouvelle fonction en ligne).
   Interrupteur coupé : elle s'arrête sans rien lire.
-- Une opération déjà avancée au moment où on ouvre l'interrupteur reçoit au
-  premier passage les notifications des événements déjà atteints (par exemple
-  « démarrage » pour un chantier déjà en cours).
+- **Pas de rafale sur le passé** (décision de François du 09/12/2026). Un
+  événement déjà atteint quand la tâche le découvre est **noté sans prévenir
+  personne** ; seuls les événements atteints ensuite produisent une
+  notification. Cela couvre trois cas :
+  - le tout premier passage de la tâche (par exemple, un chantier déjà en
+    cours ne déclenche pas « démarrage ») ;
+  - une opération transmise plus tard alors qu'elle est déjà avancée ;
+  - l'interrupteur coupé puis rouvert : ce qui s'est passé pendant la coupure
+    est noté sans notification. Plus largement, chaque fois que le réglage de
+    l'interrupteur est enregistré (changement de position ou de responsable
+    des transmissions), le passage suivant sert de nouveau point de départ, en
+    silence.
+- Où c'est noté : une mémoire de la tâche dans les réglages de l'application
+  (clé `passerelles_travaux_vus` : pour chaque opération transmise, les
+  événements déjà vus). Pas de nouvelle table. Une opération transmise sans
+  aucun événement est notée « rien vu » : son premier événement sera bien
+  notifié. Une notification qui n'a pas pu partir (erreur, ou personne à
+  prévenir) n'est pas notée : elle est retentée au passage suivant.
+- « Une seule fois » est garanti deux fois : par cette mémoire, et par la base
+  (mise à jour `20261209163456_invest_notifications_destinataire`, appliquée
+  le 09/12/2026) qui refuse un second exemplaire de la même notification pour
+  la même personne. Ce refus est compris comme « déjà notifié », jamais comme
+  une erreur.
 
 ### Règle « tous les chantiers terminés »
 
@@ -764,14 +784,14 @@ serait l'inventer. La date de démarrage reste à saisir à la main, comme avant
   sécurité, et une reprise de données du 25/11/2026). D'où le choix de la
   date de réception ci-dessus.
 - **Dédoublonnage des notifications Invest** : la mise à jour de base
-  prévue par le projet « refonte Invest » (`20261203120000_invest_notifications_destinataire`,
-  destinataire par compte et « une seule fois » garanti par la base) **n'est
-  pas appliquée**. Le lot 3 n'en dépend pas : chaque notification porte sa
-  clé « opération + événement », et la tâche ne réécrit jamais une clé déjà
-  présente. Le jour où cette migration est appliquée, la tâche remplit aussi
-  ses colonnes, et la base refuse alors elle-même un doublon. Sans elle, les
-  notifications du lot 3 sont rangées dans « Confié par un collègue » de la
-  cloche.
+  prévue par le projet « refonte Invest » (destinataire par compte et « une
+  seule fois » garanti par la base) n'était pas appliquée au moment du
+  constat. **Elle l'a été le 09/12/2026** par la session principale (numéro
+  d'origine 20261203120000, enregistrée sous 20261209163456, fichier
+  renommé ; 3 colonnes et 2 index présents, 93 lignes existantes
+  inchangées). La tâche remplit ces colonnes ; si elles manquaient, elle
+  écrirait sans elles, comme avant. Les notifications du lot 3 sont rangées
+  dans « Confié par un collègue » de la cloche.
 
 ### Choix faits (et comment revenir en arrière)
 
@@ -818,9 +838,14 @@ serait l'inventer. La date de démarrage reste à saisir à la main, comme avant
    affiche « La fin des travaux suppose un début des travaux. ».
 8. **Notifications.** Lancer la tâche en simulation
    (`?job=passerelles_travaux&simulation=1`) : elle liste qui recevrait quoi,
-   ou « notification sans destinataire : conseiller non renseigné ». Puis en
-   vrai : la notification apparaît dans la cloche Invest du conseiller ; un
-   second passage n'envoie rien de plus.
+   ou « notification sans destinataire : conseiller non renseigné », et ce
+   qui serait noté sans notification (« memorises_sans_notification »). Le
+   premier passage en vrai n'envoie rien pour ce qui est déjà atteint
+   (« passage_de_reference »). Faire ensuite avancer un chantier (par exemple
+   le passer « En cours ») : au passage suivant, la notification apparaît
+   dans la cloche Invest du conseiller ; un passage de plus n'envoie rien.
+   Couper puis rouvrir l'interrupteur : aucune notification pour ce qui
+   s'est passé pendant la coupure.
 
 ---
 
@@ -874,6 +899,9 @@ ou « OK sauf Q11 : oui pour les commerciaux ».
 | 09/12/2026 | Lot 3 : notifications par une tâche du dispatcher, dans la cloche Invest, une fois par événement et par opération (clé dans la notification). Constat : la migration 20261203120000 (dédoublonnage par la base) n'est pas appliquée ; le lot 3 fonctionne sans elle | Couper l'interrupteur |
 | 09/12/2026 | Lot 3 : constat sur la base, 8 chantiers sur 46 (planifiés, en cours, terminés) ont l'étape « Devis signé » validée, aucun à Montilliers : la règle Q8 affichera « devis non signé » pour ces logements | À décider par François (valider les étapes, ou revoir Q8) |
 | 09/12/2026 | Lot 3 rendu, arrêt en attente de François : feu vert pour la fusion (aucune migration) | — |
+| 09/12/2026 | François garde la règle stricte (option A) : l'équipe Rénovation importera les devis signés manquants (8 logements sur 46 démarrés ont l'étape validée au 09/12) | — |
+| 09/12/2026 | François : pas de notification pour le passé. Mécanisme : mémoire de la tâche dans les réglages (`passerelles_travaux_vus`), sans nouvelle table. Un événement déjà atteint au premier passage, pour une opération transmise déjà avancée, ou après un nouvel enregistrement du réglage de l'interrupteur (coupé puis rouvert) est noté sans notification. Limite assumée : changer la position ou le responsable des transmissions fait aussi un passage silencieux | Supprimer la clé `passerelles_travaux_vus` : le passage suivant redevient un point de départ silencieux |
+| 09/12/2026 | Migration `20261203120000_invest_notifications_destinataire` appliquée par la session principale : version 20261209163456, fichier renommé, références mises à jour. Un refus de doublon par la base (erreur 23505) = « déjà notifié » | Repli sans les colonnes conservé dans la tâche |
 
 ## Migrations
 
@@ -881,17 +909,16 @@ ou « OK sauf Q11 : oui pour les commerciaux ».
 |---|---|---|---|
 | 1 | `20261209144601_passerelles_clients_invest.sql` | Colonne facultative « client Invest » sur la fiche client Rénovation + index | **appliquée le 09/12/2026** (accord de François). Avant : colonne et index absents. Après : version 20261209144601 enregistrée, colonne présente, 15 fiches, 0 liée |
 | 2 | `20261209153404_passerelles_transmission_invest.sql` | 5 colonnes facultatives « provenance Invest » sur les opérations, règle « une opération par bien », types de notification P1 et P2 | **appliquée le 09/12/2026** (accord de François). Avant : colonnes et index absents, types existants tous dans la nouvelle liste. Après : version enregistrée, 5 colonnes + index, 39 opérations, 0 liée. send-push redéployée (version 9) |
+| 3 (réutilisée) | `20261209163456_invest_notifications_destinataire.sql` (projet « refonte Invest », numéro d'origine 20261203120000) | 3 colonnes facultatives et 2 index sur les notifications Invest (destinataire par compte, « une seule fois » garanti par la base) | **appliquée le 09/12/2026** par la session principale : version 20261209163456, 3 colonnes + 2 index, 93 lignes existantes inchangées ; fichier renommé |
 
 ## Ce qui reste à faire par François
 
-- **Lot 3** : autoriser la mise en ligne (aucune migration). Décider si les
-  chantiers en cours sans étape « Devis signé » validée (dont les 4 de
-  Montilliers) doivent être régularisés sur leurs fiches, pour que l'Invest
-  voie leurs montants.
+- **Lot 3** : autoriser la mise en ligne (aucune migration propre au lot 3).
+  Règle stricte du devis signé gardée : l'équipe Rénovation importe les devis
+  signés manquants (dont les 4 logements de Montilliers).
 
-- **Lot 2** : autoriser l'application de la migration et la mise à jour du
-  service d'envoi des notifications, puis la mise en ligne ; choisir le
-  « Responsable des transmissions Invest » dans les Réglages.
+- **Lot 2** : en ligne le 09/12/2026 ; reste à choisir le « Responsable des
+  transmissions Invest » dans les Réglages.
 
 - **Lot 1** : autoriser l'application de la migration, puis la fusion de la
   demande de fusion ; ouvrir l'interrupteur (admins, puis tout le monde) quand il le souhaite ; lier à la
