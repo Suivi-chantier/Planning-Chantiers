@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-09",
     type: "nouveaute",
+    titre: "Stock de biens : archiver un bien pour l'enlever de la liste",
+    pages: [{ id: "biens", label: "Biens" }],
+    quoi: "Les biens abandonnés ou qui ne sont plus d'actualité encombraient la liste du Stock de biens. On peut désormais les archiver : ils disparaissent de la liste, de la carte et du compteur « à relancer », sans être supprimés (fiche, visites, simulations et documents restent intacts).",
+    comment: "Stock de biens : bouton « Archiver » au bout de chaque ligne (une confirmation est demandée). Le bouton « Biens archivés (n) » en haut de la page affiche les biens archivés ; « Désarchiver » remet un bien dans le stock, « Retour au stock » revient à la liste principale. Un bien archivé reste accessible depuis les autres pages (tableau de bord, CRM, propositions).",
+  },
+  {
+    date: "2026-12-09",
+    type: "nouveaute",
     titre: "Chiffrage : « Ajuster la ligne » — heures, matériaux et texte modifiables sur une seule ligne",
     pages: [{ id: "info-client", label: "Chiffrage" }, { id: "phasage-v2", label: "Phasage" }],
     quoi: "Un ouvrage de la bibliothèque ne colle pas toujours exactement au chantier (passage en goulotte, quelques prises en moins, une heure de plus…). Jusqu'ici, il fallait créer un nouvel ouvrage dès qu'on voulait changer autre chose que le coefficient ou le taux horaire. Désormais, on part de l'ouvrage et on l'ajuste directement sur la ligne du devis, sans toucher à la bibliothèque ni aux autres chiffrages.",
