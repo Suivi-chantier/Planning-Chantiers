@@ -8,6 +8,10 @@
 // Cf. public/spec-heures-salaries.md.
 //   - Partie 1 : la page + la grille lecture seule (jour / semaine / mois).
 //   - Partie 2 : en-tête mensuel (indicateur de validation, KPI, garde-fous).
+//   - Onglet « Relevés » (09/12/2026, demande de François) : relevés
+//     individuels mensuels pour l'Inspection du travail (OngletRelevesHeures.jsx,
+//     ex-page autonome « Relevés d'heures »). Les vues jour / semaine / mois
+//     sont inchangées.
 //   - Partie 3 (absences / clôture / export) : NON implémentée — nécessite des
 //     décisions avec le comptable (voir la spec). Un encart la signale.
 //
@@ -15,7 +19,7 @@
 // une heure = revalider le CR dans Validation.jsx (un seul endroit modifie les
 // heures).
 
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+import React, { useState, useEffect, useMemo, useCallback, lazy, Suspense } from "react";
 import { supabase } from "../supabase";
 import { RADIUS } from "../constants";
 import { Icon } from "../ui";
@@ -28,8 +32,11 @@ import { fmtHeures } from "../rythmeSemaine";
 import { chargerAbsencesOuvriers, cibleOuvrierPourDate, attenduOuvrierPourDates } from "./absencesOuvriers";
 import {
   Clock, Calendar, CalendarDays, ChevronLeft, ChevronRight, Camera, AlertTriangle,
-  CheckCircle2, ArrowRight, X, Eye, EyeOff, Info, Lock,
+  CheckCircle2, ArrowRight, X, Eye, EyeOff, Info, Lock, FileText,
 } from "lucide-react";
+
+// Onglet « Relevés » : chargé à l'ouverture de l'onglet seulement.
+const OngletRelevesHeures = lazy(() => import("./OngletRelevesHeures"));
 
 // ─── Helpers date ──────────────────────────────────────────────────────────
 const JOURS_COURT = ["Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"];
@@ -112,6 +119,8 @@ export default function HeuresSalaries({
   const [vue, setVue]       = useState("mois");            // jour | semaine | mois
   const [ref, setRef]       = useState(() => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; });
   const [detail, setDetail] = useState(false);             // vue détaillée (éclatement par chantier)
+  const [onglet, setOnglet] = useState("grille");          // grille (jour/semaine/mois) | releves
+  const releves = onglet === "releves";
 
   const [pointages, setPointages] = useState([]);
   const [rapports, setRapports]   = useState([]);          // rapports de la plage (photos + statut)
@@ -366,10 +375,12 @@ export default function HeuresSalaries({
     <div style={{ flex: 1, overflow: "auto", padding: "20px 24px", background: T.bg, minHeight: 0 }}>
       {/* Bandeau : titre, navigation de période, chiffres de la période */}
       <MobileHero
-        eyebrow={<span style={{ textTransform: "none" }}>Registre validé · préparation de la paie</span>}
+        eyebrow={<span style={{ textTransform: "none" }}>{releves
+          ? "Relevés d'heures · contrôle de l'Inspection du travail · lecture seule"
+          : "Registre validé · préparation de la paie"}</span>}
         title="Heures des salariés"
         accent={T.accent}
-        right={
+        right={releves ? null :
           <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
             <button onClick={() => pasPeriode(-1)} title="Période précédente" style={heroNavBtn}><Icon as={ChevronLeft} size={16} /></button>
             <button onClick={aujourdhui} style={{ ...heroNavBtn, width: "auto", padding: "0 12px", fontSize: 12, fontWeight: 700 }}>Aujourd'hui</button>
@@ -377,6 +388,7 @@ export default function HeuresSalaries({
           </div>
         }
       >
+        {!releves && <>
         <div style={{ marginTop: 12, display: "flex", alignItems: "center", gap: 8, fontSize: 15, fontWeight: 700, color: "#fff" }}>
           <Icon as={Calendar} size={15} color={HERO.libelle} />{labelPeriode.charAt(0).toUpperCase() + labelPeriode.slice(1)}
         </div>
@@ -388,28 +400,40 @@ export default function HeuresSalaries({
               style={{ gap: 4, ...(t.ton === "attention" ? { borderColor: "rgba(245,166,35,0.6)" } : {}) }}/>
           ))}
         </div>
+        </>}
       </MobileHero>
 
       {/* Granularité (jour / semaine / mois) + vue détaillée */}
       <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 10, margin: "16px 0 14px" }}>
         <MobileTabs
           T={T} accent={T.accent} onAccent={T.labelText || "#111"}
-          value={vue} onChange={setVue}
+          value={releves ? "releves" : vue}
+          onChange={(id) => { if (id === "releves") setOnglet("releves"); else { setOnglet("grille"); setVue(id); } }}
           tabs={[
             { id: "jour", label: "Jour", icon: Clock },
             { id: "semaine", label: "Semaine", icon: CalendarDays },
             { id: "mois", label: "Mois", icon: Calendar },
+            { id: "releves", label: "Relevés", icon: FileText },
           ]}
         />
-        <button onClick={() => setDetail(d => !d)} style={{
+        {!releves && <button onClick={() => setDetail(d => !d)} style={{
           marginLeft: "auto", display: "flex", alignItems: "center", gap: 6, padding: "8px 13px",
           background: detail ? T.accent : T.surface, color: detail ? (T.labelText || "#111") : T.textSub,
           border: `1px solid ${detail ? T.accent : T.border}`, borderRadius: 12, cursor: "pointer",
           fontFamily: "inherit", fontSize: 12.5, fontWeight: 700,
         }}>
           <Icon as={detail ? EyeOff : Eye} size={14} />{detail ? "Vue simple" : "Vue détaillée"}
-        </button>
+        </button>}
       </div>
+
+      {/* ── Onglet « Relevés » : relevés individuels mensuels (Inspection du travail) ── */}
+      {releves && (
+        <Suspense fallback={<div style={{ padding: 60, textAlign: "center", color: T.textMuted }}>Chargement des relevés…</div>}>
+          <OngletRelevesHeures T={T} />
+        </Suspense>
+      )}
+
+      {!releves && <>
 
       {/* ── PARTIE 2 : En-tête mensuel (vue mois uniquement) ── */}
       {vue === "mois" && !loading && (
@@ -454,6 +478,7 @@ export default function HeuresSalaries({
           onGoToValidation={onGoToValidation}
         />
       )}
+      </>}
     </div>
   );
 }
