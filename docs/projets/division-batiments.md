@@ -123,7 +123,7 @@ vivent dans `tests/division/`.
 | 5 | **Étape 2** — Import DXF pur (unités, entités, blocs, textes, cotes, classification identifié / proposé / inconnu, reconstruction iMapper : marqueurs, contours, murs et ouvertures, plans multiples). `verif-division-import`. | à faire | Contrôles verts | Réponses de référence identiques sur les 6 DXF | — |
 | 6 | Dépôt du DXF dans la page, rapport d'import, choix du plan (G1–G4), fichier source conservé ; affichage du plan (interface Konva de Profero Plan reprise). | à faire | Contrôles verts | Capture sur un vrai relevé en base | — |
 | 7 | Niveaux (altitudes, HSP), mesure, validation de la géométrie, sortie paramétrique. | à faire | Contrôles verts | Surfaces affichées = références ; capture | — |
-| 8 | **Étape 3** — Référentiel de contraintes (5 catégories, 27 types) + moteur de règles contextuel + PRO-001..010 + gammes, en modules purs. `verif-division-regles`. | à faire | Contrôles verts | Réponses de référence identiques | — |
+| 8 | **Étape 3** — Référentiel de contraintes (5 catégories, 38 types — catalogue v1.2.0) + moteur de règles contextuel + PRO-001..010 + gammes, en modules purs. `verif-division-regles`. | à faire | Contrôles verts | Réponses de référence identiques | — |
 | 9 | État du plan et opérations pures (modifier, verrouiller, commenter, diff) ; versions, annuler / rétablir, jalons, comparaison. | à faire | Contrôles verts | Script : annuler puis rétablir redonne l'état exact | — |
 | 10 | Écran Contraintes : outils Point / Ligne / Zone, nature des murs, hauteurs, revue guidée, validation technique. | à faire | Contrôles verts | Capture sur un vrai relevé | — |
 | 11 | **Étape 4** — Relevé technique : fiches A–F versionnées, bibliothèque d'équipements, rattachement des niveaux, bilan de préparation (module pur + écran). | à faire | Contrôles verts | Références identiques ; capture | — |
@@ -180,6 +180,8 @@ vivent dans `tests/division/`.
   interne de CP-SAT. Le solveur JS devra reproduire exactement l'ensemble
   renvoyé (ordre d'énumération et départage) ou la comparaison sera rouge sur
   ces cas : à traiter en priorité au début de la tâche 12.
+
+- 09/12/2026 — Décision de François : les tâches indépendantes peuvent tourner en même temps (assouplissement de la règle « une tâche à la fois » de `CLAUDE.md` pour ce projet). Chaque tâche garde sa propre demande de fusion et ses contrôles verts. Première vague après la tâche 1 : tâches 2, 3 et 8. Les écrans et les découpes restent l'un après l'autre. Seule la session principale met à jour ce fichier, pour éviter les conflits.
 
 ## Comptes rendus
 
