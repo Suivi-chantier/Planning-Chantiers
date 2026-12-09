@@ -76,6 +76,27 @@ export function etatSection(reponse) {
 
 export const dateFr = (iso) => (iso ? String(iso).slice(0, 10).split("-").reverse().join("/") : "");
 
+/**
+ * Demande de changement de téléphone du client (section « telephone » de la vue portail_reponses).
+ * Le numéro saisi attend la validation du conseiller : la fiche garde l'ancien numéro jusque-là.
+ * @param reponse  { statut, donnees: { telephone }, traite_le, note_traitement } ou absent
+ * @returns null (aucune demande) | { ton: "attente" | "valide" | "refuse" | "inconnu", texte }
+ */
+export function etatDemandeTelephone(reponse) {
+  if (!reponse || typeof reponse !== "object") return null;
+  const numero = String(reponse.donnees?.telephone || "").trim();
+  const le = reponse.traite_le ? ` le ${dateFr(reponse.traite_le)}` : "";
+  const motif = String(reponse.note_traitement || "").trim();
+  if (reponse.statut === "soumis") {
+    return { ton: "attente", texte: `Votre nouveau numéro${numero ? ` (${numero})` : ""} est en cours de vérification par votre conseiller. En attendant, votre conseiller garde votre numéro actuel.` };
+  }
+  if (reponse.statut === "valide") return { ton: "valide", texte: `Votre nouveau numéro${numero ? ` (${numero})` : ""} a été vérifié et enregistré${le}.` };
+  if (reponse.statut === "refuse") {
+    return { ton: "refuse", texte: `Votre conseiller n'a pas retenu le numéro${numero ? ` ${numero}` : ""}${le}${motif ? ` : « ${motif} »` : "."} Votre numéro actuel est conservé. Vous pouvez saisir un autre numéro ou contacter votre conseiller.` };
+  }
+  return { ton: "inconnu", texte: `Votre demande de changement de numéro est enregistrée (statut : ${reponse.statut ? String(reponse.statut) : "inconnu"}). Contactez votre conseiller pour en savoir plus.` };
+}
+
 /** Lien d'invitation / de réinitialisation : ?token_hash=…&type=invite|recovery. null sinon. */
 export function lireLienInvitation(search) {
   try {

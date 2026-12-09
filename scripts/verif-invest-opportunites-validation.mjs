@@ -46,6 +46,8 @@ const opp = (patch = {}) => ({
 });
 const casesOk = [
   { cle: "disponibilite_verifiee", coche: true, date: ajouterJours(JOUR, -2) },
+  // Point manuel du 09/12/2026 : coché avec l'empreinte des photos retenues de opp() (données fictives).
+  { cle: "photos_sans_adresse", coche: true, photos: "o/a.jpg" },
 ];
 const brouillon = (donnees, patch = {}) => ({ id: "v1", numero: 1, donnees, preparee_par: "u-prep", validee_le: null, checklist: casesOk, ...patch });
 const admin = { id: "u-admin", role: "admin" };
@@ -91,7 +93,7 @@ test("2. checklist complète quand tout est renseigné (0 accepté pour les post
   assert.deepEqual(s.manquants, [], "aucun manquant avec les postes saisis");
   const c = evalCl(s.donnees);
   assert.equal(c.complete, true, JSON.stringify(c.manquants));
-  assert.equal(c.items.length, 9);
+  assert.equal(c.items.length, 10);
 });
 test("2b. chaque point de la checklist bloque quand il manque", () => {
   const s = source();
@@ -212,7 +214,7 @@ test("3d. la validation fige : validateur, date, +30 jours, empreinte, checklist
   assert.equal(DUREE_VALIDITE_JOURS, 30);
   assert.equal(r.version.valide_jusquau, "2026-12-31");
   assert.equal(r.version.empreinte_source, empreinteSource(bien, simulation()));
-  assert.equal(r.version.checklist.length, 9);
+  assert.equal(r.version.checklist.length, 10);
   assert.ok(r.version.checklist.every((i) => i.ok === true));
   assert.deepEqual(r.version.donnees.source_champs, champsSource(bien, simulation()));
   const conf = r.version.checklist.find((i) => i.cle === "confidentialite");

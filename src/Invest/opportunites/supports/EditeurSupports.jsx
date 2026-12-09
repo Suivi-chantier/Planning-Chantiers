@@ -26,7 +26,7 @@ import { construireHtmlMemorandum, construireMemorandum, MEMO_HAUTEUR_PAGE, LONG
 import { controlerDiffusabilite, filigraneDe } from "./diffusabilite.js";
 import { rendreImprimable } from "./impression.js";
 import { construireHtmlFicheCommerciale } from "./ficheCommerciale.js";
-import { construireHtmlImageDiffusion } from "./imageDiffusion.js";
+import { construireHtmlImageDiffusion, FORMATS_IMAGE, formatImage } from "./imageDiffusion.js";
 import { varianteDe } from "../registre.js";
 import { enregistrerSupport } from "../registreSupabase.js";
 import { conserverSupport } from "./fichiersSupports.js";
@@ -101,6 +101,9 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
   const [message, setMessage] = useState(null);
   const [pngEnCours, setPngEnCours] = useState(false);
   const [formatTexte, setFormatTexte] = useState("whatsapp");
+  // Format de l'image (réseaux sociaux, tâche 1) : portrait 1080 × 1350 par défaut, story, carré, paysage.
+  const [formatImg, setFormatImg] = useState("portrait");
+  const fImage = formatImage(formatImg);
   const zoneTexte = useRef(null);
 
   useEffect(() => { let v = true; lireReglages(supabase).then((r) => { if (v) setReglages(r); }); return () => { v = false; }; }, []);
@@ -146,9 +149,12 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
       const nb = construireMemorandum(memo, opts).pages;
       return { html: construireHtmlMemorandum(memo, opts), largeur: FICHE_LARGEUR, hauteur: nb * (MEMO_HAUTEUR_PAGE + 18) + 48, imprimable: true, pages: nb, avertissements: construireMemorandum(memo, opts).avertissements };
     }
-    if (confPropre.format === "image") return { html: construireHtmlImageDiffusion(pub, { logoUrl, filigrane }), largeur: IMAGE_LARGEUR, hauteur: IMAGE_HAUTEUR };
+    if (confPropre.format === "image") {
+      if (fImage.id === "portrait") return { html: construireHtmlImageDiffusion(pub, { logoUrl, filigrane }), largeur: IMAGE_LARGEUR, hauteur: IMAGE_HAUTEUR };
+      return { html: construireHtmlImageDiffusion(pub, { logoUrl, filigrane, format: fImage.id }), largeur: fImage.largeur, hauteur: fImage.hauteur };
+    }
     return null;
-  }, [pub, memo, confPropre.format, logoUrl, opp.reference, filigrane]);
+  }, [pub, memo, confPropre.format, logoUrl, opp.reference, filigrane, fImage]);
 
   // Registre (tâche 13) : chaque génération laisse une ligne. Un brouillon est enregistré diffusable = false.
   // Générer n'est pas diffuser : la diffusion se déclare dans le détail de l'opportunité.
@@ -184,14 +190,17 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
     setMessage(messageNote("Impression ouverte.", [...avertPdf, e].filter(Boolean).join(" ") || null));
   };
 
-  // « Télécharger l'image (PNG) » : 1080 × 1350 exactement, nom OPP-AAAA-NNNN-image.png.
+  // « Télécharger l'image (PNG) » : dimensions exactes du format choisi (portrait 1080 × 1350,
+  // nom OPP-AAAA-NNNN-image.png ; autres formats : OPP-AAAA-NNNN-image-story.png, -carre, -paysage).
+  // Le format est enregistré au registre dans la variante (A, A-story, A-carre, A-paysage).
   const telechargerPng = async () => {
     setPngEnCours(true); setMessage(null);
-    const r = await genererImagePng(pub, { logoUrl, filigrane });
+    const format = fImage.id;
+    const r = await genererImagePng(pub, { logoUrl, filigrane, format });
     setPngEnCours(false);
     if (!r.ok) { setMessage({ ton: "erreur", texte: r.erreur }); return; }
-    telechargerBlob(r.blob, nomFichierImage(opp.reference));
-    const e = await noter("image", varianteDe("image"), async () => r.blob);
+    telechargerBlob(r.blob, nomFichierImage(opp.reference, format));
+    const e = await noter("image", varianteDe("image", { formatImage: format }), async () => r.blob);
     const avert = r.avertissements.length ? r.avertissements.join(" ") : "";
     setMessage(messageNote("Image téléchargée.", [avert, e].filter(Boolean).join(" ") || null));
   };
@@ -255,7 +264,7 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
         <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
           {message && <span role="status" style={{ fontSize: 12.5, color: message.ton === "ok" ? VERT : ROUGE }}>{message.texte}</span>}
           {rendu?.imprimable && <button className="inv-btn inv-btn-out" onClick={telechargerPdf} title={diffusion.diffusable ? "" : "Le PDF portera le filigrane « BROUILLON — non diffusable »"}>Télécharger en PDF</button>}
-          {confPropre.format === "image" && <button className="inv-btn inv-btn-out" disabled={pngEnCours} onClick={telechargerPng} title={diffusion.diffusable ? "" : "L'image portera le filigrane « BROUILLON — non diffusable »"}>{pngEnCours ? "Préparation de l'image…" : "Télécharger l'image (PNG)"}</button>}
+          {confPropre.format === "image" && <button className="inv-btn inv-btn-out" disabled={pngEnCours} onClick={telechargerPng} title={diffusion.diffusable ? "" : "L'image portera le filigrane « BROUILLON — non diffusable »"}>{pngEnCours ? "Préparation de l'image…" : "Télécharger l'image (PNG)" + (fImage.id === "portrait" ? "" : ` · ${fImage.libelle}`)}</button>}
           {confPropre.format === "texte" && texteActif && <button className="inv-btn inv-btn-out" onClick={copier}>Copier</button>}
           {editable && <button className="inv-btn inv-btn-gold" disabled={occupe || !modifie} onClick={enregistrer}>{occupe ? "Enregistrement…" : modifie ? "Enregistrer" : "Enregistré"}</button>}
           <button className="inv-btn inv-btn-out" onClick={fermer}>Fermer</button>
@@ -280,6 +289,22 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
               ))}
             </div>
             {aVenir && <div style={{ fontSize: 12, color: T.textMuted, marginTop: 8 }}>{aVenir}</div>}
+            {confPropre.format === "image" && (
+              <div style={{ marginTop: 10 }}>
+                <div style={{ fontSize: 12, fontWeight: 700, color: T.textMuted, marginBottom: 6 }}>Format de l'image</div>
+                <div role="group" aria-label="Format de l'image" style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                  {FORMATS_IMAGE.map((f) => (
+                    <button key={f.id} type="button" aria-pressed={fImage.id === f.id} title={f.reseaux}
+                      className={`inv-btn ${fImage.id === f.id ? "inv-btn-gold" : "inv-btn-out"} inv-btn-sm`} onClick={() => setFormatImg(f.id)}>
+                      {f.libelle} {f.largeur} × {f.hauteur}
+                    </button>
+                  ))}
+                </div>
+                <div style={{ fontSize: 12, color: T.textMuted, marginTop: 6 }}>
+                  Pour : {fImage.reseaux}. {fImage.indicateursMax < 6 ? `${fImage.indicateursMax} indicateurs au plus (les premiers choisis). ` : ""}La mention « estimations prévisionnelles » figure sur chaque format.
+                </div>
+              </div>
+            )}
           </Bloc>
 
           <Bloc T={T} titre="Textes commerciaux">
@@ -412,7 +437,7 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
             </div>
           )}
           {rendu
-            ? <CadreApercu key={confPropre.format} html={rendu.html} largeur={rendu.largeur} hauteurMin={rendu.hauteur} />
+            ? <CadreApercu key={`${confPropre.format}-${fImage.id}`} html={rendu.html} largeur={rendu.largeur} hauteurMin={rendu.hauteur} />
             : aVenir ? <div style={{ border: `1px dashed ${T.border}`, borderRadius: 12, padding: 28, textAlign: "center", color: T.textMuted, fontSize: 14 }}>{aVenir}</div> : null}
         </div>
       </div>

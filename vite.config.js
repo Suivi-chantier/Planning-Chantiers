@@ -17,6 +17,8 @@ export default defineConfig({
           if (id.includes('xlsx')) return 'xlsx';
           if (id.includes('@supabase')) return 'supabase';
           if (id.includes('lucide-react')) return 'icons';
+          // Dessin du plan (page Plan v2) : chargé seulement avec cette page.
+          if (id.includes('/konva/') || id.includes('react-konva') || id.includes('react-reconciler') || id.includes('its-fine')) return 'konva';
           if (id.includes('html2pdf') || id.includes('jspdf') || id.includes('html2canvas')) return 'pdf';
           return 'vendor';
         },

@@ -62,9 +62,12 @@ export function niveauxDuBatiment(niveaux, batimentId) {
       || String(a.created_at || "").localeCompare(String(b.created_at || "")));
 }
 
-/** Étapes suivantes du projet : affichées « à venir », sans bouton actif. */
+/**
+ * Étapes suivantes du projet : affichées « à venir », sans bouton actif.
+ * L'import du relevé iMapper (DXF) est disponible (tâche 6) : il se lance
+ * depuis la colonne « Plan » des niveaux (ecrans/plan/).
+ */
 export const ETAPES_A_VENIR = Object.freeze([
-  { cle: "import", titre: "Import du relevé iMapper (DXF)", detail: "Dépôt du fichier, contrôle et validation de la géométrie, affichage du plan." },
   { cle: "contraintes", titre: "Contraintes", detail: "Murs porteurs, gaines, chutes, fenêtres, zones interdites, hauteurs." },
   { cle: "releve", titre: "Relevé technique", detail: "Fiches A à F, équipements, bilan de préparation." },
   { cle: "decoupes", titre: "Découpes", detail: "Scénarios par regroupement de pièces (mode A) et par redécoupage (mode B), comparaison et versions." },

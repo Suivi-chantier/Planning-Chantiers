@@ -24,6 +24,38 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-09",
+    type: "amelioration",
+    titre: "Opportunités : nouveau point de checklist « Aucune photo ne permet de retrouver l'adresse »",
+    pages: [{ id: "opportunites", label: "Opportunités" }],
+    quoi: "Les photos de façade et de rue sont désormais autorisées pour publier une opportunité sur les réseaux sociaux, à une condition : la personne qui prépare l'opportunité confirme, en cochant une case, qu'aucune photo retenue ne permet de retrouver l'adresse du bien (numéro de rue, plaque, enseigne, vue reconnaissable). Tant que cette case n'est pas cochée, l'opportunité ne peut pas être envoyée en validation. Les opportunités déjà validées ne sont pas remises en cause : le point s'applique à la prochaine version envoyée en validation.",
+    comment: "Fiche d'une opportunité, section « Checklist de validation » (juste sous les photos) : cocher « Aucune photo ne permet de retrouver l'adresse » après avoir regardé chaque photo retenue. Le parcours le rappelle à l'étape « Photos » (« Adresse à vérifier sur les photos ») et le bouton « Envoyer en validation » explique ce qui manque. Si l'on ajoute ou retire une photo après avoir coché, la case se décoche d'elle-même et il faut revérifier ; changer seulement l'ordre ou la photo principale ne la décoche pas. Ce n'est pas un contrôle automatique : c'est l'œil du préparateur qui fait foi.",
+  },
+  {
+    date: "2026-12-09",
+    type: "amelioration",
+    titre: "Portail client Invest : le nouveau téléphone donné par le client est vérifié par son conseiller avant d'être enregistré",
+    pages: [{ id: "crm", label: "CRM Clients" }],
+    quoi: "Jusqu'ici, quand un client corrigeait son numéro de téléphone dans son espace client, la fiche était modifiée tout de suite, sans contrôle. Désormais, comme pour le reste de ses informations, le nouveau numéro attend la validation du conseiller : la fiche garde l'ancien numéro tant que personne n'a accepté. Le client voit dans son espace que son nouveau numéro est « en cours de vérification par votre conseiller », puis s'il a été enregistré ou non.",
+    comment: "Fiche du client (CRM) : un encadré « Le client a donné un nouveau numéro de téléphone » apparaît en haut, avec l'ancien et le nouveau numéro et deux boutons, « Accepter » (le téléphone de la fiche change) et « Refuser » (un motif facultatif est montré au client). La demande est aussi comptée dans « À faire maintenant » et dans l'état du dossier. Si le client saisit plusieurs numéros à la suite, seul le dernier est à vérifier. Si la lecture échoue, la fiche l'indique en rouge au lieu de laisser croire qu'il n'y a rien à vérifier.",
+  },
+  {
+    date: "2026-12-09",
+    type: "nouveaute",
+    titre: "Opportunités : l'image de diffusion existe en format story, carré et paysage pour les réseaux sociaux",
+    pages: [{ id: "opportunites", label: "Opportunités" }],
+    quoi: "Une opportunité peut maintenant être publiée avec une image adaptée à chaque réseau : story (1080 × 1920) pour les stories Instagram et Facebook et le statut WhatsApp, carré (1080 × 1080) pour le fil Instagram et Facebook, paysage (1200 × 627) pour LinkedIn et les liens Facebook. Le format portrait d'origine (1080 × 1350) ne change pas. Même charte bleu nuit et or, même logo, mêmes informations publiques : jamais d'adresse, de vendeur, d'agence, de prix négocié ni de notes.",
+    comment: "Dans « Préparer les supports », choisir le format « Image », puis le format de l'image : Portrait, Story, Carré ou Paysage. L'aperçu montre l'image exacte ; « Télécharger l'image (PNG) » la produit aux dimensions du format, avec le format dans le nom du fichier (par exemple OPP-2026-0042-image-story.png). La story montre la photo, le titre, la ville, 4 chiffres clés au plus et l'appel « Recevoir le dossier » ; le carré et le paysage gardent 3 chiffres clés au plus (les premiers choisis). Un chiffre encore « à confirmer » n'apparaît jamais. La mention « estimations prévisionnelles, non garanties » figure toujours en entier sur chaque format, et une opportunité non diffusable porte le filigrane « BROUILLON ». Les textes trop longs sont raccourcis avec « … » pour rester dans le cadre. Chaque téléchargement est noté au registre des supports avec son format.",
+  },
+  {
+    date: "2026-12-09",
+    type: "nouveaute",
+    titre: "Plan v2 : import du relevé iMapper (DXF) et affichage du plan d'un niveau",
+    pages: [{ id: "plan_v2", label: "Plan v2" }],
+    quoi: "Dans une étude de division, chaque niveau peut maintenant recevoir son relevé iMapper. Le fichier est lu par l'application (sans quitter la page), conservé tel quel, et le plan s'affiche : pièces avec leur surface, murs et ouvertures proposés (en tirets, à confirmer), éléments non reconnus (en pointillés) et emprise extérieure. À côté du plan, un résumé donne la surface de chaque pièce et la surface totale, et dit ce qui empêche encore de valider la géométrie. Une information absente s'affiche « inconnue », jamais 0.",
+    comment: "Ouvrez une étude, puis dans « Bâtiments et niveaux », colonne « Plan », cliquez « Importer le relevé » sur le niveau voulu, puis « Importer le relevé iMapper (DXF) » et choisissez le fichier exporté d'iMapper. La lecture prend quelques secondes pour un gros relevé ; la page reste utilisable pendant ce temps. Si le fichier n'indique pas son unité, l'application demande millimètres, centimètres ou mètres. S'il contient plusieurs plans (G1, G2…), la liste s'affiche avec le nombre d'éléments, de pièces, de murs et l'emprise de chacun : choisissez le plan de ce niveau (« Importer seulement G2 »). Si les pièces ne sont pas reconnues (certains relevés rangent les contours de pièces dans un calque « A-AREA »), ouvrez « Correspondance des calques » : la liste des calques du fichier s'affiche avec leur nombre d'éléments ; indiquez ce que contient chacun (pièce, mur, porte, fenêtre, ouverture) puis « Relancer l'import avec cette correspondance ». Un seul calque par contour : deux calques qui portent les mêmes contours donnent chaque pièce en double, ce que le résumé signale. Un même fichier redéposé n'est pas enregistré deux fois. Le plan se déplace à la souris ou au doigt, se zoome à la molette ou en pinçant, et « Ajuster à l'écran » le recadre ; les cases sous le plan affichent ou masquent les calques (points de relevé, faces de murs, textes…). Cliquer un élément affiche sa fiche. Le rapport d'import (plans détectés, avertissements, éléments ignorés) est sous le plan. À la réouverture de l'étude, le plan enregistré du premier niveau importé s'affiche directement. La validation de la géométrie arrive dans une prochaine mise à jour.",
+  },
+  {
+    date: "2026-12-09",
     type: "nouveaute",
     titre: "Passerelles Invest ↔ Rénovation : transmettre un bien acheté à la Rénovation (désactivé par défaut)",
     pages: [{ id: "biens", label: "Biens (Invest)" }, { id: "operations", label: "Opérations" }, { id: "admin", label: "Réglages" }],

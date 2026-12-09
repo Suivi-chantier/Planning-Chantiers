@@ -63,7 +63,7 @@ const opp = (patch = {}) => ({
     { chemin: P2, ordre: 2, principale: false, droits_verifies: true, origine: "propre", source: null },
   ] }, ...patch,
 });
-const casesOk = [{ cle: "disponibilite_verifiee", coche: true, date: ajouterJours(JOUR, -1) }];
+const casesOk = [{ cle: "disponibilite_verifiee", coche: true, date: ajouterJours(JOUR, -1) }, { cle: "photos_sans_adresse", coche: true, photos: [P1, P2].sort().join("|") }];
 const brouillon = { id: "v1", numero: 1, donnees, preparee_par: "u-prep", validee_le: null, checklist: casesOk };
 const checklist = evaluerChecklist({ donnees, opportunite: opp(), bien, manuel: casesOk, aujourdhui: JOUR });
 const validation = () => preparerValidation({ opportunite: opp(), version: brouillon, bien, simulation, utilisateur: { id: "u-admin", role: "admin" }, checklist, maintenant: INSTANT, reglages: REGLAGES });

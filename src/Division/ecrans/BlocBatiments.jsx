@@ -4,9 +4,11 @@
 // plafond (en mètres). Vide = inconnu : affiché « inconnue », jamais 0
 // (règles de saisie : saisieNiveau.mjs). Écritures : division_batiments et
 // division_niveaux uniquement (src/Division/donnees/etudesDonnees.js).
+// Colonne « Plan » : version courante du plan de chaque niveau (lue par
+// EcranEtude) et bouton d'ouverture du plan / de l'import du relevé.
 // ─────────────────────────────────────────────────────────────────────────────
 import React, { useCallback, useEffect, useState } from "react";
-import { Plus, Pencil } from "lucide-react";
+import { Plus, Pencil, Map as IconePlan } from "lucide-react";
 import { Icon } from "../../ui";
 import { supabase } from "../../supabase";
 import { listerBatiments, creerBatiment, listerNiveaux, creerNiveau, modifierNiveau } from "../donnees/etudesDonnees.js";
@@ -40,7 +42,7 @@ function FormNiveau({ s, T, acc, initial, enCours, erreurs, onAnnuler, onValider
   );
 }
 
-export default function BlocBatiments({ T, acc, etudeId, lectureSeule = false }) {
+export default function BlocBatiments({ T, acc, etudeId, lectureSeule = false, plans = null, niveauOuvertId = null, onOuvrirPlan = null, onNiveauxCharges = null }) {
   const s = stylesPlanV2(T, acc);
   const [donnees, setDonnees] = useState({ charge: false, batiments: [], niveaux: [], erreurBat: null, erreurNiv: null });
   const [nouveauBat, setNouveauBat] = useState(null);               // texte du libellé, null = fermé
@@ -52,7 +54,8 @@ export default function BlocBatiments({ T, acc, etudeId, lectureSeule = false })
     setDonnees((d) => ({ ...d, charge: false }));
     const [b, n] = await Promise.all([listerBatiments(supabase, etudeId), listerNiveaux(supabase, etudeId)]);
     setDonnees({ charge: true, batiments: b.batiments, niveaux: n.niveaux, erreurBat: b.erreur, erreurNiv: n.erreur });
-  }, [etudeId]);
+    if (!b.erreur && !n.erreur) onNiveauxCharges?.(b.batiments.flatMap((bat) => niveauxDuBatiment(n.niveaux, bat.id)));
+  }, [etudeId]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { charger(); }, [charger]);
 
   const ajouterBatiment = async () => {
@@ -146,7 +149,7 @@ export default function BlocBatiments({ T, acc, etudeId, lectureSeule = false })
                   <div style={{ overflowX: "auto", marginTop: 6 }}>
                     <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 560 }}>
                       <thead><tr>
-                        <th style={s.th}>Niveau</th><th style={s.th}>Altitude Z</th><th style={s.th}>Épaisseur plancher</th><th style={s.th}>Hauteur sous plafond</th><th style={s.th}></th>
+                        <th style={s.th}>Niveau</th><th style={s.th}>Altitude Z</th><th style={s.th}>Épaisseur plancher</th><th style={s.th}>Hauteur sous plafond</th>{plans && <th style={s.th}>Plan</th>}<th style={s.th}></th>
                       </tr></thead>
                       <tbody>
                         {niveaux.map((n) => (
@@ -156,6 +159,15 @@ export default function BlocBatiments({ T, acc, etudeId, lectureSeule = false })
                               <td style={s.td}>{valeur(n.altitude_m)}</td>
                               <td style={s.td}>{valeur(n.epaisseur_plancher_m)}</td>
                               <td style={s.td}>{valeur(n.hsp_m)}</td>
+                              {plans && <td style={s.td} data-plan-v2-plan-niveau={n.id}>
+                                {!plans.charge ? "…" : plans.erreur ? <span style={s.inconnu}>inconnu</span>
+                                  : plans.parNiveau[n.id] ? `version ${plans.parNiveau[n.id].version}` : <span style={s.inconnu}>aucun plan</span>}
+                                {onOuvrirPlan && (
+                                  <div><button onClick={() => onOuvrirPlan(n)} style={{ ...s.boutonDiscret, marginTop: 4, ...(niveauOuvertId === n.id ? { borderColor: acc.border, color: acc.accent } : {}) }}>
+                                    <Icon as={IconePlan} size={12}/> {plans.parNiveau?.[n.id] ? "Voir le plan" : lectureSeule ? "Plan" : "Importer le relevé"}
+                                  </button></div>
+                                )}
+                              </td>}
                               <td style={{ ...s.td, textAlign: "right" }}>
                                 {!lectureSeule && !edition && (
                                   <button onClick={() => ouvrirEdition(b.id, n)} style={s.boutonDiscret}><Icon as={Pencil} size={12}/> Modifier</button>
@@ -163,7 +175,7 @@ export default function BlocBatiments({ T, acc, etudeId, lectureSeule = false })
                               </td>
                             </tr>
                             {formOuvert(b.id, n.id) && (
-                              <tr><td colSpan={5} style={{ padding: 0 }}>
+                              <tr><td colSpan={plans ? 6 : 5} style={{ padding: 0 }}>
                                 <FormNiveau s={s} T={T} acc={acc} initial={edition.initial} enCours={envoi.enCours} erreurs={envoi.erreurs}
                                   onAnnuler={() => setEdition(null)} onValider={enregistrerNiveau} libelleBouton="Enregistrer"/>
                               </td></tr>

@@ -655,6 +655,10 @@ def communs_generateur_3a(depot: Depot) -> list[dict[str, Any]]:
     out = []
     for nom, fab, p, extra in cas:
         b = fab()
+        # Entrées arrondies comme les références (9 décimales) AVANT le calcul, pour que le moteur JavaScript
+        # lise exactement les mêmes nombres que Python (ex. surface 9.999999999999998 enregistrée 10.0).
+        b.st.objects = json.loads(json.dumps(norm(b.st.objects)))
+        b.st.constraints = json.loads(json.dumps(norm(b.st.constraints)))
         params = GenerationParams(**p)
         lv = extra.get("niveau", LV)
         status = extra.get("statut", OK)
@@ -978,6 +982,8 @@ def main() -> None:
     args = ap.parse_args()
     repo = args.profero.resolve()
     profero = charger_profero(repo)
+    import departage_3a  # modification locale du générateur 3A (décision de François du 09/12/2026)
+    departage_3a.appliquer()
     sortie = args.sortie.resolve()
     fixtures_src = repo / "tests" / "fixtures"
     dxfs = sorted(fixtures_src.glob("*.dxf"))
@@ -1000,6 +1006,7 @@ def main() -> None:
                                   "regles_contextuelles": RULESET_VERSION, "generateur_3a": GENERATOR_VERSION,
                                   "generateur_3b": GENERATOR_B_VERSION, "regles_pro": PRO_RULESET_VERSION,
                                   "usages": USAGES_VERSION}
+    profero_3a = {**profero, "modifications_locales": departage_3a.MENTION}
 
     dossier_fx = sortie / "fixtures"
     dossier_ref = sortie / "references"
@@ -1012,7 +1019,7 @@ def main() -> None:
     tailles = {}
     for dxf in dxfs:
         shutil.copyfile(dxf, dossier_fx / dxf.name)
-        tailles[f"{dxf.stem}.json"] = ecrire(dossier_ref / f"{dxf.stem}.json", reference_dxf(dxf, profero))
+        tailles[f"{dxf.stem}.json"] = ecrire(dossier_ref / f"{dxf.stem}.json", reference_dxf(dxf, profero_3a))
         print(f"  {dxf.name} -> references/{dxf.stem}.json")
 
     entete = {"format": FORMAT, "nature": "exemple issu des tests, données fictives (cas des tests de Profero Plan)",
@@ -1025,8 +1032,9 @@ def main() -> None:
                     ("regles-pro-cas", communs_regles_pro), ("usages", communs_usages)):
         depot = Depot()
         cas = fn(depot)
+        ent = {**entete, "profero_plan": profero_3a} if nom == "generateur-3a" else entete
         tailles[f"communs/{nom}.json"] = ecrire(dossier_com / f"{nom}.json",
-                                               {**entete, "cas": cas, "entrees_partagees": depot.items})
+                                               {**ent, "cas": cas, "entrees_partagees": depot.items})
     tailles["communs/environnement.json"] = ecrire(dossier_com / "environnement.json", {
         **entete, "environnement": environnement, "decimales": DECIMALES,
         "fixtures": [{"fichier": d.name, "sha256": hashlib.sha256(d.read_bytes()).hexdigest()} for d in dxfs]})

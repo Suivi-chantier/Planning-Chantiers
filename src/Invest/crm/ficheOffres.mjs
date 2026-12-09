@@ -320,7 +320,7 @@ export function trierActions(items = []) {
  * Actions à faire, toutes sources confondues : tri retard → priorité → date. `tout` = liste complète, `visibles` = cinq premières.
  * Sources : prochaine action de chaque mission, tâches de mission, pièces à demander, patrimoine incomplet, préconisations de l'Offre 3.
  */
-export function actionsAFaire({ missions = [], taches = [], dossiers = [], documents = null, patrimoine = null, donnees = null, aVerifier = { depots: 0, reponses: 0 }, aujourdhui, max = 5 }) {
+export function actionsAFaire({ missions = [], taches = [], dossiers = [], documents = null, patrimoine = null, donnees = null, aVerifier = { depots: 0, reponses: 0, telephone: 0 }, aujourdhui, max = 5 }) {
   const refs = new Map(dossiers.map((d) => [d.id, d.reference]));
   const items = [];
   const doublons = new Set();
@@ -355,6 +355,14 @@ export function actionsAFaire({ missions = [], taches = [], dossiers = [], docum
     items.push({ id: "verifications", source: "verification", titre: `Vérifier ce que le client a envoyé (${[aVerifier.reponses ? `${aVerifier.reponses} réponse${aVerifier.reponses > 1 ? "s" : ""}` : null, aVerifier.depots ? `${aVerifier.depots} pièce${aVerifier.depots > 1 ? "s" : ""}` : null].filter(Boolean).join(", ")})`,
       mission: null, dossierId: null, echeance: null, retardJours: 0, priorite: "Haute", boutons: ["ouvrir_etude"] });
   }
+  // Nouveau téléphone saisi par le client : il attend la validation du conseiller (bloc en tête de fiche).
+  if (aVerifier.telephone === null) {
+    items.push({ id: "telephone-illisible", source: "verification", titre: "Changement de téléphone demandé par le client : lecture impossible pour le moment, à contrôler",
+      mission: null, dossierId: null, echeance: null, retardJours: 0, priorite: "Haute", boutons: [] });
+  } else if (aVerifier.telephone > 0) {
+    items.push({ id: "telephone", source: "verification", titre: "Vérifier le nouveau numéro de téléphone donné par le client (en haut de la fiche)",
+      mission: null, dossierId: null, echeance: null, retardJours: 0, priorite: "Haute", boutons: [] });
+  }
   for (const r of preconisationsSuivies(donnees).filter((x) => ["a_valider", "a_faire", "en_cours"].includes(x.etat))) {
     const retard = r.echeance && r.echeance < aujourdhui ? joursEntre(r.echeance, aujourdhui) : 0;
     items.push({ id: `reco-${r.id}`, source: "preconisation", titre: `Préconisation ${STATUTS_PRECONISATION[r.etat].toLowerCase()} : ${r.titre}`, mission: "Offre 3", dossierId: null,
@@ -369,7 +377,7 @@ export function actionsAFaire({ missions = [], taches = [], dossiers = [], docum
  * Synthèse « État du dossier ». `portail` : "actif" | "non_active" | null (illisible : jamais présenté comme « non activé »).
  * Les anomalies sont réelles et rien d'autre : dossier sans mission, retard, blocage, coordonnées manquantes, pièces déposées à vérifier.
  */
-export function etatDossier({ patrimoine, documents, portail, missions = [], client = {}, depotsAVerifier = 0, reponsesAVerifier = 0 }) {
+export function etatDossier({ patrimoine, documents, portail, missions = [], client = {}, depotsAVerifier = 0, reponsesAVerifier = 0, telephoneAVerifier = 0 }) {
   const anomalies = [];
   const retards = missions.filter((m) => m.retardJours > 0);
   if (retards.length) anomalies.push({ code: "retard", libelle: `${retards.length} mission${retards.length > 1 ? "s" : ""} en retard (jusqu'à ${Math.max(...retards.map((m) => m.retardJours))} j)` });
@@ -381,6 +389,8 @@ export function etatDossier({ patrimoine, documents, portail, missions = [], cli
   if (depotsAVerifier === null) anomalies.push({ code: "depots_illisibles", libelle: "Pièces déposées par le client : lecture impossible" });
   if (reponsesAVerifier === null) anomalies.push({ code: "reponses_illisibles", libelle: "Réponses du client : lecture impossible" });
   if (depotsAVerifier > 0) anomalies.push({ code: "depots", libelle: `${depotsAVerifier} pièce${depotsAVerifier > 1 ? "s" : ""} déposée${depotsAVerifier > 1 ? "s" : ""} à vérifier` });
+  if (telephoneAVerifier === null) anomalies.push({ code: "telephone_illisibles", libelle: "Changement de téléphone demandé par le client : lecture impossible" });
+  if (telephoneAVerifier > 0) anomalies.push({ code: "telephone_a_verifier", libelle: "Nouveau téléphone du client à vérifier" });
   if (reponsesAVerifier > 0) anomalies.push({ code: "reponses", libelle: `${reponsesAVerifier} réponse${reponsesAVerifier > 1 ? "s" : ""} du client à vérifier` });
   return {
     patrimoine: patrimoine.vide ? null : patrimoine.pourcentage,
