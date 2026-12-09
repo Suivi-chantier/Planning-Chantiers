@@ -4,6 +4,7 @@ import { LOGO_INVEST_H, LOGO_INVEST_V, FONT, RADIUS, SPACING, SEMANTIC, getBranc
 import { Icon } from "../ui";
 import { loadAccessConfig, canAccess as canAccessInvest, ROLE_PAGES_DEFAULT_INVEST, PAGES_INVEST } from "../access";
 import { OngletAcces } from "../Renovation/Admin";
+import ReglageCarteConseiller from "./ReglageCarteConseiller";
 import {
   LayoutDashboard, Users, Building2, BarChart3, Settings, Plus, Trash2,
   Pencil, ChevronRight, ChevronLeft, Search, RefreshCw, Save, Download,
@@ -54,7 +55,7 @@ function AdminInvest({ profil, T, theme, setTheme }) {
       </div>
 
       {/* Onglet Utilisateurs — réutilise le même composant que Rénovation */}
-      {onglet === "utilisateurs" && <OngletUtilisateursInvest T={T} />}
+      {onglet === "utilisateurs" && <OngletUtilisateursInvest T={T} monId={profil?.id} />}
 
       {/* Onglet Accès — composant partagé avec les Réglages Rénovation */}
       {onglet === "acces" && (
@@ -87,7 +88,7 @@ function AdminInvest({ profil, T, theme, setTheme }) {
 }
 
 // Copie de OngletUtilisateurs adaptée au thème Invest
-function OngletUtilisateursInvest({ T }) {
+function OngletUtilisateursInvest({ T, monId }) {
   const [utilisateurs, setUtilisateurs] = useState([]);
   const [loading, setLoading]           = useState(true);
   const [erreur, setErreur]             = useState("");
@@ -103,6 +104,8 @@ function OngletUtilisateursInvest({ T }) {
   const [resetId, setResetId]           = useState(null);
   const [resetEmail, setResetEmail]     = useState("");
   const [resetLoading, setResetLoading] = useState(false);
+  // Fiche collaborateur : « Carte espace client » (photo, téléphone pro, WhatsApp, page de réservation Google Agenda).
+  const [carteId, setCarteId]           = useState(null);
 
   // Liste de rôles chargée dynamiquement (union Réno + Invest).
   const [ROLES, setROLES] = useState([
@@ -336,6 +339,7 @@ function OngletUtilisateursInvest({ T }) {
                   {/* Actions */}
                   <div style={{ display:"flex", gap:6, flexShrink:0, flexWrap:"wrap" }}>
                     <button className="inv-btn inv-btn-out inv-btn-sm" onClick={()=>{ setEditId(u.id); setEditData({nom:u.nom,role:u.role,branches:u.branches||["invest"]}); }}>✏️ Modifier</button>
+                    <button className="inv-btn inv-btn-out inv-btn-sm" aria-expanded={carteId===u.id} onClick={()=>setCarteId(carteId===u.id ? null : u.id)}>{carteId===u.id ? "Fermer la carte client" : "Carte espace client"}</button>
                     <button className="inv-btn inv-btn-blue inv-btn-sm" onClick={()=>{ setResetId(u.id); setResetEmail(u.email); }}><Icon as={RefreshCw} size={12} strokeWidth={2.2}/> Réinit.</button>
                     <button className="inv-btn inv-btn-sm" style={{ background: u.actif?"rgba(224,92,92,0.08)":"rgba(80,200,120,0.08)", color: u.actif?"#e05c5c":"#50c878", border:`1px solid ${u.actif?"rgba(224,92,92,0.3)":"rgba(80,200,120,0.3)"}` }} onClick={()=>toggleActif(u)}>
                       {u.actif?"Désactiver":"Réactiver"}
@@ -343,6 +347,7 @@ function OngletUtilisateursInvest({ T }) {
                   </div>
                 </div>
               )}
+              {carteId === u.id && editId !== u.id && <ReglageCarteConseiller T={T} utilisateur={u} monId={monId} />}
             </div>
           ))}
         </div>

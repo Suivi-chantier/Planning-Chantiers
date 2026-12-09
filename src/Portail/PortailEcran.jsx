@@ -13,6 +13,7 @@
 import React, { useState } from "react";
 import MonDossierEcran from "./MonDossierEcran";
 import MesPiecesEcran from "./MesPiecesEcran";
+import CarteConseiller, { CSS_CONSEILLER } from "./CarteConseillerEcran";
 import { bonjour, etapesTriees, tachesClient, dateFr, LETTRE, STATUT_DOSSIER } from "./portailVue";
 import { C, TON } from "./portailCharte";
 import { ouEnEstLeProjet } from "./ouEnEst";
@@ -80,6 +81,7 @@ export const CSS_ESPACE = `
   .pc-oe-besoins{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
   .pc-oe-besoin{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}
   .pc-details summary{cursor:pointer;color:${C.doux};font-size:15px;padding:10px 0;min-height:44px}
+${CSS_CONSEILLER}
   @media (min-width:600px){.pc-carte{padding:22px 26px}.pc-main{padding-top:36px}}
   @media (max-width:520px){.pc-ligne{flex-direction:column;align-items:stretch;gap:8px}.pc-ligne .pc-btn{width:100%}.pc-etiquette{display:none}}
 `;
@@ -196,8 +198,9 @@ function introAccueil(dossiers) {
 /**
  * Contenu de l'espace client (sans l'en-tête).
  *
- * @param espace   null pendant le chargement, sinon { client, dossiers, etapes, taches, documents, evenements }
+ * @param espace   null pendant le chargement, sinon { client, dossiers, etapes, taches, documents, evenements, conseiller }
  *                 où chaque section est le résultat d'etatSection() ({ etat: "ok"|"vide"|"erreur", lignes }).
+ *                 `conseiller` (vue portail_conseiller) : carte « Votre conseiller », juste après « Où en est votre projet ? ».
  * @param infos    « Vos informations » : { etat: "chargement"|"pret"|"erreur", reponses, connu, telephone }.
  * @param pieces   « Documents à nous transmettre » : { etat: "chargement"|"pret"|"erreur", demandees, depots }.
  * @param aujourdhui  date du jour "AAAA-MM-JJ" (sert aux tâches en retard).
@@ -221,6 +224,8 @@ export function EspaceClientEcran({ espace, infos, pieces, aujourdhui, lectureSe
       </section>
 
       <OuEnEst espace={espace} infos={infos} pieces={pieces} aujourdhui={aujourdhui} />
+
+      <CarteConseiller section={espace.conseiller} />
 
       {dossiers.etat === "erreur" && <Carte titre="Votre projet"><Erreur>Impossible d'afficher votre projet pour le moment. Réessayez dans quelques instants ou contactez votre conseiller.</Erreur></Carte>}
       {dossiers.etat === "vide" && <Carte titre="Votre projet"><Info>Votre conseiller prépare votre dossier. Il apparaîtra ici dès qu'il sera prêt.</Info></Carte>}
