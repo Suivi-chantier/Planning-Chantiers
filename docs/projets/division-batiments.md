@@ -130,7 +130,7 @@ vivent dans `tests/division/`.
 | 11 | **Étape 4** — Relevé technique : fiches A–F versionnées, bibliothèque d'équipements, rattachement des niveaux, bilan de préparation (module pur + écran). | en cours (11a en ligne, #468 ; 11b écran à faire) | Contrôles verts | Références identiques ; capture | — |
 | 12 | **Étape 5** — Générateur mode A pur : rapport de préparation, graphe des pièces, lots candidats, sélection optimale (solveur JS en remplacement de CP-SAT), classement 5 critères. `verif-division-generateur`. | en ligne | Contrôles verts | Scénarios identiques aux références (mêmes lots, mêmes scores) | [#473](https://github.com/Suivi-chantier/Planning-Chantiers/pull/473) |
 | 13 | Écran Découpes mode A : paramètres, cartes de scénarios, superposition des lots, comparateur, sélection. Calcul dans un « worker » pour ne pas figer la page. | en ligne | Contrôles verts | Capture sur un vrai relevé | [#482](https://github.com/Suivi-chantier/Planning-Chantiers/pull/482) |
-| 14 | **Étape 6** — Redécoupage mode B pur (transformations, évaluation, générateur à gabarits, actualisation / rebasage). `verif-division-redecoupage`. | à faire | Contrôles verts | Références identiques | — |
+| 14 | **Étape 6** — Redécoupage mode B pur (transformations, évaluation, générateur à gabarits, actualisation / rebasage). `verif-division-redecoupage`. | en ligne | Contrôles verts | Références identiques | [#483](https://github.com/Suivi-chantier/Planning-Chantiers/pull/483) |
 | 15 | Écran mode B : outils d'édition des variantes, parcours guidé, révisions, comparateur avec écart de cloisons. | à faire | Contrôles verts | Capture sur un vrai relevé | — |
 | 16 | **Étape 7** — Usages : saisie, statuts, générateur d'affectations (module pur + écran). | à faire | Contrôles verts | Références identiques ; capture | — |
 | 17 | Assistant IA via `/api/ai` : outils typés, actions soumises à confirmation, plafond de coût, journal. | à faire | Contrôles verts | Capture : une proposition confirmée puis appliquée | — |
@@ -217,6 +217,8 @@ vivent dans `tests/division/`.
 - 09/12/2026 — Tâche 11b, réponse de François : « Garder » l'accrochage des portes, fenêtres et entrées sur les contours de murs à 4 côtés d'un relevé iMapper (28 murs sur 71 en G2). Écart assumé avec l'original, où aucune entrée ne peut être posée sur un relevé iMapper (les découpes y restent bloquées).
 - 09/12/2026 — Tâche 10, choix du pilote (signalés à François) : pas de bascule Étude / Expert, tout reste visible ; les règles PRO montrent sur l'écran Contraintes ce qu'elles liront et sont évaluées sur les scénarios.
 
+- 09/12/2026 — Tâche 14 : le module géométrie (tâche 2) est corrigé pour suivre GEOS jusque dans son mode de secours (cloison presque parallèle à un mur oblique : 2 identifiants différaient et une découpe était refusée à tort) ; contrôle géométrie inchangé (4387/4396, mêmes 9 écarts). Identifiants 3B : 984/984 identiques, y compris après fusion d'espaces. Les révisions et l'actualisation, non couvertes à la tâche 1, ont leurs attendus produits par le vrai Profero Plan sur base temporaire. Départage « garder le meilleur » appliqué au 3A appelé par le générateur mode B ; références 3B existantes inchangées. `entreesBilanModeB` est prête mais non branchée sur le bilan (à faire avec l'écran mode B, tâche 15). Non couvert : générateur d'affectations d'usages (tâche 16).
+
 ## Comptes rendus
 
 ### Tâche 1 — Réponses de référence (09/12/2026, en cours : demande de fusion à ouvrir)
@@ -298,3 +300,7 @@ Sous le plan d'un niveau : outil « Mesure » (accrochage aux sommets), fiche du
 ### Tâche 13 — écran Découpes mode A (en ligne le 09/12/2026, #482)
 
 Onglet « Découpes (mode A) » sous le plan d'un niveau : rapport de préparation (Bloqué / Exploration provisoire / Prêt), paramètres, recherche en arrière-plan (page réactive pendant le calcul), résultats (aucune solution / refus expliqués, « recherche non exhaustive » signalée), cartes de scénarios avec score et 5 critères, superposition des lots sur le plan, comparateur 2–3 scénarios, « Retenir pour édition ». Contrôle `verif-division-ecran-decoupes` : 190/190, dont 23 scénarios affichés identiques aux références (exemple issu des tests, données fictives). Capture : plan de test validé via l'écran de la tâche 7, puis 5 scénarios identiques à la référence. Relevé réel G2 : préparation « Bloqué », raison affichée.
+
+### Tâche 14 — redécoupage mode B, partie calcul (en ligne le 09/12/2026, #483)
+
+Modules purs `src/Division/redecoupage/` : 15 opérations et 2 transformations composées, évaluation d'une variante, générateur à gabarits, révisions (aperçu, annuler, rétablir, sauvegarder, comparaison), actualisation et rebasage. Contrôle `verif-division-redecoupage` (exemple issu des tests, données fictives) : tous les cas identiques à Profero Plan — 16 suites d'opérations, 3 gabarits, 10 formes non rectangulaires, 3 lancements DXF avec verdicts PRO, 9 parcours de révisions (75 étapes, 286 révisions), 984 identifiants. Relevé réel G2 : « aucune solution » (aucune pièce assez grande), comme l'original ; calculs en 0,1 à 0,4 s. Rien de visible (écran : tâche 15).

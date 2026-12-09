@@ -133,6 +133,44 @@ par un script `verif-*` ; une différence est un contrôle rouge.
   Déterministes (vérifié : deux exécutions, dont une avec une autre graine de hachage
   Python, donnent le même fichier). Contrôlés par `scripts/verif-division-releve.mjs`.
 
+- `redecoupage/cas-redecoupage.json` (tâche 14) : réponses du vrai Profero Plan pour les
+  variantes 3B versionnées et leur actualisation sur un relevé modifié. Exemple issu des tests,
+  données fictives (plateau synthétique de Profero Plan). Produit par
+  `redecoupage/generer_cas_redecoupage.py` : le script lance l'application Profero Plan complète
+  (API + persistance des variantes) sur une base SQLite temporaire, jetée à la fin, et rejoue les
+  scénarios de `test_redistribution_api.py` et `test_rt2.py` plus quelques variantes :
+  - `scenarios` (9 parcours, 75 étapes) : copie de travail d'un scénario 3A, générateur mode B
+    (variantes d'un même lot), aperçu, opérations acceptées et refusées (espace résiduel,
+    traversée d'un mur, introuvable, pièce verrouillée), annuler, rétablir, sauvegarder, conflits
+    de version, lecture, comparaison au relevé courant et rebasage (chute déplacée, fenêtre
+    ajoutée, porte déconfirmée, hauteur du niveau, fiches du relevé, second niveau rattaché,
+    diamètre et commentaire, pièce reclassée → conflit, rien à actualiser ; refus : confirmation
+    absente, concurrence, relevé modifié depuis l'aperçu). Pour chaque étape : la requête, la
+    réponse de l'API (sans horodatages), TOUT ce que Profero Plan a lu en base pour la calculer
+    (environnement du niveau, bases de calcul, états du plan comparés, fiches, versions du plan,
+    réglages PRO, scénario 3A de départ), puis la variante telle qu'elle est en base (toutes ses
+    révisions, avec l'ordre d'insertion des dictionnaires de l'état, que le tri des clés du JSON
+    ferait perdre) ;
+  - `fonctions` (14 cas) : fonctions pures du rebasage (`plan_changes`, `references`, `conflicts`,
+    `apply_attribute_updates`, évaluations avant / après) sur des plans construits en mémoire (cas
+    de `test_rt2.py` : mur qualifié porteur, mur déplacé, pièce ajoutée ; et variantes : pièce
+    supprimée, reclassée, modifiée à 1e-8 m près, contraintes ajoutées, supprimées, modifiées) ;
+  - `bilans` (3 cas) : règles non évaluables et existence d'une variante pour le bilan de
+    préparation (`_rules_not_evaluable`, `_latest_variant`) : plan sans affectation, dernière
+    variante, réglage PRO enregistré ; entrées interceptées pendant l'appel réel.
+
+  Identifiants tirés au hasard remplacés par des compteurs (`id-0001`, `ctr-0001`, `lot-0001`).
+  La règle de départage du générateur 3A (`departage_3a.py`) est appliquée comme pour les autres
+  références (le générateur mode B appelle le générateur 3A).
+
+  ```bash
+  /tmp/venv-profero/bin/python tests/division/redecoupage/generer_cas_redecoupage.py /chemin/Planning-chantier
+  node scripts/verif-division-redecoupage.mjs            # + --releve-reel pour les durées sur le relevé réel
+  ```
+
+  Déterministe (vérifié : deux exécutions, dont une avec une autre graine de hachage Python,
+  donnent le même fichier). Le dépôt Profero Plan n'est pas modifié.
+
 ## Comment ils ont été produits
 
 - Profero Plan : dépôt `Planning-chantier`, commit
@@ -259,6 +297,7 @@ node scripts/verif-division-generateur.mjs            # + --releve-reel pour les
 | Validation des géométries, moteur de règles et règles PRO sur des formes non convexes ou obliques | couvert : 9 + 88 + 14 cas | `regles/cas-formes-libres.json` (tâche 8b) |
 | Générateur 3A : rapport de préparation, scénarios (lots, scores, statuts, réserves, diagnostics) | couvert : 27 cas des tests + 16 lancements sur les DXF + 120 cas aléatoires (avec la règle de départage, voir plus haut) | `communs/generateur-3a.json`, `generateur_3a_par_defaut` et `parcours_application.generateur_3a`, `generateur/cas-aleatoires.json` |
 | Redécoupage 3B : opérations, évaluation, générateur de variantes, formes en L / obliques / tournées | couvert : 29 cas + 3 lancements sur les DXF | `communs/redecoupage-3b.json`, `parcours_application.redecoupage_3b` |
+| Redécoupage 3B : révisions (aperçu, annuler, rétablir, sauvegarder, conflits), actualisation / rebasage sur un relevé modifié, entrées mode B du bilan de préparation (tâche 14) | couvert : 9 parcours (75 étapes, vrai Profero Plan sur base temporaire) + 14 cas de fonctions pures + 3 bilans | `redecoupage/cas-redecoupage.json` |
 | Usages : générateur d'affectations | couvert : 7 cas | `communs/usages.json` |
 | Relevé technique : catalogue des fiches A–F | couvert | `communs/releve-technique-catalogue.json` |
 | Relevé technique : fiches (versions, annuler / rétablir, erreurs), rattachement des niveaux, bilan de préparation, contexte des moteurs, comparaison aux métrés, affectation OR-Tools, bibliothèque d'équipements | couvert : 62 + 18 + 2 + 13 + 400 + 381 cas (tâche 11) | `releve/cas-releve.json`, `releve/cas-bibliotheque.json` |
@@ -268,13 +307,16 @@ node scripts/verif-division-generateur.mjs            # + --releve-reel pour les
 - **Bilan de préparation du relevé technique** : couvert depuis la tâche 11
   (`releve/cas-releve.json`, entrées interceptées pendant l'appel réel). Le rapport de
   préparation 3A et les règles non évaluables y sont des ENTRÉES : leur calcul relève
-  des tâches 12 (générateur 3A) et 14 (variantes 3B).
+  des tâches 12 (générateur 3A) et 14 (variantes 3B ; couvert par
+  `redecoupage/cas-redecoupage.json`, famille `bilans`).
 - **Fiches de relevé remplies** : les fixtures n'en contiennent pas ; les
   moteurs reçoivent un relevé vide (comme un niveau sans fiche dans
   l'application).
-- **Actualisation / rebasage des variantes 3B** (`redistribution.rebase`) et
-  **révisions** (annuler, rétablir, sauvegarder une variante) : enchaînés par la
-  couche base de données ; non exportés ici. À reprendre à la tâche 14.
+- **Actualisation / rebasage des variantes 3B** et **révisions** : couverts depuis la
+  tâche 14 (`redecoupage/cas-redecoupage.json`, voir plus haut). Restent non couverts : le
+  générateur d'affectations d'usages appelé par l'API (sa sortie est une ENTRÉE des parcours
+  RT.2, couverte par `communs/usages.json`) et l'ordre de la liste des variantes (date de
+  création, gérée par la base).
 - **Versions du plan** (annuler / rétablir / jalons) : gérées par la base ; non
   couvertes par la tâche 1, elles le sont depuis la tâche 9 (`etat/`, voir plus haut).
 - **Comparaison avec un relevé iMapper réel** : la comparaison elle-même

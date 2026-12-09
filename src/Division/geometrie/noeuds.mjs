@@ -6,7 +6,7 @@
 // détermine le premier sommet et le sens des polygones résultats, donc leur WKT et les
 // identifiants calculés dessus.
 
-import { intersectionSegments, memePoint } from "./robuste.mjs";
+import { intersectionSegments, memePoint, distancePoints, distancePointSegment } from "./robuste.mjs";
 import { estAntihoraire } from "./mesures.mjs";
 
 // ── chaînes de segments et liste de nœuds ───────────────────────────────────────────────
@@ -104,24 +104,61 @@ class Chaine {
 }
 
 /** Calcule les nœuds de toutes les chaînes (toutes les paires de segments, comme MCIndexNoder). */
-function noeuder(chaines) {
-  const segs = [];
-  chaines.forEach((ch, ic) => {
-    for (let i = 0; i < ch.pts.length - 1; i++) {
-      const p = ch.pts[i], q = ch.pts[i + 1];
-      segs.push({ ic, i, x0: Math.min(p[0], q[0]), x1: Math.max(p[0], q[0]), y0: Math.min(p[1], q[1]), y1: Math.max(p[1], q[1]) });
-    }
-  });
+function noeuder(chaines, accrochage = null) {
+  const tol = accrochage ? 2 * accrochage.tolerance : 0;
+  const segs = listeSegments(chaines);
   const ordre = segs.map((_, k) => k).sort((a, b) => segs[a].x0 - segs[b].x0);
   for (let u = 0; u < ordre.length; u++) {
     const A = segs[ordre[u]];
     for (let v = u + 1; v < ordre.length; v++) {
       const B = segs[ordre[v]];
-      if (B.x0 > A.x1) break;
-      if (B.y0 > A.y1 || B.y1 < A.y0) continue;
-      traiterPaire(chaines, A, B);
+      if (B.x0 > A.x1 + tol) break;
+      if (B.y0 > A.y1 + tol || B.y1 < A.y0 - tol) continue;
+      if (accrochage) {
+        if (A.ic !== B.ic || A.mc !== B.mc) traiterPaireAccrochee(chaines, A, B, accrochage);
+      } else traiterPaire(chaines, A, B);
     }
   }
+}
+function listeSegments(chaines) {
+  const segs = [];
+  chaines.forEach((ch, ic) => {
+    const mc = chainesMonotones(ch.pts);
+    for (let i = 0; i < ch.pts.length - 1; i++) {
+      const p = ch.pts[i], q = ch.pts[i + 1];
+      segs.push({ ic, i, mc: mc[i], x0: Math.min(p[0], q[0]), x1: Math.max(p[0], q[0]), y0: Math.min(p[1], q[1]), y1: Math.max(p[1], q[1]) });
+    }
+  });
+  return segs;
+}
+/** Numéro de chaîne monotone de chaque segment (GEOS MonotoneChainBuilder). */
+function chainesMonotones(pts) {
+  const quadrant = (p, q) => {
+    const dx = q[0] - p[0], dy = q[1] - p[1];
+    return dx >= 0 ? (dy >= 0 ? 0 : 3) : dy >= 0 ? 1 : 2;
+  };
+  const n = pts.length;
+  const fin = (debut) => {
+    let sur = debut;
+    while (sur < n - 1 && memePoint(pts[sur], pts[sur + 1])) sur++;
+    if (sur >= n - 1) return n - 1;
+    const q0 = quadrant(pts[sur], pts[sur + 1]);
+    let der = debut + 1;
+    while (der < n) {
+      if (!memePoint(pts[der - 1], pts[der]) && quadrant(pts[der - 1], pts[der]) !== q0) break;
+      der++;
+    }
+    return der - 1;
+  };
+  const ids = new Array(Math.max(n - 1, 0));
+  let debut = 0, k = 0;
+  while (debut < n - 1) {
+    const f = fin(debut);
+    for (let i = debut; i < f; i++) ids[i] = k;
+    k++;
+    debut = f;
+  }
+  return ids;
 }
 function traiterPaire(chaines, A, B) {
   const e0 = chaines[A.ic], e1 = chaines[B.ic];
@@ -136,6 +173,80 @@ function traiterPaire(chaines, A, B) {
   for (const c of r.points) {
     e0.ajouterIntersection(c, A.i);
     e1.ajouterIntersection(c, B.i);
+  }
+}
+
+// ── repli par accrochage (GEOS SnappingNoder, SnappingIntersectionAdder, KdTree) ───────
+/** Index de points d'accrochage : un point est remplacé par le plus proche déjà vu, à la tolérance près. */
+export class IndexAccrochage {
+  constructor(tolerance) {
+    this.tolerance = tolerance;
+    this.points = [];
+  }
+  accrocher(p) {
+    let best = null, bestD = 0;
+    for (const q of this.points) {
+      const d = distancePoints(p, q);
+      if (!(d <= this.tolerance)) continue;
+      const moindre = q[0] < best?.[0] || (q[0] === best?.[0] && q[1] <= best[1]);
+      if (best === null || d < bestD || (d === bestD && moindre)) { best = q; bestD = d; }
+    }
+    if (best) return best;
+    const n = [p[0], p[1]];
+    this.points.push(n);
+    return n;
+  }
+}
+function traiterPaireAccrochee(chaines, A, B, accrochage) {
+  const e0 = chaines[A.ic], e1 = chaines[B.ic];
+  if (A.ic === B.ic && A.i === B.i) return;
+  const p00 = e0.pts[A.i], p01 = e0.pts[A.i + 1], p10 = e1.pts[B.i], p11 = e1.pts[B.i + 1];
+  const voisins = A.ic === B.ic && Math.abs(A.i - B.i) === 1;
+  if (!voisins) {
+    const r = intersectionSegments(p00, p01, p10, p11);
+    if (r.type === 1) {
+      const c = accrochage.accrocher(r.points[0]);
+      e0.ajouterIntersection(c, A.i);
+      e1.ajouterIntersection(c, B.i);
+    }
+  }
+  const proche = (src, iSrc, p, ss, iSeg, q0, q1) => {
+    const t = accrochage.tolerance;
+    if (distancePoints(p, q0) < t || distancePoints(p, q1) < t) return;
+    if (distancePointSegment(p, q0, q1) < t) {
+      ss.ajouterIntersection(p, iSeg);
+      src.ajouterIntersection(p, iSrc);
+    }
+  };
+  proche(e0, A.i, p00, e1, B.i, p10, p11);
+  proche(e0, A.i, p01, e1, B.i, p10, p11);
+  proche(e1, B.i, p10, e0, A.i, p00, p01);
+  proche(e1, B.i, p11, e0, A.i, p00, p01);
+}
+
+/** Contrôle du découpage (GEOS FastNodingValidator) : aucune intersection intérieure restante. */
+function controlerDecoupage(brutes) {
+  const chaines = brutes.map((b) => ({ pts: b.pts }));
+  const segs = listeSegments(chaines);
+  const ordre = segs.map((_, k) => k).sort((a, b) => segs[a].x0 - segs[b].x0);
+  const sommetInterieur = (p, q, finP, finQ) => !(finP && finQ) && memePoint(p, q);
+  for (let u = 0; u < ordre.length; u++) {
+    const A = segs[ordre[u]];
+    for (let v = u + 1; v < ordre.length; v++) {
+      const B = segs[ordre[v]];
+      if (B.x0 > A.x1) break;
+      if (B.y0 > A.y1 || B.y1 < A.y0) continue;
+      if (A.ic === B.ic && A.mc === B.mc) continue;
+      const P = chaines[A.ic].pts, Q = chaines[B.ic].pts;
+      const p00 = P[A.i], p01 = P[A.i + 1], p10 = Q[B.i], p11 = Q[B.i + 1];
+      const r = intersectionSegments(p00, p01, p10, p11);
+      const interieur = r.type > 0 && r.points.some((c) => !(memePoint(c, p00) || memePoint(c, p01)) || !(memePoint(c, p10) || memePoint(c, p11)));
+      const e00 = A.i === 0, e01 = A.i + 2 === P.length, e10 = B.i === 0, e11 = B.i + 2 === Q.length;
+      const voisin = A.ic === B.ic && Math.abs(A.i - B.i) <= 1;
+      const sommet = !voisin && (sommetInterieur(p00, p10, e00, e10) || sommetInterieur(p00, p11, e00, e11)
+        || sommetInterieur(p01, p10, e01, e10) || sommetInterieur(p01, p11, e01, e11));
+      if (interieur || sommet) throw new Error("Superposition : découpage invalide (intersection non noeudée)");
+    }
   }
 }
 
@@ -217,7 +328,8 @@ export function enveloppeDecoupe(op, envA, envB, polysA, polysB) {
  * `entrees` : [{ polys: [[anneaux]], lignes: [[points]] }, …] (indices 0 et 1).
  * Renvoie une liste d'arêtes { pts, etiquette: [{ dim, delta, trou }, { … }] }.
  */
-export function construireAretes(entrees, envDecoupe = null) {
+export function construireAretes(entrees, envDecoupe = null, { accrochage = 0, controle = false } = {}) {
+  const index = accrochage > 0 ? new IndexAccrochage(accrochage) : null;
   const chaines = [];
   entrees.forEach((g, index) => {
     for (const poly of g.polys || []) {
@@ -239,9 +351,33 @@ export function construireAretes(entrees, envDecoupe = null) {
       chaines.push(new Chaine(pts, { index, dim: 1, delta: 0, trou: false }));
     }
   });
-  noeuder(chaines);
+  let aNoeuder = chaines;
+  if (index) {
+    // accrochage des sommets (GEOS SnappingNoder.snapVertices, après amorçage de l'index)
+    const PHI_INV = (Math.sqrt(5) - 1) / 2;
+    for (const ch of chaines) {
+      const n = ch.pts.length;
+      let alea = 0;
+      for (let i = 0; i < Math.floor(n / 100); i++) {
+        alea += PHI_INV;
+        if (alea > 1) alea -= Math.floor(alea);
+        index.accrocher(ch.pts[Math.floor(n * alea)]);
+      }
+    }
+    aNoeuder = [];
+    for (const ch of chaines) {
+      const pts = [];
+      for (const p of ch.pts) {
+        const q = index.accrocher(p);
+        if (!pts.length || !memePoint(pts[pts.length - 1], q)) pts.push(q);
+      }
+      if (pts.length >= 2) aNoeuder.push(new Chaine(pts, ch.info));
+    }
+  }
+  noeuder(aNoeuder, index);
   const brutes = [];
-  for (const ch of chaines) ch.sousChaines(brutes);
+  for (const ch of aNoeuder) ch.sousChaines(brutes);
+  if (controle) controlerDecoupage(brutes);
   return fusionner(brutes.filter((e) => !aretEffondree(e.pts)));
 }
 
