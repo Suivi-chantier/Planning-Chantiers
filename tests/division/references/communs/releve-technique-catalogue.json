@@ -1,0 +1,392 @@
+{
+ "catalogue": {
+  "sections": [
+   {
+    "fields": [
+     {
+      "essential_for": [
+       "3A"
+      ],
+      "help": "",
+      "key": "building_type",
+      "kind": "enum",
+      "label": "Type de bâtiment",
+      "options": [
+       "IMMEUBLE_COLLECTIF",
+       "MAISON",
+       "LOCAL_COMMERCIAL",
+       "BUREAUX",
+       "MIXTE",
+       "AUTRE"
+      ],
+      "scope": "BUILDING",
+      "unit": null
+     },
+     {
+      "essential_for": [],
+      "help": "",
+      "key": "construction_period",
+      "kind": "enum",
+      "label": "Époque de construction",
+      "options": [
+       "AVANT_1948",
+       "1948_1974",
+       "1975_2000",
+       "APRES_2000"
+      ],
+      "scope": "BUILDING",
+      "unit": null
+     },
+     {
+      "essential_for": [],
+      "help": "Copropriété : parties communes et règlement à vérifier.",
+      "key": "ownership",
+      "kind": "enum",
+      "label": "Régime de propriété",
+      "options": [
+       "MONOPROPRIETE",
+       "COPROPRIETE",
+       "AUTRE"
+      ],
+      "scope": "BUILDING",
+      "unit": null
+     },
+     {
+      "essential_for": [],
+      "help": "",
+      "key": "levels_count",
+      "kind": "number",
+      "label": "Nombre de niveaux",
+      "options": [],
+      "scope": "BUILDING",
+      "unit": null
+     },
+     {
+      "essential_for": [],
+      "help": "",
+      "key": "heritage_protection",
+      "kind": "bool",
+      "label": "Protection patrimoniale (ABF, PLU)",
+      "options": [],
+      "scope": "BUILDING",
+      "unit": null
+     },
+     {
+      "essential_for": [
+       "3D"
+      ],
+      "help": "Altitudes des niveaux et des réseaux exprimées dans ce référentiel.",
+      "key": "altimetric_reference",
+      "kind": "enum",
+      "label": "Référentiel altimétrique",
+      "options": [
+       "NGF",
+       "RELATIF_RDC"
+      ],
+      "scope": "BUILDING",
+      "unit": null
+     }
+    ],
+    "key": "A",
+    "title": "Bâtiment et caractéristiques générales"
+   },
+   {
+    "fields": [
+     {
+      "essential_for": [],
+      "help": "",
+      "key": "variable_heights",
+      "kind": "bool",
+      "label": "Hauteurs variables (rampants, soupentes)",
+      "options": [],
+      "scope": "LEVEL",
+      "unit": null
+     },
+     {
+      "essential_for": [],
+      "help": "",
+      "key": "floor_level_differences",
+      "kind": "bool",
+      "label": "Différences de niveau de plancher",
+      "options": [],
+      "scope": "LEVEL",
+      "unit": null
+     },
+     {
+      "essential_for": [],
+      "help": "",
+      "key": "survey_tolerance_m",
+      "kind": "number",
+      "label": "Précision du relevé",
+      "options": [],
+      "scope": "LEVEL",
+      "unit": "m"
+     }
+    ],
+    "key": "B",
+    "title": "Géométrie, hauteurs et altimétries"
+   },
+   {
+    "fields": [
+     {
+      "essential_for": [],
+      "help": "",
+      "key": "floor_structure",
+      "kind": "enum",
+      "label": "Nature du plancher",
+      "options": [
+       "BOIS",
+       "BETON",
+       "METAL",
+       "VOUTAINS",
+       "AUTRE"
+      ],
+      "scope": "LEVEL",
+      "unit": null
+     },
+     {
+      "essential_for": [
+       "3B"
+      ],
+      "help": "",
+      "key": "bearing_walls_identified",
+      "kind": "bool",
+      "label": "Murs porteurs identifiés (relevé complet)",
+      "options": [],
+      "scope": "LEVEL",
+      "unit": null
+     },
+     {
+      "essential_for": [
+       "PRO-003"
+      ],
+      "help": "Oui = toute pièce sans fenêtre relevée en est réellement dépourvue (utilisé par PRO-003).",
+      "key": "windows_survey_complete",
+      "kind": "bool",
+      "label": "Relevé des fenêtres exhaustif",
+      "options": [],
+      "scope": "LEVEL",
+      "unit": null
+     },
+     {
+      "essential_for": [],
+      "help": "",
+      "key": "facade_changes_possible",
+      "kind": "enum",
+      "label": "Modifications de façade envisageables",
+      "options": [
+       "OUI",
+       "NON",
+       "A_ETUDIER"
+      ],
+      "scope": "BUILDING",
+      "unit": null
+     }
+    ],
+    "key": "C",
+    "title": "Structure, ouvertures et accès"
+   },
+   {
+    "fields": [
+     {
+      "essential_for": [],
+      "help": "",
+      "key": "drainage_system",
+      "kind": "enum",
+      "label": "Réseau d'évacuation",
+      "options": [
+       "SEPARATIF",
+       "UNITAIRE"
+      ],
+      "scope": "BUILDING",
+      "unit": null
+     },
+     {
+      "essential_for": [
+       "PRO-002"
+      ],
+      "help": "",
+      "key": "stacks_survey_complete",
+      "kind": "bool",
+      "label": "Chutes EU/EV toutes relevées",
+      "options": [],
+      "scope": "LEVEL",
+      "unit": null
+     },
+     {
+      "essential_for": [
+       "PRO-002"
+      ],
+      "help": "",
+      "key": "connection_altitudes_known",
+      "kind": "bool",
+      "label": "Altitudes de raccordement connues",
+      "options": [],
+      "scope": "LEVEL",
+      "unit": null
+     },
+     {
+      "essential_for": [],
+      "help": "",
+      "key": "water_pressure_ok",
+      "kind": "bool",
+      "label": "Pression d'eau suffisante",
+      "options": [],
+      "scope": "BUILDING",
+      "unit": null
+     }
+    ],
+    "key": "D",
+    "title": "Plomberie, alimentation et évacuations"
+   },
+   {
+    "fields": [
+     {
+      "essential_for": [],
+      "help": "",
+      "key": "heating",
+      "kind": "enum",
+      "label": "Chauffage",
+      "options": [
+       "COLLECTIF",
+       "INDIVIDUEL_GAZ",
+       "INDIVIDUEL_ELEC",
+       "PAC",
+       "AUTRE",
+       "AUCUN"
+      ],
+      "scope": "BUILDING",
+      "unit": null
+     },
+     {
+      "essential_for": [],
+      "help": "",
+      "key": "ventilation",
+      "kind": "enum",
+      "label": "Ventilation",
+      "options": [
+       "VMC_SIMPLE_FLUX",
+       "VMC_DOUBLE_FLUX",
+       "NATURELLE",
+       "AUCUNE"
+      ],
+      "scope": "BUILDING",
+      "unit": null
+     },
+     {
+      "essential_for": [],
+      "help": "",
+      "key": "gas_present",
+      "kind": "bool",
+      "label": "Présence de gaz",
+      "options": [],
+      "scope": "BUILDING",
+      "unit": null
+     },
+     {
+      "essential_for": [],
+      "help": "",
+      "key": "electrical_supply",
+      "kind": "enum",
+      "label": "Alimentation électrique",
+      "options": [
+       "MONOPHASE",
+       "TRIPHASE"
+      ],
+      "scope": "BUILDING",
+      "unit": null
+     },
+     {
+      "essential_for": [],
+      "help": "",
+      "key": "individual_meters_possible",
+      "kind": "bool",
+      "label": "Comptages individuels possibles",
+      "options": [],
+      "scope": "BUILDING",
+      "unit": null
+     }
+    ],
+    "key": "E",
+    "title": "Électricité, ventilation, chauffage, gaz et réseaux"
+   },
+   {
+    "fields": [
+     {
+      "essential_for": [
+       "USAGES"
+      ],
+      "help": "",
+      "key": "target_typologies",
+      "kind": "multi",
+      "label": "Typologies visées",
+      "options": [
+       "T1",
+       "T2",
+       "T3",
+       "T4+"
+      ],
+      "scope": "LEVEL",
+      "unit": null
+     },
+     {
+      "essential_for": [
+       "3A"
+      ],
+      "help": "",
+      "key": "target_units",
+      "kind": "number",
+      "label": "Nombre de logements visé",
+      "options": [],
+      "scope": "LEVEL",
+      "unit": null
+     },
+     {
+      "essential_for": [],
+      "help": "",
+      "key": "preserve_notes",
+      "kind": "text",
+      "label": "Éléments à conserver",
+      "options": [],
+      "scope": "LEVEL",
+      "unit": null
+     },
+     {
+      "essential_for": [],
+      "help": "",
+      "key": "copro_constraints",
+      "kind": "text",
+      "label": "Contraintes de copropriété / urbanisme",
+      "options": [],
+      "scope": "BUILDING",
+      "unit": null
+     }
+    ],
+    "key": "F",
+    "title": "Objectifs de division et contraintes du projet"
+   }
+  ],
+  "statuses": [
+   "KNOWN",
+   "TO_CONFIRM",
+   "UNKNOWN"
+  ],
+  "version": "1.0.0"
+ },
+ "format": "division-references/1",
+ "nature": "exemple issu des tests, données fictives (cas des tests de Profero Plan)",
+ "profero_plan": {
+  "commit": "ca7fb8ab0472118bfe7ed11ced09dfea91eee381",
+  "modifications_locales": false,
+  "versions_moteur": {
+   "catalogue": "1.2.0",
+   "classifieur": "0.2.0",
+   "generateur_3a": "3a.1.0",
+   "generateur_3b": "3b.1.0",
+   "regles_contextuelles": "2026.11-p2",
+   "regles_pro": "pro-2026.11-2",
+   "usages": "3c2.1.0"
+  }
+ },
+ "version": "1.0.0"
+}

@@ -1,0 +1,628 @@
+{
+ "format": "division-references/1",
+ "nature": "exemple issu des tests, données fictives (cas des tests de Profero Plan)",
+ "profero_plan": {
+  "commit": "ca7fb8ab0472118bfe7ed11ced09dfea91eee381",
+  "modifications_locales": false,
+  "versions_moteur": {
+   "catalogue": "1.2.0",
+   "classifieur": "0.2.0",
+   "generateur_3a": "3a.1.0",
+   "generateur_3b": "3b.1.0",
+   "regles_contextuelles": "2026.11-p2",
+   "regles_pro": "pro-2026.11-2",
+   "usages": "3c2.1.0"
+  }
+ },
+ "reglages_refuses": [
+  {
+   "erreur": {
+    "message": "PRO-002 : max_distance_m = 99.0 hors bornes [0.0, 30.0]",
+    "type": "ValueError"
+   },
+   "reglages": {
+    "PRO-002": {
+     "params": {
+      "max_distance_m": 99
+     }
+    }
+   }
+  },
+  {
+   "erreur": {
+    "message": "PRO-001 : paramètre inconnu « inconnu »",
+    "type": "ValueError"
+   },
+   "reglages": {
+    "PRO-001": {
+     "params": {
+      "inconnu": 1
+     }
+    }
+   }
+  }
+ ],
+ "regles_par_defaut": [
+  {
+   "category": "STRONG_PREFERENCE",
+   "default_category": "STRONG_PREFERENCE",
+   "default_priority": 2,
+   "description": "Privilégier les cuisines et salles d'eau dos à dos ou regroupées. Une paroi commune est une opportunité technique, pas une preuve de raccordement.",
+   "enabled": true,
+   "id": "PRO-001",
+   "implementation": "OPERATIONAL",
+   "method": "Paires de pièces humides comptées une fois, envisageables si elles sont dans le même lot ou se touchent. Paire réalisée : paroi commune ≥ min_shared_m (contact par un point exclu) à travers une séparation ≤ max_wall_m. Note = 100 × poids des paires réalisées (appariement, chaque pièce une fois) / nombre maximal de paires envisageables. Équipements : position inconnue -> potentiel seulement (réserve).",
+   "params": [
+    {
+     "default": 1.0,
+     "description": "Longueur de paroi commune cible",
+     "max": 10.0,
+     "min": 0.1,
+     "name": "min_shared_m",
+     "unit": "m"
+    },
+    {
+     "default": 0.35,
+     "description": "Épaisseur maximale de la séparation candidate",
+     "max": 1.0,
+     "min": 0.0,
+     "name": "max_wall_m",
+     "unit": "m"
+    },
+    {
+     "default": 1.0,
+     "description": "Poids d'une paire cuisine / salle d'eau ou de bains",
+     "max": 2.0,
+     "min": 0.0,
+     "name": "kitchen_bath_weight",
+     "unit": null
+    },
+    {
+     "default": 0.75,
+     "description": "Poids d'une autre paire de pièces humides",
+     "max": 2.0,
+     "min": 0.0,
+     "name": "other_pair_weight",
+     "unit": null
+    },
+    {
+     "default": 50.0,
+     "description": "Note minimale pour « satisfaite »",
+     "max": 100.0,
+     "min": 0.0,
+     "name": "pass_score",
+     "unit": "/100"
+    }
+   ],
+   "priority": 2,
+   "required_data": [
+    "usages des espaces (KITCHEN, BATHROOM, SHOWER_ROOM, WC, LAUNDRY)",
+    "géométrie des espaces",
+    "lots (affectations)"
+   ],
+   "title": "Mutualisation des pièces humides",
+   "values": {
+    "kitchen_bath_weight": 1.0,
+    "max_wall_m": 0.35,
+    "min_shared_m": 1.0,
+    "other_pair_weight": 0.75,
+    "pass_score": 50.0
+   }
+  },
+  {
+   "category": "STRONG_PREFERENCE",
+   "default_category": "STRONG_PREFERENCE",
+   "default_priority": 1,
+   "description": "Rapprocher cuisines et sanitaires des chutes EU/EV confirmées. Une distance à vol d'oiseau ne valide pas un raccordement (réserve technique indépendante).",
+   "enabled": true,
+   "id": "PRO-002",
+   "implementation": "OPERATIONAL",
+   "method": "Distance euclidienne pièce humide – chute confirmée la plus proche ; obstacle connu = mur porteur confirmé traversé par le segment le plus court. Note = 100 × part des pièces à ≤ max_distance_m sans obstacle connu. Réserves : cheminement, pente et diamètre non vérifiés.",
+   "params": [
+    {
+     "default": 3.0,
+     "description": "Distance cible pièce humide – chute (bord de la pièce)",
+     "max": 30.0,
+     "min": 0.0,
+     "name": "max_distance_m",
+     "unit": "m"
+    },
+    {
+     "default": 70.0,
+     "description": "Note minimale pour « satisfaite »",
+     "max": 100.0,
+     "min": 0.0,
+     "name": "pass_score",
+     "unit": "/100"
+    }
+   ],
+   "priority": 1,
+   "required_data": [
+    "usages des pièces humides",
+    "chutes EU/EV existantes confirmées (SOIL_STACK)",
+    "facultatif : altitude (z_m) et diamètre des chutes, murs porteurs confirmés (obstacles)"
+   ],
+   "title": "Proximité des évacuations EU/EV",
+   "values": {
+    "max_distance_m": 3.0,
+    "pass_score": 70.0
+   }
+  },
+  {
+   "category": "STRONG_PREFERENCE",
+   "default_category": "STRONG_PREFERENCE",
+   "default_priority": 3,
+   "description": "Privilégier une ouverture extérieure confirmée pour les séjours et chambres. La présence d'une fenêtre ne certifie ni la luminosité réelle ni une conformité réglementaire.",
+   "enabled": true,
+   "id": "PRO-003",
+   "implementation": "OPERATIONAL",
+   "method": "Pièce principale rattachée à ≥ 1 fenêtre confirmée à ≤ attach_distance_m. Sans relevé exhaustif confirmé, l'absence de fenêtre est une donnée inconnue (couverture), pas un échec. Réserves : dimensions inconnues, masques extérieurs non renseignés.",
+   "params": [
+    {
+     "default": 0.35,
+     "description": "Distance maximale fenêtre – pièce pour le rattachement",
+     "max": 1.0,
+     "min": 0.0,
+     "name": "attach_distance_m",
+     "unit": "m"
+    },
+    {
+     "default": 0.0,
+     "description": "1 = relevé des fenêtres confirmé exhaustif (sinon, une pièce sans fenêtre relevée reste « inconnue »)",
+     "max": 1.0,
+     "min": 0.0,
+     "name": "windows_survey_complete",
+     "unit": "0/1"
+    },
+    {
+     "default": 70.0,
+     "description": "Note minimale pour « satisfaite »",
+     "max": 100.0,
+     "min": 0.0,
+     "name": "pass_score",
+     "unit": "/100"
+    }
+   ],
+   "priority": 3,
+   "required_data": [
+    "usages LIVING / BEDROOM",
+    "fenêtres existantes confirmées (WINDOW)",
+    "dimensions des fenêtres"
+   ],
+   "title": "Lumière naturelle",
+   "values": {
+    "attach_distance_m": 0.35,
+    "pass_score": 70.0,
+    "windows_survey_complete": 0.0
+   }
+  },
+  {
+   "category": "STRONG_PREFERENCE",
+   "default_category": "STRONG_PREFERENCE",
+   "default_priority": 4,
+   "description": "Limiter les surfaces de couloirs et dégagements. Une circulation indispensable n'est jamais considérée comme supprimable ; ne contourne pas les règles d'accès ou de sécurité.",
+   "enabled": true,
+   "id": "PRO-004",
+   "implementation": "OPERATIONAL",
+   "method": "Ratio = (circulations communes + circulations privatives identifiées) / surface de référence (espaces + circulations de la variante). Note linéaire entre target_ratio (100) et max_ratio (0). Mesure une SURFACE ; la distribution des pièces relève de PRO-009 (pas de double pénalité).",
+   "params": [
+    {
+     "default": 0.1,
+     "description": "Part de circulation visée (note 100 en deçà)",
+     "max": 1.0,
+     "min": 0.0,
+     "name": "target_ratio",
+     "unit": null
+    },
+    {
+     "default": 0.25,
+     "description": "Part de circulation donnant la note 0",
+     "max": 1.0,
+     "min": 0.01,
+     "name": "max_ratio",
+     "unit": null
+    },
+    {
+     "default": 70.0,
+     "description": "Note minimale pour « satisfaite »",
+     "max": 100.0,
+     "min": 0.0,
+     "name": "pass_score",
+     "unit": "/100"
+    }
+   ],
+   "priority": 4,
+   "required_data": [
+    "surfaces de l'évaluation (moteur)",
+    "facultatif : usages ENTRY / PRIVATE_CIRCULATION"
+   ],
+   "title": "Optimisation des circulations",
+   "values": {
+    "max_ratio": 0.25,
+    "pass_score": 70.0,
+    "target_ratio": 0.1
+   }
+  },
+  {
+   "category": "STRONG_PREFERENCE",
+   "default_category": "STRONG_PREFERENCE",
+   "default_priority": 4,
+   "description": "Privilégier des chambres où un lit et une armoire tiennent sans chevaucher murs, obstacles confirmés ni zones d'ouverture des portes connues.",
+   "enabled": true,
+   "id": "PRO-005",
+   "implementation": "OPERATIONAL",
+   "method": "Recherche déterministe (pas 10 cm, deux orientations, lit et armoire contre une paroi) de rectangles d'encombrement dans la pièce privée des débattements de portes (disque de rayon = largeur) et des poteaux confirmés. 100 = lit double + armoire, single_score = lit simple + armoire, 0 sinon. Sans porte connue, une réussite n'est pas certifiée (inconnue) ; un échec reste un échec.",
+   "params": [
+    {
+     "default": 1.4,
+     "description": "Lit double : largeur",
+     "max": 3.0,
+     "min": 0.5,
+     "name": "double_bed_w_m",
+     "unit": "m"
+    },
+    {
+     "default": 1.9,
+     "description": "Lit double : longueur",
+     "max": 3.0,
+     "min": 1.0,
+     "name": "double_bed_l_m",
+     "unit": "m"
+    },
+    {
+     "default": 0.9,
+     "description": "Lit simple : largeur",
+     "max": 2.0,
+     "min": 0.5,
+     "name": "single_bed_w_m",
+     "unit": "m"
+    },
+    {
+     "default": 1.9,
+     "description": "Lit simple : longueur",
+     "max": 3.0,
+     "min": 1.0,
+     "name": "single_bed_l_m",
+     "unit": "m"
+    },
+    {
+     "default": 0.6,
+     "description": "Armoire : profondeur",
+     "max": 1.2,
+     "min": 0.3,
+     "name": "wardrobe_depth_m",
+     "unit": "m"
+    },
+    {
+     "default": 1.0,
+     "description": "Armoire : longueur",
+     "max": 3.0,
+     "min": 0.4,
+     "name": "wardrobe_length_m",
+     "unit": "m"
+    },
+    {
+     "default": 0.6,
+     "description": "Dégagement devant le lit (un grand côté) et l'armoire",
+     "max": 1.2,
+     "min": 0.3,
+     "name": "clearance_m",
+     "unit": "m"
+    },
+    {
+     "default": 50.0,
+     "description": "Note d'une chambre n'accueillant qu'un lit simple",
+     "max": 100.0,
+     "min": 0.0,
+     "name": "single_score",
+     "unit": "/100"
+    },
+    {
+     "default": 70.0,
+     "description": "Note minimale pour « satisfaite »",
+     "max": 100.0,
+     "min": 0.0,
+     "name": "pass_score",
+     "unit": "/100"
+    }
+   ],
+   "priority": 4,
+   "required_data": [
+    "usages BEDROOM",
+    "portes de la chambre (connues ou projetées)",
+    "obstacles confirmés (poteaux)"
+   ],
+   "title": "Chambres aménageables",
+   "values": {
+    "clearance_m": 0.6,
+    "double_bed_l_m": 1.9,
+    "double_bed_w_m": 1.4,
+    "pass_score": 70.0,
+    "single_bed_l_m": 1.9,
+    "single_bed_w_m": 0.9,
+    "single_score": 50.0,
+    "wardrobe_depth_m": 0.6,
+    "wardrobe_length_m": 1.0
+   }
+  },
+  {
+   "category": "PREFERENCE",
+   "default_category": "PREFERENCE",
+   "default_priority": 6,
+   "description": "Favoriser des espaces compacts, réguliers et exploitables ; une forme irrégulière n'est pas nécessairement mauvaise (préférence simple).",
+   "enabled": true,
+   "id": "PRO-006",
+   "implementation": "OPERATIONAL",
+   "method": "Par espace (indépendant de l'orientation) : compacité = 16·A/P² (carré = 1), convexité = A / A(enveloppe convexe), part résiduelle étroite = surface hors ouverture morphologique de rayon min_useful_width_m/2 ; note = 100 × (0,4·min(1, compacité/cible) + 0,3·convexité + 0,3·(1 − part étroite)), pondérée par la surface. Angles rentrants comptés (information).",
+   "params": [
+    {
+     "default": 0.9,
+     "description": "Largeur utile minimale (zones plus étroites = résiduelles)",
+     "max": 3.0,
+     "min": 0.3,
+     "name": "min_useful_width_m",
+     "unit": "m"
+    },
+    {
+     "default": 0.7,
+     "description": "Compacité donnant la pleine note",
+     "max": 1.0,
+     "min": 0.1,
+     "name": "target_compactness",
+     "unit": null
+    },
+    {
+     "default": 70.0,
+     "description": "Note minimale pour « satisfaite »",
+     "max": 100.0,
+     "min": 0.0,
+     "name": "pass_score",
+     "unit": "/100"
+    }
+   ],
+   "priority": 6,
+   "required_data": [
+    "géométrie des espaces privatifs"
+   ],
+   "title": "Formes fonctionnelles",
+   "values": {
+    "min_useful_width_m": 0.9,
+    "pass_score": 70.0,
+    "target_compactness": 0.7
+   }
+  },
+  {
+   "category": "STRONG_PREFERENCE",
+   "default_category": "STRONG_PREFERENCE",
+   "default_priority": 2,
+   "description": "Limiter les interventions sur les éléments porteurs. Mur de nature inconnue : incertitude, jamais autorisation ; les interdictions restent gérées par le moteur de contraintes.",
+   "enabled": true,
+   "id": "PRO-007",
+   "implementation": "OPERATIONAL",
+   "method": "Note = 100 − Σ pénalités des interventions sur murs de nature connue ; une intervention sur un mur de nature inconnue réduit la couverture (jamais comptée comme sans impact). Longueur supprimée / largeur d'ouverture rapportées.",
+   "params": [
+    {
+     "default": 30.0,
+     "description": "Pénalité par ouverture dans un porteur confirmé",
+     "max": 100.0,
+     "min": 0.0,
+     "name": "penalty_bearing_opening",
+     "unit": "/100"
+    },
+    {
+     "default": 60.0,
+     "description": "Pénalité par suppression d'un porteur confirmé",
+     "max": 100.0,
+     "min": 0.0,
+     "name": "penalty_bearing_removal",
+     "unit": "/100"
+    },
+    {
+     "default": 5.0,
+     "description": "Pénalité par intervention sur un mur non porteur",
+     "max": 100.0,
+     "min": 0.0,
+     "name": "penalty_non_bearing",
+     "unit": "/100"
+    },
+    {
+     "default": 70.0,
+     "description": "Note minimale pour « satisfaite »",
+     "max": 100.0,
+     "min": 0.0,
+     "name": "pass_score",
+     "unit": "/100"
+    }
+   ],
+   "priority": 2,
+   "required_data": [
+    "interventions de la variante (murs supprimés, ouvertures, passages projetés)",
+    "nature structurelle confirmée des murs concernés"
+   ],
+   "title": "Conservation structurelle",
+   "values": {
+    "pass_score": 70.0,
+    "penalty_bearing_opening": 30.0,
+    "penalty_bearing_removal": 60.0,
+    "penalty_non_bearing": 5.0
+   }
+  },
+  {
+   "category": "STRONG_PREFERENCE",
+   "default_category": "STRONG_PREFERENCE",
+   "default_priority": 5,
+   "description": "Favoriser la superposition des pièces humides entre niveaux ; la superposition ne prouve pas le raccordement. Aucune génération multi-niveaux.",
+   "enabled": true,
+   "id": "PRO-008",
+   "implementation": "OPERATIONAL",
+   "method": "Avec le niveau le plus proche fourni : surface humide superposée / surface humide du niveau. Note = 100 × min(1, ratio / target_overlap). Non évaluable sans alignement confirmé, altitudes distinctes connues et usages humides sur les deux niveaux.",
+   "params": [
+    {
+     "default": 0.0,
+     "description": "1 = niveaux du projet confirmés dans un repère commun",
+     "max": 1.0,
+     "min": 0.0,
+     "name": "alignment_confirmed",
+     "unit": "0/1"
+    },
+    {
+     "default": 0.5,
+     "description": "Part de surface humide superposée donnant la pleine note",
+     "max": 1.0,
+     "min": 0.0,
+     "name": "target_overlap",
+     "unit": null
+    },
+    {
+     "default": 70.0,
+     "description": "Note minimale pour « satisfaite »",
+     "max": 100.0,
+     "min": 0.0,
+     "name": "pass_score",
+     "unit": "/100"
+    }
+   ],
+   "priority": 5,
+   "required_data": [
+    "variante(s) d'autres niveaux avec usages humides",
+    "altitudes des niveaux",
+    "confirmation de l'alignement des plans (paramètre alignment_confirmed)"
+   ],
+   "title": "Mutualisation verticale",
+   "values": {
+    "alignment_confirmed": 0.0,
+    "pass_score": 70.0,
+    "target_overlap": 0.5
+   }
+  },
+  {
+   "category": "STRONG_PREFERENCE",
+   "default_category": "STRONG_PREFERENCE",
+   "default_priority": 3,
+   "description": "Favoriser une distribution logique : pièces accessibles depuis l'entrée du lot sans traverser une chambre ou une pièce humide. Adjacence ≠ passage.",
+   "enabled": true,
+   "id": "PRO-009",
+   "implementation": "OPERATIONAL",
+   "method": "Graphe des passages EXPLICITES du lot ; espace d'entrée = espace desservi par l'entrée ou la circulation. Trajet de moindre pénalité vers chaque pièce ; note du lot = 100 − moyenne des pénalités des pièces traversées (bornée). Lots d'un seul espace : sans objet. Pièce inaccessible ou usage inconnu : évaluation incomplète.",
+   "params": [
+    {
+     "default": 100.0,
+     "description": "Pénalité d'un trajet traversant une chambre",
+     "max": 100.0,
+     "min": 0.0,
+     "name": "penalty_bedroom",
+     "unit": "/100"
+    },
+    {
+     "default": 100.0,
+     "description": "Pénalité d'un trajet traversant une pièce humide",
+     "max": 100.0,
+     "min": 0.0,
+     "name": "penalty_wet",
+     "unit": "/100"
+    },
+    {
+     "default": 25.0,
+     "description": "Pénalité d'un trajet traversant le séjour",
+     "max": 100.0,
+     "min": 0.0,
+     "name": "penalty_living",
+     "unit": "/100"
+    },
+    {
+     "default": 70.0,
+     "description": "Note minimale pour « satisfaite »",
+     "max": 100.0,
+     "min": 0.0,
+     "name": "pass_score",
+     "unit": "/100"
+    }
+   ],
+   "priority": 3,
+   "required_data": [
+    "passages confirmés et projetés",
+    "usages des espaces du lot",
+    "accès du lot (entrée)"
+   ],
+   "title": "Organisation fonctionnelle",
+   "values": {
+    "pass_score": 70.0,
+    "penalty_bedroom": 100.0,
+    "penalty_living": 25.0,
+    "penalty_wet": 100.0
+   }
+  },
+  {
+   "category": "STRONG_PREFERENCE",
+   "default_category": "STRONG_PREFERENCE",
+   "default_priority": 4,
+   "description": "Cohérence des surfaces avec les typologies, selon les seuils de CONFORT du projet (jamais les seuils réglementaires) ; une typologie n'est pas validée par sa seule surface.",
+   "enabled": true,
+   "id": "PRO-010",
+   "implementation": "OPERATIONAL",
+   "method": "Typologie déduite des USAGES (T1 = séjour seul ; Tn = séjour + n−1 chambres). Note du lot = 70 % écart à la cible de confort (100 si ≥ cible, 0 à −tolerance_pct) + 30 % part des pièces aux surfaces de conception. Répartition entre lots : coefficient de variation surface/cible (information). Sans usages : non évaluable (pas de typologie par la surface seule).",
+   "params": [
+    {
+     "default": 15.0,
+     "description": "Écart sous la cible donnant la note 0",
+     "max": 100.0,
+     "min": 0.0,
+     "name": "tolerance_pct",
+     "unit": "%"
+    },
+    {
+     "default": 9.0,
+     "description": "Surface de conception minimale d'une chambre",
+     "max": 50.0,
+     "min": 0.0,
+     "name": "bedroom_min_m2",
+     "unit": "m²"
+    },
+    {
+     "default": 16.0,
+     "description": "Surface de conception minimale d'un séjour",
+     "max": 80.0,
+     "min": 0.0,
+     "name": "living_min_m2",
+     "unit": "m²"
+    },
+    {
+     "default": 70.0,
+     "description": "Note minimale pour « satisfaite »",
+     "max": 100.0,
+     "min": 0.0,
+     "name": "pass_score",
+     "unit": "/100"
+    }
+   ],
+   "priority": 4,
+   "required_data": [
+    "surfaces des lots (moteur)",
+    "seuils de confort du projet",
+    "usages LIVING / BEDROOM"
+   ],
+   "title": "Équilibre des surfaces",
+   "values": {
+    "bedroom_min_m2": 9.0,
+    "living_min_m2": 16.0,
+    "pass_score": 70.0,
+    "tolerance_pct": 15.0
+   }
+  }
+ ],
+ "usages": {
+  "BATHROOM": "Salle de bains",
+  "BEDROOM": "Chambre",
+  "CIRCULATION": "Circulation commune",
+  "ENTRY": "Entrée",
+  "KITCHEN": "Cuisine",
+  "LAUNDRY": "Buanderie",
+  "LIVING": "Séjour",
+  "LIVING_KITCHEN": "Séjour-cuisine",
+  "PRIVATE_CIRCULATION": "Dégagement",
+  "SHOWER_ROOM": "Salle d'eau",
+  "STORAGE": "Rangement",
+  "WC": "WC"
+ },
+ "version": "pro-2026.11-2"
+}

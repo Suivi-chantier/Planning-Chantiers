@@ -1,0 +1,1297 @@
+{
+ "catalogue": {
+  "categories": [
+   {
+    "key": "STRUCTURE",
+    "label": "Structure"
+   },
+   {
+    "key": "NETWORK",
+    "label": "Réseaux"
+   },
+   {
+    "key": "ENVELOPE",
+    "label": "Enveloppe"
+   },
+   {
+    "key": "CIRCULATION",
+    "label": "Circulation"
+   },
+   {
+    "key": "GEOMETRY",
+    "label": "Géométrie et dimensions"
+   }
+  ],
+  "types": [
+   {
+    "category": "STRUCTURE",
+    "fields": [
+     {
+      "kind": "enum",
+      "label": "Statut",
+      "name": "status",
+      "options": [
+       "BEARING",
+       "NON_BEARING",
+       "UNKNOWN"
+      ],
+      "unit": null
+     },
+     {
+      "kind": "bool",
+      "label": "Cloison modifiable",
+      "name": "modifiable",
+      "options": [],
+      "unit": null
+     },
+     {
+      "kind": "number",
+      "label": "Hauteur",
+      "name": "height_m",
+      "options": [],
+      "unit": "m"
+     }
+    ],
+    "geometries": [],
+    "has_existence": false,
+    "label": "Nature structurelle du mur",
+    "notes": "Porteur / non porteur / inconnu. Seul l'utilisateur (ou une étude) qualifie un mur porteur.",
+    "symbol": "M",
+    "targets": [
+     "WALL"
+    ],
+    "type": "WALL_STRUCTURE",
+    "unique_per_target": true
+   },
+   {
+    "category": "STRUCTURE",
+    "fields": [
+     {
+      "kind": "number",
+      "label": "Section (côté ou diamètre)",
+      "name": "section_m",
+      "options": [],
+      "unit": "m"
+     }
+    ],
+    "geometries": [
+     "Point",
+     "Polygon"
+    ],
+    "has_existence": false,
+    "label": "Poteau",
+    "notes": "",
+    "symbol": "PT",
+    "targets": [],
+    "type": "COLUMN",
+    "unique_per_target": false
+   },
+   {
+    "category": "STRUCTURE",
+    "fields": [
+     {
+      "kind": "number",
+      "label": "Hauteur sous poutre",
+      "name": "underside_height_m",
+      "options": [],
+      "unit": "m"
+     }
+    ],
+    "geometries": [
+     "LineString"
+    ],
+    "has_existence": false,
+    "label": "Poutre",
+    "notes": "",
+    "symbol": "PO",
+    "targets": [],
+    "type": "BEAM",
+    "unique_per_target": false
+   },
+   {
+    "category": "STRUCTURE",
+    "fields": [],
+    "geometries": [
+     "Polygon"
+    ],
+    "has_existence": false,
+    "label": "Trémie",
+    "notes": "",
+    "symbol": "TR",
+    "targets": [],
+    "type": "FLOOR_OPENING",
+    "unique_per_target": false
+   },
+   {
+    "category": "STRUCTURE",
+    "fields": [
+     {
+      "kind": "number",
+      "label": "Épaisseur",
+      "name": "thickness_m",
+      "options": [],
+      "unit": "m"
+     },
+     {
+      "kind": "number",
+      "label": "Altitude",
+      "name": "z_m",
+      "options": [],
+      "unit": "m"
+     },
+     {
+      "kind": "enum",
+      "label": "Nature",
+      "name": "structure_type",
+      "options": [
+       "BOIS",
+       "BETON",
+       "METAL",
+       "VOUTAINS",
+       "AUTRE"
+      ],
+      "unit": null
+     }
+    ],
+    "geometries": [
+     "Polygon"
+    ],
+    "has_existence": false,
+    "label": "Plancher",
+    "notes": "",
+    "symbol": "PL",
+    "targets": [],
+    "type": "FLOOR",
+    "unique_per_target": false
+   },
+   {
+    "category": "STRUCTURE",
+    "fields": [
+     {
+      "kind": "text",
+      "label": "Vers le niveau",
+      "name": "to_level_label",
+      "options": [],
+      "unit": null
+     },
+     {
+      "kind": "number",
+      "label": "Nombre de marches",
+      "name": "riser_count",
+      "options": [],
+      "unit": null
+     }
+    ],
+    "geometries": [
+     "Polygon"
+    ],
+    "has_existence": false,
+    "label": "Escalier",
+    "notes": "Liaison verticale : à préserver ; traitée aussi comme circulation.",
+    "symbol": "ESC",
+    "targets": [],
+    "type": "STAIR",
+    "unique_per_target": false
+   },
+   {
+    "category": "NETWORK",
+    "fields": [
+     {
+      "kind": "enum",
+      "label": "Nature",
+      "name": "kind",
+      "options": [
+       "EU",
+       "EV",
+       "EU_EV"
+      ],
+      "unit": null
+     },
+     {
+      "kind": "number",
+      "label": "Diamètre",
+      "name": "diameter_mm",
+      "options": [],
+      "unit": "mm"
+     },
+     {
+      "kind": "number",
+      "label": "Altitude",
+      "name": "z_m",
+      "options": [],
+      "unit": "m"
+     },
+     {
+      "kind": "text",
+      "label": "Niveaux desservis",
+      "name": "served_levels",
+      "options": [],
+      "unit": null
+     },
+     {
+      "kind": "text",
+      "label": "Réseaux / éléments associés",
+      "name": "linked_to",
+      "options": [],
+      "unit": null
+     }
+    ],
+    "geometries": [
+     "Point"
+    ],
+    "has_existence": true,
+    "label": "Colonne d'évacuation EU/EV",
+    "notes": "Sans altitude, aucune pente de raccordement n'est validable.",
+    "symbol": "EU",
+    "targets": [],
+    "type": "SOIL_STACK",
+    "unique_per_target": false
+   },
+   {
+    "category": "NETWORK",
+    "fields": [
+     {
+      "kind": "enum",
+      "label": "Nature",
+      "name": "kind",
+      "options": [
+       "ARRIVEE_GENERALE_EF",
+       "EF",
+       "ECS",
+       "AUTRE"
+      ],
+      "unit": null
+     },
+     {
+      "kind": "number",
+      "label": "Diamètre",
+      "name": "diameter_mm",
+      "options": [],
+      "unit": "mm"
+     },
+     {
+      "kind": "number",
+      "label": "Altitude",
+      "name": "z_m",
+      "options": [],
+      "unit": "m"
+     },
+     {
+      "kind": "text",
+      "label": "Niveaux desservis",
+      "name": "served_levels",
+      "options": [],
+      "unit": null
+     },
+     {
+      "kind": "text",
+      "label": "Réseaux / éléments associés",
+      "name": "linked_to",
+      "options": [],
+      "unit": null
+     }
+    ],
+    "geometries": [
+     "Point"
+    ],
+    "has_existence": true,
+    "label": "Arrivée d'eau",
+    "notes": "",
+    "symbol": "EAU",
+    "targets": [],
+    "type": "WATER_SUPPLY",
+    "unique_per_target": false
+   },
+   {
+    "category": "NETWORK",
+    "fields": [
+     {
+      "kind": "text",
+      "label": "N° de compteur",
+      "name": "meter_id",
+      "options": [],
+      "unit": null
+     },
+     {
+      "kind": "number",
+      "label": "Diamètre",
+      "name": "diameter_mm",
+      "options": [],
+      "unit": "mm"
+     },
+     {
+      "kind": "number",
+      "label": "Altitude",
+      "name": "z_m",
+      "options": [],
+      "unit": "m"
+     },
+     {
+      "kind": "text",
+      "label": "Niveaux desservis",
+      "name": "served_levels",
+      "options": [],
+      "unit": null
+     },
+     {
+      "kind": "text",
+      "label": "Réseaux / éléments associés",
+      "name": "linked_to",
+      "options": [],
+      "unit": null
+     }
+    ],
+    "geometries": [
+     "Point"
+    ],
+    "has_existence": true,
+    "label": "Compteur d'eau",
+    "notes": "",
+    "symbol": "CPT",
+    "targets": [],
+    "type": "WATER_METER",
+    "unique_per_target": false
+   },
+   {
+    "category": "NETWORK",
+    "fields": [
+     {
+      "kind": "number",
+      "label": "Diamètre",
+      "name": "diameter_mm",
+      "options": [],
+      "unit": "mm"
+     },
+     {
+      "kind": "number",
+      "label": "Altitude",
+      "name": "z_m",
+      "options": [],
+      "unit": "m"
+     },
+     {
+      "kind": "text",
+      "label": "Niveaux desservis",
+      "name": "served_levels",
+      "options": [],
+      "unit": null
+     },
+     {
+      "kind": "text",
+      "label": "Réseaux / éléments associés",
+      "name": "linked_to",
+      "options": [],
+      "unit": null
+     }
+    ],
+    "geometries": [
+     "Point"
+    ],
+    "has_existence": true,
+    "label": "Disconnecteur hydraulique",
+    "notes": "",
+    "symbol": "DIS",
+    "targets": [],
+    "type": "BACKFLOW_PREVENTER",
+    "unique_per_target": false
+   },
+   {
+    "category": "NETWORK",
+    "fields": [
+     {
+      "kind": "enum",
+      "label": "Nature",
+      "name": "kind",
+      "options": [
+       "ARRET_GENERAL",
+       "SECTIONNEMENT",
+       "AUTRE"
+      ],
+      "unit": null
+     },
+     {
+      "kind": "number",
+      "label": "Diamètre",
+      "name": "diameter_mm",
+      "options": [],
+      "unit": "mm"
+     },
+     {
+      "kind": "number",
+      "label": "Altitude",
+      "name": "z_m",
+      "options": [],
+      "unit": "m"
+     },
+     {
+      "kind": "text",
+      "label": "Niveaux desservis",
+      "name": "served_levels",
+      "options": [],
+      "unit": null
+     },
+     {
+      "kind": "text",
+      "label": "Réseaux / éléments associés",
+      "name": "linked_to",
+      "options": [],
+      "unit": null
+     }
+    ],
+    "geometries": [
+     "Point"
+    ],
+    "has_existence": true,
+    "label": "Vanne",
+    "notes": "",
+    "symbol": "VAN",
+    "targets": [],
+    "type": "VALVE",
+    "unique_per_target": false
+   },
+   {
+    "category": "NETWORK",
+    "fields": [
+     {
+      "kind": "number",
+      "label": "Diamètre",
+      "name": "diameter_mm",
+      "options": [],
+      "unit": "mm"
+     },
+     {
+      "kind": "number",
+      "label": "Altitude",
+      "name": "z_m",
+      "options": [],
+      "unit": "m"
+     },
+     {
+      "kind": "text",
+      "label": "Niveaux desservis",
+      "name": "served_levels",
+      "options": [],
+      "unit": null
+     },
+     {
+      "kind": "text",
+      "label": "Réseaux / éléments associés",
+      "name": "linked_to",
+      "options": [],
+      "unit": null
+     }
+    ],
+    "geometries": [
+     "Point"
+    ],
+    "has_existence": true,
+    "label": "Chute EP (eaux pluviales)",
+    "notes": "Eaux pluviales : jamais utilisable comme évacuation EU/EV.",
+    "symbol": "EP",
+    "targets": [],
+    "type": "RAINWATER_PIPE",
+    "unique_per_target": false
+   },
+   {
+    "category": "NETWORK",
+    "fields": [
+     {
+      "kind": "enum",
+      "label": "Fluide",
+      "name": "fluid",
+      "options": [
+       "EF",
+       "ECS",
+       "EU",
+       "EV",
+       "EP",
+       "GAZ",
+       "CHAUFFAGE",
+       "AUTRE"
+      ],
+      "unit": null
+     },
+     {
+      "kind": "number",
+      "label": "Diamètre",
+      "name": "diameter_mm",
+      "options": [],
+      "unit": "mm"
+     },
+     {
+      "kind": "number",
+      "label": "Altitude",
+      "name": "z_m",
+      "options": [],
+      "unit": "m"
+     },
+     {
+      "kind": "text",
+      "label": "Niveaux desservis",
+      "name": "served_levels",
+      "options": [],
+      "unit": null
+     },
+     {
+      "kind": "text",
+      "label": "Réseaux / éléments associés",
+      "name": "linked_to",
+      "options": [],
+      "unit": null
+     }
+    ],
+    "geometries": [
+     "LineString"
+    ],
+    "has_existence": true,
+    "label": "Canalisation",
+    "notes": "",
+    "symbol": "CAN",
+    "targets": [],
+    "type": "PIPE",
+    "unique_per_target": false
+   },
+   {
+    "category": "NETWORK",
+    "fields": [
+     {
+      "kind": "enum",
+      "label": "Usage",
+      "name": "usage",
+      "options": [
+       "FUMEE",
+       "VENTILATION",
+       "AUTRE"
+      ],
+      "unit": null
+     },
+     {
+      "kind": "number",
+      "label": "Section",
+      "name": "section_cm",
+      "options": [],
+      "unit": "cm"
+     },
+     {
+      "kind": "number",
+      "label": "Altitude",
+      "name": "z_m",
+      "options": [],
+      "unit": "m"
+     },
+     {
+      "kind": "text",
+      "label": "Niveaux desservis",
+      "name": "served_levels",
+      "options": [],
+      "unit": null
+     },
+     {
+      "kind": "text",
+      "label": "Réseaux / éléments associés",
+      "name": "linked_to",
+      "options": [],
+      "unit": null
+     }
+    ],
+    "geometries": [
+     "LineString",
+     "Point"
+    ],
+    "has_existence": true,
+    "label": "Conduit",
+    "notes": "",
+    "symbol": "CND",
+    "targets": [],
+    "type": "DUCT",
+    "unique_per_target": false
+   },
+   {
+    "category": "NETWORK",
+    "fields": [
+     {
+      "kind": "text",
+      "label": "Usage",
+      "name": "usage",
+      "options": [],
+      "unit": null
+     },
+     {
+      "kind": "number",
+      "label": "Altitude",
+      "name": "z_m",
+      "options": [],
+      "unit": "m"
+     },
+     {
+      "kind": "text",
+      "label": "Niveaux desservis",
+      "name": "served_levels",
+      "options": [],
+      "unit": null
+     },
+     {
+      "kind": "text",
+      "label": "Réseaux / éléments associés",
+      "name": "linked_to",
+      "options": [],
+      "unit": null
+     }
+    ],
+    "geometries": [
+     "Point",
+     "Polygon"
+    ],
+    "has_existence": true,
+    "label": "Gaine technique",
+    "notes": "",
+    "symbol": "GT",
+    "targets": [],
+    "type": "TECH_SHAFT",
+    "unique_per_target": false
+   },
+   {
+    "category": "NETWORK",
+    "fields": [
+     {
+      "kind": "enum",
+      "label": "Type",
+      "name": "kind",
+      "options": [
+       "VMC_SIMPLE_FLUX",
+       "VMC_DOUBLE_FLUX",
+       "NATURELLE",
+       "AUTRE"
+      ],
+      "unit": null
+     },
+     {
+      "kind": "enum",
+      "label": "Élément",
+      "name": "element",
+      "options": [
+       "BOUCHE",
+       "SORTIE",
+       "RESEAU",
+       "CAISSON",
+       "AUTRE"
+      ],
+      "unit": null
+     },
+     {
+      "kind": "number",
+      "label": "Altitude",
+      "name": "z_m",
+      "options": [],
+      "unit": "m"
+     },
+     {
+      "kind": "text",
+      "label": "Niveaux desservis",
+      "name": "served_levels",
+      "options": [],
+      "unit": null
+     },
+     {
+      "kind": "text",
+      "label": "Réseaux / éléments associés",
+      "name": "linked_to",
+      "options": [],
+      "unit": null
+     }
+    ],
+    "geometries": [
+     "Point",
+     "LineString"
+    ],
+    "has_existence": true,
+    "label": "Ventilation",
+    "notes": "",
+    "symbol": "VMC",
+    "targets": [],
+    "type": "VENTILATION",
+    "unique_per_target": false
+   },
+   {
+    "category": "NETWORK",
+    "fields": [
+     {
+      "kind": "enum",
+      "label": "Type",
+      "name": "kind",
+      "options": [
+       "TABLEAU",
+       "DISJONCTEUR_BRANCHEMENT",
+       "COLONNE",
+       "COMPTEUR",
+       "RESEAU",
+       "AUTRE"
+      ],
+      "unit": null
+     },
+     {
+      "kind": "number",
+      "label": "Altitude",
+      "name": "z_m",
+      "options": [],
+      "unit": "m"
+     },
+     {
+      "kind": "text",
+      "label": "Niveaux desservis",
+      "name": "served_levels",
+      "options": [],
+      "unit": null
+     },
+     {
+      "kind": "text",
+      "label": "Réseaux / éléments associés",
+      "name": "linked_to",
+      "options": [],
+      "unit": null
+     }
+    ],
+    "geometries": [
+     "Point",
+     "LineString"
+    ],
+    "has_existence": true,
+    "label": "Électricité",
+    "notes": "",
+    "symbol": "ELEC",
+    "targets": [],
+    "type": "ELECTRICAL",
+    "unique_per_target": false
+   },
+   {
+    "category": "ENVELOPE",
+    "fields": [],
+    "geometries": [],
+    "has_existence": false,
+    "label": "Mur extérieur",
+    "notes": "",
+    "symbol": "EXT",
+    "targets": [
+     "WALL"
+    ],
+    "type": "EXTERIOR_WALL",
+    "unique_per_target": true
+   },
+   {
+    "category": "ENVELOPE",
+    "fields": [
+     {
+      "kind": "number",
+      "label": "Largeur",
+      "name": "width_m",
+      "options": [],
+      "unit": "m"
+     },
+     {
+      "kind": "number",
+      "label": "Hauteur d'allège",
+      "name": "sill_height_m",
+      "options": [],
+      "unit": "m"
+     },
+     {
+      "kind": "number",
+      "label": "Hauteur",
+      "name": "height_m",
+      "options": [],
+      "unit": "m"
+     }
+    ],
+    "geometries": [
+     "LineString"
+    ],
+    "has_existence": true,
+    "label": "Fenêtre",
+    "notes": "",
+    "symbol": "FEN",
+    "targets": [
+     "OPENING",
+     "WINDOW"
+    ],
+    "type": "WINDOW",
+    "unique_per_target": false
+   },
+   {
+    "category": "ENVELOPE",
+    "fields": [
+     {
+      "kind": "number",
+      "label": "Largeur",
+      "name": "width_m",
+      "options": [],
+      "unit": "m"
+     },
+     {
+      "kind": "number",
+      "label": "Hauteur",
+      "name": "height_m",
+      "options": [],
+      "unit": "m"
+     }
+    ],
+    "geometries": [
+     "LineString"
+    ],
+    "has_existence": true,
+    "label": "Porte extérieure",
+    "notes": "",
+    "symbol": "PE",
+    "targets": [
+     "OPENING",
+     "DOOR"
+    ],
+    "type": "EXTERIOR_DOOR",
+    "unique_per_target": false
+   },
+   {
+    "category": "ENVELOPE",
+    "fields": [
+     {
+      "kind": "text",
+      "label": "Justification",
+      "name": "reason",
+      "options": [],
+      "unit": null
+     }
+    ],
+    "geometries": [
+     "LineString"
+    ],
+    "has_existence": false,
+    "label": "Façade potentiellement modifiable",
+    "notes": "« Potentiellement » : reste conditionnelle (urbanisme, copropriété, structure).",
+    "symbol": "FM",
+    "targets": [
+     "WALL"
+    ],
+    "type": "MODIFIABLE_FACADE",
+    "unique_per_target": false
+   },
+   {
+    "category": "ENVELOPE",
+    "fields": [
+     {
+      "kind": "number",
+      "label": "Largeur",
+      "name": "width_m",
+      "options": [],
+      "unit": "m"
+     },
+     {
+      "kind": "number",
+      "label": "Hauteur d'allège",
+      "name": "sill_height_m",
+      "options": [],
+      "unit": "m"
+     },
+     {
+      "kind": "number",
+      "label": "Hauteur",
+      "name": "height_m",
+      "options": [],
+      "unit": "m"
+     }
+    ],
+    "geometries": [
+     "LineString"
+    ],
+    "has_existence": true,
+    "label": "Ouverture",
+    "notes": "",
+    "symbol": "OUV",
+    "targets": [
+     "OPENING"
+    ],
+    "type": "OPENING",
+    "unique_per_target": false
+   },
+   {
+    "category": "ENVELOPE",
+    "fields": [
+     {
+      "kind": "number",
+      "label": "Largeur",
+      "name": "width_m",
+      "options": [],
+      "unit": "m"
+     },
+     {
+      "kind": "number",
+      "label": "Hauteur d'allège",
+      "name": "sill_height_m",
+      "options": [],
+      "unit": "m"
+     },
+     {
+      "kind": "number",
+      "label": "Hauteur",
+      "name": "height_m",
+      "options": [],
+      "unit": "m"
+     }
+    ],
+    "geometries": [
+     "LineString"
+    ],
+    "has_existence": false,
+    "label": "Ouverture condamnée",
+    "notes": "Baie murée ou condamnée : ni fenêtre, ni passage (jamais comptée comme éclairement ou accès).",
+    "symbol": "OC",
+    "targets": [
+     "OPENING"
+    ],
+    "type": "BLOCKED_OPENING",
+    "unique_per_target": false
+   },
+   {
+    "category": "CIRCULATION",
+    "fields": [],
+    "geometries": [
+     "Point",
+     "LineString"
+    ],
+    "has_existence": false,
+    "label": "Entrée",
+    "notes": "Accès au niveau (depuis l'escalier, le palier ou l'extérieur) : relie la pièce la plus proche.",
+    "symbol": "ENT",
+    "targets": [],
+    "type": "ENTRANCE",
+    "unique_per_target": false
+   },
+   {
+    "category": "CIRCULATION",
+    "fields": [
+     {
+      "kind": "number",
+      "label": "Largeur",
+      "name": "width_m",
+      "options": [],
+      "unit": "m"
+     },
+     {
+      "kind": "number",
+      "label": "Hauteur",
+      "name": "height_m",
+      "options": [],
+      "unit": "m"
+     }
+    ],
+    "geometries": [
+     "LineString"
+    ],
+    "has_existence": true,
+    "label": "Porte intérieure / passage",
+    "notes": "Seule une liaison explicite relie deux pièces : un contact entre pièces n'est jamais un passage. Tracez la ligne en travers du mur, d'une pièce à l'autre.",
+    "symbol": "PI",
+    "targets": [],
+    "type": "INTERIOR_DOOR",
+    "unique_per_target": false
+   },
+   {
+    "category": "CIRCULATION",
+    "fields": [],
+    "geometries": [
+     "Polygon"
+    ],
+    "has_existence": false,
+    "label": "Couloir",
+    "notes": "",
+    "symbol": "COUL",
+    "targets": [],
+    "type": "CORRIDOR",
+    "unique_per_target": false
+   },
+   {
+    "category": "CIRCULATION",
+    "fields": [],
+    "geometries": [
+     "Polygon"
+    ],
+    "has_existence": false,
+    "label": "Palier",
+    "notes": "",
+    "symbol": "PAL",
+    "targets": [],
+    "type": "LANDING",
+    "unique_per_target": false
+   },
+   {
+    "category": "CIRCULATION",
+    "fields": [],
+    "geometries": [
+     "Polygon"
+    ],
+    "has_existence": false,
+    "label": "Zone de circulation imposée",
+    "notes": "",
+    "symbol": "CIRC",
+    "targets": [],
+    "type": "MANDATORY_CIRCULATION_ZONE",
+    "unique_per_target": false
+   },
+   {
+    "category": "CIRCULATION",
+    "fields": [],
+    "geometries": [
+     "Point",
+     "LineString"
+    ],
+    "has_existence": false,
+    "label": "Accès à préserver",
+    "notes": "",
+    "symbol": "ACC",
+    "targets": [],
+    "type": "PRESERVED_ACCESS",
+    "unique_per_target": false
+   },
+   {
+    "category": "GEOMETRY",
+    "fields": [
+     {
+      "kind": "number",
+      "label": "Hauteur",
+      "name": "height_m",
+      "options": [],
+      "unit": "m"
+     }
+    ],
+    "geometries": [
+     "Polygon"
+    ],
+    "has_existence": false,
+    "label": "Hauteur sous plafond",
+    "notes": "",
+    "symbol": "HSP",
+    "targets": [
+     "ROOM"
+    ],
+    "type": "CEILING_HEIGHT",
+    "unique_per_target": true
+   },
+   {
+    "category": "GEOMETRY",
+    "fields": [
+     {
+      "kind": "number",
+      "label": "Dénivelé",
+      "name": "delta_m",
+      "options": [],
+      "unit": "m"
+     }
+    ],
+    "geometries": [
+     "Polygon",
+     "LineString"
+    ],
+    "has_existence": false,
+    "label": "Différence de niveau",
+    "notes": "",
+    "symbol": "ΔN",
+    "targets": [],
+    "type": "LEVEL_DIFFERENCE",
+    "unique_per_target": false
+   },
+   {
+    "category": "GEOMETRY",
+    "fields": [
+     {
+      "kind": "number",
+      "label": "Hauteur basse",
+      "name": "low_height_m",
+      "options": [],
+      "unit": "m"
+     },
+     {
+      "kind": "number",
+      "label": "Hauteur haute",
+      "name": "high_height_m",
+      "options": [],
+      "unit": "m"
+     }
+    ],
+    "geometries": [
+     "Polygon"
+    ],
+    "has_existence": false,
+    "label": "Rampant",
+    "notes": "",
+    "symbol": "RMP",
+    "targets": [],
+    "type": "SLOPED_CEILING",
+    "unique_per_target": false
+   },
+   {
+    "category": "GEOMETRY",
+    "fields": [
+     {
+      "kind": "number",
+      "label": "Surface relevée",
+      "name": "reference_area_m2",
+      "options": [],
+      "unit": "m²"
+     },
+     {
+      "kind": "text",
+      "label": "Source",
+      "name": "source",
+      "options": [],
+      "unit": null
+     }
+    ],
+    "geometries": [],
+    "has_existence": false,
+    "label": "Surface de référence (relevé)",
+    "notes": "Valeur saisie depuis le relevé d'origine pour contrôle ; ne remplace jamais la surface calculée.",
+    "symbol": "S",
+    "targets": [
+     "ROOM"
+    ],
+    "type": "SURFACE_REFERENCE",
+    "unique_per_target": true
+   },
+   {
+    "category": "GEOMETRY",
+    "fields": [
+     {
+      "kind": "number",
+      "label": "Hauteur",
+      "name": "height_m",
+      "options": [],
+      "unit": "m"
+     },
+     {
+      "kind": "enum",
+      "label": "Référence",
+      "name": "reference",
+      "options": [
+       "SOUS_PLAFOND",
+       "SOUS_POUTRE",
+       "SOUS_RAMPANT",
+       "AUTRE"
+      ],
+      "unit": null
+     }
+    ],
+    "geometries": [
+     "Point"
+    ],
+    "has_existence": false,
+    "label": "Hauteur ponctuelle",
+    "notes": "Hauteur mesurée depuis le sol fini du niveau (référentiel : docs/releve-technique.md).",
+    "symbol": "H",
+    "targets": [],
+    "type": "HEIGHT_POINT",
+    "unique_per_target": false
+   },
+   {
+    "category": "GEOMETRY",
+    "fields": [
+     {
+      "kind": "number",
+      "label": "Hauteur minimale",
+      "name": "min_height_m",
+      "options": [],
+      "unit": "m"
+     },
+     {
+      "kind": "number",
+      "label": "Hauteur maximale",
+      "name": "max_height_m",
+      "options": [],
+      "unit": "m"
+     }
+    ],
+    "geometries": [
+     "Polygon"
+    ],
+    "has_existence": false,
+    "label": "Zone de hauteur variable",
+    "notes": "",
+    "symbol": "HV",
+    "targets": [],
+    "type": "HEIGHT_ZONE",
+    "unique_per_target": false
+   },
+   {
+    "category": "GEOMETRY",
+    "fields": [
+     {
+      "kind": "text",
+      "label": "Motif",
+      "name": "reason",
+      "options": [],
+      "unit": null
+     }
+    ],
+    "geometries": [
+     "Polygon"
+    ],
+    "has_existence": false,
+    "label": "Zone inaccessible",
+    "notes": "",
+    "symbol": "INA",
+    "targets": [],
+    "type": "INACCESSIBLE_ZONE",
+    "unique_per_target": false
+   },
+   {
+    "category": "GEOMETRY",
+    "fields": [],
+    "geometries": [
+     "Polygon"
+    ],
+    "has_existence": false,
+    "label": "Zone interdite",
+    "notes": "",
+    "symbol": "INT",
+    "targets": [],
+    "type": "FORBIDDEN_ZONE",
+    "unique_per_target": false
+   },
+   {
+    "category": "GEOMETRY",
+    "fields": [
+     {
+      "kind": "text",
+      "label": "Affectation",
+      "name": "purpose",
+      "options": [],
+      "unit": null
+     }
+    ],
+    "geometries": [
+     "Polygon"
+    ],
+    "has_existence": false,
+    "label": "Zone réservée",
+    "notes": "",
+    "symbol": "RES",
+    "targets": [],
+    "type": "RESERVED_ZONE",
+    "unique_per_target": false
+   }
+  ],
+  "version": "1.2.0"
+ },
+ "format": "division-references/1",
+ "nature": "exemple issu des tests, données fictives (cas des tests de Profero Plan)",
+ "profero_plan": {
+  "commit": "ca7fb8ab0472118bfe7ed11ced09dfea91eee381",
+  "modifications_locales": false,
+  "versions_moteur": {
+   "catalogue": "1.2.0",
+   "classifieur": "0.2.0",
+   "generateur_3a": "3a.1.0",
+   "generateur_3b": "3b.1.0",
+   "regles_contextuelles": "2026.11-p2",
+   "regles_pro": "pro-2026.11-2",
+   "usages": "3c2.1.0"
+  }
+ },
+ "version_regles_contextuelles": "2026.11-p2"
+}

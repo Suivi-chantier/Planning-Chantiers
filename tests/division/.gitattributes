@@ -1,0 +1,5 @@
+# Les DXF sont comparés octet par octet à l'empreinte sha256 enregistrée dans les références :
+# aucune conversion de fin de ligne (Windows) ne doit les modifier.
+*.dxf binary
+*.json text eol=lf
+*.py text eol=lf
