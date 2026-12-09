@@ -50,6 +50,11 @@ on:
       - 'scripts/verif-portail-telephone.mjs'
       - 'src/Invest/dossiers/parcours.*'
       - 'scripts/verif-portail-ou-en-est.mjs'
+      - 'supabase/migrations/20261209210000_portail_client_invest_conseiller.sql'
+      - 'sql/202612_portail_client_invest_conseiller_rollback.sql'
+      - 'src/Invest/ReglageCarteConseiller.jsx'
+      - 'src/Invest/Admin.jsx'
+      - 'scripts/verif-portail-conseiller.mjs'
       - '.github/workflows/verify-portail-client-invest.yml'
 
 permissions:
@@ -86,3 +91,5 @@ jobs:
         run: node scripts/verif-portail-telephone.mjs
       - name: Accueil « Où en est votre projet ? » (textes par étape, étape inconnue, cas sans étape en cours, qui agit, aperçu identique)
         run: node scripts/verif-portail-ou-en-est.mjs
+      - name: Carte « Votre conseiller » (champs publics seulement, étanchéité, sans photo / sans lien / sans conseiller / erreur, aucun bouton mort, aperçu identique, retour arrière)
+        run: node scripts/verif-portail-conseiller.mjs

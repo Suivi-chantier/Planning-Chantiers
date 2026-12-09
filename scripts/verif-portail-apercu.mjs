@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Vérifie l'aperçu « Voir comme le client » (tâche 3 du projet portail-client-invest) :
-//   - la fonction de base portail_apercu_client (migration 20261209160000) : administrateurs seulement,
-//     lecture seule, et lecture des MÊMES vues / colonnes / fonctions que l'écran du client ;
+//   - la fonction de base portail_apercu_client (migration 20261209160000, redéfinie à l'identique avec la
+//     carte du conseiller par 20261209210000) : administrateurs seulement, lecture seule, et lecture des
+//     MÊMES vues / colonnes / fonctions que l'écran du client ;
 //   - sur un VRAI PostgreSQL (PGlite) : l'aperçu d'un admin = ce que le client lit lui-même, pour deux
 //     clients fictifs ; refus pour tout autre rôle et pour anon ; identité de l'admin rétablie ;
 //   - le bureau : mêmes composants que le client, lectureSeule, aucun bouton d'écriture, bouton
@@ -21,7 +22,11 @@ const { test, lancer } = lanceur();
 const racine = fileURLToPath(new URL("..", import.meta.url));
 const APERCU = "supabase/migrations/20261209160000_portail_client_invest_apercu.sql";
 const SQL = lire(APERCU);
-const CODE_SQL = SQL.replace(/--.*$/gm, "");
+const CODE_SQL_ORIGINE = SQL.replace(/--.*$/gm, "");
+// Définition EN VIGUEUR de la fonction : la dernière migration qui la (re)crée (tâche 6 : carte du conseiller).
+const CONSEILLER = "supabase/migrations/20261209210000_portail_client_invest_conseiller.sql";
+const SQL_CONSEILLER = lire(CONSEILLER);
+const CODE_SQL = SQL_CONSEILLER.replace(/--.*$/gm, "").slice(SQL_CONSEILLER.replace(/--.*$/gm, "").indexOf("create or replace function public.portail_apercu_client"));
 const CORPS = (CODE_SQL.match(/as \$\$([\s\S]*?)\$\$;/) || [])[1] || "";
 const ROLLBACK = lire("sql/202612_portail_client_invest_apercu_rollback.sql");
 const PORTAIL = lire("src/Portail/PortailClient.jsx");
@@ -33,10 +38,11 @@ const sansCommentaires = (s) => s.replace(/\/\/.*$/gm, "");
 
 // ── 1. La migration ne crée qu'une fonction, sûre ─────────────────────────────────────────────
 test("1. migration purement additive : une seule fonction créée, rien d'autre (ni table, ni vue, ni policy, ni donnée)", () => {
-  const creations = [...CODE_SQL.matchAll(/\bcreate\s+(or\s+replace\s+)?(\w+)\s+([\w.]+)/gi)].map((m) => `${m[2].toLowerCase()} ${m[3]}`);
+  const creations = [...CODE_SQL_ORIGINE.matchAll(/\bcreate\s+(or\s+replace\s+)?(\w+)\s+([\w.]+)/gi)].map((m) => `${m[2].toLowerCase()} ${m[3]}`);
   assert.deepEqual(creations, ["function public.portail_apercu_client"]);
-  assert.ok(!/\b(alter|drop|truncate|policy)\b/i.test(CODE_SQL), "aucune modification d'objet existant");
-  assert.ok(!/\b(insert\s+into|update\s+public|delete\s+from)\b/i.test(CODE_SQL), "aucune écriture de données");
+  assert.ok(!/\b(alter|drop|truncate|policy)\b/i.test(CODE_SQL_ORIGINE), "aucune modification d'objet existant");
+  assert.ok(!/\b(insert\s+into|update\s+public|delete\s+from)\b/i.test(CODE_SQL_ORIGINE), "aucune écriture de données");
+  assert.ok(CORPS.length > 1000, "définition en vigueur trouvée (migration de la carte du conseiller)");
   assert.match(ROLLBACK, /drop function if exists public\.portail_apercu_client\(uuid\);/);
 });
 test("2. fonction STABLE, SECURITY DEFINER, search_path vide ; droits : ni public ni anon, exécution par authenticated seulement", () => {
@@ -78,7 +84,8 @@ const lecturesSql = () => {
 test("5. l'aperçu lit exactement les vues de l'écran du client, avec les mêmes colonnes", () => {
   const front = lecturesFront(), sql = lecturesSql();
   assert.deepEqual([...sql.keys()].sort(), [...front.keys()].sort(), "mêmes vues");
-  assert.equal(front.size, 8);
+  assert.equal(front.size, 9);
+  assert.equal(front.get("portail_conseiller"), "nom_complet,photo,telephone,whatsapp,lien_rdv", "carte du conseiller : champs publics seulement");
   for (const [v, cols] of front) assert.equal(sql.get(v), cols, `colonnes de ${v}`);
 });
 test("6. mêmes fonctions de lecture que le client (sans aucune fonction d'écriture) et même ordre d'affichage", () => {
@@ -104,6 +111,7 @@ const M = {
 };
 const CB = "11111111-1111-1111-1111-1111111111b9", UB = "00000000-0000-0000-0000-0000000000b9", CSANS = "11111111-1111-1111-1111-1111111111c9";
 const JB = jeton(UB, "b@exemple.fr", "client_invest");
+const CONS_A = "00000000-0000-0000-0000-0000000000d1", CONS_B = "00000000-0000-0000-0000-0000000000d2";
 const DA = "22222222-2222-2222-2222-2222222222f1", DA_CACHE = "22222222-2222-2222-2222-2222222222f2", DB = "22222222-2222-2222-2222-2222222222f3";
 const ETUDE = { collecte: { profil: { situation_familiale: "Marié(e)", revenus_nets_mois: "4800" }, documents: [
   { id: "rib", label: "RIB", statut: "Demandé" }, { id: "pi", label: "Pièce d'identité", statut: "Reçu" }] }, analyse: { diagnostic: "CONFIDENTIEL" } };
@@ -114,7 +122,8 @@ async function base() {
     alter table public.invest_clients add column if not exists telephone text;
     alter table public.invest_dossiers add column if not exists libelle text, add column if not exists date_ouverture date,
       add column if not exists lettre_mission_statut text, add column if not exists lettre_mission_signee_le date,
-      add column if not exists portail_visible boolean not null default false;
+      add column if not exists portail_visible boolean not null default false,
+      add column if not exists conseiller_id uuid references public.utilisateurs(id), add column if not exists created_at timestamptz default now();
     create table public.invest_dossier_etapes (id uuid primary key default gen_random_uuid(), dossier_id uuid, operation_id uuid, etape text, statut text, date_debut date, date_fin date, commentaire text);
     create table public.invest_dossier_evenements (id uuid primary key default gen_random_uuid(), dossier_id uuid, client_id uuid, type text, resume text, survenu_le timestamptz default now(), visible_client boolean not null default false);
     create table public.invest_mission_actions (id uuid primary key default gen_random_uuid(), client_id uuid, dossier_id uuid, step_label text, action_title text, status text, due_date date, completed_at timestamptz, commentaire text);
@@ -132,11 +141,14 @@ async function base() {
     insert into public.invest_portail_comptes (client_id, auth_user_id) values ('${ID.cA}','${ID.client}'), ('${CB}','${UB}');`);
   for (const k of ["lecture", "documents", "ecran", "reponses", "depots"]) await db.exec(lire(M[k]));
   await db.exec(SQL);
+  await db.exec(SQL_CONSEILLER);
   // Jeu fictif : pour chaque client, des éléments montrés ET des éléments cachés (qui ne doivent jamais apparaître).
   await db.exec(`
-    insert into public.invest_dossiers (id, client_id, reference, libelle, statut, portail_visible) values
-      ('${DA}','${ID.cA}','INV-A','Dossier fictif A','actif',true), ('${DA_CACHE}','${ID.cA}','INV-A-CACHE','Caché','actif',false),
-      ('${DB}','${CB}','INV-B','Dossier fictif B','actif',true);
+    insert into public.utilisateurs (id, email, nom, role, actif) values ('${CONS_A}','cons.a@test.fr','Camille Conseil','commercial',true), ('${CONS_B}','cons.b@test.fr','Bruno Conseil','commercial',true);
+    insert into public.invest_conseiller_cartes (utilisateur_id, telephone_pro, whatsapp, lien_rdv) values ('${CONS_A}','01 00 00 00 01','33100000001','https://calendar.app.google/exempleA');
+    insert into public.invest_dossiers (id, client_id, reference, libelle, statut, portail_visible, conseiller_id) values
+      ('${DA}','${ID.cA}','INV-A','Dossier fictif A','actif',true,'${CONS_A}'), ('${DA_CACHE}','${ID.cA}','INV-A-CACHE','Caché','clos',false,'${CONS_B}'),
+      ('${DB}','${CB}','INV-B','Dossier fictif B','actif',true,'${CONS_B}');
     insert into public.invest_dossier_etapes (dossier_id, etape, statut) values ('${DA}','recherche','en_cours'), ('${DA_CACHE}','signature','terminee'), ('${DB}','collecte','en_cours');
     insert into public.invest_mission_actions (client_id, dossier_id, action_title, status, visible_client) values
       ('${ID.cA}','${DA}','Tâche montrée A','a_faire',true), ('${ID.cA}','${DA}','Tâche interne A','a_faire',false), ('${CB}','${DB}','Tâche montrée B','a_faire',true);
@@ -161,6 +173,7 @@ const VU_PAR_LE_CLIENT = `select jsonb_build_object('compte_portail', true,
   'taches', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from (select id, dossier_id, step_label, action_title, status, due_date, completed_at from public.portail_taches) x),
   'documents', (select coalesce(jsonb_agg(to_jsonb(x) order by x.partage_le desc), '[]') from (select id, dossier_id, libelle, partage_le from public.portail_documents) x),
   'evenements', (select coalesce(jsonb_agg(to_jsonb(x) order by x.survenu_le desc), '[]') from (select id, dossier_id, type, resume, survenu_le from public.portail_evenements order by survenu_le desc limit 10) x),
+  'conseiller', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from (select nom_complet, photo, telephone, whatsapp, lien_rdv from public.portail_conseiller) x),
   'reponses', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from (select section, statut, donnees, soumis_le, traite_le, note_traitement, modifie_le from public.portail_reponses) x),
   'donnees_dossier', public.portail_donnees_dossier(),
   'pieces_demandees', public.portail_pieces_demandees(),
@@ -178,6 +191,8 @@ test("7. banc : l'aperçu d'un admin est IDENTIQUE à ce que lit chacun des deux
     assert.equal(ap.erreur, null, ap.erreur?.message);
     assert.deepEqual(ap.rows[0].v, vu.rows[0].v, `client ${client} : aperçu ≠ écran du client`);
     const v = ap.rows[0].v;
+    assert.equal(v.conseiller.length, 1, "un conseiller et un seul");
+    assert.equal(v.conseiller[0].nom_complet, client === ID.cA ? "Camille Conseil" : "Bruno Conseil", "le conseiller de CE client");
     const compte = { dossiers: v.dossiers.length, etapes: v.etapes.length, taches: v.taches.length, documents: v.documents.length, evenements: v.evenements.length,
       reponses: v.reponses.length, pieces: v.pieces_demandees.length, depots: v.depots.length };
     assert.deepEqual(compte, attendu, "comptages attendus du jeu fictif");
@@ -185,7 +200,7 @@ test("7. banc : l'aperçu d'un admin est IDENTIQUE à ce que lit chacun des deux
 });
 test("8. banc : rien de caché ne fuit dans l'aperçu (dossier non montré, tâche interne, document retiré, analyse interne, autre client)", async () => {
   const texte = JSON.stringify((await apercu(db, J.admin, ID.cA)).rows[0].v);
-  for (const interdit of ["INV-A-CACHE", "Tâche interne A", "Retiré A", "CONFIDENTIEL", "Nouvelle A 1\"", "Dossier fictif B", "Tâche montrée B"]) assert.ok(!texte.includes(interdit), `fuite : ${interdit}`);
+  for (const interdit of ["INV-A-CACHE", "Tâche interne A", "Retiré A", "CONFIDENTIEL", "Nouvelle A 1\"", "Dossier fictif B", "Tâche montrée B", "Bruno Conseil", "cons.a@test.fr", "commercial"]) assert.ok(!texte.includes(interdit), `fuite : ${interdit}`);
   assert.ok(texte.includes("Alice") && texte.includes("Dossier fictif A"), "contenu du client A présent");
 });
 test("9. banc : refus côté base pour commercial, ouvrier, client du portail, jeton falsifié, compte sans rôle et anon", async () => {

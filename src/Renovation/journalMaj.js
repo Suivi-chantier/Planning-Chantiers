@@ -57,6 +57,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-09",
     type: "nouveaute",
+    titre: "Portail client Invest : la carte « Votre conseiller » (photo, téléphone, WhatsApp, prise de rendez-vous)",
+    pages: [{ id: "admin", label: "Admin" }, { id: "crm", label: "CRM Clients" }],
+    quoi: "Dans son espace, juste après « Où en est votre projet ? », le client voit son conseiller : sa photo (ou ses initiales dans un rond doré s'il n'y a pas de photo), son prénom et son nom, et des boutons pour l'appeler, lui écrire sur WhatsApp et prendre rendez-vous lui-même sur la page de réservation Google Agenda du conseiller (rendez-vous par téléphone). Un bouton n'apparaît que si l'information est renseignée : sans numéro ou sans lien, le client lit un message clair (« Ses coordonnées seront bientôt disponibles ici »), jamais un bouton qui ne mène nulle part. Un client qui n'a pas encore de conseiller lit « Votre conseiller Profero vous sera présenté très bientôt ». Le client ne voit jamais l'e-mail, le rôle ni les accès du collaborateur.",
+    comment: "Réglages Invest → Utilisateurs (administrateurs) : sur la ligne du collaborateur, bouton « Carte espace client ». Ajoutez une photo (réduite automatiquement), le téléphone professionnel, le numéro WhatsApp au format international (33612345678) et le lien de la page de réservation Google Agenda (Google Agenda → Créer → Programme de rendez-vous, lieu : appel téléphonique ; seuls les liens Google Agenda sont acceptés). Un aperçu montre la carte telle que le client la verra. Le conseiller présenté au client est celui de son dossier Invest (champ Conseiller du dossier). L'aperçu « Voir comme le client » de la fiche client montre la même carte.",
+  },
+  {
+    date: "2026-12-09",
+    type: "nouveaute",
     titre: "Plan v2 : scénarios de découpe par regroupement de pièces (mode A), comparaison et choix d'un scénario",
     pages: [{ id: "plan_v2", label: "Plan v2" }],
     quoi: "Sur le plan d'un niveau, l'application propose maintenant des façons de découper l'étage en logements en regroupant les pièces existantes (sans nouvelle cloison). Avant de lancer, un bilan dit ce qui bloque (par exemple : géométrie pas encore validée), ce qui manque (entrées, passages entre pièces, chutes, fenêtres, hauteurs) et ce qui reste incertain. Chaque proposition affiche ses logements (typologie et surface), les surfaces privatives, communes et non affectées, une note sur 100 avec le détail des 5 critères, ses réserves et ses points bloquants. Une donnée inconnue s'affiche « inconnu », jamais comme un bon résultat ; une recherche coupée par la limite de temps est signalée « recherche non exhaustive ». Le plan d'origine n'est jamais modifié.",

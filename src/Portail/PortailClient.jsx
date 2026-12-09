@@ -113,15 +113,19 @@ function Espace({ onDeconnexion }) {
   const [espace, setEspace] = useState(null);
   const charger = useCallback(async () => {
     const lire = (v, colonnes) => supabase.from(v).select(colonnes);
-    const [cl, dos, et, ta, dc, ev] = await Promise.all([
+    const [cl, dos, et, ta, dc, ev, co] = await Promise.all([
       lire("portail_client", "prenom,nom,telephone"),
       lire("portail_dossier", "id,reference,libelle,statut,date_ouverture,lettre_mission_statut,lettre_mission_signee_le"),
       lire("portail_etapes", "id,dossier_id,etape,statut,date_debut,date_fin"),
       lire("portail_taches", "id,dossier_id,step_label,action_title,status,due_date,completed_at"),
       lire("portail_documents", "id,dossier_id,libelle,partage_le").order("partage_le", { ascending: false }),
       lire("portail_evenements", "id,dossier_id,type,resume,survenu_le").order("survenu_le", { ascending: false }).limit(10),
+      // Carte « Votre conseiller » : champs publics seulement (jamais l'e-mail, le rôle ni les droits).
+      // Vue absente ou illisible : la carte affiche une erreur, jamais « aucun conseiller ».
+      lire("portail_conseiller", "nom_complet,photo,telephone,whatsapp,lien_rdv"),
     ]);
-    setEspace({ client: cl.data?.[0] ?? null, dossiers: etatSection(dos), etapes: etatSection(et), taches: etatSection(ta), documents: etatSection(dc), evenements: etatSection(ev) });
+    setEspace({ client: cl.data?.[0] ?? null, dossiers: etatSection(dos), etapes: etatSection(et), taches: etatSection(ta), documents: etatSection(dc), evenements: etatSection(ev),
+      conseiller: etatSection(co) });
   }, []);
   useEffect(() => { charger(); }, [charger]);
 
