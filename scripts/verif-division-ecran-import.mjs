@@ -103,6 +103,14 @@ for (const m of [...modules, "planDonnees.js"]) {
 ok(/`division\/\$\{chantierId\}\/\$\{etudeId\}`/.test(lire("src/Division/donnees/planDonnees.js")), "planDonnees.js : dépôt du DXF sous division/<chantier>/<étude>/");
 
 // Client Supabase fictif en mémoire (select / eq / order / limit / maybeSingle / single / insert).
+// Colonnes rangées comme Postgres jsonb (clés par longueur puis par octets : l'ordre d'écriture est
+// perdu) ; planDonnees.js rétablit l'ordre des contraintes (_ordre_cles).
+const jsonb = (x) => {
+  const r = (v) => (Array.isArray(v) ? v.map(r) : v && typeof v === "object"
+    ? Object.fromEntries(Object.keys(v).sort((a, b) => Buffer.byteLength(a) - Buffer.byteLength(b) || Buffer.compare(Buffer.from(a), Buffer.from(b))).map((k) => [k, r(v[k])])) : v);
+  return x === undefined ? null : r(JSON.parse(JSON.stringify(x)));
+};
+const colonnesJsonb = (l) => Object.fromEntries(Object.entries(l).map(([k, v]) => [k, jsonb(v)]));
 function clientFictif() {
   const tables = {}, ecritures = [];
   let n = 0;
@@ -119,7 +127,7 @@ function clientFictif() {
           try {
             const t = (tables[table] = tables[table] || []);
             if (etat.insertion) {
-              const l = { id: `id-${++n}`, created_at: `2026-12-09T00:00:${String(n).padStart(2, "0")}Z`, ...etat.insertion };
+              const l = { id: `id-${++n}`, created_at: `2026-12-09T00:00:${String(n).padStart(2, "0")}Z`, ...colonnesJsonb(etat.insertion) };
               const doublon = table === "division_versions_plan" && t.some((x) => x.niveau_id === l.niveau_id && x.version === l.version);
               if (doublon) return res({ data: null, error: { code: "23505", message: "duplicate key" } });
               t.push(l);
@@ -174,7 +182,11 @@ const v1 = await ID.enregistrerVersionImport(cli, { etudeId: ctx.etudeId, niveau
   resume: IP.resumeVersionImport(choisi.import, "releve.dxf") });
 ok(!v1.erreur && v1.version.version === 1 && v1.version.origine === "IMPORT" && v1.version.import_id === tG2.import.id, "version n°1 origine IMPORT, rattachée à l'import");
 const relue = await PD.lireVersionCourante(cli, ctx.niveauId);
-ok(relue.version && JSON.stringify(relue.version.etat) === JSON.stringify(choisi.etat), "version courante relue : état identique à etatDepuisImport");
+// jsonb ne garde pas l'ordre des clés à l'intérieur des objets (sans effet sur les calculs) ; l'ordre des éléments
+// et des contraintes est conservé (_ordre_cles, planDonnees.js).
+const ordreEtat = (e) => JSON.stringify([Object.keys(e), Object.keys(e.objects || {}), Object.keys(e.constraints || {})]);
+ok(relue.version && JSON.stringify(jsonb(relue.version.etat)) === JSON.stringify(jsonb(choisi.etat)) && ordreEtat(relue.version.etat) === ordreEtat(choisi.etat),
+  "version courante relue : état identique à etatDepuisImport (contenu, ordre des éléments et des contraintes)");
 const v1bis = await ID.enregistrerVersionImport(cli, { etudeId: ctx.etudeId, niveauId: ctx.niveauId, importLigne: tG2.import, etat: choisi.etat, versionCourante: relue.version });
 ok(v1bis.deja && cli.tables.division_versions_plan.length === 1, "même import relancé : aucune nouvelle version");
 const vc = await ID.versionsCourantesEtude(cli, ctx.etudeId);

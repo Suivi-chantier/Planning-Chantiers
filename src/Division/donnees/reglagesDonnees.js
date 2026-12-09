@@ -3,8 +3,11 @@
 // du relevé technique (A–F, équipements, rattachement des niveaux).
 // Tout est en ajout seul : enregistrer = ajouter la version suivante ; la
 // version lue est la plus haute. Verrou optimiste par numéro de version.
+// Fiches : l'ordre de saisie des champs (perdu par jsonb) est enregistré dans
+// `donnees` sous `_ordre_cles` (donnees/ordreCles.mjs) et rétabli à la lecture.
 // ─────────────────────────────────────────────────────────────────────────────
 import { executer, estConflit } from "./commun.js";
+import { avecOrdreCles, sansOrdreCles } from "./ordreCles.mjs";
 
 const MSG = "Les réglages ont changé entre-temps : rechargez, rien n'a été écrasé.";
 
@@ -37,11 +40,15 @@ export const enregistrerReglagesReglesPro = (client, { etudeId, versionBase, ver
 
 // ── Fiches du relevé technique ───────────────────────────────────────────────
 const COLS_FICHE = "id, etude_id, portee, batiment_id, niveau_id, version, version_parent, pile_retablir, origine, donnees, rattachement, cree_par, created_at";
+/** Ligne de fiche lue en base → `donnees` dans l'ordre de saisie, sans `_ordre_cles` (lignes anciennes : ordre lu). */
+export const ficheLue = (l) => (l && l.donnees ? { ...l, donnees: sansOrdreCles(l.donnees) } : l || null);
 const cible = (portee, cibleId) => (portee === "BUILDING" ? { batiment_id: cibleId } : { niveau_id: cibleId });
 
 /** Fiche en vigueur d'un bâtiment (BUILDING) ou d'un niveau (LEVEL) → { ligne (null = fiche vide), erreur }. */
-export const lireFicheReleve = (client, { etudeId, portee, cibleId }) =>
-  dernier(client, "division_fiches_releve", COLS_FICHE, { etude_id: etudeId, portee, ...cible(portee, cibleId) });
+export async function lireFicheReleve(client, { etudeId, portee, cibleId }) {
+  const r = await dernier(client, "division_fiches_releve", COLS_FICHE, { etude_id: etudeId, portee, ...cible(portee, cibleId) });
+  return { ...r, ligne: ficheLue(r.ligne) };
+}
 
 /** Historique d'une fiche (sans données) → { versions, erreur }. */
 export async function listerVersionsFiche(client, { etudeId, portee, cibleId }) {
@@ -53,10 +60,13 @@ export async function listerVersionsFiche(client, { etudeId, portee, cibleId }) 
 }
 
 /** Nouvelle version d'une fiche (SAVE, UNDO ou REDO) → { ligne, conflit, erreur }. */
-export const enregistrerFicheReleve = (client, { etudeId, portee, cibleId, versionBase, origine = "SAVE", donnees,
-  rattachement = null, pileRetablir = [], versionParent = undefined }) =>
-  ajouter(client, "division_fiches_releve", COLS_FICHE, {
+export async function enregistrerFicheReleve(client, { etudeId, portee, cibleId, versionBase, origine = "SAVE", donnees,
+  rattachement = null, pileRetablir = [], versionParent = undefined }) {
+  const r = await ajouter(client, "division_fiches_releve", COLS_FICHE, {
     etude_id: etudeId, portee, ...cible(portee, cibleId), version: Number(versionBase || 0) + 1,
     version_parent: versionParent === undefined ? Number(versionBase || 0) : versionParent,
-    pile_retablir: pileRetablir || [], origine, donnees: donnees || {}, rattachement: portee === "LEVEL" ? rattachement : null,
+    pile_retablir: pileRetablir || [], origine, donnees: avecOrdreCles(donnees || {}),
+    rattachement: portee === "LEVEL" ? rattachement : null,
   });
+  return { ...r, ligne: ficheLue(r.ligne) };
+}
