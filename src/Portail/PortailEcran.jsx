@@ -171,7 +171,7 @@ function BlocOuEnEst({ b, plusieurs }) {
         <div className="pc-oe-qui" data-qui={b.qui.acteur} role={b.qui.acteur === "inconnu" ? "alert" : undefined}>
           <div className="pc-oe-qui-titre">{b.qui.titre}{b.qui.besoins.length > 0 ? " :" : ""}</div>
           {b.qui.besoins.length > 0 && <ul className="pc-oe-besoins">{b.qui.besoins.map((x) => (
-            <li key={x.cle} className="pc-oe-besoin"><span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{x.texte}</span><LienRubrique ancre={x.ancre}>{x.lien}</LienRubrique></li>))}</ul>}
+            <li key={x.cle} className="pc-oe-besoin"><span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{x.texte}</span>{x.ancre && <LienRubrique ancre={x.ancre}>{x.lien}</LienRubrique>}</li>))}</ul>}
           {b.qui.texte && <div className="pc-info" style={{ marginTop: b.qui.besoins.length ? 10 : 4 }}>{b.qui.texte}</div>}
         </div>)}
     </div>
@@ -180,7 +180,8 @@ function BlocOuEnEst({ b, plusieurs }) {
 
 /** Accueil « Où en est votre projet ? » : un bloc par dossier retenu (en pratique, le dossier en cours). */
 function OuEnEst({ espace, infos, pieces, aujourdhui }) {
-  const blocs = ouEnEstLeProjet({ dossiers: espace.dossiers, etapes: espace.etapes, taches: espace.taches, pieces, infos, aujourdhui });
+  // conseiller : « Nous avons besoin de vous » renvoie à la carte « Votre conseiller » quand elle en affiche un (tâche 5b).
+  const blocs = ouEnEstLeProjet({ dossiers: espace.dossiers, etapes: espace.etapes, taches: espace.taches, pieces, infos, aujourdhui, conseiller: espace.conseiller });
   return (
     <Carte titre="Où en est votre projet ?" id="pc-ou-en-est">
       {blocs.map((b, i) => <BlocOuEnEst key={b.dossierId || i} b={b} plusieurs={blocs.length > 1} />)}

@@ -55,6 +55,8 @@ on:
       - 'src/Invest/ReglageCarteConseiller.jsx'
       - 'src/Invest/Admin.jsx'
       - 'scripts/verif-portail-conseiller.mjs'
+      - 'supabase/migrations/20261209220000_portail_client_invest_client_doit_agir.sql'
+      - 'sql/202612_portail_client_invest_client_doit_agir_rollback.sql'
       - '.github/workflows/verify-portail-client-invest.yml'
 
 permissions:

@@ -14,8 +14,13 @@
 // faite, une pièce demandée sans dépôt en cours de vérification ni validé, une partie de ses
 // informations que son conseiller lui demande de revoir, ou — seulement pendant les étapes où il est
 // l'acteur attendu (« acteur » = client dans TEXTES_ETAPES) — une partie de ses informations pas
-// encore envoyée. Sinon, c'est son conseiller qui agit. Les vues portail_* ne disent pas qui détient
-// l'étape côté bureau : on ne l'invente pas, on s'appuie sur ce que le client a réellement à faire.
+// encore envoyée. Sinon, c'est son conseiller qui agit.
+//
+// Tâche 5b : la vue portail_etapes porte aussi client_doit_agir (vrai quand le bureau indique que
+// l'étape attend le client ; jamais la valeur interne). Quand une étape en cours le porte et
+// qu'aucune tâche, pièce ou information précise n'attend le client, celui-ci lit quand même « Nous
+// avons besoin de vous », avec un texte propre à l'étape et un renvoi vers la carte de son conseiller
+// si elle est affichée. Colonne absente (ancienne vue) ou fausse : comportement de la tâche 5.
 //
 // Une impossibilité reste visible : erreur de chargement, étape inconnue, aucune étape en cours,
 // dossier terminé ou arrêté ont chacun leur texte ; jamais un code brut, jamais un bloc vide.
@@ -29,43 +34,56 @@ import { SECTIONS } from "./portailChamps.mjs";
  *   maintenant : ce qui se passe pendant l'étape, pour le client (affiché quand elle est en cours) ;
  *   ensuite    : ce qui l'attend dans cette étape (affiché quand elle est la prochaine) ;
  *   acteur     : qui agit par défaut — "client" (le client a des informations ou des pièces à
- *                fournir) ou "conseiller".
+ *                fournir) ou "conseiller" ;
+ *   attente    : ce que le conseiller attend du client quand le bureau indique que l'étape attend le
+ *                client (client_doit_agir) sans tâche ni pièce précise (tâche 5b).
  */
-const T = (cle, acteur, maintenant, ensuite) => Object.freeze({ cle, titre: libelleEtape(cle), acteur, maintenant, ensuite });
+const T = (cle, acteur, maintenant, ensuite, attente) => Object.freeze({ cle, titre: libelleEtape(cle), acteur, maintenant, ensuite, attente });
 export const TEXTES_ETAPES = Object.freeze(Object.fromEntries([
   T("signature", "conseiller",
     "Nous finalisons ensemble votre lettre de mission. Elle fixe le cadre de notre accompagnement : dès qu'elle est signée, nous nous mettons au travail pour vous.",
-    "Nous signons ensemble votre lettre de mission, qui fixe le cadre de notre accompagnement."),
+    "Nous signons ensemble votre lettre de mission, qui fixe le cadre de notre accompagnement.",
+    "Votre conseiller attend votre retour sur la lettre de mission"),
   T("collecte", "client",
     "Nous faisons connaissance avec votre situation : votre foyer, vos revenus, votre patrimoine et vos objectifs. Ces informations nous permettent de bâtir un projet qui vous ressemble.",
-    "Vous nous présentez votre situation et vos objectifs, à votre rythme, directement depuis cet espace."),
+    "Vous nous présentez votre situation et vos objectifs, à votre rythme, directement depuis cet espace.",
+    "Votre conseiller attend quelques précisions de votre part sur votre situation"),
   T("documents", "client",
     "Nous rassemblons les justificatifs utiles à votre projet. Chaque document transmis nous fait gagner du temps pour la suite.",
-    "Vous nous transmettez les justificatifs utiles, en photo ou en PDF, depuis cet espace."),
+    "Vous nous transmettez les justificatifs utiles, en photo ou en PDF, depuis cet espace.",
+    "Votre conseiller attend un ou plusieurs justificatifs de votre part"),
   T("analyse", "conseiller",
     "Votre conseiller étudie en détail votre situation : capacité d'emprunt, fiscalité, épargne disponible. Il revient vers vous avec ses conclusions.",
-    "Votre conseiller étudie en détail votre situation financière et fiscale."),
+    "Votre conseiller étudie en détail votre situation financière et fiscale.",
+    "Votre conseiller attend une précision de votre part pour finaliser l'étude de votre situation"),
   T("strategie", "conseiller",
     "Votre conseiller construit la stratégie d'investissement adaptée à vos objectifs : type de bien, secteur, budget et façon de détenir votre bien. Il vous la présente et l'ajuste avec vous.",
-    "Votre conseiller vous propose une stratégie d'investissement sur mesure, que vous validez ensemble."),
+    "Votre conseiller vous propose une stratégie d'investissement sur mesure, que vous validez ensemble.",
+    "Votre conseiller attend votre avis sur la stratégie qu'il vous a présentée"),
   T("recherche", "conseiller",
     "Nous cherchons pour vous les biens qui correspondent à votre stratégie. Nous en étudions beaucoup pour ne vous présenter que ceux qui le méritent vraiment.",
-    "Nous recherchons les biens qui correspondent à votre stratégie."),
+    "Nous recherchons les biens qui correspondent à votre stratégie.",
+    "Votre conseiller attend un retour de votre part pour affiner la recherche"),
   T("opportunites", "conseiller",
     "Nous vous présentons les biens sélectionnés pour vous, avec leur étude détaillée. Prenez le temps de les découvrir : votre avis guide la suite.",
-    "Nous vous présentons les biens sélectionnés pour vous, avec leur étude détaillée."),
+    "Nous vous présentons les biens sélectionnés pour vous, avec leur étude détaillée.",
+    "Votre conseiller attend votre avis sur les biens qu'il vous a présentés"),
   T("financement", "conseiller",
     "Nous préparons votre dossier de financement et le présentons aux banques pour obtenir de bonnes conditions. Votre conseiller vous tient informé de chaque réponse.",
-    "Nous préparons votre dossier de financement et le présentons aux banques."),
+    "Nous préparons votre dossier de financement et le présentons aux banques.",
+    "Votre conseiller attend un retour de votre part pour avancer sur votre financement"),
   T("structuration", "conseiller",
     "Nous mettons en place la façon de détenir votre bien la mieux adaptée à votre projet (en nom propre ou en société), avec les professionnels concernés.",
-    "Nous mettons en place la façon de détenir votre bien la mieux adaptée à votre projet."),
+    "Nous mettons en place la façon de détenir votre bien la mieux adaptée à votre projet.",
+    "Votre conseiller attend un retour de votre part pour mettre en place la détention de votre bien"),
   T("acquisition", "conseiller",
     "Nous vous accompagnons jusqu'à la signature chez le notaire : compromis, conditions, rendez-vous. Votre conseiller coordonne chaque intervenant pour vous.",
-    "Nous vous accompagnons jusqu'à la signature chez le notaire."),
+    "Nous vous accompagnons jusqu'à la signature chez le notaire.",
+    "Votre conseiller attend un retour de votre part pour avancer vers la signature"),
   T("suivi", "conseiller",
     "Votre investissement est en place. Nous restons à vos côtés pour la suite : mise en location, travaux éventuels, nouveaux projets.",
-    "Nous restons à vos côtés une fois votre investissement en place."),
+    "Nous restons à vos côtés une fois votre investissement en place.",
+    "Votre conseiller attend un retour de votre part"),
 ].map((e) => [e.cle, e])));
 
 /** Texte d'une étape que le portail ne connaît pas encore : lisible, neutre, jamais la clé brute. */
@@ -73,6 +91,7 @@ export const ETAPE_INCONNUE = Object.freeze({
   cle: null, titre: "Votre projet suit son cours", acteur: "conseiller",
   maintenant: "Votre conseiller fait avancer votre projet. Il vous tiendra informé ici de chaque nouvelle étape.",
   ensuite: "Votre conseiller vous présentera la suite de votre accompagnement.",
+  attente: "Votre conseiller attend un retour de votre part",
 });
 export const texteEtape = (cle) => TEXTES_ETAPES[cle] ?? ETAPE_INCONNUE;
 
@@ -130,6 +149,11 @@ function besoinsClient({ dossierId, taches, pieces, infos, aujourdhui, acteurEta
  */
 function quiAgit(params, { silencieuxSansBesoin = false } = {}) {
   const { besoins, incertain } = besoinsClient(params);
+  // Tâche 5b : le bureau indique que l'étape attend le client, sans rien de précis dans l'espace.
+  if (!besoins.length) for (const e of params.etapesClient || []) {
+    besoins.push({ cle: `etape-${e.cle}`, texte: `${texteEtape(e.cle).attente} : n'hésitez pas à le contacter.`,
+      ...(params.conseillerAffiche ? { ancre: "pc-conseiller", lien: "Contacter votre conseiller" } : { ancre: null, lien: null }) });
+  }
   if (besoins.length) {
     return { acteur: "client", titre: "Nous avons besoin de vous", besoins,
       texte: incertain.some((x) => !x.endsWith("-chargement")) ? "Certaines rubriques n'ont pas pu être vérifiées : regardez aussi plus bas." : "" };
@@ -155,7 +179,7 @@ const prochaineApres = (triees, rang) => {
 function blocDossier(d, etapesDossier, ctx) {
   const triees = [...etapesDossier].sort((a, b) => ordreEtape(a.etape) - ordreEtape(b.etape));
   const base = { dossierId: d.id, dossierLibelle: d.libelle || null, enAttente: "", depuis: "", paralleles: [], prochaine: null };
-  const qui = (acteurEtape, opts) => quiAgit({ ...ctx, dossierId: d.id, acteurEtape }, opts);
+  const qui = (acteurEtape, opts, etapesClient = []) => quiAgit({ ...ctx, dossierId: d.id, acteurEtape, etapesClient }, opts);
 
   if (d.statut === "clos") {
     return { ...base, etat: "termine", titre: "Votre accompagnement est terminé",
@@ -175,13 +199,18 @@ function blocDossier(d, etapesDossier, ctx) {
   if (actives.length) {
     const cur = actives[0];
     const t = texteEtape(cur.etape);
+    // Étapes en cours que le bureau indique en attente du client (strictement vrai : colonne absente = non).
+    const etapesClient = actives.filter((e) => e.client_doit_agir === true).map((e) => ({ cle: e.etape }))
+      .filter((e, i, l) => l.findIndex((x) => texteEtape(x.cle) === texteEtape(e.cle)) === i);
     return { ...base, etat: TEXTES_ETAPES[cur.etape] ? "en_cours" : "inconnu", cle: cur.etape, titre: t.titre, texte: t.maintenant,
       depuis: cur.date_debut ? `En cours depuis le ${dateFr(cur.date_debut)}` : "",
-      enAttente: pause || (cur.statut !== "en_cours" ? "Cette étape attend un élément pour avancer : votre conseiller vous tient informé." : ""),
+      enAttente: pause || (cur.statut === "en_cours" ? ""
+        : cur.client_doit_agir === true ? "Cette étape attend un retour de votre part pour avancer."
+        : "Cette étape attend un élément pour avancer : votre conseiller vous tient informé."),
       paralleles: actives.slice(1).map((e) => texteEtape(e.etape).titre).filter((x, i, l) => l.indexOf(x) === i && x !== t.titre),
       prochaine: prochaineApres(triees, ordreEtape(cur.etape)),
       derniere: !!TEXTES_ETAPES[cur.etape] && !triees.some((x) => ordreEtape(x.etape) > ordreEtape(cur.etape) && x.statut === A_VENIR),
-      qui: qui(t.acteur) };
+      qui: qui(t.acteur, undefined, etapesClient) };
   }
 
   // Aucune étape en cours : terminé, pas encore commencé, entre deux étapes, ou statut inconnu.
@@ -215,10 +244,13 @@ function blocDossier(d, etapesDossier, ctx) {
  * @param pieces   { etat: "chargement"|"pret"|"erreur", demandees, depots }
  * @param infos    { etat: "chargement"|"pret"|"erreur", reponses }
  * @param aujourdhui  date du jour "AAAA-MM-JJ" (actions déjà attendues)
+ * @param conseiller  section de la carte « Votre conseiller » (vue portail_conseiller) : quand elle
+ *                    affiche un conseiller, « Nous avons besoin de vous » y renvoie (tâche 5b)
  * @returns liste de blocs (jamais vide). Un bloc :
  *   { etat: "en_cours"|"inconnu"|"entre_deux"|"pas_commence"|"termine"|"arrete"|"indisponible",
  *     titre, texte, depuis, enAttente, paralleles[], prochaine: { titre, texte } | null, derniere,
- *     qui: { acteur: "client"|"conseiller"|"verification"|"inconnu", titre, texte, besoins[] } | null,
+ *     qui: { acteur: "client"|"conseiller"|"verification"|"inconnu", titre, texte,
+ *            besoins: [{ cle, texte, ancre, lien }] (ancre et lien nuls : pas de lien) } | null,
  *     dossierId, dossierLibelle }
  *
  * Plusieurs dossiers : la base n'autorise qu'UN dossier non clos par client (index unique
@@ -226,8 +258,9 @@ function blocDossier(d, etapesDossier, ctx) {
  * dossier en cours (ouvert, actif ou en pause). Sans dossier en cours, le plus récent des dossiers
  * terminés ou arrêtés. Si jamais plusieurs dossiers en cours étaient visibles, un bloc par dossier.
  */
-export function ouEnEstLeProjet({ dossiers, etapes, taches, pieces, infos, aujourdhui } = {}) {
-  const ctx = { taches, pieces, infos, aujourdhui };
+export function ouEnEstLeProjet({ dossiers, etapes, taches, pieces, infos, aujourdhui, conseiller } = {}) {
+  const conseillerAffiche = conseiller?.etat === "ok" && Array.isArray(conseiller.lignes) && conseiller.lignes.length > 0;
+  const ctx = { taches, pieces, infos, aujourdhui, conseillerAffiche };
   if (!dossiers || dossiers.etat === "erreur" || !etapes || etapes.etat === "erreur") {
     return [{ etat: "indisponible", titre: "Où en est votre projet ?", texte: "Impossible d'afficher où en est votre projet pour le moment. Réessayez dans quelques instants ou contactez votre conseiller.",
       depuis: "", enAttente: "", paralleles: [], prochaine: null, qui: null, dossierId: null, dossierLibelle: null }];
