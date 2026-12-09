@@ -26,6 +26,16 @@ export const urlSure = (u) => (typeof u === "string" && /^(https?:\/\/|data:imag
 
 const dateFr = (iso) => String(iso || "").slice(0, 10).split("-").reverse().join("/");
 
+/**
+ * Référence du bien (Stock de biens, ex. « PFI-0161 ») ajoutée au bandeau
+ * « {Stratégie} · Opportunité investisseur » : « · PFI-0161 » échappé, ou ""
+ * si elle est vide (jamais de « · » orphelin). Tâche 3c réseaux.
+ */
+export function suffixeReferenceBien(pub, max = 40) {
+  const r = typeof pub?.reference_bien === "string" ? pub.reference_bien.trim().slice(0, max) : "";
+  return r ? ` · ${esc(r)}` : "";
+}
+
 export function texteValidite(v) {
   if (!v) return "";
   if (v.validee) return v.jusquau ? `Valable jusqu'au ${dateFr(v.jusquau)}` : "";

@@ -26,7 +26,7 @@
 // structure : aucune clé de style n'existe ici.
 
 import { normaliserReglages, mentionsPropres } from "./reglagesModeles.mjs";
-import { indicateursProposes } from "./indicateursPublics.mjs";
+import { indicateursProposes, cleIndicateurPublique } from "./indicateursPublics.mjs";
 import { normaliser as normaliserPhotos } from "../photosOpportunite.mjs";
 
 export const FORMATS = Object.freeze([
@@ -69,18 +69,19 @@ export const messageFormatAVenir = (id) => {
  * Une clé ABSENTE reçoit sa valeur par défaut ; une clé présente est respectée
  * (une accroche vidée reste vide).
  */
-export function normaliserPresentation(brut, { opportunite = {}, donnees = {}, photos = [] } = {}) {
+export function normaliserPresentation(brut, { opportunite = {}, donnees = {}, photos = [], historique = false } = {}) {
   const b = brut && typeof brut === "object" && !Array.isArray(brut) ? brut : {};
   const source = normaliserPhotos(photos);
   const chemins = source.map((p) => p.chemin);
-  const proposes = indicateursProposes(donnees);
+  // `historique` : version validée selon les règles d'avant la tâche 3c réseaux → clés figées telles quelles.
+  const proposes = indicateursProposes(donnees, { historique });
   const choisissables = proposes.filter((i) => i.selectionnable).map((i) => i.cle);
 
   const photosChoisies = "photos" in b
     ? unique((Array.isArray(b.photos) ? b.photos : []).filter((c) => chemins.includes(c)))
     : chemins;
   const indicateurs = "indicateurs" in b
-    ? unique((Array.isArray(b.indicateurs) ? b.indicateurs : []).filter((c) => choisissables.includes(c)))
+    ? unique((Array.isArray(b.indicateurs) ? b.indicateurs : []).map((c) => (historique ? c : cleIndicateurPublique(c))).filter((c) => choisissables.includes(c)))
     : choisissables.slice(0, INDICATEURS_MIN);
   return {
     titre: "titre" in b ? texte(b.titre) : texte(opportunite.titre),
@@ -115,9 +116,25 @@ export function controlerPresentation(conf, { donnees = {} } = {}) {
  * Configuration à figer dans la version à la validation : la configuration
  * propre (valeurs par défaut résolues) + instantané des réglages admin.
  */
-export function figerPresentation({ opportunite, donnees, photos, reglages }) {
+export function figerPresentation({ opportunite, donnees, photos, reglages, bien = null }) {
   const conf = normaliserPresentation(opportunite?.selection?.presentation, { opportunite, donnees, photos });
-  return { ...conf, modele: normaliserReglages(reglages) };
+  const ref = typeof bien?.reference_interne === "string" ? bien.reference_interne.trim().slice(0, 40) : "";
+  // Règles des supports figées avec la version (tâche 3c réseaux) + référence du bien figée à la validation.
+  return { ...conf, modele: normaliserReglages(reglages), regles_supports: REGLES_SUPPORTS, reference_bien: ref };
+}
+
+/**
+ * Règles des supports (tâche 3c réseaux, 09/12/2026) : 2 = référence du bien
+ * dans le bandeau, « Logements après travaux », carte de la ville. Une version
+ * VALIDÉE avant (sans `regles_supports` figé) garde exactement son contenu :
+ * « Lots créés », aucune référence du bien, aucune carte. Un brouillon suit
+ * toujours les règles actuelles.
+ */
+export const REGLES_SUPPORTS = 2;
+export function reglesActuelles(version) {
+  if (!version?.validee_le) return true;
+  const p = version?.donnees?.presentation;
+  return !!p && typeof p === "object" && Number(p.regles_supports) >= REGLES_SUPPORTS;
 }
 
 /** Écrit la configuration dans `selection` en conservant les autres clés (photos…). */

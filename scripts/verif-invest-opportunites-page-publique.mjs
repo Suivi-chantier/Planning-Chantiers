@@ -97,7 +97,8 @@ test("1b. la colonne figée n'est jamais autre chose que la sortie de la liste b
 // ─── 2. Liste blanche à la lecture ───────────────────────────────────────────
 const colonne = prep.version.donnees_publiques;
 const URLS = { [P1]: "https://signe.example/p1?token=1", [P2]: "https://signe.example/p2?token=2" };
-const CHAMPS_PUBLICS = ["accroche", "coordonnees", "description", "financement", "indicateurs", "logements", "mentions", "photos", "points_forts", "risques", "secteur", "strategie", "titre", "validite", "ville"];
+// `reference_bien` (référence du bien dans le Stock de biens) : ajoutée par décision explicite de Matthieu du 09/12/2026 (tâche 3c réseaux).
+const CHAMPS_PUBLICS = ["accroche", "coordonnees", "description", "financement", "indicateurs", "logements", "mentions", "photos", "points_forts", "reference_bien", "risques", "secteur", "strategie", "titre", "validite", "ville"];
 test("2. reponsePublique : exactement la liste blanche, même si la colonne contient beaucoup plus (pièges)", () => {
   const polluee = {
     ...colonne, adresse: PIEGES.adresse, vendeur: PIEGES.vendeur, agence: PIEGES.agence, prix_negocie: "187654", notes: PIEGES.note, commentaires_internes: PIEGES.note,
@@ -379,7 +380,10 @@ test("6. main.jsx et vite.config.js : /o/:jeton est une page à part, sans servi
 test("6b. la page publique : n'importe ni la base ni le bureau, n'appelle que la route serveur ; boutons dossier et rendez-vous ; mention", () => {
   const src = lire("src/PagePublique/PageOpportunitePublique.jsx");
   const imports = [...src.matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(imports, ["react", "../Invest/logoGroupe.js"], "React et le module pur du logo, rien d'autre");
+  assert.deepEqual(imports, ["react", "../Invest/logoGroupe.js", "../Invest/opportunites/supports/carteVille.js"], "React, le module pur du logo et celui de la carte de la ville (tâche 3c réseaux), rien d'autre");
+  // Le module de la carte (tâche 3c réseaux) reste pur : il n'importe rien (ni base, ni bureau).
+  assert.deepEqual([...lire("src/Invest/opportunites/supports/carteVille.mjs").matchAll(/^import\s|from\s+"([^"]+)"/gm)].length, 0, "carteVille.mjs n'importe rien");
+  assert.deepEqual([...lire("src/Invest/opportunites/supports/carteVille.js").matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]), ["./carteVille.mjs"], "façade : seulement le module pur");
   assert.ok(src.includes("/api/opportunite-publique?jeton="));
   assert.ok(src.includes("Recevoir le dossier complet") && src.includes("Prendre rendez-vous"));
   assert.ok(src.includes("mailto:") && src.includes("tel:"));

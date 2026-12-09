@@ -13,8 +13,9 @@ import { htmlLogoGroupe } from "../../logoGroupe.mjs";
 import {
   CHARTE_FICHE as C, LOGO_FICHE_DEFAUT, esc, urlSure, documentHtml, FICHE_LARGEUR, FICHE_HAUTEUR,
   htmlIndicateurs, htmlPointsForts, htmlFinancement, htmlLogements, htmlRisques, htmlLocalisation, htmlMentions, htmlCoordonnees, texteValidite,
-  typologie, htmlAppelAction, cssAppelAction, htmlFiligrane, cssFiligrane,
+  typologie, htmlAppelAction, cssAppelAction, htmlFiligrane, cssFiligrane, suffixeReferenceBien,
 } from "./commun.mjs";
+import { htmlCarteVille, cssCarteVille } from "./carteVille.mjs";
 
 export const VARIANTES = Object.freeze({ A: "fiche-a", C: "fiche-c" });
 
@@ -70,7 +71,7 @@ ${R} .gal img{width:100%;height:92px;object-fit:cover;border-radius:6px;display:
 ${R} .gal img:first-child:nth-last-child(odd){grid-column:1/-1;height:130px}
 ${R} .tables{padding:0 30px;display:grid;grid-template-columns:1fr 1fr;gap:22px}
 ${R} .fin{background:${C.creme};border-left:3px solid ${C.or500};border-radius:0 6px 6px 0;padding:10px 12px}
-`;
+${cssCarteVille(R)}`;
 
 const cssC = (R) => base(R) + `
 ${R} .tete{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;padding:26px 30px 14px;border-bottom:2px solid ${C.marine900};position:relative;margin:0}
@@ -97,7 +98,7 @@ ${R} .fin{background:${C.creme};border-left:3px solid ${C.or500};border-radius:0
 const piedDroit = (pub, ref) => esc([ref ? `Réf. ${ref}` : "", texteValidite(pub.validite)].filter(Boolean).join(" · "));
 const ligneTypo = (pub) => { const t = typologie(pub); return `<p class="typo">${esc(pub.strategie)}${t ? ` · ${esc(t)}` : ""}</p>`; };
 
-function corpsA(pub, logo, ref) {
+function corpsA(pub, logo, ref, cleCarte) {
   const hero = urlSure(pub.photos[0]?.url);
   const autres = pub.photos.slice(1, 5).map((p) => urlSure(p.url)).filter(Boolean);
   const lieu = pub.localisation?.ville || pub.ville || pub.secteur;
@@ -108,13 +109,14 @@ function corpsA(pub, logo, ref) {
   ].join("");
   const droite = [
     autres.length ? `<div class="gal">${autres.map((u) => `<img src="${esc(u)}" alt="">`).join("")}</div>` : "",
-    pub.localisation && htmlLocalisation(pub) ? `<div class="sec"><h3>Localisation</h3>${htmlLocalisation(pub)}</div>` : "",
+    // Carte Google de la VILLE seulement (jamais l'adresse ni des coordonnées), sous la mention ; sans clé : rien.
+    pub.localisation && htmlLocalisation(pub) ? `<div class="sec"><h3>Localisation</h3>${htmlLocalisation(pub)}${htmlCarteVille(pub.localisation.ville, { cle: cleCarte, largeur: 320, hauteur: 260 })}</div>` : "",
   ].join("");
   const tables = (pub.financement.length || pub.logements.length)
     ? `<div class="tables">${pub.financement.length ? `<div class="sec"><h3>Financement et investissement</h3><div class="fin">${htmlFinancement(pub)}</div></div>` : "<div></div>"}${pub.logements.length ? `<div class="sec"><h3>Les logements</h3>${htmlLogements(pub)}</div>` : "<div></div>"}</div>` : "";
   return `<div class="hero">${hero ? `<img class="fond" src="${esc(hero)}" alt="">` : ""}
  <div class="haut"><div class="logo">${htmlLogoGroupe({ symboleUrl: logo, variante: "fonce", hauteur: 56 })}</div>${lieu ? `<div class="ville">${esc(lieu)}</div>` : ""}</div>
- <div class="bloc"><div class="kick">${esc(pub.strategie)} · Opportunité investisseur</div><h1>${esc(pub.titre || "Opportunité d'investissement")}</h1>${pub.accroche ? `<div class="acc">${esc(pub.accroche)}</div>` : ""}</div>
+ <div class="bloc"><div class="kick">${esc(pub.strategie)} · Opportunité investisseur${suffixeReferenceBien(pub)}</div><h1>${esc(pub.titre || "Opportunité d'investissement")}</h1>${pub.accroche ? `<div class="acc">${esc(pub.accroche)}</div>` : ""}</div>
 </div>
 <div class="kpis">${htmlIndicateurs(pub)}</div>
 <div class="corps"><div>${gauche}</div><div>${droite}</div></div>
@@ -136,7 +138,7 @@ function corpsC(pub, logo, ref) {
     pub.localisation && htmlLocalisation(pub) ? `<div class="sec"><h3>Localisation</h3>${htmlLocalisation(pub)}</div>` : "",
     pub.risques.length ? `<div class="sec"><h3>Risques identifiés</h3>${htmlRisques(pub)}</div>` : "",
   ].join("");
-  return `<div class="tete">${htmlLogoGroupe({ symboleUrl: logo, variante: "clair", hauteur: 52 })}<div class="ti"><div class="kick">${esc(pub.strategie)} · Fiche d'analyse</div><h1>${esc(pub.titre || "Opportunité d'investissement")}</h1>${lieu ? `<div class="meta">${esc(lieu)}</div>` : ""}</div></div>
+  return `<div class="tete">${htmlLogoGroupe({ symboleUrl: logo, variante: "clair", hauteur: 52 })}<div class="ti"><div class="kick">${esc(pub.strategie)} · Fiche d'analyse${suffixeReferenceBien(pub)}</div><h1>${esc(pub.titre || "Opportunité d'investissement")}</h1>${lieu ? `<div class="meta">${esc(lieu)}</div>` : ""}</div></div>
 ${pub.accroche ? `<div class="acc">${esc(pub.accroche)}</div>` : ""}
 <div class="tuiles">${htmlIndicateurs(pub)}</div>
 <div class="l2"><div>${col1}</div><div>${col2}</div></div>
@@ -148,17 +150,18 @@ ${htmlAppelAction(pub)}
 /**
  * Corps de la fiche et sa feuille de style (portée : `.pf-fiche-a` ou `.pf-fiche-c`).
  * Permet d'insérer la fiche dans une page sans cadre.
- * Options : `reference` (référence de l'opportunité, en pied), `filigrane` (texte posé sur la page).
+ * Options : `reference` (référence de l'opportunité, en pied), `filigrane` (texte posé sur la page),
+ * `cleCarte` (clé Google Maps : carte de la ville sur la fiche A ; absente → pas de carte).
  * @returns {{ css: string, corps: string, classe: string }}
  */
-export function construireFiche(pub, { logoUrl = LOGO_FICHE_DEFAUT, reference = "", filigrane = null } = {}) {
+export function construireFiche(pub, { logoUrl = LOGO_FICHE_DEFAUT, reference = "", filigrane = null, cleCarte = "" } = {}) {
   const variante = pub?.variante === "C" ? "C" : "A";
   const classe = `pf-fiche-${variante.toLowerCase()}`;
   const R = `.${classe}`;
   const logo = urlSure(logoUrl) || LOGO_FICHE_DEFAUT;
   const css = variante === "C" ? cssC(R) : cssA(R);
   const ref = typeof reference === "string" ? reference.trim() : "";
-  const corps = `<div class="${classe}">${variante === "C" ? corpsC(pub, logo, ref) : corpsA(pub, logo, ref)}${htmlFiligrane(filigrane)}</div>`;
+  const corps = `<div class="${classe}">${variante === "C" ? corpsC(pub, logo, ref) : corpsA(pub, logo, ref, cleCarte)}${htmlFiligrane(filigrane)}</div>`;
   return { css, corps, classe };
 }
 

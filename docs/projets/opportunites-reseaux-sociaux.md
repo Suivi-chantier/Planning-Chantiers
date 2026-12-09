@@ -149,8 +149,9 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
 | 1 | Formats story, carré, paysage (modules purs + aperçu dans l'éditeur + PNG) | en ligne (09/12/2026 ; 63 contrôles verts ; déploiement Vercel terminé ; application ouverte sans erreur) | auto | PNG aux dimensions exactes ; mention prévisionnelle présente sur chaque format ; aucune clé interdite (contrôle `verif-invest-opportunites-formats`, données fictives) | #475 |
 | 2 | Image paysage utilisée comme aperçu de lien (`og:image`) de la page publique | en ligne (09/12/2026 ; accord de Matthieu « OUI » ; 69 contrôles verts ; déploiement terminé ; jeton inconnu → 404 vérifié en production) | **arrêt (surface publique)** | l'aperçu ne contient que des données publiques ; page désactivée → 404 inchangé | #481 |
 | 3 | Point de checklist « Aucune photo ne permet de retrouver l'adresse » (coché à la main) | en ligne (09/12/2026 ; 64 contrôles verts ; déploiement terminé ; application ouverte sans erreur) | auto | envoi en validation refusé tant qu'il n'est pas coché | #478 |
-| 3b | Photos de l'opportunité : ajouter depuis l'ordinateur ou depuis Google Drive (fichier copié dans le dossier Photos du bien, puis sélectionnable) | en cours | auto | contrôle (données fictives) : seuls les images sont acceptées ; le fichier arrive dans `biens/{id}/photos/` ; aucune policy ni bucket modifié | |
-| — | **Démonstration fin d'étape 1** | en attente de Matthieu (après 3b) | arrêt | | |
+| 3b | Photos de l'opportunité : ajouter depuis l'ordinateur ou depuis Google Drive (fichier copié dans le dossier Photos du bien, puis sélectionnable) | en ligne (09/12/2026 ; 75 contrôles verts ; déploiement terminé ; application ouverte sans erreur) | auto | contrôle (données fictives) : seuls les images sont acceptées ; le fichier arrive dans `biens/{id}/photos/` ; aucune policy ni bucket modifié | #488 |
+| 3c | Supports : référence du bien (Stock de biens, ex. PFI-0161) dans le bandeau ; carte Google de la ville sous le nom de la ville ; « Logements après travaux » au lieu de « Lots créés » ; mensualité sans « + » | en cours | auto | contrôle (données fictives) : référence du bien dans le bandeau de chaque support ; carte construite à partir de la ville seule (jamais latitude/longitude du bien) ; repli sans carte ; aucune donnée interdite | |
+| — | **Démonstration fin d'étape 1** | en attente de Matthieu (après 3c) | arrêt | | |
 | P1 | Plan de répartition des lots (visuel aux couleurs Profero depuis les lots de la version validée, mention « Plan indicatif, surfaces estimées ») | à faire | auto | aucun lot inventé ; lot sans surface → « surface à confirmer » ; mention présente (données fictives) | |
 | P2 | Import de rendus de projection : nature « projection » distincte des photos réelles, mention incrustée non retirable, checklist « au moins une photo réelle » | à faire | auto (arrêt si migration ou bucket touché) | un rendu ne peut pas être marqué photo réelle ; mention présente sur tous les supports qui l'utilisent | |
 | P3 | Essai : rendu « après travaux » généré par un service d'images à partir d'une photo intérieure | à faire | **arrêt (choix du service, clé, coût)** | mention incrustée ; aucune photo extérieure envoyée ; coût par image affiché | |
@@ -196,6 +197,21 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
 - **09/12/2026** — Ordre modifié : la tâche 3 (point de checklist photos) passe
   avant la tâche 2 (aperçu de lien). Raison : la tâche 2 touche la page publique
   et impose un arrêt avant mise en ligne ; la tâche 3 peut partir seule.
+- **09/12/2026** — Retours de Matthieu sur la fiche commerciale OPP-2026-0003
+  (bien PFI-0161, validée) : (1) ajouter une carte de la ville dans l'espace
+  vide sous la localisation — choix de Matthieu : **vraie carte Google** (carte
+  aux couleurs Profero proposée et écartée) ; (2) afficher dans le bandeau,
+  après « Stratégie · Opportunité investisseur », la **référence du bien dans
+  le Stock de biens** (`invest_biens.reference_interne`), pour la repérer lors
+  d'un appel client : ajout de ce champ à la liste blanche des données
+  publiques, **décision explicite de Matthieu** (la liste du 01/12/2026 ne le
+  contenait pas) ; (3) « OUI » à « Logements après travaux » à la place de
+  « Lots créés » (4 − 1 existant = 3 lisait comme une erreur face au titre
+  « 4 lots ») ; (4) mensualité affichée sans « + ». Tâche 3c ajoutée. Carte :
+  image Google Maps Static centrée sur le **nom de la ville** (jamais les
+  coordonnées du bien, qui révéleraient l'adresse), clé Google Maps existante,
+  attribution Google conservée, repli sans carte. Prérequis possible côté
+  Matthieu : activer « Maps Static API » sur la clé.
 - **09/12/2026** — Demande de Matthieu pendant la préparation de la
   démonstration (bien PFI-0161, simulation à 4 lots) : pouvoir choisir les
   photos de l'opportunité aussi depuis Google Drive ou l'ordinateur, pas
@@ -287,3 +303,26 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
   opportunité n'est pas créée et validée.
 - **Question à Matthieu.** « Sur quel bien du stock fait-on la démonstration ?
   (vous créez l'opportunité avec « Commercialiser ce bien », je vous guide) »
+
+### Tâche 3b — 09/12/2026 — en ligne (#488)
+
+- **Ce qui change.** Section Photos de l'opportunité : « Ajouter depuis
+  l'ordinateur » (plusieurs images ; galerie ou appareil photo sur téléphone) et
+  « Ajouter depuis Google Drive » (sélecteur limité aux images). Le fichier est
+  déposé dans `invest-documents/biens/{id}/photos/`, donc visible aussi dans les
+  documents du bien, puis ajouté à la sélection par le mécanisme existant.
+  JPEG, PNG, WebP seulement (type et signature vérifiés), 20 Mo max, HEIC
+  refusé avec un message. Boutons grisés si la sélection est verrouillée. La
+  case « Aucune photo ne permet de retrouver l'adresse » se décoche.
+- **Droits.** Policies existantes de `invest-documents` déjà suffisantes
+  (vérifié en lecture seule) ; aucune migration, bucket, policy ni rôle touché.
+  Drive : mêmes variables que les liens Drive du bien
+  (`VITE_GOOGLE_DRIVE_API_KEY`, `VITE_GOOGLE_DRIVE_CLIENT_ID`, facultative
+  `VITE_GOOGLE_DRIVE_APP_ID`), non vérifiées dans Vercel.
+- **Vérifié (exemples issus des tests, données fictives).** Nouveau contrôle
+  `verif-invest-opportunites-photos-import` 13/13. Deux conflits sur
+  `journalMaj.js` résolus ; le contrôle `verify-division-contraintes` (autre
+  projet) exige que son entrée soit en tête : la nôtre a été placée juste après,
+  sans modifier son contrôle. 75 contrôles verts ; déploiement terminé ;
+  application ouverte sans erreur.
+- **Non vérifié.** Fenêtre Google Drive et dépôt depuis un téléphone en réel.

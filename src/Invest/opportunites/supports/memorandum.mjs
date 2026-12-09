@@ -18,8 +18,9 @@ import { htmlLogoGroupe } from "../../logoGroupe.mjs";
 import {
   CHARTE_FICHE as C, LOGO_FICHE_DEFAUT, esc, urlSure, documentHtml, FICHE_LARGEUR,
   htmlIndicateurs, htmlPointsForts, htmlRisques, htmlLocalisation, htmlMentions, htmlCoordonnees, texteValidite, typologie,
-  htmlFiligrane, cssFiligrane,
+  htmlFiligrane, cssFiligrane, suffixeReferenceBien,
 } from "./commun.mjs";
+import { htmlCarteVille, cssCarteVille } from "./carteVille.mjs";
 import { A_CONFIRMER_PUBLIC } from "./indicateursPublics.mjs";
 
 export const PAGES_MIN = 4;
@@ -43,6 +44,8 @@ ${R} .ph .doc b{display:block;font:600 11px Inter,Arial,sans-serif;color:${C.or6
 ${R} .pt{display:flex;align-items:baseline;gap:12px;padding:22px 34px 4px}
 ${R} .pt span{font:700 34px/1 "Barlow Condensed",Arial,sans-serif;color:${C.or500}}
 ${R} .pt h2{font:700 27px/1.05 "Barlow Condensed",Arial,sans-serif;color:${C.marine900}}
+${R} .kick{padding:14px 34px 0;font:600 10px Inter,Arial,sans-serif;color:${C.or600};letter-spacing:.08em;text-transform:uppercase}
+${R} .kick+.pt{padding-top:4px}
 ${R} .pc{padding:10px 34px 0}
 ${R} .pb{margin-top:auto;padding:12px 34px 16px}
 ${R} .mo{margin:0 0 4px;font-size:9px;line-height:1.35;color:#344054;font-weight:500}
@@ -82,7 +85,7 @@ ${R} .loc em{display:block;margin-top:4px;font-size:9.5px;color:${C.discret}}
 ${R} .appel{margin-top:16px;padding:14px 16px;border:1px solid ${C.or500};border-radius:8px;background:${C.creme}}
 ${R} .appel b{display:block;font:600 17px "Barlow Condensed",Arial,sans-serif;color:${C.marine900};margin-bottom:4px}
 ${R} .sans-contenu{font-size:10.5px;color:#b45309;font-style:italic}
-${cssFiligrane(R + " .pg")}
+${cssCarteVille(R)}${cssFiligrane(R + " .pg")}
 ${R} .fil span{font-size:64px}
 @media print{${R} .pg{margin:0;box-shadow:none}body{background:#fff!important;padding:0!important}}
 @page{size:A4 portrait;margin:0}
@@ -116,10 +119,12 @@ ${photo ? `<img class="photo" src="${esc(photo)}" alt="">` : ""}
 <div><h3>Points forts</h3>${htmlPointsForts(m) || absent("Points forts à compléter.")}</div></div>`;
 }
 
-function pageBien(m) {
+function pageBien(m, o = {}) {
   const k = m.memo.caracteristiques;
   const galerie = m.photos.slice(m.photos.length > 1 ? 1 : 0, 5).map((p) => urlSure(p.url)).filter(Boolean);
-  return `<div class="deux"><div><h3>Localisation</h3>${htmlLocalisation(m) || absent("Localisation à confirmer.")}
+  // Carte Google de la VILLE seulement (jamais l'adresse ni des coordonnées) ; sans clé : rien.
+  const carte = htmlLocalisation(m) ? htmlCarteVille(m.localisation?.ville, { cle: o.cleCarte, largeur: 340, hauteur: 260 }) : "";
+  return `<div class="deux"><div><h3>Localisation</h3>${htmlLocalisation(m) || absent("Localisation à confirmer.")}${carte}
 <h3>Caractéristiques</h3>${tableau(k)}</div>
 <div><h3>Le bien</h3>${m.description ? texte(m.description) : absent("Description à compléter.")}</div></div>
 ${m.memo.environnement ? `<h3>Environnement</h3>${texte(m.memo.environnement)}` : ""}
@@ -186,10 +191,12 @@ export function avertissementsMemorandum(m) {
 
 /**
  * Corps du mémorandum et sa feuille de style (portée `.pf-memo`).
- * Options : `logoUrl`, `filigrane` (texte posé sur CHAQUE page).
+ * Options : `logoUrl`, `filigrane` (texte posé sur CHAQUE page), `cleCarte` (clé Google
+ * Maps : carte de la ville en page « Le bien » ; absente → pas de carte).
+ * Couverture (page 1) : bandeau « {Stratégie} · Opportunité investisseur · {référence du bien} ».
  * @returns {{ css: string, corps: string, classe: string, pages: number, avertissements: string[] }}
  */
-export function construireMemorandum(m, { logoUrl = LOGO_FICHE_DEFAUT, filigrane = null } = {}) {
+export function construireMemorandum(m, { logoUrl = LOGO_FICHE_DEFAUT, filigrane = null, cleCarte = "" } = {}) {
   const logo = urlSure(logoUrl) || LOGO_FICHE_DEFAUT;
   const plan = planDesPages(m);
   const total = plan.length;
@@ -198,8 +205,8 @@ export function construireMemorandum(m, { logoUrl = LOGO_FICHE_DEFAUT, filigrane
   const date = m.date_version ? `validée le ${dateFr(m.date_version)}` : "non validée";
   const pages = plan.map((p, i) => `<section class="pg" data-page="${i + 1}">
 <div class="ph">${htmlLogoGroupe({ symboleUrl: logo, variante: "clair", hauteur: 30, compact: true })}<div class="doc"><b>Mémorandum d'investissement</b>${ref ? `Réf. ${esc(ref)}` : ""}${lieu(m) ? `${ref ? " · " : ""}${esc(lieu(m))}` : ""}</div></div>
-<div class="pt"><span>${i + 1}</span><h2>${i === 0 && m.titre ? esc(m.titre) : esc(p.titre)}</h2></div>
-<div class="pc">${p.rendu(m)}</div>
+${i === 0 ? `<div class="kick">${esc(m.strategie)}${m.strategie ? " · " : ""}Opportunité investisseur${suffixeReferenceBien(m)}</div>` : ""}<div class="pt"><span>${i + 1}</span><h2>${i === 0 && m.titre ? esc(m.titre) : esc(p.titre)}</h2></div>
+<div class="pc">${p.rendu(m, { cleCarte })}</div>
 <div class="pb">${htmlMentions(m)}<div class="pied"><span><b>Profero Invest</b>${ref ? ` · Réf. ${esc(ref)}` : ""} · ${esc(version)}, ${esc(date)}${texteValidite(m.validite) ? ` · ${esc(texteValidite(m.validite))}` : ""}</span><span>Page ${i + 1} / ${total}</span></div></div>
 ${htmlFiligrane(filigrane)}</section>`).join("\n");
   return { css: cssMemorandum(), corps: `<div class="pf-memo">${pages}</div>`, classe: "pf-memo", pages: total, avertissements: avertissementsMemorandum(m) };
