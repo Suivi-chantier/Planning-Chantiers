@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-09",
+    type: "nouveaute",
+    titre: "Relevés d'heures : le relevé individuel mensuel de chaque ouvrier, en PDF, pour un contrôle de l'Inspection du travail",
+    pages: [{ id: "releves-heures", label: "Relevés d'heures" }],
+    quoi: "Suite au contrôle de l'Inspection du travail, l'application produit pour chaque ouvrier et chaque mois un relevé individuel présentable : une ligne par jour travaillé avec l'horaire collectif de l'entreprise (début, pause, fin), les heures effectuées, l'écart, un récapitulatif par semaine (y compris les semaines à cheval sur deux mois) et le total du mois. Les heures sont celles des comptes rendus validés, trajet compris (même chiffre que la page « Heures des salariés ») ; tous les salariés suivant le même horaire collectif, le relevé l'indique clairement. Page réservée aux administrateurs et à la comptable.",
+    comment: "Menu « Relevés d'heures » : choisissez le mois, puis un ouvrier pour voir l'aperçu de son relevé, ou gardez « Tous ». Le bouton « PDF » télécharge le relevé d'un ouvrier ; « Tous les relevés (ZIP) » télécharge ceux de tous les ouvriers du mois en un seul fichier. Les jours à vérifier sont signalés en rouge (compte rendu en attente de validation ou sans heures, jour hors horaire collectif, plus de 10 h dans la journée ou plus de 48 h dans la semaine) ; un jour férié travaillé est simplement indiqué.",
+  },
+  {
+    date: "2026-12-09",
     type: "amelioration",
     titre: "Portail client Invest et quotidien immobilier : les règles décidées par Matthieu appliquées d'office",
     pages: [],

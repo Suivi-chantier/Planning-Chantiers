@@ -67,9 +67,9 @@ Règle par défaut de `CLAUDE.md`.
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
 | 1 | Module pur : calendrier des horaires collectifs (périodes + alternance 4j/5j), heures réelles par jour depuis les pointages, totaux semaine / mois, journées incomplètes signalées ; mise en page PDF individuelle mensuelle ; PDF d'octobre et novembre produits (hors appli) pour relecture par François | en ligne | Auto (aucune page) | Totaux des PDF = totaux de la base, ouvrier par ouvrier | #450 |
-| 2 | Page bureau « Relevés d'heures » : choix du mois et de l'ouvrier, PDF un par un ou tous (ZIP) + entrée `journalMaj.js` | en attente de François | **Arrêt** : nouvelle page, qui la voit | Mêmes PDF que la tâche 1, depuis l'appli | — |
-| 3 | Saisie des horaires réels (arrivée, départ, pauses) dans le compte rendu de l'ouvrier, validation bureau | à faire | Migration additive (colonnes) ; arrêt si droits | Un compte rendu avec horaires enregistré et relu | — |
-| 4 | Relevés : horaires réels quand ils existent, horaire de référence sinon, mention claire | à faire | Auto | Relevé mixte d'une semaine de test | — |
+| 2 | Page bureau « Relevés d'heures » : choix du mois et de l'ouvrier, PDF un par un ou tous (ZIP) + entrée `journalMaj.js` | en cours (demande de fusion ouverte, contrôles GitHub à attendre) | **Arrêt** : nouvelle page, qui la voit | Mêmes PDF que la tâche 1, depuis l'appli | — |
+| 3 | Saisie des horaires réels (arrivée, départ, pauses) dans le compte rendu de l'ouvrier, validation bureau | abandonnée (décision de François du 09/12/2026 : tous les salariés suivent l'horaire collectif, pas de saisie des horaires réels) | Migration additive (colonnes) ; arrêt si droits | Un compte rendu avec horaires enregistré et relu | — |
+| 4 | Relevés : horaires réels quand ils existent, horaire de référence sinon, mention claire | abandonnée (décision de François du 09/12/2026 : tous les salariés suivent l'horaire collectif, pas de saisie des horaires réels) | Auto | Relevé mixte d'une semaine de test | — |
 
 ## Journal des décisions
 
@@ -163,6 +163,73 @@ Question à François : « Pour que la comptable sorte les relevés au nom
 complet, on lui ouvre la lecture des noms des ouvriers (nom + rôle seulement,
 pas les e-mails), ou les relevés gardent le prénom seul ? »
 
+**09/12/2026 — Réponses de François (suite).**
+1. **Trajet : compté** dans les heures du relevé (total trajet compris + colonne
+   « dont trajet »). Question close.
+2. **Correction des dates de l'horaire collectif** — l'alternance 43 h / 35 h a
+   commencé le **05/10**, et non le 21/09 : du 31/08 au 04/10, première
+   alternance (5 j : lun-jeu 7h30-12h / 13h-16h30, ven 7h30-12h / 13h-15h30 ;
+   4 j : lun-mer 7h30-12h / 12h30-18h, jeu 7h30-12h / 12h30-17h) ; du 05/10 au
+   18/10, alternance 43 h / 35 h ; depuis le 19/10, 4 jours 7h30-12h /
+   12h45-18h. Semaines de 5 jours : 28/09 et 12/10 ; de 4 jours : 21/09 et
+   05/10. **La section « Règles et invariants » de François indique encore
+   « du 21/09 au 18/10 » : elle n'est pas modifiée (section de François),
+   c'est cette réponse qui fait foi.** Conséquence : les 01/10 (8 h) et 02/10
+   (7 h) tombent à écart 0 ; l'anomalie « semaine du 28/09 » notée plus haut
+   est levée (l'appli et l'horaire collectif concordent).
+3. **11/11 travaillé** : affiché « jour férié travaillé » en information, pas
+   comme une anomalie.
+4. **Employeur** : PROFERO RENOVATION REHABILITATION, SAS, siège Rue Paul
+   Langevin, 49240 Avrillé (numéro de rue non confirmé, donc absent), SIRET
+   921 024 584 00028, RCS Angers. Une seule configuration :
+   `ENTREPRISE_RELEVES` dans `relevesHeures.mjs`.
+5. **Accord : la comptable lit les noms des ouvriers** (nom et rôle, pas les
+   e-mails ni le reste de `utilisateurs`).
+6. **Page « Relevés d'heures » visible par admin et comptable**.
+   « Heures des salariés » pour la comptable : pas de réponse, non touché.
+7. **Tous les salariés suivent le même horaire collectif** : les relevés
+   restent définitivement sur l'horaire collectif, pas de saisie des horaires
+   réels (tâches 3 et 4 abandonnées). **Zone de signatures supprimée.**
+   Mention reformulée : « Horaires de début et de fin, et pauses : horaire
+   collectif applicable à l'ensemble des salariés de l'entreprise sur la
+   période. Heures effectuées : relevé quotidien des heures de travail
+   (comptes rendus journaliers validés, temps de trajet compris). » Colonnes
+   renommées « Horaire collectif ».
+
+**09/12/2026 — Migration `20261209121141_noms_ouvriers_releves` (droits,
+accord de François).** Fonction de lecture `noms_ouvriers_releves()` : renvoie
+id, nom, prénom planning, rôle des utilisateurs de rôle ouvrier, seulement à
+un collaborateur actif (`est_collaborateur_actif()`) de rôle admin ou
+comptable ; SECURITY DEFINER, `search_path` vide, STABLE, aucune écriture,
+jamais `invest_dossier_etapes` ; exécution retirée à public et anon. Aucune
+table ni policy modifiée. Essai en transaction annulée avant application :
+comptable → 10 noms d'ouvriers, toujours 1 seule ligne lisible directement
+dans `utilisateurs` (la sienne), aucun autre e-mail ; ouvrier (Davy) → 0 nom,
+rien de plus qu'avant ; admin → 10 noms ; anon → pas d'exécution. Appliquée
+(version 20261209121141, fichier aligné). Conseiller sécurité Supabase : la
+fonction n'apparaît que dans l'avertissement générique « fonction SECURITY
+DEFINER exécutable par un utilisateur connecté » (comme 43 autres), pas dans
+celui des fonctions exécutables sans connexion.
+
+**09/12/2026 — Accès à la page (configuration en base modifiée).**
+`planning_config.access_pages_renovation`, rôle comptable, AVANT :
+`["dashboard","chantiers","biblio-materiaux","phasage","etats-financiers","dashboard-analyse","info-client","visite","bibliotheque","phasage-v2","plans","equipe","planning-commandes","notes-todo","planning-mensuel","planning","notes-ouvriers","operations"]`.
+APRÈS : même liste + `"releves-heures"` en dernier. Les autres rôles sont
+inchangés (vérifié dans la même requête). Admin : la page est dans sa liste
+par défaut du code, il la reçoit par l'ajout automatique de fin de
+`loadAccessConfig` (sa liste en base ne la contient pas). Conducteur,
+commercial, chargé d'affaires, super_admin (liste en base sans la page) : ne
+la voient pas.
+
+**09/12/2026 — Rendu PDF dans l'appli vérifié hors navigateur de
+l'utilisateur.** Même code et mêmes options que `rendrePdfBlob` (html2pdf
+0.14.0, version de l'appli), dans Chrome sans interface, polices Barlow et logo
+servis comme dans l'appli : Barlow et Barlow Condensed chargées, logo présent
+(relevés réels de Davy, octobre, et Mohamed, novembre). Un cadre autour des
+mentions laissait un cadre vide en bas de page 1 avec html2pdf : corrigé
+(liste sans cadre). Les PDF produits par html2pdf sont des images (texte non
+sélectionnable), comme les autres PDF de l'appli.
+
 ## Comptes rendus
 
 **09/12/2026 — Tâche 1 (module + PDF d'octobre et novembre).**
@@ -203,3 +270,45 @@ pas les e-mails), ou les relevés gardent le prénom seul ? »
   les relevés d'octobre (voir journal). Aucune alerte 10 h / 48 h.
 - Non vérifié : rendu html2pdf dans l'appli (tâche 2) ; police Barlow (le
   rendu hors appli a pu retomber sur une police de repli) ; numéros de page.
+
+**09/12/2026 — Tâche 2 (page « Relevés d'heures » + corrections de François).**
+- Page bureau « Relevés d'heures » (`PageRelevesHeures.jsx`) : choix du mois
+  (mois précédent par défaut) et de l'ouvrier (ou tous), aperçu du relevé,
+  PDF d'un ouvrier, ou tous les relevés du mois en ZIP
+  (`releves-heures-AAAA-MM.zip`). Lecture seule. Heures lues par
+  `fetchPointages`, la même fonction que « Heures des salariés » ; noms complets
+  par `noms_ouvriers_releves()` (si illisibles : prénom + « nom complet non
+  disponible », visible). PDF : `rendrePdfBlob` (html2pdf) de la fiche
+  sécurité ; ZIP : `zipStocke` du dossier de contrôle sécurité.
+- **Qui voit la page** : admin (ajout automatique, liste par défaut du code)
+  et comptable (liste en base, ajout du 09/12 ci-dessus). Personne d'autre.
+- Module : calendrier corrigé (05/10), férié en information, employeur
+  configuré une fois, mention reformulée, colonnes « Horaire collectif »,
+  signatures supprimées. Script `verif-releves-heures.mjs` : 23 vérifications
+  (exemples issus des tests, données fictives), lancé en local.
+- Entrée `journalMaj.js` du 09/12/2026 ; aide de la page dans `PageAide.jsx`.
+- 14 relevés d'octobre et novembre régénérés (données réelles extraites le
+  09/12/2026, totaux recontrôlés en base après régénération) :
+
+| Ouvrier | Mois | Jours travaillés | Total PDF | Total base | Signalé | Information |
+|---|---|---|---|---|---|---|
+| Davy | oct. | 19 | 171,00 h | 171,00 h | — | — |
+| Kev | oct. | 17 | 154,86 h | 154,86 h | — | — |
+| Margaux | oct. | 10 | 91,18 h | 91,18 h | — | — |
+| Mohamed | oct. | 13 | 115,96 h | 115,96 h | — | — |
+| Selman | oct. | 19 | 171,00 h | 171,00 h | — | — |
+| Steven | oct. | 19 | 166,19 h | 166,19 h | — | — |
+| Venceslas | oct. | 19 | 170,89 h | 170,89 h | — | — |
+| Davy | nov. | 17 | 165,75 h | 165,75 h | — | férié 11/11 |
+| Kev | nov. | 17 | 165,75 h | 165,75 h | — | férié 11/11 |
+| Margaux | nov. | 16 | 156,00 h | 156,00 h | — | férié 11/11 |
+| Mohamed | nov. | 13 | 122,25 h | 122,25 h | CR en attente 11/11 | férié 11/11 |
+| Selman | nov. | 15 | 146,25 h | 146,25 h | — | férié 11/11 |
+| Steven | nov. | 16 | 152,75 h | 152,75 h | CR sans heures 10/11 | férié 11/11 |
+| Venceslas | nov. | 17 | 165,75 h | 165,75 h | — | férié 11/11 |
+
+  14 / 14 identiques. Les écarts des 01 et 02/10 sont maintenant à 0. Aucune
+  alerte 10 h / 48 h.
+- Non vérifié : la page ouverte dans l'appli par un vrai compte comptable
+  (vérifié en base : la comptable lit pointages, comptes rendus et noms) ; le
+  bouton ZIP n'a pas été cliqué dans un navigateur connecté.

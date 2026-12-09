@@ -23,7 +23,8 @@
 //    et bilanPdfV3.mjs : HTML rendu ensuite en PDF par html2pdf dans l'appli).
 //
 // L'horaire affiché est l'HORAIRE DE RÉFÉRENCE (horaire collectif) : il n'est
-// jamais présenté comme un horaire pointé (MENTION_HORAIRE_REFERENCE).
+// jamais présenté comme un horaire pointé (MENTION_HORAIRE_REFERENCE). Pas de
+// zone de signature (décision de François du 09/12/2026).
 // ─────────────────────────────────────────────────────────────────────────────
 import { sumHeures } from "../chantierFinance.mjs";
 import { fmtHeures } from "../rythmeSemaine.mjs";
@@ -33,8 +34,11 @@ import {
 } from "./charteDocProfero.mjs";
 
 /** Mention obligatoire : l'horaire affiché n'a pas été pointé individuellement. */
+// Formulation exacte et neutre (décision de François du 09/12/2026 : tous les
+// salariés suivent l'horaire collectif ; aucun horaire n'est pointé
+// individuellement et rien ne doit le laisser croire).
 export const MENTION_HORAIRE_REFERENCE =
-  "Horaire de référence (horaire collectif de l'entreprise) — les heures de début et de fin n'étaient pas enregistrées individuellement à cette date";
+  "Horaires de début et de fin, et pauses : horaire collectif applicable à l'ensemble des salariés de l'entreprise sur la période. Heures effectuées : relevé quotidien des heures de travail (comptes rendus journaliers validés, temps de trajet compris).";
 
 /** Seuils légaux contrôlés (durées maximales). */
 export const MAX_HEURES_JOUR = 10;
@@ -48,10 +52,25 @@ export const DRAPEAUX = Object.freeze({
   cr_sans_heures: "Compte rendu sans heures",
   heures_sans_cr: "Heures sans compte rendu",
   hors_horaire: "Jour travaillé hors horaire collectif",
-  ferie: "Jour férié travaillé",
   alternance_indeterminee: "Alternance 4 jours / 5 jours non déterminée pour cette semaine",
   plus_de_10h: `Plus de ${MAX_HEURES_JOUR} h dans la journée`,
 });
+
+/**
+ * Identité de l'employeur imprimée sur les relevés — UN SEUL endroit.
+ * Confirmée par François le 09/12/2026 : siège à Avrillé, SIRET
+ * 921 024 584 00028. Numéro de rue non confirmé : volontairement absent.
+ */
+export const ENTREPRISE_RELEVES = Object.freeze({
+  denomination: "PROFERO RENOVATION REHABILITATION",
+  forme: "SAS",
+  siege: "Rue Paul Langevin, 49240 Avrillé",
+  siret: "921 024 584 00028",
+  rcs: "RCS Angers",
+});
+/** « PROFERO RENOVATION REHABILITATION — SAS — Siège : … — SIRET … — RCS Angers ». */
+export const ligneEntreprise = (ent = ENTREPRISE_RELEVES) =>
+  [ent.denomination, ent.forme, ent.siege ? `Siège : ${ent.siege}` : "", ent.siret ? `SIRET ${ent.siret}` : "", ent.rcs].filter(Boolean).join(" — ");
 
 // ─── Calendrier des horaires collectifs ─────────────────────────────────────
 // Jours : 1 = lundi … 5 = vendredi. Chaque jour : [matin, après-midi], la
@@ -59,19 +78,24 @@ export const DRAPEAUX = Object.freeze({
 const j = (m1, m2, a1, a2) => [[m1, m2], [a1, a2]];
 const LUN_JEU = (jour) => ({ 1: jour, 2: jour, 3: jour, 4: jour });
 
-/** Horaires collectifs successifs (docs/projets/releves-heures.md, 09/12/2026). */
+/**
+ * Horaires collectifs successifs (docs/projets/releves-heures.md). Dates de
+ * bascule corrigées par François le 09/12/2026 (journal du fichier projet) :
+ * l'alternance 43 h / 35 h a commencé le 05/10, pas le 21/09 ; du 31/08 au
+ * 04/10 s'applique la première alternance.
+ */
 export const CALENDRIER_HORAIRES = Object.freeze([
   {
     du: null, au: "2026-08-30", regime: REGIMES.FIXE, libelle: "Semaine de 4 jours (jusqu'au 30/08/2026)",
     jours: { 1: j("07:30", "12:00", "12:30", "18:00"), 2: j("07:30", "12:00", "12:30", "18:00"), 3: j("07:30", "12:00", "12:30", "18:00"), 4: j("07:30", "12:00", "12:30", "17:00") },
   },
   {
-    du: "2026-08-31", au: "2026-09-20", regime: "alterne", libelle: "Alternance 5 jours / 4 jours (31/08 – 20/09/2026)",
+    du: "2026-08-31", au: "2026-10-04", regime: "alterne", libelle: "Alternance 5 jours / 4 jours (31/08 – 04/10/2026)",
     cinqJours: { ...LUN_JEU(j("07:30", "12:00", "13:00", "16:30")), 5: j("07:30", "12:00", "13:00", "15:30") },
     quatreJours: { 1: j("07:30", "12:00", "12:30", "18:00"), 2: j("07:30", "12:00", "12:30", "18:00"), 3: j("07:30", "12:00", "12:30", "18:00"), 4: j("07:30", "12:00", "12:30", "17:00") },
   },
   {
-    du: "2026-09-21", au: "2026-10-18", regime: "alterne", libelle: "Alternance 5 jours (43 h) / 4 jours (35 h) (21/09 – 18/10/2026)",
+    du: "2026-10-05", au: "2026-10-18", regime: "alterne", libelle: "Alternance 5 jours (43 h) / 4 jours (35 h) (05/10 – 18/10/2026)",
     cinqJours: { ...LUN_JEU(j("07:30", "12:00", "12:45", "17:00")), 5: j("07:30", "12:00", "12:45", "16:15") },
     quatreJours: LUN_JEU(j("07:30", "12:00", "12:45", "17:00")),
   },
@@ -84,7 +108,8 @@ export const CALENDRIER_HORAIRES = Object.freeze([
 /**
  * Alternance confirmée, par lundi de semaine (réponse de François du
  * 09/12/2026, déduite des vendredis pointés) : passée en PARAMÈTRE, jamais
- * codée dans la logique. Aucune semaine du 31/08 au 20/09 : parité inconnue.
+ * codée dans la logique. Semaines du 31/08, du 07/09 et du 14/09 non
+ * confirmées : parité inconnue (« alternance non déterminée »).
  */
 export const ALTERNANCE_CONFIRMEE = Object.freeze({
   "2026-09-21": REGIMES.QUATRE_JOURS,
@@ -226,7 +251,6 @@ function journee(iso, pointagesJour, rapportsJour, ref, feries) {
   if (nbCr > 0 && heures === 0) drapeaux.push("cr_sans_heures");
   if (heures > 0 && nbCr === 0) drapeaux.push("heures_sans_cr");
   if (heures > 0 && ref.jourTravaille === false) drapeaux.push("hors_horaire");
-  if (heures > 0 && feries[iso]) drapeaux.push("ferie");
   if (ref.regime === REGIMES.INDETERMINE && jourSemaine(iso) < 6) drapeaux.push("alternance_indeterminee");
   if (heures > MAX_HEURES_JOUR) drapeaux.push("plus_de_10h");
   const dureeRef = ref.horaire ? ref.horaire.duree : (ref.jourTravaille === false ? 0 : null);
@@ -250,13 +274,13 @@ function journee(iso, pointagesJour, rapportsJour, ref, feries) {
  * @param {Array}  p.pointages   lignes du registre `pointages` couvrant AU MOINS les semaines ISO
  *                               qui touchent le mois (pour les totaux de semaine complète)
  * @param {Array}  p.rapports    comptes rendus { ouvrier, date_rapport, statut } de la même plage
- * @param {string} [p.entreprise]
+ * @param {object} [p.entreprise] ENTREPRISE_RELEVES par défaut
  * @param {Array}  [p.calendrier] CALENDRIER_HORAIRES par défaut
  * @param {object} [p.alternance] ALTERNANCE_CONFIRMEE par défaut
  * @param {object} [p.feries]    { "AAAA-MM-JJ": nom } — par défaut fériés légaux des années concernées
  */
 export function construireReleve({
-  ouvrier, nomComplet = null, mois, pointages = [], rapports = [], entreprise = "Profero Rénovation",
+  ouvrier, nomComplet = null, mois, pointages = [], rapports = [], entreprise = ENTREPRISE_RELEVES,
   calendrier = CALENDRIER_HORAIRES, alternance = ALTERNANCE_CONFIRMEE, feries = null,
 }) {
   const cle = normNom(ouvrier);
@@ -315,6 +339,9 @@ export function construireReleve({
     joursTravailles: lignes.filter((d) => d.heures > 0).length,
     joursReferenceSansHeures: sansActivite,
     drapeaux: Object.fromEntries(Object.keys(DRAPEAUX).map((k) => [k, compte(k)])),
+    // Information (décision de François du 09/12/2026) : un jour férié
+    // travaillé n'est PAS une anomalie, il est seulement mentionné.
+    feriesTravailles: lignes.filter((d) => d.ferie && d.heures > 0).map((d) => d.date),
     alertes: {
       plusDe10h: lignes.filter((d) => d.heures > MAX_HEURES_JOUR).map((d) => d.date),
       plusDe48h: semaines.filter((s) => s.alerte48h).map((s) => s.lundi),
@@ -350,6 +377,7 @@ const STYLE = `
   .releve .hero .eb { font-size: 9.5px; letter-spacing: .24em; font-weight: 700; color: ${OR}; text-transform: uppercase; }
   .releve .hero h1 { font-family: ${POLICE_TITRE}; font-weight: 800; font-size: 27px; line-height: 1.05; margin: 5px 0 4px; text-transform: uppercase; color: #fff; }
   .releve .hero .sous-titre { color: #aeb6c8; font-size: 11px; }
+  .releve .hero .employeur { color: #e8ebf2; font-size: 10px; font-weight: 600; margin-top: 3px; letter-spacing: .02em; }
   .releve .hero .pills { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 7px; }
   .releve .hero .pill { border: 1px solid #5a6278; background: #2a3147; border-radius: 999px; padding: 4px 11px; font-size: 9.5px; font-weight: 600; color: #e8ebf2; white-space: nowrap; }
   .releve .hero-kpi { flex: none; min-width: 130px; background: ${OR}; color: ${ENCRE}; border-radius: 12px; padding: 10px 16px 11px; text-align: center; }
@@ -371,18 +399,13 @@ const STYLE = `
   .releve .ref { color: ${TEXTE_SECONDAIRE}; }
   .releve .nr { color: ${TEXTE_SECONDAIRE}; font-style: italic; }
   .releve .rouge { color: ${ROUGE}; font-weight: 700; }
+  .releve .info { color: ${TEXTE_SECONDAIRE}; font-weight: 600; }
   .releve .obs { font-size: 8.5px; }
   .releve .obs div + div { margin-top: 1px; }
   .releve .carte { border: 1px solid ${BORDURE}; border-radius: 12px; padding: 8px 12px; background: #fff; margin-bottom: 8px; page-break-inside: avoid; break-inside: avoid; }
-  .releve ul.puces { list-style: none; margin: 2px 0; padding: 0; }
+  .releve ul.puces { list-style: none; margin: 2px 0; padding: 0 4px; }
   .releve ul.puces li { position: relative; padding: 2px 0 2px 15px; page-break-inside: avoid; break-inside: avoid; }
   .releve ul.puces li:before { content: ""; position: absolute; left: 2px; top: 7px; width: 6px; height: 6px; border-radius: 50%; background: ${OR}; }
-  .releve .signatures { display: flex; gap: 10px; page-break-inside: avoid; break-inside: avoid; }
-  .releve .signature { flex: 1; border: 1px solid ${BORDURE}; border-radius: 12px; padding: 8px 12px; }
-  .releve .signature .t { font-size: 8.5px; letter-spacing: .12em; color: ${TEXTE_SECONDAIRE}; text-transform: uppercase; font-weight: 700; }
-  .releve .signature .nom { font-weight: 700; font-size: 11px; margin-top: 2px; }
-  .releve .signature .ligne { margin-top: 6px; color: ${TEXTE_SECONDAIRE}; font-size: 9px; }
-  .releve .signature .zone { height: 64px; margin-top: 4px; border: 1px dashed ${BORDURE}; border-radius: 8px; }
   .releve .pied { margin-top: 12px; padding-top: 6px; border-top: 1px solid ${BORDURE}; display: flex; justify-content: space-between; gap: 10px; font-size: 8.5px; color: #9aa2b4; }
   .releve .pied b { letter-spacing: .16em; font-weight: 700; text-transform: uppercase; }
 `;
@@ -398,8 +421,8 @@ function referenceHtml(d) {
 
 function observationsHtml(d) {
   const obs = [];
-  if (d.ferie) obs.push(`<div class="rouge">Jour férié (${e(d.ferie)}) travaillé</div>`);
-  d.drapeaux.filter((c) => c !== "ferie").forEach((c) => {
+  if (d.ferie && d.heures > 0) obs.push(`<div class="info">Jour férié travaillé (${e(d.ferie)}) — information</div>`);
+  d.drapeaux.forEach((c) => {
     const txt = c === "cr_en_attente"
       ? `${d.nbComptesRendusEnAttente} compte${d.nbComptesRendusEnAttente > 1 ? "s" : ""} rendu${d.nbComptesRendusEnAttente > 1 ? "s" : ""} en attente de validation — non compté${d.nbComptesRendusEnAttente > 1 ? "s" : ""}`
       : DRAPEAUX[c];
@@ -419,8 +442,8 @@ function lignesHtml(m) {
     <td class="obs">${observationsHtml(d)}</td>
   </tr>`).join("");
   return `<table class="tab"><thead><tr>
-    <th>Date</th><th>Horaire de référence<br>début – fin</th><th>Pause de<br>référence</th><th class="n">Durée de<br>référence</th>
-    <th class="n">Heures réellement<br>effectuées</th><th class="n">dont<br>trajet</th><th class="n">Écart</th><th>Observations</th>
+    <th>Date</th><th>Horaire collectif<br>début – fin</th><th>Pause<br>(horaire collectif)</th><th class="n">Durée<br>(horaire collectif)</th>
+    <th class="n">Heures<br>effectuées</th><th class="n">dont<br>trajet</th><th class="n">Écart</th><th>Observations</th>
   </tr></thead><tbody>${rows}
     <tr class="total"><td colspan="4">Total du mois — ${m.joursTravailles} jour${m.joursTravailles > 1 ? "s" : ""} travaillé${m.joursTravailles > 1 ? "s" : ""}</td><td class="n">${fmtHeures(m.totalMois)} (${m.totalMois.toFixed(2).replace(".", ",")})</td><td class="n">${fmtHeures(m.totalTrajetMois)}</td><td colspan="2"></td></tr>
   </tbody></table>`;
@@ -437,7 +460,7 @@ function semainesHtml(m) {
     <td>${s.alerte48h ? `<span class="rouge">Plus de ${MAX_HEURES_SEMAINE} h</span>` : `≤ ${MAX_HEURES_SEMAINE} h`}</td>
   </tr>`).join("");
   return `<table class="tab"><thead><tr>
-    <th>Semaine</th><th>Du – au</th><th>Rythme</th><th class="n">Référence</th><th class="n">Heures de la<br>semaine complète</th><th class="n">dont ce mois</th><th>Contrôle 48 h</th>
+    <th>Semaine</th><th>Du – au</th><th>Rythme</th><th class="n">Horaire<br>collectif</th><th class="n">Heures de la<br>semaine complète</th><th class="n">dont ce mois</th><th>Contrôle 48 h</th>
   </tr></thead><tbody>${rows}
     <tr class="total"><td colspan="5">Total du mois (jours du mois uniquement)</td><td class="n">${fmtHeures(m.totalMois)}</td><td></td></tr>
   </tbody></table>`;
@@ -445,15 +468,18 @@ function semainesHtml(m) {
 
 function mentionsHtml(m) {
   const li = [
-    `${MENTION_HORAIRE_REFERENCE}. Les colonnes « horaire de référence », « pause de référence » et « durée de référence » reproduisent l'horaire collectif applicable (${m.periodes.map(e).join(" ; ")}) ; elles ne sont pas des horaires pointés.`,
-    "Heures réellement effectuées : total déclaré par le salarié dans ses comptes rendus journaliers, validés par l'entreprise (registre des pointages de l'application), temps de trajet et heures indirectes compris. Un compte rendu non encore validé n'est pas compté.",
-    "Écart = heures réellement effectuées − durée de référence de l'horaire collectif.",
+    `Horaire collectif applicable sur la période : ${m.periodes.map(e).join(" ; ")}.`,
+    "Heures effectuées : total des comptes rendus journaliers du salarié validés par l'entreprise, temps de trajet et heures indirectes compris. Un compte rendu non encore validé n'est pas compté.",
+    "Écart = heures effectuées − durée de l'horaire collectif du jour.",
     `Contrôle des durées maximales : ${MAX_HEURES_JOUR} h par jour, ${MAX_HEURES_SEMAINE} h par semaine (semaine complète du lundi au dimanche, même lorsqu'elle est à cheval sur deux mois). ${m.alertes.plusDe10h.length || m.alertes.plusDe48h.length ? `<span class="rouge">Dépassement : ${[...m.alertes.plusDe10h.map(dateFr), ...m.alertes.plusDe48h.map((l) => `semaine du ${dateFr(l)}`)].join(", ")}.</span>` : "Aucun dépassement sur ce relevé."}`,
   ];
   if (m.joursReferenceSansHeures.length) {
     li.push(`Jours de l'horaire collectif sans heure ni compte rendu (absence, congé ou jour non saisi — non distingués par ce relevé) : ${m.joursReferenceSansHeures.map((x) => dateFr(x).slice(0, 5)).join(", ")}.`);
   }
-  return `<div class="carte"><ul class="puces">${li.map((x) => `<li>${x}</li>`).join("")}</ul></div>`;
+  // Une liste sans cadre : chaque <li> est insécable pour html2pdf (pagebreak
+  // « avoid » sur li). Un cadre .carte autour de <li> imbriquerait deux
+  // éléments insécables : html2pdf laisse alors un cadre vide en bas de page.
+  return `<ul class="puces">${li.map((x) => `<li>${x}</li>`).join("")}</ul>`;
 }
 
 /**
@@ -476,24 +502,56 @@ export function htmlReleveHeures(m, { logoUrl = null, editeLe = null } = {}) {
       <div class="txt">
         <div class="eb">Relevé individuel des heures de travail</div>
         <h1>${e(m.nomComplet)}</h1>
-        <div class="sous-titre">${e(m.entreprise)} — ${e(m.libelleMois)}</div>
+        <div class="sous-titre">${e(m.libelleMois)}</div>
+        <div class="employeur">Employeur : ${e(ligneEntreprise(m.entreprise))}</div>
         <div class="pills">${pills.map((x) => `<span class="pill">${e(x)}</span>`).join("")}</div>
       </div>
       <div class="hero-kpi"><div class="l">Total du mois</div><div class="v">${fmtHeures(m.totalMois)}</div><div class="s">${m.totalMois.toFixed(2).replace(".", ",")} h</div></div>
     </div>
   </div>
-  <div class="mention">${e(MENTION_HORAIRE_REFERENCE)}.</div>
+  <div class="mention">${e(MENTION_HORAIRE_REFERENCE)}</div>
   <div class="sh"><h2>Détail journalier</h2><div class="ln"></div></div>
   ${lignesHtml(m)}
   <div class="sh"><h2>Récapitulatif hebdomadaire</h2><div class="ln"></div></div>
   ${semainesHtml(m)}
   <div class="sh"><h2>Mentions</h2><div class="ln"></div></div>
   ${mentionsHtml(m)}
-  <div class="sh"><h2>Signatures</h2><div class="ln"></div></div>
-  <div class="signatures">
-    <div class="signature"><div class="t">Le salarié</div><div class="nom">${e(m.nomComplet)}</div><div class="ligne">Date : ____ / ____ / ________</div><div class="zone"></div></div>
-    <div class="signature"><div class="t">L'employeur</div><div class="nom">${e(m.entreprise)}</div><div class="ligne">Nom, qualité, date : ______________________________</div><div class="zone"></div></div>
-  </div>
   <div class="pied"><b>${e(PIED_GAUCHE)}</b><span>Relevé d'heures — ${e(m.nomComplet)} — ${e(m.libelleMois)}${editeLe ? ` — édité le ${e(editeLe)}` : ""}</span></div>
 </div>`;
 }
+
+// ─── Page « Relevés d'heures » (tâche 2) ────────────────────────────────────
+
+/** Mention affichée quand le nom complet d'un ouvrier n'a pas pu être lu. */
+export const NOM_COMPLET_INDISPONIBLE = "nom complet non disponible";
+
+/**
+ * Ouvriers ayant au moins un pointage ou un compte rendu dans le mois, avec
+ * leur nom complet (fonction noms_ouvriers_releves : { nom, prenom_planning }).
+ * Nom introuvable ou liste illisible (noms = null) : le prénom du planning
+ * suivi de « (nom complet non disponible) », jamais un nom inventé.
+ * @returns {Array<{ ouvrier, nomComplet, nomConnu }>}
+ */
+export function ouvriersDuMois({ mois, pointages = [], rapports = [], noms = null }) {
+  const premier = `${mois}-01`, dernier = joursDuMois(mois).slice(-1)[0];
+  const dedans = (d) => d >= premier && d <= dernier;
+  const vus = new Map();
+  for (const p of pointages || []) if (p.ouvrier && p.date && dedans(p.date)) vus.set(normNom(p.ouvrier), String(p.ouvrier).trim());
+  for (const r of rapports || []) {
+    const d = dateRapportIso(r.date_rapport ?? r.date);
+    if (r.ouvrier && d && dedans(d) && !vus.has(normNom(r.ouvrier))) vus.set(normNom(r.ouvrier), String(r.ouvrier).trim());
+  }
+  const parPrenom = new Map((noms || []).filter((n) => n && n.prenom_planning).map((n) => [normNom(n.prenom_planning), n.nom]));
+  return [...vus.entries()]
+    .map(([cle, ouvrier]) => {
+      const nom = parPrenom.get(cle);
+      return nom ? { ouvrier, nomComplet: nom, nomConnu: true } : { ouvrier, nomComplet: `${ouvrier} (${NOM_COMPLET_INDISPONIBLE})`, nomConnu: false };
+    })
+    .sort((a, b) => a.ouvrier.localeCompare(b.ouvrier, "fr"));
+}
+
+/** Nom du ZIP de tous les relevés d'un mois. */
+export const nomZipReleves = (mois) => `releves-heures-${mois}.zip`;
+
+/** Durée lisible pour la page (même format que le PDF) : 8,75 → « 8h45 ». */
+export const fmtHeuresReleve = (h) => fmtHeures(h);

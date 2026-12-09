@@ -10,7 +10,7 @@
 //   - alertes légales 10 h / jour et 48 h / semaine ;
 //   - total = somme des pointages (sumHeures, même chiffre que la page
 //     « Heures des salariés ») ;
-//   - HTML : mention « horaire de référence », signatures, pied de page, aucun
+//   - HTML : mention « horaire collectif », aucune zone de signature, pied de page, aucun
 //     horaire de référence présenté comme pointé.
 //
 // Exemples issus des tests, données fictives : ouvriers, dates et heures sont
@@ -24,6 +24,7 @@ import {
   CALENDRIER_HORAIRES, ALTERNANCE_CONFIRMEE, REGIMES, MENTION_HORAIRE_REFERENCE,
   horaireReference, regimeSemaine, construireReleve, htmlReleveHeures, nomFichierReleve,
   semaineIso, joursFeriesFrance, dateRapportIso, lundiDe, echapperHtml,
+  ouvriersDuMois, nomZipReleves, NOM_COMPLET_INDISPONIBLE, ENTREPRISE_RELEVES, ligneEntreprise,
 } from "../src/Renovation/relevesHeures.mjs";
 import { sumHeures } from "../src/chantierFinance.mjs";
 import { PIED_GAUCHE } from "../src/Renovation/charteDocProfero.mjs";
@@ -38,8 +39,8 @@ test("calendrier : 4 périodes contiguës, sans trou ni chevauchement", () => {
   assert.equal(CALENDRIER_HORAIRES.length, 4);
   assert.equal(CALENDRIER_HORAIRES[0].du, null);
   assert.equal(CALENDRIER_HORAIRES[3].au, null);
-  assert.deepEqual(CALENDRIER_HORAIRES.slice(1).map((p) => p.du), ["2026-08-31", "2026-09-21", "2026-10-19"]);
-  assert.deepEqual(CALENDRIER_HORAIRES.slice(0, 3).map((p) => p.au), ["2026-08-30", "2026-09-20", "2026-10-18"]);
+  assert.deepEqual(CALENDRIER_HORAIRES.slice(1).map((p) => p.du), ["2026-08-31", "2026-10-05", "2026-10-19"]);
+  assert.deepEqual(CALENDRIER_HORAIRES.slice(0, 3).map((p) => p.au), ["2026-08-30", "2026-10-04", "2026-10-18"]);
 });
 
 test("jusqu'au 30/08 : lun-mer 7h30-12h / 12h30-18h (10 h), jeu 12h30-17h (9 h), vendredi non travaillé", () => {
@@ -49,7 +50,7 @@ test("jusqu'au 30/08 : lun-mer 7h30-12h / 12h30-18h (10 h), jeu 12h30-17h (9 h),
   assert.equal(horaireReference("2026-08-28").jourTravaille, false);
 });
 
-test("31/08 – 20/09 : parité inconnue → « alternance non déterminée », durée inconnue (pas 0)", () => {
+test("31/08 – 04/10 : parité inconnue (semaines non confirmées) → « alternance non déterminée », durée inconnue (pas 0)", () => {
   const r = horaireReference("2026-09-08");
   assert.equal(r.regime, REGIMES.INDETERMINE);
   assert.equal(r.jourTravaille, null);
@@ -57,7 +58,7 @@ test("31/08 – 20/09 : parité inconnue → « alternance non déterminée », 
   assert.equal(horaireReference("2026-09-12").jourTravaille, false, "samedi reste non travaillé");
 });
 
-test("31/08 – 20/09 : un vendredi pointé fait de la semaine une semaine de 5 jours (8 h lun-jeu, 7 h ven)", () => {
+test("31/08 – 04/10 : un vendredi pointé fait de la semaine une semaine de 5 jours (8 h lun-jeu, 7 h ven)", () => {
   const opts = { vendrediTravaille: true };
   assert.equal(regimeSemaine("2026-09-07", opts).source, "déduite du vendredi pointé");
   assert.equal(duree("2026-09-07", opts), 8);
@@ -65,13 +66,23 @@ test("31/08 – 20/09 : un vendredi pointé fait de la semaine une semaine de 5 
   assert.equal(horaireReference("2026-09-11", opts).horaire.fin, "15:30");
 });
 
-test("31/08 – 20/09 : semaine de 4 jours configurée → 10/10/10/9, vendredi non travaillé", () => {
+test("31/08 – 04/10 : semaine de 4 jours configurée → 10/10/10/9, vendredi non travaillé", () => {
   const alternance = { "2026-09-14": REGIMES.QUATRE_JOURS };
   assert.deepEqual(["2026-09-14", "2026-09-15", "2026-09-16", "2026-09-17"].map((d) => duree(d, { alternance })), [10, 10, 10, 9]);
   assert.equal(horaireReference("2026-09-18", { alternance }).jourTravaille, false);
 });
 
-test("21/09 – 18/10 : alternance confirmée passée en paramètre (5 j = 28/09 et 12/10 ; 4 j = 21/09 et 05/10)", () => {
+test("correction de François du 09/12 : 43 h / 35 h seulement à partir du 05/10 ; 21/09 et 28/09 en première alternance", () => {
+  // Semaine du 21/09 (4 jours) : 10/10/10/9 ; semaine du 28/09 (5 jours) : 8 h lun-jeu, 7 h ven.
+  assert.deepEqual(["2026-09-21", "2026-09-22", "2026-09-23", "2026-09-24"].map((d) => duree(d)), [10, 10, 10, 9]);
+  assert.equal(horaireReference("2026-09-25").jourTravaille, false);
+  assert.equal(duree("2026-10-01"), 8);
+  assert.equal(duree("2026-10-02"), 7);
+  assert.equal(horaireReference("2026-10-02").horaire.fin, "15:30");
+  assert.equal(horaireReference("2026-10-01").horaire.pause.fin, "13:00");
+});
+
+test("05/10 – 18/10 : alternance confirmée passée en paramètre (5 j = 28/09 et 12/10 ; 4 j = 21/09 et 05/10)", () => {
   assert.deepEqual(ALTERNANCE_CONFIRMEE, { "2026-09-21": "4j", "2026-09-28": "5j", "2026-10-05": "4j", "2026-10-12": "5j" });
   const sem = (l) => [0, 1, 2, 3, 4].map((k) => duree(`2026-${l.slice(0, 2)}-${String(Number(l.slice(3)) + k).padStart(2, "0")}`) ?? 0)
     .reduce((s, x) => s + x, 0);
@@ -156,13 +167,15 @@ test("semaine à cheval sur deux mois : semaine complète ET part du mois", () =
   assert.equal(nov.semaines.find((s) => s.lundi === "2026-11-09").complete, true);
 });
 
-test("drapeaux : en attente, sans heures, heures sans compte rendu, hors horaire, férié", () => {
+test("drapeaux : en attente, sans heures, heures sans compte rendu, hors horaire ; férié en information", () => {
   assert.deepEqual(nov.drapeaux.cr_en_attente, ["2026-11-16"]);
   assert.deepEqual(nov.drapeaux.cr_sans_heures, ["2026-11-12", "2026-11-16"]);
   assert.deepEqual(oct.drapeaux.heures_sans_cr, ["2026-10-30"]);
   assert.deepEqual(oct.drapeaux.hors_horaire, ["2026-10-30", "2026-10-31"]);
   assert.deepEqual(nov.drapeaux.hors_horaire, ["2026-11-07"]);
-  assert.deepEqual(nov.drapeaux.ferie, ["2026-11-11"]);
+  assert.deepEqual(nov.feriesTravailles, ["2026-11-11"], "férié travaillé : information");
+  assert.ok(!("ferie" in nov.drapeaux), "le férié travaillé n'est pas une anomalie");
+  assert.deepEqual(nov.lignes.find((d) => d.date === "2026-11-11").drapeaux, []);
 });
 
 test("alertes légales : plus de 10 h dans la journée, plus de 48 h dans la semaine", () => {
@@ -188,25 +201,29 @@ test("semaine à alternance non déterminée : durée de semaine inconnue, drape
 
 // ── HTML ────────────────────────────────────────────────────────────────────
 const html = htmlReleveHeures(nov, { editeLe: "01/12/2026" });
-test("HTML : mention « horaire de référence », en-tête, signatures, pied de page", () => {
-  assert.ok(MENTION_HORAIRE_REFERENCE.startsWith("Horaire de référence (horaire collectif de l'entreprise) — les heures de début et de fin n'étaient pas enregistrées individuellement à cette date"));
-  assert.ok(html.includes("Horaire de référence (horaire collectif de l&#39;entreprise)") || html.includes("Horaire de référence (horaire collectif de l'entreprise)"));
+test("HTML : mention « horaire collectif » exacte, en-tête, pas de signatures, pied de page", () => {
+  assert.equal(MENTION_HORAIRE_REFERENCE, "Horaires de début et de fin, et pauses : horaire collectif applicable à l'ensemble des salariés de l'entreprise sur la période. Heures effectuées : relevé quotidien des heures de travail (comptes rendus journaliers validés, temps de trajet compris).");
+  assert.ok(html.includes(MENTION_HORAIRE_REFERENCE));
   assert.ok(html.includes("Ouvrier TEST"));
   assert.ok(html.includes("novembre 2026"));
-  assert.ok(html.includes("Profero Rénovation"));
-  assert.ok(html.includes("Le salarié") && html.includes("L'employeur"));
+  assert.ok(html.includes("PROFERO RENOVATION REHABILITATION"));
+  assert.ok(!/signature/i.test(html), "aucune zone de signature (décision de François du 09/12/2026)");
+  assert.ok(!html.includes("Le salarié") && !html.includes("L'employeur"));
   assert.ok(html.includes(echapperHtml(PIED_GAUCHE)));
   assert.ok(html.includes("Récapitulatif hebdomadaire"));
   assert.ok(html.includes("68h15"));
   assert.ok(html.includes("Plus de 48 h"));
-  assert.ok(html.includes("Jour férié (Armistice 1918) travaillé"));
+  assert.ok(html.includes("Jour férié travaillé (Armistice 1918) — information"));
+  assert.ok(html.includes("Employeur : PROFERO RENOVATION REHABILITATION — SAS — Siège : Rue Paul Langevin, 49240 Avrillé — SIRET 921 024 584 00028 — RCS Angers"));
+  assert.ok(!/\b12,? rue Paul Langevin/i.test(html), "numéro de rue non confirmé : absent");
 });
 
-test("HTML : aucun horaire présenté comme pointé (en-têtes « de référence » uniquement)", () => {
+test("HTML : aucun horaire présenté comme pointé (en-têtes « horaire collectif »)", () => {
   assert.ok(!/heure d[e']\s*(arrivée|départ)/i.test(html));
   assert.ok(!/pointé[es]* (à|de) \d/i.test(html));
-  assert.match(html, /Horaire de référence<br>début – fin/);
-  assert.match(html, /Pause de<br>référence/);
+  assert.match(html, /Horaire collectif<br>début – fin/);
+  assert.match(html, /Pause<br>\(horaire collectif\)/);
+  assert.ok(!/référence|pointé|relevé individuel des horaires|heure d'arrivée/i.test(html.replace(/RELEV[ÉE] INDIVIDUEL DES HEURES/gi, "")), "aucun mot laissant croire à des horaires pointés");
   const sep = construireReleve({ ouvrier: "Ouvrier Test", mois: "2026-09", pointages: [P("2026-09-08", 8)], rapports: [R("2026-09-08")] });
   assert.ok(htmlReleveHeures(sep).includes("alternance non déterminée"));
 });
@@ -221,6 +238,53 @@ test("module pur : aucun accès Supabase, aucune horloge ; façade .js", () => {
   assert.ok(!/supabase/i.test(src));
   assert.ok(!/Date\.now|new Date\(\)/.test(src));
   assert.equal(readFileSync(join(racine, "src/Renovation/relevesHeures.js"), "utf8").includes('export * from "./relevesHeures.mjs"'), true);
+});
+
+// ── Tâche 2 : page « Relevés d'heures » (lecture statique + module pur) ──────
+test("ouvriers du mois : nom complet lu, sinon prénom + « nom complet non disponible »", () => {
+  const liste = ouvriersDuMois({
+    mois: "2026-11",
+    pointages: [P("2026-11-02", 8), { ouvrier: "Autre", date: "2026-10-30", heures: 8 }],
+    rapports: [{ ouvrier: "Sans Fiche", date_rapport: "05/11/2026", statut: "valide" }],
+    noms: [{ nom: "Ouvrier TEST", prenom_planning: "ouvrier test" }],
+  });
+  assert.deepEqual(liste.map((o) => o.nomComplet), ["Ouvrier TEST", `Sans Fiche (${NOM_COMPLET_INDISPONIBLE})`]);
+  assert.equal(ouvriersDuMois({ mois: "2026-11", pointages: [P("2026-11-02", 8)], noms: null })[0].nomConnu, false);
+  assert.equal(nomZipReleves("2026-11"), "releves-heures-2026-11.zip");
+});
+
+test("employeur : une seule configuration (SIRET du siège confirmé par François le 09/12/2026)", () => {
+  assert.equal(ligneEntreprise(), "PROFERO RENOVATION REHABILITATION — SAS — Siège : Rue Paul Langevin, 49240 Avrillé — SIRET 921 024 584 00028 — RCS Angers");
+  assert.equal(ENTREPRISE_RELEVES.siret, "921 024 584 00028");
+});
+
+test("page : visible admin + comptable (défauts), routée, au menu ; lecture seule ; mêmes briques que l'appli", () => {
+  const acc = readFileSync(join(racine, "src/access.js"), "utf8");
+  const bloc = (role) => acc.slice(acc.indexOf(`  ${role}: [`, acc.indexOf("ROLE_PAGES_DEFAULT_RENOVATION")), acc.indexOf("],", acc.indexOf(`  ${role}: [`, acc.indexOf("ROLE_PAGES_DEFAULT_RENOVATION"))));
+  assert.match(acc, /id: "releves-heures",\s+label: "Relevés d'heures"/);
+  assert.ok(bloc("admin").includes('"releves-heures"'));
+  assert.ok(bloc("comptable").includes('"releves-heures"'));
+  for (const r of ["conducteur", "commercial", "charge_affaires"]) assert.ok(!bloc(r).includes('"releves-heures"'), r);
+  const app = readFileSync(join(racine, "src/App.jsx"), "utf8");
+  assert.match(app, /p==="releves-heures"\s+&& \(canAccess\(role,"releves-heures"\)/);
+  const nav = readFileSync(join(racine, "src/Renovation/Navigation.jsx"), "utf8");
+  assert.equal((nav.match(/id:"releves-heures"/g) || []).length, 2);
+  const page = readFileSync(join(racine, "src/Renovation/PageRelevesHeures.jsx"), "utf8");
+  assert.match(page, /import \{ rendrePdfBlob \} from "\.\/securitePdfRendu\.js"/);
+  assert.match(page, /import \{ zipStocke \} from "\.\/securiteDossierControle\.js"/);
+  assert.ok(!/signature/i.test(page));
+  const don = readFileSync(join(racine, "src/Renovation/relevesHeuresDonnees.js"), "utf8");
+  assert.match(don, /import \{ fetchPointages \} from "\.\.\/pointages"/);
+  assert.match(don, /rpc\("noms_ouvriers_releves"\)/);
+  assert.ok(!/\.(insert|update|upsert|delete)\(/.test(don), "aucune écriture");
+  const mig = readFileSync(join(racine, "supabase/migrations/20261209121141_noms_ouvriers_releves.sql"), "utf8");
+  assert.match(mig, /security definer\s+set search_path = ''/);
+  assert.match(mig, /est_collaborateur_actif\(\)/);
+  assert.match(mig, /mon_role\(\) in \('admin', 'comptable'\)/);
+  assert.match(mig, /revoke all on function public\.noms_ouvriers_releves\(\) from public, anon;/);
+  assert.ok(!/invest_dossier_etapes|insert|update |delete /i.test(mig.replace(/--.*$/gm, "")), "lecture seule, jamais invest_dossier_etapes");
+  const jm = readFileSync(join(racine, "src/Renovation/journalMaj.js"), "utf8");
+  assert.match(jm, /pages: \[\{ id: "releves-heures", label: "Relevés d'heures" \}\]/);
 });
 
 console.log(`\n${n} vérifications réussies (exemples issus des tests, données fictives).`);
