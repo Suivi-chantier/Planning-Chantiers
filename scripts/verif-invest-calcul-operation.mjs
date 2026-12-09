@@ -317,7 +317,7 @@ function modeFixtures() {
   assert.match(simu, /import \{ calculerEntrees, lireEntreesSimulation \} from "\.\/calcul\/calculOperation";/);
   // Ouverture d'une simulation : une seule lecture, celle du moteur (plus de `d0.x||défaut` dans l'écran).
   assert.match(simu, /useState\(\(\) => lireEntreesSimulation\(projet\?\.donnees\)\)/, "le Simulateur doit lire la simulation avec lireEntreesSimulation");
-  assert.ok(!/d0\.\w+\s*\|\|/.test(simu), "lecture `d0.x || défaut` encore présente dans Simulateur.jsx : un 0 saisi serait remplacé");
+  assert.ok(!/\bd0\.\w+\s*\|\|/.test(simu), "lecture `d0.x || défaut` encore présente dans Simulateur.jsx : un 0 saisi serait remplacé");
   for (const ancien of ["pmt(af1,taux1,duree1)", "const fn          =", "budgetTTC=budgetCoef*1.10", "impotRapide=Math.max"]) {
     assert.ok(!simu.includes(ancien), `ancien calcul encore présent dans Simulateur.jsx : ${ancien}`);
   }
