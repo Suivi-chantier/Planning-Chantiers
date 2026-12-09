@@ -2,7 +2,7 @@
 //
 // Module PUR : aucun accès Supabase, aucune horloge, aucun effet de bord. Les données arrivent en
 // paramètre (mêmes sections que l'écran : etatSection() de portailVue.mjs) ; la date du jour aussi.
-// Façade front : ./ouEnEst.js (export * from "./ouEnEst.mjs").
+// Façade front : ./ouEnEst.js (réexporte ce module).
 //
 // Ce que lit le client, pour chaque dossier affiché :
 //   - l'étape en cours, expliquée en une ou deux phrases (ce qui se passe maintenant, pour lui) ;

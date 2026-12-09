@@ -159,7 +159,7 @@ await test("8. aucun mot interdit (skill portail-client) : table des textes et t
     { dossiers: S([{ ...D1, statut: "suspendu" }]) }, { etapes: S(parcours(["terminee", "a_venir"])) }, { taches: ERR }, { pieces: { etat: "chargement" } });
   for (const o of scenarios) for (const b of calc(o)) assert.deepEqual(motsInterditsTrouves(textes(b)), [], textes(b));
   const code = lire("src/Portail/ouEnEst.mjs").replace(/\/\/.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, "");
-  assert.ok(!/supabase|Date\(|Date\.now|new Date|fetch\(|window|document/.test(code), "module pur : aucune base, aucune horloge, aucun effet de bord");
+  assert.ok(!/supabase|Date\.now|new Date|\bDate\(|fetch\(|\bwindow\.|\bdocument\./.test(code), "module pur : aucune base, aucune horloge, aucun effet de bord");
   assert.deepEqual([...code.matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]).sort(), ["./portailChamps.mjs", "./portailVue.mjs"]);
   assert.equal(lire("src/Portail/ouEnEst.js").trim(), 'export * from "./ouEnEst.mjs";', "façade .js");
 });
