@@ -138,7 +138,7 @@ await test("13. l'affichage se construit seul, sans le module supabase (bundle e
   const sortie = join(cache, "ecran.mjs");
   const r = await esbuild.build({
     entryPoints: [join(racine, "src/Portail/PortailEcran.jsx")], outfile: sortie, bundle: true, format: "esm", platform: "node",
-    packages: "external", logLevel: "silent", metafile: true,
+    packages: "external", logLevel: "silent", metafile: true, resolveExtensions: [".jsx", ".js", ".mjs", ".json"], // comme Vite (portailChamps.mjs)
     plugins: [{ name: "interdit-supabase", setup(b) { b.onResolve({ filter: /supabase/ }, (a) => ({ errors: [{ text: `import interdit dans l'affichage : ${a.path}` }] })); } }],
   });
   const fichiers = Object.keys(r.metafile.inputs).map((x) => x.replace(/\\/g, "/").replace(/^.*src\/Portail\//, ""));
