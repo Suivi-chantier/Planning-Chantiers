@@ -94,8 +94,15 @@ vérification (références de la tâche 1 et corpus `tests/division/geometrie/c
   arrondies au nanomètre : résultat sûr, sommets possiblement décalés de 1e-9 m par rapport
   à Shapely. Superposition avec des points (`intersection(point, polygone)`) non prise en
   charge : utiliser `localiserPoint` / `contient`.
+- Corrigé à la tâche 8b : une ligne posée exactement sur le bord d'une surface (cloison le long
+  d'une zone) faisait échouer la superposition ; la localisation « ligne » d'une arête de ligne
+  est désormais inconnue pour le choix des surfaces, comme dans GEOS (`OverlayLabel::initLine`).
+  Vérifié contre Shapely (intersection, différence, union, prédicats) et par `verif-division-regles`.
 - Tampons d'un seul côté (`single_sided`) non pris en charge (Profero Plan ne s'en sert pas).
-- `touche` et `croise` ne traitent pas le cas ligne / ligne (non utilisé par Profero Plan).
+- `croise` ne traite que le cas ligne / surface (seul utilisé par Profero Plan). `touche` traite
+  aussi points et lignes entre eux (ajout de la tâche 8b : `rules.py` appelle `touches` entre une
+  contrainte ponctuelle ou linéaire et une action linéaire), selon la règle « mod 2 » de GEOS pour
+  le bord d'une ligne ; vérifié par `verif-division-regles` (cas générés avec Shapely).
 - Distance à une géométrie vide : 0 (comme GEOS).
 
 ## Points d'attention pour les tâches suivantes

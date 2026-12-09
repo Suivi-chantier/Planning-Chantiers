@@ -11,12 +11,12 @@
 //
 // Module pur. Contexte : { state, evaluation, env, others } (env : voir proContexte.mjs).
 
-import { airesUnionsOrthogonales, cercle, enveloppeConvexe, grandCote, tourner } from "./geomConstructions.mjs";
 import {
-  aire, centroide, distance, intersecte, ligneTraversePolygone, longueur, parties, pointsLesPlusProches, polygone,
-} from "./geomLocale.mjs";
-import { aireOuverture, axeDecoupe, longueurParoiCommune, placerRectangles } from "./proGeometrie.mjs";
-import { distanceFenetre } from "./proContexte.mjs";
+  aire, centroide, croise, difference, distance, enveloppeConvexe, estAntihoraire, estVide, intersecte, intersection,
+  longueur, plusProches, tampon, tourner, unionMultiple,
+} from "../geometrie/geometrie.mjs";
+import { forme, polygone } from "./formes.mjs";
+import { axeDecoupe, grandCote, longueurParoiCommune, placerRectangles } from "./proGeometrie.mjs";
 import {
   BATH, BEDROOM, KITCHEN, LIVING_LIKE, PRINCIPAL, PRIVATE_CIRCULATION, WET_USES,
 } from "./proReferentiel.mjs";
@@ -117,8 +117,8 @@ function pro002(rule, c) {
       if (best === null || d < best.d || (d === best.d && sid < best.sid)) best = { sid, sg, d };
     }
     const { sid, sg, d } = best;
-    const seg = d > 0 ? { type: "LineString", coordinates: pointsLesPlusProches(sp, sg.coordinates) } : null;
-    const obst = bearing.filter(([, fp]) => seg !== null && ligneTraversePolygone(seg, fp)).map(([w]) => w);
+    const seg = d > 0 ? { type: "LineString", coordinates: plusProches(sp, sg).points } : null;
+    const obst = bearing.filter(([, fp]) => seg !== null && croise(seg, fp)).map(([w]) => w);
     const ok = d <= v.max_distance_m && !obst.length;
     items.push({ id: k, use: uses[k], stack: sid, distance_m: pyRound(d, 3), known_obstacles: obst, score: ok ? 100.0 : 0.0 });
   }
@@ -146,7 +146,7 @@ function pro003(rule, c) {
     + "déduite de la présence d'une fenêtre ; aucune conformité réglementaire."];
   const missing = [];
   for (const k of [...rooms].sort()) {
-    const att = wins.filter((w) => distanceFenetre(w, g[k]) <= v.attach_distance_m);
+    const att = wins.filter((w) => distance(w.geom, g[k]) <= v.attach_distance_m);
     let sc;
     if (att.length) {
       sc = 100.0;
@@ -181,8 +181,6 @@ function pro004(rule, c) {
     + "indicative."], null, cov);
 }
 
-const DEG = Math.PI / 180.0;
-
 function pro005(rule, c) {
   const v = rule.values;
   const st = c.state;
@@ -200,8 +198,8 @@ function pro005(rule, c) {
   const cols = [];
   for (const x of Object.values(env.plan.constraints)) {
     if (x.type === "COLUMN" && x.geometry && x.confirmation === "CONFIRMED") {
-      cols.push(x.geometry.type === "Polygon" ? x.geometry
-        : cercle(centroide(x.geometry), (x.values?.section_m || 0.3) / 2));
+      const gg = forme(x.geometry);
+      cols.push(gg.type === "Polygon" ? gg : tampon(gg, (x.values?.section_m || 0.3) / 2));
     }
   }
   const wd = v.wardrobe_depth_m;
@@ -212,15 +210,16 @@ function pro005(rule, c) {
   for (const k of [...rooms].sort()) {
     const sp = g[k];
     const mine = doors.filter(([dg]) => distance(dg, sp) <= CONNECT_M);
-    const obst = [...mine.map(([dg, w]) => cercle(centroide(dg), w)), ...cols.filter((cg) => intersecte(cg, sp))];
+    const obst = [...mine.map(([dg, w]) => tampon({ type: "Point", coordinates: centroide(dg) }, w)),
+      ...cols.filter((cg) => intersecte(cg, sp))];
+    const free = obst.length ? difference(sp, unionMultiple(obst)) : sp;
     const [ux, uy] = axeDecoupe(sp);
-    const ang = Math.atan2(uy, ux) / DEG; // math.degrees de Python
-    const spR = tourner(sp, -ang);
-    const obsR = obst.map((o) => tourner(o, -ang));
+    const ang = Math.atan2(uy, ux) * (180.0 / Math.PI); // math.degrees de Python
+    const freeR = tourner(free, -ang, [0, 0]);
     const wardrobe = [wl, wd + cl];
     let sc;
-    if (placerRectangles(spR, obsR, [[v.double_bed_l_m, v.double_bed_w_m + cl], wardrobe])) sc = 100.0;
-    else if (placerRectangles(spR, obsR, [[v.single_bed_l_m, v.single_bed_w_m + cl], wardrobe])) sc = v.single_score;
+    if (placerRectangles(freeR, [[v.double_bed_l_m, v.double_bed_w_m + cl], wardrobe])) sc = 100.0;
+    else if (placerRectangles(freeR, [[v.single_bed_l_m, v.single_bed_w_m + cl], wardrobe])) sc = v.single_score;
     else sc = 0.0;
     const certified = mine.length > 0 || sc === 0.0; // sans porte connue : un échec reste un échec
     if (!certified) missing.push("porte(s) de la chambre");
@@ -247,13 +246,13 @@ function pro006(rule, c) {
     const A = aire(p);
     const P = longueur(p);
     const comp = 16 * A / P ** 2;
-    const conv = A / aire(polygone(enveloppeConvexe(parties(p).polys[0][0]).slice(0, -1)));
-    const narrow = Math.max(0.0, (A - aireOuverture(p, r)) / A);
-    const ring = parties(p).polys[0][0].slice(0, -1);
+    const conv = A / aire(enveloppeConvexe(p));
+    const opened = tampon(tampon(p, -r, { jointure: "mitre" }), r, { jointure: "mitre" });
+    const narrow = Math.max(0.0, (A - aire(intersection(opened, p))) / A);
+    if (p.type !== "Polygon") throw new Error(`PRO-006 : espace ${k} en plusieurs morceaux (${p.type}), contour extérieur indéfini`);
+    const ring = p.coordinates[0].slice(0, -1);
     const n = ring.length;
-    let sa = 0;
-    for (let i = 0; i < n; i += 1) sa += ring[i][0] * ring[(i + 1) % n][1] - ring[(i + 1) % n][0] * ring[i][1];
-    const sign = sa > 0 ? 1 : -1;
+    const sign = estAntihoraire(polygone(ring).coordinates[0]) ? 1 : -1;
     let reflex = 0;
     for (let i = 0; i < n; i += 1) {
       const a = ring[(i - 1 + n) % n];
@@ -315,10 +314,10 @@ function pro008(rule, c) {
   if (!others.length) missing.push("variante d'un autre niveau, d'altitude connue et distincte");
   const humides = (st) => {
     const u = usesOf(st);
-    return Object.entries(spacesOf(st)).filter(([k]) => WET_USES.has(u[k])).map(([, p]) => p);
+    return unionMultiple(Object.entries(spacesOf(st)).filter(([k]) => WET_USES.has(u[k])).map(([, p]) => p));
   };
   let mine = humides(c.state);
-  if (!mine.length) missing.push("usages humides du niveau");
+  if (estVide(mine)) missing.push("usages humides du niveau");
   if (missing.length) {
     return res(rule, NOT_EVALUABLE, null, 0.0, null, missing, ["Plans non confirmés alignés ou données "
       + "insuffisantes : aucune superposition mesurée."]);
@@ -333,9 +332,8 @@ function pro008(rule, c) {
       theirs = toFrame(theirs, fo);
     }
   }
-  if (!theirs.length) return res(rule, NOT_EVALUABLE, null, 0.0, null, ["usages humides de l'autre niveau"]);
-  const { aireA, aireAB } = airesUnionsOrthogonales(mine, theirs);
-  const ratio = aireAB / aireA;
+  if (estVide(theirs)) return res(rule, NOT_EVALUABLE, null, 0.0, null, ["usages humides de l'autre niveau"]);
+  const ratio = aire(intersection(mine, theirs)) / aire(mine);
   const item = { id: "superposition", score: 100 * Math.min(1.0, ratio / Math.max(v.target_overlap, 1e-9)),
     overlap_ratio: pyRound(ratio, 4), other_elevation_m: o.elevation_m };
   return finish(rule, [item], [], [], ["La superposition géométrique ne prouve pas la possibilité du raccordement."]);
