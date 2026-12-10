@@ -294,8 +294,10 @@ test("15. carte Google de la ville : toujours un bloc [data-carte] dans le bloc 
 test("16. journal des mises à jour : entrée du 10/12/2026 en langage métier", () => {
   const j = lire("src/Renovation/journalMaj.js");
   assert.ok(/date: "2026-12-10"[\s\S]{0,200}fiche commerciale/i.test(j));
-  const debut = j.indexOf("JOURNAL_MAJ = [");
-  assert.ok(j.indexOf("Plan v2") - debut < 1500, "l'entrée Plan v2 reste en tête (verif-division-contraintes)");
+  // Règle de verif-division-contraintes : aucune entrée d'une autre date avant l'entrée « Plan v2 … contraintes ».
+  const iContraintes = j.search(/titre: "[^"]*[Cc]ontraintes[^"]*"/);
+  const iFiche = j.search(/date: "2026-12-10"[\s\S]{0,200}fiche commerciale/i);
+  assert.ok(iContraintes >= 0 && iFiche > iContraintes, "l'entrée de la fiche est placée après l'entrée Plan v2 « contraintes » (verif-division-contraintes)");
 });
 
 let echecs = 0;

@@ -32,6 +32,8 @@ import { readFileSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+// Les appels simulés sont datés du jour réel : la consommation « du jour » (plafonds) se lit sur la date courante.
+const JOUR_FIXTURE = new Date().toISOString().slice(0, 10);
 
 const racine = fileURLToPath(new URL("..", import.meta.url));
 const lire = (rel) => readFileSync(join(racine, rel), "utf8");
@@ -207,7 +209,7 @@ function clientFictif() {
             const t = (tables[table] = tables[table] || []);
             const filtrer = () => t.filter((l) => e.filtres.every(([c, v]) => l[c] === v) && e.gte.every(([c, v]) => l[c] >= v));
             if (e.op === "insert" || e.op === "upsert") {
-              const l = { id: `${table.replace("division_", "")}-${++n}`, created_at: `2026-12-09T10:${String(Math.floor(n / 60)).padStart(2, "0")}:${String(n % 60).padStart(2, "0")}Z`,
+              const l = { id: `${table.replace("division_", "")}-${++n}`, created_at: `${JOUR_FIXTURE}T10:${String(Math.floor(n / 60)).padStart(2, "0")}:${String(n % 60).padStart(2, "0")}Z`,
                 statut: table === "division_assistant_actions" ? "PENDING" : undefined, messages: [], transcription: [], ...e.ligne };
               const u = uniques[table];
               if (u && t.some((x) => u.every((c) => x[c] === l[c]))) return res({ data: null, error: { code: "23505", message: "duplicate key" } });
