@@ -164,8 +164,8 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
 | P1 | Plan de répartition des lots (visuel aux couleurs Profero depuis les lots de la version validée, mention « Plan indicatif, surfaces estimées ») | en ligne (10/12/2026 ; 84 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #524 | auto | aucun lot inventé ; lot sans surface → « surface à confirmer » ; mention présente (données fictives) | |
 | 3m | **Carte du conseiller flottante sur la page publique** : barre fixe en bas sur téléphone (photo + Appeler / WhatsApp / Rendez-vous), bulle sur ordinateur qui s'ouvre en carte complète ; logo + coordonnées générales si la carte n'est pas publiée ; apparaît après le premier écran, cachée pendant le formulaire | en ligne (10/12/2026 ; 84 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #525 | auto (mêmes données publiques figées, aucun champ nouveau) | aucune donnée non publiée affichée ; carte décochée → coordonnées générales ; rien ne masque le formulaire ; `verif-*` vert | |
 | P2 | Import de rendus de projection : nature « projection » distincte des photos réelles, mention incrustée non retirable, checklist « au moins une photo réelle » | en ligne (10/12/2026 ; 88 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #527 | auto (arrêt si migration ou bucket touché) | un rendu ne peut pas être marqué photo réelle ; mention présente sur tous les supports qui l'utilisent | |
-| P3 | Essai : rendu « après travaux » généré par un service d'images à partir d'une photo intérieure | en ligne (10/12/2026 ; 92 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #529 — essai réel attendu (clé `GEMINI_API_KEY` à poser sur Vercel par Matthieu) | **arrêt (choix du service, clé, coût)** | mention incrustée ; aucune photo extérieure envoyée ; coût par image affiché | |
-| P2b | **Visuel de projection autorisé en photo principale** (opportunité, supports, page publique, aperçu de lien), mention toujours incrustée et lisible ; checklist : au moins une photo réelle dans la sélection (plus « en photo principale ») ; message clair quand le crédit Gemini est épuisé | en cours | auto (règle de Matthieu inchangée : mention + au moins une photo réelle) | rendu en principale → mention visible sur chaque support et dans l'aperçu de lien ; sélection sans photo réelle → checklist bloquante ; `verif-*` vert | |
+| P3 | Essai : rendu « après travaux » généré par un service d'images à partir d'une photo intérieure | en ligne (10/12/2026 ; 92 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #529 — essai réel réussi le 10/12 (après alimentation du prépaiement Gemini) | **arrêt (choix du service, clé, coût)** | mention incrustée ; aucune photo extérieure envoyée ; coût par image affiché | |
+| P2b | **Visuel de projection autorisé en photo principale** (opportunité, supports, page publique, aperçu de lien), mention toujours incrustée et lisible ; checklist : au moins une photo réelle dans la sélection (plus « en photo principale ») ; message clair quand le crédit Gemini est épuisé | en ligne (10/12/2026 ; 92 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #543 | auto (règle de Matthieu inchangée : mention + au moins une photo réelle) | rendu en principale → mention visible sur chaque support et dans l'aperçu de lien ; sélection sans photo réelle → checklist bloquante ; `verif-*` vert | |
 | — | **Démonstration fin d'étape 2** | en attente de François (Matthieu) : clé Gemini + essai réel | arrêt | | |
 | 4 | Carrousel 3 à 6 visuels (PNG) + PDF document LinkedIn | à faire | auto | nombre de visuels selon les données disponibles ; aucun visuel vide | |
 | 5 | Textes par réseau + bibliothèque de hashtags dans les réglages admin + longueurs | à faire | auto | longueur sous la limite de chaque réseau ; mention présente ; aucun lien dans le texte Instagram | |
@@ -755,4 +755,23 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
   puis sur OPP-2026-0003 : générer un rendu à partir d'une photo intérieure,
   le garder, importer un vrai rendu d'architecte, regarder plan des lots,
   fiche et page publique (carte flottante sur téléphone).
+
+### Tâche P2b — 10/12/2026 — en ligne (#543)
+
+- **Ce qui change.** Un visuel de projection peut être photo principale ; ordre
+  choisi respecté partout (sélection, liste, supports, page publique, aperçu de
+  lien) ; blocage « jamais seul » retiré de l'éditeur de supports. Mention
+  lisible sur l'image de diffusion (4 formats), l'en-tête de la fiche (11 px),
+  le mémorandum, le héros de la page publique et la vignette de liste.
+  Checklist : « Au moins une photo réelle dans la sélection », bloquant.
+  Message clair « Crédit Gemini épuisé » (402).
+- **Défaut corrigé (depuis P2).** Un rendu choisi via « Choisir parmi les
+  photos du bien » (dossier `projections/`) était enregistré comme photo
+  réelle ; corrigé. Base vérifiée : aucune donnée mal classée.
+- **Vérifié.** `projection` 11, `rendu-ia` 14 (données fictives) ; 92 contrôles
+  verts ; aucune des 5 versions validées ne contient de rendu ; déploiement
+  terminé ; application ouverte.
+- **Limite.** WhatsApp / LinkedIn recadrent l'aperçu de lien : le bandeau en
+  bas du fichier peut être rogné dans la vignette. À vérifier sur un vrai
+  partage.
 
