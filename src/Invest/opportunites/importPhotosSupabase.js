@@ -28,8 +28,9 @@ async function premiersOctets(blob) {
  * `maintenant` : horodatage en millisecondes (nommage des fichiers déposés).
  * Sortie : { ajoutees, deposees, erreurs: [texte] }.
  * Sélection verrouillée : rien n'est lu ni écrit.
+ * `generation` (tâche P3) : note d'un rendu IA gardé, posée sur les visuels de projection ajoutés.
  */
-export async function importerPhotos(supabase, { opp, bien, modifiable, fichiers, auteurId, maintenant, nature = null, copier = copierPhoto }) {
+export async function importerPhotos(supabase, { opp, bien, modifiable, fichiers, auteurId, maintenant, nature = null, generation = null, copier = copierPhoto }) {
   // Tâche P2 : nature choisie à l'import (réelle par défaut) — dossier du bien, sélection et mention incrustée en dépendent.
   const natureChoisie = natureImport(nature);
   const photos = normaliser(photosDeSelection(opp?.selection));
@@ -65,7 +66,8 @@ export async function importerPhotos(supabase, { opp, bien, modifiable, fichiers
     const candidate = candidateImportee(nom, natureChoisie);
     const copie = await copier(supabase, { opportuniteId: opp.id, bienId: bien.id, candidate });
     if (copie.erreur) { erreurs.push(`${candidate.libelle} : déposée dans le dossier du bien mais non copiée (${copie.erreur}).`); continue; }
-    suite = ajouterPhoto(suite, { chemin: copie.chemin, source: candidate.cle, nature: natureDe(candidate) });
+    // Tâche P3 : note `generation` d'un rendu IA gardé (ignorée sur une photo réelle, voir photosOpportunite.mjs).
+    suite = ajouterPhoto(suite, { chemin: copie.chemin, source: candidate.cle, nature: natureDe(candidate), generation });
     copies.push(copie.chemin);
   }
   if (!copies.length) return { ajoutees: 0, deposees: deposes.length, erreurs };

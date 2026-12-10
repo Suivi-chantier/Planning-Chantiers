@@ -11,6 +11,9 @@
 // ou « Visuel de projection » (rendu 3D, home staging virtuel, croquis). Un rendu
 // porte un badge « Projection », la mention incrustée, et n'est jamais la photo
 // principale (règles : natureVisuel.mjs).
+// Tâche P3 (réseaux sociaux) : sur une photo RÉELLE, l'administrateur peut
+// « Générer un rendu après travaux (essai IA) » (RenduIaPanneau.jsx, règles :
+// renduIa.mjs) ; le rendu gardé est un visuel de projection comme un import.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "../../supabase";
 import {
@@ -21,6 +24,8 @@ import { chargerFichiersBien, urlsSignees, urlsFichiersBien, copierPhoto, enregi
 import { ACCEPT_INPUT, importPossible } from "./importPhotos.js";
 import { NATURES, NATURE_DEFAUT, estProjection, BADGE_PROJECTION, MENTION_PROJECTION } from "./natureVisuel.js";
 import { importerPhotos, fichiersDepuisDrive, fichiersDepuisOrdinateur } from "./importPhotosSupabase.js";
+import { renduProposable, LIBELLE_BOUTON_RENDU_IA } from "./renduIa.js";
+import RenduIaPanneau from "./RenduIaPanneau.jsx";
 import {
   getGoogleDriveConfig, driveConfigure, ensureGoogleDriveLibrariesLoaded, explicationDriveNonPret, demanderJetonGoogle, ouvrirPickerImages,
 } from "../googleDrive.js";
@@ -37,7 +42,7 @@ export function BadgeProjection({ style }) {
   );
 }
 
-export default function PhotosOpportunite({ T, opp, bien, modifiable, auteurId, onChange }) {
+export default function PhotosOpportunite({ T, opp, bien, modifiable, auteurId, role = null, onChange }) {
   const photos = useMemo(() => normaliser(photosDeSelection(opp.selection)), [opp.selection]);
   const [urls, setUrls] = useState({});
   const [fichiers, setFichiers] = useState(null); // null = pas encore chargés
@@ -47,6 +52,7 @@ export default function PhotosOpportunite({ T, opp, bien, modifiable, auteurId, 
   const [erreur, setErreur] = useState("");
   const [info, setInfo] = useState("");
   const [nature, setNature] = useState(NATURE_DEFAUT); // nature des prochaines images importées (tâche P2)
+  const [renduPour, setRenduPour] = useState(null); // chemin de la photo réelle dont on prépare un rendu IA (tâche P3)
   const inputRef = useRef(null);
   const jetonRef = useRef("");
 
@@ -182,8 +188,16 @@ export default function PhotosOpportunite({ T, opp, bien, modifiable, auteurId, 
                   <button className="inv-btn inv-btn-out inv-btn-sm" style={bouton} disabled={occupe || i === 0} aria-label="Monter" onClick={() => modifier(deplacerPhoto(photos, p.chemin, -1))}>↑</button>
                   <button className="inv-btn inv-btn-out inv-btn-sm" style={bouton} disabled={occupe || i === photos.length - 1} aria-label="Descendre" onClick={() => modifier(deplacerPhoto(photos, p.chemin, 1))}>↓</button>
                   <button className="inv-btn inv-btn-out inv-btn-sm" disabled={occupe || p.principale || estProjection(p)} title={estProjection(p) ? "Un visuel de projection ne peut pas être la photo principale." : undefined} onClick={() => modifier(designerPrincipale(photos, p.chemin))}>Photo principale</button>
+                  {renduProposable({ role, photo: p, modifiable, places: ajout.places }).ok && (
+                    <button className="inv-btn inv-btn-out inv-btn-sm" data-rendu-ia="bouton" disabled={occupe || renduPour === p.chemin} onClick={() => { setInfo(""); setErreur(""); setRenduPour(p.chemin); }}>{LIBELLE_BOUTON_RENDU_IA}</button>
+                  )}
                   <button className="inv-btn inv-btn-out inv-btn-sm" disabled={occupe} onClick={() => { if (window.confirm("Retirer cette photo de la sélection ? Sa copie sera supprimée, sauf si une version validée l'utilise (l'original du bien n'est jamais touché).")) modifier(retirerPhoto(photos, p.chemin)); }}>Retirer</button>
                 </div>
+              )}
+              {renduPour === p.chemin && renduProposable({ role, photo: p, modifiable, places: ajout.places }).ok && (
+                <RenduIaPanneau T={T} opp={opp} bien={bien} photo={p} url={urls[p.chemin]} modifiable={modifiable} auteurId={auteurId}
+                  onFermer={() => setRenduPour(null)}
+                  onGarde={(message) => { setRenduPour(null); setInfo(message); setFichiers(null); onChange?.(); }} />
               )}
             </div>
           </div>
