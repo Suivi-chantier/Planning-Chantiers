@@ -164,8 +164,8 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
 | P1 | Plan de répartition des lots (visuel aux couleurs Profero depuis les lots de la version validée, mention « Plan indicatif, surfaces estimées ») | en ligne (10/12/2026 ; 84 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #524 | auto | aucun lot inventé ; lot sans surface → « surface à confirmer » ; mention présente (données fictives) | |
 | 3m | **Carte du conseiller flottante sur la page publique** : barre fixe en bas sur téléphone (photo + Appeler / WhatsApp / Rendez-vous), bulle sur ordinateur qui s'ouvre en carte complète ; logo + coordonnées générales si la carte n'est pas publiée ; apparaît après le premier écran, cachée pendant le formulaire | en ligne (10/12/2026 ; 84 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #525 | auto (mêmes données publiques figées, aucun champ nouveau) | aucune donnée non publiée affichée ; carte décochée → coordonnées générales ; rien ne masque le formulaire ; `verif-*` vert | |
 | P2 | Import de rendus de projection : nature « projection » distincte des photos réelles, mention incrustée non retirable, checklist « au moins une photo réelle » | en ligne (10/12/2026 ; 88 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #527 | auto (arrêt si migration ou bucket touché) | un rendu ne peut pas être marqué photo réelle ; mention présente sur tous les supports qui l'utilisent | |
-| P3 | Essai : rendu « après travaux » généré par un service d'images à partir d'une photo intérieure | en cours (service : Google Gemini, décision de Matthieu du 10/12) | **arrêt (choix du service, clé, coût)** | mention incrustée ; aucune photo extérieure envoyée ; coût par image affiché | |
-| — | **Démonstration fin d'étape 2** | à faire | arrêt | | |
+| P3 | Essai : rendu « après travaux » généré par un service d'images à partir d'une photo intérieure | en ligne (10/12/2026 ; 92 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #529 — essai réel attendu (clé `GEMINI_API_KEY` à poser sur Vercel par Matthieu) | **arrêt (choix du service, clé, coût)** | mention incrustée ; aucune photo extérieure envoyée ; coût par image affiché | |
+| — | **Démonstration fin d'étape 2** | en attente de François (Matthieu) : clé Gemini + essai réel | arrêt | | |
 | 4 | Carrousel 3 à 6 visuels (PNG) + PDF document LinkedIn | à faire | auto | nombre de visuels selon les données disponibles ; aucun visuel vide | |
 | 5 | Textes par réseau + bibliothèque de hashtags dans les réglages admin + longueurs | à faire | auto | longueur sous la limite de chaque réseau ; mention présente ; aucun lien dans le texte Instagram | |
 | 6 | Canaux Facebook et Instagram (migration : élargit deux contraintes) | à faire | auto (migration additive vérifiée) | anciennes lignes intactes ; nouveaux canaux acceptés | |
@@ -714,4 +714,32 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
 - **Ce qui sera fait.** Bouton réservé admin, photo intérieure uniquement
   (jamais façade), coût affiché, résultat enregistré automatiquement en
   « Visuel de projection » avec la mention.
+
+### Tâche P3 — 10/12/2026 — en ligne (#529)
+
+- **Ce qui change.** Section Photos : bouton « Générer un rendu après travaux
+  (essai IA) » sur chaque photo réelle, admin / super_admin seulement ; case
+  obligatoire « Photo intérieure, sans façade, sans personne ni plaque/adresse
+  visible » ; 3 styles + consigne de 300 caractères ; coût estimé affiché avant
+  l'envoi (≈ 0,034 $ par image 1K, relevé du 10/12) ; aperçu avant / après ;
+  « Garder » → visuel de projection (dossier `projections/`, mention, jamais
+  principale) avec une note `generation` jamais publiée.
+- **Serveur.** Action `invest_rendu_apres_travaux` de `api/ai.js` (pas de
+  nouvelle fonction Vercel) : jeton, compte actif, branche Invest, rôle
+  admin/super_admin ; `GEMINI_API_KEY` serveur (absente → « Clé Gemini non
+  configurée », aucun appel) ; coupe-circuit IA et 20 rendus / personne / 24 h ;
+  journalisé dans `ia_jobs` sans l'image ; `maxDuration` 60 s ajouté pour
+  `api/ai.js` (pilote). Format Gemini isolé dans `renduIaGemini.mjs`.
+- **Vérifié.** `rendu-ia` 13 (données fictives, Supabase et Gemini simulés) ;
+  92 contrôles verts ; déploiement terminé ; application ouverte. Aucune
+  migration, policy ni rôle modifié.
+- **Non vérifié.** Aucun appel réel à Gemini (pas de clé) : le premier essai
+  peut demander d'ajuster `renduIaGemini.mjs`. « Garder » non essayé en ligne.
+
+### Arrêt — démonstration de fin d'étape 2 — 10/12/2026
+
+- **Attendu de Matthieu.** Poser `GEMINI_API_KEY` sur Vercel et redéployer ;
+  puis sur OPP-2026-0003 : générer un rendu à partir d'une photo intérieure,
+  le garder, importer un vrai rendu d'architecte, regarder plan des lots,
+  fiche et page publique (carte flottante sur téléphone).
 
