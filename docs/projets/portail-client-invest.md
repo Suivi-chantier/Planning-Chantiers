@@ -165,7 +165,7 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 | 7 | Critères de recherche visibles (lecture seule) | en ligne | arrêt droits (accord de Matthieu le 10/12) | vue appliquée (20261210080649) ; 6 colonnes ; visiteur et compte sans portail refusés après application ; 68 contrôles verts | #506 |
 | 8 | Biens montrés : case « Montrer au client » et motif d'écart sur la recherche (`invest_propositions`) ; vue client | en ligne | arrêt droits (accord de Matthieu le 10/12) | migration appliquée (20261210094348) ; 14 propositions, 0 montrée ; 4 contraintes ; visiteur et compte sans portail refusés après application ; 70 contrôles verts | #513 |
 | 9a | Envoi d'une opportunité validée au client ; liste et fiche (textes et chiffres de la version validée) dans le portail | en ligne | arrêt droits (accord de Matthieu le 10/12) | migration appliquée (20261210104716) ; 0 envoi ; visiteur, compte sans portail refusés après application ; envoi et aperçu refusés hors droits ; banc 25 tests vert ; contrôles verts | #518 |
-| 9b | Photos (liens temporaires) et mémorandum figé de la version validée dans le portail | à faire | arrêt droits | aucune photo ni page interne servie hors version validée | |
+| 9b | Photos (liens temporaires) et mémorandum figé de la version validée dans le portail | en attente de François (contrôle rouge après 2 corrections + migration et fonction Edge non appliquées) | arrêt droits | aucune photo ni page interne servie hors version validée ; banc 65/65 sur la vraie base (annulé) ; 87 contrôles verts, 1 rouge (script de test) | #526 |
 | 10 | Réponse du client (3 choix, motif, délai 3 jours, « Sans réponse » après) | à faire | auto + migration additive | réponse après délai refusée ; tâche conseiller créée | |
 | 6b | Lien de réservation Google Agenda du conseiller (rendez-vous téléphonique par défaut) dans sa fiche | en ligne (avec la tâche 6) | auto + migration additive | seuls les liens Google Agenda acceptés par la base ; sans lien : pas de bouton | #497 |
 | 11 | « Intéressé » → tâche conseiller + page de réservation du conseiller | à faire | auto | tâche créée une seule fois même si le client clique deux fois | |
@@ -206,7 +206,13 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 
 ## Questions ouvertes (à trancher avant la tâche concernée)
 
-**Aucune question en attente au 10/12/2026.**
+**En attente (10/12/2026) — tâche 9b :** « Autorises-tu (1) une 3e correction
+limitée au script de test rouge, (2) l'application de la migration 9b et le
+déploiement de la fonction portail-proposition-photos, (3) les choix par
+défaut sur les cas douteux : total « Investissement global (honoraires
+inclus) » montré sans détail, typologie et mentions avant/après travaux
+montrées, texte libre du conseiller montré ? » Éléments : compte rendu 9b ;
+demande de fusion #526.
 
 **Tranchée le 10/12/2026 :** tâche 9a, envoi des propositions — « oui, applique-la ».
 
@@ -619,5 +625,23 @@ identiques. Base : 3 opportunités, 4 versions toutes validées, 14 dossiers
 sous mission signée, 2 comptes portail. Captures (exemple issu des tests,
 données fictives) dans `docs/projets/captures/portail-t9/`.
 
-**Prochaine étape pour la session qui reprend :** tâche 9b (photos et
-mémorandum figé — arrêt droits).
+### Tâche 9b — photos et mémorandum (10/12/2026, en attente de François)
+
+Demande de fusion #526 (branche `claude/portail-t9b-memorandum-202612101053`),
+migration `20261210170000_portail_client_invest_photos_memorandum.sql` et
+fonction Edge `portail-proposition-photos` **non appliquées / non déployées**.
+Mémorandum figé une fois par version à l'envoi (`invest_figer_memorandum`),
+contrôlé en base (`invest_memorandum_controle` : chiffres = version validée,
+aucune donnée interne ni adresse), non réécrivable ; blocs dépubliés (tâche
+3l) absents. Photos : celles de la version validée, seulement si le point de
+check-list « aucune photo ne permet de retrouver l'adresse » est coché ;
+liens signés 30 min par la fonction Edge, chemins jamais exposés ; envoi
+retiré = plus rien servi. Banc sur la vraie base (transaction annulée, 2
+comptes portail réels, données fictives) : 65/65, base intacte. Arrêt : le
+contrôle « Verify Portail client Invest » reste rouge après 2 corrections
+(nouveau script `verif-portail-photos-memorandum`, cas 11, 14, 18 : base de
+test incomplète et options de compilation manquantes — défaut du script, pas
+du produit). Cas douteux listés dans la question en attente.
+
+**Prochaine étape pour la session qui reprend :** attendre la réponse de
+François sur la tâche 9b.
