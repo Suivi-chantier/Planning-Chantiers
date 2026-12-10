@@ -154,6 +154,7 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
 | 3d | Retour en arrière : « Annuler la réservation » (réservée → en commercialisation) et « Retirer de la commercialisation » (en commercialisation → validée), admin et direction, motif obligatoire, tracé dans le journal | en ligne (09/12/2026 ; 79 contrôles verts ; déploiement terminé ; application ouverte sans erreur) | auto | contrôle (données fictives) : seuls ces deux retours sont ouverts ; motif vide refusé ; commercial / conseiller refusés ; événement écrit avec le motif ; page publique hors commercialisation → 404 inchangé #500 |
 | 3e | **Nouvelle version à la demande** : bouton « Préparer une nouvelle version » sur une opportunité validée ou en commercialisation, même sans changement du bien (admin/direction), pour ajouter des photos ou profiter des nouveaux supports | en ligne (09/12/2026 ; 80 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #501 | mise en ligne seule | bouton visible et actif sur OPP-2026-0003 ; version 1 inchangée ; nouvelle version en préparation, diffusion bloquée jusqu'à validation ; `verif-*` vert | |
 | 3f | **Fiche commerciale mise en page A4** : tient sur une page quand c'est possible (resserrage raisonnable), sinon découpée proprement en autant de pages A4 que nécessaire, jamais un bloc coupé ; en-tête court, pied avec mention prévisionnelle et « page n / N » sur chaque page ; même mise en page à l'écran, à l'impression et dans le PDF | en ligne (10/12/2026 ; 81 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #507 | mise en ligne seule | contrôle (données fictives) : fiche courte → 1 page ; légèrement longue → 1 page resserrée ; longue → 2 pages sans bloc coupé, mention sur chaque page ; fichiers déjà générés inchangés ; `verif-*` vert | |
+| 3g | **Carte : même clé Google que la carte du Stock de biens** (module partagé de clé, une seule source) | en cours | mise en ligne seule | carte du Stock inchangée ; fiche : clé du Stock utilisée ; `verif-*` vert | |
 | — | **Démonstration fin d'étape 1** | en attente de Matthieu (3e en ligne : Matthieu prépare la version 2 via « Préparer une nouvelle version ») | arrêt | | |
 | P1 | Plan de répartition des lots (visuel aux couleurs Profero depuis les lots de la version validée, mention « Plan indicatif, surfaces estimées ») | à faire | auto | aucun lot inventé ; lot sans surface → « surface à confirmer » ; mention présente (données fictives) | |
 | P2 | Import de rendus de projection : nature « projection » distincte des photos réelles, mention incrustée non retirable, checklist « au moins une photo réelle » | à faire | auto (arrêt si migration ou bucket touché) | un rendu ne peut pas être marqué photo réelle ; mention présente sur tous les supports qui l'utilisent | |
@@ -262,6 +263,11 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
   ou ajustée au nombre de pages nécessaire, format adapté. Constat : la fiche est
   un seul bloc découpé par tranches A4 fixes (blocs coupés possibles). Ajout de
   la tâche 3f.
+- **10/12/2026** — Matthieu demande d'utiliser pour la carte de la fiche la même
+  clé que la carte du Stock de biens. Test : cette clé (AIzaSyB9…) répond « API
+  non activée » (facturation présente), contre « facturation absente » pour la
+  clé Rénovation. Ajout de la tâche 3g ; Matthieu n'a plus qu'à activer Maps
+  Static API sur le projet de cette clé.
 
 ## Comptes rendus
 
