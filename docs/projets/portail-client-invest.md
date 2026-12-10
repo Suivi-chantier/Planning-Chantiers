@@ -170,8 +170,8 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 | 6b | Lien de réservation Google Agenda du conseiller (rendez-vous téléphonique par défaut) dans sa fiche | en ligne (avec la tâche 6) | auto + migration additive | seuls les liens Google Agenda acceptés par la base ; sans lien : pas de bouton | #497 |
 | 11 | « Intéressé » → tâche conseiller + page de réservation du conseiller | en ligne | auto | double clic : 1 envoi à l'écran, 1 tâche en base (banc sur la vraie base, annulé) ; aucune migration ; 73 contrôles verts | #535 |
 | 11a | Réglage « Responsable d'équipe » (choisi par admin / direction) | en ligne (personne à désigner depuis l'écran) | arrêt droits (accord de Matthieu le 10/12) | migration appliquée (20261210195820) ; visiteur et compte sans droits refusés après application ; banc 30/30 ; 78 contrôles verts | #540 |
-| 11b | Délai dépassé : « Sans réponse », tâche de relance, notification au responsable d'équipe ; bouton « Confier à un autre conseiller » pour lui seul | en attente de François (migration non appliquée) | arrêt droits (réattribution, tâche planifiée) | aucune réattribution sans clic du responsable ; ancien et nouveau conseiller notés dans l'historique ; banc conforme ; 80 contrôles verts | #544 |
-| — | **Démonstration étape 5** | à faire | arrêt | | |
+| 11b | Délai dépassé : « Sans réponse », tâche de relance, notification au responsable d'équipe ; bouton « Confier à un autre conseiller » pour lui seul | en ligne | arrêt droits (accord de Matthieu le 10/12) | migration appliquée (20261210204156) ; tâche planifiée active (minute 23) ; passage à vide : 0 / 0 ; fonctions refusées hors droits après application ; 80 contrôles verts | #544 |
+| — | **Démonstration étape 5** | en attente de François | arrêt | | |
 | 12 | Fil de messages (table, écriture par fonction de la base, côté client et côté fiche client) | à faire | arrêt droits | banc étanchéité ; message vide / trop long refusé | |
 | 13 | Alerte conseiller à chaque message client (bandeau fiche + notification) | à faire | auto | | |
 | 14a | Modèle unique d'e-mail client (module pur partagé) ; inventaire des e-mails clients existants | à faire (inventaire fait le 09/12, voir compte rendu ; reste le module de modèle unique) | auto | aperçu de chaque e-mail ; contrôle : tout e-mail client passe par le modèle | |
@@ -206,14 +206,16 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 
 ## Questions ouvertes (à trancher avant la tâche concernée)
 
-**En attente (10/12/2026) — tâche 11b :** « Peut-on appliquer la migration
-11b (relance et notification au responsable chaque heure, bouton « Confier à un
-autre conseiller » réservé au responsable d'équipe désigné) ? » Éléments :
-compte rendu tâche 11b ; #544.
+**En attente (10/12/2026) — démonstration de l'étape 5 :** propositions
+envoyées (9a, 9b), réponse du client (10), rendez-vous (11), responsable
+d'équipe (11a), sans réponse et réattribution (11b). Question : « Démonstration
+de l'étape 5 validée, ou points à reprendre ? »
 
 **Ouverte (non bloquante) :** qui désigner comme responsable d'équipe ? La
 désignation se fait par un administrateur dans Réglages Invest → Utilisateurs.
 Tant que personne n'est désigné, la tâche 11b doit l'afficher clairement.
+
+**Tranchée le 10/12/2026 :** tâche 11b — « oui, applique-la ».
 
 **Tranchée le 10/12/2026 :** tâche 11a, réglage « Responsable d'équipe » —
 « oui, applique-la » (la personne à désigner n'a pas été précisée).
@@ -729,7 +731,7 @@ droit visiteur ni d'écriture directe, 3 fonctions à search_path vide, compte
 sans droits refusé ; 0 désignation ; #540 fusionnée, déploiement terminé,
 application ouverte sans erreur.
 
-### Tâche 11b — sans réponse, relance, réattribution (10/12/2026, en attente de François)
+### Tâche 11b — sans réponse, relance, réattribution (10/12/2026, en ligne)
 
 Demande de fusion #544 (80 contrôles verts), migration
 `20261210210000_portail_client_invest_sans_reponse.sql` **non appliquée**.
@@ -753,5 +755,13 @@ base intacte. Non vérifié : passage réel de la tâche planifiée, e-mail inte
 du matin `cron-invest-echeances` sur ces relances ; un profil « agent EDL »
 Invest actif peut être choisi comme conseiller.
 
-**Prochaine étape pour la session qui reprend :** attendre la réponse de
-François sur la tâche 11b.
+Mise en service (10/12) : migration appliquée (20261210204156) ; après
+application : tâche planifiée active (12 tâches planifiées au total), table
+d'historique avec `profero_collaborateurs_seulement`, traitement non exécutable
+par authenticated ni service_role, réattribution et contexte refusés à un
+compte sans droits ; passage à vide du traitement : 0 relance, 0 notification
+(aucun envoi réel) ; #544 fusionnée, déploiement terminé, application ouverte
+sans erreur.
+
+**Prochaine étape pour la session qui reprend :** démonstration de l'étape 5
+(arrêt), puis tâche 12 (fil de messages — arrêt droits).
