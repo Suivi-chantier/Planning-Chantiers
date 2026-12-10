@@ -93,7 +93,9 @@ async function traiterEnvoi({ corps, jeton, lecture, mod, depot, cles, maintenan
   if (horo !== "ok") return { statut: 400, corps: { erreur: "formulaire_expire" } };
 
   const v = demandeMod.validerDemande(corps);
-  if (!v.ok) return { statut: 400, corps: { erreur: "invalide", champs: v.champs } };
+  // Refus 400, rien d'écrit : nom, prénom, e-mail ET téléphone obligatoires (tâche 3j réseaux).
+  // Messages fabriqués par le module de validation, jamais d'écho de la saisie.
+  if (!v.ok) return { statut: 400, corps: { erreur: "invalide", champs: v.champs, messages: v.messages, message: demandeMod.resumeErreurs(v.champs) } };
 
   const texte = demandeMod.texteConsentement(lecture.reponse.coordonnees && lecture.reponse.coordonnees.email);
   if (!texte) return { statut: 503, corps: { erreur: "indisponible" } };

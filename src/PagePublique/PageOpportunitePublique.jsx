@@ -23,6 +23,8 @@ import React, { useEffect, useState } from "react";
 import { htmlLogoGroupe, LOGO_SYMBOLE_DEFAUT } from "../Invest/logoGroupe.js";
 import { urlCarteVille, cleGoogleMapsNavigateur } from "../Invest/opportunites/supports/carteVille.js";
 import { lienTelephone, lienWhatsappPublic, lienRdvValide, photoValide, initiales, ROLE_PUBLIC, telephoneLisible } from "../Invest/opportunites/supports/carteConseiller.js";
+import { lieuPublic } from "../Invest/opportunites/supports/lieuPublic.js";
+import { validerDemande, resumeErreurs, LIBELLES_CHAMPS } from "../Invest/opportunites/demandePublique.js";
 
 const LOGO_HTML = htmlLogoGroupe({ symboleUrl: LOGO_SYMBOLE_DEFAUT, variante: "clair", hauteur: 52 });
 const C = { marine: "#071426", bleu: "#133477", or: "#d6a84c", orFonce: "#b8872c", creme: "#f7f1e5", encre: "#111827", doux: "#667085", bord: "rgba(15,23,42,.12)" };
@@ -75,6 +77,8 @@ const CSS = `
   .pp-conso{display:flex;gap:10px;align-items:flex-start;margin-top:14px;font-size:12.5px;line-height:1.45;color:${C.encre}}
   .pp-conso input{margin-top:3px;width:20px;height:20px;flex:none}
   .pp-msg-err{color:#b91c1c;font-size:13.5px;margin:10px 0 0}
+  .pp-err-champ{color:#b91c1c;font-size:12.5px;line-height:1.35;margin:4px 0 0}
+  .pp-manque{color:${C.doux};font-size:12.5px;line-height:1.4;margin:10px 0 0}
   .pp-msg-ok{background:#ecfdf3;border:1px solid #86efac;border-radius:12px;padding:14px;font-size:15px;color:#14532d;margin-top:12px}
   .pp-form-actions{display:flex;gap:10px;margin-top:16px}
   .pp-form-actions button{flex:1;font:700 15px 'Inter',system-ui,sans-serif;border-radius:12px;padding:13px 10px;min-height:46px;cursor:pointer}
@@ -124,15 +128,18 @@ const OBJETS = {
   interesse: "",
 };
 const TITRES_FORMULAIRE = { dossier: "Recevoir le dossier complet", rendez_vous: "Prendre rendez-vous", interesse: "Je suis intéressé" };
-const NOMS_CHAMPS = { nom: "le nom", prenom: "le prénom", email: "l'e-mail", telephone: "le téléphone", budget: "le budget", message: "le message", consentement: "la case de consentement" };
 const VIDE = { nom: "", prenom: "", email: "", telephone: "", budget: "", message: "", site_web: "", consentement: false };
 
 // Formulaire d'intérêt (tâche 18). Le navigateur ne décide de rien : la route serveur
 // revalide tout, fabrique elle-même le texte de consentement et limite les envois.
+// Tâche 3j réseaux : nom, prénom, e-mail ET téléphone obligatoires. La page applique
+// la MÊME fonction de validation que le serveur (validerDemande) : message sous chaque
+// champ, et la liste de ce qui manque à côté du bouton Envoyer.
 function FormulaireInteret({ jeton, rep, objet, onFermer }) {
   const [champs, setChamps] = useState({ ...VIDE, message: OBJETS[objet] || "" });
   const [acces, setAcces] = useState({ statut: "chargement", t: "", consentement: "" });
-  const [envoi, setEnvoi] = useState({ statut: "repos", message: "", champs: [] });
+  const [envoi, setEnvoi] = useState({ statut: "repos", message: "", champs: [], messages: {} });
+  const [tente, setTente] = useState(false); // messages sous les champs après un premier essai d'envoi
   const email = rep?.coordonnees?.email;
 
   const obtenirAcces = async () => {
@@ -146,17 +153,32 @@ function FormulaireInteret({ jeton, rep, objet, onFermer }) {
   };
   useEffect(() => { let a = false; obtenirAcces().then((x) => { if (!a) setAcces(x); }); return () => { a = true; }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const maj = (k) => (e) => setChamps((c) => ({ ...c, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value }));
-  const enErreur = (k) => (envoi.champs.includes(k) ? "pp-erreur-champ" : "");
+  const maj = (k) => (e) => {
+    const v = e.target.type === "checkbox" ? e.target.checked : e.target.value;
+    setChamps((c) => ({ ...c, [k]: v }));
+    // Le message du serveur sur ce champ s'efface dès qu'on le corrige.
+    setEnvoi((x) => (x.messages?.[k] ? { ...x, messages: { ...x.messages, [k]: "" } } : x));
+  };
+  // Validation recalculée à chaque frappe : même règle que le serveur.
+  const verif = validerDemande(champs);
+  const erreursPage = verif.ok ? {} : verif.messages;
+  // Après un essai : erreurs de la page ; sinon celles renvoyées par le serveur.
+  const messageChamp = (k) => (tente && erreursPage[k]) || envoi.messages?.[k] || "";
+  const enErreur = (k) => (messageChamp(k) ? "pp-erreur-champ" : "");
+  const sousChamp = (k) => (messageChamp(k) ? <p className="pp-err-champ" id={`pp-err-${k}`}>{messageChamp(k)}</p> : null);
+  // Message général : ce qui manque encore (après un essai), sinon l'erreur de l'envoi.
+  // Une erreur de champ du serveur disparaît quand tous les champs en cause sont corrigés.
+  const erreurChampsRestante = (envoi.champs || []).some((k) => envoi.messages?.[k]);
+  const messageGeneral = envoi.statut !== "erreur" ? ""
+    : tente && !verif.ok ? resumeErreurs(verif.champs)
+      : (envoi.champs || []).length && !erreurChampsRestante ? "" : envoi.message;
+  const aria = (k) => (messageChamp(k) ? { "aria-invalid": true, "aria-describedby": `pp-err-${k}` } : {});
 
   const envoyer = async (e) => {
     e.preventDefault();
-    const manques = [];
-    if (!champs.nom.trim()) manques.push("nom");
-    if (!champs.email.trim() && !champs.telephone.trim()) manques.push("email", "telephone");
-    if (!champs.consentement) manques.push("consentement");
-    if (manques.length) return setEnvoi({ statut: "erreur", champs: manques, message: !champs.consentement && manques.length === 1 ? "Merci de cocher la case de consentement pour envoyer votre demande." : "Merci de renseigner votre nom, un e-mail ou un téléphone, et de cocher la case de consentement." });
-    setEnvoi({ statut: "envoi", message: "", champs: [] });
+    setTente(true);
+    if (!verif.ok) return setEnvoi({ statut: "erreur", champs: verif.champs, messages: {}, message: resumeErreurs(verif.champs) });
+    setEnvoi({ statut: "envoi", message: "", champs: [], messages: {} });
     try {
       const r = await fetch("/api/opportunite-publique", {
         method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
@@ -169,7 +191,8 @@ function FormulaireInteret({ jeton, rep, objet, onFermer }) {
       if (j.erreur === "trop_rapide") return setEnvoi({ statut: "erreur", champs: [], message: "Merci de patienter quelques secondes, puis d'appuyer de nouveau sur Envoyer." });
       if (j.erreur === "formulaire_expire") { obtenirAcces().then(setAcces); return setEnvoi({ statut: "erreur", champs: [], message: "Le formulaire avait expiré. Il est rechargé : appuyez de nouveau sur Envoyer." }); }
       if (j.erreur === "invalide" && Array.isArray(j.champs) && j.champs.length) {
-        return setEnvoi({ statut: "erreur", champs: j.champs, message: `Merci de vérifier : ${j.champs.map((k) => NOMS_CHAMPS[k] || k).join(", ")}.` });
+        const champsServeur = j.champs.filter((k) => LIBELLES_CHAMPS[k]);
+        return setEnvoi({ statut: "erreur", champs: champsServeur, messages: j.messages && typeof j.messages === "object" ? j.messages : {}, message: resumeErreurs(champsServeur) || "Merci de vérifier le formulaire." });
       }
       return setEnvoi({ statut: "erreur", champs: [], message: "Envoi impossible pour le moment. Réessayez dans quelques minutes" + (email ? ` ou écrivez-nous à ${email}.` : ".") });
     } catch { return setEnvoi({ statut: "erreur", champs: [], message: "Envoi impossible : vérifiez votre connexion et réessayez." }); }
@@ -193,32 +216,41 @@ function FormulaireInteret({ jeton, rep, objet, onFermer }) {
             </>
           ) : (
             <form onSubmit={envoyer} noValidate>
+              <p className="pp-mention" style={{ margin: "10px 0 0" }}>Les champs marqués * sont obligatoires.</p>
               <label htmlFor="pp-nom">Nom *</label>
-              <input id="pp-nom" type="text" autoComplete="family-name" maxLength={100} className={enErreur("nom")} value={champs.nom} onChange={maj("nom")} />
-              <label htmlFor="pp-prenom">Prénom</label>
-              <input id="pp-prenom" type="text" autoComplete="given-name" maxLength={100} className={enErreur("prenom")} value={champs.prenom} onChange={maj("prenom")} />
-              <label htmlFor="pp-email">E-mail</label>
-              <input id="pp-email" type="email" autoComplete="email" maxLength={200} className={enErreur("email")} value={champs.email} onChange={maj("email")} />
-              <label htmlFor="pp-tel">Téléphone</label>
-              <input id="pp-tel" type="tel" autoComplete="tel" maxLength={30} className={enErreur("telephone")} value={champs.telephone} onChange={maj("telephone")} />
-              <p className="pp-mention" style={{ margin: "4px 0 0" }}>Un e-mail ou un téléphone, au moins l'un des deux.</p>
+              <input id="pp-nom" type="text" autoComplete="family-name" maxLength={100} required className={enErreur("nom")} {...aria("nom")} value={champs.nom} onChange={maj("nom")} />
+              {sousChamp("nom")}
+              <label htmlFor="pp-prenom">Prénom *</label>
+              <input id="pp-prenom" type="text" autoComplete="given-name" maxLength={100} required className={enErreur("prenom")} {...aria("prenom")} value={champs.prenom} onChange={maj("prenom")} />
+              {sousChamp("prenom")}
+              <label htmlFor="pp-email">E-mail *</label>
+              <input id="pp-email" type="email" autoComplete="email" maxLength={200} required className={enErreur("email")} {...aria("email")} value={champs.email} onChange={maj("email")} />
+              {sousChamp("email")}
+              <label htmlFor="pp-tel">Téléphone *</label>
+              <input id="pp-tel" type="tel" autoComplete="tel" maxLength={30} required className={enErreur("telephone")} {...aria("telephone")} value={champs.telephone} onChange={maj("telephone")} />
+              {sousChamp("telephone")}
               <label htmlFor="pp-budget">Budget envisagé (€, facultatif)</label>
-              <input id="pp-budget" type="text" inputMode="decimal" maxLength={15} className={enErreur("budget")} value={champs.budget} onChange={maj("budget")} />
+              <input id="pp-budget" type="text" inputMode="decimal" maxLength={15} className={enErreur("budget")} {...aria("budget")} value={champs.budget} onChange={maj("budget")} />
+              {sousChamp("budget")}
               <label htmlFor="pp-message">Message (facultatif)</label>
-              <textarea id="pp-message" maxLength={2000} className={enErreur("message")} value={champs.message} onChange={maj("message")} />
+              <textarea id="pp-message" maxLength={2000} className={enErreur("message")} {...aria("message")} value={champs.message} onChange={maj("message")} />
+              {sousChamp("message")}
               {/* Champ piège : invisible pour une personne, rempli par les robots. */}
               <div className="pp-piege" aria-hidden="true">
                 <label htmlFor="pp-site">Ne pas remplir</label>
                 <input id="pp-site" type="text" tabIndex={-1} autoComplete="off" value={champs.site_web} onChange={maj("site_web")} />
               </div>
               <label className="pp-conso" htmlFor="pp-consent" style={{ fontWeight: 400 }}>
-                <input id="pp-consent" type="checkbox" checked={champs.consentement} onChange={maj("consentement")} />
-                <span className={enErreur("consentement")}>{acces.consentement}</span>
+                <input id="pp-consent" type="checkbox" required checked={champs.consentement} onChange={maj("consentement")} {...aria("consentement")} />
+                <span className={enErreur("consentement")}>{acces.consentement} *</span>
               </label>
-              {envoi.statut === "erreur" && <p className="pp-msg-err" role="alert">{envoi.message}</p>}
+              {sousChamp("consentement")}
+              {messageGeneral && <p className="pp-msg-err" role="alert" id="pp-manque">{messageGeneral}</p>}
+              {/* Le bouton Envoyer explique ce qui manque encore, avant même un essai. */}
+              {!messageGeneral && !verif.ok && <p className="pp-manque" id="pp-manque">{resumeErreurs(verif.champs)}</p>}
               <div className="pp-form-actions">
                 <button type="button" style={{ border: `1px solid ${C.marine}`, background: "#fff", color: C.marine }} onClick={onFermer}>Annuler</button>
-                <button type="submit" disabled={envoi.statut === "envoi"} style={{ border: `1px solid ${C.or}`, background: `linear-gradient(135deg,#fff0c8,${C.or})`, color: C.marine }}>{envoi.statut === "envoi" ? "Envoi…" : "Envoyer"}</button>
+                <button type="submit" disabled={envoi.statut === "envoi"} aria-describedby={!verif.ok ? "pp-manque" : undefined} style={{ border: `1px solid ${C.or}`, background: `linear-gradient(135deg,#fff0c8,${C.or})`, color: C.marine }}>{envoi.statut === "envoi" ? "Envoi…" : "Envoyer"}</button>
               </div>
             </form>
           )}
@@ -260,7 +292,8 @@ export default function PageOpportunitePublique() {
   const rep = etat.rep;
   const principale = (rep.photos || []).find((p) => p.principale) || rep.photos?.[0];
   const autres = (rep.photos || []).filter((p) => p !== principale);
-  const lieu = [rep.ville, rep.secteur].filter(Boolean).join(" · ");
+  // Secteur identique à la ville (casse, accents, espaces) : une seule fois (tâche 3j réseaux).
+  const lieu = lieuPublic(rep.ville, rep.secteur);
   // Le formulaire n'est proposé qu'avec un e-mail de contact (droits d'accès et de suppression).
   const avecFormulaire = !!rep.coordonnees?.email;
   const dossier = avecFormulaire ? null : lienDossier(rep), rdv = avecFormulaire ? null : lienRendezVous(rep);

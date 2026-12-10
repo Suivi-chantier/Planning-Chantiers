@@ -14,6 +14,7 @@ import { readdirSync } from "node:fs";
 import { nouvelleBase, sous, J, lanceur, lire } from "./lib/banc-invest.mjs";
 import {
   validerDemande, piegeRempli, texteConsentement, userAgentCourt, estDoublonEnAttente, motifLimite, saisieDepuisDemande, compterDemandesNouvelles, miseAJourTraitement,
+  telephoneValide, emailValide, resumeErreurs, MESSAGES_CHAMPS, LIBELLES_CHAMPS,
   LIMITES, DELAI_MIN_MS, DELAI_MAX_MS, LIMITE_PAR_IP, LIMITE_PAR_OPPORTUNITE, MESSAGE_MERCI, SOURCE_PROSPECT, OBJETS_DEMANDE,
 } from "../src/Invest/opportunites/demandePublique.mjs";
 import { prospectDepuisSaisie } from "../src/Invest/opportunites/interets.mjs";
@@ -21,6 +22,10 @@ import { chercherCandidats } from "../src/Invest/crm/rapprochement.mjs";
 import { rechercherCandidats } from "../src/Invest/opportunites/interetsSupabase.js";
 import { rapprocherDemande, ignorerDemande } from "../src/Invest/opportunites/demandesSupabase.js";
 import { creerLimiteur } from "../api/_lib/limiteDebit.js";
+import { lieuPublic, memeLieu, partiesLieu } from "../src/Invest/opportunites/supports/lieuPublic.mjs";
+import { textesApercu } from "../src/Invest/opportunites/pagePublique.mjs";
+import { htmlLocalisation } from "../src/Invest/opportunites/supports/commun.mjs";
+import { construireTextePublication } from "../src/Invest/opportunites/supports/textePublication.mjs";
 
 const require = createRequire(import.meta.url);
 const { creerHandler } = require("../api/opportunite-publique.js");
@@ -285,11 +290,16 @@ test("13. consentement : obligatoire et strictement vrai ; refus listé par nom 
   }
 });
 
-test("14. validation stricte : nom, contact (e-mail ou téléphone), formats, longueurs, types ; aucune insertion", async () => {
+// Tâche 3j réseaux (demande de Matthieu) : l'ancienne règle « un e-mail OU un téléphone » devient
+// « un e-mail ET un téléphone », avec nom et prénom obligatoires. Les cas de téléphone invalide
+// n'effacent plus l'e-mail (ils l'effaçaient pour isoler le téléphone, seul contact à l'époque) :
+// chaque refus est maintenant attribué à SON champ. Aucune assertion de fond retirée.
+test("14. validation stricte : nom, prénom, e-mail ET téléphone, formats, longueurs, types ; aucune insertion", async () => {
   const mauvais = {
     "nom vide": { nom: "  " }, "nom trop long": { nom: "x".repeat(LIMITES.nom + 1) }, "nom objet": { nom: { a: 1 } },
     "ni e-mail ni téléphone": { email: "", telephone: "" }, "e-mail invalide": { email: "pas-un-mail" }, "e-mail à virgule": { email: "a,b@exemple.fr" }, "e-mail trop long": { email: `${"a".repeat(200)}@exemple.fr` },
-    "téléphone lettres": { email: "", telephone: "abc" }, "téléphone trop court": { email: "", telephone: "12" }, "téléphone trop long": { email: "", telephone: "1".repeat(31) },
+    "téléphone lettres": { telephone: "abc" }, "téléphone trop court": { telephone: "12" }, "téléphone trop long": { telephone: "1".repeat(31) },
+    "prénom vide": { prenom: "  " }, "e-mail absent (téléphone fourni)": { email: "" }, "téléphone absent (e-mail fourni)": { telephone: "" },
     "message trop long": { message: "m".repeat(LIMITES.message + 1) }, "budget négatif": { budget: "-5" }, "budget texte": { budget: "beaucoup" }, "budget énorme": { budget: 1e12 },
     "prénom trop long": { prenom: "p".repeat(101) }, "prénom nombre": { prenom: 12 },
   };
@@ -305,27 +315,33 @@ test("14. validation stricte : nom, contact (e-mail ou téléphone), formats, lo
   const t = await b.jeton(); horloge += 10_000;
   assert.equal((await b.appeler({ corps: { jeton: JETON, t, nom: "x".repeat(30000), consentement: true } })).statut, 404, "corps énorme : refusé comme un corps sans jeton (même 404)");
   assert.equal((await b.appeler({ corps: "pas du json{" })).statut, 404, "JSON invalide : traité comme sans jeton");
-  // Valides : e-mail seul, téléphone seul, budget avec espaces et virgule.
-  assert.equal(validerDemande({ nom: "Dupont", email: "A@Exemple.FR ", consentement: true }).demande.email, "a@exemple.fr");
-  assert.equal(validerDemande({ nom: "Dupont", telephone: "+33 6 12 34 56 78", consentement: true }).ok, true);
-  assert.equal(validerDemande({ nom: "Dupont", email: "a@exemple.fr", budget: "250 000,5 €", consentement: true }).demande.budget_declare, 250000.5);
-  assert.equal(validerDemande({ nom: "Dupont", email: "a@exemple.fr", budget: "", consentement: true }).demande.budget_declare, null, "budget absent = null, pas 0");
-  assert.equal(validerDemande({ nom: "Dupont\u0000", email: "a@exemple.fr", message: "ligne1\r\nligne2\u0007", consentement: true }).demande.message, "ligne1\nligne2");
+  // Valides (les 4 champs remplis) : e-mail normalisé, téléphone +33, budget avec espaces et virgule.
+  // Avant la tâche 3j, « e-mail seul » et « téléphone seul » étaient acceptés ; ils sont désormais
+  // refusés (l'autre champ manque) : vérifié juste après, puis acceptés une fois l'autre ajouté.
+  const V = { nom: "Dupont", prenom: "Alice", email: "a@exemple.fr", telephone: "06 12 34 56 78", consentement: true };
+  assert.equal(validerDemande({ ...V, email: "A@Exemple.FR " }).demande.email, "a@exemple.fr");
+  assert.deepEqual(validerDemande({ nom: "Dupont", prenom: "Alice", email: "A@Exemple.FR ", consentement: true }).champs, ["telephone"], "e-mail seul : refusé, le téléphone manque");
+  assert.deepEqual(validerDemande({ nom: "Dupont", prenom: "Alice", telephone: "+33 6 12 34 56 78", consentement: true }).champs, ["email"], "téléphone seul : refusé, l'e-mail manque");
+  assert.equal(validerDemande({ ...V, telephone: "+33 6 12 34 56 78" }).ok, true);
+  assert.equal(validerDemande({ ...V, budget: "250 000,5 €" }).demande.budget_declare, 250000.5);
+  assert.equal(validerDemande({ ...V, budget: "" }).demande.budget_declare, null, "budget absent = null, pas 0");
+  assert.equal(validerDemande({ ...V, message: "" }).demande.message, null, "message facultatif");
+  assert.equal(validerDemande({ ...V, nom: "Dupont\u0000", message: "ligne1\r\nligne2\u0007" }).demande.message, "ligne1\nligne2");
 });
 
 test("15. limite : 3 envois par IP et par opportunité sur une heure (4e refusé), 30 par opportunité, fenêtre qui se vide", async () => {
   assert.equal(LIMITE_PAR_IP, 3); assert.equal(LIMITE_PAR_OPPORTUNITE, 30);
   const b = banc();
   const codes = [];
-  for (let i = 0; i < 5; i++) codes.push((await b.envoyer({ email: `n${i}@exemple.fr`, telephone: "" }, { ip: "198.51.100.1" })).statut);
+  for (let i = 0; i < 5; i++) codes.push((await b.envoyer({ email: `n${i}@exemple.fr`, telephone: `06 00 00 00 ${String(i).padStart(2, "0")}` }, { ip: "198.51.100.1" })).statut);
   assert.deepEqual(codes, [200, 200, 200, 429, 429]);
-  assert.equal((await b.envoyer({ email: "autre@exemple.fr", telephone: "" }, { ip: "198.51.100.2" })).statut, 200, "une autre IP passe");
+  assert.equal((await b.envoyer({ email: "autre@exemple.fr", telephone: "06 00 00 01 00" }, { ip: "198.51.100.2" })).statut, 200, "une autre IP passe");
   horloge += 61 * 60 * 1000;
-  assert.equal((await b.envoyer({ email: "plus-tard@exemple.fr", telephone: "" }, { ip: "198.51.100.1" })).statut, 200, "fenêtre écoulée");
+  assert.equal((await b.envoyer({ email: "plus-tard@exemple.fr", telephone: "06 00 00 01 01" }, { ip: "198.51.100.1" })).statut, 200, "fenêtre écoulée");
   // plafond par opportunité
   const c = banc();
   let dernier = 0;
-  for (let i = 0; i < 31; i++) dernier = (await c.envoyer({ email: `p${i}@exemple.fr`, telephone: "" }, { ip: `192.0.2.${i + 1}` })).statut;
+  for (let i = 0; i < 31; i++) dernier = (await c.envoyer({ email: `p${i}@exemple.fr`, telephone: `07 00 00 00 ${String(i).padStart(2, "0")}` }, { ip: `192.0.2.${i + 1}` })).statut;
   assert.equal(dernier, 429); assert.equal(c.depot.lignes.length, 30);
   assert.equal(motifLimite({ parIp: 3, total: 3 }), "ip"); assert.equal(motifLimite({ parIp: 0, total: 30 }), "opportunite"); assert.equal(motifLimite({ parIp: 2, total: 29 }), null);
 });
@@ -371,9 +387,10 @@ test("17. même 404 qu'à la lecture publique, dans tous les cas de refus (jeton
 test("18. aucune information sur l'existence d'une personne : doublon en attente, personne connue ou inconnue → même réponse ; pas de lecture du CRM", async () => {
   const b = banc();
   const premiere = await b.envoyer({ email: "alice@exemple.fr" }, { ip: "198.51.100.5" });
-  const doublon = await b.envoyer({ email: "ALICE@exemple.fr", telephone: "" }, { ip: "198.51.100.6" });
+  // Tâche 3j : le téléphone est obligatoire ; le doublon par e-mail porte donc un autre numéro.
+  const doublon = await b.envoyer({ email: "ALICE@exemple.fr", telephone: "07 11 22 33 44" }, { ip: "198.51.100.6" });
   const autre = await b.envoyer({ email: "bruno@exemple.fr", telephone: "0699999999" }, { ip: "198.51.100.7" });
-  const memeTel = await b.envoyer({ email: "", telephone: "06 12 34 56 78", nom: "Autre" }, { ip: "198.51.100.8" });
+  const memeTel = await b.envoyer({ email: "autre-adresse@exemple.fr", telephone: "06 12 34 56 78", nom: "Autre" }, { ip: "198.51.100.8" });
   for (const r of [premiere, doublon, autre, memeTel]) assert.deepEqual([r.statut, r.corps], [200, premiere.corps]);
   assert.equal(b.depot.lignes.length, 2, "le doublon (même e-mail, même téléphone normalisé) n'ajoute rien");
   assert.equal(estDoublonEnAttente({ email: "x@y.fr" }, [{ email: " X@Y.fr " }]), true);
@@ -547,11 +564,131 @@ test("26. règles pures : traitement, compteur (null = « — », jamais un faux
   assert.deepEqual(chercherCandidats({ nom: "Dupont", prenom: "Alice", email: "a@exemple.fr" }, { prospects: [P("p", "Dupont", "Alice", "a@exemple.fr")] }).map((c) => c.id), ["p"]);
 });
 
+// ═══ Tâche 3j réseaux : nom, prénom, e-mail ET téléphone obligatoires ; ville = secteur affichés une fois ═══
+// Exemples issus des tests, données fictives (aucune donnée réelle).
+const COMPLET = { nom: "Dupont", prenom: "Alice", email: "alice@exemple.fr", telephone: "06 12 34 56 78", consentement: true };
+
+test("3j-a. chacun des 4 champs manquant → refus sur la page (même fonction) ET au serveur (400, message, rien d'écrit)", async () => {
+  for (const k of ["nom", "prenom", "email", "telephone"]) {
+    for (const vide of ["", "   ", undefined]) {
+      const page = validerDemande({ ...COMPLET, [k]: vide });
+      assert.equal(page.ok, false, `page : ${k} ${JSON.stringify(vide)}`);
+      assert.deepEqual(page.champs, [k], `page : seul ${k} est en cause`);
+      assert.equal(page.messages[k], MESSAGES_CHAMPS[k].manquant);
+    }
+    const b = banc();
+    const r = await b.envoyer({ [k]: "", nom: k === "nom" ? "" : SENTINELLE });
+    assert.equal(r.statut, 400, `serveur : ${k}`);
+    const j = JSON.parse(r.corps);
+    assert.equal(j.erreur, "invalide"); assert.deepEqual(j.champs, [k]);
+    assert.equal(j.messages[k], MESSAGES_CHAMPS[k].manquant, `message sous le champ ${k}`);
+    assert.equal(j.message, `Pour envoyer votre demande, merci de compléter ou corriger : ${LIBELLES_CHAMPS[k]}.`);
+    assert.equal(r.corps.includes(SENTINELLE), false, "aucun écho de la saisie");
+    assert.equal(b.depot.lignes.length, 0, `serveur : rien d'écrit sans ${k}`);
+    assert.equal(b.depot.notifs, 0);
+  }
+  // Tout vide : les 4 champs et la case, dans l'ordre du formulaire.
+  assert.deepEqual(validerDemande({}).champs, ["nom", "prenom", "email", "telephone", "consentement"]);
+  assert.equal(resumeErreurs(["consentement"]), "Merci de cocher la case de consentement pour envoyer votre demande.");
+  assert.equal(resumeErreurs([]), "");
+  // Complet : accepté et enregistré, prénom, e-mail et téléphone conservés.
+  const b = banc();
+  assert.equal((await b.envoyer()).statut, 200);
+  assert.deepEqual([b.depot.lignes[0].prenom, b.depot.lignes[0].email, b.depot.lignes[0].telephone], ["Alice", "alice@exemple.fr", "06 12 34 56 78"]);
+});
+
+test("3j-b. e-mail invalide et téléphone trop court refusés (page et serveur) ; numéros français et étrangers valides acceptés", async () => {
+  for (const e of ["pas-un-mail", "alice@exemple", "alice@@exemple.fr", "alice exemple@exemple.fr", "alice@exemple..fr", "alice@exemple.f"]) {
+    assert.equal(emailValide(e), false, e);
+    assert.deepEqual(validerDemande({ ...COMPLET, email: e }).champs, ["email"], e);
+  }
+  for (const e of ["alice@exemple.fr", "a.b-c+d@sous.exemple.com"]) assert.equal(emailValide(e), true, e);
+  const bad = ["0612", "06 12 34 56 7", "612345678", "+33 6 12 34", "+1 555", "06 12 34 56 78 9", "abc", "06-12-34-56-7a", "0044 20 7946 0958", "6+12345678"];
+  for (const t of bad) {
+    assert.equal(telephoneValide(t), false, t);
+    const v = validerDemande({ ...COMPLET, telephone: t });
+    assert.deepEqual(v.champs, ["telephone"], t);
+    assert.equal(v.messages.telephone, MESSAGES_CHAMPS.telephone.format, t);
+  }
+  const bons = ["06 12 34 56 78", "06.12.34.56.78", "0612345678", "01 23 45 67 89", "+33 6 12 34 56 78", "+33612345678", "0033 6 12 34 56 78", "+33 (0)6 12 34 56 78",
+    "+44 20 7946 0958", "+32 470 12 34 56", "+1 202 555 0143", "+41.79.123.45.67"];
+  for (const t of bons) { assert.equal(telephoneValide(t), true, t); assert.equal(validerDemande({ ...COMPLET, telephone: t }).ok, true, t); }
+  assert.equal(telephoneValide("+1234567"), false, "étranger : 7 chiffres, trop court");
+  assert.equal(telephoneValide("+12345678"), true, "étranger : 8 chiffres");
+  assert.equal(telephoneValide("+123456789012345"), true, "étranger : 15 chiffres");
+  assert.equal(telephoneValide("+1234567890123456"), false, "étranger : 16 chiffres, trop long");
+  // Serveur : e-mail invalide → 400 ; téléphone trop court → 400 ; numéro étranger → enregistré tel quel.
+  for (const [patch, champ] of [[{ email: "pas-un-mail" }, "email"], [{ telephone: "06 12 34" }, "telephone"]]) {
+    const b = banc();
+    const r = await b.envoyer(patch);
+    assert.equal(r.statut, 400, champ); assert.deepEqual(JSON.parse(r.corps).champs, [champ]);
+    assert.equal(JSON.parse(r.corps).messages[champ], MESSAGES_CHAMPS[champ].format);
+    assert.equal(b.depot.lignes.length, 0, `${champ} : rien d'écrit`);
+  }
+  const b = banc();
+  assert.equal((await b.envoyer({ telephone: "+44 20 7946 0958" })).statut, 200, "numéro étranger valide");
+  assert.equal(b.depot.lignes[0].telephone, "+44 20 7946 0958", "stockage inchangé : le numéro tel que saisi");
+  // Budget et message restent facultatifs ; la case de consentement reste obligatoire.
+  const c = banc();
+  assert.equal((await c.envoyer({ budget: "", message: "" })).statut, 200);
+  assert.equal(c.depot.lignes[0].budget_declare, null); assert.equal(c.depot.lignes[0].message, null);
+  assert.deepEqual(validerDemande({ ...COMPLET, consentement: false }).champs, ["consentement"]);
+});
+
+test("3j-c. page : 4 champs marqués *, message sous chaque champ, Envoyer explique ce qui manque, ancienne consigne retirée, même validation que le serveur", () => {
+  const page = lire("src/PagePublique/PageOpportunitePublique.jsx");
+  for (const t of ['>Nom *</label>', '>Prénom *</label>', '>E-mail *</label>', '>Téléphone *</label>', "Les champs marqués * sont obligatoires.", "Budget envisagé (€, facultatif)", "Message (facultatif)"]) assert.ok(page.includes(t), t);
+  assert.equal(page.includes("au moins l'un des deux"), false, "« Un e-mail ou un téléphone, au moins l'un des deux » retiré");
+  assert.ok(page.includes("validerDemande(champs)"), "la page appelle la fonction du serveur");
+  assert.equal(/manques\.push|!champs\.email\.trim\(\) && !champs\.telephone/.test(page), false, "plus de règle locale parallèle");
+  for (const k of ["nom", "prenom", "email", "telephone", "budget", "message", "consentement"]) assert.ok(page.includes(`{sousChamp("${k}")}`), `message sous ${k}`);
+  assert.ok(page.includes('id="pp-manque"') && page.includes('aria-describedby={!verif.ok ? "pp-manque" : undefined}'), "le bouton Envoyer est relié à la liste de ce qui manque");
+  assert.ok(page.includes("resumeErreurs(verif.champs)"));
+  // Côté serveur, le corps 400 porte les messages fabriqués par le module (jamais la saisie).
+  assert.match(lire("api/_lib/opportuniteInteret.js"), /champs: v\.champs, messages: v\.messages, message: demandeMod\.resumeErreurs\(v\.champs\)/);
+  // Aucune migration ni contrainte ajoutée : la table d'attente garde ses colonnes facultatives.
+  assert.deepEqual(readdirSync(new URL("../supabase/migrations", import.meta.url)).filter((f) => /opportunite_demandes/.test(f)), ["20261201170000_invest_opportunite_demandes.sql"]);
+});
+
+test("3j-d. ville = secteur → un seul affichage (page, aperçu de lien, texte, bloc Localisation) ; ville ≠ secteur → « ville · secteur »", () => {
+  assert.equal(lieuPublic("Sablé-sur-sarthe", "Sablé-sur-sarthe"), "Sablé-sur-sarthe");
+  assert.equal(lieuPublic("Sablé-sur-Sarthe", "  sable sur SARTHE "), "Sablé-sur-Sarthe", "sans casse, accents ni espaces");
+  assert.equal(lieuPublic("Exempleville", "Centre"), "Exempleville · Centre");
+  assert.equal(lieuPublic("", "Centre"), "Centre"); assert.equal(lieuPublic("Exempleville", ""), "Exempleville"); assert.equal(lieuPublic(null, undefined), "");
+  assert.equal(memeLieu("", ""), false, "deux vides ne sont pas « le même lieu »");
+  assert.deepEqual(partiesLieu("Angers", "Angers Centre"), ["Angers", "Angers Centre"], "un secteur plus précis reste affiché");
+  // Aperçu de lien (titre Open Graph)
+  assert.equal(textesApercu({ titre: "Immeuble", ville: "Sablé-sur-sarthe", secteur: "Sablé-sur-sarthe" }).titre, "Immeuble — Sablé-sur-sarthe");
+  assert.equal(textesApercu({ titre: "Immeuble", ville: "Exempleville", secteur: "Centre" }).titre, "Immeuble — Exempleville · Centre");
+  // Bloc Localisation de la fiche et du mémorandum
+  const loc = (ville, secteur) => htmlLocalisation({ localisation: { ville, secteur } });
+  assert.equal((loc("Sablé-sur-sarthe", "sablé sur sarthe").match(/Sabl/gi) || []).length, 1);
+  assert.ok(loc("Exempleville", "Centre").includes("<b>Exempleville</b><span>Centre</span>"));
+  // Texte de publication
+  const pub = (ville, secteur) => ({ titre: "Immeuble", ville, secteur, localisation: { ville, secteur }, indicateurs: [], points_forts: [], coordonnees: {} });
+  for (const f of ["whatsapp", "neutre"]) {
+    assert.equal((construireTextePublication(pub("Sablé-sur-sarthe", "Sablé-sur-Sarthe"), { format: f }).match(/Sabl/gi) || []).length, 1, f);
+    assert.ok(construireTextePublication(pub("Exempleville", "Centre"), { format: f }).includes("Exempleville · Centre"), f);
+  }
+  // Page publique : bandeau et bloc Localisation lisent le même libellé.
+  const page = lire("src/PagePublique/PageOpportunitePublique.jsx");
+  assert.ok(page.includes("const lieu = lieuPublic(rep.ville, rep.secteur);"));
+  assert.equal(page.includes("[rep.ville, rep.secteur]"), false, "plus d'assemblage parallèle");
+  for (const f of ["src/Invest/opportunites/pagePublique.mjs", "src/Invest/opportunites/supports/textePublication.mjs", "src/Invest/opportunites/supports/commun.mjs"]) {
+    assert.match(lire(f), /from "\.\/(supports\/)?lieuPublic\.mjs"/, `${f} : règle partagée`);
+  }
+  assert.equal([...lire("src/Invest/opportunites/supports/lieuPublic.mjs").matchAll(/^import\s|from\s+"([^"]+)"/gm)].length, 0, "lieuPublic.mjs n'importe rien");
+  assert.equal(lire("src/Invest/opportunites/supports/lieuPublic.js").trim(), 'export * from "./lieuPublic.mjs";');
+});
+
 test("27. branchements : page publique (formulaire, deux boutons, piège caché, consentement), détail, compteur de la liste, journal, workflow, aucune notification vers l'extérieur", () => {
   const page = lire("src/PagePublique/PageOpportunitePublique.jsx");
   const imports = [...page.matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]);
   // Tâche 3h réseaux : + le module pur de la carte du conseiller (liens WhatsApp, rendez-vous, photo revérifiés côté page).
-  assert.deepEqual(imports, ["react", "../Invest/logoGroupe.js", "../Invest/opportunites/supports/carteVille.js", "../Invest/opportunites/supports/carteConseiller.js"], "la page publique n'importe que React, le module pur du logo, celui de la carte de la ville et celui de la carte du conseiller (ni base ni bureau)");
+  // Tâche 3j réseaux : + le libellé du lieu (ville · secteur) et la validation du formulaire, la MÊME que le serveur.
+  assert.deepEqual(imports, ["react", "../Invest/logoGroupe.js", "../Invest/opportunites/supports/carteVille.js", "../Invest/opportunites/supports/carteConseiller.js", "../Invest/opportunites/supports/lieuPublic.js", "../Invest/opportunites/demandePublique.js"], "la page publique n'importe que React et des modules purs (logo, carte de la ville, carte du conseiller, lieu, validation du formulaire) : ni base ni bureau");
+  assert.deepEqual([...lire("src/Invest/opportunites/demandePublique.mjs").matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]), ["../crm/rapprochement.mjs"], "validation : seulement les règles pures du rapprochement");
+  assert.equal([...lire("src/Invest/crm/rapprochement.mjs").matchAll(/^import\s|from\s+"([^"]+)"/gm)].length, 0, "rapprochement.mjs n'importe rien");
   assert.deepEqual([...lire("src/Invest/opportunites/supports/carteConseiller.mjs").matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]), ["../../../Portail/conseillerVue.mjs"], "carteConseiller.mjs : seulement les règles pures de l'espace client");
   // Le module de la carte (tâche 3c réseaux) reste pur : il n'importe rien (ni base, ni bureau).
   assert.deepEqual([...lire("src/Invest/opportunites/supports/carteVille.mjs").matchAll(/^import\s|from\s+"([^"]+)"/gm)].length, 0, "carteVille.mjs n'importe rien");
