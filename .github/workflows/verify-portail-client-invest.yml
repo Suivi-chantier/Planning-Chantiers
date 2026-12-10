@@ -66,6 +66,14 @@ on:
       - 'src/Invest/dossiers/MissionBiens.jsx'
       - 'src/Invest/dossiers/biensMontresVue.*'
       - 'src/Invest/dossiers/offre2Vue.*'
+      - 'supabase/migrations/20261210150000_portail_client_invest_propositions.sql'
+      - 'sql/202612_portail_client_invest_propositions_rollback.sql'
+      - 'supabase/migrations/20261130150000_invest_opportunites.sql'
+      - 'scripts/verif-portail-propositions.mjs'
+      - 'src/Invest/opportunites/EnvoiClientOpportunite.jsx'
+      - 'src/Invest/opportunites/envoiClient.*'
+      - 'src/Invest/opportunites/envoiClientSupabase.js'
+      - 'src/Invest/opportunites/DetailOpportunite.jsx'
       - '.github/workflows/verify-portail-client-invest.yml'
 
 permissions:
@@ -108,3 +116,5 @@ jobs:
         run: node scripts/verif-portail-recherche.mjs
       - name: Carte « Les biens sélectionnés pour vous » (biens montrés seulement, motif d'écart exigé par la base, champs présentables, étanchéité, vide / erreur / écarté, aucun compteur, aperçu identique, case du bureau, retour arrière)
         run: node scripts/verif-portail-biens.mjs
+      - name: Carte « Vos propositions d'investissement » et envoi au client (version validée exigée par la base, droits Opportunités + CRM, étanchéité, adresse sous mission signée, aucune valeur interne, chiffres identiques, mention prévisionnelle, aperçu identique, retrait, retour arrière avec sauvegarde)
+        run: node scripts/verif-portail-propositions.mjs

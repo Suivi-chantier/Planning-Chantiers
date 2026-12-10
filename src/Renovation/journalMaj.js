@@ -137,6 +137,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-10",
     type: "nouveaute",
+    titre: "Portail client Invest : les propositions d'investissement envoyées au client apparaissent dans son espace",
+    pages: [{ id: "opportunites", label: "Opportunités" }, { id: "crm", label: "CRM Clients" }],
+    quoi: "Une opportunité dont la version est validée peut être envoyée à un client : elle apparaît dans son espace, carte « Vos propositions d'investissement », juste après les biens sélectionnés. Le client y lit le titre, l'accroche, la description, la ville et le secteur, les chiffres clés, le plan de financement estimé et les loyers tels qu'ils ont été validés, chaque bloc de chiffres portant la mention « Estimations prévisionnelles, non garanties », les points forts, les points de vigilance et la date de validité. L'adresse exacte n'apparaît que si le client a une lettre de mission signée et un dossier en cours ; sinon, la ville seulement. Il ne voit jamais les honoraires, le vendeur, l'agence, l'annonce, le prix d'achat, les notes ni la référence interne. Une version non validée, remplacée ou expirée ne peut pas partir : la base refuse l'envoi. Aucun e-mail n'est envoyé au client. Les photos et le mémorandum viendront dans une étape suivante.",
+    comment: "Fiche d'une opportunité, section « Envoyer au client » : choisissez un client ayant accès à son espace, puis « Envoyer au client » et confirmez. L'envoi est réservé aux collaborateurs qui ont les pages Opportunités et CRM. La liste « Déjà envoyée à » indique la date d'envoi et la réponse attendue (72 heures) ; « Retirer » enlève une proposition envoyée par erreur. L'aperçu « Voir comme le client » (administrateurs) montre la même carte.",
+  },
+  {
+    date: "2026-12-10",
+    type: "nouveaute",
     titre: "Portail client Invest : le client voit les biens que son conseiller a choisi de lui montrer, y compris ceux écartés et pourquoi",
     pages: [{ id: "crm", label: "CRM Clients" }],
     quoi: "Dans son espace, juste après « Votre recherche », le client voit une carte « Les biens sélectionnés pour vous ». Il n'y trouve que les biens que vous avez cochés « Montrer au client » : rien n'est montré par défaut, et aucun compteur ne révèle combien de biens ont été étudiés. Pour chaque bien : le type et la ville (jamais l'adresse), la surface, le prix affiché et le statut (Proposé, Visite prévue, Visité, Retenu ou Écarté). Un bien écarté affiche toujours sa raison : le motif choisi dans une liste (prix trop élevé, rentabilité insuffisante, travaux trop lourds, emplacement, état du bien ou diagnostics, copropriété, vendu entre-temps, autre raison) et, si vous l'avez écrite, une précision. Il ne voit jamais le vendeur, l'agence, le lien d'annonce, l'offre, la négociation ni vos notes. Pas de photo pour l'instant. Sans bien montré, il lit « Votre conseiller sélectionne des biens pour vous… ».",
