@@ -492,7 +492,7 @@ test("26. l'écran du client ne lit que les colonnes présentables ; erreur de l
     assert.ok(!/\bimport\b|supabase|fetch\(|Date\.now|new Date/.test(lire(f).replace(/\/\/.*$/gm, "")), `${f} : module pur, sans import ni horloge`);
   assert.equal(lire("src/Portail/propositionsVue.js").trim(), 'export * from "./propositionsVue.mjs";');
   assert.equal(lire("src/Invest/opportunites/envoiClient.js").trim(), 'export * from "./envoiClient.mjs";');
-  assert.match(sansCommentaires(ECRAN), /<CartePropositions section=\{espace\.propositions\} aujourdhui=\{aujourdhui\} \/>/);
+  assert.match(sansCommentaires(ECRAN), /<CartePropositions section=\{espace\.propositions\} aujourdhui=\{aujourdhui\} memorandums=\{espace\.memorandums\} lecture=\{lecture\} \/>/);
   assert.match(lire("src/Portail/apercuVue.mjs"), /const SECTIONS = \[[^\]]*"propositions"[,\]]/, "aperçu : même section");
 });
 test("27. branché : workflow, journal des mises à jour", () => {
