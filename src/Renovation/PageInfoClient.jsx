@@ -51,6 +51,7 @@ import {
   Video, Film, Library, Wallet, Clock, PenTool, Type as TypeIcon, Play,
   RefreshCw, Home, Receipt, Info, Lock, SlidersHorizontal, Package, Wrench,
 } from "lucide-react";
+import { EncartBudgetInvestChiffrage } from "../Passerelles/BudgetDevisCoutInvest.jsx";
 
 // Ordre des lots = chronologie d'un chantier (démolition → finitions).
 const CATEGORIES_DEFAUT = {
@@ -2695,6 +2696,10 @@ export default function PageInfoClient({ T, branch = "renovation", chantiers = [
                         {carteKpi("Total TTC", t.ttc == null ? "—" : fmtEur2(t.ttc), { color: t.ttc == null ? T.textMuted : T.text })}
                         {budgetClient != null && !isNaN(budgetClient) && carteKpi("Budget client", fmtEur2(budgetClient), { sub: t.ecartBudget == null ? "écart : —" : `écart ${t.ecartBudget > 0 ? "+" : "−"}${fmtEur2(Math.abs(t.ecartBudget))}`, color: t.ecartBudget == null ? T.text : t.ecartBudget > 0 ? "#e15a5a" : "#22c55e" })}
                       </div>
+                      {/* Passerelles Invest ↔ Rénovation, lot 4 : budget Invest de l'opération
+                          face au devis de l'opération (lecture seule, aucun blocage ; rien
+                          n'est monté ni lu si l'interrupteur est coupé ou l'opération non transmise). */}
+                      <EncartBudgetInvestChiffrage T={T} profil={profil} chantierLie={chantierLie} chantiers={chantiers} venteHT={t.venteHT}/>
                       {/* Préparation du devis (futur brouillon ProGBat) */}
                       <div style={{ marginTop:10, padding:"10px 14px", borderRadius:RADIUS.lg, background:preparation.pret ? "rgba(34,197,94,0.08)" : T.surface, border:`1px solid ${preparation.pret ? "rgba(34,197,94,0.35)" : T.border}` }}>
                         <div style={{ display:"flex", alignItems:"center", gap:8, fontSize:FONT.sm.size, fontWeight:800, color:preparation.pret ? "#22c55e" : T.text }}>

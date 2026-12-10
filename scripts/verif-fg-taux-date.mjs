@@ -163,13 +163,18 @@ const lus = sources.map(f => ({ f: f.slice(racine.length + 1).replace(/\\/g, "/"
       // Serveur : les entrées viennent de inputsPour (chargeur partagé, barème inclus).
       // Relevé journalier : entrées = inputsPour (chargeur partagé) arrêtées à la date.
       const passe = /tauxFG/.test(bloc) || /inputsPour\(/.test(bloc) || /^computeChantierFinance\(phasage\.inputs\)/.test(bloc)
-        || (f === "src/Renovation/releveJournalier.mjs" && /^computeChantierFinance\(entrees\)/.test(bloc));
+        || (f === "src/Renovation/releveJournalier.mjs" && /^computeChantierFinance\(entrees\)/.test(bloc))
+        // Page Opérations / Invest (lot 4 des Passerelles) : entrées assemblées par
+        // entreesFinanceChantier, qui transmet le barème (contrôlé juste après).
+        || (f === "src/Renovation/financeOperations.mjs" && /^computeChantierFinance\(entreesFinanceChantier\(/.test(bloc));
       appels.push({ f, passe });
     }
   });
   ok(appels.length >= 8, `inventaire des appelants (${appels.length})`);
   const oublis = appels.filter(a => !a.passe);
   ok(oublis.length === 0, `appel sans barème : ${oublis.map(a => a.f).join(", ")}`);
+  const finOps = lus.find(x => x.f === "src/Renovation/financeOperations.mjs").s;
+  ok(/tauxFG: cfg\.fg_taux_horaires, aujourdhui,/.test(finOps), "page Opérations / Invest : entreesFinanceChantier transmet le barème");
   const chargeur = lus.find(x => x.f === "api/_partage/donneesFinanceChantiers.js").s;
   ok(/fg_taux_horaires/.test(chargeur) && /tauxFG/.test(chargeur), "chargeur serveur (relevé, assistant) : barème lu en base");
   const cron = lus.find(x => x.f === "api/cron-snapshot-hebdo.js").s;
