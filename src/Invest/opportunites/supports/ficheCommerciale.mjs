@@ -24,8 +24,9 @@ import {
   CHARTE_FICHE as C, LOGO_FICHE_DEFAUT, esc, urlSure, documentHtml, FICHE_LARGEUR, FICHE_HAUTEUR,
   htmlIndicateurs, htmlPointsForts, htmlFinancement, htmlLogements, htmlRisques, htmlLocalisation, htmlMentions, htmlCoordonnees, texteValidite,
   typologie, htmlAppelAction, cssAppelAction, htmlFiligrane, cssFiligrane, suffixeReferenceBien,
+  estContactConseiller, cssContactConseiller,
 } from "./commun.mjs";
-import { htmlCarteVille, cssCarteVille } from "./carteVille.mjs";
+import { htmlCarteVille, cssCarteVille, TAILLE_CARTE_FICHE } from "./carteVille.mjs";
 import { HAUTEUR_PAGE_FICHE, planUnePage, planCouvre } from "./paginationFiche.mjs";
 
 export const VARIANTES = Object.freeze({ A: "fiche-a", C: "fiche-c" });
@@ -107,7 +108,6 @@ ${R}.serre .sec{margin-bottom:9px}
 ${R}.serre .gal{gap:5px;margin-bottom:9px}
 ${R}.serre .gal img{height:72px}
 ${R}.serre .gal img:first-child:nth-last-child(odd){height:100px}
-${R}.serre .carte{width:82%}
 ${R}.serre .cta{margin-top:6px;padding:7px 12px}
 ${R}.serre .bas{padding:8px 30px 10px}`;
 
@@ -166,7 +166,7 @@ function rangsA(pub, logo, cleCarte) {
   const droite = [
     autres.length ? bloc("galerie", `<div data-bloc="galerie"><div class="gal">${autres.map((u) => `<img src="${esc(u)}" alt="">`).join("")}</div></div>`) : null,
     // Carte Google de la VILLE seulement (jamais l'adresse ni des coordonnées), sous la mention ; sans clé : rien.
-    pub.localisation && htmlLocalisation(pub) ? sec("localisation", "Localisation", `${htmlLocalisation(pub)}${htmlCarteVille(pub.localisation.ville, { cle: cleCarte, largeur: 320, hauteur: 260 })}`) : null,
+    pub.localisation && htmlLocalisation(pub) ? sec("localisation", "Localisation", `${htmlLocalisation(pub)}${htmlCarteVille(pub.localisation.ville, { cle: cleCarte, ...TAILLE_CARTE_FICHE })}`) : null,
   ].filter(Boolean);
   const rangs = [
     rangSimple("hero", `<div class="hero">${hero ? `<img class="fond" src="${esc(hero)}" alt="">` : ""}
@@ -251,7 +251,8 @@ export function construireFiche(pub, { logoUrl = LOGO_FICHE_DEFAUT, reference = 
   const classe = `pf-fiche-${variante.toLowerCase()}`;
   const R = `.${classe}`;
   const logo = urlSure(logoUrl) || LOGO_FICHE_DEFAUT;
-  const css = variante === "C" ? cssC(R) : cssA(R);
+  // Carte du conseiller (tâche 3h réseaux) : feuille de style ajoutée seulement si elle est affichée.
+  const css = (variante === "C" ? cssC(R) : cssA(R)) + (estContactConseiller(pub) ? cssContactConseiller(R, C) : "");
   const ref = typeof reference === "string" ? reference.trim() : "";
   const rangs = variante === "C" ? rangsC(pub, logo) : rangsA(pub, logo, cleCarte);
   const mesure_ = !!mesure;

@@ -8,6 +8,8 @@ import { patchTransition, evenementTransition, STATUT_APRES_NOUVELLE_VERSION, ve
 import { preparerValidation, numeroNouvelleVersion } from "./validation.js";
 import { peutReprendreSource, reprendreDepuisSource, avertissementsNouvelleVersion } from "./repriseSource.js";
 import { lireReglages } from "./supports/reglagesSupabase.js";
+import { contactAFiger, refusValidationContact } from "./supports/carteConseiller.js";
+import { lireConseillerDuBien } from "./supports/carteConseillerSupabase.js";
 import { nomsInteretsReserves, nomsInteretsActifs } from "./interets.js";
 import { chargerInteressesOpportunite } from "./interetsSupabase.js";
 
@@ -169,7 +171,14 @@ export async function validerVersion(supabase, detail, brouillon, utilisateur, c
   // Lecture impossible : on refuse plutôt que de figer des réglages par défaut en silence.
   const reglages = await lireReglages(supabase);
   if (!reglages.disponible) return { ok: false, raisons: ["Les réglages des modèles n'ont pas pu être lus : réessayez dans un instant."] };
-  const prep = preparerValidation({ opportunite: opp, version: brouillon, bien, simulation, utilisateur, checklist, maintenant: instant, confirmationPreparateur, reglages });
+  // Carte du conseiller du bien (tâche 3h réseaux) : lue maintenant et figée avec la version.
+  // Rôle qui ne peut pas la lire, ou lecture en échec : refus (jamais des coordonnées générales figées en silence).
+  const refusContact = refusValidationContact({ role: utilisateur?.role, texteConseiller: bien?.conseiller_profero });
+  if (refusContact) return { ok: false, raisons: [refusContact] };
+  const lecture = await lireConseillerDuBien(supabase, { bien, role: utilisateur?.role });
+  if (!lecture.ok) return { ok: false, raisons: [`La carte du conseiller du bien n'a pas pu être lue (${lecture.erreur}) : réessayez dans un instant.`] };
+  const contact = contactAFiger({ lecture, general: reglages.coordonnees });
+  const prep = preparerValidation({ opportunite: opp, version: brouillon, bien, simulation, utilisateur, checklist, maintenant: instant, confirmationPreparateur, reglages, contact });
   if (!prep.ok) return { ok: false, raisons: prep.raisons };
   const { error } = await supabase.from("invest_opportunite_versions").update(prep.version).eq("id", brouillon.id);
   if (error) return { ok: false, raisons: [`La base a refusé la validation : ${msg(error)}`] };
@@ -178,7 +187,7 @@ export async function validerVersion(supabase, detail, brouillon, utilisateur, c
   const { error: e2 } = await supabase.from("invest_opportunites")
     .update({ ...patchTransition(opp, "validee"), version_courante_id: brouillon.id, a_actualiser: false, ecarts: [] }).eq("id", opp.id);
   if (e2) return { ok: false, raisons: [msg(e2)] };
-  await evenement(supabase, opp.id, "validation", { version: brouillon.numero, valide_jusquau: prep.version.valide_jusquau, empreinte: prep.version.empreinte_source }, utilisateur.id);
+  await evenement(supabase, opp.id, "validation", { version: brouillon.numero, valide_jusquau: prep.version.valide_jusquau, empreinte: prep.version.empreinte_source, contact: contact.source }, utilisateur.id);
   if (prep.parPreparateur) await evenement(supabase, opp.id, "validation_par_preparateur", { version: brouillon.numero }, utilisateur.id);
   return { ok: true };
 }

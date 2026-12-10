@@ -33,6 +33,7 @@ import { photosDeVersion } from "../photosOpportunite.mjs";
 import { libelleStrategie } from "../listeOpportunites.mjs";
 import { normaliserReglages, mentionsPropres } from "./reglagesModeles.mjs";
 import { normaliserPresentation, BLOCS, reglesActuelles } from "./presentation.mjs";
+import { coordonneesGenerales, coordonneesPropres } from "./carteConseiller.mjs";
 import { indicateursProposes, texteValeur, valeurPubliable, natureLibelle, A_CONFIRMER_PUBLIC } from "./indicateursPublics.mjs";
 
 const txt = (v) => (typeof v === "string" ? v.trim() : "");
@@ -72,12 +73,20 @@ function logementsPublics(donnees) {
  * @param {object|null} p.bien     ligne invest_biens (seules la ville et la référence interne sont lues ; l'adresse sert au contrôle d'alerte)
  * @param {object} p.reglages      réglages admin courants (ignorés pour une version validée qui a figé les siens)
  * @param {object} p.urlsPhotos    { chemin: lien } liens temporaires des photos
+ * @param {object|null} p.contact  brouillon seulement : coordonnées du support (`contactAFiger`) ; ignoré pour une version validée
  */
 export function construireDonneesPubliques(params = {}) {
   return assembler(params).pub;
 }
 
-function assembler({ opportunite = {}, version = null, bien = null, reglages = null, urlsPhotos = {} } = {}) {
+/** Coordonnées du support : carte du conseiller (figée si validée), sinon coordonnées générales. */
+function coordonneesDuSupport({ validee, version, modele, contact }) {
+  const source = validee ? version?.donnees_publiques?.coordonnees : contact;
+  if (source && typeof source === "object" && source.source === "conseiller") return coordonneesPropres(source);
+  return coordonneesGenerales(modele.coordonnees);
+}
+
+function assembler({ opportunite = {}, version = null, bien = null, reglages = null, urlsPhotos = {}, contact = null } = {}) {
   const donnees = version?.donnees && typeof version.donnees === "object" ? version.donnees : {};
   const validee = !!version?.validee_le;
   const gelee = validee && donnees.presentation && typeof donnees.presentation === "object" ? donnees.presentation : null;
@@ -135,7 +144,7 @@ function assembler({ opportunite = {}, version = null, bien = null, reglages = n
     localisation: blocs.localisation ? { ville, secteur } : null,
     photos,
     mentions,
-    coordonnees: { nom: modele.coordonnees.nom, telephone: modele.coordonnees.telephone, email: modele.coordonnees.email },
+    coordonnees: coordonneesDuSupport({ validee, version, modele, contact }),
     validite: validee ? { validee: true, jusquau: txt(version.valide_jusquau).slice(0, 10) || null, jours: null } : { validee: false, jusquau: null, jours: modele.duree_validite_jours },
     version: { numero: Number.isInteger(version?.numero) ? version.numero : null, validee },
     alertes,

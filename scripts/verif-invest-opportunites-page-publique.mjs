@@ -110,7 +110,11 @@ test("2. reponsePublique : exactement la liste blanche, même si la colonne cont
   const rep = reponsePublique(polluee, { urlsParChemin: URLS, opportuniteId: OPP_ID });
   assert.deepEqual(Object.keys(rep).sort(), CHAMPS_PUBLICS);
   aucunPiege(JSON.stringify(rep), "dans la réponse publique");
-  assert.deepEqual(Object.keys(rep.coordonnees).sort(), ["email", "nom", "telephone"]);
+  // Tâche 3h réseaux (décision de Matthieu du 10/12/2026) : la carte du conseiller ajoute whatsapp, lien_rdv, photo et source,
+  // reconstruits et validés champ par champ (contrôles détaillés : verif-invest-opportunites-carte-conseiller.mjs) ; « interne » ne passe toujours pas.
+  assert.deepEqual(Object.keys(rep.coordonnees).sort(), ["email", "lien_rdv", "nom", "photo", "source", "telephone", "whatsapp"]);
+  assert.equal(rep.coordonnees.source, "general");
+  assert.deepEqual([rep.coordonnees.whatsapp, rep.coordonnees.lien_rdv, rep.coordonnees.photo], ["", "", ""], "coordonnées générales : aucun champ de carte");
   for (const i of rep.indicateurs) assert.deepEqual(Object.keys(i).sort(), ["libelle", "nature", "texte"]);
   for (const l of rep.financement) assert.deepEqual(Object.keys(l).sort(), ["aConfirmer", "libelle", "nature", "texte"]);
   assert.equal(rep.ville, "Exempleville");
@@ -380,7 +384,11 @@ test("6. main.jsx et vite.config.js : /o/:jeton est une page à part, sans servi
 test("6b. la page publique : n'importe ni la base ni le bureau, n'appelle que la route serveur ; boutons dossier et rendez-vous ; mention", () => {
   const src = lire("src/PagePublique/PageOpportunitePublique.jsx");
   const imports = [...src.matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(imports, ["react", "../Invest/logoGroupe.js", "../Invest/opportunites/supports/carteVille.js"], "React, le module pur du logo et celui de la carte de la ville (tâche 3c réseaux), rien d'autre");
+  assert.deepEqual(imports, ["react", "../Invest/logoGroupe.js", "../Invest/opportunites/supports/carteVille.js", "../Invest/opportunites/supports/carteConseiller.js"], "React, le module pur du logo, celui de la carte de la ville (tâche 3c réseaux) et celui de la carte du conseiller (tâche 3h réseaux), rien d'autre");
+  // Le module de la carte du conseiller (tâche 3h réseaux) reste pur : il n'importe que les règles pures de l'espace client, qui n'importent rien.
+  assert.deepEqual([...lire("src/Invest/opportunites/supports/carteConseiller.js").matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]), ["./carteConseiller.mjs"]);
+  assert.deepEqual([...lire("src/Invest/opportunites/supports/carteConseiller.mjs").matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]), ["../../../Portail/conseillerVue.mjs"]);
+  assert.equal([...lire("src/Portail/conseillerVue.mjs").matchAll(/^import\s|from\s+"([^"]+)"/gm)].length, 0, "conseillerVue.mjs n'importe rien");
   // Le module de la carte (tâche 3c réseaux) reste pur : il n'importe rien (ni base, ni bureau).
   assert.deepEqual([...lire("src/Invest/opportunites/supports/carteVille.mjs").matchAll(/^import\s|from\s+"([^"]+)"/gm)].length, 0, "carteVille.mjs n'importe rien");
   assert.deepEqual([...lire("src/Invest/opportunites/supports/carteVille.js").matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]), ["./carteVille.mjs", "../../cleGoogleMaps.js"], "façade : seulement le module pur et la clé partagée (tâche 3g)");

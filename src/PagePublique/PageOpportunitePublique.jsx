@@ -12,9 +12,17 @@
 // CRM sans un collaborateur). Sans e-mail de contact dans les coordonnées (donc sans
 // moyen d'exercer ses droits), le formulaire n'est pas proposé : retour aux liens
 // e-mail / téléphone.
+// Tâche 3h réseaux : quand la version validée a figé la carte du CONSEILLER du
+// bien (coordonnées de source « conseiller »), un bloc « Votre conseiller »
+// montre sa photo (ou ses initiales), son nom, « Votre conseiller Profero
+// Invest », et des boutons Appeler, WhatsApp et Prendre rendez-vous (page de
+// réservation Google Agenda) — chacun seulement si sa valeur est valable, jamais
+// un bouton mort. « Prendre rendez-vous » de la barre du bas ouvre alors cette
+// page de réservation. Sans carte : page inchangée.
 import React, { useEffect, useState } from "react";
 import { htmlLogoGroupe, LOGO_SYMBOLE_DEFAUT } from "../Invest/logoGroupe.js";
 import { urlCarteVille, cleGoogleMapsNavigateur } from "../Invest/opportunites/supports/carteVille.js";
+import { lienTelephone, lienWhatsappPublic, lienRdvValide, photoValide, initiales, ROLE_PUBLIC } from "../Invest/opportunites/supports/carteConseiller.js";
 
 const LOGO_HTML = htmlLogoGroupe({ symboleUrl: LOGO_SYMBOLE_DEFAUT, variante: "clair", hauteur: 52 });
 const C = { marine: "#071426", bleu: "#133477", or: "#d6a84c", orFonce: "#b8872c", creme: "#f7f1e5", encre: "#111827", doux: "#667085", bord: "rgba(15,23,42,.12)" };
@@ -72,6 +80,14 @@ const CSS = `
   .pp-form-actions button{flex:1;font:700 15px 'Inter',system-ui,sans-serif;border-radius:12px;padding:13px 10px;min-height:46px;cursor:pointer}
   .pp-etat{max-width:520px;margin:0 auto;padding:64px 20px;text-align:center}
   .pp-etat h1{color:${C.marine};font-size:30px;margin:0 0 10px}
+  .pp-cc{display:flex;align-items:center;gap:14px}
+  .pp-cc-ph{flex:none;width:72px;height:72px;border-radius:50%;object-fit:cover;border:3px solid ${C.or};display:block}
+  .pp-cc-in{display:flex;align-items:center;justify-content:center;background:${C.marine};color:${C.or};font:700 26px 'Barlow Condensed',Arial,sans-serif}
+  .pp-cc-nom{display:block;font-family:'Barlow Condensed',Arial,sans-serif;font-size:24px;line-height:1.05;color:${C.marine}}
+  .pp-cc-role{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:${C.orFonce};font-weight:600;margin-top:2px}
+  .pp-cc-liens{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  .pp-cc-liens .pp-btn{flex:1 1 140px;max-width:none}
+  .pp-cc-mail a{color:${C.bleu}}
   @media (min-width:700px){.pp h1{font-size:52px}.pp-grille{grid-template-columns:repeat(3,1fr)}.pp-galerie{grid-template-columns:repeat(3,1fr)}}
 `;
 
@@ -254,6 +270,13 @@ export default function PageOpportunitePublique() {
   // Carte Google de la VILLE seulement (jamais l'adresse ni des coordonnées). Sans clé, sans ville
   // ou image qui ne charge pas : la carte n'apparaît pas.
   const carte = carteKo ? "" : urlCarteVille(rep.ville, { cle: cleGoogleMapsNavigateur(), largeur: 600, hauteur: 420 });
+  // Carte du conseiller figée dans la version validée (tâche 3h réseaux) : liens revérifiés ici aussi.
+  const cc = rep.coordonnees || {};
+  const conseiller = cc.source === "conseiller";
+  const telConseiller = conseiller ? lienTelephone(cc.telephone) : null;
+  const waConseiller = conseiller ? lienWhatsappPublic(cc.whatsapp) : "";
+  const rdvConseiller = conseiller ? lienRdvValide(cc.lien_rdv) : "";
+  const photoConseiller = conseiller ? photoValide(cc.photo) : "";
 
   return (
     <div className="pp" data-page="opportunite-publique">
@@ -308,6 +331,24 @@ export default function PageOpportunitePublique() {
 
         {rep.risques.length > 0 && <div className="pp-carte"><h2>Points d'attention</h2><ul>{rep.risques.map((p) => <li key={p}>{p}</li>)}</ul></div>}
 
+        {conseiller && (
+          <div className="pp-carte" data-contact="conseiller"><h2>Votre conseiller</h2>
+            <div className="pp-cc">
+              {photoConseiller ? <img className="pp-cc-ph" src={photoConseiller} alt={cc.nom ? `Photo de ${cc.nom}` : "Photo du conseiller"} /> : <span className="pp-cc-ph pp-cc-in" aria-hidden="true">{initiales(cc.nom)}</span>}
+              <div><b className="pp-cc-nom">{cc.nom || "Profero Invest"}</b><span className="pp-cc-role">{ROLE_PUBLIC}</span></div>
+            </div>
+            {(telConseiller || waConseiller || rdvConseiller) && (
+              <div className="pp-cc-liens">
+                {telConseiller && <a className="pp-btn pp-btn-out" href={telConseiller}>Appeler · {cc.telephone}</a>}
+                {waConseiller && <a className="pp-btn pp-btn-out" href={waConseiller} target="_blank" rel="noopener noreferrer">WhatsApp</a>}
+                {rdvConseiller && <a className="pp-btn pp-btn-or" href={rdvConseiller} target="_blank" rel="noopener noreferrer">Prendre rendez-vous</a>}
+              </div>
+            )}
+            {cc.email && <p className="pp-mention pp-cc-mail" style={{ margin: "12px 0 0" }}>E-mail : <a href={`mailto:${cc.email}`}>{cc.email}</a></p>}
+            {rdvConseiller && <p className="pp-mention" style={{ margin: "6px 0 0" }}>Choisissez vous-même votre créneau : rendez-vous par téléphone.</p>}
+          </div>
+        )}
+
         <div className="pp-carte">
           {rep.mentions.map((m) => <p className="pp-mention" key={m} style={{ margin: "0 0 6px" }}>{m}</p>)}
           {rep.validite.jusquau && <p className="pp-mention" style={{ margin: 0 }}>Informations valables jusqu'au {dateFr(rep.validite.jusquau)}. L'adresse exacte est communiquée aux investisseurs qualifiés, après engagement de confidentialité.</p>}
@@ -327,13 +368,17 @@ export default function PageOpportunitePublique() {
       {avecFormulaire && (
         <div className="pp-barre">
           <button type="button" className="pp-btn pp-btn-or" onClick={() => setFormulaire("dossier")}>Recevoir le dossier complet</button>
-          <button type="button" className="pp-btn pp-btn-out" onClick={() => setFormulaire("rendez_vous")}>Prendre rendez-vous</button>
+          {rdvConseiller
+            ? <a className="pp-btn pp-btn-out" href={rdvConseiller} target="_blank" rel="noopener noreferrer">Prendre rendez-vous</a>
+            : <button type="button" className="pp-btn pp-btn-out" onClick={() => setFormulaire("rendez_vous")}>Prendre rendez-vous</button>}
         </div>
       )}
-      {!avecFormulaire && (dossier || rdv) && (
+      {!avecFormulaire && (dossier || rdv || rdvConseiller) && (
         <div className="pp-barre">
           {dossier && <a className="pp-btn pp-btn-or" href={dossier}>Recevoir le dossier complet</a>}
-          {rdv && <a className="pp-btn pp-btn-out" href={rdv}>Prendre rendez-vous</a>}
+          {rdvConseiller
+            ? <a className="pp-btn pp-btn-out" href={rdvConseiller} target="_blank" rel="noopener noreferrer">Prendre rendez-vous</a>
+            : rdv && <a className="pp-btn pp-btn-out" href={rdv}>Prendre rendez-vous</a>}
         </div>
       )}
       {formulaire && <FormulaireInteret key={formulaire} jeton={jetonDeLUrl()} rep={rep} objet={formulaire} onFermer={() => setFormulaire(null)} />}

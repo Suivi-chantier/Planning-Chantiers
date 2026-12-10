@@ -1,0 +1,27 @@
+name: Verify Opportunités réseaux sociaux T3h (carte du conseiller sur les supports)
+
+on:
+  pull_request:
+    paths:
+      - 'src/Portail/conseillerVue.mjs'
+      - 'src/Invest/opportunites/**'
+      - 'src/PagePublique/**'
+      - 'supabase/migrations/**'
+      - 'sql/**'
+      - 'src/Renovation/journalMaj.js'
+      - 'scripts/verif-invest-opportunites-carte-conseiller.mjs'
+      - '.github/workflows/verify-invest-opportunites-carte-conseiller.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Carte du conseiller du bien sur les supports (données fictives)
+        run: node scripts/verif-invest-opportunites-carte-conseiller.mjs

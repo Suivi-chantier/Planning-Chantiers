@@ -28,8 +28,14 @@ import { donneesPubliquesAFiger } from "./pagePubliqueFigee.mjs";
  * par la page publique `/o/:jeton`. Les versions validées avant la tâche 17 ont
  * cette colonne vide (une version validée ne se modifie plus) : leur page
  * publique n'est possible qu'après une nouvelle version.
+ *
+ * Tâche 3h réseaux : `contact` = coordonnées du support lues par l'appelant au
+ * moment de la validation (carte du conseiller du bien ou coordonnées
+ * générales, `contactAFiger`). Elles sont figées dans
+ * `donnees_publiques.coordonnees` { nom, telephone, email, whatsapp, lien_rdv,
+ * photo, source } ; absentes → coordonnées générales des réglages.
  */
-export function preparerValidation({ opportunite, version, bien, simulation, utilisateur, checklist, maintenant, confirmationPreparateur = false, reglages = null }) {
+export function preparerValidation({ opportunite, version, bien, simulation, utilisateur, checklist, maintenant, confirmationPreparateur = false, reglages = null, contact = null }) {
   const aujourdhui = String(maintenant).slice(0, 10);
   const verif = verifierTransition({ opportunite, version: null, versionATravailler: version, utilisateur, checklist, aujourdhui, confirmationPreparateur }, "validee");
   const raisons = [...verif.raisons];
@@ -44,7 +50,7 @@ export function preparerValidation({ opportunite, version, bien, simulation, uti
   const valideJusquau = ajouterJours(aujourdhui, duree);
   const donneesPubliques = donneesPubliquesAFiger({
     opportunite, bien, reglages,
-    version: { donnees: donneesFigees, validee_le: maintenant, valide_jusquau: valideJusquau, numero: version.numero },
+    version: { donnees: donneesFigees, validee_le: maintenant, valide_jusquau: valideJusquau, numero: version.numero, donnees_publiques: { coordonnees: contact } },
   });
   return {
     ok: true, raisons: [], ecarts: [],
