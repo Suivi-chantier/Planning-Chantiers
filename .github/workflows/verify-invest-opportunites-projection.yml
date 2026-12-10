@@ -25,5 +25,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Visuels de projection : nature, jamais photo principale, checklist, mention incrustée, liste blanche (données fictives)
+      - name: 'Visuels de projection : nature, jamais photo principale, checklist, mention incrustée, liste blanche (données fictives)'
         run: node scripts/verif-invest-opportunites-projection.mjs
