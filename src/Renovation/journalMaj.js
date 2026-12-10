@@ -229,6 +229,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-10",
     type: "nouveaute",
+    titre: "Profero Invest : réglage « Responsable d'équipe » (une personne désignée par un administrateur ou la direction)",
+    pages: [{ id: "admin", label: "Admin" }],
+    quoi: "Un nouveau réglage désigne le responsable d'équipe Invest : une seule personne, choisie parmi les collaborateurs Invest actifs. C'est elle qui sera prévenue quand un client ne répond pas à une proposition dans les 3 jours, et elle seule pourra confier ce client à un autre conseiller, toujours par sa décision, jamais automatiquement (étape suivante du projet). Seuls un administrateur ou la direction peuvent changer cette personne : la base refuse tout autre compte. Chaque changement est gardé (qui, quand, ancien et nouveau responsable).",
+    comment: "Réglages Invest → onglet Utilisateurs, cadre « Responsable d'équipe » en haut de la page : choisissez la personne dans la liste, cliquez « Désigner », puis « Confirmer ». Les derniers changements s'affichent sous « Derniers changements ». Tant que personne n'est désigné, le cadre l'écrit clairement ; si la personne désignée n'est plus active, le cadre le signale en rouge pour en choisir une autre ; si le réglage ne peut pas être lu, un message d'erreur l'annonce.",
+  },
+  {
+    date: "2026-12-10",
+    type: "nouveaute",
     titre: "Portail client Invest : après « Intéressé », le client réserve lui-même un rendez-vous téléphonique avec son conseiller",
     pages: [{ id: "crm", label: "CRM Clients" }],
     quoi: "Quand un client répond « Intéressé » à une proposition, son espace lui propose aussitôt de choisir lui-même un créneau sur la page de réservation Google Agenda de son conseiller (rendez-vous par téléphone). Le bouton reste sous la proposition tant que la réponse est « Intéressé ». Le conseiller reçoit toujours sa tâche, une seule fois, même si le client clique deux fois.",
