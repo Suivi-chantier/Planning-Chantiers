@@ -162,7 +162,7 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 | 6 | Carte du conseiller : photo, téléphone, WhatsApp, lien de prise de rendez-vous (réglés dans la fiche collaborateur) | en ligne | arrêt droits (accord de Matthieu le 09/12) | migration appliquée (20261209181000) ; visiteur et compte sans portail refusés après application ; 63 contrôles verts | #497 |
 | 5b | Indication « vous devez agir » quand le bureau marque une étape comme attendant le client | en ligne | arrêt droits (accord de Matthieu le 09/12) | migration appliquée (20261209182731) ; banc deux clients vert ; 67 contrôles verts | #502 |
 | — | **Démonstration étape 3** | validée par Matthieu le 10/12/2026 | arrêt | « démonstration validée » | |
-| 7 | Critères de recherche visibles (lecture seule) | **en attente de Matthieu** (code prêt, 68 contrôles verts ; vue client NON appliquée) | arrêt droits (nouvelle vue client) | aucun champ interne exposé (banc deux clients) | #506 (non fusionnée) |
+| 7 | Critères de recherche visibles (lecture seule) | en ligne | arrêt droits (accord de Matthieu le 10/12) | vue appliquée (20261210080649) ; 6 colonnes ; visiteur et compte sans portail refusés après application ; 68 contrôles verts | #506 |
 | 8 | Biens montrés : case « Montrer au client » et motif d'écart sur la recherche (`invest_propositions`) ; vue client | à faire | arrêt droits (nouvelle vue client) | bien non coché invisible ; écarté sans motif refusé ; banc étanchéité deux clients | |
 | 9 | Envoi d'une opportunité validée au client ; fiche et mémorandum dans le portail | à faire | arrêt droits | version non validée impossible à envoyer ; aucun champ interdit | |
 | 10 | Réponse du client (3 choix, motif, délai 3 jours, « Sans réponse » après) | à faire | auto + migration additive | réponse après délai refusée ; tâche conseiller créée | |
@@ -201,11 +201,9 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 
 ## Questions ouvertes (à trancher avant la tâche concernée)
 
-**Question en attente (10/12/2026), tâche 7 :** le client pourra voir dans son
-espace son budget, ses zones, son rendement visé, sa stratégie, les travaux
-acceptés et son apport, tels que saisis dans la carte « Dossier investisseur »
-de sa fiche (jamais les remarques, l'urgence, la fiscalité ni les honoraires) :
-active-t-on cette lecture ?
+**Aucune question en attente au 10/12/2026.**
+
+**Tranchée le 10/12/2026 :** tâche 7, critères de recherche — « oui, active-la ».
 
 **Tranchée le 10/12/2026 :** démonstration de l'étape 3 — validée.
 
@@ -343,6 +341,9 @@ C. **Site de Profero Groupe** — sur quel outil est-il fait (WordPress, Wix,
   session avait fait la même correction en parallèle (#507), d'où une
   déclaration en double, retirée aussitôt (#509). Script de contrôle seulement,
   aucun changement de l'application.
+- **10/12/2026 — Réponse de Matthieu sur la tâche 7 : « oui, active-la ».** Vue
+  `portail_recherche` et aperçu appliqués (version 20261210080649), refus
+  vérifiés après application, #506 fusionnée.
 
 ## Comptes rendus
 
@@ -541,7 +542,7 @@ avant / après, empreinte identique. 67 contrôles verts, déploiement terminé.
 Points jamais vus en conditions réelles jusqu'ici : dépôt réel d'une pièce,
 saisie réelle du téléphone, aperçu dans le vrai bureau.
 
-**Tâche 7 — « Votre recherche » (prête, en attente de Matthieu, #506).** Source
+**Tâche 7 — « Votre recherche » (en ligne, #506 ; migration 20261210080649).** Source
 unique : la carte « Dossier investisseur » de la fiche client
 (`invest_clients.budget` et `strategie_data`), déjà utilisée par le bureau.
 Remplissage (28 clients) : budget 23, zones 1, apport 1, travaux acceptés 2,
@@ -560,6 +561,5 @@ aucun champ interne, visiteur / compte sans portail / non-admin refusés, aperç
 tests, données fictives) dans `docs/projets/captures/portail-t7/`. Non fusionnée
 avant l'accord : sans la vue, la carte afficherait une erreur aux clients.
 
-**Prochaine étape pour la session qui reprend :** réponse de Matthieu sur la
-tâche 7 ; si oui : appliquer la migration, vérifier, fusionner #506 ; puis
-tâche 8 (biens montrés).
+**Prochaine étape pour la session qui reprend :** tâche 8 (biens montrés :
+case « Montrer au client », motif d'écart, vue client — arrêt droits).
