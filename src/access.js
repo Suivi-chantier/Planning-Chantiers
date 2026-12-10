@@ -58,11 +58,11 @@ export const PAGES_RENOVATION = [
   { id: "plans",              label: "Plans"                       },
   { id: "phasage-v2",         label: "Phasage"                     },
   { id: "operations",         label: "Opérations"                  },
-  // Division de bâtiments (docs/projets/division-batiments.md, tâche 4) :
-  // admin + conducteur par défaut (décision de François du 09/12/2026).
-  // Admin la reçoit par l'auto-grant de fin de loadAccessConfig ; pour les
-  // conducteurs, la liste enregistrée en base remplace ce défaut.
-  { id: "plan_v2",            label: "Plan v2"                     },
+  // « Plan v2 » (division de bâtiments) n'est plus une page de Rénovation :
+  // depuis le 10/12/2026 (décision de François) c'est l'espace « Profero Plan »
+  // du portail, ouvert d'après le rôle (ROLES_PROFERO_PLAN, src/constants.js).
+  // L'identifiant « plan_v2 » peut rester dans planning_config.
+  // access_pages_renovation : il est ignoré (estPageRenovation ci-dessous).
   // Fiche sécurité, tâche 9 : justificatifs permanents de l'entreprise
   // (admin + conducteur, accord de François du 25/11/2026).
   { id: "justificatifs-entreprise", label: "Justificatifs entreprise" },
@@ -141,7 +141,6 @@ export const ROLE_PAGES_DEFAULT_RENOVATION = {
     "plans",
     "phasage-v2",
     "operations",
-    "plan_v2",
     "justificatifs-entreprise",
     "bibliotheque",
     "biblio-materiaux",
@@ -175,7 +174,6 @@ export const ROLE_PAGES_DEFAULT_RENOVATION = {
     "plans",
     "phasage-v2",
     "operations",
-    "plan_v2",
     "justificatifs-entreprise",
     "bibliotheque",
     "biblio-materiaux",
@@ -573,6 +571,13 @@ export function canAccess(rolePages, role, page) {
   }
 
   return false;
+}
+
+// Vrai si l'identifiant est une page bureau de Rénovation. Une page inconnue
+// (retirée, ou passée dans un autre espace comme « plan_v2 ») que la liste
+// enregistrée en base contiendrait encore est ainsi ignorée par MainApp.
+export function estPageRenovation(page) {
+  return PAGES_RENOVATION.some((p) => p.id === page);
 }
 
 // ─── LISTE DES PAGES D'UNE BRANCHE ───────────────────────────────────────────

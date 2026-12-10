@@ -384,7 +384,8 @@ test("9. PDF : liens cliquables (enableLinks) ; journal des mises à jour (2026-
   assert.ok(i >= 0, "entrée présente");
   assert.equal(JOURNAL_MAJ[i].date, "2026-12-10");
   const ic = JOURNAL_MAJ.findIndex((e) => /contraintes/i.test(e.titre) && e.pages?.some((x) => x.id === "plan_v2"));
-  assert.ok(ic >= 0 && ic < i && JOURNAL_MAJ.slice(0, ic).every((e) => e.date === JOURNAL_MAJ[ic].date), "règle de verif-division-contraintes respectée");
+  // Avant elle, uniquement des entrées du même jour ou plus récentes (Profero Plan devenu un espace, 10/12/2026).
+  assert.ok(ic >= 0 && ic < i && JOURNAL_MAJ.slice(0, ic).every((e) => e.date >= JOURNAL_MAJ[ic].date), "règle de verif-division-contraintes respectée");
   assert.ok(lire(".github/workflows/verify-invest-opportunites-carte-conseiller.yml").includes("node scripts/verif-invest-opportunites-carte-conseiller.mjs"));
 });
 

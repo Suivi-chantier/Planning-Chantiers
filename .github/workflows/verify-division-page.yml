@@ -5,6 +5,9 @@ on:
     paths:
       - 'src/Division/**'
       - 'src/access.js'
+      - 'src/constants.js'
+      - 'src/espacesPortail.mjs'
+      - 'public/logos/**'
       - 'src/App.jsx'
       - 'src/Renovation/Navigation.jsx'
       - 'src/Renovation/journalMaj.js'
@@ -22,5 +25,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Page Plan v2 déclarée, routée, écritures division_* seulement
+      - name: Espace Profero Plan (portail, accès par rôle), écritures division_* seulement
         run: node scripts/verif-division-page.mjs

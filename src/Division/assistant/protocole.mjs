@@ -20,7 +20,7 @@
 // Module pur : aucune base, aucune horloge, aucun réseau, aucun import.
 // ─────────────────────────────────────────────────────────────────────────────
 
-export const VERSION_SYSTEME = "division-assistant-2026.12-1"; // dérivée de profero-assistant-2026.11-2
+export const VERSION_SYSTEME = "division-assistant-2026.12-2"; // dérivée de profero-assistant-2026.11-2 (12-2 : nom « Profero Plan »)
 export const FOURNISSEUR = "anthropic";
 /** Modèle : celui des assistants déjà en service via /api/ai (Copilotes Invest et Rénovation). */
 export const MODELE = "claude-sonnet-5-5";
@@ -29,6 +29,18 @@ export const MAX_JETONS_SORTIE = 16000;
 /** Coût maximal d'un appel (contrôlé après coup par /api/ai) ; sert aussi de réserve de coût avant l'appel. */
 export const COUT_MAX_APPEL_EUR = 0.25;
 export const DEVISE = "EUR";
+
+/**
+ * Rôles qui peuvent utiliser l'assistant. DÉCISION DE FRANÇOIS (09/12/2026,
+ * confirmée le 10/12/2026) : admin + conducteurs, même si l'espace Profero Plan
+ * est ouvert à tout le bureau. Doit rester identique à `roles` de
+ * api/_ia/taches/division_assistant.js (contrôlé par verif-division-page).
+ */
+export const ROLES_ASSISTANT = Object.freeze(["admin", "conducteur"]);
+/** Vrai si ce rôle peut utiliser l'assistant (sinon l'écran le dit, sans appeler le serveur). */
+export function peutUtiliserAssistant(role) {
+  return ROLES_ASSISTANT.includes(String(role || "").trim().toLowerCase());
+}
 
 /**
  * Limites quotidiennes par étude. Appels et jetons : valeurs de Profero Plan
@@ -191,7 +203,7 @@ export function validerArguments(nom, args) {
 
 // ── Instruction système (versionnée) ─────────────────────────────────────────
 
-export const SYSTEME = `Tu es l'assistant de conception immobilière de la page « Plan v2 » de Profero, outil d'étude de PRÉFAISABILITÉ de
+export const SYSTEME = `Tu es l'assistant de conception immobilière de l'espace « Profero Plan » du groupe Profero, outil d'étude de PRÉFAISABILITÉ de
 division de bâtiments existants en logements (France). Tu aides conducteurs de travaux et architectes à comprendre, comparer et
 améliorer des propositions de découpe et d'affectation des pièces.
 

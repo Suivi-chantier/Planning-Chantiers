@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// Page « Plan v2 » — une étude ouverte : en-tête (nom, adresse, notes),
+// Espace « Profero Plan » — une étude ouverte : en-tête (nom, adresse, notes),
 // archivage, bâtiments et niveaux (BlocBatiments), plan d'un niveau
 // (import du relevé iMapper et affichage : plan/PanneauPlan ; niveau actif,
 // validation de la géométrie, sortie paramétrique : plan/BlocNiveauPlan),
@@ -10,7 +10,7 @@
 // « Afficher les études archivées »).
 // ─────────────────────────────────────────────────────────────────────────────
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, Archive, ArchiveRestore, Clock } from "lucide-react";
+import { ArrowLeft, Archive, ArchiveRestore, Clock, Lock } from "lucide-react";
 import { Icon } from "../../ui";
 import { supabase } from "../../supabase";
 import { archiverEtude } from "../donnees/etudesDonnees.js";
@@ -21,11 +21,12 @@ import { stylesPlanV2 } from "./stylesPlanV2.js";
 import BlocBatiments from "./BlocBatiments.jsx";
 import PanneauPlan from "./plan/PanneauPlan.jsx";
 import PanneauAssistant from "./assistant/PanneauAssistant.jsx";
+import { peutUtiliserAssistant } from "../assistant/protocole.mjs";
 import PanneauReleve from "./releve/PanneauReleve.jsx";
 
 const dateFr = (d) => (d ? new Date(d).toLocaleDateString("fr-FR") : "");
 
-export default function EcranEtude({ T, acc, etudeInitiale, chantier, onRetour }) {
+export default function EcranEtude({ T, acc, role = null, etudeInitiale, chantier, onRetour }) {
   const s = stylesPlanV2(T, acc);
   const [etude, setEtude] = useState(etudeInitiale);
   const [archivage, setArchivage] = useState({ enCours: false, erreur: null });
@@ -143,7 +144,17 @@ export default function EcranEtude({ T, acc, etudeInitiale, chantier, onRetour }
 
       <div style={s.card}>
         <div style={s.titre}>Assistant IA</div>
-        <PanneauAssistant T={T} s={s} etude={etude} niveauOuvert={niveauOuvert} lectureSeule={archivee} onEtudeModifiee={actionAppliquee}/>
+        {peutUtiliserAssistant(role)
+          ? <PanneauAssistant T={T} s={s} etude={etude} niveauOuvert={niveauOuvert} lectureSeule={archivee} onEtudeModifiee={actionAppliquee}/>
+          : (
+            <div data-plan-v2-assistant-reserve style={{ display: "flex", gap: 10, alignItems: "flex-start", padding: "10px 12px", border: `1px dashed ${T.border}`, borderRadius: 12, color: T.textSub, fontSize: 13 }}>
+              <Icon as={Lock} size={15} style={{ marginTop: 2, flexShrink: 0 }}/>
+              <div>
+                <div style={{ fontWeight: 700, color: T.text }}>L'assistant IA est réservé aux administrateurs et conducteurs.</div>
+                <div style={{ marginTop: 2 }}>Tout le reste de l'étude reste utilisable. Pour une question à l'assistant, demandez à un conducteur de travaux ou à un administrateur.</div>
+              </div>
+            </div>
+          )}
       </div>
 
       {ETAPES_A_VENIR.length > 0 && <div style={s.card}>

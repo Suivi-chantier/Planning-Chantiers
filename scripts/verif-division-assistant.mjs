@@ -516,13 +516,23 @@ const conv = lire("src/Division/assistant/conversation.js");
 ok(/executerActionPlan/.test(conv) && /enregistrerReglagesReglesPro/.test(conv) && /enregistrerGeneration/.test(conv) && /proposerAction/.test(conv) && /deciderAction/.test(conv)
   && /journaliserAppel/.test(conv), "écritures uniquement par les fonctions existantes (executerActionPlan, réglages, recherche) et le journal division_assistant_*");
 ok(/PanneauAssistant/.test(lire("src/Division/ecrans/EcranEtude.jsx")), "EcranEtude.jsx : carte « Assistant IA » de l'étude");
+// Espace Profero Plan ouvert à tout le bureau (10/12/2026), assistant toujours réservé.
+ok(egal([...P.ROLES_ASSISTANT], T.roles) && P.peutUtiliserAssistant("admin") && P.peutUtiliserAssistant("conducteur")
+  && ["commercial", "comptable", "charge_affaires", "ouvrier", "super_admin", "", null].every((r) => !P.peutUtiliserAssistant(r)),
+  "ROLES_ASSISTANT de l'écran = rôles de la tâche serveur (admin + conducteur) ; les autres rôles ne l'ont pas");
+{
+  const E = lire("src/Division/ecrans/EcranEtude.jsx");
+  ok(/peutUtiliserAssistant\(role\)\s*\?\s*<PanneauAssistant/.test(E) && /réservé aux administrateurs et conducteurs/.test(E),
+    "EcranEtude.jsx : pour un autre rôle, la carte « Assistant IA » affiche « réservé aux administrateurs et conducteurs » au lieu d'appeler le serveur");
+}
 const S = await charger("src/Division/ecrans/saisieNiveau.mjs");
 ok(!S.ETAPES_A_VENIR.some((e) => /assistant/i.test(`${e.cle} ${e.titre} ${e.detail}`)), "l'assistant n'est plus affiché « à venir » (exports livrés à la tâche 18 : plus aucune étape à venir)");
 const J = (await charger("src/Renovation/journalMaj.js")).JOURNAL_MAJ;
 { // parmi les entrées du jour en tête du journal (d'autres tâches livrées le même jour peuvent la précéder)
   const e = J.find((x) => /assistant/i.test(x.titre) && x.pages?.some((p) => p.id === "plan_v2"));
   const rang = J.indexOf(e);
-  ok(e && e.date === "2026-12-09" && J.slice(0, rang).every((x) => x.date === e.date), "journal des MAJ : entrée « assistant » (Plan v2) parmi les entrées du jour");
+  // Les entrées qui la précèdent ne sont jamais plus anciennes (Profero Plan devenu un espace le 10/12/2026 la précède).
+  ok(e && e.date === "2026-12-09" && J.slice(0, rang).every((x) => x.date >= e.date), "journal des MAJ : entrée « assistant » (Profero Plan, ex-Plan v2) en tête du journal, après les entrées plus récentes");
 }
 
 console.log(`\n${nb} contrôles réussis.`);

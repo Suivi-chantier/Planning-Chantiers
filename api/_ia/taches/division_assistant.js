@@ -1,4 +1,4 @@
-// api/_ia/taches/division_assistant.js — Assistant IA de la page « Plan v2 »
+// api/_ia/taches/division_assistant.js — Assistant IA de l'espace « Profero Plan »
 // (division de bâtiments, tâche 17), repris de l'assistant de Profero Plan.
 //
 // Une seule tâche pour toute la conversation : chaque appel reçoit l'historique
@@ -28,8 +28,10 @@ async function protocole() {
 
 module.exports = {
   id: "division_assistant",
-  libelle: "Assistant de la page Plan v2 (division de bâtiments)",
-  // Page réservée aux administrateurs et aux conducteurs (src/access.js).
+  libelle: "Assistant de l'espace Profero Plan (division de bâtiments)",
+  // Assistant réservé aux administrateurs et aux conducteurs, même si l'espace
+  // Profero Plan est ouvert à tout le bureau (ROLES_ASSISTANT de protocole.mjs :
+  // l'écran affiche « réservé » aux autres rôles au lieu d'appeler le serveur).
   roles: ["admin", "conducteur"], // DÉCISION DE FRANÇOIS (09/12/2026) : accès admin + conducteurs conservé.
   // Même modèle que les Copilotes Invest et Rénovation. Valeurs reprises de
   // protocole.mjs (MODELE, MAX_JETONS_SORTIE, COUT_MAX_APPEL_EUR) : le script
