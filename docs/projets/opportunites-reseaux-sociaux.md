@@ -156,7 +156,10 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
 | 3f | **Fiche commerciale mise en page A4** : tient sur une page quand c'est possible (resserrage raisonnable), sinon découpée proprement en autant de pages A4 que nécessaire, jamais un bloc coupé ; en-tête court, pied avec mention prévisionnelle et « page n / N » sur chaque page ; même mise en page à l'écran, à l'impression et dans le PDF | en ligne (10/12/2026 ; 81 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #507 | mise en ligne seule | contrôle (données fictives) : fiche courte → 1 page ; légèrement longue → 1 page resserrée ; longue → 2 pages sans bloc coupé, mention sur chaque page ; fichiers déjà générés inchangés ; `verif-*` vert | |
 | 3g | **Carte : même clé Google que la carte du Stock de biens** (module partagé de clé, une seule source) | en ligne (10/12/2026 ; 83 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #511 | mise en ligne seule | carte du Stock inchangée ; fiche : clé du Stock utilisée ; `verif-*` vert | |
 | 3h | **Carte du conseiller sur les supports** : coordonnées (et carte : photo, téléphone pro, WhatsApp, prise de rendez-vous) du conseiller du bien (`invest_biens.conseiller_profero`), figées à la validation ; à défaut, coordonnées générales des Réglages | en ligne (10/12/2026 ; 85 contrôles verts ; migration appliquée et vérifiée ; déploiement terminé ; application ouverte sans erreur) #515 | arrêt levé par Matthieu le 10/12 (surface publique + lecture des cartes par la direction) ; migration additive vérifiée | fiche OPP-2026-0003 avec la carte de Benjamin Suaudeau ; bien sans conseiller → coordonnées générales ; aucune donnée de carte lisible par un commercial hors de sa fiche validée | |
-| 3i | **Correctifs fiche après démonstration v2** : encadré « Recevoir le dossier complet » coupé en bas quand la carte du conseiller y figure ; téléphone affiché au format 06 37 35 02 62 | en cours | mise en ligne seule | rendu de la vraie version 2 de OPP-2026-0003 : encadré entier, pagination juste ; `verif-*` vert | |
+| 3i | **Correctifs fiche après démonstration v2** : encadré « Recevoir le dossier complet » coupé en bas quand la carte du conseiller y figure ; téléphone affiché au format 06 37 35 02 62 | en ligne (10/12/2026 ; 83 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #517 | mise en ligne seule | rendu de la vraie version 2 de OPP-2026-0003 : encadré entier, pagination juste ; `verif-*` vert | |
+| 3j | **Formulaire « Je suis intéressé »** : nom, prénom, e-mail ET téléphone obligatoires (page et serveur) ; ville et secteur identiques affichés une seule fois | en cours | mise en ligne seule (demande explicite de Matthieu ; resserrement de la surface publique) | formulaire refusé sans l'un des 4 champs, côté page et côté serveur ; « Sablé-sur-sarthe » une seule fois ; `verif-*` vert | |
+| 3k | **E-mails du formulaire** : confirmation au prospect (titre, référence, carte du conseiller, mention ; jamais l'adresse ; message du prospect non recopié ; une par adresse et opportunité sur 24 h) + demande complète au conseiller (adresse figée, uniquement @groupe-profero.com, réponse directe au prospect) ; demande enregistrée d'abord, échec d'envoi visible dans « Demandes reçues » | en attente de Matthieu (domaine groupe-profero.com vérifié dans Resend ? `RESEND_FROM`) | arrêt (surface publique : envoi déclenché par un formulaire public) | demande test → 2 e-mails reçus ; échec simulé → visible ; `verif-*` vert | |
+| 3l | **Choix des informations publiées par opportunité** (blocs activables, figés à la validation, mêmes partout) | en attente de Matthieu (tableau proposé le 10/12 ; points d'attention obligatoires ?) | arrêt (surface publique) | à préciser après réponse | |
 | — | **Démonstration fin d'étape 1** | en attente de Matthieu (3e en ligne : Matthieu prépare la version 2 via « Préparer une nouvelle version ») | arrêt | | |
 | P1 | Plan de répartition des lots (visuel aux couleurs Profero depuis les lots de la version validée, mention « Plan indicatif, surfaces estimées ») | à faire | auto | aucun lot inventé ; lot sans surface → « surface à confirmer » ; mention présente (données fictives) | |
 | P2 | Import de rendus de projection : nature « projection » distincte des photos réelles, mention incrustée non retirable, checklist « au moins une photo réelle » | à faire | auto (arrêt si migration ou bucket touché) | un rendu ne peut pas être marqué photo réelle ; mention présente sur tous les supports qui l'utilisent | |
@@ -525,3 +528,33 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
   « Recevoir le dossier complet » coupé en bas (bordure et marge absentes) ;
   téléphone brut « 0637350262 ». Validité 7 jours (17/12) : vient de la durée
   réglée dans les Réglages. Tâche 3i ajoutée.
+- **10/12/2026** — Démonstration page publique (captures) : bandeau, référence,
+  chiffres, carte, photos, risques, carte de Benjamin (Appeler 06 37 35 02 62,
+  WhatsApp, Prendre rendez-vous), mention et validité : conformes. Demande de
+  test reçue en base (statut « nouvelle »). Défaut : « Sablé-sur-sarthe ·
+  Sablé-sur-sarthe » (ville = secteur). Demande de Matthieu : e-mail et
+  téléphone obligatoires en plus du nom et du prénom. Tâche 3j ajoutée.
+  Vignette WhatsApp pas encore vue.
+- **10/12/2026** — Deuxième demande de Matthieu (10:29 UTC) bien arrivée en
+  base ; aucune alerte n'existe, elle attend dans « Demandes reçues ». La
+  vignette envoyée était celle du lien wa.me de Benjamin, pas de la page :
+  test à refaire avec « Copier le lien ». Demandes de Matthieu : (a) choisir
+  par opportunité les informations publiées → tâche 3l, tableau proposé, en
+  attente ; (b) e-mail de confirmation au prospect et demande reçue sur
+  l'adresse @groupe-profero.com affichée → tâche 3k. Resend existe
+  (`api/send-email.js`, `RESEND_FROM` côté Vercel, illisible ici ; repli
+  `onboarding@resend.dev` qui n'envoie qu'au titulaire) : vérification du
+  domaine demandée à Matthieu.
+
+### Tâche 3i — 10/12/2026 — en ligne (#517)
+
+- **Cause.** Page resserrée composée à 794/facteur px de large alors que les
+  blocs étaient mesurés à 794 px : la carte de la ville (largeur 100 %, 4:3)
+  devenait plus haute (+24 px) et `.flux` (overflow hidden) rognait le dernier
+  bloc (encadré contact). Reproduit sur les vraies données de la version 2.
+- **Correction.** Mesure après chargement des images, mesure par facteur
+  essayé (`parFacteur`), contrôle de débordement du plan retenu (plan refait,
+  sinon avertissement). Vraie fiche v2 : 1 page A4 à 88 %, encadré entier.
+  Téléphone lisible partout (`telephoneLisible`), valeur stockée inchangée.
+- **Vérifié.** `fiche-pages` 22, `carte-conseiller` 34 (données fictives) ;
+  83 contrôles verts ; déploiement terminé ; application ouverte.

@@ -33,6 +33,7 @@ import { cheminValide } from "./photosOpportunite.mjs";
 import { cheminSupport } from "./supports/fichiersSupports.mjs";
 import { formatImage } from "./supports/imageDiffusion.mjs";
 import { coordonneesPropres } from "./supports/carteConseiller.mjs";
+import { lieuPublic } from "./supports/lieuPublic.mjs";
 
 export const LONGUEUR_JETON = 32;
 export const DUREE_URL_PHOTO_SECONDES = 1800; // ≤ 1 h
@@ -104,7 +105,7 @@ export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&
 
 /** Titre et description de l'aperçu : ville / secteur seulement, jamais d'adresse. */
 export function textesApercu(rep) {
-  const lieu = [rep?.ville, rep?.secteur].filter(Boolean).join(" · ");
+  const lieu = lieuPublic(rep?.ville, rep?.secteur); // secteur = ville : une seule fois (tâche 3j réseaux)
   const titre = [rep?.titre || "Opportunité d'investissement", lieu].filter(Boolean).join(" — ");
   const description = rep?.accroche || "Opportunité d'investissement immobilier — Profero Invest.";
   return { titre: titre.slice(0, 120), description: description.slice(0, 200) };

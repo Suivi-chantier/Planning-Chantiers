@@ -11,6 +11,7 @@
 
 import { CHARTE_FICHE, LOGO_FICHE_DEFAUT } from "../../ficheClientInvestisseur.mjs";
 import { coordonneesPropres, lienTelephone, lienWhatsappPublic, whatsappLisible, telephoneLisible, initiales, ROLE_PUBLIC } from "./carteConseiller.mjs";
+import { partiesLieu } from "./lieuPublic.mjs";
 
 export { CHARTE_FICHE, LOGO_FICHE_DEFAUT };
 export const FICHE_LARGEUR = 794;
@@ -63,8 +64,10 @@ export const htmlRisques = (pub) => (pub.risques.length ? `<ul class="pts ris">$
 
 export function htmlLocalisation(pub) {
   const l = pub.localisation;
-  if (!l || (!l.ville && !l.secteur)) return "";
-  return `<div class="loc"><b>${esc(l.ville || l.secteur)}</b>${l.ville && l.secteur && l.secteur !== l.ville ? `<span>${esc(l.secteur)}</span>` : ""}<em>Adresse communiquée aux investisseurs qualifiés</em></div>`;
+  // Secteur répétant la ville (casse, accents, espaces) : une seule fois (tâche 3j réseaux).
+  const [principal, second] = l ? partiesLieu(l.ville, l.secteur) : [];
+  if (!principal) return "";
+  return `<div class="loc"><b>${esc(principal)}</b>${second ? `<span>${esc(second)}</span>` : ""}<em>Adresse communiquée aux investisseurs qualifiés</em></div>`;
 }
 
 export const htmlMentions = (pub) => pub.mentions.map((m, i) => `<p class="${i === 0 ? "mo" : "mc"}">${esc(m)}</p>`).join("");

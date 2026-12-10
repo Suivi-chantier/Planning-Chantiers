@@ -16,6 +16,7 @@
 // son lien WhatsApp (https://wa.me/…) et sa page de prise de rendez-vous
 // (Google Agenda) quand ils existent ; sans carte, texte inchangé.
 import { coordonneesPropres, lienWhatsappPublic, telephoneLisible } from "./carteConseiller.mjs";
+import { lieuPublic } from "./lieuPublic.mjs";
 
 export const FORMATS_TEXTE = Object.freeze([
   { id: "whatsapp", libelle: "WhatsApp" },
@@ -58,7 +59,7 @@ export function construireTextePublication(pub, { format = "whatsapp", filigrane
 
   const titre = propre(p.titre, 100) || "Opportunité d'investissement";
   const accroche = propre(p.accroche, ACCROCHE_MAX);
-  const lieu = p.localisation === null ? "" : [txt(p.ville), txt(p.secteur)].filter((x, i, a) => x && a.indexOf(x) === i).join(" · ");
+  const lieu = p.localisation === null ? "" : lieuPublic(txt(p.ville), txt(p.secteur)); // secteur = ville : une seule fois
   const strategie = txt(p.strategie);
   const chiffres = (p.indicateurs || []).filter(chiffreOk).map((i) => `${propre(i.libelle, 60)} : ${txt(i.texte)}${i.nature ? ` (${txt(i.nature)})` : ""}`);
   const avantages = (p.points_forts || []).map((a) => propre(a, AVANTAGE_MAX)).filter(Boolean).slice(0, AVANTAGES);
