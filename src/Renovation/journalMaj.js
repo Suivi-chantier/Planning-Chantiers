@@ -80,6 +80,14 @@ export const JOURNAL_MAJ = [
   },
   {
     date: "2026-12-10",
+    type: "correctif",
+    titre: "Carte de la ville des supports : même clé Google que la carte du Stock de biens",
+    pages: [{ id: "opportunites", label: "Opportunités" }],
+    quoi: "La carte de la ville affichée sur la fiche commerciale, le mémorandum et la page publique d'une opportunité utilisait la clé Google de Rénovation, refusée par Google faute de facturation : la carte ne s'affichait pas. Elle utilise maintenant la même clé que la carte du Stock de biens, dont le compte Google a la facturation. La carte du Stock de biens ne change pas, et Rénovation garde sa propre clé.",
+    comment: "Rien à faire dans l'application. Pour que la carte apparaisse, l'API « Maps Static API » doit être activée sur le projet Google de la clé du Stock de biens. Tant qu'elle ne l'est pas, les supports s'affichent sans carte, comme aujourd'hui.",
+  },
+  {
+    date: "2026-12-10",
     type: "amelioration",
     titre: "Opportunités : la fiche commerciale est mise en page au format A4, sur une page ou sur le nombre de pages nécessaire",
     pages: [{ id: "opportunites", label: "Opportunités" }],

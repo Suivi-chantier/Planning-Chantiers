@@ -383,7 +383,8 @@ test("6b. la page publique : n'importe ni la base ni le bureau, n'appelle que la
   assert.deepEqual(imports, ["react", "../Invest/logoGroupe.js", "../Invest/opportunites/supports/carteVille.js"], "React, le module pur du logo et celui de la carte de la ville (tâche 3c réseaux), rien d'autre");
   // Le module de la carte (tâche 3c réseaux) reste pur : il n'importe rien (ni base, ni bureau).
   assert.deepEqual([...lire("src/Invest/opportunites/supports/carteVille.mjs").matchAll(/^import\s|from\s+"([^"]+)"/gm)].length, 0, "carteVille.mjs n'importe rien");
-  assert.deepEqual([...lire("src/Invest/opportunites/supports/carteVille.js").matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]), ["./carteVille.mjs"], "façade : seulement le module pur");
+  assert.deepEqual([...lire("src/Invest/opportunites/supports/carteVille.js").matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]), ["./carteVille.mjs", "../../cleGoogleMaps.js"], "façade : seulement le module pur et la clé partagée (tâche 3g)");
+  assert.equal([...lire("src/Invest/cleGoogleMaps.js").matchAll(/^import\s|from\s+"([^"]+)"/gm)].length, 0, "cleGoogleMaps.js n'importe rien (ni base, ni bureau)");
   assert.ok(src.includes("/api/opportunite-publique?jeton="));
   assert.ok(src.includes("Recevoir le dossier complet") && src.includes("Prendre rendez-vous"));
   assert.ok(src.includes("mailto:") && src.includes("tel:"));

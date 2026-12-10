@@ -188,7 +188,9 @@ test("2f. PDF : la carte est retirée si elle ne peut pas être lue ou bloque la
   assert.ok(pdf.includes("Carte non incluse") && pdf.includes("[data-carte]"));
   assert.ok(/catch \(e\) \{[\s\S]*retirerCartes\(hote\)[\s\S]*produire\(\)/.test(pdf), "nouvel essai sans la carte si la capture échoue");
   const facade = lire("src/Invest/opportunites/supports/carteVille.js");
-  assert.ok(facade.includes("VITE_GOOGLE_MAPS_API_KEY") && facade.includes("VITE_GOOGLE_MAPS_KEY"));
+  // Tâche 3g : la clé vient du module partagé avec la carte du Stock de biens (VITE_GOOGLE_MAPS_API_KEY en tête), la clé Rénovation en dernier recours.
+  assert.ok(facade.includes('from "../../cleGoogleMaps.js"') && facade.includes("cleGoogleMapsInvest()") && facade.includes("VITE_GOOGLE_MAPS_KEY"));
+  assert.ok(lire("src/Invest/cleGoogleMaps.js").includes("VITE_GOOGLE_MAPS_API_KEY"));
   const mod = lire("src/Invest/opportunites/supports/carteVille.mjs");
   assert.equal(/import\.meta|process\.env|supabase|Date\.now|new Date/.test(mod.replace(/\/\/.*$/gm, "")), false, "module pur : clé en paramètre");
   assert.ok(lire("src/Invest/opportunites/supports/EditeurSupports.jsx").includes("cleGoogleMapsNavigateur()"));
