@@ -95,7 +95,7 @@ as $$
   select case
     when p_texte is null or char_length(btrim(p_texte, E' \n')) = 0 then 'Le message est vide.'
     when char_length(p_texte) > 2000 then 'Le message dépasse 2 000 caractères : raccourcissez-le ou appelez votre conseiller.'
-    when p_texte ~ '[<>]' or p_texte ~ '[\x01-\x09\x0b-\x1f\x7f]' or p_texte ~ '[​-‏‪-‮⁠-⁩﻿]'
+    when p_texte ~ '[<>]' or p_texte ~ '[\x01-\x09\x0b-\x1f\x7f]' or p_texte ~ '[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]'
       then 'Le message contient des caractères non autorisés (< > ou caractères invisibles).'
     when p_texte ~ '@' then 'Pour votre sécurité, n''indiquez pas d''adresse e-mail dans le message.'
     when p_texte ~* '(https?://|www\.|\m[a-z0-9-]+\.(fr|com|net|org|io|eu|info|biz|be|ch)\M)' then 'Pour votre sécurité, n''indiquez pas de lien dans le message.'
