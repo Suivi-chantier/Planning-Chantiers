@@ -6,6 +6,7 @@ on:
       - 'supabase/migrations/20261130150000_invest_opportunites.sql'
       - 'supabase/migrations/20261130210000_invest_opportunites_registre.sql'
       - 'supabase/migrations/20261201150000_invest_opportunite_interets.sql'
+      - 'supabase/migrations/20261210230000_invest_opportunites_canaux_reseaux.sql'
       - 'sql/202611_invest_opportunite_interets_rollback.sql'
       - 'sql/202611_invest_schema_origine_description.sql'
       - 'src/Invest/opportunites/**'

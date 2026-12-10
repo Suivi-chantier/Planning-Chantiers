@@ -13,8 +13,13 @@
 
 export const TYPES_SUPPORT = Object.freeze(["fiche", "image", "memorandum", "texte"]);
 export const LIBELLES_TYPES = Object.freeze({ fiche: "Fiche", image: "Image de diffusion", memorandum: "Mémorandum", texte: "Texte de publication" });
-export const CANAUX = Object.freeze(["whatsapp", "linkedin", "email", "groupe", "salon", "autre"]);
-export const LIBELLES_CANAUX = Object.freeze({ whatsapp: "WhatsApp", linkedin: "LinkedIn", email: "E-mail", groupe: "Groupe / communauté", salon: "Salon", autre: "Autre" });
+// Canaux de diffusion : même liste que la contrainte en base
+// invest_opportunite_diffusions_canal_check. Facebook et Instagram ajoutés à la
+// tâche 6 du projet « réseaux sociaux » (migration 20261210230000) ; pas de
+// TikTok (hors périmètre). Les identifiants « linkedin », « facebook »,
+// « instagram » et « whatsapp » sont ceux des textes par réseau (textesReseaux.mjs).
+export const CANAUX = Object.freeze(["whatsapp", "linkedin", "facebook", "instagram", "email", "groupe", "salon", "autre"]);
+export const LIBELLES_CANAUX = Object.freeze({ whatsapp: "WhatsApp", linkedin: "LinkedIn", facebook: "Facebook", instagram: "Instagram", email: "E-mail", groupe: "Groupe / communauté", salon: "Salon", autre: "Autre" });
 export const MESSAGE_AUCUN_SUPPORT_DIFFUSABLE = "Aucun support diffusable n'a été généré pour la version en cours : générez-en un depuis « Préparer les supports » (version validée, sans écart).";
 export const STATUTS_DIFFUSION_POSSIBLE = Object.freeze(["validee", "en_commercialisation"]);
 

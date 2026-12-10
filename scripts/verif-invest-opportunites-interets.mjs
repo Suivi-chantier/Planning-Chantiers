@@ -18,12 +18,14 @@ import { rechercherCandidats, ajouterInteresse, modifierInteret } from "../src/I
 const M5 = "supabase/migrations/20261130150000_invest_opportunites.sql";
 const M13 = "supabase/migrations/20261130210000_invest_opportunites_registre.sql";
 const MIGRATION = "supabase/migrations/20261201150000_invest_opportunite_interets.sql";
+// Tâche 6 du projet « réseaux sociaux » : canaux Facebook et Instagram (élargissement de la contrainte canal).
+const M_CANAUX = "supabase/migrations/20261210230000_invest_opportunites_canaux_reseaux.sql";
 const TABLE = "invest_opportunite_interets";
 const BIEN = "33333333-3333-3333-3333-333333333333";
 const { test, lancer } = lanceur();
 
 async function base() {
-  const db = await nouvelleBase([M5, M13, MIGRATION]);
+  const db = await nouvelleBase([M5, M13, MIGRATION, M_CANAUX]);
   await db.query(`insert into public.invest_biens (id, adresse) values ($1, '1 rue Test')`, [BIEN]);
   const o = (await db.query(`insert into public.invest_opportunites (bien_id, strategie) values ($1, 'locatif') returning id`, [BIEN])).rows[0].id;
   const o2 = (await db.query(`insert into public.invest_opportunites (bien_id, strategie) values ($1, 'locatif') returning id`, [BIEN])).rows[0].id;

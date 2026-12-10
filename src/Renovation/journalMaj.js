@@ -188,6 +188,14 @@ export const JOURNAL_MAJ = [
   },
   {
     date: "2026-12-10",
+    type: "nouveaute",
+    titre: "Opportunités : Facebook et Instagram ajoutés aux canaux de diffusion et d'intérêt",
+    pages: [{ id: "opportunites", label: "Opportunités" }],
+    quoi: "Une publication faite sur Facebook (page ou groupe) ou sur Instagram ne pouvait être notée que comme « Groupe / communauté » ou « Autre » : impossible ensuite de savoir ce que chaque réseau rapporte. Facebook et Instagram sont maintenant des canaux à part entière, comme WhatsApp, LinkedIn et l'e-mail. Les diffusions et les intéressés déjà enregistrés ne changent pas.",
+    comment: "Dans une opportunité, « J'ai diffusé » et « Ajouter un intéressé » : la liste « Canal » propose maintenant Facebook et Instagram. Dans les analyses du tableau de bord des opportunités, le regroupement « Canal de diffusion » affiche une ligne Facebook et une ligne Instagram (à zéro tant que rien n'y a été déclaré).",
+  },
+  {
+    date: "2026-12-10",
     type: "amelioration",
     titre: "Opportunités : formulaire « Je suis intéressé » — nom, prénom, e-mail et téléphone obligatoires ; ville affichée une seule fois",
     pages: [{ id: "opportunites", label: "Opportunités" }],
