@@ -169,7 +169,7 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 | 10 | Réponse du client (3 choix, motif, délai 3 jours, « Sans réponse » après) | en ligne | arrêt droits (accord de Matthieu le 10/12) | migration appliquée (20261210154335) ; visiteur et compte sans portail refusés après application ; banc 45/45 ; 94 contrôles verts | #532 |
 | 6b | Lien de réservation Google Agenda du conseiller (rendez-vous téléphonique par défaut) dans sa fiche | en ligne (avec la tâche 6) | auto + migration additive | seuls les liens Google Agenda acceptés par la base ; sans lien : pas de bouton | #497 |
 | 11 | « Intéressé » → tâche conseiller + page de réservation du conseiller | en ligne | auto | double clic : 1 envoi à l'écran, 1 tâche en base (banc sur la vraie base, annulé) ; aucune migration ; 73 contrôles verts | #535 |
-| 11a | Réglage « Responsable d'équipe » (choisi par admin / direction) | à faire | arrêt droits (qui peut le régler) | un non-admin non-direction ne peut pas le changer | |
+| 11a | Réglage « Responsable d'équipe » (choisi par admin / direction) | en attente de François (migration non appliquée) | arrêt droits (qui peut le régler) | un non-admin non-direction ne peut pas le changer ; banc 30/30 ; 78 contrôles verts | #540 |
 | 11b | Délai dépassé : « Sans réponse », tâche de relance, notification au responsable d'équipe ; bouton « Confier à un autre conseiller » pour lui seul | à faire | auto + migration additive | aucune réattribution sans clic du responsable ; ancien et nouveau conseiller notés dans l'historique | |
 | — | **Démonstration étape 5** | à faire | arrêt | | |
 | 12 | Fil de messages (table, écriture par fonction de la base, côté client et côté fiche client) | à faire | arrêt droits | banc étanchéité ; message vide / trop long refusé | |
@@ -206,7 +206,10 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 
 ## Questions ouvertes (à trancher avant la tâche concernée)
 
-**Aucune question en attente au 10/12/2026.**
+**En attente (10/12/2026) — tâche 11a :** « Applique-t-on le réglage
+« Responsable d'équipe » (une seule personne pour tout Invest, modifiable par
+un admin ou la direction en base, écran ouvert aux seuls administrateurs), et
+qui faudra-t-il désigner ? » Éléments : compte rendu tâche 11a ; #540.
 
 **Tranchée le 10/12/2026 :** tâche 10, réponse du client avec les 7 motifs
 proposés — « Oui ».
@@ -696,5 +699,22 @@ changement de droits. Banc double clic sur la vraie base (transaction annulée,
 ouverte sans erreur. Captures (exemple issu des tests, données fictives) dans
 `docs/projets/captures/portail-t11/`.
 
-**Prochaine étape pour la session qui reprend :** tâche 11a (réglage
-« Responsable d'équipe » — arrêt droits).
+### Tâche 11a — responsable d'équipe (10/12/2026, en attente de François)
+
+Demande de fusion #540 (78 contrôles verts), migration
+`20261210200000_invest_responsable_equipe.sql` **non appliquée**. Existant :
+pas de table de réglages Invest, aucune notion d'équipe, aucun compte
+« direction » (4 admins, 2 commerciaux Invest actifs). Modèle : une seule
+personne pour tout Invest (collaborateur Invest actif), tables
+`invest_responsable_equipe` et `..._historique` (réservées aux collaborateurs,
+aucune écriture directe), fonctions `invest_designer_responsable_equipe`
+(admin, super admin, direction — même règle que la validation des
+opportunités), `invest_responsable_equipe_lire` (pour la 11b),
+`invest_responsable_equipe_candidats`. Écran : Réglages Invest → Utilisateurs,
+visible des seuls administrateurs (Admin.jsx n'ouvre qu'au rôle exact
+« admin » ; direction et Super Admin ne voient pas la page — l'ouvrir serait un
+changement de droits, non fait). Banc sur la vraie base (transaction annulée,
+direction simulée) : 30/30, base intacte.
+
+**Prochaine étape pour la session qui reprend :** attendre la réponse de
+François sur la tâche 11a.
