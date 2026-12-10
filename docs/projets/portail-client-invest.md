@@ -166,7 +166,7 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 | 8 | Biens montrés : case « Montrer au client » et motif d'écart sur la recherche (`invest_propositions`) ; vue client | en ligne | arrêt droits (accord de Matthieu le 10/12) | migration appliquée (20261210094348) ; 14 propositions, 0 montrée ; 4 contraintes ; visiteur et compte sans portail refusés après application ; 70 contrôles verts | #513 |
 | 9a | Envoi d'une opportunité validée au client ; liste et fiche (textes et chiffres de la version validée) dans le portail | en ligne | arrêt droits (accord de Matthieu le 10/12) | migration appliquée (20261210104716) ; 0 envoi ; visiteur, compte sans portail refusés après application ; envoi et aperçu refusés hors droits ; banc 25 tests vert ; contrôles verts | #518 |
 | 9b | Photos (liens temporaires) et mémorandum figé de la version validée dans le portail | en ligne | arrêt droits (accord de Matthieu le 10/12) | migration appliquée (20261210141628), fonction Edge portail-proposition-photos déployée (v1, refuse sans connexion) ; vue, photos, figeage et chemins refusés hors droits après application ; banc 65/65 ; 94 contrôles verts après la 3e correction autorisée | #526 |
-| 10 | Réponse du client (3 choix, motif, délai 3 jours, « Sans réponse » après) | à faire | auto + migration additive | réponse après délai refusée ; tâche conseiller créée | |
+| 10 | Réponse du client (3 choix, motif, délai 3 jours, « Sans réponse » après) | en attente de François (migration non appliquée) | arrêt droits (écriture client) | réponse après délai refusée ; tâche conseiller créée ; banc 45/45 ; 94 contrôles verts | #532 |
 | 6b | Lien de réservation Google Agenda du conseiller (rendez-vous téléphonique par défaut) dans sa fiche | en ligne (avec la tâche 6) | auto + migration additive | seuls les liens Google Agenda acceptés par la base ; sans lien : pas de bouton | #497 |
 | 11 | « Intéressé » → tâche conseiller + page de réservation du conseiller | à faire | auto | tâche créée une seule fois même si le client clique deux fois | |
 | 11a | Réglage « Responsable d'équipe » (choisi par admin / direction) | à faire | arrêt droits (qui peut le régler) | un non-admin non-direction ne peut pas le changer | |
@@ -206,7 +206,10 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 
 ## Questions ouvertes (à trancher avant la tâche concernée)
 
-**Aucune question en attente au 10/12/2026.**
+**En attente (10/12/2026) — tâche 10 :** « Applique-t-on la migration de la
+tâche 10 (le client répond une fois, sous 3 jours, à une proposition reçue,
+avec les 7 motifs proposés pour « Pas pour moi » ; une tâche est créée pour son
+conseiller) ? » Éléments : compte rendu tâche 10 ; demande de fusion #532.
 
 **Tranchée le 10/12/2026 :** tâche 9b — « oui, applique-la » : 3e correction du
 script de test autorisée, migration et fonction Edge mises en service ; montrés
@@ -652,5 +655,25 @@ collaborateurs » en place, aucun droit visiteur, compte sans portail : 0 ligne,
 photos / figeage / chemins refusés ; #526 fusionnée, déploiement terminé,
 application ouverte sans erreur.
 
-**Prochaine étape pour la session qui reprend :** tâche 10 (réponse du client
-à une proposition : 3 choix, motif, délai de 3 jours).
+### Tâche 10 — réponse du client (10/12/2026, en attente de François)
+
+Demande de fusion #532 (94 contrôles verts), migration
+`20261210190000_portail_client_invest_reponse_proposition.sql` **non
+appliquée**. Colonnes de réponse ajoutées à `invest_opportunite_envois` (une
+réponse par envoi) ; fonction `portail_repondre_proposition` (SECURITY DEFINER,
+search_path vide, client propriétaire, envoi actif, dans le délai, une seule
+fois, jamais `invest_dossier_etapes`) ; « Sans réponse » calculé à la lecture ;
+vue bureau `invest_opportunite_envois_suivi` (droits du lecteur) ; tâche
+conseiller dans `invest_mission_actions` (étape Opportunités, invisible du
+client, sans relance e-mail, une seule par réponse). Motifs « Pas pour moi »
+proposés : au-dessus de mon budget, rentabilité insuffisante pour moi,
+emplacement, trop de travaux, type de bien, pas le bon moment, autre (précision
+obligatoire). Message libre 500 caractères, sans e-mail, lien, téléphone ni
+balise. Banc sur la vraie base (transaction annulée) : 45/45, comptages et
+empreintes identiques. Non vérifié : rattachement de la tâche au dossier par
+le déclencheur existant, comportement de `cron-invest-echeances` sur ces
+tâches. Hors tâche : page de réservation (11), réattribution (11a/11b),
+e-mails (14).
+
+**Prochaine étape pour la session qui reprend :** attendre la réponse de
+François sur la tâche 10.
