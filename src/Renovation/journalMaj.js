@@ -196,6 +196,14 @@ export const JOURNAL_MAJ = [
   },
   {
     date: "2026-12-10",
+    type: "nouveaute",
+    titre: "Opportunités : un lien de la page publique par réseau, pour savoir d'où vient chaque demande",
+    pages: [{ id: "opportunites", label: "Opportunités" }],
+    quoi: "Le même lien de la page publique servait partout : une personne qui remplissait le formulaire « Je suis intéressé » arrivait sans qu'on sache si elle venait de LinkedIn, de Facebook, d'Instagram, de WhatsApp ou d'un e-mail. Chaque réseau a maintenant son propre lien (le même lien suivi de « ?c=linkedin », « ?c=facebook »…). La page publique s'affiche exactement de la même façon ; la demande envoyée retient simplement le réseau d'origine. Un lien sans réseau, ou modifié à la main, compte comme « Page ». Les textes de publication LinkedIn, Facebook, WhatsApp et e-mail contiennent désormais le lien de leur réseau quand la page publique est active ; Instagram et la story restent sans lien. Le conseiller voit la provenance dans l'e-mail de la demande (« Provenance : LinkedIn ») ; le prospect, lui, ne la voit jamais. Les demandes déjà reçues sont marquées « Page ».",
+    comment: "Dans une opportunité, section « Page publique » : choisissez dans « Lien pour » le réseau (lien simple, LinkedIn, Facebook, Instagram, WhatsApp, E-mail), puis « Copier le lien ». Pour Instagram, placez le lien dans la bio ou envoyez-le en message privé. Dans « Préparer les supports », format « Texte », le lien du réseau est déjà dans le texte. Dans « Demandes reçues », chaque demande affiche « Provenance : … ».",
+  },
+  {
+    date: "2026-12-10",
     type: "amelioration",
     titre: "Opportunités : formulaire « Je suis intéressé » — nom, prénom, e-mail et téléphone obligatoires ; ville affichée une seule fois",
     pages: [{ id: "opportunites", label: "Opportunités" }],

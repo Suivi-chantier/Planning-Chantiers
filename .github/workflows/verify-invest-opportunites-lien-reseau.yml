@@ -1,0 +1,41 @@
+name: Verify Opportunités réseaux sociaux 7 (lien par réseau et provenance des demandes)
+
+on:
+  pull_request:
+    paths:
+      - 'supabase/migrations/20261130150000_invest_opportunites.sql'
+      - 'supabase/migrations/20261130210000_invest_opportunites_registre.sql'
+      - 'supabase/migrations/20261201150000_invest_opportunite_interets.sql'
+      - 'supabase/migrations/20261201170000_invest_opportunite_demandes.sql'
+      - 'supabase/migrations/20261210150000_invest_opportunite_demandes_suivi_emails.sql'
+      - 'supabase/migrations/20261210233000_invest_opportunite_demandes_canal.sql'
+      - 'sql/202612_invest_opportunite_demandes_canal_rollback.sql'
+      - 'sql/202611_invest_schema_origine_description.sql'
+      - 'api/opportunite-publique.js'
+      - 'api/_lib/**'
+      - 'src/Invest/opportunites/**'
+      - 'src/Invest/ficheClientInvestisseur.mjs'
+      - 'src/Portail/conseillerVue.mjs'
+      - 'src/PagePublique/**'
+      - 'src/access.js'
+      - 'vercel.json'
+      - 'src/Renovation/journalMaj.js'
+      - 'scripts/lib/banc-invest.mjs'
+      - 'scripts/verif-invest-opportunites-lien-reseau.mjs'
+      - '.github/workflows/verify-invest-opportunites-lien-reseau.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: 'PostgreSQL embarqué (PGlite, sans modifier package.json)'
+        run: npm install --no-save --no-package-lock @electric-sql/pglite@0.5.8
+      - name: 'Lien par réseau et provenance des demandes : page, serveur, e-mails, migration, textes (données fictives)'
+        run: node scripts/verif-invest-opportunites-lien-reseau.mjs

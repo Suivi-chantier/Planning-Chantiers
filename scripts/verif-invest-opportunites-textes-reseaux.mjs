@@ -271,7 +271,7 @@ test("12. modules purs + façades ; éditeur (réseau, compteur, Copier, registr
     assert.equal(lire(`src/Invest/opportunites/supports/${f}.js`).trim(), `export * from "./${f}.mjs";`);
   }
   const ed = lire("src/Invest/opportunites/supports/EditeurSupports.jsx");
-  assert.ok(ed.includes("construireTextesReseaux(pub, { filigrane, reference: opp.reference, hashtags })"));
+  assert.ok(ed.includes("construireTextesReseaux(pub, { filigrane, reference: opp.reference, hashtags, lienPage })"), "tâche 7 réseaux : + le lien de la page (par réseau)");
   assert.ok(ed.includes('aria-label="Réseau du texte"') && ed.includes("data-compteur-texte") && ed.includes("onClick={copier}"));
   assert.ok(ed.includes('noter("texte", varianteDe("texte", { formatTexte: texteActif.id })'));
   const rs = lire("src/Invest/opportunites/supports/reglagesSupabase.js");

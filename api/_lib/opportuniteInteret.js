@@ -14,6 +14,9 @@
 //
 // Tâche 3k réseaux : après l'enregistrement, confirmation au prospect et
 // demande interne au conseiller par e-mail (api/_lib/opportuniteEmails.js).
+// Tâche 7 réseaux : provenance `canal` (lien par réseau, `/o/<jeton>?c=linkedin`)
+// revalidée par validerDemande (liste fermée, inconnue → « page ») et enregistrée
+// avec la demande ; elle figure dans la demande interne, jamais dans la confirmation.
 //
 // Rien n'entre dans le CRM : la demande attend dans invest_opportunite_demandes
 // (table fermée aux anonymes) jusqu'au geste « Rapprocher » d'un collaborateur.
@@ -64,7 +67,15 @@ function creerDepot(admin) {
     },
     async inserer(ligne) {
       const { error } = await admin.from("invest_opportunite_demandes").insert(ligne);
-      if (error) throw new Error("insertion impossible");
+      if (!error) return;
+      // Tâche 7 réseaux : colonne `canal` absente (migration pas encore appliquée) → la demande
+      // est enregistrée quand même, sans sa provenance (affichée « Page »). Jamais perdue pour ça.
+      if (ligne && "canal" in ligne && /canal/i.test(String(error.message || ""))) {
+        const { canal, ...sansCanal } = ligne; // eslint-disable-line no-unused-vars
+        const r = await admin.from("invest_opportunite_demandes").insert(sansCanal);
+        if (!r.error) { console.warn("[opportunite-publique] colonne canal absente : demande enregistrée sans provenance"); return; }
+      }
+      throw new Error("insertion impossible");
     },
     // ── E-mails de la demande (tâche 3k réseaux) : api/_lib/opportuniteEmails.js ──
     /** Référence de l'opportunité (« OPP-2026-0003 ») pour l'objet des e-mails. */

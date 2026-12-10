@@ -9,12 +9,15 @@
 // Tâche 3k réseaux : suivi des deux e-mails (confirmation au prospect, conseiller
 // prévenu) sous chaque demande — libellés de emailsDemande.mjs (`suiviEnvois`) ;
 // une ancienne demande affiche « envoi non suivi », jamais « échec » ni « envoyé ».
+// Tâche 7 réseaux : provenance de chaque demande (« Provenance : LinkedIn »), lue
+// dans la colonne `canal` ; demande antérieure → « Page » ; colonne absente
+// (migration non appliquée) → « Page (provenance non suivie) ».
 import React, { useCallback, useEffect, useState } from "react";
 import { supabase } from "../../supabase";
 import { RAISONS_RAPPROCHEMENT } from "../crm/rapprochement.js";
 import { rechercherCandidats } from "./interetsSupabase.js";
 import { chargerDemandes, rapprocherDemande, ignorerDemande } from "./demandesSupabase.js";
-import { saisieDepuisDemande, LIBELLES_STATUTS_DEMANDE } from "./demandePublique.js";
+import { saisieDepuisDemande, LIBELLES_STATUTS_DEMANDE, provenanceDemande } from "./demandePublique.js";
 import { suiviEnvois } from "./emailsDemande.js";
 
 const ROUGE = "#dc2626", VERT = "#16a34a";
@@ -92,6 +95,7 @@ export default function DemandesOpportunite({ T, opp, profil, rafraichir, surRap
           {d.email ? ` · ${d.email}` : ""}{d.telephone ? ` · ${d.telephone}` : ""}
           {d.budget_declare != null ? ` · budget ${new Intl.NumberFormat("fr-FR").format(d.budget_declare)} €` : ""}
           <span style={{ color: T.textMuted }}> · reçue le {dateHeureFr(d.created_at)}</span>
+          <span data-provenance style={{ color: T.textMuted }}> · Provenance : {provenanceDemande(d)}</span>
         </span>
         {traitee
           ? <span style={{ color: T.textMuted }}>{LIBELLES_STATUTS_DEMANDE[d.statut] || d.statut} · {dateHeureFr(d.traitee_le)}</span>

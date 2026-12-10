@@ -390,7 +390,8 @@ test("6b. la page publique : n'importe ni la base ni le bureau, n'appelle que la
   assert.deepEqual([...lire("src/PagePublique/ConseillerFlottant.jsx").matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]), ["react", "../Invest/opportunites/supports/conseillerFlottant.js", "../Invest/logoGroupe.js"]);
   // Tâche 3j réseaux : les deux nouveaux modules restent purs (ni base, ni bureau).
   assert.equal([...lire("src/Invest/opportunites/supports/lieuPublic.mjs").matchAll(/^import\s|from\s+"([^"]+)"/gm)].length, 0, "lieuPublic.mjs n'importe rien");
-  assert.deepEqual([...lire("src/Invest/opportunites/demandePublique.mjs").matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]), ["../crm/rapprochement.mjs"]);
+  assert.deepEqual([...lire("src/Invest/opportunites/demandePublique.mjs").matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]), ["../crm/rapprochement.mjs", "./canalLien.mjs", "./canalLien.mjs"]);
+  assert.equal([...lire("src/Invest/opportunites/canalLien.mjs").matchAll(/^import\s|from\s+"([^"]+)"/gm)].length, 0, "canalLien.mjs (tâche 7 réseaux) n'importe rien");
   // Le module de la carte du conseiller (tâche 3h réseaux) reste pur : il n'importe que les règles pures de l'espace client, qui n'importent rien.
   assert.deepEqual([...lire("src/Invest/opportunites/supports/carteConseiller.js").matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]), ["./carteConseiller.mjs"]);
   assert.deepEqual([...lire("src/Invest/opportunites/supports/carteConseiller.mjs").matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]), ["../../../Portail/conseillerVue.mjs"]);

@@ -13,6 +13,7 @@ on:
       - 'supabase/migrations/20261201150000_invest_opportunite_interets.sql'
       - 'supabase/migrations/20261201170000_invest_opportunite_demandes.sql'
       - 'sql/202611_invest_opportunite_demandes_rollback.sql'
+      - 'supabase/migrations/20261210233000_invest_opportunite_demandes_canal.sql'
       - 'sql/202611_invest_schema_origine_description.sql'
       - 'src/Invest/opportunites/**'
       - 'src/Invest/crm/rapprochement.mjs'
