@@ -22,6 +22,7 @@ import { criteresRecherche, TEXTES_RECHERCHE } from "./rechercheVue";
 import { biensSelectionnes, TEXTES_BIENS } from "./biensVue";
 import { propositionsRecues, TEXTES_PROPOSITIONS, MENTION_ESTIMATIONS } from "./propositionsVue";
 import ReponseProposition, { CSS_REPONSE } from "./ReponsePropositionEcran";
+import CarteMessages, { CSS_MESSAGES } from "./MessagesEcran";
 import { sectionMemorandums, etatMemorandum, etatPhotos, donneesMemorandumClient, adresseMemorandum, TEXTES_MEMORANDUM, TEXTES_PHOTOS } from "./memorandumVue";
 
 // Symbole or du Groupe Profero (même image que les supports Opportunités), lisible sur le bleu nuit.
@@ -130,6 +131,7 @@ export const CSS_ESPACE = `
   .pc-details summary{cursor:pointer;color:${C.doux};font-size:15px;padding:10px 0;min-height:44px}
 ${CSS_CONSEILLER}
 ${CSS_REPONSE}
+${CSS_MESSAGES}
   @media (min-width:600px){.pc-carte{padding:22px 26px}.pc-main{padding-top:36px}}
   @media (max-width:520px){.pc-ligne{flex-direction:column;align-items:stretch;gap:8px}.pc-ligne .pc-btn{width:100%}.pc-etiquette{display:none}}
 `;
@@ -481,13 +483,15 @@ function introAccueil(dossiers) {
  *                 `recherche` (vue portail_recherche) : carte « Votre recherche », juste après la carte du conseiller.
  *                 `biens` (vue portail_biens) : carte « Les biens sélectionnés pour vous », juste après « Votre recherche ».
  *                 `propositions` (vue portail_propositions) : carte « Vos propositions d'investissement », juste après les biens.
+ *                 `messages` (vue portail_messages, tâche 12) : carte « Messages », juste après les propositions ;
+ *                 undefined = chargement, { etat: "indisponible" } = base pas encore à jour.
  * @param infos    « Vos informations » : { etat: "chargement"|"pret"|"erreur", reponses, connu, telephone }.
  * @param pieces   « Documents à nous transmettre » : { etat: "chargement"|"pret"|"erreur", demandees, depots }.
  * @param aujourdhui  date du jour "AAAA-MM-JJ" (sert aux tâches en retard).
  * @param lectureSeule  vrai pour l'aperçu du bureau : aucune action d'écriture n'est affichée ni appelée.
  * @param actions  fonctions de la partie chargement (ignorées en lecture seule) :
  *                 telecharger(doc), enregistrerReponse(section, donnees, soumettre), majTelephone(tel),
- *                 rechargerInfos(), deposer(fichier, pieceCle, libelle), rechargerPieces().
+ *                 rechargerInfos(), deposer(fichier, pieceCle, libelle), rechargerPieces(), envoyerMessage(texte).
  * @param lecture  lectures sans écriture de la partie chargement (tâche 9b), honorées aussi en lecture seule :
  *                 photos(envoiId) → { data, error } (liens temporaires), memorandum(donnees, { adresse }) → HTML.
  */
@@ -516,6 +520,9 @@ export function EspaceClientEcran({ espace, infos, pieces, aujourdhui, lectureSe
       {/* `lecture` (photos, mémorandum) ne fait que lire : honorée aussi dans l'aperçu en lecture seule. */}
       <CartePropositions section={espace.propositions} aujourdhui={aujourdhui} memorandums={espace.memorandums} lecture={lecture}
         lectureSeule={lectureSeule} onRepondre={a.repondreProposition} conseiller={espace.conseiller} />
+
+      {/* Fil de messages avec le conseiller (tâche 12) : en lecture seule (aperçu admin), le fil sans saisie. */}
+      <CarteMessages section={espace.messages} lectureSeule={lectureSeule} onEnvoyer={a.envoyerMessage} />
 
       {dossiers.etat === "erreur" && <Carte titre="Votre projet"><Erreur>Impossible d'afficher votre projet pour le moment. Réessayez dans quelques instants ou contactez votre conseiller.</Erreur></Carte>}
       {dossiers.etat === "vide" && <Carte titre="Votre projet"><Info>Votre conseiller prépare votre dossier. Il apparaîtra ici dès qu'il sera prêt.</Info></Carte>}

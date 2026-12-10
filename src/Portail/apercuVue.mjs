@@ -32,6 +32,10 @@ export function propsApercu(reponse) {
   // « memorandums » (tâche 9b) : mémorandums figés des propositions, lus par memorandumVue.mjs comme pour le client.
   // Absent de la réponse (fonction pas encore à jour) : « mémorandum non disponible » ; présent mais illisible : erreur.
   espace.memorandums = !("memorandums" in d) ? null : Array.isArray(d.memorandums) ? d.memorandums : { error: { message: "memorandums illisible" } };
+  // « messages » (tâche 12) : fil de messages du client, en lecture seule. Absent de la réponse (fonction pas encore à
+  // jour) : « la messagerie arrive très bientôt », comme pour le client ; présent mais illisible : erreur.
+  espace.messages = !("messages" in d) ? { etat: "indisponible", lignes: [] }
+    : etatSection({ data: d.messages, error: Array.isArray(d.messages) ? null : { message: "messages illisible" } });
   const reponses = Array.isArray(d.reponses) ? d.reponses : null;
   const infos = reponses
     ? { etat: "pret", reponses: Object.fromEntries(reponses.map((x) => [x.section, x])), connu: d.donnees_dossier || {}, telephone: d.client?.telephone || "" }
