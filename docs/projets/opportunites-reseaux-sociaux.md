@@ -170,8 +170,8 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
 | — | **Démonstration fin d'étape 2** | faite (10/12/2026 : rendu IA généré et gardé, rendu en principale, version 4 validée, vignette WhatsApp) | arrêt | | |
 | 4 | Carrousel 3 à 6 visuels (PNG) + PDF document LinkedIn | en ligne (10/12/2026 ; 94 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #550 | auto | nombre de visuels selon les données disponibles ; aucun visuel vide | |
 | 5 | Textes par réseau + bibliothèque de hashtags dans les réglages admin + longueurs | en ligne (10/12/2026 ; 95 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #552 | auto | longueur sous la limite de chaque réseau ; mention présente ; aucun lien dans le texte Instagram | |
-| 6 | Canaux Facebook et Instagram (migration : élargit deux contraintes) | en cours | auto (migration additive vérifiée) | anciennes lignes intactes ; nouveaux canaux acceptés | |
-| 7 | Lien par réseau (`/o/:jeton?c=linkedin`) et canal enregistré sur la demande reçue | à faire | **arrêt (surface publique)** | une demande arrivée par le lien LinkedIn porte le canal LinkedIn ; canal inconnu → « page » | |
+| 6 | Canaux Facebook et Instagram (migration : élargit deux contraintes) | en ligne (10/12/2026 ; 97 contrôles verts ; migration appliquée et vérifiée ; déploiement terminé ; application ouverte sans erreur) #554 | auto (migration additive vérifiée) | anciennes lignes intactes ; nouveaux canaux acceptés | |
+| 7 | Lien par réseau (`/o/:jeton?c=linkedin`) et canal enregistré sur la demande reçue | en attente de François (Matthieu) : accord sur la modification de la page publique | **arrêt (surface publique)** | une demande arrivée par le lien LinkedIn porte le canal LinkedIn ; canal inconnu → « page » | |
 | 8 | Écran « Publier » : par réseau, visuel + texte + copier + kit à télécharger + partage depuis le téléphone + « J'ai publié » pré-rempli | à faire | auto | diffusion déclarée en un clic avec le bon support et le bon canal | |
 | 9 | Analyses par réseau (demandes, intérêts, conversions) | à faire | auto | la somme par réseau retrouve le total du tableau de bord | |
 | — | **Démonstration fin d'étape 4** | à faire | arrêt | | |
@@ -843,4 +843,30 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
   et sauvegarde des hashtags non essayés en ligne. Dossier temporaire
   `.harness-t5/` laissé dans la copie de travail (suppression refusée par la
   configuration, non commité).
+
+### Tâche 6 — 10/12/2026 — en ligne (#554)
+
+- **Ce qui change.** Canaux Facebook et Instagram dans « J'ai diffusé »,
+  « Ajouter un intéressé », l'historique CRM et les analyses (liste unique
+  `registre.mjs`).
+- **Migration** `invest_opportunites_canaux_reseaux` (enregistrée
+  20261210215955) : élargit `invest_opportunite_diffusions_canal_check` et
+  `invest_opportunite_interets_canal_check` (+ facebook, instagram ; pas de
+  TikTok). Avant : 0 diffusion, 1 intérêt (canal `page`) ; essai en transaction
+  annulée réussi ; après : définitions attendues, `convalidated` vrai, 1 intérêt
+  intact. Aucune donnée supprimée ni réécrite (pas de sauvegarde nécessaire).
+  Retour arrière : `sql/202612_invest_opportunites_canaux_reseaux_rollback.sql`.
+- **Vérifié.** `canaux-reseaux` 7 (PGlite, données fictives) ; 97 contrôles
+  verts ; déploiement terminé ; application ouverte.
+
+### Arrêt — tâche 7 (surface publique) — 10/12/2026
+
+- **Ce qui serait fait.** Lien de la page publique décliné par réseau
+  (`/o/<jeton>?c=linkedin`, `facebook`, `instagram`, `whatsapp`, `email`) ;
+  « Copier le lien » par réseau dans l'éditeur ; la page lit ce paramètre
+  (liste fermée, valeur inconnue → « page ») et l'enregistre sur la demande
+  « Je suis intéressé » (nouvelle colonne `canal` sur
+  `invest_opportunite_demandes`, migration additive) ; visible dans « Demandes
+  reçues ». Aucune donnée nouvelle publiée.
+- **Question.** Accord pour modifier la page publique et sa route serveur ?
 
