@@ -177,12 +177,14 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
   // Le plan n'est repris que pour le contenu exact qu'il a mesuré (clé = document de mesure).
   const htmlMesureFiche = useMemo(() => (confPropre.format === "fiche" ? construireHtmlFicheCommerciale(pub, { ...optsSupport, mesure: true }) : ""), [pub, optsSupport, confPropre.format]);
   const [planFiche, setPlanFiche] = useState({ cle: "", plan: null });
+  // Le plan est vérifié sur le rendu final (tâche 3i réseaux) : aucune page ne doit déborder.
+  const calculerPlanFiche = () => planFicheNavigateur(htmlMesureFiche, { rendre: (plan) => construireHtmlFicheCommerciale(pub, { ...optsSupport, plan }) });
   useEffect(() => {
     if (!htmlMesureFiche) return undefined;
     let actif = true;
-    const minuterie = setTimeout(() => { planFicheNavigateur(htmlMesureFiche).then((plan) => { if (actif) setPlanFiche({ cle: htmlMesureFiche, plan }); }); }, 250);
+    const minuterie = setTimeout(() => { calculerPlanFiche().then((plan) => { if (actif) setPlanFiche({ cle: htmlMesureFiche, plan }); }); }, 250);
     return () => { actif = false; clearTimeout(minuterie); };
-  }, [htmlMesureFiche]);
+  }, [htmlMesureFiche]); // eslint-disable-line react-hooks/exhaustive-deps
   const planFicheMesure = planFiche.cle === htmlMesureFiche && !!htmlMesureFiche;
   const renduFiche = (plan) => {
     const html = construireHtmlFicheCommerciale(pub, { ...optsSupport, plan });
@@ -238,7 +240,7 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
     let html = rendu.html;
     if (type === "fiche" && !planFicheMesure) {
       win.document.write("<p style=\"font:14px Arial,sans-serif;padding:24px\">Mise en page A4…</p>");
-      html = renduFiche(await planFicheNavigateur(htmlMesureFiche)).html;
+      html = renduFiche(await calculerPlanFiche()).html;
       win.document.open();
     }
     win.document.write(rendreImprimable(html));

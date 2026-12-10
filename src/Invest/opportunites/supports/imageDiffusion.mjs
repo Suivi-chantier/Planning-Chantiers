@@ -20,7 +20,7 @@ import {
   CHARTE_FICHE as C, LOGO_FICHE_DEFAUT, esc, urlSure, documentHtml, IMAGE_LARGEUR, IMAGE_HAUTEUR, texteValidite, htmlCoordonnees, htmlFiligrane, cssFiligrane, suffixeReferenceBien,
   estContactConseiller,
 } from "./commun.mjs";
-import { photoValide } from "./carteConseiller.mjs";
+import { photoValide, telephoneLisible } from "./carteConseiller.mjs";
 
 // ─── Tâche 3h réseaux : carte du conseiller, en version sobre ────────────────
 // Sur l'image : nom et téléphone du conseiller (pas d'e-mail, pas de lien : une
@@ -32,7 +32,7 @@ export function htmlCoordonneesImage(pub, { photo = false } = {}) {
   const c = pub.coordonnees;
   const p = photo ? photoValide(c.photo) : "";
   const nom = typeof c.nom === "string" ? c.nom.trim() : "";
-  const tel = typeof c.telephone === "string" ? c.telephone.trim() : "";
+  const tel = telephoneLisible(c.telephone);
   return `${p ? `<img class="cph" src="${esc(p)}" alt="">` : ""}${[nom ? `<b>${esc(nom)}</b>` : "", tel ? esc(tel) : ""].filter(Boolean).join(" · ")}`;
 }
 const cssPhotoConseiller = (R, taille) => `

@@ -22,7 +22,7 @@
 import React, { useEffect, useState } from "react";
 import { htmlLogoGroupe, LOGO_SYMBOLE_DEFAUT } from "../Invest/logoGroupe.js";
 import { urlCarteVille, cleGoogleMapsNavigateur } from "../Invest/opportunites/supports/carteVille.js";
-import { lienTelephone, lienWhatsappPublic, lienRdvValide, photoValide, initiales, ROLE_PUBLIC } from "../Invest/opportunites/supports/carteConseiller.js";
+import { lienTelephone, lienWhatsappPublic, lienRdvValide, photoValide, initiales, ROLE_PUBLIC, telephoneLisible } from "../Invest/opportunites/supports/carteConseiller.js";
 
 const LOGO_HTML = htmlLogoGroupe({ symboleUrl: LOGO_SYMBOLE_DEFAUT, variante: "clair", hauteur: 52 });
 const C = { marine: "#071426", bleu: "#133477", or: "#d6a84c", orFonce: "#b8872c", creme: "#f7f1e5", encre: "#111827", doux: "#667085", bord: "rgba(15,23,42,.12)" };
@@ -339,7 +339,7 @@ export default function PageOpportunitePublique() {
             </div>
             {(telConseiller || waConseiller || rdvConseiller) && (
               <div className="pp-cc-liens">
-                {telConseiller && <a className="pp-btn pp-btn-out" href={telConseiller}>Appeler · {cc.telephone}</a>}
+                {telConseiller && <a className="pp-btn pp-btn-out" href={telConseiller}>Appeler · {telephoneLisible(cc.telephone)}</a>}
                 {waConseiller && <a className="pp-btn pp-btn-out" href={waConseiller} target="_blank" rel="noopener noreferrer">WhatsApp</a>}
                 {rdvConseiller && <a className="pp-btn pp-btn-or" href={rdvConseiller} target="_blank" rel="noopener noreferrer">Prendre rendez-vous</a>}
               </div>

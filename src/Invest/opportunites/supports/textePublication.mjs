@@ -15,7 +15,7 @@
 // Tâche 3h réseaux : avec la carte du conseiller du bien, le contact donne aussi
 // son lien WhatsApp (https://wa.me/…) et sa page de prise de rendez-vous
 // (Google Agenda) quand ils existent ; sans carte, texte inchangé.
-import { coordonneesPropres, lienWhatsappPublic } from "./carteConseiller.mjs";
+import { coordonneesPropres, lienWhatsappPublic, telephoneLisible } from "./carteConseiller.mjs";
 
 export const FORMATS_TEXTE = Object.freeze([
   { id: "whatsapp", libelle: "WhatsApp" },
@@ -63,7 +63,7 @@ export function construireTextePublication(pub, { format = "whatsapp", filigrane
   const chiffres = (p.indicateurs || []).filter(chiffreOk).map((i) => `${propre(i.libelle, 60)} : ${txt(i.texte)}${i.nature ? ` (${txt(i.nature)})` : ""}`);
   const avantages = (p.points_forts || []).map((a) => propre(a, AVANTAGE_MAX)).filter(Boolean).slice(0, AVANTAGES);
   const c = p.coordonnees || {};
-  const contact = [txt(c.nom), txt(c.telephone), txt(c.email)].filter(Boolean).join(" · ");
+  const contact = [txt(c.nom), telephoneLisible(txt(c.telephone)), txt(c.email)].filter(Boolean).join(" · ");
   const reference = txt(refOpt) || txt(p.reference);
 
   const blocs = [];

@@ -32,6 +32,14 @@
 //   - pied      : hauteur du pied (mentions, coordonnées, « Page n / N »),
 //                 présent sur CHAQUE page ;
 //   - enteteSuite : hauteur du petit en-tête des pages 2 et suivantes.
+//   `parFacteur` (facultatif) : { "0.89": mesure, … } — la mise en page resserrée
+//   MESURÉE À LA LARGEUR OÙ ELLE SERA AFFICHÉE pour chaque facteur essayé. Une page
+//   réduite à 89 % est composée sur 794 / 0,89 = 892 px puis réduite : ses colonnes
+//   sont plus larges, la carte (largeur 100 %, proportions fixes) plus haute, les
+//   textes passent autrement à la ligne. Les hauteurs mesurées à 794 px ne valent
+//   donc pas pour elle (tâche 3i réseaux : sur la vraie fiche OPP-2026-0003 v2, la
+//   colonne de droite grandissait de 24 px et l'encadré « Recevoir le dossier
+//   complet » était rogné en bas). Sans cette mesure, `serre` sert pour tous les facteurs.
 //
 // Plan renvoyé :
 //   { mode: "normal" | "serre", facteur, nbPages, pages: [{ facteur, rangs: [{ cle, colonnes: [[cleBloc]] }] }],
@@ -132,8 +140,11 @@ export function facteursEssayes(plancher = PLANCHER_ECHELLE, pas = PAS_ECHELLE) 
   return out;
 }
 
+/** Clé d'un facteur dans `parFacteur` : « 0.89 ». */
+export const cleFacteur = (f) => (Math.round(Number(f) * 100) / 100).toFixed(2);
+
 /**
- * Plan de la fiche. `mesures` : { normal, serre } (serre facultatif).
+ * Plan de la fiche. `mesures` : { normal, serre, parFacteur } (serre et parFacteur facultatifs).
  * Renvoie null si les mesures sont inutilisables (l'appelant garde alors le rendu d'une page).
  */
 export function planifierFiche(mesures, { hauteurPage = HAUTEUR_PAGE_FICHE, plancher = PLANCHER_ECHELLE, pas = PAS_ECHELLE } = {}) {
@@ -141,7 +152,11 @@ export function planifierFiche(mesures, { hauteurPage = HAUTEUR_PAGE_FICHE, plan
   if (!normal) return null;
   const serre = normaliserMesure(mesures?.serre);
   const essais = [{ mode: "normal", mesure: normal, facteur: 1 }];
-  for (const f of facteursEssayes(plancher, pas)) essais.push({ mode: serre ? "serre" : "normal", mesure: serre || normal, facteur: f });
+  const parFacteur = mesures?.parFacteur && typeof mesures.parFacteur === "object" ? mesures.parFacteur : {};
+  for (const f of facteursEssayes(plancher, pas)) {
+    const exacte = f < 1 ? normaliserMesure(parFacteur[cleFacteur(f)]) : null;
+    essais.push({ mode: serre ? "serre" : "normal", mesure: exacte || serre || normal, facteur: f });
+  }
   let meilleur = null;
   for (const e of essais) {
     const r = paginer(e.mesure, { facteur: e.facteur, hauteurPage });

@@ -114,12 +114,28 @@ export function whatsappValide(v) {
 }
 /** Lien https://wa.me/<chiffres>, ou "" si le numéro n'est pas valable. */
 export const lienWhatsappPublic = (v) => { const d = whatsappValide(v); return d ? `https://wa.me/${d}` : ""; };
+/**
+ * Téléphone lisible (tâche 3i réseaux, démonstration du 10/12/2026 : « 0637350262 » affiché brut).
+ * Numéro français : « 06 37 35 02 62 » ; au format international : « +33 6 37 35 02 62 »
+ * (« 0033… » compris). Tout autre texte (numéro étranger, saisie inhabituelle) est rendu
+ * tel quel, espaces superflus retirés : jamais de numéro inventé ni tronqué. Vide → "".
+ * Affichage seulement : la valeur stockée ne change pas, et le lien `tel:` garde les
+ * chiffres (`lienTelephone`).
+ */
+export function telephoneLisible(v) {
+  if (typeof v !== "string" && typeof v !== "number") return "";
+  const brut = String(v).replace(/\s+/g, " ").trim();
+  if (!brut) return "";
+  const chiffres = brut.replace(/[\s.()-]/g, "");
+  if (/^0[1-9]\d{8}$/.test(chiffres)) return chiffres.replace(/(\d{2})(?=\d)/g, "$1 ");
+  const fr = /^(?:\+|00)33([1-9]\d{8})$/.exec(chiffres);
+  if (fr) return `+33 ${fr[1].slice(0, 1)} ${fr[1].slice(1).replace(/(\d{2})(?=\d)/g, "$1 ")}`;
+  return brut;
+}
 /** Numéro WhatsApp lisible : « +33 6 12 34 56 78 » pour un numéro français, « +<chiffres> » sinon. */
 export function whatsappLisible(v) {
   const d = whatsappValide(v);
-  if (!d) return "";
-  if (/^33[1-9]\d{8}$/.test(d)) return `+33 ${d.slice(2, 3)} ${d.slice(3).replace(/(\d{2})(?=\d)/g, "$1 ")}`;
-  return `+${d}`;
+  return d ? telephoneLisible(`+${d}`) : "";
 }
 const emailValide = (v) => { const e = borne(v, 160); return RE_EMAIL.test(e) ? e : ""; };
 
