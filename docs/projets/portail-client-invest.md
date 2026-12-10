@@ -164,7 +164,8 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 | — | **Démonstration étape 3** | validée par Matthieu le 10/12/2026 | arrêt | « démonstration validée » | |
 | 7 | Critères de recherche visibles (lecture seule) | en ligne | arrêt droits (accord de Matthieu le 10/12) | vue appliquée (20261210080649) ; 6 colonnes ; visiteur et compte sans portail refusés après application ; 68 contrôles verts | #506 |
 | 8 | Biens montrés : case « Montrer au client » et motif d'écart sur la recherche (`invest_propositions`) ; vue client | en ligne | arrêt droits (accord de Matthieu le 10/12) | migration appliquée (20261210094348) ; 14 propositions, 0 montrée ; 4 contraintes ; visiteur et compte sans portail refusés après application ; 70 contrôles verts | #513 |
-| 9 | Envoi d'une opportunité validée au client ; fiche et mémorandum dans le portail | à faire | arrêt droits | version non validée impossible à envoyer ; aucun champ interdit | |
+| 9a | Envoi d'une opportunité validée au client ; liste et fiche (textes et chiffres de la version validée) dans le portail | en attente de François (migration non appliquée) | arrêt droits | version non validée impossible à envoyer ; aucun champ interdit ; banc 25 tests vert ; contrôles verts | #518 |
+| 9b | Photos (liens temporaires) et mémorandum figé de la version validée dans le portail | à faire | arrêt droits | aucune photo ni page interne servie hors version validée | |
 | 10 | Réponse du client (3 choix, motif, délai 3 jours, « Sans réponse » après) | à faire | auto + migration additive | réponse après délai refusée ; tâche conseiller créée | |
 | 6b | Lien de réservation Google Agenda du conseiller (rendez-vous téléphonique par défaut) dans sa fiche | en ligne (avec la tâche 6) | auto + migration additive | seuls les liens Google Agenda acceptés par la base ; sans lien : pas de bouton | #497 |
 | 11 | « Intéressé » → tâche conseiller + page de réservation du conseiller | à faire | auto | tâche créée une seule fois même si le client clique deux fois | |
@@ -192,6 +193,10 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
   pour répondre ; fil de messages ; récapitulatif hebdomadaire ; quotidien
   vraiment quotidien, même contenu pour tous, aussi pour le marketing ; valideur
   « selon importance » (à préciser) ; aperçu admin seulement, lecture seule.
+- **10/12/2026 — Tâche 9 découpée en 9a / 9b.** Le mémorandum n'est pas un
+  fichier enregistré : il est fabriqué à la demande dans le bureau à partir du
+  calcul interne. Le servir au client demande de le figer (ou de le
+  reconstruire côté serveur) : tâche 9b, avec les photos.
 - **09/12/2026 — Constat technique.** La recherche d'un client repose déjà sur
   `invest_propositions` (statuts À analyser, Proposé, Visite prévue, Visité,
   Refusé, Retenu) : les tâches 7-8 s'y appuient au lieu de créer un second
@@ -201,7 +206,12 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 
 ## Questions ouvertes (à trancher avant la tâche concernée)
 
-**Aucune question en attente au 10/12/2026.**
+**En attente (10/12/2026) — tâche 9a :** « Puis-je appliquer la migration de la
+tâche 9a (table d'envoi réservée aux collaborateurs, fonctions d'envoi et de
+retrait réservées aux collaborateurs ayant Opportunités + CRM, vue client des
+propositions sans la ligne d'honoraires ni la référence interne, aperçu admin
+mis à jour) ? » Éléments : voir compte rendu tâche 9a ; demande de fusion #518
+verte, non fusionnée ; aucune fonction Edge ; aucun e-mail.
 
 **Tranchée le 10/12/2026 :** tâche 8, biens montrés — « oui, applique-la ».
 
@@ -587,5 +597,28 @@ et empreintes identiques. Retour arrière avec table de sauvegarde datée.
 Captures (exemple issu des tests, données fictives) dans
 `docs/projets/captures/portail-t8/`.
 
-**Prochaine étape pour la session qui reprend :** tâche 9 (envoi d'une
-opportunité validée au client — arrêt droits).
+### Tâche 9a — envoi d'une opportunité validée (10/12/2026, en attente de François)
+
+Demande de fusion #518 (contrôles verts), migration
+`20261210150000_portail_client_invest_propositions.sql` **non appliquée**.
+Règles reprises du projet Opportunités : seule une version validée (admin,
+super admin, direction), non remplacée, opportunité non « à actualiser ».
+Le client voit : titre, accroche, description, stratégie, ville, secteur,
+points forts et de vigilance, mentions, validité, chiffres clés tels que
+validés (nature réel / estimé / calculé), plan de financement sans la ligne
+« honoraires Profero Invest », logements ; adresse exacte seulement sous
+mission signée. Jamais : calcul complet, vendeur, agence, annonce, notes,
+offre, GPS, référence interne, auteurs. Table `invest_opportunite_envois`
+(réservée aux collaborateurs, aucune écriture directe), fonctions
+`invest_envoyer_opportunite` / `invest_retirer_envoi_opportunite`
+(SECURITY DEFINER, search_path vide, Opportunités + CRM requis, aucune
+écriture dans `invest_dossier_etapes`), vue `portail_propositions`, aperçu admin
+avec clé `propositions`. Délai de réponse 72 h préparé pour la tâche 10. Banc
+dans une transaction annulée : 25 tests verts, comptages et empreintes
+identiques. Base : 3 opportunités, 4 versions toutes validées, 14 dossiers
+sous mission signée, 2 comptes portail. Captures (exemple issu des tests,
+données fictives) dans `docs/projets/captures/portail-t9/`.
+
+**Prochaine étape pour la session qui reprend :** attendre la réponse de
+François sur la migration 9a ; si oui : appliquer, vérifier, fusionner #518,
+puis tâche 9b.
