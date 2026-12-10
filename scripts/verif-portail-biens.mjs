@@ -289,8 +289,10 @@ test("15. états : chargement, erreur, vide, prêt distincts ; une erreur n'est 
   assert.equal(r.etat, "pret");
   assert.deepEqual(r.biens.map((b) => b.id), ["x2", "x4", "x3", "x5", "x1"], "plus récent d'abord");
 });
+const espaces = (t) => String(t).replace(/[\u202f\u00a0]/g, " ");
 test("16. un bien : titre sans adresse, type et surface, prix affiché, statut client ; écarté = motif + précision ; aucun compteur", () => {
-  const r = biensSelectionnes(S(LIGNES));
+  // Les montants français utilisent l'espace fine insécable (comme la carte « Votre recherche ») : comparés en espaces simples.
+  const r = JSON.parse(espaces(JSON.stringify(biensSelectionnes(S(LIGNES)))));
   const b = Object.fromEntries(r.biens.map((x) => [x.id, x]));
   assert.deepEqual(b.x1, { id: "x1", titre: "Maison à Ville fictive", details: ["85,5 m²", "Prix affiché : 250 000 €"], statut: { cle: "propose", libelle: "Proposé", ton: "actif" }, raison: null, date: "2026-12-01" });
   assert.equal(b.x2.titre, "Immeuble mixte (habitation et commerce) à Autre ville fictive");
@@ -301,7 +303,7 @@ test("16. un bien : titre sans adresse, type et surface, prix affiché, statut c
   assert.deepEqual(Object.keys(r).sort(), ["biens", "etat"], "aucun total, aucun compteur");
   assert.equal(titreBien({}), "Bien sélectionné pour vous");
   assert.equal(titreBien({ type_bien: "Autre", ville: "" }), "Bien sélectionné pour vous", "type hors liste non affiché");
-  assert.deepEqual([surfaceFr("12.5"), surfaceFr(0), surfaceFr(null), prixFr(1234567.4), prixFr(-1)], ["12,5 m²", null, null, "1 234 567 €", null]);
+  assert.deepEqual([surfaceFr("12.5"), surfaceFr(0), surfaceFr(null), espaces(prixFr(1234567.4)), prixFr(-1)], ["12,5 m²", null, null, "1 234 567 €", null]);
   // Écarté sans motif lisible (ne devrait pas arriver : la base l'interdit) : la raison reste annoncée, jamais vide.
   assert.deepEqual(biensSelectionnes(S([{ ...LIGNES[2], motif_ecart: "inconnu", motif_precision: "" }])).biens[0].raison, { motif: TEXTES_BIENS.raisonInconnue, precision: null });
   assert.equal(biensSelectionnes(S([{ ...LIGNES[0], statut: "statut_inconnu" }])).biens[0].statut.libelle, "Proposé", "statut inconnu lisible");
@@ -331,7 +333,7 @@ const html = (biens, { lectureSeule = false } = {}) => {
     aujourdhui: "2026-12-10", lectureSeule, actions: {} })).replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
 };
 const carte = (h) => { const m = h.match(/<section class="pc-carte" id="pc-biens"[\s\S]*?<\/section>/); assert.ok(m, "carte rendue"); return m[0]; };
-const texteVisible = (h) => h.replace(/<style[\s\S]*?<\/style>/g, " ").replace(/<[^>]+>/g, " ").replace(/[ \t\r\n]+/g, " ");
+const texteVisible = (h) => espaces(h.replace(/<style[\s\S]*?<\/style>/g, " ").replace(/<[^>]+>/g, " ")).replace(/[ \t\r\n]+/g, " ");
 const CAS = {
   complet: S(LIGNES),
   ecarteSeul: S([LIGNES[2]]),
@@ -364,7 +366,9 @@ test("20. aucun compteur global, aucun mot interdit, aucun champ ni bouton ; ape
     const t = texteVisible(client);
     assert.ok(!/<button|<input|<form|<select|<textarea|<img|contenteditable/.test(client), `${k} : champ, bouton ou photo`);
     assert.deepEqual(motsInterditsTrouves(t), [], `${k} : mot interdit`);
-    assert.ok(!/\d+\s*(biens?|propositions?|étudiés?|écartés?|sélectionnés?)\b/i.test(t), `${k} : compteur affiché`);
+    // Un nombre suivi de « biens », « étudiés »… = un compteur (une date « 01/12/2026 » suivie du titre « Bien à … » n'en est pas un).
+    const compteur = t.match(/(?<![\d/])\d+\s*(biens?|propositions?|étudiés?|écartés?|sélectionnés?)\b/i);
+    assert.ok(!compteur, `${k} : compteur affiché (${compteur?.[0]})`);
     assert.ok(!/undefined|null|NaN|propose_le|motif_ecart|ecarte\b|visite_prevue/.test(t), `${k} : valeur technique affichée`);
     assert.ok(!/\b0\s*(m²|€)/.test(t.replace(/[  ]/g, " ")), `${k} : « 0 m² » ou « 0 € »`);
   }
