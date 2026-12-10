@@ -21,12 +21,17 @@
 // page de réservation. Sans carte : page inchangée.
 // Tâche 3l réseaux : les blocs retirés de l'opportunité ne sont pas renvoyés par
 // le serveur (liste blanche) ; la carte de la ville suit `carte_ville`.
+// Tâche 3m réseaux : la carte du conseiller suit la navigation (`ConseillerFlottant.jsx`) —
+// barre en bas sur téléphone, bulle sur ordinateur ; logo et coordonnées générales si
+// la carte n'est pas publiée. Elle ne lit que `rep.coordonnees` (liste blanche serveur),
+// apparaît après le premier écran et se cache pendant le formulaire.
 import React, { useEffect, useState } from "react";
 import { htmlLogoGroupe, LOGO_SYMBOLE_DEFAUT } from "../Invest/logoGroupe.js";
 import { urlCarteVille, cleGoogleMapsNavigateur } from "../Invest/opportunites/supports/carteVille.js";
 import { lienTelephone, lienWhatsappPublic, lienRdvValide, photoValide, initiales, ROLE_PUBLIC, telephoneLisible } from "../Invest/opportunites/supports/carteConseiller.js";
 import { lieuPublic } from "../Invest/opportunites/supports/lieuPublic.js";
 import { validerDemande, resumeErreurs, LIBELLES_CHAMPS, MESSAGE_MERCI, MESSAGE_MERCI_CONFIRMATION } from "../Invest/opportunites/demandePublique.js";
+import ConseillerFlottant from "./ConseillerFlottant.jsx";
 
 const LOGO_HTML = htmlLogoGroupe({ symboleUrl: LOGO_SYMBOLE_DEFAUT, variante: "clair", hauteur: 52 });
 const C = { marine: "#071426", bleu: "#133477", or: "#d6a84c", orFonce: "#b8872c", creme: "#f7f1e5", encre: "#111827", doux: "#667085", bord: "rgba(15,23,42,.12)" };
@@ -394,7 +399,7 @@ export default function PageOpportunitePublique() {
 
       {avecFormulaire && (
         <div className="pp-main" style={{ paddingTop: 0 }}>
-          <div className="pp-carte">
+          <div className="pp-carte" id="pp-interesse">
             <h2>Cette opportunité vous intéresse ?</h2>
             <p style={{ margin: "0 0 12px", lineHeight: 1.5 }}>Laissez vos coordonnées : un conseiller Profero Invest vous recontacte.</p>
             <button type="button" className="pp-btn pp-btn-or" style={{ width: "100%", maxWidth: "none" }} onClick={() => setFormulaire("interesse")}>Je suis intéressé</button>
@@ -418,6 +423,7 @@ export default function PageOpportunitePublique() {
             : rdv && <a className="pp-btn pp-btn-out" href={rdv}>Prendre rendez-vous</a>}
         </div>
       )}
+      <ConseillerFlottant coordonnees={rep.coordonnees} formulaireOuvert={!!formulaire} selecteurInteret={avecFormulaire ? "#pp-interesse" : ""} />
       {formulaire && <FormulaireInteret key={formulaire} jeton={jetonDeLUrl()} rep={rep} objet={formulaire} onFermer={() => setFormulaire(null)} />}
     </div>
   );

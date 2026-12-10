@@ -161,8 +161,8 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
 | 3k | **E-mails du formulaire** : confirmation au prospect (titre, référence, carte du conseiller, mention ; jamais l'adresse ; message du prospect non recopié ; une par adresse et opportunité sur 24 h) + demande complète au conseiller (adresse figée, uniquement @groupe-profero.com, réponse directe au prospect) en copie à contact@groupe-profero.com ; demande enregistrée d'abord, échec d'envoi visible dans « Demandes reçues » | en ligne (10/12/2026 ; 87 contrôles verts ; migration appliquée et vérifiée ; déploiement terminé ; application ouverte sans erreur) #521 — essai réel réussi le 10/12 (demande de 12 h 37, confirmation + demande envoyées, sans erreur ; base et Gmail concordent) | arrêt levé par Matthieu le 10/12 (demande explicite, domaine vérifié) ; migration additive vérifiée | demande test → 2 e-mails reçus ; échec simulé → visible ; `verif-*` vert | |
 | 3l | **Choix des informations publiées par opportunité** (blocs activables, figés à la validation, mêmes partout) | en ligne (10/12/2026 ; 85 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #523 (tableau validé par Matthieu le 10/12 ; points d'attention, mention prévisionnelle, validité et « adresse communiquée aux investisseurs qualifiés » toujours affichés) | arrêt levé par Matthieu le 10/12 | blocs retirés absents de tous les supports et de la page publique (liste blanche serveur) ; blocs obligatoires non retirables ; versions validées inchangées ; `verif-*` vert | |
 | — | **Démonstration fin d'étape 1** | faite (10/12/2026, version 2 de OPP-2026-0003 : fiche, page publique, formulaire ; restent l'essai réel des e-mails 3k et la vignette WhatsApp) | arrêt | | |
-| P1 | Plan de répartition des lots (visuel aux couleurs Profero depuis les lots de la version validée, mention « Plan indicatif, surfaces estimées ») | en cours (branche poussée, demande de fusion ouverte) | auto | aucun lot inventé ; lot sans surface → « surface à confirmer » ; mention présente (données fictives) | |
-| 3m | **Carte du conseiller flottante sur la page publique** : barre fixe en bas sur téléphone (photo + Appeler / WhatsApp / Rendez-vous), bulle sur ordinateur qui s'ouvre en carte complète ; logo + coordonnées générales si la carte n'est pas publiée ; apparaît après le premier écran, cachée pendant le formulaire | à faire (après P1) | auto (mêmes données publiques figées, aucun champ nouveau) | aucune donnée non publiée affichée ; carte décochée → coordonnées générales ; rien ne masque le formulaire ; `verif-*` vert | |
+| P1 | Plan de répartition des lots (visuel aux couleurs Profero depuis les lots de la version validée, mention « Plan indicatif, surfaces estimées ») | en ligne (10/12/2026 ; 84 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #524 | auto | aucun lot inventé ; lot sans surface → « surface à confirmer » ; mention présente (données fictives) | |
+| 3m | **Carte du conseiller flottante sur la page publique** : barre fixe en bas sur téléphone (photo + Appeler / WhatsApp / Rendez-vous), bulle sur ordinateur qui s'ouvre en carte complète ; logo + coordonnées générales si la carte n'est pas publiée ; apparaît après le premier écran, cachée pendant le formulaire | en cours | auto (mêmes données publiques figées, aucun champ nouveau) | aucune donnée non publiée affichée ; carte décochée → coordonnées générales ; rien ne masque le formulaire ; `verif-*` vert | |
 | P2 | Import de rendus de projection : nature « projection » distincte des photos réelles, mention incrustée non retirable, checklist « au moins une photo réelle » | à faire | auto (arrêt si migration ou bucket touché) | un rendu ne peut pas être marqué photo réelle ; mention présente sur tous les supports qui l'utilisent | |
 | P3 | Essai : rendu « après travaux » généré par un service d'images à partir d'une photo intérieure | à faire | **arrêt (choix du service, clé, coût)** | mention incrustée ; aucune photo extérieure envoyée ; coût par image affiché | |
 | — | **Démonstration fin d'étape 2** | à faire | arrêt | | |
@@ -625,3 +625,26 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
   85 contrôles verts ; déploiement terminé ; application ouverte.
 - **En attente de Matthieu.** Essai réel des e-mails (aucune demande depuis la
   mise en ligne de 3k) ; vignette WhatsApp du vrai lien de la page.
+
+### Tâche P1 — 10/12/2026 — en ligne (#524)
+
+- **Ce qui change.** Bouton « Plan des lots » dans l'éditeur de supports :
+  visuel portrait 1080×1350 ou carré 1080×1080, une tuile par logement publié
+  (type, loyer estimé, surface si connue sinon « surface à confirmer »), total
+  des loyers lu dans le calcul figé, mentions « Plan indicatif, surfaces
+  estimées » et « Visuel de projection, non contractuel » incrustées. Non
+  proposé si « Logements et loyers » est décoché ou sans logement. PNG
+  enregistré au registre (variantes `plan-lots`, `plan-lots-carre`), sans
+  migration. Pas encore repris dans la fiche, le mémorandum ni la page publique
+  (prévu avec le carrousel, tâche 4).
+- **Vérifié.** Rendu sur les vraies données de OPP-2026-0003 v2 : 4 tuiles
+  (Studio 450, T2 550, T2 600, T2 520 €/mois), total 2 120 €/mois, aucune
+  adresse. `plan-lots` 12 (données fictives). Première passe : 1 contrôle rouge
+  (`formats`, test 12, qui lit l'appel d'origine de l'image de diffusion) →
+  appel d'origine rétabli, test inchangé ; 84 contrôles verts ; déploiement
+  terminé ; application ouverte.
+- **Limite.** Le Simulateur ne transmet que type et loyer : plan toujours
+  schématique tant que surfaces et étages ne sont pas publiés (décision à
+  prendre plus tard). La génération du PNG dans le navigateur de l'application
+  n'a pas été essayée en réel.
+
