@@ -25,6 +25,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ID, J, jeton, lire, nouvelleBase, sous, lanceur } from "./lib/banc-invest.mjs";
 import { propositionsRecues, lieuProposition, COLONNES_PROPOSITIONS, MENTION_ESTIMATIONS, TEXTES_PROPOSITIONS } from "../src/Portail/propositionsVue.mjs";
+import { COLONNES_REPONSE } from "../src/Portail/reponsePropositionVue.mjs";
 import { etatSection } from "../src/Portail/portailVue.mjs";
 import { propsApercu } from "../src/Portail/apercuVue.mjs";
 import { motsInterditsTrouves } from "../src/Portail/portailCharte.mjs";
@@ -485,14 +486,15 @@ test("25. section du bureau : rendu (données fictives) — base pas à jour = b
 test("26. l'écran du client ne lit que les colonnes présentables ; erreur de lecture conservée ; modules purs ; aperçu même section", () => {
   const m = PORTAIL.match(/lire\("portail_propositions", "([^"]+)"\)\.order\("envoye_le", \{ ascending: false \}\)/);
   assert.ok(m, "chargement dans PortailClient.jsx, plus récente d'abord");
-  assert.deepEqual(m[1].split(","), [...COLONNES_PROPOSITIONS]);
+  // Tâche 10 : les colonnes de la réponse du client suivent, dans le même ordre (verif-portail-reponse-proposition).
+  assert.deepEqual(m[1].split(","), [...COLONNES_PROPOSITIONS, ...COLONNES_REPONSE]);
   assert.ok(!/invest_opportunite|invest_biens/.test(sansCommentaires(PORTAIL)), "le portail ne lit jamais les tables du bureau");
   assert.match(sansCommentaires(PORTAIL), /propositions: etatSection\(pr\)/, "vue absente = erreur affichée");
   for (const f of ["src/Portail/propositionsVue.mjs", "src/Invest/opportunites/envoiClient.mjs"])
     assert.ok(!/\bimport\b|supabase|fetch\(|Date\.now|new Date/.test(lire(f).replace(/\/\/.*$/gm, "")), `${f} : module pur, sans import ni horloge`);
   assert.equal(lire("src/Portail/propositionsVue.js").trim(), 'export * from "./propositionsVue.mjs";');
   assert.equal(lire("src/Invest/opportunites/envoiClient.js").trim(), 'export * from "./envoiClient.mjs";');
-  assert.match(sansCommentaires(ECRAN), /<CartePropositions section=\{espace\.propositions\} aujourdhui=\{aujourdhui\} memorandums=\{espace\.memorandums\} lecture=\{lecture\} \/>/);
+  assert.match(sansCommentaires(ECRAN), /<CartePropositions section=\{espace\.propositions\} aujourdhui=\{aujourdhui\} memorandums=\{espace\.memorandums\} lecture=\{lecture\}\s+lectureSeule=\{lectureSeule\} onRepondre=\{a\.repondreProposition\} \/>/);
   assert.match(lire("src/Portail/apercuVue.mjs"), /const SECTIONS = \[[^\]]*"propositions"[,\]]/, "aperçu : même section");
 });
 test("27. branché : workflow, journal des mises à jour", () => {

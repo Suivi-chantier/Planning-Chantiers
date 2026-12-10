@@ -8,6 +8,7 @@ import { controlerEnvoi, messageErreurEnvoi, baseNonAJour, confirmationEnvoi, en
 import { chargerEnvois, chargerClientsAvecAcces, envoyerAuClient, retirerEnvoi, chargerMemorandumFige, figerMemorandum } from "./envoiClientSupabase.js";
 import { memorandumAFiger, memorandumBaseNonAJour, TEXTES_MEMO_ENVOI } from "./memorandumClient.js";
 import { aujourdhui } from "./detailOpportunite.js";
+import LigneReponseClient from "./LigneReponseClient.jsx";
 
 const dateFr = (iso) => (iso ? String(iso).slice(0, 10).split("-").reverse().join("/") : "—");
 const heureFr = (iso) => (iso ? `${dateFr(iso)} ${new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}` : "—");
@@ -17,6 +18,7 @@ const heureFr = (iso) => (iso ? `${dateFr(iso)} ${new Date(iso).toLocaleTimeStri
 export function EnvoiClientVue({ T, etat, garde, clients, envois, choix, setChoix, occupe, erreur, info, onEnvoyer, onRetirer, memo = "inconnu", onTransmettre }) {
   const indisponible = etat === "indisponible";
   const lignes = envoisAffiches(envois, clients.tous);
+  const bruts = new Map((envois || []).map((x) => [x.id, x]));
   const possibles = clientsDisponibles(clients.avecAcces, envois);
   const desactive = indisponible || occupe || !garde.ok || !choix;
   return (
@@ -47,7 +49,9 @@ export function EnvoiClientVue({ T, etat, garde, clients, envois, choix, setChoi
             <div key={l.id} data-envoi-ligne={l.actif ? "actif" : "retire"} style={{ display: "flex", justifyContent: "space-between", gap: 10, padding: "6px 0", borderBottom: `1px solid ${T.border}`, fontSize: 12.5 }}>
               <span style={{ color: l.actif ? T.text : T.textMuted }}>
                 <b>{l.client}</b> — envoyée le {dateFr(l.envoyeLe)}
-                {l.actif ? ` · réponse attendue avant le ${heureFr(l.repondreAvant)}` : ` · retirée le ${dateFr(l.retireLe)}`}
+                {"etat_reponse" in (bruts.get(l.id) || {}) ? (l.actif ? "" : ` · retirée le ${dateFr(l.retireLe)}`)
+                  : l.actif ? ` · réponse attendue avant le ${heureFr(l.repondreAvant)}` : ` · retirée le ${dateFr(l.retireLe)}`}
+                {"etat_reponse" in (bruts.get(l.id) || {}) && <LigneReponseClient T={T} envoi={bruts.get(l.id)} />}
               </span>
               {l.actif && <button className="inv-btn inv-btn-out" style={{ padding: "3px 10px", fontSize: 12 }} disabled={occupe} onClick={() => onRetirer(l)}>{TEXTES_ENVOI.retirer}</button>}
             </div>))}

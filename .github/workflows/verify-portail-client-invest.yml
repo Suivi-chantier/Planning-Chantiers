@@ -82,6 +82,11 @@ on:
       - 'src/Invest/opportunites/supports/**'
       - 'src/Invest/opportunites/sourceOpportunite.*'
       - 'src/Invest/opportunites/pagePubliqueFigee.*'
+      - 'supabase/migrations/20261210190000_portail_client_invest_reponse_proposition.sql'
+      - 'sql/202612_portail_client_invest_reponse_proposition_rollback.sql'
+      - 'scripts/verif-portail-reponse-proposition.mjs'
+      - 'src/Invest/opportunites/LigneReponseClient.jsx'
+      - 'src/Invest/crm/PropositionsEnvoyeesClient.jsx'
       - '.github/workflows/verify-portail-client-invest.yml'
 
 permissions:
@@ -128,3 +133,5 @@ jobs:
         run: node scripts/verif-portail-propositions.mjs
       - name: Photos et mémorandum des propositions (contenu vérifié ligne à ligne par la base, contenus piégés refusés, étanchéité, envoi retiré, photos sans chemin, aperçu identique, format des chiffres JS = base, retour arrière avec sauvegarde)
         run: node scripts/verif-portail-photos-memorandum.mjs
+      - name: Réponse du client à une proposition (trois choix, motif exigé pour « Pas pour moi », texte contrôlé, délai de 3 jours refusé par la base, une seule réponse, une seule tâche conseiller, « Sans réponse » calculé à la lecture, étanchéité, aperçu identique, même phrase au bureau, retour arrière avec sauvegarde)
+        run: node scripts/verif-portail-reponse-proposition.mjs

@@ -5,7 +5,7 @@
 // à la base, réutilisables en lecture seule par l'aperçu « Voir comme le client »).
 //
 // L'écran ne lit QUE les vues portail_* (jamais une table de base) ; la seule écriture est la saisie du client
-// (MonDossier.jsx, MesPieces.jsx), qui passe par des fonctions de la base et arrive en attente de validation. Il ne charge aucun module du bureau : le client ne reçoit pas le
+// (MonDossier.jsx, MesPieces.jsx, MesPropositions.jsx), qui passe par des fonctions de la base et arrive en attente de validation. Il ne charge aucun module du bureau : le client ne reçoit pas le
 // code de l'application collaborateurs. La protection réelle est en base (vues
 // filtrées sur le client de la connexion, règle « collaborateurs seulement » sur
 // les tables, lien signé de 60 s pour les documents) ; cet écran ne fait que l'afficher.
@@ -15,6 +15,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { supabase } from "../supabase";
 import { useMonDossier } from "./MonDossier";
 import { useMesPieces } from "./MesPieces";
+import { useReponsesPropositions } from "./MesPropositions";
 import EcranPortail, { Carte, Erreur, Info, CadrePortail as Cadre } from "./PortailEcran";
 import { LECTURE_PORTAIL } from "./lecturePortail";
 import {
@@ -24,6 +25,8 @@ import {
 const aujourdhui = () => new Date().toISOString().slice(0, 10);
 /** Colonnes des étapes avant la tâche 5b (vue sans client_doit_agir). */
 const COLONNES_ETAPES_T5 = "id,dossier_id,etape,statut,date_debut,date_fin";
+/** Colonnes des propositions avant la tâche 10 (vue sans l'état de la réponse). */
+const COLONNES_PROPOSITIONS_T9 = "id,envoye_le,titre,accroche,description,strategie,ville,secteur,adresse,points_forts,indicateurs,financement,logements,risques,mentions,valide_jusquau";
 
 function Connexion({ onConnecte }) {
   const [email, setEmail] = useState("");
@@ -124,6 +127,14 @@ function Espace({ onDeconnexion }) {
       if (!r.error || !/client_doit_agir/.test(`${r.error.message || ""} ${r.error.details || ""} ${r.error.hint || ""}`)) return r;
       return supabase.from("portail_etapes").select(COLONNES_ETAPES_T5);
     };
+    // Propositions : état de la réponse (tâche 10 : délai, « Sans réponse », réponse donnée). Si la vue ne le porte pas
+    // encore (base pas encore à jour), on relit les colonnes de la tâche 9 : même carte qu'avant, avec « la réponse en
+    // ligne arrive bientôt » (reponsePropositionVue.mjs), jamais une erreur ni un état inventé.
+    const lirePropositions = async () => {
+      const r = await lire("portail_propositions", "id,envoye_le,titre,accroche,description,strategie,ville,secteur,adresse,points_forts,indicateurs,financement,logements,risques,mentions,valide_jusquau,repondre_avant,etat_reponse,reponse,reponse_motif,reponse_texte,repondu_le").order("envoye_le", { ascending: false });
+      if (!r.error || !/etat_reponse|repondre_avant|reponse/.test(`${r.error.message || ""} ${r.error.details || ""} ${r.error.hint || ""}`)) return r;
+      return supabase.from("portail_propositions").select(COLONNES_PROPOSITIONS_T9).order("envoye_le", { ascending: false });
+    };
     const [cl, dos, et, ta, dc, ev, co, re, bi, pr, me] = await Promise.all([
       lire("portail_client", "prenom,nom,telephone"),
       lire("portail_dossier", "id,reference,libelle,statut,date_ouverture,lettre_mission_statut,lettre_mission_signee_le"),
@@ -146,7 +157,8 @@ function Espace({ onDeconnexion }) {
       // chiffres figés à la validation, champs présentables seulement (jamais d'honoraires, de référence interne,
       // d'agence ni de vendeur ; l'adresse exacte seulement sous mission signée, décidé par la base).
       // Vue absente (base pas encore à jour) ou illisible : erreur lisible dans la carte, jamais « aucune proposition ».
-      lire("portail_propositions", "id,envoye_le,titre,accroche,description,strategie,ville,secteur,adresse,points_forts,indicateurs,financement,logements,risques,mentions,valide_jusquau").order("envoye_le", { ascending: false }),
+      // Réponse du client (tâche 10) : état calculé par la base à la lecture (etat_reponse), jamais par l'écran.
+      lirePropositions(),
       // Mémorandum des propositions (tâche 9b) : lignes figées à l'envoi, contrôlées par la base (jamais d'honoraires,
       // de référence interne ni d'adresse). Vue absente (base pas encore à jour) : « mémorandum non disponible ».
       lire("portail_memorandums", "envoi_id,version_numero,date_version,contenu"),
@@ -158,8 +170,9 @@ function Espace({ onDeconnexion }) {
 
   const { infos, actions: actionsInfos } = useMonDossier();
   const { pieces, actions: actionsPieces } = useMesPieces();
-  const actions = useMemo(() => ({ ...actionsInfos, ...actionsPieces, telecharger: telechargerDocument, deconnexion: onDeconnexion }),
-    [actionsInfos, actionsPieces, onDeconnexion]);
+  const actionsPropositions = useReponsesPropositions(charger);
+  const actions = useMemo(() => ({ ...actionsInfos, ...actionsPieces, ...actionsPropositions, telecharger: telechargerDocument, deconnexion: onDeconnexion }),
+    [actionsInfos, actionsPieces, actionsPropositions, onDeconnexion]);
 
   return (
     <EcranPortail espace={espace} infos={{ ...infos, telephone: espace?.client?.telephone || "" }} pieces={pieces}
