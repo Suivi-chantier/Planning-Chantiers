@@ -268,6 +268,13 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
   non activée » (facturation présente), contre « facturation absente » pour la
   clé Rénovation. Ajout de la tâche 3g ; Matthieu n'a plus qu'à activer Maps
   Static API sur le projet de cette clé.
+- **10/12/2026** — Clé AIzaSyB9… introuvable dans le projet Google « Profero
+  Invest App » (autre projet / compte). Matthieu a choisi l'option B : nouvelle
+  clé dans « Profero Invest App » (compte complet, Maps Static + JavaScript API,
+  restriction au domaine), posée sur Vercel en `VITE_GOOGLE_MAPS_API_KEY`
+  (Production), redéployée. Vérifié : la variable est présente dans
+  l'application en ligne (déploiement hhmvuhgkp). Le Stock de biens utilise
+  désormais aussi cette clé (priorité 1 du module partagé).
 
 ## Comptes rendus
 
