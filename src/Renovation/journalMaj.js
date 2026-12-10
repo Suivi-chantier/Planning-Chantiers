@@ -172,6 +172,14 @@ export const JOURNAL_MAJ = [
   },
   {
     date: "2026-12-10",
+    type: "nouveaute",
+    titre: "Opportunités : nouveau support « Carrousel », 3 à 6 visuels enchaînés pour Instagram, Facebook et LinkedIn",
+    pages: [{ id: "opportunites", label: "Opportunités" }],
+    quoi: "Le carrousel (plusieurs images que l'on fait glisser) est le format qui fonctionne le mieux sur Instagram et LinkedIn pour présenter un bien. Une opportunité peut maintenant en produire un, aux couleurs Profero, à partir de sa version : couverture (photo principale, titre, ville, référence du bien), chiffres clés (exactement ceux de l'image de diffusion), plan des lots, rendu après travaux (un visuel de projection autre que la couverture), points forts, puis « Recevoir le dossier complet » avec la carte du conseiller ou les coordonnées générales et la validité. Un visuel n'apparaît que si ses informations existent et sont publiées : jamais d'image vide, rien d'inventé, jamais d'adresse. Le carrousel compte 3 à 6 visuels ; avec moins de 3 visuels possibles, il n'est pas proposé et la raison est affichée. La mention « estimations prévisionnelles » figure sur chaque visuel, « Visuel de projection, non contractuel » sur chaque visuel de projection, et le filigrane « BROUILLON » tant que la version n'est pas diffusable.",
+    comment: "Dans une opportunité, « Préparer les supports », « Format de diffusion » : cliquez « Carrousel », choisissez Portrait 1080 × 1350 ou Carré 1080 × 1080 et regardez l'aperçu (tous les visuels les uns sous les autres, avec la liste de ceux qui ne sont pas inclus et pourquoi). « Télécharger le carrousel » enregistre une image par visuel (OPP-…-carrousel-1.png, -2…) ; « Télécharger le PDF (document LinkedIn) » donne un seul PDF d'une page par visuel, à publier comme document sur LinkedIn. Chaque fichier est enregistré au registre des supports, figé si la version est validée. Le bouton est grisé, avec la raison, quand moins de 3 visuels sont possibles.",
+  },
+  {
+    date: "2026-12-10",
     type: "amelioration",
     titre: "Opportunités : formulaire « Je suis intéressé » — nom, prénom, e-mail et téléphone obligatoires ; ville affichée une seule fois",
     pages: [{ id: "opportunites", label: "Opportunités" }],

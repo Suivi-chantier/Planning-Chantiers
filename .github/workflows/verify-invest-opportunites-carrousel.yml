@@ -1,0 +1,27 @@
+name: Verify Opportunités réseaux sociaux 4 (carrousel)
+
+on:
+  pull_request:
+    paths:
+      - 'src/Invest/opportunites/**'
+      - 'src/PagePublique/**'
+      - 'src/Invest/ficheClientInvestisseur.mjs'
+      - 'src/Invest/logoGroupe.mjs'
+      - 'src/Invest/calcul/**'
+      - 'src/Renovation/journalMaj.js'
+      - 'scripts/verif-invest-opportunites-carrousel.mjs'
+      - '.github/workflows/verify-invest-opportunites-carrousel.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: 'Carrousel : 3 à 6 visuels selon les données, aucun visuel vide, mentions, filigrane, registre (données fictives)'
+        run: node scripts/verif-invest-opportunites-carrousel.mjs

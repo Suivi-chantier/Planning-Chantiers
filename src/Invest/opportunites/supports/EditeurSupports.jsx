@@ -33,6 +33,8 @@ import { HAUTEUR_PAGE_FICHE } from "./paginationFiche.js";
 import { planFicheNavigateur } from "./mesureFiche.js";
 import { construireHtmlImageDiffusion, FORMATS_IMAGE, formatImage } from "./imageDiffusion.js";
 import { construireHtmlPlanLots, construirePlanLots, FORMATS_PLAN_LOTS, formatPlanLots, disponibilitePlanLots, nomFichierPlanLots, MENTION_PLAN, MENTION_PROJECTION } from "./planLots.js";
+import { construireHtmlCarrousel, construireVisuelCarrousel, modeleCarrousel, FORMATS_CARROUSEL, formatCarrousel, nomFichierVisuelCarrousel, nomFichierPdfCarrousel, hauteurApercuCarrousel, CARROUSEL_MIN, CARROUSEL_MAX } from "./carrousel.js";
+import { genererPdfCarrousel } from "./carrouselPdf.js";
 import { varianteDe } from "../registre.js";
 import { enregistrerSupport } from "../registreSupabase.js";
 import { conserverSupport } from "./fichiersSupports.js";
@@ -119,6 +121,12 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
   const [planLots, setPlanLots] = useState(false);
   const [formatPlan, setFormatPlan] = useState("portrait");
   const fPlan = formatPlanLots(formatPlan);
+  // Carrousel (réseaux sociaux, tâche 4) : 3 à 6 visuels enchaînés, en PNG et en PDF « document LinkedIn ».
+  // Support de l'éditeur, non enregistré dans la configuration ; au registre : une image par visuel
+  // (variantes carrousel-1…6, carrousel-carre-1…6) et le PDF (type fiche, variante carrousel-pdf / carrousel-carre-pdf).
+  const [carrousel, setCarrousel] = useState(false);
+  const [formatCar, setFormatCar] = useState("portrait");
+  const fCar = formatCarrousel(formatCar);
   const zoneTexte = useRef(null);
 
   useEffect(() => { let v = true; lireReglages(supabase).then((r) => { if (v) setReglages(r); }); return () => { v = false; }; }, []);
@@ -189,6 +197,11 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
   const dispoPlan = useMemo(() => disponibilitePlanLots(pubPlan), [pubPlan]);
   const planActif = planLots && dispoPlan.ok;
   useEffect(() => { if (planLots && !dispoPlan.ok) setPlanLots(false); }, [planLots, dispoPlan.ok]);
+  // Carrousel : mêmes données que le plan des lots ; visuels choisis par `modeleCarrousel` (jamais de visuel vide).
+  const modeleCar = useMemo(() => modeleCarrousel(pubPlan), [pubPlan]);
+  const carrouselActif = carrousel && modeleCar.disponible;
+  useEffect(() => { if (carrousel && !modeleCar.disponible) setCarrousel(false); }, [carrousel, modeleCar.disponible]);
+  const special = planActif || carrouselActif;
 
   const logoUrl = typeof window !== "undefined" ? `${window.location.origin}${LOGO_GROUPE_SYMBOLE}` : LOGO_GROUPE_SYMBOLE;
   const aVenir = messageFormatAVenir(confPropre.format);
@@ -229,6 +242,7 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
 
   const rendu = useMemo(() => {
     const opts = optsSupport;
+    if (carrouselActif) return { html: construireHtmlCarrousel(pubPlan, { logoUrl, filigrane, format: fCar.id }), largeur: fCar.largeur, hauteur: hauteurApercuCarrousel(modeleCar.visuels.length, fCar.id) };
     if (planActif) return { html: construireHtmlPlanLots(pubPlan, { logoUrl, filigrane, format: fPlan.id }), largeur: fPlan.largeur, hauteur: fPlan.hauteur };
     if (confPropre.format === "fiche") {
       // Pendant une nouvelle mesure (saisie en cours), l'aperçu garde le plan précédent s'il convient
@@ -246,7 +260,7 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
       return { html: construireHtmlImageDiffusion(pub, { logoUrl, filigrane, format: fImage.id }), largeur: fImage.largeur, hauteur: fImage.hauteur };
     }
     return null;
-  }, [pub, memo, confPropre.format, optsSupport, fImage, planFiche, planFicheMesure, planActif, pubPlan, fPlan, logoUrl, filigrane]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pub, memo, confPropre.format, optsSupport, fImage, planFiche, planFicheMesure, planActif, pubPlan, fPlan, logoUrl, filigrane, carrouselActif, fCar, modeleCar]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Registre (tâche 13) : chaque génération laisse une ligne. Un brouillon est enregistré diffusable = false.
   // Générer n'est pas diffuser : la diffusion se déclare dans le détail de l'opportunité.
@@ -320,6 +334,53 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
     setMessage(messageNote("Plan des lots téléchargé.", [avert, e].filter(Boolean).join(" ") || null));
   };
 
+  // Carrousel : un PNG par visuel (dimensions exactes du format, nom OPP-AAAA-NNNN-carrousel-1.png…), chacun
+  // enregistré au registre comme une image (variante carrousel-<rang>) ; PDF « document LinkedIn » : une page
+  // par visuel, assemblée à partir des mêmes PNG (registre : type fiche, variante carrousel-pdf).
+  const pngVisuelsCarrousel = async (format) => {
+    const images = [], avertissements = [];
+    for (const v of modeleCar.visuels) {
+      const donnees = { ...pubPlan, photos: v.photo ? [v.photo] : [] }; // la photo du visuel, convertie en données locales par genererImagePng
+      const r = await genererImagePng(donnees, {
+        logoUrl, filigrane, format,
+        construire: (d, o) => construireVisuelCarrousel({ ...v, photo: v.photo ? d.photos[0] || null : null }, { ...o, pub: pubPlan, total: modeleCar.visuels.length }),
+      });
+      if (!r.ok) return { ok: false, erreur: `Visuel ${v.rang} (${v.libelle}) : ${r.erreur}`, avertissements };
+      avertissements.push(...r.avertissements.map((a) => `Visuel ${v.rang} : ${a}`));
+      images.push({ visuel: v, blob: r.blob });
+    }
+    return { ok: true, images, avertissements };
+  };
+  const telechargerCarrouselPng = async () => {
+    if (!carrouselActif) return;
+    setPngEnCours(true); setMessage(null);
+    const format = fCar.id;
+    const r = await pngVisuelsCarrousel(format);
+    if (!r.ok) { setPngEnCours(false); setMessage({ ton: "erreur", texte: r.erreur }); return; }
+    const erreurs = [];
+    for (const { visuel, blob } of r.images) {
+      telechargerBlob(blob, nomFichierVisuelCarrousel(opp.reference, format, visuel.rang));
+      const e = await noter("image", varianteDe("image", { formatImage: format, carrousel: visuel.rang }), async () => blob);
+      if (e) erreurs.push(`Visuel ${visuel.rang} : ${e}`);
+    }
+    setPngEnCours(false);
+    setMessage(messageNote(`Carrousel téléchargé (${r.images.length} images).`, [...r.avertissements, ...erreurs].join(" ") || null));
+  };
+  const telechargerCarrouselPdf = async () => {
+    if (!carrouselActif) return;
+    setPngEnCours(true); setMessage(null);
+    const format = fCar.id;
+    const r = await pngVisuelsCarrousel(format);
+    if (!r.ok) { setPngEnCours(false); setMessage({ ton: "erreur", texte: r.erreur }); return; }
+    const nom = nomFichierPdfCarrousel(opp.reference, format);
+    const pdf = await genererPdfCarrousel(r.images.map((i) => i.blob), { largeur: fCar.largeur, hauteur: fCar.hauteur, nom });
+    setPngEnCours(false);
+    if (!pdf.ok) { setMessage({ ton: "erreur", texte: pdf.erreur }); return; }
+    telechargerBlob(pdf.blob, nom);
+    const e = await noter("fiche", varianteDe("fiche", { formatImage: format, carrousel: "pdf" }), async () => pdf.blob);
+    setMessage(messageNote(`PDF du carrousel téléchargé (${pdf.pages} pages).`, [...r.avertissements, e].filter(Boolean).join(" ") || null));
+  };
+
   // Texte de publication : mêmes données publiques que les autres supports.
   const textes = useMemo(() => (confPropre.format === "texte" ? construireTextes(pub, { filigrane, reference: opp.reference }) : []), [pub, confPropre.format, filigrane, opp.reference]);
   const texteActif = textes.find((t) => t.id === formatTexte) || textes[0] || null;
@@ -381,10 +442,12 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
         </div>
         <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
           {message && <span role="status" style={{ fontSize: 12.5, color: message.ton === "ok" ? VERT : ROUGE }}>{message.texte}</span>}
-          {rendu?.imprimable && <button className="inv-btn inv-btn-out" onClick={telechargerPdf} title={diffusion.diffusable ? "" : "Le PDF portera le filigrane « BROUILLON — non diffusable »"}>Télécharger en PDF</button>}
-          {planActif && <button className="inv-btn inv-btn-out" disabled={pngEnCours} onClick={telechargerPlanPng} title={diffusion.diffusable ? "" : "Le plan portera le filigrane « BROUILLON — non diffusable »"}>{pngEnCours ? "Préparation de l'image…" : `Télécharger le plan des lots (PNG) · ${fPlan.libelle}`}</button>}
-          {!planActif && confPropre.format === "image" && <button className="inv-btn inv-btn-out" disabled={pngEnCours} onClick={telechargerPng} title={diffusion.diffusable ? "" : "L'image portera le filigrane « BROUILLON — non diffusable »"}>{pngEnCours ? "Préparation de l'image…" : "Télécharger l'image (PNG)" + (fImage.id === "portrait" ? "" : ` · ${fImage.libelle}`)}</button>}
-          {!planActif && confPropre.format === "texte" && texteActif && <button className="inv-btn inv-btn-out" onClick={copier}>Copier</button>}
+          {carrouselActif && <button className="inv-btn inv-btn-out" disabled={pngEnCours} onClick={telechargerCarrouselPng} title={diffusion.diffusable ? "" : "Les images porteront le filigrane « BROUILLON — non diffusable »"}>{pngEnCours ? "Préparation du carrousel…" : `Télécharger le carrousel (${modeleCar.visuels.length} PNG) · ${fCar.libelle}`}</button>}
+          {carrouselActif && <button className="inv-btn inv-btn-out" disabled={pngEnCours} onClick={telechargerCarrouselPdf} title={diffusion.diffusable ? "" : "Le PDF portera le filigrane « BROUILLON — non diffusable »"}>Télécharger le PDF (document LinkedIn)</button>}
+          {!carrouselActif && rendu?.imprimable && <button className="inv-btn inv-btn-out" onClick={telechargerPdf} title={diffusion.diffusable ? "" : "Le PDF portera le filigrane « BROUILLON — non diffusable »"}>Télécharger en PDF</button>}
+          {planActif && !carrouselActif && <button className="inv-btn inv-btn-out" disabled={pngEnCours} onClick={telechargerPlanPng} title={diffusion.diffusable ? "" : "Le plan portera le filigrane « BROUILLON — non diffusable »"}>{pngEnCours ? "Préparation de l'image…" : `Télécharger le plan des lots (PNG) · ${fPlan.libelle}`}</button>}
+          {!special && confPropre.format === "image" && <button className="inv-btn inv-btn-out" disabled={pngEnCours} onClick={telechargerPng} title={diffusion.diffusable ? "" : "L'image portera le filigrane « BROUILLON — non diffusable »"}>{pngEnCours ? "Préparation de l'image…" : "Télécharger l'image (PNG)" + (fImage.id === "portrait" ? "" : ` · ${fImage.libelle}`)}</button>}
+          {!special && confPropre.format === "texte" && texteActif && <button className="inv-btn inv-btn-out" onClick={copier}>Copier</button>}
           {editable && <button className="inv-btn inv-btn-gold" disabled={occupe || !modifie} onClick={enregistrer}>{occupe ? "Enregistrement…" : modifie ? "Enregistrer" : "Enregistré"}</button>}
           <button className="inv-btn inv-btn-out" onClick={fermer}>Fermer</button>
         </div>
@@ -403,15 +466,37 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
           <Bloc T={T} titre="Format de diffusion">
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
               {FORMATS.map((f) => (
-                <button key={f.id} type="button" aria-pressed={!planActif && confPropre.format === f.id}
-                  className={`inv-btn ${!planActif && confPropre.format === f.id ? "inv-btn-gold" : "inv-btn-out"} inv-btn-sm`} onClick={() => { setPlanLots(false); maj({ format: f.id }); }}>{f.libelle}</button>
+                <button key={f.id} type="button" aria-pressed={!special && confPropre.format === f.id}
+                  className={`inv-btn ${!special && confPropre.format === f.id ? "inv-btn-gold" : "inv-btn-out"} inv-btn-sm`} onClick={() => { setPlanLots(false); setCarrousel(false); maj({ format: f.id }); }}>{f.libelle}</button>
               ))}
-              <button type="button" aria-pressed={planActif} disabled={!dispoPlan.ok} data-support-plan-lots
+              <button type="button" aria-pressed={planActif && !carrouselActif} disabled={!dispoPlan.ok} data-support-plan-lots
                 title={dispoPlan.ok ? "Visuel de projection : une tuile par logement de la version" : dispoPlan.raison}
-                className={`inv-btn ${planActif ? "inv-btn-gold" : "inv-btn-out"} inv-btn-sm`} onClick={() => setPlanLots(true)}>Plan des lots</button>
+                className={`inv-btn ${planActif && !carrouselActif ? "inv-btn-gold" : "inv-btn-out"} inv-btn-sm`} onClick={() => { setCarrousel(false); setPlanLots(true); }}>Plan des lots</button>
+              <button type="button" aria-pressed={carrouselActif} disabled={!modeleCar.disponible} data-support-carrousel
+                title={modeleCar.disponible ? `${modeleCar.visuels.length} visuels enchaînés : ${modeleCar.visuels.map((v) => v.libelle).join(", ")}` : modeleCar.raison}
+                className={`inv-btn ${carrouselActif ? "inv-btn-gold" : "inv-btn-out"} inv-btn-sm`} onClick={() => { setPlanLots(false); setCarrousel(true); }}>Carrousel</button>
             </div>
             {!dispoPlan.ok && <div role="status" data-plan-lots-indisponible style={{ fontSize: 12, color: T.textMuted, marginTop: 6 }}>Plan des lots indisponible : {dispoPlan.raison}</div>}
-            {planActif && (
+            {!modeleCar.disponible && <div role="status" data-carrousel-indisponible style={{ fontSize: 12, color: T.textMuted, marginTop: 6 }}>{modeleCar.raison}</div>}
+            {carrouselActif && (
+              <div style={{ marginTop: 10 }}>
+                <div style={{ fontSize: 12, fontWeight: 700, color: T.textMuted, marginBottom: 6 }}>Format du carrousel</div>
+                <div role="group" aria-label="Format du carrousel" style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                  {FORMATS_CARROUSEL.map((f) => (
+                    <button key={f.id} type="button" aria-pressed={fCar.id === f.id}
+                      className={`inv-btn ${fCar.id === f.id ? "inv-btn-gold" : "inv-btn-out"} inv-btn-sm`} onClick={() => setFormatCar(f.id)}>
+                      {f.libelle} {f.largeur} × {f.hauteur}
+                    </button>
+                  ))}
+                </div>
+                <div style={{ fontSize: 12, color: T.textMuted, marginTop: 6 }} data-carrousel-composition>
+                  {modeleCar.visuels.length} visuels ({CARROUSEL_MIN} à {CARROUSEL_MAX}) : {modeleCar.visuels.map((v) => `${v.rang}. ${v.libelle}`).join(" · ")}. Un visuel n'apparaît que si ses données existent et sont publiées.
+                  {modeleCar.absents.length > 0 && ` Non inclus : ${modeleCar.absents.map((a) => `${a.libelle} (${a.raison})`).join(" ; ")}.`}
+                  {" "}Mention prévisionnelle sur chaque visuel ; « {MENTION_PROJECTION} » incrustée sur chaque visuel de projection.
+                </div>
+              </div>
+            )}
+            {planActif && !carrouselActif && (
               <div style={{ marginTop: 10 }}>
                 <div style={{ fontSize: 12, fontWeight: 700, color: T.textMuted, marginBottom: 6 }}>Format du plan des lots</div>
                 <div role="group" aria-label="Format du plan des lots" style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
@@ -428,7 +513,7 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
               </div>
             )}
             {aVenir && <div style={{ fontSize: 12, color: T.textMuted, marginTop: 8 }}>{aVenir}</div>}
-            {!planActif && confPropre.format === "image" && (
+            {!special && confPropre.format === "image" && (
               <div style={{ marginTop: 10 }}>
                 <div style={{ fontSize: 12, fontWeight: 700, color: T.textMuted, marginBottom: 6 }}>Format de l'image</div>
                 <div role="group" aria-label="Format de l'image" style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
@@ -587,7 +672,7 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
           <div style={{ fontSize: 12, fontWeight: 800, color: T.textMuted, marginBottom: 8 }}>
             Aperçu en direct · données publiques seulement · {version && versionValidee(version) ? `version ${version.numero} validée` : "brouillon, non validé"}
           </div>
-          {!planActif && confPropre.format === "texte" && texteActif && (
+          {!special && confPropre.format === "texte" && texteActif && (
             <div>
               <div style={{ display: "flex", gap: 6, marginBottom: 8, flexWrap: "wrap" }}>
                 {textes.map((t) => (
@@ -604,7 +689,7 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
           )}
           {rendu?.miseEnPage && <div role="status" style={{ fontSize: 12, color: T.textMuted, marginBottom: 6 }}>{rendu.miseEnPage}</div>}
           {rendu
-            ? <CadreApercu key={planActif ? `plan-lots-${fPlan.id}` : `${confPropre.format}-${fImage.id}`} html={rendu.html} largeur={rendu.largeur} hauteurMin={rendu.hauteur} avertirDebord={confPropre.format !== "fiche"} />
+            ? <CadreApercu key={carrouselActif ? `carrousel-${fCar.id}` : planActif ? `plan-lots-${fPlan.id}` : `${confPropre.format}-${fImage.id}`} html={rendu.html} largeur={rendu.largeur} hauteurMin={rendu.hauteur} avertirDebord={confPropre.format !== "fiche"} />
             : aVenir ? <div style={{ border: `1px dashed ${T.border}`, borderRadius: 12, padding: 28, textAlign: "center", color: T.textMuted, fontSize: 14 }}>{aVenir}</div> : null}
         </div>
       </div>
