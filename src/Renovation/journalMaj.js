@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-10",
+    type: "correctif",
+    titre: "Modèle « Conducteur de travaux » : la page Commandes n'est plus proposée",
+    pages: [{ id: "dashboard", label: "Tableau de bord" }],
+    quoi: "Depuis le 30/11, la page « Commandes » n'est plus dans le menu du conducteur de travaux (les corrections se font dans « Scanner un document »). Le modèle d'organisation « Conducteur de travaux » la mettait encore en tête le lundi et le vendredi : elle était alors simplement ignorée. Le modèle ne la propose plus : lundi, « Bilan de semaine » puis « Scanner un document » ; vendredi, « Planning » puis « Planning commandes (5 sem.) ».",
+    comment: "Rien à faire : les organisations déjà enregistrées continuent de fonctionner comme avant. Le nouveau modèle s'applique quand vous le reprenez dans Profil → « Mon organisation ».",
+  },
+  {
+    date: "2026-12-10",
     type: "nouveaute",
     titre: "Profero Plan devient un espace du portail, ouvert à tout le bureau",
     pages: [{ id: "plan_v2", label: "Profero Plan" }],

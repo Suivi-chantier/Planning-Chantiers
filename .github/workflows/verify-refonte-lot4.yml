@@ -27,11 +27,11 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-      - name: Dépendances (build)
+      - name: 'Dépendances (build)'
         run: npm ci
-      - name: Automatisation ProGBat (faux client HTTP : aucune écriture sans confirmation ni réservation), migration additive, écrans
+      - name: 'Automatisation ProGBat (faux client HTTP : aucune écriture sans confirmation ni réservation), migration additive, écrans'
         run: node scripts/verif-refonte-lot4.mjs
-      - name: Copies serveur des modules partagés à jour
+      - name: 'Copies serveur des modules partagés à jour'
         run: node scripts/sync-progbat-edge-lib.mjs --check
-      - name: Build Vite (aperçu du devis, fiche chantier, Réglages)
+      - name: 'Build Vite (aperçu du devis, fiche chantier, Réglages)'
         run: npm run build
