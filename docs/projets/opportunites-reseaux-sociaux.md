@@ -154,7 +154,8 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
 | 3d | Retour en arrière : « Annuler la réservation » (réservée → en commercialisation) et « Retirer de la commercialisation » (en commercialisation → validée), admin et direction, motif obligatoire, tracé dans le journal | en ligne (09/12/2026 ; 79 contrôles verts ; déploiement terminé ; application ouverte sans erreur) | auto | contrôle (données fictives) : seuls ces deux retours sont ouverts ; motif vide refusé ; commercial / conseiller refusés ; événement écrit avec le motif ; page publique hors commercialisation → 404 inchangé #500 |
 | 3e | **Nouvelle version à la demande** : bouton « Préparer une nouvelle version » sur une opportunité validée ou en commercialisation, même sans changement du bien (admin/direction), pour ajouter des photos ou profiter des nouveaux supports | en ligne (09/12/2026 ; 80 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #501 | mise en ligne seule | bouton visible et actif sur OPP-2026-0003 ; version 1 inchangée ; nouvelle version en préparation, diffusion bloquée jusqu'à validation ; `verif-*` vert | |
 | 3f | **Fiche commerciale mise en page A4** : tient sur une page quand c'est possible (resserrage raisonnable), sinon découpée proprement en autant de pages A4 que nécessaire, jamais un bloc coupé ; en-tête court, pied avec mention prévisionnelle et « page n / N » sur chaque page ; même mise en page à l'écran, à l'impression et dans le PDF | en ligne (10/12/2026 ; 81 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #507 | mise en ligne seule | contrôle (données fictives) : fiche courte → 1 page ; légèrement longue → 1 page resserrée ; longue → 2 pages sans bloc coupé, mention sur chaque page ; fichiers déjà générés inchangés ; `verif-*` vert | |
-| 3g | **Carte : même clé Google que la carte du Stock de biens** (module partagé de clé, une seule source) | en cours | mise en ligne seule | carte du Stock inchangée ; fiche : clé du Stock utilisée ; `verif-*` vert | |
+| 3g | **Carte : même clé Google que la carte du Stock de biens** (module partagé de clé, une seule source) | en ligne (10/12/2026 ; 83 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #511 | mise en ligne seule | carte du Stock inchangée ; fiche : clé du Stock utilisée ; `verif-*` vert | |
+| 3h | **Carte du conseiller sur les supports** : coordonnées (et carte : photo, téléphone pro, WhatsApp, prise de rendez-vous) du conseiller du bien (`invest_biens.conseiller_profero`), figées à la validation ; à défaut, coordonnées générales des Réglages | en attente de Matthieu (4 questions, voir journal) | arrêt (surface publique + droits de lecture des cartes) | fiche OPP-2026-0003 avec la carte de Benjamin Suaudeau ; bien sans conseiller → coordonnées générales ; aucune donnée de carte lisible par un commercial hors de sa fiche validée | |
 | — | **Démonstration fin d'étape 1** | en attente de Matthieu (3e en ligne : Matthieu prépare la version 2 via « Préparer une nouvelle version ») | arrêt | | |
 | P1 | Plan de répartition des lots (visuel aux couleurs Profero depuis les lots de la version validée, mention « Plan indicatif, surfaces estimées ») | à faire | auto | aucun lot inventé ; lot sans surface → « surface à confirmer » ; mention présente (données fictives) | |
 | P2 | Import de rendus de projection : nature « projection » distincte des photos réelles, mention incrustée non retirable, checklist « au moins une photo réelle » | à faire | auto (arrêt si migration ou bucket touché) | un rendu ne peut pas être marqué photo réelle ; mention présente sur tous les supports qui l'utilisent | |
@@ -268,6 +269,30 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
   non activée » (facturation présente), contre « facturation absente » pour la
   clé Rénovation. Ajout de la tâche 3g ; Matthieu n'a plus qu'à activer Maps
   Static API sur le projet de cette clé.
+- **10/12/2026** — Clé AIzaSyB9… introuvable dans le projet Google « Profero
+  Invest App » (autre projet / compte). Matthieu a choisi l'option B : nouvelle
+  clé dans « Profero Invest App » (compte complet, Maps Static + JavaScript API,
+  restriction au domaine), posée sur Vercel en `VITE_GOOGLE_MAPS_API_KEY`
+  (Production), redéployée. Vérifié : la variable est présente dans
+  l'application en ligne (déploiement hhmvuhgkp). Le Stock de biens utilise
+  désormais aussi cette clé (priorité 1 du module partagé).
+- **10/12/2026** — Démonstration v2 (captures) : carte, PFI-0161, « Logements
+  après travaux 4 », 1 page A4 resserrée 98 %, cuisine en principale, mention,
+  aucune adresse : conformes. Coordonnées de contact vides (Réglages) →
+  renseignées par Matthieu. Défaut mineur : logo Google sur « Map data ».
+- **10/12/2026** — Idée de Matthieu : nom et coordonnées du conseiller du bien
+  dans le Stock de biens, voire sa carte complète. Constats (base) :
+  `invest_biens.conseiller_profero` est un texte libre (55 vides, « Tom
+  Fourmond » 45, « Matthieu Fumoleau » 10, « Matthieu » 5, « Benjamin Suaudeau »
+  3, « TOM » 1) ; PFI-0161 → Benjamin Suaudeau. Cartes conseiller
+  (`invest_conseiller_cartes`, projet portail) : seule celle de Matthieu est
+  remplie ; lecture réservée aux administrateurs (`is_admin`) ; le portail ne
+  montre jamais l'e-mail. Tâche 3h ajoutée, en attente : (1) contenu public de
+  la carte (photo, téléphone pro, WhatsApp, lien rendez-vous ; e-mail ?) ;
+  (2) repli sur les coordonnées générales si pas de conseiller ou pas de
+  carte ; (3) droits : coordonnées figées à la validation par admin/direction,
+  lecture des cartes par la direction ? ; (4) accord de Tom et Benjamin pour
+  leur photo sur des documents diffusés publiquement.
 
 ## Comptes rendus
 
@@ -451,3 +476,17 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
 - **Point ouvert.** Mémorandum : en essai local html2pdf, un mémorandum de 4
   pages sortait en 7 (pages blanches intercalées), probablement le même défaut
   de saut de page. À vérifier sur un vrai PDF figé avant d'ouvrir une tâche.
+
+### Tâche 3g — 10/12/2026 — en ligne (#511)
+
+- **Ce qui change.** `src/Invest/cleGoogleMaps.js`, seule source de la clé
+  Google Invest (ordre : VITE_GOOGLE_MAPS_API_KEY, REACT_APP_GOOGLE_MAPS_API_KEY,
+  clé écrite en dur du Stock de biens). Stock de biens inchangé ; carte de ville
+  (fiche, mémorandum, PDF, page publique) sur cette clé, la clé Rénovation en
+  dernier recours seulement. Rénovation inchangé.
+- **Vérifié.** `verif-invest-opportunites-cle-carte` (8) + workflow ; 83
+  contrôles verts ; déploiement terminé ; application ouverte. Test de la clé
+  après mise en ligne : Google répond encore « API non activée » → en attente
+  de Matthieu (activer Maps Static API sur le projet de la clé AIzaSyB9…).
+- **À faire côté Google.** Restreindre la clé au domaine de l'application (elle
+  figure dans les fichiers JavaScript publics, comme avant).
