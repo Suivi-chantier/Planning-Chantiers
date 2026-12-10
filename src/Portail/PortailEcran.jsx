@@ -123,7 +123,7 @@ export const CSS_ESPACE = `
   .pc-galerie img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;background:${C.bord}}
   .pc-memo-voile{position:fixed;inset:0;z-index:50;background:rgba(7,20,38,.86);display:flex;flex-direction:column;padding:10px}
   .pc-memo-barre{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-bottom:8px}
-  .pc-memo-cadre{flex:1;width:100%;border:0;border-radius:12px;background:#e9ebef}
+  .pc-memo-cadre{flex:1;width:100%;border:0;border-radius:12px;background:${C.creme}}
   @media (min-width:900px){.pc-memo-voile{padding:24px 6vw}}
   .pc-prop-mentions{margin-top:14px;padding-top:10px;border-top:1px solid ${C.bord};font-size:13px;color:${C.doux}}
   .pc-details summary{cursor:pointer;color:${C.doux};font-size:15px;padding:10px 0;min-height:44px}
