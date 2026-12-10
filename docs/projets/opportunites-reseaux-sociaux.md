@@ -157,7 +157,7 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
 | 3g | **Carte : même clé Google que la carte du Stock de biens** (module partagé de clé, une seule source) | en ligne (10/12/2026 ; 83 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #511 | mise en ligne seule | carte du Stock inchangée ; fiche : clé du Stock utilisée ; `verif-*` vert | |
 | 3h | **Carte du conseiller sur les supports** : coordonnées (et carte : photo, téléphone pro, WhatsApp, prise de rendez-vous) du conseiller du bien (`invest_biens.conseiller_profero`), figées à la validation ; à défaut, coordonnées générales des Réglages | en ligne (10/12/2026 ; 85 contrôles verts ; migration appliquée et vérifiée ; déploiement terminé ; application ouverte sans erreur) #515 | arrêt levé par Matthieu le 10/12 (surface publique + lecture des cartes par la direction) ; migration additive vérifiée | fiche OPP-2026-0003 avec la carte de Benjamin Suaudeau ; bien sans conseiller → coordonnées générales ; aucune donnée de carte lisible par un commercial hors de sa fiche validée | |
 | 3i | **Correctifs fiche après démonstration v2** : encadré « Recevoir le dossier complet » coupé en bas quand la carte du conseiller y figure ; téléphone affiché au format 06 37 35 02 62 | en ligne (10/12/2026 ; 83 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #517 | mise en ligne seule | rendu de la vraie version 2 de OPP-2026-0003 : encadré entier, pagination juste ; `verif-*` vert | |
-| 3j | **Formulaire « Je suis intéressé »** : nom, prénom, e-mail ET téléphone obligatoires (page et serveur) ; ville et secteur identiques affichés une seule fois | en cours | mise en ligne seule (demande explicite de Matthieu ; resserrement de la surface publique) | formulaire refusé sans l'un des 4 champs, côté page et côté serveur ; « Sablé-sur-sarthe » une seule fois ; `verif-*` vert | |
+| 3j | **Formulaire « Je suis intéressé »** : nom, prénom, e-mail ET téléphone obligatoires (page et serveur) ; ville et secteur identiques affichés une seule fois | en ligne (10/12/2026 ; 84 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #520 | mise en ligne seule (demande explicite de Matthieu ; resserrement de la surface publique) | formulaire refusé sans l'un des 4 champs, côté page et côté serveur ; « Sablé-sur-sarthe » une seule fois ; `verif-*` vert | |
 | 3k | **E-mails du formulaire** : confirmation au prospect (titre, référence, carte du conseiller, mention ; jamais l'adresse ; message du prospect non recopié ; une par adresse et opportunité sur 24 h) + demande complète au conseiller (adresse figée, uniquement @groupe-profero.com, réponse directe au prospect) ; demande enregistrée d'abord, échec d'envoi visible dans « Demandes reçues » | en attente de Matthieu (domaine groupe-profero.com vérifié dans Resend ? `RESEND_FROM`) | arrêt (surface publique : envoi déclenché par un formulaire public) | demande test → 2 e-mails reçus ; échec simulé → visible ; `verif-*` vert | |
 | 3l | **Choix des informations publiées par opportunité** (blocs activables, figés à la validation, mêmes partout) | en attente de Matthieu (tableau proposé le 10/12 ; points d'attention obligatoires ?) | arrêt (surface publique) | à préciser après réponse | |
 | — | **Démonstration fin d'étape 1** | en attente de Matthieu (3e en ligne : Matthieu prépare la version 2 via « Préparer une nouvelle version ») | arrêt | | |
@@ -558,3 +558,14 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
   Téléphone lisible partout (`telephoneLisible`), valeur stockée inchangée.
 - **Vérifié.** `fiche-pages` 22, `carte-conseiller` 34 (données fictives) ;
   83 contrôles verts ; déploiement terminé ; application ouverte.
+
+### Tâche 3j — 10/12/2026 — en ligne (#520)
+
+- **Ce qui change.** Formulaire « Je suis intéressé » : nom, prénom, e-mail et
+  téléphone obligatoires, même règle `validerDemande` sur la page et au serveur
+  (400, champs en cause, rien d'écrit). Téléphone français à 10 chiffres
+  (0…, +33…, 0033…) ou étranger « + » 8 à 15 chiffres. Ville = secteur affiché
+  une fois (`lieuPublic.mjs`) : page publique, titre de l'aperçu de lien, texte
+  de publication, localisation fiche/mémorandum.
+- **Vérifié.** Formulaire 31, page publique 28 (données fictives) ; 84
+  contrôles verts ; déploiement terminé ; application ouverte.
