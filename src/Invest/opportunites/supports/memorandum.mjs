@@ -23,6 +23,7 @@ import {
 import { htmlCarteVille, cssCarteVille, TAILLE_CARTE_MEMO } from "./carteVille.mjs";
 import { A_CONFIRMER_PUBLIC } from "./indicateursPublics.mjs";
 import { htmlImageVisuel, cssVisuel, aProjection } from "../natureVisuel.mjs";
+import { villeOuSecteur } from "./lieuPublic.mjs";
 
 export const PAGES_MIN = 4;
 export const PAGES_MAX = 6;
@@ -99,7 +100,7 @@ const tableau = (lignes, { sous = [] } = {}) => `<table class="tb"><thead><tr><t
 const texte = (t) => (t ? `<p class="tx">${esc(t)}</p>` : "");
 const absent = (t) => `<p class="sans-contenu">${esc(t)}</p>`;
 
-function lieu(m) { return m.localisation?.ville || m.ville || m.secteur || ""; }
+function lieu(m) { return villeOuSecteur(m.localisation?.ville || m.ville, m.secteur); } // ville mise en forme (tâche P2c réseaux)
 
 // ─── Contenu des pages ───────────────────────────────────────────────────────
 function pageSynthese(m) {

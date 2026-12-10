@@ -654,14 +654,14 @@ test("3j-c. page : 4 champs marqués *, message sous chaque champ, Envoyer expli
 });
 
 test("3j-d. ville = secteur → un seul affichage (page, aperçu de lien, texte, bloc Localisation) ; ville ≠ secteur → « ville · secteur »", () => {
-  assert.equal(lieuPublic("Sablé-sur-sarthe", "Sablé-sur-sarthe"), "Sablé-sur-sarthe");
+  assert.equal(lieuPublic("Sablé-sur-sarthe", "Sablé-sur-sarthe"), "Sablé-sur-Sarthe"); // majuscules de commune (tâche P2c réseaux)
   assert.equal(lieuPublic("Sablé-sur-Sarthe", "  sable sur SARTHE "), "Sablé-sur-Sarthe", "sans casse, accents ni espaces");
   assert.equal(lieuPublic("Exempleville", "Centre"), "Exempleville · Centre");
   assert.equal(lieuPublic("", "Centre"), "Centre"); assert.equal(lieuPublic("Exempleville", ""), "Exempleville"); assert.equal(lieuPublic(null, undefined), "");
   assert.equal(memeLieu("", ""), false, "deux vides ne sont pas « le même lieu »");
   assert.deepEqual(partiesLieu("Angers", "Angers Centre"), ["Angers", "Angers Centre"], "un secteur plus précis reste affiché");
   // Aperçu de lien (titre Open Graph)
-  assert.equal(textesApercu({ titre: "Immeuble", ville: "Sablé-sur-sarthe", secteur: "Sablé-sur-sarthe" }).titre, "Immeuble — Sablé-sur-sarthe");
+  assert.equal(textesApercu({ titre: "Immeuble", ville: "Sablé-sur-sarthe", secteur: "Sablé-sur-sarthe" }).titre, "Immeuble — Sablé-sur-Sarthe");
   assert.equal(textesApercu({ titre: "Immeuble", ville: "Exempleville", secteur: "Centre" }).titre, "Immeuble — Exempleville · Centre");
   // Bloc Localisation de la fiche et du mémorandum
   const loc = (ville, secteur) => htmlLocalisation({ localisation: { ville, secteur } });

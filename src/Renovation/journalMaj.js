@@ -165,6 +165,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-10",
     type: "amelioration",
+    titre: "Opportunités : la mention « non contractuel » écrite dans l'aperçu du lien, et les villes composées bien écrites",
+    pages: [{ id: "opportunites", label: "Opportunités" }],
+    quoi: "Quand le lien d'une opportunité est partagé sur WhatsApp, LinkedIn ou Facebook avec un visuel de projection en image, le bandeau « Visuel de projection, non contractuel » incrusté dans l'image devenait illisible dans la petite vignette. Le texte sous la vignette commence maintenant par « Visuel de projection non contractuel · », suivi de l'accroche habituelle : l'investisseur le lit même quand l'image est petite ou recadrée. Avec une vraie photo en image, le texte ne change pas. Par ailleurs, les noms de villes composés s'affichent avec les bonnes majuscules : « Sablé-sur-Sarthe » au lieu de « Sablé-sur-sarthe », « Les Ponts-de-Cé », « Saint-Barthélemy-d'Anjou », « ANGERS » devient « Angers ». Cela vaut partout où la ville est publiée : fiche commerciale, mémorandum, images de diffusion, plan des lots, texte de publication, page publique, aperçu du lien et e-mail de confirmation.",
+    comment: "Rien à faire : la mention s'ajoute d'elle-même quand la photo principale de la version validée est un visuel de projection, et elle n'est jamais coupée (c'est l'accroche qui est raccourcie si le texte est trop long). Les villes sont corrigées à l'affichage seulement : ce qui a été saisi dans la fiche du bien n'est pas modifié, et les versions déjà validées s'affichent elles aussi corrigées. Le secteur, texte libre, garde l'écriture saisie. Les réseaux gardent parfois l'ancien aperçu du lien en mémoire quelque temps.",
+  },
+  {
+    date: "2026-12-10",
+    type: "amelioration",
     titre: "Opportunités : formulaire « Je suis intéressé » — nom, prénom, e-mail et téléphone obligatoires ; ville affichée une seule fois",
     pages: [{ id: "opportunites", label: "Opportunités" }],
     quoi: "Sur la page publique d'une opportunité, une demande reçue comporte désormais toujours le nom, le prénom, un e-mail valide et un téléphone joignable : le conseiller peut rappeler et écrire à chaque personne intéressée. Le téléphone doit avoir 10 chiffres pour un numéro français (06 12 34 56 78, +33 6 12 34 56 78 ou 0033…, espaces et points acceptés) ; un numéro étranger est accepté s'il commence par + et compte 8 à 15 chiffres. Le budget et le message restent facultatifs, la case de consentement reste obligatoire. Autre correction : quand le secteur public est la ville elle-même, la page n'affiche plus « Sablé-sur-sarthe · Sablé-sur-sarthe » mais une seule fois le nom de la ville, comme l'aperçu du lien, le texte de publication, la fiche et le mémorandum. Les versions déjà validées ne sont pas modifiées : seul l'affichage change.",
