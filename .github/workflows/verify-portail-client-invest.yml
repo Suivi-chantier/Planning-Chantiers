@@ -100,6 +100,11 @@ on:
       - 'src/Invest/crm/SansReponseClient.jsx'
       - 'src/Invest/crm/SansReponseEcran.jsx'
       - 'src/Invest/crm/sansReponseVue.*'
+      - 'supabase/migrations/20261210220000_portail_client_invest_messages.sql'
+      - 'sql/202612_portail_client_invest_messages_rollback.sql'
+      - 'scripts/verif-portail-messages.mjs'
+      - 'src/Invest/crm/MessagesClient.jsx'
+      - 'src/Invest/crm/MessagesClientEcran.jsx'
       - '.github/workflows/verify-portail-client-invest.yml'
 
 permissions:
@@ -154,3 +159,5 @@ jobs:
         run: node scripts/verif-portail-responsable-equipe.mjs
       - name: Proposition « Sans réponse » (une relance et une notification par envoi, rien au 2e passage, rattrapage après panne, aucun responsable = 0 notification et bandeau visible, « Confier à un autre conseiller » réservé au responsable désigné, cible active Invest, mission + fiche + carte client + historique, jamais invest_dossier_etapes, retour arrière avec sauvegarde)
         run: node scripts/verif-portail-sans-reponse.mjs
+      - name: Fil de messages client ↔ conseiller (« Réponse sous 72 h ouvrées », chaque client ne voit et n'écrit que son fil, message vide / trop long / piégé / e-mail / lien refusés, téléphone permis, même règle à l'écran et en base, 30 messages par heure, double envoi = un message, réponse du bureau signée du nom, refus hors droits, aucune écriture directe, aperçu identique sans rien marquer comme lu, retour arrière avec sauvegarde)
+        run: node scripts/verif-portail-messages.mjs

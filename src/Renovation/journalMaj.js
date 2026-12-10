@@ -253,6 +253,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-10",
     type: "nouveaute",
+    titre: "Profero Invest : fil de messages entre le client et Profero dans son espace client (« Réponse sous 72 h ouvrées »)",
+    pages: [{ id: "crm", label: "CRM Clients" }],
+    quoi: "Le client peut écrire à son conseiller depuis son espace client, dans une carte « Messages » qui affiche l'engagement « Réponse sous 72 h ouvrées ». Sur la fiche du client, le bureau voit le même fil, les messages du client encore à lire, et répond directement : le client voit la réponse, signée du nom de la personne qui l'a écrite. Un message ne peut pas être vide ni dépasser 2 000 caractères ; les adresses e-mail, les liens et les caractères piégés sont refusés, un numéro de téléphone est accepté (il ne change pas la fiche du client). Un client ne peut envoyer que 30 messages par heure, et un double clic n'envoie qu'un message. « Voir comme le client » montre le fil en lecture seule. Les alertes au conseiller et les e-mails viendront ensuite.",
+    comment: "Fiche client → onglet « Ensemble » → cadre « Messages du client (espace client) » : écrivez la réponse puis « Envoyer la réponse » ; répondre marque les messages du client comme lus, « Marquer comme lus » le fait sans répondre. Tout collaborateur Invest qui a accès au CRM ou à la Structuration peut répondre. Le client doit avoir un accès actif à son espace, sinon l'envoi est refusé avec un message clair.",
+  },
+  {
+    date: "2026-12-10",
+    type: "nouveaute",
     titre: "Profero Invest : proposition restée sans réponse — relance du conseiller, responsable prévenu, « Confier à un autre conseiller »",
     pages: [{ id: "crm", label: "CRM Clients" }],
     quoi: "Quand un client n'a pas répondu à une proposition dans les 3 jours, Profero crée automatiquement une tâche « le relancer » pour son conseiller (une seule par proposition) et prévient le responsable d'équipe par la cloche Invest (aucun e-mail). Le contrôle passe toutes les heures et rattrape les propositions oubliées. Sur la fiche du client, un cadre « Propositions sans réponse » montre la relance et si le responsable a été prévenu ; si aucun responsable n'est désigné, un bandeau rouge le dit. Le responsable d'équipe, et lui seul, peut alors confier le client à un autre conseiller : jamais automatiquement, toujours par son clic et une confirmation. Le client voit aussitôt son nouveau conseiller dans son espace, et chaque changement est gardé (ancien et nouveau conseiller, qui, quand, motif).",

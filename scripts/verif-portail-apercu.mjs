@@ -5,7 +5,8 @@
 //     20261209220000, tâche 5b, puis avec les critères de recherche par 20261210090000, tâche 7, puis avec les biens
 //     montrés par 20261210120000, tâche 8, puis avec les propositions d'investissement envoyées par 20261210150000,
 //     tâche 9, puis avec les mémorandums par 20261210170000, tâche 9b, puis avec l'état de la réponse du client aux
-//     propositions par 20261210190000, tâche 10) : administrateurs seulement, lecture seule, et lecture des MÊMES vues /
+//     propositions par 20261210190000, tâche 10, puis avec le fil de messages par 20261210220000, tâche 12) :
+//     administrateurs seulement, lecture seule, et lecture des MÊMES vues /
 //     colonnes / fonctions que l'écran du client ;
 //   - tâche 5b : la vue portail_etapes ne laisse sortir qu'un booléen client_doit_agir, jamais la valeur
 //     interne « qui agit » ni le collaborateur désigné ; retour arrière propre ;
@@ -67,8 +68,19 @@ const REPONSE = "supabase/migrations/20261210190000_portail_client_invest_repons
 const SQL_REPONSE = lire(REPONSE);
 const CODE_REPONSE = SQL_REPONSE.replace(/--.*$/gm, "");
 const ROLLBACK_REPONSE = lire("sql/202612_portail_client_invest_reponse_proposition_rollback.sql");
-const CODE_SQL = CODE_REPONSE.slice(CODE_REPONSE.indexOf("create or replace function public.portail_apercu_client"));
+const CODE_SQL_REPONSE = CODE_REPONSE.slice(CODE_REPONSE.indexOf("create or replace function public.portail_apercu_client"));
+const CORPS_REPONSE = (CODE_SQL_REPONSE.match(/as \$\$([\s\S]*?)\$\$;/) || [])[1] || "";
+// Définition EN VIGUEUR depuis la tâche 12 : fil de messages (corps de la tâche 10, plus la seule clé « messages »).
+const MESSAGES = "supabase/migrations/20261210220000_portail_client_invest_messages.sql";
+const SQL_MESSAGES = lire(MESSAGES);
+const CODE_MESSAGES = SQL_MESSAGES.replace(/--.*$/gm, "");
+const ROLLBACK_MESSAGES = lire("sql/202612_portail_client_invest_messages_rollback.sql");
+const CODE_SQL = CODE_MESSAGES.slice(CODE_MESSAGES.indexOf("create or replace function public.portail_apercu_client"));
 const CORPS = (CODE_SQL.match(/as \$\$([\s\S]*?)\$\$;/) || [])[1] || "";
+const BLOC_MESSAGES = `
+    'messages', (select coalesce(jsonb_agg(to_jsonb(x) order by x.envoye_le, x.id), '[]'::jsonb) from (
+      select v.id, v.envoye_le, v.auteur, v.auteur_nom, v.texte, v.lu_client_le
+      from public.portail_messages v order by v.envoye_le desc, v.id desc limit 200) x),`;
 const COLS_PROPOSITIONS_T9 = "v.id, v.envoye_le, v.titre, v.accroche, v.description, v.strategie, v.ville, v.secteur, v.adresse, v.points_forts, v.indicateurs, v.financement, v.logements, v.risques, v.mentions, v.valide_jusquau";
 const COLS_PROPOSITIONS_T10 = `${COLS_PROPOSITIONS_T9}, v.repondre_avant, v.etat_reponse, v.reponse, v.reponse_motif, v.reponse_texte, v.repondu_le`;
 const BLOC_MEMOS = `
@@ -161,9 +173,15 @@ test("2f. tâche 9b : aperçu redéfini à l'identique (corps de la base), plus 
   assert.equal(blancs((ROLLBACK_MEMOS.replace(/--.*$/gm, "").match(/as \$\$([\s\S]*?)\$\$;/) || [])[1]), blancs(CORPS_PROPOSITIONS), "retour arrière : aperçu de la tâche 9 à l'identique");
 });
 test("2g. tâche 10 : aperçu redéfini à l'identique (corps 9b de la base), seule la lecture des propositions reçoit l'état de la réponse ; retour arrière = aperçu de la tâche 9b", () => {
-  assert.ok(CORPS.includes(COLS_PROPOSITIONS_T10), "propositions lues avec l'état de la réponse");
-  assert.equal(blancs(CORPS.replace(COLS_PROPOSITIONS_T10, COLS_PROPOSITIONS_T9)), blancs(CORPS_MEMOS), "aperçu : corps de la tâche 9b, plus les seules colonnes de la réponse");
+  assert.ok(CORPS_REPONSE.includes(COLS_PROPOSITIONS_T10), "propositions lues avec l'état de la réponse");
+  assert.equal(blancs(CORPS_REPONSE.replace(COLS_PROPOSITIONS_T10, COLS_PROPOSITIONS_T9)), blancs(CORPS_MEMOS), "aperçu : corps de la tâche 9b, plus les seules colonnes de la réponse");
   assert.equal(blancs((ROLLBACK_REPONSE.replace(/--.*$/gm, "").match(/create or replace function public\.portail_apercu_client[\s\S]*?as \$\$([\s\S]*?)\$\$;/) || [])[1]), blancs(CORPS_MEMOS), "retour arrière : aperçu de la tâche 9b à l'identique");
+});
+test("2h. tâche 12 : aperçu redéfini à l'identique (corps de la tâche 10), plus la seule clé « messages » ; retour arrière = aperçu de la tâche 10", () => {
+  assert.ok(CORPS.includes(BLOC_MESSAGES), "clé « messages » lue dans la vue portail_messages");
+  assert.equal(blancs(CORPS.replace(BLOC_MESSAGES, "")), blancs(CORPS_REPONSE), "aperçu : corps de la tâche 10, plus la seule clé « messages »");
+  assert.equal(blancs((ROLLBACK_MESSAGES.replace(/--.*$/gm, "").match(/create or replace function public\.portail_apercu_client[\s\S]*?as \$\$([\s\S]*?)\$\$;/) || [])[1]), blancs(CORPS_REPONSE), "retour arrière : aperçu de la tâche 10 à l'identique");
+  assert.match(ROLLBACK_MESSAGES, /drop view if exists public\.portail_messages;/);
 });
 test("3. contrôle administrateur AVANT toute lecture et avant tout changement d'identité ; refus 42501", () => {
   const controle = CORPS.indexOf("public.is_admin()");
@@ -198,7 +216,8 @@ const lecturesSql = () => {
 test("5. l'aperçu lit exactement les vues de l'écran du client, avec les mêmes colonnes", () => {
   const front = lecturesFront(), sql = lecturesSql();
   assert.deepEqual([...sql.keys()].sort(), [...front.keys()].sort(), "mêmes vues");
-  assert.equal(front.size, 13);
+  assert.equal(front.size, 14);
+  assert.equal(front.get("portail_messages"), "id,envoye_le,auteur,auteur_nom,texte,lu_client_le", "messages : jamais l'identifiant ni l'e-mail du collaborateur");
   assert.equal(front.get("portail_memorandums"), "envoi_id,version_numero,date_version,contenu", "mémorandums : lignes figées seulement");
   assert.equal(front.get("portail_propositions"), "id,envoye_le,titre,accroche,description,strategie,ville,secteur,adresse,points_forts,indicateurs,financement,logements,risques,mentions,valide_jusquau,repondre_avant,etat_reponse,reponse,reponse_motif,reponse_texte,repondu_le",
     "propositions : champs présentables seulement, plus l'état de SA réponse (jamais la tâche du conseiller)");
@@ -219,6 +238,9 @@ test("6. mêmes fonctions de lecture que le client (sans aucune fonction d'écri
   assert.match(PORTAIL, /lire\("portail_propositions", "[^"]+"\)\.order\("envoye_le", \{ ascending: false \}\)/);
   assert.match(CORPS, /jsonb_agg\(to_jsonb\(x\) order by x\.envoye_le desc, x\.id\)/);
   assert.match(CORPS, /jsonb_agg\(to_jsonb\(x\) order by x\.depose_le desc\)/);
+  assert.match(PORTAIL, /lire\("portail_messages", "[^"]+"\)\.order\("envoye_le", \{ ascending: false \}\)\.order\("id", \{ ascending: false \}\)\.limit\(200\)/);
+  assert.match(CORPS, /from public\.portail_messages v order by v\.envoye_le desc, v\.id desc limit 200\) x\)/);
+  assert.ok(!/portail_marquer_messages_lus|portail_envoyer_message/.test(CORPS), "l'aperçu ne marque rien comme lu et n'envoie rien");
 });
 
 // ── 3. Banc réel (PGlite) : aperçu admin = écran du client, refus pour les autres ───────────────
@@ -279,6 +301,7 @@ async function base() {
   await db.exec(SQL_PROPOSITIONS);
   await db.exec(SQL_MEMOS);
   await db.exec(SQL_REPONSE);
+  await db.exec(SQL_MESSAGES);
   // Jeu fictif : pour chaque client, des éléments montrés ET des éléments cachés (qui ne doivent jamais apparaître).
   await db.exec(`
     insert into public.utilisateurs (id, email, nom, role, actif) values ('${CONS_A}','cons.a@test.fr','Camille Conseil','commercial',true), ('${CONS_B}','cons.b@test.fr','Bruno Conseil','commercial',true);
@@ -310,6 +333,13 @@ async function base() {
     const e = await sous(db, "authenticated", J.admin, `select public.invest_envoyer_opportunite($1, $2) as id`, [VER_P, c]);
     assert.equal(e.erreur, null, e.erreur?.message);
   }
+  // Tâche 12 : un message fictif de chaque client et une réponse fictive du bureau au client A, par les fonctions de la base.
+  for (const [jt, texte] of [[J.client, "Question fictive A"], [JB, "Question fictive B"]]) {
+    const m = await sous(db, "authenticated", jt, `select public.portail_envoyer_message($1)`, [texte]);
+    assert.equal(m.erreur, null, m.erreur?.message);
+  }
+  const rep = await sous(db, "authenticated", J.admin, `select public.invest_envoyer_message_client($1, 'Réponse fictive du bureau')`, [ID.cA]);
+  assert.equal(rep.erreur, null, rep.erreur?.message);
   // Saisie et dépôt fictifs du client A, par ses propres fonctions.
   const r = await sous(db, "authenticated", J.client, `select public.portail_enregistrer_reponse('foyer', '{"profession":"Ingénieur"}'::jsonb, false)`);
   assert.equal(r.erreur, null, r.erreur?.message);
@@ -330,6 +360,7 @@ const VU_PAR_LE_CLIENT = `select jsonb_build_object('compte_portail', true,
   'biens', (select coalesce(jsonb_agg(to_jsonb(x) order by x.propose_le desc nulls last, x.id), '[]') from (select id, type_bien, ville, surface, prix, statut, motif_ecart, motif_precision, propose_le from public.portail_biens) x),
   'propositions', (select coalesce(jsonb_agg(to_jsonb(x) order by x.envoye_le desc, x.id), '[]') from (select id, envoye_le, titre, accroche, description, strategie, ville, secteur, adresse, points_forts, indicateurs, financement, logements, risques, mentions, valide_jusquau, repondre_avant, etat_reponse, reponse, reponse_motif, reponse_texte, repondu_le from public.portail_propositions) x),
   'memorandums', (select coalesce(jsonb_agg(to_jsonb(x) order by x.envoi_id), '[]') from (select envoi_id, version_numero, date_version, contenu from public.portail_memorandums) x),
+  'messages', (select coalesce(jsonb_agg(to_jsonb(x) order by x.envoye_le, x.id), '[]') from (select id, envoye_le, auteur, auteur_nom, texte, lu_client_le from public.portail_messages order by envoye_le desc, id desc limit 200) x),
   'reponses', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from (select section, statut, donnees, soumis_le, traite_le, note_traitement, modifie_le from public.portail_reponses) x),
   'donnees_dossier', public.portail_donnees_dossier(),
   'pieces_demandees', public.portail_pieces_demandees(),
@@ -395,7 +426,27 @@ test("10b. banc tâche 5b : client_doit_agir vrai exactement quand l'étape atte
   const com = await sous(db, "authenticated", J.commercial, `select count(*)::int as n from public.portail_etapes`);
   assert.equal(com.rows[0]?.n ?? 0, 0, "compte sans accès portail : rien");
 });
-const SANS_REPONSE = VU_PAR_LE_CLIENT.replace(", valide_jusquau, repondre_avant, etat_reponse, reponse, reponse_motif, reponse_texte, repondu_le from public.portail_propositions", ", valide_jusquau from public.portail_propositions");
+const SANS_MESSAGES = VU_PAR_LE_CLIENT.replace(/\n  'messages', [^\n]*\n/, "\n");
+test("10a12. retour arrière tâche 12 : messages sauvegardés, vue et fonctions retirées, aperçu de la tâche 10, égal à l'écran du client", async () => {
+  assert.notEqual(SANS_MESSAGES, VU_PAR_LE_CLIENT);
+  for (const [client, jt, n] of [[ID.cA, J.client, 2], [CB, JB, 1]]) {
+    const ap = (await apercu(db, J.admin, client)).rows[0].v;
+    assert.equal(ap.messages.length, n, "fil du client dans l'aperçu");
+    assert.equal(propsApercu({ data: ap, error: null }).espace.messages.etat, "ok");
+  }
+  await db.exec(ROLLBACK_MESSAGES);
+  assert.equal((await db.query(`select count(*)::int as n from public.invest_portail_messages_sauvegarde_20261210`)).rows[0].n, 3, "messages sauvegardés");
+  assert.equal((await db.query(`select to_regclass('public.portail_messages') as v`)).rows[0].v, null);
+  assert.equal((await db.query(`select to_regclass('public.invest_portail_messages') as v`)).rows[0].v, null);
+  for (const [client, jt] of [[ID.cA, J.client], [CB, JB]]) {
+    const vu = await sous(db, "authenticated", jt, SANS_MESSAGES);
+    assert.equal(vu.erreur, null, vu.erreur?.message);
+    const ap = (await apercu(db, J.admin, client)).rows[0].v;
+    assert.deepEqual(ap, vu.rows[0].v, "aperçu = écran du client après retour arrière");
+    assert.equal(propsApercu({ data: ap, error: null }).espace.messages.etat, "indisponible", "messages absents = « bientôt disponible », jamais « aucun message »");
+  }
+});
+const SANS_REPONSE = SANS_MESSAGES.replace(", valide_jusquau, repondre_avant, etat_reponse, reponse, reponse_motif, reponse_texte, repondu_le from public.portail_propositions", ", valide_jusquau from public.portail_propositions");
 test("10a10. retour arrière tâche 10 : réponses sauvegardées, colonnes et fonction retirées, vue des propositions de la tâche 9, aperçu de la tâche 9b, égal à l'écran du client", async () => {
   assert.notEqual(SANS_REPONSE, VU_PAR_LE_CLIENT);
   await db.exec(ROLLBACK_REPONSE);

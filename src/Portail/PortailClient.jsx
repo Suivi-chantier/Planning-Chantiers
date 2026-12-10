@@ -5,7 +5,7 @@
 // à la base, réutilisables en lecture seule par l'aperçu « Voir comme le client »).
 //
 // L'écran ne lit QUE les vues portail_* (jamais une table de base) ; la seule écriture est la saisie du client
-// (MonDossier.jsx, MesPieces.jsx, MesPropositions.jsx), qui passe par des fonctions de la base et arrive en attente de validation. Il ne charge aucun module du bureau : le client ne reçoit pas le
+// (MonDossier.jsx, MesPieces.jsx, MesPropositions.jsx, MesMessages.jsx), qui passe par des fonctions de la base et arrive en attente de validation. Il ne charge aucun module du bureau : le client ne reçoit pas le
 // code de l'application collaborateurs. La protection réelle est en base (vues
 // filtrées sur le client de la connexion, règle « collaborateurs seulement » sur
 // les tables, lien signé de 60 s pour les documents) ; cet écran ne fait que l'afficher.
@@ -16,6 +16,8 @@ import { supabase } from "../supabase";
 import { useMonDossier } from "./MonDossier";
 import { useMesPieces } from "./MesPieces";
 import { useReponsesPropositions } from "./MesPropositions";
+import { useMesMessages } from "./MesMessages";
+import { sectionMessages, aMarquerLus } from "./messagesVue";
 import EcranPortail, { Carte, Erreur, Info, CadrePortail as Cadre } from "./PortailEcran";
 import { LECTURE_PORTAIL } from "./lecturePortail";
 import {
@@ -168,14 +170,35 @@ function Espace({ onDeconnexion }) {
   }, []);
   useEffect(() => { charger(); }, [charger]);
 
+  // Carte « Messages » (tâche 12) : fil du client avec son conseiller (vue portail_messages, 200 derniers messages),
+  // relu seul après un envoi. Vue absente (base pas encore à jour) : « la messagerie arrive très bientôt », jamais
+  // « aucun message » ; lecture impossible : erreur affichée.
+  const [messages, setMessages] = useState(undefined);
+  const chargerMessages = useCallback(async () => {
+    const lire = (v, colonnes) => supabase.from(v).select(colonnes);
+    const r = await lire("portail_messages", "id,envoye_le,auteur,auteur_nom,texte,lu_client_le").order("envoye_le", { ascending: false }).order("id", { ascending: false }).limit(200);
+    const s = sectionMessages(r);
+    setMessages(s);
+    return s;
+  }, []);
+  const actionsMessages = useMesMessages(chargerMessages);
+  // À l'ouverture : les messages du conseiller encore non lus sont marqués lus (le badge « Nouveau » reste affiché
+  // pendant cette visite). Jamais dans l'aperçu admin, qui ne passe pas par ce fichier.
+  const marquage = useRef(false);
+  useEffect(() => {
+    chargerMessages().then((s) => {
+      if (!marquage.current && aMarquerLus(s)) { marquage.current = true; actionsMessages.marquerMessagesLus(); }
+    });
+  }, [chargerMessages, actionsMessages]);
+
   const { infos, actions: actionsInfos } = useMonDossier();
   const { pieces, actions: actionsPieces } = useMesPieces();
   const actionsPropositions = useReponsesPropositions(charger);
-  const actions = useMemo(() => ({ ...actionsInfos, ...actionsPieces, ...actionsPropositions, telecharger: telechargerDocument, deconnexion: onDeconnexion }),
-    [actionsInfos, actionsPieces, actionsPropositions, onDeconnexion]);
+  const actions = useMemo(() => ({ ...actionsInfos, ...actionsPieces, ...actionsPropositions, envoyerMessage: actionsMessages.envoyerMessage, telecharger: telechargerDocument, deconnexion: onDeconnexion }),
+    [actionsInfos, actionsPieces, actionsPropositions, actionsMessages, onDeconnexion]);
 
   return (
-    <EcranPortail espace={espace} infos={{ ...infos, telephone: espace?.client?.telephone || "" }} pieces={pieces}
+    <EcranPortail espace={espace ? { ...espace, messages } : null} infos={{ ...infos, telephone: espace?.client?.telephone || "" }} pieces={pieces}
       aujourdhui={aujourdhui()} lectureSeule={false} actions={actions} lecture={LECTURE_PORTAIL} />
   );
 }
