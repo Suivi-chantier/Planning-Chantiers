@@ -164,7 +164,7 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
 | P1 | Plan de répartition des lots (visuel aux couleurs Profero depuis les lots de la version validée, mention « Plan indicatif, surfaces estimées ») | en ligne (10/12/2026 ; 84 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #524 | auto | aucun lot inventé ; lot sans surface → « surface à confirmer » ; mention présente (données fictives) | |
 | 3m | **Carte du conseiller flottante sur la page publique** : barre fixe en bas sur téléphone (photo + Appeler / WhatsApp / Rendez-vous), bulle sur ordinateur qui s'ouvre en carte complète ; logo + coordonnées générales si la carte n'est pas publiée ; apparaît après le premier écran, cachée pendant le formulaire | en ligne (10/12/2026 ; 84 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #525 | auto (mêmes données publiques figées, aucun champ nouveau) | aucune donnée non publiée affichée ; carte décochée → coordonnées générales ; rien ne masque le formulaire ; `verif-*` vert | |
 | P2 | Import de rendus de projection : nature « projection » distincte des photos réelles, mention incrustée non retirable, checklist « au moins une photo réelle » | en ligne (10/12/2026 ; 88 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #527 | auto (arrêt si migration ou bucket touché) | un rendu ne peut pas être marqué photo réelle ; mention présente sur tous les supports qui l'utilisent | |
-| P3 | Essai : rendu « après travaux » généré par un service d'images à partir d'une photo intérieure | en attente de François (Matthieu) : choix du service, clé, coût | **arrêt (choix du service, clé, coût)** | mention incrustée ; aucune photo extérieure envoyée ; coût par image affiché | |
+| P3 | Essai : rendu « après travaux » généré par un service d'images à partir d'une photo intérieure | en cours (service : Google Gemini, décision de Matthieu du 10/12) | **arrêt (choix du service, clé, coût)** | mention incrustée ; aucune photo extérieure envoyée ; coût par image affiché | |
 | — | **Démonstration fin d'étape 2** | à faire | arrêt | | |
 | 4 | Carrousel 3 à 6 visuels (PNG) + PDF document LinkedIn | à faire | auto | nombre de visuels selon les données disponibles ; aucun visuel vide | |
 | 5 | Textes par réseau + bibliothèque de hashtags dans les réglages admin + longueurs | à faire | auto | longueur sous la limite de chaque réseau ; mention présente ; aucun lien dans le texte Instagram | |
@@ -327,6 +327,14 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
   échoue déjà en local, 24/28), signalés à Matthieu.
 - **10/12/2026** — Arrêt P3 (prévu au plan) : choix du service de rendu IA, de
   la clé et du coût par image.
+
+- **10/12/2026** — Réponse de Matthieu (P3) : « Oui tu peux rester avec gemini
+  pour l'essai ». Tarifs relevés le 10/12 sur la grille Google (à revérifier
+  avant le premier essai) : modèle recommandé `gemini-nano-banana-3`, environ
+  0,034 $ par image 1K, 0,05 $ en 2K ; pas d'offre gratuite pour les images.
+  Clé : variable serveur `GEMINI_API_KEY` sur Vercel (jamais dans le code ni la
+  conversation), à créer par Matthieu dans le projet « Profero Invest App ».
+  P3 lancée.
 
 ## Comptes rendus
 
