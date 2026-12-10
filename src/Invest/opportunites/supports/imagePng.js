@@ -70,7 +70,9 @@ export async function genererImagePng(pub, { logoUrl, filigrane = null, format =
       else { donnees = { ...pub, photos: [] }; avertissements.push("La photo principale n'a pas pu être lue : l'image est produite sans photo."); }
     }
     // Dimensions exactes du format choisi (portrait : IMAGE_LARGEUR × IMAGE_HAUTEUR).
-    const { css, corps, classe = "pf-image", largeur: L = IMAGE_LARGEUR, hauteur: H = IMAGE_HAUTEUR } = construire(donnees, { logoUrl, filigrane, format });
+    const { css, corps, classe = "pf-image", largeur: L = IMAGE_LARGEUR, hauteur: H = IMAGE_HAUTEUR } = construire === construireImage
+      ? construireImage(donnees, { logoUrl, filigrane, format }) // image de diffusion (chemin d'origine, inchangé)
+      : construire(donnees, { logoUrl, filigrane, format }); // autre rendu pur (plan des lots)
     await chargerPolices();
     hote = document.createElement("div");
     hote.setAttribute("aria-hidden", "true");
