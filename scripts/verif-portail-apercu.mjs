@@ -2,7 +2,7 @@
 // Vérifie l'aperçu « Voir comme le client » (tâche 3 du projet portail-client-invest) :
 //   - la fonction de base portail_apercu_client (migration 20261209160000, redéfinie à l'identique avec la
 //     carte du conseiller par 20261209210000, puis avec l'indication « vous devez agir » des étapes par
-//     20261209220000, tâche 5b) : administrateurs seulement, lecture seule, et lecture des MÊMES vues /
+//     20261209220000, tâche 5b, puis avec les critères de recherche par 20261210090000, tâche 7) : administrateurs seulement, lecture seule, et lecture des MÊMES vues /
 //     colonnes / fonctions que l'écran du client ;
 //   - tâche 5b : la vue portail_etapes ne laisse sortir qu'un booléen client_doit_agir, jamais la valeur
 //     interne « qui agit » ni le collaborateur désigné ; retour arrière propre ;
@@ -28,14 +28,23 @@ const SQL = lire(APERCU);
 const CODE_SQL_ORIGINE = SQL.replace(/--.*$/gm, "");
 const CONSEILLER = "supabase/migrations/20261209210000_portail_client_invest_conseiller.sql";
 const SQL_CONSEILLER = lire(CONSEILLER);
-// Définition EN VIGUEUR de la fonction : la dernière migration qui la (re)crée (tâche 5b : indication
-// « vous devez agir » des étapes, après la carte du conseiller de la tâche 6).
 const AGIR = "supabase/migrations/20261209220000_portail_client_invest_client_doit_agir.sql";
 const SQL_AGIR = lire(AGIR);
 const CODE_AGIR = SQL_AGIR.replace(/--.*$/gm, "");
 const ROLLBACK_AGIR = lire("sql/202612_portail_client_invest_client_doit_agir_rollback.sql");
-const CODE_SQL = CODE_AGIR.slice(CODE_AGIR.indexOf("create or replace function public.portail_apercu_client"));
+const CORPS_AGIR = (CODE_AGIR.slice(CODE_AGIR.indexOf("create or replace function public.portail_apercu_client")).match(/as \$\$([\s\S]*?)\$\$;/) || [])[1] || "";
+// Définition EN VIGUEUR de la fonction : la dernière migration qui la (re)crée (tâche 7 : critères de
+// recherche, après l'indication « vous devez agir » de la tâche 5b et la carte du conseiller de la tâche 6).
+const RECHERCHE = "supabase/migrations/20261210090000_portail_client_invest_recherche.sql";
+const SQL_RECHERCHE = lire(RECHERCHE);
+const CODE_RECHERCHE = SQL_RECHERCHE.replace(/--.*$/gm, "");
+const ROLLBACK_RECHERCHE = lire("sql/202612_portail_client_invest_recherche_rollback.sql");
+const CODE_SQL = CODE_RECHERCHE.slice(CODE_RECHERCHE.indexOf("create or replace function public.portail_apercu_client"));
 const CORPS = (CODE_SQL.match(/as \$\$([\s\S]*?)\$\$;/) || [])[1] || "";
+const BLOC_RECHERCHE = `
+    'recherche', (select coalesce(jsonb_agg(to_jsonb(x)), '[]'::jsonb) from (
+      select v.budget, v.apport, v.rendement_vise, v.zones, v.strategie, v.travaux_acceptes
+      from public.portail_recherche v) x),`;
 const ROLLBACK = lire("sql/202612_portail_client_invest_apercu_rollback.sql");
 const PORTAIL = lire("src/Portail/PortailClient.jsx");
 const MON = lire("src/Portail/MonDossier.jsx");
@@ -50,7 +59,7 @@ test("1. migration purement additive : une seule fonction créée, rien d'autre 
   assert.deepEqual(creations, ["function public.portail_apercu_client"]);
   assert.ok(!/\b(alter|drop|truncate|policy)\b/i.test(CODE_SQL_ORIGINE), "aucune modification d'objet existant");
   assert.ok(!/\b(insert\s+into|update\s+public|delete\s+from)\b/i.test(CODE_SQL_ORIGINE), "aucune écriture de données");
-  assert.ok(CORPS.length > 1000, "définition en vigueur trouvée (migration de la tâche 5b)");
+  assert.ok(CORPS.length > 1000, "définition en vigueur trouvée (migration de la tâche 7)");
   assert.match(ROLLBACK, /drop function if exists public\.portail_apercu_client\(uuid\);/);
 });
 test("2. fonction STABLE, SECURITY DEFINER, search_path vide ; droits : ni public ni anon, exécution par authenticated seulement", () => {
@@ -75,8 +84,17 @@ test("2b. tâche 5b : la migration ne fait que redéfinir la vue portail_etapes 
   assert.match(CODE_AGIR, /revoke all on public\.portail_etapes from public, anon, authenticated;\s+grant select on public\.portail_etapes to authenticated;/);
   // Seule différence avec la définition précédente de l'aperçu : la colonne ajoutée aux étapes (et son commentaire).
   const corpsPrec = (SQL_CONSEILLER.replace(/--.*$/gm, "").match(/create or replace function public\.portail_apercu_client[\s\S]*?as \$\$([\s\S]*?)\$\$;/) || [])[1];
-  assert.equal(CORPS.replace("v.date_fin, v.client_doit_agir", "v.date_fin"), corpsPrec, "aperçu : même corps, plus la colonne");
+  assert.equal(CORPS_AGIR.replace("v.date_fin, v.client_doit_agir", "v.date_fin"), corpsPrec, "aperçu : même corps, plus la colonne");
   assert.match(ROLLBACK_AGIR, /drop view public\.portail_etapes;\s+create view public\.portail_etapes with \(security_barrier = true\) as/);
+});
+test("2c. tâche 7 : la migration crée la seule vue portail_recherche et redéfinit l'aperçu à l'identique, plus la clé « recherche »", () => {
+  const creations = [...CODE_RECHERCHE.matchAll(/\bcreate\s+(or\s+replace\s+)?(\w+)\s+([\w.]+)/gi)].map((m) => `${m[2].toLowerCase()} ${m[3]}`);
+  assert.deepEqual(creations, ["view public.portail_recherche", "function public.portail_apercu_client"]);
+  assert.ok(!/\b(alter|drop|truncate|policy)\b/i.test(CODE_RECHERCHE), "aucune modification d'autre objet");
+  assert.ok(!/\b(insert\s+into|update\s+public|delete\s+from)\b/i.test(CODE_RECHERCHE), "aucune écriture de données");
+  assert.equal(CORPS.replace(BLOC_RECHERCHE, ""), CORPS_AGIR, "aperçu : corps de la tâche 5b, plus la seule clé « recherche »");
+  assert.match(ROLLBACK_RECHERCHE, /drop view public\.portail_recherche;\s*$/);
+  assert.equal((ROLLBACK_RECHERCHE.replace(/--.*$/gm, "").match(/as \$\$([\s\S]*?)\$\$;/) || [])[1], CORPS_AGIR, "retour arrière : aperçu de la tâche 5b à l'identique");
 });
 test("3. contrôle administrateur AVANT toute lecture et avant tout changement d'identité ; refus 42501", () => {
   const controle = CORPS.indexOf("public.is_admin()");
@@ -111,7 +129,8 @@ const lecturesSql = () => {
 test("5. l'aperçu lit exactement les vues de l'écran du client, avec les mêmes colonnes", () => {
   const front = lecturesFront(), sql = lecturesSql();
   assert.deepEqual([...sql.keys()].sort(), [...front.keys()].sort(), "mêmes vues");
-  assert.equal(front.size, 9);
+  assert.equal(front.size, 10);
+  assert.equal(front.get("portail_recherche"), "budget,apport,rendement_vise,zones,strategie,travaux_acceptes", "critères de recherche : champs présentables seulement");
   assert.equal(front.get("portail_conseiller"), "nom_complet,photo,telephone,whatsapp,lien_rdv", "carte du conseiller : champs publics seulement");
   for (const [v, cols] of front) assert.equal(sql.get(v), cols, `colonnes de ${v}`);
 });
@@ -171,6 +190,7 @@ async function base() {
   await db.exec(SQL);
   await db.exec(SQL_CONSEILLER);
   await db.exec(SQL_AGIR);
+  await db.exec(SQL_RECHERCHE);
   // Jeu fictif : pour chaque client, des éléments montrés ET des éléments cachés (qui ne doivent jamais apparaître).
   await db.exec(`
     insert into public.utilisateurs (id, email, nom, role, actif) values ('${CONS_A}','cons.a@test.fr','Camille Conseil','commercial',true), ('${CONS_B}','cons.b@test.fr','Bruno Conseil','commercial',true);
@@ -205,6 +225,7 @@ const VU_PAR_LE_CLIENT = `select jsonb_build_object('compte_portail', true,
   'documents', (select coalesce(jsonb_agg(to_jsonb(x) order by x.partage_le desc), '[]') from (select id, dossier_id, libelle, partage_le from public.portail_documents) x),
   'evenements', (select coalesce(jsonb_agg(to_jsonb(x) order by x.survenu_le desc), '[]') from (select id, dossier_id, type, resume, survenu_le from public.portail_evenements order by survenu_le desc limit 10) x),
   'conseiller', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from (select nom_complet, photo, telephone, whatsapp, lien_rdv from public.portail_conseiller) x),
+  'recherche', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from (select budget, apport, rendement_vise, zones, strategie, travaux_acceptes from public.portail_recherche) x),
   'reponses', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from (select section, statut, donnees, soumis_le, traite_le, note_traitement, modifie_le from public.portail_reponses) x),
   'donnees_dossier', public.portail_donnees_dossier(),
   'pieces_demandees', public.portail_pieces_demandees(),
@@ -266,11 +287,24 @@ test("10b. banc tâche 5b : client_doit_agir vrai exactement quand l'étape atte
   const com = await sous(db, "authenticated", J.commercial, `select count(*)::int as n from public.portail_etapes`);
   assert.equal(com.rows[0]?.n ?? 0, 0, "compte sans accès portail : rien");
 });
+const SANS_RECHERCHE = VU_PAR_LE_CLIENT.replace(/\n  'recherche', [^\n]*\n/, "\n");
+test("10b2. retour arrière tâche 7 : vue des critères retirée, aperçu de la tâche 5b, toujours égal à l'écran du client", async () => {
+  assert.notEqual(SANS_RECHERCHE, VU_PAR_LE_CLIENT);
+  await db.exec(ROLLBACK_RECHERCHE);
+  assert.equal((await db.query(`select to_regclass('public.portail_recherche') as v`)).rows[0].v, null);
+  for (const [client, jt] of [[ID.cA, J.client], [CB, JB]]) {
+    const vu = await sous(db, "authenticated", jt, SANS_RECHERCHE);
+    assert.equal(vu.erreur, null, vu.erreur?.message);
+    const ap = (await apercu(db, J.admin, client)).rows[0].v;
+    assert.deepEqual(ap, vu.rows[0].v, "aperçu = écran du client après retour arrière");
+    assert.equal(propsApercu({ data: ap, error: null }).espace.recherche.etat, "erreur", "critères absents = erreur affichée, jamais « aucun critère »");
+  }
+});
 test("10c. retour arrière tâche 5b : vue des étapes d'avant (six colonnes), aperçu de la tâche 6, toujours égal à l'écran du client", async () => {
   await db.exec(ROLLBACK_AGIR);
   const cols = (await db.query(`select attname from pg_attribute where attrelid = 'public.portail_etapes'::regclass and attnum > 0 and not attisdropped order by attnum`)).rows.map((r) => r.attname);
   assert.deepEqual(cols, ["id", "dossier_id", "etape", "statut", "date_debut", "date_fin"]);
-  const ancien = VU_PAR_LE_CLIENT.replace(", client_doit_agir from public.portail_etapes", " from public.portail_etapes");
+  const ancien = SANS_RECHERCHE.replace(", client_doit_agir from public.portail_etapes", " from public.portail_etapes");
   for (const [client, jt] of [[ID.cA, J.client], [CB, JB]]) {
     const vu = await sous(db, "authenticated", jt, ancien);
     assert.equal(vu.erreur, null, vu.erreur?.message);

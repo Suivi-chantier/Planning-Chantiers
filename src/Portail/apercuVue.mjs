@@ -8,9 +8,10 @@
 // Aucun accès Supabase, aucune horloge, aucun effet de bord.
 import { etatSection } from "./portailVue.mjs";
 
-// « conseiller » : carte « Votre conseiller » (vue portail_conseiller). Absente de la réponse (fonction
-// pas encore à jour) = erreur affichée, jamais « aucun conseiller ».
-const SECTIONS = ["dossiers", "etapes", "taches", "documents", "evenements", "conseiller"];
+// « conseiller » : carte « Votre conseiller » (vue portail_conseiller) ; « recherche » : carte « Votre
+// recherche » (vue portail_recherche, tâche 7). Absente de la réponse (fonction pas encore à jour) =
+// erreur affichée, jamais « aucun conseiller » ni « aucun critère ».
+const SECTIONS = ["dossiers", "etapes", "taches", "documents", "evenements", "conseiller", "recherche"];
 
 /**
  * @param reponse  { data, error } de supabase.rpc("portail_apercu_client", { p_client_id }).
