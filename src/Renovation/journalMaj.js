@@ -80,6 +80,14 @@ export const JOURNAL_MAJ = [
   },
   {
     date: "2026-12-10",
+    type: "nouveaute",
+    titre: "Opportunités : la carte du conseiller du bien sur la fiche, l'image, le mémorandum, le texte et la page publique",
+    pages: [{ id: "opportunites", label: "Opportunités" }],
+    quoi: "Les supports d'une opportunité affichent maintenant le conseiller du bien au lieu des coordonnées générales : sa photo, son nom, « Votre conseiller Profero Invest », son téléphone professionnel, son e-mail, son WhatsApp et son lien de prise de rendez-vous (Google Agenda). Sur la page publique, l'investisseur peut l'appeler, lui écrire sur WhatsApp ou choisir lui-même un créneau ; dans le PDF, ces liens sont cliquables. L'image de diffusion reste sobre : nom et téléphone, avec la photo sur les formats portrait et story. Le conseiller est celui du Stock de biens (« Conseiller Profero ») ; il est reconnu seulement si le nom saisi est exactement le prénom et le nom d'un collaborateur actif (un prénom seul, comme « Matthieu », n'est pas reconnu). Sans conseiller reconnu, ou si sa carte est vide, les coordonnées générales des Réglages des modèles s'affichent comme avant ; si sa carte n'a pas de téléphone pro, c'est le téléphone général. La carte est figée à la validation de la version : la modifier ensuite ne change pas les supports déjà validés, et les versions validées avant cette mise à jour gardent leurs coordonnées. Correctif au passage : sur la carte Google de la ville, le logo Google ne recouvre plus la mention « Map data ».",
+    comment: "Remplissez la carte de chaque conseiller dans Réglages Invest → Utilisateurs (photo, téléphone pro, WhatsApp, lien de rendez-vous) et vérifiez que le « Conseiller Profero » du bien porte son prénom et son nom. Dans « Préparer les supports », le bloc « Contact sur les supports » dit quelle carte est utilisée, ou pourquoi ce sont les coordonnées générales. Un administrateur voit la carte dans l'aperçu dès le brouillon ; pour les autres rôles, l'aperçu montre les coordonnées générales et la carte est ajoutée à la validation. La validation d'un bien dont le conseiller est nommé se fait par un administrateur.",
+  },
+  {
+    date: "2026-12-10",
     type: "correctif",
     titre: "Carte de la ville des supports : même clé Google que la carte du Stock de biens",
     pages: [{ id: "opportunites", label: "Opportunités" }],

@@ -74,6 +74,9 @@ export async function genererPdfBlob(html, { nom = "support.pdf" } = {}) {
       html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff", windowWidth: FICHE_LARGEUR },
       jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
       pagebreak: { mode: ["css"] },
+      // Liens cliquables dans le PDF (tâche 3h réseaux : téléphone, e-mail, WhatsApp et prise de
+      // rendez-vous de la carte du conseiller) : html2pdf pose un lien sur chaque balise <a>.
+      enableLinks: true,
     }).from(hote).outputPdf("blob");
     try {
       return { blob: await produire(), avertissements };

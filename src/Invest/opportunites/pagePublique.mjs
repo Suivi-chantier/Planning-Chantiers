@@ -19,11 +19,20 @@
 // (ex. « PFI-0161 »), affichée dans l'en-tête pour repérer le bien lors d'un
 // appel. Les versions validées avant cette décision ne la contiennent pas :
 // chaîne vide, rien n'est affiché.
+// Carte du conseiller (tâche 3h réseaux, décision de Matthieu du 10/12/2026) :
+// `coordonnees` = { nom, telephone, email, whatsapp, lien_rdv, photo, source },
+// reconstruit par `coordonneesPropres` (carteConseiller.mjs) : photo seulement
+// data:image/(jpeg|png|webp) en base64 de taille bornée, lien de rendez-vous
+// seulement https://calendar.app.google/… ou https://calendar.google.com/…,
+// WhatsApp seulement des chiffres internationaux. Jamais d'autre champ du
+// collaborateur (identifiant, rôle, droits). Source « general » : ni photo, ni
+// WhatsApp, ni lien de rendez-vous.
 
 import { MENTION_PREVISIONNELLE } from "../ficheClientInvestisseur.mjs";
 import { cheminValide } from "./photosOpportunite.mjs";
 import { cheminSupport } from "./supports/fichiersSupports.mjs";
 import { formatImage } from "./supports/imageDiffusion.mjs";
+import { coordonneesPropres } from "./supports/carteConseiller.mjs";
 
 export const LONGUEUR_JETON = 32;
 export const DUREE_URL_PHOTO_SECONDES = 1800; // ≤ 1 h
@@ -70,7 +79,6 @@ export function reponsePublique(colonne, { urlsParChemin = {}, opportuniteId } =
     .filter((p) => cheminValide(opportuniteId, p?.chemin) && typeof urlsParChemin?.[p.chemin] === "string" && /^https:\/\//.test(urlsParChemin[p.chemin]))
     .map((p, i) => ({ url: urlsParChemin[p.chemin], principale: i === 0 }));
   const mentions = texteSimple(c.mentions, 10).filter((m) => m !== MENTION_PREVISIONNELLE);
-  const co = c.coordonnees && typeof c.coordonnees === "object" ? c.coordonnees : {};
   return {
     titre: txt(c.titre, 200),
     accroche: txt(c.accroche, 400),
@@ -86,7 +94,7 @@ export function reponsePublique(colonne, { urlsParChemin = {}, opportuniteId } =
     logements: liste(c.logements, 30).map((l) => ({ libelle: txt(l?.libelle, 60), type: txt(l?.type, 60), loyer: txt(l?.loyer, 60), aConfirmer: bool(l?.aConfirmer), nature: txt(l?.nature, 40) })).filter((l) => l.libelle),
     photos,
     mentions: [MENTION_PREVISIONNELLE, ...mentions], // la mention prévisionnelle ne se retire pas
-    coordonnees: { nom: txt(co.nom, 120), telephone: txt(co.telephone, 40), email: txt(co.email, 160) },
+    coordonnees: coordonneesPropres(c.coordonnees),
     validite: { jusquau: txt(c.validite?.jusquau, 10) || null },
   };
 }

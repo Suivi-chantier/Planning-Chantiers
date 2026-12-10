@@ -18,9 +18,9 @@ import { htmlLogoGroupe } from "../../logoGroupe.mjs";
 import {
   CHARTE_FICHE as C, LOGO_FICHE_DEFAUT, esc, urlSure, documentHtml, FICHE_LARGEUR,
   htmlIndicateurs, htmlPointsForts, htmlRisques, htmlLocalisation, htmlMentions, htmlCoordonnees, texteValidite, typologie,
-  htmlFiligrane, cssFiligrane, suffixeReferenceBien,
+  htmlFiligrane, cssFiligrane, suffixeReferenceBien, estContactConseiller, htmlContactConseiller, cssContactConseiller,
 } from "./commun.mjs";
-import { htmlCarteVille, cssCarteVille } from "./carteVille.mjs";
+import { htmlCarteVille, cssCarteVille, TAILLE_CARTE_MEMO } from "./carteVille.mjs";
 import { A_CONFIRMER_PUBLIC } from "./indicateursPublics.mjs";
 
 export const PAGES_MIN = 4;
@@ -123,7 +123,7 @@ function pageBien(m, o = {}) {
   const k = m.memo.caracteristiques;
   const galerie = m.photos.slice(m.photos.length > 1 ? 1 : 0, 5).map((p) => urlSure(p.url)).filter(Boolean);
   // Carte Google de la VILLE seulement (jamais l'adresse ni des coordonnées) ; sans clé : rien.
-  const carte = htmlLocalisation(m) ? htmlCarteVille(m.localisation?.ville, { cle: o.cleCarte, largeur: 340, hauteur: 260 }) : "";
+  const carte = htmlLocalisation(m) ? htmlCarteVille(m.localisation?.ville, { cle: o.cleCarte, ...TAILLE_CARTE_MEMO }) : "";
   return `<div class="deux"><div><h3>Localisation</h3>${htmlLocalisation(m) || absent("Localisation à confirmer.")}${carte}
 <h3>Caractéristiques</h3>${tableau(k)}</div>
 <div><h3>Le bien</h3>${m.description ? texte(m.description) : absent("Description à compléter.")}</div></div>
@@ -163,6 +163,11 @@ ${m.memo.hypotheses_texte ? texte(m.memo.hypotheses_texte) : ""}
 }
 
 function pageAccompagnement(m) {
+  // Carte du conseiller du bien (tâche 3h réseaux) ; sans elle, page inchangée.
+  if (estContactConseiller(m)) {
+    return `<h3>L'accompagnement Profero Invest</h3>${texte(m.memo.accompagnement)}
+<div class="appel"><b>Pour aller plus loin</b>${texte("Pour recevoir le dossier complet, l'adresse du bien et les documents détaillés, contactez votre conseiller.")}${htmlContactConseiller(m)}</div>`;
+  }
   const coord = htmlCoordonnees(m);
   return `<h3>L'accompagnement Profero Invest</h3>${texte(m.memo.accompagnement)}
 <div class="appel"><b>Pour aller plus loin</b>${texte(`Pour recevoir le dossier complet, l'adresse du bien et les documents détaillés, contactez Profero Invest${coord ? "." : " (coordonnées à renseigner dans les réglages)."}`)}${coord ? `<p class="tx" style="margin-top:4px">${coord}</p>` : ""}</div>`;
@@ -209,7 +214,8 @@ ${i === 0 ? `<div class="kick">${esc(m.strategie)}${m.strategie ? " · " : ""}Op
 <div class="pc">${p.rendu(m, { cleCarte })}</div>
 <div class="pb">${htmlMentions(m)}<div class="pied"><span><b>Profero Invest</b>${ref ? ` · Réf. ${esc(ref)}` : ""} · ${esc(version)}, ${esc(date)}${texteValidite(m.validite) ? ` · ${esc(texteValidite(m.validite))}` : ""}</span><span>Page ${i + 1} / ${total}</span></div></div>
 ${htmlFiligrane(filigrane)}</section>`).join("\n");
-  return { css: cssMemorandum(), corps: `<div class="pf-memo">${pages}</div>`, classe: "pf-memo", pages: total, avertissements: avertissementsMemorandum(m) };
+  const css = cssMemorandum() + (estContactConseiller(m) ? cssContactConseiller(R, C) : "");
+  return { css, corps: `<div class="pf-memo">${pages}</div>`, classe: "pf-memo", pages: total, avertissements: avertissementsMemorandum(m) };
 }
 
 /** Document HTML complet du mémorandum (aperçu dans un cadre, ou impression via `impression.mjs`). */

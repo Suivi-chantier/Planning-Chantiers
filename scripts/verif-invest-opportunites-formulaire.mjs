@@ -550,7 +550,9 @@ test("26. règles pures : traitement, compteur (null = « — », jamais un faux
 test("27. branchements : page publique (formulaire, deux boutons, piège caché, consentement), détail, compteur de la liste, journal, workflow, aucune notification vers l'extérieur", () => {
   const page = lire("src/PagePublique/PageOpportunitePublique.jsx");
   const imports = [...page.matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(imports, ["react", "../Invest/logoGroupe.js", "../Invest/opportunites/supports/carteVille.js"], "la page publique n'importe que React, le module pur du logo et celui de la carte de la ville (ni base ni bureau)");
+  // Tâche 3h réseaux : + le module pur de la carte du conseiller (liens WhatsApp, rendez-vous, photo revérifiés côté page).
+  assert.deepEqual(imports, ["react", "../Invest/logoGroupe.js", "../Invest/opportunites/supports/carteVille.js", "../Invest/opportunites/supports/carteConseiller.js"], "la page publique n'importe que React, le module pur du logo, celui de la carte de la ville et celui de la carte du conseiller (ni base ni bureau)");
+  assert.deepEqual([...lire("src/Invest/opportunites/supports/carteConseiller.mjs").matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]), ["../../../Portail/conseillerVue.mjs"], "carteConseiller.mjs : seulement les règles pures de l'espace client");
   // Le module de la carte (tâche 3c réseaux) reste pur : il n'importe rien (ni base, ni bureau).
   assert.deepEqual([...lire("src/Invest/opportunites/supports/carteVille.mjs").matchAll(/^import\s|from\s+"([^"]+)"/gm)].length, 0, "carteVille.mjs n'importe rien");
   assert.deepEqual([...lire("src/Invest/opportunites/supports/carteVille.js").matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]), ["./carteVille.mjs", "../../cleGoogleMaps.js"], "façade : seulement le module pur et la clé partagée (tâche 3g)");

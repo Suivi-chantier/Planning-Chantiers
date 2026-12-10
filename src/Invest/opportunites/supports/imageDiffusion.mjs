@@ -18,7 +18,26 @@ import { MENTION_PREVISIONNELLE } from "../../ficheClientInvestisseur.mjs";
 import { estMentionObligatoire } from "./reglagesModeles.mjs";
 import {
   CHARTE_FICHE as C, LOGO_FICHE_DEFAUT, esc, urlSure, documentHtml, IMAGE_LARGEUR, IMAGE_HAUTEUR, texteValidite, htmlCoordonnees, htmlFiligrane, cssFiligrane, suffixeReferenceBien,
+  estContactConseiller,
 } from "./commun.mjs";
+import { photoValide } from "./carteConseiller.mjs";
+
+// ─── Tâche 3h réseaux : carte du conseiller, en version sobre ────────────────
+// Sur l'image : nom et téléphone du conseiller (pas d'e-mail, pas de lien : une
+// image ne se clique pas), photo ronde seulement là où la place le permet
+// (portrait et story). Coordonnées générales : rendu EXACTEMENT inchangé.
+/** Coordonnées affichées sur une image. `photo` : afficher la photo ronde si la carte en a une. */
+export function htmlCoordonneesImage(pub, { photo = false } = {}) {
+  if (!estContactConseiller(pub)) return htmlCoordonnees(pub || { coordonnees: {} });
+  const c = pub.coordonnees;
+  const p = photo ? photoValide(c.photo) : "";
+  const nom = typeof c.nom === "string" ? c.nom.trim() : "";
+  const tel = typeof c.telephone === "string" ? c.telephone.trim() : "";
+  return `${p ? `<img class="cph" src="${esc(p)}" alt="">` : ""}${[nom ? `<b>${esc(nom)}</b>` : "", tel ? esc(tel) : ""].filter(Boolean).join(" · ")}`;
+}
+const cssPhotoConseiller = (R, taille) => `
+${R} .cph{display:inline-block;width:${taille}px;height:${taille}px;border-radius:50%;object-fit:cover;border:2px solid ${C.or500};vertical-align:middle;margin-right:${Math.round(taille / 4)}px}
+`;
 
 const R = ".pf-image";
 
@@ -62,9 +81,10 @@ export function construireImage(pub, { logoUrl = LOGO_FICHE_DEFAUT, filigrane = 
  <div class="haut"><div class="logo">${htmlLogoGroupe({ symboleUrl: logo, variante: "fonce", hauteur: 104 })}</div>${lieu ? `<div class="ville">${esc(lieu)}</div>` : ""}</div>
  <div class="titre"><div class="kick">${esc(pub.strategie)} · Opportunité investisseur${suffixeReferenceBien(pub)}</div><h1>${esc(pub.titre || "Opportunité d'investissement")}</h1>${pub.accroche ? `<div class="acc">${esc(pub.accroche)}</div>` : ""}<div class="or"></div></div>
  <div class="cartes" style="--cols:${pub.indicateurs.length === 4 ? 2 : 3}">${cartes}</div>
- <div class="bas">${mentions}<div class="pied"><span>${htmlCoordonnees(pub) || "<b>Profero Invest</b>"}</span><span>${esc(texteValidite(pub.validite))}</span></div></div>
+ <div class="bas">${mentions}<div class="pied"><span>${htmlCoordonneesImage(pub, { photo: true }) || "<b>Profero Invest</b>"}</span><span>${esc(texteValidite(pub.validite))}</span></div></div>
  ${htmlFiligrane(filigrane)}</div>`;
-  return { css: cssImage(), corps, classe: "pf-image", largeur: IMAGE_LARGEUR, hauteur: IMAGE_HAUTEUR };
+  const css = cssImage() + (estContactConseiller(pub) ? cssPhotoConseiller(R, 46) : "");
+  return { css, corps, classe: "pf-image", largeur: IMAGE_LARGEUR, hauteur: IMAGE_HAUTEUR };
 }
 
 /** Document HTML complet de l'image (1080 × 1350 par défaut ; option `format`). */
@@ -178,9 +198,10 @@ function construireImageReseau(pub, { logoUrl, filigrane, format: f }) {
   const cols = f.id === "story" ? 2 : Math.max(1, Math.min(g.cols, indics.length));
   const { obligatoire, autres } = mentionsImage(pub);
   const mentions = `<p class="mo">${esc(obligatoire)}</p>${autres.length ? `<p class="mc">${esc(couper(autres.join(" "), g.autresMax))}</p>` : ""}`;
-  const coord = htmlCoordonnees(pub || { coordonnees: {} });
+  const coord = htmlCoordonneesImage(pub, { photo: false });
+  const coordCta = htmlCoordonneesImage(pub, { photo: f.id === "story" });
   const titre = `<div class="titre"><div class="kick">${esc(couper(pub?.strategie, 40))}${pub?.strategie ? " · " : ""}Opportunité investisseur${suffixeReferenceBien(pub, 20)}</div><h1>${esc(couper(pub?.titre, g.titreMax) || "Opportunité d'investissement")}</h1>${txt(pub?.accroche) ? `<div class="acc">${esc(couper(pub.accroche, g.accMax))}</div>` : ""}<div class="or"></div></div>`;
-  const cta = g.cta ? `<div class="cta"><div class="bouton">Recevoir le dossier</div><span>${coord || "<b>Profero Invest</b>"}</span></div>` : "";
+  const cta = g.cta ? `<div class="cta"><div class="bouton">Recevoir le dossier</div><span>${coordCta || "<b>Profero Invest</b>"}</span></div>` : "";
   const pied = `<div class="pied"><span>${g.cta ? "Adresse communiquée aux investisseurs qualifiés" : (coord ? `Recevoir le dossier : ${coord}` : "Recevoir le dossier : <b>Profero Invest</b>")}</span><span>${esc(texteValidite(pub?.validite))}</span></div>`;
   const bas = `<div class="bas">${mentions}${pied}</div>`;
   const logoHtml = `<div class="logo">${htmlLogoGroupe({ symboleUrl: logo, variante: "fonce", hauteur: g.logo })}</div>`;
@@ -193,5 +214,6 @@ function construireImageReseau(pub, { logoUrl, filigrane, format: f }) {
  ${photo ? `<img class="fond" src="${esc(photo)}" alt="">` : ""}<div class="voile"></div>
  ${contenu}
  ${htmlFiligrane(filigrane)}</div>`;
-  return { css: cssReseau(f), corps, classe, largeur: f.largeur, hauteur: f.hauteur, format: f.id };
+  const css = cssReseau(f) + (f.id === "story" && estContactConseiller(pub) ? cssPhotoConseiller(`.${classe}`, 64) : "");
+  return { css, corps, classe, largeur: f.largeur, hauteur: f.hauteur, format: f.id };
 }

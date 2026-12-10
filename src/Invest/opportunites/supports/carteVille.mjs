@@ -20,6 +20,15 @@ export const HOTE_CARTE = "https://maps.googleapis.com/maps/api/staticmap";
 export const COULEUR_MARQUEUR = "0xD6A84C"; // or Profero
 export const ZOOM_CARTE = 5;
 export const TAILLE_MAX = 640; // limite de l'API (avant scale=2)
+// Largeur minimale demandée à Google (tâche 3h réseaux, défaut vu à la démonstration du
+// 10/12/2026) : à 320 px, Google dessine son logo (en bas à gauche) PAR-DESSUS le début de
+// l'attribution « Map data © … » (en bas à droite), qu'on lisait « lap data ». En dessous de
+// 400 px de large, la largeur demandée est relevée ; l'image est ensuite affichée à la
+// largeur de sa colonne (réduite, jamais rognée) : logo et attribution restent entiers.
+export const LARGEUR_MIN_CARTE = 400;
+/** Tailles demandées à Google pour la fiche A (colonne d'environ 316 px) et le mémorandum (environ 352 px). */
+export const TAILLE_CARTE_FICHE = Object.freeze({ largeur: 400, hauteur: 300 });
+export const TAILLE_CARTE_MEMO = Object.freeze({ largeur: 420, hauteur: 300 });
 // Style sobre : ni points d'intérêt, ni transports, ni routes (illisibles à cette échelle).
 const STYLES = ["feature:poi|visibility:off", "feature:transit|visibility:off", "feature:road|visibility:off"];
 
@@ -37,6 +46,7 @@ export function villeCarte(ville) {
 export const cleCarteValide = (cle) => (typeof cle === "string" && /^[A-Za-z0-9_-]{20,100}$/.test(cle.trim()) ? cle.trim() : "");
 
 const borne = (n, def) => (Number.isFinite(n) && n > 0 ? Math.min(TAILLE_MAX, Math.round(n)) : def);
+const largeurCarte = (n) => Math.max(LARGEUR_MIN_CARTE, borne(n, LARGEUR_MIN_CARTE));
 
 /**
  * URL de l'image Static Maps de la ville, ou "" (repli : pas de carte).
@@ -51,7 +61,7 @@ export function urlCarteVille(ville, { cle = "", largeur = 320, hauteur = 280 } 
   const params = [
     ["center", "France"],
     ["zoom", String(ZOOM_CARTE)],
-    ["size", `${borne(largeur, 320)}x${borne(hauteur, 280)}`],
+    ["size", `${largeurCarte(largeur)}x${borne(hauteur, 280)}`],
     ["scale", "2"],
     ["markers", `color:${COULEUR_MARQUEUR}|${lieu}`],
     ...STYLES.map((s) => ["style", s]),
@@ -74,10 +84,10 @@ export function htmlCarteVille(ville, { cle = "", largeur = 320, hauteur = 280 }
   const url = urlCarteVille(ville, { cle, largeur, hauteur });
   if (!url) return "";
   const v = villeCarte(ville);
-  return `<div class="carte" data-carte="ville"><img src="${esc(url)}" alt="Carte : ${esc(v)}, France" width="${borne(largeur, 320)}" height="${borne(hauteur, 280)}" crossorigin="anonymous" loading="eager" onerror="var d=this.closest('[data-carte]');if(d)d.remove();"></div>`;
+  return `<div class="carte" data-carte="ville"><img src="${esc(url)}" alt="Carte : ${esc(v)}, France" width="${largeurCarte(largeur)}" height="${borne(hauteur, 280)}" crossorigin="anonymous" loading="eager" onerror="var d=this.closest('[data-carte]');if(d)d.remove();"></div>`;
 }
 
-/** Feuille de style du bloc (portée `R`) : image entière, jamais rognée (logo et attribution Google visibles). */
+/** Feuille de style du bloc (portée `R`) : image entière, jamais rognée ni recouverte (logo et attribution Google visibles). */
 export const cssCarteVille = (R) => `
 ${R} .carte{margin-top:8px;border:1px solid #e4dccb;line-height:0}
 ${R} .carte img{display:block;width:100%;height:auto;object-fit:contain}

@@ -41,6 +41,8 @@ import { FICHE_HAUTEUR, IMAGE_LARGEUR, IMAGE_HAUTEUR, FICHE_LARGEUR } from "./co
 import { MENTION_PREVISIONNELLE } from "../../ficheClientInvestisseur.js";
 import { lireReglages, enregistrerPresentation } from "./reglagesSupabase.js";
 import { STATUTS_TEXTES_MODIFIABLES } from "../detailOpportunite.js";
+import { contactAFiger, messageContact } from "./carteConseiller.js";
+import { lireConseillerDuBien } from "./carteConseillerSupabase.js";
 
 const ROUGE = "#dc2626", VERT = "#16a34a", ORANGE = "#d97706";
 const lib = (T) => ({ fontSize: 11, fontWeight: 700, color: T.textMuted, display: "block", marginBottom: 4 });
@@ -130,10 +132,30 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
   const confPropre = useMemo(() => normaliserPresentation(conf, { opportunite: opp, donnees, photos: photosSource }), [conf, opp, donnees, photosSource]);
   const controle = useMemo(() => controlerPresentation(confPropre, { donnees }), [confPropre, donnees]);
 
+  // Carte du conseiller du bien (tâche 3h réseaux). Brouillon : lue en direct si le rôle le permet
+  // (administrateur), sinon coordonnées générales + note « ajoutée à la validation ». Version
+  // validée : rien n'est relu, les supports montrent la carte figée dans la version.
+  const versionFigee = !!version && versionValidee(version);
+  const [lectureContact, setLectureContact] = useState(null);
+  useEffect(() => {
+    if (versionFigee) return undefined;
+    let v = true;
+    lireConseillerDuBien(supabase, { bien, role: profil?.role }).then((r) => { if (v) setLectureContact(r); });
+    return () => { v = false; };
+  }, [versionFigee, bien, profil?.role]);
+  const contact = useMemo(() => (versionFigee || !lectureContact?.ok ? null : contactAFiger({ lecture: lectureContact, general: reglages?.coordonnees })), [versionFigee, lectureContact, reglages]);
+  const noteContact = useMemo(() => {
+    if (!versionFigee) return messageContact(lectureContact, contact);
+    const c = version?.donnees_publiques?.coordonnees;
+    return c?.source === "conseiller"
+      ? { ton: "info", texte: `Carte de ${c.nom || "son conseiller"} figée à la validation de cette version.` }
+      : { ton: "info", texte: "Coordonnées générales figées à la validation de cette version." };
+  }, [versionFigee, lectureContact, contact, version]);
+
   const pub = useMemo(() => construireDonneesPubliques({
     opportunite: { ...opp, selection: { ...(opp.selection || {}), presentation: confPropre } },
-    version, bien, reglages, urlsPhotos: urls,
-  }), [opp, confPropre, version, bien, reglages, urls]);
+    version, bien, reglages, urlsPhotos: urls, contact,
+  }), [opp, confPropre, version, bien, reglages, urls, contact]);
 
   const logoUrl = typeof window !== "undefined" ? `${window.location.origin}${LOGO_GROUPE_SYMBOLE}` : LOGO_GROUPE_SYMBOLE;
   const aVenir = messageFormatAVenir(confPropre.format);
@@ -141,8 +163,8 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
   // Mémorandum : données publiques complètes (plan de financement, analyse, hypothèses).
   const memo = useMemo(() => construireDonneesMemorandum({
     opportunite: { ...opp, selection: { ...(opp.selection || {}), presentation: confPropre } },
-    version, bien, reglages, urlsPhotos: urls,
-  }), [opp, confPropre, version, bien, reglages, urls]);
+    version, bien, reglages, urlsPhotos: urls, contact,
+  }), [opp, confPropre, version, bien, reglages, urls, contact]);
   // Diffusable ? Sinon l'aperçu et l'impression portent le filigrane « BROUILLON — non diffusable ».
   const diffusion = useMemo(() => controlerDiffusabilite({ opportunite: opp, version, pub: memo, aujourdhui: new Date().toISOString() }), [opp, version, memo]);
   const filigrane = filigraneDe(diffusion);
@@ -430,6 +452,13 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
                   <input type="checkbox" checked={confPropre.blocs[b.cle]} disabled={dsp} onChange={(e) => maj({ blocs: { ...confPropre.blocs, [b.cle]: e.target.checked } })} />{b.libelle}
                 </label>
               ))}
+            </div>
+          </Bloc>
+
+          <Bloc T={T} titre="Contact sur les supports" aide="Carte du conseiller du bien (Stock de biens), sinon coordonnées générales des Réglages des modèles.">
+            <div role={noteContact.ton === "erreur" ? "alert" : "status"} data-contact-etat={noteContact.ton}
+              style={{ fontSize: 12.5, color: noteContact.ton === "erreur" ? ROUGE : noteContact.ton === "ok" ? VERT : noteContact.ton === "note" ? ORANGE : T.textMuted }}>
+              {noteContact.texte}
             </div>
           </Bloc>
 
