@@ -169,8 +169,8 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
 | P2c | **Aperçu de lien** : mention écrite « Visuel de projection non contractuel · » en tête de la description quand l'image d'aperçu est un rendu ; majuscules des villes composées (« Sablé-sur-Sarthe ») | en ligne (10/12/2026 ; 93 contrôles verts ; déploiement terminé ; application ouverte ; aperçu réel vérifié) #546 | arrêt levé par Matthieu le 10/12 (surface publique) | description préfixée seulement si rendu ; ville correctement capitalisée sur tous les supports ; `verif-*` vert | |
 | — | **Démonstration fin d'étape 2** | faite (10/12/2026 : rendu IA généré et gardé, rendu en principale, version 4 validée, vignette WhatsApp) | arrêt | | |
 | 4 | Carrousel 3 à 6 visuels (PNG) + PDF document LinkedIn | en ligne (10/12/2026 ; 94 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #550 | auto | nombre de visuels selon les données disponibles ; aucun visuel vide | |
-| 5 | Textes par réseau + bibliothèque de hashtags dans les réglages admin + longueurs | en cours | auto | longueur sous la limite de chaque réseau ; mention présente ; aucun lien dans le texte Instagram | |
-| 6 | Canaux Facebook et Instagram (migration : élargit deux contraintes) | à faire | auto (migration additive vérifiée) | anciennes lignes intactes ; nouveaux canaux acceptés | |
+| 5 | Textes par réseau + bibliothèque de hashtags dans les réglages admin + longueurs | en ligne (10/12/2026 ; 95 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #552 | auto | longueur sous la limite de chaque réseau ; mention présente ; aucun lien dans le texte Instagram | |
+| 6 | Canaux Facebook et Instagram (migration : élargit deux contraintes) | en cours | auto (migration additive vérifiée) | anciennes lignes intactes ; nouveaux canaux acceptés | |
 | 7 | Lien par réseau (`/o/:jeton?c=linkedin`) et canal enregistré sur la demande reçue | à faire | **arrêt (surface publique)** | une demande arrivée par le lien LinkedIn porte le canal LinkedIn ; canal inconnu → « page » | |
 | 8 | Écran « Publier » : par réseau, visuel + texte + copier + kit à télécharger + partage depuis le téléphone + « J'ai publié » pré-rempli | à faire | auto | diffusion déclarée en un clic avec le bon support et le bon canal | |
 | 9 | Analyses par réseau (demandes, intérêts, conversions) | à faire | auto | la somme par réseau retrouve le total du tableau de bord | |
@@ -820,4 +820,27 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
   l'autorisation) ; enregistrement au registre et dépôt des fichiers figés non
   essayés en ligne ; sur la couverture, la bande dessinée dans le fichier du
   rendu reste en partie visible sous le dégradé (mention lisible en haut).
+
+### Tâche 5 — 10/12/2026 — en ligne (#552)
+
+- **Ce qui change.** Textes par réseau (LinkedIn, Facebook, Instagram, Story,
+  WhatsApp, E-mail) depuis les données publiques figées ; limites documentées
+  (relevé du 10/12) ; mentions jamais raccourcies ; Instagram sans aucun lien ;
+  compteur par réseau dans l'éditeur ; « Copier » → registre type `texte`,
+  variante = réseau. Hashtags : liste fixe réglée par l'admin (« Réglages des
+  modèles »), clé `opportunites_hashtags` de `planning_config` (aucune
+  migration), ville en premier hashtag (désactivable), max 5 / 3 / 15
+  (LinkedIn / Facebook / Instagram).
+- **Correction pilote avant fusion.** Facebook retirait l'accroche avant les
+  chiffres ; ordre changé (points forts, chiffres, stratégie, liens, hashtags,
+  puis accroche). Texte Facebook de la v4 réelle : titre + accroche entière,
+  mention projection, conseiller, adresse aux investisseurs qualifiés, 3
+  hashtags, 487 caractères, sans chiffres.
+- **Vérifié.** `textes-reseaux` 13 (données fictives) ; textes de la v4 réelle
+  relus ; 95 contrôles verts ; déploiement terminé ; application ouverte.
+- **Limites.** Écriture de la clé hashtags possible en base par tout
+  collaborateur de bureau (comme les autres réglages des modèles) ; « Copier »
+  et sauvegarde des hashtags non essayés en ligne. Dossier temporaire
+  `.harness-t5/` laissé dans la copie de travail (suppression refusée par la
+  configuration, non commité).
 
