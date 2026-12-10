@@ -172,7 +172,7 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 | 11a | Réglage « Responsable d'équipe » (choisi par admin / direction) | en ligne (personne à désigner depuis l'écran) | arrêt droits (accord de Matthieu le 10/12) | migration appliquée (20261210195820) ; visiteur et compte sans droits refusés après application ; banc 30/30 ; 78 contrôles verts | #540 |
 | 11b | Délai dépassé : « Sans réponse », tâche de relance, notification au responsable d'équipe ; bouton « Confier à un autre conseiller » pour lui seul | en ligne | arrêt droits (accord de Matthieu le 10/12) | migration appliquée (20261210204156) ; tâche planifiée active (minute 23) ; passage à vide : 0 / 0 ; fonctions refusées hors droits après application ; 80 contrôles verts | #544 |
 | — | **Démonstration étape 5** | validée par Matthieu le 10/12/2026 | arrêt | « démonstration validée » | |
-| 12 | Fil de messages (table, écriture par fonction de la base, côté client et côté fiche client) | en attente de François | arrêt droits | banc étanchéité ; message vide / trop long refusé | |
+| 12 | Fil de messages (table, écriture par fonction de la base, côté client et côté fiche client) | en ligne | arrêt droits | banc étanchéité ; message vide / trop long refusé | |
 | 13 | Alerte conseiller à chaque message client (bandeau fiche + notification) | à faire | auto | | |
 | 14a | Modèle unique d'e-mail client (module pur partagé) ; inventaire des e-mails clients existants | à faire (inventaire fait le 09/12, voir compte rendu ; reste le module de modèle unique) | auto | aperçu de chaque e-mail ; contrôle : tout e-mail client passe par le modèle | |
 | 14b | Application du modèle aux e-mails existants : invitation au portail, pièces à transmettre, autres trouvés à l'inventaire | à faire | arrêt (démonstration avant mise en ligne) | e-mail de test reçu sur une adresse Profero, sur téléphone et ordinateur | |
@@ -206,17 +206,13 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 
 ## Questions ouvertes (à trancher avant la tâche concernée)
 
-**Ouverte (bloquante, tâche 12) :** valides-tu le fil de messages tel qu'il
-est : réponse possible pour tout collaborateur Invest qui a la page CRM ou
-Structuration (4 admins, 2 commerciaux ; pas l'agent EDL), pas seulement le
-conseiller du client ; numéro de téléphone accepté, adresses e-mail et liens
-refusés ; 2 000 caractères au plus par message et 30 messages par heure au plus
-pour un client ? Demande de fusion #549 (81/81 contrôles verts), migration
-`20261210220000_portail_client_invest_messages.sql` non appliquée.
-
 **Ouverte (non bloquante) :** qui désigner comme responsable d'équipe ? La
 désignation se fait par un administrateur dans Réglages Invest → Utilisateurs.
 Tant que personne n'est désigné, la tâche 11b doit l'afficher clairement.
+
+**Tranchée le 10/12/2026 :** tâche 12, fil de messages (réponse pour tout
+collaborateur Invest avec CRM ou Structuration, téléphone accepté, e-mails et
+liens refusés, 2 000 caractères, 30 messages par heure) — « oui, applique-la ».
 
 **Tranchée le 10/12/2026 :** démonstration de l'étape 5 — « démonstration validée, passe à la tâche 12 ».
 
@@ -770,7 +766,7 @@ sans erreur.
 
 Démonstration de l'étape 5 validée par Matthieu le 10/12/2026.
 
-### Tâche 12 — fil de messages (en attente de François)
+### Tâche 12 — fil de messages (en ligne)
 
 Demande de fusion #549, branche `claude/portail-t12-messages-202612102050`,
 81/81 contrôles verts du premier coup. Migration
@@ -793,6 +789,19 @@ Retour arrière : `sql/202612_portail_client_invest_messages_rollback.sql`.
 Captures (exemple issu des tests, données fictives) :
 `docs/projets/captures/portail-t12/`.
 
-**Prochaine étape pour la session qui reprend :** réponse de Matthieu sur la
-tâche 12 (voir Questions ouvertes), puis application de la migration, fusion de
-#549, puis tâche 13.
+Mise en service (10/12) : validée par Matthieu (« oui, applique-la »). Avant
+application : aucune migration intervenue depuis 20261210204156, objets
+absents, aperçu en base identique à celui repris par la migration (empreinte
+comparée). Les caractères invisibles de la règle de texte ont été réécrits en
+échappements lisibles (`\u200b`…, même règle), contrôles verts (82/82).
+Migration appliquée (20261210213136) ; après application : policies
+`profero_collaborateurs_seulement` (restrictive) et lecture posées, aucune
+écriture directe pour authenticated, rien pour anon, 4 fonctions SECURITY
+DEFINER à search_path vide, caractère invisible et inversion de sens refusés,
+téléphone accepté, 0 message ; compte inconnu : vue 0 ligne, envoi, réponse,
+« marquer lu » et écriture directe refusés. #549 fusionnée, déploiement
+terminé, application ouverte sans erreur. Non vérifié : un vrai message depuis
+un téléphone client et une vraie réponse du bureau.
+
+**Prochaine étape pour la session qui reprend :** tâche 13 (alerte au
+conseiller à chaque message client — validation automatique).
