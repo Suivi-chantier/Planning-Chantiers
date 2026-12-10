@@ -29,7 +29,8 @@ export function controlerDiffusabilite({ opportunite = null, version = null, pub
   else if (versionExpiree(version, aujourdhui)) raisons.push("La version validée a expiré : validez une nouvelle version.");
   if (opportunite?.a_actualiser === true || (opportunite?.ecarts || []).length > 0) raisons.push("L'opportunité est à actualiser : le bien a changé depuis la validation.");
   const nf = (pub?.points_forts || []).length;
-  if (nf < POINTS_FORTS_MIN || nf > POINTS_FORTS_MAX) raisons.push(`Il faut ${POINTS_FORTS_MIN} à ${POINTS_FORTS_MAX} points forts (actuellement ${nf}).`);
+  // Points forts retirés des informations publiées (tâche 3l réseaux) : leur nombre n'est plus contrôlé.
+  if (pub?.informations?.points_forts !== false && (nf < POINTS_FORTS_MIN || nf > POINTS_FORTS_MAX)) raisons.push(`Il faut ${POINTS_FORTS_MIN} à ${POINTS_FORTS_MAX} points forts (actuellement ${nf}).`);
   const ni = (pub?.indicateurs || []).length;
   if (ni < INDICATEURS_MIN || ni > INDICATEURS_MAX) raisons.push(`Il faut ${INDICATEURS_MIN} à ${INDICATEURS_MAX} indicateurs (actuellement ${ni}).`);
   if ((pub?.alertes || []).length > 0) raisons.push("Une donnée confidentielle a été détectée dans les textes.");

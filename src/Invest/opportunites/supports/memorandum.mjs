@@ -116,17 +116,18 @@ ${m.accroche ? `<p class="acc">${esc(m.accroche)}</p>` : ""}
 ${photo ? `<img class="photo" src="${esc(photo)}" alt="">` : ""}
 <div class="tuiles">${htmlIndicateurs(m)}</div>
 <div class="deux" style="margin-top:6px"><div><h3>L'opération en bref</h3><table class="tb"><tbody>${bref.map((l) => `<tr><td>${esc(l.libelle)}</td><td class="r">${l.aConfirmer ? `<span class="nr">${esc(A_CONFIRMER_PUBLIC)}</span>` : esc(l.texte)}</td></tr>`).join("")}</tbody></table></div>
-<div><h3>Points forts</h3>${htmlPointsForts(m) || absent("Points forts à compléter.")}</div></div>`;
+${m.informations?.points_forts === false ? "" : `<div><h3>Points forts</h3>${htmlPointsForts(m) || absent("Points forts à compléter.")}</div>`}</div>`;
 }
 
 function pageBien(m, o = {}) {
   const k = m.memo.caracteristiques;
   const galerie = m.photos.slice(m.photos.length > 1 ? 1 : 0, 5).map((p) => urlSure(p.url)).filter(Boolean);
   // Carte Google de la VILLE seulement (jamais l'adresse ni des coordonnées) ; sans clé : rien.
-  const carte = htmlLocalisation(m) ? htmlCarteVille(m.localisation?.ville, { cle: o.cleCarte, ...TAILLE_CARTE_MEMO }) : "";
+  // Carte de la ville ou « Le projet » retirés des informations publiées (tâche 3l réseaux) : absents.
+  const carte = htmlLocalisation(m) && m.informations?.carte_ville !== false ? htmlCarteVille(m.localisation?.ville, { cle: o.cleCarte, ...TAILLE_CARTE_MEMO }) : "";
   return `<div class="deux"><div><h3>Localisation</h3>${htmlLocalisation(m) || absent("Localisation à confirmer.")}${carte}
 <h3>Caractéristiques</h3>${tableau(k)}</div>
-<div><h3>Le bien</h3>${m.description ? texte(m.description) : absent("Description à compléter.")}</div></div>
+${m.informations?.projet === false ? "" : `<div><h3>Le bien</h3>${m.description ? texte(m.description) : absent("Description à compléter.")}</div>`}</div>
 ${m.memo.environnement ? `<h3>Environnement</h3>${texte(m.memo.environnement)}` : ""}
 ${galerie.length ? `<div class="gal">${galerie.map((u) => `<img src="${esc(u)}" alt="">`).join("")}</div>` : ""}`;
 }
@@ -145,7 +146,8 @@ ${m.logements.length ? `<h3>Les logements prévus</h3><table class="tb"><thead><
 
 function pageFinance(m) {
   const blocs = [];
-  blocs.push(`<h3>Plan de financement</h3>${m.financement.length ? tableau(m.financement) : absent("Plan de financement à confirmer.")}
+  // Plan de financement retiré des informations publiées (tâche 3l réseaux) : section absente.
+  if (m.informations?.financement !== false) blocs.push(`<h3>Plan de financement</h3>${m.financement.length ? tableau(m.financement) : absent("Plan de financement à confirmer.")}
 <p class="mu" style="margin-top:6px">Les honoraires Profero Invest sont comptés dans l'investissement global, sur une ligne distincte.</p>`);
   if (m.memo.exploitation.length) blocs.push(`<h3>Exploitation locative et rentabilités</h3>${tableau(m.memo.exploitation)}`);
   if (m.memo.marge.length) blocs.push(`<h3>Marge de l'opération (achat-revente)</h3>${tableau(m.memo.marge)}`);

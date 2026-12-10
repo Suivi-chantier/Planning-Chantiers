@@ -86,7 +86,7 @@ const kick = (html) => [...String(html).matchAll(/<div class="kick">([\s\S]*?)<\
 test("1. liste blanche : reference_bien = invest_biens.reference_interne, et c'est la seule clé ajoutée", () => {
   const pub = pubDe();
   assert.equal(pub.reference_bien, REF_BIEN);
-  assert.deepEqual(Object.keys(pub).sort(), ["accroche", "alertes", "blocs", "coordonnees", "description", "financement", "format", "indicateurs", "localisation", "logements", "mentions", "photos", "points_forts", "reference_bien", "risques", "secteur", "strategie", "titre", "validite", "variante", "version", "ville"].sort());
+  assert.deepEqual(Object.keys(pub).sort(), ["accroche", "alertes", "blocs", "coordonnees", "description", "financement", "format", "indicateurs", "informations", "localisation", "logements", "mentions", "photos", "points_forts", "reference_bien", "risques", "secteur", "strategie", "titre", "validite", "variante", "version", "ville"].sort()); // informations : visibilité des blocs (tâche 3l réseaux)
   aucunPiege(JSON.stringify(pub), "dans les données publiques");
   assert.equal(pubDe({ b: bien({ reference_interne: null }) }).reference_bien, "");
   assert.equal(pubDe({ b: null }).reference_bien, "");
@@ -175,8 +175,15 @@ test("2d. repli : sans clé, aucune carte (fiche A, fiche C, mémorandum) ; jama
   assert.equal(construireHtmlFicheCommerciale(pubDe({ variante: "C" }), { cleCarte: CLE }).includes("maps.googleapis"), false, "fiche C : pas de carte");
   assert.equal(construireHtmlMemorandum(memoDe()).includes("maps.googleapis"), false);
   for (const f of FORMATS_IMAGE) assert.equal(construireHtmlImageDiffusion(pubDe(), { format: f.id, cleCarte: CLE }).includes("maps.googleapis"), false, f.id);
-  const sansLoc = pubDe({ o: opp({ selection: { ...opp().selection, presentation: { ...opp().selection.presentation, blocs: { localisation: false } } } }) });
+  // Ancien bloc « localisation » masqué : respecté pour une version validée avant la tâche 3l réseaux (sans clé `informations`).
+  const presAvant = { ...opp().selection.presentation, blocs: { localisation: false } };
+  const sansLoc = pubDe({ o: opp({ selection: { ...opp().selection, presentation: presAvant } }), v: version({ donnees: { ...donnees(), presentation: presAvant }, validee_le: "2026-12-01T10:00:00.000Z", valide_jusquau: "2027-01-01" }) });
   assert.equal(construireHtmlFicheCommerciale(sansLoc, { cleCarte: CLE }).includes("maps.googleapis"), false, "bloc localisation masqué : pas de carte");
+  // Tâche 3l réseaux : carte de la ville décochée dans les informations publiées → pas de carte (la localisation, obligatoire, reste).
+  const sansCarte = pubDe({ o: opp({ selection: { ...opp().selection, presentation: { ...opp().selection.presentation, informations: { carte_ville: false } } } }) });
+  const htmlSansCarte = construireHtmlFicheCommerciale(sansCarte, { cleCarte: CLE });
+  assert.equal(htmlSansCarte.includes("maps.googleapis"), false, "carte de la ville retirée : pas de carte");
+  assert.ok(htmlSansCarte.includes("Adresse communiquée aux investisseurs qualifiés"), "mention d'adresse toujours affichée");
 });
 test("2e. mémorandum : carte de la ville dans la page « Le bien », sans donnée piège", () => {
   const html = construireHtmlMemorandum(memoDe(), { cleCarte: CLE });

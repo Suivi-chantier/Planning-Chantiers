@@ -98,7 +98,7 @@ test("1b. la colonne figée n'est jamais autre chose que la sortie de la liste b
 const colonne = prep.version.donnees_publiques;
 const URLS = { [P1]: "https://signe.example/p1?token=1", [P2]: "https://signe.example/p2?token=2" };
 // `reference_bien` (référence du bien dans le Stock de biens) : ajoutée par décision explicite de Matthieu du 09/12/2026 (tâche 3c réseaux).
-const CHAMPS_PUBLICS = ["accroche", "coordonnees", "description", "financement", "indicateurs", "logements", "mentions", "photos", "points_forts", "reference_bien", "risques", "secteur", "strategie", "titre", "validite", "ville"];
+const CHAMPS_PUBLICS = ["accroche", "carte_ville", "coordonnees", "description", "financement", "indicateurs", "logements", "mentions", "photos", "points_forts", "reference_bien", "risques", "secteur", "strategie", "titre", "validite", "ville"];
 test("2. reponsePublique : exactement la liste blanche, même si la colonne contient beaucoup plus (pièges)", () => {
   const polluee = {
     ...colonne, adresse: PIEGES.adresse, vendeur: PIEGES.vendeur, agence: PIEGES.agence, prix_negocie: "187654", notes: PIEGES.note, commentaires_internes: PIEGES.note,

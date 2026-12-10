@@ -143,10 +143,16 @@ test("8. WhatsApp : le gras est fermé et le texte saisi ne casse pas la mise en
   assert.ok(t.includes("*Immeuble piégé en barré*"));
 });
 test("9. localisation masquée (bloc décoché) : ni ville ni secteur dans le texte", () => {
+  // Ancien bloc « localisation » : respecté pour une version validée avant la tâche 3l réseaux (sans clé `informations`).
   const o = opp({ selection: { photos: photosSel, presentation: { blocs: { localisation: false } } } });
-  const t = WA(construireDonneesPubliques({ opportunite: o, version: brouillon(locatif), bien, reglages: REGLAGES, urlsPhotos: URLS }));
+  const v = validee(locatif, o);
+  delete v.donnees.presentation.informations;
+  const t = WA(construireDonneesPubliques({ opportunite: o, version: v, bien, reglages: REGLAGES, urlsPhotos: URLS }));
   assert.equal(t.includes("Exempleville"), false);
   assert.equal(t.includes("📍"), false);
+  // Tâche 3l réseaux : la localisation est obligatoire, une tentative de la retirer est ignorée.
+  const o2 = opp({ selection: { photos: photosSel, presentation: { blocs: { localisation: false }, informations: { localisation: false } } } });
+  assert.ok(WA(construireDonneesPubliques({ opportunite: o2, version: brouillon(locatif), bien, reglages: REGLAGES, urlsPhotos: URLS })).includes("📍"));
 });
 test("10. contact absent des réglages : formule neutre, pas de coordonnée inventée", () => {
   const pub = { ...pubDe(), coordonnees: { nom: "", telephone: "", email: "" } };

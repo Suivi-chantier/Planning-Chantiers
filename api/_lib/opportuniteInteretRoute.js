@@ -87,7 +87,7 @@ function creerGestionnaireInteret(surcharges = {}) {
     // Même contrôle que la lecture publique : jeton, page activée, commercialisée, version valable.
     const mod = { pagePublique: await import("../../src/Invest/opportunites/pagePublique.mjs"), demande: await import("../../src/Invest/opportunites/demandePublique.mjs"), emails: await import("../../src/Invest/opportunites/emailsDemande.mjs") };
     let lecture;
-    try { lecture = await lirePagePublique({ jeton, admin: deps.admin(), aujourdhui: deps.maintenant().toISOString().slice(0, 10), mod: mod.pagePublique, sansPhotos: true }); }
+    try { lecture = await lirePagePublique({ jeton, admin: deps.admin(), aujourdhui: deps.maintenant().toISOString().slice(0, 10), mod: mod.pagePublique, sansPhotos: true, avecContactInterne: req.method === "POST" }); }
     catch { lecture = { ok: false, code: "erreur" }; }
     if (!lecture.ok && lecture.code === "erreur") return repondre(res, 503, { erreur: "indisponible" });
     if (!lecture.ok) return introuvable(res);

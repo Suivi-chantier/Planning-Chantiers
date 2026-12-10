@@ -152,7 +152,11 @@ const rangSimple = (cle, html) => ({ cle, html, colonnes: [[{ cle, html }]] });
 const rangColonnes = (cle, classe, colonnes) => ({ cle, classe, colonnes });
 const bloc = (cle, html) => ({ cle, html });
 const sec = (cle, titre, contenu) => bloc(cle, `<div class="sec" data-bloc="${cle}"><h3>${titre}</h3>${contenu}</div>`);
-const blocProjet = (pub) => ((pub.description || typologie(pub)) ? sec("projet", "Le projet", `${ligneTypo(pub)}${pub.description ? `<p class="desc">${esc(pub.description)}</p>` : ""}`) : null);
+// « Le projet » retiré des informations publiées (tâche 3l réseaux) : bloc absent, donc ni rendu ni mesuré (pagination A4).
+const blocProjet = (pub) => (pub.informations?.projet !== false && (pub.description || typologie(pub)) ? sec("projet", "Le projet", `${ligneTypo(pub)}${pub.description ? `<p class="desc">${esc(pub.description)}</p>` : ""}`) : null);
+
+/** Carte de la ville : retirée si décochée dans les informations publiées (tâche 3l réseaux). */
+const carteAffichee = (pub) => pub?.informations?.carte_ville !== false;
 
 function rangsA(pub, logo, cleCarte) {
   const hero = urlSure(pub.photos[0]?.url);
@@ -166,7 +170,7 @@ function rangsA(pub, logo, cleCarte) {
   const droite = [
     autres.length ? bloc("galerie", `<div data-bloc="galerie"><div class="gal">${autres.map((u) => `<img src="${esc(u)}" alt="">`).join("")}</div></div>`) : null,
     // Carte Google de la VILLE seulement (jamais l'adresse ni des coordonnées), sous la mention ; sans clé : rien.
-    pub.localisation && htmlLocalisation(pub) ? sec("localisation", "Localisation", `${htmlLocalisation(pub)}${htmlCarteVille(pub.localisation.ville, { cle: cleCarte, ...TAILLE_CARTE_FICHE })}`) : null,
+    pub.localisation && htmlLocalisation(pub) ? sec("localisation", "Localisation", `${htmlLocalisation(pub)}${carteAffichee(pub) ? htmlCarteVille(pub.localisation.ville, { cle: cleCarte, ...TAILLE_CARTE_FICHE }) : ""}`) : null,
   ].filter(Boolean);
   const rangs = [
     rangSimple("hero", `<div class="hero">${hero ? `<img class="fond" src="${esc(hero)}" alt="">` : ""}

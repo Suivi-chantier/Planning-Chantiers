@@ -19,6 +19,8 @@
 // réservation Google Agenda) — chacun seulement si sa valeur est valable, jamais
 // un bouton mort. « Prendre rendez-vous » de la barre du bas ouvre alors cette
 // page de réservation. Sans carte : page inchangée.
+// Tâche 3l réseaux : les blocs retirés de l'opportunité ne sont pas renvoyés par
+// le serveur (liste blanche) ; la carte de la ville suit `carte_ville`.
 import React, { useEffect, useState } from "react";
 import { htmlLogoGroupe, LOGO_SYMBOLE_DEFAUT } from "../Invest/logoGroupe.js";
 import { urlCarteVille, cleGoogleMapsNavigateur } from "../Invest/opportunites/supports/carteVille.js";
@@ -303,7 +305,8 @@ export default function PageOpportunitePublique() {
   const bandeau = [rep.strategie, "Opportunité investisseur", rep.reference_bien].filter(Boolean).join(" · ");
   // Carte Google de la VILLE seulement (jamais l'adresse ni des coordonnées). Sans clé, sans ville
   // ou image qui ne charge pas : la carte n'apparaît pas.
-  const carte = carteKo ? "" : urlCarteVille(rep.ville, { cle: cleGoogleMapsNavigateur(), largeur: 600, hauteur: 420 });
+  // Carte retirée des informations publiées (tâche 3l réseaux) : `carte_ville` vaut false dans la réponse serveur.
+  const carte = carteKo || rep.carte_ville === false ? "" : urlCarteVille(rep.ville, { cle: cleGoogleMapsNavigateur(), largeur: 600, hauteur: 420 });
   // Carte du conseiller figée dans la version validée (tâche 3h réseaux) : liens revérifiés ici aussi.
   const cc = rep.coordonnees || {};
   const conseiller = cc.source === "conseiller";

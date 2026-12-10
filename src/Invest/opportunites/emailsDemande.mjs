@@ -171,12 +171,15 @@ export function construireConfirmation({ reponse, referenceOpp, prospect = {}, l
  * @param {string} p.recueLe       date ISO de réception (serveur)
  * @param {string} p.lienApp       lien vers l'application bureau
  * @param {string} p.lienPage      lien de la page publique
+ * @param {string} [p.emailInterne] adresse du conseiller figée hors contenu public (serveur seulement, tâche 3l)
  * @returns {{ to:string[], cc:string[], subject:string, html:string, text:string, replyTo:string, conseillerAdresse:boolean }}
  */
-export function construireDemandeInterne({ reponse, referenceOpp, demande = {}, recueLe, lienApp = "", lienPage = "" }) {
+export function construireDemandeInterne({ reponse, referenceOpp, demande = {}, recueLe, lienApp = "", lienPage = "", emailInterne = "" }) {
   const r = reponse && typeof reponse === "object" ? reponse : {};
   const coord = coordonneesPropres(r.coordonnees);
-  const dest = destinatairesInternes(coord.email);
+  // Tâche 3l réseaux : adresse du conseiller figée hors contenu public (`donnees.contact_interne`),
+  // retenue seulement si @groupe-profero.com ; sinon adresse publiée (générale ou carte figée), puis contact@ seul.
+  const dest = destinatairesInternes(adresseProfero(emailInterne) ? emailInterne : coord.email);
   const titre = propre(r.titre, 200) || "Opportunité";
   const ref = propre(referenceOpp, 40);
   const refs = references(ref, r.reference_bien);

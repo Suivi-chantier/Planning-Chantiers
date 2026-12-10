@@ -80,7 +80,9 @@ async function envoyerEmailsDemande({ mod, lecture, jeton, demandeId, demande, m
   // ── 2. Demande interne : conseiller (@groupe-profero.com) + copie contact@ ──
   const interne = (async () => {
     if (!config.cle) return { ok: false, raison: E.cle };
-    const m = mod.emails.construireDemandeInterne({ reponse: lecture.reponse, referenceOpp, demande, recueLe: maintenant, lienApp: `${appUrl}/`, lienPage });
+    // Destinataire : adresse du conseiller figée hors contenu public (tâche 3l réseaux), même si sa
+    // carte n'est pas publiée ; sinon les coordonnées figées publiées (versions validées avant), puis contact@ seul.
+    const m = mod.emails.construireDemandeInterne({ reponse: lecture.reponse, emailInterne: lecture.contactInterne && lecture.contactInterne.email, referenceOpp, demande, recueLe: maintenant, lienApp: `${appUrl}/`, lienPage });
     const r = await envoyerResend({ cle: config.cle, fetch: config.fetch, idempotence: `demande-${demandeId}-interne`,
       message: { from: config.expediteur || EXPEDITEUR_INTERNE_DEFAUT, to: m.to, cc: m.cc, subject: m.subject, html: m.html, text: m.text, reply_to: m.replyTo || undefined } });
     if (!r.ok) return { ok: false, raison: raisonEchec(E, r) };
