@@ -27,6 +27,14 @@
 // WhatsApp seulement des chiffres internationaux. Jamais d'autre champ du
 // collaborateur (identifiant, rôle, droits). Source « general » : ni photo, ni
 // WhatsApp, ni lien de rendez-vous.
+// Informations publiées (tâche 3l réseaux) : `informations`, figée avec le
+// contenu public, est RÉAPPLIQUÉE ici (`visibiliteFigee`) : un bloc retiré
+// (plan de financement, logements, points forts, « Le projet », carte du
+// conseiller) ne sort pas de la route serveur, même si la colonne le contenait.
+// `carte_ville` (booléen) dit si la page peut montrer la carte de la ville.
+// Colonne sans `informations` (version validée avant la tâche 3l) : tout ce qui
+// a été figé sort, comme avant. Les points d'attention, la mention, la validité
+// et la référence ne sont jamais retirables.
 
 import { MENTION_PREVISIONNELLE } from "../ficheClientInvestisseur.mjs";
 import { cheminValide } from "./photosOpportunite.mjs";
@@ -34,6 +42,7 @@ import { cheminSupport } from "./supports/fichiersSupports.mjs";
 import { formatImage } from "./supports/imageDiffusion.mjs";
 import { coordonneesPropres } from "./supports/carteConseiller.mjs";
 import { lieuPublic } from "./supports/lieuPublic.mjs";
+import { visibiliteFigee } from "./supports/informationsPubliees.mjs";
 
 export const LONGUEUR_JETON = 32;
 export const DUREE_URL_PHOTO_SECONDES = 1800; // ≤ 1 h
@@ -80,22 +89,27 @@ export function reponsePublique(colonne, { urlsParChemin = {}, opportuniteId } =
     .filter((p) => cheminValide(opportuniteId, p?.chemin) && typeof urlsParChemin?.[p.chemin] === "string" && /^https:\/\//.test(urlsParChemin[p.chemin]))
     .map((p, i) => ({ url: urlsParChemin[p.chemin], principale: i === 0 }));
   const mentions = texteSimple(c.mentions, 10).filter((m) => m !== MENTION_PREVISIONNELLE);
+  const vis = visibiliteFigee(c);
+  const coord = coordonneesPropres(c.coordonnees);
   return {
     titre: txt(c.titre, 200),
     accroche: txt(c.accroche, 400),
-    description: txt(c.description, 3000),
+    description: vis.projet ? txt(c.description, 3000) : "",
     strategie: txt(c.strategie, 80),
     reference_bien: txt(c.reference_bien, 40),
     ville: txt(c.ville, 120),
     secteur: txt(c.secteur, 120),
-    points_forts: texteSimple(c.points_forts, 6),
+    points_forts: vis.points_forts ? texteSimple(c.points_forts, 6) : [],
     risques: texteSimple(c.risques, 10),
     indicateurs: liste(c.indicateurs, 6).map((i) => ({ libelle: txt(i?.libelle, 120), texte: txt(i?.texte, 80), nature: txt(i?.nature, 40) })).filter((i) => i.libelle && i.texte),
-    financement: liste(c.financement, 8).map((l) => ({ libelle: txt(l?.libelle, 120), texte: txt(l?.texte, 80), aConfirmer: bool(l?.aConfirmer), nature: txt(l?.nature, 40) })).filter((l) => l.libelle && l.texte),
-    logements: liste(c.logements, 30).map((l) => ({ libelle: txt(l?.libelle, 60), type: txt(l?.type, 60), loyer: txt(l?.loyer, 60), aConfirmer: bool(l?.aConfirmer), nature: txt(l?.nature, 40) })).filter((l) => l.libelle),
+    financement: (vis.financement ? liste(c.financement, 8) : []).map((l) => ({ libelle: txt(l?.libelle, 120), texte: txt(l?.texte, 80), aConfirmer: bool(l?.aConfirmer), nature: txt(l?.nature, 40) })).filter((l) => l.libelle && l.texte),
+    logements: (vis.logements ? liste(c.logements, 30) : []).map((l) => ({ libelle: txt(l?.libelle, 60), type: txt(l?.type, 60), loyer: txt(l?.loyer, 60), aConfirmer: bool(l?.aConfirmer), nature: txt(l?.nature, 40) })).filter((l) => l.libelle),
     photos,
     mentions: [MENTION_PREVISIONNELLE, ...mentions], // la mention prévisionnelle ne se retire pas
-    coordonnees: coordonneesPropres(c.coordonnees),
+    // Carte du conseiller retirée : le contenu figé porte déjà les coordonnées générales ;
+    // une colonne incohérente perd ici tout ce qui est propre à la carte (photo, WhatsApp, rendez-vous).
+    coordonnees: vis.conseiller || coord.source !== "conseiller" ? coord : coordonneesPropres({ nom: coord.nom, telephone: coord.telephone, email: coord.email, source: "general" }),
+    carte_ville: vis.carte_ville,
     validite: { jusquau: txt(c.validite?.jusquau, 10) || null },
   };
 }

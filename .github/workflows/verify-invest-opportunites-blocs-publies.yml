@@ -1,0 +1,29 @@
+name: Verify Opportunités réseaux sociaux T3l (informations publiées par opportunité)
+
+on:
+  pull_request:
+    paths:
+      - 'src/Invest/opportunites/**'
+      - 'api/_lib/opportunitePublique.js'
+      - 'src/PagePublique/**'
+      - 'src/Invest/ficheClientInvestisseur.mjs'
+      - 'src/Invest/logoGroupe.mjs'
+      - 'src/Invest/cleGoogleMaps.js'
+      - 'src/Invest/calcul/**'
+      - 'src/Renovation/journalMaj.js'
+      - 'scripts/verif-invest-opportunites-blocs-publies.mjs'
+      - '.github/workflows/verify-invest-opportunites-blocs-publies.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Blocs publiés : défaut, retraits, obligatoires, versions figées, conseiller, pagination (données fictives)
+        run: node scripts/verif-invest-opportunites-blocs-publies.mjs

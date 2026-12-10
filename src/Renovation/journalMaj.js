@@ -88,6 +88,14 @@ export const JOURNAL_MAJ = [
   },
   {
     date: "2026-12-10",
+    type: "nouveaute",
+    titre: "Opportunités : choisir, opportunité par opportunité, les informations publiées",
+    pages: [{ id: "opportunites", label: "Opportunités" }],
+    quoi: "Jusqu'ici, seuls les chiffres clés et les photos se choisissaient. Vous pouvez maintenant retirer, pour une opportunité donnée, le plan de financement estimé, les logements et leurs loyers, la carte de la ville, les points forts, « Le projet » (la description) ou la carte du conseiller (les coordonnées générales des Réglages s'affichent alors à la place : il y a toujours un contact). Le choix s'applique partout de la même façon : fiche commerciale (et sa mise en page A4, recalculée sans le bloc retiré), mémorandum, image, texte de publication, page publique (le serveur ne renvoie plus du tout les informations retirées), aperçu du lien et e-mail de confirmation au prospect. Restent toujours affichés, sans possibilité de les retirer : les points d'attention, la mention « estimations prévisionnelles », la validité, « adresse communiquée aux investisseurs qualifiés » et la référence. Par défaut, tout est affiché ; les versions déjà validées ne changent pas.",
+    comment: "Dans une opportunité, « Préparer les supports », section « Informations publiées » : décochez ce que vous ne voulez pas publier (une case n'apparaît que si l'information existe), regardez l'aperçu, puis « Enregistrer ». Les informations obligatoires sont cochées et grisées, avec la mention « toujours affiché ». Le choix est figé à la validation de la version, comme les chiffres clés et les photos : pour le changer ensuite, préparez une nouvelle version.",
+  },
+  {
+    date: "2026-12-10",
     type: "amelioration",
     titre: "Opportunités : formulaire « Je suis intéressé » — nom, prénom, e-mail et téléphone obligatoires ; ville affichée une seule fois",
     pages: [{ id: "opportunites", label: "Opportunités" }],

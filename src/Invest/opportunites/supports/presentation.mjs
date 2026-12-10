@@ -16,7 +16,8 @@
 //     mentions: [texte],                   // mentions complémentaires (la mention prévisionnelle n'en fait pas partie)
 //     photos: [chemin],                    // choix ET ordre, parmi la sélection de photos
 //     indicateurs: [cle],                  // 4 à 6, parmi ceux proposés par `indicateursParStrategie`
-//     blocs: { financement, lots, risques, localisation }  // booléens
+//     blocs: { financement, lots, risques, localisation }  // booléens — HÉRITÉS : lus seulement pour une version validée avant la tâche 3l
+//     informations: { financement, logements, carte_ville, points_forts, projet, conseiller } // tâche 3l réseaux (informationsPubliees.mjs)
 //     environnement, programme, hypotheses, // textes facultatifs du mémorandum (tâche 11)
 //     format: "fiche" | "image" | "memorandum" | "texte",
 //     modele: { ... }                      // seulement dans la version validée
@@ -28,6 +29,7 @@
 import { normaliserReglages, mentionsPropres } from "./reglagesModeles.mjs";
 import { indicateursProposes, cleIndicateurPublique } from "./indicateursPublics.mjs";
 import { normaliser as normaliserPhotos } from "../photosOpportunite.mjs";
+import { normaliserInformations } from "./informationsPubliees.mjs";
 
 export const FORMATS = Object.freeze([
   { id: "fiche", libelle: "Fiche commerciale", rendu: true },
@@ -92,6 +94,8 @@ export function normaliserPresentation(brut, { opportunite = {}, donnees = {}, p
     photos: photosChoisies.slice(0, PHOTOS_MAX),
     indicateurs: indicateurs.slice(0, INDICATEURS_MAX),
     blocs: Object.fromEntries(BLOCS.map(({ cle }) => [cle, typeof b.blocs?.[cle] === "boolean" ? b.blocs[cle] : true])),
+    // Informations publiées (tâche 3l réseaux) : tout par défaut ; un bloc obligatoire n'est jamais retirable.
+    informations: normaliserInformations(b.informations),
     environnement: "environnement" in b ? texteLong(b.environnement) : "",
     programme: "programme" in b ? texteLong(b.programme) : "",
     hypotheses: "hypotheses" in b ? texteLong(b.hypotheses) : "",
@@ -104,7 +108,8 @@ export function controlerPresentation(conf, { donnees = {} } = {}) {
   const p = [];
   if (!texte(conf?.titre)) p.push("Le titre commercial est obligatoire.");
   const nf = (conf?.points_forts || []).length;
-  if (nf < POINTS_FORTS_MIN || nf > POINTS_FORTS_MAX) p.push(`Entre ${POINTS_FORTS_MIN} et ${POINTS_FORTS_MAX} points forts (actuellement ${nf}).`);
+  // Points forts retirés des informations publiées (tâche 3l réseaux) : leur nombre n'est plus contrôlé.
+  if (conf?.informations?.points_forts !== false && (nf < POINTS_FORTS_MIN || nf > POINTS_FORTS_MAX)) p.push(`Entre ${POINTS_FORTS_MIN} et ${POINTS_FORTS_MAX} points forts (actuellement ${nf}).`);
   const ni = (conf?.indicateurs || []).length;
   if (ni < INDICATEURS_MIN || ni > INDICATEURS_MAX) p.push(`Entre ${INDICATEURS_MIN} et ${INDICATEURS_MAX} indicateurs (actuellement ${ni}).`);
   const choisissables = indicateursProposes(donnees).filter((i) => i.selectionnable).length;

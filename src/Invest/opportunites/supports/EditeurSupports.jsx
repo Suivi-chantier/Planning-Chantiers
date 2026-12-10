@@ -3,8 +3,8 @@
 // temps réel à droite. Ouvert depuis le détail d'une opportunité
 // (« Préparer les supports »).
 //
-// Les consultants règlent les textes, les photos, les indicateurs, les blocs
-// visibles et le format de diffusion ; ils ne changent ni les couleurs, ni la
+// Les consultants règlent les textes, les photos, les indicateurs, les
+// informations publiées (tâche 3l réseaux, informationsPubliees.mjs) et le format de diffusion ; ils ne changent ni les couleurs, ni la
 // typographie, ni la structure. L'aperçu ne montre que les données publiques
 // (donneesPubliques.mjs). Les règles sont dans presentation.mjs ; ici,
 // uniquement l'affichage et les appels à la base.
@@ -17,11 +17,12 @@ import { urlsSignees } from "../photosSupabase.js";
 import { brouillonEnCours } from "../validation.js";
 import { versionValidee } from "../transitions.js";
 import {
-  FORMATS, BLOCS, POINTS_FORTS_MIN, POINTS_FORTS_MAX, INDICATEURS_MIN, INDICATEURS_MAX, PHOTOS_MAX,
+  FORMATS, POINTS_FORTS_MIN, POINTS_FORTS_MAX, INDICATEURS_MIN, INDICATEURS_MAX, PHOTOS_MAX,
   normaliserPresentation, controlerPresentation, messageFormatAVenir, pointsFortsEnTexte, pointsFortsDepuisTexte, reglesActuelles,
 } from "./presentation.js";
 import { indicateursProposes } from "./indicateursPublics.js";
-import { construireDonneesPubliques, construireDonneesMemorandum } from "./donneesPubliques.js";
+import { construireDonneesPubliques, construireDonneesMemorandum, construireDonneesPubliquesCompletes } from "./donneesPubliques.js";
+import { INFORMATIONS_ACTIVABLES, INFORMATIONS_OBLIGATOIRES, informationsDisponibles } from "./informationsPubliees.js";
 import { construireHtmlMemorandum, construireMemorandum, MEMO_HAUTEUR_PAGE, LONGUEUR_MAX_TEXTE } from "./memorandum.js";
 import { controlerDiffusabilite, filigraneDe } from "./diffusabilite.js";
 import { rendreImprimable } from "./impression.js";
@@ -156,6 +157,20 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
     opportunite: { ...opp, selection: { ...(opp.selection || {}), presentation: confPropre } },
     version, bien, reglages, urlsPhotos: urls, contact,
   }), [opp, confPropre, version, bien, reglages, urls, contact]);
+
+  // Informations publiées (tâche 3l réseaux) : une case seulement pour un bloc qui a des données
+  // (calculé sur les données publiques complètes, sans le choix) ; un bloc sans donnée reste comme avant.
+  const pubTout = useMemo(() => construireDonneesPubliquesCompletes({
+    opportunite: { ...opp, selection: { ...(opp.selection || {}), presentation: confPropre } },
+    version, bien, reglages, urlsPhotos: urls, contact,
+  }), [opp, confPropre, version, bien, reglages, urls, contact]);
+  const disponibles = useMemo(() => informationsDisponibles(pubTout, {
+    carteDisponible: !!cleGoogleMapsNavigateur(),
+    // Brouillon lu sans droit sur les fiches collaborateurs : la carte sera ajoutée à la validation.
+    conseillerPossible: !versionFigee && lectureContact?.code === "droits",
+  }), [pubTout, versionFigee, lectureContact]);
+  // Version validée avant la tâche 3l : aucun choix figé, tout reste affiché comme avant.
+  const informationsHeritees = versionFigee && !(version?.donnees?.presentation?.informations && typeof version.donnees.presentation.informations === "object");
 
   const logoUrl = typeof window !== "undefined" ? `${window.location.origin}${LOGO_GROUPE_SYMBOLE}` : LOGO_GROUPE_SYMBOLE;
   const aVenir = messageFormatAVenir(confPropre.format);
@@ -447,14 +462,26 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
             <div style={{ fontSize: 11.5, marginTop: 6, color: choisisIndic.length >= INDICATEURS_MIN ? T.textMuted : ROUGE }}>{choisisIndic.length} indicateur(s) choisi(s)</div>
           </Bloc>
 
-          <Bloc T={T} titre="Blocs visibles">
-            <div style={{ display: "grid", gap: 6 }}>
-              {BLOCS.map((b) => (
-                <label key={b.cle} style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 12.5, color: T.text }}>
-                  <input type="checkbox" checked={confPropre.blocs[b.cle]} disabled={dsp} onChange={(e) => maj({ blocs: { ...confPropre.blocs, [b.cle]: e.target.checked } })} />{b.libelle}
-                </label>
-              ))}
-            </div>
+          <Bloc T={T} titre="Informations publiées" aide="Choisies pour cette opportunité, appliquées à tous les supports (fiche, mémorandum, image, texte, page publique, e-mail de confirmation) et figées à la validation.">
+            {informationsHeritees ? (
+              <div style={{ fontSize: 12.5, color: T.textMuted }}>Version validée avant le choix des informations publiées : tout est affiché, comme à sa validation.</div>
+            ) : (
+              <div style={{ display: "grid", gap: 6 }} data-informations-publiees>
+                <div style={{ fontSize: 12.5, color: T.textMuted }}>Chiffres clés et photos : voir les sections « Indicateurs » et « Photos ».</div>
+                {INFORMATIONS_ACTIVABLES.filter((b) => disponibles[b.cle] || confPropre.informations[b.cle] === false).map((b) => (
+                  <label key={b.cle} style={{ display: "flex", gap: 8, alignItems: "flex-start", fontSize: 12.5, color: T.text }}>
+                    <input type="checkbox" checked={confPropre.informations[b.cle]} disabled={dsp} style={{ marginTop: 3 }}
+                      onChange={(e) => maj({ informations: { ...confPropre.informations, [b.cle]: e.target.checked } })} />
+                    <span>{b.libelle}{b.aide && <span style={{ display: "block", fontSize: 11.5, color: T.textMuted }}>{b.aide}</span>}</span>
+                  </label>
+                ))}
+                {INFORMATIONS_OBLIGATOIRES.map((b) => (
+                  <label key={b.cle} style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 12.5, color: T.textMuted }}>
+                    <input type="checkbox" checked disabled readOnly />{b.libelle} · <i>toujours affiché</i>
+                  </label>
+                ))}
+              </div>
+            )}
           </Bloc>
 
           <Bloc T={T} titre="Contact sur les supports" aide="Carte du conseiller du bien (Stock de biens), sinon coordonnées générales des Réglages des modèles.">
@@ -462,6 +489,9 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
               style={{ fontSize: 12.5, color: noteContact.ton === "erreur" ? ROUGE : noteContact.ton === "ok" ? VERT : noteContact.ton === "note" ? ORANGE : T.textMuted }}>
               {noteContact.texte}
             </div>
+            {!informationsHeritees && confPropre.informations.conseiller === false && (
+              <div role="status" style={{ fontSize: 12.5, color: T.textMuted, marginTop: 4 }}>Carte du conseiller retirée des informations publiées : les supports montrent les coordonnées générales des Réglages.</div>
+            )}
           </Bloc>
 
           <Bloc T={T} titre="Mentions">

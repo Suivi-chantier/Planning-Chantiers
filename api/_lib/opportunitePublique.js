@@ -4,7 +4,10 @@
 // Lit UNIQUEMENT le contenu public figé dans la version validée courante
 // (`donnees_publiques`) ; aucune autre donnée de l'opportunité, du bien ou du
 // CRM n'est lue. La réponse est reconstruite par la liste blanche
-// `reponsePublique` (src/Invest/opportunites/pagePublique.mjs).
+// `reponsePublique` (src/Invest/opportunites/pagePublique.mjs), qui réapplique
+// aussi les informations publiées figées (tâche 3l réseaux) : un bloc retiré de
+// l'opportunité n'est jamais renvoyé, et l'e-mail de confirmation (qui lit cette
+// même réponse) montre les coordonnées générales si la carte du conseiller est retirée.
 //
 // Toutes les causes de refus (jeton inconnu, page désactivée, non
 // commercialisée, à actualiser, version absente, expirée ou vide) donnent la
