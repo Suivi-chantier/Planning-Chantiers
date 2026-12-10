@@ -161,7 +161,7 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 | 5 | Accueil « Où en est votre projet ? » : étape expliquée, prochaine étape, qui agit | en ligne | auto | 11 étapes du référentiel couvertes, étape inconnue lisible, 7 cas « rien en cours » distincts (`verif-portail-ou-en-est`) ; 56 contrôles verts | #489 |
 | 6 | Carte du conseiller : photo, téléphone, WhatsApp, lien de prise de rendez-vous (réglés dans la fiche collaborateur) | en ligne | arrêt droits (accord de Matthieu le 09/12) | migration appliquée (20261209181000) ; visiteur et compte sans portail refusés après application ; 63 contrôles verts | #497 |
 | 5b | Indication « vous devez agir » quand le bureau marque une étape comme attendant le client | en ligne | arrêt droits (accord de Matthieu le 09/12) | migration appliquée (20261209182731) ; banc deux clients vert ; 67 contrôles verts | #502 |
-| — | **Démonstration étape 3** | **en attente de Matthieu** | arrêt | déroulé ci-dessous (Comptes rendus) | |
+| — | **Démonstration étape 3** | validée par Matthieu le 10/12/2026 | arrêt | « démonstration validée » | |
 | 7 | Critères de recherche visibles (lecture seule) | à faire | auto + migration additive | aucun champ interne exposé | |
 | 8 | Biens montrés : case « Montrer au client » et motif d'écart sur la recherche (`invest_propositions`) ; vue client | à faire | arrêt droits (nouvelle vue client) | bien non coché invisible ; écarté sans motif refusé ; banc étanchéité deux clients | |
 | 9 | Envoi d'une opportunité validée au client ; fiche et mémorandum dans le portail | à faire | arrêt droits | version non validée impossible à envoyer ; aucun champ interdit | |
@@ -201,10 +201,9 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 
 ## Questions ouvertes (à trancher avant la tâche concernée)
 
-**En attente (09/12/2026) : démonstration de l'étape 3** (arrêt prévu par le
-projet). Voir le déroulé à la fin des comptes rendus. Question : « La
-démonstration est-elle validée, ou que faut-il corriger avant la suite
-(tâches 7 et suivantes) ? »
+**Aucune question en attente au 10/12/2026.**
+
+**Tranchée le 10/12/2026 :** démonstration de l'étape 3 — validée.
 
 **Tranchées le 09/12/2026 :** tâche 6, carte du conseiller — oui ; tâche 5b,
 indication « vous devez agir » — oui.
@@ -330,6 +329,9 @@ C. **Site de Profero Groupe** — sur quel outil est-il fait (WordPress, Wix,
   indication « vous devez agir »). Tâche 5b ajoutée. Migrations appliquées après
   vérification, chacune suivie d'un contrôle des refus (visiteur, compte sans
   portail).
+- **10/12/2026 — Démonstration de l'étape 3 validée par Matthieu** (« démonstration
+  validée, passe à l'étape 4 ; nous reviendrons sur des points si nécessaire
+  ultérieurement »). Reprise avec la tâche 7.
 
 ## Comptes rendus
 
@@ -528,5 +530,5 @@ avant / après, empreinte identique. 67 contrôles verts, déploiement terminé.
 Points jamais vus en conditions réelles jusqu'ici : dépôt réel d'une pièce,
 saisie réelle du téléphone, aperçu dans le vrai bureau.
 
-**Prochaine étape pour la session qui reprend :** retour de Matthieu sur la
-démonstration ; puis tâche 7 (critères de recherche visibles).
+**Prochaine étape pour la session qui reprend :** tâche 7 (critères de
+recherche visibles), puis tâche 8 (biens montrés).
