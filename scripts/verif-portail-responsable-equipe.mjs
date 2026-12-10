@@ -217,7 +217,7 @@ test("11. banc : personne désignée puis désactivée → lecture « plus actif
   assert.deepEqual(await empreinte(), avant, "utilisateurs, clients, dossiers, comptes portail : identiques");
 });
 test("12. retour arrière : sauvegarde datée (avec profero_collaborateurs_seulement) puis suppression ; rien d'autre", async () => {
-  assert.ok(!/\b(alter|drop)\s+(table|function|policy)\s+(if exists\s+)?public\.(?!invest_responsable_equipe|%I)/i.test(ROLLBACK.replace(/--.*$/gm, "")), "ne touche qu'aux objets de la tâche");
+  assert.ok(!/\b(alter|drop)\s+(table|function|policy)\s+(if exists\s+)?public\.(?!invest_(designer_)?responsable_equipe|%I)/i.test(ROLLBACK.replace(/--.*$/gm, "")), "ne touche qu'aux objets de la tâche");
   await db.exec(ROLLBACK);
   const t = (await db.query(`select tablename from pg_tables where schemaname = 'public' and tablename like 'invest_responsable_equipe%' order by 1`)).rows.map((r) => r.tablename);
   assert.deepEqual(t, ["invest_responsable_equipe_historique_sauvegarde_20261210", "invest_responsable_equipe_sauvegarde_20261210"]);
