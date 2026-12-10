@@ -504,7 +504,7 @@ test("24. le client écrit seulement par la fonction de la base, sans identifian
   assert.match(portail, /const COLONNES_PROPOSITIONS_T9 = "([^"]+)"/);
   assert.deepEqual(portail.match(/const COLONNES_PROPOSITIONS_T9 = "([^"]+)"/)[1].split(","), [...COLONNES_PROPOSITIONS]);
   assert.match(portail, /useReponsesPropositions\(charger\)/);
-  assert.match(sansCommentaires(lire("src/Portail/PortailEcran.jsx")), /<ReponseProposition ligne=\{brute\(p\.id\)\} lectureSeule=\{lectureSeule\} onRepondre=\{lectureSeule \? undefined : onRepondre\} \/>/);
+  assert.match(sansCommentaires(lire("src/Portail/PortailEcran.jsx")), /<ReponseProposition ligne=\{brute\(p\.id\)\} lectureSeule=\{lectureSeule\} onRepondre=\{lectureSeule \? undefined : onRepondre\}( conseiller=\{conseiller\})? \/>/); // tâche 11
   assert.match(lire("src/Invest/crm/ApercuClient.jsx"), /lectureSeule=\{true\} actions=\{\{\}\}/, "aperçu : aucune action");
 });
 test("25. branché : workflow (script et déclencheurs), journal des mises à jour (juste au-dessus de la tâche 9b)", () => {

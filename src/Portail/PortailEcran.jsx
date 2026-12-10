@@ -416,7 +416,7 @@ function DetailProposition({ envoiId, ouvert, memorandums, proposition, lecture 
  * Sous chaque proposition, le bloc « Votre réponse » (tâche 10) : trois boutons puis une confirmation pour le client ;
  * l'état seul (sans bouton) dans l'aperçu admin.
  */
-function CartePropositions({ section, aujourdhui, memorandums, lecture, lectureSeule = false, onRepondre }) {
+function CartePropositions({ section, aujourdhui, memorandums, lecture, lectureSeule = false, onRepondre, conseiller }) {
   const r = propositionsRecues(section, aujourdhui);
   const [ouverts, setOuverts] = useState({});
   const memos = sectionMemorandums(memorandums);
@@ -455,7 +455,8 @@ function CartePropositions({ section, aujourdhui, memorandums, lecture, lectureS
                   <p className="pc-info" style={{ margin: "10px 0 0" }}>{TEXTES_PROPOSITIONS.questions}</p>
                 </details>
                 {/* Réponse du client (tâche 10) : état lu dans la base ; boutons seulement pour le client, jamais dans l'aperçu. */}
-                <ReponseProposition ligne={brute(p.id)} lectureSeule={lectureSeule} onRepondre={lectureSeule ? undefined : onRepondre} />
+                {/* Tâche 11 : après « Intéressé », lien de réservation de la carte « Votre conseiller » (même section). */}
+                <ReponseProposition ligne={brute(p.id)} lectureSeule={lectureSeule} onRepondre={lectureSeule ? undefined : onRepondre} conseiller={conseiller} />
               </li>))}
           </ul>
         </>
@@ -514,7 +515,7 @@ export function EspaceClientEcran({ espace, infos, pieces, aujourdhui, lectureSe
 
       {/* `lecture` (photos, mémorandum) ne fait que lire : honorée aussi dans l'aperçu en lecture seule. */}
       <CartePropositions section={espace.propositions} aujourdhui={aujourdhui} memorandums={espace.memorandums} lecture={lecture}
-        lectureSeule={lectureSeule} onRepondre={a.repondreProposition} />
+        lectureSeule={lectureSeule} onRepondre={a.repondreProposition} conseiller={espace.conseiller} />
 
       {dossiers.etat === "erreur" && <Carte titre="Votre projet"><Erreur>Impossible d'afficher votre projet pour le moment. Réessayez dans quelques instants ou contactez votre conseiller.</Erreur></Carte>}
       {dossiers.etat === "vide" && <Carte titre="Votre projet"><Info>Votre conseiller prépare votre dossier. Il apparaîtra ici dès qu'il sera prêt.</Info></Carte>}
