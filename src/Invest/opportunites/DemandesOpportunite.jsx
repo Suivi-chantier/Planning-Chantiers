@@ -6,12 +6,16 @@
 //    l'intérêt (canal « page ») ;
 //  - « Ignorer » : spam, rien n'est créé.
 // Les règles sont dans demandePublique.mjs ; l'accès base dans demandesSupabase.js.
+// Tâche 3k réseaux : suivi des deux e-mails (confirmation au prospect, conseiller
+// prévenu) sous chaque demande — libellés de emailsDemande.mjs (`suiviEnvois`) ;
+// une ancienne demande affiche « envoi non suivi », jamais « échec » ni « envoyé ».
 import React, { useCallback, useEffect, useState } from "react";
 import { supabase } from "../../supabase";
 import { RAISONS_RAPPROCHEMENT } from "../crm/rapprochement.js";
 import { rechercherCandidats } from "./interetsSupabase.js";
 import { chargerDemandes, rapprocherDemande, ignorerDemande } from "./demandesSupabase.js";
 import { saisieDepuisDemande, LIBELLES_STATUTS_DEMANDE } from "./demandePublique.js";
+import { suiviEnvois } from "./emailsDemande.js";
 
 const ROUGE = "#dc2626", VERT = "#16a34a";
 const dateHeureFr = (iso) => {
@@ -19,6 +23,16 @@ const dateHeureFr = (iso) => {
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? "—" : d.toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 };
+
+const COULEUR_SUIVI = { ok: VERT, erreur: ROUGE };
+function SuiviEnvois({ d }) {
+  const s = suiviEnvois(d);
+  return (
+    <div data-suivi-envois style={{ display: "flex", gap: 14, flexWrap: "wrap", marginTop: 3, fontSize: 11.5 }}>
+      {[s.confirmation, s.conseiller].map((x, i) => <span key={i} style={{ color: COULEUR_SUIVI[x.ton] || "#6b7280" }}>{x.texte}</span>)}
+    </div>
+  );
+}
 
 export default function DemandesOpportunite({ T, opp, profil, rafraichir, surRapprochement }) {
   const [etat, setEtat] = useState({ ok: true, demandes: [], charge: false });
@@ -89,6 +103,7 @@ export default function DemandesOpportunite({ T, opp, profil, rafraichir, surRap
           )}
       </div>
       {d.message && <div style={{ color: T.textMuted, marginTop: 2, whiteSpace: "pre-line" }}>{d.message}</div>}
+      <SuiviEnvois d={d} />
       {enCours?.demande.id === d.id && (
         <div style={{ border: `1px solid ${T.border}`, borderRadius: 10, padding: 10, marginTop: 8 }}>
           <div style={{ fontSize: 13, fontWeight: 800, color: T.text, marginBottom: 6 }}>Cette personne existe peut-être déjà dans le CRM</div>

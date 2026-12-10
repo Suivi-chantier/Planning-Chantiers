@@ -17,6 +17,9 @@ export const LIMITE_PAR_OPPORTUNITE = 30;
 export const FENETRE_LIMITE_MS = 60 * 60 * 1000;
 
 export const MESSAGE_MERCI = "Merci, nous revenons vers vous.";
+/** Tâche 3k réseaux : ajoutée à la réponse seulement quand l'e-mail de confirmation est réellement parti. */
+export const PHRASE_CONFIRMATION_ENVOYEE = "Un e-mail de confirmation vous a été envoyé.";
+export const MESSAGE_MERCI_CONFIRMATION = `${MESSAGE_MERCI} ${PHRASE_CONFIRMATION_ENVOYEE}`;
 export const SOURCE_PROSPECT = "Page opportunité";
 export const STATUTS_DEMANDE = Object.freeze(["nouvelle", "rapprochee", "ignoree"]);
 export const LIBELLES_STATUTS_DEMANDE = Object.freeze({ nouvelle: "Nouvelle", rapprochee: "Rapprochée", ignoree: "Ignorée" });

@@ -12,9 +12,13 @@
 //  - la réponse ne dit jamais si une personne existe déjà (ni dans les demandes,
 //    ni dans le CRM) : même réponse « Merci, nous revenons vers vous. ».
 //
+// Tâche 3k réseaux : après l'enregistrement, confirmation au prospect et
+// demande interne au conseiller par e-mail (api/_lib/opportuniteEmails.js).
+//
 // Rien n'entre dans le CRM : la demande attend dans invest_opportunite_demandes
 // (table fermée aux anonymes) jusqu'au geste « Rapprocher » d'un collaborateur.
 const crypto = require("node:crypto");
+const { envoyerEmailsDemande } = require("./opportuniteEmails");
 
 /** Horodatage signé : `${ms}.${hmac}` ; la signature lie l'horodatage au jeton de l'opportunité. */
 function signerHorodatage(cle, jeton, ms) {
@@ -62,6 +66,31 @@ function creerDepot(admin) {
       const { error } = await admin.from("invest_opportunite_demandes").insert(ligne);
       if (error) throw new Error("insertion impossible");
     },
+    // ── E-mails de la demande (tâche 3k réseaux) : api/_lib/opportuniteEmails.js ──
+    /** Référence de l'opportunité (« OPP-2026-0003 ») pour l'objet des e-mails. */
+    async contexteEmail(opportuniteId) {
+      const { data, error } = await admin.from("invest_opportunites").select("reference").eq("id", opportuniteId).maybeSingle();
+      if (error) throw new Error("lecture impossible");
+      return (data && data.reference) || "";
+    },
+    /**
+     * Confirmations déjà envoyées à cette adresse pour cette opportunité depuis `depuis`.
+     * Colonnes de suivi absentes (migration pas encore appliquée) : repli prudent
+     * sur toute autre demande de la même adresse dans la fenêtre.
+     */
+    async confirmationsRecentes({ opportuniteId, email, depuis, sauf }) {
+      const base = () => admin.from("invest_opportunite_demandes").select("id", { count: "exact", head: true }).eq("opportunite_id", opportuniteId).eq("email", email).neq("id", sauf);
+      const r = await base().gte("confirmation_envoyee_le", depuis);
+      if (!r.error) return r.count || 0;
+      const repli = await base().gte("created_at", depuis);
+      if (repli.error) throw new Error("lecture impossible");
+      return repli.count || 0;
+    },
+    /** Résultat des envois sur la ligne de la demande ; false si l'écriture est refusée (jamais d'exception). */
+    async ecrireSuivi(id, champs) {
+      const { error } = await admin.from("invest_opportunite_demandes").update(champs).eq("id", id);
+      return !error;
+    },
     // Notification interne (la cloche de l'application) : meilleur effort, jamais bloquante.
     async notifier(opportuniteId) {
       const { data: opp, error } = await admin.from("invest_opportunites").select("reference,consultant_id").eq("id", opportuniteId).maybeSingle();
@@ -84,7 +113,7 @@ function creerDepot(admin) {
  * Cœur du traitement d'un envoi. Renvoie { statut, corps } — jamais d'exception
  * vers l'appelant, jamais de donnée du visiteur dans la réponse.
  */
-async function traiterEnvoi({ corps, jeton, lecture, mod, depot, cles, maintenantMs, ip, userAgent }) {
+async function traiterEnvoi({ corps, jeton, lecture, mod, depot, cles, maintenantMs, ip, userAgent, emails = null }) {
   const demandeMod = mod.demande;
   if (demandeMod.piegeRempli(corps)) return { statut: 200, corps: { ok: true, message: demandeMod.MESSAGE_MERCI } }; // le robot croit avoir réussi
 
@@ -101,6 +130,7 @@ async function traiterEnvoi({ corps, jeton, lecture, mod, depot, cles, maintenan
   if (!texte) return { statut: 503, corps: { erreur: "indisponible" } };
 
   const ipHash = hacherIp(cles.sel, ip);
+  const demandeId = crypto.randomUUID(); // connu avant l'insertion : sert au suivi des e-mails
   const depuis = new Date(maintenantMs - demandeMod.FENETRE_LIMITE_MS).toISOString();
   try {
     const limite = demandeMod.motifLimite(await depot.compterRecentes({ opportuniteId: lecture.opportuniteId, ipHash, depuis }));
@@ -108,14 +138,24 @@ async function traiterEnvoi({ corps, jeton, lecture, mod, depot, cles, maintenan
     // Même personne déjà en attente : on n'ajoute rien, et la réponse est la même.
     if (demandeMod.estDoublonEnAttente(v.demande, await depot.enAttente(lecture.opportuniteId))) return { statut: 200, corps: { ok: true, message: demandeMod.MESSAGE_MERCI } };
     await depot.inserer({
-      opportunite_id: lecture.opportuniteId, ...v.demande,
+      id: demandeId, opportunite_id: lecture.opportuniteId, ...v.demande,
       consentement_texte: texte, consentement_le: new Date(maintenantMs).toISOString(),
       ip_hash: ipHash, user_agent: demandeMod.userAgentCourt(userAgent), statut: "nouvelle",
     });
   } catch { return { statut: 503, corps: { erreur: "indisponible" } }; }
 
   try { await depot.notifier(lecture.opportuniteId); } catch { /* la demande est enregistrée : l'affichage dans l'application suffit */ }
-  return { statut: 200, corps: { ok: true, message: demandeMod.MESSAGE_MERCI } };
+
+  // Tâche 3k réseaux : e-mails APRÈS l'enregistrement. Un échec n'annule rien :
+  // il est écrit sur la demande et visible dans « Demandes reçues ».
+  let confirmationEnvoyee = false;
+  if (emails && mod.emails && typeof depot.ecrireSuivi === "function") {
+    try {
+      const r = await envoyerEmailsDemande({ mod, lecture, jeton, demandeId, demande: v.demande, maintenantMs, depot, config: emails });
+      confirmationEnvoyee = r.confirmationEnvoyee;
+    } catch { console.warn("[opportunite-publique] e-mails de la demande non envoyés", demandeId); }
+  }
+  return { statut: 200, corps: { ok: true, message: confirmationEnvoyee ? demandeMod.MESSAGE_MERCI_CONFIRMATION : demandeMod.MESSAGE_MERCI } };
 }
 
 module.exports = { signerHorodatage, verifierHorodatage, hacherIp, creerDepot, traiterEnvoi };
