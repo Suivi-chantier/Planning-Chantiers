@@ -137,7 +137,8 @@ export function whatsappLisible(v) {
   const d = whatsappValide(v);
   return d ? telephoneLisible(`+${d}`) : "";
 }
-const emailValide = (v) => { const e = borne(v, 160); return RE_EMAIL.test(e) ? e : ""; };
+/** E-mail de contact valable (borné à 160 caractères), sinon "". */
+export const emailValide = (v) => { const e = borne(v, 160); return RE_EMAIL.test(e) ? e : ""; };
 
 /** La carte n'a aucun champ utilisable. */
 export function carteVide(carte) {

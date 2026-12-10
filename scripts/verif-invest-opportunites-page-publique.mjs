@@ -384,7 +384,9 @@ test("6. main.jsx et vite.config.js : /o/:jeton est une page à part, sans servi
 test("6b. la page publique : n'importe ni la base ni le bureau, n'appelle que la route serveur ; boutons dossier et rendez-vous ; mention", () => {
   const src = lire("src/PagePublique/PageOpportunitePublique.jsx");
   const imports = [...src.matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(imports, ["react", "../Invest/logoGroupe.js", "../Invest/opportunites/supports/carteVille.js", "../Invest/opportunites/supports/carteConseiller.js", "../Invest/opportunites/supports/lieuPublic.js", "../Invest/opportunites/demandePublique.js"], "React, le module pur du logo, celui de la carte de la ville (tâche 3c réseaux), celui de la carte du conseiller (tâche 3h réseaux), le libellé du lieu et la validation du formulaire (tâche 3j réseaux), rien d'autre");
+  assert.deepEqual(imports, ["react", "../Invest/logoGroupe.js", "../Invest/opportunites/supports/carteVille.js", "../Invest/opportunites/supports/carteConseiller.js", "../Invest/opportunites/supports/lieuPublic.js", "../Invest/opportunites/demandePublique.js", "./ConseillerFlottant.jsx"], "React, le module pur du logo, celui de la carte de la ville (tâche 3c réseaux), celui de la carte du conseiller (tâche 3h réseaux), le libellé du lieu et la validation du formulaire (tâche 3j réseaux), rien d'autre");
+  // Tâche 3m réseaux : + la carte du conseiller flottante, qui n'importe elle aussi que React et des modules purs.
+  assert.deepEqual([...lire("src/PagePublique/ConseillerFlottant.jsx").matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]), ["react", "../Invest/opportunites/supports/conseillerFlottant.js", "../Invest/logoGroupe.js"]);
   // Tâche 3j réseaux : les deux nouveaux modules restent purs (ni base, ni bureau).
   assert.equal([...lire("src/Invest/opportunites/supports/lieuPublic.mjs").matchAll(/^import\s|from\s+"([^"]+)"/gm)].length, 0, "lieuPublic.mjs n'importe rien");
   assert.deepEqual([...lire("src/Invest/opportunites/demandePublique.mjs").matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]), ["../crm/rapprochement.mjs"]);

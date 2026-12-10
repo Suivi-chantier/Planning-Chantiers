@@ -104,6 +104,14 @@ export const JOURNAL_MAJ = [
   },
   {
     date: "2026-12-10",
+    type: "nouveaute",
+    titre: "Opportunités : la carte du conseiller suit le visiteur sur la page publique",
+    pages: [{ id: "opportunites", label: "Opportunités" }],
+    quoi: "Sur la page publique d'une opportunité, la carte du conseiller ne se trouve plus seulement en bas de page : dès que le visiteur a fait défiler le premier écran, elle reste à portée de main. Sur téléphone, une barre fixe en bas de l'écran montre la photo et le nom du conseiller avec les boutons Appeler, WhatsApp et Rendez-vous (seulement ceux qui sont renseignés sur sa carte). Sur ordinateur, une bulle ronde avec sa photo apparaît en bas à droite ; un clic l'ouvre en carte complète (nom, téléphone, e-mail, WhatsApp, prise de rendez-vous et raccourci « Je suis intéressé »), qui se referme par la croix ou la touche Échap. Si la carte du conseiller n'est pas publiée pour cette opportunité (case décochée dans « Informations publiées », ou carte non reconnue), c'est le logo Profero avec les coordonnées générales qui s'affiche, avec les boutons Appeler et E-mail. La barre et la bulle disparaissent pendant que le formulaire « Je suis intéressé » est ouvert ou à l'écran, et quand le bloc « Votre conseiller » est déjà visible : elles ne cachent jamais le formulaire ni le bas de la page. Elles n'affichent que les coordonnées déjà publiées sur la page, jamais l'adresse du bien.",
+    comment: "Rien à faire : la carte flottante utilise les coordonnées figées à la validation de la version, comme le bloc « Votre conseiller ». Pour qu'elle montre la photo, le WhatsApp et le lien de rendez-vous, remplissez la carte du conseiller dans Réglages Invest → Utilisateurs avant de valider la version.",
+  },
+  {
+    date: "2026-12-10",
     type: "amelioration",
     titre: "Opportunités : formulaire « Je suis intéressé » — nom, prénom, e-mail et téléphone obligatoires ; ville affichée une seule fois",
     pages: [{ id: "opportunites", label: "Opportunités" }],
