@@ -166,9 +166,9 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
 | P2 | Import de rendus de projection : nature « projection » distincte des photos réelles, mention incrustée non retirable, checklist « au moins une photo réelle » | en ligne (10/12/2026 ; 88 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #527 | auto (arrêt si migration ou bucket touché) | un rendu ne peut pas être marqué photo réelle ; mention présente sur tous les supports qui l'utilisent | |
 | P3 | Essai : rendu « après travaux » généré par un service d'images à partir d'une photo intérieure | en ligne (10/12/2026 ; 92 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #529 — essai réel réussi le 10/12 (après alimentation du prépaiement Gemini) | **arrêt (choix du service, clé, coût)** | mention incrustée ; aucune photo extérieure envoyée ; coût par image affiché | |
 | P2b | **Visuel de projection autorisé en photo principale** (opportunité, supports, page publique, aperçu de lien), mention toujours incrustée et lisible ; checklist : au moins une photo réelle dans la sélection (plus « en photo principale ») ; message clair quand le crédit Gemini est épuisé | en ligne (10/12/2026 ; 92 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #543 | auto (règle de Matthieu inchangée : mention + au moins une photo réelle) | rendu en principale → mention visible sur chaque support et dans l'aperçu de lien ; sélection sans photo réelle → checklist bloquante ; `verif-*` vert | |
-| P2c | **Aperçu de lien** : mention écrite « Visuel de projection non contractuel · » en tête de la description quand l'image d'aperçu est un rendu ; majuscules des villes composées (« Sablé-sur-Sarthe ») | en cours | arrêt levé par Matthieu le 10/12 (surface publique) | description préfixée seulement si rendu ; ville correctement capitalisée sur tous les supports ; `verif-*` vert | |
-| — | **Démonstration fin d'étape 2** | en attente de François (Matthieu) : clé Gemini + essai réel | arrêt | | |
-| 4 | Carrousel 3 à 6 visuels (PNG) + PDF document LinkedIn | à faire | auto | nombre de visuels selon les données disponibles ; aucun visuel vide | |
+| P2c | **Aperçu de lien** : mention écrite « Visuel de projection non contractuel · » en tête de la description quand l'image d'aperçu est un rendu ; majuscules des villes composées (« Sablé-sur-Sarthe ») | en ligne (10/12/2026 ; 93 contrôles verts ; déploiement terminé ; application ouverte ; aperçu réel vérifié) #546 | arrêt levé par Matthieu le 10/12 (surface publique) | description préfixée seulement si rendu ; ville correctement capitalisée sur tous les supports ; `verif-*` vert | |
+| — | **Démonstration fin d'étape 2** | faite (10/12/2026 : rendu IA généré et gardé, rendu en principale, version 4 validée, vignette WhatsApp) | arrêt | | |
+| 4 | Carrousel 3 à 6 visuels (PNG) + PDF document LinkedIn | en cours | auto | nombre de visuels selon les données disponibles ; aucun visuel vide | |
 | 5 | Textes par réseau + bibliothèque de hashtags dans les réglages admin + longueurs | à faire | auto | longueur sous la limite de chaque réseau ; mention présente ; aucun lien dans le texte Instagram | |
 | 6 | Canaux Facebook et Instagram (migration : élargit deux contraintes) | à faire | auto (migration additive vérifiée) | anciennes lignes intactes ; nouveaux canaux acceptés | |
 | 7 | Lien par réseau (`/o/:jeton?c=linkedin`) et canal enregistré sur la demande reçue | à faire | **arrêt (surface publique)** | une demande arrivée par le lien LinkedIn porte le canal LinkedIn ; canal inconnu → « page » | |
@@ -782,4 +782,21 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
 - **Limite.** WhatsApp / LinkedIn recadrent l'aperçu de lien : le bandeau en
   bas du fichier peut être rogné dans la vignette. À vérifier sur un vrai
   partage.
+
+### Tâche P2c — 10/12/2026 — en ligne (#546)
+
+- **Ce qui change.** Description de l'aperçu de lien préfixée « Visuel de
+  projection non contractuel · » quand l'image d'aperçu est un rendu (mention
+  jamais tronquée) ; majuscules des villes composées à l'affichage
+  (`majusculesCommune`, `lieuPublic.mjs`) sur tous les supports, la page
+  publique, l'aperçu et les e-mails. Aucune donnée réécrite, aucun champ public
+  nouveau.
+- **Vérifié.** `apercu-projection` 11 (données fictives). Premier passage : 1
+  rouge (workflow sans `npm ci`) → corrigé ; 93 contrôles verts ; déploiement
+  terminé ; application ouverte. Aperçu réel servi au robot WhatsApp pour
+  OPP-2026-0003 : titre « Opportunité - Division 4 lots Sablé —
+  Sablé-sur-Sarthe », description « Visuel de projection non contractuel ·
+  Division 4 lots à moins de 250K€ - Refait à neuf --> 450€ cashflow ».
+- **Choix.** Le secteur public (texte libre) garde l'écriture saisie ; seule la
+  ville est mise en forme.
 
