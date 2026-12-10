@@ -21,7 +21,7 @@ import {
   normaliserPresentation, controlerPresentation, messageFormatAVenir, pointsFortsEnTexte, pointsFortsDepuisTexte, reglesActuelles,
 } from "./presentation.js";
 import { indicateursProposes } from "./indicateursPublics.js";
-import { construireDonneesPubliques, construireDonneesMemorandum, construireDonneesPubliquesCompletes } from "./donneesPubliques.js";
+import { construireDonneesPubliques, construireDonneesMemorandum, construireDonneesPubliquesCompletes, construireDonneesPlanLots } from "./donneesPubliques.js";
 import { INFORMATIONS_ACTIVABLES, INFORMATIONS_OBLIGATOIRES, informationsDisponibles } from "./informationsPubliees.js";
 import { construireHtmlMemorandum, construireMemorandum, MEMO_HAUTEUR_PAGE, LONGUEUR_MAX_TEXTE } from "./memorandum.js";
 import { controlerDiffusabilite, filigraneDe } from "./diffusabilite.js";
@@ -30,6 +30,7 @@ import { construireHtmlFicheCommerciale } from "./ficheCommerciale.js";
 import { HAUTEUR_PAGE_FICHE } from "./paginationFiche.js";
 import { planFicheNavigateur } from "./mesureFiche.js";
 import { construireHtmlImageDiffusion, FORMATS_IMAGE, formatImage } from "./imageDiffusion.js";
+import { construireHtmlPlanLots, construirePlanLots, FORMATS_PLAN_LOTS, formatPlanLots, disponibilitePlanLots, nomFichierPlanLots, MENTION_PLAN, MENTION_PROJECTION } from "./planLots.js";
 import { varianteDe } from "../registre.js";
 import { enregistrerSupport } from "../registreSupabase.js";
 import { conserverSupport } from "./fichiersSupports.js";
@@ -111,6 +112,11 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
   // Format de l'image (réseaux sociaux, tâche 1) : portrait 1080 × 1350 par défaut, story, carré, paysage.
   const [formatImg, setFormatImg] = useState("portrait");
   const fImage = formatImage(formatImg);
+  // Plan de répartition des lots (réseaux sociaux, tâche P1) : support de l'éditeur, non enregistré dans la
+  // configuration (comme le format de l'image) ; au registre : une image, variante plan-lots / plan-lots-carre.
+  const [planLots, setPlanLots] = useState(false);
+  const [formatPlan, setFormatPlan] = useState("portrait");
+  const fPlan = formatPlanLots(formatPlan);
   const zoneTexte = useRef(null);
 
   useEffect(() => { let v = true; lireReglages(supabase).then((r) => { if (v) setReglages(r); }); return () => { v = false; }; }, []);
@@ -172,6 +178,16 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
   // Version validée avant la tâche 3l : aucun choix figé, tout reste affiché comme avant.
   const informationsHeritees = versionFigee && !(version?.donnees?.presentation?.informations && typeof version.donnees.presentation.informations === "object");
 
+  // Plan des lots : mêmes données publiques, plus le total des loyers lu dans le résultat du moteur.
+  // Proposé seulement si « Logements et loyers » est publié et s'il y a au moins un logement.
+  const pubPlan = useMemo(() => construireDonneesPlanLots({
+    opportunite: { ...opp, selection: { ...(opp.selection || {}), presentation: confPropre } },
+    version, bien, reglages, urlsPhotos: urls, contact,
+  }), [opp, confPropre, version, bien, reglages, urls, contact]);
+  const dispoPlan = useMemo(() => disponibilitePlanLots(pubPlan), [pubPlan]);
+  const planActif = planLots && dispoPlan.ok;
+  useEffect(() => { if (planLots && !dispoPlan.ok) setPlanLots(false); }, [planLots, dispoPlan.ok]);
+
   const logoUrl = typeof window !== "undefined" ? `${window.location.origin}${LOGO_GROUPE_SYMBOLE}` : LOGO_GROUPE_SYMBOLE;
   const aVenir = messageFormatAVenir(confPropre.format);
 
@@ -211,6 +227,7 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
 
   const rendu = useMemo(() => {
     const opts = optsSupport;
+    if (planActif) return { html: construireHtmlPlanLots(pubPlan, { logoUrl, filigrane, format: fPlan.id }), largeur: fPlan.largeur, hauteur: fPlan.hauteur };
     if (confPropre.format === "fiche") {
       // Pendant une nouvelle mesure (saisie en cours), l'aperçu garde le plan précédent s'il convient
       // encore aux blocs (sinon : une page) ; l'impression et le PDF attendent, eux, le plan à jour.
@@ -227,7 +244,7 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
       return { html: construireHtmlImageDiffusion(pub, { logoUrl, filigrane, format: fImage.id }), largeur: fImage.largeur, hauteur: fImage.hauteur };
     }
     return null;
-  }, [pub, memo, confPropre.format, optsSupport, fImage, planFiche, planFicheMesure]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pub, memo, confPropre.format, optsSupport, fImage, planFiche, planFicheMesure, planActif, pubPlan, fPlan, logoUrl, filigrane]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Registre (tâche 13) : chaque génération laisse une ligne. Un brouillon est enregistré diffusable = false.
   // Générer n'est pas diffuser : la diffusion se déclare dans le détail de l'opportunité.
@@ -283,6 +300,22 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
     const e = await noter("image", varianteDe("image", { formatImage: format }), async () => r.blob);
     const avert = r.avertissements.length ? r.avertissements.join(" ") : "";
     setMessage(messageNote("Image téléchargée.", [avert, e].filter(Boolean).join(" ") || null));
+  };
+
+  // « Télécharger le plan des lots (PNG) » : dimensions exactes du format (portrait 1080 × 1350 ou carré
+  // 1080 × 1080), nom OPP-AAAA-NNNN-plan-lots(.png | -carre.png), enregistré au registre comme les autres
+  // images (type image, variante plan-lots / plan-lots-carre ; fichier figé si diffusable).
+  const telechargerPlanPng = async () => {
+    if (!planActif) return;
+    setPngEnCours(true); setMessage(null);
+    const format = fPlan.id;
+    const r = await genererImagePng({ ...pubPlan, photos: [] }, { logoUrl, filigrane, format, construire: construirePlanLots });
+    setPngEnCours(false);
+    if (!r.ok) { setMessage({ ton: "erreur", texte: r.erreur }); return; }
+    telechargerBlob(r.blob, nomFichierPlanLots(opp.reference, format));
+    const e = await noter("image", varianteDe("image", { formatImage: format, planLots: true }), async () => r.blob);
+    const avert = r.avertissements.length ? r.avertissements.join(" ") : "";
+    setMessage(messageNote("Plan des lots téléchargé.", [avert, e].filter(Boolean).join(" ") || null));
   };
 
   // Texte de publication : mêmes données publiques que les autres supports.
@@ -344,8 +377,9 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
         <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
           {message && <span role="status" style={{ fontSize: 12.5, color: message.ton === "ok" ? VERT : ROUGE }}>{message.texte}</span>}
           {rendu?.imprimable && <button className="inv-btn inv-btn-out" onClick={telechargerPdf} title={diffusion.diffusable ? "" : "Le PDF portera le filigrane « BROUILLON — non diffusable »"}>Télécharger en PDF</button>}
-          {confPropre.format === "image" && <button className="inv-btn inv-btn-out" disabled={pngEnCours} onClick={telechargerPng} title={diffusion.diffusable ? "" : "L'image portera le filigrane « BROUILLON — non diffusable »"}>{pngEnCours ? "Préparation de l'image…" : "Télécharger l'image (PNG)" + (fImage.id === "portrait" ? "" : ` · ${fImage.libelle}`)}</button>}
-          {confPropre.format === "texte" && texteActif && <button className="inv-btn inv-btn-out" onClick={copier}>Copier</button>}
+          {planActif && <button className="inv-btn inv-btn-out" disabled={pngEnCours} onClick={telechargerPlanPng} title={diffusion.diffusable ? "" : "Le plan portera le filigrane « BROUILLON — non diffusable »"}>{pngEnCours ? "Préparation de l'image…" : `Télécharger le plan des lots (PNG) · ${fPlan.libelle}`}</button>}
+          {!planActif && confPropre.format === "image" && <button className="inv-btn inv-btn-out" disabled={pngEnCours} onClick={telechargerPng} title={diffusion.diffusable ? "" : "L'image portera le filigrane « BROUILLON — non diffusable »"}>{pngEnCours ? "Préparation de l'image…" : "Télécharger l'image (PNG)" + (fImage.id === "portrait" ? "" : ` · ${fImage.libelle}`)}</button>}
+          {!planActif && confPropre.format === "texte" && texteActif && <button className="inv-btn inv-btn-out" onClick={copier}>Copier</button>}
           {editable && <button className="inv-btn inv-btn-gold" disabled={occupe || !modifie} onClick={enregistrer}>{occupe ? "Enregistrement…" : modifie ? "Enregistrer" : "Enregistré"}</button>}
           <button className="inv-btn inv-btn-out" onClick={fermer}>Fermer</button>
         </div>
@@ -364,12 +398,32 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
           <Bloc T={T} titre="Format de diffusion">
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
               {FORMATS.map((f) => (
-                <button key={f.id} type="button" aria-pressed={confPropre.format === f.id}
-                  className={`inv-btn ${confPropre.format === f.id ? "inv-btn-gold" : "inv-btn-out"} inv-btn-sm`} onClick={() => maj({ format: f.id })}>{f.libelle}</button>
+                <button key={f.id} type="button" aria-pressed={!planActif && confPropre.format === f.id}
+                  className={`inv-btn ${!planActif && confPropre.format === f.id ? "inv-btn-gold" : "inv-btn-out"} inv-btn-sm`} onClick={() => { setPlanLots(false); maj({ format: f.id }); }}>{f.libelle}</button>
               ))}
+              <button type="button" aria-pressed={planActif} disabled={!dispoPlan.ok} data-support-plan-lots
+                title={dispoPlan.ok ? "Visuel de projection : une tuile par logement de la version" : dispoPlan.raison}
+                className={`inv-btn ${planActif ? "inv-btn-gold" : "inv-btn-out"} inv-btn-sm`} onClick={() => setPlanLots(true)}>Plan des lots</button>
             </div>
+            {!dispoPlan.ok && <div role="status" data-plan-lots-indisponible style={{ fontSize: 12, color: T.textMuted, marginTop: 6 }}>Plan des lots indisponible : {dispoPlan.raison}</div>}
+            {planActif && (
+              <div style={{ marginTop: 10 }}>
+                <div style={{ fontSize: 12, fontWeight: 700, color: T.textMuted, marginBottom: 6 }}>Format du plan des lots</div>
+                <div role="group" aria-label="Format du plan des lots" style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                  {FORMATS_PLAN_LOTS.map((f) => (
+                    <button key={f.id} type="button" aria-pressed={fPlan.id === f.id}
+                      className={`inv-btn ${fPlan.id === f.id ? "inv-btn-gold" : "inv-btn-out"} inv-btn-sm`} onClick={() => setFormatPlan(f.id)}>
+                      {f.libelle} {f.largeur} × {f.hauteur}
+                    </button>
+                  ))}
+                </div>
+                <div style={{ fontSize: 12, color: T.textMuted, marginTop: 6 }}>
+                  Une tuile par logement de la version (type, loyer estimé, surface si elle est connue, sinon « surface à confirmer »). Mentions incrustées, non retirables : « {MENTION_PLAN} », « {MENTION_PROJECTION} » et la mention prévisionnelle.
+                </div>
+              </div>
+            )}
             {aVenir && <div style={{ fontSize: 12, color: T.textMuted, marginTop: 8 }}>{aVenir}</div>}
-            {confPropre.format === "image" && (
+            {!planActif && confPropre.format === "image" && (
               <div style={{ marginTop: 10 }}>
                 <div style={{ fontSize: 12, fontWeight: 700, color: T.textMuted, marginBottom: 6 }}>Format de l'image</div>
                 <div role="group" aria-label="Format de l'image" style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
@@ -523,7 +577,7 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
           <div style={{ fontSize: 12, fontWeight: 800, color: T.textMuted, marginBottom: 8 }}>
             Aperçu en direct · données publiques seulement · {version && versionValidee(version) ? `version ${version.numero} validée` : "brouillon, non validé"}
           </div>
-          {confPropre.format === "texte" && texteActif && (
+          {!planActif && confPropre.format === "texte" && texteActif && (
             <div>
               <div style={{ display: "flex", gap: 6, marginBottom: 8, flexWrap: "wrap" }}>
                 {textes.map((t) => (
@@ -540,7 +594,7 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
           )}
           {rendu?.miseEnPage && <div role="status" style={{ fontSize: 12, color: T.textMuted, marginBottom: 6 }}>{rendu.miseEnPage}</div>}
           {rendu
-            ? <CadreApercu key={`${confPropre.format}-${fImage.id}`} html={rendu.html} largeur={rendu.largeur} hauteurMin={rendu.hauteur} avertirDebord={confPropre.format !== "fiche"} />
+            ? <CadreApercu key={planActif ? `plan-lots-${fPlan.id}` : `${confPropre.format}-${fImage.id}`} html={rendu.html} largeur={rendu.largeur} hauteurMin={rendu.hauteur} avertirDebord={confPropre.format !== "fiche"} />
             : aVenir ? <div style={{ border: `1px dashed ${T.border}`, borderRadius: 12, padding: 28, textAlign: "center", color: T.textMuted, fontSize: 14 }}>{aVenir}</div> : null}
         </div>
       </div>

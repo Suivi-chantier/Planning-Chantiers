@@ -38,10 +38,17 @@ export function ligneSupport({ opportunite, version, type, variante, diffusable,
 /** Formats d'image et leur variante au registre (portrait : « A », inchangé). Même table que FORMATS_IMAGE (imageDiffusion.mjs). */
 export const VARIANTES_IMAGE = Object.freeze({ portrait: "A", story: "A-story", carre: "A-carre", paysage: "A-paysage" });
 
-/** Variante enregistrée selon le format de l'éditeur (fiche : variante des réglages ; texte : version choisie ; image : format choisi). */
-export function varianteDe(type, { varianteFiche, formatTexte, formatImage } = {}) {
+/**
+ * Plan de répartition des lots (réseaux sociaux, tâche P1) : une image (type « image », aucune
+ * nouvelle valeur de type en base), reconnue au registre par sa variante.
+ */
+export const VARIANTES_PLAN_LOTS = Object.freeze({ portrait: "plan-lots", carre: "plan-lots-carre" });
+
+/** Variante enregistrée selon le format de l'éditeur (fiche : variante des réglages ; texte : version choisie ; image : format choisi ; plan des lots : `planLots`). */
+export function varianteDe(type, { varianteFiche, formatTexte, formatImage, planLots = false } = {}) {
   if (type === "fiche") return varianteFiche === "C" ? "C" : "A";
   if (type === "memorandum") return "C";
+  if (type === "image" && planLots) return VARIANTES_PLAN_LOTS[formatImage] || VARIANTES_PLAN_LOTS.portrait;
   if (type === "image") return VARIANTES_IMAGE[formatImage] || "A";
   return plein(formatTexte) ? formatTexte : "whatsapp";
 }

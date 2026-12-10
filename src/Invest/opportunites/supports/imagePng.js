@@ -54,10 +54,11 @@ const imageChargee = (img) => (img.complete && img.naturalWidth > 0 ? Promise.re
 
 /**
  * @param {object} pub    données publiques (photos[0].url = lien signé)
- * @param {object} o      { logoUrl, filigrane, format } — format : "portrait" (défaut), "story", "carre", "paysage"
+ * @param {object} o      { logoUrl, filigrane, format, construire } — format : "portrait" (défaut), "story", "carre", "paysage" ;
+ *                        `construire` : rendu pur à capturer (défaut : l'image de diffusion ; plan des lots : `construirePlanLots`)
  * @returns {Promise<{ ok: boolean, blob?: Blob, largeur?: number, hauteur?: number, avertissements: string[], erreur?: string }>}
  */
-export async function genererImagePng(pub, { logoUrl, filigrane = null, format = "portrait" } = {}) {
+export async function genererImagePng(pub, { logoUrl, filigrane = null, format = "portrait", construire = construireImage } = {}) {
   const avertissements = [];
   let hote = null;
   try {
@@ -69,7 +70,7 @@ export async function genererImagePng(pub, { logoUrl, filigrane = null, format =
       else { donnees = { ...pub, photos: [] }; avertissements.push("La photo principale n'a pas pu être lue : l'image est produite sans photo."); }
     }
     // Dimensions exactes du format choisi (portrait : IMAGE_LARGEUR × IMAGE_HAUTEUR).
-    const { css, corps, classe = "pf-image", largeur: L = IMAGE_LARGEUR, hauteur: H = IMAGE_HAUTEUR } = construireImage(donnees, { logoUrl, filigrane, format });
+    const { css, corps, classe = "pf-image", largeur: L = IMAGE_LARGEUR, hauteur: H = IMAGE_HAUTEUR } = construire(donnees, { logoUrl, filigrane, format });
     await chargerPolices();
     hote = document.createElement("div");
     hote.setAttribute("aria-hidden", "true");
