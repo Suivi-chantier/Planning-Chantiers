@@ -364,7 +364,7 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
   const choisisIndic = confPropre.indicateurs;
   const photosChoisies = confPropre.photos.map((c) => photosSource.find((p) => p.chemin === c)).filter(Boolean);
   const photosLibres = photosSource.filter((p) => !confPropre.photos.includes(p.chemin));
-  // Tâche P2 réseaux : la photo principale du support est la première photo RÉELLE choisie (même règle que les rendus).
+  // Tâche P2b réseaux : la photo principale du support est la première choisie, réelle ou visuel de projection (même règle que les rendus).
   const principaleSupport = ordonnerPhotosSupport(photosChoisies)[0] || null;
   const avecRendu = photosChoisies.some(estProjection);
   const miniature = (p) => (urls[p.chemin]
@@ -492,10 +492,8 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
                 </div>
               ))}
               {avecRendu && (
-                <div style={{ fontSize: 11.5, color: principaleSupport ? T.textMuted : "#dc2626" }}>
-                  {principaleSupport
-                    ? `Visuel de projection : la mention « ${MENTION_PROJECTION} » est incrustée sur l'image ; un rendu n'est jamais la photo principale (la première photo réelle passe en tête).`
-                    : "Aucune photo réelle choisie : un visuel de projection ne s'affiche jamais seul, ce support n'aura aucune photo."}
+                <div style={{ fontSize: 11.5, color: T.textMuted }}>
+                  {`Visuel de projection : la mention « ${MENTION_PROJECTION} » est incrustée sur l'image, y compris en photo principale du support.`}
                 </div>
               )}
               {photosLibres.map((p) => (

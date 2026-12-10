@@ -7,7 +7,7 @@
 // Étapes : choix (confirmation obligatoire, style, consigne, coût affiché) →
 // envoi (photo réduite à 1600 px, envoyée au serveur, qui seul détient la clé
 // Gemini) → aperçu (garder ou jeter). Gardé : enregistré comme un import de
-// « Visuel de projection » (mention incrustée, jamais photo principale).
+// « Visuel de projection » (mention incrustée ; photo principale possible, tâche P2b).
 import React, { useState } from "react";
 import {
   STYLES_RENDU_IA, LIBELLE_CONFIRMATION_RENDU, CONSIGNE_MAX, LIBELLE_BOUTON_RENDU_IA, texteCoutRendu, verifierDemandeRendu,

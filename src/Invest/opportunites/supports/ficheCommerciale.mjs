@@ -260,7 +260,7 @@ export function construireFiche(pub, { logoUrl = LOGO_FICHE_DEFAUT, reference = 
   // Carte du conseiller (tâche 3h réseaux) : feuille de style ajoutée seulement si elle est affichée.
   const css = (variante === "C" ? cssC(R) : cssA(R)) + (estContactConseiller(pub) ? cssContactConseiller(R, C) : "")
     // Visuels de projection (tâche P2 réseaux) : feuille de style de la mention seulement s'il y en a un.
-    + (aProjection(pub) ? cssVisuel(R, { taille: 8.5, galerie: ".gal", hauteurSeule: 130, plein: "right:30px;top:62px" }) : "");
+    + (aProjection(pub) ? cssVisuel(R, { taille: 8.5, galerie: ".gal", hauteurSeule: 130, plein: "right:30px;top:62px", taillePlein: 11 }) : "");
   const ref = typeof reference === "string" ? reference.trim() : "";
   const rangs = variante === "C" ? rangsC(pub, logo) : rangsA(pub, logo, cleCarte);
   const mesure_ = !!mesure;

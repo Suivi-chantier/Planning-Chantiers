@@ -23,6 +23,7 @@
 
 import { FORMAT_DONNEES } from "./sourceOpportunite.mjs";
 import { photoPrincipaleAffichee } from "./photosOpportunite.mjs";
+import { estProjection } from "./natureVisuel.mjs";
 
 export const A_CONFIRMER = "à confirmer";
 export const NON_DISPONIBLE = "—";
@@ -165,7 +166,8 @@ export const texteDemandes = texteInteresses;
 export function ligneOpportunite(opp, { bien = null, version = null, consultant = null, nbInteresses = null, nbDemandes = null, urlsSelection = {} } = {}) {
   const c = chiffresOpportunite(opp, version);
   // Photos figées de la version validée en priorité (tâche 10), sinon la sélection courante.
-  const cheminPhoto = photoPrincipaleAffichee(opp?.selection, version)?.chemin || null;
+  const principaleAffichee = photoPrincipaleAffichee(opp?.selection, version);
+  const cheminPhoto = principaleAffichee?.chemin || null;
   return {
     id: opp.id,
     reference: opp.reference,
@@ -176,6 +178,8 @@ export function ligneOpportunite(opp, { bien = null, version = null, consultant 
     // Photo principale de la sélection (copie du bucket, lien signé) en priorité ; sinon celle du bien.
     photo: (cheminPhoto && urlsSelection?.[cheminPhoto]) || bien?.photo || null,
     photoChemin: cheminPhoto,
+    // Tâche P2b réseaux : la vignette peut être un visuel de projection ; l'écran affiche alors la mention.
+    photoProjection: !!(cheminPhoto && urlsSelection?.[cheminPhoto] && estProjection(principaleAffichee)),
     consultantId: opp.consultant_id || null,
     consultant: consultant ? (consultant.nom || consultant.email || null) : null,
     majLe: opp.updated_at || opp.created_at || null,

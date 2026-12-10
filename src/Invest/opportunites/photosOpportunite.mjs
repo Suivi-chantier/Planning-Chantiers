@@ -18,8 +18,8 @@
 //                deux fois ; aucune adresse ni nom d'agence) ;
 //   - nature   : « projection » pour un visuel de projection (tâche P2 réseaux
 //                sociaux, natureVisuel.mjs) ; clé ABSENTE = photo réelle. Fixée à
-//                l'ajout, jamais modifiable ensuite ; un rendu n'est jamais la
-//                photo principale.
+//                l'ajout, jamais modifiable ensuite ; depuis la tâche P2b, un
+//                rendu peut être la photo principale (mention toujours incrustée).
 //   - generation : note de traçabilité d'un rendu généré par IA et gardé (tâche
 //                P3 réseaux sociaux, renduIa.mjs) : { service, modele, style, le }.
 //                Seulement sur un visuel de projection ; clé ABSENTE sinon. Jamais
@@ -103,9 +103,9 @@ export const photosDeSelection = (selection) => (Array.isArray(selection?.photos
 
 /**
  * Remet la sélection en ordre : ordre 1..n sans trou, exactement une principale
- * s'il y a au moins une photo RÉELLE (tâche P2 : un visuel de projection n'est
- * jamais principal ; la principale désignée si elle est réelle, sinon la première
- * photo réelle ; que des rendus → aucune principale). La nature est conservée.
+ * (la désignée, sinon la première) dès qu'il y a une photo. Tâche P2b (décision
+ * de Matthieu du 10/12/2026) : la principale peut être un visuel de projection ;
+ * aucune photo réelle n'est remontée d'office. La nature est conservée.
  */
 export function normaliser(photos) {
   const liste = (Array.isArray(photos) ? photos : [])
@@ -113,8 +113,8 @@ export function normaliser(photos) {
     .map((p, i) => ({ p, i }))
     .sort((a, b) => (Number.isFinite(a.p.ordre) ? a.p.ordre : 1e9) - (Number.isFinite(b.p.ordre) ? b.p.ordre : 1e9) || a.i - b.i)
     .map(({ p }) => p);
-  const designee = liste.findIndex((p) => p.principale === true && !estProjection(p));
-  const rangPrincipale = designee >= 0 ? designee : liste.findIndex((p) => !estProjection(p));
+  const designee = liste.findIndex((p) => p.principale === true);
+  const rangPrincipale = designee >= 0 ? designee : 0;
   return liste.map((p, i) => avecGeneration(avecNature({
     chemin: p.chemin, ordre: i + 1,
     principale: i === rangPrincipale,
@@ -131,7 +131,7 @@ function avecGeneration(photo, generation) {
 }
 
 /**
- * Ajoute une photo copiée (en dernière position) ; la première photo réelle devient principale.
+ * Ajoute une photo copiée (en dernière position) ; la première photo de la sélection devient principale.
  * Refuse au-delà de MAX_PHOTOS. `nature` : « projection » pour un rendu (tâche P2), sinon réelle.
  * `generation` : note d'un rendu IA gardé (tâche P3), conservée seulement sur un visuel de projection.
  */
@@ -157,10 +157,10 @@ export function deplacerPhoto(photos, chemin, sens) {
   return normaliser(liste.map((p, k) => ({ ...p, ordre: k + 1 })));
 }
 
-/** Désigne la principale (une seule). Chemin inconnu ou visuel de projection : rien ne change. */
+/** Désigne la principale (une seule), photo réelle ou visuel de projection (tâche P2b). Chemin inconnu : rien ne change. */
 export function designerPrincipale(photos, chemin) {
   const liste = normaliser(photos);
-  if (!liste.some((p) => p.chemin === chemin && !estProjection(p))) return liste;
+  if (!liste.some((p) => p.chemin === chemin)) return liste;
   return liste.map((p) => ({ ...p, principale: p.chemin === chemin }));
 }
 
@@ -188,8 +188,7 @@ export function evaluerPhotos(selection) {
   const liste = normaliser(photosDeSelection(selection));
   const selectionnees = liste.length === 0
     ? { ok: false, detail: "aucune photo sélectionnée" }
-    : liste.some((p) => p.principale) ? { ok: true, detail: null }
-      : { ok: false, detail: liste.every(estProjection) ? "aucune photo réelle pour la photo principale" : "aucune photo principale" };
+    : liste.some((p) => p.principale) ? { ok: true, detail: null } : { ok: false, detail: "aucune photo principale" };
   let droits;
   if (liste.length === 0) droits = { ok: false, detail: "aucune photo sélectionnée" };
   else {
@@ -202,10 +201,10 @@ export function evaluerPhotos(selection) {
 }
 
 /**
- * Point de checklist « au moins une photo réelle » (tâche P2, bloquant comme les
- * autres points automatiques) : une opportunité ne se diffuse jamais avec
- * uniquement des visuels de projection, et sa photo principale est réelle.
- * Sans aucune photo : le point « photos sélectionnées » le dit déjà.
+ * Point de checklist « au moins une photo réelle dans la sélection » (tâche P2,
+ * bloquant comme les autres points automatiques) : une opportunité ne se diffuse
+ * jamais avec uniquement des visuels de projection. Depuis la tâche P2b, la photo
+ * principale peut être un rendu : seule la présence d'une photo réelle compte.
  */
 export function evaluerPhotoReelle(photos) {
   const liste = normaliser(photos);
@@ -213,8 +212,6 @@ export function evaluerPhotoReelle(photos) {
   const rendus = liste.length - reelles;
   if (liste.length === 0) return { ok: false, detail: "aucune photo sélectionnée", reelles, rendus };
   if (reelles === 0) return { ok: false, detail: `uniquement ${rendus} visuel(s) de projection : ajoutez au moins une photo réelle`, reelles, rendus };
-  const principale = liste.find((p) => p.principale);
-  if (!principale || estProjection(principale)) return { ok: false, detail: "la photo principale doit être une photo réelle", reelles, rendus };
   return { ok: true, detail: null, reelles, rendus };
 }
 

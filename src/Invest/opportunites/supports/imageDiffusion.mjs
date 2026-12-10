@@ -23,9 +23,10 @@ import {
 import { photoValide, telephoneLisible } from "./carteConseiller.mjs";
 import { htmlMentionPleinCadre, cssVisuel } from "../natureVisuel.mjs";
 
-// Tâche P2 réseaux : la photo de fond est la photo principale du support, toujours RÉELLE
-// (`ordonnerPhotosSupport`). Si un visuel de projection y arrivait malgré tout, la mention
-// « Visuel de projection, non contractuel » est incrustée en haut à droite, non retirable.
+// Tâches P2 / P2b réseaux : la photo de fond est la photo principale du support, réelle ou
+// visuel de projection (décision de Matthieu du 10/12/2026). Pour un rendu, la mention
+// « Visuel de projection, non contractuel » est incrustée sur la photo (cartouche sombre au
+// contour or, au-dessus du dégradé), à l'écart du logo, de la ville et du titre ; non retirable.
 const cssProjectionFond = (R, pub, taille, plein) => (pub?.photos?.[0]?.projection === true ? cssVisuel(R, { taille, plein }) : "");
 
 // ─── Tâche 3h réseaux : carte du conseiller, en version sobre ────────────────

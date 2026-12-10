@@ -9,6 +9,7 @@ import { Carte, Pastille, Vide, Discret, Chiffre, dateCourte, ROUGE, ORANGE, BLE
 import DetailOpportunite from "./DetailOpportunite";
 import ReglagesModeles from "./supports/ReglagesModeles.jsx";
 import { estAdmin } from "./transitions.js";
+import { MENTION_PROJECTION } from "./natureVisuel.js";
 import { chargerLignesOpportunites } from "./listeSupabase.js";
 import TableauBordOpportunites from "./TableauBordOpportunites.jsx";
 import {
@@ -37,7 +38,15 @@ function Valeur({ T, texte, manquant }) {
 function Visuel({ T, ligne }) {
   const [casse, setCasse] = useState(false);
   if (ligne.photo && !casse) {
-    return <img src={ligne.photo} alt="" loading="lazy" onError={() => setCasse(true)} style={{ width: "100%", height: 130, objectFit: "cover", display: "block", borderRadius: "14px 14px 0 0" }} />;
+    const img = <img src={ligne.photo} alt="" loading="lazy" onError={() => setCasse(true)} style={{ width: "100%", height: 130, objectFit: "cover", display: "block", borderRadius: "14px 14px 0 0" }} />;
+    if (!ligne.photoProjection) return img;
+    // Tâche P2b réseaux : visuel de projection en photo principale → mention incrustée sur la vignette.
+    return (
+      <div data-nature="projection" style={{ position: "relative" }}>
+        {img}
+        <b style={{ position: "absolute", left: 6, bottom: 6, maxWidth: "calc(100% - 12px)", background: "rgba(7,20,38,.84)", color: "#fff", fontSize: 11, fontWeight: 600, lineHeight: 1.2, padding: "3px 7px", borderRadius: 5, border: "1px solid rgba(214,168,76,.75)", pointerEvents: "none" }}>{MENTION_PROJECTION}</b>
+      </div>
+    );
   }
   return (
     <div aria-hidden style={{ height: 130, borderRadius: "14px 14px 0 0", display: "flex", alignItems: "center", justifyContent: "center",

@@ -37,7 +37,8 @@
 // et la référence ne sont jamais retirables.
 // Visuels de projection (tâche P2 réseaux) : chaque photo porte `projection:
 // true` si elle est un rendu (clé absente sinon) ; la page incruste alors
-// « Visuel de projection, non contractuel » ; un rendu n'est jamais principal.
+// « Visuel de projection, non contractuel ». Tâche P2b : un rendu peut être la
+// photo principale (page et aperçu de lien), sa mention reste incrustée.
 
 import { MENTION_PREVISIONNELLE } from "../ficheClientInvestisseur.mjs";
 import { cheminValide } from "./photosOpportunite.mjs";
@@ -88,11 +89,12 @@ export function cheminsPhotosPubliques(colonne, opportuniteId) {
  */
 export function reponsePublique(colonne, { urlsParChemin = {}, opportuniteId } = {}) {
   const c = colonne && typeof colonne === "object" ? colonne : {};
-  // Tâche P2 réseaux sociaux : `projection` (booléen) suit chaque visuel de projection figé ; la
-  // principale est toujours une photo réelle (jamais un rendu, même si la première photo manque).
+  // Tâche P2 réseaux sociaux : `projection` (booléen) suit chaque visuel de projection figé.
+  // Tâche P2b : la principale est celle figée (réelle ou rendu), sinon la première photo restante.
   const valides = liste(c.photos, MAX_PHOTOS_PUBLIQUES)
     .filter((p) => cheminValide(opportuniteId, p?.chemin) && typeof urlsParChemin?.[p.chemin] === "string" && /^https:\/\//.test(urlsParChemin[p.chemin]));
-  const iPrincipale = valides.findIndex((p) => p?.projection !== true);
+  const iFigee = valides.findIndex((p) => p?.principale === true);
+  const iPrincipale = valides.length ? Math.max(iFigee, 0) : -1;
   const photos = valides.map((p, i) => ({ url: urlsParChemin[p.chemin], principale: i === iPrincipale, ...(p?.projection === true ? { projection: true } : {}) }));
   const mentions = texteSimple(c.mentions, 10).filter((m) => m !== MENTION_PREVISIONNELLE);
   const vis = visibiliteFigee(c);
@@ -197,8 +199,9 @@ export function etatApercuLien(supports, { opportuniteId, versionCouranteId } = 
 export function balisesOpenGraph(rep, { urlPage = "", urlApercu = "" } = {}) {
   const { titre, description } = textesApercu(rep);
   const paysage = typeof urlApercu === "string" && /^https:\/\//.test(urlApercu) ? urlApercu : "";
-  // Jamais un visuel de projection en aperçu de lien (tâche P2) : la principale réelle seulement.
-  const image = paysage || (rep?.photos || []).find((p) => p.principale && p.projection !== true)?.url || "";
+  // Tâche P2b : la photo principale, même un visuel de projection. Son fichier (copie de
+  // l'opportunité) porte la mention dessinée dans l'image (photosSupabase.js, bandeau en bas).
+  const image = paysage || (rep?.photos || []).find((p) => p.principale)?.url || "";
   const dimensions = paysage ? [
     `<meta property="og:image:type" content="image/png">`,
     `<meta property="og:image:width" content="${FORMAT_APERCU.largeur}">`,

@@ -15,8 +15,8 @@
 //  - style choisi dans une liste fixe ; consigne libre courte (facultative) ;
 //  - coût estimé affiché AVANT l'envoi (TARIF_RENDU_IA, relevé du 10/12/2026) ;
 //  - un rendu gardé est un « Visuel de projection » comme un import (dossier
-//    `projections/`, nature `projection`, mention incrustée), jamais photo
-//    principale, avec une note `generation` (service, modèle, style, date)
+//    `projections/`, nature `projection`, mention incrustée), qui peut être
+//    désigné photo principale (tâche P2b), avec une note `generation` (service, modèle, style, date)
 //    qui ne sort jamais dans les données publiques (liste blanche).
 import { estProjection } from "./natureVisuel.mjs";
 

@@ -70,7 +70,7 @@ export function evaluerParcours({ opportunite = {}, donnees = null, checklist = 
   // 3 Photos : sélection, principale, droits, aucune adresse reconnaissable.
   // Depuis le 09/12/2026 : case cochée à la main « aucune photo ne permet de retrouver l'adresse ».
   m.photos = [...manque(checklist, "photos_selectionnees", "Photos à sélectionner"), ...manque(checklist, "droits_photos", "Droits des photos à vérifier"),
-    ...manque(checklist, "photo_reelle", "Au moins une photo réelle à ajouter (les visuels de projection ne suffisent pas)"),
+    ...manque(checklist, "photo_reelle", "Au moins une photo réelle à ajouter à la sélection (les visuels de projection ne suffisent pas, même en photo principale)"),
     ...manque(checklist, "photos_sans_adresse", "Adresse à vérifier sur les photos")];
   if (!checklist) m.photos.push("Photos non évaluées");
 

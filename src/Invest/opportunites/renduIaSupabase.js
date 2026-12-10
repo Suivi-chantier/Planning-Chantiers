@@ -7,7 +7,7 @@
 // Règles (style, coût, confirmation, note de traçabilité) : renduIa.mjs.
 // Le rendu gardé suit EXACTEMENT le chemin d'un import de « Visuel de
 // projection » (importerPhotos, nature « projection ») : dossier `projections/`
-// du bien, mention incrustée dans le fichier, jamais photo principale.
+// du bien, mention incrustée dans le fichier (photo principale possible, tâche P2b).
 import { supabase } from "../../supabase";
 import { TACHE_RENDU_IA, MIME_ENVOI, dimensionsEnvoi, noteGeneration, nomFichierRendu } from "./renduIa.js";
 import { detecterFormat, FORMATS_ACCEPTES } from "./importPhotos.js";
