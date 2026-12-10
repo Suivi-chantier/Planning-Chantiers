@@ -141,11 +141,35 @@ const CHECK_OK = [{ cle: "photos_sans_adresse", libelle: "x", mode: "manuel", ok
 const q = (v) => `'${JSON.stringify(v).replace(/'/g, "''")}'::jsonb`;
 let db;
 const E = {};
+// Migrations portail chargées avant 9a/9b, dans l'ordre (comme verif-portail-apercu) : l'aperçu lit toutes les vues portail_*.
+const PORTAIL = ["20261001200000_portail_client_invest_lecture", "20261001210000_portail_client_invest_documents", "20261001220000_portail_client_invest_ecran",
+  "20261002180000_portail_client_invest_reponses", "20261002200000_portail_client_invest_depots", "20261209160000_portail_client_invest_apercu",
+  "20261209210000_portail_client_invest_conseiller", "20261209220000_portail_client_invest_client_doit_agir", "20261210090000_portail_client_invest_recherche",
+  "20261210120000_portail_client_invest_biens"].map((n) => `supabase/migrations/${n}.sql`);
 async function base() {
-  const d = await nouvelleBase(["supabase/migrations/20261001190000_portail_client_invest_liaison.sql", "supabase/migrations/20261130150000_invest_opportunites.sql"]);
+  const d = await nouvelleBase(["supabase/migrations/20261001190000_portail_client_invest_liaison.sql"]);
+  // Tables du dossier que lisent les vues portail (structure minimale, comme verif-portail-apercu).
   await d.exec(`
-    alter table public.invest_dossiers add column if not exists lettre_mission_statut text;
-    create table public.invest_dossier_etapes (id uuid primary key default gen_random_uuid(), dossier_id uuid, etape text, statut text);
+    alter table public.invest_clients add column if not exists telephone text;
+    alter table public.invest_dossiers add column if not exists libelle text, add column if not exists date_ouverture date,
+      add column if not exists lettre_mission_statut text, add column if not exists lettre_mission_signee_le date,
+      add column if not exists portail_visible boolean not null default false,
+      add column if not exists conseiller_id uuid references public.utilisateurs(id), add column if not exists created_at timestamptz default now();
+    create table public.invest_dossier_etapes (id uuid primary key default gen_random_uuid(), dossier_id uuid, operation_id uuid, etape text, statut text, date_debut date, date_fin date, commentaire text,
+      balle text, balle_utilisateur_id uuid, balle_tiers_libelle text);
+    create table public.invest_dossier_evenements (id uuid primary key default gen_random_uuid(), dossier_id uuid, client_id uuid, type text, resume text, survenu_le timestamptz default now(), visible_client boolean not null default false);
+    create table public.invest_mission_actions (id uuid primary key default gen_random_uuid(), client_id uuid, dossier_id uuid, step_label text, action_title text, status text, due_date date, completed_at timestamptz, commentaire text);
+    create table public.invest_structuration_patrimoniale (id uuid primary key default gen_random_uuid(), client_id uuid, donnees jsonb, created_at timestamptz default now());
+    do $$ declare t text; begin
+      foreach t in array array['invest_dossiers','invest_dossier_etapes','invest_dossier_evenements','invest_mission_actions'] loop
+        execute format('alter table public.%I enable row level security', t);
+        execute format('grant all on public.%I to authenticated, service_role', t);
+        execute format('create policy ouvert on public.%I for all to authenticated using (true) with check (true)', t);
+        execute format('create policy profero_collaborateurs_seulement on public.%I as restrictive for all to authenticated using ((select public.est_collaborateur_actif())) with check ((select public.est_collaborateur_actif()))', t);
+      end loop; end $$;`);
+  for (const f of PORTAIL) await d.exec(lire(f));
+  await d.exec(lire("supabase/migrations/20261130150000_invest_opportunites.sql"));
+  await d.exec(`
     create or replace function public.invest_peut_voir(p text) returns boolean language sql stable security definer set search_path = public as $$
       select exists (select 1 from utilisateurs where email = auth.email() and actif and (role in ('admin','commercial') or (role = 'opps_seul' and p = 'opportunites'))) $$;
     insert into auth.users (id, email) values ('${UB}','b@exemple.fr'), ('00000000-0000-0000-0000-0000000000a9','opps@test.fr');
@@ -269,7 +293,11 @@ test("10. banc : photos — un nombre, jamais un chemin ; seulement le client pr
 test("11. banc : aperçu admin = écran du client (mémorandums compris) ; refusé aux autres", async () => {
   const ap = await sous(db, "authenticated", J.admin, `select public.portail_apercu_client($1) v`, [ID.cA]);
   assert.ok(!ap.erreur, ap.erreur?.message);
-  assert.deepEqual(ap.rows[0].v.memorandums, await memos(J.client));
+  // Même lecture que l'écran du client (sa vue, ses colonnes), mise au même format JSON que l'aperçu.
+  const ecran = await sous(db, "authenticated", J.client, `select coalesce(jsonb_agg(to_jsonb(x) order by x.envoi_id), '[]'::jsonb) v from (select ${COLONNES_MEMORANDUMS.join(", ")} from public.portail_memorandums) x`);
+  assert.ok(!ecran.erreur, ecran.erreur?.message);
+  assert.ok(ap.rows[0].v.memorandums.length > 0);
+  assert.deepEqual(ap.rows[0].v.memorandums, ecran.rows[0].v);
   const vue = propsApercu({ data: ap.rows[0].v, error: null });
   assert.equal(vue.etat, "pret");
   assert.equal(etatMemorandum(sectionMemorandums(vue.espace.memorandums), E.a1).etat, "disponible");
@@ -353,6 +381,18 @@ test("17. mémorandum du client : mêmes lignes que le figé, aucune mention int
   assert.match(html, /version 2, validée le 10\/12\/2026/);
   const avec = construireHtmlMemorandum(donneesMemorandumClient({ proposition: { ...prop, adresse: "1 rue Fictive, 99000 Villetest" }, ligne }), { client: true, adresse: "1 rue Fictive, 99000 Villetest" });
   assert.match(avec, /Adresse :<\/b> 1 rue Fictive/);
+  // Décision de Matthieu (10/12) : montrés au client — total « honoraires inclus » (sans le détail), typologie,
+  // lots avant / après (dès qu'une valeur est connue, comme au bureau) et texte libre du conseiller.
+  for (const s of Object.keys(CAS)) {
+    const contenu = structuredClone(CAS[s].prep.contenu);
+    const h = construireHtmlMemorandum(donneesMemorandumClient({ proposition: { ...prop, strategie: CAS[s].opportunite.strategie }, ligne: { ...ligne, contenu } }), { client: true });
+    for (const x of ["Investissement global (honoraires inclus)", "Typologie", "accompagnement Profero Invest", "Accompagnement fictif"])
+      assert.ok(h.includes(x), `${s} : « ${x} » montré au client`);
+    assert.ok(!/dont honoraires/i.test(h), `${s} : jamais le détail des honoraires`);
+    contenu.memo.avant_apres = [{ libelle: "Nombre de logements", avant: { libelle: "", texte: "1", nature: "constaté", aConfirmer: false }, apres: { libelle: "", texte: "3", nature: "estimé", aConfirmer: false } }];
+    const aa = construireHtmlMemorandum(donneesMemorandumClient({ proposition: prop, ligne: { ...ligne, contenu } }), { client: true });
+    assert.match(aa, /Les lots avant \/ après/, `${s} : avant / après montré`);
+  }
   const bureau = construireHtmlMemorandum(m);
   assert.match(bureau, /sur une ligne distincte/, "mémorandum du bureau inchangé");
 });
@@ -364,7 +404,7 @@ test("18. écran : galerie et bouton « Voir le mémorandum » dans le détail ;
   const dossier = join(racine, "node_modules/.cache/verif-portail-photos-memorandum"); mkdirSync(dossier, { recursive: true });
   const sortie = join(dossier, `ecran-${Date.now()}.mjs`);
   await esbuild.build({ entryPoints: [join(racine, "src/Portail/PortailEcran.jsx")], outfile: sortie, bundle: true, format: "esm", platform: "node",
-    jsx: "automatic", loader: { ".js": "jsx" }, external: ["react", "react-dom", "react/jsx-runtime"], logLevel: "silent" });
+    jsx: "automatic", loader: { ".js": "jsx" }, packages: "external", resolveExtensions: [".jsx", ".js", ".mjs", ".json"], logLevel: "silent" }); // comme verif-portail-ecran
   const M = await import(sortie);
   const React = require("react");
   const { renderToStaticMarkup } = require("react-dom/server");
