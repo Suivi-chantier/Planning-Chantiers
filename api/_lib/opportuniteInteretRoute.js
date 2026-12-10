@@ -19,11 +19,15 @@
 //   OPPORTUNITE_HMAC_SECRET              — clé de signature de l'horodatage du formulaire
 //   OPPORTUNITE_IP_SEL                   — sel secret de l'empreinte d'adresse IP
 // Absentes : la route répond 503 (jamais de valeur par défaut).
+// E-mails de la demande (tâche 3k réseaux, facultatifs : absents, la demande est
+// enregistrée et l'échec d'envoi est écrit sur la ligne) : RESEND_KEY, RESEND_FROM,
+// APP_BASE_URL — voir ./opportuniteEmails.js.
 
 const { createClient } = require("@supabase/supabase-js");
 const { lirePagePublique } = require("./opportunitePublique");
 const { creerLimiteur, ipDe } = require("./limiteDebit");
 const { signerHorodatage, creerDepot, traiterEnvoi } = require("./opportuniteInteret");
+const { configurationParDefaut: configurationEmails } = require("./opportuniteEmails");
 
 const limiteurParDefaut = creerLimiteur({ max: 20, fenetreMs: 60_000 });
 
@@ -56,6 +60,8 @@ function dependancesParDefaut() {
     depot: () => creerDepot((admin ||= createClient(url, cle, { auth: { persistSession: false } }))),
     limiteur: limiteurParDefaut,
     maintenant: () => new Date(),
+    // Tâche 3k réseaux : e-mails après l'enregistrement (RESEND_KEY, RESEND_FROM, APP_BASE_URL).
+    emails: configurationEmails(),
   };
 }
 
@@ -79,7 +85,7 @@ function creerGestionnaireInteret(surcharges = {}) {
     const jeton = Array.isArray(brut) ? brut[0] : brut;
 
     // Même contrôle que la lecture publique : jeton, page activée, commercialisée, version valable.
-    const mod = { pagePublique: await import("../../src/Invest/opportunites/pagePublique.mjs"), demande: await import("../../src/Invest/opportunites/demandePublique.mjs") };
+    const mod = { pagePublique: await import("../../src/Invest/opportunites/pagePublique.mjs"), demande: await import("../../src/Invest/opportunites/demandePublique.mjs"), emails: await import("../../src/Invest/opportunites/emailsDemande.mjs") };
     let lecture;
     try { lecture = await lirePagePublique({ jeton, admin: deps.admin(), aujourdhui: deps.maintenant().toISOString().slice(0, 10), mod: mod.pagePublique, sansPhotos: true }); }
     catch { lecture = { ok: false, code: "erreur" }; }
@@ -95,7 +101,7 @@ function creerGestionnaireInteret(surcharges = {}) {
     if (!corps) return repondre(res, 400, { erreur: "invalide", champs: [] });
     const r = await traiterEnvoi({
       corps, jeton, lecture, mod, depot: deps.depot(), cles: deps.cles, maintenantMs: deps.maintenant().getTime(),
-      ip: ipDe(req), userAgent: req.headers && req.headers["user-agent"],
+      ip: ipDe(req), userAgent: req.headers && req.headers["user-agent"], emails: deps.emails,
     });
     return repondre(res, r.statut, r.corps);
   };

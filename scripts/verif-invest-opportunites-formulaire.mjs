@@ -646,8 +646,11 @@ test("3j-c. page : 4 champs marqués *, message sous chaque champ, Envoyer expli
   assert.ok(page.includes("resumeErreurs(verif.champs)"));
   // Côté serveur, le corps 400 porte les messages fabriqués par le module (jamais la saisie).
   assert.match(lire("api/_lib/opportuniteInteret.js"), /champs: v\.champs, messages: v\.messages, message: demandeMod\.resumeErreurs\(v\.champs\)/);
-  // Aucune migration ni contrainte ajoutée : la table d'attente garde ses colonnes facultatives.
-  assert.deepEqual(readdirSync(new URL("../supabase/migrations", import.meta.url)).filter((f) => /opportunite_demandes/.test(f)), ["20261201170000_invest_opportunite_demandes.sql"]);
+  // Aucune contrainte ajoutée par 3j : la table d'attente garde ses colonnes facultatives. La seule autre
+  // migration de la table est celle du suivi des e-mails (tâche 3k réseaux), quatre colonnes nullable
+  // sans contrainte sur les champs du formulaire (vérifiée par verif-invest-opportunites-emails-demande).
+  assert.deepEqual(readdirSync(new URL("../supabase/migrations", import.meta.url)).filter((f) => /opportunite_demandes/.test(f)).sort(), ["20261201170000_invest_opportunite_demandes.sql", "20261210150000_invest_opportunite_demandes_suivi_emails.sql"]);
+  assert.ok(!/\b(nom|prenom|email|telephone)\b\s+text|set not null/i.test(lire("supabase/migrations/20261210150000_invest_opportunite_demandes_suivi_emails.sql").replace(/--[^\n]*/g, "")), "3k ne touche aucun champ du formulaire");
 });
 
 test("3j-d. ville = secteur → un seul affichage (page, aperçu de lien, texte, bloc Localisation) ; ville ≠ secteur → « ville · secteur »", () => {
@@ -707,7 +710,12 @@ test("27. branchements : page publique (formulaire, deux boutons, piège caché,
   assert.ok(!/supabase|Date\.now|new Date\(\)|Math\.random|fetch\(|node:crypto/.test(pur), "module pur");
   assert.match(lire("src/Renovation/journalMaj.js"), /Invest : formulaire d'intérêt sur la page d'une opportunité/);
   assert.match(lire(".github/workflows/verify-invest-opportunites-formulaire.yml"), /verif-invest-opportunites-formulaire\.mjs/);
-  assert.ok(!/send-email|resend/i.test((lire("api/_lib/opportuniteInteretRoute.js") + lire("api/_lib/opportuniteInteret.js")).replace(/\/\/[^\n]*/g, "")), "aucun e-mail sortant : notification interne seulement");
+  // Tâche 3k réseaux : les e-mails existent désormais, mais UNIQUEMENT par le module dédié, après l'enregistrement,
+  // jamais par la route HTTP /api/send-email, et la route du formulaire ne parle pas elle-même à Resend.
+  const routeEtTraitement = (lire("api/_lib/opportuniteInteretRoute.js") + lire("api/_lib/opportuniteInteret.js")).replace(/\/\/[^\n]*/g, "");
+  assert.ok(!/send-email|api\.resend\.com/i.test(routeEtTraitement), "aucun appel à /api/send-email ni à Resend en direct depuis la route du formulaire");
+  assert.match(routeEtTraitement, /require\("\.\/opportuniteEmails"\)/, "e-mails par api/_lib/opportuniteEmails.js seulement");
+  assert.ok(routeEtTraitement.indexOf("await depot.inserer(") < routeEtTraitement.indexOf("envoyerEmailsDemande({"), "la demande est enregistrée avant tout e-mail");
 });
 
 await lancer();

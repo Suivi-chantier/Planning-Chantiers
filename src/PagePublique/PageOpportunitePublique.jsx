@@ -24,7 +24,7 @@ import { htmlLogoGroupe, LOGO_SYMBOLE_DEFAUT } from "../Invest/logoGroupe.js";
 import { urlCarteVille, cleGoogleMapsNavigateur } from "../Invest/opportunites/supports/carteVille.js";
 import { lienTelephone, lienWhatsappPublic, lienRdvValide, photoValide, initiales, ROLE_PUBLIC, telephoneLisible } from "../Invest/opportunites/supports/carteConseiller.js";
 import { lieuPublic } from "../Invest/opportunites/supports/lieuPublic.js";
-import { validerDemande, resumeErreurs, LIBELLES_CHAMPS } from "../Invest/opportunites/demandePublique.js";
+import { validerDemande, resumeErreurs, LIBELLES_CHAMPS, MESSAGE_MERCI, MESSAGE_MERCI_CONFIRMATION } from "../Invest/opportunites/demandePublique.js";
 
 const LOGO_HTML = htmlLogoGroupe({ symboleUrl: LOGO_SYMBOLE_DEFAUT, variante: "clair", hauteur: 52 });
 const C = { marine: "#071426", bleu: "#133477", or: "#d6a84c", orFonce: "#b8872c", creme: "#f7f1e5", encre: "#111827", doux: "#667085", bord: "rgba(15,23,42,.12)" };
@@ -184,8 +184,9 @@ function FormulaireInteret({ jeton, rep, objet, onFermer }) {
         method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({ jeton, t: acces.t, ...champs }),
       });
-      if (r.status === 200) return setEnvoi({ statut: "ok", message: "Merci, nous revenons vers vous.", champs: [] });
       let j = {}; try { j = await r.json(); } catch { /* corps vide */ }
+      // Tâche 3k réseaux : « Un e-mail de confirmation vous a été envoyé. » seulement si le serveur l'a réellement envoyé.
+      if (r.status === 200) return setEnvoi({ statut: "ok", message: j.message === MESSAGE_MERCI_CONFIRMATION ? MESSAGE_MERCI_CONFIRMATION : MESSAGE_MERCI, champs: [] });
       if (r.status === 404) return setEnvoi({ statut: "erreur", champs: [], message: "Cette page n'est plus disponible." });
       if (r.status === 429) return setEnvoi({ statut: "erreur", champs: [], message: "Trop de demandes pour le moment. Réessayez plus tard" + (email ? ` ou écrivez-nous à ${email}.` : ".") });
       if (j.erreur === "trop_rapide") return setEnvoi({ statut: "erreur", champs: [], message: "Merci de patienter quelques secondes, puis d'appuyer de nouveau sur Envoyer." });

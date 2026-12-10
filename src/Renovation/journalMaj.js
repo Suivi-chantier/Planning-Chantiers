@@ -80,6 +80,14 @@ export const JOURNAL_MAJ = [
   },
   {
     date: "2026-12-10",
+    type: "nouveaute",
+    titre: "Opportunités : e-mail de confirmation au prospect et demande envoyée au conseiller, en copie à contact@groupe-profero.com",
+    pages: [{ id: "opportunites", label: "Opportunités" }],
+    quoi: "Quand une personne envoie le formulaire « Je suis intéressé » de la page publique d'une opportunité, sa demande est toujours enregistrée d'abord, comme avant. Ensuite, deux e-mails partent. Le prospect reçoit une confirmation : remerciement, titre et référence de l'opportunité (et référence du bien), ville, « votre conseiller vous recontacte », la carte du conseiller telle qu'elle a été validée (nom, téléphone, e-mail, WhatsApp, lien de rendez-vous ; à défaut les coordonnées générales), le lien vers la page, la mention prévisionnelle et la phrase sur ses données. Cette confirmation ne contient jamais l'adresse du bien ni ce que la personne a écrit, et une même adresse e-mail n'en reçoit qu'une par opportunité sur 24 heures. Le conseiller reçoit la demande complète (nom, prénom, e-mail, téléphone, budget, message, date) avec une copie à contact@groupe-profero.com : il lui suffit de répondre à l'e-mail pour écrire au prospect. L'adresse du conseiller n'est utilisée que si elle se termine par @groupe-profero.com ; sinon, seule contact@groupe-profero.com reçoit la demande. Sur la page, le message « Merci, nous revenons vers vous. » est complété par « Un e-mail de confirmation vous a été envoyé. » seulement si l'envoi a réellement réussi.",
+    comment: "Rien à faire pour envoyer. Dans une opportunité, section « Demandes reçues », chaque demande indique maintenant « Confirmation envoyée le … » ou « non envoyée : raison », et « Conseiller prévenu le … » ou « échec : raison ». Les demandes reçues avant cette mise à jour affichent « envoi non suivi (demande antérieure) » : aucun e-mail n'est renvoyé pour elles.",
+  },
+  {
+    date: "2026-12-10",
     type: "amelioration",
     titre: "Opportunités : formulaire « Je suis intéressé » — nom, prénom, e-mail et téléphone obligatoires ; ville affichée une seule fois",
     pages: [{ id: "opportunites", label: "Opportunités" }],
