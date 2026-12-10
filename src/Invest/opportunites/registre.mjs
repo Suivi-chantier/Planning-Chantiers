@@ -44,8 +44,25 @@ export const VARIANTES_IMAGE = Object.freeze({ portrait: "A", story: "A-story", 
  */
 export const VARIANTES_PLAN_LOTS = Object.freeze({ portrait: "plan-lots", carre: "plan-lots-carre" });
 
-/** Variante enregistrée selon le format de l'éditeur (fiche : variante des réglages ; texte : version choisie ; image : format choisi ; plan des lots : `planLots`). */
-export function varianteDe(type, { varianteFiche, formatTexte, formatImage, planLots = false } = {}) {
+/**
+ * Carrousel (réseaux sociaux, tâche 4) : chaque visuel est une image (type « image »), le PDF
+ * « document LinkedIn » un PDF (type « fiche », seul type PDF à variante libre) ; aucune nouvelle
+ * valeur de type en base. Variante = position du visuel dans le carrousel (1 à 6), préfixe
+ * selon le format : `carrousel-1`… (portrait), `carrousel-carre-1`… (carré) ; PDF :
+ * `carrousel-pdf`, `carrousel-carre-pdf`.
+ */
+export const PREFIXES_CARROUSEL = Object.freeze({ portrait: "carrousel", carre: "carrousel-carre" });
+export const CARROUSEL_MAX_VISUELS = 6;
+/** Variante d'un visuel (rang 1 à 6) ou du PDF (`rang` = "pdf") ; null si le rang est hors limites. */
+export function varianteCarrousel(format, rang) {
+  const prefixe = PREFIXES_CARROUSEL[format] || PREFIXES_CARROUSEL.portrait;
+  if (rang === "pdf") return `${prefixe}-pdf`;
+  return Number.isInteger(rang) && rang >= 1 && rang <= CARROUSEL_MAX_VISUELS ? `${prefixe}-${rang}` : null;
+}
+
+/** Variante enregistrée selon le format de l'éditeur (fiche : variante des réglages ; texte : version choisie ; image : format choisi ; plan des lots : `planLots` ; carrousel : `carrousel` = rang ou "pdf"). */
+export function varianteDe(type, { varianteFiche, formatTexte, formatImage, planLots = false, carrousel = null } = {}) {
+  if (carrousel !== null && carrousel !== undefined && (type === "image" || (type === "fiche" && carrousel === "pdf"))) return varianteCarrousel(formatImage, carrousel);
   if (type === "fiche") return varianteFiche === "C" ? "C" : "A";
   if (type === "memorandum") return "C";
   if (type === "image" && planLots) return VARIANTES_PLAN_LOTS[formatImage] || VARIANTES_PLAN_LOTS.portrait;
