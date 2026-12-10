@@ -105,6 +105,14 @@ on:
       - 'scripts/verif-portail-messages.mjs'
       - 'src/Invest/crm/MessagesClient.jsx'
       - 'src/Invest/crm/MessagesClientEcran.jsx'
+      - 'supabase/migrations/20261210230000_portail_client_invest_alerte_messages.sql'
+      - 'sql/202612_portail_client_invest_alerte_messages_rollback.sql'
+      - 'scripts/verif-portail-alerte-messages.mjs'
+      - 'src/Invest/crm/alerteMessages.*'
+      - 'src/Invest/crm/AlerteMessagesEcran.jsx'
+      - 'src/Invest/notificationsAuto.mjs'
+      - 'src/Invest/notifications.jsx'
+      - 'src/Renovation/relevesHeures.mjs'
       - '.github/workflows/verify-portail-client-invest.yml'
 
 permissions:
@@ -161,3 +169,5 @@ jobs:
         run: node scripts/verif-portail-sans-reponse.mjs
       - name: Fil de messages client ↔ conseiller (« Réponse sous 72 h ouvrées », chaque client ne voit et n'écrit que son fil, message vide / trop long / piégé / e-mail / lien refusés, téléphone permis, même règle à l'écran et en base, 30 messages par heure, double envoi = un message, réponse du bureau signée du nom, refus hors droits, aucune écriture directe, aperçu identique sans rien marquer comme lu, retour arrière avec sauvegarde)
         run: node scripts/verif-portail-messages.mjs
+      - name: Alerte au bureau à chaque message d'un client (une notification au conseiller, sinon au responsable d'équipe, sinon personne et c'est affiché ; une seule notification non lue par client en cas de rafale ; lue quand le bureau a lu ou répondu ; panne de notification = message enregistré quand même et trace visible ; déclencheurs sans SECURITY DEFINER ; heures ouvrées avec week-ends et jours fériés ; bandeau aux états distincts ; retour arrière avec sauvegarde)
+        run: node scripts/verif-portail-alerte-messages.mjs

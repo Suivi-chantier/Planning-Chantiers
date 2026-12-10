@@ -29,6 +29,8 @@ export const CATEGORIES = Object.freeze([
   { code: "retard", libelle: "En retard" },
   { code: "bloque", libelle: "Bloqué" },
   { code: "aujourdhui", libelle: "Aujourd'hui" },
+  // Message d'un client dans son espace (projet portail-client-invest, tâche 13) : ligne écrite par la base.
+  { code: "message", libelle: "Message d'un client" },
   { code: "confie", libelle: "Confié par un collègue" },
 ]);
 const RANG = Object.fromEntries(CATEGORIES.map((c, i) => [c.code, i]));

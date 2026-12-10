@@ -3,12 +3,13 @@
 // MessagesClient.jsx). Le fil est mis en forme par filBureau() (src/Portail/messagesVue.mjs).
 //
 // États distincts : chargement, erreur de lecture (rouge, jamais « aucun message »), base pas encore à jour
-// (orange), aucun message, fil. La zone de réponse n'existe que si `onRepondre` est fourni et que le fil est lisible.
+// (orange), aucun message, fil. `bandeau` : alerte « messages non lus » (tâche 13, AlerteMessagesEcran), placée sous
+// l'engagement. La zone de réponse n'existe que si `onRepondre` est fourni et que le fil est lisible.
 import React from "react";
 import { SectionBloc, Carte, Discret, ROUGE, ORANGE, VERT } from "./ui";
 import { TEXTES_MESSAGES_BUREAU as TX, MESSAGE_MAX } from "../../Portail/messagesVue.js";
 
-export default function MessagesClientEcran({ T, fil, saisie = "", onSaisie, onRepondre, onMarquerLus, occupe = false, retour = null, onReessayer }) {
+export default function MessagesClientEcran({ T, fil, bandeau = null, saisie = "", onSaisie, onRepondre, onMarquerLus, occupe = false, retour = null, onReessayer }) {
   const e = fil?.etat || "chargement";
   const sous = { fontSize: 12.5, color: T.textMuted, lineHeight: 1.5 };
   const peutRepondre = typeof onRepondre === "function" && (e === "pret" || e === "vide");
@@ -16,6 +17,7 @@ export default function MessagesClientEcran({ T, fil, saisie = "", onSaisie, onR
     <SectionBloc T={T} titre={TX.titre}><Carte T={T}>
       <div data-messages-bureau={e}>
         <div style={{ ...sous, marginBottom: 8 }}>{TX.engagement}</div>
+        {bandeau}
         {e === "chargement" && <Discret T={T}>{fil?.texte || TX.chargement}</Discret>}
         {e === "erreur" && (
           <div role="alert" style={{ color: ROUGE, fontSize: 12.5 }}>

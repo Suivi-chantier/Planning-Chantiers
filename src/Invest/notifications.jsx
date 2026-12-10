@@ -318,8 +318,9 @@ export function ClocheNotifications({ profil, theme = "dark", onNaviguer, collap
   };
 
   const compte = compterNonLues(entrees);
-  const COULEURS = { retard: DA, bloque: "#c2410c", aujourdhui: WA, confie: T.accent };
-  const LIMITES = { retard: 8, bloque: 8, aujourdhui: 8, confie: 15 };
+  // « message » : message d'un client dans son espace (portail-client-invest, tâche 13), ouvre la fiche client.
+  const COULEURS = { retard: DA, bloque: "#c2410c", aujourdhui: WA, message: "#3f6fd1", confie: T.accent };
+  const LIMITES = { retard: 8, bloque: 8, aujourdhui: 8, message: 8, confie: 15 };
 
   return (
     <div ref={conteneur} style={{ position: "relative", flexShrink: 0 }}>
