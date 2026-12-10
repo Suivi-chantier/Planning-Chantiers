@@ -5,6 +5,8 @@ on:
     paths:
       - 'src/Invest/opportunites/**'
       - 'api/_lib/opportunitePublique.js'
+      - 'api/_lib/opportuniteEmails.js'
+      - 'api/_lib/opportuniteInteretRoute.js'
       - 'src/PagePublique/**'
       - 'src/Invest/ficheClientInvestisseur.mjs'
       - 'src/Invest/logoGroupe.mjs'

@@ -35,6 +35,7 @@ import {
 import { reponsePublique, balisesOpenGraph } from "../src/Invest/opportunites/pagePublique.mjs";
 import { donneesPubliquesAFiger } from "../src/Invest/opportunites/pagePubliqueFigee.mjs";
 import { construireConfirmation, construireDemandeInterne } from "../src/Invest/opportunites/emailsDemande.mjs";
+import { contactInterneAFiger } from "../src/Invest/opportunites/validation.mjs";
 
 const lire = (f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
 const cas = [];
@@ -238,9 +239,25 @@ test("5. carte du conseiller décochée : coordonnées générales partout (brou
   assert.equal(s.rep.coordonnees.email, M.general);
   for (const k of SUPPORTS) assert.equal(s[k].includes(M.conseiller), false, k);
   for (const k of ["fiche A", "fiche C", "mémorandum", "texte whatsapp", "e-mail de confirmation"]) assert.ok(s[k].includes(M.general), `coordonnées générales sur ${k}`);
-  // Jamais aucun contact : la demande interne part vers l'adresse générale (copie contact@groupe-profero.com).
-  const interne = construireDemandeInterne({ reponse: s.rep, referenceOpp: "OPP-2026-9999", demande: { prenom: "Jean", nom: "Test", email: "jean@exemple.test", telephone: "0600000000" }, recueLe: "2026-12-10T10:00:00.000Z" });
-  assert.ok(interne.cc.includes("contact@groupe-profero.com") || interne.to.includes("contact@groupe-profero.com"));
+  // Choix de PUBLICATION seulement : la demande interne part toujours au conseiller (adresse figée
+  // hors contenu public, `donnees.contact_interne`), en copie à contact@groupe-profero.com.
+  const ALICE_PRO = { ...CONTACT_ALICE, email: "alice@groupe-profero.com" };
+  const interneFige = contactInterneAFiger(ALICE_PRO);
+  assert.deepEqual(interneFige, { email: "alice@groupe-profero.com" });
+  assert.deepEqual(contactInterneAFiger(null), { email: "" }, "sans carte du conseiller : vide (repli sur l'adresse publiée)");
+  assert.ok(lire("src/Invest/opportunites/validation.mjs").includes("contact_interne: contactInterneAFiger(contact)"), "figée dans `donnees` à la validation");
+  const colPro = colonneDe({ conseiller: false }, { contact: ALICE_PRO });
+  assert.equal(JSON.stringify(colPro).includes("alice@groupe-profero.com"), false, "contenu public figé : aucune adresse du conseiller");
+  const repPro = reponsePublique(colPro, { opportuniteId: OPP_ID });
+  assert.equal(JSON.stringify(repPro).includes("alice@groupe-profero.com"), false, "réponse publique : aucune adresse du conseiller");
+  const demande = { prenom: "Jean", nom: "Test", email: "jean@exemple.test", telephone: "0600000000" };
+  const interne = construireDemandeInterne({ reponse: repPro, emailInterne: interneFige.email, referenceOpp: "OPP-2026-9999", demande, recueLe: "2026-12-10T10:00:00.000Z" });
+  assert.deepEqual([interne.to, interne.cc], [["alice@groupe-profero.com"], ["contact@groupe-profero.com"]]);
+  const confPro = construireConfirmation({ reponse: repPro, referenceOpp: "OPP-2026-9999", prospect: {} });
+  assert.equal(`${confPro.html}${confPro.text}${confPro.replyTo}`.includes("alice@groupe-profero.com"), false, "confirmation : coordonnées générales");
+  // Sans adresse interne (version validée avant) : repli sur l'adresse publiée, puis contact@ seul.
+  const repli = construireDemandeInterne({ reponse: s.rep, referenceOpp: "OPP-2026-9999", demande, recueLe: "2026-12-10T10:00:00.000Z" });
+  assert.deepEqual(repli.to, ["contact@groupe-profero.com"]);
   // Colonne incohérente (carte figée alors que décochée) : la réponse serveur retire ce qui est propre à la carte.
   const incoherente = { ...s.col, coordonnees: CONTACT_ALICE };
   const rep = reponsePublique(incoherente, { opportuniteId: OPP_ID });
