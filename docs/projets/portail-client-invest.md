@@ -170,7 +170,7 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 | 6b | Lien de réservation Google Agenda du conseiller (rendez-vous téléphonique par défaut) dans sa fiche | en ligne (avec la tâche 6) | auto + migration additive | seuls les liens Google Agenda acceptés par la base ; sans lien : pas de bouton | #497 |
 | 11 | « Intéressé » → tâche conseiller + page de réservation du conseiller | en ligne | auto | double clic : 1 envoi à l'écran, 1 tâche en base (banc sur la vraie base, annulé) ; aucune migration ; 73 contrôles verts | #535 |
 | 11a | Réglage « Responsable d'équipe » (choisi par admin / direction) | en ligne (personne à désigner depuis l'écran) | arrêt droits (accord de Matthieu le 10/12) | migration appliquée (20261210195820) ; visiteur et compte sans droits refusés après application ; banc 30/30 ; 78 contrôles verts | #540 |
-| 11b | Délai dépassé : « Sans réponse », tâche de relance, notification au responsable d'équipe ; bouton « Confier à un autre conseiller » pour lui seul | à faire | auto + migration additive | aucune réattribution sans clic du responsable ; ancien et nouveau conseiller notés dans l'historique | |
+| 11b | Délai dépassé : « Sans réponse », tâche de relance, notification au responsable d'équipe ; bouton « Confier à un autre conseiller » pour lui seul | en attente de François (migration non appliquée) | arrêt droits (réattribution, tâche planifiée) | aucune réattribution sans clic du responsable ; ancien et nouveau conseiller notés dans l'historique ; banc conforme ; 80 contrôles verts | #544 |
 | — | **Démonstration étape 5** | à faire | arrêt | | |
 | 12 | Fil de messages (table, écriture par fonction de la base, côté client et côté fiche client) | à faire | arrêt droits | banc étanchéité ; message vide / trop long refusé | |
 | 13 | Alerte conseiller à chaque message client (bandeau fiche + notification) | à faire | auto | | |
@@ -205,6 +205,11 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
   (`list-team-calendar-events`) : réutilisés pour les tâches 11 et 15-16.
 
 ## Questions ouvertes (à trancher avant la tâche concernée)
+
+**En attente (10/12/2026) — tâche 11b :** « Peut-on appliquer la migration
+11b (relance et notification au responsable chaque heure, bouton « Confier à un
+autre conseiller » réservé au responsable d'équipe désigné) ? » Éléments :
+compte rendu tâche 11b ; #544.
 
 **Ouverte (non bloquante) :** qui désigner comme responsable d'équipe ? La
 désignation se fait par un administrateur dans Réglages Invest → Utilisateurs.
@@ -724,6 +729,29 @@ droit visiteur ni d'écriture directe, 3 fonctions à search_path vide, compte
 sans droits refusé ; 0 désignation ; #540 fusionnée, déploiement terminé,
 application ouverte sans erreur.
 
-**Prochaine étape pour la session qui reprend :** tâche 11b (délai dépassé :
-relance, notification au responsable d'équipe, « Confier à un autre
-conseiller »).
+### Tâche 11b — sans réponse, relance, réattribution (10/12/2026, en attente de François)
+
+Demande de fusion #544 (80 contrôles verts), migration
+`20261210210000_portail_client_invest_sans_reponse.sql` **non appliquée**.
+Tâche planifiée de la base `invest_propositions_sans_reponse` (minute 23 de
+chaque heure) → `invest_traiter_propositions_sans_reponse(now())` (idempotent,
+rattrapage, non appelable par l'application) : une relance par envoi expiré
+(`invest_mission_actions`, `source_module='portail_relance_sans_reponse'`,
+invisible du client, sans e-mail) et une notification dans la cloche Invest
+(`invest_action_notifications`, catégorie retard) au responsable ; sans
+responsable : pas de notification, bandeau rouge sur la fiche client, rattrapage
+après désignation. « Confier à un autre conseiller »
+(`invest_confier_client_conseiller`, SECURITY DEFINER, search_path vide) :
+réservé au responsable désigné (un admin non responsable est refusé), client
+avec au moins une proposition sans réponse, cible collaborateur Invest actif ;
+réécrit `invest_dossiers.conseiller_id` (mission lue par la carte
+conseiller), `invest_clients.conseiller` et les tâches ouvertes de
+relance / réponse ; historique dans `invest_conseiller_reattributions`
+(réservée aux collaborateurs, sans écriture directe). Jamais
+`invest_dossier_etapes`. Banc sur la vraie base (transaction annulée) conforme,
+base intacte. Non vérifié : passage réel de la tâche planifiée, e-mail interne
+du matin `cron-invest-echeances` sur ces relances ; un profil « agent EDL »
+Invest actif peut être choisi comme conseiller.
+
+**Prochaine étape pour la session qui reprend :** attendre la réponse de
+François sur la tâche 11b.
