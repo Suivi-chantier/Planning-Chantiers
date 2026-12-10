@@ -10,6 +10,18 @@ import { photosAFiger } from "./photosOpportunite.mjs";
 import { figerPresentation } from "./supports/presentation.mjs";
 import { dureeValiditeJours } from "./supports/reglagesModeles.mjs";
 import { donneesPubliquesAFiger } from "./pagePubliqueFigee.mjs";
+import { coordonneesPropres } from "./supports/carteConseiller.mjs";
+
+/**
+ * Tâche 3l réseaux (décision de Matthieu) : décocher « Carte du conseiller » est un choix de
+ * PUBLICATION ; la demande « Je suis intéressé » part toujours au conseiller du bien. Son adresse
+ * de routage est figée dans une partie NON publique de la version (`donnees.contact_interne`),
+ * jamais dans `donnees_publiques` ni dans la réponse publique. Vide sans carte du conseiller.
+ */
+export function contactInterneAFiger(contact) {
+  const c = coordonneesPropres(contact);
+  return { email: c.source === "conseiller" ? c.email : "" };
+}
 
 /**
  * Prépare la validation d'une version brouillon : refuse (raisons) ou fournit
@@ -46,7 +58,7 @@ export function preparerValidation({ opportunite, version, bien, simulation, uti
   const photos = photosAFiger(opportunite?.selection);
   const presentation = figerPresentation({ opportunite, donnees: version.donnees, photos, reglages, bien });
   const duree = dureeValiditeJours(reglages);
-  const donneesFigees = { ...version.donnees, source_champs: champs, photos, presentation };
+  const donneesFigees = { ...version.donnees, source_champs: champs, photos, presentation, contact_interne: contactInterneAFiger(contact) };
   const valideJusquau = ajouterJours(aujourdhui, duree);
   const donneesPubliques = donneesPubliquesAFiger({
     opportunite, bien, reglages,

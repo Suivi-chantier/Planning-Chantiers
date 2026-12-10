@@ -44,18 +44,21 @@ const colonne = () => ({
 });
 let horloge = Date.parse("2026-12-10T10:00:00Z");
 
-function fausseBase(col) {
+function fausseBase(col, donnees = {}, journal = []) {
   const etat = {
     opps: [{ id: OPP_ID, page_jeton: JETON, page_active: true, statut: "en_commercialisation", a_actualiser: false, ecarts: [], version_courante_id: "v1" }],
-    versions: [{ id: "v1", opportunite_id: OPP_ID, donnees_publiques: col, validee_le: "2026-12-01T10:00:00Z", valide_jusquau: "2026-12-31" }],
+    versions: [{ id: "v1", opportunite_id: OPP_ID, donnees_publiques: col, donnees, validee_le: "2026-12-01T10:00:00Z", valide_jusquau: "2026-12-31" }],
   };
+  // Colonne « alias:colonne->clé » (chemin JSON PostgREST) : valeur de la clé, sous l'alias.
+  const valeur = (l, c) => { const m = c.match(/^(\w+):(\w+)->(\w+)$/); return m ? [m[1], l[m[2]]?.[m[3]]] : [c, l[c]]; };
   const table = (nom) => {
     const filtres = []; let cols = "";
     const q = {
       select(c) { cols = c; return q; }, eq(k, v) { filtres.push([k, v]); return q; },
       async maybeSingle() {
         const l = (nom === "invest_opportunites" ? etat.opps : etat.versions).filter((r) => filtres.every(([k, v]) => r[k] === v))[0];
-        return l ? { data: Object.fromEntries(cols.split(",").map((c) => [c.trim(), l[c.trim()]])), error: null } : { data: null, error: null };
+        journal.push({ table: nom, cols });
+        return l ? { data: Object.fromEntries(cols.split(",").map((c) => valeur(l, c.trim()))), error: null } : { data: null, error: null };
       },
     };
     return q;
@@ -98,8 +101,8 @@ function fauxResend(mode = "ok") {
 
 const champsPar = (extra = {}) => ({ nom: "Dupont", prenom: "Alice", email: "alice@exemple.test", telephone: "06 12 34 56 78", budget: "250000", message: "Bonjour, mon adresse perso est 5 impasse Secrète", consentement: true, site_web: "", ...extra });
 
-async function envoyer({ col = colonne(), depot = depotMemoire(), resend = fauxResend(), config = {}, champs = {}, sansEmails = false } = {}) {
-  const lecture = await lirePagePublique({ jeton: JETON, admin: fausseBase(col), aujourdhui: "2026-12-10", mod: pagePublique, sansPhotos: true });
+async function envoyer({ col = colonne(), depot = depotMemoire(), resend = fauxResend(), config = {}, champs = {}, sansEmails = false, donnees = {}, avecContactInterne = false } = {}) {
+  const lecture = await lirePagePublique({ jeton: JETON, admin: fausseBase(col, donnees), aujourdhui: "2026-12-10", mod: pagePublique, sansPhotos: true, avecContactInterne });
   assert.equal(lecture.ok, true, "lecture publique");
   const t = signerHorodatage(CLES.hmac, JETON, horloge);
   horloge += 10_000;
@@ -348,6 +351,38 @@ test("11. module pur, adresse contact@ définie une fois, /api/send-email ni app
   const page = lire("src/PagePublique/PageOpportunitePublique.jsx");
   assert.ok(page.includes("j.message === MESSAGE_MERCI_CONFIRMATION ? MESSAGE_MERCI_CONFIRMATION : MESSAGE_MERCI"), "la phrase n'apparaît que si le serveur l'a dite");
   assert.equal(demande.MESSAGE_MERCI_CONFIRMATION, "Merci, nous revenons vers vous. Un e-mail de confirmation vous a été envoyé.");
+});
+
+// ─── 11b. Tâche 3l réseaux : carte du conseiller retirée de la publication ───
+test("11b. carte du conseiller décochée (tâche 3l) : demande interne au conseiller + copie contact@ ; confirmation avec coordonnées générales ; adresse interne jamais publique", async () => {
+  const GENERALES = { nom: "Équipe Profero Invest", telephone: "01 23 45 67 89", email: CONTACT, whatsapp: "", lien_rdv: "", photo: "", source: "general" };
+  const col = { ...colonne(), coordonnees: GENERALES, informations: { financement: true, logements: true, carte_ville: true, points_forts: true, projet: true, conseiller: false } };
+  const donnees = { contact_interne: { email: CONSEILLER }, prix_negocie: 123456 };
+  const { r, resend } = await envoyer({ col, donnees, avecContactInterne: true });
+  assert.equal(r.statut, 200);
+  const i = interneDe(resend.appels), c = confirmationDe(resend.appels);
+  assert.deepEqual(i.corps.to, [CONSEILLER], "la demande part au conseiller");
+  assert.deepEqual(i.corps.cc, [CONTACT], "copie contact@groupe-profero.com");
+  assert.equal(JSON.stringify(c.corps).includes(CONSEILLER), false, "confirmation : aucune adresse du conseiller");
+  assert.equal(JSON.stringify(c.corps).includes("Camille Fictive"), false, "confirmation : pas la carte du conseiller");
+  assert.ok(c.corps.html.includes("01 23 45 67 89"), "confirmation : coordonnées générales");
+  // Lecture serveur : même requête et même client que la lecture de la version ; l'adresse interne n'entre jamais dans la réponse publique.
+  const journal = [];
+  const l = await lirePagePublique({ jeton: JETON, admin: fausseBase(col, donnees, journal), aujourdhui: "2026-12-10", mod: pagePublique, sansPhotos: true, avecContactInterne: true });
+  assert.deepEqual(l.contactInterne, { email: CONSEILLER });
+  assert.equal(JSON.stringify(l.reponse).includes(CONSEILLER), false);
+  assert.deepEqual(journal.filter((j) => j.table === "invest_opportunite_versions").map((j) => j.cols), ["donnees_publiques,validee_le,valide_jusquau,contact_interne:donnees->contact_interne"], "une seule clé de donnees, jamais donnees entier");
+  const publique = await lirePagePublique({ jeton: JETON, admin: fausseBase(col, donnees), aujourdhui: "2026-12-10", mod: pagePublique, sansPhotos: true });
+  assert.equal("contactInterne" in publique, false, "lecture publique : rien de plus");
+  // Adresse interne hors @groupe-profero.com : ignorée → adresse publiée (ici contact@ seul).
+  const hors = await envoyer({ col, donnees: { contact_interne: { email: "camille@gmail.example" } }, avecContactInterne: true });
+  assert.deepEqual(interneDe(hors.resend.appels).corps.to, [CONTACT]);
+  // Version validée avant la tâche 3l (pas de contact_interne) : comportement actuel, carte figée publiée.
+  const avant = await envoyer({ avecContactInterne: true });
+  assert.deepEqual(interneDe(avant.resend.appels).corps.to, [CONSEILLER]);
+  assert.deepEqual(interneDe(avant.resend.appels).corps.cc, [CONTACT]);
+  // La route du formulaire demande l'adresse interne pour un envoi (POST) seulement.
+  assert.match(lire("api/_lib/opportuniteInteretRoute.js"), /avecContactInterne: req\.method === "POST"/);
 });
 
 test("12. migration additive (4 colonnes nullable), la plus récente, sans policy ni fonction ; retour arrière ; journal ; workflow", () => {
