@@ -172,6 +172,24 @@ function assembler({ opportunite = {}, version = null, bien = null, reglages = n
   return { pub, conf, modele, donnees, validee, version, opportunite, bien, historique, heritee };
 }
 
+// ─── Plan de répartition des lots (réseaux sociaux, tâche P1) ───────────────
+// Tout l'objet public, plus le total des loyers mensuels estimés LU dans le
+// résultat du moteur (`resultat.exploitation.loyersMensuels`, la somme que le
+// moteur fait déjà) : jamais additionné ici. Seulement si les logements sont
+// publiés (sinon null). Un total incomplet reste « à confirmer ».
+// Les logements gardent la liste blanche ci-dessus (type, loyer, nature) : aucune
+// surface ni aucun étage n'en sort aujourd'hui (le Simulateur ne les transmet
+// pas aux opportunités) ; le plan est alors schématique.
+export function construireDonneesPlanLots(params = {}) {
+  const { pub, donnees } = assembler(params);
+  return {
+    ...pub,
+    loyers_total: pub.logements.length
+      ? ligne("Loyers mensuels estimés", lire(donnees, "resultat", "exploitation", "loyersMensuels"), "montant_mois")
+      : null,
+  };
+}
+
 // ─── Mémorandum d'investissement (tâche 11) ──────────────────────────────────
 // Données publiques du mémorandum : tout l'objet public de la fiche, plus les
 // blocs du mémorandum, construits CHAMP PAR CHAMP à partir du résultat du

@@ -96,6 +96,14 @@ export const JOURNAL_MAJ = [
   },
   {
     date: "2026-12-10",
+    type: "nouveaute",
+    titre: "Opportunités : nouveau visuel « Plan des lots », le plan de répartition des lots aux couleurs Profero",
+    pages: [{ id: "opportunites", label: "Opportunités" }],
+    quoi: "Pour donner envie sur les réseaux sans inventer, une opportunité peut maintenant être présentée par un plan de répartition des lots : une tuile par logement de la version, ni plus ni moins, avec son type (Studio, T2…), son loyer estimé et sa surface. Tant que la surface d'un logement n'est pas connue, la tuile affiche « surface à confirmer » : aucune surface ni aucun étage n'est inventé (aujourd'hui, les logements des opportunités n'ont que leur type et leur loyer : le plan est donc schématique). En bas, un récapitulatif : nombre de logements, typologies (par exemple « 1 Studio · 3 T2 ») et loyers mensuels estimés, repris du calcul de l'opportunité ; s'il manque un loyer, le total reste « à confirmer ». Les mentions « Plan indicatif, surfaces estimées », « Visuel de projection, non contractuel » et la mention prévisionnelle sont incrustées et ne peuvent pas être retirées. L'en-tête montre le logo, le titre, la ville et la référence du bien, jamais l'adresse.",
+    comment: "Dans une opportunité, « Préparer les supports », « Format de diffusion » : cliquez « Plan des lots », choisissez Portrait 1080 × 1350 ou Carré 1080 × 1080, puis « Télécharger le plan des lots (PNG) ». Le fichier est enregistré au registre comme les autres images (figé si la version est validée ; sinon filigrane « BROUILLON »). Le bouton est grisé, avec la raison, si la version n'a aucun logement ou si « Logements et loyers » est décoché dans « Informations publiées » (le plan publie les loyers). Le plan n'est pas encore ajouté à la fiche ni à la page publique : il le sera dans le carrousel.",
+  },
+  {
+    date: "2026-12-10",
     type: "amelioration",
     titre: "Opportunités : formulaire « Je suis intéressé » — nom, prénom, e-mail et téléphone obligatoires ; ville affichée une seule fois",
     pages: [{ id: "opportunites", label: "Opportunités" }],
