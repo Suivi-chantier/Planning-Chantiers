@@ -16,7 +16,8 @@ import { controlerDiffusabilite } from "./supports/diffusabilite.mjs";
 export function donneesPubliquesAFiger({ opportunite, version, bien = null, reglages = null }) {
   const brut = construireDonneesPubliques({ opportunite, version, bien, reglages, urlsPhotos: new Proxy({}, { get: (_, chemin) => (typeof chemin === "string" ? chemin : undefined) }) });
   const { photos, ...reste } = brut;
-  return { ...reste, photos: (photos || []).map((p) => ({ chemin: p.url, principale: p.principale })) };
+  // `projection` (tâche P2 réseaux sociaux) suit l'image figée : la page publique incruste la mention.
+  return { ...reste, photos: (photos || []).map((p) => ({ chemin: p.url, principale: p.principale, ...(p.projection === true ? { projection: true } : {}) })) };
 }
 
 /**

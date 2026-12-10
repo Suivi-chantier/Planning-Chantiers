@@ -12,7 +12,11 @@
 // (coordonnées des réglages), référence, mention prévisionnelle courte.
 // Deux formats : « whatsapp » (gras *…*, trois emojis sobres 📍 📈 📞 et rien
 // d'autre) et « neutre » (LinkedIn, e-mail : texte brut, sans emoji).
-
+// Tâche 3h réseaux : avec la carte du conseiller du bien, le contact donne aussi
+// son lien WhatsApp (https://wa.me/…) et sa page de prise de rendez-vous
+// (Google Agenda) quand ils existent ; sans carte, texte inchangé.
+import { coordonneesPropres, lienWhatsappPublic, telephoneLisible } from "./carteConseiller.mjs";
+import { lieuPublic } from "./lieuPublic.mjs";
 
 export const FORMATS_TEXTE = Object.freeze([
   { id: "whatsapp", libelle: "WhatsApp" },
@@ -55,12 +59,12 @@ export function construireTextePublication(pub, { format = "whatsapp", filigrane
 
   const titre = propre(p.titre, 100) || "Opportunité d'investissement";
   const accroche = propre(p.accroche, ACCROCHE_MAX);
-  const lieu = p.localisation === null ? "" : [txt(p.ville), txt(p.secteur)].filter((x, i, a) => x && a.indexOf(x) === i).join(" · ");
+  const lieu = p.localisation === null ? "" : lieuPublic(txt(p.ville), txt(p.secteur)); // secteur = ville : une seule fois
   const strategie = txt(p.strategie);
   const chiffres = (p.indicateurs || []).filter(chiffreOk).map((i) => `${propre(i.libelle, 60)} : ${txt(i.texte)}${i.nature ? ` (${txt(i.nature)})` : ""}`);
   const avantages = (p.points_forts || []).map((a) => propre(a, AVANTAGE_MAX)).filter(Boolean).slice(0, AVANTAGES);
   const c = p.coordonnees || {};
-  const contact = [txt(c.nom), txt(c.telephone), txt(c.email)].filter(Boolean).join(" · ");
+  const contact = [txt(c.nom), telephoneLisible(txt(c.telephone)), txt(c.email)].filter(Boolean).join(" · ");
   const reference = txt(refOpt) || txt(p.reference);
 
   const blocs = [];
@@ -70,7 +74,10 @@ export function construireTextePublication(pub, { format = "whatsapp", filigrane
   if (situe.length) blocs.push(situe.join("\n"));
   if (chiffres.length) blocs.push(`${em("📈")}${gras("Chiffres clés")}\n${chiffres.map((x) => `- ${x}`).join("\n")}`);
   if (avantages.length) blocs.push(`${gras("Pourquoi cette opportunité")}\n${avantages.map((x) => `- ${x}`).join("\n")}`);
-  blocs.push(`${em("📞")}${gras("Recevoir le dossier complet")}\n${contact ? `Contact : ${contact}.` : "Contactez Profero Invest."}\nL'adresse est communiquée aux investisseurs qualifiés, après engagement de confidentialité.`);
+  const carte = c.source === "conseiller" ? coordonneesPropres(c) : null;
+  const liensCarte = carte ? [lienWhatsappPublic(carte.whatsapp) ? `WhatsApp : ${lienWhatsappPublic(carte.whatsapp)}` : "", carte.lien_rdv ? `Prendre rendez-vous : ${carte.lien_rdv}` : ""].filter(Boolean) : [];
+  const contactTexte = contact ? `${carte ? "Votre conseiller" : "Contact"} : ${contact}.` : "Contactez Profero Invest.";
+  blocs.push(`${em("📞")}${gras("Recevoir le dossier complet")}\n${contactTexte}${liensCarte.length ? `\n${liensCarte.join("\n")}` : ""}\nL'adresse est communiquée aux investisseurs qualifiés, après engagement de confidentialité.`);
   blocs.push(`${reference ? `Réf. ${reference}\n` : ""}${MENTION_COURTE}`);
   return blocs.join("\n\n");
 }

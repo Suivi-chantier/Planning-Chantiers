@@ -3,8 +3,8 @@
 // temps réel à droite. Ouvert depuis le détail d'une opportunité
 // (« Préparer les supports »).
 //
-// Les consultants règlent les textes, les photos, les indicateurs, les blocs
-// visibles et le format de diffusion ; ils ne changent ni les couleurs, ni la
+// Les consultants règlent les textes, les photos, les indicateurs, les
+// informations publiées (tâche 3l réseaux, informationsPubliees.mjs) et le format de diffusion ; ils ne changent ni les couleurs, ni la
 // typographie, ni la structure. L'aperçu ne montre que les données publiques
 // (donneesPubliques.mjs). Les règles sont dans presentation.mjs ; ici,
 // uniquement l'affichage et les appels à la base.
@@ -13,20 +13,26 @@ import { supabase } from "../../../supabase";
 import { useIsMobile } from "../../../hooks";
 import { LOGO_GROUPE_SYMBOLE } from "../../../constants";
 import { photosDeVersion } from "../photosOpportunite.js";
+import { estProjection, ordonnerPhotosSupport } from "../natureVisuel.js"; // MENTION_PROJECTION : déjà importée de planLots.js (même valeur)
+import { BadgeProjection } from "../PhotosOpportunite.jsx";
 import { urlsSignees } from "../photosSupabase.js";
 import { brouillonEnCours } from "../validation.js";
 import { versionValidee } from "../transitions.js";
 import {
-  FORMATS, BLOCS, POINTS_FORTS_MIN, POINTS_FORTS_MAX, INDICATEURS_MIN, INDICATEURS_MAX, PHOTOS_MAX,
+  FORMATS, POINTS_FORTS_MIN, POINTS_FORTS_MAX, INDICATEURS_MIN, INDICATEURS_MAX, PHOTOS_MAX,
   normaliserPresentation, controlerPresentation, messageFormatAVenir, pointsFortsEnTexte, pointsFortsDepuisTexte, reglesActuelles,
 } from "./presentation.js";
 import { indicateursProposes } from "./indicateursPublics.js";
-import { construireDonneesPubliques, construireDonneesMemorandum } from "./donneesPubliques.js";
+import { construireDonneesPubliques, construireDonneesMemorandum, construireDonneesPubliquesCompletes, construireDonneesPlanLots } from "./donneesPubliques.js";
+import { INFORMATIONS_ACTIVABLES, INFORMATIONS_OBLIGATOIRES, informationsDisponibles } from "./informationsPubliees.js";
 import { construireHtmlMemorandum, construireMemorandum, MEMO_HAUTEUR_PAGE, LONGUEUR_MAX_TEXTE } from "./memorandum.js";
 import { controlerDiffusabilite, filigraneDe } from "./diffusabilite.js";
 import { rendreImprimable } from "./impression.js";
 import { construireHtmlFicheCommerciale } from "./ficheCommerciale.js";
+import { HAUTEUR_PAGE_FICHE } from "./paginationFiche.js";
+import { planFicheNavigateur } from "./mesureFiche.js";
 import { construireHtmlImageDiffusion, FORMATS_IMAGE, formatImage } from "./imageDiffusion.js";
+import { construireHtmlPlanLots, construirePlanLots, FORMATS_PLAN_LOTS, formatPlanLots, disponibilitePlanLots, nomFichierPlanLots, MENTION_PLAN, MENTION_PROJECTION } from "./planLots.js";
 import { varianteDe } from "../registre.js";
 import { enregistrerSupport } from "../registreSupabase.js";
 import { conserverSupport } from "./fichiersSupports.js";
@@ -39,6 +45,8 @@ import { FICHE_HAUTEUR, IMAGE_LARGEUR, IMAGE_HAUTEUR, FICHE_LARGEUR } from "./co
 import { MENTION_PREVISIONNELLE } from "../../ficheClientInvestisseur.js";
 import { lireReglages, enregistrerPresentation } from "./reglagesSupabase.js";
 import { STATUTS_TEXTES_MODIFIABLES } from "../detailOpportunite.js";
+import { contactAFiger, messageContact } from "./carteConseiller.js";
+import { lireConseillerDuBien } from "./carteConseillerSupabase.js";
 
 const ROUGE = "#dc2626", VERT = "#16a34a", ORANGE = "#d97706";
 const lib = (T) => ({ fontSize: 11, fontWeight: 700, color: T.textMuted, display: "block", marginBottom: 4 });
@@ -54,7 +62,7 @@ function Bloc({ T, titre, aide, children }) {
 }
 
 /** Cadre d'aperçu : un document HTML de taille fixe, réduit pour tenir dans la colonne. */
-function CadreApercu({ html, largeur, hauteurMin }) {
+function CadreApercu({ html, largeur, hauteurMin, avertirDebord = true }) {
   const conteneur = useRef(null);
   const cadre = useRef(null);
   const [echelle, setEchelle] = useState(1);
@@ -77,7 +85,7 @@ function CadreApercu({ html, largeur, hauteurMin }) {
         <iframe ref={cadre} title="Aperçu du support" srcDoc={html} onLoad={mesurer}
           style={{ width: largeur, height: hauteur, border: 0, transform: `scale(${echelle})`, transformOrigin: "top left", background: "#fff" }} />
       </div>
-      {hauteur > hauteurMin + 4 && <div style={{ fontSize: 12, color: ORANGE, marginTop: 6 }}>Le contenu dépasse le format : raccourcissez un texte ou masquez un bloc.</div>}
+      {avertirDebord && hauteur > hauteurMin + 4 && <div style={{ fontSize: 12, color: ORANGE, marginTop: 6 }}>Le contenu dépasse le format : raccourcissez un texte ou masquez un bloc.</div>}
     </div>
   );
 }
@@ -106,6 +114,11 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
   // Format de l'image (réseaux sociaux, tâche 1) : portrait 1080 × 1350 par défaut, story, carré, paysage.
   const [formatImg, setFormatImg] = useState("portrait");
   const fImage = formatImage(formatImg);
+  // Plan de répartition des lots (réseaux sociaux, tâche P1) : support de l'éditeur, non enregistré dans la
+  // configuration (comme le format de l'image) ; au registre : une image, variante plan-lots / plan-lots-carre.
+  const [planLots, setPlanLots] = useState(false);
+  const [formatPlan, setFormatPlan] = useState("portrait");
+  const fPlan = formatPlanLots(formatPlan);
   const zoneTexte = useRef(null);
 
   useEffect(() => { let v = true; lireReglages(supabase).then((r) => { if (v) setReglages(r); }); return () => { v = false; }; }, []);
@@ -128,10 +141,54 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
   const confPropre = useMemo(() => normaliserPresentation(conf, { opportunite: opp, donnees, photos: photosSource }), [conf, opp, donnees, photosSource]);
   const controle = useMemo(() => controlerPresentation(confPropre, { donnees }), [confPropre, donnees]);
 
+  // Carte du conseiller du bien (tâche 3h réseaux). Brouillon : lue en direct si le rôle le permet
+  // (administrateur), sinon coordonnées générales + note « ajoutée à la validation ». Version
+  // validée : rien n'est relu, les supports montrent la carte figée dans la version.
+  const versionFigee = !!version && versionValidee(version);
+  const [lectureContact, setLectureContact] = useState(null);
+  useEffect(() => {
+    if (versionFigee) return undefined;
+    let v = true;
+    lireConseillerDuBien(supabase, { bien, role: profil?.role }).then((r) => { if (v) setLectureContact(r); });
+    return () => { v = false; };
+  }, [versionFigee, bien, profil?.role]);
+  const contact = useMemo(() => (versionFigee || !lectureContact?.ok ? null : contactAFiger({ lecture: lectureContact, general: reglages?.coordonnees })), [versionFigee, lectureContact, reglages]);
+  const noteContact = useMemo(() => {
+    if (!versionFigee) return messageContact(lectureContact, contact);
+    const c = version?.donnees_publiques?.coordonnees;
+    return c?.source === "conseiller"
+      ? { ton: "info", texte: `Carte de ${c.nom || "son conseiller"} figée à la validation de cette version.` }
+      : { ton: "info", texte: "Coordonnées générales figées à la validation de cette version." };
+  }, [versionFigee, lectureContact, contact, version]);
+
   const pub = useMemo(() => construireDonneesPubliques({
     opportunite: { ...opp, selection: { ...(opp.selection || {}), presentation: confPropre } },
-    version, bien, reglages, urlsPhotos: urls,
-  }), [opp, confPropre, version, bien, reglages, urls]);
+    version, bien, reglages, urlsPhotos: urls, contact,
+  }), [opp, confPropre, version, bien, reglages, urls, contact]);
+
+  // Informations publiées (tâche 3l réseaux) : une case seulement pour un bloc qui a des données
+  // (calculé sur les données publiques complètes, sans le choix) ; un bloc sans donnée reste comme avant.
+  const pubTout = useMemo(() => construireDonneesPubliquesCompletes({
+    opportunite: { ...opp, selection: { ...(opp.selection || {}), presentation: confPropre } },
+    version, bien, reglages, urlsPhotos: urls, contact,
+  }), [opp, confPropre, version, bien, reglages, urls, contact]);
+  const disponibles = useMemo(() => informationsDisponibles(pubTout, {
+    carteDisponible: !!cleGoogleMapsNavigateur(),
+    // Brouillon lu sans droit sur les fiches collaborateurs : la carte sera ajoutée à la validation.
+    conseillerPossible: !versionFigee && lectureContact?.code === "droits",
+  }), [pubTout, versionFigee, lectureContact]);
+  // Version validée avant la tâche 3l : aucun choix figé, tout reste affiché comme avant.
+  const informationsHeritees = versionFigee && !(version?.donnees?.presentation?.informations && typeof version.donnees.presentation.informations === "object");
+
+  // Plan des lots : mêmes données publiques, plus le total des loyers lu dans le résultat du moteur.
+  // Proposé seulement si « Logements et loyers » est publié et s'il y a au moins un logement.
+  const pubPlan = useMemo(() => construireDonneesPlanLots({
+    opportunite: { ...opp, selection: { ...(opp.selection || {}), presentation: confPropre } },
+    version, bien, reglages, urlsPhotos: urls, contact,
+  }), [opp, confPropre, version, bien, reglages, urls, contact]);
+  const dispoPlan = useMemo(() => disponibilitePlanLots(pubPlan), [pubPlan]);
+  const planActif = planLots && dispoPlan.ok;
+  useEffect(() => { if (planLots && !dispoPlan.ok) setPlanLots(false); }, [planLots, dispoPlan.ok]);
 
   const logoUrl = typeof window !== "undefined" ? `${window.location.origin}${LOGO_GROUPE_SYMBOLE}` : LOGO_GROUPE_SYMBOLE;
   const aVenir = messageFormatAVenir(confPropre.format);
@@ -139,16 +196,47 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
   // Mémorandum : données publiques complètes (plan de financement, analyse, hypothèses).
   const memo = useMemo(() => construireDonneesMemorandum({
     opportunite: { ...opp, selection: { ...(opp.selection || {}), presentation: confPropre } },
-    version, bien, reglages, urlsPhotos: urls,
-  }), [opp, confPropre, version, bien, reglages, urls]);
+    version, bien, reglages, urlsPhotos: urls, contact,
+  }), [opp, confPropre, version, bien, reglages, urls, contact]);
   // Diffusable ? Sinon l'aperçu et l'impression portent le filigrane « BROUILLON — non diffusable ».
   const diffusion = useMemo(() => controlerDiffusabilite({ opportunite: opp, version, pub: memo, aujourdhui: new Date().toISOString() }), [opp, version, memo]);
   const filigrane = filigraneDe(diffusion);
+  // Carte Google de la ville (fiche A, mémorandum) : clé de la carte du Stock de biens ; sans clé, pas de carte.
+  // Réservée aux brouillons et aux versions validées selon les règles actuelles (une version figée avant ne change pas).
+  const optsSupport = useMemo(() => ({ logoUrl, reference: opp.reference, filigrane, cleCarte: reglesActuelles(version) ? cleGoogleMapsNavigateur() : "" }), [logoUrl, opp.reference, filigrane, version]);
+
+  // Fiche commerciale en pages A4 (tâche 3f réseaux) : le navigateur mesure les blocs dans un cadre
+  // caché, `paginationFiche` choisit les pages ; l'aperçu, l'impression et le PDF suivent ce plan.
+  // Le plan n'est repris que pour le contenu exact qu'il a mesuré (clé = document de mesure).
+  const htmlMesureFiche = useMemo(() => (confPropre.format === "fiche" ? construireHtmlFicheCommerciale(pub, { ...optsSupport, mesure: true }) : ""), [pub, optsSupport, confPropre.format]);
+  const [planFiche, setPlanFiche] = useState({ cle: "", plan: null });
+  // Le plan est vérifié sur le rendu final (tâche 3i réseaux) : aucune page ne doit déborder.
+  const calculerPlanFiche = () => planFicheNavigateur(htmlMesureFiche, { rendre: (plan) => construireHtmlFicheCommerciale(pub, { ...optsSupport, plan }) });
+  useEffect(() => {
+    if (!htmlMesureFiche) return undefined;
+    let actif = true;
+    const minuterie = setTimeout(() => { calculerPlanFiche().then((plan) => { if (actif) setPlanFiche({ cle: htmlMesureFiche, plan }); }); }, 250);
+    return () => { actif = false; clearTimeout(minuterie); };
+  }, [htmlMesureFiche]); // eslint-disable-line react-hooks/exhaustive-deps
+  const planFicheMesure = planFiche.cle === htmlMesureFiche && !!htmlMesureFiche;
+  const renduFiche = (plan) => {
+    const html = construireHtmlFicheCommerciale(pub, { ...optsSupport, plan });
+    // Plan réellement appliqué (un plan qui ne correspond plus aux blocs est ignoré : une page).
+    const applique = /class="pg [^"]*\bfixe\b/.test(html);
+    const nb = applique ? Number((html.match(/data-pages="(\d+)"/) || [])[1]) || 1 : 1;
+    return { html, largeur: FICHE_LARGEUR, hauteur: applique ? nb * (HAUTEUR_PAGE_FICHE + 18) + 48 : FICHE_HAUTEUR + 48, imprimable: true, pages: nb, avertissements: applique ? plan.avertissements || [] : [] };
+  };
+
   const rendu = useMemo(() => {
-    // Carte Google de la ville (fiche A, mémorandum) : clé de la carte du Stock de biens ; sans clé, pas de carte.
-    // Réservée aux brouillons et aux versions validées selon les règles actuelles (une version figée avant ne change pas).
-    const opts = { logoUrl, reference: opp.reference, filigrane, cleCarte: reglesActuelles(version) ? cleGoogleMapsNavigateur() : "" };
-    if (confPropre.format === "fiche") return { html: construireHtmlFicheCommerciale(pub, opts), largeur: FICHE_LARGEUR, hauteur: FICHE_HAUTEUR + 48, imprimable: true };
+    const opts = optsSupport;
+    if (planActif) return { html: construireHtmlPlanLots(pubPlan, { logoUrl, filigrane, format: fPlan.id }), largeur: fPlan.largeur, hauteur: fPlan.hauteur };
+    if (confPropre.format === "fiche") {
+      // Pendant une nouvelle mesure (saisie en cours), l'aperçu garde le plan précédent s'il convient
+      // encore aux blocs (sinon : une page) ; l'impression et le PDF attendent, eux, le plan à jour.
+      const plan = planFiche.plan || null;
+      const r = renduFiche(plan);
+      return { ...r, miseEnPage: !planFicheMesure ? "Mise en page A4 en cours…" : plan ? `Format : ${plan.resume}.` : "Mise en page automatique indisponible : la fiche est affichée sur une page." };
+    }
     if (confPropre.format === "memorandum") {
       const nb = construireMemorandum(memo, opts).pages;
       return { html: construireHtmlMemorandum(memo, opts), largeur: FICHE_LARGEUR, hauteur: nb * (MEMO_HAUTEUR_PAGE + 18) + 48, imprimable: true, pages: nb, avertissements: construireMemorandum(memo, opts).avertissements };
@@ -158,7 +246,7 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
       return { html: construireHtmlImageDiffusion(pub, { logoUrl, filigrane, format: fImage.id }), largeur: fImage.largeur, hauteur: fImage.hauteur };
     }
     return null;
-  }, [pub, memo, confPropre.format, logoUrl, opp.reference, filigrane, fImage, version]);
+  }, [pub, memo, confPropre.format, optsSupport, fImage, planFiche, planFicheMesure, planActif, pubPlan, fPlan, logoUrl, filigrane]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Registre (tâche 13) : chaque génération laisse une ligne. Un brouillon est enregistré diffusable = false.
   // Générer n'est pas diffuser : la diffusion se déclare dans le détail de l'opportunité.
@@ -181,13 +269,20 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
     if (!rendu?.imprimable) return;
     const win = window.open("", "_blank", "width=900,height=700");
     if (!win) { alert("Autorisez les pop-ups."); return; }
-    win.document.write(rendreImprimable(rendu.html));
-    win.document.close();
     const type = confPropre.format === "memorandum" ? "memorandum" : "fiche";
+    // Fiche : même plan de pages que l'aperçu ; s'il n'est pas encore prêt, on le calcule d'abord.
+    let html = rendu.html;
+    if (type === "fiche" && !planFicheMesure) {
+      win.document.write("<p style=\"font:14px Arial,sans-serif;padding:24px\">Mise en page A4…</p>");
+      html = renduFiche(await calculerPlanFiche()).html;
+      win.document.open();
+    }
+    win.document.write(rendreImprimable(html));
+    win.document.close();
     setMessage({ ton: "ok", texte: diffusion.diffusable ? "Préparation du fichier PDF figé…" : "Enregistrement…" });
     const avertPdf = [];
     const e = await noter(type, varianteDe(type, { varianteFiche: pub?.variante }), async () => {
-      const g = await genererPdfBlob(rendu.html, { nom: `${opp.reference || "OPP"}-${type}.pdf` });
+      const g = await genererPdfBlob(html, { nom: `${opp.reference || "OPP"}-${type}.pdf` });
       avertPdf.push(...g.avertissements);
       return g.blob;
     });
@@ -207,6 +302,22 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
     const e = await noter("image", varianteDe("image", { formatImage: format }), async () => r.blob);
     const avert = r.avertissements.length ? r.avertissements.join(" ") : "";
     setMessage(messageNote("Image téléchargée.", [avert, e].filter(Boolean).join(" ") || null));
+  };
+
+  // « Télécharger le plan des lots (PNG) » : dimensions exactes du format (portrait 1080 × 1350 ou carré
+  // 1080 × 1080), nom OPP-AAAA-NNNN-plan-lots(.png | -carre.png), enregistré au registre comme les autres
+  // images (type image, variante plan-lots / plan-lots-carre ; fichier figé si diffusable).
+  const telechargerPlanPng = async () => {
+    if (!planActif) return;
+    setPngEnCours(true); setMessage(null);
+    const format = fPlan.id;
+    const r = await genererImagePng({ ...pubPlan, photos: [] }, { logoUrl, filigrane, format, construire: construirePlanLots });
+    setPngEnCours(false);
+    if (!r.ok) { setMessage({ ton: "erreur", texte: r.erreur }); return; }
+    telechargerBlob(r.blob, nomFichierPlanLots(opp.reference, format));
+    const e = await noter("image", varianteDe("image", { formatImage: format, planLots: true }), async () => r.blob);
+    const avert = r.avertissements.length ? r.avertissements.join(" ") : "";
+    setMessage(messageNote("Plan des lots téléchargé.", [avert, e].filter(Boolean).join(" ") || null));
   };
 
   // Texte de publication : mêmes données publiques que les autres supports.
@@ -253,6 +364,9 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
   const choisisIndic = confPropre.indicateurs;
   const photosChoisies = confPropre.photos.map((c) => photosSource.find((p) => p.chemin === c)).filter(Boolean);
   const photosLibres = photosSource.filter((p) => !confPropre.photos.includes(p.chemin));
+  // Tâche P2 réseaux : la photo principale du support est la première photo RÉELLE choisie (même règle que les rendus).
+  const principaleSupport = ordonnerPhotosSupport(photosChoisies)[0] || null;
+  const avecRendu = photosChoisies.some(estProjection);
   const miniature = (p) => (urls[p.chemin]
     ? <img src={urls[p.chemin]} alt="" style={{ width: 64, height: 48, objectFit: "cover", borderRadius: 6 }} />
     : <div style={{ width: 64, height: 48, borderRadius: 6, background: T.input }} />);
@@ -268,8 +382,9 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
         <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
           {message && <span role="status" style={{ fontSize: 12.5, color: message.ton === "ok" ? VERT : ROUGE }}>{message.texte}</span>}
           {rendu?.imprimable && <button className="inv-btn inv-btn-out" onClick={telechargerPdf} title={diffusion.diffusable ? "" : "Le PDF portera le filigrane « BROUILLON — non diffusable »"}>Télécharger en PDF</button>}
-          {confPropre.format === "image" && <button className="inv-btn inv-btn-out" disabled={pngEnCours} onClick={telechargerPng} title={diffusion.diffusable ? "" : "L'image portera le filigrane « BROUILLON — non diffusable »"}>{pngEnCours ? "Préparation de l'image…" : "Télécharger l'image (PNG)" + (fImage.id === "portrait" ? "" : ` · ${fImage.libelle}`)}</button>}
-          {confPropre.format === "texte" && texteActif && <button className="inv-btn inv-btn-out" onClick={copier}>Copier</button>}
+          {planActif && <button className="inv-btn inv-btn-out" disabled={pngEnCours} onClick={telechargerPlanPng} title={diffusion.diffusable ? "" : "Le plan portera le filigrane « BROUILLON — non diffusable »"}>{pngEnCours ? "Préparation de l'image…" : `Télécharger le plan des lots (PNG) · ${fPlan.libelle}`}</button>}
+          {!planActif && confPropre.format === "image" && <button className="inv-btn inv-btn-out" disabled={pngEnCours} onClick={telechargerPng} title={diffusion.diffusable ? "" : "L'image portera le filigrane « BROUILLON — non diffusable »"}>{pngEnCours ? "Préparation de l'image…" : "Télécharger l'image (PNG)" + (fImage.id === "portrait" ? "" : ` · ${fImage.libelle}`)}</button>}
+          {!planActif && confPropre.format === "texte" && texteActif && <button className="inv-btn inv-btn-out" onClick={copier}>Copier</button>}
           {editable && <button className="inv-btn inv-btn-gold" disabled={occupe || !modifie} onClick={enregistrer}>{occupe ? "Enregistrement…" : modifie ? "Enregistrer" : "Enregistré"}</button>}
           <button className="inv-btn inv-btn-out" onClick={fermer}>Fermer</button>
         </div>
@@ -288,12 +403,32 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
           <Bloc T={T} titre="Format de diffusion">
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
               {FORMATS.map((f) => (
-                <button key={f.id} type="button" aria-pressed={confPropre.format === f.id}
-                  className={`inv-btn ${confPropre.format === f.id ? "inv-btn-gold" : "inv-btn-out"} inv-btn-sm`} onClick={() => maj({ format: f.id })}>{f.libelle}</button>
+                <button key={f.id} type="button" aria-pressed={!planActif && confPropre.format === f.id}
+                  className={`inv-btn ${!planActif && confPropre.format === f.id ? "inv-btn-gold" : "inv-btn-out"} inv-btn-sm`} onClick={() => { setPlanLots(false); maj({ format: f.id }); }}>{f.libelle}</button>
               ))}
+              <button type="button" aria-pressed={planActif} disabled={!dispoPlan.ok} data-support-plan-lots
+                title={dispoPlan.ok ? "Visuel de projection : une tuile par logement de la version" : dispoPlan.raison}
+                className={`inv-btn ${planActif ? "inv-btn-gold" : "inv-btn-out"} inv-btn-sm`} onClick={() => setPlanLots(true)}>Plan des lots</button>
             </div>
+            {!dispoPlan.ok && <div role="status" data-plan-lots-indisponible style={{ fontSize: 12, color: T.textMuted, marginTop: 6 }}>Plan des lots indisponible : {dispoPlan.raison}</div>}
+            {planActif && (
+              <div style={{ marginTop: 10 }}>
+                <div style={{ fontSize: 12, fontWeight: 700, color: T.textMuted, marginBottom: 6 }}>Format du plan des lots</div>
+                <div role="group" aria-label="Format du plan des lots" style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                  {FORMATS_PLAN_LOTS.map((f) => (
+                    <button key={f.id} type="button" aria-pressed={fPlan.id === f.id}
+                      className={`inv-btn ${fPlan.id === f.id ? "inv-btn-gold" : "inv-btn-out"} inv-btn-sm`} onClick={() => setFormatPlan(f.id)}>
+                      {f.libelle} {f.largeur} × {f.hauteur}
+                    </button>
+                  ))}
+                </div>
+                <div style={{ fontSize: 12, color: T.textMuted, marginTop: 6 }}>
+                  Une tuile par logement de la version (type, loyer estimé, surface si elle est connue, sinon « surface à confirmer »). Mentions incrustées, non retirables : « {MENTION_PLAN} », « {MENTION_PROJECTION} » et la mention prévisionnelle.
+                </div>
+              </div>
+            )}
             {aVenir && <div style={{ fontSize: 12, color: T.textMuted, marginTop: 8 }}>{aVenir}</div>}
-            {confPropre.format === "image" && (
+            {!planActif && confPropre.format === "image" && (
               <div style={{ marginTop: 10 }}>
                 <div style={{ fontSize: 12, fontWeight: 700, color: T.textMuted, marginBottom: 6 }}>Format de l'image</div>
                 <div role="group" aria-label="Format de l'image" style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
@@ -346,7 +481,7 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
               {photosChoisies.map((p, i) => (
                 <div key={p.chemin} style={{ display: "flex", gap: 8, alignItems: "center" }}>
                   {miniature(p)}
-                  <span style={{ flex: 1, fontSize: 12.5, color: T.text }}>#{i + 1}{i === 0 ? " · principale du support" : ""}</span>
+                  <span style={{ flex: 1, fontSize: 12.5, color: T.text, display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>#{i + 1}{p === principaleSupport ? " · principale du support" : ""}{estProjection(p) && <BadgeProjection />}</span>
                   {editable && (
                     <>
                       <button className="inv-btn inv-btn-out inv-btn-sm" aria-label="Monter" disabled={i === 0} onClick={() => deplacer(p.chemin, -1)}>↑</button>
@@ -356,10 +491,17 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
                   )}
                 </div>
               ))}
+              {avecRendu && (
+                <div style={{ fontSize: 11.5, color: principaleSupport ? T.textMuted : "#dc2626" }}>
+                  {principaleSupport
+                    ? `Visuel de projection : la mention « ${MENTION_PROJECTION} » est incrustée sur l'image ; un rendu n'est jamais la photo principale (la première photo réelle passe en tête).`
+                    : "Aucune photo réelle choisie : un visuel de projection ne s'affiche jamais seul, ce support n'aura aucune photo."}
+                </div>
+              )}
               {photosLibres.map((p) => (
                 <div key={p.chemin} style={{ display: "flex", gap: 8, alignItems: "center", opacity: 0.75 }}>
                   {miniature(p)}
-                  <span style={{ flex: 1, fontSize: 12.5, color: T.textMuted }}>Non utilisée</span>
+                  <span style={{ flex: 1, fontSize: 12.5, color: T.textMuted, display: "flex", gap: 6, alignItems: "center" }}>Non utilisée{estProjection(p) && <BadgeProjection />}</span>
                   {editable && <button className="inv-btn inv-btn-out inv-btn-sm" disabled={photosChoisies.length >= PHOTOS_MAX} onClick={() => basculerPhoto(p.chemin)}>Utiliser</button>}
                 </div>
               ))}
@@ -386,14 +528,36 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
             <div style={{ fontSize: 11.5, marginTop: 6, color: choisisIndic.length >= INDICATEURS_MIN ? T.textMuted : ROUGE }}>{choisisIndic.length} indicateur(s) choisi(s)</div>
           </Bloc>
 
-          <Bloc T={T} titre="Blocs visibles">
-            <div style={{ display: "grid", gap: 6 }}>
-              {BLOCS.map((b) => (
-                <label key={b.cle} style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 12.5, color: T.text }}>
-                  <input type="checkbox" checked={confPropre.blocs[b.cle]} disabled={dsp} onChange={(e) => maj({ blocs: { ...confPropre.blocs, [b.cle]: e.target.checked } })} />{b.libelle}
-                </label>
-              ))}
+          <Bloc T={T} titre="Informations publiées" aide="Choisies pour cette opportunité, appliquées à tous les supports (fiche, mémorandum, image, texte, page publique, e-mail de confirmation) et figées à la validation.">
+            {informationsHeritees ? (
+              <div style={{ fontSize: 12.5, color: T.textMuted }}>Version validée avant le choix des informations publiées : tout est affiché, comme à sa validation.</div>
+            ) : (
+              <div style={{ display: "grid", gap: 6 }} data-informations-publiees>
+                <div style={{ fontSize: 12.5, color: T.textMuted }}>Chiffres clés et photos : voir les sections « Indicateurs » et « Photos ».</div>
+                {INFORMATIONS_ACTIVABLES.filter((b) => disponibles[b.cle] || confPropre.informations[b.cle] === false).map((b) => (
+                  <label key={b.cle} style={{ display: "flex", gap: 8, alignItems: "flex-start", fontSize: 12.5, color: T.text }}>
+                    <input type="checkbox" checked={confPropre.informations[b.cle]} disabled={dsp} style={{ marginTop: 3 }}
+                      onChange={(e) => maj({ informations: { ...confPropre.informations, [b.cle]: e.target.checked } })} />
+                    <span>{b.libelle}{b.aide && <span style={{ display: "block", fontSize: 11.5, color: T.textMuted }}>{b.aide}</span>}</span>
+                  </label>
+                ))}
+                {INFORMATIONS_OBLIGATOIRES.map((b) => (
+                  <label key={b.cle} style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 12.5, color: T.textMuted }}>
+                    <input type="checkbox" checked disabled readOnly />{b.libelle} · <i>toujours affiché</i>
+                  </label>
+                ))}
+              </div>
+            )}
+          </Bloc>
+
+          <Bloc T={T} titre="Contact sur les supports" aide="Carte du conseiller du bien (Stock de biens), sinon coordonnées générales des Réglages des modèles.">
+            <div role={noteContact.ton === "erreur" ? "alert" : "status"} data-contact-etat={noteContact.ton}
+              style={{ fontSize: 12.5, color: noteContact.ton === "erreur" ? ROUGE : noteContact.ton === "ok" ? VERT : noteContact.ton === "note" ? ORANGE : T.textMuted }}>
+              {noteContact.texte}
             </div>
+            {!informationsHeritees && confPropre.informations.conseiller === false && (
+              <div role="status" style={{ fontSize: 12.5, color: T.textMuted, marginTop: 4 }}>Carte du conseiller retirée des informations publiées : les supports montrent les coordonnées générales des Réglages.</div>
+            )}
           </Bloc>
 
           <Bloc T={T} titre="Mentions">
@@ -425,7 +589,7 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
           <div style={{ fontSize: 12, fontWeight: 800, color: T.textMuted, marginBottom: 8 }}>
             Aperçu en direct · données publiques seulement · {version && versionValidee(version) ? `version ${version.numero} validée` : "brouillon, non validé"}
           </div>
-          {confPropre.format === "texte" && texteActif && (
+          {!planActif && confPropre.format === "texte" && texteActif && (
             <div>
               <div style={{ display: "flex", gap: 6, marginBottom: 8, flexWrap: "wrap" }}>
                 {textes.map((t) => (
@@ -440,8 +604,9 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
               </div>
             </div>
           )}
+          {rendu?.miseEnPage && <div role="status" style={{ fontSize: 12, color: T.textMuted, marginBottom: 6 }}>{rendu.miseEnPage}</div>}
           {rendu
-            ? <CadreApercu key={`${confPropre.format}-${fImage.id}`} html={rendu.html} largeur={rendu.largeur} hauteurMin={rendu.hauteur} />
+            ? <CadreApercu key={planActif ? `plan-lots-${fPlan.id}` : `${confPropre.format}-${fImage.id}`} html={rendu.html} largeur={rendu.largeur} hauteurMin={rendu.hauteur} avertirDebord={confPropre.format !== "fiche"} />
             : aVenir ? <div style={{ border: `1px dashed ${T.border}`, borderRadius: 12, padding: 28, textAlign: "center", color: T.textMuted, fontSize: 14 }}>{aVenir}</div> : null}
         </div>
       </div>

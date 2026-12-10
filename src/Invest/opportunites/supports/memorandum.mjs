@@ -18,10 +18,11 @@ import { htmlLogoGroupe } from "../../logoGroupe.mjs";
 import {
   CHARTE_FICHE as C, LOGO_FICHE_DEFAUT, esc, urlSure, documentHtml, FICHE_LARGEUR,
   htmlIndicateurs, htmlPointsForts, htmlRisques, htmlLocalisation, htmlMentions, htmlCoordonnees, texteValidite, typologie,
-  htmlFiligrane, cssFiligrane, suffixeReferenceBien,
+  htmlFiligrane, cssFiligrane, suffixeReferenceBien, estContactConseiller, htmlContactConseiller, cssContactConseiller,
 } from "./commun.mjs";
-import { htmlCarteVille, cssCarteVille } from "./carteVille.mjs";
+import { htmlCarteVille, cssCarteVille, TAILLE_CARTE_MEMO } from "./carteVille.mjs";
 import { A_CONFIRMER_PUBLIC } from "./indicateursPublics.mjs";
+import { htmlImageVisuel, cssVisuel, aProjection } from "../natureVisuel.mjs";
 
 export const PAGES_MIN = 4;
 export const PAGES_MAX = 6;
@@ -113,22 +114,24 @@ function pageSynthese(m) {
   ].filter(Boolean);
   return `<h3>Synthèse de l'opération</h3>
 ${m.accroche ? `<p class="acc">${esc(m.accroche)}</p>` : ""}
-${photo ? `<img class="photo" src="${esc(photo)}" alt="">` : ""}
+${photo ? (m.photos[0]?.projection ? htmlImageVisuel(photo, m.photos[0], { classe: "photo" }) : `<img class="photo" src="${esc(photo)}" alt="">`) : ""}
 <div class="tuiles">${htmlIndicateurs(m)}</div>
 <div class="deux" style="margin-top:6px"><div><h3>L'opération en bref</h3><table class="tb"><tbody>${bref.map((l) => `<tr><td>${esc(l.libelle)}</td><td class="r">${l.aConfirmer ? `<span class="nr">${esc(A_CONFIRMER_PUBLIC)}</span>` : esc(l.texte)}</td></tr>`).join("")}</tbody></table></div>
-<div><h3>Points forts</h3>${htmlPointsForts(m) || absent("Points forts à compléter.")}</div></div>`;
+${m.informations?.points_forts === false ? "" : `<div><h3>Points forts</h3>${htmlPointsForts(m) || absent("Points forts à compléter.")}</div>`}</div>`;
 }
 
 function pageBien(m, o = {}) {
   const k = m.memo.caracteristiques;
-  const galerie = m.photos.slice(m.photos.length > 1 ? 1 : 0, 5).map((p) => urlSure(p.url)).filter(Boolean);
+  // Visuel de projection (tâche P2 réseaux) : mention incrustée sur l'image, non retirable.
+  const galerie = m.photos.slice(m.photos.length > 1 ? 1 : 0, 5).map((p) => ({ u: urlSure(p.url), p })).filter((x) => x.u);
   // Carte Google de la VILLE seulement (jamais l'adresse ni des coordonnées) ; sans clé : rien.
-  const carte = htmlLocalisation(m) ? htmlCarteVille(m.localisation?.ville, { cle: o.cleCarte, largeur: 340, hauteur: 260 }) : "";
+  // Carte de la ville ou « Le projet » retirés des informations publiées (tâche 3l réseaux) : absents.
+  const carte = htmlLocalisation(m) && m.informations?.carte_ville !== false ? htmlCarteVille(m.localisation?.ville, { cle: o.cleCarte, ...TAILLE_CARTE_MEMO }) : "";
   return `<div class="deux"><div><h3>Localisation</h3>${htmlLocalisation(m) || absent("Localisation à confirmer.")}${carte}
 <h3>Caractéristiques</h3>${tableau(k)}</div>
-<div><h3>Le bien</h3>${m.description ? texte(m.description) : absent("Description à compléter.")}</div></div>
+${m.informations?.projet === false ? "" : `<div><h3>Le bien</h3>${m.description ? texte(m.description) : absent("Description à compléter.")}</div>`}</div>
 ${m.memo.environnement ? `<h3>Environnement</h3>${texte(m.memo.environnement)}` : ""}
-${galerie.length ? `<div class="gal">${galerie.map((u) => `<img src="${esc(u)}" alt="">`).join("")}</div>` : ""}`;
+${galerie.length ? `<div class="gal">${galerie.map(({ u, p }) => htmlImageVisuel(u, p)).join("")}</div>` : ""}`;
 }
 
 function pageStrategie(m) {
@@ -145,7 +148,8 @@ ${m.logements.length ? `<h3>Les logements prévus</h3><table class="tb"><thead><
 
 function pageFinance(m) {
   const blocs = [];
-  blocs.push(`<h3>Plan de financement</h3>${m.financement.length ? tableau(m.financement) : absent("Plan de financement à confirmer.")}
+  // Plan de financement retiré des informations publiées (tâche 3l réseaux) : section absente.
+  if (m.informations?.financement !== false) blocs.push(`<h3>Plan de financement</h3>${m.financement.length ? tableau(m.financement) : absent("Plan de financement à confirmer.")}
 <p class="mu" style="margin-top:6px">Les honoraires Profero Invest sont comptés dans l'investissement global, sur une ligne distincte.</p>`);
   if (m.memo.exploitation.length) blocs.push(`<h3>Exploitation locative et rentabilités</h3>${tableau(m.memo.exploitation)}`);
   if (m.memo.marge.length) blocs.push(`<h3>Marge de l'opération (achat-revente)</h3>${tableau(m.memo.marge)}`);
@@ -163,6 +167,11 @@ ${m.memo.hypotheses_texte ? texte(m.memo.hypotheses_texte) : ""}
 }
 
 function pageAccompagnement(m) {
+  // Carte du conseiller du bien (tâche 3h réseaux) ; sans elle, page inchangée.
+  if (estContactConseiller(m)) {
+    return `<h3>L'accompagnement Profero Invest</h3>${texte(m.memo.accompagnement)}
+<div class="appel"><b>Pour aller plus loin</b>${texte("Pour recevoir le dossier complet, l'adresse du bien et les documents détaillés, contactez votre conseiller.")}${htmlContactConseiller(m)}</div>`;
+  }
   const coord = htmlCoordonnees(m);
   return `<h3>L'accompagnement Profero Invest</h3>${texte(m.memo.accompagnement)}
 <div class="appel"><b>Pour aller plus loin</b>${texte(`Pour recevoir le dossier complet, l'adresse du bien et les documents détaillés, contactez Profero Invest${coord ? "." : " (coordonnées à renseigner dans les réglages)."}`)}${coord ? `<p class="tx" style="margin-top:4px">${coord}</p>` : ""}</div>`;
@@ -209,7 +218,9 @@ ${i === 0 ? `<div class="kick">${esc(m.strategie)}${m.strategie ? " · " : ""}Op
 <div class="pc">${p.rendu(m, { cleCarte })}</div>
 <div class="pb">${htmlMentions(m)}<div class="pied"><span><b>Profero Invest</b>${ref ? ` · Réf. ${esc(ref)}` : ""} · ${esc(version)}, ${esc(date)}${texteValidite(m.validite) ? ` · ${esc(texteValidite(m.validite))}` : ""}</span><span>Page ${i + 1} / ${total}</span></div></div>
 ${htmlFiligrane(filigrane)}</section>`).join("\n");
-  return { css: cssMemorandum(), corps: `<div class="pf-memo">${pages}</div>`, classe: "pf-memo", pages: total, avertissements: avertissementsMemorandum(m) };
+  const css = cssMemorandum() + (estContactConseiller(m) ? cssContactConseiller(R, C) : "")
+    + (aProjection(m) ? cssVisuel(R, { taille: 10 }) : ""); // visuels de projection (tâche P2 réseaux)
+  return { css, corps: `<div class="pf-memo">${pages}</div>`, classe: "pf-memo", pages: total, avertissements: avertissementsMemorandum(m) };
 }
 
 /** Document HTML complet du mémorandum (aperçu dans un cadre, ou impression via `impression.mjs`). */

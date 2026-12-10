@@ -152,11 +152,19 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
 | 3b | Photos de l'opportunité : ajouter depuis l'ordinateur ou depuis Google Drive (fichier copié dans le dossier Photos du bien, puis sélectionnable) | en ligne (09/12/2026 ; 75 contrôles verts ; déploiement terminé ; application ouverte sans erreur) | auto | contrôle (données fictives) : seuls les images sont acceptées ; le fichier arrive dans `biens/{id}/photos/` ; aucune policy ni bucket modifié | #488 |
 | 3c | Supports : référence du bien (Stock de biens, ex. PFI-0161) dans le bandeau ; carte Google de la ville sous le nom de la ville ; « Logements après travaux » au lieu de « Lots créés » ; mensualité sans « + » | en ligne (09/12/2026 ; 73 contrôles verts ; déploiement terminé ; application ouverte sans erreur) | auto | contrôle (données fictives) : référence du bien dans le bandeau de chaque support ; carte construite à partir de la ville seule (jamais latitude/longitude du bien) ; repli sans carte ; aucune donnée interdite #491 |
 | 3d | Retour en arrière : « Annuler la réservation » (réservée → en commercialisation) et « Retirer de la commercialisation » (en commercialisation → validée), admin et direction, motif obligatoire, tracé dans le journal | en ligne (09/12/2026 ; 79 contrôles verts ; déploiement terminé ; application ouverte sans erreur) | auto | contrôle (données fictives) : seuls ces deux retours sont ouverts ; motif vide refusé ; commercial / conseiller refusés ; événement écrit avec le motif ; page publique hors commercialisation → 404 inchangé #500 |
-| 3e | **Nouvelle version à la demande** : bouton « Préparer une nouvelle version » sur une opportunité validée ou en commercialisation, même sans changement du bien (admin/direction), pour ajouter des photos ou profiter des nouveaux supports | en cours | mise en ligne seule | bouton visible et actif sur OPP-2026-0003 ; version 1 inchangée ; nouvelle version en préparation, diffusion bloquée jusqu'à validation ; `verif-*` vert | |
-| — | **Démonstration fin d'étape 1** | en attente de Matthieu (version 1 validée avant la mise en ligne de 3c : préparer une version 2) | arrêt | | |
-| P1 | Plan de répartition des lots (visuel aux couleurs Profero depuis les lots de la version validée, mention « Plan indicatif, surfaces estimées ») | à faire | auto | aucun lot inventé ; lot sans surface → « surface à confirmer » ; mention présente (données fictives) | |
-| P2 | Import de rendus de projection : nature « projection » distincte des photos réelles, mention incrustée non retirable, checklist « au moins une photo réelle » | à faire | auto (arrêt si migration ou bucket touché) | un rendu ne peut pas être marqué photo réelle ; mention présente sur tous les supports qui l'utilisent | |
-| P3 | Essai : rendu « après travaux » généré par un service d'images à partir d'une photo intérieure | à faire | **arrêt (choix du service, clé, coût)** | mention incrustée ; aucune photo extérieure envoyée ; coût par image affiché | |
+| 3e | **Nouvelle version à la demande** : bouton « Préparer une nouvelle version » sur une opportunité validée ou en commercialisation, même sans changement du bien (admin/direction), pour ajouter des photos ou profiter des nouveaux supports | en ligne (09/12/2026 ; 80 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #501 | mise en ligne seule | bouton visible et actif sur OPP-2026-0003 ; version 1 inchangée ; nouvelle version en préparation, diffusion bloquée jusqu'à validation ; `verif-*` vert | |
+| 3f | **Fiche commerciale mise en page A4** : tient sur une page quand c'est possible (resserrage raisonnable), sinon découpée proprement en autant de pages A4 que nécessaire, jamais un bloc coupé ; en-tête court, pied avec mention prévisionnelle et « page n / N » sur chaque page ; même mise en page à l'écran, à l'impression et dans le PDF | en ligne (10/12/2026 ; 81 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #507 | mise en ligne seule | contrôle (données fictives) : fiche courte → 1 page ; légèrement longue → 1 page resserrée ; longue → 2 pages sans bloc coupé, mention sur chaque page ; fichiers déjà générés inchangés ; `verif-*` vert | |
+| 3g | **Carte : même clé Google que la carte du Stock de biens** (module partagé de clé, une seule source) | en ligne (10/12/2026 ; 83 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #511 | mise en ligne seule | carte du Stock inchangée ; fiche : clé du Stock utilisée ; `verif-*` vert | |
+| 3h | **Carte du conseiller sur les supports** : coordonnées (et carte : photo, téléphone pro, WhatsApp, prise de rendez-vous) du conseiller du bien (`invest_biens.conseiller_profero`), figées à la validation ; à défaut, coordonnées générales des Réglages | en ligne (10/12/2026 ; 85 contrôles verts ; migration appliquée et vérifiée ; déploiement terminé ; application ouverte sans erreur) #515 | arrêt levé par Matthieu le 10/12 (surface publique + lecture des cartes par la direction) ; migration additive vérifiée | fiche OPP-2026-0003 avec la carte de Benjamin Suaudeau ; bien sans conseiller → coordonnées générales ; aucune donnée de carte lisible par un commercial hors de sa fiche validée | |
+| 3i | **Correctifs fiche après démonstration v2** : encadré « Recevoir le dossier complet » coupé en bas quand la carte du conseiller y figure ; téléphone affiché au format 06 37 35 02 62 | en ligne (10/12/2026 ; 83 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #517 | mise en ligne seule | rendu de la vraie version 2 de OPP-2026-0003 : encadré entier, pagination juste ; `verif-*` vert | |
+| 3j | **Formulaire « Je suis intéressé »** : nom, prénom, e-mail ET téléphone obligatoires (page et serveur) ; ville et secteur identiques affichés une seule fois | en ligne (10/12/2026 ; 84 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #520 | mise en ligne seule (demande explicite de Matthieu ; resserrement de la surface publique) | formulaire refusé sans l'un des 4 champs, côté page et côté serveur ; « Sablé-sur-sarthe » une seule fois ; `verif-*` vert | |
+| 3k | **E-mails du formulaire** : confirmation au prospect (titre, référence, carte du conseiller, mention ; jamais l'adresse ; message du prospect non recopié ; une par adresse et opportunité sur 24 h) + demande complète au conseiller (adresse figée, uniquement @groupe-profero.com, réponse directe au prospect) en copie à contact@groupe-profero.com ; demande enregistrée d'abord, échec d'envoi visible dans « Demandes reçues » | en ligne (10/12/2026 ; 87 contrôles verts ; migration appliquée et vérifiée ; déploiement terminé ; application ouverte sans erreur) #521 — essai réel réussi le 10/12 (demande de 12 h 37, confirmation + demande envoyées, sans erreur ; base et Gmail concordent) | arrêt levé par Matthieu le 10/12 (demande explicite, domaine vérifié) ; migration additive vérifiée | demande test → 2 e-mails reçus ; échec simulé → visible ; `verif-*` vert | |
+| 3l | **Choix des informations publiées par opportunité** (blocs activables, figés à la validation, mêmes partout) | en ligne (10/12/2026 ; 85 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #523 (tableau validé par Matthieu le 10/12 ; points d'attention, mention prévisionnelle, validité et « adresse communiquée aux investisseurs qualifiés » toujours affichés) | arrêt levé par Matthieu le 10/12 | blocs retirés absents de tous les supports et de la page publique (liste blanche serveur) ; blocs obligatoires non retirables ; versions validées inchangées ; `verif-*` vert | |
+| — | **Démonstration fin d'étape 1** | faite (10/12/2026, version 2 de OPP-2026-0003 : fiche, page publique, formulaire ; restent l'essai réel des e-mails 3k et la vignette WhatsApp) | arrêt | | |
+| P1 | Plan de répartition des lots (visuel aux couleurs Profero depuis les lots de la version validée, mention « Plan indicatif, surfaces estimées ») | en ligne (10/12/2026 ; 84 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #524 | auto | aucun lot inventé ; lot sans surface → « surface à confirmer » ; mention présente (données fictives) | |
+| 3m | **Carte du conseiller flottante sur la page publique** : barre fixe en bas sur téléphone (photo + Appeler / WhatsApp / Rendez-vous), bulle sur ordinateur qui s'ouvre en carte complète ; logo + coordonnées générales si la carte n'est pas publiée ; apparaît après le premier écran, cachée pendant le formulaire | en ligne (10/12/2026 ; 84 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #525 | auto (mêmes données publiques figées, aucun champ nouveau) | aucune donnée non publiée affichée ; carte décochée → coordonnées générales ; rien ne masque le formulaire ; `verif-*` vert | |
+| P2 | Import de rendus de projection : nature « projection » distincte des photos réelles, mention incrustée non retirable, checklist « au moins une photo réelle » | en ligne (10/12/2026 ; 88 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #527 | auto (arrêt si migration ou bucket touché) | un rendu ne peut pas être marqué photo réelle ; mention présente sur tous les supports qui l'utilisent | |
+| P3 | Essai : rendu « après travaux » généré par un service d'images à partir d'une photo intérieure | en cours (service : Google Gemini, décision de Matthieu du 10/12) | **arrêt (choix du service, clé, coût)** | mention incrustée ; aucune photo extérieure envoyée ; coût par image affiché | |
 | — | **Démonstration fin d'étape 2** | à faire | arrêt | | |
 | 4 | Carrousel 3 à 6 visuels (PNG) + PDF document LinkedIn | à faire | auto | nombre de visuels selon les données disponibles ; aucun visuel vide | |
 | 5 | Textes par réseau + bibliothèque de hashtags dans les réglages admin + longueurs | à faire | auto | longueur sous la limite de chaque réseau ; mention présente ; aucun lien dans le texte Instagram | |
@@ -253,6 +261,80 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
   proposé que si le bien a changé (`a_actualiser`). Matthieu ne peut donc pas
   préparer la version 2 pour ajouter ses photos. Ajout de la tâche 3e avant la
   démonstration (pas de changement d'objectif, ni de droits en base).
+- **10/12/2026** — Matthieu : Maps Static API pas activée. Test de la clé
+  `VITE_GOOGLE_MAPS_KEY` (AIzaSyDt…) : Google répond « enable Billing » sur son
+  projet. Étapes données à Matthieu (facturation, Maps Static API + Embed API,
+  restrictions). Ne pas générer fiche/images de la version 2 avant confirmation.
+- **10/12/2026** — Demande de Matthieu : fiche commerciale toujours sur une page
+  ou ajustée au nombre de pages nécessaire, format adapté. Constat : la fiche est
+  un seul bloc découpé par tranches A4 fixes (blocs coupés possibles). Ajout de
+  la tâche 3f.
+- **10/12/2026** — Matthieu demande d'utiliser pour la carte de la fiche la même
+  clé que la carte du Stock de biens. Test : cette clé (AIzaSyB9…) répond « API
+  non activée » (facturation présente), contre « facturation absente » pour la
+  clé Rénovation. Ajout de la tâche 3g ; Matthieu n'a plus qu'à activer Maps
+  Static API sur le projet de cette clé.
+- **10/12/2026** — Clé AIzaSyB9… introuvable dans le projet Google « Profero
+  Invest App » (autre projet / compte). Matthieu a choisi l'option B : nouvelle
+  clé dans « Profero Invest App » (compte complet, Maps Static + JavaScript API,
+  restriction au domaine), posée sur Vercel en `VITE_GOOGLE_MAPS_API_KEY`
+  (Production), redéployée. Vérifié : la variable est présente dans
+  l'application en ligne (déploiement hhmvuhgkp). Le Stock de biens utilise
+  désormais aussi cette clé (priorité 1 du module partagé).
+- **10/12/2026** — Démonstration v2 (captures) : carte, PFI-0161, « Logements
+  après travaux 4 », 1 page A4 resserrée 98 %, cuisine en principale, mention,
+  aucune adresse : conformes. Coordonnées de contact vides (Réglages) →
+  renseignées par Matthieu. Défaut mineur : logo Google sur « Map data ».
+- **10/12/2026** — Idée de Matthieu : nom et coordonnées du conseiller du bien
+  dans le Stock de biens, voire sa carte complète. Constats (base) :
+  `invest_biens.conseiller_profero` est un texte libre (55 vides, « Tom
+  Fourmond » 45, « Matthieu Fumoleau » 10, « Matthieu » 5, « Benjamin Suaudeau »
+  3, « TOM » 1) ; PFI-0161 → Benjamin Suaudeau. Cartes conseiller
+  (`invest_conseiller_cartes`, projet portail) : seule celle de Matthieu est
+  remplie ; lecture réservée aux administrateurs (`is_admin`) ; le portail ne
+  montre jamais l'e-mail. Tâche 3h ajoutée, en attente : (1) contenu public de
+  la carte (photo, téléphone pro, WhatsApp, lien rendez-vous ; e-mail ?) ;
+  (2) repli sur les coordonnées générales si pas de conseiller ou pas de
+  carte ; (3) droits : coordonnées figées à la validation par admin/direction,
+  lecture des cartes par la direction ? ; (4) accord de Tom et Benjamin pour
+  leur photo sur des documents diffusés publiquement.
+- **10/12/2026** — Réponses de Matthieu (3h) : (1) nom, photo, téléphone pro,
+  WhatsApp, lien de rendez-vous ET e-mail ; (2) repli sur les coordonnées
+  générales : oui ; (3) lecture des cartes par la direction : oui (commercial :
+  carte visible seulement une fois la fiche validée) ; (4) accord de Tom et
+  Benjamin : oui (leurs cartes restent à remplir). Tâche 3h lancée.
+- **10/12/2026** — Matthieu : « passe à l'étape 2 ». Démonstration d'étape 1
+  considérée faite (restent l'essai réel des e-mails et la vignette WhatsApp).
+  P1 lancée. Constat (base) : les logements figés de OPP-2026-0003 v2 n'ont ni
+  surface ni étage (type + loyer seulement) → plan schématique, surfaces « à
+  confirmer ».
+- **10/12/2026** — Essai réel des e-mails 3k réussi (demande de 11:37 UTC :
+  `confirmation_envoyee_le` et `notification_envoyee_le` renseignés, aucune
+  erreur ; Matthieu confirme la réception dans Gmail, prospect et
+  contact@). Matthieu valide la carte du conseiller flottante (barre en bas sur
+  téléphone, bulle sur ordinateur) → tâche 3m ajoutée, faite après P1.
+- **10/12/2026** — P1 : le Simulateur ne transmet que type et loyer par
+  logement → plan toujours schématique pour l'instant. Élargir aux surfaces et
+  étages demanderait une décision (informations publiques) : non fait.
+
+- **10/12/2026** — Découverte en P2 : 4 workflows du projet (3l
+  `blocs-publies`, P1 `plan-lots`, 3m `conseiller-flottant`, P2 `projection`)
+  étaient du YAML invalide (« : » dans un nom d'étape) → jamais lancés par
+  GitHub, sans bloquer la fusion. Corrigés dans #527 ; les 4 passent. Ces
+  tâches n'avaient été vérifiées que par les essais locaux des sous-agents.
+  Deux autres workflows hors projet ont le même défaut
+  (`verify-organisation-jour`, `verify-refonte-lot4`) : non touchés (le premier
+  échoue déjà en local, 24/28), signalés à Matthieu.
+- **10/12/2026** — Arrêt P3 (prévu au plan) : choix du service de rendu IA, de
+  la clé et du coût par image.
+
+- **10/12/2026** — Réponse de Matthieu (P3) : « Oui tu peux rester avec gemini
+  pour l'essai ». Tarifs relevés le 10/12 sur la grille Google (à revérifier
+  avant le premier essai) : modèle recommandé `gemini-nano-banana-3`, environ
+  0,034 $ par image 1K, 0,05 $ en 2K ; pas d'offre gratuite pour les images.
+  Clé : variable serveur `GEMINI_API_KEY` sur Vercel (jamais dans le code ni la
+  conversation), à créer par Matthieu dans le projet « Profero Invest App ».
+  P3 lancée.
 
 ## Comptes rendus
 
@@ -400,3 +482,236 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
   application ouverte sans erreur. Aucune migration.
 - **Questions ouvertes à Matthieu.** Ouvrir aussi aux commerciaux ? Retour
   depuis « convertie » ?
+
+### Tâche 3e — 09/12/2026 — en ligne (#501)
+
+- **Ce qui change.** Bouton « Préparer une nouvelle version » dans « Statut et
+  actions » (admin, super_admin, direction) quand l'opportunité est validée ou
+  en commercialisation, même si le bien n'a pas changé. Confirmation ; si en
+  commercialisation, avertissement et liste des intéressés actifs. La version
+  validée reste figée ; l'opportunité repasse en préparation ; page publique
+  (404 hors commercialisation) et diffusions bloquées jusqu'à la validation.
+  Après validation : statut « validée », à repasser en commercialisation à la
+  main. Cas « à actualiser » inchangé (ouvert à tous les rôles comme avant).
+- **Vérifié.** `verif-invest-opportunites-nouvelle-version` (10, données
+  fictives) + workflow ; 80 contrôles GitHub verts ; déploiement terminé ;
+  application ouverte sans erreur. Aucune migration, aucun droit modifié.
+
+### Tâche 3f — 10/12/2026 — en ligne (#507)
+
+- **Ce qui change.** Module pur `paginationFiche.mjs` : 1 page si ça tient ;
+  sinon resserrage (photo 330→250 px, galerie, espacements, puis échelle par pas
+  de 1 %, plancher 85 %) ; sinon le moins de pages A4 possible, coupures entre
+  blocs uniquement, titre jamais seul, pas de dernière page presque vide. Pages
+  2+ : en-tête court (logo, titre, références). Chaque page : mention
+  prévisionnelle + « Page n / N ». Même plan à l'écran, à l'impression et en PDF.
+  Bloc plus haut qu'une page : seul sur sa page, réduit, message orange.
+- **Vérifié.** `verif-invest-opportunites-fiche-pages` (18, données fictives)
+  + workflow ; 81 contrôles verts ; déploiement terminé ; application ouverte.
+  Rendu réel sur OPP-2026-0003 pas encore vu (attendu dans la démonstration).
+- **Correction hors tâche.** `verif-division-assistant` échouait sur toutes les
+  branches depuis le 10/12 : appels simulés datés du 09/12 en dur, la
+  consommation du jour lue était vide. Fixture datée du jour réel, aucune
+  assertion modifiée. Le test 16 de 3f reprend la vraie règle de
+  `verif-division-contraintes` (aucune entrée d'une autre date avant l'entrée
+  « contraintes ») au lieu d'un seuil de 1500 caractères.
+- **Point ouvert.** Mémorandum : en essai local html2pdf, un mémorandum de 4
+  pages sortait en 7 (pages blanches intercalées), probablement le même défaut
+  de saut de page. À vérifier sur un vrai PDF figé avant d'ouvrir une tâche.
+
+### Tâche 3g — 10/12/2026 — en ligne (#511)
+
+- **Ce qui change.** `src/Invest/cleGoogleMaps.js`, seule source de la clé
+  Google Invest (ordre : VITE_GOOGLE_MAPS_API_KEY, REACT_APP_GOOGLE_MAPS_API_KEY,
+  clé écrite en dur du Stock de biens). Stock de biens inchangé ; carte de ville
+  (fiche, mémorandum, PDF, page publique) sur cette clé, la clé Rénovation en
+  dernier recours seulement. Rénovation inchangé.
+- **Vérifié.** `verif-invest-opportunites-cle-carte` (8) + workflow ; 83
+  contrôles verts ; déploiement terminé ; application ouverte. Test de la clé
+  après mise en ligne : Google répond encore « API non activée » → en attente
+  de Matthieu (activer Maps Static API sur le projet de la clé AIzaSyB9…).
+- **À faire côté Google.** Restreindre la clé au domaine de l'application (elle
+  figure dans les fichiers JavaScript publics, comme avant).
+
+### Tâche 3h — 10/12/2026 — en ligne (#515)
+
+- **Ce qui change.** Conseiller du bien rapproché par nom complet normalisé d'un
+  seul collaborateur actif (jamais un prénom seul). Carte (photo, téléphone pro,
+  WhatsApp, lien de rendez-vous) + e-mail figés à la validation dans
+  `donnees_publiques.coordonnees` (`source` conseiller | general) ; repli sur les
+  coordonnées générales. Rendus : fiche A/C, mémorandum, image (sobre), texte de
+  publication, page publique (Appeler / WhatsApp / Prendre rendez-vous). Liste
+  blanche publique étendue aux seuls champs de la carte, validés côté serveur.
+  Carte Google de la ville : 400 px minimum (attribution entière, non vérifié
+  sur rendu réel).
+- **Migration** `invest_conseiller_cartes_lecture_direction` (additive) :
+  relue, policy absente avant ; appliquée ; enregistrée (20261210092756) ;
+  3 policies dont la RESTRICTIVE intacte ; application ouverte.
+- **Vérifié.** `verif-invest-opportunites-carte-conseiller` (32, données
+  fictives) ; 85 contrôles verts.
+- **Points ouverts.** (a) La direction ne lit pas `utilisateurs`
+  (`utilisateurs_select` : soi-même ou admin) : une validation par la direction
+  d'un bien à conseiller nommé est refusée avec un message clair. Aucun
+  utilisateur direction ni super_admin aujourd'hui → sans effet ; à décider si
+  un tel compte est créé (arrêt : droits). (b) Cartes de Benjamin Suaudeau et
+  Tom Fourmond à remplir par Matthieu.
+- **10/12/2026** — Démonstration v2 (captures, version 2 validée 10:57, carte
+  de Benjamin Suaudeau figée, `source` conseiller) : référence, carte et
+  attribution Google entière, logements 4, photos : conformes. Défauts : encadré
+  « Recevoir le dossier complet » coupé en bas (bordure et marge absentes) ;
+  téléphone brut « 0637350262 ». Validité 7 jours (17/12) : vient de la durée
+  réglée dans les Réglages. Tâche 3i ajoutée.
+- **10/12/2026** — Démonstration page publique (captures) : bandeau, référence,
+  chiffres, carte, photos, risques, carte de Benjamin (Appeler 06 37 35 02 62,
+  WhatsApp, Prendre rendez-vous), mention et validité : conformes. Demande de
+  test reçue en base (statut « nouvelle »). Défaut : « Sablé-sur-sarthe ·
+  Sablé-sur-sarthe » (ville = secteur). Demande de Matthieu : e-mail et
+  téléphone obligatoires en plus du nom et du prénom. Tâche 3j ajoutée.
+  Vignette WhatsApp pas encore vue.
+- **10/12/2026** — Deuxième demande de Matthieu (10:29 UTC) bien arrivée en
+  base ; aucune alerte n'existe, elle attend dans « Demandes reçues ». La
+  vignette envoyée était celle du lien wa.me de Benjamin, pas de la page :
+  test à refaire avec « Copier le lien ». Demandes de Matthieu : (a) choisir
+  par opportunité les informations publiées → tâche 3l, tableau proposé, en
+  attente ; (b) e-mail de confirmation au prospect et demande reçue sur
+  l'adresse @groupe-profero.com affichée → tâche 3k. Resend existe
+  (`api/send-email.js`, `RESEND_FROM` côté Vercel, illisible ici ; repli
+  `onboarding@resend.dev` qui n'envoie qu'au titulaire) : vérification du
+  domaine demandée à Matthieu.
+- **10/12/2026** — Réponses de Matthieu : domaine groupe-profero.com « Verified »
+  dans Resend ; demande envoyée au conseiller ET en copie à
+  contact@groupe-profero.com ; tableau 3l validé, points d'attention
+  obligatoires. Tâche 3k lancée, 3l ensuite.
+
+### Tâche 3i — 10/12/2026 — en ligne (#517)
+
+- **Cause.** Page resserrée composée à 794/facteur px de large alors que les
+  blocs étaient mesurés à 794 px : la carte de la ville (largeur 100 %, 4:3)
+  devenait plus haute (+24 px) et `.flux` (overflow hidden) rognait le dernier
+  bloc (encadré contact). Reproduit sur les vraies données de la version 2.
+- **Correction.** Mesure après chargement des images, mesure par facteur
+  essayé (`parFacteur`), contrôle de débordement du plan retenu (plan refait,
+  sinon avertissement). Vraie fiche v2 : 1 page A4 à 88 %, encadré entier.
+  Téléphone lisible partout (`telephoneLisible`), valeur stockée inchangée.
+- **Vérifié.** `fiche-pages` 22, `carte-conseiller` 34 (données fictives) ;
+  83 contrôles verts ; déploiement terminé ; application ouverte.
+
+### Tâche 3j — 10/12/2026 — en ligne (#520)
+
+- **Ce qui change.** Formulaire « Je suis intéressé » : nom, prénom, e-mail et
+  téléphone obligatoires, même règle `validerDemande` sur la page et au serveur
+  (400, champs en cause, rien d'écrit). Téléphone français à 10 chiffres
+  (0…, +33…, 0033…) ou étranger « + » 8 à 15 chiffres. Ville = secteur affiché
+  une fois (`lieuPublic.mjs`) : page publique, titre de l'aperçu de lien, texte
+  de publication, localisation fiche/mémorandum.
+- **Vérifié.** Formulaire 31, page publique 28 (données fictives) ; 84
+  contrôles verts ; déploiement terminé ; application ouverte.
+
+### Tâche 3k — 10/12/2026 — en ligne (#521)
+
+- **Ce qui change.** Après l'enregistrement de la demande (inchangé), deux
+  e-mails Resend côté serveur : confirmation au prospect (contenu fixe, carte du
+  conseiller figée, jamais l'adresse du bien ni sa saisie ; seulement si
+  `RESEND_FROM` est @groupe-profero.com ; une par adresse et opportunité sur
+  24 h) et demande interne au conseiller (@groupe-profero.com uniquement) en
+  copie à contact@groupe-profero.com, réponse directe au prospect. Suivi
+  visible dans « Demandes reçues ».
+- **Migration** `invest_opportunite_demandes_suivi_emails` (additive, 4
+  colonnes nullable) : colonnes absentes avant, policies inchangées
+  (`_membres` + RESTRICTIVE) ; appliquée ; enregistrée (20261210104904) ;
+  4 colonnes présentes ; application ouverte.
+- **Vérifié.** `emails-demande` 13 (données fictives, Resend simulé) ; 87
+  contrôles verts. Non vérifié : envoi réel (dépend de `RESEND_FROM`/`RESEND_KEY`
+  sur Vercel) → essai de Matthieu attendu.
+- **Limite connue.** La phrase « Un e-mail de confirmation vous a été envoyé »
+  n'apparaît pas pour un doublon : laisse deviner qu'une demande existe déjà.
+
+### Tâche 3l — 10/12/2026 — en ligne (#523)
+
+- **Ce qui change.** Section « Informations publiées » dans l'éditeur (plan de
+  financement, logements, carte de la ville, points forts, « Le projet », carte
+  du conseiller ; obligatoires grisés « toujours affiché »). Configuration dans
+  `selection.presentation.informations`, figée à la validation ; un seul module
+  (`informationsPubliees.mjs`) ; appliquée à tous les supports, à la page
+  publique, à l'aperçu de lien et à l'e-mail de confirmation ; liste blanche
+  serveur : bloc retiré non renvoyé. Versions validées avant : identiques.
+  Points forts décochés → le contrôle « 3 à 6 points forts » ne s'applique plus.
+- **Correction en cours de tâche (pilote).** Décocher la carte du conseiller ne
+  change pas le destinataire de la demande interne : adresse figée dans
+  `donnees.contact_interne` (jamais publique), lue côté serveur seulement pour
+  l'envoi d'une demande.
+- **Vérifié.** `blocs-publies` 15, `emails-demande` 14 (données fictives) ;
+  85 contrôles verts ; déploiement terminé ; application ouverte.
+- **En attente de Matthieu.** Essai réel des e-mails (aucune demande depuis la
+  mise en ligne de 3k) ; vignette WhatsApp du vrai lien de la page.
+
+### Tâche P1 — 10/12/2026 — en ligne (#524)
+
+- **Ce qui change.** Bouton « Plan des lots » dans l'éditeur de supports :
+  visuel portrait 1080×1350 ou carré 1080×1080, une tuile par logement publié
+  (type, loyer estimé, surface si connue sinon « surface à confirmer »), total
+  des loyers lu dans le calcul figé, mentions « Plan indicatif, surfaces
+  estimées » et « Visuel de projection, non contractuel » incrustées. Non
+  proposé si « Logements et loyers » est décoché ou sans logement. PNG
+  enregistré au registre (variantes `plan-lots`, `plan-lots-carre`), sans
+  migration. Pas encore repris dans la fiche, le mémorandum ni la page publique
+  (prévu avec le carrousel, tâche 4).
+- **Vérifié.** Rendu sur les vraies données de OPP-2026-0003 v2 : 4 tuiles
+  (Studio 450, T2 550, T2 600, T2 520 €/mois), total 2 120 €/mois, aucune
+  adresse. `plan-lots` 12 (données fictives). Première passe : 1 contrôle rouge
+  (`formats`, test 12, qui lit l'appel d'origine de l'image de diffusion) →
+  appel d'origine rétabli, test inchangé ; 84 contrôles verts ; déploiement
+  terminé ; application ouverte.
+- **Limite.** Le Simulateur ne transmet que type et loyer : plan toujours
+  schématique tant que surfaces et étages ne sont pas publiés (décision à
+  prendre plus tard). La génération du PNG dans le navigateur de l'application
+  n'a pas été essayée en réel.
+
+### Tâche 3m — 10/12/2026 — en ligne (#525)
+
+- **Ce qui change.** Page publique : téléphone → barre fixe en bas (photo,
+  nom, Appeler / WhatsApp / Rendez-vous selon les données), au-dessus de la
+  barre d'actions existante ; ordinateur → bulle en bas à droite qui s'ouvre en
+  carte complète (téléphone, e-mail, WhatsApp, rendez-vous, « Je suis
+  intéressé »), clavier et Échap. Carte non publiée → logo + coordonnées
+  générales. Apparaît après le premier écran ; cachée formulaire ouvert, encart
+  « Cette opportunité vous intéresse ? » ou bloc conseiller à l'écran.
+  Seulement `coordonnees` déjà publiques ; aucun champ serveur, migration ni
+  droit modifié. Module pur `conseillerFlottant.mjs`.
+- **Vérifié.** `conseiller-flottant` 14 ; scripts de la page publique adaptés
+  (liste d'imports) ; captures téléphone et ordinateur (données fictives) ;
+  84 contrôles verts ; déploiement terminé ; application ouverte.
+- **Limites.** Sur téléphone, les deux barres occupent environ 135 px en bas
+  d'écran ; entre 700 et 900 px de large la bulle peut frôler le bord du
+  contenu. Essai sur la vraie page à faire par Matthieu.
+
+### Tâche P2 — 10/12/2026 — en ligne (#527)
+
+- **Ce qui change.** À l'import (ordinateur ou Google Drive), choix « Photo
+  réelle » (défaut) ou « Visuel de projection » ; nature portée dans le JSON des
+  photos (`nature: "projection"`, absence = réelle) ; rendus rangés dans
+  `biens/{id}/projections/` du même bucket. Aucune migration, aucun bucket,
+  aucune policy. Un rendu n'est jamais photo principale. Mention « Visuel de
+  projection, non contractuel » incrustée et non retirable (fiche, mémorandum,
+  page publique, image de diffusion par sécurité) et dessinée dans le fichier
+  copié. Checklist : 11e point bloquant « Au moins une photo réelle, en photo
+  principale ». Badge « Projection ». Donnée publique ajoutée : `projection:
+  true` sur la photo.
+- **Vérifié.** `projection` 11 (données fictives) ; checklist 10 → 11 dans
+  `photos`, `photos-adresse`, `validation` ; 88 contrôles verts dont les 4
+  workflows réparés ; déploiement terminé ; application ouverte.
+- **Non vérifié en réel.** Dessin de la mention dans le fichier et import Drive
+  d'un rendu sur l'application en ligne ; apparition du dossier « projections »
+  dans l'écran Documents du bien.
+
+### Arrêt — P3 (rendus IA) — 10/12/2026
+
+- **Question.** Quel service pour l'essai de rendu « après travaux » à partir
+  d'une photo intérieure ? Recommandation : Google (Gemini, génération d'image),
+  sur le projet Google « Profero Invest App » qui a déjà une clé et une
+  facturation ; coût de l'ordre de quelques centimes par image, à confirmer sur
+  la grille Google avant le premier essai.
+- **Ce qui sera fait.** Bouton réservé admin, photo intérieure uniquement
+  (jamais façade), coût affiché, résultat enregistré automatiquement en
+  « Visuel de projection » avec la mention.
+

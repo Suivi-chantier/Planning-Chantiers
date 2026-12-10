@@ -123,7 +123,7 @@ function Espace({ onDeconnexion }) {
       if (!r.error || !/client_doit_agir/.test(`${r.error.message || ""} ${r.error.details || ""} ${r.error.hint || ""}`)) return r;
       return supabase.from("portail_etapes").select(COLONNES_ETAPES_T5);
     };
-    const [cl, dos, et, ta, dc, ev, co] = await Promise.all([
+    const [cl, dos, et, ta, dc, ev, co, re, bi, pr] = await Promise.all([
       lire("portail_client", "prenom,nom,telephone"),
       lire("portail_dossier", "id,reference,libelle,statut,date_ouverture,lettre_mission_statut,lettre_mission_signee_le"),
       lireEtapes(),
@@ -133,9 +133,22 @@ function Espace({ onDeconnexion }) {
       // Carte « Votre conseiller » : champs publics seulement (jamais l'e-mail, le rôle ni les droits).
       // Vue absente ou illisible : la carte affiche une erreur, jamais « aucun conseiller ».
       lire("portail_conseiller", "nom_complet,photo,telephone,whatsapp,lien_rdv"),
+      // Carte « Votre recherche » (lecture seule) : critères présentables seulement (jamais les remarques,
+      // l'urgence ni les honoraires). Vue absente (base pas encore à jour) ou illisible : la carte affiche
+      // une erreur lisible, jamais « aucun critère », et le reste de l'écran s'affiche normalement.
+      lire("portail_recherche", "budget,apport,rendement_vise,zones,strategie,travaux_acceptes"),
+      // Carte « Les biens sélectionnés pour vous » : seulement les biens que Profero a choisi de montrer,
+      // champs présentables seulement (jamais l'adresse, le vendeur, l'agence, l'annonce ni l'offre).
+      // Vue absente (base pas encore à jour) ou illisible : erreur lisible dans la carte, jamais « aucun bien ».
+      lire("portail_biens", "id,type_bien,ville,surface,prix,statut,motif_ecart,motif_precision,propose_le"),
+      // Carte « Vos propositions d'investissement » (tâche 9) : opportunités validées envoyées par le conseiller,
+      // chiffres figés à la validation, champs présentables seulement (jamais d'honoraires, de référence interne,
+      // d'agence ni de vendeur ; l'adresse exacte seulement sous mission signée, décidé par la base).
+      // Vue absente (base pas encore à jour) ou illisible : erreur lisible dans la carte, jamais « aucune proposition ».
+      lire("portail_propositions", "id,envoye_le,titre,accroche,description,strategie,ville,secteur,adresse,points_forts,indicateurs,financement,logements,risques,mentions,valide_jusquau").order("envoye_le", { ascending: false }),
     ]);
     setEspace({ client: cl.data?.[0] ?? null, dossiers: etatSection(dos), etapes: etatSection(et), taches: etatSection(ta), documents: etatSection(dc), evenements: etatSection(ev),
-      conseiller: etatSection(co) });
+      conseiller: etatSection(co), recherche: etatSection(re), biens: etatSection(bi), propositions: etatSection(pr) });
   }, []);
   useEffect(() => { charger(); }, [charger]);
 

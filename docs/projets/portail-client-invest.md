@@ -161,10 +161,11 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 | 5 | Accueil « Où en est votre projet ? » : étape expliquée, prochaine étape, qui agit | en ligne | auto | 11 étapes du référentiel couvertes, étape inconnue lisible, 7 cas « rien en cours » distincts (`verif-portail-ou-en-est`) ; 56 contrôles verts | #489 |
 | 6 | Carte du conseiller : photo, téléphone, WhatsApp, lien de prise de rendez-vous (réglés dans la fiche collaborateur) | en ligne | arrêt droits (accord de Matthieu le 09/12) | migration appliquée (20261209181000) ; visiteur et compte sans portail refusés après application ; 63 contrôles verts | #497 |
 | 5b | Indication « vous devez agir » quand le bureau marque une étape comme attendant le client | en ligne | arrêt droits (accord de Matthieu le 09/12) | migration appliquée (20261209182731) ; banc deux clients vert ; 67 contrôles verts | #502 |
-| — | **Démonstration étape 3** | **en attente de Matthieu** | arrêt | déroulé ci-dessous (Comptes rendus) | |
-| 7 | Critères de recherche visibles (lecture seule) | à faire | auto + migration additive | aucun champ interne exposé | |
-| 8 | Biens montrés : case « Montrer au client » et motif d'écart sur la recherche (`invest_propositions`) ; vue client | à faire | arrêt droits (nouvelle vue client) | bien non coché invisible ; écarté sans motif refusé ; banc étanchéité deux clients | |
-| 9 | Envoi d'une opportunité validée au client ; fiche et mémorandum dans le portail | à faire | arrêt droits | version non validée impossible à envoyer ; aucun champ interdit | |
+| — | **Démonstration étape 3** | validée par Matthieu le 10/12/2026 | arrêt | « démonstration validée » | |
+| 7 | Critères de recherche visibles (lecture seule) | en ligne | arrêt droits (accord de Matthieu le 10/12) | vue appliquée (20261210080649) ; 6 colonnes ; visiteur et compte sans portail refusés après application ; 68 contrôles verts | #506 |
+| 8 | Biens montrés : case « Montrer au client » et motif d'écart sur la recherche (`invest_propositions`) ; vue client | en ligne | arrêt droits (accord de Matthieu le 10/12) | migration appliquée (20261210094348) ; 14 propositions, 0 montrée ; 4 contraintes ; visiteur et compte sans portail refusés après application ; 70 contrôles verts | #513 |
+| 9a | Envoi d'une opportunité validée au client ; liste et fiche (textes et chiffres de la version validée) dans le portail | en ligne | arrêt droits (accord de Matthieu le 10/12) | migration appliquée (20261210104716) ; 0 envoi ; visiteur, compte sans portail refusés après application ; envoi et aperçu refusés hors droits ; banc 25 tests vert ; contrôles verts | #518 |
+| 9b | Photos (liens temporaires) et mémorandum figé de la version validée dans le portail | en attente de François (contrôle rouge après 2 corrections + migration et fonction Edge non appliquées) | arrêt droits | aucune photo ni page interne servie hors version validée ; banc 65/65 sur la vraie base (annulé) ; 87 contrôles verts, 1 rouge (script de test) | #526 |
 | 10 | Réponse du client (3 choix, motif, délai 3 jours, « Sans réponse » après) | à faire | auto + migration additive | réponse après délai refusée ; tâche conseiller créée | |
 | 6b | Lien de réservation Google Agenda du conseiller (rendez-vous téléphonique par défaut) dans sa fiche | en ligne (avec la tâche 6) | auto + migration additive | seuls les liens Google Agenda acceptés par la base ; sans lien : pas de bouton | #497 |
 | 11 | « Intéressé » → tâche conseiller + page de réservation du conseiller | à faire | auto | tâche créée une seule fois même si le client clique deux fois | |
@@ -192,6 +193,10 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
   pour répondre ; fil de messages ; récapitulatif hebdomadaire ; quotidien
   vraiment quotidien, même contenu pour tous, aussi pour le marketing ; valideur
   « selon importance » (à préciser) ; aperçu admin seulement, lecture seule.
+- **10/12/2026 — Tâche 9 découpée en 9a / 9b.** Le mémorandum n'est pas un
+  fichier enregistré : il est fabriqué à la demande dans le bureau à partir du
+  calcul interne. Le servir au client demande de le figer (ou de le
+  reconstruire côté serveur) : tâche 9b, avec les photos.
 - **09/12/2026 — Constat technique.** La recherche d'un client repose déjà sur
   `invest_propositions` (statuts À analyser, Proposé, Visite prévue, Visité,
   Refusé, Retenu) : les tâches 7-8 s'y appuient au lieu de créer un second
@@ -201,10 +206,21 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 
 ## Questions ouvertes (à trancher avant la tâche concernée)
 
-**En attente (09/12/2026) : démonstration de l'étape 3** (arrêt prévu par le
-projet). Voir le déroulé à la fin des comptes rendus. Question : « La
-démonstration est-elle validée, ou que faut-il corriger avant la suite
-(tâches 7 et suivantes) ? »
+**En attente (10/12/2026) — tâche 9b :** « Autorises-tu (1) une 3e correction
+limitée au script de test rouge, (2) l'application de la migration 9b et le
+déploiement de la fonction portail-proposition-photos, (3) les choix par
+défaut sur les cas douteux : total « Investissement global (honoraires
+inclus) » montré sans détail, typologie et mentions avant/après travaux
+montrées, texte libre du conseiller montré ? » Éléments : compte rendu 9b ;
+demande de fusion #526.
+
+**Tranchée le 10/12/2026 :** tâche 9a, envoi des propositions — « oui, applique-la ».
+
+**Tranchée le 10/12/2026 :** tâche 8, biens montrés — « oui, applique-la ».
+
+**Tranchée le 10/12/2026 :** tâche 7, critères de recherche — « oui, active-la ».
+
+**Tranchée le 10/12/2026 :** démonstration de l'étape 3 — validée.
 
 **Tranchées le 09/12/2026 :** tâche 6, carte du conseiller — oui ; tâche 5b,
 indication « vous devez agir » — oui.
@@ -330,6 +346,23 @@ C. **Site de Profero Groupe** — sur quel outil est-il fait (WordPress, Wix,
   indication « vous devez agir »). Tâche 5b ajoutée. Migrations appliquées après
   vérification, chacune suivie d'un contrôle des refus (visiteur, compte sans
   portail).
+- **10/12/2026 — Démonstration de l'étape 3 validée par Matthieu** (« démonstration
+  validée, passe à l'étape 4 ; nous reviendrons sur des points si nécessaire
+  ultérieurement »). Reprise avec la tâche 7.
+- **10/12/2026 — Contrôles Division rouges sur `main`.** Le contrôle de
+  l'assistant Division datait ses données de test du 09/12 alors que le
+  compteur « du jour » lit la vraie date : rouge depuis le 10/12, il bloquait la
+  tâche 7 (qui touche le journal des mises à jour). Corrigé (#508) ; une autre
+  session avait fait la même correction en parallèle (#507), d'où une
+  déclaration en double, retirée aussitôt (#509). Script de contrôle seulement,
+  aucun changement de l'application.
+- **10/12/2026 — Réponse de Matthieu sur la tâche 7 : « oui, active-la ».** Vue
+  `portail_recherche` et aperçu appliqués (version 20261210080649), refus
+  vérifiés après application, #506 fusionnée.
+- **10/12/2026 — Réponse de Matthieu sur la tâche 8 : « oui, applique-la ».**
+  Migration appliquée (20261210094348) : 3 colonnes et 4 contraintes sur
+  `invest_propositions` (14 lignes, aucune montrée), vue `portail_biens`, aperçu
+  mis à jour ; refus vérifiés après application ; #513 fusionnée.
 
 ## Comptes rendus
 
@@ -528,5 +561,87 @@ avant / après, empreinte identique. 67 contrôles verts, déploiement terminé.
 Points jamais vus en conditions réelles jusqu'ici : dépôt réel d'une pièce,
 saisie réelle du téléphone, aperçu dans le vrai bureau.
 
-**Prochaine étape pour la session qui reprend :** retour de Matthieu sur la
-démonstration ; puis tâche 7 (critères de recherche visibles).
+**Tâche 7 — « Votre recherche » (en ligne, #506 ; migration 20261210080649).** Source
+unique : la carte « Dossier investisseur » de la fiche client
+(`invest_clients.budget` et `strategie_data`), déjà utilisée par le bureau.
+Remplissage (28 clients) : budget 23, zones 1, apport 1, travaux acceptés 2,
+rendement visé 0, stratégie 0. Montrés : budget, apport, rendement visé, zones
+(texte libre, 200 caractères), stratégie et travaux acceptés (valeurs de liste
+seulement, jamais de texte libre ; « À préciser » = vide). Internes, jamais
+montrés : remarques, honoraires, responsable, urgence (sert au score
+commercial), fiscalité (préconisation Profero), ancienne clé `strategie`, etc.
+Type de bien : n'existe pas dans la fiche, non affiché. Questionnaire du dossier
+(1 sur 26 rempli) non utilisé, pour garder une seule source. Vue client
+`portail_recherche` (6 colonnes) et aperçu admin mis à jour ; migration
+`20261210090000_portail_client_invest_recherche.sql`, retour arrière dans
+`sql/`. Banc sur les 2 comptes réels, annulé : chacun ne voit que ses critères,
+aucun champ interne, visiteur / compte sans portail / non-admin refusés, aperçu
+égal à l'écran ; comptages et empreintes identiques. Captures (exemple issu des
+tests, données fictives) dans `docs/projets/captures/portail-t7/`. Non fusionnée
+avant l'accord : sans la vue, la carte afficherait une erreur aux clients.
+
+**Tâche 8 — biens montrés (en ligne, #513 ; migration 20261210094348).** Sur
+`invest_propositions` (14 lignes, 10 clients ; statuts réels : proposé 5, offre
+en cours 4, intéressé 3, refusé 2) : 3 colonnes (`montrer_client`, décochée
+par défaut ; motif d'écart ; précision) et 4 contraintes (bien montré et écarté
+⇒ motif ; « Autre » ⇒ précision ; précision ≤ 300 caractères, sans vendeur,
+agence, honoraires, négociation, lien ni e-mail). Motifs : prix trop élevé,
+rentabilité insuffisante, travaux trop lourds, emplacement, état / diagnostics,
+copropriété, vendu entre-temps, autre. Vue client `portail_biens` (9 colonnes :
+type, ville, surface, prix affiché, statut traduit, motif, précision, date,
+identifiant). Internes, jamais exposés : adresse, code postal (cas douteux),
+vendeur et son téléphone, agence, lien d'annonce, notes, offre (prix négocié),
+travaux, coût, rendement et cash-flow (non validés, prévus en tâche 9),
+coordonnées GPS, référence interne. Photos non exposées (peuvent montrer la
+façade). Bureau : case et motif dans l'onglet Biens de la mission, case grisée
+tant que la base n'est pas à jour. Banc dans une transaction annulée (lignes
+fictives, les 2 comptes portail n'ayant aucune proposition) : 36/36, comptages
+et empreintes identiques. Retour arrière avec table de sauvegarde datée.
+Captures (exemple issu des tests, données fictives) dans
+`docs/projets/captures/portail-t8/`.
+
+### Tâche 9a — envoi d'une opportunité validée (10/12/2026, en ligne)
+
+Demande de fusion #518 (contrôles verts), migration
+`20261210150000_portail_client_invest_propositions.sql`, appliquée le 10/12
+(version 20261210104716) après accord de Matthieu ; vérifiée après
+application (policies, aucun droit visiteur, compte sans portail : 0 ligne,
+envoi et aperçu refusés) ; fusionnée, déploiement terminé, application ouverte.
+Règles reprises du projet Opportunités : seule une version validée (admin,
+super admin, direction), non remplacée, opportunité non « à actualiser ».
+Le client voit : titre, accroche, description, stratégie, ville, secteur,
+points forts et de vigilance, mentions, validité, chiffres clés tels que
+validés (nature réel / estimé / calculé), plan de financement sans la ligne
+« honoraires Profero Invest », logements ; adresse exacte seulement sous
+mission signée. Jamais : calcul complet, vendeur, agence, annonce, notes,
+offre, GPS, référence interne, auteurs. Table `invest_opportunite_envois`
+(réservée aux collaborateurs, aucune écriture directe), fonctions
+`invest_envoyer_opportunite` / `invest_retirer_envoi_opportunite`
+(SECURITY DEFINER, search_path vide, Opportunités + CRM requis, aucune
+écriture dans `invest_dossier_etapes`), vue `portail_propositions`, aperçu admin
+avec clé `propositions`. Délai de réponse 72 h préparé pour la tâche 10. Banc
+dans une transaction annulée : 25 tests verts, comptages et empreintes
+identiques. Base : 3 opportunités, 4 versions toutes validées, 14 dossiers
+sous mission signée, 2 comptes portail. Captures (exemple issu des tests,
+données fictives) dans `docs/projets/captures/portail-t9/`.
+
+### Tâche 9b — photos et mémorandum (10/12/2026, en attente de François)
+
+Demande de fusion #526 (branche `claude/portail-t9b-memorandum-202612101053`),
+migration `20261210170000_portail_client_invest_photos_memorandum.sql` et
+fonction Edge `portail-proposition-photos` **non appliquées / non déployées**.
+Mémorandum figé une fois par version à l'envoi (`invest_figer_memorandum`),
+contrôlé en base (`invest_memorandum_controle` : chiffres = version validée,
+aucune donnée interne ni adresse), non réécrivable ; blocs dépubliés (tâche
+3l) absents. Photos : celles de la version validée, seulement si le point de
+check-list « aucune photo ne permet de retrouver l'adresse » est coché ;
+liens signés 30 min par la fonction Edge, chemins jamais exposés ; envoi
+retiré = plus rien servi. Banc sur la vraie base (transaction annulée, 2
+comptes portail réels, données fictives) : 65/65, base intacte. Arrêt : le
+contrôle « Verify Portail client Invest » reste rouge après 2 corrections
+(nouveau script `verif-portail-photos-memorandum`, cas 11, 14, 18 : base de
+test incomplète et options de compilation manquantes — défaut du script, pas
+du produit). Cas douteux listés dans la question en attente.
+
+**Prochaine étape pour la session qui reprend :** attendre la réponse de
+François sur la tâche 9b.

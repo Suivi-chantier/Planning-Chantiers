@@ -30,9 +30,12 @@
 import { MENTION_PREVISIONNELLE } from "../../ficheClientInvestisseur.mjs";
 import { controlerConfidentialite } from "../checklist.mjs";
 import { photosDeVersion } from "../photosOpportunite.mjs";
+import { ordonnerPhotosSupport, estProjection } from "../natureVisuel.mjs";
 import { libelleStrategie } from "../listeOpportunites.mjs";
 import { normaliserReglages, mentionsPropres } from "./reglagesModeles.mjs";
 import { normaliserPresentation, BLOCS, reglesActuelles } from "./presentation.mjs";
+import { coordonneesGenerales, coordonneesPropres } from "./carteConseiller.mjs";
+import { visibiliteInformations } from "./informationsPubliees.mjs";
 import { indicateursProposes, texteValeur, valeurPubliable, natureLibelle, A_CONFIRMER_PUBLIC } from "./indicateursPublics.mjs";
 
 const txt = (v) => (typeof v === "string" ? v.trim() : "");
@@ -72,12 +75,33 @@ function logementsPublics(donnees) {
  * @param {object|null} p.bien     ligne invest_biens (seules la ville et la référence interne sont lues ; l'adresse sert au contrôle d'alerte)
  * @param {object} p.reglages      réglages admin courants (ignorés pour une version validée qui a figé les siens)
  * @param {object} p.urlsPhotos    { chemin: lien } liens temporaires des photos
+ * @param {object|null} p.contact  brouillon seulement : coordonnées du support (`contactAFiger`) ; ignoré pour une version validée
  */
 export function construireDonneesPubliques(params = {}) {
   return assembler(params).pub;
 }
 
-function assembler({ opportunite = {}, version = null, bien = null, reglages = null, urlsPhotos = {} } = {}) {
+/**
+ * Coordonnées du support : carte du conseiller (figée si validée), sinon coordonnées générales.
+ * Carte du conseiller retirée des informations publiées (tâche 3l réseaux) : coordonnées
+ * générales des Réglages (jamais aucun contact).
+ */
+function coordonneesDuSupport({ validee, version, modele, contact, conseiller = true }) {
+  if (!conseiller) return coordonneesGenerales(modele.coordonnees);
+  const source = validee ? version?.donnees_publiques?.coordonnees : contact;
+  if (source && typeof source === "object" && source.source === "conseiller") return coordonneesPropres(source);
+  return coordonneesGenerales(modele.coordonnees);
+}
+
+/**
+ * Données publiques avec TOUTES les informations (choix ignoré) : sert seulement à l'éditeur,
+ * pour savoir quels blocs ont des données (`informationsDisponibles`). Jamais à un support.
+ */
+export function construireDonneesPubliquesCompletes(params = {}) {
+  return assembler({ ...params, toutAfficher: true }).pub;
+}
+
+function assembler({ opportunite = {}, version = null, bien = null, reglages = null, urlsPhotos = {}, contact = null, toutAfficher = false } = {}) {
   const donnees = version?.donnees && typeof version.donnees === "object" ? version.donnees : {};
   const validee = !!version?.validee_le;
   const gelee = validee && donnees.presentation && typeof donnees.presentation === "object" ? donnees.presentation : null;
@@ -86,6 +110,10 @@ function assembler({ opportunite = {}, version = null, bien = null, reglages = n
   const historique = !reglesActuelles(version);
   const conf = normaliserPresentation(gelee || opportunite.selection?.presentation, { opportunite, donnees, photos: photosSource, historique });
   const modele = normaliserReglages(gelee?.modele || reglages);
+  // Informations publiées (tâche 3l réseaux) : le SEUL choix, appliqué ici pour tous les supports.
+  // Version validée sans clé `informations` figée (validée avant la tâche 3l) : visibilité d'avant.
+  const heritee = validee && !(gelee && gelee.informations && typeof gelee.informations === "object");
+  const vis = toutAfficher ? visibiliteInformations({}, {}) : visibiliteInformations(conf, { heritee });
 
   const proposes = indicateursProposes(donnees, { historique });
   const indicateurs = conf.indicateurs
@@ -93,11 +121,13 @@ function assembler({ opportunite = {}, version = null, bien = null, reglages = n
     .filter(Boolean)
     .map((i) => ({ cle: i.cle, libelle: i.libelle, texte: i.texte, nature: natureLibelle(i.nature) }));
 
-  const choisies = conf.photos.map((c) => photosSource.find((p) => p.chemin === c)).filter(Boolean);
   // Ordre du consultant : la première photo choisie est la photo principale du support.
-  const photos = choisies
-    .filter((p) => typeof urlsPhotos?.[p.chemin] === "string" && urlsPhotos[p.chemin])
-    .map((p, i) => ({ url: urlsPhotos[p.chemin], principale: i === 0 }));
+  // Tâche P2 réseaux sociaux : elle est toujours RÉELLE (`ordonnerPhotosSupport`) ; un visuel de
+  // projection porte `projection: true` (clé absente pour une photo réelle : versions anciennes identiques),
+  // que tous les rendus et la page publique lisent pour incruster la mention.
+  const choisies = ordonnerPhotosSupport(conf.photos.map((c) => photosSource.find((p) => p.chemin === c)).filter(Boolean)
+    .filter((p) => typeof urlsPhotos?.[p.chemin] === "string" && urlsPhotos[p.chemin]));
+  const photos = choisies.map((p, i) => ({ url: urlsPhotos[p.chemin], principale: i === 0, ...(estProjection(p) ? { projection: true } : {}) }));
 
   const ville = txt(lire(donnees, "bien", "ville", "valeur")) || txt(bien?.ville);
   const secteur = txt(opportunite.secteur_public);
@@ -108,6 +138,7 @@ function assembler({ opportunite = {}, version = null, bien = null, reglages = n
     ? txt(figee(gelee?.reference_bien) || figee(version?.donnees_publiques?.reference_bien))
     : txt(bien?.reference_interne)).slice(0, 40);
   const blocs = Object.fromEntries(BLOCS.map(({ cle }) => [cle, conf.blocs[cle] !== false]));
+  const informations = vis;
   const risques = (Array.isArray(opportunite.risques) ? opportunite.risques : []).map(txt).filter(Boolean);
 
   const mentions = [MENTION_PREVISIONNELLE, ...mentionsPropres([...modele.mentions_defaut, ...conf.mentions])];
@@ -123,24 +154,43 @@ function assembler({ opportunite = {}, version = null, bien = null, reglages = n
     reference_bien: referenceBien,
     titre: conf.titre,
     accroche: conf.accroche,
-    description: conf.description,
-    points_forts: conf.points_forts,
+    description: vis.projet ? conf.description : "",
+    points_forts: vis.points_forts ? conf.points_forts : [],
     ville,
     secteur,
     indicateurs,
     blocs,
-    financement: blocs.financement ? lignesFinancement(donnees.resultat) : [],
-    logements: blocs.lots ? logementsPublics(donnees) : [],
-    risques: blocs.risques ? risques : [],
-    localisation: blocs.localisation ? { ville, secteur } : null,
+    informations,
+    financement: vis.financement ? lignesFinancement(donnees.resultat) : [],
+    logements: vis.logements ? logementsPublics(donnees) : [],
+    risques: vis.risques ? risques : [],
+    localisation: vis.localisation ? { ville, secteur } : null,
     photos,
     mentions,
-    coordonnees: { nom: modele.coordonnees.nom, telephone: modele.coordonnees.telephone, email: modele.coordonnees.email },
+    coordonnees: coordonneesDuSupport({ validee, version, modele, contact, conseiller: vis.conseiller }),
     validite: validee ? { validee: true, jusquau: txt(version.valide_jusquau).slice(0, 10) || null, jours: null } : { validee: false, jusquau: null, jours: modele.duree_validite_jours },
     version: { numero: Number.isInteger(version?.numero) ? version.numero : null, validee },
     alertes,
   };
-  return { pub, conf, modele, donnees, validee, version, opportunite, bien, historique };
+  return { pub, conf, modele, donnees, validee, version, opportunite, bien, historique, heritee };
+}
+
+// ─── Plan de répartition des lots (réseaux sociaux, tâche P1) ───────────────
+// Tout l'objet public, plus le total des loyers mensuels estimés LU dans le
+// résultat du moteur (`resultat.exploitation.loyersMensuels`, la somme que le
+// moteur fait déjà) : jamais additionné ici. Seulement si les logements sont
+// publiés (sinon null). Un total incomplet reste « à confirmer ».
+// Les logements gardent la liste blanche ci-dessus (type, loyer, nature) : aucune
+// surface ni aucun étage n'en sort aujourd'hui (le Simulateur ne les transmet
+// pas aux opportunités) ; le plan est alors schématique.
+export function construireDonneesPlanLots(params = {}) {
+  const { pub, donnees } = assembler(params);
+  return {
+    ...pub,
+    loyers_total: pub.logements.length
+      ? ligne("Loyers mensuels estimés", lire(donnees, "resultat", "exploitation", "loyersMensuels"), "montant_mois")
+      : null,
+  };
 }
 
 // ─── Mémorandum d'investissement (tâche 11) ──────────────────────────────────
@@ -163,7 +213,7 @@ function ligneSaisie(libelle, entree, format) {
 }
 
 export function construireDonneesMemorandum(params = {}) {
-  const { pub, conf, modele, donnees, validee, version, opportunite, bien, historique } = assembler(params);
+  const { pub, conf, modele, donnees, validee, version, opportunite, bien, historique, heritee } = assembler(params);
   const r = donnees.resultat;
   const cle = opportunite.strategie || donnees.strategie || "";
   const e = lire(donnees, "entrees") || {};
@@ -214,15 +264,20 @@ export function construireDonneesMemorandum(params = {}) {
     opportunite: { titre: "", accroche: "", description: "", points_forts: [], mentions: [conf.environnement, conf.programme, conf.hypotheses].join(" "), secteur_public: "" },
     donnees: {}, bien,
   })];
-  // Le mémorandum présente toujours le plan de financement, les logements, les risques et la
-  // localisation : les « blocs visibles » de la fiche ne s'y appliquent pas.
+  // Version validée avant la tâche 3l réseaux : le mémorandum présente toujours le plan de
+  // financement, les logements, les risques et la localisation (les anciens « blocs visibles »
+  // de la fiche ne s'y appliquaient pas). Sinon : les informations publiées, comme partout.
   const risques = (Array.isArray(opportunite.risques) ? opportunite.risques : []).map(txt).filter(Boolean);
-  return {
-    ...pub,
+  const herite = heritee ? {
     financement: lignesFinancement(r),
     logements: logementsPublics(donnees),
     risques,
     localisation: { ville: pub.ville, secteur: pub.secteur },
+    informations: { ...pub.informations, financement: true, logements: true, risques: true, localisation: true },
+  } : {};
+  return {
+    ...pub,
+    ...herite,
     alertes,
     reference: txt(opportunite.reference),
     date_version: validee ? txt(version.validee_le).slice(0, 10) || null : null,

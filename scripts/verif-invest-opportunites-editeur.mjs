@@ -82,8 +82,8 @@ test("1. données publiques : aucun champ piège (adresse, vendeur, agence, lien
   aucunPiege(json, "dans les données publiques");
   assert.equal(pub.ville, "Exempleville");
   assert.equal(pub.secteur, "Exempleville");
-  assert.deepEqual(Object.keys(pub).sort(), ["accroche", "alertes", "blocs", "coordonnees", "description", "financement", "format", "indicateurs", "localisation", "logements", "mentions", "photos", "points_forts", "reference_bien", "risques", "secteur", "strategie", "titre", "validite", "variante", "version", "ville"].sort(),
-    "l'objet public a exactement les champs de la liste blanche (reference_bien : décision de Matthieu du 09/12/2026, tâche 3c réseaux)");
+  assert.deepEqual(Object.keys(pub).sort(), ["accroche", "alertes", "blocs", "coordonnees", "description", "financement", "format", "indicateurs", "informations", "localisation", "logements", "mentions", "photos", "points_forts", "reference_bien", "risques", "secteur", "strategie", "titre", "validite", "variante", "version", "ville"].sort(),
+    "l'objet public a exactement les champs de la liste blanche (reference_bien : décision de Matthieu du 09/12/2026, tâche 3c réseaux ; informations : visibilité des blocs, tâche 3l réseaux)");
 });
 test("1b. une colonne nouvelle sur l'opportunité ne sort pas (liste blanche, pas filtre)", () => {
   const pub = pubDe(opp({ nouvelle_colonne_secrete: "SECRET-FUTUR", sous: { x: "SECRET-FUTUR" } }), brouillon({ ...complet, secret_futur: "SECRET-FUTUR" }));
@@ -170,9 +170,19 @@ test("3b. photos : choix et ordre parmi la sélection, la première choisie est 
   assert.equal(sansUrl.photos.length, 0, "une photo sans lien n'est pas affichée");
 });
 test("3c. blocs visibles : un bloc masqué disparaît des données publiques et du HTML", () => {
-  const conf = normaliserPresentation({ blocs: { financement: false, lots: false, risques: false, localisation: false } }, { opportunite: opp(), donnees: complet, photos: photosSel });
-  const pub = pubDe(opp({ selection: { photos: photosSel, presentation: conf } }));
+  // Anciens « blocs visibles » : respectés tels quels pour une version VALIDÉE avant la tâche 3l
+  // réseaux (configuration figée sans clé `informations`) ; un brouillon suit les informations publiées.
+  const { informations: _sansChoix, ...conf } = normaliserPresentation({ blocs: { financement: false, lots: false, risques: false, localisation: false } }, { opportunite: opp(), donnees: complet, photos: photosSel });
+  const valideeAvant = brouillon({ ...complet, presentation: { ...conf, modele: REGLAGES } }, { validee_le: "2026-12-01T10:00:00Z", valide_jusquau: "2026-12-31" });
+  const pub = pubDe(opp({ selection: { photos: photosSel, presentation: conf } }), valideeAvant);
   assert.deepEqual([pub.financement, pub.logements, pub.risques, pub.localisation], [[], [], [], null]);
+  // Brouillon (tâche 3l réseaux) : plan de financement et logements retirés ; points d'attention et localisation obligatoires.
+  const confNeuve = normaliserPresentation({ blocs: { risques: false, localisation: false }, informations: { financement: false, logements: false, risques: false, localisation: false } }, { opportunite: opp(), donnees: complet, photos: photosSel });
+  const pubNeuve = pubDe(opp({ selection: { photos: photosSel, presentation: confNeuve } }));
+  assert.deepEqual([pubNeuve.financement, pubNeuve.logements], [[], []]);
+  assert.deepEqual(pubNeuve.risques, ["Vacance possible"], "points d'attention non retirables");
+  assert.ok(pubNeuve.localisation?.ville, "localisation non retirable");
+  assert.equal(construireHtmlFicheCommerciale(pubNeuve).includes("Financement et investissement"), false);
   const html = construireHtmlFicheCommerciale(pub);
   assert.equal(html.includes("Financement et investissement"), false);
   assert.equal(html.includes("Vacance possible"), false);
@@ -239,7 +249,8 @@ test("5c. un texte saisi est échappé (pas de balise injectée) ; une URL d'ima
 });
 test("5d. l'aperçu n'a aucun élément de style réglable par le consultant (aucune clé de couleur ni de police)", () => {
   const conf = normaliserPresentation({ couleur: "#ff0000", police: "Comic Sans", css: "body{display:none}" }, { opportunite: opp(), donnees: complet });
-  assert.deepEqual(Object.keys(conf).sort(), ["accroche", "blocs", "description", "environnement", "format", "hypotheses", "indicateurs", "mentions", "photos", "points_forts", "programme", "titre"]);
+  assert.deepEqual(Object.keys(conf).sort(), ["accroche", "blocs", "description", "environnement", "format", "hypotheses", "indicateurs", "informations", "mentions", "photos", "points_forts", "programme", "titre"]);
+  assert.deepEqual(Object.values(conf.informations).every((v) => v === true), true, "informations publiées : uniquement des booléens");
 });
 test("5e. contenu vide : rendu sans plantage ni faux chiffre (aucune version)", () => {
   const pub = construireDonneesPubliques({ opportunite: { strategie: "locatif" }, version: null, bien: null, reglages: null, urlsPhotos: {} });

@@ -4,6 +4,8 @@
 // polices et images attendues. L'impression du navigateur reste proposée : elle
 // donne la meilleure netteté (texte vectoriel) ; ce fichier est une image fidèle
 // du rendu, conservée telle quelle avec la diffusion.
+// Fiche commerciale : le HTML reçu est déjà découpé en pages A4 (une `section.pg`
+// par page, saut de page CSS) : html2pdf ne coupe donc jamais au milieu d'un bloc.
 import { FICHE_LARGEUR } from "./commun.js";
 
 const attendreImages = (images) => Promise.all(images.map((img) =>
@@ -44,7 +46,11 @@ export async function genererPdfBlob(html, { nom = "support.pdf" } = {}) {
   hote.setAttribute("aria-hidden", "true");
   hote.style.cssText = `position:absolute;left:-99999px;top:0;width:${FICHE_LARGEUR}px;background:#fff`;
   // Pas d'ombre ni de marge entre les pages : une page du document = une page A4 du fichier.
-  const surcharge = ".pg{margin:0 !important;box-shadow:none !important;height:1123px !important;min-height:1123px !important}.pf-fiche-a,.pf-fiche-c{margin:0 !important;box-shadow:none !important}@media print{.barre-impression{display:none}}";
+  // Pages mesurées de la fiche commerciale (tâche 3f réseaux, plan de `paginationFiche`) : 1122 px, juste
+  // sous la hauteur A4 (1122,5 px à 794 px de large), sans saut de page CSS : html2pdf découpe l'image
+  // tous les 297 mm, donc entre deux pages (avec le saut CSS, il ajouterait une page blanche entre chaque
+  // page ; à 1122,5 px, l'arrondi de la capture ajoutait une page blanche à la fin).
+  const surcharge = ".pf-memo .pg{margin:0 !important;box-shadow:none !important;height:1123px !important;min-height:1123px !important}.pg.fixe{margin:0 !important;box-shadow:none !important;height:1122px !important;min-height:1122px !important;break-before:auto !important;page-break-before:auto !important}.pf-fiche-a,.pf-fiche-c{margin:0 !important;box-shadow:none !important}@media print{.barre-impression{display:none}}";
   hote.innerHTML = `<style>${css}${surcharge}</style>${doc.body.innerHTML}`;
   document.body.appendChild(hote);
   const avertissements = [];
@@ -68,6 +74,9 @@ export async function genererPdfBlob(html, { nom = "support.pdf" } = {}) {
       html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff", windowWidth: FICHE_LARGEUR },
       jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
       pagebreak: { mode: ["css"] },
+      // Liens cliquables dans le PDF (tâche 3h réseaux : téléphone, e-mail, WhatsApp et prise de
+      // rendez-vous de la carte du conseiller) : html2pdf pose un lien sur chaque balise <a>.
+      enableLinks: true,
     }).from(hote).outputPdf("blob");
     try {
       return { blob: await produire(), avertissements };

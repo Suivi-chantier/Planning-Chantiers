@@ -10,6 +10,18 @@ import { photosAFiger } from "./photosOpportunite.mjs";
 import { figerPresentation } from "./supports/presentation.mjs";
 import { dureeValiditeJours } from "./supports/reglagesModeles.mjs";
 import { donneesPubliquesAFiger } from "./pagePubliqueFigee.mjs";
+import { coordonneesPropres } from "./supports/carteConseiller.mjs";
+
+/**
+ * Tâche 3l réseaux (décision de Matthieu) : décocher « Carte du conseiller » est un choix de
+ * PUBLICATION ; la demande « Je suis intéressé » part toujours au conseiller du bien. Son adresse
+ * de routage est figée dans une partie NON publique de la version (`donnees.contact_interne`),
+ * jamais dans `donnees_publiques` ni dans la réponse publique. Vide sans carte du conseiller.
+ */
+export function contactInterneAFiger(contact) {
+  const c = coordonneesPropres(contact);
+  return { email: c.source === "conseiller" ? c.email : "" };
+}
 
 /**
  * Prépare la validation d'une version brouillon : refuse (raisons) ou fournit
@@ -28,8 +40,14 @@ import { donneesPubliquesAFiger } from "./pagePubliqueFigee.mjs";
  * par la page publique `/o/:jeton`. Les versions validées avant la tâche 17 ont
  * cette colonne vide (une version validée ne se modifie plus) : leur page
  * publique n'est possible qu'après une nouvelle version.
+ *
+ * Tâche 3h réseaux : `contact` = coordonnées du support lues par l'appelant au
+ * moment de la validation (carte du conseiller du bien ou coordonnées
+ * générales, `contactAFiger`). Elles sont figées dans
+ * `donnees_publiques.coordonnees` { nom, telephone, email, whatsapp, lien_rdv,
+ * photo, source } ; absentes → coordonnées générales des réglages.
  */
-export function preparerValidation({ opportunite, version, bien, simulation, utilisateur, checklist, maintenant, confirmationPreparateur = false, reglages = null }) {
+export function preparerValidation({ opportunite, version, bien, simulation, utilisateur, checklist, maintenant, confirmationPreparateur = false, reglages = null, contact = null }) {
   const aujourdhui = String(maintenant).slice(0, 10);
   const verif = verifierTransition({ opportunite, version: null, versionATravailler: version, utilisateur, checklist, aujourdhui, confirmationPreparateur }, "validee");
   const raisons = [...verif.raisons];
@@ -40,11 +58,11 @@ export function preparerValidation({ opportunite, version, bien, simulation, uti
   const photos = photosAFiger(opportunite?.selection);
   const presentation = figerPresentation({ opportunite, donnees: version.donnees, photos, reglages, bien });
   const duree = dureeValiditeJours(reglages);
-  const donneesFigees = { ...version.donnees, source_champs: champs, photos, presentation };
+  const donneesFigees = { ...version.donnees, source_champs: champs, photos, presentation, contact_interne: contactInterneAFiger(contact) };
   const valideJusquau = ajouterJours(aujourdhui, duree);
   const donneesPubliques = donneesPubliquesAFiger({
     opportunite, bien, reglages,
-    version: { donnees: donneesFigees, validee_le: maintenant, valide_jusquau: valideJusquau, numero: version.numero },
+    version: { donnees: donneesFigees, validee_le: maintenant, valide_jusquau: valideJusquau, numero: version.numero, donnees_publiques: { coordonnees: contact } },
   });
   return {
     ok: true, raisons: [], ecarts: [],

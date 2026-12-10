@@ -1,0 +1,27 @@
+name: Verify Opportunités réseaux sociaux P1 (plan de répartition des lots)
+
+on:
+  pull_request:
+    paths:
+      - 'src/Invest/opportunites/**'
+      - 'src/PagePublique/**'
+      - 'src/Invest/ficheClientInvestisseur.mjs'
+      - 'src/Invest/logoGroupe.mjs'
+      - 'src/Invest/calcul/**'
+      - 'src/Renovation/journalMaj.js'
+      - 'scripts/verif-invest-opportunites-plan-lots.mjs'
+      - '.github/workflows/verify-invest-opportunites-plan-lots.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: 'Plan des lots : une tuile par logement, rien d''inventé, mentions, récapitulatif, disponibilité (données fictives)'
+        run: node scripts/verif-invest-opportunites-plan-lots.mjs

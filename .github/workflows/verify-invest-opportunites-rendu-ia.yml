@@ -1,0 +1,31 @@
+name: Verify Opportunités réseaux sociaux P3 (rendu après travaux par IA)
+
+on:
+  pull_request:
+    paths:
+      - 'src/Invest/opportunites/**'
+      - 'src/Invest/ficheClientInvestisseur.mjs'
+      - 'src/Invest/calcul/**'
+      - 'api/ai.js'
+      - 'api/_lib/renduIaRoute.js'
+      - 'api/_ia/invest/portee.js'
+      - 'src/Renovation/journalMaj.js'
+      - 'scripts/verif-invest-opportunites-rendu-ia.mjs'
+      - '.github/workflows/verify-invest-opportunites-rendu-ia.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: 'Dépendances (supabase-js, chargé par la route testée)'
+        run: npm ci
+      - name: 'Rendu IA : admin seulement, photo réelle, confirmation, coût, clé serveur, requête et réponse Gemini, projection (données fictives)'
+        run: node scripts/verif-invest-opportunites-rendu-ia.mjs

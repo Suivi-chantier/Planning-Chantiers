@@ -17,6 +17,9 @@ export const LIMITE_PAR_OPPORTUNITE = 30;
 export const FENETRE_LIMITE_MS = 60 * 60 * 1000;
 
 export const MESSAGE_MERCI = "Merci, nous revenons vers vous.";
+/** Tâche 3k réseaux : ajoutée à la réponse seulement quand l'e-mail de confirmation est réellement parti. */
+export const PHRASE_CONFIRMATION_ENVOYEE = "Un e-mail de confirmation vous a été envoyé.";
+export const MESSAGE_MERCI_CONFIRMATION = `${MESSAGE_MERCI} ${PHRASE_CONFIRMATION_ENVOYEE}`;
 export const SOURCE_PROSPECT = "Page opportunité";
 export const STATUTS_DEMANDE = Object.freeze(["nouvelle", "rapprochee", "ignoree"]);
 export const LIBELLES_STATUTS_DEMANDE = Object.freeze({ nouvelle: "Nouvelle", rapprochee: "Rapprochée", ignoree: "Ignorée" });
@@ -49,42 +52,99 @@ const nettoyer = (v, { lignes = false } = {}) => {
 };
 
 /**
- * Validation stricte du corps reçu. Renvoie { ok:true, demande } ou
- * { ok:false, champs:[noms des champs en cause] } — jamais de texte libre
- * (rien de ce que le visiteur a envoyé n'est renvoyé).
+ * Téléphone acceptable (tâche 3j réseaux) — espaces, points, tirets et
+ * parenthèses tolérés :
+ *  - numéro français : 10 chiffres commençant par 0 (06 12 34 56 78), ou
+ *    +33 / 0033 suivi des 9 chiffres (« (0) » toléré) ;
+ *  - numéro étranger : commence par « + » (indicatif autre que 33) et compte
+ *    8 à 15 chiffres.
+ * Tout le reste (trop court, lettres, sans indicatif ni 0 initial) est refusé.
+ */
+export function telephoneValide(valeur) {
+  if (typeof valeur !== "string") return false;
+  const t = valeur.trim();
+  if (!t || t.length > LIMITES.telephone) return false;
+  if (!/^\+?[0-9\s().-]+$/.test(t)) return false; // « + » seulement en tête
+  const chiffres = t.replace(/\D/g, "");
+  const francais = /^(\+33|0033)/.test(t.replace(/[\s().-]/g, ""));
+  if (francais) return /^0[1-9]\d{8}$/.test(normaliserTelephone(t) || "");
+  if (t.startsWith("+")) return chiffres.length >= 8 && chiffres.length <= 15;
+  return /^0[1-9]\d{8}$/.test(chiffres);
+}
+
+/** E-mail au format nom@domaine.ext (pas d'espace, de virgule ni de point-virgule). */
+export function emailValide(valeur) {
+  return typeof valeur === "string" && valeur.length <= LIMITES.email && /^[^\s@,;<>()]+@[^\s@,;<>().]+(\.[^\s@,;<>().]+)*\.[^\s@,;<>().]{2,}$/.test(valeur.trim());
+}
+
+/** Libellés des champs dans les messages (« Merci de compléter : le nom, l'e-mail. »). */
+export const LIBELLES_CHAMPS = Object.freeze({ nom: "le nom", prenom: "le prénom", email: "l'e-mail", telephone: "le téléphone", budget: "le budget", message: "le message", consentement: "la case de consentement" });
+
+/**
+ * Message affiché sous chaque champ. Fabriqué ICI, jamais à partir de la
+ * saisie : la réponse du serveur ne renvoie rien de ce que le visiteur a tapé.
+ */
+export const MESSAGES_CHAMPS = Object.freeze({
+  nom: { manquant: "Indiquez votre nom.", long: `Nom trop long (${LIMITES.nom} caractères au plus).`, type: "Nom non reconnu." },
+  prenom: { manquant: "Indiquez votre prénom.", long: `Prénom trop long (${LIMITES.prenom} caractères au plus).`, type: "Prénom non reconnu." },
+  email: { manquant: "Indiquez votre e-mail.", format: "E-mail mal écrit : il doit ressembler à nom@domaine.fr.", long: `E-mail trop long (${LIMITES.email} caractères au plus).`, type: "E-mail non reconnu." },
+  telephone: { manquant: "Indiquez votre téléphone.", format: "Numéro incomplet : 10 chiffres pour un numéro français (06 12 34 56 78 ou +33 6 12 34 56 78), ou l'indicatif « + » pour un numéro étranger.", long: `Numéro trop long (${LIMITES.telephone} caractères au plus).`, type: "Numéro non reconnu." },
+  message: { long: `Message trop long (${LIMITES.message} caractères au plus).`, type: "Message non reconnu." },
+  budget: { format: "Budget à écrire en chiffres, en euros (250 000 par exemple)." },
+  consentement: { manquant: "Cochez cette case pour que nous puissions vous recontacter." },
+});
+
+/** Phrase générale (bouton Envoyer / réponse du serveur) : ce qui manque ou est à corriger. */
+export function resumeErreurs(champs = []) {
+  const liste = (champs || []).filter((k) => LIBELLES_CHAMPS[k]);
+  if (!liste.length) return "";
+  if (liste.length === 1 && liste[0] === "consentement") return "Merci de cocher la case de consentement pour envoyer votre demande.";
+  return `Pour envoyer votre demande, merci de compléter ou corriger : ${liste.map((k) => LIBELLES_CHAMPS[k]).join(", ")}.`;
+}
+
+/**
+ * Validation stricte du corps reçu — la MÊME fonction sert à la page (avant
+ * l'envoi) et à la route serveur (refus 400, rien d'écrit).
+ * Obligatoires (tâche 3j réseaux, demande de Matthieu) : nom, prénom, e-mail
+ * au bon format ET téléphone valide, case de consentement. Facultatifs :
+ * budget, message.
+ * Renvoie { ok:true, demande } ou { ok:false, champs:[noms des champs en
+ * cause], messages:{ champ: texte } } — textes fabriqués ici, jamais d'écho de
+ * la saisie.
  */
 export function validerDemande(corps) {
   const c = corps && typeof corps === "object" && !Array.isArray(corps) ? corps : {};
   const champs = [];
+  const messages = {};
+  const refuser = (cle, motif) => { if (!champs.includes(cle)) { champs.push(cle); messages[cle] = MESSAGES_CHAMPS[cle]?.[motif] || MESSAGES_CHAMPS[cle]?.format || MESSAGES_CHAMPS[cle]?.manquant || ""; } };
   const texte = (cle, max, opts) => {
     const brut = c[cle];
     if (brut === undefined || brut === null || brut === "") return "";
-    if (typeof brut !== "string") { champs.push(cle); return ""; }
+    if (typeof brut !== "string") { refuser(cle, "type"); return ""; }
     const s = nettoyer(brut, opts);
-    if (s.length > max) { champs.push(cle); return ""; }
+    if (s.length > max) { refuser(cle, "long"); return ""; }
     return s;
   };
   const nom = texte("nom", LIMITES.nom);
-  if (!nom && !champs.includes("nom")) champs.push("nom");
+  if (!nom) refuser("nom", "manquant");
   const prenom = texte("prenom", LIMITES.prenom);
+  if (!prenom) refuser("prenom", "manquant");
   const email = texte("email", LIMITES.email);
-  if (email && !/^[^\s@,;<>()]+@[^\s@,;<>()]+\.[^\s@,;<>()]{2,}$/.test(email)) champs.push("email");
+  if (!email) refuser("email", "manquant");
+  else if (!emailValide(email)) refuser("email", "format");
   const telephone = texte("telephone", LIMITES.telephone);
-  if (telephone) {
-    const n = normaliserTelephone(telephone);
-    if (!/^[0-9+\s().-]+$/.test(telephone) || !n || n.length < 7 || n.length > 15) champs.push("telephone");
-  }
-  if (!email && !telephone) { if (!champs.includes("email")) champs.push("email"); if (!champs.includes("telephone")) champs.push("telephone"); }
+  if (!telephone) refuser("telephone", "manquant");
+  else if (!telephoneValide(telephone)) refuser("telephone", "format");
   const message = texte("message", LIMITES.message, { lignes: true });
   let budget = null;
   const b = c.budget;
   if (b !== undefined && b !== null && String(b).trim() !== "") {
-    const n = typeof b === "number" ? b : Number(String(b).replace(/[\s  €]/g, "").replace(",", "."));
-    if (!Number.isFinite(n) || n < 0 || n > LIMITES.budgetMax) champs.push("budget"); else budget = n;
+    const n = typeof b === "number" ? b : Number(String(b).replace(/[\s\u00a0\u202f€]/g, "").replace(",", "."));
+    if (!Number.isFinite(n) || n < 0 || n > LIMITES.budgetMax) refuser("budget", "format"); else budget = n;
   }
-  if (c.consentement !== true) champs.push("consentement");
-  if (champs.length) return { ok: false, champs: [...new Set(champs)] };
-  return { ok: true, demande: { nom, prenom: prenom || null, email: email ? normaliserEmail(email) : null, telephone: telephone || null, message: message || null, budget_declare: budget } };
+  if (c.consentement !== true) refuser("consentement", "manquant");
+  if (champs.length) return { ok: false, champs, messages };
+  return { ok: true, demande: { nom, prenom, email: normaliserEmail(email), telephone, message: message || null, budget_declare: budget } };
 }
 
 /** Champ piège : un humain ne le voit pas et ne le remplit pas. */

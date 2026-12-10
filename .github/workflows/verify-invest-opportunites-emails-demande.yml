@@ -1,0 +1,31 @@
+name: Verify Opportunités réseaux sociaux T3k (e-mails du formulaire « Je suis intéressé »)
+
+on:
+  pull_request:
+    paths:
+      - 'api/opportunite-publique.js'
+      - 'api/send-email.js'
+      - 'api/_lib/**'
+      - 'src/Invest/opportunites/**'
+      - 'src/Invest/ficheClientInvestisseur.mjs'
+      - 'src/Portail/conseillerVue.mjs'
+      - 'src/PagePublique/**'
+      - 'supabase/migrations/**'
+      - 'sql/**'
+      - 'src/Renovation/journalMaj.js'
+      - 'scripts/verif-invest-opportunites-emails-demande.mjs'
+      - '.github/workflows/verify-invest-opportunites-emails-demande.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: E-mails de la demande — enregistrement d'abord, destinataires, expéditeur, contenu, 24 h, suivi (données fictives, Resend simulé)
+        run: node scripts/verif-invest-opportunites-emails-demande.mjs

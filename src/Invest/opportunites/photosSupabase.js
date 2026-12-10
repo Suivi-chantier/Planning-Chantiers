@@ -5,9 +5,11 @@
 import {
   BUCKET_OPPORTUNITES, DIMENSION_MAX, QUALITE_JPEG, cheminCopie, dimensionsCopie, selectionAvecPhotos, cheminsASupprimer, photosDeSelection,
 } from "./photosOpportunite.js";
+import { bandeauIncruste, estProjection, DOSSIER_PROJECTIONS } from "./natureVisuel.js";
 
 const BUCKET_BIENS = "invest-documents";
-const DOSSIERS_IMAGES = ["photos", "plans"]; // sous-dossiers de biens/{id} susceptibles de contenir des images
+// Sous-dossiers de biens/{id} susceptibles de contenir des images ; `projections` : visuels de projection (tâche P2).
+const DOSSIERS_IMAGES = ["photos", "plans", DOSSIER_PROJECTIONS];
 const msg = (e) => e?.message || "Erreur inconnue";
 
 /** Noms des fichiers du dossier du bien (racine + photos + plans), relatifs à `biens/{id}`. */
@@ -54,8 +56,12 @@ async function imageDepuis(blob) {
   } finally { URL.revokeObjectURL(url); }
 }
 
-/** Redimensionne (côté le plus long ≤ 2000 px) et encode en JPEG (0,85). Fond blanc pour les images transparentes. */
-export async function redimensionnerEnJpeg(blob) {
+/**
+ * Redimensionne (côté le plus long ≤ 2000 px) et encode en JPEG (0,85). Fond blanc pour les images transparentes.
+ * `projection` (tâche P2) : la mention « Visuel de projection, non contractuel » est dessinée DANS l'image
+ * (bandeau en bas, géométrie `bandeauIncruste`), elle suit donc le fichier partout où il est servi.
+ */
+export async function redimensionnerEnJpeg(blob, { projection = false } = {}) {
   const img = await imageDepuis(blob);
   const d = dimensionsCopie(img.naturalWidth || img.width, img.naturalHeight || img.height, DIMENSION_MAX);
   if (!d) throw new Error("Dimensions de l'image illisibles.");
@@ -65,17 +71,30 @@ export async function redimensionnerEnJpeg(blob) {
   if (!ctx) throw new Error("Redimensionnement impossible dans ce navigateur.");
   ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, d.largeur, d.hauteur);
   ctx.drawImage(img, 0, 0, d.largeur, d.hauteur);
+  if (projection) dessinerMention(ctx, d.largeur, d.hauteur);
   const sortie = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", QUALITE_JPEG));
   if (!sortie) throw new Error("Encodage JPEG impossible.");
   return sortie;
 }
 
-/** Copie une photo du bien dans `invest-opportunites/{opportunite_id}/{uuid}.jpg`. Renvoie { chemin } ou { erreur }. */
+function dessinerMention(ctx, largeur, hauteur) {
+  const b = bandeauIncruste(largeur, hauteur);
+  if (!b) return;
+  ctx.fillStyle = "rgba(7,20,38,0.82)"; ctx.fillRect(0, b.y, largeur, b.hauteur);
+  ctx.fillStyle = "#d6a84c"; ctx.fillRect(0, b.y, largeur, Math.max(2, Math.round(b.taillePolice / 8)));
+  ctx.fillStyle = "#ffffff"; ctx.font = `600 ${b.taillePolice}px Inter, Arial, sans-serif`; ctx.textBaseline = "middle";
+  ctx.fillText(b.texte, b.marge, b.y + b.hauteur / 2, largeur - 2 * b.marge);
+}
+
+/**
+ * Copie une photo du bien dans `invest-opportunites/{opportunite_id}/{uuid}.jpg`. Renvoie { chemin } ou { erreur }.
+ * Visuel de projection (tâche P2) : mention incrustée dans la copie.
+ */
 export async function copierPhoto(supabase, { opportuniteId, bienId, candidate }) {
   try {
     const chemin = cheminCopie(opportuniteId, crypto.randomUUID());
     if (!chemin) return { erreur: "Identifiant d'opportunité invalide." };
-    const jpeg = await redimensionnerEnJpeg(await blobSource(supabase, bienId, candidate));
+    const jpeg = await redimensionnerEnJpeg(await blobSource(supabase, bienId, candidate), { projection: estProjection(candidate) });
     const { error } = await supabase.storage.from(BUCKET_OPPORTUNITES).upload(chemin, jpeg, { contentType: "image/jpeg", upsert: false });
     if (error) return { erreur: `Copie refusée : ${msg(error)}` };
     return { chemin };

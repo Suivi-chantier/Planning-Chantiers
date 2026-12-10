@@ -17,6 +17,7 @@ import DiffusionsOpportunite from "./DiffusionsOpportunite.jsx";
 import InteressesOpportunite from "./InteressesOpportunite.jsx";
 import DemandesOpportunite from "./DemandesOpportunite.jsx";
 import PagePubliqueOpportunite from "./PagePubliqueOpportunite.jsx";
+import EnvoiClientOpportunite from "./EnvoiClientOpportunite.jsx";
 import InvestisseursCompatibles from "./InvestisseursCompatibles.jsx";
 import ParcoursOpportunite from "./ParcoursOpportunite.jsx";
 import EditeurSupports from "./supports/EditeurSupports.jsx";
@@ -41,6 +42,8 @@ LIBELLES_EVENEMENTS.reprise_source = "Chiffres repris de la simulation";
 LIBELLES_EVENEMENTS.retour_arriere = "Retour en arrière";
 LIBELLES_EVENEMENTS.presentation = "Configuration des supports enregistrée";
 LIBELLES_EVENEMENTS.page_publique = "Page publique (activation, lien)";
+LIBELLES_EVENEMENTS.envoi_client = "Envoyée à un client (espace client)";
+LIBELLES_EVENEMENTS.retrait_envoi_client = "Proposition retirée de l'espace client";
 
 function Section({ T, titre, children, droite }) {
   return (
@@ -314,7 +317,7 @@ export default function DetailOpportunite({ id, profil, T, onClose, onChange, on
         {!peutValider(profil?.role) && <div style={{ fontSize: 12, color: T.textMuted, marginTop: 8 }}>La validation est réservée à l'administrateur et à la direction. La direction ne valide jamais une version qu'elle a préparée ; un administrateur le peut, avec confirmation et trace dans le journal.</div>}
       </Section>
 
-      <div data-section="photos"><PhotosOpportunite T={T} opp={opp} bien={bien} modifiable={textesModifiables} auteurId={profil?.id} onChange={() => { charger(); onChangeRef.current?.(); }} /></div>
+      <div data-section="photos"><PhotosOpportunite T={T} opp={opp} bien={bien} modifiable={textesModifiables} auteurId={profil?.id} role={profil?.role} onChange={() => { charger(); onChangeRef.current?.(); }} /></div>
 
       <Section T={T} titre="Checklist de validation" droite={evaluation && <span style={{ fontSize: 12, fontWeight: 800, color: evaluation.complete ? VERT : ROUGE }}>{evaluation.complete ? "Complète" : `${evaluation.manquants.length} point(s) à traiter`}</span>}>
         {!evaluation ? <div style={{ fontSize: 13, color: T.textMuted }}>Aucune version.</div> : (
@@ -397,6 +400,8 @@ export default function DetailOpportunite({ id, profil, T, onClose, onChange, on
       <DiffusionsOpportunite T={T} opp={opp} courante={courante} utilisateur={utilisateur} nomDe={nomDe} version={evenements.length} rafraichir={() => { charger(); onChangeRef.current?.(); }} />
 
       <PagePubliqueOpportunite T={T} opp={opp} courante={courante} utilisateur={utilisateur} version={`${evenements.length}-${editeurOuvert}`} rafraichir={() => { charger(); onChangeRef.current?.(); }} />
+
+      <EnvoiClientOpportunite T={T} opp={opp} courante={courante} version={evenements.length} rafraichir={() => { charger(); onChangeRef.current?.(); }} />
 
       <DemandesOpportunite T={T} opp={opp} profil={profil} rafraichir={() => onChangeRef.current?.()} surRapprochement={() => setMajInterets((n) => n + 1)} />
 

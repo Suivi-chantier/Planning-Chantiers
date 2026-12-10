@@ -98,7 +98,7 @@ test("1b. la colonne figée n'est jamais autre chose que la sortie de la liste b
 const colonne = prep.version.donnees_publiques;
 const URLS = { [P1]: "https://signe.example/p1?token=1", [P2]: "https://signe.example/p2?token=2" };
 // `reference_bien` (référence du bien dans le Stock de biens) : ajoutée par décision explicite de Matthieu du 09/12/2026 (tâche 3c réseaux).
-const CHAMPS_PUBLICS = ["accroche", "coordonnees", "description", "financement", "indicateurs", "logements", "mentions", "photos", "points_forts", "reference_bien", "risques", "secteur", "strategie", "titre", "validite", "ville"];
+const CHAMPS_PUBLICS = ["accroche", "carte_ville", "coordonnees", "description", "financement", "indicateurs", "logements", "mentions", "photos", "points_forts", "reference_bien", "risques", "secteur", "strategie", "titre", "validite", "ville"];
 test("2. reponsePublique : exactement la liste blanche, même si la colonne contient beaucoup plus (pièges)", () => {
   const polluee = {
     ...colonne, adresse: PIEGES.adresse, vendeur: PIEGES.vendeur, agence: PIEGES.agence, prix_negocie: "187654", notes: PIEGES.note, commentaires_internes: PIEGES.note,
@@ -110,7 +110,11 @@ test("2. reponsePublique : exactement la liste blanche, même si la colonne cont
   const rep = reponsePublique(polluee, { urlsParChemin: URLS, opportuniteId: OPP_ID });
   assert.deepEqual(Object.keys(rep).sort(), CHAMPS_PUBLICS);
   aucunPiege(JSON.stringify(rep), "dans la réponse publique");
-  assert.deepEqual(Object.keys(rep.coordonnees).sort(), ["email", "nom", "telephone"]);
+  // Tâche 3h réseaux (décision de Matthieu du 10/12/2026) : la carte du conseiller ajoute whatsapp, lien_rdv, photo et source,
+  // reconstruits et validés champ par champ (contrôles détaillés : verif-invest-opportunites-carte-conseiller.mjs) ; « interne » ne passe toujours pas.
+  assert.deepEqual(Object.keys(rep.coordonnees).sort(), ["email", "lien_rdv", "nom", "photo", "source", "telephone", "whatsapp"]);
+  assert.equal(rep.coordonnees.source, "general");
+  assert.deepEqual([rep.coordonnees.whatsapp, rep.coordonnees.lien_rdv, rep.coordonnees.photo], ["", "", ""], "coordonnées générales : aucun champ de carte");
   for (const i of rep.indicateurs) assert.deepEqual(Object.keys(i).sort(), ["libelle", "nature", "texte"]);
   for (const l of rep.financement) assert.deepEqual(Object.keys(l).sort(), ["aConfirmer", "libelle", "nature", "texte"]);
   assert.equal(rep.ville, "Exempleville");
@@ -380,10 +384,20 @@ test("6. main.jsx et vite.config.js : /o/:jeton est une page à part, sans servi
 test("6b. la page publique : n'importe ni la base ni le bureau, n'appelle que la route serveur ; boutons dossier et rendez-vous ; mention", () => {
   const src = lire("src/PagePublique/PageOpportunitePublique.jsx");
   const imports = [...src.matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(imports, ["react", "../Invest/logoGroupe.js", "../Invest/opportunites/supports/carteVille.js"], "React, le module pur du logo et celui de la carte de la ville (tâche 3c réseaux), rien d'autre");
+  assert.deepEqual(imports, ["react", "../Invest/logoGroupe.js", "../Invest/opportunites/supports/carteVille.js", "../Invest/opportunites/supports/carteConseiller.js", "../Invest/opportunites/supports/lieuPublic.js", "../Invest/opportunites/demandePublique.js", "../Invest/opportunites/natureVisuel.js", "./ConseillerFlottant.jsx"], "React, le module pur du logo, celui de la carte de la ville (tâche 3c réseaux), celui de la carte du conseiller (tâche 3h réseaux), le libellé du lieu et la validation du formulaire (tâche 3j réseaux), la nature des visuels (tâche P2 réseaux), rien d'autre");
+  // Tâche 3m réseaux : + la carte du conseiller flottante, qui n'importe elle aussi que React et des modules purs.
+  assert.deepEqual([...lire("src/PagePublique/ConseillerFlottant.jsx").matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]), ["react", "../Invest/opportunites/supports/conseillerFlottant.js", "../Invest/logoGroupe.js"]);
+  // Tâche 3j réseaux : les deux nouveaux modules restent purs (ni base, ni bureau).
+  assert.equal([...lire("src/Invest/opportunites/supports/lieuPublic.mjs").matchAll(/^import\s|from\s+"([^"]+)"/gm)].length, 0, "lieuPublic.mjs n'importe rien");
+  assert.deepEqual([...lire("src/Invest/opportunites/demandePublique.mjs").matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]), ["../crm/rapprochement.mjs"]);
+  // Le module de la carte du conseiller (tâche 3h réseaux) reste pur : il n'importe que les règles pures de l'espace client, qui n'importent rien.
+  assert.deepEqual([...lire("src/Invest/opportunites/supports/carteConseiller.js").matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]), ["./carteConseiller.mjs"]);
+  assert.deepEqual([...lire("src/Invest/opportunites/supports/carteConseiller.mjs").matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]), ["../../../Portail/conseillerVue.mjs"]);
+  assert.equal([...lire("src/Portail/conseillerVue.mjs").matchAll(/^import\s|from\s+"([^"]+)"/gm)].length, 0, "conseillerVue.mjs n'importe rien");
   // Le module de la carte (tâche 3c réseaux) reste pur : il n'importe rien (ni base, ni bureau).
   assert.deepEqual([...lire("src/Invest/opportunites/supports/carteVille.mjs").matchAll(/^import\s|from\s+"([^"]+)"/gm)].length, 0, "carteVille.mjs n'importe rien");
-  assert.deepEqual([...lire("src/Invest/opportunites/supports/carteVille.js").matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]), ["./carteVille.mjs"], "façade : seulement le module pur");
+  assert.deepEqual([...lire("src/Invest/opportunites/supports/carteVille.js").matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]), ["./carteVille.mjs", "../../cleGoogleMaps.js"], "façade : seulement le module pur et la clé partagée (tâche 3g)");
+  assert.equal([...lire("src/Invest/cleGoogleMaps.js").matchAll(/^import\s|from\s+"([^"]+)"/gm)].length, 0, "cleGoogleMaps.js n'importe rien (ni base, ni bureau)");
   assert.ok(src.includes("/api/opportunite-publique?jeton="));
   assert.ok(src.includes("Recevoir le dossier complet") && src.includes("Prendre rendez-vous"));
   assert.ok(src.includes("mailto:") && src.includes("tel:"));

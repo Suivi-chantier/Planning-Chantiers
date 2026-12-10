@@ -10,6 +10,8 @@
 // peuvent rien afficher d'autre.
 
 import { CHARTE_FICHE, LOGO_FICHE_DEFAUT } from "../../ficheClientInvestisseur.mjs";
+import { coordonneesPropres, lienTelephone, lienWhatsappPublic, whatsappLisible, telephoneLisible, initiales, ROLE_PUBLIC } from "./carteConseiller.mjs";
+import { partiesLieu } from "./lieuPublic.mjs";
 
 export { CHARTE_FICHE, LOGO_FICHE_DEFAUT };
 export const FICHE_LARGEUR = 794;
@@ -62,15 +64,17 @@ export const htmlRisques = (pub) => (pub.risques.length ? `<ul class="pts ris">$
 
 export function htmlLocalisation(pub) {
   const l = pub.localisation;
-  if (!l || (!l.ville && !l.secteur)) return "";
-  return `<div class="loc"><b>${esc(l.ville || l.secteur)}</b>${l.ville && l.secteur && l.secteur !== l.ville ? `<span>${esc(l.secteur)}</span>` : ""}<em>Adresse communiquée aux investisseurs qualifiés</em></div>`;
+  // Secteur répétant la ville (casse, accents, espaces) : une seule fois (tâche 3j réseaux).
+  const [principal, second] = l ? partiesLieu(l.ville, l.secteur) : [];
+  if (!principal) return "";
+  return `<div class="loc"><b>${esc(principal)}</b>${second ? `<span>${esc(second)}</span>` : ""}<em>Adresse communiquée aux investisseurs qualifiés</em></div>`;
 }
 
 export const htmlMentions = (pub) => pub.mentions.map((m, i) => `<p class="${i === 0 ? "mo" : "mc"}">${esc(m)}</p>`).join("");
 
 export function htmlCoordonnees(pub) {
   const c = pub.coordonnees;
-  const morceaux = [c.nom ? `<b>${esc(c.nom)}</b>` : "", c.telephone ? esc(c.telephone) : "", c.email ? esc(c.email) : ""].filter(Boolean);
+  const morceaux = [c.nom ? `<b>${esc(c.nom)}</b>` : "", c.telephone ? esc(telephoneLisible(c.telephone)) : "", c.email ? esc(c.email) : ""].filter(Boolean);
   return morceaux.join(" · ");
 }
 
@@ -85,8 +89,53 @@ export function typologie(pub) {
   return [...compte].map(([t, n]) => `${n} × ${t}`).join(", ");
 }
 
+// ─── Tâche 3h réseaux : carte du conseiller du bien ─────────────────────────
+// Seulement quand les coordonnées viennent de la carte du conseiller (source
+// « conseiller ») ; sinon tous les rendus restent EXACTEMENT ceux d'avant.
+export const estContactConseiller = (pub) => pub?.coordonnees?.source === "conseiller";
+
+/**
+ * Bloc « Votre conseiller » (fiche, mémorandum) : photo ronde (ou initiales), nom,
+ * « Votre conseiller Profero Invest », téléphone, e-mail, WhatsApp et prise de
+ * rendez-vous. Liens `tel:`, `mailto:`, wa.me et Google Agenda : cliquables à
+ * l'écran, à l'impression (PDF du navigateur) et dans le PDF figé (html2pdf).
+ * Un lien n'existe que si sa valeur est valable (jamais un lien mort).
+ */
+export function htmlContactConseiller(pub) {
+  const c = coordonneesPropres(pub?.coordonnees);
+  const tel = lienTelephone(c.telephone);
+  const wa = lienWhatsappPublic(c.whatsapp);
+  const lien = (href, texte, cls = "") => `<a${cls ? ` class="${cls}"` : ""} href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(texte)}</a>`;
+  const ligne1 = [
+    c.telephone ? (tel ? lien(tel, telephoneLisible(c.telephone)) : esc(telephoneLisible(c.telephone))) : "",
+    c.email ? lien(`mailto:${c.email}`, c.email) : "",
+  ].filter(Boolean).join(" · ");
+  const ligne2 = [
+    wa ? lien(wa, `WhatsApp ${whatsappLisible(c.whatsapp)}`, "cc-bt") : "",
+    c.lien_rdv ? lien(c.lien_rdv, "Prendre rendez-vous", "cc-bt cc-or") : "",
+  ].filter(Boolean).join("");
+  const portrait = c.photo ? `<img class="cc-ph" src="${esc(c.photo)}" alt="">` : `<span class="cc-ph cc-in">${esc(initiales(c.nom))}</span>`;
+  return `<div class="cc" data-contact="conseiller">${portrait}<div class="cc-tx"><b class="cc-nom">${esc(c.nom || "Profero Invest")}</b><span class="cc-role">${ROLE_PUBLIC}</span>${ligne1 ? `<span class="cc-l">${ligne1}</span>` : ""}${ligne2 ? `<span class="cc-bts">${ligne2}</span>` : ""}</div></div>`;
+}
+export const cssContactConseiller = (R, C) => `
+${R} .cc{display:flex;align-items:center;gap:12px;margin-top:6px}
+${R} .cc-ph{flex:none;width:54px;height:54px;border-radius:50%;object-fit:cover;border:2px solid ${C.or500};display:block}
+${R} .cc-in{display:flex;align-items:center;justify-content:center;background:${C.marine900};color:${C.or500};font:700 20px "Barlow Condensed",Arial,sans-serif}
+${R} .cc-tx{display:flex;flex-direction:column;gap:1px;min-width:0}
+${R} .cc-nom{font:700 15px/1.1 "Barlow Condensed",Arial,sans-serif;color:${C.marine900}}
+${R} .cc-role{font-size:9px;letter-spacing:.06em;text-transform:uppercase;color:${C.or600};font-weight:600}
+${R} .cc-l{font-size:10px;color:#344054}
+${R} .cc a{color:${C.bleu700};text-decoration:none}
+${R} .cc-bts{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+${R} .cc a.cc-bt{display:inline-block;font-size:9.5px;font-weight:600;border:1px solid ${C.marine900};border-radius:99px;padding:2px 10px;color:${C.marine900}}
+${R} .cc a.cc-or{background:${C.or500};border-color:${C.or500}}
+`;
+
 /** Appel à l'action sobre : aucun délai, aucune promesse, aucune adresse. */
 export function htmlAppelAction(pub) {
+  if (estContactConseiller(pub)) {
+    return `<div class="cta"><b>Recevoir le dossier complet</b><span>Pour obtenir l'adresse du bien et les documents détaillés, contactez votre conseiller. L'adresse est communiquée aux investisseurs qualifiés, après engagement de confidentialité.</span>${htmlContactConseiller(pub)}</div>`;
+  }
   const coord = htmlCoordonnees(pub);
   return `<div class="cta"><b>Recevoir le dossier complet</b><span>Pour obtenir l'adresse du bien et les documents détaillés, contactez Profero Invest${coord ? ` : ${coord}` : ""}. L'adresse est communiquée aux investisseurs qualifiés, après engagement de confidentialité.</span></div>`;
 }

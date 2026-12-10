@@ -19,11 +19,33 @@
 // (ex. « PFI-0161 »), affichée dans l'en-tête pour repérer le bien lors d'un
 // appel. Les versions validées avant cette décision ne la contiennent pas :
 // chaîne vide, rien n'est affiché.
+// Carte du conseiller (tâche 3h réseaux, décision de Matthieu du 10/12/2026) :
+// `coordonnees` = { nom, telephone, email, whatsapp, lien_rdv, photo, source },
+// reconstruit par `coordonneesPropres` (carteConseiller.mjs) : photo seulement
+// data:image/(jpeg|png|webp) en base64 de taille bornée, lien de rendez-vous
+// seulement https://calendar.app.google/… ou https://calendar.google.com/…,
+// WhatsApp seulement des chiffres internationaux. Jamais d'autre champ du
+// collaborateur (identifiant, rôle, droits). Source « general » : ni photo, ni
+// WhatsApp, ni lien de rendez-vous.
+// Informations publiées (tâche 3l réseaux) : `informations`, figée avec le
+// contenu public, est RÉAPPLIQUÉE ici (`visibiliteFigee`) : un bloc retiré
+// (plan de financement, logements, points forts, « Le projet », carte du
+// conseiller) ne sort pas de la route serveur, même si la colonne le contenait.
+// `carte_ville` (booléen) dit si la page peut montrer la carte de la ville.
+// Colonne sans `informations` (version validée avant la tâche 3l) : tout ce qui
+// a été figé sort, comme avant. Les points d'attention, la mention, la validité
+// et la référence ne sont jamais retirables.
+// Visuels de projection (tâche P2 réseaux) : chaque photo porte `projection:
+// true` si elle est un rendu (clé absente sinon) ; la page incruste alors
+// « Visuel de projection, non contractuel » ; un rendu n'est jamais principal.
 
 import { MENTION_PREVISIONNELLE } from "../ficheClientInvestisseur.mjs";
 import { cheminValide } from "./photosOpportunite.mjs";
 import { cheminSupport } from "./supports/fichiersSupports.mjs";
 import { formatImage } from "./supports/imageDiffusion.mjs";
+import { coordonneesPropres } from "./supports/carteConseiller.mjs";
+import { lieuPublic } from "./supports/lieuPublic.mjs";
+import { visibiliteFigee } from "./supports/informationsPubliees.mjs";
 
 export const LONGUEUR_JETON = 32;
 export const DUREE_URL_PHOTO_SECONDES = 1800; // ≤ 1 h
@@ -66,27 +88,34 @@ export function cheminsPhotosPubliques(colonne, opportuniteId) {
  */
 export function reponsePublique(colonne, { urlsParChemin = {}, opportuniteId } = {}) {
   const c = colonne && typeof colonne === "object" ? colonne : {};
-  const photos = liste(c.photos, MAX_PHOTOS_PUBLIQUES)
-    .filter((p) => cheminValide(opportuniteId, p?.chemin) && typeof urlsParChemin?.[p.chemin] === "string" && /^https:\/\//.test(urlsParChemin[p.chemin]))
-    .map((p, i) => ({ url: urlsParChemin[p.chemin], principale: i === 0 }));
+  // Tâche P2 réseaux sociaux : `projection` (booléen) suit chaque visuel de projection figé ; la
+  // principale est toujours une photo réelle (jamais un rendu, même si la première photo manque).
+  const valides = liste(c.photos, MAX_PHOTOS_PUBLIQUES)
+    .filter((p) => cheminValide(opportuniteId, p?.chemin) && typeof urlsParChemin?.[p.chemin] === "string" && /^https:\/\//.test(urlsParChemin[p.chemin]));
+  const iPrincipale = valides.findIndex((p) => p?.projection !== true);
+  const photos = valides.map((p, i) => ({ url: urlsParChemin[p.chemin], principale: i === iPrincipale, ...(p?.projection === true ? { projection: true } : {}) }));
   const mentions = texteSimple(c.mentions, 10).filter((m) => m !== MENTION_PREVISIONNELLE);
-  const co = c.coordonnees && typeof c.coordonnees === "object" ? c.coordonnees : {};
+  const vis = visibiliteFigee(c);
+  const coord = coordonneesPropres(c.coordonnees);
   return {
     titre: txt(c.titre, 200),
     accroche: txt(c.accroche, 400),
-    description: txt(c.description, 3000),
+    description: vis.projet ? txt(c.description, 3000) : "",
     strategie: txt(c.strategie, 80),
     reference_bien: txt(c.reference_bien, 40),
     ville: txt(c.ville, 120),
     secteur: txt(c.secteur, 120),
-    points_forts: texteSimple(c.points_forts, 6),
+    points_forts: vis.points_forts ? texteSimple(c.points_forts, 6) : [],
     risques: texteSimple(c.risques, 10),
     indicateurs: liste(c.indicateurs, 6).map((i) => ({ libelle: txt(i?.libelle, 120), texte: txt(i?.texte, 80), nature: txt(i?.nature, 40) })).filter((i) => i.libelle && i.texte),
-    financement: liste(c.financement, 8).map((l) => ({ libelle: txt(l?.libelle, 120), texte: txt(l?.texte, 80), aConfirmer: bool(l?.aConfirmer), nature: txt(l?.nature, 40) })).filter((l) => l.libelle && l.texte),
-    logements: liste(c.logements, 30).map((l) => ({ libelle: txt(l?.libelle, 60), type: txt(l?.type, 60), loyer: txt(l?.loyer, 60), aConfirmer: bool(l?.aConfirmer), nature: txt(l?.nature, 40) })).filter((l) => l.libelle),
+    financement: (vis.financement ? liste(c.financement, 8) : []).map((l) => ({ libelle: txt(l?.libelle, 120), texte: txt(l?.texte, 80), aConfirmer: bool(l?.aConfirmer), nature: txt(l?.nature, 40) })).filter((l) => l.libelle && l.texte),
+    logements: (vis.logements ? liste(c.logements, 30) : []).map((l) => ({ libelle: txt(l?.libelle, 60), type: txt(l?.type, 60), loyer: txt(l?.loyer, 60), aConfirmer: bool(l?.aConfirmer), nature: txt(l?.nature, 40) })).filter((l) => l.libelle),
     photos,
     mentions: [MENTION_PREVISIONNELLE, ...mentions], // la mention prévisionnelle ne se retire pas
-    coordonnees: { nom: txt(co.nom, 120), telephone: txt(co.telephone, 40), email: txt(co.email, 160) },
+    // Carte du conseiller retirée : le contenu figé porte déjà les coordonnées générales ;
+    // une colonne incohérente perd ici tout ce qui est propre à la carte (photo, WhatsApp, rendez-vous).
+    coordonnees: vis.conseiller || coord.source !== "conseiller" ? coord : coordonneesPropres({ nom: coord.nom, telephone: coord.telephone, email: coord.email, source: "general" }),
+    carte_ville: vis.carte_ville,
     validite: { jusquau: txt(c.validite?.jusquau, 10) || null },
   };
 }
@@ -96,7 +125,7 @@ export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&
 
 /** Titre et description de l'aperçu : ville / secteur seulement, jamais d'adresse. */
 export function textesApercu(rep) {
-  const lieu = [rep?.ville, rep?.secteur].filter(Boolean).join(" · ");
+  const lieu = lieuPublic(rep?.ville, rep?.secteur); // secteur = ville : une seule fois (tâche 3j réseaux)
   const titre = [rep?.titre || "Opportunité d'investissement", lieu].filter(Boolean).join(" — ");
   const description = rep?.accroche || "Opportunité d'investissement immobilier — Profero Invest.";
   return { titre: titre.slice(0, 120), description: description.slice(0, 200) };
@@ -168,7 +197,8 @@ export function etatApercuLien(supports, { opportuniteId, versionCouranteId } = 
 export function balisesOpenGraph(rep, { urlPage = "", urlApercu = "" } = {}) {
   const { titre, description } = textesApercu(rep);
   const paysage = typeof urlApercu === "string" && /^https:\/\//.test(urlApercu) ? urlApercu : "";
-  const image = paysage || (rep?.photos || []).find((p) => p.principale)?.url || "";
+  // Jamais un visuel de projection en aperçu de lien (tâche P2) : la principale réelle seulement.
+  const image = paysage || (rep?.photos || []).find((p) => p.principale && p.projection !== true)?.url || "";
   const dimensions = paysage ? [
     `<meta property="og:image:type" content="image/png">`,
     `<meta property="og:image:width" content="${FORMAT_APERCU.largeur}">`,
