@@ -171,7 +171,7 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
 | 4 | Carrousel 3 à 6 visuels (PNG) + PDF document LinkedIn | en ligne (10/12/2026 ; 94 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #550 | auto | nombre de visuels selon les données disponibles ; aucun visuel vide | |
 | 5 | Textes par réseau + bibliothèque de hashtags dans les réglages admin + longueurs | en ligne (10/12/2026 ; 95 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #552 | auto | longueur sous la limite de chaque réseau ; mention présente ; aucun lien dans le texte Instagram | |
 | 6 | Canaux Facebook et Instagram (migration : élargit deux contraintes) | en ligne (10/12/2026 ; 97 contrôles verts ; migration appliquée et vérifiée ; déploiement terminé ; application ouverte sans erreur) #554 | auto (migration additive vérifiée) | anciennes lignes intactes ; nouveaux canaux acceptés | |
-| 7 | Lien par réseau (`/o/:jeton?c=linkedin`) et canal enregistré sur la demande reçue | en attente de François (Matthieu) : accord sur la modification de la page publique | **arrêt (surface publique)** | une demande arrivée par le lien LinkedIn porte le canal LinkedIn ; canal inconnu → « page » | |
+| 7 | Lien par réseau (`/o/:jeton?c=linkedin`) et canal enregistré sur la demande reçue | en cours (arrêt levé par Matthieu le 10/12) | **arrêt (surface publique)** | une demande arrivée par le lien LinkedIn porte le canal LinkedIn ; canal inconnu → « page » | |
 | 8 | Écran « Publier » : par réseau, visuel + texte + copier + kit à télécharger + partage depuis le téléphone + « J'ai publié » pré-rempli | à faire | auto | diffusion déclarée en un clic avec le bon support et le bon canal | |
 | 9 | Analyses par réseau (demandes, intérêts, conversions) | à faire | auto | la somme par réseau retrouve le total du tableau de bord | |
 | — | **Démonstration fin d'étape 4** | à faire | arrêt | | |
@@ -356,6 +356,10 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
   cette taille, et « Sablé-sur-sarthe ». Matthieu : « oui fais les deux
   corrections » (mention écrite dans la description du lien ; majuscules des
   villes composées) → P2c. Démonstration d'étape 2 considérée faite après P2c.
+
+- **10/12/2026** — Réponse de Matthieu (arrêt tâche 7) : « oui modifie la page
+  publique ». Tâche 7 lancée (migration additive `canal` sur les demandes,
+  appliquée après vérification).
 
 ## Comptes rendus
 
