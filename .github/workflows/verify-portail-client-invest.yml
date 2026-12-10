@@ -88,6 +88,12 @@ on:
       - 'src/Invest/opportunites/LigneReponseClient.jsx'
       - 'src/Invest/crm/PropositionsEnvoyeesClient.jsx'
       - 'scripts/verif-portail-interesse-rdv.mjs'
+      - 'supabase/migrations/20261210200000_invest_responsable_equipe.sql'
+      - 'sql/202612_invest_responsable_equipe_rollback.sql'
+      - 'scripts/verif-portail-responsable-equipe.mjs'
+      - 'src/Invest/ReglageResponsableEquipe.jsx'
+      - 'src/Invest/ResponsableEquipeEcran.jsx'
+      - 'src/Invest/responsableEquipe.*'
       - '.github/workflows/verify-portail-client-invest.yml'
 
 permissions:
@@ -138,3 +144,5 @@ jobs:
         run: node scripts/verif-portail-reponse-proposition.mjs
       - name: « Intéressé » → page de réservation du conseiller (même lien que la carte, sans lien / aucun conseiller / erreur distincts, aperçu avec bouton désactivé, double clic = un seul appel et une seule tâche)
         run: node scripts/verif-portail-interesse-rdv.mjs
+      - name: Réglage « Responsable d'équipe » (admin et direction seulement, personne Invest active, historique, aucune écriture directe, lecture collaborateurs Invest, états distincts à l'écran, retour arrière avec sauvegarde)
+        run: node scripts/verif-portail-responsable-equipe.mjs
