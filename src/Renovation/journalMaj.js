@@ -213,6 +213,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-10",
     type: "nouveaute",
+    titre: "Portail client Invest : photos et mémorandum dans les propositions reçues par le client",
+    pages: [{ id: "opportunites", label: "Opportunités" }, { id: "crm", label: "CRM Clients" }],
+    quoi: "Dans son espace, quand le client ouvre le détail d'une proposition, il voit maintenant les photos du bien et un bouton « Voir le mémorandum ». Les photos sont celles retenues pour la page publique de l'opportunité, seulement si la case « Aucune photo ne permet de retrouver l'adresse » a été cochée à la validation ; elles s'affichent par des liens valables 30 minutes. Le mémorandum est celui de la version validée envoyée, avec les mêmes chiffres que le mémorandum du bureau, sans la ligne d'honoraires, sans référence interne ni coordonnées ; l'adresse exacte n'y figure que sous mission signée. Il se lit à l'écran et s'imprime ou s'enregistre en PDF. Une proposition envoyée avant cette nouveauté affiche « Mémorandum non disponible », jamais un mémorandum vide.",
+    comment: "Rien à faire de plus : à l'envoi d'une proposition (fiche de l'opportunité, section « Envoyer au client »), le mémorandum est transmis automatiquement ; la base vérifie chaque ligne contre la version validée. Si la transmission n'a pas pu se faire, le bouton « Transmettre le mémorandum » apparaît sous la liste des envois. L'aperçu « Voir comme le client » (administrateurs) montre les mêmes photos et le même mémorandum.",
+  },
+  {
+    date: "2026-12-10",
+    type: "nouveaute",
     titre: "Portail client Invest : les propositions d'investissement envoyées au client apparaissent dans son espace",
     pages: [{ id: "opportunites", label: "Opportunités" }, { id: "crm", label: "CRM Clients" }],
     quoi: "Une opportunité dont la version est validée peut être envoyée à un client : elle apparaît dans son espace, carte « Vos propositions d'investissement », juste après les biens sélectionnés. Le client y lit le titre, l'accroche, la description, la ville et le secteur, les chiffres clés, le plan de financement estimé et les loyers tels qu'ils ont été validés, chaque bloc de chiffres portant la mention « Estimations prévisionnelles, non garanties », les points forts, les points de vigilance et la date de validité. L'adresse exacte n'apparaît que si le client a une lettre de mission signée et un dossier en cours ; sinon, la ville seulement. Il ne voit jamais les honoraires, le vendeur, l'agence, l'annonce, le prix d'achat, les notes ni la référence interne. Une version non validée, remplacée ou expirée ne peut pas partir : la base refuse l'envoi. Aucun e-mail n'est envoyé au client. Les photos et le mémorandum viendront dans une étape suivante.",

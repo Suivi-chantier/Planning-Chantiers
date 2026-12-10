@@ -5,14 +5,16 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { supabase } from "../../supabase";
 import { controlerEnvoi, messageErreurEnvoi, baseNonAJour, confirmationEnvoi, envoisAffiches, clientsDisponibles, nomClient, TEXTES_ENVOI } from "./envoiClient.js";
-import { chargerEnvois, chargerClientsAvecAcces, envoyerAuClient, retirerEnvoi } from "./envoiClientSupabase.js";
+import { chargerEnvois, chargerClientsAvecAcces, envoyerAuClient, retirerEnvoi, chargerMemorandumFige, figerMemorandum } from "./envoiClientSupabase.js";
+import { memorandumAFiger, memorandumBaseNonAJour, TEXTES_MEMO_ENVOI } from "./memorandumClient.js";
 import { aujourdhui } from "./detailOpportunite.js";
 
 const dateFr = (iso) => (iso ? String(iso).slice(0, 10).split("-").reverse().join("/") : "—");
 const heureFr = (iso) => (iso ? `${dateFr(iso)} ${new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}` : "—");
 
 /** Affichage seul (sans base) : utilisé par la section et par le contrôle de rendu. */
-export function EnvoiClientVue({ T, etat, garde, clients, envois, choix, setChoix, occupe, erreur, info, onEnvoyer, onRetirer }) {
+// memo (tâche 9b) : "inconnu" | "fige" | "absent" | "indisponible" — mémorandum de la version en cours pour le client.
+export function EnvoiClientVue({ T, etat, garde, clients, envois, choix, setChoix, occupe, erreur, info, onEnvoyer, onRetirer, memo = "inconnu", onTransmettre }) {
   const indisponible = etat === "indisponible";
   const lignes = envoisAffiches(envois, clients.tous);
   const possibles = clientsDisponibles(clients.avecAcces, envois);
@@ -49,13 +51,20 @@ export function EnvoiClientVue({ T, etat, garde, clients, envois, choix, setChoi
               </span>
               {l.actif && <button className="inv-btn inv-btn-out" style={{ padding: "3px 10px", fontSize: 12 }} disabled={occupe} onClick={() => onRetirer(l)}>{TEXTES_ENVOI.retirer}</button>}
             </div>))}
+          {memo === "fige" && <div data-memo="fige" style={{ marginTop: 6, fontSize: 12, color: T.textMuted }}>Mémorandum : {TEXTES_MEMO_ENVOI.transmis} avec cette version.</div>}
+          {memo === "indisponible" && <div data-memo="indisponible" style={{ marginTop: 6, fontSize: 12, color: "#d97706" }}>{TEXTES_MEMO_ENVOI.indisponible}</div>}
+          {memo === "absent" && lignes.some((l) => l.actif) && typeof onTransmettre === "function" && (
+            <div data-memo="absent" style={{ marginTop: 6, display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", fontSize: 12, color: T.textMuted }}>
+              Mémorandum : {TEXTES_MEMO_ENVOI.nonTransmis}.
+              <button className="inv-btn inv-btn-out" style={{ padding: "3px 10px", fontSize: 12 }} disabled={occupe} onClick={onTransmettre}>{TEXTES_MEMO_ENVOI.transmettre}</button>
+            </div>)}
         </div>
       )}
     </div>
   );
 }
 
-export default function EnvoiClientOpportunite({ T, opp, courante, rafraichir, version: cle }) {
+export default function EnvoiClientOpportunite({ T, opp, courante, bien = null, rafraichir, version: cle }) {
   const [etat, setEtat] = useState("chargement"); // chargement | pret | indisponible | erreur
   const [envois, setEnvois] = useState([]);
   const [clients, setClients] = useState({ tous: [], avecAcces: [] });
@@ -63,6 +72,7 @@ export default function EnvoiClientOpportunite({ T, opp, courante, rafraichir, v
   const [occupe, setOccupe] = useState(false);
   const [erreur, setErreur] = useState("");
   const [info, setInfo] = useState("");
+  const [memo, setMemo] = useState("inconnu");
 
   const charger = useCallback(async () => {
     const [e, c] = await Promise.all([chargerEnvois(supabase, opp.id), chargerClientsAvecAcces(supabase)]);
@@ -78,7 +88,21 @@ export default function EnvoiClientOpportunite({ T, opp, courante, rafraichir, v
     setClients({ tous: [...(c.clients || []), ...autres], avecAcces: c.clients || [] });
     if (!c.ok) setErreur(messageErreurEnvoi(c.erreur));
     setEtat("pret");
-  }, [opp.id]);
+    if (courante?.id) {
+      const m = await chargerMemorandumFige(supabase, courante.id);
+      setMemo(m.ok ? (m.fige ? "fige" : "absent") : memorandumBaseNonAJour(m.erreur) ? "indisponible" : "inconnu");
+    }
+  }, [opp.id, courante?.id]);
+
+  // Fige le mémorandum présentable de la version (une fois par version ; la base vérifie chaque ligne).
+  const transmettreMemorandum = async () => {
+    const prep = memorandumAFiger({ opportunite: opp, version: courante, bien });
+    if (!prep.ok) return { ok: false, texte: prep.raison };
+    const r = await figerMemorandum(supabase, courante.id, prep.contenu);
+    if (r.ok) { setMemo("fige"); return { ok: true, texte: TEXTES_MEMO_ENVOI.transmis }; }
+    if (memorandumBaseNonAJour(r.erreur)) { setMemo("indisponible"); return { ok: false, texte: TEXTES_MEMO_ENVOI.nonTransmis }; }
+    return { ok: false, texte: `${TEXTES_MEMO_ENVOI.nonTransmis} (${r.erreur?.message || "refus de la base"})` };
+  };
   useEffect(() => { charger(); }, [charger, cle]);
 
   const garde = controlerEnvoi({ opportunite: opp, version: courante, aujourdhui: aujourdhui() });
@@ -91,7 +115,8 @@ export default function EnvoiClientOpportunite({ T, opp, courante, rafraichir, v
     const r = await envoyerAuClient(supabase, courante.id, client.id);
     setOccupe(false);
     if (!r.ok) { setErreur(messageErreurEnvoi(r.erreur)); if (baseNonAJour(r.erreur)) setEtat("indisponible"); return; }
-    setChoix(""); setInfo(`Proposition envoyée à ${nomClient(client)} : elle apparaît dans son espace client.`);
+    const m = await transmettreMemorandum();
+    setChoix(""); setInfo(`Proposition envoyée à ${nomClient(client)} : elle apparaît dans son espace client (${m.texte}).`);
     await charger(); rafraichir?.();
   };
 
@@ -105,6 +130,13 @@ export default function EnvoiClientOpportunite({ T, opp, courante, rafraichir, v
     await charger(); rafraichir?.();
   };
 
+  const transmettre = async () => {
+    setOccupe(true); setErreur(""); setInfo("");
+    const m = await transmettreMemorandum();
+    setOccupe(false);
+    if (m.ok) setInfo(`Mémorandum : ${m.texte}.`); else setErreur(m.texte);
+  };
+
   return <EnvoiClientVue T={T} etat={etat} garde={garde} clients={clients} envois={envois} choix={choix} setChoix={setChoix}
-    occupe={occupe} erreur={erreur} info={info} onEnvoyer={envoyer} onRetirer={retirer} />;
+    occupe={occupe} erreur={erreur} info={info} onEnvoyer={envoyer} onRetirer={retirer} memo={memo} onTransmettre={transmettre} />;
 }

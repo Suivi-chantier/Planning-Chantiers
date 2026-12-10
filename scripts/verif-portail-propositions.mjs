@@ -474,7 +474,8 @@ test("25. section du bureau : rendu (données fictives) — base pas à jour = b
   assert.ok(!/disabled/.test(bouton(ok)), "bouton actif quand tout est conforme");
   assert.ok(ok.includes("Bob Fictif") && ok.includes("Retirer") && ok.includes("Alice Exemple") && ok.includes("Aucun e-mail n'est envoyé"));
   const code = sansCommentaires(SECTION + ACCES);
-  assert.deepEqual([...code.matchAll(/\.rpc\("(\w+)"/g)].map((m) => m[1]).sort(), ["invest_envoyer_opportunite", "invest_retirer_envoi_opportunite"]);
+  // Tâche 9b : le mémorandum présentable est figé après l'envoi, par une fonction de la base (invest_figer_memorandum).
+  assert.deepEqual([...code.matchAll(/\.rpc\("(\w+)"/g)].map((m) => m[1]).sort(), ["invest_envoyer_opportunite", "invest_figer_memorandum", "invest_retirer_envoi_opportunite"]);
   assert.ok(!/\.(insert|update|upsert|delete)\(|functions\.invoke|\binvoke\(|mail/i.test(code.replace(/Aucun e-mail/g, "")), "aucune écriture directe, aucun e-mail");
   assert.match(sansCommentaires(DETAIL), /<EnvoiClientOpportunite T=\{T\} opp=\{opp\} courante=\{courante\}/);
   assert.match(DETAIL, /LIBELLES_EVENEMENTS\.envoi_client = /);
@@ -491,7 +492,7 @@ test("26. l'écran du client ne lit que les colonnes présentables ; erreur de l
     assert.ok(!/\bimport\b|supabase|fetch\(|Date\.now|new Date/.test(lire(f).replace(/\/\/.*$/gm, "")), `${f} : module pur, sans import ni horloge`);
   assert.equal(lire("src/Portail/propositionsVue.js").trim(), 'export * from "./propositionsVue.mjs";');
   assert.equal(lire("src/Invest/opportunites/envoiClient.js").trim(), 'export * from "./envoiClient.mjs";');
-  assert.match(sansCommentaires(ECRAN), /<CartePropositions section=\{espace\.propositions\} aujourdhui=\{aujourdhui\} \/>/);
+  assert.match(sansCommentaires(ECRAN), /<CartePropositions section=\{espace\.propositions\} aujourdhui=\{aujourdhui\} memorandums=\{espace\.memorandums\} lecture=\{lecture\} \/>/);
   assert.match(lire("src/Portail/apercuVue.mjs"), /const SECTIONS = \[[^\]]*"propositions"[,\]]/, "aperçu : même section");
 });
 test("27. branché : workflow, journal des mises à jour", () => {

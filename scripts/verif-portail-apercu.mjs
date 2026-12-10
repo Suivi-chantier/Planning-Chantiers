@@ -53,8 +53,19 @@ const SQL_PROPOSITIONS = lire(PROPOSITIONS);
 const CODE_PROPOSITIONS = SQL_PROPOSITIONS.replace(/--.*$/gm, "");
 const ROLLBACK_PROPOSITIONS = lire("sql/202612_portail_client_invest_propositions_rollback.sql");
 const OPPORTUNITES = "supabase/migrations/20261130150000_invest_opportunites.sql";
-const CODE_SQL = CODE_PROPOSITIONS.slice(CODE_PROPOSITIONS.indexOf("create or replace function public.portail_apercu_client"));
+const CORPS_PROPOSITIONS = (CODE_PROPOSITIONS.slice(CODE_PROPOSITIONS.indexOf("create or replace function public.portail_apercu_client")).match(/as \$\$([\s\S]*?)\$\$;/) || [])[1] || "";
+// Définition EN VIGUEUR depuis la tâche 9b : mémorandums des propositions (corps repris de la base, sans commentaires).
+const MEMOS = "supabase/migrations/20261210170000_portail_client_invest_photos_memorandum.sql";
+const SQL_MEMOS = lire(MEMOS);
+const CODE_MEMOS = SQL_MEMOS.replace(/--.*$/gm, "");
+const ROLLBACK_MEMOS = lire("sql/202612_portail_client_invest_photos_memorandum_rollback.sql");
+const CODE_SQL = CODE_MEMOS.slice(CODE_MEMOS.indexOf("create or replace function public.portail_apercu_client"));
 const CORPS = (CODE_SQL.match(/as \$\$([\s\S]*?)\$\$;/) || [])[1] || "";
+const BLOC_MEMOS = `
+    'memorandums', (select coalesce(jsonb_agg(to_jsonb(x) order by x.envoi_id), '[]'::jsonb) from (
+      select v.envoi_id, v.version_numero, v.date_version, v.contenu
+      from public.portail_memorandums v) x),`;
+const blancs = (t) => String(t || "").replace(/--.*$/gm, "").replace(/\s+/g, " ").trim();
 const BLOC_PROPOSITIONS = `
     'propositions', (select coalesce(jsonb_agg(to_jsonb(x) order by x.envoye_le desc, x.id), '[]'::jsonb) from (
       select v.id, v.envoye_le, v.titre, v.accroche, v.description, v.strategie, v.ville, v.secteur, v.adresse, v.points_forts, v.indicateurs, v.financement, v.logements, v.risques, v.mentions, v.valide_jusquau
@@ -128,10 +139,16 @@ test("2d. tâche 8 : la migration crée la seule vue portail_biens et redéfinit
   assert.equal((ROLLBACK_BIENS.replace(/--.*$/gm, "").match(/as \$\$([\s\S]*?)\$\$;/) || [])[1], CORPS_RECHERCHE, "retour arrière : aperçu de la tâche 7 à l'identique");
 });
 test("2e. tâche 9 : aperçu redéfini à l'identique, plus la seule clé « propositions » ; retour arrière = aperçu de la tâche 8", () => {
-  assert.ok(CORPS.includes(BLOC_PROPOSITIONS), "clé « propositions » lue dans la vue portail_propositions");
-  assert.equal(CORPS.replace(BLOC_PROPOSITIONS, ""), CORPS_BIENS, "aperçu : corps de la tâche 8, plus la seule clé « propositions »");
+  assert.ok(CORPS_PROPOSITIONS.includes(BLOC_PROPOSITIONS), "clé « propositions » lue dans la vue portail_propositions");
+  assert.equal(CORPS_PROPOSITIONS.replace(BLOC_PROPOSITIONS, ""), CORPS_BIENS, "aperçu : corps de la tâche 8, plus la seule clé « propositions »");
   assert.match(ROLLBACK_PROPOSITIONS, /drop view public\.portail_propositions;/);
   assert.equal((ROLLBACK_PROPOSITIONS.replace(/--.*$/gm, "").match(/as \$\$([\s\S]*?)\$\$;/) || [])[1], CORPS_BIENS, "retour arrière : aperçu de la tâche 8 à l'identique");
+});
+test("2f. tâche 9b : aperçu redéfini à l'identique (corps de la base), plus la seule clé « memorandums » ; retour arrière = aperçu de la tâche 9", () => {
+  assert.ok(CORPS.includes(BLOC_MEMOS), "clé « memorandums » lue dans la vue portail_memorandums");
+  assert.equal(blancs(CORPS.replace(BLOC_MEMOS, "")), blancs(CORPS_PROPOSITIONS), "aperçu : corps de la tâche 9, plus la seule clé « memorandums »");
+  assert.match(ROLLBACK_MEMOS, /drop view if exists public\.portail_memorandums;/);
+  assert.equal(blancs((ROLLBACK_MEMOS.replace(/--.*$/gm, "").match(/as \$\$([\s\S]*?)\$\$;/) || [])[1]), blancs(CORPS_PROPOSITIONS), "retour arrière : aperçu de la tâche 9 à l'identique");
 });
 test("3. contrôle administrateur AVANT toute lecture et avant tout changement d'identité ; refus 42501", () => {
   const controle = CORPS.indexOf("public.is_admin()");
@@ -166,7 +183,8 @@ const lecturesSql = () => {
 test("5. l'aperçu lit exactement les vues de l'écran du client, avec les mêmes colonnes", () => {
   const front = lecturesFront(), sql = lecturesSql();
   assert.deepEqual([...sql.keys()].sort(), [...front.keys()].sort(), "mêmes vues");
-  assert.equal(front.size, 12);
+  assert.equal(front.size, 13);
+  assert.equal(front.get("portail_memorandums"), "envoi_id,version_numero,date_version,contenu", "mémorandums : lignes figées seulement");
   assert.equal(front.get("portail_propositions"), "id,envoye_le,titre,accroche,description,strategie,ville,secteur,adresse,points_forts,indicateurs,financement,logements,risques,mentions,valide_jusquau",
     "propositions : champs présentables seulement");
   assert.equal(front.get("portail_biens"), "id,type_bien,ville,surface,prix,statut,motif_ecart,motif_precision,propose_le", "biens montrés : champs présentables seulement");
@@ -243,6 +261,7 @@ async function base() {
   await db.exec(SQL_BIENS);
   await db.exec(lire(OPPORTUNITES));
   await db.exec(SQL_PROPOSITIONS);
+  await db.exec(SQL_MEMOS);
   // Jeu fictif : pour chaque client, des éléments montrés ET des éléments cachés (qui ne doivent jamais apparaître).
   await db.exec(`
     insert into public.utilisateurs (id, email, nom, role, actif) values ('${CONS_A}','cons.a@test.fr','Camille Conseil','commercial',true), ('${CONS_B}','cons.b@test.fr','Bruno Conseil','commercial',true);
@@ -293,6 +312,7 @@ const VU_PAR_LE_CLIENT = `select jsonb_build_object('compte_portail', true,
   'recherche', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from (select budget, apport, rendement_vise, zones, strategie, travaux_acceptes from public.portail_recherche) x),
   'biens', (select coalesce(jsonb_agg(to_jsonb(x) order by x.propose_le desc nulls last, x.id), '[]') from (select id, type_bien, ville, surface, prix, statut, motif_ecart, motif_precision, propose_le from public.portail_biens) x),
   'propositions', (select coalesce(jsonb_agg(to_jsonb(x) order by x.envoye_le desc, x.id), '[]') from (select id, envoye_le, titre, accroche, description, strategie, ville, secteur, adresse, points_forts, indicateurs, financement, logements, risques, mentions, valide_jusquau from public.portail_propositions) x),
+  'memorandums', (select coalesce(jsonb_agg(to_jsonb(x) order by x.envoi_id), '[]') from (select envoi_id, version_numero, date_version, contenu from public.portail_memorandums) x),
   'reponses', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from (select section, statut, donnees, soumis_le, traite_le, note_traitement, modifie_le from public.portail_reponses) x),
   'donnees_dossier', public.portail_donnees_dossier(),
   'pieces_demandees', public.portail_pieces_demandees(),
@@ -358,7 +378,22 @@ test("10b. banc tâche 5b : client_doit_agir vrai exactement quand l'étape atte
   const com = await sous(db, "authenticated", J.commercial, `select count(*)::int as n from public.portail_etapes`);
   assert.equal(com.rows[0]?.n ?? 0, 0, "compte sans accès portail : rien");
 });
-const SANS_PROPOSITIONS = VU_PAR_LE_CLIENT.replace(/\n  'propositions', [^\n]*\n/, "\n");
+const SANS_MEMOS = VU_PAR_LE_CLIENT.replace(/\n  'memorandums', [^\n]*\n/, "\n");
+const SANS_PROPOSITIONS = SANS_MEMOS.replace(/\n  'propositions', [^\n]*\n/, "\n");
+test("10a9. retour arrière tâche 9b : vue des mémorandums et fonctions retirées, mémorandums sauvegardés, aperçu de la tâche 9, égal à l'écran du client", async () => {
+  assert.notEqual(SANS_MEMOS, VU_PAR_LE_CLIENT);
+  await db.exec(ROLLBACK_MEMOS);
+  assert.equal((await db.query(`select to_regclass('public.portail_memorandums') as v`)).rows[0].v, null);
+  assert.equal((await db.query(`select to_regclass('public.invest_opportunite_memorandums') as v`)).rows[0].v, null);
+  assert.notEqual((await db.query(`select to_regclass('public.invest_opportunite_memorandums_sauvegarde_20261210') as v`)).rows[0].v, null, "sauvegarde créée");
+  for (const [client, jt] of [[ID.cA, J.client], [CB, JB]]) {
+    const vu = await sous(db, "authenticated", jt, SANS_MEMOS);
+    assert.equal(vu.erreur, null, vu.erreur?.message);
+    const ap = (await apercu(db, J.admin, client)).rows[0].v;
+    assert.deepEqual(ap, vu.rows[0].v, "aperçu = écran du client après retour arrière");
+    assert.equal(propsApercu({ data: ap, error: null }).espace.memorandums, null, "mémorandums absents = « non disponible »");
+  }
+});
 const SANS_BIENS = SANS_PROPOSITIONS.replace(/\n  'biens', [^\n]*\n/, "\n");
 test("10b0. retour arrière tâche 9 : vue des propositions et fonctions retirées, envois sauvegardés, aperçu de la tâche 8, égal à l'écran du client", async () => {
   assert.notEqual(SANS_PROPOSITIONS, VU_PAR_LE_CLIENT);
