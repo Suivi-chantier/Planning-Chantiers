@@ -159,7 +159,7 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
 | 3i | **Correctifs fiche après démonstration v2** : encadré « Recevoir le dossier complet » coupé en bas quand la carte du conseiller y figure ; téléphone affiché au format 06 37 35 02 62 | en ligne (10/12/2026 ; 83 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #517 | mise en ligne seule | rendu de la vraie version 2 de OPP-2026-0003 : encadré entier, pagination juste ; `verif-*` vert | |
 | 3j | **Formulaire « Je suis intéressé »** : nom, prénom, e-mail ET téléphone obligatoires (page et serveur) ; ville et secteur identiques affichés une seule fois | en ligne (10/12/2026 ; 84 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #520 | mise en ligne seule (demande explicite de Matthieu ; resserrement de la surface publique) | formulaire refusé sans l'un des 4 champs, côté page et côté serveur ; « Sablé-sur-sarthe » une seule fois ; `verif-*` vert | |
 | 3k | **E-mails du formulaire** : confirmation au prospect (titre, référence, carte du conseiller, mention ; jamais l'adresse ; message du prospect non recopié ; une par adresse et opportunité sur 24 h) + demande complète au conseiller (adresse figée, uniquement @groupe-profero.com, réponse directe au prospect) en copie à contact@groupe-profero.com ; demande enregistrée d'abord, échec d'envoi visible dans « Demandes reçues » | en ligne (10/12/2026 ; 87 contrôles verts ; migration appliquée et vérifiée ; déploiement terminé ; application ouverte sans erreur) #521 — essai réel attendu de Matthieu | arrêt levé par Matthieu le 10/12 (demande explicite, domaine vérifié) ; migration additive vérifiée | demande test → 2 e-mails reçus ; échec simulé → visible ; `verif-*` vert | |
-| 3l | **Choix des informations publiées par opportunité** (blocs activables, figés à la validation, mêmes partout) | en cours (tableau validé par Matthieu le 10/12 ; points d'attention, mention prévisionnelle, validité et « adresse communiquée aux investisseurs qualifiés » toujours affichés) | arrêt levé par Matthieu le 10/12 | blocs retirés absents de tous les supports et de la page publique (liste blanche serveur) ; blocs obligatoires non retirables ; versions validées inchangées ; `verif-*` vert | |
+| 3l | **Choix des informations publiées par opportunité** (blocs activables, figés à la validation, mêmes partout) | en ligne (10/12/2026 ; 85 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #523 (tableau validé par Matthieu le 10/12 ; points d'attention, mention prévisionnelle, validité et « adresse communiquée aux investisseurs qualifiés » toujours affichés) | arrêt levé par Matthieu le 10/12 | blocs retirés absents de tous les supports et de la page publique (liste blanche serveur) ; blocs obligatoires non retirables ; versions validées inchangées ; `verif-*` vert | |
 | — | **Démonstration fin d'étape 1** | en attente de Matthieu (3e en ligne : Matthieu prépare la version 2 via « Préparer une nouvelle version ») | arrêt | | |
 | P1 | Plan de répartition des lots (visuel aux couleurs Profero depuis les lots de la version validée, mention « Plan indicatif, surfaces estimées ») | à faire | auto | aucun lot inventé ; lot sans surface → « surface à confirmer » ; mention présente (données fictives) | |
 | P2 | Import de rendus de projection : nature « projection » distincte des photos réelles, mention incrustée non retirable, checklist « au moins une photo réelle » | à faire | auto (arrêt si migration ou bucket touché) | un rendu ne peut pas être marqué photo réelle ; mention présente sur tous les supports qui l'utilisent | |
@@ -592,3 +592,22 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
   sur Vercel) → essai de Matthieu attendu.
 - **Limite connue.** La phrase « Un e-mail de confirmation vous a été envoyé »
   n'apparaît pas pour un doublon : laisse deviner qu'une demande existe déjà.
+
+### Tâche 3l — 10/12/2026 — en ligne (#523)
+
+- **Ce qui change.** Section « Informations publiées » dans l'éditeur (plan de
+  financement, logements, carte de la ville, points forts, « Le projet », carte
+  du conseiller ; obligatoires grisés « toujours affiché »). Configuration dans
+  `selection.presentation.informations`, figée à la validation ; un seul module
+  (`informationsPubliees.mjs`) ; appliquée à tous les supports, à la page
+  publique, à l'aperçu de lien et à l'e-mail de confirmation ; liste blanche
+  serveur : bloc retiré non renvoyé. Versions validées avant : identiques.
+  Points forts décochés → le contrôle « 3 à 6 points forts » ne s'applique plus.
+- **Correction en cours de tâche (pilote).** Décocher la carte du conseiller ne
+  change pas le destinataire de la demande interne : adresse figée dans
+  `donnees.contact_interne` (jamais publique), lue côté serveur seulement pour
+  l'envoi d'une demande.
+- **Vérifié.** `blocs-publies` 15, `emails-demande` 14 (données fictives) ;
+  85 contrôles verts ; déploiement terminé ; application ouverte.
+- **En attente de Matthieu.** Essai réel des e-mails (aucune demande depuis la
+  mise en ligne de 3k) ; vignette WhatsApp du vrai lien de la page.
