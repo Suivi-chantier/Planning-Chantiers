@@ -180,6 +180,14 @@ export const JOURNAL_MAJ = [
   },
   {
     date: "2026-12-10",
+    type: "nouveaute",
+    titre: "Opportunités : un texte de publication par réseau (LinkedIn, Facebook, Instagram, story, WhatsApp, e-mail) et des hashtags réglés par l'administrateur",
+    pages: [{ id: "opportunites", label: "Opportunités" }],
+    quoi: "Le texte de publication d'une opportunité existait en deux versions (WhatsApp ; LinkedIn / e-mail). Il est maintenant décliné pour chaque réseau, à partir des mêmes informations publiées que les autres supports : LinkedIn (titre et accroche dans les deux premières lignes, visibles avant « voir plus », puis 3 à 5 hashtags), Facebook (court, environ 500 caractères, pour la page et les groupes), Instagram (aucun lien, qui n'y serait pas cliquable : « lien en bio » ou message privé ; hashtags à la fin), story (une phrase et un appel), WhatsApp (inchangé) et e-mail (objet, formule de politesse, mention complète). Chaque texte reste sous la limite de son réseau : s'il est trop long, on retire d'abord les parties facultatives (points forts, chiffres en trop, accroche, liens), jamais la mention « estimations prévisionnelles » ni « Visuel de projection non contractuel » quand la photo principale est un visuel de projection. Jamais d'adresse, de vendeur, d'agence ni de prix négocié. Les hashtags viennent d'une liste fixe réglée par l'administrateur, la même pour toutes les opportunités (aucun hashtag inventé à partir du titre), avec en option la ville de l'opportunité en premier (ex. #SabléSurSarthe).",
+    comment: "Dans une opportunité, « Préparer les supports », format « Texte » : choisissez le réseau (LinkedIn, Facebook, Instagram, Story, WhatsApp, E-mail). L'aperçu montre le texte prêt à coller et un compteur « caractères / limite du réseau » (orange au-delà de la longueur visée, rouge au-delà de la limite) ; « Copier » le met dans le presse-papiers et l'enregistre au registre des supports avec le nom du réseau. Les hashtags se règlent dans « Réglages des modèles » (administrateur) : liste commune, option « ville en premier hashtag » et nombre maximal par réseau (LinkedIn jusqu'à 5, Facebook jusqu'à 3, Instagram jusqu'à 30, 15 conseillés). Sans réglage, une liste par défaut est utilisée (#investissementimmobilier, #immobilier, #rendementlocatif, #investissementlocatif, #ProferoInvest…).",
+  },
+  {
+    date: "2026-12-10",
     type: "amelioration",
     titre: "Opportunités : formulaire « Je suis intéressé » — nom, prénom, e-mail et téléphone obligatoires ; ville affichée une seule fois",
     pages: [{ id: "opportunites", label: "Opportunités" }],

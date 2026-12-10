@@ -42,10 +42,10 @@ import { deposerFichier } from "../fichiersSupabase.js";
 import { genererPdfBlob } from "./pdfSupport.js";
 import { cleGoogleMapsNavigateur } from "./carteVille.js";
 import { genererImagePng, telechargerBlob, nomFichierImage, copierTexte } from "./imagePng.js";
-import { construireTextes, LONGUEUR_WHATSAPP_MAX } from "./textePublication.js";
+import { construireTextesReseaux, RELEVE_LIMITES } from "./textesReseaux.js";
 import { FICHE_HAUTEUR, IMAGE_LARGEUR, IMAGE_HAUTEUR, FICHE_LARGEUR } from "./commun.js";
 import { MENTION_PREVISIONNELLE } from "../../ficheClientInvestisseur.js";
-import { lireReglages, enregistrerPresentation } from "./reglagesSupabase.js";
+import { lireReglages, enregistrerPresentation, lireHashtags } from "./reglagesSupabase.js";
 import { STATUTS_TEXTES_MODIFIABLES } from "../detailOpportunite.js";
 import { contactAFiger, messageContact } from "./carteConseiller.js";
 import { lireConseillerDuBien } from "./carteConseillerSupabase.js";
@@ -112,7 +112,9 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
   const [occupe, setOccupe] = useState(false);
   const [message, setMessage] = useState(null);
   const [pngEnCours, setPngEnCours] = useState(false);
-  const [formatTexte, setFormatTexte] = useState("whatsapp");
+  // Texte par réseau (réseaux sociaux, tâche 5) : LinkedIn, Facebook, Instagram, story, WhatsApp, e-mail.
+  const [formatTexte, setFormatTexte] = useState("linkedin");
+  const [hashtags, setHashtags] = useState(null);
   // Format de l'image (réseaux sociaux, tâche 1) : portrait 1080 × 1350 par défaut, story, carré, paysage.
   const [formatImg, setFormatImg] = useState("portrait");
   const fImage = formatImage(formatImg);
@@ -130,6 +132,7 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
   const zoneTexte = useRef(null);
 
   useEffect(() => { let v = true; lireReglages(supabase).then((r) => { if (v) setReglages(r); }); return () => { v = false; }; }, []);
+  useEffect(() => { let v = true; lireHashtags(supabase).then((r) => { if (v) setHashtags(r); }); return () => { v = false; }; }, []);
   const cles = photosSource.map((p) => p.chemin).join("|");
   useEffect(() => {
     let v = true;
@@ -381,8 +384,9 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
     setMessage(messageNote(`PDF du carrousel téléchargé (${pdf.pages} pages).`, [...r.avertissements, e].filter(Boolean).join(" ") || null));
   };
 
-  // Texte de publication : mêmes données publiques que les autres supports.
-  const textes = useMemo(() => (confPropre.format === "texte" ? construireTextes(pub, { filigrane, reference: opp.reference }) : []), [pub, confPropre.format, filigrane, opp.reference]);
+  // Texte de publication : mêmes données publiques que les autres supports, décliné par réseau
+  // (tâche 5 réseaux) ; hashtags : liste réglée par l'administrateur seulement.
+  const textes = useMemo(() => (confPropre.format === "texte" ? construireTextesReseaux(pub, { filigrane, reference: opp.reference, hashtags }) : []), [pub, confPropre.format, filigrane, opp.reference, hashtags]);
   const texteActif = textes.find((t) => t.id === formatTexte) || textes[0] || null;
   const copier = async () => {
     if (!texteActif) return;
@@ -674,15 +678,29 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
           </div>
           {!special && confPropre.format === "texte" && texteActif && (
             <div>
-              <div style={{ display: "flex", gap: 6, marginBottom: 8, flexWrap: "wrap" }}>
+              <div role="group" aria-label="Réseau du texte" style={{ display: "flex", gap: 6, marginBottom: 8, flexWrap: "wrap" }}>
                 {textes.map((t) => (
-                  <button key={t.id} type="button" aria-pressed={texteActif.id === t.id} className={`inv-btn ${texteActif.id === t.id ? "inv-btn-gold" : "inv-btn-out"} inv-btn-sm`} onClick={() => setFormatTexte(t.id)}>{t.libelle}</button>
+                  <button key={t.id} type="button" aria-pressed={texteActif.id === t.id} data-reseau-texte={t.id} className={`inv-btn ${texteActif.id === t.id ? "inv-btn-gold" : "inv-btn-out"} inv-btn-sm`} onClick={() => setFormatTexte(t.id)}>
+                    {t.libelle} <span style={{ fontWeight: 600, opacity: 0.75, color: t.trop_long ? ROUGE : t.au_dela_cible ? ORANGE : undefined }}>{t.longueur}</span>
+                  </button>
                 ))}
               </div>
               <textarea ref={zoneTexte} readOnly aria-label="Texte de publication" value={texteActif.texte} onFocus={(e) => e.target.select()}
                 style={{ width: "100%", minHeight: 420, boxSizing: "border-box", fontSize: 14, lineHeight: 1.5, padding: 12, borderRadius: 10, border: `1px solid ${T.border}`, background: T.surface || "#fff", color: T.text, resize: "vertical" }} />
-              <div style={{ fontSize: 12, marginTop: 6, color: texteActif.trop_long ? ORANGE : T.textMuted }}>
-                {texteActif.longueur} caractères{texteActif.id === "whatsapp" ? ` (limite conseillée : ${LONGUEUR_WHATSAPP_MAX})` : ""}. Données publiques seulement ; pas d'adresse.
+              <div data-compteur-texte style={{ fontSize: 12, marginTop: 6, color: texteActif.trop_long ? ROUGE : texteActif.au_dela_cible ? ORANGE : T.textMuted }}>
+                <b>{texteActif.longueur} / {texteActif.limite.toLocaleString("fr-FR")} caractères</b>
+                {texteActif.cible < texteActif.limite ? ` (longueur visée : ${texteActif.cible.toLocaleString("fr-FR")})` : ""}.
+                {texteActif.trop_long ? " Au-delà de la limite du réseau." : texteActif.au_dela_cible ? " Au-delà de la longueur visée : les mentions obligatoires ne sont jamais raccourcies." : ""}
+                {texteActif.raccourci && " Raccourci automatiquement (parties facultatives retirées, mentions intactes)."}
+              </div>
+              <div style={{ fontSize: 12, marginTop: 4, color: T.textMuted }}>
+                {texteActif.id === "linkedin" && "Les deux premières lignes (titre et accroche) s'affichent avant « … voir plus ». "}
+                {texteActif.id === "instagram" && "Aucun lien dans le texte (Instagram ne les rend pas cliquables) : « lien en bio » ou message privé. "}
+                {texteActif.id === "story" && "Une phrase courte et un appel, à poser sur le visuel story. "}
+                {["linkedin", "facebook", "instagram"].includes(texteActif.id)
+                  ? (texteActif.hashtags.length ? `Hashtags (liste réglée par l'administrateur) : ${texteActif.hashtags.join(" ")}. ` : "Aucun hashtag (liste vide ou nombre maximal à 0 dans les Réglages des modèles). ")
+                  : ""}
+                Données publiques seulement ; pas d'adresse. Limites relevées le {RELEVE_LIMITES}.
                 {!diffusion.diffusable && " Le texte porte la mention « BROUILLON — non diffusable » : ne le diffusez pas avant validation."}
               </div>
             </div>

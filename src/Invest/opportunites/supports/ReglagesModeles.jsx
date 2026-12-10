@@ -2,14 +2,79 @@
 // supports, réservés à l'administrateur (tâche 10). Variante de la fiche,
 // mentions par défaut, coordonnées commerciales, durée de validité.
 // Stockés dans planning_config, clé « opportunites_modeles ».
+// Tâche 5 réseaux sociaux : bibliothèque de hashtags des textes par réseau
+// (clé « opportunites_hashtags », même table, mêmes droits), enregistrée à part.
 import React, { useEffect, useState } from "react";
 import { supabase } from "../../../supabase";
 import { VARIANTES_FICHE, DUREE_VALIDITE_MIN, DUREE_VALIDITE_MAX, ACCOMPAGNEMENT_MAX } from "./reglagesModeles.js";
-import { lireReglages, enregistrerReglages } from "./reglagesSupabase.js";
+import { lireReglages, enregistrerReglages, lireHashtags, enregistrerHashtags } from "./reglagesSupabase.js";
+import { HASHTAGS_PAR_RESEAU, HASHTAGS_LISTE_MAX, RELEVE_HASHTAGS, decouperSaisieHashtags, erreurHashtag, hashtagVille } from "./hashtagsReseaux.js";
 import { MENTION_PREVISIONNELLE } from "../../ficheClientInvestisseur.js";
 
 const ROUGE = "#dc2626", VERT = "#16a34a";
 const lib = (T) => ({ fontSize: 11, fontWeight: 700, color: T.textMuted, display: "block", marginBottom: 4 });
+
+/** Bibliothèque de hashtags (liste commune + nombre maximal par réseau), réglée par l'administrateur. */
+function ReglagesHashtags({ T }) {
+  const [saisie, setSaisie] = useState(null);
+  const [texte, setTexte] = useState("");
+  const [erreurs, setErreurs] = useState([]);
+  const [ok, setOk] = useState(false);
+  const [occupe, setOccupe] = useState(false);
+  useEffect(() => {
+    let v = true;
+    lireHashtags(supabase).then((r) => {
+      if (!v) return;
+      if (!r.disponible) setErreurs(["Les hashtags n'ont pas pu être lus : modifier risquerait d'écraser le réglage existant. Réessayez dans un instant."]);
+      setSaisie(r); setTexte(r.liste.join(" "));
+    });
+    return () => { v = false; };
+  }, []);
+  if (!saisie) return <div style={{ fontSize: 13, color: T.textMuted, marginTop: 14 }}>Chargement des hashtags…</div>;
+  const champ = { width: "100%", textAlign: "left" };
+  const brutes = decouperSaisieHashtags(texte);
+  const invalides = brutes.map((h) => [h, erreurHashtag(h)]).filter(([, e]) => e);
+  const enregistrer = async () => {
+    setOccupe(true); setErreurs([]); setOk(false);
+    const r = await enregistrerHashtags(supabase, { liste: texte, ville: saisie.ville, max: saisie.max });
+    setOccupe(false);
+    if (!r.ok) { setErreurs(r.erreurs); return; }
+    setSaisie({ ...r.valeur, disponible: true }); setTexte(r.valeur.liste.join(" ")); setOk(true);
+  };
+  return (
+    <div data-reglages-hashtags style={{ marginTop: 18, paddingTop: 14, borderTop: `1px solid ${T.border}` }}>
+      <div style={{ fontSize: 14, fontWeight: 900, color: T.text }}>Hashtags des textes de publication</div>
+      <div style={{ fontSize: 12.5, color: T.textMuted, margin: "2px 0 10px" }}>
+        Liste fixe, la même pour toutes les opportunités (pas de hashtag libre par opportunité). Chaque texte reprend les premiers de la liste, dans cet ordre, jusqu'au nombre maximal du réseau. Story, WhatsApp et e-mail : aucun hashtag.
+      </div>
+      <label style={lib(T)}>Liste ({HASHTAGS_LISTE_MAX} au plus, séparés par des espaces ou des retours à la ligne)</label>
+      <textarea className="inv-inp" rows={3} style={{ ...champ, resize: "vertical" }} value={texte} onChange={(e) => { setOk(false); setTexte(e.target.value); }} aria-label="Liste des hashtags" />
+      <div style={{ fontSize: 12, color: invalides.length ? ROUGE : T.textMuted, marginTop: 4 }}>
+        {invalides.length
+          ? invalides.map(([h, e]) => `« ${h} » : ${e}`).join(" · ")
+          : `${brutes.length} hashtag(s). Format : commence par #, sans espace, lettres (accents compris), chiffres et _ seulement.`}
+      </div>
+      <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 12.5, color: T.text, marginTop: 10 }}>
+        <input type="checkbox" checked={saisie.ville} onChange={(e) => { setOk(false); setSaisie((s) => ({ ...s, ville: e.target.checked })); }} />
+        Ajouter la ville de l'opportunité en premier hashtag (ex. {hashtagVille("Sablé-sur-Sarthe")}) — seulement si la localisation est publiée
+      </label>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 12, marginTop: 10 }}>
+        {Object.entries(HASHTAGS_PAR_RESEAU).map(([id, r]) => (
+          <div key={id}>
+            <label style={lib(T)}>{r.libelle} · nombre maximal ({r.min} à {r.max})</label>
+            <input className="inv-inp" inputMode="numeric" style={champ} value={saisie.max[id]} aria-label={`Hashtags ${r.libelle}`}
+              onChange={(e) => { setOk(false); setSaisie((s) => ({ ...s, max: { ...s.max, [id]: e.target.value === "" ? "" : Number(e.target.value) } })); }} />
+            <div style={{ fontSize: 11.5, color: T.textMuted, marginTop: 2 }}>{r.conseil}</div>
+          </div>
+        ))}
+      </div>
+      <div style={{ fontSize: 11.5, color: T.textMuted, marginTop: 6 }}>Usages relevés le {RELEVE_HASHTAGS}.</div>
+      {erreurs.length > 0 && <div role="alert" style={{ color: ROUGE, fontSize: 13, marginTop: 10 }}>{erreurs.map((e) => <div key={e}>{e}</div>)}</div>}
+      {ok && <div role="status" style={{ color: VERT, fontSize: 13, marginTop: 10 }}>Hashtags enregistrés.</div>}
+      <button className="inv-btn inv-btn-gold" style={{ marginTop: 12 }} disabled={occupe || saisie.disponible === false} onClick={enregistrer}>{occupe ? "Enregistrement…" : "Enregistrer les hashtags"}</button>
+    </div>
+  );
+}
 
 export default function ReglagesModeles({ T, onClose }) {
   const [saisie, setSaisie] = useState(null);
@@ -86,6 +151,7 @@ export default function ReglagesModeles({ T, onClose }) {
       {erreurs.length > 0 && <div role="alert" style={{ color: ROUGE, fontSize: 13, marginTop: 10 }}>{erreurs.map((e) => <div key={e}>{e}</div>)}</div>}
       {ok && <div role="status" style={{ color: VERT, fontSize: 13, marginTop: 10 }}>Réglages enregistrés.</div>}
       <button className="inv-btn inv-btn-gold" style={{ marginTop: 12 }} disabled={occupe || saisie.disponible === false} onClick={enregistrer}>{occupe ? "Enregistrement…" : "Enregistrer les réglages"}</button>
+      <ReglagesHashtags T={T} />
     </div>
   );
 }
