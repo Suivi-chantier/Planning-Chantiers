@@ -16,7 +16,7 @@
 //   - pas de photo : les photos des biens sont rangées dans des données internes et peuvent montrer la rue.
 //
 // La liste des motifs est la SEULE source : la base n'accepte que ces clés (contrainte
-// invest_propositions_motif_ecart_valeur) et le bureau (MissionBiens.jsx) les propose dans cet ordre.
+// « motif_ecart_valeur » de la migration) et le bureau (MissionBiens.jsx) les propose dans cet ordre.
 
 /** Colonnes lues dans la vue portail_biens : les seules que le client peut recevoir. */
 export const COLONNES_BIENS = Object.freeze(["id", "type_bien", "ville", "surface", "prix", "statut", "motif_ecart", "motif_precision", "propose_le"]);
@@ -40,7 +40,7 @@ export const libelleMotif = (cle) => LIBELLE_MOTIF[cle] ?? null;
 export const PRECISION_MAX = 300;
 /**
  * Mots refusés dans la précision, lue par le client (même règle que la contrainte
- * invest_propositions_motif_precision_texte) : vendeur, agence, honoraires, négociation, lien, e-mail.
+ * « motif_precision_texte » de la migration) : vendeur, agence, honoraires, négociation, lien, e-mail.
  * « agencement » reste permis (limites de mot sensibles aux accents).
  */
 const PRECISION_INTERDITE = /(?<![\p{L}\p{N}_])(?:vendeurs?|vendeuses?|agences?|honoraires?)(?![\p{L}\p{N}_])|n[eé]goci|https?:\/\/|www\.|@/iu;

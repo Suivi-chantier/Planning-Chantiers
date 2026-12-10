@@ -297,7 +297,7 @@ test("18. l'écran du client ne lit que les colonnes présentables ; erreur de l
   assert.ok(!/\bimport\b|supabase|fetch\(|Date\.now|new Date/.test(pur.replace(/\/\/.*$/gm, "")), "module pur, sans import ni horloge");
   assert.equal(lire("src/Portail/rechercheVue.js").trim(), 'export * from "./rechercheVue.mjs";', "façade .js");
   assert.match(sansCommentaires(ECRAN), /<CarteRecherche section=\{espace\.recherche\} conseiller=\{espace\.conseiller\} \/>/);
-  assert.match(lire("src/Portail/apercuVue.mjs"), /const SECTIONS = \[[^\]]*"recherche"\]/, "aperçu : même section");
+  assert.match(lire("src/Portail/apercuVue.mjs"), /const SECTIONS = \[[^\]]*"recherche"[,\]]/, "aperçu : même section");
 });
 test("19. branché : workflow, journal des mises à jour", () => {
   const wf = lire(".github/workflows/verify-portail-client-invest.yml");
