@@ -23,5 +23,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Plan des lots : une tuile par logement, rien d'inventé, mentions, récapitulatif, disponibilité (données fictives)
+      - name: 'Plan des lots : une tuile par logement, rien d''inventé, mentions, récapitulatif, disponibilité (données fictives)'
         run: node scripts/verif-invest-opportunites-plan-lots.mjs

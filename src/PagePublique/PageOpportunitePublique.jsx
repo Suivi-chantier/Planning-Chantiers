@@ -31,6 +31,7 @@ import { urlCarteVille, cleGoogleMapsNavigateur } from "../Invest/opportunites/s
 import { lienTelephone, lienWhatsappPublic, lienRdvValide, photoValide, initiales, ROLE_PUBLIC, telephoneLisible } from "../Invest/opportunites/supports/carteConseiller.js";
 import { lieuPublic } from "../Invest/opportunites/supports/lieuPublic.js";
 import { validerDemande, resumeErreurs, LIBELLES_CHAMPS, MESSAGE_MERCI, MESSAGE_MERCI_CONFIRMATION } from "../Invest/opportunites/demandePublique.js";
+import { photosPagePublique, MENTION_PROJECTION } from "../Invest/opportunites/natureVisuel.js";
 import ConseillerFlottant from "./ConseillerFlottant.jsx";
 
 const LOGO_HTML = htmlLogoGroupe({ symboleUrl: LOGO_SYMBOLE_DEFAUT, variante: "clair", hauteur: 52 });
@@ -67,6 +68,8 @@ const CSS = `
   .pp-ligne b{white-space:nowrap}
   .pp-galerie{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .pp-galerie img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;display:block}
+  .pp-pj{position:relative;display:block;min-width:0}
+  .pp-pj-m{position:absolute;left:6px;bottom:6px;max-width:calc(100% - 12px);background:rgba(7,20,38,.84);color:#fff;font-size:11px;font-weight:600;line-height:1.2;padding:4px 8px;border-radius:6px;border:1px solid rgba(214,168,76,.75);pointer-events:none}
   .pp-mention{font-size:12.5px;line-height:1.45;color:${C.doux}}
   .pp-carte-ville{display:block;width:100%;height:auto;margin-top:10px;border:1px solid ${C.bord};border-radius:10px}
   .pp-barre{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:3px solid ${C.or};padding:10px 12px;display:flex;gap:10px;justify-content:center;z-index:5}
@@ -298,8 +301,8 @@ export default function PageOpportunitePublique() {
   if (etat.statut === "erreur") return <Etat titre="Page momentanément indisponible" texte="Impossible de charger la page pour l'instant. Réessayez dans quelques minutes." />;
 
   const rep = etat.rep;
-  const principale = (rep.photos || []).find((p) => p.principale) || rep.photos?.[0];
-  const autres = (rep.photos || []).filter((p) => p !== principale);
+  // Visuels de projection (tâche P2 réseaux) : jamais en photo principale ; mention incrustée sur chacun.
+  const { principale, autres } = photosPagePublique(rep.photos);
   // Secteur identique à la ville (casse, accents, espaces) : une seule fois (tâche 3j réseaux).
   const lieu = lieuPublic(rep.ville, rep.secteur);
   // Le formulaire n'est proposé qu'avec un e-mail de contact (droits d'accès et de suppression).
@@ -369,7 +372,9 @@ export default function PageOpportunitePublique() {
           </div>
         )}
 
-        {autres.length > 0 && <div className="pp-carte"><h2>Photos</h2><div className="pp-galerie">{autres.map((p) => <img key={p.url} src={p.url} alt="" loading="lazy" />)}</div></div>}
+        {autres.length > 0 && <div className="pp-carte"><h2>Photos</h2><div className="pp-galerie">{autres.map((p) => (p.projection
+          ? <span className="pp-pj" key={p.url} data-nature="projection"><img src={p.url} alt={MENTION_PROJECTION} loading="lazy" /><b className="pp-pj-m">{MENTION_PROJECTION}</b></span>
+          : <img key={p.url} src={p.url} alt="" loading="lazy" />))}</div></div>}
 
         {rep.risques.length > 0 && <div className="pp-carte"><h2>Points d'attention</h2><ul>{rep.risques.map((p) => <li key={p}>{p}</li>)}</ul></div>}
 

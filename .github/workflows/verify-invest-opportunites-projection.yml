@@ -1,0 +1,29 @@
+name: Verify Opportunités réseaux sociaux P2 (visuels de projection)
+
+on:
+  pull_request:
+    paths:
+      - 'src/Invest/opportunites/**'
+      - 'src/PagePublique/**'
+      - 'src/Invest/ficheClientInvestisseur.mjs'
+      - 'src/Invest/logoGroupe.mjs'
+      - 'src/Invest/calcul/**'
+      - 'api/_lib/opportunitePublique.js'
+      - 'api/opportunite-publique.js'
+      - 'src/Renovation/journalMaj.js'
+      - 'scripts/verif-invest-opportunites-projection.mjs'
+      - '.github/workflows/verify-invest-opportunites-projection.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: 'Visuels de projection : nature, jamais photo principale, checklist, mention incrustée, liste blanche (données fictives)'
+        run: node scripts/verif-invest-opportunites-projection.mjs

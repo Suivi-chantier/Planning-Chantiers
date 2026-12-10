@@ -13,6 +13,8 @@ import { supabase } from "../../../supabase";
 import { useIsMobile } from "../../../hooks";
 import { LOGO_GROUPE_SYMBOLE } from "../../../constants";
 import { photosDeVersion } from "../photosOpportunite.js";
+import { estProjection, ordonnerPhotosSupport } from "../natureVisuel.js"; // MENTION_PROJECTION : déjà importée de planLots.js (même valeur)
+import { BadgeProjection } from "../PhotosOpportunite.jsx";
 import { urlsSignees } from "../photosSupabase.js";
 import { brouillonEnCours } from "../validation.js";
 import { versionValidee } from "../transitions.js";
@@ -362,6 +364,9 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
   const choisisIndic = confPropre.indicateurs;
   const photosChoisies = confPropre.photos.map((c) => photosSource.find((p) => p.chemin === c)).filter(Boolean);
   const photosLibres = photosSource.filter((p) => !confPropre.photos.includes(p.chemin));
+  // Tâche P2 réseaux : la photo principale du support est la première photo RÉELLE choisie (même règle que les rendus).
+  const principaleSupport = ordonnerPhotosSupport(photosChoisies)[0] || null;
+  const avecRendu = photosChoisies.some(estProjection);
   const miniature = (p) => (urls[p.chemin]
     ? <img src={urls[p.chemin]} alt="" style={{ width: 64, height: 48, objectFit: "cover", borderRadius: 6 }} />
     : <div style={{ width: 64, height: 48, borderRadius: 6, background: T.input }} />);
@@ -476,7 +481,7 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
               {photosChoisies.map((p, i) => (
                 <div key={p.chemin} style={{ display: "flex", gap: 8, alignItems: "center" }}>
                   {miniature(p)}
-                  <span style={{ flex: 1, fontSize: 12.5, color: T.text }}>#{i + 1}{i === 0 ? " · principale du support" : ""}</span>
+                  <span style={{ flex: 1, fontSize: 12.5, color: T.text, display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>#{i + 1}{p === principaleSupport ? " · principale du support" : ""}{estProjection(p) && <BadgeProjection />}</span>
                   {editable && (
                     <>
                       <button className="inv-btn inv-btn-out inv-btn-sm" aria-label="Monter" disabled={i === 0} onClick={() => deplacer(p.chemin, -1)}>↑</button>
@@ -486,10 +491,17 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
                   )}
                 </div>
               ))}
+              {avecRendu && (
+                <div style={{ fontSize: 11.5, color: principaleSupport ? T.textMuted : "#dc2626" }}>
+                  {principaleSupport
+                    ? `Visuel de projection : la mention « ${MENTION_PROJECTION} » est incrustée sur l'image ; un rendu n'est jamais la photo principale (la première photo réelle passe en tête).`
+                    : "Aucune photo réelle choisie : un visuel de projection ne s'affiche jamais seul, ce support n'aura aucune photo."}
+                </div>
+              )}
               {photosLibres.map((p) => (
                 <div key={p.chemin} style={{ display: "flex", gap: 8, alignItems: "center", opacity: 0.75 }}>
                   {miniature(p)}
-                  <span style={{ flex: 1, fontSize: 12.5, color: T.textMuted }}>Non utilisée</span>
+                  <span style={{ flex: 1, fontSize: 12.5, color: T.textMuted, display: "flex", gap: 6, alignItems: "center" }}>Non utilisée{estProjection(p) && <BadgeProjection />}</span>
                   {editable && <button className="inv-btn inv-btn-out inv-btn-sm" disabled={photosChoisies.length >= PHOTOS_MAX} onClick={() => basculerPhoto(p.chemin)}>Utiliser</button>}
                 </div>
               ))}

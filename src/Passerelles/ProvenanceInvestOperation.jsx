@@ -19,6 +19,8 @@ import { chargerProvenanceInvest } from "./transmissionDonnees.js";
 import { blocProvenance, afficherBadgeTransmis } from "./passerellesTransmission.js";
 import { aucunDestinataireDesigne, MESSAGE_SANS_DESTINATAIRE } from "./passerellesNotifications.js";
 import { peutMarquerPerdu } from "../Renovation/statutsChantier.js";
+// Lot 4 : tableau budget Invest / devis signés / coût réel (coût réel = celui de la page Opérations).
+import { BudgetDevisCoutOperation } from "./BudgetDevisCoutInvest.jsx";
 
 const ORANGE = "#d97706", ROUGE = "#dc2626";
 
@@ -31,7 +33,7 @@ export function BadgeTransmisInvest({ style }) {
   );
 }
 
-export default function ProvenanceInvestOperation({ T, op, lien, chantiersOp = [], onAllerMarquerPerdu }) {
+export default function ProvenanceInvestOperation({ T, op, lien, chantiersOp = [], onAllerMarquerPerdu, profil = null, finParChantier = null }) {
   const [donnees, setDonnees] = useState(null);
   const [reglage, setReglage] = useState(null);
   useEffect(() => {
@@ -103,6 +105,8 @@ export default function ProvenanceInvestOperation({ T, op, lien, chantiersOp = [
           <span key={d.label} style={{ color: t.muted }}>{d.label} : <span style={{ color: /non /.test(d.valeur) ? t.muted : t.text, fontStyle: /non /.test(d.valeur) ? "italic" : "normal" }}>{d.valeur}</span></span>
         ))}
       </div>
+
+      <BudgetDevisCoutOperation T={T} profil={profil} lien={lien} chantiersOp={chantiersOp} finParChantier={finParChantier} />
     </div>
   );
 }

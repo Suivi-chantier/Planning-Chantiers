@@ -13,6 +13,7 @@ import {
 import { ajouterPhoto, normaliser, photosDeSelection } from "./photosOpportunite.js";
 import { copierPhoto, enregistrerPhotos, supprimerCopie } from "./photosSupabase.js";
 import { telechargerFichierDrive } from "../googleDrive.js";
+import { natureImport, natureDe } from "./natureVisuel.js";
 
 const msg = (e) => e?.message || "Erreur inconnue";
 
@@ -27,8 +28,11 @@ async function premiersOctets(blob) {
  * `maintenant` : horodatage en millisecondes (nommage des fichiers déposés).
  * Sortie : { ajoutees, deposees, erreurs: [texte] }.
  * Sélection verrouillée : rien n'est lu ni écrit.
+ * `generation` (tâche P3) : note d'un rendu IA gardé, posée sur les visuels de projection ajoutés.
  */
-export async function importerPhotos(supabase, { opp, bien, modifiable, fichiers, auteurId, maintenant, copier = copierPhoto }) {
+export async function importerPhotos(supabase, { opp, bien, modifiable, fichiers, auteurId, maintenant, nature = null, generation = null, copier = copierPhoto }) {
+  // Tâche P2 : nature choisie à l'import (réelle par défaut) — dossier du bien, sélection et mention incrustée en dépendent.
+  const natureChoisie = natureImport(nature);
   const photos = normaliser(photosDeSelection(opp?.selection));
   const possible = importPossible({ modifiable, photos });
   if (!possible.ok) return { ajoutees: 0, deposees: 0, erreurs: [possible.raison] };
@@ -47,7 +51,7 @@ export async function importerPhotos(supabase, { opp, bien, modifiable, fichiers
       const verif = verifierImage({ nom: f.nom, type: f.type, taille: f.taille, octets: f.blob ? await premiersOctets(f.blob) : null });
       if (!verif.ok) { erreurs.push(verif.erreur); continue; }
       const nom = nomSurPhoto(f.nom, verif.format, heures[i]);
-      const chemin = cheminPhotoBien(bien?.id, nom);
+      const chemin = cheminPhotoBien(bien?.id, nom, natureChoisie);
       if (!chemin) { erreurs.push(`${f.nom} : destination invalide.`); continue; }
       const { error } = await supabase.storage.from(BUCKET_BIENS).upload(chemin, f.blob, { contentType: verif.mime, upsert: false });
       if (error) { erreurs.push(`${f.nom} : dépôt dans le dossier du bien refusé (${msg(error)}).`); continue; }
@@ -59,10 +63,11 @@ export async function importerPhotos(supabase, { opp, bien, modifiable, fichiers
   let suite = photos;
   const copies = [];
   for (const nom of deposes) {
-    const candidate = candidateImportee(nom);
+    const candidate = candidateImportee(nom, natureChoisie);
     const copie = await copier(supabase, { opportuniteId: opp.id, bienId: bien.id, candidate });
     if (copie.erreur) { erreurs.push(`${candidate.libelle} : déposée dans le dossier du bien mais non copiée (${copie.erreur}).`); continue; }
-    suite = ajouterPhoto(suite, { chemin: copie.chemin, source: candidate.cle });
+    // Tâche P3 : note `generation` d'un rendu IA gardé (ignorée sur une photo réelle, voir photosOpportunite.mjs).
+    suite = ajouterPhoto(suite, { chemin: copie.chemin, source: candidate.cle, nature: natureDe(candidate), generation });
     copies.push(copie.chemin);
   }
   if (!copies.length) return { ajoutees: 0, deposees: deposes.length, erreurs };

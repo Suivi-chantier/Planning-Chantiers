@@ -60,7 +60,7 @@ test("le point existe, est manuel, avec son libellé et son aide ; dix points en
   assert.equal(def.libelle, LIBELLE);
   assert.equal(def.aide, "Vérifiez qu'aucune photo ne montre un numéro de rue, une plaque, une enseigne ou une vue qui permettrait de retrouver l'adresse.");
   const cl = evalCl(opp(), coche());
-  assert.equal(cl.items.length, 10);
+  assert.equal(cl.items.length, 11); // 11e point « au moins une photo réelle » (tâche P2 réseaux)
   const i = point(cl);
   assert.equal(i.mode, "manuel");
   assert.equal(i.aide, def.aide);
@@ -127,7 +127,7 @@ test("la validation refuse sans la coche et fige le point quand il est coché", 
   assert.equal(avec.ok, true, JSON.stringify(avec.raisons));
   const fige = avec.version.checklist.find((i) => i.cle === "photos_sans_adresse");
   assert.deepEqual({ ok: fige.ok, coche: fige.coche, mode: fige.mode }, { ok: true, coche: true, mode: "manuel" });
-  assert.equal(avec.version.checklist.length, 10);
+  assert.equal(avec.version.checklist.length, 11);
   // Une fois validée, la checklist figée est relue telle quelle : plus d'empreinte de photos à comparer.
   const relue = evalCl(opp({ statut: "validee", selection: { photos: [] } }), avec.version.checklist, { versionValidee: true });
   assert.equal(point(relue).ok, true);

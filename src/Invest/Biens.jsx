@@ -31,6 +31,7 @@ import OpportunitesDuBien from "./opportunites/OpportunitesDuBien";
 import TransmissionBienRenovation from "../Passerelles/TransmissionBienRenovation.jsx";
 // Passerelles, lot 3 : « Travaux Profero Rénovation » (bien transmis seulement, interrupteur ouvert).
 import TravauxRenovationBien from "../Passerelles/TravauxRenovationInvest.jsx";
+import { BudgetDevisCoutBien } from "../Passerelles/BudgetDevisCoutInvest.jsx";
 import { CLE_GOOGLE_MAPS_INVEST } from "./cleGoogleMaps.js";
 
 function AutoScoreBienCard({ bien, T=THEMES_INV.dark }) {
@@ -1784,7 +1785,7 @@ function FormulaireBien({ bien, profil, onSave, onClose, T=THEMES_INV.dark }) {
             <InpNum value={form.prix_vente} onChange={e=>setForm({...form,prix_vente:e.target.value})}/>
           </div>
           <div style={{ marginBottom:12 }}>
-            <label style={{ fontSize:10, fontWeight:700, color:"#9aa0b0", textTransform:"uppercase", letterSpacing:1.2, display:"block", marginBottom:4 }}>Travaux estimés (€)</label>
+            <label style={{ fontSize:10, fontWeight:700, color:"#9aa0b0", textTransform:"uppercase", letterSpacing:1.2, display:"block", marginBottom:4 }}>Travaux estimés TTC (€)</label>
             <InpNum value={form.prix_travaux} onChange={e=>setForm({...form,prix_travaux:e.target.value})}/>
           </div>
           <div style={{ marginBottom:12 }}>
@@ -4603,6 +4604,7 @@ function FicheBien({ id, profil, onRetour, T=THEMES_INV.dark, peutOpportunites=f
           <div style={{ display:"flex", flexDirection:"column", gap:16, minWidth:0 }}>
             <TransmissionBienRenovation T={T} bien={bien} profil={profil} onChange={charger} />
             <TravauxRenovationBien T={T} bienId={bien.id} profil={profil} />
+            <BudgetDevisCoutBien T={T} bien={bien} profil={profil} />
             <ClientsAssociesCard />
             <UrbanismeCard />
             <EtatsDesLieuxCard />

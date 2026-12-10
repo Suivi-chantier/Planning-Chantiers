@@ -23,5 +23,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Carte du conseiller flottante : carte publiée, coordonnées générales, liste blanche, affichage, accessibilité (données fictives)
+      - name: 'Carte du conseiller flottante : carte publiée, coordonnées générales, liste blanche, affichage, accessibilité (données fictives)'
         run: node scripts/verif-invest-opportunites-conseiller-flottant.mjs

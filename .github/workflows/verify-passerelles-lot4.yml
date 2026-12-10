@@ -1,0 +1,31 @@
+name: Verify passerelles Invest-Rénovation (lot 4)
+
+on:
+  pull_request:
+    paths:
+      # Tout src/ : le script vérifie où les tableaux sont montés, le chargement partagé de la page Opérations et qu'aucun détail de coût n'apparaît côté Invest.
+      - 'src/**'
+      - 'api/**'
+      - 'supabase/migrations/**'
+      - 'scripts/verif-passerelles-lot4.mjs'
+      - '.github/workflows/verify-passerelles-lot4.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Passerelles lot 4 (budget Invest, devis et coût réel, même chargement que la page Opération, jamais de détail de coût, cas fictifs)
+        run: node scripts/verif-passerelles-lot4.mjs
+      # Sur la demande de fusion du lot 4 seulement : preuve qu'aucun fichier de calcul financier n'est modifié.
+      - name: Lot 4 - aucun fichier de calcul financier modifié
+        if: github.head_ref == 'claude/passerelles-lot4-17968850332266'
+        run: |
+          git fetch --no-tags --depth=1 origin main
+          node scripts/verif-passerelles-lot4.mjs --base=origin/main

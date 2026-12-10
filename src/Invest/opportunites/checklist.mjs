@@ -4,10 +4,12 @@
 // Module PUR : aucun accès Supabase, aucune horloge (la date du jour arrive en
 // paramètre), aucun effet de bord. Façade front : `checklist.js`.
 //
-// Dix points. Huit se contrôlent seuls : données financières, postes
+// Onze points. Neuf se contrôlent seuls : données financières, postes
 // optionnels, hypothèses locatives, risques, confidentialité et, depuis la
 // tâche 9, « photos sélectionnées » et « droits vérifiés », et depuis le
-// correctif du 01/12/2026 « textes rédigés pour l'investisseur », lus dans
+// correctif du 01/12/2026 « textes rédigés pour l'investisseur », et depuis la
+// tâche P2 réseaux sociaux « au moins une photo réelle, en photo principale »
+// (les visuels de projection ne suffisent pas), lus dans
 // `invest_opportunites.selection.photos` (photosOpportunite.mjs). Deux restent
 // des cases cochées à la main : disponibilité vérifiée, avec sa date (valable
 // moins de 7 jours), et, depuis le 09/12/2026 (décision de Matthieu, photos de
@@ -209,6 +211,8 @@ export function evaluerChecklist({ donnees, opportunite, bien, simulation = null
   });
   const photos = evaluerPhotos(opportunite?.selection);
   items.push({ cle: "photos_selectionnees", libelle: "Photos sélectionnées (au moins une, dont une principale)", mode: "auto", ok: photos.selectionnees.ok, detail: photos.selectionnees.detail });
+  // Tâche P2 réseaux sociaux : jamais uniquement des visuels de projection ; photo principale réelle.
+  items.push({ cle: "photo_reelle", libelle: "Au moins une photo réelle, en photo principale (les visuels de projection ne suffisent pas)", mode: "auto", ok: photos.reelle.ok, detail: photos.reelle.detail });
   items.push({ cle: "droits_photos", libelle: "Droits de diffusion vérifiés, origine notée, pour chaque photo", mode: "auto", ok: photos.droits.ok, detail: photos.droits.detail });
   items.push(manuelDe("photos_sans_adresse"));
   items.push(manuelDe("disponibilite_verifiee"));
