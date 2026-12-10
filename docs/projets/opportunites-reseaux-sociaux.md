@@ -166,6 +166,7 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
 | P2 | Import de rendus de projection : nature « projection » distincte des photos réelles, mention incrustée non retirable, checklist « au moins une photo réelle » | en ligne (10/12/2026 ; 88 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #527 | auto (arrêt si migration ou bucket touché) | un rendu ne peut pas être marqué photo réelle ; mention présente sur tous les supports qui l'utilisent | |
 | P3 | Essai : rendu « après travaux » généré par un service d'images à partir d'une photo intérieure | en ligne (10/12/2026 ; 92 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #529 — essai réel réussi le 10/12 (après alimentation du prépaiement Gemini) | **arrêt (choix du service, clé, coût)** | mention incrustée ; aucune photo extérieure envoyée ; coût par image affiché | |
 | P2b | **Visuel de projection autorisé en photo principale** (opportunité, supports, page publique, aperçu de lien), mention toujours incrustée et lisible ; checklist : au moins une photo réelle dans la sélection (plus « en photo principale ») ; message clair quand le crédit Gemini est épuisé | en ligne (10/12/2026 ; 92 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #543 | auto (règle de Matthieu inchangée : mention + au moins une photo réelle) | rendu en principale → mention visible sur chaque support et dans l'aperçu de lien ; sélection sans photo réelle → checklist bloquante ; `verif-*` vert | |
+| P2c | **Aperçu de lien** : mention écrite « Visuel de projection non contractuel · » en tête de la description quand l'image d'aperçu est un rendu ; majuscules des villes composées (« Sablé-sur-Sarthe ») | en cours | arrêt levé par Matthieu le 10/12 (surface publique) | description préfixée seulement si rendu ; ville correctement capitalisée sur tous les supports ; `verif-*` vert | |
 | — | **Démonstration fin d'étape 2** | en attente de François (Matthieu) : clé Gemini + essai réel | arrêt | | |
 | 4 | Carrousel 3 à 6 visuels (PNG) + PDF document LinkedIn | à faire | auto | nombre de visuels selon les données disponibles ; aucun visuel vide | |
 | 5 | Textes par réseau + bibliothèque de hashtags dans les réglages admin + longueurs | à faire | auto | longueur sous la limite de chaque réseau ; mention présente ; aucun lien dans le texte Instagram | |
@@ -348,6 +349,13 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
   principale » de P2 était un choix de prudence de Claude, pas une règle du
   projet. Tâche P2b ajoutée ; la checklist garde « au moins une photo réelle »
   dans la sélection.
+
+- **10/12/2026** — Démonstration P2b : version 4 de OPP-2026-0003 validée à
+  20:27 UTC avec le rendu cuisine en principale (`projection: true`) + 5 photos
+  réelles ; vignette WhatsApp conforme mais bandeau de mention illisible à
+  cette taille, et « Sablé-sur-sarthe ». Matthieu : « oui fais les deux
+  corrections » (mention écrite dans la description du lien ; majuscules des
+  villes composées) → P2c. Démonstration d'étape 2 considérée faite après P2c.
 
 ## Comptes rendus
 
