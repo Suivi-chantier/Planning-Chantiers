@@ -20,8 +20,13 @@
 //                sociaux, natureVisuel.mjs) ; clé ABSENTE = photo réelle. Fixée à
 //                l'ajout, jamais modifiable ensuite ; un rendu n'est jamais la
 //                photo principale.
+//   - generation : note de traçabilité d'un rendu généré par IA et gardé (tâche
+//                P3 réseaux sociaux, renduIa.mjs) : { service, modele, style, le }.
+//                Seulement sur un visuel de projection ; clé ABSENTE sinon. Jamais
+//                publiée (les données publiques sont une liste blanche).
 
 import { estProjection, avecNature, natureDe, natureFichierBien, NATURE_PROJECTION } from "./natureVisuel.mjs";
+import { normaliserGeneration } from "./renduIa.mjs";
 
 export const BUCKET_OPPORTUNITES = "invest-opportunites";
 export const DIMENSION_MAX = 2000;
@@ -110,24 +115,32 @@ export function normaliser(photos) {
     .map(({ p }) => p);
   const designee = liste.findIndex((p) => p.principale === true && !estProjection(p));
   const rangPrincipale = designee >= 0 ? designee : liste.findIndex((p) => !estProjection(p));
-  return liste.map((p, i) => avecNature({
+  return liste.map((p, i) => avecGeneration(avecNature({
     chemin: p.chemin, ordre: i + 1,
     principale: i === rangPrincipale,
     droits_verifies: p.droits_verifies === true,
     origine: estOrigineValide(p.origine) ? p.origine : null,
     source: estTexte(p.source) ? p.source : null,
-  }, natureDe(p)));
+  }, natureDe(p)), p.generation));
+}
+
+/** Ajoute la note `generation` (tâche P3) seulement à un visuel de projection et si elle est valide. */
+function avecGeneration(photo, generation) {
+  const g = estProjection(photo) ? normaliserGeneration(generation) : null;
+  return g ? { ...photo, generation: g } : photo;
 }
 
 /**
  * Ajoute une photo copiée (en dernière position) ; la première photo réelle devient principale.
  * Refuse au-delà de MAX_PHOTOS. `nature` : « projection » pour un rendu (tâche P2), sinon réelle.
+ * `generation` : note d'un rendu IA gardé (tâche P3), conservée seulement sur un visuel de projection.
  */
-export function ajouterPhoto(photos, { chemin, source = null, nature = null }) {
+export function ajouterPhoto(photos, { chemin, source = null, nature = null, generation = null }) {
   const liste = normaliser(photos);
   if (!estTexte(chemin) || liste.some((p) => p.chemin === chemin)) return liste;
   if (liste.length >= MAX_PHOTOS) return liste;
-  return normaliser([...liste, avecNature({ chemin, ordre: liste.length + 1, principale: false, droits_verifies: false, origine: null, source }, nature === NATURE_PROJECTION ? NATURE_PROJECTION : null)]);
+  const nouvelle = avecNature({ chemin, ordre: liste.length + 1, principale: false, droits_verifies: false, origine: null, source }, nature === NATURE_PROJECTION ? NATURE_PROJECTION : null);
+  return normaliser([...liste, generation ? { ...nouvelle, generation } : nouvelle]);
 }
 export const peutAjouter = (photos) => normaliser(photos).length < MAX_PHOTOS;
 

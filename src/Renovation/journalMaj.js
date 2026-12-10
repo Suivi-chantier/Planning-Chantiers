@@ -120,6 +120,14 @@ export const JOURNAL_MAJ = [
   },
   {
     date: "2026-12-10",
+    type: "nouveaute",
+    titre: "Opportunités : essai de rendu « après travaux » généré par IA à partir d'une photo intérieure (administrateur)",
+    pages: [{ id: "opportunites", label: "Opportunités" }],
+    quoi: "Pour montrer à un investisseur ce que peut devenir un logement, l'administrateur peut maintenant demander, en essai, un rendu « après travaux » à partir d'une photo réelle intérieure déjà retenue pour l'opportunité. Le service d'images de Google (Gemini) renvoie la même pièce, avec le même cadrage, les mêmes fenêtres, portes et murs, dont seules les finitions sont rénovées selon le style choisi : « Rénovation sobre locatif », « Chaleureux bois clair » ou « Contemporain », avec une consigne courte facultative. Aucune photo extérieure ne doit partir : le bouton n'existe que sur une photo réelle (jamais sur un rendu) et il faut cocher « Photo intérieure, sans façade, sans personne ni plaque/adresse visible » avant l'envoi. Le coût estimé par image (environ 0,034 $, tarif Google relevé le 10/12/2026, à confirmer) est affiché avant l'envoi. Le résultat s'affiche d'abord en aperçu : vous le gardez ou vous le jetez. Gardé, il devient un visuel de projection comme un rendu importé : rangé dans le dossier « projections » du bien, avec la mention « Visuel de projection, non contractuel » incrustée, jamais photo principale. Le service et le style utilisés sont notés sur le visuel, sans apparaître sur la page publique.",
+    comment: "Dans une opportunité, section « Photos » : sur une photo réelle, cliquez « Générer un rendu après travaux (essai IA) », cochez la confirmation, choisissez le style, ajoutez si besoin une consigne, vérifiez le coût affiché puis « Envoyer à Gemini » (jusqu'à une minute). Dans l'aperçu, « Garder comme visuel de projection » ou « Jeter ». Pensez ensuite à cocher ses droits et son origine. Réservé à l'administrateur. Tant que la clé Google n'est pas installée sur le serveur, le message « Clé Gemini non configurée » s'affiche et rien n'est envoyé.",
+  },
+  {
+    date: "2026-12-10",
     type: "amelioration",
     titre: "Opportunités : formulaire « Je suis intéressé » — nom, prénom, e-mail et téléphone obligatoires ; ville affichée une seule fois",
     pages: [{ id: "opportunites", label: "Opportunités" }],

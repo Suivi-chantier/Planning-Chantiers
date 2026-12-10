@@ -163,8 +163,8 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
 | — | **Démonstration fin d'étape 1** | faite (10/12/2026, version 2 de OPP-2026-0003 : fiche, page publique, formulaire ; restent l'essai réel des e-mails 3k et la vignette WhatsApp) | arrêt | | |
 | P1 | Plan de répartition des lots (visuel aux couleurs Profero depuis les lots de la version validée, mention « Plan indicatif, surfaces estimées ») | en ligne (10/12/2026 ; 84 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #524 | auto | aucun lot inventé ; lot sans surface → « surface à confirmer » ; mention présente (données fictives) | |
 | 3m | **Carte du conseiller flottante sur la page publique** : barre fixe en bas sur téléphone (photo + Appeler / WhatsApp / Rendez-vous), bulle sur ordinateur qui s'ouvre en carte complète ; logo + coordonnées générales si la carte n'est pas publiée ; apparaît après le premier écran, cachée pendant le formulaire | en ligne (10/12/2026 ; 84 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #525 | auto (mêmes données publiques figées, aucun champ nouveau) | aucune donnée non publiée affichée ; carte décochée → coordonnées générales ; rien ne masque le formulaire ; `verif-*` vert | |
-| P2 | Import de rendus de projection : nature « projection » distincte des photos réelles, mention incrustée non retirable, checklist « au moins une photo réelle » | en cours | auto (arrêt si migration ou bucket touché) | un rendu ne peut pas être marqué photo réelle ; mention présente sur tous les supports qui l'utilisent | |
-| P3 | Essai : rendu « après travaux » généré par un service d'images à partir d'une photo intérieure | à faire | **arrêt (choix du service, clé, coût)** | mention incrustée ; aucune photo extérieure envoyée ; coût par image affiché | |
+| P2 | Import de rendus de projection : nature « projection » distincte des photos réelles, mention incrustée non retirable, checklist « au moins une photo réelle » | en ligne (10/12/2026 ; 88 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #527 | auto (arrêt si migration ou bucket touché) | un rendu ne peut pas être marqué photo réelle ; mention présente sur tous les supports qui l'utilisent | |
+| P3 | Essai : rendu « après travaux » généré par un service d'images à partir d'une photo intérieure | en cours (service : Google Gemini, décision de Matthieu du 10/12) | **arrêt (choix du service, clé, coût)** | mention incrustée ; aucune photo extérieure envoyée ; coût par image affiché | |
 | — | **Démonstration fin d'étape 2** | à faire | arrêt | | |
 | 4 | Carrousel 3 à 6 visuels (PNG) + PDF document LinkedIn | à faire | auto | nombre de visuels selon les données disponibles ; aucun visuel vide | |
 | 5 | Textes par réseau + bibliothèque de hashtags dans les réglages admin + longueurs | à faire | auto | longueur sous la limite de chaque réseau ; mention présente ; aucun lien dans le texte Instagram | |
@@ -316,6 +316,25 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
 - **10/12/2026** — P1 : le Simulateur ne transmet que type et loyer par
   logement → plan toujours schématique pour l'instant. Élargir aux surfaces et
   étages demanderait une décision (informations publiques) : non fait.
+
+- **10/12/2026** — Découverte en P2 : 4 workflows du projet (3l
+  `blocs-publies`, P1 `plan-lots`, 3m `conseiller-flottant`, P2 `projection`)
+  étaient du YAML invalide (« : » dans un nom d'étape) → jamais lancés par
+  GitHub, sans bloquer la fusion. Corrigés dans #527 ; les 4 passent. Ces
+  tâches n'avaient été vérifiées que par les essais locaux des sous-agents.
+  Deux autres workflows hors projet ont le même défaut
+  (`verify-organisation-jour`, `verify-refonte-lot4`) : non touchés (le premier
+  échoue déjà en local, 24/28), signalés à Matthieu.
+- **10/12/2026** — Arrêt P3 (prévu au plan) : choix du service de rendu IA, de
+  la clé et du coût par image.
+
+- **10/12/2026** — Réponse de Matthieu (P3) : « Oui tu peux rester avec gemini
+  pour l'essai ». Tarifs relevés le 10/12 sur la grille Google (à revérifier
+  avant le premier essai) : modèle recommandé `gemini-nano-banana-3`, environ
+  0,034 $ par image 1K, 0,05 $ en 2K ; pas d'offre gratuite pour les images.
+  Clé : variable serveur `GEMINI_API_KEY` sur Vercel (jamais dans le code ni la
+  conversation), à créer par Matthieu dans le projet « Profero Invest App ».
+  P3 lancée.
 
 ## Comptes rendus
 
@@ -665,4 +684,34 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
 - **Limites.** Sur téléphone, les deux barres occupent environ 135 px en bas
   d'écran ; entre 700 et 900 px de large la bulle peut frôler le bord du
   contenu. Essai sur la vraie page à faire par Matthieu.
+
+### Tâche P2 — 10/12/2026 — en ligne (#527)
+
+- **Ce qui change.** À l'import (ordinateur ou Google Drive), choix « Photo
+  réelle » (défaut) ou « Visuel de projection » ; nature portée dans le JSON des
+  photos (`nature: "projection"`, absence = réelle) ; rendus rangés dans
+  `biens/{id}/projections/` du même bucket. Aucune migration, aucun bucket,
+  aucune policy. Un rendu n'est jamais photo principale. Mention « Visuel de
+  projection, non contractuel » incrustée et non retirable (fiche, mémorandum,
+  page publique, image de diffusion par sécurité) et dessinée dans le fichier
+  copié. Checklist : 11e point bloquant « Au moins une photo réelle, en photo
+  principale ». Badge « Projection ». Donnée publique ajoutée : `projection:
+  true` sur la photo.
+- **Vérifié.** `projection` 11 (données fictives) ; checklist 10 → 11 dans
+  `photos`, `photos-adresse`, `validation` ; 88 contrôles verts dont les 4
+  workflows réparés ; déploiement terminé ; application ouverte.
+- **Non vérifié en réel.** Dessin de la mention dans le fichier et import Drive
+  d'un rendu sur l'application en ligne ; apparition du dossier « projections »
+  dans l'écran Documents du bien.
+
+### Arrêt — P3 (rendus IA) — 10/12/2026
+
+- **Question.** Quel service pour l'essai de rendu « après travaux » à partir
+  d'une photo intérieure ? Recommandation : Google (Gemini, génération d'image),
+  sur le projet Google « Profero Invest App » qui a déjà une clé et une
+  facturation ; coût de l'ordre de quelques centimes par image, à confirmer sur
+  la grille Google avant le premier essai.
+- **Ce qui sera fait.** Bouton réservé admin, photo intérieure uniquement
+  (jamais façade), coût affiché, résultat enregistré automatiquement en
+  « Visuel de projection » avec la mention.
 

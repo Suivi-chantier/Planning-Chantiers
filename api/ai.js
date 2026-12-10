@@ -24,6 +24,15 @@ const { createClient } = require("@supabase/supabase-js");
 const Anthropic = require("@anthropic-ai/sdk");
 const REGISTRE = require("./_ia/registre");
 const { estCreditEpuise, CODE_CREDIT_EPUISE, MESSAGE_CREDIT_EPUISE } = require("./_ia/erreursModele");
+const { creerGestionnaireRenduIa } = require("./_lib/renduIaRoute");
+
+// Projet « Opportunités — réseaux sociaux », tâche P3 : essai de rendu « après
+// travaux » par Google Gemini. Même route /api/ai (réserve de 12 fonctions
+// Vercel), mais ni Anthropic ni le registre : aiguillé vers
+// api/_lib/renduIaRoute.js, qui fait ses propres contrôles (jeton Supabase,
+// rôle admin / super_admin, clé GEMINI_API_KEY). Valeur identique à
+// TACHE_RENDU_IA (src/Invest/opportunites/renduIa.mjs).
+const TACHE_RENDU_IA = "invest_rendu_apres_travaux";
 
 const SUPABASE_URL =
   process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
@@ -128,6 +137,14 @@ module.exports = async function handler(req, res) {
   if (req.method === "OPTIONS") return res.status(200).end();
   if (req.method !== "POST") {
     return res.status(405).json({ ok: false, job_id: null, erreur: { code: "erreur_interne", message: "Méthode non autorisée" } });
+  }
+
+  if (req.body && req.body.tache === TACHE_RENDU_IA) {
+    const traiterRenduIa = creerGestionnaireRenduIa({
+      creerAdmin: () => (SUPABASE_URL && SERVICE_KEY ? createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } }) : null),
+      chargerConfigIA,
+    });
+    return traiterRenduIa(req, res);
   }
 
   if (!SUPABASE_URL || !SERVICE_KEY || !process.env.ANTHROPIC_API_KEY) {
