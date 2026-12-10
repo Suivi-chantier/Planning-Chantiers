@@ -474,7 +474,8 @@ test("25. section du bureau : rendu (données fictives) — base pas à jour = b
   assert.ok(!/disabled/.test(bouton(ok)), "bouton actif quand tout est conforme");
   assert.ok(ok.includes("Bob Fictif") && ok.includes("Retirer") && ok.includes("Alice Exemple") && ok.includes("Aucun e-mail n'est envoyé"));
   const code = sansCommentaires(SECTION + ACCES);
-  assert.deepEqual([...code.matchAll(/\.rpc\("(\w+)"/g)].map((m) => m[1]).sort(), ["invest_envoyer_opportunite", "invest_retirer_envoi_opportunite"]);
+  // Tâche 9b : le mémorandum présentable est figé après l'envoi, par une fonction de la base (invest_figer_memorandum).
+  assert.deepEqual([...code.matchAll(/\.rpc\("(\w+)"/g)].map((m) => m[1]).sort(), ["invest_envoyer_opportunite", "invest_figer_memorandum", "invest_retirer_envoi_opportunite"]);
   assert.ok(!/\.(insert|update|upsert|delete)\(|functions\.invoke|\binvoke\(|mail/i.test(code.replace(/Aucun e-mail/g, "")), "aucune écriture directe, aucun e-mail");
   assert.match(sansCommentaires(DETAIL), /<EnvoiClientOpportunite T=\{T\} opp=\{opp\} courante=\{courante\}/);
   assert.match(DETAIL, /LIBELLES_EVENEMENTS\.envoi_client = /);

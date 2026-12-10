@@ -31,3 +31,18 @@ export async function retirerEnvoi(supabase, envoiId) {
   const { error } = await supabase.rpc("invest_retirer_envoi_opportunite", { p_envoi_id: envoiId });
   return error ? { ok: false, erreur: error } : { ok: true };
 }
+
+// ─── Mémorandum au client (tâche 9b) ─────────────────────────────────────────────────────────────────────
+// Le contenu est préparé par memorandumClient.mjs (même module que le mémorandum du bureau) ; la base le vérifie
+// ligne à ligne contre la version validée (invest_figer_memorandum) et le fige une seule fois par version.
+
+/** Le mémorandum de cette version est-il déjà figé ? Erreur rendue telle quelle (« base pas à jour » au code). */
+export async function chargerMemorandumFige(supabase, versionId) {
+  const { data, error } = await supabase.from("invest_opportunite_memorandums").select("version_id").eq("version_id", versionId).limit(1);
+  return error ? { ok: false, erreur: error } : { ok: true, fige: (data || []).length > 0 };
+}
+
+export async function figerMemorandum(supabase, versionId, contenu) {
+  const { error } = await supabase.rpc("invest_figer_memorandum", { p_version_id: versionId, p_contenu: contenu });
+  return error ? { ok: false, erreur: error } : { ok: true };
+}

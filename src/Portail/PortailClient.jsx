@@ -16,6 +16,7 @@ import { supabase } from "../supabase";
 import { useMonDossier } from "./MonDossier";
 import { useMesPieces } from "./MesPieces";
 import EcranPortail, { Carte, Erreur, Info, CadrePortail as Cadre } from "./PortailEcran";
+import { LECTURE_PORTAIL } from "./lecturePortail";
 import {
   POPULATION_CLIENT, populationDuJeton, etatSection, lireLienInvitation, validerMotDePasse,
 } from "./portailVue";
@@ -123,7 +124,7 @@ function Espace({ onDeconnexion }) {
       if (!r.error || !/client_doit_agir/.test(`${r.error.message || ""} ${r.error.details || ""} ${r.error.hint || ""}`)) return r;
       return supabase.from("portail_etapes").select(COLONNES_ETAPES_T5);
     };
-    const [cl, dos, et, ta, dc, ev, co, re, bi, pr] = await Promise.all([
+    const [cl, dos, et, ta, dc, ev, co, re, bi, pr, me] = await Promise.all([
       lire("portail_client", "prenom,nom,telephone"),
       lire("portail_dossier", "id,reference,libelle,statut,date_ouverture,lettre_mission_statut,lettre_mission_signee_le"),
       lireEtapes(),
@@ -146,9 +147,12 @@ function Espace({ onDeconnexion }) {
       // d'agence ni de vendeur ; l'adresse exacte seulement sous mission signée, décidé par la base).
       // Vue absente (base pas encore à jour) ou illisible : erreur lisible dans la carte, jamais « aucune proposition ».
       lire("portail_propositions", "id,envoye_le,titre,accroche,description,strategie,ville,secteur,adresse,points_forts,indicateurs,financement,logements,risques,mentions,valide_jusquau").order("envoye_le", { ascending: false }),
+      // Mémorandum des propositions (tâche 9b) : lignes figées à l'envoi, contrôlées par la base (jamais d'honoraires,
+      // de référence interne ni d'adresse). Vue absente (base pas encore à jour) : « mémorandum non disponible ».
+      lire("portail_memorandums", "envoi_id,version_numero,date_version,contenu"),
     ]);
     setEspace({ client: cl.data?.[0] ?? null, dossiers: etatSection(dos), etapes: etatSection(et), taches: etatSection(ta), documents: etatSection(dc), evenements: etatSection(ev),
-      conseiller: etatSection(co), recherche: etatSection(re), biens: etatSection(bi), propositions: etatSection(pr) });
+      conseiller: etatSection(co), recherche: etatSection(re), biens: etatSection(bi), propositions: etatSection(pr), memorandums: me });
   }, []);
   useEffect(() => { charger(); }, [charger]);
 
@@ -159,7 +163,7 @@ function Espace({ onDeconnexion }) {
 
   return (
     <EcranPortail espace={espace} infos={{ ...infos, telephone: espace?.client?.telephone || "" }} pieces={pieces}
-      aujourdhui={aujourdhui()} lectureSeule={false} actions={actions} />
+      aujourdhui={aujourdhui()} lectureSeule={false} actions={actions} lecture={LECTURE_PORTAIL} />
   );
 }
 

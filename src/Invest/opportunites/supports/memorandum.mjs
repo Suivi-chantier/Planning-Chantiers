@@ -124,7 +124,11 @@ function pageBien(m, o = {}) {
   const galerie = m.photos.slice(m.photos.length > 1 ? 1 : 0, 5).map((p) => urlSure(p.url)).filter(Boolean);
   // Carte Google de la VILLE seulement (jamais l'adresse ni des coordonnées) ; sans clé : rien.
   const carte = htmlLocalisation(m) ? htmlCarteVille(m.localisation?.ville, { cle: o.cleCarte, ...TAILLE_CARTE_MEMO }) : "";
-  return `<div class="deux"><div><h3>Localisation</h3>${htmlLocalisation(m) || absent("Localisation à confirmer.")}${carte}
+  // Espace client (tâche 9b) : l'adresse exacte n'arrive ici que sous mission signée (vue portail_propositions).
+  const adresse = o.client && o.adresse ? `<p class="tx"><b>Adresse :</b> ${esc(o.adresse)}</p>` : "";
+  // Sous mission signée, la mention « Adresse communiquée aux investisseurs qualifiés » laisse place à l'adresse.
+  const loc = adresse ? htmlLocalisation(m).replace(/<em>[^<]*<\/em>/, "") : htmlLocalisation(m);
+  return `<div class="deux"><div><h3>Localisation</h3>${loc || absent("Localisation à confirmer.")}${adresse}${carte}
 <h3>Caractéristiques</h3>${tableau(k)}</div>
 <div><h3>Le bien</h3>${m.description ? texte(m.description) : absent("Description à compléter.")}</div></div>
 ${m.memo.environnement ? `<h3>Environnement</h3>${texte(m.memo.environnement)}` : ""}
@@ -143,10 +147,13 @@ ${m.logements.length ? `<h3>Les logements prévus</h3><table class="tb"><thead><
 <div class="encart">Le budget des travaux n'est pas détaillé poste par poste dans ce document. Son total est compris dans l'investissement global présenté en page d'analyse financière. Le détail est communiqué aux investisseurs qualifiés.</div>`;
 }
 
-function pageFinance(m) {
+function pageFinance(m, o = {}) {
   const blocs = [];
+  const honoraires = o.client
+    ? "L'investissement global comprend l'accompagnement Profero Invest ; ses conditions sont précisées dans la lettre de mission."
+    : "Les honoraires Profero Invest sont comptés dans l'investissement global, sur une ligne distincte.";
   blocs.push(`<h3>Plan de financement</h3>${m.financement.length ? tableau(m.financement) : absent("Plan de financement à confirmer.")}
-<p class="mu" style="margin-top:6px">Les honoraires Profero Invest sont comptés dans l'investissement global, sur une ligne distincte.</p>`);
+<p class="mu" style="margin-top:6px">${honoraires}</p>`);
   if (m.memo.exploitation.length) blocs.push(`<h3>Exploitation locative et rentabilités</h3>${tableau(m.memo.exploitation)}`);
   if (m.memo.marge.length) blocs.push(`<h3>Marge de l'opération (achat-revente)</h3>${tableau(m.memo.marge)}`);
   if (m.memo.division.length) blocs.push(`<h3>Division : création de valeur</h3>${tableau(m.memo.division)}`);
@@ -162,7 +169,12 @@ ${m.memo.hypotheses_texte ? texte(m.memo.hypotheses_texte) : ""}
 <div class="encart" style="margin-top:10px">Loyers, charges, rentabilités, marges et cash-flows sont des estimations prévisionnelles : ils dépendent du marché, du coût réel des travaux, des délais et du financement obtenu. Ils ne sont pas garantis.</div>`;
 }
 
-function pageAccompagnement(m) {
+function pageAccompagnement(m, o = {}) {
+  // Espace client (tâche 9b) : le client écrit à son conseiller depuis son espace.
+  if (o.client) {
+    return `<h3>L'accompagnement Profero Invest</h3>${texte(m.memo.accompagnement)}
+<div class="appel"><b>Une question ?</b>${texte("Votre conseiller Profero Invest vous répond depuis votre espace client.")}</div>`;
+  }
   // Carte du conseiller du bien (tâche 3h réseaux) ; sans elle, page inchangée.
   if (estContactConseiller(m)) {
     return `<h3>L'accompagnement Profero Invest</h3>${texte(m.memo.accompagnement)}
@@ -198,10 +210,12 @@ export function avertissementsMemorandum(m) {
  * Corps du mémorandum et sa feuille de style (portée `.pf-memo`).
  * Options : `logoUrl`, `filigrane` (texte posé sur CHAQUE page), `cleCarte` (clé Google
  * Maps : carte de la ville en page « Le bien » ; absente → pas de carte).
+ * `client` (espace client, tâche 9b) : pas de phrase sur la ligne d'honoraires, page
+ * « Accompagnement » tournée vers le conseiller ; `adresse` n'est affichée qu'avec `client`.
  * Couverture (page 1) : bandeau « {Stratégie} · Opportunité investisseur · {référence du bien} ».
  * @returns {{ css: string, corps: string, classe: string, pages: number, avertissements: string[] }}
  */
-export function construireMemorandum(m, { logoUrl = LOGO_FICHE_DEFAUT, filigrane = null, cleCarte = "" } = {}) {
+export function construireMemorandum(m, { logoUrl = LOGO_FICHE_DEFAUT, filigrane = null, cleCarte = "", client = false, adresse = "" } = {}) {
   const logo = urlSure(logoUrl) || LOGO_FICHE_DEFAUT;
   const plan = planDesPages(m);
   const total = plan.length;
@@ -211,7 +225,7 @@ export function construireMemorandum(m, { logoUrl = LOGO_FICHE_DEFAUT, filigrane
   const pages = plan.map((p, i) => `<section class="pg" data-page="${i + 1}">
 <div class="ph">${htmlLogoGroupe({ symboleUrl: logo, variante: "clair", hauteur: 30, compact: true })}<div class="doc"><b>Mémorandum d'investissement</b>${ref ? `Réf. ${esc(ref)}` : ""}${lieu(m) ? `${ref ? " · " : ""}${esc(lieu(m))}` : ""}</div></div>
 ${i === 0 ? `<div class="kick">${esc(m.strategie)}${m.strategie ? " · " : ""}Opportunité investisseur${suffixeReferenceBien(m)}</div>` : ""}<div class="pt"><span>${i + 1}</span><h2>${i === 0 && m.titre ? esc(m.titre) : esc(p.titre)}</h2></div>
-<div class="pc">${p.rendu(m, { cleCarte })}</div>
+<div class="pc">${p.rendu(m, { cleCarte, client, adresse })}</div>
 <div class="pb">${htmlMentions(m)}<div class="pied"><span><b>Profero Invest</b>${ref ? ` · Réf. ${esc(ref)}` : ""} · ${esc(version)}, ${esc(date)}${texteValidite(m.validite) ? ` · ${esc(texteValidite(m.validite))}` : ""}</span><span>Page ${i + 1} / ${total}</span></div></div>
 ${htmlFiligrane(filigrane)}</section>`).join("\n");
   const css = cssMemorandum() + (estContactConseiller(m) ? cssContactConseiller(R, C) : "");

@@ -74,6 +74,14 @@ on:
       - 'src/Invest/opportunites/envoiClient.*'
       - 'src/Invest/opportunites/envoiClientSupabase.js'
       - 'src/Invest/opportunites/DetailOpportunite.jsx'
+      - 'supabase/migrations/20261210170000_portail_client_invest_photos_memorandum.sql'
+      - 'sql/202612_portail_client_invest_photos_memorandum_rollback.sql'
+      - 'supabase/functions/portail-proposition-photos/**'
+      - 'scripts/verif-portail-photos-memorandum.mjs'
+      - 'src/Invest/opportunites/memorandumClient.*'
+      - 'src/Invest/opportunites/supports/**'
+      - 'src/Invest/opportunites/sourceOpportunite.*'
+      - 'src/Invest/opportunites/pagePubliqueFigee.*'
       - '.github/workflows/verify-portail-client-invest.yml'
 
 permissions:
@@ -118,3 +126,5 @@ jobs:
         run: node scripts/verif-portail-biens.mjs
       - name: Carte « Vos propositions d'investissement » et envoi au client (version validée exigée par la base, droits Opportunités + CRM, étanchéité, adresse sous mission signée, aucune valeur interne, chiffres identiques, mention prévisionnelle, aperçu identique, retrait, retour arrière avec sauvegarde)
         run: node scripts/verif-portail-propositions.mjs
+      - name: Photos et mémorandum des propositions (contenu vérifié ligne à ligne par la base, contenus piégés refusés, étanchéité, envoi retiré, photos sans chemin, aperçu identique, format des chiffres JS = base, retour arrière avec sauvegarde)
+        run: node scripts/verif-portail-photos-memorandum.mjs

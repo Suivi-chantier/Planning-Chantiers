@@ -10,7 +10,7 @@
 //
 // Une erreur de chargement n'est JAMAIS présentée comme « rien à afficher » : chaque section
 // distingue chargement, erreur et vide (etatSection() dans portailVue.mjs).
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import MonDossierEcran from "./MonDossierEcran";
 import MesPiecesEcran from "./MesPiecesEcran";
 import CarteConseiller, { CSS_CONSEILLER } from "./CarteConseillerEcran";
@@ -21,6 +21,7 @@ import { carteConseiller } from "./conseillerVue";
 import { criteresRecherche, TEXTES_RECHERCHE } from "./rechercheVue";
 import { biensSelectionnes, TEXTES_BIENS } from "./biensVue";
 import { propositionsRecues, TEXTES_PROPOSITIONS, MENTION_ESTIMATIONS } from "./propositionsVue";
+import { sectionMemorandums, etatMemorandum, etatPhotos, donneesMemorandumClient, adresseMemorandum, TEXTES_MEMORANDUM, TEXTES_PHOTOS } from "./memorandumVue";
 
 // Symbole or du Groupe Profero (même image que les supports Opportunités), lisible sur le bleu nuit.
 const SYMBOLE = "/logos/groupe-profero-symbole.png";
@@ -117,6 +118,13 @@ export const CSS_ESPACE = `
   .pc-prop-mention{margin:8px 0 0;font-size:13px;font-weight:600;color:${C.orFonce}}
   .pc-prop-liste{margin:0;padding-left:20px}
   .pc-prop-liste li{margin:2px 0;overflow-wrap:anywhere}
+  .pc-galerie{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 0;padding:0;list-style:none}
+  .pc-galerie li:first-child{grid-column:1 / -1}
+  .pc-galerie img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;background:${C.bord}}
+  .pc-memo-voile{position:fixed;inset:0;z-index:50;background:rgba(7,20,38,.86);display:flex;flex-direction:column;padding:10px}
+  .pc-memo-barre{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-bottom:8px}
+  .pc-memo-cadre{flex:1;width:100%;border:0;border-radius:12px;background:#e9ebef}
+  @media (min-width:900px){.pc-memo-voile{padding:24px 6vw}}
   .pc-prop-mentions{margin-top:14px;padding-top:10px;border-top:1px solid ${C.bord};font-size:13px;color:${C.doux}}
   .pc-details summary{cursor:pointer;color:${C.doux};font-size:15px;padding:10px 0;min-height:44px}
 ${CSS_CONSEILLER}
@@ -319,15 +327,96 @@ function ChiffresProposition({ titre, lignes }) {
   );
 }
 
+/** Galerie des photos présentables d'une proposition (liens temporaires ; jamais un chemin). */
+export function PhotosProposition({ envoiId, lecture, initial = undefined }) {
+  const [reponse, setReponse] = useState(initial);
+  useEffect(() => {
+    let actif = true;
+    if (initial !== undefined) return undefined; // état fourni (contrôle de rendu) : rien à charger
+    if (!lecture || typeof lecture.photos !== "function") { setReponse({ indisponible: true }); return undefined; }
+    setReponse(undefined);
+    lecture.photos(envoiId).then((r) => { if (actif) setReponse(r); }, () => { if (actif) setReponse({ error: { message: "lecture" } }); });
+    return () => { actif = false; };
+  }, [envoiId, lecture, initial]);
+  const e = etatPhotos(reponse);
+  return (
+    <div className="pc-prop-bloc" data-photos={e.etat}>
+      <p className="pc-prop-lib">{TEXTES_PHOTOS.titre}</p>
+      {e.etat === "erreur" && <Erreur>{e.texte}</Erreur>}
+      {e.etat !== "erreur" && e.etat !== "pret" && <Info>{e.texte}</Info>}
+      {e.etat === "pret" && (
+        <ul className="pc-galerie" aria-label={TEXTES_PHOTOS.titre}>
+          {e.photos.map((x, i) => <li key={i}><img src={x.url} alt={`${TEXTES_PHOTOS.alt} ${i + 1}`} loading="lazy" /></li>)}
+        </ul>)}
+    </div>
+  );
+}
+
+/**
+ * Bouton « Voir le mémorandum » : le mémorandum FIGÉ de la version validée envoyée, mis en page par le module du
+ * bureau (option client). Lecture seule, identique dans l'aperçu. Absent : « mémorandum non disponible ».
+ */
+export function MemorandumProposition({ envoiId, section, proposition, lecture }) {
+  const [ouvert, setOuvert] = useState(false);
+  const [html, setHtml] = useState(null);
+  const [panne, setPanne] = useState(false);
+  const e = etatMemorandum(section, envoiId);
+  const indisponible = e.etat === "disponible" && (!lecture || typeof lecture.memorandum !== "function");
+  async function ouvrir() {
+    setOuvert(true); setPanne(false);
+    if (html) return;
+    try {
+      const photos = typeof lecture.photos === "function" ? etatPhotos(await lecture.photos(envoiId).catch(() => null)).photos : [];
+      const m = donneesMemorandumClient({ proposition, ligne: e.ligne, photos });
+      setHtml(await lecture.memorandum(m, { adresse: adresseMemorandum(proposition) }));
+    } catch { setPanne(true); }
+  }
+  let cadre = null;
+  const imprimer = () => { try { cadre?.contentWindow?.print(); } catch { /* impression indisponible */ } };
+  return (
+    <div className="pc-prop-bloc" data-memorandum={indisponible ? "indisponible" : e.etat}>
+      {e.etat === "erreur" && <Erreur>{e.texte}</Erreur>}
+      {(e.etat === "chargement" || e.etat === "indisponible") && <Info>{e.texte}</Info>}
+      {indisponible && <Info>{TEXTES_MEMORANDUM.indisponible}</Info>}
+      {e.etat === "disponible" && !indisponible && <button type="button" className="pc-btn" onClick={ouvrir}>{TEXTES_MEMORANDUM.bouton}</button>}
+      {ouvert && (
+        <div className="pc-memo-voile" role="dialog" aria-modal="true" aria-label={TEXTES_MEMORANDUM.titre}>
+          <div className="pc-memo-barre">
+            {html && <button type="button" className="pc-btn" onClick={imprimer}>{TEXTES_MEMORANDUM.imprimer}</button>}
+            <button type="button" className="pc-btn" onClick={() => setOuvert(false)}>{TEXTES_MEMORANDUM.fermer}</button>
+          </div>
+          {panne && <div className="pc-carte"><Erreur>{TEXTES_MEMORANDUM.erreur}</Erreur></div>}
+          {!panne && !html && <div className="pc-carte"><Info>{TEXTES_MEMORANDUM.chargement}</Info></div>}
+          {!panne && html && <iframe ref={(n) => { cadre = n; }} className="pc-memo-cadre" title={TEXTES_MEMORANDUM.titre} srcDoc={html} />}
+        </div>)}
+    </div>
+  );
+}
+
+/** Photos + mémorandum, chargés seulement quand le client déplie le détail. */
+function DetailProposition({ envoiId, ouvert, memorandums, proposition, lecture }) {
+  if (!ouvert) return null;
+  return (
+    <>
+      <PhotosProposition envoiId={envoiId} lecture={lecture} />
+      <MemorandumProposition envoiId={envoiId} section={memorandums} proposition={proposition} lecture={lecture} />
+    </>
+  );
+}
+
 /**
  * Carte « Vos propositions d'investissement » (tâche 9) : les opportunités VALIDÉES que le conseiller a envoyées
  * au client (vue portail_propositions), en LECTURE SEULE, identique pour le client et dans l'aperçu du bureau.
  * Chiffres repris tels que figés à la validation, toujours avec « Estimations prévisionnelles, non garanties ».
- * Adresse exacte seulement quand la base la donne (mission signée), sinon la ville. Pas de photo à ce stade.
- * Le détail se déplie (élément details, sans bouton) ; une erreur de lecture est annoncée comme telle.
+ * Adresse exacte seulement quand la base la donne (mission signée), sinon la ville.
+ * Le détail se déplie (élément details) ; il montre les photos présentables et le bouton « Voir le mémorandum »
+ * (tâche 9b), chargés à l'ouverture. Une erreur de lecture est annoncée comme telle.
  */
-function CartePropositions({ section, aujourdhui }) {
+function CartePropositions({ section, aujourdhui, memorandums, lecture }) {
   const r = propositionsRecues(section, aujourdhui);
+  const [ouverts, setOuverts] = useState({});
+  const memos = sectionMemorandums(memorandums);
+  const brute = (id) => (Array.isArray(section?.lignes) ? section.lignes.find((l) => l && l.id === id) : null) || {};
   return (
     <section className="pc-carte" id="pc-propositions" data-propositions={r.etat}>
       <h2 className="pc-h2">{TEXTES_PROPOSITIONS.titre}</h2>
@@ -345,8 +434,9 @@ function CartePropositions({ section, aujourdhui }) {
                 <div className="pc-meta" style={{ marginTop: 4 }}>
                   {[p.recueLe && `Reçue le ${dateFr(p.recueLe)}`, p.validite && p.validite.texte].filter(Boolean).join(" · ")}
                 </div>
-                <details>
+                <details onToggle={(ev) => { const o = ev.currentTarget.open; setOuverts((x) => ({ ...x, [p.id]: o })); }}>
                   <summary>{TEXTES_PROPOSITIONS.detail}</summary>
+                  <DetailProposition envoiId={p.id} ouvert={!!ouverts[p.id]} memorandums={memos} proposition={brute(p.id)} lecture={lecture} />
                   {p.description && <p className="pc-prop-texte">{p.description}</p>}
                   <ChiffresProposition titre={TEXTES_PROPOSITIONS.chiffres} lignes={p.chiffres} />
                   <ChiffresProposition titre={TEXTES_PROPOSITIONS.financement} lignes={p.financement} />
@@ -391,8 +481,10 @@ function introAccueil(dossiers) {
  * @param actions  fonctions de la partie chargement (ignorées en lecture seule) :
  *                 telecharger(doc), enregistrerReponse(section, donnees, soumettre), majTelephone(tel),
  *                 rechargerInfos(), deposer(fichier, pieceCle, libelle), rechargerPieces().
+ * @param lecture  lectures sans écriture de la partie chargement (tâche 9b), honorées aussi en lecture seule :
+ *                 photos(envoiId) → { data, error } (liens temporaires), memorandum(donnees, { adresse }) → HTML.
  */
-export function EspaceClientEcran({ espace, infos, pieces, aujourdhui, lectureSeule = false, actions = {} }) {
+export function EspaceClientEcran({ espace, infos, pieces, aujourdhui, lectureSeule = false, actions = {}, lecture = null }) {
   const a = lectureSeule ? {} : actions;
   if (!espace) return <main className="pc-main"><div className="pc-carte"><Info>Chargement de votre espace…</Info></div></main>;
   const { dossiers, etapes, taches, documents, evenements } = espace;
@@ -414,7 +506,8 @@ export function EspaceClientEcran({ espace, infos, pieces, aujourdhui, lectureSe
 
       <CarteBiens section={espace.biens} />
 
-      <CartePropositions section={espace.propositions} aujourdhui={aujourdhui} />
+      {/* `lecture` (photos, mémorandum) ne fait que lire : honorée aussi dans l'aperçu en lecture seule. */}
+      <CartePropositions section={espace.propositions} aujourdhui={aujourdhui} memorandums={espace.memorandums} lecture={lecture} />
 
       {dossiers.etat === "erreur" && <Carte titre="Votre projet"><Erreur>Impossible d'afficher votre projet pour le moment. Réessayez dans quelques instants ou contactez votre conseiller.</Erreur></Carte>}
       {dossiers.etat === "vide" && <Carte titre="Votre projet"><Info>Votre conseiller prépare votre dossier. Il apparaîtra ici dès qu'il sera prêt.</Info></Carte>}

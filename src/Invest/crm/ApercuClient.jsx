@@ -10,6 +10,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { supabase } from "../../supabase";
 import { EspaceClientEcran, CSS_ESPACE } from "../../Portail/PortailEcran";
 import { propsApercu, bandeauApercu } from "../../Portail/apercuVue";
+import { LECTURE_PORTAIL } from "../../Portail/lecturePortail";
 import { Discret, ROUGE } from "./ui";
 
 const aujourdhui = () => new Date().toISOString().slice(0, 10);
@@ -36,7 +37,7 @@ export function ApercuClientEcran({ T, client, vue, aujourdhui: jour, onFermer }
       {vue.etat === "pret" && (
         <div className="pc-racine" style={{ minHeight: 0, borderRadius: 16, overflow: "hidden", border: "1px solid rgba(15,23,42,.12)" }}>
           <style>{CSS_ESPACE}</style>
-          <EspaceClientEcran espace={vue.espace} infos={vue.infos} pieces={vue.pieces} aujourdhui={jour} lectureSeule={true} actions={{}} />
+          <EspaceClientEcran espace={vue.espace} infos={vue.infos} pieces={vue.pieces} aujourdhui={jour} lecture={LECTURE_PORTAIL} lectureSeule={true} actions={{}} />
         </div>
       )}
     </div>
