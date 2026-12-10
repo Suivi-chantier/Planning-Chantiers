@@ -160,10 +160,6 @@ ok(egal(A.blocsTexte("**Faits vérifiés** (outil)\n- a\n  - b\ntexte").map((b) 
 
 // ── 3. Outils sur le relevé réel (G2) ────────────────────────────────────────
 const IP = await charger("src/Division/ecrans/plan/importPlan.mjs");
-// Les lignes insérées par le faux client portent la date du jour (UTC) : le compteur
-// « du jour » de l'assistant lit l'horloge réelle ; une date figée faisait échouer
-// le contrôle du plafond de coût dès le lendemain de son écriture.
-const JOUR_FIXTURE = new Date().toISOString().slice(0, 10);
 const t0 = Date.now();
 const imp = IP.executerImport(new Uint8Array(readFileSync(join(racine, "scripts/fixtures/releve-imapper-reference.dxf"))), { groupePlan: "G2", correspondance: { "A-AREA": "ROOM" } });
 console.log(`   (import du relevé réel G2 : ${((Date.now() - t0) / 1000).toFixed(1)} s)`);
