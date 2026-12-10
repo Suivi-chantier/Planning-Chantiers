@@ -14,8 +14,14 @@
 //  - destination : le dossier Photos du bien, bucket `invest-documents`,
 //    `biens/{bienId}/photos/{nom-sûr}_{horodatage}.{ext}` — même convention de
 //    nommage que le dépôt de photos des documents du bien (`DocumentsSection`) ;
-//  - rien n'est ajouté quand la sélection est verrouillée (version validée).
+//  - rien n'est ajouté quand la sélection est verrouillée (version validée) ;
+//  - tâche P2 réseaux sociaux : la NATURE est choisie à l'import (photo réelle
+//    par défaut, ou visuel de projection). Un visuel de projection est rangé
+//    dans `biens/{bienId}/projections/` (même bucket) et porte `nature:
+//    "projection"` dans la sélection : il ne pourra jamais être repris comme
+//    photo réelle (natureVisuel.mjs).
 import { MAX_PHOTOS, normaliser } from "./photosOpportunite.mjs";
+import { natureImport, avecNature, DOSSIER_PROJECTIONS, NATURE_PROJECTION } from "./natureVisuel.mjs";
 
 export const BUCKET_BIENS = "invest-documents";
 export const TAILLE_MAX_IMPORT = 20 * 1024 * 1024; // 20 Mo
@@ -86,17 +92,26 @@ export function nomSurPhoto(nomOrigine, format, horodatage) {
   return `${base}_${h}.${fmt.extension}`;
 }
 
-/** Chemin complet dans `invest-documents` : `biens/{bienId}/photos/{nom}`. null si le bien ou le nom est invalide. */
-export function cheminPhotoBien(bienId, nomSur) {
+/** Dossier du bien selon la nature : `photos` (réelle) ou `projections` (visuel de projection, tâche P2). */
+export const dossierImport = (nature) => (natureImport(nature) === NATURE_PROJECTION ? DOSSIER_PROJECTIONS : "photos");
+
+/**
+ * Chemin complet dans `invest-documents` : `biens/{bienId}/photos/{nom}`, ou
+ * `biens/{bienId}/projections/{nom}` pour un visuel de projection. null si le bien ou le nom est invalide.
+ */
+export function cheminPhotoBien(bienId, nomSur, nature = null) {
   if (!RE_UUID.test(String(bienId ?? "")) || typeof nomSur !== "string" || !RE_NOM_SUR.test(nomSur)) return null;
-  return `biens/${String(bienId)}/photos/${nomSur}`;
+  return `biens/${String(bienId)}/${dossierImport(nature)}/${nomSur}`;
 }
 
-/** Photo déposée vue comme une « candidate » du bien (même clé que `photosCandidates`). */
-export const candidateImportee = (nomSur) => ({
-  cle: `fichier:photos/${nomSur}`, origine_bien: "fichier", type: "photo",
-  libelle: nomSur.replace(/_\d{13}(\.\w+)$/, "$1"), fichier: `photos/${nomSur}`,
-});
+/** Photo déposée vue comme une « candidate » du bien (même clé et même nature que `photosCandidates`). */
+export const candidateImportee = (nomSur, nature = null) => {
+  const dossier = dossierImport(nature);
+  return avecNature({
+    cle: `fichier:${dossier}/${nomSur}`, origine_bien: "fichier", type: "photo",
+    libelle: nomSur.replace(/_\d{13}(\.\w+)$/, "$1"), fichier: `${dossier}/${nomSur}`,
+  }, natureImport(nature));
+};
 
 /**
  * L'ajout est-il possible ? Mêmes conditions que la sélection de photos :

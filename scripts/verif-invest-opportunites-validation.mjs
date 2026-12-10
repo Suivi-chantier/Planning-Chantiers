@@ -100,7 +100,7 @@ test("2. checklist complète quand tout est renseigné (0 accepté pour les post
   assert.deepEqual(s.manquants, [], "aucun manquant avec les postes saisis");
   const c = evalCl(s.donnees);
   assert.equal(c.complete, true, JSON.stringify(c.manquants));
-  assert.equal(c.items.length, 10);
+  assert.equal(c.items.length, 11); // 11e point « au moins une photo réelle » (tâche P2 réseaux)
 });
 test("2b. chaque point de la checklist bloque quand il manque", () => {
   const s = source();
@@ -221,7 +221,7 @@ test("3d. la validation fige : validateur, date, +30 jours, empreinte, checklist
   assert.equal(DUREE_VALIDITE_JOURS, 30);
   assert.equal(r.version.valide_jusquau, "2026-12-31");
   assert.equal(r.version.empreinte_source, empreinteSource(bien, simulation()));
-  assert.equal(r.version.checklist.length, 10);
+  assert.equal(r.version.checklist.length, 11);
   assert.ok(r.version.checklist.every((i) => i.ok === true));
   assert.deepEqual(r.version.donnees.source_champs, champsSource(bien, simulation()));
   const conf = r.version.checklist.find((i) => i.cle === "confidentialite");

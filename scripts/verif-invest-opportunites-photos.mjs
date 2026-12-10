@@ -127,7 +127,7 @@ const item = (o, cle) => evaluerChecklist({ donnees: { strategie: "locatif" }, o
 
 test("9. checklist : photos et droits lus dans la sélection (plus de cases à cocher à la main)", () => {
   const ev = evaluerChecklist({ donnees: { strategie: "locatif" }, opportunite: opp({}), bien: {}, manuel: [{ cle: "photos_selectionnees", coche: true }, { cle: "droits_photos", coche: true }], aujourdhui: "2026-12-01" });
-  assert.equal(ev.items.length, 10);
+  assert.equal(ev.items.length, 11); // 11e point « au moins une photo réelle » (tâche P2 réseaux)
   for (const cle of ["photos_selectionnees", "droits_photos"]) {
     const i = ev.items.find((x) => x.cle === cle);
     assert.equal(i.mode, "auto"); assert.equal(i.ok, false, `${cle} : une case cochée ne remplace plus la sélection`);

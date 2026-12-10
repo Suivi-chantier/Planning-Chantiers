@@ -112,6 +112,14 @@ export const JOURNAL_MAJ = [
   },
   {
     date: "2026-12-10",
+    type: "nouveaute",
+    titre: "Opportunités : importer des visuels de projection (rendus 3D, home staging, croquis), toujours marqués « non contractuel »",
+    pages: [{ id: "opportunites", label: "Opportunités" }],
+    quoi: "Pour donner envie sans tromper, une opportunité peut maintenant présenter, en plus des photos du bien, des visuels de projection : rendus 3D d'architecte, home staging virtuel, croquis ou perspectives « après travaux ». À l'ajout, vous indiquez s'il s'agit d'une photo réelle (choix par défaut) ou d'un visuel de projection ; ce choix ne se modifie plus ensuite, et un rendu ne peut jamais devenir une photo réelle. Chaque visuel de projection porte un badge violet « Projection » dans l'éditeur, et la mention « Visuel de projection, non contractuel » est incrustée sur l'image elle-même et sur chaque support qui l'affiche (fiche commerciale, mémorandum, page publique), sans possibilité de la retirer. Un rendu n'est jamais la photo principale : ni de l'opportunité, ni d'un support, ni de la page publique, ni de l'aperçu du lien partagé. La checklist de validation compte un nouveau point « Au moins une photo réelle, en photo principale » : une opportunité qui n'aurait que des rendus ne peut pas être envoyée en validation ni diffusée. Comme les photos, les visuels sont figés à la validation de la version. Les versions déjà validées ne changent pas : leurs photos restent des photos réelles.",
+    comment: "Dans une opportunité, section « Photos » : choisissez « Visuel de projection » dans « Nature des images à ajouter », puis « Ajouter depuis l'ordinateur » ou « Ajouter depuis Google Drive ». Le fichier est rangé dans le dossier « projections » du bien et ajouté à l'opportunité avec la mention incrustée. Cochez ensuite ses droits de diffusion et son origine, comme pour une photo. Dans « Préparer les supports », section Photos, les rendus portent aussi le badge « Projection » ; si vous placez un rendu en premier, la première photo réelle passe automatiquement en tête du support.",
+  },
+  {
+    date: "2026-12-10",
     type: "amelioration",
     titre: "Opportunités : formulaire « Je suis intéressé » — nom, prénom, e-mail et téléphone obligatoires ; ville affichée une seule fois",
     pages: [{ id: "opportunites", label: "Opportunités" }],

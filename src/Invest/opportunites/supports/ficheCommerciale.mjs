@@ -28,6 +28,7 @@ import {
 } from "./commun.mjs";
 import { htmlCarteVille, cssCarteVille, TAILLE_CARTE_FICHE } from "./carteVille.mjs";
 import { HAUTEUR_PAGE_FICHE, planUnePage, planCouvre } from "./paginationFiche.mjs";
+import { htmlImageVisuel, htmlMentionPleinCadre, cssVisuel, aProjection } from "../natureVisuel.mjs";
 
 export const VARIANTES = Object.freeze({ A: "fiche-a", C: "fiche-c" });
 
@@ -160,7 +161,8 @@ const carteAffichee = (pub) => pub?.informations?.carte_ville !== false;
 
 function rangsA(pub, logo, cleCarte) {
   const hero = urlSure(pub.photos[0]?.url);
-  const autres = pub.photos.slice(1, 5).map((p) => urlSure(p.url)).filter(Boolean);
+  // Visuel de projection (tâche P2 réseaux) : mention incrustée sur l'image, non retirable.
+  const autres = pub.photos.slice(1, 5).map((p) => ({ u: urlSure(p.url), p })).filter((x) => x.u);
   const lieu = pub.localisation?.ville || pub.ville || pub.secteur;
   const gauche = [
     blocProjet(pub),
@@ -168,12 +170,12 @@ function rangsA(pub, logo, cleCarte) {
     pub.risques.length ? sec("risques", "Risques identifiés", htmlRisques(pub)) : null,
   ].filter(Boolean);
   const droite = [
-    autres.length ? bloc("galerie", `<div data-bloc="galerie"><div class="gal">${autres.map((u) => `<img src="${esc(u)}" alt="">`).join("")}</div></div>`) : null,
+    autres.length ? bloc("galerie", `<div data-bloc="galerie"><div class="gal">${autres.map(({ u, p }) => htmlImageVisuel(u, p)).join("")}</div></div>`) : null,
     // Carte Google de la VILLE seulement (jamais l'adresse ni des coordonnées), sous la mention ; sans clé : rien.
     pub.localisation && htmlLocalisation(pub) ? sec("localisation", "Localisation", `${htmlLocalisation(pub)}${carteAffichee(pub) ? htmlCarteVille(pub.localisation.ville, { cle: cleCarte, ...TAILLE_CARTE_FICHE }) : ""}`) : null,
   ].filter(Boolean);
   const rangs = [
-    rangSimple("hero", `<div class="hero">${hero ? `<img class="fond" src="${esc(hero)}" alt="">` : ""}
+    rangSimple("hero", `<div class="hero">${hero ? `<img class="fond" src="${esc(hero)}" alt="">${htmlMentionPleinCadre(pub.photos[0])}` : ""}
  <div class="haut"><div class="logo">${htmlLogoGroupe({ symboleUrl: logo, variante: "fonce", hauteur: 56 })}</div>${lieu ? `<div class="ville">${esc(lieu)}</div>` : ""}</div>
  <div class="bloc"><div class="kick">${esc(pub.strategie)} · Opportunité investisseur${suffixeReferenceBien(pub)}</div><h1>${esc(pub.titre || "Opportunité d'investissement")}</h1>${pub.accroche ? `<div class="acc">${esc(pub.accroche)}</div>` : ""}</div>
 </div>`),
@@ -191,7 +193,7 @@ function rangsA(pub, logo, cleCarte) {
 }
 
 function rangsC(pub, logo) {
-  const bande = pub.photos.slice(0, 4).map((p) => urlSure(p.url)).filter(Boolean);
+  const bande = pub.photos.slice(0, 4).map((p) => ({ u: urlSure(p.url), p })).filter((x) => x.u);
   const lieu = pub.localisation?.ville || pub.ville || pub.secteur;
   const col1 = [
     blocProjet(pub),
@@ -209,7 +211,7 @@ function rangsC(pub, logo) {
   if (pub.accroche) rangs.push(rangSimple("acc", `<div class="acc">${esc(pub.accroche)}</div>`));
   rangs.push(rangSimple("tuiles", `<div class="tuiles">${htmlIndicateurs(pub)}</div>`));
   rangs.push(rangColonnes("l2", "l2", [col1, col2]));
-  if (bande.length) rangs.push(rangSimple("bande", `<div class="bande">${bande.map((u) => `<img src="${esc(u)}" alt="">`).join("")}</div>`));
+  if (bande.length) rangs.push(rangSimple("bande", `<div class="bande">${bande.map(({ u, p }) => htmlImageVisuel(u, p)).join("")}</div>`));
   rangs.push(rangSimple("cta", htmlAppelAction(pub)));
   return rangs;
 }
@@ -256,7 +258,9 @@ export function construireFiche(pub, { logoUrl = LOGO_FICHE_DEFAUT, reference = 
   const R = `.${classe}`;
   const logo = urlSure(logoUrl) || LOGO_FICHE_DEFAUT;
   // Carte du conseiller (tâche 3h réseaux) : feuille de style ajoutée seulement si elle est affichée.
-  const css = (variante === "C" ? cssC(R) : cssA(R)) + (estContactConseiller(pub) ? cssContactConseiller(R, C) : "");
+  const css = (variante === "C" ? cssC(R) : cssA(R)) + (estContactConseiller(pub) ? cssContactConseiller(R, C) : "")
+    // Visuels de projection (tâche P2 réseaux) : feuille de style de la mention seulement s'il y en a un.
+    + (aProjection(pub) ? cssVisuel(R, { taille: 8.5, galerie: ".gal", hauteurSeule: 130, plein: "right:30px;top:62px" }) : "");
   const ref = typeof reference === "string" ? reference.trim() : "";
   const rangs = variante === "C" ? rangsC(pub, logo) : rangsA(pub, logo, cleCarte);
   const mesure_ = !!mesure;
