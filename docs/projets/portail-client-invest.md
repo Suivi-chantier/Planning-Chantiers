@@ -162,7 +162,7 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 | 6 | Carte du conseiller : photo, téléphone, WhatsApp, lien de prise de rendez-vous (réglés dans la fiche collaborateur) | en ligne | arrêt droits (accord de Matthieu le 09/12) | migration appliquée (20261209181000) ; visiteur et compte sans portail refusés après application ; 63 contrôles verts | #497 |
 | 5b | Indication « vous devez agir » quand le bureau marque une étape comme attendant le client | en ligne | arrêt droits (accord de Matthieu le 09/12) | migration appliquée (20261209182731) ; banc deux clients vert ; 67 contrôles verts | #502 |
 | — | **Démonstration étape 3** | validée par Matthieu le 10/12/2026 | arrêt | « démonstration validée » | |
-| 7 | Critères de recherche visibles (lecture seule) | à faire | auto + migration additive | aucun champ interne exposé | |
+| 7 | Critères de recherche visibles (lecture seule) | **en attente de Matthieu** (code prêt, 68 contrôles verts ; vue client NON appliquée) | arrêt droits (nouvelle vue client) | aucun champ interne exposé (banc deux clients) | #506 (non fusionnée) |
 | 8 | Biens montrés : case « Montrer au client » et motif d'écart sur la recherche (`invest_propositions`) ; vue client | à faire | arrêt droits (nouvelle vue client) | bien non coché invisible ; écarté sans motif refusé ; banc étanchéité deux clients | |
 | 9 | Envoi d'une opportunité validée au client ; fiche et mémorandum dans le portail | à faire | arrêt droits | version non validée impossible à envoyer ; aucun champ interdit | |
 | 10 | Réponse du client (3 choix, motif, délai 3 jours, « Sans réponse » après) | à faire | auto + migration additive | réponse après délai refusée ; tâche conseiller créée | |
@@ -201,7 +201,11 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 
 ## Questions ouvertes (à trancher avant la tâche concernée)
 
-**Aucune question en attente au 10/12/2026.**
+**Question en attente (10/12/2026), tâche 7 :** le client pourra voir dans son
+espace son budget, ses zones, son rendement visé, sa stratégie, les travaux
+acceptés et son apport, tels que saisis dans la carte « Dossier investisseur »
+de sa fiche (jamais les remarques, l'urgence, la fiscalité ni les honoraires) :
+active-t-on cette lecture ?
 
 **Tranchée le 10/12/2026 :** démonstration de l'étape 3 — validée.
 
@@ -332,6 +336,13 @@ C. **Site de Profero Groupe** — sur quel outil est-il fait (WordPress, Wix,
 - **10/12/2026 — Démonstration de l'étape 3 validée par Matthieu** (« démonstration
   validée, passe à l'étape 4 ; nous reviendrons sur des points si nécessaire
   ultérieurement »). Reprise avec la tâche 7.
+- **10/12/2026 — Contrôles Division rouges sur `main`.** Le contrôle de
+  l'assistant Division datait ses données de test du 09/12 alors que le
+  compteur « du jour » lit la vraie date : rouge depuis le 10/12, il bloquait la
+  tâche 7 (qui touche le journal des mises à jour). Corrigé (#508) ; une autre
+  session avait fait la même correction en parallèle (#507), d'où une
+  déclaration en double, retirée aussitôt (#509). Script de contrôle seulement,
+  aucun changement de l'application.
 
 ## Comptes rendus
 
@@ -530,5 +541,25 @@ avant / après, empreinte identique. 67 contrôles verts, déploiement terminé.
 Points jamais vus en conditions réelles jusqu'ici : dépôt réel d'une pièce,
 saisie réelle du téléphone, aperçu dans le vrai bureau.
 
-**Prochaine étape pour la session qui reprend :** tâche 7 (critères de
-recherche visibles), puis tâche 8 (biens montrés).
+**Tâche 7 — « Votre recherche » (prête, en attente de Matthieu, #506).** Source
+unique : la carte « Dossier investisseur » de la fiche client
+(`invest_clients.budget` et `strategie_data`), déjà utilisée par le bureau.
+Remplissage (28 clients) : budget 23, zones 1, apport 1, travaux acceptés 2,
+rendement visé 0, stratégie 0. Montrés : budget, apport, rendement visé, zones
+(texte libre, 200 caractères), stratégie et travaux acceptés (valeurs de liste
+seulement, jamais de texte libre ; « À préciser » = vide). Internes, jamais
+montrés : remarques, honoraires, responsable, urgence (sert au score
+commercial), fiscalité (préconisation Profero), ancienne clé `strategie`, etc.
+Type de bien : n'existe pas dans la fiche, non affiché. Questionnaire du dossier
+(1 sur 26 rempli) non utilisé, pour garder une seule source. Vue client
+`portail_recherche` (6 colonnes) et aperçu admin mis à jour ; migration
+`20261210090000_portail_client_invest_recherche.sql`, retour arrière dans
+`sql/`. Banc sur les 2 comptes réels, annulé : chacun ne voit que ses critères,
+aucun champ interne, visiteur / compte sans portail / non-admin refusés, aperçu
+égal à l'écran ; comptages et empreintes identiques. Captures (exemple issu des
+tests, données fictives) dans `docs/projets/captures/portail-t7/`. Non fusionnée
+avant l'accord : sans la vue, la carte afficherait une erreur aux clients.
+
+**Prochaine étape pour la session qui reprend :** réponse de Matthieu sur la
+tâche 7 ; si oui : appliquer la migration, vérifier, fusionner #506 ; puis
+tâche 8 (biens montrés).
