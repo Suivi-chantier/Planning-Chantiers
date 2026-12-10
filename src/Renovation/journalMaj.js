@@ -213,6 +213,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-10",
     type: "nouveaute",
+    titre: "Portail client Invest : après « Intéressé », le client réserve lui-même un rendez-vous téléphonique avec son conseiller",
+    pages: [{ id: "crm", label: "CRM Clients" }],
+    quoi: "Quand un client répond « Intéressé » à une proposition, son espace lui propose aussitôt de choisir lui-même un créneau sur la page de réservation Google Agenda de son conseiller (rendez-vous par téléphone). Le bouton reste sous la proposition tant que la réponse est « Intéressé ». Le conseiller reçoit toujours sa tâche, une seule fois, même si le client clique deux fois.",
+    comment: "Le lien est celui de la carte « Votre conseiller » (Réglages Invest → Utilisateurs → « Carte espace client ») : rien d'autre à régler. Sans lien de réservation, le client lit « Votre conseiller vous recontacte rapidement » avec le téléphone et le WhatsApp du conseiller s'ils sont renseignés ; si la carte du conseiller ne peut pas être lue, un message d'erreur l'annonce. Dans « Voir comme le client », le bouton est visible mais désactivé.",
+  },
+  {
+    date: "2026-12-10",
+    type: "nouveaute",
     titre: "Portail client Invest : le client répond à une proposition (« Intéressé », « J'ai une question », « Pas pour moi ») et son conseiller reçoit une tâche",
     pages: [{ id: "opportunites", label: "Opportunités" }, { id: "crm", label: "CRM Clients" }],
     quoi: "Sous chaque proposition reçue dans son espace, le client a trois boutons : « Intéressé », « J'ai une question » ou « Pas pour moi ». Pour « Pas pour moi », il choisit une raison dans une liste (au-dessus de son budget, rentabilité insuffisante, emplacement, trop de travaux, type de bien, pas le bon moment, autre raison avec une précision). Il peut ajouter un court message (500 caractères, sans adresse e-mail, lien ni numéro de téléphone), confirme, puis voit sa réponse. Il a 3 jours pour répondre ; ensuite la proposition affiche « Sans réponse » et il ne peut plus répondre en ligne (la base refuse une réponse en retard). Une réponse est définitive. Chaque réponse crée une tâche pour le conseiller du client (étape Opportunités, échéance le lendemain, ou 3 jours pour « Pas pour moi »), une seule même si le client clique deux fois. Aucun e-mail n'est envoyé. La prise de rendez-vous après « Intéressé » et la relance après « Sans réponse » viendront dans les étapes suivantes.",

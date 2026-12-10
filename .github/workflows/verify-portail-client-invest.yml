@@ -87,6 +87,7 @@ on:
       - 'scripts/verif-portail-reponse-proposition.mjs'
       - 'src/Invest/opportunites/LigneReponseClient.jsx'
       - 'src/Invest/crm/PropositionsEnvoyeesClient.jsx'
+      - 'scripts/verif-portail-interesse-rdv.mjs'
       - '.github/workflows/verify-portail-client-invest.yml'
 
 permissions:
@@ -135,3 +136,5 @@ jobs:
         run: node scripts/verif-portail-photos-memorandum.mjs
       - name: Réponse du client à une proposition (trois choix, motif exigé pour « Pas pour moi », texte contrôlé, délai de 3 jours refusé par la base, une seule réponse, une seule tâche conseiller, « Sans réponse » calculé à la lecture, étanchéité, aperçu identique, même phrase au bureau, retour arrière avec sauvegarde)
         run: node scripts/verif-portail-reponse-proposition.mjs
+      - name: « Intéressé » → page de réservation du conseiller (même lien que la carte, sans lien / aucun conseiller / erreur distincts, aperçu avec bouton désactivé, double clic = un seul appel et une seule tâche)
+        run: node scripts/verif-portail-interesse-rdv.mjs

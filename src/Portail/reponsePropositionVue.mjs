@@ -12,6 +12,9 @@
 //   - délai de 3 jours ; ensuite « Sans réponse » et plus de réponse possible dans le portail ;
 //   - une seule réponse, non modifiable ;
 //   - un état inconnu ou une base pas encore à jour restent visibles comme tels, jamais « en attente ».
+//   - après « Intéressé » (tâche 11) : le client choisit lui-même un créneau sur la page de réservation Google Agenda
+//     de son conseiller (rendez-vous téléphonique par défaut). Le lien est celui de la carte « Votre conseiller »
+//     (vue portail_conseiller), déjà mis en forme par carteConseiller() (conseillerVue.mjs) : aucun recalcul ici.
 
 /** Les trois réponses possibles, dans l'ordre des boutons. */
 export const CHOIX_REPONSE = Object.freeze([
@@ -138,7 +141,7 @@ export function etatReponseClient(ligne = {}) {
       if (!r) break;
       const le = dateHeureFr(ligne.repondu_le);
       return { etat: "repondue", peutRepondre: false, titre: `Votre réponse : ${r}`,
-        texte: `${le ? `Envoyée le ${le}. ` : ""}${ligne.reponse === "interesse" ? "Votre conseiller vous recontacte rapidement." : ligne.reponse === "question" ? "Votre conseiller vous répond rapidement." : "Merci, votre conseiller en tient compte pour la suite de votre recherche."}`,
+        texte: `${le ? `Envoyée le ${le}. ` : ""}${ligne.reponse === "interesse" ? "Votre conseiller est prévenu." : ligne.reponse === "question" ? "Votre conseiller vous répond rapidement." : "Merci, votre conseiller en tient compte pour la suite de votre recherche."}`,
         message: texte(ligne.reponse_texte) || null };
     }
     case "sans_reponse":
@@ -178,4 +181,63 @@ export function resumeReponseBureau(ligne = {}) {
       break;
   }
   return { etat: "inconnu", libelle: "état inconnu", detail: "La base a renvoyé un état non reconnu : à vérifier.", message: null, ton: "alerte" };
+}
+
+// ── Tâche 11 : rendez-vous après « Intéressé » ──────────────────────────────────────────────────────────
+
+export const TEXTES_RDV = Object.freeze({
+  titre: "Prenez rendez-vous avec votre conseiller",
+  lien: (nom) => `Choisissez vous-même un créneau sur la page de réservation de ${nom} : rendez-vous par téléphone.`,
+  bouton: "Choisir un créneau",
+  nouvelOnglet: "La page de réservation Google Agenda s'ouvre dans un nouvel onglet.",
+  recontacte: "Votre conseiller vous recontacte rapidement pour convenir d'un rendez-vous par téléphone.",
+  joindre: "Vous pouvez aussi le joindre directement :",
+  chargement: "Chargement de la prise de rendez-vous…",
+  erreur: "La prise de rendez-vous ne peut pas être affichée pour le moment. Réessayez dans quelques instants : votre conseiller est de toute façon prévenu et vous recontacte rapidement.",
+  apercu: "Aperçu : le client ouvre ici la page de réservation Google Agenda de son conseiller.",
+  apercuContact: "Aperçu : le client peut ici appeler son conseiller ou lui écrire sur WhatsApp.",
+  appeler: "Appeler",
+  whatsapp: "WhatsApp",
+});
+
+/** Le bloc « Prenez rendez-vous » s'affiche-t-il ? Juste après l'envoi de « Intéressé », puis tant que la base dit « Intéressé ». */
+export function proposerRendezVous(ligne = {}, envoiLocal = null) {
+  if (envoiLocal === "interesse") return true;
+  return !!ligne && ligne.etat_reponse === "repondue" && ligne.reponse === "interesse";
+}
+
+/**
+ * Bloc « Prenez rendez-vous » après « Intéressé ».
+ * @param carte  résultat de carteConseiller() (conseillerVue.mjs) sur la section portail_conseiller : MÊME lien, même
+ *               règle (Google Agenda uniquement) que la carte « Votre conseiller ».
+ * @returns { etat: "chargement" | "erreur" | "aucun" | "sans_lien" | "lien", titre, texte, rdv: href|null,
+ *            telephone: {texte, href}|null, whatsapp: href|null, notes: [texte…] }
+ *   - "lien"      : un bouton vers la page de réservation ;
+ *   - "sans_lien" : conseiller sans page de réservation → « vous recontacte », avec ses coordonnées s'il en a ;
+ *   - "aucun"     : aucun conseiller affiché → « vous recontacte », aucun bouton ;
+ *   - "erreur"    : lecture du conseiller en échec, annoncée comme telle (jamais « pas de lien ») ;
+ *   - jamais un bouton sans lien valable.
+ */
+export function blocRendezVous(carte) {
+  const vide = { titre: TEXTES_RDV.titre, rdv: null, telephone: null, whatsapp: null, notes: [] };
+  if (!carte || carte.etat === "chargement") return { ...vide, etat: "chargement", texte: TEXTES_RDV.chargement };
+  if (carte.etat === "erreur") return { ...vide, etat: "erreur", texte: TEXTES_RDV.erreur };
+  if (carte.etat !== "pret") return { ...vide, etat: "aucun", texte: TEXTES_RDV.recontacte };
+  const telephone = carte.telephone || null, whatsapp = carte.whatsapp || null;
+  if (carte.rdv) return { ...vide, etat: "lien", texte: TEXTES_RDV.lien(carte.nom), rdv: carte.rdv, notes: [TEXTES_RDV.nouvelOnglet] };
+  return { ...vide, etat: "sans_lien", texte: TEXTES_RDV.recontacte, telephone, whatsapp, notes: telephone || whatsapp ? [TEXTES_RDV.joindre] : [] };
+}
+
+/**
+ * Un seul envoi à la fois : tant que le premier appel n'est pas terminé, un second clic reçoit LE MÊME résultat
+ * sans rappeler la base (double clic, double toucher sur téléphone). Une fois terminé (réussi ou refusé), un nouvel
+ * essai redevient possible. La base garantit de toute façon une seule réponse et une seule tâche (tâche 10).
+ */
+export function unSeulEnvoi() {
+  let enCours = null;
+  return (action) => {
+    if (enCours) return enCours;
+    enCours = Promise.resolve().then(action).finally(() => { enCours = null; });
+    return enCours;
+  };
 }
