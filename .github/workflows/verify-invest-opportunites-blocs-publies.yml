@@ -27,5 +27,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Blocs publiés : défaut, retraits, obligatoires, versions figées, conseiller, pagination (données fictives)
+      - name: 'Blocs publiés : défaut, retraits, obligatoires, versions figées, conseiller, pagination (données fictives)'
         run: node scripts/verif-invest-opportunites-blocs-publies.mjs

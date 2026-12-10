@@ -30,6 +30,7 @@
 import { MENTION_PREVISIONNELLE } from "../../ficheClientInvestisseur.mjs";
 import { controlerConfidentialite } from "../checklist.mjs";
 import { photosDeVersion } from "../photosOpportunite.mjs";
+import { ordonnerPhotosSupport, estProjection } from "../natureVisuel.mjs";
 import { libelleStrategie } from "../listeOpportunites.mjs";
 import { normaliserReglages, mentionsPropres } from "./reglagesModeles.mjs";
 import { normaliserPresentation, BLOCS, reglesActuelles } from "./presentation.mjs";
@@ -120,11 +121,13 @@ function assembler({ opportunite = {}, version = null, bien = null, reglages = n
     .filter(Boolean)
     .map((i) => ({ cle: i.cle, libelle: i.libelle, texte: i.texte, nature: natureLibelle(i.nature) }));
 
-  const choisies = conf.photos.map((c) => photosSource.find((p) => p.chemin === c)).filter(Boolean);
   // Ordre du consultant : la première photo choisie est la photo principale du support.
-  const photos = choisies
-    .filter((p) => typeof urlsPhotos?.[p.chemin] === "string" && urlsPhotos[p.chemin])
-    .map((p, i) => ({ url: urlsPhotos[p.chemin], principale: i === 0 }));
+  // Tâche P2 réseaux sociaux : elle est toujours RÉELLE (`ordonnerPhotosSupport`) ; un visuel de
+  // projection porte `projection: true` (clé absente pour une photo réelle : versions anciennes identiques),
+  // que tous les rendus et la page publique lisent pour incruster la mention.
+  const choisies = ordonnerPhotosSupport(conf.photos.map((c) => photosSource.find((p) => p.chemin === c)).filter(Boolean)
+    .filter((p) => typeof urlsPhotos?.[p.chemin] === "string" && urlsPhotos[p.chemin]));
+  const photos = choisies.map((p, i) => ({ url: urlsPhotos[p.chemin], principale: i === 0, ...(estProjection(p) ? { projection: true } : {}) }));
 
   const ville = txt(lire(donnees, "bien", "ville", "valeur")) || txt(bien?.ville);
   const secteur = txt(opportunite.secteur_public);

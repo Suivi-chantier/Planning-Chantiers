@@ -15,7 +15,13 @@
 //   - origine  : « propre », « agence » ou « autre » ; null tant qu'elle n'est
 //                pas notée (aucune origine n'est inventée) ;
 //   - source   : clé de la photo d'origine dans le bien (sert à ne pas la copier
-//                deux fois ; aucune adresse ni nom d'agence).
+//                deux fois ; aucune adresse ni nom d'agence) ;
+//   - nature   : « projection » pour un visuel de projection (tâche P2 réseaux
+//                sociaux, natureVisuel.mjs) ; clé ABSENTE = photo réelle. Fixée à
+//                l'ajout, jamais modifiable ensuite ; un rendu n'est jamais la
+//                photo principale.
+
+import { estProjection, avecNature, natureDe, natureFichierBien, NATURE_PROJECTION } from "./natureVisuel.mjs";
 
 export const BUCKET_OPPORTUNITES = "invest-opportunites";
 export const DIMENSION_MAX = 2000;
@@ -59,8 +65,9 @@ export function dimensionsCopie(largeur, hauteur, max = DIMENSION_MAX) {
  * `bien` : ligne invest_biens ; `fichiers` : noms des fichiers du dossier
  * `invest-documents/biens/{id}` (liste déjà lue : chemins relatifs au dossier du bien,
  * « categorie/nom.jpg », en texte ou [{ name }]).
- * Sortie : [{ cle, origine_bien: 'dossier'|'fichier', type: 'photo'|'plan'|'principale', libelle, url?, fichier? }]
- * (url = data URL ou lien ; fichier = nom dans le dossier du bien).
+ * Sortie : [{ cle, origine_bien: 'dossier'|'fichier', type: 'photo'|'plan'|'principale', libelle, url?, fichier?, nature? }]
+ * (url = data URL ou lien ; fichier = nom dans le dossier du bien ; nature « projection »
+ * pour un fichier du dossier `projections/` du bien, tâche P2).
  */
 export function photosCandidates({ bien, fichiers = [] } = {}) {
   const dossier = bien?.visite_data?.dossier_presentation || {};
@@ -80,7 +87,7 @@ export function photosCandidates({ bien, fichiers = [] } = {}) {
   for (const f of Array.isArray(fichiers) ? fichiers : []) {
     const nom = typeof f === "string" ? f : f?.name;
     if (!estTexte(nom) || !EXTENSIONS_IMAGE.test(nom)) continue;
-    ajoute({ cle: `fichier:${nom}`, origine_bien: "fichier", type: "photo", libelle: nom.split("/").pop().replace(/_\d{13}(\.\w+)$/, "$1"), fichier: nom });
+    ajoute(avecNature({ cle: `fichier:${nom}`, origine_bien: "fichier", type: "photo", libelle: nom.split("/").pop().replace(/_\d{13}(\.\w+)$/, "$1"), fichier: nom }, natureFichierBien(nom)));
   }
   return sortie;
 }
@@ -89,29 +96,38 @@ export function photosCandidates({ bien, fichiers = [] } = {}) {
 /** Lit `selection.photos` ; tolère l'absence (liste vide). */
 export const photosDeSelection = (selection) => (Array.isArray(selection?.photos) ? selection.photos : []);
 
-/** Remet la sélection en ordre : ordre 1..n sans trou, exactement une principale (s'il y en a). */
+/**
+ * Remet la sélection en ordre : ordre 1..n sans trou, exactement une principale
+ * s'il y a au moins une photo RÉELLE (tâche P2 : un visuel de projection n'est
+ * jamais principal ; la principale désignée si elle est réelle, sinon la première
+ * photo réelle ; que des rendus → aucune principale). La nature est conservée.
+ */
 export function normaliser(photos) {
   const liste = (Array.isArray(photos) ? photos : [])
     .filter((p) => p && estTexte(p.chemin))
     .map((p, i) => ({ p, i }))
     .sort((a, b) => (Number.isFinite(a.p.ordre) ? a.p.ordre : 1e9) - (Number.isFinite(b.p.ordre) ? b.p.ordre : 1e9) || a.i - b.i)
     .map(({ p }) => p);
-  const rangPrincipale = liste.findIndex((p) => p.principale === true);
-  return liste.map((p, i) => ({
+  const designee = liste.findIndex((p) => p.principale === true && !estProjection(p));
+  const rangPrincipale = designee >= 0 ? designee : liste.findIndex((p) => !estProjection(p));
+  return liste.map((p, i) => avecNature({
     chemin: p.chemin, ordre: i + 1,
-    principale: liste.length > 0 && i === (rangPrincipale >= 0 ? rangPrincipale : 0),
+    principale: i === rangPrincipale,
     droits_verifies: p.droits_verifies === true,
     origine: estOrigineValide(p.origine) ? p.origine : null,
     source: estTexte(p.source) ? p.source : null,
-  }));
+  }, natureDe(p)));
 }
 
-/** Ajoute une photo copiée (en dernière position) ; la première devient principale. Refuse au-delà de MAX_PHOTOS. */
-export function ajouterPhoto(photos, { chemin, source = null }) {
+/**
+ * Ajoute une photo copiée (en dernière position) ; la première photo réelle devient principale.
+ * Refuse au-delà de MAX_PHOTOS. `nature` : « projection » pour un rendu (tâche P2), sinon réelle.
+ */
+export function ajouterPhoto(photos, { chemin, source = null, nature = null }) {
   const liste = normaliser(photos);
   if (!estTexte(chemin) || liste.some((p) => p.chemin === chemin)) return liste;
   if (liste.length >= MAX_PHOTOS) return liste;
-  return normaliser([...liste, { chemin, ordre: liste.length + 1, principale: false, droits_verifies: false, origine: null, source }]);
+  return normaliser([...liste, avecNature({ chemin, ordre: liste.length + 1, principale: false, droits_verifies: false, origine: null, source }, nature === NATURE_PROJECTION ? NATURE_PROJECTION : null)]);
 }
 export const peutAjouter = (photos) => normaliser(photos).length < MAX_PHOTOS;
 
@@ -128,14 +144,14 @@ export function deplacerPhoto(photos, chemin, sens) {
   return normaliser(liste.map((p, k) => ({ ...p, ordre: k + 1 })));
 }
 
-/** Désigne la principale (une seule). Chemin inconnu : rien ne change. */
+/** Désigne la principale (une seule). Chemin inconnu ou visuel de projection : rien ne change. */
 export function designerPrincipale(photos, chemin) {
   const liste = normaliser(photos);
-  if (!liste.some((p) => p.chemin === chemin)) return liste;
+  if (!liste.some((p) => p.chemin === chemin && !estProjection(p))) return liste;
   return liste.map((p) => ({ ...p, principale: p.chemin === chemin }));
 }
 
-/** Droits et origine d'une photo. `origine` invalide : refusée (reste inchangée). */
+/** Droits et origine d'une photo. `origine` invalide : refusée (reste inchangée). La nature ne se modifie jamais ici. */
 export function majPhoto(photos, chemin, { droits_verifies, origine } = {}) {
   return normaliser(photos).map((p) => {
     if (p.chemin !== chemin) return p;
@@ -159,7 +175,8 @@ export function evaluerPhotos(selection) {
   const liste = normaliser(photosDeSelection(selection));
   const selectionnees = liste.length === 0
     ? { ok: false, detail: "aucune photo sélectionnée" }
-    : liste.some((p) => p.principale) ? { ok: true, detail: null } : { ok: false, detail: "aucune photo principale" };
+    : liste.some((p) => p.principale) ? { ok: true, detail: null }
+      : { ok: false, detail: liste.every(estProjection) ? "aucune photo réelle pour la photo principale" : "aucune photo principale" };
   let droits;
   if (liste.length === 0) droits = { ok: false, detail: "aucune photo sélectionnée" };
   else {
@@ -168,7 +185,24 @@ export function evaluerPhotos(selection) {
     const morceaux = [sansDroits ? `${sansDroits} photo(s) sans droits vérifiés` : null, sansOrigine ? `${sansOrigine} photo(s) sans origine` : null].filter(Boolean);
     droits = morceaux.length ? { ok: false, detail: morceaux.join(" ; ") } : { ok: true, detail: null };
   }
-  return { selectionnees, droits };
+  return { selectionnees, droits, reelle: evaluerPhotoReelle(liste) };
+}
+
+/**
+ * Point de checklist « au moins une photo réelle » (tâche P2, bloquant comme les
+ * autres points automatiques) : une opportunité ne se diffuse jamais avec
+ * uniquement des visuels de projection, et sa photo principale est réelle.
+ * Sans aucune photo : le point « photos sélectionnées » le dit déjà.
+ */
+export function evaluerPhotoReelle(photos) {
+  const liste = normaliser(photos);
+  const reelles = liste.filter((p) => !estProjection(p)).length;
+  const rendus = liste.length - reelles;
+  if (liste.length === 0) return { ok: false, detail: "aucune photo sélectionnée", reelles, rendus };
+  if (reelles === 0) return { ok: false, detail: `uniquement ${rendus} visuel(s) de projection : ajoutez au moins une photo réelle`, reelles, rendus };
+  const principale = liste.find((p) => p.principale);
+  if (!principale || estProjection(principale)) return { ok: false, detail: "la photo principale doit être une photo réelle", reelles, rendus };
+  return { ok: true, detail: null, reelles, rendus };
 }
 
 /** Données à écrire dans `selection` : les autres clés sont conservées. */

@@ -35,7 +35,9 @@ import { lieuPublic } from "./lieuPublic.mjs";
 import { VARIANTES_PLAN_LOTS } from "../registre.mjs";
 
 export const MENTION_PLAN = "Plan indicatif, surfaces estimées";
-export const MENTION_PROJECTION = "Visuel de projection, non contractuel";
+// Même mention que les rendus importés (tâche P2) : une seule définition, natureVisuel.mjs.
+export { MENTION_PROJECTION } from "../natureVisuel.mjs";
+import { MENTION_PROJECTION } from "../natureVisuel.mjs";
 export const SURFACE_A_CONFIRMER = "surface à confirmer";
 export const LOYER_A_CONFIRMER = "loyer à confirmer";
 export const TITRE_BLOC_UNIQUE = "Répartition des logements";
