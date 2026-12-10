@@ -314,7 +314,8 @@ const { JOURNAL_MAJ } = await charger("src/Renovation/journalMaj.js");
 const entree = JOURNAL_MAJ.find((e) => e.pages?.some((x) => x.id === "plan_v2") && /découpe/i.test(e.titre));
 // En tête des entrées du jour (d'autres tâches livrées le même jour peuvent la précéder).
 const rang = JOURNAL_MAJ.indexOf(entree);
-ok(entree && entree.date === "2026-12-09" && JOURNAL_MAJ.slice(0, rang).every((e) => e.date === entree.date) && entree.quoi && entree.comment,
+// Avant elle, uniquement des entrées du même jour ou plus récentes (Profero Plan devenu un espace, 10/12/2026).
+ok(entree && entree.date === "2026-12-09" && JOURNAL_MAJ.slice(0, rang).every((e) => e.date >= entree.date) && entree.quoi && entree.comment,
   `journalMaj.js : « ${entree?.titre} » en tête (entrées du jour)`);
 
 console.log(`\n${nb} contrôles réussis — écran Découpes mode A.`);

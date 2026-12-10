@@ -5,7 +5,7 @@ import { lienAuthInitial, modeMotDePasse, consommerLienAuth } from "./authLien.m
 import { markDirty, markClean } from "./pwa";
 import { chargerChantiers, sauverChantiers, sauverOperations, abonnerChantiersOperations } from "./Renovation/chantiersDonnees";
 import { filtrerChantiersActifs } from "./Renovation/chantierActif";
-import { THEMES, DEFAULT_OUVRIERS, getWeekId, getCurrentWeek, LOGO_GROUPE_H, LOGO_RENO_H, LOGO_INVEST_H, getBranchAccent, loginEmailFromIdentifiant, normalizeBranches } from "./constants";
+import { THEMES, DEFAULT_OUVRIERS, getWeekId, getCurrentWeek, LOGO_GROUPE_H, LOGO_RENO_H, LOGO_INVEST_H, LOGO_PLAN_H, getBranchAccent, loginEmailFromIdentifiant, normalizeBranches, branchesEffectives, aAccesProferoPlan, BRANCHE_PLAN } from "./constants";
 import { LayoutGrid, Sun, Moon, LogOut, Lock, Smartphone } from "lucide-react";
 import { Icon } from "./ui";
 
@@ -129,8 +129,6 @@ import PageChantiers          from "./Renovation/PageChantiers";
 // alléger le bundle initial. recharts (Invest) et xlsx
 // (PhasageV2 via devisImport) ne sont ainsi plus dans le chunk principal.
 const PagePhasageV2          = lazy(() => import("./Renovation/PhasageV2"));
-// Division de bâtiments (docs/projets/division-batiments.md, tâche 4).
-const PagePlanV2             = lazy(() => import("./Division/ecrans/PagePlanV2"));
 const PageOperations         = lazy(() => import("./Renovation/PageOperations"));
 const PageBibliotheque       = lazy(() => import("./Renovation/Bibliotheque"));
 const PageBibliothequeMateriaux = lazy(() => import("./Renovation/PageBibliothequeMateriaux"));
@@ -139,13 +137,17 @@ const PageGuideOuvrages      = lazy(() => import("./Renovation/PageGuideOuvrages
 const PageJournalMaj         = lazy(() => import("./Renovation/PageJournalMaj"));
 const PageInventaireEquipes  = lazy(() => import("./Renovation/PageInventaireEquipes"));
 const PageInvest             = lazyAvecReprise(() => import("./PageInvest"), "invest");
+// Espace Profero Plan (division de bâtiments) : un espace du portail depuis le
+// 10/12/2026 (décision de François), plus une page du menu Rénovation. Tout le
+// code de src/Division/ est chargé à la demande, avec la coquille de l'espace.
+const EspaceProferoPlan      = lazyAvecReprise(() => import("./Division/EspaceProferoPlan"), "plan");
 const PageHeuresSalaries     = lazy(() => import("./Renovation/HeuresSalaries"));
 const PageEtatsFinanciers    = lazy(() => import("./Renovation/EtatsFinanciers"));
 const EspaceOuvrier          = lazy(() => import("./Renovation/EspaceOuvrier"));
 
 // ─── PERMISSIONS PAR RÔLE ────────────────────────────────────────────────────
 // Centralisé dans src/access.js. App.jsx charge la config au mount et propage.
-import { loadAccessConfig, canAccess as _canAccess, ROLE_PAGES_DEFAULT_RENOVATION, PAGES_RENOVATION } from "./access";
+import { loadAccessConfig, canAccess as _canAccess, ROLE_PAGES_DEFAULT_RENOVATION, PAGES_RENOVATION, estPageRenovation } from "./access";
 // Lot 5 (Refonte Opérations) : Opérations porte d'entrée, liste Chantiers hors menu.
 import { estPageDuMenu, pageDestination } from "./Renovation/navigationOperations.js";
 
@@ -273,6 +275,13 @@ const CSS_BASE = `
   .portal-card-invest:hover:not(.disabled) {
     border-color: rgba(214,168,76,0.6) !important;
     box-shadow: 0 20px 50px rgba(0,0,0,0.4), 0 0 0 1px rgba(214,168,76,0.25) !important;
+  }
+  .portal-card-plan:hover:not(.disabled) {
+    border-color: rgba(253,186,116,0.6) !important;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.4), 0 0 0 1px rgba(253,186,116,0.25) !important;
+  }
+  @media (max-width: 640px) {
+    .portal-card { padding: 26px 22px; }
   }
   @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
 `;
@@ -454,15 +463,17 @@ function PageLogin({ onLogin }) {
 
 // ─── PORTAIL GROUPE ───────────────────────────────────────────────────────────
 function PagePortail({ user, profil, onSelectBranche, onLogout }) {
-  const branches    = profil?.branches || ["renovation"];
+  // Branches de la base + « plan » ajoutée d'après le rôle (src/constants.js).
+  const branches    = branchesEffectives(profil);
   const hasReno     = branches.includes("renovation");
   const hasInvest   = branches.includes("invest");
+  const hasPlan     = branches.includes(BRANCHE_PLAN);
   const ROLE_LABELS = { admin:"Administrateur", conducteur:"Conducteur de travaux", commercial:"Commercial", comptable:"Comptable", charge_affaires:"Chargé d'affaires" };
 
   return (
     <div style={{ minHeight:"100vh", background:FOND_MARQUE, display:"flex", flexDirection:"column", fontFamily:"'Barlow Condensed','Arial Narrow',sans-serif" }}>
       <style>{CSS_BASE}</style>
-      <div style={{ padding:"20px 32px", display:"flex", alignItems:"center", justifyContent:"space-between", borderBottom:"1px solid #1a1d24" }}>
+      <div style={{ padding:"20px clamp(14px,4vw,32px)", display:"flex", flexWrap:"wrap", gap:12, alignItems:"center", justifyContent:"space-between", borderBottom:"1px solid #1a1d24" }}>
         <img src={LOGO_GROUPE_H} alt="Groupe Profero" style={{ height:48, objectFit:"contain" }}/>
         <div style={{ display:"flex", alignItems:"center", gap:16 }}>
           <div style={{ textAlign:"right" }}>
@@ -482,10 +493,10 @@ function PagePortail({ user, profil, onSelectBranche, onLogout }) {
           <img src={LOGO_GROUPE_H} alt="Groupe Profero" style={{ height:72, objectFit:"contain", marginBottom:18 }}/>
           <div style={{ fontSize:32, fontWeight:800, color:"#fff", letterSpacing:.5 }}>Choisissez votre espace</div>
           <div style={{ fontSize:15, color:"rgba(255,255,255,0.3)", marginTop:8 }}>
-            Bonjour {profil?.nom?.split(" ")[0] || "vous"} — sélectionnez la branche à laquelle accéder
+            Bonjour {profil?.nom?.split(" ")[0] || "vous"} — sélectionnez l'espace auquel accéder
           </div>
         </div>
-        <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(280px,1fr))", gap:24, width:"100%", maxWidth:720 }}>
+        <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(min(280px,100%),1fr))", gap:24, width:"100%", maxWidth:1080 }}>
           <div className={`portal-card${!hasReno?" disabled":""}`} onClick={()=>hasReno&&onSelectBranche("renovation")}>
             <div style={{ position:"absolute", top:0, left:0, right:0, height:3, background:"linear-gradient(90deg,#FFC200,#ff9500)", borderRadius:"20px 20px 0 0" }}/>
             <div style={{ display:"flex", alignItems:"center", minHeight:56 }}>
@@ -517,6 +528,24 @@ function PagePortail({ user, profil, onSelectBranche, onLogout }) {
               <span style={{ fontSize:12, color:"rgba(214,168,76,0.9)", fontWeight:700, letterSpacing:1, textTransform:"uppercase" }}>En cours de développement</span>
             </div>
             {!hasInvest && <div style={{ fontSize:12, color:"rgba(255,255,255,0.25)" }}>Accès non autorisé</div>}
+          </div>
+          <div data-portail-carte="plan" className={`portal-card portal-card-plan${!hasPlan?" disabled":""}`} onClick={()=>hasPlan&&onSelectBranche(BRANCHE_PLAN)}>
+            <div style={{ position:"absolute", top:0, left:0, right:0, height:3, background:"linear-gradient(90deg,#FDBA74,#EA6C14)", borderRadius:"20px 20px 0 0" }}/>
+            <div style={{ display:"flex", alignItems:"center", minHeight:56 }}>
+              <img src={LOGO_PLAN_H} alt="Profero Plan" style={{ height:56, maxWidth:"100%", objectFit:"contain", objectPosition:"left" }}/>
+            </div>
+            <div style={{ fontSize:14, color:"rgba(255,255,255,0.4)", lineHeight:1.6 }}>
+              Études de division de bâtiments en logements : relevé, contraintes, découpes et usages des pièces.
+            </div>
+            <div style={{ display:"flex", flexWrap:"wrap", gap:6 }}>
+              {["Relevé iMapper","Contraintes","Découpes","Usages","Exports"].map(tag=>(
+                <span key={tag} style={{ fontSize:11, padding:"3px 10px", borderRadius:20, background:"rgba(253,186,116,0.08)", border:"1px solid rgba(253,186,116,0.18)", color:"rgba(253,186,116,0.85)", letterSpacing:.5 }}>{tag}</span>
+              ))}
+            </div>
+            {hasPlan
+              ? <div style={{ display:"flex", alignItems:"center", gap:8, color:"#FDBA74", fontWeight:700, fontSize:14 }}>Accéder <span style={{fontSize:18}}>→</span></div>
+              : <div style={{ fontSize:12, color:"rgba(255,255,255,0.25)" }}>Accès non autorisé</div>
+            }
           </div>
         </div>
         <div style={{ marginTop:48, fontSize:12, color:"rgba(255,255,255,0.15)", letterSpacing:1 }}>GROUPE PROFERO · ESPACE INTERNE</div>
@@ -587,7 +616,8 @@ function MainApp({ user, profil, onLogout, onRetourPortail }) {
   const chantiersExploitation=useMemo(()=>filtrerChantiersActifs(chantiers,{inclureTermines:true}),[chantiers]);
   const weekId=getWeekId(year,week);
   const role=profil?.role||"commercial";
-  const peutChangerBranche=(profil?.branches||["renovation"]).length>1;
+  // Plusieurs espaces (branches de la base + Profero Plan d'après le rôle) → bouton « Portail ».
+  const peutChangerBranche=branchesEffectives(profil).length>1;
   const branch="renovation";
 
   // ID du chantier à pré-sélectionner dans PageChantiers. SEUL chemin pour
@@ -663,7 +693,10 @@ function MainApp({ user, profil, onLogout, onRetourPortail }) {
       .subscribe();
     return () => { cancelled = true; supabase.removeChannel(ch); };
   }, []);
-  const canAccess = (r, p) => _canAccess(rolePages, r, p);
+  // Une page inconnue de Rénovation (ex. « plan_v2 », passée dans l'espace
+  // Profero Plan, encore listée dans planning_config.access_pages_renovation)
+  // est ignorée : jamais ouverte, jamais proposée.
+  const canAccess = (r, p) => estPageRenovation(p) && _canAccess(rolePages, r, p);
 
   // ── Notifications : cloche, et ouverture de l'écran d'une notification ──
   // L'application navigue par page (pas par adresse) : le lien d'une
@@ -1111,7 +1144,6 @@ function MainApp({ user, profil, onLogout, onRetourPortail }) {
           {p==="heures-salaries"    && (canAccess(role,"heures-salaries")    ? <PageHeuresSalaries chantiers={chantiersExploitation} ouvriers={ouvriers} tauxHoraires={tauxHoraires} T={T} onGoToValidation={ouvrirValidation}/> : <AccesRefuse T={T} page="heures-salaries"/>)}
           {p==="plans"              && (canAccess(role,"plans")              ? <PagePlans T={T} chantiers={chantiersExploitation} branch={branch}/> : <AccesRefuse T={T} page="plans"/>)}
           {p==="phasage-v2"         && (canAccess(role,"phasage-v2")         ? <PagePhasageV2 chantiers={chantiersExploitation} ouvriers={ouvriers} tauxHoraires={tauxHoraires} tauxMOPrev={tauxMOPrev} tauxFG={tauxFG} T={T} branch={branch} profil={profil}/> : <AccesRefuse T={T} page="phasage-v2"/>)}
-          {p==="plan_v2"            && (canAccess(role,"plan_v2")            ? <PagePlanV2 T={T} branch={branch} chantiers={chantiersExploitation}/> : <AccesRefuse T={T} page="plan_v2"/>)}
           {p==="operations"         && (canAccess(role,"operations")         ? <PageOperations chantiers={chantiers} setChantiers={setChantiers} saveConfig={saveConfig} profil={profil} T={T} branch={branch} onOpenChantier={canAccess(role,"chantiers") ? ouvrirFicheChantier : null} onOuvrirAdmin={canAccess(role,"admin") ? ()=>setPage("admin") : null} peutPlanifier={canAccess(role,"planning")} peutVoirTodos={canAccess(role,"notes-todo")} operationDemandee={actif?operationToOpen:null} onOperationConsumed={()=>setOperationToOpen(null)}/> : <AccesRefuse T={T} page="operations"/>)}
           {p==="bibliotheque"       && (canAccess(role,"bibliotheque")       ? <PageBibliotheque T={T} branch={branch} initialOuvrageId={actif?biblioOuvrageToOpen:null} onOuvrageConsumed={()=>setBiblioOuvrageToOpen(null)} onRetourChiffrage={allerBiblio ? revenirAuChiffrage : null}/> : <AccesRefuse T={T} page="bibliotheque"/>)}
           {p==="biblio-materiaux"   && (canAccess(role,"biblio-materiaux")   ? <PageBibliothequeMateriaux T={T} branch={branch}/> : <AccesRefuse T={T} page="biblio-materiaux"/>)}
@@ -1140,7 +1172,7 @@ function MainApp({ user, profil, onLogout, onRetourPortail }) {
 
 // ─── ROUTEUR RACINE ───────────────────────────────────────────────────────────
 export default function App() {
-  // authState : "loading" | "login" | "creer-mdp" | "portail" | "renovation" | "invest" | "ouvrier"
+  // authState : "loading" | "login" | "creer-mdp" | "portail" | "renovation" | "invest" | "plan" | "ouvrier"
   const [authState, setAuthState] = useState("loading");
   const [user, setUser]           = useState(null);
   const [profil, setProfil]       = useState(null);
@@ -1149,7 +1181,10 @@ export default function App() {
   // Un ouvrier va toujours sur son espace dédié (court-circuite branches/portail).
   const destForProfil = (p) => {
     if (p?.role === "ouvrier") return "ouvrier";
-    const branches = p?.branches || ["renovation"];
+    // Décision « Toujours le portail » (10/12/2026) : un collaborateur du bureau
+    // a au moins Rénovation et Profero Plan (ajoutée d'après le rôle), donc
+    // plusieurs espaces → le portail s'affiche à la connexion.
+    const branches = branchesEffectives(p);
     return branches.length === 1 ? branches[0] : "portail";
   };
 
@@ -1247,7 +1282,8 @@ export default function App() {
     }
   };
 
-  const handleSelectBranche = (b) => setAuthState(b);
+  // Seulement un espace ouvert au profil (une carte grisée ne mène nulle part).
+  const handleSelectBranche = (b) => { if (branchesEffectives(profil).includes(b)) setAuthState(b); };
   const handleRetourPortail  = () => setAuthState("portail");
 
   // Page rapport mobile : tolère plusieurs formats d'URL pour survivre aux
@@ -1289,6 +1325,16 @@ export default function App() {
       </Suspense>
     </ErrorBoundary>
   );
+
+  // Espace Profero Plan : même modèle que Profero Invest (coquille propre,
+  // ErrorBoundary, chargement à la demande). Rôle non autorisé → portail.
+  if (authState === BRANCHE_PLAN) return aAccesProferoPlan(profil) ? (
+    <ErrorBoundary titre="Profero Plan n'a pas pu s'ouvrir">
+      <Suspense fallback={<PageLoader/>}>
+        <EspaceProferoPlan user={user} profil={profil} onRetourPortail={handleRetourPortail} onLogout={handleLogout} />
+      </Suspense>
+    </ErrorBoundary>
+  ) : <PagePortail user={user} profil={profil} onSelectBranche={handleSelectBranche} onLogout={handleLogout}/>;
 
   if (authState === "ouvrier") return (
     <ErrorBoundary>

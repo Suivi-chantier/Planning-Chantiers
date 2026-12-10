@@ -471,7 +471,8 @@ for (const sc of REF.scenarios) {
   // En tête des entrées du jour (d'autres tâches livrées le même jour peuvent la précéder, ex. tâche 15).
   const { JOURNAL_MAJ } = await charger("src/Renovation/journalMaj.js");
   const ic = JOURNAL_MAJ.findIndex((e) => /contraintes/i.test(e.titre) && e.pages?.some((x) => x.id === "plan_v2"));
-  compter(F, ic >= 0 && JOURNAL_MAJ.slice(0, ic).every((e) => e.date === JOURNAL_MAJ[ic].date), "journalMaj.js : entrée en tête pour l'écran Contraintes (entrées du jour)");
+  // Avant elle, uniquement des entrées du même jour ou plus récentes (Profero Plan devenu un espace, 10/12/2026).
+  compter(F, ic >= 0 && JOURNAL_MAJ.slice(0, ic).every((e) => e.date >= JOURNAL_MAJ[ic].date), "journalMaj.js : entrée en tête pour l'écran Contraintes (entrées du jour)");
   compter(F, existsSync(join(racine, ".github/workflows/verify-division-contraintes.yml"))
     && /verif-division-contraintes\.mjs/.test(lire(".github/workflows/verify-division-contraintes.yml")), "workflow verify-division-contraintes.yml branché");
 }

@@ -1,15 +1,20 @@
 #!/usr/bin/env node
-// Vérifie la page « Plan v2 » (projet division de bâtiments, tâche 4).
+// Vérifie l'espace « Profero Plan » (projet division de bâtiments ; page livrée
+// d'abord sous le nom « Plan v2 » dans le menu de Rénovation, tâche 4, devenue
+// un espace du portail le 10/12/2026, décision de François).
 //
 // Contrôles (lecture des fichiers + import des modules purs, aucun réseau,
 // aucune base) :
-//   1. src/access.js : page plan_v2 « Plan v2 » déclarée ; dans la matrice par
-//      défaut, admin ET conducteur l'ont, aucun autre rôle (décision de
-//      François du 09/12/2026) ;
-//   2. navigation : présente dans les deux menus et dans ROLE_PAGES de
-//      Navigation.jsx (admin + conducteur seulement) ;
-//   3. routage : App.jsx charge src/Division/ecrans/PagePlanV2 et le protège
-//      par canAccess(role,"plan_v2") avec repli « Accès refusé » ;
+//   1. src/access.js : plus de page plan_v2 dans Rénovation (ni pages, ni
+//      matrices par défaut) ; une page inconnue enregistrée en base
+//      (planning_config.access_pages_renovation) est ignorée (estPageRenovation,
+//      utilisé par le canAccess de MainApp) ;
+//   2. navigation : plus d'entrée « Plan v2 » dans les menus de Rénovation ;
+//   3. routage : App.jsx n'a plus de route plan_v2 dans MainApp ; l'espace est
+//      rendu par authState « plan » : coquille EspaceProferoPlan chargée à la
+//      demande, ErrorBoundary « Profero Plan n'a pas pu s'ouvrir », rôle
+//      contrôlé ; carte « Profero Plan » au portail ; coquille avec logo,
+//      retour au portail, déconnexion, thème et chantiers ;
 //   4. écritures : les écrans ne parlent jamais directement à la base (ni
 //      .from, ni .rpc, ni storage) et n'importent que la couche de données
 //      division ; cette couche n'adresse que des tables division_* — aucune
@@ -20,12 +25,17 @@
 //      « || 0 » / « ?? 0 » sur une hauteur dans les écrans ;
 //   7. étapes suivantes affichées « à venir » (contraintes livrées en tâche 10, découpes en tâches 13 et 15 : plus aucune), sans
 //      bouton ; l'import DXF n'y est plus (disponible depuis la tâche 6) ;
-//   8. entrée « Nouvelle page Plan v2 » dans le journal des MAJ.
+//   8. journal des MAJ : entrée « Nouvelle page Plan v2 » (historique) et
+//      entrée du 10/12/2026 « Profero Plan devient un espace du portail » ;
+//   9. accès par rôle (module pur src/espacesPortail.mjs) : admin, conducteur,
+//      commercial, comptable, chargé d'affaires oui ; ouvrier et super_admin
+//      non ; branche « plan » ajoutée en code, sans rien écrire en base ;
+//      connexion : portail dès qu'il y a plusieurs espaces.
 // Données : fictives (valeurs de saisie écrites ici).
 //
 //   node scripts/verif-division-page.mjs
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -59,36 +69,77 @@ const evaluer = (src, contexte = {}) => new Function(...Object.keys(contexte), `
 // ── 1. access.js ─────────────────────────────────────────────────────────────
 const ACCESS = lire("src/access.js");
 const pages = evaluer(litteral(ACCESS, "export const PAGES_RENOVATION ="));
-const pagePlan = pages.find((p) => p.id === "plan_v2");
-ok(pagePlan && pagePlan.label === "Plan v2", "access.js : page plan_v2 déclarée avec le libellé « Plan v2 »");
-ok(pages.filter((p) => p.id === "plan_v2").length === 1, "access.js : plan_v2 déclarée une seule fois");
+ok(!pages.some((p) => p.id === "plan_v2") && !pages.some((p) => /Plan v2|Profero Plan/.test(p.label)),
+  "access.js : plus de page plan_v2 (« Plan v2 ») dans les pages de Rénovation");
 const matrice = evaluer(litteral(ACCESS, "export const ROLE_PAGES_DEFAULT_RENOVATION ="));
-ok(matrice.admin.includes("plan_v2"), "access.js : admin a plan_v2 par défaut (reçue par l'auto-grant de loadAccessConfig)");
-ok(matrice.conducteur.includes("plan_v2"), "access.js : conducteur a plan_v2 par défaut");
-const autres = Object.keys(matrice).filter((r) => r !== "admin" && r !== "conducteur" && matrice[r].includes("plan_v2"));
-ok(autres.length === 0, `access.js : aucun autre rôle n'a plan_v2 par défaut (${Object.keys(matrice).join(", ")})`);
+ok(Object.values(matrice).every((l) => !l.includes("plan_v2")), `access.js : plan_v2 absente de toutes les listes par défaut (${Object.keys(matrice).join(", ")})`);
+ok(!/["']plan_v2["']/.test(ACCESS), "access.js : l'identifiant plan_v2 n'apparaît plus entre guillemets");
 ok(/Auto-grant admin/.test(ACCESS) && /adminDefault\.filter\(\(p\) => !adminSaved\.includes\(p\)\)/.test(ACCESS),
-  "access.js : l'ajout automatique des nouvelles pages à admin est toujours en place");
+  "access.js : l'ajout automatique des nouvelles pages à admin est toujours en place (et ne peut plus redonner plan_v2)");
+// Page inconnue encore enregistrée en base (planning_config.access_pages_renovation
+// contient plan_v2 pour les conducteurs) : ignorée.
+ok(/export function estPageRenovation\(page\) \{\s*return PAGES_RENOVATION\.some\(\(p\) => p\.id === page\);\s*\}/.test(ACCESS),
+  "access.js : estPageRenovation(page) = page présente dans PAGES_RENOVATION");
+{
+  const connue = (id) => pages.some((p) => p.id === id);
+  const enBase = { conducteur: ["dashboard", "operations", "plan_v2"] }; // forme de la configuration en base (données fictives)
+  const canAccessMainApp = (r, p) => connue(p) && Array.isArray(enBase[r]) && enBase[r].includes(p);
+  ok(canAccessMainApp("conducteur", "operations") && !canAccessMainApp("conducteur", "plan_v2"),
+    "configuration en base avec plan_v2 (fictive) : Opérations reste ouverte, plan_v2 ignorée");
+}
+const APP = lire("src/App.jsx");
+ok(/const canAccess = \(r, p\) => estPageRenovation\(p\) && _canAccess\(rolePages, r, p\);/.test(APP)
+  && /import \{[^}]*\bestPageRenovation\b[^}]*\} from "\.\/access"/.test(APP),
+  "App.jsx : le canAccess de Rénovation ignore une page inconnue (journal, liens, page d'arrivée)");
 
 // ── 2. Navigation ────────────────────────────────────────────────────────────
 const NAV = lire("src/Renovation/Navigation.jsx");
-const libelles = (marqueur) => {
-  const bloc = litteral(NAV, marqueur);
-  return [...bloc.matchAll(/id:"([^"]+)"/g)].map((m) => m[1]);
-};
-ok(libelles("const ALL_NAV_ITEMS =").includes("plan_v2"), "Navigation.jsx : plan_v2 dans le menu mobile (ALL_NAV_ITEMS)");
-ok(libelles("const allNav =").includes("plan_v2"), "Navigation.jsx : plan_v2 dans le menu latéral (allNav)");
-ok(/id:"plan_v2",\s*icon:\w+,\s*label:"Plan v2"/.test(NAV), "Navigation.jsx : libellé « Plan v2 » dans le menu");
-const rolesNav = evaluer(litteral(NAV, "const ROLE_PAGES ="));
-ok(rolesNav.admin.includes("plan_v2") && rolesNav.conducteur.includes("plan_v2"), "Navigation.jsx : repli ROLE_PAGES admin + conducteur");
-ok(Object.keys(rolesNav).filter((r) => r !== "admin" && r !== "conducteur" && rolesNav[r].includes("plan_v2")).length === 0,
-  "Navigation.jsx : repli ROLE_PAGES, aucun autre rôle");
+const ids = (marqueur) => [...litteral(NAV, marqueur).matchAll(/id:"([^"]+)"/g)].map((m) => m[1]);
+ok(!ids("const ALL_NAV_ITEMS =").includes("plan_v2"), "Navigation.jsx : plus de plan_v2 dans le menu mobile (ALL_NAV_ITEMS)");
+ok(!ids("const allNav =").includes("plan_v2"), "Navigation.jsx : plus de plan_v2 dans le menu latéral (allNav)");
+ok(!/plan_v2|Plan v2/.test(NAV), "Navigation.jsx : ni plan_v2 ni libellé « Plan v2 » (repli ROLE_PAGES compris)");
 
-// ── 3. Routage ───────────────────────────────────────────────────────────────
-const APP = lire("src/App.jsx");
-ok(/const PagePlanV2\s*=\s*lazy\(\(\) => import\("\.\/Division\/ecrans\/PagePlanV2"\)\)/.test(APP), "App.jsx : PagePlanV2 chargée à la demande");
-ok(/p==="plan_v2"\s*&&\s*\(canAccess\(role,"plan_v2"\)\s*\?\s*<PagePlanV2 [^>]*\/>\s*:\s*<AccesRefuse T=\{T\} page="plan_v2"\/>\)/.test(APP),
-  "App.jsx : route plan_v2 protégée par canAccess, repli « Accès refusé »");
+// ── 3. Routage, portail, coquille ────────────────────────────────────────────
+ok(!/PagePlanV2/.test(APP) && !/p==="plan_v2"/.test(APP), "App.jsx : plus de page Plan v2 dans MainApp (Rénovation)");
+ok(/const EspaceProferoPlan\s*=\s*lazyAvecReprise\(\(\) => import\("\.\/Division\/EspaceProferoPlan"\), "plan"\)/.test(APP),
+  "App.jsx : coquille EspaceProferoPlan chargée à la demande (avec tout le code de src/Division/)");
+ok(!/from "\.\/Division\//.test(APP), "App.jsx : aucun import statique de src/Division/ (le code reste hors du chargement initial)");
+ok(/if \(authState === BRANCHE_PLAN\) return aAccesProferoPlan\(profil\) \? \(\s*<ErrorBoundary titre="Profero Plan n'a pas pu s'ouvrir">\s*<Suspense fallback=\{<PageLoader\/>\}>\s*<EspaceProferoPlan user=\{user\} profil=\{profil\} onRetourPortail=\{handleRetourPortail\} onLogout=\{handleLogout\} \/>/.test(APP),
+  "App.jsx : authState « plan » → ErrorBoundary « Profero Plan n'a pas pu s'ouvrir », chargement, coquille avec retour portail et déconnexion ; rôle vérifié");
+ok(/const handleSelectBranche = \(b\) => \{ if \(branchesEffectives\(profil\)\.includes\(b\)\) setAuthState\(b\); \};/.test(APP),
+  "App.jsx : le portail n'ouvre qu'un espace autorisé au profil");
+const portail = APP.slice(APP.indexOf("function PagePortail("), APP.indexOf("// ─── MAIN APP"));
+ok(/const branches\s*=\s*branchesEffectives\(profil\);/.test(portail) && /const hasPlan\s*=\s*branches\.includes\(BRANCHE_PLAN\);/.test(portail),
+  "portail : espaces calculés par branchesEffectives (branche « plan » d'après le rôle)");
+const carte = portail.slice(portail.indexOf('data-portail-carte="plan"'));
+ok(carte.length > 0 && /src=\{LOGO_PLAN_H\} alt="Profero Plan"/.test(carte) && /onSelectBranche\(BRANCHE_PLAN\)/.test(carte)
+  && ["Relevé iMapper", "Contraintes", "Découpes", "Usages", "Exports"].every((t) => carte.includes(`"${t}"`))
+  && /Accéder <span/.test(carte) && /Accès non autorisé/.test(carte) && /#EA6C14/.test(carte) && !/#059669|#6ED3AA|110,211,170/.test(APP),
+  "portail : 3e carte « Profero Plan » (logo, étiquettes Relevé iMapper / Contraintes / Découpes / Usages / Exports, « Accéder → » ou « Accès non autorisé », barre orange, plus aucun vert)");
+ok((portail.match(/className=\{`portal-card/g) || []).length === 3 && /maxWidth:1080/.test(portail) && /minmax\(min\(280px,100%\),1fr\)/.test(portail),
+  "portail : trois cartes, grille élargie (1080 px) qui passe en une colonne sur téléphone");
+ok(/const peutChangerBranche=branchesEffectives\(profil\)\.length>1;/.test(APP), "Rénovation : bouton « Portail » dès qu'il y a plusieurs espaces (branchesEffectives)");
+const CONST = lire("src/constants.js");
+ok(/export const LOGO_PLAN_H\s*=\s*"\/logos\/profero-plan-h\.png";/.test(CONST) && /export const LOGO_PLAN_V\s*=\s*"\/logos\/profero-plan-v\.png";/.test(CONST)
+  && existsSync(join(racine, "public/logos/profero-plan-h.png")) && existsSync(join(racine, "public/logos/profero-plan-v.png")),
+  "logos Profero Plan : constantes LOGO_PLAN_H / LOGO_PLAN_V et fichiers dans public/logos/");
+const accents = evaluer(litteral(CONST, "export const BRANCH_ACCENTS ="));
+ok(accents.plan && accents.plan.name === "Profero Plan" && accents.plan.accent === "#EA6C14" && accents.plan.accentLight === "#FDBA74",
+  "getBranchAccent(\"plan\") : orange #EA6C14, clair #FDBA74");
+const COQ = lire("src/Division/EspaceProferoPlan.jsx");
+ok(!/#059669|#6ED3AA/.test(COQ + CONST) && /LOGO_PLAN_H/.test(COQ) && /onClick=\{onRetourPortail\}/.test(COQ) && />Portail</.test(COQ) && /onClick=\{onLogout\}/.test(COQ) && />Déconnexion</.test(COQ)
+  && /profil\?\.nom \|\| user\?\.email/.test(COQ),
+  "coquille : logo Profero Plan, nom de l'utilisateur, boutons « Portail » et « Déconnexion »");
+ok(/localStorage\.getItem\("theme"\)/.test(COQ) && /THEMES\[theme\]/.test(COQ) && /accentProferoPlan\(theme\)/.test(COQ),
+  "coquille : thème clair / sombre (même réglage que Rénovation), accent adapté au thème");
+ok(/chargerChantiers\(\)/.test(COQ) && /filtrerChantiersActifs\(liste \|\| \[\], \{ inclureTermines: true \}\)/.test(COQ)
+  && /<PagePlanV2 T=\{T\} branch=\{BRANCHE_PLAN\} acc=\{acc\} chantiers=\{chantiers\.liste\} role=\{profil\?\.role \|\| null\}\/>/.test(COQ),
+  "coquille : la page reçoit le thème, l'accent, les chantiers (même liste qu'avant dans Rénovation) et le rôle");
+ok(!/\.insert\(|\.update\(|\.upsert\(|\.delete\(|\.rpc\(|\.from\(/.test(COQ), "coquille : aucune écriture ni accès direct à la base (chantiers lus par chargerChantiers)");
+const PAGE = lire("src/Division/ecrans/PagePlanV2.jsx");
+ok(/title="Profero Plan"/.test(PAGE) && !/prochaines mises à jour/.test(PAGE) && /Tout est en ligne : import du relevé iMapper/.test(PAGE)
+  && ["contraintes", "relevé technique", "découpes", "usages", "assistant IA", "exports"].every((m) => PAGE.includes(m)),
+  "bandeau de la page : titre « Profero Plan », tout est en ligne (plus de « prochaines mises à jour »)");
 
 // ── 4. Écritures : division_* seulement ──────────────────────────────────────
 const DOSSIER_ECRANS = "src/Division/ecrans";
@@ -189,6 +240,47 @@ ok(/à venir/.test(blocEtapes) && !/onClick/.test(blocEtapes.slice(0, blocEtapes
 const { JOURNAL_MAJ } = await import(pathToFileURL(join(racine, "src/Renovation/journalMaj.js")).href);
 const entree = JOURNAL_MAJ.find((e) => e.pages?.some((p) => p.id === "plan_v2") && /^Nouvelle page Plan v2/.test(e.titre));
 ok(entree && /^Nouvelle page Plan v2/.test(entree.titre) && entree.type === "nouveaute" && entree.quoi && entree.comment,
-  "journalMaj.js : entrée « Nouvelle page Plan v2 : … »");
+  "journalMaj.js : entrée « Nouvelle page Plan v2 : … » (historique)");
+const espace = JOURNAL_MAJ[0];
+ok(espace.date === "2026-12-10" && espace.type === "nouveaute" && /^Profero Plan devient un espace du portail/.test(espace.titre)
+  && espace.pages.length === 1 && espace.pages[0].id === "plan_v2" && espace.pages[0].label === "Profero Plan" && espace.quoi && espace.comment,
+  "journalMaj.js : entrée du 10/12/2026 en tête, « Profero Plan devient un espace du portail… »");
+ok(JOURNAL_MAJ.filter((e) => e.pages?.some((p) => p.id === "plan_v2")).every((e) => e.pages.find((p) => p.id === "plan_v2").label === "Profero Plan"),
+  "journalMaj.js : les étiquettes de page des entrées Profero Plan s'affichent « Profero Plan »");
 
-console.log(`\n${nb} contrôles réussis — page Plan v2.`);
+// ── 9. Accès par rôle (module pur), branche « plan » ajoutée en code ─────────
+const EP = await import(pathToFileURL(join(racine, "src/espacesPortail.mjs")).href);
+const SRC_EP = lire("src/espacesPortail.mjs");
+ok(!/supabase|fetch\(|import |Date\.now|new Date|Math\.random/.test(SRC_EP), "espacesPortail.mjs : module pur (ni base, ni réseau, ni horloge, aucun import)");
+ok(/export \{ normalizeBranches, BRANCHE_PLAN, ROLES_PROFERO_PLAN, aAccesProferoPlan, branchesEffectives \} from "\.\/espacesPortail\.mjs";/.test(CONST)
+  && !/export function normalizeBranches/.test(CONST), "constants.js : réexporte le module pur, sans copie");
+for (const role of ["admin", "conducteur", "commercial", "comptable", "charge_affaires"]) {
+  const profil = Object.freeze({ role, branches: Object.freeze(["renovation"]) });
+  const b = EP.branchesEffectives(profil);
+  ok(EP.aAccesProferoPlan(profil) && b.join(",") === "renovation,plan" && profil.branches.join(",") === "renovation",
+    `${role} : accès à Profero Plan ; espaces renovation + plan (le profil reçu n'est pas modifié)`);
+}
+for (const role of ["ouvrier", "super_admin", "Super Admin", "", null, "inconnu"]) {
+  const profil = { role, branches: ["renovation", "plan"] }; // « plan » saisie à la main en base (fictif) : ignorée
+  ok(!EP.aAccesProferoPlan(profil) && !EP.branchesEffectives(profil).includes("plan"), `rôle ${JSON.stringify(role)} : pas d'accès à Profero Plan`);
+}
+ok(/\/\/ "super_admin",/.test(SRC_EP) && !EP.ROLES_PROFERO_PLAN.includes("super_admin"),
+  "super_admin exclu (décision antérieure « pas besoin »), ligne commentée prête à être réactivée");
+ok(EP.branchesEffectives({ role: "admin", branches: ["renovation", "invest"] }).join(",") === "renovation,invest,plan"
+  && EP.branchesEffectives({ role: "admin", branches: '{renovation}' }).join(",") === "renovation,plan"
+  && EP.branchesEffectives({ role: "comptable", branches: null }).join(",") === "renovation,plan"
+  && EP.branchesEffectives({ role: "ouvrier", branches: ["plan"] }).join(",") === "renovation",
+  "branchesEffectives : formats tolérés comme normalizeBranches, jamais de doublon, repli Rénovation");
+// Connexion : « Toujours le portail » pour le bureau, espace dédié pour l'ouvrier.
+ok(/if \(p\?\.role === "ouvrier"\) return "ouvrier";\s*(\/\/[^\n]*\n\s*)*const branches = branchesEffectives\(p\);\s*return branches\.length === 1 \? branches\[0\] : "portail";/.test(APP),
+  "connexion : l'ouvrier va sur son espace ; les autres ont au moins 2 espaces → portail");
+const dest = (p) => (p.role === "ouvrier" ? "ouvrier" : (EP.branchesEffectives(p).length === 1 ? EP.branchesEffectives(p)[0] : "portail"));
+ok(["admin", "conducteur", "commercial", "comptable", "charge_affaires"].every((role) => dest({ role, branches: ["renovation"] }) === "portail")
+  && dest({ role: "ouvrier", branches: ["renovation"] }) === "ouvrier",
+  "connexion (profils fictifs) : portail pour les 5 rôles du bureau, espace ouvrier pour l'ouvrier");
+// Rien n'est écrit dans utilisateurs.branches.
+for (const f of ["src/App.jsx", "src/Division/EspaceProferoPlan.jsx", "src/espacesPortail.mjs"]) {
+  ok(!/from\("utilisateurs"\)\s*\.(update|upsert|insert)/.test(lire(f)), `${f} : aucune écriture dans utilisateurs (la branche « plan » n'est jamais enregistrée)`);
+}
+
+console.log(`\n${nb} contrôles réussis — espace Profero Plan.`);

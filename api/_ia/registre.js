@@ -51,7 +51,7 @@ const TACHES = [
   require("./taches/releve_photos"),
   require("./taches/bilan_synthese"),
   require("./taches/cr_dictee"),
-  require("./taches/division_assistant"), // assistant Plan v2 — accès admin + conducteurs (décision de François, 09/12/2026)
+  require("./taches/division_assistant"), // assistant Profero Plan — accès admin + conducteurs (décision de François, 09/12/2026)
 ];
 
 module.exports = Object.fromEntries(TACHES.map((t) => [t.id, t]));

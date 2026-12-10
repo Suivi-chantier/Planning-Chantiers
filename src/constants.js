@@ -6,6 +6,8 @@ export const LOGO_RENO_H   = "/logos/profero-reno-h.png";
 export const LOGO_RENO_V   = "/logos/profero-reno-v.png";
 export const LOGO_INVEST_H = "/logos/profero-invest-h.png";
 export const LOGO_INVEST_V = "/logos/profero-invest-v.png";
+export const LOGO_PLAN_H   = "/logos/profero-plan-h.png";
+export const LOGO_PLAN_V   = "/logos/profero-plan-v.png";
 // Symbole « P » du Groupe, pour les logos des documents (src/Invest/logoGroupe.mjs).
 export const LOGO_GROUPE_SYMBOLE = "/logos/groupe-profero-symbole.png";
 
@@ -129,24 +131,10 @@ export const identifiantFromLoginEmail = (email) =>
 // Identifiant : 2 à 30 caractères, minuscules/chiffres, . _ - autorisés à l'intérieur.
 export const IDENTIFIANT_REGEX = /^[a-z0-9][a-z0-9._-]{1,29}$/;
 
-// utilisateurs.branches doit être un tableau, mais une ligne saisie à la main
-// (SQL, import) peut contenir une chaîne : "renovation", '["renovation"]' ou
-// '{renovation,invest}'. On tolère ces formats pour ne jamais planter l'UI.
-export function normalizeBranches(v) {
-  if (Array.isArray(v)) return v.length ? v : ["renovation"];
-  if (typeof v === "string") {
-    const s = v.trim();
-    if (s.startsWith("[")) {
-      try {
-        const arr = JSON.parse(s);
-        if (Array.isArray(arr) && arr.length) return arr;
-      } catch { /* format inattendu → fallback ci-dessous */ }
-    }
-    const parts = s.replace(/[{}[\]"']/g, "").split(",").map(x => x.trim()).filter(Boolean);
-    if (parts.length) return parts;
-  }
-  return ["renovation"];
-}
+// Branches du portail (normalizeBranches) et espace « Profero Plan »
+// (branchesEffectives, aAccesProferoPlan, ROLES_PROFERO_PLAN) : module pur
+// src/espacesPortail.mjs, réexporté tel quel ici.
+export { normalizeBranches, BRANCHE_PLAN, ROLES_PROFERO_PLAN, aAccesProferoPlan, branchesEffectives } from "./espacesPortail.mjs";
 
 export const DEFAULT_OUVRIERS=["JP","Stev","Kev","Reza","Hamed","Mady","Yann","Julien","Steven"];
 export const DEFAULT_CHANTIERS=[
@@ -314,6 +302,17 @@ export const BRANCH_ACCENTS = {
     bg20:        "rgba(214,168,76,0.20)",
     border:      "rgba(214,168,76,0.35)",
     onAccent:    "#071426",   // bleu nuit sur fond or
+  },
+  plan: {
+    name: "Profero Plan",
+    // Orange du logo Profero Plan (décision de François du 10/12/2026).
+    accent:      "#EA6C14",
+    accentDark:  "#C2570C",   // texte d'accent sur fond clair (lisibilité)
+    accentLight: "#FDBA74",   // texte d'accent sur fond sombre
+    bg10:        "rgba(234,108,20,0.10)",
+    bg20:        "rgba(234,108,20,0.20)",
+    border:      "rgba(234,108,20,0.35)",
+    onAccent:    "#1a1f2e",
   },
   groupe: {
     name: "Groupe Profero",

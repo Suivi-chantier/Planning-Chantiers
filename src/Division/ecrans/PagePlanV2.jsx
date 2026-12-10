@@ -1,17 +1,18 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// Page bureau « Plan v2 » (projet docs/projets/division-batiments.md, tâche 4).
-// Visible par défaut : admin (attribution automatique) et conducteur
-// (décision de François du 09/12/2026 ; voir src/access.js).
+// Espace « Profero Plan » (projet docs/projets/division-batiments.md ; page
+// d'abord livrée sous le nom « Plan v2 » dans le menu de Rénovation, tâche 4).
+// Depuis le 10/12/2026 (décision de François), c'est un espace du portail,
+// ouvert aux rôles du bureau (ROLES_PROFERO_PLAN de src/constants.js) et rendu
+// par la coquille src/Division/EspaceProferoPlan.jsx — plus par le menu Rénovation.
 //
-// Étude de préfaisabilité de la division d'un bâtiment existant en logements.
-// Cette première version : choix d'un chantier, liste de ses études, création
-// d'une étude, puis (EcranEtude) bâtiments, niveaux et archivage. Les étapes
-// suivantes (contraintes, découpes…) sont affichées « à venir » ; l'import du
-// relevé iMapper et l'affichage du plan sont dans EcranEtude (plan/).
+// Étude de préfaisabilité de la division d'un bâtiment existant en logements :
+// choix d'un chantier, liste de ses études, création d'une étude, puis
+// (EcranEtude) bâtiments, niveaux, plan, relevé technique, contraintes,
+// découpes, usages, assistant IA et exports.
 //
 // Écritures : uniquement dans les tables division_* via src/Division/donnees/
 // (contrôlé par scripts/verif-division-page.mjs). La table chantiers est lue
-// par l'application (liste reçue en paramètre), jamais modifiée ici.
+// par la coquille (liste reçue en paramètre), jamais modifiée ici.
 // ─────────────────────────────────────────────────────────────────────────────
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Plus, FolderOpen, Archive } from "lucide-react";
@@ -26,8 +27,10 @@ import EcranEtude from "./EcranEtude.jsx";
 const dateFr = (d) => (d ? new Date(d).toLocaleDateString("fr-FR") : "");
 const FORM_VIDE = { nom: "", adresse: "", notes: "" };
 
-export default function PagePlanV2({ T, branch = "renovation", chantiers = [] }) {
-  const acc = getBranchAccent(branch);
+// acc : couleurs d'accent imposées par la coquille (vert adapté au thème) ;
+// role : rôle de l'utilisateur (l'assistant IA est réservé à certains rôles).
+export default function PagePlanV2({ T, branch = "plan", acc: accImpose = null, chantiers = [], role = null }) {
+  const acc = accImpose || getBranchAccent(branch);
   const s = stylesPlanV2(T, acc);
   const [chantierId, setChantierId] = useState("");
   const [avecArchivees, setAvecArchivees] = useState(false);
@@ -66,7 +69,7 @@ export default function PagePlanV2({ T, branch = "renovation", chantiers = [] })
   if (etudeOuverte) {
     return (
       <div style={s.page}>
-        <EcranEtude T={T} acc={acc} etudeInitiale={etudeOuverte} chantier={chantier}
+        <EcranEtude T={T} acc={acc} role={role} etudeInitiale={etudeOuverte} chantier={chantier}
           onRetour={() => { setEtudeOuverte(null); charger(); }}/>
       </div>
     );
@@ -77,11 +80,11 @@ export default function PagePlanV2({ T, branch = "renovation", chantiers = [] })
       <div style={{ marginBottom: 14 }}>
         <MobileHero accent={acc.accent}
           eyebrow={<span style={{ textTransform: "none" }}>Division de bâtiments · étude de préfaisabilité</span>}
-          title="Plan v2">
-          <div style={{ marginTop: 10, fontSize: 12.5, lineHeight: 1.5, color: HERO.sous }}>
+          title="Profero Plan">
+          <div data-profero-plan-bandeau style={{ marginTop: 10, fontSize: 12.5, lineHeight: 1.5, color: HERO.sous }}>
             Étudier la division d'un bâtiment existant en logements. Chaque étude est rattachée à un chantier.
-            Elle ne remplace pas un plan d'exécution. Disponible : études, bâtiments et niveaux,
-            import du relevé iMapper et relevé technique ; les contraintes et les découpes arrivent dans les prochaines mises à jour.
+            Elle ne remplace pas un plan d'exécution. Tout est en ligne : import du relevé iMapper, bâtiments et niveaux,
+            contraintes, relevé technique, découpes (modes A et B), usages des pièces, assistant IA et exports.
           </div>
         </MobileHero>
       </div>
