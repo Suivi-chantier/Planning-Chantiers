@@ -229,6 +229,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-10",
     type: "nouveaute",
+    titre: "Profero Invest : proposition restée sans réponse — relance du conseiller, responsable prévenu, « Confier à un autre conseiller »",
+    pages: [{ id: "crm", label: "CRM Clients" }],
+    quoi: "Quand un client n'a pas répondu à une proposition dans les 3 jours, Profero crée automatiquement une tâche « le relancer » pour son conseiller (une seule par proposition) et prévient le responsable d'équipe par la cloche Invest (aucun e-mail). Le contrôle passe toutes les heures et rattrape les propositions oubliées. Sur la fiche du client, un cadre « Propositions sans réponse » montre la relance et si le responsable a été prévenu ; si aucun responsable n'est désigné, un bandeau rouge le dit. Le responsable d'équipe, et lui seul, peut alors confier le client à un autre conseiller : jamais automatiquement, toujours par son clic et une confirmation. Le client voit aussitôt son nouveau conseiller dans son espace, et chaque changement est gardé (ancien et nouveau conseiller, qui, quand, motif).",
+    comment: "Fiche client → onglet « Ensemble » → cadre « Propositions sans réponse ». Le responsable d'équipe clique « Confier à un autre conseiller », choisit la personne, écrit un motif s'il le souhaite, puis « Confirmer ». Les tâches de relance et de réponse aux propositions encore ouvertes passent au nouveau conseiller ; les autres tâches de la mission ne bougent pas. Les autres collaborateurs voient le cadre et l'historique, sans le bouton. Le responsable d'équipe se désigne dans Réglages Invest → Utilisateurs.",
+  },
+  {
+    date: "2026-12-10",
+    type: "nouveaute",
     titre: "Profero Invest : réglage « Responsable d'équipe » (une personne désignée par un administrateur ou la direction)",
     pages: [{ id: "admin", label: "Admin" }],
     quoi: "Un nouveau réglage désigne le responsable d'équipe Invest : une seule personne, choisie parmi les collaborateurs Invest actifs. C'est elle qui sera prévenue quand un client ne répond pas à une proposition dans les 3 jours, et elle seule pourra confier ce client à un autre conseiller, toujours par sa décision, jamais automatiquement (étape suivante du projet). Seuls un administrateur ou la direction peuvent changer cette personne : la base refuse tout autre compte. Chaque changement est gardé (qui, quand, ancien et nouveau responsable).",
