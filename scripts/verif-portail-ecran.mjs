@@ -151,7 +151,7 @@ await test("13. l'affichage se construit seul, sans le module supabase (bundle e
   const fichiers = Object.keys(r.metafile.inputs).map((x) => x.replace(/\\/g, "/").replace(/^.*src\//, ""));
   assert.deepEqual(fichiers.sort(), ["Invest/charteFiche.mjs", "Portail/CarteConseillerEcran.jsx", "Portail/MesPiecesEcran.jsx", "Portail/MonDossierEcran.jsx", "Portail/PortailEcran.jsx", "Portail/biensVue.js", "Portail/biensVue.mjs", "Portail/conseillerVue.js", "Portail/conseillerVue.mjs", "Portail/memorandumVue.js", "Portail/memorandumVue.mjs", "Portail/ouEnEst.js", "Portail/ouEnEst.mjs", "Portail/portailChamps.mjs",
     "Portail/portailCharte.js", "Portail/portailCharte.mjs", "Portail/portailVue.js", "Portail/portailVue.mjs", "Portail/propositionsVue.js", "Portail/propositionsVue.mjs", "Portail/rechercheVue.js", "Portail/rechercheVue.mjs",
-    "Portail/ReponsePropositionEcran.jsx", "Portail/reponsePropositionVue.js", "Portail/reponsePropositionVue.mjs"]); // tâche 10 : réponse à une proposition
+    "Portail/ReponsePropositionEcran.jsx", "Portail/reponsePropositionVue.js", "Portail/reponsePropositionVue.mjs"].sort()); // tâche 10 : réponse à une proposition
   const M = await import(`file://${sortie.replace(/\\/g, "/")}?t=${Date.now()}`);
   const React = require("react");
   const { renderToStaticMarkup } = require("react-dom/server");
