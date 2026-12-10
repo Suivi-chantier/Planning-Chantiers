@@ -158,7 +158,7 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
 | 3h | **Carte du conseiller sur les supports** : coordonnées (et carte : photo, téléphone pro, WhatsApp, prise de rendez-vous) du conseiller du bien (`invest_biens.conseiller_profero`), figées à la validation ; à défaut, coordonnées générales des Réglages | en ligne (10/12/2026 ; 85 contrôles verts ; migration appliquée et vérifiée ; déploiement terminé ; application ouverte sans erreur) #515 | arrêt levé par Matthieu le 10/12 (surface publique + lecture des cartes par la direction) ; migration additive vérifiée | fiche OPP-2026-0003 avec la carte de Benjamin Suaudeau ; bien sans conseiller → coordonnées générales ; aucune donnée de carte lisible par un commercial hors de sa fiche validée | |
 | 3i | **Correctifs fiche après démonstration v2** : encadré « Recevoir le dossier complet » coupé en bas quand la carte du conseiller y figure ; téléphone affiché au format 06 37 35 02 62 | en ligne (10/12/2026 ; 83 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #517 | mise en ligne seule | rendu de la vraie version 2 de OPP-2026-0003 : encadré entier, pagination juste ; `verif-*` vert | |
 | 3j | **Formulaire « Je suis intéressé »** : nom, prénom, e-mail ET téléphone obligatoires (page et serveur) ; ville et secteur identiques affichés une seule fois | en ligne (10/12/2026 ; 84 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #520 | mise en ligne seule (demande explicite de Matthieu ; resserrement de la surface publique) | formulaire refusé sans l'un des 4 champs, côté page et côté serveur ; « Sablé-sur-sarthe » une seule fois ; `verif-*` vert | |
-| 3k | **E-mails du formulaire** : confirmation au prospect (titre, référence, carte du conseiller, mention ; jamais l'adresse ; message du prospect non recopié ; une par adresse et opportunité sur 24 h) + demande complète au conseiller (adresse figée, uniquement @groupe-profero.com, réponse directe au prospect) en copie à contact@groupe-profero.com ; demande enregistrée d'abord, échec d'envoi visible dans « Demandes reçues » | en cours | arrêt levé par Matthieu le 10/12 (demande explicite, domaine vérifié) ; migration additive vérifiée | demande test → 2 e-mails reçus ; échec simulé → visible ; `verif-*` vert | |
+| 3k | **E-mails du formulaire** : confirmation au prospect (titre, référence, carte du conseiller, mention ; jamais l'adresse ; message du prospect non recopié ; une par adresse et opportunité sur 24 h) + demande complète au conseiller (adresse figée, uniquement @groupe-profero.com, réponse directe au prospect) en copie à contact@groupe-profero.com ; demande enregistrée d'abord, échec d'envoi visible dans « Demandes reçues » | en ligne (10/12/2026 ; 87 contrôles verts ; migration appliquée et vérifiée ; déploiement terminé ; application ouverte sans erreur) #521 — essai réel attendu de Matthieu | arrêt levé par Matthieu le 10/12 (demande explicite, domaine vérifié) ; migration additive vérifiée | demande test → 2 e-mails reçus ; échec simulé → visible ; `verif-*` vert | |
 | 3l | **Choix des informations publiées par opportunité** (blocs activables, figés à la validation, mêmes partout) | à faire (tableau validé par Matthieu le 10/12 ; points d'attention, mention prévisionnelle, validité et « adresse communiquée aux investisseurs qualifiés » toujours affichés) | arrêt levé par Matthieu le 10/12 | blocs retirés absents de tous les supports et de la page publique (liste blanche serveur) ; blocs obligatoires non retirables ; versions validées inchangées ; `verif-*` vert | |
 | — | **Démonstration fin d'étape 1** | en attente de Matthieu (3e en ligne : Matthieu prépare la version 2 via « Préparer une nouvelle version ») | arrêt | | |
 | P1 | Plan de répartition des lots (visuel aux couleurs Profero depuis les lots de la version validée, mention « Plan indicatif, surfaces estimées ») | à faire | auto | aucun lot inventé ; lot sans surface → « surface à confirmer » ; mention présente (données fictives) | |
@@ -573,3 +573,22 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
   de publication, localisation fiche/mémorandum.
 - **Vérifié.** Formulaire 31, page publique 28 (données fictives) ; 84
   contrôles verts ; déploiement terminé ; application ouverte.
+
+### Tâche 3k — 10/12/2026 — en ligne (#521)
+
+- **Ce qui change.** Après l'enregistrement de la demande (inchangé), deux
+  e-mails Resend côté serveur : confirmation au prospect (contenu fixe, carte du
+  conseiller figée, jamais l'adresse du bien ni sa saisie ; seulement si
+  `RESEND_FROM` est @groupe-profero.com ; une par adresse et opportunité sur
+  24 h) et demande interne au conseiller (@groupe-profero.com uniquement) en
+  copie à contact@groupe-profero.com, réponse directe au prospect. Suivi
+  visible dans « Demandes reçues ».
+- **Migration** `invest_opportunite_demandes_suivi_emails` (additive, 4
+  colonnes nullable) : colonnes absentes avant, policies inchangées
+  (`_membres` + RESTRICTIVE) ; appliquée ; enregistrée (20261210104904) ;
+  4 colonnes présentes ; application ouverte.
+- **Vérifié.** `emails-demande` 13 (données fictives, Resend simulé) ; 87
+  contrôles verts. Non vérifié : envoi réel (dépend de `RESEND_FROM`/`RESEND_KEY`
+  sur Vercel) → essai de Matthieu attendu.
+- **Limite connue.** La phrase « Un e-mail de confirmation vous a été envoyé »
+  n'apparaît pas pour un doublon : laisse deviner qu'une demande existe déjà.
