@@ -8,8 +8,8 @@ fusion, aucune fusion sans le feu vert de François.
 | 0 | État des lieux en lecture seule | terminé, validé le 09/12/2026 |
 | 1 | Une même personne des deux côtés | en ligne le 09/12/2026, interrupteur sur « Coupé » |
 | 2 | Transmission d'un bien à la Rénovation | en ligne le 09/12/2026 |
-| 3 | L'Invest suit les travaux | en attente de François (demande de fusion prête, non fusionnée ; aucune migration) |
-| 4 | Budget Invest, devis et coût réel | à faire |
+| 3 | L'Invest suit les travaux | en ligne le 09/12/2026 |
+| 4 | Budget Invest, devis et coût réel | en attente de François (demande de fusion prête, non fusionnée ; aucune migration) |
 
 ---
 
@@ -636,8 +636,7 @@ Tant qu'il n'est pas redéployé :
 
 ## Lot 3 — l'Invest suit les travaux (09/12/2026)
 
-**Statut : en attente de François.** Le code est prêt dans une demande de
-fusion, **non fusionnée**. **Aucune migration** n'est nécessaire. Rien ne
+**Statut : en ligne le 09/12/2026.** **Aucune migration**. Rien ne
 change pour personne tant que l'interrupteur « Passerelles Invest » reste sur
 « Coupé ».
 
@@ -847,6 +846,177 @@ serait l'inventer. La date de démarrage reste à saisir à la main, comme avant
    Couper puis rouvrir l'interrupteur : aucune notification pour ce qui
    s'est passé pendant la coupure.
 
+## Lot 4 — budget Invest, devis et coût réel (10/12/2026)
+
+**Statut : en attente de François.** Le code est prêt dans une demande de
+fusion, **non fusionnée**. **Aucune migration**, aucun droit modifié (ni
+règle d'accès, ni rôle, ni liste des pages). Tout dépend de l'interrupteur
+« Passerelles Invest » : coupé, l'application est identique à aujourd'hui,
+**sauf un libellé** (voir plus bas).
+
+Décisions de François du 10/12/2026 : « A et 1, oui pour le libellé TTC » :
+
+- **A** : le coût réel affiché côté Invest est lu exactement comme la page
+  Opération de la Rénovation le lit (même chargement des données, mis en
+  commun, puis même calcul) ;
+- **1** : le budget Invest est montré en TTC **et** en « HT estimé »
+  (TTC ÷ 1,10, la TVA de 10 % utilisée par le Simulateur). Les écarts sont
+  calculés en HT ;
+- **libellé TTC** : sur la fiche d'un bien Invest, le champ « Travaux estimés
+  (€) » devient « Travaux estimés TTC (€) ».
+
+### Ce qui change, une fois l'interrupteur ouvert
+
+1. **Au chiffrage** (Rénovation, onglet des ouvrages, sous les totaux), pour
+   un chantier dont l'opération vient d'un bien transmis : un encart
+   « Budget Invest de l'opération : X € TTC (Y € HT estimé) — devis de
+   l'opération : Z € HT ». Il passe **en orange** quand le devis dépasse le
+   budget HT estimé. **Rien n'est bloqué**, l'encart informe seulement.
+2. **Fiche du bien (Invest)** : une carte « Budget Invest, devis et coût
+   réel », sous la carte « Travaux Profero Rénovation » du lot 3.
+3. **Fiche Opération (Rénovation)**, dans le bloc « Provenance Invest » : le
+   même tableau à trois colonnes.
+4. **Page Finance (Invest)** : une liste « Biens transmis à la Rénovation :
+   budget, devis et coût réel », avec les trois chiffres et les écarts en %.
+
+### D'où vient chaque chiffre (aucun recalcul)
+
+| Chiffre | Unité | Origine |
+|---|---|---|
+| Budget Invest transmis | TTC, puis « HT estimé » | Le budget figé au moment de la transmission (lot 2, décision Q2). Si le budget du bien a changé depuis, le bandeau du lot 2 le signale (« montants TTC ») |
+| HT estimé | HT | Budget TTC ÷ 1,10. Le 1,10 est le coefficient du Simulateur Invest, lu au même endroit que lui (une seule valeur, pas de copie). Mention affichée : « HT estimé, TVA 10 % du Simulateur » |
+| Devis signés | HT | Le total « devis signés » du lot 3 (montant de référence de facturation, étape « Devis signé » validée), avec le nombre de devis non signés |
+| Coût réel | HT | Le **coût total réel** de la page Opération de la Rénovation (main-d'œuvre + matériaux + frais généraux, additionnés exactement comme sur cette page et sur la fiche chantier). Affiché seulement quand **tous** les chantiers de l'opération sont terminés (règle du lot 3) ; avant : « disponible à la fin des travaux » |
+| Devis de l'opération (au chiffrage) | HT | Total HT du chiffrage ouvert + montant vendu HT des **autres** chantiers de l'opération (le même « vendu » que la page Opération). Le chantier du chiffrage ouvert n'est pas compté deux fois. Les chantiers à l'étude, perdus ou sans chiffrage validé ne sont pas comptés, et l'encart les nomme |
+| Écarts | % | Toujours en HT : devis HT ou coût réel HT comparé au budget HT estimé |
+
+Budget absent : « budget non renseigné », et aucun écart n'est calculé.
+
+### Qui voit quoi
+
+- **Interrupteur coupé** : personne ne voit rien de nouveau.
+- **Encart du chiffrage** : toute personne qui ouvre le chiffrage d'un
+  chantier d'une opération transmise.
+- **Fiche du bien** : toute personne qui voit déjà la carte du lot 3.
+- **Fiche Opération** : les personnes qui voient la page Opérations et qui
+  peuvent lire le bien Invest (bloc « Provenance Invest » détaillé).
+- **Page Finance Invest** : **admin et direction seulement**, comme
+  aujourd'hui (décision Q11, liste des pages inchangée).
+- Constat sur les droits (lecture de la base, 10/12/2026) : les données de
+  coût (pointages, commandes, chiffrages, réglages) sont lisibles par tout
+  collaborateur actif qui n'est pas ouvrier. Une personne uniquement Invest
+  (commercial, direction) peut donc voir le coût réel total : aucun message
+  « réservé » n'est nécessaire.
+
+### Ce qui n'est jamais montré côté Invest
+
+Jamais d'heures, de coût de main-d'œuvre, de matériaux, de frais généraux
+séparés, ni de marge : **seulement le coût réel total**, et seulement à la
+fin des travaux. Le contrôle automatique du lot 4 le vérifie dans les écrans
+et dans les résultats des calculs.
+
+### Le libellé « Travaux estimés TTC (€) » (hors interrupteur)
+
+Sur la fiche d'un bien Invest, le champ s'appelle désormais « Travaux
+estimés TTC (€) ». Ce changement **n'est pas soumis à l'interrupteur** : il
+est visible de tous dès la mise en ligne. Rien d'autre ne change dans ce
+formulaire (même champ, même valeur enregistrée). Raison : le montant saisi
+est un TTC (c'est celui que produit le Simulateur) ; l'ancien libellé laissait
+penser à un HT.
+
+### Preuve sur les vrais chantiers : le coût réel ne change pas
+
+Pour lire le coût réel côté Invest comme la page Opération, le chargement des
+données de cette page a été mis en commun. Pour prouver que rien ne bouge, le
+coût total réel, le vendu et l'avancement ont été calculés de trois façons
+sur **les vraies données de la base, lues le 10/12/2026** (40 opérations en
+cours, 83 chantiers, dont 45 chiffrés) : avec l'ancien code de la page
+Opérations, avec le nouveau chargement sans filtre (page Opérations), et avec
+le nouveau chargement limité aux chantiers de l'opération (côté Invest).
+
+**Résultat : 0,00 € d'écart, sur chaque chantier et chaque opération**, et
+avancement identique. Coût total réel HT : **429 997,30 €** dans les trois
+cas ; vendu HT : 1 060 555,32 €.
+
+Données réelles lues le 10/12/2026 :
+
+| Opération | Chantiers (dont chiffrés) | Coût total réel HT — ancien | — nouveau, non filtré | — nouveau, filtré | Vendu HT (ancien = filtré) | Avancement | Écart |
+|---|---|---|---|---|---|---|---|
+| 14 BOULEVARD DU ROI RENÉ | 1 (1) | 8 049,56 € | 8 049,56 € | 8 049,56 € | 13 348,53 € | 100 % | 0,00 € |
+| 3 Aristide Briand - Sablé-sur-sarthe | 2 (0) | 0,00 € | 0,00 € | 0,00 € | 0,00 € | 0 % | 0,00 € |
+| 43 rue de l'île - Sablé sur Sarthe | 4 (0) | 0,00 € | 0,00 € | 0,00 € | 0,00 € | 0 % | 0,00 € |
+| 5 rue de la Roë - Angers | 2 (0) | 0,00 € | 0,00 € | 0,00 € | 0,00 € | 0 % | 0,00 € |
+| Appartement de 68m² | 1 (0) | 0,00 € | 0,00 € | 0,00 € | 0,00 € | 0 % | 0,00 € |
+| Arthur | 3 (3) | 57 818,46 € | 57 818,46 € | 57 818,46 € | 63 017,25 € | 100 % | 0,00 € |
+| Briollay | 6 (6) | 83 451,76 € | 83 451,76 € | 83 451,76 € | 108 415,51 € | 50 % | 0,00 € |
+| Chalonnes - 7 rue thiers | 5 (2) | 2 852,81 € | 2 852,81 € | 2 852,81 € | 3 781,44 € | 100 % | 0,00 € |
+| Clim Janny VERRON | 1 (0) | 0,00 € | 0,00 € | 0,00 € | 0,00 € | 0 % | 0,00 € |
+| Clim KALFF | 1 (0) | 0,00 € | 0,00 € | 0,00 € | 0,00 € | 0 % | 0,00 € |
+| Communs | 4 (0) | 0,00 € | 0,00 € | 0,00 € | 0,00 € | 0 % | 0,00 € |
+| DÉPOT | 1 (0) | 0,00 € | 0,00 € | 0,00 € | 0,00 € | 0 % | 0,00 € |
+| ENEDIS - FERDINAND VEST | 1 (0) | 0,00 € | 0,00 € | 0,00 € | 0,00 € | 0 % | 0,00 € |
+| ENEDIS 8 rue Saint Blaise | 1 (1) | 571,45 € | 571,45 € | 571,45 € | 1 682,10 € | 100 % | 0,00 € |
+| FOUGERAY | 6 (6) | 0,00 € | 0,00 € | 0,00 € | 142 511,63 € | 0 % | 0,00 € |
+| Fourmond | 5 (4) | 80 451,11 € | 80 451,11 € | 80 451,11 € | 110 031,09 € | 84 % | 0,00 € |
+| GILDAS BAUGE 2 | 1 (1) | 23 400,18 € | 23 400,18 € | 23 400,18 € | 70 050,23 € | 91 % | 0,00 € |
+| Giquello | 3 (0) | 0,00 € | 0,00 € | 0,00 € | 0,00 € | 0 % | 0,00 € |
+| Kathleen BILLAUD | 2 (1) | 14 414,40 € | 14 414,40 € | 14 414,40 € | 22 442,29 € | 81 % | 0,00 € |
+| La flèche - OBRAS | 1 (0) | 0,00 € | 0,00 € | 0,00 € | 0,00 € | 0 % | 0,00 € |
+| LAMARTINE | 1 (0) | 0,00 € | 0,00 € | 0,00 € | 0,00 € | 0 % | 0,00 € |
+| Laverie | 1 (0) | 0,00 € | 0,00 € | 0,00 € | 0,00 € | 0 % | 0,00 € |
+| LOU | 1 (1) | 15,32 € | 15,32 € | 15,32 € | 0,00 € | 0 % | 0,00 € |
+| Louison | 4 (4) | 89,21 € | 89,21 € | 89,21 € | 149 106,52 € | 0 % | 0,00 € |
+| MAUDUIT | 1 (1) | 26 726,31 € | 26 726,31 € | 26 726,31 € | 28 722,43 € | 100 % | 0,00 € |
+| METOIS | 1 (1) | 7 204,37 € | 7 204,37 € | 7 204,37 € | 85 536,18 € | 97 % | 0,00 € |
+| Montilliers | 5 (5) | 27 905,93 € | 27 905,93 € | 27 905,93 € | 146 791,24 € | 15 % | 0,00 € |
+| PAC - 21 Rue de la Mare 49620 | 1 (0) | 0,00 € | 0,00 € | 0,00 € | 0,00 € | 0 % | 0,00 € |
+| Parties communes | 1 (0) | 0,00 € | 0,00 € | 0,00 € | 0,00 € | 0 % | 0,00 € |
+| PLANCHER ROLAND | 2 (2) | 1 792,55 € | 1 792,55 € | 1 792,55 € | 4 419,95 € | 100 % | 0,00 € |
+| R+1 T2 | 1 (0) | 0,00 € | 0,00 € | 0,00 € | 0,00 € | 0 % | 0,00 € |
+| R+2 T2 | 1 (0) | 0,00 € | 0,00 € | 0,00 € | 0,00 € | 0 % | 0,00 € |
+| RDC - T2 | 1 (0) | 0,00 € | 0,00 € | 0,00 € | 0,00 € | 0 % | 0,00 € |
+| Rénovation parties communes | 1 (0) | 0,00 € | 0,00 € | 0,00 € | 0,00 € | 0 % | 0,00 € |
+| Rénovation T2 | 1 (0) | 0,00 € | 0,00 € | 0,00 € | 0,00 € | 0 % | 0,00 € |
+| Studio | 1 (0) | 0,00 € | 0,00 € | 0,00 € | 0,00 € | 0 % | 0,00 € |
+| Studio - Saint Blaise | 1 (0) | 0,00 € | 0,00 € | 0,00 € | 0,00 € | 0 % | 0,00 € |
+| Tom & Camille | 3 (3) | 83 834,68 € | 83 834,68 € | 83 834,68 € | 72 072,72 € | 100 % | 0,00 € |
+| Tourbouton | 3 (3) | 11 419,20 € | 11 419,20 € | 11 419,20 € | 38 626,21 € | 49 % | 0,00 € |
+| VERRON Jean-René | 1 (0) | 0,00 € | 0,00 € | 0,00 € | 0,00 € | 0 % | 0,00 € |
+| **Total (40 opérations)** | 83 (45) | 429 997,30 € | 429 997,30 € | 429 997,30 € | 1 060 555,32 € | — | 0,00 € |
+
+### Plan de test du lot 4
+
+1. **Interrupteur coupé** : ouvrir un chiffrage, la fiche d'un bien, une
+   fiche Opération et la page Finance Invest : rien de nouveau (seul le
+   libellé « Travaux estimés TTC (€) » change sur la fiche du bien).
+2. Mettre l'interrupteur sur « Admins seulement (tests) », transmettre le
+   bien de Montilliers (lot 2), puis ouvrir le chiffrage d'un chantier de
+   Montilliers : l'encart montre le budget (TTC et HT estimé) et le devis de
+   l'opération ; il passe en orange si le devis dépasse le budget HT estimé.
+   Rien n'est bloqué.
+3. Fiche du bien et fiche Opération : le tableau à trois colonnes ; le coût
+   réel indique « disponible à la fin des travaux » tant qu'un chantier
+   n'est pas terminé.
+4. Page Finance Invest : la liste des biens transmis, visible seulement pour
+   admin et direction.
+5. Sur une opération dont tous les chantiers sont terminés : le coût réel
+   affiché côté Invest est identique au coût total réel de la page Opération
+   de la Rénovation.
+
+### Points en suspens
+
+- **Avoirs fournisseurs** : le chargement des coûts utilisé côté serveur
+  (exports, résumés) tient compte des avoirs fournisseurs imputés aux
+  chantiers ; les écrans (page Opération, fiche chantier, et donc le lot 4)
+  ne les lisent pas. Aucun avoir n'est imputé aujourd'hui (base lue le
+  10/12/2026), donc aucun écart réel ; mais dès qu'il y en aura, écrans et
+  exports pourront différer. Non traité ici : la façon de compter les avoirs
+  n'a pas été modifiée.
+- Aucun bien n'est encore transmis dans la base : les écrans du lot 4
+  n'afficheront rien avant la première transmission.
+- Un chantier encore « à l'étude » n'entre pas dans le « devis de
+  l'opération » de l'encart (il est nommé comme non compté).
+
 ---
 
 ## Questions pour François
@@ -902,6 +1072,13 @@ ou « OK sauf Q11 : oui pour les commerciaux ».
 | 09/12/2026 | François garde la règle stricte (option A) : l'équipe Rénovation importera les devis signés manquants (8 logements sur 46 démarrés ont l'étape validée au 09/12) | — |
 | 09/12/2026 | François : pas de notification pour le passé. Mécanisme : mémoire de la tâche dans les réglages (`passerelles_travaux_vus`), sans nouvelle table. Un événement déjà atteint au premier passage, pour une opération transmise déjà avancée, ou après un nouvel enregistrement du réglage de l'interrupteur (coupé puis rouvert) est noté sans notification. Limite assumée : changer la position ou le responsable des transmissions fait aussi un passage silencieux | Supprimer la clé `passerelles_travaux_vus` : le passage suivant redevient un point de départ silencieux |
 | 09/12/2026 | Migration `20261203120000_invest_notifications_destinataire` appliquée par la session principale : version 20261209163456, fichier renommé, références mises à jour. Un refus de doublon par la base (erreur 23505) = « déjà notifié » | Repli sans les colonnes conservé dans la tâche |
+| 09/12/2026 | Lot 3 en ligne. Lot 4 lancé | — |
+| 10/12/2026 | Lot 4 : arrêt avant code, aucun moyen de lire le coût réel côté Invest sans recalcul ; options proposées (A : mettre en commun le chargement de la page Opérations) et question HT/TTC du budget | — |
+| 10/12/2026 | François : « A et 1, oui pour le libellé TTC ». A : le chargement des coûts de la page Opérations est mis en commun et réutilisé côté Invest, limité aux chantiers de l'opération. 1 : budget en TTC et HT estimé (÷ 1,10 du Simulateur), écarts en HT. Libellé « Travaux estimés TTC (€) » sur la fiche du bien, hors interrupteur | Couper l'interrupteur (le libellé : revenir à l'ancien texte) |
+| 10/12/2026 | Lot 4 : preuve sur les vraies données (lues le 10/12/2026) : coût total réel identique au centime avant / après mise en commun, limité ou non (40 opérations, 83 chantiers, total 429 997,30 €) | — |
+| 10/12/2026 | Lot 4 : découverte, le chargement des coûts côté serveur (exports) compte les avoirs fournisseurs, les écrans non. 0 avoir imputé aujourd'hui. Laissé tel quel (hors périmètre), noté en point en suspens | — |
+| 10/12/2026 | Lot 4 : l'entrée du journal des mises à jour est placée sous les entrées du 09/12 du Plan v2, et non tout en haut, parce que des contrôles existants exigent que ces entrées ne soient précédées que d'entrées du même jour | Déplacer l'entrée |
+| 10/12/2026 | Lot 4 rendu, arrêt en attente de François : feu vert pour la fusion (aucune migration) | — |
 
 ## Migrations
 
@@ -912,6 +1089,9 @@ ou « OK sauf Q11 : oui pour les commerciaux ».
 | 3 (réutilisée) | `20261209163456_invest_notifications_destinataire.sql` (projet « refonte Invest », numéro d'origine 20261203120000) | 3 colonnes facultatives et 2 index sur les notifications Invest (destinataire par compte, « une seule fois » garanti par la base) | **appliquée le 09/12/2026** par la session principale : version 20261209163456, 3 colonnes + 2 index, 93 lignes existantes inchangées ; fichier renommé |
 
 ## Ce qui reste à faire par François
+
+- **Lot 4** : autoriser la mise en ligne (aucune migration). Ensuite, ouvrir
+  l'interrupteur quand il le souhaite (admins, puis tout le monde).
 
 - **Lot 3** : autoriser la mise en ligne (aucune migration propre au lot 3).
   Règle stricte du devis signé gardée : l'équipe Rénovation importe les devis
@@ -937,3 +1117,55 @@ Lot 1 : voir « Plan de test du lot 1 » dans la section du lot 1.
 Lot 2 : voir « Plan de test du lot 2 » dans la section du lot 2.
 
 Lot 3 : voir « Plan de test du lot 3 » dans la section du lot 3.
+
+Lot 4 : voir « Plan de test du lot 4 » dans la section du lot 4.
+
+## Synthèse de fin de projet (brouillon, à finaliser après mise en ligne du lot 4)
+
+Tout le projet est derrière l'interrupteur « Passerelles Invest » (Réglages
+Rénovation, onglet Outils) : « Coupé », « Admins seulement (tests) » ou
+« Tout le monde ». Coupé, l'application reste comme avant, à une exception
+près : le libellé « Travaux estimés TTC (€) » de la fiche du bien (lot 4).
+
+### Ce qui change pour les conducteurs et chargés d'affaires (Rénovation)
+
+- Une fiche client Rénovation peut être reliée à l'investisseur Invest
+  correspondant (lot 1), et une fiche peut être proposée à l'Invest.
+- Un bien acheté côté Invest arrive dans la Rénovation sous forme
+  d'opération, avec sa provenance (bien, budget figé, acquéreur) et une
+  notification au chargé d'affaires (lot 2).
+- Au chiffrage, un encart rappelle le budget Invest de l'opération et passe
+  en orange si le devis le dépasse, sans rien bloquer (lot 4).
+
+### Ce qui change pour l'équipe Invest
+
+- Sur la fiche du bien : l'avancement des travaux, les devis signés, ce qui
+  est facturé et réglé, avec des notifications aux étapes clés (lot 3).
+- Le budget transmis, les devis signés et, à la fin des travaux, le coût réel
+  total, avec les écarts au budget (lot 4). Jamais d'heures, de détail des
+  coûts ni de marge.
+
+### Ce qui change pour la direction
+
+- Page Finance Invest (admin et direction) : la liste des biens transmis avec
+  budget, devis et coût réel, et les écarts en % (lot 4).
+
+### Points en suspens
+
+- Choisir le « Responsable des transmissions Invest » dans les Réglages
+  (lot 2).
+- Faire importer les devis signés manquants côté Rénovation (règle stricte
+  du devis signé, lot 3).
+- Avoirs fournisseurs : comptés dans les exports, pas dans les écrans (lot 4).
+- Ouvrir l'interrupteur (admins, puis tout le monde).
+
+### Entrées du journal des mises à jour
+
+- Lot 1 : « Passerelles Invest ↔ Rénovation : relier une même personne des
+  deux côtés (désactivé par défaut) »
+- Lot 2 : « Passerelles Invest ↔ Rénovation : transmettre un bien acheté à
+  la Rénovation (désactivé par défaut) »
+- Lot 3 : « Passerelles Invest ↔ Rénovation : l'Invest suit les travaux d'un
+  bien transmis (désactivé par défaut) »
+- Lot 4 : « Passerelles Invest ↔ Rénovation : budget Invest, devis et coût
+  réel d'un bien transmis (désactivé par défaut) »

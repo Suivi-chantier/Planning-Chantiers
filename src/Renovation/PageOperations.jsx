@@ -44,8 +44,9 @@ import { useIsMobile } from "../hooks";
 // Tâche 10 : cases du bandeau (module pur, valeurs déjà calculées).
 import { tuilesBandeauOperation, TONS_BANDEAU_OP } from "./bandeauOperation.js";
 import { QCD_COULEURS } from "./qcdAffichage.js";
-import { computeChantierFinance, eur, fmtH, couleurMarge } from "../chantierFinance";
-import { chargerAchatsTermines, achatsTerminesParChantier } from "./achatsLotsTermines";
+import { eur, fmtH, couleurMarge } from "../chantierFinance";
+import { chargerDonneesFinanceOperations } from "./financeOperationsDonnees.js";
+import { financeParChantier } from "./financeOperations.js";
 import { seriesReellesChantier, consoliderSeries, fusionnerSeriesPourGraphe } from "./diagrammeFinancier";
 import { loadReferencesFinancieres } from "./referenceFinanciere";
 import { serieProductionGeneree, consoliderProductionGeneree, ajouterProductionAuGraphe } from "./productionGeneree";
@@ -144,14 +145,6 @@ function ProgressBar({ value, color, height = 6 }) {
       }}/>
     </div>
   );
-}
-
-// Pagination Supabase : au-delà de 1 000 lignes une requête simple TRONQUE en
-// silence — même garde-fou que Bilan semaine.
-// Tranches lues en parallèle (lireToutParTranches) et triées par id : sans
-// tri, deux tranches peuvent se recouvrir ou sauter des lignes (09/11/2026).
-function fetchTout(table, select) {
-  return lireToutParTranches((a, b) => supabase.from(table).select(select).order("id").range(a, b));
 }
 
 // Les statuts reconnus par l'écran : agregerOperation range sous « en cours »
@@ -345,46 +338,17 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
   }, [exportOuvert]);
 
   // ── Chargement : une passe pour toutes les opérations ──
+  // Lectures de la finance : financeOperationsDonnees.js (lot 4 des
+  // Passerelles, code déplacé tel quel ; partagé avec l'Invest).
   useEffect(() => {
     let actif = true;
     (async () => {
-      const erreurs = [];
-      const [ops, phRes, ptsRes, clRes, cfgRes, achatsRes] = await Promise.all([
+      const [ops, donnees] = await Promise.all([
         loadOperations(),
-        // select("*") volontaire : évite d'échouer si une colonne manque dans
-        // le schéma de cette instance (même précaution que la fiche Chantier).
-        // Lu par petites tranches de 10 phasages (11/11/2026) : la table pèse
-        // ~2,5 Mo (ouvrages + plan de travaux) ; d'un seul bloc, une connexion
-        // instable coupait le téléchargement (« Failed to fetch ») et toute la
-        // page tombait à 0 €. Une tranche coupée est relancée automatiquement.
-        lireToutParTranches((a, b) => supabase.from("phasages").select("*").order("id").range(a, b), 10),
-        fetchTout("pointages", "*"),
-        fetchTout("commande_lignes",
-          "id, libelle, reference, quantite, prix_unitaire, prix_total, materiau_id, lot_id, nature, ouvrage_id, chantier_id, created_at, commande:commandes(date_doc, created_at, fournisseur_nom, doc_type)"),
-        supabase.from("planning_config").select("key,value").in("key", ["taux_horaires", "taux_mo_previsionnel", "etats_financiers", "lots_travaux", "fg_taux_horaires"]),
-        chargerAchatsTermines(),
+        chargerDonneesFinanceOperations(),
       ]);
-      [["phasages", phRes], ["pointages", ptsRes], ["lignes de commande", clRes], ["réglages", cfgRes], ["lots « achats terminés »", achatsRes]]
-        .forEach(([nom, r]) => { if (r.error) erreurs.push(`${nom} : ${r.error.message}`); });
-
-      // Un phasage par chantier : le plus récent (même règle que le cron snapshot).
-      const parChantier = {};
-      (phRes.data || []).forEach((ph) => {
-        const cur = parChantier[ph.chantier_id];
-        if (!cur || String(ph.updated_at || "") > String(cur.updated_at || "")) parChantier[ph.chantier_id] = ph;
-      });
-      const phasages = Object.values(parChantier).filter((ph) => (ph.ouvrages || []).length > 0);
-      // Nombre de phasages par chantier : le voyant QCD d'un logement n'est
-      // affiché que s'il n'en a qu'un (sinon la fiche chantier et cette page
-      // pourraient ne pas lire le même phasage).
-      const nbPhasagesParChantier = {};
-      (phRes.data || []).forEach((ph) => { nbPhasagesParChantier[ph.chantier_id] = (nbPhasagesParChantier[ph.chantier_id] || 0) + 1; });
-
-      const ptsByChantier = {};
-      (ptsRes.data || []).forEach((p) => { (ptsByChantier[p.chantier_id] ||= []).push(p); });
-      const clByChantier = {};
-      (clRes.data || []).forEach((l) => { (clByChantier[l.chantier_id] ||= []).push(l); });
-      const cfg = Object.fromEntries((cfgRes.data || []).map((r) => [r.key, r.value]));
+      const erreurs = [...donnees.erreurs];
+      const { phasages } = donnees;
 
       const refsRes = await loadReferencesFinancieres(phasages.map((ph) => ph.chantier_id));
       if (refsRes.erreur) erreurs.push(`références figées : ${refsRes.erreur}`);
@@ -392,10 +356,10 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
       if (!actif) return;
       setOperations(ops || []);
       // `phasages` (filtré sur les phasages chiffrés) alimente les calculs ;
-      // `parChantier` garde AUSSI les phasages vides, dont l'export Markdown a
+      // `phasagesParChantier` garde AUSSI les phasages vides, dont l'export Markdown a
       // besoin pour dire « ce chantier n'a pas de phasage exploitable ».
-      setEtat({ charge: true, phasages, phasagesParChantier: parChantier, nbPhasagesParChantier, tousPhasages: phRes.data || [], ptsByChantier, clByChantier, cfg, refsParChantier: refsRes.parChantier || {}, erreurs,
-        achatsParChantier: achatsTerminesParChantier(achatsRes.data) });
+      setEtat({ charge: true, phasages, phasagesParChantier: donnees.phasagesParChantier, nbPhasagesParChantier: donnees.nbPhasagesParChantier, tousPhasages: donnees.tousPhasages, ptsByChantier: donnees.ptsByChantier, clByChantier: donnees.clByChantier, cfg: donnees.cfg, refsParChantier: refsRes.parChantier || {}, erreurs,
+        achatsParChantier: donnees.achatsParChantier });
     })();
     return () => { actif = false; };
   }, []);
@@ -406,20 +370,16 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
     if (!etat.charge) return {};
     // Chiffres : seulement les chantiers en exploitation (un chantier À
     // l'étude ou Perdu n'est pas vendu — règle unique estChantierActif).
-    const rattaches = new Set(chantiers.filter((c) => c.operation_id && estChantierActif(c, { inclureTermines: true })).map((c) => c.id));
-    const tauxHoraires = etat.cfg.taux_horaires || {};
-    const tauxMOPrev = parseFloat(etat.cfg.taux_mo_previsionnel) || 0;
+    // Entrées et appel de computeChantierFinance : financeParChantier
+    // (financeOperations.mjs), le même que l'Invest (lot 4 des Passerelles).
     const etatsFinanciers = etat.cfg.etats_financiers || null;
-    const lots = etat.cfg.lots_travaux?.items || [];
+    const finances = financeParChantier({ donnees: etat, chantiers, aujourdhui: new Date().toISOString().slice(0, 10), reglagesMarges });
     const out = {};
     etat.phasages.forEach((ph) => {
-      if (!rattaches.has(ph.chantier_id)) return;
+      const finance = finances[ph.chantier_id];
+      if (!finance) return;
       const pointages = etat.ptsByChantier[ph.chantier_id] || [];
       const commandeLignes = etat.clByChantier[ph.chantier_id] || [];
-      const finance = computeChantierFinance({ phasage: ph, pointages, commandeLignes, tauxHoraires, tauxMOPrev, lots,
-        tauxFG: etat.cfg.fg_taux_horaires, aujourdhui: new Date().toISOString().slice(0, 10),
-        achatsTermines: etat.achatsParChantier?.[ph.chantier_id] || [],
-        seuilsMarges: reglagesMarges.seuilsMarges, derivesHistoriques: reglagesMarges.derivesHistoriques });
       const reelles = seriesReellesChantier({
         finance, pointages, commandeLignes, etatsFinanciers,
         chantierNom: ph.chantier_nom || ph.chantier_id,
@@ -1306,7 +1266,7 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
       )}
       {passerellesActives && liensInvest.parOperation.get(String(op.id)) && (
         <ProvenanceInvestOperation T={T} op={op} lien={liensInvest.parOperation.get(String(op.id))} chantiersOp={chantiersOp}
-          onAllerMarquerPerdu={() => setOnglet("client")}/>
+          onAllerMarquerPerdu={() => setOnglet("client")} profil={profil} finParChantier={etat.charge ? finParChantier : null}/>
       )}
       <MenuOngletsHorizontal T={T} acc={acc} actif={onglet} onChange={setOnglet}
         ariaLabel={`Sections de l'opération ${op.nom}`}

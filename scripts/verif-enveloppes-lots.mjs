@@ -228,7 +228,13 @@ const ligne = (prix_total, lot_id, extra = {}) => ({ id: `l${Math.random()}`, pr
       // commandesAPasserLecture.mjs (client en paramètre, partagé avec le mail
       // récap du vendredi) ; commandesAPasserDonnees.js y délègue.
       + (ok(/lireLignesCommandesAvec\(supabase\)/.test(lire("src/Renovation/commandesAPasserDonnees.js")), "commandesAPasserDonnees délègue la lecture des lignes à commandesAPasserLecture"), lire("src/Renovation/commandesAPasserLecture.mjs")))
-    : "");
+    : "")
+    // Lot 4 des Passerelles (10/12/2026) : le chargement de la page Opérations
+    // est DÉPLACÉ tel quel dans financeOperationsDonnees.js (+ financeOperations.mjs),
+    // partagé avec l'Invest : on lit la page et ces deux fichiers.
+    + (f === "src/Renovation/PageOperations.jsx"
+      ? (ok(/chargerDonneesFinanceOperations\(\)/.test(lire(f)) && /financeParChantier\(/.test(lire(f)), "la page Opérations lit et calcule par financeOperations"), lire("src/Renovation/financeOperationsDonnees.js") + lire("src/Renovation/financeOperations.mjs"))
+      : "");
   Object.keys(lectures).forEach(f => {
     const s = lireAvecDonnees(f);
     ok(/lot_id, nature/.test(s), `${f} : lit lot_id et nature`);

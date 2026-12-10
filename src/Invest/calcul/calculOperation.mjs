@@ -18,6 +18,12 @@ import {
   GESTION_PRICES, DEFAULT_LOTS, BUDGET_SECTIONS, pmt, actLots, initBudgetState,
 } from "./constantesSimulation.mjs";
 
+// Coefficient de TVA du budget travaux du Simulateur (TVA 10 %, rénovation) :
+// budget détaillé HT × 1,10 = « Budget travaux TTC ». Exporté pour que les
+// Passerelles Invest ↔ Rénovation (lot 4) estiment le HT d'un budget TTC avec
+// le MÊME coefficient, sans le recopier.
+export const COEF_TVA_TRAVAUX = 1.10;
+
 export { GESTION_PRICES, DEFAULT_LOTS, BUDGET_SECTIONS, pmt, actLots, initBudgetState };
 
 // ─── Lecture d'une simulation enregistrée ────────────────────────────────────
@@ -144,7 +150,7 @@ export function calculerEntrees(entrees) {
   customDivers.forEach(cd=>{budgetSub+=(cd.qty||0)*(cd.price||0);});
   const budgetImp=budgetSub*(imprevusPct/100);
   const budgetCoef=(budgetSub+budgetImp)*coefEtat;
-  const budgetTTC=budgetCoef*1.10;
+  const budgetTTC=budgetCoef*COEF_TVA_TRAVAUX;
 
   return {
     fn, prixAchat, coutTotal, aLots, totLoyer, totLoyerAn, totGestMois, totGestAn, totCharges,
