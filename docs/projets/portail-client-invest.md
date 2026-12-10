@@ -165,7 +165,7 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 | 7 | Critères de recherche visibles (lecture seule) | en ligne | arrêt droits (accord de Matthieu le 10/12) | vue appliquée (20261210080649) ; 6 colonnes ; visiteur et compte sans portail refusés après application ; 68 contrôles verts | #506 |
 | 8 | Biens montrés : case « Montrer au client » et motif d'écart sur la recherche (`invest_propositions`) ; vue client | en ligne | arrêt droits (accord de Matthieu le 10/12) | migration appliquée (20261210094348) ; 14 propositions, 0 montrée ; 4 contraintes ; visiteur et compte sans portail refusés après application ; 70 contrôles verts | #513 |
 | 9a | Envoi d'une opportunité validée au client ; liste et fiche (textes et chiffres de la version validée) dans le portail | en ligne | arrêt droits (accord de Matthieu le 10/12) | migration appliquée (20261210104716) ; 0 envoi ; visiteur, compte sans portail refusés après application ; envoi et aperçu refusés hors droits ; banc 25 tests vert ; contrôles verts | #518 |
-| 9b | Photos (liens temporaires) et mémorandum figé de la version validée dans le portail | en attente de François (contrôle rouge après 2 corrections + migration et fonction Edge non appliquées) | arrêt droits | aucune photo ni page interne servie hors version validée ; banc 65/65 sur la vraie base (annulé) ; 87 contrôles verts, 1 rouge (script de test) | #526 |
+| 9b | Photos (liens temporaires) et mémorandum figé de la version validée dans le portail | en ligne | arrêt droits (accord de Matthieu le 10/12) | migration appliquée (20261210141628), fonction Edge portail-proposition-photos déployée (v1, refuse sans connexion) ; vue, photos, figeage et chemins refusés hors droits après application ; banc 65/65 ; 94 contrôles verts après la 3e correction autorisée | #526 |
 | 10 | Réponse du client (3 choix, motif, délai 3 jours, « Sans réponse » après) | à faire | auto + migration additive | réponse après délai refusée ; tâche conseiller créée | |
 | 6b | Lien de réservation Google Agenda du conseiller (rendez-vous téléphonique par défaut) dans sa fiche | en ligne (avec la tâche 6) | auto + migration additive | seuls les liens Google Agenda acceptés par la base ; sans lien : pas de bouton | #497 |
 | 11 | « Intéressé » → tâche conseiller + page de réservation du conseiller | à faire | auto | tâche créée une seule fois même si le client clique deux fois | |
@@ -206,13 +206,12 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 
 ## Questions ouvertes (à trancher avant la tâche concernée)
 
-**En attente (10/12/2026) — tâche 9b :** « Autorises-tu (1) une 3e correction
-limitée au script de test rouge, (2) l'application de la migration 9b et le
-déploiement de la fonction portail-proposition-photos, (3) les choix par
-défaut sur les cas douteux : total « Investissement global (honoraires
-inclus) » montré sans détail, typologie et mentions avant/après travaux
-montrées, texte libre du conseiller montré ? » Éléments : compte rendu 9b ;
-demande de fusion #526.
+**Aucune question en attente au 10/12/2026.**
+
+**Tranchée le 10/12/2026 :** tâche 9b — « oui, applique-la » : 3e correction du
+script de test autorisée, migration et fonction Edge mises en service ; montrés
+au client : total « Investissement global (honoraires inclus) » sans détail,
+typologie, lots avant / après, texte d'accompagnement du conseiller.
 
 **Tranchée le 10/12/2026 :** tâche 9a, envoi des propositions — « oui, applique-la ».
 
@@ -625,7 +624,7 @@ identiques. Base : 3 opportunités, 4 versions toutes validées, 14 dossiers
 sous mission signée, 2 comptes portail. Captures (exemple issu des tests,
 données fictives) dans `docs/projets/captures/portail-t9/`.
 
-### Tâche 9b — photos et mémorandum (10/12/2026, en attente de François)
+### Tâche 9b — photos et mémorandum (10/12/2026, en ligne)
 
 Demande de fusion #526 (branche `claude/portail-t9b-memorandum-202612101053`),
 migration `20261210170000_portail_client_invest_photos_memorandum.sql` et
@@ -643,5 +642,15 @@ contrôle « Verify Portail client Invest » reste rouge après 2 corrections
 test incomplète et options de compilation manquantes — défaut du script, pas
 du produit). Cas douteux listés dans la question en attente.
 
-**Prochaine étape pour la session qui reprend :** attendre la réponse de
-François sur la tâche 9b.
+Suite (10/12) : 3e correction limitée au script de test (base de test complète,
+options de compilation) → 94 contrôles verts. Les 4 éléments retenus étaient
+déjà montrés : aucun changement de migration. Une migration d'une autre
+session (20261210104904, suivi des demandes d'opportunités) appliquée entre-temps
+ne touche pas le portail (vérifié). Migration appliquée (20261210141628) ;
+fonction Edge déployée ; après application : protection « réservé aux
+collaborateurs » en place, aucun droit visiteur, compte sans portail : 0 ligne,
+photos / figeage / chemins refusés ; #526 fusionnée, déploiement terminé,
+application ouverte sans erreur.
+
+**Prochaine étape pour la session qui reprend :** tâche 10 (réponse du client
+à une proposition : 3 choix, motif, délai de 3 jours).
