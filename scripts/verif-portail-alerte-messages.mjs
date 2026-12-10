@@ -413,7 +413,10 @@ test("21. écran du bandeau : construit sans la base ; états distincts à l'éc
   const sortie = join(cache, `bandeau-${Date.now()}.mjs`);
   await esbuild.build({ entryPoints: [join(racine, "src/Invest/crm/AlerteMessagesEcran.jsx")], outfile: sortie, bundle: true, format: "esm", platform: "node",
     jsx: "automatic", loader: { ".js": "jsx" }, packages: "external", resolveExtensions: [".jsx", ".js", ".mjs", ".json"], logLevel: "silent",
-    plugins: [{ name: "interdit-supabase", setup(b) { b.onResolve({ filter: /supabase/ }, (x) => ({ errors: [{ text: `import interdit : ${x.path}` }] })); } }] });
+    plugins: [{ name: "bouchons", setup(b) {
+      b.onResolve({ filter: /\/supabase$/ }, () => ({ path: "supabase", namespace: "bouchon" }));
+      b.onLoad({ filter: /.*/, namespace: "bouchon" }, () => ({ loader: "js", contents: `export const supabase = new Proxy({}, { get() { throw new Error("appel à la base pendant l'affichage"); } });` }));
+    } }] });
   const Bandeau = (await import(`file://${sortie.replace(/\\/g, "/")}`)).default;
   const T = { text: "#111", textMuted: "#555" };
   const h = (lecture, maintenant = "2026-12-10T10:00:00Z", extra = {}) => rendre(Bandeau, { T, alerte: alerteMessages({ lecture, maintenant, utilisateurs: UT, baseNonAJour, ...extra }) });

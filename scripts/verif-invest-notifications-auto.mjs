@@ -26,7 +26,7 @@ const dossier = (id, extra = {}) => ({
 });
 const colonnes = (decision = [], watch = [], delegated = []) => ({ decision, watch, delegated, done: [] });
 
-ok("catégories dans l'ordre d'urgence : En retard, Bloqué, Aujourd'hui, Confié par un collègue", () => {
+ok("catégories dans l'ordre d'urgence : En retard, Bloqué, Aujourd'hui, Message d'un client, Confié par un collègue", () => {
   assert.deepEqual(N.CATEGORIES.map((c) => c.libelle), ["En retard", "Bloqué", "Aujourd'hui", "Message d'un client", "Confié par un collègue"]);
 });
 
@@ -105,7 +105,7 @@ ok("la boîte : une seule liste classée (retard, bloqué, aujourd'hui, confié)
   assert.deepEqual(boite.map((e) => e.titre), ["R2", "R1", "B", "A", "Tâche confiée", "Ancienne tâche"]);
   assert.equal(N.compterNonLues(boite), 4, "R1 lue et l'ancienne tâche lue ne comptent pas");
   const g = N.grouperParCategorie(boite);
-  assert.deepEqual(g.map((x) => x.libelle), ["En retard", "Bloqué", "Aujourd'hui", "Message d'un client", "Confié par un collègue"]);
+  assert.deepEqual(g.map((x) => x.libelle), ["En retard", "Bloqué", "Aujourd'hui", "Confié par un collègue"], "catégorie vide (« Message d'un client ») non listée");
   assert.equal(N.grouperParCategorie([]).length, 0);
 });
 
