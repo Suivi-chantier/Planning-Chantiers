@@ -22,6 +22,7 @@ import {
 } from "./commun.mjs";
 import { photoValide, telephoneLisible } from "./carteConseiller.mjs";
 import { htmlMentionPleinCadre, cssVisuel } from "../natureVisuel.mjs";
+import { villeOuSecteur } from "./lieuPublic.mjs"; // ville mise en forme (tâche P2c réseaux)
 
 // Tâches P2 / P2b réseaux : la photo de fond est la photo principale du support, réelle ou
 // visuel de projection (décision de Matthieu du 10/12/2026). Pour un rendu, la mention
@@ -80,7 +81,7 @@ export function construireImage(pub, { logoUrl = LOGO_FICHE_DEFAUT, filigrane = 
   if (format && format !== "portrait") return construireImageReseau(pub, { logoUrl, filigrane, format: formatImage(format) });
   const logo = urlSure(logoUrl) || LOGO_FICHE_DEFAUT;
   const photo = urlSure(pub.photos[0]?.url);
-  const lieu = pub.localisation?.ville || pub.ville || pub.secteur;
+  const lieu = villeOuSecteur(pub.localisation?.ville || pub.ville, pub.secteur);
   const cartes = pub.indicateurs.map((i) => `<div class="k"><b>${esc(i.texte)}</b><i>${esc(i.libelle)}</i>${i.nature ? `<small>${esc(i.nature)}</small>` : ""}</div>`).join("");
   const mentions = pub.mentions.map((m, i) => `<p class="${i === 0 ? "mo" : "mc"}">${esc(m)}</p>`).join("");
   const corps = `<div class="pf-image" style="width:${IMAGE_LARGEUR}px;height:${IMAGE_HAUTEUR}px">
@@ -199,7 +200,7 @@ function construireImageReseau(pub, { logoUrl, filigrane, format: f }) {
   const classe = `pf-image-${f.id}`;
   const logo = urlSure(logoUrl) || LOGO_FICHE_DEFAUT;
   const photo = urlSure(pub?.photos?.[0]?.url);
-  const lieu = couper(pub?.localisation?.ville || pub?.ville || pub?.secteur, g.villeMax);
+  const lieu = couper(villeOuSecteur(pub?.localisation?.ville || pub?.ville, pub?.secteur), g.villeMax);
   const indics = indicateursDuFormat(pub, f.id);
   const cartes = indics.map((i) => `<div class="k"><b>${esc(txt(i.texte))}</b><i>${esc(couper(i.libelle, g.libMax))}</i>${i.nature ? `<small>${esc(couper(i.nature, 20))}</small>` : ""}</div>`).join("");
   const cols = f.id === "story" ? 2 : Math.max(1, Math.min(g.cols, indics.length));

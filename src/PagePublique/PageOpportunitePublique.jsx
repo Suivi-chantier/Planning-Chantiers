@@ -29,7 +29,7 @@ import React, { useEffect, useState } from "react";
 import { htmlLogoGroupe, LOGO_SYMBOLE_DEFAUT } from "../Invest/logoGroupe.js";
 import { urlCarteVille, cleGoogleMapsNavigateur } from "../Invest/opportunites/supports/carteVille.js";
 import { lienTelephone, lienWhatsappPublic, lienRdvValide, photoValide, initiales, ROLE_PUBLIC, telephoneLisible } from "../Invest/opportunites/supports/carteConseiller.js";
-import { lieuPublic } from "../Invest/opportunites/supports/lieuPublic.js";
+import { lieuPublic, majusculesCommune } from "../Invest/opportunites/supports/lieuPublic.js";
 import { validerDemande, resumeErreurs, LIBELLES_CHAMPS, MESSAGE_MERCI, MESSAGE_MERCI_CONFIRMATION } from "../Invest/opportunites/demandePublique.js";
 import { photosPagePublique, MENTION_PROJECTION } from "../Invest/opportunites/natureVisuel.js";
 import ConseillerFlottant from "./ConseillerFlottant.jsx";
@@ -114,7 +114,7 @@ const chiffresTel = (t) => String(t || "").replace(/[^\d+]/g, "");
 export function lienDossier(rep) {
   const email = rep?.coordonnees?.email;
   if (!email) return null;
-  const objet = `Dossier complet — ${[rep.titre, rep.ville].filter(Boolean).join(" — ")}`;
+  const objet = `Dossier complet — ${[rep.titre, majusculesCommune(rep.ville)].filter(Boolean).join(" — ")}`;
   return `mailto:${email}?subject=${encodeURIComponent(objet)}`;
 }
 export function lienRendezVous(rep) {
@@ -122,7 +122,7 @@ export function lienRendezVous(rep) {
   if (tel) return `tel:${tel}`;
   const email = rep?.coordonnees?.email;
   if (!email) return null;
-  return `mailto:${email}?subject=${encodeURIComponent(`Demande de rendez-vous — ${[rep.titre, rep.ville].filter(Boolean).join(" — ")}`)}`;
+  return `mailto:${email}?subject=${encodeURIComponent(`Demande de rendez-vous — ${[rep.titre, majusculesCommune(rep.ville)].filter(Boolean).join(" — ")}`)}`;
 }
 
 function Etat({ titre, texte }) {
@@ -215,7 +215,7 @@ function FormulaireInteret({ jeton, rep, objet, onFermer }) {
     <div className="pp-form-fond" role="dialog" aria-modal="true" aria-label={TITRES_FORMULAIRE[objet] || "Je suis intéressé"} onClick={(e) => { if (e.target === e.currentTarget) onFermer(); }}>
       <div className="pp-form">
         <h2>{TITRES_FORMULAIRE[objet] || "Je suis intéressé"}</h2>
-        <p className="pp-mention" style={{ margin: 0 }}>{[rep.titre, rep.ville].filter(Boolean).join(" — ")}</p>
+        <p className="pp-mention" style={{ margin: 0 }}>{[rep.titre, majusculesCommune(rep.ville)].filter(Boolean).join(" — ")}</p>
         {envoi.statut === "ok" ? (
           <>
             <div className="pp-msg-ok" role="status">{envoi.message}</div>
@@ -290,7 +290,7 @@ export default function PageOpportunitePublique() {
         if (r.status === 429) return setEtat({ statut: "limite", rep: null });
         if (!r.ok) return setEtat({ statut: "erreur", rep: null });
         const rep = await r.json();
-        document.title = [rep.titre || "Opportunité", rep.ville].filter(Boolean).join(" — ") + " · Profero Invest";
+        document.title = [rep.titre || "Opportunité", majusculesCommune(rep.ville)].filter(Boolean).join(" — ") + " · Profero Invest";
         setEtat({ statut: "ok", rep });
       } catch { if (!annule) setEtat({ statut: "erreur", rep: null }); }
     })();
@@ -356,7 +356,7 @@ export default function PageOpportunitePublique() {
           <div className="pp-carte"><h2>Localisation</h2>
             <p style={{ margin: 0, fontWeight: 700 }}>{lieu}</p>
             <p className="pp-mention" style={{ margin: "2px 0 0" }}>Adresse exacte communiquée aux investisseurs qualifiés</p>
-            <img className="pp-carte-ville" src={carte} alt={`Carte : ${rep.ville}, France`} loading="lazy" onError={() => setCarteKo(true)} />
+            <img className="pp-carte-ville" src={carte} alt={`Carte : ${majusculesCommune(rep.ville)}, France`} loading="lazy" onError={() => setCarteKo(true)} />
           </div>
         )}
 

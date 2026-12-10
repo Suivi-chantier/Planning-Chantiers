@@ -29,6 +29,7 @@ import {
 import { htmlCarteVille, cssCarteVille, TAILLE_CARTE_FICHE } from "./carteVille.mjs";
 import { HAUTEUR_PAGE_FICHE, planUnePage, planCouvre } from "./paginationFiche.mjs";
 import { htmlImageVisuel, htmlMentionPleinCadre, cssVisuel, aProjection } from "../natureVisuel.mjs";
+import { villeOuSecteur } from "./lieuPublic.mjs";
 
 export const VARIANTES = Object.freeze({ A: "fiche-a", C: "fiche-c" });
 
@@ -163,7 +164,7 @@ function rangsA(pub, logo, cleCarte) {
   const hero = urlSure(pub.photos[0]?.url);
   // Visuel de projection (tâche P2 réseaux) : mention incrustée sur l'image, non retirable.
   const autres = pub.photos.slice(1, 5).map((p) => ({ u: urlSure(p.url), p })).filter((x) => x.u);
-  const lieu = pub.localisation?.ville || pub.ville || pub.secteur;
+  const lieu = villeOuSecteur(pub.localisation?.ville || pub.ville, pub.secteur); // ville mise en forme (tâche P2c réseaux)
   const gauche = [
     blocProjet(pub),
     pub.points_forts.length ? sec("points", "Points forts", htmlPointsForts(pub)) : null,
@@ -194,7 +195,7 @@ function rangsA(pub, logo, cleCarte) {
 
 function rangsC(pub, logo) {
   const bande = pub.photos.slice(0, 4).map((p) => ({ u: urlSure(p.url), p })).filter((x) => x.u);
-  const lieu = pub.localisation?.ville || pub.ville || pub.secteur;
+  const lieu = villeOuSecteur(pub.localisation?.ville || pub.ville, pub.secteur); // ville mise en forme (tâche P2c réseaux)
   const col1 = [
     blocProjet(pub),
     pub.points_forts.length ? sec("points", "Points forts", htmlPointsForts(pub)) : null,

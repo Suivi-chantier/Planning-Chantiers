@@ -18,6 +18,7 @@ import {
 } from "../src/Invest/opportunites/pagePublique.mjs";
 import { donneesPubliquesAFiger, peutActiverPagePublique } from "../src/Invest/opportunites/pagePubliqueFigee.mjs";
 import { creerLimiteur } from "../api/_lib/limiteDebit.js";
+import { majusculesCommune } from "../src/Invest/opportunites/supports/lieuPublic.mjs";
 
 const require = createRequire(import.meta.url);
 const { creerHandler } = require("../api/opportunite-publique.js");
@@ -410,7 +411,8 @@ test("6c. liens des boutons : e-mail et téléphone des coordonnées ; bouton ma
   // le composant est du JSX : on teste ses deux fonctions de lien en les extrayant du source
   const src = lire("src/PagePublique/PageOpportunitePublique.jsx");
   const corps = src.slice(src.indexOf("const chiffresTel"), src.indexOf("function Etat"));
-  const { lienDossier, lienRendezVous } = new Function(`${corps.replaceAll("export function", "function")}; return { lienDossier, lienRendezVous };`)();
+  // `majusculesCommune` (tâche P2c réseaux, ville mise en forme dans l'objet du message) : importée par le composant.
+  const { lienDossier, lienRendezVous } = new Function("majusculesCommune", `${corps.replaceAll("export function", "function")}; return { lienDossier, lienRendezVous };`)(majusculesCommune);
   const rep = reponsePublique(colonne, { opportuniteId: OPP_ID });
   assert.match(lienDossier(rep), /^mailto:contact@exemple\.test\?subject=Dossier%20complet/);
   assert.equal(lienRendezVous(rep), "tel:0123456789");

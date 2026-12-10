@@ -47,6 +47,7 @@ import { formatImage } from "./supports/imageDiffusion.mjs";
 import { coordonneesPropres } from "./supports/carteConseiller.mjs";
 import { lieuPublic } from "./supports/lieuPublic.mjs";
 import { visibiliteFigee } from "./supports/informationsPubliees.mjs";
+import { apercuMontreProjection, descriptionApercu } from "./apercuProjection.mjs";
 
 export const LONGUEUR_JETON = 32;
 export const DUREE_URL_PHOTO_SECONDES = 1800; // ≤ 1 h
@@ -125,12 +126,16 @@ export function reponsePublique(colonne, { urlsParChemin = {}, opportuniteId } =
 // ─── Aperçu de lien (Open Graph) ─────────────────────────────────────────────
 export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
 
-/** Titre et description de l'aperçu : ville / secteur seulement, jamais d'adresse. */
-export function textesApercu(rep) {
+/**
+ * Titre et description de l'aperçu : ville / secteur seulement, jamais d'adresse.
+ * `projection` (tâche P2c réseaux) : l'image d'aperçu est un rendu → la description
+ * commence par « Visuel de projection non contractuel · » (apercuProjection.mjs).
+ */
+export function textesApercu(rep, { projection = false } = {}) {
   const lieu = lieuPublic(rep?.ville, rep?.secteur); // secteur = ville : une seule fois (tâche 3j réseaux)
   const titre = [rep?.titre || "Opportunité d'investissement", lieu].filter(Boolean).join(" — ");
   const description = rep?.accroche || "Opportunité d'investissement immobilier — Profero Invest.";
-  return { titre: titre.slice(0, 120), description: description.slice(0, 200) };
+  return { titre: titre.slice(0, 120), description: descriptionApercu(description, { projection }) };
 }
 
 // ─── Image d'aperçu « paysage » (réseaux sociaux, tâche 2) ──────────────────
@@ -197,8 +202,9 @@ export function etatApercuLien(supports, { opportuniteId, versionCouranteId } = 
  * `urlApercu` (tâche 2 réseaux) : adresse de l'image paysage figée ; absente → photo principale.
  */
 export function balisesOpenGraph(rep, { urlPage = "", urlApercu = "" } = {}) {
-  const { titre, description } = textesApercu(rep);
   const paysage = typeof urlApercu === "string" && /^https:\/\//.test(urlApercu) ? urlApercu : "";
+  // Tâche P2c : image d'aperçu = rendu (photo principale, ou fond de l'image paysage) → mention écrite en tête.
+  const { titre, description } = textesApercu(rep, { projection: apercuMontreProjection(rep, { paysage: !!paysage }) });
   // Tâche P2b : la photo principale, même un visuel de projection. Son fichier (copie de
   // l'opportunité) porte la mention dessinée dans l'image (photosSupabase.js, bandeau en bas).
   const image = paysage || (rep?.photos || []).find((p) => p.principale)?.url || "";
