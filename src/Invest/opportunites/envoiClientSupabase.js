@@ -4,12 +4,37 @@
 // invest_envoyer_opportunite (vérifie la version validée et les droits) et invest_retirer_envoi_opportunite.
 // Aucun e-mail n'est envoyé.
 
-/** Envois de l'opportunité (colonnes du bureau). Erreur rendue telle quelle : « base pas à jour » se reconnaît au code. */
+/** Colonnes de la vue bureau des envois (tâche 10) : envoi + état de la réponse calculé par la base à la lecture. */
+export const COLONNES_SUIVI_ENVOIS = "id,opportunite_id,version_id,client_id,statut,envoye_le,repondre_avant,retiree_le,titre,etat_reponse,reponse,reponse_motif,reponse_texte,repondu_le,reponse_tache_id";
+
+/** Vue invest_opportunite_envois_suivi absente (migration de la tâche 10 pas encore appliquée). */
+const suiviAbsent = (e) => !!e && (["42P01", "PGRST205"].includes(String(e.code || "")) || /invest_opportunite_envois_suivi/.test(`${e.message || ""}`));
+
+/**
+ * Envois de l'opportunité (colonnes du bureau) avec la réponse du client (vue invest_opportunite_envois_suivi, même
+ * calcul d'état que l'espace client). Vue absente : relecture de la table de la tâche 9, sans état (affiché comme
+ * « réponse pas encore disponible », jamais inventé). Erreur rendue telle quelle.
+ */
 export async function chargerEnvois(supabase, opportuniteId) {
+  const suivi = await supabase.from("invest_opportunite_envois_suivi").select(COLONNES_SUIVI_ENVOIS)
+    .eq("opportunite_id", opportuniteId).order("envoye_le", { ascending: false });
+  if (!suivi.error) return { ok: true, envois: suivi.data || [] };
+  if (!suiviAbsent(suivi.error)) return { ok: false, erreur: suivi.error, envois: [] };
   const { data, error } = await supabase.from("invest_opportunite_envois")
     .select("id,client_id,version_id,statut,envoye_le,repondre_avant,retiree_le")
     .eq("opportunite_id", opportuniteId).order("envoye_le", { ascending: false });
   return error ? { ok: false, erreur: error, envois: [] } : { ok: true, envois: data || [] };
+}
+
+/**
+ * Propositions envoyées à UN client (fiche client), avec la réponse : même vue, même état que la fiche opportunité.
+ * @returns { etat: "pret", envois } | { etat: "indisponible" } (base pas à jour) | { etat: "erreur", erreur }
+ */
+export async function chargerEnvoisClient(supabase, clientId) {
+  const { data, error } = await supabase.from("invest_opportunite_envois_suivi").select(COLONNES_SUIVI_ENVOIS)
+    .eq("client_id", clientId).order("envoye_le", { ascending: false });
+  if (!error) return { etat: "pret", envois: data || [] };
+  return suiviAbsent(error) ? { etat: "indisponible" } : { etat: "erreur", erreur: error };
 }
 
 /** Clients ayant un accès ACTIF à leur espace client (seuls destinataires possibles). */

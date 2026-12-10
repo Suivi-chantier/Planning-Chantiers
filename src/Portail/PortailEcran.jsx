@@ -21,6 +21,7 @@ import { carteConseiller } from "./conseillerVue";
 import { criteresRecherche, TEXTES_RECHERCHE } from "./rechercheVue";
 import { biensSelectionnes, TEXTES_BIENS } from "./biensVue";
 import { propositionsRecues, TEXTES_PROPOSITIONS, MENTION_ESTIMATIONS } from "./propositionsVue";
+import ReponseProposition, { CSS_REPONSE } from "./ReponsePropositionEcran";
 import { sectionMemorandums, etatMemorandum, etatPhotos, donneesMemorandumClient, adresseMemorandum, TEXTES_MEMORANDUM, TEXTES_PHOTOS } from "./memorandumVue";
 
 // Symbole or du Groupe Profero (même image que les supports Opportunités), lisible sur le bleu nuit.
@@ -128,6 +129,7 @@ export const CSS_ESPACE = `
   .pc-prop-mentions{margin-top:14px;padding-top:10px;border-top:1px solid ${C.bord};font-size:13px;color:${C.doux}}
   .pc-details summary{cursor:pointer;color:${C.doux};font-size:15px;padding:10px 0;min-height:44px}
 ${CSS_CONSEILLER}
+${CSS_REPONSE}
   @media (min-width:600px){.pc-carte{padding:22px 26px}.pc-main{padding-top:36px}}
   @media (max-width:520px){.pc-ligne{flex-direction:column;align-items:stretch;gap:8px}.pc-ligne .pc-btn{width:100%}.pc-etiquette{display:none}}
 `;
@@ -411,8 +413,10 @@ function DetailProposition({ envoiId, ouvert, memorandums, proposition, lecture 
  * Adresse exacte seulement quand la base la donne (mission signée), sinon la ville.
  * Le détail se déplie (élément details) ; il montre les photos présentables et le bouton « Voir le mémorandum »
  * (tâche 9b), chargés à l'ouverture. Une erreur de lecture est annoncée comme telle.
+ * Sous chaque proposition, le bloc « Votre réponse » (tâche 10) : trois boutons puis une confirmation pour le client ;
+ * l'état seul (sans bouton) dans l'aperçu admin.
  */
-function CartePropositions({ section, aujourdhui, memorandums, lecture }) {
+function CartePropositions({ section, aujourdhui, memorandums, lecture, lectureSeule = false, onRepondre }) {
   const r = propositionsRecues(section, aujourdhui);
   const [ouverts, setOuverts] = useState({});
   const memos = sectionMemorandums(memorandums);
@@ -450,6 +454,8 @@ function CartePropositions({ section, aujourdhui, memorandums, lecture }) {
                   <div className="pc-prop-mentions">{p.mentions.map((m, i) => <p key={i} style={{ margin: "4px 0" }}>{m}</p>)}</div>
                   <p className="pc-info" style={{ margin: "10px 0 0" }}>{TEXTES_PROPOSITIONS.questions}</p>
                 </details>
+                {/* Réponse du client (tâche 10) : état lu dans la base ; boutons seulement pour le client, jamais dans l'aperçu. */}
+                <ReponseProposition ligne={brute(p.id)} lectureSeule={lectureSeule} onRepondre={lectureSeule ? undefined : onRepondre} />
               </li>))}
           </ul>
         </>
@@ -507,7 +513,8 @@ export function EspaceClientEcran({ espace, infos, pieces, aujourdhui, lectureSe
       <CarteBiens section={espace.biens} />
 
       {/* `lecture` (photos, mémorandum) ne fait que lire : honorée aussi dans l'aperçu en lecture seule. */}
-      <CartePropositions section={espace.propositions} aujourdhui={aujourdhui} memorandums={espace.memorandums} lecture={lecture} />
+      <CartePropositions section={espace.propositions} aujourdhui={aujourdhui} memorandums={espace.memorandums} lecture={lecture}
+        lectureSeule={lectureSeule} onRepondre={a.repondreProposition} />
 
       {dossiers.etat === "erreur" && <Carte titre="Votre projet"><Erreur>Impossible d'afficher votre projet pour le moment. Réessayez dans quelques instants ou contactez votre conseiller.</Erreur></Carte>}
       {dossiers.etat === "vide" && <Carte titre="Votre projet"><Info>Votre conseiller prépare votre dossier. Il apparaîtra ici dès qu'il sera prêt.</Info></Carte>}

@@ -24,6 +24,7 @@ import FichePatrimoine from "./FichePatrimoine";
 import FicheDocuments from "./FicheDocuments";
 import FicheActivite from "./FicheActivite";
 import CarteOpportunitesCrm from "../opportunites/CarteOpportunitesCrm";
+import PropositionsEnvoyeesClient from "./PropositionsEnvoyeesClient";
 import { FilAriane, Onglets, SectionBloc, Carte, Discret, Vide, aujourdhuiIso, ROUGE } from "./ui";
 // Passerelles Invest ↔ Rénovation (lot 1) : bloc « Rénovation », monté seulement si l'interrupteur des Réglages est actif.
 import { usePasserellesActives } from "../../Passerelles/passerellesDonnees.js";
@@ -151,6 +152,8 @@ export default function FicheClientV2({ clientId, ongletInitial, missionInitiale
           <Carte T={T}><CarteOpportunitesCrm T={T} personne={{ type: "client", id: clientId }} profil={profil} onChange={rafraichir} /></Carte>
         </SectionBloc>
       )}
+      {/* Propositions envoyées dans l'espace client et réponse du client (tâche 10) : même vue que la fiche opportunité. */}
+      {onglet === "ensemble" && <PropositionsEnvoyeesClient T={T} clientId={clientId} rev={rev} />}
       {onglet === "ensemble" && passerellesActives && (
         <SectionBloc T={T} titre="Rénovation">
           <Carte T={T}><BlocRenovationInvest T={T} client={client} /></Carte>
