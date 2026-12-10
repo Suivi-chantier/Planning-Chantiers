@@ -164,7 +164,7 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 | — | **Démonstration étape 3** | validée par Matthieu le 10/12/2026 | arrêt | « démonstration validée » | |
 | 7 | Critères de recherche visibles (lecture seule) | en ligne | arrêt droits (accord de Matthieu le 10/12) | vue appliquée (20261210080649) ; 6 colonnes ; visiteur et compte sans portail refusés après application ; 68 contrôles verts | #506 |
 | 8 | Biens montrés : case « Montrer au client » et motif d'écart sur la recherche (`invest_propositions`) ; vue client | en ligne | arrêt droits (accord de Matthieu le 10/12) | migration appliquée (20261210094348) ; 14 propositions, 0 montrée ; 4 contraintes ; visiteur et compte sans portail refusés après application ; 70 contrôles verts | #513 |
-| 9a | Envoi d'une opportunité validée au client ; liste et fiche (textes et chiffres de la version validée) dans le portail | en attente de François (migration non appliquée) | arrêt droits | version non validée impossible à envoyer ; aucun champ interdit ; banc 25 tests vert ; contrôles verts | #518 |
+| 9a | Envoi d'une opportunité validée au client ; liste et fiche (textes et chiffres de la version validée) dans le portail | en ligne | arrêt droits (accord de Matthieu le 10/12) | migration appliquée (20261210104716) ; 0 envoi ; visiteur, compte sans portail refusés après application ; envoi et aperçu refusés hors droits ; banc 25 tests vert ; contrôles verts | #518 |
 | 9b | Photos (liens temporaires) et mémorandum figé de la version validée dans le portail | à faire | arrêt droits | aucune photo ni page interne servie hors version validée | |
 | 10 | Réponse du client (3 choix, motif, délai 3 jours, « Sans réponse » après) | à faire | auto + migration additive | réponse après délai refusée ; tâche conseiller créée | |
 | 6b | Lien de réservation Google Agenda du conseiller (rendez-vous téléphonique par défaut) dans sa fiche | en ligne (avec la tâche 6) | auto + migration additive | seuls les liens Google Agenda acceptés par la base ; sans lien : pas de bouton | #497 |
@@ -206,12 +206,9 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 
 ## Questions ouvertes (à trancher avant la tâche concernée)
 
-**En attente (10/12/2026) — tâche 9a :** « Puis-je appliquer la migration de la
-tâche 9a (table d'envoi réservée aux collaborateurs, fonctions d'envoi et de
-retrait réservées aux collaborateurs ayant Opportunités + CRM, vue client des
-propositions sans la ligne d'honoraires ni la référence interne, aperçu admin
-mis à jour) ? » Éléments : voir compte rendu tâche 9a ; demande de fusion #518
-verte, non fusionnée ; aucune fonction Edge ; aucun e-mail.
+**Aucune question en attente au 10/12/2026.**
+
+**Tranchée le 10/12/2026 :** tâche 9a, envoi des propositions — « oui, applique-la ».
 
 **Tranchée le 10/12/2026 :** tâche 8, biens montrés — « oui, applique-la ».
 
@@ -597,10 +594,13 @@ et empreintes identiques. Retour arrière avec table de sauvegarde datée.
 Captures (exemple issu des tests, données fictives) dans
 `docs/projets/captures/portail-t8/`.
 
-### Tâche 9a — envoi d'une opportunité validée (10/12/2026, en attente de François)
+### Tâche 9a — envoi d'une opportunité validée (10/12/2026, en ligne)
 
 Demande de fusion #518 (contrôles verts), migration
-`20261210150000_portail_client_invest_propositions.sql` **non appliquée**.
+`20261210150000_portail_client_invest_propositions.sql`, appliquée le 10/12
+(version 20261210104716) après accord de Matthieu ; vérifiée après
+application (policies, aucun droit visiteur, compte sans portail : 0 ligne,
+envoi et aperçu refusés) ; fusionnée, déploiement terminé, application ouverte.
 Règles reprises du projet Opportunités : seule une version validée (admin,
 super admin, direction), non remplacée, opportunité non « à actualiser ».
 Le client voit : titre, accroche, description, stratégie, ville, secteur,
@@ -619,6 +619,5 @@ identiques. Base : 3 opportunités, 4 versions toutes validées, 14 dossiers
 sous mission signée, 2 comptes portail. Captures (exemple issu des tests,
 données fictives) dans `docs/projets/captures/portail-t9/`.
 
-**Prochaine étape pour la session qui reprend :** attendre la réponse de
-François sur la migration 9a ; si oui : appliquer, vérifier, fusionner #518,
-puis tâche 9b.
+**Prochaine étape pour la session qui reprend :** tâche 9b (photos et
+mémorandum figé — arrêt droits).
