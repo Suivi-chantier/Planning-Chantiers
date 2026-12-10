@@ -6,10 +6,14 @@ fusion, aucune fusion sans le feu vert de François.
 | Lot | Contenu | Statut |
 |---|---|---|
 | 0 | État des lieux en lecture seule | terminé, validé le 09/12/2026 |
-| 1 | Une même personne des deux côtés | en ligne le 09/12/2026, interrupteur sur « Coupé » |
+| 1 | Une même personne des deux côtés | en ligne le 09/12/2026 |
 | 2 | Transmission d'un bien à la Rénovation | en ligne le 09/12/2026 |
 | 3 | L'Invest suit les travaux | en ligne le 09/12/2026 |
-| 4 | Budget Invest, devis et coût réel | en attente de François (demande de fusion prête, non fusionnée ; aucune migration) |
+| 4 | Budget Invest, devis et coût réel | en ligne le 10/12/2026 (aucune migration) |
+
+**Projet terminé le 10/12/2026.** Synthèse en fin de document. Interrupteur
+« Passerelles Invest » sur « Admins seulement (tests) » depuis le 09/12/2026
+(réglé par François ; base lue le 10/12/2026).
 
 ---
 
@@ -848,8 +852,8 @@ serait l'inventer. La date de démarrage reste à saisir à la main, comme avant
 
 ## Lot 4 — budget Invest, devis et coût réel (10/12/2026)
 
-**Statut : en attente de François.** Le code est prêt dans une demande de
-fusion, **non fusionnée**. **Aucune migration**, aucun droit modifié (ni
+**Statut : en ligne le 10/12/2026** (feu vert de François du 10/12/2026).
+**Aucune migration**, aucun droit modifié (ni
 règle d'accès, ni rôle, ni liste des pages). Tout dépend de l'interrupteur
 « Passerelles Invest » : coupé, l'application est identique à aujourd'hui,
 **sauf un libellé** (voir plus bas).
@@ -1079,6 +1083,9 @@ ou « OK sauf Q11 : oui pour les commerciaux ».
 | 10/12/2026 | Lot 4 : découverte, le chargement des coûts côté serveur (exports) compte les avoirs fournisseurs, les écrans non. 0 avoir imputé aujourd'hui. Laissé tel quel (hors périmètre), noté en point en suspens | — |
 | 10/12/2026 | Lot 4 : l'entrée du journal des mises à jour est placée sous les entrées du 09/12 du Plan v2, et non tout en haut, parce que des contrôles existants exigent que ces entrées ne soient précédées que d'entrées du même jour | Déplacer l'entrée |
 | 10/12/2026 | Lot 4 rendu, arrêt en attente de François : feu vert pour la fusion (aucune migration) | — |
+| 10/12/2026 | Deux contrôles rouges sans lien avec le lot 4 (test de l'assistant Division daté en dur du 09/12). François : « oui aux deux » (corriger le test, puis mettre en ligne). Le même correctif était entre-temps arrivé sur la version principale : c'est lui qui est gardé | — |
+| 10/12/2026 | L'entrée du lot 4 dans le journal des mises à jour est déplacée juste après l'entrée « Opportunités : e-mail de confirmation… » du 10/12, dont le contrôle exige qu'elle suive l'entrée Plan v2 « contraintes » | Déplacer l'entrée |
+| 10/12/2026 | Lot 4 en ligne (tous les contrôles verts, déploiement terminé). Projet terminé | — |
 
 ## Migrations
 
@@ -1090,23 +1097,13 @@ ou « OK sauf Q11 : oui pour les commerciaux ».
 
 ## Ce qui reste à faire par François
 
-- **Lot 4** : autoriser la mise en ligne (aucune migration). Ensuite, ouvrir
-  l'interrupteur quand il le souhaite (admins, puis tout le monde).
-
-- **Lot 3** : autoriser la mise en ligne (aucune migration propre au lot 3).
-  Règle stricte du devis signé gardée : l'équipe Rénovation importe les devis
-  signés manquants (dont les 4 logements de Montilliers).
-
-- **Lot 2** : en ligne le 09/12/2026 ; reste à choisir le « Responsable des
-  transmissions Invest » dans les Réglages.
-
-- **Lot 1** : autoriser l'application de la migration, puis la fusion de la
-  demande de fusion ; ouvrir l'interrupteur (admins, puis tout le monde) quand il le souhaite ; lier à la
-  main les quatre doublons (section Lot 1, « Reprise des données »).
-
-- Répondre aux questions Q1 à Q12 (ou valider les propositions).
-- Confirmer les rapprochements probables du § 7 (Chaillou ↔ CHAIL'INVEST,
-  Arthur Fourmond). Ils seront faits à la main au lot 1, avec le bouton.
+- Tester en « Admins seulement » (réglage actuel), puis passer l'interrupteur
+  « Passerelles Invest » sur « Tout le monde » quand il le souhaite. Le
+  « Responsable des transmissions Invest » est déjà choisi.
+- Lier à la main les doublons repérés (section Lot 1, « Reprise des
+  données »), avec le bouton prévu.
+- Faire importer côté Rénovation les devis signés manquants (règle stricte du
+  devis signé, lot 3 ; dont les 4 logements de Montilliers).
 
 ## Plan de test
 
@@ -1120,7 +1117,7 @@ Lot 3 : voir « Plan de test du lot 3 » dans la section du lot 3.
 
 Lot 4 : voir « Plan de test du lot 4 » dans la section du lot 4.
 
-## Synthèse de fin de projet (brouillon, à finaliser après mise en ligne du lot 4)
+## Synthèse de fin de projet (10/12/2026)
 
 Tout le projet est derrière l'interrupteur « Passerelles Invest » (Réglages
 Rénovation, onglet Outils) : « Coupé », « Admins seulement (tests) » ou
@@ -1150,14 +1147,25 @@ près : le libellé « Travaux estimés TTC (€) » de la fiche du bien (lot 4)
 - Page Finance Invest (admin et direction) : la liste des biens transmis avec
   budget, devis et coût réel, et les écarts en % (lot 4).
 
+### Chiffres avant / après
+
+- Coût réel des opérations (page Opérations), recalculé avant et après la
+  mise en commun du chargement (lot 4), sur les vraies données lues le
+  10/12/2026 : 40 opérations, 83 chantiers, total 429 997,30 € avant comme
+  après, 0,00 € d'écart sur chaque chantier.
+- Base au 10/12/2026 : aucun bien encore transmis, aucune fiche client
+  encore reliée : les écrans des passerelles n'affichent rien de réel avant
+  la première utilisation.
+- Seuls 8 des 46 chantiers démarrés ont l'étape « Devis signé » validée
+  dans leur cycle de vie (requête du 09/12/2026).
+
 ### Points en suspens
 
-- Choisir le « Responsable des transmissions Invest » dans les Réglages
-  (lot 2).
 - Faire importer les devis signés manquants côté Rénovation (règle stricte
   du devis signé, lot 3).
 - Avoirs fournisseurs : comptés dans les exports, pas dans les écrans (lot 4).
-- Ouvrir l'interrupteur (admins, puis tout le monde).
+- Interrupteur sur « Admins seulement (tests) » : passer à « Tout le monde »
+  après les essais.
 
 ### Entrées du journal des mises à jour
 
