@@ -17,6 +17,8 @@ import CarteConseiller, { CSS_CONSEILLER } from "./CarteConseillerEcran";
 import { bonjour, etapesTriees, tachesClient, dateFr, LETTRE, STATUT_DOSSIER } from "./portailVue";
 import { C, TON } from "./portailCharte";
 import { ouEnEstLeProjet } from "./ouEnEst";
+import { carteConseiller } from "./conseillerVue";
+import { criteresRecherche, TEXTES_RECHERCHE } from "./rechercheVue";
 
 // Symbole or du Groupe Profero (même image que les supports Opportunités), lisible sur le bleu nuit.
 const SYMBOLE = "/logos/groupe-profero-symbole.png";
@@ -80,6 +82,11 @@ export const CSS_ESPACE = `
   .pc-oe-qui-titre{font-weight:700;font-size:17px;color:${C.marine}}
   .pc-oe-besoins{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
   .pc-oe-besoin{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}
+  .pc-rech{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:8px}
+  .pc-rech-item{background:${C.creme};border-radius:12px;padding:10px 14px;min-width:0}
+  .pc-rech-lib{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:${C.orFonce}}
+  .pc-rech-val{font-weight:600;font-size:17px;color:${C.marine};overflow-wrap:anywhere}
+  .pc-rech-pied{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin-top:16px}
   .pc-details summary{cursor:pointer;color:${C.doux};font-size:15px;padding:10px 0;min-height:44px}
 ${CSS_CONSEILLER}
   @media (min-width:600px){.pc-carte{padding:22px 26px}.pc-main{padding-top:36px}}
@@ -189,6 +196,40 @@ function OuEnEst({ espace, infos, pieces, aujourdhui }) {
   );
 }
 
+/**
+ * Carte « Votre recherche » : critères définis avec le conseiller, en LECTURE SEULE (aucun champ,
+ * aucun bouton d'écriture, identique pour le client et dans l'aperçu). Un critère absent n'est pas
+ * affiché ; une erreur de lecture est annoncée comme telle, jamais comme une carte vide.
+ * Le renvoi vers la carte du conseiller n'existe que si elle affiche un conseiller (jamais un lien mort).
+ */
+function CarteRecherche({ section, conseiller }) {
+  const r = criteresRecherche(section);
+  const avecConseiller = carteConseiller(conseiller).etat === "pret";
+  return (
+    <section className="pc-carte" id="pc-recherche" data-recherche={r.etat}>
+      <h2 className="pc-h2">{TEXTES_RECHERCHE.titre}</h2>
+      {r.etat === "erreur" && <Erreur>{r.texte}</Erreur>}
+      {(r.etat === "chargement" || r.etat === "vide") && <Info>{r.texte}</Info>}
+      {r.etat === "pret" && (
+        <>
+          <p className="pc-info" style={{ margin: "0 0 12px" }}>{TEXTES_RECHERCHE.intro}</p>
+          <ul className="pc-rech" aria-label="Vos critères de recherche">
+            {r.criteres.map((c) => (
+              <li key={c.cle} className="pc-rech-item" data-critere={c.cle}>
+                <div className="pc-rech-lib">{c.libelle}</div>
+                <div className="pc-rech-val">{c.valeur}</div>
+              </li>))}
+          </ul>
+          <div className="pc-rech-pied">
+            <span className="pc-info">{TEXTES_RECHERCHE.changement}</span>
+            {avecConseiller && <LienRubrique ancre="pc-conseiller">{TEXTES_RECHERCHE.lienConseiller}</LienRubrique>}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
 /** Phrase d'accueil : « Votre projet avance » seulement quand un projet est réellement affiché. */
 function introAccueil(dossiers) {
   if (dossiers.etat === "ok") return "Votre projet avance : retrouvez ici chaque étape de votre accompagnement, vos documents et ce que votre conseiller attend de vous.";
@@ -199,9 +240,10 @@ function introAccueil(dossiers) {
 /**
  * Contenu de l'espace client (sans l'en-tête).
  *
- * @param espace   null pendant le chargement, sinon { client, dossiers, etapes, taches, documents, evenements, conseiller }
+ * @param espace   null pendant le chargement, sinon { client, dossiers, etapes, taches, documents, evenements, conseiller, recherche }
  *                 où chaque section est le résultat d'etatSection() ({ etat: "ok"|"vide"|"erreur", lignes }).
  *                 `conseiller` (vue portail_conseiller) : carte « Votre conseiller », juste après « Où en est votre projet ? ».
+ *                 `recherche` (vue portail_recherche) : carte « Votre recherche », juste après la carte du conseiller.
  * @param infos    « Vos informations » : { etat: "chargement"|"pret"|"erreur", reponses, connu, telephone }.
  * @param pieces   « Documents à nous transmettre » : { etat: "chargement"|"pret"|"erreur", demandees, depots }.
  * @param aujourdhui  date du jour "AAAA-MM-JJ" (sert aux tâches en retard).
@@ -227,6 +269,8 @@ export function EspaceClientEcran({ espace, infos, pieces, aujourdhui, lectureSe
       <OuEnEst espace={espace} infos={infos} pieces={pieces} aujourdhui={aujourdhui} />
 
       <CarteConseiller section={espace.conseiller} />
+
+      <CarteRecherche section={espace.recherche} conseiller={espace.conseiller} />
 
       {dossiers.etat === "erreur" && <Carte titre="Votre projet"><Erreur>Impossible d'afficher votre projet pour le moment. Réessayez dans quelques instants ou contactez votre conseiller.</Erreur></Carte>}
       {dossiers.etat === "vide" && <Carte titre="Votre projet"><Info>Votre conseiller prépare votre dossier. Il apparaîtra ici dès qu'il sera prêt.</Info></Carte>}

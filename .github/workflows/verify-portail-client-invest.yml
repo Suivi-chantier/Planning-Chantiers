@@ -57,6 +57,9 @@ on:
       - 'scripts/verif-portail-conseiller.mjs'
       - 'supabase/migrations/20261209220000_portail_client_invest_client_doit_agir.sql'
       - 'sql/202612_portail_client_invest_client_doit_agir_rollback.sql'
+      - 'supabase/migrations/20261210090000_portail_client_invest_recherche.sql'
+      - 'sql/202612_portail_client_invest_recherche_rollback.sql'
+      - 'scripts/verif-portail-recherche.mjs'
       - '.github/workflows/verify-portail-client-invest.yml'
 
 permissions:
@@ -95,3 +98,5 @@ jobs:
         run: node scripts/verif-portail-ou-en-est.mjs
       - name: Carte « Votre conseiller » (champs publics seulement, étanchéité, sans photo / sans lien / sans conseiller / erreur, aucun bouton mort, aperçu identique, retour arrière)
         run: node scripts/verif-portail-conseiller.mjs
+      - name: Carte « Votre recherche » (critères présentables seulement, étanchéité, vide / erreur / partiel, aucun « 0 € », lecture seule, aperçu identique, retour arrière)
+        run: node scripts/verif-portail-recherche.mjs

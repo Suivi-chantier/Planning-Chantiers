@@ -123,7 +123,7 @@ function Espace({ onDeconnexion }) {
       if (!r.error || !/client_doit_agir/.test(`${r.error.message || ""} ${r.error.details || ""} ${r.error.hint || ""}`)) return r;
       return supabase.from("portail_etapes").select(COLONNES_ETAPES_T5);
     };
-    const [cl, dos, et, ta, dc, ev, co] = await Promise.all([
+    const [cl, dos, et, ta, dc, ev, co, re] = await Promise.all([
       lire("portail_client", "prenom,nom,telephone"),
       lire("portail_dossier", "id,reference,libelle,statut,date_ouverture,lettre_mission_statut,lettre_mission_signee_le"),
       lireEtapes(),
@@ -133,9 +133,13 @@ function Espace({ onDeconnexion }) {
       // Carte « Votre conseiller » : champs publics seulement (jamais l'e-mail, le rôle ni les droits).
       // Vue absente ou illisible : la carte affiche une erreur, jamais « aucun conseiller ».
       lire("portail_conseiller", "nom_complet,photo,telephone,whatsapp,lien_rdv"),
+      // Carte « Votre recherche » (lecture seule) : critères présentables seulement (jamais les remarques,
+      // l'urgence ni les honoraires). Vue absente (base pas encore à jour) ou illisible : la carte affiche
+      // une erreur lisible, jamais « aucun critère », et le reste de l'écran s'affiche normalement.
+      lire("portail_recherche", "budget,apport,rendement_vise,zones,strategie,travaux_acceptes"),
     ]);
     setEspace({ client: cl.data?.[0] ?? null, dossiers: etatSection(dos), etapes: etatSection(et), taches: etatSection(ta), documents: etatSection(dc), evenements: etatSection(ev),
-      conseiller: etatSection(co) });
+      conseiller: etatSection(co), recherche: etatSection(re) });
   }, []);
   useEffect(() => { charger(); }, [charger]);
 

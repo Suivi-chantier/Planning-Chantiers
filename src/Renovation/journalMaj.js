@@ -127,6 +127,14 @@ export const JOURNAL_MAJ = [
     comment: "Ouvrez l'opportunité, section Photos : « Ajouter depuis l'ordinateur » (sur téléphone, cela propose aussi l'appareil photo ou la galerie ; plusieurs photos à la fois possibles) ou « Ajouter depuis Google Drive » (une fenêtre Google demande l'autorisation de lecture, puis vous choisissez une ou plusieurs images). Les photos ajoutées arrivent en fin de sélection : cochez ensuite « Droits de diffusion vérifiés », notez l'origine, et recochez « Aucune photo ne permet de retrouver l'adresse » (la case se décoche dès que les photos changent). Les boutons sont grisés quand la sélection est verrouillée (opportunité validée).",
   },
   {
+    date: "2026-12-10",
+    type: "nouveaute",
+    titre: "Portail client Invest : le client retrouve ses critères de recherche (budget, zone, rendement visé…), sans pouvoir les modifier",
+    pages: [{ id: "crm", label: "CRM Clients" }],
+    quoi: "Dans son espace, juste après la carte de son conseiller, le client voit une carte « Votre recherche » qui reprend les critères définis avec lui : budget, zone recherchée, rendement visé, stratégie (cash-flow, patrimoine…), travaux acceptés et apport prévu. Seuls les critères renseignés s'affichent : jamais « 0 € » ni une case vide ; sans aucun critère, il lit « Vos critères seront précisés avec votre conseiller ». Il ne peut rien modifier : la carte lui propose « Un changement ? Parlez-en à votre conseiller », avec un lien vers la carte du conseiller. Il ne voit jamais les remarques, l'urgence, la fiscalité cible, les honoraires estimés ni aucune autre information interne de la fiche.",
+    comment: "Rien de nouveau à faire : les critères viennent de la carte « Dossier investisseur » de la fiche client (budget max, apport disponible, rendement min, zones recherchées, objectif, travaux acceptés), les mêmes que ceux utilisés dans le bureau. Le budget est le budget max de cette carte, sinon le budget de la fiche. Un objectif ou des travaux saisis hors de la liste proposée ne sont pas montrés. L'aperçu « Voir comme le client » (menu « ••• » de la fiche client, administrateurs) montre la même carte.",
+  },
+  {
     date: "2026-12-09",
     type: "amelioration",
     titre: "Portail client Invest : quand une étape attend le client, son espace le lui dit (« Nous avons besoin de vous »)",
