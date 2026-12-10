@@ -171,7 +171,7 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 | 11 | « Intéressé » → tâche conseiller + page de réservation du conseiller | en ligne | auto | double clic : 1 envoi à l'écran, 1 tâche en base (banc sur la vraie base, annulé) ; aucune migration ; 73 contrôles verts | #535 |
 | 11a | Réglage « Responsable d'équipe » (choisi par admin / direction) | en ligne (personne à désigner depuis l'écran) | arrêt droits (accord de Matthieu le 10/12) | migration appliquée (20261210195820) ; visiteur et compte sans droits refusés après application ; banc 30/30 ; 78 contrôles verts | #540 |
 | 11b | Délai dépassé : « Sans réponse », tâche de relance, notification au responsable d'équipe ; bouton « Confier à un autre conseiller » pour lui seul | en ligne | arrêt droits (accord de Matthieu le 10/12) | migration appliquée (20261210204156) ; tâche planifiée active (minute 23) ; passage à vide : 0 / 0 ; fonctions refusées hors droits après application ; 80 contrôles verts | #544 |
-| — | **Démonstration étape 5** | en attente de François | arrêt | | |
+| — | **Démonstration étape 5** | validée par Matthieu le 10/12/2026 | arrêt | « démonstration validée » | |
 | 12 | Fil de messages (table, écriture par fonction de la base, côté client et côté fiche client) | à faire | arrêt droits | banc étanchéité ; message vide / trop long refusé | |
 | 13 | Alerte conseiller à chaque message client (bandeau fiche + notification) | à faire | auto | | |
 | 14a | Modèle unique d'e-mail client (module pur partagé) ; inventaire des e-mails clients existants | à faire (inventaire fait le 09/12, voir compte rendu ; reste le module de modèle unique) | auto | aperçu de chaque e-mail ; contrôle : tout e-mail client passe par le modèle | |
@@ -206,14 +206,11 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 
 ## Questions ouvertes (à trancher avant la tâche concernée)
 
-**En attente (10/12/2026) — démonstration de l'étape 5 :** propositions
-envoyées (9a, 9b), réponse du client (10), rendez-vous (11), responsable
-d'équipe (11a), sans réponse et réattribution (11b). Question : « Démonstration
-de l'étape 5 validée, ou points à reprendre ? »
-
 **Ouverte (non bloquante) :** qui désigner comme responsable d'équipe ? La
 désignation se fait par un administrateur dans Réglages Invest → Utilisateurs.
 Tant que personne n'est désigné, la tâche 11b doit l'afficher clairement.
+
+**Tranchée le 10/12/2026 :** démonstration de l'étape 5 — « démonstration validée, passe à la tâche 12 ».
 
 **Tranchée le 10/12/2026 :** tâche 11b — « oui, applique-la ».
 
@@ -763,5 +760,7 @@ compte sans droits ; passage à vide du traitement : 0 relance, 0 notification
 (aucun envoi réel) ; #544 fusionnée, déploiement terminé, application ouverte
 sans erreur.
 
-**Prochaine étape pour la session qui reprend :** démonstration de l'étape 5
-(arrêt), puis tâche 12 (fil de messages — arrêt droits).
+Démonstration de l'étape 5 validée par Matthieu le 10/12/2026.
+
+**Prochaine étape pour la session qui reprend :** tâche 12 (fil de messages —
+arrêt droits).
