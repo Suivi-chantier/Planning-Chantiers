@@ -69,6 +69,8 @@ const CSS = `
   .pp-galerie{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .pp-galerie img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;display:block}
   .pp-pj{position:relative;display:block;min-width:0}
+  .pp-hero-pj{position:relative;display:block}
+  .pp-hero-pj .pp-pj-m{left:auto;bottom:auto;top:10px;right:10px;font-size:13px;padding:5px 10px}
   .pp-pj-m{position:absolute;left:6px;bottom:6px;max-width:calc(100% - 12px);background:rgba(7,20,38,.84);color:#fff;font-size:11px;font-weight:600;line-height:1.2;padding:4px 8px;border-radius:6px;border:1px solid rgba(214,168,76,.75);pointer-events:none}
   .pp-mention{font-size:12.5px;line-height:1.45;color:${C.doux}}
   .pp-carte-ville{display:block;width:100%;height:auto;margin-top:10px;border:1px solid ${C.bord};border-radius:10px}
@@ -301,7 +303,7 @@ export default function PageOpportunitePublique() {
   if (etat.statut === "erreur") return <Etat titre="Page momentanément indisponible" texte="Impossible de charger la page pour l'instant. Réessayez dans quelques minutes." />;
 
   const rep = etat.rep;
-  // Visuels de projection (tâche P2 réseaux) : jamais en photo principale ; mention incrustée sur chacun.
+  // Visuels de projection (tâches P2 / P2b réseaux) : mention incrustée sur chacun, y compris en photo principale.
   const { principale, autres } = photosPagePublique(rep.photos);
   // Secteur identique à la ville (casse, accents, espaces) : une seule fois (tâche 3j réseaux).
   const lieu = lieuPublic(rep.ville, rep.secteur);
@@ -328,7 +330,9 @@ export default function PageOpportunitePublique() {
       <style>{CSS}</style>
       <div className="pp-bandeau" dangerouslySetInnerHTML={{ __html: LOGO_HTML }} />
       <div className="pp-hero">
-        {principale && <img className="pp-photo" src={principale.url} alt={rep.titre || "Photo du bien"} />}
+        {principale && (principale.projection
+          ? <span className="pp-hero-pj" data-nature="projection"><img className="pp-photo" src={principale.url} alt={`${rep.titre || "Opportunité"} — ${MENTION_PROJECTION}`} /><b className="pp-pj-m">{MENTION_PROJECTION}</b></span>
+          : <img className="pp-photo" src={principale.url} alt={rep.titre || "Photo du bien"} />)}
         <div className="pp-hero-txt">
           {lieu && <span className="pp-lieu">{lieu}</span>}
           <span className="pp-strat">{bandeau}</span>

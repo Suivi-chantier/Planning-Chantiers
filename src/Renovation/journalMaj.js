@@ -157,6 +157,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-10",
     type: "amelioration",
+    titre: "Opportunités : un visuel de projection peut devenir la photo principale, toujours marqué « non contractuel »",
+    pages: [{ id: "opportunites", label: "Opportunités" }],
+    quoi: "À la demande de Matthieu, un visuel de projection (rendu d'architecte, home staging, rendu « après travaux ») peut maintenant être choisi comme photo principale d'une opportunité : il apparaît alors en grand sur la vignette de la liste, en fond de l'image de diffusion (les 4 formats), en tête de la fiche commerciale et du mémorandum, en haut de la page publique et dans l'aperçu du lien envoyé par WhatsApp ou LinkedIn. Partout, la mention « Visuel de projection, non contractuel » reste incrustée sur l'image et ne peut pas être retirée. L'ordre des photos choisi est respecté : la première photo réelle n'est plus remontée d'office en tête. Une règle ne change pas : chaque opportunité doit garder au moins une photo réelle dans sa sélection, sinon elle ne peut pas être envoyée en validation. Quand le crédit prépayé Gemini est épuisé, l'essai de rendu IA le dit désormais clairement, avec la marche à suivre.",
+    comment: "Dans une opportunité, section « Photos » : sur un visuel de projection, cliquez « Photo principale ». Dans « Préparer les supports », l'ordre des photos choisi est celui des supports : la première sert de photo principale. La checklist affiche « Au moins une photo réelle dans la sélection » tant qu'il n'y a que des visuels de projection. Les versions déjà validées ne changent pas.",
+  },
+  {
+    date: "2026-12-10",
+    type: "amelioration",
     titre: "Opportunités : formulaire « Je suis intéressé » — nom, prénom, e-mail et téléphone obligatoires ; ville affichée une seule fois",
     pages: [{ id: "opportunites", label: "Opportunités" }],
     quoi: "Sur la page publique d'une opportunité, une demande reçue comporte désormais toujours le nom, le prénom, un e-mail valide et un téléphone joignable : le conseiller peut rappeler et écrire à chaque personne intéressée. Le téléphone doit avoir 10 chiffres pour un numéro français (06 12 34 56 78, +33 6 12 34 56 78 ou 0033…, espaces et points acceptés) ; un numéro étranger est accepté s'il commence par + et compte 8 à 15 chiffres. Le budget et le message restent facultatifs, la case de consentement reste obligatoire. Autre correction : quand le secteur public est la ville elle-même, la page n'affiche plus « Sablé-sur-sarthe · Sablé-sur-sarthe » mais une seule fois le nom de la ville, comme l'aperçu du lien, le texte de publication, la fiche et le mémorandum. Les versions déjà validées ne sont pas modifiées : seul l'affichage change.",

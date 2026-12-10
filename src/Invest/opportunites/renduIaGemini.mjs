@@ -54,6 +54,15 @@ const court = (t, n = 300) => {
 /** Retire de tout message une éventuelle clé (par sécurité, jamais renvoyée). */
 const sansCle = (t, cle) => (cle ? String(t).split(String(cle)).join("[clé masquée]") : String(t));
 
+/**
+ * Crédit prépayé épuisé (tâche P2b, essai réel du 10/12/2026 : refus « 402 … prepayment
+ * credits depleted »). Message fixe, en français, sans l'adresse brute renvoyée par Google.
+ */
+export const MESSAGE_CREDIT_EPUISE = "Crédit Gemini épuisé : alimentez le prépaiement du projet Profero Invest App dans Google AI Studio (Clés API → Configurer le prépaiement), puis réessayez.";
+const texteErreur = (json) => String(json?.error?.message || json?.message || json?.error?.status || "");
+/** Le refus vient-il d'un crédit prépayé épuisé ? (code 402, ou message citant « prepayment » / « credits ») */
+export const estCreditEpuise = (status, json) => Number(status) === 402 || /prepayment|credits/i.test(texteErreur(json));
+
 /** Message lisible d'une réponse HTTP en échec. */
 function messageHttp(status, json) {
   const detail = court(json?.error?.message || json?.message || "");
@@ -69,15 +78,18 @@ function messageHttp(status, json) {
  * Lit la réponse de Gemini.
  * Entrée : status HTTP, corps JSON (ou null si illisible), clé (pour la masquer de tout message).
  * Sortie : { ok: true, imageBase64, mimeType } ou { ok: false, code, message }.
- *   codes : refus (400, contenu bloqué, pas d'image), cle_refusee, quota, indisponible, reponse_invalide.
+ *   codes : refus (400, contenu bloqué, pas d'image), cle_refusee, quota, credit_epuise (402 ou
+ *   message « prepayment » / « credits », tâche P2b), indisponible, reponse_invalide.
  */
 export function lireReponseGemini(status, json, cle = null) {
   const s = Number(status);
   if (!(s >= 200 && s < 300)) {
+    if (estCreditEpuise(s, json)) return { ok: false, code: "credit_epuise", message: MESSAGE_CREDIT_EPUISE };
     const code = s === 401 || s === 403 ? "cle_refusee" : s === 429 ? "quota" : s >= 500 ? "indisponible" : "refus";
     return { ok: false, code, message: sansCle(messageHttp(s, json), cle) };
   }
   if (!json || typeof json !== "object") return { ok: false, code: "reponse_invalide", message: "Réponse de Gemini illisible." };
+  if (json.error && estCreditEpuise(s, json)) return { ok: false, code: "credit_epuise", message: MESSAGE_CREDIT_EPUISE };
   if (json.error) return { ok: false, code: "refus", message: sansCle(`Gemini a renvoyé une erreur : ${court(json.error.message || "inconnue")}.`, cle) };
   const etapes = Array.isArray(json.steps) ? json.steps : [];
   const sorties = etapes.filter((e) => e && e.type === "model_output");

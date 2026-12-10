@@ -16,10 +16,14 @@
 //  - un rendu importé est rangé dans `biens/{id}/projections/` (bucket
 //    `invest-documents`, déjà utilisé) : un fichier de ce dossier est TOUJOURS
 //    une projection, quel que soit le chemin par lequel on le choisit ;
-//  - un rendu n'est jamais la photo principale (ni de l'opportunité, ni d'un
-//    support, ni de la page publique, ni de l'aperçu de lien) ;
-//  - tout support qui affiche un rendu y incruste MENTION_PROJECTION. La
-//    mention dépend uniquement de la nature : aucun réglage ne la retire.
+//  - tâche P2b (décision de Matthieu du 10/12/2026) : un rendu PEUT être la
+//    photo principale (opportunité, support, page publique, aperçu de lien) ;
+//    l'ordre choisi est respecté, aucune photo réelle n'est remontée d'office.
+//    Chaque opportunité garde au moins une photo réelle dans sa sélection
+//    (point bloquant de la checklist, photosOpportunite.mjs) ;
+//  - tout support qui affiche un rendu y incruste MENTION_PROJECTION, en grand
+//    comme en vignette. La mention dépend uniquement de la nature : aucun
+//    réglage ne la retire.
 
 export const NATURE_REELLE = "reelle";
 export const NATURE_PROJECTION = "projection";
@@ -45,23 +49,19 @@ export const avecNature = (objet, nature) => (nature === NATURE_PROJECTION ? { .
 
 // ─── Photos d'un support ─────────────────────────────────────────────────────
 /**
- * Photos choisies pour un support, dans l'ordre d'affichage : la première est la
- * photo principale du support et doit être RÉELLE.
- *  - la première photo réelle choisie passe en tête, les autres gardent leur ordre ;
- *  - aucune photo réelle choisie : aucune photo (un rendu ne s'affiche jamais seul,
- *    ni en grand à la place d'une photo réelle).
+ * Photos choisies pour un support, dans l'ordre d'affichage choisi : la première
+ * est la photo principale du support, réelle OU visuel de projection (tâche P2b :
+ * plus de remontée automatique de la première photo réelle). Un rendu, même seul,
+ * s'affiche avec sa mention incrustée.
  */
 export function ordonnerPhotosSupport(choisies) {
-  const liste = (Array.isArray(choisies) ? choisies : []).filter(Boolean);
-  const i = liste.findIndex((p) => !estProjection(p));
-  if (i < 0) return [];
-  return [liste[i], ...liste.filter((_, k) => k !== i)];
+  return (Array.isArray(choisies) ? choisies : []).filter(Boolean);
 }
 
-/** Photos de la page publique : principale réelle (jamais un rendu), puis les autres dans l'ordre. */
+/** Photos de la page publique : la principale figée (réelle ou rendu, tâche P2b), sinon la première ; puis les autres dans l'ordre. */
 export function photosPagePublique(photos) {
   const liste = (Array.isArray(photos) ? photos : []).filter((p) => p && typeof p.url === "string" && p.url);
-  const principale = liste.find((p) => p.principale && !p.projection) || liste.find((p) => !p.projection) || null;
+  const principale = liste.find((p) => p.principale === true) || liste[0] || null;
   return { principale, autres: liste.filter((p) => p !== principale) };
 }
 
@@ -78,20 +78,21 @@ export function htmlImageVisuel(url, photo, { classe = "" } = {}) {
   return `<span class="pj" data-nature="projection">${img}<b class="pj-m">${esc(MENTION_PROJECTION)}</b></span>`;
 }
 
-/** Mention posée sur une image plein cadre (fond d'une image de diffusion, photo principale), si c'est un rendu. */
+/** Mention posée sur une image plein cadre (fond d'une image de diffusion, photo principale d'une fiche), si c'est un rendu. */
 export const htmlMentionPleinCadre = (photo) => (photo?.projection ? `<b class="pj-m pj-plein" data-nature="projection">${esc(MENTION_PROJECTION)}</b>` : "");
 
 /**
  * Feuille de style de la mention, portée par `R`. `taille` : taille du texte (px) ;
- * `plein` : position CSS de la mention sur une image plein cadre (sous le logo et la ville).
+ * `plein` : position CSS de la mention sur une image plein cadre (sous le logo et la ville) ;
+ * `taillePlein` : taille du texte sur cette grande image (photo principale), plus lisible (tâche P2b).
  * `galerie` : sélecteur du conteneur de galerie dont la règle « première image
  * seule sur sa ligne » doit aussi viser le cadre `.pj`.
  */
-export const cssVisuel = (R, { taille = 9, galerie = null, hauteurSeule = null, plein = null } = {}) => `
+export const cssVisuel = (R, { taille = 9, galerie = null, hauteurSeule = null, plein = null, taillePlein = null } = {}) => `
 ${R} .pj{position:relative;display:block;min-width:0}
 ${R} .pj>img{display:block}
 ${R} .pj-m{position:absolute;left:4px;bottom:4px;max-width:calc(100% - 8px);background:rgba(7,20,38,.84);color:#fff;font:600 ${taille}px/1.2 Inter,Arial,sans-serif;padding:${Math.round(taille / 3)}px ${Math.round(taille / 1.8)}px;border-radius:${Math.round(taille / 2.5)}px;border:1px solid rgba(214,168,76,.75);white-space:normal;overflow-wrap:anywhere;z-index:2;pointer-events:none}
-${R} .pj-plein{left:auto;bottom:auto;${plein || `right:${taille * 2}px;top:${taille * 2}px`}}
+${R} .pj-plein{left:auto;bottom:auto;${plein || `right:${taille * 2}px;top:${taille * 2}px`}${taillePlein ? `;font-size:${taillePlein}px;padding:${Math.round(taillePlein / 3)}px ${Math.round(taillePlein / 1.8)}px` : ""}}
 ${galerie ? `${R} ${galerie} .pj:first-child:nth-last-child(odd){grid-column:1/-1}${hauteurSeule ? `\n${R} ${galerie} .pj:first-child:nth-last-child(odd)>img{height:${hauteurSeule}px}` : ""}` : ""}
 `;
 

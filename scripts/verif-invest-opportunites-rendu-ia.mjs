@@ -11,7 +11,9 @@
 //   7. requête Gemini construite selon la documentation relevée le 10/12/2026 ;
 //   8. lecture d'une réponse (fictive) et des erreurs ; clé jamais dans un message ;
 //   9. route complète (Supabase et Gemini simulés) : succès, délai dépassé, journal sans image ;
-//  10. rendu gardé = visuel de projection, jamais photo principale, note `generation` ;
+//  10. rendu gardé = visuel de projection, photo principale possible (tâche P2b) sans dispenser
+//      d'une photo réelle, note `generation` ;
+//  8 bis. crédit prépayé épuisé (402, « prepayment », « credits ») : message clair (tâche P2b) ;
 //  11. note `generation` absente des données publiques (liste blanche) ;
 //  12. prompt : même pièce, mêmes ouvertures, style, aucun texte ni personne ;
 //  13. module pur, façade, aiguillage dans /api/ai (pas de nouvelle fonction Vercel), journal, workflow.
@@ -26,7 +28,7 @@ import {
   MESSAGE_CLE_ABSENTE, peutGenererRendu, renduProposable, verifierDemandeRendu, construirePromptRendu, dimensionsEnvoi,
   noteGeneration, normaliserGeneration, nomFichierRendu, LIBELLE_BOUTON_RENDU_IA,
 } from "../src/Invest/opportunites/renduIa.mjs";
-import { construireRequeteGemini, lireReponseGemini, URL_INTERACTIONS, API_REVISION } from "../src/Invest/opportunites/renduIaGemini.mjs";
+import { construireRequeteGemini, lireReponseGemini, URL_INTERACTIONS, API_REVISION, MESSAGE_CREDIT_EPUISE, estCreditEpuise } from "../src/Invest/opportunites/renduIaGemini.mjs";
 import { normaliser, ajouterPhoto, evaluerPhotoReelle, designerPrincipale } from "../src/Invest/opportunites/photosOpportunite.mjs";
 import { estProjection, MENTION_PROJECTION } from "../src/Invest/opportunites/natureVisuel.mjs";
 import { candidateImportee, cheminPhotoBien, nomSurPhoto } from "../src/Invest/opportunites/importPhotos.mjs";
@@ -233,6 +235,32 @@ test("8. lecture de la réponse (fictive) et des erreurs ; clé masquée de tout
   assert.equal(fuite.message.includes(CLE_FICTIVE), false, "clé masquée");
 });
 
+test("8 bis. crédit Gemini épuisé (402 / « prepayment » / « credits ») : message clair, sans l'adresse brute de Google (tâche P2b)", () => {
+  assert.equal(MESSAGE_CREDIT_EPUISE, "Crédit Gemini épuisé : alimentez le prépaiement du projet Profero Invest App dans Google AI Studio (Clés API → Configurer le prépaiement), puis réessayez.");
+  // Réponse fictive inspirée du refus de l'essai réel du 10/12/2026 (texte reformulé, données fictives).
+  const urlGoogle = "https://ai.studio.example/projects/fictif/billing";
+  const cas402 = [
+    [402, { error: { message: `Your prepayment credits are depleted. Please go to ${urlGoogle} to manage your project and billing.` } }],
+    [402, null],
+    [402, {}],
+    [429, { error: { message: "Prepayment credits depleted" } }],
+    [400, { error: { status: "FAILED_PRECONDITION", message: "No credits left on this project" } }],
+    [200, { error: { message: "prepayment credits depleted" } }],
+  ];
+  for (const [s, j] of cas402) {
+    const r = lireReponseGemini(s, j, CLE_FICTIVE);
+    assert.deepEqual(r, { ok: false, code: "credit_epuise", message: MESSAGE_CREDIT_EPUISE }, `${s} ${JSON.stringify(j)}`);
+    assert.equal(/https?:|ai\.studio|example/.test(r.message), false, "jamais l'adresse brute de Google");
+  }
+  // Les autres refus gardent leur message (pas de faux « crédit épuisé »).
+  assert.equal(estCreditEpuise(403, { error: { message: "billing" } }), false);
+  assert.equal(lireReponseGemini(429, { error: { message: "quota" } }).code, "quota");
+  assert.equal(lireReponseGemini(401, { error: { message: "API key not valid" } }).code, "cle_refusee");
+  // La route renvoie ce message tel quel au navigateur (même chemin que les autres refus Gemini).
+  const route = lire("api/_lib/renduIaRoute.js");
+  assert.ok(route.includes("return echouer(http, lu.code === \"refus\" ? \"refus_gemini\" : lu.code, lu.message);"), "message transmis tel quel");
+});
+
 // ─── 9. Route complète ───────────────────────────────────────────────────────
 test("9. route (Supabase et Gemini simulés) : succès, modèle configurable, délai, refus, journal sans image", async () => {
   const ok = await appelerRoute();
@@ -270,7 +298,7 @@ test("9. route (Supabase et Gemini simulés) : succès, modèle configurable, d�
 });
 
 // ─── 10. Rendu gardé = visuel de projection ──────────────────────────────────
-test("10. rendu gardé : visuel de projection (dossier projections/, mention), jamais photo principale, note generation", () => {
+test("10. rendu gardé : visuel de projection (dossier projections/, mention), photo principale possible (P2b), note generation", () => {
   assert.deepEqual(GEN, { service: "gemini", modele: "gemini-nano-banana-3", style: "bois_clair", le: "2026-12-10" });
   for (const g of [null, {}, { ...GEN, service: "autre" }, { ...GEN, style: "x" }, { ...GEN, le: "10/12/2026" }, { ...GEN, modele: "a b" }]) assert.equal(normaliserGeneration(g), null, JSON.stringify(g));
   const nom = nomSurPhoto(nomFichierRendu("bois_clair"), "jpeg", 1765360800000);
@@ -281,9 +309,12 @@ test("10. rendu gardé : visuel de projection (dossier projections/, mention), j
   const apres = ajouterPhoto(avant, { chemin: G1, source: `fichier:projections/${nom}`, nature: "projection", generation: GEN });
   const g = apres.find((p) => p.chemin === G1);
   assert.equal(g.nature, "projection"); assert.equal(g.principale, false); assert.deepEqual(g.generation, GEN);
-  assert.equal(designerPrincipale(apres, G1).find((p) => p.chemin === G1).principale, false, "jamais photo principale");
+  const designe = designerPrincipale(apres, G1);
+  assert.equal(designe.find((p) => p.chemin === G1).principale, true, "tâche P2b : un rendu IA peut être désigné photo principale");
+  assert.equal(designe.find((p) => p.chemin === G1).nature, "projection", "désigné principal, il reste un visuel de projection");
+  assert.equal(evaluerPhotoReelle(designe).ok, true, "rendu principal + une photo réelle : accepté");
   const seul = ajouterPhoto([], { chemin: G1, nature: "projection", generation: GEN });
-  assert.equal(seul[0].principale, false); assert.equal(evaluerPhotoReelle(seul).ok, false, "un rendu IA seul ne suffit pas");
+  assert.equal(seul[0].principale, true, "seul dans la sélection : principal (P2b)"); assert.equal(evaluerPhotoReelle(seul).ok, false, "un rendu IA seul ne suffit pas (checklist bloquante)");
   assert.deepEqual(normaliser(apres), apres, "note conservée à la remise en ordre");
   assert.equal("generation" in ajouterPhoto([], { chemin: P1, generation: GEN })[0], false, "jamais sur une photo réelle");
   assert.deepEqual(normaliser([reelle(P1, { principale: true }), rendu(R1)]).map((p) => "generation" in p), [false, false], "sélections d'avant : identiques");

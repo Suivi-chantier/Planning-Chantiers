@@ -122,8 +122,8 @@ function assembler({ opportunite = {}, version = null, bien = null, reglages = n
     .map((i) => ({ cle: i.cle, libelle: i.libelle, texte: i.texte, nature: natureLibelle(i.nature) }));
 
   // Ordre du consultant : la première photo choisie est la photo principale du support.
-  // Tâche P2 réseaux sociaux : elle est toujours RÉELLE (`ordonnerPhotosSupport`) ; un visuel de
-  // projection porte `projection: true` (clé absente pour une photo réelle : versions anciennes identiques),
+  // Tâche P2b réseaux sociaux : réelle ou visuel de projection, l'ordre choisi est respecté
+  // (`ordonnerPhotosSupport`) ; un visuel de projection porte `projection: true` (clé absente pour une photo réelle : versions anciennes identiques),
   // que tous les rendus et la page publique lisent pour incruster la mention.
   const choisies = ordonnerPhotosSupport(conf.photos.map((c) => photosSource.find((p) => p.chemin === c)).filter(Boolean)
     .filter((p) => typeof urlsPhotos?.[p.chemin] === "string" && urlsPhotos[p.chemin]));

@@ -3,8 +3,10 @@
 // « Visuels de projection ») : import de rendus (3D, home staging, croquis).
 //   1. nature par défaut : photo réelle (anciennes photos sans nature comprises) ;
 //   2. un rendu ne devient jamais une photo réelle ;
-//   3. un rendu n'est jamais la photo principale (opportunité, support, page publique, aperçu de lien) ;
-//   4. checklist « au moins une photo réelle, en photo principale » : bloquante ;
+//   3. tâche P2b (décision de Matthieu du 10/12/2026) : un rendu PEUT être la photo
+//      principale (opportunité, vignette, support, page publique, aperçu de lien),
+//      l'ordre choisi est respecté, et la mention est alors présente partout ;
+//   4. checklist « au moins une photo réelle dans la sélection » : bloquante ;
 //   5. mention « Visuel de projection, non contractuel » sur chaque support qui
 //      affiche un rendu (fiche A et C, mémorandum, image de diffusion et ses
 //      formats, page publique), absente sinon ; non retirable ;
@@ -123,41 +125,60 @@ test("2. un rendu reste un rendu : nature fixée à l'import, jamais modifiable,
   assert.ok(imp.includes("cheminPhotoBien(bien?.id, nom, natureChoisie)") && imp.includes("candidateImportee(nom, natureChoisie)") && imp.includes("nature: natureDe(candidate)"));
 });
 
-// ─── 3. Jamais photo principale ──────────────────────────────────────────────
-test("3. un rendu n'est jamais la photo principale : opportunité, support, page publique, aperçu de lien", () => {
+// ─── 3. Rendu en photo principale (tâche P2b) ────────────────────────────────
+test("3. un rendu peut être la photo principale (P2b) : opportunité, vignette, support, page publique, aperçu de lien ; ordre respecté", () => {
   const n = normaliser(SEL);
-  assert.deepEqual(n.map((p) => [p.chemin, p.principale]), [[R1, false], [P1, true], [R2, false], [P2, false]], "rendu désigné principal → la première photo réelle");
-  assert.deepEqual(designerPrincipale(n, R2), n, "désigner un rendu : rien ne change");
+  assert.deepEqual(n.map((p) => [p.chemin, p.principale]), [[R1, true], [P1, false], [R2, false], [P2, false]], "rendu désigné principal : accepté, aucune photo réelle remontée");
+  assert.equal(designerPrincipale(n, R2).find((p) => p.principale).chemin, R2, "désigner un rendu : accepté");
   assert.equal(designerPrincipale(n, P2).find((p) => p.principale).chemin, P2, "désigner une photo réelle : accepté");
-  const seulsRendus = normaliser([rendu(R1, { principale: true }), rendu(R2)]);
-  assert.equal(seulsRendus.some((p) => p.principale), false, "que des rendus : aucune principale");
-  assert.equal(photoPrincipaleAffichee({ photos: seulsRendus }, null), null, "la liste des opportunités n'affiche jamais un rendu en vignette");
-  // Support : la première photo réelle choisie passe en tête ; sans photo réelle, aucune photo.
-  assert.deepEqual(ordonnerPhotosSupport([rendu(R1), rendu(R2), reelle(P2), reelle(P1)]).map((p) => p.chemin), [P2, R1, R2, P1]);
-  assert.deepEqual(ordonnerPhotosSupport([rendu(R1), rendu(R2)]), []);
+  assert.deepEqual(designerPrincipale(n, "inconnu"), n, "chemin inconnu : rien ne change");
+  assert.equal(normaliser([rendu(R1), reelle(P1)])[0].principale, true, "aucune désignée : la première, même un rendu (plus de remontée de la photo réelle)");
+  assert.equal(designerPrincipale(n, R2).find((p) => p.chemin === R2).nature, "projection", "désigné principal, il reste un visuel de projection");
+  const vignette = photoPrincipaleAffichee({ photos: n }, null);
+  assert.equal(vignette.chemin, R1); assert.equal(estProjection(vignette), true, "la vignette de liste peut être un rendu");
+  // Support : l'ordre choisi est respecté, un rendu seul s'affiche (avec sa mention).
+  assert.deepEqual(ordonnerPhotosSupport([rendu(R1), rendu(R2), reelle(P2), reelle(P1)]).map((p) => p.chemin), [R1, R2, P2, P1]);
+  assert.deepEqual(ordonnerPhotosSupport([rendu(R1), null, rendu(R2)]).map((p) => p.chemin), [R1, R2]);
   const pub = pubDe(opp(SEL, { photos: [R1, R2, P2, P1] }));
-  assert.equal(pub.photos[0].url, URLS[P2]); assert.equal(pub.photos[0].principale, true); assert.equal(pub.photos[0].projection, undefined);
-  assert.equal(pubDe(opp([rendu(R1), rendu(R2)])).photos.length, 0, "support sans photo réelle : aucun rendu seul");
-  // Page publique : principale réelle même si la colonne commence par un rendu ou si la première photo manque.
-  const rep = reponsePublique({ photos: [{ chemin: R1, projection: true }, { chemin: P1 }, { chemin: R2, projection: true }] }, { urlsParChemin: URLS, opportuniteId: OPP_ID });
-  assert.deepEqual(rep.photos.map((p) => [p.url, p.principale, p.projection === true]), [[URLS[R1], false, true], [URLS[P1], true, false], [URLS[R2], false, true]]);
+  assert.deepEqual(pub.photos.map((p) => [p.url, p.principale, p.projection === true]), [[URLS[R1], true, true], [URLS[R2], false, true], [URLS[P2], false, false], [URLS[P1], false, false]]);
+  assert.deepEqual(pubDe(opp([rendu(R1), rendu(R2)], { photos: [R1, R2] })).photos.map((p) => p.projection), [true, true], "support avec seulement des rendus : affichés (la checklist bloque la validation)");
+  // Page publique : la principale figée est respectée, même un rendu.
+  const rep = reponsePublique({ photos: [{ chemin: R1, principale: true, projection: true }, { chemin: P1, principale: false }, { chemin: R2, projection: true }] }, { urlsParChemin: URLS, opportuniteId: OPP_ID });
+  assert.deepEqual(rep.photos.map((p) => [p.url, p.principale, p.projection === true]), [[URLS[R1], true, true], [URLS[P1], false, false], [URLS[R2], false, true]]);
+  const sansDrapeau = reponsePublique({ photos: [{ chemin: R1, projection: true }, { chemin: P1 }] }, { urlsParChemin: URLS, opportuniteId: OPP_ID });
+  assert.deepEqual(sansDrapeau.photos.map((p) => p.principale), [true, false], "aucune principale figée : la première");
   const { principale, autres } = photosPagePublique(rep.photos);
-  assert.equal(principale.url, URLS[P1]); assert.equal(autres.length, 2);
-  assert.equal(photosPagePublique([{ url: URLS[R1], principale: true, projection: true }]).principale, null, "jamais un rendu en grand sur la page");
-  const og = balisesOpenGraph(rep, { urlPage: "https://app.example/o/x" });
-  assert.ok(og.includes(URLS[P1]) && !og.includes(URLS[R1]) && !og.includes(URLS[R2]), "aperçu de lien : photo réelle");
-  const ogRendus = balisesOpenGraph({ photos: [{ url: URLS[R1], principale: true, projection: true }] }, {});
-  assert.ok(!ogRendus.includes(URLS[R1]) && ogRendus.includes('twitter:card" content="summary"'), "aperçu sans image plutôt qu'un rendu");
+  assert.equal(principale.url, URLS[R1]); assert.equal(principale.projection, true); assert.equal(autres.length, 2);
+  assert.equal(photosPagePublique([{ url: URLS[P1] }, { url: URLS[R1], principale: true, projection: true }]).principale.url, URLS[R1]);
+  // Héros de la page publique : mention incrustée sur la photo principale quand c'est un rendu.
   const page = lire("src/PagePublique/PageOpportunitePublique.jsx");
   assert.ok(page.includes("photosPagePublique(rep.photos)") && !page.includes("rep.photos?.[0]"), "la page lit la même règle");
+  assert.ok(/principale\.projection\s*\?\s*<span className="pp-hero-pj" data-nature="projection"><img className="pp-photo"[^\n]*<b className="pp-pj-m">\{MENTION_PROJECTION\}<\/b><\/span>/.test(page), "héros : mention incrustée sur un rendu principal");
+  assert.ok(/\.pp-hero-pj \.pp-pj-m\{[^}]*top:10px/.test(page) && !/\.pp-hero-pj[^{]*\{[^}]*(display:none|visibility|opacity:0)/.test(page), "héros : mention visible, en haut de l'image");
+  // Aperçu de lien : la photo principale, même un rendu — c'est la COPIE de l'opportunité, qui porte le bandeau dessiné.
+  const og = balisesOpenGraph(rep, { urlPage: "https://app.example/o/x" });
+  assert.ok(og.includes(`og:image" content="${URLS[R1]}"`), "aperçu de lien : la photo principale (rendu)");
+  const ogPaysage = balisesOpenGraph(rep, { urlPage: "https://app.example/o/x", urlApercu: "https://app.example/api/opportunite-publique?jeton=x&image=apercu" });
+  assert.ok(ogPaysage.includes("image=apercu") && !ogPaysage.includes(URLS[R1]), "image paysage figée prioritaire");
+  // L'URL publique d'une photo ne peut venir QUE du bucket des copies de l'opportunité (jamais l'original du bien).
+  const lib = lire("api/_lib/opportunitePublique.js");
+  assert.ok(lib.includes('const BUCKET_PHOTOS = "invest-opportunites";') && lib.includes("admin.storage.from(BUCKET_PHOTOS).createSignedUrls(chemins"), "aperçu : lien signé de la copie (bandeau dessiné)");
+  const cop = lire("src/Invest/opportunites/photosSupabase.js");
+  assert.equal((cop.match(/storage\.from\(BUCKET_OPPORTUNITES\)\.upload\(/g) || []).length, 1, "une seule écriture de photo dans le bucket des copies : copierPhoto");
+  assert.ok(cop.includes("{ projection: estProjection(candidate) }"), "toute copie d'un rendu porte le bandeau");
+  // Liste des opportunités : mention sur la vignette d'un rendu.
+  const liste = lire("src/Invest/opportunites/Opportunites.jsx");
+  assert.ok(liste.includes("ligne.photoProjection") && liste.includes("{MENTION_PROJECTION}</b>"), "vignette : mention incrustée");
+  assert.ok(lire("src/Invest/opportunites/listeOpportunites.mjs").includes("photoProjection: !!(cheminPhoto && urlsSelection?.[cheminPhoto] && estProjection(principaleAffichee))"));
 });
 
 // ─── 4. Checklist ────────────────────────────────────────────────────────────
-test("4. checklist « au moins une photo réelle, en photo principale » : bloquante, détail clair", () => {
+test("4. checklist « au moins une photo réelle dans la sélection » : bloquante, même avec un rendu en principale", () => {
   const ok = evalCl(opp());
   const item = ok.items.find((i) => i.cle === "photo_reelle");
   assert.ok(item && item.mode === "auto" && item.ok === true, JSON.stringify(item));
-  assert.equal(ok.complete, true, JSON.stringify(ok.manquants));
+  assert.equal(item.libelle, "Au moins une photo réelle dans la sélection (les visuels de projection ne suffisent pas)");
+  assert.equal(ok.complete, true, `rendu en principale + photos réelles : checklist complète ${JSON.stringify(ok.manquants)}`);
   const cles = ok.items.map((i) => i.cle);
   assert.ok(cles.indexOf("photo_reelle") > cles.indexOf("photos_selectionnees") && cles.indexOf("photos_sans_adresse") === cles.indexOf("droits_photos") + 1, "rangé avec les points photos");
   const ko = evalCl(opp([rendu(R1, { principale: true }), rendu(R2)]));
@@ -165,12 +186,16 @@ test("4. checklist « au moins une photo réelle, en photo principale » : bloqu
   assert.equal(ik.ok, false); assert.equal(ko.complete, false);
   assert.match(ik.detail, /uniquement 2 visuel\(s\) de projection/);
   assert.ok(ko.manquants.includes(ik.libelle), "bloque l'envoi en validation et la validation");
+  assert.equal(ko.items.find((i) => i.cle === "photos_selectionnees").ok, true, "une principale existe (le rendu)");
   assert.equal(valider(opp([rendu(R1, { principale: true }), rendu(R2)])).ok, false, "validation refusée avec seulement des rendus");
-  assert.deepEqual(evaluerPhotoReelle([rendu(R1), reelle(P1, { principale: true })]).ok, true);
+  assert.equal(valider(opp(SEL)).ok, true, "validation acceptée : rendu en principale + au moins une photo réelle");
+  assert.equal(evaluerPhotoReelle([rendu(R1, { principale: true }), reelle(P1)]).ok, true, "principale = rendu : accepté s'il y a une photo réelle");
+  assert.equal(evaluerPhotoReelle([reelle(P1, { principale: true })]).ok, true);
   assert.equal(evaluerPhotoReelle([]).ok, false);
-  assert.equal(evaluerPhotos({ photos: [rendu(R1)] }).selectionnees.detail, "aucune photo réelle pour la photo principale");
+  assert.equal(evaluerPhotos({ photos: [rendu(R1)] }).selectionnees.ok, true);
+  assert.equal(evaluerPhotos({ photos: [rendu(R1)] }).reelle.ok, false);
   const parcours = evaluerParcours({ opportunite: { ...opp([rendu(R1)]), statut: "en_preparation" }, donnees, checklist: ko });
-  assert.ok(parcours.etapes.find((e) => e.cle === "photos").manquants.some((t) => t.startsWith("Au moins une photo réelle")), "le parcours le dit à l'étape Photos");
+  assert.ok(parcours.etapes.find((e) => e.cle === "photos").manquants.some((t) => t.startsWith("Au moins une photo réelle à ajouter à la sélection (les visuels de projection ne suffisent pas, même en photo principale)")), "le parcours le dit à l'étape Photos");
 });
 
 // ─── 5. Mention sur chaque support ───────────────────────────────────────────
@@ -198,14 +223,25 @@ test("5. mention présente sur chaque support qui affiche un rendu, absente sino
   for (const html of [construireHtmlFicheCommerciale(pubSansRendu), construireHtmlFicheCommerciale({ ...pubSansRendu, variante: "C" }), construireHtmlMemorandum(construireDonneesMemorandum({ opportunite: opp([reelle(P1, { principale: true }), reelle(P2)], { photos: [P1, P2] }), version: { id: "v1", numero: 1, donnees, validee_le: null }, bien, reglages: REGLAGES, urlsPhotos: URLS }))]) {
     assert.equal(nbMentions(html), 0); assert.equal(/\.pj|class="pj/.test(html), false);
   }
-  // Image de diffusion (4 formats) : photo de fond = photo réelle → pas de mention ; si un rendu y arrivait, mention incrustée.
+  // Image de diffusion (4 formats) : photo de fond réelle → pas de mention ; rendu en principale (P2b) → mention incrustée.
+  const pubRenduPrincipal = pubDe(opp(SEL, { photos: [R1, P1, R2] }));
+  assert.equal(pubRenduPrincipal.photos[0].projection, true, "le rendu choisi en premier est la photo principale du support");
   for (const f of FORMATS_IMAGE) {
     assert.equal(nbMentions(construireHtmlImageDiffusion(pubR, { format: f.id })), 0, `${f.id} : fond réel, pas de mention`);
-    const force = { ...pubR, photos: [{ url: URLS[R1], principale: true, projection: true }] };
-    const h = construireHtmlImageDiffusion(force, { format: f.id });
+    const h = construireHtmlImageDiffusion(pubRenduPrincipal, { format: f.id });
     assert.equal(nbMentions(h), 1, `${f.id} : rendu en fond → mention incrustée`);
-    assert.ok(contientProjection(h) && h.includes(".pj-plein{"), `${f.id} : style de la mention`);
+    assert.ok(contientProjection(h) && h.includes(".pj-plein{") && h.includes(".pj-m{"), `${f.id} : style de la mention`);
+    const regle = h.match(/\.pj-m\{[^}]*\}/)[0];
+    assert.ok(/z-index:2/.test(regle) && /background:rgba\(7,20,38,\.84\)/.test(regle) && !/display:none|visibility|opacity/.test(regle), `${f.id} : mention au-dessus du dégradé, sur fond sombre`);
+    const iFond = h.indexOf('class="fond"'), iVoile = h.indexOf('class="voile"'), iMention = h.indexOf('<b class="pj-m pj-plein"');
+    assert.ok(iFond < iVoile && iVoile < iMention, `${f.id} : mention posée après le dégradé (jamais masquée)`);
   }
+  // Fiche commerciale (en-tête) et mémorandum (synthèse) : rendu principal → mention sur la grande image.
+  const ficheRP = construireHtmlFicheCommerciale(pubRenduPrincipal);
+  assert.equal(nbMentions(ficheRP), 2, "fiche : mention sur l'en-tête (rendu principal) et sur le rendu de la galerie");
+  assert.ok(/<div class="hero"><img class="fond" src="[^"]+"[^>]*><b class="pj-m pj-plein" data-nature="projection">Visuel de projection, non contractuel<\/b>/.test(ficheRP), "fiche : mention sur l'en-tête");
+  const memoRP = construireHtmlMemorandum(construireDonneesMemorandum({ opportunite: opp(SEL, { photos: [R1, P1, R2] }), version: { id: "v1", numero: 1, donnees, validee_le: null }, bien, reglages: REGLAGES, urlsPhotos: URLS }));
+  assert.ok(/<span class="pj" data-nature="projection"><img class="photo" src="[^"]+" alt=""><b class="pj-m">Visuel de projection, non contractuel<\/b><\/span>/.test(memoRP), "mémorandum : mention sur la grande photo");
   // Page publique : la réponse serveur porte la nature, la page incruste la mention sur chaque rendu.
   const rep = reponsePublique(prep.version.donnees_publiques, { urlsParChemin: URLS, opportuniteId: OPP_ID });
   assert.deepEqual(rep.photos.map((p) => p.projection === true), [false, true, true, false]);
@@ -290,13 +326,15 @@ test("9. mention dessinée DANS le fichier copié du rendu ; dossier projections
 });
 
 // ─── 10. Écrans ──────────────────────────────────────────────────────────────
-test("10. éditeur : choix de la nature à l'import, badge « Projection » partout, rendu jamais « Photo principale »", () => {
+test("10. éditeur : choix de la nature à l'import, badge « Projection » partout, « Photo principale » actif pour un rendu (P2b)", () => {
   const ecran = lire("src/Invest/opportunites/PhotosOpportunite.jsx");
   assert.ok(ecran.includes("Nature des images à ajouter") && ecran.includes("NATURES.map(") && ecran.includes("nature })"), "nature choisie à l'import et transmise");
   assert.ok((ecran.match(/<BadgeProjection/g) || []).length >= 3, "badge : photos retenues, choix de la nature, photos du bien");
-  assert.ok(ecran.includes("disabled={occupe || p.principale || estProjection(p)}"), "bouton « Photo principale » grisé pour un rendu");
+  assert.ok(ecran.includes("disabled={occupe || p.principale}") && !ecran.includes("p.principale || estProjection(p)"), "bouton « Photo principale » actif pour un rendu");
+  assert.ok(ecran.includes("source: c.cle, nature: natureDe(c)"), "choisir un fichier du dossier « projections » du bien garde la nature projection");
   const ed = lire("src/Invest/opportunites/supports/EditeurSupports.jsx");
   assert.ok(ed.includes("ordonnerPhotosSupport(photosChoisies)[0]") && (ed.match(/<BadgeProjection/g) || []).length >= 2, "supports : badge et même règle de principale");
+  assert.ok(!ed.includes("ne s'affiche jamais seul") && !ed.includes("ce support n'aura aucune photo"), "plus de blocage d'un rendu seul sur un support");
 });
 
 // ─── 11. Module pur, façade, journal, workflow ───────────────────────────────
@@ -311,6 +349,12 @@ test("11. module pur ; façade ; journal ; workflow", () => {
   assert.ok(entree.includes('date: "2026-12-10"') && entree.includes('type: "nouveaute"') && entree.includes("Visuel de projection, non contractuel"));
   assert.equal(/\.mjs|selection\.|supabase|policy/i.test(entree), false, "langage métier");
   assert.ok(lire(".github/workflows/verify-invest-opportunites-projection.yml").includes("node scripts/verif-invest-opportunites-projection.mjs"));
+  // Tâche P2b : entrée « amelioration » juste après celle du rendu IA (P3).
+  const iR = j.indexOf("essai de rendu « après travaux » généré par IA"), iB = j.indexOf("un visuel de projection peut devenir la photo principale");
+  assert.ok(iR > iP && iB > iR && j.indexOf('titre: "', iR + 1) === j.lastIndexOf('titre: "', iB), "entrée P2b juste après l'entrée P3");
+  const eB = j.slice(j.lastIndexOf("\n  {\n", iB), j.indexOf("\n  },\n", iB));
+  assert.ok(eB.includes('date: "2026-12-10"') && eB.includes('type: "amelioration"') && eB.includes("Visuel de projection, non contractuel") && eB.includes("au moins une photo réelle"));
+  assert.equal(/\.mjs|selection\.|supabase|policy|402/i.test(eB), false, "langage métier");
 });
 
 let ko = 0;

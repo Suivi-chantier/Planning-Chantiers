@@ -9,8 +9,9 @@
 // copient dans l'opportunité comme une photo du bien (règles : importPhotos.mjs).
 // Tâche P2 (réseaux sociaux) : nature choisie à l'import — « Photo réelle » (défaut)
 // ou « Visuel de projection » (rendu 3D, home staging virtuel, croquis). Un rendu
-// porte un badge « Projection », la mention incrustée, et n'est jamais la photo
-// principale (règles : natureVisuel.mjs).
+// porte un badge « Projection » et la mention incrustée (règles : natureVisuel.mjs).
+// Tâche P2b : un visuel de projection peut être désigné photo principale ; la
+// sélection doit garder au moins une photo réelle (checklist).
 // Tâche P3 (réseaux sociaux) : sur une photo RÉELLE, l'administrateur peut
 // « Générer un rendu après travaux (essai IA) » (RenduIaPanneau.jsx, règles :
 // renduIa.mjs) ; le rendu gardé est un visuel de projection comme un import.
@@ -22,7 +23,7 @@ import {
 } from "./photosOpportunite.js";
 import { chargerFichiersBien, urlsSignees, urlsFichiersBien, copierPhoto, enregistrerPhotos, supprimerCopie } from "./photosSupabase.js";
 import { ACCEPT_INPUT, importPossible } from "./importPhotos.js";
-import { NATURES, NATURE_DEFAUT, estProjection, BADGE_PROJECTION, MENTION_PROJECTION } from "./natureVisuel.js";
+import { NATURES, NATURE_DEFAUT, estProjection, natureDe, BADGE_PROJECTION, MENTION_PROJECTION } from "./natureVisuel.js";
 import { importerPhotos, fichiersDepuisDrive, fichiersDepuisOrdinateur } from "./importPhotosSupabase.js";
 import { renduProposable, LIBELLE_BOUTON_RENDU_IA } from "./renduIa.js";
 import RenduIaPanneau from "./RenduIaPanneau.jsx";
@@ -93,7 +94,8 @@ export default function PhotosOpportunite({ T, opp, bien, modifiable, auteurId, 
     if (!peutAjouter(photos)) { setErreur(`Au plus ${MAX_PHOTOS} photos.`); return; }
     const copie = await copierPhoto(supabase, { opportuniteId: opp.id, bienId: bien.id, candidate: c });
     if (copie.erreur) { setErreur(copie.erreur); return; }
-    const ok = await sauver(ajouterPhoto(photos, { chemin: copie.chemin, source: c.cle }));
+    // Un fichier du dossier « projections » du bien reste un visuel de projection (même nature que sa copie, qui porte la mention).
+    const ok = await sauver(ajouterPhoto(photos, { chemin: copie.chemin, source: c.cle, nature: natureDe(c) }));
     if (!ok) await supprimerCopie(supabase, copie.chemin);
   });
   const modifier = (suite) => agir(() => sauver(suite));
@@ -171,7 +173,7 @@ export default function PhotosOpportunite({ T, opp, bien, modifiable, auteurId, 
               <div style={{ fontSize: 13, fontWeight: 800, color: T.text, display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
                 #{p.ordre}{p.principale ? " · photo principale" : ""}{estProjection(p) && <BadgeProjection />}
               </div>
-              {estProjection(p) && <div style={{ fontSize: 11.5, color: T.textMuted }}>Visuel de projection : mention « {MENTION_PROJECTION} » incrustée sur chaque support ; jamais photo principale.</div>}
+              {estProjection(p) && <div style={{ fontSize: 11.5, color: T.textMuted }}>Visuel de projection : mention « {MENTION_PROJECTION} » incrustée sur chaque support, y compris en photo principale.</div>}
               <label style={{ fontSize: 12.5, color: T.text, display: "flex", gap: 6, alignItems: "center" }}>
                 <input type="checkbox" checked={p.droits_verifies} disabled={!modifiable || occupe} onChange={(e) => modifier(majPhoto(photos, p.chemin, { droits_verifies: e.target.checked }))} />
                 Droits de diffusion vérifiés
@@ -187,7 +189,7 @@ export default function PhotosOpportunite({ T, opp, bien, modifiable, auteurId, 
                 <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                   <button className="inv-btn inv-btn-out inv-btn-sm" style={bouton} disabled={occupe || i === 0} aria-label="Monter" onClick={() => modifier(deplacerPhoto(photos, p.chemin, -1))}>↑</button>
                   <button className="inv-btn inv-btn-out inv-btn-sm" style={bouton} disabled={occupe || i === photos.length - 1} aria-label="Descendre" onClick={() => modifier(deplacerPhoto(photos, p.chemin, 1))}>↓</button>
-                  <button className="inv-btn inv-btn-out inv-btn-sm" disabled={occupe || p.principale || estProjection(p)} title={estProjection(p) ? "Un visuel de projection ne peut pas être la photo principale." : undefined} onClick={() => modifier(designerPrincipale(photos, p.chemin))}>Photo principale</button>
+                  <button className="inv-btn inv-btn-out inv-btn-sm" disabled={occupe || p.principale} title={estProjection(p) ? `Visuel de projection en photo principale : la mention « ${MENTION_PROJECTION} » reste incrustée partout.` : undefined} onClick={() => modifier(designerPrincipale(photos, p.chemin))}>Photo principale</button>
                   {renduProposable({ role, photo: p, modifiable, places: ajout.places }).ok && (
                     <button className="inv-btn inv-btn-out inv-btn-sm" data-rendu-ia="bouton" disabled={occupe || renduPour === p.chemin} onClick={() => { setInfo(""); setErreur(""); setRenduPour(p.chemin); }}>{LIBELLE_BOUTON_RENDU_IA}</button>
                   )}
