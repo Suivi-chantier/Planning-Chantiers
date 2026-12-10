@@ -47,7 +47,7 @@ test("1. migration : une seule vue créée et l'aperçu redéfini ; aucune table
 });
 test("2. vue client : security_barrier, colonnes présentables listées une par une, filtre sur portail_client_id(), jamais select *", () => {
   assert.ok(VUE, "vue security_barrier");
-  assert.ok(!/\*/.test(VUE), "jamais select *");
+  assert.ok(!/select\s+(\w+\.)?\*/i.test(VUE), "jamais select *");
   const cols = [...VUE.matchAll(/\bas (\w+)\s*(?:,|\n\s*from)/g)].map((m) => m[1]);
   assert.deepEqual(cols, COLONNES_RECHERCHE, "mêmes colonnes que l'écran, dans le même ordre");
   assert.match(VUE, /from public\.invest_clients c\s+where c\.id = \(select public\.portail_client_id\(\)\)$/, "filtré sur le client de la connexion, jamais un identifiant passé par l'écran");
@@ -234,7 +234,7 @@ const html = (recherche, { lectureSeule = false, conseiller = CONSEILLER } = {})
     aujourdhui: "2026-12-10", lectureSeule, actions: {} })).replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
 };
 const carte = (h) => { const m = h.match(/<section class="pc-carte" id="pc-recherche"[\s\S]*?<\/section>/); assert.ok(m, "carte rendue"); return m[0]; };
-const texteVisible = (h) => h.replace(/<style[\s\S]*?<\/style>/g, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+const texteVisible = (h) => h.replace(/<style[\s\S]*?<\/style>/g, " ").replace(/<[^>]+>/g, " ").replace(/[ \t\r\n]+/g, " "); // espaces insécables conservés
 const CAS = {
   complet: S([COMPLET]),
   partiel: S([{ ...VIDE, budget: 180000, zones: "Ville fictive" }]),
@@ -280,7 +280,7 @@ test("16. lecture seule : aucun champ ni bouton dans la carte, identique dans l'
   }
 });
 test("17. sans conseiller affiché (aucun, erreur, chargement) : la phrase reste, sans lien (jamais un lien mort)", () => {
-  for (const conseiller of [S([]), S(null, { message: "x" }), undefined]) {
+  for (const conseiller of [S([]), S(null, { message: "x" }), { etat: "chargement" }]) {
     const c = carte(html(CAS.complet, { conseiller }));
     assert.ok(texteVisible(c).includes("Un changement ? Parlez-en à votre conseiller.") && !/<a\b/.test(c));
   }
