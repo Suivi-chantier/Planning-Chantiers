@@ -12,6 +12,7 @@
 import { marquerEcritureConfig } from "../../../configSync";
 import { CLE_REGLAGES_MODELES, lireReglagesPlanningConfig, validerReglages } from "./reglagesModeles.js";
 import { selectionAvecPresentation } from "./presentation.js";
+import { CLE_HASHTAGS, lireHashtagsPlanningConfig, validerHashtags } from "./hashtagsReseaux.js";
 
 const msg = (e) => e?.message || "Erreur inconnue";
 
@@ -47,4 +48,27 @@ export async function enregistrerPresentation(supabase, opportuniteId, conf, aut
   if (e2) return { ok: false, erreur: msg(e2) };
   await supabase.from("invest_opportunite_evenements").insert({ opportunite_id: opportuniteId, type: "presentation", detail: { format: conf.format }, auteur: auteurId || null });
   return { ok: true, selection };
+}
+
+// ─── Hashtags des textes par réseau (réseaux sociaux, tâche 5) ───────────────
+// Même table et mêmes droits que les réglages des modèles (planning_config,
+// clé « opportunites_hashtags ») : aucune migration, aucune policy nouvelle.
+
+/** Réglage des hashtags ; valeurs par défaut si la clé n'existe pas. `disponible` = false si la lecture a échoué. */
+export async function lireHashtags(supabase) {
+  const { data, error } = await supabase.from("planning_config").select("value").eq("key", CLE_HASHTAGS).maybeSingle();
+  return lireHashtagsPlanningConfig(error, data);
+}
+
+/** Valide puis enregistre le réglage des hashtags. Renvoie { ok, erreurs?, valeur? }. */
+export async function enregistrerHashtags(supabase, saisie) {
+  const v = validerHashtags(saisie);
+  if (!v.ok) return { ok: false, erreurs: v.erreurs };
+  marquerEcritureConfig(CLE_HASHTAGS);
+  const { error } = await supabase.from("planning_config").upsert(
+    { key: CLE_HASHTAGS, value: v.valeur, updated_at: new Date().toISOString() }, { onConflict: "key" },
+  );
+  marquerEcritureConfig(CLE_HASHTAGS);
+  if (error) return { ok: false, erreurs: [`L'enregistrement a échoué : ${msg(error)}`] };
+  return { ok: true, valeur: v.valeur };
 }

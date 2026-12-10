@@ -168,8 +168,8 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
 | P2b | **Visuel de projection autorisé en photo principale** (opportunité, supports, page publique, aperçu de lien), mention toujours incrustée et lisible ; checklist : au moins une photo réelle dans la sélection (plus « en photo principale ») ; message clair quand le crédit Gemini est épuisé | en ligne (10/12/2026 ; 92 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #543 | auto (règle de Matthieu inchangée : mention + au moins une photo réelle) | rendu en principale → mention visible sur chaque support et dans l'aperçu de lien ; sélection sans photo réelle → checklist bloquante ; `verif-*` vert | |
 | P2c | **Aperçu de lien** : mention écrite « Visuel de projection non contractuel · » en tête de la description quand l'image d'aperçu est un rendu ; majuscules des villes composées (« Sablé-sur-Sarthe ») | en ligne (10/12/2026 ; 93 contrôles verts ; déploiement terminé ; application ouverte ; aperçu réel vérifié) #546 | arrêt levé par Matthieu le 10/12 (surface publique) | description préfixée seulement si rendu ; ville correctement capitalisée sur tous les supports ; `verif-*` vert | |
 | — | **Démonstration fin d'étape 2** | faite (10/12/2026 : rendu IA généré et gardé, rendu en principale, version 4 validée, vignette WhatsApp) | arrêt | | |
-| 4 | Carrousel 3 à 6 visuels (PNG) + PDF document LinkedIn | en cours | auto | nombre de visuels selon les données disponibles ; aucun visuel vide | |
-| 5 | Textes par réseau + bibliothèque de hashtags dans les réglages admin + longueurs | à faire | auto | longueur sous la limite de chaque réseau ; mention présente ; aucun lien dans le texte Instagram | |
+| 4 | Carrousel 3 à 6 visuels (PNG) + PDF document LinkedIn | en ligne (10/12/2026 ; 94 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #550 | auto | nombre de visuels selon les données disponibles ; aucun visuel vide | |
+| 5 | Textes par réseau + bibliothèque de hashtags dans les réglages admin + longueurs | en cours | auto | longueur sous la limite de chaque réseau ; mention présente ; aucun lien dans le texte Instagram | |
 | 6 | Canaux Facebook et Instagram (migration : élargit deux contraintes) | à faire | auto (migration additive vérifiée) | anciennes lignes intactes ; nouveaux canaux acceptés | |
 | 7 | Lien par réseau (`/o/:jeton?c=linkedin`) et canal enregistré sur la demande reçue | à faire | **arrêt (surface publique)** | une demande arrivée par le lien LinkedIn porte le canal LinkedIn ; canal inconnu → « page » | |
 | 8 | Écran « Publier » : par réseau, visuel + texte + copier + kit à télécharger + partage depuis le téléphone + « J'ai publié » pré-rempli | à faire | auto | diffusion déclarée en un clic avec le bon support et le bon canal | |
@@ -799,4 +799,25 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
   Division 4 lots à moins de 250K€ - Refait à neuf --> 450€ cashflow ».
 - **Choix.** Le secteur public (texte libre) garde l'écriture saisie ; seule la
   ville est mise en forme.
+
+### Tâche 4 — 10/12/2026 — en ligne (#550)
+
+- **Ce qui change.** Bouton « Carrousel » dans « Préparer les supports »
+  (portrait ou carré) : couverture, chiffres clés (mêmes valeurs que l'image de
+  diffusion), plan des lots (rendu P1), rendu après travaux (autre que la
+  couverture), points forts, appel à l'action avec carte du conseiller ; chaque
+  visuel seulement si ses données existent et si son bloc est publié ; < 3 →
+  non proposé avec la raison ; ≤ 6. PNG par visuel + PDF une page par visuel.
+  Registre sans migration : type `image` (variantes `carrousel-N`), PDF en type
+  `fiche` (variante `carrousel-pdf`, affiché « Fiche (carrousel-pdf) »).
+- **Vérifié.** Rendu sur les vraies données de OPP-2026-0003 v4 : 5 visuels
+  (couverture = rendu cuisine avec mention ; chiffres 130 m², 4, 151 000 €,
+  246 000 €, 25 440 €, 320 000 € ; plan 2 120 €/mois ; 6 points forts ; carte
+  de Benjamin Suaudeau) ; pas de visuel « rendu après travaux » car le seul
+  rendu sélectionné est déjà en couverture. `carrousel` 11 (données fictives) ;
+  94 contrôles verts ; déploiement terminé ; application ouverte.
+- **Limites.** 6 téléchargements PNG successifs (le navigateur peut demander
+  l'autorisation) ; enregistrement au registre et dépôt des fichiers figés non
+  essayés en ligne ; sur la couverture, la bande dessinée dans le fichier du
+  rendu reste en partie visible sous le dégradé (mention lisible en haut).
 
