@@ -116,7 +116,7 @@ set search_path = ''
 as $$
   select case when jsonb_typeof(p_indic) = 'object'
                and coalesce(p_indic ->> 'nature', '') <> 'a_confirmer'
-               and not (jsonb_typeof(p_indic -> 'aConfirmer') = 'array' and jsonb_array_length(p_indic -> 'aConfirmer') > 0)
+               and not coalesce(jsonb_typeof(p_indic -> 'aConfirmer') = 'array' and jsonb_array_length(p_indic -> 'aConfirmer') > 0, false)
                and jsonb_typeof(p_indic -> 'valeur') = 'number'
               then (p_indic ->> 'valeur')::numeric end
 $$;
