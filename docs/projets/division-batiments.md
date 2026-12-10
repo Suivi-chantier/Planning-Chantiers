@@ -235,6 +235,8 @@ vivent dans `tests/division/`.
 
 - 09/12/2026 — Tâche 18 : dans Profero Plan, les exports sont écrits par le navigateur (dossier Python vide) : trois fichiers JSON repris à l'identique (scénario, modèle paramétrique — même service que la tâche 7 —, rapport d'import) ; PDF et DXF « non disponibles » comme l'original. Décision du pilote : pas d'enregistrement de l'ordre des clés pour les rapports d'import et les scénarios (contenu identique ; seul l'ordre des clés diffère après relecture en base, sans effet pour un lecteur) ; ces 32 écarts sont classés « connus et bornés ». Bilan final `verif-division-conformite` : 8 926 cas et contrôles, 8 885 identiques, 41 écarts connus et bornés (9 géométrie, 32 ordre des clés des exports), 0 non expliqué — détail dans `tests/division/CONFORMITE.md`.
 
+- 10/12/2026 — Après le projet, demandes de François : la page devient l'espace « Profero Plan » du portail (logo orange dans le style des deux autres, accent #EA6C14), accessible à tout le bureau (admin, conducteur, commercial, comptable, chargé d'affaires ; pas ouvrier ni super_admin), retirée du menu Rénovation ; à la connexion, ces rôles arrivent au portail. Accès décidé par le rôle en code (`src/espacesPortail.mjs`), base inchangée ; assistant IA toujours admin + conducteur. Demande de fusion #537.
+
 ## Comptes rendus
 
 ### Tâche 1 — Réponses de référence (09/12/2026, en cours : demande de fusion à ouvrir)
