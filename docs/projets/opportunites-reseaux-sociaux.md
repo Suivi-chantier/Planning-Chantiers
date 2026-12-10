@@ -160,8 +160,8 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
 | 3j | **Formulaire « Je suis intéressé »** : nom, prénom, e-mail ET téléphone obligatoires (page et serveur) ; ville et secteur identiques affichés une seule fois | en ligne (10/12/2026 ; 84 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #520 | mise en ligne seule (demande explicite de Matthieu ; resserrement de la surface publique) | formulaire refusé sans l'un des 4 champs, côté page et côté serveur ; « Sablé-sur-sarthe » une seule fois ; `verif-*` vert | |
 | 3k | **E-mails du formulaire** : confirmation au prospect (titre, référence, carte du conseiller, mention ; jamais l'adresse ; message du prospect non recopié ; une par adresse et opportunité sur 24 h) + demande complète au conseiller (adresse figée, uniquement @groupe-profero.com, réponse directe au prospect) en copie à contact@groupe-profero.com ; demande enregistrée d'abord, échec d'envoi visible dans « Demandes reçues » | en ligne (10/12/2026 ; 87 contrôles verts ; migration appliquée et vérifiée ; déploiement terminé ; application ouverte sans erreur) #521 — essai réel attendu de Matthieu | arrêt levé par Matthieu le 10/12 (demande explicite, domaine vérifié) ; migration additive vérifiée | demande test → 2 e-mails reçus ; échec simulé → visible ; `verif-*` vert | |
 | 3l | **Choix des informations publiées par opportunité** (blocs activables, figés à la validation, mêmes partout) | en ligne (10/12/2026 ; 85 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #523 (tableau validé par Matthieu le 10/12 ; points d'attention, mention prévisionnelle, validité et « adresse communiquée aux investisseurs qualifiés » toujours affichés) | arrêt levé par Matthieu le 10/12 | blocs retirés absents de tous les supports et de la page publique (liste blanche serveur) ; blocs obligatoires non retirables ; versions validées inchangées ; `verif-*` vert | |
-| — | **Démonstration fin d'étape 1** | en attente de Matthieu (3e en ligne : Matthieu prépare la version 2 via « Préparer une nouvelle version ») | arrêt | | |
-| P1 | Plan de répartition des lots (visuel aux couleurs Profero depuis les lots de la version validée, mention « Plan indicatif, surfaces estimées ») | à faire | auto | aucun lot inventé ; lot sans surface → « surface à confirmer » ; mention présente (données fictives) | |
+| — | **Démonstration fin d'étape 1** | faite (10/12/2026, version 2 de OPP-2026-0003 : fiche, page publique, formulaire ; restent l'essai réel des e-mails 3k et la vignette WhatsApp) | arrêt | | |
+| P1 | Plan de répartition des lots (visuel aux couleurs Profero depuis les lots de la version validée, mention « Plan indicatif, surfaces estimées ») | en cours | auto | aucun lot inventé ; lot sans surface → « surface à confirmer » ; mention présente (données fictives) | |
 | P2 | Import de rendus de projection : nature « projection » distincte des photos réelles, mention incrustée non retirable, checklist « au moins une photo réelle » | à faire | auto (arrêt si migration ou bucket touché) | un rendu ne peut pas être marqué photo réelle ; mention présente sur tous les supports qui l'utilisent | |
 | P3 | Essai : rendu « après travaux » généré par un service d'images à partir d'une photo intérieure | à faire | **arrêt (choix du service, clé, coût)** | mention incrustée ; aucune photo extérieure envoyée ; coût par image affiché | |
 | — | **Démonstration fin d'étape 2** | à faire | arrêt | | |
@@ -302,6 +302,11 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
   générales : oui ; (3) lecture des cartes par la direction : oui (commercial :
   carte visible seulement une fois la fiche validée) ; (4) accord de Tom et
   Benjamin : oui (leurs cartes restent à remplir). Tâche 3h lancée.
+- **10/12/2026** — Matthieu : « passe à l'étape 2 ». Démonstration d'étape 1
+  considérée faite (restent l'essai réel des e-mails et la vignette WhatsApp).
+  P1 lancée. Constat (base) : les logements figés de OPP-2026-0003 v2 n'ont ni
+  surface ni étage (type + loyer seulement) → plan schématique, surfaces « à
+  confirmer ».
 
 ## Comptes rendus
 
