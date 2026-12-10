@@ -91,6 +91,8 @@ test("3. fonction Edge : droit demandé à la base AVANT la clé de service ; ja
 const OPP = { division: "b9b90000-0000-4000-8000-0000000000a1", locatif: "b9b90000-0000-4000-8000-0000000000a2", achat_revente: "b9b90000-0000-4000-8000-0000000000a3" };
 const VER = { division: "b9b90000-0000-4000-8000-0000000000c1", locatif: "b9b90000-0000-4000-8000-0000000000c2", achat_revente: "b9b90000-0000-4000-8000-0000000000c3" };
 const BIEN_ID = "b9b90000-0000-4000-8000-0000000000b1";
+// Opportunité dont le plan de financement et les logements sont retirés des informations publiées (tâche 3l réseaux).
+const OPP_MASQUE = "b9b90000-0000-4000-8000-0000000000a4", VER_MASQUE = "b9b90000-0000-4000-8000-0000000000c4";
 const simDonnees = {
   inputs: { prixAffiche: 200000, prixNegocie: 187654, budgetTravaux: 53217, tauxNotaire: 0.08, surface: 80, honoraires: 0, enedis: 0, taxeFonciere: 1000, assurance: 300, compta: 200, provisions: 0, apport1: 30000, taux1: 3.5, duree1: 20 },
   selects: { gestionActive: true, selectedScenario: 1 },
@@ -101,20 +103,21 @@ const bien = { id: BIEN_ID, adresse: "13 allee PIEGE-ADRESSE", ville: "Villefict
 const SAISIES = { prixFAI: "net", fraisAgence: "6000", honoraires: "5000", mobilier: "3000", raccordements: "0", fraisFinanciers: "0", vacancePct: "5", chargesNonRecuperables: "0", assuranceEmprunteurPct: "0.3" };
 const REGLAGES = { variante_fiche: "C", mentions_defaut: ["Document non contractuel."], coordonnees: { nom: "SUPPORT-PIEGE", telephone: "01 23 45 67 89", email: "support@piege.invalid" },
   duree_validite_jours: 30, accompagnement_texte: "Accompagnement fictif\n  sur deux lignes." };
-function cas(strategie) {
-  const id = OPP[strategie];
+function cas(strategie, { id = OPP[strategie], vid = VER[strategie], informations = null } = {}) {
   const photos = [1, 2, 3].map((i) => ({ chemin: `${id}/b9b90000-0000-4000-8000-00000000000${i}.jpg`, ordre: i, principale: i === 1, droits_verifies: true, origine: "propre", source: null }));
   const simulation = simulationsDuBien(bien)[0];
   const donnees0 = construireSource({ bien, simulation, strategie, saisies: SAISIES }).donnees;
   const opportunite = { id, reference: "OPP-PIEGE-9B", statut: "en_commercialisation", strategie, titre: "Immeuble fictif", accroche: "Deux T2 fictifs",
     description: "Description fictive suffisante.", points_forts: ["Point fort fictif"], risques: ["Risque fictif"], secteur_public: "Centre fictif",
-    selection: { photos, presentation: { environnement: "Environnement fictif.", programme: "Programme fictif.", hypotheses: "Hypothèses fictives." } } };
+    selection: { photos, presentation: { environnement: "Environnement fictif.", programme: "Programme fictif.", hypotheses: "Hypothèses fictives.", ...(informations ? { informations } : {}) } } };
   const donnees = { ...donnees0, photos, presentation: figerPresentation({ opportunite, donnees: donnees0, photos, reglages: REGLAGES, bien }) };
-  const version = { id: VER[strategie], numero: 1, donnees, validee_le: "2026-12-10T09:00:00+00:00", valide_jusquau: "2099-01-09" };
+  const version = { id: vid, numero: 1, donnees, validee_le: "2026-12-10T09:00:00+00:00", valide_jusquau: "2099-01-09" };
   version.donnees_publiques = donneesPubliquesAFiger({ opportunite, version, bien, reglages: REGLAGES });
   return { opportunite, version, prep: memorandumAFiger({ opportunite, version, bien }) };
 }
 const CAS = Object.fromEntries(Object.keys(OPP).map((s) => [s, cas(s)]));
+const MASQUE = cas("locatif", { id: OPP_MASQUE, vid: VER_MASQUE, informations: { financement: false, logements: false } });
+const INFOS_TOUT = { financement: true, logements: true, carte_ville: true, points_forts: true, projet: true };
 
 test("4. module du bureau : contenu présentable seulement (clés fixes, aucune ligne d'honoraires, aucune référence, aucune coordonnée)", () => {
   for (const [s, c] of Object.entries(CAS)) {
@@ -152,10 +155,10 @@ async function base() {
     insert into public.invest_dossiers (id, client_id, reference, statut, lettre_mission_statut) values ('22222222-2222-2222-2222-2222222222f3','${CB}','INV-B','actif','signee');
     insert into public.invest_dossier_etapes (etape, statut) values ('recherche','en_cours');
     insert into public.invest_biens (id, adresse, ville, code_postal, agence, reference_interne) values ('${BIEN_ID}','13 allee PIEGE-ADRESSE','Villefictive','99000','AGENCE-PIEGE','PFI-PIEGE-9B');`);
-  for (const [s, c] of Object.entries(CAS)) {
+  for (const [s, c] of [...Object.entries(CAS), ["masque", MASQUE]]) {
     const o = c.opportunite, v = c.version;
     await d.exec(`insert into public.invest_opportunites (id, bien_id, reference, strategie, statut, titre, accroche, description, points_forts, risques, secteur_public)
-      values ('${o.id}','${BIEN_ID}','OPP-PIEGE-${s}','${s}','en_commercialisation','${o.titre}','${o.accroche}','${o.description}',${q(o.points_forts)},${q(o.risques)},'${o.secteur_public}');
+      values ('${o.id}','${BIEN_ID}','OPP-PIEGE-${s}','${o.strategie}','en_commercialisation','${o.titre}','${o.accroche}','${o.description}',${q(o.points_forts)},${q(o.risques)},'${o.secteur_public}');
       insert into public.invest_opportunite_versions (id, opportunite_id, numero, donnees, donnees_publiques, checklist, validee_le, valide_jusquau)
       values ('${v.id}','${o.id}',1,${q(v.donnees)},${q({ ...v.donnees_publiques, photos: s === "division" ? [...v.donnees_publiques.photos, { chemin: `${OPP.locatif}/b9b90000-0000-4000-8000-000000000009.jpg` }, { chemin: "piege.jpg" }] : v.donnees_publiques.photos })},
         ${s === "locatif" ? "'[]'::jsonb" : q(CHECK_OK)}, '${v.validee_le}', '${v.valide_jusquau}');
@@ -238,7 +241,9 @@ test("9. banc : chaque client ne lit QUE ses mémorandums ; bureau, anon, compte
   assert.equal((await sous(db, "anon", { role: "anon" }, `select * from public.portail_memorandums`)).erreur?.code, "42501");
   assert.deepEqual((await sous(db, "authenticated", J.client, `select * from public.invest_opportunite_memorandums`)).rows, [], "client : table illisible");
   const servi = (await memos(J.client)).find((m) => m.envoi_id === E.a1).contenu;
-  assert.deepEqual(servi, CAS.division.prep.contenu, "contenu servi = contenu figé");
+  const { informations, ...fige } = servi;
+  assert.deepEqual(fige, CAS.division.prep.contenu, "contenu servi = contenu figé");
+  assert.deepEqual(informations, INFOS_TOUT, "aucun bloc retiré");
   const t = JSON.stringify([await memos(J.client), await memos(JB)]);
   for (const p of ["PIEGE", "OPP-", "PFI-", "honoraire", "support@", ".jpg", "chemin", "99000", BIEN_ID, VER.division, "reference", "coordonnees"]) assert.ok(!t.includes(p), `« ${p} »`);
 });
@@ -279,6 +284,22 @@ test("12. banc : envoi retiré → plus de mémorandum ni de photo, même pour l
   assert.deepEqual((await memos(J.client)).map((m) => m.envoi_id), [E.a2]);
   assert.equal((await memos(JB)).length, 2);
 });
+test("12b. informations publiées : plan de financement et logements retirés → la base exige des listes vides ; le client les lit comme retirés", async () => {
+  assert.ok(MASQUE.prep.ok, MASQUE.prep.raison);
+  assert.deepEqual([MASQUE.prep.contenu.financement, MASQUE.prep.contenu.logements], [[], []]);
+  assert.ok(CAS.locatif.prep.contenu.financement.length > 0 && CAS.locatif.prep.contenu.logements.length > 0);
+  const r = await sous(db, "authenticated", J.admin, `select public.invest_envoyer_opportunite($1, $2) as id`, [VER_MASQUE, CB]);
+  assert.ok(!r.erreur, r.erreur?.message);
+  const reintroduit = { ...MASQUE.prep.contenu, financement: CAS.locatif.prep.contenu.financement, logements: CAS.locatif.prep.contenu.logements };
+  assert.equal((await figer(J.admin, VER_MASQUE, reintroduit)).erreur?.code, "23514", "blocs retirés réintroduits : refus");
+  const ok = await figer(J.admin, VER_MASQUE, MASQUE.prep.contenu);
+  assert.ok(!ok.erreur, ok.erreur?.message);
+  const servi = (await memos(JB)).find((m) => m.envoi_id === r.rows[0].id).contenu;
+  assert.deepEqual(servi.informations, { ...INFOS_TOUT, financement: false, logements: false });
+  const html = construireHtmlMemorandum(donneesMemorandumClient({ proposition: { titre: "Immeuble fictif", strategie: "Location" }, ligne: { contenu: servi } }), { client: true });
+  assert.ok(!html.includes("Plan de financement"), "bloc retiré : absent, jamais « à confirmer »");
+  assert.ok(!html.includes("Les logements prévus"));
+});
 test("13. format des chiffres : le contrôle de la base accepte exactement les textes du module du bureau", async () => {
   const valeurs = [0, 0.3, -0.3, 1, 2.5, 7.25, 12.345, 999.5, 1000, 1234.5, -1234.5, 99999.49, 269883.2, 1000000.5, 0.0725, 0.0649999, -0.012, 0.1, 18, 240];
   const cas = [];
@@ -293,7 +314,7 @@ test("13. format des chiffres : le contrôle de la base accepte exactement les t
 });
 test("14. retour arrière : objets retirés, mémorandums sauvegardés dans une table datée protégée, aperçu sans « memorandums »", async () => {
   await db.exec(ROLLBACK);
-  assert.equal((await db.query(`select count(*)::int n from public.invest_opportunite_memorandums_sauvegarde_20261210`)).rows[0].n, 3);
+  assert.equal((await db.query(`select count(*)::int n from public.invest_opportunite_memorandums_sauvegarde_20261210`)).rows[0].n, 4);
   assert.equal((await db.query(`select count(*)::int n from pg_policies where tablename = 'invest_opportunite_memorandums_sauvegarde_20261210' and policyname = 'profero_collaborateurs_seulement' and permissive = 'RESTRICTIVE'`)).rows[0].n, 1);
   assert.equal((await db.query(`select count(*)::int n from pg_class where relname in ('invest_opportunite_memorandums', 'portail_memorandums')`)).rows[0].n, 0);
   assert.equal((await db.query(`select count(*)::int n from pg_proc where proname in ('invest_figer_memorandum', 'portail_photos_proposition', 'invest_envoi_photos_chemins') or proname like 'invest_memo%'`)).rows[0].n, 0);

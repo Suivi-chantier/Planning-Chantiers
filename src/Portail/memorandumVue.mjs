@@ -82,6 +82,9 @@ const lignes = (v) => liste(v).map(ligneFigee).filter((l) => l && l.libelle);
  * lignes figées du mémorandum + textes partagés de la proposition + liens des photos.
  * Jamais de référence interne, de coordonnées du support ni d'adresse hors mission signée.
  */
+/** Blocs retirables servis par la vue portail_memorandums (clé `informations` du contenu). */
+export const INFORMATIONS_MEMO = Object.freeze(["financement", "logements", "carte_ville", "points_forts", "projet"]);
+
 export function donneesMemorandumClient({ proposition = {}, ligne = {}, photos = [] } = {}) {
   const c = objet(ligne.contenu) || {};
   const memo = objet(c.memo) || {};
@@ -106,6 +109,8 @@ export function donneesMemorandumClient({ proposition = {}, ligne = {}, photos =
     financement: lignes(c.financement),
     logements: liste(c.logements).filter(objet).map((l) => ({ libelle: texte(l.libelle), type: texte(l.type), loyer: texte(l.loyer), nature: texte(l.nature) || null, aConfirmer: l.aConfirmer === true })),
     risques: liste(c.risques).map(texte).filter(Boolean),
+    // Informations publiées de la version (tâche 3l réseaux) : un bloc retiré reste absent.
+    informations: Object.fromEntries(INFORMATIONS_MEMO.map((k) => [k, objet(c.informations)?.[k] !== false])),
     reference: "",
     coordonnees: {},
     version: numero ? { numero } : null,

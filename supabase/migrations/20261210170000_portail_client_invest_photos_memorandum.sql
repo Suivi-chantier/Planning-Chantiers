@@ -265,6 +265,7 @@ declare
   v_ligne     jsonb;
   v_lot       jsonb;
   v_connu     boolean;
+  v_info      jsonb;
   i           int;
   v_defaut    constant text := 'Selon la mission qui lui est confiée, Profero Invest accompagne l''investisseur aux différentes étapes de l''opération : analyse du bien et de la stratégie, étude financière, recherche de financement, suivi des travaux, puis mise en location ou revente. Le périmètre exact de l''accompagnement, ses conditions et les honoraires sont précisés dans la lettre de mission, remise avant tout engagement. L''adresse du bien et les documents détaillés sont communiqués aux investisseurs qualifiés, après engagement de confidentialité. Aucun résultat n''est garanti.';
 begin
@@ -280,6 +281,10 @@ begin
   end if;
   r := case when jsonb_typeof(d -> 'resultat') = 'object' then d -> 'resultat' end;
   e := case when jsonb_typeof(d -> 'entrees') = 'object' then d -> 'entrees' else '{}'::jsonb end;
+  -- Informations publiées (tâche 3l réseaux, informationsPubliees.mjs) figées dans la version :
+  -- un bloc n'est retiré que par la valeur false ; version sans clé « informations » (validée
+  -- avant la tâche 3l) : le mémorandum montre tout, comme avant.
+  v_info := case when jsonb_typeof(pres -> 'informations') = 'object' then pres -> 'informations' end;
 
   -- Structure : clés exactes, aucune autre.
   if jsonb_typeof(p_contenu) is distinct from 'object' then return array['contenu absent']; end if;
@@ -362,8 +367,9 @@ begin
     v_pb := v_pb || 'hypothèses'::text;
   end if;
 
-  -- Plan de financement SANS la ligne « dont honoraires Profero Invest » (interne).
-  if not public.invest_memo_liste_conforme(p_contenu -> 'financement', case when r is null then '[]'::jsonb else jsonb_build_array(
+  -- Plan de financement SANS la ligne « dont honoraires Profero Invest » (interne) ;
+  -- vide si le plan de financement est retiré des informations publiées.
+  if not public.invest_memo_liste_conforme(p_contenu -> 'financement', case when r is null or v_info -> 'financement' = 'false'::jsonb then '[]'::jsonb else jsonb_build_array(
        jsonb_build_array('Investissement global', r #> '{investissement,investissementGlobal}', 'euros'),
        jsonb_build_array('Apport', r #> '{financement,apport}', 'euros'),
        jsonb_build_array('Montant emprunté', r #> '{financement,montantEmprunte}', 'euros'),
@@ -379,6 +385,8 @@ begin
     from jsonb_array_elements(v_lots) with ordinality t(x, n)
    where jsonb_typeof(t.x) = 'object' and coalesce(jsonb_typeof(t.x -> 'type'), 'null') <> 'null'
      and t.x -> 'type' <> to_jsonb(''::text) and t.x -> 'type' <> to_jsonb('Sélectionner'::text);
+  -- Logements retirés des informations publiées : aucun.
+  if v_info -> 'logements' = 'false'::jsonb then v_lots := '[]'::jsonb; end if;
   if jsonb_typeof(p_contenu -> 'logements') is distinct from 'array' or jsonb_array_length(p_contenu -> 'logements') <> jsonb_array_length(v_lots) then
     v_pb := v_pb || 'logements'::text;
   else
@@ -585,6 +593,11 @@ create view public.portail_memorandums with (security_barrier = true) as
                        where coalesce(t.x ->> 'libelle', '') !~* 'honoraire'),
       'logements', m.contenu -> 'logements',
       'risques', m.contenu -> 'risques',
+      -- Informations publiées de la version (tâche 3l réseaux), lues dans son contenu public figé
+      -- comme portail_propositions : un bloc retiré reste absent, jamais « à confirmer ».
+      'informations', (select jsonb_object_agg(k.cle, coalesce(case when jsonb_typeof(v.donnees_publiques -> 'informations') = 'object'
+                                                                   then v.donnees_publiques -> 'informations' -> k.cle end, 'true'::jsonb) <> 'false'::jsonb)
+                         from unnest(array['financement', 'logements', 'carte_ville', 'points_forts', 'projet']) k(cle)),
       'memo', jsonb_build_object(
         'environnement', m.contenu #> '{memo,environnement}',
         'programme', m.contenu #> '{memo,programme}',
