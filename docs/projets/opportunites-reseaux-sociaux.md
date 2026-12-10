@@ -152,8 +152,9 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
 | 3b | Photos de l'opportunité : ajouter depuis l'ordinateur ou depuis Google Drive (fichier copié dans le dossier Photos du bien, puis sélectionnable) | en ligne (09/12/2026 ; 75 contrôles verts ; déploiement terminé ; application ouverte sans erreur) | auto | contrôle (données fictives) : seuls les images sont acceptées ; le fichier arrive dans `biens/{id}/photos/` ; aucune policy ni bucket modifié | #488 |
 | 3c | Supports : référence du bien (Stock de biens, ex. PFI-0161) dans le bandeau ; carte Google de la ville sous le nom de la ville ; « Logements après travaux » au lieu de « Lots créés » ; mensualité sans « + » | en ligne (09/12/2026 ; 73 contrôles verts ; déploiement terminé ; application ouverte sans erreur) | auto | contrôle (données fictives) : référence du bien dans le bandeau de chaque support ; carte construite à partir de la ville seule (jamais latitude/longitude du bien) ; repli sans carte ; aucune donnée interdite #491 |
 | 3d | Retour en arrière : « Annuler la réservation » (réservée → en commercialisation) et « Retirer de la commercialisation » (en commercialisation → validée), admin et direction, motif obligatoire, tracé dans le journal | en ligne (09/12/2026 ; 79 contrôles verts ; déploiement terminé ; application ouverte sans erreur) | auto | contrôle (données fictives) : seuls ces deux retours sont ouverts ; motif vide refusé ; commercial / conseiller refusés ; événement écrit avec le motif ; page publique hors commercialisation → 404 inchangé #500 |
-| 3e | **Nouvelle version à la demande** : bouton « Préparer une nouvelle version » sur une opportunité validée ou en commercialisation, même sans changement du bien (admin/direction), pour ajouter des photos ou profiter des nouveaux supports | en cours | mise en ligne seule | bouton visible et actif sur OPP-2026-0003 ; version 1 inchangée ; nouvelle version en préparation, diffusion bloquée jusqu'à validation ; `verif-*` vert | |
-| — | **Démonstration fin d'étape 1** | en attente de Matthieu (version 1 validée avant la mise en ligne de 3c : préparer une version 2) | arrêt | | |
+| 3e | **Nouvelle version à la demande** : bouton « Préparer une nouvelle version » sur une opportunité validée ou en commercialisation, même sans changement du bien (admin/direction), pour ajouter des photos ou profiter des nouveaux supports | en ligne (09/12/2026 ; 80 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #501 | mise en ligne seule | bouton visible et actif sur OPP-2026-0003 ; version 1 inchangée ; nouvelle version en préparation, diffusion bloquée jusqu'à validation ; `verif-*` vert | |
+| 3f | **Fiche commerciale mise en page A4** : tient sur une page quand c'est possible (resserrage raisonnable), sinon découpée proprement en autant de pages A4 que nécessaire, jamais un bloc coupé ; en-tête court, pied avec mention prévisionnelle et « page n / N » sur chaque page ; même mise en page à l'écran, à l'impression et dans le PDF | en cours | mise en ligne seule | contrôle (données fictives) : fiche courte → 1 page ; légèrement longue → 1 page resserrée ; longue → 2 pages sans bloc coupé, mention sur chaque page ; fichiers déjà générés inchangés ; `verif-*` vert | |
+| — | **Démonstration fin d'étape 1** | en attente de Matthieu (3e en ligne : Matthieu prépare la version 2 via « Préparer une nouvelle version ») | arrêt | | |
 | P1 | Plan de répartition des lots (visuel aux couleurs Profero depuis les lots de la version validée, mention « Plan indicatif, surfaces estimées ») | à faire | auto | aucun lot inventé ; lot sans surface → « surface à confirmer » ; mention présente (données fictives) | |
 | P2 | Import de rendus de projection : nature « projection » distincte des photos réelles, mention incrustée non retirable, checklist « au moins une photo réelle » | à faire | auto (arrêt si migration ou bucket touché) | un rendu ne peut pas être marqué photo réelle ; mention présente sur tous les supports qui l'utilisent | |
 | P3 | Essai : rendu « après travaux » généré par un service d'images à partir d'une photo intérieure | à faire | **arrêt (choix du service, clé, coût)** | mention incrustée ; aucune photo extérieure envoyée ; coût par image affiché | |
@@ -253,6 +254,14 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
   proposé que si le bien a changé (`a_actualiser`). Matthieu ne peut donc pas
   préparer la version 2 pour ajouter ses photos. Ajout de la tâche 3e avant la
   démonstration (pas de changement d'objectif, ni de droits en base).
+- **10/12/2026** — Matthieu : Maps Static API pas activée. Test de la clé
+  `VITE_GOOGLE_MAPS_KEY` (AIzaSyDt…) : Google répond « enable Billing » sur son
+  projet. Étapes données à Matthieu (facturation, Maps Static API + Embed API,
+  restrictions). Ne pas générer fiche/images de la version 2 avant confirmation.
+- **10/12/2026** — Demande de Matthieu : fiche commerciale toujours sur une page
+  ou ajustée au nombre de pages nécessaire, format adapté. Constat : la fiche est
+  un seul bloc découpé par tranches A4 fixes (blocs coupés possibles). Ajout de
+  la tâche 3f.
 
 ## Comptes rendus
 
@@ -400,3 +409,17 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
   application ouverte sans erreur. Aucune migration.
 - **Questions ouvertes à Matthieu.** Ouvrir aussi aux commerciaux ? Retour
   depuis « convertie » ?
+
+### Tâche 3e — 09/12/2026 — en ligne (#501)
+
+- **Ce qui change.** Bouton « Préparer une nouvelle version » dans « Statut et
+  actions » (admin, super_admin, direction) quand l'opportunité est validée ou
+  en commercialisation, même si le bien n'a pas changé. Confirmation ; si en
+  commercialisation, avertissement et liste des intéressés actifs. La version
+  validée reste figée ; l'opportunité repasse en préparation ; page publique
+  (404 hors commercialisation) et diffusions bloquées jusqu'à la validation.
+  Après validation : statut « validée », à repasser en commercialisation à la
+  main. Cas « à actualiser » inchangé (ouvert à tous les rôles comme avant).
+- **Vérifié.** `verif-invest-opportunites-nouvelle-version` (10, données
+  fictives) + workflow ; 80 contrôles GitHub verts ; déploiement terminé ;
+  application ouverte sans erreur. Aucune migration, aucun droit modifié.

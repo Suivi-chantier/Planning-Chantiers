@@ -26,6 +26,8 @@ import { construireHtmlMemorandum, construireMemorandum, MEMO_HAUTEUR_PAGE, LONG
 import { controlerDiffusabilite, filigraneDe } from "./diffusabilite.js";
 import { rendreImprimable } from "./impression.js";
 import { construireHtmlFicheCommerciale } from "./ficheCommerciale.js";
+import { HAUTEUR_PAGE_FICHE } from "./paginationFiche.js";
+import { planFicheNavigateur } from "./mesureFiche.js";
 import { construireHtmlImageDiffusion, FORMATS_IMAGE, formatImage } from "./imageDiffusion.js";
 import { varianteDe } from "../registre.js";
 import { enregistrerSupport } from "../registreSupabase.js";
@@ -54,7 +56,7 @@ function Bloc({ T, titre, aide, children }) {
 }
 
 /** Cadre d'aperçu : un document HTML de taille fixe, réduit pour tenir dans la colonne. */
-function CadreApercu({ html, largeur, hauteurMin }) {
+function CadreApercu({ html, largeur, hauteurMin, avertirDebord = true }) {
   const conteneur = useRef(null);
   const cadre = useRef(null);
   const [echelle, setEchelle] = useState(1);
@@ -77,7 +79,7 @@ function CadreApercu({ html, largeur, hauteurMin }) {
         <iframe ref={cadre} title="Aperçu du support" srcDoc={html} onLoad={mesurer}
           style={{ width: largeur, height: hauteur, border: 0, transform: `scale(${echelle})`, transformOrigin: "top left", background: "#fff" }} />
       </div>
-      {hauteur > hauteurMin + 4 && <div style={{ fontSize: 12, color: ORANGE, marginTop: 6 }}>Le contenu dépasse le format : raccourcissez un texte ou masquez un bloc.</div>}
+      {avertirDebord && hauteur > hauteurMin + 4 && <div style={{ fontSize: 12, color: ORANGE, marginTop: 6 }}>Le contenu dépasse le format : raccourcissez un texte ou masquez un bloc.</div>}
     </div>
   );
 }
@@ -144,11 +146,39 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
   // Diffusable ? Sinon l'aperçu et l'impression portent le filigrane « BROUILLON — non diffusable ».
   const diffusion = useMemo(() => controlerDiffusabilite({ opportunite: opp, version, pub: memo, aujourdhui: new Date().toISOString() }), [opp, version, memo]);
   const filigrane = filigraneDe(diffusion);
+  // Carte Google de la ville (fiche A, mémorandum) : clé de la carte du Stock de biens ; sans clé, pas de carte.
+  // Réservée aux brouillons et aux versions validées selon les règles actuelles (une version figée avant ne change pas).
+  const optsSupport = useMemo(() => ({ logoUrl, reference: opp.reference, filigrane, cleCarte: reglesActuelles(version) ? cleGoogleMapsNavigateur() : "" }), [logoUrl, opp.reference, filigrane, version]);
+
+  // Fiche commerciale en pages A4 (tâche 3f réseaux) : le navigateur mesure les blocs dans un cadre
+  // caché, `paginationFiche` choisit les pages ; l'aperçu, l'impression et le PDF suivent ce plan.
+  // Le plan n'est repris que pour le contenu exact qu'il a mesuré (clé = document de mesure).
+  const htmlMesureFiche = useMemo(() => (confPropre.format === "fiche" ? construireHtmlFicheCommerciale(pub, { ...optsSupport, mesure: true }) : ""), [pub, optsSupport, confPropre.format]);
+  const [planFiche, setPlanFiche] = useState({ cle: "", plan: null });
+  useEffect(() => {
+    if (!htmlMesureFiche) return undefined;
+    let actif = true;
+    const minuterie = setTimeout(() => { planFicheNavigateur(htmlMesureFiche).then((plan) => { if (actif) setPlanFiche({ cle: htmlMesureFiche, plan }); }); }, 250);
+    return () => { actif = false; clearTimeout(minuterie); };
+  }, [htmlMesureFiche]);
+  const planFicheMesure = planFiche.cle === htmlMesureFiche && !!htmlMesureFiche;
+  const renduFiche = (plan) => {
+    const html = construireHtmlFicheCommerciale(pub, { ...optsSupport, plan });
+    // Plan réellement appliqué (un plan qui ne correspond plus aux blocs est ignoré : une page).
+    const applique = /class="pg [^"]*\bfixe\b/.test(html);
+    const nb = applique ? Number((html.match(/data-pages="(\d+)"/) || [])[1]) || 1 : 1;
+    return { html, largeur: FICHE_LARGEUR, hauteur: applique ? nb * (HAUTEUR_PAGE_FICHE + 18) + 48 : FICHE_HAUTEUR + 48, imprimable: true, pages: nb, avertissements: applique ? plan.avertissements || [] : [] };
+  };
+
   const rendu = useMemo(() => {
-    // Carte Google de la ville (fiche A, mémorandum) : clé de la carte du Stock de biens ; sans clé, pas de carte.
-    // Réservée aux brouillons et aux versions validées selon les règles actuelles (une version figée avant ne change pas).
-    const opts = { logoUrl, reference: opp.reference, filigrane, cleCarte: reglesActuelles(version) ? cleGoogleMapsNavigateur() : "" };
-    if (confPropre.format === "fiche") return { html: construireHtmlFicheCommerciale(pub, opts), largeur: FICHE_LARGEUR, hauteur: FICHE_HAUTEUR + 48, imprimable: true };
+    const opts = optsSupport;
+    if (confPropre.format === "fiche") {
+      // Pendant une nouvelle mesure (saisie en cours), l'aperçu garde le plan précédent s'il convient
+      // encore aux blocs (sinon : une page) ; l'impression et le PDF attendent, eux, le plan à jour.
+      const plan = planFiche.plan || null;
+      const r = renduFiche(plan);
+      return { ...r, miseEnPage: !planFicheMesure ? "Mise en page A4 en cours…" : plan ? `Format : ${plan.resume}.` : "Mise en page automatique indisponible : la fiche est affichée sur une page." };
+    }
     if (confPropre.format === "memorandum") {
       const nb = construireMemorandum(memo, opts).pages;
       return { html: construireHtmlMemorandum(memo, opts), largeur: FICHE_LARGEUR, hauteur: nb * (MEMO_HAUTEUR_PAGE + 18) + 48, imprimable: true, pages: nb, avertissements: construireMemorandum(memo, opts).avertissements };
@@ -158,7 +188,7 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
       return { html: construireHtmlImageDiffusion(pub, { logoUrl, filigrane, format: fImage.id }), largeur: fImage.largeur, hauteur: fImage.hauteur };
     }
     return null;
-  }, [pub, memo, confPropre.format, logoUrl, opp.reference, filigrane, fImage, version]);
+  }, [pub, memo, confPropre.format, optsSupport, fImage, planFiche, planFicheMesure]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Registre (tâche 13) : chaque génération laisse une ligne. Un brouillon est enregistré diffusable = false.
   // Générer n'est pas diffuser : la diffusion se déclare dans le détail de l'opportunité.
@@ -181,13 +211,20 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
     if (!rendu?.imprimable) return;
     const win = window.open("", "_blank", "width=900,height=700");
     if (!win) { alert("Autorisez les pop-ups."); return; }
-    win.document.write(rendreImprimable(rendu.html));
-    win.document.close();
     const type = confPropre.format === "memorandum" ? "memorandum" : "fiche";
+    // Fiche : même plan de pages que l'aperçu ; s'il n'est pas encore prêt, on le calcule d'abord.
+    let html = rendu.html;
+    if (type === "fiche" && !planFicheMesure) {
+      win.document.write("<p style=\"font:14px Arial,sans-serif;padding:24px\">Mise en page A4…</p>");
+      html = renduFiche(await planFicheNavigateur(htmlMesureFiche)).html;
+      win.document.open();
+    }
+    win.document.write(rendreImprimable(html));
+    win.document.close();
     setMessage({ ton: "ok", texte: diffusion.diffusable ? "Préparation du fichier PDF figé…" : "Enregistrement…" });
     const avertPdf = [];
     const e = await noter(type, varianteDe(type, { varianteFiche: pub?.variante }), async () => {
-      const g = await genererPdfBlob(rendu.html, { nom: `${opp.reference || "OPP"}-${type}.pdf` });
+      const g = await genererPdfBlob(html, { nom: `${opp.reference || "OPP"}-${type}.pdf` });
       avertPdf.push(...g.avertissements);
       return g.blob;
     });
@@ -440,8 +477,9 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
               </div>
             </div>
           )}
+          {rendu?.miseEnPage && <div role="status" style={{ fontSize: 12, color: T.textMuted, marginBottom: 6 }}>{rendu.miseEnPage}</div>}
           {rendu
-            ? <CadreApercu key={`${confPropre.format}-${fImage.id}`} html={rendu.html} largeur={rendu.largeur} hauteurMin={rendu.hauteur} />
+            ? <CadreApercu key={`${confPropre.format}-${fImage.id}`} html={rendu.html} largeur={rendu.largeur} hauteurMin={rendu.hauteur} avertirDebord={confPropre.format !== "fiche"} />
             : aVenir ? <div style={{ border: `1px dashed ${T.border}`, borderRadius: 12, padding: 28, textAlign: "center", color: T.textMuted, fontSize: 14 }}>{aVenir}</div> : null}
         </div>
       </div>

@@ -79,6 +79,14 @@ export const JOURNAL_MAJ = [
     comment: "Ouvrez une étude, puis la colonne Plan d'un niveau et l'onglet « Contraintes ». Choisissez un outil (Point, Ligne ou Zone) et le type de contrainte, puis cliquez sur le plan. Cliquez un mur ou une pièce pour indiquer sa nature, sa hauteur ou une contrainte rattachée ; verrouillez ce qui est sûr et ajoutez un commentaire. Chaque modification crée une nouvelle version du plan : boutons Annuler, Rétablir, Jalon et Historique en haut. La revue guidée (à droite quand rien n'est sélectionné) permet de localiser chaque point sur le plan, de confirmer d'un coup les éléments proposés et de lancer la validation technique, qui demande que la géométrie du niveau soit validée.",
   },
   {
+    date: "2026-12-10",
+    type: "amelioration",
+    titre: "Opportunités : la fiche commerciale est mise en page au format A4, sur une page ou sur le nombre de pages nécessaire",
+    pages: [{ id: "opportunites", label: "Opportunités" }],
+    quoi: "Une fiche commerciale trop longue débordait de la page A4 : à l'impression et dans le PDF, un tableau, une liste de points forts ou un texte pouvait être coupé en deux entre deux pages. La fiche est maintenant mise en page automatiquement. Si elle tient sur une page, rien ne change. Si elle dépasse un peu, elle est resserrée pour tenir sur une page (photo principale moins haute, photos plus compactes, espacements réduits, puis au besoin une légère réduction, jamais en dessous de 85 % pour rester lisible). Sinon, elle s'étend sur autant de pages A4 que nécessaire : les coupures se font toujours entre deux blocs, jamais au milieu d'un tableau, d'une liste ou d'un texte, et un titre de section n'est jamais seul en bas de page. Les pages suivantes ont un petit en-tête (logo, titre, références) et chaque page porte en pied la mention « estimations prévisionnelles non garanties », les autres mentions et le numéro « Page n / N ». Le contenu de la fiche ne change pas : seule la mise en page change. Les fichiers PDF déjà générés et conservés ne sont pas modifiés ; une version validée garde son contenu et prend la nouvelle mise en page à la prochaine génération.",
+    comment: "Dans une opportunité, « Préparer les supports », format « Fiche commerciale » : l'aperçu montre les pages telles qu'elles seront imprimées, avec au-dessus « Format : 1 page A4 », « Format : 1 page A4, mise en page resserrée » ou « Format : 2 pages A4 ». « Télécharger en PDF » imprime et enregistre exactement ces pages. Si un texte est si long qu'un bloc dépasse à lui seul une page, il est placé seul sur sa page en plus petit et un message orange invite à le raccourcir.",
+  },
+  {
     date: "2026-12-09",
     type: "amelioration",
     titre: "Opportunités : préparer une nouvelle version à la demande, même si le bien n'a pas changé",

@@ -8,6 +8,16 @@
 // Charte : celle de `ficheClientInvestisseur.mjs` (bleu nuit, bleu, or, crème ;
 // Barlow Condensed et Inter ; vrai logo). Format A4 portrait, 794 × 1123 px.
 // Les rentabilités sont toujours accompagnées de la mention prévisionnelle.
+//
+// Mise en page A4 (tâche 3f réseaux) : la fiche est faite de « rangées »
+// (photo, indicateurs, colonnes, tableaux, appel à l'action) composées de blocs
+// qu'on ne coupe jamais. Sans plan, elle tient sur une page comme avant ; avec
+// le plan de `paginationFiche.mjs` (calculé sur des hauteurs mesurées par le
+// navigateur, `mesureFiche.js`), elle est rendue en pages A4 explicites
+// (`section.pg`, hauteur fixe, saut de page CSS) : une page, une page resserrée,
+// ou N pages avec un petit en-tête dès la page 2 et, sur CHAQUE page, le pied
+// complet (mention prévisionnelle obligatoire, mentions, coordonnées) et
+// « Page n / N ». Aperçu, impression et PDF reçoivent ce même HTML.
 
 import { htmlLogoGroupe } from "../../logoGroupe.mjs";
 import {
@@ -16,6 +26,7 @@ import {
   typologie, htmlAppelAction, cssAppelAction, htmlFiligrane, cssFiligrane, suffixeReferenceBien,
 } from "./commun.mjs";
 import { htmlCarteVille, cssCarteVille } from "./carteVille.mjs";
+import { HAUTEUR_PAGE_FICHE, planUnePage, planCouvre } from "./paginationFiche.mjs";
 
 export const VARIANTES = Object.freeze({ A: "fiche-a", C: "fiche-c" });
 
@@ -23,6 +34,19 @@ export const VARIANTES = Object.freeze({ A: "fiche-a", C: "fiche-c" });
 const base = (R) => `
 ${R}{width:${FICHE_LARGEUR}px;min-height:${FICHE_HAUTEUR}px;background:#fff;color:${C.encre};font:11px/1.4 Inter,Arial,sans-serif;position:relative;display:flex;flex-direction:column;box-shadow:0 2px 14px rgba(7,20,38,.18);overflow:hidden}
 ${R} *{box-sizing:border-box;min-width:0}
+${R}.pg{margin:0 auto 18px;break-before:page;page-break-before:always}
+${R}.pg:first-child{break-before:auto;page-break-before:auto}
+${R}.fixe{height:${HAUTEUR_PAGE_FICHE}px;min-height:0}
+${R}.mesure{min-height:0}
+${R} .ech{flex:1 0 auto;display:flex;flex-direction:column;transform-origin:top left}
+${R} .flux{flex:1 1 auto;display:flex;flex-direction:column;min-height:0}
+${R}.fixe .flux{overflow:hidden}
+${R} .bas{flex:none}
+${R} [data-col]{align-self:start}
+${R} .suite{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:18px 30px 10px;border-bottom:2px solid ${C.marine900};position:relative;margin-bottom:14px}
+${R} .suite::after{content:"";position:absolute;left:30px;bottom:-5px;width:110px;height:2px;background:${C.or500}}
+${R} .suite .st{text-align:right;font-size:9.5px;color:${C.discret}}
+${R} .suite .st b{display:block;font:700 16px/1.1 "Barlow Condensed",Arial,sans-serif;color:${C.marine900};margin-bottom:2px}
 ${R} .nr{color:${C.discret};font-style:italic;font-weight:400}
 ${R} .mu{color:${C.discret};font-size:9.5px}
 ${R} h1,${R} h2,${R} h3{margin:0}
@@ -71,7 +95,21 @@ ${R} .gal img{width:100%;height:92px;object-fit:cover;border-radius:6px;display:
 ${R} .gal img:first-child:nth-last-child(odd){grid-column:1/-1;height:130px}
 ${R} .tables{padding:0 30px;display:grid;grid-template-columns:1fr 1fr;gap:22px}
 ${R} .fin{background:${C.creme};border-left:3px solid ${C.or500};border-radius:0 6px 6px 0;padding:10px 12px}
-${cssCarteVille(R)}`;
+${cssCarteVille(R)}
+${R}.serre .hero{height:250px}
+${R}.serre .hero .haut{padding:16px 30px}
+${R}.serre .hero .bloc{padding-bottom:16px}
+${R}.serre .hero h1{font-size:33px}
+${R}.serre .kpis .k{padding:10px 12px 9px}
+${R}.serre .corps{padding-top:14px;gap:18px}
+${R}.serre .tables{gap:18px}
+${R}.serre .sec{margin-bottom:9px}
+${R}.serre .gal{gap:5px;margin-bottom:9px}
+${R}.serre .gal img{height:72px}
+${R}.serre .gal img:first-child:nth-last-child(odd){height:100px}
+${R}.serre .carte{width:82%}
+${R}.serre .cta{margin-top:6px;padding:7px 12px}
+${R}.serre .bas{padding:8px 30px 10px}`;
 
 const cssC = (R) => base(R) + `
 ${R} .tete{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;padding:26px 30px 14px;border-bottom:2px solid ${C.marine900};position:relative;margin:0}
@@ -93,82 +131,156 @@ ${R} .desc{margin:0;font-size:10.8px;color:#344054;white-space:pre-line}
 ${R} .bande{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;padding:4px 30px 0}
 ${R} .bande img{width:100%;height:105px;object-fit:cover;border-radius:5px;display:block}
 ${R} .fin{background:${C.creme};border-left:3px solid ${C.or500};border-radius:0 6px 6px 0;padding:10px 12px}
+${R}.serre .tete{padding:18px 30px 10px}
+${R}.serre .acc{margin-top:10px}
+${R}.serre .tuiles{margin-top:10px;gap:8px}
+${R}.serre .tuiles .k{padding:8px 10px 7px}
+${R}.serre .l2{padding-top:10px;gap:18px}
+${R}.serre .sec{margin-bottom:8px}
+${R}.serre .bande img{height:78px}
+${R}.serre .cta{margin-top:6px;padding:7px 12px}
+${R}.serre .bas{padding:8px 30px 10px}
 `;
 
-const piedDroit = (pub, ref) => esc([ref ? `Réf. ${ref}` : "", texteValidite(pub.validite)].filter(Boolean).join(" · "));
+const piedDroit = (pub, ref, n = 1, total = 1) => esc([ref ? `Réf. ${ref}` : "", texteValidite(pub.validite), total > 1 ? `Page ${n} / ${total}` : ""].filter(Boolean).join(" · "));
 const ligneTypo = (pub) => { const t = typologie(pub); return `<p class="typo">${esc(pub.strategie)}${t ? ` · ${esc(t)}` : ""}</p>`; };
 
-function corpsA(pub, logo, ref, cleCarte) {
+// ─── Rangées et blocs ────────────────────────────────────────────────────────
+// Rangée simple : un seul bloc (sa clé = celle de la rangée). Rangée à colonnes :
+// des blocs `data-bloc` dans des colonnes `data-col`. Un bloc n'est jamais coupé.
+const rangSimple = (cle, html) => ({ cle, html, colonnes: [[{ cle, html }]] });
+const rangColonnes = (cle, classe, colonnes) => ({ cle, classe, colonnes });
+const bloc = (cle, html) => ({ cle, html });
+const sec = (cle, titre, contenu) => bloc(cle, `<div class="sec" data-bloc="${cle}"><h3>${titre}</h3>${contenu}</div>`);
+const blocProjet = (pub) => ((pub.description || typologie(pub)) ? sec("projet", "Le projet", `${ligneTypo(pub)}${pub.description ? `<p class="desc">${esc(pub.description)}</p>` : ""}`) : null);
+
+function rangsA(pub, logo, cleCarte) {
   const hero = urlSure(pub.photos[0]?.url);
   const autres = pub.photos.slice(1, 5).map((p) => urlSure(p.url)).filter(Boolean);
   const lieu = pub.localisation?.ville || pub.ville || pub.secteur;
   const gauche = [
-    (pub.description || typologie(pub)) ? `<div class="sec"><h3>Le projet</h3>${ligneTypo(pub)}${pub.description ? `<p class="desc">${esc(pub.description)}</p>` : ""}</div>` : "",
-    pub.points_forts.length ? `<div class="sec"><h3>Points forts</h3>${htmlPointsForts(pub)}</div>` : "",
-    pub.risques.length ? `<div class="sec"><h3>Risques identifiés</h3>${htmlRisques(pub)}</div>` : "",
-  ].join("");
+    blocProjet(pub),
+    pub.points_forts.length ? sec("points", "Points forts", htmlPointsForts(pub)) : null,
+    pub.risques.length ? sec("risques", "Risques identifiés", htmlRisques(pub)) : null,
+  ].filter(Boolean);
   const droite = [
-    autres.length ? `<div class="gal">${autres.map((u) => `<img src="${esc(u)}" alt="">`).join("")}</div>` : "",
+    autres.length ? bloc("galerie", `<div data-bloc="galerie"><div class="gal">${autres.map((u) => `<img src="${esc(u)}" alt="">`).join("")}</div></div>`) : null,
     // Carte Google de la VILLE seulement (jamais l'adresse ni des coordonnées), sous la mention ; sans clé : rien.
-    pub.localisation && htmlLocalisation(pub) ? `<div class="sec"><h3>Localisation</h3>${htmlLocalisation(pub)}${htmlCarteVille(pub.localisation.ville, { cle: cleCarte, largeur: 320, hauteur: 260 })}</div>` : "",
-  ].join("");
-  const tables = (pub.financement.length || pub.logements.length)
-    ? `<div class="tables">${pub.financement.length ? `<div class="sec"><h3>Financement et investissement</h3><div class="fin">${htmlFinancement(pub)}</div></div>` : "<div></div>"}${pub.logements.length ? `<div class="sec"><h3>Les logements</h3>${htmlLogements(pub)}</div>` : "<div></div>"}</div>` : "";
-  return `<div class="hero">${hero ? `<img class="fond" src="${esc(hero)}" alt="">` : ""}
+    pub.localisation && htmlLocalisation(pub) ? sec("localisation", "Localisation", `${htmlLocalisation(pub)}${htmlCarteVille(pub.localisation.ville, { cle: cleCarte, largeur: 320, hauteur: 260 })}`) : null,
+  ].filter(Boolean);
+  const rangs = [
+    rangSimple("hero", `<div class="hero">${hero ? `<img class="fond" src="${esc(hero)}" alt="">` : ""}
  <div class="haut"><div class="logo">${htmlLogoGroupe({ symboleUrl: logo, variante: "fonce", hauteur: 56 })}</div>${lieu ? `<div class="ville">${esc(lieu)}</div>` : ""}</div>
  <div class="bloc"><div class="kick">${esc(pub.strategie)} · Opportunité investisseur${suffixeReferenceBien(pub)}</div><h1>${esc(pub.titre || "Opportunité d'investissement")}</h1>${pub.accroche ? `<div class="acc">${esc(pub.accroche)}</div>` : ""}</div>
-</div>
-<div class="kpis">${htmlIndicateurs(pub)}</div>
-<div class="corps"><div>${gauche}</div><div>${droite}</div></div>
-${tables}
-${htmlAppelAction(pub)}
-<div class="bas">${htmlMentions(pub)}<div class="pied"><span>${htmlCoordonnees(pub) || "<b>Profero Invest</b>"}</span><span>${piedDroit(pub, ref)}</span></div></div>`;
+</div>`),
+    rangSimple("kpis", `<div class="kpis">${htmlIndicateurs(pub)}</div>`),
+    rangColonnes("corps", "corps", [gauche, droite]),
+  ];
+  if (pub.financement.length || pub.logements.length) {
+    rangs.push(rangColonnes("tables", "tables", [
+      pub.financement.length ? [sec("financement", "Financement et investissement", `<div class="fin">${htmlFinancement(pub)}</div>`)] : [],
+      pub.logements.length ? [sec("logements", "Les logements", htmlLogements(pub))] : [],
+    ]));
+  }
+  rangs.push(rangSimple("cta", htmlAppelAction(pub)));
+  return rangs;
 }
 
-function corpsC(pub, logo, ref) {
+function rangsC(pub, logo) {
   const bande = pub.photos.slice(0, 4).map((p) => urlSure(p.url)).filter(Boolean);
   const lieu = pub.localisation?.ville || pub.ville || pub.secteur;
   const col1 = [
-    (pub.description || typologie(pub)) ? `<div class="sec"><h3>Le projet</h3>${ligneTypo(pub)}${pub.description ? `<p class="desc">${esc(pub.description)}</p>` : ""}</div>` : "",
-    pub.points_forts.length ? `<div class="sec"><h3>Points forts</h3>${htmlPointsForts(pub)}</div>` : "",
-  ].join("");
+    blocProjet(pub),
+    pub.points_forts.length ? sec("points", "Points forts", htmlPointsForts(pub)) : null,
+  ].filter(Boolean);
   const col2 = [
-    pub.financement.length ? `<div class="sec"><h3>Financement et investissement</h3><div class="fin">${htmlFinancement(pub)}</div></div>` : "",
-    pub.logements.length ? `<div class="sec"><h3>Les logements</h3>${htmlLogements(pub)}</div>` : "",
-    pub.localisation && htmlLocalisation(pub) ? `<div class="sec"><h3>Localisation</h3>${htmlLocalisation(pub)}</div>` : "",
-    pub.risques.length ? `<div class="sec"><h3>Risques identifiés</h3>${htmlRisques(pub)}</div>` : "",
-  ].join("");
-  return `<div class="tete">${htmlLogoGroupe({ symboleUrl: logo, variante: "clair", hauteur: 52 })}<div class="ti"><div class="kick">${esc(pub.strategie)} · Fiche d'analyse${suffixeReferenceBien(pub)}</div><h1>${esc(pub.titre || "Opportunité d'investissement")}</h1>${lieu ? `<div class="meta">${esc(lieu)}</div>` : ""}</div></div>
-${pub.accroche ? `<div class="acc">${esc(pub.accroche)}</div>` : ""}
-<div class="tuiles">${htmlIndicateurs(pub)}</div>
-<div class="l2"><div>${col1}</div><div>${col2}</div></div>
-${bande.length ? `<div class="bande">${bande.map((u) => `<img src="${esc(u)}" alt="">`).join("")}</div>` : ""}
-${htmlAppelAction(pub)}
-<div class="bas">${htmlMentions(pub)}<div class="pied"><span>${htmlCoordonnees(pub) || "<b>Profero Invest</b>"}</span><span>${piedDroit(pub, ref)}</span></div></div>`;
+    pub.financement.length ? sec("financement", "Financement et investissement", `<div class="fin">${htmlFinancement(pub)}</div>`) : null,
+    pub.logements.length ? sec("logements", "Les logements", htmlLogements(pub)) : null,
+    pub.localisation && htmlLocalisation(pub) ? sec("localisation", "Localisation", htmlLocalisation(pub)) : null,
+    pub.risques.length ? sec("risques", "Risques identifiés", htmlRisques(pub)) : null,
+  ].filter(Boolean);
+  const rangs = [
+    rangSimple("tete", `<div class="tete">${htmlLogoGroupe({ symboleUrl: logo, variante: "clair", hauteur: 52 })}<div class="ti"><div class="kick">${esc(pub.strategie)} · Fiche d'analyse${suffixeReferenceBien(pub)}</div><h1>${esc(pub.titre || "Opportunité d'investissement")}</h1>${lieu ? `<div class="meta">${esc(lieu)}</div>` : ""}</div></div>`),
+  ];
+  if (pub.accroche) rangs.push(rangSimple("acc", `<div class="acc">${esc(pub.accroche)}</div>`));
+  rangs.push(rangSimple("tuiles", `<div class="tuiles">${htmlIndicateurs(pub)}</div>`));
+  rangs.push(rangColonnes("l2", "l2", [col1, col2]));
+  if (bande.length) rangs.push(rangSimple("bande", `<div class="bande">${bande.map((u) => `<img src="${esc(u)}" alt="">`).join("")}</div>`));
+  rangs.push(rangSimple("cta", htmlAppelAction(pub)));
+  return rangs;
 }
 
+/** Pied de CHAQUE page : mention prévisionnelle obligatoire (toujours première), autres mentions, coordonnées, référence, « Page n / N ». */
+const htmlBas = (pub, ref, n, total) => `<div class="bas">${htmlMentions(pub)}<div class="pied"><span>${htmlCoordonnees(pub) || "<b>Profero Invest</b>"}</span><span>${piedDroit(pub, ref, n, total)}</span></div></div>`;
+
+/** Petit en-tête des pages 2 et suivantes : logo, titre, référence de l'opportunité et du bien (déjà présents sur la fiche). */
+function htmlEnteteSuite(pub, logo, ref) {
+  const refBien = suffixeReferenceBien(pub).replace(/^ · /, "");
+  const refs = [ref ? `Réf. ${esc(ref)}` : "", refBien].filter(Boolean).join(" · ");
+  return `<div class="suite">${htmlLogoGroupe({ symboleUrl: logo, variante: "clair", hauteur: 30, compact: true })}<div class="st"><b>${esc(pub.titre || "Opportunité d'investissement")}</b>${refs}</div></div>`;
+}
+
+const htmlRang = (rang, colonnes) => (rang.html !== undefined
+  ? `<div class="rg" data-rang="${rang.cle}">${rang.html}</div>`
+  : `<div class="rg" data-rang="${rang.cle}"><div class="${rang.classe}">${colonnes.map((c) => `<div data-col>${c.map((cle) => rang.colonnes.flat().find((b) => b.cle === cle).html).join("")}</div>`).join("")}</div></div>`);
+
+/** Le plan correspond-il à ces rangées (mêmes rangées, mêmes colonnes, chaque bloc une fois) ? */
+function planCompatible(plan, rangs) {
+  if (!plan || !Array.isArray(plan.pages) || !plan.pages.length) return false;
+  const cles = rangs.flatMap((r) => r.colonnes.flat().map((b) => b.cle));
+  if (!planCouvre(plan, cles)) return false;
+  return plan.pages.every((p) => Array.isArray(p?.rangs) && p.rangs.every((pr) => {
+    const r = rangs.find((x) => x.cle === pr.cle);
+    return r && Array.isArray(pr.colonnes) && pr.colonnes.length === r.colonnes.length
+      && pr.colonnes.every((c, i) => Array.isArray(c) && c.every((k) => r.colonnes[i].some((b) => b.cle === k)));
+  }));
+}
+
+const deux = (n) => Math.round(n * 100) / 100;
+
 /**
- * Corps de la fiche et sa feuille de style (portée : `.pf-fiche-a` ou `.pf-fiche-c`).
- * Permet d'insérer la fiche dans une page sans cadre.
- * Options : `reference` (référence de l'opportunité, en pied), `filigrane` (texte posé sur la page),
- * `cleCarte` (clé Google Maps : carte de la ville sur la fiche A ; absente → pas de carte).
- * @returns {{ css: string, corps: string, classe: string }}
+ * Corps de la fiche et sa feuille de style (portée : `.pf-fiche-a` ou `.pf-fiche-c`, portée par chaque page).
+ * Options : `reference` (référence de l'opportunité, en pied), `filigrane` (texte posé sur chaque page),
+ * `cleCarte` (clé Google Maps : carte de la ville sur la fiche A ; absente → pas de carte),
+ * `plan` (plan de `paginationFiche.mjs` ; absent ou périmé → une page, comme avant),
+ * `mesure` (document de mesure pour le navigateur : une page sans hauteur imposée + l'en-tête des pages suivantes).
+ * @returns {{ css: string, corps: string, classe: string, plan: object }}
  */
-export function construireFiche(pub, { logoUrl = LOGO_FICHE_DEFAUT, reference = "", filigrane = null, cleCarte = "" } = {}) {
+export function construireFiche(pub, { logoUrl = LOGO_FICHE_DEFAUT, reference = "", filigrane = null, cleCarte = "", plan = null, mesure = false } = {}) {
   const variante = pub?.variante === "C" ? "C" : "A";
   const classe = `pf-fiche-${variante.toLowerCase()}`;
   const R = `.${classe}`;
   const logo = urlSure(logoUrl) || LOGO_FICHE_DEFAUT;
   const css = variante === "C" ? cssC(R) : cssA(R);
   const ref = typeof reference === "string" ? reference.trim() : "";
-  const corps = `<div class="${classe}">${variante === "C" ? corpsC(pub, logo, ref) : corpsA(pub, logo, ref, cleCarte)}${htmlFiligrane(filigrane)}</div>`;
-  return { css, corps, classe };
+  const rangs = variante === "C" ? rangsC(pub, logo) : rangsA(pub, logo, cleCarte);
+  const mesure_ = !!mesure;
+  const fixe = !mesure_ && planCompatible(plan, rangs);
+  const p = fixe ? plan : planUnePage(rangs);
+  const total = p.pages.length;
+  const serre = fixe && p.mode === "serre" ? " serre" : "";
+  const entete = htmlEnteteSuite(pub, logo, ref);
+  const pages = p.pages.map((page, i) => {
+    const n = i + 1;
+    const f = fixe && Number(page.facteur) > 0 && Number(page.facteur) < 1 ? Number(page.facteur) : 1;
+    const style = f < 1 ? ` style="flex:none;width:${deux(FICHE_LARGEUR / f)}px;height:${deux(HAUTEUR_PAGE_FICHE / f)}px;transform:scale(${f})"` : "";
+    const lignes = page.rangs.map((pr) => htmlRang(rangs.find((r) => r.cle === pr.cle), pr.colonnes)).join("\n");
+    // Document de mesure : le pied porte « Page n / N » pour avoir la hauteur des pages multiples.
+    const bas = htmlBas(pub, ref, n, mesure_ ? 2 : total);
+    return `<section class="pg ${classe}${serre}${fixe ? " fixe" : ""}${mesure_ ? " mesure" : ""}" data-page="${n}" data-pages="${total}"${mesure_ ? ' data-mesure="page"' : ""}><div class="ech"${style}>${n > 1 ? entete : ""}<div class="flux">${lignes}</div>${bas}</div>${htmlFiligrane(filigrane)}</section>`;
+  }).join("\n");
+  const enteteMesure = mesure_ ? `<div class="${classe} mesure" data-mesure="suite" style="min-height:0;margin:24px auto 0">${entete}</div>` : "";
+  const corps = `<div class="pf-fiche-pages">${pages}</div>${enteteMesure}`;
+  return { css, corps, classe, plan: { ...p, mesure: fixe } };
 }
 
 // Lecture sur smartphone (hors impression) : la fiche prend la largeur de l'écran,
 // les colonnes passent l'une sous l'autre. Seuil 700 px : l'aperçu de l'éditeur (794 px) n'est pas touché.
 const CSS_MOBILE = `@media screen and (max-width:700px){body{padding:0!important}
-.pf-fiche-a,.pf-fiche-c{width:100%!important;min-height:0!important;box-shadow:none}
+.pf-fiche-a,.pf-fiche-c{width:100%!important;min-height:0!important;height:auto!important;box-shadow:none}
+.pf-fiche-a .ech,.pf-fiche-c .ech{width:100%!important;height:auto!important;transform:none!important}
+.pf-fiche-a .flux,.pf-fiche-c .flux{overflow:visible!important}
+.pf-fiche-a .suite,.pf-fiche-c .suite{padding-left:16px!important;padding-right:16px!important}
 .pf-fiche-a .corps,.pf-fiche-a .tables,.pf-fiche-c .l2{grid-template-columns:1fr!important;gap:0!important}
 .pf-fiche-a .kpis{grid-auto-flow:row!important;grid-template-columns:1fr 1fr!important}
 .pf-fiche-a .kpis .k{border-left:0!important;border-top:1px solid rgba(214,168,76,.25)}
@@ -181,9 +293,9 @@ const CSS_MOBILE = `@media screen and (max-width:700px){body{padding:0!important
 .pf-fiche-a .bas,.pf-fiche-c .bas{padding-left:16px!important;padding-right:16px!important}
 .pf-fiche-a .pied,.pf-fiche-c .pied{flex-direction:column}}`;
 
-/** Document HTML complet de la fiche (aperçu dans un cadre, ou impression en tâche 11). */
+/** Document HTML complet de la fiche (aperçu dans un cadre, impression, PDF) ; mêmes options que `construireFiche`. */
 export function construireHtmlFicheCommerciale(pub, opts = {}) {
   const { css, corps } = construireFiche(pub, opts);
   return documentHtml({ titre: `Fiche — ${pub?.titre || "Opportunité"}`, css, corps, marges: "24px 0", fond: "#e9ebef" })
-    .replace("</style>", `.pf-fiche-a,.pf-fiche-c{margin:0 auto}@page{size:A4 portrait;margin:0}@media print{body{background:#fff;padding:0}.pf-fiche-a,.pf-fiche-c{box-shadow:none}}${CSS_MOBILE}</style>`);
+    .replace("</style>", `.pf-fiche-a,.pf-fiche-c{margin:0 auto}@page{size:A4 portrait;margin:0}@media print{body{background:#fff;padding:0}.pf-fiche-a,.pf-fiche-c,.pf-fiche-a.pg,.pf-fiche-c.pg{box-shadow:none;margin:0}}${CSS_MOBILE}</style>`);
 }
