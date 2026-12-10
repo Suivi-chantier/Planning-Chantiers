@@ -76,6 +76,9 @@ export function lignesRecherche(propositions = []) {
   return propositions.filter((p) => p && p.bien_id !== undefined).map((p) => ({
     propositionId: p.id, bienId: p.bien_id ?? p.bien?.id ?? null, statut: statutBien(p.statut), statutBrut: p.statut || null,
     date: jour(p.date_proposition || p.created_at), commentaire: p.commentaire || null, bien: resumeBien(p.bien || {}), brut: p.bien || null,
+    // Espace client (tâche 8 du projet portail-client-invest) : colonnes absentes tant que la base n'est pas à jour.
+    portailDisponible: Object.prototype.hasOwnProperty.call(p, "montrer_client"), montrerClient: p.montrer_client === true,
+    motifEcart: p.motif_ecart || null, motifPrecision: p.motif_ecart_precision || null,
   })).sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
 }
 

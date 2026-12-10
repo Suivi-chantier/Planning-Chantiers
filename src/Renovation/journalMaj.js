@@ -129,6 +129,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-10",
     type: "nouveaute",
+    titre: "Portail client Invest : le client voit les biens que son conseiller a choisi de lui montrer, y compris ceux écartés et pourquoi",
+    pages: [{ id: "crm", label: "CRM Clients" }],
+    quoi: "Dans son espace, juste après « Votre recherche », le client voit une carte « Les biens sélectionnés pour vous ». Il n'y trouve que les biens que vous avez cochés « Montrer au client » : rien n'est montré par défaut, et aucun compteur ne révèle combien de biens ont été étudiés. Pour chaque bien : le type et la ville (jamais l'adresse), la surface, le prix affiché et le statut (Proposé, Visite prévue, Visité, Retenu ou Écarté). Un bien écarté affiche toujours sa raison : le motif choisi dans une liste (prix trop élevé, rentabilité insuffisante, travaux trop lourds, emplacement, état du bien ou diagnostics, copropriété, vendu entre-temps, autre raison) et, si vous l'avez écrite, une précision. Il ne voit jamais le vendeur, l'agence, le lien d'annonce, l'offre, la négociation ni vos notes. Pas de photo pour l'instant. Sans bien montré, il lit « Votre conseiller sélectionne des biens pour vous… ».",
+    comment: "Fiche Mission du client, onglet « Recherche & biens » : sous chaque bien, cochez « Montrer au client ». Pour écarter un bien déjà montré, « Refuser » ouvre le choix du motif (« Autre raison » demande une précision) ; pour un bien déjà écarté, « Ajouter un motif » ou « Modifier le motif ». La précision est lue par le client : 300 caractères au plus, sans vendeur, agence, honoraires, négociation ni lien (la base refuse l'enregistrement sinon, avec un message clair). Un bien montré et écarté sans motif est refusé par la base. Le compteur « montrés au client » du bloc Recherche n'est visible que dans le bureau. L'aperçu « Voir comme le client » (menu « ••• » de la fiche client, administrateurs) montre la même carte.",
+  },
+  {
+    date: "2026-12-10",
+    type: "nouveaute",
     titre: "Portail client Invest : le client retrouve ses critères de recherche (budget, zone, rendement visé…), sans pouvoir les modifier",
     pages: [{ id: "crm", label: "CRM Clients" }],
     quoi: "Dans son espace, juste après la carte de son conseiller, le client voit une carte « Votre recherche » qui reprend les critères définis avec lui : budget, zone recherchée, rendement visé, stratégie (cash-flow, patrimoine…), travaux acceptés et apport prévu. Seuls les critères renseignés s'affichent : jamais « 0 € » ni une case vide ; sans aucun critère, il lit « Vos critères seront précisés avec votre conseiller ». Il ne peut rien modifier : la carte lui propose « Un changement ? Parlez-en à votre conseiller », avec un lien vers la carte du conseiller. Il ne voit jamais les remarques, l'urgence, la fiscalité cible, les honoraires estimés ni aucune autre information interne de la fiche.",

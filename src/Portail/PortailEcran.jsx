@@ -19,6 +19,7 @@ import { C, TON } from "./portailCharte";
 import { ouEnEstLeProjet } from "./ouEnEst";
 import { carteConseiller } from "./conseillerVue";
 import { criteresRecherche, TEXTES_RECHERCHE } from "./rechercheVue";
+import { biensSelectionnes, TEXTES_BIENS } from "./biensVue";
 
 // Symbole or du Groupe Profero (même image que les supports Opportunités), lisible sur le bleu nuit.
 const SYMBOLE = "/logos/groupe-profero-symbole.png";
@@ -87,6 +88,15 @@ export const CSS_ESPACE = `
   .pc-rech-lib{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:${C.orFonce}}
   .pc-rech-val{font-weight:600;font-size:17px;color:${C.marine};overflow-wrap:anywhere}
   .pc-rech-pied{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin-top:16px}
+  .pc-biens{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px}
+  .pc-bien{border:1px solid ${C.bord};border-radius:14px;padding:12px 14px;min-width:0;display:flex;flex-direction:column;gap:6px}
+  .pc-bien[data-statut="ecarte"]{background:${C.creme}}
+  .pc-bien-tete{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:6px 10px}
+  .pc-bien-titre{font-weight:700;font-size:17px;color:${C.marine};overflow-wrap:anywhere;min-width:0}
+  .pc-bien-details{color:${C.texte};font-size:15px;overflow-wrap:anywhere}
+  .pc-bien-raison{border-left:3px solid ${C.or};padding:4px 0 4px 10px}
+  .pc-bien-raison-lib{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:${C.orFonce}}
+  .pc-bien-motif{font-weight:600;color:${C.marine};overflow-wrap:anywhere}
   .pc-details summary{cursor:pointer;color:${C.doux};font-size:15px;padding:10px 0;min-height:44px}
 ${CSS_CONSEILLER}
   @media (min-width:600px){.pc-carte{padding:22px 26px}.pc-main{padding-top:36px}}
@@ -230,6 +240,45 @@ function CarteRecherche({ section, conseiller }) {
   );
 }
 
+/**
+ * Carte « Les biens sélectionnés pour vous » : seulement les biens que Profero a choisi de montrer
+ * (vue portail_biens), en LECTURE SEULE, identique pour le client et dans l'aperçu. Aucun compteur,
+ * jamais d'adresse (la ville seulement), pas de photo. Un bien écarté affiche toujours sa raison.
+ * Une erreur de lecture est annoncée comme telle, jamais comme « aucun bien ».
+ */
+function CarteBiens({ section }) {
+  const r = biensSelectionnes(section);
+  return (
+    <section className="pc-carte" id="pc-biens" data-biens={r.etat}>
+      <h2 className="pc-h2">{TEXTES_BIENS.titre}</h2>
+      {r.etat === "erreur" && <Erreur>{r.texte}</Erreur>}
+      {(r.etat === "chargement" || r.etat === "vide") && <Info>{r.texte}</Info>}
+      {r.etat === "pret" && (
+        <>
+          <p className="pc-info" style={{ margin: "0 0 12px" }}>{TEXTES_BIENS.intro}</p>
+          <ul className="pc-biens" aria-label={TEXTES_BIENS.titre}>
+            {r.biens.map((b) => (
+              <li key={b.id} className="pc-bien" data-statut={b.statut.cle}>
+                <div className="pc-bien-tete">
+                  <span className="pc-bien-titre">{b.titre}</span>
+                  <Pastille ton={b.statut.ton}>{b.statut.libelle}</Pastille>
+                </div>
+                {b.details.length > 0 && <div className="pc-bien-details">{b.details.join(" · ")}</div>}
+                {b.raison && (
+                  <div className="pc-bien-raison">
+                    <div className="pc-bien-raison-lib">{TEXTES_BIENS.raison}</div>
+                    <div className="pc-bien-motif">{b.raison.motif}</div>
+                    {b.raison.precision && <div className="pc-bien-details">{b.raison.precision}</div>}
+                  </div>)}
+                {b.date && <div className="pc-meta">Sélectionné le {dateFr(b.date)}</div>}
+              </li>))}
+          </ul>
+        </>
+      )}
+    </section>
+  );
+}
+
 /** Phrase d'accueil : « Votre projet avance » seulement quand un projet est réellement affiché. */
 function introAccueil(dossiers) {
   if (dossiers.etat === "ok") return "Votre projet avance : retrouvez ici chaque étape de votre accompagnement, vos documents et ce que votre conseiller attend de vous.";
@@ -240,10 +289,11 @@ function introAccueil(dossiers) {
 /**
  * Contenu de l'espace client (sans l'en-tête).
  *
- * @param espace   null pendant le chargement, sinon { client, dossiers, etapes, taches, documents, evenements, conseiller, recherche }
+ * @param espace   null pendant le chargement, sinon { client, dossiers, etapes, taches, documents, evenements, conseiller, recherche, biens }
  *                 où chaque section est le résultat d'etatSection() ({ etat: "ok"|"vide"|"erreur", lignes }).
  *                 `conseiller` (vue portail_conseiller) : carte « Votre conseiller », juste après « Où en est votre projet ? ».
  *                 `recherche` (vue portail_recherche) : carte « Votre recherche », juste après la carte du conseiller.
+ *                 `biens` (vue portail_biens) : carte « Les biens sélectionnés pour vous », juste après « Votre recherche ».
  * @param infos    « Vos informations » : { etat: "chargement"|"pret"|"erreur", reponses, connu, telephone }.
  * @param pieces   « Documents à nous transmettre » : { etat: "chargement"|"pret"|"erreur", demandees, depots }.
  * @param aujourdhui  date du jour "AAAA-MM-JJ" (sert aux tâches en retard).
@@ -271,6 +321,8 @@ export function EspaceClientEcran({ espace, infos, pieces, aujourdhui, lectureSe
       <CarteConseiller section={espace.conseiller} />
 
       <CarteRecherche section={espace.recherche} conseiller={espace.conseiller} />
+
+      <CarteBiens section={espace.biens} />
 
       {dossiers.etat === "erreur" && <Carte titre="Votre projet"><Erreur>Impossible d'afficher votre projet pour le moment. Réessayez dans quelques instants ou contactez votre conseiller.</Erreur></Carte>}
       {dossiers.etat === "vide" && <Carte titre="Votre projet"><Info>Votre conseiller prépare votre dossier. Il apparaîtra ici dès qu'il sera prêt.</Info></Carte>}

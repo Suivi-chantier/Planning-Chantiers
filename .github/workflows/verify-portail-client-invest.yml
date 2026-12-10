@@ -60,6 +60,12 @@ on:
       - 'supabase/migrations/20261210090000_portail_client_invest_recherche.sql'
       - 'sql/202612_portail_client_invest_recherche_rollback.sql'
       - 'scripts/verif-portail-recherche.mjs'
+      - 'supabase/migrations/20261210120000_portail_client_invest_biens.sql'
+      - 'sql/202612_portail_client_invest_biens_rollback.sql'
+      - 'scripts/verif-portail-biens.mjs'
+      - 'src/Invest/dossiers/MissionBiens.jsx'
+      - 'src/Invest/dossiers/biensMontresVue.*'
+      - 'src/Invest/dossiers/offre2Vue.*'
       - '.github/workflows/verify-portail-client-invest.yml'
 
 permissions:
@@ -100,3 +106,5 @@ jobs:
         run: node scripts/verif-portail-conseiller.mjs
       - name: Carte « Votre recherche » (critères présentables seulement, étanchéité, vide / erreur / partiel, aucun « 0 € », lecture seule, aperçu identique, retour arrière)
         run: node scripts/verif-portail-recherche.mjs
+      - name: Carte « Les biens sélectionnés pour vous » (biens montrés seulement, motif d'écart exigé par la base, champs présentables, étanchéité, vide / erreur / écarté, aucun compteur, aperçu identique, case du bureau, retour arrière)
+        run: node scripts/verif-portail-biens.mjs
