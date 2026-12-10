@@ -163,7 +163,7 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 | 5b | Indication « vous devez agir » quand le bureau marque une étape comme attendant le client | en ligne | arrêt droits (accord de Matthieu le 09/12) | migration appliquée (20261209182731) ; banc deux clients vert ; 67 contrôles verts | #502 |
 | — | **Démonstration étape 3** | validée par Matthieu le 10/12/2026 | arrêt | « démonstration validée » | |
 | 7 | Critères de recherche visibles (lecture seule) | en ligne | arrêt droits (accord de Matthieu le 10/12) | vue appliquée (20261210080649) ; 6 colonnes ; visiteur et compte sans portail refusés après application ; 68 contrôles verts | #506 |
-| 8 | Biens montrés : case « Montrer au client » et motif d'écart sur la recherche (`invest_propositions`) ; vue client | **en attente de Matthieu** (code prêt, 70 contrôles verts ; migration NON appliquée) | arrêt droits (nouvelle vue client) | banc 36/36 : bien non coché invisible ; écarté sans motif refusé ; étanchéité deux clients | #513 (non fusionnée) |
+| 8 | Biens montrés : case « Montrer au client » et motif d'écart sur la recherche (`invest_propositions`) ; vue client | en ligne | arrêt droits (accord de Matthieu le 10/12) | migration appliquée (20261210094348) ; 14 propositions, 0 montrée ; 4 contraintes ; visiteur et compte sans portail refusés après application ; 70 contrôles verts | #513 |
 | 9 | Envoi d'une opportunité validée au client ; fiche et mémorandum dans le portail | à faire | arrêt droits | version non validée impossible à envoyer ; aucun champ interdit | |
 | 10 | Réponse du client (3 choix, motif, délai 3 jours, « Sans réponse » après) | à faire | auto + migration additive | réponse après délai refusée ; tâche conseiller créée | |
 | 6b | Lien de réservation Google Agenda du conseiller (rendez-vous téléphonique par défaut) dans sa fiche | en ligne (avec la tâche 6) | auto + migration additive | seuls les liens Google Agenda acceptés par la base ; sans lien : pas de bouton | #497 |
@@ -201,11 +201,9 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 
 ## Questions ouvertes (à trancher avant la tâche concernée)
 
-**Question en attente (10/12/2026), tâche 8 :** peut-on appliquer la migration
-qui ajoute la case « Montrer au client », oblige à donner un motif quand un bien
-montré est écarté, et ouvre au client une vue de ses seuls biens montrés (type,
-ville, surface, prix affiché, statut et motif — sans adresse, sans photo, sans
-vendeur ni négociation) ?
+**Aucune question en attente au 10/12/2026.**
+
+**Tranchée le 10/12/2026 :** tâche 8, biens montrés — « oui, applique-la ».
 
 **Tranchée le 10/12/2026 :** tâche 7, critères de recherche — « oui, active-la ».
 
@@ -348,6 +346,10 @@ C. **Site de Profero Groupe** — sur quel outil est-il fait (WordPress, Wix,
 - **10/12/2026 — Réponse de Matthieu sur la tâche 7 : « oui, active-la ».** Vue
   `portail_recherche` et aperçu appliqués (version 20261210080649), refus
   vérifiés après application, #506 fusionnée.
+- **10/12/2026 — Réponse de Matthieu sur la tâche 8 : « oui, applique-la ».**
+  Migration appliquée (20261210094348) : 3 colonnes et 4 contraintes sur
+  `invest_propositions` (14 lignes, aucune montrée), vue `portail_biens`, aperçu
+  mis à jour ; refus vérifiés après application ; #513 fusionnée.
 
 ## Comptes rendus
 
@@ -565,7 +567,7 @@ aucun champ interne, visiteur / compte sans portail / non-admin refusés, aperç
 tests, données fictives) dans `docs/projets/captures/portail-t7/`. Non fusionnée
 avant l'accord : sans la vue, la carte afficherait une erreur aux clients.
 
-**Tâche 8 — biens montrés (prête, en attente de Matthieu, #513).** Sur
+**Tâche 8 — biens montrés (en ligne, #513 ; migration 20261210094348).** Sur
 `invest_propositions` (14 lignes, 10 clients ; statuts réels : proposé 5, offre
 en cours 4, intéressé 3, refusé 2) : 3 colonnes (`montrer_client`, décochée
 par défaut ; motif d'écart ; précision) et 4 contraintes (bien montré et écarté
@@ -585,5 +587,5 @@ et empreintes identiques. Retour arrière avec table de sauvegarde datée.
 Captures (exemple issu des tests, données fictives) dans
 `docs/projets/captures/portail-t8/`.
 
-**Prochaine étape pour la session qui reprend :** réponse de Matthieu sur la
-tâche 8 ; si oui : appliquer, vérifier, fusionner #513 ; puis tâche 9.
+**Prochaine étape pour la session qui reprend :** tâche 9 (envoi d'une
+opportunité validée au client — arrêt droits).
