@@ -10,7 +10,8 @@
 //   6. éditeur et validation : une lecture impossible n'est jamais « pas de conseiller » ;
 //   7. migration : une policy de LECTURE pour la direction, rien d'autre ;
 //   8. carte Google de la ville : attribution non recouverte par le logo ;
-//   9. branchements (journal, workflow, PDF).
+//   9. branchements (journal, workflow, PDF) ;
+//  10. tâche 3i : téléphone de contact affiché lisible (06 37 35 02 62).
 // Données : exemple issu des tests, données fictives (aucune donnée réelle,
 // aucun accès à la base). Noms de collaborateurs inventés.
 //   node scripts/verif-invest-opportunites-carte-conseiller.mjs
@@ -33,7 +34,7 @@ import { REGLES_SUPPORTS } from "../src/Invest/opportunites/supports/presentatio
 import {
   normaliserNom, rapprocherConseiller, classerTexteConseiller, contactAFiger, coordonneesPropres, coordonneesGenerales, carteVide,
   photoValide, lienRdvValide, whatsappValide, lienWhatsappPublic, peutLireCarteConseiller, refusValidationContact, messageContact,
-  MESSAGE_NOTE_VALIDATION, ROLES_LECTURE_CARTES, PHOTO_MAX_CARACTERES,
+  telephoneLisible, whatsappLisible, lienTelephone, MESSAGE_NOTE_VALIDATION, ROLES_LECTURE_CARTES, PHOTO_MAX_CARACTERES,
 } from "../src/Invest/opportunites/supports/carteConseiller.mjs";
 
 const lire = (f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
@@ -344,7 +345,11 @@ test("7. migration additive : une seule policy PERMISSIVE de LECTURE (select) po
     assert.equal(interdit.test(sql), false, `interdit : ${interdit}`);
   }
   const fichiers = readdirSync(new URL("../supabase/migrations", import.meta.url)).filter((x) => x.endsWith(".sql")).sort();
-  assert.equal(fichiers.at(-1), MIG.split("/").pop(), "horodatée après les migrations existantes");
+  // Tâche 3i : « dernière migration du dossier » cassait dès qu'une autre tâche ajoutait la sienne
+  // (portail client, même horodatage). Règle réelle : présente, et après la création de la table.
+  const nom = MIG.split("/").pop();
+  assert.ok(fichiers.includes(nom), "migration présente");
+  assert.ok(fichiers.indexOf(nom) > fichiers.indexOf("20261209210000_portail_client_invest_conseiller.sql"), "horodatée après la création de la table invest_conseiller_cartes");
 });
 test("7b. RESTRICTIVE profero_collaborateurs_seulement et policy admin intactes (non touchées par la migration) ; retour arrière : supprime seulement la nouvelle policy", () => {
   const origine = sansCommentaires(lire("supabase/migrations/20261209210000_portail_client_invest_conseiller.sql"));
@@ -381,6 +386,50 @@ test("9. PDF : liens cliquables (enableLinks) ; journal des mises à jour (2026-
   const ic = JOURNAL_MAJ.findIndex((e) => /contraintes/i.test(e.titre) && e.pages?.some((x) => x.id === "plan_v2"));
   assert.ok(ic >= 0 && ic < i && JOURNAL_MAJ.slice(0, ic).every((e) => e.date === JOURNAL_MAJ[ic].date), "règle de verif-division-contraintes respectée");
   assert.ok(lire(".github/workflows/verify-invest-opportunites-carte-conseiller.yml").includes("node scripts/verif-invest-opportunites-carte-conseiller.mjs"));
+});
+
+// ─── 10. Tâche 3i : téléphone lisible ────────────────────────────────────────
+test("10. téléphone lisible : 06…, +33…, 0033…, déjà formaté, vide ; numéro étranger ou saisie inhabituelle laissés tels quels", () => {
+  const cas10 = [
+    ["0612345678", "06 12 34 56 78"], ["06.12.34.56.78", "06 12 34 56 78"], ["06-12-34-56-78", "06 12 34 56 78"], ["  06 12 34 56 78 ", "06 12 34 56 78"],
+    ["0123456789", "01 23 45 67 89"], ["+33612345678", "+33 6 12 34 56 78"], ["+33 6 12 34 56 78", "+33 6 12 34 56 78"], ["0033612345678", "+33 6 12 34 56 78"],
+    ["", ""], ["   ", ""], [null, ""], [undefined, ""], [{}, ""],
+    ["+44 20 7946 0958", "+44 20 7946 0958"], ["+4420794609", "+4420794609"], ["+1  415 555 0100", "+1 415 555 0100"],
+    ["061234567", "061234567"], ["06123456789", "06123456789"], ["abc", "abc"], ["0012345678", "0012345678"],
+  ];
+  for (const [entree, attendu] of cas10) assert.equal(telephoneLisible(entree), attendu, JSON.stringify(entree));
+  for (const [entree] of cas10) assert.equal(telephoneLisible(telephoneLisible(entree)), telephoneLisible(entree), `stable : ${JSON.stringify(entree)}`);
+  assert.equal(whatsappLisible("33612345678"), "+33 6 12 34 56 78");
+  assert.equal(whatsappLisible("447946095800"), "+447946095800", "étranger : chiffres internationaux tels quels");
+  assert.equal(lienTelephone("06 12 34 56 78"), "tel:+33612345678", "le lien garde les chiffres");
+});
+test("10b. affichage seulement : la valeur figée reste « 0612345678 » ; fiche A/C, mémorandum, image, texte et page publique montrent « 06 12 34 56 78 », le lien tel: garde les chiffres", async () => {
+  const brut = contactAFiger({ lecture: lecture("trouve", ALICE, { ...CARTE_PLEINE, telephone_pro: "0612345678" }), general: GENERAL });
+  assert.equal(brut.telephone, "0612345678", "valeur stockée inchangée");
+  assert.equal(coordonneesPropres(brut).telephone, "0612345678");
+  const pub = pubBrouillon(brut);
+  const sansLiens = (h) => h.replace(/href="[^"]*"/g, "");
+  for (const variante of ["A", "C"]) {
+    const html = construireHtmlFicheCommerciale({ ...pub, variante });
+    assert.ok(html.includes('href="tel:+33612345678"'), `${variante} : lien tel:`);
+    assert.ok(html.includes(">06 12 34 56 78</a>"), `${variante} : carte du conseiller`);
+    assert.ok(html.includes("<b>Alice Exemple</b> · 06 12 34 56 78 · alice@exemple.test"), `${variante} : pied`);
+    assert.ok(html.includes("WhatsApp +33 6 12 34 56 78"), `${variante} : WhatsApp`);
+    assert.equal(sansLiens(html).includes("0612345678"), false, `${variante} : jamais le numéro brut à l'écran`);
+  }
+  const memo = construireHtmlMemorandum(construireDonneesMemorandum({ opportunite: opp(), version: brouillon, bien, reglages: REGLAGES, urlsPhotos: URLS, contact: brut }));
+  assert.ok(memo.includes(">06 12 34 56 78</a>") && !sansLiens(memo).includes("0612345678"), "mémorandum");
+  for (const f of FORMATS_IMAGE) {
+    const r = construireImage(pub, { format: f.id });
+    assert.ok(r.corps.includes("<b>Alice Exemple</b> · 06 12 34 56 78") && !r.corps.includes("0612345678"), `image ${f.id}`);
+  }
+  for (const t of construireTextes(pub)) assert.ok(t.texte.includes("Alice Exemple · 06 12 34 56 78 · alice@exemple.test") && !t.texte.includes("0612345678"), `texte ${t.id}`);
+  const general = construireHtmlFicheCommerciale(pubBrouillon(null, { ...REGLAGES, coordonnees: { ...GENERAL, telephone: "0123456789" } }));
+  assert.ok(general.includes("· 01 23 45 67 89") && !general.includes("0123456789"), "coordonnées générales : même format");
+  const page = lire("src/PagePublique/PageOpportunitePublique.jsx");
+  assert.ok(page.includes("href={telConseiller}>Appeler · {telephoneLisible(cc.telephone)}</a>"), "page publique : bouton Appeler lisible, lien inchangé");
+  const commun = lire("src/Invest/opportunites/supports/commun.mjs");
+  assert.ok(commun.includes("lien(tel, telephoneLisible(c.telephone))"), "fiche : lien tel: + texte lisible");
 });
 
 let ko = 0;

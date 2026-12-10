@@ -10,7 +10,7 @@
 // peuvent rien afficher d'autre.
 
 import { CHARTE_FICHE, LOGO_FICHE_DEFAUT } from "../../ficheClientInvestisseur.mjs";
-import { coordonneesPropres, lienTelephone, lienWhatsappPublic, whatsappLisible, initiales, ROLE_PUBLIC } from "./carteConseiller.mjs";
+import { coordonneesPropres, lienTelephone, lienWhatsappPublic, whatsappLisible, telephoneLisible, initiales, ROLE_PUBLIC } from "./carteConseiller.mjs";
 
 export { CHARTE_FICHE, LOGO_FICHE_DEFAUT };
 export const FICHE_LARGEUR = 794;
@@ -71,7 +71,7 @@ export const htmlMentions = (pub) => pub.mentions.map((m, i) => `<p class="${i =
 
 export function htmlCoordonnees(pub) {
   const c = pub.coordonnees;
-  const morceaux = [c.nom ? `<b>${esc(c.nom)}</b>` : "", c.telephone ? esc(c.telephone) : "", c.email ? esc(c.email) : ""].filter(Boolean);
+  const morceaux = [c.nom ? `<b>${esc(c.nom)}</b>` : "", c.telephone ? esc(telephoneLisible(c.telephone)) : "", c.email ? esc(c.email) : ""].filter(Boolean);
   return morceaux.join(" · ");
 }
 
@@ -104,7 +104,7 @@ export function htmlContactConseiller(pub) {
   const wa = lienWhatsappPublic(c.whatsapp);
   const lien = (href, texte, cls = "") => `<a${cls ? ` class="${cls}"` : ""} href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(texte)}</a>`;
   const ligne1 = [
-    c.telephone ? (tel ? lien(tel, c.telephone) : esc(c.telephone)) : "",
+    c.telephone ? (tel ? lien(tel, telephoneLisible(c.telephone)) : esc(telephoneLisible(c.telephone))) : "",
     c.email ? lien(`mailto:${c.email}`, c.email) : "",
   ].filter(Boolean).join(" · ");
   const ligne2 = [

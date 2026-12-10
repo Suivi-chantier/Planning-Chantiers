@@ -155,7 +155,8 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
 | 3e | **Nouvelle version à la demande** : bouton « Préparer une nouvelle version » sur une opportunité validée ou en commercialisation, même sans changement du bien (admin/direction), pour ajouter des photos ou profiter des nouveaux supports | en ligne (09/12/2026 ; 80 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #501 | mise en ligne seule | bouton visible et actif sur OPP-2026-0003 ; version 1 inchangée ; nouvelle version en préparation, diffusion bloquée jusqu'à validation ; `verif-*` vert | |
 | 3f | **Fiche commerciale mise en page A4** : tient sur une page quand c'est possible (resserrage raisonnable), sinon découpée proprement en autant de pages A4 que nécessaire, jamais un bloc coupé ; en-tête court, pied avec mention prévisionnelle et « page n / N » sur chaque page ; même mise en page à l'écran, à l'impression et dans le PDF | en ligne (10/12/2026 ; 81 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #507 | mise en ligne seule | contrôle (données fictives) : fiche courte → 1 page ; légèrement longue → 1 page resserrée ; longue → 2 pages sans bloc coupé, mention sur chaque page ; fichiers déjà générés inchangés ; `verif-*` vert | |
 | 3g | **Carte : même clé Google que la carte du Stock de biens** (module partagé de clé, une seule source) | en ligne (10/12/2026 ; 83 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #511 | mise en ligne seule | carte du Stock inchangée ; fiche : clé du Stock utilisée ; `verif-*` vert | |
-| 3h | **Carte du conseiller sur les supports** : coordonnées (et carte : photo, téléphone pro, WhatsApp, prise de rendez-vous) du conseiller du bien (`invest_biens.conseiller_profero`), figées à la validation ; à défaut, coordonnées générales des Réglages | en cours | arrêt levé par Matthieu le 10/12 (surface publique + lecture des cartes par la direction) ; migration additive vérifiée | fiche OPP-2026-0003 avec la carte de Benjamin Suaudeau ; bien sans conseiller → coordonnées générales ; aucune donnée de carte lisible par un commercial hors de sa fiche validée | |
+| 3h | **Carte du conseiller sur les supports** : coordonnées (et carte : photo, téléphone pro, WhatsApp, prise de rendez-vous) du conseiller du bien (`invest_biens.conseiller_profero`), figées à la validation ; à défaut, coordonnées générales des Réglages | en ligne (10/12/2026 ; 85 contrôles verts ; migration appliquée et vérifiée ; déploiement terminé ; application ouverte sans erreur) #515 | arrêt levé par Matthieu le 10/12 (surface publique + lecture des cartes par la direction) ; migration additive vérifiée | fiche OPP-2026-0003 avec la carte de Benjamin Suaudeau ; bien sans conseiller → coordonnées générales ; aucune donnée de carte lisible par un commercial hors de sa fiche validée | |
+| 3i | **Correctifs fiche après démonstration v2** : encadré « Recevoir le dossier complet » coupé en bas quand la carte du conseiller y figure ; téléphone affiché au format 06 37 35 02 62 | en cours | mise en ligne seule | rendu de la vraie version 2 de OPP-2026-0003 : encadré entier, pagination juste ; `verif-*` vert | |
 | — | **Démonstration fin d'étape 1** | en attente de Matthieu (3e en ligne : Matthieu prépare la version 2 via « Préparer une nouvelle version ») | arrêt | | |
 | P1 | Plan de répartition des lots (visuel aux couleurs Profero depuis les lots de la version validée, mention « Plan indicatif, surfaces estimées ») | à faire | auto | aucun lot inventé ; lot sans surface → « surface à confirmer » ; mention présente (données fictives) | |
 | P2 | Import de rendus de projection : nature « projection » distincte des photos réelles, mention incrustée non retirable, checklist « au moins une photo réelle » | à faire | auto (arrêt si migration ou bucket touché) | un rendu ne peut pas être marqué photo réelle ; mention présente sur tous les supports qui l'utilisent | |
@@ -495,3 +496,32 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
   de Matthieu (activer Maps Static API sur le projet de la clé AIzaSyB9…).
 - **À faire côté Google.** Restreindre la clé au domaine de l'application (elle
   figure dans les fichiers JavaScript publics, comme avant).
+
+### Tâche 3h — 10/12/2026 — en ligne (#515)
+
+- **Ce qui change.** Conseiller du bien rapproché par nom complet normalisé d'un
+  seul collaborateur actif (jamais un prénom seul). Carte (photo, téléphone pro,
+  WhatsApp, lien de rendez-vous) + e-mail figés à la validation dans
+  `donnees_publiques.coordonnees` (`source` conseiller | general) ; repli sur les
+  coordonnées générales. Rendus : fiche A/C, mémorandum, image (sobre), texte de
+  publication, page publique (Appeler / WhatsApp / Prendre rendez-vous). Liste
+  blanche publique étendue aux seuls champs de la carte, validés côté serveur.
+  Carte Google de la ville : 400 px minimum (attribution entière, non vérifié
+  sur rendu réel).
+- **Migration** `invest_conseiller_cartes_lecture_direction` (additive) :
+  relue, policy absente avant ; appliquée ; enregistrée (20261210092756) ;
+  3 policies dont la RESTRICTIVE intacte ; application ouverte.
+- **Vérifié.** `verif-invest-opportunites-carte-conseiller` (32, données
+  fictives) ; 85 contrôles verts.
+- **Points ouverts.** (a) La direction ne lit pas `utilisateurs`
+  (`utilisateurs_select` : soi-même ou admin) : une validation par la direction
+  d'un bien à conseiller nommé est refusée avec un message clair. Aucun
+  utilisateur direction ni super_admin aujourd'hui → sans effet ; à décider si
+  un tel compte est créé (arrêt : droits). (b) Cartes de Benjamin Suaudeau et
+  Tom Fourmond à remplir par Matthieu.
+- **10/12/2026** — Démonstration v2 (captures, version 2 validée 10:57, carte
+  de Benjamin Suaudeau figée, `source` conseiller) : référence, carte et
+  attribution Google entière, logements 4, photos : conformes. Défauts : encadré
+  « Recevoir le dossier complet » coupé en bas (bordure et marge absentes) ;
+  téléphone brut « 0637350262 ». Validité 7 jours (17/12) : vient de la durée
+  réglée dans les Réglages. Tâche 3i ajoutée.

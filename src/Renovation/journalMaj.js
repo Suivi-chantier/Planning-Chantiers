@@ -80,6 +80,14 @@ export const JOURNAL_MAJ = [
   },
   {
     date: "2026-12-10",
+    type: "correctif",
+    titre: "Opportunités : l'encadré « Recevoir le dossier complet » de la fiche commerciale n'est plus coupé, et le téléphone s'affiche lisiblement",
+    pages: [{ id: "opportunites", label: "Opportunités" }],
+    quoi: "Quand la fiche commerciale était légèrement réduite pour tenir sur une page, le bas de l'encadré « Recevoir le dossier complet » (avec la carte du conseiller) pouvait être coupé : plus de bordure ni de marge, la mention prévisionnelle collée dessous. La raison : une page réduite est composée un peu plus large avant d'être réduite, et à cette largeur la carte de la ville prend plus de hauteur ; ce supplément n'était pas compté. La fiche mesure maintenant chaque page réduite telle qu'elle sera vraiment affichée, puis vérifie que rien ne dépasse avant de proposer l'aperçu, l'impression ou le PDF ; si un bloc dépassait encore, un message orange le dirait au lieu de le couper. L'encadré s'affiche donc toujours en entier, sur une page ou sur la page suivante. Le téléphone de contact s'affiche aussi au format lisible « 06 37 35 02 62 » (ou « +33 6 37 35 02 62 » pour un numéro international) sur la fiche, le mémorandum, l'image de diffusion, le texte de publication et la page publique ; le numéro enregistré ne change pas, et les boutons d'appel fonctionnent comme avant.",
+    comment: "Rien à faire. Rouvrez « Préparer les supports » d'une opportunité : l'aperçu, l'impression et le PDF de la fiche suivent la nouvelle mise en page, y compris pour les versions déjà validées.",
+  },
+  {
+    date: "2026-12-10",
     type: "nouveaute",
     titre: "Opportunités : la carte du conseiller du bien sur la fiche, l'image, le mémorandum, le texte et la page publique",
     pages: [{ id: "opportunites", label: "Opportunités" }],
