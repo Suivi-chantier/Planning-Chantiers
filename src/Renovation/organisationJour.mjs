@@ -57,7 +57,9 @@ export const MODELE_CONDUCTEUR_TRAVAUX = deepFreeze({
   lundi: {
     theme: "Bilan, réunion et commandes",
     accueil: "bilan-semaine",
-    devant: ["bilan-semaine", "commandes", "capture-cmd"],
+    // « Commandes » retirée du modèle : page enlevée du menu du conducteur
+    // (décision de François du 30/11/2026) ; « Scanner un document » la remplace.
+    devant: ["bilan-semaine", "capture-cmd"],
     rendez_vous: [{ heure: null, libelle: "Réunion sur la semaine passée" }],
     blocs: ["bilan_semaine_passee", "commandes_a_saisir"],
   },
@@ -85,7 +87,7 @@ export const MODELE_CONDUCTEUR_TRAVAUX = deepFreeze({
   vendredi: {
     theme: "Planning et commandes S+1",
     accueil: "planning",
-    devant: ["planning", "planning-commandes", "commandes"],
+    devant: ["planning", "planning-commandes"],
     rendez_vous: [],
     blocs: ["planning_semaine_suivante", "materiaux_a_commander"],
   },

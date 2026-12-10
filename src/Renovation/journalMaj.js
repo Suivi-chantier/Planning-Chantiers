@@ -31,6 +31,14 @@ export const JOURNAL_MAJ = [
     comment: "À la connexion, le portail du groupe s'affiche : cliquez sur la carte orange « Profero Plan ». Le bouton « Portail » en haut de l'espace ramène au choix de l'espace (Rénovation, Invest, Plan). « Plan v2 » n'est plus dans le menu de Rénovation. Vos études, plans et découpes n'ont pas bougé.",
   },
   {
+    date: "2026-12-10",
+    type: "correctif",
+    titre: "Modèle « Conducteur de travaux » : la page Commandes n'est plus proposée",
+    pages: [{ id: "dashboard", label: "Tableau de bord" }],
+    quoi: "Depuis le 30/11, la page « Commandes » n'est plus dans le menu du conducteur de travaux (les corrections se font dans « Scanner un document »). Le modèle d'organisation « Conducteur de travaux » la mettait encore en tête le lundi et le vendredi : elle était alors simplement ignorée. Le modèle ne la propose plus : lundi, « Bilan de semaine » puis « Scanner un document » ; vendredi, « Planning » puis « Planning commandes (5 sem.) ».",
+    comment: "Rien à faire : les organisations déjà enregistrées continuent de fonctionner comme avant. Le nouveau modèle s'applique quand vous le reprenez dans Profil → « Mon organisation ».",
+  },
+  {
     date: "2026-12-09",
     type: "correctif",
     titre: "Chantiers ProGBat : codes raccourcis à 50 caractères pour éviter les refus de ProGBat",

@@ -96,7 +96,7 @@ const ORG = {
     lundi: {
       theme: "Bilan",
       accueil: "bilan-semaine",
-      devant: ["bilan-semaine", "commandes", "commandes", "page-inconnue", "capture-cmd"],
+      devant: ["bilan-semaine", "planning-commandes", "planning-commandes", "page-inconnue", "capture-cmd"],
       rendez_vous: [{ heure: null, libelle: "Réunion" }, { heure: "9h", libelle: "Heure invalide" }, { libelle: "" }],
       blocs: ["bilan_semaine_passee", "bloc_inconnu", "bilan_semaine_passee", "commandes_a_saisir"],
     },
@@ -176,7 +176,7 @@ test("5. organisation du jour : normalisation (doublons, rendez-vous, blocs inco
   const org = O.organisationDuJour(ORG, LUNDI);
   assert.equal(org.jour, "lundi");
   assert.equal(org.theme, "Bilan");
-  assert.deepEqual(org.devant, ["bilan-semaine", "commandes", "page-inconnue", "capture-cmd"]);
+  assert.deepEqual(org.devant, ["bilan-semaine", "planning-commandes", "page-inconnue", "capture-cmd"]);
   assert.deepEqual(org.rendez_vous, [{ heure: null, libelle: "Réunion" }, { heure: null, libelle: "Heure invalide" }]);
   assert.deepEqual(org.blocs, ["bilan_semaine_passee", "commandes_a_saisir"]);
   assert.deepEqual(O.blocsDuJour(ORG, LUNDI), ["bilan_semaine_passee", "commandes_a_saisir"]);
@@ -188,8 +188,8 @@ test("6. ordre du jour : `devant` en tête, le reste dans l'ordre habituel, page
   const menu = menuDuRole("conducteur");
   const habituel = ancienNav(menu, ORG.ordre);
   const pages = O.ordreDesPages(menu, ORG, LUNDI);
-  assert.deepEqual(pages.slice(0, 3), ["bilan-semaine", "commandes", "capture-cmd"]);
-  assert.deepEqual(pages.slice(3), habituel.filter((id) => !["bilan-semaine", "commandes", "capture-cmd"].includes(id)));
+  assert.deepEqual(pages.slice(0, 3), ["bilan-semaine", "planning-commandes", "capture-cmd"]);
+  assert.deepEqual(pages.slice(3), habituel.filter((id) => !["bilan-semaine", "planning-commandes", "capture-cmd"].includes(id)));
   assert.ok(!pages.includes("page-inconnue"));
   assert.equal(O.pageDArrivee(menu, ORG, LUNDI), "bilan-semaine");
 });
@@ -305,7 +305,7 @@ test("11. modèle « Conducteur de travaux » valide", () => {
   assert.ok(Object.isFrozen(M) && Object.isFrozen(M.lundi.devant), "constante figée");
   const copie = O.copieModeleConducteurTravaux();
   copie.lundi.devant.push("plans");
-  assert.equal(M.lundi.devant.length, 3, "la copie est indépendante");
+  assert.equal(M.lundi.devant.length, 2, "la copie est indépendante");
   // Tous les blocs du catalogue sont utilisés par le modèle.
   const utilises = new Set(Object.values(M).flatMap((c) => c.blocs));
   assert.deepEqual([...utilises].sort(), [...O.CATALOGUE_BLOCS].sort());
@@ -484,7 +484,7 @@ test("19. ecrireJours : objet { ordre, jours } ; ordre et « ordre habituel aujo
   assert.deepEqual(existant.jours, { mardi: { theme: "Ancien" } }, "entrée non modifiée");
   // L'ordre du jour suit l'organisation enregistrée.
   const menu = menuDuRole("conducteur");
-  assert.deepEqual(O.ordreDesPages(menu, v1, LUNDI).slice(0, 3), ["bilan-semaine", "commandes", "capture-cmd"]);
+  assert.deepEqual(O.ordreDesPages(menu, v1, LUNDI).slice(0, 2), ["bilan-semaine", "capture-cmd"]);
   assert.equal(O.pageDArrivee(menu, v1, JEUDI), "alertes");
 });
 
