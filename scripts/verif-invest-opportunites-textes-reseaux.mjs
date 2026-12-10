@@ -104,6 +104,24 @@ test("1. chaque réseau sous sa limite, données normales et très longues (cibl
   assert.ok(t.raccourci, "texte long : raccourci signalé");
 });
 
+test("1b. Facebook : ordre de retrait — points forts, chiffres un par un, stratégie, liens, hashtags, puis l'accroche en dernier (avant le titre)", () => {
+  const ACC = "fictif-accroche du conseiller, argument principal de la publication, gardée entière tant que possible";
+  const base = pubDe(opp({ accroche: ACC, points_forts: ["fictif-Point-A", "fictif-Point-B", "fictif-Point-C"] }));
+  const pub = { ...base, indicateurs: Array.from({ length: 6 }, (_, i) => ({ cle: `k${i}`, libelle: `fictif-Indicateur ${i}`, texte: `${i + 1}0 000 €`, nature: "estimé" })),
+    coordonnees: { source: "conseiller", nom: "fictif-Conseiller", telephone: "06 12 34 56 78", email: "c@exemple.test", whatsapp: "+33612345678", lien_rdv: "https://calendar.app.google/fictif" } };
+  const reglage = { liste: ["#fictifUn", "#fictifDeux", "#fictifTrois"], ville: false, max: { linkedin: 5, facebook: 3, instagram: 15 } };
+  const t = construireTexteReseau(pub, "facebook", { reference: REFERENCE, hashtags: reglage });
+  assert.ok(t.longueur <= 500, `≤ 500 : ${t.longueur}`);
+  assert.ok(t.texte.includes(ACC), `accroche entière :\n${t.texte}`);
+  assert.equal(t.texte.includes("fictif-Point-A"), false, "points forts retirés d'abord");
+  // Accroche raccourcie seulement quand chiffres, liens et hashtags sont déjà partis.
+  const long = construireTexteReseau({ ...pub, accroche: "fictif ".repeat(60) }, "facebook", { reference: REFERENCE, hashtags: reglage });
+  assert.ok(long.longueur <= 500 && long.raccourci);
+  assert.ok(long.texte.includes("…"), "accroche raccourcie");
+  assert.equal(/fictif-Indicateur|wa\.me|calendar\.app|#fictif/.test(long.texte), false, `chiffres, liens et hashtags partis avant l'accroche :\n${long.texte}`);
+  assert.ok(long.texte.includes("fictif-Immeuble de rapport"), "titre gardé");
+});
+
 // ─── 2. Mentions ──────────────────────────────────────────────────────────────
 test("2. mentions jamais raccourcies : prévisionnelle (courte sur les réseaux, complète dans l'e-mail), projection, adresse", () => {
   for (const pub of [pubDe(), pubLongue(), { ...pubLongue(), photos: [{ url: "u", principale: true, projection: true }] }, null, {}]) {

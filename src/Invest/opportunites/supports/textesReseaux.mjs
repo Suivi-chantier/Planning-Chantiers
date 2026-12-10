@@ -128,11 +128,17 @@ const NIVEAUX = [
   { accroche: 0 }, { chiffres: 0 }, { hashtags: 3 }, { hashtags: 1 }, { hashtags: 0 }, { titre: 60 }, { titre: 40 },
   { lieu: false }, { titre: 25 },
 ];
-/** Facebook (cible 500) : liens et points forts retirés d'abord ; deux chiffres clés gardés le plus longtemps possible. */
+/**
+ * Facebook (cible 500) — ordre de retrait demandé le 10/12/2026 : l'accroche
+ * (sous-titre saisi par le conseiller) est l'argument principal et part en
+ * DERNIER, juste avant le titre : points forts, chiffres un par un (jusqu'à 0),
+ * stratégie, liens, hashtags, puis l'accroche, puis le titre.
+ */
 const NIVEAUX_FACEBOOK = [
   {},
-  { liens: false }, { avantages: 1 }, { avantages: 0 }, { chiffres: 2 }, { accroche: 120 }, { accroche: 60 }, { accroche: 0 },
-  { chiffres: 1 }, { chiffres: 0 }, { hashtags: 1 }, { hashtags: 0 }, { titre: 60 }, { titre: 40 }, { lieu: false }, { titre: 25 },
+  { avantages: 1 }, { avantages: 0 }, { chiffres: 2 }, { chiffres: 1 }, { chiffres: 0 }, { strategie: false }, { liens: false },
+  { hashtags: 2 }, { hashtags: 1 }, { hashtags: 0 }, { accroche: 120 }, { accroche: 60 }, { accroche: 0 },
+  { titre: 60 }, { titre: 40 }, { lieu: false }, { titre: 25 },
 ];
 
 const contactLigne = (e, o, { email = true } = {}) => {
