@@ -20,6 +20,7 @@ import { ouEnEstLeProjet } from "./ouEnEst";
 import { carteConseiller } from "./conseillerVue";
 import { criteresRecherche, TEXTES_RECHERCHE } from "./rechercheVue";
 import { biensSelectionnes, TEXTES_BIENS } from "./biensVue";
+import { propositionsRecues, TEXTES_PROPOSITIONS, MENTION_ESTIMATIONS } from "./propositionsVue";
 
 // Symbole or du Groupe Profero (même image que les supports Opportunités), lisible sur le bleu nuit.
 const SYMBOLE = "/logos/groupe-profero-symbole.png";
@@ -97,6 +98,26 @@ export const CSS_ESPACE = `
   .pc-bien-raison{border-left:3px solid ${C.or};padding:4px 0 4px 10px}
   .pc-bien-raison-lib{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:${C.orFonce}}
   .pc-bien-motif{font-weight:600;color:${C.marine};overflow-wrap:anywhere}
+  .pc-props{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+  .pc-prop{border:1px solid ${C.bord};border-radius:14px;padding:12px 14px;min-width:0}
+  .pc-prop[data-echue="oui"]{background:${C.creme}}
+  .pc-prop-titre{margin:0;font-family:${TITRES};font-weight:700;font-size:21px;line-height:1.15;color:${C.marine};overflow-wrap:anywhere}
+  .pc-prop-accroche{margin:4px 0 0;font-weight:600;color:${C.texte};overflow-wrap:anywhere}
+  .pc-prop-lieu{margin:6px 0 0;color:${C.doux};font-size:15px;overflow-wrap:anywhere}
+  .pc-prop details summary{cursor:pointer;color:${C.orFonce};font-weight:600;font-size:15px;padding:10px 0;min-height:44px}
+  .pc-prop-texte{margin:0 0 12px;white-space:pre-line;overflow-wrap:anywhere}
+  .pc-prop-bloc{margin-top:14px}
+  .pc-prop-lib{margin:0 0 6px;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:${C.orFonce}}
+  .pc-prop-chiffres{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:8px}
+  .pc-prop-chiffre{background:${C.creme};border-radius:12px;padding:10px 14px;min-width:0}
+  .pc-prop-chiffre-lib{font-size:14px;color:${C.doux};overflow-wrap:anywhere}
+  .pc-prop-chiffre-val{font-weight:700;font-size:18px;color:${C.marine};overflow-wrap:anywhere}
+  .pc-prop-chiffre[data-a-confirmer="oui"] .pc-prop-chiffre-val{font-weight:600;font-size:15px;color:${C.doux};font-style:italic}
+  .pc-prop-chiffre-nat{font-size:13px;color:${C.doux}}
+  .pc-prop-mention{margin:8px 0 0;font-size:13px;font-weight:600;color:${C.orFonce}}
+  .pc-prop-liste{margin:0;padding-left:20px}
+  .pc-prop-liste li{margin:2px 0;overflow-wrap:anywhere}
+  .pc-prop-mentions{margin-top:14px;padding-top:10px;border-top:1px solid ${C.bord};font-size:13px;color:${C.doux}}
   .pc-details summary{cursor:pointer;color:${C.doux};font-size:15px;padding:10px 0;min-height:44px}
 ${CSS_CONSEILLER}
   @media (min-width:600px){.pc-carte{padding:22px 26px}.pc-main{padding-top:36px}}
@@ -279,6 +300,74 @@ function CarteBiens({ section }) {
   );
 }
 
+/** Liste de chiffres figés de la version envoyée (libellé + valeur déjà mise en forme), avec la mention obligatoire. */
+function ChiffresProposition({ titre, lignes }) {
+  if (!lignes.length) return null;
+  return (
+    <div className="pc-prop-bloc">
+      <p className="pc-prop-lib">{titre}</p>
+      <ul className="pc-prop-chiffres" aria-label={titre}>
+        {lignes.map((x, i) => (
+          <li key={`${x.libelle}-${i}`} className="pc-prop-chiffre" data-a-confirmer={x.aConfirmer ? "oui" : "non"}>
+            <div className="pc-prop-chiffre-lib">{x.libelle}</div>
+            <div className="pc-prop-chiffre-val">{x.valeur}</div>
+            {x.nature && <div className="pc-prop-chiffre-nat">{x.nature}</div>}
+          </li>))}
+      </ul>
+      <p className="pc-prop-mention">{MENTION_ESTIMATIONS}</p>
+    </div>
+  );
+}
+
+/**
+ * Carte « Vos propositions d'investissement » (tâche 9) : les opportunités VALIDÉES que le conseiller a envoyées
+ * au client (vue portail_propositions), en LECTURE SEULE, identique pour le client et dans l'aperçu du bureau.
+ * Chiffres repris tels que figés à la validation, toujours avec « Estimations prévisionnelles, non garanties ».
+ * Adresse exacte seulement quand la base la donne (mission signée), sinon la ville. Pas de photo à ce stade.
+ * Le détail se déplie (élément details, sans bouton) ; une erreur de lecture est annoncée comme telle.
+ */
+function CartePropositions({ section, aujourdhui }) {
+  const r = propositionsRecues(section, aujourdhui);
+  return (
+    <section className="pc-carte" id="pc-propositions" data-propositions={r.etat}>
+      <h2 className="pc-h2">{TEXTES_PROPOSITIONS.titre}</h2>
+      {r.etat === "erreur" && <Erreur>{r.texte}</Erreur>}
+      {(r.etat === "chargement" || r.etat === "vide") && <Info>{r.texte}</Info>}
+      {r.etat === "pret" && (
+        <>
+          <p className="pc-info" style={{ margin: "0 0 12px" }}>{TEXTES_PROPOSITIONS.intro}</p>
+          <ul className="pc-props" aria-label={TEXTES_PROPOSITIONS.titre}>
+            {r.propositions.map((p) => (
+              <li key={p.id} className="pc-prop" data-echue={p.validite && p.validite.depassee ? "oui" : "non"}>
+                <h3 className="pc-prop-titre">{p.titre}</h3>
+                {p.accroche && <p className="pc-prop-accroche">{p.accroche}</p>}
+                {p.lieu && <p className="pc-prop-lieu">{p.lieu.libelle} : {p.lieu.texte}</p>}
+                <div className="pc-meta" style={{ marginTop: 4 }}>
+                  {[p.recueLe && `Reçue le ${dateFr(p.recueLe)}`, p.validite && p.validite.texte].filter(Boolean).join(" · ")}
+                </div>
+                <details>
+                  <summary>{TEXTES_PROPOSITIONS.detail}</summary>
+                  {p.description && <p className="pc-prop-texte">{p.description}</p>}
+                  <ChiffresProposition titre={TEXTES_PROPOSITIONS.chiffres} lignes={p.chiffres} />
+                  <ChiffresProposition titre={TEXTES_PROPOSITIONS.financement} lignes={p.financement} />
+                  <ChiffresProposition titre={TEXTES_PROPOSITIONS.logements} lignes={p.logements} />
+                  {p.pointsForts.length > 0 && (
+                    <div className="pc-prop-bloc"><p className="pc-prop-lib">{TEXTES_PROPOSITIONS.pointsForts}</p>
+                      <ul className="pc-prop-liste">{p.pointsForts.map((x, i) => <li key={i}>{x}</li>)}</ul></div>)}
+                  {p.risques.length > 0 && (
+                    <div className="pc-prop-bloc"><p className="pc-prop-lib">{TEXTES_PROPOSITIONS.risques}</p>
+                      <ul className="pc-prop-liste">{p.risques.map((x, i) => <li key={i}>{x}</li>)}</ul></div>)}
+                  <div className="pc-prop-mentions">{p.mentions.map((m, i) => <p key={i} style={{ margin: "4px 0" }}>{m}</p>)}</div>
+                  <p className="pc-info" style={{ margin: "10px 0 0" }}>{TEXTES_PROPOSITIONS.questions}</p>
+                </details>
+              </li>))}
+          </ul>
+        </>
+      )}
+    </section>
+  );
+}
+
 /** Phrase d'accueil : « Votre projet avance » seulement quand un projet est réellement affiché. */
 function introAccueil(dossiers) {
   if (dossiers.etat === "ok") return "Votre projet avance : retrouvez ici chaque étape de votre accompagnement, vos documents et ce que votre conseiller attend de vous.";
@@ -289,11 +378,12 @@ function introAccueil(dossiers) {
 /**
  * Contenu de l'espace client (sans l'en-tête).
  *
- * @param espace   null pendant le chargement, sinon { client, dossiers, etapes, taches, documents, evenements, conseiller, recherche, biens }
+ * @param espace   null pendant le chargement, sinon { client, dossiers, etapes, taches, documents, evenements, conseiller, recherche, biens, propositions }
  *                 où chaque section est le résultat d'etatSection() ({ etat: "ok"|"vide"|"erreur", lignes }).
  *                 `conseiller` (vue portail_conseiller) : carte « Votre conseiller », juste après « Où en est votre projet ? ».
  *                 `recherche` (vue portail_recherche) : carte « Votre recherche », juste après la carte du conseiller.
  *                 `biens` (vue portail_biens) : carte « Les biens sélectionnés pour vous », juste après « Votre recherche ».
+ *                 `propositions` (vue portail_propositions) : carte « Vos propositions d'investissement », juste après les biens.
  * @param infos    « Vos informations » : { etat: "chargement"|"pret"|"erreur", reponses, connu, telephone }.
  * @param pieces   « Documents à nous transmettre » : { etat: "chargement"|"pret"|"erreur", demandees, depots }.
  * @param aujourdhui  date du jour "AAAA-MM-JJ" (sert aux tâches en retard).
@@ -323,6 +413,8 @@ export function EspaceClientEcran({ espace, infos, pieces, aujourdhui, lectureSe
       <CarteRecherche section={espace.recherche} conseiller={espace.conseiller} />
 
       <CarteBiens section={espace.biens} />
+
+      <CartePropositions section={espace.propositions} aujourdhui={aujourdhui} />
 
       {dossiers.etat === "erreur" && <Carte titre="Votre projet"><Erreur>Impossible d'afficher votre projet pour le moment. Réessayez dans quelques instants ou contactez votre conseiller.</Erreur></Carte>}
       {dossiers.etat === "vide" && <Carte titre="Votre projet"><Info>Votre conseiller prépare votre dossier. Il apparaîtra ici dès qu'il sera prêt.</Info></Carte>}

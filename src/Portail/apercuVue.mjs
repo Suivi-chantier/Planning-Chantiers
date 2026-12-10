@@ -12,7 +12,7 @@ import { etatSection } from "./portailVue.mjs";
 // recherche » (vue portail_recherche, tâche 7) ; « biens » : carte « Les biens sélectionnés pour vous »
 // (vue portail_biens, tâche 8). Absente de la réponse (fonction pas encore à jour) = erreur affichée,
 // jamais « aucun conseiller », « aucun critère » ni « aucun bien ».
-const SECTIONS = ["dossiers", "etapes", "taches", "documents", "evenements", "conseiller", "recherche", "biens"];
+const SECTIONS = ["dossiers", "etapes", "taches", "documents", "evenements", "conseiller", "recherche", "propositions", "biens"];
 
 /**
  * @param reponse  { data, error } de supabase.rpc("portail_apercu_client", { p_client_id }).

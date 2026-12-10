@@ -3,7 +3,8 @@
 //   - la fonction de base portail_apercu_client (migration 20261209160000, redéfinie à l'identique avec la
 //     carte du conseiller par 20261209210000, puis avec l'indication « vous devez agir » des étapes par
 //     20261209220000, tâche 5b, puis avec les critères de recherche par 20261210090000, tâche 7, puis avec les biens
-//     montrés par 20261210120000, tâche 8) : administrateurs seulement, lecture seule, et lecture des MÊMES vues /
+//     montrés par 20261210120000, tâche 8, puis avec les propositions d'investissement envoyées par 20261210150000,
+//     tâche 9) : administrateurs seulement, lecture seule, et lecture des MÊMES vues /
 //     colonnes / fonctions que l'écran du client ;
 //   - tâche 5b : la vue portail_etapes ne laisse sortir qu'un booléen client_doit_agir, jamais la valeur
 //     interne « qui agit » ni le collaborateur désigné ; retour arrière propre ;
@@ -40,13 +41,24 @@ const SQL_RECHERCHE = lire(RECHERCHE);
 const CODE_RECHERCHE = SQL_RECHERCHE.replace(/--.*$/gm, "");
 const ROLLBACK_RECHERCHE = lire("sql/202612_portail_client_invest_recherche_rollback.sql");
 const CORPS_RECHERCHE = (CODE_RECHERCHE.slice(CODE_RECHERCHE.indexOf("create or replace function public.portail_apercu_client")).match(/as \$\$([\s\S]*?)\$\$;/) || [])[1] || "";
-// Définition EN VIGUEUR de la fonction : la dernière migration qui la (re)crée (tâche 8 : biens montrés au client).
+// Tâche 8 : biens montrés au client.
 const BIENS = "supabase/migrations/20261210120000_portail_client_invest_biens.sql";
 const SQL_BIENS = lire(BIENS);
 const CODE_BIENS = SQL_BIENS.replace(/--.*$/gm, "");
 const ROLLBACK_BIENS = lire("sql/202612_portail_client_invest_biens_rollback.sql");
-const CODE_SQL = CODE_BIENS.slice(CODE_BIENS.indexOf("create or replace function public.portail_apercu_client"));
+const CORPS_BIENS = (CODE_BIENS.slice(CODE_BIENS.indexOf("create or replace function public.portail_apercu_client")).match(/as \$\$([\s\S]*?)\$\$;/) || [])[1] || "";
+// Définition EN VIGUEUR de la fonction : la dernière migration qui la (re)crée (tâche 9 : propositions envoyées au client).
+const PROPOSITIONS = "supabase/migrations/20261210150000_portail_client_invest_propositions.sql";
+const SQL_PROPOSITIONS = lire(PROPOSITIONS);
+const CODE_PROPOSITIONS = SQL_PROPOSITIONS.replace(/--.*$/gm, "");
+const ROLLBACK_PROPOSITIONS = lire("sql/202612_portail_client_invest_propositions_rollback.sql");
+const OPPORTUNITES = "supabase/migrations/20261130150000_invest_opportunites.sql";
+const CODE_SQL = CODE_PROPOSITIONS.slice(CODE_PROPOSITIONS.indexOf("create or replace function public.portail_apercu_client"));
 const CORPS = (CODE_SQL.match(/as \$\$([\s\S]*?)\$\$;/) || [])[1] || "";
+const BLOC_PROPOSITIONS = `
+    'propositions', (select coalesce(jsonb_agg(to_jsonb(x) order by x.envoye_le desc, x.id), '[]'::jsonb) from (
+      select v.id, v.envoye_le, v.titre, v.accroche, v.description, v.strategie, v.ville, v.secteur, v.adresse, v.points_forts, v.indicateurs, v.financement, v.logements, v.risques, v.mentions, v.valide_jusquau
+      from public.portail_propositions v) x),`;
 const BLOC_BIENS = `
     'biens', (select coalesce(jsonb_agg(to_jsonb(x) order by x.propose_le desc nulls last, x.id), '[]'::jsonb) from (
       select v.id, v.type_bien, v.ville, v.surface, v.prix, v.statut, v.motif_ecart, v.motif_precision, v.propose_le
@@ -69,7 +81,7 @@ test("1. migration purement additive : une seule fonction créée, rien d'autre 
   assert.deepEqual(creations, ["function public.portail_apercu_client"]);
   assert.ok(!/\b(alter|drop|truncate|policy)\b/i.test(CODE_SQL_ORIGINE), "aucune modification d'objet existant");
   assert.ok(!/\b(insert\s+into|update\s+public|delete\s+from)\b/i.test(CODE_SQL_ORIGINE), "aucune écriture de données");
-  assert.ok(CORPS.length > 1000, "définition en vigueur trouvée (migration de la tâche 8)");
+  assert.ok(CORPS.length > 1000, "définition en vigueur trouvée (migration de la tâche 9)");
   assert.match(ROLLBACK, /drop function if exists public\.portail_apercu_client\(uuid\);/);
 });
 test("2. fonction STABLE, SECURITY DEFINER, search_path vide ; droits : ni public ni anon, exécution par authenticated seulement", () => {
@@ -111,9 +123,15 @@ test("2d. tâche 8 : la migration crée la seule vue portail_biens et redéfinit
   assert.deepEqual(creations, ["view public.portail_biens", "function public.portail_apercu_client"]);
   assert.ok(!/\b(drop|truncate|policy)\b/i.test(CODE_BIENS), "aucune suppression, aucune policy");
   assert.ok(!/\b(insert\s+into|update\s+public|delete\s+from)\b/i.test(CODE_BIENS), "aucune écriture de données");
-  assert.equal(CORPS.replace(BLOC_BIENS, ""), CORPS_RECHERCHE, "aperçu : corps de la tâche 7, plus la seule clé « biens »");
+  assert.equal(CORPS_BIENS.replace(BLOC_BIENS, ""), CORPS_RECHERCHE, "aperçu : corps de la tâche 7, plus la seule clé « biens »");
   assert.match(ROLLBACK_BIENS, /drop view public\.portail_biens;/);
   assert.equal((ROLLBACK_BIENS.replace(/--.*$/gm, "").match(/as \$\$([\s\S]*?)\$\$;/) || [])[1], CORPS_RECHERCHE, "retour arrière : aperçu de la tâche 7 à l'identique");
+});
+test("2e. tâche 9 : aperçu redéfini à l'identique, plus la seule clé « propositions » ; retour arrière = aperçu de la tâche 8", () => {
+  assert.ok(CORPS.includes(BLOC_PROPOSITIONS), "clé « propositions » lue dans la vue portail_propositions");
+  assert.equal(CORPS.replace(BLOC_PROPOSITIONS, ""), CORPS_BIENS, "aperçu : corps de la tâche 8, plus la seule clé « propositions »");
+  assert.match(ROLLBACK_PROPOSITIONS, /drop view public\.portail_propositions;/);
+  assert.equal((ROLLBACK_PROPOSITIONS.replace(/--.*$/gm, "").match(/as \$\$([\s\S]*?)\$\$;/) || [])[1], CORPS_BIENS, "retour arrière : aperçu de la tâche 8 à l'identique");
 });
 test("3. contrôle administrateur AVANT toute lecture et avant tout changement d'identité ; refus 42501", () => {
   const controle = CORPS.indexOf("public.is_admin()");
@@ -148,7 +166,9 @@ const lecturesSql = () => {
 test("5. l'aperçu lit exactement les vues de l'écran du client, avec les mêmes colonnes", () => {
   const front = lecturesFront(), sql = lecturesSql();
   assert.deepEqual([...sql.keys()].sort(), [...front.keys()].sort(), "mêmes vues");
-  assert.equal(front.size, 11);
+  assert.equal(front.size, 12);
+  assert.equal(front.get("portail_propositions"), "id,envoye_le,titre,accroche,description,strategie,ville,secteur,adresse,points_forts,indicateurs,financement,logements,risques,mentions,valide_jusquau",
+    "propositions : champs présentables seulement");
   assert.equal(front.get("portail_biens"), "id,type_bien,ville,surface,prix,statut,motif_ecart,motif_precision,propose_le", "biens montrés : champs présentables seulement");
   assert.equal(front.get("portail_recherche"), "budget,apport,rendement_vise,zones,strategie,travaux_acceptes", "critères de recherche : champs présentables seulement");
   assert.equal(front.get("portail_conseiller"), "nom_complet,photo,telephone,whatsapp,lien_rdv", "carte du conseiller : champs publics seulement");
@@ -163,6 +183,8 @@ test("6. mêmes fonctions de lecture que le client (sans aucune fonction d'écri
   assert.match(PORTAIL, /lire\("portail_evenements", "[^"]+"\)\.order\("survenu_le", \{ ascending: false \}\)\.limit\(10\)/);
   assert.match(CORPS, /from public\.portail_evenements v order by v\.survenu_le desc limit 10/);
   assert.match(PIE, /\.order\("depose_le", \{ ascending: false \}\)/);
+  assert.match(PORTAIL, /lire\("portail_propositions", "[^"]+"\)\.order\("envoye_le", \{ ascending: false \}\)/);
+  assert.match(CORPS, /jsonb_agg\(to_jsonb\(x\) order by x\.envoye_le desc, x\.id\)/);
   assert.match(CORPS, /jsonb_agg\(to_jsonb\(x\) order by x\.depose_le desc\)/);
 });
 
@@ -179,6 +201,13 @@ const CB = "11111111-1111-1111-1111-1111111111b9", UB = "00000000-0000-0000-0000
 const JB = jeton(UB, "b@exemple.fr", "client_invest");
 const CONS_A = "00000000-0000-0000-0000-0000000000d1", CONS_B = "00000000-0000-0000-0000-0000000000d2";
 const DA = "22222222-2222-2222-2222-2222222222f1", DA_CACHE = "22222222-2222-2222-2222-2222222222f2", DB = "22222222-2222-2222-2222-2222222222f3";
+const BIEN_P = "33333333-3333-3333-3333-3333333333e1", OPP_P = "44444444-4444-4444-4444-4444444444e1", VER_P = "55555555-5555-5555-5555-5555555555e1";
+// Contenu figé d'une version validée (exemple issu des tests, données fictives), avec des valeurs internes pièges.
+const PUBLIQUES = { titre: "Immeuble fictif", accroche: "Accroche fictive", description: "Description fictive", strategie: "Locatif", ville: "Villetest", secteur: "Centre",
+  reference_bien: "PFI-APERCU", points_forts: ["Point fort fictif"], risques: ["Risque fictif"], mentions: ["Mention fictive"], alertes: [],
+  indicateurs: [{ cle: "rendement", libelle: "Rendement brut", texte: "6,0 %", nature: "estime" }],
+  financement: [{ libelle: "Coût total", texte: "200 000 €", nature: "estime" }, { libelle: "dont honoraires Profero Invest", texte: "9 999 €", nature: "calcule" }],
+  logements: [{ libelle: "Lot 1", type: "T2", loyer: "600 €", nature: "estime" }], coordonnees: { nom: "SUPPORT-INTERNE" }, photos: [{ chemin: "opportunites/x/photo.jpg" }] };
 const ETUDE = { collecte: { profil: { situation_familiale: "Marié(e)", revenus_nets_mois: "4800" }, documents: [
   { id: "rib", label: "RIB", statut: "Demandé" }, { id: "pi", label: "Pièce d'identité", statut: "Reçu" }] }, analyse: { diagnostic: "CONFIDENTIEL" } };
 
@@ -212,6 +241,8 @@ async function base() {
   await db.exec(SQL_AGIR);
   await db.exec(SQL_RECHERCHE);
   await db.exec(SQL_BIENS);
+  await db.exec(lire(OPPORTUNITES));
+  await db.exec(SQL_PROPOSITIONS);
   // Jeu fictif : pour chaque client, des éléments montrés ET des éléments cachés (qui ne doivent jamais apparaître).
   await db.exec(`
     insert into public.utilisateurs (id, email, nom, role, actif) values ('${CONS_A}','cons.a@test.fr','Camille Conseil','commercial',true), ('${CONS_B}','cons.b@test.fr','Bruno Conseil','commercial',true);
@@ -230,6 +261,19 @@ async function base() {
       ('${ID.cA}','${DA}','clients/${ID.cA}/a.pdf','Document A','partage'), ('${ID.cA}',null,'clients/${ID.cA}/r.pdf','Retiré A','retire'),
       ('${CB}','${DB}','clients/${CB}/b.pdf','Document B','partage');
     insert into public.invest_structuration_patrimoniale (client_id, donnees) values ('${ID.cA}', '${JSON.stringify(ETUDE).replace(/'/g, "''")}'::jsonb);`);
+  // Tâche 9 : une opportunité validée (exemple issu des tests, données fictives), envoyée aux deux clients par la
+  // fonction d'envoi ; le client B a une mission signée (adresse exacte), pas le client A (ville seulement).
+  await db.exec(`
+    update public.invest_dossiers set lettre_mission_statut = 'signee' where id = '${DB}';
+    insert into public.invest_biens (id, adresse, ville, code_postal) values ('${BIEN_P}', '9 rue Fictive', 'Villetest', '99000');
+    insert into public.invest_opportunites (id, bien_id, strategie, statut) values ('${OPP_P}', '${BIEN_P}', 'locatif', 'en_commercialisation');
+    insert into public.invest_opportunite_versions (id, opportunite_id, numero, donnees, donnees_publiques, validee_le, valide_jusquau)
+      values ('${VER_P}', '${OPP_P}', 1, '{"resultat":{"prix":"PRIX-INTERNE"}}', '${JSON.stringify(PUBLIQUES).replace(/'/g, "''")}'::jsonb, now(), current_date + 30);
+    update public.invest_opportunites set version_courante_id = '${VER_P}' where id = '${OPP_P}';`);
+  for (const c of [ID.cA, CB]) {
+    const e = await sous(db, "authenticated", J.admin, `select public.invest_envoyer_opportunite($1, $2) as id`, [VER_P, c]);
+    assert.equal(e.erreur, null, e.erreur?.message);
+  }
   // Saisie et dépôt fictifs du client A, par ses propres fonctions.
   const r = await sous(db, "authenticated", J.client, `select public.portail_enregistrer_reponse('foyer', '{"profession":"Ingénieur"}'::jsonb, false)`);
   assert.equal(r.erreur, null, r.erreur?.message);
@@ -248,6 +292,7 @@ const VU_PAR_LE_CLIENT = `select jsonb_build_object('compte_portail', true,
   'conseiller', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from (select nom_complet, photo, telephone, whatsapp, lien_rdv from public.portail_conseiller) x),
   'recherche', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from (select budget, apport, rendement_vise, zones, strategie, travaux_acceptes from public.portail_recherche) x),
   'biens', (select coalesce(jsonb_agg(to_jsonb(x) order by x.propose_le desc nulls last, x.id), '[]') from (select id, type_bien, ville, surface, prix, statut, motif_ecart, motif_precision, propose_le from public.portail_biens) x),
+  'propositions', (select coalesce(jsonb_agg(to_jsonb(x) order by x.envoye_le desc, x.id), '[]') from (select id, envoye_le, titre, accroche, description, strategie, ville, secteur, adresse, points_forts, indicateurs, financement, logements, risques, mentions, valide_jusquau from public.portail_propositions) x),
   'reponses', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from (select section, statut, donnees, soumis_le, traite_le, note_traitement, modifie_le from public.portail_reponses) x),
   'donnees_dossier', public.portail_donnees_dossier(),
   'pieces_demandees', public.portail_pieces_demandees(),
@@ -270,12 +315,16 @@ test("7. banc : l'aperçu d'un admin est IDENTIQUE à ce que lit chacun des deux
     const compte = { dossiers: v.dossiers.length, etapes: v.etapes.length, taches: v.taches.length, documents: v.documents.length, evenements: v.evenements.length,
       reponses: v.reponses.length, pieces: v.pieces_demandees.length, depots: v.depots.length };
     assert.deepEqual(compte, attendu, "comptages attendus du jeu fictif");
+    assert.equal(v.propositions.length, 1, "la proposition envoyée à CE client");
+    assert.equal(v.propositions[0].adresse, client === CB ? "9 rue Fictive, 99000 Villetest" : null, "adresse exacte seulement sous mission signée");
   }
 });
 test("8. banc : rien de caché ne fuit dans l'aperçu (dossier non montré, tâche interne, document retiré, analyse interne, autre client)", async () => {
   const texte = JSON.stringify((await apercu(db, J.admin, ID.cA)).rows[0].v);
   for (const interdit of ["INV-A-CACHE", "Tâche interne A", "Retiré A", "CONFIDENTIEL", "Nouvelle A 1\"", "Dossier fictif B", "Tâche montrée B", "Bruno Conseil", "cons.a@test.fr", "commercial"]) assert.ok(!texte.includes(interdit), `fuite : ${interdit}`);
   assert.ok(texte.includes("Alice") && texte.includes("Dossier fictif A"), "contenu du client A présent");
+  for (const interdit of ["PFI-APERCU", "honoraires", "9 999", "SUPPORT-INTERNE", "photo.jpg", "PRIX-INTERNE", "9 rue Fictive", OPP_P, VER_P, BIEN_P]) assert.ok(!texte.includes(interdit), `fuite (proposition) : ${interdit}`);
+  assert.ok(texte.includes("Immeuble fictif") && texte.includes("6,0 %"), "proposition du client A présente, chiffres figés");
 });
 test("9. banc : refus côté base pour commercial, ouvrier, client du portail, jeton falsifié, compte sans rôle et anon", async () => {
   for (const [nom, role, jt] of [["commercial", "authenticated", J.commercial], ["ouvrier", "authenticated", J.ouvrier], ["client du portail", "authenticated", J.client],
@@ -309,7 +358,23 @@ test("10b. banc tâche 5b : client_doit_agir vrai exactement quand l'étape atte
   const com = await sous(db, "authenticated", J.commercial, `select count(*)::int as n from public.portail_etapes`);
   assert.equal(com.rows[0]?.n ?? 0, 0, "compte sans accès portail : rien");
 });
-const SANS_BIENS = VU_PAR_LE_CLIENT.replace(/\n  'biens', [^\n]*\n/, "\n");
+const SANS_PROPOSITIONS = VU_PAR_LE_CLIENT.replace(/\n  'propositions', [^\n]*\n/, "\n");
+const SANS_BIENS = SANS_PROPOSITIONS.replace(/\n  'biens', [^\n]*\n/, "\n");
+test("10b0. retour arrière tâche 9 : vue des propositions et fonctions retirées, envois sauvegardés, aperçu de la tâche 8, égal à l'écran du client", async () => {
+  assert.notEqual(SANS_PROPOSITIONS, VU_PAR_LE_CLIENT);
+  await db.exec(ROLLBACK_PROPOSITIONS);
+  assert.equal((await db.query(`select to_regclass('public.portail_propositions') as v`)).rows[0].v, null);
+  assert.equal((await db.query(`select to_regclass('public.invest_opportunite_envois') as v`)).rows[0].v, null);
+  assert.equal((await db.query(`select count(*)::int as n from public.invest_opportunite_envois_sauvegarde_20261210`)).rows[0].n, 2, "envois sauvegardés avant suppression");
+  assert.equal((await db.query(`select count(*)::int as n from pg_proc where proname in ('invest_envoyer_opportunite', 'invest_retirer_envoi_opportunite')`)).rows[0].n, 0);
+  for (const [client, jt] of [[ID.cA, J.client], [CB, JB]]) {
+    const vu = await sous(db, "authenticated", jt, SANS_PROPOSITIONS);
+    assert.equal(vu.erreur, null, vu.erreur?.message);
+    const ap = (await apercu(db, J.admin, client)).rows[0].v;
+    assert.deepEqual(ap, vu.rows[0].v, "aperçu = écran du client après retour arrière");
+    assert.equal(propsApercu({ data: ap, error: null }).espace.propositions.etat, "erreur", "propositions absentes = erreur affichée, jamais « aucune proposition »");
+  }
+});
 const SANS_RECHERCHE = SANS_BIENS.replace(/\n  'recherche', [^\n]*\n/, "\n");
 test("10b1. retour arrière tâche 8 : vue des biens retirée, aperçu de la tâche 7, toujours égal à l'écran du client", async () => {
   assert.notEqual(SANS_BIENS, VU_PAR_LE_CLIENT);
