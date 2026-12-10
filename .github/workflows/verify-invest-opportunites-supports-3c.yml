@@ -7,6 +7,7 @@ on:
       - 'src/PagePublique/**'
       - 'src/Invest/ficheClientInvestisseur.mjs'
       - 'src/Invest/logoGroupe.mjs'
+      - 'src/Invest/cleGoogleMaps.js'
       - 'src/Invest/calcul/**'
       - 'src/Renovation/journalMaj.js'
       - 'scripts/verif-invest-opportunites-supports-3c.mjs'

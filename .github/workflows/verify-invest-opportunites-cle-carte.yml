@@ -1,0 +1,27 @@
+name: Verify Opportunités réseaux sociaux T3g (même clé Google pour la carte de la fiche et celle du Stock de biens)
+
+on:
+  pull_request:
+    paths:
+      - 'src/Invest/cleGoogleMaps.js'
+      - 'src/Invest/Biens.jsx'
+      - 'src/Invest/opportunites/**'
+      - 'src/PagePublique/**'
+      - 'src/Renovation/CarteLocalisation.jsx'
+      - 'src/Renovation/journalMaj.js'
+      - 'scripts/verif-invest-opportunites-cle-carte.mjs'
+      - '.github/workflows/verify-invest-opportunites-cle-carte.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Clé Google de la carte de la ville (module partagé avec le Stock de biens)
+        run: node scripts/verif-invest-opportunites-cle-carte.mjs

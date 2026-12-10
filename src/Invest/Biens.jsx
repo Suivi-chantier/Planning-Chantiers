@@ -31,6 +31,7 @@ import OpportunitesDuBien from "./opportunites/OpportunitesDuBien";
 import TransmissionBienRenovation from "../Passerelles/TransmissionBienRenovation.jsx";
 // Passerelles, lot 3 : « Travaux Profero Rénovation » (bien transmis seulement, interrupteur ouvert).
 import TravauxRenovationBien from "../Passerelles/TravauxRenovationInvest.jsx";
+import { CLE_GOOGLE_MAPS_INVEST } from "./cleGoogleMaps.js";
 
 function AutoScoreBienCard({ bien, T=THEMES_INV.dark }) {
   const score = computeAutoBienScore(bien);
@@ -758,11 +759,7 @@ const STATUT_BIEN_COLORS = {
 };
 
 
-const GOOGLE_MAPS_API_KEY = (
-  (typeof import.meta !== "undefined" && import.meta.env && import.meta.env.VITE_GOOGLE_MAPS_API_KEY)
-  || (typeof process !== "undefined" && process.env && process.env.REACT_APP_GOOGLE_MAPS_API_KEY)
-  || "AIzaSyB9LLndlvqmpaxGg4zZoZzu5lzQYs4QQRg"
-);
+const GOOGLE_MAPS_API_KEY = CLE_GOOGLE_MAPS_INVEST;
 const GOOGLE_MAPS_SCRIPT_ID = "google-maps-js-api-profero-invest";
 
 function getGoogleMapsApiKey() {
