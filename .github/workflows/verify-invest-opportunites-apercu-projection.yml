@@ -26,5 +26,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+          cache: npm
+      - name: 'Dépendances (supabase-js, chargé par la route testée)'
+        run: npm ci
       - name: 'Aperçu de lien : mention « Visuel de projection non contractuel » si rendu ; majuscules des villes composées (données fictives)'
         run: node scripts/verif-invest-opportunites-apercu-projection.mjs
