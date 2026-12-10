@@ -94,6 +94,12 @@ on:
       - 'src/Invest/ReglageResponsableEquipe.jsx'
       - 'src/Invest/ResponsableEquipeEcran.jsx'
       - 'src/Invest/responsableEquipe.*'
+      - 'supabase/migrations/20261210210000_portail_client_invest_sans_reponse.sql'
+      - 'sql/202612_portail_client_invest_sans_reponse_rollback.sql'
+      - 'scripts/verif-portail-sans-reponse.mjs'
+      - 'src/Invest/crm/SansReponseClient.jsx'
+      - 'src/Invest/crm/SansReponseEcran.jsx'
+      - 'src/Invest/crm/sansReponseVue.*'
       - '.github/workflows/verify-portail-client-invest.yml'
 
 permissions:
@@ -146,3 +152,5 @@ jobs:
         run: node scripts/verif-portail-interesse-rdv.mjs
       - name: Réglage « Responsable d'équipe » (admin et direction seulement, personne Invest active, historique, aucune écriture directe, lecture collaborateurs Invest, états distincts à l'écran, retour arrière avec sauvegarde)
         run: node scripts/verif-portail-responsable-equipe.mjs
+      - name: Proposition « Sans réponse » (une relance et une notification par envoi, rien au 2e passage, rattrapage après panne, aucun responsable = 0 notification et bandeau visible, « Confier à un autre conseiller » réservé au responsable désigné, cible active Invest, mission + fiche + carte client + historique, jamais invest_dossier_etapes, retour arrière avec sauvegarde)
+        run: node scripts/verif-portail-sans-reponse.mjs
