@@ -168,7 +168,7 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 | 9b | Photos (liens temporaires) et mémorandum figé de la version validée dans le portail | en ligne | arrêt droits (accord de Matthieu le 10/12) | migration appliquée (20261210141628), fonction Edge portail-proposition-photos déployée (v1, refuse sans connexion) ; vue, photos, figeage et chemins refusés hors droits après application ; banc 65/65 ; 94 contrôles verts après la 3e correction autorisée | #526 |
 | 10 | Réponse du client (3 choix, motif, délai 3 jours, « Sans réponse » après) | en ligne | arrêt droits (accord de Matthieu le 10/12) | migration appliquée (20261210154335) ; visiteur et compte sans portail refusés après application ; banc 45/45 ; 94 contrôles verts | #532 |
 | 6b | Lien de réservation Google Agenda du conseiller (rendez-vous téléphonique par défaut) dans sa fiche | en ligne (avec la tâche 6) | auto + migration additive | seuls les liens Google Agenda acceptés par la base ; sans lien : pas de bouton | #497 |
-| 11 | « Intéressé » → tâche conseiller + page de réservation du conseiller | à faire | auto | tâche créée une seule fois même si le client clique deux fois | |
+| 11 | « Intéressé » → tâche conseiller + page de réservation du conseiller | en ligne | auto | double clic : 1 envoi à l'écran, 1 tâche en base (banc sur la vraie base, annulé) ; aucune migration ; 73 contrôles verts | #535 |
 | 11a | Réglage « Responsable d'équipe » (choisi par admin / direction) | à faire | arrêt droits (qui peut le régler) | un non-admin non-direction ne peut pas le changer | |
 | 11b | Délai dépassé : « Sans réponse », tâche de relance, notification au responsable d'équipe ; bouton « Confier à un autre conseiller » pour lui seul | à faire | auto + migration additive | aucune réattribution sans clic du responsable ; ancien et nouveau conseiller notés dans l'historique | |
 | — | **Démonstration étape 5** | à faire | arrêt | | |
@@ -681,5 +681,20 @@ vue client, aucune policy ajoutée, aucun droit visiteur ni d'écriture directe,
 compte sans portail : 0 ligne et réponse refusée ; #532 fusionnée, déploiement
 terminé, application ouverte sans erreur.
 
-**Prochaine étape pour la session qui reprend :** tâche 11 (« Intéressé » →
-page de réservation du conseiller).
+### Tâche 11 — « Intéressé » → rendez-vous (10/12/2026, en ligne)
+
+Après « Intéressé », bloc « Prenez rendez-vous avec votre conseiller » avec le
+lien de réservation de la carte conseiller (même lecture, aucun recalcul) ;
+sans lien : « Votre conseiller vous recontacte rapidement » avec téléphone /
+WhatsApp s'ils existent ; aucun conseiller : message sans bouton ; carte
+illisible : erreur distincte ; aperçu admin : bouton désactivé. Défaut trouvé
+et corrigé : un double clic envoyait deux demandes (la base refusait déjà la
+seconde) ; garde « un seul envoi à la fois » ajoutée. Aucune migration ni
+changement de droits. Banc double clic sur la vraie base (transaction annulée,
+2 comptes réels) : 1 tâche par client, base intacte. Nouveau contrôle
+`verif-portail-interesse-rdv`. #535 fusionnée, déploiement terminé, application
+ouverte sans erreur. Captures (exemple issu des tests, données fictives) dans
+`docs/projets/captures/portail-t11/`.
+
+**Prochaine étape pour la session qui reprend :** tâche 11a (réglage
+« Responsable d'équipe » — arrêt droits).
