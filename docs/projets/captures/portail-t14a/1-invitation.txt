@@ -1,0 +1,28 @@
+Objet : Votre espace client Profero Invest
+
+PROFERO INVEST
+Votre espace client — Bienvenue dans votre espace client
+
+Bonjour Alice,
+
+Votre conseiller Profero Invest vous ouvre votre espace client : vous y suivrez l'avancement de votre accompagnement, retrouverez les documents qu'il partage avec vous et pourrez lui écrire.
+
+Cliquez sur le bouton ci-dessous pour choisir votre mot de passe. Ce lien est personnel, à usage unique et valable peu de temps ; s'il a expiré, demandez simplement un nouvel envoi à votre conseiller.
+
+Choisir mon mot de passe : https://planning-chantiers.vercel.app/espace-client?token_hash=exemple-fictif&type=invite
+
+À très bientôt,
+L'équipe Profero Invest
+
+Votre conseiller
+Camille Exemple
+Votre conseiller Profero Invest
+Téléphone : 06 00 00 00 00
+E-mail : camille.exemple@groupe-profero.com
+WhatsApp : https://wa.me/33600000000
+Réserver un appel : https://calendar.app.google/exemple-fictif
+
+--
+Profero Invest · Groupe Profero
+Vous recevez cet e-mail parce que vous êtes accompagné par Profero Invest et que votre conseiller vous a ouvert un espace client.
+Si vous n'êtes pas à l'origine de cette demande, ignorez simplement ce message.

@@ -267,6 +267,14 @@ export const JOURNAL_MAJ = [
     comment: "Ouvrez l'opportunité, section Photos : « Ajouter depuis l'ordinateur » (sur téléphone, cela propose aussi l'appareil photo ou la galerie ; plusieurs photos à la fois possibles) ou « Ajouter depuis Google Drive » (une fenêtre Google demande l'autorisation de lecture, puis vous choisissez une ou plusieurs images). Les photos ajoutées arrivent en fin de sélection : cochez ensuite « Droits de diffusion vérifiés », notez l'origine, et recochez « Aucune photo ne permet de retrouver l'adresse » (la case se décoche dès que les photos changent). Les boutons sont grisés quand la sélection est verrouillée (opportunité validée).",
   },
   {
+    date: "2026-12-11",
+    type: "amelioration",
+    titre: "Profero Invest : un modèle unique pour tous les e-mails envoyés aux clients (préparation)",
+    pages: [],
+    quoi: "Tous les e-mails qu'un client Profero Invest reçoit (invitation à l'espace client, pièces à transmettre, rappels, confirmation d'une demande…) auront bientôt la même présentation : aux couleurs bleu nuit et or, lisibles sur téléphone comme sur ordinateur, avec un bouton clair, la carte de son conseiller (téléphone, e-mail, WhatsApp, réservation d'un appel) et une phrase qui explique pourquoi il reçoit ce message. Le modèle n'utilise aucune image : l'e-mail reste correct quand la messagerie bloque les images. Par sécurité, un bouton ne peut mener qu'à l'application Profero ou à la page de réservation Google Agenda du conseiller, et tout texte (nom, pièce demandée…) est protégé avant d'être affiché.",
+    comment: "Rien ne change encore dans les e-mails envoyés : le modèle est prêt et des aperçus ont été produits avec des données fictives. Les e-mails existants y passeront à l'étape suivante, après une démonstration.",
+  },
+  {
     date: "2026-12-10",
     type: "nouveaute",
     titre: "Profero Invest : alerte au bureau à chaque message d'un client dans son espace client",
