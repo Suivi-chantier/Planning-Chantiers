@@ -174,7 +174,7 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 | — | **Démonstration étape 5** | validée par Matthieu le 10/12/2026 | arrêt | « démonstration validée » | |
 | 12 | Fil de messages (table, écriture par fonction de la base, côté client et côté fiche client) | en ligne | arrêt droits (accord de Matthieu le 10/12) | migration appliquée (20261210213136) ; banc 71/71 ; compte inconnu refusé après application ; 82 contrôles verts | #549 |
 | 13 | Alerte conseiller à chaque message client (bandeau fiche + notification) | en ligne | auto (aucun changement de droits) | migration appliquée (20261211064929) ; essai annulé sur la vraie base : message client → 1 notification ; banc 10/10 ; 84 contrôles verts | #555 |
-| 14a | Modèle unique d'e-mail client (module pur partagé) ; inventaire des e-mails clients existants | à faire (inventaire fait le 09/12, voir compte rendu ; reste le module de modèle unique) | auto | aperçu de chaque e-mail ; contrôle : tout e-mail client passe par le modèle | |
+| 14a | Modèle unique d'e-mail client (module pur partagé) ; inventaire des e-mails clients existants | en ligne | auto (aucune migration) | 6 aperçus téléphone et ordinateur (`docs/projets/captures/portail-t14a/`, données fictives) ; contrôle `verif-email-client-modele` 257/257, en mode inventaire (5 envois à migrer) ; 79 contrôles verts | #558 |
 | 14b | Application du modèle aux e-mails existants : invitation au portail, pièces à transmettre, autres trouvés à l'inventaire | à faire | arrêt (démonstration avant mise en ligne) | e-mail de test reçu sur une adresse Profero, sur téléphone et ordinateur | |
 | 14 | Récapitulatif hebdomadaire par e-mail (contenu, tâche planifiée), au modèle unique | à faire | arrêt (premier envoi réel) | aperçu de l'e-mail ; semaine sans nouveauté = pas d'e-mail vide | |
 | 15 | Quotidien : sources et collecte automatique du lundi au vendredi (taux Banque de France, Légifrance, Judilibre, BOFiP…), week-end collecté pour le récap du lundi | à faire | auto | collecte en échec visible, jamais « pas d'actualité » | |
@@ -835,5 +835,28 @@ déploiement terminé, application ouverte sans erreur. Non vérifié : un vrai
 message depuis un téléphone client et l'affichage réel dans la cloche ;
 compteur de non lus dans la liste CRM non fait (optionnel).
 
-**Prochaine étape pour la session qui reprend :** tâche 14a (modèle unique
-d'e-mail client — validation automatique).
+### Tâche 14a — modèle unique des e-mails clients (en ligne)
+
+Module pur `supabase/functions/_partage/emailClientModele.mjs` (précédent
+suivi : `notificationsPushV1.mjs`, lisible par les fonctions Edge, `api/` et
+l'écran), façade `src/Portail/emailClientModele.js`. `construireEmailClient`
+rend objet, HTML et texte ; refuse de fabriquer un e-mail incomplet
+(`ErreurModeleEmail`). Boutons : https seulement vers
+`planning-chantiers.vercel.app`, `calendar.app.google`, `calendar.google.com`.
+Aucune image (rendu identique images bloquées). Charte et règles de liens du
+conseiller recopiées, le contrôle vérifie qu'elles restent identiques.
+Aperçus (exemple issu des tests, données fictives) : invitation, invitation
+renvoyée, pièces à transmettre (bouton « Déposer mes pièces » proposé), « Action
+à traiter » et relance d'une tâche « Client », confirmation « Je suis
+intéressé » au prospect (ajoutée le 10/12 par le projet Opportunités, absente de
+l'inventaire du 09/12). Contrôle `scripts/verif-email-client-modele.mjs` en mode
+inventaire, 5 envois restant à migrer : `portail-inviter-client`,
+`FicheDocuments.jsx`, `send-mission-email` (depuis `CRM.jsx`),
+`send-mission-daily-reminders` (déployée sans code dans le dépôt),
+`emailsDemande.mjs`. Interrupteur `EMAIL_CLIENT_BLOQUANT` à passer à `true` à
+la fin de 14b. Non vérifié : rendu dans Gmail / Outlook / Apple Mail ;
+valeurs de `PORTAIL_SITE_URL` et `APP_BASE_URL` en production. #558 fusionnée,
+déploiement terminé, application ouverte sans erreur.
+
+**Prochaine étape pour la session qui reprend :** tâche 14b (application du
+modèle aux e-mails existants — arrêt : démonstration avant mise en ligne).
