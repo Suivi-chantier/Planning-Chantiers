@@ -175,7 +175,7 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 | 12 | Fil de messages (table, écriture par fonction de la base, côté client et côté fiche client) | en ligne | arrêt droits (accord de Matthieu le 10/12) | migration appliquée (20261210213136) ; banc 71/71 ; compte inconnu refusé après application ; 82 contrôles verts | #549 |
 | 13 | Alerte conseiller à chaque message client (bandeau fiche + notification) | en ligne | auto (aucun changement de droits) | migration appliquée (20261211064929) ; essai annulé sur la vraie base : message client → 1 notification ; banc 10/10 ; 84 contrôles verts | #555 |
 | 14a | Modèle unique d'e-mail client (module pur partagé) ; inventaire des e-mails clients existants | en ligne | auto (aucune migration) | 6 aperçus téléphone et ordinateur (`docs/projets/captures/portail-t14a/`, données fictives) ; contrôle `verif-email-client-modele` 257/257, en mode inventaire (5 envois à migrer) ; 79 contrôles verts | #558 |
-| 14b | Application du modèle aux e-mails existants : invitation au portail, pièces à transmettre, autres trouvés à l'inventaire | en attente de François (démonstration, #561) | arrêt (démonstration avant mise en ligne) | e-mail de test reçu sur une adresse Profero, sur téléphone et ordinateur | |
+| 14b | Application du modèle aux e-mails existants : invitation au portail, pièces à transmettre, autres trouvés à l'inventaire | en ligne | arrêt (démonstration validée par Matthieu le 11/12) | 100 contrôles verts ; fonctions redéployées (send-mission-daily-reminders v16, portail-inviter-client v3) et démarrant ; e-mail de test (données fictives) envoyé sur l'adresse Profero de Matthieu | #561 |
 | 14 | Récapitulatif hebdomadaire par e-mail (contenu, tâche planifiée), au modèle unique | à faire | arrêt (premier envoi réel) | aperçu de l'e-mail ; semaine sans nouveauté = pas d'e-mail vide | |
 | 15 | Quotidien : sources et collecte automatique du lundi au vendredi (taux Banque de France, Légifrance, Judilibre, BOFiP…), week-end collecté pour le récap du lundi | à faire | auto | collecte en échec visible, jamais « pas d'actualité » | |
 | 16 | Quotidien : brouillons rédigés par l'IA prêts à 7 h ; file de validation (conseiller ou Matthieu selon la rubrique) | à faire | auto + migration additive | aucun article publié sans validation ; un article de loi ne peut pas être validé par un conseiller | |
@@ -206,14 +206,17 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 
 ## Questions ouvertes (à trancher avant la tâche concernée)
 
-**Ouverte (bloquante, tâche 14b) :** les 5 e-mails clients au nouveau modèle
-(captures avant / après `docs/projets/captures/portail-t14b/`, données
-fictives) conviennent-ils, avec les choix proposés : pas de bouton ni de carte
-du conseiller dans les e-mails « action à traiter » et rappel ; pièces sans
-bouton « Déposer » ; invitation sans carte du conseiller ; noms d'étapes du
-parcours mission tels quels ; coordonnées générales sous « Votre conseiller »
-dans la confirmation au prospect ? Avant fusion : vérifier que
-`PORTAIL_SITE_URL` et `APP_BASE_URL` pointent sur `planning-chantiers.vercel.app`.
+**Ouverte (non bloquante) :** adresse réelle de l'espace client. Matthieu ne
+sait pas si `PORTAIL_SITE_URL` (secrets des fonctions Supabase) et
+`APP_BASE_URL` (variables Vercel) sont réglées. Tout le dépôt n'utilise que
+`planning-chantiers.vercel.app` (valeur par défaut). Si une autre adresse était
+réglée : invitation refusée avant toute création de compte, confirmation au
+prospect non envoyée avec la raison notée — visible, sans e-mail erroné.
+Vérification simple : le bouton d'une invitation déjà reçue mène-t-il à
+planning-chantiers.vercel.app ?
+
+**Tranchée le 11/12/2026 :** tâche 14b — « oui, valide les 5 e-mails » (choix
+proposés acceptés).
 
 **Ouverte (non bloquante) :** qui désigner comme responsable d'équipe ? La
 désignation se fait par un administrateur dans Réglages Invest → Utilisateurs.
@@ -867,7 +870,7 @@ la fin de 14b. Non vérifié : rendu dans Gmail / Outlook / Apple Mail ;
 valeurs de `PORTAIL_SITE_URL` et `APP_BASE_URL` en production. #558 fusionnée,
 déploiement terminé, application ouverte sans erreur.
 
-### Tâche 14b — e-mails clients au modèle (en attente de François)
+### Tâche 14b — e-mails clients au modèle (en ligne)
 
 #561 (« NE PAS FUSIONNER AVANT DÉMONSTRATION »), 100/100 contrôles verts après
 1 correction des tests. Aucune migration, rien déployé ni envoyé. 5 e-mails :
@@ -888,5 +891,16 @@ texte ; relance envoyée à l'adresse saisie sur la tâche. Non vérifié : rend
 Gmail / Outlook / Apple Mail, envoi réel, valeurs de `PORTAIL_SITE_URL` et
 `APP_BASE_URL` en production.
 
-**Prochaine étape pour la session qui reprend :** réponse de Matthieu sur la
-tâche 14b (voir Questions ouvertes).
+Mise en service (11/12) : validée par Matthieu. #561 fusionnée (100/100),
+déploiement Vercel terminé, application ouverte sans erreur. Fonctions Edge
+redéployées depuis le dépôt : `send-mission-daily-reminders` v16 (en premier),
+puis `portail-inviter-client` v3, chacune avec `_partage/` ; démarrage vérifié
+sans effet (invitation : 401 « Connexion requise » avec la clé publique ;
+relance : réponse à OPTIONS, la relance elle-même n'a pas été déclenchée pour
+ne rien envoyer). E-mail de test « Une action vous attend » construit par le
+vrai module (données fictives) envoyé à l'adresse Profero de Matthieu. Non
+vérifié : rendu Outlook / Apple Mail, première relance réelle (prochain passage
+de la tâche planifiée).
+
+**Prochaine étape pour la session qui reprend :** tâche 14 (récapitulatif
+hebdomadaire par e-mail — arrêt avant le premier envoi réel).
