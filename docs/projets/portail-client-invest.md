@@ -175,7 +175,7 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 | 12 | Fil de messages (table, écriture par fonction de la base, côté client et côté fiche client) | en ligne | arrêt droits (accord de Matthieu le 10/12) | migration appliquée (20261210213136) ; banc 71/71 ; compte inconnu refusé après application ; 82 contrôles verts | #549 |
 | 13 | Alerte conseiller à chaque message client (bandeau fiche + notification) | en ligne | auto (aucun changement de droits) | migration appliquée (20261211064929) ; essai annulé sur la vraie base : message client → 1 notification ; banc 10/10 ; 84 contrôles verts | #555 |
 | 14a | Modèle unique d'e-mail client (module pur partagé) ; inventaire des e-mails clients existants | en ligne | auto (aucune migration) | 6 aperçus téléphone et ordinateur (`docs/projets/captures/portail-t14a/`, données fictives) ; contrôle `verif-email-client-modele` 257/257, en mode inventaire (5 envois à migrer) ; 79 contrôles verts | #558 |
-| 14b | Application du modèle aux e-mails existants : invitation au portail, pièces à transmettre, autres trouvés à l'inventaire | à faire | arrêt (démonstration avant mise en ligne) | e-mail de test reçu sur une adresse Profero, sur téléphone et ordinateur | |
+| 14b | Application du modèle aux e-mails existants : invitation au portail, pièces à transmettre, autres trouvés à l'inventaire | en attente de François (démonstration, #561) | arrêt (démonstration avant mise en ligne) | e-mail de test reçu sur une adresse Profero, sur téléphone et ordinateur | |
 | 14 | Récapitulatif hebdomadaire par e-mail (contenu, tâche planifiée), au modèle unique | à faire | arrêt (premier envoi réel) | aperçu de l'e-mail ; semaine sans nouveauté = pas d'e-mail vide | |
 | 15 | Quotidien : sources et collecte automatique du lundi au vendredi (taux Banque de France, Légifrance, Judilibre, BOFiP…), week-end collecté pour le récap du lundi | à faire | auto | collecte en échec visible, jamais « pas d'actualité » | |
 | 16 | Quotidien : brouillons rédigés par l'IA prêts à 7 h ; file de validation (conseiller ou Matthieu selon la rubrique) | à faire | auto + migration additive | aucun article publié sans validation ; un article de loi ne peut pas être validé par un conseiller | |
@@ -205,6 +205,15 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
   (`list-team-calendar-events`) : réutilisés pour les tâches 11 et 15-16.
 
 ## Questions ouvertes (à trancher avant la tâche concernée)
+
+**Ouverte (bloquante, tâche 14b) :** les 5 e-mails clients au nouveau modèle
+(captures avant / après `docs/projets/captures/portail-t14b/`, données
+fictives) conviennent-ils, avec les choix proposés : pas de bouton ni de carte
+du conseiller dans les e-mails « action à traiter » et rappel ; pièces sans
+bouton « Déposer » ; invitation sans carte du conseiller ; noms d'étapes du
+parcours mission tels quels ; coordonnées générales sous « Votre conseiller »
+dans la confirmation au prospect ? Avant fusion : vérifier que
+`PORTAIL_SITE_URL` et `APP_BASE_URL` pointent sur `planning-chantiers.vercel.app`.
 
 **Ouverte (non bloquante) :** qui désigner comme responsable d'équipe ? La
 désignation se fait par un administrateur dans Réglages Invest → Utilisateurs.
@@ -858,5 +867,26 @@ la fin de 14b. Non vérifié : rendu dans Gmail / Outlook / Apple Mail ;
 valeurs de `PORTAIL_SITE_URL` et `APP_BASE_URL` en production. #558 fusionnée,
 déploiement terminé, application ouverte sans erreur.
 
-**Prochaine étape pour la session qui reprend :** tâche 14b (application du
-modèle aux e-mails existants — arrêt : démonstration avant mise en ligne).
+### Tâche 14b — e-mails clients au modèle (en attente de François)
+
+#561 (« NE PAS FUSIONNER AVANT DÉMONSTRATION »), 100/100 contrôles verts après
+1 correction des tests. Aucune migration, rien déployé ni envoyé. 5 e-mails :
+invitation (`portail-inviter-client`, partie de la version déployée v2 dont
+seules les couleurs différaient), pièces à transmettre (`emailPieces.mjs`),
+tâche « Client » (`_partage/emailsMissionClient.mjs` dans `CRM.jsx` —
+**découverte : aujourd'hui le client reçoit l'e-mail interne** « Bonjour
+Client », tutoiement, lien vers le bureau, par deux chemins : bouton « Mail » et
+« Assigner une tâche »), relance quotidienne (`send-mission-daily-reminders` v15
+rapatriée à l'identique puis migrée ; même défaut : e-mail interne au client),
+confirmation au prospect (`emailsDemande.mjs`). Contrôle
+`verif-email-client-modele` en mode bloquant. Mise en ligne après accord :
+fusion (Vercel), puis redéployer `send-mission-daily-reminders` puis
+`portail-inviter-client`. Autres constats non traités : bouton « Agenda » d'une
+tâche « Client » invite le client avec une description interne
+(`create-mission-calendar-event`) ; `api/send-email.js` n'envoie pas la version
+texte ; relance envoyée à l'adresse saisie sur la tâche. Non vérifié : rendu
+Gmail / Outlook / Apple Mail, envoi réel, valeurs de `PORTAIL_SITE_URL` et
+`APP_BASE_URL` en production.
+
+**Prochaine étape pour la session qui reprend :** réponse de Matthieu sur la
+tâche 14b (voir Questions ouvertes).
