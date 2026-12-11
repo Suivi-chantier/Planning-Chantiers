@@ -352,7 +352,7 @@ console.log("10. Les 5 e-mails clients produits par le code migré (données fic
   ];
   for (const [nom, e] of reels) {
     verifier(e.html.includes("Profero <span") && e.html.includes(M.PIED_EMAIL) && e.texte.startsWith("PROFERO INVEST"), `${nom} : produit par le modèle unique`);
-    verifier(/vous/i.test(e.texte) && !/\btu\b|\bt'|\bton\b|\bta\b|\btes\b/i.test(e.texte.replace(/\bta(?:che|ux)\b/gi, "")), `${nom} : vouvoiement, aucun tutoiement`);
+    verifier(/vous/i.test(e.texte) && !/\btu\b|\bt'|\bton\b|\bta\b|(?<![\p{L}])tes\b/iu.test(e.texte.replace(/\bta(?:che|ux)\b/gi, "")), `${nom} : vouvoiement, aucun tutoiement`);
     for (const interdit of ["Bonjour Client", "Relance prévue", "Règle de relance", "drive.google", "page=crm", "mission_action", "J+2", "honoraires", "vendeur", "agence", "prix négocié", "bloquée"]) {
       verifier(!`${e.sujet}${e.html}${e.texte}`.includes(interdit), `${nom} : aucun terme ni lien interne « ${interdit} »`);
     }

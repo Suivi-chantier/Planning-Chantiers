@@ -350,7 +350,8 @@ test("10. envoiResend : clé absente → aucun appel ; minuterie ; aucune donné
 // ─── 11. Branchements et invariants ─────────────────────────────────────────
 test("11. module pur, adresse contact@ définie une fois, /api/send-email ni appelé ni modifié, route branchée, 11 fonctions Vercel", () => {
   const pur = lire("src/Invest/opportunites/emailsDemande.mjs").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/[^\n]*/gm, "");
-  assert.ok(!/supabase|Date\.now|new Date\(\)|Math\.random|fetch\(|require\(|process\.env/.test(pur), "module pur");
+  // Chemins d'import retirés : le modèle unique des e-mails clients vit dans supabase/functions/_partage (module pur, tâche 14b).
+  assert.ok(!/supabase|Date\.now|new Date\(\)|Math\.random|fetch\(|require\(|process\.env/.test(pur.replace(/from\s+"[^"]+"/g, "")), "module pur");
   assert.deepEqual([...pur.matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]), ["../ficheClientInvestisseur.mjs", "./supports/carteConseiller.mjs", "./supports/lieuPublic.mjs", "./canalLien.mjs", "../../../supabase/functions/_partage/emailClientModele.mjs"], "tâche 7 réseaux : + la liste fermée des provenances (module pur) ; tâche 14b portail : + le modèle unique des e-mails clients (module pur)");
   assert.equal(lire("src/Invest/opportunites/emailsDemande.js").trim(), 'export * from "./emailsDemande.mjs";');
   assert.equal((pur.match(/contact@groupe-profero\.com/g) || []).length, 1, "une seule définition");
