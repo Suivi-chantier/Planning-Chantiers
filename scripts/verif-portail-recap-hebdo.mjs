@@ -95,7 +95,7 @@ test("4. interrupteur COUPÉ, créneau vendredi 16 h 05 Paris vers le dispatcher
   assert.match(m[2], /url := 'https:\/\/planning-chantiers\.vercel\.app\/api\/cron-dispatcher\?job=portail_recap_hebdo'/);
   assert.match(m[2], /where name = 'cron_secret'/);
   // Les deux heures UTC planifiées donnent 16 h 05 à Paris, l'une en hiver, l'autre en été.
-  const heureParis = (iso) => new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", hourCycle: "h23" }).format(new Date(iso));
+  const heureParis = (iso) => new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Paris", hour: "2-digit", hourCycle: "h23" }).formatToParts(new Date(iso)).find((p) => p.type === "hour").value;
   assert.deepEqual([heureParis("2026-12-18T14:05:00Z"), heureParis("2026-12-18T15:05:00Z")], ["15", "16"], "hiver : 15 h 05 UTC");
   assert.deepEqual([heureParis("2027-06-18T14:05:00Z"), heureParis("2027-06-18T15:05:00Z")], ["16", "17"], "été : 14 h 05 UTC");
   const ordre = ["select cron.unschedule(jobname) from cron.job where jobname = 'portail_recap_hebdo'", "create table if not exists public.invest_portail_recaps_sauvegarde_20261211",
