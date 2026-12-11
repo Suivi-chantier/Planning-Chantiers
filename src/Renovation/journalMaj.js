@@ -203,6 +203,14 @@ export const JOURNAL_MAJ = [
     comment: "Dans une opportunité, section « Page publique » : choisissez dans « Lien pour » le réseau (lien simple, LinkedIn, Facebook, Instagram, WhatsApp, E-mail), puis « Copier le lien ». Pour Instagram, placez le lien dans la bio ou envoyez-le en message privé. Dans « Préparer les supports », format « Texte », le lien du réseau est déjà dans le texte. Dans « Demandes reçues », chaque demande affiche « Provenance : … ».",
   },
   {
+    date: "2026-12-11",
+    type: "nouveaute",
+    titre: "Opportunités : écran « Publier » — par réseau, le visuel et le texte prêts, le kit à télécharger, le partage depuis le téléphone et « J'ai publié »",
+    pages: [{ id: "opportunites", label: "Opportunités" }],
+    quoi: "Publier une opportunité validée demandait plusieurs allers-retours : télécharger l'image au bon format, copier le texte, ouvrir le réseau, puis revenir déclarer la diffusion. Le nouvel écran « Publier » réunit tout, réseau par réseau (LinkedIn, Facebook, Instagram, story, WhatsApp, e-mail) : le visuel conseillé au bon format (portrait pour le fil, vertical pour une story ou un statut WhatsApp, paysage pour un e-mail, carrousel pour Instagram ou en PDF pour LinkedIn quand il est possible), le texte du réseau avec le lien qui indique d'où viendront les demandes, et la déclaration de la publication en un clic. L'écran n'est disponible que pour une version validée, encore valable et complète ; sinon il dit ce qui manque. Le lien n'est mis dans les textes que si la page publique est activée et visible.",
+    comment: "Dans une opportunité, bouton « Publier » en haut (ou section « Publier sur les réseaux ») : choisissez le réseau. « Copier le texte » ; « Télécharger le kit » enregistre l'image (ou le carrousel) et un fichier texte ; sur téléphone, « Partager depuis le téléphone » ouvre directement l'application choisie avec l'image et le texte (si le téléphone ne le permet pas, le texte est copié et les fichiers téléchargés). Une fois la publication faite, « J'ai publié » : le canal, le support utilisé et la version sont déjà remplis, il suffit de confirmer (pour une story, choisissez Instagram, Facebook ou statut WhatsApp). La diffusion apparaît dans la section « Diffusions », comme avec « J'ai diffusé ».",
+  },
+  {
     date: "2026-12-10",
     type: "amelioration",
     titre: "Opportunités : formulaire « Je suis intéressé » — nom, prénom, e-mail et téléphone obligatoires ; ville affichée une seule fois",

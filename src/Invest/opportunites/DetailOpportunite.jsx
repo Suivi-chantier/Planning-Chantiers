@@ -14,6 +14,7 @@ import { texteValeurEcart, sourceChangeDepuisBrouillon } from "./empreinte.js";
 import { brouillonEnCours } from "./validation.js";
 import PhotosOpportunite from "./PhotosOpportunite.jsx";
 import DiffusionsOpportunite from "./DiffusionsOpportunite.jsx";
+import PublierOpportunite from "./PublierOpportunite.jsx";
 import InteressesOpportunite from "./InteressesOpportunite.jsx";
 import DemandesOpportunite from "./DemandesOpportunite.jsx";
 import PagePubliqueOpportunite from "./PagePubliqueOpportunite.jsx";
@@ -73,6 +74,7 @@ export default function DetailOpportunite({ id, profil, T, onClose, onChange, on
   const [lots, setLots] = useState({});
   const [textes, setTextes] = useState(null);
   const [editeurOuvert, setEditeurOuvert] = useState(false);
+  const [publierOuvert, setPublierOuvert] = useState(false); // réseaux sociaux, tâche 8 : section « Publier »
   const [majInterets, setMajInterets] = useState(0); // relit la liste des intéressés après une proposition
   const [retour, setRetour] = useState(null); // tâche 3d : { geste, motif, raisons } pendant la saisie du motif
 
@@ -239,6 +241,7 @@ export default function DetailOpportunite({ id, profil, T, onClose, onChange, on
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "flex-end" }}>
           <button className="inv-btn inv-btn-gold inv-btn-sm" onClick={() => setEditeurOuvert(true)}>Préparer les supports</button>
+          <button className="inv-btn inv-btn-out inv-btn-sm" onClick={() => { setPublierOuvert(true); setTimeout(() => document.getElementById("section-publier")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50); }}>Publier</button>
           <button className="inv-btn inv-btn-out inv-btn-sm" onClick={onClose}>Fermer</button>
         </div>
       </div>
@@ -396,6 +399,8 @@ export default function DetailOpportunite({ id, profil, T, onClose, onChange, on
           {textesModifiables && <button className="inv-btn inv-btn-out" style={{ marginTop: 10 }} disabled={occupe} onClick={sauverTextes}>Enregistrer les textes</button>}
         </Section>
       )}
+
+      <PublierOpportunite T={T} opp={opp} courante={courante} bien={bien} utilisateur={utilisateur} ouvert={publierOuvert} onBasculer={() => setPublierOuvert((o) => !o)} version={evenements.length} rafraichir={() => { charger(); onChangeRef.current?.(); }} />
 
       <DiffusionsOpportunite T={T} opp={opp} courante={courante} utilisateur={utilisateur} nomDe={nomDe} version={evenements.length} rafraichir={() => { charger(); onChangeRef.current?.(); }} />
 
