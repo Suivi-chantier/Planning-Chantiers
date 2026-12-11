@@ -173,8 +173,8 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
 | 6 | Canaux Facebook et Instagram (migration : élargit deux contraintes) | en ligne (10/12/2026 ; 97 contrôles verts ; migration appliquée et vérifiée ; déploiement terminé ; application ouverte sans erreur) #554 | auto (migration additive vérifiée) | anciennes lignes intactes ; nouveaux canaux acceptés | |
 | 7 | Lien par réseau (`/o/:jeton?c=linkedin`) et canal enregistré sur la demande reçue | en ligne (11/12/2026 ; 100 contrôles verts ; migration appliquée et vérifiée ; déploiement terminé ; application ouverte ; aperçu avec `?c=` vérifié) #557 | **arrêt (surface publique)** | une demande arrivée par le lien LinkedIn porte le canal LinkedIn ; canal inconnu → « page » | |
 | 8 | Écran « Publier » : par réseau, visuel + texte + copier + kit à télécharger + partage depuis le téléphone + « J'ai publié » pré-rempli | en ligne (11/12/2026 ; 98 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #560 | auto | diffusion déclarée en un clic avec le bon support et le bon canal | |
-| 9 | Analyses par réseau (demandes, intérêts, conversions) | en cours | auto | la somme par réseau retrouve le total du tableau de bord | |
-| — | **Démonstration fin d'étape 4** | à faire | arrêt | | |
+| 9 | Analyses par réseau (demandes, intérêts, conversions) | en ligne (11/12/2026 ; 98 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #563 | auto | la somme par réseau retrouve le total du tableau de bord | |
+| — | **Démonstration fin d'étape 4** | en attente de François (Matthieu) : publication réelle de OPP-2026-0003 depuis l'écran Publier | arrêt | | |
 
 ## Journal des décisions
 
@@ -918,4 +918,73 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
 - **Limites.** « J'ai publié » demande qu'un support du réseau ait été préparé
   (copie, kit ou partage) ; partage natif du téléphone non essayé ; le lien
   n'est mis que si la page est réellement visible (plus strict que l'éditeur).
+
+### Tâche 9 — 11/12/2026 — en ligne (#563)
+
+- **Ce qui change.** Analyses du tableau de bord : axe « Réseau / canal »
+  (diffusions, demandes reçues, demandes par diffusion — « — » sans diffusion —,
+  intéressés, convertis = statut « Converti », définition existante) ; nouveau
+  chiffre « Demandes reçues » (dont ignorées) du même calcul ; note
+  « Provenance suivie depuis le 11/12/2026 » ; un intérêt rapproché garde le
+  canal de la demande. Aucune migration, aucune donnée réécrite.
+- **Vérifié.** Calcul local sur données réelles (11/12) : 0 diffusion, 3
+  demandes en « Page / direct » (dont 1 ignorée, toutes du 10/12, avant le
+  suivi), 1 intéressé, 0 converti ; sommes par canal = totaux.
+  `analyses-reseaux` 13 (données fictives) ; 98 contrôles verts ; déploiement
+  terminé ; application ouverte.
+
+## Synthèse de fin de projet — 11/12/2026
+
+**Pour les conseillers (Invest).** Une opportunité se publie désormais sur
+LinkedIn, Facebook, Instagram, en story, sur WhatsApp et par e-mail depuis un
+seul écran « Publier » : visuel au bon format, texte adapté au réseau avec son
+lien, kit à télécharger, partage depuis le téléphone et « J'ai publié »
+pré-rempli. Supports nouveaux : formats story / carré / paysage, carrousel
+(3 à 6 visuels + PDF LinkedIn), plan des lots, visuels de projection (import
+ou rendu IA Gemini, toujours « non contractuel », possibles en photo
+principale). Fiche A4 multi-pages, référence du bien, carte de la ville,
+carte du conseiller sur tous les supports, choix des informations publiées,
+nouvelle version à la demande, retour arrière (admin et direction).
+
+**Pour les prospects.** Page publique avec la carte du conseiller qui suit la
+navigation (barre sur téléphone, bulle sur ordinateur) ; formulaire « Je suis
+intéressé » (4 champs obligatoires) ; e-mail de confirmation ; aperçu de lien
+WhatsApp / LinkedIn avec la mention « non contractuel » écrite.
+
+**Pour la direction.** Chaque demande porte son réseau d'origine (lien par
+réseau) ; le conseiller et contact@groupe-profero.com reçoivent la demande par
+e-mail ; analyses par réseau dans le tableau de bord ; hashtags réglés par
+l'admin.
+
+**Ouvriers et conducteurs.** Aucun changement (projet propre à Invest).
+
+**Chiffres avant / après.** Aucun chiffre financier recalculé : tous les
+supports lisent les valeurs figées de la version. Base : 3 migrations
+additives ou d'élargissement (suivi des e-mails, canaux Facebook / Instagram,
+provenance des demandes) + 1 policy de lecture des cartes conseiller pour la
+direction ; aucune donnée supprimée ni réécrite.
+
+**Points en suspens.**
+- Démonstration de fin d'étape 4 : première vraie publication depuis l'écran
+  « Publier » (partage natif du téléphone jamais essayé en réel).
+- Carte du conseiller de Tom Fourmond à remplir.
+- Aperçu de lien : la bande « non contractuel » de l'image peut être rognée par
+  WhatsApp / LinkedIn (la mention écrite dans la description compense).
+- Un compte direction ne peut pas lire `utilisateurs` (sans effet aujourd'hui).
+- Mémorandum : pages blanches possibles en PDF (vu en essai local).
+- Hors projet : workflows `verify-organisation-jour` et `verify-refonte-lot4`
+  illisibles par GitHub (YAML invalide), le premier échoue aussi en local.
+- Écriture de la clé hashtags possible en base par tout collaborateur de bureau
+  (comme les autres réglages des modèles).
+
+**Entrées ajoutées dans `src/Renovation/journalMaj.js`** (09-11/12/2026) :
+photos depuis l'ordinateur ou Google Drive ; référence du bien, carte de la
+ville, logements après travaux ; retour en arrière ; nouvelle version à la
+demande ; fiche A4 ; même clé Google pour la carte ; carte du conseiller sur
+les supports ; encadré contact et téléphone lisible ; formulaire à 4 champs ;
+e-mails du formulaire ; informations publiées ; plan des lots ; carte du
+conseiller flottante ; visuels de projection ; rendu IA ; projection en photo
+principale ; mention dans l'aperçu de lien et villes composées ; carrousel ;
+textes par réseau et hashtags ; canaux Facebook et Instagram ; lien par réseau ;
+écran « Publier » ; analyses par réseau.
 
