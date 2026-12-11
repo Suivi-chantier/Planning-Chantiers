@@ -172,8 +172,8 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 | 11a | Réglage « Responsable d'équipe » (choisi par admin / direction) | en ligne (personne à désigner depuis l'écran) | arrêt droits (accord de Matthieu le 10/12) | migration appliquée (20261210195820) ; visiteur et compte sans droits refusés après application ; banc 30/30 ; 78 contrôles verts | #540 |
 | 11b | Délai dépassé : « Sans réponse », tâche de relance, notification au responsable d'équipe ; bouton « Confier à un autre conseiller » pour lui seul | en ligne | arrêt droits (accord de Matthieu le 10/12) | migration appliquée (20261210204156) ; tâche planifiée active (minute 23) ; passage à vide : 0 / 0 ; fonctions refusées hors droits après application ; 80 contrôles verts | #544 |
 | — | **Démonstration étape 5** | validée par Matthieu le 10/12/2026 | arrêt | « démonstration validée » | |
-| 12 | Fil de messages (table, écriture par fonction de la base, côté client et côté fiche client) | en ligne | arrêt droits | banc étanchéité ; message vide / trop long refusé | |
-| 13 | Alerte conseiller à chaque message client (bandeau fiche + notification) | à faire | auto | | |
+| 12 | Fil de messages (table, écriture par fonction de la base, côté client et côté fiche client) | en ligne | arrêt droits (accord de Matthieu le 10/12) | migration appliquée (20261210213136) ; banc 71/71 ; compte inconnu refusé après application ; 82 contrôles verts | #549 |
+| 13 | Alerte conseiller à chaque message client (bandeau fiche + notification) | en ligne | auto (aucun changement de droits) | migration appliquée (20261211064929) ; essai annulé sur la vraie base : message client → 1 notification ; banc 10/10 ; 84 contrôles verts | #555 |
 | 14a | Modèle unique d'e-mail client (module pur partagé) ; inventaire des e-mails clients existants | à faire (inventaire fait le 09/12, voir compte rendu ; reste le module de modèle unique) | auto | aperçu de chaque e-mail ; contrôle : tout e-mail client passe par le modèle | |
 | 14b | Application du modèle aux e-mails existants : invitation au portail, pièces à transmettre, autres trouvés à l'inventaire | à faire | arrêt (démonstration avant mise en ligne) | e-mail de test reçu sur une adresse Profero, sur téléphone et ordinateur | |
 | 14 | Récapitulatif hebdomadaire par e-mail (contenu, tâche planifiée), au modèle unique | à faire | arrêt (premier envoi réel) | aperçu de l'e-mail ; semaine sans nouveauté = pas d'e-mail vide | |
@@ -803,5 +803,37 @@ téléphone accepté, 0 message ; compte inconnu : vue 0 ligne, envoi, réponse,
 terminé, application ouverte sans erreur. Non vérifié : un vrai message depuis
 un téléphone client et une vraie réponse du bureau.
 
-**Prochaine étape pour la session qui reprend :** tâche 13 (alerte au
-conseiller à chaque message client — validation automatique).
+### Tâche 13 — alerte au bureau à chaque message client (en ligne)
+
+Aucun changement de droits (ni fonction SECURITY DEFINER, ni policy, ni GRANT,
+ni table). Déclencheur avant insertion sur `invest_portail_messages` (pas
+SECURITY DEFINER : il s'exécute sous `portail_envoyer_message`) : notification
+dans la cloche Invest (catégorie « message », `source_module='portail_message'`)
+au conseiller actif du dossier, sinon au responsable d'équipe, sinon personne
+(bandeau explicite). Au plus une notification non lue par client et
+destinataire (index unique partiel), mise à jour en cas de rafale. Une panne de
+notification n'empêche jamais l'enregistrement du message : trace
+`alerte_statut='erreur'` + `alerte_erreur`, avertissement au journal, bandeau
+« prévenez le conseiller directement ». Second déclencheur : notification
+passée lue quand le bureau répond ou marque lus. Bandeau sur la fiche client :
+non lus, ancienneté, échéance 72 h ouvrées (3 jours ouvrés, heure de Paris,
+week-ends et fériés exclus via `joursFeriesFrance`, hors Alsace-Moselle), qui a
+été prévenu ; états chargement / erreur / base pas à jour / aucun / non lus
+distincts. Module pur `src/Invest/crm/alerteMessages.mjs`. Jamais
+`invest_dossier_etapes`. Banc du sous-agent sur la vraie base (annulé) : 10/10,
+base intacte. Une correction des scripts de contrôle (2 rouges au premier
+passage, fautes dans les scripts eux-mêmes).
+
+Mise en service (11/12) : migration intercalée d'une autre session
+(20261210215955 `invest_opportunites_canaux_reseaux`) vérifiée : ne touche ni
+les messages ni les notifications. Migration appliquée (20261211064929) ; après
+application : 5 colonnes, 3 déclencheurs, index présent, aucune fonction
+SECURITY DEFINER ajoutée, pas d'écriture directe pour authenticated,
+notifications toujours 96. Essai annulé avec un vrai compte portail : message
+enregistré, statut « notifie », 1 notification « message ». #555 fusionnée,
+déploiement terminé, application ouverte sans erreur. Non vérifié : un vrai
+message depuis un téléphone client et l'affichage réel dans la cloche ;
+compteur de non lus dans la liste CRM non fait (optionnel).
+
+**Prochaine étape pour la session qui reprend :** tâche 14a (modèle unique
+d'e-mail client — validation automatique).
