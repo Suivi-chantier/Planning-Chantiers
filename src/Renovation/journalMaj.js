@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-11",
+    type: "amelioration",
+    titre: "Profero Invest : le rappel quotidien n'est plus envoyé aux clients pour l'instant",
+    pages: [{ id: "crm", label: "CRM Clients" }],
+    quoi: "Comme décidé par Matthieu, un client ne reçoit plus le rappel quotidien d'une tâche en retard tant que le portail n'est pas fin prêt. Les rappels aux collaborateurs continuent comme avant.",
+    comment: "Les tâches confiées au client ne sont ni relancées ni marquées comme relancées : elles repartiront normalement le jour où l'envoi aux clients sera ouvert. Le bilan de chaque passage indique combien de rappels clients ont été retenus et pourquoi (« relance aux clients pas encore autorisée »).",
+  },
+  {
+    date: "2026-12-11",
     type: "correctif",
     titre: "Notes des ouvriers : la page défile de nouveau",
     pages: [{ id: "notes-ouvriers", label: "Notes des ouvriers" }],

@@ -118,3 +118,30 @@ export function construireEmailRelanceClient({ action = {}, client = {}, joursRe
     raisonEnvoi: "Vous recevez cet e-mail parce qu'une étape de votre accompagnement Profero Invest attend une action de votre part. Un seul rappel par jour au plus.",
   });
 }
+
+// ─── Interrupteur de la relance quotidienne aux clients ─────────────────────
+// Décision de Matthieu (11/12/2026) : « le rappel quotidien ne devra être envoyé
+// [aux clients] que lorsque tout sera fin prêt ». La relance d'une tâche
+// « Client » ne part que si le réglage planning_config « relance_quotidienne_clients »
+// vaut exactement { "envoi_reel": true } (même forme et même logique « fermé par
+// défaut » que « portail_recap_hebdo »). Absence de ligne, erreur de lecture ou
+// toute autre valeur : coupé. Les relances aux collaborateurs ne dépendent pas de
+// ce réglage.
+
+/** Clé planning_config de l'interrupteur. */
+export const CLE_RELANCE_CLIENTS = "relance_quotidienne_clients";
+/** Motif affiché quand une relance à un client est retenue. */
+export const MOTIF_RELANCE_CLIENTS_BLOQUEE = "relance aux clients pas encore autorisée";
+
+/**
+ * Lit la valeur du réglage « relance_quotidienne_clients ».
+ * @param {unknown} valeur  colonne value de planning_config (null si aucune ligne)
+ * @param {{ erreurLecture?: boolean }} [o]  true si la lecture du réglage a échoué
+ * @returns {{ envoiReel: boolean, motif: string }}  motif vide seulement si ouvert
+ */
+export function lireInterrupteurRelanceClients(valeur, { erreurLecture = false } = {}) {
+  if (erreurLecture) return { envoiReel: false, motif: `${MOTIF_RELANCE_CLIENTS_BLOQUEE} (réglage illisible)` };
+  if (valeur == null) return { envoiReel: false, motif: `${MOTIF_RELANCE_CLIENTS_BLOQUEE} (réglage absent)` };
+  if (typeof valeur !== "object" || Array.isArray(valeur)) return { envoiReel: false, motif: `${MOTIF_RELANCE_CLIENTS_BLOQUEE} (réglage illisible)` };
+  return valeur.envoi_reel === true ? { envoiReel: true, motif: "" } : { envoiReel: false, motif: MOTIF_RELANCE_CLIENTS_BLOQUEE };
+}

@@ -7,10 +7,19 @@
 // lien Drive). Si le modèle refuse de construire l'e-mail, rien ne part : l'erreur est
 // écrite sur la tâche (notification_status « erreur_relance »), comme une erreur d'envoi.
 // La relance aux collaborateurs est inchangée (texte brut).
+//
+// Décision de Matthieu (11/12/2026) : aucune relance à un client tant que le réglage
+// planning_config « relance_quotidienne_clients » ne vaut pas exactement
+// { "envoi_reel": true } (absent, illisible ou autre valeur = coupé). Coupé : les tâches
+// « Client » ne sont ni envoyées, ni marquées relancées, ni marquées en erreur ; elles
+// sont comptées à part dans la réponse (bloque_clients + bloque_clients_motif).
 
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { estResponsableClient, construireEmailRelanceClient } from "../_partage/emailsMissionClient.mjs";
+import {
+  estResponsableClient, construireEmailRelanceClient, lireInterrupteurRelanceClients,
+  CLE_RELANCE_CLIENTS, RESPONSABLE_CLIENT,
+} from "../_partage/emailsMissionClient.mjs";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -201,26 +210,56 @@ serve(async (req) => {
     const serviceRoleKey = required("SUPABASE_SERVICE_ROLE_KEY");
     const supabase = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false } });
 
-    const { data: candidates, error: queryError } = await supabase
+    // Interrupteur de la relance aux clients : lu AVANT toute lecture des tâches et tout envoi.
+    const { data: cfgRelance, error: eCfgRelance } = await supabase
+      .from("planning_config").select("value").eq("key", CLE_RELANCE_CLIENTS).maybeSingle();
+    const relanceClients = lireInterrupteurRelanceClients(eCfgRelance ? null : cfgRelance?.value ?? null, { erreurLecture: !!eCfgRelance });
+
+    // Coupé : les tâches « Client » ne sont pas lues dans la liste à envoyer (elles ne sont jamais
+    // marquées relancées, elles ne doivent pas occuper la limite au détriment des collaborateurs).
+    let requete = supabase
       .from("invest_mission_actions")
       .select("*, client:invest_clients(id,nom,prenom,email)")
       .in("status", ["a_faire", "en_cours", "bloque"])
       .eq("due_reminder_enabled", true)
-      .lte("due_date", todayIso)
+      .lte("due_date", todayIso);
+    if (!relanceClients.envoiReel) requete = requete.or(`responsable.is.null,responsable.neq.${RESPONSABLE_CLIENT}`);
+    const { data: candidates, error: queryError } = await requete
       .order("due_date", { ascending: true })
       .limit(limit);
 
     if (queryError) throw new Error(`Lecture actions impossible : ${queryError.message}`);
 
-    const actions = (candidates || []).filter((a: any) => {
+    // Tâches « Client » retenues par l'interrupteur : comptées à part (l'impossibilité reste visible).
+    let bloqueClients: number | null = 0;
+    let bloqueClientsErreur: string | null = null;
+    if (!relanceClients.envoiReel) {
+      const { count, error: eCount } = await supabase
+        .from("invest_mission_actions")
+        .select("id", { count: "exact", head: true })
+        .in("status", ["a_faire", "en_cours", "bloque"])
+        .eq("due_reminder_enabled", true)
+        .lte("due_date", todayIso)
+        .eq("responsable", RESPONSABLE_CLIENT)
+        .not("responsable_email", "is", null)
+        .or(`last_reminder_sent_at.is.null,last_reminder_sent_at.lt.${todayIso}`);
+      if (eCount) { bloqueClients = null; bloqueClientsErreur = `comptage des relances clients retenues impossible : ${eCount.message}`; }
+      else bloqueClients = count ?? 0;
+    }
+
+    const dues = (candidates || []).filter((a: any) => {
       if (!a?.responsable_email) return false;
       const last = a?.last_reminder_sent_at ? String(a.last_reminder_sent_at).slice(0, 10) : "";
       return !last || last < todayIso;
     });
+    // Filet : une tâche « Client » écrite autrement (espaces) passée par la requête est retenue ici aussi.
+    const retenuesIci = relanceClients.envoiReel ? [] : dues.filter((a: any) => estResponsableClient(a?.responsable));
+    if (bloqueClients !== null) bloqueClients += retenuesIci.length;
+    const actions = relanceClients.envoiReel ? dues : dues.filter((a: any) => !estResponsableClient(a?.responsable));
 
     const accessToken = actions.length ? await getGmailAccessToken() : "";
     let sent = 0;
-    let skipped = (candidates || []).length - actions.length;
+    let skipped = (candidates || []).length - dues.length;
     const errors: Array<{ id: string; error: string }> = [];
 
     for (const action of actions) {
@@ -228,6 +267,7 @@ serve(async (req) => {
         // Responsable « Client » : relance au modèle unique des e-mails clients (lève une erreur si
         // l'e-mail ne peut pas être construit : rien ne part, l'erreur est notée sur la tâche).
         const pourClient = estResponsableClient(action?.responsable);
+        if (pourClient && !relanceClients.envoiReel) continue; // jamais atteint (filtré plus haut) : garde-fou
         const courrielClient = pourClient
           ? construireEmailRelanceClient({ action, client: action?.client || {}, joursRetard: joursDeRetard(action, todayIso) })
           : null;
@@ -260,7 +300,13 @@ serve(async (req) => {
       }
     }
 
-    return json({ ok: true, date: todayIso, candidates: (candidates || []).length, sent, skipped, errors }, 200);
+    return json({
+      ok: true, date: todayIso, candidates: (candidates || []).length, sent, skipped, errors,
+      relance_clients: relanceClients.envoiReel ? "autorisée" : "coupée",
+      bloque_clients: bloqueClients,
+      bloque_clients_motif: relanceClients.envoiReel ? null : relanceClients.motif,
+      ...(bloqueClientsErreur ? { bloque_clients_erreur: bloqueClientsErreur } : {}),
+    }, 200);
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
     console.error("send-mission-daily-reminders error:", message);
