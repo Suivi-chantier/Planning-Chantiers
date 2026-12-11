@@ -17,7 +17,8 @@
 //      un client et signale ceux qui ne passent pas encore par le modèle.
 //      MODE BLOQUANT depuis la tâche 14b (les 5 e-mails clients sont migrés) :
 //      tout nouvel envoi non classé ou non migré fait échouer le contrôle ;
-//  10. les 5 VRAIS constructeurs (code migré) produisent un e-mail au modèle,
+//  10. les VRAIS constructeurs (5 e-mails migrés en 14b + récapitulatif hebdomadaire
+//      de la tâche 14) produisent un e-mail au modèle,
 //      vouvoyé, sans terme ni lien interne ; l'e-mail « Client » de CRM.jsx est
 //      bien celui qui passe par le modèle (les e-mails internes restent internes).
 //
@@ -34,6 +35,7 @@ import { construireCourriel, lienPortail } from "../supabase/functions/portail-i
 import { construireEmailPieces } from "../src/Invest/crm/emailPieces.mjs";
 import { construireEmailActionClient, construireEmailRelanceClient, estResponsableClient } from "../supabase/functions/_partage/emailsMissionClient.mjs";
 import { construireConfirmation } from "../src/Invest/opportunites/emailsDemande.mjs";
+import { construireEmailRecap, contenuRecap } from "../supabase/functions/_partage/portailRecapHebdo.mjs";
 
 /** Interrupteur : passé à true à la fin de la tâche 14b (les 5 e-mails clients migrés). */
 const EMAIL_CLIENT_BLOQUANT = true;
@@ -253,6 +255,9 @@ const INVENTAIRE = [
     branchements: [{ fichier: "supabase/functions/send-mission-daily-reminders/index.ts", motifs: [/from "\.\.\/_partage\/emailsMissionClient\.mjs"/, /const pourClient = estResponsableClient\(action\?\.responsable\);/, /construireEmailRelanceClient\(\{ action, client: action\?\.client \|\| \{\}/, /html: courrielClient\?\.html/] }] },
   { id: "confirmation-prospect", libelle: "Confirmation « Je suis intéressé » au prospect", contenu: "src/Invest/opportunites/emailsDemande.mjs", repere: "construireConfirmation", canal: "api/_lib/opportuniteEmails.js",
     branchements: [{ fichier: "api/_lib/opportuniteEmails.js", motifs: [/catch \{ return \{ ok: false, raison: E\.modele \}; \}/] }] },
+  // Tâche 14 : récapitulatif hebdomadaire (messagerie Profero, fonction Edge appelée par le dispatcher).
+  { id: "recap-hebdo", libelle: "Récapitulatif hebdomadaire de l'espace client (et son aperçu à un collaborateur)", contenu: "supabase/functions/_partage/portailRecapHebdo.mjs", repere: "construireEmailRecap", canal: "supabase/functions/portail-recap-hebdo/index.ts",
+    branchements: [{ fichier: "supabase/functions/portail-recap-hebdo/index.ts", motifs: [/from "\.\.\/_partage\/portailRecapHebdo\.mjs"/, /construireEmailRecap\(\{ contenu, lienEspace: lienEspaceClient\(SITE\) \}\)/, /construireEmailRecap\(\{ contenu, lienEspace: lienEspaceClient\(SITE\), apercu: true \}\)/], interdits: [/<p>Bonjour|<ul>|font-family/] }] },
 ];
 // Fichiers qui envoient un e-mail mais jamais à un client Invest (ou qui ne sont qu'un canal).
 const NON_CLIENT = {
@@ -337,7 +342,7 @@ if (avertissements.length) {
 }
 
 // ─── 10. Les 5 vrais constructeurs (code migré, tâche 14b) ──────────────────
-console.log("10. Les 5 e-mails clients produits par le code migré (données fictives)");
+console.log("10. Les 6 e-mails clients produits par le code migré, dont le récapitulatif hebdomadaire de la tâche 14 (données fictives)");
 {
   const APP = "https://planning-chantiers.vercel.app";
   const client = { prenom: "Alice", nom: "Exemple" };
@@ -348,6 +353,13 @@ console.log("10. Les 5 e-mails clients produits par le code migré (données fic
     ["pièces", construireEmailPieces({ prenom: "Alice", pieces: ["Avis d'imposition (fictif)", "Bulletins de salaire (fictif)"], signataire: "Camille Exemple" })],
     ["action client", construireEmailActionClient({ action, client })],
     ["relance client", construireEmailRelanceClient({ action, client, joursRetard: 3 })],
+    ["récapitulatif hebdomadaire", (() => {
+      // Exemple issu des tests, données fictives : une proposition reçue et un message du conseiller.
+      const contenu = contenuRecap({ maintenant: "2026-12-18T15:05:00Z", donnees: { compte_portail: true, client: { prenom: "Alice", nom: "Exemple" }, dossiers: [], etapes: [], taches: [], documents: [], evenements: [],
+        conseiller: [{ nom_complet: "Camille Exemple", telephone: "0600000000" }], propositions: [{ id: "p1", envoye_le: "2026-12-16T09:00:00Z", titre: "Immeuble fictif", ville: "Villefictive", repondre_avant: "2026-12-19T09:00:00Z", etat_reponse: "en_attente" }],
+        messages: [{ id: "m1", auteur: "profero", envoye_le: "2026-12-17T09:00:00Z", lu_client_le: null }], pieces_demandees: [], depots: [] } });
+      return construireEmailRecap({ contenu, lienEspace: `${APP}/espace-client` });
+    })()],
     ["confirmation prospect", (() => { const c = construireConfirmation({ reponse: { titre: "Immeuble fictif", ville: "Villefictive", coordonnees: { nom: "Camille Exemple", telephone: "0600000000", email: "camille@groupe-profero.com", source: "conseiller" } }, referenceOpp: "OPP-0000-0000", prospect: { prenom: "Alice", nom: "Exemple" }, lienPage: `${APP}/o/jeton-fictif` }); return { sujet: c.subject, html: c.html, texte: c.text }; })()],
   ];
   for (const [nom, e] of reels) {

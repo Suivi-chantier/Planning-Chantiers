@@ -130,6 +130,22 @@ on:
       - 'supabase/functions/send-mission-daily-reminders/**'
       - 'docs/projets/captures/portail-t14b/**'
       - '.github/workflows/verify-portail-client-invest.yml'
+      - 'supabase/migrations/20261211100000_portail_client_invest_recap_hebdo.sql'
+      - 'sql/202612_portail_client_invest_recap_hebdo_rollback.sql'
+      - 'supabase/functions/portail-recap-hebdo/**'
+      - 'supabase/functions/_partage/portailRecapHebdo.mjs'
+      - 'supabase/functions/_partage/pushServeur.ts'
+      - 'src/Invest/crm/RecapHebdoClient.jsx'
+      - 'src/Invest/crm/RecapHebdoEcran.jsx'
+      - 'src/Invest/crm/ui.jsx'
+      - 'api/_cron/cron-portail-recap.js'
+      - 'api/cron-dispatcher.js'
+      - 'supabase/config.toml'
+      - 'src/Renovation/journalMaj.js'
+      - 'scripts/verif-portail-recap-hebdo.mjs'
+      - 'scripts/lib/portailRecapExemples.mjs'
+      - 'scripts/apercu-portail-recap-hebdo.mjs'
+      - 'docs/projets/captures/portail-t14/**'
 
 permissions:
   contents: read
@@ -189,3 +205,5 @@ jobs:
         run: node scripts/verif-portail-alerte-messages.mjs
       - name: Modèle unique des e-mails clients (chaque champ échappé, liens de bouton https vers les domaines autorisés seulement, version texte, aucune image ni ressource distante, taille, charte = CHARTE_FICHE, liens du conseiller = espace client, module pur, un aperçu par e-mail recensé ; envois aux clients pas encore migrés listés en avertissement jusqu'à la fin de la tâche 14b)
         run: node scripts/verif-email-client-modele.mjs
+      - name: Récapitulatif hebdomadaire des clients (aucun e-mail les semaines sans nouveauté, donnée illisible = erreur et jamais « rien de nouveau », aucune donnée interne, modèle unique, interrupteur d'envoi réel coupé = rien ne part, aperçu jamais au client, une semaine jamais envoyée deux fois, lecture par les vues du portail réservée au serveur sans SECURITY DEFINER, journal lu par les collaborateurs Invest seulement, fiche client aux états distincts, retour arrière avec sauvegarde)
+        run: node scripts/verif-portail-recap-hebdo.mjs

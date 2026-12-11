@@ -292,6 +292,14 @@ export const JOURNAL_MAJ = [
   },
   {
     date: "2026-12-11",
+    type: "nouveaute",
+    titre: "Profero Invest : un récapitulatif hebdomadaire par e-mail pour les clients de l'espace client (préparé, pas encore envoyé)",
+    pages: [{ id: "crm", label: "CRM Clients" }],
+    quoi: "Chaque vendredi à 16 h, chaque client qui a un accès actif à son espace client pourra recevoir un seul e-mail qui résume sa semaine : étapes terminées ou commencées, propositions d'investissement reçues (et la date limite pour répondre), messages de son conseiller pas encore lus, documents partagés, documents demandés, et sa prochaine action, avec un bouton « Ouvrir mon espace client ». Une semaine sans nouveauté, aucun e-mail ne part (jamais d'e-mail vide). Si une information du client ne peut pas être lue, son e-mail ne part pas et la raison est notée : on ne lui écrit jamais « rien de nouveau » par erreur. L'e-mail ne contient jamais les honoraires, les notes internes, ni le nom d'un autre collaborateur que le conseiller. Pour l'instant l'envoi réel est COUPÉ : rien n'est envoyé aux clients tant que Matthieu n'a pas validé un aperçu.",
+    comment: "Sur la fiche d'un client (onglet « Vue d'ensemble »), le bloc « Récapitulatif hebdomadaire (e-mail au client) » indique le dernier calcul : envoyé (date et objet), rien de nouveau cette semaine (aucun e-mail), prêt mais non envoyé (envoi pas encore autorisé), ou non envoyé avec la raison. Tant que la mise en service n'est pas faite, le bloc l'indique.",
+  },
+  {
+    date: "2026-12-11",
     type: "amelioration",
     titre: "Profero Invest : les e-mails envoyés aux clients ont tous la même présentation bleu nuit et or",
     pages: [{ id: "crm", label: "CRM Clients" }],

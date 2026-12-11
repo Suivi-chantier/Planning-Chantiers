@@ -52,6 +52,9 @@
 //   Lun-Ven 7h35 Paris   → S1 / S2 alertes fiche sécurité (?job=alertes_securite&pas_avant=7)
 //   Lun-Ven 18h30 Paris  → C1 + C2 point du soir des conducteurs
 //                          (?job=point_conducteurs&pas_avant=18:30)
+//   Vendredi 16h05 Paris → récapitulatif hebdomadaire des clients Invest
+//                          (?job=portail_recap_hebdo ; pg_cron « portail_recap_hebdo »,
+//                          20261211100000_portail_client_invest_recap_hebdo.sql)
 
 const { createClient } = require("@supabase/supabase-js");
 const { verifierAppelServeur } = require("./_lib/autorisationServeur");
@@ -72,6 +75,7 @@ const { runNouveauxChantiers, runSyntheseSemaine } = require("./_cron/cron-notif
 const { runAlertesSecurite }   = require("./_cron/cron-alertes-securite.js");
 const { runPasserellesAbandons } = require("./_cron/cron-passerelles-abandons.js");
 const { runPasserellesTravaux } = require("./_cron/cron-passerelles-travaux.js");
+const { runPortailRecapHebdo, runPortailRecapApercu } = require("./_cron/cron-portail-recap.js");
 
 // Une tâche = un nom, une fenêtre horaire Paris (ou null si elle ne s'appelle
 // que par `?job=`), et la fonction à exécuter.
@@ -213,6 +217,21 @@ const TACHES = {
   passerelles_travaux: {
     fenetre: (t) => heureAttendue(t.weekday) !== null && ((t.hour >= 3 && t.hour < 5) || (t.hour >= 13 && t.hour <= 19)),
     run: (req, supabase) => runPasserellesTravaux(req, supabase),
+  },
+  // Portail client Invest, tâche 14 : récapitulatif hebdomadaire par e-mail aux clients qui ont un
+  // accès actif à leur espace client. Créneau pg_cron « portail_recap_hebdo » (vendredi 16h05 Paris).
+  // Le calcul et l'envoi sont dans la fonction Edge portail-recap-hebdo ; interrupteur d'envoi réel
+  // planning_config « portail_recap_hebdo », livré COUPÉ (journal « bloque », rien ne part).
+  // Par `?job=` seulement.
+  portail_recap_hebdo: {
+    fenetre: null,
+    run: () => runPortailRecapHebdo(),
+  },
+  // Aperçu d'un client envoyé à une adresse @groupe-profero.com d'un collaborateur actif (démonstration) :
+  // `?job=portail_recap_apercu&client=<uuid>&a=<adresse>`. Jamais au client, rien au journal.
+  portail_recap_apercu: {
+    fenetre: null,
+    run: (req) => runPortailRecapApercu(req),
   },
 };
 
