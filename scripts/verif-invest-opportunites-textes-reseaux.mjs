@@ -89,7 +89,7 @@ test("1. chaque réseau sous sa limite, données normales et très longues (cibl
   assert.equal(RELEVE_LIMITES, "10/12/2026");
   assert.deepEqual(RESEAUX_TEXTE.map((r) => r.id), ["linkedin", "facebook", "instagram", "story", "whatsapp", "email"]);
   const lim = Object.fromEntries(RESEAUX_TEXTE.map((r) => [r.id, r]));
-  assert.equal(lim.linkedin.limite, 3000); assert.equal(lim.facebook.limite, 63206); assert.equal(lim.facebook.cible, 500);
+  assert.equal(lim.linkedin.limite, 3000); assert.equal(lim.facebook.limite, 63206); assert.equal(lim.facebook.cible, 600); // 500 → 600 à la tâche 7 (ligne du lien de la page)
   assert.equal(lim.instagram.limite, 2200); assert.ok(lim.story.limite <= 250); assert.equal(lim.whatsapp.limite, LONGUEUR_WHATSAPP_MAX);
   for (const pub of [pubDe(), pubLongue(), pubDe(opp({}, { projection: true }))]) {
     for (const filigrane of [null, "BROUILLON — non diffusable"]) {
@@ -111,12 +111,14 @@ test("1b. Facebook : ordre de retrait — points forts, chiffres un par un, stra
     coordonnees: { source: "conseiller", nom: "fictif-Conseiller", telephone: "06 12 34 56 78", email: "c@exemple.test", whatsapp: "+33612345678", lien_rdv: "https://calendar.app.google/fictif" } };
   const reglage = { liste: ["#fictifUn", "#fictifDeux", "#fictifTrois"], ville: false, max: { linkedin: 5, facebook: 3, instagram: 15 } };
   const t = construireTexteReseau(pub, "facebook", { reference: REFERENCE, hashtags: reglage });
-  assert.ok(t.longueur <= 500, `≤ 500 : ${t.longueur}`);
+  assert.ok(t.longueur <= 600, `≤ 600 : ${t.longueur}`);
   assert.ok(t.texte.includes(ACC), `accroche entière :\n${t.texte}`);
   assert.equal(t.texte.includes("fictif-Point-A"), false, "points forts retirés d'abord");
   // Accroche raccourcie seulement quand chiffres, liens et hashtags sont déjà partis.
-  const long = construireTexteReseau({ ...pub, accroche: "fictif ".repeat(60) }, "facebook", { reference: REFERENCE, hashtags: reglage });
-  assert.ok(long.longueur <= 500 && long.raccourci);
+  // Cible 600 (tâche 7) : titre, secteur et nom longs pour que l'accroche doive vraiment être raccourcie.
+  const long = construireTexteReseau({ ...pub, accroche: "fictif ".repeat(90), titre: `${pub.titre} ${"grand ".repeat(15)}`, secteur: `fictif-Quartier ${"long ".repeat(15)}`,
+    coordonnees: { ...pub.coordonnees, nom: `fictif-Conseiller ${"nom ".repeat(12)}` } }, "facebook", { reference: REFERENCE, hashtags: reglage });
+  assert.ok(long.longueur <= 600 && long.raccourci);
   assert.ok(long.texte.includes("…"), "accroche raccourcie");
   assert.equal(/fictif-Indicateur|wa\.me|calendar\.app|#fictif/.test(long.texte), false, `chiffres, liens et hashtags partis avant l'accroche :\n${long.texte}`);
   assert.ok(long.texte.includes("fictif-Immeuble de rapport"), "titre gardé");

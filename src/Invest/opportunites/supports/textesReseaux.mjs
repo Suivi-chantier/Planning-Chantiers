@@ -56,8 +56,11 @@ export const RELEVE_LIMITES = "10/12/2026";
  *  - `cible`  : longueur visée ; au-delà, les parties facultatives sont raccourcies.
  * LinkedIn : 3 000 caractères par publication ; seules ~210 premières
  *   caractères (2 à 3 lignes) s'affichent avant « … voir plus ».
- * Facebook : 63 206 caractères, mais un texte de plus de ~500 caractères est
- *   replié et peu lu (page et groupes) : cible 500.
+ * Facebook : 63 206 caractères, mais un texte long est replié et peu lu
+ *   (page et groupes) : cible 500 à la tâche 5, portée à 600 à la tâche 7
+ *   (11/12/2026) pour faire place à la ligne « Voir l'opportunité : <lien> »
+ *   sans perdre l'accroche ni les hashtags (vérifié sur la version 4 réelle de
+ *   OPP-2026-0003). La limite réelle du réseau est inchangée.
  * Instagram : légende de 2 200 caractères, 30 hashtags au plus.
  * Story : texte court posé sur le visuel : 250 caractères au plus (choix Profero).
  * WhatsApp : pas de limite utile ; 1 500 caractères (limite conseillée de la tâche 12).
@@ -65,7 +68,7 @@ export const RELEVE_LIMITES = "10/12/2026";
  */
 export const RESEAUX_TEXTE = Object.freeze([
   Object.freeze({ id: "linkedin", libelle: "LinkedIn", limite: 3000, cible: 1300, hashtags: true }),
-  Object.freeze({ id: "facebook", libelle: "Facebook", limite: 63206, cible: 500, hashtags: true }),
+  Object.freeze({ id: "facebook", libelle: "Facebook", limite: 63206, cible: 600, hashtags: true }),
   Object.freeze({ id: "instagram", libelle: "Instagram", limite: 2200, cible: 2200, hashtags: true }),
   Object.freeze({ id: "story", libelle: "Story", limite: 250, cible: 250, hashtags: false }),
   Object.freeze({ id: "whatsapp", libelle: "WhatsApp", limite: LONGUEUR_WHATSAPP_MAX, cible: LONGUEUR_WHATSAPP_MAX, hashtags: false }),
@@ -139,7 +142,7 @@ const NIVEAUX = [
   { lieu: false }, { titre: 25 },
 ];
 /**
- * Facebook (cible 500) — ordre de retrait demandé le 10/12/2026 : l'accroche
+ * Facebook (cible 600) — ordre de retrait demandé le 10/12/2026 : l'accroche
  * (sous-titre saisi par le conseiller) est l'argument principal et part en
  * DERNIER, juste avant le titre : points forts, chiffres un par un (jusqu'à 0),
  * stratégie, liens, hashtags, puis l'accroche, puis le titre.
