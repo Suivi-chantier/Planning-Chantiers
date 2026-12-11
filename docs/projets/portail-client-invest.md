@@ -206,11 +206,16 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 
 ## Questions ouvertes (à trancher avant la tâche concernée)
 
-**Ouverte (tâche 14) :** l'aperçu réel du récapitulatif (« [Aperçu] », semaine
-2026-W50) a été envoyé à Matthieu le 11/12 : peut-on ouvrir l'envoi aux
-clients (interrupteur `planning_config.portail_recap_hebdo` à
-`{"envoi_reel": true}`) ? Tant que ce n'est pas fait, chaque vendredi les
-récapitulatifs sont notés « bloque » sans envoi.
+**Tranchée le 11/12/2026 :** envois aux clients — « N'envoie rien à des
+clients dans la réalité. Tu peux m'envoyer des tests sur mon mail personnel. »
+Conséquences : l'interrupteur du récapitulatif reste à `{"envoi_reel": false}`
+(ne jamais l'activer) ; tout essai d'e-mail part vers une adresse de Matthieu,
+jamais vers un client. Adresse personnelle de Matthieu : à obtenir (le mode
+aperçu n'accepte aujourd'hui qu'une adresse @groupe-profero.com).
+
+**Ouverte (non bloquante) :** la relance quotidienne `send-mission-daily-reminders`
+(antérieure au projet) envoie déjà automatiquement aux clients les rappels des
+tâches « Client » échues. Faut-il la couper pour les clients ?
 
 **Tranchée le 11/12/2026 :** tâche 14 — « Oui » : mise en service envoi coupé,
 vendredi 16 h, pièces et actions en attente annoncées au premier récap,
