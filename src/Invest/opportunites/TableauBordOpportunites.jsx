@@ -10,12 +10,12 @@ import { PERIODES, PERIODE_PAR_DEFAUT, calculerTableauBord, texteIndicateur } fr
 
 const OR = "#d6a84c", BLEU = "#4db8ff", VERT = "#22c55e", VIOLET = "#7c5cd6";
 const COULEURS = {
-  commercialisables: OR, nouvelles: BLEU, supports: BLEU, diffusions: BLEU, interesses: VIOLET, qualifies: VIOLET,
+  commercialisables: OR, nouvelles: BLEU, supports: BLEU, diffusions: BLEU, demandes: VIOLET, interesses: VIOLET, qualifies: VIOLET,
   rendezVous: VIOLET, reservations: VIOLET, nouveauxClients: VERT, tauxConversion: VERT, caPotentiel: OR, caReel: VERT,
 };
 const GROUPES = [
   ["Offre", ["commercialisables", "nouvelles", "supports", "diffusions"]],
-  ["Prospects et conversion", ["interesses", "qualifies", "rendezVous", "reservations", "nouveauxClients", "tauxConversion"]],
+  ["Prospects et conversion", ["demandes", "interesses", "qualifies", "rendezVous", "reservations", "nouveauxClients", "tauxConversion"]],
   ["Chiffre d'affaires (honoraires Profero Invest)", ["caPotentiel", "caReel"]],
 ];
 

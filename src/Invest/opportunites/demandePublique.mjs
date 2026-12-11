@@ -177,12 +177,14 @@ export function motifLimite({ parIp, total }) {
 // ─── Application collaborateurs : traitement d'une demande ──────────────────
 /**
  * Saisie (format du rapprochement de la tâche 14) à partir d'une demande reçue.
- * Canal « page » ; rien n'est deviné : un budget absent reste null.
+ * Canal : celui de la demande (tâche 9 réseaux : provenance du lien, mêmes
+ * identifiants ; absent, inconnu ou « page » → « page »). Rien n'est deviné :
+ * un budget absent reste null.
  */
 export function saisieDepuisDemande(d) {
   return {
     nom: d.nom || "", prenom: d.prenom || "", email: d.email || "", telephone: d.telephone || "",
-    canal: "page", diffusion_id: null, budget: d.budget_declare == null ? null : Number(d.budget_declare),
+    canal: canalValide(d.canal), diffusion_id: null, budget: d.budget_declare == null ? null : Number(d.budget_declare),
     financement: null, commentaire: d.message || "",
   };
 }

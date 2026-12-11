@@ -211,6 +211,14 @@ export const JOURNAL_MAJ = [
     comment: "Dans une opportunité, bouton « Publier » en haut (ou section « Publier sur les réseaux ») : choisissez le réseau. « Copier le texte » ; « Télécharger le kit » enregistre l'image (ou le carrousel) et un fichier texte ; sur téléphone, « Partager depuis le téléphone » ouvre directement l'application choisie avec l'image et le texte (si le téléphone ne le permet pas, le texte est copié et les fichiers téléchargés). Une fois la publication faite, « J'ai publié » : le canal, le support utilisé et la version sont déjà remplis, il suffit de confirmer (pour une story, choisissez Instagram, Facebook ou statut WhatsApp). La diffusion apparaît dans la section « Diffusions », comme avec « J'ai diffusé ».",
   },
   {
+    date: "2026-12-11",
+    type: "nouveaute",
+    titre: "Opportunités : analyses par réseau — diffusions, demandes reçues, intéressés et clients, réseau par réseau",
+    pages: [{ id: "opportunites", label: "Opportunités" }],
+    quoi: "Pour savoir quel réseau rapporte vraiment, le tableau de bord des opportunités compte maintenant, pour chaque réseau (LinkedIn, Facebook, Instagram, WhatsApp, e-mail, page ou lien direct, puis groupe, salon et autre) : les publications déclarées, les demandes reçues par le formulaire « Je suis intéressé », les intéressés, les clients obtenus (intéressés passés au statut « Converti », exactement comme le chiffre « Nouveaux clients ») et le nombre de demandes par publication. Ce dernier n'est calculé que lorsqu'au moins une publication a été déclarée sur le réseau ; sinon il affiche « — ». Un nouveau chiffre « Demandes reçues » apparaît aussi en haut du tableau de bord : le total des réseaux le retrouve toujours exactement. La provenance des demandes n'est suivie que depuis le 11/12/2026 : les demandes plus anciennes sont comptées en « Page / direct », et une note le rappelle pour ne pas laisser croire qu'elles venaient toutes de la page. Enfin, quand une demande est rapprochée d'une personne du CRM, l'intéressé créé garde désormais le réseau d'où venait la demande (auparavant, il était toujours noté « Page »). Les intéressés déjà enregistrés ne changent pas.",
+    comment: "Opportunités → onglet « Tableau de bord » : choisissez la période, puis dans « Analyses », le bouton « Réseau / canal ». Les réseaux s'affichent toujours dans le même ordre ; cliquez sur un titre de colonne pour trier, et choisissez la colonne à représenter dans « Barres ». « Non disponible » signifie que la donnée n'existe pas pour ce canal (par exemple, aucun lien dédié pour un salon) ; « — » qu'elle ne peut pas être calculée : ce n'est jamais un zéro.",
+  },
+  {
     date: "2026-12-10",
     type: "amelioration",
     titre: "Opportunités : formulaire « Je suis intéressé » — nom, prénom, e-mail et téléphone obligatoires ; ville affichée une seule fois",

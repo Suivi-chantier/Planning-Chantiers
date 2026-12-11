@@ -361,7 +361,10 @@ test("12. « Demandes reçues » : provenance de chaque demande ; ancienne deman
   const ecran = lire("src/Invest/opportunites/DemandesOpportunite.jsx");
   assert.ok(ecran.includes("Provenance : {provenanceDemande(d)}"));
   assert.match(lire("src/Invest/opportunites/demandesSupabase.js"), /from\(TABLE\)\.select\("\*"\)\.eq\("opportunite_id"/, "colonne lue sans la nommer : absente = non suivie");
-  assert.equal(demande.saisieDepuisDemande({ nom: "X", canal: "linkedin" }).canal, "page", "rapprochement inchangé (canal « page » de l'intérêt)");
+  // Tâche 9 réseaux (journal du 11/12) : le rapprochement reprend la provenance de la demande.
+  assert.equal(demande.saisieDepuisDemande({ nom: "X", canal: "linkedin" }).canal, "linkedin", "rapprochement : l'intérêt garde le canal de la demande");
+  assert.equal(demande.saisieDepuisDemande({ nom: "X", canal: "page" }).canal, "page");
+  assert.equal(demande.saisieDepuisDemande({ nom: "X" }).canal, "page", "demande antérieure (sans canal) → « page »");
 });
 
 // ─── 13. Éditeur ────────────────────────────────────────────────────────────

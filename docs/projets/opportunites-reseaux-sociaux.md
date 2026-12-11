@@ -172,8 +172,8 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
 | 5 | Textes par réseau + bibliothèque de hashtags dans les réglages admin + longueurs | en ligne (10/12/2026 ; 95 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #552 | auto | longueur sous la limite de chaque réseau ; mention présente ; aucun lien dans le texte Instagram | |
 | 6 | Canaux Facebook et Instagram (migration : élargit deux contraintes) | en ligne (10/12/2026 ; 97 contrôles verts ; migration appliquée et vérifiée ; déploiement terminé ; application ouverte sans erreur) #554 | auto (migration additive vérifiée) | anciennes lignes intactes ; nouveaux canaux acceptés | |
 | 7 | Lien par réseau (`/o/:jeton?c=linkedin`) et canal enregistré sur la demande reçue | en ligne (11/12/2026 ; 100 contrôles verts ; migration appliquée et vérifiée ; déploiement terminé ; application ouverte ; aperçu avec `?c=` vérifié) #557 | **arrêt (surface publique)** | une demande arrivée par le lien LinkedIn porte le canal LinkedIn ; canal inconnu → « page » | |
-| 8 | Écran « Publier » : par réseau, visuel + texte + copier + kit à télécharger + partage depuis le téléphone + « J'ai publié » pré-rempli | en cours | auto | diffusion déclarée en un clic avec le bon support et le bon canal | |
-| 9 | Analyses par réseau (demandes, intérêts, conversions) | à faire | auto | la somme par réseau retrouve le total du tableau de bord | |
+| 8 | Écran « Publier » : par réseau, visuel + texte + copier + kit à télécharger + partage depuis le téléphone + « J'ai publié » pré-rempli | en ligne (11/12/2026 ; 98 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #560 | auto | diffusion déclarée en un clic avec le bon support et le bon canal | |
+| 9 | Analyses par réseau (demandes, intérêts, conversions) | en cours | auto | la somme par réseau retrouve le total du tableau de bord | |
 | — | **Démonstration fin d'étape 4** | à faire | arrêt | | |
 
 ## Journal des décisions
@@ -360,6 +360,11 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
 - **10/12/2026** — Réponse de Matthieu (arrêt tâche 7) : « oui modifie la page
   publique ». Tâche 7 lancée (migration additive `canal` sur les demandes,
   appliquée après vérification).
+
+- **11/12/2026** — Tâche 9 : un intérêt créé en « rapprochant » une demande
+  reprendra la provenance de la demande (canal du lien) au lieu de « page »,
+  pour que les analyses par réseau comptent les demandes à leur source. Choix
+  de Claude dans le périmètre de la tâche 9 (aucune donnée existante réécrite).
 
 ## Comptes rendus
 
@@ -896,4 +901,21 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
   (HTTP 200) avec `?c=linkedin`.
 - **À trancher en tâche 9.** « Rapprocher » une demande crée un intérêt au
   canal `page` : la provenance reste sur la demande, pas dans le CRM.
+
+### Tâche 8 — 11/12/2026 — en ligne (#560)
+
+- **Ce qui change.** Section « Publier sur les réseaux » dans le détail d'une
+  opportunité (bouton « Publier » à côté de « Préparer les supports ») : onglet
+  par réseau avec visuel conseillé (portrait, story, paysage ; carrousel en
+  option), texte du réseau avec son lien, « Copier le texte », « Télécharger le
+  kit », « Partager depuis le téléphone » (repli sans erreur), « J'ai publié »
+  pré-rempli (canal existant, support, version ; story → Instagram, Facebook
+  ou statut WhatsApp au choix). Version non diffusable → « Publication
+  impossible pour l'instant » avec les raisons. Visible des mêmes personnes que
+  « Diffusions ». Aucune migration ni droit modifié.
+- **Vérifié.** `publier` 15 (données fictives) ; captures ordinateur et
+  téléphone ; 98 contrôles verts ; déploiement terminé ; application ouverte.
+- **Limites.** « J'ai publié » demande qu'un support du réseau ait été préparé
+  (copie, kit ou partage) ; partage natif du téléphone non essayé ; le lien
+  n'est mis que si la page est réellement visible (plus strict que l'éditeur).
 
