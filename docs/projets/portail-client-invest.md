@@ -177,7 +177,8 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 | 14a | Modèle unique d'e-mail client (module pur partagé) ; inventaire des e-mails clients existants | en ligne | auto (aucune migration) | 6 aperçus téléphone et ordinateur (`docs/projets/captures/portail-t14a/`, données fictives) ; contrôle `verif-email-client-modele` 257/257, en mode inventaire (5 envois à migrer) ; 79 contrôles verts | #558 |
 | 14b | Application du modèle aux e-mails existants : invitation au portail, pièces à transmettre, autres trouvés à l'inventaire | en ligne | arrêt (démonstration validée par Matthieu le 11/12) | 100 contrôles verts ; fonctions redéployées (send-mission-daily-reminders v16, portail-inviter-client v3) et démarrant ; e-mail de test (données fictives) envoyé sur l'adresse Profero de Matthieu | #561 |
 | 14 | Récapitulatif hebdomadaire par e-mail (contenu, tâche planifiée), au modèle unique | en service, envoi réel coupé (attend le feu vert de Matthieu sur l'aperçu) | arrêt (premier envoi réel) | aperçu de l'e-mail ; semaine sans nouveauté = pas d'e-mail vide | |
-| 15 | Quotidien : sources et collecte automatique du lundi au vendredi (taux Banque de France, Légifrance, Judilibre, BOFiP…), week-end collecté pour le récap du lundi | à faire | auto | collecte en échec visible, jamais « pas d'actualité » | |
+| 14c | Relance quotidienne aux clients coupée tant que tout n'est pas prêt (interrupteur `relance_quotidienne_clients`, fermé par défaut) | en ligne | auto (aucune migration, aucun droit) | 81 contrôles verts ; send-mission-daily-reminders v17 déployée, démarrage vérifié (OPTIONS) ; réglage absent en base = coupé | #571 |
+| 15 | Quotidien : sources et collecte automatique du lundi au vendredi (taux Banque de France, Légifrance, Judilibre, BOFiP…), week-end collecté pour le récap du lundi | en attente de Matthieu (code en ligne, migration non appliquée : elle pose des règles de lecture) | arrêt (droits : règles de lecture sur 3 nouvelles tables) | 91 contrôles verts ; collecte en échec visible, jamais « pas d'actualité » ; onglet « 📰 Quotidien » des Réglages Invest | #572 |
 | 16 | Quotidien : brouillons rédigés par l'IA prêts à 7 h ; file de validation (conseiller ou Matthieu selon la rubrique) | à faire | auto + migration additive | aucun article publié sans validation ; un article de loi ne peut pas être validé par un conseiller | |
 | 17 | Quotidien : rubrique dans le portail | à faire | auto | | |
 | 17b | Quotidien : rubrique « Actualités » sur www.groupe-profero.com (dépôt `profero-site`) | à faire | arrêt (page publique) | seuls les articles validés sont publics ; page lisible par les moteurs de recherche | |
@@ -213,9 +214,28 @@ Conséquences : l'interrupteur du récapitulatif reste à `{"envoi_reel": false}
 jamais vers un client. Adresse personnelle de Matthieu : à obtenir (le mode
 aperçu n'accepte aujourd'hui qu'une adresse @groupe-profero.com).
 
-**Ouverte (non bloquante) :** la relance quotidienne `send-mission-daily-reminders`
-(antérieure au projet) envoie déjà automatiquement aux clients les rappels des
-tâches « Client » échues. Faut-il la couper pour les clients ?
+**Tranchée le 11/12/2026 :** relance quotidienne aux clients — « Oui le rappel
+quotidien ne devra être envoyé que lorsque tout sera fin prêt. Pour l'adresse
+utilise mon adresse pro Profero. » Coupée (tâche 14c) : réglage
+`relance_quotidienne_clients` absent = coupé ; ne jamais l'ouvrir sans nouvel
+accord. Les essais partent vers l'adresse Profero de Matthieu.
+
+**Tranchée le 11/12/2026 :** quotidien — « Envoie moi le quotidien sur mon
+adresse Profero. Je veux tester sur mon adresse avant de la tester sur les
+clients. » Tâche 16 : chaque matin, les brouillons partent par e-mail vers la
+seule adresse Profero de Matthieu ; rien n'est montré ni envoyé aux clients
+(tâche 17 incluse) avant sa validation.
+
+**Ouverte (bloque l'application de la migration 15) :** la migration de la
+tâche 15 crée 3 tables et leur donne, en plus de
+`profero_collaborateurs_seulement`, une règle de lecture pour les
+collaborateurs Invest ayant la page CRM ou Structuration (même règle que le
+journal du récapitulatif). C'est une règle d'accès : accord de Matthieu requis.
+
+**Ouverte (non bloquante) :** clés des sources — PISTE (Légifrance, Judilibre :
+`PISTE_CLIENT_ID`, `PISTE_CLIENT_SECRET`) et Webstat Banque de France
+(`WEBSTAT_API_KEY`), à créer par Matthieu (gratuit) et ranger dans Vercel. Sans
+elles, ces 3 sources s'affichent « NON CONFIGURÉE », jamais « rien de nouveau ».
 
 **Tranchée le 11/12/2026 :** tâche 14 — « Oui » : mise en service envoi coupé,
 vendredi 16 h, pièces et actions en attente annoncées au premier récap,
@@ -952,6 +972,38 @@ accès actif : client 1 → e-mail « [Aperçu] » envoyé (2 nouveautés, semai
 2026-W50) ; client 2 → rien à dire, aucun e-mail. Journal toujours vide (l'aperçu
 n'y écrit rien). Non vérifié : premier passage réel du vendredi 16 h 05.
 
-**Prochaine étape pour la session qui reprend :** tâche 15 (quotidien : sources
-et collecte automatique). En parallèle : réponse de Matthieu sur l'ouverture de
-l'envoi du récapitulatif.
+### Tâche 14c — relance quotidienne aux clients coupée (11/12/2026, en ligne)
+
+#571 fusionnée (81 contrôles verts). `send-mission-daily-reminders` lit le réglage
+`relance_quotidienne_clients` avant toute lecture des tâches : seule la valeur
+exacte `{"envoi_reel": true}` ouvre l'envoi aux clients. Coupé : les tâches
+« Client » ne sont ni envoyées, ni marquées relancées, ni en erreur ; elles sont
+comptées dans la réponse (`bloque_clients`, motif). Relance aux collaborateurs
+inchangée. Fonction redéployée en v17, démarrage vérifié par OPTIONS seulement
+(aucun appel qui enverrait). Réglage absent en base = coupé (vérifié).
+
+### Tâche 15 — collecte des sources du quotidien (11/12/2026, en attente de Matthieu)
+
+#572 fusionnée (91 contrôles verts au premier passage, aucune correction) ;
+déploiement Vercel terminé, application ouverte sans erreur. Livré : module pur
+`src/Invest/quotidien/quotidienCollecte.mjs`, tâche du dispatcher
+`quotidien_collecte` (sources en parallèle, 20 s max chacune, une ligne par
+source et par passage : réussie / échec avec motif / non configurée), onglet
+« 📰 Quotidien » dans les Réglages Invest (admin ; `src/access.js` inchangé),
+contrôle `verif-quotidien-collecte` (échantillons figés, données fictives),
+retour arrière `sql/202612_quotidien_collecte_rollback.sql`. Migration
+`20261211130000_quotidien_collecte.sql` relue en entier : purement additive (3
+tables, 3 index, tâche planifiée du lundi au vendredi 6 h 15 Paris), aucune
+fonction ; vérifié sur la base que rien n'existe encore. **Non appliquée** : elle
+ajoute une règle de lecture (CRM ou Structuration) sur les 3 tables → arrêt
+obligatoire. Tant qu'elle n'est pas appliquée, l'onglet affiche « La collecte
+n'est pas encore installée sur la base ». Sources attendues : BOFiP,
+service-public.fr, ANIL, INSEE lues depuis la session (accès depuis Vercel non
+vérifié) ; Banque de France, Légifrance, Judilibre : clés à obtenir.
+
+**Prochaine étape pour la session qui reprend :** accord de Matthieu sur la
+migration 15 → l'appliquer, vérifier (policies, droits anon/authenticated,
+tâche planifiée), lancer un passage manuel
+(`?job=quotidien_collecte&declencheur=manuel`) et rapporter l'état réel de
+chaque source. Puis tâche 16 (brouillons à 7 h, envoyés à la seule adresse
+Profero de Matthieu).
