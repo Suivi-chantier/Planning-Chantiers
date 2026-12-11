@@ -116,6 +116,7 @@ on:
       - 'supabase/functions/_partage/emailClientModele.mjs'
       - 'src/Portail/emailClientModele.js'
       - 'scripts/verif-email-client-modele.mjs'
+      - 'scripts/verif-relance-clients-coupee.mjs'
       - 'scripts/lib/emailsClientsExemples.mjs'
       - 'scripts/apercu-emails-clients.mjs'
       - 'docs/projets/captures/portail-t14a/**'
@@ -207,3 +208,5 @@ jobs:
         run: node scripts/verif-email-client-modele.mjs
       - name: Récapitulatif hebdomadaire des clients (aucun e-mail les semaines sans nouveauté, donnée illisible = erreur et jamais « rien de nouveau », aucune donnée interne, modèle unique, interrupteur d'envoi réel coupé = rien ne part, aperçu jamais au client, une semaine jamais envoyée deux fois, lecture par les vues du portail réservée au serveur sans SECURITY DEFINER, journal lu par les collaborateurs Invest seulement, fiche client aux états distincts, retour arrière avec sauvegarde)
         run: node scripts/verif-portail-recap-hebdo.mjs
+      - name: Relance quotidienne aux clients coupée tant que l'interrupteur « relance_quotidienne_clients » n'est pas ouvert (fermé par défaut, lu avant tout envoi, tâches retenues ni marquées ni en erreur, comptées à part dans la réponse ; relances aux collaborateurs inchangées)
+        run: node scripts/verif-relance-clients-coupee.mjs
