@@ -1,9 +1,12 @@
 // scripts/apercu-emails-clients.mjs — aperçu des e-mails clients au modèle unique
-// (portail client Invest, tâche 14a). Exemples issus des tests, DONNÉES FICTIVES.
+// (portail client Invest, tâches 14a et 14b). Exemples issus des tests, DONNÉES FICTIVES.
 //
-//   node scripts/apercu-emails-clients.mjs
+//   node scripts/apercu-emails-clients.mjs          → 14a : propositions (docs/projets/captures/portail-t14a/)
+//   node scripts/apercu-emails-clients.mjs 14b      → 14b : e-mails produits par le CODE MIGRÉ
+//                                                     (vraies fonctions de construction,
+//                                                     docs/projets/captures/portail-t14b/<id>-apres.*)
 //
-// Écrit, dans docs/projets/captures/portail-t14a/, pour chaque e-mail recensé :
+// Écrit, pour chaque e-mail :
 //   <id>.html  — le HTML exact produit par le modèle ;
 //   <id>.txt   — la version texte ;
 //   <id>-telephone.png / <id>-ordinateur.png — captures (si Playwright est
@@ -18,12 +21,16 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { construireEmailClient } from "../supabase/functions/_partage/emailClientModele.mjs";
 import { EXEMPLES_EMAILS_CLIENTS } from "./lib/emailsClientsExemples.mjs";
+import { EMAILS_CLIENTS_REELS } from "./lib/emailsClientsReels.mjs";
 
 const racine = join(dirname(fileURLToPath(import.meta.url)), "..");
-const dossier = join(racine, "docs/projets/captures/portail-t14a");
+const t14b = process.argv[2] === "14b";
+const dossier = join(racine, t14b ? "docs/projets/captures/portail-t14b" : "docs/projets/captures/portail-t14a");
 mkdirSync(dossier, { recursive: true });
 
-const rendus = EXEMPLES_EMAILS_CLIENTS.map((e) => ({ ...e, email: construireEmailClient(e.params) }));
+const rendus = t14b
+  ? EMAILS_CLIENTS_REELS.map((e) => ({ ...e, id: `${e.id}-apres`, email: e.construire() }))
+  : EXEMPLES_EMAILS_CLIENTS.map((e) => ({ ...e, email: construireEmailClient(e.params) }));
 for (const r of rendus) {
   writeFileSync(join(dossier, `${r.id}.html`), r.email.html);
   writeFileSync(join(dossier, `${r.id}.txt`), `Objet : ${r.email.sujet}\n\n${r.email.texte}`);

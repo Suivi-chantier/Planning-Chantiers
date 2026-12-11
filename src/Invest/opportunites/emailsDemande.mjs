@@ -23,11 +23,19 @@
 //     JAMAIS dans la confirmation au prospect.
 //
 // Tout texte venu du visiteur passe par `esc` avant d'entrer dans du HTML.
+//
+// Tâche 14b du portail client : la CONFIRMATION au prospect passe par le modèle
+// unique des e-mails clients (supabase/functions/_partage/emailClientModele.mjs),
+// même contenu. Un lien de page refusé par le modèle (autre domaine que
+// l'application) lève ErreurModeleEmail : la confirmation n'est pas envoyée et la
+// raison `RAISONS_ENVOI.modele` est notée sur la demande. La demande interne garde
+// sa présentation (e-mail interne, hors modèle client).
 
 import { MENTION_PREVISIONNELLE } from "../ficheClientInvestisseur.mjs";
-import { telephoneLisible, lienWhatsappPublic, lienRdvValide, coordonneesPropres } from "./supports/carteConseiller.mjs";
+import { telephoneLisible, lienWhatsappPublic, lienRdvValide, coordonneesPropres, ROLE_PUBLIC as ROLE_CONSEILLER_PUBLIC } from "./supports/carteConseiller.mjs";
 import { lieuPublic } from "./supports/lieuPublic.mjs";
 import { libelleCanalDemande } from "./canalLien.mjs";
+import { construireEmailClient } from "../../../supabase/functions/_partage/emailClientModele.mjs";
 
 /** Domaine autorisé (expéditeur, destinataire conseiller). Vérifié dans Resend le 10/12/2026. */
 export const DOMAINE_PROFERO = "groupe-profero.com";
@@ -42,6 +50,7 @@ export const RAISONS_ENVOI = Object.freeze({
   cle: "service d'envoi non configuré (clé Resend absente)",
   limite24h: "une confirmation a déjà été envoyée à cette adresse pour cette opportunité dans les 24 h",
   limiteIllisible: "limite de 24 h impossible à vérifier : envoi non tenté",
+  modele: "e-mail de confirmation non construit (lien ou contenu refusé par le modèle des e-mails clients) : envoi non tenté",
   injoignable: "service d'envoi injoignable",
   refus: (code) => `refusé par le service d'envoi (code ${code})`,
   adresseProspect: "adresse e-mail du prospect inutilisable",
@@ -141,29 +150,38 @@ export function construireConfirmation({ reponse, referenceOpp, prospect = {}, l
   const refs = references(ref, r.reference_bien);
   const lieu = lieuPublic(r.ville, r.secteur);
   const coord = coordonneesPropres(r.coordonnees);
-  const nomComplet = [propre(prospect.prenom, 100), propre(prospect.nom, 100)].filter(Boolean).join(" ");
-  const subject = `Votre demande — ${titre}${ref ? ` (réf. ${ref})` : ""}`.replace(/[\r\n]+/g, " ");
+  const nomComplet = [propre(prospect.prenom, 100), propre(prospect.nom, 100)].filter(Boolean).join(" ").slice(0, 100).trim();
+  // Objet : 150 caractères au plus (modèle) ; un titre très long est raccourci, la référence reste.
+  const finObjet = ref ? ` (réf. ${ref})` : "";
+  const place = 150 - "Votre demande — ".length - finObjet.length;
+  const titreObjet = titre.length > place ? `${titre.slice(0, Math.max(10, place - 1)).trim()}…` : titre;
+  const subject = `Votre demande — ${titreObjet}${finObjet}`.replace(/[\r\n]+/g, " ");
   const recontact = coord.source === "conseiller" && coord.nom ? `${coord.nom}, votre conseiller, vous recontacte rapidement.` : "Votre conseiller vous recontacte rapidement.";
-  const html = cadre([
-    `<p>Bonjour${nomComplet ? ` ${esc(nomComplet)}` : ""},</p>`,
-    `<p>Merci pour votre intérêt. Nous avons bien reçu votre demande concernant l'opportunité :</p>`,
-    `<p style="margin:10px 0"><b>${esc(titre)}</b>${refs ? `<br><span style="color:#6b7280">${esc(refs)}</span>` : ""}${lieu ? `<br>${esc(lieu)}` : ""}</p>`,
-    `<p>${esc(recontact)}</p>`,
-    carteHtml(coord),
-    lienPage ? `<p>${lien(lienPage, "Revoir la présentation de l'opportunité")}</p>` : "",
-    `<p style="font-size:12px;color:#6b7280">${esc(MENTION_PREVISIONNELLE)}</p>`,
-    `<p style="font-size:12px;color:#6b7280">${esc(phraseRgpd(coord.email))}</p>`,
-    `<p style="font-size:12px;color:#6b7280">Profero Invest — ${esc(DOMAINE_PROFERO)}</p>`,
-  ].join(""));
   const tel = telephoneLisible(coord.telephone);
-  const text = [
-    `Bonjour${nomComplet ? ` ${nomComplet}` : ""},`, "",
-    "Merci pour votre intérêt. Nous avons bien reçu votre demande concernant l'opportunité :",
-    titre, refs, lieu, "", recontact, "",
-    [coord.nom, tel ? `Téléphone : ${tel}` : "", adresseValide(coord.email) ? `E-mail : ${adresseValide(coord.email)}` : "", lienWhatsappPublic(coord.whatsapp) ? `WhatsApp : ${lienWhatsappPublic(coord.whatsapp)}` : "", lienRdvValide(coord.lien_rdv) ? `Prendre rendez-vous : ${lienRdvValide(coord.lien_rdv)}` : ""].filter(Boolean).join("\n"),
-    "", lienPage ? `Revoir la présentation : ${lienPage}` : "", "", MENTION_PREVISIONNELLE, "", phraseRgpd(coord.email),
-  ].filter((l, i, a) => !(l === "" && a[i - 1] === "")).join("\n");
-  return { subject, html, text, replyTo: adresseValide(coord.email) || ADRESSE_COPIE_DEMANDES };
+  const e = construireEmailClient({
+    sujet: subject,
+    surtitre: "Votre demande",
+    titre: "Merci pour votre intérêt",
+    apercu: recontact,
+    salutation: `Bonjour${nomComplet ? ` ${nomComplet}` : ""},`,
+    paragraphes: [
+      "Nous avons bien reçu votre demande concernant l'opportunité :",
+      { liste: [titre, refs, lieu].filter(Boolean) },
+      recontact,
+    ],
+    bouton: lienPage ? { libelle: "Revoir la présentation de l'opportunité", lien: lienPage } : undefined,
+    conseiller: {
+      nom: coord.nom,
+      role: coord.source === "conseiller" ? ROLE_CONSEILLER_PUBLIC : "Profero Invest",
+      telephone: tel,
+      email: adresseValide(coord.email),
+      whatsapp: coord.whatsapp,
+      lienRdv: coord.lien_rdv,
+    },
+    raisonEnvoi: "Vous recevez cet e-mail parce que vous avez demandé à être recontacté au sujet d'une opportunité Profero Invest.",
+    mentions: [MENTION_PREVISIONNELLE, phraseRgpd(coord.email)],
+  });
+  return { subject: e.sujet, html: e.html, text: e.texte, replyTo: adresseValide(coord.email) || ADRESSE_COPIE_DEMANDES };
 }
 
 /**

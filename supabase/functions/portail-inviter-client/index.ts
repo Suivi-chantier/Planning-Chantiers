@@ -11,8 +11,14 @@
 //   4. le lien client <-> compte est écrit AVANT l'envoi du courriel (le hook d'accès
 //      refuserait sinon le jeton à l'ouverture du lien)
 //   5. courriel via la messagerie Profero (Apps Script) ; le lien n'est ni journalisé ni renvoyé
+// Courriel au MODÈLE UNIQUE des e-mails clients (tâche 14b, ../_partage/emailClientModele.mjs,
+// via invitation.mjs). Le modèle n'accepte qu'un lien https vers l'application : l'adresse
+// PORTAIL_SITE_URL est vérifiée AVANT toute création de compte, pour qu'une adresse refusée
+// n'ouvre jamais un accès sans courriel. Jamais de courriel au format libre en secours.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { adresseInvitable, decisionCompte, estUuid, lienPortail, construireCourriel } from "./invitation.mjs";
+
+const MODELE_REFUSE = "Le courriel d'invitation n'a pas pu être préparé (adresse du portail refusée par le modèle des e-mails clients). Aucun accès n'a été créé : prévenez l'administrateur.";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -53,6 +59,10 @@ Deno.serve(async (req) => {
   let clientId = "";
   try { clientId = String((await req.json())?.clientId || ""); } catch { /* corps invalide */ }
   if (!estUuid(clientId)) return json({ ok: false, error: "Client invalide." }, 400);
+
+  // Modèle des e-mails clients : l'adresse du portail doit être acceptée AVANT de créer quoi que ce soit.
+  try { construireCourriel({ prenom: "", nom: "", lien: lienPortail(SITE, "verification", "invite"), renvoi: false }); }
+  catch { return json({ ok: false, error: MODELE_REFUSE }, 500); }
 
   // 3. Seulement maintenant : le service_role
   const admin = createClient(url, cleService, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -99,7 +109,9 @@ Deno.serve(async (req) => {
 
   // 5. Courriel
   const renvoi = decision.action === "renvoyer" || type === "recovery";
-  const courriel = construireCourriel({ prenom: client.prenom, nom: client.nom, lien: lienPortail(SITE, jeton, type), renvoi });
+  let courriel: { sujet: string; texte: string; html: string };
+  try { courriel = construireCourriel({ prenom: client.prenom, nom: client.nom, lien: lienPortail(SITE, jeton, type), renvoi }); }
+  catch { return json({ ok: false, error: "L'accès est prêt mais le courriel n'a pas pu être préparé (refusé par le modèle des e-mails clients). Prévenez l'administrateur.", accesPret: true }, 500); }
   let envoye = false;
   try {
     const rep = await fetch(scriptUrl, {

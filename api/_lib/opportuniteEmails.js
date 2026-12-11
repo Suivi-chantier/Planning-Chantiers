@@ -21,7 +21,10 @@
 //   RESEND_FROM   — expéditeur ; la confirmation au prospect n'est envoyée QUE
 //                   s'il est une adresse @groupe-profero.com (le repli
 //                   onboarding@resend.dev n'écrit qu'au titulaire du compte)
-//   APP_BASE_URL  — adresse de l'application (défaut : planning-chantiers.vercel.app)
+//   APP_BASE_URL  — adresse de l'application (défaut : planning-chantiers.vercel.app).
+//                   Le lien de la confirmation au prospect doit être accepté par le
+//                   modèle des e-mails clients (https, planning-chantiers.vercel.app) :
+//                   sinon la confirmation n'est pas envoyée (raison « modele »).
 
 const { envoyerResend } = require("./envoiResend");
 
@@ -71,7 +74,11 @@ async function envoyerEmailsDemande({ mod, lecture, jeton, demandeId, demande, m
     try { deja = await depot.confirmationsRecentes({ opportuniteId, email, depuis: new Date(maintenantMs - mod.emails.FENETRE_CONFIRMATION_MS).toISOString(), sauf: demandeId }); }
     catch { return { ok: false, raison: E.limiteIllisible }; }
     if (deja > 0) return { ok: false, raison: E.limite24h };
-    const m = mod.emails.construireConfirmation({ reponse: lecture.reponse, referenceOpp, prospect: { prenom: demande.prenom, nom: demande.nom }, lienPage });
+    // Modèle unique des e-mails clients (tâche 14b du portail) : un e-mail qui ne peut pas être
+    // construit (lien de page refusé, contenu invalide) ne part pas ; la raison est notée sur la demande.
+    let m;
+    try { m = mod.emails.construireConfirmation({ reponse: lecture.reponse, referenceOpp, prospect: { prenom: demande.prenom, nom: demande.nom }, lienPage }); }
+    catch { return { ok: false, raison: E.modele }; }
     const r = await envoyerResend({ cle: config.cle, fetch: config.fetch, idempotence: `demande-${demandeId}-confirmation`,
       message: { from: config.expediteur, to: [email], subject: m.subject, html: m.html, text: m.text, reply_to: m.replyTo } });
     return r.ok ? { ok: true } : { ok: false, raison: raisonEchec(E, r) };

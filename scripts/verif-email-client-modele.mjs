@@ -15,9 +15,11 @@
 //   8. chaque e-mail client de l'inventaire a un aperçu qui se construit ;
 //   9. CONTRÔLE STATIQUE : liste les endroits du dépôt qui envoient un e-mail à
 //      un client et signale ceux qui ne passent pas encore par le modèle.
-//      MODE « inventaire » (avertissements, pas d'échec) tant que la tâche 14b
-//      n'a pas migré les e-mails ; passer EMAIL_CLIENT_BLOQUANT à true à la fin
-//      de 14b (ou lancer avec EMAIL_CLIENT_MODELE_BLOQUANT=1 pour essayer).
+//      MODE BLOQUANT depuis la tâche 14b (les 5 e-mails clients sont migrés) :
+//      tout nouvel envoi non classé ou non migré fait échouer le contrôle ;
+//  10. les 5 VRAIS constructeurs (code migré) produisent un e-mail au modèle,
+//      vouvoyé, sans terme ni lien interne ; l'e-mail « Client » de CRM.jsx est
+//      bien celui qui passe par le modèle (les e-mails internes restent internes).
 //
 // Aucun e-mail n'est envoyé ; aucun accès réseau ni base.
 
@@ -28,9 +30,13 @@ import * as M from "../supabase/functions/_partage/emailClientModele.mjs";
 import { CHARTE_FICHE } from "../src/Invest/charteFiche.mjs";
 import { lienTelephone, lienWhatsApp, lienRendezVous } from "../src/Portail/conseillerVue.mjs";
 import { EXEMPLES_EMAILS_CLIENTS } from "./lib/emailsClientsExemples.mjs";
+import { construireCourriel, lienPortail } from "../supabase/functions/portail-inviter-client/invitation.mjs";
+import { construireEmailPieces } from "../src/Invest/crm/emailPieces.mjs";
+import { construireEmailActionClient, construireEmailRelanceClient, estResponsableClient } from "../supabase/functions/_partage/emailsMissionClient.mjs";
+import { construireConfirmation } from "../src/Invest/opportunites/emailsDemande.mjs";
 
-/** Interrupteur : à passer à true à la fin de la tâche 14b (tous les e-mails clients migrés). */
-const EMAIL_CLIENT_BLOQUANT = false;
+/** Interrupteur : passé à true à la fin de la tâche 14b (les 5 e-mails clients migrés). */
+const EMAIL_CLIENT_BLOQUANT = true;
 const BLOQUANT = EMAIL_CLIENT_BLOQUANT || process.env.EMAIL_CLIENT_MODELE_BLOQUANT === "1";
 
 const racine = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -223,6 +229,12 @@ for (const ex of EXEMPLES_EMAILS_CLIENTS) {
   verifier(lisez.includes("exemple issu des tests, données fictives"), "LISEZMOI des aperçus : mention « exemple issu des tests, données fictives »");
   for (const id of ATTENDUS) verifier(existsSync(join(racine, dossier, `${id}.html`)), `aperçu ${id}.html présent`);
 }
+{
+  const dossier = "docs/projets/captures/portail-t14b";
+  const lisez = existsSync(join(racine, dossier, "LISEZMOI.md")) ? lire(`${dossier}/LISEZMOI.md`) : "";
+  verifier(lisez.includes("exemple issu des tests, données fictives"), "LISEZMOI de l'avant / après 14b : mention « exemple issu des tests, données fictives »");
+  for (const id of ATTENDUS) for (const c of ["avant", "apres"]) verifier(existsSync(join(racine, dossier, `${id}-${c}.html`)) && existsSync(join(racine, dossier, `${id}-${c}-telephone.png`)), `avant / après 14b : ${id}-${c} présent`);
+}
 
 // ─── 9. Contrôle statique : envois aux clients ──────────────────────────────
 console.log(`9. Envois aux clients (mode ${BLOQUANT ? "BLOQUANT" : "inventaire : avertissements seulement"})`);
@@ -231,11 +243,16 @@ console.log(`9. Envois aux clients (mode ${BLOQUANT ? "BLOQUANT" : "inventaire :
 // migré = ce fichier importe le modèle (emailClientModele) ; interdit = il porte le repère
 // EMAIL_CLIENT_INTERDIT (14b peut choisir d'interdire l'envoi vers un client plutôt que de le couvrir).
 const INVENTAIRE = [
-  { id: "invitation", libelle: "Invitation à l'espace client (et nouveau lien)", contenu: "supabase/functions/portail-inviter-client/invitation.mjs", repere: "construireCourriel", canal: "supabase/functions/portail-inviter-client/index.ts" },
-  { id: "pieces", libelle: "Pièces à nous transmettre", contenu: "src/Invest/crm/FicheDocuments.jsx", repere: "pièces à nous transmettre", canal: "src/emailApi.js" },
-  { id: "action-client", libelle: "« Action à traiter » d'une tâche « Client » (aujourd'hui interne, tutoiement)", contenu: "src/Invest/CRM.jsx", repere: "missionBuildNotificationEmail", canal: "supabase/functions/send-mission-email/index.ts" },
-  { id: "relance-quotidienne", libelle: "Relance quotidienne d'une tâche échue « Client » (API Gmail)", contenu: "supabase/functions/send-mission-daily-reminders/index.ts", repere: "", canal: "supabase/functions/send-mission-daily-reminders/index.ts", horsDepot: "fonction déployée dont le code n'est pas dans le dépôt" },
-  { id: "confirmation-prospect", libelle: "Confirmation « Je suis intéressé » au prospect (ajoutée le 10/12, après l'inventaire)", contenu: "src/Invest/opportunites/emailsDemande.mjs", repere: "construireConfirmation", canal: "api/_lib/opportuniteEmails.js" },
+  { id: "invitation", libelle: "Invitation à l'espace client (et nouveau lien)", contenu: "supabase/functions/portail-inviter-client/invitation.mjs", repere: "construireCourriel", canal: "supabase/functions/portail-inviter-client/index.ts",
+    branchements: [{ fichier: "supabase/functions/portail-inviter-client/index.ts", motifs: [/construireCourriel\(\{ prenom: client\.prenom/, /lienPortail\(SITE, "verification", "invite"\)/] }] },
+  { id: "pieces", libelle: "Pièces à nous transmettre", contenu: "src/Invest/crm/emailPieces.mjs", repere: "construireEmailPieces", canal: "src/emailApi.js",
+    branchements: [{ fichier: "src/Invest/crm/FicheDocuments.jsx", motifs: [/import \{ construireEmailPieces \} from "\.\/emailPieces";/, /envoyerEmailApi\(\{ to: email, subject: courriel\.sujet, html: courriel\.html, text: courriel\.texte \}/], interdits: [/<p>Bonjour|<ul>|font-family/] }] },
+  { id: "action-client", libelle: "« Une action vous attend » : tâche dont le responsable est « Client » (fiche client, bouton Mail ou tâche assignée)", contenu: "supabase/functions/_partage/emailsMissionClient.mjs", repere: "construireEmailActionClient", canal: "supabase/functions/send-mission-email/index.ts",
+    branchements: [{ fichier: "src/Invest/CRM.jsx", motifs: [/import \{ estResponsableClient, construireEmailActionClient \} from "\.\/emailsMissionClient";/] }] },
+  { id: "relance-quotidienne", libelle: "Relance quotidienne d'une tâche échue « Client » (API Gmail)", contenu: "supabase/functions/_partage/emailsMissionClient.mjs", repere: "construireEmailRelanceClient", canal: "supabase/functions/send-mission-daily-reminders/index.ts",
+    branchements: [{ fichier: "supabase/functions/send-mission-daily-reminders/index.ts", motifs: [/from "\.\.\/_partage\/emailsMissionClient\.mjs"/, /const pourClient = estResponsableClient\(action\?\.responsable\);/, /construireEmailRelanceClient\(\{ action, client: action\?\.client \|\| \{\}/, /html: courrielClient\?\.html/] }] },
+  { id: "confirmation-prospect", libelle: "Confirmation « Je suis intéressé » au prospect", contenu: "src/Invest/opportunites/emailsDemande.mjs", repere: "construireConfirmation", canal: "api/_lib/opportuniteEmails.js",
+    branchements: [{ fichier: "api/_lib/opportuniteEmails.js", motifs: [/catch \{ return \{ ok: false, raison: E\.modele \}; \}/] }] },
 ];
 // Fichiers qui envoient un e-mail mais jamais à un client Invest (ou qui ne sont qu'un canal).
 const NON_CLIENT = {
@@ -245,12 +262,13 @@ const NON_CLIENT = {
   "api/_lib/autorisationEmail.js": "règles d'autorisation d'envoi",
   "api/_lib/autorisationServeur.js": "autorisation des appels serveur",
   "api/_lib/opportuniteEmails.js": "canal de la confirmation prospect (contenu dans emailsDemande.mjs, inventorié)",
+  "supabase/functions/send-mission-daily-reminders/index.ts": "canal de la relance quotidienne (contenu client dans _partage/emailsMissionClient.mjs, inventorié) ; relance interne aux collaborateurs",
   "api/cron-dispatcher.js": "aiguillage des tâches planifiées",
   "api/_cron/cron-invest-echeances.js": "récapitulatif des échéances aux collaborateurs Invest (inventaire : probablement aucun envoi à un client)",
   "api/_cron/cron-rappel-rapport.js": "Rénovation, interne",
   "api/_cron/cron-recap-commandes.js": "Rénovation, interne",
   "api/cron-encours-fournisseurs.js": "Rénovation, interne",
-  "src/Invest/CRM.jsx": "contient l'e-mail « Action à traiter » (inventorié) et des e-mails internes",
+  "src/Invest/CRM.jsx": "e-mails internes (Action à traiter, Tâche client assignée, Tâche complétée) ; l'e-mail au « Client » passe par emailsMissionClient (inventorié, contrôlé en 10)",
   "src/Invest/crm/FicheDocuments.jsx": "pièces à transmettre (inventorié)",
   "src/Invest/urbanismeRelance.js": "relance d'urbanisme à un conseiller (interne)",
   "src/Invest/urbanismeStore.js": "pôle urbanisme (interne)",
@@ -277,9 +295,16 @@ for (const e of INVENTAIRE) {
   }
   const src = readFileSync(chemin, "utf8");
   if (e.repere && !src.includes(e.repere)) { erreursStatiques.push(`${e.libelle} — repère « ${e.repere} » absent de ${e.contenu} : inventaire à mettre à jour`); continue; }
-  if (/emailClientModele/.test(src)) console.log(`  migré       ${e.libelle} (${e.contenu})`);
+  const problemes = [];
+  for (const b of e.branchements || []) {
+    const cible = existsSync(join(racine, b.fichier)) ? readFileSync(join(racine, b.fichier), "utf8") : "";
+    if (!cible) { problemes.push(`${b.fichier} introuvable`); continue; }
+    for (const re of b.motifs || []) if (!re.test(cible)) problemes.push(`${b.fichier} : branchement absent ${re}`);
+    for (const re of b.interdits || []) if (re.test(cible)) problemes.push(`${b.fichier} : HTML encore fabriqué sur place ${re}`);
+  }
+  if (/from "[^"]*emailClientModele\.mjs"/.test(src) && !problemes.length) console.log(`  migré       ${e.libelle} (${e.contenu})`);
   else if (/EMAIL_CLIENT_INTERDIT/.test(src)) console.log(`  interdit    ${e.libelle} (${e.contenu})`);
-  else signaler(`${e.libelle} — ne passe pas encore par le modèle (${e.contenu}, envoi par ${e.canal})`);
+  else signaler(`${e.libelle} — ne passe pas (entièrement) par le modèle (${e.contenu}, envoi par ${e.canal})${problemes.length ? ` : ${problemes.join(" ; ")}` : ""}`);
 }
 
 function fichiers(dossier) {
@@ -309,6 +334,50 @@ for (const m of erreursStatiques) verifier(false, m);
 if (avertissements.length) {
   console.log(`  À migrer (tâche 14b) — ${avertissements.length} avertissement(s), non bloquant(s) en mode inventaire :`);
   for (const a of avertissements) console.log(`   ⚠ ${a}`);
+}
+
+// ─── 10. Les 5 vrais constructeurs (code migré, tâche 14b) ──────────────────
+console.log("10. Les 5 e-mails clients produits par le code migré (données fictives)");
+{
+  const APP = "https://planning-chantiers.vercel.app";
+  const client = { prenom: "Alice", nom: "Exemple" };
+  const action = { action_title: "Signer la lettre de mission (fictif)", step_label: "Signature", due_date: "2026-12-18", relance_rule: "J+2 puis J+5 (interne)", document_drive_attendu: true, justificatif_drive_url: "https://drive.google.com/file/d/fictif", responsable: "Client" };
+  const reels = [
+    ["invitation", construireCourriel({ prenom: "Alice", nom: "Exemple", lien: lienPortail(APP, "jeton-fictif", "invite"), renvoi: false })],
+    ["nouvel accès", construireCourriel({ prenom: "Alice", nom: "Exemple", lien: lienPortail(APP, "jeton-fictif", "recovery"), renvoi: true })],
+    ["pièces", construireEmailPieces({ prenom: "Alice", pieces: ["Avis d'imposition (fictif)", "Bulletins de salaire (fictif)"], signataire: "Camille Exemple" })],
+    ["action client", construireEmailActionClient({ action, client })],
+    ["relance client", construireEmailRelanceClient({ action, client, joursRetard: 3 })],
+    ["confirmation prospect", (() => { const c = construireConfirmation({ reponse: { titre: "Immeuble fictif", ville: "Villefictive", coordonnees: { nom: "Camille Exemple", telephone: "0600000000", email: "camille@groupe-profero.com", source: "conseiller" } }, referenceOpp: "OPP-0000-0000", prospect: { prenom: "Alice", nom: "Exemple" }, lienPage: `${APP}/o/jeton-fictif` }); return { sujet: c.subject, html: c.html, texte: c.text }; })()],
+  ];
+  for (const [nom, e] of reels) {
+    verifier(e.html.includes("Profero <span") && e.html.includes(M.PIED_EMAIL) && e.texte.startsWith("PROFERO INVEST"), `${nom} : produit par le modèle unique`);
+    verifier(/vous/i.test(e.texte) && !/\btu\b|\bt'|\bton\b|\bta\b|\btes\b/i.test(e.texte.replace(/\bta(?:che|ux)\b/gi, "")), `${nom} : vouvoiement, aucun tutoiement`);
+    for (const interdit of ["Bonjour Client", "Relance prévue", "Règle de relance", "drive.google", "page=crm", "mission_action", "J+2", "honoraires", "vendeur", "agence", "prix négocié", "bloquée"]) {
+      verifier(!`${e.sujet}${e.html}${e.texte}`.includes(interdit), `${nom} : aucun terme ni lien interne « ${interdit} »`);
+    }
+  }
+  verifier(estResponsableClient("Client") && estResponsableClient(" Client ") && !estResponsableClient("Camille") && !estResponsableClient("client final"), "responsable « Client » reconnu exactement");
+  refuse(() => construireEmailActionClient({ action: { action_title: "  " }, client }), "champ_obligatoire", "action client sans titre : e-mail non construit");
+  refuse(() => construireEmailPieces({ prenom: "Alice", pieces: [] }), "champ_obligatoire", "pièces : liste vide, e-mail non construit");
+  refuse(() => construireCourriel({ prenom: "A", lien: "https://autre-domaine.example/espace-client", renvoi: false }), "lien_refuse", "invitation : lien hors application refusé");
+  refuse(() => construireConfirmation({ reponse: { titre: "T" }, referenceOpp: "R", prospect: {}, lienPage: "https://autre-domaine.example/o/x" }), "lien_refuse", "confirmation : lien hors application refusé");
+
+  // CRM.jsx contient plusieurs e-mails : seul celui du « Client » passe par le modèle, les internes restent internes.
+  const crm = lire("src/Invest/CRM.jsx");
+  const entre = (debut, fin) => { const i = crm.indexOf(debut); const j = crm.indexOf(fin, i + debut.length); return i >= 0 && j > i ? crm.slice(i, j) : ""; };
+  const aiguillage = entre("const missionEmailPourResponsable = ", "const MISSION_CALENDAR_TIMEZONE");
+  verifier(/if \(estResponsableClient\(action\?\.responsable\)\) \{\s*const e = construireEmailActionClient\(\{ action, client \}\);/.test(aiguillage) && aiguillage.indexOf("construireEmailActionClient(") < aiguillage.indexOf("missionBuildNotificationEmail("), "CRM : responsable « Client » → e-mail au modèle, avant tout e-mail interne");
+  const bouton = entre("const notifyActionByEmail = async", "const addActionToAgenda = async");
+  verifier(bouton.includes("missionEmailPourResponsable(") && !bouton.includes("missionBuildNotificationEmail("), "CRM, bouton « Mail » d'une tâche : passe par l'aiguillage Client / interne");
+  verifier(/catch \(err\) \{[\s\S]{0,200}E-mail au client non envoyé/.test(bouton) && bouton.indexOf("missionEmailPourResponsable(") < bouton.indexOf('functions.invoke("send-mission-email"'), "CRM, bouton « Mail » : e-mail client non construit → erreur visible, rien n'est envoyé");
+  const assign = entre("const assignerTacheCollaborateur = async", 'await supabase.from("invest_notes").insert({');
+  const iClient = assign.indexOf("if (estResponsableClient(owner))");
+  verifier(iClient > 0 && assign.indexOf("construireEmailActionClient(", iClient) > iClient && iClient < assign.indexOf('functions.invoke("send-mission-email"'), "CRM, tâche assignée au « Client » : e-mail au modèle, construit avant l'envoi");
+  verifier(/htmlBody: htmlBody \|\| emailContent\.htmlBody,\s*actionUrl: lienTache,/.test(assign), "CRM, tâche assignée : le lien interne de la tâche n'est pas transmis pour le client");
+  const fin = entre("const notifyActionCompletionToMatthieu = async", "const updateAction = async");
+  verifier(/to: MISSION_COMPLETION_NOTIFICATION_EMAIL,/.test(fin), "CRM, « Tâche complétée » : e-mail interne à une adresse fixe (jamais au client)");
+  verifier((crm.match(/functions\.invoke\("send-mission-email"/g) || []).length === 3, "CRM : 3 envois send-mission-email recensés (bouton Mail, tâche assignée, tâche complétée)");
 }
 
 console.log(`\n${ok} contrôles réussis, ${echecs.length} échec(s).`);

@@ -28,6 +28,7 @@ import {
 } from "./_shared";
 import { creerNotificationInvest } from "./notifications";
 import { decrireRelance, analyserRelance } from "./relances.mjs";
+import { estResponsableClient, construireEmailActionClient } from "./emailsMissionClient";
 import Simulateur from "./Simulateur";
 
 function ClientStrategyCard({ client, T=THEMES_INV.dark, onSaved }) {
@@ -1923,6 +1924,18 @@ const missionBuildNotificationEmail = (action = {}, client = {}) => {
   `;
   return { subject, body, htmlBody, actionUrl };
 };
+// E-mail d'une tâche : responsable « Client » → e-mail au CLIENT, au modèle unique
+// des e-mails clients (emailsMissionClient, tâche 14b du portail) ; sinon e-mail
+// interne au collaborateur (inchangé). Jamais l'e-mail interne vers un client.
+// Une erreur du modèle (titre manquant…) est levée : l'appelant l'affiche et
+// n'envoie rien.
+const missionEmailPourResponsable = (action = {}, client = {}) => {
+  if (estResponsableClient(action?.responsable)) {
+    const e = construireEmailActionClient({ action, client });
+    return { subject: e.sujet, body: e.texte, htmlBody: e.html, actionUrl: "", pourClient: true };
+  }
+  return { ...missionBuildNotificationEmail(action, client), pourClient: false };
+};
 const MISSION_CALENDAR_TIMEZONE = "Europe/Paris";
 const MISSION_CALENDAR_DEFAULT_DURATION_MINUTES = 60;
 const missionCalendarAddOneDay = (isoDate = "") => {
@@ -2658,7 +2671,19 @@ function MissionParcoursClientCard({ client, T=THEMES_INV.dark, profil, onClient
         .eq("responsable", action.responsable);
       setActions(prev => prev.map(a => a.responsable === action.responsable ? { ...a, responsable_email: email } : a));
     }
-    const { subject, body, htmlBody, actionUrl } = missionBuildNotificationEmail({ ...action, responsable_email: email }, client);
+    let contenuEmail;
+    try {
+      contenuEmail = missionEmailPourResponsable({ ...action, responsable_email: email }, client);
+    } catch (err) {
+      // E-mail client non construit (modèle) : rien ne part, l'erreur est visible et notée sur la tâche.
+      const msg = `E-mail au client non envoyé : ${err?.message || "contenu refusé par le modèle des e-mails clients"}`;
+      const failPatch = { notification_status: "erreur_envoi", notification_error: msg, updated_at: new Date().toISOString() };
+      setActions(prev => prev.map(a => a.id === action.id ? { ...a, ...failPatch } : a));
+      await supabase.from("invest_mission_actions").update(failPatch).eq("id", action.id);
+      setError(msg);
+      return;
+    }
+    const { subject, body, htmlBody, actionUrl } = contenuEmail;
     const preparingPatch = {
       responsable_email: email || action.responsable_email || null,
       notification_status: email ? "envoi_en_cours" : "bloque_sans_email",
@@ -3311,8 +3336,8 @@ function FicheClient({ id, profil, onRetour, T=THEMES_INV.dark, onOpenStructurat
 
     const actionUrl = missionBuildActionUrl(id, createdAction?.id, assignedStep?.key) || buildFallbackClientUrl(createdAction?.id);
     const emailContent = missionBuildNotificationEmail({ ...createdAction, responsable:owner, responsable_email:email, step_label:assignedStep.label, step_key:assignedStep.key, action_title:title, due_date:due || createdAction?.due_date, id:createdAction?.id }, client);
-    const subject = `[Profero Invest] Tâche client — ${title}`;
-    const body = [
+    let subject = `[Profero Invest] Tâche client — ${title}`;
+    let body = [
       `Bonjour ${owner || ""},`,
       "",
       "Une tâche client t'est assignée depuis la fiche CRM Profero Invest.",
@@ -3328,7 +3353,7 @@ function FicheClient({ id, profil, onRetour, T=THEMES_INV.dark, onOpenStructurat
       "Profero Invest",
     ].filter(Boolean).join("\n");
 
-    const htmlBody = `
+    let htmlBody = `
       <div style="font-family:Arial,Helvetica,sans-serif;background:#f8fafc;padding:24px;color:#0f172a;">
         <div style="max-width:640px;margin:0 auto;background:#ffffff;border:1px solid #e5e7eb;border-radius:16px;overflow:hidden;">
           <div style="background:#111827;color:#ffffff;padding:18px 22px;">
@@ -3351,6 +3376,25 @@ function FicheClient({ id, profil, onRetour, T=THEMES_INV.dark, onOpenStructurat
       </div>
     `;
 
+    // Tâche confiée au « Client » : il reçoit l'e-mail client au modèle unique (tâche 14b
+    // du portail), jamais l'e-mail interne ci-dessus (tutoiement, lien vers l'application bureau).
+    let lienTache = actionUrl;
+    if (estResponsableClient(owner)) {
+      try {
+        const e = construireEmailActionClient({ action: { action_title: title, step_label: assignedStep.label, due_date: due || createdAction?.due_date }, client });
+        subject = e.sujet; body = e.texte; htmlBody = e.html; lienTache = "";
+      } catch (err) {
+        const msg = `E-mail au client non envoyé : ${err?.message || "contenu refusé par le modèle des e-mails clients"}`;
+        try {
+          await supabase.from("invest_mission_actions").update({ notification_status: "erreur_envoi", notification_error: msg, updated_at: new Date().toISOString() }).eq("id", createdAction.id);
+        } catch {}
+        setAssigningCollaboratorTask(false);
+        alert("Tâche créée, mais " + msg);
+        charger();
+        return;
+      }
+    }
+
     let data = null;
     let error = null;
     try {
@@ -3366,7 +3410,7 @@ function FicheClient({ id, profil, onRetour, T=THEMES_INV.dark, onOpenStructurat
           senderEmail: MISSION_AUTOMATION_ACCOUNT_EMAIL,
           fromEmail: MISSION_AUTOMATION_ACCOUNT_EMAIL,
           htmlBody: htmlBody || emailContent.htmlBody,
-          actionUrl,
+          actionUrl: lienTache,
         },
       });
       data = res.data;

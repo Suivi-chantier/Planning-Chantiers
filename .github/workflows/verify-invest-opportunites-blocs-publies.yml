@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - 'src/Invest/opportunites/**'
+      - 'supabase/functions/_partage/emailClientModele.mjs'
       - 'api/_lib/opportunitePublique.js'
       - 'api/_lib/opportuniteEmails.js'
       - 'api/_lib/opportuniteInteretRoute.js'

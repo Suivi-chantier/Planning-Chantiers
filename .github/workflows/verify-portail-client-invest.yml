@@ -123,6 +123,12 @@ on:
       - 'src/Invest/opportunites/emailsDemande.mjs'
       - 'api/_lib/opportuniteEmails.js'
       - 'supabase/functions/send-mission-email/**'
+      - 'supabase/functions/_partage/emailsMissionClient.mjs'
+      - 'src/Invest/emailsMissionClient.js'
+      - 'src/Invest/crm/emailPieces.*'
+      - 'src/Invest/CRM.jsx'
+      - 'supabase/functions/send-mission-daily-reminders/**'
+      - 'docs/projets/captures/portail-t14b/**'
       - '.github/workflows/verify-portail-client-invest.yml'
 
 permissions:

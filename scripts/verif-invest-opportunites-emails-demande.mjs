@@ -35,7 +35,8 @@ const ADRESSE_BIEN = "12 rue Fictive des Tests";
 const CONSEILLER = "camille.fictive@groupe-profero.com";
 const CONTACT = "contact@groupe-profero.com";
 const EXPEDITEUR = "Profero Invest <invest@groupe-profero.com>";
-const APP = "https://app.exemple.test";
+// Adresse de l'application : seul domaine accepté par le modèle des e-mails clients (tâche 14b).
+const APP = "https://planning-chantiers.vercel.app";
 const colonne = () => ({
   titre: "Immeuble de rapport fictif", ville: "Exempleville", secteur: "exempleville", strategie: "locatif", reference_bien: "PFI-9999",
   adresse: ADRESSE_BIEN, description: "Deux T2.", points_forts: ["Gare"], mentions: [], indicateurs: [], financement: [], logements: [], photos: [],
@@ -236,6 +237,23 @@ test("6. demande interne complète (tous les champs, date, lien application) ; H
 });
 
 // ─── 7. Limite 24 h ─────────────────────────────────────────────────────────
+test("5b. confirmation au modèle unique des e-mails clients (tâche 14b) ; lien de page refusé par le modèle → confirmation NON envoyée, raison notée, demande interne envoyée", async () => {
+  const { resend } = await envoyer();
+  const c = confirmationDe(resend.appels).corps;
+  assert.ok(c.html.includes("Profero <span") && c.text.startsWith("PROFERO INVEST"), "en-tête du modèle unique");
+  assert.ok(c.html.includes(`href="${APP}/o/${JETON}"`), "bouton vers la page publique");
+  const ko = await envoyer({ config: { appUrl: "https://app.exemple.test" } });
+  assert.equal(ko.r.statut, 200, "la demande reste enregistrée");
+  assert.equal(confirmationDe(ko.resend.appels), undefined, "aucune confirmation cassée envoyée");
+  assert.ok(interneDe(ko.resend.appels), "demande interne envoyée");
+  assert.equal(ko.depot.lignes[0].confirmation_erreur, emails.RAISONS_ENVOI.modele);
+  assert.equal(emails.suiviEnvois(ko.depot.lignes[0]).confirmation.ton, "erreur", "visible au bureau dans « Demandes reçues »");
+  // Titre très long : objet raccourci, e-mail toujours construit.
+  const col = colonne(); col.titre = "T".repeat(200);
+  const l = emails.construireConfirmation({ reponse: pagePublique.reponsePublique(col, { opportuniteId: OPP_ID }), referenceOpp: "OPP-1", prospect: { prenom: "P".repeat(100), nom: "N".repeat(100) }, lienPage: "" });
+  assert.ok(l.subject.length <= 150 && l.subject.endsWith("(réf. OPP-1)"));
+});
+
 test("7. au plus une confirmation par adresse et par opportunité sur 24 h ; la demande interne part toujours ; limite illisible → pas d'envoi", async () => {
   const depot = depotMemoire();
   const a = await envoyer({ depot });
@@ -333,7 +351,7 @@ test("10. envoiResend : clé absente → aucun appel ; minuterie ; aucune donné
 test("11. module pur, adresse contact@ définie une fois, /api/send-email ni appelé ni modifié, route branchée, 11 fonctions Vercel", () => {
   const pur = lire("src/Invest/opportunites/emailsDemande.mjs").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/[^\n]*/gm, "");
   assert.ok(!/supabase|Date\.now|new Date\(\)|Math\.random|fetch\(|require\(|process\.env/.test(pur), "module pur");
-  assert.deepEqual([...pur.matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]), ["../ficheClientInvestisseur.mjs", "./supports/carteConseiller.mjs", "./supports/lieuPublic.mjs", "./canalLien.mjs"], "tâche 7 réseaux : + la liste fermée des provenances (module pur)");
+  assert.deepEqual([...pur.matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]), ["../ficheClientInvestisseur.mjs", "./supports/carteConseiller.mjs", "./supports/lieuPublic.mjs", "./canalLien.mjs", "../../../supabase/functions/_partage/emailClientModele.mjs"], "tâche 7 réseaux : + la liste fermée des provenances (module pur) ; tâche 14b portail : + le modèle unique des e-mails clients (module pur)");
   assert.equal(lire("src/Invest/opportunites/emailsDemande.js").trim(), 'export * from "./emailsDemande.mjs";');
   assert.equal((pur.match(/contact@groupe-profero\.com/g) || []).length, 1, "une seule définition");
   for (const f of ["api/_lib/opportuniteEmails.js", "api/_lib/envoiResend.js", "api/_lib/opportuniteInteret.js", "api/_lib/opportuniteInteretRoute.js"]) {

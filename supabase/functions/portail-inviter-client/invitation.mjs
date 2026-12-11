@@ -1,6 +1,11 @@
 // supabase/functions/portail-inviter-client/invitation.mjs — logique PURE de l'invitation
 // d'un client au portail (aucun réseau, aucune base, aucune horloge). Testée dans Node
-// par scripts/verif-portail-invitation.mjs ; importée par index.ts.
+// par scripts/verif-portail-invitation.mjs ; importée par index.ts. Seul import : le
+// modèle unique des e-mails clients (module pur partagé, déployé avec la fonction).
+
+import { construireEmailClient, ErreurModeleEmail } from "../_partage/emailClientModele.mjs";
+
+export { ErreurModeleEmail };
 
 const COURRIEL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -42,9 +47,13 @@ export function lienPortail(site, tokenHash, type) {
   return `${base}/espace-client?token_hash=${encodeURIComponent(tokenHash)}&type=${t}`;
 }
 
-const echapper = (v) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-
-/** Courriel en français. `lien` n'apparaît que dans le corps du message. */
+/**
+ * Courriel en français, au MODÈLE UNIQUE des e-mails clients (tâche 14b du portail :
+ * ../_partage/emailClientModele.mjs). Même contenu qu'avant (salutation, présentation de
+ * l'espace, consigne, bouton « Choisir mon mot de passe », mention d'ignorer).
+ * `lien` n'apparaît que dans le corps du message. Un lien refusé par le modèle (autre
+ * domaine que l'application, pas https) lève ErreurModeleEmail : aucun courriel ne part.
+ */
 export function construireCourriel({ prenom, nom, lien, renvoi }) {
   const appel = String(prenom || "").trim() || String(nom || "").trim();
   const bonjour = appel ? `Bonjour ${appel},` : "Bonjour,";
@@ -53,16 +62,17 @@ export function construireCourriel({ prenom, nom, lien, renvoi }) {
     ? "Voici un nouveau lien pour accéder à votre espace client Profero Invest."
     : "Votre conseiller Profero Invest vous ouvre votre espace client : vous y suivrez l'avancement de votre accompagnement et retrouverez les documents qu'il partage avec vous.";
   const consigne = "Cliquez sur le bouton ci-dessous pour choisir votre mot de passe. Ce lien est à usage unique et valable peu de temps ; s'il a expiré, demandez simplement un nouvel envoi à votre conseiller.";
-  const texte = [bonjour, "", intro, "", consigne, "", lien, "", "Si vous n'êtes pas à l'origine de cette demande, ignorez ce message.", "", "L'équipe Profero Invest"].join("\n");
-  const html = `<div style="font-family:Arial,Helvetica,sans-serif;background:#f7f1e5;padding:24px;color:#111827;">
-  <div style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #e5e7eb;border-radius:14px;overflow:hidden;">
-    <div style="background:#071426;color:#fff;padding:18px 22px;"><div style="font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#d6a84c;font-weight:700;">Profero Invest</div><div style="font-size:20px;font-weight:800;margin-top:4px;">Votre espace client</div></div>
-    <div style="padding:22px;line-height:1.55;font-size:15px;">
-      <p style="margin:0 0 12px;">${echapper(bonjour)}</p>
-      <p style="margin:0 0 12px;">${echapper(intro)}</p>
-      <p style="margin:0 0 18px;">${echapper(consigne)}</p>
-      <p style="margin:0 0 18px;"><a href="${echapper(lien)}" style="display:inline-block;background:#d6a84c;color:#071426;text-decoration:none;font-weight:800;padding:12px 20px;border-radius:10px;">Choisir mon mot de passe</a></p>
-      <p style="margin:0;color:#6b7280;font-size:13px;">Si vous n'êtes pas à l'origine de cette demande, ignorez ce message.</p>
-    </div></div></div>`;
-  return { sujet, texte, html };
+  const e = construireEmailClient({
+    sujet,
+    surtitre: "Votre espace client",
+    titre: renvoi ? "Votre nouveau lien d'accès" : "Bienvenue dans votre espace client",
+    apercu: renvoi ? "Un nouveau lien pour accéder à votre espace client." : "Choisissez votre mot de passe pour suivre votre projet.",
+    salutation: bonjour,
+    paragraphes: [intro, consigne],
+    bouton: { libelle: "Choisir mon mot de passe", lien },
+    signature: ["L'équipe Profero Invest"],
+    raisonEnvoi: "Vous recevez cet e-mail parce que vous êtes accompagné par Profero Invest et que votre conseiller vous a ouvert un espace client.",
+    mentions: ["Si vous n'êtes pas à l'origine de cette demande, ignorez ce message."],
+  });
+  return { sujet: e.sujet, texte: e.texte, html: e.html };
 }
