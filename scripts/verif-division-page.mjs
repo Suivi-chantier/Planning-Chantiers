@@ -241,10 +241,10 @@ const { JOURNAL_MAJ } = await import(pathToFileURL(join(racine, "src/Renovation/
 const entree = JOURNAL_MAJ.find((e) => e.pages?.some((p) => p.id === "plan_v2") && /^Nouvelle page Plan v2/.test(e.titre));
 ok(entree && /^Nouvelle page Plan v2/.test(entree.titre) && entree.type === "nouveaute" && entree.quoi && entree.comment,
   "journalMaj.js : entrée « Nouvelle page Plan v2 : … » (historique)");
-const espace = JOURNAL_MAJ[0];
-ok(espace.date === "2026-12-10" && espace.type === "nouveaute" && /^Profero Plan devient un espace du portail/.test(espace.titre)
+const espace = JOURNAL_MAJ.find((e) => /^Profero Plan devient un espace du portail/.test(e.titre));
+ok(espace && espace.date === "2026-12-10" && espace.type === "nouveaute" && /^Profero Plan devient un espace du portail/.test(espace.titre)
   && espace.pages.length === 1 && espace.pages[0].id === "plan_v2" && espace.pages[0].label === "Profero Plan" && espace.quoi && espace.comment,
-  "journalMaj.js : entrée du 10/12/2026 en tête, « Profero Plan devient un espace du portail… »");
+  "journalMaj.js : entrée du 10/12/2026, « Profero Plan devient un espace du portail… »");
 ok(JOURNAL_MAJ.filter((e) => e.pages?.some((p) => p.id === "plan_v2")).every((e) => e.pages.find((p) => p.id === "plan_v2").label === "Profero Plan"),
   "journalMaj.js : les étiquettes de page des entrées Profero Plan s'affichent « Profero Plan »");
 

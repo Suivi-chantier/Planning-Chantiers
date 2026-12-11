@@ -192,6 +192,9 @@ export default function PageNotesOuvriers({ T, branch = "renovation", chantiers 
   });
 
   return (
+    // Page autonome : la zone de contenu de l'application coupe ce qui dépasse
+    // (overflow hidden), la page doit donc porter son propre défilement.
+    <div style={integre ? undefined : { flex: 1, minHeight: 0, overflowY: "auto" }}>
     <div style={{ padding: integre ? 0 : 20, display: "flex", flexDirection: "column", gap: 12, maxWidth: 980 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
         <Icon as={StickyNote} size={integre ? 15 : 19} color={acc.accent}/>
@@ -327,6 +330,7 @@ export default function PageNotesOuvriers({ T, branch = "renovation", chantiers 
           )}
         </>
       )}
+    </div>
     </div>
   );
 }

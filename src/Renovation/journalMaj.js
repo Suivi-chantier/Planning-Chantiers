@@ -23,6 +23,14 @@ export const TYPES_MAJ = {
 
 export const JOURNAL_MAJ = [
   {
+    date: "2026-12-11",
+    type: "correctif",
+    titre: "Notes des ouvriers : la page défile de nouveau",
+    pages: [{ id: "notes-ouvriers", label: "Notes des ouvriers" }],
+    quoi: "Sur la page Notes des ouvriers, on ne pouvait pas descendre plus bas que ce qui tenait à l'écran : les notes du bas de la liste étaient inaccessibles.",
+    comment: "La page défile maintenant normalement à la molette ou au doigt, jusqu'à la dernière note.",
+  },
+  {
     date: "2026-12-10",
     type: "nouveaute",
     titre: "Profero Plan devient un espace du portail, ouvert à tout le bureau",
