@@ -75,6 +75,12 @@ verify_jwt = true
 [functions.portail-depot-document]
 verify_jwt = true
 
+# ── Portail client : récapitulatif hebdomadaire (tâche 14). Appel serveur seulement :
+# le dispatcher Vercel présente la clé serveur du projet, vérifiée dans le code
+# (_partage/pushServeur.estAppelServeur, comme send-push). JWT exigé. ──
+[functions.portail-recap-hebdo]
+verify_jwt = true
+
 # ── Notifications sur téléphone (projet notifications-push) : JWT exigé ──
 # L'appelant est ensuite identifié dans le code (collaborateur actif, rôle
 # bureau, jamais « ouvrier »). Les envois automatiques de send-push (tâche 2)
