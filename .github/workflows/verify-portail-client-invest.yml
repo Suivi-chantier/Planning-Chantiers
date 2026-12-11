@@ -113,6 +113,16 @@ on:
       - 'src/Invest/notificationsAuto.mjs'
       - 'src/Invest/notifications.jsx'
       - 'src/Renovation/relevesHeures.mjs'
+      - 'supabase/functions/_partage/emailClientModele.mjs'
+      - 'src/Portail/emailClientModele.js'
+      - 'scripts/verif-email-client-modele.mjs'
+      - 'scripts/lib/emailsClientsExemples.mjs'
+      - 'scripts/apercu-emails-clients.mjs'
+      - 'docs/projets/captures/portail-t14a/**'
+      - 'src/Invest/crm/FicheDocuments.jsx'
+      - 'src/Invest/opportunites/emailsDemande.mjs'
+      - 'api/_lib/opportuniteEmails.js'
+      - 'supabase/functions/send-mission-email/**'
       - '.github/workflows/verify-portail-client-invest.yml'
 
 permissions:
@@ -171,3 +181,5 @@ jobs:
         run: node scripts/verif-portail-messages.mjs
       - name: Alerte au bureau à chaque message d'un client (une notification au conseiller, sinon au responsable d'équipe, sinon personne et c'est affiché ; une seule notification non lue par client en cas de rafale ; lue quand le bureau a lu ou répondu ; panne de notification = message enregistré quand même et trace visible ; déclencheurs sans SECURITY DEFINER ; heures ouvrées avec week-ends et jours fériés ; bandeau aux états distincts ; retour arrière avec sauvegarde)
         run: node scripts/verif-portail-alerte-messages.mjs
+      - name: Modèle unique des e-mails clients (chaque champ échappé, liens de bouton https vers les domaines autorisés seulement, version texte, aucune image ni ressource distante, taille, charte = CHARTE_FICHE, liens du conseiller = espace client, module pur, un aperçu par e-mail recensé ; envois aux clients pas encore migrés listés en avertissement jusqu'à la fin de la tâche 14b)
+        run: node scripts/verif-email-client-modele.mjs
