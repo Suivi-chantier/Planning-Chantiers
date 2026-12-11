@@ -1,0 +1,388 @@
+// src/Invest/quotidien/quotidienCollecte.mjs — Quotidien immobilier, tâche 15 du projet portail-client-invest :
+// catalogue des sources officielles, lecture (parsing) de ce qu'elles renvoient, normalisation des éléments et
+// état affiché au bureau. MODULE PUR : aucun accès réseau ni Supabase, aucune horloge, aucun effet de bord ; les
+// réponses des sources, la date d'édition et les variables d'environnement arrivent en paramètre. Façade front :
+// ./quotidienCollecte.js. Le téléchargement et l'écriture en base sont dans api/_cron/cron-quotidien-collecte.js.
+//
+// Règles (skill quotidien-immobilier) :
+//   - seulement des sources officielles ; la presse n'est pas collectée ;
+//   - UNE SOURCE EN ÉCHEC RESTE VISIBLE : une réponse illisible ou d'un format inattendu est un ÉCHEC avec motif,
+//     jamais « rien de nouveau » ; une page d'actualités sans aucune actualité reconnue est un format inattendu ;
+//   - une source qui demande une clé absente est « non configurée » (avec la clé manquante), jamais simulée.
+// Le week-end n'est pas collecté (passage du lundi au vendredi) : le passage du lundi reprend ce qui a été
+// publié depuis le vendredi, marqué « week_end » pour le récapitulatif du lundi.
+
+export const RUBRIQUES_QUOTIDIEN = ["taux", "conditions_bancaires", "lois", "fiscalite", "jurisprudence", "marche"];
+export const STATUTS_COLLECTE = ["reussie", "echec", "non_configuree"];
+export const STATUTS_PASSAGE = ["en_cours", "termine"];
+export const FENETRE_JOURS = 7;
+export const LONGUEURS = { titre: 300, resume: 600, lien: 600, cle: 300, motif: 400 };
+
+const MOTS_IMMOBILIER = /logement|loyer|immobili|construction|b[âa]timent|foncier|habitat|copropri|indice de r[ée]f[ée]rence des loyers|\bIRL\b|\bICC\b|\bILAT\b|permis de construire|mises? en chantier/i;
+
+// Codes de série Webstat : À CONFIRMER au moment de l'inscription (format de l'API non vérifiable sans clé).
+// Si le code ne renvoie aucune observation, la collecte est un ÉCHEC « série introuvable » (jamais « rien de nouveau »).
+export const SERIES_WEBSTAT = [
+  { code: "MIR1.M.FR.B.A22.A.R.A.2254U6.EUR.N", libelle: "Taux moyen des crédits nouveaux à l'habitat aux particuliers" },
+];
+
+/**
+ * Catalogue des sources. `cles` : variables d'environnement (côté Vercel) nécessaires ; vide = source ouverte.
+ * `verifie` : format relevé sur la vraie source le 11/12/2026 (true) ou documenté mais non vérifiable sans clé (false).
+ */
+export const SOURCES_QUOTIDIEN = [
+  { id: "banque_de_france", nom: "Banque de France — Webstat (taux des crédits à l'habitat)", rubrique: "taux", format: "webstat",
+    site: "https://webstat.banque-france.fr/", cles: ["WEBSTAT_API_KEY"], verifie: false,
+    inscription: "compte et clé d'API Webstat (webstat.banque-france.fr, gratuit)" },
+  { id: "legifrance", nom: "Légifrance — Journal officiel (textes logement, bail, urbanisme)", rubrique: "lois", format: "legifrance",
+    site: "https://www.legifrance.gouv.fr/", cles: ["PISTE_CLIENT_ID", "PISTE_CLIENT_SECRET"], verifie: false,
+    inscription: "application PISTE (piste.gouv.fr, gratuit) abonnée à l'API Légifrance" },
+  { id: "judilibre", nom: "Judilibre — Cour de cassation, 3e chambre civile", rubrique: "jurisprudence", format: "judilibre",
+    site: "https://www.courdecassation.fr/", cles: ["PISTE_CLIENT_ID", "PISTE_CLIENT_SECRET"], verifie: false,
+    inscription: "même application PISTE, abonnée aussi à l'API Judilibre" },
+  { id: "bofip", nom: "BOFiP-Impôts — actualités", rubrique: "fiscalite", format: "rss",
+    url: "https://bofip.impots.gouv.fr/bofip/ext/rss.xml?actualites=1", site: "https://bofip.impots.gouv.fr/", cles: [], verifie: true },
+  { id: "service_public", nom: "Service-public.fr — actualités des particuliers", rubrique: "lois", format: "html_service_public",
+    url: "https://www.service-public.gouv.fr/particuliers/actualites", site: "https://www.service-public.gouv.fr/", cles: [], verifie: true },
+  { id: "anil", nom: "ANIL — actualités du logement", rubrique: "lois", format: "html_anil",
+    url: "https://www.anil.org/actualites-evenements/", site: "https://www.anil.org/", cles: [], verifie: true },
+  { id: "insee", nom: "INSEE — publications conjoncturelles (logement, loyers, construction)", rubrique: "marche", format: "rss",
+    url: "https://www.insee.fr/fr/flux/3", site: "https://www.insee.fr/", cles: [], verifie: true, filtre: MOTS_IMMOBILIER },
+];
+
+export const sourceParId = (id) => SOURCES_QUOTIDIEN.find((s) => s.id === id) || null;
+
+/** Erreur de format : la source a répondu, mais pas ce qu'on attendait. Toujours un ÉCHEC visible. */
+export class ErreurFormat extends Error {
+  constructor(message) { super(message); this.name = "ErreurFormat"; }
+}
+
+// ── Texte ────────────────────────────────────────────────────────────────────────────────────────────────
+const ENTITES = { amp: "&", lt: "<", gt: ">", quot: "\"", apos: "'", nbsp: " ", hellip: "…", rsquo: "’", lsquo: "‘", laquo: "«", raquo: "»",
+  eacute: "é", egrave: "è", ecirc: "ê", agrave: "à", acirc: "â", ccedil: "ç", ocirc: "ô", ucirc: "û", icirc: "î", euml: "ë", iuml: "ï", ndash: "–", mdash: "—", euro: "€", deg: "°" };
+export function decoderEntites(t) {
+  return String(t ?? "").replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => {
+    if (e[0] === "#") {
+      const n = e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+      return Number.isFinite(n) && n > 0 && n < 0x110000 ? String.fromCodePoint(n) : "";
+    }
+    return Object.prototype.hasOwnProperty.call(ENTITES, e.toLowerCase()) ? ENTITES[e.toLowerCase()] : m;
+  });
+}
+/** Texte lisible : CDATA ouvert, balises retirées, entités décodées, blancs réduits, longueur bornée. */
+export function nettoyerTexte(t, max = 10000) {
+  const s = decoderEntites(String(t ?? "").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+    .replace(/<\/?(?:abbr|span|em|strong|a|b|i|sup|sub)\b[^>]*>/gi, "").replace(/<[^>]*>/g, " "))
+    .replace(/<[^>]*>/g, " ").replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim();
+  return s.length > max ? `${s.slice(0, max - 1).trimEnd()}…` : s;
+}
+
+// ── Dates (jour calendaire « AAAA-MM-JJ », heure de Paris ; aucune horloge) ────────────────────────────────
+const MOIS = { janvier: 1, fevrier: 2, février: 2, mars: 3, avril: 4, mai: 5, juin: 6, juillet: 7, aout: 8, août: 8, septembre: 9, octobre: 10, novembre: 11, decembre: 12, décembre: 12 };
+const jourValide = (a, m, j) => {
+  const d = new Date(Date.UTC(a, m - 1, j));
+  return a >= 1990 && a <= 2100 && d.getUTCFullYear() === a && d.getUTCMonth() === m - 1 && d.getUTCDate() === j;
+};
+const iso = (a, m, j) => `${a}-${String(m).padStart(2, "0")}-${String(j).padStart(2, "0")}`;
+/** Jour de Paris d'un instant (Date ou chaîne horodatée). null si illisible. */
+export function jourParis(instant) {
+  const d = instant instanceof Date ? instant : new Date(String(instant ?? ""));
+  if (Number.isNaN(d.getTime())) return null;
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+}
+/** Lit une date de publication : « 11 décembre 2026 », « 1er décembre 2026 », « 09/12/2026 », ISO, RFC 822. */
+export function lireDate(texte) {
+  const t = nettoyerTexte(texte, 200);
+  if (!t) return null;
+  let m = t.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (m) return jourValide(+m[1], +m[2], +m[3]) ? iso(+m[1], +m[2], +m[3]) : null;
+  if (/^\d{4}-\d{2}-\d{2}T/.test(t) || /^[A-Z][a-z]{2}, \d{1,2} [A-Z][a-z]{2} \d{4}/.test(t)) return jourParis(t);
+  m = t.match(/\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/);
+  if (m) return jourValide(+m[3], +m[2], +m[1]) ? iso(+m[3], +m[2], +m[1]) : null;
+  m = t.toLowerCase().match(/\b(\d{1,2})(?:er)?\s+(janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[uû]t|septembre|octobre|novembre|d[ée]cembre)\s+(\d{4})\b/);
+  if (m) { const mo = MOIS[m[2]]; return jourValide(+m[3], mo, +m[1]) ? iso(+m[3], mo, +m[1]) : null; }
+  return null;
+}
+const versJour = (s) => { const [a, m, j] = String(s).split("-").map(Number); return Date.UTC(a, m - 1, j); };
+export const ajouterJours = (jour, n) => new Date(versJour(jour) + n * 86400000).toISOString().slice(0, 10);
+/** 0 = dimanche … 6 = samedi. */
+export const jourSemaine = (jour) => new Date(versJour(jour)).getUTCDay();
+export const estJourOuvre = (jour) => { const j = jourSemaine(jour); return j >= 1 && j <= 5; };
+
+/**
+ * Période d'un élément pour les brouillons : le passage du LUNDI reprend tout ce qui a été publié avant le lundi
+ * (samedi, dimanche, et vendredi après le passage du matin) → « week_end » (récapitulatif du lundi).
+ */
+export function periodeElement(datePublication, edition) {
+  return jourSemaine(edition) === 1 && datePublication && datePublication < edition ? "week_end" : "jour";
+}
+
+// ── Lecture des réponses ───────────────────────────────────────────────────────────────────────────────
+const champXml = (bloc, nom) => {
+  const m = bloc.match(new RegExp(`<${nom}\\b[^>]*>([\\s\\S]*?)</${nom}>`, "i"));
+  return m ? m[1].replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").trim() : "";
+};
+/** Flux RSS 2.0. Un flux valide sans <item> = source lue, rien de nouveau. Autre chose qu'un flux = ErreurFormat. */
+export function parserRss(xml) {
+  const t = String(xml ?? "");
+  if (!/<rss\b[^>]*>/i.test(t) || !/<channel\b[^>]*>/i.test(t)) throw new ErreurFormat("la réponse n'est pas un flux RSS (page d'erreur ou format changé)");
+  if (!/<\/channel>/i.test(t)) throw new ErreurFormat("flux RSS incomplet (réponse coupée)");
+  return [...t.matchAll(/<item\b[^>]*>([\s\S]*?)<\/item>/gi)].map((m) => ({
+    titre: champXml(m[1], "title"), lien: champXml(m[1], "link"), description: champXml(m[1], "description"),
+    date: champXml(m[1], "pubDate") || champXml(m[1], "dc:date"), guid: champXml(m[1], "guid"), categorie: champXml(m[1], "category"),
+  }));
+}
+/** Page « Actualités » de service-public.gouv.fr (cartes data-test="carte"). Aucune carte = ErreurFormat. */
+export function parserServicePublic(html) {
+  const t = String(html ?? "");
+  const blocs = t.split(/data-test="carte"/).slice(1);
+  const items = [];
+  for (const b of blocs) {
+    const a = b.match(/<a\s[^>]*href="(https:\/\/www\.service-public\.(?:gouv\.)?fr\/particuliers\/actualites\/A\d+)"[^>]*>([\s\S]*?)<\/a>/i);
+    if (!a) continue;
+    const desc = (b.match(/data-test="carte-description"[^>]*>([\s\S]*?)<\/p>/i) || [])[1] || "";
+    const badge = (b.match(/data-test="carte-badge"[^>]*>([\s\S]*?)<\/p>/i) || [])[1] || "";
+    items.push({ titre: a[2], lien: a[1], date: desc, description: "", categorie: badge, guid: "" });
+  }
+  if (!items.length) throw new ErreurFormat("aucune actualité reconnue sur la page service-public.fr (structure de la page changée)");
+  return items;
+}
+/** Page « Toutes nos actualités » de l'ANIL (cartes news--item). Aucune carte = ErreurFormat. */
+export function parserAnil(html) {
+  const t = String(html ?? "");
+  const blocs = t.split(/class="bloc--cards-item news--item/).slice(1);
+  const items = [];
+  for (const b of blocs) {
+    const a = b.match(/<p class="title"[^>]*>\s*<a\s[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/i);
+    if (!a) continue;
+    const date = (b.match(/<p class="date">([\s\S]*?)<\/p>/i) || [])[1] || "";
+    const desc = (b.match(/<p class="desc">([\s\S]*?)<\/p>/i) || [])[1] || "";
+    items.push({ titre: a[2], lien: a[1], date, description: desc, categorie: "", guid: "" });
+  }
+  if (!items.length) throw new ErreurFormat("aucune actualité reconnue sur la page de l'ANIL (structure de la page changée)");
+  return items;
+}
+const lireJson = (texte, nom) => {
+  try { return typeof texte === "string" ? JSON.parse(texte) : texte; } catch { throw new ErreurFormat(`réponse ${nom} illisible (JSON attendu)`); }
+};
+/**
+ * Webstat (API « explore v2.1 », format NON VÉRIFIÉ sans clé) : { results: [{ series_key, time_period, obs_value }] }.
+ * Aucune observation = ÉCHEC « série introuvable » (un code de série faux ne doit jamais passer pour « rien de nouveau »).
+ */
+export function parserWebstat(texte, serie = SERIES_WEBSTAT[0]) {
+  const j = lireJson(texte, "Webstat");
+  if (!j || !Array.isArray(j.results)) throw new ErreurFormat("réponse Webstat inattendue (liste « results » absente)");
+  const obs = j.results.filter((r) => r && r.obs_value !== null && r.obs_value !== undefined && r.obs_value !== "" && Number.isFinite(Number(r.obs_value)) && (r.time_period || r.time_period_start));
+  if (!obs.length) throw new ErreurFormat(`série Webstat introuvable ou vide : ${serie.code} (code de série à vérifier)`);
+  return obs.map((r) => {
+    const periode = String(r.time_period || r.time_period_start).slice(0, 10);
+    const valeur = Number(r.obs_value).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return {
+      titre: `${serie.libelle} — ${periode} : ${valeur} %`, lien: "https://webstat.banque-france.fr/",
+      description: `Série Webstat ${serie.code}, période ${periode}, valeur publiée ${valeur} % (Banque de France).`,
+      // Pas de date de publication dans l'observation (la période n'en est pas une : un taux mensuel paraît plusieurs
+      // semaines après) : l'élément n'est donc jamais écarté comme « ancien » ; l'unicité série × période suffit.
+      date: "", guid: `${serie.code}|${periode}`, categorie: "",
+    };
+  });
+}
+/** Légifrance, recherche dans le fonds JORF (format documenté, NON VÉRIFIÉ sans clé). */
+export function parserLegifrance(texte) {
+  const j = lireJson(texte, "Légifrance");
+  if (!j || !Array.isArray(j.results)) throw new ErreurFormat("réponse Légifrance inattendue (liste « results » absente)");
+  return j.results.map((r) => {
+    const t = Array.isArray(r?.titles) && r.titles[0] ? r.titles[0] : {};
+    const id = String(t.cid || t.id || r?.id || "");
+    const d = r?.datePublication ?? r?.dateSignature ?? r?.date ?? "";
+    return { titre: t.title || r?.title || "", lien: /^JORFTEXT\d+$/.test(id) ? `https://www.legifrance.gouv.fr/jorf/id/${id}` : "",
+      description: r?.nature ? `Nature : ${r.nature}` : "", date: typeof d === "number" ? new Date(d).toISOString() : String(d || ""), guid: id, categorie: r?.nature || "" };
+  });
+}
+/** Judilibre, recherche (format documenté, NON VÉRIFIÉ sans clé). */
+export function parserJudilibre(texte) {
+  const j = lireJson(texte, "Judilibre");
+  if (!j || !Array.isArray(j.results)) throw new ErreurFormat("réponse Judilibre inattendue (liste « results » absente)");
+  return j.results.map((r) => ({
+    titre: r?.number ? `Cour de cassation, ${r.chamber === "civ3" ? "3e chambre civile" : (r.chamber || "chambre non précisée")}${lireDate(r.decision_date) ? `, ${jourFr(lireDate(r.decision_date))}` : ""}, n° ${r.number}` : "",
+    lien: /^[0-9a-f]{24}$/i.test(String(r?.id || "")) ? `https://www.courdecassation.fr/decision/${r.id}` : "",
+    description: [r?.summary, Array.isArray(r?.themes) ? r.themes.join(" ; ") : ""].filter(Boolean).join(" — "),
+    date: r?.decision_date || "", guid: String(r?.id || ""), categorie: r?.solution || "",
+  }));
+}
+export const PARSEURS = { rss: parserRss, html_service_public: parserServicePublic, html_anil: parserAnil, webstat: parserWebstat, legifrance: parserLegifrance, judilibre: parserJudilibre };
+
+// ── Requêtes (construites ici, envoyées par le job ; l'authentification est ajoutée par le job) ─────────────
+export const PISTE_JETON = "https://oauth.piste.gouv.fr/api/oauth/token";
+const MOTS_LEGIFRANCE = "logement bail loyer immobilier copropriété urbanisme construction location";
+const MOTS_JUDILIBRE = "bail copropriété vente immobilier construction location";
+/** Requête HTTP d'une source pour l'édition donnée (jour de Paris « AAAA-MM-JJ »). */
+export function requeteSource(source, { edition }) {
+  const debut = ajouterJours(edition, -FENETRE_JOURS);
+  switch (source.format) {
+    case "webstat": {
+      const s = SERIES_WEBSTAT[0];
+      const q = new URLSearchParams({ where: `series_key="${s.code}"`, order_by: "time_period_start desc", limit: "3" });
+      return { url: `https://webstat.banque-france.fr/api/explore/v2.1/catalog/datasets/observations/records?${q}`, methode: "GET", auth: "webstat" };
+    }
+    case "legifrance":
+      return { url: "https://api.piste.gouv.fr/dila/legifrance/lf-engine-app/search", methode: "POST", auth: "piste", corps: {
+        fond: "JORF", recherche: { champs: [{ typeChamp: "ALL", criteres: [{ typeRecherche: "UN_DES_MOTS", valeur: MOTS_LEGIFRANCE, operateur: "ET" }], operateur: "ET" }],
+          filtres: [{ facette: "DATE_PUBLICATION", dates: { start: debut, end: edition } }], pageNumber: 1, pageSize: 50, operateur: "ET",
+          sort: "PUBLICATION_DATE_DESC", typePagination: "DEFAUT" } } };
+    case "judilibre": {
+      const q = new URLSearchParams({ query: MOTS_JUDILIBRE, operator: "or", jurisdiction: "cc", chamber: "civ3", date_start: debut, date_end: edition, page_size: "50", sort: "date", order: "desc" });
+      return { url: `https://api.piste.gouv.fr/cassation/judilibre/v1.0/search?${q}`, methode: "GET", auth: "piste" };
+    }
+    default:
+      return { url: source.url, methode: "GET", auth: null };
+  }
+}
+
+/** Clés manquantes d'une source (env = variables d'environnement, passées en paramètre). */
+export function etatConfiguration(source, env = {}) {
+  const manquantes = (source.cles || []).filter((k) => !String(env?.[k] ?? "").trim());
+  return { configuree: manquantes.length === 0, manquantes,
+    motif: manquantes.length ? `clé d'accès absente : ${manquantes.join(", ")} — à obtenir : ${source.inscription || "inscription auprès de la source"}` : "" };
+}
+/** Motif d'échec lisible, borné, sans aucune valeur secrète. */
+export function motifEchec(erreur, secrets = []) {
+  let m = String(erreur?.message || erreur || "erreur inconnue");
+  for (const s of secrets) if (s && String(s).length >= 4) m = m.split(String(s)).join("***");
+  m = nettoyerTexte(m, LONGUEURS.motif);
+  return m || "erreur inconnue";
+}
+
+// ── Normalisation ──────────────────────────────────────────────────────────────────────────────────────
+/** Lien absolu https (relatif → site de la source) ; vide si autre chose. */
+export function lienAbsolu(lien, site) {
+  const brut = decoderEntites(String(lien ?? "").trim());
+  if (!brut) return "";
+  let u;
+  try { u = new URL(brut, site || undefined); } catch { return ""; }
+  if (u.protocol === "http:" && /(^|\.)gouv\.fr$|(^|\.)insee\.fr$|(^|\.)anil\.org$/.test(u.hostname)) u.protocol = "https:";
+  if (u.protocol !== "https:") return "";
+  u.hash = "";
+  const s = u.toString();
+  return s.length <= LONGUEURS.lien ? s : "";
+}
+/** Clé d'unicité d'un élément dans sa source (identifiant stable, sinon le lien). */
+export function cleElement(item, lien) {
+  const g = nettoyerTexte(item?.guid, LONGUEURS.cle);
+  if (g && !/^https?:/i.test(g)) return g;
+  return (lien || g || "").replace(/\/+$/, "").slice(0, LONGUEURS.cle);
+}
+const dateItem = (item) => lireDate(item?.date) || lireDate((String(item?.description || "").match(/publi[ée] le ([0-9/]{10})/i) || [])[1]);
+
+/**
+ * Éléments normalisés d'une source pour une édition (jour de Paris du passage).
+ * Retour : { elements, compte: { lus, retenus, anciens, hors_sujet, illisibles } }.
+ * Tous les éléments illisibles (aucun titre ou lien exploitable) = ErreurFormat : jamais « rien de nouveau ».
+ */
+export function normaliserElements(source, items, { edition }) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(edition || ""))) throw new Error("édition manquante (jour de Paris AAAA-MM-JJ)");
+  const limite = ajouterJours(edition, -FENETRE_JOURS);
+  const compte = { lus: 0, retenus: 0, anciens: 0, hors_sujet: 0, illisibles: 0 };
+  const vus = new Set();
+  const elements = [];
+  for (const it of Array.isArray(items) ? items : []) {
+    compte.lus++;
+    const titre = nettoyerTexte(it?.titre, LONGUEURS.titre);
+    const lien = lienAbsolu(it?.lien, source.site);
+    const cle = cleElement(it, lien);
+    if (!titre || !lien || !cle) { compte.illisibles++; continue; }
+    const resume = nettoyerTexte(it?.description, LONGUEURS.resume);
+    if (source.filtre && !source.filtre.test(`${titre} ${resume} ${nettoyerTexte(it?.categorie, 200)}`)) { compte.hors_sujet++; continue; }
+    const date = dateItem(it);
+    if (date && date < limite) { compte.anciens++; continue; }
+    if (vus.has(cle)) continue;
+    vus.add(cle);
+    elements.push({ source_id: source.id, cle, titre, lien, resume: resume || null, date_publication: date, rubrique: source.rubrique,
+      periode: periodeElement(date, edition), edition });
+  }
+  if (compte.lus > 0 && compte.illisibles === compte.lus) throw new ErreurFormat(`${compte.lus} élément(s) reçus, aucun lisible (titre ou lien absent : format changé)`);
+  compte.retenus = elements.length;
+  return { elements, compte };
+}
+
+/** Lit la réponse d'une source puis normalise. Lève ErreurFormat si la réponse n'a pas le format attendu. */
+export function lireSource(source, texte, { edition }) {
+  const parseur = PARSEURS[source.format];
+  if (!parseur) throw new Error(`format de source inconnu : ${source.format}`);
+  return normaliserElements(source, parseur(texte), { edition });
+}
+
+// ── Écran du bureau : dernier passage, par source ──────────────────────────────────────────────────────
+export const TEXTES_COLLECTE_BUREAU = {
+  titre: "Quotidien immobilier — collecte des sources",
+  chargement: "Chargement de l'état de la collecte…",
+  erreur: "Impossible de lire l'état de la collecte. Cela ne veut pas dire qu'il n'y a pas d'actualité : réessayez ou prévenez un administrateur.",
+  baseNonAJour: "La collecte n'est pas encore installée sur la base (mise en service à faire).",
+  jamais: "La collecte n'a encore jamais tourné (premier passage prévu un jour ouvré à 6 h 15, heure de Paris).",
+  sourceJamais: "pas encore collectée",
+  rienDeNouveau: "source lue, rien de nouveau",
+};
+const dateHeure = (ts) => {
+  const d = new Date(String(ts ?? ""));
+  if (Number.isNaN(d.getTime())) return "";
+  return new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(d).replace(" ", " à ").replace(":", " h ");
+};
+const jourFr = (j) => (j ? String(j).split("-").reverse().join("/") : "");
+const pluriel = (n, s, p) => `${n} ${n > 1 ? p : s}`;
+const tableAbsente = (e) => ["42P01", "PGRST205"].includes(String(e?.code || "")) || (/invest_quotidien_/.test(String(e?.message || "")) && /does not exist|could not find|schema cache/i.test(String(e?.message || "")));
+
+/**
+ * État affiché au bureau. `lecture` = { passages: {data, error}, collectes: {data, error}, elements: {data, error} }
+ * (undefined pendant le chargement). `maintenant` (Date ou ISO) est fourni par l'écran.
+ * États distincts : chargement, erreur de lecture, base pas à jour, jamais tourné, passage en cours / interrompu,
+ * et par source : réussie avec nouveautés, réussie « source lue, rien de nouveau », échec (motif), non configurée
+ * (clé manquante), pas collectée au dernier passage, jamais collectée.
+ */
+export function etatCollecteBureau(lecture, maintenant) {
+  const T = TEXTES_COLLECTE_BUREAU;
+  const base = { titre: T.titre, entete: [], sources: [], elements: [] };
+  if (lecture === undefined) return { ...base, etat: "chargement", ton: "neutre", entete: [T.chargement] };
+  const parts = ["passages", "collectes", "elements"].map((k) => lecture?.[k]);
+  const err = parts.map((p) => (!p ? { message: "lecture absente" } : p.error)).find(Boolean);
+  if (err) return tableAbsente(err) ? { ...base, etat: "base_pas_a_jour", ton: "attention", entete: [T.baseNonAJour] } : { ...base, etat: "erreur", ton: "erreur", entete: [T.erreur] };
+  const passages = Array.isArray(lecture.passages.data) ? lecture.passages.data : [];
+  const collectes = Array.isArray(lecture.collectes.data) ? lecture.collectes.data : [];
+  const p = passages[0];
+  if (!p) return { ...base, etat: "jamais", ton: "neutre", entete: [T.jamais],
+    sources: SOURCES_QUOTIDIEN.map((s) => ({ id: s.id, nom: s.nom, etat: "jamais", ton: "neutre", ligne: T.sourceJamais })) };
+  const ilYa = (ts) => (new Date(maintenant).getTime() - new Date(ts).getTime()) / 60000;
+  let etat = "termine", ton = "neutre";
+  const entete = [];
+  if (p.statut === "en_cours") {
+    if (ilYa(p.debut_le) > 15) { etat = "interrompu"; ton = "erreur"; entete.push(`Dernier passage commencé le ${dateHeure(p.debut_le)} et jamais terminé : la collecte a été interrompue. Les sources sans ligne ci-dessous n'ont pas été lues.`); }
+    else { etat = "en_cours"; ton = "info"; entete.push(`Passage en cours (commencé le ${dateHeure(p.debut_le)}).`); }
+  } else {
+    entete.push(`Dernier passage : ${dateHeure(p.debut_le)} — édition du ${jourFr(p.edition)}.`);
+  }
+  if (maintenant && ilYa(p.debut_le) > 4 * 24 * 60) { ton = "erreur"; etat = etat === "termine" ? "ancien" : etat; entete.push("Aucun passage depuis plus de 4 jours : la tâche planifiée ne tourne peut-être plus."); }
+  const sources = SOURCES_QUOTIDIEN.map((s) => {
+    const dernier = collectes.filter((c) => c.source_id === s.id).sort((a, b) => String(b.cree_le).localeCompare(String(a.cree_le)))[0];
+    const ici = dernier && dernier.passage_id === p.id;
+    const quand = dernier ? dateHeure(dernier.cree_le) : "";
+    if (!dernier) return { id: s.id, nom: s.nom, etat: "jamais", ton: "attention", ligne: `${T.sourceJamais}${p.statut === "en_cours" ? "" : " (absente du dernier passage)"}` };
+    const pasIci = ici ? "" : ` — ATTENTION : pas lue au dernier passage (dernière lecture le ${quand})`;
+    switch (dernier.statut) {
+      case "reussie": {
+        const n = Number(dernier.nb_nouveaux) || 0, lus = Number(dernier.nb_lus) || 0;
+        const ligne = n > 0 ? `${pluriel(n, "nouvel élément", "nouveaux éléments")} (${pluriel(lus, "élément lu", "éléments lus")})` : `${T.rienDeNouveau} (${pluriel(lus, "élément lu", "éléments lus")}, tous déjà collectés ou hors période)`;
+        return { id: s.id, nom: s.nom, etat: n > 0 ? "nouveautes" : "rien_de_nouveau", ton: ici ? (n > 0 ? "info" : "neutre") : "attention", ligne: `${ligne}${pasIci}`, quand };
+      }
+      case "echec":
+        return { id: s.id, nom: s.nom, etat: "echec", ton: "erreur", ligne: `SOURCE INDISPONIBLE — ${nettoyerTexte(dernier.motif) || "échec sans motif"}${pasIci}`, quand };
+      case "non_configuree":
+        return { id: s.id, nom: s.nom, etat: "non_configuree", ton: "attention", ligne: `NON CONFIGURÉE — ${nettoyerTexte(dernier.motif) || "clé d'accès absente"}${pasIci}`, quand };
+      default:
+        return { id: s.id, nom: s.nom, etat: "inconnu", ton: "attention", ligne: `statut inconnu « ${nettoyerTexte(dernier.statut) || "vide"} »${pasIci}`, quand };
+    }
+  });
+  if (sources.some((s) => s.ton === "erreur") && ton !== "erreur") ton = "attention";
+  const elements = (Array.isArray(lecture.elements.data) ? lecture.elements.data : []).map((e) => ({
+    source: sourceParId(e.source_id)?.nom || e.source_id, titre: nettoyerTexte(e.titre, LONGUEURS.titre), lien: lienAbsolu(e.lien),
+    date: e.date_publication ? jourFr(e.date_publication) : "date non indiquée par la source", weekEnd: e.periode === "week_end",
+  })).filter((e) => e.titre && e.lien);
+  return { ...base, etat, ton, entete, sources, elements };
+}

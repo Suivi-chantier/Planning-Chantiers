@@ -1,0 +1,3 @@
+{"_commentaire": "exemple issu des tests, données fictives — format documenté de l'API Judilibre (recherche), NON vérifié sans clé", "page": 0, "page_size": 50, "total": 1, "results": [
+  {"id": "999999999999999999999999", "jurisdiction": "cc", "chamber": "civ3", "number": "99-99.999", "decision_date": "2026-12-09", "solution": "rejet", "summary": "Résumé fictif d'un arrêt d'exemple sur un bail.", "themes": ["Bail d'habitation (exemple)"]}
+]}

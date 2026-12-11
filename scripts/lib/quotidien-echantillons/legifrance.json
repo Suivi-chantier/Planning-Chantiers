@@ -1,0 +1,3 @@
+{"_commentaire": "exemple issu des tests, données fictives — format documenté de l'API Légifrance (recherche JORF), NON vérifié sans clé", "totalResultNumber": 1, "results": [
+  {"titles": [{"id": "JORFTEXT999999999", "cid": "JORFTEXT999999999", "title": "Décret fictif n° 2099-1 relatif à un exemple de bail"}], "nature": "DECRET", "datePublication": "2026-12-10"}
+]}

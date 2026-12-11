@@ -6,6 +6,7 @@ import { loadAccessConfig, canAccess as canAccessInvest, ROLE_PAGES_DEFAULT_INVE
 import { OngletAcces } from "../Renovation/Admin";
 import ReglageCarteConseiller from "./ReglageCarteConseiller";
 import ReglageResponsableEquipe from "./ReglageResponsableEquipe";
+import CollecteQuotidien from "./quotidien/CollecteQuotidien.jsx";
 import {
   LayoutDashboard, Users, Building2, BarChart3, Settings, Plus, Trash2,
   Pencil, ChevronRight, ChevronLeft, Search, RefreshCw, Save, Download,
@@ -39,7 +40,7 @@ function AdminInvest({ profil, T, theme, setTheme }) {
 
       {/* Onglets */}
       <div style={{ display:"flex", gap:4, marginBottom:24, borderBottom:`1px solid ${T.border}`, paddingBottom:8, flexWrap:"wrap" }}>
-        {[["utilisateurs","👥 Utilisateurs"],["acces","🔒 Accès"],["apparence","🎨 Apparence"]].map(([k,l])=>(
+        {[["utilisateurs","👥 Utilisateurs"],["acces","🔒 Accès"],["quotidien","📰 Quotidien"],["apparence","🎨 Apparence"]].map(([k,l])=>(
           <button key={k}
             onClick={() => setOnglet(k)}
             style={{
@@ -65,6 +66,10 @@ function AdminInvest({ profil, T, theme, setTheme }) {
       {onglet === "acces" && (
         <OngletAcces T={T} acc={{ accent: T.accent, onAccent: "#fff", bg10: T.accentBg }}/>
       )}
+
+      {/* Onglet Quotidien — état de la collecte des sources du quotidien immobilier (tâche 15 du projet
+          portail-client-invest). Lecture seule ; aucune page ni droit ajouté (onglet de la page Réglages, admin). */}
+      {onglet === "quotidien" && <CollecteQuotidien T={T} />}
 
       {/* Onglet Apparence */}
       {onglet === "apparence" && (

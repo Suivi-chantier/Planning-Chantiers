@@ -1,0 +1,39 @@
+name: Verify Quotidien immobilier (collecte des sources)
+
+on:
+  pull_request:
+    paths:
+      - 'supabase/migrations/20261211130000_quotidien_collecte.sql'
+      - 'sql/202612_quotidien_collecte_rollback.sql'
+      - 'src/Invest/quotidien/**'
+      - 'src/Invest/Admin.jsx'
+      - 'api/_cron/cron-quotidien-collecte.js'
+      - 'api/cron-dispatcher.js'
+      - 'src/access.js'
+      - 'src/Renovation/journalMaj.js'
+      - 'scripts/verif-quotidien-collecte.mjs'
+      - 'scripts/lib/quotidienCollecteExemples.mjs'
+      - 'scripts/lib/quotidien-echantillons/**'
+      - 'scripts/lib/banc-invest.mjs'
+      - 'scripts/apercu-quotidien-collecte.mjs'
+      - 'docs/projets/captures/portail-t15/**'
+      - '.github/workflows/verify-quotidien.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Dépendances (react, react-dom, esbuild pour le rendu de l'écran)
+        run: npm ci
+      - name: PostgreSQL embarqué (PGlite, sans modifier package.json)
+        run: npm install --no-save --no-package-lock @electric-sql/pglite@0.5.8
+      - name: Collecte du quotidien immobilier (sources officielles seulement, échantillons figés sans réseau, source en échec ou non configurée toujours visible et jamais « rien de nouveau », aucun doublon d'un jour à l'autre, récapitulatif du week-end le lundi, aucun secret dans un motif, créneau lun-ven 6 h 15 Paris, tables réservées aux collaborateurs Invest et écrites par le serveur seulement, onglet « Quotidien » aux états distincts, retour arrière avec sauvegarde)
+        run: node scripts/verif-quotidien-collecte.mjs

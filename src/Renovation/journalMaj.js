@@ -309,6 +309,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-11",
     type: "nouveaute",
+    titre: "Profero Invest : l'actualité immobilière est collectée chaque matin dans les sources officielles",
+    pages: [{ id: "admin", label: "Réglages" }],
+    quoi: "Pour préparer le quotidien immobilier, l'application lit chaque jour ouvré à 6 h 15 les sources officielles : BOFiP (fiscalité), service-public.fr et ANIL (lois et logement), INSEE (prix, loyers, construction), et, dès que leurs clés d'accès seront obtenues, la Banque de France (taux), Légifrance (Journal officiel) et Judilibre (Cour de cassation). Le lundi, elle reprend aussi ce qui a été publié pendant le week-end. Chaque actualité n'est enregistrée qu'une fois. Rien de ce qui est collecté n'est montré aux clients : ce sont les matériaux des futurs brouillons, qui seront validés avant toute publication. Une source qui ne répond pas est affichée « source indisponible » avec la raison : jamais « pas d'actualité ».",
+    comment: "Réglages Invest (administrateurs), onglet « Quotidien » : pour chaque source, le résultat du dernier passage — nouveaux éléments, « source lue, rien de nouveau », SOURCE INDISPONIBLE (avec la raison) ou NON CONFIGURÉE (avec la clé à obtenir) — puis les derniers éléments collectés avec leur lien. Le bouton « Actualiser » relit l'état.",
+  },
+  {
+    date: "2026-12-11",
+    type: "nouveaute",
     titre: "Profero Invest : un récapitulatif hebdomadaire par e-mail pour les clients de l'espace client (préparé, pas encore envoyé)",
     pages: [{ id: "crm", label: "CRM Clients" }],
     quoi: "Chaque vendredi à 16 h, chaque client qui a un accès actif à son espace client pourra recevoir un seul e-mail qui résume sa semaine : étapes terminées ou commencées, propositions d'investissement reçues (et la date limite pour répondre), messages de son conseiller pas encore lus, documents partagés, documents demandés, et sa prochaine action, avec un bouton « Ouvrir mon espace client ». Une semaine sans nouveauté, aucun e-mail ne part (jamais d'e-mail vide). Si une information du client ne peut pas être lue, son e-mail ne part pas et la raison est notée : on ne lui écrit jamais « rien de nouveau » par erreur. L'e-mail ne contient jamais les honoraires, les notes internes, ni le nom d'un autre collaborateur que le conseiller. Pour l'instant l'envoi réel est COUPÉ : rien n'est envoyé aux clients tant que Matthieu n'a pas validé un aperçu.",
