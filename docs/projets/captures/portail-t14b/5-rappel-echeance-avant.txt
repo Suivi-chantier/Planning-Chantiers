@@ -1,0 +1,17 @@
+Objet : [Profero Invest] Relance tâche échue — Signer la lettre de mission (exemple fictif)
+
+Bonjour Client,
+
+Relance automatique : cette tâche est arrivée à échéance depuis 2 jour(s).
+
+Client : Alice Exemple
+Étape : Signature
+Action : Signer la lettre de mission (exemple fictif)
+Date échéance : 18/12/2026
+Règle de relance : J+2 puis J+5 si non reçue
+Pièce liée : https://drive.google.com/file/d/exemple-fictif
+
+Merci de traiter l'action ou de mettre à jour son statut dans l'application Profero.
+
+Bonne journée,
+Profero Invest

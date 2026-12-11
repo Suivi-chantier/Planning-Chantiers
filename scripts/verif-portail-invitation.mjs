@@ -43,17 +43,27 @@ test("3. lien : vers /espace-client, jeton encodé, type invite ou recovery, le 
   assert.equal(lireLienInvitation("?type=invite"), null);
   assert.equal(lireLienInvitation(""), null);
 });
-test("4. courriel en français : lien présent, HTML échappé, mention d'ignorer en cas d'erreur", () => {
-  const c = construireCourriel({ prenom: "Alice <b>", nom: "X", lien: "https://x.fr/espace-client?token_hash=a&type=invite", renvoi: false });
+test("4. courriel en français, au modèle unique des e-mails clients : lien présent, HTML échappé, mention d'ignorer en cas d'erreur ; lien hors application refusé", () => {
+  const APP = "https://planning-chantiers.vercel.app";
+  const c = construireCourriel({ prenom: "Alice <b>", nom: "X", lien: `${APP}/espace-client?token_hash=a&type=invite`, renvoi: false });
   assert.match(c.sujet, /espace client Profero Invest/);
-  assert.ok(c.texte.includes("https://x.fr/espace-client?token_hash=a&type=invite"));
+  assert.ok(c.texte.includes(`${APP}/espace-client?token_hash=a&type=invite`));
   assert.ok(!c.html.includes("<b>"), "prénom échappé");
   assert.match(c.html, /&lt;b&gt;/);
-  assert.match(c.html, /href="https:\/\/x\.fr\/espace-client\?token_hash=a&amp;type=invite"/);
+  assert.match(c.html, /href="https:\/\/planning-chantiers\.vercel\.app\/espace-client\?token_hash=a&amp;type=invite"/);
   assert.match(c.texte, /ignorez ce message/);
-  assert.match(construireCourriel({ prenom: "", nom: "Martin", lien: "l", renvoi: true }).texte, /^Bonjour Martin,/);
-  assert.match(construireCourriel({ prenom: "", nom: "", lien: "l", renvoi: false }).texte, /^Bonjour,/);
-  assert.match(construireCourriel({ lien: "l", renvoi: true }).sujet, /Votre accès/);
+  assert.match(c.html, /Profero <span/, "modèle unique (en-tête Profero Invest)");
+  assert.match(construireCourriel({ prenom: "", nom: "Martin", lien: `${APP}/espace-client`, renvoi: true }).texte, /\nBonjour Martin,/);
+  assert.match(construireCourriel({ prenom: "", nom: "", lien: `${APP}/espace-client`, renvoi: false }).texte, /\nBonjour,/);
+  assert.match(construireCourriel({ lien: `${APP}/espace-client`, renvoi: true }).sujet, /Votre accès/);
+  for (const l of ["l", "https://x.fr/espace-client", "http://planning-chantiers.vercel.app/espace-client", ""]) {
+    assert.throws(() => construireCourriel({ prenom: "A", lien: l, renvoi: false }), (e) => e.name === "ErreurModeleEmail" && e.code === "lien_refuse", `lien refusé : ${l}`);
+  }
+  // Adresse du portail vérifiée avant toute création de compte ; jamais de courriel de secours.
+  const i = (t) => FN.indexOf(t);
+  assert.ok(i('lienPortail(SITE, "verification", "invite")') > 0 && i('lienPortail(SITE, "verification", "invite")') < i("generateLink"), "adresse du portail vérifiée avant de créer le compte");
+  assert.match(FN, /catch \{ return json\(\{ ok: false, error: MODELE_REFUSE \}, 500\); \}/);
+  assert.match(lire("supabase/functions/portail-inviter-client/invitation.mjs"), /from "\.\.\/_partage\/emailClientModele\.mjs"/);
 });
 test("5. fonction : jeton valide, PUIS droit gestionnaire, PUIS seulement le service_role", () => {
   const i = (t) => FN.indexOf(t);

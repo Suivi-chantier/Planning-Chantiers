@@ -285,6 +285,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-11",
     type: "amelioration",
+    titre: "Profero Invest : les e-mails envoyés aux clients ont tous la même présentation bleu nuit et or",
+    pages: [{ id: "crm", label: "CRM Clients" }],
+    quoi: "Les cinq e-mails qu'un client ou un prospect Profero Invest peut recevoir passent par le modèle unique : invitation à l'espace client (et nouveau lien), demande de pièces à transmettre, tâche confiée au client, rappel quotidien d'une tâche du client en retard, confirmation « Je suis intéressé » envoyée depuis la page d'une opportunité. Le contenu ne change pas, seule la présentation change : couleurs bleu nuit et or, lisible sur téléphone, vouvoiement, et une phrase qui explique au client pourquoi il reçoit ce message. Correction importante : quand une tâche avait pour responsable « Client », le client recevait jusqu'ici l'e-mail prévu pour les collaborateurs (« Bonjour Client », tutoiement, règle de relance interne, lien vers l'application du bureau, lien Google Drive). Il reçoit maintenant un e-mail écrit pour lui : l'étape, l'action demandée, la date prévue, et si un document est attendu.",
+    comment: "Rien ne change dans vos gestes : mêmes boutons (« Demander les pièces », « Mail » d'une tâche, « Gérer l'accès au portail »), mêmes destinataires. Si un e-mail ne peut pas être préparé correctement (par exemple une tâche sans titre), il ne part pas et un message d'erreur s'affiche sur la fiche du client ; pour la confirmation d'une demande, la raison apparaît dans « Demandes reçues » de l'opportunité.",
+  },
+  {
+    date: "2026-12-11",
+    type: "amelioration",
     titre: "Profero Invest : un modèle unique pour tous les e-mails envoyés aux clients (préparation)",
     pages: [],
     quoi: "Tous les e-mails qu'un client Profero Invest reçoit (invitation à l'espace client, pièces à transmettre, rappels, confirmation d'une demande…) auront bientôt la même présentation : aux couleurs bleu nuit et or, lisibles sur téléphone comme sur ordinateur, avec un bouton clair, la carte de son conseiller (téléphone, e-mail, WhatsApp, réservation d'un appel) et une phrase qui explique pourquoi il reçoit ce message. Le modèle n'utilise aucune image : l'e-mail reste correct quand la messagerie bloque les images. Par sécurité, un bouton ne peut mener qu'à l'application Profero ou à la page de réservation Google Agenda du conseiller, et tout texte (nom, pièce demandée…) est protégé avant d'être affiché.",

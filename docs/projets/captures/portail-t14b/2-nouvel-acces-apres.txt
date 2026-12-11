@@ -1,0 +1,19 @@
+Objet : Votre accès à l'espace client Profero Invest
+
+PROFERO INVEST
+Votre espace client — Votre nouveau lien d'accès
+
+Bonjour Alice,
+
+Voici un nouveau lien pour accéder à votre espace client Profero Invest.
+
+Cliquez sur le bouton ci-dessous pour choisir votre mot de passe. Ce lien est à usage unique et valable peu de temps ; s'il a expiré, demandez simplement un nouvel envoi à votre conseiller.
+
+Choisir mon mot de passe : https://planning-chantiers.vercel.app/espace-client?token_hash=jeton-fictif&type=recovery
+
+L'équipe Profero Invest
+
+--
+Profero Invest · Groupe Profero
+Vous recevez cet e-mail parce que vous êtes accompagné par Profero Invest et que votre conseiller vous a ouvert un espace client.
+Si vous n'êtes pas à l'origine de cette demande, ignorez ce message.

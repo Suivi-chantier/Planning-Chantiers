@@ -109,7 +109,7 @@ function sorties(informations, opts = {}) {
   const memo = memoDe(o, v);
   const col = donneesPubliquesAFiger({ opportunite: o, version: v, bien, reglages: REGLAGES });
   const rep = reponsePublique(col, { urlsParChemin: { [P1]: "https://signe.example/p1" }, opportuniteId: OPP_ID });
-  const conf = construireConfirmation({ reponse: rep, referenceOpp: "OPP-2026-9999", prospect: { prenom: "Jean", nom: "Test" }, lienPage: "https://exemple.test/o/x" });
+  const conf = construireConfirmation({ reponse: rep, referenceOpp: "OPP-2026-9999", prospect: { prenom: "Jean", nom: "Test" }, lienPage: "https://planning-chantiers.vercel.app/o/x" });
   return {
     pub, memo, col, rep,
     "fiche A": construireHtmlFicheCommerciale({ ...pub, variante: "A" }, { cleCarte: CLE, reference: "OPP-2026-9999" }),

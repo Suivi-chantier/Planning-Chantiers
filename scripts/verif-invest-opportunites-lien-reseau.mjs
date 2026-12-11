@@ -117,7 +117,7 @@ async function envoyer(extra = {}, { avecEmails = false } = {}) {
   const r = await traiterEnvoi({
     corps: { jeton: JETON, t, ...champsPar(extra) }, jeton: JETON, lecture, mod: { pagePublique, demande, emails }, depot, cles: CLES,
     maintenantMs: horloge, ip: "203.0.113.7", userAgent: "Mozilla/5.0 (test)",
-    emails: avecEmails ? { cle: "re_cle_fictive", expediteur: EXPEDITEUR, appUrl: "https://app.exemple.test", fetch: resend.f } : null,
+    emails: avecEmails ? { cle: "re_cle_fictive", expediteur: EXPEDITEUR, appUrl: "https://planning-chantiers.vercel.app", fetch: resend.f } : null,
   });
   return { r, depot, resend };
 }

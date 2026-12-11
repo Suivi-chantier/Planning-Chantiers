@@ -1,11 +1,13 @@
 // src/Invest/crm/FicheDocuments.jsx — onglet « Documents » : liste de contrôle compacte par catégories.
 // Statuts de pièce : à demander · demandé · reçu · validé · non applicable (stockés dans invest_clients.strategie_data,
 // emplacement historique de la checklist : les cinq pièces existantes et leurs clés sont conservées).
-// Une demande groupée n'est JAMAIS envoyée sans confirmation (même e-mail qu'avant).
+// Une demande groupée n'est JAMAIS envoyée sans confirmation (même contenu qu'avant, au modèle unique
+// des e-mails clients depuis la tâche 14b : emailPieces.mjs).
 import React, { useState } from "react";
 import { supabase } from "../../supabase";
 import { clientStrategy, DocumentsSection } from "../_shared";
 import { envoyerEmailApi } from "../../emailApi";
+import { construireEmailPieces } from "./emailPieces";
 import { CATALOGUE_DOCUMENTS, EXIGENCES, ETATS_DOCUMENT, syntheseDocuments } from "./ficheOffres";
 import { SectionBloc, Discret, Carte, dateFr, aujourdhuiIso, ROUGE, ORANGE, BLEU, VERT, GRIS } from "./ui";
 
@@ -40,12 +42,10 @@ export default function FicheDocuments({ T, client, profil, depotsClient, etude,
     if (!window.confirm(`Envoyer à ${email} une demande pour :\n\n- ${libelles.join("\n- ")}\n\nLe client recevra un e-mail de votre part.`)) return;
     setOccupe(true); setErreur(""); setMessage("");
     try {
-      const prenom = client.prenom || "";
-      const signature = profil?.nom || "L'équipe Profero Invest";
-      const texte = `Bonjour${prenom ? " " + prenom : ""},\n\nPour faire avancer votre dossier, pourriez-vous nous transmettre les pièces suivantes :\n\n- ${libelles.join("\n- ")}\n\nVous pouvez simplement répondre à ce message avec les documents en pièce jointe.\n\nMerci d'avance,\n${signature}\nProfero Invest`;
-      const echap = (v) => String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-      const html = `<div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;color:#1a1f2e;font-size:14px"><p>Bonjour${prenom ? " " + echap(prenom) : ""},</p><p>Pour faire avancer votre dossier, pourriez-vous nous transmettre les pièces suivantes :</p><ul>${libelles.map((l) => `<li>${echap(l)}</li>`).join("")}</ul><p>Vous pouvez simplement répondre à ce message avec les documents en pièce jointe.</p><p>Merci d'avance,<br>${echap(signature)}<br>Profero Invest</p></div>`;
-      const resp = await envoyerEmailApi({ to: email, subject: "Profero Invest — pièces à nous transmettre", html, text: texte }, { source: "crm-documents" });
+      // Modèle unique des e-mails clients (tâche 14b du portail) : un contenu refusé lève une
+      // erreur, affichée ci-dessous, et rien ne part.
+      const courriel = construireEmailPieces({ prenom: client.prenom || "", pieces: libelles, signataire: profil?.nom || "" });
+      const resp = await envoyerEmailApi({ to: email, subject: courriel.sujet, html: courriel.html, text: courriel.texte }, { source: "crm-documents" });
       const corps = await resp.json().catch(() => ({}));
       if (!resp.ok || corps?.error) throw new Error(corps?.error || `Envoi refusé (erreur ${resp.status})`);
       const jour = aujourdhuiIso();

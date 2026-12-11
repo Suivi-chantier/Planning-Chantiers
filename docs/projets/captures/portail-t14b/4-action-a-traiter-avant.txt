@@ -1,0 +1,14 @@
+Objet : [Profero Invest] Action à traiter — Signer la lettre de mission (exemple fictif)
+
+Bonjour Client,
+Une action t'est attribuée dans le Parcours Mission Profero Invest.
+Client : Alice Exemple
+Étape : Signature
+Action : Signer la lettre de mission (exemple fictif)
+Date échéance : 18/12/2026
+Relance prévue : J+2 puis J+5 si non reçue
+Document / Drive : une pièce est attendue ou doit être archivée.
+Ouvrir directement la tâche : https://planning-chantiers.vercel.app/?page=crm&crm_client=00000000-0000-0000-0000-000000000000&mission_action=11111111-1111-1111-1111-111111111111&mission_step=signature&crm_focus=mission#mission-action-11111111-1111-1111-1111-111111111111
+Merci de traiter cette action ou de mettre à jour son statut dans l'application Profero.
+Bonne journée,
+Profero Invest
