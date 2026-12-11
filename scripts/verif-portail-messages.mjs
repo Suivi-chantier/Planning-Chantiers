@@ -469,7 +469,8 @@ test("21. branchements : le client lit la vue (6 colonnes) et écrit par 2 fonct
   assert.ok(!/\.from\(|\.insert\(|\.update\(|\.delete\(|client_id|service_role/.test(mes), "aucun accès direct, aucun identifiant de client envoyé");
   const bureau = sansCommentaires(lire("src/Invest/crm/MessagesClient.jsx"));
   assert.deepEqual([...bureau.matchAll(/\.from\("([a-z_]+)"\)/g)].map((m) => m[1]), ["invest_portail_messages"]);
-  assert.match(bureau, /\.select\("id,auteur,auteur_utilisateur_id,texte,envoye_le,lu_client_le,lu_bureau_le"\)/);
+  // Tâche 13 : mêmes colonnes du fil (constante), plus la trace de l'alerte relue à part si elle manque.
+  assert.match(bureau, /const COLONNES_FIL = "id,auteur,auteur_utilisateur_id,texte,envoye_le,lu_client_le,lu_bureau_le";/);
   assert.deepEqual([...bureau.matchAll(/appeler\("([a-z_]+)"/g)].map((m) => m[1]), ["invest_envoyer_message_client", "invest_marquer_messages_client_lus"]);
   assert.ok(!/\.(insert|update|upsert|delete)\(/.test(bureau), "aucune écriture directe");
   assert.match(bureau, /garde\.current\(async \(\) => \{/, "un seul envoi à la fois");

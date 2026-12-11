@@ -269,6 +269,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-10",
     type: "nouveaute",
+    titre: "Profero Invest : alerte au bureau à chaque message d'un client dans son espace client",
+    pages: [{ id: "crm", label: "CRM Clients" }],
+    quoi: "Quand un client écrit dans son espace client, son conseiller reçoit une notification dans la cloche Invest (catégorie « Message d'un client »), qui ouvre la fiche du client. Si le client n'a pas de conseiller actif, c'est le responsable d'équipe désigné qui est prévenu ; s'il n'y a ni l'un ni l'autre, personne n'est notifié et la fiche client le dit clairement. Plusieurs messages à la suite ne font qu'une notification, mise à jour (« 3 messages non lus… »). Dès que le bureau a répondu ou cliqué « Marquer comme lus », la notification passe lue. Sur la fiche client, un bandeau indique le nombre de messages non lus, depuis combien de temps le plus ancien attend, et l'échéance de l'engagement « Réponse sous 72 h ouvrées » (week-ends et jours fériés exclus) : bleu dans les temps, orange quand il reste moins d'un jour ouvré, rouge quand l'engagement est dépassé. Une panne de la notification n'empêche jamais le message du client d'être enregistré : le bandeau signale alors qu'il faut prévenir le conseiller. Aucun e-mail n'est envoyé.",
+    comment: "Fiche client → onglet « Ensemble » → cadre « Messages du client (espace client) » : le bandeau est juste sous l'engagement. Il dit aussi qui a été prévenu (conseiller ou responsable d'équipe). Pour qu'un client sans conseiller soit suivi, attribuez un conseiller à sa mission, ou faites désigner un responsable d'équipe dans Réglages Invest → Utilisateurs.",
+  },
+  {
+    date: "2026-12-10",
+    type: "nouveaute",
     titre: "Profero Invest : fil de messages entre le client et Profero dans son espace client (« Réponse sous 72 h ouvrées »)",
     pages: [{ id: "crm", label: "CRM Clients" }],
     quoi: "Le client peut écrire à son conseiller depuis son espace client, dans une carte « Messages » qui affiche l'engagement « Réponse sous 72 h ouvrées ». Sur la fiche du client, le bureau voit le même fil, les messages du client encore à lire, et répond directement : le client voit la réponse, signée du nom de la personne qui l'a écrite. Un message ne peut pas être vide ni dépasser 2 000 caractères ; les adresses e-mail, les liens et les caractères piégés sont refusés, un numéro de téléphone est accepté (il ne change pas la fiche du client). Un client ne peut envoyer que 30 messages par heure, et un double clic n'envoie qu'un message. « Voir comme le client » montre le fil en lecture seule. Les alertes au conseiller et les e-mails viendront ensuite.",
