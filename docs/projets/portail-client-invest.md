@@ -176,7 +176,7 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 | 13 | Alerte conseiller à chaque message client (bandeau fiche + notification) | en ligne | auto (aucun changement de droits) | migration appliquée (20261211064929) ; essai annulé sur la vraie base : message client → 1 notification ; banc 10/10 ; 84 contrôles verts | #555 |
 | 14a | Modèle unique d'e-mail client (module pur partagé) ; inventaire des e-mails clients existants | en ligne | auto (aucune migration) | 6 aperçus téléphone et ordinateur (`docs/projets/captures/portail-t14a/`, données fictives) ; contrôle `verif-email-client-modele` 257/257, en mode inventaire (5 envois à migrer) ; 79 contrôles verts | #558 |
 | 14b | Application du modèle aux e-mails existants : invitation au portail, pièces à transmettre, autres trouvés à l'inventaire | en ligne | arrêt (démonstration validée par Matthieu le 11/12) | 100 contrôles verts ; fonctions redéployées (send-mission-daily-reminders v16, portail-inviter-client v3) et démarrant ; e-mail de test (données fictives) envoyé sur l'adresse Profero de Matthieu | #561 |
-| 14 | Récapitulatif hebdomadaire par e-mail (contenu, tâche planifiée), au modèle unique | en attente de François (#566) | arrêt (premier envoi réel) | aperçu de l'e-mail ; semaine sans nouveauté = pas d'e-mail vide | |
+| 14 | Récapitulatif hebdomadaire par e-mail (contenu, tâche planifiée), au modèle unique | en service, envoi réel coupé (attend le feu vert de Matthieu sur l'aperçu) | arrêt (premier envoi réel) | aperçu de l'e-mail ; semaine sans nouveauté = pas d'e-mail vide | |
 | 15 | Quotidien : sources et collecte automatique du lundi au vendredi (taux Banque de France, Légifrance, Judilibre, BOFiP…), week-end collecté pour le récap du lundi | à faire | auto | collecte en échec visible, jamais « pas d'actualité » | |
 | 16 | Quotidien : brouillons rédigés par l'IA prêts à 7 h ; file de validation (conseiller ou Matthieu selon la rubrique) | à faire | auto + migration additive | aucun article publié sans validation ; un article de loi ne peut pas être validé par un conseiller | |
 | 17 | Quotidien : rubrique dans le portail | à faire | auto | | |
@@ -206,13 +206,16 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 
 ## Questions ouvertes (à trancher avant la tâche concernée)
 
-**Ouverte (bloquante, tâche 14) :** mise en service du récapitulatif
-hebdomadaire avec l'envoi réel COUPÉ (journal `invest_portail_recaps` réservé
-aux collaborateurs avec lecture CRM / Structuration, fonction de lecture
-réservée au serveur, tâche planifiée vendredi 16 h 05 heure de Paris), puis
-envoi d'un aperçu à l'adresse Profero de Matthieu ? Points : vendredi 16 h ;
-au premier récap, pièces et actions déjà en attente annoncées comme nouvelles ;
-interrupteur d'envoi modifiable par tout le bureau (`planning_config`).
+**Ouverte (tâche 14) :** l'aperçu réel du récapitulatif (« [Aperçu] », semaine
+2026-W50) a été envoyé à Matthieu le 11/12 : peut-on ouvrir l'envoi aux
+clients (interrupteur `planning_config.portail_recap_hebdo` à
+`{"envoi_reel": true}`) ? Tant que ce n'est pas fait, chaque vendredi les
+récapitulatifs sont notés « bloque » sans envoi.
+
+**Tranchée le 11/12/2026 :** tâche 14 — « Oui » : mise en service envoi coupé,
+vendredi 16 h, pièces et actions en attente annoncées au premier récap,
+interrupteur laissé modifiable par le bureau, aperçu sur l'adresse Profero de
+Matthieu.
 
 **Ouverte (non bloquante) :** adresse réelle de l'espace client. Matthieu ne
 sait pas si `PORTAIL_SITE_URL` (secrets des fonctions Supabase) et
@@ -910,7 +913,7 @@ vrai module (données fictives) envoyé à l'adresse Profero de Matthieu. Non
 vérifié : rendu Outlook / Apple Mail, première relance réelle (prochain passage
 de la tâche planifiée).
 
-### Tâche 14 — récapitulatif hebdomadaire (en attente de François)
+### Tâche 14 — récapitulatif hebdomadaire (en service, envoi réel coupé)
 
 #566 (« Migration NON appliquée — envoi réel désactivé »), 93/93 contrôles verts
 après 1 correction du nouveau script. Module pur
@@ -930,5 +933,20 @@ actions en attente comptées comme nouvelles au premier passage) ; client 2 →
 rien à dire. Ordre de mise en service : fusion, déploiement de la fonction
 Edge, migration, aperçu, puis interrupteur après feu vert.
 
-**Prochaine étape pour la session qui reprend :** réponse de Matthieu sur la
-tâche 14 (voir Questions ouvertes).
+Mise en service (11/12) : migration intercalée d'une autre session
+(20261211065857 `invest_opportunite_demandes_canal`) vérifiée sans lien. #566
+fusionnée, déploiement Vercel terminé, application ouverte sans erreur. Fonction
+Edge `portail-recap-hebdo` v1 déployée depuis le dépôt (démarrage vérifié :
+GET → 405). Migration appliquée (20261211121522) ; après application : 2
+policies dont `profero_collaborateurs_seulement`, aucune écriture pour
+authenticated, rien pour anon, `portail_recap_donnees` non exécutable par
+authenticated ni anon et pas SECURITY DEFINER, interrupteur
+`{"envoi_reel": false}`, tâche planifiée active (13 au total), journal vide.
+Aperçus réels envoyés à l'adresse Profero de Matthieu pour les 2 clients à
+accès actif : client 1 → e-mail « [Aperçu] » envoyé (2 nouveautés, semaine
+2026-W50) ; client 2 → rien à dire, aucun e-mail. Journal toujours vide (l'aperçu
+n'y écrit rien). Non vérifié : premier passage réel du vendredi 16 h 05.
+
+**Prochaine étape pour la session qui reprend :** tâche 15 (quotidien : sources
+et collecte automatique). En parallèle : réponse de Matthieu sur l'ouverture de
+l'envoi du récapitulatif.
