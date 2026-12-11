@@ -1,0 +1,4 @@
+{"_commentaire": "exemple issu des tests, données fictives — format documenté de l'API Webstat explore v2.1, NON vérifié sans clé", "total_count": 2, "results": [
+  {"series_key": "MIR1.M.FR.B.A22.A.R.A.2254U6.EUR.N", "time_period": "2026-10", "time_period_start": "2026-10-01", "time_period_end": "2026-10-31", "obs_value": 9.99},
+  {"series_key": "MIR1.M.FR.B.A22.A.R.A.2254U6.EUR.N", "time_period": "2026-09", "time_period_start": "2026-09-01", "time_period_end": "2026-09-30", "obs_value": 9.98}
+]}

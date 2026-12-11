@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- exemple issu des tests, données fictives : structure du flux https://bofip.impots.gouv.fr/bofip/ext/rss.xml?actualites=1 relevée le 11/12/2026, contenu inventé -->
+<rss version="2.0">
+  <channel>
+    <title>BOFiP-Impôts - Actualités</title>
+    <link>http://bofip.impots.gouv.fr/bofip</link>
+    <description>Bulletin Officiel des Finances Publiques-Impôts (BOFIP-Impôts) - Actualités</description>
+    <item>
+      <title>RFPI - Précisions fictives sur les revenus fonciers d&#039;un exemple </title>
+      <link>https://bofip.impots.gouv.fr/bofip/99001-PGP.html/ACTU-2099-00001</link>
+      <description>RFPI - Précisions fictives sur les revenus fonciers d&#039;un exemple  (identifiant juridique ACTU-2099-00001; publié le 10/12/2026)</description>
+      <category>Actualité</category>
+    </item>
+    <item>
+      <title>IF - Exemple fictif de taxe foncière</title>
+      <link>https://bofip.impots.gouv.fr/bofip/99002-PGP.html/ACTU-2099-00002</link>
+      <description>IF - Exemple fictif de taxe foncière (identifiant juridique ACTU-2099-00002; publié le 12/12/2026)</description>
+      <category>Actualité</category>
+    </item>
+    <item>
+      <title>BIC - Exemple fictif trop ancien</title>
+      <link>https://bofip.impots.gouv.fr/bofip/99003-PGP.html/ACTU-2099-00003</link>
+      <description>BIC - Exemple fictif trop ancien (identifiant juridique ACTU-2099-00003; publié le 20/11/2026)</description>
+      <category>Actualité</category>
+    </item>
+  </channel>
+</rss>

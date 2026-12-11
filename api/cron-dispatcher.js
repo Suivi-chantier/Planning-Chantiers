@@ -55,6 +55,9 @@
 //   Vendredi 16h05 Paris → récapitulatif hebdomadaire des clients Invest
 //                          (?job=portail_recap_hebdo ; pg_cron « portail_recap_hebdo »,
 //                          20261211100000_portail_client_invest_recap_hebdo.sql)
+//   Lun-Ven 6h15 Paris   → collecte des sources du quotidien immobilier
+//                          (?job=quotidien_collecte ; pg_cron « quotidien_collecte »,
+//                          20261211130000_quotidien_collecte.sql)
 
 const { createClient } = require("@supabase/supabase-js");
 const { verifierAppelServeur } = require("./_lib/autorisationServeur");
@@ -76,6 +79,7 @@ const { runAlertesSecurite }   = require("./_cron/cron-alertes-securite.js");
 const { runPasserellesAbandons } = require("./_cron/cron-passerelles-abandons.js");
 const { runPasserellesTravaux } = require("./_cron/cron-passerelles-travaux.js");
 const { runPortailRecapHebdo, runPortailRecapApercu } = require("./_cron/cron-portail-recap.js");
+const { runQuotidienCollecte } = require("./_cron/cron-quotidien-collecte.js");
 
 // Une tâche = un nom, une fenêtre horaire Paris (ou null si elle ne s'appelle
 // que par `?job=`), et la fonction à exécuter.
@@ -232,6 +236,14 @@ const TACHES = {
   portail_recap_apercu: {
     fenetre: null,
     run: (req) => runPortailRecapApercu(req),
+  },
+  // Quotidien immobilier, tâche 15 : collecte des sources officielles (Banque de France, Légifrance,
+  // Judilibre, BOFiP, service-public.fr, ANIL, INSEE), du lundi au vendredi à 6h15 Paris (pg_cron
+  // « quotidien_collecte »). Chaque source est notée réussie / échec / non configurée : jamais un
+  // faux « pas d'actualité ». `&declencheur=manuel` pour une relance à la main. Par `?job=` seulement.
+  quotidien_collecte: {
+    fenetre: null,
+    run: (req, supabase) => runQuotidienCollecte(req, supabase),
   },
 };
 

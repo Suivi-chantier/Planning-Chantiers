@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- exemple issu des tests, données fictives : flux BOFiP valide sans actualité -->
+<rss version="2.0">
+  <channel>
+    <title>BOFiP-Impôts - Actualités</title>
+    <link>http://bofip.impots.gouv.fr/bofip</link>
+    <description>Bulletin Officiel des Finances Publiques-Impôts (BOFIP-Impôts) - Actualités</description>
+  </channel>
+</rss>

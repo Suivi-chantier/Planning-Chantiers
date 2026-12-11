@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- exemple issu des tests, données fictives : structure du flux https://www.insee.fr/fr/flux/3 relevée le 11/12/2026, contenu inventé -->
+<rss version="2.0">
+    <channel>
+        <title>Publications conjoncturelles</title>
+        <link>https://www.insee.fr</link>
+        <description>Les dernières parutions d'indicateurs conjoncturels</description>
+        <language>fr</language>
+        <pubDate>Mon, 14 Dec 2026 07:45:00 GMT</pubDate>
+        <item>
+            <title>Exemple fictif : les prix des logements anciens varient de x % sur un an</title>
+            <link>https://www.insee.fr/fr/statistiques/9999001</link>
+            <description></description>
+            <pubDate>Sat, 12 Dec 2026 07:45:00 GMT</pubDate>
+        </item>
+        <item>
+            <title>Exemple fictif : indice de référence des loyers (IRL) du trimestre</title>
+            <link>https://www.insee.fr/fr/statistiques/9999002</link>
+            <description><![CDATA[Indice <b>fictif</b> publié pour les tests.]]></description>
+            <pubDate>Mon, 14 Dec 2026 06:45:00 GMT</pubDate>
+        </item>
+        <item>
+            <title>Exemple fictif : climat des affaires dans l'industrie</title>
+            <link>https://www.insee.fr/fr/statistiques/9999003</link>
+            <description></description>
+            <pubDate>Fri, 11 Dec 2026 07:45:00 GMT</pubDate>
+        </item>
+    </channel>
+</rss>
