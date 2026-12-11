@@ -171,8 +171,8 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
 | 4 | Carrousel 3 à 6 visuels (PNG) + PDF document LinkedIn | en ligne (10/12/2026 ; 94 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #550 | auto | nombre de visuels selon les données disponibles ; aucun visuel vide | |
 | 5 | Textes par réseau + bibliothèque de hashtags dans les réglages admin + longueurs | en ligne (10/12/2026 ; 95 contrôles verts ; déploiement terminé ; application ouverte sans erreur) #552 | auto | longueur sous la limite de chaque réseau ; mention présente ; aucun lien dans le texte Instagram | |
 | 6 | Canaux Facebook et Instagram (migration : élargit deux contraintes) | en ligne (10/12/2026 ; 97 contrôles verts ; migration appliquée et vérifiée ; déploiement terminé ; application ouverte sans erreur) #554 | auto (migration additive vérifiée) | anciennes lignes intactes ; nouveaux canaux acceptés | |
-| 7 | Lien par réseau (`/o/:jeton?c=linkedin`) et canal enregistré sur la demande reçue | en cours (arrêt levé par Matthieu le 10/12) | **arrêt (surface publique)** | une demande arrivée par le lien LinkedIn porte le canal LinkedIn ; canal inconnu → « page » | |
-| 8 | Écran « Publier » : par réseau, visuel + texte + copier + kit à télécharger + partage depuis le téléphone + « J'ai publié » pré-rempli | à faire | auto | diffusion déclarée en un clic avec le bon support et le bon canal | |
+| 7 | Lien par réseau (`/o/:jeton?c=linkedin`) et canal enregistré sur la demande reçue | en ligne (11/12/2026 ; 100 contrôles verts ; migration appliquée et vérifiée ; déploiement terminé ; application ouverte ; aperçu avec `?c=` vérifié) #557 | **arrêt (surface publique)** | une demande arrivée par le lien LinkedIn porte le canal LinkedIn ; canal inconnu → « page » | |
+| 8 | Écran « Publier » : par réseau, visuel + texte + copier + kit à télécharger + partage depuis le téléphone + « J'ai publié » pré-rempli | en cours | auto | diffusion déclarée en un clic avec le bon support et le bon canal | |
 | 9 | Analyses par réseau (demandes, intérêts, conversions) | à faire | auto | la somme par réseau retrouve le total du tableau de bord | |
 | — | **Démonstration fin d'étape 4** | à faire | arrêt | | |
 
@@ -873,4 +873,27 @@ réseau qui l'a amené, pour savoir quel canal rapporte des clients.
   `invest_opportunite_demandes`, migration additive) ; visible dans « Demandes
   reçues ». Aucune donnée nouvelle publiée.
 - **Question.** Accord pour modifier la page publique et sa route serveur ?
+
+### Tâche 7 — 11/12/2026 — en ligne (#557)
+
+- **Ce qui change.** « Copier le lien » par réseau (`?c=linkedin`, `facebook`,
+  `instagram`, `whatsapp`, `email`) ; textes LinkedIn, Facebook, WhatsApp et
+  e-mail avec « Voir l'opportunité : <lien du réseau> » quand la page est
+  active (Instagram et story sans lien) ; la page publique lit `c` (liste
+  fermée, inconnu → `page`) et l'envoie avec la demande ; serveur : canal
+  revalidé et enregistré, « Provenance : … » dans l'e-mail interne (pas dans la
+  confirmation) ; « Demandes reçues » affiche la provenance.
+- **Correction pilote avant fusion.** Avec le lien, le texte Facebook de la v4
+  réelle perdait l'accroche et les hashtags (cible 500) → cible portée à 600 ;
+  texte v4 final 592 caractères, accroche et 3 hashtags gardés.
+- **Migration** `invest_opportunite_demandes_canal` (enregistrée
+  20261211065857), purement additive : colonne `canal` (défaut `page`) + check
+  nommé. Avant : colonne et contrainte absentes, 3 demandes ; après : 3
+  demandes à `page`, policies inchangées (`_membres` + RESTRICTIVE). Retour
+  arrière : `sql/202612_invest_opportunite_demandes_canal_rollback.sql`.
+- **Vérifié.** `lien-reseau` 14 (PGlite, données fictives) ; 100 contrôles
+  verts ; déploiement terminé ; application ouverte ; aperçu de lien servi
+  (HTTP 200) avec `?c=linkedin`.
+- **À trancher en tâche 9.** « Rapprocher » une demande crée un intérêt au
+  canal `page` : la provenance reste sur la demande, pas dans le CRM.
 
