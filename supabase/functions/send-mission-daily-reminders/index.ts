@@ -1,8 +1,16 @@
 // Supabase Edge Function — send-mission-daily-reminders
 // Envoie chaque jour une relance Gmail pour les tâches ouvertes dont la date d'échéance est atteinte ou dépassée.
+//
+// Tâche 14b du portail client Invest : quand le responsable de la tâche est « Client »,
+// le client reçoit la relance au MODÈLE UNIQUE des e-mails clients (HTML + texte,
+// ../_partage/emailsMissionClient.mjs), jamais la relance interne (règle de relance,
+// lien Drive). Si le modèle refuse de construire l'e-mail, rien ne part : l'erreur est
+// écrite sur la tâche (notification_status « erreur_relance »), comme une erreur d'envoi.
+// La relance aux collaborateurs est inchangée (texte brut).
 
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { estResponsableClient, construireEmailRelanceClient } from "../_partage/emailsMissionClient.mjs";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -50,6 +58,38 @@ function buildMime({ from, to, subject, body }: { from: string; to: string; subj
   ].join("\r\n");
 }
 
+function base64Lignes(input: string): string {
+  const bytes = new TextEncoder().encode(input || "");
+  let binary = "";
+  bytes.forEach((b) => (binary += String.fromCharCode(b)));
+  return (btoa(binary).match(/.{1,76}/g) || [""]).join("\r\n");
+}
+
+// E-mail client : texte ET HTML (multipart/alternative), contenu en base64 (lignes courtes, accents sûrs).
+function buildMimeClient({ from, to, subject, body, html }: { from: string; to: string; subject: string; body: string; html: string }) {
+  const frontiere = "profero-invest-" + crypto.randomUUID();
+  return [
+    `From: Profero Invest <${from}>`,
+    `To: ${to}`,
+    `Subject: ${encodeHeader(subject)}`,
+    "MIME-Version: 1.0",
+    `Content-Type: multipart/alternative; boundary="${frontiere}"`,
+    "",
+    `--${frontiere}`,
+    'Content-Type: text/plain; charset="UTF-8"',
+    "Content-Transfer-Encoding: base64",
+    "",
+    base64Lignes(body),
+    `--${frontiere}`,
+    'Content-Type: text/html; charset="UTF-8"',
+    "Content-Transfer-Encoding: base64",
+    "",
+    base64Lignes(html),
+    `--${frontiere}--`,
+    "",
+  ].join("\r\n");
+}
+
 async function getGmailAccessToken() {
   const clientId = required("GMAIL_CLIENT_ID");
   const clientSecret = required("GMAIL_CLIENT_SECRET");
@@ -77,14 +117,16 @@ async function getGmailAccessToken() {
   return tokenJson.access_token as string;
 }
 
-async function sendGmailMessage(accessToken: string, payload: { to: string; subject: string; body: string }) {
+async function sendGmailMessage(accessToken: string, payload: { to: string; subject: string; body: string; html?: string }) {
   const sender = required("GMAIL_SENDER_EMAIL");
-  const raw = base64UrlEncode(buildMime({
-    from: sender,
-    to: payload.to,
-    subject: payload.subject,
-    body: payload.body,
-  }));
+  const raw = base64UrlEncode(payload.html
+    ? buildMimeClient({ from: sender, to: payload.to, subject: payload.subject, body: payload.body, html: payload.html })
+    : buildMime({
+      from: sender,
+      to: payload.to,
+      subject: payload.subject,
+      body: payload.body,
+    }));
 
   const res = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/send", {
     method: "POST",
@@ -116,10 +158,15 @@ function clientName(action: any) {
   return `${c.prenom || ""} ${c.nom || ""}`.trim() || c.email || "Client";
 }
 
+function joursDeRetard(action: any, todayIso: string) {
+  const due = action?.due_date || todayIso;
+  return Math.max(0, Math.floor((new Date(todayIso).getTime() - new Date(due).getTime()) / 86400000));
+}
+
 function buildReminder(action: any, todayIso: string) {
   const name = clientName(action);
   const due = action?.due_date || todayIso;
-  const daysLate = Math.max(0, Math.floor((new Date(todayIso).getTime() - new Date(due).getTime()) / 86400000));
+  const daysLate = joursDeRetard(action, todayIso);
   const subject = `[Profero Invest] Relance tâche échue — ${action?.action_title || "Action mission"}`;
   const body = [
     `Bonjour ${action?.responsable || ""},`,
@@ -178,8 +225,14 @@ serve(async (req) => {
 
     for (const action of actions) {
       try {
-        const { subject, body } = buildReminder(action, todayIso);
-        const gmail = await sendGmailMessage(accessToken, { to: action.responsable_email, subject, body });
+        // Responsable « Client » : relance au modèle unique des e-mails clients (lève une erreur si
+        // l'e-mail ne peut pas être construit : rien ne part, l'erreur est notée sur la tâche).
+        const pourClient = estResponsableClient(action?.responsable);
+        const courrielClient = pourClient
+          ? construireEmailRelanceClient({ action, client: action?.client || {}, joursRetard: joursDeRetard(action, todayIso) })
+          : null;
+        const { subject, body } = courrielClient ? { subject: courrielClient.sujet, body: courrielClient.texte } : buildReminder(action, todayIso);
+        const gmail = await sendGmailMessage(accessToken, { to: action.responsable_email, subject, body, html: courrielClient?.html });
         const now = new Date().toISOString();
         const { error: updateError } = await supabase.from("invest_mission_actions").update({
           last_reminder_sent_at: now,
