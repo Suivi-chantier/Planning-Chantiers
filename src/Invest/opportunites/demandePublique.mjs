@@ -6,6 +6,9 @@
 // côté serveur) et par l'application collaborateurs (rapprochement des
 // demandes). Le navigateur du visiteur n'impose rien : tout est revalidé ici.
 import { normaliserEmail, normaliserTelephone } from "../crm/rapprochement.mjs";
+// Tâche 7 réseaux : provenance de la demande (lien par réseau, liste fermée).
+import { canalValide } from "./canalLien.mjs";
+export { CANAL_PAGE, CANAUX_DEMANDE, LIBELLES_CANAUX_DEMANDE, canalValide, canalDepuisRecherche, libelleCanalDemande, provenanceDemande } from "./canalLien.mjs";
 
 export const LIMITES = Object.freeze({ nom: 100, prenom: 100, email: 200, telephone: 30, message: 2000, budgetMax: 1_000_000_000, userAgent: 160 });
 /** Délai minimal entre l'affichage du formulaire et son envoi, puis durée de validité du jeton d'affichage. */
@@ -107,7 +110,9 @@ export function resumeErreurs(champs = []) {
  * l'envoi) et à la route serveur (refus 400, rien d'écrit).
  * Obligatoires (tâche 3j réseaux, demande de Matthieu) : nom, prénom, e-mail
  * au bon format ET téléphone valide, case de consentement. Facultatifs :
- * budget, message.
+ * budget, message. Provenance `canal` (tâche 7 réseaux) : facultative,
+ * revalidée contre la liste fermée de canalLien.mjs — absente, inconnue ou mal
+ * formée → « page », JAMAIS un refus.
  * Renvoie { ok:true, demande } ou { ok:false, champs:[noms des champs en
  * cause], messages:{ champ: texte } } — textes fabriqués ici, jamais d'écho de
  * la saisie.
@@ -144,7 +149,7 @@ export function validerDemande(corps) {
   }
   if (c.consentement !== true) refuser("consentement", "manquant");
   if (champs.length) return { ok: false, champs, messages };
-  return { ok: true, demande: { nom, prenom, email: normaliserEmail(email), telephone, message: message || null, budget_declare: budget } };
+  return { ok: true, demande: { nom, prenom, email: normaliserEmail(email), telephone, message: message || null, budget_declare: budget, canal: canalValide(c.canal) } };
 }
 
 /** Champ piège : un humain ne le voit pas et ne le remplit pas. */

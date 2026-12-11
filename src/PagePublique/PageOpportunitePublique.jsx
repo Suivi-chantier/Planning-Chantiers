@@ -25,12 +25,16 @@
 // barre en bas sur téléphone, bulle sur ordinateur ; logo et coordonnées générales si
 // la carte n'est pas publiée. Elle ne lit que `rep.coordonnees` (liste blanche serveur),
 // apparaît après le premier écran et se cache pendant le formulaire.
+// Tâche 7 réseaux : le lien publié sur un réseau porte `?c=linkedin` (facebook,
+// instagram, whatsapp, email). La page lit ce paramètre (liste fermée, inconnu ou
+// absent → « page ») et l'envoie avec la demande ; le serveur le revalide. Rien
+// d'autre ne change à l'affichage.
 import React, { useEffect, useState } from "react";
 import { htmlLogoGroupe, LOGO_SYMBOLE_DEFAUT } from "../Invest/logoGroupe.js";
 import { urlCarteVille, cleGoogleMapsNavigateur } from "../Invest/opportunites/supports/carteVille.js";
 import { lienTelephone, lienWhatsappPublic, lienRdvValide, photoValide, initiales, ROLE_PUBLIC, telephoneLisible } from "../Invest/opportunites/supports/carteConseiller.js";
 import { lieuPublic, majusculesCommune } from "../Invest/opportunites/supports/lieuPublic.js";
-import { validerDemande, resumeErreurs, LIBELLES_CHAMPS, MESSAGE_MERCI, MESSAGE_MERCI_CONFIRMATION } from "../Invest/opportunites/demandePublique.js";
+import { validerDemande, resumeErreurs, LIBELLES_CHAMPS, MESSAGE_MERCI, MESSAGE_MERCI_CONFIRMATION, canalDepuisRecherche } from "../Invest/opportunites/demandePublique.js";
 import { photosPagePublique, MENTION_PROJECTION } from "../Invest/opportunites/natureVisuel.js";
 import ConseillerFlottant from "./ConseillerFlottant.jsx";
 
@@ -108,6 +112,7 @@ const CSS = `
 `;
 
 const jetonDeLUrl = () => (window.location.pathname.match(/^\/o\/([^/]+)\/?$/) || [])[1] || "";
+const canalDeLUrl = () => canalDepuisRecherche(window.location.search);
 const dateFr = (iso) => (iso ? String(iso).slice(0, 10).split("-").reverse().join("/") : "");
 const chiffresTel = (t) => String(t || "").replace(/[^\d+]/g, "");
 
@@ -147,7 +152,7 @@ const VIDE = { nom: "", prenom: "", email: "", telephone: "", budget: "", messag
 // Tâche 3j réseaux : nom, prénom, e-mail ET téléphone obligatoires. La page applique
 // la MÊME fonction de validation que le serveur (validerDemande) : message sous chaque
 // champ, et la liste de ce qui manque à côté du bouton Envoyer.
-function FormulaireInteret({ jeton, rep, objet, onFermer }) {
+function FormulaireInteret({ jeton, canal, rep, objet, onFermer }) {
   const [champs, setChamps] = useState({ ...VIDE, message: OBJETS[objet] || "" });
   const [acces, setAcces] = useState({ statut: "chargement", t: "", consentement: "" });
   const [envoi, setEnvoi] = useState({ statut: "repos", message: "", champs: [], messages: {} });
@@ -194,7 +199,7 @@ function FormulaireInteret({ jeton, rep, objet, onFermer }) {
     try {
       const r = await fetch("/api/opportunite-publique", {
         method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({ jeton, t: acces.t, ...champs }),
+        body: JSON.stringify({ jeton, t: acces.t, ...champs, canal }),
       });
       let j = {}; try { j = await r.json(); } catch { /* corps vide */ }
       // Tâche 3k réseaux : « Un e-mail de confirmation vous a été envoyé. » seulement si le serveur l'a réellement envoyé.
@@ -433,7 +438,7 @@ export default function PageOpportunitePublique() {
         </div>
       )}
       <ConseillerFlottant coordonnees={rep.coordonnees} formulaireOuvert={!!formulaire} selecteurInteret={avecFormulaire ? "#pp-interesse" : ""} />
-      {formulaire && <FormulaireInteret key={formulaire} jeton={jetonDeLUrl()} rep={rep} objet={formulaire} onFermer={() => setFormulaire(null)} />}
+      {formulaire && <FormulaireInteret key={formulaire} jeton={jetonDeLUrl()} canal={canalDeLUrl()} rep={rep} objet={formulaire} onFermer={() => setFormulaire(null)} />}
     </div>
   );
 }

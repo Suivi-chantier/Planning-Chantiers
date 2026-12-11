@@ -18,12 +18,16 @@
 //  2. DEMANDE INTERNE — au conseiller (adresse figée, acceptée seulement en
 //     @groupe-profero.com), copie TOUJOURS à contact@groupe-profero.com ;
 //     tous les champs du formulaire, échappés. Réponse = e-mail du prospect.
+//     Tâche 7 réseaux : + « Provenance : LinkedIn » (canal du lien, liste
+//     fermée de canalLien.mjs, « Page » par défaut). La provenance n'apparaît
+//     JAMAIS dans la confirmation au prospect.
 //
 // Tout texte venu du visiteur passe par `esc` avant d'entrer dans du HTML.
 
 import { MENTION_PREVISIONNELLE } from "../ficheClientInvestisseur.mjs";
 import { telephoneLisible, lienWhatsappPublic, lienRdvValide, coordonneesPropres } from "./supports/carteConseiller.mjs";
 import { lieuPublic } from "./supports/lieuPublic.mjs";
+import { libelleCanalDemande } from "./canalLien.mjs";
 
 /** Domaine autorisé (expéditeur, destinataire conseiller). Vérifié dans Resend le 10/12/2026. */
 export const DOMAINE_PROFERO = "groupe-profero.com";
@@ -167,7 +171,7 @@ export function construireConfirmation({ reponse, referenceOpp, prospect = {}, l
  * @param {object} p
  * @param {object} p.reponse       réponse publique de la version publiée
  * @param {string} p.referenceOpp
- * @param {object} p.demande       { nom, prenom, email, telephone, message, budget_declare } validés
+ * @param {object} p.demande       { nom, prenom, email, telephone, message, budget_declare, canal } validés
  * @param {string} p.recueLe       date ISO de réception (serveur)
  * @param {string} p.lienApp       lien vers l'application bureau
  * @param {string} p.lienPage      lien de la page publique
@@ -192,6 +196,7 @@ export function construireDemandeInterne({ reponse, referenceOpp, demande = {}, 
   const champs = [
     ["Prénom", propre(demande.prenom, 100)], ["Nom", propre(demande.nom, 100)], ["E-mail", email], ["Téléphone", propre(demande.telephone, 30)],
     ["Budget envisagé", budget || "non renseigné"],
+    ["Provenance", libelleCanalDemande(demande.canal)],
   ];
   const html = cadre([
     `<p style="font-size:16px;font-weight:bold;margin:0 0 6px">Nouvelle demande depuis la page publique</p>`,

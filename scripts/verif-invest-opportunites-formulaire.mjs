@@ -36,6 +36,8 @@ const M5 = "supabase/migrations/20261130150000_invest_opportunites.sql";
 const M13 = "supabase/migrations/20261130210000_invest_opportunites_registre.sql";
 const M14 = "supabase/migrations/20261201150000_invest_opportunite_interets.sql";
 const MIGRATION = "supabase/migrations/20261201170000_invest_opportunite_demandes.sql";
+// Tâche 7 réseaux : colonne `canal` (provenance) ajoutée par sa propre migration additive.
+const MIGRATION_CANAL = "supabase/migrations/20261210233000_invest_opportunite_demandes_canal.sql";
 const TABLE = "invest_opportunite_demandes";
 const BIEN = "33333333-3333-3333-3333-333333333333";
 const { test, lancer } = lanceur();
@@ -244,7 +246,8 @@ test("10. l'adresse IP n'est jamais conservée : seulement son empreinte HMAC-SH
   assert.ok(l.user_agent.length <= LIMITES.userAgent && !/\u0000/.test(l.user_agent), "user-agent court, sans caractère de contrôle");
   assert.equal(b.depot.lignes[0].ip_hash === b.depot.lignes[0].ip_hash && !("ip" in l), true);
   // Les colonnes écrites existent toutes dans la migration (aucune colonne inventée).
-  const sql = lire(MIGRATION);
+  const sql = lire(MIGRATION) + lire(MIGRATION_CANAL).replace(/\n\s*add column if not exists /g, "\n  ");
+  assert.equal(l.canal, "page", "provenance enregistrée (lien simple → « page »)");
   for (const k of Object.keys(l)) assert.ok(new RegExp(`\\n\\s{2}${k}\\s`).test(sql), `colonne ${k} absente de la migration`);
 });
 
@@ -649,7 +652,7 @@ test("3j-c. page : 4 champs marqués *, message sous chaque champ, Envoyer expli
   // Aucune contrainte ajoutée par 3j : la table d'attente garde ses colonnes facultatives. La seule autre
   // migration de la table est celle du suivi des e-mails (tâche 3k réseaux), quatre colonnes nullable
   // sans contrainte sur les champs du formulaire (vérifiée par verif-invest-opportunites-emails-demande).
-  assert.deepEqual(readdirSync(new URL("../supabase/migrations", import.meta.url)).filter((f) => /opportunite_demandes/.test(f)).sort(), ["20261201170000_invest_opportunite_demandes.sql", "20261210150000_invest_opportunite_demandes_suivi_emails.sql"]);
+  assert.deepEqual(readdirSync(new URL("../supabase/migrations", import.meta.url)).filter((f) => /opportunite_demandes/.test(f)).sort(), ["20261201170000_invest_opportunite_demandes.sql", "20261210150000_invest_opportunite_demandes_suivi_emails.sql", "20261210233000_invest_opportunite_demandes_canal.sql"], "tâche 7 réseaux : + la colonne canal (provenance), vérifiée par verif-invest-opportunites-lien-reseau");
   assert.ok(!/\b(nom|prenom|email|telephone)\b\s+text|set not null/i.test(lire("supabase/migrations/20261210150000_invest_opportunite_demandes_suivi_emails.sql").replace(/--[^\n]*/g, "")), "3k ne touche aucun champ du formulaire");
 });
 
@@ -693,7 +696,8 @@ test("27. branchements : page publique (formulaire, deux boutons, piège caché,
   assert.deepEqual(imports, ["react", "../Invest/logoGroupe.js", "../Invest/opportunites/supports/carteVille.js", "../Invest/opportunites/supports/carteConseiller.js", "../Invest/opportunites/supports/lieuPublic.js", "../Invest/opportunites/demandePublique.js", "../Invest/opportunites/natureVisuel.js", "./ConseillerFlottant.jsx"], "la page publique n'importe que React et des modules purs (logo, carte de la ville, carte du conseiller, lieu, validation du formulaire, nature des visuels) : ni base ni bureau");
   // Tâche 3m réseaux : + la carte du conseiller flottante, qui n'importe elle aussi que React et des modules purs.
   assert.deepEqual([...lire("src/PagePublique/ConseillerFlottant.jsx").matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]), ["react", "../Invest/opportunites/supports/conseillerFlottant.js", "../Invest/logoGroupe.js"]);
-  assert.deepEqual([...lire("src/Invest/opportunites/demandePublique.mjs").matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]), ["../crm/rapprochement.mjs"], "validation : seulement les règles pures du rapprochement");
+  assert.deepEqual([...lire("src/Invest/opportunites/demandePublique.mjs").matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]), ["../crm/rapprochement.mjs", "./canalLien.mjs", "./canalLien.mjs"], "validation : seulement les règles pures du rapprochement et la liste fermée des provenances (tâche 7 réseaux)");
+  assert.equal([...lire("src/Invest/opportunites/canalLien.mjs").matchAll(/^import\s|from\s+"([^"]+)"/gm)].length, 0, "canalLien.mjs n'importe rien");
   assert.equal([...lire("src/Invest/crm/rapprochement.mjs").matchAll(/^import\s|from\s+"([^"]+)"/gm)].length, 0, "rapprochement.mjs n'importe rien");
   assert.deepEqual([...lire("src/Invest/opportunites/supports/carteConseiller.mjs").matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]), ["../../../Portail/conseillerVue.mjs"], "carteConseiller.mjs : seulement les règles pures de l'espace client");
   // Le module de la carte (tâche 3c réseaux) reste pur : il n'importe rien (ni base, ni bureau).

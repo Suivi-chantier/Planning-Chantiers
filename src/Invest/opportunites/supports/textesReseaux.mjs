@@ -31,6 +31,13 @@
 // un rendu. LinkedIn reçoit désormais son propre texte (accroche dans les deux
 // premières lignes, hashtags) ; le format « neutre » d'origine reste disponible
 // pour les supports déjà enregistrés au registre.
+//
+// Tâche 7 réseaux : lien de la page publique par réseau. Quand la page publique
+// est active, l'éditeur passe son lien simple (`lienPage`) ; LinkedIn, Facebook,
+// WhatsApp et e-mail reçoivent alors « Voir l'opportunité : <lien>?c=<réseau> »
+// (canalLien.mjs), pour savoir de quel réseau vient chaque demande. Ce lien
+// n'est jamais retiré par le raccourcissement. Instagram et story : aucun lien,
+// inchangés. Sans page active : textes identiques à ceux de la tâche 5.
 
 import { coordonneesPropres, lienWhatsappPublic, telephoneLisible } from "./carteConseiller.mjs";
 import { lieuPublic } from "./lieuPublic.mjs";
@@ -38,6 +45,7 @@ import { MENTION_COURTE, LONGUEUR_WHATSAPP_MAX, construireTextePublication } fro
 import { MENTION_PROJECTION } from "../natureVisuel.mjs";
 import { MENTION_PREVISIONNELLE } from "../../ficheClientInvestisseur.mjs";
 import { hashtagsPour } from "./hashtagsReseaux.mjs";
+import { lienParCanal, canalDuTexte } from "../canalLien.mjs";
 
 /** Date du relevé des limites de longueur ci-dessous (pages d'aide des réseaux). */
 export const RELEVE_LIMITES = "10/12/2026";
@@ -48,8 +56,11 @@ export const RELEVE_LIMITES = "10/12/2026";
  *  - `cible`  : longueur visée ; au-delà, les parties facultatives sont raccourcies.
  * LinkedIn : 3 000 caractères par publication ; seules ~210 premières
  *   caractères (2 à 3 lignes) s'affichent avant « … voir plus ».
- * Facebook : 63 206 caractères, mais un texte de plus de ~500 caractères est
- *   replié et peu lu (page et groupes) : cible 500.
+ * Facebook : 63 206 caractères, mais un texte long est replié et peu lu
+ *   (page et groupes) : cible 500 à la tâche 5, portée à 600 à la tâche 7
+ *   (11/12/2026) pour faire place à la ligne « Voir l'opportunité : <lien> »
+ *   sans perdre l'accroche ni les hashtags (vérifié sur la version 4 réelle de
+ *   OPP-2026-0003). La limite réelle du réseau est inchangée.
  * Instagram : légende de 2 200 caractères, 30 hashtags au plus.
  * Story : texte court posé sur le visuel : 250 caractères au plus (choix Profero).
  * WhatsApp : pas de limite utile ; 1 500 caractères (limite conseillée de la tâche 12).
@@ -57,7 +68,7 @@ export const RELEVE_LIMITES = "10/12/2026";
  */
 export const RESEAUX_TEXTE = Object.freeze([
   Object.freeze({ id: "linkedin", libelle: "LinkedIn", limite: 3000, cible: 1300, hashtags: true }),
-  Object.freeze({ id: "facebook", libelle: "Facebook", limite: 63206, cible: 500, hashtags: true }),
+  Object.freeze({ id: "facebook", libelle: "Facebook", limite: 63206, cible: 600, hashtags: true }),
   Object.freeze({ id: "instagram", libelle: "Instagram", limite: 2200, cible: 2200, hashtags: true }),
   Object.freeze({ id: "story", libelle: "Story", limite: 250, cible: 250, hashtags: false }),
   Object.freeze({ id: "whatsapp", libelle: "WhatsApp", limite: LONGUEUR_WHATSAPP_MAX, cible: LONGUEUR_WHATSAPP_MAX, hashtags: false }),
@@ -72,6 +83,8 @@ export const MENTION_PROJECTION_TEXTE = `${MENTION_PROJECTION.replace(/,/g, "")}
 export const PHRASE_ADRESSE = "L'adresse est communiquée aux investisseurs qualifiés, après engagement de confidentialité.";
 export const APPEL_INSTAGRAM = "Lien en bio, ou écrivez-nous en message privé pour recevoir le dossier complet.";
 export const APPEL_STORY = "Dossier complet en message privé.";
+/** Ligne du lien de la page publique (tâche 7 réseaux). */
+export const ligneLienPage = (lien) => (lien ? `Voir l'opportunité : ${lien}` : "");
 
 const txt = (v) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "");
 const coupe = (t, max) => {
@@ -129,7 +142,7 @@ const NIVEAUX = [
   { lieu: false }, { titre: 25 },
 ];
 /**
- * Facebook (cible 500) — ordre de retrait demandé le 10/12/2026 : l'accroche
+ * Facebook (cible 600) — ordre de retrait demandé le 10/12/2026 : l'accroche
  * (sous-titre saisi par le conseiller) est l'argument principal et part en
  * DERNIER, juste avant le titre : points forts, chiffres un par un (jusqu'à 0),
  * stratégie, liens, hashtags, puis l'accroche, puis le titre.
@@ -162,7 +175,7 @@ const COMPOSER = {
       o.strategie === false || !e.strategie ? "" : `Stratégie : ${e.strategie}`,
       liste("Chiffres clés", e.chiffres.slice(0, o.chiffres ?? 6)),
       liste("Pourquoi cette opportunité", e.avantages.slice(0, o.avantages ?? 3)),
-      ["Recevoir le dossier complet", contactLigne(e, o), ...(o.liens === false ? [] : e.liens), PHRASE_ADRESSE].join("\n"),
+      ["Recevoir le dossier complet", ligneLienPage(e.lienPage), contactLigne(e, o), ...(o.liens === false ? [] : e.liens), PHRASE_ADRESSE].filter(Boolean).join("\n"),
       `${e.reference ? `Réf. ${e.reference}\n` : ""}${MENTION_COURTE}`,
       tags.slice(0, o.hashtags ?? tags.length).join(" "),
     ]);
@@ -175,7 +188,7 @@ const COMPOSER = {
       e.projection ? MENTION_PROJECTION_TEXTE : "",
       chiffres.length ? chiffres.join("\n") : "",
       e.avantages.length && (o.avantages ?? 2) > 0 ? e.avantages.slice(0, Math.min(2, o.avantages ?? 2)).map((a) => `✓ ${a}`).join("\n") : "",
-      ["Dossier complet sur demande, en message privé.", contactLigne(e, o, { email: false }), ...(o.liens === false ? [] : e.liens), PHRASE_ADRESSE].join("\n"),
+      ["Dossier complet sur demande, en message privé.", ligneLienPage(e.lienPage), contactLigne(e, o, { email: false }), ...(o.liens === false ? [] : e.liens), PHRASE_ADRESSE].filter(Boolean).join("\n"),
       `${e.reference ? `Réf. ${e.reference} · ` : ""}${MENTION_COURTE}`,
       tags.slice(0, o.hashtags ?? tags.length).join(" "),
     ]);
@@ -213,7 +226,7 @@ const COMPOSER = {
       o.strategie === false || !e.strategie ? "" : `Stratégie : ${e.strategie}`,
       liste("Chiffres clés", e.chiffres.slice(0, o.chiffres ?? 6)),
       liste("Pourquoi cette opportunité", e.avantages.slice(0, o.avantages ?? 3)),
-      ["Pour recevoir le dossier complet, répondez simplement à ce message.", contactLigne(e, o), ...(o.liens === false ? [] : e.liens), PHRASE_ADRESSE].join("\n"),
+      ["Pour recevoir le dossier complet, répondez simplement à ce message.", ligneLienPage(e.lienPage), contactLigne(e, o), ...(o.liens === false ? [] : e.liens), PHRASE_ADRESSE].filter(Boolean).join("\n"),
       `Bien cordialement,\n${e.nom || "Profero Invest"}`,
       `${e.reference ? `Réf. ${e.reference}\n` : ""}${MENTION_PREVISIONNELLE}`,
     ]);
@@ -232,7 +245,7 @@ const NIVEAUX_WHATSAPP = [
   {}, { avantages: 2 }, { avantages: 1 }, { accroche: 120 }, { chiffres: 4 }, { avantages: 0 }, { chiffres: 2 },
   { liens: false }, { accroche: 60 }, { chiffres: 0 }, { accroche: 0 }, { strategie: false }, { titre: 60 },
 ];
-function texteWhatsapp(pub, { filigrane, reference }) {
+function texteWhatsapp(pub, { filigrane, reference, lien = "" }) {
   const p = pub || {};
   const base = { ...p, titre: sansDiese(p.titre), accroche: sansDiese(p.accroche), points_forts: Array.isArray(p.points_forts) ? p.points_forts.map(sansDiese) : p.points_forts };
   const limite = LONGUEUR_WHATSAPP_MAX - 1;
@@ -249,10 +262,12 @@ function texteWhatsapp(pub, { filigrane, reference }) {
       coordonnees: { ...c, nom: coupe(txt(c.nom), 60), email: coupe(txt(c.email), 80), ...(o.liens === false ? { whatsapp: "", lien_rdv: "" } : { lien_rdv: txt(c.lien_rdv).length > 200 ? "" : c.lien_rdv }) },
     } : base;
     const t = construireTextePublication(donnees, { format: "whatsapp", filigrane, reference });
-    if (!principaleEstProjection(base)) return t;
-    // Juste après le bloc titre / accroche (premier bloc, ou deuxième si filigrane).
+    if (!principaleEstProjection(base) && !lien) return t;
     const blocs = t.split("\n\n");
-    blocs.splice(filigrane ? 2 : 1, 0, `_${MENTION_PROJECTION_TEXTE}_`);
+    // Lien de la page (tâche 7 réseaux) : juste avant le dernier bloc (référence et mention).
+    if (lien) blocs.splice(blocs.length - 1, 0, ligneLienPage(lien));
+    // Juste après le bloc titre / accroche (premier bloc, ou deuxième si filigrane).
+    if (principaleEstProjection(base)) blocs.splice(filigrane ? 2 : 1, 0, `_${MENTION_PROJECTION_TEXTE}_`);
     return blocs.join("\n\n");
   };
   let o = {};
@@ -274,17 +289,20 @@ function texteWhatsapp(pub, { filigrane, reference }) {
  * @param {string} [o.reference]  référence de l'opportunité
  * @param {string} [o.filigrane]  texte posé en tête si le support n'est pas diffusable
  * @param {object} [o.hashtags]   réglage de hashtags (défaut si absent)
+ * @param {string} [o.lienPage]   lien simple de la page publique active (tâche 7) ; vide = aucun lien
  */
-export function construireTexteReseau(pub, reseau, { reference = "", filigrane = null, hashtags = null } = {}) {
+export function construireTexteReseau(pub, reseau, { reference = "", filigrane = null, hashtags = null, lienPage = "" } = {}) {
   const r = reseauTexte(reseau);
+  const canal = canalDuTexte(r.id);
+  const lien = canal ? lienParCanal(lienPage, canal) : ""; // Instagram, story : jamais de lien
   const ref = txt(reference) || txt(pub?.reference);
   let texte;
   let raccourci = false;
   let tags = [];
   if (r.id === "whatsapp") {
-    ({ texte, raccourci } = texteWhatsapp(pub, { filigrane, reference: ref }));
+    ({ texte, raccourci } = texteWhatsapp(pub, { filigrane, reference: ref, lien }));
   } else {
-    const e = { ...elements({ ...(pub || {}), reference: ref }, { sansLien: r.id === "instagram" || r.id === "story" }) };
+    const e = { ...elements({ ...(pub || {}), reference: ref }, { sansLien: r.id === "instagram" || r.id === "story" }), lienPage: lien };
     tags = r.hashtags ? hashtagsPour(hashtags, r.id, pub).slice(0, r.id === "instagram" ? INSTAGRAM_HASHTAGS_MAX : undefined) : [];
     let o = { filigrane };
     texte = COMPOSER[r.id](e, o, tags);

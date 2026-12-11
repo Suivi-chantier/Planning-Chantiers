@@ -43,6 +43,7 @@ import { genererPdfBlob } from "./pdfSupport.js";
 import { cleGoogleMapsNavigateur } from "./carteVille.js";
 import { genererImagePng, telechargerBlob, nomFichierImage, copierTexte } from "./imagePng.js";
 import { construireTextesReseaux, RELEVE_LIMITES } from "./textesReseaux.js";
+import { lienPublic } from "../pagePublique.js";
 import { FICHE_HAUTEUR, IMAGE_LARGEUR, IMAGE_HAUTEUR, FICHE_LARGEUR } from "./commun.js";
 import { MENTION_PREVISIONNELLE } from "../../ficheClientInvestisseur.js";
 import { lireReglages, enregistrerPresentation, lireHashtags } from "./reglagesSupabase.js";
@@ -386,7 +387,10 @@ export default function EditeurSupports({ T, profil, detail, onClose, onChange }
 
   // Texte de publication : mêmes données publiques que les autres supports, décliné par réseau
   // (tâche 5 réseaux) ; hashtags : liste réglée par l'administrateur seulement.
-  const textes = useMemo(() => (confPropre.format === "texte" ? construireTextesReseaux(pub, { filigrane, reference: opp.reference, hashtags }) : []), [pub, confPropre.format, filigrane, opp.reference, hashtags]);
+  // Tâche 7 réseaux : page publique active → chaque texte (sauf Instagram et story) porte le lien de SON réseau
+  // (`/o/<jeton>?c=linkedin`…), pour savoir d'où vient chaque demande. Page inactive : aucun lien, comme avant.
+  const lienPage = opp.page_active === true ? lienPublic(window.location.origin, opp.page_jeton) : "";
+  const textes = useMemo(() => (confPropre.format === "texte" ? construireTextesReseaux(pub, { filigrane, reference: opp.reference, hashtags, lienPage }) : []), [pub, confPropre.format, filigrane, opp.reference, hashtags, lienPage]);
   const texteActif = textes.find((t) => t.id === formatTexte) || textes[0] || null;
   const copier = async () => {
     if (!texteActif) return;

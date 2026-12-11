@@ -7,7 +7,9 @@
 //        signé du moment où le formulaire est affiché, et le texte de consentement à montrer ;
 //   POST /api/opportunite-publique                       → enregistre une demande d'intérêt
 //        dans la table d'attente. Corps JSON : jeton, t, nom, prenom, email, telephone,
-//        budget, message, consentement (true), site_web (champ piège, doit rester vide).
+//        budget, message, consentement (true), site_web (champ piège, doit rester vide),
+//        canal (facultatif, tâche 7 réseaux : linkedin | facebook | instagram | whatsapp | email ;
+//        revalidé côté serveur, inconnu ou absent → « page », jamais une erreur).
 //
 // Le jeton suit le MÊME contrôle que la lecture publique (lirePagePublique) : même 404 dans
 // tous les cas de refus. Rien n'entre dans le CRM : la demande attend un collaborateur

@@ -1,6 +1,9 @@
 // src/Invest/opportunites/PagePubliqueOpportunite.jsx — section « Page publique »
 // du détail d'une opportunité (tâche 17) : interrupteur, copie du lien, lien
 // régénérable (l'ancien cesse aussitôt de fonctionner).
+// Tâche 7 réseaux : lien par réseau (`/o/<jeton>?c=linkedin`, facebook, instagram,
+// whatsapp, email) en plus du lien simple ; une demande arrivée par ce lien porte
+// la provenance du réseau dans « Demandes reçues » (liste fermée : canalLien.mjs).
 // Règles dans pagePublique.mjs / pagePubliqueFigee.mjs ; ici, affichage et base.
 import React, { useEffect, useState } from "react";
 import { supabase } from "../../supabase";
@@ -8,6 +11,7 @@ import { genererJeton, jetonValide, lienPublic, LONGUEUR_JETON, etatApercuLien }
 import { chargerSupportsImages } from "./registreSupabase.js";
 import { peutActiverPagePublique } from "./pagePubliqueFigee.js";
 import { aujourdhui } from "./detailOpportunite.js";
+import { liensParCanal, CANAL_PAGE } from "./canalLien.js";
 
 const msg = (e) => e?.message || "Erreur inconnue";
 const nouveauJeton = () => genererJeton(globalThis.crypto.getRandomValues(new Uint8Array(LONGUEUR_JETON)));
@@ -16,6 +20,7 @@ export default function PagePubliqueOpportunite({ T, opp, courante, utilisateur,
   const [occupe, setOccupe] = useState(false);
   const [info, setInfo] = useState("");
   const [erreur, setErreur] = useState("");
+  const [canal, setCanal] = useState(CANAL_PAGE); // lien choisi : simple ou par réseau (tâche 7 réseaux)
   // Aperçu du lien (réseaux sociaux, tâche 2) : même choix que le serveur (`etatApercuLien` → `choisirSupportApercu`).
   const [apercu, setApercu] = useState(null); // null = lecture en cours ; { inconnu: true } = registre illisible
 
@@ -30,7 +35,10 @@ export default function PagePubliqueOpportunite({ T, opp, courante, utilisateur,
 
   const garde = peutActiverPagePublique({ opportunite: opp, version: courante, aujourdhui: aujourdhui() });
   const active = opp.page_active === true;
-  const lien = active ? lienPublic(window.location.origin, opp.page_jeton) : "";
+  const lienSimple = active ? lienPublic(window.location.origin, opp.page_jeton) : "";
+  const liens = liensParCanal(lienSimple);
+  const choix = liens.find((l) => l.canal === canal) || liens[0] || null;
+  const lien = choix ? choix.lien : "";
 
   const ecrire = async (patch, action) => {
     setOccupe(true); setErreur(""); setInfo("");
@@ -55,7 +63,8 @@ export default function PagePubliqueOpportunite({ T, opp, courante, utilisateur,
   };
 
   const copier = async () => {
-    try { await navigator.clipboard.writeText(lien); setInfo("Lien copié."); } catch { setInfo("Copie impossible : sélectionnez le lien et copiez-le à la main."); }
+    const quoi = !choix || choix.canal === CANAL_PAGE ? "Lien copié." : `Lien ${choix.libelle} copié : les demandes arrivées par ce lien porteront la provenance « ${choix.libelle} ».`;
+    try { await navigator.clipboard.writeText(lien); setInfo(quoi); } catch { setInfo("Copie impossible : sélectionnez le lien et copiez-le à la main."); }
   };
 
   const bouton = { padding: "7px 12px", fontSize: 13 };
@@ -80,11 +89,18 @@ export default function PagePubliqueOpportunite({ T, opp, courante, utilisateur,
       {active && !garde.ok && <div style={{ marginTop: 8, fontSize: 12.5, color: "#dc2626" }}>La page est activée mais n'est plus visible du public ({garde.raisons.join(" ")}). Les visiteurs voient « page non disponible ».</div>}
       {active && lien && (
         <div style={{ marginTop: 10, display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+          <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12.5, color: T.textMuted }}>
+            Lien pour
+            <select data-lien-reseau value={choix?.canal || CANAL_PAGE} onChange={(e) => { setCanal(e.target.value); setInfo(""); }} style={{ padding: "6px 8px", borderRadius: 8, border: `1px solid ${T.border}`, background: T.input, color: T.text, fontSize: 12.5 }}>
+              {liens.map((l) => <option key={l.canal} value={l.canal}>{l.libelle}</option>)}
+            </select>
+          </label>
           <input readOnly value={lien} onFocus={(e) => e.target.select()} style={{ flex: "1 1 260px", minWidth: 0, padding: "7px 10px", borderRadius: 8, border: `1px solid ${T.border}`, background: T.input, color: T.text, fontSize: 12.5 }} />
           <button type="button" className="inv-btn inv-btn-out" style={bouton} onClick={copier}>Copier le lien</button>
           <button type="button" className="inv-btn inv-btn-out" style={bouton} disabled={occupe} onClick={regenerer}>Régénérer le lien</button>
         </div>
       )}
+      {active && lien && <div style={{ marginTop: 6, fontSize: 12, color: T.textMuted }}>Un lien par réseau indique, dans « Demandes reçues », d'où vient chaque demande (« Provenance : LinkedIn »). Instagram : à placer dans la bio ou en message privé (les liens d'une légende ne sont pas cliquables).</div>}
       {info && <div style={{ marginTop: 8, fontSize: 12.5, color: "#16a34a" }}>{info}</div>}
       {erreur && <div style={{ marginTop: 8, fontSize: 12.5, color: "#dc2626" }}>{erreur}</div>}
     </div>
