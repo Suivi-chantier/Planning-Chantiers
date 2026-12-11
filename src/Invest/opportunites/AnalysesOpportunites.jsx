@@ -37,7 +37,9 @@ export default function AnalysesOpportunites({ T, sources, periode, aujourdhui }
   const colonneBarres = choixBarres.find((c) => c.cle === metrique) || choixBarres[0];
 
   const surTri = (colonne) => setTri((t) => (t.colonne === colonne ? { colonne, sens: t.sens === "asc" ? "desc" : "asc" } : { colonne, sens: colonne === "libelle" ? "asc" : "desc" }));
-  const choisir = (d) => { setDimension(d); setTri({ colonne: d === "periode" ? "cle" : "libelle", sens: d === "periode" ? "desc" : "asc" }); };
+  // Tri initial : mois du plus récent ; réseaux dans l'ordre fixe (rang) ; sinon alphabétique.
+  const triInitial = (d) => (d === "periode" ? { colonne: "cle", sens: "desc" } : d === "canal" ? { colonne: "rang", sens: "asc" } : { colonne: "libelle", sens: "asc" });
+  const choisir = (d) => { setDimension(d); setTri(triInitial(d)); };
   const bouton = (actif) => ({ border: `1px solid ${actif ? T.accent : T.border}`, background: actif ? T.accentBg : "transparent", color: actif ? T.accent : T.textSub, borderRadius: 8, padding: "7px 14px", fontWeight: 800, fontSize: 13, cursor: "pointer" });
   const th = { textAlign: "left", padding: "10px 12px", fontSize: 12, fontWeight: 800, color: T.textSub, whiteSpace: "nowrap", cursor: "pointer", userSelect: "none", borderBottom: `1px solid ${T.border}` };
   const td = { padding: "10px 12px", fontSize: 13.5, color: T.text, whiteSpace: "nowrap", borderBottom: `1px solid ${T.rowBorder}` };

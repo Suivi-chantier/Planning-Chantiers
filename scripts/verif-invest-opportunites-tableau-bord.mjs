@@ -162,6 +162,7 @@ test("10. lecture en échec : « — » pour chaque chiffre concerné, jamais 0"
   for (const c of ["interesses", "qualifies", "rendezVous", "reservations", "nouveauxClients", "tauxConversion"]) assert.equal(texteIndicateur(sans("interets").indicateurs[c]), "—", c);
   assert.equal(texteIndicateur(sans("supports").indicateurs.supports), "—");
   assert.equal(texteIndicateur(sans("diffusions").indicateurs.diffusions), "—");
+  assert.equal(texteIndicateur(sans("demandes").indicateurs.demandes), "—", "demandes non lues : « — », jamais 0");
   // les autres chiffres restent disponibles
   assert.equal(v(sans("diffusions"), "supports"), 2);
   assert.notEqual(v(sans("interets"), "nouvelles"), null);
@@ -172,9 +173,10 @@ test("10. lecture en échec : « — » pour chaque chiffre concerné, jamais 0"
   for (const c of ORDRE_INDICATEURS) assert.equal(texteIndicateur(tout.indicateurs[c]), "—", c);
 });
 
-test("11. les douze indicateurs sont présents, avec une explication", () => {
+test("11. les treize indicateurs sont présents, avec une explication (« Demandes reçues » ajouté par la tâche 9 réseaux)", () => {
   const t = calculerTableauBord(src);
-  assert.equal(ORDRE_INDICATEURS.length, 12);
+  assert.equal(ORDRE_INDICATEURS.length, 13);
+  assert.ok(ORDRE_INDICATEURS.includes("demandes"));
   for (const c of ORDRE_INDICATEURS) { assert.ok(t.indicateurs[c], c); assert.ok(t.indicateurs[c].explication.length > 10, c); }
 });
 

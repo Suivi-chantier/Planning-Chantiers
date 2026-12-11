@@ -16,6 +16,8 @@
 import { compteurs } from "./registre.mjs";
 import { A_CONFIRMER, NON_DISPONIBLE, libelleStrategie, libelleStatut } from "./listeOpportunites.mjs";
 import { CANAUX_INTERET, LIBELLES_CANAUX_INTERET } from "./interets.mjs";
+// Tâche 9 réseaux : provenance des demandes « Je suis intéressé » (même règle que « Demandes reçues »).
+import { canalValide, CANAUX_DEMANDE, DATE_SUIVI_PROVENANCE, TEXTE_SUIVI_PROVENANCE } from "./canalLien.mjs";
 
 export { A_CONFIRMER, NON_DISPONIBLE };
 
@@ -62,6 +64,9 @@ export const ETAPES_ENTONNOIR = ETAPES;
 
 export const dateInteret = (i) => i?.date_interet || i?.created_at || null;
 
+/** Date d'une demande reçue (page publique) : sa création. */
+export const dateDemande = (d) => d?.created_at || null;
+
 export const STATUTS_CA_POTENTIEL = Object.freeze(["en_commercialisation", "reservee"]);
 export const STATUT_CA_REEL = "convertie";
 
@@ -98,7 +103,7 @@ const IND = (cle, libelle, unite, valeur, { detail = null, raison = null, explic
   ({ cle, libelle, unite, valeur, raison: valeur === null ? raison || "lecture" : null, detail, explication });
 
 export const ORDRE_INDICATEURS = Object.freeze([
-  "commercialisables", "nouvelles", "supports", "diffusions", "interesses", "qualifies", "rendezVous", "reservations",
+  "commercialisables", "nouvelles", "supports", "diffusions", "demandes", "interesses", "qualifies", "rendezVous", "reservations",
   "nouveauxClients", "tauxConversion", "caPotentiel", "caReel",
 ]);
 
@@ -108,7 +113,7 @@ export const ORDRE_INDICATEURS = Object.freeze([
  * lignes lues en base. Chacun vaut null quand sa lecture a échoué ; `versionsLues` = false
  * quand la lecture des versions a échoué (les chiffres qui en dépendent deviennent « — »).
  */
-export function calculerTableauBord({ lignes = null, interets = null, supports = null, diffusions = null, versionsLues = true, periode = PERIODE_PAR_DEFAUT, aujourdhui = null } = {}) {
+export function calculerTableauBord({ lignes = null, interets = null, supports = null, diffusions = null, demandes = null, versionsLues = true, periode = PERIODE_PAR_DEFAUT, aujourdhui = null } = {}) {
   const cle = PERIODES[periode] ? periode : PERIODE_PAR_DEFAUT;
   const debut = debutPeriode(cle, aujourdhui);
   const opps = lu(lignes) ? lignes : null;
@@ -116,6 +121,7 @@ export function calculerTableauBord({ lignes = null, interets = null, supports =
   const ints = intsTous ? intsTous.filter((i) => dansPeriode(dateInteret(i), debut)) : null;
   const sups = lu(supports) ? supports.filter((s) => dansPeriode(s.genere_le, debut)) : null;
   const diffs = lu(diffusions) ? diffusions.filter((d) => dansPeriode(d.diffuse_le, debut)) : null;
+  const dems = lu(demandes) ? demandes.filter((d) => dansPeriode(dateDemande(d), debut)) : null;
   const etat = "État actuel, quelle que soit la période.";
 
   const commercialisables = opps && versionsLues ? opps.filter((l) => l.statut === "en_commercialisation" && versionValable(l, aujourdhui)) : null;
@@ -136,6 +142,11 @@ export function calculerTableauBord({ lignes = null, interets = null, supports =
   const cd = diffs ? compteurs([], diffs) : null;
   ind.diffusions = IND("diffusions", "Diffusions réelles", "nombre", cd ? cd.diffusionsReelles : null, {
     explication: "Diffusions déclarées par « J'ai diffusé ».",
+  });
+  const ignorees = dems ? dems.filter((d) => d.statut === "ignoree").length : 0;
+  ind.demandes = IND("demandes", "Demandes reçues", "nombre", dems ? dems.length : null, {
+    detail: dems && ignorees > 0 ? `dont ${ignorees} ignorée${ignorees > 1 ? "s" : ""}` : null,
+    explication: "Formulaires « Je suis intéressé » reçus par la page publique pendant la période, y compris ceux ignorés.",
   });
   ind.interesses = IND("interesses", "Prospects générés", "nombre", ints ? ints.length : null, {
     explication: "Intérêts créés pendant la période (une personne par opportunité).",
@@ -207,7 +218,7 @@ export const DIMENSIONS = Object.freeze({
   consultant: "Consultant",
   opportunite: "Opportunité",
   strategie: "Stratégie",
-  canal: "Canal de diffusion",
+  canal: "Réseau / canal",
   periode: "Période (par mois)",
 });
 
@@ -220,6 +231,8 @@ const COL = {
   reservations: C("reservations", "Réservations"), convertis: C("convertis", "Convertis"),
   tauxConversion: C("tauxConversion", "Taux de conversion", "pourcent"),
   interesParDiffusion: C("interesParDiffusion", "Intéressés par diffusion", "decimal"),
+  demandes: C("demandes", "Demandes reçues"),
+  tauxDemandes: C("tauxDemandes", "Demandes par diffusion", "decimal"),
   caPotentiel: C("caPotentiel", "CA potentiel", "euros"), caReel: C("caReel", "CA réel", "euros"),
 };
 const ENTONNOIR = [COL.interesses, COL.qualifies, COL.rendezVous, COL.reservations, COL.convertis, COL.tauxConversion];
@@ -227,12 +240,20 @@ export const COLONNES_ANALYSE = Object.freeze({
   consultant: [COL.nouvelles, COL.supports, COL.diffusions, ...ENTONNOIR, COL.caPotentiel, COL.caReel],
   opportunite: [COL.statut, COL.supports, COL.diffusions, ...ENTONNOIR, COL.caPotentiel, COL.caReel],
   strategie: [COL.nouvelles, COL.supports, COL.diffusions, ...ENTONNOIR, COL.caPotentiel, COL.caReel],
-  canal: [COL.diffusions, COL.interesses, COL.interesLies, COL.interesParDiffusion, COL.qualifies, COL.rendezVous, COL.reservations, COL.convertis, COL.tauxConversion],
+  canal: [COL.diffusions, COL.demandes, COL.tauxDemandes, COL.interesses, COL.interesLies, COL.interesParDiffusion, COL.qualifies, COL.rendezVous, COL.reservations, COL.convertis, COL.tauxConversion],
   periode: [COL.nouvelles, COL.supports, COL.diffusions, ...ENTONNOIR],
 });
 
 const moisDe = (d) => { const j = jour(d); return j ? j.slice(0, 7) : null; };
 const LIBELLES_MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+/**
+ * Analyse par réseau (tâche 9 réseaux) : ordre d'affichage fixe — réseaux, page / lien
+ * direct, puis canaux hors réseaux. Toute clé inconnue va en fin.
+ */
+export const ORDRE_CANAUX_ANALYSE = Object.freeze(["linkedin", "facebook", "instagram", "whatsapp", "email", "page", "groupe", "salon", "autre"]);
+const LIBELLE_PAGE_DIRECT = "Page / direct";
+const rangCanal = (k) => { const r = ORDRE_CANAUX_ANALYSE.indexOf(k); return r === -1 ? ORDRE_CANAUX_ANALYSE.length : r; };
+
 export const libelleMois = (m) => (/^\d{4}-\d{2}$/.test(m || "") ? `${LIBELLES_MOIS[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}` : NON_DISPONIBLE);
 
 /**
@@ -240,7 +261,7 @@ export const libelleMois = (m) => (/^\d{4}-\d{2}$/.test(m || "") ? `${LIBELLES_M
  * Renvoie { dimension, libelle, periode, colonnes, lignes, notes } ; chaque ligne :
  * { cle, libelle, <colonne>: nombre|texte|null, raisons: { <colonne>: raison } }.
  */
-export function analyser({ dimension = "consultant", lignes = null, interets = null, supports = null, diffusions = null, versionsLues = true, periode = PERIODE_PAR_DEFAUT, aujourdhui = null } = {}) {
+export function analyser({ dimension = "consultant", lignes = null, interets = null, supports = null, diffusions = null, demandes = null, versionsLues = true, periode = PERIODE_PAR_DEFAUT, aujourdhui = null } = {}) {
   const dim = DIMENSIONS[dimension] ? dimension : "consultant";
   const cle = PERIODES[periode] ? periode : PERIODE_PAR_DEFAUT;
   const debut = debutPeriode(cle, aujourdhui);
@@ -248,20 +269,22 @@ export function analyser({ dimension = "consultant", lignes = null, interets = n
   const ints = lu(interets) ? interets.filter((i) => dansPeriode(dateInteret(i), debut)) : null;
   const sups = lu(supports) ? supports.filter((s) => dansPeriode(s.genere_le, debut)) : null;
   const diffs = lu(diffusions) ? diffusions.filter((d) => dansPeriode(d.diffuse_le, debut)) : null;
+  const dems = lu(demandes) ? demandes.filter((d) => dansPeriode(dateDemande(d), debut)) : null;
   const oppParId = opps ? new Map(opps.map((l) => [l.id, l])) : null;
   const colonnes = COLONNES_ANALYSE[dim];
   const notes = [];
 
   // Clé de regroupement d'un événement (null = impossible à rattacher).
   const parOpp = (f) => (e) => { const l = oppParId?.get(e.opportunite_id); return l ? f(l) : (oppParId ? "_orphelin" : null); };
-  let cleInteret = null, cleSupport = null, cleDiffusion = null, cleOpportunite = null;
+  let cleInteret = null, cleSupport = null, cleDiffusion = null, cleOpportunite = null, cleDemande = null;
   const fonc = { consultant: (l) => l.consultantId || "_aucun", opportunite: (l) => l.id, strategie: (l) => l.strategie || "_inconnue" }[dim];
   if (fonc) { cleInteret = cleSupport = cleDiffusion = parOpp(fonc); cleOpportunite = fonc; }
-  if (dim === "canal") { cleInteret = (i) => i.canal || "_inconnu"; cleDiffusion = (d) => d.canal || "_inconnu"; }
+  // Demande : même règle que « Demandes reçues » (canalLien.mjs) — absent ou inconnu → « page ».
+  if (dim === "canal") { cleInteret = (i) => i.canal || "_inconnu"; cleDiffusion = (d) => d.canal || "_inconnu"; cleDemande = (d) => canalValide(d.canal); }
   if (dim === "periode") { cleInteret = (i) => moisDe(dateInteret(i)); cleSupport = (s) => moisDe(s.genere_le); cleDiffusion = (d) => moisDe(d.diffuse_le); cleOpportunite = (l) => moisDe(l.creeLe); }
 
   const groupes = new Map();
-  const g = (k) => { if (!groupes.has(k)) groupes.set(k, { opps: [], ints: [], sups: [], diffs: [] }); return groupes.get(k); };
+  const g = (k) => { if (!groupes.has(k)) groupes.set(k, { opps: [], ints: [], sups: [], diffs: [], dems: [] }); return groupes.get(k); };
   const verser = (liste, clef, champ) => { if (!liste || !clef) return; for (const e of liste) { const k = clef(e); if (k !== null && k !== undefined) g(k)[champ].push(e); } };
   if (opps && cleOpportunite) {
     for (const l of opps) {
@@ -269,7 +292,7 @@ export function analyser({ dimension = "consultant", lignes = null, interets = n
       if (k !== null && (dim !== "periode" || dansPeriode(l.creeLe, debut))) g(k).opps.push(l);
     }
   }
-  verser(ints, cleInteret, "ints"); verser(sups, cleSupport, "sups"); verser(diffs, cleDiffusion, "diffs");
+  verser(ints, cleInteret, "ints"); verser(sups, cleSupport, "sups"); verser(diffs, cleDiffusion, "diffs"); verser(dems, cleDemande, "dems");
   if (dim === "canal") for (const c of CANAUX_INTERET) g(c); // tous les canaux connus, même sans activité (vrai zéro)
 
   const libelleGroupe = (k, grp) => {
@@ -277,7 +300,7 @@ export function analyser({ dimension = "consultant", lignes = null, interets = n
     if (dim === "consultant") return k === "_aucun" ? "Consultant non attribué" : (grp.opps[0]?.consultant || "Consultant");
     if (dim === "opportunite") { const l = grp.opps[0]; return l ? [l.reference, l.ville].filter(Boolean).join(" · ") : NON_DISPONIBLE; }
     if (dim === "strategie") return k === "_inconnue" ? "Stratégie non renseignée" : libelleStrategie(k);
-    if (dim === "canal") return k === "_inconnu" ? "Canal non renseigné" : (LIBELLES_CANAUX_INTERET[k] || k);
+    if (dim === "canal") return k === "_inconnu" ? "Canal non renseigné" : k === "page" ? LIBELLE_PAGE_DIRECT : (LIBELLES_CANAUX_INTERET[k] || k);
     return libelleMois(k);
   };
 
@@ -309,6 +332,16 @@ export function analyser({ dimension = "consultant", lignes = null, interets = n
       else if (ints === null || diffs === null) nd("interesParDiffusion", "lecture");
       else if (grp.diffs.length === 0) nd("interesParDiffusion", "non_disponible");
       else v.interesParDiffusion = t.length / grp.diffs.length;
+      // Demandes reçues : seuls les canaux qui ont un lien dédié (et la page) peuvent en recevoir ;
+      // groupe, salon, autre → « non disponible » (une demande venue de là arrive en « Page / direct »).
+      if (!CANAUX_DEMANDE.includes(k)) nd("demandes", "non_disponible");
+      else nb("demandes", dems, () => grp.dems.length);
+      // Demandes par diffusion : seulement avec des diffusions déclarées (> 0), jamais un taux inventé.
+      if (v.demandes === null || v.demandes === undefined) nd("tauxDemandes", raisons.demandes === "lecture" ? "lecture" : "non_disponible");
+      else if (v.diffusions === null || v.diffusions === undefined) nd("tauxDemandes", raisons.diffusions === "lecture" ? "lecture" : "sans_diffusion");
+      else if (v.diffusions === 0) nd("tauxDemandes", "sans_diffusion");
+      else v.tauxDemandes = v.demandes / v.diffusions;
+      v.rang = rangCanal(k);
     }
     if (dim === "opportunite") {
       const l = grp.opps[0];
@@ -325,11 +358,18 @@ export function analyser({ dimension = "consultant", lignes = null, interets = n
 
   // Ordre initial : mois du plus récent au plus ancien ; sinon libellé alphabétique (l'écran retrie).
   if (dim === "periode") lignesAnalyse.sort((x, y) => String(y.cle).localeCompare(String(x.cle)));
+  else if (dim === "canal") lignesAnalyse.sort((x, y) => x.rang - y.rang || x.libelle.localeCompare(y.libelle, "fr"));
   else lignesAnalyse.sort((x, y) => x.libelle.localeCompare(y.libelle, "fr"));
 
   if (dim === "canal") {
     notes.push("Le canal d'un intéressé est celui noté à sa saisie ; « dont liés à une diffusion » compte ceux rattachés à une diffusion précise. Sans diffusion pour un canal, « Intéressés par diffusion » est non disponible.");
     notes.push("Les supports, les nouvelles opportunités et le chiffre d'affaires n'ont pas de canal et ne figurent pas ici.");
+    notes.push("« Demandes reçues » : formulaires de la page publique, rangés selon le lien utilisé (lien par réseau) ; le lien simple compte en « Page / direct ». Groupe, salon et autre n'ont pas de lien dédié. « Demandes par diffusion » n'est calculé que s'il y a au moins une diffusion déclarée sur le canal. « Convertis » : intéressés au statut « Converti », comme « Nouveaux clients ».");
+    // État vide ≠ état inconnu : avant le suivi, une demande « page » ne dit pas d'où elle vient.
+    if (debut === null || debut < DATE_SUIVI_PROVENANCE) {
+      const anciennes = dems ? dems.filter((d) => { const j = jour(dateDemande(d)); return j !== null && j < DATE_SUIVI_PROVENANCE; }).length : 0;
+      notes.push(`${TEXTE_SUIVI_PROVENANCE} : les demandes plus anciennes${anciennes > 0 ? ` (${anciennes} sur la période)` : ""}, et les intéressés créés à partir d'elles, sont comptés en « Page / direct » sans que l'on sache de quel réseau ils venaient.`);
+    }
   }
   if (dim === "periode") notes.push("Le chiffre d'affaires n'est pas ventilé par mois : aucune date de conversion n'est enregistrée sur l'opportunité.");
   if (dim === "consultant") notes.push("Les intéressés, supports et diffusions sont rattachés au consultant de l'opportunité.");

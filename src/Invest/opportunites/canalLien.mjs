@@ -18,6 +18,13 @@
 
 /** Provenance par défaut : lien simple, sans paramètre (et toutes les demandes antérieures). */
 export const CANAL_PAGE = "page";
+/**
+ * Tâche 9 réseaux : la provenance des demandes est suivie depuis la mise en ligne
+ * de la tâche 7 (migration du 11/12/2026). Avant, toutes les demandes valent
+ * « page » par défaut : on ne sait pas de quel réseau elles venaient.
+ */
+export const DATE_SUIVI_PROVENANCE = "2026-12-11";
+export const TEXTE_SUIVI_PROVENANCE = "Provenance suivie depuis le 11/12/2026";
 /** Nom du paramètre d'URL. */
 export const PARAM_CANAL = "c";
 /** Réseaux qui ont leur propre lien, dans l'ordre d'affichage. */
