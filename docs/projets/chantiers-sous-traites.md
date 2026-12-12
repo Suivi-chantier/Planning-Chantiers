@@ -240,8 +240,8 @@ pas les toucher). Tout écart sur un chantier interne est un arrêt.
 
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
-| 1 | Base : colonnes du chantier (mode d'exécution, sous-traitant, montant HT du contrat, dates d'intervention) et du fournisseur (marque sous-traitant, régime de TVA, SIRET, contact, téléphone) ; lecture / écriture dans `chantiersTables.mjs` ; module pur `sousTraitance.mjs` (chantier sous-traité ?, état de l'opération : Interne / Partiellement sous-traitée / Sous-traitée) + `verif-sous-traitance.mjs` | en cours | Migration additive (auto) ; aucun écran | Colonnes présentes en base ; tous les chantiers existants lus `Interne` ; contrôles verts | — |
-| 2 | Écrans du réglage : bloc « Exécution » de la fiche chantier (mode, choix ou création rapide du sous-traitant par le nom, montant, dates) ; onglet Fournisseurs de Réglages (marque, régime de TVA, coordonnées facultatives) ; entrée `journalMaj.js` | à faire | Auto | PROD'HOMME peut être marqué sous-traité depuis la fiche ; chiffres des chantiers internes inchangés | — |
+| 1 | Base : colonnes du chantier (mode d'exécution, sous-traitant, montant HT du contrat, dates d'intervention) et du fournisseur (marque sous-traitant, régime de TVA, SIRET, contact, téléphone) ; lecture / écriture dans `chantiersTables.mjs` ; module pur `sousTraitance.mjs` (chantier sous-traité ?, état de l'opération : Interne / Partiellement sous-traitée / Sous-traitée) + `verif-sous-traitance.mjs` | en ligne (12/12/2026 : migration 20261212051647 appliquée, 40 contrôles verts, fusion, déploiement Vercel réussi, application ouverte) | Migration additive (auto) ; aucun écran | Colonnes présentes en base ; tous les chantiers existants lus `Interne` ; contrôles verts | #576 |
+| 2 | Écrans du réglage : bloc « Exécution » de la fiche chantier (mode, choix ou création rapide du sous-traitant par le nom, montant, dates) ; onglet Fournisseurs de Réglages (marque, régime de TVA, coordonnées facultatives) ; entrée `journalMaj.js` | en cours | Auto | PROD'HOMME peut être marqué sous-traité depuis la fiche ; chiffres des chantiers internes inchangés | — |
 | 3 | Opération : raccourci « Tout sous-traiter », badge « Sous-traitée / Partiellement sous-traitée » dans l'en-tête et la liste des opérations | à faire | Auto | Badge visible sur PROD'HOMME (fin de l'étape 1) | — |
 | 4 | Phasage d'un chantier sous-traité : % saisi par ouvrage, écrit par une tâche unique gérée par l'application et le circuit existant (sauvegarde du phasage, journal d'avancement) ; pas de colonne Tâches ni de « Préparer le chantier » ; `verif-*` + entrée `journalMaj.js` | à faire | Auto ; arrêt si la contrainte `source` du journal doit changer de sens | Production et avancement calculés par les modules existants bougent comme attendu (étape 2) | — |
 | 5 | Marge du sous-traité dans `chantierFinance.mjs` (prévue = vendu HT − contrat, « montant sous-traité non renseigné » sinon ; réelle = production − coûts `sous_traitance`) et branchement fiche, opération, Bilan, relevés ; 0 heure vendue / prévue sans ratio | à faire | Chiffres financiers : tableau avant / après, **0 € et 0 point** sur les chantiers internes | Tableau avant / après sur les vrais chantiers (étape 3) | — |
@@ -284,5 +284,28 @@ pas les toucher). Tout écart sur un chantier interne est un arrêt.
   vérification `verif-*` ne se connecte à la vraie base sur GitHub ; la preuve
   d'isolement suivra le modèle du portail client (copie de la structure de
   production en mémoire, faux jetons).
+- 12/12/2026 — Pour vérifier que l'application s'ouvre après chaque mise en
+  ligne, la session passe sur un environnement « planning-chantiers » qui
+  autorise le site de l'application (accepté par François). La base
+  Supabase n'y est pas joignable depuis le navigateur de test : la
+  vérification se limite à l'ouverture de la page de connexion sans erreur.
 
 ## Comptes rendus
+
+### Tâche 1 — en ligne le 12/12/2026 (demande de fusion #576)
+
+- Ce qui change : la base sait désormais qu'un chantier est « Interne » ou
+  « Sous-traité », à quel sous-traitant, pour quel montant HT et à quelles
+  dates ; une fiche fournisseur peut porter la marque « sous-traitant », son
+  régime de TVA et des coordonnées facultatives. Aucun écran ne change encore.
+- Migration `20261212051647_chantiers_sous_traitance` : purement additive
+  (10 colonnes, 1 index, aucune table, policy, fonction ni droit). Vérifié
+  avant : SQL relu en entier, colonnes et contraintes absentes en base. Vérifié
+  après : migration enregistrée, 88 chantiers sur 88 en « Interne », aucun
+  fournisseur marqué sous-traitant.
+- Contrôles : 40 sur 40 verts, dont le nouveau `verif-sous-traitance`.
+- Mise en ligne : fusion, déploiement Vercel réussi, page de connexion
+  ouverte sans erreur.
+- Aucun chiffre touché (aucun calcul ne lit encore ces champs) : pas de
+  tableau avant / après pour cette tâche.
+
