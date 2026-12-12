@@ -114,6 +114,38 @@ await test("base intervenante (affaire 61) : base + documents émis après ; ava
   assert.match(r2.motif, /base intervenante à reprendre/);
 });
 
+await test("base recalée : la situation à facturer prend l'avancement du tableau (base + points gagnés, colonne E)", () => {
+  const inputs = { phasage: { chantier_id: "chL1", ouvrages: [{ id: "oL", libelle: "Lot 1", prix_ht: 20000, heures_devis: 100,
+    taches: [{ id: "tL", nom: "tL", heures_estimees: 100, avancement: 60 }] }] }, pointages: [], commandeLignes: [] };
+  const journal = [
+    { tache_id: "tL", date_realisation: "2026-11-20", avancement_avant: 0, avancement_apres: 40, created_at: "2026-11-20T18:00:00Z" },
+    { tache_id: "tL", date_realisation: "2026-12-05", avancement_avant: 40, avancement_apres: 60, created_at: "2026-12-05T18:00:00Z" },
+  ];
+  const e = entreesPctFacture(prep, "chL1", "2026-12-10", { inputs, journal });
+  proche(e.pctFacture, 0.78, "% facturé : base 68 % + 2 000 € ÷ 20 000 €");
+  proche(e.avancementSituation.pct, 90, "avancement : base 70 % + 20 points gagnés (40 % → 60 %)");
+  // Même chiffre et même explication que la colonne E du tableau.
+  const tab = calculerSituationAvancement({ dateSituation: "2026-12-10",
+    chantiers: [{ id: "chL1", nom: "LOTISSEMENT FICTIF APPT 1" }],
+    devis: [{ id: "3", chantier_id: "chL1", code: "D-TEST-3", affaire: "61", montant_ht: 20000, avenant: false }],
+    financeParChantier: { chL1: inputs }, journalParChantier: { chL1: journal }, facturesProgbat: factures,
+    basesRecalees: [{ cle: "devis:3", date_base: "2026-11-30", avancement: 0.7, pct_facture: 0.68, pct_acompte: 0.71, libelle: "Base intervenante" }] });
+  const E = tab.groupes[0].lignes[0].cellules.E;
+  proche(e.avancementSituation.pct, E.valeur * 100, "colonne E");
+  assert.ok(e.avancementSituation.source.includes(E.source), "même explication au survol");
+  assert.match(e.avancementSituation.source, /gagnés dans l'appli/);
+  const fin = computeChantierFinance({ ...inputs, ...e });
+  assert.equal(fin.brut.avancementChantier, 60, "l'avancement du phasage, lui, ne change pas");
+  proche(fin.brut.situationAFacturer, (90 - 78) / 100 * fin.brut.prixHTChantier, "situation à facturer sur 90 %, pas 60 %");
+  assert.ok(JSON.stringify(fin).includes("gagnés dans l'appli"), "survol de la situation : base + points gagnés");
+  // Sans les entrées du chantier : avancement inconnu → situation non calculée (jamais l'avancement brut).
+  const sansEntrees = entreesPctFacture(prep, "chL1", "2026-12-10");
+  assert.equal(sansEntrees.avancementSituation.pct, null);
+  assert.equal(computeChantierFinance({ ...inputs, ...sansEntrees }).brut.situationAFacturer, null);
+  // Chantier sans base : aucun changement d'avancement.
+  assert.equal("avancementSituation" in entreesPctFacture(prep, "chA", "2026-11-30", { inputs, journal }), false);
+});
+
 await test("situation à facturer : (avancement − % facturé) × vendu, explication reprise au survol", () => {
   const phasage = { chantier_id: "chA", ouvrages: [{ id: "o1", prix_ht: 12000, heures_devis: 10, taches: [{ id: "t1", nom: "T", heures_vendues: 10, heures_estimees: 10, avancement: 90 }] }] };
   const e = entreesPctFacture(prep, "chA", "2026-11-30");
@@ -184,7 +216,7 @@ await test("lecteurs : plus de % facturé lu par nom dans l'ancien bloc ; bloc c
   const serveur = lire("api/_partage/donneesFinanceChantiers.js");
   assert.ok(!/eq\("key", "etats_financiers"\)/.test(serveur), "relevé journalier : ancien bloc plus lu");
   assert.ok(!/pctFactureParNom/.test(serveur) && !/pctFactureParNom/.test(lire("src/Renovation/BilanSemaine.jsx")), "plus de rapprochement par nom");
-  assert.match(lire("src/Renovation/BilanSemaine.jsx"), /pctFacturePourFinance\(sourcePct, ph\.chantier_id, aujourdhui\)/);
+  assert.match(lire("src/Renovation/BilanSemaine.jsx"), /pctFacturePourFinance\(sourcePct, ph\.chantier_id, aujourdhui, \{/);
   ["src/Renovation/PageChantiers.jsx", "src/Renovation/PageOperations.jsx", "src/Renovation/DiagrammeFinancierConsolide.jsx"]
     .forEach((p) => assert.match(lire(p), /recettesProgbat: recettesPourDiagramme\(/, p));
   assert.match(lire("src/Renovation/EtatsFinanciers.jsx"), /const KEY = "etats_financiers"/, "ancien bloc toujours lisible");

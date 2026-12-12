@@ -10,7 +10,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import { supabase } from "../supabase";
 import { lireToutParTranches } from "./lectureParTranches";
-import { preparerSourcePctFacture, entreesPctFacture, serieRecettesChantier, MOTIF_PCT_FACTURE_INCONNU } from "./pctFactureChantier.js";
+import { preparerSourcePctFacture, entreesPctFacture, serieRecettesChantier, chantiersABase, MOTIF_PCT_FACTURE_INCONNU } from "./pctFactureChantier.js";
 
 const tout = (table, select, filtre = (q) => q) =>
   lireToutParTranches((a, b) => filtre(supabase.from(table).select(select)).order("id").range(a, b));
@@ -26,17 +26,29 @@ export async function chargerSourcePctFacture() {
   const erreurs = [["devis ProGBat", devis], ["chantiers", chantiers], ["factures ProGBat", factures], ["bases intervenante", bases]]
     .filter(([, r]) => r.error).map(([nom, r]) => `${nom} : ${r.error.message}`);
   if (erreurs.length) return { prep: null, erreur: `lecture impossible (${erreurs.join(" ; ")})` };
-  return {
-    prep: preparerSourcePctFacture({ devis: devis.data || [], chantiers: chantiers.data || [], factures: factures.data || [], bases: bases.data || [] }),
-    erreur: null,
-  };
+  const prep = preparerSourcePctFacture({ devis: devis.data || [], chantiers: chantiers.data || [], factures: factures.data || [], bases: bases.data || [] });
+  // Chantiers à base recalée : journal d'avancement (mêmes colonnes que le
+  // relevé journalier) pour l'avancement du tableau (base + points gagnés).
+  const ids = chantiersABase(prep);
+  const journalPar = {};
+  if (ids.length) {
+    const j = await tout("avancement_journal", "id, chantier_id, tache_id, avancement_avant, avancement_apres, date_realisation, created_at", (q) => q.in("chantier_id", ids));
+    if (j.error) return { prep: null, erreur: `lecture impossible (journal d'avancement : ${j.error.message})` };
+    (j.data || []).forEach((l) => { (journalPar[l.chantier_id] ||= []).push(l); });
+  }
+  return { prep, journalPar, erreur: null };
 }
 
-/** Entrées de computeChantierFinance (pctFacture, pctFactureSource) pour une source chargée. */
-export function pctFacturePourFinance(source, chantierId, date) {
+/**
+ * Entrées de computeChantierFinance (pctFacture, pctFactureSource, et pour un
+ * chantier à base recalée avancementSituation) pour une source chargée.
+ * `inputs` : entrées du chantier (phasage, pointages…), pour l'avancement de base.
+ */
+export function pctFacturePourFinance(source, chantierId, date, inputs = null) {
   if (!source?.prep) return { pctFacture: null, pctFactureSource: `${MOTIF_PCT_FACTURE_INCONNU} : ${source?.erreur || "source non chargée"}.` };
-  const r = entreesPctFacture(source.prep, chantierId, date);
-  return { pctFacture: r.pctFacture, pctFactureSource: r.pctFactureSource };
+  const r = entreesPctFacture(source.prep, chantierId, date, inputs ? { inputs, journal: source.journalPar?.[chantierId] || [] } : {});
+  return { pctFacture: r.pctFacture, pctFactureSource: r.pctFactureSource,
+    ...(r.avancementSituation ? { avancementSituation: r.avancementSituation } : {}) };
 }
 
 /** Courbe des recettes (facturé cumulé) d'un chantier jusqu'à `jusquau`. */

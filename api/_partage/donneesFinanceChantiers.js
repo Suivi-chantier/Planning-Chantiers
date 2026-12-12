@@ -64,7 +64,17 @@ async function chargerSourcePctFacture(supabase) {
       fetchAll(supabase, "situations_avancement_bases", "cle_ligne, progbat_quote_id, chantier_id, date_base, avancement, pct_facture, pct_acompte, libelle"),
     ]);
     const m = await import("../../src/Renovation/pctFactureChantier.mjs");
-    return { module: m, prep: m.preparerSourcePctFacture({ devis, chantiers, factures, bases }), erreur: null };
+    const prep = m.preparerSourcePctFacture({ devis, chantiers, factures, bases });
+    // Chantiers à base recalée (Briollay) : leur situation à facturer prend
+    // l'avancement du tableau (base + points gagnés), qui lit le journal
+    // d'avancement (mêmes colonnes que le relevé journalier).
+    const ids = m.chantiersABase(prep);
+    const journal = ids.length
+      ? await fetchAll(supabase, "avancement_journal", "id, chantier_id, tache_id, avancement_avant, avancement_apres, date_realisation, created_at", (q) => q.in("chantier_id", ids).order("id"))
+      : [];
+    const journalPar = {};
+    journal.forEach((l) => { (journalPar[l.chantier_id] ||= []).push(l); });
+    return { module: m, prep, journalPar, erreur: null };
   } catch (e) {
     if (horsPerimetre(e)) return { module: null, prep: null, erreur: "source du % facturé (devis et situations ProGBat) non lisible par ce lecteur" };
     throw e;
@@ -168,12 +178,16 @@ async function chargerDonneesFinance(supabase, { chantierId = null } = {}) {
   // arrêté au 31/05/26) reste en base en historique et n'est plus lu ici.
   const materiauxById = {};
   (materiaux || []).forEach(mt => { materiauxById[String(mt.id)] = mt; });
-  const pctFactureEntrees = (chId, date) => {
+  // `inputs` : entrées du chantier, pour l'avancement d'un chantier à base
+  // recalée (avancementSituation, colonne E du tableau d'avancement).
+  const pctFactureEntrees = (chId, date, inputs = null) => {
     if (!sourcePct.prep) {
       return { pctFacture: null, pctFactureSource: `% facturé inconnu : ${sourcePct.erreur}.` };
     }
-    const r = sourcePct.module.entreesPctFacture(sourcePct.prep, chId, date);
-    return { pctFacture: r.pctFacture, pctFactureSource: r.pctFactureSource };
+    const r = sourcePct.module.entreesPctFacture(sourcePct.prep, chId, date,
+      inputs ? { inputs, journal: sourcePct.journalPar[chId] || [] } : {});
+    return { pctFacture: r.pctFacture, pctFactureSource: r.pctFactureSource,
+      ...(r.avancementSituation ? { avancementSituation: r.avancementSituation } : {}) };
   };
   // % facturé d'un phasage à une date (jour du calcul à Paris par défaut).
   const pctFactureDe = (ph, date = null) => pctFactureEntrees(ph.chantier_id, date || jourParis()).pctFacture;
@@ -183,21 +197,27 @@ async function chargerDonneesFinance(supabase, { chantierId = null } = {}) {
   // date passée ; le % facturé est pris à la date `surcharge.aujourdhui`.
   // `surcharge.aujourdhui` : date du taux de frais généraux des projections
   // (jour du relevé) — absente, le module prend le taux le plus récent.
-  const inputsPour = (ph, surcharge = {}) => ({
+  const inputsPour = (ph, surcharge = {}) => {
+    const base = {
     phasage: surcharge.phasage || ph,
     pointages: surcharge.pointages || ptsByChantier[ph.chantier_id] || [],
     commandeLignes: surcharge.commandeLignes || clByChantier[ph.chantier_id] || [],
     tauxHoraires, tauxMOPrev, lots,
-    // % facturé à la date du calcul ; le relevé journalier le recalcule à
-    // chaque jour relevé (pctFactureALaDate, lu par entreesALaDate).
-    ...pctFactureEntrees(ph.chantier_id, surcharge.aujourdhui || jourParis()),
-    pctFactureALaDate: (date) => pctFactureEntrees(ph.chantier_id, date),
     materiauxById,
     tauxFG, aujourdhui: surcharge.aujourdhui || null,
     achatsTermines: achatsParChantier[ph.chantier_id] || [],
     seuilsMarges, derivesHistoriques,
     chantier: chantierParId[ph.chantier_id] || null,
-  });
+    };
+    return {
+      ...base,
+      // % facturé (et, base recalée, avancement de la situation) à la date du
+      // calcul ; le relevé journalier les recalcule à chaque jour relevé
+      // (pctFactureALaDate, lu par entreesALaDate).
+      ...pctFactureEntrees(ph.chantier_id, surcharge.aujourdhui || jourParis(), base),
+      pctFactureALaDate: (date) => pctFactureEntrees(ph.chantier_id, date, base),
+    };
+  };
 
   return {
     phasagesUniques, ptsByChantier, clByChantier,

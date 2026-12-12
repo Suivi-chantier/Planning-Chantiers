@@ -115,7 +115,7 @@ const inconnu = (code, motif, source, extra = {}) => ({
  * → { valeur (fraction 0-1 | null), etat, code, motif, source (texte du survol),
  *     facture (€ | null), montantDevis (€ | null), devis: [{ id, code, avenant, montant, pct, source }] }
  */
-export function pctFactureChantier(sourcePrep, chantierId, date) {
+export function pctFactureChantier(sourcePrep, chantierId, date, { inputs = null, journal = [] } = {}) {
   const d = jour(date);
   if (!dateValide(d)) throw new Error("pctFactureChantier : date AAAA-MM-JJ obligatoire");
   const id = cle(chantierId);
@@ -145,8 +145,20 @@ export function pctFactureChantier(sourcePrep, chantierId, date) {
     chantiers: [{ id, nom: str(ch?.nom) || id, operation_id: null, ordre: 0 }],
     devis, facturesProgbat: prep.factures.filter((f) => f?.progbat_quote_id != null && idsDevis.has(String(f.progbat_quote_id))),
     basesRecalees: bases, baseRequise,
+    // Avancement (colonne E) : seulement si les entrées du chantier sont
+    // données (base recalée). Sans la fonction de % facturé, pour ne pas
+    // relancer ce calcul depuis le relevé de la date.
+    ...(inputs ? { financeParChantier: { [id]: { ...inputs, pctFactureALaDate: undefined } }, journalParChantier: { [id]: journal || [] } } : {}),
   });
   const lignes = res.groupes.flatMap((g) => g.lignes);
+  // Chantier à base recalée (Briollay) : la situation à facturer prend
+  // l'avancement du tableau (colonne E : base intervenante + points gagnés),
+  // même chiffre et même explication que le tableau d'avancement.
+  const ligneBase = lignes.find((l) => l.base);
+  const avancementBase = !ligneBase ? null
+    : !inputs ? { valeur: null, source: "Avancement du tableau d'avancement (base intervenante) non calculé : entrées du chantier absentes." }
+      : { valeur: ligneBase.cellules.E.etat === ETAT_VALEUR.CONNUE ? ligneBase.cellules.E.valeur : null,
+        source: `Avancement du tableau d'avancement : ${ligneBase.cellules.E.source || ligneBase.cellules.E.motif || ""}` };
   const detail = lignes.map((l) => {
     const dv = devis.find((x) => String(x.id) === String(l.devisId)) || {};
     return { id: l.devisId, code: dv.code || null, avenant: l.avenant, montant: l.cellules.C.valeur,
@@ -161,14 +173,14 @@ export function pctFactureChantier(sourcePrep, chantierId, date) {
     const m = manquants[0];
     return inconnu("devis_incalculable", m.motif || "devis sans montant",
       `${MOTIF_PCT_FACTURE_INCONNU} au ${dateFr(d)} : ${manquants.map((x) => `devis ${x.code || x.id} — ${x.motif || "montant absent"}`).join(" ; ")}.`,
-      { devis: detail });
+      { devis: detail, avancementBase });
   }
   const montantDevis = detail.reduce((s, x) => s + x.montant, 0);
   const facture = detail.reduce((s, x) => s + x.pct * x.montant, 0);
   if (!(montantDevis > 0)) {
     return inconnu("marche_nul", "total des devis nul ou négatif",
       `${MOTIF_PCT_FACTURE_INCONNU} au ${dateFr(d)} : le total des devis du chantier vaut ${eur(montantDevis)}, on ne peut pas diviser. ${lignesSource.join(" ")}`,
-      { devis: detail });
+      { devis: detail, avancementBase });
   }
   const valeur = facture / montantDevis;
   const entete = detail.length > 1
@@ -177,14 +189,29 @@ export function pctFactureChantier(sourcePrep, chantierId, date) {
   return {
     valeur, etat: ETAT_VALEUR.CONNUE, code: null, motif: null,
     source: `${entete} ${SOURCE_PCT_FACTURE}. ${lignesSource.join(" ")}`,
-    facture, montantDevis, devis: detail,
+    facture, montantDevis, devis: detail, avancementBase,
   };
 }
 
-/** Entrées de computeChantierFinance : { pctFacture (fraction | null), pctFactureSource (texte) }. */
-export function entreesPctFacture(sourcePrep, chantierId, date) {
-  const r = pctFactureChantier(sourcePrep, chantierId, date);
-  return { pctFacture: r.etat === ETAT_VALEUR.CONNUE ? r.valeur : null, pctFactureSource: r.source, pctFactureMotif: r.motif };
+/**
+ * Entrées de computeChantierFinance : { pctFacture (fraction | null), pctFactureSource (texte),
+ * avancementSituation? ({ pct (0-100 | null), source }) — seulement pour un chantier à base recalée }.
+ * `contexte` = { inputs (entrées du chantier), journal (avancement_journal) } : nécessaire pour
+ * l'avancement d'un chantier à base recalée.
+ */
+export function entreesPctFacture(sourcePrep, chantierId, date, contexte = {}) {
+  const r = pctFactureChantier(sourcePrep, chantierId, date, contexte);
+  return { pctFacture: r.etat === ETAT_VALEUR.CONNUE ? r.valeur : null, pctFactureSource: r.source, pctFactureMotif: r.motif,
+    ...(r.avancementBase ? { avancementSituation: { pct: r.avancementBase.valeur == null ? null : r.avancementBase.valeur * 100, source: r.avancementBase.source } } : {}) };
+}
+
+/** Chantiers qui ont une base recalée (leur journal d'avancement est à charger). */
+export function chantiersABase(sourcePrep) {
+  const ids = [];
+  (sourcePrep?.devisParChantier || new Map()).forEach((l, k) => {
+    if (basesDe(sourcePrep, k, new Set(l.map((x) => String(x.entree.id)))).length) ids.push(k);
+  });
+  return ids;
 }
 
 const MOIS_FR = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];

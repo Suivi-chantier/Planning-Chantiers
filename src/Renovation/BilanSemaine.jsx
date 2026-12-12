@@ -625,7 +625,12 @@ function BilanSemaineContent({ rapports, chantiers, weekId, onPrevWeek, onNextWe
             phasage: ph, pointages: ptsBy[ph.chantier_id] || [],
             commandeLignes: clsBy[ph.chantier_id] || [],
             tauxHoraires, tauxMOPrev, lots: lotsCfg,
-            ...pctFacturePourFinance(sourcePct, ph.chantier_id, aujourdhui),
+            // Base recalée (Briollay) : avancement du tableau d'avancement,
+            // calculé sur les mêmes entrées (phasage, pointages, barème).
+            ...pctFacturePourFinance(sourcePct, ph.chantier_id, aujourdhui, {
+              phasage: ph, pointages: ptsBy[ph.chantier_id] || [], commandeLignes: clsBy[ph.chantier_id] || [],
+              tauxHoraires, tauxMOPrev, lots: lotsCfg, tauxFG, materiauxById,
+            }),
             materiauxById, tauxFG, aujourdhui,
             achatsTermines: achatsParCh[ph.chantier_id] || [],
             seuilsMarges, derivesHistoriques,
