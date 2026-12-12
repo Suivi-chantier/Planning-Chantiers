@@ -1,0 +1,32 @@
+name: Verify Factures sous-traitant (chantiers sous-traités, tâche 8)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - 'src/Renovation/facturesSousTraitant*'
+      - 'src/Renovation/sousTraitance*'
+      - 'src/Renovation/RapprochementFactures.jsx'
+      - 'src/Renovation/ConfirmationLignesBl.jsx'
+      - 'src/Renovation/factureScannee*'
+      - 'src/Renovation/saisieBlFacture*'
+      - 'src/Renovation/saisieLotNature*'
+      - 'src/Renovation/rapprochementFactures*'
+      - 'src/Renovation/chantierActif*'
+      - 'scripts/verif-factures-sous-traitant.mjs'
+      - '.github/workflows/verify-factures-sous-traitant.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Sous-traitant reconnu (nature, chantier, prestation), aucune alerte de TVA en franchise ou autoliquidation, autres fournisseurs inchangés
+        run: node scripts/verif-factures-sous-traitant.mjs
