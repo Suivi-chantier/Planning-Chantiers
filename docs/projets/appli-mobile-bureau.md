@@ -81,17 +81,17 @@ Statuts : à faire, en cours, en attente de François, en ligne, bloquée, aband
 |----|-------|--------|------------|--------------------|-------------------|
 | 0 | Fichier projet et validation des sections de François | en ligne | François | Réponse de François notée au journal (12/12/2026) | — |
 | 1 | Relevé de départ : chaque page bureau examinée en format téléphone (390 px), défauts classés par page dans `docs/projets/appli-mobile-bureau-releve.md` ; le découpage des étapes 3 et 4 est ajusté d'après ce relevé | à faire | automatique (document seul) | Relevé couvrant toutes les pages bureau de `src/access.js` ; méthode de vérification visuelle retenue pour la suite, notée au journal | — |
-| 2 | Base commune : défilement de toutes les pages, en-têtes / filtres qui passent à la ligne, cibles tactiles ≥ 40 px, fenêtres plein écran sous 640 px ; script `verif-mobile-socle.mjs` | en cours | automatique | Contrôles verts ; chaque page du relevé marquée « défile » ; affichage ordinateur inchangé | #636 → lot #LOT |
-| 3 | Opérations : liste et accès à la fiche chantier sur téléphone | en cours | automatique | Contrôles verts ; défauts du relevé pour cette page levés | #635 → lot #LOT |
-| 4 | Fiche chantier : onglets et blocs utilisables au doigt | en cours | automatique | Idem | #635 → lot #LOT |
+| 2 | Base commune : défilement de toutes les pages, en-têtes / filtres qui passent à la ligne, cibles tactiles ≥ 40 px, fenêtres plein écran sous 640 px ; script `verif-mobile-socle.mjs` | en cours | automatique | Contrôles verts ; chaque page du relevé marquée « défile » ; affichage ordinateur inchangé | #636 → lot #638 |
+| 3 | Opérations : liste et accès à la fiche chantier sur téléphone | en cours | automatique | Contrôles verts ; défauts du relevé pour cette page levés | #635 → lot #638 |
+| 4 | Fiche chantier : onglets et blocs utilisables au doigt | en cours | automatique | Idem | #635 → lot #638 |
 | 5 | Alertes | en ligne | automatique | Idem | #628 |
-| 6 | Retours du terrain et Notes des ouvriers | en cours | automatique | Idem | #630 → lot #LOT |
-| 7 | Validation fin de journée et Heures des salariés | en cours | automatique | Idem | #637 → lot #LOT |
-| 8 | Bilan de semaine | en cours | automatique | Idem | #633 → lot #LOT |
-| 9 | Tableau de bord | en cours | automatique | Idem | #631 → lot #LOT |
-| 10 | Notes & To-do | en cours | automatique | Idem | #632 → lot #LOT |
-| 11 | Scanner un document | en cours | automatique | Idem | #632 → lot #LOT |
-| 12 | Planning mensuel | en cours | automatique | Idem | #629 → lot #LOT |
+| 6 | Retours du terrain et Notes des ouvriers | en cours | automatique | Idem | #630 → lot #638 |
+| 7 | Validation fin de journée et Heures des salariés | en cours | automatique | Idem | #637 → lot #638 |
+| 8 | Bilan de semaine | en cours | automatique | Idem | #633 → lot #638 |
+| 9 | Tableau de bord | en cours | automatique | Idem | #631 → lot #638 |
+| 10 | Notes & To-do | en cours | automatique | Idem | #632 → lot #638 |
+| 11 | Scanner un document | en cours | automatique | Idem | #632 → lot #638 |
+| 12 | Planning mensuel | en cours | automatique | Idem | #629 → lot #638 |
 | 4b | Fiche chantier et Opérations, onglets non revus : Financier, Facturation (fiche) ; Facturation, Chemin de fer, Planifier, Client (opération) ; blocs Exécution / Avenant / Check-list / Fiche sécurité | à faire | automatique | Contrôles verts ; onglets listés traités | — |
 | 13 | Pages de bureau : correctifs minimaux de lisibilité (peut être découpée après le relevé) | à faire | automatique | Plus aucun défaut « bloquant » au relevé | — |
 | 14 | Synthèse de fin de projet | à faire | — | Synthèse écrite ici et dans la conversation | — |
