@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-12",
+    type: "amelioration",
+    titre: "Validation fin de journée et Heures des salariés : utilisables au doigt sur téléphone",
+    pages: [{ id: "validation", label: "Validation fin de journée" }, { id: "heures-salaries", label: "Heures des salariés" }],
+    quoi: "Sur téléphone, le détail d'un compte rendu s'affichait en deux colonnes serrées (tâches à gauche, journée de l'ouvrier à droite) avec des champs et des boutons minuscules, et le grand tableau « salariés × jours » des Heures des salariés débordait de l'écran. Les deux pages sont maintenant pensées pour le téléphone. Rien ne change sur ordinateur, et aucune heure ni aucun calcul ne change.",
+    comment: "Validation : la page défile d'un bloc ; dans le détail d'un compte rendu, les tâches passent l'une sous l'autre (tâche, puis heures et avancement côte à côte, puis les boutons Découper / Basculer / Supprimer), la journée de l'ouvrier et les corrections suivent en dessous, et les boutons « Valider » et « Valider et passer au suivant » restent fixés en bas de l'écran, à portée du pouce. Les fenêtres (répartir une tâche, créer une tâche, basculer vers un autre chantier, rouvrir la journée, historique) tiennent dans l'écran. Heures des salariés : chaque salarié a sa carte (total, attendu, total de chaque semaine écrit en clair) avec ses jours ; toucher un jour ouvre son détail comme une case du tableau. Les jours « à valider » et les absences restent visibles. L'onglet Relevés range ses boutons l'un sous l'autre.",
+  },
+  {
+    date: "2026-12-12",
     type: "correctif",
     titre: "Planning sur téléphone : toute la page défile, la liste des chantiers n'est plus coincée sous le bandeau",
     pages: [{ id: "planning", label: "Planning" }],

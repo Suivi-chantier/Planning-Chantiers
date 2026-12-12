@@ -10,6 +10,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import React, { useMemo } from "react";
 import { libelleOuvrage } from "./libellesPhasageV1";
+import { useIsMobile } from "../hooks";
 import { tachesProbablesV2, heuresNormalesProposeesV2, MOTIFS_HORS_DEVIS, estOuvrageDiversV2 } from "./horsDevisV2";
 
 const fmtH = h => `${String(Math.round(h * 100) / 100).replace(".", ",")} h`;
@@ -28,6 +29,8 @@ const fmtH = h => `${String(Math.round(h * 100) / 100).replace(".", ",")} h`;
 export default function ChoixCasHorsDevis({ valeur = {}, onChange, onRattacher = null, nom, ouvrages = [], bibliotheque = [],
   tachesPrevuesJour = [], exclure = [], T, desactive = false }) {
   const cas = valeur.cas || null;
+  // Téléphone (< 768 px) : boutons et champs d'au moins 40 px, texte d'au moins 12 px.
+  const isMobile = useIsMobile();
   const vendus = useMemo(() => (ouvrages || []).filter(o => o?.id && !estOuvrageDiversV2(o)), [ouvrages]);
   const probables = useMemo(() => (onRattacher ? tachesProbablesV2({ nom, ouvrages, tachesPrevuesJour, exclure }) : []),
     [onRattacher, nom, ouvrages, tachesPrevuesJour, exclure]);
@@ -35,8 +38,10 @@ export default function ChoixCasHorsDevis({ valeur = {}, onChange, onRattacher =
   const proposition = useMemo(() => (ouvrageB ? heuresNormalesProposeesV2({ nom, ouvrage: ouvrageB, bibliotheque }) : null),
     [nom, ouvrageB, bibliotheque]);
   const bleu = "#2563eb";
-  const champ = { padding: "5px 8px", fontSize: 12.5, borderRadius: 6, border: `1px solid ${T.border}`, background: T.surface, color: T.text, fontFamily: "inherit" };
+  const champ = { padding: "5px 8px", fontSize: 12.5, borderRadius: 6, border: `1px solid ${T.border}`, background: T.surface, color: T.text, fontFamily: "inherit",
+    ...(isMobile ? { minHeight: 40, fontSize: 16 } : null) };
   const bouton = (actif) => ({
+    ...(isMobile ? { minHeight: 40, textAlign: "left" } : null),
     padding: "5px 10px", borderRadius: 6, fontSize: 12, fontWeight: 700, fontFamily: "inherit",
     cursor: desactive ? "default" : "pointer",
     border: `1px solid ${actif ? bleu : T.border}`, background: actif ? "rgba(37,99,235,0.12)" : "transparent", color: actif ? bleu : T.text,
@@ -53,7 +58,7 @@ export default function ChoixCasHorsDevis({ valeur = {}, onChange, onRattacher =
 
   return (
     <div style={{ marginTop: 6 }}>
-      <div style={{ fontSize: 11, fontWeight: 800, color: T.textSub, textTransform: "uppercase", letterSpacing: .4, marginBottom: 4 }}>
+      <div style={{ fontSize: isMobile ? 12 : 11, fontWeight: 800, color: T.textSub, textTransform: "uppercase", letterSpacing: .4, marginBottom: 4 }}>
         Quel cas ?
       </div>
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
@@ -64,7 +69,7 @@ export default function ChoixCasHorsDevis({ valeur = {}, onChange, onRattacher =
         ))}
       </div>
       {!cas && (
-        <div style={{ fontSize: 11, color: "#d18a16", marginTop: 4 }}>
+        <div style={{ fontSize: isMobile ? 12 : 11, color: "#d18a16", marginTop: 4 }}>
           Aucun cas choisi : la tâche sera créée « motif non renseigné ».
         </div>
       )}
@@ -79,14 +84,14 @@ export default function ChoixCasHorsDevis({ valeur = {}, onChange, onRattacher =
               <span><strong>{p.nom}</strong> <span style={{ color: T.textSub }}>· {p.ouvrage} · {p.raisons.join(", ")}</span></span>
             </div>
           ))}
-          <div style={{ fontSize: 11, color: T.textSub }}>Les heures vont à la tâche existante ; aucune tâche n'est créée.</div>
+          <div style={{ fontSize: isMobile ? 12 : 11, color: T.textSub }}>Les heures vont à la tâche existante ; aucune tâche n'est créée.</div>
         </div>
       )}
 
       {cas === "B" && (
-        <div style={{ marginTop: 6, display: "grid", gridTemplateColumns: "1fr 140px", gap: 6 }}>
+        <div style={{ marginTop: 6, display: "grid", gridTemplateColumns: isMobile ? "minmax(0, 1fr)" : "1fr 140px", gap: 6 }}>
           <div>
-            <div style={{ fontSize: 11, color: T.textSub }}>Ouvrage vendu</div>
+            <div style={{ fontSize: isMobile ? 12 : 11, color: T.textSub }}>Ouvrage vendu</div>
             <select value={valeur.ouvrage_id || ""} disabled={desactive} style={{ ...champ, width: "100%" }}
               onChange={e => {
                 const o = vendus.find(x => String(x.id) === e.target.value);
@@ -98,11 +103,11 @@ export default function ChoixCasHorsDevis({ valeur = {}, onChange, onRattacher =
             </select>
           </div>
           <div>
-            <div style={{ fontSize: 11, color: T.textSub }}>Heures normales</div>
+            <div style={{ fontSize: isMobile ? 12 : 11, color: T.textSub }}>Heures normales</div>
             <input type="number" min="0" step="0.25" value={valeur.heures_normales ?? ""} disabled={desactive}
               onChange={e => onChange({ heures_normales: e.target.value })} style={{ ...champ, width: "100%", textAlign: "right" }}/>
           </div>
-          <div style={{ gridColumn: "1 / -1", fontSize: 11, color: T.textSub, lineHeight: 1.4 }}>
+          <div style={{ gridColumn: "1 / -1", fontSize: isMobile ? 12 : 11, color: T.textSub, lineHeight: 1.4 }}>
             {proposition
               ? <>Bibliothèque : <strong>{fmtH(proposition.heures)}</strong> ({proposition.detail}).{" "}
                   {String(valeur.heures_normales) !== String(proposition.heures) && !desactive && (
@@ -116,7 +121,7 @@ export default function ChoixCasHorsDevis({ valeur = {}, onChange, onRattacher =
       )}
 
       {cas === "C" && (
-        <div style={{ marginTop: 6, fontSize: 11.5, color: T.textSub, lineHeight: 1.4 }}>
+        <div style={{ marginTop: 6, fontSize: isMobile ? 12 : 11.5, color: T.textSub, lineHeight: 1.4 }}>
           Rangée dans « Divers / hors devis », <strong>à arbitrer</strong> : elle remonte dans les décisions attendues du Bilan
           (avenant ou geste commercial), avec ses heures et son coût.
         </div>
