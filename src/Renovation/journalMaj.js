@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-12",
     type: "nouveaute",
+    titre: "États financiers : le tableau d'avancement des chantiers se remplit tout seul, à la date de la situation",
+    pages: [{ id: "etats-financiers", label: "États financiers" }],
+    quoi: "Plus besoin de recopier à la main les montants des devis, l'avancement, les heures, le % facturé et les acomptes avant la réunion chiffres : l'onglet « Avancement de chantier » montre le tableau de l'intervenante (colonnes A à R, dans son ordre et avec ses intitulés), calculé par l'application à partir des devis ProGBat signés, du journal d'avancement, des heures pointées et des factures ProGBat. L'ancien tableau saisi à la main reste consultable dans l'onglet « Avancement (ancien) ».",
+    comment: "Choisissez la date de la situation (le 15 ou le dernier jour du mois ; par défaut la plus récente). Les lignes sont regroupées par opération, avec un sous-total par opération, le TOTAL et le total à provisionner ; quatre cartes en tête donnent le nombre de chantiers suivis, le total des marchés HT, la production de la période et le total à provisionner. Une ligne = un devis signé (le devis principal et chacun de ses avenants) ; la colonne Devis affiche le numéro d'affaire ProGBat (« #107 »), le code du devis apparaît au survol. Survolez n'importe quelle case pour voir d'où vient le chiffre. Quand une valeur n'est pas connue, la case le dit en toutes lettres (« inconnu au 30/11 », « pas de devis lié », « pas de situation précédente validée »), jamais 0 ; un sous-total incomplet est marqué « partiel ». Briollay (appartements 1 à 7) affiche « base intervenante à reprendre » tant que les chiffres de l'intervenante ne sont pas repris. Sous le tableau : les devis signés que l'application ne sait pas rattacher à un chantier sans ambiguïté, et ceux rattachés à un chantier terminé ou à l'étude, pour que rien ne soit oublié. Ce tableau est en lecture seule : la validation des situations et l'export Excel arrivent ensuite.",
+  },
+  {
+    date: "2026-12-12",
+    type: "nouveaute",
     titre: "Chantier sous-traité : la marge se lit contre le montant payé au sous-traitant",
     pages: [{ id: "chantiers", label: "Fiche chantier" }, { id: "operations", label: "Opérations" }, { id: "phasage-v2", label: "Phasage" }, { id: "bilan-semaine", label: "Bilan" }],
     quoi: "Pour un chantier confié entièrement à un sous-traitant, la marge prévue devient enfin parlante : c'est le prix de vente HT moins le montant HT du contrat de sous-traitance. Tant que ce montant n'est pas saisi, l'application l'écrit (« montant sous-traité non renseigné ») au lieu d'afficher un chiffre faux. Les chantiers faits par nos équipes ne changent pas, au centime près.",
