@@ -33,6 +33,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-12",
     type: "nouveaute",
+    titre: "Chantier sous-traité : l'avancement se saisit en % directement sur chaque ouvrage",
+    pages: [{ id: "phasage-v2", label: "Phasage" }],
+    quoi: "Pour un chantier confié à un sous-traitant, plus besoin de créer des tâches sans nom pour le faire avancer : dans le Phasage, chaque ouvrage a son curseur et sa case en %. La production, l'avancement du chantier et de l'opération, le Bilan et les relevés suivent ce % comme pour n'importe quel chantier.",
+    comment: "Ouvrez le Phasage d'un chantier marqué « Sous-traité » : la vue Liste montre les lots puis les ouvrages, chacun avec son %. Faites glisser le curseur ou tapez le % puis Entrée ; l'enregistrement est automatique et daté du jour dans le journal d'avancement, à votre nom. Il n'y a ni colonne Tâches, ni autres vues, ni « Préparer le chantier » sur ces chantiers. Si un ouvrage a déjà des tâches créées à la main, le % affiché est son avancement actuel et la saisie s'applique à ces tâches (rien n'est supprimé, aucun % n'est perdu). Les chantiers internes ne changent pas.",
+  },
+  {
+    date: "2026-12-12",
+    type: "nouveaute",
     titre: "Opérations : badge « Sous-traitée » et bouton « Tout sous-traiter »",
     pages: [{ id: "operations", label: "Opérations" }],
     quoi: "Une opération confiée à un sous-traitant se repère d'un coup d'œil : un badge « Sous-traitée » (tous ses chantiers sont sous-traités) ou « Partiellement sous-traitée » (une partie seulement) s'affiche en haut de la page de l'opération et sur sa carte dans la liste des opérations. Une opération faite par nos équipes n'a pas de badge, et rien ne change pour elle : aucun chiffre ni calcul n'est modifié.",
