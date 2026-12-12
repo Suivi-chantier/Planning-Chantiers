@@ -244,12 +244,12 @@ pas les toucher). Tout écart sur un chantier interne est un arrêt.
 | 2 | Écrans du réglage : bloc « Exécution » de la fiche chantier (mode, choix ou création rapide du sous-traitant par le nom, montant, dates) ; onglet Fournisseurs de Réglages (marque, régime de TVA, coordonnées facultatives) ; entrée `journalMaj.js` | en ligne (12/12/2026 : 88 contrôles verts, fusion, déploiement réussi, application ouverte) | Auto | PROD'HOMME peut être marqué sous-traité depuis la fiche ; chiffres des chantiers internes inchangés | #577 |
 | 3 | Opération : raccourci « Tout sous-traiter », badge « Sous-traitée / Partiellement sous-traitée » dans l'en-tête et la liste des opérations | en ligne (12/12/2026 : 86 contrôles verts, fusion, déploiement réussi, application ouverte) | Auto | Badge visible sur PROD'HOMME (fin de l'étape 1) | #579 |
 | 4 | Phasage d'un chantier sous-traité : % saisi par ouvrage, écrit par une tâche unique gérée par l'application et le circuit existant (sauvegarde du phasage, journal d'avancement) ; pas de colonne Tâches ni de « Préparer le chantier » ; `verif-*` + entrée `journalMaj.js` | en ligne (12/12/2026 : 90 contrôles verts, fusion, déploiement réussi, application ouverte) | Auto ; arrêt si la contrainte `source` du journal doit changer de sens | Production et avancement calculés par les modules existants bougent comme attendu (étape 2) | #581 |
-| 5 | Marge du sous-traité dans `chantierFinance.mjs` (prévue = vendu HT − contrat, « montant sous-traité non renseigné » sinon ; réelle = production − coûts `sous_traitance`) et branchement fiche, opération, Bilan, relevés ; 0 heure vendue / prévue sans ratio | en cours | Chiffres financiers : tableau avant / après, **0 € et 0 point** sur les chantiers internes | Tableau avant / après sur les vrais chantiers (étape 3) | — |
+| 5 | Marge du sous-traité dans `chantierFinance.mjs` (prévue = vendu HT − contrat, « montant sous-traité non renseigné » sinon ; réelle = production − coûts `sous_traitance`) et branchement fiche, opération, Bilan, relevés ; 0 heure vendue / prévue sans ratio | en ligne (12/12/2026 : tableau avant / après 0 € et 0 point sur les 85 chantiers, 100 contrôles verts, fusion, déploiement réussi, application ouverte) | Chiffres financiers : tableau avant / après, **0 € et 0 point** sur les chantiers internes | Tableau avant / après sur les vrais chantiers (étape 3) | #591 |
 | 6 | Règle « réservé à nos équipes » à côté de `chantierActif.mjs` : chantier sous-traité retiré de la validation de fin de journée, des objectifs de la semaine, des heures et pointages, des commandes à passer, de l'espace ouvrier | en ligne (12/12/2026 : 90 contrôles verts, fusion, déploiement réussi, application ouverte) | Auto | Chantier sous-traité absent de ces écrans, présent dans opérations / facturation / visites / Bilan | #580 |
 | 6b | Copie des chantiers tenue par la base pour l'espace ouvrier (`refonte_miroir_chantiers`, liste de « J'ai fait autre chose » et « Heures indirectes ») : y ajouter le mode d'exécution, pour que le chantier sous-traité en sorte aussi | en ligne (12/12/2026 : migration 20261212062423 appliquée après essai annulé, 38 contrôles verts, fusion, déploiement réussi, application ouverte) | Migration qui réécrit une fonction (non SECURITY DEFINER) et la copie : vérifications et sauvegarde de CLAUDE.md | Chantier sous-traité absent de ces deux listes | #586 |
 | 7 | Planning semaine et mensuel : barre « Sous-traitant X » sur les dates d'intervention à la place du chantier | en ligne (12/12/2026 : 87 contrôles verts, fusion, déploiement réussi, application ouverte) | Auto | PROD'HOMME absent du planning ouvriers, barre visible (fin de l'étape 4) | #585 |
 | 8 | Rapprochement des factures : fournisseur sous-traitant → nature `sous_traitance` proposée, imputation au chantier, aucune alerte de TVA en franchise ou autoliquidation | en ligne (12/12/2026 : 85 contrôles verts, fusion, déploiement réussi, application ouverte) | Auto | Facture d'essai du sous-traitant de PROD'HOMME imputée sans écart (étape 5) | #582 |
-| 9 | Reprise de PROD'HOMME : passage en sous-traité des deux chantiers, remplacement des tâches sans nom par l'avancement manuel aux mêmes % ; simulation puis **arrêt** | à faire | **Arrêt** : reprise de données | Simulation : 77 % et 10 404 € de production identiques avant / après | — |
+| 9 | Reprise de PROD'HOMME : passage en sous-traité des deux chantiers, remplacement des tâches sans nom par l'avancement manuel aux mêmes % ; simulation puis **arrêt** | en cours (simulation ; arrêt avant application) | **Arrêt** : reprise de données | Simulation : 77 % et 10 404 € de production identiques avant / après | — |
 | 10 | Base : rôle `sous_traitant`, comptes rattachés à une fiche fournisseur, étiquette du jeton hors collaborateurs, ouverture table par table sans les prix ; `verif-isolement-sous-traitant.mjs` | en attente de François (accord sur les droits d'accès et 5 questions, voir comptes rendus) | **Arrêt** : droits d'accès | Script d'isolement vert, présenté à François avant application | #589 (brouillon) |
 | 11 | Réglages : création des accès sous-traitant (rôle, fiche fournisseur, trois modes de connexion), désactivation immédiate | à faire | **Arrêt** : rôles / `access.js` | Accès du sous-traitant de PROD'HOMME créé, connexion par les trois modes | — |
 | 12 | Espace sous-traitant (téléphone) : liste de ses chantiers, fiche sans prix, saisie de l'avancement | à faire | Auto (arrêt si droits) | Peinture à 50 % saisie par le sous-traitant, son nom au journal | — |
@@ -502,4 +502,148 @@ Questions à François :
    notes actuelles sont internes) ?
 4. Il voit les plans de ses chantiers : d'accord ?
 5. Ses chantiers archivés restent visibles, marqués archivés : d'accord ?
+6. (tâche 5) Sans facture du sous-traitant, la marge à l'avancement d'un
+   chantier sous-traité vaut toute la production (10 404 € sur PROD'HOMME) :
+   garder cette règle, ou compter « contrat × avancement » comme coût tant
+   que les factures n'arrivent pas ?
 
+### Tâche 5 — en ligne le 12/12/2026 (demande de fusion #591)
+
+- Dans `chantierFinance.mjs` (aucun module parallèle), pour un chantier
+  sous-traité : marge prévue = vendu HT − montant sous-traité ; sans montant :
+  « montant sous-traité non renseigné » (jamais 0 €) ; marge à l'avancement =
+  production − coûts réels imputés (factures de sous-traitance comprises) ;
+  marge probable / à terminaison = vendu − coûts réels − part du contrat pas
+  encore facturée ; heures : « sans objet — chantier sous-traité ». Même
+  explication partout (fiche, opération, Bilan, relevés, Phasage, export).
+  Un total d'opération devient « inconnu » si un de ses chantiers
+  sous-traités n'a pas de montant, avec la raison affichée.
+- Le relevé n'a pas de colonne pour la sous-traitance (pas de migration) :
+  le montant du contrat y est porté dans les avertissements ; il n'y apparaît
+  qu'au prochain recalcul du chantier (la tâche 9 le déclenchera pour
+  PROD'HOMME).
+- Simulation en mémoire de PROD'HOMME (aucune écriture ; 9 000 € HT est un
+  **montant fictif de test**) : interne 13 500 € de marge prévue ; sous-traité
+  sans montant « montant sous-traité non renseigné » ; avec 9 000 € (fictif)
+  4 500 €. Production 10 404 € dans les trois cas.
+- Non branchés : diagramme financier consolidé (affiché nulle part) ;
+  lectures Invest si l'appelant ne transmet pas le mode d'exécution ;
+  l'assistant IA ne lit pas la table `chantiers` (l'y ouvrir serait une
+  décision de droits, non prise).
+- Question 6 posée à François (voir tâche 10) : marge à l'avancement sans
+  facture du sous-traitant = toute la production.
+- Contrôles : 100 sur 100 verts ; fusion, déploiement réussi, application
+  ouverte.
+
+**Tableau avant / après sur les vrais chantiers** (requête sur la base,
+lecture seule, 12/12/2026 ; script `scripts/tableau-marges-sous-traitance.mjs`) :
+
+Données réelles : export en lecture seule de la base du 2026-12-12 (85 chantiers non archivés, 51 avec un phasage). Avant = module en ligne (origin/main) ; après = module de la branche. Aucune écriture en base.
+
+- Chantiers internes : 85 / 85.
+- Résultat complet de computeChantierFinance identique (tous indicateurs, textes, ventilations) : 51 / 51.
+- Relevé journalier du jour identique (toutes colonnes) : 51 / 51.
+- Bilan, marge devis relue dans le dernier relevé réel : identique pour 49 / 49 relevés.
+- Totaux d'opération identiques : 20 / 20 opérations.
+- Écart maximal : 0 € et 0 point de marge.
+
+| Chantier | Mode | Marge prévue avant | après | Marge à l'avancement avant | après | Production avant | après | Marge probable avant | après | Écart |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 14 BOULEVARD DU ROI RENÉ | interne | 6 869,91 € | 6 869,91 € | 5 298,97 € | 5 298,97 € | 13 348,53 € | 13 348,53 € | 5 298,97 € | 5 298,97 € | 0 € / 0 pt |
+| 5 rue de la Roë - Angers — Angers Roë – R+1 | interne | pas de phasage | | | | | | | | — |
+| 5 rue de la Roë - Angers — Angers Roë – RDC | interne | pas de phasage | | | | | | | | — |
+| 8 RUE SAINT BLAISE - ENEDIS | interne | 1 326,42 € | 1 326,42 € | 1 110,65 € | 1 110,65 € | 1 682,10 € | 1 682,10 € | 1 110,65 € | 1 110,65 € | 0 € / 0 pt |
+| Aristide Briand – RDC Studio (gauche) | interne | pas de phasage | | | | | | | | — |
+| Aristide Briand – RDC T2 (droite) | interne | pas de phasage | | | | | | | | — |
+| ARTHUR - R+1 | interne | 17 303,49 € | 17 303,49 € | 7 123,14 € | 7 123,14 € | 24 503,20 € | 24 503,20 € | 7 123,14 € | 7 123,14 € | 0 € / 0 pt |
+| ARTHUR - R+2 | interne | 16 813,06 € | 16 813,06 € | -2 634,99 € | -2 634,99 € | 28 007,62 € | 28 007,62 € | -2 634,99 € | -2 634,99 € | 0 € / 0 pt |
+| ARTHUR - RDC | interne | 6 264,48 € | 6 264,48 € | 710,64 € | 710,64 € | 10 506,43 € | 10 506,43 € | 710,64 € | 710,64 € | 0 € / 0 pt |
+| BRIOLLAY | interne | 0,00 € | 0,00 € | -73 469,72 € | -73 469,72 € | 0,00 € | 0,00 € | -74 620,16 € | -74 620,16 € | 0 € / 0 pt |
+| BRIOLLAY APPT 1 | interne | 19 119,45 € | 19 119,45 € | 13 582,77 € | 13 582,77 € | 15 210,32 € | 15 210,32 € | 21 585,60 € | 21 585,60 € | 0 € / 0 pt |
+| BRIOLLAY APPT 2 | interne | 27 083,53 € | 27 083,53 € | 10 262,66 € | 10 262,66 € | 15 735,79 € | 15 735,79 € | 22 012,88 € | 22 012,88 € | 0 € / 0 pt |
+| BRIOLLAY APPT 3 | interne | 13 004,22 € | 13 004,22 € | 6 023,40 € | 6 023,40 € | 7 722,61 € | 7 722,61 € | 12 631,89 € | 12 631,89 € | 0 € / 0 pt |
+| BRIOLLAY APPT 4 | interne | 13 600,78 € | 13 600,78 € | 6 322,20 € | 6 322,20 € | 7 692,57 € | 7 692,57 € | 13 633,66 € | 13 633,66 € | 0 € / 0 pt |
+| BRIOLLAY APPT 5 | interne | 14 491,37 € | 14 491,37 € | 7 535,88 € | 7 535,88 € | 9 111,76 € | 9 111,76 € | 14 435,56 € | 14 435,56 € | 0 € / 0 pt |
+| BRIOLLAY APPT 6 | interne | 14 885,29 € | 14 885,29 € | 1 236,57 € | 1 236,57 € | 2 463,08 € | 2 463,08 € | 14 123,36 € | 14 123,36 € | 0 € / 0 pt |
+| BRIOLLAY APPT 7 | interne | 20 248,19 € | 20 248,19 € | 3 901,28 € | 3 901,28 € | 4 639,21 € | 4 639,21 € | 20 603,17 € | 20 603,17 € | 0 € / 0 pt |
+| Chalonnes - 7 rue thiers — Lot 5 - T2 1er étage | interne | pas de phasage | | | | | | | | — |
+| Chalonnes - 7 rue thiers — Lot 6 - T2 1er étage | interne | pas de phasage | | | | | | | | — |
+| Chalonnes - 7 rue thiers — Lots 5 & 6 - Chauffe-eau, VMC, faux-plafonds | interne | pas de phasage | | | | | | | | — |
+| CHALONNES ENEDIS | interne | 1 032,50 € | 1 032,50 € | 268,97 € | 268,97 € | 2 881,44 € | 2 881,44 € | 268,97 € | 268,97 € | 0 € / 0 pt |
+| Clim Jany Verron | interne | pas de phasage | | | | | | | | — |
+| Clime KALFF | interne | pas de phasage | | | | | | | | — |
+| Communs — Belligné – R+1 | interne | pas de phasage | | | | | | | | — |
+| Communs — Belligné – R+2 | interne | pas de phasage | | | | | | | | — |
+| Communs — Belligné – RDC | interne | pas de phasage | | | | | | | | — |
+| DÉPOT | interne | 0,00 € | 0,00 € | -6 917,39 € | -6 917,39 € | 0,00 € | 0,00 € | -6 917,39 € | -6 917,39 € | 0 € / 0 pt |
+| ENEDIS - FERDINAND VEST — Communs - ENEDIS | interne | pas de phasage | | | | | | | | — |
+| FOUGERAY APPT 001 (T2 RDC) | interne | 12 811,88 € | 12 811,88 € | 0,00 € | 0,00 € | 0,00 € | 0,00 € | 12 723,13 € | 12 723,13 € | 0 € / 0 pt |
+| FOUGERAY APPT 101 (STUDIO 3 R+1) | interne | 7 331,79 € | 7 331,79 € | 0,00 € | 0,00 € | 0,00 € | 0,00 € | 7 087,75 € | 7 087,75 € | 0 € / 0 pt |
+| FOUGERAY APPT 102 (STUDIO 4 R+1) | interne | 7 164,13 € | 7 164,13 € | 0,00 € | 0,00 € | 0,00 € | 0,00 € | 7 057,19 € | 7 057,19 € | 0 € / 0 pt |
+| FOUGERAY APPT 201 (STUDIO 5 R+2) | interne | 7 017,06 € | 7 017,06 € | 0,00 € | 0,00 € | 0,00 € | 0,00 € | 6 721,55 € | 6 721,55 € | 0 € / 0 pt |
+| FOUGERAY APPT 202 (STUDIO 6 R+2) | interne | 6 345,79 € | 6 345,79 € | 0,00 € | 0,00 € | 0,00 € | 0,00 € | 5 773,40 € | 5 773,40 € | 0 € / 0 pt |
+| FOUGERAY COMMUN | interne | 5 348,60 € | 5 348,60 € | 0,00 € | 0,00 € | 0,00 € | 0,00 € | 5 250,99 € | 5 250,99 € | 0 € / 0 pt |
+| Fourmond — Communs - ENEDIS | interne | pas de phasage | | | | | | | | — |
+| FOURMOND 001 | interne | 15 702,55 € | 15 702,55 € | 2 527,25 € | 2 527,25 € | 37 031,55 € | 37 031,55 € | 1 927,12 € | 1 927,12 € | 0 € / 0 pt |
+| FOURMOND 101 | interne | 12 923,41 € | 12 923,41 € | 7 116,70 € | 7 116,70 € | 29 966,69 € | 29 966,69 € | 6 792,70 € | 6 792,70 € | 0 € / 0 pt |
+| FOURMOND 102 | interne | 11 075,12 € | 11 075,12 € | 5 430,58 € | 5 430,58 € | 26 140,29 € | 26 140,29 € | 3 922,66 € | 3 922,66 € | 0 € / 0 pt |
+| FOURMOND COMMUNS | interne | 2 332,81 € | 2 332,81 € | 141,03 € | 141,03 € | 2 540,47 € | 2 540,47 € | -220,55 € | -220,55 € | 0 € / 0 pt |
+| GILDAS BAUGE 2 | interne | 53 943,54 € | 53 943,54 € | 40 520,84 € | 40 520,84 € | 63 921,02 € | 63 921,02 € | 45 803,91 € | 45 803,91 € | 0 € / 0 pt |
+| GIQUELLO JACQUES-ARMEL -  61 RUE HAUTE DE RECULÉE | interne | pas de phasage | | | | | | | | — |
+| Kathleen BILLAUD — Faux plafond entrée | interne | pas de phasage | | | | | | | | — |
+| KATHLEEN T2 | interne | 10 699,73 € | 10 699,73 € | 3 896,51 € | 3 896,51 € | 18 239,60 € | 18 239,60 € | 5 845,68 € | 5 845,68 € | 0 € / 0 pt |
+| LAMARTINE | interne | 0,00 € | 0,00 € | -602,06 € | -602,06 € | 0,00 € | 0,00 € | -602,06 € | -602,06 € | 0 € / 0 pt |
+| LANDAIS - Communs - 10 Rue de l'Auxence BELLIGNE | interne | pas de phasage | | | | | | | | — |
+| Laverie | interne | pas de phasage | | | | | | | | — |
+| LOU | interne | 0,00 € | 0,00 € | -15,32 € | -15,32 € | 0,00 € | 0,00 € | -15,32 € | -15,32 € | 0 € / 0 pt |
+| LOUISON APPT 1 (T2) | interne | 9 061,04 € | 9 061,04 € | -89,21 € | -89,21 € | 0,00 € | 0,00 € | 8 863,69 € | 8 863,69 € | 0 € / 0 pt |
+| LOUISON APPT 2 (T2) | interne | 10 375,75 € | 10 375,75 € | 0,00 € | 0,00 € | 0,00 € | 0,00 € | 10 192,73 € | 10 192,73 € | 0 € / 0 pt |
+| LOUISON APPT 3 (T4) | interne | 9 761,86 € | 9 761,86 € | 0,00 € | 0,00 € | 0,00 € | 0,00 € | 9 347,43 € | 9 347,43 € | 0 € / 0 pt |
+| LOUISON APPT 4 (STUDIO) | interne | 6 883,07 € | 6 883,07 € | 0,00 € | 0,00 € | 0,00 € | 0,00 € | 8 193,47 € | 8 193,47 € | 0 € / 0 pt |
+| MAUDUIT | interne | 18 262,44 € | 18 262,44 € | 1 996,12 € | 1 996,12 € | 28 722,43 € | 28 722,43 € | 1 973,66 € | 1 973,66 € | 0 € / 0 pt |
+| METOIS | interne | 83 589,30 € | 83 589,30 € | 75 492,55 € | 75 492,55 € | 82 696,92 € | 82 696,92 € | 77 974,64 € | 77 974,64 € | 0 € / 0 pt |
+| MONTILLERS (DEVIS COMPLÉMENTAIRE) | interne | 11 304,72 € | 11 304,72 € | -327,30 € | -327,30 € | -221,68 € | -221,68 € | 10 677,19 € | 10 677,19 € | 0 € / 0 pt |
+| MONTILLERS APPT 1 (T3) | interne | 14 751,39 € | 14 751,39 € | -5 548,75 € | -5 548,75 € | 10 007,92 € | 10 007,92 € | 1 465,32 € | 1 465,32 € | 0 € / 0 pt |
+| MONTILLERS APPT 2 (T2) | interne | 16 034,09 € | 16 034,09 € | 1 106,15 € | 1 106,15 € | 9 039,16 € | 9 039,16 € | 9 775,22 € | 9 775,22 € | 0 € / 0 pt |
+| MONTILLERS APPT 3 (STUDIO) | interne | 10 017,08 € | 10 017,08 € | 177,79 € | 177,79 € | 606,49 € | 606,49 € | 9 794,54 € | 9 794,54 € | 0 € / 0 pt |
+| MONTILLERS APPT 4 (T2) | interne | 16 083,93 € | 16 083,93 € | 1 107,53 € | 1 107,53 € | 2 516,77 € | 2 516,77 € | 16 293,68 € | 16 293,68 € | 0 € / 0 pt |
+| OBRAS - Communs - 7 Rue Fontevrault La Flèche | interne | pas de phasage | | | | | | | | — |
+| PAC SST - 21 Rue de la Mare 49620 Mauges-sur-loire | interne | pas de phasage | | | | | | | | — |
+| Parties communes — Communs | interne | pas de phasage | | | | | | | | — |
+| PASSAGE CÂBLE | interne | 338,40 € | 338,40 € | 659,66 € | 659,66 € | 900,00 € | 900,00 € | 659,66 € | 659,66 € | 0 € / 0 pt |
+| PROD'HOMME LES PONTS DE CE | interne | 13 500,00 € | 13 500,00 € | 10 404,00 € | 10 404,00 € | 10 404,00 € | 10 404,00 € | 13 500,00 € | 13 500,00 € | 0 € / 0 pt |
+| PROD'HOMME LES PONTS DE CE (DEVIS COMPLÉMENTAIRE) | interne | 655,20 € | 655,20 € | 0,00 € | 0,00 € | 0,00 € | 0,00 € | 655,20 € | 655,20 € | 0 € / 0 pt |
+| R+1 T2 — Aristide Briand – R+1 | interne | pas de phasage | | | | | | | | — |
+| R+2 T2 — Aristide Briand – R+2 | interne | pas de phasage | | | | | | | | — |
+| RDC - T2 — Aristide Briand – RDC | interne | pas de phasage | | | | | | | | — |
+| Réhabilitation Appartement | interne | pas de phasage | | | | | | | | — |
+| Rénovation parties communes — Communs | interne | pas de phasage | | | | | | | | — |
+| Rénovation T2 — Rénovation T2 Saint Blaise | interne | pas de phasage | | | | | | | | — |
+| ROLAND | interne | 345,61 € | 345,61 € | 500,31 € | 500,31 € | 813,71 € | 813,71 € | 500,31 € | 500,31 € | 0 € / 0 pt |
+| ROLAND - PLANCHER | interne | 1 367,53 € | 1 367,53 € | 2 127,10 € | 2 127,10 € | 3 606,24 € | 3 606,24 € | 2 127,10 € | 2 127,10 € | 0 € / 0 pt |
+| Sablé Île – R+2 appartement 1 (lot 06) - 43 rue de l'Île | interne | pas de phasage | | | | | | | | — |
+| Sablé Île – R+2 appartement 1 (lot 06) – reprise en T2 | interne | pas de phasage | | | | | | | | — |
+| Sablé Île – R+2 appartement 2 (lot 05) - 43 rue de l'Île | interne | pas de phasage | | | | | | | | — |
+| Sablé Île – RDC (lot 02) - 43 rue de l'Île | interne | pas de phasage | | | | | | | | — |
+| Studio — Studio | interne | pas de phasage | | | | | | | | — |
+| Studio Saint Blaise | interne | pas de phasage | | | | | | | | — |
+| TOM & CAMILLE R+1 | interne | 14 499,60 € | 14 499,60 € | -3 231,55 € | -3 231,55 € | 21 044,11 € | 21 044,11 € | -3 286,78 € | -3 286,78 € | 0 € / 0 pt |
+| TOM & CAMILLE R+2 | interne | 14 186,57 € | 14 186,57 € | -3 711,39 € | -3 711,39 € | 28 434,74 € | 28 434,74 € | -5 396,71 € | -5 396,71 € | 0 € / 0 pt |
+| TOM & CAMILLE RDC | interne | 13 384,00 € | 13 384,00 € | -4 819,02 € | -4 819,02 € | 22 593,87 € | 22 593,87 € | -6 714,10 € | -6 714,10 € | 0 € / 0 pt |
+| TOURBOUTON 101 | interne | 10 924,39 € | 10 924,39 € | 5 322,87 € | 5 322,87 € | 11 548,34 € | 11 548,34 € | 9 212,89 € | 9 212,89 € | 0 € / 0 pt |
+| TOURBOUTON 102 | interne | 8 142,11 € | 8 142,11 € | 4 392,96 € | 4 392,96 € | 7 384,32 € | 7 384,32 € | 9 067,89 € | 9 067,89 € | 0 € / 0 pt |
+| TOURBOUTON CO-LIVING | interne | 0,00 € | 0,00 € | -2 123,62 € | -2 123,62 € | 0,00 € | 0,00 € | -2 132,04 € | -2 132,04 € | 0 € / 0 pt |
+| VERRON Jean-René — Clim salon | interne | pas de phasage | | | | | | | | — |
+
+## Simulation PROD'HOMME LES PONTS DE CE (en mémoire, rien n'est écrit)
+
+Le chantier est aujourd'hui « Interne » en base. On le calcule comme s'il était « Sous-traité ». Le montant de 9 000,00 € HT est un **montant fictif de test**, pas le contrat réel.
+
+| Cas | Vendu HT | Heures prévues | Marge prévue | Production | Marge à l'avancement | Marge à terminaison | Marge probable |
+|---|---:|---:|---|---:|---:|---|---|
+| Interne (réel, aujourd'hui) | 13 500,00 € | 0h | +13 500 € | 10 404,00 € | 10 404,00 € | +13 500 € | +13 500 € |
+| Sous-traité, sans montant (simulation) | 13 500,00 € | sans objet — chantier sous-traité | montant sous-traité non renseigné | 10 404,00 € | 10 404,00 € | montant sous-traité non renseigné | montant sous-traité non renseigné |
+| Sous-traité, montant fictif de test 9 000,00 € (simulation) | 13 500,00 € | sans objet — chantier sous-traité | +4 500 € | 10 404,00 € | 10 404,00 € | +4 500 € | +4 500 € |
+
+Explication affichée (sous-traité, montant fictif) : 13 500 € − 9 000 € (montant sous-traité) = 4 500 €
+Alerte sans montant : Chantier sous-traité : montant sous-traité non renseigné. Marge prévue, à terminaison et probable non calculables.
