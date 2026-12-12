@@ -284,7 +284,7 @@ les contrôles GitHub verts, puis mise en ligne seule (règle par défaut).
 | 4a | Module d'export Excel au format de l'intervenante (exceljs), à partir de la sortie du calcul 1a : feuille « AVANCEMENT CHANTIER JJMMAA » avec vraies formules, sous-totaux, TOTAL, « TOTAL A PROVISIONNER », bloc litiges, feuille « CHANTIERS FINIS », mention « PROVISOIRE », colonne Remarque. Sans bouton. | en ligne | Contrôles | Script de vérification (données fictives) : classeur produit, formules présentes et recalculées, intitulés et ordre des colonnes identiques à la feuille 301126. | n° 594 (fusionnée le 12/12/2026) |
 | 4b | Bouton « Exporter en Excel » sur une situation (brouillon ou validée), nom `PROFERO_AVANCEMENT_JJMMAA.xlsx`. | en ligne | Contrôles | Fichier du 30/11/26 exporté sur la base réelle, relu (formules recalculées, totaux), comparé au classeur de l'intervenante. | n° 600 (fusionnée le 12/12/2026) |
 | 5a | Script d'import des situations 31/10/26, 15/11/26 et 30/11/26 du classeur, et de la base Briollay au 30/11/26 — simulation seule (transaction annulée). | en ligne | Contrôles | Simulation : totaux (marchés, à provisionner) identiques à l'Excel pour chaque situation. | n° 603 (fusionnée le 12/12/2026) |
-| 5b | Import réel des trois situations et de la base Briollay. | en attente de François | **Arrêt obligatoire** (reprise de données) | Totaux en base identiques à l'Excel ; Briollay affiche « base intervenante 30/11 + x points ». | — |
+| 5b | Import réel des trois situations et de la base Briollay. | en cours | **Arrêt obligatoire** (reprise de données) | Totaux en base identiques à l'Excel ; Briollay affiche « base intervenante 30/11 + x points ». | — |
 | 6a | Bascule des lecteurs du % facturé (relevé journalier, Bilan semaine, diagramme financier) sur la nouvelle source. | à faire | **Accord de François** (étape 6) | Tableau avant / après du % facturé et de la « situation à facturer » sur tous les chantiers actifs. | — |
 | 6b | Retrait de l'ancien onglet saisi à la main ; bloc `etats_financiers` conservé en base. Entrée dans `journalMaj.js`. | à faire | Contrôles | Ancien onglet absent, bloc JSON toujours présent en base. | — |
 
@@ -507,6 +507,12 @@ les contrôles GitHub verts, puis mise en ligne seule (règle par défaut).
   chantier). Les 17 chantiers terminés ont une date de fin « inconnue » (aucun
   vrai passage en « terminé » au journal) jusqu'à leur prochain passage par le
   menu de statut.
+
+- **12/12/2026 — réponse de François : « oui importe tel quel ».** Import
+  réel autorisé des situations du 31/10, 15/11 et 30/11 telles qu'écrites
+  dans les classeurs (colonne D du 30/11 comprise) et de la base Briollay au
+  30/11. Tâche 5b lancée : import situation par situation, dans l'ordre, chacune
+  en une transaction, contrôle des totaux en base après chacune.
 
 ## Comptes rendus
 
