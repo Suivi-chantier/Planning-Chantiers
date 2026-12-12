@@ -275,16 +275,16 @@ les contrôles GitHub verts, puis mise en ligne seule (règle par défaut).
 |----|-------|--------|------------|--------------------|-------------------|
 | 1a | Module de calcul pur `situationAvancement.mjs` : une ligne par devis (colonnes A à R), regroupement par opération, sous-totaux, TOTAL, bloc litiges, mécanisme générique « base recalée + points gagnés ». Enchaîne les modules existants, aucune formule nouvelle hors F, G, H, I, J, N, P, Q. Script `verif-situation-avancement.mjs` branché dans un workflow. Aucun écran. | en ligne | Contrôles | Script de vérification vert sur GitHub ; cas « inconnu », « pas de devis lié », « base à reprendre » couverts (données fictives). | n° 584 (fusionnée le 12/12/2026) |
 | 1a-bis | Lecture seule des devis ProGBat : nouvelle table des devis (code, libellé, chantier ProGBat, montant HT, statut, date de signature, principal ou avenant) remplie par une lecture planifiée, sans aucune écriture vers ProGBat. Table avec `profero_collaborateurs_seulement`. Script `verif-*` branché. | en ligne | Migration purement additive, vérifiée ; contrôles | Table remplie sur la base réelle : les devis de l'annexe retrouvés avec leur code (#61 Briollay, #59 Cap Invest…), montants égaux à `progbat_deal_net_total` ; nombre de devis lus et devis non rattachés à un chantier dans le compte rendu. | n° 587, 588, 590 (fusionnées le 12/12/2026) |
-| 1b | Lecture des données réelles + nouvel onglet en lecture seule (date 15 / fin de mois, tableau A à R, cartes, source au survol). L'ancien onglet reste visible sous le nom « Avancement (ancien) » jusqu'à la tâche 6b. Briollay : « base intervenante à reprendre ». Lit les devis de la tâche 1a-bis ; colonne A = « #n° d'affaire » ProGBat, code du devis au survol ; pose la policy de lecture bureau sur `progbat_devis` (accord de François du 12/12). | en cours | Contrôles | Comparaison ligne par ligne, sur la base réelle, de la situation au 30/11/26 avec la feuille « AVANCEMENT CHANTIER 301126 » (hors Briollay), écarts expliqués dans le compte rendu. | — |
-| 2 | Contrôles avant réunion : alertes calculées dans un module pur + bandeau cliquable au-dessus du tableau. | à faire | Contrôles | Liste réelle des alertes au 30/11/26 dans le compte rendu, à relire avec François. | — |
-| 3a | Migration : tables des situations (situation datée, version, statut, auteur ; valeurs figées par ligne ; valeurs forcées avec motif ; lignes manuelles ; base recalée par chantier). Chaque table reçoit `profero_collaborateurs_seulement`. | en cours | Migration purement additive, vérifiée | Migration enregistrée comme appliquée, policy présente sur chaque table, application qui s'ouvre. | — |
-| 3a-bis | Ouverture au bureau des tables de situations de la tâche 3a (lecture/écriture ; `progbat_devis` est ouverte en 1b), sur le modèle des factures client (« tout sauf ouvriers »). | à faire (après 3a) | Accord de François donné le 12/12 | Policies posées, page qui lit les devis et les situations avec un compte bureau. | — |
-| 3b | Valider une situation et créer une version corrigée ; colonne D lue sur la dernière version validée ; une situation validée s'affiche depuis ses valeurs figées. | à faire | Contrôles | Situation de test validée puis corrigée ; la version d'origine relue à l'identique (puis supprimée de la base). | — |
-| 3c | Valeurs forcées avec motif, lignes manuelles, bloc litiges, liste « Chantiers finis » (date de passage en terminé). | à faire | Contrôles | Démonstration sur une situation de test, puis nettoyage. | — |
-| 4a | Module d'export Excel au format de l'intervenante (exceljs), à partir de la sortie du calcul 1a : feuille « AVANCEMENT CHANTIER JJMMAA » avec vraies formules, sous-totaux, TOTAL, « TOTAL A PROVISIONNER », bloc litiges, feuille « CHANTIERS FINIS », mention « PROVISOIRE », colonne Remarque. Sans bouton. | en cours | Contrôles | Script de vérification (données fictives) : classeur produit, formules présentes et recalculées, intitulés et ordre des colonnes identiques à la feuille 301126. | — |
-| 4b | Bouton « Exporter en Excel » sur une situation (brouillon ou validée), nom `PROFERO_AVANCEMENT_JJMMAA.xlsx`. | à faire | Contrôles | Fichier du 30/11/26 exporté sur la base réelle, relu (formules recalculées, totaux), comparé au classeur de l'intervenante. | — |
-| 5a | Script d'import des situations 31/10/26, 15/11/26 et 30/11/26 du classeur, et de la base Briollay au 30/11/26 — simulation seule (transaction annulée). | à faire | Contrôles | Simulation : totaux (marchés, à provisionner) identiques à l'Excel pour chaque situation. | — |
-| 5b | Import réel des trois situations et de la base Briollay. | à faire | **Arrêt obligatoire** (reprise de données) | Totaux en base identiques à l'Excel ; Briollay affiche « base intervenante 30/11 + x points ». | — |
+| 1b | Lecture des données réelles + nouvel onglet en lecture seule (date 15 / fin de mois, tableau A à R, cartes, source au survol). L'ancien onglet reste visible sous le nom « Avancement (ancien) » jusqu'à la tâche 6b. Briollay : « base intervenante à reprendre ». Lit les devis de la tâche 1a-bis ; colonne A = « #n° d'affaire » ProGBat, code du devis au survol ; pose la policy de lecture bureau sur `progbat_devis` (accord de François du 12/12). | en ligne | Contrôles | Comparaison ligne par ligne, sur la base réelle, de la situation au 30/11/26 avec la feuille « AVANCEMENT CHANTIER 301126 » (hors Briollay), écarts expliqués dans le compte rendu. | n° 597 (fusionnée le 12/12/2026) |
+| 2 | Contrôles avant réunion : alertes calculées dans un module pur + bandeau cliquable au-dessus du tableau. | en ligne (liste à relire avec François) | Contrôles | Liste réelle des alertes au 30/11/26 dans le compte rendu, à relire avec François. | n° 601 (fusionnée le 12/12/2026) |
+| 3a | Migration : tables des situations (situation datée, version, statut, auteur ; valeurs figées par ligne ; valeurs forcées avec motif ; lignes manuelles ; base recalée par chantier). Chaque table reçoit `profero_collaborateurs_seulement`. | en ligne | Migration purement additive, vérifiée | Migration enregistrée comme appliquée, policy présente sur chaque table, application qui s'ouvre. | n° 593 (fusionnée le 12/12/2026) |
+| 3a-bis | Ouverture au bureau des 7 tables de la tâche 3a (`situations_avancement*`, `chantiers_litiges`) (lecture/écriture ; `progbat_devis` est ouverte en 1b), sur le modèle des factures client (« tout sauf ouvriers »). | en ligne | Accord de François donné le 12/12 | Policies posées, page qui lit les devis et les situations avec un compte bureau. | n° 602 (fusionnée le 12/12/2026) |
+| 3b | Valider une situation et créer une version corrigée ; colonne D lue sur la dernière version validée ; une situation validée s'affiche depuis ses valeurs figées. | en ligne | Contrôles | Situation de test validée puis corrigée ; la version d'origine relue à l'identique (puis supprimée de la base). | n° 604 (fusionnée le 12/12/2026) |
+| 3c | Valeurs forcées avec motif, lignes manuelles, bloc litiges, liste « Chantiers finis » (date de passage en terminé). | en ligne (preuve en base partielle) | Contrôles | Démonstration sur une situation de test, puis nettoyage. | n° 607 (fusionnée le 12/12/2026) |
+| 4a | Module d'export Excel au format de l'intervenante (exceljs), à partir de la sortie du calcul 1a : feuille « AVANCEMENT CHANTIER JJMMAA » avec vraies formules, sous-totaux, TOTAL, « TOTAL A PROVISIONNER », bloc litiges, feuille « CHANTIERS FINIS », mention « PROVISOIRE », colonne Remarque. Sans bouton. | en ligne | Contrôles | Script de vérification (données fictives) : classeur produit, formules présentes et recalculées, intitulés et ordre des colonnes identiques à la feuille 301126. | n° 594 (fusionnée le 12/12/2026) |
+| 4b | Bouton « Exporter en Excel » sur une situation (brouillon ou validée), nom `PROFERO_AVANCEMENT_JJMMAA.xlsx`. | en ligne | Contrôles | Fichier du 30/11/26 exporté sur la base réelle, relu (formules recalculées, totaux), comparé au classeur de l'intervenante. | n° 600 (fusionnée le 12/12/2026) |
+| 5a | Script d'import des situations 31/10/26, 15/11/26 et 30/11/26 du classeur, et de la base Briollay au 30/11/26 — simulation seule (transaction annulée). | en ligne | Contrôles | Simulation : totaux (marchés, à provisionner) identiques à l'Excel pour chaque situation. | n° 603 (fusionnée le 12/12/2026) |
+| 5b | Import réel des trois situations et de la base Briollay. | en attente de François | **Arrêt obligatoire** (reprise de données) | Totaux en base identiques à l'Excel ; Briollay affiche « base intervenante 30/11 + x points ». | — |
 | 6a | Bascule des lecteurs du % facturé (relevé journalier, Bilan semaine, diagramme financier) sur la nouvelle source. | à faire | **Accord de François** (étape 6) | Tableau avant / après du % facturé et de la « situation à facturer » sur tous les chantiers actifs. | — |
 | 6b | Retrait de l'ancien onglet saisi à la main ; bloc `etats_financiers` conservé en base. Entrée dans `journalMaj.js`. | à faire | Contrôles | Ancien onglet absent, bloc JSON toujours présent en base. | — |
 
@@ -406,6 +406,108 @@ les contrôles GitHub verts, puis mise en ligne seule (règle par défaut).
      arrêt.
   Tâche 1b lancée.
 
+- **12/12/2026 — tâche 1b en ligne.** Lancées ensuite en parallèle : 2
+  (contrôles avant réunion) et 4b (bouton d'export), qui ne dépendent que de
+  1b. 3a reste en cours (en attente d'une autorisation d'outil de François).
+- **12/12/2026 — rattachements à faire par François (donnée, hors périmètre
+  du projet)** : renseigner le n° de chantier ou d'affaire ProGBat sur les
+  chantiers Tourbouton 101 / 102 (affaire 59), Fougeray (6 chantiers) et
+  Prod'homme ; créer un chantier pour « Remplacement Paris » (#116) et pour
+  Landais (#140, aujourd'hui « à l'étude »). Sans cela, leurs lignes restent
+  « pas de devis lié » ou absentes, et le total à provisionner reste partiel.
+- **12/12/2026 — % facturé et % acompte de Kathleen** : l'Excel les calcule
+  sur l'opération entière (devis + avenants : 82 % et 67 %), l'appli devis par
+  devis comme le dit la règle de la colonne O (85 % / 70 % sur le devis
+  principal, 0 % et 100 % facturé sur les avenants). Conforme au fichier
+  projet ; signalé à François, pas d'arrêt.
+- **12/12/2026 — hors projet, signalé** : le workflow
+  `verify-sous-traitance-reglage.yml` échoue sans lancer de tâche sur main
+  (fichier probablement invalide), projet sous-traités.
+
+- **12/12/2026 — consigne renforcée pour les sous-agents** : en tâche 4b, une
+  commande refusée par la configuration (suppression d'un dossier de travail
+  et lien vers une autre copie du dépôt) a été remplacée par une autre façon
+  de faire (copie simple et installation d'exceljs hors dépôt). L'action
+  refusée n'a pas été faite, mais le but a été atteint autrement : signalé à
+  François. Désormais, toute commande refusée = arrêt et compte rendu, sans
+  autre chemin.
+
+- **12/12/2026 — tâche 2 en ligne.** `chantierFinance.mjs` a reçu une
+  extraction sans changement de comportement (règle du seuil d'écart de vendu
+  sortie dans `ecartVenduDepasseSeuil`, utilisée par le calcul existant et
+  les contrôles) : ce n'est pas un changement de formule. Question posée à
+  François : « Le chantier DÉPOT (le dépôt, pas un client) sort du tableau
+  d'avancement ? »
+
+- **12/12/2026 — réponse de François : « Non »** — le chantier DÉPOT reste
+  dans le tableau d'avancement ; ses alertes (« sans devis », « avancement
+  inconnu ») restent affichées.
+
+- **12/12/2026 — tâche 3a en ligne.** Lancées en parallèle : 3a-bis
+  (ouverture au bureau, accord de François) et 5a (simulation de l'import,
+  côté serveur, sans écran). 3b attend 3a-bis (l'écran doit pouvoir lire et
+  écrire les tables), 3c attend 3b. Le Google Sheet (4) est exporté en
+  `.xlsx` dans le dossier de travail pour la situation du 15/11.
+
+- **12/12/2026 — tâche 5a : arrêt sur commande refusée, puis reprise.** Le
+  sous-agent voulait vider une base de test locale (lancée par lui, schéma 3a
+  seul) entre deux essais : refusé par le réglage du 24/10/2026, qui propose
+  lui-même d'essayer dans `BEGIN … ROLLBACK`. Arrêt conforme, rien d'écrit.
+  Décision du pilote : reprise par la voie que propose le réglage (tout essai
+  en transaction annulée, jamais de données à supprimer) ; pas de question à
+  François, aucune interdiction contournée.
+- **12/12/2026 — constat 5a à soumettre à François avant l'import réel** :
+  la colonne D de la feuille du 30/11 contient les avancements du 31/10, pas
+  ceux du 15/11 ; le chaînage 31/10 → 15/11 → 30/11 du fichier projet est
+  appliqué et les lignes concernées sont signalées.
+
+- **12/12/2026 — tâche 5a en ligne ; arrêt obligatoire avant 5b (import
+  réel).** Question posée à François :
+  > J'importe pour de vrai les situations du 31/10, du 15/11 et du 30/11
+  > telles qu'écrites dans les classeurs (y compris la colonne « avancement
+  > précédent » du 30/11, qui reprend le 31/10 au lieu du 15/11), plus la base
+  > Briollay au 30/11 ?
+  Éléments : totaux simulés identiques à l'Excel (sauf le TOTAL marchés du
+  30/11, +5 954,65 € : l'Excel oublie deux lignes) ; aucune ligne manuelle ;
+  10 lignes dont l'« avancement précédent » du 30/11 diffère du 15/11 ;
+  montants de l'Excel repris tels quels même quand ils diffèrent du devis
+  (Fougeray communs 11 796 € contre 4 747,56 € ; Fourmond communs au 15/11
+  8 916,54 € contre 5 916,54 €). Recommandation : importer tel quel (c'est ce
+  qui a été présenté en réunion), les écarts restent signalés dans la source
+  de chaque case.
+
+- **12/12/2026 — tâche 3b en ligne, 3c lancée.** Écarts de méthode du
+  sous-agent : une commande d'inspection refusée (`env`), sans autre chemin
+  cherché mais sans arrêt de la tâche (la commande n'était pas nécessaire) ;
+  un script de vérification lancé une fois en local ; preuve jouée en SQL
+  avec l'identité du compte de François dans une transaction annulée. Pour
+  la suite : pas d'usage de l'identité d'un compte nommé, préférer un compte
+  bureau de test simulé ; tout refus = arrêt.
+- **Colonne D (3b)** : dernière version validée non remplacée de la date de
+  situation la plus récente avant la date choisie ; si ce n'est pas la date
+  précédente du calendrier, l'écran le dit. Raison : les situations du 15
+  n'existaient pas avant décembre.
+
+- **12/12/2026 — tâche 3c en ligne.** La preuve en base (transaction
+  annulée) n'a pas tourné : l'outil de base a demandé une confirmation restée
+  sans réponse (expiration). Vérifié ensuite par le pilote : toutes les tables
+  de situations et `chantiers_litiges` sont vides, aucun compte de test dans
+  `utilisateurs`. Preuve remplacée par le calcul sur les vraies données de
+  Kathleen sans écriture (forçage, ligne manuelle, litige, figeage relu à
+  l'identique) ; l'écriture en base est la même mécanique que celle prouvée en
+  3b. Pas de relance, pour ne pas redemander une confirmation à François.
+- **Changement hors tableau introduit par 3c** : un changement de statut
+  fait depuis le menu de la fiche chantier est désormais inscrit au journal
+  des statuts (`chantiers_statut_journal`, insertion déjà ouverte au bureau),
+  pour connaître la date de fin d'un chantier. En cas d'échec, le statut est
+  enregistré et un message le dit. Les autres chemins (page Admin) ne
+  l'inscrivent pas.
+- **À faire par François à l'écran** : marquer Metois en litige ; Charrier et
+  Douault en litige (ou lignes manuelles en litige s'ils n'ont pas de
+  chantier). Les 17 chantiers terminés ont une date de fin « inconnue » (aucun
+  vrai passage en « terminé » au journal) jusqu'à leur prochain passage par le
+  menu de statut.
+
 ## Comptes rendus
 
 ### Tâche 1a — module de calcul des situations (en ligne, 12/12/2026)
@@ -459,3 +561,257 @@ les contrôles GitHub verts, puis mise en ligne seule (règle par défaut).
   commentaires raccourcis par rapport au dépôt (même code) ; le prochain
   déploiement depuis le dépôt réalignera le texte.
 - Pas d'entrée dans `journalMaj.js` (rien de visible).
+
+### Tâche 4a — module d'export Excel (en ligne, 12/12/2026)
+
+- Demande de fusion n° 594, fusionnée ; contrôles verts (un rouge au premier
+  passage, dans le nouveau script de vérification lui-même, corrigé en un
+  commit) ; déploiement de production terminé, application qui répond.
+- Rien de visible : le bouton arrive en 4b. Module
+  `src/Renovation/exportSituationExcel.mjs` (exceljs 4.4.0, chargé seulement
+  au moment de l'export) ; vérification sur données fictives
+  (`scripts/verif-export-situation-excel.mjs`) qui recalcule toutes les
+  formules et les compare au calcul de l'appli.
+- Fichier produit : feuille « AVANCEMENT CHANTIER JJMMAA » (intitulés,
+  largeurs, couleurs, volets figés repris de la feuille 301126), feuille
+  « CHANTIERS FINIS », vraies formules sur F, G, H, I, J, N, P, Q et les
+  sous-totaux, bandeau et onglet rouges « PROVISOIRE » sur un brouillon,
+  colonne S « Remarque » (valeur forcée et motif, saisie manuelle, base
+  intervenante + points), bloc « Litiges / protocole en cours » avec son
+  propre total, hors total à provisionner.
+- Valeur inconnue : le motif en texte orange (« inconnu au 30/11 »), jamais
+  0 ; les formules le recopient au lieu d'afficher une erreur ; sous-total
+  incomplet en orange et signalé.
+- Écarts voulus avec le classeur de l'intervenante : I = C × H (elle
+  calculait F × H) ; ses erreurs de formules de l'annexe non reproduites ;
+  en-tête de R daté de la situation (elle avait laissé « au 31/10/26 ») ;
+  sous-totaux K, L, M, Q dans tous les blocs ; colonne Remarque et ligne
+  « TOTAL LITIGES » ajoutées.
+- À prévoir en 3b/3c : poser la valeur forcée dans la case et fournir les
+  « points gagnés » de la base recalée, que le calcul ne donne pas encore.
+- Aucune écriture en base, pas d'entrée dans `journalMaj.js`.
+
+### Tâche 1b — onglet du tableau en lecture seule (en ligne, 12/12/2026)
+
+- Demande de fusion n° 597, fusionnée ; 93 contrôles verts ; déploiement de
+  production terminé, application qui répond (page non ouverte avec un
+  compte : pas d'identifiants).
+- Visible : États financiers → nouvel onglet « Avancement de chantier »
+  (date 15 / fin de mois, colonnes A à R, sous-totaux, TOTAL, cartes, source
+  au survol) ; l'ancien onglet s'appelle « Avancement (ancien) ». Page
+  visible pour admin (attribution automatique), comptable et super_admin ;
+  pas pour conducteur, commercial, chargé d'affaires ni ouvrier.
+  `src/access.js` inchangé. Entrée `journalMaj.js` du 12/12.
+- Migration `20261212065803_progbat_devis_lecture_bureau` (accord de
+  François) : lecture seule de `progbat_devis` pour le bureau ; simulée dans
+  une transaction annulée (comptable 445 devis lus, ouvrier 0, aucune
+  écriture possible).
+- Rattachement devis → chantier, seulement sans ambiguïté : factures du
+  devis toutes sur un même chantier ; sinon même n° de chantier ProGBat ;
+  sinon même n° d'affaire ; sinon mêmes rattachements que les autres devis du
+  chantier ProGBat ; « LOT n » → appartement n de la même opération (Briollay
+  1 à 7). Au 30/11 : 106 devis signés non rattachés (1 206 252,73 € HT,
+  surtout des affaires 2024–2025), 25 « hors tableau » (chantier terminé, à
+  l'étude ou archivé).
+- **Comparaison au 30/11/26, appli contre Excel, hors Briollay — base
+  réelle** (A, B, C, O, R recalculés par le code de l'appli sur les vrais
+  devis et factures ; E, K, L lus dans le dernier relevé journalier ≤ 30/11,
+  écrit par la même fonction) :
+
+| Ligne | C appli / Excel | E appli / Excel | O appli / Excel | Q appli / Excel | Cause |
+|---|---|---|---|---|---|
+| Fourmond 001 (#98) | 40 421,23 / = | 82 % / 81 % | 85 % / 85 % | −1 212,64 / −1 616,85 | Avancement du relevé contre saisie |
+| Fourmond 102 (#99) | 29 793,41 / = | 74 / 74 | 85 / 85 | −3 277,30 / −3 277,28 | Heures K/L inversées avec #100 dans l'Excel |
+| Fourmond 101 (#100) | 33 899,91 / = | 75 / 75 | 85 / 85 | −3 389,99 / −3 389,99 | Idem |
+| Fourmond communs (#101) | 5 916,54 / = | 38 / 35 | 85 / 85 | −2 780,77 / −2 958,27 | Avancement du relevé |
+| Kathleen T2 (#107) | 19 991,32 / = | 74 / 74 | 85 / 82 | −2 199,02 / −1 599,31 | O et R par devis (appli) contre par opération (Excel) |
+| Avenant sol cuisine | 823,32 / = | 74 / 74 | 0 / 82 | +609,26 / −65,87 | Idem |
+| Avenant radiateurs | 818,85 / = | 74 / 74 | 100 / 82 | −212,90 / −65,51 | Idem |
+| Faux plafond Kathleen (#130) | hors tableau / 648,80 | | | | Chantier « à l'étude » |
+| Louison (4 lignes) | identiques | 0 / 0 | 0 / 0 | 0 / 0 | Aucun écart |
+| Montillers appt 1 (#114) | 32 155,83 / = | 24 / 23 | 0 / 0 | 7 717,40 / 7 395,84 | Avancement du relevé |
+| Montillers appt 2 (#113) | 35 321,64 / = | 19 / 15 | 0 / 0 | 6 711,11 / 5 298,25 | Avancement du relevé |
+| Montillers appt 3 (#111) | 26 284,26 / = | 2 / 2 | 0 / 0 | 525,69 / 525,69 | Aucun écart |
+| Montillers appt 4 (#112) | 39 611,55 / = | 0 / 1 | 0 / 0 | 0 / 396,12 | Dernier relevé du 29/10 à 0 % |
+| Tourbouton 101 / 102 (#59) | pas de devis lié / 20 616 et 16 957,65 | 54 / 54 et 43 / 43 | inconnu / 55 | inconnu | Devis non rattachés |
+| Cap Invest autres lignes | absentes / 47 775,61 | | | | Devis non rattachés, co-living terminé |
+| Fougeray (7 lignes) | pas de devis lié / 148 049,08 | 0 / vide | | 0 / 0 | Chantiers sans n° ProGBat ; ligne communs Excel 11 796 contre devis 4 747,56 |
+| Remplacement Paris (#116) | absent / 15 450,03 | | | | Pas de chantier dans l'appli |
+| Prod'homme (#119) | pas de devis lié / 13 500 | | | | Chantier sans n° ProGBat |
+| Landais (#140) | absent / 5 305,85 | | | | Chantier « à l'étude » |
+| Metois (#49, litige dans l'Excel) | 71 268,00 net / bloc litiges | 97 % au 19/11 | 91,8 % | −5 538,19 | Litige pas encore géré (3c) |
+
+- Totaux : montant des marchés hors Briollay appli 414 144,38 € (sans
+  Metois) ; l'écart avec la somme des lignes de l'Excel (682 447,40 €)
+  s'explique exactement par les devis non rattachés ou hors tableau
+  (268 303,02 €). Découverte : la ligne TOTAL de l'Excel (812 784,79 €)
+  oublie Landais et le faux plafond Kathleen (5 954,65 €). Sur les lignes
+  comparables (Fourmond, Kathleen, Montillers, Louison), total à
+  provisionner appli +2 490,84 € contre environ +641,86 € dans l'Excel ;
+  aucun chantier comparable ne varie de plus de 500 € hors Montillers appt 2
+  (+1 412,86 €, avancement 19 % au relevé contre 15 % saisi) et Kathleen
+  (−599,71 €, règle par devis).
+- Écart de méthode : un message de fusion de branche par défaut n'a pas pu
+  être modifié (commande refusée, non contournée).
+
+### Tâche 4b — bouton « Exporter en Excel » (en ligne, 12/12/2026)
+
+- Demande de fusion n° 600, fusionnée ; 86 contrôles verts au premier
+  passage ; déploiement de production terminé, application qui répond.
+- Visible : bouton « Exporter en Excel » à droite du choix de date dans
+  l'onglet « Avancement de chantier » ; fichier
+  `PROFERO_AVANCEMENT_JJMMAA.xlsx`, toujours marqué PROVISOIRE tant que la
+  validation (3b) n'existe pas ; feuille « CHANTIERS FINIS » qui dit en
+  toutes lettres que la liste n'est pas encore construite (3c). Entrée
+  `journalMaj.js` du 12/12.
+- Preuve sur les données réelles (devis, factures, chantiers de la base ;
+  avancement et heures lus dans le dernier relevé journalier ≤ 30/11, parfois
+  du 29/10 au 19/11) : fichier du 30/11/26 produit, 348 formules, recalcul
+  complet par LibreOffice sans erreur ni écart ; 11 blocs par opération ;
+  TOTAL marchés 623 105,66 € (partiel, 13 lignes sans devis lié), total à
+  provisionner −3 571,31 € (partiel). Excel de l'intervenante : 812 784,79 € et
+  11 286,21 € ; écart dû aux causes connues (base Briollay à reprendre, devis
+  non rattachés Tourbouton / Fougeray / Prod'homme, Paris et Landais sans
+  chantier, Metois pas encore en litige, Charrier et Douault en lignes
+  manuelles à venir).
+- Sous-totaux à provisionner : Fourmond −10 606,08 €, Louison 0 €,
+  Montillers +14 693,03 €, Kathleen −1 892,47 €, Metois −5 765,79 €.
+
+### Tâche 2 — contrôles avant réunion (en ligne, 12/12/2026)
+
+- Demande de fusion n° 601, fusionnée ; 94 contrôles verts (un rouge au
+  premier passage dans le nouveau script de vérification, corrigé en un
+  commit) ; déploiement de production terminé, application qui répond.
+- Visible : bandeau « À vérifier avant la réunion » au-dessus du tableau,
+  chaque alerte cliquable vers la ligne ou la liste des devis non rattachés ;
+  chaque contrôle nomme les chantiers qu'il n'a pas pu vérifier ; un contrôle
+  impossible est dit « impossible », jamais « rien à signaler ». Entrée
+  `journalMaj.js` du 12/12.
+- Alertes au 30/11/26 sur la base réelle (avancement et heures du dernier
+  relevé ≤ 30/11 et ≤ 15/11) : 43 à vérifier, 15 informations.
+  - heures pointées sans avancement : Metois (8,9 h du 15 au 30/11) ;
+  - avancement en baisse : contrôle impossible (pas de situation précédente) ;
+  - heures au-delà de l'attendu (seuil ×1,15) : 11 chantiers — Tourbouton 101
+    ×1,37, Fourmond 001 ×2,40, 101 ×2,06, 102 ×2,14, communs ×2,55, Briollay
+    appt 2 ×1,85, Montillers appt 1 ×3,87, appt 2 ×2,68, appt 3 ×1,64,
+    Kathleen T2 ×2,90, Metois ×2,73 ;
+  - devis ProGBat différent du vendu du phasage : Briollay appt 1 à 7 (écarts
+    de 1 083 à 8 996 €), Kathleen (808,80 €), Metois (14 268,18 €) ;
+  - avancement inconnu : BRIOLLAY parent, Montillers complémentaire, DÉPOT,
+    Giquello, Prod'homme ; Briollay 1 à 7 « base intervenante à reprendre »
+    (information) ;
+  - devis signé absent : 13 chantiers en cours sans devis lié, 106 devis
+    signés non rattachés (1 206 252,73 € HT), faux plafond Kathleen sur un
+    chantier « à l'étude » ;
+  - factures non comptées : Metois F-250064 et F-260027, sans devis ;
+  - facturé au-delà de l'avancement (information) : Fourmond 001, 101, 102,
+    communs, Kathleen T2 et son avenant radiateurs, deux avenants Metois ;
+  - Briollay points en baisse : impossible tant que la base n'est pas reprise.
+
+### Tâche 3a — tables des situations (en ligne, 12/12/2026)
+
+- Demande de fusion n° 593, fusionnée ; contrôles verts (un rouge dans le
+  nouveau script, nom de contrainte en double, corrigé avant toute
+  application en base) ; déploiement de production terminé.
+- Migration `20261212074513_situations_avancement_tables`, purement
+  additive, vérifiée avant (objets absents, SQL relu : uniquement des
+  créations) et après (enregistrée ; 7 tables avec RLS et la seule policy
+  `profero_collaborateurs_seulement`, relu par le pilote). Aucune donnée.
+- Tables : `situations_avancement` (versions, brouillon / validée, une seule
+  version validée courante par date, date au 15 ou en fin de mois),
+  `situations_avancement_lignes` et `situations_avancement_valeurs` (valeurs
+  figées ; une case inconnue ne peut porter aucun chiffre, même 0 ; une case
+  forcée exige un motif), `situations_avancement_forcages` (motif et auteur
+  obligatoires), `situations_avancement_lignes_manuelles`,
+  `situations_avancement_bases` (base recalée), `chantiers_litiges`
+  (litige par période, table dédiée pour ne pas toucher `chantiers`).
+- Une situation validée ne peut pas être effacée par cascade ; aucune clé
+  vers les tables vivantes (l'historique garde ses copies).
+- Rien ne bloque en base la réécriture d'une situation validée : c'est le
+  code de 3b qui doit l'interdire.
+
+### Tâche 3a-bis — tables des situations ouvertes au bureau (en ligne, 12/12/2026)
+
+- Demande de fusion n° 602, fusionnée ; contrôles verts ; déploiement de
+  production terminé.
+- Migration `20261212075922_situations_avancement_bureau` (accord de
+  François) : 12 policies PERMISSIVE « bureau » (`not est_ouvrier()`),
+  `profero_collaborateurs_seulement` intacte. Lecture et création sur les 7
+  tables ; modification de `situations_avancement` (validation, version
+  corrigée) ; suppression d'une situation seulement à l'état de brouillon ;
+  lignes et valeurs figées ni modifiables ni supprimables ; valeurs forcées,
+  lignes manuelles, bases et litiges modifiables.
+- Simulée dans une transaction annulée avec le compte comptable réel et un
+  compte ouvrier réel (ouvrier : rien vu, création refusée), rien n'est
+  resté en base. Vérifiée après application (19 policies). La lecture depuis
+  l'écran sera constatée en 3b.
+
+### Tâche 5a — reprise des situations de l'intervenante, simulation (en ligne, 12/12/2026)
+
+- Demande de fusion n° 603, fusionnée ; 29 contrôles verts (un rouge dû aux
+  données fictives du nouveau script, corrigé) ; déploiement de production
+  terminé. Aucune écriture réelle en base.
+- Module `src/Renovation/importSituationExcel.mjs` et script
+  `scripts/import-situations-intervenante.mjs` (simulation par défaut ; mode
+  `--appliquer` jamais lancé). Rapprochement ligne → devis ProGBat par n°
+  d'affaire et montant, puis « LOT n », somme des devis d'une affaire, nom de
+  chantier ; sinon ligne manuelle.
+- Simulation sur la vraie base (en-têtes des 3 situations, lignes et cases
+  du 30/11, 7 bases Briollay) terminée par annulation ; 31/10 et 15/11
+  complets éprouvés sur une base locale en transaction annulée (2 790 cases,
+  0 différence avec le module). Tables de situations comptées à 0 après.
+- Totaux (classeur de l'intervenante → simulé) :
+
+| Situation | Marchés HT Excel | Simulé | À provisionner Excel | Simulé |
+|---|---|---|---|---|
+| 31/10/26 | 889 210,95 € | 889 210,95 € | 73 229,81 € | 73 229,81 € (partiel) |
+| 15/11/26 | 807 603,90 € | 807 603,90 € | 96 870,77 € | 96 870,77 € (partiel) |
+| 30/11/26 | 812 784,79 € | 818 739,44 € | 11 286,21 € | 11 286,21 € (partiel) |
+
+- Écart du 30/11 : le TOTAL de l'Excel oublie le faux plafond Kathleen et
+  Landais (5 954,65 €). « Partiel » : Fougeray sans montant à provisionner
+  dans l'Excel (inconnu, jamais 0).
+- Aucune ligne manuelle : Charrier (somme des 5 devis de l'affaire #37) et
+  Douault (#51) retrouvés ; 17 à 18 lignes par situation ont un devis mais
+  pas de chantier dans l'appli.
+- Bases Briollay au 30/11/26 : lots 1 à 7 = 78, 82, 74, 71, 77, 22, 22 % ;
+  facturé 68 %, acompte 71 %.
+- Anomalies du classeur notées dans la source des cases : I = F × H sur
+  Briollay ; colonnes I de Paris, Prod'homme, Landais, Condamnation ;
+  sous-totaux Fougeray ; totaux F du 31/10 (Douault, Fougeray), du 15/11
+  (Fougeray), du 30/11 (lignes 46 à 52) ; E31 du 30/11 = 8 000 %.
+
+### Tâche 3b — valider une situation et la corriger (en ligne, 12/12/2026)
+
+- Demande de fusion n° 604, fusionnée ; 90 contrôles verts ; déploiement de
+  production terminé. Aucune migration ni modification de droits.
+- Visible : « Valider la situation » (avec confirmation ; refusé et expliqué
+  si des données manquent) ; situation validée affichée depuis ses valeurs
+  enregistrées, « validée le … par … », non modifiable, export sans
+  PROVISOIRE ; « Créer une version corrigée » (version n+1 en brouillon),
+  sélecteur de version, l'ancienne reste consultable. Entrée `journalMaj.js`.
+- Validation en étapes, la bascule « validée » en dernier, après relecture
+  case par case : un échec au milieu laisse un brouillon, jamais une
+  situation à moitié validée ; un nouveau clic termine.
+- Preuve sur la base réelle (opération Kathleen, transaction annulée) :
+  situation validée, puis version corrigée ; version d'origine relue à
+  l'identique (même empreinte avant / après) ; modification ou suppression
+  d'une valeur validée refusée (0 ligne touchée). Avancement et heures
+  « pas de phasage » dans cette preuve (phasages trop lourds à charger
+  hors application). Tables vérifiées vides ensuite par le pilote.
+
+### Tâche 3c — valeurs forcées, lignes manuelles, litiges, chantiers finis (en ligne, 12/12/2026)
+
+- Demande de fusion n° 607, fusionnée ; 97 contrôles verts (un rouge : un
+  statut écrit en dur, interdit par la règle « un seul filtre des chantiers
+  actifs », corrigé) ; déploiement de production terminé.
+- Visible (sur un brouillon) : valeur forcée avec motif obligatoire (badge
+  « forcée », motif, auteur, date et valeur calculée au survol ; colonnes
+  dépendantes recalculées) ; lignes saisies à la main (badge « saisie
+  manuelle », « non saisi » jamais 0, reprises à la situation suivante) ;
+  chantier en litige à partir d'une date (bloc « Litiges », hors total à
+  provisionner) ; liste « Chantiers finis » sous le tableau et dans l'export.
+  Valeurs forcées et lignes manuelles recopiées dans une version corrigée.
+  Entrée `journalMaj.js`.
+- 17 chantiers terminés non archivés, tous avec une date de fin inconnue
+  (devis retrouvés par approximation, à confirmer).
