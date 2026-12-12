@@ -312,6 +312,14 @@ pas les toucher). Tout écart sur un chantier interne est un arrêt.
   réponse) ; réponse de François : « oui, relance l'essai, je confirme ».
   Essai concluant, puis migration appliquée. Le mode d'exécution d'un
   chantier sous-traité devient lisible dans cette copie (jamais un montant).
+- 12/12/2026 — Réponse de François aux 6 questions : « oui à tout, garde la
+  règle de marge actuelle ». Donc : (1) accès sous-traitant appliqué en base
+  tel que décrit, étiquette « client Invest » ; (2) un sous-traitant n'a
+  jamais de fiche dans la liste des utilisateurs, ses accès se créent à part
+  (tâche 11) ; (3) un champ « consignes pour le sous-traitant » est créé sur
+  le chantier (ajouté à la tâche 12) ; (4) il voit les plans de ses
+  chantiers ; (5) ses chantiers archivés restent visibles, marqués archivés ;
+  (6) la marge à l'avancement reste production − coûts réels imputés.
 
 ## Comptes rendus
 
