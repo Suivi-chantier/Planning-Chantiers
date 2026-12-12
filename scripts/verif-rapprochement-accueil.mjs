@@ -174,11 +174,9 @@ test("10. droits : renvoi vers Scanner un document seulement si autorisé ; aucu
 test("11. journal des mises à jour ; branché dans le workflow factures-v2", () => {
   assert.match(lire("src/Renovation/journalMaj.js"), /titre: "Rapprochement factures : nouvelle présentation"/);
   assert.match(lire("src/Renovation/journalMaj.js"), /titre: "Rapprochement factures : BL liés et affichage par tranches"/);
-  const wf = lire(".github/workflows/factures-v2.yml");
+  const wf = lire(".github/workflows/verifications.yml");
   assert.match(wf, /node scripts\/verif-rapprochement-accueil\.mjs/);
-  assert.match(wf, /'scripts\/verif-rapprochement-accueil\.mjs'/);
-  assert.match(wf, /'src\/Renovation\/accueilRapprochement\.mjs'/);
-  assert.match(wf, /'src\/Renovation\/liaisonsBlFacture\.mjs'/);
+  assert.ok(!/^\s*paths(-ignore)?:/m.test(wf), "série lancée sans filtre de chemins (tous les fichiers surveillés)");
 });
 
 

@@ -85,9 +85,9 @@ test("5. Plus aucun texte visible « Saisie commande » dans les écrans qui y r
 });
 
 test("6. Branché dans le workflow factures-v2 ; entrée au Journal des MAJ", () => {
-  const wf = lire(".github/workflows/factures-v2.yml");
+  const wf = lire(".github/workflows/verifications.yml");
   assert.match(wf, /node scripts\/verif-scanner-document\.mjs/);
-  assert.match(wf, /'scripts\/verif-scanner-document\.mjs'/);
+  assert.ok(!/^\s*paths(-ignore)?:/m.test(wf), "série lancée sans filtre de chemins (tous les fichiers surveillés)");
   const journal = lire("src/Renovation/journalMaj.js");
   assert.match(journal, /\{ id: "capture-cmd", label: "Scanner un document" \}/);
   assert.match(journal, /s'appelle maintenant « Scanner un document »/);

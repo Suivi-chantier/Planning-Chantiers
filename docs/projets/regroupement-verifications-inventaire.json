@@ -6665,6 +6665,262 @@
           "preparation_avant_resumee": "aucune"
         }
       ]
+    },
+    {
+      "commande": "node scripts/verif-mobile-alertes.mjs",
+      "genre": "script verif-*",
+      "preparation_minimale": "aucune",
+      "lancements": [
+        {
+          "serie": ".github/workflows/verify-mobile-alertes.yml",
+          "etape": "Page Alertes sur téléphone (défilement, cibles au doigt, textes lisibles, journal)",
+          "travail": "verify",
+          "condition": null,
+          "preparation_de_la_serie": "aucune",
+          "preparation_avant": [],
+          "preparation_avant_resumee": "aucune"
+        }
+      ]
+    },
+    {
+      "commande": "node scripts/verif-mobile-bilan-semaine.mjs",
+      "genre": "script verif-*",
+      "preparation_minimale": "aucune",
+      "lancements": [
+        {
+          "serie": ".github/workflows/verify-mobile-bilan-semaine.yml",
+          "etape": "Bilan de semaine sur téléphone (défilement, cartes par chantier, cibles tactiles, journal)",
+          "travail": "verify",
+          "condition": null,
+          "preparation_de_la_serie": "aucune",
+          "preparation_avant": [],
+          "preparation_avant_resumee": "aucune"
+        }
+      ]
+    },
+    {
+      "commande": "node scripts/verif-mobile-dashboard.mjs",
+      "genre": "script verif-*",
+      "preparation_minimale": "aucune",
+      "lancements": [
+        {
+          "serie": ".github/workflows/verify-mobile-dashboard.yml",
+          "etape": "Tableau de bord sur téléphone (défilement, agendas empilés, cibles de 40 px, météo, blocs du jour)",
+          "travail": "verify",
+          "condition": null,
+          "preparation_de_la_serie": "aucune",
+          "preparation_avant": [],
+          "preparation_avant_resumee": "aucune"
+        }
+      ]
+    },
+    {
+      "commande": "node scripts/verif-mobile-notes-todo-scanner.mjs",
+      "genre": "script verif-*",
+      "preparation_minimale": "aucune",
+      "lancements": [
+        {
+          "serie": ".github/workflows/verify-mobile-notes-todo-scanner.yml",
+          "etape": "Notes et To-do / Scanner un document - adaptations telephone presentes",
+          "travail": "verify",
+          "condition": null,
+          "preparation_de_la_serie": "aucune",
+          "preparation_avant": [],
+          "preparation_avant_resumee": "aucune"
+        }
+      ]
+    },
+    {
+      "commande": "node scripts/verif-mobile-operations-fiche.mjs",
+      "genre": "script verif-*",
+      "preparation_minimale": "aucune",
+      "lancements": [
+        {
+          "serie": ".github/workflows/verify-mobile-operations-fiche.yml",
+          "etape": "Opérations et fiche chantier sur téléphone (défilement, onglets collés, boutons tactiles)",
+          "travail": "verify",
+          "condition": null,
+          "preparation_de_la_serie": "aucune",
+          "preparation_avant": [],
+          "preparation_avant_resumee": "aucune"
+        }
+      ]
+    },
+    {
+      "commande": "node scripts/verif-mobile-planning-mensuel.mjs",
+      "genre": "script verif-*",
+      "preparation_minimale": "aucune",
+      "lancements": [
+        {
+          "serie": ".github/workflows/verify-mobile-planning-mensuel.yml",
+          "etape": "Planning mensuel sur téléphone (liste des jours, défilement, cibles tactiles)",
+          "travail": "verify",
+          "condition": null,
+          "preparation_de_la_serie": "aucune",
+          "preparation_avant": [],
+          "preparation_avant_resumee": "aucune"
+        }
+      ]
+    },
+    {
+      "commande": "node scripts/verif-mobile-retours-notes.mjs",
+      "genre": "script verif-*",
+      "preparation_minimale": "aucune",
+      "lancements": [
+        {
+          "serie": ".github/workflows/verify-mobile-retours-notes.yml",
+          "etape": "Retours du terrain et Notes des ouvriers utilisables sur téléphone",
+          "travail": "verify",
+          "condition": null,
+          "preparation_de_la_serie": "aucune",
+          "preparation_avant": [],
+          "preparation_avant_resumee": "aucune"
+        }
+      ]
+    },
+    {
+      "commande": "node scripts/verif-mobile-socle.mjs",
+      "genre": "script verif-*",
+      "preparation_minimale": "aucune",
+      "lancements": [
+        {
+          "serie": ".github/workflows/verify-mobile-socle.yml",
+          "etape": "Socle mobile du bureau (barre du bas, bulle Mes tâches, fenêtres, champs)",
+          "travail": "verify",
+          "condition": null,
+          "preparation_de_la_serie": "aucune",
+          "preparation_avant": [],
+          "preparation_avant_resumee": "aucune"
+        }
+      ]
+    },
+    {
+      "commande": "node scripts/verif-mobile-validation-heures.mjs",
+      "genre": "script verif-*",
+      "preparation_minimale": "aucune",
+      "lancements": [
+        {
+          "serie": ".github/workflows/verify-mobile-validation-heures.yml",
+          "etape": "Validation fin de journée et Heures des salariés sur téléphone",
+          "travail": "verify",
+          "condition": null,
+          "preparation_de_la_serie": "aucune",
+          "preparation_avant": [],
+          "preparation_avant_resumee": "aucune"
+        }
+      ]
+    },
+    {
+      "commande": "node scripts/verif-mobile-achats-finance.mjs",
+      "genre": "script verif-*",
+      "preparation_minimale": "aucune",
+      "lancements": [
+        {
+          "serie": ".github/workflows/verify-mobile-achats-finance.yml",
+          "etape": "Achats et finance sur téléphone (Commandes, Rapprochement, Encours, BL en attente, Banque, États financiers)",
+          "travail": "verify",
+          "condition": null,
+          "preparation_de_la_serie": "aucune",
+          "preparation_avant": [],
+          "preparation_avant_resumee": "aucune"
+        }
+      ]
+    },
+    {
+      "commande": "node scripts/verif-mobile-bureau-a.mjs",
+      "genre": "script verif-*",
+      "preparation_minimale": "aucune",
+      "lancements": [
+        {
+          "serie": ".github/workflows/verify-mobile-bureau-a.yml",
+          "etape": "Pages de bureau sur téléphone (Journal des MAJ, Justificatifs, Inventaire, Suggestions de matériaux, Guide ouvrages)",
+          "travail": "verify",
+          "condition": null,
+          "preparation_de_la_serie": "aucune",
+          "preparation_avant": [],
+          "preparation_avant_resumee": "aucune"
+        }
+      ]
+    },
+    {
+      "commande": "node scripts/verif-mobile-chiffrage-biblio.mjs",
+      "genre": "script verif-*",
+      "preparation_minimale": "aucune",
+      "lancements": [
+        {
+          "serie": ".github/workflows/verify-mobile-chiffrage-biblio.yml",
+          "etape": "Chiffrage et bibliothèques sur téléphone (fenêtres, cibles, textes)",
+          "travail": "verify",
+          "condition": null,
+          "preparation_de_la_serie": "aucune",
+          "preparation_avant": [],
+          "preparation_avant_resumee": "aucune"
+        }
+      ]
+    },
+    {
+      "commande": "node scripts/verif-mobile-equipe-phasage.mjs",
+      "genre": "script verif-*",
+      "preparation_minimale": "aucune",
+      "lancements": [
+        {
+          "serie": ".github/workflows/verify-mobile-equipe-phasage.yml",
+          "etape": "Équipe, Qualité des CR, Planning commandes, Phasage, Plans sur téléphone",
+          "travail": "verify",
+          "condition": null,
+          "preparation_de_la_serie": "aucune",
+          "preparation_avant": [],
+          "preparation_avant_resumee": "aucune"
+        }
+      ]
+    },
+    {
+      "commande": "node scripts/verif-mobile-fenetres.mjs",
+      "genre": "script verif-*",
+      "preparation_minimale": "aucune",
+      "lancements": [
+        {
+          "serie": ".github/workflows/verify-mobile-fenetres.yml",
+          "etape": "Fenêtres sur téléphone (règle commune et composants partagés)",
+          "travail": "verify",
+          "condition": null,
+          "preparation_de_la_serie": "aucune",
+          "preparation_avant": [],
+          "preparation_avant_resumee": "aucune"
+        }
+      ]
+    },
+    {
+      "commande": "node scripts/verif-mobile-fiche-onglets.mjs",
+      "genre": "script verif-*",
+      "preparation_minimale": "aucune",
+      "lancements": [
+        {
+          "serie": ".github/workflows/verify-mobile-fiche-onglets.yml",
+          "etape": "Onglets de la fiche chantier et de l'opération sur téléphone (textes, cibles, tableaux, fenêtres)",
+          "travail": "verify",
+          "condition": null,
+          "preparation_de_la_serie": "aucune",
+          "preparation_avant": [],
+          "preparation_avant_resumee": "aucune"
+        }
+      ]
+    },
+    {
+      "commande": "node scripts/verif-mobile-reglages.mjs",
+      "genre": "script verif-*",
+      "preparation_minimale": "aucune",
+      "lancements": [
+        {
+          "serie": ".github/workflows/verify-mobile-reglages.yml",
+          "etape": "Réglages sur téléphone (onglets, fenêtres, formulaires, matrice des accès)",
+          "travail": "verify",
+          "condition": null,
+          "preparation_de_la_serie": "aucune",
+          "preparation_avant": [],
+          "preparation_avant_resumee": "aucune"
+        }
+      ]
     }
   ],
   "series": [

@@ -300,7 +300,7 @@ await test("11. journal des MAJ : entrée du lot 4, interrupteur et libellé TTC
   assert.match(j, /interrupteur « Passerelles Invest »/);
   assert.match(j, /« Travaux estimés TTC \(€\) »/);
   assert.match(lire("src/Invest/Biens.jsx"), />Travaux estimés TTC \(€\)<\/label>/);
-  assert.ok(existsSync(join(racine, ".github/workflows/verify-passerelles-lot4.yml")));
+  assert.match(lire(".github/workflows/verifications.yml"), /run: node scripts\/verif-passerelles-lot4\.mjs/);
 });
 
 // ─── 12. Aucun fichier financier modifié (demande de fusion du lot 4) ───────

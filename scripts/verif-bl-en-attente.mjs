@@ -195,9 +195,9 @@ test("8. page enregistrée pour admin SEULEMENT (décision du 30/11/2026), auto-
 });
 
 test("9. branché dans le workflow factures-v2 ; entrée au Journal des MAJ", () => {
-  const wf = lire(".github/workflows/factures-v2.yml");
+  const wf = lire(".github/workflows/verifications.yml");
   assert.match(wf, /node scripts\/verif-bl-en-attente\.mjs/);
-  assert.match(wf, /'src\/Renovation\/blEnAttente\.mjs'/);
+  assert.ok(!/^\s*paths(-ignore)?:/m.test(wf), "série lancée sans filtre de chemins (tous les fichiers surveillés)");
   assert.match(lire("src/Renovation/journalMaj.js"), /\{ id: "bl-en-attente", label: "BL en attente de facture" \}/);
 });
 

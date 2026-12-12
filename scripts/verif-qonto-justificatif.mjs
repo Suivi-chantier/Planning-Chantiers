@@ -204,11 +204,9 @@ test("12. écran : bouton sur la page Banque, ouverture dans un nouvel onglet, l
 });
 
 test("13. branché dans le workflow factures-v2 ; entrée au Journal des MAJ", () => {
-  const wf = lire(".github/workflows/factures-v2.yml");
+  const wf = lire(".github/workflows/verifications.yml");
   assert.match(wf, /node scripts\/verif-qonto-justificatif\.mjs/);
-  for (const f of ["supabase/functions/qonto-justificatif/**", "src/Renovation/JustificatifsQonto.jsx", "scripts/verif-qonto-justificatif.mjs"]) {
-    assert.ok(wf.includes(`'${f}'`), f);
-  }
+  assert.ok(!/^\s*paths(-ignore)?:/m.test(wf), "série lancée sans filtre de chemins (tous les fichiers surveillés)");
   assert.match(lire("src/Renovation/journalMaj.js"), /titre: "Banque : voir les justificatifs déjà déposés dans Qonto"/);
 });
 

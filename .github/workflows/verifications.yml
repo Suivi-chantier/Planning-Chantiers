@@ -688,8 +688,107 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-validation-situation.mjs
 
+      # --- verify-mobile-alertes.yml
+      - name: 'Page Alertes sur téléphone (défilement, cibles au doigt, textes lisibles, journal)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-mobile-alertes.mjs
+
+      # --- verify-mobile-bilan-semaine.yml
+      - name: 'Bilan de semaine sur téléphone (défilement, cartes par chantier, cibles tactiles, journal)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-mobile-bilan-semaine.mjs
+
+      # --- verify-mobile-dashboard.yml
+      - name: 'Tableau de bord sur téléphone (défilement, agendas empilés, cibles de 40 px, météo, blocs du jour)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-mobile-dashboard.mjs
+
+      # --- verify-mobile-notes-todo-scanner.yml
+      - name: 'Notes et To-do / Scanner un document - adaptations telephone presentes'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-mobile-notes-todo-scanner.mjs
+
+      # --- verify-mobile-operations-fiche.yml
+      - name: 'Opérations et fiche chantier sur téléphone (défilement, onglets collés, boutons tactiles)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-mobile-operations-fiche.mjs
+
+      # --- verify-mobile-planning-mensuel.yml
+      - name: 'Planning mensuel sur téléphone (liste des jours, défilement, cibles tactiles)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-mobile-planning-mensuel.mjs
+
+      # --- verify-mobile-retours-notes.yml
+      - name: 'Retours du terrain et Notes des ouvriers utilisables sur téléphone'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-mobile-retours-notes.mjs
+
+      # --- verify-mobile-socle.yml
+      - name: 'Socle mobile du bureau (barre du bas, bulle Mes tâches, fenêtres, champs)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-mobile-socle.mjs
+
+      # --- verify-mobile-validation-heures.yml
+      - name: 'Validation fin de journée et Heures des salariés sur téléphone'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-mobile-validation-heures.mjs
+
+      # --- verify-mobile-achats-finance.yml
+      - name: 'Achats et finance sur téléphone (Commandes, Rapprochement, Encours, BL en attente, Banque, États financiers)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-mobile-achats-finance.mjs
+
+      # --- verify-mobile-bureau-a.yml
+      - name: 'Pages de bureau sur téléphone (Journal des MAJ, Justificatifs, Inventaire, Suggestions de matériaux, Guide ouvrages)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-mobile-bureau-a.mjs
+
+      # --- verify-mobile-chiffrage-biblio.yml
+      - name: 'Chiffrage et bibliothèques sur téléphone (fenêtres, cibles, textes)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-mobile-chiffrage-biblio.mjs
+
+      # --- verify-mobile-equipe-phasage.yml
+      - name: 'Équipe, Qualité des CR, Planning commandes, Phasage, Plans sur téléphone'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-mobile-equipe-phasage.mjs
+
+      # --- verify-mobile-fenetres.yml
+      - name: 'Fenêtres sur téléphone (règle commune et composants partagés)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-mobile-fenetres.mjs
+
+      # --- verify-mobile-fiche-onglets.yml
+      - name: 'Onglets de la fiche chantier et de l''opération sur téléphone (textes, cibles, tableaux, fenêtres)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-mobile-fiche-onglets.mjs
+
+      # --- verify-mobile-reglages.yml
+      - name: 'Réglages sur téléphone (onglets, fenêtres, formulaires, matrice des accès)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-mobile-reglages.mjs
+
+      # --- verify-passerelles-lot4.yml (la 2e étape ne tourne que sur l'ancienne branche du lot 4 : conservée telle quelle)
+      - name: 'Passerelles lot 4 (budget Invest, devis et coût réel, même chargement que la page Opération, jamais de détail de coût, cas fictifs)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-passerelles-lot4.mjs
+      # Sur la demande de fusion du lot 4 seulement : preuve qu'aucun fichier de calcul financier n'est modifié.
+      - name: 'Lot 4 - aucun fichier de calcul financier modifié'
+        if: github.head_ref == 'claude/passerelles-lot4-17968850332266'
+        run: |
+          git fetch --no-tags --depth=1 origin main
+          node scripts/verif-passerelles-lot4.mjs --base=origin/main
+
+      # --- verify-planning-baseline-v1.yml (scripts sans préparation ; les autres sont déjà lancés par « construction »)
+      - name: 'Fixtures modèle métier chantier 01'
+        if: ${{ !cancelled() }}
+        run: node --experimental-default-type=module scripts/verif-planning-model-v1.mjs
+      - name: 'Fixtures baseline chantier 03'
+        if: ${{ !cancelled() }}
+        run: node --experimental-default-type=module scripts/verif-planning-baseline-model-v1.mjs
+
   base-embarquee-1:
-    name: 'Vérifications base embarquée — Invest, dossiers (1/5)'
+    name: 'Vérifications base embarquée — Invest, dossiers (1/7)'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -738,13 +837,8 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-invest-missions-offres.mjs
 
-      # --- verify-invest-schema-origine.yml
-      - name: 'Base — colonnes, types, clés étrangères, index, idempotence, compatibilité avec le banc'
-        if: ${{ !cancelled() }}
-        run: node scripts/verif-invest-schema-origine.mjs
-
   base-embarquee-2:
-    name: 'Vérifications base embarquée — Invest, missions et registre des opportunités (2/5)'
+    name: 'Vérifications base embarquée — Invest, missions et registre des opportunités (2/7)'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -800,18 +894,8 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-invest-opportunites-registre.mjs
 
-      # --- verify-invest-opportunites-t5.yml
-      - name: 'Opportunités — tables, policies, versions figées, contraintes, référence'
-        if: ${{ !cancelled() }}
-        run: node scripts/verif-invest-opportunites-t5.mjs
-
-      # --- verify-invest-opportunites-validation.yml
-      - name: 'Opportunités — transitions, checklist, validation, empreinte, écarts, contrôle en base (données fictives)'
-        if: ${{ !cancelled() }}
-        run: node scripts/verif-invest-opportunites-validation.mjs
-
   base-embarquee-3:
-    name: 'Vérifications base embarquée — Invest opportunités, sous-traitants, chantiers (3/5)'
+    name: 'Vérifications base embarquée — Invest opportunités (3/7)'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -821,6 +905,16 @@ jobs:
           node-version: '22'
       - name: 'PostgreSQL embarqué (PGlite 0.5.8, une seule installation pour tout le lot, sans modifier package.json)'
         run: npm install --no-save --no-package-lock @electric-sql/pglite@0.5.8
+
+      # --- verify-invest-opportunites-t5.yml
+      - name: 'Opportunités — tables, policies, versions figées, contraintes, référence'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-opportunites-t5.mjs
+
+      # --- verify-invest-opportunites-validation.yml
+      - name: 'Opportunités — transitions, checklist, validation, empreinte, écarts, contrôle en base (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-opportunites-validation.mjs
 
       # --- verify-invest-opportunites-canaux-reseaux.yml
       - name: 'Canaux Facebook et Instagram : migration, retour arrière, base, saisies, tableau de bord (données fictives)'
@@ -846,6 +940,18 @@ jobs:
       - name: 'Intérêts — table, policies, contraintes, rapprochement, parcours (données fictives)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-invest-opportunites-interets.mjs
+
+  base-embarquee-4:
+    name: 'Vérifications base embarquée — Invest opportunités, sous-traitants, chantiers (4/7)'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: 'PostgreSQL embarqué (PGlite 0.5.8, une seule installation pour tout le lot, sans modifier package.json)'
+        run: npm install --no-save --no-package-lock @electric-sql/pglite@0.5.8
 
       # --- verify-invest-opportunites-lien-reseau.yml
       - name: 'Lien par réseau et provenance des demandes : page, serveur, e-mails, migration, textes (données fictives)'
@@ -880,8 +986,8 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-isolement-sous-traitant.mjs
 
-  base-embarquee-4:
-    name: 'Vérifications base embarquée — accès et réservé aux collaborateurs (4/5)'
+  base-embarquee-5:
+    name: 'Vérifications base embarquée — accès (5/7)'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -902,6 +1008,18 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-acces-profero-hook.mjs
 
+  base-embarquee-6:
+    name: 'Vérifications base embarquée — réservé aux collaborateurs, schéma Invest, tables de la division (6/7)'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: 'PostgreSQL embarqué (PGlite 0.5.8, une seule installation pour tout le lot, sans modifier package.json)'
+        run: npm install --no-save --no-package-lock @electric-sql/pglite@0.5.8
+
       # --- verify-collaborateurs-seulement-4-tables.yml
       - name: '4 tables réservées aux collaborateurs, lecture des collaborateurs inchangée, retour arrière'
         if: ${{ !cancelled() }}
@@ -917,8 +1035,21 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-situations-tables.mjs
 
-  base-embarquee-5:
-    name: 'Vérifications base embarquée — tables de la division (5/5)'
+      # --- verify-invest-schema-origine.yml
+      - name: 'Base — colonnes, types, clés étrangères, index, idempotence, compatibilité avec le banc'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-schema-origine.mjs
+
+      # --- verify-division-tables.yml
+      - name: 'Tables division_* — additif, réservé aux collaborateurs, ajout seul, clé chantier, retour arrière (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-division-tables.mjs
+      - name: 'Non-régression — règles « réservé au bureau » évaluées une fois par requête'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-rls-role-une-fois.mjs
+
+  base-embarquee-7:
+    name: 'Vérifications base embarquée — bilan de conformité de la division (7/7)'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -928,14 +1059,6 @@ jobs:
           node-version: '22'
       - name: 'PostgreSQL embarqué (PGlite 0.5.8, une seule installation pour tout le lot, sans modifier package.json)'
         run: npm install --no-save --no-package-lock @electric-sql/pglite@0.5.8
-
-      # --- verify-division-tables.yml
-      - name: 'Tables division_* — additif, réservé aux collaborateurs, ajout seul, clé chantier, retour arrière (données fictives)'
-        if: ${{ !cancelled() }}
-        run: node scripts/verif-division-tables.mjs
-      - name: 'Non-régression — règles « réservé au bureau » évaluées une fois par requête'
-        if: ${{ !cancelled() }}
-        run: node scripts/verif-rls-role-une-fois.mjs
 
       # --- verify-division-conformite.yml
       - name: 'Bilan final de conformité — tous les contrôles verif-division-*, écarts non expliqués = 0'
@@ -1128,13 +1251,95 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-synchro-ressources-planning.mjs
 
+      # --- factures-v2.yml (npm ci et construction : déjà faits en tête du lot ; verif-achats-par-mois déjà lancé par « dependances-1 »)
+      - if: ${{ !cancelled() }}
+        run: node --test tests/rapprochementFactures.test.mjs
+      - name: 'Reprise du n° normalisé des achats - générateur (module, données fictives)'
+        if: ${{ !cancelled() }}
+        run: node --test tests/repriseNumeroNormalise.test.mjs
+      - name: 'Saisie d''un BL depuis la facture (module, données fictives)'
+        if: ${{ !cancelled() }}
+        run: node --test tests/saisieBlFacture.test.mjs
+      - name: 'Frais généraux issus des factures (module, données fictives)'
+        if: ${{ !cancelled() }}
+        run: node --test tests/fraisGenerauxFactures.test.mjs
+      - name: 'Noms de fournisseurs (module, données fictives)'
+        if: ${{ !cancelled() }}
+        run: node --test tests/fournisseursNoms.test.mjs
+      - name: 'Classement automatique des frais de facture (module, données fictives)'
+        if: ${{ !cancelled() }}
+        run: node --test tests/classementFrais.test.mjs
+      - name: 'Document scanné - accusé de réception et facture (module, données fictives)'
+        if: ${{ !cancelled() }}
+        run: node --test tests/documentAchatScanne.test.mjs
+      - name: 'Bons de commande consommés par leurs BL, reliquat (module, données fictives)'
+        if: ${{ !cancelled() }}
+        run: node --test tests/bonsCommandeConsommes.test.mjs
+      - name: 'Consignes de lecture par fournisseur dans la consigne de l''IA (module, données fictives)'
+        if: ${{ !cancelled() }}
+        run: node --test tests/analyseFactureConsignes.test.mjs
+      - name: 'Lecture des factures par la couche texte du PDF, sans IA (module, textes réels anonymisés)'
+        if: ${{ !cancelled() }}
+        run: node --test tests/lecturePdfTexte.test.mjs
+      - name: 'Factures comptant à l''unité d''un fournisseur récapitulatif (module, données fictives)'
+        if: ${{ !cancelled() }}
+        run: node --test tests/factureUnitaire.test.mjs
+      - name: 'BL en attente de facture, ancienneté et accès admin seul (module, données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-bl-en-attente.mjs
+      - name: 'Bon de commande / accusé de réception jamais dans le coût chantier (module, données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-cout-chantier-engagements.mjs
+      - name: 'Connexion Qonto - clé jamais renvoyée, admin seulement, compte illisible visible (module, données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-qonto-connexion.mjs
+      - name: 'Import des mouvements Qonto - sans doublon, synchro interrompue visible, lecture seule (module, données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-qonto-synchro.mjs
+      - name: 'Page Banque - synchro interrompue visible, filtres et totaux, lecture admin seulement (module, données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-banque-page.mjs
+      - name: 'Banque - mouvements sans justificatif attendu, proposer jamais imposer, écriture admin seulement (module, données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-banque-justificatif.mjs
+      - name: 'Factures de frais généraux - hors chantier, jamais de coût chantier, catégorie proposée (module, données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-factures-frais-generaux.mjs
+      - name: 'Tickets de caisse - même circuit que Saisie commande, frais généraux hors chantier, illisible jamais à 0 (module, données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-tickets-caisse.mjs
+      - name: 'Scanner un document - nouveau nom, mêmes droits d''accès ; facture de chantier, ticket et facture de frais généraux scannés par un admin, mêmes circuits que Rapprochement factures, illisible jamais à 0 ; création d''un fournisseur sans doublon (fichiers source + module, données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-scanner-document.mjs
+      - name: 'Rapprochement factures - nouvelle présentation, chiffres du bandeau = filtres, erreur jamais une liste vide, mêmes écritures et mêmes droits (fichiers source + module, données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-rapprochement-accueil.mjs
+      - name: 'Banque - liaison d''un débit à ses factures et tickets, justifié au centime ou écart accepté, TTC inconnu jamais à 0, admins seulement (module, données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-banque-liaison.mjs
+      - name: 'Banque - propositions automatiques de liaison, proposer jamais imposer, refus enregistrés (module, données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-banque-propositions.mjs
+      - name: 'Banque - justificatifs déjà déposés dans Qonto, admin seulement, pièce du mouvement seulement, lien expiré visible (module, données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-qonto-justificatif.mjs
+      - name: 'Factures payées par la banque - statut calculé depuis les liens, encours fournisseurs des factures de chantier seulement, référence inconnue jamais soldée (module, données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-factures-payees.mjs
+      - name: 'Encours fournisseurs - nouvelle présentation, bandeau = mêmes chiffres que la page et le mail, erreur jamais un encours vide, mêmes calculs et mêmes droits (fichiers source + module, données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-encours-accueil.mjs
+      - name: 'Frais généraux réels par mois et catégorie - même source que les frais de factures, HT inconnu jamais à 0, total saisi à la main inchangé (module, données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-frais-generaux-reels.mjs
+
       # --- verify-planning-engine-v1.yml / verify-planning-replanning-v1.yml (après la construction)
       - name: 'Diff check'
         if: ${{ !cancelled() }}
         run: git diff --check
 
   dependances-1:
-    name: 'Vérifications avec dépendances (1/2)'
+    name: 'Vérifications avec dépendances (1/4)'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -1297,6 +1502,22 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-quotidien-collecte.mjs
 
+  dependances-2:
+    name: 'Vérifications avec dépendances (2/4) — planification et espace ouvrier'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      # Préparation : sans objet de continuer si elle échoue (pas de !cancelled()).
+      - name: 'Installer les dépendances (npm ci)'
+        run: npm ci
+      - name: 'PostgreSQL embarqué (PGlite 0.5.8, sans modifier package.json)'
+        run: npm install --no-save --no-package-lock @electric-sql/pglite@0.5.8
+
       # --- verify-planning-replanning-v1.yml
       - name: 'Replanning real state V1'
         if: ${{ !cancelled() }}
@@ -1434,8 +1655,8 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-analyse-facture.mjs
 
-  dependances-2:
-    name: 'Vérifications avec dépendances (2/2) — portail client Invest'
+  dependances-3:
+    name: 'Vérifications avec dépendances (3/4) — portail client Invest, début'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -1450,7 +1671,7 @@ jobs:
       - name: 'PostgreSQL embarqué (PGlite 0.5.8, sans modifier package.json)'
         run: npm install --no-save --no-package-lock @electric-sql/pglite@0.5.8
 
-      # --- verify-portail-client-invest.yml
+      # --- verify-portail-client-invest.yml (étapes 1 à 4)
       - name: 'Hook client_invest, étanchéité entre clients, révocation, retour arrière'
         if: ${{ !cancelled() }}
         run: node scripts/verif-portail-client-invest.mjs
@@ -1463,6 +1684,24 @@ jobs:
       - name: 'Invitation d''un client (droit, ordre des contrôles, courriel, écran)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-portail-invitation.mjs
+
+  dependances-4:
+    name: 'Vérifications avec dépendances (4/4) — portail client Invest, suite'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      # Préparation : sans objet de continuer si elle échoue (pas de !cancelled()).
+      - name: 'Installer les dépendances (npm ci)'
+        run: npm ci
+      - name: 'PostgreSQL embarqué (PGlite 0.5.8, sans modifier package.json)'
+        run: npm install --no-save --no-package-lock @electric-sql/pglite@0.5.8
+
+      # --- verify-portail-client-invest.yml (suite, même ordre)
       - name: 'Saisie du client (nettoyage côté base, étanchéité, validation par Profero, retour arrière)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-portail-reponses.mjs
@@ -1521,9 +1760,31 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-relance-clients-coupee.mjs
 
+  pglite-0-3:
+    name: 'Vérifications avec PGlite 0.3 — restauration de la bibliothèque'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      # Préparation : sans objet de continuer si elle échoue (pas de !cancelled()).
+      # verify-planning-baseline-v1.yml installait PGlite 0.3 (et non 0.5.8) : travail à part pour garder la même version.
+      - name: 'Installer les dépendances (npm ci)'
+        run: npm ci
+      - name: 'PostgreSQL embarqué (PGlite 0.3, comme dans verify-planning-baseline-v1.yml)'
+        run: npm install --no-save --no-audit --no-fund @electric-sql/pglite@0.3
+
+      # --- verify-planning-baseline-v1.yml
+      - name: 'Scripts SQL historique + restauration bibliothèque (PGlite, données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-restauration-bibliotheque.mjs
+
   verify:
     name: verify
-    needs: [rapides-1, rapides-2, rapides-3, base-embarquee-1, base-embarquee-2, base-embarquee-3, base-embarquee-4, base-embarquee-5, construction, dependances-1, dependances-2]
+    needs: [rapides-1, rapides-2, rapides-3, base-embarquee-1, base-embarquee-2, base-embarquee-3, base-embarquee-4, base-embarquee-5, base-embarquee-6, base-embarquee-7, construction, dependances-1, dependances-2, dependances-3, dependances-4, pglite-0-3]
     if: always()
     runs-on: ubuntu-latest
     steps:
