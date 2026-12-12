@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Preuve d'isolement du compte sous-traitant (projet « Chantiers sous-traités »,
-// tâche 10 ; migration 20261212140000_acces_sous_traitant.sql).
+// tâche 10 ; migration 20261212065940_acces_sous_traitant.sql).
 //
 // Sur un VRAI PostgreSQL (PGlite, en mémoire) : réplique de la structure de
 // production du 12/12/2026 (scripts/fixtures/acces-prod-20261212.json, extrait
@@ -43,7 +43,7 @@ const CAT = JSON.parse(lire("scripts/fixtures/acces-prod-20261212.json"));
 const HOOK = lire("supabase/migrations/20260930170000_acces_profero_hook_sessions.sql");
 const TROIS_A = lire("supabase/migrations/20261001150000_profero_collaborateurs_seulement.sql");
 const LIAISON = lire("supabase/migrations/20261001190000_portail_client_invest_liaison.sql");
-const MIGRATION = lire("supabase/migrations/20261212140000_acces_sous_traitant.sql");
+const MIGRATION = lire("supabase/migrations/20261212065940_acces_sous_traitant.sql");
 const ROLLBACK = lire("sql/202612_acces_sous_traitant_rollback.sql");
 const ST = await import(pathToFileURL(join(racine, "src/Renovation/avancementSousTraite.mjs")).href);
 const { avancementOuvrage } = await import(pathToFileURL(join(racine, "src/chantierFinance.mjs")).href);

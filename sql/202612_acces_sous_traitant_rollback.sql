@@ -1,5 +1,5 @@
 -- ============================================================================
--- RETOUR ARRIÈRE de supabase/migrations/20261212140000_acces_sous_traitant.sql
+-- RETOUR ARRIÈRE de supabase/migrations/20261212065940_acces_sous_traitant.sql
 --
 -- Rétablit EXACTEMENT l'état d'avant : hook d'accès à deux populations
 -- (collaborateur, client Invest), corps identique à la production du

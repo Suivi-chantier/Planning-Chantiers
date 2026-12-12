@@ -461,3 +461,25 @@ colonnes `chantiers.mode_execution` (`interne` par défaut, ou `sous_traite`),
 Vérifié avant : colonnes, contraintes et index absents. Après : version
 enregistrée, 88 chantiers sur 88 en `interne`, aucun fournisseur sous-traitant.
 Fichier préparé sous 20261212090000, renommé pour correspondre.
+
+`20261212065940_acces_sous_traitant.sql` — **appliquée le 12/12/2026**
+(projet « Chantiers sous-traités », tâche 10, modification des droits
+d'accès, **accord de François du 12/12/2026** : « oui à tout ») : table
+`sous_traitant_comptes` (RLS, admin seulement, + `profero_collaborateurs_seulement`) ;
+hook `acces_profero_hook` : branche sous-traitant, étiquette `client_invest`
+(collaborateurs et clients Invest inchangés ; une identité dans deux
+populations est refusée) ; fonctions SECURITY DEFINER `sous_traitant_moi`,
+`sous_traitant_mes_chantiers`, `sous_traitant_chantier`, `sous_traitant_plan`,
+`sous_traitant_saisir_avancement`, `sous_traitant_fournisseur_id` et le
+déclencheur `sous_traitant_comptes_revoquer_sessions` (search_path vide,
+contrôle d'identité en tête ; écritures limitées à `phasages.ouvrages` et
+`auth.sessions` ; jamais `invest_dossier_etapes`). Vérifié avant : objets
+absents, dépendances présentes (`_avancement_valeur`, `is_admin`,
+`invest_portail_comptes`, `plans`), attributs du hook identiques ; preuve
+d'isolement verte sur GitHub. Après : version enregistrée ; hook rejoué sur
+les vrais comptes : 16 collaborateurs sur 16 et 2 clients Invest sur 2
+reçoivent la même étiquette qu'avant ; faux jeton sous-traitant sans compte
+(transaction annulée) : 0 chantier, 0 phasage, 0 fournisseur lus, fonctions
+refusées (42501). Aucun compte sous-traitant créé. Retour arrière :
+`sql/202612_acces_sous_traitant_rollback.sql`. Fichier préparé sous
+20261212140000, renommé.
