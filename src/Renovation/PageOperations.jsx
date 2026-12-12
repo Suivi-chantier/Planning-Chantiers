@@ -119,8 +119,9 @@ import {
   Building2, ArrowLeft, MapPin, HardHat, Wallet, Clock, Package, Receipt,
   TrendingUp, TrendingDown, Settings, ExternalLink, Banknote, FileDown,
   ChartBar, TrainFront, FileText, CalendarClock, ChevronDown, ChevronRight, X, Gauge, ShieldCheck,
-  LayoutDashboard, Users, Download, Camera, Activity,
+  LayoutDashboard, Users, Download, Camera, Activity, Plus,
 } from "lucide-react";
+import { ModaleNouvelleOperation, ModaleNouveauChantier } from "./CreationDepuisOperations.jsx";
 
 // recharts reste dans son chunk dédié (même règle que la fiche Chantier).
 const DiagrammeFinancierChart = React.lazy(() => import("./DiagrammeFinancierChart"));
@@ -251,7 +252,7 @@ function KpiOperationModal({ detail, pres, opNom, T, onClose }) {
   );
 }
 
-export default function PageOperations({ chantiers = [], T, branch = "renovation", onOpenChantier, onOuvrirPhasage = null, onOuvrirAdmin, peutPlanifier = false, peutVoirTodos = false, setChantiers = null, saveConfig = null, profil = null, operationDemandee = null, onOperationConsumed = null }) {
+export default function PageOperations({ chantiers = [], T, branch = "renovation", onOpenChantier, onOuvrirPhasage = null, onOuvrirAdmin, peutPlanifier = false, peutVoirTodos = false, setChantiers = null, saveConfig = null, profil = null, operationDemandee = null, onOperationConsumed = null, peutCreer = false }) {
   const acc = getBranchAccent(branch);
   const [operations, setOperations] = useState(null); // null = chargement
   const [etat, setEtat] = useState({ charge: false, phasages: [], phasagesParChantier: {}, ptsByChantier: {}, clByChantier: {}, cfg: {}, refsParChantier: {}, erreurs: [] });
@@ -305,6 +306,8 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
   });
   // Panneau « Fiche sécurité » ouvert (même raison : hook avant le `return` anticipé).
   const [ficheSecuOuverte, setFicheSecuOuverte] = useState(false);
+  // Création depuis la page : "operation" | "chantier" | null (même raison : hook avant le `return` anticipé).
+  const [creation, setCreation] = useState(null);
   const grapheRef = useRef(null);
 
   useEffect(() => {
@@ -582,6 +585,16 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
           @media(max-width:768px) { .operations-grid { grid-template-columns: 1fr !important; } .pops-list { padding: 14px 12px !important; } }
         `}</style>
 
+        {creation === "operation" && (
+          <ModaleNouvelleOperation T={T} nbOperations={(operations || []).length} onClose={() => setCreation(null)}
+            onCree={(nouvelle) => {
+              setCreation(null);
+              if (!nouvelle) return;
+              setOperations((l) => [...(l || []), nouvelle]);
+              ouvrirOp(nouvelle.id);
+            }}/>
+        )}
+
         {/* ── Bandeau : même langage que Banque, Validation et la page d'une opération ── */}
         <div style={{ marginBottom: 16 }}>
           <MobileHero accent={acc.accent}
@@ -596,14 +609,27 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
                 <h1 style={{ fontSize: "inherit", fontWeight: 800, color: "#fff", letterSpacing: -0.4, margin: 0 }}>Opérations</h1>
               </span>
             }
-            right={onOuvrirAdmin ? (
-              <button type="button" onClick={onOuvrirAdmin} title="Créer ou modifier les opérations dans Réglages → Opérations" style={{
-                display: "inline-flex", alignItems: "center", gap: 7, padding: "8px 13px", flexShrink: 0,
-                borderRadius: RADIUS.md, border: "1px solid rgba(255,255,255,0.22)", background: "rgba(255,255,255,0.1)",
-                color: "#fff", fontWeight: 700, fontSize: FONT.sm.size, cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap",
-              }}>
-                <Icon as={Settings} size={15}/> {isMobile ? "Réglages" : "Ouvrir les Réglages"}
-              </button>
+            right={(peutCreer || onOuvrirAdmin) ? (
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 8, flexWrap: "wrap", justifyContent: "flex-end" }}>
+                {peutCreer && (
+                  <button type="button" data-operations-nouvelle onClick={() => setCreation("operation")} title="Créer une nouvelle opération" style={{
+                    display: "inline-flex", alignItems: "center", gap: 7, padding: "8px 13px", flexShrink: 0,
+                    borderRadius: RADIUS.md, border: "none", background: "#FFC300",
+                    color: "#000", fontWeight: 800, fontSize: FONT.sm.size, cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap",
+                  }}>
+                    <Icon as={Plus} size={15}/> Nouvelle opération
+                  </button>
+                )}
+                {onOuvrirAdmin && (
+                  <button type="button" onClick={onOuvrirAdmin} title="Modifier les opérations dans Réglages → Opérations" style={{
+                    display: "inline-flex", alignItems: "center", gap: 7, padding: "8px 13px", flexShrink: 0,
+                    borderRadius: RADIUS.md, border: "1px solid rgba(255,255,255,0.22)", background: "rgba(255,255,255,0.1)",
+                    color: "#fff", fontWeight: 700, fontSize: FONT.sm.size, cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap",
+                  }}>
+                    <Icon as={Settings} size={15}/> {isMobile ? "Réglages" : "Ouvrir les Réglages"}
+                  </button>
+                )}
+              </span>
             ) : null}>
             {/* Ancien sous-titre, mêmes compteurs. */}
             <div style={{ marginTop: 8, fontSize: 12.5, color: HERO.sous, display: "flex", alignItems: "center", gap: "4px 8px", flexWrap: "wrap" }}>
@@ -663,7 +689,7 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
         ) : (operations.length === 0 ? (
           <MobileCard T={T} style={{ padding: "8px 16px 24px", textAlign: "center" }}>
             <MobileEmptyState T={T} icon={Building2} title="Aucune opération pour le moment."
-              hint="Les opérations se créent dans Réglages → Opérations, puis chaque chantier s'y rattache."/>
+              hint={peutCreer ? "Créez la première avec « Nouvelle opération », puis ajoutez-y ses chantiers." : "Les opérations se créent dans Réglages → Opérations, puis chaque chantier s'y rattache."}/>
             {onOuvrirAdmin && (
               <button onClick={onOuvrirAdmin} style={{
                 display: "inline-flex", alignItems: "center", gap: 7, padding: "9px 16px",
@@ -1034,7 +1060,16 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
   const aucunChantier = (
     <div style={{ textAlign: "center", padding: 60, color: textMuted }}>
       <div style={{ fontSize: FONT.base.size, fontWeight: 600, marginBottom: 8 }}>Aucun chantier rattaché à cette opération.</div>
-      <div style={{ fontSize: FONT.sm.size }}>Un nouveau chantier se crée depuis Chiffrage → « Nouveau chiffrage » (opération → chantier → client). Le déplacement d'un chantier existant se fait dans Réglages → Chantiers.</div>
+      <div style={{ fontSize: FONT.sm.size }}>{peutCreer ? "Ajoutez-en un avec « Ajouter un chantier » en haut de la page, ou depuis Chiffrage → « Nouveau chiffrage »." : "Un nouveau chantier se crée depuis Chiffrage → « Nouveau chiffrage » (opération → chantier → client)."} Le déplacement d'un chantier existant se fait dans Réglages → Chantiers.</div>
+      {peutCreer && (
+        <button type="button" onClick={() => setCreation("chantier")} style={{
+          marginTop: 14, display: "inline-flex", alignItems: "center", gap: 7, padding: "9px 16px",
+          borderRadius: RADIUS.md, border: "none", background: "#FFC300",
+          color: "#000", fontWeight: 800, fontSize: FONT.sm.size, cursor: "pointer", fontFamily: "inherit",
+        }}>
+          <Icon as={Plus} size={15}/> Ajouter un chantier
+        </button>
+      )}
     </div>
   );
 
@@ -1043,6 +1078,10 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
 
   return (
     <div className="pops-detail" style={{ flex: 1, overflowY: "auto", background: bg, padding: "24px 32px 40px" }}>
+      {creation === "chantier" && (
+        <ModaleNouveauChantier T={T} operation={op} setChantiers={setChantiers} onClose={() => setCreation(null)}
+          onCree={() => setCreation(null)}/>
+      )}
       <style>{`
         @media(max-width:768px) { .pops-detail { padding: 14px 12px 30px !important; } .pops-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } .pops-actions { width: 100%; } .pops-export-menu { min-width: 0 !important; } .pops-titre h1 { font-size: 22px !important; } }
         .pops-export-item:hover:not(:disabled) { background: rgba(128,128,128,0.12) !important; }
@@ -1100,6 +1139,12 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
         const actions = (
           <div className="pops-actions" style={{ position: "relative", display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", justifyContent: isMobile ? "flex-start" : "flex-end" }}>
             {statut}
+            {peutCreer && (
+              <button type="button" data-operation-ajouter-chantier onClick={() => setCreation("chantier")}
+                title="Ajouter un chantier à cette opération" style={btnHero}>
+                <Icon as={Plus} size={15}/> Ajouter un chantier
+              </button>
+            )}
             {/* Fiche de préparation sécurité : bloc Bâtiment + une fiche par chantier. */}
             <button onClick={() => setFicheSecuOuverte(true)}
               title="Fiche de préparation sécurité : données du bâtiment et état de la fiche de chaque chantier"
