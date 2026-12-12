@@ -9,9 +9,15 @@
 // Le bureau ne voit JAMAIS une note privée : la base ne la renvoie pas (RLS,
 // migration 20261014073919_notes_ouvriers.sql). Il ne peut pas modifier une
 // note ; il la suit (nouveau → lu → traité) et y répond.
+//
+// Téléphone (useIsMobile, < 768 px), dans les deux entrées : filtres en pleine
+// largeur, boutons de 40 px au moins, photos en grille qui tient dans l'écran,
+// zone de réponse et bouton « Répondre » l'un sous l'autre, textes en entier.
+// L'affichage ordinateur ne change pas.
 // ─────────────────────────────────────────────────────────────────────────────
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { Icon } from "../ui";
+import { useIsMobile } from "../hooks";
 import { FONT, RADIUS, getBranchAccent } from "../constants";
 import {
   StickyNote, RefreshCw, Loader, Building2, Pin, AlertTriangle, Lightbulb, CheckSquare, Square,
@@ -35,16 +41,17 @@ const dateJour = (iso) => {
   return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("fr-FR");
 };
 
-function Badge({ couleur, children }) {
+function Badge({ couleur, mobile = false, children }) {
   return (
     <span style={{
       display: "inline-flex", alignItems: "center", gap: 4, padding: "3px 9px", borderRadius: RADIUS.pill,
-      fontSize: FONT.xs.size, fontWeight: 800, color: couleur, background: `${couleur}1a`, border: `1px solid ${couleur}40`, whiteSpace: "nowrap",
+      fontSize: FONT.xs.size, fontWeight: 800, color: couleur, background: `${couleur}1a`, border: `1px solid ${couleur}40`,
+      ...(mobile ? { whiteSpace: "normal", maxWidth: "100%", fontSize: FONT.sm.size } : { whiteSpace: "nowrap" }),
     }}>{children}</span>
   );
 }
 
-function DetailBureau({ note, T, acc, onMaj }) {
+function DetailBureau({ note, T, acc, onMaj, mobile }) {
   const [liens, setLiens] = useState({});
   const [reponses, setReponses] = useState(null);
   const [texte, setTexte] = useState("");
@@ -82,12 +89,16 @@ function DetailBureau({ note, T, acc, onMaj }) {
         </div>
       )}
       {Array.isArray(note.photos) && note.photos.length > 0 && (
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <div data-notes-photos style={mobile
+          ? { display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 6 }
+          : { display: "flex", gap: 8, flexWrap: "wrap" }}>
           {note.photos.map(c => liens[c] ? (
-            <img key={c} src={liens[c]} alt="" onClick={() => window.open(liens[c], "_blank")}
-              style={{ width: 110, height: 110, objectFit: "cover", borderRadius: RADIUS.lg, border: `1px solid ${T.border}`, cursor: "pointer" }}/>
+            <img key={c} src={liens[c]} alt="Photo de la note (toucher pour agrandir)" onClick={() => window.open(liens[c], "_blank")}
+              style={{ ...(mobile ? { width: "100%", height: "auto", aspectRatio: "1 / 1" } : { width: 110, height: 110 }),
+                objectFit: "cover", borderRadius: RADIUS.lg, border: `1px solid ${T.border}`, cursor: "pointer" }}/>
           ) : (
-            <div key={c} style={{ width: 110, height: 110, borderRadius: RADIUS.lg, border: `1px solid ${T.border}`, display: "flex", alignItems: "center", justifyContent: "center", color: T.textMuted }}>
+            <div key={c} style={{ ...(mobile ? { width: "100%", aspectRatio: "1 / 1" } : { width: 110, height: 110 }),
+              borderRadius: RADIUS.lg, border: `1px solid ${T.border}`, display: "flex", alignItems: "center", justifyContent: "center", color: T.textMuted }}>
               <Icon as={Camera} size={18}/>
             </div>
           ))}
@@ -98,30 +109,34 @@ function DetailBureau({ note, T, acc, onMaj }) {
       </div>
 
       <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-        <div style={{ fontSize: FONT.xs.size, fontWeight: 800, letterSpacing: 0.5, textTransform: "uppercase", color: T.textMuted }}>Réponses</div>
+        <div style={{ fontSize: mobile ? FONT.sm.size : FONT.xs.size, fontWeight: 800, letterSpacing: 0.5, textTransform: "uppercase", color: T.textMuted }}>Réponses</div>
         {reponses === null ? (
           <div style={{ fontSize: FONT.sm.size, color: T.textMuted }}>Chargement…</div>
         ) : reponses.length === 0 ? (
           <div style={{ fontSize: FONT.sm.size, color: T.textMuted }}>Aucune réponse pour l'instant.</div>
         ) : reponses.map(r => (
           <div key={r.id} style={{
-            alignSelf: r.cote === "bureau" ? "flex-end" : "flex-start", maxWidth: "80%", padding: "7px 11px", borderRadius: RADIUS.xl,
+            alignSelf: r.cote === "bureau" ? "flex-end" : "flex-start", maxWidth: mobile ? "90%" : "80%", padding: "7px 11px", borderRadius: RADIUS.xl,
             background: r.cote === "bureau" ? `${acc.accent}22` : T.card || `${T.border}55`,
           }}>
-            <div style={{ fontSize: FONT.xs.size, fontWeight: 800, color: T.textSub }}>{r.auteur}{r.cote === "bureau" ? " · bureau" : ""} · {dateHeure(r.created_at)}</div>
+            <div style={{ fontSize: mobile ? FONT.sm.size : FONT.xs.size, fontWeight: 800, color: T.textSub }}>{r.auteur}{r.cote === "bureau" ? " · bureau" : ""} · {dateHeure(r.created_at)}</div>
             <div style={{ fontSize: FONT.base.size, color: T.text, whiteSpace: "pre-wrap", wordBreak: "break-word" }}>{r.contenu}</div>
           </div>
         ))}
-        <div style={{ display: "flex", gap: 8, alignItems: "flex-end" }}>
-          <textarea value={texte} onChange={e => setTexte(e.target.value)} maxLength={LIMITES.reponse} rows={2}
+        {/* Téléphone : zone de réponse en pleine largeur, bouton large dessous (au pouce). */}
+        <div data-notes-reponse style={{ display: "flex", gap: 8, ...(mobile ? { flexDirection: "column", alignItems: "stretch" } : { alignItems: "flex-end" }) }}>
+          <textarea value={texte} onChange={e => setTexte(e.target.value)} maxLength={LIMITES.reponse} rows={mobile ? 3 : 2}
             placeholder={`Répondre à ${note.auteur}…`} style={{
               flex: 1, resize: "vertical", padding: "8px 10px", borderRadius: RADIUS.md, border: `1px solid ${T.border}`,
               background: T.surface, color: T.text, fontFamily: "inherit", fontSize: FONT.base.size, outline: "none",
+              // 16 px sur téléphone : en dessous, l'iPhone zoome toute la page au toucher.
+              ...(mobile ? { fontSize: 16, width: "100%", boxSizing: "border-box" } : null),
             }}/>
           <button onClick={repondre} disabled={!texte.trim() || envoi} style={{
             display: "inline-flex", alignItems: "center", gap: 6, padding: "9px 14px", borderRadius: RADIUS.md, border: "none",
             background: texte.trim() && !envoi ? acc.accent : T.border, color: acc.onAccent, fontFamily: "inherit",
             fontSize: FONT.sm.size, fontWeight: 800, cursor: texte.trim() && !envoi ? "pointer" : "not-allowed",
+            ...(mobile ? { minHeight: 44, justifyContent: "center", fontSize: FONT.base.size } : null),
           }}><Icon as={envoi ? Loader : Send} size={13}/> Répondre</button>
         </div>
         {erreur && <div style={{ fontSize: FONT.sm.size, color: "#c0392b" }}>{erreur}</div>}
@@ -132,6 +147,7 @@ function DetailBureau({ note, T, acc, onMaj }) {
 
 export default function PageNotesOuvriers({ T, branch = "renovation", chantiers = [], chantierId = null, onOuvrirChantier = null }) {
   const acc = getBranchAccent(branch);
+  const isMobile = useIsMobile();
   const integre = !!chantierId;
   const [notes, setNotes] = useState(null);
   const [erreur, setErreur] = useState(null);
@@ -184,18 +200,23 @@ export default function PageNotesOuvriers({ T, branch = "renovation", chantiers 
   const select = {
     padding: "6px 10px", borderRadius: RADIUS.md, border: `1px solid ${T.border}`, background: T.surface,
     color: T.text, fontFamily: "inherit", fontSize: FONT.xs.size + 1, fontWeight: 600,
+    // Téléphone : chaque filtre sur sa ligne, 40 px de haut, 16 px (sinon l'iPhone zoome).
+    ...(isMobile ? { flex: "1 1 100%", minWidth: 0, minHeight: 40, fontSize: 16 } : null),
   };
   const boutonAction = (couleur) => ({
     display: "inline-flex", alignItems: "center", gap: 5, padding: "6px 11px", borderRadius: RADIUS.md,
     border: `1px solid ${couleur}55`, background: `${couleur}12`, color: couleur, fontFamily: "inherit",
     fontSize: FONT.xs.size + 1, fontWeight: 800, cursor: "pointer",
+    // Téléphone : « Marquer traitée » / « Rouvrir » en pleine largeur, 44 px de haut.
+    ...(isMobile ? { flex: 1, justifyContent: "center", minHeight: 44, fontSize: FONT.base.size } : null),
   });
 
   return (
     // Page autonome : la zone de contenu de l'application coupe ce qui dépasse
     // (overflow hidden), la page doit donc porter son propre défilement.
-    <div style={integre ? undefined : { flex: 1, minHeight: 0, overflowY: "auto" }}>
-    <div style={{ padding: integre ? 0 : 20, display: "flex", flexDirection: "column", gap: 12, maxWidth: 980 }}>
+    <div data-notes-ouvriers-defile={integre ? undefined : ""}
+      style={integre ? undefined : { flex: 1, minHeight: 0, minWidth: 0, overflowY: "auto", WebkitOverflowScrolling: "touch" }}>
+    <div style={{ padding: integre ? 0 : (isMobile ? "12px 12px 32px" : 20), display: "flex", flexDirection: "column", gap: 12, maxWidth: 980 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
         <Icon as={StickyNote} size={integre ? 15 : 19} color={acc.accent}/>
         <div style={{ flex: 1, minWidth: 180 }}>
@@ -212,6 +233,7 @@ export default function PageNotesOuvriers({ T, branch = "renovation", chantiers 
           display: "inline-flex", alignItems: "center", gap: 6, padding: "7px 13px", borderRadius: RADIUS.md,
           border: `1px solid ${T.border}`, background: T.surface, color: T.textSub, fontFamily: "inherit",
           fontSize: FONT.xs.size + 1, fontWeight: 700, cursor: chargement ? "default" : "pointer", opacity: chargement ? 0.5 : 1,
+          ...(isMobile ? { minHeight: 40 } : null),
         }}><Icon as={chargement ? Loader : RefreshCw} size={13}/>{chargement ? "…" : "Actualiser"}</button>
       </div>
 
@@ -237,11 +259,12 @@ export default function PageNotesOuvriers({ T, branch = "renovation", chantiers 
                   padding: "6px 14px", borderRadius: RADIUS.pill, border: `1px solid ${actif ? acc.accent : T.border}`,
                   background: actif ? `${acc.accent}1a` : "transparent", color: actif ? T.text : T.textSub,
                   fontFamily: "inherit", fontSize: FONT.xs.size + 1, fontWeight: actif ? 800 : 600, cursor: "pointer",
+                  ...(isMobile ? { minHeight: 40, flex: "1 1 auto" } : null),
                 }}>{f.label} · {n}</button>
               );
             })}
-            {cpt.signalees > 0 && <Badge couleur={TYPES_NOTE.signaler.couleur}><Icon as={AlertTriangle} size={11}/> {cpt.signalees} à signaler non traitée{cpt.signalees > 1 ? "s" : ""}</Badge>}
-            {cpt.nouvelles > 0 && <Badge couleur={STATUTS_BUREAU.nouveau.couleur}>{cpt.nouvelles} nouvelle{cpt.nouvelles > 1 ? "s" : ""}</Badge>}
+            {cpt.signalees > 0 && <Badge couleur={TYPES_NOTE.signaler.couleur} mobile={isMobile}><Icon as={AlertTriangle} size={11}/> {cpt.signalees} à signaler non traitée{cpt.signalees > 1 ? "s" : ""}</Badge>}
+            {cpt.nouvelles > 0 && <Badge couleur={STATUTS_BUREAU.nouveau.couleur} mobile={isMobile}>{cpt.nouvelles} nouvelle{cpt.nouvelles > 1 ? "s" : ""}</Badge>}
           </div>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <select style={select} value={type} onChange={e => setType(e.target.value)}>
@@ -278,19 +301,22 @@ export default function PageNotesOuvriers({ T, branch = "renovation", chantiers 
                 background: T.surface, border: `1px solid ${T.border}`, borderLeft: `3px solid ${ty.couleur}`,
                 borderRadius: RADIUS.lg, padding: "11px 14px", display: "flex", flexDirection: "column", gap: 7,
               }}>
-                <div onClick={() => ouvrir(n)} style={{ display: "flex", alignItems: "flex-start", gap: 10, cursor: "pointer", flexWrap: "wrap" }}>
-                  <div style={{ flex: 1, minWidth: 220 }}>
+                <div onClick={() => ouvrir(n)} style={{ display: "flex", alignItems: "flex-start", gap: 10, cursor: "pointer", flexWrap: "wrap",
+                  ...(isMobile ? { minHeight: 40 } : null) }}>
+                  <div style={{ flex: 1, minWidth: isMobile ? 0 : 220, overflowWrap: "anywhere" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 7, flexWrap: "wrap" }}>
                       {n.statut_bureau === "nouveau" && <span style={{ width: 8, height: 8, borderRadius: "50%", background: STATUTS_BUREAU.nouveau.couleur }}/>}
                       <span style={{ fontSize: FONT.base.size, fontWeight: 800, color: T.text }}>{titreAffiche(n)}</span>
-                      {n.type !== "note" && <Badge couleur={ty.couleur}><Icon as={ICONES_TYPE[n.type]} size={11}/> {ty.label}</Badge>}
-                      {n.memo_chantier && <Badge couleur="#8a6d00"><Icon as={Pin} size={11}/> Mémo chantier</Badge>}
+                      {n.type !== "note" && <Badge couleur={ty.couleur} mobile={isMobile}><Icon as={ICONES_TYPE[n.type]} size={11}/> {ty.label}</Badge>}
+                      {n.memo_chantier && <Badge couleur="#8a6d00" mobile={isMobile}><Icon as={Pin} size={11}/> Mémo chantier</Badge>}
                     </div>
                     <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 4, fontSize: FONT.xs.size + 1, color: T.textMuted }}>
                       <span style={{ fontWeight: 700, color: T.textSub }}>{n.auteur}</span>
                       {n.chantier_id && !integre && (
                         onOuvrirChantier
-                          ? <button onClick={(e) => { e.stopPropagation(); onOuvrirChantier(n.chantier_id); }} style={{ border: "none", background: "none", padding: 0, color: acc.accentDark || T.textSub, fontFamily: "inherit", fontSize: "inherit", fontWeight: 700, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 4 }}><Icon as={Building2} size={11}/> {nomChantier(n.chantier_id)}</button>
+                          ? <button onClick={(e) => { e.stopPropagation(); onOuvrirChantier(n.chantier_id); }} style={{ border: "none", background: "none", padding: 0, color: acc.accentDark || T.textSub, fontFamily: "inherit", fontSize: "inherit", fontWeight: 700, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 4,
+                              // Téléphone : zone de toucher de 40 px sans décaler la ligne.
+                              ...(isMobile ? { minHeight: 40, margin: "-12px 0", textAlign: "left" } : null) }}><Icon as={Building2} size={11}/> {nomChantier(n.chantier_id)}</button>
                           : <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><Icon as={Building2} size={11}/> {nomChantier(n.chantier_id)}</span>
                       )}
                       {prog.total > 0 && <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><Icon as={CheckSquare} size={11}/> {prog.faits}/{prog.total}</span>}
@@ -299,8 +325,8 @@ export default function PageNotesOuvriers({ T, branch = "renovation", chantiers 
                       <span>{dateHeure(n.derniere_activite)}</span>
                     </div>
                   </div>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    {st && <Badge couleur={st.couleur}>{n.statut_bureau === "nouveau" ? st.label : libelleSuivi(n, dateJour)}</Badge>}
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, ...(isMobile ? { maxWidth: "100%" } : null) }}>
+                    {st && <Badge couleur={st.couleur} mobile={isMobile}>{n.statut_bureau === "nouveau" ? st.label : libelleSuivi(n, dateJour)}</Badge>}
                     <Icon as={ChevronDown} size={16} style={{ color: T.textMuted, transform: estOuverte ? "rotate(180deg)" : "none", transition: "transform .2s" }}/>
                   </div>
                 </div>
@@ -317,7 +343,7 @@ export default function PageNotesOuvriers({ T, branch = "renovation", chantiers 
                         </button>
                       )}
                     </div>
-                    <DetailBureau note={n} T={T} acc={acc} onMaj={maj}/>
+                    <DetailBureau note={n} T={T} acc={acc} onMaj={maj} mobile={isMobile}/>
                   </>
                 )}
               </div>

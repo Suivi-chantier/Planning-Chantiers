@@ -51,7 +51,7 @@ export function MobileHero({ eyebrow, title, right, chips, accent = "#FFC200", l
         {logo && <img src={logo} alt="" style={{ height: 26, objectFit: "contain", objectPosition: "left", display: "block", marginBottom: 10 }}/>}
         <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10 }}>
           <div style={{ minWidth: 0 }}>
-            {eyebrow && <div style={{ fontSize: 12.5, fontWeight: 700, letterSpacing: 0.3, color: HERO.eyebrow, textTransform: "capitalize" }}>{eyebrow}</div>}
+            {eyebrow && <div className="mui-hero-surtitre" style={{ fontSize: 12.5, fontWeight: 700, letterSpacing: 0.3, color: HERO.eyebrow, textTransform: "capitalize" }}>{eyebrow}</div>}
             <div style={{ fontSize: 27, fontWeight: 800, letterSpacing: -0.4, color: "#fff", marginTop: 3, overflow: "hidden", textOverflow: "ellipsis" }}>{title}</div>
           </div>
           {right}
@@ -180,13 +180,13 @@ export function MobileStat({ icon: IconComp, label, value, sub, bar, color, T })
         boxShadow: `0 5px 14px ${color}55`,
       }}><Icon as={IconComp} size={19} strokeWidth={2.3}/></div>
       <div style={{ fontSize: 28, fontWeight: 800, color: T.text, letterSpacing: -0.6, lineHeight: 1 }}>{value}</div>
-      <div style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: 0.5, textTransform: "uppercase", color: T.textMuted }}>{label}</div>
+      <div className="mui-stat-libelle" style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: 0.5, textTransform: "uppercase", color: T.textMuted }}>{label}</div>
       {bar != null && (
         <div style={{ height: 5, borderRadius: 3, background: T.card, overflow: "hidden", marginTop: 1 }}>
           <div style={{ height: "100%", width: `${Math.max(3, bar)}%`, background: `linear-gradient(90deg, ${color}, ${color}cc)`, borderRadius: 3, transition: "width .4s" }}/>
         </div>
       )}
-      {sub && <div style={{ fontSize: 11, color: T.textSub, fontWeight: 600 }}>{sub}</div>}
+      {sub && <div className="mui-stat-sous" style={{ fontSize: 11, color: T.textSub, fontWeight: 600 }}>{sub}</div>}
     </div>
   );
 }
@@ -199,7 +199,7 @@ export function MobileSection({ title, icon: IconComp, summary, summaryTone, def
       background: T.surface, border: `1px solid ${T.border}`, borderLeft: `3px solid ${accent}`,
       borderRadius: 16, overflow: "hidden", boxShadow: CARD_SHADOW,
     }}>
-      <button onClick={() => setOpen(o => !o)} style={{
+      <button className="mui-section-entete" onClick={() => setOpen(o => !o)} style={{
         width: "100%", display: "flex", alignItems: "center", gap: 12,
         padding: "14px 15px", background: "transparent", border: "none",
         cursor: "pointer", fontFamily: "inherit", color: T.text, textAlign: "left",
@@ -211,10 +211,10 @@ export function MobileSection({ title, icon: IconComp, summary, summaryTone, def
             display: "flex", alignItems: "center", justifyContent: "center",
           }}><Icon as={IconComp} size={17} strokeWidth={2.2}/></div>
         )}
-        <span style={{ fontWeight: 700, fontSize: 16, letterSpacing: -0.2 }}>{title}</span>
-        <span style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 10 }}>
+        <span className="mui-section-titre" style={{ fontWeight: 700, fontSize: 16, letterSpacing: -0.2 }}>{title}</span>
+        <span className="mui-section-droite" style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 10 }}>
           {summary != null && summary !== "" && (
-            <span style={{
+            <span className="mui-section-resume" style={{
               fontSize: 13, fontWeight: 800, lineHeight: 1,
               color: summaryTone || T.textSub,
               background: summaryTone ? `${summaryTone}1f` : T.card,
@@ -275,7 +275,7 @@ export function MobileTabs({ tabs, value, onChange, accent = "#FFC200", onAccent
       {tabs.map(t => {
         const sel = t.id === value;
         return (
-          <button key={t.id} onClick={() => onChange(t.id)} style={{
+          <button key={t.id} className="mui-onglet" onClick={() => onChange(t.id)} style={{
             flex: "0 0 auto", display: "inline-flex", alignItems: "center", gap: 6,
             padding: "9px 14px", borderRadius: 12, cursor: "pointer", fontFamily: "inherit",
             fontSize: 13, fontWeight: 700, transition: "all .15s", whiteSpace: "nowrap",
@@ -286,7 +286,7 @@ export function MobileTabs({ tabs, value, onChange, accent = "#FFC200", onAccent
           }}>
             {t.icon && <Icon as={t.icon} size={15}/>}
             {t.label}
-            {t.count != null && <span style={{ fontSize: 11, fontWeight: 800, opacity: 0.85 }}>· {t.count}</span>}
+            {t.count != null && <span className="mui-onglet-compteur" style={{ fontSize: 11, fontWeight: 800, opacity: 0.85 }}>· {t.count}</span>}
           </button>
         );
       })}

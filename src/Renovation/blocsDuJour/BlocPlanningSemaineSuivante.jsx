@@ -23,7 +23,7 @@ import { CadreBloc } from "./CadreBloc";
 const ROUGE = "#e15a5a";
 
 export default function BlocPlanningSemaineSuivante(props) {
-  const { T, contexte } = props;
+  const { T, contexte, isMobile } = props;
   const fenetre = useMemo(() => fenetreSemaineSuivanteV1(contexte?.dateIso), [contexte?.dateIso]);
   const cle = fenetre ? fenetre.debut : null;
   const [donnees, setDonnees] = useState({ cle: null, valeur: null, erreur: null });
@@ -50,10 +50,12 @@ export default function BlocPlanningSemaineSuivante(props) {
 
   const texte = { fontSize: FONT.sm.size, lineHeight: 1.55 };
   const petit = { fontSize: FONT.xs.size + 1, color: T.textMuted };
-  const sousTitre = { fontSize: 10.5, color: T.textMuted, textTransform: "uppercase", letterSpacing: 0.5, fontWeight: 700, marginBottom: 6 };
+  const sousTitre = { fontSize: isMobile ? 12 : 10.5, color: T.textMuted, textTransform: "uppercase", letterSpacing: 0.5, fontWeight: 700, marginBottom: 6 };
+  // Téléphone : le nom prend toute la ligne, détail et heures passent dessous (rien de coupé).
   const ligne = { display: "flex", alignItems: "baseline", gap: 8, minWidth: 0, fontSize: FONT.sm.size, padding: "4px 0",
-    borderBottom: `1px solid ${T.sectionDivider || T.border}` };
-  const nomStyle = { fontWeight: 700, color: T.text, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" };
+    borderBottom: `1px solid ${T.sectionDivider || T.border}`, flexWrap: isMobile ? "wrap" : "nowrap" };
+  const nomStyle = { fontWeight: 700, color: T.text, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+    ...(isMobile ? { flex: "1 1 100%", whiteSpace: "normal", overflowWrap: "anywhere" } : {}) };
   const heuresStyle = { marginLeft: "auto", fontWeight: 800, color: T.text, whiteSpace: "nowrap" };
 
   // `ou` : endroit exact de la page Bilan de semaine où la liste est complète

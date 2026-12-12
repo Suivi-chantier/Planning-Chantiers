@@ -12,6 +12,7 @@ import React, { useMemo, useState } from "react";
 import { X, Plus, Trash2 } from "lucide-react";
 import { Icon, InputNombre } from "../ui";
 import { RADIUS } from "../constants";
+import { useIsMobile } from "../hooks";
 import {
   proposerRepartition, repartirPartsEgales, repartirSelonDurees, ecartRepartition, repartitionJuste, ajusterQuartDHeure,
 } from "./validationJourneeV1";
@@ -38,6 +39,9 @@ export default function RepartirTache({
   });
   const [garder, setGarder] = useState(true);
   const [recherche, setRecherche] = useState("");
+  // Téléphone (< 768 px) : fenêtre qui tient dans l'écran, une carte par ligne
+  // (tâche, puis heures, puis état), cibles d'au moins 40 px.
+  const isMobile = useIsMobile();
 
   const ecart = ecartRepartition(parts, total);
   const juste = repartitionJuste(parts, total);
@@ -69,24 +73,27 @@ export default function RepartirTache({
     }), garder);
   };
 
-  const champ = { padding: "5px 8px", borderRadius: RADIUS.md, border: `1px solid ${T.border}`, background: T.inputBg || T.surface, color: T.text, fontSize: 12.5, fontFamily: "inherit" };
-  const btn = { padding: "5px 10px", borderRadius: RADIUS.md, border: `1px solid ${T.border}`, background: "transparent", color: T.text, fontFamily: "inherit", fontSize: 12.5, cursor: "pointer" };
+  const champ = { padding: "5px 8px", borderRadius: RADIUS.md, border: `1px solid ${T.border}`, background: T.inputBg || T.surface, color: T.text, fontSize: 12.5, fontFamily: "inherit",
+    ...(isMobile ? { minHeight: 40, fontSize: 16 } : null) };
+  const btn = { padding: "5px 10px", borderRadius: RADIUS.md, border: `1px solid ${T.border}`, background: "transparent", color: T.text, fontFamily: "inherit", fontSize: 12.5, cursor: "pointer",
+    ...(isMobile ? { minHeight: 40, minWidth: 44 } : null) };
+  const px = isMobile ? 12 : 20;
 
   return (
-    <div onClick={onClose} style={{ position: "fixed", inset: 0, zIndex: 300, background: "rgba(0,0,0,0.6)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
-      <div onClick={e => e.stopPropagation()} style={{
-        width: "100%", maxWidth: 980, maxHeight: "92vh", overflowY: "auto", background: T.surface, color: T.text,
+    <div onClick={onClose} style={{ position: "fixed", inset: 0, zIndex: 300, background: "rgba(0,0,0,0.6)", display: "flex", alignItems: "center", justifyContent: "center", padding: isMobile ? 8 : 16 }}>
+      <div data-repartir-cadre onClick={e => e.stopPropagation()} style={{
+        width: "100%", maxWidth: 980, maxHeight: isMobile ? "calc(100dvh - 16px)" : "92vh", overflowY: "auto", WebkitOverflowScrolling: "touch", background: T.surface, color: T.text,
         border: `1px solid ${T.border}`, borderRadius: RADIUS.lg || 12,
       }}>
-        <div style={{ padding: "14px 20px", borderBottom: `1px solid ${T.border}`, display: "flex", alignItems: "center", gap: 10 }}>
+        <div style={{ padding: `14px ${px}px`, borderBottom: `1px solid ${T.border}`, display: "flex", alignItems: "center", gap: 10, flexWrap: isMobile ? "wrap" : undefined }}>
           <span style={{ fontWeight: 800, fontSize: 16, flex: 1 }}>Répartir sur les tâches du phasage</span>
           {compteur && <span style={{ fontSize: 12.5, fontWeight: 700, color: "#f5a623" }}>{compteur}</span>}
-          <button onClick={onClose} style={{ border: "none", background: "transparent", color: T.textSub, cursor: "pointer" }}><Icon as={X} size={18}/></button>
+          <button onClick={onClose} aria-label="Fermer" style={{ border: "none", background: "transparent", color: T.textSub, cursor: "pointer", ...(isMobile ? { width: 40, height: 40, order: -1, marginLeft: "auto" } : null) }}><Icon as={X} size={18}/></button>
         </div>
 
         {/* Ce que l'ouvrier a déclaré */}
-        <div style={{ padding: "12px 20px", borderBottom: `1px solid ${T.border}`, display: "flex", gap: 14, flexWrap: "wrap" }}>
-          <div style={{ flex: 1, minWidth: 260, display: "flex", flexDirection: "column", gap: 4 }}>
+        <div style={{ padding: `12px ${px}px`, borderBottom: `1px solid ${T.border}`, display: "flex", gap: 14, flexWrap: "wrap" }}>
+          <div style={{ flex: 1, minWidth: isMobile ? "100%" : 260, display: "flex", flexDirection: "column", gap: 4 }}>
             <div style={{ fontSize: 14, fontWeight: 700 }}>« {intitule} » · {fmtH(total)} h déclarées</div>
             {ligne.proposition?.motif_hd && <div style={{ fontSize: 12.5, color: T.textSub }}>Motif : {MOTIFS[ligne.proposition.motif_hd] || ligne.proposition.motif_hd}</div>}
             {texteDicte && <div style={{ fontSize: 12.5, color: T.text, fontStyle: "italic" }}>Texte dicté : « {texteDicte} »</div>}
@@ -104,7 +111,7 @@ export default function RepartirTache({
         </div>
 
         {/* Barre colorée de la répartition */}
-        <div style={{ padding: "12px 20px 4px" }}>
+        <div style={{ padding: `12px ${px}px 4px` }}>
           <div style={{ display: "flex", height: 14, borderRadius: 999, overflow: "hidden", background: T.border }}>
             {parts.map((p, i) => (
               <div key={i} title={`${nomDe(p.tache_id) || "(à choisir)"} : ${fmtH(p.heures)} h`}
@@ -117,10 +124,10 @@ export default function RepartirTache({
         </div>
 
         {/* Lignes */}
-        <div style={{ padding: "8px 20px", display: "flex", flexDirection: "column", gap: 8 }}>
+        <div style={{ padding: `8px ${px}px`, display: "flex", flexDirection: "column", gap: 8 }}>
           <input placeholder="Rechercher une tâche du phasage…" value={recherche} onChange={e => setRecherche(e.target.value)} style={{ ...champ, maxWidth: 360 }}/>
           {parts.map((p, i) => (
-            <div key={i} style={{ display: "grid", gridTemplateColumns: "10px minmax(0,1fr) 170px 190px 30px", gap: 8, alignItems: "center",
+            <div key={i} data-repartir-ligne style={{ display: "grid", gridTemplateColumns: isMobile ? "10px minmax(0,1fr) 40px" : "10px minmax(0,1fr) 170px 190px 30px", gap: 8, alignItems: "center",
               padding: "8px 10px", borderRadius: RADIUS.md, background: T.widgetBg || T.bg, border: `1px solid ${T.border}` }}>
               <span style={{ width: 10, height: 10, borderRadius: 999, background: COULEURS[i % COULEURS.length] }}/>
               <div style={{ minWidth: 0 }}>
@@ -135,14 +142,15 @@ export default function RepartirTache({
                     </optgroup>
                   ))}
                 </select>
-                {p.raison && <div style={{ fontSize: 11.5, color: T.textSub, marginTop: 2 }}>Proposée : {p.raison}</div>}
+                {p.raison && <div style={{ fontSize: isMobile ? 12 : 11.5, color: T.textSub, marginTop: 2 }}>Proposée : {p.raison}</div>}
               </div>
-              <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 4, ...(isMobile ? { gridColumn: "2 / -1" } : null) }}>
                 <button onClick={() => maj(i, { heures: ajusterQuartDHeure(p.heures, -1) })} style={btn}>−15</button>
-                <InputNombre min="0" valeur={p.heures} vide={0} onValeur={n => maj(i, { heures: n ?? 0 })} style={{ ...champ, width: 56, textAlign: "right" }}/>
+                <InputNombre min="0" valeur={p.heures} vide={0} onValeur={n => maj(i, { heures: n ?? 0 })} style={{ ...champ, width: isMobile ? 72 : 56, textAlign: "right" }}/>
                 <button onClick={() => maj(i, { heures: ajusterQuartDHeure(p.heures, 1) })} style={btn}>+15</button>
+                {isMobile && <span style={{ fontSize: 12, color: T.textSub }}>h</span>}
               </div>
-              <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 4, ...(isMobile ? { gridColumn: "2 / -1" } : null) }}>
                 <select value={p.etat} onChange={e => maj(i, { etat: e.target.value })} style={champ}>
                   <option value="en_cours">En cours</option>
                   <option value="terminee">Terminée</option>
@@ -150,13 +158,14 @@ export default function RepartirTache({
                 {p.etat === "en_cours" && (
                   <>
                     <InputNombre min="0" max="100" entier valeur={p.avancement ?? ""} vide={""}
-                      onValeur={n => maj(i, { avancement: n === null ? null : Math.max(0, Math.min(100, n)) })} style={{ ...champ, width: 52, textAlign: "right" }}/>
+                      onValeur={n => maj(i, { avancement: n === null ? null : Math.max(0, Math.min(100, n)) })} style={{ ...champ, width: isMobile ? 64 : 52, textAlign: "right" }}/>
                     <span style={{ fontSize: 12, color: T.textSub }}>%</span>
                   </>
                 )}
               </div>
-              <button onClick={() => setParts(prev => prev.filter((_, j) => j !== i))} disabled={parts.length <= 1}
-                style={{ border: "none", background: "transparent", color: "#e05c5c", cursor: "pointer", opacity: parts.length <= 1 ? .4 : 1 }}>
+              <button onClick={() => setParts(prev => prev.filter((_, j) => j !== i))} disabled={parts.length <= 1} aria-label="Retirer cette ligne"
+                style={{ border: "none", background: "transparent", color: "#e05c5c", cursor: "pointer", opacity: parts.length <= 1 ? .4 : 1,
+                  ...(isMobile ? { gridColumn: 3, gridRow: 1, width: 40, height: 40 } : null) }}>
                 <Icon as={Trash2} size={14}/>
               </button>
             </div>
@@ -170,15 +179,17 @@ export default function RepartirTache({
           </div>
         </div>
 
-        <div style={{ padding: "12px 20px", borderTop: `1px solid ${T.border}`, display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-          <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, cursor: "pointer", flex: 1 }}>
+        <div style={{ padding: `12px ${px}px`, borderTop: `1px solid ${T.border}`, display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap",
+          // Téléphone : la barre de validation reste visible en bas du cadre.
+          ...(isMobile ? { position: "sticky", bottom: 0, background: T.surface } : null) }}>
+          <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, cursor: "pointer", flex: 1, ...(isMobile ? { flexBasis: "100%", minHeight: 40 } : null) }}>
             <input type="checkbox" checked={garder} onChange={e => setGarder(e.target.checked)}/>
             Garder les photos et le texte dicté sur chaque tâche
           </label>
-          <button onClick={onClose} style={{ ...btn, padding: "8px 14px" }}>Annuler</button>
+          <button onClick={onClose} style={{ ...btn, padding: "8px 14px", ...(isMobile ? { flex: 1, minHeight: 44 } : null) }}>Annuler</button>
           <button onClick={valider} disabled={!juste} title={juste ? "" : "Le total doit être exactement égal aux heures déclarées, et chaque ligne doit avoir une tâche et des heures"}
             style={{ padding: "8px 16px", borderRadius: RADIUS.md, border: "none", background: acc.accent, color: "#111", fontFamily: "inherit",
-              fontSize: 13, fontWeight: 800, cursor: juste ? "pointer" : "not-allowed", opacity: juste ? 1 : .45 }}>
+              fontSize: 13, fontWeight: 800, cursor: juste ? "pointer" : "not-allowed", opacity: juste ? 1 : .45, ...(isMobile ? { flex: 2, minHeight: 44 } : null) }}>
             Valider la répartition
           </button>
         </div>

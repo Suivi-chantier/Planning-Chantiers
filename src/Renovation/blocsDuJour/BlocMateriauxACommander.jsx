@@ -52,7 +52,7 @@ export default function BlocMateriauxACommander(props) {
 
   const texte = { fontSize: FONT.sm.size, lineHeight: 1.55 };
   const petit = { fontSize: FONT.xs.size + 1, color: T.textMuted };
-  const sousTitre = { fontSize: 10.5, color: T.textMuted, textTransform: "uppercase", letterSpacing: 0.5, fontWeight: 700, marginBottom: 6 };
+  const sousTitre = { fontSize: isMobile ? 12 : 10.5, color: T.textMuted, textTransform: "uppercase", letterSpacing: 0.5, fontWeight: 700, marginBottom: 6 };
   const ligne = { display: "flex", alignItems: "baseline", gap: 8, minWidth: 0, fontSize: FONT.sm.size, padding: "4px 0",
     borderBottom: `1px solid ${T.sectionDivider || T.border}`, flexWrap: isMobile ? "wrap" : "nowrap" };
   const coupe = { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" };

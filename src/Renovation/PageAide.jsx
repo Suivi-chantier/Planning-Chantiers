@@ -457,8 +457,8 @@ function FenetreAide({ contenu, acc, T, onClose }) {
   const accent    = acc?.accent  || "#FFC200";
 
   return (
-    <div onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.75)", backdropFilter: "blur(4px)", zIndex: 990, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
-      <div onClick={e => e.stopPropagation()} style={{
+    <div className="modal-backdrop" onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.75)", backdropFilter: "blur(4px)", zIndex: 990, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
+      <div className="modal-box" onClick={e => e.stopPropagation()} style={{
         background: T?.modal || surface, borderRadius: RADIUS.xl,
         width: "100%", maxWidth: 680, maxHeight: "92vh",
         display: "flex", flexDirection: "column", overflow: "hidden",
@@ -473,7 +473,7 @@ function FenetreAide({ contenu, acc, T, onClose }) {
             <div style={{ fontSize: FONT.lg.size, fontWeight: 800, color: text }}>{contenu.titre}</div>
             {contenu.sousTitre && <div style={{ fontSize: FONT.xs.size + 1, color: textMuted, marginTop: 2 }}>{contenu.sousTitre}</div>}
           </div>
-          <button onClick={onClose} style={{ background: "transparent", border: "none", color: textMuted, cursor: "pointer", padding: 6, display: "flex" }}>
+          <button onClick={onClose} title="Fermer" aria-label="Fermer" style={{ background: "transparent", border: "none", color: textMuted, cursor: "pointer", padding: 6, display: "flex" }}>
             <Icon as={X} size={18}/>
           </button>
         </div>

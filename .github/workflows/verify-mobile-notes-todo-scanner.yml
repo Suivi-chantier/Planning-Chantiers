@@ -1,0 +1,21 @@
+name: Verify Mobile Notes To-do Scanner
+
+# Adaptations téléphone des pages Notes & To-do et Scanner un document
+# (projet appli mobile bureau). Contrôles statiques, Node pur.
+# Déclenché sur toute PR (pas de filtre de branche : cf. piège des PR empilées).
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Notes et To-do / Scanner un document - adaptations telephone presentes
+        run: node scripts/verif-mobile-notes-todo-scanner.mjs

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import { supabase } from "../supabase";
 import { getBranchAccent, FONT, RADIUS } from "../constants";
 import { Icon } from "../ui";
-import { useDirtyGuard } from "../hooks";
+import { useDirtyGuard, useIsMobile } from "../hooks";
 import { MobileHero, MobileStat, MobileCard, MobileTabs, MobileEmptyState, CARD_SHADOW, HERO } from "../mobileUI";
 import {
   getAssignes, estAssigne, ECHEANCE_TYPES, echeanceLabel, computeEcheanceDate,
@@ -26,13 +26,21 @@ function getPriorite(id) {
   return PRIORITES.find(p => p.id === id) || PRIORITES[1];
 }
 
+// ─── TÉLÉPHONE (moins de 768 px, useIsMobile) ────────────────────────────────
+// Adaptations appliquées seulement sur téléphone : cibles tactiles d'au moins
+// 40 px, champs en 16 px (sinon iOS zoome à la saisie), texte d'au moins 12 px.
+// L'affichage ordinateur n'est pas touché (tous ces styles valent null).
+const CIBLE_MOBILE = { minHeight: 40, minWidth: 40 };
+const CHAMP_MOBILE = { minHeight: 42, fontSize: 16 };
+const PASTILLE_MOBILE = { fontSize: 12 };
+
 // ─── SAUVEGARDE SUPABASE (clé/valeur dans planning_config) ───────────────────
 const KEY_TODOS = "bloc_todos";
 
 // ─── SÉLECTEUR D'ASSIGNÉS (multi) ─────────────────────────────────────────────
 // Chips + select « ajouter une personne » : le select ajoute à la liste puis
 // revient sur le placeholder, chaque chip a sa croix pour retirer.
-function SelecteurAssignes({ assignes, onChange, utilisateurs, T, acc }) {
+function SelecteurAssignes({ assignes, onChange, utilisateurs, T, acc, mobile = false }) {
   const restants = utilisateurs.filter(u => !assignes.some(a => a.email === u.email));
   const ajouter = (email) => {
     const u = utilisateurs.find(x => x.email === email);
@@ -55,6 +63,7 @@ function SelecteurAssignes({ assignes, onChange, utilisateurs, T, acc }) {
             background: "transparent", border: "none", color: "inherit",
             cursor: "pointer", padding: 1, display: "inline-flex", alignItems: "center",
             opacity: 0.7,
+            ...(mobile ? { ...CIBLE_MOBILE, justifyContent: "center", margin: "-8px -6px -8px 0", opacity: 0.9 } : null),
           }}>
             <Icon as={X} size={11}/>
           </button>
@@ -70,6 +79,7 @@ function SelecteurAssignes({ assignes, onChange, utilisateurs, T, acc }) {
             border: `1px solid ${assignes.length > 0 ? acc.border : T.border}`,
             background: T.card, color: T.textMuted,
             fontFamily: "inherit", fontSize: FONT.sm.size, outline: "none", fontWeight: 500,
+            ...(mobile ? CHAMP_MOBILE : null),
           }}>
             <option value="">
               {assignes.length > 0 ? "+ Ajouter une personne" : "Personnes assignées (optionnel)"}
@@ -87,7 +97,7 @@ function SelecteurAssignes({ assignes, onChange, utilisateurs, T, acc }) {
 // ─── SÉLECTEUR D'ÉCHÉANCE ─────────────────────────────────────────────────────
 // Échéances rapides (aujourd'hui, fin de semaine, fin du mois…) ou date
 // précise. La date réelle est calculée à la sauvegarde (todoUtils).
-function SelecteurEcheance({ type, date, onType, onDate, T }) {
+function SelecteurEcheance({ type, date, onType, onDate, T, mobile = false }) {
   const actif = !!type;
   return (
     <>
@@ -97,6 +107,7 @@ function SelecteurEcheance({ type, date, onType, onDate, T }) {
         color: actif ? "#f5a623" : T.textMuted,
         fontFamily: "inherit", fontSize: FONT.sm.size, outline: "none",
         fontWeight: actif ? 700 : 500, cursor: "pointer",
+        ...(mobile ? { ...CHAMP_MOBILE, flex: "1 1 150px" } : null),
       }}>
         <option value="">Pas d'échéance</option>
         {ECHEANCE_TYPES.map(e => (
@@ -111,6 +122,7 @@ function SelecteurEcheance({ type, date, onType, onDate, T }) {
             color: date ? "#f5a623" : T.textMuted,
             fontFamily: "inherit", fontSize: FONT.sm.size, outline: "none",
             fontWeight: date ? 700 : 500,
+            ...(mobile ? { ...CHAMP_MOBILE, flex: "1 1 150px" } : null),
           }}/>
       )}
     </>
@@ -118,7 +130,7 @@ function SelecteurEcheance({ type, date, onType, onDate, T }) {
 }
 
 // ─── COMPOSANT TODO ITEM ──────────────────────────────────────────────────────
-function TodoItem({ todo, onToggle, onDelete, onEdit, onToggleSousTache, onAddMaj, T, utilisateurs, chantiers = [], acc }) {
+function TodoItem({ todo, onToggle, onDelete, onEdit, onToggleSousTache, onAddMaj, T, utilisateurs, chantiers = [], acc, mobile = false }) {
   const [editing, setEditing]   = useState(false);
   const [draft, setDraft]       = useState(todo.texte);
   const [draftPrio, setDraftPrio] = useState(todo.priorite || "normale");
@@ -250,6 +262,7 @@ function TodoItem({ todo, onToggle, onDelete, onEdit, onToggleSousTache, onAddMa
             width: "100%", background: "transparent", border: "none",
             color: T.text, fontFamily: "inherit", fontSize: FONT.base.size, fontWeight: 600, outline: "none",
             marginBottom: 10,
+            ...(mobile ? { minHeight: 40, fontSize: 16, borderBottom: `1px solid ${T.border}` } : null),
           }}
         />
         <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", marginBottom: 8 }}>
@@ -260,17 +273,18 @@ function TodoItem({ todo, onToggle, onDelete, onEdit, onToggleSousTache, onAddMa
               background: draftPrio === p.id ? p.bg : "transparent",
               color: draftPrio === p.id ? p.color : T.textSub,
               fontFamily: "inherit", fontSize: FONT.xs.size, fontWeight: 700, cursor: "pointer",
+              ...(mobile ? { ...CIBLE_MOBILE, ...PASTILLE_MOBILE, flex: 1, padding: "4px 8px" } : null),
             }}>{p.label}</button>
           ))}
         </div>
         <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", marginBottom: 8 }}>
           <SelecteurAssignes
             assignes={draftAssignes} onChange={setDraftAssignes}
-            utilisateurs={utilisateurs} T={T} acc={acc}
+            utilisateurs={utilisateurs} T={T} acc={acc} mobile={mobile}
           />
           <SelecteurEcheance
             type={draftEchType} date={draftEchDate}
-            onType={setDraftEchType} onDate={setDraftEchDate} T={T}
+            onType={setDraftEchType} onDate={setDraftEchDate} T={T} mobile={mobile}
           />
         </div>
 
@@ -294,6 +308,7 @@ function TodoItem({ todo, onToggle, onDelete, onEdit, onToggleSousTache, onAddMa
               border: `1px solid ${T.border}`, background: T.card,
               color: T.text, fontFamily: "inherit", fontSize: FONT.sm.size,
               lineHeight: 1.6, resize: "vertical", outline: "none",
+              ...(mobile ? { fontSize: 16 } : null),
             }}
           />
         </div>
@@ -315,6 +330,7 @@ function TodoItem({ todo, onToggle, onDelete, onEdit, onToggleSousTache, onAddMa
                 background: T.card, color: draftChantier ? T.text : T.textMuted,
                 fontFamily: "inherit", fontSize: FONT.sm.size, outline: "none",
                 fontWeight: draftChantier ? 600 : 500,
+                ...(mobile ? CHAMP_MOBILE : null),
               }}>
                 <option value="">Aucun chantier</option>
                 {chantiers.map(c => (
@@ -348,12 +364,14 @@ function TodoItem({ todo, onToggle, onDelete, onEdit, onToggleSousTache, onAddMa
                   border: `1px solid ${T.border}`, background: T.card,
                   color: T.text, fontFamily: "inherit", fontSize: FONT.sm.size,
                   outline: "none",
+                  ...(mobile ? { ...CHAMP_MOBILE, minWidth: 0 } : null),
                 }}
               />
               <button onClick={() => removeSousTache(st.id)} title="Retirer" style={{
                 padding: 5, borderRadius: RADIUS.sm, border: `1px solid ${T.border}`,
                 background: "transparent", color: "#e15a5a",
                 cursor: "pointer", display:"inline-flex", alignItems:"center",
+                ...(mobile ? { ...CIBLE_MOBILE, justifyContent: "center", flexShrink: 0 } : null),
               }}>
                 <Icon as={X} size={12}/>
               </button>
@@ -366,6 +384,7 @@ function TodoItem({ todo, onToggle, onDelete, onEdit, onToggleSousTache, onAddMa
             color: T.textSub, fontFamily: "inherit",
             fontSize: FONT.xs.size + 1, fontWeight: 600, cursor: "pointer",
             marginTop: 2,
+            ...(mobile ? { minHeight: 40, fontSize: 13 } : null),
           }}>
             <Icon as={Plus} size={11}/>
             Ajouter une sous-tâche
@@ -376,6 +395,7 @@ function TodoItem({ todo, onToggle, onDelete, onEdit, onToggleSousTache, onAddMa
             padding: "7px 14px", borderRadius: 10, border: `1px solid ${T.border}`,
             background: "transparent", color: T.textSub, fontFamily: "inherit",
             fontSize: FONT.sm.size, fontWeight: 600, cursor: "pointer",
+            ...(mobile ? { minHeight: 44, flex: 1, fontSize: 14 } : null),
           }}>Annuler</button>
           <button onClick={saveEdit} style={{
             display:"inline-flex", alignItems:"center", gap:6,
@@ -383,6 +403,7 @@ function TodoItem({ todo, onToggle, onDelete, onEdit, onToggleSousTache, onAddMa
             background: acc.accent, color: acc.onAccent,
             fontFamily: "inherit", fontSize: FONT.sm.size, fontWeight: 800, cursor: "pointer",
             boxShadow: `0 5px 14px ${acc.accent}55`,
+            ...(mobile ? { minHeight: 44, flex: 2, justifyContent: "center", fontSize: 14 } : null),
           }}>
             <Icon as={Check} size={14}/>
             Enregistrer
@@ -394,15 +415,33 @@ function TodoItem({ todo, onToggle, onDelete, onEdit, onToggleSousTache, onAddMa
 
   return (
     <div className="todo-row" style={{
-      display: "flex", alignItems: "flex-start", gap: 12,
-      padding: "13px 16px", borderRadius: 14, marginBottom: 10,
+      display: "flex", alignItems: "flex-start", gap: mobile ? 8 : 12,
+      padding: mobile ? "8px 6px 10px 8px" : "13px 16px", borderRadius: 14, marginBottom: 10,
       background: T.surface,
       border: `1px solid ${T.border}`,
       borderLeft: `4px solid ${todo.fait ? "#22c55e" : prio.color}`,
       boxShadow: todo.fait ? "none" : CARD_SHADOW,
       transition: "all .15s", opacity: todo.fait ? 0.6 : 1,
     }}>
-      {/* Checkbox */}
+      {/* Checkbox — sur téléphone, zone de 44 px autour de la case (cocher au doigt) */}
+      {mobile ? (
+        <button onClick={() => onToggle(todo.id)} title={todo.fait ? "Marquer comme à faire" : "Marquer comme terminé"}
+          aria-label={todo.fait ? "Marquer comme à faire" : "Marquer comme terminé"}
+          style={{
+            width: 44, height: 44, flexShrink: 0, padding: 0, margin: 0,
+            background: "transparent", border: "none", cursor: "pointer",
+            display: "flex", alignItems: "center", justifyContent: "center",
+          }}>
+          <span style={{
+            width: 26, height: 26, borderRadius: 8,
+            border: `2px solid ${todo.fait ? "#22c55e" : prio.color}`,
+            background: todo.fait ? "#22c55e" : "transparent",
+            display: "flex", alignItems: "center", justifyContent: "center",
+          }}>
+            {todo.fait && <Icon as={Check} size={15} color="#ffffff" strokeWidth={3}/>}
+          </span>
+        </button>
+      ) : (
       <button onClick={() => onToggle(todo.id)} title={todo.fait ? "Marquer comme à faire" : "Marquer comme terminé"}
         style={{
           width: 22, height: 22, borderRadius: 7, flexShrink: 0,
@@ -413,13 +452,15 @@ function TodoItem({ todo, onToggle, onDelete, onEdit, onToggleSousTache, onAddMa
         }}>
         {todo.fait && <Icon as={Check} size={13} color="#ffffff" strokeWidth={3}/>}
       </button>
+      )}
 
       {/* Texte + meta */}
-      <div style={{ flex: 1, minWidth: 0 }}>
+      <div style={{ flex: 1, minWidth: 0, ...(mobile ? { paddingTop: 10 } : null) }}>
         <div style={{
           fontSize: FONT.base.size, fontWeight: 600, color: T.text,
           textDecoration: todo.fait ? "line-through" : "none",
           wordBreak: "break-word", lineHeight: 1.4,
+          ...(mobile ? { fontSize: 15 } : null),
         }}>
           {todo.texte}
         </div>
@@ -430,6 +471,7 @@ function TodoItem({ todo, onToggle, onDelete, onEdit, onToggleSousTache, onAddMa
               padding: "2px 9px", borderRadius: RADIUS.pill,
               background: prio.bg, color: prio.color,
               fontSize: FONT.xs.size, fontWeight: 800, letterSpacing: .3,
+              ...(mobile ? PASTILLE_MOBILE : null),
             }}>{prio.label}</span>
           )}
           {assignes.map(a => (
@@ -438,6 +480,7 @@ function TodoItem({ todo, onToggle, onDelete, onEdit, onToggleSousTache, onAddMa
               padding: "2px 9px", borderRadius: RADIUS.pill,
               background: acc.bg10, color: acc.accent,
               fontSize: FONT.xs.size, fontWeight: 700,
+              ...(mobile ? PASTILLE_MOBILE : null),
             }}>
               <Icon as={User} size={10}/>
               {a.nom}
@@ -450,6 +493,7 @@ function TodoItem({ todo, onToggle, onDelete, onEdit, onToggleSousTache, onAddMa
               background: chantier.couleur + "22",
               border: `1px solid ${chantier.couleur}55`,
               color: T.text, fontSize: FONT.xs.size, fontWeight: 700,
+              ...(mobile ? PASTILLE_MOBILE : null),
             }}>
               <span style={{ width: 7, height: 7, borderRadius: 2, background: chantier.couleur }}/>
               {chantier.nom}
@@ -470,6 +514,7 @@ function TodoItem({ todo, onToggle, onDelete, onEdit, onToggleSousTache, onAddMa
                   padding: "2px 9px", borderRadius: RADIUS.pill,
                   background: bg, color: couleur,
                   fontSize: FONT.xs.size, fontWeight: 700,
+                  ...(mobile ? PASTILLE_MOBILE : null),
                 }}>
                 <Icon as={enRetard ? AlarmClock : Calendar} size={10}/>
                 {labelType ? `${labelType} · ${dateAffichee}` : dateAffichee}
@@ -482,13 +527,14 @@ function TodoItem({ todo, onToggle, onDelete, onEdit, onToggleSousTache, onAddMa
               padding: "2px 9px", borderRadius: RADIUS.pill,
               background: "rgba(34,197,94,0.10)", color: "#22c55e",
               fontSize: FONT.xs.size, fontWeight: 700,
+              ...(mobile ? PASTILLE_MOBILE : null),
             }}>
               <Icon as={Check} size={10}/>
               par {todo.fait_par_nom}
             </span>
           )}
           {todo.created_at && (
-            <span style={{ fontSize: FONT.xs.size, color: T.textMuted, marginLeft:"auto" }}>
+            <span style={{ fontSize: mobile ? 12 : FONT.xs.size, color: T.textMuted, marginLeft:"auto" }}>
               ajouté {new Date(todo.created_at).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}
             </span>
           )}
@@ -502,6 +548,7 @@ function TodoItem({ todo, onToggle, onDelete, onEdit, onToggleSousTache, onAddMa
               background: "transparent", border: "none", padding: "2px 0",
               color: T.textSub, fontSize: FONT.xs.size + 1,
               fontWeight: 600, cursor: "pointer",
+              ...(mobile ? { minHeight: 40, fontSize: 13 } : null),
             }}>
               <Icon as={noteExpanded ? ChevronDown : ChevronRight} size={12}/>
               <Icon as={FileText} size={12}/>
@@ -531,22 +578,24 @@ function TodoItem({ todo, onToggle, onDelete, onEdit, onToggleSousTache, onAddMa
                 background: "transparent", border: "none", padding: "2px 0",
                 color: T.textSub, fontSize: FONT.xs.size + 1,
                 fontWeight: 600, cursor: "pointer",
+                ...(mobile ? { minHeight: 40, fontSize: 13 } : null),
               }}>
                 <Icon as={sousTachesExpanded ? ChevronDown : ChevronRight} size={12}/>
                 <Icon as={ListChecks} size={12}/>
                 {faits}/{total} sous-tâche{total > 1 ? "s" : ""}
               </button>
               {sousTachesExpanded && (
-                <div style={{ display: "flex", flexDirection: "column", gap: 4, marginTop: 5, paddingLeft: 18 }}>
+                <div style={{ display: "flex", flexDirection: "column", gap: 4, marginTop: 5, paddingLeft: mobile ? 0 : 18 }}>
                   {todo.sous_taches.map(st => (
                     <label key={st.id} style={{
                       display: "flex", alignItems: "center", gap: 8,
                       cursor: "pointer", fontSize: FONT.sm.size,
                       color: st.fait ? T.textMuted : T.text,
                       textDecoration: st.fait ? "line-through" : "none",
+                      ...(mobile ? { minHeight: 40, fontSize: 14 } : null),
                     }}>
                       <button onClick={() => onToggleSousTache(todo.id, st.id)} style={{
-                        width: 14, height: 14, borderRadius: 3, flexShrink: 0, padding: 0,
+                        width: mobile ? 22 : 14, height: mobile ? 22 : 14, borderRadius: mobile ? 6 : 3, flexShrink: 0, padding: 0,
                         border: `1.5px solid ${st.fait ? "#22c55e" : T.border}`,
                         background: st.fait ? "#22c55e" : "transparent",
                         cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center",
@@ -572,6 +621,7 @@ function TodoItem({ todo, onToggle, onDelete, onEdit, onToggleSousTache, onAddMa
                 background: "transparent", border: "none", padding: "2px 0",
                 color: T.textSub, fontSize: FONT.xs.size + 1,
                 fontWeight: 600, cursor: "pointer",
+                ...(mobile ? { minHeight: 40, fontSize: 13 } : null),
               }}>
                 <Icon as={majExpanded ? ChevronDown : ChevronRight} size={12}/>
                 <Icon as={History} size={12}/>
@@ -598,7 +648,7 @@ function TodoItem({ todo, onToggle, onDelete, onEdit, onToggleSousTache, onAddMa
             )}
             {!todo.fait && (
               majSaisie ? (
-                <div style={{ display: "flex", gap: 6, alignItems: "center", marginTop: 6 }}>
+                <div style={{ display: "flex", gap: 6, alignItems: "center", marginTop: 6, ...(mobile ? { flexWrap: "wrap" } : null) }}>
                   <input
                     autoFocus
                     value={majDraft}
@@ -613,6 +663,7 @@ function TodoItem({ todo, onToggle, onDelete, onEdit, onToggleSousTache, onAddMa
                       border: `1px solid #5B8AF5`, background: T.card,
                       color: T.text, fontFamily: "inherit", fontSize: FONT.sm.size,
                       outline: "none",
+                      ...(mobile ? { ...CHAMP_MOBILE, flex: "1 1 100%", minWidth: 0 } : null),
                     }}
                   />
                   <button onClick={envoyerMaj} disabled={!majDraft.trim()} title="Envoyer la mise à jour" style={{
@@ -623,6 +674,7 @@ function TodoItem({ todo, onToggle, onDelete, onEdit, onToggleSousTache, onAddMa
                     fontFamily: "inherit", fontSize: FONT.xs.size + 1, fontWeight: 800,
                     cursor: majDraft.trim() ? "pointer" : "not-allowed",
                     boxShadow: majDraft.trim() ? "0 4px 12px rgba(91,138,245,0.4)" : "none",
+                    ...(mobile ? { minHeight: 44, flex: 1, justifyContent: "center", fontSize: 14 } : null),
                   }}>
                     <Icon as={Send} size={12}/>
                     Envoyer
@@ -631,6 +683,7 @@ function TodoItem({ todo, onToggle, onDelete, onEdit, onToggleSousTache, onAddMa
                     padding: 6, borderRadius: 10, border: `1px solid ${T.border}`,
                     background: "transparent", color: T.textSub, cursor: "pointer",
                     display: "inline-flex", alignItems: "center",
+                    ...(mobile ? { width: 44, height: 44, justifyContent: "center" } : null),
                   }}>
                     <Icon as={X} size={12}/>
                   </button>
@@ -643,6 +696,7 @@ function TodoItem({ todo, onToggle, onDelete, onEdit, onToggleSousTache, onAddMa
                   border: `1px dashed ${T.border}`, background: "transparent",
                   color: T.textMuted, fontFamily: "inherit",
                   fontSize: FONT.xs.size + 1, fontWeight: 600, cursor: "pointer",
+                  ...(mobile ? { minHeight: 40, fontSize: 13 } : null),
                 }}>
                   <Icon as={History} size={11}/>
                   Ajouter une mise à jour
@@ -654,28 +708,32 @@ function TodoItem({ todo, onToggle, onDelete, onEdit, onToggleSousTache, onAddMa
       </div>
 
       {/* Actions */}
-      <div style={{ display: "flex", gap: 2, flexShrink: 0 }}>
+      {/* Sur téléphone : boutons de 44 px empilés, toujours bien visibles
+          (pas de survol au doigt). */}
+      <div style={{ display: "flex", gap: 2, flexShrink: 0, ...(mobile ? { flexDirection: "column" } : null) }}>
         {!todo.fait && (
-          <button onClick={startEdit} title="Modifier" style={{
+          <button onClick={startEdit} title="Modifier" aria-label="Modifier" style={{
             background: "transparent", border: "none", color: T.textMuted,
             cursor: "pointer", padding: 5, borderRadius: RADIUS.sm,
             opacity: 0.55, transition: "opacity .15s, background .15s",
             display:"inline-flex", alignItems:"center",
+            ...(mobile ? { width: 44, height: 44, justifyContent: "center", opacity: 0.85 } : null),
           }}
-          onMouseEnter={e => { e.currentTarget.style.opacity = "1"; e.currentTarget.style.background = "rgba(16,24,40,0.05)"; }}
-          onMouseLeave={e => { e.currentTarget.style.opacity = "0.55"; e.currentTarget.style.background = "transparent"; }}>
-            <Icon as={Pencil} size={13}/>
+          onMouseEnter={mobile ? undefined : e => { e.currentTarget.style.opacity = "1"; e.currentTarget.style.background = "rgba(16,24,40,0.05)"; }}
+          onMouseLeave={mobile ? undefined : e => { e.currentTarget.style.opacity = "0.55"; e.currentTarget.style.background = "transparent"; }}>
+            <Icon as={Pencil} size={mobile ? 17 : 13}/>
           </button>
         )}
-        <button onClick={() => onDelete(todo.id)} title="Supprimer" style={{
+        <button onClick={() => onDelete(todo.id)} title="Supprimer" aria-label="Supprimer" style={{
           background: "transparent", border: "none", color: "#e15a5a",
           cursor: "pointer", padding: 5, borderRadius: RADIUS.sm,
           opacity: 0.45, transition: "opacity .15s, background .15s",
           display:"inline-flex", alignItems:"center",
+          ...(mobile ? { width: 44, height: 44, justifyContent: "center", opacity: 0.8 } : null),
         }}
-        onMouseEnter={e => { e.currentTarget.style.opacity = "1"; e.currentTarget.style.background = "rgba(225,90,90,0.08)"; }}
-        onMouseLeave={e => { e.currentTarget.style.opacity = "0.45"; e.currentTarget.style.background = "transparent"; }}>
-          <Icon as={X} size={14}/>
+        onMouseEnter={mobile ? undefined : e => { e.currentTarget.style.opacity = "1"; e.currentTarget.style.background = "rgba(225,90,90,0.08)"; }}
+        onMouseLeave={mobile ? undefined : e => { e.currentTarget.style.opacity = "0.45"; e.currentTarget.style.background = "transparent"; }}>
+          <Icon as={X} size={mobile ? 18 : 14}/>
         </button>
       </div>
     </div>
@@ -685,6 +743,7 @@ function TodoItem({ todo, onToggle, onDelete, onEdit, onToggleSousTache, onAddMa
 // ─── PAGE PRINCIPALE ──────────────────────────────────────────────────────────
 function PageNotesEtTodo({ T, profil, chantiers = [], branch = "renovation" }) {
   const acc = getBranchAccent(branch);
+  const isMobile = useIsMobile();
   const [todos, setTodos]         = useState([]);
   const [newTodo, setNewTodo]     = useState("");
   const [newPrio, setNewPrio]     = useState("normale");
@@ -924,11 +983,18 @@ function PageNotesEtTodo({ T, profil, chantiers = [], branch = "renovation" }) {
   );
 
   return (
-    <div className="page-padding ntd-page" style={{ flex: 1, overflowY: "auto", padding: "28px 32px" }}>
+    // La page porte son propre défilement (App.jsx coupe le débordement du
+    // conteneur d'onglet). Sur téléphone : marge basse pour que la dernière
+    // tâche ne passe pas sous le bouton flottant « Mes tâches ».
+    <div className="page-padding ntd-page" data-ntd-defilement style={{
+      flex: 1, minHeight: 0, overflowY: "auto", WebkitOverflowScrolling: "touch",
+      padding: "28px 32px",
+      ...(isMobile ? { overflowX: "hidden" } : null),
+    }}>
       <style>{`
         @media (max-width: 767px) {
-          .ntd-page{padding:14px 12px!important}
-          .ntd-stats{grid-template-columns:repeat(2,1fr)!important}
+          .ntd-page{padding:14px 12px 96px!important}
+          .ntd-stats{grid-template-columns:repeat(2,1fr)!important;gap:8px!important}
         }
       `}</style>
       <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
@@ -977,15 +1043,17 @@ function PageNotesEtTodo({ T, profil, chantiers = [], branch = "renovation" }) {
           <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 10 }}>
             <input
               ref={inputRef}
+              enterKeyHint="done"
               value={newTodo}
               onChange={e => setNewTodo(e.target.value)}
               onKeyDown={e => { if (e.key === "Enter") addTodo(); }}
-              placeholder="Décrivez la tâche… (Entrée pour valider)"
+              placeholder={isMobile ? "Décrivez la tâche…" : "Décrivez la tâche… (Entrée pour valider)"}
               style={{
                 flex: 1, padding: "10px 13px", borderRadius: 11,
                 border: `1px solid ${T.border}`, background: T.card,
                 color: T.text, fontFamily: "inherit", fontSize: FONT.base.size,
                 outline: "none", transition: "border-color .12s",
+                ...(isMobile ? { minHeight: 46, fontSize: 16, minWidth: 0 } : null),
               }}
               onFocus={e => e.target.style.borderColor = acc.accent}
               onBlur={e => e.target.style.borderColor = T.border}
@@ -1000,6 +1068,7 @@ function PageNotesEtTodo({ T, profil, chantiers = [], branch = "renovation" }) {
               fontWeight: 800, cursor: newTodo.trim() ? "pointer" : "not-allowed",
               boxShadow: newTodo.trim() ? `0 5px 14px ${acc.accent}55` : "none",
               flexShrink: 0,
+              ...(isMobile ? { minHeight: 46, padding: "10px 14px", fontSize: 14 } : null),
             }}>
               <Icon as={Plus} size={15}/>
               Ajouter
@@ -1007,7 +1076,7 @@ function PageNotesEtTodo({ T, profil, chantiers = [], branch = "renovation" }) {
           </div>
           {/* Sélecteur priorité + assignés + échéance */}
           <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
-            <div style={{ display: "flex", gap: 5 }}>
+            <div style={{ display: "flex", gap: 5, ...(isMobile ? { width: "100%" } : null) }}>
               {PRIORITES.map(p => (
                 <button key={p.id} onClick={() => setNewPrio(p.id)} style={{
                   padding: "4px 11px", borderRadius: RADIUS.pill,
@@ -1015,16 +1084,17 @@ function PageNotesEtTodo({ T, profil, chantiers = [], branch = "renovation" }) {
                   background: newPrio === p.id ? p.bg : "transparent",
                   color: newPrio === p.id ? p.color : T.textSub,
                   fontFamily: "inherit", fontSize: FONT.xs.size, fontWeight: 700, cursor: "pointer",
+                  ...(isMobile ? { ...CIBLE_MOBILE, ...PASTILLE_MOBILE, flex: 1, padding: "4px 8px" } : null),
                 }}>{p.label}</button>
               ))}
             </div>
             <SelecteurAssignes
               assignes={newAssignes} onChange={setNewAssignes}
-              utilisateurs={utilisateurs} T={T} acc={acc}
+              utilisateurs={utilisateurs} T={T} acc={acc} mobile={isMobile}
             />
             <SelecteurEcheance
               type={newEchType} date={newEchDate}
-              onType={setNewEchType} onDate={setNewEchDate} T={T}
+              onType={setNewEchType} onDate={setNewEchDate} T={T} mobile={isMobile}
             />
           </div>
           <div style={{ marginTop: 8, display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
@@ -1042,6 +1112,7 @@ function PageNotesEtTodo({ T, profil, chantiers = [], branch = "renovation" }) {
                   background: T.card, color: newChantier ? T.text : T.textMuted,
                   fontFamily: "inherit", fontSize: FONT.sm.size, outline: "none",
                   fontWeight: newChantier ? 600 : 500,
+                  ...(isMobile ? CHAMP_MOBILE : null),
                 }}>
                   <option value="">Aucun chantier (optionnel)</option>
                   {chantiers.map(c => (
@@ -1057,6 +1128,7 @@ function PageNotesEtTodo({ T, profil, chantiers = [], branch = "renovation" }) {
               background: newNote.trim() ? acc.bg10 : "transparent",
               color: newNote.trim() ? acc.accent : T.textSub,
               fontFamily: "inherit", fontSize: FONT.xs.size + 1, fontWeight: 600, cursor: "pointer",
+              ...(isMobile ? { minHeight: 42, fontSize: 13 } : null),
             }}>
               <Icon as={FileText} size={12}/>
               {newNoteVisible ? "Masquer la note" : newNote.trim() ? "Note ajoutée" : "Ajouter une note"}
@@ -1073,6 +1145,7 @@ function PageNotesEtTodo({ T, profil, chantiers = [], branch = "renovation" }) {
                 border: `1px solid ${T.border}`, background: T.card,
                 color: T.text, fontFamily: "inherit", fontSize: FONT.sm.size,
                 lineHeight: 1.6, resize: "vertical", outline: "none",
+                ...(isMobile ? { fontSize: 16 } : null),
               }}
             />
           )}
@@ -1092,6 +1165,9 @@ function PageNotesEtTodo({ T, profil, chantiers = [], branch = "renovation" }) {
 
         {/* Filtres : onglets segmentés + chantier + vider terminées */}
         <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+          {/* Sur téléphone, les onglets prennent toute la largeur et défilent
+              dans leur propre cadre s'ils ne tiennent pas. */}
+          <div style={isMobile ? { width: "100%", minWidth: 0 } : { display: "contents" }}>
           <MobileTabs
             T={T} accent={acc.accent} onAccent={acc.onAccent}
             value={filtre} onChange={setFiltre}
@@ -1101,9 +1177,10 @@ function PageNotesEtTodo({ T, profil, chantiers = [], branch = "renovation" }) {
               { id: "fait", label: "Terminées", icon: CircleCheck, count: nbFaits },
             ]}
           />
-          <div style={{ marginLeft: "auto", display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+          </div>
+          <div style={{ marginLeft: "auto", display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", ...(isMobile ? { width: "100%", marginLeft: 0 } : null) }}>
             {chantiers.length > 0 && (
-              <div style={{ position: "relative", minWidth: 170 }}>
+              <div style={{ position: "relative", minWidth: 170, ...(isMobile ? { flex: "1 1 170px" } : null) }}>
                 {filtreChantier && (
                   <span style={{
                     position:"absolute", left:12, top:"50%", transform:"translateY(-50%)",
@@ -1121,6 +1198,7 @@ function PageNotesEtTodo({ T, profil, chantiers = [], branch = "renovation" }) {
                   fontFamily: "inherit", fontSize: FONT.xs.size + 2,
                   fontWeight: filtreChantier ? 700 : 600,
                   outline: "none", cursor: "pointer", boxShadow: CARD_SHADOW,
+                  ...(isMobile ? { minHeight: 44, fontSize: 16, paddingRight: filtreChantier ? 44 : 14 } : null),
                 }}>
                   <option value="">Tous les chantiers</option>
                   {chantiers.map(c => (
@@ -1134,6 +1212,7 @@ function PageNotesEtTodo({ T, profil, chantiers = [], branch = "renovation" }) {
                       background:"transparent", border:"none", color:T.textMuted,
                       cursor:"pointer", padding:2, borderRadius:3,
                       display:"inline-flex", alignItems:"center",
+                      ...(isMobile ? { ...CIBLE_MOBILE, right: 2, justifyContent: "center" } : null),
                     }}>
                     <Icon as={X} size={11}/>
                   </button>
@@ -1149,6 +1228,7 @@ function PageNotesEtTodo({ T, profil, chantiers = [], branch = "renovation" }) {
                   color: "#e15a5a", fontFamily: "inherit",
                   fontSize: FONT.xs.size + 2, fontWeight: 700,
                   cursor: "pointer", padding: "9px 14px", boxShadow: CARD_SHADOW,
+                  ...(isMobile ? { minHeight: 44, fontSize: 13 } : null),
                 }}>
                 <Icon as={Trash2} size={13}/>
                 Vider terminées ({nbFaits})
@@ -1186,6 +1266,7 @@ function PageNotesEtTodo({ T, profil, chantiers = [], branch = "renovation" }) {
                 utilisateurs={utilisateurs}
                 chantiers={chantiers}
                 acc={acc}
+                mobile={isMobile}
               />
             ))
           )}

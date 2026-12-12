@@ -62,15 +62,15 @@ export default function BlocCommandesASaisir(props) {
   const { demandes, articles } = etat;
 
   const texte = { fontSize: FONT.sm.size, lineHeight: 1.55 };
-  const sousTitre = { fontSize: 10.5, color: T.textMuted, textTransform: "uppercase", letterSpacing: 0.5, fontWeight: 700, marginBottom: 6 };
+  const sousTitre = { fontSize: isMobile ? 12 : 10.5, color: T.textMuted, textTransform: "uppercase", letterSpacing: 0.5, fontWeight: 700, marginBottom: 6 };
   const message = (m, erreur) => m && (
     <div role={erreur ? "alert" : "status"} style={{ ...texte, color: erreur ? ROUGE : T.textSub }}>{m}</div>
   );
   const tuile = (cle, libelle, valeur, sous, couleur) => (
     <div key={cle} data-tuile={cle} style={{ border: `1px solid ${T.border}`, borderRadius: 10, padding: "8px 10px", minWidth: 0 }}>
-      <div style={{ fontSize: 10.5, color: T.textMuted, textTransform: "uppercase", letterSpacing: 0.5 }}>{libelle}</div>
+      <div style={{ fontSize: isMobile ? 12 : 10.5, color: T.textMuted, textTransform: "uppercase", letterSpacing: 0.5 }}>{libelle}</div>
       <div style={{ fontSize: 18, fontWeight: 800, color: couleur || T.text, marginTop: 2 }}>{valeur}</div>
-      {sous && <div style={{ fontSize: 10.5, color: T.textSub, marginTop: 2 }}>{sous}</div>}
+      {sous && <div style={{ fontSize: isMobile ? 12 : 10.5, color: T.textSub, marginTop: 2 }}>{sous}</div>}
     </div>
   );
   const grille = { display: "grid", gridTemplateColumns: isMobile ? "1fr 1fr" : "repeat(auto-fit, minmax(150px, 1fr))", gap: 8 };

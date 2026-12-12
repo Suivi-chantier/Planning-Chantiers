@@ -24,12 +24,12 @@ const slug = (s) => String(s || "chantier").trim().toLowerCase().replace(/\s+/g,
 
 function Modale({ T, titre, sousTitre, onClose, children }) {
   return (
-    <div onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.55)", zIndex: 1900, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
-      <div role="dialog" aria-label={titre} onClick={(e) => e.stopPropagation()}
+    <div className="modal-backdrop" onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.55)", zIndex: 1900, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
+      <div role="dialog" aria-label={titre} className="modal-box" onClick={(e) => e.stopPropagation()}
         style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: RADIUS.xl, width: "100%", maxWidth: 480, maxHeight: "92vh", overflowY: "auto", padding: 20, boxSizing: "border-box" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 4 }}>
           <div style={{ flex: 1, fontSize: FONT.lg.size, fontWeight: 800, color: T.text }}>{titre}</div>
-          <button type="button" onClick={onClose} title="Fermer" style={{ background: "transparent", border: `1px solid ${T.border}`, borderRadius: 7, padding: 6, display: "inline-flex", cursor: "pointer", color: T.textSub }}>
+          <button type="button" onClick={onClose} title="Fermer" aria-label="Fermer" style={{ background: "transparent", border: `1px solid ${T.border}`, borderRadius: 7, padding: 6, display: "inline-flex", cursor: "pointer", color: T.textSub }}>
             <Icon as={X} size={14}/>
           </button>
         </div>

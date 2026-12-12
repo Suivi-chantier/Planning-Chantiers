@@ -1,0 +1,25 @@
+name: Verify Alertes sur téléphone
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - 'src/Renovation/PageAlertes.jsx'
+      - 'src/Renovation/journalMaj.js'
+      - 'scripts/verif-mobile-alertes.mjs'
+      - '.github/workflows/verify-mobile-alertes.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Page Alertes sur téléphone (défilement, cibles au doigt, textes lisibles, journal)
+        run: node scripts/verif-mobile-alertes.mjs

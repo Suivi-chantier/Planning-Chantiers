@@ -17,7 +17,7 @@ import { LABELS_PAGES } from "../Navigation";
 export const MESSAGE_BLOC_A_VENIR = "Contenu de ce bloc : à venir dans une prochaine mise à jour.";
 
 /** Liens vers les pages du bloc (déjà filtrés sur les pages autorisées du rôle). */
-function LiensBloc({ liens, onOuvrirPage, T, accent }) {
+function LiensBloc({ liens, onOuvrirPage, T, accent, isMobile = false }) {
   if (!onOuvrirPage || !liens || liens.length === 0) return null;
   return (
     <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 12 }}>
@@ -27,6 +27,8 @@ function LiensBloc({ liens, onOuvrirPage, T, accent }) {
           background: "transparent", border: `1px solid ${T.border}`, borderRadius: RADIUS.md,
           padding: "5px 11px", color: accent, fontSize: FONT.xs.size + 1, fontWeight: 700,
           cursor: "pointer", fontFamily: "inherit",
+          // Téléphone : lien facile à toucher (40 px de haut au moins).
+          ...(isMobile ? { minHeight: 40, padding: "8px 14px", fontSize: 13 } : {}),
         }}>
           {LABELS_PAGES[id] || id}
           <Icon as={ArrowRight} size={12}/>
@@ -54,7 +56,7 @@ export function CadreBloc({ titre, icone, accent = "#FFC200", T, isMobile, liens
       <div data-bloc-du-jour={idBloc}>
         <MobileSection T={T} accent={accent} icon={icone} title={titre} summary={metrique} summaryTone={metriqueTon}>
           {children}
-          <LiensBloc liens={liens} onOuvrirPage={onOuvrirPage} T={T} accent={accent}/>
+          <LiensBloc liens={liens} onOuvrirPage={onOuvrirPage} T={T} accent={accent} isMobile/>
         </MobileSection>
       </div>
     );
