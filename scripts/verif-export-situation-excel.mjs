@@ -504,7 +504,9 @@ await test("12. bouton Exporter en Excel : import dynamique, PROVISOIRE, nom du 
   // Tâche 3b : PROVISOIRE pour un brouillon seulement, plus pour une situation validée.
   assert.match(ecran, /telechargerSituationExcel\(affichee, !figee\)/, "PROVISOIRE seulement pour un brouillon");
   assert.match(ecran, /provisoire: provisoire !== false/);
-  assert.match(ecran, /motifChantiersFinis: MOTIF_FINIS_A_VENIR/);
+  // Tâche 3c : la liste des chantiers finis de la situation (chantiersFinisPourExport), plus « à venir ».
+  assert.match(ecran, /chantiersFinisPourExport\(situation\)/);
+  assert.match(ecran, /exporterSituationExcel\(\{ situation, chantiersFinis, motifChantiersFinis, provisoire: provisoire !== false \}\)/);
   assert.match(ecran, /a\.download = nomFichier/, "nom du fichier donné par le module");
   assert.match(ecran, /Export Excel impossible/, "message d'erreur lisible");
   assert.equal(nomFichierExportSituation("2026-11-30"), "PROFERO_AVANCEMENT_301126.xlsx");

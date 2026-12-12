@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-12",
     type: "nouveaute",
+    titre: "Tableau d'avancement : valeur forcée avec motif, lignes saisies à la main, chantiers en litige et liste des chantiers finis",
+    pages: [{ id: "etats-financiers", label: "États financiers" }],
+    quoi: "Le tableau d'avancement couvre maintenant tout ce que contenait le classeur de l'intervenante. Quand un chiffre calculé n'est pas le bon, on peut le remplacer à la main, avec un motif obligatoire : la case reste marquée « forcée » et le motif est visible au survol et dans l'export Excel. Les chantiers qui n'existent pas dans l'application (litiges anciens, chantiers jamais créés) s'ajoutent comme lignes saisies à la main. Un chantier marqué « en litige » passe dans le bloc « Litiges / protocole en cours », hors total à provisionner. Les chantiers terminés apparaissent dans la liste « Chantiers finis », avec leur date de fin.",
+    comment: "États financiers → Avancement de chantier, sur une situation pas encore validée : cliquer sur une case pour forcer sa valeur (la case devient violette, les colonnes qui en dépendent suivent ; « Retirer le forçage » revient au calcul). Sous le tableau : « Lignes saisies à la main » (ajouter, modifier, supprimer, ou reprendre celles de la situation précédente) et « Chantiers en litige » (marquer un chantier en litige à partir d'une date, avec un motif ; « Lever le litige »). La liste « Chantiers finis » et la feuille du même nom dans l'export donnent le devis, le montant et la date de fin : c'est la date où le chantier est passé « terminé » dans sa fiche (désormais enregistrée à chaque changement de statut) ; pour les chantiers terminés avant cette mise à jour, la date est inconnue et la liste le dit. Une situation validée ne se modifie jamais : ses valeurs forcées et lignes saisies sont enregistrées avec elle et recopiées dans une version corrigée.",
+  },
+  {
+    date: "2026-12-12",
+    type: "nouveaute",
     titre: "Tableau d'avancement : « Valider la situation » l'enregistre pour de bon, et une version corrigée se crée sans effacer l'ancienne",
     pages: [{ id: "etats-financiers", label: "États financiers" }],
     quoi: "Une situation validée ne bouge plus : ses chiffres sont enregistrés tels qu'ils étaient affichés, même si un avancement passé est corrigé ensuite. Elle sert de colonne D (avancement de la situation précédente) à la situation suivante, ce qui fait aussi fonctionner le contrôle « avancement en baisse ». Si une erreur est découverte en réunion, on ne réécrit pas la situation : on crée une version corrigée, et l'ancienne reste consultable.",

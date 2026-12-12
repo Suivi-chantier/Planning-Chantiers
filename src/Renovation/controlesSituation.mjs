@@ -29,6 +29,18 @@
 // "devis_non_rattaches" | "devis_hors_tableau" | null), chantierId }.
 // Les alertes déjà produites par le calcul (factures non comptées, base
 // recalée) sont reprises dans les mêmes types, sans doublon.
+//
+// Tâche 3c — VALEURS FORCÉES ET LIGNES MANUELLES (aucune fausse alerte) :
+//   - une ligne saisie à la main (chantier hors application) ne passe pas par
+//     les contrôles « chantier » (avancement inconnu, heures, dérive, devis) :
+//     l'application n'en sait rien d'autre que ce qui est saisi ; seuls les
+//     contrôles de ligne (avancement en baisse, facturé au-delà) s'appliquent,
+//     sur les valeurs saisies ;
+//   - une case forcée remplace la valeur calculée dans les contrôles : E forcé
+//     → pas d'« avancement inconnu », dérive calculée sur E (et K, L) forcés,
+//     « heures sans avancement » non contrôlé (l'avancement n'est plus celui
+//     du journal) ; C forcé → écart devis / phasage sur C forcé ;
+//   - chaque case forcée est rappelée (information), avec la valeur calculée.
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { SEUIL_RATIO_DERIVE, SEUIL_ECART_VENDU_PCT, SEUIL_ECART_VENDU_EUR, ecartVenduDepasseSeuil } from "../chantierFinance.mjs";
@@ -48,6 +60,7 @@ export const TYPE_CONTROLE = Object.freeze({
   FACTURE_NON_RATTACHEE: "facture_non_rattachee",
   FACTURE_AU_DELA: "facture_au_dela_avancement",
   BASE_POINTS_EN_BAISSE: "base_points_en_baisse",
+  VALEUR_FORCEE: "valeur_forcee",
 });
 
 /** Les contrôles, dans l'ordre d'affichage, avec leur règle en clair. */
@@ -70,6 +83,8 @@ export const CONTROLES = Object.freeze([
     regle: "% facturé supérieur à l'avancement : provision négative (facturé d'avance). Pour information." },
   { type: TYPE_CONTROLE.BASE_POINTS_EN_BAISSE, libelle: "Briollay : points en baisse depuis la base",
     regle: "Chantier parti des chiffres de l'intervenante : les points d'avancement de l'application baissent depuis la date de base (l'avancement n'est pas baissé tout seul)." },
+  { type: TYPE_CONTROLE.VALEUR_FORCEE, libelle: "Valeurs forcées à la main",
+    regle: "Case dont la valeur calculée par l'application a été remplacée à la main, avec un motif (information) ; valeur forcée posée sur une ligne qui n'est plus dans le tableau (à vérifier). Les lignes saisies à la main ne passent pas par les contrôles des chantiers de l'application." },
 ]);
 
 export const MENTION_PAS_DE_PRECEDENTE = "pas de situation précédente pour comparer";
@@ -84,6 +99,16 @@ const str = (v) => (v == null ? "" : String(v).trim());
 const estConnue = (v) => v?.etat === ETAT_VALEUR.CONNUE;
 const EPS = 1e-9;
 const pad = (n) => String(n).padStart(2, "0");
+const NATURE = { C: "eur", F: "eur", I: "eur", Q: "eur", K: "h", L: "h", M: "h", N: "ratio", A: "texte", B: "texte" };
+const valeurCourte = (col, v) => {
+  if (typeof v !== "number") return String(v);
+  switch (NATURE[col]) {
+    case "eur": return eurCents(v);
+    case "h": return heuresFr(v);
+    case "ratio": return v.toLocaleString("fr-FR", { maximumFractionDigits: 2 });
+    default: return pctFr(v);
+  }
+};
 
 /**
  * Début de la période contrôlée : la date de la situation précédente validée,
@@ -139,7 +164,7 @@ export function controlerSituation({
   // Lignes par chantier : la première (devis principal, sinon la seule) porte
   // les alertes « chantier ».
   const parChantier = new Map();
-  lignes.forEach((l) => {
+  lignes.filter((l) => !l.saisieManuelle).forEach((l) => {
     const k = String(l.chantierId);
     if (!parChantier.has(k)) parChantier.set(k, []);
     parChantier.get(k).push(l);
@@ -156,6 +181,8 @@ export function controlerSituation({
     const fin = etats?.fin || null;
     const deb = etats?.debut || null;
     const E = l0.cellules.E;
+    const forcee = (col) => (l0.forcees || []).some((f) => f.colonne === col);
+    const valeurForcee = (col) => (forcee(col) && estConnue(l0.cellules[col]) ? { ...l0.cellules[col] } : null);
 
     // ── Avancement inconnu à la date ──
     if (!estConnue(E)) {
@@ -169,9 +196,10 @@ export function controlerSituation({
     }
 
     // ── Heures pointées dans la période, avancement inchangé (appli) ──
-    const avF = fin?.avancement; const avD = deb?.avancement;
-    const hF = fin?.heuresReelles; const hD = deb?.heuresReelles;
-    if (!fin || !deb) noter(TYPE_CONTROLE.HEURES_SANS_AVANCEMENT, `${nom} : données de la période absentes`);
+    const avF = valeurForcee("E") || fin?.avancement; const avD = deb?.avancement;
+    const hF = valeurForcee("K") || fin?.heuresReelles; const hD = deb?.heuresReelles;
+    if (forcee("E") || forcee("K")) noter(TYPE_CONTROLE.HEURES_SANS_AVANCEMENT, `${nom} : valeur forcée à la main (${forcee("E") ? "E" : "K"}), le journal n'est plus la référence`);
+    else if (!fin || !deb) noter(TYPE_CONTROLE.HEURES_SANS_AVANCEMENT, `${nom} : données de la période absentes`);
     else if (!estConnue(avF) || !estConnue(avD)) noter(TYPE_CONTROLE.HEURES_SANS_AVANCEMENT, `${nom} : avancement inconnu au ${dateFr(estConnue(avD) ? date : debut)}`);
     else if (!estConnue(hF) || !estConnue(hD)) noter(TYPE_CONTROLE.HEURES_SANS_AVANCEMENT, `${nom} : heures inconnues`);
     else {
@@ -183,7 +211,7 @@ export function controlerSituation({
     }
 
     // ── Dérive : heures réelles au-delà des heures attendues ──
-    const L = fin?.heuresPrevues;
+    const L = valeurForcee("L") || fin?.heuresPrevues;
     if (!fin || !estConnue(avF) || !estConnue(hF)) noter(TYPE_CONTROLE.DERIVE_HEURES, `${nom} : avancement ou heures inconnus`);
     else if (!estConnue(L)) noter(TYPE_CONTROLE.DERIVE_HEURES, `${nom} : heures prévues absentes`);
     else {
@@ -235,6 +263,17 @@ export function controlerSituation({
     }
   });
 
+  // ── Valeurs forcées (information) ──
+  [...lignes, ...(situation.litiges?.groupes || []).flatMap((g) => g.lignes || [])].forEach((l) => {
+    (l.forcees || []).forEach((f) => {
+      const c = l.cellules?.[f.colonne];
+      const calc = f.valeurCalculee;
+      const txt = (v) => (!v ? "inconnue" : v.etat === ETAT_VALEUR.CONNUE || v.etat === ETAT_VALEUR.PARTIELLE ? valeurCourte(f.colonne, v.valeur) : (v.motif || "inconnue"));
+      ajouter({ type: TYPE_CONTROLE.VALEUR_FORCEE, niveau: NIVEAU_ALERTE.INFORMATION, cle: l.cle, chantierId: l.chantierId,
+        message: `${l.libelle} : valeur forcée en ${f.colonne} (${txt(c)}${calc ? ` au lieu de ${txt(calc)} calculé` : ""}) — motif : « ${f.motif} ».` });
+    });
+  });
+
   // ── Devis signés non rattachés / sur un chantier à l'étude ──
   const nonRattaches = preparation?.nonRattaches || [];
   if (nonRattaches.length) {
@@ -273,6 +312,8 @@ export function controlerSituation({
       ajouter({ type: TYPE_CONTROLE.FACTURE_NON_RATTACHEE, niveau: NIVEAU_ALERTE.A_VERIFIER, cle, chantierId, message: `${prefixe}${a.message}` });
     } else if (a.code === "base_points_en_baisse") {
       ajouter({ type: TYPE_CONTROLE.BASE_POINTS_EN_BAISSE, niveau: NIVEAU_ALERTE.A_VERIFIER, cle, chantierId, message: `${prefixe}${a.message}` });
+    } else if (a.code === "forcage_sans_ligne") {
+      ajouter({ type: TYPE_CONTROLE.VALEUR_FORCEE, niveau: NIVEAU_ALERTE.A_VERIFIER, cle: null, chantierId: null, message: a.message });
     } else if (a.code === "base_plafonnee") {
       ajouter({ type: TYPE_CONTROLE.BASE_POINTS_EN_BAISSE, niveau: NIVEAU_ALERTE.INFORMATION, cle, chantierId, message: `${prefixe}${a.message}` });
     } else {

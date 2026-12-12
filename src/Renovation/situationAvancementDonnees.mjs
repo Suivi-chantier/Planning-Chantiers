@@ -37,6 +37,20 @@
 // archivé, ni « à l'étude » ni « perdu »). Un devis rattaché à un chantier hors
 // tableau (terminé, à l'étude, archivé) est listé avec la raison.
 //
+// TÂCHE 3c — LITIGES ET CHANTIERS FINIS (règles de François) :
+//   - un chantier en litige à la date de la situation (chantiers_litiges : du
+//     ≤ date, pas levé à la date) va dans le bloc « Litiges / protocole en
+//     cours », quel que soit son statut (sauf archivé) ;
+//   - un chantier « terminé » (non archivé) dont la date de fin (dernier
+//     passage en « terminé » du journal des statuts) tombe APRÈS le début de
+//     la période reste dans le tableau de cette situation (terminé dans la
+//     période, ou après la date : il était encore en cours) ; terminé dans la
+//     période, il figure AUSSI dans la liste « Chantiers finis » ;
+//   - les autres chantiers terminés (date de fin au plus tard au début de la
+//     période, ou INCONNUE) sont dans la liste « Chantiers finis » ; une date
+//     inconnue est dite, jamais inventée (on ne peut alors pas savoir s'il
+//     était encore en cours : la liste le dit).
+//
 // BASE INTERVENANTE (décision de François du 12/12/2026) : les chantiers qui
 // reçoivent un devis de l'affaire ProGBat 61 (Briollay, 7 lots) partent des
 // chiffres de l'intervenante ; tant que cette base n'est pas reprise
@@ -44,6 +58,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { estChantierActif, estChantierArchive, estChantierTermine, estChantierHorsExploitation } from "./chantierActif.mjs";
+import { litigeALaDate, noteLitige, dateFinChantier, lignesChantiersFinis } from "./situationAvancementSaisies.mjs";
 
 export const STATUT_DEVIS_ACCEPTE = 1;
 /** Affaires ProGBat dont les chantiers partent de la base de l'intervenante. */
@@ -226,7 +241,7 @@ export function rattacherDevis({ devis = [], chantiers = [], factures = [] } = {
 const raisonHorsTableau = (c) => {
   if (!c) return "chantier inconnu de l'application";
   if (estChantierArchive(c)) return "chantier archivé";
-  if (estChantierTermine(c)) return "chantier terminé (liste « Chantiers finis », tâche à venir)";
+  if (estChantierTermine(c)) return "chantier terminé (liste « Chantiers finis »)";
   if (estChantierHorsExploitation(c)) return `chantier ${str(c.statut) === "perdu" ? "perdu" : "à l'étude"}`;
   return "chantier hors exploitation";
 };
@@ -242,12 +257,31 @@ const raisonHorsTableau = (c) => {
  * @param {string} dateSituation "AAAA-MM-JJ" : un devis signé APRÈS cette date n'est pas compté
  * → { chantiers, operations, devis, baseRequise, nonRattaches, horsTableau, rattachements }
  */
-export function preparerSituation({ devis = [], chantiers = [], operations = [], factures = [], dateSituation } = {}) {
+export function preparerSituation({ devis = [], chantiers = [], operations = [], factures = [], dateSituation,
+  litiges = [], journalStatut = [], debutPeriode = null } = {}) {
   const date = str(dateSituation).slice(0, 10);
+  const debut = str(debutPeriode).slice(0, 10) || null;
   const rattachements = rattacherDevis({ devis, chantiers, factures });
   const chParId = new Map((chantiers || []).filter((c) => c?.id != null).map((c) => [String(c.id), c]));
-  const auTableau = (chantiers || []).filter((c) => estChantierActif(c));
+  // Tâche 3c : litiges à la date, chantiers terminés (date de fin du journal des statuts).
+  const litigeDe = new Map();
+  const fins = new Map();
+  (chantiers || []).filter((c) => c?.id != null && !estChantierArchive(c)).forEach((c) => {
+    const l = date ? litigeALaDate(litiges, c.id, date) : null;
+    if (l) { litigeDe.set(String(c.id), l); return; }
+    if (estChantierTermine(c)) fins.set(String(c.id), dateFinChantier(journalStatut, c.id));
+  });
+  const termineDansSituation = (c) => {
+    const f = fins.get(String(c.id));
+    return !!(f?.date && debut && f.date > debut);
+  };
+  const auTableau = (chantiers || []).filter((c) => c?.id != null && (litigeDe.has(String(c.id)) || estChantierActif(c) || termineDansSituation(c)));
   const idsTableau = new Set(auTableau.map((c) => String(c.id)));
+  const finisIds = [...fins.keys()].filter((id) => {
+    const f = fins.get(id);
+    return !f.date || !debut || f.date <= date;
+  });
+  const devisFinis = new Map(finisIds.map((id) => [id, []]));
 
   // Un devis signé après la date de la situation n'existe pas encore à cette date.
   const dateSignature = (d) => str(d.statut_le).slice(0, 10) || str(d.date_document).slice(0, 10) || null;
@@ -266,6 +300,9 @@ export function preparerSituation({ devis = [], chantiers = [], operations = [],
       motif: r.motif,
     };
     if (!r.chantierId) { nonRattaches.push({ ...resume, ambigu: r.ambigu }); return; }
+    if (devisFinis.has(String(r.chantierId))) {
+      devisFinis.get(String(r.chantierId)).push({ id: idDevis(d), code: str(d.code), affaire: cle(d.progbat_business_id), libelle: texteDevis(d.objet), montant_ht: nombre(d.montant_ht), avenant: str(d.nature) === "avenant" });
+    }
     if (!idsTableau.has(r.chantierId)) {
       const c = chParId.get(r.chantierId);
       horsTableau.push({ ...resume, chantierId: r.chantierId, chantierNom: str(c?.nom) || r.chantierId, raison: raisonHorsTableau(c) });
@@ -284,10 +321,26 @@ export function preparerSituation({ devis = [], chantiers = [], operations = [],
   horsTableau.sort(parDate);
 
   const ops = (operations || []).filter((o) => o?.id != null).map((o, i) => ({ id: o.id, nom: str(o.nom) || String(o.id), ordre: o.ordre ?? i }));
-  const chantiersCalcul = auTableau.map((c, i) => ({ id: c.id, nom: str(c.nom) || String(c.id), operation_id: c.operation_id ?? null, ordre: c.ordre ?? i }));
+  const chantiersCalcul = auTableau.map((c, i) => {
+    const l = litigeDe.get(String(c.id));
+    const f = fins.get(String(c.id));
+    return {
+      id: c.id, nom: str(c.nom) || String(c.id), operation_id: c.operation_id ?? null, ordre: c.ordre ?? i,
+      ...(l ? { litige: true, noteLitige: noteLitige(l) + (estChantierActif(c) ? "" : ` (statut actuel : ${str(c.statut) || "inconnu"})`) } : {}),
+      ...(!l && f?.date && f.date <= date ? { termineLe: f.date } : {}),
+    };
+  });
+  // Liste « Chantiers finis », dans l'ordre des dates de fin (inconnues à la fin).
+  const finis = finisIds.map((id) => {
+    const c = chParId.get(id); const f = fins.get(id);
+    return { chantierId: id, nom: str(c?.nom) || id, operationId: c?.operation_id ?? null, dateFin: f.date, motifDateFin: f.motif, sourceDateFin: f.source,
+      dansPeriode: !!(f.date && debut && f.date > debut), devis: devisFinis.get(id) || [] };
+  }).sort((a, b) => (a.dateFin ? 0 : 1) - (b.dateFin ? 0 : 1) || String(b.dateFin || "").localeCompare(String(a.dateFin || "")) || String(a.nom).localeCompare(String(b.nom), "fr"));
   return {
     chantiers: chantiersCalcul, operations: ops, devis: devisTableau, baseRequise: [...baseRequise],
     nonRattaches, horsTableau, rattachements,
+    chantiersFinis: lignesChantiersFinis(finis), nbChantiersFinis: finis.length,
+    nbLitiges: litigeDe.size,
   };
 }
 
