@@ -90,10 +90,10 @@ Statuts : à faire, en cours, en attente de François, en ligne, bloquée, aband
 | 0 | Validation des sections de François | en ligne | François | Réponse de François notée au journal (12/12/2026) | — |
 | 1 | Inventaire (fichier généré : workflow → scripts → préparation) + script `verif-regroupement-verifications.mjs` qui échoue si un script inventorié n'est plus lancé | en ligne | automatique | Contrôle vert ; 346 scripts `verif-*` inventoriés | #626 |
 | 2 | Vérifier comment `main` bloque la fusion (contrôles exigés nommément ou non) | en ligne | automatique, arrêt si la règle de blocage doit changer | Constat au journal (12/12/2026) : aucun changement de réglage nécessaire | — (enquête) |
-| 3 | Série unique « Vérifications » : travail `rapides` (une étape nommée par script) + travail final `verify` qui échoue si un travail a échoué ou a été ignoré ; essai d'un lot volontairement rouge (fusion refusée) ; filet adapté ; retrait des séries « sans préparation » remplacées | en cours | automatique | Filet vert, essai rouge = fusion bloquée, durée avant / après relevée | — |
-| 4 | Travail `base-embarquee` (une installation PGlite partagée) dans la série unique ; retrait des séries remplacées | à faire | automatique | Idem | — |
-| 5 | Travail `construction` (un seul `npm ci` + une seule construction, + scripts qui ont besoin de `npm ci`) ; retrait des séries remplacées | à faire | automatique | Idem | — |
-| 6 | Cas particuliers restants (factures v2, copies des Edge Functions, `git fetch`…) et code mort (étape passerelles lot 4 liée à une ancienne branche) | à faire | automatique | Plus aucune série isolée hors cas justifiés au journal | — |
+| 3 | Série unique « Vérifications » : travaux `rapides-1/2/3` (une étape nommée par script) + travail final `verify` qui échoue si un travail a échoué ou a été ignoré ; essai d'un lot volontairement rouge ; filet adapté ; retrait des séries « sans préparation » remplacées | en ligne | automatique | Filet vert ; essai rouge = fusion bloquée ; 115 séries retirées | #634 |
+| 4 | Travail `base-embarquee` (une installation PGlite partagée) dans la série unique ; retrait des séries remplacées | en cours | automatique | Idem | — |
+| 5 | Travail `construction` (un seul `npm ci` + une seule construction, + scripts qui ont besoin de `npm ci`) ; retrait des séries remplacées | en cours | automatique | Idem | — |
+| 6 | Cas particuliers restants (factures v2, copies des Edge Functions, `git fetch`…) et code mort (étape passerelles lot 4 liée à une ancienne branche) ; regroupement des séries arrivées pendant le projet (9 `verify-mobile-*`…) et ajout de leurs commandes à l'inventaire | à faire | automatique | Plus aucune série isolée hors cas justifiés au journal | — |
 | 7 | Nouvelle règle dans `CLAUDE.md` et `docs/projets/_modele.md` | à faire | François | Accord de François noté au journal | — |
 
 Points d'attention relevés en préparant (12/12/2026) :
@@ -151,6 +151,19 @@ Points d'attention relevés en préparant (12/12/2026) :
   fusionnées l'une après l'autre. Les 6 séries sans filtre de chemins ne sont
   retirées qu'une fois la série unique en place.
 
+- 12/12/2026 — Tâche 3 : chaque étape d'un lot porte `if: !cancelled()`
+  (toutes les vérifications tournent même après un échec, pour voir d'un coup
+  toutes celles qui échouent ; le lot reste rouge). Accepté. 28 scripts
+  `verif-*` qui vérifiaient eux-mêmes leur branchement en lisant leur ancienne
+  série lisent désormais `verifications.yml` (seul changement).
+- 12/12/2026 — Pendant le projet, d'autres demandes de fusion continuent de
+  créer des séries isolées (9 `verify-mobile-*`, #628 et #638). Elles sont
+  ajoutées au périmètre de la tâche 6. La tâche 7 (nouvelle règle dans
+  `CLAUDE.md`) devient d'autant plus utile : sans elle, le nombre de séries
+  remonte.
+- 12/12/2026 — Tâches 4 et 5 lancées en parallèle, chacune dans une copie
+  séparée du dépôt (elles modifient toutes deux `verifications.yml`).
+
 ## Comptes rendus
 
 **Tâche 1 — en ligne (#626).** Inventaire : 179 séries déclenchées sur une
@@ -165,3 +178,14 @@ branche (code mort) ; `verify-planning-baseline-v1` installe PGlite 0.3 au
 lieu de 0.5.8.
 
 **Tâche 2 — en ligne (enquête, aucun fichier).** Voir journal du 12/12/2026.
+
+**Tâche 3 — en ligne (#634).** Série unique « Vérifications » (sans filtre
+de chemins) : 134 commandes reprises dans 3 lots parallèles + contrôle final
+`verify`. 115 séries retirées ; 74 séries restent sur une demande de fusion
+(au lieu de 179). Essai d'un lot volontairement rouge : contrôle final rouge,
+fusion **bloquée**, alors que les 7 autres contrôles `verify` étaient verts —
+un seul `verify` rouge suffit à bloquer. Durée totale sur la tête finale :
+2 min 03 s avec 8 séries (contre 2 min 50 s avec 100 séries sur #624 mesuré
+de la même façon) ; la série « Vérifications » seule prend 1 min 36 s, le
+reste attend les tâches 4 et 5.
+
