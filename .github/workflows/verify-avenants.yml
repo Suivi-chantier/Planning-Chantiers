@@ -1,4 +1,4 @@
-name: Verify Avenants (avenants rattachés à leur chantier initial, tâches 1 à 3)
+name: Verify Avenants (avenants rattachés à leur chantier initial, tâches 1 à 5)
 
 on:
   push:
@@ -11,6 +11,9 @@ on:
       - 'src/Renovation/ParcoursChiffrage.jsx'
       - 'src/Renovation/CreationDepuisOperations.jsx'
       - 'src/Renovation/BlocAvenantChantier.jsx'
+      - 'src/Renovation/AvenantsChantierFiche.jsx'
+      - 'src/Renovation/bandeauFicheChantier*'
+      - 'src/Renovation/chantierActif*'
       - 'src/Renovation/PageChantiers.jsx'
       - 'src/Renovation/PageOperations.jsx'
       - 'src/Renovation/BrancheAvenant.jsx'
@@ -39,5 +42,5 @@ jobs:
           node-version: '22'
       - name: PostgreSQL embarqué (PGlite, sans modifier package.json)
         run: npm install --no-save --no-package-lock @electric-sql/pglite@0.5.8
-      - name: Devis classique par défaut, avenants numérotés, nom automatique, logements hors avenants, chantier initial introuvable / archivé visible, colonne lue et écrite, migration additive (pas soi-même, pas d'avenant d'avenant, même opération), création d'un avenant et réglage « Avenant de » de la fiche, avenants en branche sur la page Opération et la liste, compteurs de logements hors avenants, totaux inchangés
+      - name: Devis classique par défaut, avenants numérotés, nom automatique, logements hors avenants, chantier initial introuvable / archivé visible, colonne lue et écrite, migration additive (pas soi-même, pas d'avenant d'avenant, même opération), création d'un avenant et réglage « Avenant de » de la fiche, avenants en branche sur la page Opération et la liste, compteurs de logements hors avenants, totaux inchangés, fiche chantier (lien avenant ↔ chantier initial, chiffres « avenants compris » additionnés, incomplet nommé)
         run: node scripts/verif-avenants.mjs
