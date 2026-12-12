@@ -1,0 +1,118 @@
+# Projet : Avenants rattachés à leur chantier initial (en branche)
+
+Règles complètes : `CLAUDE.md`, section « Projets longs : travail en autonomie ».
+
+> Sections de François rédigées le 12/12/2026 à partir de la conversation avec
+> Claude (cas déclencheur : opération Kathleen BILLAUD, où l'avenant « Faux
+> plafond entrée » apparaît comme un 2ᵉ logement à côté de KATHLEEN T2).
+> Proposition validée par François le 12/12/2026 (« Oui, oui et oui, oui » :
+> réponses A, B, C et D ci-dessous).
+
+---
+
+<!-- Sections de François : Claude ne les modifie jamais. -->
+
+## Objectif métier
+
+Distinguer un devis classique (un chantier) d'un avenant. Un avenant crée
+toujours un chantier, comme aujourd'hui (avec son phasage, son planning, sa
+facturation), mais ce chantier est relié à un chantier initial, en forme de
+branche : on voit d'un coup d'œil que « Faux plafond entrée » est un avenant de
+KATHLEEN T2, et non un nouveau logement.
+
+## Règles et invariants
+
+- Respecter `CLAUDE.md` : modules de calcul purs `.mjs` avec leur façade `.js`,
+  entrée dans `src/Renovation/journalMaj.js`, scripts `verif-*` branchés dans un
+  workflow.
+- **A (oui)** : un avenant ne compte plus comme un logement de l'opération
+  (compteurs « N logements », « x/N logements chiffrés », étapes du cycle de
+  vie).
+- **B (oui)** : dans ProGBat, le devis d'un avenant part comme avenant du devis
+  initial (même affaire ProGBat), et non comme un nouveau devis séparé.
+- **C (oui)** : les avenants déjà créés comme chantiers séparés sont rattachés à
+  leur chantier initial (au minimum « Kathleen BILLAUD — Faux plafond entrée »
+  sous KATHLEEN T2). La liste est présentée à François avant application.
+- Un avenant reste un chantier à part entière : phasage, planning, relevés,
+  facturation, QCD inchangés dans leur fonctionnement.
+- Un avenant appartient à la même opération que son chantier initial et en
+  reprend le client, le chargé d'affaires et l'adresse.
+- Un avenant ne peut pas avoir lui-même d'avenant (une seule profondeur de
+  branche) : un nouvel avenant se rattache toujours au chantier initial.
+- **Chiffres inchangés** : les totaux d'une opération (vendu, production,
+  marge, facturé) restent identiques au centime près, puisqu'ils additionnent
+  déjà tous les chantiers. Les chiffres « avenants compris » d'un chantier
+  initial sont une somme des chiffres déjà calculés, sans recalcul parallèle.
+- Une impossibilité reste visible : un avenant dont le chantier initial est
+  archivé ou introuvable le dit, il n'est pas affiché comme un devis classique.
+
+## Hors périmètre
+
+- La fusion d'un avenant dans le phasage du chantier initial (l'avenant garde
+  son propre phasage).
+- La logique « hors devis à arbitrer → avenant » des tâches (déjà existante,
+  inchangée).
+- La modification des tableaux de situations d'avancement, qui gèrent déjà
+  devis principal et avenants ProGBat.
+
+## Description des étapes
+
+1. La base sait qu'un chantier est un avenant de tel chantier initial.
+2. À la création (« Nouveau chiffrage », « Ajouter un chantier »), on choisit
+   « Devis classique » ou « Avenant à un chantier existant » ; l'avenant reprend
+   les informations du chantier initial et reçoit un nom automatique
+   (« KATHLEEN T2 — Avenant 1 — Faux plafond entrée »).
+3. Sur la page Opération et la liste des opérations, les avenants s'affichent
+   sous leur chantier initial, décalés et reliés par un trait ; les compteurs de
+   logements ne les comptent plus.
+4. La fiche d'un chantier initial liste ses avenants ; la fiche d'un avenant
+   renvoie au chantier initial.
+5. Le chantier initial affiche aussi ses chiffres « avenants compris ».
+6. Le devis d'un avenant part dans ProGBat comme avenant du devis initial.
+7. Les avenants existants sont rattachés à leur chantier initial.
+
+## Validation automatique
+
+(Vide : règle par défaut de `CLAUDE.md`.)
+
+---
+
+<!-- Sections de Claude : mises à jour après chaque tâche et avant tout arrêt. -->
+
+## Tâches
+
+| N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
+|----|-------|--------|------------|--------------------|-------------------|
+| 1 | Base : colonne `chantier_parent_id` sur `chantiers` (lien vers le chantier initial, vide = devis classique ; garde-fous : pas soi-même, pas d'avenant d'avenant) ; lecture / écriture dans `chantiersDonnees.js` ; module pur `avenants.mjs` (est un avenant, avenants d'un chantier, numéro d'avenant, nom automatique, logements hors avenants, parent introuvable) + `verif-avenants.mjs` branché | en cours | Migration additive (auto) ; aucun écran | Colonne présente, tous les chantiers existants lus « devis classique » ; contrôles verts | — |
+| 2 | Création : choix « Devis classique / Avenant à un chantier existant » dans « Nouveau chiffrage » et « Ajouter un chantier » ; héritage opération, client, chargé d'affaires, adresse ; nom automatique ; possibilité de rattacher / détacher un chantier existant depuis sa fiche ; entrée `journalMaj.js` | à faire | Auto | Un avenant créé sur une opération d'essai porte bien son chantier initial | — |
+| 3 | Page Opération (tableau de bord, cycle de vie, QCD, Financier, Facturation) et liste des opérations : avenants en branche sous leur chantier initial ; compteurs de logements hors avenants ; entrée `journalMaj.js` | à faire | Auto ; totaux d'opération identiques | Totaux d'opération inchangés sur les vrais chantiers ; compteurs corrects | — |
+| 4 | Fiche chantier : lien « Avenant de … » sur un avenant, liste « Avenants » sur le chantier initial ; entrée `journalMaj.js` | à faire | Auto | Liens visibles dans les deux sens | — |
+| 5 | Chiffres « avenants compris » sur le chantier initial (vendu, facturé, marge, avancement), somme des chiffres existants ; entrée `journalMaj.js` | à faire | Chiffres financiers : tableau avant / après (aucun chiffre existant ne doit bouger) | Tableau avant / après sur les vrais chantiers | — |
+| 6 | ProGBat : le devis d'un avenant est envoyé comme avenant de l'affaire ProGBat du chantier initial ; entrée `journalMaj.js` | à faire | Auto ; arrêt si cela demande de toucher aux droits | Envoi vérifié sans écrire dans ProGBat réel tant que non validé | — |
+| 7 | Reprise : rattacher les avenants existants à leur chantier initial ; liste et simulation, puis **arrêt** | à faire | **Arrêt** : reprise de données | Liste validée par François, sauvegarde datée | — |
+
+## Journal des décisions
+
+- 12/12/2026 — Projet créé. Réponses de François : A oui (avenant hors
+  compteurs de logements), B oui (avenant ProGBat sur la même affaire), C oui
+  (rattacher Faux plafond entrée à KATHLEEN T2), D oui (mener le projet).
+- 12/12/2026 — Candidats repérés dans la base pour la tâche 7 (à confirmer par
+  François au moment de la reprise) : « Kathleen BILLAUD — Faux plafond entrée »
+  → KATHLEEN T2 (confirmé) ; « PROD'HOMME LES PONTS DE CE (DEVIS
+  COMPLÉMENTAIRE) » → PROD'HOMME LES PONTS DE CE ; « MONTILLERS (DEVIS
+  COMPLÉMENTAIRE) » → chantier initial à préciser (4 appartements) ; « Sablé
+  Île – R+2 appartement 1 (lot 06) – reprise en T2 » → à préciser (variante ou
+  avenant ?).
+
+- 12/12/2026 — Réponse de François à l'arrêt avant la tâche 1 : « Oui, je
+  t'autorise, vas-y » (modifier la base et mettre en ligne seule pour ce
+  projet). Reprise de la tâche 1.
+
+## Comptes rendus
+
+- 12/12/2026 — Arrêt avant la tâche 1 : le lancement de l'agent chargé de la
+  tâche 1 (modification de la base, demande de fusion, fusion et mise en
+  ligne) a été refusé par la configuration de sécurité de la session. Rien n'a
+  été modifié dans la base ni dans l'application. Conformément à CLAUDE.md,
+  pas de contournement. Question à François : « Autorises-tu cette session à
+  modifier la base et mettre en ligne seule pour ce projet ? »
