@@ -32,6 +32,7 @@ import { resteALivrer, ajouterReliquats, libelleBon, numeroBon, texteReste, TYPE
 import { Icon } from "../ui";
 import { MobileHero, MobileTabs, CARD_SHADOW, HeroTuile } from "../mobileUI";
 import { useIsMobile } from "../hooks";
+import { cssMobileAchatsFinance } from "./mobileAchatsFinance.js";
 import { STATUT_FG } from "./facturesFraisGeneraux.js";
 import { estFournisseurSousTraitant, mentionTvaFacture, natureParDefautLignes, propositionChantierFacture, texteMotifProposition, prestationSousTraitee, montantPrestation, lignesPrestation, incertitudesAAfficher, montantsTvaAEnregistrer, tvaAttendueNulle } from "./facturesSousTraitant.js";
 import {
@@ -303,8 +304,8 @@ function HistoDetail({ item, chantiersMap, fournisseur = null, T, acc, onClose, 
   return (
     <>
       <div onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.6)", zIndex: 1000 }} />
-      <div onClick={onClose} style={{ position: "fixed", inset: 0, zIndex: 1001, display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
-        <div onClick={e => e.stopPropagation()} style={{
+      <div onClick={onClose} className="fenetre-mobile-fond" style={{ position: "fixed", inset: 0, zIndex: 1001, display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
+        <div onClick={e => e.stopPropagation()} className="fenetre-mobile" style={{
           background: T.surface, width: "100%", maxWidth: 620, maxHeight: "92vh",
           borderTopLeftRadius: RADIUS.xl, borderTopRightRadius: RADIUS.xl,
           display: "flex", flexDirection: "column", overflow: "hidden", boxShadow: "0 -8px 40px rgba(0,0,0,0.4)",
@@ -1311,6 +1312,9 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
     background: T.bg, color: T.text, fontFamily: "inherit",
     padding: SPACING.lg, paddingBottom: 96, maxWidth: 860, margin: "0 auto", boxSizing: "border-box",
   };
+  // Téléphone (tâche 13d) : textes ≥ 12 px, cibles ≥ 40 px, cases agrandies,
+  // sur toutes les étapes (accueil, capture, revue). Sans effet sur ordinateur.
+  const styleMobile = <style>{cssMobileAchatsFinance("rappro-page")}</style>;
 
   const Header = ({ titre, onBack }) => (
     <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: SPACING.lg }}>
@@ -1754,7 +1758,8 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
     );
 
     return (
-      <div className="rappro-accueil" style={{ ...page, maxWidth: 1240, width: "100%", padding: isMobile ? "14px 12px" : "28px 32px", paddingBottom: isMobile ? 150 : 96 }}>
+      <div className="rappro-accueil rappro-page" style={{ ...page, maxWidth: 1240, width: "100%", padding: isMobile ? "14px 12px" : "28px 32px", paddingBottom: isMobile ? 150 : 96 }}>
+        {styleMobile}
         {hero}
         <div style={{ marginBottom: SPACING.md }}>
           <MobileTabs tabs={onglets} value={ongletAccueil} onChange={setOngletAccueil} accent={acc.accent} onAccent={acc.onAccent} T={T} />
@@ -1799,7 +1804,8 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
   // ════════════ CAPTURE (multi-pages) ════════════
   if (step === "capture") {
     return (
-      <div style={page}>
+      <div className="rappro-page" style={page}>
+        {styleMobile}
         <Header titre="Nouvelle facture" onBack={() => setStep("home")} />
 
         {/* Choix au début : facture de chantier (BL, coûts chantier) ou frais généraux (ni BL ni chantier). */}
@@ -1897,7 +1903,8 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
   // ════════════ ANALYSE ════════════
   if (step === "analyzing") {
     return (
-      <div style={{ ...page, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minHeight: "70vh" }}>
+      <div className="rappro-page" style={{ ...page, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minHeight: "70vh" }}>
+        {styleMobile}
         {photos[0]?.preview && photos[0]?.mediaType !== "application/pdf" && <img src={photos[0].preview} alt="" style={{ width: 160, height: 160, objectFit: "cover", borderRadius: RADIUS.lg, marginBottom: SPACING.lg, opacity: 0.5 }} />}
         <Icon as={Loader2} size={34} color={acc.accent} className="spin" />
         <div style={{ marginTop: SPACING.md, fontSize: FONT.md.size, fontWeight: 600 }}>Analyse de la facture…</div>
@@ -1912,7 +1919,8 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
   // ════════════ REVUE — FACTURE DE FRAIS GÉNÉRAUX (sans BL) ════════════
   if (nature === NATURE_FRAIS_GENERAUX) {
     return (
-      <div style={page}>
+      <div className="rappro-page" style={page}>
+        {styleMobile}
         <Header titre="Facture de frais généraux" onBack={retourAccueil} />
         {bandeauAttribution}
         <RevueFactureFraisGeneraux T={T} acc={acc} encadreAvoir={encadreAvoir} avoirBloque={avoirBloque}
@@ -1934,7 +1942,8 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
   const nbARegrouper = bls.filter(b => blStatut(b) === "manquant" && regroupementOuvert(b)).length;
 
   return (
-    <div style={page}>
+    <div className="rappro-page" style={page}>
+      {styleMobile}
       <Header titre="Rapprocher la facture" onBack={retourAccueil} />
       {encadreAvoir}
       {encadreDevise}

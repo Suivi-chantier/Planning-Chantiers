@@ -108,8 +108,8 @@ export default function PanneauLiaisonBanque({
     : "pièce introuvable (supprimée ou illisible)";
 
   return (
-    <div data-banque-panneau-liaison onClick={onFermer} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", zIndex: 1000, display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
-      <div onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Lier le débit à ses pièces"
+    <div data-banque-panneau-liaison className="fenetre-mobile-fond" onClick={onFermer} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", zIndex: 1000, display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
+      <div onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Lier le débit à ses pièces" className="fenetre-mobile"
         style={{ background: T.bg, width: "100%", maxWidth: 760, maxHeight: "92vh", overflowY: "auto", borderRadius: `${RADIUS.lg}px ${RADIUS.lg}px 0 0`, padding: SPACING.lg, boxSizing: "border-box" }}>
         <div style={{ display: "flex", alignItems: "flex-start", gap: 10, marginBottom: SPACING.md }}>
           <div style={{ width: 36, height: 36, borderRadius: RADIUS.md, background: acc.bg10, color: acc.accent, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
