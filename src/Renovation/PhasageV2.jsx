@@ -375,7 +375,7 @@ function PrevisionnelEditor({ prev, updatePrev, chantier, T, acc, onGenerer }) {
   );
 }
 
-function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxMOPrev = 0, tauxFG = null, T, branch = "renovation", profil = null, onOuvrirOperation = null }) {
+function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxMOPrev = 0, tauxFG = null, T, branch = "renovation", profil = null, onOuvrirOperation = null, onOuvrirChantier = null }) {
   const acc = getBranchAccent(branch);
 
   // ── État ────────────────────────────────────────────────────────────────
@@ -2898,6 +2898,20 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
                 l'opération du chantier ouvert (absent sans opération ou si le
                 rôle n'a pas la page Opérations). Modification non enregistrée :
                 on demande confirmation avant de quitter. */}
+            {/* Retour à la fiche du chantier ouvert (absent si le rôle n'a pas
+                la fiche chantier) ; même confirmation que le retour opération. */}
+            {onOuvrirChantier && chantierId && chantiers.some(c => String(c.id) === String(chantierId)) && (
+              <button type="button"
+                onClick={() => {
+                  if (nonEnregistre && !window.confirm("Une modification du phasage n'est pas encore enregistrée. Quitter quand même ?")) return;
+                  onOuvrirChantier(chantierId);
+                }}
+                title="Retour à la fiche de ce chantier"
+                style={{ display: "inline-flex", alignItems: "center", gap: 5, background: "transparent", border: "none",
+                  padding: 0, color: "inherit", fontFamily: "inherit", fontSize: "inherit", fontWeight: 800, cursor: "pointer" }}>
+                <Icon as={ArrowLeft} size={13}/> Fiche chantier
+              </button>
+            )}
             {(() => {
               const opId = onOuvrirOperation && chantierId
                 ? chantiers.find(c => String(c.id) === String(chantierId))?.operation_id : null;
