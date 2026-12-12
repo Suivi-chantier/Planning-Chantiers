@@ -16,6 +16,7 @@ import { BadgeStatut } from "./ComposantsCommerciaux.jsx";
 import { VoyantQCDLogement } from "./QCDOperation.jsx";
 import { CARD_SHADOW } from "../mobileUI";
 import { useIsMobile } from "../hooks";
+import { ListChecks } from "lucide-react";
 
 // Lot 5 : ce bloc est aussi LA liste des chantiers de la fiche Opération
 // (porte d'entrée) : chaque chantier, son statut, sa mini-frise ; un clic
@@ -29,7 +30,9 @@ import { useIsMobile } from "../hooks";
 // Tâche 10 (présentation, 05/12/2026) : carte surélevée comme les autres
 // pages refaites ; sur téléphone, chaque logement devient une petite carte
 // (nom et statut, puis la frise, puis avancement et voyants). Mêmes données.
-export default function SyntheseCycleVieOperation({ T, chantiersOp = [], phasagesParChantier = {}, onOpenChantier = null, infosParChantier = null }) {
+// 12/12/2026 : la page Phasage n'est plus dans le menu ; chaque logement a ici
+// son bouton « Phasage » (onOuvrirPhasage, absent si le rôle n'a pas la page).
+export default function SyntheseCycleVieOperation({ T, chantiersOp = [], phasagesParChantier = {}, onOpenChantier = null, onOuvrirPhasage = null, infosParChantier = null }) {
   const [lignes, setLignes] = useState({ charge: false, liste: [], erreur: null });
   const isMobile = useIsMobile();
   const ids = chantiersOp.map((c) => c.id).join("|");
@@ -61,7 +64,7 @@ export default function SyntheseCycleVieOperation({ T, chantiersOp = [], phasage
   return (
     <div style={{ border: `1px solid ${border}`, borderRadius: 16, padding: "14px 16px", marginBottom: 16, background: T.surface || "transparent", boxShadow: CARD_SHADOW }}>
       <div style={{ fontSize: FONT.xs.size, fontWeight: 700, color: textMuted, letterSpacing: 1, textTransform: "uppercase", marginBottom: 8 }}>
-        {infosParChantier ? "Logements et cycle de vie" : "Chantiers et cycle de vie"} <span style={{ textTransform: "none", letterSpacing: 0, fontWeight: 500 }}>— synthèse en lecture seule (les étapes se valident sur chaque fiche chantier{onOpenChantier ? " : cliquez sur un chantier pour l'ouvrir" : ""})</span>
+        {infosParChantier ? "Logements et cycle de vie" : "Chantiers et cycle de vie"} <span style={{ textTransform: "none", letterSpacing: 0, fontWeight: 500 }}>— synthèse en lecture seule (les étapes se valident sur chaque fiche chantier{onOpenChantier ? " : cliquez sur un chantier pour l'ouvrir" : ""}{onOuvrirPhasage ? ", sur « Phasage » pour ouvrir son phasage" : ""})</span>
       </div>
       {!lignes.charge ? (
         <div style={{ fontSize: FONT.sm.size, color: textMuted, fontStyle: "italic" }}>Chargement…</div>
@@ -101,6 +104,17 @@ export default function SyntheseCycleVieOperation({ T, chantiersOp = [], phasage
             {!isMobile && <span style={{ width: 9, height: 9, borderRadius: 3, background: c.couleur || "#888", flexShrink: 0 }}/>}
             <span style={{ color: onOpenChantier ? text : textSub, fontWeight: 700, minWidth: isMobile ? 0 : 140, flex: isMobile ? 1 : undefined, textDecoration: onOpenChantier ? "underline" : "none", textDecorationColor: border }}>{c.nom}</span>
             <BadgeStatut statut={c.statut}/>
+            {onOuvrirPhasage && (
+              <button type="button"
+                onClick={(e) => { e.stopPropagation(); onOuvrirPhasage(c.id); }}
+                onKeyDown={(e) => e.stopPropagation()}
+                title={`Ouvrir le phasage du chantier ${c.nom}`}
+                style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: FONT.xs.size, fontWeight: 700,
+                  color: text, background: "transparent", border: `1px solid ${border}`, borderRadius: RADIUS.pill,
+                  padding: "2px 10px", cursor: "pointer", fontFamily: "inherit" }}>
+                <ListChecks size={12}/> Phasage
+              </button>
+            )}
             {isMobile && <span style={{ flexBasis: "100%", height: 0 }}/>}
             {!lignes.charge ? null
               : lignes.erreur ? <span style={{ color: "#e15a5a" }}>frise indisponible</span>

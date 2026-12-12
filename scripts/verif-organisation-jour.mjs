@@ -313,8 +313,8 @@ test("11. modèle « Conducteur de travaux » valide", () => {
   const menu = menuDuRole("conducteur");
   const no = { ordre: null, jours: M };
   assert.deepEqual([LUNDI, MARDI, MERCREDI, JEUDI, VENDREDI].map((d) => O.pageDArrivee(menu, no, d)),
-    ["bilan-semaine", "operations", "plans", "alertes", "planning"]);
-  assert.deepEqual(O.ordreDesPages(menu, no, JEUDI).slice(0, 4), ["alertes", "retours-terrain", "phasage-v2", "planning"]);
+    ["bilan-semaine", "operations", "plans", "operations", "planning"]);
+  assert.deepEqual(O.ordreDesPages(menu, no, JEUDI).slice(0, 2), ["operations", "planning"]);
 });
 
 // ═══ 6. Pureté ═════════════════════════════════════════════════════════════
@@ -360,9 +360,9 @@ test("14. barre du bas : organisation du jour active = exactement l'ordre de la 
       assert.ok(memeEnsemble(pages, bas), "aucune page ne disparaît");
     }
   }
-  // Raccourcis du jeudi pour le conducteur (4 premiers).
-  assert.deepEqual(O.ordreBarreDuBas(basDuRole("conducteur"), menuDuRole("conducteur"), no, JEUDI).slice(0, 4),
-    ["alertes", "retours-terrain", "phasage-v2", "planning"]);
+  // Raccourcis du jeudi pour le conducteur (Phasage, Alertes et Retours du terrain ne sont plus dans le menu).
+  assert.deepEqual(O.ordreBarreDuBas(basDuRole("conducteur"), menuDuRole("conducteur"), no, JEUDI).slice(0, 2),
+    ["operations", "planning"]);
 });
 
 test("15. Navigation.jsx et App.jsx branchés sur le module ; date du jour unique", () => {
@@ -394,7 +394,7 @@ test("16. page d'arrivée à l'ouverture : une fois, jamais sur une demande expl
   const no = { ordre: ["planning", "dashboard"], jours: O.copieModeleConducteurTravaux() };
   const base = { pagesAutorisees: menu, navOrder: no };
   assert.deepEqual([LUNDI, MARDI, MERCREDI, JEUDI, VENDREDI].map((dateIso) => O.pageAOuvrirAuDemarrage({ ...base, dateIso })),
-    ["bilan-semaine", "operations", "plans", "alertes", "planning"]);
+    ["bilan-semaine", "operations", "plans", "operations", "planning"]);
   for (const d of [SAMEDI, DIMANCHE]) assert.equal(O.pageAOuvrirAuDemarrage({ ...base, dateIso: d }), null, `week-end ${d}`);
   assert.equal(O.pageAOuvrirAuDemarrage({ ...base, dateIso: LUNDI, dejaDecide: true }), null, "jamais une seconde fois");
   assert.equal(O.pageAOuvrirAuDemarrage({ ...base, dateIso: LUNDI, demandeExplicite: true }), null, "lien ?page= / notification prioritaire");
@@ -485,7 +485,7 @@ test("19. ecrireJours : objet { ordre, jours } ; ordre et « ordre habituel aujo
   // L'ordre du jour suit l'organisation enregistrée.
   const menu = menuDuRole("conducteur");
   assert.deepEqual(O.ordreDesPages(menu, v1, LUNDI).slice(0, 2), ["bilan-semaine", "capture-cmd"]);
-  assert.equal(O.pageDArrivee(menu, v1, JEUDI), "alertes");
+  assert.equal(O.pageDArrivee(menu, v1, JEUDI), "operations");
 });
 
 test("20. ecrireJours : saisie du formulaire normalisée, jours vides retirés, rien de rempli = suppression", () => {
