@@ -284,8 +284,9 @@ les contrôles GitHub verts, puis mise en ligne seule (règle par défaut).
 | 4a | Module d'export Excel au format de l'intervenante (exceljs), à partir de la sortie du calcul 1a : feuille « AVANCEMENT CHANTIER JJMMAA » avec vraies formules, sous-totaux, TOTAL, « TOTAL A PROVISIONNER », bloc litiges, feuille « CHANTIERS FINIS », mention « PROVISOIRE », colonne Remarque. Sans bouton. | en ligne | Contrôles | Script de vérification (données fictives) : classeur produit, formules présentes et recalculées, intitulés et ordre des colonnes identiques à la feuille 301126. | n° 594 (fusionnée le 12/12/2026) |
 | 4b | Bouton « Exporter en Excel » sur une situation (brouillon ou validée), nom `PROFERO_AVANCEMENT_JJMMAA.xlsx`. | en ligne | Contrôles | Fichier du 30/11/26 exporté sur la base réelle, relu (formules recalculées, totaux), comparé au classeur de l'intervenante. | n° 600 (fusionnée le 12/12/2026) |
 | 5a | Script d'import des situations 31/10/26, 15/11/26 et 30/11/26 du classeur, et de la base Briollay au 30/11/26 — simulation seule (transaction annulée). | en ligne | Contrôles | Simulation : totaux (marchés, à provisionner) identiques à l'Excel pour chaque situation. | n° 603 (fusionnée le 12/12/2026) |
-| 5b | Import réel des trois situations et de la base Briollay. | en cours | **Arrêt obligatoire** (reprise de données) | Totaux en base identiques à l'Excel ; Briollay affiche « base intervenante 30/11 + x points ». | — |
-| 6a | Bascule des lecteurs du % facturé (relevé journalier, Bilan semaine, diagramme financier) sur la nouvelle source. | à faire | **Accord de François** (étape 6) | Tableau avant / après du % facturé et de la « situation à facturer » sur tous les chantiers actifs. | — |
+| 5b | Import réel des trois situations et de la base Briollay. | en ligne (données en base) | **Arrêt obligatoire** (reprise de données) | Totaux en base identiques à l'Excel ; Briollay affiche « base intervenante 30/11 + x points ». | aucune (pas de code modifié) |
+| 5c | L'écran lit les bases recalées enregistrées (`situations_avancement_bases`) : Briollay affiche « base intervenante 30/11 + x points gagnés » au lieu de « base à reprendre » ; les « points gagnés » passent à l'export (Remarque). | en cours | Contrôles | Situation brouillon du 15/12/26 sur la base réelle : 7 lignes Briollay calculées depuis la base, valeurs et survol relevés dans le compte rendu. | — |
+| 6a | Bascule des lecteurs du % facturé (relevé journalier, Bilan semaine, diagramme financier) sur la nouvelle source. | en cours (préparation, sans fusion) | **Accord de François** (étape 6) | Tableau avant / après du % facturé et de la « situation à facturer » sur tous les chantiers actifs. | — |
 | 6b | Retrait de l'ancien onglet saisi à la main ; bloc `etats_financiers` conservé en base. Entrée dans `journalMaj.js`. | à faire | Contrôles | Ancien onglet absent, bloc JSON toujours présent en base. | — |
 
 ## Journal des décisions
@@ -513,6 +514,18 @@ les contrôles GitHub verts, puis mise en ligne seule (règle par défaut).
   dans les classeurs (colonne D du 30/11 comprise) et de la base Briollay au
   30/11. Tâche 5b lancée : import situation par situation, dans l'ordre, chacune
   en une transaction, contrôle des totaux en base après chacune.
+
+- **12/12/2026 — tâche 5b faite (import réel en base).** Constat du pilote :
+  l'écran passe encore `basesRecalees: []` (branchement prévu en 1b « tant que
+  3a n'existe pas », jamais repris) ; Briollay affiche donc toujours « base
+  intervenante à reprendre » malgré les bases en base. Ajout de la tâche 5c
+  pour le brancher. Lancée en parallèle de la préparation de 6a (fichiers
+  différents) ; 6a ne sera pas fusionnée sans l'accord de François.
+- **Défaut connu du script d'import** : sa lecture directe des classeurs
+  (exceljs) lit mal 341 cases (formules à 0 lues vides, cellule fusionnée
+  recopiée) ; l'import a utilisé la lecture openpyxl vérifiée (0 écart sur
+  57 000 cases). Sans effet sur les données importées ; à corriger seulement
+  si le script doit resservir.
 
 ## Comptes rendus
 
@@ -821,3 +834,26 @@ les contrôles GitHub verts, puis mise en ligne seule (règle par défaut).
   Entrée `journalMaj.js`.
 - 17 chantiers terminés non archivés, tous avec une date de fin inconnue
   (devis retrouvés par approximation, à confirmer).
+
+### Tâche 5b — import réel des situations de l'intervenante (fait, 12/12/2026)
+
+- Accord de François : « oui importe tel quel ». Données de départ vérifiées
+  (tables vides, export de la base identique à celui de la simulation).
+- Une transaction par situation, dans l'ordre ; chaque bloc revérifie avant
+  de valider le texte reçu, les comptes, les empreintes et les totaux.
+  Aucun écart, aucun arrêt. Aucune suppression ni réécriture : pas de table
+  de sauvegarde nécessaire (insertion seule).
+- Relu en base (par le sous-agent puis par le pilote) :
+
+| Situation | Lignes / cases | Marchés HT base / Excel | À provisionner base / Excel | Précédente |
+|---|---|---|---|---|
+| 31/10/26 | 55 / 990 | 889 210,95 / 889 210,95 | 73 229,81 / 73 229,81 | — |
+| 15/11/26 | 49 / 882 | 807 603,90 / 807 603,90 | 96 870,77 / 96 870,77 | 31/10 |
+| 30/11/26 | 51 / 918 | 818 739,44 / 812 784,79 | 11 286,21 / 11 286,21 | 15/11 |
+
+- Écart du 30/11 : TOTAL de l'Excel qui oublie le faux plafond Kathleen et
+  Landais (5 954,65 €), expliqué dans la source de la case. Totaux litiges :
+  238 804,30 € (31/10), 250 160,86 € (15/11 et 30/11). Valideur « reprise
+  classeur intervenante ».
+- 7 bases Briollay au 30/11/26 : 78, 82, 74, 71, 77, 22, 22 % ; facturé 68 % ;
+  acompte 71 %.
