@@ -88,12 +88,12 @@ Statuts : à faire, en cours, en attente de François, en ligne, bloquée, aband
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
 | 0 | Validation des sections de François | en ligne | François | Réponse de François notée au journal (12/12/2026) | — |
-| 1 | Inventaire (fichier généré : workflow → scripts → préparation) + script `verif-regroupement-verifications.mjs` qui échoue si un script inventorié n'est plus lancé | en cours | automatique | Contrôle vert ; l'inventaire compte 346 scripts lancés aujourd'hui | — |
-| 2 | Vérifier comment `main` bloque la fusion (contrôles exigés nommément ou non) sur une demande de fusion d'essai | en cours | automatique, arrêt si la règle de blocage doit changer | Constat écrit au journal : un lot renommé reste-t-il bloquant ? | — |
-| 3 | Lot « rapides » : un seul lot, chaque script = une étape nommée ; retrait des séries remplacées | à faire | automatique | Inventaire inchangé (filet vert), nombre de lots en baisse, durée avant / après relevée | — |
-| 4 | Lot « base embarquée » (une installation PGlite partagée) | à faire | automatique | Idem, + durée du lot relevée | — |
-| 5 | Lot « construction de l'application » (un seul `npm ci` + une seule construction) | à faire | automatique | Idem | — |
-| 6 | Cas particuliers restants (copies des Edge Functions, factures v2…) | à faire | automatique | Plus aucune série isolée hors cas justifiés au journal | — |
+| 1 | Inventaire (fichier généré : workflow → scripts → préparation) + script `verif-regroupement-verifications.mjs` qui échoue si un script inventorié n'est plus lancé | en ligne | automatique | Contrôle vert ; 346 scripts `verif-*` inventoriés | #626 |
+| 2 | Vérifier comment `main` bloque la fusion (contrôles exigés nommément ou non) | en ligne | automatique, arrêt si la règle de blocage doit changer | Constat au journal (12/12/2026) : aucun changement de réglage nécessaire | — (enquête) |
+| 3 | Série unique « Vérifications » : travail `rapides` (une étape nommée par script) + travail final `verify` qui échoue si un travail a échoué ou a été ignoré ; essai d'un lot volontairement rouge (fusion refusée) ; filet adapté ; retrait des séries « sans préparation » remplacées | en cours | automatique | Filet vert, essai rouge = fusion bloquée, durée avant / après relevée | — |
+| 4 | Travail `base-embarquee` (une installation PGlite partagée) dans la série unique ; retrait des séries remplacées | à faire | automatique | Idem | — |
+| 5 | Travail `construction` (un seul `npm ci` + une seule construction, + scripts qui ont besoin de `npm ci`) ; retrait des séries remplacées | à faire | automatique | Idem | — |
+| 6 | Cas particuliers restants (factures v2, copies des Edge Functions, `git fetch`…) et code mort (étape passerelles lot 4 liée à une ancienne branche) | à faire | automatique | Plus aucune série isolée hors cas justifiés au journal | — |
 | 7 | Nouvelle règle dans `CLAUDE.md` et `docs/projets/_modele.md` | à faire | François | Accord de François noté au journal | — |
 
 Points d'attention relevés en préparant (12/12/2026) :
@@ -133,6 +133,35 @@ Points d'attention relevés en préparant (12/12/2026) :
   `verify`, sinon il ne serait plus bloquant. La tâche 2 vérifie en plus que
   TOUS les contrôles `verify` doivent être verts (et pas seulement un).
 
+- 12/12/2026 — Tâche 2 (enquête) : `main` exige un seul contrôle, nommé
+  exactement `verify` ; rien d'autre (pas de relecture, pas de ruleset). Une
+  demande sans aucun `verify` est bloquée (#356, #358). Aucune demande des
+  300 dernières n'a été fusionnée avec un `verify` rouge, mais rien ne prouve
+  que GitHub exige TOUS les contrôles `verify` quand plusieurs portent ce nom.
+  Décision : au lieu de plusieurs séries nommées `verify`, une **série
+  unique** dont les travaux (rapides, base embarquée, construction) tournent
+  en parallèle, suivie d'un travail final `verify` qui n'est vert que si tous
+  les autres ont réussi. À terme il n'y aura plus qu'un seul contrôle
+  `verify` : plus d'ambiguïté. La série unique se lance sur toutes les
+  demandes de fusion, sans filtre de chemins. Aucun réglage de `main` à
+  changer : pas d'arrêt. Le filet de la tâche 1 sera adapté (il exige
+  aujourd'hui que tout travail s'appelle `verify`).
+- 12/12/2026 — Ordre revu : la tâche 3 crée la série unique et doit être en
+  ligne avant 4 et 5 (même fichier). 4 et 5 partent ensuite en parallèle,
+  fusionnées l'une après l'autre. Les 6 séries sans filtre de chemins ne sont
+  retirées qu'une fois la série unique en place.
+
 ## Comptes rendus
 
-(aucun pour l'instant)
+**Tâche 1 — en ligne (#626).** Inventaire : 179 séries déclenchées sur une
+demande de fusion, 365 commandes uniques (346 scripts `verif-*`). Préparation
+par série : aucune 116, base embarquée seule 28, `npm ci` seul 11, `npm ci` +
+base embarquée 4, construction de l'application 19, autre 1. Le filet échoue
+si une commande disparaît, si un travail n'est pas nommé `verify`, ou si une
+étape est marquée « continuer en cas d'échec » ; essais faits (retrait d'une
+commande, renommage, etc.). Anomalies : 6 séries sans filtre de chemins ;
+une étape de `verify-passerelles-lot4` ne tourne que sur une ancienne
+branche (code mort) ; `verify-planning-baseline-v1` installe PGlite 0.3 au
+lieu de 0.5.8.
+
+**Tâche 2 — en ligne (enquête, aucun fichier).** Voir journal du 12/12/2026.
