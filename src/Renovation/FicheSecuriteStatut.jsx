@@ -155,9 +155,9 @@ export function ModaleDemarrageBloque({ T, acc, chantier, decision, estAdmin, op
   const inp = { width: "100%", boxSizing: "border-box", padding: "9px 10px", borderRadius: 8, border: `1px solid ${T.border}`,
     background: T.inputBg || T.surface, color: T.text, fontFamily: "inherit", fontSize: 13.5, minHeight: 70, resize: "vertical" };
   return (
-    <div onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", zIndex: 900,
+    <div className="fenetre-mobile-fond" onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", zIndex: 900,
       display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
-      <div onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Démarrage du chantier bloqué"
+      <div className="fenetre-mobile fo-fenetre" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Démarrage du chantier bloqué"
         style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 14, width: "min(520px, 100%)", padding: 18,
           boxShadow: "0 20px 60px rgba(0,0,0,0.5)", maxHeight: "90vh", overflowY: "auto" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>

@@ -16,6 +16,7 @@ import { lignesDeCout, estLigneEngagement } from "./lignesCoutChantier";
 import ChoixMateriau from "./ChoixMateriau";
 import { FONT, RADIUS, getBranchAccent, LOTS_DEFAUT, loadLots, loadGroupesTypes, loadEquipes, getCurrentWeek, getWeekId, LOGO_RENO_H } from "../constants";
 import { Icon, InputNombre } from "../ui";
+import { cssLisibiliteMobile, REQUETE_MOBILE } from "./lisibiliteMobile";
 import { MobileHero, MobileTabs, HERO, couleurLisibleBandeau } from "../mobileUI";
 import {
   Sparkles, Building2, Boxes, Hammer, ClipboardList,
@@ -471,7 +472,8 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
     // Sans préférence mémorisée : replié par défaut sur MOBILE — la douzaine
     // de cartes empilées occupait tout l'écran et repoussait la vue (qui
     // porte le scroll) hors de portée.
-    return typeof window !== "undefined" && window.innerWidth < 768;
+    // Même seuil que useIsMobile (src/hooks.js) et la feuille mobile d'App.jsx.
+    return typeof window !== "undefined" && window.matchMedia(REQUETE_MOBILE).matches;
   });
   const toggleKpiCollapsed = () => setKpiCollapsed(v => {
     const n = !v;
@@ -2750,12 +2752,12 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
           Bandeau bloquant. Aucune réécriture automatique, aucun « forcer » :
           la seule issue est de recharger la version récente. */}
       {conflitInfo && !bandeauReduit && (
-        <div style={{
+        <div className="fenetre-mobile-fond" style={{
           position: "fixed", inset: 0, zIndex: 950,
           background: "rgba(0,0,0,0.6)", backdropFilter: "blur(4px)",
           display: "flex", alignItems: "center", justifyContent: "center", padding: 16,
         }}>
-          <div style={{
+          <div className="fenetre-mobile" style={{
             width: "min(520px, 100%)", background: T.modal || T.surface,
             border: `1px solid ${T.border}`, borderRadius: RADIUS.xl,
             boxShadow: "0 24px 60px rgba(0,0,0,0.45)", padding: 20,
@@ -2815,9 +2817,26 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
            vue scrolle en interne sous le bandeau KPI ; sur mobile ce bandeau
            empilé pouvait dépasser l'écran et rendre la vue inatteignable). */
         @media(max-width:767px) {
-          .p2-root { overflow-y: auto !important; }
+          .p2-root { overflow-y: auto !important; -webkit-overflow-scrolling: touch; }
           .p2-kpi-grid { grid-template-columns: 1fr 1fr !important; gap: 8px !important; }
+          /* Téléphone (tâche 13e) : pas de survol au doigt → le bouton
+             « comptes rendus » des bulles reste visible ; fenêtres de
+             planification et d'import en lignes lisibles ; avis « plus
+             confortable sur ordinateur » au-dessus du Gantt et des rangs. */
+          .p2-root .p2-cr-btn { opacity: 1; }
+          .p2-root .p2-mini-chip { font-size: 12px; }
+          .p2-root .p2-planif-grille { grid-template-columns: 1fr 1fr !important; }
+          .p2-root .p2-import-ligne { grid-template-columns: 28px repeat(4, minmax(0, 1fr)) !important; row-gap: 6px; }
+          .p2-root .p2-import-ligne > :nth-child(2) { grid-column: 2 / -1; }
+          .p2-root .p2-import-ligne > :nth-child(3) { grid-column-start: 2; }
+          .p2-root .p2-avis-ordi { display: block !important; }
+          /* Bandeau : le choix du chantier passe sous le titre (pleine
+             largeur) au lieu d'écraser « Phasage » en « Ph… ». */
+          .p2-root div:has(> .p2-hero-choix) { flex-wrap: wrap; }
+          .p2-root .p2-hero-choix { min-width: 0 !important; flex: 1 1 100%; }
+          .p2-root .p2-hero-choix select { padding-left: 32px !important; padding-right: 32px !important; }
         }
+        ${cssLisibiliteMobile("p2-root")}
         .p2-bubble {
           --c: var(--bubble-color, #888);
           /* --av : 0% par défaut. Surchargé inline sur les bulles tâches
@@ -2987,7 +3006,7 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
           </span>}
           title="Phasage"
           right={
-              <div style={{ position: "relative", minWidth: 240, maxWidth: "100%" }}>
+              <div className="p2-hero-choix" style={{ position: "relative", minWidth: 240, maxWidth: "100%" }}>
                 <Icon as={Building2} size={13} color={T.textMuted}
                   style={{ position: "absolute", left: 11, top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }}/>
                 <select
@@ -3423,6 +3442,10 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
           onControleChange={() => setControleVersion(v => v + 1)}
         />
       ) : viewMode === "gantt" ? (
+        <>
+          <div className="p2-avis-ordi" style={{ display: "none", flexShrink: 0, margin: "8px 12px 0", padding: "8px 12px", borderRadius: RADIUS.md, border: `1px solid ${T.border}`, background: T.surface, color: T.textSub, fontSize: 13, lineHeight: 1.4 }}>
+            Gantt consultable ici ; le réglage fin est plus confortable sur ordinateur.
+          </div>
         <GanttV2
           ouvrages={ouvrages} lots={lots} jalons={chronoJalons} groupes={chronoGroupes} acc={acc} T={T}
           avancementOuvrage={avancementOuvrage}
@@ -3430,13 +3453,19 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
           crWindowPourTache={crWindowPourTache}
           onClickTache={(ouvrageId, tacheId) => setEditingTache({ ouvrageId, tacheId })}
         />
+        </>
       ) : viewMode === "rang" ? (
+        <>
+          <div className="p2-avis-ordi" style={{ display: "none", flexShrink: 0, margin: "8px 12px 0", padding: "8px 12px", borderRadius: RADIUS.md, border: `1px solid ${T.border}`, background: T.surface, color: T.textSub, fontSize: 13, lineHeight: 1.4 }}>
+            Ordre par rangs consultable ici ; le réordonnancement est plus confortable sur ordinateur.
+          </div>
         <RangView
           ouvrages={ouvrages} groupes={chronoGroupes} acc={acc} T={T}
           onClickTache={(ouvrageId, tacheId) => setEditingTache({ ouvrageId, tacheId })}
           appliquerPredecesseurs={appliquerPredecesseurs}
           applyChrono={applyChrono}
         />
+        </>
       ) : (
         <div className={`p2-cols ${selectedOuvrageId && !sousTraite ? "show-taches" : selectedLotId ? "show-ouvrages" : "show-lots"}`}
           style={{ flex: 1, display: "grid", gridTemplateColumns: sousTraite ? "260px minmax(0, 1fr)" : "260px minmax(0, 1fr) minmax(0, 1.2fr)", minHeight: 0 }}>
@@ -4112,10 +4141,10 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
         );
         const total = totalLignes(lignesAffichees);
         return (
-          <div onClick={() => setMatKpiModal(false)}
+          <div className="fenetre-mobile-fond" onClick={() => setMatKpiModal(false)}
             style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", zIndex: 800,
               display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}>
-            <div onClick={e => e.stopPropagation()}
+            <div className="fenetre-mobile" onClick={e => e.stopPropagation()}
               style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 14,
                 width: "min(680px, 100%)", maxHeight: "85vh", overflow: "auto", boxShadow: "0 20px 60px rgba(0,0,0,0.5)" }}>
               <div style={{ padding: "16px 20px", borderBottom: `1px solid ${T.border}`, display: "flex", alignItems: "center", gap: 10 }}>
@@ -4222,10 +4251,10 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
       })()}
 
       {moisModal && (
-        <div onClick={() => setMoisModal(false)}
+        <div className="fenetre-mobile-fond" onClick={() => setMoisModal(false)}
           style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", zIndex: 800,
             display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}>
-          <div onClick={e => e.stopPropagation()}
+          <div className="fenetre-mobile" onClick={e => e.stopPropagation()}
             style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 14,
               width: "min(560px, 100%)", maxHeight: "85vh", overflow: "auto", boxShadow: "0 20px 60px rgba(0,0,0,0.5)" }}>
             <div style={{ padding: "16px 20px", borderBottom: `1px solid ${T.border}`, display: "flex", alignItems: "center", gap: 10 }}>
@@ -4311,10 +4340,10 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
         const close = () => { setMatPanel(null); setRefForm({ materiau_id: "", libelle: "", quantite: "", prix: "", unite: "U" }); };
         const fmtEur = (n) => (parseFloat(n) || 0).toLocaleString("fr-FR", { minimumFractionDigits: 2 });
         return (
-          <div onClick={close}
+          <div className="fenetre-mobile-fond" onClick={close}
             style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", zIndex: 800,
               display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}>
-            <div onClick={e => e.stopPropagation()}
+            <div className="fenetre-mobile" onClick={e => e.stopPropagation()}
               style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 14,
                 width: "min(640px, 100%)", maxHeight: "88vh", overflow: "auto",
                 boxShadow: "0 20px 60px rgba(0,0,0,0.5)" }}>
@@ -4490,10 +4519,10 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
           (cibleId != null && x.tache_id != null && String(x.tache_id) === String(cibleId)) ||
           (cibleNom && (x.planifie || x.nom || "").trim().toLowerCase() === cibleNom));
         return (
-          <div onClick={() => setRapportsModal(null)}
+          <div className="fenetre-mobile-fond" onClick={() => setRapportsModal(null)}
             style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", zIndex: 800,
               display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}>
-            <div onClick={e => e.stopPropagation()}
+            <div className="fenetre-mobile" onClick={e => e.stopPropagation()}
               style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 14,
                 width: "min(600px, 100%)", maxHeight: "85vh", overflow: "auto",
                 boxShadow: "0 20px 60px rgba(0,0,0,0.5)" }}>
@@ -4967,7 +4996,7 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
                   </button>
                 </div>
               )}
-              <div style={{ display: "grid", gridTemplateColumns: "1.4fr 1fr 0.8fr auto", gap: 8, alignItems: "flex-end" }}>
+              <div className="p2-planif-grille" style={{ display: "grid", gridTemplateColumns: "1.4fr 1fr 0.8fr auto", gap: 8, alignItems: "flex-end" }}>
                 <ModalField label="Semaine">
                   <select value={planifSemaine} onChange={e => setPlanifSemaine(e.target.value)}
                     style={{ ...modalInp(T), cursor: "pointer" }}>
@@ -5286,11 +5315,11 @@ function RangView({ ouvrages, groupes, acc, T, onClickTache, appliquerPredecesse
 
       {/* Aperçu du réordonnancement : rien ne bouge sans confirmation */}
       {apercu && (
-        <div onClick={() => setApercu(false)} style={{
+        <div className="fenetre-mobile-fond" onClick={() => setApercu(false)} style={{
           position: "fixed", inset: 0, background: "rgba(0,0,0,0.72)", zIndex: 1000,
           display: "flex", alignItems: "center", justifyContent: "center", padding: 16, backdropFilter: "blur(3px)",
         }}>
-          <div onClick={e => e.stopPropagation()} style={{
+          <div className="fenetre-mobile" onClick={e => e.stopPropagation()} style={{
             background: T.modal || T.surface, borderRadius: RADIUS.xl, padding: 22,
             width: "100%", maxWidth: 620, maxHeight: "82vh", overflow: "auto",
             border: `1px solid ${T.border}`, boxShadow: "0 24px 60px rgba(0,0,0,0.5)",
@@ -6402,11 +6431,11 @@ function ChronoView({ ouvrages, lots, groupes, jalons, acc, T, applyChrono, patc
 
       {/* Confirmation : le chantier a déjà des groupes — rien ne bouge sans choix explicite. */}
       {initConfirm && (
-        <div onClick={() => setInitConfirm(false)} style={{
+        <div className="fenetre-mobile-fond" onClick={() => setInitConfirm(false)} style={{
           position: "fixed", inset: 0, background: "rgba(0,0,0,0.75)", zIndex: 1000,
           display: "flex", alignItems: "center", justifyContent: "center", padding: 16, backdropFilter: "blur(4px)",
         }}>
-          <div onClick={e => e.stopPropagation()} style={{
+          <div className="fenetre-mobile" onClick={e => e.stopPropagation()} style={{
             background: T.modal || T.surface, borderRadius: RADIUS.xl, padding: 24,
             width: "100%", maxWidth: 500, border: `1px solid ${T.border}`,
           }}>
@@ -6458,11 +6487,11 @@ function ChronoView({ ouvrages, lots, groupes, jalons, acc, T, applyChrono, patc
       {affectConfirm && (() => {
         const { groupeId, equipe, noms, nbAvecOuvriers } = affectConfirm;
         return (
-          <div onClick={() => setAffectConfirm(null)} style={{
+          <div className="fenetre-mobile-fond" onClick={() => setAffectConfirm(null)} style={{
             position: "fixed", inset: 0, background: "rgba(0,0,0,0.75)", zIndex: 1000,
             display: "flex", alignItems: "center", justifyContent: "center", padding: 16, backdropFilter: "blur(4px)",
           }}>
-            <div onClick={e => e.stopPropagation()} style={{
+            <div className="fenetre-mobile" onClick={e => e.stopPropagation()} style={{
               background: T.modal || T.surface, borderRadius: RADIUS.xl, padding: 24,
               width: "100%", maxWidth: 500, border: `1px solid ${T.border}`,
             }}>
@@ -7184,10 +7213,10 @@ function MargesLotsModal({ T, fin, chantierNom, onClose, onNeutraliser }) {
   const cell = { padding: "7px 8px", borderBottom: `1px solid ${T.border}`, fontSize: FONT.xs.size + 1, color: T.text, verticalAlign: "top" };
   const th = { ...cell, fontWeight: 800, color: T.textMuted, fontSize: 10, textTransform: "uppercase", letterSpacing: .5, textAlign: "left" };
   return (
-    <div onClick={onClose}
+    <div className="fenetre-mobile-fond" onClick={onClose}
       style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", zIndex: 800,
         display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}>
-      <div onClick={e => e.stopPropagation()}
+      <div className="fenetre-mobile" onClick={e => e.stopPropagation()}
         style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 14,
           width: "min(980px, 100%)", maxHeight: "88vh", overflow: "auto", boxShadow: "0 20px 60px rgba(0,0,0,0.5)" }}>
         <div style={{ padding: "16px 20px", borderBottom: `1px solid ${T.border}`, display: "flex", alignItems: "center", gap: 10 }}>
@@ -7354,9 +7383,9 @@ function RepartitionPourcentages({ ouvrage, nomOuvrage, onEnregistrer, onClose, 
   const btn = { padding: "7px 12px", borderRadius: RADIUS.md, border: `1px solid ${T.border}`, background: "transparent",
     color: T.text, fontFamily: "inherit", fontSize: FONT.sm.size, fontWeight: 700, cursor: "pointer" };
   return (
-    <div onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", zIndex: 710,
+    <div className="fenetre-mobile-fond" onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", zIndex: 710,
       display: "flex", alignItems: "center", justifyContent: "center", padding: 16, backdropFilter: "blur(4px)" }}>
-      <div onClick={e => e.stopPropagation()} style={{ background: T.modal || T.surface, borderRadius: RADIUS.xl,
+      <div className="fenetre-mobile" onClick={e => e.stopPropagation()} style={{ background: T.modal || T.surface, borderRadius: RADIUS.xl,
         border: `1px solid ${T.border}`, width: "100%", maxWidth: 560, boxShadow: "0 24px 60px rgba(0,0,0,0.5)",
         display: "flex", flexDirection: "column", maxHeight: "90vh" }}>
         <div style={{ padding: "14px 20px", borderBottom: `1px solid ${T.border}` }}>
@@ -7416,12 +7445,12 @@ function ModalField({ label, children }) {
 }
 function ItemEditModal({ title, color, T, accent, onClose, onDelete, children }) {
   return (
-    <div onClick={onClose} style={{
+    <div className="fenetre-mobile-fond" onClick={onClose} style={{
       position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", zIndex: 700,
       display: "flex", alignItems: "center", justifyContent: "center", padding: 16,
       backdropFilter: "blur(4px)",
     }}>
-      <div onClick={e => e.stopPropagation()} style={{
+      <div className="fenetre-mobile" onClick={e => e.stopPropagation()} style={{
         background: T.modal || T.surface, borderRadius: RADIUS.xl,
         border: `1px solid ${T.border}`, borderLeft: `5px solid ${color}`,
         width: "100%", maxWidth: 560,
@@ -7515,12 +7544,12 @@ function ImportDevisModal({ state, lots, bibliotheque = [], T, accent, accentBor
   };
 
   return (
-    <div onClick={onClose} style={{
+    <div className="fenetre-mobile-fond" onClick={onClose} style={{
       position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", zIndex: 600,
       display: "flex", alignItems: "center", justifyContent: "center", padding: 16,
       backdropFilter: "blur(4px)",
     }}>
-      <div onClick={e => e.stopPropagation()} style={{
+      <div className="fenetre-mobile" onClick={e => e.stopPropagation()} style={{
         background: T.modal || T.surface, borderRadius: RADIUS.xl, border: `1px solid ${T.border}`,
         width: "100%", maxWidth: 980, maxHeight: "92vh",
         display: "flex", flexDirection: "column", boxShadow: "0 24px 60px rgba(0,0,0,0.5)",
@@ -7599,7 +7628,7 @@ function ImportDevisModal({ state, lots, bibliotheque = [], T, accent, accentBor
                     }}>{lotItems.length}</span>
                   </div>
                   {lotItems.map(it => (
-                    <div key={it._key} style={{
+                    <div key={it._key} className="p2-import-ligne" style={{
                       display: "grid",
                       gridTemplateColumns: "24px minmax(0, 1fr) 70px 70px 80px 110px",
                       gap: 8, alignItems: "center",

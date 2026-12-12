@@ -272,10 +272,10 @@ export default function FicheSecuriteOperation({ T, acc, op, chantiersOp = [], p
 
   return (
     <>
-    <div onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", zIndex: 800,
+    <div className="fenetre-mobile-fond" onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", zIndex: 800,
       display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}>
       <style>{`@media(max-width:640px) { .fso-grille { grid-template-columns: 1fr !important; } .fso-large { grid-column: auto !important; } }`}</style>
-      <div onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Fiche sécurité de l'opération"
+      <div className="fenetre-mobile fo-fenetre" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Fiche sécurité de l'opération"
         style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 14,
           width: "min(760px, 100%)", maxHeight: "88vh", display: "flex", flexDirection: "column", boxShadow: "0 20px 60px rgba(0,0,0,0.5)" }}>
         <div style={{ padding: "16px 20px", borderBottom: `1px solid ${T.border}`, display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}>

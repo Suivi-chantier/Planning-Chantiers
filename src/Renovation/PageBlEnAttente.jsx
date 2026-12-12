@@ -4,6 +4,7 @@ import { Icon } from "../ui";
 import { Hourglass, Loader2, ChevronDown, ChevronRight, AlertTriangle } from "lucide-react";
 import { chargerBlEnAttente } from "./blEnAttenteDonnees";
 import { blEnAttenteParFournisseur, ETATS, SEUIL_RECLAMATION_JOURS } from "./blEnAttente.js";
+import { cssMobileAchatsFinance } from "./mobileAchatsFinance.js";
 
 // « BL en attente de facture » (projet rapprochement-factures, tâche 15) :
 // BL et tickets qu'aucune facture n'a encore rattachés, par fournisseur, avec
@@ -47,6 +48,15 @@ export default function PageBlEnAttente({ T, branch = "renovation" }) {
   const labelStyle = { display: "block", fontSize: FONT.xs.size, fontWeight: 700, letterSpacing: 0.6, textTransform: "uppercase", color: T.textSub, marginBottom: 6 };
   const inputStyle = { width: "100%", boxSizing: "border-box", padding: "10px 12px", background: T.bg, border: `1px solid ${T.border}`, borderRadius: RADIUS.md, color: T.text, fontSize: 15, fontFamily: "inherit", outline: "none" };
   const danger = SEMANTIC.danger || SEMANTIC.warning;
+  // Téléphone (tâche 13d) : marges réduites, textes ≥ 12 px, cibles ≥ 40 px,
+  // case à cocher agrandie. Sans effet sur ordinateur.
+  const styleMobile = (
+    <style>{cssMobileAchatsFinance("bl-attente-page") + `
+      @media (max-width: 767px) {
+        .bl-attente-page{padding:14px 12px 96px!important}
+        .bl-attente-page .bl-attente-detail{padding:6px 12px 10px 16px!important}
+      }`}</style>
+  );
 
   const entete = (
     <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: SPACING.lg }}>
@@ -64,7 +74,8 @@ export default function PageBlEnAttente({ T, branch = "renovation" }) {
 
   if (!loading && erreur) {
     return (
-      <div style={page}>
+      <div className="bl-attente-page" style={page}>
+        {styleMobile}
         {entete}
         <div role="alert" data-bl-attente-erreur style={{ ...card, padding: "18px 20px", borderColor: danger.border || T.border }}>
           <div style={{ fontWeight: 800, color: danger.color || T.text, marginBottom: 6 }}>La liste des BL en attente n'a pas pu être lue.</div>
@@ -82,7 +93,8 @@ export default function PageBlEnAttente({ T, branch = "renovation" }) {
 
   if (loading || !resultat) {
     return (
-      <div style={page}>
+      <div className="bl-attente-page" style={page}>
+        {styleMobile}
         {entete}
         <div style={{ textAlign: "center", padding: 40, color: T.textSub }}><Icon as={Loader2} size={24} className="spin" /> Chargement…</div>
         <style>{`@keyframes spinkf{to{transform:rotate(360deg)}}.spin{animation:spinkf 1s linear infinite}`}</style>
@@ -133,7 +145,8 @@ export default function PageBlEnAttente({ T, branch = "renovation" }) {
   );
 
   return (
-    <div style={page}>
+    <div className="bl-attente-page" style={page}>
+        {styleMobile}
       {entete}
 
       <div style={{ display: "flex", gap: SPACING.sm, marginBottom: SPACING.md, flexWrap: "wrap" }}>
@@ -200,7 +213,7 @@ export default function PageBlEnAttente({ T, branch = "renovation" }) {
               </div>
             </button>
             {ouvert && (
-              <div style={{ borderTop: `1px solid ${T.border}`, padding: "6px 16px 10px 40px" }}>
+              <div className="bl-attente-detail" style={{ borderTop: `1px solid ${T.border}`, padding: "6px 16px 10px 40px" }}>
                 {docsVisibles.map(ligneDoc)}
                 {avecDate.length === 0 && sansDate.length > 0 && (
                   <div style={{ fontSize: FONT.xs.size, color: T.textSub, padding: "6px 0" }}>Aucun document daté.</div>

@@ -4,6 +4,7 @@ import { FONT, RADIUS, getBranchAccent } from "../constants";
 import { Icon } from "../ui";
 import { MobileHero, MobileTabs, HERO } from "../mobileUI";
 import TableauAvancementSituation from "./TableauAvancementSituation.jsx";
+import { cssMobileAchatsFinance } from "./mobileAchatsFinance.js";
 import { fraisGenerauxReelsParMois, messageLectureFg, libelleCategorieReelle } from "./fraisGenerauxFactures.js";
 import {
   Calculator,
@@ -788,8 +789,8 @@ export default function PageEtatsFinanciers({ T, branch = "renovation" }) {
   }
 
   return (
-    <div style={{ flex: 1, overflowY: "auto", background: T.bg, color: T.text }}>
-      <style>{`
+    <div className="ef-page" style={{ flex: 1, minHeight: 0, overflowY: "auto", WebkitOverflowScrolling: "touch", background: T.bg, color: T.text }}>
+      <style>{cssMobileAchatsFinance("ef-page") + `
         .ef-row:hover { background: ${T.cardHover}; }
         .ef-input:focus { border-color: ${acc.accent} !important; }
         .ef-tab:hover { background: ${T.cardHover}; }
@@ -799,6 +800,9 @@ export default function PageEtatsFinanciers({ T, branch = "renovation" }) {
           .ef-tabs { overflow-x: auto; padding-bottom: 4px; }
           .ef-tab { white-space: nowrap; }
           .ef-actions { width: 100%; justify-content: flex-start !important; }
+          /* Tâche 13d : PDF et Sauvegarder au doigt, côte à côte. */
+          .ef-actions > button { flex: 1 1 120px; justify-content: center; min-height: 44px; }
+          .ef-actions > span { margin-left: 0 !important; flex: 1 1 100%; }
         }
       `}</style>
 

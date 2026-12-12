@@ -23,6 +23,19 @@ const normalize = (s) => String(s || "").toLowerCase().normalize("NFD").replace(
 // Dernière visite : sert à marquer « Nouveau » ce qui a été publié depuis.
 const LAST_SEEN_KEY = "journal_maj_derniere_visite";
 
+// Téléphone uniquement (même seuil que useIsMobile, 767 px) : marges réduites,
+// barre de recherche et filtres qui ne restent plus collés en haut (sur trois
+// lignes, elles masquaient un quart de l'écran), filtres, « Comment ça marche » et pages concernées assez grands pour le
+// doigt (≥ 40 px), petits textes portés à 12 px. Aucun effet sur ordinateur.
+const CSS_MOBILE = `@media (max-width: 767px){
+.journal-maj-page .journal-maj-contenu{padding:16px 12px 48px!important}
+.journal-maj-page h1{font-size:19px!important}
+.journal-maj-page .journal-maj-filtres{position:static!important}
+.journal-maj-page button{min-height:40px}
+.journal-maj-page button[title="Effacer"]{min-width:40px;margin:-8px -8px -8px 0!important;justify-content:center;align-items:center}
+.journal-maj-page [style*="font-size: 11px"]{font-size:12px!important}
+}`;
+
 // Journal des MAJ : liste des mises à jour de l'application, expliquées.
 // Le contenu vit dans journalMaj.js — cette page ne fait que l'afficher
 // (recherche, filtre par type, regroupement par mois, détail dépliable).
@@ -80,8 +93,9 @@ export default function PageJournalMaj({ T, branch = "renovation", onOuvrirPage 
   ];
 
   return (
-    <div style={{ flex: 1, overflowY: "auto", background: T.bg }}>
-      <div style={{ maxWidth: 860, margin: "0 auto", padding: "28px 20px 60px" }}>
+    <div className="journal-maj-page" style={{ flex: 1, overflowY: "auto", WebkitOverflowScrolling: "touch", background: T.bg }}>
+      <style>{CSS_MOBILE}</style>
+      <div className="journal-maj-contenu" style={{ maxWidth: 860, margin: "0 auto", padding: "28px 20px 60px" }}>
 
         {/* ── En-tête ── */}
         <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 6 }}>
@@ -102,7 +116,7 @@ export default function PageJournalMaj({ T, branch = "renovation", onOuvrirPage 
         </div>
 
         {/* ── Barre de recherche + filtres ── */}
-        <div style={{
+        <div className="journal-maj-filtres" style={{
           display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8,
           margin: "18px 0 4px", position: "sticky", top: 0, zIndex: 5,
           background: T.bg, padding: "10px 0",

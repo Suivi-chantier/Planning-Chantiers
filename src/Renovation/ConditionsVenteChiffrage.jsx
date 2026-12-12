@@ -239,8 +239,8 @@ export default function ConditionsVenteChiffrage({ T, acc, projet, projetId, coe
         const tauxTxt = (mode, lib, val) => mode === MODE_GLOBAL ? (lib ? `${lib} — ${formaterTauxHT(val)}` : `Taux horaire global ${formaterTauxHT(val)}`) : "Taux horaire de chaque ouvrage";
         const ecart = r.ecart ?? 0;
         return (
-          <div onClick={() => !busy && setSimulation(null)} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.75)", zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: 16, backdropFilter: "blur(4px)" }}>
-            <div onClick={e => e.stopPropagation()} style={{ background: T.modal, borderRadius: RADIUS.xl, padding: 24, width: "100%", maxWidth: 620, maxHeight: "90vh", overflowY: "auto", border: `1px solid ${T.border}`, boxShadow: "0 24px 60px rgba(0,0,0,0.5)" }}>
+          <div className="fenetre-mobile-fond" onClick={() => !busy && setSimulation(null)} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.75)", zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: 16, backdropFilter: "blur(4px)" }}>
+            <div className="fenetre-mobile" onClick={e => e.stopPropagation()} style={{ background: T.modal, borderRadius: RADIUS.xl, padding: 24, width: "100%", maxWidth: 620, maxHeight: "90vh", overflowY: "auto", border: `1px solid ${T.border}`, boxShadow: "0 24px 60px rgba(0,0,0,0.5)" }}>
               <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 12 }}>
                 <div style={{ width: 40, height: 40, borderRadius: RADIUS.md, flexShrink: 0, background: acc.bg10, color: acc.accent, display: "flex", alignItems: "center", justifyContent: "center" }}><Icon as={SlidersHorizontal} size={18} /></div>
                 <div style={{ minWidth: 0 }}>

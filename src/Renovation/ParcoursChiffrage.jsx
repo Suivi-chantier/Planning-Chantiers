@@ -189,8 +189,8 @@ export default function ParcoursChiffrage({
   const opsTriees = useMemo(() => [...operations].sort((a, b) => String(a.nom).localeCompare(String(b.nom), "fr")), [operations]);
 
   return (
-    <div onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.55)", zIndex: 1900, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
-      <div onClick={(e) => e.stopPropagation()} style={{ background: c.surface, border: `1px solid ${c.border}`, borderRadius: RADIUS.xl, width: "100%", maxWidth: 640, maxHeight: "92vh", overflowY: "auto", padding: 20 }}>
+    <div className="fenetre-mobile-fond" onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.55)", zIndex: 1900, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
+      <div className="fenetre-mobile" onClick={(e) => e.stopPropagation()} style={{ background: c.surface, border: `1px solid ${c.border}`, borderRadius: RADIUS.xl, width: "100%", maxWidth: 640, maxHeight: "92vh", overflowY: "auto", padding: 20 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6 }}>
           <div style={{ flex: 1, fontSize: FONT.lg.size, fontWeight: 800, color: c.text }}>{projet ? "Rattacher ce chiffrage à un chantier" : "Nouveau chiffrage"}</div>
           <button onClick={onClose} style={{ ...btnSec, padding: 6, display: "inline-flex" }} title="Fermer"><Icon as={X} size={14} /></button>

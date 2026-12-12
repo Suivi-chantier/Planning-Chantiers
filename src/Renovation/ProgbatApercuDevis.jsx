@@ -183,8 +183,8 @@ export default function ProgbatApercuDevis({ T, acc, projetId, projet, lignes, l
   const peutCreer = !!prep?.peut_creer && pariteOk && tousLies && !resultat?.ok && !incertain && !devisExistant && manquants.length === 0 && (decisionPg.autorise || (decisionPg.contournement && contourne));
 
   return (
-    <div onClick={(e) => e.target === e.currentTarget && !creation && onClose()} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.75)", zIndex: 999, display: "flex", alignItems: "center", justifyContent: "center", padding: 16, backdropFilter: "blur(4px)" }}>
-      <div style={{ background: T.modal || T.surface, borderRadius: RADIUS.xl, maxWidth: 840, width: "100%", maxHeight: "92vh", border: `1px solid ${T.border}`, boxShadow: "0 24px 60px rgba(0,0,0,0.5)", display: "flex", flexDirection: "column", overflow: "hidden" }}>
+    <div className="fenetre-mobile-fond" onClick={(e) => e.target === e.currentTarget && !creation && onClose()} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.75)", zIndex: 999, display: "flex", alignItems: "center", justifyContent: "center", padding: 16, backdropFilter: "blur(4px)" }}>
+      <div className="fenetre-mobile" style={{ background: T.modal || T.surface, borderRadius: RADIUS.xl, maxWidth: 840, width: "100%", maxHeight: "92vh", border: `1px solid ${T.border}`, boxShadow: "0 24px 60px rgba(0,0,0,0.5)", display: "flex", flexDirection: "column", overflow: "hidden" }}>
         {/* En-tête */}
         <div style={{ padding: "16px 22px", borderBottom: `1px solid ${bordure}`, display: "flex", alignItems: "center", gap: 12 }}>
           <div style={{ width: 32, height: 32, borderRadius: RADIUS.md, background: acc.bg10, color: acc.accent, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>

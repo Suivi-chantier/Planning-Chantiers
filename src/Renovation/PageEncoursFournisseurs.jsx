@@ -10,6 +10,7 @@ import VueAchatsParMois from "./VueAchatsParMois";
 import BoutonAfficherSuivants from "./BoutonAfficherSuivants";
 import { MobileHero, MobileTabs, MobileEmptyState, Pill, CARD_SHADOW, HeroTuile, HERO } from "../mobileUI";
 import { useIsMobile } from "../hooks";
+import { cssMobileAchatsFinance } from "./mobileAchatsFinance.js";
 import { chargerDonneesEncoursFournisseurs } from "./encoursFournisseursDonnees";
 import {
   moisLabel, eur, EXPLICATION_ENCOURS, itemsEncoursFournisseurs, aPayerOf, regrouperEncoursParMois,
@@ -154,6 +155,8 @@ export default function PageEncoursFournisseurs({ T, branch = "renovation" }) {
     fontFamily: "inherit", boxSizing: "border-box", margin: "0 auto", maxWidth: 1240, width: "100%",
     padding: isMobile ? "14px 12px" : "28px 32px", paddingBottom: isMobile ? 150 : 96,
   };
+  // Téléphone (tâche 13d) : textes ≥ 12 px et cibles ≥ 40 px (sans effet sur ordinateur).
+  const styleMobile = <style>{cssMobileAchatsFinance("encours-page")}</style>;
   const card = { background: T.surface, border: `1px solid ${T.border}`, borderRadius: 16, boxShadow: CARD_SHADOW, marginBottom: SPACING.sm };
   const mono = { fontFamily: "'DM Mono', monospace" };
   const boutonOutil = {
@@ -356,7 +359,8 @@ export default function PageEncoursFournisseurs({ T, branch = "renovation" }) {
 
   if (vue === "achat") {
     return (
-      <div style={page}>
+      <div className="encours-page" style={page}>
+        {styleMobile}
         <VueAchatsParMois T={T} acc={acc} entete={entete} />
         <style>{`@keyframes spinkf{to{transform:rotate(360deg)}}.spin{animation:spinkf 1s linear infinite}`}</style>
       </div>
@@ -371,7 +375,8 @@ export default function PageEncoursFournisseurs({ T, branch = "renovation" }) {
   // doit pas ressembler à « 0 € à payer » ou à « Aucune dépense enregistrée ».
   if (!loading && erreur) {
     return (
-      <div style={page}>
+      <div className="encours-page" style={page}>
+        {styleMobile}
         {entete({ sousTitre: EXPLICATION_ENCOURS, onPDF: null, chiffres: true })}
         <div role="alert" data-encours-erreur style={{ ...card, padding: "18px 20px", borderColor: SEMANTIC.danger.border, borderLeft: `3px solid ${SEMANTIC.danger.color}` }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 800, color: SEMANTIC.danger.color, marginBottom: 6 }}>
@@ -779,7 +784,8 @@ export default function PageEncoursFournisseurs({ T, branch = "renovation" }) {
   ) : null;
 
   return (
-    <div style={page}>
+    <div className="encours-page" style={page}>
+        {styleMobile}
       {entete({ sousTitre: sousTitreVue, onPDF: loading ? null : exporterPDF, chiffres: true })}
       {barreOutils}
       {!loading && items.length > 0 && (parFournisseur

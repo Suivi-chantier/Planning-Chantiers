@@ -81,24 +81,24 @@ Statuts : à faire, en cours, en attente de François, en ligne, bloquée, aband
 |----|-------|--------|------------|--------------------|-------------------|
 | 0 | Fichier projet et validation des sections de François | en ligne | François | Réponse de François notée au journal (12/12/2026) | — |
 | 1 | Relevé de départ : chaque page bureau examinée en format téléphone (390 px), défauts classés par page dans `docs/projets/appli-mobile-bureau-releve.md` ; le découpage des étapes 3 et 4 est ajusté d'après ce relevé | en ligne (avec le lot) | automatique (document seul) | Relevé couvrant toutes les pages bureau de `src/access.js` ; méthode de vérification visuelle retenue pour la suite, notée au journal | #638 |
-| 2 | Base commune : défilement de toutes les pages, en-têtes / filtres qui passent à la ligne, cibles tactiles ≥ 40 px, fenêtres plein écran sous 640 px ; script `verif-mobile-socle.mjs` | en cours | automatique | Contrôles verts ; chaque page du relevé marquée « défile » ; affichage ordinateur inchangé | #636 → lot #638 |
-| 3 | Opérations : liste et accès à la fiche chantier sur téléphone | en cours | automatique | Contrôles verts ; défauts du relevé pour cette page levés | #635 → lot #638 |
-| 4 | Fiche chantier : onglets et blocs utilisables au doigt | en cours | automatique | Idem | #635 → lot #638 |
+| 2 | Base commune : défilement de toutes les pages, en-têtes / filtres qui passent à la ligne, cibles tactiles ≥ 40 px, fenêtres plein écran sous 640 px ; script `verif-mobile-socle.mjs` | en ligne | automatique | Contrôles verts ; chaque page du relevé marquée « défile » ; affichage ordinateur inchangé | #636 → lot #638 |
+| 3 | Opérations : liste et accès à la fiche chantier sur téléphone | en ligne | automatique | Contrôles verts ; défauts du relevé pour cette page levés | #635 → lot #638 |
+| 4 | Fiche chantier : onglets et blocs utilisables au doigt | en ligne | automatique | Idem | #635 → lot #638 |
 | 5 | Alertes | en ligne | automatique | Idem | #628 |
-| 6 | Retours du terrain et Notes des ouvriers | en cours | automatique | Idem | #630 → lot #638 |
-| 7 | Validation fin de journée et Heures des salariés | en cours | automatique | Idem | #637 → lot #638 |
-| 8 | Bilan de semaine | en cours | automatique | Idem | #633 → lot #638 |
-| 9 | Tableau de bord | en cours | automatique | Idem | #631 → lot #638 |
-| 10 | Notes & To-do | en cours | automatique | Idem | #632 → lot #638 |
-| 11 | Scanner un document | en cours | automatique | Idem | #632 → lot #638 |
-| 12 | Planning mensuel | en cours | automatique | Idem | #629 → lot #638 |
-| 4b | Fiche chantier et Opérations, onglets non revus : Financier, Facturation (fiche) ; Facturation, Chemin de fer, Planifier, Client (opération) ; blocs Exécution / Avenant / Check-list / Fiche sécurité | à faire | automatique | Contrôles verts ; onglets listés traités | — |
-| 2b | Fenêtres : règle commune « plein écran sous 640 px » pour les ~70 fenêtres sans hauteur maximale ni défilement (relevé §fenêtres), conversion par lots de pages ; seuils mobiles alignés sur `useIsMobile` (860 px Planning commandes) | à faire | automatique | Contrôles verts ; fenêtres du relevé tenant dans 390 × 844 (rendu fictif) | — |
-| 13a | Pages de bureau : Journal des MAJ, Justificatifs, Inventaire (contrôle) + défauts ordinateur de Suggestions de matériaux (ne défile pas) et Guide ouvrages (bas coupé) | à faire | automatique | Plus aucun bloquant au relevé | — |
-| 13b | Réglages (onglets `.atab` 27 px, 19 fenêtres) | à faire | automatique | Défauts du relevé levés | — |
-| 13c | Chiffrage et bibliothèques | à faire | automatique | Idem | — |
-| 13d | Achats et finance (Commandes, Rapprochement, Encours, BL, Banque, États financiers) | à faire | automatique | Idem | — |
-| 13e | Équipe, Qualité des comptes rendus, Planning commandes, Phasage, Plans | à faire | automatique | Idem | — |
+| 6 | Retours du terrain et Notes des ouvriers | en ligne | automatique | Idem | #630 → lot #638 |
+| 7 | Validation fin de journée et Heures des salariés | en ligne | automatique | Idem | #637 → lot #638 |
+| 8 | Bilan de semaine | en ligne | automatique | Idem | #633 → lot #638 |
+| 9 | Tableau de bord | en ligne | automatique | Idem | #631 → lot #638 |
+| 10 | Notes & To-do | en ligne | automatique | Idem | #632 → lot #638 |
+| 11 | Scanner un document | en ligne | automatique | Idem | #632 → lot #638 |
+| 12 | Planning mensuel | en ligne | automatique | Idem | #629 → lot #638 |
+| 4b | Fiche chantier et Opérations, onglets non revus : Financier, Facturation (fiche) ; Facturation, Chemin de fer, Planifier, Client (opération) ; blocs Exécution / Avenant / Check-list / Fiche sécurité | en cours | automatique | Contrôles verts ; onglets listés traités | lot 2 |
+| 2b | Fenêtres : règle commune « plein écran sous 640 px » pour les ~70 fenêtres sans hauteur maximale ni défilement (relevé §fenêtres), conversion par lots de pages ; seuils mobiles alignés sur `useIsMobile` (860 px Planning commandes) | en cours | automatique | Contrôles verts ; fenêtres du relevé tenant dans 390 × 844 (rendu fictif) | lot 2 |
+| 13a | Pages de bureau : Journal des MAJ, Justificatifs, Inventaire (contrôle) + défauts ordinateur de Suggestions de matériaux (ne défile pas) et Guide ouvrages (bas coupé) | en cours | automatique | Plus aucun bloquant au relevé | lot 2 |
+| 13b | Réglages (onglets `.atab` 27 px, 19 fenêtres) | en cours | automatique | Défauts du relevé levés | lot 2 |
+| 13c | Chiffrage et bibliothèques | en cours | automatique | Idem | lot 2 |
+| 13d | Achats et finance (Commandes, Rapprochement, Encours, BL, Banque, États financiers) | en cours | automatique | Idem | lot 2 |
+| 13e | Équipe, Qualité des comptes rendus, Planning commandes, Phasage, Plans | en cours | automatique | Idem | lot 2 |
 | 14 | Synthèse de fin de projet | à faire | — | Synthèse écrite ici et dans la conversation | — |
 
 ## Journal des décisions
@@ -155,6 +155,26 @@ Statuts : à faire, en cours, en attente de François, en ligne, bloquée, aband
   du relevé), captures nommées `*-fictif.png`. Tâche 13 découpée en 13a–13e
   comme le relevé le propose ; ajout de la tâche 2b (fenêtres), la base
   commune n'ayant pas posé de règle générale pour les fenêtres.
+
+- **12/12/2026** — Lot #638 (tâches 1 à 12) en ligne : 117 contrôles verts,
+  déploiement Vercel « success » ; ouverture de l'application non vérifiable
+  depuis la session (hôte non autorisé par le réseau). À l'intégration, deux
+  corrections : (1) la fusion automatique avait mélangé les entrées du
+  Journal des MAJ — reconstruit, une entrée par tâche ; (2) quatre contrôles
+  existants (barre d'onglets et bandeau d'Opérations et de la fiche) exigeaient
+  les branchements d'origine `setOngletFiche` / `setOnglet` : rétablis, le
+  retour au début de l'onglet sur téléphone passant par un crochet dédié.
+- **12/12/2026** — Vague 2 (2b, 4b, 13a à 13e) lancée en parallèle avec un
+  « contrat » commun pour les fenêtres (classes `fenetre-mobile-fond` /
+  `fenetre-mobile`, définies par 2b) ; pour éviter les conflits, les tâches ne
+  touchent plus au Journal des MAJ et n'ouvrent pas de demande de fusion : le
+  pilote regroupe tout en un lot. Correctif ajouté à 2b : la règle mobile des
+  champs (vague 1) imposait un retrait gauche qui faisait passer le texte sous
+  l'icône des listes déroulantes.
+- **12/12/2026** — Constat hors projet : `verif-analyse-commande-session.mjs`
+  échoue (9/10) sur `main`, déjà avant la vague 1 ; il n'est branché dans aucun
+  workflow (liste des scripts non branchés du projet regroupement-verifications).
+  Non modifié.
 
 ## Comptes rendus
 
