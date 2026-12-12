@@ -19,7 +19,15 @@
 //      être supprimée (RESTRICT) ; un brouillon emporte ses forçages et lignes
 //      manuelles (CASCADE) ;
 //   5. droits : sans policy permissive, un collaborateur connecté ne lit ni
-//      n'écrit rien (ouverture = tâche 3a-bis) ; service_role oui.
+//      n'écrit rien (ouverture = tâche 3a-bis) ; service_role oui ;
+//   6. tâche 3a-bis (migration *_situations_avancement_bureau.sql, accord de
+//      François du 12/12/2026) : lecture du fichier (seulement des policies
+//      PERMISSIVE « not est_ouvrier() » sur les 7 tables, rien d'autre),
+//      opérations ouvertes table par table, RESTRICTIVE intacte ; puis
+//      simulation : un collaborateur du bureau lit et écrit, une valeur ou
+//      ligne figée ne peut être ni modifiée ni supprimée, une situation
+//      validée ne peut pas être supprimée (un brouillon oui), un ouvrier ne
+//      voit rien et n'écrit rien, un compte non collaborateur non plus.
 // Données : fictives, générées ici. Aucun réseau, aucune base Supabase.
 //
 //   npm install --no-save --no-package-lock @electric-sql/pglite@0.5.8   (une fois)
@@ -34,6 +42,9 @@ const racine = fileURLToPath(new URL("..", import.meta.url));
 const nomMigration = readdirSync(join(racine, "supabase/migrations")).find((f) => /^\d{14}_situations_avancement_tables\.sql$/.test(f));
 assert.ok(nomMigration, "migration *_situations_avancement_tables.sql versionnée");
 const MIGRATION = readFileSync(join(racine, "supabase/migrations", nomMigration), "utf8");
+const nomBureau = readdirSync(join(racine, "supabase/migrations")).find((f) => /^\d{14}_situations_avancement_bureau\.sql$/.test(f));
+assert.ok(nomBureau, "migration *_situations_avancement_bureau.sql versionnée (tâche 3a-bis)");
+const MIGRATION_BUREAU = readFileSync(join(racine, "supabase/migrations", nomBureau), "utf8");
 const { PGlite } = await import(
   process.env.PGLITE_MODULE ? pathToFileURL(process.env.PGLITE_MODULE).href : "@electric-sql/pglite"
 );
@@ -73,13 +84,19 @@ await db.exec(`
   create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
   grant usage on schema public to anon, authenticated, service_role;
   alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
-  create table public.utilisateurs (email text primary key, actif boolean);
-  insert into public.utilisateurs values ('bureau@test.fr', true);
+  create table public.utilisateurs (email text primary key, actif boolean, role text);
+  insert into public.utilisateurs values ('bureau@test.fr', true, 'comptable'), ('ouvrier@test.fr', true, 'ouvrier'),
+    ('ancien@test.fr', false, 'comptable');
   grant select on public.utilisateurs to authenticated;
   create function public.est_collaborateur_actif() returns boolean language sql stable as $$
     select exists (select 1 from public.utilisateurs u
       where u.actif and u.email = current_setting('request.jwt.claims', true)::jsonb ->> 'email') $$;
   grant execute on function public.est_collaborateur_actif() to authenticated;
+  -- est_ouvrier() simplifiée (en base : security definer, mon_role() = 'ouvrier')
+  create function public.est_ouvrier() returns boolean language sql stable security definer as $$
+    select (select u.role from public.utilisateurs u
+      where u.actif and u.email = current_setting('request.jwt.claims', true)::jsonb ->> 'email' limit 1) = 'ouvrier' $$;
+  grant execute on function public.est_ouvrier() to authenticated;
 `);
 await db.exec(MIGRATION);
 {
@@ -190,4 +207,93 @@ await refuse(`delete from situations_avancement_lignes where id = '00000000-0000
   await db.exec(`reset role;`);
 }
 
-console.log(`\n${nb} contrôles OK — tables des situations (tâche 3a), données fictives.`);
+// ── 6. Tâche 3a-bis : ouverture au bureau ──────────────────────────────────
+// Opérations attendues par table (au plus étroit pour protéger l'historique).
+const ATTENDU = {
+  situations_avancement: ["DELETE", "INSERT", "SELECT", "UPDATE"],
+  situations_avancement_lignes: ["INSERT", "SELECT"],
+  situations_avancement_valeurs: ["INSERT", "SELECT"],
+  situations_avancement_forcages: ["ALL"],
+  situations_avancement_lignes_manuelles: ["ALL"],
+  situations_avancement_bases: ["ALL"],
+  chantiers_litiges: ["ALL"],
+};
+{
+  const sql = sansCommentaires(MIGRATION_BUREAU).toLowerCase();
+  const instructions = sql.split(";").map((x) => x.trim()).filter(Boolean);
+  ok(instructions.length > 0 && instructions.every((i) => /^create policy "[^"]+" on public\.\w+\s+as permissive for (select|insert|update|delete|all) to authenticated\b/.test(i)),
+    "3a-bis : uniquement des create policy PERMISSIVE pour authenticated");
+  ok(!/\b(drop|alter|grant|revoke|security\s+definer|function|trigger|insert\s+into|update\s+\w+\s+set|delete\s+from|truncate|restrictive)\b/.test(sql),
+    "3a-bis : aucun drop / alter / grant / fonction / trigger / écriture de données");
+  ok(instructions.every((i) => TABLES.includes(i.match(/on public\.(\w+)/)[1])), "3a-bis : seulement les 7 tables des situations");
+  ok(instructions.every((i) => /\(select not public\.est_ouvrier\(\)\)/.test(i)), "3a-bis : chaque policy exige (select not est_ouvrier())");
+}
+await db.exec(MIGRATION_BUREAU);
+{
+  const pol = await db.query(`select tablename, policyname, permissive, cmd, qual, with_check from pg_policies where schemaname = 'public' order by 1, 4`);
+  const restrictives = pol.rows.filter((p) => p.permissive === "RESTRICTIVE");
+  ok(restrictives.length === TABLES.length && restrictives.every((p) => p.policyname === "profero_collaborateurs_seulement" && p.cmd === "ALL"),
+    "3a-bis : profero_collaborateurs_seulement RESTRICTIVE intacte sur les 7 tables");
+  for (const t of TABLES) {
+    const cmds = pol.rows.filter((p) => p.tablename === t && p.permissive === "PERMISSIVE").map((p) => p.cmd).sort();
+    assert.deepEqual(cmds, ATTENDU[t], `${t} : opérations ouvertes ${cmds}`);
+  }
+  ok(true, "3a-bis : opérations ouvertes conformes (situations sans suppression libre, lignes / valeurs figées en lecture + création)");
+  const supp = pol.rows.find((p) => p.tablename === "situations_avancement" && p.cmd === "DELETE");
+  ok(/statut = 'brouillon'/.test(supp.qual), "3a-bis : suppression d'une situation limitée aux brouillons");
+}
+{
+  const en = async (email) => {
+    await db.exec(`reset role; select set_config('request.jwt.claims', '${JSON.stringify({ email })}', false); set role authenticated;`);
+  };
+  const compte = async (sql) => (await db.query(sql)).rows[0].n;
+  const nbLignes = async (sql) => (await db.query(sql)).affectedRows ?? 0;
+  const refuseRls = async (sql, msg) => {
+    let erreur = null;
+    try { await db.exec(sql); } catch (e) { erreur = e; }
+    ok(erreur && /row-level security/.test(String(erreur.message)), msg);
+  };
+
+  // Collaborateur du bureau (comptable)
+  await en("bureau@test.fr");
+  ok(await compte(`select count(*)::int n from situations_avancement`) > 0, "bureau : lit les situations");
+  ok(await compte(`select count(*)::int n from situations_avancement_valeurs`) === 1, "bureau : lit les valeurs figées");
+  await db.exec(`insert into situations_avancement (id, date_situation, cree_par) values ('00000000-0000-0000-0000-000000000010', '2027-01-15', 'bureau@test.fr');
+    insert into situations_avancement_lignes (id, situation_id, bloc, nature, cle_ligne, ordre) values ('00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-000000000010', 'en_cours', 'devis', 'devis:102', 1);
+    insert into situations_avancement_valeurs (ligne_id, colonne, valeur, etat) values ('00000000-0000-0000-0000-0000000000b1', 'E', 0.4, 'connue');
+    insert into situations_avancement_forcages (situation_id, cle_ligne, colonne, valeur, motif, auteur) values ('00000000-0000-0000-0000-000000000010', 'devis:102', 'E', 0.45, 'relevé oublié', 'bureau@test.fr');
+    insert into situations_avancement_lignes_manuelles (situation_id, col_b_nom_chantier, auteur) values ('00000000-0000-0000-0000-000000000010', 'CHANTIER FICTIF', 'bureau@test.fr');
+    insert into situations_avancement_bases (chantier_id, date_base) values ('c10', '2027-01-15');
+    insert into chantiers_litiges (chantier_id, du, motif, auteur) values ('c10', '2027-01-01', 'protocole', 'bureau@test.fr');`);
+  ok(true, "bureau : crée dans les 7 tables");
+  ok(await nbLignes(`update situations_avancement set statut = 'validee', valide_le = now(), valide_par = 'bureau@test.fr', total_a_provisionner_etat = 'inconnue'
+    where id = '00000000-0000-0000-0000-000000000010'`) === 1, "bureau : valide une situation");
+  ok(await nbLignes(`update situations_avancement_forcages set motif = 'relevé corrigé' where situation_id = '00000000-0000-0000-0000-000000000010'`) === 1
+    && await nbLignes(`update chantiers_litiges set motif = 'protocole signé' where chantier_id = 'c10'`) === 1
+    && await nbLignes(`delete from situations_avancement_bases where chantier_id = 'c10'`) === 1, "bureau : modifie / supprime forçages, litiges, bases");
+  ok(await nbLignes(`update situations_avancement_valeurs set valeur = 0.9`) === 0 && await nbLignes(`delete from situations_avancement_valeurs`) === 0,
+    "bureau : une valeur figée ne peut être ni modifiée ni supprimée");
+  ok(await nbLignes(`update situations_avancement_lignes set libelle = 'x'`) === 0 && await nbLignes(`delete from situations_avancement_lignes`) === 0,
+    "bureau : une ligne figée ne peut être ni modifiée ni supprimée");
+  ok(await nbLignes(`delete from situations_avancement where statut = 'validee'`) === 0, "bureau : une situation validée ne peut pas être supprimée");
+  await db.exec(`insert into situations_avancement (id, date_situation) values ('00000000-0000-0000-0000-000000000011', '2027-02-15')`);
+  ok(await nbLignes(`delete from situations_avancement where id = '00000000-0000-0000-0000-000000000011'`) === 1, "bureau : un brouillon peut être supprimé");
+
+  // Ouvrier : rien
+  await en("ouvrier@test.fr");
+  for (const t of TABLES) assert.equal(await compte(`select count(*)::int n from public.${t}`), 0, `${t} : rien pour un ouvrier`);
+  ok(true, "ouvrier : aucune ligne visible dans les 7 tables");
+  await refuseRls(`insert into chantiers_litiges (chantier_id, du, motif, auteur) values ('c11', '2027-01-01', 'x', 'y')`, "ouvrier : création de litige refusée");
+  await refuseRls(`insert into situations_avancement (date_situation) values ('2027-03-15')`, "ouvrier : création de situation refusée");
+  ok(await nbLignes(`update situations_avancement_forcages set motif = 'x'`) === 0 && await nbLignes(`delete from chantiers_litiges`) === 0,
+    "ouvrier : aucune modification ni suppression");
+
+  // Compte non collaborateur actif : la RESTRICTIVE s'applique toujours
+  await en("ancien@test.fr");
+  for (const t of TABLES) assert.equal(await compte(`select count(*)::int n from public.${t}`), 0, `${t} : rien pour un compte inactif`);
+  ok(true, "compte non collaborateur actif : aucune ligne visible (RESTRICTIVE)");
+  await refuseRls(`insert into chantiers_litiges (chantier_id, du, motif, auteur) values ('c12', '2027-01-01', 'x', 'y')`, "compte non collaborateur actif : écriture refusée");
+  await db.exec(`reset role;`);
+}
+
+console.log(`\n${nb} contrôles OK — tables des situations (tâches 3a et 3a-bis), données fictives.`);
