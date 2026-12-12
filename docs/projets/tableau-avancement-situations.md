@@ -275,14 +275,14 @@ les contrôles GitHub verts, puis mise en ligne seule (règle par défaut).
 |----|-------|--------|------------|--------------------|-------------------|
 | 1a | Module de calcul pur `situationAvancement.mjs` : une ligne par devis (colonnes A à R), regroupement par opération, sous-totaux, TOTAL, bloc litiges, mécanisme générique « base recalée + points gagnés ». Enchaîne les modules existants, aucune formule nouvelle hors F, G, H, I, J, N, P, Q. Script `verif-situation-avancement.mjs` branché dans un workflow. Aucun écran. | en ligne | Contrôles | Script de vérification vert sur GitHub ; cas « inconnu », « pas de devis lié », « base à reprendre » couverts (données fictives). | n° 584 (fusionnée le 12/12/2026) |
 | 1a-bis | Lecture seule des devis ProGBat : nouvelle table des devis (code, libellé, chantier ProGBat, montant HT, statut, date de signature, principal ou avenant) remplie par une lecture planifiée, sans aucune écriture vers ProGBat. Table avec `profero_collaborateurs_seulement`. Script `verif-*` branché. | en ligne | Migration purement additive, vérifiée ; contrôles | Table remplie sur la base réelle : les devis de l'annexe retrouvés avec leur code (#61 Briollay, #59 Cap Invest…), montants égaux à `progbat_deal_net_total` ; nombre de devis lus et devis non rattachés à un chantier dans le compte rendu. | n° 587, 588, 590 (fusionnées le 12/12/2026) |
-| 1b | Lecture des données réelles + nouvel onglet en lecture seule (date 15 / fin de mois, tableau A à R, cartes, source au survol). L'ancien onglet reste visible sous le nom « Avancement (ancien) » jusqu'à la tâche 6b. Briollay : « base intervenante à reprendre ». Lit les devis de la tâche 1a-bis ; colonne A = « #n° d'affaire » ProGBat, code du devis au survol ; pose la policy de lecture bureau sur `progbat_devis` (accord de François du 12/12). | en cours | Contrôles | Comparaison ligne par ligne, sur la base réelle, de la situation au 30/11/26 avec la feuille « AVANCEMENT CHANTIER 301126 » (hors Briollay), écarts expliqués dans le compte rendu. | — |
-| 2 | Contrôles avant réunion : alertes calculées dans un module pur + bandeau cliquable au-dessus du tableau. | à faire | Contrôles | Liste réelle des alertes au 30/11/26 dans le compte rendu, à relire avec François. | — |
+| 1b | Lecture des données réelles + nouvel onglet en lecture seule (date 15 / fin de mois, tableau A à R, cartes, source au survol). L'ancien onglet reste visible sous le nom « Avancement (ancien) » jusqu'à la tâche 6b. Briollay : « base intervenante à reprendre ». Lit les devis de la tâche 1a-bis ; colonne A = « #n° d'affaire » ProGBat, code du devis au survol ; pose la policy de lecture bureau sur `progbat_devis` (accord de François du 12/12). | en ligne | Contrôles | Comparaison ligne par ligne, sur la base réelle, de la situation au 30/11/26 avec la feuille « AVANCEMENT CHANTIER 301126 » (hors Briollay), écarts expliqués dans le compte rendu. | n° 597 (fusionnée le 12/12/2026) |
+| 2 | Contrôles avant réunion : alertes calculées dans un module pur + bandeau cliquable au-dessus du tableau. | en cours | Contrôles | Liste réelle des alertes au 30/11/26 dans le compte rendu, à relire avec François. | — |
 | 3a | Migration : tables des situations (situation datée, version, statut, auteur ; valeurs figées par ligne ; valeurs forcées avec motif ; lignes manuelles ; base recalée par chantier). Chaque table reçoit `profero_collaborateurs_seulement`. | en cours | Migration purement additive, vérifiée | Migration enregistrée comme appliquée, policy présente sur chaque table, application qui s'ouvre. | — |
 | 3a-bis | Ouverture au bureau des tables de situations de la tâche 3a (lecture/écriture ; `progbat_devis` est ouverte en 1b), sur le modèle des factures client (« tout sauf ouvriers »). | à faire (après 3a) | Accord de François donné le 12/12 | Policies posées, page qui lit les devis et les situations avec un compte bureau. | — |
 | 3b | Valider une situation et créer une version corrigée ; colonne D lue sur la dernière version validée ; une situation validée s'affiche depuis ses valeurs figées. | à faire | Contrôles | Situation de test validée puis corrigée ; la version d'origine relue à l'identique (puis supprimée de la base). | — |
 | 3c | Valeurs forcées avec motif, lignes manuelles, bloc litiges, liste « Chantiers finis » (date de passage en terminé). | à faire | Contrôles | Démonstration sur une situation de test, puis nettoyage. | — |
 | 4a | Module d'export Excel au format de l'intervenante (exceljs), à partir de la sortie du calcul 1a : feuille « AVANCEMENT CHANTIER JJMMAA » avec vraies formules, sous-totaux, TOTAL, « TOTAL A PROVISIONNER », bloc litiges, feuille « CHANTIERS FINIS », mention « PROVISOIRE », colonne Remarque. Sans bouton. | en ligne | Contrôles | Script de vérification (données fictives) : classeur produit, formules présentes et recalculées, intitulés et ordre des colonnes identiques à la feuille 301126. | n° 594 (fusionnée le 12/12/2026) |
-| 4b | Bouton « Exporter en Excel » sur une situation (brouillon ou validée), nom `PROFERO_AVANCEMENT_JJMMAA.xlsx`. | à faire | Contrôles | Fichier du 30/11/26 exporté sur la base réelle, relu (formules recalculées, totaux), comparé au classeur de l'intervenante. | — |
+| 4b | Bouton « Exporter en Excel » sur une situation (brouillon ou validée), nom `PROFERO_AVANCEMENT_JJMMAA.xlsx`. | en cours | Contrôles | Fichier du 30/11/26 exporté sur la base réelle, relu (formules recalculées, totaux), comparé au classeur de l'intervenante. | — |
 | 5a | Script d'import des situations 31/10/26, 15/11/26 et 30/11/26 du classeur, et de la base Briollay au 30/11/26 — simulation seule (transaction annulée). | à faire | Contrôles | Simulation : totaux (marchés, à provisionner) identiques à l'Excel pour chaque situation. | — |
 | 5b | Import réel des trois situations et de la base Briollay. | à faire | **Arrêt obligatoire** (reprise de données) | Totaux en base identiques à l'Excel ; Briollay affiche « base intervenante 30/11 + x points ». | — |
 | 6a | Bascule des lecteurs du % facturé (relevé journalier, Bilan semaine, diagramme financier) sur la nouvelle source. | à faire | **Accord de François** (étape 6) | Tableau avant / après du % facturé et de la « situation à facturer » sur tous les chantiers actifs. | — |
@@ -406,6 +406,24 @@ les contrôles GitHub verts, puis mise en ligne seule (règle par défaut).
      arrêt.
   Tâche 1b lancée.
 
+- **12/12/2026 — tâche 1b en ligne.** Lancées ensuite en parallèle : 2
+  (contrôles avant réunion) et 4b (bouton d'export), qui ne dépendent que de
+  1b. 3a reste en cours (en attente d'une autorisation d'outil de François).
+- **12/12/2026 — rattachements à faire par François (donnée, hors périmètre
+  du projet)** : renseigner le n° de chantier ou d'affaire ProGBat sur les
+  chantiers Tourbouton 101 / 102 (affaire 59), Fougeray (6 chantiers) et
+  Prod'homme ; créer un chantier pour « Remplacement Paris » (#116) et pour
+  Landais (#140, aujourd'hui « à l'étude »). Sans cela, leurs lignes restent
+  « pas de devis lié » ou absentes, et le total à provisionner reste partiel.
+- **12/12/2026 — % facturé et % acompte de Kathleen** : l'Excel les calcule
+  sur l'opération entière (devis + avenants : 82 % et 67 %), l'appli devis par
+  devis comme le dit la règle de la colonne O (85 % / 70 % sur le devis
+  principal, 0 % et 100 % facturé sur les avenants). Conforme au fichier
+  projet ; signalé à François, pas d'arrêt.
+- **12/12/2026 — hors projet, signalé** : le workflow
+  `verify-sous-traitance-reglage.yml` échoue sans lancer de tâche sur main
+  (fichier probablement invalide), projet sous-traités.
+
 ## Comptes rendus
 
 ### Tâche 1a — module de calcul des situations (en ligne, 12/12/2026)
@@ -488,3 +506,66 @@ les contrôles GitHub verts, puis mise en ligne seule (règle par défaut).
 - À prévoir en 3b/3c : poser la valeur forcée dans la case et fournir les
   « points gagnés » de la base recalée, que le calcul ne donne pas encore.
 - Aucune écriture en base, pas d'entrée dans `journalMaj.js`.
+
+### Tâche 1b — onglet du tableau en lecture seule (en ligne, 12/12/2026)
+
+- Demande de fusion n° 597, fusionnée ; 93 contrôles verts ; déploiement de
+  production terminé, application qui répond (page non ouverte avec un
+  compte : pas d'identifiants).
+- Visible : États financiers → nouvel onglet « Avancement de chantier »
+  (date 15 / fin de mois, colonnes A à R, sous-totaux, TOTAL, cartes, source
+  au survol) ; l'ancien onglet s'appelle « Avancement (ancien) ». Page
+  visible pour admin (attribution automatique), comptable et super_admin ;
+  pas pour conducteur, commercial, chargé d'affaires ni ouvrier.
+  `src/access.js` inchangé. Entrée `journalMaj.js` du 12/12.
+- Migration `20261212065803_progbat_devis_lecture_bureau` (accord de
+  François) : lecture seule de `progbat_devis` pour le bureau ; simulée dans
+  une transaction annulée (comptable 445 devis lus, ouvrier 0, aucune
+  écriture possible).
+- Rattachement devis → chantier, seulement sans ambiguïté : factures du
+  devis toutes sur un même chantier ; sinon même n° de chantier ProGBat ;
+  sinon même n° d'affaire ; sinon mêmes rattachements que les autres devis du
+  chantier ProGBat ; « LOT n » → appartement n de la même opération (Briollay
+  1 à 7). Au 30/11 : 106 devis signés non rattachés (1 206 252,73 € HT,
+  surtout des affaires 2024–2025), 25 « hors tableau » (chantier terminé, à
+  l'étude ou archivé).
+- **Comparaison au 30/11/26, appli contre Excel, hors Briollay — base
+  réelle** (A, B, C, O, R recalculés par le code de l'appli sur les vrais
+  devis et factures ; E, K, L lus dans le dernier relevé journalier ≤ 30/11,
+  écrit par la même fonction) :
+
+| Ligne | C appli / Excel | E appli / Excel | O appli / Excel | Q appli / Excel | Cause |
+|---|---|---|---|---|---|
+| Fourmond 001 (#98) | 40 421,23 / = | 82 % / 81 % | 85 % / 85 % | −1 212,64 / −1 616,85 | Avancement du relevé contre saisie |
+| Fourmond 102 (#99) | 29 793,41 / = | 74 / 74 | 85 / 85 | −3 277,30 / −3 277,28 | Heures K/L inversées avec #100 dans l'Excel |
+| Fourmond 101 (#100) | 33 899,91 / = | 75 / 75 | 85 / 85 | −3 389,99 / −3 389,99 | Idem |
+| Fourmond communs (#101) | 5 916,54 / = | 38 / 35 | 85 / 85 | −2 780,77 / −2 958,27 | Avancement du relevé |
+| Kathleen T2 (#107) | 19 991,32 / = | 74 / 74 | 85 / 82 | −2 199,02 / −1 599,31 | O et R par devis (appli) contre par opération (Excel) |
+| Avenant sol cuisine | 823,32 / = | 74 / 74 | 0 / 82 | +609,26 / −65,87 | Idem |
+| Avenant radiateurs | 818,85 / = | 74 / 74 | 100 / 82 | −212,90 / −65,51 | Idem |
+| Faux plafond Kathleen (#130) | hors tableau / 648,80 | | | | Chantier « à l'étude » |
+| Louison (4 lignes) | identiques | 0 / 0 | 0 / 0 | 0 / 0 | Aucun écart |
+| Montillers appt 1 (#114) | 32 155,83 / = | 24 / 23 | 0 / 0 | 7 717,40 / 7 395,84 | Avancement du relevé |
+| Montillers appt 2 (#113) | 35 321,64 / = | 19 / 15 | 0 / 0 | 6 711,11 / 5 298,25 | Avancement du relevé |
+| Montillers appt 3 (#111) | 26 284,26 / = | 2 / 2 | 0 / 0 | 525,69 / 525,69 | Aucun écart |
+| Montillers appt 4 (#112) | 39 611,55 / = | 0 / 1 | 0 / 0 | 0 / 396,12 | Dernier relevé du 29/10 à 0 % |
+| Tourbouton 101 / 102 (#59) | pas de devis lié / 20 616 et 16 957,65 | 54 / 54 et 43 / 43 | inconnu / 55 | inconnu | Devis non rattachés |
+| Cap Invest autres lignes | absentes / 47 775,61 | | | | Devis non rattachés, co-living terminé |
+| Fougeray (7 lignes) | pas de devis lié / 148 049,08 | 0 / vide | | 0 / 0 | Chantiers sans n° ProGBat ; ligne communs Excel 11 796 contre devis 4 747,56 |
+| Remplacement Paris (#116) | absent / 15 450,03 | | | | Pas de chantier dans l'appli |
+| Prod'homme (#119) | pas de devis lié / 13 500 | | | | Chantier sans n° ProGBat |
+| Landais (#140) | absent / 5 305,85 | | | | Chantier « à l'étude » |
+| Metois (#49, litige dans l'Excel) | 71 268,00 net / bloc litiges | 97 % au 19/11 | 91,8 % | −5 538,19 | Litige pas encore géré (3c) |
+
+- Totaux : montant des marchés hors Briollay appli 414 144,38 € (sans
+  Metois) ; l'écart avec la somme des lignes de l'Excel (682 447,40 €)
+  s'explique exactement par les devis non rattachés ou hors tableau
+  (268 303,02 €). Découverte : la ligne TOTAL de l'Excel (812 784,79 €)
+  oublie Landais et le faux plafond Kathleen (5 954,65 €). Sur les lignes
+  comparables (Fourmond, Kathleen, Montillers, Louison), total à
+  provisionner appli +2 490,84 € contre environ +641,86 € dans l'Excel ;
+  aucun chantier comparable ne varie de plus de 500 € hors Montillers appt 2
+  (+1 412,86 €, avancement 19 % au relevé contre 15 % saisi) et Kathleen
+  (−599,71 €, règle par devis).
+- Écart de méthode : un message de fusion de branche par défaut n'a pas pu
+  être modifié (commande refusée, non contournée).
