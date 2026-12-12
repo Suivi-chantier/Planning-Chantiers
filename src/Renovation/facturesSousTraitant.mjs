@@ -89,10 +89,18 @@ export function chantiersDuSousTraitant(fournisseur, chantiers = []) {
  * - sous-traitant avec UN SEUL chantier en cours : ce chantier, motif « sous_traitant » ;
  * - sinon : la proposition habituelle (référence client), inchangée.
  * @param {{ fournisseur?: object, chantiers?: object[], propositionsReference?: { propose?: string|null, candidats?: string[] }|null }} p
- * @returns {{ propose: string|null, candidats: string[], motif: "sous_traitant"|"reference"|null }}
+ * - facture déposée par le sous-traitant (chantierDepose) : ce chantier s'il est
+ *   bien un des siens, motif « depot_sous_traitant » (tâche 13) ;
+ * @returns {{ propose: string|null, candidats: string[], motif: "depot_sous_traitant"|"sous_traitant"|"reference"|null }}
  */
-export function propositionChantierFacture({ fournisseur = null, chantiers = [], propositionsReference = null } = {}) {
+export function propositionChantierFacture({ fournisseur = null, chantiers = [], propositionsReference = null, chantierDepose = null } = {}) {
   const siens = chantiersDuSousTraitant(fournisseur, chantiers);
+  // Facture déposée par le sous-traitant depuis son espace (tâche 13) : le
+  // chantier qu'il a choisi, s'il est bien un de ses chantiers sous-traités.
+  if (chantierDepose != null && siens.some((c) => String(c.id) === String(chantierDepose))) {
+    const id = String(chantierDepose);
+    return { propose: id, candidats: [...new Set([id, ...siens.map((c) => String(c.id))])], motif: "depot_sous_traitant" };
+  }
   if (siens.length === 1) {
     const id = String(siens[0].id);
     return { propose: id, candidats: [id], motif: "sous_traitant" };
@@ -108,6 +116,9 @@ export function propositionChantierFacture({ fournisseur = null, chantiers = [],
 /** Texte d'explication de la proposition de chantier (null si aucune). */
 export function texteMotifProposition(proposition, nomChantier = "", referenceClient = "") {
   if (!proposition?.propose) return null;
+  if (proposition.motif === "depot_sous_traitant") {
+    return `Proposé : ${nomChantier || "le chantier"}, choisi par le sous-traitant en déposant sa facture — modifiable.`;
+  }
   if (proposition.motif === "sous_traitant") {
     return `Proposé : ${nomChantier || "le chantier"} est le chantier sous-traité à ce fournisseur — modifiable.`;
   }

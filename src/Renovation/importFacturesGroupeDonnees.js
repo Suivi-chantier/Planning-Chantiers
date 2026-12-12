@@ -22,6 +22,7 @@ import {
   ligneAAttribuer, tableAbsente, erreurEmpreinteDejaPresente, colonneAttributionAbsente,
   detecterAvoir, texteBlocageAvoir, completerAvecLecture,
   RESULTAT_ENREGISTREE, RESULTAT_ENREGISTREE_NON_RETIREE, RESULTAT_REFUSEE,
+  COLONNES_SOUS_TRAITANT, colonneSousTraitantAbsente, majLectureDepot, mimeFichierArchive, ETAT_EN_ATTENTE,
 } from "./importFacturesGroupe.js";
 import { enregistrerFactureFraisGeneraux } from "./facturesFraisGenerauxDonnees";
 
@@ -44,10 +45,19 @@ export async function lireFacturesAAttribuer() {
   try {
     const lire = (colonnes) => supabase.from(TABLE_A_ATTRIBUER).select(colonnes).order("created_at", { ascending: false });
     let attributionDisponible = true;
-    let { data, error } = await lire(`${COLONNES}, ${COLONNES_ATTRIBUTION}`);
+    // Colonnes des factures déposées par un sous-traitant (chantiers sous-traités,
+    // tâche 13) : absentes tant que la migration 20261212092942 n'est pas
+    // appliquée → liste lue sans elles, exactement comme avant.
+    let avecSousTraitant = true;
+    const colonnes = () => [COLONNES, attributionDisponible ? COLONNES_ATTRIBUTION : null, avecSousTraitant ? COLONNES_SOUS_TRAITANT : null].filter(Boolean).join(", ");
+    let { data, error } = await lire(colonnes());
+    if (error && colonneSousTraitantAbsente(error)) {
+      avecSousTraitant = false;
+      ({ data, error } = await lire(colonnes()));
+    }
     if (error && colonneAttributionAbsente(error)) {
       attributionDisponible = false;
-      ({ data, error } = await lire(COLONNES));
+      ({ data, error } = await lire(colonnes()));
     }
     if (error) return { data: null, error, absente: tableAbsente(error), attributionDisponible: false };
     return { data: data || [], error: null, absente: false, attributionDisponible };
@@ -76,7 +86,8 @@ export async function preparerAttribution(ligne) {
       const { data: blob, error } = await supabase.storage.from("factures-privees").download(chemin);
       if (error || !blob) return { erreur: "Le PDF archivé n'a pas pu être téléchargé : " + (error?.message || "erreur inconnue") + ". Réessayez." };
       const nom = chemins.length > 1 ? `${i + 1}_${ligne.nom_fichier || "facture.pdf"}` : (ligne.nom_fichier || "facture.pdf");
-      fichiers.push(new File([blob], nom, { type: "application/pdf" }));
+      // Type d'après l'extension : une facture déposée par un sous-traitant peut être une photo.
+      fichiers.push(new File([blob], nom, { type: mimeFichierArchive(chemin) }));
     }
     return { extraction: ext.extraction ?? null, fichiers };
   } catch (e) {
@@ -299,4 +310,45 @@ export async function attribuerGroupeFraisGeneraux(items = [], { saisiPar = null
     onAvancement?.({ faits, total: items.length });
   }
   return resultats;
+}
+
+// ── Factures déposées par un sous-traitant (chantiers sous-traités, tâche 13) ──
+
+/**
+ * « Lire la facture » : lit une facture déposée par un sous-traitant (même
+ * lecture que l'import groupé : couche texte puis IA), contrôle les doublons
+ * par n°, puis met la ligne à jour (lue ou illisible avec sa raison). Le
+ * fournisseur reste le sous-traitant qui l'a déposée. Ne lève jamais.
+ * @returns {Promise<{ ligne: object } | { erreur: string }>}
+ */
+export async function lireDepotSousTraitant(ligne, fournisseurs = []) {
+  const chemin = Array.isArray(ligne?.fichiers) ? ligne.fichiers[0] : null;
+  if (!chemin) return { erreur: "Aucun fichier archivé pour cette facture." };
+  try {
+    const { data: blob, error } = await supabase.storage.from("factures-privees").download(chemin);
+    if (error || !blob) return { erreur: "Le fichier déposé n'a pas pu être téléchargé : " + (error?.message || "erreur inconnue") + ". Réessayez." };
+    const file = new File([blob], ligne.nom_fichier || "facture", { type: mimeFichierArchive(chemin) });
+    let lecture = null, erreurLecture = null, texte = null;
+    try {
+      const r = await lireFacture([file], fournisseurs);
+      lecture = r?.p || null; texte = r?.texte || null;
+      if (!lecture) erreurLecture = "Lecture impossible : aucune réponse exploitable.";
+    } catch (e) {
+      erreurLecture = e?.message || "Lecture impossible.";
+    }
+    const tvaLue = lecture ? tvaFournisseurLue(lecture, texte) : "";
+    let maj = majLectureDepot({ ligne, lecture, erreurLecture, tvaLue, fournisseurNomLu: lecture?.fournisseur || "" });
+    if (maj.numero && ligne.fournisseur_id) {
+      const ex = await existantsFournisseur(ligne.fournisseur_id);
+      ex.aAttribuer = ex.aAttribuer.filter((a) => a.id !== ligne.id);
+      maj = { ...maj, ...chercherDoublonNumero({ ...ligne, ...maj }, ex) };
+    }
+    const { data, error: eMaj } = await supabase.from(TABLE_A_ATTRIBUER).update(maj)
+      .eq("id", ligne.id).eq("etat_lecture", ETAT_EN_ATTENTE).select("id");
+    if (eMaj) return { erreur: "Lecture faite mais non enregistrée : " + eMaj.message };
+    if (!data?.length) return { erreur: "Cette facture a déjà été lue ou retirée : rechargez la liste." };
+    return { ligne: { ...ligne, ...maj } };
+  } catch (e) {
+    return { erreur: "Lecture impossible : " + (e?.message || "erreur inconnue") };
+  }
 }

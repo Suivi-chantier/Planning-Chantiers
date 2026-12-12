@@ -66,6 +66,11 @@ verify_jwt = true
 [functions.admin-sous-traitants]
 verify_jwt = true
 
+# ── Envois du sous-traitant (chantiers sous-traités, tâche 13) : identité et chantier
+# décidés par la base avec le jeton de l'appelant (sous_traitant_preparer_depot) ──
+[functions.sous-traitant-depot]
+verify_jwt = true
+
 [functions.analyse-commande]
 verify_jwt = true
 
