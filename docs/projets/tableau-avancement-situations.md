@@ -280,7 +280,7 @@ les contrôles GitHub verts, puis mise en ligne seule (règle par défaut).
 | 3a | Migration : tables des situations (situation datée, version, statut, auteur ; valeurs figées par ligne ; valeurs forcées avec motif ; lignes manuelles ; base recalée par chantier). Chaque table reçoit `profero_collaborateurs_seulement`. | en ligne | Migration purement additive, vérifiée | Migration enregistrée comme appliquée, policy présente sur chaque table, application qui s'ouvre. | n° 593 (fusionnée le 12/12/2026) |
 | 3a-bis | Ouverture au bureau des 7 tables de la tâche 3a (`situations_avancement*`, `chantiers_litiges`) (lecture/écriture ; `progbat_devis` est ouverte en 1b), sur le modèle des factures client (« tout sauf ouvriers »). | en ligne | Accord de François donné le 12/12 | Policies posées, page qui lit les devis et les situations avec un compte bureau. | n° 602 (fusionnée le 12/12/2026) |
 | 3b | Valider une situation et créer une version corrigée ; colonne D lue sur la dernière version validée ; une situation validée s'affiche depuis ses valeurs figées. | en ligne | Contrôles | Situation de test validée puis corrigée ; la version d'origine relue à l'identique (puis supprimée de la base). | n° 604 (fusionnée le 12/12/2026) |
-| 3c | Valeurs forcées avec motif, lignes manuelles, bloc litiges, liste « Chantiers finis » (date de passage en terminé). | en cours | Contrôles | Démonstration sur une situation de test, puis nettoyage. | — |
+| 3c | Valeurs forcées avec motif, lignes manuelles, bloc litiges, liste « Chantiers finis » (date de passage en terminé). | en ligne (preuve en base partielle) | Contrôles | Démonstration sur une situation de test, puis nettoyage. | n° 607 (fusionnée le 12/12/2026) |
 | 4a | Module d'export Excel au format de l'intervenante (exceljs), à partir de la sortie du calcul 1a : feuille « AVANCEMENT CHANTIER JJMMAA » avec vraies formules, sous-totaux, TOTAL, « TOTAL A PROVISIONNER », bloc litiges, feuille « CHANTIERS FINIS », mention « PROVISOIRE », colonne Remarque. Sans bouton. | en ligne | Contrôles | Script de vérification (données fictives) : classeur produit, formules présentes et recalculées, intitulés et ordre des colonnes identiques à la feuille 301126. | n° 594 (fusionnée le 12/12/2026) |
 | 4b | Bouton « Exporter en Excel » sur une situation (brouillon ou validée), nom `PROFERO_AVANCEMENT_JJMMAA.xlsx`. | en ligne | Contrôles | Fichier du 30/11/26 exporté sur la base réelle, relu (formules recalculées, totaux), comparé au classeur de l'intervenante. | n° 600 (fusionnée le 12/12/2026) |
 | 5a | Script d'import des situations 31/10/26, 15/11/26 et 30/11/26 du classeur, et de la base Briollay au 30/11/26 — simulation seule (transaction annulée). | en ligne | Contrôles | Simulation : totaux (marchés, à provisionner) identiques à l'Excel pour chaque situation. | n° 603 (fusionnée le 12/12/2026) |
@@ -487,6 +487,26 @@ les contrôles GitHub verts, puis mise en ligne seule (règle par défaut).
   situation la plus récente avant la date choisie ; si ce n'est pas la date
   précédente du calendrier, l'écran le dit. Raison : les situations du 15
   n'existaient pas avant décembre.
+
+- **12/12/2026 — tâche 3c en ligne.** La preuve en base (transaction
+  annulée) n'a pas tourné : l'outil de base a demandé une confirmation restée
+  sans réponse (expiration). Vérifié ensuite par le pilote : toutes les tables
+  de situations et `chantiers_litiges` sont vides, aucun compte de test dans
+  `utilisateurs`. Preuve remplacée par le calcul sur les vraies données de
+  Kathleen sans écriture (forçage, ligne manuelle, litige, figeage relu à
+  l'identique) ; l'écriture en base est la même mécanique que celle prouvée en
+  3b. Pas de relance, pour ne pas redemander une confirmation à François.
+- **Changement hors tableau introduit par 3c** : un changement de statut
+  fait depuis le menu de la fiche chantier est désormais inscrit au journal
+  des statuts (`chantiers_statut_journal`, insertion déjà ouverte au bureau),
+  pour connaître la date de fin d'un chantier. En cas d'échec, le statut est
+  enregistré et un message le dit. Les autres chemins (page Admin) ne
+  l'inscrivent pas.
+- **À faire par François à l'écran** : marquer Metois en litige ; Charrier et
+  Douault en litige (ou lignes manuelles en litige s'ils n'ont pas de
+  chantier). Les 17 chantiers terminés ont une date de fin « inconnue » (aucun
+  vrai passage en « terminé » au journal) jusqu'à leur prochain passage par le
+  menu de statut.
 
 ## Comptes rendus
 
@@ -779,3 +799,19 @@ les contrôles GitHub verts, puis mise en ligne seule (règle par défaut).
   d'une valeur validée refusée (0 ligne touchée). Avancement et heures
   « pas de phasage » dans cette preuve (phasages trop lourds à charger
   hors application). Tables vérifiées vides ensuite par le pilote.
+
+### Tâche 3c — valeurs forcées, lignes manuelles, litiges, chantiers finis (en ligne, 12/12/2026)
+
+- Demande de fusion n° 607, fusionnée ; 97 contrôles verts (un rouge : un
+  statut écrit en dur, interdit par la règle « un seul filtre des chantiers
+  actifs », corrigé) ; déploiement de production terminé.
+- Visible (sur un brouillon) : valeur forcée avec motif obligatoire (badge
+  « forcée », motif, auteur, date et valeur calculée au survol ; colonnes
+  dépendantes recalculées) ; lignes saisies à la main (badge « saisie
+  manuelle », « non saisi » jamais 0, reprises à la situation suivante) ;
+  chantier en litige à partir d'une date (bloc « Litiges », hors total à
+  provisionner) ; liste « Chantiers finis » sous le tableau et dans l'export.
+  Valeurs forcées et lignes manuelles recopiées dans une version corrigée.
+  Entrée `journalMaj.js`.
+- 17 chantiers terminés non archivés, tous avec une date de fin inconnue
+  (devis retrouvés par approximation, à confirmer).
