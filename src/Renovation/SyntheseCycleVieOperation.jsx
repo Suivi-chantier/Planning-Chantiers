@@ -14,6 +14,8 @@ import { chargerCycleVie } from "./cycleVieDonnees.js";
 import { estChantierPerdu, statutAffiche } from "./statutsChantier.js";
 import { BadgeStatut } from "./ComposantsCommerciaux.jsx";
 import { VoyantQCDLogement } from "./QCDOperation.jsx";
+import { estAvenant, ordonnerEnBranches, texteAvenantsEnPlus } from "./avenants.js";
+import { TraitBranche, MentionAvenant } from "./BrancheAvenant.jsx";
 import { CARD_SHADOW } from "../mobileUI";
 import { useIsMobile } from "../hooks";
 import { ListChecks } from "lucide-react";
@@ -32,6 +34,12 @@ import { ListChecks } from "lucide-react";
 // (nom et statut, puis la frise, puis avancement et voyants). Mêmes données.
 // 12/12/2026 : la page Phasage n'est plus dans le menu ; chaque logement a ici
 // son bouton « Phasage » (onOuvrirPhasage, absent si le rôle n'a pas la page).
+// Projet avenants (tâche 3) : chaque avenant s'affiche sous son chantier
+// initial (décalé, relié par un trait, mention « Avenant n ») ; les compteurs
+// d'étapes (« 0/2 devis envoyés ») ne comptent que les LOGEMENTS ; les
+// avenants ont leur propre ligne de compteurs, à part (« + 1 avenant : … »).
+// Les étapes, le partage de l'autorisation et la frise sont calculés comme
+// avant, sur la liste d'origine.
 export default function SyntheseCycleVieOperation({ T, chantiersOp = [], phasagesParChantier = {}, onOpenChantier = null, onOuvrirPhasage = null, infosParChantier = null }) {
   const [lignes, setLignes] = useState({ charge: false, liste: [], erreur: null });
   const isMobile = useIsMobile();
@@ -43,7 +51,7 @@ export default function SyntheseCycleVieOperation({ T, chantiersOp = [], phasage
     return () => { actif = false; };
   }, [ids]);
 
-  const { synthese, parChantier } = useMemo(() => {
+  const { synthese, syntheseAvenants, parChantier } = useMemo(() => {
     const etatsPar = {};
     chantiersOp.forEach((c) => {
       const meta = phasagesParChantier?.[c.id]?.plan_travaux?.meta || null;
@@ -54,9 +62,17 @@ export default function SyntheseCycleVieOperation({ T, chantiersOp = [], phasage
         chantierId: c.id, etatPropre: etatsPar[c.id]?.autorisation_recue || null,
         autres: chantiersOp.filter((x) => x.id !== c.id).map((x) => ({ chantierId: x.id, chantierNom: x.nom, etat: etatsPar[x.id]?.autorisation_recue || null })),
       });
-      return { id: c.id, nom: c.nom, couleur: c.couleur, statut: statutAffiche(c), perdu: estChantierPerdu(c), resume: resumeCycleVieChantier({ etats: etatsPar[c.id], autorisation }) };
+      return { id: c.id, nom: c.nom, couleur: c.couleur, statut: statutAffiche(c), perdu: estChantierPerdu(c), avenant: estAvenant(c), resume: resumeCycleVieChantier({ etats: etatsPar[c.id], autorisation }) };
     });
-    return { synthese: syntheseCycleVieOperation(parChantier), parChantier };
+    // Ordre d'affichage : chantier initial puis ses avenants (rien ne disparaît).
+    const parId = new Map(parChantier.map((c) => [c.id, c]));
+    const affiches = ordonnerEnBranches(chantiersOp).map((b) => ({ ...parId.get(b.id), branche: b }));
+    const avenants = parChantier.filter((c) => c.avenant);
+    return {
+      synthese: syntheseCycleVieOperation(parChantier.filter((c) => !c.avenant)),
+      syntheseAvenants: avenants.length ? syntheseCycleVieOperation(avenants) : null,
+      parChantier: affiches,
+    };
   }, [chantiersOp, phasagesParChantier, lignes.liste]);
 
   if (!chantiersOp.length) return null;
@@ -83,9 +99,19 @@ export default function SyntheseCycleVieOperation({ T, chantiersOp = [], phasage
             ))}
           </div>
       )}
+      {lignes.charge && !lignes.erreur && syntheseAvenants && (
+        <div data-synthese-avenants style={{ fontSize: FONT.xs.size + 1, color: textMuted, marginTop: 6, display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
+          <span style={{ fontWeight: 700 }}>{texteAvenantsEnPlus(syntheseAvenants.total + syntheseAvenants.perdus)}, compté{syntheseAvenants.total + syntheseAvenants.perdus > 1 ? "s" : ""} à part :</span>
+          {syntheseAvenants.lignes.map((l) => (
+            <span key={l.id} style={{ border: `1px dashed ${border}`, borderRadius: RADIUS.pill, padding: "1px 9px",
+              color: l.faits === l.total && l.total > 0 ? "#22c55e" : textMuted }}>{l.texte}</span>
+          ))}
+          {syntheseAvenants.perdus > 0 && <span>({syntheseAvenants.perdus} perdu{syntheseAvenants.perdus > 1 ? "s" : ""}, non compté{syntheseAvenants.perdus > 1 ? "s" : ""})</span>}
+        </div>
+      )}
       {lignes.charge && !lignes.erreur && synthese.perdus > 0 && (
         <div style={{ fontSize: FONT.xs.size + 1, color: textMuted, marginTop: 6 }}>
-          {synthese.perdus} chantier{synthese.perdus > 1 ? "s" : ""} perdu{synthese.perdus > 1 ? "s" : ""}, non compté{synthese.perdus > 1 ? "s" : ""}.
+          {synthese.perdus} logement{synthese.perdus > 1 ? "s" : ""} perdu{synthese.perdus > 1 ? "s" : ""}, non compté{synthese.perdus > 1 ? "s" : ""}.
         </div>
       )}
       <div style={{ display: "flex", flexDirection: "column", gap: isMobile ? 8 : 2, marginTop: 8 }}>
@@ -99,10 +125,14 @@ export default function SyntheseCycleVieOperation({ T, chantiersOp = [], phasage
             style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", fontSize: FONT.xs.size + 1,
               cursor: onOpenChantier ? "pointer" : "default",
               ...(isMobile
-                ? { padding: "10px 12px", borderRadius: 12, border: `1px solid ${border}`, borderLeft: `3px solid ${c.couleur || "#888"}` }
-                : { padding: "4px 6px", borderRadius: 8 }) }}>
+                ? { padding: "10px 12px", borderRadius: 12, border: `1px solid ${border}`, borderLeft: `3px solid ${c.couleur || "#888"}`, ...(c.branche?.niveau === 1 ? { marginLeft: 18 } : {}) }
+                : { padding: "4px 6px", borderRadius: 8, ...(c.branche?.niveau === 1 ? { paddingLeft: 14 } : {}) }) }}>
+            <TraitBranche branche={c.branche} T={T}/>
             {!isMobile && <span style={{ width: 9, height: 9, borderRadius: 3, background: c.couleur || "#888", flexShrink: 0 }}/>}
-            <span style={{ color: onOpenChantier ? text : textSub, fontWeight: 700, minWidth: isMobile ? 0 : 140, flex: isMobile ? 1 : undefined, textDecoration: onOpenChantier ? "underline" : "none", textDecorationColor: border }}>{c.nom}</span>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 6, flexWrap: "wrap", minWidth: isMobile ? 0 : 140, flex: isMobile ? 1 : undefined }}>
+              <span style={{ color: onOpenChantier ? text : textSub, fontWeight: 700, textDecoration: onOpenChantier ? "underline" : "none", textDecorationColor: border }}>{c.nom}</span>
+              <MentionAvenant branche={c.branche} T={T}/>
+            </span>
             <BadgeStatut statut={c.statut}/>
             {onOuvrirPhasage && (
               <button type="button"

@@ -32,6 +32,8 @@ import {
   COLONNES_FACTURES_PROGBAT, COLONNES_REGLEMENTS_PROGBAT,
 } from "./facturationOperation.js";
 import { Receipt, ExternalLink, AlertTriangle } from "lucide-react";
+import { ordonnerSelonBranches, brancheDe } from "./avenants.js";
+import { NomEnBranche } from "./BrancheAvenant.jsx";
 
 // Même présentation des montants que le bloc Facturation de la fiche.
 // Exportée : le bandeau de la page Opération met en forme le même total avec.
@@ -137,11 +139,19 @@ export function useFacturationOperation({ chantiersOp = [], tousPhasages = [], p
 
 // facturation : { resultat, erreur } — sortie de useFacturationOperation,
 // lue une seule fois par la page Opération.
-export default function FacturationOperation({ T, acc, facturation = null, onOpenChantier = null }) {
+// branches (projet avenants, tâche 3) : ordonnerEnBranches de la page ; les
+// lignes s'affichent « chantier initial puis ses avenants ». Ordre et nom
+// seulement : le total reste celui d'agregerFacturationOperation, calculé
+// par useFacturationOperation sur la liste d'origine, avenants compris.
+export default function FacturationOperation({ T, acc, facturation = null, onOpenChantier = null, branches = null }) {
   const border = T.border, text = T.text, textSub = T.textSub, textMuted = T.textMuted;
   const isMobile = useIsMobile();
   const resultat = facturation?.resultat || null;
   const donnees = { erreur: facturation?.erreur || null };
+  const enBranches = (liste) => (branches ? ordonnerSelonBranches(liste, branches) : liste);
+  const brancheLigne = (l) => (branches ? brancheDe(branches, l.id) : null);
+  const nomLigne = (l) => <NomEnBranche branche={brancheLigne(l)} T={T}><span>{l.nom}</span></NomEnBranche>;
+  const mentionTexte = (l) => { const b = brancheLigne(l); return b?.mention ? ` · ${b.mention}` : ""; };
 
   const carte = { background: T.surface, border: `1px solid ${border}`, borderRadius: 14, boxShadow: CARD_SHADOW, padding: "14px 16px", marginBottom: 16 };
   const th = { textAlign: "right", padding: "8px 10px", fontWeight: 700, fontSize: FONT.xs.size, textTransform: "uppercase", letterSpacing: .6, color: textMuted, whiteSpace: "nowrap", borderBottom: `1px solid ${border}` };
@@ -178,7 +188,7 @@ export default function FacturationOperation({ T, acc, facturation = null, onOpe
     </button>
   );
   const texteTotalIncomplet = resultat && !resultat.total && !resultat.aucunLogement
-    ? `Total incomplet : pas de facturation lisible pour ${resultat.incomplet.map((l) => l.nom).join(", ")}. Le total n'est pas affiché tant que chaque logement n'a pas sa valeur.`
+    ? `Total incomplet : pas de facturation lisible pour ${enBranches(resultat.incomplet).map((l) => `${l.nom}${mentionTexte(l)}`).join(", ")}. Le total n'est pas affiché tant que chaque logement n'a pas sa valeur.`
     : null;
 
   // ── Téléphone : une carte par logement, puis le total ──
@@ -190,11 +200,11 @@ export default function FacturationOperation({ T, acc, facturation = null, onOpe
   );
   const cartesTelephone = resultat && !resultat.aucunLogement && (
     <div data-facturation-cartes style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-      {resultat.pris.map((l) => {
+      {enBranches(resultat.pris).map((l) => {
         const enTete = (
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8, marginBottom: 6 }}>
             <div style={{ minWidth: 0 }}>
-              <div style={{ fontSize: FONT.sm.size + 1, fontWeight: 800, color: text }}>{l.nom}</div>
+              <div style={{ fontSize: FONT.sm.size + 1, fontWeight: 800, color: text }}>{nomLigne(l)}</div>
               {l.etat === "ok" && nonRattachees(l)}
             </div>
             {gererSurFiche(l)}
@@ -281,11 +291,11 @@ export default function FacturationOperation({ T, acc, facturation = null, onOpe
                   </tr>
                 </thead>
                 <tbody>
-                  {resultat.pris.map((l) => {
+                  {enBranches(resultat.pris).map((l) => {
                     if (l.etat !== "ok") {
                       return (
                         <tr key={l.id}>
-                          <td style={{ ...td, textAlign: "left", color: text, fontWeight: 700 }}>{l.nom}</td>
+                          <td style={{ ...td, textAlign: "left", color: text, fontWeight: 700, ...(brancheLigne(l)?.niveau === 1 ? { paddingLeft: 18 } : {}) }}>{nomLigne(l)}</td>
                           <td colSpan={6} style={{ ...td, textAlign: "left", color: "#f5a623", fontWeight: 600, whiteSpace: "normal" }}>Facturation indisponible : {l.raison}</td>
                           <td style={td}>{gererSurFiche(l)}</td>
                         </tr>
@@ -294,8 +304,8 @@ export default function FacturationOperation({ T, acc, facturation = null, onOpe
                     const v = cellules(l);
                     return (
                       <tr key={l.id}>
-                        <td style={{ ...td, textAlign: "left", color: text, fontWeight: 700 }}>
-                          {l.nom}
+                        <td style={{ ...td, textAlign: "left", color: text, fontWeight: 700, ...(brancheLigne(l)?.niveau === 1 ? { paddingLeft: 18 } : {}) }}>
+                          {nomLigne(l)}
                           {nonRattachees(l)}
                         </td>
                         <td style={td}>{v.ref}</td>
@@ -336,7 +346,7 @@ export default function FacturationOperation({ T, acc, facturation = null, onOpe
           )}
           {resultat.exclus.length > 0 && (
             <div style={{ marginTop: 12, fontSize: FONT.xs.size + 1, color: textMuted }}>
-              Hors facturation : {resultat.exclus.map((l) => `${l.nom} (${l.raison})`).join(" · ")}
+              Hors facturation : {enBranches(resultat.exclus).map((l) => `${l.nom}${mentionTexte(l)} (${l.raison})`).join(" · ")}
             </div>
           )}
         </>

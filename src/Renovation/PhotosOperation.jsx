@@ -18,6 +18,8 @@ import { CARD_SHADOW, MobileEmptyState } from "../mobileUI";
 import { lireToutParTranches } from "./lectureParTranches";
 import { chargerCycleVie } from "./cycleVieDonnees.js";
 import { etatsCycleVie, nomEtape } from "./cycleVie.js";
+import { ordonnerSelonBranches, brancheDe } from "./avenants.js";
+import { NomEnBranche } from "./BrancheAvenant.jsx";
 import { trouverPhasage } from "./factureAEmettre";
 import { urlDocumentChantier } from "./storageChantier.js";
 import { photosDesRapports, photosCycleVie, galerieOperation, SOURCES_PHOTO } from "./photosOperation.js";
@@ -90,7 +92,10 @@ function Vignette({ photo, onClick, border }) {
 // ficheChantier : galerie d'UN chantier, sur l'onglet Photo de sa fiche
 // (tâche 8) — mêmes sources, même tri par jour, même agrandissement ; seuls
 // les libellés changent (pas de nom de logement à répéter).
-export default function PhotosOperation({ T, acc, chantiersOp = [], tousPhasages = [], phasagesCharges = false, onOpenChantier = null, ficheChantier = false }) {
+// branches (projet avenants, tâche 3, page Opération seulement) : les
+// logements s'affichent « chantier initial puis ses avenants », un avenant
+// porte sa mention. Ordre d'affichage seulement.
+export default function PhotosOperation({ T, acc, chantiersOp = [], tousPhasages = [], phasagesCharges = false, onOpenChantier = null, ficheChantier = false, branches = null }) {
   const border = T.border, text = T.text, textMuted = T.textMuted;
   const ids = chantiersOp.map((c) => c.id).join("|");
   const [etat, setEtat] = useState({ cle: "", parChantier: null, erreur: null });
@@ -164,7 +169,7 @@ export default function PhotosOperation({ T, acc, chantiersOp = [], tousPhasages
         )}
       </div>
 
-      {galerie && galerie.logements.filter((l) => l.total > 0 || galerie.total > 0).map((l) => {
+      {galerie && (branches ? ordonnerSelonBranches(galerie.logements, branches) : galerie.logements).filter((l) => l.total > 0 || galerie.total > 0).map((l) => {
         const toutes = l.jours.flatMap((j) => j.photos);
         const nbVisibles = visibles[l.id] || PAQUET;
         let restant = nbVisibles;
@@ -172,7 +177,7 @@ export default function PhotosOperation({ T, acc, chantiersOp = [], tousPhasages
         return (
           <div key={l.id} style={carte}>
             <div style={{ display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap", marginBottom: 8 }}>
-              {!ficheChantier && <div style={{ fontSize: FONT.base.size, fontWeight: 800, color: text, flex: 1, minWidth: 160 }}>{l.nom}</div>}
+              {!ficheChantier && <div style={{ fontSize: FONT.base.size, fontWeight: 800, color: text, flex: 1, minWidth: 160 }}>{branches ? <NomEnBranche branche={brancheDe(branches, l.id)} T={T}><span>{l.nom}</span></NomEnBranche> : l.nom}</div>}
               <div style={{ fontSize: FONT.xs.size + 1, color: textMuted }}>
                 {l.total === 0 ? "aucune photo" : [
                   l.compte.batiment ? SOURCES_PHOTO.batiment.toLowerCase() : null,

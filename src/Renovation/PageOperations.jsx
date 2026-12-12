@@ -67,6 +67,13 @@ import { exporterOperationMarkdown } from "./operationExportData";
 // exporté doivent afficher rigoureusement les mêmes totaux, donc une seule
 // implémentation. La formule est inchangée (avancement pondéré par le vendu).
 import { agregerOperation } from "./operationExportModele.mjs";
+// Projet avenants (tâche 3) : avenants en branche sous leur chantier initial,
+// compteurs de logements hors avenants. Ordre d'affichage seulement : les
+// calculs (agregerOperation, facturation, QCD, production) gardent la liste
+// d'origine, avenants compris.
+import { ordonnerEnBranches, nomAvecMentionAvenant, logementsDe, estAvenant,
+  texteNombreLogements, texteLogementsChiffres, texteSansPhasage, texteAvenantsEnPlus } from "./avenants.js";
+import { NomEnBranche, TraitBranche, MentionAvenant } from "./BrancheAvenant.jsx";
 import { STATUTS_AFFICHAGE, statutOperation } from "./statutsChantier.js";
 import { estChantierActif } from "./chantierActif.js";
 import { BadgeStatut } from "./ComposantsCommerciaux.jsx";
@@ -423,7 +430,9 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
   const parOperation = useMemo(() => {
     return (operations || []).map((op) => {
       const chantiersOp = chantiers.filter((c) => c.operation_id === op.id);
-      return { op, chantiersOp, agg: agregerOperation(chantiersOp, finParChantier, STATUTS_IDS) };
+      // branches : ordre d'AFFICHAGE (chantier initial puis ses avenants) ;
+      // chantiersOp reste dans l'ordre d'origine pour tous les calculs.
+      return { op, chantiersOp, branches: ordonnerEnBranches(chantiersOp), agg: agregerOperation(chantiersOp, finParChantier, STATUTS_IDS) };
     });
   }, [operations, chantiers, finParChantier]);
 
@@ -522,13 +531,15 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
         avancementAbsent: actifQCD ? "sans phasage chiffré" : "hors chiffres",
         qcd: info,
       };
-      return { ...c, qcd };
+      // Projet avenants : un avenant compte dans le voyant comme avant, mais
+      // son nom le dit avenant (listes « Rouge : … », « Indéterminé : … »).
+      return { ...c, nom: nomAvecMentionAvenant(c, chantiers), qcd };
     });
     if (!qualiteChargee) return { infos, agregat: null };
     const agregat = agregerQCDOperation(logements);
     agregat.pris.forEach((p) => { if (infos[p.id]?.qcd) infos[p.id].qcd.statuts = p.statuts; });
     return { infos, agregat };
-  }, [selection, finParChantier, etat, qualiteOp, qualiteChargee]);
+  }, [selection, finParChantier, etat, qualiteOp, qualiteChargee, chantiers]);
 
   // Tâche 3 : photo du bâtiment de chaque logement = celle de sa fiche
   // chantier (phasages.photo_batiment, phasage retrouvé par trouverPhasage
@@ -587,7 +598,9 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
   // valeurs des cartes (listeOperations.mjs).
   if (!selection) {
     const totaux = parOperation.reduce((s, e) => ({ vendu: s.vendu + e.agg.vendu, marge: s.marge + e.agg.margeAvancement }), { vendu: 0, marge: 0 });
-    const nbRattaches = chantiers.filter((c) => c.operation_id).length;
+    // Logements rattachés HORS avenants (projet avenants, tâche 3) ; avenants à part.
+    const nbRattaches = logementsDe(chantiers.filter((c) => c.operation_id)).length;
+    const nbAvenantsRattaches = chantiers.filter((c) => c.operation_id && estAvenant(c)).length;
     const ongletInfo = ONGLETS_OPERATIONS.find((o) => o.id === ongletActif) || ONGLETS_OPERATIONS[1];
     const entreesOnglet = parOperation.filter(({ op }) => (repartition.statutParOperation[op.id]?.statut || "vide") === ongletActif);
     const casesStatuts = tuilesStatutsOperations({ compteurs: operations === null ? null : repartition.compteurs, ongletActif });
@@ -661,7 +674,7 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
             <div style={{ marginTop: 8, fontSize: 12.5, color: HERO.sous, display: "flex", alignItems: "center", gap: "4px 8px", flexWrap: "wrap" }}>
               <span>{(operations || []).length} opération{(operations || []).length > 1 ? "s" : ""}</span>
               {sep}
-              <span>{nbRattaches} logement{nbRattaches > 1 ? "s" : ""} rattaché{nbRattaches > 1 ? "s" : ""}</span>
+              <span>{nbRattaches} logement{nbRattaches > 1 ? "s" : ""} rattaché{nbRattaches > 1 ? "s" : ""}{nbAvenantsRattaches > 0 ? ` ${texteAvenantsEnPlus(nbAvenantsRattaches)}` : ""}</span>
               {sansOperation > 0 && <>{sep}<span>{sansOperation} chantier{sansOperation > 1 ? "s" : ""} hors opération</span></>}
             </div>
 
@@ -775,7 +788,7 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
                             background: acc.bg10, color: acc.accent, whiteSpace: "nowrap",
                             display: "inline-flex", alignItems: "center", gap: 5,
                           }}>
-                            <Icon as={HardHat} size={11}/> {chantiersOp.length} logement{chantiersOp.length > 1 ? "s" : ""}
+                            <Icon as={HardHat} size={11}/> {texteNombreLogements(agg.nbLogements, agg.nbAvenants)}
                           </span>
                           {chantiersOp.length > 0 && Object.entries(agg.statuts).map(([sId, n]) => {
                             const s = STATUTS[sId];
@@ -817,22 +830,27 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
                             {apercu.visibles.map((l) => {
                               const st = STATUTS[l.statut] || null;
                               return (
-                                <div key={l.id} style={{ display: "flex", alignItems: "center", gap: 7, fontSize: FONT.xs.size + 1, color: textSub, minWidth: 0 }}>
+                                <div key={l.id} data-apercu-niveau={l.niveau} style={{ display: "flex", alignItems: "center", gap: 7, fontSize: FONT.xs.size + 1, color: textSub, minWidth: 0, flexWrap: l.role === "avenant_orphelin" ? "wrap" : "nowrap" }}>
+                                  <TraitBranche branche={l} T={T}/>
                                   <StatusDot color={st ? st.color : "#9ca3af"} size={7}/>
                                   <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flex: 1, minWidth: 0 }}>{l.nom}</span>
+                                  <MentionAvenant branche={l} T={T}/>
                                   <span style={{ color: textMuted, whiteSpace: "nowrap", fontSize: FONT.xs.size }}>{st ? st.label.toLowerCase() : "statut inconnu"}</span>
                                 </div>
                               );
                             })}
-                            {apercu.reste > 0 && (
-                              <div style={{ fontSize: FONT.xs.size, color: textMuted }}>+ {apercu.reste} autre{apercu.reste > 1 ? "s" : ""} logement{apercu.reste > 1 ? "s" : ""}</div>
+                            {(apercu.reste > 0 || apercu.resteAvenants > 0) && (
+                              <div style={{ fontSize: FONT.xs.size, color: textMuted }}>
+                                {apercu.reste > 0 ? `+ ${apercu.reste} autre${apercu.reste > 1 ? "s" : ""} logement${apercu.reste > 1 ? "s" : ""}` : ""}
+                                {apercu.resteAvenants > 0 ? `${apercu.reste > 0 ? " " : ""}${texteAvenantsEnPlus(apercu.resteAvenants)}` : ""}
+                              </div>
                             )}
                           </div>
                         )}
 
                         {agg.nbAvecPhasage < chantiersOp.length && (
                           <div style={{ fontSize: FONT.xs.size, color: textMuted, fontStyle: "italic" }}>
-                            {chantiersOp.length - agg.nbAvecPhasage} logement{chantiersOp.length - agg.nbAvecPhasage > 1 ? "s" : ""} sans phasage — hors chiffres.
+                            {texteSansPhasage(agg)}
                           </div>
                         )}
                       </div>
@@ -848,7 +866,7 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
   }
 
   // ─── VUE DÉTAILLÉE ──────────────────────────────────────────────────────────
-  const { op, chantiersOp, agg } = selection;
+  const { op, chantiersOp, agg, branches } = selection;
   const margeColor = agg.vendu > 0 ? couleurMarge(agg.margeAvancement, agg.margeAvancementPct ?? 0) : textMuted;
 
   // ─── « Tout sous-traiter » / « Tout repasser en interne » (sous-traités, tâche 3) ──
@@ -899,7 +917,7 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
         + `</body></html>`;
     };
     w.document.write(ecranSimple("Préparation du dossier d'opération…",
-      `Chargement de la préparation de ${chantiersOp.length} logement${chantiersOp.length > 1 ? "s" : ""}.`, "#1a1f2e"));
+      `Chargement de la préparation de ${chantiersOp.length} chantier${chantiersOp.length > 1 ? "s" : ""} (avenants compris).`, "#1a1f2e"));
     w.document.close();
     setPdfBusy(true);
     try {
@@ -1290,7 +1308,7 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
                     ? <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><Icon as={MapPin} size={12}/>{op.adresse}</span>
                     : <span style={{ fontStyle: "italic", color: ORANGE_HERO }}>adresse non renseignée</span>}
                   {sep}
-                  <span>{chantiersOp.length} logement{chantiersOp.length > 1 ? "s" : ""}</span>
+                  <span>{texteNombreLogements(agg.nbLogements, agg.nbAvenants)}</span>
                 </span>
               }
               title={
@@ -1422,7 +1440,7 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
           {/* Tâche 3 (refonte) : photo du bâtiment et avancement, puis
               localisation, notes des logements et check-list / to-do. */}
           {chantiersOp.length > 0 && (() => {
-            const premier = chantiersOp[0];
+            const premier = branches[0]?.chantier || chantiersOp[0];
             const avancementCalculable = agg.nbAvecPhasage > 0 && agg.vendu > 0;
             return (
               <div className="pops-photo-av" style={{ display: "grid", gridTemplateColumns: "1fr 1.4fr", gap: 16, marginBottom: 16 }}>
@@ -1477,12 +1495,15 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
                   {etat.charge && (
                     <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                       <div style={{ fontSize: FONT.xs.size, fontWeight: 800, letterSpacing: .7, textTransform: "uppercase", color: textMuted }}>Par logement</div>
-                      {chantiersOp.map((c) => {
+                      {branches.map((br) => {
+                        const c = br.chantier;
                         const info = tableauDeBord.infos[c.id];
                         return (
-                          <div key={c.id}>
+                          <div key={c.id} style={br.niveau === 1 ? { paddingLeft: 8 } : undefined}>
                             <div style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: FONT.xs.size + 1, color: textSub, marginBottom: 3 }}>
-                              <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 }}>{c.nom}</span>
+                              <NomEnBranche branche={br} T={T} style={{ flexWrap: "nowrap", overflow: "hidden" }}>
+                                <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 }}>{c.nom}</span>
+                              </NomEnBranche>
                               {info?.avancement != null
                                 ? <span style={{ fontWeight: 800, color: text }}>{info.avancement}%</span>
                                 : <span style={{ fontStyle: "italic", color: textMuted, whiteSpace: "nowrap" }}>{info?.avancementAbsent || "avancement inconnu"}</span>}
@@ -1507,11 +1528,11 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
         aucunChantier
       ) : onglet === "facturation" && onOpenChantier ? (
         /* Tâche 5 : facturation de chaque logement, lue comme sur sa fiche. */
-        <FacturationOperation T={T} acc={acc} facturation={facturationOp} onOpenChantier={onOpenChantier}/>
+        <FacturationOperation T={T} acc={acc} facturation={facturationOp} onOpenChantier={onOpenChantier} branches={branches}/>
       ) : onglet === "photo" && onOpenChantier ? (
         /* Tâche 5 : photos des fiches chantier des logements. */
         <PhotosOperation T={T} acc={acc} chantiersOp={chantiersOp} tousPhasages={etat.tousPhasages || []}
-          phasagesCharges={etat.charge} onOpenChantier={onOpenChantier}/>
+          phasagesCharges={etat.charge} onOpenChantier={onOpenChantier} branches={branches}/>
       ) : onglet === "planifier" && peutPlanifier ? (
         <Suspense fallback={<div style={{ color: textMuted, fontSize: 13, padding: 20 }}>Chargement du moteur de planning…</div>}>
           <PlanificationOperation T={T} acc={acc} op={op} chantiersOp={chantiersOp}/>
@@ -1536,7 +1557,7 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
               venduHT: (
                 <KpiCard T={T} icon={Wallet} iconColor={icoNeutre} label="Vendu HT" bold
                   value={agg.vendu > 0 ? eur(agg.vendu) : "—"}
-                  sub={`${agg.nbAvecPhasage}/${agg.nbChantiers} logements chiffrés`}
+                  sub={texteLogementsChiffres(agg)}
                   onClick={() => setKpiDetail("vendu")}/>
               ),
               margePrev: (
@@ -1739,14 +1760,17 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
               return (
                 <div data-operation-logements-cartes style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 16 }}>
                   <div style={{ fontSize: FONT.xs.size, fontWeight: 800, letterSpacing: .7, textTransform: "uppercase", color: textMuted }}>Logements</div>
-                  {chantiersOp.map((c) => {
+                  {branches.map((br) => {
+                    const c = br.chantier;
                     const v = valeursLogement(c);
                     return (
                       <div key={c.id} className={onOpenChantier ? "pops-row-clic" : undefined}
                         onClick={onOpenChantier ? () => onOpenChantier(c.id) : undefined}
-                        style={{ background: T.surface, border: `1px solid ${border}`, borderLeft: `3px solid ${c.couleur || "#888"}`, borderRadius: 14, boxShadow: CARD_SHADOW, padding: "11px 13px", cursor: onOpenChantier ? "pointer" : "default" }}>
+                        style={{ background: T.surface, border: `1px solid ${border}`, borderLeft: `3px solid ${c.couleur || "#888"}`, borderRadius: 14, boxShadow: CARD_SHADOW, padding: "11px 13px", cursor: onOpenChantier ? "pointer" : "default", ...(br.niveau === 1 ? { marginLeft: 18 } : {}) }}>
                         <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6, flexWrap: "wrap" }}>
-                          <span style={{ fontWeight: 800, color: text, fontSize: FONT.sm.size + 1, flex: 1, minWidth: 0 }}>{c.nom}</span>
+                          <NomEnBranche branche={br} T={T} style={{ flex: 1 }}>
+                            <span style={{ fontWeight: 800, color: text, fontSize: FONT.sm.size + 1, minWidth: 0 }}>{c.nom}</span>
+                          </NomEnBranche>
                           {pastilleStatut(c)}
                           {onOpenChantier && <Icon as={ExternalLink} size={12} style={{ opacity: .45 }}/>}
                         </div>
@@ -1783,16 +1807,19 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
                     </tr>
                   </thead>
                   <tbody>
-                    {chantiersOp.map((c) => {
+                    {branches.map((br) => {
+                      const c = br.chantier;
                       const v = valeursLogement(c);
                       return (
                         <tr key={c.id} className={onOpenChantier ? "pops-row-clic" : undefined}
                           onClick={onOpenChantier ? () => onOpenChantier(c.id) : undefined}
                           style={{ borderTop: `1px solid ${border}`, cursor: onOpenChantier ? "pointer" : "default" }}>
-                          <td style={{ ...td, textAlign: "left", color: text, fontWeight: 700 }}>
+                          <td style={{ ...td, textAlign: "left", color: text, fontWeight: 700, ...(br.niveau === 1 ? { paddingLeft: 18 } : {}) }}>
                             <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                              <TraitBranche branche={br} T={T}/>
                               <span style={{ width: 9, height: 9, borderRadius: 3, background: c.couleur || "#888", flexShrink: 0 }}/>
                               {c.nom}
+                              <MentionAvenant branche={br} T={T}/>
                               {onOpenChantier && <Icon as={ExternalLink} size={11} style={{ opacity: .45 }}/>}
                             </span>
                           </td>

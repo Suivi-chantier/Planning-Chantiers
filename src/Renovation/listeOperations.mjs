@@ -14,12 +14,16 @@
 //   - avancement d'une carte: agg.avancement, avec la même règle
 //                             « calculable » que la page d'une opération ;
 //   - aperçu des logements  : les chantiers de l'opération, dans leur ordre.
+// Projet avenants (tâche 3) : un avenant ne compte pas comme un logement ; il
+// est signalé à part (« + 1 avenant ») et listé sous son chantier initial
+// (avenants.mjs). Les montants, eux, restent avenants compris.
 // Une valeur absente n'est jamais un zéro : « … » pendant la lecture,
 // « non renseigné », « non calculable », « aucune opération », et un total
 // partiel le dit (« dont N opérations sans chiffrage »).
 // Les montants sont mis en forme par la fonction passée en paramètre (celle
 // des cartes) : ce module ne choisit aucun arrondi.
 import { ONGLETS_OPERATIONS } from "./navigationOperations.mjs";
+import { estAvenant, logementsDe, ordonnerEnBranches, texteAvenantsEnPlus } from "./avenants.mjs";
 
 export const TONS_LISTE_OP = Object.freeze({
   NEUTRE: "neutre", OK: "ok", ATTENTION: "attention", ALERTE: "alerte", INCONNU: "inconnu",
@@ -99,10 +103,19 @@ export function tuilesTotauxOnglet({ charge = false, entrees = [], eur = String,
   const nSans = nOps - chiffrees.length;
   const vendu = chiffrees.reduce((t, e) => t + nb(e.agg.vendu), 0);
   const marge = chiffrees.reduce((t, e) => t + nb(e.agg.margeAvancement), 0);
-  const nLogements = liste.reduce((t, e) => t + (Array.isArray(e.chantiersOp) ? e.chantiersOp.length : 0), 0);
+  // Logements HORS avenants (avenants.mjs) ; avenants comptés à part.
+  // « Sans phasage » : logements moins logements chiffrés (compteurs
+  // d'agregerOperation) ; un agrégat sans ces compteurs garde l'ancien calcul.
+  const nLogements = liste.reduce((t, e) => t + logementsDe(e.chantiersOp).length, 0);
+  const nAvenants = liste.reduce((t, e) => t + (Array.isArray(e.chantiersOp) ? e.chantiersOp.filter(estAvenant).length : 0), 0);
   const nSansPhasage = liste.reduce((t, e) => {
-    const n = Array.isArray(e.chantiersOp) ? e.chantiersOp.length : 0;
-    return t + Math.max(0, n - nb(e.agg?.nbAvecPhasage));
+    const n = logementsDe(e.chantiersOp).length;
+    const chiffres = typeof e.agg?.nbLogementsChiffres === "number" ? e.agg.nbLogementsChiffres : nb(e.agg?.nbAvecPhasage);
+    return t + Math.max(0, n - chiffres);
+  }, 0);
+  const nAvenantsSansPhasage = liste.reduce((t, e) => {
+    if (typeof e.agg?.nbAvenants !== "number") return t;
+    return t + Math.max(0, e.agg.nbAvenants - nb(e.agg.nbAvenantsChiffres));
   }, 0);
 
   const partiel = nSans > 0
@@ -110,7 +123,7 @@ export function tuilesTotauxOnglet({ charge = false, entrees = [], eur = String,
     : `${nOps} opération${s(nOps)}, toutes chiffrées`;
   const tuiles = [];
 
-  if (chiffrees.length === 0 && nLogements === 0) {
+  if (chiffrees.length === 0 && nLogements === 0 && nAvenants === 0) {
     tuiles.push({ cle: "vendu", libelle: "Vendu HT", valeur: "aucun logement", tonValeur: T.INCONNU,
       sous: "aucun logement rattaché : rien à chiffrer", tonSous: T.INCONNU });
     tuiles.push({ cle: "marge", libelle: "Marge à l'avancement", valeur: "non calculable", tonValeur: T.INCONNU,
@@ -129,25 +142,47 @@ export function tuilesTotauxOnglet({ charge = false, entrees = [], eur = String,
       tonSous: nSans > 0 ? T.ATTENTION : undefined });
   }
 
+  const sousLogements = nSansPhasage > 0
+    ? `dont ${nSansPhasage} sans phasage — hors chiffres`
+    : nLogements > 0 ? "tous avec phasage" : "aucun logement rattaché";
+  const sousAvenants = nAvenants > 0
+    ? ` · ${texteAvenantsEnPlus(nAvenants)} (non compté${s(nAvenants)} comme logement${nAvenantsSansPhasage > 0 ? `, dont ${nAvenantsSansPhasage} sans phasage` : ""})`
+    : "";
   tuiles.push({ cle: "logements", libelle: "Logements", valeur: String(nLogements), tonValeur: T.NEUTRE,
-    sous: nSansPhasage > 0
-      ? `dont ${nSansPhasage} sans phasage — hors chiffres`
-      : nLogements > 0 ? "tous avec phasage" : "aucun logement rattaché",
-    tonSous: nSansPhasage > 0 ? T.ATTENTION : undefined });
+    sous: sousLogements + sousAvenants,
+    tonSous: nSansPhasage > 0 || nAvenantsSansPhasage > 0 ? T.ATTENTION : undefined });
 
   return tuiles;
 }
 
 /**
- * Aperçu des logements d'une carte : les `max` premiers (ordre de la page),
- * puis le nombre restant. Un logement sans nom s'écrit « sans nom ».
- * → { visibles: [{ id, nom, statut }], reste }
+ * Aperçu des logements d'une carte : les `max` premiers LOGEMENTS (ordre de
+ * la page), chacun suivi de ses avenants en branche, puis le nombre restant.
+ * Un logement sans nom s'écrit « sans nom ».
+ * Projet avenants (tâche 3) : un avenant n'occupe pas une place de logement ;
+ * il suit son chantier initial (niveau 1, mention « Avenant n »). Un avenant
+ * dont le chantier initial n'est pas dans la liste est listé à sa place avec
+ * sa mention (« Avenant — chantier initial archivé ou introuvable ») et
+ * compte dans les places (il est en tête de branche).
+ * → { visibles: [{ id, nom, statut, niveau, role, mention }], reste, resteAvenants }
+ *   reste         : logements (et avenants orphelins) non affichés ;
+ *   resteAvenants : avenants de ces logements non affichés.
  */
 export function apercuLogements(chantiersOp = [], max = 4) {
   const liste = Array.isArray(chantiersOp) ? chantiersOp.filter(Boolean) : [];
   const m = Math.max(0, Math.floor(nb(max)));
-  return {
-    visibles: liste.slice(0, m).map((c) => ({ id: c.id, nom: c.nom || "sans nom", statut: c.statut || null })),
-    reste: Math.max(0, liste.length - m),
-  };
+  const branches = ordonnerEnBranches(liste);
+  const visibles = [];
+  let tetes = 0, reste = 0, resteAvenants = 0;
+  branches.forEach((b) => {
+    if (b.niveau === 0) {
+      tetes += 1;
+      if (tetes > m) { reste += 1; return; }
+    } else if (tetes > m) { resteAvenants += 1; return; }
+    const c = b.chantier;
+    visibles.push({ id: c.id, nom: c.nom || "sans nom", statut: c.statut || null,
+      niveau: b.niveau, role: b.role, mention: b.mention });
+  });
+  return { visibles, reste, resteAvenants };
 }
+

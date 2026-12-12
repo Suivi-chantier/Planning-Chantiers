@@ -40,6 +40,7 @@ import {
 // Prix d'un multi-ouvrage du chiffrage : SOURCE UNIQUE (même fonction que la
 // page Chiffrage, les PDF et le devis ProGBat). Jamais recalculé ici.
 import { prixMultiOuvrage, indexerMultiOuvrages } from "./chiffragePricing.mjs";
+import { compterLogementsEtAvenants } from "./avenants.mjs";
 
 export const nombreOuNull = (v) => {
   if (v === null || v === undefined || typeof v === "boolean") return null;
@@ -918,6 +919,15 @@ export function agregerOperation(chantiersOp, finParChantier, statutsConnus = []
     t.avNum += (b.avancementChantier || 0) * poids;
     t.avDen += poids;
   });
+  // Projet avenants (tâche 3) : compteurs de logements HORS avenants, avenants
+  // à part. Simples comptages, posés à côté des totaux : aucune somme
+  // ci-dessus ne les lit (les avenants restent additionnés comme avant), et
+  // nbChantiers / nbAvecPhasage restent inchangés (règle « calculable »).
+  const cpt = compterLogementsEtAvenants(chantiersOp, (c) => !!finParChantier?.[c.id]);
+  t.nbLogements = cpt.nbLogements;
+  t.nbLogementsChiffres = cpt.nbLogementsChiffres;
+  t.nbAvenants = cpt.nbAvenants;
+  t.nbAvenantsChiffres = cpt.nbAvenantsChiffres;
   if (prevInconnue) t.margePrev = null;
   if (termInconnue) t.margeATerminaison = null;
   if (probInconnue) t.margeProbable = null;

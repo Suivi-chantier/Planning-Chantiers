@@ -1,6 +1,10 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// verif-avenants — avenants rattachés à leur chantier initial, tâches 1 et 2
+// verif-avenants — avenants rattachés à leur chantier initial, tâches 1, 2 et 3
 // (docs/projets/avenants-en-branche.md).
+//
+// Tâche 3 (tests « T3-… ») : page Opération et liste des opérations —
+// avenants en branche sous leur chantier initial (orphelins visibles, jamais
+// perdus), compteurs de logements hors avenants, totaux financiers inchangés.
 //
 // Tâche 2 (tests « T2-… ») : choix du chantier initial à la création,
 // héritage (lien, client, chargé d'affaires, adresse), nom proposé, contrôle
@@ -31,7 +35,13 @@ import {
   prochainNumeroAvenant, nomAvenant, logementsDe, etatRattachement,
   chantiersInitiauxPossibles, choixAvenantCreation, heritageAvenant, nomAvenantPropose,
   adresseChiffrageDe, copieAdresseCarte, controlerRattachement, reglageRattachement,
+  ROLES_BRANCHE, ordonnerEnBranches, ordonnerSelonBranches, brancheDe, mentionAvenantOrphelin,
+  nomAvecMentionAvenant, compterLogementsEtAvenants, texteAvenantsEnPlus, texteNombreLogements,
+  texteLogementsChiffres, texteSansPhasage,
 } from "../src/Renovation/avenants.mjs";
+import { agregerOperation } from "../src/Renovation/operationExportModele.mjs";
+import { tuilesTotauxOnglet, apercuLogements } from "../src/Renovation/listeOperations.mjs";
+import { tuilesBandeauOperation, sousLogementsChiffres } from "../src/Renovation/bandeauOperation.mjs";
 import {
   calculerEcritures, depuisLigneChantier, versChampsChantier,
   COLONNES_LECTURE_CHANTIERS, COLONNES_CHANTIER, COLONNES_CHANTIER_AVENANT,
@@ -319,6 +329,163 @@ await test("T2-9. écrans branchés sur le module (aucune règle recopiée dans 
   assert.match(lire("src/Renovation/journalMaj.js"), /Avenant à un chantier existant/);
 });
 
+// ─── Tâche 3 : page Opération et liste des opérations ───────────────────────
+// exemple issu des tests, données fictives : un logement A avec deux avenants,
+// un logement B, un avenant dont le chantier initial (archivé) n'est pas
+// chargé, et un avenant rattaché à un autre avenant (interdit par la base).
+const OA = { id: "a", nom: "LOGEMENT A", operation_id: "op", created_at: "2026-10-01T08:00:00Z" };
+const OB = { id: "b", nom: "LOGEMENT B", operation_id: "op", created_at: "2026-10-02T08:00:00Z" };
+const OA2 = { id: "a2", nom: "LOGEMENT A — Avenant 2 — Peinture", operation_id: "op", chantier_parent_id: "a", created_at: "2026-11-05T08:00:00Z" };
+const OA1 = { id: "a1", nom: "Faux plafond entrée", operation_id: "op", chantier_parent_id: "a", created_at: "2026-11-01T08:00:00Z" };
+const OX = { id: "x", nom: "Reprise placard", operation_id: "op", chantier_parent_id: "archive", created_at: "2026-11-03T08:00:00Z" };
+const OAA = { id: "aa", nom: "Avenant d'avenant", operation_id: "op", chantier_parent_id: "a1", created_at: "2026-11-04T08:00:00Z" };
+// Ordre d'origine volontairement mélangé (avenants avant leur chantier initial).
+const OP = [OA2, OB, OX, OA, OA1, OAA];
+
+await test("T3-1. branches : chantier initial puis ses avenants (ordre de création), orphelins à leur place, rien perdu", () => {
+  const br = ordonnerEnBranches(OP);
+  assert.deepEqual(br.map((b) => b.id), ["b", "x", "a", "a1", "a2", "aa"]);
+  assert.deepEqual(br.map((b) => b.niveau), [0, 0, 0, 1, 1, 0]);
+  assert.deepEqual(br.map((b) => b.role), [ROLES_BRANCHE.LOGEMENT, ROLES_BRANCHE.AVENANT_ORPHELIN, ROLES_BRANCHE.LOGEMENT,
+    ROLES_BRANCHE.AVENANT, ROLES_BRANCHE.AVENANT, ROLES_BRANCHE.AVENANT_ORPHELIN]);
+  assert.deepEqual(br.filter((b) => b.role === ROLES_BRANCHE.AVENANT).map((b) => b.mention), ["Avenant 1", "Avenant 2"]);
+  assert.equal(br.find((b) => b.id === "a").nbAvenants, 2);
+  assert.deepEqual(br.filter((b) => b.dernier).map((b) => b.id), ["a2"], "dernier de la branche (trait)");
+  assert.equal(br.length, OP.length, "chaque chantier exactement une fois");
+  assert.equal(new Set(br.map((b) => b.id)).size, OP.length);
+  assert.equal(br.find((b) => b.id === "x").mention, "Avenant — chantier initial archivé ou introuvable");
+  assert.match(br.find((b) => b.id === "aa").mention, /Rattachement invalide/, "avenant d'avenant : signalé, jamais devis classique");
+  assert.ok(br.filter((b) => estAvenant(b.chantier)).every((b) => b.role !== ROLES_BRANCHE.LOGEMENT), "un avenant n'est jamais lu logement");
+  assert.deepEqual(ordonnerEnBranches(null), []);
+  assert.deepEqual(ordonnerEnBranches([OA, OB]).map((b) => b.role), ["logement", "logement"], "sans avenant : ordre et aspect inchangés");
+  assert.deepEqual(ordonnerEnBranches([OA, OB]).map((b) => b.id), ["a", "b"]);
+});
+
+await test("T3-2. orphelins : archivé connu, autre opération, introuvable — mention explicite", () => {
+  const archive = { id: "archive", nom: "LOGEMENT C", operation_id: "op", archive_le: "2026-11-30" };
+  assert.equal(mentionAvenantOrphelin(OX, [...OP, archive]), "Avenant — chantier initial archivé (LOGEMENT C)");
+  assert.equal(mentionAvenantOrphelin(OX, OP), "Avenant — chantier initial archivé ou introuvable");
+  const ailleurs = { id: "archive", nom: "AUTRE OP", operation_id: "op2" };
+  assert.match(mentionAvenantOrphelin(OX, [...OP, ailleurs]), /^Avenant de AUTRE OP — chantier initial hors de cette opération$/);
+  const br = ordonnerEnBranches(OP, { tous: [...OP, archive] });
+  assert.equal(br.find((b) => b.id === "x").mention, "Avenant — chantier initial archivé (LOGEMENT C)");
+});
+
+await test("T3-3. ordonnerSelonBranches / brancheDe : autres listes (facturation, photos) rangées pareil, inconnus gardés à la fin", () => {
+  const br = ordonnerEnBranches(OP);
+  const lignes = [{ id: "a1", v: 1 }, { id: "zz", v: 2 }, { id: "b", v: 3 }, { id: "a", v: 4 }];
+  assert.deepEqual(ordonnerSelonBranches(lignes, br).map((l) => l.id), ["b", "a", "a1", "zz"]);
+  assert.equal(ordonnerSelonBranches(lignes, br).length, 4, "rien ne disparaît");
+  assert.equal(brancheDe(br, "a2").mention, "Avenant 2");
+  assert.equal(brancheDe(br, "inconnu"), null);
+});
+
+await test("T3-4. noms (QCD, listes) : un avenant est dit avenant", () => {
+  assert.equal(nomAvecMentionAvenant(OB, OP), "LOGEMENT B");
+  assert.equal(nomAvecMentionAvenant(OA1, OP), "Faux plafond entrée (avenant 1 de LOGEMENT A)");
+  assert.equal(nomAvecMentionAvenant(OA2, OP), "LOGEMENT A — Avenant 2 — Peinture", "nom qui le dit déjà : tel quel");
+  assert.equal(nomAvecMentionAvenant(OX, OP), "Reprise placard (avenant — chantier initial archivé ou introuvable)");
+});
+
+await test("T3-5. compteurs : avenants hors logements, signalés à part ; textes", () => {
+  const chiffres = new Set(["a", "b", "a1"]);
+  const c = compterLogementsEtAvenants(OP, (ch) => chiffres.has(ch.id));
+  assert.deepEqual(c, { nbLogements: 2, nbLogementsChiffres: 2, nbAvenants: 4, nbAvenantsChiffres: 1 });
+  assert.equal(texteAvenantsEnPlus(0), "");
+  assert.equal(texteAvenantsEnPlus(1), "+ 1 avenant");
+  assert.equal(texteNombreLogements(2, 0), "2 logements");
+  assert.equal(texteNombreLogements(1, 1), "1 logement + 1 avenant");
+  assert.equal(texteNombreLogements(2, 3), "2 logements + 3 avenants");
+  assert.equal(texteLogementsChiffres(c), "2/2 logements chiffrés + 1/4 avenants chiffrés");
+  assert.equal(texteLogementsChiffres({ nbLogements: 3, nbLogementsChiffres: 1 }), "1/3 logements chiffrés");
+  assert.equal(texteSansPhasage(c), "3 avenants sans phasage — hors chiffres.");
+  assert.equal(texteSansPhasage({ nbLogements: 2, nbLogementsChiffres: 1, nbAvenants: 1, nbAvenantsChiffres: 0 }), "1 logement et 1 avenant sans phasage — hors chiffres.");
+  assert.equal(texteSansPhasage({ nbLogements: 2, nbLogementsChiffres: 2 }), "");
+});
+
+// Finance fictive (forme de computeChantierFinance.brut) pour vérifier que
+// les totaux d'opération ne bougent pas.
+const brutF = (vendu, av, marge) => ({ finance: { brut: {
+  prixHTChantier: vendu, avancementChantier: av, margeChantier: marge, margeAvancement: marge / 2, productionCumulee: vendu * av / 100,
+  margePrevChantier: marge, margeATerminaison: marge, margeProbable: marge, coutMOTotalChantier: 100, coutMatChantier: 50, fgChantier: 10,
+  heuresVenduesChantier: 10, heuresReellesTotalChantier: 5, heuresComparablesChantier: 5,
+} } });
+const FIN = { a: brutF(50000, 60, 8000), b: brutF(30000, 20, 4000), a1: brutF(3000, 100, 900) };
+
+await test("T3-6. agregerOperation : totaux identiques avenants compris (ordre indifférent), compteurs posés à côté", () => {
+  const agg = agregerOperation(OP, FIN, []);
+  const melange = agregerOperation([...OP].reverse(), FIN, []);
+  const branches = agregerOperation(ordonnerEnBranches(OP).map((b) => b.chantier), FIN, []);
+  // Totaux de référence : somme sur TOUS les chantiers, avenants compris.
+  assert.equal(agg.vendu, 83000);
+  assert.equal(agg.avancement, Math.round((60 * 50000 + 20 * 30000 + 100 * 3000) / 83000), "avancement pondéré par le vendu, avenants compris");
+  for (const k of ["vendu", "production", "marge", "margeAvancement", "margePrev", "margeATerminaison", "margeProbable", "avancement", "moReel", "mat", "fg"]) {
+    assert.equal(melange[k], agg[k], `${k} indépendant de l'ordre`);
+    assert.equal(branches[k], agg[k], `${k} identique dans l'ordre des branches`);
+  }
+  assert.equal(agg.nbChantiers, 6, "nbChantiers inchangé (tous les chantiers)");
+  assert.equal(agg.nbAvecPhasage, 3, "nbAvecPhasage inchangé (règle « calculable »)");
+  assert.deepEqual([agg.nbLogements, agg.nbLogementsChiffres, agg.nbAvenants, agg.nbAvenantsChiffres], [2, 2, 4, 1]);
+  // Retirer les compteurs ne change aucun total : ils ne sont lus par aucune somme.
+  const src = sansCommentaires(lire("src/Renovation/operationExportModele.mjs"));
+  const corps = src.slice(src.indexOf("export function agregerOperation"), src.indexOf("export function assemblerModele"));
+  assert.ok(!/nbLogements[^\n]*[*/]|[*/][^\n]*nbLogements|nbAvenants[^\n]*[*/]|[*/][^\n]*nbAvenants/.test(corps), "aucune division / multiplication par un compteur de logements");
+});
+
+await test("T3-7. bandeau (case Vendu HT) et liste des opérations : logements hors avenants, avenants signalés", () => {
+  const agg = agregerOperation(OP, FIN, []);
+  const eur = (v) => `${Math.round(v)} €`;
+  const vendu = tuilesBandeauOperation({ charge: true, agg, eur }).find((t) => t.cle === "vendu");
+  assert.equal(vendu.valeur, "83000 €", "vendu avenants compris");
+  assert.equal(vendu.sous, "2/2 logements chiffrés + 1/4 avenants chiffrés");
+  assert.equal(sousLogementsChiffres({ nbAvecPhasage: 3, nbChantiers: 4 }), "3/4 logements chiffrés", "ancien agrégat : ancien texte");
+  const tuiles = tuilesTotauxOnglet({ charge: true, entrees: [{ op: { id: "op" }, chantiersOp: OP, agg }], eur });
+  const log = tuiles.find((t) => t.cle === "logements");
+  assert.equal(log.valeur, "2", "2 logements, pas 6");
+  assert.equal(log.sous, "tous avec phasage · + 4 avenants (non comptés comme logement, dont 3 sans phasage)");
+  assert.equal(tuiles.find((t) => t.cle === "vendu").valeur, "83000 €", "total de l'onglet avenants compris");
+  const seulAvenant = tuilesTotauxOnglet({ charge: true, entrees: [{ op: { id: "o" }, chantiersOp: [OX], agg: agregerOperation([OX], {}, []) }], eur });
+  assert.notEqual(seulAvenant.find((t) => t.cle === "vendu").valeur, "aucun logement", "un avenant seul n'est pas « aucun logement rattaché »");
+});
+
+await test("T3-8. aperçu d'une carte : avenants sous leur logement, places comptées en logements", () => {
+  const ap = apercuLogements(OP, 2);
+  assert.deepEqual(ap.visibles.map((v) => [v.id, v.niveau]), [["b", 0], ["x", 0]]);
+  assert.equal(ap.visibles[1].mention, "Avenant — chantier initial archivé ou introuvable");
+  assert.equal(ap.reste, 2, "logement A et l'avenant invalide restent");
+  assert.equal(ap.resteAvenants, 2, "les 2 avenants de A, non affichés, sont comptés");
+  const tout = apercuLogements(OP, 4);
+  assert.deepEqual(tout.visibles.map((v) => v.id), ["b", "x", "a", "a1", "a2", "aa"]);
+  assert.deepEqual(tout.visibles.filter((v) => v.niveau === 1).map((v) => v.mention), ["Avenant 1", "Avenant 2"]);
+  assert.equal(tout.reste + tout.resteAvenants, 0);
+});
+
+await test("T3-9. écrans branchés : ordre d'affichage seulement, calculs sur la liste d'origine", () => {
+  const page = sansCommentaires(lire("src/Renovation/PageOperations.jsx"));
+  assert.match(page, /branches: ordonnerEnBranches\(chantiersOp\), agg: agregerOperation\(chantiersOp, finParChantier, STATUTS_IDS\)/, "agrégat sur la liste d'origine");
+  assert.match(page, /chantiersOp: selection \? selection\.chantiersOp : AUCUN_CHANTIER/, "facturation calculée sur la liste d'origine");
+  assert.match(page, /agregerQCDOperation\(logements\)/);
+  assert.match(page, /nom: nomAvecMentionAvenant\(c, chantiers\), qcd/, "QCD : avenant compté, nom dit avenant");
+  assert.match(page, /texteNombreLogements\(agg\.nbLogements, agg\.nbAvenants\)/);
+  assert.match(page, /sub=\{texteLogementsChiffres\(agg\)\}/);
+  assert.match(page, /<FacturationOperation [^>]*branches=\{branches\}/);
+  assert.match(page, /<PhotosOperation [^>]*branches=\{branches\}/);
+  assert.ok((page.match(/branches\.map\(\(br\) =>/g) || []).length >= 3, "Par logement, cartes et tableau du Financier en branches");
+  assert.ok(!/chantiersOp\.length\} logement/.test(page), "plus aucun « N logements » qui compterait les avenants");
+  const syn = sansCommentaires(lire("src/Renovation/SyntheseCycleVieOperation.jsx"));
+  assert.match(syn, /syntheseCycleVieOperation\(parChantier\.filter\(\(c\) => !c\.avenant\)\)/, "étapes : logements seulement");
+  assert.match(syn, /syntheseAvenants: avenants\.length \? syntheseCycleVieOperation\(avenants\) : null/, "avenants : comptés à part");
+  assert.match(syn, /ordonnerEnBranches\(chantiersOp\)/);
+  const fact = sansCommentaires(lire("src/Renovation/FacturationOperation.jsx"));
+  assert.match(fact, /return agregerFacturationOperation\(logements\);/, "total de facturation inchangé");
+  assert.match(fact, /enBranches\(resultat\.pris\)\.map/);
+  const ui = sansCommentaires(lire("src/Renovation/BrancheAvenant.jsx"));
+  assert.match(ui, /data-trait-branche/); assert.match(ui, /data-mention-avenant/);
+  assert.ok(!/supabase/i.test(ui), "affichage seulement");
+  assert.ok(!/avenant/i.test(lire("src/access.js")), "aucune page ni droit ajouté");
+  assert.match(lire("src/Renovation/journalMaj.js"), /ne compte plus comme un logement/);
+});
+
 // ─── 5. Migration jouée dans PostgreSQL embarqué ────────────────────────────
 const { PGlite } = await import(
   process.env.PGLITE_MODULE ? pathToFileURL(process.env.PGLITE_MODULE).href : "@electric-sql/pglite"
@@ -381,4 +548,4 @@ await test("16. PGlite : chantier initial non supprimable tant qu'il a des avena
 });
 
 await db.close();
-console.log(`\n${n} vérifications OK (avenants, tâches 1 et 2 — exemple issu des tests, données fictives)`);
+console.log(`\n${n} vérifications OK (avenants, tâches 1, 2 et 3 — exemple issu des tests, données fictives)`);

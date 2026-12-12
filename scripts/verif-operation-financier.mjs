@@ -119,7 +119,9 @@ test("PageOperations : chaque carte d'origine garde ses expressions (aucun monta
   // Expressions d'avant la tâche 4 (valeur, sous-titre, clic, couleur de santé), recopiées telles quelles.
   const attendues = [
     'value={agg.vendu > 0 ? eur(agg.vendu) : "—"}',
-    "sub={`${agg.nbAvecPhasage}/${agg.nbChantiers} logements chiffrés`}",
+    // Projet avenants (tâche 3) : sous-titre « logements chiffrés » hors
+    // avenants (avenants.mjs) ; la valeur, elle, reste agg.vendu.
+    "sub={texteLogementsChiffres(agg)}",
     'onClick={() => setKpiDetail("vendu")}',
     "value={eur(agg.moReel)}",
     "`${fmtH(agg.hReelles)} h réelles / ${fmtH(agg.hVendues)} h prévues${agg.hHorsDevis > 0 ? ` (dont ${fmtH(agg.hHorsDevis)}h hors devis)` : \"\"}`",

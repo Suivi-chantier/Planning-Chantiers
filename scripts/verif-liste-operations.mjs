@@ -99,7 +99,12 @@ test("7. aperçu des logements : ordre conservé, reste compté, nom manquant é
   const ap = apercuLogements([{ id: 1, nom: "a" }, { id: 2 }, { id: 3, nom: "c" }, { id: 4, nom: "d" }, { id: 5, nom: "e" }], 4);
   assert.deepEqual(ap.visibles.map((v) => v.nom), ["a", "sans nom", "c", "d"]);
   assert.equal(ap.reste, 1);
-  assert.deepEqual(apercuLogements(null), { visibles: [], reste: 0 });
+  assert.deepEqual(apercuLogements(null), { visibles: [], reste: 0, resteAvenants: 0 });
+  // Projet avenants (tâche 3) : un avenant suit son logement et n'occupe pas
+  // de place de logement (exemple issu des tests, données fictives).
+  const av = apercuLogements([{ id: "v", nom: "a — Avenant 1", chantier_parent_id: "1" }, { id: 1, nom: "a" }, { id: 3, nom: "c" }], 1);
+  assert.deepEqual(av.visibles.map((v) => [v.nom, v.niveau, v.mention]), [["a", 0, null], ["a — Avenant 1", 1, "Avenant 1"]]);
+  assert.equal(av.reste, 1);
 });
 
 // ─── Page Opérations, vue liste ─────────────────────────────────────────────
