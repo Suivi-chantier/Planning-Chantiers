@@ -246,8 +246,8 @@ pas les toucher). Tout écart sur un chantier interne est un arrêt.
 | 4 | Phasage d'un chantier sous-traité : % saisi par ouvrage, écrit par une tâche unique gérée par l'application et le circuit existant (sauvegarde du phasage, journal d'avancement) ; pas de colonne Tâches ni de « Préparer le chantier » ; `verif-*` + entrée `journalMaj.js` | en ligne (12/12/2026 : 90 contrôles verts, fusion, déploiement réussi, application ouverte) | Auto ; arrêt si la contrainte `source` du journal doit changer de sens | Production et avancement calculés par les modules existants bougent comme attendu (étape 2) | #581 |
 | 5 | Marge du sous-traité dans `chantierFinance.mjs` (prévue = vendu HT − contrat, « montant sous-traité non renseigné » sinon ; réelle = production − coûts `sous_traitance`) et branchement fiche, opération, Bilan, relevés ; 0 heure vendue / prévue sans ratio | en cours | Chiffres financiers : tableau avant / après, **0 € et 0 point** sur les chantiers internes | Tableau avant / après sur les vrais chantiers (étape 3) | — |
 | 6 | Règle « réservé à nos équipes » à côté de `chantierActif.mjs` : chantier sous-traité retiré de la validation de fin de journée, des objectifs de la semaine, des heures et pointages, des commandes à passer, de l'espace ouvrier | en ligne (12/12/2026 : 90 contrôles verts, fusion, déploiement réussi, application ouverte) | Auto | Chantier sous-traité absent de ces écrans, présent dans opérations / facturation / visites / Bilan | #580 |
-| 6b | Copie des chantiers tenue par la base pour l'espace ouvrier (`refonte_miroir_chantiers`, liste de « J'ai fait autre chose » et « Heures indirectes ») : y ajouter le mode d'exécution, pour que le chantier sous-traité en sorte aussi | en cours (migration 20261212062423 appliquée le 12/12/2026 après essai annulé ; demande de fusion en contrôle) | Migration qui réécrit une fonction (non SECURITY DEFINER) et la copie : vérifications et sauvegarde de CLAUDE.md | Chantier sous-traité absent de ces deux listes | #586 |
-| 7 | Planning semaine et mensuel : barre « Sous-traitant X » sur les dates d'intervention à la place du chantier | en cours (demande de fusion en contrôle) | Auto | PROD'HOMME absent du planning ouvriers, barre visible (fin de l'étape 4) | #585 |
+| 6b | Copie des chantiers tenue par la base pour l'espace ouvrier (`refonte_miroir_chantiers`, liste de « J'ai fait autre chose » et « Heures indirectes ») : y ajouter le mode d'exécution, pour que le chantier sous-traité en sorte aussi | en ligne (12/12/2026 : migration 20261212062423 appliquée après essai annulé, 38 contrôles verts, fusion, déploiement réussi, application ouverte) | Migration qui réécrit une fonction (non SECURITY DEFINER) et la copie : vérifications et sauvegarde de CLAUDE.md | Chantier sous-traité absent de ces deux listes | #586 |
+| 7 | Planning semaine et mensuel : barre « Sous-traitant X » sur les dates d'intervention à la place du chantier | en ligne (12/12/2026 : 87 contrôles verts, fusion, déploiement réussi, application ouverte) | Auto | PROD'HOMME absent du planning ouvriers, barre visible (fin de l'étape 4) | #585 |
 | 8 | Rapprochement des factures : fournisseur sous-traitant → nature `sous_traitance` proposée, imputation au chantier, aucune alerte de TVA en franchise ou autoliquidation | en ligne (12/12/2026 : 85 contrôles verts, fusion, déploiement réussi, application ouverte) | Auto | Facture d'essai du sous-traitant de PROD'HOMME imputée sans écart (étape 5) | #582 |
 | 9 | Reprise de PROD'HOMME : passage en sous-traité des deux chantiers, remplacement des tâches sans nom par l'avancement manuel aux mêmes % ; simulation puis **arrêt** | à faire | **Arrêt** : reprise de données | Simulation : 77 % et 10 404 € de production identiques avant / après | — |
 | 10 | Base : rôle `sous_traitant`, comptes rattachés à une fiche fournisseur, étiquette du jeton hors collaborateurs, ouverture table par table sans les prix ; `verif-isolement-sous-traitant.mjs` | en cours (préparation ; arrêt avant application) | **Arrêt** : droits d'accès | Script d'isolement vert, présenté à François avant application | — |
@@ -410,4 +410,41 @@ pas les toucher). Tout écart sur un chantier interne est un arrêt.
   données (aucun fournisseur marqué sous-traitant). « Scanner un document »
   (téléphone) non adapté. Comptabilisation à confirmer par le comptable.
 - Contrôles : 85 sur 85 verts. Fusion, déploiement réussi, application ouverte.
+
+### Tâche 6b — en ligne le 12/12/2026 (demande de fusion #586)
+
+- La copie des chantiers tenue par la base (lue par « J'ai fait autre
+  chose », « Heures indirectes » et le formulaire public `/rapport`) porte
+  désormais le mode d'exécution d'un chantier sous-traité ; ces listes ne le
+  proposent plus. Rien ne change pour un chantier interne (copie identique).
+- Migration `20261212062423_miroir_chantiers_mode_execution` (réécrit deux
+  fonctions non SECURITY DEFINER et la copie). Vérifié avant : corps
+  identiques à la production hors ajout du mode d'exécution ; essai en
+  transaction annulée (confirmé par François) : sauvegarde identique, copie,
+  chantiers, opérations, autres réglages et droits inchangés ; simulation de
+  PROD'HOMME sous-traité : seul porteur de la marque ; resynchronisation sans
+  retour dans les données libres. Rien de resté en base après l'essai.
+- Après : migration enregistrée ; **lignes touchées : 0 réécrite** (tous les
+  chantiers internes), 1 ligne sauvegardée dans
+  `sauvegarde_20261212_miroir_chantiers` (RLS + `profero_collaborateurs_seulement`,
+  aucun droit anon). Retour arrière :
+  `sql/202612_miroir_chantiers_mode_execution_rollback.sql`.
+- Contrôles : 38 sur 38 verts ; fusion, déploiement réussi, application ouverte.
+
+### Tâche 7 — en ligne le 12/12/2026 (demande de fusion #585)
+
+- Planning semaine et mois : un chantier sous-traité n'a plus de ligne
+  d'affectation ni de place dans « À planifier » ; une barre hachurée en
+  lecture seule « Sous-traitant <nom> — <chantier> » couvre ses dates
+  d'intervention. Date manquante ou incohérente : pas de barre, et une ligne
+  discrète sous le planning dit pourquoi. Sans sous-traitant : « Sous-traitant
+  non renseigné ».
+- Historique : une semaine qui avait déjà des cases remplies garde sa ligne
+  (« sous-traité · historique ») ; heures et montants inchangés. Point
+  laissé ouvert : depuis une case déjà remplie, on peut encore ajouter un
+  ouvrier (pour corriger ou vider).
+- PROD'HOMME : pas encore de dates ni de planning, barre visible après la
+  tâche 9 ou la saisie des dates.
+- Chantiers internes : planning identique. Contrôles : 87 sur 87 verts ;
+  fusion, déploiement réussi, application ouverte.
 
