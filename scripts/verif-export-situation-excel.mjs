@@ -165,15 +165,18 @@ function evaluateur(ws) {
     for (let r = +ra; r <= +rb; r++) for (let c = colNum(ca); c <= colNum(cb); c++) out.push(valeur(`${colLettre(c)}${r}`));
     return out;
   }
+  // IF n'évalue que la branche retenue (comme Excel) : l'autre est lue « en
+  // muet », sans calcul ni erreur.
+  let muet = 0;
   const num = (x) => {
-    if (x === null) return 0;
+    if (muet > 0 || x === null) return 0;
     if (typeof x === "boolean") return x ? 1 : 0;
     if (typeof x === "number") return x;
     throw new Error(`#VALEUR! (opération sur le texte ${JSON.stringify(x)})`);
   };
   function evaluer(formule) {
     const toks = formule.match(/"[^"]*"|[A-Z]+\d+:[A-Z]+\d+|[A-Z]+\d+(?![\w(])|[A-Z]+(?=\()|\d+(\.\d+)?|<>|<=|>=|[-+*/(),=<>]/g);
-    assert.equal(toks.join(""), formule.replace(/\s+/g, ""), `formule non reconnue : ${formule}`);
+    assert.equal(toks.join(""), formule, `formule non reconnue : ${formule}`);
     let i = 0;
     const voir = () => toks[i]; const prendre = (t) => { if (t && toks[i] !== t) throw new Error(`attendu ${t} dans ${formule}`); return toks[i++]; };
     function expr() {
@@ -189,8 +192,8 @@ function evaluateur(ws) {
       let a = unaire();
       while (["*", "/"].includes(voir())) {
         const op = prendre(); const b = unaire();
-        if (op === "/" && num(b) === 0) throw new Error(`#DIV/0! dans ${formule}`);
-        a = op === "*" ? num(a) * num(b) : num(a) / num(b);
+        if (op === "/" && muet === 0 && num(b) === 0) throw new Error(`#DIV/0! dans ${formule}`);
+        a = muet > 0 ? 0 : op === "*" ? num(a) * num(b) : num(a) / num(b);
       }
       return a;
     }
@@ -204,15 +207,23 @@ function evaluateur(ws) {
       if (t === "(") { const v = expr(); prendre(")"); return v; }
       if (t.startsWith("\"")) return t.slice(1, -1);
       if (/^\d/.test(t)) return Number(t);
-      if (/^[A-Z]+\d+:[A-Z]+\d+$/.test(t)) { const [a, b] = t.split(":"); return plage(a, b); }
-      if (/^[A-Z]+\d+$/.test(t)) return valeur(t);
+      if (/^[A-Z]+\d+:[A-Z]+\d+$/.test(t)) { const [a, b] = t.split(":"); return muet > 0 ? [] : plage(a, b); }
+      if (/^[A-Z]+\d+$/.test(t)) return muet > 0 ? null : valeur(t);
+      if (t === "IF") {
+        prendre("(");
+        const cond = expr(); prendre(",");
+        const branche = () => { muet++; try { expr(); } finally { muet--; } };
+        let v;
+        if (cond) { v = expr(); prendre(","); branche(); } else { branche(); prendre(","); v = expr(); }
+        prendre(")");
+        return v;
+      }
       prendre("(");
       const args = [];
       if (voir() !== ")") { args.push(expr()); while (voir() === ",") { prendre(","); args.push(expr()); } }
       prendre(")");
       const plat = args.flatMap((a) => (Array.isArray(a) ? a : [a]));
       switch (t) {
-        case "IF": return args[0] ? args[1] : args[2];
         case "ISNUMBER": return Array.isArray(args[0]) ? args[0].map((x) => typeof x === "number") : typeof args[0] === "number";
         case "SUM": return plat.filter((x) => typeof x === "number").reduce((s, x) => s + x, 0);
         case "COUNT": return plat.filter((x) => typeof x === "number").length;
@@ -236,6 +247,8 @@ async function relire(buffer) {
   await wb.xlsx.load(buffer);
   return wb;
 }
+// exceljs retire à la relecture l'échappement « \\ » des formats (le fichier, lui, le porte).
+const sansEchappement = (fmt) => String(fmt ?? "").replace(/\\/g, "");
 const estFormule = (v) => v && typeof v === "object" && typeof v.formula === "string";
 // Attendu d'une case : nombre si le calcul la connaît, sinon le motif (texte).
 const attendu = (c) => (c.etat === "connue" || c.etat === "partielle" ? c.valeur : c.motif);
@@ -243,7 +256,10 @@ const attendu = (c) => (c.etat === "connue" || c.etat === "partielle" ? c.valeur
 const { buffer, nomFichier } = await exporterSituationExcel({ situation, chantiersFinis, provisoire: true });
 const wb = await relire(buffer);
 const ws = wb.getWorksheet(nomFeuilleAvancement("2026-11-30"));
-const { positions } = construireClasseurSituation({ situation, chantiersFinis, provisoire: true });
+// Classeur en mémoire (avant écriture) : positions des totaux, et résultats
+// mémorisés des formules (cell.result : la propriété value d'exceljs omet un
+// résultat 0, alors que le fichier porte bien <v>0</v>).
+const { positions, feuille: wsMemoire } = construireClasseurSituation({ situation, chantiersFinis, provisoire: true });
 const ev = evaluateur(ws);
 
 // Lignes du classeur ↔ lignes du calcul, dans l'ordre d'écriture.
@@ -312,7 +328,7 @@ await test("4a. lignes : vraies formules F, H, I, N, P, Q ; valeurs lues en dur 
       if (!forcees.has(c)) assert.deepEqual(ws.getCell(`${c}${r}`).value, attendu(l.cellules[c]), `${c}${r} = calcul (${l.libelle})`);
     });
     ["G", "J"].forEach((c) => assert.equal(ws.getCell(`${c}${r}`).value, null, `${c}${r} vide (sous-totaux seulement)`));
-    Object.entries(formats).forEach(([c, fmt]) => assert.equal(ws.getCell(`${c}${r}`).numFmt, fmt, `format ${c}${r}`));
+    Object.entries(formats).forEach(([c, fmt]) => assert.equal(sansEchappement(ws.getCell(`${c}${r}`).numFmt), sansEchappement(fmt), `format ${c}${r}`));
   });
 });
 
@@ -353,8 +369,10 @@ await test("5. formules recalculées (mini-évaluateur) = calcul de l'appli ; in
       if (cell.etat === "connue") proche(v, cell.valeur, `${c}${r} (${l.libelle})`);
       else { nbInconnues++; assert.equal(typeof v, "string", `${c}${r} reste un texte`); assert.equal(v, cell.motif, `${c}${r} motif`); }
       // Résultat mémorisé = valeur du calcul (lecteurs qui ne recalculent pas).
-      const res = ws.getCell(`${c}${r}`).value.result;
+      const c0 = wsMemoire.getCell(`${c}${r}`);
+      const res = estFormule(c0.value) ? c0.result : c0.value; // N « pas de détail » : texte, pas de formule
       if (cell.etat === "connue") proche(res, cell.valeur, `${c}${r} résultat mémorisé`);
+      else assert.equal(res, cell.motif, `${c}${r} résultat mémorisé (motif)`);
     });
   });
   assert.ok(nbInconnues >= 8, "des cas inconnus sont couverts");
@@ -439,7 +457,7 @@ await test("9. feuille CHANTIERS FINIS : intitulés, blocs, dates, inconnus en t
   assert.deepEqual(["A1", "B1", "C1", "D1"].map((a) => f9.getCell(a).value), ["DEVIS", "NOM DU CHANTIER", "MONTANT TOTAL HT DU CHANTIER \n(A)", "DATE DE FIN"]);
   assert.equal(f9.getCell("A3").value, "D-901");
   assert.equal(f9.getCell("C3").value, 12000);
-  assert.equal(f9.getCell("C3").numFmt, "#,##0.00\\ [$€-1]");
+  assert.equal(sansEchappement(f9.getCell("C3").numFmt), "#,##0.00 [$€-1]");
   assert.ok(f9.getCell("D3").value instanceof Date);
   assert.equal(f9.getCell("D3").value.toISOString().slice(0, 10), "2026-11-12");
   assert.equal(f9.getCell("A4").value, "devis inconnu");
