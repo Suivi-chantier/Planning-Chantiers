@@ -224,10 +224,9 @@ test("9. rien ne change : mêmes lectures, aucune écriture, mêmes mentions, m�
 
 test("10. journal des mises à jour ; branché dans le workflow factures-v2", () => {
   assert.match(lire("src/Renovation/journalMaj.js"), /titre: "Encours fournisseurs : nouvelle présentation"/);
-  const wf = lire(".github/workflows/factures-v2.yml");
+  const wf = lire(".github/workflows/verifications.yml");
   assert.match(wf, /node scripts\/verif-encours-accueil\.mjs/);
-  assert.match(wf, /'scripts\/verif-encours-accueil\.mjs'/);
-  assert.match(wf, /'src\/Renovation\/encoursFournisseursAccueil\.mjs'/);
+  assert.ok(!/^\s*paths(-ignore)?:/m.test(wf), "série lancée sans filtre de chemins (tous les fichiers surveillés)");
 });
 
 // ═══ Échéances antérieures au suivi bancaire (décision du 05/12/2026) ═══════

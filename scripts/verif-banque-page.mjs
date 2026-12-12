@@ -250,11 +250,9 @@ test("14. comptes clôturés masqués à l'affichage seulement ; le classement r
 });
 
 test("13. branché dans le workflow factures-v2 ; entrée au Journal des MAJ", () => {
-  const wf = lire(".github/workflows/factures-v2.yml");
+  const wf = lire(".github/workflows/verifications.yml");
   assert.match(wf, /node scripts\/verif-banque-page\.mjs/);
-  for (const f of ["src/Renovation/banquePage.mjs", "src/Renovation/PageBanque.jsx", "src/Renovation/banqueDonnees.js", "scripts/verif-banque-page.mjs"]) {
-    assert.ok(wf.includes(`'${f}'`), f);
-  }
+  assert.ok(!/^\s*paths(-ignore)?:/m.test(wf), "série lancée sans filtre de chemins (tous les fichiers surveillés)");
   assert.match(lire("src/Renovation/journalMaj.js"), /\{ id: "banque", label: "Banque" \}/);
 });
 

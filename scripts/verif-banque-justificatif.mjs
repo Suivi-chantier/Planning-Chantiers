@@ -284,12 +284,9 @@ test("16. migration d'ouverture admin (droits d'accès, séparée) : is_admin() 
 });
 
 test("17. branché dans le workflow factures-v2 ; Journal des MAJ", () => {
-  const wf = lire(".github/workflows/factures-v2.yml");
+  const wf = lire(".github/workflows/verifications.yml");
   assert.match(wf, /node scripts\/verif-banque-justificatif\.mjs/);
-  for (const f of ["src/Renovation/classementMouvements.mjs", "src/Renovation/classementMouvements.js", "src/Renovation/banqueJustificatifDonnees.js",
-    "supabase/migrations/*_banque_justificatif_regles_decisions.sql", "supabase/migrations/*_banque_justificatif_ecriture_admin.sql", "scripts/verif-banque-justificatif.mjs"]) {
-    assert.ok(wf.includes(`'${f}'`), f);
-  }
+  assert.ok(!/^\s*paths(-ignore)?:/m.test(wf), "série lancée sans filtre de chemins (tous les fichiers surveillés)");
   assert.match(lire("src/Renovation/journalMaj.js"), /sortent de « à justifier »/);
 });
 
