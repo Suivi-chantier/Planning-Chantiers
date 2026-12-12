@@ -391,11 +391,14 @@ test("14. journal (juste après les canaux Facebook et Instagram, 10/12) ; workf
   assert.equal(j.slice(i6, i7).split("\n  {\n").length, 2, "juste après");
   const debut = j.lastIndexOf("\n  {\n", i7);
   assert.ok(j.slice(debut, i7).includes('date: "2026-12-10"') && j.slice(debut, i7).includes('type: "nouveaute"'));
-  const wf = lire(".github/workflows/verify-invest-opportunites-lien-reseau.yml");
+  const wf = lire(".github/workflows/verifications.yml");
   assert.ok(wf.includes("node scripts/verif-invest-opportunites-lien-reseau.mjs"));
   assert.ok(wf.includes("@electric-sql/pglite"), "PGlite installé");
   assert.equal(/^\s*- name: [^'\s]/m.test(wf), false, "noms d'étapes entre guillemets simples");
-  for (const f of [MIGRATION, RETOUR, "src/PagePublique/**", "api/_lib/**"]) assert.ok(wf.includes(`'${f}'`), f);
+  // Série unique « Vérifications » (regroupement, 12/12/2026) : lancée sur
+  // toute demande de fusion, sans filtre de chemins — chaque fichier est donc
+  // surveillé, y compris la migration, son retour arrière, src/PagePublique et api/_lib.
+  assert.ok(!/^\s*paths(-ignore)?:/m.test(wf), "série lancée sans filtre de chemins (tous les fichiers surveillés)");
 });
 
 let ko = 0;
