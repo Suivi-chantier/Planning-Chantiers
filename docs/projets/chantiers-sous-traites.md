@@ -252,7 +252,7 @@ pas les toucher). Tout écart sur un chantier interne est un arrêt.
 | 9 | Reprise de PROD'HOMME : passage en sous-traité des deux chantiers, remplacement des tâches sans nom par l'avancement manuel aux mêmes % ; simulation puis **arrêt** | en attente de François (#595 en brouillon ; essai sur la vraie base concluant) | **Arrêt** : reprise de données | Simulation : 77 % et 10 404 € de production identiques avant / après | — |
 | 10 | Base : rôle `sous_traitant`, comptes rattachés à une fiche fournisseur, étiquette du jeton hors collaborateurs, ouverture table par table sans les prix ; `verif-isolement-sous-traitant.mjs` | en ligne (12/12/2026 : accord de François, migration 20261212065940 appliquée, 21 contrôles verts dont l'isolement, fusion, déploiement réussi, application ouverte) | **Arrêt** : droits d'accès | Script d'isolement vert, présenté à François avant application | #589 |
 | 11 | Réglages : création des accès sous-traitant (rôle, fiche fournisseur, trois modes de connexion), désactivation immédiate | en ligne (#596) | **Arrêt** : rôles / `access.js` | Accès du sous-traitant de PROD'HOMME créé, connexion par les trois modes | — |
-| 12 | Espace sous-traitant (téléphone) : liste de ses chantiers, fiche sans prix, saisie de l'avancement | en cours (+ champ consignes ; arrêt pour l'ajout des consignes à la fonction du sous-traitant) | Auto (arrêt si droits) | Peinture à 50 % saisie par le sous-traitant, son nom au journal | — |
+| 12 | Espace sous-traitant (téléphone) : liste de ses chantiers, fiche sans prix, saisie de l'avancement | en ligne (#599) ; consignes visibles par le sous-traitant : en attente de François (droits) | Auto (arrêt si droits) | Peinture à 50 % saisie par le sous-traitant, son nom au journal | — |
 | 13 | Espace sous-traitant : photos et compte rendu de journée, dépôt de factures et documents (arrivée dans le rapprochement) | à faire | Arrêt si nouveau bucket ou policy | Facture déposée visible dans le rapprochement (fin de l'étape 9) | — |
 
 ## Journal des décisions
@@ -685,3 +685,13 @@ Suite de la tâche 10 (12/12/2026, après l'accord de François) :
 - Effet attendu : la marge prévue des deux chantiers affichera « montant sous-traité non renseigné » tant que le montant n'est pas saisi.
 - Retour arrière prêt : `sql/202612_reprise_prodhomme_sous_traite_rollback.sql`.
 - Questions à François : (1) appliquer la reprise ? (2) nom du sous-traitant auto-entrepreneur ? (3) montant HT de son contrat ?
+
+### Tâche 12 — en ligne le 12/12/2026 (demande de fusion #599), sauf l'affichage des consignes
+
+- À la connexion, un sous-traitant est reconnu et envoyé vers son espace (`/espace-sous-traitant`), pensé pour le téléphone ; il ne peut ouvrir aucun écran collaborateur. Les clients Invest vont toujours sur leur espace client ; les collaborateurs ne voient aucun changement. `src/access.js` n'est pas modifié.
+- Il y voit ses chantiers en cours, puis ses archivés marqués « Archivé ». Pour chacun : adresse, dates d'intervention, montant de son contrat, plans, ouvrages avec quantité. Aucun prix Profero.
+- Il saisit l'avancement par ouvrage (curseur ou %), enregistré avec son nom au journal. « À confirmer » si l'avancement n'est pas connu ; explication si les ouvrages ne sont pas prêts. Saisie fermée sur un chantier archivé.
+- Fiche chantier, bloc « Exécution » : nouveau champ « Consignes pour le sous-traitant ». Colonne `chantiers.consignes_sous_traitant` ajoutée en base (migration purement additive `20261212074514_chantiers_consignes_sous_traitant`, vérifiée avant : colonne absente ; après : enregistrée comme appliquée, l'application s'ouvre).
+- En attente de François : `20261212160100_sous_traitant_chantier_consignes.sql` modifie la fonction protégée qui montre sa fiche au sous-traitant, pour y ajouter les consignes. Vérifié le 12/12 contre la version en base : seuls ajouts, la lecture de la colonne consignes et le champ « consignes » dans la réponse ; mêmes contrôles d'identité, mêmes filtres, aucun prix, mêmes droits. Tant qu'elle n'est pas appliquée, l'espace affiche « consignes bientôt disponibles ».
+- Vérifié : tous les contrôles GitHub verts, déploiement terminé, l'application s'ouvre (page de connexion).
+- Points d'attention : les liens de connexion envoyés depuis Réglages arrivent sur la page d'accueil, qui aiguille le sous-traitant vers son espace. Le formulaire public `/rapport` reste ouvert sans connexion, comme aujourd'hui.

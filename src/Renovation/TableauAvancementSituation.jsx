@@ -13,32 +13,39 @@
 // L'écran met en forme (formats fr-FR) et montre la source de chaque case au
 // survol. Une case inconnue affiche son motif, jamais 0.
 //
-// Tant que les situations ne sont pas enregistrées (tâches 3a à 3c) : pas de
-// situation précédente validée (colonne D), pas de base recalée (Briollay :
-// « base intervenante à reprendre »), aucun chantier marqué en litige.
+// Tâche 3b : « Valider la situation » (figée, elle ne bouge plus et
+// s'affiche depuis ses valeurs enregistrées), « Créer une version corrigée »,
+// sélecteur de version ; colonne D = dernière version validée de la situation
+// précédente (validationSituation.mjs). Écritures :
+// situationAvancementEcriture.js. Pas encore (tâches 3c et 5) : base recalée
+// (Briollay : « base intervenante à reprendre »), litiges, valeurs forcées.
 // ─────────────────────────────────────────────────────────────────────────────
 import React, { useEffect, useMemo, useState } from "react";
 import { RADIUS } from "../constants";
 import { Icon } from "../ui";
-import { Clock, Euro, TrendingUp, Calculator, Info, FileSpreadsheet } from "lucide-react";
+import { Clock, Euro, TrendingUp, Calculator, Info, FileSpreadsheet, Lock, CheckCircle2, GitBranch } from "lucide-react";
 import { calculerSituationAvancement, etatChantierALaDate, ETAT_VALEUR } from "./situationAvancement.js";
 import { controlerSituation, dateDebutPeriode } from "./controlesSituation.js";
 import BandeauControlesSituation from "./BandeauControlesSituation.jsx";
 import { preparerSituation, datesSituation, dateSituationParDefaut, dateSituationFr } from "./situationAvancementDonnees.js";
 import { entreesFinanceChantier } from "./financeOperations.js";
 import { chargerDonneesSituation } from "./situationAvancementLecture.js";
+import {
+  versionsDeLaDate, versionParDefaut, etatVersion, peutCorriger, choisirSituationPrecedente, situationPrecedentePourCalcul,
+  reconstruireSituation, mentionValidation, STATUT_SITUATION,
+} from "./validationSituation.js";
+import { chargerVersionsSituations, chargerSituationFigee, validerSituation, creerVersionCorrigee } from "./situationAvancementEcriture.js";
 
-// Export Excel (tâche 4b). Tant que la validation des situations (tâche 3b)
-// n'existe pas, toute situation est un brouillon : le fichier porte la mention
-// PROVISOIRE. La liste des chantiers finis (tâche 3c) n'est pas encore
-// construite : la feuille « CHANTIERS FINIS » le dit en toutes lettres.
-const EXPORT_PROVISOIRE = true;
+// Export Excel (tâche 4b). Un brouillon porte la mention PROVISOIRE ; une
+// situation validée (tâche 3b) n'est plus provisoire. La liste des chantiers
+// finis (tâche 3c) n'est pas encore construite : la feuille « CHANTIERS
+// FINIS » le dit en toutes lettres.
 const MOTIF_FINIS_A_VENIR = "Liste des chantiers finis pas encore construite par l'application : elle arrivera dans une prochaine version. Cette feuille vide ne veut PAS dire qu'aucun chantier n'est fini.";
 
 /** Télécharge la situation en Excel. exceljs est lourd : façade chargée au clic seulement. */
-async function telechargerSituationExcel(situation) {
+async function telechargerSituationExcel(situation, provisoire) {
   const { exporterSituationExcel } = await import("./exportSituationExcel.js");
-  const { buffer, nomFichier } = await exporterSituationExcel({ situation, chantiersFinis: [], motifChantiersFinis: MOTIF_FINIS_A_VENIR, provisoire: EXPORT_PROVISOIRE });
+  const { buffer, nomFichier } = await exporterSituationExcel({ situation, chantiersFinis: [], motifChantiersFinis: MOTIF_FINIS_A_VENIR, provisoire: provisoire !== false });
   const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -150,6 +157,11 @@ function ListeDevis({ T, titre, aide, lignes, colonneChantier = false, id }) {
   );
 }
 
+const bouton = (T, actif, couleur) => ({
+  display: "inline-flex", alignItems: "center", gap: 6, padding: "8px 14px", borderRadius: RADIUS.md, border: `1px solid ${couleur}`,
+  background: actif ? couleur : T.bg, color: actif ? "#fff" : T.textSub, fontFamily: "inherit", fontSize: 13, fontWeight: 800, cursor: actif ? "pointer" : "default",
+});
+
 export default function TableauAvancementSituation({ T, acc }) {
   const aujourdhui = useMemo(() => aujourdhuiParis(), []);
   const dates = useMemo(() => datesSituation(aujourdhui, 24), [aujourdhui]);
@@ -157,6 +169,13 @@ export default function TableauAvancementSituation({ T, acc }) {
   const [donnees, setDonnees] = useState(null);
   const [erreurLecture, setErreurLecture] = useState(null);
   const [exportEtat, setExportEtat] = useState({ enCours: false, erreur: null, fichier: null });
+  // Situations enregistrées (tâche 3b)
+  const [versions, setVersions] = useState(null);
+  const [erreurVersions, setErreurVersions] = useState(null);
+  const [rechargement, setRechargement] = useState(0);
+  const [choixVersion, setChoixVersion] = useState(null); // { date, id }
+  const [figees, setFigees] = useState({}); // id de version validée → { lignes, valeurs } | { erreur }
+  const [action, setAction] = useState({ enCours: null, erreur: null, message: null });
 
   useEffect(() => {
     let actif = true;
@@ -166,12 +185,51 @@ export default function TableauAvancementSituation({ T, acc }) {
     return () => { actif = false; };
   }, []);
 
+  useEffect(() => {
+    let actif = true;
+    chargerVersionsSituations()
+      .then((v) => { if (actif) { setVersions(v); setErreurVersions(null); } })
+      .catch((e) => { if (actif) setErreurVersions(e?.message || String(e)); });
+    return () => { actif = false; };
+  }, [rechargement]);
+
+  // Version affichée : celle choisie dans le sélecteur, sinon la plus récente de la date.
+  const versionsDate = useMemo(() => (versions ? versionsDeLaDate(versions, date) : []), [versions, date]);
+  const versionAffichee = useMemo(() => {
+    if (!versions) return null;
+    const choisie = choixVersion?.date === date ? versionsDate.find((v) => String(v.id) === String(choixVersion.id)) : null;
+    return choisie || versionParDefaut(versions, date);
+  }, [versions, versionsDate, choixVersion, date]);
+  const figee = versionAffichee?.statut === STATUT_SITUATION.VALIDEE;
+  const etatAffichee = versionAffichee ? etatVersion(versionAffichee, versions) : null;
+  // Colonne D : dernière version validée de la situation précédente.
+  const precedente = useMemo(() => (versions ? choisirSituationPrecedente(versions, date) : null), [versions, date]);
+
+  // Valeurs figées à lire : la version validée affichée, et celle qui sert de colonne D.
+  const aLire = [figee ? versionAffichee.id : null, !figee ? precedente?.version?.id : null].filter(Boolean).map(String);
+  useEffect(() => {
+    aLire.filter((id) => !figees[id]).forEach((id) => {
+      chargerSituationFigee(id)
+        .then((r) => setFigees((f) => ({ ...f, [id]: r })))
+        .catch((e) => setFigees((f) => ({ ...f, [id]: { erreur: e?.message || String(e) } })));
+    });
+  }, [aLire.join("|")]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // État de la colonne D d'un brouillon : aucune | chargement | prete | erreur.
+  const precedenteLue = precedente?.version ? figees[String(precedente.version.id)] : null;
+  const etatPrecedente = erreurVersions ? "erreur" : !versions ? "chargement" : !precedente?.version ? "aucune"
+    : !precedenteLue ? "chargement" : precedenteLue.erreur ? "erreur" : "prete";
+  const situationPrecedente = useMemo(() => (etatPrecedente === "prete"
+    ? situationPrecedentePourCalcul(precedente.version, precedenteLue.lignes, precedenteLue.valeurs) : null),
+  [etatPrecedente, precedente, precedenteLue]);
+
   const preparation = useMemo(() => (donnees && date ? preparerSituation({
     devis: donnees.devis, chantiers: donnees.chantiers, operations: donnees.operations, factures: donnees.factures, dateSituation: date,
   }) : null), [donnees, date]);
 
+  // Brouillon : recalculé à chaque ouverture.
   const situation = useMemo(() => {
-    if (!donnees || !preparation) return null;
+    if (figee || !donnees || !preparation || etatPrecedente === "chargement") return null;
     const chParId = new Map(donnees.chantiers.map((c) => [String(c.id), c]));
     const financeParChantier = {};
     preparation.chantiers.forEach((c) => {
@@ -181,19 +239,28 @@ export default function TableauAvancementSituation({ T, acc }) {
     return calculerSituationAvancement({
       dateSituation: date, operations: preparation.operations, chantiers: preparation.chantiers, devis: preparation.devis,
       financeParChantier, journalParChantier: donnees.journalParChantier, facturesProgbat: donnees.factures,
-      // Tâches 3a à 3c : situations validées, bases recalées et litiges pas encore enregistrés.
-      situationPrecedente: null, basesRecalees: [], baseRequise: preparation.baseRequise,
+      // Tâches 3c et 5 : bases recalées et litiges pas encore enregistrés.
+      situationPrecedente, basesRecalees: [], baseRequise: preparation.baseRequise,
     });
-  }, [donnees, preparation, date]);
+  }, [figee, donnees, preparation, date, etatPrecedente, situationPrecedente]);
 
-  // Tâche 2 : contrôles avant réunion (controlesSituation.mjs). États des
-  // chantiers au début de la période et à la date : même chemin que la
-  // colonne E (etatChantierALaDate → relevé journalier).
+  // Situation validée : relue depuis ses valeurs figées, jamais recalculée.
+  const lueFigee = figee ? figees[String(versionAffichee.id)] : null;
+  const situationFigee = useMemo(() => {
+    if (!figee || !lueFigee || lueFigee.erreur) return null;
+    const prec = (versions || []).find((v) => String(v.id) === String(versionAffichee.situation_precedente_id));
+    return reconstruireSituation({ version: versionAffichee, lignes: lueFigee.lignes, valeurs: lueFigee.valeurs, datePrecedente: prec?.date_situation || null });
+  }, [figee, lueFigee, versions, versionAffichee]);
+  const affichee = figee ? situationFigee : situation;
+
+  // Tâche 2 : contrôles avant réunion (controlesSituation.mjs), sur un brouillon.
+  // États des chantiers au début de la période et à la date : même chemin que
+  // la colonne E (etatChantierALaDate → relevé journalier).
   const [surbrillance, setSurbrillance] = useState(null);
   const controles = useMemo(() => {
     if (!situation || !donnees || !preparation) return null;
     const chParId = new Map(donnees.chantiers.map((c) => [String(c.id), c]));
-    const debut = dateDebutPeriode(date, null);
+    const debut = dateDebutPeriode(date, situationPrecedente);
     const etatsParChantier = {};
     preparation.chantiers.forEach((c) => {
       const ph = donnees.donneesFinance?.phasagesParChantier?.[c.id];
@@ -202,8 +269,8 @@ export default function TableauAvancementSituation({ T, acc }) {
       etatsParChantier[c.id] = { debut: a(debut), fin: a(date) };
     });
     return controlerSituation({ situation, preparation, etatsParChantier, chantiers: donnees.chantiers, factures: donnees.factures,
-      situationPrecedente: null, debutPeriode: debut });
-  }, [situation, donnees, preparation, date]);
+      situationPrecedente, debutPeriode: debut });
+  }, [situation, donnees, preparation, date, situationPrecedente]);
   const allerLigne = (cle) => {
     const tr = document.querySelector(`tr[data-cle="${CSS.escape(cle)}"]`);
     if (tr) tr.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -215,20 +282,67 @@ export default function TableauAvancementSituation({ T, acc }) {
     if (el) { el.open = true; el.scrollIntoView({ behavior: "smooth", block: "start" }); }
   };
   const exporter = async () => {
-    if (!situation || exportEtat.enCours) return;
+    if (!affichee || exportEtat.enCours) return;
     setExportEtat({ enCours: true, erreur: null, fichier: null });
     try {
-      const fichier = await telechargerSituationExcel(situation);
-      setExportEtat({ enCours: false, erreur: null, fichier });
+      const fichier = await telechargerSituationExcel(affichee, !figee);
+      setExportEtat({ enCours: false, erreur: null, fichier, provisoire: !figee });
     } catch (e) {
       setExportEtat({ enCours: false, erreur: e?.message || String(e), fichier: null });
     }
   };
-  // Changer de date efface le message du dernier export.
-  useEffect(() => { setExportEtat({ enCours: false, erreur: null, fichier: null }); }, [date]);
+  // Changer de date (ou de version, dans le sélecteur) efface les messages.
+  const effacerMessages = () => {
+    setExportEtat({ enCours: false, erreur: null, fichier: null });
+    setAction((a) => (a.enCours ? a : { enCours: null, erreur: null, message: null }));
+  };
+  useEffect(effacerMessages, [date]);
+
+  // ── Valider / corriger ──
+  const validationPossible = !figee && !!situation && !!versions && !erreurVersions && etatPrecedente !== "erreur"
+    && !(donnees?.erreurs?.length) && !action.enCours;
+  const raisonValidationImpossible = erreurVersions ? "situations enregistrées illisibles"
+    : etatPrecedente === "erreur" ? "situation précédente illisible (colonne D)"
+      : donnees?.erreurs?.length ? "données incomplètes : on ne fige pas un tableau peut-être faux" : null;
+  const valider = async () => {
+    if (!validationPossible) return;
+    const corrigee = Number(versionAffichee?.version) > 1;
+    const texte = `Valider la situation au ${dateSituationFr(date)}${corrigee ? ` (version corrigée ${versionAffichee.version})` : ""} ?\n\n`
+      + "Toutes les valeurs affichées seront enregistrées, avec votre nom et l'heure, et ne bougeront plus, même si un avancement passé est corrigé ensuite.\n"
+      + (corrigee ? `La version ${etatAffichee?.corrige ?? "précédente"} sera marquée « remplacée » et restera consultable.\n` : "")
+      + "Pour changer ensuite une situation validée, il faudra créer une version corrigée.";
+    if (!window.confirm(texte)) return;
+    setAction({ enCours: "valider", erreur: null, message: null });
+    try {
+      const v = await validerSituation({ date, situation, precedenteId: precedente?.version?.id || null });
+      setChoixVersion({ date, id: v.id });
+      setAction({ enCours: null, erreur: null, message: `Situation au ${dateSituationFr(date)} validée (version ${v.version}) : ses valeurs sont enregistrées et ne bougeront plus.` });
+    } catch (e) {
+      setAction({ enCours: null, erreur: e?.message || String(e), message: null });
+    }
+    setRechargement((n) => n + 1);
+  };
+  const correction = figee ? peutCorriger(versionAffichee, versions) : { possible: false, raison: null };
+  const corriger = async () => {
+    if (!correction.possible || action.enCours) return;
+    const texte = `Créer une version corrigée de la situation au ${dateSituationFr(date)} ?\n\n`
+      + `La version ${versionAffichee.version} validée reste enregistrée et consultable. La version ${Number(versionAffichee.version) + 1} est un brouillon, recalculé avec les données d'aujourd'hui ; elle ne remplacera la version ${versionAffichee.version} qu'une fois validée à son tour.`;
+    if (!window.confirm(texte)) return;
+    setAction({ enCours: "corriger", erreur: null, message: null });
+    try {
+      const v = await creerVersionCorrigee(versionAffichee);
+      setChoixVersion({ date, id: v.id });
+      setAction({ enCours: null, erreur: null, message: `Version corrigée ${v.version} créée (brouillon) : vérifiez les chiffres puis validez-la.` });
+    } catch (e) {
+      setAction({ enCours: null, erreur: e?.message || String(e), message: null });
+    }
+    setRechargement((n) => n + 1);
+  };
 
   const th = { padding: "8px 8px", fontSize: 10.5, fontWeight: 700, letterSpacing: 0.6, textTransform: "uppercase", color: T.textSub, borderBottom: `1px solid ${T.border}`, verticalAlign: "bottom", background: T.surface };
-  const nbChantiers = situation ? new Set(situation.groupes.flatMap((g) => g.lignes.map((l) => l.chantierId))).size : 0;
+  const nbChantiers = affichee ? new Set(affichee.groupes.flatMap((g) => g.lignes.map((l) => l.chantierId))).size : 0;
+  const precedenteAffichee = figee ? (versions || []).find((v) => String(v.id) === String(versionAffichee.situation_precedente_id)) : null;
+  const encadre = (couleur) => ({ padding: 12, borderRadius: 12, border: `1px solid ${couleur}55`, background: `${couleur}10`, marginBottom: 12, fontSize: 13, color: T.text, display: "flex", gap: 10, alignItems: "flex-start" });
 
   return (
     <div>
@@ -240,43 +354,108 @@ export default function TableauAvancementSituation({ T, acc }) {
             {dates.map((d) => <option key={d} value={d}>{dateSituationFr(d)}</option>)}
           </select>
         </label>
+        {versionsDate.length > 0 && (
+          <label style={{ fontSize: 13, fontWeight: 800, color: T.text, display: "inline-flex", alignItems: "center", gap: 8 }}>
+            Version
+            <select value={versionAffichee ? String(versionAffichee.id) : ""} onChange={(e) => { setChoixVersion({ date, id: e.target.value }); effacerMessages(); }}
+              style={{ background: T.bg, color: T.text, border: `1px solid ${T.border}`, borderRadius: RADIUS.md, padding: "7px 10px", fontFamily: "inherit", fontSize: 13, fontWeight: 700 }}>
+              {versionsDate.map((v) => <option key={v.id} value={String(v.id)}>{etatVersion(v, versions).libelle}</option>)}
+            </select>
+          </label>
+        )}
         <span style={{ fontSize: 12, color: T.textSub, display: "inline-flex", alignItems: "center", gap: 6 }}>
-          <Icon as={Info} size={13} /> Tableau calculé par l'application, en lecture seule, arrêté au soir de la date choisie. Survolez une case pour voir d'où vient le chiffre.
+          <Icon as={Info} size={13} /> {figee
+            ? "Situation validée : valeurs enregistrées, affichées telles quelles. Survolez une case pour voir d'où venait le chiffre."
+            : "Brouillon calculé par l'application, arrêté au soir de la date choisie, recalculé à chaque ouverture. Survolez une case pour voir d'où vient le chiffre."}
         </span>
-        <button type="button" onClick={exporter} disabled={!situation || exportEtat.enCours}
-          title={situation ? "Télécharge le tableau de cette situation au format du classeur de l'intervenante (marqué PROVISOIRE : la situation n'est pas encore validée)." : "Disponible une fois le tableau chargé."}
-          style={{ marginLeft: "auto", display: "inline-flex", alignItems: "center", gap: 6, padding: "8px 14px", borderRadius: RADIUS.md, border: `1px solid ${acc.accent}`, background: situation && !exportEtat.enCours ? acc.accent : T.bg, color: situation && !exportEtat.enCours ? "#fff" : T.textSub, fontFamily: "inherit", fontSize: 13, fontWeight: 800, cursor: situation && !exportEtat.enCours ? "pointer" : "default" }}>
-          <Icon as={FileSpreadsheet} size={14} /> {exportEtat.enCours ? "Préparation du fichier Excel…" : "Exporter en Excel"}
-        </button>
+        <div style={{ marginLeft: "auto", display: "inline-flex", gap: 8, flexWrap: "wrap" }}>
+          {!figee && (
+            <button type="button" onClick={valider} disabled={!validationPossible}
+              title={validationPossible ? "Enregistre toutes les valeurs affichées : la situation ne bougera plus." : raisonValidationImpossible || "Disponible une fois le tableau chargé."}
+              style={bouton(T, validationPossible, "#22a06b")}>
+              <Icon as={CheckCircle2} size={14} /> {action.enCours === "valider" ? "Validation en cours…" : "Valider la situation"}
+            </button>
+          )}
+          {figee && correction.possible && (
+            <button type="button" onClick={corriger} disabled={!!action.enCours}
+              title="Crée une nouvelle version, en brouillon recalculé ; la version validée reste consultable."
+              style={bouton(T, !action.enCours, acc.accent)}>
+              <Icon as={GitBranch} size={14} /> {action.enCours === "corriger" ? "Création…" : "Créer une version corrigée"}
+            </button>
+          )}
+          <button type="button" onClick={exporter} disabled={!affichee || exportEtat.enCours}
+            title={!affichee ? "Disponible une fois le tableau chargé." : figee ? "Télécharge la situation validée au format du classeur de l'intervenante." : "Télécharge le tableau de cette situation au format du classeur de l'intervenante (marqué PROVISOIRE : la situation n'est pas encore validée)."}
+            style={bouton(T, !!affichee && !exportEtat.enCours, acc.accent)}>
+            <Icon as={FileSpreadsheet} size={14} /> {exportEtat.enCours ? "Préparation du fichier Excel…" : "Exporter en Excel"}
+          </button>
+        </div>
       </div>
+
+      {action.erreur && <div style={{ padding: 12, borderRadius: 12, border: "1px solid #e5484d55", color: "#e5484d", marginBottom: 12, fontSize: 13 }}>{action.erreur}</div>}
+      {action.message && <div style={{ padding: 10, borderRadius: 12, border: "1px solid #22a06b55", color: "#22a06b", marginBottom: 12, fontSize: 13, fontWeight: 700 }}>{action.message}</div>}
+      {erreurVersions && <div style={{ padding: 12, borderRadius: 12, border: "1px solid #e5484d55", color: "#e5484d", marginBottom: 12, fontSize: 13 }}>Situations enregistrées illisibles : {erreurVersions}. La colonne D (situation précédente) est inconnue et la validation est indisponible.</div>}
+
+      {figee && etatAffichee && (
+        <div style={encadre("#22a06b")}>
+          <Icon as={Lock} size={16} />
+          <div>
+            <div style={{ fontWeight: 800 }}>Situation au {dateSituationFr(date)} — version {versionAffichee.version}, {mentionValidation(versionAffichee)}.</div>
+            <div style={{ color: T.textSub, marginTop: 4 }}>
+              Valeurs enregistrées à la validation : elles ne bougent plus et ne sont pas recalculées. Cette situation ne peut plus être modifiée ici.
+              {etatAffichee.corrige ? ` Version corrigée de la version ${etatAffichee.corrige}.` : ""}
+              {precedenteAffichee ? ` Colonne D : situation validée du ${dateSituationFr(precedenteAffichee.date_situation)} (version ${precedenteAffichee.version}).` : " Colonne D : aucune situation validée avant cette date."}
+            </div>
+            {etatAffichee.remplaceePar && <div style={{ marginTop: 4, fontWeight: 800, color: "#f5a623" }}>Remplacée par la version {etatAffichee.remplaceePar} : cette version reste consultable, mais c'est la version {etatAffichee.remplaceePar} qui compte.</div>}
+            {etatAffichee.correctionEnPreparation && <div style={{ marginTop: 4, color: T.textSub }}>Une version corrigée (version {etatAffichee.correctionEnPreparation}) est en préparation : choisissez-la dans « Version ».</div>}
+          </div>
+        </div>
+      )}
+      {!figee && versions && (
+        <div style={encadre("#5b9cf6")}>
+          <Icon as={Info} size={16} />
+          <div>
+            <div style={{ fontWeight: 800 }}>
+              {Number(versionAffichee?.version) > 1
+                ? `Version corrigée ${versionAffichee.version} en préparation (brouillon) : elle remplacera la version ${etatAffichee?.corrige ?? "validée"} une fois validée.`
+                : "Brouillon : rien n'est enregistré tant que la situation n'est pas validée."}
+            </div>
+            <div style={{ color: T.textSub, marginTop: 4 }}>
+              {etatPrecedente === "erreur" && precedenteLue?.erreur ? `Colonne D inconnue : la situation précédente validée est illisible (${precedenteLue.erreur}).` : precedente?.mention}
+            </div>
+          </div>
+        </div>
+      )}
       {exportEtat.erreur && <div style={{ padding: 12, borderRadius: 12, border: "1px solid #e5484d55", color: "#e5484d", marginBottom: 12, fontSize: 13 }}>Export Excel impossible : {exportEtat.erreur}. Le tableau à l'écran reste juste ; réessayez, et si l'erreur revient, signalez-la.</div>}
-      {exportEtat.fichier && <div style={{ padding: 10, borderRadius: 12, border: `1px solid ${T.border}`, color: T.textSub, marginBottom: 12, fontSize: 12.5 }}>Fichier {exportEtat.fichier} téléchargé, marqué PROVISOIRE (situation pas encore validée). La feuille « CHANTIERS FINIS » indique que cette liste arrive dans une prochaine version.</div>}
+      {exportEtat.fichier && <div style={{ padding: 10, borderRadius: 12, border: `1px solid ${T.border}`, color: T.textSub, marginBottom: 12, fontSize: 12.5 }}>Fichier {exportEtat.fichier} téléchargé{exportEtat.provisoire ? ", marqué PROVISOIRE (situation pas encore validée)" : " (situation validée)"}. La feuille « CHANTIERS FINIS » indique que cette liste arrive dans une prochaine version.</div>}
 
       {erreurLecture && <div style={{ padding: 12, borderRadius: 12, border: "1px solid #e5484d55", color: "#e5484d", marginBottom: 12 }}>Lecture impossible : {erreurLecture}</div>}
-      {donnees?.erreurs?.length > 0 && (
+      {!figee && donnees?.erreurs?.length > 0 && (
         <div style={{ padding: 12, borderRadius: 12, border: "1px solid #e5484d55", color: "#e5484d", marginBottom: 12, fontSize: 13 }}>
           Données incomplètes — le tableau ci-dessous peut être faux : {donnees.erreurs.join(" ; ")}
         </div>
       )}
-      {!donnees && !erreurLecture && <div style={{ padding: 24, color: T.textSub }}>Chargement des chantiers, devis, factures et du journal d'avancement…</div>}
+      {figee && lueFigee?.erreur && <div style={{ padding: 12, borderRadius: 12, border: "1px solid #e5484d55", color: "#e5484d", marginBottom: 12 }}>Situation validée illisible : {lueFigee.erreur}</div>}
+      {figee && !lueFigee && <div style={{ padding: 24, color: T.textSub }}>Lecture de la situation validée…</div>}
+      {!figee && !donnees && !erreurLecture && <div style={{ padding: 24, color: T.textSub }}>Chargement des chantiers, devis, factures et du journal d'avancement…</div>}
 
-      {situation && (
+      {affichee && (
         <>
           <div className="ef-kpis" style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 14, marginBottom: 16 }}>
-            <Carte T={T} icon={Clock} couleur="#5b9cf6" libelle="Chantiers suivis" v={nbChantiers} detail={`${situation.total.nbLignes} ligne${situation.total.nbLignes > 1 ? "s" : ""} de devis`} />
-            <Carte T={T} icon={Euro} couleur="#ff9a4d" libelle="Total marchés HT" v={situation.total.cellules.C} col="C" />
-            <Carte T={T} icon={TrendingUp} couleur="#22c55e" libelle="Production de la période" v={situation.total.cellules.I} col="I" />
-            <Carte T={T} icon={Calculator} couleur={acc.accent} libelle="Total à provisionner" v={situation.totalAProvisionner} col="Q" />
+            <Carte T={T} icon={Clock} couleur="#5b9cf6" libelle="Chantiers suivis" v={nbChantiers} detail={`${affichee.total.nbLignes} ligne${affichee.total.nbLignes > 1 ? "s" : ""} de devis`} />
+            <Carte T={T} icon={Euro} couleur="#ff9a4d" libelle="Total marchés HT" v={affichee.total.cellules.C} col="C" />
+            <Carte T={T} icon={TrendingUp} couleur="#22c55e" libelle="Production de la période" v={affichee.total.cellules.I} col="I" />
+            <Carte T={T} icon={Calculator} couleur={acc.accent} libelle="Total à provisionner" v={affichee.totalAProvisionner} col="Q" />
           </div>
 
-          <BandeauControlesSituation T={T} controles={controles} onAllerLigne={allerLigne} onOuvrirListe={ouvrirListe} />
+          {!figee && <BandeauControlesSituation T={T} controles={controles} onAllerLigne={allerLigne} onOuvrirListe={ouvrirListe} />}
+          {figee && <div style={{ fontSize: 12, color: T.textSub, marginBottom: 10 }}>Les contrôles « À vérifier avant la réunion » portent sur un brouillon : une situation validée ne se contrôle plus (pour la changer, créez une version corrigée).</div>}
 
           <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 16, padding: 12, boxShadow: "0 1px 2px rgba(16,24,40,0.04), 0 6px 18px rgba(16,24,40,0.06)" }}>
             <div style={{ overflowX: "auto" }}>
               <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 1800 }}>
                 <thead>
                   <tr>
-                    {situation.colonnes.map((c) => (
+                    {affichee.colonnes.map((c) => (
                       <th key={c.cle} style={{ ...th, textAlign: FORMAT_COLONNE[c.cle] === "texte" ? "left" : "right" }} title={`Colonne ${c.cle}`}>
                         <div style={{ fontSize: 9.5, opacity: 0.7 }}>{c.cle}</div>{c.intitule}
                       </th>
@@ -284,16 +463,16 @@ export default function TableauAvancementSituation({ T, acc }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {situation.groupes.map((g) => (
+                  {affichee.groupes.map((g) => (
                     <React.Fragment key={g.id}>
                       <tr><td colSpan={18} style={{ padding: "10px 8px 6px", fontSize: 12, fontWeight: 900, letterSpacing: 0.8, textTransform: "uppercase", color: acc.accent, background: `${acc.accent}10`, borderBottom: `1px solid ${T.border}` }}>{g.nom}</td></tr>
                       {g.lignes.map((l) => (
                         <tr key={l.cle} data-cle={l.cle} style={surbrillance === l.cle ? { background: "rgba(245,166,35,0.22)", outline: "2px solid #f5a623", transition: "background 0.3s" } : undefined}>
-                          {situation.colonnes.map((c) => <Case key={c.cle} T={T} col={c.cle} v={l.cellules[c.cle]} />)}
+                          {affichee.colonnes.map((c) => <Case key={c.cle} T={T} col={c.cle} v={l.cellules[c.cle]} />)}
                         </tr>
                       ))}
                       <tr style={{ background: T.bg }}>
-                        {situation.colonnes.map((c) => (c.cle === "B"
+                        {affichee.colonnes.map((c) => (c.cle === "B"
                           ? <td key="B" style={{ padding: "6px 8px", fontSize: 12, fontWeight: 800, color: T.textSub, borderBottom: `1px solid ${T.border}` }}>Sous-total {g.nom}</td>
                           : c.cle === "A" ? <td key="A" style={{ borderBottom: `1px solid ${T.border}` }} />
                             : <Case key={c.cle} T={T} col={c.cle} v={g.sousTotal.cellules[c.cle]} fort />))}
@@ -301,14 +480,14 @@ export default function TableauAvancementSituation({ T, acc }) {
                     </React.Fragment>
                   ))}
                   <tr style={{ background: `${acc.accent}18` }}>
-                    {situation.colonnes.map((c) => (c.cle === "B"
+                    {affichee.colonnes.map((c) => (c.cle === "B"
                       ? <td key="B" style={{ padding: "8px", fontSize: 13, fontWeight: 900, color: T.text, borderBottom: `1px solid ${T.border}` }}>TOTAL</td>
                       : c.cle === "A" ? <td key="A" style={{ borderBottom: `1px solid ${T.border}` }} />
-                        : <Case key={c.cle} T={T} col={c.cle} v={situation.total.cellules[c.cle]} fort />))}
+                        : <Case key={c.cle} T={T} col={c.cle} v={affichee.total.cellules[c.cle]} fort />))}
                   </tr>
                   <tr>
                     <td colSpan={16} style={{ padding: "8px", fontSize: 13, fontWeight: 900, textAlign: "right", color: T.text }}>TOTAL À PROVISIONNER</td>
-                    <Case T={T} col="Q" v={situation.totalAProvisionner} fort />
+                    <Case T={T} col="Q" v={affichee.totalAProvisionner} fort />
                     <td />
                   </tr>
                 </tbody>
@@ -318,17 +497,21 @@ export default function TableauAvancementSituation({ T, acc }) {
 
           <div style={{ marginTop: 14, background: T.surface, border: `1px solid ${T.border}`, borderRadius: 12, padding: "10px 14px" }}>
             <div style={{ fontSize: 13, fontWeight: 900, color: T.text }}>Litiges / protocole en cours</div>
-            {situation.litiges.groupes.length === 0 ? (
-              <div style={{ fontSize: 12, color: T.textSub, marginTop: 4 }}>Aucun chantier marqué en litige : le marquage arrive avec l'enregistrement des situations. Ce bloc n'est pas compté dans le total à provisionner.</div>
+            {affichee.litiges.groupes.length === 0 ? (
+              <div style={{ fontSize: 12, color: T.textSub, marginTop: 4 }}>Aucun chantier marqué en litige : le marquage arrive dans une prochaine version. Ce bloc n'est pas compté dans le total à provisionner.</div>
             ) : (
-              <div style={{ fontSize: 12, color: T.textSub, marginTop: 4 }}>{situation.litiges.groupes.flatMap((g) => g.lignes).map((l) => l.libelle).join(", ")}</div>
+              <div style={{ fontSize: 12, color: T.textSub, marginTop: 4 }}>{affichee.litiges.groupes.flatMap((g) => g.lignes).map((l) => l.libelle).join(", ")}</div>
             )}
           </div>
 
-          <ListeDevis T={T} id="liste-devis_non_rattaches" titre="Devis signés non rattachés à un chantier de l'application" lignes={preparation.nonRattaches}
-            aide="Devis acceptés dans ProGBat que l'application ne sait pas rattacher sans ambiguïté (ni facture, ni chantier ou affaire ProGBat lié à un chantier). Ils ne sont pas dans le tableau. Survolez une ligne pour le détail." />
-          <ListeDevis T={T} id="liste-devis_hors_tableau" titre="Devis signés rattachés à un chantier hors du tableau" lignes={preparation.horsTableau} colonneChantier
-            aide="Devis acceptés rattachés à un chantier terminé, à l'étude ou archivé : ils ne sont pas dans le tableau des chantiers en cours." />
+          {!figee && preparation && (
+            <>
+              <ListeDevis T={T} id="liste-devis_non_rattaches" titre="Devis signés non rattachés à un chantier de l'application" lignes={preparation.nonRattaches}
+                aide="Devis acceptés dans ProGBat que l'application ne sait pas rattacher sans ambiguïté (ni facture, ni chantier ou affaire ProGBat lié à un chantier). Ils ne sont pas dans le tableau. Survolez une ligne pour le détail." />
+              <ListeDevis T={T} id="liste-devis_hors_tableau" titre="Devis signés rattachés à un chantier hors du tableau" lignes={preparation.horsTableau} colonneChantier
+                aide="Devis acceptés rattachés à un chantier terminé, à l'étude ou archivé : ils ne sont pas dans le tableau des chantiers en cours." />
+            </>
+          )}
         </>
       )}
     </div>
