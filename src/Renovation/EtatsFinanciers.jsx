@@ -4,6 +4,7 @@ import { FONT, RADIUS, getBranchAccent } from "../constants";
 import { Icon } from "../ui";
 import { MobileHero, MobileTabs, HERO } from "../mobileUI";
 import { chargerChantiers } from "./chantiersDonnees";
+import TableauAvancementSituation from "./TableauAvancementSituation.jsx";
 import { filtrerChantiersActifs } from "./chantierActif";
 import { fraisGenerauxReelsParMois, messageLectureFg, libelleCategorieReelle } from "./fraisGenerauxFactures.js";
 import {
@@ -3585,7 +3586,11 @@ export default function PageEtatsFinanciers({ T, branch = "renovation" }) {
 
   const tabs = [
     { id: "frais_generaux", label: "Frais généraux", icon: Calculator },
-    { id: "avancement_chantier", label: "Avancement de chantier", icon: Clock },
+    // Tableau d'avancement des situations, tâche 1b : le tableau calculé par
+    // l'application ; l'ancien tableau saisi à la main reste visible jusqu'à la
+    // tâche 6b (docs/projets/tableau-avancement-situations.md).
+    { id: "avancement_situation", label: "Avancement de chantier", icon: Clock },
+    { id: "avancement_chantier", label: "Avancement (ancien)", icon: FileSpreadsheet },
     { id: "achat", label: "Achat", icon: Euro },
     { id: "situation", label: "Situation", icon: Euro },
     { id: "analyse_financiere", label: "Analyse financière", icon: TrendingUp },
@@ -4516,8 +4521,8 @@ export default function PageEtatsFinanciers({ T, branch = "renovation" }) {
       <div
         className="ef-wrap"
         style={{
-          padding: activeTab === "avancement_chantier" || activeTab === "achat" ? "24px 20px" : "24px 32px",
-          maxWidth: activeTab === "avancement_chantier" || activeTab === "achat" ? "none" : 1220,
+          padding: activeTab === "avancement_chantier" || activeTab === "avancement_situation" || activeTab === "achat" ? "24px 20px" : "24px 32px",
+          maxWidth: activeTab === "avancement_chantier" || activeTab === "avancement_situation" || activeTab === "achat" ? "none" : 1220,
           width: "100%",
           margin: "0 auto",
           boxSizing: "border-box",
@@ -4642,6 +4647,10 @@ export default function PageEtatsFinanciers({ T, branch = "renovation" }) {
             fgReels={fgReels}
             anneeFg={anneeFg}
           />
+        )}
+
+        {activeTab === "avancement_situation" && (
+          <TableauAvancementSituation T={T} acc={acc} />
         )}
 
         {activeTab === "avancement_chantier" && (

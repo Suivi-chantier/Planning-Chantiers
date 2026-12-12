@@ -1,4 +1,4 @@
-name: Verify Sous-traitance (chantiers sous-traités, tâche 2 : réglage)
+name: "Verify Sous-traitance (chantiers sous-traités, tâche 2 : réglage)"
 
 on:
   push:

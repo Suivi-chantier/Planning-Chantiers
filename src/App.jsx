@@ -8,6 +8,10 @@ import { filtrerChantiersActifs } from "./Renovation/chantierActif";
 import { THEMES, DEFAULT_OUVRIERS, getWeekId, getCurrentWeek, LOGO_GROUPE_H, LOGO_RENO_H, LOGO_INVEST_H, LOGO_PLAN_H, getBranchAccent, loginEmailFromIdentifiant, normalizeBranches, branchesEffectives, aAccesProferoPlan, BRANCHE_PLAN } from "./constants";
 import { LayoutGrid, Sun, Moon, LogOut, Lock, Smartphone } from "lucide-react";
 import { Icon } from "./ui";
+// Comptes externes (clients du portail, sous-traitants) : jamais d'écran collaborateur
+// (projet « Chantiers sous-traités », tâche 12). Voir src/SousTraitant/routageSousTraitant.js.
+import { destinationExterne } from "./SousTraitant/routageSousTraitant";
+import { DESTINATION_INDETERMINEE } from "./SousTraitant/espaceSousTraitantVue.mjs";
 
 // ─── COMPOSANT "ACCÈS REFUSÉ" ────────────────────────────────────────────────
 function AccesRefuse({ T, page }) {
@@ -409,6 +413,14 @@ function PageLogin({ onLogin }) {
           : "Email/identifiant ou mot de passe incorrect.");
         setLoading(false); return;
       }
+      // Compte externe (jeton « client_invest ») : sous-traitant → son espace,
+      // client Invest → /espace-client. Jamais la liste des collaborateurs.
+      const externe = await destinationExterne(data.session);
+      if (externe === DESTINATION_INDETERMINEE) {
+        setErreur("Impossible de vérifier votre accès pour le moment. Vérifiez votre connexion et réessayez.");
+        await supabase.auth.signOut(); setLoading(false); return;
+      }
+      if (externe) { window.location.replace(externe); return; }
       const { data: profil, error: profilErr } = await supabase
         .from("utilisateurs").select("*").eq("email", data.user.email).single();
       if (profilErr || !profil) {
@@ -1188,7 +1200,7 @@ function MainApp({ user, profil, onLogout, onRetourPortail }) {
 
 // ─── ROUTEUR RACINE ───────────────────────────────────────────────────────────
 export default function App() {
-  // authState : "loading" | "login" | "creer-mdp" | "portail" | "renovation" | "invest" | "plan" | "ouvrier"
+  // authState : "loading" | "login" | "creer-mdp" | "portail" | "renovation" | "invest" | "plan" | "ouvrier" | "externe-erreur"
   const [authState, setAuthState] = useState("loading");
   const [user, setUser]           = useState(null);
   const [profil, setProfil]       = useState(null);
@@ -1202,6 +1214,17 @@ export default function App() {
     // plusieurs espaces → le portail s'affiche à la connexion.
     const branches = branchesEffectives(p);
     return branches.length === 1 ? branches[0] : "portail";
+  };
+
+  // Compte externe (jeton « client_invest ») : sous-traitant → /espace-sous-traitant,
+  // client Invest → /espace-client. Réponse impossible : écran d'erreur, jamais
+  // le bureau. Rend true si le compte ne doit PAS continuer vers le bureau.
+  const allerVersEspaceExterne = async (session) => {
+    const externe = await destinationExterne(session);
+    if (!externe) return false;
+    if (externe === DESTINATION_INDETERMINEE) { setUser(null); setProfil(null); setAuthState("externe-erreur"); return true; }
+    window.location.replace(externe);
+    return true;
   };
 
   // Mode de l'écran de mot de passe : "invite" | "recovery".
@@ -1246,6 +1269,8 @@ export default function App() {
       const { data: { session } } = await supabase.auth.getSession();
       if (ouvrirSiLienAuth(session)) return;
       if (session?.user) {
+        // Compte externe : son espace, jamais un écran collaborateur (même par URL).
+        if (await allerVersEspaceExterne(session)) return;
         const { data: p } = await supabase
           .from("utilisateurs").select("*").eq("email", session.user.email).single();
         if (p && p.actif) {
@@ -1283,6 +1308,7 @@ export default function App() {
     consommerLienAuth();
     const { data: { session } } = await supabase.auth.getSession();
     if (session?.user) {
+      if (await allerVersEspaceExterne(session)) return;
       const { data: p } = await supabase
         .from("utilisateurs").select("*").eq("email", session.user.email).single();
       if (p && p.actif) {
@@ -1318,6 +1344,22 @@ export default function App() {
       <div style={{ textAlign:"center" }}>
         <img src={LOGO_GROUPE_H} alt="Groupe Profero" style={{ height:56, objectFit:"contain", marginBottom:20 }}/>
         <div style={{ fontSize:13, color:"rgba(255,255,255,0.3)", letterSpacing:2 }}>CHARGEMENT…</div>
+      </div>
+    </div>
+  );
+
+  // Compte externe dont l'espace n'a pas pu être déterminé (réseau) : aucun écran
+  // collaborateur, seulement réessayer ou se déconnecter.
+  if (authState === "externe-erreur") return (
+    <div style={{ minHeight:"100vh", background:FOND_MARQUE, display:"flex", alignItems:"center", justifyContent:"center", fontFamily:"'Barlow Condensed','Arial Narrow',sans-serif", padding:"20px" }}>
+      <style>{CSS_BASE}</style>
+      <div style={{ width:"100%", maxWidth:420, background:"#0c1f3a", border:"1px solid rgba(214,168,76,0.22)", borderRadius:16, padding:"28px 24px", color:"#fff" }}>
+        <div style={{ fontSize:20, fontWeight:800, marginBottom:10 }}>Accès momentanément impossible</div>
+        <div style={{ fontSize:15, color:"rgba(255,255,255,0.7)", lineHeight:1.5, marginBottom:20 }}>
+          Votre espace n'a pas pu être ouvert. Vérifiez votre connexion internet, puis réessayez.
+        </div>
+        <button className="login-btn" onClick={() => window.location.reload()}>Réessayer</button>
+        <button onClick={handleLogout} style={{ marginTop:14, width:"100%", background:"none", border:"none", color:"rgba(255,255,255,0.5)", fontSize:14, cursor:"pointer", fontFamily:"inherit", textDecoration:"underline" }}>Se déconnecter</button>
       </div>
     </div>
   );

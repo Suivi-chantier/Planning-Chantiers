@@ -93,6 +93,18 @@ export async function chargerChantiersEtOperations() {
   return { chantiers, operations };
 }
 
+/**
+ * Liens ProGBat des chantiers (archivés compris) : { id, progbat_yard_id,
+ * progbat_business_id }. Lecture seule, pour rattacher les devis ProGBat aux
+ * chantiers (tableau d'avancement des situations, tâche 1b). Pas de repli :
+ * une erreur remonte (l'écran la dit, aucun rattachement n'est deviné).
+ */
+export async function chargerLiensProgbatChantiers() {
+  const { data, error } = await supabase.from("chantiers").select("id, progbat_yard_id, progbat_business_id");
+  if (error) throw new Error(`chantiers (liens ProGBat) : ${error.message}`);
+  return data || [];
+}
+
 // ─── Écritures ───────────────────────────────────────────────────────────────
 let file = Promise.resolve();
 function enFile(tache) {

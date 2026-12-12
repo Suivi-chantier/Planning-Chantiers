@@ -1,0 +1,26 @@
+name: Verify Situations d'avancement — tables (tableau d'avancement, tâche 3a)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - 'supabase/migrations/**'
+      - 'scripts/verif-situations-tables.mjs'
+      - '.github/workflows/verify-situations-tables.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: PostgreSQL embarqué (PGlite, sans modifier package.json)
+        run: npm install --no-save --no-package-lock @electric-sql/pglite@0.5.8
+      - name: Tables des situations — additif, réservé aux collaborateurs, contraintes, suppressions (données fictives)
+        run: node scripts/verif-situations-tables.mjs

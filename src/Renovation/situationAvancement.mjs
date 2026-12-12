@@ -153,7 +153,8 @@ export const cleLigneChantier = (chantierId) => `chantier:${chantierId}`;
 export function etatChantierALaDate({ inputs, journal = [], date }) {
   if (!inputs?.phasage) {
     return { avancement: inconnue(CODE_MOTIF.PAS_DE_PHASAGE, "pas de phasage"), heuresReelles: inconnue(CODE_MOTIF.PAS_DE_PHASAGE, "pas de phasage"),
-      heuresPrevues: inconnue(CODE_MOTIF.PAS_DE_PHASAGE, "pas de phasage"), heuresDevis: inconnue(CODE_MOTIF.PAS_DE_PHASAGE, "pas de phasage") };
+      heuresPrevues: inconnue(CODE_MOTIF.PAS_DE_PHASAGE, "pas de phasage"), heuresDevis: inconnue(CODE_MOTIF.PAS_DE_PHASAGE, "pas de phasage"),
+      vendu: inconnue(CODE_MOTIF.PAS_DE_PHASAGE, "pas de phasage") };
   }
   // La ligne du relevé journalier elle-même (mêmes entrées arrêtées à la
   // date, même calcul, mêmes arrondis au centime) : avancement null ⇔ inconnu.
@@ -186,7 +187,12 @@ export function etatChantierALaDate({ inputs, journal = [], date }) {
   const heuresDevis = origines.length > 0
     ? connue(origines.reduce((s, h) => s + h, 0), `Heures du devis d'origine (avant ajouts en cours de chantier) : ${heuresFr(origines.reduce((s, h) => s + h, 0))}.`)
     : inconnue(CODE_MOTIF.HEURES_DEVIS_ABSENTES, "heures du devis absentes", "Aucun ouvrage ne porte les heures de son devis d'origine.");
-  return { avancement, heuresReelles, heuresPrevues, heuresDevis };
+  // Vendu du phasage (somme des prix des ouvrages, base de E) : lu par les
+  // contrôles avant réunion (controlesSituation.mjs, écart avec le devis).
+  const vendu = b.prixHTChantier > 0
+    ? connue(b.prixHTChantier, `Prix vendu du phasage : ${eur(b.prixHTChantier)} (somme des prix des ouvrages).`)
+    : inconnue(CODE_MOTIF.VENDU_NUL, "aucun prix dans le phasage", "Aucun ouvrage du phasage n'a de prix HT.");
+  return { avancement, heuresReelles, heuresPrevues, heuresDevis, vendu };
 }
 
 // ── Factures ProGBat d'un devis jusqu'à une date ────────────────────────────
@@ -303,6 +309,39 @@ function facturesAvecBase({ base, factures, devis, montant, date, libelleBase, c
     + ` = ${pctFr(b + ajout / montant)}.`);
 }
 
+// ── Recalcul des colonnes calculées d'une ligne (tâche 3c) ─────────────────
+// Dépendances des colonnes F, H, I, N, P, Q (les SEULES formules du module,
+// fichier projet) : une case forcée ou saisie à la main entraîne le recalcul
+// des colonnes qui en dépendent, avec ces mêmes formules — rien de nouveau.
+export const DEPENDANCES_COLONNES = Object.freeze({
+  F: ["C", "E"], H: ["E", "D"], I: ["C", "H"], N: ["K", "L"], P: ["E", "O"], Q: ["C", "P"],
+});
+const FORMULES_LIGNE = {
+  F: [(x, y) => x * y, "C × E"], H: [(x, y) => x - y, "E − D"], I: [(x, y) => x * y, "C × H"],
+  N: [(x, y) => (y > 0 ? x / y : null), "K ÷ L"], P: [(x, y) => x - y, "E − O"], Q: [(x, y) => x * y, "C × P"],
+};
+/**
+ * Recalcule, dans l'ordre F, H, I, N, P, Q, les colonnes calculées qui
+ * dépendent (directement ou non) d'une colonne de `changees`, sauf celles de
+ * `fixes` (forcées ou saisies : leur valeur est gardée). Rend de nouvelles
+ * cellules ; les autres cases sont reprises telles quelles.
+ */
+export function recalculerColonnesLigne(cellules, changees = [], fixes = []) {
+  const c = { ...cellules };
+  const touchees = new Set(changees);
+  const gardees = new Set(fixes);
+  ["F", "H", "I", "N", "P", "Q"].forEach((col) => {
+    const [a, b] = DEPENDANCES_COLONNES[col];
+    if (gardees.has(col)) { touchees.add(col); return; }
+    if (!touchees.has(a) && !touchees.has(b)) return;
+    const [f, texte] = FORMULES_LIGNE[col];
+    c[col] = deriver(c[a], c[b], f, texte);
+    if (col === "P" && estConnue(c.P) && c.P.valeur < 0) c.P = { ...c.P, source: `${c.P.source} Négatif : facturé d'avance.` };
+    touchees.add(col);
+  });
+  return c;
+}
+
 // ── Sous-totaux ─────────────────────────────────────────────────────────────
 function somme(lignes, col) {
   const prises = lignes.filter((l) => l.cellules[col].etat !== ETAT_VALEUR.NON_APPLICABLE);
@@ -365,12 +404,22 @@ function construireLignesChantier(ch, ctx) {
     const avenant = d?.avenant === true;
     const c = {};
     // A — devis
+    // Tâche 1b (décision de François du 12/12/2026) : « #n° d'affaire ProGBat »
+    // comme l'intervenante quand le devis porte une affaire, code du devis au
+    // survol ; sinon le code du devis.
+    const survolDevis = d ? [d.motifNature, d.motifRattachement].map(str).filter(Boolean).join(" ") : "";
     c.A = !d ? inconnue(CODE_MOTIF.DEVIS_INCONNU, "devis inconnu", "Devis inconnu : pas de devis ProGBat lié à ce chantier.")
-      : str(d.code) ? connue(str(d.code), `Devis ProGBat ${str(d.code)}${avenant ? " (avenant)" : ""}.`)
-        : inconnue(CODE_MOTIF.CODE_DEVIS_ABSENT, "code du devis absent", `Devis ProGBat n°${d.id} : code absent.`);
+      : str(d.affaire) ? connue(`#${str(d.affaire)}`, `Affaire ProGBat #${str(d.affaire)} — devis ${str(d.code) || `n°${d.id}`}${avenant ? " (avenant)" : " (principal)"}.${survolDevis ? ` ${survolDevis}` : ""}`)
+        : str(d.code) ? connue(str(d.code), `Devis ProGBat ${str(d.code)}${avenant ? " (avenant)" : ""} — pas d'affaire ProGBat.${survolDevis ? ` ${survolDevis}` : ""}`)
+          : inconnue(CODE_MOTIF.CODE_DEVIS_ABSENT, "code du devis absent", `Devis ProGBat n°${d.id} : code absent.`);
     // B — nom
     const libelle = avenant ? `AVENANT – ${str(d.libelle) || str(d.code) || "(sans libellé)"}` : str(ch.nom) || String(ch.id);
     c.B = connue(libelle, avenant ? `Avenant du chantier ${str(ch.nom)} : libellé du devis ProGBat.` : "Nom du chantier dans l'application.");
+    // Tâche 3c : chantier en litige (note sous la première ligne du chantier,
+    // gardée dans le motif de B pour être figée et relue) ; chantier terminé
+    // dans la période (encore dans cette situation, la source le dit).
+    if (ch.litige === true && str(ch.noteLitige) && e === entrees[0]) c.B = { ...c.B, motif: str(ch.noteLitige), source: `${c.B.source} ${str(ch.noteLitige)}.` };
+    if (jour(ch.termineLe)) c.B = { ...c.B, source: `${c.B.source} Chantier passé « terminé » le ${dateFr(ch.termineLe)} : encore dans la situation de cette période.` };
     // C — montant HT du devis
     const montant = d ? num(d.montant_ht) : null;
     c.C = !d ? inconnue(CODE_MOTIF.DEVIS_INCONNU, "pas de devis lié", "Montant inconnu : pas de devis ProGBat lié.")
@@ -434,6 +483,7 @@ function construireLignesChantier(ch, ctx) {
     return {
       cle, chantierId: ch.id, chantierNom: str(ch.nom) || String(ch.id), operationId: ch.operation_id ?? null,
       devisId: d ? d.id : null, avenant, litige: ch.litige === true,
+      ...(ch.litige === true && str(ch.noteLitige) && e === entrees[0] ? { noteLitige: str(ch.noteLitige) } : {}),
       libelle, base: base ? { date: jour(base.date_base), libelle: libelleBase } : null, baseRequise: !!exigeBase,
       cellules: c,
     };
@@ -462,10 +512,15 @@ function grouper(chantiers, operations, ctx) {
  *
  * @param {string} dateSituation        "AAAA-MM-JJ" (le 15 ou le dernier jour du mois), fin de journée
  * @param {Array}  operations           { id, nom, ordre }
- * @param {Array}  chantiers            chantiers à faire figurer : { id, nom, operation_id, ordre, litige? }
- *                                      (litige: true → bloc litiges, hors total à provisionner)
+ * @param {Array}  chantiers            chantiers à faire figurer : { id, nom, operation_id, ordre, litige?,
+ *                                      noteLitige?, termineLe? }
+ *                                      (litige: true → bloc litiges, hors total à provisionner ; noteLitige :
+ *                                      « En litige depuis le … : motif », sous la ligne ; termineLe :
+ *                                      chantier terminé dans la période, dit au survol de B — tâche 3c)
  * @param {Array}  devis                devis ProGBat liés : { id (progbat_quote_id), chantier_id, code,
- *                                      libelle, montant_ht, avenant (true = avenant) }
+ *                                      libelle, montant_ht, avenant (true = avenant),
+ *                                      affaire? (n° d'affaire ProGBat → A = « #n »),
+ *                                      motifNature?, motifRattachement? (textes du survol de A) }
  * @param {Object} financeParChantier   chantier_id → entrées du relevé (computeChantierFinance : phasage,
  *                                      pointages, …) — chargerDonneesFinance().inputsPour(phasage)
  * @param {Object} journalParChantier   chantier_id → lignes avancement_journal

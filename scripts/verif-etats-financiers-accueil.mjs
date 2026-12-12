@@ -23,8 +23,11 @@ test("1. Bandeau et onglets en pastilles", () => {
   assert.match(EF, /value=\{activeTab\} onChange=\{setActiveTab\}/);
 });
 
-test("2. Mêmes onglets qu'avant", () => {
-  for (const [id, label] of [["frais_generaux", "Frais généraux"], ["avancement_chantier", "Avancement de chantier"], ["achat", "Achat"], ["situation", "Situation"], ["analyse_financiere", "Analyse financière"]]) {
+// Tableau d'avancement des situations, tâche 1b (12/12/2026) : nouvel onglet
+// « Avancement de chantier » (tableau calculé) ; l'ancien onglet saisi à la
+// main reste, renommé « Avancement (ancien) », jusqu'à la tâche 6b.
+test("2. Mêmes onglets qu'avant (+ tableau d'avancement calculé)", () => {
+  for (const [id, label] of [["frais_generaux", "Frais généraux"], ["avancement_situation", "Avancement de chantier"], ["avancement_chantier", "Avancement (ancien)"], ["achat", "Achat"], ["situation", "Situation"], ["analyse_financiere", "Analyse financière"]]) {
     assert.ok(EF.includes(`{ id: "${id}", label: "${label}"`), label);
     assert.ok(EF.includes(`activeTab === "${id}"`), id);
   }

@@ -142,3 +142,25 @@ export function champsFournisseurSousTraitance(brouillon) {
     },
   };
 }
+
+// ─── Consignes pour le sous-traitant (tâche 12) ─────────────────────────────
+// Texte libre écrit par Profero, lu par le sous-traitant dans son espace.
+// Rien d'interne ici : le libellé du champ le rappelle à la saisie.
+export const CONSIGNES_LONGUEUR_MAX = 4000;
+export const MESSAGE_CONSIGNES_TROP_LONGUES = `Consignes trop longues : ${CONSIGNES_LONGUEUR_MAX} caractères au plus.`;
+
+/** Valeur du champ « consignes » pré-remplie depuis le chantier. */
+export function brouillonConsignes(chantier) {
+  return txt(chantier && typeof chantier === "object" ? chantier.consignes_sous_traitant : "");
+}
+
+/**
+ * Contrôle des consignes et champ du chantier à écrire.
+ * Vide → null (le sous-traitant lit « aucune consigne particulière »).
+ * @returns {{ ok: boolean, erreurs: string[], champs: object|null }}
+ */
+export function validerConsignes(saisie) {
+  const t = txt(saisie).replace(/\r\n?/g, "\n").trim();
+  if (t.length > CONSIGNES_LONGUEUR_MAX) return { ok: false, erreurs: [MESSAGE_CONSIGNES_TROP_LONGUES], champs: null };
+  return { ok: true, erreurs: [], champs: { consignes_sous_traitant: t || null } };
+}
