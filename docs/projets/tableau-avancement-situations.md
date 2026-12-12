@@ -286,7 +286,7 @@ les contrôles GitHub verts, puis mise en ligne seule (règle par défaut).
 | 5a | Script d'import des situations 31/10/26, 15/11/26 et 30/11/26 du classeur, et de la base Briollay au 30/11/26 — simulation seule (transaction annulée). | en ligne | Contrôles | Simulation : totaux (marchés, à provisionner) identiques à l'Excel pour chaque situation. | n° 603 (fusionnée le 12/12/2026) |
 | 5b | Import réel des trois situations et de la base Briollay. | en ligne (données en base) | **Arrêt obligatoire** (reprise de données) | Totaux en base identiques à l'Excel ; Briollay affiche « base intervenante 30/11 + x points ». | aucune (pas de code modifié) |
 | 5c | L'écran lit les bases recalées enregistrées (`situations_avancement_bases`) : Briollay affiche « base intervenante 30/11 + x points gagnés » au lieu de « base à reprendre » ; les « points gagnés » passent à l'export (Remarque). | en ligne | Contrôles | Situation brouillon du 15/12/26 sur la base réelle : 7 lignes Briollay calculées depuis la base, valeurs et survol relevés dans le compte rendu. | n° 612 (fusionnée le 12/12/2026) |
-| 6a | Bascule des lecteurs du % facturé (relevé journalier, Bilan semaine, diagramme financier) sur la nouvelle source. | en cours | **Accord de François** (étape 6) | Tableau avant / après du % facturé et de la « situation à facturer » sur tous les chantiers actifs. | n° 613 (ouverte, contrôles verts, non fusionnée) |
+| 6a | Bascule des lecteurs du % facturé (relevé journalier, Bilan semaine, diagramme financier) sur la nouvelle source. | en ligne | **Accord de François** (étape 6), donné le 12/12 | Tableau avant / après du % facturé et de la « situation à facturer » sur tous les chantiers actifs. | n° 613 (fusionnée le 12/12/2026) |
 | 6b | Retrait de l'ancien onglet saisi à la main ; bloc `etats_financiers` conservé en base. Entrée dans `journalMaj.js`. | en ligne | Contrôles | Ancien onglet absent, bloc JSON toujours présent en base. | n° 617 (fusionnée le 12/12/2026) |
 
 ## Journal des décisions
@@ -916,9 +916,40 @@ les contrôles GitHub verts, puis mise en ligne seule (règle par défaut).
   base. Appartements 6 et 7 facturés d'avance (signalés par le contrôle).
 - Détail de texte non corrigé : « 0 points » au survol.
 
-### Tâche 6a — bascule du % facturé (préparée, en attente de François, 12/12/2026)
+### Tâche 6a — bascule du % facturé (en ligne, 12/12/2026)
 
-- Demande de fusion n° 613 ouverte, 106 contrôles verts, NON fusionnée.
+- Demande de fusion n° 613 fusionnée après l'accord de François ; 100
+  contrôles verts sur la version finale ; déploiement de production terminé,
+  application qui s'ouvre. Aucune modification de droits d'accès ni de base.
+- Ajout après l'accord : pour un chantier à base recalée (Briollay), la
+  situation à facturer prend l'avancement du tableau (base intervenante +
+  points gagnés), avec la même explication au survol. Autres chantiers
+  inchangés par cet ajout.
+- Briollay — base réelle, 12/12/2026, situation à facturer avec l'avancement
+  brut de l'appli → avec l'avancement repris (facturé 68 %) :
+
+| Appartement | Avancement brut → repris | Situation à facturer brut → repris |
+|---|---|---|
+| Appt 1 | 60 % → 81,3 % | −2 038,74 € → +3 398,01 € |
+| Appt 2 | 50 % → 83,7 % | −5 680,37 € → +4 940,36 € |
+| Appt 5 | 51 % → 77 % | −3 065,01 € → +1 622,65 € |
+| Appt 6 | 11 % → 33,3 % | −12 408,34 € → −7 550,66 € |
+| Appt 7 | 16 % → 38,2 % | −14 845,68 € → −8 493,51 € |
+| Appt 3 | 48 % (relevé du 29/10) → 74 % | −3 241,07 € → +972,32 € |
+| Appt 4 | 45 % (relevé du 29/10) → 71 % | −3 941,94 € → +514,17 € |
+
+- Appartements 6 et 7 restent négatifs : facturé 68 % pour un avancement
+  repris de 33 à 38 % (acomptes appelés d'avance), à regarder en réunion ;
+  la colonne « à provisionner » du tableau est négative elle aussi.
+- Appartements 3 et 4 : dernier relevé journalier du 29/10, antérieur à la
+  base ; ce relevé enregistré reste « inconnu », les montants ci-dessus sont
+  ceux du calcul au 12/12.
+- Les 28 autres chantiers actifs : % facturé et situation à facturer
+  identiques au tableau de préparation ci-dessous.
+- Les relevés journaliers déjà enregistrés ne sont recalculés que lorsque le
+  rattrapage de nuit repasse sur ces jours.
+
+Préparation (avant l'accord) :
 - Lecteurs basculés : relevé journalier et hebdomadaire
   (`donneesFinanceChantiers.js`), Bilan semaine, diagramme financier (fiche
   chantier, Opérations, consolidé). Nouveau module
@@ -967,3 +998,55 @@ les contrôles GitHub verts, puis mise en ligne seule (règle par défaut).
   dernière modification 11/09/2026).
 - À noter : `scripts/verif-etats-financiers-donnees-liees.mjs` n'est branché
   sur aucun workflow (situation antérieure au projet, non corrigée ici).
+
+## Synthèse de fin de projet (12/12/2026)
+
+Toutes les tâches sont en ligne (5b : données importées, sans code).
+
+**Pour la direction et l'intervenante.** Le tableau d'avancement des
+situations n'est plus recopié dans Excel : États financiers → « Avancement de
+chantier » le calcule tout seul à la date choisie (15 ou fin de mois), avec
+les colonnes A à R de l'intervenante, à partir des devis ProGBat signés, du
+journal d'avancement, des heures pointées et des factures ProGBat. Un bandeau
+« À vérifier avant la réunion » signale ce qui est probablement faux ou
+oublié. Une situation se valide (elle ne bouge plus), se corrige en nouvelle
+version sans effacer l'ancienne, accepte des valeurs forcées avec motif, des
+lignes saisies à la main, un bloc litiges et la liste des chantiers finis.
+Elle s'exporte en Excel au format de l'intervenante. Les situations du 31/10,
+15/11 et 30/11/26 sont reprises à l'identique (totaux égaux à l'Excel), et
+Briollay part des chiffres de l'intervenante au 30/11 plus les points gagnés
+dans l'appli. L'ancien onglet saisi à la main est retiré (historique gardé en
+base).
+
+**Pour les conducteurs.** La « situation à facturer » du relevé journalier, du
+Bilan semaine et la courbe des recettes lisent le % facturé des situations
+ProGBat, par chantier ; « % facturé inconnu » quand le chantier n'a pas de
+devis rattaché, jamais 0. Le changement de statut depuis la fiche chantier est
+daté (sert à la liste des chantiers finis).
+
+**Pour les ouvriers.** Rien ne change.
+
+**Chiffres avant / après.** Situations reprises : 31/10 à provisionner
+73 229,81 €, 15/11 96 870,77 €, 30/11 11 286,21 €, identiques à l'Excel.
+% facturé : avant, non disponible pour les 35 chantiers actifs ; après, connu
+pour 23, « inconnu » pour 12. Briollay : voir le tableau de la tâche 6a.
+
+**Points en suspens.**
+- Rattachements à faire : Tourbouton (#59), Fougeray, Prod'homme (n° ProGBat) ;
+  créer les chantiers « Remplacement Paris » (#116) et Landais (#140).
+- Mettre Metois, Charrier et Douault en litige ; Metois affiche 104,8 %
+  facturé (avenant en moins-value).
+- 17 chantiers terminés sans date de fin connue.
+- Liste des alertes du 30/11 à relire ensemble (tâche 2).
+- Assistant IA : « % facturé non disponible » (l'ouvrir aux devis serait une
+  modification d'accès, à décider).
+- Script d'import : sa lecture directe du classeur se trompe sur 341 cases ;
+  l'import réel a utilisé une autre lecture (0 écart) — à corriger avant un
+  nouvel usage.
+
+**Entrées `journalMaj.js`.** Tableau d'avancement qui se remplit tout seul ;
+bandeau « À vérifier avant la réunion » ; export Excel ; validation et
+version corrigée ; valeurs forcées, lignes manuelles, litiges, chantiers
+finis ; Briollay part des chiffres de l'intervenante ; % facturé venant des
+situations ProGBat ; retrait de l'ancien onglet.
+
