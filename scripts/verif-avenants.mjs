@@ -1,6 +1,10 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// verif-avenants — avenants rattachés à leur chantier initial, tâche 1
+// verif-avenants — avenants rattachés à leur chantier initial, tâches 1 et 2
 // (docs/projets/avenants-en-branche.md).
+//
+// Tâche 2 (tests « T2-… ») : choix du chantier initial à la création,
+// héritage (lien, client, chargé d'affaires, adresse), nom proposé, contrôle
+// et réglage « Avenant de » de la fiche, écrans branchés sur le module.
 //
 //   1. Module pur avenants.mjs (ni Supabase, ni horloge) et sa façade .js.
 //   2. Règles : devis classique par défaut, avenants d'un chantier dans l'ordre
@@ -25,6 +29,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   CHAMP_PARENT, ETATS_RATTACHEMENT as E, parentIdDe, estAvenant, avenantsDe, numeroAvenant,
   prochainNumeroAvenant, nomAvenant, logementsDe, etatRattachement,
+  chantiersInitiauxPossibles, choixAvenantCreation, heritageAvenant, nomAvenantPropose,
+  adresseChiffrageDe, copieAdresseCarte, controlerRattachement, reglageRattachement,
 } from "../src/Renovation/avenants.mjs";
 import {
   calculerEcritures, depuisLigneChantier, versChampsChantier,
@@ -198,6 +204,121 @@ await test("11. migration purement additive, fonction SECURITY INVOKER, aucune p
   assert.ok(!/\b(insert|update|delete)\s+(into|public\.|from)/.test(sql), "la fonction n'écrit rien");
 });
 
+// ─── Tâche 2 : création d'un avenant, rattachement depuis la fiche ───────────
+// (exemple issu des tests, données fictives)
+const T4_ARCH = { id: "t4", nom: "LOGEMENT C", operation_id: "op1", archive_le: "2026-11-01T00:00:00Z" };
+const AUTRE_OP = { id: "x1", nom: "AUTRE", operation_id: "op2" };
+const OPE2 = [...OPE, T4_ARCH, AUTRE_OP];
+
+await test("T2-1. chantiers initiaux possibles : même opération, non archivés, pas avenants, triés par nom", () => {
+  assert.deepEqual(chantiersInitiauxPossibles(OPE2, "op1").map((c) => c.id), ["t2", "t3"]);
+  assert.deepEqual(chantiersInitiauxPossibles(OPE2, "op1", { exclureId: "t3" }).map((c) => c.id), ["t2"]);
+  assert.deepEqual(chantiersInitiauxPossibles(OPE2, ""), []);
+  assert.deepEqual(chantiersInitiauxPossibles(OPE2, "op-vide"), []);
+});
+
+await test("T2-2. choix « Avenant » à la création : possible, ou impossible avec la raison", () => {
+  const ok = choixAvenantCreation(OPE2, "op1");
+  assert.equal(ok.possible, true); assert.equal(ok.raison, null); assert.equal(ok.candidats.length, 2);
+  const vide = choixAvenantCreation(OPE2, "op-vide");
+  assert.equal(vide.possible, false); assert.match(vide.raison, /aucun chantier/);
+  const nouvelle = choixAvenantCreation(OPE2, "op1", { nouvelleOperation: true });
+  assert.equal(nouvelle.possible, false); assert.match(nouvelle.raison, /nouvelle opération/i);
+  assert.match(choixAvenantCreation(OPE2, "").raison, /opération/);
+  // Opération dont le seul chantier est archivé : impossible aussi.
+  assert.equal(choixAvenantCreation([T4_ARCH], "op1").possible, false);
+});
+
+await test("T2-3. héritage : lien posé ; client / chargé propres recopiés, sinon hérités de l'opération", () => {
+  const op = { id: "op1", client_id: "cli-op", charge_affaires_id: "ca-op", charge_affaires_nom: "Chargé opération" };
+  const h = heritageAvenant(T2, op);
+  assert.deepEqual(h.champs, { operation_id: "op1", chantier_parent_id: "t2" }, "rien de propre : l'avenant hérite de l'opération comme son initial");
+  assert.equal(h.client_id, "cli-op"); assert.equal(h.charge_affaires_id, "ca-op"); assert.equal(h.charge_affaires_nom, "Chargé opération");
+  const propre = { ...T2, client_id: "cli-t2", charge_affaires_id: "ca-t2", charge_affaires_nom: "Chargé T2" };
+  const h2 = heritageAvenant(propre, op);
+  assert.deepEqual(h2.champs, { operation_id: "op1", chantier_parent_id: "t2", client_id: "cli-t2", charge_affaires_id: "ca-t2", charge_affaires_nom: "Chargé T2" });
+  assert.equal(h2.client_id, "cli-t2"); assert.equal(h2.charge_affaires_nom, "Chargé T2");
+  assert.equal(heritageAvenant(null, op), null);
+  // Le nouvel avenant passe par chantiersTables avec son lien.
+  const ecr = calculerEcritures(new Map(), [{ id: "nouv", nom: "N", statut: "a_l_etude", ...h2.champs }]);
+  assert.equal(ecr.inserts[0].chantier_parent_id, "t2");
+  assert.equal(ecr.inserts[0].client_id, "cli-t2");
+});
+
+await test("T2-4. nom proposé : numéro suivant (avenants archivés compris) et libellé saisi", () => {
+  assert.equal(nomAvenantPropose(OPE2, T2, "Faux plafond entrée"), "LOGEMENT A — Avenant 3 — Faux plafond entrée");
+  assert.equal(nomAvenantPropose(OPE2, T3, ""), "LOGEMENT B — Avenant 1");
+  const avArchive = { id: "a3", nom: "LOGEMENT B — Avenant 1", operation_id: "op1", chantier_parent_id: "t3", archive_le: "2026-11-30T00:00:00Z", created_at: "2026-11-01T00:00:00Z" };
+  assert.equal(nomAvenantPropose([...OPE2, avArchive], T3, "Cuisine"), "LOGEMENT B — Avenant 2 — Cuisine");
+  assert.equal(nomAvenantPropose(OPE2, null, "x"), null);
+});
+
+await test("T2-5. adresse du chantier initial lue sur son chiffrage (le plus récent) ; aucun : null", () => {
+  const projets = [
+    { id: "p-ancien", created_at: "2026-01-01", chantier_adresse: "1 rue Ancienne", chantier_code_postal: "49000", chantier_ville: "Angers" },
+    { id: "p-recent", created_at: "2026-06-01", chantier_adresse: "2 rue Neuve", chantier_adresse_complement: "Bât A", chantier_code_postal: "49100", chantier_ville: "Angers", logement_reference: "T2 - R+1", type_logement: "T2" },
+    { id: "p-autre", created_at: "2026-07-01", chantier_adresse: "3 rue Autre" },
+  ];
+  const liens = new Map([["p-ancien", "t2"], ["p-recent", "t2"], ["p-autre", "t3"]]);
+  assert.deepEqual(adresseChiffrageDe("t2", projets, liens), {
+    adresse: "2 rue Neuve", adresse_complement: "Bât A", code_postal: "49100", ville: "Angers", reference_logement: "T2 - R+1", type_logement: "T2",
+  });
+  assert.equal(adresseChiffrageDe("t2", projets, { "p-autre": "t3" }), null, "objet simple accepté");
+  assert.equal(adresseChiffrageDe("t9", projets, liens), null);
+  assert.equal(adresseChiffrageDe("t2", projets, null), null);
+});
+
+await test("T2-6. adresse localisée (carte) copiée vers l'avenant, jamais écrasée ni inventée", () => {
+  const adr = { t2: { adresse: "2 rue Neuve, Angers", lat: 47.4, lon: -0.5 } };
+  assert.deepEqual(copieAdresseCarte(adr, "t2", "av"), { ...adr, av: { adresse: "2 rue Neuve, Angers", lat: 47.4, lon: -0.5 } });
+  assert.equal(copieAdresseCarte(adr, "t3", "av"), null, "initial sans adresse");
+  assert.equal(copieAdresseCarte({ ...adr, av: { adresse: "déjà" } }, "t2", "av"), null, "avenant qui a déjà une adresse");
+  assert.equal(copieAdresseCarte(null, "t2", "av"), null);
+});
+
+await test("T2-7. contrôle d'un rattachement : mêmes règles que la base, raison en français", () => {
+  assert.equal(controlerRattachement(T3, "t2", OPE2), null);
+  assert.equal(controlerRattachement(AV1, "", OPE2), null, "détacher : toujours possible");
+  assert.match(controlerRattachement(T3, "t3", OPE2), /lui-même/);
+  assert.match(controlerRattachement(T2, "t3", OPE2), /déjà 2 avenants/);
+  assert.match(controlerRattachement(T3, "a-zz", OPE2), /lui-même un avenant/);
+  assert.match(controlerRattachement(T3, "x1", OPE2), /même opération/);
+  assert.match(controlerRattachement(T3, "t4", OPE2), /archivé/);
+  assert.match(controlerRattachement(T3, "inconnu", OPE2), /introuvable/);
+});
+
+await test("T2-8. réglage « Avenant de » de la fiche : impossible = affiché avec sa raison", () => {
+  const r3 = reglageRattachement(T3, OPE2);
+  assert.equal(r3.modifiable, true); assert.equal(r3.valeur, ""); assert.deepEqual(r3.candidats.map((c) => c.id), ["t2"]);
+  const r2 = reglageRattachement(T2, OPE2);
+  assert.equal(r2.modifiable, false); assert.match(r2.raison, /déjà 2 avenants/);
+  const rav = reglageRattachement(AV1, OPE2);
+  assert.equal(rav.valeur, "t2"); assert.equal(rav.etat.etat, E.AVENANT);
+  const seul = reglageRattachement(AUTRE_OP, OPE2);
+  assert.equal(seul.modifiable, false); assert.match(seul.raison, /Aucun autre chantier/);
+  const orphelin = { id: "o", nom: "O", operation_id: "op1", chantier_parent_id: "t4" };
+  const ro = reglageRattachement(orphelin, [...OPE2, orphelin]);
+  assert.equal(ro.etat.etat, E.INITIAL_ARCHIVE, "initial archivé : visible, pas « devis classique »");
+  assert.equal(ro.valeur, "t4");
+});
+
+await test("T2-9. écrans branchés sur le module (aucune règle recopiée dans le JSX), aucune page ni droit", () => {
+  const modale = sansCommentaires(lire("src/Renovation/CreationDepuisOperations.jsx"));
+  assert.match(modale, /choixAvenantCreation\(/); assert.match(modale, /heritageAvenant\(/); assert.match(modale, /nomAvenantPropose\(/);
+  assert.match(modale, /copierAdresseCarteAvenant\(/);
+  const parcours = sansCommentaires(lire("src/Renovation/ParcoursChiffrage.jsx"));
+  assert.match(parcours, /choixAvenantCreation\(/); assert.match(parcours, /heritageAvenant\(/); assert.match(parcours, /adresseChiffrageDe\(/);
+  assert.match(parcours, /ChoixTypeChantier/); assert.match(parcours, /heritage\.champs/);
+  const bloc = sansCommentaires(lire("src/Renovation/BlocAvenantChantier.jsx"));
+  assert.match(bloc, /reglageRattachement\(/); assert.match(bloc, /controlerRattachement\(/);
+  assert.match(bloc, /chantier_parent_id: valeur \|\| ""/, "détacher = \"\" (→ null)");
+  assert.match(sansCommentaires(lire("src/Renovation/PageChantiers.jsx")), /<BlocAvenantChantier /);
+  assert.match(sansCommentaires(lire("src/Renovation/PageOperations.jsx")), /<ModaleNouveauChantier [^>]*chantiers=\{chantiers\}/);
+  assert.match(sansCommentaires(lire("src/Renovation/PageInfoClient.jsx")), /liensParProjet=\{liens\.parProjet\}/);
+  assert.ok(!/avenant/i.test(lire("src/access.js")), "aucune page ni droit ajouté");
+  assert.match(lire("src/Renovation/journalMaj.js"), /Avenant à un chantier existant/);
+});
+
 // ─── 5. Migration jouée dans PostgreSQL embarqué ────────────────────────────
 const { PGlite } = await import(
   process.env.PGLITE_MODULE ? pathToFileURL(process.env.PGLITE_MODULE).href : "@electric-sql/pglite"
@@ -260,4 +381,4 @@ await test("16. PGlite : chantier initial non supprimable tant qu'il a des avena
 });
 
 await db.close();
-console.log(`\n${n} vérifications OK (avenants, tâche 1 — exemple issu des tests, données fictives)`);
+console.log(`\n${n} vérifications OK (avenants, tâches 1 et 2 — exemple issu des tests, données fictives)`);

@@ -125,6 +125,7 @@ import { CARD_SHADOW, SummaryBar, MobileHero, MobileSection, MobileEmptyState, S
 // Tâche 11 : cases du bandeau de la fiche (module pur, valeurs déjà calculées).
 import { tuilesBandeauFicheChantier, TONS_BANDEAU_FICHE } from "./bandeauFicheChantier.js";
 import BlocExecutionChantier, { IndicateurSousTraite } from "./BlocExecutionChantier.jsx";
+import BlocAvenantChantier from "./BlocAvenantChantier.jsx";
 import EnvoisSousTraitantChantier from "./EnvoisSousTraitantChantier.jsx";
 import MenuOngletsHorizontal from "./MenuOngletsHorizontal.jsx";
 import ChecklistTodosChantiers from "./ChecklistTodosChantiers.jsx";
@@ -4001,6 +4002,15 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
             )}
           </div>
         </div>
+
+        {/* ── Devis classique ou avenant (avenants en branche, tâche 2) :
+             rattacher ce chantier à un chantier initial de la même opération,
+             ou le détacher. Mêmes règles que la base (avenants.mjs). ── */}
+        {selectedChantier && (
+          <BlocAvenantChantier key={`avenant-${selectedChantier.id}`} chantier={selectedChantier} chantiers={chantiers} T={T} acc={acc}
+            carte={carteFiche} titre={sectionTitle}
+            onEnregistrer={setChantiers && saveConfig ? (champs) => enregistrerExecutionChantier(selectedChantier.id, champs) : null}/>
+        )}
 
         {/* ── Exécution (projet Chantiers sous-traités, tâche 2) : Interne ou
              Sous-traité, sous-traitant, montant HT du contrat, dates

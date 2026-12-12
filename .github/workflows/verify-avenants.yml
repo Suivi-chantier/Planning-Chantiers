@@ -1,4 +1,4 @@
-name: Verify Avenants (avenants rattachés à leur chantier initial, tâche 1)
+name: Verify Avenants (avenants rattachés à leur chantier initial, tâches 1 et 2)
 
 on:
   push:
@@ -8,6 +8,13 @@ on:
       - 'src/Renovation/avenants*'
       - 'src/Renovation/chantiersTables*'
       - 'src/Renovation/chantiersDonnees.js'
+      - 'src/Renovation/ParcoursChiffrage.jsx'
+      - 'src/Renovation/CreationDepuisOperations.jsx'
+      - 'src/Renovation/BlocAvenantChantier.jsx'
+      - 'src/Renovation/PageChantiers.jsx'
+      - 'src/Renovation/PageOperations.jsx'
+      - 'src/Renovation/PageInfoClient.jsx'
+      - 'src/Renovation/journalMaj.js'
       - 'supabase/migrations/*chantiers_avenant_parent*'
       - 'scripts/verif-avenants.mjs'
       - '.github/workflows/verify-avenants.yml'
@@ -25,5 +32,5 @@ jobs:
           node-version: '22'
       - name: PostgreSQL embarqué (PGlite, sans modifier package.json)
         run: npm install --no-save --no-package-lock @electric-sql/pglite@0.5.8
-      - name: Devis classique par défaut, avenants numérotés, nom automatique, logements hors avenants, chantier initial introuvable / archivé visible, colonne lue et écrite, migration additive (pas soi-même, pas d'avenant d'avenant, même opération)
+      - name: Devis classique par défaut, avenants numérotés, nom automatique, logements hors avenants, chantier initial introuvable / archivé visible, colonne lue et écrite, migration additive (pas soi-même, pas d'avenant d'avenant, même opération), création d'un avenant et réglage « Avenant de » de la fiche
         run: node scripts/verif-avenants.mjs

@@ -1,19 +1,23 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // Création depuis la page Opérations :
 //   - « Nouvelle opération » (liste des opérations) : nom + adresse ;
-//   - « Ajouter un chantier » (fiche d'une opération) : nom + statut de départ.
+//   - « Ajouter un chantier » (fiche d'une opération) : nom + statut de départ,
+//     devis classique ou avenant à un chantier existant (avenants en branche,
+//     tâche 2 : l'avenant reprend client, chargé d'affaires et adresse du
+//     chantier initial ; règles dans avenants.mjs).
 // Mêmes écritures que Réglages → Opérations / Chantiers : chantiersDonnees.js
 // (seul endroit du front qui écrit public.operations / public.chantiers), et
 // phasage vide créé avec le chantier, comme dans Réglages → Chantiers.
 // Client et chargé d'affaires : onglet « Client et chargé d'affaires » de
 // l'opération (inchangé).
 // ─────────────────────────────────────────────────────────────────────────────
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { X, Plus } from "lucide-react";
 import { supabase } from "../supabase";
 import { FONT, RADIUS, COULEURS_PALETTE } from "../constants";
 import { Icon } from "../ui";
-import { creerOperation, sauverChantiers, chargerChantiers } from "./chantiersDonnees.js";
+import { creerOperation, sauverChantiers, chargerChantiers, copierAdresseCarteAvenant } from "./chantiersDonnees.js";
+import { choixAvenantCreation, heritageAvenant, nomAvenantPropose } from "./avenants.js";
 import { STATUTS_AFFICHAGE, STATUTS_CHOIX_MANUEL, STATUT_A_L_ETUDE } from "./statutsChantier.js";
 
 const slug = (s) => String(s || "chantier").trim().toLowerCase().replace(/\s+/g, "-").slice(0, 40);
@@ -97,22 +101,75 @@ export function ModaleNouvelleOperation({ T, nbOperations = 0, onClose, onCree }
   );
 }
 
+/**
+ * Avenants en branche, tâche 2 : liste COMPLÈTE des chantiers (archivés
+ * compris), relue à l'ouverture d'une fenêtre de création, pour que le numéro
+ * d'un nouvel avenant tienne compte des avenants archivés. Tant qu'elle n'est
+ * pas lue (ou si la lecture échoue), on garde la liste de l'application.
+ */
+export function useChantiersAvecArchives(repli = []) {
+  const [tous, setTous] = useState(null);
+  useEffect(() => {
+    let annule = false;
+    chargerChantiers({ inclureArchives: true }).then((l) => { if (!annule && Array.isArray(l) && l.length) setTous(l); }).catch(() => {});
+    return () => { annule = true; };
+  }, []);
+  return tous || repli || [];
+}
+
+/** Bascule « Devis classique » / « Avenant à un chantier existant » (partagée avec le parcours de chiffrage). */
+export function ChoixTypeChantier({ T, avenant, onChange, choix }) {
+  const s = styles(T);
+  const actif = { background: "#FFC300", color: "#000", borderColor: "#FFC300" };
+  return (
+    <div>
+      <label style={s.lbl}>Type de chantier</label>
+      <div style={{ display: "flex", gap: 8 }}>
+        <button type="button" data-type-chantier="classique" onClick={() => onChange(false)}
+          style={{ ...s.btnSec, flex: 1, fontWeight: 700, ...(!avenant ? actif : {}) }}>Devis classique</button>
+        <button type="button" data-type-chantier="avenant" onClick={() => choix.possible && onChange(true)} disabled={!choix.possible}
+          title={choix.possible ? "Le chantier sera rattaché à un chantier initial de l'opération" : choix.raison}
+          style={{ ...s.btnSec, flex: 1, fontWeight: 700, ...(avenant ? actif : {}), ...(!choix.possible ? { opacity: .5, cursor: "not-allowed" } : {}) }}>
+          Avenant à un chantier existant
+        </button>
+      </div>
+      {!choix.possible && (
+        <div style={{ fontSize: FONT.xs.size + 1, color: T.textMuted, marginTop: 6 }}>{choix.raison}</div>
+      )}
+    </div>
+  );
+}
+
 /** Fenêtre « Ajouter un chantier » à une opération. onCree(chantierId) une fois enregistré. */
-export function ModaleNouveauChantier({ T, operation, setChantiers, onClose, onCree }) {
+export function ModaleNouveauChantier({ T, operation, chantiers = [], setChantiers, onClose, onCree }) {
   const s = styles(T);
   const [nom, setNom] = useState("");
   const [statut, setStatut] = useState(STATUT_A_L_ETUDE);
   const [busy, setBusy] = useState(false);
   const [erreur, setErreur] = useState("");
+  // Avenant (tâche 2) : chantier initial, objet de l'avenant, nom proposé.
+  const tous = useChantiersAvecArchives(chantiers);
+  const choix = useMemo(() => choixAvenantCreation(tous, operation?.id), [tous, operation?.id]);
+  const [avenant, setAvenant] = useState(false);
+  const [initialId, setInitialId] = useState("");
+  const [libelle, setLibelle] = useState("");
+  const initial = avenant ? choix.candidats.find((c) => c.id === initialId) || null : null;
+  const nomPropose = initial ? nomAvenantPropose(tous, initial, libelle) || "" : "";
+  const heritage = initial ? heritageAvenant(initial, operation) : null;
 
   const valider = async () => {
     if (busy) return;
-    const nomPropre = nom.trim().toUpperCase();
+    if (avenant && !initial) { setErreur("Choisissez le chantier initial de l'avenant."); return; }
+    // Un avenant garde la casse de son nom automatique (« KATHLEEN T2 — Avenant 1 — Faux plafond entrée »).
+    const nomPropre = avenant ? (nom.trim() || nomPropose) : nom.trim().toUpperCase();
     if (!nomPropre) { setErreur("Le nom du chantier est obligatoire."); return; }
     setBusy(true); setErreur("");
     try {
       const id = `${slug(nomPropre)}-${Date.now()}`;
-      const r = await sauverChantiers([{ id, nom: nomPropre, couleur: operation.couleur || "#888888", statut, operation_id: operation.id }]);
+      const r = await sauverChantiers([{
+        id, nom: nomPropre, couleur: operation.couleur || "#888888", statut, operation_id: operation.id,
+        ...(heritage ? heritage.champs : {}),
+      }]);
       if (r?.erreurs?.length) throw new Error(`Création du chantier impossible : ${r.erreurs.join(" ; ")}`);
       // Phasage vide lié, comme dans Réglages → Chantiers.
       try {
@@ -120,6 +177,11 @@ export function ModaleNouveauChantier({ T, operation, setChantiers, onClose, onC
         if (error) console.warn("Création phasage auto échouée :", error.message);
       } catch (e) {
         console.warn("Création phasage auto échouée :", e?.message || e);
+      }
+      // Avenant : reprend l'adresse localisée de son chantier initial (si elle existe).
+      if (initial) {
+        const ra = await copierAdresseCarteAvenant(initial.id, id);
+        if (!ra.ok) console.warn("Copie de l'adresse du chantier initial échouée :", ra.erreur);
       }
       if (setChantiers) setChantiers(await chargerChantiers());
       onCree?.(id);
@@ -133,10 +195,37 @@ export function ModaleNouveauChantier({ T, operation, setChantiers, onClose, onC
     <Modale T={T} titre="Ajouter un chantier" onClose={onClose}
       sousTitre={`Le chantier est rattaché à l'opération « ${operation.nom} ». Il hérite de son client et de son chargé d'affaires.`}>
       <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        <ChoixTypeChantier T={T} avenant={avenant} choix={choix} onChange={(v) => { setAvenant(v); setErreur(""); }}/>
+        {avenant && (
+          <>
+            <div>
+              <label style={s.lbl}>Chantier initial *</label>
+              <select style={{ ...s.inp, cursor: "pointer" }} value={initialId} onChange={(e) => setInitialId(e.target.value)}>
+                <option value="">— Choisir le chantier initial —</option>
+                {choix.candidats.map((c) => <option key={c.id} value={c.id}>{c.nom}</option>)}
+              </select>
+            </div>
+            <div>
+              <label style={s.lbl}>Objet de l'avenant</label>
+              <input style={s.inp} value={libelle} onChange={(e) => setLibelle(e.target.value)} placeholder="Ex : Faux plafond entrée"/>
+            </div>
+            {initial && (
+              <div style={{ fontSize: FONT.xs.size + 1, color: T.textMuted, lineHeight: 1.5 }}>
+                L'avenant reprend l'opération, le client, le chargé d'affaires et l'adresse de « {initial.nom} ».
+              </div>
+            )}
+          </>
+        )}
         <div>
           <label style={s.lbl}>Nom du chantier *</label>
-          <input autoFocus style={s.inp} value={nom} onChange={(e) => setNom(e.target.value)} placeholder={`Ex : ${String(operation.nom || "").toUpperCase()} 103`}
+          <input autoFocus={!avenant} style={s.inp} value={nom} onChange={(e) => setNom(e.target.value)}
+            placeholder={avenant ? (nomPropose || "Choisissez le chantier initial") : `Ex : ${String(operation.nom || "").toUpperCase()} 103`}
             onKeyDown={(e) => e.key === "Enter" && valider()}/>
+          {avenant && nomPropose && (
+            <div style={{ fontSize: FONT.xs.size + 1, color: T.textMuted, marginTop: 4 }}>
+              Laissé vide : « {nomPropose} ». Modifiable avant de valider.
+            </div>
+          )}
         </div>
         <div>
           <label style={s.lbl}>Statut de départ</label>
@@ -149,7 +238,7 @@ export function ModaleNouveauChantier({ T, operation, setChantiers, onClose, onC
       <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 18 }}>
         <button type="button" style={s.btnSec} onClick={onClose}>Annuler</button>
         <button type="button" style={{ ...s.btn, opacity: busy ? 0.6 : 1 }} disabled={busy} onClick={valider}>
-          <Icon as={Plus} size={14}/> {busy ? "Création…" : "Créer le chantier"}
+          <Icon as={Plus} size={14}/> {busy ? "Création…" : avenant ? "Créer l'avenant" : "Créer le chantier"}
         </button>
       </div>
     </Modale>
