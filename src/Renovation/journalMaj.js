@@ -32,6 +32,22 @@ export const JOURNAL_MAJ = [
   },
   {
     date: "2026-12-12",
+    type: "nouveaute",
+    titre: "Chantiers sous-traités : on peut indiquer qu'un chantier est confié à un sous-traitant",
+    pages: [{ id: "operations", label: "Opérations" }, { id: "admin", label: "Réglages" }],
+    quoi: "Sur la fiche d'un chantier, un nouveau bloc « Exécution » permet de dire si le chantier est fait par nos équipes (Interne) ou confié entièrement à un sous-traitant (Sous-traité), à quel sous-traitant, pour quel montant HT et à quelles dates. Le bandeau de la fiche affiche alors « Sous-traité — nom du sous-traitant ». Dans Réglages > Fournisseurs, une fiche fournisseur peut être marquée « Sous-traitant », avec son régime de TVA (franchise, autoliquidation ou normale), son SIRET, un contact et un téléphone — tout est facultatif.",
+    comment: "Fiche chantier, onglet Tableau de bord, bloc « Exécution » (sous la Localisation) : choisir « Sous-traité », puis choisir le sous-traitant dans la liste ou taper simplement son nom et cliquer « Créer », saisir si on le connaît le montant du contrat et les dates, et « Enregistrer ». Repasser en « Interne » garde les informations saisies, sans s'en servir. Pour l'instant, ce réglage ne change encore aucun chiffre (marge, avancement, planning) : ces changements arriveront dans les prochaines mises à jour du projet. Tous les chantiers existants restent « Interne ».",
+  },
+  {
+    date: "2026-12-12",
+    type: "amelioration",
+    titre: "Chantiers sous-traités : ils ne sont plus proposés à nos équipes",
+    pages: [{ id: "validation", label: "Validation fin de journée" }, { id: "planning-commandes", label: "Commandes à passer" }, { id: "planning", label: "Planning semaine" }],
+    quoi: "Un chantier marqué « Sous-traité » est réalisé par un sous-traitant, pas par nos ouvriers. Il disparaît donc des listes de travail de nos équipes : il n'est plus proposé quand on corrige ou répartit un compte rendu à la validation de fin de journée, il ne donne plus d'objectifs de la semaine, ses matériaux ne figurent plus dans les commandes à passer (page, blocs du jour, récapitulatif du vendredi, notification du matin), et dans l'espace ouvrier il n'apparaît plus dans la liste des chantiers, « Mes phases », les demandes de matériel ni les notes.",
+    comment: "Rien ne change pour les chantiers réalisés par nos équipes. Le chantier sous-traité reste visible dans les opérations, la facturation, les visites de chantier, le Bilan et sa fiche. Les heures déjà saisies sur un chantier ne disparaissent d'aucun total : un compte rendu existant reste affiché avec son chantier. Le planning semaine et mensuel sera adapté dans une prochaine mise à jour.",
+  },
+  {
+    date: "2026-12-12",
     type: "amelioration",
     titre: "Menu allégé : Phasage, Planning mensuel, Commandes et quatre pages inutilisées n'y figurent plus",
     pages: [{ id: "operations", label: "Opérations" }, { id: "planning", label: "Planning semaine" }],
