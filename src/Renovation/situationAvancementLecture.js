@@ -35,11 +35,14 @@ const tout = (table, select, filtre = (q) => q) =>
  * d'avancement chargés aussi pour les chantiers terminés dont la date de fin
  * est connue (ils restent dans la situation de la période où ils finissent)
  * et pour les chantiers en litige.
- * → { chantiers, operations, devis, factures, donneesFinance, journalParChantier, litiges, journalStatut, erreurs }
+ * Tâche 5c : aussi les bases recalées (situations_avancement_bases, base de
+ * l'intervenante de Briollay) ; lecture impossible → erreur affichée et
+ * aucune base (Briollay reste « base intervenante à reprendre »).
+ * → { chantiers, operations, devis, factures, donneesFinance, journalParChantier, litiges, journalStatut, bases, erreurs }
  */
 export async function chargerDonneesSituation() {
   const erreurs = [];
-  const [chantiersBruts, operations, liens, devisRes, facturesRes, litigesRes, statutRes] = await Promise.all([
+  const [chantiersBruts, operations, liens, devisRes, facturesRes, litigesRes, statutRes, basesRes] = await Promise.all([
     chargerChantiers({ inclureArchives: true }),
     chargerOperations(),
     chargerLiensProgbatChantiers().catch((e) => { erreurs.push(e.message); return []; }),
@@ -47,7 +50,9 @@ export async function chargerDonneesSituation() {
     tout("chantier_factures_client", "*", (q) => q.eq("source", "progbat")),
     tout("chantiers_litiges", "id, chantier_id, du, au, motif, auteur, cree_le, modifie_le"),
     tout("chantiers_statut_journal", "id, chantier_id, evenement, ancien_statut, nouveau_statut, auteur, le", (q) => q.eq("nouveau_statut", "termine")),
+    tout("situations_avancement_bases", "id, cle_ligne, progbat_quote_id, chantier_id, date_base, avancement, pct_facture, pct_acompte, libelle, source"),
   ]);
+  if (basesRes.error) erreurs.push(`Bases recalées (base intervenante) : ${basesRes.error.message}`);
   if (litigesRes.error) erreurs.push(`Chantiers en litige : ${litigesRes.error.message}`);
   if (statutRes.error) erreurs.push(`Journal des statuts (dates de fin) : ${statutRes.error.message}`);
   const litiges = litigesRes.data || [];
@@ -72,6 +77,6 @@ export async function chargerDonneesSituation() {
 
   return {
     chantiers, operations: operations || [], devis: devisRes.data || [], factures: facturesRes.data || [],
-    donneesFinance, journalParChantier, litiges, journalStatut, erreurs,
+    donneesFinance, journalParChantier, litiges, journalStatut, bases: basesRes.error ? [] : basesRes.data || [], erreurs,
   };
 }
