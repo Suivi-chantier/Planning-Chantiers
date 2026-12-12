@@ -1,0 +1,30 @@
+name: Verify Tableau d'avancement des situations — export Excel
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'vite.config.js'
+      - 'scripts/verif-export-situation-excel.mjs'
+      - '.github/workflows/verify-export-situation-excel.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Dépendances (exceljs, vite)
+        run: npm ci
+      - name: Classeur relu, intitulés, vraies formules recalculées, PROVISOIRE, litiges, chantiers finis (données fictives)
+        run: node scripts/verif-export-situation-excel.mjs
