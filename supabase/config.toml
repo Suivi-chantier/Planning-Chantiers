@@ -62,6 +62,10 @@ verify_jwt = true
 [functions.admin-users-local]
 verify_jwt = true
 
+# ── Accès sous-traitants (chantiers sous-traités, tâche 11) : admin actif vérifié dans le code ──
+[functions.admin-sous-traitants]
+verify_jwt = true
+
 [functions.analyse-commande]
 verify_jwt = true
 

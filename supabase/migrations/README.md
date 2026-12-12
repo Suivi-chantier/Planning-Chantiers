@@ -462,6 +462,28 @@ Vérifié avant : colonnes, contraintes et index absents. Après : version
 enregistrée, 88 chantiers sur 88 en `interne`, aucun fournisseur sous-traitant.
 Fichier préparé sous 20261212090000, renommé pour correspondre.
 
+`20261212065940_acces_sous_traitant.sql` — **appliquée le 12/12/2026**
+(projet « Chantiers sous-traités », tâche 10, modification des droits
+d'accès, **accord de François du 12/12/2026** : « oui à tout ») : table
+`sous_traitant_comptes` (RLS, admin seulement, + `profero_collaborateurs_seulement`) ;
+hook `acces_profero_hook` : branche sous-traitant, étiquette `client_invest`
+(collaborateurs et clients Invest inchangés ; une identité dans deux
+populations est refusée) ; fonctions SECURITY DEFINER `sous_traitant_moi`,
+`sous_traitant_mes_chantiers`, `sous_traitant_chantier`, `sous_traitant_plan`,
+`sous_traitant_saisir_avancement`, `sous_traitant_fournisseur_id` et le
+déclencheur `sous_traitant_comptes_revoquer_sessions` (search_path vide,
+contrôle d'identité en tête ; écritures limitées à `phasages.ouvrages` et
+`auth.sessions` ; jamais `invest_dossier_etapes`). Vérifié avant : objets
+absents, dépendances présentes (`_avancement_valeur`, `is_admin`,
+`invest_portail_comptes`, `plans`), attributs du hook identiques ; preuve
+d'isolement verte sur GitHub. Après : version enregistrée ; hook rejoué sur
+les vrais comptes : 16 collaborateurs sur 16 et 2 clients Invest sur 2
+reçoivent la même étiquette qu'avant ; faux jeton sous-traitant sans compte
+(transaction annulée) : 0 chantier, 0 phasage, 0 fournisseur lus, fonctions
+refusées (42501). Aucun compte sous-traitant créé. Retour arrière :
+`sql/202612_acces_sous_traitant_rollback.sql`. Fichier préparé sous
+20261212140000, renommé.
+
 `20261212062423_miroir_chantiers_mode_execution.sql` — **appliquée le
 12/12/2026** (projet « Chantiers sous-traités », tâche 6b, mode projet ; réécrit deux fonctions et la
 copie planning_config « chantiers ») : la copie des chantiers tenue par la
@@ -482,8 +504,24 @@ enregistrée, sauvegarde 1 ligne (RLS + `profero_collaborateurs_seulement`,
 aucun droit anon), copie identique à la sauvegarde (0 ligne réécrite :
 tous les chantiers internes). Fichier préparé sous 20261212150000, renommé.
 
-`20261212170000_reprise_prodhomme_sous_traite.sql` — **NON APPLIQUÉE, en
-attente de l'accord de François** (projet « Chantiers sous-traités », tâche 9 ;
+`20261212074514_chantiers_consignes_sous_traitant.sql` — appliquée le
+12/12/2026 (projet « Chantiers sous-traités », tâche 12 ; purement additive) :
+colonne `chantiers.consignes_sous_traitant` (texte, 4 000 caractères au plus).
+À appliquer AVANT la mise en ligne de la tâche 12 : l'application lit cette
+colonne avec les autres colonnes des chantiers. Aucune table, policy, fonction
+ni droit. Fichier préparé sous 20261212160000, renommé.
+
+`20261212160100_sous_traitant_chantier_consignes.sql` — **PAS ENCORE
+APPLIQUÉE, ARRÊT (droits d'accès)** : redéfinit la fonction SECURITY DEFINER
+`sous_traitant_chantier` pour renvoyer aussi les consignes au sous-traitant.
+Corps identique à la version en base (copie :
+`scripts/fixtures/sous-traitant-chantier-prod-20261212.sql`) + le seul champ
+`consignes`. À appliquer après la précédente, seulement après l'accord de
+François. Tant qu'elle ne l'est pas, l'espace sous-traitant affiche « Les
+consignes de Profero apparaîtront ici prochainement ».
+
+`20261212092146_reprise_prodhomme_sous_traite.sql` — appliquée le 12/12/2026
+après accord de François (projet « Chantiers sous-traités », tâche 9 ;
 reprise de données, arrêt obligatoire). Passe les deux chantiers PROD'HOMME en
 `sous_traite` et remplace, dans le phasage du chantier principal, les 8 tâches
 sans nom créées à la main le 12/12 par la tâche gérée « Réalisé par le
@@ -498,4 +536,4 @@ transaction annulée : `sql/202612_reprise_prodhomme_sous_traite_essai.sql`.
 Retour arrière : `sql/202612_reprise_prodhomme_sous_traite_rollback.sql`.
 Vérification : `node scripts/verif-reprise-prodhomme.mjs`. Simulation avec les
 modules de calcul : `scripts/simulation-reprise-prodhomme.mjs` (ponctuel).
-S'applique seule, jamais par db push ; à renommer à la version enregistrée.
+Fichier préparé sous 20261212170000, renommé.

@@ -1,0 +1,41 @@
+name: Verify Espace sous-traitant (chantiers, fiche sans prix, avancement)
+
+on:
+  pull_request:
+    paths:
+      - 'src/SousTraitant/**'
+      - 'src/App.jsx'
+      - 'src/main.jsx'
+      - 'vite.config.js'
+      - 'src/Portail/PortailClient.jsx'
+      - 'src/Portail/portailVue.mjs'
+      - 'src/Portail/portailCharte.mjs'
+      - 'src/Renovation/PlanViewerOuvrier.jsx'
+      - 'src/Renovation/BlocExecutionChantier.jsx'
+      - 'src/Renovation/chantiersTables.mjs'
+      - 'src/Renovation/reglageSousTraitance.mjs'
+      - 'src/Renovation/avancementSousTraite.mjs'
+      - 'src/access.js'
+      - 'supabase/migrations/20261212074514_chantiers_consignes_sous_traitant.sql'
+      - 'supabase/migrations/20261212160100_sous_traitant_chantier_consignes.sql'
+      - 'supabase/migrations/20261212065940_acces_sous_traitant.sql'
+      - 'scripts/fixtures/sous-traitant-chantier-prod-20261212.sql'
+      - 'scripts/verif-espace-sous-traitant.mjs'
+      - '.github/workflows/verify-espace-sous-traitant.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - name: Dépendances (esbuild, react, react-dom pour le rendu des écrans)
+        run: npm ci
+      - name: Espace sous-traitant — routage (jamais un écran collaborateur, client Invest inchangé), aucun prix à l'écran, codes de saisie, consignes
+        run: node scripts/verif-espace-sous-traitant.mjs

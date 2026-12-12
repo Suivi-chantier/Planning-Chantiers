@@ -14,6 +14,9 @@ export default defineConfig({
           if (!id.includes('node_modules')) return;
           if (id.includes('react-dom') || id.includes('/react/') || id.includes('scheduler')) return 'react';
           if (id.includes('recharts') || id.includes('/d3-') || id.includes('victory')) return 'charts';
+          // Export Excel mis en forme (tableau d'avancement des situations) :
+          // chargé seulement au clic sur « Exporter en Excel ».
+          if (id.includes('/exceljs/')) return 'exceljs';
           if (id.includes('xlsx')) return 'xlsx';
           if (id.includes('@supabase')) return 'supabase';
           if (id.includes('lucide-react')) return 'icons';
@@ -66,11 +69,13 @@ export default defineConfig({
         //    l'app collaborateurs à la place du portail. Diffusée avant
         //    l'ouverture du portail pour que le parc ait le temps de se mettre
         //    à jour (registerType 'prompt' : la mise à jour n'est pas immédiate).
+        //  - /espace-sous-traitant : espace des sous-traitants (chantiers
+        //    sous-traités, tâche 12), sa propre page, même raison.
         //  - /o/ : page publique d'une opportunité Invest (tâche 17), servie par sa
         //    propre page ; l'app collaborateurs ne doit pas la remplacer.
         //  - /api/ : une navigation directe vers une route serveur (lien de
         //    téléchargement…) doit atteindre le serveur, pas index.html.
-        navigateFallbackDenylist: [/^\/espace-client/, /^\/o\//, /^\/api\//],
+        navigateFallbackDenylist: [/^\/espace-client/, /^\/espace-sous-traitant/, /^\/o\//, /^\/api\//],
         clientsClaim: true,
         skipWaiting: false, // c'est NOUS qui décidons quand activer la MAJ
         // Notifications sur téléphone : écouteurs « push » et « notificationclick »

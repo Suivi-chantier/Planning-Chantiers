@@ -35,6 +35,8 @@ import ReglagesPasserellesAdmin from "../Passerelles/ReglagesPasserellesAdmin.js
 import ReglagesNotificationsAdmin from "./ReglagesNotificationsAdmin.jsx";
 import SeuilsAvancementIncoherentAdmin from "./SeuilsAvancementIncoherentAdmin.jsx";
 import ControleJournalAvancement from "./ControleJournalAvancement.jsx";
+// Accès des sous-traitants (chantiers sous-traités, tâche 11) : admin seulement.
+import AccesSousTraitantsAdmin from "./AccesSousTraitantsAdmin.jsx";
 // Échéancier de facturation client (bloc Facturation de la fiche chantier +
 // étapes de facturation de la frise du cycle de vie, phase Travaux).
 import { ECHEANCIER_DEFAUT, normaliserEcheancier, controleEcheancier } from "./facturationClient";
@@ -4009,6 +4011,8 @@ function PageAdmin({ouvriers,setOuvriers,ouvrierEmails,setOuvrierEmails,tauxHora
       ["ouvriers", "Ouvriers", HardHat],
       ...(isAdmin ? [["utilisateurs", "Utilisateurs", Users]] : []),
       ...(isAdmin ? [["acces",        "Accès",        Lock]]  : []),
+      // Accès des sous-traitants : jamais dans « Utilisateurs » (décision du 12/12/2026).
+      ...(isAdmin ? [["acces-sous-traitants", "Accès sous-traitants", HardHat]] : []),
     ]},
     { id:"logistique", label:"Logistique", icon:Truck, tabs:[
       ["fournisseurs", "Fournisseurs", Truck],
@@ -4111,6 +4115,10 @@ function PageAdmin({ouvriers,setOuvriers,ouvrierEmails,setOuvrierEmails,tauxHora
 
       {adminTab==="acces" && isAdmin && (
         <OngletAcces T={T} acc={acc}/>
+      )}
+
+      {adminTab==="acces-sous-traitants" && isAdmin && (
+        <AccesSousTraitantsAdmin T={T} acc={acc} appelerFonction={callEdgeFunction}/>
       )}
 
       {adminTab==="fournisseurs" && (

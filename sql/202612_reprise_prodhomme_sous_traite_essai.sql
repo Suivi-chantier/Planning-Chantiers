@@ -1,5 +1,5 @@
 -- ============================================================================
--- ESSAI (transaction annulée) de 20261212170000_reprise_prodhomme_sous_traite.sql
+-- ESSAI (transaction annulée) de 20261212092146_reprise_prodhomme_sous_traite.sql
 -- (projet « Chantiers sous-traités », tâche 9).
 --
 -- Ne modifie RIEN : la dernière instruction lève volontairement une erreur
