@@ -33,6 +33,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-12",
     type: "amelioration",
+    titre: "Chantiers sous-traités : ils ne sont plus proposés à nos équipes",
+    pages: [{ id: "validation", label: "Validation fin de journée" }, { id: "planning-commandes", label: "Commandes à passer" }, { id: "planning", label: "Planning semaine" }],
+    quoi: "Un chantier marqué « Sous-traité » est réalisé par un sous-traitant, pas par nos ouvriers. Il disparaît donc des listes de travail de nos équipes : il n'est plus proposé quand on corrige ou répartit un compte rendu à la validation de fin de journée, il ne donne plus d'objectifs de la semaine, ses matériaux ne figurent plus dans les commandes à passer (page, blocs du jour, récapitulatif du vendredi, notification du matin), et dans l'espace ouvrier il n'apparaît plus dans la liste des chantiers, « Mes phases », les demandes de matériel ni les notes.",
+    comment: "Rien ne change pour les chantiers réalisés par nos équipes. Le chantier sous-traité reste visible dans les opérations, la facturation, les visites de chantier, le Bilan et sa fiche. Les heures déjà saisies sur un chantier ne disparaissent d'aucun total : un compte rendu existant reste affiché avec son chantier. Le planning semaine et mensuel sera adapté dans une prochaine mise à jour.",
+  },
+  {
+    date: "2026-12-12",
+    type: "amelioration",
     titre: "Menu allégé : Phasage, Planning mensuel, Commandes et quatre pages inutilisées n'y figurent plus",
     pages: [{ id: "operations", label: "Opérations" }, { id: "planning", label: "Planning semaine" }],
     quoi: "Trois entrées quittent le menu de gauche (et la barre du bas sur téléphone). Le Phasage s'ouvre maintenant depuis la page Opérations : dans la liste des logements du Tableau de bord d'une opération, chaque logement a un bouton « Phasage » qui ouvre directement son phasage. Le Planning mensuel devient l'onglet « Mois » du Planning semaine (onglets « Semaine · Mois » en haut de la page). Les pages Commandes, Guide ouvrages, Alertes, Retours du terrain et Suggestions de matériaux, qui ne servaient plus, sont retirées du menu.",

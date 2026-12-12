@@ -179,13 +179,17 @@ test("17. App : les pages d'exploitation reçoivent la liste filtrée par la rè
 });
 
 test("18. pages qui filtraient déjà : elles appellent la règle", () => {
+  // Tâche 6 « Chantiers sous-traités » : l'espace ouvrier (liste des
+  // chantiers, « autres chantiers » du compte rendu) passe par la seconde
+  // règle chantierNosEquipes.mjs, qui appelle estChantierActif() avec les
+  // mêmes options (contrôlé par scripts/verif-chantier-nos-equipes.mjs).
   const attendus = {
     "src/Renovation/Planning.jsx": /filtrerChantiersActifs\(chantiersAll\)/,
     "src/Renovation/BilanPeriode.jsx": /chantiersEnCoursBilanV1\(chantiers\)/,
     "src/Renovation/bilanSemaineChiffresV1.mjs": /estChantierActif\(c\)/,
-    "src/Renovation/PanneauAutreChose.jsx": /estChantierActif\(c\)/,
+    "src/Renovation/PanneauAutreChose.jsx": /estChantierNosEquipes\(c\)/,
     "src/Renovation/OuvrierMesPhases.jsx": /estChantierActif\(c\)/,
-    "src/Renovation/OuvrierChantiers.jsx": /filtrerChantiersActifs\(tous, \{ inclureTermines: true \}\)/,
+    "src/Renovation/OuvrierChantiers.jsx": /filtrerChantiersNosEquipes\(tous, \{ inclureTermines: true \}\)/,
     "src/Renovation/planningOperationV1.mjs": /estChantierActif\(c\)/,
     "src/Renovation/planningEngineAdapterV1.js": /estChantierActif\(chantier\)/,
     "src/Renovation/planningReplanningAdapterV1.js": /estChantierActif\(c\)/,

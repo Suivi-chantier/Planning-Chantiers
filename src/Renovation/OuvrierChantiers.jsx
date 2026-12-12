@@ -23,7 +23,7 @@
 import React, { useState, useEffect } from "react";
 import { supabase } from "../supabase";
 import { chargerChantiers, chargerOperations } from "./chantiersDonnees";
-import { filtrerChantiersActifs } from "./chantierActif";
+import { filtrerChantiersNosEquipes } from "./chantierNosEquipes";
 import { Icon } from "../ui";
 import {
   Building2, MapPin, ArrowLeft, ChevronRight, FileText, Image as ImageIcon,
@@ -99,7 +99,10 @@ export default function OuvrierChantiers({ T, accent = "#FFC200", preview = fals
         (data || []).forEach(r => {
           if (r.key === "chantier_adresses" && r.value) adresses = r.value;
         });
-        const chantiers = filtrerChantiersActifs(tous, { inclureTermines: true });
+        // Projet « Chantiers sous-traités », tâche 6 : règle
+        // chantierNosEquipes.mjs = estChantierActif() (mêmes options) ET non
+        // sous-traité. Un chantier sous-traité ne concerne pas l'ouvrier.
+        const chantiers = filtrerChantiersNosEquipes(tous, { inclureTermines: true });
         setConfig({ chantiers, adresses, operations });
       });
   }, []);

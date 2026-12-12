@@ -101,7 +101,9 @@ async function calculerListe(supabase) {
   const [phasages, lignesCmd, lignesChantiers, achats] = await Promise.all([
     lireTout(supabase, "phasages", "id, chantier_id, chantier_nom, ouvrages"),
     lireTout(supabase, "commande_lignes", "id, quantite, prix_unitaire, prix_total, materiau_id, lot_id, nature, ouvrage_id, chantier_id, commande:commandes(doc_type)"),
-    lireTout(supabase, "chantiers", "id, operation_id, nom, couleur, statut, ordre, donnees, archive_le, created_at"),
+    // mode_execution : les chantiers sous-traités sortent de la liste
+    // (modeleCommandesAPasser, règle chantierNosEquipes.mjs).
+    lireTout(supabase, "chantiers", "id, operation_id, nom, couleur, statut, ordre, donnees, archive_le, created_at, mode_execution"),
     lireTout(supabase, "achats_lots_termines", "id, chantier_id, lot_id, termine_le, termine_par"),
   ]);
   // Index { chantier_id: [lignes] } (comme achatsTerminesParChantier de la page).

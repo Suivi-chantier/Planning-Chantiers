@@ -5,11 +5,17 @@ import { analyserObjectifsSemaine, objectifsDepuisFaits, validerRedaction, semai
 import { buildPlanningHebdoDoc, imprimerPlanningHebdo } from './planningHebdoDoc';
 import { calculerCapaciteRessourcePourDate } from './planningResourceCapacityV1';
 import { chargerOperations } from './chantiersDonnees';
+import { filtrerChantiersNosEquipes } from './chantierNosEquipes';
 
 async function lireToutes(requete) {
   const lignes=[];for(let start=0;;start+=1000){const r=await requete().range(start,start+999);if(r.error)throw new Error(r.error.message);lignes.push(...r.data);if(r.data.length<1000)return lignes;}
 }
-async function chargerAnalyse({weekId,chantiers,cells,ouvriers,year,week}) {
+async function chargerAnalyse({weekId,chantiers:chantiersPlanning,cells,ouvriers,year,week}) {
+  // Objectifs de la semaine : chantiers de nos équipes seulement (règle
+  // chantierNosEquipes.mjs, projet « Chantiers sous-traités », tâche 6). Un
+  // chantier sous-traité ne donne aucun objectif à nos équipes. L'impression
+  // du planning lui-même (buildPlanningHebdoDoc) n'est pas touchée ici.
+  const chantiers=filtrerChantiersNosEquipes(chantiersPlanning,{inclureTermines:true});
   const semaines=semainesAnalyse(weekId),m=lundiSemaine(weekId),fin=new Date(+m+4*86400000).toISOString().slice(0,10);
   const [historique,phasages,config,resources,events]=await Promise.all([
     lireToutes(()=>supabase.from('planning_cells').select('week_id,chantier_id,jour,taches,ouvriers,planifie').in('week_id',semaines).order('id')),
