@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2"
 import { synchroniserStatutsDevis } from "./lib/progbatStatutDevis.mjs"
 import { diagnostiquer, diagnostiquerRemplissageClients } from "./lib/progbatDiagnosticLot4.mjs"
+import { TABLE_DEVIS, executerLectureDevis } from "./lib/progbatDevis.mjs"
 
 // ─────────────────────────────────────────────────────────────────────────────
 // progbat-devis-statut-cron — Refonte Opérations, lot 4.
@@ -28,6 +29,13 @@ import { diagnostiquer, diagnostiquerRemplissageClients } from "./lib/progbatDia
 //                              uniquement, jamais une valeur (demande du 07/11)
 //   { action: "docs", urls }   lecture de la documentation PUBLIQUE ProGBat
 //                              (progbat.readme.io, aucun jeton envoyé)
+//   { action: "devis" }        lecture de TOUS les devis ProGBat (GET
+//                              /company/quotes, paginé) et enregistrement dans
+//                              la table progbat_devis (tableau d'avancement,
+//                              tâche 1a-bis ; pg_cron « progbat-devis-lecture »).
+//                              Logique pure : lib/progbatDevis.mjs. Aucune
+//                              écriture vers ProGBat ; jamais de suppression en
+//                              base (un devis disparu est marqué absent).
 // ─────────────────────────────────────────────────────────────────────────────
 
 const PROGBAT_API = "https://api.progbat.com/v2"
@@ -131,6 +139,41 @@ serve(async (req) => {
       },
     })
     return json({ ok: true, jetons: { devis: !!jetons.devis, facturation: !!jetons.facturation }, rapport })
+  }
+
+  if (action === "devis") {
+    if (!jetons.devis) return json({ ok: false, error: "Jeton ProGBat PROGBAT_PRIVATE_ACCESS_TOKEN non configuré." }, 500)
+    const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { autoRefreshToken: false, persistSession: false } })
+    const t0 = Date.now()
+    // deno-lint-ignore no-explicit-any
+    const rapport: any = await executerLectureDevis({
+      maintenant: new Date().toISOString(),
+      depot: {
+        async chargerExistants() {
+          const { data, error } = await admin.from(TABLE_DEVIS).select("progbat_quote_id, present_dans_progbat")
+          if (error) throw new Error(nettoyerMessage(error.message))
+          return data || []
+        },
+        async enregistrer(lignes: Record<string, unknown>[]) {
+          const { data, error } = await admin.from(TABLE_DEVIS).upsert(lignes, { onConflict: "progbat_quote_id" }).select("progbat_quote_id")
+          if (error) return { ok: false, erreur: nettoyerMessage(error.message) }
+          return (data || []).length === lignes.length ? { ok: true, n: lignes.length } : { ok: false, erreur: `${(data || []).length} lignes écrites sur ${lignes.length}` }
+        },
+        async marquerAbsents(ids: number[]) {
+          const { error } = await admin.from(TABLE_DEVIS).update({ present_dans_progbat: false }).in("progbat_quote_id", ids)
+          return error ? { ok: false, erreur: nettoyerMessage(error.message) } : { ok: true, n: ids.length }
+        },
+      },
+      progbat: {
+        async lirePage({ limit, offset }: { limit: number; offset: number }) {
+          const r = await get(`/company/quotes?limit=${limit}&offset=${offset}`, jetons.devis)
+          const m = String(r.range || "").match(/(\d+)\s*-\s*(\d+)\s*\/\s*(\d+)/)
+          return { ...r, total: m ? Number(m[3]) : null }
+        },
+      },
+    })
+    console.log(`[progbat-devis-statut-cron] devis reçus=${rapport.recus ?? 0} enregistrés=${rapport.enregistres ?? 0} complet=${rapport.complet ?? false} absents=${rapport.marques_absents ?? 0} erreurs=${(rapport.erreurs || []).length} (${Date.now() - t0} ms)`)
+    return json(rapport, rapport.ok ? 200 : rapport.status ? 502 : 207)
   }
 
   if (action !== "statuts") return json({ ok: false, error: "Action inconnue." }, 400)

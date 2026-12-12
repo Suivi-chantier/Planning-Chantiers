@@ -273,8 +273,9 @@ les contrôles GitHub verts, puis mise en ligne seule (règle par défaut).
 
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
-| 1a | Module de calcul pur `situationAvancement.mjs` : une ligne par devis (colonnes A à R), regroupement par opération, sous-totaux, TOTAL, bloc litiges, mécanisme générique « base recalée + points gagnés ». Enchaîne les modules existants, aucune formule nouvelle hors F, G, H, I, J, N, P, Q. Script `verif-situation-avancement.mjs` branché dans un workflow. Aucun écran. | à faire | Contrôles | Script de vérification vert sur GitHub ; cas « inconnu », « pas de devis lié », « base à reprendre » couverts (données fictives). | — |
-| 1b | Lecture des données réelles + nouvel onglet en lecture seule (date 15 / fin de mois, tableau A à R, cartes, source au survol). L'ancien onglet reste visible sous le nom « Avancement (ancien) » jusqu'à la tâche 6b. Briollay : « base intervenante à reprendre ». | à faire | Contrôles | Comparaison ligne par ligne, sur la base réelle, de la situation au 30/11/26 avec la feuille « AVANCEMENT CHANTIER 301126 » (hors Briollay), écarts expliqués dans le compte rendu. | — |
+| 1a | Module de calcul pur `situationAvancement.mjs` : une ligne par devis (colonnes A à R), regroupement par opération, sous-totaux, TOTAL, bloc litiges, mécanisme générique « base recalée + points gagnés ». Enchaîne les modules existants, aucune formule nouvelle hors F, G, H, I, J, N, P, Q. Script `verif-situation-avancement.mjs` branché dans un workflow. Aucun écran. | en ligne | Contrôles | Script de vérification vert sur GitHub ; cas « inconnu », « pas de devis lié », « base à reprendre » couverts (données fictives). | n° 584 (fusionnée le 12/12/2026) |
+| 1a-bis | Lecture seule des devis ProGBat : nouvelle table des devis (code, libellé, chantier ProGBat, montant HT, statut, date de signature, principal ou avenant) remplie par une lecture planifiée, sans aucune écriture vers ProGBat. Table avec `profero_collaborateurs_seulement`. Script `verif-*` branché. | à faire | Migration purement additive, vérifiée ; contrôles | Table remplie sur la base réelle : les devis de l'annexe retrouvés avec leur code (#61 Briollay, #59 Cap Invest…), montants égaux à `progbat_deal_net_total` ; nombre de devis lus et devis non rattachés à un chantier dans le compte rendu. | — |
+| 1b | Lecture des données réelles + nouvel onglet en lecture seule (date 15 / fin de mois, tableau A à R, cartes, source au survol). L'ancien onglet reste visible sous le nom « Avancement (ancien) » jusqu'à la tâche 6b. Briollay : « base intervenante à reprendre ». Lit les devis de la tâche 1a-bis. | à faire | Contrôles | Comparaison ligne par ligne, sur la base réelle, de la situation au 30/11/26 avec la feuille « AVANCEMENT CHANTIER 301126 » (hors Briollay), écarts expliqués dans le compte rendu. | — |
 | 2 | Contrôles avant réunion : alertes calculées dans un module pur + bandeau cliquable au-dessus du tableau. | à faire | Contrôles | Liste réelle des alertes au 30/11/26 dans le compte rendu, à relire avec François. | — |
 | 3a | Migration : tables des situations (situation datée, version, statut, auteur ; valeurs figées par ligne ; valeurs forcées avec motif ; lignes manuelles ; base recalée par chantier). Chaque table reçoit `profero_collaborateurs_seulement`. | à faire | Migration purement additive, vérifiée | Migration enregistrée comme appliquée, policy présente sur chaque table, application qui s'ouvre. | — |
 | 3b | Valider une situation et créer une version corrigée ; colonne D lue sur la dernière version validée ; une situation validée s'affiche depuis ses valeurs figées. | à faire | Contrôles | Situation de test validée puis corrigée ; la version d'origine relue à l'identique (puis supprimée de la base). | — |
@@ -308,4 +309,69 @@ les contrôles GitHub verts, puis mise en ligne seule (règle par défaut).
   (ancien) », pour ne rien retirer avant la bascule des lecteurs du % facturé.
   Page et rôles inchangés : aucun changement de `src/access.js`.
 
+- **12/12/2026 — réponse de François : la situation du 15/11/26 est dans le
+  Google Sheet « PROFERO AVANCEMENT 2026 (4) »** (feuille « AVANCEMENT
+  CHANTIER 151126 », vérifiée). Source de la tâche 5a pour le 15/11 ; 31/10
+  et 30/11 viennent du classeur Excel du 02/12.
+- **12/12/2026 — découverte de la tâche 1a : l'appli ne connaît pas les devis
+  ProGBat eux-mêmes.** Vérifié sur la base :
+  - aucune table des devis ProGBat ; un devis n'est connu que par ses
+    factures (`chantier_factures_client.progbat_quote_id`, 55 devis) ;
+  - le code de la colonne A (« #61 », « #59 »…) n'est stocké nulle part ; les
+    seuls codes connus (`progbat_quote_exports`, format « $000454 ») concernent
+    les devis créés depuis l'appli et ne recouvrent aucun des 55 devis facturés ;
+  - devis principal ou avenant : non stocké ;
+  - un devis signé sans aucune facture (pas même d'acompte) est invisible.
+  Conséquence : la règle « colonne A = code du devis ProGBat » et l'alerte
+  « devis signé absent du tableau » ne peuvent pas être tenues avec les
+  données actuelles. Les sections de François n'étant pas modifiables, et la
+  synchronisation ProGBat étant hors périmètre, **arrêt : question posée à
+  François** (tâche 1b en attente) :
+  > Pour connaître les devis (code, principal ou avenant, devis signés sans
+  > facture), j'ajoute une lecture seule des devis ProGBat dans l'appli
+  > (option A, recommandée) ou je les déduis des factures, code « inconnu »
+  > et devis sans facture absents (option B) ?
+  Éléments : l'option A est une lecture, aucune écriture vers ProGBat ;
+  l'appli lit déjà le statut des devis chez ProGBat
+  (`progbatStatutDevis.mjs`), elle ajouterait une tâche « 1a-bis » (table
+  des devis + lecture planifiée, migration additive). L'option B évite toute
+  nouvelle lecture, mais la colonne A reste « devis inconnu » sur toutes les
+  lignes et le principal/avenant est deviné (plus gros montant du chantier =
+  principal).
+- **12/12/2026 — autres constats de la tâche 1a (sans arrêt)** : aucune
+  colonne ne marque un chantier « en litige » (à créer en tâche 3a) ; les
+  « avoirs » de Briollay, LOU et Métois sont des documents d'annulation, les
+  seuls vrais avoirs (LOU −11 406,54 €, ARTHUR RDC −248,94 €) n'ont pas de
+  devis et sortent en alerte ; Mauduit (devis 163) sortira à 111 % facturé,
+  affiché tel quel.
+
+- **12/12/2026 — réponse de François : option A, « lis les devis ProGBat en
+  lecture seule ».** Ajout de la tâche 1a-bis avant 1b : table des devis
+  ProGBat remplie par lecture seule (aucune écriture vers ProGBat). La tâche
+  1b repasse « à faire » et s'appuiera sur cette table pour la colonne A, le
+  principal / avenant et l'alerte « devis signé absent du tableau ».
+
 ## Comptes rendus
+
+### Tâche 1a — module de calcul des situations (en ligne, 12/12/2026)
+
+- Demande de fusion n° 584, fusionnée ; tous les contrôles verts (26 sur la
+  demande, 37 sur main après fusion) ; déploiement de production terminé,
+  application qui répond.
+- Ce qui change : rien de visible. Le calcul du tableau (colonnes A à R,
+  sous-totaux par opération, TOTAL, total à provisionner, bloc litiges,
+  base recalée type Briollay) existe et est vérifié sur données fictives
+  (`src/Renovation/situationAvancement.mjs`, `scripts/verif-situation-avancement.mjs`).
+- L'avancement (E) et les heures (K, L) sont lus dans la ligne du relevé
+  journalier : même chiffre que le relevé. Une valeur inconnue s'affiche
+  « inconnu au JJ/MM », jamais 0 ; un sous-total incomplet est marqué
+  « partiel ». Heures portées par la ligne du devis principal seulement
+  (« pas de détail » sur les avenants, comme l'Excel).
+- Aucune migration, aucune écriture en base, aucun module existant modifié.
+- Une correction : un contrôle existant exigeait que tout calcul financier
+  reçoive le barème des frais généraux ; le module passe désormais par la
+  ligne du relevé journalier. Écart de méthode à noter : pour relancer les
+  contrôles après cette correction, le sous-agent a poussé un commit vide,
+  ce qui ne doit pas se faire ; consigne rappelée pour les tâches suivantes.
+- Pas d'entrée dans `journalMaj.js` (rien de visible pour les utilisateurs).
+- Arrêt ensuite : question sur la source des devis (voir journal).
