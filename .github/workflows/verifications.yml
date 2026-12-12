@@ -1339,7 +1339,7 @@ jobs:
         run: git diff --check
 
   dependances-1:
-    name: 'Vérifications avec dépendances (1/3)'
+    name: 'Vérifications avec dépendances (1/4)'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -1502,6 +1502,22 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-quotidien-collecte.mjs
 
+  dependances-2:
+    name: 'Vérifications avec dépendances (2/4) — planification et espace ouvrier'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      # Préparation : sans objet de continuer si elle échoue (pas de !cancelled()).
+      - name: 'Installer les dépendances (npm ci)'
+        run: npm ci
+      - name: 'PostgreSQL embarqué (PGlite 0.5.8, sans modifier package.json)'
+        run: npm install --no-save --no-package-lock @electric-sql/pglite@0.5.8
+
       # --- verify-planning-replanning-v1.yml
       - name: 'Replanning real state V1'
         if: ${{ !cancelled() }}
@@ -1639,8 +1655,8 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-analyse-facture.mjs
 
-  dependances-2:
-    name: 'Vérifications avec dépendances (2/3) — portail client Invest, début'
+  dependances-3:
+    name: 'Vérifications avec dépendances (3/4) — portail client Invest, début'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -1655,7 +1671,7 @@ jobs:
       - name: 'PostgreSQL embarqué (PGlite 0.5.8, sans modifier package.json)'
         run: npm install --no-save --no-package-lock @electric-sql/pglite@0.5.8
 
-      # --- verify-portail-client-invest.yml (étapes 1 à 5)
+      # --- verify-portail-client-invest.yml (étapes 1 à 4)
       - name: 'Hook client_invest, étanchéité entre clients, révocation, retour arrière'
         if: ${{ !cancelled() }}
         run: node scripts/verif-portail-client-invest.mjs
@@ -1668,12 +1684,9 @@ jobs:
       - name: 'Invitation d''un client (droit, ordre des contrôles, courriel, écran)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-portail-invitation.mjs
-      - name: 'Saisie du client (nettoyage côté base, étanchéité, validation par Profero, retour arrière)'
-        if: ${{ !cancelled() }}
-        run: node scripts/verif-portail-reponses.mjs
 
-  dependances-3:
-    name: 'Vérifications avec dépendances (3/3) — portail client Invest, suite'
+  dependances-4:
+    name: 'Vérifications avec dépendances (4/4) — portail client Invest, suite'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -1689,6 +1702,9 @@ jobs:
         run: npm install --no-save --no-package-lock @electric-sql/pglite@0.5.8
 
       # --- verify-portail-client-invest.yml (suite, même ordre)
+      - name: 'Saisie du client (nettoyage côté base, étanchéité, validation par Profero, retour arrière)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-portail-reponses.mjs
       - name: 'Dépôt de pièces par le client (règles, ordre des contrôles de la fonction, base, retour arrière)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-portail-depots.mjs
@@ -1768,7 +1784,7 @@ jobs:
 
   verify:
     name: verify
-    needs: [rapides-1, rapides-2, rapides-3, base-embarquee-1, base-embarquee-2, base-embarquee-3, base-embarquee-4, base-embarquee-5, base-embarquee-6, base-embarquee-7, construction, dependances-1, dependances-2, dependances-3, pglite-0-3]
+    needs: [rapides-1, rapides-2, rapides-3, base-embarquee-1, base-embarquee-2, base-embarquee-3, base-embarquee-4, base-embarquee-5, base-embarquee-6, base-embarquee-7, construction, dependances-1, dependances-2, dependances-3, dependances-4, pglite-0-3]
     if: always()
     runs-on: ubuntu-latest
     steps:
