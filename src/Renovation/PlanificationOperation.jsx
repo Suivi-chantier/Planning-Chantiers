@@ -192,7 +192,10 @@ export default function PlanificationOperation({ T, acc, op, chantiersOp = [] })
 
   return (
     <div>
-      <style>{`.pop-plan-table{width:100%;border-collapse:collapse} @media(max-width:768px){.pop-plan-masque{display:none}}`}</style>
+      {/* Téléphone (tâche 4b, 12/12/2026) : les colonnes « Hors moteur » et
+          « Ouvriers » ne sont plus masquées (elles n'étaient lisibles nulle part
+          ailleurs) ; le tableau défile de côté dans son propre cadre. */}
+      <style>{`.pop-plan-table{width:100%;border-collapse:collapse} @media(max-width:767px){.pop-plan-cadre .pop-plan-table{min-width:520px}}`}</style>
 
       {/* ── Paramètres ── */}
       <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "flex-end", padding: 14, background: T.surface, border: `1px solid ${T.border}`, borderRadius: 14 }}>
@@ -288,7 +291,7 @@ export default function PlanificationOperation({ T, acc, op, chantiersOp = [] })
 
           {/* ── Par logement ── */}
           <Section T={T} titre="Par logement — cliquer pour voir les lots">
-            <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 14, overflow: "hidden" }}>
+            <div className="pop-plan-cadre fo-defile-x" style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 14, overflow: "hidden" }}>
               <table className="pop-plan-table">
                 <thead><tr>
                   <th style={th}>Logement</th><th style={th}>Début</th><th style={th}>Fin</th>

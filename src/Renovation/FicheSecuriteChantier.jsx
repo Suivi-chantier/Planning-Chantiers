@@ -837,7 +837,7 @@ export default function FicheSecuriteChantier({ T, acc, op, chantier, profil = n
   const lotsInconnus = (form?.donnees?.lots || []).filter((id) => !lots.some((l) => l.id === id));
 
   return (
-    <div role="dialog" aria-label={`Fiche sécurité — ${chantier.nom}`} style={{ position: "fixed", inset: 0, zIndex: 810, background: T.bg || T.surface, display: "flex", flexDirection: "column" }}>
+    <div className="fo-fenetre" role="dialog" aria-label={`Fiche sécurité — ${chantier.nom}`} style={{ position: "fixed", inset: 0, zIndex: 810, background: T.bg || T.surface, display: "flex", flexDirection: "column" }}>
       <style>{`
         @media(max-width:820px) { .fsc-grille { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
         @media(max-width:600px) { .fsc-grille, .fsc-cases, .fsc-entreprise { grid-template-columns: 1fr !important; } .fsc-large { grid-column: auto !important; } }
@@ -858,7 +858,7 @@ export default function FicheSecuriteChantier({ T, acc, op, chantier, profil = n
         <span aria-live="polite" style={{ fontSize: 12.5, fontWeight: 700, color: couleurIndic }}>{indic.texte}</span>
       </div>
 
-      <div style={{ overflowY: "auto", flex: 1 }}>
+      <div className="fo-defile-y" style={{ overflowY: "auto", flex: 1, minHeight: 0 }}>
         <div style={{ maxWidth: 980, margin: "0 auto", padding: "16px 16px 40px" }}>
           {!lecture.charge ? (
             <div style={{ color: T.textMuted, fontStyle: "italic" }}>Chargement de la fiche…</div>

@@ -170,7 +170,7 @@ export default function OperationCommercial({ T, op, chantiersOp = [], chantiers
 
       {chantiersAffiches.length > 0 && (
         <div style={{ overflowX: "auto" }}>
-          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: FONT.sm.size, color: text }}>
+          <table className="fo-table-cartes" style={{ width: "100%", borderCollapse: "collapse", fontSize: FONT.sm.size, color: text }}>
             <thead>
               <tr style={{ textAlign: "left", color: textMuted, fontSize: 10.5, textTransform: "uppercase", letterSpacing: .6 }}>
                 <th style={{ padding: "6px 8px" }}>Chantier</th>
@@ -186,12 +186,12 @@ export default function OperationCommercial({ T, op, chantiersOp = [], chantiers
                 const ca = chargeAffairesEffectif(c, op);
                 return (
                   <tr key={c.id} style={{ borderTop: `1px solid ${border}`, verticalAlign: "top" }}>
-                    <td style={{ padding: "8px", fontWeight: 700 }}>
+                    <td data-libelle="Chantier" style={{ padding: "8px", fontWeight: 700 }}>
                       {c.nom}
                       {estChantierPerdu(c) && <ResumePerte chantier={c} T={T} />}
                     </td>
-                    <td style={{ padding: "8px" }}><BadgeStatut statut={statutAffiche(c)} /></td>
-                    <td style={{ padding: "8px" }}>
+                    <td data-libelle="Statut" style={{ padding: "8px" }}><BadgeStatut statut={statutAffiche(c)} /></td>
+                    <td data-libelle="Client" style={{ padding: "8px" }}>
                       <ChoixClient T={T} clients={clients} valeur={c.client_id || ""} disabled={!peutModifier}
                         heritage={clientOp ? libelleClient(clientOp) : (op.client_id ? "client introuvable" : "aucun")}
                         onChange={(id) => majChantier(c.id, { client_id: id })}
@@ -203,7 +203,7 @@ export default function OperationCommercial({ T, op, chantiersOp = [], chantiers
                       {c.client_id && clientParId.get(c.client_id) && <NoteClientProgbat T={T} client={clientParId.get(c.client_id)} onClient={remplacerClient} bouton={false} />}
                       {!ce.valeur && <div style={{ fontSize: FONT.xs.size, color: "#f5a623", marginTop: 3 }}>Aucun client</div>}
                     </td>
-                    <td style={{ padding: "8px" }}>
+                    <td data-libelle="Chargé d'affaires" style={{ padding: "8px" }}>
                       <ChoixChargeAffaires T={T} collaborateurs={collab.collaborateurs} complete={collab.complete} disabled={!peutModifier}
                         valeur={c.charge_affaires_id || ""} nomEnregistre={c.charge_affaires_nom || ""}
                         heritage={caOp ? (caOp.nom || "compte introuvable") : "aucun"}

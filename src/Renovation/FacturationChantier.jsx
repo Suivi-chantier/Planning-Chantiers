@@ -198,8 +198,8 @@ function ModaleImport({ brouillon, lignes, montantReference, factures, T, onAnnu
 
   return (
     <>
-      <div onClick={busy ? undefined : onAnnuler} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.55)", zIndex: 1200 }}/>
-      <div style={{
+      <div className="fenetre-mobile-fond" onClick={busy ? undefined : onAnnuler} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.55)", zIndex: 1200 }}/>
+      <div className="fenetre-mobile fo-fenetre fo-fenetre-bas" style={{
         position: "fixed", zIndex: 1201, top: "50%", left: "50%", transform: "translate(-50%,-50%)",
         width: "min(620px, 94vw)", maxHeight: "92vh", overflowY: "auto",
         background: T.surface, border: `1px solid ${T.border}`, borderRadius: RADIUS.xl,
@@ -325,8 +325,8 @@ function ModaleEncaissement({ facture, ligneNom, T, onAnnuler, onValider }) {
   };
   return (
     <>
-      <div onClick={busy ? undefined : onAnnuler} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.55)", zIndex: 1200 }}/>
-      <div style={{
+      <div className="fenetre-mobile-fond" onClick={busy ? undefined : onAnnuler} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.55)", zIndex: 1200 }}/>
+      <div className="fenetre-mobile fo-fenetre fo-fenetre-bas" style={{
         position: "fixed", zIndex: 1201, top: "50%", left: "50%", transform: "translate(-50%,-50%)",
         width: "min(420px, 94vw)", background: T.surface, border: `1px solid ${T.border}`,
         borderRadius: RADIUS.xl, boxShadow: "0 20px 60px rgba(0,0,0,0.45)", padding: 20,
