@@ -6,7 +6,9 @@ on:
   pull_request:
     paths:
       - 'src/**'
+      - 'supabase/migrations/**'
       - 'scripts/verif-situation-avancement.mjs'
+      - 'scripts/verif-situation-avancement-donnees.mjs'
       - '.github/workflows/verify-situation-avancement.yml'
 
 permissions:
@@ -22,3 +24,5 @@ jobs:
           node-version: '22'
       - name: Colonnes A à R, sous-totaux, cas inconnus, avenants, base recalée, litiges (données fictives)
         run: node scripts/verif-situation-avancement.mjs
+      - name: Rattachement devis → chantier, dates de situation, onglet, policy de lecture (données fictives)
+        run: node scripts/verif-situation-avancement-donnees.mjs

@@ -22,6 +22,10 @@
 //   9. Feuille CHANTIERS FINIS (blocs, dates, inconnus en texte).
 //  10. Construit pour le navigateur par Vite (exceljs version navigateur).
 //  11. Branché dans un workflow GitHub.
+//  12. Bouton « Exporter en Excel » (tâche 4b) : façade chargée par import
+//      dynamique au clic (jamais en import statique), brouillon PROVISOIRE,
+//      nom PROFERO_AVANCEMENT_JJMMAA.xlsx ; feuille CHANTIERS FINIS vide qui
+//      le DIT (liste pas encore construite / aucun / non fournie).
 //
 // Toutes les données ci-dessous sont fictives (exemple issu des tests,
 // données fictives) : aucun chantier, devis ni montant réel.
@@ -35,6 +39,7 @@ import { calculerSituationAvancement, cleLigneDevis, cleLigneChantier } from "..
 import {
   construireClasseurSituation, exporterSituationExcel, nomFichierExportSituation, nomFeuilleAvancement,
   NOM_FEUILLE_FINIS, INTITULE_TOTAL_A_PROVISIONNER, INTITULE_LITIGES, LARGEURS_COLONNES, remarqueLigne,
+  TEXTE_FINIS_AUCUN, TEXTE_FINIS_NON_FOURNIS,
 } from "../src/Renovation/exportSituationExcel.mjs";
 
 const racine = fileURLToPath(new URL("..", import.meta.url));
@@ -489,6 +494,29 @@ await test("11. branché dans un workflow GitHub", () => {
   assert.ok(existsSync(join(racine, wf)), wf);
   assert.match(lire(wf), /node scripts\/verif-export-situation-excel\.mjs/);
   assert.match(lire(wf), /npm ci/);
+});
+
+await test("12. bouton Exporter en Excel : import dynamique, PROVISOIRE, nom du fichier, chantiers finis vides expliqués", async () => {
+  const ecran = sansCommentaires(lire("src/Renovation/TableauAvancementSituation.jsx"));
+  assert.ok(!/^\s*import\s[^;]*exportSituationExcel/m.test(ecran), "aucun import statique de l'export (exceljs hors du morceau de la page)");
+  assert.match(ecran, /await import\(\s*["']\.\/exportSituationExcel\.js["']\s*\)/, "façade chargée par import dynamique au clic");
+  assert.match(ecran, /Exporter en Excel/);
+  assert.match(ecran, /EXPORT_PROVISOIRE = true/, "brouillon tant que la validation (3b) n'existe pas");
+  assert.match(ecran, /provisoire: EXPORT_PROVISOIRE/);
+  assert.match(ecran, /motifChantiersFinis: MOTIF_FINIS_A_VENIR/);
+  assert.match(ecran, /a\.download = nomFichier/, "nom du fichier donné par le module");
+  assert.match(ecran, /Export Excel impossible/, "message d'erreur lisible");
+  assert.equal(nomFichierExportSituation("2026-11-30"), "PROFERO_AVANCEMENT_301126.xlsx");
+  assert.equal(nomFichierExportSituation("2027-01-15"), "PROFERO_AVANCEMENT_150127.xlsx");
+  // Feuille CHANTIERS FINIS vide : jamais muette.
+  const motif = "Liste des chantiers finis pas encore construite (exemple issu des tests, données fictives)";
+  const avecMotif = await relire((await exporterSituationExcel({ situation, chantiersFinis: [], motifChantiersFinis: motif, provisoire: true })).buffer);
+  assert.equal(avecMotif.getWorksheet(NOM_FEUILLE_FINIS).getCell("A3").value, motif);
+  assert.match(String(avecMotif.getWorksheet(NOM_FEUILLE_FINIS).getCell("A2").value), /PROVISOIRE/);
+  const vide = await relire((await exporterSituationExcel({ situation, chantiersFinis: [], provisoire: false })).buffer);
+  assert.equal(vide.getWorksheet(NOM_FEUILLE_FINIS).getCell("A3").value, TEXTE_FINIS_AUCUN);
+  const absente = await relire((await exporterSituationExcel({ situation, chantiersFinis: null, provisoire: false })).buffer);
+  assert.equal(absente.getWorksheet(NOM_FEUILLE_FINIS).getCell("A3").value, TEXTE_FINIS_NON_FOURNIS);
 });
 
 console.log(`\n${n} vérifications OK (exemple issu des tests, données fictives)`);

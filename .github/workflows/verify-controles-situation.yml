@@ -1,0 +1,24 @@
+name: Verify Tableau d'avancement — contrôles avant réunion
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'scripts/verif-controles-situation.mjs'
+      - '.github/workflows/verify-controles-situation.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Alertes « À vérifier avant la réunion », seuils existants, contrôles impossibles visibles (données fictives)
+        run: node scripts/verif-controles-situation.mjs

@@ -325,6 +325,16 @@ test("5f. mécanisme générique : une base sur un chantier non requis s'appliqu
   connue(c.O, 0.1 + 3500 / 10000, "O = base + documents après la base");
 });
 
+test("2g. tâche 1b : colonne A = « #n° d'affaire » ProGBat, code du devis et rattachement au survol", () => {
+  const avecAffaire = devis.map((d) => (d.id === 1 ? { ...d, affaire: "61", motifNature: "Principal : test.", motifRattachement: "Rattaché par test." } : d));
+  const sa = calculerSituationAvancement(entree({ devis: avecAffaire }));
+  const a = ligne(sa, cleLigneDevis(1)).cellules.A;
+  assert.equal(a.valeur, "#61");
+  assert.match(a.source, /devis D-001 \(principal\)/);
+  assert.match(a.source, /Rattaché par test\./);
+  assert.equal(ligne(sa, cleLigneDevis(2)).cellules.A.valeur, "D-002", "sans affaire : le code du devis");
+});
+
 // ─── 6. Workflow ────────────────────────────────────────────────────────────
 test("6. branché dans un workflow GitHub", () => {
   const wf = ".github/workflows/verify-situation-avancement.yml";
