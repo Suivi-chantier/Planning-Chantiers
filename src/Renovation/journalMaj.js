@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-12",
+    type: "amelioration",
+    titre: "Retours du terrain et Notes des ouvriers : pensés pour le téléphone",
+    pages: [{ id: "retours-terrain", label: "Retours du terrain" }, { id: "notes-ouvriers", label: "Notes des ouvriers" }],
+    quoi: "Sur téléphone, les deux pages se parcourent au doigt de haut en bas. Retours du terrain : la semaine se change avec de vrais boutons, le choix du chantier prend toute la largeur, et le nom de l'ouvrage ou de la tâche s'affiche en entier au lieu d'être coupé. Notes des ouvriers : les filtres (types, chantiers, ouvriers) passent chacun sur sa ligne, une note s'ouvre d'un toucher, les photos s'affichent en grille qui tient dans l'écran, la zone de réponse prend toute la largeur avec un grand bouton « Répondre » dessous, et « Marquer traitée » / « Rouvrir » deviennent de grands boutons. Les mêmes améliorations s'appliquent aux « Notes du terrain » de la fiche chantier.",
+    comment: "Rien à faire : ouvrir la page sur le téléphone. Sur ordinateur, rien ne change. Toucher une photo l'ouvre en grand.",
+  },
+  {
+    date: "2026-12-12",
     type: "correctif",
     titre: "Planning sur téléphone : toute la page défile, la liste des chantiers n'est plus coincée sous le bandeau",
     pages: [{ id: "planning", label: "Planning" }],
