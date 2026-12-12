@@ -285,7 +285,7 @@ les contrôles GitHub verts, puis mise en ligne seule (règle par défaut).
 | 4b | Bouton « Exporter en Excel » sur une situation (brouillon ou validée), nom `PROFERO_AVANCEMENT_JJMMAA.xlsx`. | en ligne | Contrôles | Fichier du 30/11/26 exporté sur la base réelle, relu (formules recalculées, totaux), comparé au classeur de l'intervenante. | n° 600 (fusionnée le 12/12/2026) |
 | 5a | Script d'import des situations 31/10/26, 15/11/26 et 30/11/26 du classeur, et de la base Briollay au 30/11/26 — simulation seule (transaction annulée). | en ligne | Contrôles | Simulation : totaux (marchés, à provisionner) identiques à l'Excel pour chaque situation. | n° 603 (fusionnée le 12/12/2026) |
 | 5b | Import réel des trois situations et de la base Briollay. | en ligne (données en base) | **Arrêt obligatoire** (reprise de données) | Totaux en base identiques à l'Excel ; Briollay affiche « base intervenante 30/11 + x points ». | aucune (pas de code modifié) |
-| 5c | L'écran lit les bases recalées enregistrées (`situations_avancement_bases`) : Briollay affiche « base intervenante 30/11 + x points gagnés » au lieu de « base à reprendre » ; les « points gagnés » passent à l'export (Remarque). | en cours | Contrôles | Situation brouillon du 15/12/26 sur la base réelle : 7 lignes Briollay calculées depuis la base, valeurs et survol relevés dans le compte rendu. | — |
+| 5c | L'écran lit les bases recalées enregistrées (`situations_avancement_bases`) : Briollay affiche « base intervenante 30/11 + x points gagnés » au lieu de « base à reprendre » ; les « points gagnés » passent à l'export (Remarque). | en ligne | Contrôles | Situation brouillon du 15/12/26 sur la base réelle : 7 lignes Briollay calculées depuis la base, valeurs et survol relevés dans le compte rendu. | n° 612 (fusionnée le 12/12/2026) |
 | 6a | Bascule des lecteurs du % facturé (relevé journalier, Bilan semaine, diagramme financier) sur la nouvelle source. | en cours (préparation, sans fusion) | **Accord de François** (étape 6) | Tableau avant / après du % facturé et de la « situation à facturer » sur tous les chantiers actifs. | — |
 | 6b | Retrait de l'ancien onglet saisi à la main ; bloc `etats_financiers` conservé en base. Entrée dans `journalMaj.js`. | à faire | Contrôles | Ancien onglet absent, bloc JSON toujours présent en base. | — |
 
@@ -526,6 +526,13 @@ les contrôles GitHub verts, puis mise en ligne seule (règle par défaut).
   recopiée) ; l'import a utilisé la lecture openpyxl vérifiée (0 écart sur
   57 000 cases). Sans effet sur les données importées ; à corriger seulement
   si le script doit resservir.
+
+- **12/12/2026 — tâche 5c : arrêt sur commande refusée puis reprise.** Une
+  commande d'exploration (liste de dossier et variables d'environnement, pour
+  chercher un accès direct à la base) a été refusée ; arrêt conforme. Reprise
+  décidée par le pilote sans refaire la commande ni chercher d'autre accès :
+  preuve faite avec les relevés journaliers stockés, lus par l'outil SQL,
+  comme en 1b.
 
 ## Comptes rendus
 
@@ -857,3 +864,28 @@ les contrôles GitHub verts, puis mise en ligne seule (règle par défaut).
   classeur intervenante ».
 - 7 bases Briollay au 30/11/26 : 78, 82, 74, 71, 77, 22, 22 % ; facturé 68 % ;
   acompte 71 %.
+
+### Tâche 5c — Briollay part de la base de l'intervenante (en ligne, 12/12/2026)
+
+- Demande de fusion n° 612, fusionnée ; 91 contrôles verts du premier coup ;
+  déploiement de production terminé. Aucune écriture en base.
+- Visible : sur un brouillon, Briollay affiche « base intervenante 30/11 +
+  x points gagnés dans l'appli » (survol et Remarque de l'export) ; le
+  contrôle « points en baisse » est actif. Entrée `journalMaj.js`.
+- Preuve au 12/12/2026, base réelle (E de l'appli lu dans les relevés
+  journaliers stockés ; l'écran le recalcule depuis le phasage, écart possible
+  de quelques points) :
+
+| Appartement | Base 30/11 | Points gagnés | E | O | R | À provisionner |
+|---|---|---|---|---|---|---|
+| 1 (D-250023) | 78 % | +3,3 | 81,3 % | 68 % | 71 % | 2 984,95 € |
+| 2 (D-250024) | 82 % | +1,8 | 83,8 % | 68 % | 71 % | 4 286,47 € |
+| 3 (D-250025) | 74 % | 0 (pas de relevé depuis le 29/10) | 74,0 % | 68 % | 71 % | 1 038,74 € |
+| 4 (D-250026) | 71 % | 0 (pas de relevé depuis le 29/10) | 71,0 % | 68 % | 71 % | 481,67 € |
+| 5 (D-250027) | 77 % | 0 | 77,0 % | 68 % | 71 % | 1 369,39 € |
+| 6 (D-250028) | 22 % | +11,2 (depuis le 07/12) | 33,2 % | 68 % | 71 % | −6 471,15 € |
+| 7 (D-250029) | 22 % | +15,0 (depuis le 07/12) | 37,0 % | 68 % | 71 % | −6 063,95 € |
+
+- Aucune facture ProGBat après le 30/11 sur ces devis : O et R restent à la
+  base. Appartements 6 et 7 facturés d'avance (signalés par le contrôle).
+- Détail de texte non corrigé : « 0 points » au survol.
