@@ -34,6 +34,7 @@ import { supabase } from "../supabase";
 // une modification arrivée entre-temps.
 import { sauvegarderPhasage, MESSAGE_ERREUR_ECRITURE } from "./phasageEcriture.mjs";
 import { Icon, InputNombre } from "../ui";
+import { useIsMobile } from "../hooks";
 import {
   CheckCircle2, AlertTriangle, Clock, X,
   Plus, Trash2, Split, PlusCircle, Lock, LockOpen, ArrowRightLeft,
@@ -292,6 +293,10 @@ function AlerteBox({ icon, text, T }) {
 
 function PageValidation({ chantiers = [], ouvriers = [], tauxHoraires = {}, T, branch = "renovation", profil, initialDate = null, onInitialDateConsumed }) {
   const acc = getBranchAccent(branch);
+  // Téléphone (< 768 px, même seuil que le Planning) : la page défile d'un
+  // bloc, boutons d'au moins 40 px, fenêtres qui tiennent dans l'écran.
+  const isMobile = useIsMobile();
+  const doigt = isMobile ? { minHeight: 44 } : null;
   // Chantiers proposés au conducteur quand il corrige ou bascule un compte
   // rendu (listes de choix de la modale) : ceux de nos équipes seulement
   // (règle chantierNosEquipes.mjs ; un chantier sous-traité n'a pas d'heures
@@ -1502,7 +1507,8 @@ function PageValidation({ chantiers = [], ouvriers = [], tauxHoraires = {}, T, b
   }
 
   return (
-    <div className="page-padding" style={{ flex: 1, overflowY: "auto", padding: "24px 28px", background: T.bg }}>
+    <div className="page-padding" data-validation-defilement style={{ flex: 1, overflowY: "auto", padding: "24px 28px", background: T.bg, minHeight: 0,
+      WebkitOverflowScrolling: "touch", ...(isMobile ? { overflowX: "hidden" } : null) }}>
       {/* Conflit d'écriture sur le phasage. Aucun bouton de forçage : on
           recharge la version récente, puis on refait la validation. */}
       {conflitPhasage && (
@@ -1517,7 +1523,7 @@ function PageValidation({ chantiers = [], ouvriers = [], tauxHoraires = {}, T, b
           <button onClick={async () => { await load(); setConflitPhasage(false); }} style={{
             marginLeft: "auto", padding: "7px 14px", borderRadius: RADIUS.sm || 6, border: "none",
             background: "#e15a5a", color: "#fff", fontFamily: "inherit",
-            fontSize: 12, fontWeight: 800, cursor: "pointer",
+            fontSize: 12, fontWeight: 800, cursor: "pointer", ...doigt,
           }}>Recharger la version récente</button>
         </div>
       )}
@@ -1538,7 +1544,7 @@ function PageValidation({ chantiers = [], ouvriers = [], tauxHoraires = {}, T, b
             <button onClick={() => setShowHistorique(true)} style={{
               padding: "4px 10px", borderRadius: RADIUS.md,
               border: "1px solid rgba(178,116,22,0.4)", background: "transparent", color: "#b27416",
-              fontSize: 12, fontWeight: 600, cursor: "pointer", fontFamily: "inherit",
+              fontSize: 12, fontWeight: 600, cursor: "pointer", fontFamily: "inherit", ...doigt,
             }}>Historique ({cloture.historique.length})</button>
           )}
         </div>
@@ -1558,6 +1564,7 @@ function PageValidation({ chantiers = [], ouvriers = [], tauxHoraires = {}, T, b
                 border: "1px solid rgba(245,166,35,0.4)",
                 background: "rgba(245,166,35,0.10)", color: "#b27416",
                 fontSize: 13, fontWeight: 700, cursor: "pointer", fontFamily: "inherit",
+                ...(isMobile ? { minHeight: 44, flex: 1, justifyContent: "center" } : null),
               }}>
                 <Icon as={LockOpen} size={14}/> Rouvrir
               </button>
@@ -1568,6 +1575,7 @@ function PageValidation({ chantiers = [], ouvriers = [], tauxHoraires = {}, T, b
                 border: `1px solid ${acc.border}`,
                 background: acc.bg10, color: acc.accent,
                 fontSize: 13, fontWeight: 700, cursor: "pointer", fontFamily: "inherit",
+                ...(isMobile ? { minHeight: 44, flex: 1, justifyContent: "center" } : null),
               }}>
                 <Icon as={Lock} size={14}/> Clôturer la journée
               </button>
@@ -1647,6 +1655,7 @@ function PageValidation({ chantiers = [], ouvriers = [], tauxHoraires = {}, T, b
             background: T.surface, color: T.text,
             borderRadius: RADIUS.lg || 12, width: "100%", maxWidth: 480,
             border: `1px solid ${T.border}`,
+            ...(isMobile ? { maxHeight: "calc(100dvh - 20px)", overflowY: "auto" } : null),
           }}>
             <div style={{ padding: "14px 20px", borderBottom: `1px solid ${T.border}`, display: "flex", alignItems: "center", gap: 8 }}>
               <Icon as={LockOpen} size={16} color="#b27416"/>
@@ -1664,16 +1673,19 @@ function PageValidation({ chantiers = [], ouvriers = [], tauxHoraires = {}, T, b
                   width: "100%", padding: "8px 12px", borderRadius: RADIUS.md,
                   border: `1px solid ${T.border}`, background: T.inputBg || T.surface, color: T.text,
                   fontSize: 14, fontFamily: "inherit", outline: "none",
+                  ...(isMobile ? { minHeight: 44, fontSize: 16 } : null),
                 }}
               />
             </div>
             <div style={{ padding: "12px 20px", borderTop: `1px solid ${T.border}`, display: "flex", justifyContent: "flex-end", gap: 8 }}>
               <button onClick={() => { setShowReopenModal(false); setReopenMotif(""); }} style={{
+                ...(isMobile ? { minHeight: 44, flex: 1 } : null),
                 padding: "8px 16px", borderRadius: RADIUS.md,
                 border: `1px solid ${T.border}`, background: "transparent", color: T.text,
                 cursor: "pointer", fontFamily: "inherit", fontSize: 13,
               }}>Annuler</button>
               <button onClick={rouvrirJournee} disabled={clotureBusy || !reopenMotif.trim()} style={{
+                ...(isMobile ? { minHeight: 44, flex: 1 } : null),
                 padding: "8px 16px", borderRadius: RADIUS.md,
                 border: "none", background: "#b27416", color: "#fff",
                 cursor: clotureBusy ? "wait" : "pointer", fontFamily: "inherit", fontSize: 13, fontWeight: 700,
@@ -1692,14 +1704,15 @@ function PageValidation({ chantiers = [], ouvriers = [], tauxHoraires = {}, T, b
         }}>
           <div onClick={e => e.stopPropagation()} style={{
             background: T.surface, color: T.text,
-            borderRadius: RADIUS.lg || 12, width: "100%", maxWidth: 560, maxHeight: "80vh", overflowY: "auto",
+            borderRadius: RADIUS.lg || 12, width: "100%", maxWidth: 560, maxHeight: isMobile ? "calc(100dvh - 20px)" : "80vh", overflowY: "auto",
             border: `1px solid ${T.border}`,
           }}>
             <div style={{ padding: "14px 20px", borderBottom: `1px solid ${T.border}`, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
               <span style={{ fontWeight: 700, fontSize: 15 }}>Historique — {dateLabel(dateFilter)}</span>
-              <button onClick={() => setShowHistorique(false)} style={{
+              <button onClick={() => setShowHistorique(false)} aria-label="Fermer" style={{
                 background: "transparent", border: "none", cursor: "pointer", padding: 4,
                 color: T.textSub, display: "flex", alignItems: "center",
+                ...(isMobile ? { width: 40, height: 40, justifyContent: "center", flexShrink: 0 } : null),
               }}><Icon as={X} size={18}/></button>
             </div>
             <div style={{ padding: 16 }}>
@@ -1752,6 +1765,8 @@ function ModaleRapport({
   classement = null, classements = {}, position = null, suivant = null, onValiderEtSuivant = null, onOuvrir = () => {},
   rapportsOuvrierJour = [], rapportsChantierJour = [], heuresAttendues = null, lots = [], tauxFGJour = null,
 }) {
+  // Téléphone (< 768 px) : une colonne, cibles d'au moins 40 px, texte d'au moins 12 px.
+  const isMobile = useIsMobile();
   // État local éditable : copie indépendante de rapport.taches[] pour ne pas
   // toucher au déclaratif d'origine de l'ouvrier (trace préservée).
   const [lignes, setLignes] = useState([]);
@@ -2088,9 +2103,11 @@ function ModaleRapport({
   const updateIndirect = (idx, patch) => setIndirectes(prev => prev.map((x, i) => i === idx ? { ...x, ...patch } : x));
 
   return (
-    <div style={{ position: "fixed", inset: 0, zIndex: 200, background: T.bg, color: T.text, overflowY: "auto" }}>
+    <div data-validation-detail-defilement style={{ position: "fixed", inset: 0, zIndex: 200, background: T.bg, color: T.text, overflowY: "auto", WebkitOverflowScrolling: "touch",
+      ...(isMobile ? { overflowX: "hidden" } : null) }}>
       <div>
         <EnteteDetail
+          isMobile={isMobile}
           rapport={rapport} classement={classement} titreDate={dateLabel(rapport.date_rapport)}
           position={position} suivant={suivant} T={T} acc={acc} verrouille={verrouille} validating={validating}
           onRetour={onClose}
@@ -2107,7 +2124,7 @@ function ModaleRapport({
                 title={journeeCloturee ? "Journée clôturée — rouvre-la d'abord" : "Rouvrir ce rapport pour corriger une erreur"}
                 style={{
                   display: "inline-flex", alignItems: "center", gap: 6,
-                  padding: "8px 16px", borderRadius: RADIUS.md,
+                  padding: "8px 16px", borderRadius: RADIUS.md, minHeight: isMobile ? 44 : undefined,
                   border: `1px solid ${T.border}`, background: "transparent", color: T.text,
                   cursor: (validating || journeeCloturee) ? "not-allowed" : "pointer",
                   fontFamily: "inherit", fontSize: 13, fontWeight: 700,
@@ -2123,17 +2140,20 @@ function ModaleRapport({
             </span>
           ) : null}
         />
-        <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 340px", gap: 18, padding: "14px 22px 30px", maxWidth: 1440, margin: "0 auto", alignItems: "start" }}>
+        {/* Téléphone : une seule colonne (tâches puis colonne latérale), marge
+            basse pour la barre « Valider » fixée en bas de l'écran. */}
+        <div data-validation-detail-grille style={{ display: "grid", gridTemplateColumns: isMobile ? "minmax(0, 1fr)" : "minmax(0, 1fr) 340px", gap: isMobile ? 12 : 18,
+          padding: isMobile ? "10px 8px 120px" : "14px 22px 30px", maxWidth: 1440, margin: "0 auto", alignItems: "start" }}>
         <div style={{ minWidth: 0, background: T.surface, border: `1px solid ${T.border}`, borderRadius: RADIUS.lg || 12 }}>
         {/* Alertes */}
         {alertes.length > 0 && (
-          <div style={{ padding: "12px 20px 0", display: "flex", flexDirection: "column", gap: 6 }}>
+          <div style={{ padding: isMobile ? "12px 10px 0" : "12px 20px 0", display: "flex", flexDirection: "column", gap: 6 }}>
             {alertes.map((a, i) => <AlerteBox key={i} icon={a.icon} text={a.text} T={T}/>)}
           </div>
         )}
 
         {/* Tâches éditables */}
-        <div style={{ padding: "16px 20px" }}>
+        <div style={{ padding: isMobile ? "14px 10px" : "16px 20px" }}>
           <h3 style={{ margin: "0 0 8px", fontSize: 13, fontWeight: 700, textTransform: "uppercase", letterSpacing: .5, color: T.textSub }}>
             Tâches du rapport — correction & avancement
           </h3>
@@ -2193,8 +2213,8 @@ function ModaleRapport({
         </div>
 
         {/* Heures indirectes */}
-        <div style={{ padding: "0 20px 16px" }}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
+        <div style={{ padding: isMobile ? "0 10px 16px" : "0 20px 16px" }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8, gap: 8 }}>
             <h3 style={{ margin: 0, fontSize: 13, fontWeight: 700, textTransform: "uppercase", letterSpacing: .5, color: T.textSub }}>
               Heures indirectes (optionnel)
             </h3>
@@ -2203,7 +2223,7 @@ function ModaleRapport({
                 display: "inline-flex", alignItems: "center", gap: 4,
                 padding: "4px 10px", border: `1px solid ${T.border}`, borderRadius: RADIUS.md,
                 background: "transparent", color: T.text, cursor: "pointer",
-                fontFamily: "inherit", fontSize: 12,
+                fontFamily: "inherit", fontSize: 12, minHeight: isMobile ? 40 : undefined, flexShrink: 0,
               }}>
                 <Icon as={Plus} size={12}/> Ajouter
               </button>
@@ -2217,7 +2237,7 @@ function ModaleRapport({
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               {indirectes.map((li, i) => (
                 <div key={i} style={{
-                  display: "grid", gridTemplateColumns: "1fr 90px 32px",
+                  display: "grid", gridTemplateColumns: isMobile ? "minmax(0, 1fr) 84px 40px" : "1fr 90px 32px",
                   gap: 8, alignItems: "center",
                 }}>
                   <input
@@ -2225,7 +2245,7 @@ function ModaleRapport({
                     value={li.motif}
                     onChange={e => updateIndirect(i, { motif: e.target.value })}
                     disabled={verrouille}
-                    style={inputStyle(T)}
+                    style={inputStyle(T, isMobile)}
                   />
                   <input
                     type="number" placeholder="Heures"
@@ -2233,11 +2253,12 @@ function ModaleRapport({
                     onChange={e => updateIndirect(i, { heures: e.target.value })}
                     disabled={verrouille}
                     step="0.25" min="0"
-                    style={{ ...inputStyle(T), textAlign: "right" }}
+                    style={{ ...inputStyle(T, isMobile), textAlign: "right" }}
                   />
-                  <button onClick={() => removeIndirect(i)} disabled={verrouille} style={{
+                  <button onClick={() => removeIndirect(i)} disabled={verrouille} aria-label="Supprimer cette ligne d'heures indirectes" style={{
                     background: "transparent", border: "none", cursor: "pointer",
                     color: "#e05c5c", padding: 4, display: "flex", alignItems: "center", justifyContent: "center",
+                    ...(isMobile ? { width: 40, height: 40 } : null),
                   }}>
                     <Icon as={Trash2} size={14}/>
                   </button>
@@ -2249,7 +2270,7 @@ function ModaleRapport({
 
         {/* Photos générales du chantier */}
         {Array.isArray(rapport.photos_chantier) && rapport.photos_chantier.length > 0 && (
-          <div style={{ padding: "0 20px 16px" }}>
+          <div style={{ padding: isMobile ? "0 10px 16px" : "0 20px 16px" }}>
             <h3 style={{ margin: "0 0 8px", fontSize: 13, fontWeight: 700, textTransform: "uppercase", letterSpacing: .5, color: T.textSub }}>
               Photos générales ({rapport.photos_chantier.length})
               {Array.isArray(rapport.photos_fin_journee) && rapport.photos_fin_journee.length > 0
@@ -2269,7 +2290,7 @@ function ModaleRapport({
         )}
 
         {/* Totaux */}
-        <div style={{ padding: "12px 20px", borderTop: `1px solid ${T.border}`, fontSize: 13, color: T.textSub }}>
+        <div style={{ padding: isMobile ? "12px 10px" : "12px 20px", borderTop: `1px solid ${T.border}`, fontSize: 13, color: T.textSub }}>
           Total : <strong style={{ color: T.text }}>{fmtH(totalHTaches + totalHIndirect + totalHTrajet)}h</strong>
           {totalHTrajet > 0 && <span> (dont {fmtH(totalHTrajet)}h trajet{nbChantiersDuJour > 1 ? `, quote-part de ${fmtH(trajetMin / 60)}h pondérée au temps passé` : ""})</span>}
           {" · "}Coût MO : <strong style={{ color: T.text }}>{totalCout.toFixed(2)}€</strong>
@@ -2278,6 +2299,7 @@ function ModaleRapport({
         </div>
 
         <ColonneLaterale
+          isMobile={isMobile}
           rapport={rapport} rapportsOuvrierJour={rapportsOuvrierJour} rapportsChantierJour={rapportsChantierJour}
           heuresAttendues={heuresAttendues} classements={classements} T={T} acc={acc} onOuvrir={onOuvrir}
           correction={!verrouille ? (
@@ -2288,7 +2310,8 @@ function ModaleRapport({
                   <select
                     value={rapport.chantier_id || ""}
                     onChange={e => { if (e.target.value) onChangerChantier?.(e.target.value); }}
-                    style={{ padding: "5px 8px", borderRadius: RADIUS.md, border: `1px solid ${T.border}`, background: T.inputBg || T.surface, color: T.text, fontSize: 12.5, fontFamily: "inherit" }}
+                    style={{ padding: "5px 8px", borderRadius: RADIUS.md, border: `1px solid ${T.border}`, background: T.inputBg || T.surface, color: T.text, fontSize: 12.5, fontFamily: "inherit",
+                      ...(isMobile ? { minHeight: 40, fontSize: 16 } : null) }}
                   >
                     {!chantiers.some(c => String(c.id) === String(rapport.chantier_id)) && (
                       <option value={rapport.chantier_id || ""}>{libelleCourt(rapport.chantier_nom || rapport.chantier_id || "(inconnu)", 60)}</option>
@@ -2302,7 +2325,7 @@ function ModaleRapport({
               <button onClick={ajouterLigne} style={{
                 display: "inline-flex", alignItems: "center", gap: 6, alignSelf: "flex-start",
                 padding: "6px 12px", borderRadius: RADIUS.md, border: `1px solid ${T.border}`, background: "transparent",
-                color: T.text, fontFamily: "inherit", fontSize: 12.5, cursor: "pointer",
+                color: T.text, fontFamily: "inherit", fontSize: 12.5, cursor: "pointer", minHeight: isMobile ? 40 : undefined,
               }}><Icon as={Plus} size={13}/> Ajouter une tâche</button>
             </div>
           ) : null}
@@ -2373,6 +2396,8 @@ function LigneEditable({
   qte = null, suiviQte = null, qteRapport = 0, termineeRapport = false, onQte = () => {},
   avancementActuel, autres, onChange, onChangeTache, onSplit, onRemove, onBasculer,
 }) {
+  // Téléphone (< 768 px) : une colonne, cibles d'au moins 40 px, texte d'au moins 12 px.
+  const isMobile = useIsMobile();
   const phasesById = useMemo(() => Object.fromEntries((phases || []).map(p => [p.id, p])), [phases]);
   // Groupe les tâches par `groupe` : libellé d'ouvrage (V2) ou id de phase (V1).
   const tachesParGroupe = useMemo(() => {
@@ -2395,22 +2420,24 @@ function LigneEditable({
   })();
 
   return (
-    <div style={{
+    <div data-validation-ligne-editable style={{
       display: "grid",
-      gridTemplateColumns: "1fr 80px 110px 60px",
-      gap: 8, alignItems: "start",
-      padding: "10px 12px", borderRadius: RADIUS.md,
+      // Téléphone : la tâche sur toute la largeur, heures et avancement côte à
+      // côte, puis les boutons Découper / Basculer / Supprimer en ligne.
+      gridTemplateColumns: isMobile ? "minmax(0, 1fr) minmax(0, 1fr)" : "1fr 80px 110px 60px",
+      gap: isMobile ? 10 : 8, alignItems: "start",
+      padding: isMobile ? "10px" : "10px 12px", borderRadius: RADIUS.md,
       background: T.widgetBg || T.bg, border: `1px solid ${T.border}`,
     }}>
       {/* Colonne gauche : tâche + sélecteur */}
-      <div style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
-        <div style={{ fontSize: 13, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+      <div style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 4, ...(isMobile ? { gridColumn: "1 / -1" } : null) }}>
+        <div style={{ fontSize: isMobile ? 14 : 13, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: isMobile ? "normal" : "nowrap" }}>
           {ligne.planifie || "(sans titre)"}
         </div>
         {(() => {
           const tp = ligne.tache_id ? (tachesPlan || []).find(t => String(t.id) === String(ligne.tache_id)) : null;
           return tp?.nom_devis && tp.nom_devis !== tp.nom
-            ? <div title={tp.nom_devis} style={{ fontSize: 11, color: T.textMuted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>Devis : {tp.nom_devis}</div>
+            ? <div title={tp.nom_devis} style={{ fontSize: isMobile ? 12 : 11, color: T.textMuted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>Devis : {tp.nom_devis}</div>
             : null;
         })()}
         <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
@@ -2423,6 +2450,7 @@ function LigneEditable({
               padding: "4px 6px", borderRadius: RADIUS.md,
               border: `1px solid ${T.border}`, background: T.inputBg || T.surface, color: T.text,
               fontSize: 12, fontFamily: "inherit",
+              ...(isMobile ? { minHeight: 40, fontSize: 16, flexBasis: "100%" } : null),
             }}
           >
             {ligne.proposition && (
@@ -2450,7 +2478,7 @@ function LigneEditable({
         <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
           {libre && !aCreer && (
             <span style={{
-              fontSize: 10, fontWeight: 600, padding: "1px 6px", borderRadius: 999,
+              fontSize: isMobile ? 12 : 10, fontWeight: 600, padding: "1px 6px", borderRadius: 999,
               background: "rgba(245,166,35,0.15)", color: "#b27416", textTransform: "uppercase", letterSpacing: .3,
             }}>
               Tâche libre
@@ -2458,7 +2486,7 @@ function LigneEditable({
           )}
           {ligne.origine === "phasage" && (
             <span title="Tâche non prévue au planning, choisie par l'ouvrier dans le phasage du chantier (nouveau compte rendu)" style={{
-              fontSize: 10, fontWeight: 600, padding: "1px 6px", borderRadius: 999,
+              fontSize: isMobile ? 12 : 10, fontWeight: 600, padding: "1px 6px", borderRadius: 999,
               background: "rgba(139,92,246,0.14)", color: "#7c3aed", textTransform: "uppercase", letterSpacing: .3,
             }}>
               Ajoutée par l'ouvrier
@@ -2466,7 +2494,7 @@ function LigneEditable({
           )}
           {ligne._autoMatched && (
             <span title={`Auto-détecté (similarité ${Math.round((ligne._autoMatchScore || 0) * 100)}%) — vérifie et corrige si besoin`} style={{
-              fontSize: 10, fontWeight: 600, padding: "1px 6px", borderRadius: 999,
+              fontSize: isMobile ? 12 : 10, fontWeight: 600, padding: "1px 6px", borderRadius: 999,
               background: "rgba(80,200,120,0.15)", color: "#22a060", textTransform: "uppercase", letterSpacing: .3,
               cursor: "help",
             }}>
@@ -2475,7 +2503,7 @@ function LigneEditable({
           )}
           {ligne.bascule_depuis && (
             <span title={`Heures basculées depuis « ${ligne.bascule_depuis.chantier_nom || ligne.bascule_depuis.chantier_id} » par ${ligne.bascule_depuis.par || "?"} — à rattacher au plan de CE chantier`} style={{
-              fontSize: 10, fontWeight: 600, padding: "1px 6px", borderRadius: 999,
+              fontSize: isMobile ? 12 : 10, fontWeight: 600, padding: "1px 6px", borderRadius: 999,
               background: "rgba(77,184,255,0.15)", color: "#2a8fd6", textTransform: "uppercase", letterSpacing: .3,
               cursor: "help",
             }}>
@@ -2484,7 +2512,7 @@ function LigneEditable({
           )}
           {Array.isArray(ligne.bascules) && ligne.bascules.length > 0 && (
             <span title={ligne.bascules.map(b => `${fmtH(b.heures)}h → « ${b.vers_chantier_nom || b.vers_chantier_id} » (${b.par || "?"})`).join("\n")} style={{
-              fontSize: 10, fontWeight: 600, padding: "1px 6px", borderRadius: 999,
+              fontSize: isMobile ? 12 : 10, fontWeight: 600, padding: "1px 6px", borderRadius: 999,
               background: "rgba(77,184,255,0.15)", color: "#2a8fd6", textTransform: "uppercase", letterSpacing: .3,
               cursor: "help",
             }}>
@@ -2492,7 +2520,7 @@ function LigneEditable({
             </span>
           )}
           {autres.length > 0 && (
-            <span style={{ fontSize: 11, color: T.textSub }}>
+            <span style={{ fontSize: isMobile ? 12 : 11, color: T.textSub }}>
               Aussi pointée par : {autres.map((a, i) => (
                 <span key={i}>
                   {i > 0 && " · "}
@@ -2505,7 +2533,7 @@ function LigneEditable({
               la précision (formulaire bêta). Une ligne avec un motif et sans
               remarque est complète. */}
           {explicationLigne(ligne) && (
-            <span style={{ fontSize: 11, color: T.text, fontStyle: "italic" }}>
+            <span style={{ fontSize: isMobile ? 12 : 11, color: T.text, fontStyle: "italic" }}>
               💬 {explicationLigne(ligne)}
             </span>
           )}
@@ -2513,7 +2541,7 @@ function LigneEditable({
             const d = depassementAffichable(ligne);
             return (
               <span title={d ? "Relevé au moment de la saisie de l'ouvrier" : "La ligne a été réaffectée, découpée ou ses heures corrigées : le relevé d'origine ne s'applique plus, seul le motif de l'ouvrier est conservé."} style={{
-                fontSize: 11, fontWeight: 600, padding: "1px 7px", borderRadius: 999,
+                fontSize: isMobile ? 12 : 11, fontWeight: 600, padding: "1px 7px", borderRadius: 999,
                 background: "rgba(225,90,90,0.12)", color: "#c0392b",
               }}>
                 {d ? `${fmtH(d.heures_avant + d.heures_jour)}h sur ${fmtH(d.heures_vendues)}h prévues : ` : "Motif de dépassement : "}
@@ -2533,14 +2561,14 @@ function LigneEditable({
             heures={ligne.heures} valide={valide} T={T} onQte={onQte}/>
         )}
         {!qte && ligne.quantite_declaree != null && (
-          <span style={{ fontSize: 11, color: T.textSub }}>
+          <span style={{ fontSize: isMobile ? 12 : 11, color: T.textSub }}>
             Posé déclaré : {fmtQuantite(ligne.quantite_declaree)} {ligne.unite_declaree || ""} — non utilisé : cette tâche se suit en pourcentage.
           </span>
         )}
         {ligne.photo_apres_manquante && (
           <span title={ligne.photo_apres_raison === "hors_connexion" ? "Le téléphone de l'ouvrier était hors connexion à l'envoi"
             : ligne.photo_apres_raison === "bouton" ? "L'ouvrier a indiqué ne pas pouvoir envoyer la photo" : ""} style={{
-            alignSelf: "flex-start", fontSize: 10.5, fontWeight: 700, padding: "1px 7px", borderRadius: 999,
+            alignSelf: "flex-start", fontSize: isMobile ? 12 : 10.5, fontWeight: 700, padding: "1px 7px", borderRadius: 999,
             background: "rgba(245,166,35,0.15)", color: "#b27416",
           }}>
             Photo « après » manquante{ligne.photo_apres_raison === "hors_connexion" ? " (hors connexion)" : ligne.photo_apres_raison === "bouton" ? " (signalé par l'ouvrier)" : ""}
@@ -2550,7 +2578,7 @@ function LigneEditable({
             jour — un désaccord est signalé ici, au conducteur de trancher. */}
         {ligne.collegue?.ouvrier && (
           <span style={{
-            alignSelf: "flex-start", fontSize: 10.5, fontWeight: 700, padding: "1px 7px", borderRadius: 999,
+            alignSelf: "flex-start", fontSize: isMobile ? 12 : 10.5, fontWeight: 700, padding: "1px 7px", borderRadius: 999,
             background: ligne.collegue.accord ? "rgba(80,200,120,0.15)" : "rgba(224,92,92,0.15)",
             color: ligne.collegue.accord ? "#2f8f57" : "#c0392b",
           }}>
@@ -2572,7 +2600,7 @@ function LigneEditable({
                   <img src={url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}/>
                   {apres && (
                     <span style={{ position: "absolute", left: 0, right: 0, bottom: 0, background: "#166534", color: "#fff",
-                      fontSize: 8.5, fontWeight: 800, textAlign: "center", textTransform: "uppercase", letterSpacing: .3 }}>après</span>
+                      fontSize: isMobile ? 12 : 8.5, fontWeight: 800, textAlign: "center", textTransform: "uppercase", letterSpacing: .3 }}>après</span>
                   )}
                 </a>
               );
@@ -2583,17 +2611,17 @@ function LigneEditable({
 
       {/* Heures */}
       <div>
-        <label style={miniLabel(T)}>Heures</label>
+        <label style={miniLabel(T, isMobile)}>Heures</label>
         <InputNombre
           min="0"
           valeur={ligne.heures ?? ""}
           onValeur={n => onChange({ heures: n === null ? "" : n })} vide={""}
           onWheel={e => e.currentTarget.blur()}
           disabled={valide}
-          style={{ ...inputStyle(T), textAlign: "right" }}
+          style={{ ...inputStyle(T, isMobile), textAlign: "right" }}
         />
         {Math.abs((parseFloat(ligne.heures) || 0) - (parseFloat(ligne.heures_origine) || 0)) > 0.001 && (
-          <div style={{ fontSize: 10, color: "#e05c5c", marginTop: 2, fontWeight: 700 }}>
+          <div style={{ fontSize: isMobile ? 12 : 10, color: "#e05c5c", marginTop: 2, fontWeight: 700 }}>
             Déclaré {fmtH(ligne.heures_origine)}h → retenu {fmtH(ligne.heures)}h
           </div>
         )}
@@ -2601,7 +2629,7 @@ function LigneEditable({
 
       {/* Avancement déclaré + arbitré */}
       <div>
-        <label style={miniLabel(T)}>
+        <label style={miniLabel(T, isMobile)}>
           Av. arbitré
           {ligne.avancement_declare != null && (
             <span style={{ marginLeft: 4, fontWeight: 400, color: T.textSub }}>
@@ -2616,30 +2644,31 @@ function LigneEditable({
             entier onValeur={n => onChange({ avancement_arbitre: n === null ? "" : Math.max(0, Math.min(100, n)) })} vide={""}
             disabled={valide || (!ligne.tache_id && !aCreer) || !!qte}
             style={{
-              ...inputStyle(T), textAlign: "right",
+              ...inputStyle(T, isMobile), textAlign: "right",
               borderColor: baisse ? "#e05c5c" : T.border,
             }}
           />
-          <span style={{ fontSize: 11, color: T.textSub }}>%</span>
+          <span style={{ fontSize: isMobile ? 12 : 11, color: T.textSub }}>%</span>
         </div>
         {avancementActuel != null && (
-          <div style={{ fontSize: 10, color: baisse ? "#e05c5c" : T.textSub, marginTop: 2 }}>
+          <div style={{ fontSize: isMobile ? 12 : 10, color: baisse ? "#e05c5c" : T.textSub, marginTop: 2 }}>
             Plan : {avancementActuel}%{baisse ? " · baisse !" : ""}
           </div>
         )}
       </div>
 
       {/* Actions */}
-      <div style={{ display: "flex", flexDirection: "column", gap: 4, alignItems: "flex-end" }}>
-        <button onClick={onSplit} disabled={valide} title="Découper : répartir sur les tâches du phasage" style={iconBtnStyle(T)}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 4, alignItems: "flex-end",
+        ...(isMobile ? { gridColumn: "1 / -1", flexDirection: "row", justifyContent: "flex-end", gap: 8 } : null) }}>
+        <button onClick={onSplit} disabled={valide} title="Découper : répartir sur les tâches du phasage" aria-label="Découper : répartir sur les tâches du phasage" style={iconBtnStyle(T, isMobile)}>
           <Icon as={Split} size={14}/>
         </button>
         {onBasculer && (
-          <button onClick={onBasculer} disabled={valide} title="Basculer tout ou partie de ces heures vers un autre chantier (erreur de chantier de l'ouvrier)" style={{ ...iconBtnStyle(T), color: "#2a8fd6" }}>
+          <button onClick={onBasculer} disabled={valide} aria-label="Basculer vers un autre chantier" title="Basculer tout ou partie de ces heures vers un autre chantier (erreur de chantier de l'ouvrier)" style={{ ...iconBtnStyle(T, isMobile), color: "#2a8fd6" }}>
             <Icon as={ArrowRightLeft} size={14}/>
           </button>
         )}
-        <button onClick={onRemove} disabled={valide} title="Supprimer la ligne" style={{ ...iconBtnStyle(T), color: "#e05c5c" }}>
+        <button onClick={onRemove} disabled={valide} title="Supprimer la ligne" aria-label="Supprimer la ligne" style={{ ...iconBtnStyle(T, isMobile), color: "#e05c5c" }}>
           <Icon as={Trash2} size={14}/>
         </button>
       </div>
@@ -2652,13 +2681,15 @@ function LigneEditable({
 // préremplie et modifiable (>= 0), cumul avant → après, avancement résultant,
 // case « Tâche terminée » (100 %, prime sur le cumul) et alertes.
 function BlocQuantite({ qte, suivi, qteRapport, termineeRapport, heures, valide, T, onQte }) {
+  // Téléphone (< 768 px) : une colonne, cibles d'au moins 40 px, texte d'au moins 12 px.
+  const isMobile = useIsMobile();
   const bleu = "#1d4ed8";
   const apres = apresValidation(suivi, qteRapport, termineeRapport);
   const u = suivi.unite;
   const ecart = ecartTerminee({ terminee: apres.terminee, cumul: apres.cumul, quantite: suivi.quantite, unite: u });
   return (
     <div style={{ marginTop: 4, padding: "8px 10px", borderRadius: RADIUS.md, background: "rgba(37,99,235,0.06)", border: "1px solid rgba(37,99,235,0.3)" }}>
-      <div style={{ fontSize: 10.5, fontWeight: 800, color: bleu, textTransform: "uppercase", letterSpacing: .4 }}>
+      <div style={{ fontSize: isMobile ? 12 : 10.5, fontWeight: 800, color: bleu, textTransform: "uppercase", letterSpacing: .4 }}>
         Suivi en quantité · {u}
       </div>
       <div style={{ fontSize: 12, color: T.text, marginTop: 3 }}>
@@ -2668,40 +2699,40 @@ function BlocQuantite({ qte, suivi, qteRapport, termineeRapport, heures, valide,
               (cumul déjà à {fmtQuantite(suivi.cumul)} {u}) : quantité ajoutée préremplie ci-dessous.</>}
       </div>
       {qte.uniteDifferente && (
-        <div style={{ fontSize: 11, color: "#e05c5c", fontWeight: 700 }}>
+        <div style={{ fontSize: isMobile ? 12 : 11, color: "#e05c5c", fontWeight: 700 }}>
           Déclaré dans une autre unité que celle de la tâche ({u}) : vérifie la quantité validée.
         </div>
       )}
       {!suivi.allumee && (
-        <div style={{ fontSize: 11, color: T.textSub, marginTop: 2 }}>
+        <div style={{ fontSize: isMobile ? 12 : 11, color: T.textSub, marginTop: 2 }}>
           Premier relevé en quantité sur cette tâche : point de départ fixé à {fmtQuantite(suivi.depart)} {u}
           {" "}({Math.round(Number(suivi.tache?.avancement) || 0)} % × {fmtQuantite(suivi.quantite)} {u}).
         </div>
       )}
       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginTop: 6 }}>
-        <label style={{ ...miniLabel(T), margin: 0 }}>Quantité validée</label>
+        <label style={{ ...miniLabel(T, isMobile), margin: 0 }}>Quantité validée</label>
         <InputNombre min="0" valeur={qte.validee ?? ""}
           onValeur={n => onQte({ validee: n === null ? 0 : Math.max(0, n) })} vide={""}
           onWheel={e => e.currentTarget.blur()} disabled={valide}
-          style={{ ...inputStyle(T), width: 90, textAlign: "right", padding: "4px 8px" }}/>
+          style={{ ...inputStyle(T, isMobile), width: 90, textAlign: "right", padding: "4px 8px" }}/>
         <span style={{ fontSize: 12, color: T.textSub }}>{u}</span>
       </div>
       <div style={{ fontSize: 12, color: T.text, marginTop: 6 }}>
         Cumul : {fmtQuantite(suivi.cumul)} → <strong>{libelleQuantite(apres.cumul, suivi.quantite, u)}</strong> · <strong>{apres.avancement} %</strong>
       </div>
-      <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: T.text, marginTop: 4 }}>
+      <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: T.text, marginTop: 4, ...(isMobile ? { minHeight: 40, fontSize: 13 } : null) }}>
         <input type="checkbox" checked={!!qte.terminee || suivi.terminee} disabled={valide || suivi.terminee}
           onChange={e => onQte({ terminee: e.target.checked })}/>
         Tâche terminée (100 %){suivi.terminee ? " — déjà marquée terminée" : ""}
       </label>
-      {ecart && <div style={{ fontSize: 11.5, color: T.textSub, marginTop: 2 }}>La tâche sera {ecart}.</div>}
+      {ecart && <div style={{ fontSize: isMobile ? 12 : 11.5, color: T.textSub, marginTop: 2 }}>La tâche sera {ecart}.</div>}
       {apres.cumul > suivi.quantite + 1e-9 && (
-        <div style={{ fontSize: 11.5, color: "#b27416", fontWeight: 700, marginTop: 2 }}>
+        <div style={{ fontSize: isMobile ? 12 : 11.5, color: "#b27416", fontWeight: 700, marginTop: 2 }}>
           Cumul au-delà de la quantité prévue au devis ({fmtQuantite(suivi.quantite)} {u}).
         </div>
       )}
       {(parseFloat(heures) || 0) <= 0 && quantiteValide(qte.validee) > 0 && (
-        <div style={{ fontSize: 11.5, color: "#e05c5c", fontWeight: 700, marginTop: 2 }}>
+        <div style={{ fontSize: isMobile ? 12 : 11.5, color: "#e05c5c", fontWeight: 700, marginTop: 2 }}>
           0 h sur cette ligne : la quantité ne sera pas enregistrée (une quantité suit les heures).
         </div>
       )}
@@ -2719,19 +2750,22 @@ const libelleOuvrageOption = (o) => `${o.code ? `${o.code} · ` : ""}${libelleCo
 
 function BlocProposition({ ligne, T, valide, ouvragesPlan, phasageOuvrages = [], bibliotheque = [], tachesPrevuesJour = [],
   ouvrier, dejaCreee, suggestion, onChange, onChangeTache }) {
+  // Téléphone (< 768 px) : une colonne, cibles d'au moins 40 px, texte d'au moins 12 px.
+  const isMobile = useIsMobile();
   const p = ligne.proposition || {};
   const c = ligne.creation;
   const violet = "#7c3aed";
   const setCreation = (patch) => onChange({ creation: { ...c, ...patch } });
   const ouvrageConnu = !c?.ouvrage_id || ouvragesPlan.some(o => String(o.id) === String(c.ouvrage_id));
-  const champ = { ...inputStyle(T), padding: "5px 8px", fontSize: 12.5 };
+  const champ = { ...inputStyle(T, isMobile), padding: "5px 8px", fontSize: isMobile ? 16 : 12.5 };
   const bouton = {
+    ...(isMobile ? { minHeight: 40 } : null),
     padding: "4px 10px", borderRadius: RADIUS.md, border: `1px solid ${violet}`, background: "transparent",
     color: violet, cursor: valide ? "default" : "pointer", fontFamily: "inherit", fontSize: 12, fontWeight: 700,
   };
   return (
     <div style={{ marginTop: 4, padding: "8px 10px", borderRadius: RADIUS.md, background: "rgba(139,92,246,0.07)", border: "1px solid rgba(139,92,246,0.35)" }}>
-      <div style={{ fontSize: 10.5, fontWeight: 800, color: violet, textTransform: "uppercase", letterSpacing: .4 }}>
+      <div style={{ fontSize: isMobile ? 12 : 10.5, fontWeight: 800, color: violet, textTransform: "uppercase", letterSpacing: .4 }}>
         Nouvelle tâche proposée{ouvrier ? ` par ${ouvrier}` : ""}
       </div>
       <div style={{ fontSize: 12, color: T.text, marginTop: 3, lineHeight: 1.45 }}>
@@ -2758,9 +2792,9 @@ function BlocProposition({ ligne, T, valide, ouvragesPlan, phasageOuvrages = [],
       ) : valide ? (
         <div style={{ marginTop: 6, fontSize: 12, color: T.textSub }}>Non créée.</div>
       ) : (
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, marginTop: 8 }}>
+        <div style={{ display: "grid", gridTemplateColumns: isMobile ? "minmax(0, 1fr)" : "1fr 1fr", gap: 6, marginTop: 8 }}>
           <div style={{ gridColumn: "1 / -1" }}>
-            <label style={miniLabel(T)}>Nom de la tâche créée</label>
+            <label style={miniLabel(T, isMobile)}>Nom de la tâche créée</label>
             <input type="text" value={c.nom || ""} onChange={e => onChange({ creation: { ...c, nom: e.target.value }, planifie: e.target.value })} style={champ}/>
           </div>
           <div style={{ gridColumn: "1 / -1" }}>
@@ -2770,7 +2804,7 @@ function BlocProposition({ ligne, T, valide, ouvragesPlan, phasageOuvrages = [],
           </div>
           {!c.cas && <>
           <div style={{ gridColumn: "1 / -1" }}>
-            <label style={miniLabel(T)}>Ouvrage</label>
+            <label style={miniLabel(T, isMobile)}>Ouvrage</label>
             <select value={c.ouvrage_id || ouvragesPlan.find(o => o.divers)?.id || ""} onChange={e => setCreation({ ouvrage_id: e.target.value || null })} style={champ}>
               {!ouvrageConnu && <option value={c.ouvrage_id}>⚠ Ouvrage proposé introuvable sur ce chantier — choisis-en un</option>}
               {ouvragesPlan.map(o => (
@@ -2778,13 +2812,13 @@ function BlocProposition({ ligne, T, valide, ouvragesPlan, phasageOuvrages = [],
               ))}
             </select>
             {!ouvrageConnu && (
-              <div style={{ fontSize: 11, color: "#e05c5c", fontWeight: 700, marginTop: 2 }}>
+              <div style={{ fontSize: isMobile ? 12 : 11, color: "#e05c5c", fontWeight: 700, marginTop: 2 }}>
                 L'ouvrage proposé n'existe plus dans ce phasage : la validation sera refusée tant qu'un autre n'est pas choisi.
               </div>
             )}
           </div>
           <div>
-            <label style={miniLabel(T)}>Nature</label>
+            <label style={miniLabel(T, isMobile)}>Nature</label>
             <select value={c.nature || ""} onChange={e => {
               const nature = e.target.value || null;
               const parDefaut = horsDevisParDefaut(nature);
@@ -2799,7 +2833,7 @@ function BlocProposition({ ligne, T, valide, ouvragesPlan, phasageOuvrages = [],
             Hors devis : ne consomme pas les heures prévues de l'ouvrage
           </label>
           </>}
-          <div style={{ gridColumn: "1 / -1", fontSize: 11, color: T.textSub }}>
+          <div style={{ gridColumn: "1 / -1", fontSize: isMobile ? 12 : 11, color: T.textSub }}>
             Sera créée à la validation du rapport{c.cas === "B" ? " (heures normales comme poids, ajoutée en cours de chantier)" : c.cas === "C" ? " dans « Divers / hors devis », à arbitrer" : " (sans heures prévues)"}, au nom de {ouvrier || "l'ouvrier"}.
           </div>
         </div>
@@ -2818,18 +2852,22 @@ function BlocProposition({ ligne, T, valide, ouvragesPlan, phasageOuvrages = [],
 // ─── Sous-modale création nouvelle tâche du plan ─────────────────────────────
 
 function CreerTacheModale({ state, setState, phases, ouvragesPlan = [], phasageOuvrages = [], bibliotheque = [], T, acc, onValider, onClose }) {
+  // Téléphone (< 768 px) : une colonne, cibles d'au moins 40 px, texte d'au moins 12 px.
+  const isMobile = useIsMobile();
   return (
     <div onClick={onClose} style={{
       position: "fixed", inset: 0, zIndex: 300,
       background: "rgba(0,0,0,0.65)",
       display: "flex", alignItems: "center", justifyContent: "center",
-      padding: 16,
+      padding: isMobile ? 10 : 16,
     }}>
       <div onClick={e => e.stopPropagation()} style={{
         background: T.surface, color: T.text,
         borderRadius: RADIUS.lg || 12,
         width: "100%", maxWidth: 480,
         border: `1px solid ${T.border}`,
+        // Téléphone : la fenêtre tient dans l'écran et défile dans son cadre.
+        ...(isMobile ? { maxHeight: "calc(100dvh - 20px)", overflowY: "auto" } : null),
       }}>
         <div style={{
           padding: "14px 20px", borderBottom: `1px solid ${T.border}`,
@@ -2839,22 +2877,23 @@ function CreerTacheModale({ state, setState, phases, ouvragesPlan = [], phasageO
             <Icon as={PlusCircle} size={18} color={acc.accent}/>
             <span style={{ fontWeight: 700, fontSize: 15 }}>Créer une tâche du plan</span>
           </div>
-          <button onClick={onClose} style={{
+          <button onClick={onClose} aria-label="Fermer" style={{
             background: "transparent", border: "none", cursor: "pointer", padding: 4,
             color: T.textSub, display: "flex", alignItems: "center",
+            ...(isMobile ? { width: 40, height: 40, justifyContent: "center" } : null),
           }}>
             <Icon as={X} size={18}/>
           </button>
         </div>
-        <div style={{ padding: 20, display: "flex", flexDirection: "column", gap: 12 }}>
+        <div style={{ padding: isMobile ? 14 : 20, display: "flex", flexDirection: "column", gap: 12 }}>
           <div>
-            <label style={miniLabel(T)}>Nom de la tâche</label>
+            <label style={miniLabel(T, isMobile)}>Nom de la tâche</label>
             <input
               type="text" autoFocus
               value={state.nom || ""}
               onChange={e => setState({ ...state, nom: e.target.value })}
               placeholder="Ex: Pose carrelage salle de bain"
-              style={inputStyle(T)}
+              style={inputStyle(T, isMobile)}
             />
           </div>
           {state.useOuvrages ? (
@@ -2863,11 +2902,11 @@ function CreerTacheModale({ state, setState, phases, ouvragesPlan = [], phasageO
                 nom={state.nom} ouvrages={phasageOuvrages} bibliotheque={bibliotheque} T={T}/>
               {!state.cas && <>
               <div>
-                <label style={miniLabel(T)}>Ouvrage</label>
+                <label style={miniLabel(T, isMobile)}>Ouvrage</label>
                 <select
                   value={state.ouvrage_id || ouvragesPlan.find(o => o.divers)?.id || ""}
                   onChange={e => setState({ ...state, ouvrage_id: e.target.value || null })}
-                  style={inputStyle(T)}
+                  style={inputStyle(T, isMobile)}
                 >
                   {ouvragesPlan.map(o => (
                     <option key={o.id || "__divers__"} value={o.id || ""}>{libelleOuvrageOption(o)}{o.id ? "" : " (sera créé)"}</option>
@@ -2875,7 +2914,7 @@ function CreerTacheModale({ state, setState, phases, ouvragesPlan = [], phasageO
                 </select>
               </div>
               <div>
-                <label style={miniLabel(T)}>Nature</label>
+                <label style={miniLabel(T, isMobile)}>Nature</label>
                 <select
                   value={state.nature || ""}
                   onChange={e => {
@@ -2883,7 +2922,7 @@ function CreerTacheModale({ state, setState, phases, ouvragesPlan = [], phasageO
                     const parDefaut = horsDevisParDefaut(nature);
                     setState({ ...state, nature, hors_devis: parDefaut == null ? state.hors_devis : parDefaut });
                   }}
-                  style={inputStyle(T)}
+                  style={inputStyle(T, isMobile)}
                 >
                   <option value="">Non renseignée</option>
                   {NATURES_TACHE.map(n => <option key={n.code} value={n.code}>{n.label} — {n.description}</option>)}
@@ -2897,11 +2936,11 @@ function CreerTacheModale({ state, setState, phases, ouvragesPlan = [], phasageO
             </>
           ) : (
             <div>
-              <label style={miniLabel(T)}>Phase</label>
+              <label style={miniLabel(T, isMobile)}>Phase</label>
               <select
                 value={state.phase_id || ""}
                 onChange={e => setState({ ...state, phase_id: e.target.value })}
-                style={inputStyle(T)}
+                style={inputStyle(T, isMobile)}
               >
                 {phases.map(p => (
                   <option key={p.id} value={p.id}>{p.emoji ? `${p.emoji} ` : ""}{p.label}</option>
@@ -2913,13 +2952,13 @@ function CreerTacheModale({ state, setState, phases, ouvragesPlan = [], phasageO
               (le champ était affiché mais ignoré). */}
           {!state.useOuvrages && (
             <div>
-              <label style={miniLabel(T)}>Heures prévues (optionnel)</label>
+              <label style={miniLabel(T, isMobile)}>Heures prévues (optionnel)</label>
               <input
                 type="number" step="0.5" min="0"
                 value={state.heures_vendues || ""}
                 onChange={e => setState({ ...state, heures_vendues: e.target.value })}
                 placeholder="0"
-                style={{ ...inputStyle(T), textAlign: "right" }}
+                style={{ ...inputStyle(T, isMobile), textAlign: "right" }}
               />
             </div>
           )}
@@ -2929,14 +2968,14 @@ function CreerTacheModale({ state, setState, phases, ouvragesPlan = [], phasageO
           display: "flex", justifyContent: "flex-end", gap: 8,
         }}>
           <button onClick={onClose} style={{
-            padding: "8px 16px", borderRadius: RADIUS.md,
+            padding: "8px 16px", borderRadius: RADIUS.md, minHeight: isMobile ? 44 : undefined, flex: isMobile ? 1 : undefined,
             border: `1px solid ${T.border}`, background: "transparent", color: T.text,
             cursor: "pointer", fontFamily: "inherit", fontSize: 13,
           }}>
             Annuler
           </button>
           <button onClick={onValider} style={{
-            padding: "8px 16px", borderRadius: RADIUS.md,
+            padding: "8px 16px", borderRadius: RADIUS.md, minHeight: isMobile ? 44 : undefined, flex: isMobile ? 1 : undefined,
             border: "none", background: acc.accent, color: "#fff",
             cursor: "pointer", fontFamily: "inherit", fontSize: 13, fontWeight: 700,
           }}>
@@ -2954,6 +2993,8 @@ function CreerTacheModale({ state, setState, phases, ouvragesPlan = [], phasageO
 // reste (s'il y en a) demeure sur la ligne courante.
 
 function BasculerChantierModale({ state, setState, ligne, rapport, chantiers, busy, T, acc, onValider, onClose }) {
+  // Téléphone (< 768 px) : une colonne, cibles d'au moins 40 px, texte d'au moins 12 px.
+  const isMobile = useIsMobile();
   const heuresLigne = parseFloat(ligne.heures) || 0;
   const h = parseFloat(state.heures) || 0;
   const reste = Math.max(0, Math.round((heuresLigne - h) * 100) / 100);
@@ -2967,13 +3008,15 @@ function BasculerChantierModale({ state, setState, ligne, rapport, chantiers, bu
       position: "fixed", inset: 0, zIndex: 300,
       background: "rgba(0,0,0,0.65)",
       display: "flex", alignItems: "center", justifyContent: "center",
-      padding: 16,
+      padding: isMobile ? 10 : 16,
     }}>
       <div onClick={e => e.stopPropagation()} style={{
         background: T.surface, color: T.text,
         borderRadius: RADIUS.lg || 12,
         width: "100%", maxWidth: 480,
         border: `1px solid ${T.border}`,
+        // Téléphone : la fenêtre tient dans l'écran et défile dans son cadre.
+        ...(isMobile ? { maxHeight: "calc(100dvh - 20px)", overflowY: "auto" } : null),
       }}>
         <div style={{
           padding: "14px 20px", borderBottom: `1px solid ${T.border}`,
@@ -2983,26 +3026,27 @@ function BasculerChantierModale({ state, setState, ligne, rapport, chantiers, bu
             <Icon as={ArrowRightLeft} size={18} color={acc.accent}/>
             <span style={{ fontWeight: 700, fontSize: 15 }}>Basculer vers un autre chantier</span>
           </div>
-          <button onClick={onClose} style={{
+          <button onClick={onClose} aria-label="Fermer" style={{
             background: "transparent", border: "none", cursor: "pointer", padding: 4,
             color: T.textSub, display: "flex", alignItems: "center",
+            ...(isMobile ? { width: 40, height: 40, justifyContent: "center" } : null),
           }}>
             <Icon as={X} size={18}/>
           </button>
         </div>
-        <div style={{ padding: 20, display: "flex", flexDirection: "column", gap: 12 }}>
+        <div style={{ padding: isMobile ? 14 : 20, display: "flex", flexDirection: "column", gap: 12 }}>
           <div style={{ fontSize: 13, color: T.textSub }}>
             <strong style={{ color: T.text }}>{rapport.ouvrier}</strong> a déclaré{" "}
             <strong style={{ color: T.text }}>{fmtH(heuresLigne)}h</strong> sur « {libelleCourt(ligne.planifie || "(sans nom)", 60)} »
             pour le chantier <strong style={{ color: T.text }}>{rapport.chantier_nom || rapport.chantier_id}</strong>.
           </div>
           <div>
-            <label style={miniLabel(T)}>Chantier de destination</label>
+            <label style={miniLabel(T, isMobile)}>Chantier de destination</label>
             <select
               autoFocus
               value={state.chantierId || ""}
               onChange={e => setState({ ...state, chantierId: e.target.value })}
-              style={inputStyle(T)}
+              style={inputStyle(T, isMobile)}
             >
               <option value="">— Choisir un chantier —</option>
               {liste.map(c => (
@@ -3011,15 +3055,15 @@ function BasculerChantierModale({ state, setState, ligne, rapport, chantiers, bu
             </select>
           </div>
           <div>
-            <label style={miniLabel(T)}>Heures à basculer</label>
+            <label style={miniLabel(T, isMobile)}>Heures à basculer</label>
             <InputNombre
               min="0"
               valeur={state.heures ?? ""}
               onValeur={n => setState({ ...state, heures: n === null ? "" : n })} vide={""}
               onWheel={e => e.currentTarget.blur()}
-              style={{ ...inputStyle(T), textAlign: "right" }}
+              style={{ ...inputStyle(T, isMobile), textAlign: "right" }}
             />
-            <div style={{ fontSize: 11, color: T.textSub, marginTop: 4 }}>
+            <div style={{ fontSize: isMobile ? 12 : 11, color: T.textSub, marginTop: 4 }}>
               {h <= 0
                 ? "Indique le nombre d'heures réellement passées sur l'autre chantier."
                 : tout
@@ -3041,14 +3085,14 @@ function BasculerChantierModale({ state, setState, ligne, rapport, chantiers, bu
           display: "flex", justifyContent: "flex-end", gap: 8,
         }}>
           <button onClick={onClose} disabled={busy} style={{
-            padding: "8px 16px", borderRadius: RADIUS.md,
+            padding: "8px 16px", borderRadius: RADIUS.md, minHeight: isMobile ? 44 : undefined, flex: isMobile ? 1 : undefined,
             border: `1px solid ${T.border}`, background: "transparent", color: T.text,
             cursor: "pointer", fontFamily: "inherit", fontSize: 13,
           }}>
             Annuler
           </button>
           <button onClick={onValider} disabled={busy || !state.chantierId || h <= 0} style={{
-            padding: "8px 16px", borderRadius: RADIUS.md,
+            padding: "8px 16px", borderRadius: RADIUS.md, minHeight: isMobile ? 44 : undefined, flex: isMobile ? 1 : undefined,
             border: "none", background: acc.accent, color: "#fff",
             cursor: busy || !state.chantierId || h <= 0 ? "not-allowed" : "pointer",
             opacity: busy || !state.chantierId || h <= 0 ? .6 : 1,
@@ -3064,20 +3108,23 @@ function BasculerChantierModale({ state, setState, ligne, rapport, chantiers, bu
 
 // ─── Styles inline réutilisables ─────────────────────────────────────────────
 
-const inputStyle = (T) => ({
+// `mobile` (téléphone) : champs de 40 px de haut en 16 px (pas de zoom
+// automatique du navigateur), boutons icônes de 40 px, libellés de 12 px.
+const inputStyle = (T, mobile = false) => ({
   width: "100%", padding: "6px 8px", borderRadius: RADIUS.md,
   border: `1px solid ${T.border}`, background: T.inputBg || T.surface, color: T.text,
   fontSize: 13, fontFamily: "inherit",
+  ...(mobile ? { minHeight: 40, fontSize: 16 } : null),
 });
 
-const miniLabel = (T) => ({
-  display: "block", fontSize: 10, color: T.textSub,
+const miniLabel = (T, mobile = false) => ({
+  display: "block", fontSize: mobile ? 12 : 10, color: T.textSub,
   textTransform: "uppercase", letterSpacing: .3, marginBottom: 2, fontWeight: 600,
 });
 
-const iconBtnStyle = (T) => ({
+const iconBtnStyle = (T, mobile = false) => ({
   background: "transparent", border: `1px solid ${T.border}`, borderRadius: RADIUS.md,
-  width: 26, height: 26, cursor: "pointer", color: T.textSub,
+  width: mobile ? 40 : 26, height: mobile ? 40 : 26, cursor: "pointer", color: T.textSub,
   display: "flex", alignItems: "center", justifyContent: "center",
 });
 

@@ -18,7 +18,7 @@ import React, { useState, useEffect, useRef, useCallback, useMemo } from "react"
 import { supabase } from "../supabase";
 import { getBranchAccent, RADIUS } from "../constants";
 import { Icon } from "../ui";
-import { useDirtyGuard } from "../hooks";
+import { useDirtyGuard, useIsMobile } from "../hooks";
 import { modifierTodos } from "./todosDonnees.js";
 import { patchCoche } from "./tableauDeBordOperation.js";
 import { getAssignes, estAssigne, echeanceLabel, envoyerEmailsTerminee, envoyerEmailsMaj } from "../todoUtils";
@@ -335,6 +335,21 @@ function LigneTache({ todo, T, acc, accentTexte, monEmail, onToggle, onToggleSou
 const BAS_DEFAUT = 96;
 const DROITE_DEFAUT = 24;
 
+// Téléphone (12/12/2026) : la bulle « Mes tâches » (≈ 150 px de large)
+// recouvrait les boutons en bas des pages et des fenêtres. Sous le seuil
+// mobile, elle devient un rond de 48 px (icône + nombre de tâches), reste
+// au-dessus de la barre de navigation basse et toujours dans l'écran (une
+// position enregistrée sur ordinateur peut être hors de l'écran du
+// téléphone), et passe SOUS les fenêtres (z-index 190 < fenêtres ≥ 200).
+export const BULLE_MOBILE = { taille: 48, basMin: 82, droite: 12, zIndex: 190 };
+
+export function positionBulleMobile(pos, largeurEcran, hauteurEcran) {
+  const t = BULLE_MOBILE.taille;
+  const right = Math.max(8, Math.min(Math.max(8, largeurEcran - t - 8), pos?.right ?? BULLE_MOBILE.droite));
+  const bottom = Math.max(BULLE_MOBILE.basMin, Math.min(Math.max(BULLE_MOBILE.basMin, hauteurEcran - t - 8), pos?.bottom ?? BULLE_MOBILE.basMin));
+  return { right, bottom };
+}
+
 export default function BulleTodo({
   T,
   profil,
@@ -343,6 +358,7 @@ export default function BulleTodo({
   onOuvrirPageTodo = null,
 }) {
   const acc = getBranchAccent(branch);
+  const isMobile = useIsMobile();
   const themeClair = luminance(T?.bg) > 0.6;
   const accentTexte = themeClair ? assombrir(acc.accent, 0.62) : acc.accent;
   const monEmail = profil?.email || null;
@@ -469,7 +485,7 @@ export default function BulleTodo({
   const onPointerDown = (e) => {
     dragState.current = {
       dragging: true, moved: false,
-      startX: e.clientX, startY: e.clientY, startPos: { ...pos },
+      startX: e.clientX, startY: e.clientY, startPos: { ...posAffichee },
     };
     e.currentTarget.setPointerCapture?.(e.pointerId);
   };
@@ -495,6 +511,12 @@ export default function BulleTodo({
     e.currentTarget.releasePointerCapture?.(e.pointerId);
   };
 
+  // Position réellement affichée : sur téléphone, ramenée dans l'écran et
+  // au-dessus de la barre de navigation basse.
+  const posAffichee = isMobile && typeof window !== "undefined"
+    ? positionBulleMobile(pos, window.innerWidth, window.innerHeight)
+    : pos;
+
   // Pas d'email de profil → aucune tâche assignable, on ne rend rien.
   if (!monEmail) return null;
 
@@ -503,8 +525,8 @@ export default function BulleTodo({
 
   const ongletBtn = (id, label, n, couleur) => (
     <button key={id} onClick={() => setOnglet(id)} style={{
-      padding: "5px 11px", borderRadius: RADIUS.pill, cursor: "pointer", fontFamily: "inherit",
-      fontSize: 11, fontWeight: 800,
+      padding: isMobile ? "8px 14px" : "5px 11px", borderRadius: RADIUS.pill, cursor: "pointer", fontFamily: "inherit",
+      fontSize: isMobile ? 13 : 11, fontWeight: 800, minHeight: isMobile ? 40 : undefined,
       border: `1.5px solid ${onglet === id ? (couleur || acc.accent) : T.border}`,
       background: onglet === id ? (couleur ? couleur + "22" : acc.bg10) : "transparent",
       color: onglet === id ? (couleur || accentTexte) : T.textSub,
@@ -520,12 +542,17 @@ export default function BulleTodo({
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
-        aria-label="Ouvrir mes tâches (bulle déplaçable)"
+        aria-label={`Ouvrir mes tâches (${nbActives} à faire, bulle déplaçable)`}
         title="Glisse pour déplacer · Clique pour ouvrir mes tâches"
+        data-bulle-todo-mobile={isMobile ? "" : undefined}
         style={{
-          position: "fixed", bottom: pos.bottom, right: pos.right, zIndex: 900,
+          position: "fixed", bottom: posAffichee.bottom, right: posAffichee.right,
+          zIndex: isMobile ? BULLE_MOBILE.zIndex : 900,
           display: "inline-flex", alignItems: "center", gap: 8,
-          padding: "12px 18px", borderRadius: 999,
+          ...(isMobile
+            ? { width: BULLE_MOBILE.taille, height: BULLE_MOBILE.taille, padding: 0, justifyContent: "center", gap: 0 }
+            : { padding: "12px 18px" }),
+          borderRadius: 999,
           background: acc.accent, color: acc.onAccent,
           border: "none", fontFamily: "inherit", fontSize: 13, fontWeight: 800,
           boxShadow: `0 14px 32px rgba(0,0,0,0.35), 0 0 0 2px ${acc.bg20}`,
@@ -533,12 +560,13 @@ export default function BulleTodo({
         }}
       >
         <Icon as={ListTodo} size={17} strokeWidth={2.3} style={{ pointerEvents: "none" }}/>
-        <span style={{ pointerEvents: "none" }}>Mes tâches</span>
+        {!isMobile && <span style={{ pointerEvents: "none" }}>Mes tâches</span>}
         <span style={{
-          fontSize: 11, fontWeight: 800, pointerEvents: "none",
-          background: nbRetard > 0 ? "#e05c5c" : "rgba(0,0,0,0.12)",
-          color: nbRetard > 0 ? "#fff" : acc.onAccent,
-          padding: "2px 8px", borderRadius: 999,
+          fontSize: isMobile ? 12 : 11, fontWeight: 800, pointerEvents: "none",
+          background: nbRetard > 0 ? "#e05c5c" : (isMobile ? acc.onAccent : "rgba(0,0,0,0.12)"),
+          color: nbRetard > 0 ? "#fff" : (isMobile ? acc.accent : acc.onAccent),
+          padding: isMobile ? "1px 6px" : "2px 8px", borderRadius: 999,
+          ...(isMobile ? { position: "absolute", top: -4, right: -4, minWidth: 20, textAlign: "center", boxSizing: "border-box" } : null),
         }}>{nbActives}</span>
       </button>
 
@@ -573,13 +601,15 @@ export default function BulleTodo({
                   {nbActives} à faire{nbRetard > 0 ? ` · ${nbRetard} en retard` : ""} · {profil?.nom || monEmail}
                 </div>
               </div>
-              <button onClick={load} title="Rafraîchir" style={{
+              <button onClick={load} title="Rafraîchir" aria-label="Rafraîchir" style={{
                 background: "transparent", border: "none", cursor: "pointer",
                 color: T.textMuted, padding: 6, display: "flex",
+                ...(isMobile ? { minWidth: 40, minHeight: 40, alignItems: "center", justifyContent: "center" } : null),
               }}><Icon as={RefreshCw} size={15}/></button>
-              <button onClick={() => setOpen(false)} title="Fermer" style={{
+              <button onClick={() => setOpen(false)} title="Fermer" aria-label="Fermer" style={{
                 background: "transparent", border: "none", cursor: "pointer",
                 color: T.textMuted, padding: 6, display: "flex",
+                ...(isMobile ? { minWidth: 40, minHeight: 40, alignItems: "center", justifyContent: "center" } : null),
               }}><Icon as={X} size={18}/></button>
             </div>
 
@@ -619,7 +649,7 @@ export default function BulleTodo({
             {onOuvrirPageTodo && (
               <div style={{ padding: "12px 18px", borderTop: `1px solid ${T.border}`, flexShrink: 0 }}>
                 <button onClick={() => { setOpen(false); onOuvrirPageTodo(); }} style={{
-                  width: "100%", padding: "10px", borderRadius: RADIUS.lg, cursor: "pointer",
+                  width: "100%", padding: "10px", borderRadius: RADIUS.lg, cursor: "pointer", minHeight: isMobile ? 44 : undefined,
                   border: `1px solid ${acc.border}`, background: acc.bg10, color: accentTexte,
                   fontFamily: "inherit", fontSize: 12, fontWeight: 800,
                 }}>Ouvrir Notes &amp; To-do</button>

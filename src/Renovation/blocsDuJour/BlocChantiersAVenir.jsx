@@ -24,7 +24,7 @@ const ROUGE = "#e15a5a";
 const VERT = "#22c55e";
 
 export default function BlocChantiersAVenir(props) {
-  const { T, contexte, onOuvrirChantier = null } = props;
+  const { T, contexte, onOuvrirChantier = null, isMobile } = props;
   const chantiers = contexte?.chantiers;
   const cle = (chantiers || []).map((c) => `${c?.id}:${c?.statut || ""}:${c?.nom || ""}`).join("|");
   const [donnees, setDonnees] = useState({ cle: null, valeur: null, erreur: null });
@@ -65,7 +65,8 @@ export default function BlocChantiersAVenir(props) {
                   onKeyDown={ouvrir ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); ouvrir(); } } : undefined}
                   title={ouvrir ? `Ouvrir la fiche du chantier ${c.nom}` : undefined}
                   className={ouvrir ? "pops-row-clic" : undefined}
-                  style={{ border: `1px solid ${T.border}`, borderRadius: 10, padding: "8px 10px", minWidth: 0, cursor: ouvrir ? "pointer" : "default" }}>
+                  style={{ border: `1px solid ${T.border}`, borderRadius: 10, padding: "8px 10px", minWidth: 0, cursor: ouvrir ? "pointer" : "default",
+                    ...(isMobile ? { padding: "10px 12px", minHeight: 44, boxSizing: "border-box" } : {}) }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", minWidth: 0 }}>
                     <span style={{ width: 9, height: 9, borderRadius: 3, background: c.couleur || "#888", flexShrink: 0 }}/>
                     <span style={{ fontSize: FONT.sm.size, fontWeight: 700, color: T.text, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis",

@@ -41,6 +41,7 @@ import { loadOperations, loadGroupesTypes, loadEquipes, FONT, RADIUS, getBranchA
 import { Icon } from "../ui";
 import { CARD_SHADOW, MobileHero, StatusDot, MobileCard, MobileEmptyState, HeroTuile, HERO } from "../mobileUI";
 import { useIsMobile } from "../hooks";
+import { useDefilementListeFiche, styleBarreOngletsCollee, useRamenerAuxOngletsApresChangement } from "./PageChantiersDefilement.js";
 // Tâche 10 : cases du bandeau (module pur, valeurs déjà calculées).
 import { tuilesBandeauOperation, TONS_BANDEAU_OP } from "./bandeauOperation.js";
 import { QCD_COULEURS } from "./qcdAffichage.js";
@@ -571,6 +572,11 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
     actif: !!selection && !!onOpenChantier,
   });
   const isMobile = useIsMobile();
+  // Mobile (12/12/2026) : une opération s'ouvre en haut de sa page, le retour
+  // à la liste retrouve la position laissée, la barre d'onglets reste en haut
+  // de l'écran sur téléphone (PageChantiersDefilement.js).
+  const defilement = useDefilementListeFiche(selection ? selection.op.id : null);
+  useRamenerAuxOngletsApresChangement(defilement, onglet, selection ? selection.op.id : null, isMobile);
 
   // Lot 5 : répartition par statut CALCULÉ (statutOperation), une opération
   // dans un seul onglet ; « Sans chantier » a son onglet, toujours affiché.
@@ -620,13 +626,14 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
     const listeVide = operations !== null && etat.charge && operations.length === 0;
 
     return (
-      <div className="pops-list" style={{ flex: 1, overflowY: "auto", background: bg, padding: "28px 32px" }}>
+      <div className="pops-list" data-mobile-defilement="liste" ref={defilement.refConteneur} onScroll={defilement.surDefilementListe}
+        style={{ flex: 1, minHeight: 0, minWidth: 0, overflowY: "auto", WebkitOverflowScrolling: "touch", background: bg, padding: "28px 32px" }}>
         <style>{`
           .operation-card { transition: transform .18s, box-shadow .18s; cursor: pointer; border-radius: 16px; }
           .operation-card:hover { transform: translateY(-3px); box-shadow: 0 16px 34px rgba(16,24,40,0.14); }
           .operation-card:focus-visible { outline: 2px solid ${acc.accent}; outline-offset: 2px; }
           .pops-case:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-          @media(max-width:768px) { .operations-grid { grid-template-columns: 1fr !important; } .pops-list { padding: 14px 12px !important; } }
+          @media(max-width:768px) { .operations-grid { grid-template-columns: 1fr !important; } .pops-list { padding: 14px 12px 96px !important; } }
         `}</style>
 
         {creation === "operation" && (
@@ -660,6 +667,7 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
                     display: "inline-flex", alignItems: "center", gap: 7, padding: "8px 13px", flexShrink: 0,
                     borderRadius: RADIUS.md, border: "none", background: "#FFC300",
                     color: "#000", fontWeight: 800, fontSize: FONT.sm.size, cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap",
+                    ...(isMobile ? { minHeight: 40 } : null),
                   }}>
                     <Icon as={Plus} size={15}/> Nouvelle opération
                   </button>
@@ -669,6 +677,7 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
                     display: "inline-flex", alignItems: "center", gap: 7, padding: "8px 13px", flexShrink: 0,
                     borderRadius: RADIUS.md, border: "1px solid rgba(255,255,255,0.22)", background: "rgba(255,255,255,0.1)",
                     color: "#fff", fontWeight: 700, fontSize: FONT.sm.size, cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap",
+                    ...(isMobile ? { minHeight: 40 } : null),
                   }}>
                     <Icon as={Settings} size={15}/> {isMobile ? "Réglages" : "Ouvrir les Réglages"}
                   </button>
@@ -1150,13 +1159,14 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
   const td = { padding: "9px 10px", textAlign: "right", fontSize: FONT.sm.size, color: textSub, whiteSpace: "nowrap" };
 
   return (
-    <div className="pops-detail" style={{ flex: 1, overflowY: "auto", background: bg, padding: "24px 32px 40px" }}>
+    <div className="pops-detail" data-mobile-defilement="fiche" ref={defilement.refConteneur}
+      style={{ flex: 1, minHeight: 0, minWidth: 0, overflowY: "auto", WebkitOverflowScrolling: "touch", background: bg, padding: "24px 32px 40px" }}>
       {creation === "chantier" && (
         <ModaleNouveauChantier T={T} operation={op} chantiers={chantiers} setChantiers={setChantiers} onClose={() => setCreation(null)}
           onCree={() => setCreation(null)}/>
       )}
       <style>{`
-        @media(max-width:768px) { .pops-detail { padding: 14px 12px 30px !important; } .pops-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } .pops-actions { width: 100%; } .pops-export-menu { min-width: 0 !important; } .pops-titre h1 { font-size: 22px !important; } }
+        @media(max-width:768px) { .pops-detail { padding: 14px 12px 96px !important; } .pops-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } .pops-actions { width: 100%; } .pops-export-menu { min-width: 0 !important; } .pops-titre h1 { font-size: 22px !important; } }
         .pops-export-item:hover:not(:disabled) { background: rgba(128,128,128,0.12) !important; }
         .pops-row-clic:hover { background: ${acc.bg10}; }
         .p2-kpi-clic { transition: border-color .12s, transform .12s, box-shadow .12s; }
@@ -1191,6 +1201,7 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
         const itemExport = (busy) => ({
           display: "flex", alignItems: "center", gap: 9, width: "100%", textAlign: "left",
           padding: "9px 12px", border: "none", borderRadius: RADIUS.md, background: "transparent",
+          ...(isMobile ? { minHeight: 44 } : null),
           color: busy ? textMuted : text, fontSize: FONT.sm.size, fontWeight: 600,
           cursor: busy ? "default" : "pointer", fontFamily: "inherit",
         });
@@ -1302,9 +1313,11 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
             <MobileHero accent={acc.accent}
               eyebrow={
                 <span style={{ textTransform: "none", display: "inline-flex", alignItems: "center", gap: "4px 8px", flexWrap: "wrap" }}>
-                  <button type="button" onClick={() => ouvrirOp(null)} title="Revenir à la liste des opérations" style={{
+                  <button type="button" data-mobile-retour onClick={() => ouvrirOp(null)} title="Revenir à la liste des opérations" style={{
                     display: "inline-flex", alignItems: "center", gap: 4, background: "transparent", border: "none", padding: 0,
                     color: "#fff", fontFamily: "inherit", fontSize: "inherit", fontWeight: 800, cursor: "pointer",
+                    // Téléphone : cible assez grande pour le doigt (40 px).
+                    ...(isMobile ? { minHeight: 40, padding: "0 10px 0 0" } : null),
                   }}>
                     <Icon as={ArrowLeft} size={13}/> Opérations
                   </button>
@@ -1338,7 +1351,7 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
                 <span style={{ color: op.charge_affaires_id ? HERO.sous : ORANGE_HERO, fontWeight: 600 }}>{texteCA}</span>
                 <button type="button" onClick={() => setOnglet("client")}
                   title="Régler le client et le chargé d'affaires de l'opération et de ses chantiers"
-                  style={{ background: "transparent", border: "none", padding: 0, marginLeft: 4, color: "#fff", textDecoration: "underline", cursor: "pointer", fontFamily: "inherit", fontSize: "inherit", fontWeight: 800 }}>
+                  style={{ background: "transparent", border: "none", padding: 0, marginLeft: 4, color: "#fff", textDecoration: "underline", cursor: "pointer", fontFamily: "inherit", fontSize: "inherit", fontWeight: 800, ...(isMobile ? { minHeight: 40, padding: "0 8px" } : null) }}>
                   Modifier
                 </button>
               </div>
@@ -1408,7 +1421,12 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
         <ProvenanceInvestOperation T={T} op={op} lien={liensInvest.parOperation.get(String(op.id))} chantiersOp={chantiersOp}
           onAllerMarquerPerdu={() => setOnglet("client")} profil={profil} finParChantier={etat.charge ? finParChantier : null}/>
       )}
+      {/* Mobile (12/12/2026) : repère de position de la barre, puis barre
+          collée en haut de l'écran pendant le défilement (téléphone). */}
+      {isMobile && <div ref={defilement.refRepereOnglets} aria-hidden="true"/>}
+      <div data-mobile-onglets-colles={isMobile ? "oui" : undefined} style={styleBarreOngletsCollee(isMobile, bg, 12)}>
       <MenuOngletsHorizontal T={T} acc={acc} actif={onglet} onChange={setOnglet}
+        style={isMobile ? { marginBottom: 8 } : undefined}
         ariaLabel={`Sections de l'opération ${op.nom}`}
         onglets={[
           { id: "tableau-de-bord", label: "Tableau de bord", icone: LayoutDashboard },
@@ -1421,6 +1439,7 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
           ...(peutPlanifier ? [{ id: "planifier", label: "Planifier", icone: CalendarClock }] : []),
           { id: "client", label: "Client et chargé d'affaires", icone: Users },
         ]}/>
+      </div>
 
       <div role="tabpanel" aria-labelledby={`onglet-${onglet}`}>
       {onglet === "client" ? (

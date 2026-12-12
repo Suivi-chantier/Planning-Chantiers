@@ -48,7 +48,7 @@ export default function BlocAdministratifFournisseurs(props) {
   const { rapprochement: r, encours: e } = etat;
 
   const texte = { fontSize: FONT.sm.size, lineHeight: 1.55 };
-  const sousTitre = { fontSize: 10.5, color: T.textMuted, textTransform: "uppercase", letterSpacing: 0.5, fontWeight: 700, marginBottom: 6 };
+  const sousTitre = { fontSize: isMobile ? 12 : 10.5, color: T.textMuted, textTransform: "uppercase", letterSpacing: 0.5, fontWeight: 700, marginBottom: 6 };
   const message = (m, erreur) => m && (
     <div role={erreur ? "alert" : "status"} style={{ ...texte, color: erreur ? ROUGE : T.textSub }}>{m}</div>
   );
@@ -89,15 +89,15 @@ export default function BlocAdministratifFournisseurs(props) {
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 6 }}>
               {e.tuiles.map((t) => (
                 <div key={t.cle} data-tuile={t.cle} style={{ border: `1px solid ${T.border}`, borderRadius: 10, padding: "8px 10px", minWidth: 0 }}>
-                  <div style={{ fontSize: 10.5, color: T.textMuted, textTransform: "uppercase", letterSpacing: 0.5 }}>{t.libelle}</div>
+                  <div style={{ fontSize: isMobile ? 12 : 10.5, color: T.textMuted, textTransform: "uppercase", letterSpacing: 0.5 }}>{t.libelle}</div>
                   <div style={{ fontSize: 18, fontWeight: 800, color: t.cle === "aPayer" ? ORANGE : VERT, marginTop: 2 }}>{t.valeur}</div>
                 </div>
               ))}
             </div>
-            <div style={{ fontSize: 10.5, color: T.textSub, marginBottom: 8 }}>{e.explication}.</div>
+            <div style={{ fontSize: isMobile ? 12 : 10.5, color: T.textSub, marginBottom: 8 }}>{e.explication}.</div>
           </>
         )}
-        {e.noteBanque && <div data-encours-note-banque style={{ fontSize: 10.5, color: ORANGE, marginBottom: 8 }}>{e.noteBanque}</div>}
+        {e.noteBanque && <div data-encours-note-banque style={{ fontSize: isMobile ? 12 : 10.5, color: ORANGE, marginBottom: 8 }}>{e.noteBanque}</div>}
         {message(e.message, e.etat === "erreur")}
         {e.fournisseurs.length > 0 && (
           <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 8 }}>

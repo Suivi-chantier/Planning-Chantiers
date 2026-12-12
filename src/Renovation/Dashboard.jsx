@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 
 // ─── WIDGET CONTAINER ─────────────────────────────────────────────────────────
-function DashWidget({ title, icon: IconComp, children, action, T, accent = "#FFC200" }) {
+function DashWidget({ title, icon: IconComp, children, action, T, accent = "#FFC200", isMobile = false }) {
   return (
     <div style={{
       background: T.surface,
@@ -28,10 +28,12 @@ function DashWidget({ title, icon: IconComp, children, action, T, accent = "#FFC
       display: "flex", flexDirection: "column",
     }}>
       <div style={{
-        padding: "14px 20px 12px",
+        padding: isMobile ? "12px 15px" : "14px 20px 12px",
         display: "flex", alignItems: "center", justifyContent: "space-between",
         borderBottom: `1px solid ${T.sectionDivider}`,
-        gap: SPACING.md,
+        gap: isMobile ? 10 : SPACING.md,
+        // Téléphone : les boutons de l'en-tête passent sous le titre plutôt que de déborder.
+        flexWrap: isMobile ? "wrap" : "nowrap",
       }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           {IconComp && (
@@ -44,13 +46,13 @@ function DashWidget({ title, icon: IconComp, children, action, T, accent = "#FFC
             </div>
           )}
           <div style={{
-            fontSize: FONT.xs.size, fontWeight: 700, letterSpacing: 1.2,
+            fontSize: isMobile ? 12 : FONT.xs.size, fontWeight: 700, letterSpacing: 1.2,
             textTransform: "uppercase", color: T.textSub,
           }}>{title}</div>
         </div>
         {action}
       </div>
-      <div style={{ padding: "16px 20px", flex: 1 }}>{children}</div>
+      <div style={{ padding: isMobile ? "14px 15px" : "16px 20px", flex: 1 }}>{children}</div>
     </div>
   );
 }
@@ -185,6 +187,12 @@ function PageDashboard({ chantiers, cells, commandes, notesData, weekId, T, prof
     return () => { cancelled = true; };
   }, [weatherCity]);
 
+  // Changement de ville de la météo : même action sur ordinateur et téléphone.
+  const changerVilleMeteo = () => {
+    const v = prompt("Ville pour la météo :", weatherCity);
+    if (v && v.trim()) { setWeatherCity(v.trim()); localStorage.setItem("dash_weather_city", v.trim()); setWeather(null); }
+  };
+
   // ── Calculs dérivés (mes tâches To-Do) ──
   // Filtre les todos assignées à l'utilisateur connecté (par email).
   // Catégories : en retard / aujourd'hui / autres (à venir ou sans date).
@@ -235,7 +243,7 @@ function PageDashboard({ chantiers, cells, commandes, notesData, weekId, T, prof
     const tachesSummary = todosEnRetard.length > 0 ? `${todosEnRetard.length} en retard`
       : mesTodos.length > 0 ? `${mesTodos.length} à faire` : null;
     return (
-      <div className="page-padding dashboard-page" style={{ flex:1, overflowY:"auto", padding:"14px 12px" }}>
+      <div className="page-padding dashboard-page" data-dashboard-mobile style={{ flex:1, minHeight:0, overflowY:"auto", WebkitOverflowScrolling:"touch", overflowX:"hidden", padding:"14px 12px calc(28px + env(safe-area-inset-bottom, 0px))" }}>
         <div style={{ display:"flex", flexDirection:"column", gap:12 }}>
 
         {/* Hero — kit partagé (mobileUI) */}
@@ -264,23 +272,23 @@ function PageDashboard({ chantiers, cells, commandes, notesData, weekId, T, prof
         </div>
 
         {/* Chantiers du jour — ouvert par défaut */}
-        <MobileSection T={T} accent={acc.accent} icon={HardHat} title="Chantiers du jour"
+        <MobileSection T={T} accent={acc.accent} icon={HardHat} title="Chantiers du jour" defaultOpen
           summary={todayJour ? chantiersAujourdHui.length : "—"}>
           {!todayJour ? (
             <div style={{ color:T.textSub, fontSize:FONT.sm.size }}>C'est le week-end — aucune activité prévue.</div>
           ) : chantiersAujourdHui.length === 0 ? (
-            <div style={{ color:T.textSub, fontSize:FONT.sm.size, lineHeight:1.6 }}>Aucun ouvrier planifié pour {todayJour}.</div>
+            <div style={{ color:T.textSub, fontSize:FONT.sm.size, lineHeight:1.6 }}>Aucun ouvrier planifié pour {todayJour}.<br/><span style={{ color:T.textMuted }}>Ouvre le planning pour remplir la journée.</span></div>
           ) : (
             <div style={{ display:"flex", flexDirection:"column", gap:8 }}>
               {chantiersAujourdHui.map(c => (
                 <div key={c.id} style={{ display:"flex", gap:10, padding:"10px 12px", borderRadius:RADIUS.lg, background:c.couleur+"1c", border:`1px solid ${c.couleur}44` }}>
                   <div style={{ width:4, alignSelf:"stretch", borderRadius:2, background:c.couleur, flexShrink:0 }}/>
                   <div style={{ flex:1, minWidth:0 }}>
-                    <div style={{ fontWeight:700, fontSize:FONT.base.size, color:T.text, marginBottom:4 }}>{c.nom}</div>
+                    <div style={{ fontWeight:700, fontSize:FONT.base.size, color:T.text, marginBottom:4, overflowWrap:"anywhere" }}>{c.nom}</div>
                     {c.cell.planifie && <div style={{ fontSize:FONT.sm.size, color:T.textSub, lineHeight:1.5, marginBottom:6, whiteSpace:"pre-wrap" }}>{c.cell.planifie}</div>}
                     <div style={{ display:"flex", flexWrap:"wrap", gap:4 }}>
                       {c.cell.ouvriers.map(o => (
-                        <span key={o} style={{ background:c.couleur, color:"#1a1f2e", borderRadius:RADIUS.sm+2, padding:"2px 8px", fontSize:FONT.xs.size, fontWeight:700 }}>{o}</span>
+                        <span key={o} style={{ background:c.couleur, color:"#1a1f2e", borderRadius:RADIUS.sm+2, padding:"3px 9px", fontSize:12, fontWeight:700 }}>{o}</span>
                       ))}
                     </div>
                   </div>
@@ -305,10 +313,10 @@ function PageDashboard({ chantiers, cells, commandes, notesData, weekId, T, prof
               </div>
               {ouvriersManquants.length > 0 ? (
                 <>
-                  <div style={{ fontSize:FONT.xs.size, color:T.textMuted, marginBottom:5, fontWeight:700, letterSpacing:.8, textTransform:"uppercase" }}>En attente</div>
+                  <div style={{ fontSize:12, color:T.textMuted, marginBottom:5, fontWeight:700, letterSpacing:.8, textTransform:"uppercase" }}>En attente</div>
                   <div style={{ display:"flex", flexWrap:"wrap", gap:4 }}>
                     {ouvriersManquants.map(o => (
-                      <span key={o} style={{ display:"inline-flex", alignItems:"center", gap:4, background:"rgba(225,90,90,0.12)", color:"#e15a5a", border:"1px solid rgba(225,90,90,0.25)", borderRadius:RADIUS.sm+2, padding:"3px 9px", fontSize:FONT.xs.size+1, fontWeight:700 }}>
+                      <span key={o} style={{ display:"inline-flex", alignItems:"center", gap:4, background:"rgba(225,90,90,0.12)", color:"#e15a5a", border:"1px solid rgba(225,90,90,0.25)", borderRadius:RADIUS.sm+2, padding:"4px 10px", fontSize:13, fontWeight:700 }}>
                         <Icon as={Clock} size={10}/>{o}
                       </span>
                     ))}
@@ -329,14 +337,17 @@ function PageDashboard({ chantiers, cells, commandes, notesData, weekId, T, prof
           {!monEmail ? (
             <div style={{ fontSize:FONT.sm.size, color:T.textMuted }}>Aucun email associé à votre profil.</div>
           ) : mesTodos.length === 0 ? (
-            <div style={{ display:"flex", alignItems:"center", gap:8, color:"#4caf78", fontSize:FONT.sm.size, fontWeight:600 }}>
-              <Icon as={Check} size={16}/>Aucune tâche en cours
+            <div>
+              <div style={{ display:"flex", alignItems:"center", gap:8, color:"#4caf78", fontSize:FONT.sm.size, fontWeight:600, marginBottom:6 }}>
+                <Icon as={Check} size={16}/>Aucune tâche en cours
+              </div>
+              <div style={{ fontSize:12, color:T.textMuted, lineHeight:1.55 }}>Les tâches que vous vous assignez depuis la page Notes &amp; To-Do apparaîtront ici.</div>
             </div>
           ) : (
             <div style={{ display:"flex", flexDirection:"column", gap:8 }}>
-              {todosEnRetard.length > 0 && <AlertGroup T={T} color="#e15a5a" icon={TriangleAlert} label={`${todosEnRetard.length} en retard`} items={todosEnRetard.slice(0,4).map(t=>({text:t.texte, sub:formatDateLimite(t.date_limite)}))}/>}
-              {todosAujourdhui.length > 0 && <AlertGroup T={T} color="#f5a623" icon={Clock} label={`${todosAujourdhui.length} aujourd'hui`} items={todosAujourdhui.slice(0,4).map(t=>({text:t.texte}))}/>}
-              {todosAutres.length > 0 && <AlertGroup T={T} color={acc.accent} icon={ClipboardCheck} label={`${todosAutres.length} à venir`} items={todosAutres.slice(0,4).map(t=>({text:t.texte, sub:t.date_limite?formatDateLimite(t.date_limite):null}))}/>}
+              {todosEnRetard.length > 0 && <AlertGroup T={T} isMobile color="#e15a5a" icon={TriangleAlert} label={`${todosEnRetard.length} en retard`} items={todosEnRetard.slice(0,4).map(t=>({text:t.texte, sub:formatDateLimite(t.date_limite)}))}/>}
+              {todosAujourdhui.length > 0 && <AlertGroup T={T} isMobile color="#f5a623" icon={Clock} label={`${todosAujourdhui.length} aujourd'hui`} items={todosAujourdhui.slice(0,4).map(t=>({text:t.texte}))}/>}
+              {todosAutres.length > 0 && <AlertGroup T={T} isMobile color={acc.accent} icon={ClipboardCheck} label={`${todosAutres.length} à venir`} items={todosAutres.slice(0,4).map(t=>({text:t.texte, sub:t.date_limite?formatDateLimite(t.date_limite):null}))}/>}
             </div>
           )}
         </MobileSection>
@@ -344,12 +355,20 @@ function PageDashboard({ chantiers, cells, commandes, notesData, weekId, T, prof
         {/* Météo */}
         <MobileSection T={T} accent="#38bdf8" icon={Cloud} title={`Météo · ${weather?.city || weatherCity}`}>
           {!weather ? <div style={{ color:T.textMuted, fontSize:FONT.sm.size }}>Chargement…</div>
-            : weather.error ? <div style={{ color:"#e15a5a", fontSize:FONT.sm.size }}>Météo indisponible</div>
-            : <WeatherDisplay weather={weather} T={T}/>}
+            : weather.error ? <div style={{ color:"#e15a5a", fontSize:FONT.sm.size }}>Météo indisponible — {weather.error}</div>
+            : <WeatherDisplay weather={weather} T={T} isMobile/>}
+          <button type="button" data-meteo-changer-ville onClick={changerVilleMeteo} style={{
+            display:"inline-flex", alignItems:"center", justifyContent:"center", gap:6, marginTop:12,
+            minHeight:40, padding:"8px 14px", background:"transparent",
+            border:`1px solid ${T.border}`, borderRadius:RADIUS.md, color:T.textSub,
+            fontSize:13, fontWeight:600, cursor:"pointer", fontFamily:"inherit",
+          }}>
+            <Icon as={MapPin} size={14}/>Changer de ville
+          </button>
         </MobileSection>
 
         {/* Agenda équipe — widget autonome, en bas (secondaire) */}
-        <AgendaWidget T={T} accent={acc.accent} branch={branch}/>
+        <AgendaWidget T={T} accent={acc.accent} branch={branch} isMobile/>
         </div>
       </div>
     );
@@ -541,10 +560,7 @@ function PageDashboard({ chantiers, cells, commandes, notesData, weekId, T, prof
 
           <DashWidget T={T} accent={acc.accent} title={`Météo · ${weather?.city || weatherCity}`} icon={Cloud}
             action={
-              <button onClick={() => {
-                const v = prompt("Ville pour la météo :", weatherCity);
-                if (v && v.trim()) { setWeatherCity(v.trim()); localStorage.setItem("dash_weather_city", v.trim()); setWeather(null); }
-              }} style={{
+              <button onClick={changerVilleMeteo} style={{
                 display:"inline-flex", alignItems:"center", gap:5,
                 background:"transparent",
                 border:`1px solid ${T.border}`, borderRadius:RADIUS.md,
@@ -577,7 +593,7 @@ function PageDashboard({ chantiers, cells, commandes, notesData, weekId, T, prof
 }
 
 // ─── ALERT GROUP (sous-composant pour Mes tâches) ─────────────────────────────
-function AlertGroup({ T, color, label, items, icon: HeaderIcon = TriangleAlert }) {
+function AlertGroup({ T, color, label, items, icon: HeaderIcon = TriangleAlert, isMobile = false }) {
   return (
     <div style={{
       background: color + "10",
@@ -594,13 +610,13 @@ function AlertGroup({ T, color, label, items, icon: HeaderIcon = TriangleAlert }
       </div>
       {items.map((it, i) => (
         <div key={i} style={{
-          fontSize: FONT.xs.size + 1,
-          color: T.text, lineHeight: 1.4,
+          fontSize: isMobile ? 13 : FONT.xs.size + 1,
+          color: T.text, lineHeight: 1.4, ...(isMobile ? { overflowWrap: "anywhere" } : {}),
           marginTop: i === 0 ? 0 : 5,
           display: "flex", flexDirection: "column",
         }}>
           <span style={{ fontWeight: 600 }}>{it.text}</span>
-          {it.sub && <span style={{ color: T.textMuted, fontSize: FONT.xs.size }}>{it.sub}</span>}
+          {it.sub && <span style={{ color: T.textMuted, fontSize: isMobile ? 12 : FONT.xs.size }}>{it.sub}</span>}
         </div>
       ))}
     </div>
@@ -608,14 +624,14 @@ function AlertGroup({ T, color, label, items, icon: HeaderIcon = TriangleAlert }
 }
 
 // ─── WEATHER DISPLAY (sous-composant) ─────────────────────────────────────────
-function WeatherDisplay({ weather, T }) {
+function WeatherDisplay({ weather, T, isMobile = false }) {
   const { current, daily } = weather;
   const wi = weatherInfo(current?.weather_code);
 
   return (
     <div>
       {/* Bloc actuel */}
-      <div style={{ display:"flex", alignItems:"center", gap:16, marginBottom:16 }}>
+      <div style={{ display:"flex", alignItems:"center", gap: isMobile ? 12 : 16, marginBottom:16 }}>
         <div style={{
           width: 56, height: 56, borderRadius: RADIUS.lg,
           background: wi.color + "18", color: wi.color,
@@ -653,18 +669,18 @@ function WeatherDisplay({ weather, T }) {
               background: T.card,
               display:"flex", flexDirection:"column", alignItems:"center", gap:4,
             }}>
-              <div style={{ fontSize: FONT.xs.size, fontWeight: 700, color: T.textSub, textTransform: "capitalize", letterSpacing: .3 }}>
+              <div style={{ fontSize: isMobile ? 12 : FONT.xs.size, fontWeight: 700, color: T.textSub, textTransform: "capitalize", letterSpacing: .3 }}>
                 {dayName.replace(".", "")}
               </div>
               <Icon as={di.icon} size={22} color={di.color}/>
               <div style={{ fontSize: FONT.sm.size, fontWeight: 700, color: T.text }}>
                 {Math.round(daily.temperature_2m_max[idx])}°
-                <span style={{ fontSize: FONT.xs.size, color: T.textMuted, fontWeight: 500, marginLeft: 3 }}>
+                <span style={{ fontSize: isMobile ? 12 : FONT.xs.size, color: T.textMuted, fontWeight: 500, marginLeft: 3 }}>
                   {Math.round(daily.temperature_2m_min[idx])}°
                 </span>
               </div>
               {daily.precipitation_sum[idx] > 0.5 && (
-                <div style={{ fontSize: FONT.xs.size, color: "#5b8af5", fontWeight: 600 }}>
+                <div style={{ fontSize: isMobile ? 12 : FONT.xs.size, color: "#5b8af5", fontWeight: 600 }}>
                   {daily.precipitation_sum[idx].toFixed(1)} mm
                 </div>
               )}
@@ -703,7 +719,7 @@ function cleJourEvent(ev) {
   return isNaN(d) ? null : cleJour(d);
 }
 
-function AgendaWidget({ T, accent, branch = "renovation" }) {
+function AgendaWidget({ T, accent, branch = "renovation", isMobile = false }) {
   const [team, setTeam]       = useState([]);     // [{ email, nom, color }]
   const [offset, setOffset]   = useState(0);      // décalage de semaine
   const [events, setEvents]   = useState([]);
@@ -789,25 +805,28 @@ function AgendaWidget({ T, accent, branch = "renovation" }) {
 
   const configManquante = /secrets google manquants/i.test(error);
 
+  // Téléphone : boutons de 40 px (cible du doigt) ; bureau inchangé (28 px).
+  const tailleNav = isMobile ? 40 : 28;
   const navBtn = (onClick, children, title) => (
-    <button onClick={onClick} title={title} style={{
+    <button onClick={onClick} title={title} aria-label={title} style={{
       display: "inline-flex", alignItems: "center", justifyContent: "center",
-      width: 28, height: 28, borderRadius: RADIUS.md,
+      width: tailleNav, height: tailleNav, borderRadius: RADIUS.md,
       background: "transparent", border: `1px solid ${T.border}`,
       color: T.textSub, cursor: "pointer", fontFamily: "inherit",
     }}>{children}</button>
   );
 
   return (
-    <DashWidget T={T} accent={accent} title="Agendas équipe" icon={CalendarDays}
+    <DashWidget T={T} accent={accent} title="Agendas équipe" icon={CalendarDays} isMobile={isMobile}
       action={
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <span style={{ fontSize: FONT.xs.size + 1, color: T.textMuted, fontWeight: 600, whiteSpace: "nowrap" }}>{labelSemaine}</span>
+        <div data-agenda-navigation style={{ display: "flex", alignItems: "center", gap: 8, ...(isMobile ? { width: "100%", flexWrap: "wrap" } : {}) }}>
+          <span style={{ fontSize: isMobile ? 13 : FONT.xs.size + 1, color: T.textMuted, fontWeight: 600, whiteSpace: "nowrap", ...(isMobile ? { marginRight: "auto" } : {}) }}>{labelSemaine}</span>
           {navBtn(() => setOffset(o => o - 1), <Icon as={ChevronLeft} size={14} />, "Semaine précédente")}
           {offset !== 0 && (
             <button onClick={() => setOffset(0)} style={{
               border: `1px solid ${T.border}`, background: "transparent", color: T.textSub,
               borderRadius: RADIUS.md, padding: "3px 9px", fontSize: FONT.xs.size + 1,
+              ...(isMobile ? { minHeight: 40, padding: "8px 12px", fontSize: 13 } : {}),
               fontWeight: 600, cursor: "pointer", fontFamily: "inherit",
             }}>Auj.</button>
           )}
@@ -835,6 +854,7 @@ function AgendaWidget({ T, accent, branch = "renovation" }) {
                 fontSize: FONT.xs.size + 1, fontWeight: 600,
                 cursor: "pointer", fontFamily: "inherit",
                 opacity: off ? 0.55 : 1,
+                ...(isMobile ? { minHeight: 40, padding: "8px 14px", fontSize: 13 } : {}),
               }}>
                 <span style={{ width: 9, height: 9, borderRadius: "50%", background: m.color, flexShrink: 0 }} />
                 {m.nom}
@@ -867,7 +887,7 @@ function AgendaWidget({ T, accent, branch = "renovation" }) {
         </div>
       ) : (
         <>
-          <div className="dash-agenda-grid" style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 8 }}>
+          <div className="dash-agenda-grid" data-agenda-jours-empiles={isMobile ? "" : undefined} style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "repeat(7, 1fr)", gap: 8 }}>
             {jours.map((d, i) => {
               const k = cleJour(d);
               const evs = parJour[k] || [];
@@ -876,19 +896,19 @@ function AgendaWidget({ T, accent, branch = "renovation" }) {
                 <div key={k} style={{
                   border: `1px solid ${estAuj ? accent + "88" : T.border}`,
                   background: estAuj ? accent + "0f" : T.card,
-                  borderRadius: RADIUS.md, padding: "8px 8px 10px",
-                  minHeight: 90, display: "flex", flexDirection: "column", gap: 5,
+                  borderRadius: RADIUS.md, padding: isMobile ? "10px 12px" : "8px 8px 10px",
+                  minHeight: isMobile ? 0 : 90, display: "flex", flexDirection: "column", gap: isMobile ? 6 : 5,
                 }}>
                   <div style={{
-                    fontSize: FONT.xs.size, fontWeight: 700, color: estAuj ? accent : T.textSub,
+                    fontSize: isMobile ? 12 : FONT.xs.size, fontWeight: 700, color: estAuj ? accent : T.textSub,
                     textTransform: "uppercase", letterSpacing: .4, marginBottom: 2,
                     display: "flex", justifyContent: "space-between", alignItems: "baseline",
                   }}>
                     <span>{JOURS_COURTS[i]}</span>
-                    <span style={{ fontSize: FONT.xs.size, fontWeight: 600, color: T.textMuted }}>{d.getDate()}</span>
+                    <span style={{ fontSize: isMobile ? 12 : FONT.xs.size, fontWeight: 600, color: T.textMuted }}>{d.getDate()}</span>
                   </div>
                   {evs.length === 0 ? (
-                    <div style={{ fontSize: FONT.xs.size, color: T.textMuted, opacity: .5 }}>—</div>
+                    <div style={{ fontSize: isMobile ? 12 : FONT.xs.size, color: T.textMuted, opacity: .5 }}>{isMobile ? "Aucun événement" : "—"}</div>
                   ) : evs.map((ev, j) => {
                     const c = colorFor(ev.calendarEmail);
                     return (
@@ -899,13 +919,19 @@ function AgendaWidget({ T, accent, branch = "renovation" }) {
                           background: c + "1c", borderLeft: `3px solid ${c}`,
                           borderRadius: RADIUS.sm + 1, padding: "3px 6px",
                           cursor: ev.htmlLink ? "pointer" : "default",
+                          ...(isMobile ? { padding: "7px 10px", minHeight: 40, boxSizing: "border-box" } : {}),
                         }}>
-                        <div style={{ fontSize: FONT.xs.size, fontWeight: 700, color: c, lineHeight: 1.2 }}>
-                          {ev.allDay ? "Journée" : heure(ev)}
+                        <div style={{ fontSize: isMobile ? 12 : FONT.xs.size, fontWeight: 700, color: c, lineHeight: 1.2 }}>
+                          {ev.allDay ? "Journée" : heure(ev)}{isMobile ? ` · ${nomFor(ev.calendarEmail)}` : ""}
                         </div>
-                        <div style={{ fontSize: FONT.xs.size + 1, color: T.text, lineHeight: 1.25, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                        <div style={{ fontSize: isMobile ? 14 : FONT.xs.size + 1, color: T.text, lineHeight: 1.25, ...(isMobile
+                          ? { whiteSpace: "normal", overflowWrap: "anywhere", marginTop: 2 }
+                          : { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }) }}>
                           {ev.summary}
                         </div>
+                        {isMobile && ev.location && (
+                          <div style={{ fontSize: 12, color: T.textMuted, marginTop: 2, overflowWrap: "anywhere" }}>{ev.location}</div>
+                        )}
                       </a>
                     );
                   })}
@@ -915,7 +941,7 @@ function AgendaWidget({ T, accent, branch = "renovation" }) {
           </div>
 
           {calErrors.length > 0 && (
-            <div style={{ marginTop: 12, fontSize: FONT.xs.size + 1, color: T.textMuted, lineHeight: 1.5 }}>
+            <div style={{ marginTop: 12, fontSize: FONT.xs.size + 1, color: T.textMuted, lineHeight: 1.5, ...(isMobile ? { overflowWrap: "anywhere" } : {}) }}>
               <Icon as={AlertCircle} size={12} />{" "}
               {calErrors.length} agenda{calErrors.length > 1 ? "s" : ""} non lisible{calErrors.length > 1 ? "s" : ""} :{" "}
               {calErrors.map(e => nomFor(e.email)).join(", ")}.{" "}

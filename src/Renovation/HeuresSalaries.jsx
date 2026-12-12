@@ -23,6 +23,7 @@ import React, { useState, useEffect, useMemo, useCallback, lazy, Suspense } from
 import { supabase } from "../supabase";
 import { RADIUS } from "../constants";
 import { Icon } from "../ui";
+import { useIsMobile } from "../hooks";
 import { MobileHero, MobileTabs, MobileSection, CARD_SHADOW, HeroTuile, HERO } from "../mobileUI";
 import { tuilesHeuresSalaries } from "./accueilHeuresSalaries";
 import { fetchPointages, sumHeures } from "../pointages";
@@ -121,6 +122,9 @@ export default function HeuresSalaries({
   const [detail, setDetail] = useState(false);             // vue détaillée (éclatement par chantier)
   const [onglet, setOnglet] = useState("grille");          // grille (jour/semaine/mois) | releves
   const releves = onglet === "releves";
+  // Téléphone (< 768 px, même seuil que le Planning) : la grille salarié × jour
+  // devient des cartes par salarié ; affichage ordinateur inchangé.
+  const isMobile = useIsMobile();
 
   const [pointages, setPointages] = useState([]);
   const [rapports, setRapports]   = useState([]);          // rapports de la plage (photos + statut)
@@ -365,14 +369,15 @@ export default function HeuresSalaries({
   // Cases du bandeau (valeurs déjà calculées ci-dessus, rangées par le module pur).
   const tuiles = tuilesHeuresSalaries({ vue, chargement: loading, totalHeures: totalMois, effectif: effectifActif, crNonValides });
   const heroNavBtn = {
-    width: 34, height: 34, display: "flex", alignItems: "center", justifyContent: "center",
+    width: isMobile ? 40 : 34, height: isMobile ? 40 : 34, display: "flex", alignItems: "center", justifyContent: "center",
     background: "rgba(255,255,255,0.1)", border: "1px solid rgba(255,255,255,0.18)", borderRadius: 10,
     color: "#fff", cursor: "pointer", fontFamily: "inherit",
   };
 
   // ── Rendu ───────────────────────────────────────────────────────────────
   return (
-    <div style={{ flex: 1, overflow: "auto", padding: "20px 24px", background: T.bg, minHeight: 0 }}>
+    <div data-heures-salaries-defilement style={{ flex: 1, overflow: "auto", padding: isMobile ? "12px 10px 28px" : "20px 24px", background: T.bg, minHeight: 0,
+      WebkitOverflowScrolling: "touch", ...(isMobile ? { overflowX: "hidden" } : null) }}>
       {/* Bandeau : titre, navigation de période, chiffres de la période */}
       <MobileHero
         eyebrow={<span style={{ textTransform: "none" }}>{releves
@@ -392,7 +397,7 @@ export default function HeuresSalaries({
         <div style={{ marginTop: 12, display: "flex", alignItems: "center", gap: 8, fontSize: 15, fontWeight: 700, color: "#fff" }}>
           <Icon as={Calendar} size={15} color={HERO.libelle} />{labelPeriode.charAt(0).toUpperCase() + labelPeriode.slice(1)}
         </div>
-        <div style={{ marginTop: 12, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 10 }}>
+        <div style={{ marginTop: 12, display: "grid", gridTemplateColumns: isMobile ? "1fr 1fr" : "repeat(auto-fit, minmax(170px, 1fr))", gap: 10 }}>
           {tuiles.map(t => (
             <HeroTuile key={t.cle} libelle={t.libelle} valeur={t.valeur}
               tonValeur={t.ton === "attention" ? "orange" : t.ton === "ok" ? "vert" : undefined}
@@ -417,7 +422,7 @@ export default function HeuresSalaries({
           ]}
         />
         {!releves && <button onClick={() => setDetail(d => !d)} style={{
-          marginLeft: "auto", display: "flex", alignItems: "center", gap: 6, padding: "8px 13px",
+          marginLeft: "auto", display: "flex", alignItems: "center", gap: 6, padding: "8px 13px", ...(isMobile ? { minHeight: 40 } : null),
           background: detail ? T.accent : T.surface, color: detail ? (T.labelText || "#111") : T.textSub,
           border: `1px solid ${detail ? T.accent : T.border}`, borderRadius: 12, cursor: "pointer",
           fontFamily: "inherit", fontSize: 12.5, fontWeight: 700,
@@ -438,7 +443,7 @@ export default function HeuresSalaries({
       {/* ── PARTIE 2 : En-tête mensuel (vue mois uniquement) ── */}
       {vue === "mois" && !loading && (
         <EnteteMensuel
-          T={T} crNonValides={crNonValides} moisPropre={moisPropre}
+          T={T} crNonValides={crNonValides} moisPropre={moisPropre} isMobile={isMobile}
           onGoToValidation={onGoToValidation} onExport={exporterCSV}
           warnBg={warnBg} warnBorder={warnBorder} warnText={warnText}
           okBg={okBg} okBorder={okBorder} okText={okText}
@@ -447,6 +452,15 @@ export default function HeuresSalaries({
 
       {loading ? (
         <div style={{ padding: 60, textAlign: "center", color: T.textMuted }}>Chargement des pointages…</div>
+      ) : isMobile ? (
+        <CartesSalaries
+          T={T} vue={vue} jours={jours} semaines={semainesDeLaPlage}
+          lignes={lignesSalaries} parOuvrier={parOuvrier} prevuParOuvrier={prevuParOuvrier}
+          rapportById={rapportById} chById={chById} detail={detail}
+          totalOuvrier={totalOuvrier} totalSemaine={totalSemaine}
+          absenceJour={absenceJour} attenduSur={attenduSur} absencesOk={absences?.ok !== false}
+          onOpenCell={(nom, dISO) => setCellSel({ ouvrier: nom, dateISO: dISO })}
+        />
       ) : (
         <Grille
           T={T} vue={vue} jours={jours} semaines={semainesDeLaPlage}
@@ -473,7 +487,7 @@ export default function HeuresSalaries({
       {/* Modale détail de cellule (CR source) */}
       {cellSel && (
         <CelluleModal
-          T={T} sel={cellSel} parOuvrier={parOuvrier} rapportById={rapportById} chById={chById}
+          T={T} sel={cellSel} parOuvrier={parOuvrier} rapportById={rapportById} chById={chById} isMobile={isMobile}
           onClose={() => setCellSel(null)}
           onGoToValidation={onGoToValidation}
         />
@@ -485,12 +499,14 @@ export default function HeuresSalaries({
 
 // ─── En-tête mensuel (Partie 2) ──────────────────────────────────────────────
 function EnteteMensuel({
-  T, crNonValides, moisPropre,
+  T, crNonValides, moisPropre, isMobile = false,
   onGoToValidation, onExport, warnBg, warnBorder, warnText, okBg, okBorder, okText,
 }) {
   const [showListe, setShowListe] = useState(false);
   // Nombre de jours distincts restant à valider.
   const joursRestants = new Set(crNonValides.map(c => c.date)).size;
+  // Téléphone : cibles d'au moins 40 px.
+  const doigt = isMobile ? { minHeight: 40 } : null;
 
   return (
     <div style={{ marginBottom: 18, display: "flex", flexDirection: "column", gap: 12 }}>
@@ -506,11 +522,11 @@ function EnteteMensuel({
             <span style={{ color: warnText, fontSize: 13.5, fontWeight: 700 }}>
               {joursRestants} jour{joursRestants > 1 ? "s" : ""} · {crNonValides.length} CR restent à valider avant de clôturer.
             </span>
-            <button onClick={() => setShowListe(s => !s)} style={{ marginLeft: "auto", background: "transparent", border: `1px solid ${warnBorder}`, color: warnText, borderRadius: RADIUS.md, padding: "4px 10px", fontSize: 12, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>
+            <button onClick={() => setShowListe(s => !s)} style={{ marginLeft: "auto", background: "transparent", border: `1px solid ${warnBorder}`, color: warnText, borderRadius: RADIUS.md, padding: "4px 10px", fontSize: 12, fontWeight: 600, cursor: "pointer", fontFamily: "inherit", ...doigt }}>
               {showListe ? "Masquer" : "Détail"}
             </button>
             {onGoToValidation && (
-              <button onClick={() => onGoToValidation(crNonValides[0]?.date)} style={{ display: "flex", alignItems: "center", gap: 5, background: warnText, border: "none", color: "#fff", borderRadius: RADIUS.md, padding: "5px 12px", fontSize: 12, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>
+              <button onClick={() => onGoToValidation(crNonValides[0]?.date)} style={{ display: "flex", alignItems: "center", gap: 5, background: warnText, border: "none", color: "#fff", borderRadius: RADIUS.md, padding: "5px 12px", fontSize: 12, fontWeight: 700, cursor: "pointer", fontFamily: "inherit", ...doigt }}>
                 Voir les CR en attente <Icon as={ArrowRight} size={13} />
               </button>
             )}
@@ -519,7 +535,7 @@ function EnteteMensuel({
             <div style={{ marginTop: 10, paddingTop: 10, borderTop: `1px solid ${warnBorder}`, display: "flex", flexWrap: "wrap", gap: 6 }}>
               {crNonValides.map(c => (
                 <button key={c.id} onClick={() => onGoToValidation && onGoToValidation(c.date)} title="Ouvrir dans la Validation"
-                  style={{ display: "flex", alignItems: "center", gap: 6, background: T.surface, border: `1px solid ${T.border}`, borderRadius: RADIUS.md, padding: "4px 9px", fontSize: 11.5, color: T.textSub, cursor: onGoToValidation ? "pointer" : "default", fontFamily: "inherit" }}>
+                  style={{ display: "flex", alignItems: "center", gap: 6, background: T.surface, border: `1px solid ${T.border}`, borderRadius: RADIUS.md, padding: "4px 9px", fontSize: isMobile ? 12 : 11.5, color: T.textSub, cursor: onGoToValidation ? "pointer" : "default", fontFamily: "inherit", ...doigt }}>
                   <strong style={{ color: T.text }}>{c.ouvrier || "—"}</strong>
                   <span style={{ color: T.textMuted }}>· {c.date}</span>
                 </button>
@@ -531,11 +547,12 @@ function EnteteMensuel({
 
       {/* Actions du mois (les chiffres sont dans le bandeau du haut) */}
       <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "stretch" }}>
-        <div style={{ marginLeft: "auto", display: "flex", gap: 8, alignItems: "center" }}>
-          <button onClick={onExport} style={{ display: "flex", alignItems: "center", gap: 7, background: T.surface, border: `1px solid ${T.border}`, color: T.text, borderRadius: RADIUS.md, padding: "10px 16px", fontSize: 13, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>
+        <div style={{ marginLeft: "auto", display: "flex", gap: 8, alignItems: "center", ...(isMobile ? { width: "100%" } : null) }}>
+          <button onClick={onExport} style={{ ...(isMobile ? { flex: 1, justifyContent: "center", minHeight: 44 } : null), display: "flex", alignItems: "center", gap: 7, background: T.surface, border: `1px solid ${T.border}`, color: T.text, borderRadius: RADIUS.md, padding: "10px 16px", fontSize: 13, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>
             Exporter le mois (CSV)
           </button>
           <button disabled title={moisPropre ? "Clôture — à venir (Partie 3)" : "Validez tous les CR avant de clôturer"} style={{
+            ...(isMobile ? { minHeight: 44 } : null),
             display: "flex", alignItems: "center", gap: 7, background: "transparent", border: `1px solid ${T.border}`,
             color: T.textMuted, borderRadius: RADIUS.md, padding: "10px 16px", fontSize: 13, fontWeight: 600, cursor: "not-allowed", fontFamily: "inherit", opacity: 0.7,
           }}>
@@ -658,6 +675,142 @@ function Grille({
   );
 }
 
+// ─── Téléphone : une carte par salarié (remplace la grille large) ────────────
+// Mêmes données et mêmes calculs que la grille (heures, attendu, sous-totaux
+// de semaine, états validé / à valider / absence) : seule la présentation
+// change. Les jours sans rien (ni heure validée, ni planning, ni absence),
+// vides aussi dans la grille, ne sont pas répétés ; un jour se touche pour
+// ouvrir le détail, comme une case de la grille.
+function CartesSalaries({
+  T, vue, jours, semaines, lignes, parOuvrier, prevuParOuvrier, rapportById, chById,
+  detail, totalOuvrier, totalSemaine, onOpenCell, absenceJour, attenduSur, absencesOk,
+}) {
+  const couleurSemaine = (t) => {
+    if (t > SEUIL_HS_FORT) return "#cf5b5b";
+    if (t > SEUIL_HS) return "#d98a2b";
+    return T.textMuted;
+  };
+  const jjmm = (d) => `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`;
+
+  return (
+    <div data-heures-salaries-cartes style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      {lignes.map(({ nom, hors }) => {
+        const k = normNom(nom);
+        const total = totalOuvrier(nom);
+        const att = attenduSur(nom, jours);
+        const joursUtiles = jours.filter(d => {
+          const dISO = iso(d);
+          return parOuvrier[k]?.[dISO] || prevuParOuvrier[k]?.has(dISO) || absenceJour(nom, dISO);
+        });
+        return (
+          <section key={nom} style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 16, boxShadow: CARD_SHADOW, padding: 12 }}>
+            {/* Nom, total de la période, attendu */}
+            <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                  <span style={{ fontSize: 15, fontWeight: 800, color: T.text }}>{nom}</span>
+                  {hors && <span style={{ fontSize: 12, padding: "1px 6px", borderRadius: 4, background: "rgba(245,166,35,0.15)", color: "#d98a2b", fontWeight: 700 }}>hors réf. (absent du référentiel Admin)</span>}
+                </div>
+                {att && (
+                  <div style={{ fontSize: 12, color: T.textMuted, marginTop: 2 }}>
+                    {!absencesOk ? "attendu : absences non vérifiées"
+                      : !att.ficheTrouvee ? "attendu : fiche ressource introuvable"
+                      : <>attendu {fmtH(att.attendu)} h{att.retraitHeures > 0 && <span style={{ color: "#d98a2b" }}> · dont {fmtHeures(att.retraitHeures)} d'absence</span>}</>}
+                  </div>
+                )}
+              </div>
+              <div style={{ textAlign: "right", flexShrink: 0 }}>
+                <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: 0.4, textTransform: "uppercase", color: T.textMuted }}>Total</div>
+                <div style={{ fontSize: 20, fontWeight: 800, lineHeight: 1.1, color: total > 0 ? T.text : T.textMuted }}>{fmtH(total)} h</div>
+              </div>
+            </div>
+
+            {/* Sous-totaux par semaine (vue mois), attendu écrit en clair */}
+            {vue === "mois" && semaines.length > 1 && (
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8 }}>
+                {semaines.map(lundi => {
+                  const t = totalSemaine(nom, lundi);
+                  if (t <= 0) return null;
+                  const attS = attenduSur(nom, Array.from({ length: 7 }, (_, i) => addDays(lundi, i)));
+                  return (
+                    <span key={iso(lundi)} style={{ fontSize: 12, fontWeight: 700, padding: "3px 8px", borderRadius: 6, color: couleurSemaine(t), background: T.card }}>
+                      sem. du {jjmm(lundi)} : {fmtH(t)} h{attS?.ficheTrouvee && absencesOk ? ` (attendu ${fmtH(attS.attendu)} h)` : ""}
+                    </span>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Jours : validé (touchable), à valider, absence */}
+            {joursUtiles.length === 0 ? (
+              <div style={{ marginTop: 8, fontSize: 12.5, color: T.textMuted }}>Aucune heure validée ni journée prévue sur la période.</div>
+            ) : (
+              <div style={{ marginTop: 10, display: "grid", gridTemplateColumns: `repeat(auto-fill, minmax(${detail ? 150 : 76}px, 1fr))`, gap: 6 }}>
+                {joursUtiles.map(d => {
+                  const dISO = iso(d);
+                  const cell = parOuvrier[k]?.[dISO];
+                  const prevu = !cell && prevuParOuvrier[k]?.has(dISO);
+                  const absence = absenceJour(nom, dISO);
+                  const we = isWeekend(d);
+                  const libJour = `${JOURS_COURT[d.getDay()]} ${d.getDate()}`;
+                  const libAbsence = absence ? (absence.journeeEntiere ? "absent" : `abs. ${fmtHeures(absence.retraitHeures)}`) : null;
+                  const marqueAbsence = libAbsence && (
+                    <span style={{ fontSize: 12, fontWeight: 700, color: "#d98a2b", textTransform: "uppercase" }}>{libAbsence}</span>
+                  );
+                  const base = {
+                    minHeight: 52, padding: "6px 8px", borderRadius: 10, display: "flex", flexDirection: "column",
+                    alignItems: "flex-start", justifyContent: "center", gap: 2, textAlign: "left", fontFamily: "inherit",
+                    background: we ? T.card : "transparent",
+                  };
+                  const entete = <span style={{ fontSize: 12, fontWeight: 600, color: we ? T.textMuted : T.textSub }}>{libJour}</span>;
+                  if (!cell) {
+                    return (
+                      <div key={dISO} style={{ ...base, border: prevu ? `1px dashed ${T.border}` : "1px dashed rgba(245,166,35,0.45)",
+                        ...(prevu ? null : { background: "rgba(245,166,35,0.08)" }) }}>
+                        {entete}
+                        {prevu && <span style={{ fontSize: 12, color: T.textMuted, textTransform: "uppercase" }}>— à valider</span>}
+                        {marqueAbsence}
+                      </div>
+                    );
+                  }
+                  const chIds = [...cell.chantiers];
+                  const photos = cell.pointages.some(p => rapportAPhotos(rapportById[p.rapport_id]));
+                  return (
+                    <button key={dISO} type="button" onClick={() => onOpenCell(nom, dISO)} style={{
+                      ...base, cursor: "pointer", border: `1px solid ${T.border}`, background: T.cardFill || "rgba(255,194,0,0.06)", color: T.text,
+                    }}>
+                      {entete}
+                      <span style={{ display: "flex", alignItems: "center", gap: 5 }}>
+                        <span style={{ fontSize: 16, fontWeight: 800, color: T.accent, lineHeight: 1 }}>{fmtH(cell.heures)} h</span>
+                        {chIds.slice(0, 4).map(cid => (
+                          <span key={cid} style={{ width: 7, height: 7, borderRadius: "50%", background: chById[cid]?.couleur || COULEUR_DEFAUT }} />
+                        ))}
+                        {chIds.length > 4 && <span style={{ fontSize: 12, color: T.textMuted }}>+{chIds.length - 4}</span>}
+                        {photos && <Icon as={Camera} size={12} color={T.textMuted} />}
+                      </span>
+                      {marqueAbsence}
+                      {detail && chIds.map(cid => {
+                        const h = cell.pointages.filter(p => p.chantier_id === cid).reduce((s, p) => s + (parseFloat(p.heures) || 0), 0);
+                        return (
+                          <span key={cid} style={{ display: "flex", alignItems: "center", gap: 4, width: "100%", fontSize: 12, color: T.textSub }}>
+                            <span style={{ width: 6, height: 6, borderRadius: "50%", background: chById[cid]?.couleur || COULEUR_DEFAUT, flexShrink: 0 }} />
+                            <span style={{ flex: 1, minWidth: 0, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>{chById[cid]?.nom || "?"}</span>
+                            <span style={{ fontWeight: 700 }}>{fmtH(h)}</span>
+                          </span>
+                        );
+                      })}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
 // ─── Une cellule (4 états — cf. spec 1e) ─────────────────────────────────────
 function Cellule({ T, cell, we, prevu, detail, chById, rapportById, onClick, width, absence }) {
   // Absence saisie dans Réglages → Ressources (heures retirées de l'attendu).
@@ -738,7 +891,7 @@ function Cellule({ T, cell, we, prevu, detail, chById, rapportById, onClick, wid
 }
 
 // ─── Modale détail cellule (CR source) ───────────────────────────────────────
-function CelluleModal({ T, sel, parOuvrier, rapportById, chById, onClose, onGoToValidation }) {
+function CelluleModal({ T, sel, parOuvrier, rapportById, chById, onClose, onGoToValidation, isMobile = false }) {
   const cell = parOuvrier[normNom(sel.ouvrier)]?.[sel.dateISO];
   if (!cell) return null;
 
@@ -748,15 +901,18 @@ function CelluleModal({ T, sel, parOuvrier, rapportById, chById, onClose, onGoTo
   const dateLabel = `${d} ${MOIS_LABEL[parseInt(m, 10) - 1]} ${y}`;
 
   return (
-    <div onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.6)", zIndex: 600, display: "flex", alignItems: "center", justifyContent: "center", padding: 16, backdropFilter: "blur(3px)" }}>
-      <div onClick={e => e.stopPropagation()} style={{ background: T.modal, borderRadius: 16, width: "100%", maxWidth: 520, maxHeight: "85vh", overflow: "hidden", display: "flex", flexDirection: "column", border: `1px solid ${T.border}`, boxShadow: "0 20px 50px rgba(0,0,0,0.5)" }}>
+    <div onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.6)", zIndex: 600, display: "flex", alignItems: "center", justifyContent: "center", padding: 16, backdropFilter: "blur(3px)",
+      // Téléphone : fenêtre ancrée en bas, pleine largeur, à portée du pouce.
+      ...(isMobile ? { alignItems: "flex-end", padding: 0 } : null) }}>
+      <div onClick={e => e.stopPropagation()} style={{ background: T.modal, borderRadius: 16, width: "100%", maxWidth: 520, maxHeight: "85vh", overflow: "hidden", display: "flex", flexDirection: "column", border: `1px solid ${T.border}`, boxShadow: "0 20px 50px rgba(0,0,0,0.5)",
+        ...(isMobile ? { maxWidth: "100%", maxHeight: "88dvh", borderRadius: "16px 16px 0 0", paddingBottom: "env(safe-area-inset-bottom)" } : null) }}>
         {/* En-tête */}
         <div style={{ padding: "16px 20px", borderBottom: `1px solid ${T.border}`, display: "flex", alignItems: "flex-start", justifyContent: "space-between" }}>
           <div>
             <div style={{ fontSize: 17, fontWeight: 800, color: T.text }}>{sel.ouvrier}</div>
             <div style={{ fontSize: 12.5, color: T.textMuted }}>{dateLabel} · {fmtH(cell.heures)} h au total</div>
           </div>
-          <button onClick={onClose} style={{ background: "transparent", border: "none", cursor: "pointer", color: T.textSub, padding: 4 }}><Icon as={X} size={20} /></button>
+          <button onClick={onClose} aria-label="Fermer" style={{ background: "transparent", border: "none", cursor: "pointer", color: T.textSub, padding: 4, ...(isMobile ? { width: 40, height: 40, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 } : null) }}><Icon as={X} size={20} /></button>
         </div>
 
         {/* Corps : pointages du jour, groupés par chantier */}
@@ -797,12 +953,13 @@ function CelluleModal({ T, sel, parOuvrier, rapportById, chById, onClose, onGoTo
         </div>
 
         {/* Pied : renvoi vers la Validation (correction = revalider le CR) */}
-        <div style={{ padding: "12px 20px", borderTop: `1px solid ${T.border}`, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
-          <span style={{ fontSize: 11.5, color: T.textMuted }}>
+        <div style={{ padding: "12px 20px", borderTop: `1px solid ${T.border}`, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, ...(isMobile ? { flexWrap: "wrap", padding: "12px 16px" } : null) }}>
+          <span style={{ fontSize: isMobile ? 12 : 11.5, color: T.textMuted }}>
             Pour corriger une heure, revalidez le CR ({rapportIds.length} rapport{rapportIds.length > 1 ? "s" : ""} source).
           </span>
           {onGoToValidation && (
-            <button onClick={() => { onGoToValidation(sel.dateISO); onClose(); }} style={{ display: "flex", alignItems: "center", gap: 5, background: T.accent, border: "none", color: T.labelText || "#111", borderRadius: RADIUS.md, padding: "7px 14px", fontSize: 12.5, fontWeight: 700, cursor: "pointer", fontFamily: "inherit", flexShrink: 0 }}>
+            <button onClick={() => { onGoToValidation(sel.dateISO); onClose(); }} style={{ display: "flex", alignItems: "center", gap: 5, background: T.accent, border: "none", color: T.labelText || "#111", borderRadius: RADIUS.md, padding: "7px 14px", fontSize: 12.5, fontWeight: 700, cursor: "pointer", fontFamily: "inherit", flexShrink: 0,
+              ...(isMobile ? { width: "100%", justifyContent: "center", minHeight: 44, fontSize: 14 } : null) }}>
               Ouvrir la Validation <Icon as={ArrowRight} size={13} />
             </button>
           )}

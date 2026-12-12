@@ -140,6 +140,7 @@ import MenuOngletsHorizontal from "./MenuOngletsHorizontal.jsx";
 import ChecklistTodosChantiers from "./ChecklistTodosChantiers.jsx";
 import { ONGLETS_FICHE_CHANTIER, ongletFicheValide, ONGLET_FICHE_DEFAUT } from "./ongletsFicheChantier.js";
 import { useIsMobile } from "./Navigation";
+import { useDefilementListeFiche, styleBarreOngletsCollee, useRamenerAuxOngletsApresChangement } from "./PageChantiersDefilement.js";
 import { KpiCard } from "./chantierFinanceUI";
 import KpiMargePrevueProbable from "./KpiMargePrevueProbable.jsx";
 import { FAMILLES_DETAIL as FAMILLES_DETAIL_FICHE, CLE_DETAIL_OUVERT as CLE_DETAIL_FICHE, lireDetailOuvert, avertissementsDiagrammeChantier } from "./ficheFinancierKpi.js";
@@ -416,15 +417,15 @@ function BandeauQCD({ qcd, overrides, sansPhasage, peutForcer, onForcer, onRetou
             <div style={{ marginTop: 10, display: "flex", gap: 8, flexWrap: "wrap" }}>
               {detailOverride ? (
                 <>
-                  <button onClick={revenirAuto} disabled={saving} style={btnStyle(saving)}>
+                  <button onClick={revenirAuto} disabled={saving} className="pchan-tactile" style={btnStyle(saving)}>
                     <Icon as={X} size={12}/> Revenir à l'automatique
                   </button>
-                  <button onClick={ouvrirForm} disabled={saving} style={btnStyle(saving)}>
+                  <button onClick={ouvrirForm} disabled={saving} className="pchan-tactile" style={btnStyle(saving)}>
                     <Icon as={Pencil} size={12}/> Modifier la correction
                   </button>
                 </>
               ) : (
-                <button onClick={ouvrirForm} style={btnStyle(false)}>
+                <button onClick={ouvrirForm} className="pchan-tactile" style={btnStyle(false)}>
                   <Icon as={Pencil} size={12}/> Corriger à la main
                 </button>
               )}
@@ -436,7 +437,7 @@ function BandeauQCD({ qcd, overrides, sansPhasage, peutForcer, onForcer, onRetou
                 const c = QCD_COULEURS[sid];
                 const sel = formStatut === sid;
                 return (
-                  <button key={sid} onClick={() => setFormStatut(sid)} style={{
+                  <button key={sid} className="pchan-tactile" onClick={() => setFormStatut(sid)} style={{
                     display: "inline-flex", alignItems: "center", gap: 6, padding: "5px 11px",
                     borderRadius: RADIUS.pill, border: `1px solid ${sel ? c.color : border}`,
                     background: sel ? c.bg : "transparent", color: c.color,
@@ -456,10 +457,10 @@ function BandeauQCD({ qcd, overrides, sansPhasage, peutForcer, onForcer, onRetou
                   fontSize: FONT.sm.size, fontFamily: "inherit", outline: "none",
                 }}/>
               <button onClick={soumettreForm} disabled={!formStatut || !formCommentaire.trim() || saving}
-                style={btnStyle(!formStatut || !formCommentaire.trim() || saving)}>
+                className="pchan-tactile" style={btnStyle(!formStatut || !formCommentaire.trim() || saving)}>
                 <Icon as={Check} size={12}/> Forcer
               </button>
-              <button onClick={() => setFormOpen(false)} disabled={saving} style={btnStyle(saving)}>
+              <button onClick={() => setFormOpen(false)} disabled={saving} className="pchan-tactile" style={btnStyle(saving)}>
                 Annuler
               </button>
             </div>
@@ -852,30 +853,30 @@ function EtapeCycleVie({ etape, peutModifier, actions, T }) {
         {peutModifier && (
           <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 6, alignItems: "center" }}>
             {etape.partagee && (etape.departage ? (
-              <button onClick={() => departager(false)} disabled={busy} style={btn(busy)}
+              <button onClick={() => departager(false)} disabled={busy} className="pchan-tactile" style={btn(busy)}
                 title="Ce chantier reprend la validation faite sur un autre chantier de l'opération">Re-partager</button>
             ) : (
-              <button onClick={() => departager(true)} disabled={busy} style={btn(busy)}
+              <button onClick={() => departager(true)} disabled={busy} className="pchan-tactile" style={btn(busy)}
                 title="Ce chantier attend sa propre autorisation : les validations des autres chantiers de l'opération ne comptent plus pour lui">Dé-partager pour ce chantier</button>
             ))}
             {etape.nature === "coche" && !etape.journal && (etat.fait ? (
-              <button onClick={devalider} disabled={busy} style={btn(busy)}><Icon as={X} size={11}/> Annuler la validation</button>
+              <button onClick={devalider} disabled={busy} className="pchan-tactile" style={btn(busy)}><Icon as={X} size={11}/> Annuler la validation</button>
             ) : formOpen ? (
               <>
                 {champs.map(champInput)}
-                <button onClick={() => valider(valeurs)} disabled={busy} style={btn(busy)}><Icon as={Check} size={11}/> Valider</button>
-                <button onClick={() => setFormOpen(false)} disabled={busy} style={btn(busy)}>Annuler</button>
+                <button onClick={() => valider(valeurs)} disabled={busy} className="pchan-tactile" style={btn(busy)}><Icon as={Check} size={11}/> Valider</button>
+                <button onClick={() => setFormOpen(false)} disabled={busy} className="pchan-tactile" style={btn(busy)}>Annuler</button>
               </>
             ) : (
               <button onClick={() => { if (champs.length) { setValeurs(etat.donnees || {}); setFormOpen(true); } else valider({}); }}
-                disabled={busy} style={btn(busy)}>
+                disabled={busy} className="pchan-tactile" style={btn(busy)}>
                 <Icon as={Check} size={11}/> Valider{champs.length ? "…" : ""}
               </button>
             ))}
             {etape.nature === "document" && !etape.fait && (
               <>
                 {datesRequises.map(champInput)}
-                <button onClick={() => fileDocRef.current?.click()} disabled={busy || dateManquante} style={btn(busy || dateManquante)}
+                <button onClick={() => fileDocRef.current?.click()} disabled={busy || dateManquante} className="pchan-tactile" style={btn(busy || dateManquante)}
                   title={dateManquante ? `Saisir d'abord : ${datesRequises.map(c => c.nom.toLowerCase()).join(", ")}` : "Importer le document : l'étape est validée à la date d'import"}>
                   <Icon as={Upload} size={11}/> Importer le document
                 </button>
@@ -885,17 +886,17 @@ function EtapeCycleVie({ etape, peutModifier, actions, T }) {
               </>
             )}
             {etape.nature === "document" && etape.fait && (
-              <button onClick={devalider} disabled={busy} style={btn(busy)}><Icon as={X} size={11}/> Annuler la validation</button>
+              <button onClick={devalider} disabled={busy} className="pchan-tactile" style={btn(busy)}><Icon as={X} size={11}/> Annuler la validation</button>
             )}
             {etape.journal && (
               <>
                 <input value={journalTexte} onChange={e => setJournalTexte(e.target.value)}
                   placeholder="Intervention SAV…" style={{ ...inputStyle, maxWidth: 240, flex: 1, minWidth: 140 }}
                   onKeyDown={e => { if (e.key === "Enter") ajouterJournal(); }}/>
-                <button onClick={ajouterJournal} disabled={!journalTexte.trim() || busy} style={btn(!journalTexte.trim() || busy)}>Ajouter</button>
+                <button onClick={ajouterJournal} disabled={!journalTexte.trim() || busy} className="pchan-tactile" style={btn(!journalTexte.trim() || busy)}>Ajouter</button>
               </>
             )}
-            <button onClick={() => filePjRef.current?.click()} disabled={busy} style={btn(busy)}
+            <button onClick={() => filePjRef.current?.click()} disabled={busy} className="pchan-tactile" style={btn(busy)}
               title="Joindre une preuve (photo ou document) — possible sur toute étape">
               <Icon as={Paperclip} size={11}/> Joindre
             </button>
@@ -1015,7 +1016,7 @@ function FriseCycleVie({ cv, cvCtx, chronoGroupes, statsGroupes, etapesFacturati
             )}
             <span style={{ fontSize: FONT.xs.size + 1, color: textMuted }}>{cv.reasons.join(" · ")}</span>
             {cv.verrouManuel && peutModifier && (
-              <button onClick={() => declarer(null)} disabled={saving} style={{
+              <button className="pchan-tactile" onClick={() => declarer(null)} disabled={saving} style={{
                 display: "inline-flex", alignItems: "center", gap: 6,
                 background: "transparent", border: `1px solid ${border}`,
                 borderRadius: RADIUS.md, padding: "5px 11px",
@@ -1069,7 +1070,7 @@ function FriseCycleVie({ cv, cvCtx, chronoGroupes, statsGroupes, etapesFacturati
                   ) : (
                     <>
                       {peutModifier && (
-                        <button onClick={() => declarer(phaseVueId)} disabled={saving} style={{
+                        <button className="pchan-tactile" onClick={() => declarer(phaseVueId)} disabled={saving} style={{
                           display: "inline-flex", alignItems: "center", gap: 5,
                           background: "transparent", border: `1px solid ${border}`,
                           borderRadius: RADIUS.md, padding: "4px 10px",
@@ -1079,7 +1080,7 @@ function FriseCycleVie({ cv, cvCtx, chronoGroupes, statsGroupes, etapesFacturati
                           <Icon as={Pencil} size={11}/> Déclarer comme phase en cours
                         </button>
                       )}
-                      <button onClick={() => setPhaseVue(null)} style={{
+                      <button className="pchan-tactile" onClick={() => setPhaseVue(null)} style={{
                         background: "transparent", border: "none", padding: 0,
                         color: textMuted, fontSize: FONT.xs.size + 1, fontWeight: 600,
                         cursor: "pointer", fontFamily: "inherit", textDecoration: "underline",
@@ -3281,6 +3282,15 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
     letterSpacing: 1.2, textTransform: "uppercase", marginBottom: 12,
     display: "flex", alignItems: "center", gap: 8,
   };
+  // Mobile (12/12/2026, projet appli-mobile-bureau) : la fiche s'ouvre en
+  // haut, le retour à la liste retrouve la position laissée, et sur téléphone
+  // la barre d'onglets reste en haut de l'écran ; changer d'onglet ramène au
+  // début du nouvel onglet (PageChantiersDefilement.js).
+  const defilementFiche = useDefilementListeFiche(selected || null);
+  useRamenerAuxOngletsApresChangement(defilementFiche, ongletFiche, selected || null, isMobileFiche);
+  // Téléphone : cible tactile d'au moins 40 px pour les petits liens-boutons.
+  const cibleDoigt = isMobileFiche ? { minHeight: 40 } : null;
+
   // Tâche 11 : carte du kit (fond blanc surélevé, coins 16) pour chaque section.
   const carteFiche = {
     background: surface, border: `1px solid ${border}`, borderRadius: 16,
@@ -3290,13 +3300,15 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
   // ─── VUE LISTE ────────────────────────────────────────────────────────────────
   if (!selected) {
     return (
-      <div className="pchan-list" style={{ flex: 1, overflowY: "auto", background: bg, padding: "28px 32px" }}>
+      <div className="pchan-list" data-mobile-defilement="liste" ref={defilementFiche.refConteneur} onScroll={defilementFiche.surDefilementListe}
+        style={{ flex: 1, minHeight: 0, minWidth: 0, overflowY: "auto", WebkitOverflowScrolling: "touch", background: bg, padding: "28px 32px" }}>
         <style>{`
           .chantier-card { transition: all .18s; cursor: pointer; }
           .chantier-card:hover { transform: translateY(-3px); box-shadow: 0 16px 34px rgba(16,24,40,0.14); border-color: ${acc.border} !important; }
           @media(max-width:768px) { .chantiers-grid { grid-template-columns: 1fr !important; } }
           @media(max-width:767px) {
-            .pchan-list{padding:14px 12px!important}
+            .pchan-list{padding:14px 12px 96px!important}
+            .pchan-list .pchan-filtre{min-height:40px}
             .pchan-list h1{font-size:22px!important}
             .pchan-list .pchan-list-header{flex-direction:column;align-items:flex-start!important;gap:10px!important}
             .pchan-list .pchan-stats{width:100%;gap:8px!important}
@@ -3367,7 +3379,7 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
               {filters.map(f => {
                 const active = statutFilter === f.key;
                 return (
-                  <button key={f.key} onClick={() => setStatutFilter(f.key)} style={{
+                  <button key={f.key} className="pchan-filtre" onClick={() => setStatutFilter(f.key)} style={{
                     display: "inline-flex", alignItems: "center", gap: 8,
                     padding: "7px 14px", borderRadius: RADIUS.pill,
                     border: `1px solid ${active ? (f.color || acc.accent) : border}`,
@@ -3504,7 +3516,8 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
 
   // ─── VUE DÉTAILLÉE ───────────────────────────────────────────────────────────
   return (
-    <div className="pchan-detail" style={{ flex: 1, overflowY: "auto", background: bg }}>
+    <div className="pchan-detail" data-mobile-defilement="fiche" ref={defilementFiche.refConteneur}
+      style={{ flex: 1, minHeight: 0, minWidth: 0, overflowY: "auto", WebkitOverflowScrolling: "touch", background: bg }}>
       <style>{`
         .ch-stat-card { background: ${surface}; border: 1px solid ${border}; border-radius: 14px; padding: 14px 16px; box-shadow: ${CARD_SHADOW}; }
         .ch-photo-upload:hover { border-color: ${acc.accent} !important; background: ${acc.bg10} !important; }
@@ -3515,7 +3528,10 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
         @media(max-width:767px) {
           .pchan-detail .pchan-detail-header{padding:12px 14px!important;gap:10px!important}
           .pchan-detail .pchan-detail-header h1{font-size:18px!important}
-          .pchan-detail .pchan-detail-body{padding:14px 12px!important;gap:18px!important}
+          .pchan-detail .pchan-detail-body{padding:14px 12px 96px!important;gap:18px!important}
+          .pchan-detail .pchan-tactile{min-height:40px;min-width:40px;justify-content:center}
+          .pchan-detail .ch-avancement{flex-wrap:wrap;gap:12px!important}
+          .pchan-detail .ch-avancement > div:last-child{flex:1 1 100%!important}
           .pchan-detail .ch-photo-upload{height:180px!important}
           .pchan-detail .ch-stat-card{padding:12px!important}
           .pchan-detail .ch-stat-card > div:nth-child(2){font-size:16px!important}
@@ -3547,6 +3563,7 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
           const petitBtnHero = (couleur) => ({
             background: "transparent", border: `1px solid ${couleur}`, color: couleur, borderRadius: RADIUS.pill,
             padding: "3px 10px", fontSize: FONT.xs.size, fontWeight: 700, cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap",
+            ...(isMobileFiche ? { minHeight: 40, padding: "6px 12px", fontSize: 12 } : null),
           });
           // Menu « changer le statut » : en position fixe, calculée au clic
           // sous le badge (le bandeau coupe ce qui dépasse de son cadre).
@@ -3617,9 +3634,11 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
                   <button onClick={() => {
                     if (onOuvrirOperation && selectedChantier?.operation_id) { onOuvrirOperation(selectedChantier.operation_id); return; }
                     setSelected(null); setCompteRendus([]);
-                  }} title={onOuvrirOperation && selectedChantier?.operation_id ? "Retour à l'opération" : "Retour à la liste des chantiers"} style={{
+                  }} data-mobile-retour title={onOuvrirOperation && selectedChantier?.operation_id ? "Retour à l'opération" : "Retour à la liste des chantiers"} style={{
                     display: "inline-flex", alignItems: "center", gap: 4, background: "transparent", border: "none", padding: 0,
                     color: "#fff", fontFamily: "inherit", fontSize: "inherit", fontWeight: 800, cursor: "pointer",
+                    // Téléphone : cible assez grande pour le doigt.
+                    ...(isMobileFiche ? { minHeight: 40, padding: "0 10px 0 0" } : null),
                   }}>
                     <Icon as={ArrowLeft} size={13}/>
                     {onOuvrirOperation && selectedChantier?.operation_id ? "Retour à l'opération" : "Retour"}
@@ -3629,7 +3648,7 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
                   {(() => {
                     const fa = filArianeChantier(selectedChantier, cvD.operations || []);
                     const lien = (libelle, cible) => onOuvrirOperation
-                      ? <button onClick={() => onOuvrirOperation(cible)} style={{ border: "none", background: "none", padding: 0, color: "rgba(255,255,255,0.85)", fontFamily: "inherit", fontSize: "inherit", fontWeight: 700, cursor: "pointer", textDecoration: "underline", textUnderlineOffset: 2 }}>{libelle}</button>
+                      ? <button onClick={() => onOuvrirOperation(cible)} style={{ border: "none", background: "none", padding: 0, color: "rgba(255,255,255,0.85)", fontFamily: "inherit", fontSize: "inherit", fontWeight: 700, cursor: "pointer", textDecoration: "underline", textUnderlineOffset: 2, ...cibleDoigt }}>{libelle}</button>
                       : <span>{libelle}</span>;
                     return (
                       <nav aria-label="Fil d'Ariane" style={{ display: "inline-flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
@@ -3658,6 +3677,7 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
                     background: "rgba(255,255,255,0.92)", border: "none", padding: 2, borderRadius: RADIUS.pill,
                     cursor: setChantiers ? "pointer" : "default",
                     fontFamily: "inherit",
+                    ...(isMobileFiche ? { minHeight: 40, padding: "4px 6px" } : null),
                   }}>
                   <StatutBadge statut={getStatut(selectedChantier, selectedPhasage)}/>
                   {setChantiers && (
@@ -3683,6 +3703,7 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
                           <button key={s} role="menuitem" onClick={() => changerStatutChantier(s)} style={{
                             display: "flex", alignItems: "center", gap: 8,
                             padding: "7px 10px", borderRadius: RADIUS.sm, border: "none",
+                            ...(isMobileFiche ? { minHeight: 44 } : null),
                             background: isCur ? def.bg : "transparent",
                             color: isCur ? def.color : text,
                             fontSize: FONT.sm.size, fontWeight: 600, textAlign: "left",
@@ -3817,7 +3838,7 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
                     À <span style={{color:acc.accent, fontWeight:600}}>{selectedChantier?.nom}</span>
                   </div>
                 </div>
-                <button onClick={()=>setShowLierPhasage(false)} title="Fermer" style={{
+                <button className="pchan-tactile" onClick={()=>setShowLierPhasage(false)} title="Fermer" style={{
                   background:"transparent", border:"none", color:textMuted,
                   cursor:"pointer", padding:4, borderRadius:RADIUS.sm,
                   display:"inline-flex", alignItems:"center",
@@ -3857,7 +3878,7 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
                             </div>
                           )}
                         </div>
-                        <button onClick={()=>lierPhasage(p.id)} style={{
+                        <button className="pchan-tactile" onClick={()=>lierPhasage(p.id)} style={{
                           display:"inline-flex", alignItems:"center", gap:5,
                           flexShrink:0, padding:"6px 12px", borderRadius:RADIUS.md, border:"none",
                           background:acc.accent, color:acc.onAccent,
@@ -3873,7 +3894,7 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
                 )}
               </div>
               <div style={{ padding:"10px 18px", borderTop:`1px solid ${border}`, display:"flex", justifyContent:"flex-end", flexShrink:0 }}>
-                <button onClick={()=>setShowLierPhasage(false)} style={{
+                <button className="pchan-tactile" onClick={()=>setShowLierPhasage(false)} style={{
                   padding:"7px 16px", borderRadius:RADIUS.md, border:`1px solid ${border}`,
                   background:"transparent", color:textSub,
                   cursor:"pointer", fontFamily:"inherit",
@@ -3889,10 +3910,15 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
             anciens onglets « Aperçu / Finances / Suivi » réservés au téléphone ;
             sur téléphone, la barre défile de côté. L'en-tête, le bandeau de la
             fiche sécurité et ses modales restent au-dessus, visibles partout. ── */}
+        {/* Mobile (12/12/2026) : repère de position, puis barre d'onglets
+            collée en haut de l'écran pendant le défilement (téléphone). */}
+        {isMobileFiche && <div ref={defilementFiche.refRepereOnglets} aria-hidden="true" style={{ marginBottom: -18 }}/>}
+        <div data-mobile-onglets-colles={isMobileFiche ? "oui" : undefined} style={styleBarreOngletsCollee(isMobileFiche, bg, 12)}>
         <MenuOngletsHorizontal T={T} acc={acc} actif={ongletFiche} onChange={setOngletFiche}
           ariaLabel={`Sections de la fiche chantier ${selectedChantier?.nom || ""}`}
           onglets={ONGLETS_FICHE_CHANTIER.map(o => ({ ...o, icone: ICONES_ONGLETS_FICHE[o.id] }))}
           style={{ marginBottom: 0 }}/>
+        </div>
 
         <div role="tabpanel" aria-labelledby={`onglet-${ongletFiche}`} style={{ display: "flex", flexDirection: "column", gap: 24, minWidth: 0 }}>
         {/* ════ Onglet Tableau de bord : 1. Cycle de vie → 2. QCD → 3. Photo et
@@ -3951,7 +3977,7 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
                   ) : (
                     <>
                       <Icon as={Camera} size={36} strokeWidth={1.5} style={{ opacity: .5 }}/>
-                      <span style={{ fontSize: FONT.sm.size }}>Cliquer pour ajouter une photo</span>
+                      <span style={{ fontSize: FONT.sm.size }}>{isMobileFiche ? "Toucher pour ajouter une photo" : "Cliquer pour ajouter une photo"}</span>
                       <span style={{ fontSize: FONT.xs.size, opacity: .55 }}>JPG, PNG, WEBP</span>
                     </>
                   )}
@@ -3966,7 +3992,7 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
               <Icon as={TrendingUp} size={13}/> Avancement global
             </div>
             {selectedPhasage ? (
-              <div style={{ display: "flex", alignItems: "flex-start", gap: 20 }}>
+              <div className="ch-avancement" style={{ display: "flex", alignItems: "flex-start", gap: 20 }}>
                 <AvancementCircle value={avancement} accent={acc.accent}/>
                 <div style={{ flex: 1 }}>
                   {(() => {
@@ -4023,7 +4049,7 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
                   Soit le phasage existe déjà mais n'est pas lié, soit il faut le créer depuis la page Phasage.
                 </div>
                 {phasages.length > 0 && (
-                  <button onClick={() => setShowLierPhasage(true)} style={{
+                  <button className="pchan-tactile" onClick={() => setShowLierPhasage(true)} style={{
                     display: "inline-flex", alignItems: "center", gap: 6,
                     padding: "7px 14px", borderRadius: RADIUS.md, border: `1px solid ${acc.border}`,
                     background: acc.bg10, color: acc.accent,
@@ -4063,7 +4089,7 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
                   position: "relative",
                 }}
               />
-              <button onClick={handleSaveAdresse} disabled={!adresseDraft.trim() || adresseSaving} style={{
+              <button className="pchan-tactile" onClick={handleSaveAdresse} disabled={!adresseDraft.trim() || adresseSaving} style={{
                 display: "inline-flex", alignItems: "center", gap: 6,
                 padding: "9px 16px",
                 borderRadius: RADIUS.md, border: "none",
@@ -4076,7 +4102,7 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
                 {adresseSaving ? "Recherche…" : adresseGeo ? "Mettre à jour" : "Localiser"}
               </button>
               {adresseGeo && (
-                <button onClick={handleRemoveAdresse} title="Retirer l'adresse" style={{
+                <button className="pchan-tactile" onClick={handleRemoveAdresse} title="Retirer l'adresse" style={{
                   display: "inline-flex", alignItems: "center",
                   padding: "9px 11px",
                   borderRadius: RADIUS.md, border: `1px solid ${border}`,
@@ -4696,7 +4722,7 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
               <div style={{ ...sectionTitle, marginBottom: 0 }}>
                 <Icon as={ClipboardList} size={13}/> Derniers comptes rendus client
               </div>
-              <button onClick={ouvrirLierModal} style={{
+              <button className="pchan-tactile" onClick={ouvrirLierModal} style={{
                 display: "inline-flex", alignItems: "center", gap: 5,
                 fontSize: FONT.xs.size + 1, fontWeight: 600,
                 padding: "5px 10px", borderRadius: RADIUS.md,
@@ -4725,7 +4751,7 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
                         À <span style={{color:acc.accent, fontWeight:600}}>{selectedChantier?.nom}</span>
                       </div>
                     </div>
-                    <button onClick={()=>setShowLierModal(false)} title="Fermer" style={{
+                    <button className="pchan-tactile" onClick={()=>setShowLierModal(false)} title="Fermer" style={{
                       background:"transparent", border:"none", color:textMuted,
                       cursor:"pointer", padding:4, borderRadius:RADIUS.sm,
                       display:"inline-flex", alignItems:"center",
@@ -4774,7 +4800,7 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
                                 overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap",
                               }}>{cr.resume}</div>}
                             </div>
-                            <button onClick={()=>lierCR(cr.id)} style={{
+                            <button className="pchan-tactile" onClick={()=>lierCR(cr.id)} style={{
                               display:"inline-flex", alignItems:"center", gap:5,
                               flexShrink:0, padding:"6px 12px", borderRadius:RADIUS.md, border:"none",
                               background:acc.accent, color:acc.onAccent,
@@ -4790,7 +4816,7 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
                     )}
                   </div>
                   <div style={{ padding:"10px 18px", borderTop:`1px solid ${border}`, display:"flex", justifyContent:"flex-end", flexShrink:0 }}>
-                    <button onClick={()=>setShowLierModal(false)} style={{
+                    <button className="pchan-tactile" onClick={()=>setShowLierModal(false)} style={{
                       padding:"7px 16px", borderRadius:RADIUS.md, border:`1px solid ${border}`,
                       background:"transparent", color:textSub,
                       cursor:"pointer", fontFamily:"inherit",

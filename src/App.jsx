@@ -995,7 +995,7 @@ function MainApp({ user, profil, onLogout, onRetourPortail }) {
       .topbar-logo-mobile{height:30px!important;max-width:118px;flex-shrink:1;min-width:0}
       .topbar-sync{font-size:0!important;padding:6px!important;gap:0!important}
       .topbar-actions{gap:6px!important;flex-shrink:0}
-      .app-topbar .topbar-actions .btn-g{padding:8px 9px!important;min-height:36px!important}
+      .app-topbar .topbar-actions .btn-g{padding:8px 9px!important;min-height:40px!important}
 
       /* ============== HEADERS DE PAGES ============== */
       .page-header{padding:12px 14px!important;flex-wrap:wrap!important;gap:8px!important}
@@ -1073,6 +1073,43 @@ function MainApp({ user, profil, onLogout, onRetourPortail }) {
 
       /* ============== IFRAMES ============== */
       iframe{max-width:100%!important}
+
+      /* ============== SOCLE MOBILE (12/12/2026) ============== */
+      /* Barre du bas : sa hauteur + la zone de sécurité de l'iPhone. */
+      .page-content-area{padding-bottom:calc(70px + env(safe-area-inset-bottom))!important}
+      /* Cadre de chaque onglet : un contenu large (tableau) ne doit jamais
+         élargir la page au-delà de l'écran. Téléphone uniquement. */
+      .onglet-contenu>*{min-width:0;min-height:0}
+      /* Pages qui défilent elles-mêmes (conteneur racine en overflow-y:auto,
+         hors mises en page flex/grid) : espace libre en fin de page pour que
+         les derniers boutons puissent remonter au-dessus de la bulle
+         « Mes tâches ». N'ajoute aucun défilement. */
+      .onglet-contenu>[style*="overflow-y: auto"]:not([style*="display: flex"]):not([style*="display: grid"])::after{content:"";display:block;height:60px}
+      /* Champs sans type explicite, recherche, heure… : 16 px pour éviter le
+         zoom automatique d'iOS à la saisie (les autres sont réglés plus haut). */
+      input:not([type]),input[type="search"],input[type="time"],input[type="datetime-local"],input[type="month"],input[type="week"]{font-size:16px!important}
+      /* Boutons de fermeture des fenêtres : cible au doigt ≥ 40 px. */
+      button[aria-label="Fermer"],button[title="Fermer"]{min-width:40px;min-height:40px;align-items:center;justify-content:center}
+      /* Boutons de la barre du haut (portail, aide, cloche, déconnexion). */
+      .app-topbar .topbar-actions button{min-height:40px!important;min-width:40px}
+      /* Suggestions de matériaux : la page n'avait pas de défilement propre. */
+      .suggestions-mat-defil{overflow-y:auto!important;align-items:flex-start!important;padding:14px 12px 84px}
+      .suggestions-mat-defil>*{flex:1;min-width:0}
+      /* Guide ouvrages : hauteur de la zone visible (pas de l'écran entier),
+         sinon le bas du guide passait sous la barre de navigation. */
+      .guide-ouvrages-page{height:auto!important;flex:1;min-height:0}
+      /* Kit mobile partagé (src/mobileUI.jsx) : textes ≥ 12 px, titres et
+         résumés de section qui passent à la ligne, onglets ≥ 40 px. */
+      .mui-stat-libelle,.mui-stat-sous,.mui-onglet-compteur{font-size:12px!important}
+      .mui-section-titre{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+      .mui-section-droite{flex-shrink:1;min-width:0;max-width:50%}
+      .mui-section-droite svg{flex-shrink:0}
+      .mui-section-resume{line-height:1.2!important;text-align:right;overflow-wrap:anywhere;min-width:0}
+      .mui-onglet{min-height:40px}
+      /* Liens / boutons du petit texte au-dessus du titre (MobileHero). */
+      .mui-hero-surtitre a,.mui-hero-surtitre button{display:inline-flex;align-items:center;min-height:40px}
+      /* Pastilles d'onglet partagées (MenuOngletsHorizontal) ≥ 40 px. */
+      .moh-onglet{min-height:40px}
     }
 
     @media (max-width: 380px) {
@@ -1146,7 +1183,7 @@ function MainApp({ user, profil, onLogout, onRetourPortail }) {
           {onglets.map(o=>{
             const p=o.page, actif=o.id===ongletActif;
             return (
-              <div key={o.id} style={{flex:1,display:actif?"flex":"none",minWidth:0,minHeight:0,overflow:"hidden"}}>
+              <div key={o.id} className="onglet-contenu" style={{flex:1,display:actif?"flex":"none",minWidth:0,minHeight:0,overflow:"hidden"}}>
           {p==="chantiers"          && (canAccess(role,"chantiers")          ? <PageChantiers chantiers={chantiers} setChantiers={setChantiers} saveConfig={saveConfig} tauxHoraires={tauxHoraires} tauxMOPrev={tauxMOPrev} tauxFG={tauxFG} T={T} profil={profil} initialSelectedId={actif?chantierToOpen:null} ongletDemande={actif?ongletFicheToOpen:null} onSelectionConsumed={() => { setChantierToOpen(null); setOngletFicheToOpen(null); }} onOuvrirOperation={canAccess(role,"operations") ? ouvrirOperation : null} onOuvrirPhasage={canAccess(role,"phasage-v2") ? ouvrirPhasageChantier : null} peutVoirTodos={canAccess(role,"notes-todo")}/> : <AccesRefuse T={T} page="chantiers"/>)}
           {p==="dashboard"          && (canAccess(role,"dashboard")          ? <PageDashboard chantiers={chantiersExploitation} referentielChantiers={chantiers} cells={cells} commandes={commandes} notesData={notesData} weekId={weekId} T={T} profil={profil} pageAutorisee={(id)=>canAccess(role,id)} onOuvrirPage={setPage} onOuvrirChantier={canAccess(role,"operations")&&canAccess(role,"chantiers") ? ouvrirFicheChantier : null}/> : <AccesRefuse T={T} page="dashboard"/>)}
           {(p==="planning"||p==="planning-mensuel") && (
@@ -1184,7 +1221,7 @@ function MainApp({ user, profil, onLogout, onRetourPortail }) {
           {p==="biblio-materiaux"   && (canAccess(role,"biblio-materiaux")   ? <PageBibliothequeMateriaux T={T} branch={branch}/> : <AccesRefuse T={T} page="biblio-materiaux"/>)}
           {p==="info-client"        && (canAccess(role,"info-client")        ? <PageInfoClient T={T} branch={branch} chantiers={chantiers} setChantiers={setChantiers} saveConfig={saveConfig} profil={profil} tauxFG={tauxFG} onModifierMateriaux={canAccess(role,"bibliotheque") ? ouvrirOuvrageBiblio : null} retourBiblio={actif?retourChiffrage:null} onRetourBiblioConsomme={()=>setRetourChiffrage(null)}/> : <AccesRefuse T={T} page="info-client"/>)}
           {p==="etats-financiers"   && (canAccess(role,"etats-financiers")   ? <PageEtatsFinanciers T={T} branch={branch}/> : <AccesRefuse T={T} page="etats-financiers"/>)}
-          {p==="suggestions-mat"    && (canAccess(role,"suggestions-mat")    ? <PageSuggestionsMateriaux T={T} branch={branch}/> : <AccesRefuse T={T} page="suggestions-mat"/>)}
+          {p==="suggestions-mat"    && (canAccess(role,"suggestions-mat")    ? <div className="suggestions-mat-defil" style={{flex:1,display:"flex",minWidth:0,minHeight:0}}><PageSuggestionsMateriaux T={T} branch={branch}/></div> : <AccesRefuse T={T} page="suggestions-mat"/>)}
           {p==="guide-ouvrages"     && (canAccess(role,"guide-ouvrages")     ? <PageGuideOuvrages T={T}/> : <AccesRefuse T={T} page="guide-ouvrages"/>)}
           {p==="journal-maj"        && (canAccess(role,"journal-maj")        ? <PageJournalMaj T={T} branch={branch} onOuvrirPage={(id)=>setPage(pageDestination(id,(p)=>canAccess(role,p)))} peutOuvrir={(id)=>canAccess(role,id)}/> : <AccesRefuse T={T} page="journal-maj"/>)}
           {p==="admin"              && (canAccess(role,"admin")              ? <PageAdmin ouvriers={ouvriers} setOuvriers={setOuvriers} ouvrierEmails={ouvrierEmails} setOuvrierEmails={setOuvrierEmails} tauxHoraires={tauxHoraires} setTauxHoraires={setTauxHoraires} tauxMOPrev={tauxMOPrev} setTauxMOPrev={setTauxMOPrev} tauxFG={tauxFG} setTauxFG={setTauxFG} chantiers={chantiers} setChantiers={setChantiers} saveConfig={saveConfig} theme={theme} setTheme={setTheme} T={T} profil={profil} branch={branch}/> : <AccesRefuse T={T} page="admin"/>)}

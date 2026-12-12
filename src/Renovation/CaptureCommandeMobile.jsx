@@ -177,6 +177,9 @@ const ligneVide = () => ({ libelle: "", reference: "", quantite: "", unite: "U",
 
 // ── Modale de détail d'un document — consultation ET correction ──
 function DetailModale({ commande: c, chantiers, lots, T, acc, onClose, onSaved }) {
+  // Téléphone : boutons d'en-tête (corriger, supprimer, fermer) portés à 44 px.
+  const isMobile = useIsMobile();
+  const tailleBoutonEntete = isMobile ? 44 : 34;
   const nomChantier = (id) => chantiers.find(ch => String(ch.id) === String(id))?.nom || "Sans chantier";
   const couleurChantier = (id) => chantiers.find(ch => String(ch.id) === String(id))?.couleur || T.textSub;
   const lotLabel = (id) => lots.find(l => l.id === id)?.label || "";
@@ -392,16 +395,16 @@ function DetailModale({ commande: c, chantiers, lots, T, acc, onClose, onSaved }
             </div>
             {!edit && <span style={{ fontSize: FONT.xs.size, fontWeight: 700, padding: "4px 8px", borderRadius: RADIUS.pill, color: sem.color, background: sem.bg, border: `1px solid ${sem.border}`, whiteSpace: "nowrap" }}>{statutLabel}</span>}
             {!edit && (
-              <button onClick={() => setEdit(true)} title="Corriger cette saisie" style={{ background: acc.bg10, border: `1px solid ${acc.border}`, borderRadius: RADIUS.md, width: 34, height: 34, display: "flex", alignItems: "center", justifyContent: "center", color: acc.accent, cursor: "pointer", flexShrink: 0 }}>
+              <button onClick={() => setEdit(true)} title="Corriger cette saisie" style={{ background: acc.bg10, border: `1px solid ${acc.border}`, borderRadius: RADIUS.md, width: tailleBoutonEntete, height: tailleBoutonEntete, display: "flex", alignItems: "center", justifyContent: "center", color: acc.accent, cursor: "pointer", flexShrink: 0 }}>
                 <Icon as={Pencil} size={16} />
               </button>
             )}
             {!edit && (
-              <button onClick={supprimer} disabled={deleting} title="Supprimer cette saisie (doublon)" style={{ background: SEMANTIC.danger.bg, border: `1px solid ${SEMANTIC.danger.border}`, borderRadius: RADIUS.md, width: 34, height: 34, display: "flex", alignItems: "center", justifyContent: "center", color: SEMANTIC.danger.color, cursor: deleting ? "wait" : "pointer", flexShrink: 0 }}>
+              <button onClick={supprimer} disabled={deleting} title="Supprimer cette saisie (doublon)" style={{ background: SEMANTIC.danger.bg, border: `1px solid ${SEMANTIC.danger.border}`, borderRadius: RADIUS.md, width: tailleBoutonEntete, height: tailleBoutonEntete, display: "flex", alignItems: "center", justifyContent: "center", color: SEMANTIC.danger.color, cursor: deleting ? "wait" : "pointer", flexShrink: 0 }}>
                 <Icon as={deleting ? Loader2 : Trash2} size={16} className={deleting ? "spin" : undefined} />
               </button>
             )}
-            <button onClick={onClose} aria-label="Fermer" style={{ background: T.bg, border: `1px solid ${T.border}`, borderRadius: RADIUS.md, width: 34, height: 34, display: "flex", alignItems: "center", justifyContent: "center", color: T.text, cursor: "pointer", flexShrink: 0 }}>
+            <button onClick={onClose} aria-label="Fermer" style={{ background: T.bg, border: `1px solid ${T.border}`, borderRadius: RADIUS.md, width: tailleBoutonEntete, height: tailleBoutonEntete, display: "flex", alignItems: "center", justifyContent: "center", color: T.text, cursor: "pointer", flexShrink: 0 }}>
               <Icon as={X} size={18} />
             </button>
           </div>
@@ -1358,9 +1361,9 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
       {onBack && (
         <button onClick={onBack} style={{
           background: T.surface, border: `1px solid ${T.border}`, borderRadius: RADIUS.md,
-          width: 38, height: 38, display: "flex", alignItems: "center", justifyContent: "center",
+          width: isMobile ? 44 : 38, height: isMobile ? 44 : 38, display: "flex", alignItems: "center", justifyContent: "center",
           color: T.text, cursor: "pointer", flexShrink: 0,
-        }}>
+        }} aria-label="Retour" data-scan-retour>
           <Icon as={ChevronLeft} size={20} />
         </button>
       )}
@@ -1990,14 +1993,22 @@ export default function CaptureCommandeMobile({ chantiers = [], T, branch = "ren
         {photos.length > 0 && (
           <div style={card}>
             <label style={labelStyle}>{photos.length} page{photos.length > 1 ? "s" : ""} capturée{photos.length > 1 ? "s" : ""}</label>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: isMobile ? 16 : 10 }}>
               {photos.map((ph, i) => (
                 <div key={i} style={{ position: "relative", width: 72, height: 72 }}>
                   {ph.mediaType === "application/pdf"
                     ? <div style={{ width: 72, height: 72, borderRadius: RADIUS.md, background: T.bg, border: `1px solid ${T.border}`, display: "flex", alignItems: "center", justifyContent: "center" }}><Icon as={FileText} size={22} color={T.textSub} /></div>
                     : <img src={ph.preview} alt="" style={{ width: 72, height: 72, objectFit: "cover", borderRadius: RADIUS.md, border: `1px solid ${T.border}` }} />}
+                  {/* Téléphone : zone de 40 px autour de la croix (pastille visible 26 px),
+                      pour retirer une page au doigt sans viser. */}
+                  {isMobile ? (
+                    <button onClick={() => removePhoto(i)} aria-label="Retirer" data-scan-retirer-page style={{ position: "absolute", top: -14, right: -14, width: 40, height: 40, padding: 0, background: "transparent", border: "none", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1 }}>
+                      <span style={{ width: 26, height: 26, borderRadius: "50%", background: SEMANTIC.danger.color, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 17, lineHeight: 1 }}>×</span>
+                    </button>
+                  ) : (
                   <button onClick={() => removePhoto(i)} aria-label="Retirer" style={{ position: "absolute", top: -7, right: -7, width: 22, height: 22, borderRadius: "50%", background: SEMANTIC.danger.color, color: "#fff", border: "none", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14, lineHeight: 1 }}>×</button>
-                  <span style={{ position: "absolute", bottom: -6, left: -6, minWidth: 18, height: 18, padding: "0 4px", borderRadius: 9, background: acc.accent, color: acc.onAccent, fontSize: 10, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center" }}>{i + 1}</span>
+                  )}
+                  <span style={{ position: "absolute", bottom: -6, left: -6, minWidth: 18, height: 18, padding: "0 4px", borderRadius: 9, background: acc.accent, color: acc.onAccent, fontSize: isMobile ? 12 : 10, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center" }}>{i + 1}</span>
                 </div>
               ))}
             </div>

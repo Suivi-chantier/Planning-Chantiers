@@ -10,6 +10,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { FONT, RADIUS, getBranchAccent, getCurrentWeek, getWeekId } from "../constants";
 import { Icon } from "../ui";
+import { useIsMobile } from "../hooks";
 import { MessageSquare, ChevronLeft, ChevronRight, AlertTriangle, Clock, PauseCircle, PlusCircle } from "lucide-react";
 import { lundiSemaineISOv1, ajouterJoursV1 } from "./bilanSemaineProchaineV1.mjs";
 import { retoursTerrain } from "./retoursTerrainV1";
@@ -31,17 +32,20 @@ const pastille = (couleur, fond) => ({
   fontSize: FONT.xs.size + 1, fontWeight: 700, color: couleur, background: fond, whiteSpace: "nowrap",
 });
 
-function Element({ it, T, children }) {
+// Sur téléphone (useIsMobile, < 768 px) : l'infobulle (title) n'existe pas au
+// doigt, donc rien n'est coupé — l'ouvrage et les libellés s'affichent en entier.
+function Element({ it, T, mobile, children }) {
   return (
     <div style={{ ...carteStyle(T), padding: "10px 12px" }}>
-      <div style={{ fontSize: FONT.xs.size + 1, color: T.textMuted }}>
+      <div style={{ fontSize: FONT.xs.size + 1, color: T.textMuted, overflowWrap: "anywhere" }}>
         {dateCourte(it.date)} · {it.chantier_nom} · {it.ouvrier}
         {!it.valide && <span style={{ fontStyle: "italic" }}> · rapport pas encore validé</span>}
       </div>
-      <div style={{ fontSize: FONT.sm.size + 1, fontWeight: 800, color: T.text, marginTop: 2 }}>{it.tache}</div>
+      <div style={{ fontSize: FONT.sm.size + 1, fontWeight: 800, color: T.text, marginTop: 2, overflowWrap: "anywhere" }}>{it.tache}</div>
       {it.ouvrage && (
         <div title={it.ouvrage} style={{ fontSize: FONT.xs.size + 1, color: T.textSub, marginTop: 1,
-          display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{it.ouvrage}</div>
+          ...(mobile ? { overflowWrap: "anywhere" }
+            : { display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }) }}>{it.ouvrage}</div>
       )}
       <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center", marginTop: 6 }}>{children}</div>
       {it.precision && <div style={{ fontSize: FONT.sm.size, color: T.text, fontStyle: "italic", marginTop: 6 }}>« {it.precision} »</div>}
@@ -73,6 +77,7 @@ function Section({ id, icone, titre, couleur, nb, vide, T, children }) {
 
 export default function RetoursTerrain({ T, branch = "renovation" }) {
   const acc = getBranchAccent(branch);
+  const isMobile = useIsMobile();
   const [weekId, setWeekId] = useState(() => semaineCouranteRetoursTerrain());
   const [chantierId, setChantierId] = useState("");
   const [etat, setEtat] = useState({ statut: "chargement", rapports: [], phasages: [] });
@@ -114,8 +119,46 @@ export default function RetoursTerrain({ T, branch = "renovation" }) {
 
   const rouge = "#c0392b", orange = "#b27416", violet = "#7c3aed";
 
+  // Boutons de la barre semaine / chantier : cibles de 40 px au doigt sur téléphone.
+  const tactile = isMobile ? { minHeight: 40, minWidth: 40, alignItems: "center", justifyContent: "center" } : null;
+  const boutonPrec = (
+    <button onClick={() => changerSemaine(-1)} aria-label="Semaine précédente" style={{ ...carte, padding: "6px 8px", cursor: "pointer", display: "flex", ...tactile }}>
+      <Icon as={ChevronLeft} size={16}/>
+    </button>
+  );
+  const boutonSuiv = (
+    <button onClick={() => changerSemaine(1)} aria-label="Semaine suivante" style={{ ...carte, padding: "6px 8px", cursor: "pointer", display: "flex", ...tactile }}>
+      <Icon as={ChevronRight} size={16}/>
+    </button>
+  );
+  const libelleSemaine = (
+    <div style={{ fontSize: FONT.sm.size + 1, fontWeight: 800, color: T.text, textAlign: "center",
+      ...(isMobile ? { flex: 1, minWidth: 0 } : { minWidth: 210 }) }}>
+      Semaine {weekId.split("-W")[1]} · {lundi ? `${dateCourte(lundi)} → ${dateCourte(dimanche)}` : ""}
+    </div>
+  );
+  const boutonCetteSemaine = (
+    <button onClick={() => { const { year, week } = getCurrentWeek(); setWeekId(getWeekId(year, week)); }}
+      style={{ ...carte, padding: "6px 10px", cursor: "pointer", fontSize: FONT.xs.size + 1, fontWeight: 700, color: T.text,
+        ...(isMobile ? { minHeight: 40, flexShrink: 0 } : null) }}>
+      Cette semaine
+    </button>
+  );
+  const choixChantier = (
+    <select value={chantierId} onChange={e => setChantierId(e.target.value)} aria-label="Chantier"
+      style={{ ...carte, padding: "6px 10px", fontSize: FONT.sm.size, color: T.text, marginLeft: "auto", maxWidth: "100%",
+        // 16 px sur téléphone : en dessous, l'iPhone zoome toute la page au toucher.
+        ...(isMobile ? { marginLeft: 0, flex: 1, minWidth: 0, minHeight: 40, fontSize: 16 } : null) }}>
+      <option value="">Tous les chantiers</option>
+      {chantiersSemaine.map(([id, nom]) => <option key={id} value={id}>{nom}</option>)}
+    </select>
+  );
+
   return (
-    <div style={{ flex: 1, overflowY: "auto", background: T.bg, padding: "18px 16px 40px" }}>
+    // Page autonome : la zone de contenu de l'application coupe ce qui dépasse
+    // (overflow hidden), la page porte donc son propre défilement.
+    <div data-retours-terrain-defile style={{ flex: 1, minHeight: 0, minWidth: 0, overflowY: "auto", WebkitOverflowScrolling: "touch",
+      background: T.bg, padding: isMobile ? "12px 12px 40px" : "18px 16px 40px" }}>
       <div style={{ maxWidth: 900, margin: "0 auto" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 4 }}>
           <Icon as={MessageSquare} size={18} color={acc.accent}/>
@@ -125,27 +168,17 @@ export default function RetoursTerrain({ T, branch = "renovation" }) {
           Ce que les ouvriers disent dans leurs comptes rendus : dépassements des heures prévues, tâches pas commencées ou bloquées, nouvelles tâches proposées.
         </div>
 
-        {/* Semaine + chantier */}
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
-          <button onClick={() => changerSemaine(-1)} aria-label="Semaine précédente" style={{ ...carte, padding: "6px 8px", cursor: "pointer", display: "flex" }}>
-            <Icon as={ChevronLeft} size={16}/>
-          </button>
-          <div style={{ fontSize: FONT.sm.size + 1, fontWeight: 800, color: T.text, minWidth: 210, textAlign: "center" }}>
-            Semaine {weekId.split("-W")[1]} · {lundi ? `${dateCourte(lundi)} → ${dateCourte(dimanche)}` : ""}
+        {/* Semaine + chantier — sur téléphone : semaine sur une ligne, puis « Cette semaine » et le chantier */}
+        {isMobile ? (
+          <div data-retours-terrain-barre-mobile style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            <div style={{ display: "flex", gap: 8, alignItems: "center" }}>{boutonPrec}{libelleSemaine}{boutonSuiv}</div>
+            <div style={{ display: "flex", gap: 8, alignItems: "center" }}>{boutonCetteSemaine}{choixChantier}</div>
           </div>
-          <button onClick={() => changerSemaine(1)} aria-label="Semaine suivante" style={{ ...carte, padding: "6px 8px", cursor: "pointer", display: "flex" }}>
-            <Icon as={ChevronRight} size={16}/>
-          </button>
-          <button onClick={() => { const { year, week } = getCurrentWeek(); setWeekId(getWeekId(year, week)); }}
-            style={{ ...carte, padding: "6px 10px", cursor: "pointer", fontSize: FONT.xs.size + 1, fontWeight: 700, color: T.text }}>
-            Cette semaine
-          </button>
-          <select value={chantierId} onChange={e => setChantierId(e.target.value)}
-            style={{ ...carte, padding: "6px 10px", fontSize: FONT.sm.size, color: T.text, marginLeft: "auto", maxWidth: "100%" }}>
-            <option value="">Tous les chantiers</option>
-            {chantiersSemaine.map(([id, nom]) => <option key={id} value={id}>{nom}</option>)}
-          </select>
-        </div>
+        ) : (
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+            {boutonPrec}{libelleSemaine}{boutonSuiv}{boutonCetteSemaine}{choixChantier}
+          </div>
+        )}
 
         {etat.statut === "chargement" && (
           <div style={{ color: T.textMuted, textAlign: "center", padding: 40, fontSize: FONT.sm.size }}>Lecture des comptes rendus…</div>
@@ -181,14 +214,14 @@ export default function RetoursTerrain({ T, branch = "renovation" }) {
                       {res.depassementsParOuvrage.filter(o => o.nb > 1).map(o => (
                         <div key={o.cle} style={{ display: "flex", gap: 8, fontSize: FONT.sm.size, color: T.text, padding: "3px 0" }}>
                           <strong style={{ minWidth: 28 }}>× {o.nb}</strong>
-                          <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={o.label}>{o.label}</span>
+                          <span style={isMobile ? { minWidth: 0, overflowWrap: "anywhere" } : { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={o.label}>{o.label}</span>
                         </div>
                       ))}
                     </div>
                   )}
                   <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                     {res.depassements.map(it => (
-                      <Element key={it.cle} it={it} T={T}>
+                      <Element key={it.cle} it={it} T={T} mobile={isMobile}>
                         <span style={pastille(rouge, "rgba(192,57,43,.10)")}>{it.motif_label}</span>
                         {it.releve && <span style={{ fontSize: FONT.xs.size + 1, color: T.textSub }}>{it.releve}</span>}
                       </Element>
@@ -201,7 +234,7 @@ export default function RetoursTerrain({ T, branch = "renovation" }) {
                   <Cumuls liste={res.nonFaitesParMotif} couleur={orange} fond="rgba(178,116,22,.10)"/>
                   <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                     {res.nonFaites.map(it => (
-                      <Element key={it.cle} it={it} T={T}>
+                      <Element key={it.cle} it={it} T={T} mobile={isMobile}>
                         <span style={pastille("#fff", it.bloque ? rouge : orange)}>{it.statut_label}</span>
                         <span style={pastille(orange, "rgba(178,116,22,.10)")}>{it.motif_label}</span>
                       </Element>
@@ -213,7 +246,7 @@ export default function RetoursTerrain({ T, branch = "renovation" }) {
                   vide="Aucune nouvelle tâche proposée cette semaine.">
                   <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                     {res.nouvelles.map(it => (
-                      <Element key={it.cle} it={it} T={T}>
+                      <Element key={it.cle} it={it} T={T} mobile={isMobile}>
                         <span style={pastille(violet, "rgba(139,92,246,.12)")}>{it.nature_label}</span>
                         {it.demandeur && <span style={{ fontSize: FONT.xs.size + 1, color: T.textSub }}>demandée par {it.demandeur}</span>}
                         <span style={{ fontSize: FONT.xs.size + 1, fontWeight: 700, color: T.text }}>
