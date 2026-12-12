@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-12",
     type: "nouveaute",
+    titre: "Tableau d'avancement : « Valider la situation » l'enregistre pour de bon, et une version corrigée se crée sans effacer l'ancienne",
+    pages: [{ id: "etats-financiers", label: "États financiers" }],
+    quoi: "Une situation validée ne bouge plus : ses chiffres sont enregistrés tels qu'ils étaient affichés, même si un avancement passé est corrigé ensuite. Elle sert de colonne D (avancement de la situation précédente) à la situation suivante, ce qui fait aussi fonctionner le contrôle « avancement en baisse ». Si une erreur est découverte en réunion, on ne réécrit pas la situation : on crée une version corrigée, et l'ancienne reste consultable.",
+    comment: "États financiers → Avancement de chantier, choisir la date. Bouton « Valider la situation » (une confirmation est demandée) : toutes les lignes, sous-totaux, TOTAL et le total à provisionner sont enregistrés avec votre nom et l'heure ; la situation s'affiche ensuite avec « validée le … par … » et ne peut plus être modifiée. L'export Excel d'une situation validée n'est plus marqué PROVISOIRE. Pour corriger : « Créer une version corrigée » ouvre une version 2 en brouillon, recalculée ; à sa validation, la version 1 est marquée « remplacée par la version 2 » et reste lisible dans le choix « Version ». La colonne D reprend la dernière version validée de la situation précédente (le 15 → la fin du mois d'avant ; la fin du mois → le 15) ; si celle-ci n'a pas été validée, la plus récente situation validée avant, et le bandeau le dit.",
+  },
+  {
+    date: "2026-12-12",
+    type: "nouveaute",
     titre: "Espace sous-traitant : le sous-traitant suit ses chantiers et saisit son avancement depuis son téléphone",
     pages: [{ id: "chantiers", label: "Fiche chantier" }],
     quoi: "Un sous-traitant qui a reçu un accès Profero arrive, à la connexion, sur son propre espace, pensé pour le téléphone. Il y retrouve uniquement les chantiers qui lui sont confiés (en cours d'abord, puis ses chantiers archivés, marqués « Archivé ») et, pour chacun : l'adresse, ses dates d'intervention, le montant de son contrat, les consignes de Profero, les plans et la liste des ouvrages avec leur quantité. Il ne voit aucun autre chiffre Profero : ni prix, ni marge, ni devis, ni facturation. Il n'a jamais accès aux écrans de l'application Profero, même en tapant une adresse. Les clients Profero Invest continuent d'arriver sur leur espace client, comme avant.",

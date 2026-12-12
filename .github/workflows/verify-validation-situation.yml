@@ -1,0 +1,24 @@
+name: Verify Tableau d'avancement — valider une situation et la corriger
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'scripts/verif-validation-situation.mjs'
+      - '.github/workflows/verify-validation-situation.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Figer, relire à l'identique, versions corrigées, colonne D, reprise d'une validation interrompue (données fictives)
+        run: node scripts/verif-validation-situation.mjs
