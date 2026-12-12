@@ -274,13 +274,15 @@ les contrôles GitHub verts, puis mise en ligne seule (règle par défaut).
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
 | 1a | Module de calcul pur `situationAvancement.mjs` : une ligne par devis (colonnes A à R), regroupement par opération, sous-totaux, TOTAL, bloc litiges, mécanisme générique « base recalée + points gagnés ». Enchaîne les modules existants, aucune formule nouvelle hors F, G, H, I, J, N, P, Q. Script `verif-situation-avancement.mjs` branché dans un workflow. Aucun écran. | en ligne | Contrôles | Script de vérification vert sur GitHub ; cas « inconnu », « pas de devis lié », « base à reprendre » couverts (données fictives). | n° 584 (fusionnée le 12/12/2026) |
-| 1a-bis | Lecture seule des devis ProGBat : nouvelle table des devis (code, libellé, chantier ProGBat, montant HT, statut, date de signature, principal ou avenant) remplie par une lecture planifiée, sans aucune écriture vers ProGBat. Table avec `profero_collaborateurs_seulement`. Script `verif-*` branché. | à faire | Migration purement additive, vérifiée ; contrôles | Table remplie sur la base réelle : les devis de l'annexe retrouvés avec leur code (#61 Briollay, #59 Cap Invest…), montants égaux à `progbat_deal_net_total` ; nombre de devis lus et devis non rattachés à un chantier dans le compte rendu. | — |
-| 1b | Lecture des données réelles + nouvel onglet en lecture seule (date 15 / fin de mois, tableau A à R, cartes, source au survol). L'ancien onglet reste visible sous le nom « Avancement (ancien) » jusqu'à la tâche 6b. Briollay : « base intervenante à reprendre ». Lit les devis de la tâche 1a-bis. | à faire | Contrôles | Comparaison ligne par ligne, sur la base réelle, de la situation au 30/11/26 avec la feuille « AVANCEMENT CHANTIER 301126 » (hors Briollay), écarts expliqués dans le compte rendu. | — |
+| 1a-bis | Lecture seule des devis ProGBat : nouvelle table des devis (code, libellé, chantier ProGBat, montant HT, statut, date de signature, principal ou avenant) remplie par une lecture planifiée, sans aucune écriture vers ProGBat. Table avec `profero_collaborateurs_seulement`. Script `verif-*` branché. | en ligne | Migration purement additive, vérifiée ; contrôles | Table remplie sur la base réelle : les devis de l'annexe retrouvés avec leur code (#61 Briollay, #59 Cap Invest…), montants égaux à `progbat_deal_net_total` ; nombre de devis lus et devis non rattachés à un chantier dans le compte rendu. | n° 587, 588, 590 (fusionnées le 12/12/2026) |
+| 1b | Lecture des données réelles + nouvel onglet en lecture seule (date 15 / fin de mois, tableau A à R, cartes, source au survol). L'ancien onglet reste visible sous le nom « Avancement (ancien) » jusqu'à la tâche 6b. Briollay : « base intervenante à reprendre ». Lit les devis de la tâche 1a-bis ; colonne A = « #n° d'affaire » ProGBat, code du devis au survol ; pose la policy de lecture bureau sur `progbat_devis` (accord de François du 12/12). | en cours | Contrôles | Comparaison ligne par ligne, sur la base réelle, de la situation au 30/11/26 avec la feuille « AVANCEMENT CHANTIER 301126 » (hors Briollay), écarts expliqués dans le compte rendu. | — |
 | 2 | Contrôles avant réunion : alertes calculées dans un module pur + bandeau cliquable au-dessus du tableau. | à faire | Contrôles | Liste réelle des alertes au 30/11/26 dans le compte rendu, à relire avec François. | — |
-| 3a | Migration : tables des situations (situation datée, version, statut, auteur ; valeurs figées par ligne ; valeurs forcées avec motif ; lignes manuelles ; base recalée par chantier). Chaque table reçoit `profero_collaborateurs_seulement`. | à faire | Migration purement additive, vérifiée | Migration enregistrée comme appliquée, policy présente sur chaque table, application qui s'ouvre. | — |
+| 3a | Migration : tables des situations (situation datée, version, statut, auteur ; valeurs figées par ligne ; valeurs forcées avec motif ; lignes manuelles ; base recalée par chantier). Chaque table reçoit `profero_collaborateurs_seulement`. | en cours | Migration purement additive, vérifiée | Migration enregistrée comme appliquée, policy présente sur chaque table, application qui s'ouvre. | — |
+| 3a-bis | Ouverture au bureau des tables de situations de la tâche 3a (lecture/écriture ; `progbat_devis` est ouverte en 1b), sur le modèle des factures client (« tout sauf ouvriers »). | à faire (après 3a) | Accord de François donné le 12/12 | Policies posées, page qui lit les devis et les situations avec un compte bureau. | — |
 | 3b | Valider une situation et créer une version corrigée ; colonne D lue sur la dernière version validée ; une situation validée s'affiche depuis ses valeurs figées. | à faire | Contrôles | Situation de test validée puis corrigée ; la version d'origine relue à l'identique (puis supprimée de la base). | — |
 | 3c | Valeurs forcées avec motif, lignes manuelles, bloc litiges, liste « Chantiers finis » (date de passage en terminé). | à faire | Contrôles | Démonstration sur une situation de test, puis nettoyage. | — |
-| 4 | Export Excel au format de l'intervenante (exceljs) : feuille « AVANCEMENT CHANTIER JJMMAA » avec formules, feuille « CHANTIERS FINIS », mention « PROVISOIRE » pour un brouillon, colonne Remarque. | à faire | Contrôles | Fichier du 30/11/26 exporté et relu (formules recalculées, totaux), comparé au classeur de l'intervenante. | — |
+| 4a | Module d'export Excel au format de l'intervenante (exceljs), à partir de la sortie du calcul 1a : feuille « AVANCEMENT CHANTIER JJMMAA » avec vraies formules, sous-totaux, TOTAL, « TOTAL A PROVISIONNER », bloc litiges, feuille « CHANTIERS FINIS », mention « PROVISOIRE », colonne Remarque. Sans bouton. | en cours | Contrôles | Script de vérification (données fictives) : classeur produit, formules présentes et recalculées, intitulés et ordre des colonnes identiques à la feuille 301126. | — |
+| 4b | Bouton « Exporter en Excel » sur une situation (brouillon ou validée), nom `PROFERO_AVANCEMENT_JJMMAA.xlsx`. | à faire | Contrôles | Fichier du 30/11/26 exporté sur la base réelle, relu (formules recalculées, totaux), comparé au classeur de l'intervenante. | — |
 | 5a | Script d'import des situations 31/10/26, 15/11/26 et 30/11/26 du classeur, et de la base Briollay au 30/11/26 — simulation seule (transaction annulée). | à faire | Contrôles | Simulation : totaux (marchés, à provisionner) identiques à l'Excel pour chaque situation. | — |
 | 5b | Import réel des trois situations et de la base Briollay. | à faire | **Arrêt obligatoire** (reprise de données) | Totaux en base identiques à l'Excel ; Briollay affiche « base intervenante 30/11 + x points ». | — |
 | 6a | Bascule des lecteurs du % facturé (relevé journalier, Bilan semaine, diagramme financier) sur la nouvelle source. | à faire | **Accord de François** (étape 6) | Tableau avant / après du % facturé et de la « situation à facturer » sur tous les chantiers actifs. | — |
@@ -351,6 +353,59 @@ les contrôles GitHub verts, puis mise en ligne seule (règle par défaut).
   1b repasse « à faire » et s'appuiera sur cette table pour la colonne A, le
   principal / avenant et l'alerte « devis signé absent du tableau ».
 
+- **12/12/2026 — tâche 1a-bis en ligne** (voir compte rendu). Constats qui
+  touchent la suite :
+  - les « #NN » de la colonne A de l'Excel ne sont pas des codes de devis
+    ProGBat (format « D-250023 ») mais des **numéros d'affaire** ProGBat
+    (« #61 » = affaire Briollay 7 lots, qui contient 7 devis D-250023 à
+    D-250029 ; « #59 » = affaire Cap Invest, devis D-250016 et D-250017 aux
+    montants exacts de l'Excel). La règle de François (« code du devis
+    ProGBat ») ne donnerait donc pas l'affichage de l'intervenante :
+    **question posée à François** ;
+  - la nouvelle table n'est lisible que par le serveur : pour que la page la
+    lise, il faut une policy de lecture (droits d'accès = arrêt obligatoire) ;
+    même chose pour les tables de situations de la tâche 3a. **Question posée
+    à François** (tâche 3a-bis) ;
+  - principal / avenant : ProGBat n'a pas de champ ; règle retenue = libellé
+    (« avenant », « travaux supplémentaires », « TS ») sinon devis daté après
+    le premier devis accepté du même chantier ProGBat ; motif enregistré par
+    devis. Limites : un devis réémis passe en avenant ; un avenant signé le
+    même jour que le principal n'est pas reconnu ;
+  - rattachement devis → chantier de l'appli : Briollay (chantier ProGBat
+    rattaché à « BRIOLLAY », pas aux appartements), Tourbouton 101 / 102
+    (affaire 59, rattachée à aucun chantier) et Fougeray ne se rattachent pas
+    seuls. Le tableau les signalera ; le rattachement se fera en 1b (par le
+    « LOT n » du libellé quand il est sans ambiguïté) ou à la main.
+- **12/12/2026 — demande de François : « lancer plusieurs tâches en
+  simultané pour aller plus vite ».** Le pilotage passe à plusieurs tâches en
+  parallèle quand elles sont indépendantes (fichiers différents, aucune ne
+  s'appuie sur ce que l'autre construit), chacune sur sa propre branche et
+  sa propre demande de fusion. Une tâche qui dépend d'une autre attend
+  toujours qu'elle soit en ligne. Lancées en parallèle : 3a (tables des
+  situations, avec seulement la policy `profero_collaborateurs_seulement` ;
+  l'ouverture au bureau est séparée en 3a-bis) et 4a (module d'export Excel,
+  l'étape 4 étant coupée en module 4a et bouton 4b). En attente : 1b
+  (colonne A et droits de lecture).
+- **Questions posées à François le 12/12/2026** :
+  > 1. Colonne A : j'affiche « #61 » (numéro d'affaire, comme l'Excel) avec
+  >    le code du devis « D-250023 » au survol ?
+  > 2. J'ouvre les nouvelles tables du projet (devis ProGBat en lecture,
+  >    situations en lecture et écriture) au bureau, comme les factures
+  >    client (tous les collaborateurs sauf les ouvriers) ?
+
+- **12/12/2026 — réponses de François : « oui affiche #61 et ouvre les tables
+  au bureau ».**
+  1. Colonne A = « #numéro d'affaire » ProGBat (comme l'Excel), code du devis
+     (« D-250023 ») au survol.
+  2. Les nouvelles tables du projet sont ouvertes au bureau sur le modèle des
+     factures client (policy PERMISSIVE pour `authenticated` avec
+     `NOT est_ouvrier()`, en plus de `profero_collaborateurs_seulement`) :
+     lecture seule pour `progbat_devis` (posée en 1b), lecture / écriture pour
+     les tables de situations (tâche 3a-bis, après 3a). Accord valable pour
+     ces policies-là seulement ; toute autre modification de droits reste un
+     arrêt.
+  Tâche 1b lancée.
+
 ## Comptes rendus
 
 ### Tâche 1a — module de calcul des situations (en ligne, 12/12/2026)
@@ -375,3 +430,32 @@ les contrôles GitHub verts, puis mise en ligne seule (règle par défaut).
   ce qui ne doit pas se faire ; consigne rappelée pour les tâches suivantes.
 - Pas d'entrée dans `journalMaj.js` (rien de visible pour les utilisateurs).
 - Arrêt ensuite : question sur la source des devis (voir journal).
+
+### Tâche 1a-bis — lecture seule des devis ProGBat (en ligne, 12/12/2026)
+
+- Demandes de fusion n° 587 (table, lecture, module, vérification), 588
+  (avenant reconnu par la date), 590 (date « 1970-01-01 » de ProGBat
+  enregistrée vide) : fusionnées, tous les contrôles verts, déploiement de
+  production terminé, application qui répond.
+- Migration `20261212063253_progbat_devis_lecture_seule`, purement
+  additive : table `progbat_devis`, deux index, policy
+  `profero_collaborateurs_seulement` (seule policy), lecture planifiée toutes
+  les heures (6 h–19 h UTC). Vérifiée avant (objets absents) et après
+  (enregistrée, policy présente, application qui s'ouvre).
+- Lecture strictement en lecture seule, par la fonction serveur qui lisait
+  déjà le statut des devis ; aucune suppression (un devis disparu de ProGBat
+  est marqué absent). Aucune adresse, SIRET ni téléphone repris.
+- Résultat sur la base réelle (relu par le pilote) : 445 devis lus sur 445,
+  dont 163 acceptés et 67 avenants ; 52 des 55 devis connus par les factures
+  retrouvés (les 3 autres, Tom & Camille, n'existent plus dans ProGBat et ont
+  été remplacés) ; montant HT égal à celui des factures pour 50 sur 52 (les 2
+  écarts viennent de factures anciennes) ; Briollay = 7 devis D-250023 à
+  D-250029, montants identiques à l'Excel.
+- 108 devis signés ne sont rattachés à aucun chantier de l'appli, surtout des
+  chantiers de 2024–2025 ; pour le tableau comptent Fougeray, Prod'homme,
+  Landais, Cap Invest (affaire 59), volets roulants Briollay, Bougeant,
+  116 rue Pasteur, Chail'Invest, climatisations Fumoleau et Landais.
+- Écart de méthode : la fonction serveur a été déployée à la main avec des
+  commentaires raccourcis par rapport au dépôt (même code) ; le prochain
+  déploiement depuis le dépôt réalignera le texte.
+- Pas d'entrée dans `journalMaj.js` (rien de visible).
