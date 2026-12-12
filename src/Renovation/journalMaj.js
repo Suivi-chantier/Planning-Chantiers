@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-12",
+    type: "amelioration",
+    titre: "Alertes sur téléphone : toute la liste défile et chaque alerte s'ouvre au doigt",
+    pages: [{ id: "alertes", label: "Alertes" }],
+    quoi: "Sur téléphone, la page Alertes pouvait ne pas descendre jusqu'à la dernière alerte, les petites étiquettes (motifs, avancement, marge surestimée) étaient écrites trop petit, les noms de chantier longs débordaient, et le bouton « Information » était trop petit pour le doigt. Rien ne change dans les alertes elles-mêmes : mêmes chantiers, mêmes niveaux, mêmes montants.",
+    comment: "Rien à faire : la page défile jusqu'en bas. Chaque alerte porte une flèche à droite : toucher la carte ouvre la fiche du chantier sur l'onglet Financier, comme sur ordinateur. Le bouton « Information » prend toute la largeur pour déplier ou replier les alertes d'information. L'affichage sur ordinateur est inchangé.",
+  },
+  {
+    date: "2026-12-12",
     type: "correctif",
     titre: "Planning sur téléphone : toute la page défile, la liste des chantiers n'est plus coincée sous le bandeau",
     pages: [{ id: "planning", label: "Planning" }],

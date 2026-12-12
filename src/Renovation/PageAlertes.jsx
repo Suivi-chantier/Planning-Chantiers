@@ -16,6 +16,9 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { FONT, RADIUS, getBranchAccent } from "../constants";
 import { Icon } from "../ui";
+// Téléphone : même seuil que le reste de l'application (767 px, hooks.js),
+// via la ré-export de Navigation comme Planning.jsx.
+import { useIsMobile } from "./Navigation";
 // Semaines courante et précédente (horloge de l'appareil) et lecture allégée
 // des relevés (chargerRelevesRetenusV2 sur periodeRelevesAlertesV1(semaines)) :
 // partagées avec le bloc « Tournée des chantiers » du tableau de bord.
@@ -33,7 +36,7 @@ import {
   ETAT_RELEVE_ABSENT,
 } from "./alertesV1.js";
 import { formaterEurosV1 } from "./pointsAttentionV1.js";
-import { AlertTriangle, Eye, Info, ChevronDown, ChevronUp, Bell } from "lucide-react";
+import { AlertTriangle, Eye, Info, ChevronDown, ChevronUp, ChevronRight, Bell } from "lucide-react";
 
 // Chantiers jamais affichés. C'est une DONNÉE de l'entreprise (DÉPOT est le
 // stock interne, pas un chantier), passée en paramètre au moteur — le module
@@ -48,33 +51,43 @@ const COULEURS = {
   [NIVEAU_INFO]:         { ...PRESENTATION_NIVEAUX_ALERTE_V1[NIVEAU_INFO],         icone: Info },
 };
 
-function CarteAlerte({ alerte, T, onOuvrirChantier }) {
+// Mobile (téléphone) : la carte entière reste la cible du doigt (ouvre la
+// fiche chantier) ; on y ajoute une flèche visible, des textes d'au moins
+// 12 px et des noms longs qui passent à la ligne. Ordinateur inchangé.
+function CarteAlerte({ alerte, T, onOuvrirChantier, isMobile = false }) {
   const c = COULEURS[alerte.niveau] || COULEURS[NIVEAU_INFO];
+  const petit = isMobile ? 12 : FONT.xs.size;
+  const cliquable = !!onOuvrirChantier;
   return (
     <div
       onClick={() => onOuvrirChantier && onOuvrirChantier(alerte)}
+      role={isMobile && cliquable ? "button" : undefined}
       style={{
         background: T.surface, border: `1px solid ${c.bord}`, borderLeft: `3px solid ${c.texte}`,
-        borderRadius: RADIUS.lg, padding: "12px 14px", marginBottom: 10,
-        cursor: onOuvrirChantier ? "pointer" : "default",
+        borderRadius: RADIUS.lg, padding: isMobile ? "12px 12px 12px 14px" : "12px 14px", marginBottom: 10,
+        cursor: cliquable ? "pointer" : "default",
+        ...(isMobile ? { display: "flex", alignItems: "center", gap: 10, minHeight: 44,
+          WebkitTapHighlightColor: "transparent", touchAction: "manipulation" } : null),
       }}>
+      <div style={isMobile ? { flex: 1, minWidth: 0 } : undefined}>
       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 6 }}>
         <Icon as={c.icone} size={13} color={c.texte}/>
-        <span style={{ fontSize: FONT.sm.size, fontWeight: 800, color: T.text }}>{alerte.nom}</span>
+        <span style={{ fontSize: isMobile ? FONT.base.size : FONT.sm.size, fontWeight: 800, color: T.text,
+          ...(isMobile ? { overflowWrap: "anywhere", minWidth: 0 } : null) }}>{alerte.nom}</span>
         {alerte.impactEuros != null && (
-          <span style={{ fontSize: FONT.xs.size + 1, fontWeight: 800, color: c.texte,
+          <span style={{ fontSize: FONT.xs.size + 1, fontWeight: 800, color: c.texte, whiteSpace: "nowrap",
             background: c.fond, border: `1px solid ${c.bord}`, padding: "1px 8px", borderRadius: RADIUS.pill }}>
             {formaterEurosV1(alerte.impactEuros)}
           </span>
         )}
         {alerte.avancement != null && (
-          <span style={{ fontSize: FONT.xs.size, color: T.textMuted }}>avancement {alerte.avancement} %</span>
+          <span style={{ fontSize: petit, color: T.textMuted }}>avancement {alerte.avancement} %</span>
         )}
       </div>
 
       <div style={{ display: "flex", gap: 5, flexWrap: "wrap", marginBottom: 6 }}>
         {alerte.motifs.map(m => (
-          <span key={m} style={{ fontSize: FONT.xs.size, fontWeight: 600, color: T.textSub,
+          <span key={m} style={{ fontSize: petit, fontWeight: 600, color: T.textSub,
             background: T.card, border: `1px solid ${T.border}`, padding: "1px 8px", borderRadius: RADIUS.pill }}>
             {libelleMotifAlerteV1(m)}
           </span>
@@ -90,12 +103,16 @@ function CarteAlerte({ alerte, T, onOuvrirChantier }) {
           généraux produirait un chiffre inventé. */}
       {alerte.fiabilite && (
         <div style={{ display: "inline-flex", alignItems: "center", gap: 5, marginTop: 8,
-          fontSize: FONT.xs.size, fontWeight: 700, color: "#f5a623",
+          fontSize: petit, fontWeight: 700, color: "#f5a623",
           background: "rgba(245,166,35,.10)", border: "1px solid rgba(245,166,35,.32)",
           padding: "2px 9px", borderRadius: RADIUS.pill }}>
           <Icon as={AlertTriangle} size={10}/>
           {alerte.fiabilite.message}
         </div>
+      )}
+      </div>
+      {isMobile && cliquable && (
+        <Icon as={ChevronRight} size={18} color={T.textMuted} aria-label="Ouvrir la fiche chantier"/>
       )}
     </div>
   );
@@ -103,6 +120,7 @@ function CarteAlerte({ alerte, T, onOuvrirChantier }) {
 
 export default function PageAlertes({ T, branch = "renovation", onOuvrirChantier = null, referentielChantiers = null }) {
   const acc = getBranchAccent(branch);
+  const isMobile = useIsMobile();
   const [lignes, setLignes] = useState(null); // null = pas encore lu
   const [erreur, setErreur] = useState(null);
   const [infoOuvert, setInfoOuvert] = useState(false);
@@ -151,10 +169,14 @@ export default function PageAlertes({ T, branch = "renovation", onOuvrirChantier
   const infos = parNiveau(NIVEAU_INFO);
 
   return (
-    <div style={{ flex: 1, overflowY: "auto", background: T.bg, padding: "18px 16px 40px" }}>
+    // La page porte son propre défilement (App.jsx coupe le débordement de la
+    // zone de contenu) : minHeight 0 + défilement tactile, sinon le bas de la
+    // liste reste inatteignable sur téléphone.
+    <div style={{ flex: 1, minHeight: 0, overflowY: "auto", WebkitOverflowScrolling: "touch", background: T.bg,
+      padding: isMobile ? "12px 12px calc(40px + env(safe-area-inset-bottom, 0px))" : "18px 16px 40px" }}>
       <div style={{ maxWidth: 860, margin: "0 auto" }}>
 
-        <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6, flexWrap: "wrap" }}>
           <Icon as={Bell} size={18} color={acc.accent}/>
           <h1 style={{ fontSize: FONT.lg.size + 2, fontWeight: 800, color: T.text, margin: 0 }}>Alertes</h1>
           {critiques.length > 0 && (
@@ -207,7 +229,7 @@ export default function PageAlertes({ T, branch = "renovation", onOuvrirChantier
                 <h2 style={{ fontSize: FONT.sm.size, fontWeight: 800, color: "#e15a5a", margin: "0 0 8px" }}>
                   Critique ({critiques.length})
                 </h2>
-                {critiques.map(a => <CarteAlerte key={a.chantierId} alerte={a} T={T} onOuvrirChantier={onOuvrirChantier}/>)}
+                {critiques.map(a => <CarteAlerte key={a.chantierId} alerte={a} T={T} onOuvrirChantier={onOuvrirChantier} isMobile={isMobile}/>)}
               </section>
             )}
 
@@ -216,7 +238,7 @@ export default function PageAlertes({ T, branch = "renovation", onOuvrirChantier
                 <h2 style={{ fontSize: FONT.sm.size, fontWeight: 800, color: "#f5a623", margin: "0 0 8px" }}>
                   À surveiller ({aSurveiller.length})
                 </h2>
-                {aSurveiller.map(a => <CarteAlerte key={a.chantierId} alerte={a} T={T} onOuvrirChantier={onOuvrirChantier}/>)}
+                {aSurveiller.map(a => <CarteAlerte key={a.chantierId} alerte={a} T={T} onOuvrirChantier={onOuvrirChantier} isMobile={isMobile}/>)}
               </section>
             )}
 
@@ -224,15 +246,18 @@ export default function PageAlertes({ T, branch = "renovation", onOuvrirChantier
                 reste visible pour qu'on sache qu'elle n'est pas vide. */}
             {infos.length > 0 && (
               <section>
-                <button onClick={() => setInfoOuvert(v => !v)}
+                <button onClick={() => setInfoOuvert(v => !v)} aria-expanded={infoOuvert}
                   style={{ display: "inline-flex", alignItems: "center", gap: 6,
                     background: "transparent", border: `1px solid ${T.border}`, borderRadius: RADIUS.md,
                     padding: "6px 12px", color: T.textSub, fontFamily: "inherit",
-                    fontSize: FONT.xs.size + 1, fontWeight: 700, cursor: "pointer", marginBottom: 10 }}>
+                    fontSize: FONT.xs.size + 1, fontWeight: 700, cursor: "pointer", marginBottom: 10,
+                    // Téléphone : bouton pleine largeur, 44 px de haut, au doigt.
+                    ...(isMobile ? { display: "flex", width: "100%", minHeight: 44, padding: "10px 14px",
+                      fontSize: FONT.base.size - 1, touchAction: "manipulation" } : null) }}>
                   <Icon as={infoOuvert ? ChevronUp : ChevronDown} size={12}/>
                   Information ({infos.length})
                 </button>
-                {infoOuvert && infos.map(a => <CarteAlerte key={a.chantierId} alerte={a} T={T} onOuvrirChantier={onOuvrirChantier}/>)}
+                {infoOuvert && infos.map(a => <CarteAlerte key={a.chantierId} alerte={a} T={T} onOuvrirChantier={onOuvrirChantier} isMobile={isMobile}/>)}
               </section>
             )}
 
