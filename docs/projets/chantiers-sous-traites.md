@@ -240,6 +240,19 @@ pas les toucher). Tout écart sur un chantier interne est un arrêt.
 
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
+| 1 | Base : colonnes du chantier (mode d'exécution, sous-traitant, montant HT du contrat, dates d'intervention) et du fournisseur (marque sous-traitant, régime de TVA, SIRET, contact, téléphone) ; lecture / écriture dans `chantiersTables.mjs` ; module pur `sousTraitance.mjs` (chantier sous-traité ?, état de l'opération : Interne / Partiellement sous-traitée / Sous-traitée) + `verif-sous-traitance.mjs` | en cours | Migration additive (auto) ; aucun écran | Colonnes présentes en base ; tous les chantiers existants lus `Interne` ; contrôles verts | — |
+| 2 | Écrans du réglage : bloc « Exécution » de la fiche chantier (mode, choix ou création rapide du sous-traitant par le nom, montant, dates) ; onglet Fournisseurs de Réglages (marque, régime de TVA, coordonnées facultatives) ; entrée `journalMaj.js` | à faire | Auto | PROD'HOMME peut être marqué sous-traité depuis la fiche ; chiffres des chantiers internes inchangés | — |
+| 3 | Opération : raccourci « Tout sous-traiter », badge « Sous-traitée / Partiellement sous-traitée » dans l'en-tête et la liste des opérations | à faire | Auto | Badge visible sur PROD'HOMME (fin de l'étape 1) | — |
+| 4 | Phasage d'un chantier sous-traité : % saisi par ouvrage, écrit par une tâche unique gérée par l'application et le circuit existant (sauvegarde du phasage, journal d'avancement) ; pas de colonne Tâches ni de « Préparer le chantier » ; `verif-*` + entrée `journalMaj.js` | à faire | Auto ; arrêt si la contrainte `source` du journal doit changer de sens | Production et avancement calculés par les modules existants bougent comme attendu (étape 2) | — |
+| 5 | Marge du sous-traité dans `chantierFinance.mjs` (prévue = vendu HT − contrat, « montant sous-traité non renseigné » sinon ; réelle = production − coûts `sous_traitance`) et branchement fiche, opération, Bilan, relevés ; 0 heure vendue / prévue sans ratio | à faire | Chiffres financiers : tableau avant / après, **0 € et 0 point** sur les chantiers internes | Tableau avant / après sur les vrais chantiers (étape 3) | — |
+| 6 | Règle « réservé à nos équipes » à côté de `chantierActif.mjs` : chantier sous-traité retiré de la validation de fin de journée, des objectifs de la semaine, des heures et pointages, des commandes à passer, de l'espace ouvrier | à faire | Auto | Chantier sous-traité absent de ces écrans, présent dans opérations / facturation / visites / Bilan | — |
+| 7 | Planning semaine et mensuel : barre « Sous-traitant X » sur les dates d'intervention à la place du chantier | à faire | Auto | PROD'HOMME absent du planning ouvriers, barre visible (fin de l'étape 4) | — |
+| 8 | Rapprochement des factures : fournisseur sous-traitant → nature `sous_traitance` proposée, imputation au chantier, aucune alerte de TVA en franchise ou autoliquidation | à faire | Auto | Facture d'essai du sous-traitant de PROD'HOMME imputée sans écart (étape 5) | — |
+| 9 | Reprise de PROD'HOMME : passage en sous-traité des deux chantiers, remplacement des tâches sans nom par l'avancement manuel aux mêmes % ; simulation puis **arrêt** | à faire | **Arrêt** : reprise de données | Simulation : 77 % et 10 404 € de production identiques avant / après | — |
+| 10 | Base : rôle `sous_traitant`, comptes rattachés à une fiche fournisseur, étiquette du jeton hors collaborateurs, ouverture table par table sans les prix ; `verif-isolement-sous-traitant.mjs` | à faire | **Arrêt** : droits d'accès | Script d'isolement vert, présenté à François avant application | — |
+| 11 | Réglages : création des accès sous-traitant (rôle, fiche fournisseur, trois modes de connexion), désactivation immédiate | à faire | **Arrêt** : rôles / `access.js` | Accès du sous-traitant de PROD'HOMME créé, connexion par les trois modes | — |
+| 12 | Espace sous-traitant (téléphone) : liste de ses chantiers, fiche sans prix, saisie de l'avancement | à faire | Auto (arrêt si droits) | Peinture à 50 % saisie par le sous-traitant, son nom au journal | — |
+| 13 | Espace sous-traitant : photos et compte rendu de journée, dépôt de factures et documents (arrivée dans le rapprochement) | à faire | Arrêt si nouveau bucket ou policy | Facture déposée visible dans le rapprochement (fin de l'étape 9) | — |
 
 ## Journal des décisions
 
@@ -263,5 +276,13 @@ pas les toucher). Tout écart sur un chantier interne est un arrêt.
   bien 0 pour un ouvrage sans tâche.
 - 12/12/2026 — Réponse de François : « oui, lance le projet ». Sections de
   François validées telles quelles ; passage en mode projet.
+- 12/12/2026 — Découpage en 13 tâches (une demande de fusion chacune). Les
+  étapes 1 et 4 sont coupées en deux ou trois tâches pour rester petites. Les
+  nouveaux réglages du chantier vont dans de vraies colonnes de `chantiers`
+  (et non dans le fourre-tout `donnees`) pour pouvoir filtrer côté base, ce
+  dont l'accès sous-traitant (tâche 10) aura besoin. Constat : aucune
+  vérification `verif-*` ne se connecte à la vraie base sur GitHub ; la preuve
+  d'isolement suivra le modèle du portail client (copie de la structure de
+  production en mémoire, faux jetons).
 
 ## Comptes rendus
