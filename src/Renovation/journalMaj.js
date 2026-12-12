@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-12",
+    type: "amelioration",
+    titre: "Bilan de semaine sur téléphone : tous les chiffres de chaque chantier en carte, boutons au doigt",
+    pages: [{ id: "bilan-semaine", label: "Bilan de semaine" }],
+    quoi: "Sur téléphone, la synthèse par chantier ne montrait que quatre chiffres (avancement, vendu, marge probable, évolution) et la case « Détail des marges » était cachée : la marge devis (et la raison quand elle ne se calcule pas), l'écart au devis et les euros produits par heure n'étaient visibles que sur ordinateur. Les tableaux « Tendances par lot » et « Bilan de clôture » débordaient de l'écran, et plusieurs boutons étaient trop petits pour le doigt.",
+    comment: "Rien à faire : sur téléphone, chaque chantier a sa carte avec exactement les mêmes chiffres que le tableau de l'ordinateur, plus les quatre marges détaillées quand on coche « Détail des marges ». « Relevé pas encore disponible » reste écrit tel quel. Les tendances par lot et le bilan de clôture s'affichent en cartes, le choix Semaine / Mois / Dates libres et les flèches de période prennent toute la largeur, et les boutons (Retenir, Écarter, Tout cocher, flèches…) sont plus grands. Dans l'onglet « Détail des comptes rendus », la page défile jusqu'en bas, les cases à cocher et boutons sont agrandis, le tableau des lots défile dans son propre cadre et les fenêtres « Mail » et « Word » tiennent dans l'écran. Sur ordinateur, rien ne change ; aucun chiffre ni calcul n'est modifié.",
+  },
+  {
+    date: "2026-12-12",
     type: "correctif",
     titre: "Planning sur téléphone : toute la page défile, la liste des chantiers n'est plus coincée sous le bandeau",
     pages: [{ id: "planning", label: "Planning" }],
