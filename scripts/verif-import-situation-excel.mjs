@@ -49,7 +49,7 @@ const lignes = [
   // Bloc 1 (ligne 3-5) : affaire #10, deux devis au même montant départagés par LOT, une ligne héritée.
   L({ A: "#10", B: "OPERATION TEST - LOT 1", C: 1000, D: 0.1, E: 0.5, F: f(500, "=+C3*E3"), H: f(0.4, "=+E3-D3"), I: f(400, "=+C3*H3"), K: 10, L: 20, O: 0.2, P: f(0.3, "=+E3-O3"), Q: f(300, "=+C3*P3"), R: 0.3 }),
   L({ B: "OPERATION TEST - LOT 2", C: 1000, D: 0.2, E: 0.6, F: f(600, "=+C4*E4"), H: f(0.4, "=+E4-D4"), I: f(240, "=+F4*H4"), K: "Pas de détail", O: 0.2, P: f(0.4, "=+E4-O4"), Q: f(400, "=+C4*P4"), R: 0.3 }),
-  L({ B: "OPERATION TEST - LOT 3", C: 2000.4, D: 0.5, E: 0.5, F: f(1000.2, "=+C5*E5"), O: 0.5, P: f(0, "=+E5-O5"), Q: f(0, "=+C5*P5") }),
+  L({ B: "OPERATION TEST - LOT 3", C: 2000.4, D: 0.5, E: 0.5, F: f(1000.2, "=+C5*E5"), H: f(0, "=+E5-D5"), I: f(0, "=+C5*H5"), O: 0.5, P: f(0, "=+E5-O5"), Q: f(0, "=+C5*P5") }),
   // Sous-total : I oublie la ligne 5, F faux (valeur saisie).
   L({ C: f(4000.4, "=SUM(C3:C5)"), F: f(2000, "=SUM(F3:F5)"), I: f(640, "=SUM(I3:I4)"), K: f(10, "=+K3"), R: 0.3 }),
   ligneVide(),
