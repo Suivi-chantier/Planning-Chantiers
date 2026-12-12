@@ -1,0 +1,265 @@
+# Projet : Chantiers sous-traités
+
+Règles complètes : `CLAUDE.md`, section « Projets longs : travail en autonomie ».
+
+> Sections de François rédigées le 12/12/2026 à partir de la conversation avec
+> Claude (cas déclencheur : opération PROD'HOMME LES PONTS DE CE, sous-traitée
+> intégralement). À relire et valider par François avant de lancer le projet.
+
+---
+
+<!-- Sections de François : Claude ne les modifie jamais. -->
+
+## Objectif métier
+
+Certaines opérations, ou certains chantiers, sont confiés entièrement à un
+sous-traitant. Exemple : PROD'HOMME LES PONTS DE CE (devis D-260231 de
+13 500 € HT et devis complémentaire D-260305 de 655,20 € HT), réalisée par un
+sous-traitant auto-entrepreneur.
+
+Aujourd'hui l'application traite ces chantiers comme s'ils étaient faits par
+nos équipes :
+
+- les ouvrages ne sont pas dans notre bibliothèque, puisque ce ne sont pas
+  nos ouvrages ;
+- pour faire avancer le chantier, il faut créer à la main des tâches sans nom
+  et les passer à 100 % ;
+- le chantier apparaît dans des écrans qui ne le concernent pas : planning des
+  ouvriers, heures, commandes à passer ;
+- la marge prévue ne veut rien dire, car elle ne connaît pas le prix payé au
+  sous-traitant.
+
+On veut pouvoir dire « ce chantier est sous-traité, à tel sous-traitant, pour
+tel montant ». Ensuite :
+
+- l'avancement se saisit à la main, ouvrage par ouvrage, en % ;
+- la marge prévue devient : vendu HT − montant sous-traité ;
+- le chantier sort des écrans réservés à nos équipes ;
+- les factures du sous-traitant sont les coûts réels du chantier.
+
+Le sous-traitant a aussi son propre accès à l'application, avec un nouveau
+rôle « Sous-traitant ». Sur ses chantiers seulement, il peut :
+
+- voir le chantier ;
+- saisir l'avancement ;
+- envoyer des photos et des comptes rendus ;
+- déposer ses factures et ses documents.
+
+On crée un accès par sous-traitant depuis Réglages, comme pour un
+collaborateur.
+
+## Règles et invariants
+
+- Respecter `CLAUDE.md` : modules de calcul purs `.mjs` avec leur façade
+  `.js`, entrée dans `src/Renovation/journalMaj.js`, scripts `verif-*`.
+- **Le réglage est porté par le chantier** : `Interne` (par défaut) ou
+  `Sous-traité`. Sur l'opération, un raccourci « Tout sous-traiter » applique
+  le réglage à tous ses chantiers. L'en-tête de l'opération affiche
+  « Sous-traitée » ou « Partiellement sous-traitée ».
+- **Chantiers internes inchangés.** Pour tout chantier `Interne`, tous les
+  chiffres restent identiques au centime près : avancement, production, marges,
+  relevés, Bilan. C'est le cas de tous les chantiers existants. Le tableau
+  avant / après sur les vrais chantiers doit le montrer.
+- **Avancement saisi à la main, par ouvrage, sans recalcul parallèle.** Le %
+  saisi doit passer par le circuit existant : avancement des tâches, journal
+  d'avancement daté, production, relevés. Ainsi la production du Bilan, la
+  marge à l'avancement et la facturation restent justes, sans deuxième calcul.
+  Piste à vérifier dans le code : une tâche unique par ouvrage, du type
+  « Réalisé par le sous-traitant », gérée par l'application et invisible comme
+  tâche. Le curseur de l'ouvrage écrit son avancement. C'est ce que François a
+  fait à la main le 12/12 sur PROD'HOMME.
+- **Sous-traitant = un fournisseur.** Il est rangé dans la table `fournisseurs`
+  avec une marque « sous-traitant ». Toutes ses coordonnées sont facultatives :
+  SIRET, contact, téléphone, e-mail. Un auto-entrepreneur peut n'avoir qu'un
+  nom.
+- **TVA du sous-traitant**, un réglage par sous-traitant :
+  - `Franchise` : auto-entrepreneur non redevable, facture sans TVA ;
+  - `Autoliquidation` : sous-traitant BTP redevable, facture HT avec la
+    mention, TVA autoliquidée par Profero ;
+  - `Normale`.
+
+  Le rapprochement des factures ne doit pas signaler d'écart de TVA dans les
+  deux premiers cas. La façon de comptabiliser est à faire confirmer par le
+  comptable.
+- **Montant du contrat** : saisi sur le chantier (HT), facultatif. Sans
+  montant, la marge prévue s'affiche « montant sous-traité non renseigné »,
+  jamais 0 € ni la marge actuelle (invariant « une impossibilité reste
+  visible »).
+- **Coûts réels** : les factures et lignes de commande en nature
+  `sous_traitance`, qui existe déjà (`chantierFinance.mjs`,
+  `saisieLotNature.mjs`). Pas de nouvelle nature.
+- Chantier sous-traité : 0 heure vendue, 0 heure prévue. Aucun indicateur
+  d'heures ne doit afficher de ratio ou de dérive dessus.
+- Réutiliser l'existant quand il couvre déjà le besoin : équipe `eq_externe`,
+  ouvrier « Externe », catégorie de bibliothèque `sous_traitant`. Ils restent
+  la façon de sous-traiter un seul lot dans un chantier interne, et on ne les
+  modifie pas.
+
+### Accès sous-traitant
+
+- **Un sous-traitant est un externe, pas un collaborateur.** Aujourd'hui, la
+  base ne fait que deux cas, collaborateur actif ou non
+  (`est_collaborateur_actif()`, policy `profero_collaborateurs_seulement`), et
+  le rôle « Ouvrier » n'est limité que par les écrans. Un compte sous-traitant
+  ne doit donc **jamais** être reconnu comme collaborateur actif. Son jeton est
+  étiqueté comme celui des clients Invest (`client_invest`), et la base lui
+  ouvre uniquement ce qui suit, table par table et explicitement, sur le
+  modèle du portail client.
+- Le rôle `sous_traitant` est rattaché à **une** fiche fournisseur
+  sous-traitant. Il ne voit que les chantiers dont le sous-traitant est cette
+  fiche. Les autres chantiers, opérations, clients et sous-traitants n'existent
+  pas pour lui, ni à l'écran ni dans les réponses de la base.
+- **Jamais de chiffres Profero.** Le sous-traitant ne voit ni les prix de
+  vente, ni les marges, ni le montant du devis client, ni la facturation
+  client, ni les coûts, ni les taux horaires. Pour les ouvrages, il voit le
+  libellé, la quantité et l'unité. Il voit le montant de son propre contrat.
+- **Ce qu'il peut faire, sur ses chantiers uniquement :**
+  - voir le chantier : adresse, dates d'intervention, plans, consignes, photos,
+    ouvrages sans les prix ;
+  - saisir l'avancement en % par ouvrage. La saisie prend effet tout de suite,
+    passe par le journal d'avancement avec son nom comme auteur, et le
+    conducteur peut la corriger ;
+  - envoyer des photos et un compte rendu de journée ;
+  - déposer ses factures et ses documents (décennale, attestation URSSAF,
+    Kbis). Ses factures arrivent dans le rapprochement des factures, rattachées
+    à lui et au chantier.
+- **Trois façons de se connecter**, toutes possibles, en réutilisant ce qui
+  existe déjà pour les collaborateurs :
+  - e-mail et mot de passe ;
+  - lien de connexion envoyé par e-mail ;
+  - identifiant sans e-mail, comme pour Jean Philippe VIOLLIN.
+- Création depuis Réglages : rôle « Sous-traitant », choix de la fiche
+  fournisseur. Désactiver le compte coupe l'accès immédiatement.
+- **Preuve d'isolement obligatoire.** Un script `verif-*` se connecte comme
+  un sous-traitant de test et vérifie qu'il ne lit rien en dehors de ses
+  chantiers et des colonnes autorisées : aucune table financière, aucun autre
+  chantier. Il tourne sur GitHub à chaque demande de fusion.
+
+## Hors périmètre
+
+- La sous-traitance d'un seul lot dans un chantier interne : elle reste comme
+  aujourd'hui.
+- Le suivi des documents de conformité du sous-traitant : dates de validité
+  et alertes d'échéance de la décennale et de l'attestation de vigilance URSSAF.
+  Projet suivant. Le dépôt des documents, lui, fait partie du projet.
+- Le planning ouvriers et les tâches pour le sous-traitant : il ne voit pas le
+  planning de nos équipes et n'a pas de tâches.
+- Le contrat de sous-traitance (modèle, génération, signature).
+- ProGBat : rien ne change pour le devis client et la facturation client.
+
+## Description des étapes
+
+**Étape 1 — Le réglage et le sous-traitant.**
+Sur la fiche chantier : mode d'exécution (Interne / Sous-traité), choix ou
+création rapide du sous-traitant (nom seul suffit), montant HT du contrat,
+dates d'intervention prévues. Sur l'opération : raccourci « Tout sous-traiter »
+et badge dans l'en-tête et la liste des opérations. Dans les fournisseurs :
+marque sous-traitant et régime de TVA.
+À la fin : on peut marquer les deux chantiers PROD'HOMME comme sous-traités et
+le voir partout.
+
+**Étape 2 — Avancement à la main dans le phasage.**
+Pour un chantier sous-traité, le phasage affiche les ouvrages avec un curseur
+ou une saisie de % par ouvrage. Pas de colonne Tâches, pas d'exigence de
+bibliothèque, pas de « Préparer le chantier ». Le % passe par le journal
+d'avancement (voir Règles).
+À la fin : sur PROD'HOMME, on saisit 50 % sur la Peinture, et la production et
+l'avancement du chantier et de l'opération bougent en conséquence.
+
+**Étape 3 — La marge du sous-traité.**
+Marge prévue = vendu HT − montant sous-traité. Marge réelle = production −
+coûts `sous_traitance` imputés. Mêmes chiffres partout (fiche chantier,
+opération, Bilan, relevés), depuis le même module.
+À la fin : PROD'HOMME affiche une marge prévue qui correspond au montant saisi,
+et « montant sous-traité non renseigné » tant qu'il ne l'est pas.
+
+**Étape 4 — Sortir le chantier des écrans de nos équipes.**
+Un chantier sous-traité n'apparaît plus dans :
+- le planning semaine et le planning mensuel des ouvriers, où il est remplacé
+  par une barre « Sous-traitant X » sur les dates d'intervention ;
+- la validation de fin de journée et les objectifs de la semaine ;
+- les heures des salariés et les pointages ;
+- les commandes à passer.
+
+Il reste visible dans les opérations, la facturation, les visites de chantier
+et le Bilan, avec ses chiffres propres et sans ligne d'heures.
+À la fin : PROD'HOMME n'apparaît plus dans le planning ouvriers.
+
+**Étape 5 — Factures du sous-traitant.**
+Le rapprochement des factures reconnaît un sous-traitant : nature
+`sous_traitance` proposée par défaut, imputation au chantier, et pas d'alerte
+de TVA en franchise ou en autoliquidation.
+À la fin : une facture du sous-traitant de PROD'HOMME s'impute au bon chantier
+en sous-traitance, sans écart signalé.
+
+**Étape 6 — Reprise de PROD'HOMME.**
+Passer les deux chantiers PROD'HOMME en sous-traité. Remplacer les tâches sans
+nom créées à la main le 12/12 (8 ouvrages sur 9 à 100 %) par l'avancement
+manuel, en gardant exactement les mêmes % (77 % aujourd'hui, 10 404 € de
+production). C'est une reprise de données : arrêt obligatoire avant de
+l'appliquer pour de vrai.
+
+**Étape 7 — Le rôle et l'accès sous-traitant (base).**
+Le rôle `sous_traitant`, le rattachement du compte à une fiche fournisseur,
+l'étiquette du jeton qui l'exclut des collaborateurs, puis l'ouverture table
+par table de ses seuls chantiers, sans les prix. Le script de preuve
+d'isolement est livré dans la même demande de fusion. C'est une modification
+des droits d'accès : arrêt obligatoire. Claude présente ce qui s'ouvre, table
+par table, et le résultat du script d'isolement, avant d'appliquer.
+À la fin : un sous-traitant de test ne peut rien lire en dehors de son
+chantier, et ne voit aucun montant à part celui de son contrat.
+
+**Étape 8 — Créer les accès depuis Réglages.**
+Rôle « Sous-traitant » dans la liste des rôles, choix de la fiche fournisseur
+et trois modes de connexion : e-mail et mot de passe, lien par e-mail,
+identifiant sans e-mail.
+À la fin : on crée l'accès du sous-traitant de PROD'HOMME, qui peut se
+connecter par chacun des trois modes.
+
+**Étape 9 — L'espace sous-traitant.**
+Un espace à part, comme l'espace ouvrier, pensé pour le téléphone : liste de
+ses chantiers, puis pour chacun la fiche (adresse, dates, plans, consignes,
+photos, ouvrages sans prix), la saisie de l'avancement par ouvrage, l'envoi de
+photos et d'un compte rendu, et le dépôt de factures et de documents.
+À la fin : connecté comme sous-traitant de PROD'HOMME, on passe la Peinture à
+50 %. Le chantier et l'opération bougent côté Profero, avec son nom dans le
+journal d'avancement. Une facture déposée apparaît dans le rapprochement des
+factures.
+
+## Validation automatique
+
+Règle par défaut de `CLAUDE.md`, avec une précision : pour les chantiers
+internes, l'écart toléré est **0 €** et **0 point de marge** (le projet ne doit
+pas les toucher). Tout écart sur un chantier interne est un arrêt.
+
+---
+
+<!-- Sections de Claude : mises à jour après chaque tâche et avant tout arrêt. -->
+
+## Tâches
+
+| N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
+|----|-------|--------|------------|--------------------|-------------------|
+
+## Journal des décisions
+
+- 12/12/2026 — Décisions de François prises en conversation : avancement saisi
+  à la main par ouvrage ; sous-traitant de PROD'HOMME = auto-entrepreneur dont
+  on n'a pas les coordonnées (champs facultatifs) ; réglage au niveau du
+  chantier avec raccourci sur l'opération.
+- 12/12/2026 — Ajout demandé par François : un accès et un rôle
+  « Sous-traitant ». Droits choisis : voir le chantier, saisir l'avancement,
+  photos et comptes rendus, dépôt de factures et documents. Connexion : les
+  trois modes (e-mail et mot de passe, lien par e-mail, identifiant sans
+  e-mail). Constat dans `docs/project/SECURITE-3A-COLLABORATEURS-SEULEMENT.md` :
+  tout compte actif est collaborateur en base, et le rôle ouvrier n'est limité
+  que par les écrans. Le sous-traitant doit donc être traité en externe,
+  comme le portail client (étapes 7 à 9).
+- 12/12/2026 — Constat sur la base (requête, pas une fixture) : le chantier
+  `prodhomme-les-ponts-de-ce-1796977480088` a, depuis le 12/12 à 05h54, une
+  tâche sans nom à 100 % sur 8 de ses 9 ouvrages (tous sauf la Peinture,
+  3 096 €). D'où l'avancement de 77 % et la production de 10 404 € du relevé
+  du 12/12. Ce n'est pas un défaut de calcul : `avancementOuvrage` renvoie
+  bien 0 pour un ouvrage sans tâche.
+
+## Comptes rendus
