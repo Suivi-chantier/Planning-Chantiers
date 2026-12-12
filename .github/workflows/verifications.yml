@@ -137,6 +137,9 @@ jobs:
         with:
           node-version: '22'
 
+      - name: 'ESSAI ROUGE — à retirer'
+        run: exit 1
+
       # --- verify-acces-sous-traitants-reglages.yml
       - name: 'Trois modes de connexion, adresse déjà utilisée refusée, aucune fiche dans utilisateurs, admin seulement'
         if: ${{ !cancelled() }}
