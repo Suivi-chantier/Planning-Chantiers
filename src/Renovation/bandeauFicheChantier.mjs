@@ -141,8 +141,9 @@ export function tuilesBandeauFicheChantier({
     const sante = santeEcartMarges(ecart, probRens ? f.margeProbable : null);
     let sous;
     if (ecart != null) sous = `Écart ${ecart >= -0.5 ? "+" : "−"}${eur(Math.abs(ecart))} (probable − prévue)`;
-    else if (!prevRens && !probRens) sous = "les deux marges manquent : voir l'onglet Financier";
-    else if (!prevRens) sous = "marge prévue non calculable : prix vendu non renseigné dans le phasage";
+    // mp.raison : chantier sous-traité sans montant (« montant sous-traité non renseigné »).
+    else if (!prevRens && !probRens) sous = mp.raison ? `${mp.raison} : marges non calculables` : "les deux marges manquent : voir l'onglet Financier";
+    else if (!prevRens) sous = mp.raison ? `marge prévue non calculable : ${mp.raison}` : "marge prévue non calculable : prix vendu non renseigné dans le phasage";
     else sous = "marge probable non calculable : ancien phasage, sans ouvrages";
     tuiles.push({
       cle: "marges", libelle: "Marge prévue → probable",

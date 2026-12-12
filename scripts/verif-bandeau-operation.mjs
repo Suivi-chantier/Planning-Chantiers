@@ -169,7 +169,7 @@ test("12. QCD : un seul libellé global, partagé", () => {
 test("13. tableau des logements : mêmes valeurs pour le tableau et les cartes du téléphone", () => {
   assert.match(page, /const valeursLogement = \(c\) =>/);
   assert.match(page, /data-operation-logements-cartes/);
-  assert.equal((page.match(/eur\(b\.margeATerminaison\)/g) || []).length, 1, "une seule écriture par valeur");
+  assert.equal((page.match(/eurMarge\(b\.margeATerminaison\)/g) || []).length, 1, "une seule écriture par valeur");
 });
 
 test("14. menu en pastilles, accessible et défilant", () => {

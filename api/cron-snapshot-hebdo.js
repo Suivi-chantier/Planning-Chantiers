@@ -95,7 +95,7 @@ function buildRow(cf, phasage, weekId, dateSnapshot, extraWarnings = []) {
           // avancement » les cite (« dont X h hors devis »). Absent si 0.
           ...(l.heuresHorsDevis > 0 ? { heuresHorsDevis: r2(l.heuresHorsDevis) } : {}),
         })),
-      warnings: [...fin.warnings, ...extraWarnings],
+      warnings: [...fin.warnings, ...cf.avertissementsReleveSousTraitance(fin), ...extraWarnings],
     },
     fin,
   };

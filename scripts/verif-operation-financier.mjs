@@ -136,14 +136,14 @@ test("PageOperations : chaque carte d'origine garde ses expressions (aucun monta
     'value={agg.vendu > 0 ? eur(agg.margeAvancement) : "—"}',
     "sub={agg.vendu > 0 ? (agg.margeAvancementPct != null ? `${pctTxt(agg.margeAvancementPct)} de la production` : \"rien de produit pour l'instant\") : \"vendu HT non renseigné\"}",
     'onClick={() => setKpiDetail("marge")}',
-    'value={agg.vendu > 0 ? eur(agg.margeATerminaison) : "—"}',
+    'value={agg.vendu > 0 ? eurMarge(agg.margeATerminaison) : "—"}',
     "sub={agg.vendu > 0 ? `${pctTxt(agg.margeATerminaisonPct)} du vendu · si le reste se passe comme le devis` : undefined}",
-    'value={agg.vendu > 0 ? eur(agg.margeProbable) : "—"}',
+    'value={agg.vendu > 0 ? eurMarge(agg.margeProbable) : "—"}',
     "sub={agg.vendu > 0 ? `${pctTxt(agg.margeProbablePct)} du vendu · si on continue au rythme actuel` : undefined}",
     'value={agg.vendu > 0 ? eur(agg.marge) : "—"}',
     'sub="vendu − coûts engagés · ce n\'est pas une marge"',
     'onClick={() => setKpiDetail("budget")}',
-    'value={agg.vendu > 0 ? eur(agg.margePrev) : "—"}',
+    'value={agg.vendu > 0 ? eurMarge(agg.margePrev) : "—"}',
     "sub={agg.vendu > 0 ? `${pctTxt(agg.margePrevPct)} au devis` : undefined}",
     'onClick={() => setKpiDetail("marge_prev")}',
   ];
@@ -159,8 +159,8 @@ test("PageOperations : 4 cartes principales branchées sur les cartes d'origine"
   assert.ok(rangee.includes("{cartesKpi.venduHT}"));
   assert.ok(rangee.includes("{cartesKpi.budgetRestant}"));
   assert.ok(rangee.includes("<KpiMargePrevueProbable "));
-  assert.ok(rangee.includes('texte: agg.vendu > 0 ? eur(agg.margePrev) : "—", onClick: () => setKpiDetail("marge_prev")'));
-  assert.ok(rangee.includes('texte: agg.vendu > 0 ? eur(agg.margeProbable) : "—"'));
+  assert.ok(rangee.includes('texte: agg.vendu > 0 ? eurMarge(agg.margePrev) : "—", onClick: () => setKpiDetail("marge_prev")'));
+  assert.ok(rangee.includes('texte: agg.vendu > 0 ? eurMarge(agg.margeProbable) : "—"'));
   assert.ok(rangee.includes('label="Heures"') && rangee.includes("value={d.valeurTexte}") && rangee.includes("accent={d.couleur}")
     && rangee.includes('onClick={() => setKpiDetail("derive")}') && rangee.includes("sousHeures"));
   assert.ok(page.includes("FAMILLES_DETAIL_KPI.map("), "le détail parcourt FAMILLES_DETAIL");

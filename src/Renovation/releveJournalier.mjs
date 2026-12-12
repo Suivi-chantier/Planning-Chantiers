@@ -9,7 +9,7 @@
 //     d'après le journal daté, taux de frais généraux du jour D) ;
 //   - complétude : les comptes rendus attendus ce jour-là (ouvriers planifiés
 //     sur le chantier, hors absences) sont-ils validés ?
-import { computeChantierFinance, etatTachesALaDate, dateImputationLigne } from "../chantierFinance.mjs";
+import { computeChantierFinance, etatTachesALaDate, dateImputationLigne, avertissementsReleveSousTraitance } from "../chantierFinance.mjs";
 import { getISOWeek, heuresJourEntreprise } from "../rythmeSemaine.mjs";
 import { cibleJourneeOuvrier, ressourceDeLOuvrier } from "./cibleJourneeOuvrier.mjs";
 
@@ -127,7 +127,9 @@ export function ligneReleve({ inputs, journal = [], dateISO, chantierNom = null,
   const { entrees, inconnu } = entreesALaDate(inputs, journal, dateISO);
   const fin = computeChantierFinance(entrees);
   const b = fin.brut;
-  const warnings = [...fin.warnings];
+  // Chantier sous-traité (tâche 5) : le relevé n'a pas de colonne dédiée ;
+  // l'avertissement porte le montant du contrat (margePrevueDevisReleve).
+  const warnings = [...fin.warnings, ...avertissementsReleveSousTraitance(fin)];
   // Dépassements d'enveloppe matériaux par lot (étape 1B) : repris dans le
   // relevé, chiffrés, pour l'alerte de l'étape 2.
   (b.enveloppesMateriaux?.depassements || []).forEach(d => {

@@ -797,6 +797,9 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
   // le chantier » ; l'avancement se saisit en % par ouvrage. Chantier
   // interne : rien ne change.
   const sousTraite = estSousTraite(chantier);
+  // Seuls le mode et le montant comptent pour la finance (mémo stable).
+  const chantierFinance = useMemo(() => (chantier ? { mode_execution: chantier.mode_execution, montant_sous_traite_ht: chantier.montant_sous_traite_ht } : null),
+    [chantier?.mode_execution, chantier?.montant_sous_traite_ht]);
   useEffect(() => {
     if (!sousTraite) return;
     setViewMode("list");
@@ -811,7 +814,9 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
     phasage, pointages, commandeLignes, tauxHoraires, tauxMOPrev, lots,
     tauxFG, aujourdhui: new Date().toISOString().slice(0, 10), achatsTermines,
     seuilsMarges: reglagesMarges.seuilsMarges, derivesHistoriques: reglagesMarges.derivesHistoriques,
-  }), [phasage, pointages, commandeLignes, tauxHoraires, tauxMOPrev, lots, tauxFG, achatsTermines, reglagesMarges]);
+    // Chantier sous-traité (tâche 5) : marge prévue = vendu − montant sous-traité.
+    chantier: chantierFinance,
+  }), [phasage, pointages, commandeLignes, tauxHoraires, tauxMOPrev, lots, tauxFG, achatsTermines, reglagesMarges, chantierFinance]);
 
   // TOUS les comptes rendus liés à la tâche `t`, du plus récent au plus ancien.
   // On matche par tache_id (tâches créées/planifiées en V2) OU par nom (tâches
@@ -1240,7 +1245,7 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
     const m = phasage?.plan_travaux?.meta || {};
     setRepriseHInput(m.reprise_heures ?? "");
     setRepriseTInput(m.reprise_taux ?? "");
-  }, [phasage?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [phasage?.id]);
 
   // Heures ventilées PAR MOIS / PAR OUVRIER (module) + mois en cours (horloge,
   // donc côté UI). Le détail par mois reste accessible via la modale.
@@ -1682,7 +1687,7 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
     if (chronoAutoGenRef.current === chantierId) return;
     chronoAutoGenRef.current = chantierId;
     initChronoDepuisGroupesTypes("init");
-  }, [loadingPhasage, chantierId, phasage, chronoVierge, ouvrages, groupesTypes]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [loadingPhasage, chantierId, phasage, chronoVierge, ouvrages, groupesTypes]);
 
   // Rattrapage automatique des phasages DÉJÀ semés. Le semis ci-dessus ne
   // traite que les phasages vierges ; un phasage déjà classé qui a reçu des
@@ -1708,7 +1713,7 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
     if (chronoRattrapageRef.current === chantierId) return;
     chronoRattrapageRef.current = chantierId;
     rattraperChrono();
-  }, [loadingPhasage, chantierId, phasage, chronoVierge, groupesTypes, nbTachesARattraper]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [loadingPhasage, chantierId, phasage, chronoVierge, groupesTypes, nbTachesARattraper]);
 
   // Contrôles & réserves du chantier (Point 2 b) : alimentent le badge d'état
   // des groupes de la vue chrono. Rechargés à la fermeture de l'écran de
@@ -1748,7 +1753,7 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
     controleBackfillRef.current = chantierId;
     const next = completerJalonsControle(chronoGroupes, chronoJalons, rid);
     if (next) setChronoJalons(next);
-  }, [loadingPhasage, chantierId, phasage]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [loadingPhasage, chantierId, phasage]);
 
   // Déplace une tâche vers un autre ouvrage (réparation des tâches atterries
   // dans « Divers / hors devis »). La tâche garde son id : ses pointages
