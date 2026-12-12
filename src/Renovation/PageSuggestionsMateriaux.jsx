@@ -57,6 +57,18 @@ const dateFr = (iso) => {
 const nb = (n) => (n === null || n === undefined || !Number.isFinite(Number(n)))
   ? null : String(Math.round(Number(n) * 10000) / 10000).replace(".", ",");
 
+// Téléphone uniquement (même seuil que useIsMobile, 767 px) : boutons ≥ 40 px,
+// textes ≥ 12 px, fenêtres qui montent du bas de l'écran (classes communes
+// fenetre-mobile / fenetre-mobile-fond + ancrage en bas, ces fenêtres étant
+// centrées par transform). Aucun effet sur ordinateur.
+const CSS_MOBILE = `@media (max-width: 767px){
+.sugg-mat-page button{min-height:40px}
+.sugg-mat-page button[aria-label]{min-width:40px}
+.sugg-mat-page [style*="font-size: 11px"]{font-size:12px!important}
+.sugg-mat-page label:has(input[type="radio"]){min-height:40px}
+.sugg-mat-fenetre{top:auto!important;bottom:0!important;left:0!important;right:0!important;transform:none!important;padding-bottom:env(safe-area-inset-bottom)}
+}`;
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Modale de validation avant acceptation
 // ─────────────────────────────────────────────────────────────────────────────
@@ -169,10 +181,10 @@ function ModaleTraitement({ suggestion, T, acc, onFerme, onTraitee }) {
 
   return (
     <>
-      <div onClick={envoi ? undefined : onFerme} style={{
+      <div className="fenetre-mobile-fond" onClick={envoi ? undefined : onFerme} style={{
         position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", backdropFilter: "blur(5px)", zIndex: 900,
       }}/>
-      <div style={{
+      <div className="fenetre-mobile sugg-mat-fenetre" style={{
         position: "fixed", top: "50%", left: "50%", transform: "translate(-50%,-50%)",
         width: "min(620px, calc(100vw - 24px))", maxHeight: "calc(100vh - 48px)",
         overflowY: "auto", zIndex: 901,
@@ -188,7 +200,7 @@ function ModaleTraitement({ suggestion, T, acc, onFerme, onTraitee }) {
           <div style={{ flex: 1, fontSize: FONT.base.size, fontWeight: 800, color: T.text }}>
             Traiter la suggestion
           </div>
-          <button onClick={onFerme} disabled={envoi} style={{
+          <button onClick={onFerme} disabled={envoi} aria-label="Fermer" style={{
             border: "none", background: "transparent", color: T.textMuted, cursor: "pointer", padding: 4,
           }}><Icon as={X} size={17}/></button>
         </div>
@@ -447,10 +459,10 @@ function ModaleRefus({ suggestion, T, acc, onFerme, onTraitee }) {
 
   return (
     <>
-      <div onClick={envoi ? undefined : onFerme} style={{
+      <div className="fenetre-mobile-fond" onClick={envoi ? undefined : onFerme} style={{
         position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", backdropFilter: "blur(5px)", zIndex: 900,
       }}/>
-      <div style={{
+      <div className="fenetre-mobile sugg-mat-fenetre" style={{
         position: "fixed", top: "50%", left: "50%", transform: "translate(-50%,-50%)",
         width: "min(480px, calc(100vw - 24px))", zIndex: 901,
         background: T.modal || T.surface, borderRadius: RADIUS.xl,
@@ -610,8 +622,17 @@ export default function PageSuggestionsMateriaux({
     );
   };
 
+  // Page autonome (menu « Suggestions de matériaux ») : la zone de contenu de
+  // l'application coupe ce qui dépasse, la page porte donc son propre
+  // défilement — sur ordinateur aussi (défaut corrigé le 12/12/2026). Intégrée
+  // à la fiche chantier (chantierId), elle suit le défilement de la fiche.
+  const autonome = !chantierId;
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+    <div className="sugg-mat-page" data-suggestions-defile={autonome ? "" : undefined} style={{
+      display: "flex", flexDirection: "column", gap: 14,
+      ...(autonome ? { flex: 1, minHeight: 0, minWidth: 0, overflowY: "auto", WebkitOverflowScrolling: "touch" } : null),
+    }}>
+      <style>{CSS_MOBILE}</style>
       <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
         {onRetour && (
           <button onClick={onRetour} style={{
