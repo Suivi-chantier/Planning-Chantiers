@@ -51,7 +51,7 @@ export function MobileHero({ eyebrow, title, right, chips, accent = "#FFC200", l
         {logo && <img src={logo} alt="" style={{ height: 26, objectFit: "contain", objectPosition: "left", display: "block", marginBottom: 10 }}/>}
         <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10 }}>
           <div style={{ minWidth: 0 }}>
-            {eyebrow && <div style={{ fontSize: 12.5, fontWeight: 700, letterSpacing: 0.3, color: HERO.eyebrow, textTransform: "capitalize" }}>{eyebrow}</div>}
+            {eyebrow && <div className="mui-hero-surtitre" style={{ fontSize: 12.5, fontWeight: 700, letterSpacing: 0.3, color: HERO.eyebrow, textTransform: "capitalize" }}>{eyebrow}</div>}
             <div style={{ fontSize: 27, fontWeight: 800, letterSpacing: -0.4, color: "#fff", marginTop: 3, overflow: "hidden", textOverflow: "ellipsis" }}>{title}</div>
           </div>
           {right}

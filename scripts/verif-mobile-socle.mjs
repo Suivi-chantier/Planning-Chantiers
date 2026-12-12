@@ -27,7 +27,7 @@ exiger(/\.page-content-area\{padding-bottom:calc\(70px \+ env\(safe-area-inset-b
   "App.jsx : la zone de page doit réserver la barre du bas + la zone de sécurité de l'iPhone");
 exiger(/\.onglet-contenu>\*\{min-width:0;min-height:0\}/.test(mobile),
   "App.jsx : les enfants du cadre d'onglet doivent pouvoir rétrécir (min-width:0) sur téléphone");
-exiger(/\.onglet-contenu>\[style\*="overflow-y: auto"\]:not\(\[style\*="display: flex"\]\):not\(\[style\*="display: grid"\]\)::after\{content:"";display:block;height:72px\}/.test(mobile),
+exiger(/\.onglet-contenu>\[style\*="overflow-y: auto"\]:not\(\[style\*="display: flex"\]\):not\(\[style\*="display: grid"\]\)::after\{content:"";display:block;height:60px\}/.test(mobile),
   "App.jsx : espace libre en fin de page (au-dessus de la bulle « Mes tâches ») absent");
 exiger(/input:not\(\[type\]\)[^{]*\{font-size:16px!important\}/.test(mobile),
   "App.jsx : les champs sans type doivent passer à 16 px (pas de zoom iOS)");
@@ -44,6 +44,8 @@ exiger(/\.guide-ouvrages-page\{height:auto!important;flex:1;min-height:0\}/.test
 exiger(/\.mui-stat-libelle,\.mui-stat-sous,\.mui-onglet-compteur\{font-size:12px!important\}/.test(mobile), "App.jsx : kit mobile ≥ 12 px");
 exiger(/\.mui-section-titre\{[^}]*overflow-wrap:anywhere/.test(mobile), "App.jsx : titre de section qui passe à la ligne");
 exiger(/\.mui-onglet\{min-height:40px\}/.test(mobile), "App.jsx : onglets du kit mobile ≥ 40 px");
+exiger(/\.mui-hero-surtitre a,\.mui-hero-surtitre button\{[^}]*min-height:40px\}/.test(mobile), "App.jsx : liens du surtitre du bandeau ≥ 40 px");
+exiger(/\.moh-onglet\{min-height:40px\}/.test(mobile), "App.jsx : pastilles d'onglet (MenuOngletsHorizontal) ≥ 40 px");
 exiger(/key=\{o\.id\} className="onglet-contenu"/.test(app), "App.jsx : le cadre d'onglet doit porter la classe onglet-contenu");
 exiger(/<div className="suggestions-mat-defil"[^>]*><PageSuggestionsMateriaux /.test(app), "App.jsx : cadre défilant de Suggestions de matériaux");
 
@@ -88,7 +90,7 @@ exiger(/className="modal-backdrop"/.test(creation) && /className="modal-box"/.te
 const guide = lire("src/Renovation/PageGuideOuvrages.jsx");
 exiger(/className="guide-ouvrages-page"/.test(guide), "PageGuideOuvrages.jsx : classe guide-ouvrages-page");
 const kit = lire("src/mobileUI.jsx");
-for (const c of ["mui-stat-libelle", "mui-stat-sous", "mui-section-titre", "mui-section-resume", "mui-onglet", "mui-onglet-compteur"]) {
+for (const c of ["mui-hero-surtitre", "mui-stat-libelle", "mui-stat-sous", "mui-section-titre", "mui-section-resume", "mui-onglet", "mui-onglet-compteur"]) {
   exiger(kit.includes(`className="${c}"`), `mobileUI.jsx : classe ${c} absente`);
 }
 

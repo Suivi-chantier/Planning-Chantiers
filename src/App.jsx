@@ -1084,7 +1084,7 @@ function MainApp({ user, profil, onLogout, onRetourPortail }) {
          hors mises en page flex/grid) : espace libre en fin de page pour que
          les derniers boutons puissent remonter au-dessus de la bulle
          « Mes tâches ». N'ajoute aucun défilement. */
-      .onglet-contenu>[style*="overflow-y: auto"]:not([style*="display: flex"]):not([style*="display: grid"])::after{content:"";display:block;height:72px}
+      .onglet-contenu>[style*="overflow-y: auto"]:not([style*="display: flex"]):not([style*="display: grid"])::after{content:"";display:block;height:60px}
       /* Champs sans type explicite, recherche, heure… : 16 px pour éviter le
          zoom automatique d'iOS à la saisie (les autres sont réglés plus haut). */
       input:not([type]),input[type="search"],input[type="time"],input[type="datetime-local"],input[type="month"],input[type="week"]{font-size:16px!important}
@@ -1106,6 +1106,10 @@ function MainApp({ user, profil, onLogout, onRetourPortail }) {
       .mui-section-droite svg{flex-shrink:0}
       .mui-section-resume{line-height:1.2!important;text-align:right;overflow-wrap:anywhere;min-width:0}
       .mui-onglet{min-height:40px}
+      /* Liens / boutons du petit texte au-dessus du titre (MobileHero). */
+      .mui-hero-surtitre a,.mui-hero-surtitre button{display:inline-flex;align-items:center;min-height:40px}
+      /* Pastilles d'onglet partagées (MenuOngletsHorizontal) ≥ 40 px. */
+      .moh-onglet{min-height:40px}
     }
 
     @media (max-width: 380px) {
