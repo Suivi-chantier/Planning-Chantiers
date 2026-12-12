@@ -216,7 +216,7 @@ await test("lecteurs : plus de % facturé lu par nom dans l'ancien bloc ; bloc c
   const serveur = lire("api/_partage/donneesFinanceChantiers.js");
   assert.ok(!/eq\("key", "etats_financiers"\)/.test(serveur), "relevé journalier : ancien bloc plus lu");
   assert.ok(!/pctFactureParNom/.test(serveur) && !/pctFactureParNom/.test(lire("src/Renovation/BilanSemaine.jsx")), "plus de rapprochement par nom");
-  assert.match(lire("src/Renovation/BilanSemaine.jsx"), /pctFacturePourFinance\(sourcePct, ph\.chantier_id, aujourdhui, \{/);
+  assert.match(lire("src/Renovation/BilanSemaine.jsx"), /pctFacturePourFinance\(sourcePct, ph\.chantier_id, aujourdhui, entreesPct\)/);
   ["src/Renovation/PageChantiers.jsx", "src/Renovation/PageOperations.jsx", "src/Renovation/DiagrammeFinancierConsolide.jsx"]
     .forEach((p) => assert.match(lire(p), /recettesProgbat: recettesPourDiagramme\(/, p));
   assert.match(lire("src/Renovation/EtatsFinanciers.jsx"), /const KEY = "etats_financiers"/, "ancien bloc toujours lisible");

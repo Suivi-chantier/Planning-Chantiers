@@ -621,17 +621,16 @@ function BilanSemaineContent({ rapports, chantiers, weekId, onPrevWeek, onNextWe
         const entreesByCh = {};
         phasages.forEach(ph => {
           if (!ph.chantier_id) return;
+          // Base recalée (Briollay) : avancement du tableau d'avancement,
+          // calculé sur les mêmes entrées (phasage, pointages, barème).
+          const entreesPct = { phasage: ph, pointages: ptsBy[ph.chantier_id] || [], commandeLignes: clsBy[ph.chantier_id] || [],
+            tauxHoraires, tauxMOPrev, lots: lotsCfg, tauxFG, materiauxById };
           const fin = computeChantierFinance({
             phasage: ph, pointages: ptsBy[ph.chantier_id] || [],
             commandeLignes: clsBy[ph.chantier_id] || [],
-            tauxHoraires, tauxMOPrev, lots: lotsCfg,
-            // Base recalée (Briollay) : avancement du tableau d'avancement,
-            // calculé sur les mêmes entrées (phasage, pointages, barème).
-            ...pctFacturePourFinance(sourcePct, ph.chantier_id, aujourdhui, {
-              phasage: ph, pointages: ptsBy[ph.chantier_id] || [], commandeLignes: clsBy[ph.chantier_id] || [],
-              tauxHoraires, tauxMOPrev, lots: lotsCfg, tauxFG, materiauxById,
-            }),
-            materiauxById, tauxFG, aujourdhui,
+            tauxHoraires, tauxMOPrev, lots: lotsCfg, tauxFG,
+            ...pctFacturePourFinance(sourcePct, ph.chantier_id, aujourdhui, entreesPct),
+            materiauxById, aujourdhui,
             achatsTermines: achatsParCh[ph.chantier_id] || [],
             seuilsMarges, derivesHistoriques,
             // Chantier sous-traité (tâche 5) : marges contre le montant du contrat.
