@@ -450,3 +450,14 @@ réécrite, aucune policy, aucune fonction, aucun droit. Vérifié après : vers
 existantes inchangées. Un conflit sur l'index unique (erreur 23505) signifie
 « déjà notifié » : la cloche et la tâche `passerelles_travaux` le traitent
 comme tel, pas comme une erreur.
+
+`20261212051647_chantiers_sous_traitance.sql` — **appliquée le 12/12/2026**
+(projet « Chantiers sous-traités », tâche 1, mode projet, purement additive) :
+colonnes `chantiers.mode_execution` (`interne` par défaut, ou `sous_traite`),
+`sous_traitant_id` (→ `fournisseurs`), `montant_sous_traite_ht`,
+`intervention_debut`, `intervention_fin` ; colonnes `fournisseurs.est_sous_traitant`
+(faux par défaut), `regime_tva` (franchise, autoliquidation, normale), `siret`,
+`contact`, `telephone` ; un index. Aucune table, policy, fonction ni droit.
+Vérifié avant : colonnes, contraintes et index absents. Après : version
+enregistrée, 88 chantiers sur 88 en `interne`, aucun fournisseur sous-traitant.
+Fichier préparé sous 20261212090000, renommé pour correspondre.

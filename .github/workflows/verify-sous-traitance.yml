@@ -1,0 +1,27 @@
+name: Verify Sous-traitance (chantiers sous-traités, tâche 1)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - 'src/Renovation/sousTraitance*'
+      - 'src/Renovation/chantiersTables*'
+      - 'src/Renovation/chantierActif*'
+      - 'supabase/migrations/*chantiers_sous_traitance*'
+      - 'scripts/verif-sous-traitance.mjs'
+      - '.github/workflows/verify-sous-traitance.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Chantier sans réglage = interne, état de l'opération, TVA du sous-traitant, colonnes lues et écrites, migration purement additive
+        run: node scripts/verif-sous-traitance.mjs
