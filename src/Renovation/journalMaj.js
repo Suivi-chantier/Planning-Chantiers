@@ -37,6 +37,10 @@ export const JOURNAL_MAJ = [
     pages: [{ id: "retours-terrain", label: "Retours du terrain" }, { id: "notes-ouvriers", label: "Notes des ouvriers" }],
     quoi: "Sur téléphone, les deux pages se parcourent au doigt de haut en bas. Retours du terrain : la semaine se change avec de vrais boutons, le choix du chantier prend toute la largeur, et le nom de l'ouvrage ou de la tâche s'affiche en entier au lieu d'être coupé. Notes des ouvriers : les filtres (types, chantiers, ouvriers) passent chacun sur sa ligne, une note s'ouvre d'un toucher, les photos s'affichent en grille qui tient dans l'écran, la zone de réponse prend toute la largeur avec un grand bouton « Répondre » dessous, et « Marquer traitée » / « Rouvrir » deviennent de grands boutons. Les mêmes améliorations s'appliquent aux « Notes du terrain » de la fiche chantier.",
     comment: "Rien à faire : ouvrir la page sur le téléphone. Sur ordinateur, rien ne change. Toucher une photo l'ouvre en grand.",
+    titre: "Tableau de bord sur téléphone : tout se lit et se touche au doigt, jusqu'en bas de la page",
+    pages: [{ id: "dashboard", label: "Tableau de bord" }],
+    quoi: "Sur téléphone, le tableau de bord défile jusqu'en bas sans rien laisser caché. Les chantiers du jour s'affichent dès l'ouverture. Les agendas de l'équipe ne sont plus écrasés en sept petites colonnes illisibles : les jours s'empilent les uns sous les autres, chaque rendez-vous s'affiche en entier avec la personne concernée et le lieu. Les boutons (semaine précédente / suivante, personnes de l'équipe, liens « ouvrir la page » des blocs du jour, ordre habituel) sont assez grands pour le doigt, et les petits textes sont agrandis. La ville de la météo peut maintenant être changée depuis le téléphone, comme sur ordinateur.",
+    comment: "Rien à faire. Aucun chiffre ne change, et l'affichage sur ordinateur reste le même.",
   },
   {
     date: "2026-12-12",
