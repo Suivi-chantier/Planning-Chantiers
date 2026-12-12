@@ -229,6 +229,11 @@ function BottomNav({ page, setPage, T, role = "admin", branch = "renovation", ro
     setSheetOpen(false);
   };
 
+  // La feuille « Plus » se referme aussi quand la page change par un autre
+  // chemin (notification, lien dans une page) : jamais de menu resté ouvert
+  // par-dessus la page choisie.
+  useEffect(() => { setSheetOpen(false); }, [page]);
+
   return (
     <>
       <div className="bottom-nav-mobile">
@@ -237,7 +242,7 @@ function BottomNav({ page, setPage, T, role = "admin", branch = "renovation", ro
           return (
             <button key={n.id} onClick={() => handleSelect(n.id)} style={{
               flex:1, display:"flex", flexDirection:"column", alignItems:"center",
-              justifyContent:"center", padding:"8px 2px 6px", border:"none",
+              justifyContent:"center", padding:"8px 2px 6px", border:"none", minHeight:56, minWidth:0,
               background: active ? acc.bg10 : "transparent",
               cursor:"pointer", fontFamily:"inherit", transition:"all .12s",
               borderTop: active ? `2px solid ${acc.accent}` : "2px solid transparent",
@@ -245,18 +250,18 @@ function BottomNav({ page, setPage, T, role = "admin", branch = "renovation", ro
             }}>
               <Icon as={n.icon} size={20} strokeWidth={active ? 2 : 1.75}
                 color={active ? acc.accent : "rgba(255,255,255,0.45)"} />
-              <span style={{
-                fontSize:9, fontWeight: active ? 700 : 500, marginTop:4,
-                color: active ? acc.accent : "rgba(255,255,255,0.45)",
-                letterSpacing:.3, textTransform:"uppercase",
+              <span className="bottom-nav-libelle" style={{
+                fontSize:12, fontWeight: active ? 700 : 500, marginTop:4,
+                color: active ? acc.accent : "rgba(255,255,255,0.6)",
+                maxWidth:"100%", overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap",
               }}>{n.label}</span>
             </button>
           );
         })}
         {useSheet && (
-          <button onClick={() => setSheetOpen(true)} style={{
+          <button onClick={() => setSheetOpen(true)} aria-label="Toutes les pages" aria-expanded={sheetOpen} style={{
             flex:1, display:"flex", flexDirection:"column", alignItems:"center",
-            justifyContent:"center", padding:"8px 2px 6px", border:"none",
+            justifyContent:"center", padding:"8px 2px 6px", border:"none", minHeight:56, minWidth:0,
             background: sheetActive ? acc.bg10 : "transparent",
             cursor:"pointer", fontFamily:"inherit", transition:"all .12s",
             borderTop: sheetActive ? `2px solid ${acc.accent}` : "2px solid transparent",
@@ -264,10 +269,10 @@ function BottomNav({ page, setPage, T, role = "admin", branch = "renovation", ro
           }}>
             <Icon as={Menu} size={20} strokeWidth={sheetActive ? 2 : 1.75}
               color={sheetActive ? acc.accent : "rgba(255,255,255,0.45)"} />
-            <span style={{
-              fontSize:9, fontWeight: sheetActive ? 700 : 500, marginTop:4,
-              color: sheetActive ? acc.accent : "rgba(255,255,255,0.45)",
-              letterSpacing:.3, textTransform:"uppercase",
+            <span className="bottom-nav-libelle" style={{
+              fontSize:12, fontWeight: sheetActive ? 700 : 500, marginTop:4,
+              color: sheetActive ? acc.accent : "rgba(255,255,255,0.6)",
+              maxWidth:"100%", overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap",
             }}>Plus</span>
           </button>
         )}
@@ -297,6 +302,12 @@ function MoreSheet({ items, currentPage, onSelect, onClose, T, acc, boutonOrdreH
     document.body.style.overflow = "hidden";
     return () => { document.body.style.overflow = prev; };
   }, []);
+  // Touche Échap (clavier branché sur tablette) : ferme la feuille.
+  useEffect(() => {
+    const surTouche = (e) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", surTouche);
+    return () => window.removeEventListener("keydown", surTouche);
+  }, [onClose]);
 
   return (
     <div
@@ -335,7 +346,7 @@ function MoreSheet({ items, currentPage, onSelect, onClose, T, acc, boutonOrdreH
           <button onClick={onClose} aria-label="Fermer" style={{
             background:"transparent", border:"none", cursor:"pointer",
             color:T.textSub, padding:6, display:"flex", alignItems:"center", justifyContent:"center",
-            borderRadius:RADIUS.md,
+            borderRadius:RADIUS.md, minWidth:44, minHeight:44,
           }}>
             <Icon as={X} size={20}/>
           </button>
@@ -347,7 +358,7 @@ function MoreSheet({ items, currentPage, onSelect, onClose, T, acc, boutonOrdreH
             <button onClick={onBasculerOrdreHabituel} style={{
               display:"inline-flex", alignItems:"center", gap:6,
               background:"transparent", border:`1px solid ${T.border}`, borderRadius:RADIUS.md,
-              padding:"7px 12px", cursor:"pointer", fontFamily:"inherit",
+              padding:"7px 12px", minHeight:40, cursor:"pointer", fontFamily:"inherit",
               fontSize:13, fontWeight:600, color:T.textSub,
             }}>
               <Icon as={boutonOrdreHabituel.actif ? CalendarCheck : CalendarX} size={15}/>

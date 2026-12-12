@@ -53,6 +53,16 @@ export const JOURNAL_MAJ = [
     pages: [{ id: "operations", label: "Opérations" }, { id: "chantiers", label: "Fiche chantier (via Opérations)" }],
     quoi: "Sur téléphone, une opération ou une fiche chantier pouvait s'ouvrir au milieu de la page (à la hauteur où l'on avait laissé la liste), la barre d'onglets disparaissait dès qu'on descendait dans une longue fiche, le retour à la liste repartait tout en haut, et plusieurs petits boutons (Retour, Modifier, Marquer perdu, Valider / Joindre sur les étapes du cycle de vie, Corriger à la main sur le QCD, Lier un CR, flèches de l'agrandissement des photos) étaient trop petits pour le doigt. Le bas des pages était aussi caché par la bulle « Mes tâches ».",
     comment: "Rien à faire. Une opération ou une fiche chantier s'ouvre toujours en haut. En descendant, la barre d'onglets (Tableau de bord, Facturation, Financier, Photo, Suivi terrain…) reste collée en haut de l'écran : on change d'onglet d'un doigt, et le nouvel onglet s'affiche depuis son début. En revenant à la liste, on retrouve l'endroit où on l'avait quittée. Les petits boutons sont plus hauts sur téléphone. Sur ordinateur, l'affichage ne change pas ; seule correction visible : une fiche ouverte depuis le bas de la liste des chantiers s'affiche désormais depuis son en-tête.",
+    titre: "Bureau sur téléphone : menu du bas plus lisible, bouton « Mes tâches » qui ne cache plus les boutons, fenêtres et champs adaptés au doigt",
+    pages: [
+      { id: "dashboard", label: "Tableau de bord" },
+      { id: "suggestions-mat", label: "Suggestions de matériaux" },
+      { id: "guide-ouvrages", label: "Guide ouvrages" },
+      { id: "etats-financiers", label: "États financiers" },
+      { id: "banque", label: "Banque" },
+    ],
+    quoi: "Sur téléphone, toutes les pages du bureau en profitent. Le menu du bas affiche ses noms de pages en plus gros (12 px au lieu de 9) et ses boutons sont plus hauts ; la liste « Plus » se referme d'elle-même quand on change de page. Le bouton « Mes tâches » devient un petit rond (icône et nombre de tâches) posé juste au-dessus du menu du bas, toujours dans l'écran, et passe derrière les fenêtres au lieu de couvrir leurs boutons ; en bas de chaque page, un espace libre permet de remonter les derniers boutons au-dessus de lui. Les champs de saisie s'affichent en 16 px, ce qui évite le zoom automatique de l'iPhone quand on tape. Les boutons de fermeture des fenêtres et ceux du haut de l'écran font au moins 40 px. Les fenêtres d'aide et de création d'opération ou de chantier s'ouvrent depuis le bas, sur toute la largeur. La page Suggestions de matériaux défile enfin sur téléphone, et le bas du Guide ouvrages n'est plus caché par le menu. Les cartes de chiffres, sections repliables et onglets des pages refaites pour le téléphone ont des textes d'au moins 12 px, un titre long passe à la ligne, et les onglets en pastilles comme les liens du bandeau du haut font au moins 40 px.",
+    comment: "Rien à faire. Sur ordinateur, rien ne change. Le rond « Mes tâches » se déplace toujours en le faisant glisser ; un appui l'ouvre.",
   },
   {
     date: "2026-12-12",

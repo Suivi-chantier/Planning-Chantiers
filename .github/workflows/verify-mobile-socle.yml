@@ -1,0 +1,31 @@
+name: Verify Mobile Socle
+
+on:
+  pull_request:
+    paths:
+      - 'src/App.jsx'
+      - 'src/mobileUI.jsx'
+      - 'src/Renovation/Navigation.jsx'
+      - 'src/Renovation/BulleTodo.jsx'
+      - 'src/Renovation/PageAide.jsx'
+      - 'src/Renovation/CreationDepuisOperations.jsx'
+      - 'src/Renovation/PageGuideOuvrages.jsx'
+      - 'src/Renovation/journalMaj.js'
+      - 'scripts/verif-mobile-socle.mjs'
+      - '.github/workflows/verify-mobile-socle.yml'
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Socle mobile du bureau (barre du bas, bulle Mes tâches, fenêtres, champs)
+        run: node scripts/verif-mobile-socle.mjs

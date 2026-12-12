@@ -5,7 +5,7 @@ import React from "react";
 // L'iframe le rend tel quel sans avoir à le réécrire en React.
 function PageGuideOuvrages({ T }) {
   return (
-    <div style={{
+    <div className="guide-ouvrages-page" style={{
       width: "100%",
       height: "calc(100vh - 0px)",
       background: T?.surface || "#fff",
