@@ -336,6 +336,10 @@ export function dateParis(horodatage) {
   return new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" }).format(t);
 }
 
+// Valeur du statut « terminé » telle qu'écrite dans le journal des statuts
+// (lecture d'événements du journal, pas un filtre de chantiers actifs).
+const STATUT_TERMINE = "termine";
+
 /**
  * Date de fin d'un chantier = date du DERNIER passage au statut « terminé »
  * inscrit au journal des statuts (chantiers_statut_journal : ancien statut
@@ -347,13 +351,13 @@ export function dateParis(horodatage) {
 export function dateFinChantier(journal = [], chantierId) {
   const es = (journal || []).filter((e) => String(e.chantier_id) === String(chantierId))
     .sort((a, b) => String(a.le).localeCompare(String(b.le)));
-  const passages = es.filter((e) => e.nouveau_statut === "termine" && str(e.ancien_statut) && e.ancien_statut !== "termine" && e.evenement !== "statut_complete");
+  const passages = es.filter((e) => e.nouveau_statut === STATUT_TERMINE && str(e.ancien_statut) && e.ancien_statut !== STATUT_TERMINE && e.evenement !== "statut_complete");
   const dernier = passages.at(-1);
   if (dernier) {
     const d = dateParis(dernier.le);
     if (d) return { date: d, source: `Passé de « ${str(dernier.ancien_statut)} » à « terminé » le ${dateFr(d)}${str(dernier.auteur) ? ` (${str(dernier.auteur)})` : ""} — journal des statuts du chantier.`, motif: null };
   }
-  const reprise = es.find((e) => e.nouveau_statut === "termine" && e.evenement === "statut_complete");
+  const reprise = es.find((e) => e.nouveau_statut === STATUT_TERMINE && e.evenement === "statut_complete");
   return {
     date: null, source: null,
     motif: reprise ? `date de fin inconnue : statut « terminé » relevé lors de la reprise du ${dateFr(dateParis(reprise.le))}, sans date réelle de passage`
