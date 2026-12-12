@@ -88,7 +88,7 @@ KATHLEEN T2, et non un nouveau logement.
 | 3 | Page Opération (tableau de bord, cycle de vie, QCD, Financier, Facturation) et liste des opérations : avenants en branche sous leur chantier initial ; compteurs de logements hors avenants ; entrée `journalMaj.js` | en ligne (12/12/2026 : aucune migration, 97 contrôles verts, fusion, déploiement réussi, application ouverte) | Auto ; totaux d'opération identiques | Totaux d'opération inchangés sur les vrais chantiers ; compteurs corrects | #618 |
 | 4 | Fiche chantier : lien « Avenant de … » sur un avenant, liste « Avenants » sur le chantier initial ; entrée `journalMaj.js` | en ligne (12/12/2026 : aucune migration, 98 contrôles verts après 1 correction du test, fusion, déploiement réussi, application ouverte) | Auto | Liens visibles dans les deux sens | #620 |
 | 5 | Chiffres « avenants compris » sur le chantier initial (vendu, facturé, marge, avancement), somme des chiffres existants ; entrée `journalMaj.js` | en ligne (12/12/2026 : aucune migration, 98 contrôles verts après 1 correction du test, fusion, déploiement réussi, application ouverte) | Chiffres financiers : tableau avant / après (aucun chiffre existant ne doit bouger) | Tableau avant / après sur les vrais chantiers | #620 |
-| 6 | ProGBat : le devis d'un avenant est envoyé comme avenant de l'affaire ProGBat du chantier initial ; entrée `journalMaj.js` | en cours (code écrit, en attente de mise en ligne après 4-5) | Auto ; arrêt si cela demande de toucher aux droits | Envoi vérifié sans écrire dans ProGBat réel tant que non validé | — |
+| 6 | ProGBat : le devis d'un avenant est envoyé comme avenant de l'affaire ProGBat du chantier initial ; entrée `journalMaj.js` | en attente de François (fusionnée le 12/12/2026 : 95 contrôles verts, déploiement de l'application réussi ; fonctions serveur `progbat-quote` et `progbat-operations` PAS encore redéployées, donc sans effet pour l'instant) | Auto ; arrêt si cela demande de toucher aux droits | Envoi vérifié sans écrire dans ProGBat réel tant que non validé | #621 |
 | 7 | Reprise : rattacher les avenants existants à leur chantier initial ; liste et simulation, puis **arrêt** | en attente de François (simulation concluante le 12/12/2026, annulée ; aucune donnée modifiée) | **Arrêt** : reprise de données | Liste validée par François, sauvegarde datée | — |
 
 ## Journal des décisions
@@ -197,3 +197,26 @@ KATHLEEN T2, et non un nouveau logement.
   peut bouger avant la tâche 7. Un contrôle a été rouge une fois (un test
   vérifiait que le bandeau utilisait la nouvelle fonction, alors qu'il a été
   volontairement laissé tel quel) : test corrigé, tout vert ensuite.
+- 12/12/2026 — Tâche 6 fusionnée (#621), application déployée et ouverte.
+  ProGBat n'a pas de champ « avenant » : un avenant y est un devis de plus
+  dans la même affaire et le même chantier ProGBat (vu sur les vrais devis,
+  ex. KATHLEEN affaire 107). L'envoi d'un avenant reprendra donc l'affaire du
+  chantier initial, avec un objet « Avenant — … » ; s'il manque l'affaire du
+  chantier initial, l'envoi est bloqué avec la raison (jamais un devis
+  séparé). **Pas encore actif** : la décision est prise par les deux fonctions
+  serveur `progbat-quote` et `progbat-operations`, qui doivent être
+  redéployées. Tant qu'elles ne le sont pas, l'envoi fonctionne comme avant
+  (aucun bandeau « avenant » n'apparaît, rien de trompeur à l'écran), mais
+  l'entrée du journal des mises à jour annonce déjà la fonctionnalité.
+  Arrêt : `progbat-quote` en ligne est une ancienne version (v9, octobre) ; le
+  dépôt contient des changements de plusieurs projets jamais redéployés
+  (refonte Opérations lots 2 et 4, noté « à redéployer à l'occasion »).
+  Redéployer pour les avenants mettrait aussi en service ces changements, sur
+  la fonction qui écrit dans ProGBat. Par ailleurs, cette session ne peut
+  déployer qu'en recopiant ~370 Ko de code à la main (risque d'erreur), alors
+  que la commande `npx supabase functions deploy progbat-quote
+  progbat-operations --project-ref yooksnzhlffqgpzkcjhl --use-api` le fait
+  depuis un poste où Supabase est connecté. Question à François : « Je
+  redéploie les deux fonctions ProGBat depuis le dépôt (avec les anciens
+  changements en attente), ou tu préfères que Loris le fasse avec la
+  commande ? »
