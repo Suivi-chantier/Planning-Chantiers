@@ -153,7 +153,8 @@ export const cleLigneChantier = (chantierId) => `chantier:${chantierId}`;
 export function etatChantierALaDate({ inputs, journal = [], date }) {
   if (!inputs?.phasage) {
     return { avancement: inconnue(CODE_MOTIF.PAS_DE_PHASAGE, "pas de phasage"), heuresReelles: inconnue(CODE_MOTIF.PAS_DE_PHASAGE, "pas de phasage"),
-      heuresPrevues: inconnue(CODE_MOTIF.PAS_DE_PHASAGE, "pas de phasage"), heuresDevis: inconnue(CODE_MOTIF.PAS_DE_PHASAGE, "pas de phasage") };
+      heuresPrevues: inconnue(CODE_MOTIF.PAS_DE_PHASAGE, "pas de phasage"), heuresDevis: inconnue(CODE_MOTIF.PAS_DE_PHASAGE, "pas de phasage"),
+      vendu: inconnue(CODE_MOTIF.PAS_DE_PHASAGE, "pas de phasage") };
   }
   // La ligne du relevé journalier elle-même (mêmes entrées arrêtées à la
   // date, même calcul, mêmes arrondis au centime) : avancement null ⇔ inconnu.
@@ -186,7 +187,12 @@ export function etatChantierALaDate({ inputs, journal = [], date }) {
   const heuresDevis = origines.length > 0
     ? connue(origines.reduce((s, h) => s + h, 0), `Heures du devis d'origine (avant ajouts en cours de chantier) : ${heuresFr(origines.reduce((s, h) => s + h, 0))}.`)
     : inconnue(CODE_MOTIF.HEURES_DEVIS_ABSENTES, "heures du devis absentes", "Aucun ouvrage ne porte les heures de son devis d'origine.");
-  return { avancement, heuresReelles, heuresPrevues, heuresDevis };
+  // Vendu du phasage (somme des prix des ouvrages, base de E) : lu par les
+  // contrôles avant réunion (controlesSituation.mjs, écart avec le devis).
+  const vendu = b.prixHTChantier > 0
+    ? connue(b.prixHTChantier, `Prix vendu du phasage : ${eur(b.prixHTChantier)} (somme des prix des ouvrages).`)
+    : inconnue(CODE_MOTIF.VENDU_NUL, "aucun prix dans le phasage", "Aucun ouvrage du phasage n'a de prix HT.");
+  return { avancement, heuresReelles, heuresPrevues, heuresDevis, vendu };
 }
 
 // ── Factures ProGBat d'un devis jusqu'à une date ────────────────────────────
