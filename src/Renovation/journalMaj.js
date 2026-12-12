@@ -33,6 +33,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-12",
     type: "nouveaute",
+    titre: "États financiers : le tableau d'avancement s'exporte en Excel, au format de l'intervenante",
+    pages: [{ id: "etats-financiers", label: "États financiers" }],
+    quoi: "Plus besoin de remplir le classeur de l'intervenante avant la réunion chiffres : un bouton produit directement son fichier, avec ses colonnes A à R, ses intitulés, ses blocs par opération, les sous-totaux, le TOTAL et le total à provisionner. Les colonnes calculées sont de vraies formules Excel : elle peut travailler dessus comme d'habitude.",
+    comment: "États financiers → onglet « Avancement de chantier » : choisissez la date de la situation puis cliquez sur « Exporter en Excel ». Le fichier PROFERO_AVANCEMENT_JJMMAA.xlsx (par exemple PROFERO_AVANCEMENT_301126.xlsx pour le 30/11/26) se télécharge. Tant que la validation des situations n'existe pas, le fichier porte un bandeau rouge « PROVISOIRE » : les chiffres peuvent encore bouger. Une case inconnue y est écrite en toutes lettres en orange (« inconnu au 30/11 »), jamais 0. La feuille « CHANTIERS FINIS » indique que cette liste arrivera dans une prochaine version. Le fichier se prépare en quelques secondes ; en cas de problème, un message en rouge l'explique sous le bouton.",
+  },
+  {
+    date: "2026-12-12",
+    type: "nouveaute",
     titre: "États financiers : le tableau d'avancement des chantiers se remplit tout seul, à la date de la situation",
     pages: [{ id: "etats-financiers", label: "États financiers" }],
     quoi: "Plus besoin de recopier à la main les montants des devis, l'avancement, les heures, le % facturé et les acomptes avant la réunion chiffres : l'onglet « Avancement de chantier » montre le tableau de l'intervenante (colonnes A à R, dans son ordre et avec ses intitulés), calculé par l'application à partir des devis ProGBat signés, du journal d'avancement, des heures pointées et des factures ProGBat. L'ancien tableau saisi à la main reste consultable dans l'onglet « Avancement (ancien) ».",

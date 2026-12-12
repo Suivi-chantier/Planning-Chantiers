@@ -20,13 +20,33 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { RADIUS } from "../constants";
 import { Icon } from "../ui";
-import { Clock, Euro, TrendingUp, Calculator, Info } from "lucide-react";
+import { Clock, Euro, TrendingUp, Calculator, Info, FileSpreadsheet } from "lucide-react";
 import { calculerSituationAvancement, etatChantierALaDate, ETAT_VALEUR } from "./situationAvancement.js";
 import { controlerSituation, dateDebutPeriode } from "./controlesSituation.js";
 import BandeauControlesSituation from "./BandeauControlesSituation.jsx";
 import { preparerSituation, datesSituation, dateSituationParDefaut, dateSituationFr } from "./situationAvancementDonnees.js";
 import { entreesFinanceChantier } from "./financeOperations.js";
 import { chargerDonneesSituation } from "./situationAvancementLecture.js";
+
+// Export Excel (tâche 4b). Tant que la validation des situations (tâche 3b)
+// n'existe pas, toute situation est un brouillon : le fichier porte la mention
+// PROVISOIRE. La liste des chantiers finis (tâche 3c) n'est pas encore
+// construite : la feuille « CHANTIERS FINIS » le dit en toutes lettres.
+const EXPORT_PROVISOIRE = true;
+const MOTIF_FINIS_A_VENIR = "Liste des chantiers finis pas encore construite par l'application : elle arrivera dans une prochaine version. Cette feuille vide ne veut PAS dire qu'aucun chantier n'est fini.";
+
+/** Télécharge la situation en Excel. exceljs est lourd : façade chargée au clic seulement. */
+async function telechargerSituationExcel(situation) {
+  const { exporterSituationExcel } = await import("./exportSituationExcel.js");
+  const { buffer, nomFichier } = await exporterSituationExcel({ situation, chantiersFinis: [], motifChantiersFinis: MOTIF_FINIS_A_VENIR, provisoire: EXPORT_PROVISOIRE });
+  const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = nomFichier;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return nomFichier;
+}
 
 // Date du jour à Paris (AAAA-MM-JJ) : seule horloge de l'écran.
 const aujourdhuiParis = () => new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
@@ -136,6 +156,7 @@ export default function TableauAvancementSituation({ T, acc }) {
   const [date, setDate] = useState(() => dateSituationParDefaut(aujourdhui));
   const [donnees, setDonnees] = useState(null);
   const [erreurLecture, setErreurLecture] = useState(null);
+  const [exportEtat, setExportEtat] = useState({ enCours: false, erreur: null, fichier: null });
 
   useEffect(() => {
     let actif = true;
@@ -193,6 +214,18 @@ export default function TableauAvancementSituation({ T, acc }) {
     const el = document.getElementById(`liste-${cible}`);
     if (el) { el.open = true; el.scrollIntoView({ behavior: "smooth", block: "start" }); }
   };
+  const exporter = async () => {
+    if (!situation || exportEtat.enCours) return;
+    setExportEtat({ enCours: true, erreur: null, fichier: null });
+    try {
+      const fichier = await telechargerSituationExcel(situation);
+      setExportEtat({ enCours: false, erreur: null, fichier });
+    } catch (e) {
+      setExportEtat({ enCours: false, erreur: e?.message || String(e), fichier: null });
+    }
+  };
+  // Changer de date efface le message du dernier export.
+  useEffect(() => { setExportEtat({ enCours: false, erreur: null, fichier: null }); }, [date]);
 
   const th = { padding: "8px 8px", fontSize: 10.5, fontWeight: 700, letterSpacing: 0.6, textTransform: "uppercase", color: T.textSub, borderBottom: `1px solid ${T.border}`, verticalAlign: "bottom", background: T.surface };
   const nbChantiers = situation ? new Set(situation.groupes.flatMap((g) => g.lignes.map((l) => l.chantierId))).size : 0;
@@ -210,7 +243,14 @@ export default function TableauAvancementSituation({ T, acc }) {
         <span style={{ fontSize: 12, color: T.textSub, display: "inline-flex", alignItems: "center", gap: 6 }}>
           <Icon as={Info} size={13} /> Tableau calculé par l'application, en lecture seule, arrêté au soir de la date choisie. Survolez une case pour voir d'où vient le chiffre.
         </span>
+        <button type="button" onClick={exporter} disabled={!situation || exportEtat.enCours}
+          title={situation ? "Télécharge le tableau de cette situation au format du classeur de l'intervenante (marqué PROVISOIRE : la situation n'est pas encore validée)." : "Disponible une fois le tableau chargé."}
+          style={{ marginLeft: "auto", display: "inline-flex", alignItems: "center", gap: 6, padding: "8px 14px", borderRadius: RADIUS.md, border: `1px solid ${acc.accent}`, background: situation && !exportEtat.enCours ? acc.accent : T.bg, color: situation && !exportEtat.enCours ? "#fff" : T.textSub, fontFamily: "inherit", fontSize: 13, fontWeight: 800, cursor: situation && !exportEtat.enCours ? "pointer" : "default" }}>
+          <Icon as={FileSpreadsheet} size={14} /> {exportEtat.enCours ? "Préparation du fichier Excel…" : "Exporter en Excel"}
+        </button>
       </div>
+      {exportEtat.erreur && <div style={{ padding: 12, borderRadius: 12, border: "1px solid #e5484d55", color: "#e5484d", marginBottom: 12, fontSize: 13 }}>Export Excel impossible : {exportEtat.erreur}. Le tableau à l'écran reste juste ; réessayez, et si l'erreur revient, signalez-la.</div>}
+      {exportEtat.fichier && <div style={{ padding: 10, borderRadius: 12, border: `1px solid ${T.border}`, color: T.textSub, marginBottom: 12, fontSize: 12.5 }}>Fichier {exportEtat.fichier} téléchargé, marqué PROVISOIRE (situation pas encore validée). La feuille « CHANTIERS FINIS » indique que cette liste arrive dans une prochaine version.</div>}
 
       {erreurLecture && <div style={{ padding: 12, borderRadius: 12, border: "1px solid #e5484d55", color: "#e5484d", marginBottom: 12 }}>Lecture impossible : {erreurLecture}</div>}
       {donnees?.erreurs?.length > 0 && (
