@@ -286,7 +286,7 @@ les contrôles GitHub verts, puis mise en ligne seule (règle par défaut).
 | 5a | Script d'import des situations 31/10/26, 15/11/26 et 30/11/26 du classeur, et de la base Briollay au 30/11/26 — simulation seule (transaction annulée). | en ligne | Contrôles | Simulation : totaux (marchés, à provisionner) identiques à l'Excel pour chaque situation. | n° 603 (fusionnée le 12/12/2026) |
 | 5b | Import réel des trois situations et de la base Briollay. | en ligne (données en base) | **Arrêt obligatoire** (reprise de données) | Totaux en base identiques à l'Excel ; Briollay affiche « base intervenante 30/11 + x points ». | aucune (pas de code modifié) |
 | 5c | L'écran lit les bases recalées enregistrées (`situations_avancement_bases`) : Briollay affiche « base intervenante 30/11 + x points gagnés » au lieu de « base à reprendre » ; les « points gagnés » passent à l'export (Remarque). | en ligne | Contrôles | Situation brouillon du 15/12/26 sur la base réelle : 7 lignes Briollay calculées depuis la base, valeurs et survol relevés dans le compte rendu. | n° 612 (fusionnée le 12/12/2026) |
-| 6a | Bascule des lecteurs du % facturé (relevé journalier, Bilan semaine, diagramme financier) sur la nouvelle source. | en cours (préparation, sans fusion) | **Accord de François** (étape 6) | Tableau avant / après du % facturé et de la « situation à facturer » sur tous les chantiers actifs. | — |
+| 6a | Bascule des lecteurs du % facturé (relevé journalier, Bilan semaine, diagramme financier) sur la nouvelle source. | en attente de François | **Accord de François** (étape 6) | Tableau avant / après du % facturé et de la « situation à facturer » sur tous les chantiers actifs. | n° 613 (ouverte, contrôles verts, non fusionnée) |
 | 6b | Retrait de l'ancien onglet saisi à la main ; bloc `etats_financiers` conservé en base. Entrée dans `journalMaj.js`. | à faire | Contrôles | Ancien onglet absent, bloc JSON toujours présent en base. | — |
 
 ## Journal des décisions
@@ -533,6 +533,26 @@ les contrôles GitHub verts, puis mise en ligne seule (règle par défaut).
   décidée par le pilote sans refaire la commande ni chercher d'autre accès :
   preuve faite avec les relevés journaliers stockés, lus par l'outil SQL,
   comme en 1b.
+
+- **12/12/2026 — tâche 6a prête, arrêt (accord de François requis).**
+  Constat : avec l'ancien bloc, AUCUN des 35 chantiers actifs ne retrouvait
+  son nom ; la « situation à facturer » était « non disponible » partout.
+  Après : % facturé connu pour 23 chantiers, « inconnu » (avec la raison)
+  pour 12. Source retenue : calcul en direct à la date (même calcul que la
+  colonne O, devis pondérés par leur montant, lien par identifiant), pas la
+  dernière situation validée (chiffre figé qui se périmerait).
+  Incohérence relevée par le pilote (invariant « même chiffre = même
+  service ») : pour Briollay, la situation à facturer prendrait l'avancement
+  brut de l'appli (11 à 60 %) face au facturé de la base intervenante (68 %),
+  alors que le tableau d'avancement montre l'avancement recalé (base + points).
+  Question posée à François :
+  > Je mets en ligne la bascule du % facturé, en prenant pour Briollay
+  > l'avancement recalé du tableau (même chiffre partout) ?
+  Autres constats : Metois à 104,8 % facturé (avenant en moins-value
+  −16 142,31 € compté avec son signe : facturé 74 668,14 € pour un marché net
+  de 71 268 €) ; l'assistant IA affichera « % facturé non disponible » (ses
+  tables autorisées n'incluent pas les devis : les ajouter serait une
+  modification d'accès, non proposée).
 
 ## Comptes rendus
 
@@ -889,3 +909,36 @@ les contrôles GitHub verts, puis mise en ligne seule (règle par défaut).
 - Aucune facture ProGBat après le 30/11 sur ces devis : O et R restent à la
   base. Appartements 6 et 7 facturés d'avance (signalés par le contrôle).
 - Détail de texte non corrigé : « 0 points » au survol.
+
+### Tâche 6a — bascule du % facturé (préparée, en attente de François, 12/12/2026)
+
+- Demande de fusion n° 613 ouverte, 106 contrôles verts, NON fusionnée.
+- Lecteurs basculés : relevé journalier et hebdomadaire
+  (`donneesFinanceChantiers.js`), Bilan semaine, diagramme financier (fiche
+  chantier, Opérations, consolidé). Nouveau module
+  `src/Renovation/pctFactureChantier.mjs`. Ancien bloc conservé.
+- Tableau avant / après — base réelle, 12/12/2026 (avant : ancien bloc au
+  31/05/26 rapproché par nom ; après : nouveau module ; avancement et vendu du
+  dernier relevé journalier) :
+
+| Chantier | % facturé avant → après | Situation à facturer avant → après | Cause |
+|---|---|---|---|
+| Fourmond 001 | non dispo → 82,7 % | non dispo → +3 759,84 € | avenant 1 125 € non facturé |
+| Fourmond 101 | non dispo → 85,0 % | → +1 017,00 € | situation ProGBat |
+| Fourmond 102 | non dispo → 85,0 % | → +893,78 € | idem |
+| Fourmond communs | non dispo → 85,0 % | → −2 484,95 € | facturé d'avance |
+| Kathleen T2 | non dispo → 82,3 % | → −299,10 € | 3 devis pondérés |
+| Montillers appt 1 | non dispo → 0 % | → +9 968,31 € | aucune situation émise |
+| Montillers appt 2 | non dispo → 0 % | → +9 183,63 € | idem |
+| Montillers appt 3 | non dispo → 0 % | → +525,69 € | idem |
+| Montillers appt 4 | non dispo → 0 % | → +2 376,69 € | idem |
+| Briollay appt 1 à 7 | non dispo → 68 % | → −2 038,74 à −14 845,68 € | avancement brut contre base intervenante (question posée) |
+| Briollay (parent) | non dispo → 0 % | non dispo | vendu nul |
+| Metois | non dispo → 104,8 % | → −6 646,95 € | avenant en moins-value |
+| Louison 1 à 4 | non dispo → 0 % | → 0 € | rien facturé, rien avancé |
+| Giquello | non dispo → 0 % | non dispo | pas de phasage |
+| Tourbouton 101/102, Fougeray ×6, Prod'homme ×2, Montillers complémentaire, DÉPOT | non dispo → inconnu | non dispo | pas de devis lié |
+
+- 17 chantiers au-delà de 500 € (tous partent de « non disponible ») :
+  Fourmond ×4, Montillers ×4, Briollay ×7, Metois ; plus Kathleen et
+  Louison ×4 au-delà de 2 points.
