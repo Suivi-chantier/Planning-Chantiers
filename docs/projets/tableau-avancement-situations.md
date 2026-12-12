@@ -278,8 +278,8 @@ les contrôles GitHub verts, puis mise en ligne seule (règle par défaut).
 | 1b | Lecture des données réelles + nouvel onglet en lecture seule (date 15 / fin de mois, tableau A à R, cartes, source au survol). L'ancien onglet reste visible sous le nom « Avancement (ancien) » jusqu'à la tâche 6b. Briollay : « base intervenante à reprendre ». Lit les devis de la tâche 1a-bis ; colonne A = « #n° d'affaire » ProGBat, code du devis au survol ; pose la policy de lecture bureau sur `progbat_devis` (accord de François du 12/12). | en ligne | Contrôles | Comparaison ligne par ligne, sur la base réelle, de la situation au 30/11/26 avec la feuille « AVANCEMENT CHANTIER 301126 » (hors Briollay), écarts expliqués dans le compte rendu. | n° 597 (fusionnée le 12/12/2026) |
 | 2 | Contrôles avant réunion : alertes calculées dans un module pur + bandeau cliquable au-dessus du tableau. | en ligne (liste à relire avec François) | Contrôles | Liste réelle des alertes au 30/11/26 dans le compte rendu, à relire avec François. | n° 601 (fusionnée le 12/12/2026) |
 | 3a | Migration : tables des situations (situation datée, version, statut, auteur ; valeurs figées par ligne ; valeurs forcées avec motif ; lignes manuelles ; base recalée par chantier). Chaque table reçoit `profero_collaborateurs_seulement`. | en ligne | Migration purement additive, vérifiée | Migration enregistrée comme appliquée, policy présente sur chaque table, application qui s'ouvre. | n° 593 (fusionnée le 12/12/2026) |
-| 3a-bis | Ouverture au bureau des 7 tables de la tâche 3a (`situations_avancement*`, `chantiers_litiges`) (lecture/écriture ; `progbat_devis` est ouverte en 1b), sur le modèle des factures client (« tout sauf ouvriers »). | en cours | Accord de François donné le 12/12 | Policies posées, page qui lit les devis et les situations avec un compte bureau. | — |
-| 3b | Valider une situation et créer une version corrigée ; colonne D lue sur la dernière version validée ; une situation validée s'affiche depuis ses valeurs figées. | à faire | Contrôles | Situation de test validée puis corrigée ; la version d'origine relue à l'identique (puis supprimée de la base). | — |
+| 3a-bis | Ouverture au bureau des 7 tables de la tâche 3a (`situations_avancement*`, `chantiers_litiges`) (lecture/écriture ; `progbat_devis` est ouverte en 1b), sur le modèle des factures client (« tout sauf ouvriers »). | en ligne | Accord de François donné le 12/12 | Policies posées, page qui lit les devis et les situations avec un compte bureau. | n° 602 (fusionnée le 12/12/2026) |
+| 3b | Valider une situation et créer une version corrigée ; colonne D lue sur la dernière version validée ; une situation validée s'affiche depuis ses valeurs figées. | en cours | Contrôles | Situation de test validée puis corrigée ; la version d'origine relue à l'identique (puis supprimée de la base). | — |
 | 3c | Valeurs forcées avec motif, lignes manuelles, bloc litiges, liste « Chantiers finis » (date de passage en terminé). | à faire | Contrôles | Démonstration sur une situation de test, puis nettoyage. | — |
 | 4a | Module d'export Excel au format de l'intervenante (exceljs), à partir de la sortie du calcul 1a : feuille « AVANCEMENT CHANTIER JJMMAA » avec vraies formules, sous-totaux, TOTAL, « TOTAL A PROVISIONNER », bloc litiges, feuille « CHANTIERS FINIS », mention « PROVISOIRE », colonne Remarque. Sans bouton. | en ligne | Contrôles | Script de vérification (données fictives) : classeur produit, formules présentes et recalculées, intitulés et ordre des colonnes identiques à la feuille 301126. | n° 594 (fusionnée le 12/12/2026) |
 | 4b | Bouton « Exporter en Excel » sur une situation (brouillon ou validée), nom `PROFERO_AVANCEMENT_JJMMAA.xlsx`. | en ligne | Contrôles | Fichier du 30/11/26 exporté sur la base réelle, relu (formules recalculées, totaux), comparé au classeur de l'intervenante. | n° 600 (fusionnée le 12/12/2026) |
@@ -670,3 +670,19 @@ les contrôles GitHub verts, puis mise en ligne seule (règle par défaut).
   vers les tables vivantes (l'historique garde ses copies).
 - Rien ne bloque en base la réécriture d'une situation validée : c'est le
   code de 3b qui doit l'interdire.
+
+### Tâche 3a-bis — tables des situations ouvertes au bureau (en ligne, 12/12/2026)
+
+- Demande de fusion n° 602, fusionnée ; contrôles verts ; déploiement de
+  production terminé.
+- Migration `20261212075922_situations_avancement_bureau` (accord de
+  François) : 12 policies PERMISSIVE « bureau » (`not est_ouvrier()`),
+  `profero_collaborateurs_seulement` intacte. Lecture et création sur les 7
+  tables ; modification de `situations_avancement` (validation, version
+  corrigée) ; suppression d'une situation seulement à l'état de brouillon ;
+  lignes et valeurs figées ni modifiables ni supprimables ; valeurs forcées,
+  lignes manuelles, bases et litiges modifiables.
+- Simulée dans une transaction annulée avec le compte comptable réel et un
+  compte ouvrier réel (ouvrier : rien vu, création refusée), rien n'est
+  resté en base. Vérifiée après application (19 policies). La lecture depuis
+  l'écran sera constatée en 3b.
