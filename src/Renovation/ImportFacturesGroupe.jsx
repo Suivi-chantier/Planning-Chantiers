@@ -43,12 +43,13 @@ import {
   detecterDeviseLigne, montantDeviseAffiche, badgeDevise,
   propositionAttribution, eligibiliteGroupeFg, construireAttributionGroupeeFg, bilanAttributionGroupee, texteBoutonGroupe,
   PROPOSITION_CHANTIER, PROPOSITION_FRAIS_GENERAUX, RESULTAT_ENREGISTREE,
+  estDepotSousTraitant, lectureDepotAFaire, texteDepotSousTraitant,
 } from "./importFacturesGroupe.js";
 import { CATEGORIES_FG, libelleCategorieFg } from "./facturesFraisGeneraux.js";
 import {
   lireFacturesAAttribuer, importerFactures, urlApercu,
   preparerAttribution, marquerFactureAttribuee, supprimerFactureAAttribuer,
-  lireFacturesDesFournisseurs, attribuerGroupeFraisGeneraux,
+  lireFacturesDesFournisseurs, attribuerGroupeFraisGeneraux, lireDepotSousTraitant,
 } from "./importFacturesGroupeDonnees";
 import PropositionPaiementScan from "./PropositionPaiementScan.jsx";
 
@@ -130,9 +131,20 @@ export function useFacturesAAttribuer({ fournisseurs = [], profil = null, actif 
     return resultats;
   }, [profil, recharger]);
 
+  // Facture déposée par un sous-traitant (tâche 13 des chantiers sous-traités) :
+  // lecture à la demande, même service que l'import groupé.
+  const lireDepot = useCallback(async (ligne) => {
+    const r = await lireDepotSousTraitant(ligne, fournisseurs);
+    setResultat(r.erreur
+      ? { ton: "danger", texte: `« ${ligne.nom_fichier} » : ${r.erreur}` }
+      : { ton: "success", texte: `« ${ligne.nom_fichier} » a été lue. Vérifiez-la, puis attribuez-la à son chantier.` });
+    await recharger();
+    return r;
+  }, [fournisseurs, recharger]);
+
   const lignes = toutes == null ? null : lignesNonAttribuees(toutes);
   return {
-    histo, attribuerGroupe,
+    histo, attribuerGroupe, lireDepot,
     lignes, toutes, chargement, erreur, absente, recharger, importer, imp, disponible: !absente && lignes != null,
     attributionDisponible, preparerAttribution, marquerAttribuee, supprimer, resultat, setResultat,
   };
@@ -144,7 +156,7 @@ const dateFr = (iso) => (iso && /^\d{4}-\d{2}-\d{2}/.test(iso) ? `${iso.slice(8,
 // vérification existant (RapprochementFactures), déjà rempli.
 // `onFraisGenerauxEnregistres()` : après une attribution groupée, recharge
 // l'onglet Frais généraux.
-export function ListeAAttribuer({ T, acc, isMobile = false, aa, fournisseurs = [], inputRef, onAttribuer, onFraisGenerauxEnregistres, estAdmin = false }) {
+export function ListeAAttribuer({ T, acc, isMobile = false, aa, fournisseurs = [], chantiersMap = {}, inputRef, onAttribuer, onFraisGenerauxEnregistres, estAdmin = false }) {
   const { lignes, toutes, chargement, erreur, absente, recharger, importer, imp, disponible, attributionDisponible, resultat, setResultat, histo } = aa;
   // Attribution rapide : propositions et éligibilité de chaque ligne.
   const propositions = useMemo(() => {
@@ -187,6 +199,13 @@ export function ListeAAttribuer({ T, acc, isMobile = false, aa, fournisseurs = [
   const [survol, setSurvol] = useState(false);
   const [apercu, setApercu] = useState({}); // id -> { enCours, erreur }
   const [ouverture, setOuverture] = useState({}); // id -> { enCours: nature, erreur }
+  const [lectureDepot, setLectureDepot] = useState({}); // id -> true pendant « Lire la facture »
+  const lireDepot = async (l) => {
+    if (lectureDepot[l.id] || !aa.lireDepot) return;
+    setResultat(null);
+    setLectureDepot(m => ({ ...m, [l.id]: true }));
+    try { await aa.lireDepot(l); } finally { setLectureDepot(m => ({ ...m, [l.id]: false })); }
+  };
   const attribuees = idsAttribuees(toutes);
   const localRef = useRef(null);
   const ref = inputRef || localRef;
@@ -437,6 +456,11 @@ export function ListeAAttribuer({ T, acc, isMobile = false, aa, fournisseurs = [
                       : `${montantAffiche(l.montant_ht)} HT`}
                 </div>
                 <div style={{ fontSize: FONT.xs.size, color: T.textSub, marginTop: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{l.nom_fichier}</div>
+                {estDepotSousTraitant(l) && (
+                  <div data-import-groupe-depot-sous-traitant style={{ fontSize: FONT.xs.size, marginTop: 4, fontWeight: 700, color: T.text }}>
+                    {texteDepotSousTraitant(l, chantiersMap?.[l.chantier_propose_id]?.nom || null)}
+                  </div>
+                )}
                 {attributionDisponible && prop && (
                   <div data-import-groupe-proposition={prop.type || "aucune"} style={{ fontSize: FONT.xs.size, marginTop: 4, fontWeight: prop.type ? 700 : 500, color: prop.type ? acc.accent : T.textSub }}>
                     {prop.texte}
@@ -457,6 +481,13 @@ export function ListeAAttribuer({ T, acc, isMobile = false, aa, fournisseurs = [
               </div>
               <div data-import-groupe-actions style={{ display: "flex", flexDirection: "column", alignItems: isMobile ? "stretch" : "flex-end", gap: 4, width: isMobile ? "100%" : undefined }}>
                 <div style={{ display: "flex", gap: 6, flexWrap: "wrap", justifyContent: isMobile ? "stretch" : "flex-end" }}>
+                  {lectureDepotAFaire(l) && (
+                    <button data-import-groupe-lire-depot onClick={() => lireDepot(l)} disabled={!!lectureDepot[l.id]}
+                      title="Facture déposée par le sous-traitant : la lire (même lecture que l'import groupé) avant de l'attribuer"
+                      style={{ ...bouton, background: acc.accent, color: acc.onAccent, border: "none", flex: isMobile ? 1 : undefined, opacity: lectureDepot[l.id] ? 0.6 : 1 }}>
+                      <Icon as={lectureDepot[l.id] ? Loader2 : FileText} size={15} className={lectureDepot[l.id] ? "spin" : undefined} /> {lectureDepot[l.id] ? "Lecture…" : "Lire la facture"}
+                    </button>
+                  )}
                   <button data-import-groupe-attribuer="chantier" onClick={() => attribuer(l, NATURE_ATTRIB_CHANTIER)} disabled={!peutAttribuer}
                     title={av.avoir ? "Avoir : il ne peut pas être enregistré comme facture" : "Facture de chantier : écran de vérification déjà rempli, rapprochement avec ses BL"}
                     style={{ ...bouton, flex: isMobile ? 1 : undefined, opacity: peutAttribuer ? 1 : 0.55, cursor: peutAttribuer ? "pointer" : "not-allowed", ...(propose(PROPOSITION_CHANTIER) ? { borderColor: acc.accent, borderWidth: 2 } : {}) }}>

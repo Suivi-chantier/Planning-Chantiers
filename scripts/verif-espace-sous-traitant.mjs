@@ -156,7 +156,10 @@ await test("7. l'espace n'appelle que les fonctions sous_traitant_* : aucune tab
   assert.deepEqual([...new Set(rpc)].sort(), ["sous_traitant_chantier", "sous_traitant_mes_chantiers", "sous_traitant_moi", "sous_traitant_plan", "sous_traitant_saisir_avancement"]);
   assert.ok(!/\.from\(|\.storage\b|functions\.invoke|service_role/i.test(code), "aucune table, aucun fichier");
   const imports = [...code.matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]).filter((i) => i.startsWith("."));
-  assert.deepEqual(imports.sort(), ["../Portail/portailVue.mjs", "../Renovation/PlanViewerOuvrier", "../constants", "../supabase", "./EspaceSousTraitantEcran", "./espaceSousTraitantVue.mjs"].sort());
+  // Tâche 13 : les envois (EnvoisSousTraitant, envoisSousTraitantDonnees) sont contrôlés par
+  // scripts/verif-envois-sous-traitant.mjs (fonctions de la base et fonction serveur seulement).
+  assert.deepEqual(imports.sort(), ["../Portail/portailVue.mjs", "../Renovation/PlanViewerOuvrier", "../constants", "../supabase", "./EspaceSousTraitantEcran", "./espaceSousTraitantVue.mjs",
+    "./EnvoisSousTraitant", "./envoisSousTraitantDonnees"].sort());
   assert.ok(!/from\s+"[^"]*(access|App|chantierFinance)|MainApp/.test(code));
   // La visionneuse garde la lecture de l'espace ouvrier par défaut ; l'espace lui passe la sienne.
   const viewer = lire("src/Renovation/PlanViewerOuvrier.jsx");
@@ -324,7 +327,7 @@ await test("15. migration de droits : sous_traitant_chantier = version en base +
     return m[2].split("\n").map((l) => l.replace(/\s+--.*$/, "").replace(/^\s*--.*$/, "")).join("\n").replace(/\s+/g, " ").trim();
   };
   const prod = lire("scripts/fixtures/sous-traitant-chantier-prod-20261212.sql");
-  const mig = lire("supabase/migrations/20261212160100_sous_traitant_chantier_consignes.sql");
+  const mig = lire("supabase/migrations/20261212092631_sous_traitant_chantier_consignes.sql");
   const attendu = corps(prod)
     .replace("c.montant_sous_traite_ht, c.archive_le into v_c", "c.montant_sous_traite_ht, c.archive_le, c.consignes_sous_traitant into v_c")
     .replace("'archive', v_c.archive_le is not null, 'ouvrages_etat'", "'archive', v_c.archive_le is not null, 'consignes', nullif(btrim(v_c.consignes_sous_traitant), ''), 'ouvrages_etat'");

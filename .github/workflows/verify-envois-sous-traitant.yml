@@ -1,0 +1,44 @@
+name: Verify Envois du sous-traitant (photos, compte rendu, factures, documents)
+
+on:
+  pull_request:
+    paths:
+      - 'supabase/migrations/20261212092942_sous_traitant_envois.sql'
+      - 'sql/202612_sous_traitant_envois_rollback.sql'
+      - 'supabase/migrations/20261212065940_acces_sous_traitant.sql'
+      - 'supabase/migrations/20261205120000_factures_a_attribuer.sql'
+      - 'supabase/migrations/20261205150000_factures_a_attribuer_attribution.sql'
+      - 'supabase/migrations/20260930170000_acces_profero_hook_sessions.sql'
+      - 'supabase/migrations/20261001150000_profero_collaborateurs_seulement.sql'
+      - 'supabase/migrations/20261001190000_portail_client_invest_liaison.sql'
+      - 'supabase/functions/sous-traitant-depot/**'
+      - 'supabase/config.toml'
+      - 'scripts/fixtures/acces-prod-20261212.json'
+      - 'src/SousTraitant/**'
+      - 'src/Renovation/importFacturesGroupe.mjs'
+      - 'src/Renovation/importFacturesGroupeDonnees.js'
+      - 'src/Renovation/ImportFacturesGroupe.jsx'
+      - 'src/Renovation/facturesSousTraitant.mjs'
+      - 'src/Renovation/RapprochementFactures.jsx'
+      - 'src/Renovation/envoisSousTraitantChantier.mjs'
+      - 'src/Renovation/envoisSousTraitantChantier.js'
+      - 'src/Renovation/EnvoisSousTraitantChantier.jsx'
+      - 'src/Renovation/PageChantiers.jsx'
+      - 'scripts/verif-envois-sous-traitant.mjs'
+      - '.github/workflows/verify-envois-sous-traitant.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: PostgreSQL embarqué (PGlite, sans modifier package.json)
+        run: npm install --no-save --no-package-lock @electric-sql/pglite@0.5.8
+      - name: Envois du sous-traitant — ses chantiers seulement, aucune table ni aucun bucket ouverts, facture dans « À attribuer », aucun montant renvoyé, retour arrière
+        run: node scripts/verif-envois-sous-traitant.mjs

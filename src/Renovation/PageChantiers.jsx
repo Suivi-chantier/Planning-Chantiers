@@ -125,6 +125,7 @@ import { CARD_SHADOW, SummaryBar, MobileHero, MobileSection, MobileEmptyState, S
 // Tâche 11 : cases du bandeau de la fiche (module pur, valeurs déjà calculées).
 import { tuilesBandeauFicheChantier, TONS_BANDEAU_FICHE } from "./bandeauFicheChantier.js";
 import BlocExecutionChantier, { IndicateurSousTraite } from "./BlocExecutionChantier.jsx";
+import EnvoisSousTraitantChantier from "./EnvoisSousTraitantChantier.jsx";
 import MenuOngletsHorizontal from "./MenuOngletsHorizontal.jsx";
 import ChecklistTodosChantiers from "./ChecklistTodosChantiers.jsx";
 import { ONGLETS_FICHE_CHANTIER, ongletFicheValide, ONGLET_FICHE_DEFAUT } from "./ongletsFicheChantier.js";
@@ -4008,6 +4009,12 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
           <BlocExecutionChantier key={selectedChantier.id} chantier={selectedChantier} T={T} acc={acc}
             carte={carteFiche} titre={sectionTitle}
             onEnregistrer={setChantiers && saveConfig ? (champs) => enregistrerExecutionChantier(selectedChantier.id, champs) : null}/>
+        )}
+
+        {/* ── Envois du sous-traitant (tâche 13) : comptes rendus, photos, documents.
+             Chantier sous-traité seulement ; lecture seule. ── */}
+        {selectedChantier && (
+          <EnvoisSousTraitantChantier key={`envois-${selectedChantier.id}`} chantier={selectedChantier} T={T} carte={carteFiche} titre={sectionTitle}/>
         )}
 
         {/* ── Section : Notes du chantier ── */}
