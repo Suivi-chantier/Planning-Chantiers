@@ -9,6 +9,9 @@
 // le circuit des chantiers (saveConfig("chantiers") → chantiersTables.mjs).
 // Règles et contrôles : reglageSousTraitance.mjs (module pur).
 //
+// Tâche 12 : « Consignes pour le sous-traitant » (texte libre, lu par le
+// sous-traitant dans son espace), enregistrées à part par le même circuit.
+//
 // Aucun chiffre n'est calculé ni modifié ici : la marge, le phasage et le
 // planning ne lisent pas encore ce réglage (tâches suivantes du projet).
 import React, { useEffect, useState } from "react";
@@ -16,7 +19,8 @@ import { HardHat, Check, Plus, AlertTriangle, Users } from "lucide-react";
 import { Icon } from "../ui";
 import { FONT, RADIUS } from "../constants";
 import { MODE_INTERNE, MODE_SOUS_TRAITE, MODES_EXECUTION, LIBELLES_MODE_EXECUTION, estSousTraite } from "./sousTraitance.js";
-import { brouillonExecution, validerExecution, optionsSousTraitants, libelleIndicateurSousTraite } from "./reglageSousTraitance.js";
+import { brouillonExecution, validerExecution, optionsSousTraitants, libelleIndicateurSousTraite,
+  brouillonConsignes, validerConsignes, CONSIGNES_LONGUEUR_MAX } from "./reglageSousTraitance.js";
 import { chargerFournisseursSousTraitance, creerSousTraitantRapide, marquerSousTraitant } from "./sousTraitantsDonnees.js";
 
 // ─── Liste des fournisseurs partagée par le bloc et l'indicateur du bandeau ─
@@ -68,6 +72,48 @@ const champ = (T) => ({
   fontSize: FONT.sm.size, outline: "none", boxSizing: "border-box",
 });
 const etiquette = (T) => ({ fontSize: FONT.xs.size, fontWeight: 700, color: T?.textSub, display: "block", marginBottom: 5 });
+
+/**
+ * Consignes pour le sous-traitant : texte lu tel quel dans son espace. Saisie
+ * et enregistrement indépendants du réglage (un chantier déjà sous-traité).
+ */
+function ConsignesSousTraitant({ chantier, onEnregistrer, T, bouton }) {
+  const lectureSeule = !onEnregistrer;
+  const initial = brouillonConsignes(chantier);
+  const [texte, setTexte] = useState(initial);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState(null);
+  useEffect(() => { setTexte(initial); setMessage(null); }, [chantier?.id, initial]);
+  const modifie = texte !== initial;
+  const enregistrer = async () => {
+    const v = validerConsignes(texte);
+    if (!v.ok) { setMessage({ type: "err", texte: v.erreurs.join(" ") }); return; }
+    setSaving(true);
+    const r = await onEnregistrer(v.champs);
+    setSaving(false);
+    setMessage(r?.ok ? { type: "ok", texte: "Consignes enregistrées : le sous-traitant les voit dans son espace." } : { type: "err", texte: "Enregistrement impossible : " + (r?.erreur || "erreur inconnue") });
+  };
+  return (
+    <div data-consignes-sous-traitant style={{ marginTop: 14 }}>
+      <label style={etiquette(T)} htmlFor="exec-consignes">Consignes pour le sous-traitant (il les lit dans son espace)</label>
+      <textarea id="exec-consignes" rows={4} maxLength={CONSIGNES_LONGUEUR_MAX} disabled={lectureSeule} value={texte}
+        onChange={(e) => { setTexte(e.target.value); setMessage(null); }}
+        placeholder="Accès, horaires, clés, points d'attention… Rien d'interne : le sous-traitant lit ce texte tel quel."
+        style={{ ...champ(T), resize: "vertical", lineHeight: 1.45 }}/>
+      {message && (
+        <div style={{ marginTop: 6, fontSize: FONT.xs.size + 1, fontWeight: 600, color: message.type === "ok" ? "#22c55e" : "#e15a5a" }}>{message.texte}</div>
+      )}
+      {!lectureSeule && modifie && (
+        <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 8 }}>
+          <button type="button" onClick={() => { setTexte(initial); setMessage(null); }} disabled={saving} style={bouton(false)}>Annuler</button>
+          <button type="button" onClick={enregistrer} disabled={saving} style={{ ...bouton(true), opacity: saving ? 0.6 : 1 }}>
+            <Icon as={Check} size={12}/> {saving ? "Enregistrement…" : "Enregistrer les consignes"}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
 
 /**
  * @param {object}   chantier      chantier sélectionné (objet de l'application)
@@ -243,6 +289,11 @@ export default function BlocExecutionChantier({ chantier, onEnregistrer = null, 
             <Icon as={Check} size={12}/> {saving ? "Enregistrement…" : "Enregistrer"}
           </button>
         </div>
+      )}
+
+      {/* Consignes : seulement pour un chantier déjà enregistré comme sous-traité. */}
+      {initial.mode === MODE_SOUS_TRAITE && sousTraite && (
+        <ConsignesSousTraitant chantier={chantier} onEnregistrer={onEnregistrer} T={T} bouton={bouton}/>
       )}
     </div>
   );

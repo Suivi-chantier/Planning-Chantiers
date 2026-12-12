@@ -1,0 +1,25 @@
+name: Verify Tableau d'avancement des situations — import du classeur de l'intervenante
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'scripts/import-situations-intervenante.mjs'
+      - 'scripts/verif-import-situation-excel.mjs'
+      - '.github/workflows/verify-import-situation-excel.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Lecture, rapprochement, valeurs telles quelles, formules signalées, bases, SQL de simulation (données fictives)
+        run: node scripts/verif-import-situation-excel.mjs

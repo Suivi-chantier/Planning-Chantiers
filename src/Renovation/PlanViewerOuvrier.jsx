@@ -13,7 +13,11 @@ import { Icon } from "../ui";
 import { X, Plus, Minus, Maximize2 } from "lucide-react";
 import { dessinerScene, calerVue } from "./planRendu";
 
-export default function PlanViewerOuvrier({ planId, name, onClose }) {
+// Chargement par défaut : RPC de l'espace ouvrier. L'espace sous-traitant passe
+// sa propre lecture (sous_traitant_plan, même forme de réponse : { data }).
+const chargerPlanOuvrier = (planId) => supabase.rpc("ouvrier_plan_data", { p_plan_id: planId });
+
+export default function PlanViewerOuvrier({ planId, name, onClose, chargerPlan = chargerPlanOuvrier, texteErreur = "Impossible de charger ce plan. Réessaie plus tard." }) {
   const [loading, setLoading] = useState(true);
   const [erreur, setErreur]   = useState(false);
   const canvasRef = useRef(null);
@@ -102,16 +106,16 @@ export default function PlanViewerOuvrier({ planId, name, onClose }) {
   useEffect(() => {
     let cancelled = false;
     setLoading(true); setErreur(false);
-    supabase.rpc("ouvrier_plan_data", { p_plan_id: planId }).then(({ data, error }) => {
+    Promise.resolve(chargerPlan(planId)).catch((e) => ({ data: null, error: e })).then(({ data, error }) => {
       if (cancelled) return;
       setLoading(false);
-      if (error || !data?.data) { console.error("ouvrier_plan_data:", error); setErreur(true); return; }
+      if (error || !data?.data) { console.error("plan :", error); setErreur(true); return; }
       dataRef.current = data.data;
       // fitView après le premier layout du canvas
       requestAnimationFrame(() => { fitView(); });
     });
     return () => { cancelled = true; if (rafRef.current) cancelAnimationFrame(rafRef.current); };
-  }, [planId, fitView]);
+  }, [planId, fitView, chargerPlan]);
 
   // Redimensionnement (rotation d'écran, clavier…)
   useEffect(() => {
@@ -206,7 +210,7 @@ export default function PlanViewerOuvrier({ planId, name, onClose }) {
         )}
         {erreur && (
           <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", color: "#8a9ab0", fontSize: 14, padding: 24, textAlign: "center" }}>
-            Impossible de charger ce plan. Réessaie plus tard.
+            {texteErreur}
           </div>
         )}
         <canvas
