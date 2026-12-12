@@ -23,6 +23,14 @@ export const TYPES_MAJ = {
 
 export const JOURNAL_MAJ = [
   {
+    date: "2026-12-12",
+    type: "nouveaute",
+    titre: "Opérations : créer une opération et ses chantiers directement depuis la page",
+    pages: [{ id: "operations", label: "Opérations" }],
+    quoi: "Plus besoin de passer par les Réglages pour créer une opération ou lui ajouter un chantier : tout se fait depuis la page Opérations. Réservé aux personnes qui ont déjà accès aux Réglages.",
+    comment: "En haut de la page Opérations, le bouton jaune « Nouvelle opération » demande un nom et une adresse ; l'opération s'ouvre aussitôt (elle apparaît dans l'onglet « Sans chantier » tant qu'elle est vide). Dans une opération, le bouton « Ajouter un chantier » en haut de la page demande le nom du chantier et son statut de départ (« À l'étude » par défaut). Le chantier hérite du client et du chargé d'affaires de l'opération, et son phasage vide est créé en même temps, comme dans Réglages → Chantiers.",
+  },
+  {
     date: "2026-12-11",
     type: "amelioration",
     titre: "Profero Invest : le rappel quotidien n'est plus envoyé aux clients pour l'instant",
