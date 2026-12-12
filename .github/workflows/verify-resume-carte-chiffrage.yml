@@ -1,0 +1,30 @@
+name: Verify Résumé carte chiffrage
+
+on:
+  pull_request:
+    paths:
+      - 'src/Renovation/resumeCarteChiffrage.mjs'
+      - 'src/Renovation/resumeCarteChiffrage.js'
+      - 'src/Renovation/chiffragePricing.mjs'
+      - 'src/Renovation/PageInfoClient.jsx'
+      - 'scripts/verif-resume-carte-chiffrage.mjs'
+      - '.github/workflows/verify-resume-carte-chiffrage.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Fixtures résumé carte chiffrage (taux, coefficient, HT, TTC)
+        run: node scripts/verif-resume-carte-chiffrage.mjs
+      - name: Installer dépendances
+        run: npm ci
+      - name: Build Vite
+        run: npm run build
