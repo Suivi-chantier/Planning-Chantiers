@@ -29,6 +29,10 @@ export const JOURNAL_MAJ = [
     pages: [{ id: "alertes", label: "Alertes" }],
     quoi: "Sur téléphone, la page Alertes pouvait ne pas descendre jusqu'à la dernière alerte, les petites étiquettes (motifs, avancement, marge surestimée) étaient écrites trop petit, les noms de chantier longs débordaient, et le bouton « Information » était trop petit pour le doigt. Rien ne change dans les alertes elles-mêmes : mêmes chantiers, mêmes niveaux, mêmes montants.",
     comment: "Rien à faire : la page défile jusqu'en bas. Chaque alerte porte une flèche à droite : toucher la carte ouvre la fiche du chantier sur l'onglet Financier, comme sur ordinateur. Le bouton « Information » prend toute la largeur pour déplier ou replier les alertes d'information. L'affichage sur ordinateur est inchangé.",
+    titre: "Planning mensuel sur téléphone : une liste des jours lisible au doigt",
+    pages: [{ id: "planning-mensuel", label: "Planning mensuel" }],
+    quoi: "Sur téléphone, le calendrier du mois était illisible : des cases minuscules, les textes des objectifs, dates importantes et notes masqués, des boutons trop petits pour le doigt, et la page ne défilait que dans un petit cadre sous l'en-tête. Sur ordinateur, rien ne change.",
+    comment: "Sur téléphone, la page s'ouvre sur la « Liste des jours » : chaque jour du mois a sa carte, avec ses événements écrits en entier (type, chantier, dates s'il dure plusieurs jours) et les interventions des sous-traitants avec leurs dates. Toucher un événement pour le modifier ; toucher le « + » d'un jour pour en ajouter un. Les flèches changent de mois, le bouton calendrier revient au mois en cours et descend jusqu'à aujourd'hui. Le bouton « Calendrier » affiche la grille du mois : toucher un jour ouvre sa carte dans la liste. Les filtres (type, chantier) et l'impression restent en haut, sur plusieurs lignes ; la fenêtre d'ajout tient dans l'écran.",
   },
   {
     date: "2026-12-12",
