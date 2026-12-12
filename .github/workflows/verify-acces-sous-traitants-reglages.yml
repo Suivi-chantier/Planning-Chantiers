@@ -1,0 +1,32 @@
+name: Verify Accès sous-traitants (Réglages, chantiers sous-traités tâche 11)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - 'supabase/functions/admin-sous-traitants/**'
+      - 'supabase/functions/admin-users/**'
+      - 'supabase/functions/admin-users-local/**'
+      - 'supabase/config.toml'
+      - 'src/Renovation/AccesSousTraitantsAdmin.jsx'
+      - 'src/Renovation/accesSousTraitants*'
+      - 'src/Renovation/Admin.jsx'
+      - 'src/access.js'
+      - 'src/constants.js'
+      - 'scripts/verif-acces-sous-traitants-reglages.mjs'
+      - '.github/workflows/verify-acces-sous-traitants-reglages.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Trois modes de connexion, adresse déjà utilisée refusée, aucune fiche dans utilisateurs, admin seulement
+        run: node scripts/verif-acces-sous-traitants-reglages.mjs
