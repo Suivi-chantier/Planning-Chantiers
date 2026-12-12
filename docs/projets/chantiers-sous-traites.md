@@ -759,7 +759,7 @@ Toutes les tâches (1 à 13, et 6b) sont en ligne.
 **Points en suspens**
 - Sous-traitant de PROD'HOMME : NOVACAZA (Michaël OWANGA), fiche créée et rattachée le 12/12. Restent : montant HT de son contrat, régime de TVA, création de son accès.
 - Deux critères pas encore testés sur données réelles, faute de compte sous-traitant : « Peinture à 50 % saisie par le sous-traitant » et « facture déposée visible dans le rapprochement ».
-- Constat hors projet : 4 tables n'ont pas la protection « réservé aux collaborateurs » : `_tmp_import_combree`, `planning_cells_sauvegarde_w51_20261211`, `avoirs_fournisseurs_imputations`, `facture_couts_chantiers`. Les corriger touche aux droits : décision de François.
+- Constat hors projet corrigé le 12/12 avec l'accord de François : les 4 tables sans protection « réservé aux collaborateurs » l'ont reçue (migration `20261212100711_collaborateurs_seulement_4_tables`). Plus aucune table n'en manque.
 - Comptabilisation de la franchise et de l'autoliquidation de TVA : à faire confirmer par le comptable.
 
 **Entrées ajoutées dans le journal des mises à jour**
