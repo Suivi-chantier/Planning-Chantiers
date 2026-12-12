@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-12",
     type: "amelioration",
+    titre: "Fiche chantier : bouton « Phasage » en haut de la fiche",
+    pages: [{ id: "operations", label: "Opérations" }],
+    quoi: "Le phasage d'un chantier s'ouvre aussi depuis sa fiche : bouton « Phasage » en haut à droite, à côté de « Préparation PDF ». Il ouvre directement le phasage de ce chantier.",
+    comment: "Visible pour les personnes qui ont accès au Phasage (administrateurs, conducteurs de travaux, comptables). Rien ne change dans les données.",
+  },
+  {
+    date: "2026-12-12",
+    type: "amelioration",
     titre: "Menu allégé : Phasage, Planning mensuel, Commandes et quatre pages inutilisées n'y figurent plus",
     pages: [{ id: "operations", label: "Opérations" }, { id: "planning", label: "Planning semaine" }],
     quoi: "Trois entrées quittent le menu de gauche (et la barre du bas sur téléphone). Le Phasage s'ouvre maintenant depuis la page Opérations : dans la liste des logements du Tableau de bord d'une opération, chaque logement a un bouton « Phasage » qui ouvre directement son phasage. Le Planning mensuel devient l'onglet « Mois » du Planning semaine (onglets « Semaine · Mois » en haut de la page). Les pages Commandes, Guide ouvrages, Alertes, Retours du terrain et Suggestions de matériaux, qui ne servaient plus, sont retirées du menu.",
