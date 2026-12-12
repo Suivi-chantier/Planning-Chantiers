@@ -1,7 +1,10 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { supabase } from "../supabase";
 import { chargerChantiers } from "./chantiersDonnees";
-import { estChantierActif } from "./chantierActif";
+// Chantiers proposés : ceux de nos équipes (chantierNosEquipes.mjs, tâche 6
+// « Chantiers sous-traités ») — un chantier sous-traité ne reçoit pas de
+// commande d'un ouvrier.
+import { estChantierNosEquipes } from "./chantierNosEquipes";
 import { Icon, InputNombre } from "../ui";
 import { ShoppingCart, Search, X, Plus, Minus, AlertTriangle, Clock, CheckCircle2, Ban, Building2, Send, Package, ListChecks } from "lucide-react";
 import { MobileCard, MobileEmptyState, Pill, MobileTabs } from "../mobileUI";
@@ -139,7 +142,7 @@ export default function OuvrierCommande({ prenom, T, accent = "#FFC200", preview
               <label style={{ fontSize:11, fontWeight:800, letterSpacing:0.5, textTransform:"uppercase", color:T.textMuted, display:"block", marginBottom:6 }}>Pour quel chantier ?</label>
               <select style={input} value={chantierId} onChange={e=>setChantierId(e.target.value)}>
                 <option value="">— Aucun / non précisé —</option>
-                {chantiers.filter(c=>estChantierActif(c,{inclureTermines:true})).map(c => <option key={c.id} value={c.id}>{c.nom}</option>)}
+                {chantiers.filter(c=>estChantierNosEquipes(c,{inclureTermines:true})).map(c => <option key={c.id} value={c.id}>{c.nom}</option>)}
               </select>
             </div>
             <div style={{ display:"flex", gap:8 }}>

@@ -64,6 +64,7 @@ import { libelleOuvrage, nomTache, nomTacheDevis } from "./libellesPhasageV1";
 import { remarqueAffichee } from "./dicteeCrV1";
 // CR-5 : page de la journée (écarts en clair, résumé, arbitrage groupé).
 import ValidationJournee from "./ValidationJournee";
+import { filtrerChantiersNosEquipes } from "./chantierNosEquipes";
 import { productionJourneeV1, decalerJourProductionV1, productionSemaineV1, bornesSemaineProductionV1, joursWeekEndSemaineV1 } from "./productionJourneeV1";
 import {
   classerRapport, peutValiderDirect, resumeJournee, joursEnRetard, poserArbitrage, appliquerArbitrages,
@@ -291,6 +292,14 @@ function AlerteBox({ icon, text, T }) {
 
 function PageValidation({ chantiers = [], ouvriers = [], tauxHoraires = {}, T, branch = "renovation", profil, initialDate = null, onInitialDateConsumed }) {
   const acc = getBranchAccent(branch);
+  // Chantiers proposés au conducteur quand il corrige ou bascule un compte
+  // rendu (listes de choix de la modale) : ceux de nos équipes seulement
+  // (règle chantierNosEquipes.mjs ; un chantier sous-traité n'a pas d'heures
+  // d'ouvriers à recevoir). Les recherches de nom, la production de la
+  // semaine et les comptes rendus DÉJÀ saisis gardent la liste complète : un
+  // compte rendu existant sur un chantier sous-traité reste affiché, et son
+  // chantier reste visible dans la liste (option « chantier actuel »).
+  const chantiersChoix = useMemo(() => filtrerChantiersNosEquipes(chantiers, { inclureTermines: true }), [chantiers]);
   // initialDate (ISO ou FR) : raccourci depuis « Heures des salariés » pour
   // ouvrir directement le jour d'un CR en attente. Normalisé en ISO.
   const [dateFilter, setDateFilter] = useState(() => frToISO(initialDate) || dateKey());
@@ -1582,7 +1591,7 @@ function PageValidation({ chantiers = [], ouvriers = [], tauxHoraires = {}, T, b
           // auto-match relancé sur le plan du nouveau chantier).
           key={`${opened.id}:${opened.chantier_id}`}
           rapport={opened}
-          chantiers={chantiers}
+          chantiers={chantiersChoix}
           onChangerChantier={(chId) => changerChantierRapport(opened, chId)}
           onBasculerLigne={(args) => basculerLigneVersChantier({ rapport: opened, ...args })}
           T={T} acc={acc}
