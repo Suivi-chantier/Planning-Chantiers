@@ -1479,7 +1479,10 @@ export function computeChantierFinance({
   tauxMOPrev = 0,      // taux MO prévisionnel global (réglages Admin)
   lots = [],           // config des lots (planning_config.lots_travaux)
   // ── Optionnels, pour les PROJECTIONS (étape 6) ──
-  pctFacture = null,     // % facturé du chantier, fraction 0-1 (États financiers) — null = non disponible
+  pctFacture = null,     // % facturé du chantier, fraction 0-1 — null = non disponible
+  // Explication du % facturé (texte du survol) donnée par pctFactureChantier.mjs
+  // (tâche 6a : situations ProGBat par devis rattaché). Absente : anciens textes.
+  pctFactureSource = null,
   materiauxById = null,  // (plus lu depuis le 24/10/2026 : le reste à commander passe par les enveloppes de lot)
   achatsTermines = [],   // lots marqués « achats terminés » du chantier (table achats_lots_termines)
   // ── Frais généraux (24/10/2026) ──
@@ -2244,14 +2247,14 @@ export function computeChantierFinance({
     cle: "situationAFacturer", label: "Situation à facturer", format: "euro", projection: true,
     valeur: situationVal,
     valeurTexte: situationVal != null ? `${situationVal >= 0 ? "+" : ""}${eur(situationVal)}` : "—",
-    sousLabel: pctFacture != null ? `facturé ${(parseFloat(pctFacture) * 100).toFixed(0)} % · avancement ${avancementGlobal} %` : "% facturé non disponible",
+    sousLabel: pctFacture != null ? `facturé ${(parseFloat(pctFacture) * 100).toFixed(0)} % · avancement ${avancementGlobal} %` : (pctFactureSource ? "% facturé inconnu" : "% facturé non disponible"),
     formule: FORMULE.situationAFacturer,
     calculDetaille: situationVal != null
-      ? `(${avancementGlobal} % − ${(parseFloat(pctFacture) * 100).toFixed(0)} %) × ${eur(prixHTChantier)} = ${eur(situationVal)}`
-      : "Le % facturé de ce chantier n'est pas renseigné dans les États financiers.",
+      ? `(${avancementGlobal} % − ${(parseFloat(pctFacture) * 100).toFixed(0)} %) × ${eur(prixHTChantier)} = ${eur(situationVal)}${pctFactureSource ? ` — ${pctFactureSource}` : ""}`
+      : (pctFactureSource || "Le % facturé de ce chantier n'est pas renseigné dans les États financiers."),
     titre: "Situation à facturer",
     sousTitre: "Projection : avancement au-delà du facturé",
-    source: "Avancement + % facturé (États financiers, CA à provisionner)",
+    source: pctFactureSource ? "Avancement + % facturé (situations ProGBat émises, par devis rattaché au chantier)" : "Avancement + % facturé (États financiers, CA à provisionner)",
     warnings: warnings.filter(w => w.code === "situation_a_facturer"),
     renseigne: situationVal != null,
   });

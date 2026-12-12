@@ -237,6 +237,14 @@ export function rattacherDevis({ devis = [], chantiers = [], factures = [] } = {
   return [...res.values()];
 }
 
+// ── Date de signature d'un devis ────────────────────────────────────────────
+// Règle unique (tableau d'avancement, % facturé des autres pages — tâche 6a) :
+// date du passage au statut accepté, à défaut date du document.
+/** Date de signature d'un devis ProGBat (« AAAA-MM-JJ »), ou null. */
+export const dateSignatureDevis = (d) => str(d?.statut_le).slice(0, 10) || str(d?.date_document).slice(0, 10) || null;
+/** Un devis signé après `date` n'existe pas encore à cette date (date inconnue : compté). */
+export const devisSigneALaDate = (d, date) => { const s = dateSignatureDevis(d); return !date || s == null || s <= date; };
+
 // ── Préparation des entrées du calcul ───────────────────────────────────────
 const raisonHorsTableau = (c) => {
   if (!c) return "chantier inconnu de l'application";
@@ -284,8 +292,8 @@ export function preparerSituation({ devis = [], chantiers = [], operations = [],
   const devisFinis = new Map(finisIds.map((id) => [id, []]));
 
   // Un devis signé après la date de la situation n'existe pas encore à cette date.
-  const dateSignature = (d) => str(d.statut_le).slice(0, 10) || str(d.date_document).slice(0, 10) || null;
-  const signeALaDate = (d) => { const s = dateSignature(d); return !date || s == null || s <= date; };
+  const dateSignature = dateSignatureDevis;
+  const signeALaDate = (d) => devisSigneALaDate(d, date);
 
   const devisTableau = [];
   const nonRattaches = [];

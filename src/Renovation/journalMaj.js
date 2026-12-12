@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-12",
     type: "amelioration",
+    titre: "« Situation à facturer » et courbe des recettes : le % facturé vient maintenant des situations ProGBat",
+    pages: [{ id: "bilan-semaine", label: "Bilan de semaine" }, { id: "chantiers", label: "Fiche chantier" }, { id: "operations", label: "Opérations" }],
+    quoi: "Jusqu'ici, la « situation à facturer » du Bilan de semaine et des relevés, et la courbe des recettes du diagramme financier, lisaient le % facturé saisi à la main dans l'ancien tableau d'avancement, arrêté au 31/05/26 et rapproché par le nom du chantier. Ils lisent désormais le même % facturé que la colonne « % facturé » du nouveau tableau d'avancement : les situations ProGBat réellement émises, à jour chaque jour.",
+    comment: "Pour chaque chantier : montant d'avancement de la dernière situation ProGBat de chacun de ses devis (avoirs déduits), additionné sur tous ses devis (principal et avenants), divisé par le total de ses devis — un avenant pèse donc selon son montant. Le lien se fait par le devis rattaché au chantier, plus par le nom. Le détail (devis par devis) s'affiche au survol de « Situation à facturer ». Un chantier sans devis ProGBat rattaché affiche « % facturé inconnu », jamais 0. Briollay part des chiffres de l'intervenante au 30/11/26, plus les factures émises ensuite. L'ancien tableau reste consultable en historique.",
+  },
+  {
+    date: "2026-12-12",
+    type: "amelioration",
     titre: "Chiffrage : la marge projetée s'affiche aussi sur chaque carte de la liste",
     pages: [{ id: "info-client", label: "Chiffrage" }],
     quoi: "Sous les totaux HT et TTC, chaque carte de la liste des chiffrages affiche la marge projetée du devis, en pourcentage et en euros : la marge avant frais généraux (vente moins coût total) et la marge après frais généraux (« après FG »).",
