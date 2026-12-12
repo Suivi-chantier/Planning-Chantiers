@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-12",
     type: "nouveaute",
+    titre: "Tableau d'avancement : un bandeau « À vérifier avant la réunion » signale ce qui est probablement faux ou oublié",
+    pages: [{ id: "etats-financiers", label: "États financiers" }],
+    quoi: "Au lieu de découvrir en réunion une donnée oubliée ou mal saisie, l'onglet « Avancement de chantier » liste, au-dessus du tableau, les points à vérifier pour la situation choisie : des heures pointées sur la période sans que l'avancement ait bougé ; un avancement en baisse par rapport à la situation précédente validée ; des heures au-delà de ce qu'on attendait pour l'avancement (même seuil de dérive que le reste de l'application) ; un devis ProGBat dont le montant ne correspond pas au prix vendu du phasage (mêmes seuils : plus de 1 % ou plus de 500 €) ; un avancement inconnu à la date ; un chantier en cours sans devis signé lié, des devis signés rattachés à aucun chantier ou à un chantier encore « à l'étude » ; des factures ProGBat qui ne comptent dans aucun % facturé ; Briollay, si les points d'avancement baissent depuis la base de l'intervenante. Pour information : les lignes facturées au-delà de leur avancement (provision négative).",
+    comment: "Cliquez sur une alerte : le tableau défile jusqu'à la ligne concernée et la met en évidence quelques secondes, ou la liste des devis concernés s'ouvre. Chaque type de contrôle est listé avec sa règle et son résultat (« rien à signaler », le nombre d'alertes, ou « contrôle impossible » avec la raison) : tant qu'aucune situation n'a été validée, l'avancement en baisse s'affiche « pas de situation précédente pour comparer », jamais comme un « rien à signaler ». Les chantiers qu'un contrôle n'a pas pu vérifier (avancement ou heures prévues inconnus) sont nommés.",
+  },
+  {
+    date: "2026-12-12",
+    type: "nouveaute",
     titre: "États financiers : le tableau d'avancement s'exporte en Excel, au format de l'intervenante",
     pages: [{ id: "etats-financiers", label: "États financiers" }],
     quoi: "Plus besoin de remplir le classeur de l'intervenante avant la réunion chiffres : un bouton produit directement son fichier, avec ses colonnes A à R, ses intitulés, ses blocs par opération, les sous-totaux, le TOTAL et le total à provisionner. Les colonnes calculées sont de vraies formules Excel : elle peut travailler dessus comme d'habitude.",

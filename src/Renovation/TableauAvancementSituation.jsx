@@ -20,8 +20,10 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { RADIUS } from "../constants";
 import { Icon } from "../ui";
-import { Clock, Euro, TrendingUp, Calculator, AlertTriangle, Info, FileSpreadsheet } from "lucide-react";
-import { calculerSituationAvancement, ETAT_VALEUR } from "./situationAvancement.js";
+import { Clock, Euro, TrendingUp, Calculator, Info, FileSpreadsheet } from "lucide-react";
+import { calculerSituationAvancement, etatChantierALaDate, ETAT_VALEUR } from "./situationAvancement.js";
+import { controlerSituation, dateDebutPeriode } from "./controlesSituation.js";
+import BandeauControlesSituation from "./BandeauControlesSituation.jsx";
 import { preparerSituation, datesSituation, dateSituationParDefaut, dateSituationFr } from "./situationAvancementDonnees.js";
 import { entreesFinanceChantier } from "./financeOperations.js";
 import { chargerDonneesSituation } from "./situationAvancementLecture.js";
@@ -117,10 +119,10 @@ function Carte({ T, icon, couleur, libelle, v, col = "C", detail }) {
   );
 }
 
-function ListeDevis({ T, titre, aide, lignes, colonneChantier = false }) {
+function ListeDevis({ T, titre, aide, lignes, colonneChantier = false, id }) {
   if (!lignes.length) return null;
   return (
-    <details style={{ marginTop: 12, background: T.surface, border: `1px solid ${T.border}`, borderRadius: 12, padding: "10px 14px" }}>
+    <details id={id} style={{ marginTop: 12, background: T.surface, border: `1px solid ${T.border}`, borderRadius: 12, padding: "10px 14px" }}>
       <summary style={{ cursor: "pointer", fontSize: 13, fontWeight: 800, color: T.text }}>{titre} ({lignes.length})</summary>
       <div style={{ fontSize: 12, color: T.textSub, margin: "8px 0" }}>{aide}</div>
       <div style={{ overflowX: "auto" }}>
@@ -184,6 +186,34 @@ export default function TableauAvancementSituation({ T, acc }) {
     });
   }, [donnees, preparation, date]);
 
+  // Tâche 2 : contrôles avant réunion (controlesSituation.mjs). États des
+  // chantiers au début de la période et à la date : même chemin que la
+  // colonne E (etatChantierALaDate → relevé journalier).
+  const [surbrillance, setSurbrillance] = useState(null);
+  const controles = useMemo(() => {
+    if (!situation || !donnees || !preparation) return null;
+    const chParId = new Map(donnees.chantiers.map((c) => [String(c.id), c]));
+    const debut = dateDebutPeriode(date, null);
+    const etatsParChantier = {};
+    preparation.chantiers.forEach((c) => {
+      const ph = donnees.donneesFinance?.phasagesParChantier?.[c.id];
+      const journal = donnees.journalParChantier?.[c.id] || [];
+      const a = (d) => etatChantierALaDate({ inputs: ph ? entreesFinanceChantier(donnees.donneesFinance, ph, { aujourdhui: d, chantier: chParId.get(String(c.id)) || null }) : null, journal, date: d });
+      etatsParChantier[c.id] = { debut: a(debut), fin: a(date) };
+    });
+    return controlerSituation({ situation, preparation, etatsParChantier, chantiers: donnees.chantiers, factures: donnees.factures,
+      situationPrecedente: null, debutPeriode: debut });
+  }, [situation, donnees, preparation, date]);
+  const allerLigne = (cle) => {
+    const tr = document.querySelector(`tr[data-cle="${CSS.escape(cle)}"]`);
+    if (tr) tr.scrollIntoView({ behavior: "smooth", block: "center" });
+    setSurbrillance(cle);
+    setTimeout(() => setSurbrillance((s) => (s === cle ? null : s)), 4000);
+  };
+  const ouvrirListe = (cible) => {
+    const el = document.getElementById(`liste-${cible}`);
+    if (el) { el.open = true; el.scrollIntoView({ behavior: "smooth", block: "start" }); }
+  };
   const exporter = async () => {
     if (!situation || exportEtat.enCours) return;
     setExportEtat({ enCours: true, erreur: null, fichier: null });
@@ -239,6 +269,8 @@ export default function TableauAvancementSituation({ T, acc }) {
             <Carte T={T} icon={Calculator} couleur={acc.accent} libelle="Total à provisionner" v={situation.totalAProvisionner} col="Q" />
           </div>
 
+          <BandeauControlesSituation T={T} controles={controles} onAllerLigne={allerLigne} onOuvrirListe={ouvrirListe} />
+
           <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 16, padding: 12, boxShadow: "0 1px 2px rgba(16,24,40,0.04), 0 6px 18px rgba(16,24,40,0.06)" }}>
             <div style={{ overflowX: "auto" }}>
               <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 1800 }}>
@@ -256,7 +288,7 @@ export default function TableauAvancementSituation({ T, acc }) {
                     <React.Fragment key={g.id}>
                       <tr><td colSpan={18} style={{ padding: "10px 8px 6px", fontSize: 12, fontWeight: 900, letterSpacing: 0.8, textTransform: "uppercase", color: acc.accent, background: `${acc.accent}10`, borderBottom: `1px solid ${T.border}` }}>{g.nom}</td></tr>
                       {g.lignes.map((l) => (
-                        <tr key={l.cle}>
+                        <tr key={l.cle} data-cle={l.cle} style={surbrillance === l.cle ? { background: "rgba(245,166,35,0.22)", outline: "2px solid #f5a623", transition: "background 0.3s" } : undefined}>
                           {situation.colonnes.map((c) => <Case key={c.cle} T={T} col={c.cle} v={l.cellules[c.cle]} />)}
                         </tr>
                       ))}
@@ -293,18 +325,9 @@ export default function TableauAvancementSituation({ T, acc }) {
             )}
           </div>
 
-          {situation.alertes.length > 0 && (
-            <div style={{ marginTop: 12, background: T.surface, border: "1px solid rgba(245,166,35,0.35)", borderRadius: 12, padding: "10px 14px" }}>
-              <div style={{ fontSize: 13, fontWeight: 900, color: "#f5a623", display: "flex", alignItems: "center", gap: 6 }}><Icon as={AlertTriangle} size={14} /> Documents ProGBat non comptés ({situation.alertes.length})</div>
-              <ul style={{ margin: "6px 0 0", paddingLeft: 18, fontSize: 12, color: T.textSub }}>
-                {situation.alertes.map((a, i) => <li key={i}>{a.message}</li>)}
-              </ul>
-            </div>
-          )}
-
-          <ListeDevis T={T} titre="Devis signés non rattachés à un chantier de l'application" lignes={preparation.nonRattaches}
+          <ListeDevis T={T} id="liste-devis_non_rattaches" titre="Devis signés non rattachés à un chantier de l'application" lignes={preparation.nonRattaches}
             aide="Devis acceptés dans ProGBat que l'application ne sait pas rattacher sans ambiguïté (ni facture, ni chantier ou affaire ProGBat lié à un chantier). Ils ne sont pas dans le tableau. Survolez une ligne pour le détail." />
-          <ListeDevis T={T} titre="Devis signés rattachés à un chantier hors du tableau" lignes={preparation.horsTableau} colonneChantier
+          <ListeDevis T={T} id="liste-devis_hors_tableau" titre="Devis signés rattachés à un chantier hors du tableau" lignes={preparation.horsTableau} colonneChantier
             aide="Devis acceptés rattachés à un chantier terminé, à l'étude ou archivé : ils ne sont pas dans le tableau des chantiers en cours." />
         </>
       )}

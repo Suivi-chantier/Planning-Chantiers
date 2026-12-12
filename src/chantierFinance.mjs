@@ -39,6 +39,14 @@ export const SEUIL_ECART_VENDU_PCT = 1;    // en % du devis
 export const SEUIL_ECART_VENDU_EUR = 500;  // en €
 // Seuil « marge fragile » (orange) en % du vendu.
 export const SEUIL_MARGE_PCT_ORANGE = 15;
+// L'écart entre un vendu et le montant d'un devis dépasse-t-il le seuil
+// (plus de SEUIL_ECART_VENDU_PCT % du devis OU plus de SEUIL_ECART_VENDU_EUR) ?
+// Règle unique : alerte « ecart_vendu » de computeChantierFinance et contrôle
+// « devis ProGBat ≠ prix vendu du phasage » du tableau d'avancement.
+export function ecartVenduDepasseSeuil(ecart, montantDevis) {
+  const e = Math.abs(parseFloat(ecart) || 0);
+  return e > (parseFloat(montantDevis) || 0) * (SEUIL_ECART_VENDU_PCT / 100) || e > SEUIL_ECART_VENDU_EUR;
+}
 
 // ── Frais généraux : UN barème daté pour toute l'entreprise (24/10/2026) ────
 // Réglage Admin, stocké dans planning_config sous la clé CLE_CONFIG_TAUX_FG :
@@ -1574,10 +1582,7 @@ export function computeChantierFinance({
                      : Number.isFinite(devisCol)  && devisCol  > 0 ? devisCol
                      : null;
   const ecartVenduVal = montantDevis != null ? prixHTChantier - montantDevis : null;
-  const ecartDepasse = montantDevis != null && (
-    Math.abs(ecartVenduVal) > montantDevis * (SEUIL_ECART_VENDU_PCT / 100) ||
-    Math.abs(ecartVenduVal) > SEUIL_ECART_VENDU_EUR
-  );
+  const ecartDepasse = montantDevis != null && ecartVenduDepasseSeuil(ecartVenduVal, montantDevis);
 
   // ── Lots (config + pseudo-lot "Sans lot" si des ouvrages sont orphelins) ──
   const lotsEtOrphelins = [
