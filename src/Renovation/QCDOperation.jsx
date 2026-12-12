@@ -99,7 +99,7 @@ function Determinants({ resume, nbPris, onOpenChantier, T }) {
   const textMuted = T?.textMuted || "#5b6a8a";
   const lignes = [];
   if (resume.statut === "vert") {
-    lignes.push(<span key="v">{nbPris > 1 ? `Les ${nbPris} logements sont au vert.` : "Le logement est au vert."}</span>);
+    lignes.push(<span key="v">{nbPris > 1 ? `Les ${nbPris} chantiers sont au vert.` : "Le chantier est au vert."}</span>);
   } else if (resume.statut !== "gris") {
     lignes.push(<span key="d">{MOT_STATUT[resume.statut]} : <ListeLogements liste={resume.determinants} onOpenChantier={onOpenChantier} T={T}/></span>);
   }

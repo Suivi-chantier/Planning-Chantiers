@@ -309,3 +309,172 @@ export function reglageRattachement(chantier, chantiers) {
   }
   return { modifiable: true, raison: null, valeur, candidats, etat };
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Tâche 3 — page Opération et liste des opérations : avenants « en branche »
+// sous leur chantier initial, compteurs de logements hors avenants.
+// Toujours pur. Ces fonctions ne changent QUE l'ordre d'affichage et les
+// compteurs : aucun montant n'est calculé ici (les totaux d'une opération
+// restent ceux d'agregerOperation, avenants compris, calculés sur la liste
+// d'origine).
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** Rôles d'une ligne de la liste en branches (voir ordonnerEnBranches). */
+export const ROLES_BRANCHE = Object.freeze({
+  LOGEMENT: "logement",
+  AVENANT: "avenant",
+  AVENANT_ORPHELIN: "avenant_orphelin",
+});
+
+const plur = (n, mot, pluriel = `${mot}s`) => `${n} ${n > 1 ? pluriel : mot}`;
+
+/**
+ * Mention d'un avenant dont le chantier initial n'est pas dans la liste
+ * affichée (archivé, introuvable, hors de l'opération, ou rattachement
+ * invalide). Jamais vide : l'avenant n'est jamais présenté comme un devis
+ * classique.
+ *   `tous` : liste la plus large connue (archivés compris si l'écran les a).
+ */
+export function mentionAvenantOrphelin(ch, tous) {
+  const etat = etatRattachement(ch, tous);
+  const E = ETATS_RATTACHEMENT;
+  if (etat.etat === E.INITIAL_INTROUVABLE) return "Avenant — chantier initial archivé ou introuvable";
+  if (etat.etat === E.INITIAL_ARCHIVE) return `Avenant — chantier initial archivé (${txt(etat.parent?.nom) || etat.parentId})`;
+  if (etat.etat === E.RATTACHEMENT_INVALIDE) return etat.libelle;
+  if (etat.etat === E.AVENANT) return `Avenant de ${txt(etat.parent?.nom) || etat.parentId} — chantier initial hors de cette opération`;
+  return "Avenant — chantier initial introuvable";
+}
+
+/**
+ * Chantiers d'une opération rangés « chantier initial puis ses avenants » :
+ *   [{ id, chantier, niveau, role, numero, mention, nbAvenants, dernier }]
+ *   - logement (niveau 0)         : devis classique, dans l'ordre d'origine ;
+ *     nbAvenants = ses avenants présents dans la liste ;
+ *   - avenant (niveau 1)          : juste sous son chantier initial, dans
+ *     l'ordre de création ; mention « Avenant n » ; dernier = dernier de la
+ *     branche (pour le dessin du trait) ;
+ *   - avenant_orphelin (niveau 0) : avenant dont le chantier initial n'est
+ *     pas un logement de la liste (archivé, introuvable, autre opération,
+ *     rattachement invalide) : laissé à sa place d'origine, en tête de
+ *     branche, avec une mention explicite. Jamais perdu, jamais « devis
+ *     classique ».
+ * Chaque chantier de l'entrée apparaît exactement une fois.
+ * `tous` (facultatif) : liste plus large (archivés compris) pour la
+ * numérotation et les mentions ; par défaut la liste elle-même.
+ */
+export function ordonnerEnBranches(chantiersOp, { tous = null } = {}) {
+  const l = liste(chantiersOp);
+  const ref = tous ? liste(tous) : l;
+  const idsLogements = new Set(l.filter((c) => !estAvenant(c)).map((c) => txt(c.id)));
+  const sortie = [];
+  l.forEach((c) => {
+    if (!estAvenant(c)) {
+      const avs = avenantsDe(l, c.id);
+      sortie.push({ id: c.id, chantier: c, niveau: 0, role: ROLES_BRANCHE.LOGEMENT, numero: null, mention: null, nbAvenants: avs.length, dernier: false });
+      avs.forEach((a, i) => {
+        const numero = numeroAvenant(ref, a.id) ?? numeroAvenant(l, a.id);
+        sortie.push({ id: a.id, chantier: a, niveau: 1, role: ROLES_BRANCHE.AVENANT, numero,
+          mention: numero ? `Avenant ${numero}` : "Avenant", nbAvenants: 0, dernier: i === avs.length - 1 });
+      });
+    } else if (!idsLogements.has(parentIdDe(c))) {
+      sortie.push({ id: c.id, chantier: c, niveau: 0, role: ROLES_BRANCHE.AVENANT_ORPHELIN, numero: null,
+        mention: mentionAvenantOrphelin(c, ref), nbAvenants: 0, dernier: false });
+    }
+  });
+  return sortie;
+}
+
+/**
+ * Range n'importe quelle liste d'éléments portant l'id d'un chantier (lignes
+ * de facturation, de QCD…) dans l'ordre des branches. Les éléments absents
+ * des branches gardent leur ordre, à la fin : rien ne disparaît.
+ */
+export function ordonnerSelonBranches(elements, branches, cle = "id") {
+  const els = Array.isArray(elements) ? elements.filter(Boolean) : [];
+  const rang = new Map((Array.isArray(branches) ? branches : []).map((b, i) => [txt(b.id), i]));
+  return els
+    .map((e, i) => ({ e, i, r: rang.has(txt(e[cle])) ? rang.get(txt(e[cle])) : Infinity }))
+    .sort((a, b) => (a.r - b.r) || (a.i - b.i))
+    .map((x) => x.e);
+}
+
+/** Ligne de branche d'un chantier (null si absent). */
+export function brancheDe(branches, id) {
+  const k = txt(id);
+  return (Array.isArray(branches) ? branches : []).find((b) => txt(b.id) === k) || null;
+}
+
+/**
+ * Nom d'un chantier dans une liste de noms (voyants QCD, logements exclus…) :
+ * un avenant y est dit avenant. Nom qui contient déjà « avenant » : tel quel ;
+ * sinon « <nom> (avenant n de <initial>) », ou la mention d'orphelin.
+ */
+export function nomAvecMentionAvenant(ch, chantiers) {
+  if (!ch || typeof ch !== "object") return "";
+  const nom = txt(ch.nom) || txt(ch.id);
+  if (!estAvenant(ch)) return nom;
+  if (/avenant/i.test(nom)) return nom;
+  const etat = etatRattachement(ch, chantiers);
+  if (etat.etat === ETATS_RATTACHEMENT.AVENANT) {
+    const n = numeroAvenant(chantiers, ch.id);
+    return `${nom} (avenant${n ? ` ${n}` : ""} de ${txt(etat.parent?.nom) || etat.parentId})`;
+  }
+  return `${nom} (${mentionAvenantOrphelin(ch, chantiers).replace(/^Avenant/, "avenant")})`;
+}
+
+/**
+ * Compteurs d'une opération, avenants à part :
+ *   { nbLogements, nbLogementsChiffres, nbAvenants, nbAvenantsChiffres }
+ * `estChiffre(chantier)` : le critère « chiffré » de l'appelant (pour la page
+ * Opération : une finance calculée, le même que nbAvecPhasage).
+ */
+export function compterLogementsEtAvenants(chantiersOp, estChiffre = () => false) {
+  const l = liste(chantiersOp);
+  const logements = logementsDe(l);
+  const avenants = l.filter(estAvenant);
+  const ch = (c) => !!estChiffre(c);
+  return {
+    nbLogements: logements.length,
+    nbLogementsChiffres: logements.filter(ch).length,
+    nbAvenants: avenants.length,
+    nbAvenantsChiffres: avenants.filter(ch).length,
+  };
+}
+
+/** « + 1 avenant », « + 2 avenants » ; "" sans avenant. */
+export function texteAvenantsEnPlus(nbAvenants) {
+  const n = Number(nbAvenants) || 0;
+  return n > 0 ? `+ ${plur(n, "avenant")}` : "";
+}
+
+/** « 3 logements », « 3 logements + 1 avenant ». */
+export function texteNombreLogements(nbLogements, nbAvenants = 0) {
+  const base = plur(Number(nbLogements) || 0, "logement");
+  const av = texteAvenantsEnPlus(nbAvenants);
+  return av ? `${base} ${av}` : base;
+}
+
+/**
+ * Sous-titre « logements chiffrés » (case Vendu HT du bandeau et de l'onglet
+ * Financier) : « 2/3 logements chiffrés », puis, s'il y a des avenants,
+ * « + 1/1 avenant chiffré ». Compteurs de compterLogementsEtAvenants.
+ */
+export function texteLogementsChiffres({ nbLogements = 0, nbLogementsChiffres = 0, nbAvenants = 0, nbAvenantsChiffres = 0 } = {}) {
+  const base = `${nbLogementsChiffres}/${nbLogements} logements chiffrés`;
+  if (!nbAvenants) return base;
+  return `${base} + ${nbAvenantsChiffres}/${nbAvenants} avenant${nbAvenants > 1 ? "s" : ""} chiffré${nbAvenants > 1 ? "s" : ""}`;
+}
+
+/**
+ * « 1 logement sans phasage — hors chiffres », avenants à part ; "" si tout
+ * est chiffré.
+ */
+export function texteSansPhasage({ nbLogements = 0, nbLogementsChiffres = 0, nbAvenants = 0, nbAvenantsChiffres = 0 } = {}) {
+  const l = Math.max(0, nbLogements - nbLogementsChiffres);
+  const a = Math.max(0, nbAvenants - nbAvenantsChiffres);
+  const parties = [];
+  if (l) parties.push(plur(l, "logement"));
+  if (a) parties.push(plur(a, "avenant"));
+  if (!parties.length) return "";
+  return `${parties.join(" et ")} sans phasage — hors chiffres.`;
+}

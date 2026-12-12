@@ -25,10 +25,22 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-12",
     type: "amelioration",
+    titre: "Opérations : chaque avenant s'affiche sous son chantier initial et ne compte plus comme un logement",
+    pages: [{ id: "operations", label: "Opérations" }],
+    quoi: "Sur la page d'une opération et dans la liste des opérations, un avenant n'apparaît plus comme un logement de plus : il est rangé juste sous son chantier initial, légèrement décalé et relié par un petit trait, avec la mention « Avenant 1 », « Avenant 2 »… Le chantier initial garde son aspect habituel. Les compteurs ne comptent plus que les vrais logements (« 2 logements + 1 avenant », « 2/2 logements chiffrés + 1/1 avenant chiffré »). Les montants de l'opération (vendu, production, marges, facturé, reste à facturer, avancement) ne changent pas : ils comprennent toujours les avenants.",
+    comment: "Page d'une opération : bandeau du haut, onglets Tableau de bord (liste des logements avec leur cycle de vie, avancement par logement), Financier, Facturation et Photo — chaque avenant suit son chantier initial. Les compteurs d'étapes du cycle de vie (« 0/2 devis envoyés »…) ne comptent que les logements ; juste en dessous, une ligne « + 1 avenant, compté à part » donne les mêmes étapes pour les avenants. Le voyant QCD de l'opération tient toujours compte des avenants (un avenant en alerte reste une alerte), et leur nom est indiqué comme avenant. Liste des opérations : chaque carte affiche « N logements + 1 avenant » et, dans l'aperçu, les avenants sous leur logement. Un avenant dont le chantier initial est archivé ou introuvable reste affiché, à sa place, avec la mention en orange « Avenant — chantier initial archivé ou introuvable » : il n'est jamais présenté comme un devis classique.",
+  },
+  {
+    date: "2026-12-12",
+    type: "amelioration",
     titre: "« Situation à facturer » et courbe des recettes : le % facturé vient maintenant des situations ProGBat",
     pages: [{ id: "bilan-semaine", label: "Bilan de semaine" }, { id: "chantiers", label: "Fiche chantier" }, { id: "operations", label: "Opérations" }],
     quoi: "Jusqu'ici, la « situation à facturer » du Bilan de semaine et des relevés, et la courbe des recettes du diagramme financier, lisaient le % facturé saisi à la main dans l'ancien tableau d'avancement, arrêté au 31/05/26 et rapproché par le nom du chantier. Ils lisent désormais le même % facturé que la colonne « % facturé » du nouveau tableau d'avancement : les situations ProGBat réellement émises, à jour chaque jour.",
     comment: "Pour chaque chantier : montant d'avancement de la dernière situation ProGBat de chacun de ses devis (avoirs déduits), additionné sur tous ses devis (principal et avenants), divisé par le total de ses devis — un avenant pèse donc selon son montant. Le lien se fait par le devis rattaché au chantier, plus par le nom. Le détail (devis par devis) s'affiche au survol de « Situation à facturer ». Un chantier sans devis ProGBat rattaché affiche « % facturé inconnu », jamais 0. Briollay : le facturé et l'avancement partent des chiffres de l'intervenante au 30/11/26, comme dans le tableau d'avancement (« base intervenante 30/11 + x points gagnés »), plus les factures émises et les points gagnés ensuite. L'ancien tableau saisi à la main reste enregistré tel quel (historique du 31/12/25 au 31/05/26).",
+  },
+  {
+    date: "2026-12-12",
+    type: "amelioration",
     titre: "États financiers : l'ancien tableau d'avancement saisi à la main est retiré ; son historique est conservé",
     pages: [{ id: "etats-financiers", label: "États financiers" }],
     quoi: "L'onglet « Avancement (ancien) », où l'avancement et le % facturé de chaque chantier étaient recopiés à la main chaque mois, disparaît : l'onglet « Avancement de chantier », calculé par l'application, le remplace. Plus de double saisie, et plus de risque de lire deux chiffres différents pour le même chantier. Rien n'est effacé : les tableaux saisis du 31/12/25 au 31/05/26 restent enregistrés tels quels.",

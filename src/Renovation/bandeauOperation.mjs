@@ -22,6 +22,7 @@
 // mêmes que celles des onglets) : ce module ne choisit aucun arrondi.
 import { ecartMarges, santeEcartMarges } from "./phasageKpi.mjs";
 import { RAISON_MONTANT_SOUS_TRAITE_ABSENT } from "../chantierFinance.mjs";
+import { texteLogementsChiffres } from "./avenants.mjs";
 
 export const TONS_BANDEAU_OP = Object.freeze({
   NEUTRE: "neutre", OK: "ok", ATTENTION: "attention", ALERTE: "alerte", INCONNU: "inconnu",
@@ -46,6 +47,17 @@ const TON_QCD = { vert: T.OK, orange: T.ATTENTION, rouge: T.ALERTE, gris: T.INCO
 const MOT_QCD = { rouge: "Rouge", orange: "Orange" };
 
 /**
+ * Sous-titre « logements chiffrés » : le même que la carte Vendu HT de
+ * l'onglet Financier. Projet avenants (tâche 3) : avenants comptés à part
+ * (compteurs d'agregerOperation) ; un agrégat sans ces compteurs garde
+ * l'ancien texte.
+ */
+export function sousLogementsChiffres(a = {}) {
+  if (typeof a.nbLogements !== "number") return `${a.nbAvecPhasage}/${a.nbChantiers} logements chiffrés`;
+  return texteLogementsChiffres(a);
+}
+
+/**
  * Cases du bandeau.
  * @param {object} p
  * @param {boolean} p.charge          chiffres de la page chargés (etat.charge)
@@ -67,7 +79,7 @@ export function tuilesBandeauOperation({ charge = false, agg = null, eur = Strin
     ? { cle: "vendu", libelle: "Vendu HT", valeur: ATTENTE, tonValeur: T.NEUTRE, sous: "lecture des chiffres…", onglet: "financier" }
     : a.vendu > 0
       ? { cle: "vendu", libelle: "Vendu HT", valeur: eur(a.vendu), tonValeur: T.NEUTRE,
-        sous: `${a.nbAvecPhasage}/${a.nbChantiers} logements chiffrés`, onglet: "financier" }
+        sous: sousLogementsChiffres(a), onglet: "financier" }
       : { cle: "vendu", libelle: "Vendu HT", valeur: "non renseigné", tonValeur: T.INCONNU,
         sous: "aucun logement chiffré (phasage avec prix de vente)", onglet: "financier" });
 
@@ -157,7 +169,7 @@ export function tuilesBandeauOperation({ charge = false, agg = null, eur = Strin
     const noms = (l) => (l || []).map((x) => x.nom).join(", ");
     const nbPris = (ag.pris || []).length;
     let sous;
-    if (g.statut === "vert") sous = nbPris > 1 ? `les ${nbPris} logements sont au vert` : "le logement est au vert";
+    if (g.statut === "vert") sous = nbPris > 1 ? `les ${nbPris} chantiers sont au vert` : "le chantier est au vert";
     else if (MOT_QCD[g.statut]) sous = `${MOT_QCD[g.statut]} : ${noms(g.determinants)}`;
     else sous = `indéterminé : ${noms(g.incomplets) || "aucun logement évalué"}`;
     if (q.erreur) sous = `contrôles ou réserves illisibles · ${sous}`;

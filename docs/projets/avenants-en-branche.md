@@ -84,7 +84,7 @@ KATHLEEN T2, et non un nouveau logement.
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
 | 1 | Base : colonne `chantier_parent_id` sur `chantiers` (lien vers le chantier initial, vide = devis classique ; garde-fous : pas soi-même, pas d'avenant d'avenant) ; lecture / écriture dans `chantiersDonnees.js` ; module pur `avenants.mjs` (est un avenant, avenants d'un chantier, numéro d'avenant, nom automatique, logements hors avenants, parent introuvable) + `verif-avenants.mjs` branché | en ligne (12/12/2026 : migration 20261212094551 appliquée, 88 chantiers lus « devis classique », 53 contrôles verts, fusion, déploiement réussi, application ouverte) | Migration additive (auto) ; aucun écran | Colonne présente, tous les chantiers existants lus « devis classique » ; contrôles verts | #614 |
-| 2 | Création : choix « Devis classique / Avenant à un chantier existant » dans « Nouveau chiffrage » et « Ajouter un chantier » ; héritage opération, client, chargé d'affaires, adresse ; nom automatique ; possibilité de rattacher / détacher un chantier existant depuis sa fiche ; entrée `journalMaj.js` | à faire | Auto | Un avenant créé sur une opération d'essai porte bien son chantier initial | — |
+| 2 | Création : choix « Devis classique / Avenant à un chantier existant » dans « Nouveau chiffrage » et « Ajouter un chantier » ; héritage opération, client, chargé d'affaires, adresse ; nom automatique ; possibilité de rattacher / détacher un chantier existant depuis sa fiche ; entrée `journalMaj.js` | en ligne (12/12/2026 : aucune migration, 102 contrôles verts, fusion, déploiement réussi, application ouverte) | Auto | Un avenant créé sur une opération d'essai porte bien son chantier initial | #616 |
 | 3 | Page Opération (tableau de bord, cycle de vie, QCD, Financier, Facturation) et liste des opérations : avenants en branche sous leur chantier initial ; compteurs de logements hors avenants ; entrée `journalMaj.js` | à faire | Auto ; totaux d'opération identiques | Totaux d'opération inchangés sur les vrais chantiers ; compteurs corrects | — |
 | 4 | Fiche chantier : lien « Avenant de … » sur un avenant, liste « Avenants » sur le chantier initial ; entrée `journalMaj.js` | à faire | Auto | Liens visibles dans les deux sens | — |
 | 5 | Chiffres « avenants compris » sur le chantier initial (vendu, facturé, marge, avancement), somme des chiffres existants ; entrée `journalMaj.js` | à faire | Chiffres financiers : tableau avant / après (aucun chiffre existant ne doit bouger) | Tableau avant / après sur les vrais chantiers | — |
@@ -113,6 +113,13 @@ KATHLEEN T2, et non un nouveau logement.
   t'autorise, vas-y » (modifier la base et mettre en ligne seule pour ce
   projet). Reprise de la tâche 1.
 
+- 12/12/2026 — Demande de François : « Si tu peux commencer plusieurs tâches
+  en même temps, fais-le pour aller plus vite. » Le plan change : les tâches 4
+  et 5 (fiche chantier) sont écrites ensemble par un agent, la tâche 6
+  (ProGBat) par un autre, en parallèle, chacun dans une copie séparée ; la
+  simulation de la tâche 7 (lecture seule) est préparée en même temps. Les
+  mises en ligne restent une par une, chacune après contrôles verts.
+
 ## Comptes rendus
 
 - 12/12/2026 — Arrêt avant la tâche 1 : le lancement de l'agent chargé de la
@@ -130,3 +137,16 @@ KATHLEEN T2, et non un nouveau logement.
   avenant y paraîtrait devis classique) — à ajouter ; pour la reprise
   (tâche 7), un chantier doit être dans la même opération que son chantier
   initial avant d'y être rattaché.
+- 12/12/2026 — Tâche 2 en ligne (#616). Dans « Nouveau chiffrage » et
+  « Ajouter un chantier », on choisit « Devis classique » (par défaut) ou
+  « Avenant à un chantier existant ». Pour un avenant, on choisit le chantier
+  initial de l'opération et on écrit l'objet de l'avenant ; le nom se remplit
+  seul (« KATHLEEN T2 — Avenant 1 — Faux plafond entrée ») et reste
+  modifiable ; client, chargé d'affaires et adresse sont repris du chantier
+  initial. Sur la fiche chantier (Tableau de bord, au-dessus du bloc
+  Exécution), un bloc « Devis classique ou avenant » permet de rattacher ou
+  détacher un chantier ; quand c'est impossible, la raison est affichée.
+  Points pour la suite : le reste de l'application ne charge que les chantiers
+  non archivés (un chantier initial archivé y paraîtrait « introuvable ») ; un
+  avenant créé hors chiffrage n'a pas de chiffrage (tâche 6 : retrouver
+  l'affaire ProGBat par le chantier initial).
