@@ -15,6 +15,7 @@ import { supabase, photoTransform } from "../supabase";
 import { FONT, RADIUS } from "../constants";
 import { Icon } from "../ui";
 import { CARD_SHADOW, MobileEmptyState } from "../mobileUI";
+import { useIsMobile } from "../hooks";
 import { lireToutParTranches } from "./lectureParTranches";
 import { chargerCycleVie } from "./cycleVieDonnees.js";
 import { etatsCycleVie, nomEtape } from "./cycleVie.js";
@@ -101,6 +102,7 @@ export default function PhotosOperation({ T, acc, chantiersOp = [], tousPhasages
   const [etat, setEtat] = useState({ cle: "", parChantier: null, erreur: null });
   const [visibles, setVisibles] = useState({}); // { chantierId: nombre affiché }
   const [lightbox, setLightbox] = useState(null); // { photos, idx, nom }
+  const isMobile = useIsMobile();
 
   useEffect(() => {
     if (!ids || !phasagesCharges) return undefined;
@@ -140,7 +142,9 @@ export default function PhotosOperation({ T, acc, chantiersOp = [], tousPhasages
   if (!pret) return <div style={carte}>{titre}<div style={{ fontSize: FONT.sm.size, color: textMuted, fontStyle: "italic" }}>Chargement des photos…</div></div>;
 
   const photoCourante = lightbox ? lightbox.photos[lightbox.idx] : null;
-  const btnNav = { display: "inline-flex", alignItems: "center", justifyContent: "center", background: "rgba(255,255,255,0.1)", border: "1px solid rgba(255,255,255,0.2)", color: "#fff", borderRadius: RADIUS.md, padding: "8px 12px", cursor: "pointer", fontFamily: "inherit" };
+  const btnNav = { display: "inline-flex", alignItems: "center", justifyContent: "center", background: "rgba(255,255,255,0.1)", border: "1px solid rgba(255,255,255,0.2)", color: "#fff", borderRadius: RADIUS.md, padding: "8px 12px", cursor: "pointer", fontFamily: "inherit",
+    // Téléphone (12/12/2026) : boutons de l'agrandissement assez grands pour le doigt.
+    ...(isMobile ? { minWidth: 48, minHeight: 48 } : null) };
 
   return (
     <>
@@ -163,8 +167,8 @@ export default function PhotosOperation({ T, acc, chantiersOp = [], tousPhasages
         {galerie && galerie.total > 0 && (
           <div style={{ fontSize: FONT.xs.size + 1, color: textMuted, lineHeight: 1.5 }}>
             {ficheChantier
-              ? "Photo du bâtiment, photos des équipes et preuves en image du cycle de vie, du jour le plus récent au plus ancien. Cliquer sur une photo pour l'agrandir."
-              : "Les photos des fiches chantier, en lecture seule. Cliquer sur une photo pour l'agrandir."}
+              ? `Photo du bâtiment, photos des équipes et preuves en image du cycle de vie, du jour le plus récent au plus ancien. ${isMobile ? "Toucher" : "Cliquer sur"} une photo pour l'agrandir.`
+              : `Les photos des fiches chantier, en lecture seule. ${isMobile ? "Toucher" : "Cliquer sur"} une photo pour l'agrandir.`}
           </div>
         )}
       </div>
@@ -187,7 +191,7 @@ export default function PhotosOperation({ T, acc, chantiersOp = [], tousPhasages
               </div>
               {onOpenChantier && (
                 <button type="button" onClick={() => onOpenChantier(l.id, "photo")} title="Ouvrir la fiche chantier sur son onglet Photo"
-                  style={{ background: "transparent", border: "none", padding: 0, color: acc.accent, cursor: "pointer", fontFamily: "inherit", fontSize: FONT.xs.size + 1, fontWeight: 700, textDecoration: "underline", display: "inline-flex", alignItems: "center", gap: 4 }}>
+                  style={{ background: "transparent", border: "none", padding: 0, color: acc.accent, cursor: "pointer", fontFamily: "inherit", fontSize: FONT.xs.size + 1, fontWeight: 700, textDecoration: "underline", display: "inline-flex", alignItems: "center", gap: 4, ...(isMobile ? { minHeight: 40 } : null) }}>
                   Voir la fiche <Icon as={ExternalLink} size={11}/>
                 </button>
               )}
@@ -247,7 +251,7 @@ export default function PhotosOperation({ T, acc, chantiersOp = [], tousPhasages
               {lightbox.nom}{photoCourante.date ? ` · ${dateCourte(photoCourante.date)}` : ""}{photoCourante.legende ? ` · ${photoCourante.legende}` : ""}
             </span>
             <a href={photoCourante.url} target="_blank" rel="noopener noreferrer"
-              style={{ display: "inline-flex", alignItems: "center", gap: 5, background: acc.accent, color: acc.onAccent, borderRadius: RADIUS.md, padding: "7px 12px", fontSize: FONT.sm.size, fontWeight: 700, textDecoration: "none" }}>
+              style={{ display: "inline-flex", alignItems: "center", gap: 5, background: acc.accent, color: acc.onAccent, borderRadius: RADIUS.md, padding: "7px 12px", fontSize: FONT.sm.size, fontWeight: 700, textDecoration: "none", ...(isMobile ? { minHeight: 48, boxSizing: "border-box" } : null) }}>
               <Icon as={ExternalLink} size={12}/> Ouvrir
             </a>
             <button type="button" style={btnNav} aria-label="Fermer" onClick={() => setLightbox(null)}><Icon as={X} size={16}/></button>
