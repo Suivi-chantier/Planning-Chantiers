@@ -519,3 +519,19 @@ Corps identique à la version en base (copie :
 `consignes`. À appliquer après la précédente, seulement après l'accord de
 François. Tant qu'elle ne l'est pas, l'espace sous-traitant affiche « Les
 consignes de Profero apparaîtront ici prochainement ».
+
+`20261212180000_sous_traitant_envois.sql` — **PAS ENCORE APPLIQUÉE, ARRÊT
+(droits d'accès)** (projet « Chantiers sous-traités », tâche 13) : envois du
+sous-traitant (photos, compte rendu de journée, factures, documents). Crée
+`sous_traitant_depots` et `sous_traitant_comptes_rendus` (RLS +
+`profero_collaborateurs_seulement`, lecture par les collaborateurs hors
+ouvriers, aucune écriture directe), ajoute 3 colonnes à `factures_a_attribuer`
+(`origine` = 'import' par défaut, `chantier_propose_id`,
+`sous_traitant_depot_id`), et 4 fonctions SECURITY DEFINER
+(`sous_traitant_preparer_depot`, `sous_traitant_envoyer_compte_rendu`,
+`sous_traitant_mes_envois` pour les sous-traitants ;
+`sous_traitant_confirmer_depot` pour le serveur seulement). Aucun bucket,
+aucune policy de stockage, aucune policy existante modifiée. Va avec la
+fonction serveur `sous-traitant-depot` (à déployer après la migration).
+Retour arrière : `sql/202612_sous_traitant_envois_rollback.sql`.
+Vérification : `node scripts/verif-envois-sous-traitant.mjs`.

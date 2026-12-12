@@ -1000,7 +1000,7 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
       const propRef = proposerChantiers(lecture.reference_client, listeChantiers);
       // Sous-traitant : son chantier sous-traité s'il est seul en cours ; sinon la proposition habituelle.
       const propositions = estFournisseurSousTraitant(fournSel)
-        ? propositionChantierFacture({ fournisseur: fournSel, chantiers: chantiersLus, propositionsReference: propRef })
+        ? propositionChantierFacture({ fournisseur: fournSel, chantiers: chantiersLus, propositionsReference: propRef, chantierDepose: attribution?.ligne?.chantier_propose_id ?? null })
         : propRef;
       setSaisieBl({ index: i, etat: "verif", lecture, controle, propositions, reliquat });
     } catch (e) {
@@ -1022,7 +1022,7 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
     setBls(prev => prev.map((b, j) => (j === i ? { ...b, bl_numero: numero, montant_ht: montant } : b)));
     const lecture = { bl_numero: numero, date_bl: fact.date_facture || null, commande_numero: null, reference_client: null };
     const controle = preparerLignesBl(lignesPrestation({ numero, montant }), montant, toleranceFournisseur);
-    const propositions = propositionChantierFacture({ fournisseur: fournSel, chantiers: chantiersLus });
+    const propositions = propositionChantierFacture({ fournisseur: fournSel, chantiers: chantiersLus, chantierDepose: attribution?.ligne?.chantier_propose_id ?? null });
     setSaisieBl({ index: i, etat: "verif", lecture, controle, propositions, prestation: true, montant });
   };
 
@@ -1766,7 +1766,7 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
           </div>
         )}
         {ongletAccueil === ONGLET_A_ATTRIBUER && estAdmin ? (
-          <ListeAAttribuer T={T} acc={acc} isMobile={isMobile} aa={aAttribuer} fournisseurs={fournisseurs} onAttribuer={ouvrirAttribution} onFraisGenerauxEnregistres={loadFacturesFg} estAdmin={estAdmin} />
+          <ListeAAttribuer T={T} acc={acc} isMobile={isMobile} aa={aAttribuer} fournisseurs={fournisseurs} chantiersMap={chantiersMap} onAttribuer={ouvrirAttribution} onFraisGenerauxEnregistres={loadFacturesFg} estAdmin={estAdmin} />
         ) : ongletAccueil === ONGLET_TICKETS ? (
           <OngletTicketsCaisse T={T} acc={acc} chantiers={chantiers} paiements={paiements} />
         ) : ongletAccueil === NATURE_FRAIS_GENERAUX ? (

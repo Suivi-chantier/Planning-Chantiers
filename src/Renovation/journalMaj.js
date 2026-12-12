@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-12",
     type: "nouveaute",
+    titre: "Espace sous-traitant : photos, compte rendu de journée, dépôt des factures et des documents",
+    pages: [{ id: "chantiers", label: "Fiche chantier" }, { id: "rapprochement", label: "Rapprochement factures" }],
+    quoi: "Depuis son téléphone, le sous-traitant envoie, sur chacun de ses chantiers, un compte rendu de sa journée avec ses photos, dépose ses factures, et dépose les documents de son entreprise (assurance décennale, attestation URSSAF, Kbis…). Profero n'a plus à les réclamer par mail : tout arrive au bon endroit, rattaché au sous-traitant et au chantier.",
+    comment: "Côté sous-traitant : en bas de la fiche du chantier, « Compte rendu de la journée » (date, quelques mots, photos prises avec le téléphone), « Vos factures » (PDF ou photo) et « Documents de votre entreprise » (choisir le type, puis le fichier) ; la liste « Vos envois » montre ce qu'il a envoyé et où en est chaque facture (reçue, prise en compte), sans aucun montant. Côté Profero : sur la fiche d'un chantier sous-traité, le bloc « Envois du sous-traitant » montre ses comptes rendus avec leurs photos et ses documents. Ses factures arrivent dans Rapprochement factures, onglet « À attribuer » (réservé aux administrateurs, comme l'import groupé), avec la mention « Déposée depuis son espace par … · chantier … » : cliquer « Lire la facture », vérifier, puis « Chantier » — le chantier qu'il a choisi est proposé, la nature sous-traitance aussi, et aucune alerte de TVA en franchise ou autoliquidation. Une facture déposée ne compte dans aucun coût tant qu'elle n'est pas attribuée. Un fichier qui n'est pas vraiment un PDF ou une image est refusé et supprimé. Le sous-traitant ne lit jamais directement les fichiers ni les tables de Profero : tout passe par une fonction serveur qui choisit l'emplacement du fichier.",
+  },
+  {
+    date: "2026-12-12",
+    type: "nouveaute",
     titre: "Espace sous-traitant : le sous-traitant suit ses chantiers et saisit son avancement depuis son téléphone",
     pages: [{ id: "chantiers", label: "Fiche chantier" }],
     quoi: "Un sous-traitant qui a reçu un accès Profero arrive, à la connexion, sur son propre espace, pensé pour le téléphone. Il y retrouve uniquement les chantiers qui lui sont confiés (en cours d'abord, puis ses chantiers archivés, marqués « Archivé ») et, pour chacun : l'adresse, ses dates d'intervention, le montant de son contrat, les consignes de Profero, les plans et la liste des ouvrages avec leur quantité. Il ne voit aucun autre chiffre Profero : ni prix, ni marge, ni devis, ni facturation. Il n'a jamais accès aux écrans de l'application Profero, même en tapant une adresse. Les clients Profero Invest continuent d'arriver sur leur espace client, comme avant.",

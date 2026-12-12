@@ -4,7 +4,9 @@
 // Ce fichier gère la session (connexion par e-mail ou identifiant, lien reçu par e-mail, choix
 // du mot de passe) et appelle les SEULES fonctions de la base ouvertes au sous-traitant :
 // sous_traitant_moi, sous_traitant_mes_chantiers, sous_traitant_chantier, sous_traitant_plan,
-// sous_traitant_saisir_avancement. Il ne lit aucune table (la base les lui refuse toutes) et ne
+// sous_traitant_saisir_avancement — et, pour les envois (tâche 13, EnvoisSousTraitant.jsx),
+// sous_traitant_mes_envois, sous_traitant_envoyer_compte_rendu et la fonction serveur
+// sous-traitant-depot. Il ne lit aucune table (la base les lui refuse toutes) et ne
 // charge aucun écran du bureau. L'affichage est dans EspaceSousTraitantEcran.jsx ; la mise en
 // forme et le contrôle « aucun prix » dans espaceSousTraitantVue.mjs.
 //
@@ -21,6 +23,11 @@ import {
   listeChantiers, ficheChantier, resultatSaisie,
 } from "./espaceSousTraitantVue.mjs";
 import { Cadre, Info, Erreur, ListeChantiers, FicheChantier } from "./EspaceSousTraitantEcran";
+import EnvoisSousTraitant from "./EnvoisSousTraitant";
+import { lireEnvois, envoyerFichier, envoyerCompteRendu } from "./envoisSousTraitantDonnees";
+
+/** Envois (tâche 13) : photos et compte rendu, factures, documents — fonctions de la base et fonction serveur. */
+const ACTIONS_ENVOIS = Object.freeze({ lireEnvois, envoyerFichier, envoyerCompteRendu });
 
 /** Lecture d'un plan pour la visionneuse (même forme de réponse que l'espace ouvrier). */
 const chargerPlanSousTraitant = (planId) => supabase.rpc("sous_traitant_plan", { p_plan_id: planId });
@@ -150,6 +157,8 @@ function Espace({ moi, onDeconnexion }) {
       <Cadre titre={titre} surtitre={surtitre} gauche={gauche} droite={droite}>
         {!chantierId && moi?.nom && <p className="st-meta" style={{ color: "#c9d2e3", margin: "0 4px" }}>Bonjour {moi.nom}</p>}
         {chantierId ? <FicheChantier fiche={fiche} actions={actions} /> : <ListeChantiers liste={liste} actions={actions} />}
+        {/* Envois (tâche 13) : chargés à part, une erreur ou une base pas encore à jour n'empêchent jamais la lecture de la fiche. */}
+        {chantierId && fiche?.etat === "ok" && <EnvoisSousTraitant key={fiche.fiche.id} fiche={fiche.fiche} actions={ACTIONS_ENVOIS} />}
       </Cadre>
       {plan && (
         <PlanViewerOuvrier planId={plan.id} name={plan.nom} onClose={() => setPlan(null)}

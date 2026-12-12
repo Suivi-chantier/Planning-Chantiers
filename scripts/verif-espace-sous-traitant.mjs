@@ -156,7 +156,10 @@ await test("7. l'espace n'appelle que les fonctions sous_traitant_* : aucune tab
   assert.deepEqual([...new Set(rpc)].sort(), ["sous_traitant_chantier", "sous_traitant_mes_chantiers", "sous_traitant_moi", "sous_traitant_plan", "sous_traitant_saisir_avancement"]);
   assert.ok(!/\.from\(|\.storage\b|functions\.invoke|service_role/i.test(code), "aucune table, aucun fichier");
   const imports = [...code.matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]).filter((i) => i.startsWith("."));
-  assert.deepEqual(imports.sort(), ["../Portail/portailVue.mjs", "../Renovation/PlanViewerOuvrier", "../constants", "../supabase", "./EspaceSousTraitantEcran", "./espaceSousTraitantVue.mjs"].sort());
+  // Tâche 13 : les envois (EnvoisSousTraitant, envoisSousTraitantDonnees) sont contrôlés par
+  // scripts/verif-envois-sous-traitant.mjs (fonctions de la base et fonction serveur seulement).
+  assert.deepEqual(imports.sort(), ["../Portail/portailVue.mjs", "../Renovation/PlanViewerOuvrier", "../constants", "../supabase", "./EspaceSousTraitantEcran", "./espaceSousTraitantVue.mjs",
+    "./EnvoisSousTraitant", "./envoisSousTraitantDonnees"].sort());
   assert.ok(!/from\s+"[^"]*(access|App|chantierFinance)|MainApp/.test(code));
   // La visionneuse garde la lecture de l'espace ouvrier par défaut ; l'espace lui passe la sienne.
   const viewer = lire("src/Renovation/PlanViewerOuvrier.jsx");

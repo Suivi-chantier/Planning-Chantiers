@@ -432,9 +432,16 @@ export function propositionAttribution(ligne = {}, { factures = null, erreurFact
   const l = ligne || {};
   if (estAttribuee(l)) return aucune("facture déjà attribuée.");
   if (detecterAvoir(l, extraction).avoir) return aucune("c'est un avoir (à saisir comme avoir, jamais comme facture).");
+  if (estDepotSousTraitant(l) && l.etat_lecture === ETAT_EN_ATTENTE) return aucune("facture déposée par le sous-traitant, pas encore lue : cliquez « Lire la facture ».");
   if (l.etat_lecture !== ETAT_LUE) return aucune("lecture impossible, la facture est à compléter à la main.");
   if (estDoublon(l)) return aucune("doublon (même fournisseur et même n° qu'une autre facture).");
   if (!l.fournisseur_id) return aucune("fournisseur non reconnu.");
+  // Déposée par le sous-traitant depuis son espace (chantiers sous-traités, tâche 13) :
+  // c'est une facture de SON chantier, proposé à l'attribution (modifiable).
+  if (estDepotSousTraitant(l)) {
+    return { type: PROPOSITION_CHANTIER, categorie: null, raison: null,
+      texte: "Proposé : Chantier, facture déposée par le sous-traitant pour son chantier" };
+  }
   if (erreurFactures) return aucune(`factures précédentes de ce fournisseur non lues (${erreurFactures}).`);
   if (factures == null) return aucune("factures précédentes en cours de lecture.");
   const prec = facturesPrecedentesFournisseur(l.fournisseur_id, factures);
@@ -580,4 +587,87 @@ export function bilanAttributionGroupee(resultats = []) {
 /** Libellé du bouton d'attribution groupée. */
 export function texteBoutonGroupe(n) {
   return `Attribuer ${n} facture${n > 1 ? "s" : ""} en frais généraux`;
+}
+
+// ── Factures déposées par un sous-traitant (projet Chantiers sous-traités, tâche 13) ──
+//
+// Le sous-traitant dépose sa facture depuis son espace : elle arrive dans cette
+// même liste (origine « sous_traitant »), rattachée à lui (fournisseur) et au
+// chantier qu'il a choisi (chantier_propose_id), lecture « en attente ». Profero
+// la lit (« Lire la facture » : même lecture que l'import groupé), puis
+// l'attribue par le circuit existant. Le fournisseur est CONNU (c'est lui) : la
+// lecture ne le remplace jamais.
+
+export const ORIGINE_SOUS_TRAITANT = "sous_traitant";
+/** Colonnes ajoutées par la migration 20261212180000 (absentes tant qu'elle n'est pas appliquée). */
+export const COLONNES_SOUS_TRAITANT = "origine, chantier_propose_id, sous_traitant_depot_id";
+
+/** Facture déposée par un sous-traitant depuis son espace ? */
+export function estDepotSousTraitant(ligne) {
+  return !!ligne && ligne.origine === ORIGINE_SOUS_TRAITANT;
+}
+
+/** Facture du sous-traitant encore à lire (bouton « Lire la facture »). */
+export function lectureDepotAFaire(ligne) {
+  return estDepotSousTraitant(ligne) && !estAttribuee(ligne) && ligne.etat_lecture === ETAT_EN_ATTENTE;
+}
+
+/** Lecture de la liste en échec parce que les colonnes du sous-traitant n'existent pas encore. */
+export function colonneSousTraitantAbsente(error) {
+  if (!error) return false;
+  const msg = String(error.message || "") + " " + String(error.details || "");
+  if (!/\b(origine|chantier_propose_id|sous_traitant_depot_id)\b/.test(msg)) return false;
+  const code = String(error.code || "");
+  return code === "42703" || code === "PGRST204" || /does not exist|could not find|schema cache|n'existe pas/i.test(msg);
+}
+
+/**
+ * Mention affichée sur la ligne : qui l'a déposée et pour quel chantier.
+ * `nomChantier` : nom lu côté Profero (null si le chantier n'est plus trouvé).
+ */
+export function texteDepotSousTraitant(ligne = {}, nomChantier = null) {
+  if (!estDepotSousTraitant(ligne)) return null;
+  const qui = String(ligne.saisi_par || "").trim() || "le sous-traitant";
+  const chantier = ligne.chantier_propose_id
+    ? (nomChantier ? `chantier « ${nomChantier} »` : "chantier introuvable (supprimé ou renommé ?)")
+    : "chantier non précisé";
+  return `Déposée depuis son espace par ${qui} · ${chantier}`;
+}
+
+/**
+ * Mise à jour d'une facture du sous-traitant après sa lecture : mêmes règles
+ * que l'import groupé (ligneAAttribuer : illisible → champs vides, jamais 0),
+ * SAUF le fournisseur, qui reste le sous-traitant qui l'a déposée.
+ * @returns {object} colonnes à mettre à jour
+ */
+export function majLectureDepot({ ligne = {}, lecture = null, erreurLecture = null, tvaLue = "", fournisseurNomLu = "", doublons = null } = {}) {
+  const base = ligneAAttribuer({
+    nomFichier: ligne.nom_fichier, empreinte: ligne.empreinte_sha256,
+    chemin: Array.isArray(ligne.fichiers) && ligne.fichiers[0] ? ligne.fichiers[0] : "",
+    lecture, erreurLecture, fournisseur: ligne.fournisseur_id ? { id: ligne.fournisseur_id } : null,
+    fournisseurNomLu, tvaLue, doublons,
+  });
+  return {
+    etat_lecture: base.etat_lecture,
+    raison_illisible: base.raison_illisible,
+    extraction: base.extraction,
+    fournisseur_nom_lu: base.fournisseur_nom_lu || ligne.fournisseur_nom_lu || null,
+    tva_lue: base.tva_lue,
+    numero: base.numero,
+    date_facture: base.date_facture,
+    montant_ht: base.montant_ht,
+    montant_tva: base.montant_tva,
+    montant_ttc: base.montant_ttc,
+    doublon_facture_id: base.doublon_facture_id,
+    doublon_a_attribuer_id: base.doublon_a_attribuer_id,
+  };
+}
+
+/** Type MIME d'un fichier archivé, d'après son extension (PDF par défaut, comme l'import groupé). */
+export function mimeFichierArchive(chemin) {
+  const ext = (String(chemin || "").toLowerCase().match(/\.([a-z0-9]{1,5})$/) || [])[1];
+  if (ext === "jpg" || ext === "jpeg") return "image/jpeg";
+  if (ext === "png") return "image/png";
+  if (ext === "webp") return "image/webp";
+  return "application/pdf";
 }
