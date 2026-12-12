@@ -157,6 +157,22 @@ export function preparerAnnulationPerte(chantier, { raison, auteur }) {
   };
 }
 
+/**
+ * Entrée du journal des statuts pour un changement de statut fait à la main
+ * (menu « Changer le statut » de la fiche chantier). Tableau d'avancement,
+ * tâche 3c : la date de fin d'un chantier est la date de son passage en
+ * « terminé » inscrite ici (situationAvancementSaisies.dateFinChantier).
+ * → l'entrée, ou null si le statut ne change pas.
+ */
+export function entreeJournalChangementStatut(chantier, { ancienStatut, nouveauStatut, auteur }) {
+  if (!chantier?.id || !txt(nouveauStatut) || ancienStatut === nouveauStatut) return null;
+  return {
+    chantier_id: chantier.id, evenement: "changement_statut",
+    ancien_statut: txt(ancienStatut) || null, nouveau_statut: nouveauStatut,
+    motif: null, detail: null, auteur: txt(auteur) || null,
+  };
+}
+
 // ─── Statut de l'opération (calculé, jamais stocké) ─────────────────────────
 export const STATUTS_OPERATION = Object.freeze({
   a_l_etude: Object.freeze({ label: "À l'étude", color: STATUTS_AFFICHAGE.a_l_etude.color, bg: STATUTS_AFFICHAGE.a_l_etude.bg }),

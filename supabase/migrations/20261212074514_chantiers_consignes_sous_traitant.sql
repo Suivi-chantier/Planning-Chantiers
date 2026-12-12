@@ -14,7 +14,7 @@
 -- (lue et écrite par chantiersTables.mjs). Le sous-traitant ne la lit PAS
 -- directement (il ne lit aucune table) : elle lui sera montrée par
 -- sous_traitant_chantier(), modifiée dans une migration séparée
--- (20261212160100_sous_traitant_chantier_consignes.sql, droits d'accès).
+-- (20261212092631_sous_traitant_chantier_consignes.sql, droits d'accès).
 --
 -- Contrôle : 4 000 caractères au plus (même limite que l'écran).
 -- Retour arrière : alter table public.chantiers drop column consignes_sous_traitant;

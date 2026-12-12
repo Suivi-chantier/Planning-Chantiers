@@ -59,7 +59,7 @@ import { lienProgbat } from "./progbatLiens";
 import { lienGoogleAgenda, adresseChantierAgenda } from "./agendaGoogle";
 import {
   STATUTS_AFFICHAGE, STATUTS_CHOIX_MANUEL, decisionBasculeSignature, preparerPerte, preparerAnnulationPerte,
-  peutMarquerPerdu, estChantierPerdu, estChantierAEtude, chargeAffairesEffectif,
+  peutMarquerPerdu, estChantierPerdu, estChantierAEtude, chargeAffairesEffectif, entreeJournalChangementStatut,
 } from "./statutsChantier";
 import { journaliserStatut } from "./chantiersDonnees";
 // Tâche 7 du projet fiche-securite-chantier : la fiche sécurité dans le cycle
@@ -3106,6 +3106,12 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
     if (d.action === "bloque") { setModaleDemarrage({ ancien, decision: d }); return; }
     const r = await updateChantierStatut(selectedChantier.id, nouveauStatut);
     if (!r.ok) { setMessageSec({ ton: "erreur", texte: `Statut non enregistré : ${r.erreur}. La fiche sécurité n'a pas été touchée.` }); return; }
+    // Historique du statut (tableau d'avancement : date de fin = passage en « terminé »).
+    const entreeJournal = entreeJournalChangementStatut(selectedChantier, { ancienStatut: selectedChantier.statut || ancien, nouveauStatut, auteur: auteurSec });
+    if (entreeJournal) {
+      const j = await journaliserStatut(entreeJournal);
+      if (!j.ok) setMessageSec({ ton: "erreur", texte: `Statut enregistré, mais l'historique du statut n'a pas pu être écrit (${j.erreur}) : la date de fin de ce chantier restera inconnue dans le tableau d'avancement.` });
+    }
     if (d.action === "verrouiller") {
       const v = await verrouillerFicheSecurite({ chantier: selectedChantier, auteur: auteurSec });
       setMessageSec(!v.ok

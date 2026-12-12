@@ -3,7 +3,7 @@ name: Verify Envois du sous-traitant (photos, compte rendu, factures, documents)
 on:
   pull_request:
     paths:
-      - 'supabase/migrations/20261212180000_sous_traitant_envois.sql'
+      - 'supabase/migrations/20261212092942_sous_traitant_envois.sql'
       - 'sql/202612_sous_traitant_envois_rollback.sql'
       - 'supabase/migrations/20261212065940_acces_sous_traitant.sql'
       - 'supabase/migrations/20261205120000_factures_a_attribuer.sql'

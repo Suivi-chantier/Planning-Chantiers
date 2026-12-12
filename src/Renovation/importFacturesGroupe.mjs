@@ -599,7 +599,7 @@ export function texteBoutonGroupe(n) {
 // lecture ne le remplace jamais.
 
 export const ORIGINE_SOUS_TRAITANT = "sous_traitant";
-/** Colonnes ajoutées par la migration 20261212180000 (absentes tant qu'elle n'est pas appliquée). */
+/** Colonnes ajoutées par la migration 20261212092942 (absentes tant qu'elle n'est pas appliquée). */
 export const COLONNES_SOUS_TRAITANT = "origine, chantier_propose_id, sous_traitant_depot_id";
 
 /** Facture déposée par un sous-traitant depuis son espace ? */

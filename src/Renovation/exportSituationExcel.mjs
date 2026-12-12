@@ -177,6 +177,9 @@ function valeurEcrite(c) {
 /** Résultat mémorisé d'une formule : la valeur du calcul, sinon son motif. */
 const resultat = (c) => (estConnue(c) || (c?.etat === PARTIELLE && c.valeur != null) ? c.valeur : texteCase(c));
 
+/** Code d'une case saisie sur une ligne manuelle (situationAvancementSaisies.mjs). */
+export const CODE_SAISIE_MANUELLE = "saisie_manuelle";
+
 // ── Colonne Remarque ────────────────────────────────────────────────────────
 const pointsTexte = (f) => {
   const p = Math.round(f * 1000) / 10;
@@ -256,7 +259,8 @@ function ecrireLigne(ws, n, ligne, couleur) {
     cell.numFmt = FORMATS_LIGNE[col];
     cell.font = police();
     if (col !== "A" && col !== "B") cell.alignment = { horizontal: "center" };
-    if (FORMULES_LIGNE[col] && !forcees.has(col) && !(v?.etat === NON_APPLICABLE && v.code !== SOUS_TOTAUX_SEULEMENT)) {
+    // Valeur forcée ou saisie à la main (ligne manuelle, tâche 3c) : la valeur, pas la formule.
+    if (FORMULES_LIGNE[col] && !forcees.has(col) && v?.code !== CODE_SAISIE_MANUELLE && !(v?.etat === NON_APPLICABLE && v.code !== SOUS_TOTAUX_SEULEMENT)) {
       cell.value = { formula: formuleLigne(col, n), result: resultat(v) };
     } else {
       cell.value = valeurEcrite(v);

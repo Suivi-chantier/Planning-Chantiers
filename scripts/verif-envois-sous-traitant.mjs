@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Vérification des ENVOIS du sous-traitant (projet « Chantiers sous-traités », tâche 13) :
 // photos, compte rendu de journée, factures et documents.
-// Migration : supabase/migrations/20261212180000_sous_traitant_envois.sql (arrêt : droits d'accès).
+// Migration : supabase/migrations/20261212092942_sous_traitant_envois.sql (arrêt : droits d'accès).
 //
 // Sur un VRAI PostgreSQL (PGlite, en mémoire) : les tables du circuit avec leurs colonnes de
 // production (scripts/fixtures/acces-prod-20261212.json, extrait en LECTURE SEULE), les fonctions
@@ -38,7 +38,7 @@ const LIAISON = lire("supabase/migrations/20261001190000_portail_client_invest_l
 const ACCES = lire("supabase/migrations/20261212065940_acces_sous_traitant.sql");
 const FAA = lire("supabase/migrations/20261205120000_factures_a_attribuer.sql");
 const FAA_ATTRIB = lire("supabase/migrations/20261205150000_factures_a_attribuer_attribution.sql");
-const MIGRATION = lire("supabase/migrations/20261212180000_sous_traitant_envois.sql");
+const MIGRATION = lire("supabase/migrations/20261212092942_sous_traitant_envois.sql");
 const ROLLBACK = lire("sql/202612_sous_traitant_envois_rollback.sql");
 const { PGlite } = await import(
   process.env.PGLITE_MODULE ? pathToFileURL(process.env.PGLITE_MODULE).href : "@electric-sql/pglite"

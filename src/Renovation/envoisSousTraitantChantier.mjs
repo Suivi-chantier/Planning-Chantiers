@@ -24,7 +24,7 @@ const dateFr = (iso) => {
   return m ? `${m[3]}/${m[2]}/${m[1]}` : "";
 };
 
-/** Les tables des envois n'existent pas encore (migration 20261212180000 non appliquée). */
+/** Les tables des envois n'existent pas encore (migration 20261212092942 non appliquée). */
 export function tablesEnvoisAbsentes(error) {
   if (!error) return false;
   const code = txt(error.code);

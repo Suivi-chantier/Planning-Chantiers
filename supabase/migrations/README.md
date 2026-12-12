@@ -511,17 +511,33 @@ colonne `chantiers.consignes_sous_traitant` (texte, 4 000 caractères au plus).
 colonne avec les autres colonnes des chantiers. Aucune table, policy, fonction
 ni droit. Fichier préparé sous 20261212160000, renommé.
 
-`20261212160100_sous_traitant_chantier_consignes.sql` — **PAS ENCORE
-APPLIQUÉE, ARRÊT (droits d'accès)** : redéfinit la fonction SECURITY DEFINER
+`20261212092631_sous_traitant_chantier_consignes.sql` — appliquée le
+12/12/2026 après accord de François (droits d'accès) : redéfinit la fonction SECURITY DEFINER
 `sous_traitant_chantier` pour renvoyer aussi les consignes au sous-traitant.
 Corps identique à la version en base (copie :
 `scripts/fixtures/sous-traitant-chantier-prod-20261212.sql`) + le seul champ
-`consignes`. À appliquer après la précédente, seulement après l'accord de
-François. Tant qu'elle ne l'est pas, l'espace sous-traitant affiche « Les
-consignes de Profero apparaîtront ici prochainement ».
+`consignes`. Fichier préparé sous 20261212160100, renommé.
 
-`20261212180000_sous_traitant_envois.sql` — **PAS ENCORE APPLIQUÉE, ARRÊT
-(droits d'accès)** (projet « Chantiers sous-traités », tâche 13) : envois du
+`20261212092146_reprise_prodhomme_sous_traite.sql` — appliquée le 12/12/2026
+après accord de François (projet « Chantiers sous-traités », tâche 9 ;
+reprise de données, arrêt obligatoire). Passe les deux chantiers PROD'HOMME en
+`sous_traite` et remplace, dans le phasage du chantier principal, les 8 tâches
+sans nom créées à la main le 12/12 par la tâche gérée « Réalisé par le
+sous-traitant » au même avancement (100 %) ; Peinture inchangée (sans tâche).
+Avancement 77 % et production 10 404 € identiques. Les 8 lignes de journal
+écrites par le déclencheur sont datées du 12/12 et passées en source
+`reconstitution` (pas un mouvement). S'arrête si l'état en base n'est pas
+exactement celui attendu. Sauvegardes : `sauvegarde_20261212_reprise_prodhomme_chantiers`
+(2 lignes) et `sauvegarde_20261212_reprise_prodhomme_phasages` (1 ligne), RLS +
+`profero_collaborateurs_seulement`, aucun droit anon / authenticated. Essai en
+transaction annulée : `sql/202612_reprise_prodhomme_sous_traite_essai.sql`.
+Retour arrière : `sql/202612_reprise_prodhomme_sous_traite_rollback.sql`.
+Vérification : `node scripts/verif-reprise-prodhomme.mjs`. Simulation avec les
+modules de calcul : `scripts/simulation-reprise-prodhomme.mjs` (ponctuel).
+Fichier préparé sous 20261212170000, renommé.
+
+`20261212092942_sous_traitant_envois.sql` — appliquée le 12/12/2026 après
+accord de François (droits d'accès) (projet « Chantiers sous-traités », tâche 13) : envois du
 sous-traitant (photos, compte rendu de journée, factures, documents). Crée
 `sous_traitant_depots` et `sous_traitant_comptes_rendus` (RLS +
 `profero_collaborateurs_seulement`, lecture par les collaborateurs hors
@@ -532,6 +548,7 @@ ouvriers, aucune écriture directe), ajoute 3 colonnes à `factures_a_attribuer`
 `sous_traitant_mes_envois` pour les sous-traitants ;
 `sous_traitant_confirmer_depot` pour le serveur seulement). Aucun bucket,
 aucune policy de stockage, aucune policy existante modifiée. Va avec la
-fonction serveur `sous-traitant-depot` (à déployer après la migration).
+fonction serveur `sous-traitant-depot` (déployée le 12/12/2026).
 Retour arrière : `sql/202612_sous_traitant_envois_rollback.sql`.
 Vérification : `node scripts/verif-envois-sous-traitant.mjs`.
+Fichier préparé sous 20261212180000, renommé.

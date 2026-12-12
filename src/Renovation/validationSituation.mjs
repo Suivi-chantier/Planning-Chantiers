@@ -60,6 +60,7 @@
 
 import { CLES_COLONNES, ETAT_VALEUR, colonnesSituation } from "./situationAvancement.mjs";
 import { dateDebutPeriode } from "./controlesSituation.mjs";
+import { MOTIF_FINIS_AUCUN_ENREGISTRE } from "./situationAvancementSaisies.mjs";
 
 export const STATUT_SITUATION = Object.freeze({ BROUILLON: "brouillon", VALIDEE: "validee" });
 export const BLOC = Object.freeze({ EN_COURS: "en_cours", LITIGES: "litiges", FINIS: "finis" });
@@ -279,6 +280,16 @@ export function figerSituation(situation) {
     });
     if (total) ajouter(bloc, NATURE_LIGNE.TOTAL, CLE_TOTAL, { libelle: bloc === BLOC.LITIGES ? "TOTAL LITIGES" : "TOTAL" }, total.cellules);
   });
+  // Tâche 3c : liste des chantiers finis (bloc « finis »), avec la date de fin.
+  (situation.chantiersFinis?.lignes || []).forEach((l) => {
+    const A = l.cellules?.A;
+    ajouter(BLOC.FINIS, l.devisId != null ? NATURE_LIGNE.DEVIS : NATURE_LIGNE.CHANTIER, String(l.cle), {
+      groupe_cle: `chantier:${l.chantierId}`, groupe_nom: l.chantierNom ?? null,
+      chantier_id: l.chantierId != null ? String(l.chantierId) : null, chantier_nom: l.chantierNom ?? null,
+      progbat_quote_id: entierOuNull(l.devisId), avenant: l.avenant === true,
+      devis_libelle: A && AVEC_CHIFFRE.has(A.etat) ? String(A.valeur) : null, libelle: l.libelle ?? null, date_fin: l.dateFin ?? null,
+    }, l.cellules);
+  });
   const q = situation.totalAProvisionner || situation.total?.cellules?.Q;
   if (!q || !ETATS.has(q.etat)) throw new Error("figerSituation : total à provisionner absent");
   return {
@@ -350,6 +361,9 @@ export function reconstruireSituation({ version, lignes = [], valeurs = [], date
         ...(forcees.length ? { forcees } : {}),
         cellules: cellulesDe(l),
       });
+      // Tâche 3c : la note du litige est gardée dans le motif de B.
+      const derniere = g.lignes[g.lignes.length - 1];
+      if (nom === BLOC.LITIGES && derniere.cellules.B?.motif && AVEC_CHIFFRE.has(derniere.cellules.B.etat)) derniere.noteLitige = derniere.cellules.B.motif;
     });
     groupes.forEach((g) => { if (!g.sousTotal) g.sousTotal = { nbLignes: g.lignes.length, cellules: Object.fromEntries(CLES_COLONNES.map((c) => [c, valeurDepuisFigee(null, c)])) }; });
     if (total) total.nbLignes = nbLignes;
@@ -357,12 +371,19 @@ export function reconstruireSituation({ version, lignes = [], valeurs = [], date
   };
   const enCours = bloc(BLOC.EN_COURS);
   const litiges = bloc(BLOC.LITIGES);
+  // Tâche 3c : chantiers finis figés (aucune ligne : la liste n'a pas été enregistrée).
+  const finis = triees.filter((l) => l.bloc === BLOC.FINIS && l.nature !== NATURE_LIGNE.SOUS_TOTAL && l.nature !== NATURE_LIGNE.TOTAL).map((l) => ({
+    cle: l.cle_ligne, chantierId: l.chantier_id, chantierNom: l.chantier_nom, operationId: null,
+    devisId: l.progbat_quote_id != null ? Number(l.progbat_quote_id) : null, avenant: l.avenant === true, libelle: l.libelle,
+    dateFin: l.date_fin ? jour(l.date_fin) : null, cellules: cellulesDe(l),
+  }));
   const total = enCours.total || { nbLignes: 0, cellules: Object.fromEntries(CLES_COLONNES.map((c) => [c, valeurDepuisFigee(null, c)])) };
   return {
     date, datePrecedente: jour(datePrecedente), colonnes: colonnesSituation(date, jour(datePrecedente)),
     groupes: enCours.groupes, total, totalAProvisionner: total.cellules.Q,
     litiges: { groupes: litiges.groupes, total: litiges.total || { nbLignes: 0, cellules: Object.fromEntries(CLES_COLONNES.map((c) => [c, valeurDepuisFigee(null, c)])) } },
     alertes: [],
+    chantiersFinis: { lignes: finis, motif: finis.length ? null : MOTIF_FINIS_AUCUN_ENREGISTRE },
     figee: true,
   };
 }

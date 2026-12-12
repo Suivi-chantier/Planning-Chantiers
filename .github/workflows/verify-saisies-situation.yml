@@ -1,0 +1,29 @@
+name: Verify Tableau d'avancement — valeurs forcées, lignes manuelles, litiges, chantiers finis
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'scripts/verif-saisies-situation.mjs'
+      - '.github/workflows/verify-saisies-situation.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Dépendances (exceljs)
+        run: npm ci
+      - name: Valeurs forcées, lignes manuelles, litiges, chantiers finis, figés et relus, contrôles, export (données fictives)
+        run: node scripts/verif-saisies-situation.mjs

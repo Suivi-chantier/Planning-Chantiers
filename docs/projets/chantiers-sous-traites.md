@@ -253,7 +253,7 @@ pas les toucher). Tout écart sur un chantier interne est un arrêt.
 | 10 | Base : rôle `sous_traitant`, comptes rattachés à une fiche fournisseur, étiquette du jeton hors collaborateurs, ouverture table par table sans les prix ; `verif-isolement-sous-traitant.mjs` | en ligne (12/12/2026 : accord de François, migration 20261212065940 appliquée, 21 contrôles verts dont l'isolement, fusion, déploiement réussi, application ouverte) | **Arrêt** : droits d'accès | Script d'isolement vert, présenté à François avant application | #589 |
 | 11 | Réglages : création des accès sous-traitant (rôle, fiche fournisseur, trois modes de connexion), désactivation immédiate | en ligne (#596) | **Arrêt** : rôles / `access.js` | Accès du sous-traitant de PROD'HOMME créé, connexion par les trois modes | — |
 | 12 | Espace sous-traitant (téléphone) : liste de ses chantiers, fiche sans prix, saisie de l'avancement | en ligne (#599) ; consignes visibles par le sous-traitant : en attente de François (droits) | Auto (arrêt si droits) | Peinture à 50 % saisie par le sous-traitant, son nom au journal | — |
-| 13 | Espace sous-traitant : photos et compte rendu de journée, dépôt de factures et documents (arrivée dans le rapprochement) | à faire | Arrêt si nouveau bucket ou policy | Facture déposée visible dans le rapprochement (fin de l'étape 9) | — |
+| 13 | Espace sous-traitant : photos et compte rendu de journée, dépôt de factures et documents (arrivée dans le rapprochement) | en attente de François (#606 en brouillon, contrôles verts ; droits) | Arrêt si nouveau bucket ou policy | Facture déposée visible dans le rapprochement (fin de l'étape 9) | — |
 
 ## Journal des décisions
 
@@ -695,3 +695,13 @@ Suite de la tâche 10 (12/12/2026, après l'accord de François) :
 - En attente de François : `20261212160100_sous_traitant_chantier_consignes.sql` modifie la fonction protégée qui montre sa fiche au sous-traitant, pour y ajouter les consignes. Vérifié le 12/12 contre la version en base : seuls ajouts, la lecture de la colonne consignes et le champ « consignes » dans la réponse ; mêmes contrôles d'identité, mêmes filtres, aucun prix, mêmes droits. Tant qu'elle n'est pas appliquée, l'espace affiche « consignes bientôt disponibles ».
 - Vérifié : tous les contrôles GitHub verts, déploiement terminé, l'application s'ouvre (page de connexion).
 - Points d'attention : les liens de connexion envoyés depuis Réglages arrivent sur la page d'accueil, qui aiguille le sous-traitant vers son espace. Le formulaire public `/rapport` reste ouvert sans connexion, comme aujourd'hui.
+
+### Tâche 13 — en attente de François (demande de fusion #606, brouillon, rien appliqué)
+
+- Prêt : dans son espace, le sous-traitant envoie un compte rendu de journée (date, texte, jusqu'à 20 photos), dépose ses factures (PDF ou photo) et ses documents (décennale, URSSAF, Kbis…). Il voit l'historique de ses envois, sans montant. Côté Profero : bloc « Envois du sous-traitant » sur la fiche chantier.
+- Chemin d'une facture : dépôt dans le dossier privé des factures existant → contrôle du fichier par la fonction serveur → entrée dans « À attribuer » du rapprochement, chantier et nature « sous-traitance » proposés. Doublon refusé.
+- Aucun nouveau dossier de fichiers ni règle Storage modifiée. Aucune écriture dans invest_dossier_etapes.
+- Changements de droits à valider : 2 tables (`sous_traitant_depots`, `sous_traitant_comptes_rendus`) réservées aux collaborateurs ; 3 colonnes sur la liste « À attribuer » ; 4 fonctions protégées limitées aux chantiers du sous-traitant (`sous_traitant_preparer_depot`, `sous_traitant_confirmer_depot` appelable par le serveur seulement, `sous_traitant_envoyer_compte_rendu`, `sous_traitant_mes_envois`) ; fonction serveur `sous-traitant-depot`.
+- Fichiers : migration `20261212180000_sous_traitant_envois.sql`, retour arrière `sql/202612_sous_traitant_envois_rollback.sql`.
+- 106 contrôles GitHub verts. Pas d'essai sur données réelles : aucun compte sous-traitant n'existe encore.
+- Question à François : appliquer la migration, déployer la fonction serveur et mettre en ligne ?

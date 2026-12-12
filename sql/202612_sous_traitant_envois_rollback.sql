@@ -1,4 +1,4 @@
--- Retour arrière de supabase/migrations/20261212180000_sous_traitant_envois.sql
+-- Retour arrière de supabase/migrations/20261212092942_sous_traitant_envois.sql
 -- (Chantiers sous-traités, tâche 13 : envois du sous-traitant).
 --
 -- Rétablit exactement l'état d'avant : fonctions retirées, colonnes ajoutées
@@ -8,7 +8,7 @@
 -- (dossiers « sous-traitants/ ») ; les factures déjà dans « À attribuer »
 -- y restent (comme une facture importée par Profero). Sauvegarder d'abord
 -- les deux tables si elles contiennent des lignes.
--- Puis : npx supabase migration repair --status reverted 20261212180000 --linked
+-- Puis : npx supabase migration repair --status reverted 20261212092942 --linked
 begin;
 
 drop function if exists public.sous_traitant_mes_envois(text);

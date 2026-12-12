@@ -46,7 +46,7 @@ export async function lireFacturesAAttribuer() {
     const lire = (colonnes) => supabase.from(TABLE_A_ATTRIBUER).select(colonnes).order("created_at", { ascending: false });
     let attributionDisponible = true;
     // Colonnes des factures déposées par un sous-traitant (chantiers sous-traités,
-    // tâche 13) : absentes tant que la migration 20261212180000 n'est pas
+    // tâche 13) : absentes tant que la migration 20261212092942 n'est pas
     // appliquée → liste lue sans elles, exactement comme avant.
     let avecSousTraitant = true;
     const colonnes = () => [COLONNES, attributionDisponible ? COLONNES_ATTRIBUTION : null, avecSousTraitant ? COLONNES_SOUS_TRAITANT : null].filter(Boolean).join(", ");

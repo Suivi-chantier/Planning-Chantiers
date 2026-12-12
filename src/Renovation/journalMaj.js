@@ -24,6 +24,22 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-12",
+    type: "amelioration",
+    titre: "Chiffrage : la marge projetée s'affiche aussi sur chaque carte de la liste",
+    pages: [{ id: "info-client", label: "Chiffrage" }],
+    quoi: "Sous les totaux HT et TTC, chaque carte de la liste des chiffrages affiche la marge projetée du devis, en pourcentage et en euros : la marge avant frais généraux (vente moins coût total) et la marge après frais généraux (« après FG »).",
+    comment: "Ce sont les mêmes chiffres que les cartes « Marge avant frais généraux » et « Marge après frais généraux » de l'onglet Ouvrages, avec le taux de frais généraux du jour (Réglages). En vert si la marge est positive, en rouge si elle est négative. Quand des lignes n'ont pas de coût figé, la carte affiche « Marge non fiable » au lieu d'un chiffre ; quand des lignes n'ont pas d'heures, la marge après frais généraux porte une astérisque (calcul partiel, détail au survol).",
+  },
+  {
+    date: "2026-12-12",
+    type: "nouveaute",
+    titre: "Tableau d'avancement : valeur forcée avec motif, lignes saisies à la main, chantiers en litige et liste des chantiers finis",
+    pages: [{ id: "etats-financiers", label: "États financiers" }],
+    quoi: "Le tableau d'avancement couvre maintenant tout ce que contenait le classeur de l'intervenante. Quand un chiffre calculé n'est pas le bon, on peut le remplacer à la main, avec un motif obligatoire : la case reste marquée « forcée » et le motif est visible au survol et dans l'export Excel. Les chantiers qui n'existent pas dans l'application (litiges anciens, chantiers jamais créés) s'ajoutent comme lignes saisies à la main. Un chantier marqué « en litige » passe dans le bloc « Litiges / protocole en cours », hors total à provisionner. Les chantiers terminés apparaissent dans la liste « Chantiers finis », avec leur date de fin.",
+    comment: "États financiers → Avancement de chantier, sur une situation pas encore validée : cliquer sur une case pour forcer sa valeur (la case devient violette, les colonnes qui en dépendent suivent ; « Retirer le forçage » revient au calcul). Sous le tableau : « Lignes saisies à la main » (ajouter, modifier, supprimer, ou reprendre celles de la situation précédente) et « Chantiers en litige » (marquer un chantier en litige à partir d'une date, avec un motif ; « Lever le litige »). La liste « Chantiers finis » et la feuille du même nom dans l'export donnent le devis, le montant et la date de fin : c'est la date où le chantier est passé « terminé » dans sa fiche (désormais enregistrée à chaque changement de statut) ; pour les chantiers terminés avant cette mise à jour, la date est inconnue et la liste le dit. Une situation validée ne se modifie jamais : ses valeurs forcées et lignes saisies sont enregistrées avec elle et recopiées dans une version corrigée.",
+  },
+  {
+    date: "2026-12-12",
     type: "nouveaute",
     titre: "Espace sous-traitant : photos, compte rendu de journée, dépôt des factures et des documents",
     pages: [{ id: "chantiers", label: "Fiche chantier" }, { id: "rapprochement", label: "Rapprochement factures" }],
