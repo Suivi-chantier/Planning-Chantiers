@@ -251,7 +251,7 @@ pas les toucher). Tout écart sur un chantier interne est un arrêt.
 | 8 | Rapprochement des factures : fournisseur sous-traitant → nature `sous_traitance` proposée, imputation au chantier, aucune alerte de TVA en franchise ou autoliquidation | en ligne (12/12/2026 : 85 contrôles verts, fusion, déploiement réussi, application ouverte) | Auto | Facture d'essai du sous-traitant de PROD'HOMME imputée sans écart (étape 5) | #582 |
 | 9 | Reprise de PROD'HOMME : passage en sous-traité des deux chantiers, remplacement des tâches sans nom par l'avancement manuel aux mêmes % ; simulation puis **arrêt** | en cours (simulation ; arrêt avant application) | **Arrêt** : reprise de données | Simulation : 77 % et 10 404 € de production identiques avant / après | — |
 | 10 | Base : rôle `sous_traitant`, comptes rattachés à une fiche fournisseur, étiquette du jeton hors collaborateurs, ouverture table par table sans les prix ; `verif-isolement-sous-traitant.mjs` | en ligne (12/12/2026 : accord de François, migration 20261212065940 appliquée, 21 contrôles verts dont l'isolement, fusion, déploiement réussi, application ouverte) | **Arrêt** : droits d'accès | Script d'isolement vert, présenté à François avant application | #589 |
-| 11 | Réglages : création des accès sous-traitant (rôle, fiche fournisseur, trois modes de connexion), désactivation immédiate | en cours (arrêt si rôles ou access.js) | **Arrêt** : rôles / `access.js` | Accès du sous-traitant de PROD'HOMME créé, connexion par les trois modes | — |
+| 11 | Réglages : création des accès sous-traitant (rôle, fiche fournisseur, trois modes de connexion), désactivation immédiate | en ligne (#596) | **Arrêt** : rôles / `access.js` | Accès du sous-traitant de PROD'HOMME créé, connexion par les trois modes | — |
 | 12 | Espace sous-traitant (téléphone) : liste de ses chantiers, fiche sans prix, saisie de l'avancement | en cours (+ champ consignes ; arrêt pour l'ajout des consignes à la fonction du sous-traitant) | Auto (arrêt si droits) | Peinture à 50 % saisie par le sous-traitant, son nom au journal | — |
 | 13 | Espace sous-traitant : photos et compte rendu de journée, dépôt de factures et documents (arrivée dans le rapprochement) | à faire | Arrêt si nouveau bucket ou policy | Facture déposée visible dans le rapprochement (fin de l'étape 9) | — |
 
@@ -667,3 +667,12 @@ Suite de la tâche 10 (12/12/2026, après l'accord de François) :
 - Contrôles : 21 sur 21 verts, dont la preuve d'isolement ; fusion,
   déploiement réussi, application ouverte.
 
+### Tâche 11 — en ligne le 12/12/2026 (demande de fusion #596)
+
+- Nouvel onglet Réglages > Personnes & accès > « Accès sous-traitants » (réservé aux administrateurs) : créer un accès rattaché à une fiche fournisseur marquée sous-traitant, avec l'un des trois modes (e-mail + mot de passe, lien envoyé par e-mail, identifiant sans e-mail) ; désactiver / réactiver ; redéfinir le mot de passe.
+- Aucune ligne n'est créée dans la liste des utilisateurs (décision de François). Une adresse déjà utilisée par un collaborateur, un client Invest ou un autre compte est refusée.
+- Ni `src/access.js` ni les rôles ni les policies n'ont été modifiés : pas d'arrêt nécessaire. Les droits en base avaient été posés et validés à la tâche 10.
+- Fonction serveur `admin-sous-traitants` déployée sur Supabase le 12/12/2026 (contrôle du jeton activé, réservée aux administrateurs actifs, même contrôle que la gestion des collaborateurs).
+- Vérifié : tous les contrôles GitHub verts, déploiement terminé, l'application s'ouvre (page de connexion).
+- Limites connues : un sous-traitant ne peut pas encore entrer dans l'application tant que la tâche 12 (son espace) n'est pas en ligne — l'écran de connexion le cherche aujourd'hui dans la liste des collaborateurs. Le « lien par e-mail » utilise l'invitation Supabase standard. À vérifier hors projet : l'envoi d'e-mail du bouton « réinitialiser le mot de passe » des collaborateurs.
+- Aucun accès sous-traitant réel n'a encore été créé : le critère « accès du sous-traitant de PROD'HOMME créé » sera rempli quand François aura créé la fiche et l'accès, après la tâche 12.
