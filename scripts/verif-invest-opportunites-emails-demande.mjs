@@ -423,7 +423,7 @@ test("12. migration additive (4 colonnes nullable), la plus récente, sans polic
   assert.ok(iC > 0 && iN > iC, "entrée présente après « contraintes »");
   assert.ok(!/titre:/.test(j.slice(iC + 40, iN - 200)), "immédiatement après");
   assert.match(j.slice(iN - 200, iN), /date: "2026-12-10"/);
-  assert.match(lire(".github/workflows/verify-invest-opportunites-emails-demande.yml"), /node scripts\/verif-invest-opportunites-emails-demande\.mjs/);
+  assert.match(lire(".github/workflows/verifications.yml"), /node scripts\/verif-invest-opportunites-emails-demande\.mjs/);
 });
 
 let echecs = 0;

@@ -245,7 +245,7 @@ test("13. module pur + façade ; écran branché (indicateur « Demandes reçues
   const { JOURNAL_MAJ } = await import("../src/Renovation/journalMaj.js");
   const ic = JOURNAL_MAJ.findIndex((x) => /contraintes/i.test(x.titre) && x.pages?.some((p) => p.id === "plan_v2"));
   assert.ok(ic >= 0 && JOURNAL_MAJ.slice(0, ic).every((x) => x.date >= JOURNAL_MAJ[ic].date), "règle de verif-division-contraintes respectée");
-  const wf = lire(".github/workflows/verify-invest-opportunites-analyses-reseaux.yml");
+  const wf = lire(".github/workflows/verifications.yml");
   assert.ok(wf.includes("node scripts/verif-invest-opportunites-analyses-reseaux.mjs"));
   assert.equal(/^\s*- name: [^'\s]/m.test(wf), false, "noms d'étapes entre guillemets simples");
 });

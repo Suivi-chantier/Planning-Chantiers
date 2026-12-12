@@ -348,7 +348,7 @@ test("11. module pur ; façade ; journal ; workflow", () => {
   const entree = j.slice(j.lastIndexOf("\n  {\n", iP), j.indexOf("\n  },\n", iP));
   assert.ok(entree.includes('date: "2026-12-10"') && entree.includes('type: "nouveaute"') && entree.includes("Visuel de projection, non contractuel"));
   assert.equal(/\.mjs|selection\.|supabase|policy/i.test(entree), false, "langage métier");
-  assert.ok(lire(".github/workflows/verify-invest-opportunites-projection.yml").includes("node scripts/verif-invest-opportunites-projection.mjs"));
+  assert.ok(lire(".github/workflows/verifications.yml").includes("node scripts/verif-invest-opportunites-projection.mjs"));
   // Tâche P2b : entrée « amelioration » juste après celle du rendu IA (P3).
   const iR = j.indexOf("essai de rendu « après travaux » généré par IA"), iB = j.indexOf("un visuel de projection peut devenir la photo principale");
   assert.ok(iR > iP && iB > iR && j.indexOf('titre: "', iR + 1) === j.lastIndexOf('titre: "', iB), "entrée P2b juste après l'entrée P3");

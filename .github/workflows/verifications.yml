@@ -1,0 +1,691 @@
+# Série unique des vérifications (projet « regroupement des vérifications »,
+# docs/projets/regroupement-verifications.md).
+#
+# - Lancée sur TOUTE demande de fusion, sans filtre de chemins.
+# - Chaque vérification est une étape portant son nom métier d'origine : en cas
+#   d'échec, on voit laquelle a échoué. Les étapes tournent toutes, même après
+#   un échec (if: !cancelled()), pour voir toutes les vérifications en échec
+#   d'un coup ; le travail reste en échec dès qu'une étape échoue.
+# - Le travail final « verify » est le seul contrôle exigé par main : il n'est
+#   vert que si TOUS les travaux listés dans ses needs ont réussi (un travail
+#   en échec, ignoré ou annulé le rend rouge). Pour ajouter un lot : ajouter
+#   son travail ci-dessous ET son identifiant dans les needs de « verify »
+#   (le filet scripts/verif-regroupement-verifications.mjs l'exige).
+name: Vérifications
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  rapides-1:
+    name: 'Vérifications rapides — Profero Plan et Invest'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # --- verify-division-contraintes.yml
+      - name: 'Écran Contraintes (outils, écritures versionnées, recalcul, validation technique) comparé au vrai Profero Plan'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-division-contraintes.mjs
+
+      # --- verify-division-ecran-decoupes.yml
+      - name: 'Écran Découpes mode A (worker, paramètres, enregistrement, scénarios = références, relevé réel refusé et expliqué)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-division-ecran-decoupes.mjs
+
+      # --- verify-division-ecran-import.yml
+      - name: 'Écran d''import du relevé (worker, moteur seul, écritures division_*) et import de bout en bout du relevé réel'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-division-ecran-import.mjs
+
+      # --- verify-division-ecran-mode-b.yml
+      - name: 'Écran Découpes mode B (worker, enregistrement des variantes et révisions, variantes = références, parcours du vrai Profero Plan, relevé réel refusé et expliqué)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-division-ecran-mode-b.mjs
+
+      # --- verify-division-ecran-releve.yml
+      - name: 'Écran du relevé technique (fiches A–F par la couche de données, bilan, équipements, comparaison aux métrés du relevé réel)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-division-ecran-releve.mjs
+
+      # --- verify-division-etat.yml
+      - name: 'État du plan et versions identiques à Profero Plan (annuler puis rétablir exact, ajout seul)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-division-etat.mjs
+
+      # --- verify-division-exports.yml
+      - name: 'Exports de données (rapport d''import, modèle paramétrique, scénarios) identiques au vrai Profero Plan, écran Exports en lecture seule'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-division-exports.mjs
+
+      # --- verify-division-generateur.yml
+      - name: 'Générateur 3A identique à Profero Plan (règle de départage)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-division-generateur.mjs
+
+      # --- verify-division-geometrie.yml
+      - name: 'Module géométrique de la division identique à Shapely (références et corpus)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-division-geometrie.mjs
+
+      # --- verify-division-import.yml
+      - name: 'Import DXF de la division identique à Profero Plan (références)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-division-import.mjs
+
+      # --- verify-division-niveaux.yml
+      - name: 'Niveaux, mesure, validation de la géométrie et sortie paramétrique (réponses de Profero Plan, relevé réel G2)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-division-niveaux.mjs
+
+      # --- verify-division-page.yml
+      - name: 'Espace Profero Plan (portail, accès par rôle), écritures division_* seulement'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-division-page.mjs
+
+      # --- verify-division-redecoupage.yml
+      - name: 'Redécoupage mode B identique à Profero Plan (opérations, générateur, révisions, rebasage)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-division-redecoupage.mjs
+
+      # --- verify-division-references.yml
+      - name: 'Réponses de référence Profero Plan complètes et intactes'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-division-references.mjs
+
+      # --- verify-division-regles.yml
+      - name: 'Contraintes, gammes, moteur de règles et règles PRO identiques à Profero Plan'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-division-regles.mjs
+
+      # --- verify-division-releve.yml
+      - name: 'Relevé technique (fiches A–F, bibliothèque, rattachement, bilan, comparaison) identique à Profero Plan'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-division-releve.mjs
+
+      # --- verify-division-usages.yml
+      - name: 'Usages (saisie, statuts, générateur d''affectations) identiques à Profero Plan, écran branché'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-division-usages.mjs
+
+      # --- verify-invest-calcul-operation.yml
+      - name: 'Moteur de calcul — chaque sortie identique à l''ancien calcul du Simulateur (cas fictifs)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-calcul-operation.mjs
+
+      # --- verify-invest-calcul-opportunite.yml
+      - name: 'Calcul des opportunités — formules, données absentes, stratégies, cohérence avec le Simulateur (cas fictifs)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-calcul-opportunite.mjs
+
+      # --- verify-invest-correctifs-t4.yml
+      - name: 'Coût total non écrasé, fiche client sans prix négocié ni travaux, normalisation téléphone / e-mail (cas fictifs)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-correctifs-t4.mjs
+
+      # --- verify-invest-crm-fiche-coherence.yml
+      - name: 'Fiche client Invest (frise à 11 étapes, budget une source, capacité bancaire, statut de pièce unique)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-crm-fiche-coherence.mjs
+
+      # --- verify-invest-crm-presentation.yml
+      - name: 'CRM Clients Invest (Avancement en premier, 6 tuiles, barre unique, 11 étapes visibles, téléphone)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-crm-presentation.mjs
+
+      # --- verify-invest-fiche-client.yml
+      - name: 'Fiche client à la charte, ville et carte de la commune, cas vides, 10 logements (cas fictifs)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-fiche-client.mjs
+
+      # --- verify-invest-notifications-auto.yml
+      - name: 'Notifications automatiques Invest (cloche classée, destinataire par compte, silence 20 h à 7 h)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-notifications-auto.mjs
+
+      # --- verify-invest-opportunites-analyses-reseaux.yml
+      - name: 'Analyses par réseau : somme = total, taux sans diffusion, conversions, anciennes demandes, rapprochement (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-opportunites-analyses-reseaux.mjs
+
+      # --- verify-invest-opportunites-analyses.yml
+      - name: 'Analyses — consultant, opportunité, stratégie, canal, période, « non disponible », barres (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-opportunites-analyses.mjs
+
+      # --- verify-invest-opportunites-blocs-publies.yml
+      - name: 'Blocs publiés : défaut, retraits, obligatoires, versions figées, conseiller, pagination (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-opportunites-blocs-publies.mjs
+
+      # --- verify-invest-opportunites-carrousel.yml
+      - name: 'Carrousel : 3 à 6 visuels selon les données, aucun visuel vide, mentions, filigrane, registre (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-opportunites-carrousel.mjs
+
+      # --- verify-invest-opportunites-carte-conseiller.yml
+      - name: 'Carte du conseiller du bien sur les supports (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-opportunites-carte-conseiller.mjs
+
+      # --- verify-invest-opportunites-cle-carte.yml
+      - name: 'Clé Google de la carte de la ville (module partagé avec le Stock de biens)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-opportunites-cle-carte.mjs
+
+      # --- verify-invest-opportunites-conseiller-flottant.yml
+      - name: 'Carte du conseiller flottante : carte publiée, coordonnées générales, liste blanche, affichage, accessibilité (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-opportunites-conseiller-flottant.mjs
+
+      # --- verify-invest-opportunites-creation.yml
+      - name: 'Création d une opportunité — pré-remplissage, natures, manquants, secteur public, format (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-opportunites-creation.mjs
+
+      # --- verify-invest-opportunites-editeur.yml
+      - name: 'Éditeur de supports, données publiques, photos figées, réglages admin (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-opportunites-editeur.mjs
+
+      # --- verify-invest-opportunites-emails-demande.yml
+      - name: 'E-mails de la demande — enregistrement d''abord, destinataires, expéditeur, contenu, 24 h, suivi (données fictives, Resend simulé)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-opportunites-emails-demande.mjs
+
+      # --- verify-invest-opportunites-fiche-pages.yml
+      - name: 'Fiche commerciale sur une page, resserrée ou en N pages A4 sans bloc coupé, mention sur chaque page (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-opportunites-fiche-pages.mjs
+
+      # --- verify-invest-opportunites-formats.yml
+      - name: 'Formats d''image story, carré, paysage ; portrait inchangé (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-opportunites-formats.mjs
+
+      # --- verify-invest-opportunites-image-texte.yml
+      - name: 'Image 1080x1350, filigrane, texte WhatsApp et neutre (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-opportunites-image-texte.mjs
+
+      # --- verify-invest-opportunites-liste.yml
+      - name: 'Liste des opportunités — chiffres, « à confirmer », filtres, tri (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-opportunites-liste.mjs
+
+      # --- verify-invest-opportunites-memorandum.yml
+      - name: 'Fiche imprimable, mémorandum 4 à 6 pages, diffusabilité et filigrane (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-opportunites-memorandum.mjs
+
+      # --- verify-invest-opportunites-nouvelle-version.yml
+      - name: 'Nouvelle version à la demande (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-opportunites-nouvelle-version.mjs
+
+      # --- verify-invest-opportunites-parcours.yml
+      - name: 'Parcours, bouton Commercialiser, fiche client, anciens boutons retirés (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-opportunites-parcours.mjs
+
+      # --- verify-invest-opportunites-photos-adresse.yml
+      - name: 'Point de checklist « aucune photo ne permet de retrouver l adresse » (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-opportunites-photos-adresse.mjs
+
+      # --- verify-invest-opportunites-photos-import.yml
+      - name: 'Photos depuis l''ordinateur ou Google Drive (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-opportunites-photos-import.mjs
+
+      # --- verify-invest-opportunites-plan-lots.yml
+      - name: 'Plan des lots : une tuile par logement, rien d''inventé, mentions, récapitulatif, disponibilité (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-opportunites-plan-lots.mjs
+
+      # --- verify-invest-opportunites-projection.yml
+      - name: 'Visuels de projection : nature, jamais photo principale, checklist, mention incrustée, liste blanche (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-opportunites-projection.mjs
+
+      # --- verify-invest-opportunites-publier.yml
+      - name: 'Écran Publier : visuel et texte par réseau, disponibilité, J''ai publié pré-rempli, repli du partage (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-opportunites-publier.mjs
+
+      # --- verify-invest-opportunites-reprise.yml
+      - name: 'Reprise des chiffres de la simulation et lots manquants (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-opportunites-reprise.mjs
+
+      # --- verify-invest-opportunites-retour-arriere.yml
+      - name: 'Retour en arrière depuis « réservée » et « en commercialisation » (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-opportunites-retour-arriere.mjs
+
+      # --- verify-invest-opportunites-supports-3c.yml
+      - name: 'Référence du bien, carte de la ville, logements après travaux, mensualité (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-opportunites-supports-3c.mjs
+
+      # --- verify-invest-opportunites-tableau-bord.yml
+      - name: 'Tableau de bord — période, indicateurs, lectures en échec, honoraires (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-opportunites-tableau-bord.mjs
+
+      # --- verify-invest-opportunites-textes-reseaux.yml
+      - name: 'Textes par réseau : limites, mentions, Instagram sans lien, hashtags réglés, données interdites (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-opportunites-textes-reseaux.mjs
+
+      # --- verify-invest-prospect-sans-doublon.yml
+      - name: 'Prospect sans doublon (Prospection, CRM Clients, tableau de bord)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-prospect-sans-doublon.mjs
+
+      # --- verify-invest-prospection-presentation.yml
+      - name: 'Prospection Invest (tuiles expliquées, barre unique, pipeline lisible, téléphone, non disponible)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-prospection-presentation.mjs
+
+      # --- verify-invest-prospection-relances.yml
+      - name: 'Prospection Invest (étape À relancer, compteur, score et alerte équivalents)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-prospection-relances.mjs
+
+      # --- verify-invest-prospection-score-explique.yml
+      - name: 'Prospection Invest (phrase du score, affichage de la fiche)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-prospection-score-explique.mjs
+
+      # --- verify-invest-sourcing-presentation.yml
+      - name: 'Sourcing Invest (5 tuiles, onglet renommé, Suivi non disponible, liste compacte, téléphone)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-sourcing-presentation.mjs
+
+      # --- verify-invest-structuration.yml
+      - name: 'Collecte essentielle (socle, modules, pièces pertinentes)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-structuration-collecte.mjs
+      - name: 'Parcours en sept étapes'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-structuration-parcours.mjs
+      - name: 'Données structurées (biens, charges, dettes, objectifs, profil)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-structuration-donnees.mjs
+      - name: 'Diagnostic et capacité d''emprunt en trajectoire'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-structuration-diagnostic.mjs
+      - name: 'Projection, scénarios et tests de résistance'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-structuration-projection.mjs
+      - name: 'Comparaison des structures de détention'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-structuration-structures.mjs
+      - name: 'Feuille de route'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-structuration-feuille-route.mjs
+      - name: 'Rapport à deux niveaux'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-structuration-rapport.mjs
+
+      # --- verify-invest-style-renovation.yml
+      - name: 'Socle Invest style Rénovation (non disponible distinct de 0, étiquettes, lignes, police, cas fictifs)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-style-renovation.mjs
+
+      # --- verify-invest-tableau-bord-decision.yml
+      - name: 'Tableau de bord Invest (action précise par bien, validation en un clic)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-tableau-bord-decision.mjs
+
+      # --- verify-invest-tableau-bord-presentation.yml
+      - name: 'Tableau de bord Invest (présentation, deux niveaux, un client = une ligne, non disponible)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-tableau-bord-presentation.mjs
+
+  rapides-2:
+    name: 'Vérifications rapides — chantiers, opérations, sécurité, outillage'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # --- verify-acces-sous-traitants-reglages.yml
+      - name: 'Trois modes de connexion, adresse déjà utilisée refusée, aucune fiche dans utilisateurs, admin seulement'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-acces-sous-traitants-reglages.mjs
+
+      # --- verify-admin-users.yml
+      - name: 'admin-users fermée par défaut (admin actif uniquement)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-admin-users.mjs
+
+      # --- verify-alertes-chantiers.yml
+      - name: 'Alertes chantiers — même calcul que la page Alertes, seules les aggravations notifiées, premier passage silencieux, marge inconnue sans effet, une notification par type (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-alertes-chantiers.mjs
+
+      # --- verify-avancement-sous-traite.yml
+      - name: '% saisi par ouvrage = avancement et production du circuit existant ; chantier interne non touché'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-avancement-sous-traite.mjs
+
+      # --- verify-bandeau-fiche-chantier.yml
+      - name: 'Bandeau de la fiche chantier (cases, états illisible / non calculable), lectures partagées, cartes (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-bandeau-fiche-chantier.mjs
+
+      # --- verify-bandeau-operation.yml
+      - name: 'Bandeau de l''opération (cases, états illisible / incomplet / non calculable), facturation partagée, onglets en pastilles (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-bandeau-operation.mjs
+
+      # --- verify-chantier-actif.yml
+      - name: 'Règle unique estChantierActif(), écriture ligne par ligne, aucune page ne refiltre le statut, migration sans suppression'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-chantier-actif.mjs
+
+      # --- verify-chantier-nos-equipes.yml
+      - name: 'Règle estChantierNosEquipes(), chantier interne inchangé, commandes à passer, branchement écran par écran'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-chantier-nos-equipes.mjs
+
+      # --- verify-commandes-a-passer.yml
+      - name: 'Commandes à passer — même liste pour la page et la notification C3, anti-répétition, récap du vendredi inchangé (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-commandes-a-passer.mjs
+
+      # --- verify-contraste-bandeau.yml
+      - name: 'Contraste des bandeaux (ratios WCAG sur le fond le plus clair, halos compris) et case commune sur toutes les pages'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-contraste-bandeau.mjs
+
+      # --- verify-controles-situation.yml
+      - name: 'Alertes « À vérifier avant la réunion », seuils existants, contrôles impossibles visibles (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-controles-situation.mjs
+
+      # --- verify-cron-notifications.yml
+      - name: 'Créneaux des notifications — 7 jobs pg_cron à l''heure de Paris (été / hiver), plus de schedule GitHub, aucun secret dans le dépôt'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-cron-notifications.mjs
+
+      # --- verify-facturation-operation.yml
+      - name: 'Facturation de l''opération = chiffres des fiches (total seulement si complet) ; photos des fiches regroupées par logement'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-facturation-operation.mjs
+
+      # --- verify-factures-a-emettre.yml
+      - name: 'Facture à émettre — détection partagée fiche / serveur, une notification F1 regroupée par jour, chaque échéance notifiée une fois (table d''état), aucun mail ni drapeau écrit par le job, migration additive (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-factures-a-emettre.mjs
+
+      # --- verify-factures-sous-traitant.yml
+      - name: 'Sous-traitant reconnu (nature, chantier, prestation), aucune alerte de TVA en franchise ou autoliquidation, autres fournisseurs inchangés'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-factures-sous-traitant.mjs
+
+      # --- verify-filet-pwa.yml
+      - name: 'Filet anti-ecran-blanc - message visible au deuxieme echec'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-filet-pwa.mjs
+
+      # --- verify-garde-sql.yml
+      - name: 'Garde SQL de Claude Code — lectures, écritures, suppressions, deux noms du connecteur (requêtes fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-garde-sql.mjs
+
+      # --- verify-import-situation-excel.yml
+      - name: 'Lecture, rapprochement, valeurs telles quelles, formules signalées, bases, SQL de simulation (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-import-situation-excel.mjs
+
+      # --- verify-liste-operations.yml
+      - name: 'Liste des opérations (bandeau, compteurs, totaux partiels signalés, cartes) (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-liste-operations.mjs
+
+      # --- verify-marge-sous-traitance.yml
+      - name: 'Marge d''un chantier sous-traité (vendu − montant, « montant sous-traité non renseigné », 0 heure), chantiers internes inchangés'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-marge-sous-traitance.mjs
+
+      # --- verify-miroir-chantiers-mode-execution.yml
+      - name: 'Migration limitée à la sauvegarde et aux deux fonctions, copie identique pour les internes, sous-traité écarté, sens inverse protégé'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-miroir-chantiers-mode-execution.mjs
+
+      # --- verify-notifications-direction.yml
+      - name: 'Notifications direction — encours (mail et push = chiffres de la page Encours fournisseurs, mois de Paris, push après le mail), nouveau chantier signé (premier passage silencieux), synthèse de la semaine (chiffres du Bilan, relevé absent dit), écart du journal en boîte seule, créneaux (données fictives)'
+        if: ${{ !cancelled() }}
+        env:
+          TZ: 'UTC'
+        run: node scripts/verif-notifications-direction.mjs
+
+      # --- verify-notifications-push.yml
+      - name: 'Notifications sur téléphone — état affiché, décisions serveur, moteur des envois (données fictives), migrations, espace ouvrier'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-notifications-push.mjs
+
+      # --- verify-operation-financier.yml
+      - name: 'Opération — 4 cartes principales, les 10 cartes d''avant dans le détail avec les mêmes expressions, avertissements du diagramme lisibles (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-operation-financier.mjs
+
+      # --- verify-organisation-jour.yml
+      - name: 'Organisation par jour — ancien format inchangé, ordre du jour, page d''arrivée, blocs, « ordre habituel aujourd''hui », modèle Conducteur de travaux, barres de navigation, écran « Mon organisation », tableau de bord du jour (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-organisation-jour.mjs
+      - name: 'Bloc « Bilan de la semaine passée » — même chargement et même calcul que la page Bilan de semaine, aucune donnée, relevé absent (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-bloc-bilan-semaine.mjs
+      - name: 'Bloc « Commandes à saisir » — même lecture des demandes que le tableau de bord, mêmes chiffres que la page Commandes à passer, aucune demande, aucun article, erreurs (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-bloc-commandes-a-saisir.mjs
+      - name: 'Bloc « Chantiers à venir » — statut « Planifié » de la fiche chantier, étapes de la Préparation évaluées comme sur la fiche, aucun chantier, Préparation non renseignée, erreurs (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-bloc-chantiers-a-venir.mjs
+      - name: 'Bloc « Administratif fournisseurs » — mêmes lectures et même calcul que les pages Rapprochement factures et Encours fournisseurs, aucune facture, aucun encours, erreur d''une partie (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-bloc-administratif-fournisseurs.mjs
+      - name: 'Bloc « Tournée des chantiers » — mêmes niveaux d''alerte que la page Alertes, mêmes retours que la page Retours du terrain, tâches de phasage en retard (règle existante), vides, relevé absent, erreur d''une partie (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-bloc-tournee-chantiers.mjs
+      - name: 'Bloc « Planning de la semaine suivante » — même lancement du moteur, même découpe et mêmes noms que la carte « La semaine qui vient » de la page Bilan de semaine, total, par chantier, par personne, aucune heure, erreur, ligne « Montant prévisionnel : fonctionnalité à venir » (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-bloc-planning-semaine-suivante.mjs
+      - name: 'Bloc « Matériaux à commander » — même rangement par semaine que la fenêtre « Commandes de la semaine » de la page Commandes à passer (onglet « Semaine prochaine »), même liste, par chantier, articles les plus urgents, aucun article, erreur, chargement, fuseau de Paris (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-bloc-materiaux-a-commander.mjs
+
+      # --- verify-passerelles-lot1.yml
+      - name: 'Passerelles lot 1 (interrupteur, ressemblances, pré-remplissages, écritures clients, cas fictifs)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-passerelles-lot1.mjs
+
+      # --- verify-passerelles-lot2.yml
+      - name: 'Passerelles lot 2 (transmission d''un bien, budget figé, abandon, notification à une personne, garde-fous, cas fictifs)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-passerelles-lot2.mjs
+
+      # --- verify-passerelles-lot3.yml
+      - name: 'Passerelles lot 3 (suivi des travaux côté Invest, mêmes chiffres que la Rénovation, jamais de coût, notifications, garde-fous, cas fictifs)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-passerelles-lot3.mjs
+
+      # --- verify-pct-facture-chantier.yml
+      - name: '% facturé = colonne O agrégée par chantier, inconnu jamais 0, relevé, Bilan, diagramme (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-pct-facture-chantier.mjs
+
+      # --- verify-phasage-kpi.yml
+      - name: 'Phasage — 4 cartes principales, aucune carte perdue dans le détail, écart des marges inconnu si une marge manque (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-phasage-kpi.mjs
+      - name: 'Phasage — nouvelle présentation du haut de page, mêmes vues et mêmes boutons'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-phasage-accueil.mjs
+
+      # --- verify-planning-sous-traitant.yml
+      - name: 'Barre « Sous-traitant » sur les dates d''intervention, plus de ligne d''affectation, historique conservé, chantiers internes inchangés'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-planning-sous-traitant.mjs
+
+      # --- verify-production-generee.yml
+      - name: 'Dernier relevé du mois, mois sans relevé = trou, somme des logements, autres courbes inchangées'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-production-generee.mjs
+
+      # --- verify-progbat-devis.yml
+      - name: 'Transformation des devis, pagination, absents, rattachement, GET uniquement, migration (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-progbat-devis.mjs
+
+      # --- verify-qcd-operation.yml
+      - name: 'Voyant de l''opération = le plus mauvais des logements (rouge l''emporte, À l''étude / Perdu exclus, gris jamais vert, corrections respectées)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-qcd-operation.mjs
+
+      # --- verify-refonte-lot2.yml
+      - name: 'Statuts À l''étude / Perdu, bascule, statut d''opération, liste unique des règles de saisie, migration additive'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-refonte-lot2.mjs
+      - name: 'Copies lib des Edge Functions ProGBat à jour (règles de saisie comprises)'
+        if: ${{ !cancelled() }}
+        run: node scripts/sync-progbat-edge-lib.mjs --check
+
+      # --- verify-regroupement-verifications.yml
+      - name: 'Aucune vérification perdue (inventaire), travaux nommés verify, aucun échec ignoré'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-regroupement-verifications.mjs
+
+      # --- verify-releves-heures.yml
+      - name: 'Relevés d''heures — horaires collectifs, alternance, semaines à cheval, drapeaux, alertes 10 h / 48 h, mention « horaire de référence » (module pur, exemples fictifs)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-releves-heures.mjs
+
+      # --- verify-reprise-prodhomme.yml
+      - name: 'Comptes vérifiés avant écriture, sauvegardes protégées, rien d''autre touché, forme de la tâche gérée, essai et retour arrière'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-reprise-prodhomme.mjs
+
+      # --- verify-rls-role-une-fois.yml
+      - name: 'Règles « réservé au bureau » — réécriture seule, retour arrière, garde pour les migrations suivantes'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-rls-role-une-fois.mjs
+
+      # --- verify-securite-accueil.yml
+      - name: 'Fiche sécurité — qui doit re-signer, accueil ouvrier, mise à jour proposée (module pur, exemples fictifs)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-securite-accueil.mjs
+
+      # --- verify-securite-alertes.yml
+      - name: 'Fiche sécurité — alertes S1 / S2 (mêmes règles que l''appli, migration sans droit, une alerte une fois ; exemples fictifs)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-securite-alertes.mjs
+
+      # --- verify-securite-cycle-vie.yml
+      - name: 'Fiche sécurité — cycle de vie (blocage du démarrage, forçage admin, verrouillage, alertes ; module pur, exemples fictifs)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-securite-cycle-vie.mjs
+
+      # --- verify-securite-dossier-controle.yml
+      - name: 'Fiche sécurité — dossier de contrôle (ZIP), filtrage confidentiel, A_LIRE.txt (module pur, exemples fictifs)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-securite-dossier-controle.mjs
+
+      # --- verify-securite-entreprise.yml
+      - name: 'Fiche sécurité — espace entreprise, statuts d''expiration, rattachement automatique, aptitudes médicales (modules purs, exemples fictifs)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-securite-entreprise.mjs
+      - name: 'Justificatifs entreprise — nouvelle présentation, mêmes comptes (exemples fictifs)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-justificatifs-accueil.mjs
+
+      # --- verify-securite-fiche.yml
+      - name: 'Fiche sécurité — 12 points, « n/12 » identique à la vue, enregistrement (module pur, exemples fictifs)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-securite-fiche.mjs
+
+      # --- verify-securite-fiches.yml
+      - name: 'Migration fiche sécurité — verrou collaborateurs, immuabilité des versions et signatures, bucket confidentiel (lecture du SQL)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-securite-fiches-migration.mjs
+
+      # --- verify-securite-pastilles.yml
+      - name: 'Pastilles de la fiche sécurité et bloc Bâtiment (module pur, exemples fictifs)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-securite-pastilles.mjs
+
+      # --- verify-securite-pdf.yml
+      - name: 'Fiche sécurité — mise en page du PDF (ordre des sections, cases cochées, signatures, pied de page ; module pur, exemples fictifs)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-securite-pdf.mjs
+
+      # --- verify-securite-preremplissage.yml
+      - name: 'Fiche sécurité — propositions automatiques, inconnus, semaine → date, divergences (module pur, exemples fictifs)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-securite-preremplissage.mjs
+
+      # --- verify-securite-validation.yml
+      - name: 'Fiche sécurité — règles de validation, amiante, empreinte canonique, signatures (modules purs, exemples fictifs)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-securite-validation.mjs
+
+      # --- verify-situation-avancement.yml
+      - name: 'Colonnes A à R, sous-totaux, cas inconnus, avenants, base recalée, litiges (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-situation-avancement.mjs
+      - name: 'Rattachement devis → chantier, dates de situation, onglet, policy de lecture (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-situation-avancement-donnees.mjs
+
+      # --- verify-sous-traitance-operation.yml
+      - name: 'Badge de l''opération, raccourci « Tout sous-traiter » (seul le mode d''exécution des chantiers change), page Opérations'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-sous-traitance-operation.mjs
+
+      # --- verify-sous-traitance-reglage.yml
+      - name: 'Bloc Exécution de la fiche chantier, création rapide du sous-traitant, champs sous-traitant des fournisseurs'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-sous-traitance-reglage.mjs
+
+      # --- verify-sous-traitance.yml
+      - name: 'Chantier sans réglage = interne, état de l''opération, TVA du sous-traitant, colonnes lues et écrites, migration purement additive'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-sous-traitance.mjs
+
+      # --- verify-tableau-de-bord-operation.yml
+      - name: 'Photo du bâtiment, notes et to-do des logements, mêmes écritures que Notes & To-do, mêmes valeurs d''avancement'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-tableau-de-bord-operation.mjs
+
+      # --- verify-validation-situation.yml
+      - name: 'Figer, relire à l''identique, versions corrigées, colonne D, reprise d''une validation interrompue (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-validation-situation.mjs
+
+  verify:
+    name: verify
+    needs: [rapides-1, rapides-2]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: 'Tous les lots de vérifications ont réussi'
+        env:
+          RESULTATS: ${{ toJSON(needs) }}
+        run: |
+          node -e 'const r = JSON.parse(process.env.RESULTATS || "{}"); const lots = Object.entries(r); for (const [lot, v] of lots) console.log(lot + " : " + v.result); const ko = lots.filter(([, v]) => v.result !== "success"); if (lots.length === 0 || ko.length) { console.error("ÉCHEC : lot(s) non réussi(s) : " + (ko.map(([l]) => l).join(", ") || "aucun lot")); process.exit(1); } console.log("OK — " + lots.length + " lot(s) réussi(s).");'

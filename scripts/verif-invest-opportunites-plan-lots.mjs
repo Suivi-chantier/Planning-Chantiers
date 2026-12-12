@@ -285,7 +285,7 @@ test("12. module pur ; façade ; journal ; workflow", () => {
   assert.ok(iC > 0 && iP > iC, "entrée après l'entrée « contraintes »");
   assert.ok(j.slice(j.lastIndexOf("\n  {\n", iP), iP).includes('date: "2026-12-10"'), "datée du 10/12/2026");
   assert.ok(iP > j.indexOf("Opportunités : e-mail de confirmation au prospect") && iP > j.indexOf("les informations publiées"), "après les entrées 3k et 3l");
-  assert.ok(lire(".github/workflows/verify-invest-opportunites-plan-lots.yml").includes("node scripts/verif-invest-opportunites-plan-lots.mjs"));
+  assert.ok(lire(".github/workflows/verifications.yml").includes("node scripts/verif-invest-opportunites-plan-lots.mjs"));
 });
 
 let ko = 0;

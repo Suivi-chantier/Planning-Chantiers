@@ -302,11 +302,12 @@ test("6. statique : page et bloc passent par les mêmes fonctions ; module pur ;
   // Registre, workflow, journal.
   const registre = lire("src/Renovation/blocsDuJour/registre.jsx");
   assert.match(registre, /materiaux_a_commander:\s*\{[^\n]*Composant: BlocMateriauxACommander \}/);
-  const wf = lire(".github/workflows/verify-organisation-jour.yml");
+  const wf = lire(".github/workflows/verifications.yml");
   assert.match(wf, /run: node scripts\/verif-bloc-materiaux-a-commander\.mjs/);
-  for (const ch of ["src/Renovation/commandesParSemaineV1.mjs", "src/Renovation/commandesParSemaineV1.js", "scripts/verif-bloc-materiaux-a-commander.mjs"]) {
-    assert.equal(wf.split(`'${ch}'`).length - 1, 2, `chemin surveillé (push + demande de fusion) : ${ch}`);
-  }
+  // Série unique « Vérifications » (regroupement, 12/12/2026) : lancée sur
+  // toute demande de fusion, sans filtre de chemins — chaque fichier est donc
+  // surveillé, y compris commandesParSemaineV1.mjs/.js et ce script.
+  assert.ok(!/^\s*paths(-ignore)?:/m.test(wf), "série lancée sans filtre de chemins (tous les fichiers surveillés)");
   assert.match(lire("src/Renovation/journalMaj.js"), /titre: "Tableau de bord : le bloc « Matériaux à commander » liste les articles à commander pour la semaine prochaine"/);
   // Lien du bloc : Commandes à passer (planning-commandes), filtré par rôle.
   assert.match(lire("src/Renovation/organisationJour.mjs"), /materiaux_a_commander: \["planning-commandes"\]/);

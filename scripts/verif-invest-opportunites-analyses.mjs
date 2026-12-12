@@ -186,7 +186,7 @@ test("12. pureté et branchements : pas d'horloge ni de base ; onglet branché ;
   assert.match(jsx, /analyser\(/); assert.match(jsx, /trierOpportunites/);
   assert.ok(!/from "(recharts|chart\.js|d3)/.test(jsx), "aucune dépendance de graphiques");
   assert.match(lire("src/Renovation/journalMaj.js"), /Invest : les analyses des opportunités/);
-  assert.match(lire(".github/workflows/verify-invest-opportunites-analyses.yml"), /verif-invest-opportunites-analyses\.mjs/);
+  assert.match(lire(".github/workflows/verifications.yml"), /verif-invest-opportunites-analyses\.mjs/);
 });
 
 console.log(`\n${ok} contrôles réussis`);

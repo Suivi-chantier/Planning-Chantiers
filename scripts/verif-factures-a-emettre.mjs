@@ -374,7 +374,7 @@ test("19. dispatcher et créneau pg_cron 8h15 Paris (été / hiver), simulation 
   assert.match(wf, /workflow_dispatch:/);
   assert.match(wf, /job="factures_a_emettre&simulation=1"/, "lancement à la main : simulation");
   assert.match(wf, /cron-dispatcher\?job=\$job/);
-  const verif = lire(".github/workflows/verify-factures-a-emettre.yml");
+  const verif = lire(".github/workflows/verifications.yml");
   assert.match(verif, /node scripts\/verif-factures-a-emettre\.mjs/);
 });
 

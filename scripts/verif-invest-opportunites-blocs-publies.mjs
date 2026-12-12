@@ -324,7 +324,7 @@ test("8. un seul module décide (informationsPubliees.mjs) ; modules purs ; faç
   const j = lire("src/Renovation/journalMaj.js");
   const i = j.indexOf("Plan v2 : saisie des contraintes"), k = j.indexOf("les informations publiées");
   assert.ok(i > 0 && k > i && j.slice(i, k).includes('date: "2026-12-10"'), "entrée du journal datée 2026-12-10, après l'entrée « contraintes »");
-  assert.ok(lire(".github/workflows/verify-invest-opportunites-blocs-publies.yml").includes("node scripts/verif-invest-opportunites-blocs-publies.mjs"));
+  assert.ok(lire(".github/workflows/verifications.yml").includes("node scripts/verif-invest-opportunites-blocs-publies.mjs"));
 });
 
 let ko = 0;

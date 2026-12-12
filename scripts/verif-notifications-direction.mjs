@@ -719,7 +719,7 @@ test("16. dispatcher (nouveaux jobs, tous les anciens conservés), aucune foncti
     "push_reportes", "push_simulation", "factures_a_emettre", "push_materiaux", "point_conducteurs", "alertes_chantiers"]) {
     assert.match(disp, new RegExp(`${job}:\\s*\\{`), `job ${job} conservé`);
   }
-  assert.match(lire(".github/workflows/verify-notifications-direction.yml"), /node scripts\/verif-notifications-direction\.mjs/);
+  assert.match(lire(".github/workflows/verifications.yml"), /node scripts\/verif-notifications-direction\.mjs/);
   assert.match(lire("src/Renovation/journalMaj.js"), /Encours fournisseurs : X € HT à payer/);
   const dir = sansCommentaires(lire("src/Renovation/notificationsDirectionV1.mjs"));
   assert.ok(!/supabase\.from|Date\.now|new Date\(\)|fetch\(/.test(dir), "module pur");
