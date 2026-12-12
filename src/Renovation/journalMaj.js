@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-12",
+    type: "amelioration",
+    titre: "Chiffrage : taux horaire, coefficient et totaux HT / TTC visibles sur chaque carte de la liste",
+    pages: [{ id: "info-client", label: "Chiffrage" }],
+    quoi: "Dans la liste des chiffrages (colonne de gauche), chaque carte affiche maintenant, sans avoir à l'ouvrir, le taux horaire de vente et le coefficient matériaux appliqués, ainsi que le total HT et le total TTC du devis. On compare ainsi les chiffrages d'un coup d'œil.",
+    comment: "Les montants sont exactement ceux de l'onglet Ouvrages (même calcul). Le taux et le coefficient sont ceux réellement appliqués aux lignes du devis : quand ils diffèrent d'un ouvrage à l'autre, la carte affiche une fourchette (par exemple « 70 à 80 €/h »). Un chiffrage sans ouvrage chiffré affiche « Aucun ouvrage chiffré » ; un devis sans taux de TVA affiche « TVA non choisie » au lieu d'un TTC ; des lignes encore sans prix font apparaître « (incomplet) » à côté du total HT. La carte du chiffrage ouvert se met à jour à chaque modification.",
+  },
+  {
+    date: "2026-12-12",
     type: "nouveaute",
     titre: "Opérations : badge « Sous-traitée » et bouton « Tout sous-traiter »",
     pages: [{ id: "operations", label: "Opérations" }],
