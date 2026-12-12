@@ -1,0 +1,30 @@
+name: Verify Copie des chantiers avec le mode d'exécution (chantiers sous-traités, tâche 6b)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - 'supabase/migrations/*miroir_chantiers_mode_execution*'
+      - 'sql/202612_miroir_chantiers_mode_execution*'
+      - 'src/Renovation/chantierNosEquipes*'
+      - 'src/Renovation/chantierActif*'
+      - 'src/Renovation/sousTraitance*'
+      - 'src/Renovation/PanneauAutreChose.jsx'
+      - 'src/Renovation/RapportMobile.jsx'
+      - 'scripts/verif-miroir-chantiers-mode-execution.mjs'
+      - '.github/workflows/verify-miroir-chantiers-mode-execution.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Migration limitée à la sauvegarde et aux deux fonctions, copie identique pour les internes, sous-traité écarté, sens inverse protégé
+        run: node scripts/verif-miroir-chantiers-mode-execution.mjs

@@ -461,3 +461,15 @@ colonnes `chantiers.mode_execution` (`interne` par défaut, ou `sous_traite`),
 Vérifié avant : colonnes, contraintes et index absents. Après : version
 enregistrée, 88 chantiers sur 88 en `interne`, aucun fournisseur sous-traitant.
 Fichier préparé sous 20261212090000, renommé pour correspondre.
+
+`20261212150000_miroir_chantiers_mode_execution.sql` — **NON appliquée**
+(projet « Chantiers sous-traités », tâche 6b ; réécrit deux fonctions et la
+copie planning_config « chantiers ») : la copie des chantiers tenue par la
+base porte `mode_execution` quand il ne vaut pas `interne` (copie identique
+pour les chantiers internes) ; `refonte_appliquer_chantiers` ne reprend
+jamais `mode_execution` de la copie (ni dans `donnees`, ni dans la colonne).
+Fonctions non SECURITY DEFINER, mêmes propriétaire, search_path et droits.
+Sauvegarde : `sauvegarde_20261212_miroir_chantiers` (1 ligne). Essai en
+transaction annulée : `sql/202612_miroir_chantiers_mode_execution_essai.sql`.
+Retour arrière : `sql/202612_miroir_chantiers_mode_execution_rollback.sql`.
+Vérification : `node scripts/verif-miroir-chantiers-mode-execution.mjs`.
