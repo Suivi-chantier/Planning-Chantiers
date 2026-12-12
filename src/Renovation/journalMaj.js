@@ -24,6 +24,38 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-12",
+    type: "amelioration",
+    titre: "Chiffrage : taux horaire, coefficient et totaux HT / TTC visibles sur chaque carte de la liste",
+    pages: [{ id: "info-client", label: "Chiffrage" }],
+    quoi: "Dans la liste des chiffrages (colonne de gauche), chaque carte affiche maintenant, sans avoir à l'ouvrir, le taux horaire de vente et le coefficient matériaux appliqués, ainsi que le total HT et le total TTC du devis. On compare ainsi les chiffrages d'un coup d'œil.",
+    comment: "Les montants sont exactement ceux de l'onglet Ouvrages (même calcul). Le taux et le coefficient sont ceux réellement appliqués aux lignes du devis : quand ils diffèrent d'un ouvrage à l'autre, la carte affiche une fourchette (par exemple « 70 à 80 €/h »). Un chiffrage sans ouvrage chiffré affiche « Aucun ouvrage chiffré » ; un devis sans taux de TVA affiche « TVA non choisie » au lieu d'un TTC ; des lignes encore sans prix font apparaître « (incomplet) » à côté du total HT. La carte du chiffrage ouvert se met à jour à chaque modification.",
+  },
+  {
+    date: "2026-12-12",
+    type: "nouveaute",
+    titre: "Chantier sous-traité : l'avancement se saisit en % directement sur chaque ouvrage",
+    pages: [{ id: "phasage-v2", label: "Phasage" }],
+    quoi: "Pour un chantier confié à un sous-traitant, plus besoin de créer des tâches sans nom pour le faire avancer : dans le Phasage, chaque ouvrage a son curseur et sa case en %. La production, l'avancement du chantier et de l'opération, le Bilan et les relevés suivent ce % comme pour n'importe quel chantier.",
+    comment: "Ouvrez le Phasage d'un chantier marqué « Sous-traité » : la vue Liste montre les lots puis les ouvrages, chacun avec son %. Faites glisser le curseur ou tapez le % puis Entrée ; l'enregistrement est automatique et daté du jour dans le journal d'avancement, à votre nom. Il n'y a ni colonne Tâches, ni autres vues, ni « Préparer le chantier » sur ces chantiers. Si un ouvrage a déjà des tâches créées à la main, le % affiché est son avancement actuel et la saisie s'applique à ces tâches (rien n'est supprimé, aucun % n'est perdu). Les chantiers internes ne changent pas.",
+  },
+  {
+    date: "2026-12-12",
+    type: "nouveaute",
+    titre: "Opérations : badge « Sous-traitée » et bouton « Tout sous-traiter »",
+    pages: [{ id: "operations", label: "Opérations" }],
+    quoi: "Une opération confiée à un sous-traitant se repère d'un coup d'œil : un badge « Sous-traitée » (tous ses chantiers sont sous-traités) ou « Partiellement sous-traitée » (une partie seulement) s'affiche en haut de la page de l'opération et sur sa carte dans la liste des opérations. Une opération faite par nos équipes n'a pas de badge, et rien ne change pour elle : aucun chiffre ni calcul n'est modifié.",
+    comment: "En haut de la page d'une opération, le bouton « Tout sous-traiter » passe tous ses chantiers en « Sous-traité » en une fois, après confirmation (les chantiers à l'étude ou perdus ne sont pas touchés). Le bouton « Tout repasser en interne » fait l'inverse ; le sous-traitant, le montant et les dates déjà saisis sont alors conservés. Le sous-traitant et le montant du contrat se règlent ensuite sur la fiche de chaque chantier. Boutons proposés aux administrateurs, aux conducteurs de travaux et aux chargés d'affaires.",
+  },
+  {
+    date: "2026-12-12",
+    type: "nouveaute",
+    titre: "Rapprochement factures : la facture d'un sous-traitant s'impute à son chantier, sans fausse alerte de TVA",
+    pages: [{ id: "rapprochement", label: "Rapprochement factures" }],
+    quoi: "Quand le fournisseur d'une facture est marqué « sous-traitant » dans sa fiche, l'écran le reconnaît : la facture n'a pas de bon de livraison, et ce n'est plus présenté comme un « BL manquant ». Ses lignes sont proposées en « Sous-traitance » et rattachées au chantier qu'il réalise, pour que la facture devienne le coût réel de ce chantier. Pour un sous-traitant en franchise (auto-entrepreneur) ou en autoliquidation, une facture sans TVA est normale : aucun écart ni point à vérifier n'est signalé sur la TVA. Les autres fournisseurs ne voient aucun changement.",
+    comment: "Après la lecture de la facture, une carte « Prestation sous-traitée » remplace la liste des BL. Le bouton « Imputer au chantier (sous-traitance) » ouvre la fenêtre habituelle : une ligne au montant HT de la facture, nature « Sous-traitance », et le chantier du sous-traitant déjà choisi s'il n'en a qu'un en cours (sinon, on le choisit comme d'habitude). Tout reste modifiable. Une fois créée, la facture s'enregistre et se valide sans écart. En franchise ou en autoliquidation, la mention « TVA non applicable (franchise) » ou « Autoliquidation » s'affiche sur la facture et dans sa fiche ; une TVA non lue est enregistrée à 0 € et le TTC égal au HT. La façon de comptabiliser la franchise et l'autoliquidation reste à faire confirmer par le comptable.",
+  },
+  {
+    date: "2026-12-12",
     type: "nouveaute",
     titre: "Chantiers sous-traités : on peut indiquer qu'un chantier est confié à un sous-traitant",
     pages: [{ id: "operations", label: "Opérations" }, { id: "admin", label: "Réglages" }],
@@ -37,6 +69,14 @@ export const JOURNAL_MAJ = [
     pages: [{ id: "validation", label: "Validation fin de journée" }, { id: "planning-commandes", label: "Commandes à passer" }, { id: "planning", label: "Planning semaine" }],
     quoi: "Un chantier marqué « Sous-traité » est réalisé par un sous-traitant, pas par nos ouvriers. Il disparaît donc des listes de travail de nos équipes : il n'est plus proposé quand on corrige ou répartit un compte rendu à la validation de fin de journée, il ne donne plus d'objectifs de la semaine, ses matériaux ne figurent plus dans les commandes à passer (page, blocs du jour, récapitulatif du vendredi, notification du matin), et dans l'espace ouvrier il n'apparaît plus dans la liste des chantiers, « Mes phases », les demandes de matériel ni les notes.",
     comment: "Rien ne change pour les chantiers réalisés par nos équipes. Le chantier sous-traité reste visible dans les opérations, la facturation, les visites de chantier, le Bilan et sa fiche. Les heures déjà saisies sur un chantier ne disparaissent d'aucun total : un compte rendu existant reste affiché avec son chantier. Le planning semaine et mensuel sera adapté dans une prochaine mise à jour.",
+  },
+  {
+    date: "2026-12-12",
+    type: "amelioration",
+    titre: "Phasage : on l'ouvre depuis la fiche chantier, et on revient à la fiche ou à l'opération",
+    pages: [{ id: "operations", label: "Opérations" }],
+    quoi: "Le phasage d'un chantier s'ouvre aussi depuis sa fiche : bouton « Phasage » en haut à droite, à côté de « Préparation PDF ». Il ouvre directement le phasage de ce chantier. Dans le Phasage, deux liens en haut à gauche du bandeau ramènent à la fiche du chantier ouvert (« Fiche chantier ») ou à la fiche de son opération (« Retour à l'opération »).",
+    comment: "Visible pour les personnes qui ont accès au Phasage (administrateurs, conducteurs de travaux, comptables). Le retour à l'opération n'apparaît que si le chantier est rattaché à une opération. Si une modification du phasage n'est pas encore enregistrée, une confirmation est demandée avant de quitter. Rien ne change dans les données.",
   },
   {
     date: "2026-12-12",

@@ -1,0 +1,311 @@
+# Projet : Tableau d'avancement des situations (remplace l'Excel de l'intervenante)
+
+Règles complètes : `CLAUDE.md`, section « Projets longs : travail en autonomie ».
+
+> Sections de François rédigées le 12/12/2026 à partir de la conversation avec
+> Claude, d'après le classeur `PROFERO_AVANCEMENT_2026_7.xlsx` de l'intervenante
+> (feuille « AVANCEMENT CHANTIER 301126 ») et un relevé sur la base du même
+> jour (annexe en fin de partie François). À relire et valider par François
+> avant de lancer le projet.
+
+---
+
+<!-- Sections de François : Claude ne les modifie jamais. -->
+
+## Objectif métier
+
+Chaque mois, et désormais aussi au 15 du mois, on fait une situation avec une
+intervenante extérieure. Quelques jours avant la réunion chiffres, elle envoie
+son classeur Excel (« tableau d'avancement ») et François le remplit à la main,
+ligne par ligne, en recopiant ce que l'application sait déjà : montant des
+devis, avancement, heures, pourcentage facturé, acomptes. C'est un double
+travail, et en réunion on découvre régulièrement une donnée mal recopiée ou
+oubliée.
+
+On veut que ce tableau soit produit par l'application :
+
+- un tableau propre dans États financiers → Avancement de chantier, qui se
+  remplit tout seul à la date de la situation (le 15 ou le dernier jour du
+  mois) à partir des données de l'appli ;
+- des contrôles avant la réunion, qui signalent ce qui est probablement faux
+  ou oublié (au lieu de le découvrir en réunion) ;
+- une situation que l'on valide, puis qui ne bouge plus (c'est la base du
+  « mois précédent » de la situation suivante) ;
+- un bouton « Exporter en Excel » qui produit un classeur au format de
+  l'intervenante, à lui envoyer avant la réunion.
+
+Le tableau actuel (saisi à la main dans un bloc JSON, rempli jusqu'au
+31/05/26 seulement) disparaît au profit du nouveau.
+
+## Règles et invariants
+
+**Colonnes : celles de l'intervenante, dans son ordre** (feuille « AVANCEMENT
+CHANTIER 301126 », colonnes A à R). Une ligne = un devis ProGBat (le devis
+principal d'un chantier et chacun de ses avenants ont chacun leur ligne, comme
+dans l'Excel). Les lignes sont regroupées par opération, avec un sous-total
+par opération, puis un TOTAL général.
+
+| Col. | Intitulé de l'Excel | Source dans l'application |
+|------|---------------------|---------------------------|
+| A | DEVIS | Code du devis ProGBat lié au chantier. Absent : « devis inconnu », jamais vide sans le dire. |
+| B | NOM DU CHANTIER | Nom du chantier dans l'appli ; pour un avenant : « AVENANT – » + libellé du devis. |
+| C | MONTANT TOTAL HT (A) | Montant HT du devis ProGBat (`progbat_deal_net_total`). Contrôle : écart avec le prix vendu du phasage. |
+| D | AVANCEMENT RÉEL au [situation précédente] | Repris tel quel de la situation précédente **validée**. Jamais recalculé. |
+| E | AVANCEMENT RÉEL au [date] | Avancement du chantier à la date de la situation, fin de journée : même calcul que la production du Bilan (journal d'avancement daté, `etatTachesALaDate` / `avancementOuvrageExact`, pondéré par le prix des ouvrages). Un avenant prend l'avancement de son chantier (pratique actuelle de l'Excel). |
+| F | TOTAL HT SELON AVANCEMENT RÉEL | C × E |
+| G | % D'AVANC. RÉEL | Sous-totaux seulement : F ÷ C |
+| H | % AVANC. MENSUEL | E − D |
+| I | TOTAL HT SELON AVANCEMENT MENSUEL | C × H (production de la période) |
+| J | % D'AVANC. RÉEL MENSUEL | Sous-totaux seulement : I ÷ C |
+| K | Heures réelles | Heures pointées sur le chantier, cumulées jusqu'à la date de la situation. |
+| L | Heures prévues | Heures prévues actuelles du phasage. |
+| M | Heures prévues avant modif. | Heures du devis d'origine (avant ajouts en cours de chantier). |
+| N | Ratio des heures | K ÷ L |
+| O | % facturé | Cumul des situations ProGBat émises jusqu'à la date (montant d'avancement de la dernière situation, avoirs déduits) ÷ C. |
+| P | % à provisionner (B) | E − O (négatif = facturé d'avance, affiché comme tel) |
+| Q | CA HT à provisionner (A) × (B) | C × P |
+| R | % acompte facturé | Σ des factures d'acompte ProGBat émises jusqu'à la date ÷ C. |
+
+Autres règles :
+
+- **Aucun recalcul parallèle** (invariant « même chiffre = même service ») :
+  l'avancement, les heures et le facturé viennent des modules existants
+  (`chantierFinance.mjs`, `facturesProgbatAffichage.mjs`,
+  `facturationOperation.mjs`). Le nouveau calcul est un module pur `.mjs`
+  qui les enchaîne, sans formule métier nouvelle hormis les colonnes
+  F, G, H, I, J, N, P, Q ci-dessus.
+- **Une impossibilité reste visible.** Avancement inconnu à la date (le
+  journal d'avancement commence après), devis introuvable, heures prévues
+  absentes : la case le dit (« inconnu au 30/11 », « pas de devis lié »),
+  jamais un 0.
+- **Chaque valeur montre sa source au survol** (« Avancement au 30/11 :
+  relevé du journal, 41 tâches ») et ce qui l'a produite.
+- **Une valeur peut être forcée à la main**, avec un motif obligatoire. Elle
+  reste marquée « forcée » (couleur + motif au survol) et l'export le signale
+  dans une colonne Remarque. Corriger la source (phasage, facture) reste la
+  voie normale ; forcer est l'exception.
+- **Situations datées** : le 15 et le dernier jour du mois. Tant qu'elle
+  n'est pas validée, une situation est un brouillon recalculé à chaque
+  ouverture. Une fois validée, ses valeurs sont enregistrées et ne bougent
+  plus, même si un avancement passé est corrigé ensuite.
+- **Correction après réunion** : on ne réécrit pas une situation validée ; on
+  crée une version corrigée (comme « 30/04/26 corrigé » aujourd'hui),
+  l'ancienne reste consultable. C'est la dernière version validée qui sert de
+  colonne D à la situation suivante.
+- **Lignes hors application** : un chantier qui n'existe pas dans l'appli
+  (litige ancien, chantier jamais créé) peut être ajouté comme ligne manuelle,
+  tous champs saisis, avec un badge « saisie manuelle » visible à l'écran et
+  dans l'export.
+- **Briollay : départ sur les chiffres de l'intervenante, puis évolution
+  par l'appli** (décision de François du 12/12/2026). Les avancements de
+  l'appli et de l'Excel ne concordent pas pour Briollay (appartements 1 à 7) ;
+  on garde comme base les valeurs de l'intervenante au 30/11/26 et l'appli
+  ajoute ensuite les points gagnés :
+  - avancement à la date = avancement de l'intervenante au 30/11/26
+    + (avancement de l'appli à la date − avancement de l'appli au 30/11/26),
+    plafonné à 100 % ;
+  - quand l'appli ne connaît pas l'avancement au 30/11 (appartements 6 et 7,
+    journal commencé le 07/12), les points gagnés se comptent à partir de la
+    première valeur connue du journal ;
+  - si les points de l'appli baissent, l'avancement ne baisse pas tout seul :
+    une alerte le signale et François décide ;
+  - % facturé (col. O) et % acompte (col. R) : valeurs de l'intervenante au
+    30/11/26, puis + les factures ProGBat émises après le 30/11 sur le devis
+    concerné ; les factures de Briollay sont rattachées au chantier
+    « BRIOLLAY » et non aux appartements, d'où ce rattachement par devis ;
+  - montant HT : devis ProGBat (identique à l'Excel) ;
+  - au survol, chaque valeur dit « base intervenante 30/11 + x points
+    gagnés dans l'appli ». Briollay reste dans le TOTAL, comme dans l'Excel.
+
+  Le mécanisme (base recalée à une date + points gagnés ensuite) est
+  générique : il doit pouvoir servir à un autre chantier si besoin, mais
+  seul Briollay l'utilise au départ.
+- **Chantiers en litige** : bloc séparé sous le TOTAL (comme « Litiges /
+  protocole en cours » dans l'Excel), non compté dans le total à provisionner.
+- **Chantiers finis** : un chantier passé en « terminé » sort du tableau des
+  chantiers en cours et va dans la liste « Chantiers finis », avec sa date de
+  fin (date du passage en terminé, `chantiers_statut_journal`). Un chantier
+  terminé dans la période apparaît encore dans la situation de cette période.
+- **Export Excel au format de l'intervenante** : une feuille
+  « AVANCEMENT CHANTIER JJMMAA » (colonnes A à R dans le même ordre, mêmes
+  intitulés avec les dates, blocs par opération, sous-totaux, TOTAL,
+  « TOTAL A PROVISIONNER », bloc litiges) et une feuille « CHANTIERS FINIS ».
+  Les colonnes calculées sont de **vraies formules Excel** (F = C × E, etc.)
+  pour qu'elle puisse travailler dessus ; formats % et € lisibles, en-têtes
+  et sous-totaux mis en forme. Le paquet `xlsx` 0.18.5 déjà installé n'écrit
+  pas la mise en forme : utiliser une bibliothèque qui le fait (exceljs par
+  exemple). Nom du fichier : `PROFERO_AVANCEMENT_JJMMAA.xlsx`.
+- **Les lecteurs actuels du % facturé ne doivent pas casser.** Aujourd'hui le
+  relevé journalier (`api/_partage/donneesFinanceChantiers.js`), le Bilan
+  semaine (`BilanSemaine.jsx`) et le diagramme financier
+  (`diagrammeFinancier.mjs`) lisent le % facturé dans l'ancien bloc
+  `planning_config.etats_financiers`, par NOM de chantier. Ils basculent sur
+  la nouvelle source dans une étape dédiée, avec tableau avant / après sur les
+  vrais chantiers.
+- **Rien n'est supprimé** : l'ancien bloc `etats_financiers` est conservé en
+  lecture (historique 31/12/25 → 31/05/26).
+- La page reste réservée aux mêmes rôles qu'aujourd'hui.
+
+## Hors périmètre
+
+- Le compte de résultat (CR) et le détail des frais généraux (FG) que
+  l'intervenante présente aussi en réunion : projet suivant. Ce projet doit
+  seulement exposer le « total à provisionner » et sa variation d'une
+  situation à l'autre, qui alimenteront la ligne « Avancement de chantiers »
+  du CR.
+- Les autres onglets de la page États financiers (Frais généraux, Achat,
+  Situation, Analyse financière).
+- La synchronisation ProGBat elle-même ; aucune écriture vers ProGBat.
+- Les formules d'avancement, d'heures et de facturation existantes : on les
+  lit, on ne les change pas.
+- La saisie de l'avancement des chantiers sous-traités (projet
+  `chantiers-sous-traites.md`) : ici on lit ce qu'il produira.
+- Corriger les données des chantiers (voir annexe) : le
+  projet les signale, François les corrige.
+
+## Description des étapes
+
+1. **Tableau calculé en lecture seule.** Nouvel onglet « Avancement de
+   chantier » : choix de la date de situation (15 ou fin de mois), tableau
+   colonnes A à R, regroupé par opération, sous-totaux, TOTAL, cartes en tête
+   (chantiers suivis, total marchés HT, production de la période, total à
+   provisionner). Source au survol de chaque case.
+   Tant que la base de Briollay n'est pas reprise (étape 5), ses lignes
+   affichent « base intervenante à reprendre », pas un chiffre.
+   *Preuve* : la situation au 30/11/26 recalculée par l'appli (hors
+   Briollay, dont la base sera par définition celle de l'Excel), comparée
+   ligne par ligne à la feuille « AVANCEMENT CHANTIER 301126 » de
+   l'intervenante, avec la liste des écarts et leur cause.
+
+2. **Contrôles avant réunion.** Bandeau « À vérifier avant la réunion »
+   au-dessus du tableau, chaque alerte cliquable vers la ligne concernée :
+   - chantier avec des heures pointées dans la période mais un avancement
+     inchangé ;
+   - avancement en baisse par rapport à la situation précédente ;
+   - heures réelles au-delà des heures attendues pour l'avancement (seuil de
+     dérive existant) ;
+   - montant du devis ProGBat différent du prix vendu du phasage ;
+   - avancement inconnu à la date (journal d'avancement trop récent) ;
+   - chantier en cours ou planifié avec un devis signé mais absent du
+     tableau ; facture ProGBat non rattachée à un chantier ;
+   - facturé au-delà de l'avancement (provision négative) — information ;
+   - Briollay : points d'avancement de l'appli en baisse depuis la base.
+   *Preuve* : la liste des alertes sur la situation du 30/11, relue avec
+   François.
+
+3. **Valider une situation.** Bouton « Valider la situation » (enregistre
+   toutes les valeurs, date et auteur), version corrigée, valeur forcée avec
+   motif, lignes manuelles, bloc litiges, liste des chantiers finis.
+   *Preuve* : une situation de test validée puis corrigée ; la version
+   d'origine reste lisible à l'identique.
+
+4. **Export Excel.** Bouton « Exporter en Excel » sur une situation (brouillon
+   ou validée ; un brouillon est marqué « PROVISOIRE » dans le fichier).
+   *Preuve* : le fichier du 30/11 exporté, ouvert, formules qui recalculent,
+   comparé visuellement au classeur de l'intervenante.
+
+5. **Reprise de l'historique récent.** Import des situations 31/10/26,
+   15/11/26 et 30/11/26 depuis le classeur de l'intervenante, comme
+   situations validées, pour que la situation du 15/12 ait sa colonne
+   « avancement précédent ». (Arrêt obligatoire avant l'import réel.)
+   Les valeurs Briollay du 30/11/26 deviennent sa base de départ.
+   *Preuve* : les trois situations importées affichent les mêmes totaux que
+   l'Excel (total marchés, total à provisionner).
+
+6. **Bascule et retrait de l'ancien tableau.** Les lecteurs du % facturé
+   passent sur la nouvelle source ; l'ancien onglet saisi à la main
+   disparaît ; le bloc JSON reste en base.
+   *Preuve* : tableau avant / après du % facturé et de la « situation à
+   facturer » sur tous les chantiers actifs.
+
+## Validation automatique
+
+Règle par défaut de `CLAUDE.md`. En plus : l'étape 6 attend l'accord de
+François (elle change des chiffres affichés ailleurs dans l'appli), avec le
+tableau avant / après sous les yeux.
+
+## Annexe — relevé du 12/12/2026 (base réelle vs Excel du 30/11/26)
+
+Ce qui se lit déjà correctement dans l'appli (même valeur que l'Excel) :
+
+- **Montants HT** : le montant du devis ProGBat est identique à la colonne C
+  pour Fourmond (001, 101, 102, communs), Kathleen et ses deux avenants,
+  Montillers (4 logements), Louison (4), Fougeray, Prod'homme, Giquello.
+- **Avancement au 30/11** (relevé journalier) : Fourmond 001 82 % (Excel
+  81 %), 101 75 % (75 %), 102 74 % (74 %), Kathleen 74 % (74 %),
+  Tourbouton 101 54 % (54 %), 102 43 % (43 %), Montillers studio 2 % (2 %).
+- **% acompte (col. R)** = factures d'acompte ProGBat ÷ devis : 70 % Fourmond,
+  Montillers ; 50 % Louison — comme l'Excel.
+- **% facturé (col. O)** = montant d'avancement de la dernière situation
+  ProGBat ÷ devis : Fourmond 001 34 358,05 / 40 421,23 = 85 % (Excel 85 %).
+
+Écarts à expliquer (à l'étape 1, ligne par ligne) :
+
+- **Briollay** (raison de la base recalée) : au 30/11, l'appli donne 45 à
+  56 % d'avancement par appartement, l'Excel 71 à 82 % (22 % pour les lots 6
+  et 7) ; les factures sont sur le chantier « BRIOLLAY », pas sur les
+  appartements.
+- **Montillers** : T2 côté T3 19 % dans l'appli contre 15 % ; T3 24 % contre
+  23 % ; T2 côté studio 0 % contre 1 %.
+- **Kathleen** : % facturé 85 % dans l'appli contre 82 %.
+- **Noms** : « CAP INVEST / LOT 101 / SALLE » et « LOT 102 / GARAGE » de
+  l'Excel sont Tourbouton 101 et 102 dans l'appli (montants différents :
+  20 616 € contre 21 321,77 €, 16 957,65 € contre 17 304,44 €).
+- **Absents ou à statuer dans l'appli** : REMPLACEMENT PARIS (15 450,03 €,
+  introuvable) ; LANDAIS (« à l'étude » dans l'appli, en cours dans l'Excel) ;
+  GIQUELLO (le chantier actif n'a pas de phasage, celui qui en a un est
+  archivé) ; METOIS (en cours à 97 % dans l'appli, en litige dans l'Excel) ;
+  CHARRIER et DOUAULT (litiges, absents de l'appli → lignes manuelles).
+
+Erreurs de formules relevées dans l'Excel actuel (raison de plus pour ne plus
+le remplir à la main) : I56, I58, I60, I62 additionnent les mauvaises lignes ; F30 oublie la ligne 29
+(faux plafond Kathleen) ; I54 oublie les lignes 47, 48 et 53, et le
+sous-total F54 du bloc Fougeray n'existe pas (G54 divise une case vide).
+
+---
+
+<!-- Sections de Claude : mises à jour après chaque tâche et avant tout arrêt. -->
+
+## Tâches
+
+Une tâche = une demande de fusion qui fonctionne seule. « Contrôles » = tous
+les contrôles GitHub verts, puis mise en ligne seule (règle par défaut).
+
+| N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
+|----|-------|--------|------------|--------------------|-------------------|
+| 1a | Module de calcul pur `situationAvancement.mjs` : une ligne par devis (colonnes A à R), regroupement par opération, sous-totaux, TOTAL, bloc litiges, mécanisme générique « base recalée + points gagnés ». Enchaîne les modules existants, aucune formule nouvelle hors F, G, H, I, J, N, P, Q. Script `verif-situation-avancement.mjs` branché dans un workflow. Aucun écran. | à faire | Contrôles | Script de vérification vert sur GitHub ; cas « inconnu », « pas de devis lié », « base à reprendre » couverts (données fictives). | — |
+| 1b | Lecture des données réelles + nouvel onglet en lecture seule (date 15 / fin de mois, tableau A à R, cartes, source au survol). L'ancien onglet reste visible sous le nom « Avancement (ancien) » jusqu'à la tâche 6b. Briollay : « base intervenante à reprendre ». | à faire | Contrôles | Comparaison ligne par ligne, sur la base réelle, de la situation au 30/11/26 avec la feuille « AVANCEMENT CHANTIER 301126 » (hors Briollay), écarts expliqués dans le compte rendu. | — |
+| 2 | Contrôles avant réunion : alertes calculées dans un module pur + bandeau cliquable au-dessus du tableau. | à faire | Contrôles | Liste réelle des alertes au 30/11/26 dans le compte rendu, à relire avec François. | — |
+| 3a | Migration : tables des situations (situation datée, version, statut, auteur ; valeurs figées par ligne ; valeurs forcées avec motif ; lignes manuelles ; base recalée par chantier). Chaque table reçoit `profero_collaborateurs_seulement`. | à faire | Migration purement additive, vérifiée | Migration enregistrée comme appliquée, policy présente sur chaque table, application qui s'ouvre. | — |
+| 3b | Valider une situation et créer une version corrigée ; colonne D lue sur la dernière version validée ; une situation validée s'affiche depuis ses valeurs figées. | à faire | Contrôles | Situation de test validée puis corrigée ; la version d'origine relue à l'identique (puis supprimée de la base). | — |
+| 3c | Valeurs forcées avec motif, lignes manuelles, bloc litiges, liste « Chantiers finis » (date de passage en terminé). | à faire | Contrôles | Démonstration sur une situation de test, puis nettoyage. | — |
+| 4 | Export Excel au format de l'intervenante (exceljs) : feuille « AVANCEMENT CHANTIER JJMMAA » avec formules, feuille « CHANTIERS FINIS », mention « PROVISOIRE » pour un brouillon, colonne Remarque. | à faire | Contrôles | Fichier du 30/11/26 exporté et relu (formules recalculées, totaux), comparé au classeur de l'intervenante. | — |
+| 5a | Script d'import des situations 31/10/26, 15/11/26 et 30/11/26 du classeur, et de la base Briollay au 30/11/26 — simulation seule (transaction annulée). | à faire | Contrôles | Simulation : totaux (marchés, à provisionner) identiques à l'Excel pour chaque situation. | — |
+| 5b | Import réel des trois situations et de la base Briollay. | à faire | **Arrêt obligatoire** (reprise de données) | Totaux en base identiques à l'Excel ; Briollay affiche « base intervenante 30/11 + x points ». | — |
+| 6a | Bascule des lecteurs du % facturé (relevé journalier, Bilan semaine, diagramme financier) sur la nouvelle source. | à faire | **Accord de François** (étape 6) | Tableau avant / après du % facturé et de la « situation à facturer » sur tous les chantiers actifs. | — |
+| 6b | Retrait de l'ancien onglet saisi à la main ; bloc `etats_financiers` conservé en base. Entrée dans `journalMaj.js`. | à faire | Contrôles | Ancien onglet absent, bloc JSON toujours présent en base. | — |
+
+## Journal des décisions
+
+- **12/12/2026 — lancement.** François a transmis le fichier projet dans la
+  conversation : vaut validation et lancement. Fichier créé dans
+  `docs/projets/tableau-avancement-situations.md`.
+- **12/12/2026 — classeur source.** Le classeur `PROFERO_AVANCEMENT_2026_7.xlsx`
+  cité n'est pas dans le dépôt. Le Drive contient « PROFERO AVANCEMENT
+  2026.xlsx » modifié le 02/12/2026, qui porte bien la feuille « AVANCEMENT
+  CHANTIER 301126 » (première ligne : Briollay lot 1, 22 386,40 €, 78 %) :
+  c'est lui qui sert de référence. Il ne contient pas de feuille
+  « AVANCEMENT CHANTIER 151126 » (seulement « DETAIL.CHANT. KATHLEEN /
+  FOURMOND 151126 ») : la situation du 15/11 à importer à l'étape 5 est à
+  chercher ailleurs (Google Sheet « PROFERO AVANCEMENT 2026 (4) » du 16/11 ?).
+  À traiter en tâche 5a ; question à François si introuvable.
+- **12/12/2026 — étape 1 coupée en deux** (1a module de calcul seul, 1b
+  données réelles et écran) et **étapes 3 et 5 coupées en trois et deux** :
+  `EtatsFinanciers.jsx` fait près de 6 900 lignes, une tâche unique serait trop
+  grosse pour une session ; l'import réel (5b) est un arrêt obligatoire
+  distinct de sa simulation (5a).
+- **12/12/2026 — ancien onglet conservé jusqu'à 6b**, renommé « Avancement
+  (ancien) », pour ne rien retirer avant la bascule des lecteurs du % facturé.
+  Page et rôles inchangés : aucun changement de `src/access.js`.
+
+## Comptes rendus

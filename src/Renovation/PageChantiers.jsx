@@ -140,7 +140,7 @@ import {
   ChevronLeft, ChevronRight, ExternalLink, X, Check, ClipboardList,
   Wallet, Banknote, Receipt, TrendingDown, TrendingUp,
   Clock, Search, Package, Calendar, Info, StickyNote, Bold, Italic, Underline,
-  Palette, List, ListOrdered, ShieldCheck, Upload, Paperclip, Send, FileDown,
+  Palette, List, ListOrdered, ShieldCheck, Upload, Paperclip, Send, FileDown, ListChecks,
   LayoutDashboard, ChartBar, Gauge, ChevronDown, AlertTriangle, Activity,
 } from "lucide-react";
 
@@ -1906,7 +1906,7 @@ function NotesChantier({ chantierId, T, accent }) {
 }
 
 // ─── PAGE PRINCIPALE ──────────────────────────────────────────────────────────
-export default function PageChantiers({ chantiers = [], setChantiers, saveConfig, tauxHoraires = {}, tauxMOPrev = 0, tauxFG = null, T, profil = null, branch = "renovation", initialSelectedId = null, ongletDemande = null, onSelectionConsumed, onOuvrirOperation = null, peutVoirTodos = false }) {
+export default function PageChantiers({ chantiers = [], setChantiers, saveConfig, tauxHoraires = {}, tauxMOPrev = 0, tauxFG = null, T, profil = null, branch = "renovation", initialSelectedId = null, ongletDemande = null, onSelectionConsumed, onOuvrirOperation = null, onOuvrirPhasage = null, peutVoirTodos = false }) {
   const acc = getBranchAccent(branch);
   const [phasages, setPhasages]         = useState([]);
   // P9 : pointages globaux (tous chantiers) pour dériver heures réelles + coût MO
@@ -3455,6 +3455,16 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
           // qui reste dans le bloc Référence financière.
           const actions = (
             <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", justifyContent: isMobileFiche ? "flex-start" : "flex-end" }}>
+              {/* 12/12/2026 : le Phasage n'est plus dans le menu ; il s'ouvre
+                  d'ici (absent si le rôle n'a pas la page Phasage). */}
+              {onOuvrirPhasage && selectedChantier && (
+                <button onClick={() => onOuvrirPhasage(selectedChantier.id)}
+                  title={`Ouvrir le phasage du chantier ${selectedChantier.nom || ""}`}
+                  style={btnHero}>
+                  <Icon as={ListChecks} size={15}/>
+                  Phasage
+                </button>
+              )}
               <button onClick={exporterPreparationPDF} disabled={prepPdfBusy}
                 title="Imprimer la préparation du chantier : phases, ouvrages, tâches et matériaux — le même document que l'espace ouvrier, sans aucun chiffre financier"
                 style={{ ...btnHero, opacity: prepPdfBusy ? 0.7 : 1, cursor: prepPdfBusy ? "default" : "pointer" }}>

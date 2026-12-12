@@ -19,7 +19,13 @@ const txt = (v) => (v == null ? "" : String(v));
 export default function ConfirmationLignesBl({
   titre, etat, message, erreur, lecture, controle, montantBl, toleranceHt = 0.05, chantiers = [], propositions, lots = [],
   alertes = [], libelleValider = "Créer la commande", T, acc, onConfirmer, onAnnuler, enregistrement,
+  // Nature proposée par défaut pour chaque ligne (modifiable) : « materiaux »,
+  // ou « sous_traitance » pour la facture d'un sous-traitant
+  // (facturesSousTraitant.mjs). Explication de la proposition de chantier :
+  // par défaut, la référence client.
+  natureDefaut = "materiaux", texteProposition = null,
 }) {
+  const natureInitiale = natureSaisie(natureDefaut);
   const [chantierCommun, setChantierCommun] = useState(propositions?.propose || "");
   const [repartir, setRepartir] = useState(false);
   const [erreurLot, setErreurLot] = useState("");
@@ -27,13 +33,13 @@ export default function ConfirmationLignesBl({
     const g = guessLotId(l.libelle || "");
     return {
       ...l, quantite: txt(l.quantite), prix_unitaire: txt(l.prix_unitaire), prix_total: txt(l.prix_total),
-      chantier_id: "", lot_id: g && lots.some(x => x.id === g) ? g : "", nature: "materiaux",
+      chantier_id: "", lot_id: g && lots.some(x => x.id === g) ? g : "", nature: natureInitiale,
     };
   }));
   const setLigne = (i, patch) => setLignes(prev => prev.map((l, j) => (j === i ? { ...l, ...patch } : l)));
   const diviser = (i) => { setLignes(prev => { const n = [...prev]; n.splice(i, 1, ...diviserLigne(prev[i])); return n; }); setRepartir(true); };
   const supprimer = (i) => setLignes(prev => prev.filter((_, j) => j !== i));
-  const ajouter = () => setLignes(prev => [...prev, { reference: "", libelle: "", quantite: "", unite: "U", prix_unitaire: "", prix_total: "", chantier_id: "", lot_id: "", nature: "materiaux" }]);
+  const ajouter = () => setLignes(prev => [...prev, { reference: "", libelle: "", quantite: "", unite: "U", prix_unitaire: "", prix_total: "", chantier_id: "", lot_id: "", nature: natureInitiale }]);
 
   const chantierDe = (l) => (repartir ? l.chantier_id : chantierCommun) || null;
   const verif = useMemo(() => preparerLignesBl(lignes, montantBl, toleranceHt), [lignes, montantBl, toleranceHt]);
@@ -115,7 +121,7 @@ export default function ConfirmationLignesBl({
                         </div>
                       )}
                       {propositions?.propose && String(chantierCommun) === String(propositions.propose) && (
-                        <div style={{ fontSize: FONT.xs.size, color: T.textSub, marginBottom: 6 }}>Proposé d'après la référence client « {lecture.reference_client} » — modifiable.</div>
+                        <div style={{ fontSize: FONT.xs.size, color: T.textSub, marginBottom: 6 }}>{texteProposition || <>Proposé d'après la référence client « {lecture.reference_client} » — modifiable.</>}</div>
                       )}
                       <select value={chantierCommun} onChange={e => setChantierCommun(e.target.value)} style={inp}>
                         <option value="">— Chantier (toutes les lignes) —</option>

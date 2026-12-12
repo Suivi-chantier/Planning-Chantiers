@@ -1,0 +1,24 @@
+name: Verify Tableau d'avancement des situations — module de calcul
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'scripts/verif-situation-avancement.mjs'
+      - '.github/workflows/verify-situation-avancement.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Colonnes A à R, sous-totaux, cas inconnus, avenants, base recalée, litiges (données fictives)
+        run: node scripts/verif-situation-avancement.mjs
