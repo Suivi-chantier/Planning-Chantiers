@@ -3479,6 +3479,7 @@ export default function PageInfoClient({ T, branch = "renovation", chantiers = [
       {parcours && (
         <ParcoursChiffrage T={T} operations={operationsL2} clients={clientsL2} collab={collabL2}
           projet={parcours.mode === "rattacher" ? infos : null}
+          chantiers={chantiers} projets={projets} liensParProjet={liens.parProjet}
           setChantiers={setChantiers}
           onClientCree={(c) => setClientsL2(l => [...l.filter(x => x.id !== c.id), c])}
           onOperationsModifiees={(op) => setOperationsL2(l => l.some(o => o.id === op.id) ? l.map(o => o.id === op.id ? { ...o, ...op } : o) : [...l, op])}

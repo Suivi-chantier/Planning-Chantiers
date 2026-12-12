@@ -11,6 +11,12 @@
 //
 // Ce composant crée l'opération et le chantier ; la page Chiffrage crée ou
 // met à jour le chiffrage et pose le lien (onValider).
+//
+// Avenants en branche, tâche 2 : à l'étape Chantier, « Devis classique » (par
+// défaut) ou « Avenant à un chantier existant » de l'opération choisie.
+// L'avenant reprend client, chargé d'affaires, adresse et logement du chantier
+// initial (l'adresse est lue sur le chiffrage de celui-ci) et reçoit un nom
+// automatique modifiable. Règles : avenants.mjs (module pur).
 // ─────────────────────────────────────────────────────────────────────────────
 import React, { useMemo, useState } from "react";
 import { FONT, RADIUS } from "../constants";
@@ -23,12 +29,15 @@ import { chargerChantiers, creerOperation, modifierOperationCommercial, sauverCh
 import { libelleClient } from "./clientsDonnees.js";
 import { Asterisque, ChoixClient, ChoixChargeAffaires, FicheClientModal, ListeManquants } from "./ComposantsCommerciaux.jsx";
 import { ChoixClientProgbatModal } from "./ClientsProgbat.jsx";
+import { ChoixTypeChantier, useChantiersAvecArchives } from "./CreationDepuisOperations.jsx";
+import { choixAvenantCreation, heritageAvenant, nomAvenantPropose, adresseChiffrageDe } from "./avenants.js";
+import { copierAdresseCarteAvenant } from "./chantiersDonnees.js";
 
 const slug = (s) => String(s || "chantier").trim().toLowerCase().replace(/\s+/g, "-").slice(0, 40);
 
 export default function ParcoursChiffrage({
   T, operations = [], clients = [], collab = { collaborateurs: [], complete: true },
-  projet = null, operationInitiale = null, setChantiers, onClientCree, onOperationsModifiees, onClose, onValider,
+  projet = null, operationInitiale = null, chantiers = [], projets = [], liensParProjet = null, setChantiers, onClientCree, onOperationsModifiees, onClose, onValider,
 }) {
   const c = { surface: T.surface, border: T.border, text: T.text, textSub: T.textSub, textMuted: T.textMuted, card: T.card || "rgba(255,255,255,0.04)" };
   const lbl = { display: "block", fontSize: 11, fontWeight: 700, color: c.textSub, marginBottom: 5, textTransform: "uppercase", letterSpacing: .5 };
@@ -62,16 +71,49 @@ export default function ParcoursChiffrage({
   const [busy, setBusy] = useState(false);
   const [erreur, setErreur] = useState("");
 
+  // Avenant (tâche 2)
+  const tousChantiers = useChantiersAvecArchives(chantiers);
+  const choixAvenant = useMemo(() => choixAvenantCreation(tousChantiers, op?.id, { nouvelleOperation: nouvelleOp }), [tousChantiers, op?.id, nouvelleOp]);
+  const [avenant, setAvenant] = useState(false);
+  const [initialId, setInitialId] = useState("");
+  const [libelleAvenant, setLibelleAvenant] = useState("");
+  const estAv = avenant && choixAvenant.possible;
+  const initial = estAv ? choixAvenant.candidats.find((x) => x.id === initialId) || null : null;
+  const heritage = initial ? heritageAvenant(initial, op) : null;
+  const nomPropose = initial ? nomAvenantPropose(tousChantiers, initial, libelleAvenant) || "" : "";
+  const choisirInitial = (id) => {
+    setInitialId(id);
+    const a = adresseChiffrageDe(id, projets, liensParProjet);
+    if (!a) return;
+    // Nouveau chiffrage : on reprend l'adresse et le logement du chantier
+    // initial ; chiffrage existant (rattacher) : seulement les champs vides.
+    setCh((x) => {
+      const n = { ...x };
+      ["adresse", "adresse_complement", "code_postal", "ville", "reference_logement", "type_logement"].forEach((k) => {
+        if (a[k] && (!projet || !String(x[k] || "").trim())) n[k] = a[k];
+      });
+      return n;
+    });
+  };
+
   const majCh = (k, v) => setCh((x) => ({ ...x, [k]: v }));
   const nomOperation = nouvelleOp ? opNom.trim() : (op?.nom || "");
-  const nomChantier = ch.nom.trim() || [nomOperation, ch.reference_logement.trim()].filter(Boolean).join(" — ");
-  const chargeEffectif = charge.id ? charge : (op?.charge_affaires_id ? { id: op.charge_affaires_id, nom: op.charge_affaires_nom } : { id: null, nom: null });
-  const clientEffectifId = clientId || op?.client_id || "";
+  const nomChantier = estAv ? (ch.nom.trim() || nomPropose)
+    : ch.nom.trim() || [nomOperation, ch.reference_logement.trim()].filter(Boolean).join(" — ");
+  const chargeAvenant = heritage?.charge_affaires_id ? { id: heritage.charge_affaires_id, nom: heritage.charge_affaires_nom } : null;
+  const chargeEffectif = chargeAvenant || (charge.id ? charge : (op?.charge_affaires_id ? { id: op.charge_affaires_id, nom: op.charge_affaires_nom } : { id: null, nom: null }));
+  // Client du chantier initial ; fiche absente de la liste : on laisse choisir (rien d'inventé).
+  const clientAvenantId = heritage?.client_id && clients.some((x) => x.id === heritage.client_id) ? heritage.client_id : "";
+  const clientEffectifId = clientAvenantId || clientId || op?.client_id || "";
   const clientChoisi = clients.find((x) => x.id === clientEffectifId) || null;
 
   const controleEtape = (n) => {
     if (n === 1) return (nouvelleOp ? !opNom.trim() : !op) ? [{ libelle: "Choisir une opération ou en créer une (nom obligatoire)" }] : [];
-    if (n === 2) return controlerFiche("chantier", { ...ch, chantier_id: "nouveau", charge_affaires_id: chargeEffectif.id || "" });
+    if (n === 2) return [
+      ...(estAv && !initial ? [{ libelle: "Choisir le chantier initial de l'avenant" }] : []),
+      ...(estAv && !nomChantier ? [{ libelle: "Nom de l'avenant" }] : []),
+      ...controlerFiche("chantier", { ...ch, chantier_id: "nouveau", charge_affaires_id: chargeEffectif.id || "" }),
+    ];
     if (n === 3) {
       if (!clientChoisi) return [{ libelle: "Choisir ou créer le client" }];
       return controlerFiche("client", clientChoisi);
@@ -117,9 +159,15 @@ export default function ParcoursChiffrage({
         statut: STATUT_A_L_ETUDE, operation_id: operation.id,
         ...(operation.client_id && operation.client_id !== clientChoisi.id ? { client_id: clientChoisi.id } : {}),
         ...(chargeEffectif.id && operation.charge_affaires_id !== chargeEffectif.id ? { charge_affaires_id: chargeEffectif.id, charge_affaires_nom: chargeEffectif.nom } : {}),
+        // Avenant : lien vers le chantier initial (+ client / chargé propres à celui-ci).
+        ...(heritage ? heritage.champs : {}),
       };
       const r2 = await sauverChantiers([nouveau]);
       if (r2?.erreurs?.length) throw new Error(`Création du chantier impossible : ${r2.erreurs.join(" ; ")}`);
+      if (initial) {
+        const ra = await copierAdresseCarteAvenant(initial.id, chantierId);
+        if (!ra.ok) console.warn("Copie de l'adresse du chantier initial échouée :", ra.erreur);
+      }
       if (setChantiers) setChantiers(await chargerChantiers());
       // ── 3. Chiffrage (créé ou rattaché par la page)
       const r3 = await onValider({ operation, chantierId, client: clientChoisi, chantier: { ...ch, nom: nomChantier } });
@@ -184,6 +232,30 @@ export default function ParcoursChiffrage({
 
         {etape === 2 && (
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+            <div style={{ gridColumn: "1 / -1" }}>
+              <ChoixTypeChantier T={T} avenant={estAv} choix={choixAvenant} onChange={setAvenant} />
+            </div>
+            {estAv && (
+              <>
+                <div>
+                  <label style={lbl}>Chantier initial<Asterisque /></label>
+                  <select style={{ ...inp, cursor: "pointer" }} value={initialId} onChange={(e) => choisirInitial(e.target.value)}>
+                    <option value="">— Choisir le chantier initial —</option>
+                    {choixAvenant.candidats.map((x) => <option key={x.id} value={x.id}>{x.nom}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label style={lbl}>Objet de l'avenant</label>
+                  <input style={inp} value={libelleAvenant} onChange={(e) => setLibelleAvenant(e.target.value)} placeholder="Faux plafond entrée" />
+                </div>
+                {initial && (
+                  <div style={{ gridColumn: "1 / -1", fontSize: FONT.xs.size + 1, color: c.textMuted, lineHeight: 1.5 }}>
+                    L'avenant reprend le client, le chargé d'affaires, l'adresse et le logement de « {initial.nom} »
+                    {adresseChiffrageDe(initial.id, projets, liensParProjet) ? "" : " (aucun chiffrage rattaché à ce chantier : adresse à saisir)"}.
+                  </div>
+                )}
+              </>
+            )}
             {champ("Référence du logement", "reference_logement", ["chantier", "reference_logement"], { placeholder: "T2 - R+2" })}
             <div>
               <label style={lbl}>Type de logement</label>
@@ -194,7 +266,10 @@ export default function ParcoursChiffrage({
             </div>
             <div style={{ gridColumn: "1 / -1" }}>
               <label style={lbl}>Nom du chantier dans l'application</label>
-              <input style={inp} value={ch.nom} onChange={(e) => majCh("nom", e.target.value)} placeholder={nomChantier || "Opération — référence"} />
+              <input style={inp} value={ch.nom} onChange={(e) => majCh("nom", e.target.value)} placeholder={nomChantier || (estAv ? "Choisissez le chantier initial" : "Opération — référence")} />
+              {estAv && nomPropose && !ch.nom.trim() && (
+                <div style={{ fontSize: FONT.xs.size + 1, color: c.textMuted, marginTop: 4 }}>Nom automatique : « {nomPropose} ». Modifiable avant de valider.</div>
+              )}
             </div>
             {champ("Adresse du chantier", "adresse", ["chantier", "adresse"], { span: true, placeholder: "12 rue des Lilas" })}
             {champ("Complément", "adresse_complement", null, { placeholder: "Escalier A" })}
@@ -202,10 +277,12 @@ export default function ParcoursChiffrage({
             {champ("Ville", "ville", ["chantier", "ville"], { placeholder: "Angers" })}
             <div style={{ gridColumn: "1 / -1" }}>
               <label style={lbl}>Chargé d'affaires<Asterisque /></label>
-              <ChoixChargeAffaires T={T} collaborateurs={collab.collaborateurs} complete={collab.complete}
+              {chargeAvenant ? (
+                <div style={{ fontSize: FONT.sm.size, color: c.text }}>{chargeAvenant.nom || "compte introuvable"} <span style={{ color: c.textMuted }}>— repris du chantier initial</span></div>
+              ) : <ChoixChargeAffaires T={T} collaborateurs={collab.collaborateurs} complete={collab.complete}
                 valeur={charge.id || ""} nomEnregistre={charge.nom || ""}
                 heritage={op?.charge_affaires_id ? (op.charge_affaires_nom || "compte introuvable") : null}
-                onChange={setCharge} />
+                onChange={setCharge} />}
             </div>
           </div>
         )}
@@ -213,10 +290,16 @@ export default function ParcoursChiffrage({
         {etape === 3 && (
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             <label style={{ ...lbl, marginBottom: 0 }}>Client<Asterisque /></label>
-            <ChoixClient T={T} clients={clients} valeur={clientId}
-              heritage={op?.client_id ? (libelleClient(clients.find((x) => x.id === op.client_id)) || "client introuvable") : null}
-              onChange={(id) => setClientId(id || "")} onNouveau={() => setFicheOuverte(true)}
-              onProgbat={() => setChoixProgbat(true)} />
+            {clientAvenantId ? (
+              <div style={{ fontSize: FONT.sm.size, color: c.text }}>
+                {libelleClient(clientChoisi)} <span style={{ color: c.textMuted }}>— repris du chantier initial « {initial?.nom} »</span>
+              </div>
+            ) : (
+              <ChoixClient T={T} clients={clients} valeur={clientId}
+                heritage={op?.client_id ? (libelleClient(clients.find((x) => x.id === op.client_id)) || "client introuvable") : null}
+                onChange={(id) => setClientId(id || "")} onNouveau={() => setFicheOuverte(true)}
+                onProgbat={() => setChoixProgbat(true)} />
+            )}
             {choixProgbat && (
               <ChoixClientProgbatModal T={T} onClose={() => setChoixProgbat(false)}
                 onChoisi={(client) => { setChoixProgbat(false); onClientCree?.(client); setClientId(client.id); }} />

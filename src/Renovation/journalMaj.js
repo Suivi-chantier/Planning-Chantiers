@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-12",
+    type: "nouveaute",
+    titre: "Avenants : un nouveau chantier peut être déclaré « avenant » d'un chantier existant",
+    pages: [{ id: "info-client", label: "Chiffrage" }, { id: "operations", label: "Opérations" }, { id: "chantiers", label: "Fiche chantier" }],
+    quoi: "Un avenant n'est plus créé comme un logement de plus : on dit dès la création qu'il complète un chantier existant (par exemple « Faux plafond entrée » pour KATHLEEN T2). L'avenant reste un chantier à part entière (phasage, planning, facturation), mais l'application sait de quel chantier initial il dépend. C'est la première étape : l'affichage en branche sous le chantier initial et le retrait des compteurs de logements arrivent ensuite.",
+    comment: "Dans « Nouveau chiffrage » (étape Chantier) et dans « Ajouter un chantier » d'une opération, choisir « Avenant à un chantier existant » au lieu de « Devis classique » (choix par défaut), puis le chantier initial parmi ceux de l'opération. L'avenant reprend son client, son chargé d'affaires et son adresse, et reçoit un nom automatique, par exemple « KATHLEEN T2 — Avenant 1 — Faux plafond entrée », que l'on peut modifier avant de valider. Si l'opération n'a encore aucun chantier, le choix est grisé et l'écran dit pourquoi. Pour un chantier déjà créé : fiche du chantier, bloc « Devis classique ou avenant », réglage « Avenant de » (rattacher ou détacher). Un avenant reste dans l'opération de son chantier initial, ne peut pas avoir lui-même d'avenant, et un chantier qui a déjà des avenants ne peut pas devenir avenant : l'écran l'explique au lieu de masquer le choix.",
+  },
+  {
+    date: "2026-12-12",
     type: "amelioration",
     titre: "Briollay : le tableau part des chiffres de l'intervenante au 30/11 et ajoute les points gagnés dans l'appli",
     pages: [{ id: "etats-financiers", label: "États financiers" }],
