@@ -140,7 +140,7 @@ import MenuOngletsHorizontal from "./MenuOngletsHorizontal.jsx";
 import ChecklistTodosChantiers from "./ChecklistTodosChantiers.jsx";
 import { ONGLETS_FICHE_CHANTIER, ongletFicheValide, ONGLET_FICHE_DEFAUT } from "./ongletsFicheChantier.js";
 import { useIsMobile } from "./Navigation";
-import { useDefilementListeFiche, styleBarreOngletsCollee } from "./PageChantiersDefilement.js";
+import { useDefilementListeFiche, styleBarreOngletsCollee, useRamenerAuxOngletsApresChangement } from "./PageChantiersDefilement.js";
 import { KpiCard } from "./chantierFinanceUI";
 import KpiMargePrevueProbable from "./KpiMargePrevueProbable.jsx";
 import { FAMILLES_DETAIL as FAMILLES_DETAIL_FICHE, CLE_DETAIL_OUVERT as CLE_DETAIL_FICHE, lireDetailOuvert, avertissementsDiagrammeChantier } from "./ficheFinancierKpi.js";
@@ -3287,10 +3287,7 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
   // la barre d'onglets reste en haut de l'écran ; changer d'onglet ramène au
   // début du nouvel onglet (PageChantiersDefilement.js).
   const defilementFiche = useDefilementListeFiche(selected || null);
-  const choisirOngletFiche = (id) => {
-    setOngletFiche(id);
-    if (isMobileFiche) defilementFiche.ramenerAuxOnglets();
-  };
+  useRamenerAuxOngletsApresChangement(defilementFiche, ongletFiche, selected || null, isMobileFiche);
   // Téléphone : cible tactile d'au moins 40 px pour les petits liens-boutons.
   const cibleDoigt = isMobileFiche ? { minHeight: 40 } : null;
 
@@ -3759,7 +3756,7 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
               <div className="pchan-tuiles" data-fiche-bandeau style={{ marginTop: 14, display: "grid", gridTemplateColumns: isMobileFiche ? "1fr 1fr" : "repeat(auto-fit, minmax(150px, 1fr))", gap: 10 }}>
                 {tuiles.map((t) => (
                   <HeroTuile key={t.cle} data-fiche-tuile={t.cle}
-                    onClick={() => choisirOngletFiche(t.onglet)} title={`Ouvrir l'onglet ${NOM_ONGLET[t.onglet] || t.onglet}`}
+                    onClick={() => setOngletFiche(t.onglet)} title={`Ouvrir l'onglet ${NOM_ONGLET[t.onglet] || t.onglet}`}
                     aria-current={ongletFiche === t.onglet ? "true" : undefined}
                     icone={ICONE_TUILE[t.cle] || Gauge} couleurIcone={acc.accent} libelle={t.libelle}
                     valeur={t.sommets ? (
@@ -3917,7 +3914,7 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
             collée en haut de l'écran pendant le défilement (téléphone). */}
         {isMobileFiche && <div ref={defilementFiche.refRepereOnglets} aria-hidden="true" style={{ marginBottom: -18 }}/>}
         <div data-mobile-onglets-colles={isMobileFiche ? "oui" : undefined} style={styleBarreOngletsCollee(isMobileFiche, bg, 12)}>
-        <MenuOngletsHorizontal T={T} acc={acc} actif={ongletFiche} onChange={choisirOngletFiche}
+        <MenuOngletsHorizontal T={T} acc={acc} actif={ongletFiche} onChange={setOngletFiche}
           ariaLabel={`Sections de la fiche chantier ${selectedChantier?.nom || ""}`}
           onglets={ONGLETS_FICHE_CHANTIER.map(o => ({ ...o, icone: ICONES_ONGLETS_FICHE[o.id] }))}
           style={{ marginBottom: 0 }}/>

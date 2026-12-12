@@ -41,7 +41,7 @@ import { loadOperations, loadGroupesTypes, loadEquipes, FONT, RADIUS, getBranchA
 import { Icon } from "../ui";
 import { CARD_SHADOW, MobileHero, StatusDot, MobileCard, MobileEmptyState, HeroTuile, HERO } from "../mobileUI";
 import { useIsMobile } from "../hooks";
-import { useDefilementListeFiche, styleBarreOngletsCollee } from "./PageChantiersDefilement.js";
+import { useDefilementListeFiche, styleBarreOngletsCollee, useRamenerAuxOngletsApresChangement } from "./PageChantiersDefilement.js";
 // Tâche 10 : cases du bandeau (module pur, valeurs déjà calculées).
 import { tuilesBandeauOperation, TONS_BANDEAU_OP } from "./bandeauOperation.js";
 import { QCD_COULEURS } from "./qcdAffichage.js";
@@ -576,10 +576,7 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
   // à la liste retrouve la position laissée, la barre d'onglets reste en haut
   // de l'écran sur téléphone (PageChantiersDefilement.js).
   const defilement = useDefilementListeFiche(selection ? selection.op.id : null);
-  const choisirOngletOp = (id) => {
-    setOnglet(id);
-    if (isMobile) defilement.ramenerAuxOnglets();
-  };
+  useRamenerAuxOngletsApresChangement(defilement, onglet, selection ? selection.op.id : null, isMobile);
 
   // Lot 5 : répartition par statut CALCULÉ (statutOperation), une opération
   // dans un seul onglet ; « Sans chantier » a son onglet, toujours affiché.
@@ -1352,7 +1349,7 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
                 <span style={{ color: clientManquant ? ORANGE_HERO : HERO.sous, fontWeight: 600 }}>{texteClient}</span>
                 {sep}
                 <span style={{ color: op.charge_affaires_id ? HERO.sous : ORANGE_HERO, fontWeight: 600 }}>{texteCA}</span>
-                <button type="button" onClick={() => choisirOngletOp("client")}
+                <button type="button" onClick={() => setOnglet("client")}
                   title="Régler le client et le chargé d'affaires de l'opération et de ses chantiers"
                   style={{ background: "transparent", border: "none", padding: 0, marginLeft: 4, color: "#fff", textDecoration: "underline", cursor: "pointer", fontFamily: "inherit", fontSize: "inherit", fontWeight: 800, ...(isMobile ? { minHeight: 40, padding: "0 8px" } : null) }}>
                   Modifier
@@ -1366,7 +1363,7 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
                     const couleurValeur = qcdCouleur || COULEUR_TON[t.tonValeur] || "#fff";
                     return (
                       <HeroTuile key={t.cle} data-operation-tuile={t.cle} className="pops-tuile"
-                        onClick={() => choisirOngletOp(t.onglet)} title={`Ouvrir l'onglet ${NOM_ONGLET[t.onglet] || t.onglet}`}
+                        onClick={() => setOnglet(t.onglet)} title={`Ouvrir l'onglet ${NOM_ONGLET[t.onglet] || t.onglet}`}
                         aria-current={onglet === t.onglet ? "true" : undefined}
                         icone={ICONE_TUILE[t.cle] || Gauge} couleurIcone={qcdCouleur || acc.accent} libelle={t.libelle}
                         valeur={
@@ -1428,7 +1425,7 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
           collée en haut de l'écran pendant le défilement (téléphone). */}
       {isMobile && <div ref={defilement.refRepereOnglets} aria-hidden="true"/>}
       <div data-mobile-onglets-colles={isMobile ? "oui" : undefined} style={styleBarreOngletsCollee(isMobile, bg, 12)}>
-      <MenuOngletsHorizontal T={T} acc={acc} actif={onglet} onChange={choisirOngletOp}
+      <MenuOngletsHorizontal T={T} acc={acc} actif={onglet} onChange={setOnglet}
         style={isMobile ? { marginBottom: 8 } : undefined}
         ariaLabel={`Sections de l'opération ${op.nom}`}
         onglets={[

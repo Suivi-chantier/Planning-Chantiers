@@ -53,8 +53,8 @@ exige(fOp, op, /data-mobile-defilement="fiche" ref=\{defilement\.refConteneur\}/
 exige(fOp, op, ".pops-list { padding: 14px 12px 96px !important; }", "la marge basse de la liste sur téléphone (bulle « Mes tâches ») a disparu.");
 exige(fOp, op, ".pops-detail { padding: 14px 12px 96px !important; }", "la marge basse de la fiche opération sur téléphone a disparu.");
 exige(fOp, op, /styleBarreOngletsCollee\(isMobile, bg, 12\)/, "la barre d'onglets n'est plus collée en haut sur téléphone.");
-exige(fOp, op, /onChange=\{choisirOngletOp\}/, "changer d'onglet ne ramène plus au début de l'onglet.");
-exige(fOp, op, /if \(isMobile\) defilement\.ramenerAuxOnglets\(\)/, "le retour au début de l'onglet doit rester réservé au téléphone.");
+exige(fOp, op, /useRamenerAuxOngletsApresChangement\(defilement, onglet, selection \? selection\.op\.id : null, isMobile\)/, "changer d'onglet ne ramène plus au début de l'onglet.");
+exige(fDef, def, /if \(actif && p\.cleFiche === cleFiche && p\.onglet !== onglet\) def\.ramenerAuxOnglets\(\)/, "le retour au début de l'onglet doit rester réservé au téléphone.");
 exige(fOp, op, /data-mobile-retour[\s\S]{0,900}isMobile \? \{ minHeight: 40/, "le bouton « Opérations » (retour) n'est plus assez grand sur téléphone.");
 
 // ── Fiche chantier ──
@@ -68,8 +68,8 @@ exige(fCh, ch, /data-mobile-defilement="fiche" ref=\{defilementFiche\.refContene
 exige(fCh, ch, ".pchan-list{padding:14px 12px 96px!important}", "la marge basse de la liste sur téléphone a disparu.");
 exige(fCh, ch, ".pchan-detail .pchan-detail-body{padding:14px 12px 96px!important", "la marge basse de la fiche sur téléphone a disparu.");
 exige(fCh, ch, /styleBarreOngletsCollee\(isMobileFiche, bg, 12\)/, "la barre d'onglets de la fiche n'est plus collée en haut sur téléphone.");
-exige(fCh, ch, /onChange=\{choisirOngletFiche\}/, "changer d'onglet ne ramène plus au début de l'onglet.");
-exige(fCh, ch, /if \(isMobileFiche\) defilementFiche\.ramenerAuxOnglets\(\)/, "le retour au début de l'onglet doit rester réservé au téléphone.");
+exige(fCh, ch, /useRamenerAuxOngletsApresChangement\(defilementFiche, ongletFiche, selected \|\| null, isMobileFiche\)/, "changer d'onglet ne ramène plus au début de l'onglet.");
+exige(fCh, ch, /onChange=\{setOngletFiche\}/, "le retour au début de l'onglet doit rester réservé au téléphone.");
 exige(fCh, ch, /data-mobile-retour[\s\S]{0,900}isMobileFiche \? \{ minHeight: 40/, "le bouton « Retour » de la fiche n'est plus assez grand sur téléphone.");
 // La règle 40 px doit rester DANS le bloc téléphone (ordinateur inchangé).
 const blocMobile = ch.match(/@media\(max-width:767px\) \{\s*\.pchan-detail \.pchan-detail-header[\s\S]*?\n\s*\}\n/);

@@ -15,9 +15,12 @@
 //   <div ref={def.refConteneur} onScroll={enListe ? def.surDefilementListe : undefined}>…
 //   <div ref={def.refRepereOnglets}/>   juste avant la barre d'onglets
 //   def.ramenerAuxOnglets()             après un changement d'onglet (téléphone)
+//   useRamenerAuxOngletsApresChangement(def, onglet, cleFiche, actif)
+//                                       idem, déclenché par le changement d'onglet
+//                                       lui-même (la barre garde son onChange d'origine)
 //
 // Affichage seulement : aucune donnée, aucun calcul.
-import { useCallback, useLayoutEffect, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 
 export function useDefilementListeFiche(cleFiche) {
   const refConteneur = useRef(null);
@@ -64,4 +67,16 @@ export function styleBarreOngletsCollee(isMobile, fond, margeX = 12) {
     position: "sticky", top: 0, zIndex: 20, background: fond,
     margin: `0 -${margeX}px`, padding: `8px ${margeX}px 4px`,
   };
+}
+
+// Changement d'onglet DANS la même fiche, sur téléphone (actif) → on remonte
+// à la barre d'onglets. Ni à l'ouverture, ni en changeant de fiche (là, le
+// défilement revient en haut, voir useDefilementListeFiche).
+export function useRamenerAuxOngletsApresChangement(def, onglet, cleFiche, actif) {
+  const precedent = useRef({ onglet, cleFiche });
+  useEffect(() => {
+    const p = precedent.current;
+    if (actif && p.cleFiche === cleFiche && p.onglet !== onglet) def.ramenerAuxOnglets();
+    precedent.current = { onglet, cleFiche };
+  }, [onglet, cleFiche, actif, def]);
 }
