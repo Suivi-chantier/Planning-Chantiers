@@ -261,5 +261,7 @@ pas les toucher). Tout écart sur un chantier interne est un arrêt.
   3 096 €). D'où l'avancement de 77 % et la production de 10 404 € du relevé
   du 12/12. Ce n'est pas un défaut de calcul : `avancementOuvrage` renvoie
   bien 0 pour un ouvrage sans tâche.
+- 12/12/2026 — Réponse de François : « oui, lance le projet ». Sections de
+  François validées telles quelles ; passage en mode projet.
 
 ## Comptes rendus
