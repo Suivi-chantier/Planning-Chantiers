@@ -1852,7 +1852,7 @@ function PageRapportMobile({ prenomFige = null, embedded = false, preview = fals
         // Règle chantierNosEquipes.mjs (tâche 6 « Chantiers sous-traités ») :
         // pas d'heures indirectes sur un chantier sous-traité. Liste lue dans
         // la copie planning_config, qui porte mode_execution pour un chantier
-        // sous-traité depuis la migration 20261212150000 (tâche 6b).
+        // sous-traité depuis la migration 20261212062423 (tâche 6b).
         const tousChantiers = (planData?.chantiersData || []).filter(c => estChantierNosEquipes(c, { inclureTermines: true }));
         const chantiersProposes = chantiersDuJour.length > 0
           ? tousChantiers.filter(c => chantiersDuJour.includes(c.id))

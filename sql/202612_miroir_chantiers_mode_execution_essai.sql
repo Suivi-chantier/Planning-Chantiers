@@ -1,5 +1,5 @@
 -- ============================================================================
--- ESSAI (transaction annulée) de 20261212150000_miroir_chantiers_mode_execution.sql
+-- ESSAI (transaction annulée) de 20261212062423_miroir_chantiers_mode_execution.sql
 -- Ne modifie RIEN : la dernière instruction lève volontairement une erreur
 -- qui annule toute la transaction et affiche le résultat (« RESULTAT {...} »).
 --

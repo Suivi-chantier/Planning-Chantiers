@@ -462,8 +462,8 @@ Vérifié avant : colonnes, contraintes et index absents. Après : version
 enregistrée, 88 chantiers sur 88 en `interne`, aucun fournisseur sous-traitant.
 Fichier préparé sous 20261212090000, renommé pour correspondre.
 
-`20261212150000_miroir_chantiers_mode_execution.sql` — **NON appliquée**
-(projet « Chantiers sous-traités », tâche 6b ; réécrit deux fonctions et la
+`20261212062423_miroir_chantiers_mode_execution.sql` — **appliquée le
+12/12/2026** (projet « Chantiers sous-traités », tâche 6b, mode projet ; réécrit deux fonctions et la
 copie planning_config « chantiers ») : la copie des chantiers tenue par la
 base porte `mode_execution` quand il ne vaut pas `interne` (copie identique
 pour les chantiers internes) ; `refonte_appliquer_chantiers` ne reprend
@@ -473,3 +473,11 @@ Sauvegarde : `sauvegarde_20261212_miroir_chantiers` (1 ligne). Essai en
 transaction annulée : `sql/202612_miroir_chantiers_mode_execution_essai.sql`.
 Retour arrière : `sql/202612_miroir_chantiers_mode_execution_rollback.sql`.
 Vérification : `node scripts/verif-miroir-chantiers-mode-execution.mjs`.
+Vérifié avant : corps identiques à la production hors ajout de
+`mode_execution` ; essai annulé confirmé par François : sauvegarde 1 ligne
+identique, copie, chantiers, opérations et autres réglages inchangés, droits
+des fonctions identiques, PROD'HOMME simulé sous-traité seul porteur de la
+clé, resynchronisation sans retour dans `donnees`. Après : version
+enregistrée, sauvegarde 1 ligne (RLS + `profero_collaborateurs_seulement`,
+aucun droit anon), copie identique à la sauvegarde (0 ligne réécrite :
+tous les chantiers internes). Fichier préparé sous 20261212150000, renommé.

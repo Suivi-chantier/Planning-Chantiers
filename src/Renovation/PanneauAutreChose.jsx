@@ -217,7 +217,7 @@ export default function PanneauAutreChose({
   // « Autres chantiers » : ceux de nos équipes (chantierNosEquipes.mjs,
   // tâche 6 « Chantiers sous-traités »). La liste vient de la copie
   // planning_config, qui porte mode_execution pour un chantier sous-traité
-  // depuis la migration 20261212150000 (tâche 6b) ; sans elle, la règle s'y
+  // depuis la migration 20261212062423 (tâche 6b) ; sans elle, la règle s'y
   // comporte comme estChantierActif().
   const autres = tousChantiers.filter(c => !chantiersDuJour.some(d => d.id === c.id) && estChantierNosEquipes(c));
 
