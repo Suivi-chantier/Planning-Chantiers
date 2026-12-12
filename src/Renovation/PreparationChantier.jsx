@@ -242,8 +242,8 @@ export default function PreparationChantier({ chantierNom, chantierId = null, lo
     // centrée (surface, bord fin, coins de 14 px), en-tête icône + titre +
     // sous-titre, boutons compacts. Grande fenêtre : le parcours a plusieurs
     // colonnes (liste des ouvrages, répartition).
-    <div style={{ position: "fixed", inset: 0, zIndex: 1100, background: "rgba(0,0,0,0.7)", display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}>
-    <div role="dialog" aria-modal="true" aria-label="Préparer le chantier"
+    <div className="fenetre-mobile-fond" style={{ position: "fixed", inset: 0, zIndex: 1100, background: "rgba(0,0,0,0.7)", display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}>
+    <div className="fenetre-mobile" role="dialog" aria-modal="true" aria-label="Préparer le chantier"
       style={{ width: "min(1240px, 100%)", height: "min(920px, 100%)", background: T.surface, border: `1px solid ${T.border}`, borderRadius: 14,
         boxShadow: "0 20px 60px rgba(0,0,0,0.5)", overflow: "hidden", color: T.text, display: "flex", flexDirection: "column", fontFamily: "inherit" }}>
       {/* En-tête */}

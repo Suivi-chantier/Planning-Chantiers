@@ -195,8 +195,8 @@ export default function HorsDevisPhasage({ T, ouvrages = [], pointages = [], tau
   };
 
   return (
-    <div onClick={onClose} style={{ position: "fixed", inset: 0, zIndex: 300, background: "rgba(0,0,0,0.6)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
-      <div onClick={e => e.stopPropagation()} style={{ background: T.surface || T.card, color: T.text, borderRadius: 12, width: "100%", maxWidth: 920, maxHeight: "90vh", overflow: "auto", border: `1px solid ${T.border}` }}>
+    <div className="fenetre-mobile-fond" onClick={onClose} style={{ position: "fixed", inset: 0, zIndex: 300, background: "rgba(0,0,0,0.6)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
+      <div className="fenetre-mobile" onClick={e => e.stopPropagation()} style={{ background: T.surface || T.card, color: T.text, borderRadius: 12, width: "100%", maxWidth: 920, maxHeight: "90vh", overflow: "auto", border: `1px solid ${T.border}` }}>
         <div style={{ padding: "14px 20px", borderBottom: `1px solid ${T.border}`, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div style={{ fontWeight: 800, fontSize: 16 }}>Tâches hors devis du chantier</div>
           <button type="button" onClick={onClose} style={{ ...bouton(false), border: "none" }}>Fermer</button>
