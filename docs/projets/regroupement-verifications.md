@@ -91,9 +91,9 @@ Statuts : à faire, en cours, en attente de François, en ligne, bloquée, aband
 | 1 | Inventaire (fichier généré : workflow → scripts → préparation) + script `verif-regroupement-verifications.mjs` qui échoue si un script inventorié n'est plus lancé | en ligne | automatique | Contrôle vert ; 346 scripts `verif-*` inventoriés | #626 |
 | 2 | Vérifier comment `main` bloque la fusion (contrôles exigés nommément ou non) | en ligne | automatique, arrêt si la règle de blocage doit changer | Constat au journal (12/12/2026) : aucun changement de réglage nécessaire | — (enquête) |
 | 3 | Série unique « Vérifications » : travaux `rapides-1/2/3` (une étape nommée par script) + travail final `verify` qui échoue si un travail a échoué ou a été ignoré ; essai d'un lot volontairement rouge ; filet adapté ; retrait des séries « sans préparation » remplacées | en ligne | automatique | Filet vert ; essai rouge = fusion bloquée ; 115 séries retirées | #634 |
-| 4 | Travail `base-embarquee` (une installation PGlite partagée) dans la série unique ; retrait des séries remplacées | en cours | automatique | Idem | — |
-| 5 | Travail `construction` (un seul `npm ci` + une seule construction, + scripts qui ont besoin de `npm ci`) ; retrait des séries remplacées | en cours | automatique | Idem | — |
-| 6 | Cas particuliers restants (factures v2, copies des Edge Functions, `git fetch`…) et code mort (étape passerelles lot 4 liée à une ancienne branche) ; regroupement des séries arrivées pendant le projet (9 `verify-mobile-*`…) et ajout de leurs commandes à l'inventaire | à faire | automatique | Plus aucune série isolée hors cas justifiés au journal | — |
+| 4 | Travail `base-embarquee` (une installation PGlite partagée) dans la série unique ; retrait des séries remplacées | en ligne | automatique | Idem | #640 |
+| 5 | Travail `construction` (un seul `npm ci` + une seule construction, + scripts qui ont besoin de `npm ci`) ; retrait des séries remplacées | en ligne | automatique | Idem | #641 |
+| 6 | Cas particuliers restants (factures v2, copies des Edge Functions, `git fetch`…) et code mort (étape passerelles lot 4 liée à une ancienne branche) ; regroupement des séries arrivées pendant le projet (9 `verify-mobile-*`…) et ajout de leurs commandes à l'inventaire | en cours | automatique | Plus aucune série isolée hors cas justifiés au journal | — |
 | 7 | Nouvelle règle dans `CLAUDE.md` et `docs/projets/_modele.md` | à faire | François | Accord de François noté au journal | — |
 
 Points d'attention relevés en préparant (12/12/2026) :
@@ -164,6 +164,15 @@ Points d'attention relevés en préparant (12/12/2026) :
 - 12/12/2026 — Tâches 4 et 5 lancées en parallèle, chacune dans une copie
   séparée du dépôt (elles modifient toutes deux `verifications.yml`).
 
+- 12/12/2026 — Tâches 4 et 5 : une commande lancée par plusieurs séries
+  n'est plus lancée qu'une fois (23 doublons). Quelques commandes qui
+  tournaient avant l'installation de leur série tournent maintenant après :
+  sans effet sur ce qu'elles vérifient.
+- 12/12/2026 — Mesure sur `main` après la tâche 5 : la série unique prend
+  3 min 17, sans attente dans la file. Le plus long lot (187 s) fixe la durée
+  totale. Ajout à la tâche 6 : couper les lots de plus de ~110 s pour viser
+  ~2 min, en restant sous 20 travaux (la limite de GitHub en parallèle).
+
 ## Comptes rendus
 
 **Tâche 1 — en ligne (#626).** Inventaire : 179 séries déclenchées sur une
@@ -188,4 +197,18 @@ un seul `verify` rouge suffit à bloquer. Durée totale sur la tête finale :
 2 min 03 s avec 8 séries (contre 2 min 50 s avec 100 séries sur #624 mesuré
 de la même façon) ; la série « Vérifications » seule prend 1 min 36 s, le
 reste attend les tâches 4 et 5.
+
+**Tâche 4 — en ligne (#640).** 28 séries « base embarquée » retirées,
+46 commandes reprises dans 5 lots (une installation PGlite par lot au lieu
+d'une par série). 3 scripts adaptés. `verify-planning-baseline-v1` (PGlite
+0.3) laissée pour la tâche 6.
+
+**Tâche 5 — en ligne (#641).** 32 séries `npm ci` / construction retirées,
+154 commandes reprises dans 3 lots (`construction` : une seule installation
+et une seule construction de l'application au lieu de 19 ; `dependances-1`
+et `-2`). 20 scripts adaptés. Il reste 14 séries déclenchées sur une demande
+de fusion (contre 179 au départ). Mesure sur `main` (push 49de9b0) :
+« Vérifications » 3 min 17, 12 lots en parallèle sans attente ; toutes les
+vérifications tournent désormais sur chaque demande de fusion (avant :
+seulement celles dont les fichiers étaient touchés).
 
