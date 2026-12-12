@@ -14,6 +14,9 @@ export default defineConfig({
           if (!id.includes('node_modules')) return;
           if (id.includes('react-dom') || id.includes('/react/') || id.includes('scheduler')) return 'react';
           if (id.includes('recharts') || id.includes('/d3-') || id.includes('victory')) return 'charts';
+          // Export Excel mis en forme (tableau d'avancement des situations) :
+          // chargé seulement au clic sur « Exporter en Excel ».
+          if (id.includes('/exceljs/')) return 'exceljs';
           if (id.includes('xlsx')) return 'xlsx';
           if (id.includes('@supabase')) return 'supabase';
           if (id.includes('lucide-react')) return 'icons';

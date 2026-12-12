@@ -33,6 +33,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-12",
     type: "nouveaute",
+    titre: "Réglages : créer et couper les accès des sous-traitants",
+    pages: [{ id: "admin", label: "Réglages" }],
+    quoi: "Les administrateurs peuvent ouvrir un accès à l'application pour la personne qui travaille chez un sous-traitant. Cet accès est rattaché à une fiche fournisseur marquée « Sous-traitant » : la personne ne verra que les chantiers confiés à ce sous-traitant, sans aucun prix. Les sous-traitants n'apparaissent jamais dans la liste des utilisateurs, et un accès se coupe d'un clic.",
+    comment: "Réglages > Personnes & accès > Accès sous-traitants (visible des administrateurs seulement). « Nouvel accès » : choisissez la fiche du sous-traitant, le nom de la personne et la façon de se connecter — e-mail et mot de passe (aucun e-mail envoyé, vous lui transmettez le mot de passe), lien envoyé par e-mail (la personne choisit son mot de passe), ou identifiant sans e-mail avec mot de passe. Une adresse déjà utilisée par un collaborateur, un client Invest ou un autre compte est refusée. La liste montre pour chaque accès la fiche, le mode de connexion et l'état ; « Désactiver » coupe immédiatement la connexion en cours, « Réactiver » la rouvre, « Mot de passe » en définit un nouveau. L'espace où le sous-traitant travaille arrive dans une prochaine mise à jour.",
+  },
+  {
+    date: "2026-12-12",
+    type: "nouveaute",
     titre: "Chantier sous-traité : la marge se lit contre le montant payé au sous-traitant",
     pages: [{ id: "chantiers", label: "Fiche chantier" }, { id: "operations", label: "Opérations" }, { id: "phasage-v2", label: "Phasage" }, { id: "bilan-semaine", label: "Bilan" }],
     quoi: "Pour un chantier confié entièrement à un sous-traitant, la marge prévue devient enfin parlante : c'est le prix de vente HT moins le montant HT du contrat de sous-traitance. Tant que ce montant n'est pas saisi, l'application l'écrit (« montant sous-traité non renseigné ») au lieu d'afficher un chiffre faux. Les chantiers faits par nos équipes ne changent pas, au centime près.",
