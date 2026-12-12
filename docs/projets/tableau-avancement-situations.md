@@ -439,6 +439,10 @@ les contrôles GitHub verts, puis mise en ligne seule (règle par défaut).
   François : « Le chantier DÉPOT (le dépôt, pas un client) sort du tableau
   d'avancement ? »
 
+- **12/12/2026 — réponse de François : « Non »** — le chantier DÉPOT reste
+  dans le tableau d'avancement ; ses alertes (« sans devis », « avancement
+  inconnu ») restent affichées.
+
 ## Comptes rendus
 
 ### Tâche 1a — module de calcul des situations (en ligne, 12/12/2026)
