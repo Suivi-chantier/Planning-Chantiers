@@ -906,7 +906,7 @@ function PagePlanningMensuel({ T, chantiers: chantiersTous = [], branch = "renov
                     key={`st-${b.chantierId}`}
                     className="pm-event-chip"
                     data-planning-barre-sous-traitant
-                    onClick={e => { e.stopPropagation(); if (isMobile) allerAuJour(day); }}
+                    onClick={e => e.stopPropagation()}
                     title={`${b.libelle}\nIntervention du ${fmtJour(b.debut)} au ${fmtJour(b.fin)}.\nLecture seule : chantier réalisé par un sous-traitant.`}
                     style={{
                       display: "flex", alignItems: "center", gap: 4,

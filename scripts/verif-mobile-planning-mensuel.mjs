@@ -47,6 +47,9 @@ exiger(/onClick=\{\(\) => setModal\(\{ day, existing: ev \}\)\}/.test(page),
 exiger(/Intervention du \{fmtJour\(b\.debut\)\} au \{fmtJour\(b\.fin\)\}/.test(page),
   "Les dates d'intervention des sous-traitants ne sont plus écrites dans la vue liste.");
 
+exiger(/data-planning-barre-sous-traitant\s+onClick=\{e => e\.stopPropagation\(\)\}/.test(page),
+  "Grille : la barre sous-traitant n'est plus en lecture seule (un toucher ne doit rien ouvrir).");
+
 // 4. Choix de vue et grille qui renvoie vers la liste.
 exiger(page.includes("data-pm-choix-vue") && page.includes('"Liste des jours"') && page.includes('"Calendrier"'),
   "Le choix « Liste des jours / Calendrier » a disparu.");
