@@ -88,8 +88,8 @@ KATHLEEN T2, et non un nouveau logement.
 | 3 | Page Opération (tableau de bord, cycle de vie, QCD, Financier, Facturation) et liste des opérations : avenants en branche sous leur chantier initial ; compteurs de logements hors avenants ; entrée `journalMaj.js` | en ligne (12/12/2026 : aucune migration, 97 contrôles verts, fusion, déploiement réussi, application ouverte) | Auto ; totaux d'opération identiques | Totaux d'opération inchangés sur les vrais chantiers ; compteurs corrects | #618 |
 | 4 | Fiche chantier : lien « Avenant de … » sur un avenant, liste « Avenants » sur le chantier initial ; entrée `journalMaj.js` | en ligne (12/12/2026 : aucune migration, 98 contrôles verts après 1 correction du test, fusion, déploiement réussi, application ouverte) | Auto | Liens visibles dans les deux sens | #620 |
 | 5 | Chiffres « avenants compris » sur le chantier initial (vendu, facturé, marge, avancement), somme des chiffres existants ; entrée `journalMaj.js` | en ligne (12/12/2026 : aucune migration, 98 contrôles verts après 1 correction du test, fusion, déploiement réussi, application ouverte) | Chiffres financiers : tableau avant / après (aucun chiffre existant ne doit bouger) | Tableau avant / après sur les vrais chantiers | #620 |
-| 6 | ProGBat : le devis d'un avenant est envoyé comme avenant de l'affaire ProGBat du chantier initial ; entrée `journalMaj.js` | en cours (code écrit, en attente de mise en ligne après 4-5) | Auto ; arrêt si cela demande de toucher aux droits | Envoi vérifié sans écrire dans ProGBat réel tant que non validé | — |
-| 7 | Reprise : rattacher les avenants existants à leur chantier initial ; liste et simulation, puis **arrêt** | en attente de François (simulation concluante le 12/12/2026, annulée ; aucune donnée modifiée) | **Arrêt** : reprise de données | Liste validée par François, sauvegarde datée | — |
+| 6 | ProGBat : le devis d'un avenant est envoyé comme avenant de l'affaire ProGBat du chantier initial ; entrée `journalMaj.js` | en ligne (12/12/2026 : fusionnée, 95 contrôles verts, application déployée ; fonctions `progbat-quote` v9 → v10 et `progbat-operations` v4 → v5 redéployées, code en service identique au dépôt fichier par fichier) | Auto ; arrêt si cela demande de toucher aux droits | Envoi vérifié sans écrire dans ProGBat réel tant que non validé | #621 |
+| 7 | Reprise : rattacher les avenants existants à leur chantier initial ; liste et simulation, puis **arrêt** | en ligne (12/12/2026 : accord de François, migration 20261212110751 appliquée après essai annulé, 2 chantiers rattachés, sauvegarde `sauvegarde_20261212_reprise_avenants_chantiers` (2 lignes), application ouverte) | **Arrêt** : reprise de données | Liste validée par François, sauvegarde datée | — |
 
 ## Journal des décisions
 
@@ -119,6 +119,12 @@ KATHLEEN T2, et non un nouveau logement.
   (ProGBat) par un autre, en parallèle, chacun dans une copie séparée ; la
   simulation de la tâche 7 (lecture seule) est préparée en même temps. Les
   mises en ligne restent une par une, chacune après contrôles verts.
+
+- 12/12/2026 — Réponse de François : « Vas-y remets en service, et oui très
+  bien, pour Montillers ne le rattache pas ». Donc : redéploiement des deux
+  fonctions ProGBat depuis le dépôt (anciens changements compris), reprise des
+  deux rattachements sûrs, MONTILLERS (DEVIS COMPLÉMENTAIRE) et Sablé Île
+  « reprise en T2 » laissés en devis classiques.
 
 ## Comptes rendus
 
@@ -197,3 +203,88 @@ KATHLEEN T2, et non un nouveau logement.
   peut bouger avant la tâche 7. Un contrôle a été rouge une fois (un test
   vérifiait que le bandeau utilisait la nouvelle fonction, alors qu'il a été
   volontairement laissé tel quel) : test corrigé, tout vert ensuite.
+- 12/12/2026 — Tâche 6 fusionnée (#621), application déployée et ouverte.
+  ProGBat n'a pas de champ « avenant » : un avenant y est un devis de plus
+  dans la même affaire et le même chantier ProGBat (vu sur les vrais devis,
+  ex. KATHLEEN affaire 107). L'envoi d'un avenant reprendra donc l'affaire du
+  chantier initial, avec un objet « Avenant — … » ; s'il manque l'affaire du
+  chantier initial, l'envoi est bloqué avec la raison (jamais un devis
+  séparé). **Pas encore actif** : la décision est prise par les deux fonctions
+  serveur `progbat-quote` et `progbat-operations`, qui doivent être
+  redéployées. Tant qu'elles ne le sont pas, l'envoi fonctionne comme avant
+  (aucun bandeau « avenant » n'apparaît, rien de trompeur à l'écran), mais
+  l'entrée du journal des mises à jour annonce déjà la fonctionnalité.
+  Arrêt : `progbat-quote` en ligne est une ancienne version (v9, octobre) ; le
+  dépôt contient des changements de plusieurs projets jamais redéployés
+  (refonte Opérations lots 2 et 4, noté « à redéployer à l'occasion »).
+  Redéployer pour les avenants mettrait aussi en service ces changements, sur
+  la fonction qui écrit dans ProGBat. Par ailleurs, cette session ne peut
+  déployer qu'en recopiant ~370 Ko de code à la main (risque d'erreur), alors
+  que la commande `npx supabase functions deploy progbat-quote
+  progbat-operations --project-ref yooksnzhlffqgpzkcjhl --use-api` le fait
+  depuis un poste où Supabase est connecté. Question à François : « Je
+  redéploie les deux fonctions ProGBat depuis le dépôt (avec les anciens
+  changements en attente), ou tu préfères que Loris le fasse avec la
+  commande ? »
+- 12/12/2026 — Tâche 7 en ligne. Migration `20261212110751_reprise_avenants_existants`
+  appliquée après un essai complet dans une transaction annulée. Lignes
+  touchées : 2 (prévu : 2), seule la colonne « chantier initial » change.
+  « Kathleen BILLAUD — Faux plafond entrée » est maintenant l'avenant 1 de
+  KATHLEEN T2 ; « PROD'HOMME LES PONTS DE CE (DEVIS COMPLÉMENTAIRE) »
+  l'avenant 1 de PROD'HOMME LES PONTS DE CE. Sauvegarde :
+  `sauvegarde_20261212_reprise_avenants_chantiers` (2 lignes, réservée aux
+  collaborateurs). Aucun montant, phasage ou statut modifié : les totaux des
+  deux opérations ne peuvent pas bouger (ils additionnent toujours tous les
+  chantiers) ; seuls changent l'affichage en branche et le compteur de
+  logements (Kathleen : 1 logement + 1 avenant au lieu de 2 logements).
+  Non rattachés, à la demande de François : MONTILLERS (DEVIS
+  COMPLÉMENTAIRE) ; Sablé Île « reprise en T2 » (variante).
+- 12/12/2026 — Tâche 6 active. Fonctions redéployées depuis le dépôt :
+  `progbat-operations` v4 → v5, `progbat-quote` v9 → v10. Vérification : le
+  code renvoyé par Supabase après déploiement est identique au dépôt, octet
+  pour octet (8 + 7 fichiers). `progbat-quote` v10 met aussi en service les
+  changements anciens jamais déployés (règles de saisie du lot 2 et envoi du
+  lot 4 de la refonte Opérations), avec l'accord de François. Les fonctions
+  n'ont pas été appelées pour essai (elles écrivent dans ProGBat) : le premier
+  vrai envoi d'un devis sera le premier essai réel.
+
+## Synthèse finale (12/12/2026)
+
+**Ce qui a changé**
+
+- *Chargés d'affaires / direction* : à la création d'un chantier (« Nouveau
+  chiffrage » ou « Ajouter un chantier »), on choisit « Devis classique » ou
+  « Avenant à un chantier existant ». L'avenant reprend client, chargé
+  d'affaires et adresse du chantier initial et reçoit un nom automatique
+  (« KATHLEEN T2 — Avenant 1 — Faux plafond entrée »). Un chantier existant
+  se rattache ou se détache depuis sa fiche.
+- Page Opération et liste des opérations : les avenants sont rangés sous leur
+  chantier initial, en branche, et ne comptent plus comme logements.
+- Fiche chantier : un avenant renvoie à son chantier initial ; le chantier
+  initial liste ses avenants avec les chiffres « avenants compris ».
+- ProGBat : le devis d'un avenant part dans l'affaire du chantier initial
+  (objet « Avenant — … »), ou est bloqué avec la raison ; plus de devis
+  séparé comme pour Faux plafond entrée (affaire #130).
+- Conducteurs et ouvriers : rien ne change (un avenant reste un chantier, avec
+  son phasage et son planning).
+
+**Chiffres avant / après** : aucun montant n'a été réécrit. Les totaux des
+opérations additionnent toujours tous les chantiers, avenants compris ; seuls
+l'ordre d'affichage et le compteur de logements changent (Kathleen BILLAUD :
+« 2 logements » → « 1 logement + 1 avenant » ; PROD'HOMME de même).
+
+**Points en suspens**
+
+- MONTILLERS (DEVIS COMPLÉMENTAIRE) laissé en devis classique (décision de
+  François) ; il peut être rattaché plus tard depuis sa fiche.
+- « Faux plafond entrée » a déjà sa propre affaire ProGBat (#130) : un nouvel
+  envoi de devis pour lui sera bloqué (« affaire propre différente »), à
+  trancher à la main si besoin.
+- La copie de secours des chantiers (`planning_config`) ne connaît pas le
+  lien avenant : si l'application bascule dessus, un avenant y paraît devis
+  classique.
+- Premier envoi réel d'un avenant à ProGBat à surveiller.
+
+**Entrées ajoutées dans `src/Renovation/journalMaj.js`** : 4 (création d'un
+avenant ; page Opération ; fiche chantier et chiffres avenants compris ;
+ProGBat).
