@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-12",
     type: "amelioration",
+    titre: "Planning : un chantier sous-traité devient une barre « Sous-traitant » à la place d'une ligne d'affectation",
+    pages: [{ id: "planning", label: "Planning semaine" }, { id: "planning-mensuel", label: "Planning mensuel" }],
+    quoi: "Un chantier marqué « Sous-traité » n'est plus proposé comme chantier où placer nos ouvriers dans le planning semaine (ni sur ordinateur, ni sur téléphone, ni dans « À planifier »), ni comme chantier à choisir pour un événement du planning mensuel. À la place, une barre hachurée « Sous-traitant <nom> — <chantier> » montre, jour par jour, quand le sous-traitant intervient, d'après les dates d'intervention saisies sur la fiche du chantier. Cette barre est en lecture seule.",
+    comment: "Les dates se règlent sur la fiche chantier, bloc « Exécution ». Tant qu'elles ne sont pas toutes les deux saisies, aucune barre n'est dessinée (on n'invente pas de dates) : une ligne discrète sous le planning indique « dates d'intervention non renseignées » pour ce chantier. Si aucun sous-traitant n'est choisi, la barre affiche « Sous-traitant non renseigné ». Les affectations déjà faites avant le passage en sous-traitance ne disparaissent pas : la ligne du chantier reste affichée la semaine concernée, marquée « sous-traité · historique », ses cases remplies restent consultables, mais on ne peut plus remplir une case vide. Les heures de la semaine et l'argent prévu ne changent pas. Rien ne change pour les chantiers faits par nos équipes.",
+  },
+  {
+    date: "2026-12-12",
+    type: "amelioration",
     titre: "Chiffrage : taux horaire, coefficient et totaux HT / TTC visibles sur chaque carte de la liste",
     pages: [{ id: "info-client", label: "Chiffrage" }],
     quoi: "Dans la liste des chiffrages (colonne de gauche), chaque carte affiche maintenant, sans avoir à l'ouvrir, le taux horaire de vente et le coefficient matériaux appliqués, ainsi que le total HT et le total TTC du devis. On compare ainsi les chiffrages d'un coup d'œil.",

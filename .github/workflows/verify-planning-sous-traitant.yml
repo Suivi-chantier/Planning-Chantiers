@@ -1,0 +1,30 @@
+name: Verify Planning sous-traitant (chantiers sous-traités, tâche 7)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - 'src/Renovation/planningSousTraitant*'
+      - 'src/Renovation/useNomsSousTraitants*'
+      - 'src/Renovation/Planning.jsx'
+      - 'src/Renovation/PlanningMensuel.jsx'
+      - 'src/Renovation/chantierNosEquipes*'
+      - 'src/Renovation/chantierActif*'
+      - 'src/Renovation/sousTraitance*'
+      - 'scripts/verif-planning-sous-traitant.mjs'
+      - '.github/workflows/verify-planning-sous-traitant.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Barre « Sous-traitant » sur les dates d'intervention, plus de ligne d'affectation, historique conservé, chantiers internes inchangés
+        run: node scripts/verif-planning-sous-traitant.mjs
