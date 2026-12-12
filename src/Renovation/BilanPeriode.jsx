@@ -755,7 +755,7 @@ export default function PageBilanPeriode({ chantiers = [], T, branch = "renovati
               {s.disponible ? (<>
                 <td style={{ padding: "8px 6px" }}>{fmtPct(s.avancement)}<div style={{ fontSize: 10.5, color: T.textMuted }}>{texteProgressionAvancementV3(s.avancement, s.avancementDepart)}</div></td>
                 <td style={{ padding: "8px 6px" }}>{fmtEur(s.vendu)}</td>
-                <td style={{ padding: "8px 6px", color: couleurSigne(s.margeDevis, T) }}>{fmtEurSigne(s.margeDevis)}<div style={{ fontSize: 10.5, color: T.textMuted }}>{s.margeDevisSansMateriaux ? "sans matériaux prévus" : fmtPctSur(s.margeDevisPct)}</div></td>
+                <td style={{ padding: "8px 6px", color: couleurSigne(s.margeDevis, T) }}>{s.raisonMargeDevis ? "—" : fmtEurSigne(s.margeDevis)}<div style={{ fontSize: 10.5, color: T.textMuted }}>{s.raisonMargeDevis || (s.margeDevisSansMateriaux ? "sans matériaux prévus" : fmtPctSur(s.margeDevisPct))}</div></td>
                 <td style={{ padding: "8px 6px", color: couleurSigne(s.margeProbable, T), fontWeight: 700 }}>{fmtEurSigne(s.margeProbable)}<div style={{ fontSize: 10.5, color: T.textMuted, fontWeight: 400 }}>{fmtPctSur(s.margeProbablePct)}</div></td>
                 <td style={{ padding: "8px 6px", color: couleurSigne(s.ecartDevis, T) }}>{fmtEurSigne(s.ecartDevis)}</td>
                 <td style={{ padding: "8px 6px", color: couleurSigne(s.evolutionMargeProbable, T) }}>{s.evolutionMargeProbable == null ? "—" : `${fleche(s.evolutionMargeProbable)} ${fmtEurSigne(s.evolutionMargeProbable)}`}</td>

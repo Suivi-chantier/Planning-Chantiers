@@ -355,6 +355,7 @@ export async function chargerDonneesExportOperation({
           commandeLignes: parChantier.lignes[c.id] || [],
           tauxHoraires, tauxMOPrev, lots, tauxFG, aujourdhui,
           achatsTermines: (achatsRes?.data || []).filter(a => a.chantier_id === c.id),
+          chantier: c, // chantier sous-traité : marges contre le montant du contrat (tâche 5)
         }),
       };
     });

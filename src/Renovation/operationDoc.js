@@ -15,7 +15,7 @@
 // de charger ce module dans Node pour la vérification, sans build. Vite résout
 // les deux formes à l'identique.
 import { docClientHTML, sectionTitre } from "./previsionnelDoc.js";
-import { eur, fmtH } from "../chantierFinance.js";
+import { eur, eurMarge, fmtH } from "../chantierFinance.js";
 // Préparation de chantier : échappement, ordre réel des phases et comptages —
 // les MÊMES règles que le dossier détaillé d'un chantier
 // (preparationChantierDoc.js) et que l'espace ouvrier. Voir
@@ -251,11 +251,11 @@ export function buildOperationDocHTML({
   const tuiles = [
     tuile({ label: "Vendu HT", valeur: venduOK ? eur(agg.vendu) : "—" }),
     tuile({ label: "Avancement", valeur: `${agg.avancement}%`, sous: "pondéré par le vendu HT" }),
-    tuile({ label: "Marge prévisionnelle", valeur: venduOK ? eur(agg.margePrev) : "—",
+    tuile({ label: "Marge prévisionnelle", valeur: venduOK ? eurMarge(agg.margePrev) : "—",
       sous: venduOK ? `${pctTxt(agg.margePrevPct)} au devis` : "", accent: mPrevCol }),
     tuile({ label: "Marge à l'avancement", valeur: venduOK ? eur(agg.margeAvancement ?? 0) : "—",
       sous: venduOK && agg.margeAvancementPct != null ? `${pctTxt(agg.margeAvancementPct)} de la production` : "", accent: mCol }),
-    tuile({ label: "Marge probable", valeur: venduOK ? eur(agg.margeProbable ?? 0) : "—",
+    tuile({ label: "Marge probable", valeur: venduOK ? eurMarge(agg.margeProbable) : "—",
       sous: venduOK ? "si on continue au rythme actuel" : "" }),
   ].join("");
 
@@ -281,7 +281,7 @@ export function buildOperationDocHTML({
       ${lignePR("Matériaux", eur(agg.matPrev), eur(agg.mat))}
       ${lignePR("Frais généraux", agg.fgPrev > 0 ? eur(agg.fgPrev) : "—", agg.fg > 0 ? eur(agg.fg) : "—")}
       ${lignePR("Total déboursé", eur(debPrev), eur(debReel), { bold: true })}
-      ${lignePR("Marge", venduOK ? eur(agg.margePrev) : "—", venduOK ? eur(agg.marge) : "—",
+      ${lignePR("Marge", venduOK ? eurMarge(agg.margePrev) : "—", venduOK ? eur(agg.marge) : "—",
         { bold: true, cPrev: mPrevCol, cReel: mCol,
           sousPrev: venduOK ? pctTxt(agg.margePrevPct) : "", sousReel: venduOK ? pctTxt(agg.margePct) : "" })}
     </tbody>
@@ -323,9 +323,9 @@ export function buildOperationDocHTML({
            <td class="num">${b.prixHTChantier > 0 ? esc(eur(b.prixHTChantier)) : "—"}</td>
            <td class="num">${esc(eur(b.coutMOTotalChantier))}</td>
            <td class="num">${esc(eur(b.coutMatChantier))}</td>
-           <td class="num" style="color:${mcPrev};">${b.prixHTChantier > 0 ? esc(eur(b.margePrevChantier)) : "—"}</td>
+           <td class="num" style="color:${mcPrev};">${b.prixHTChantier > 0 ? esc(eurMarge(b.margePrevChantier)) : "—"}</td>
            <td class="num" style="color:${mc};font-weight:700;">${b.prixHTChantier > 0 ? esc(eur(b.margeAvancement ?? 0)) : "—"}</td>
-           <td class="num">${b.prixHTChantier > 0 ? esc(eur(b.margeProbable ?? 0)) : "—"}</td>
+           <td class="num">${b.prixHTChantier > 0 ? esc(eurMarge(b.margeProbable)) : "—"}</td>
            <td class="num">${fmtH(b.heuresReellesTotalChantier)}h / ${fmtH(b.heuresVenduesChantier)}h${b.heuresHorsDevisChantier > 0 ? ` (dont ${fmtH(b.heuresHorsDevisChantier)}h hors devis)` : ""}</td>`}
     </tr>`;
   }).join("");
@@ -345,9 +345,9 @@ export function buildOperationDocHTML({
         <td class="num">${venduOK ? esc(eur(agg.vendu)) : "—"}</td>
         <td class="num">${esc(eur(agg.moReel))}</td>
         <td class="num">${esc(eur(agg.mat))}</td>
-        <td class="num" style="color:${mPrevCol};">${venduOK ? esc(eur(agg.margePrev)) : "—"}</td>
+        <td class="num" style="color:${mPrevCol};">${venduOK ? esc(eurMarge(agg.margePrev)) : "—"}</td>
         <td class="num" style="color:${mCol};">${venduOK ? esc(eur(agg.margeAvancement ?? 0)) : "—"}</td>
-        <td class="num">${venduOK ? esc(eur(agg.margeProbable ?? 0)) : "—"}</td>
+        <td class="num">${venduOK ? esc(eurMarge(agg.margeProbable)) : "—"}</td>
         <td class="num">${fmtH(agg.hReelles)}h / ${fmtH(agg.hVendues)}h${agg.hHorsDevis > 0 ? ` (dont ${fmtH(agg.hHorsDevis)}h hors devis)` : ""}</td>
       </tr>
     </tbody>

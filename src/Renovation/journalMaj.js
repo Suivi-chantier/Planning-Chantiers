@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-12",
+    type: "nouveaute",
+    titre: "Chantier sous-traité : la marge se lit contre le montant payé au sous-traitant",
+    pages: [{ id: "chantiers", label: "Fiche chantier" }, { id: "operations", label: "Opérations" }, { id: "phasage-v2", label: "Phasage" }, { id: "bilan-semaine", label: "Bilan" }],
+    quoi: "Pour un chantier confié entièrement à un sous-traitant, la marge prévue devient enfin parlante : c'est le prix de vente HT moins le montant HT du contrat de sous-traitance. Tant que ce montant n'est pas saisi, l'application l'écrit (« montant sous-traité non renseigné ») au lieu d'afficher un chiffre faux. Les chantiers faits par nos équipes ne changent pas, au centime près.",
+    comment: "Saisissez le montant du contrat dans le bloc « Exécution » de la fiche chantier. La marge prévue vaut alors vendu − montant sous-traité ; la marge à l'avancement reste la production moins les coûts réels, dont les factures du sous-traitant (nature « Sous-traitance ») ; la marge à terminaison et la marge probable retirent en plus la part du contrat pas encore facturée. Le chantier compte 0 heure vendue et 0 heure prévue : aucun ratio, dérive ou % d'heures consommées n'est affiché (« sans objet — chantier sous-traité »). Les mêmes chiffres, avec la même explication, apparaissent sur la fiche chantier, le Phasage, la page Opérations (le total de l'opération reste « non renseigné » tant qu'un de ses chantiers sous-traités n'a pas de montant), le Bilan et les relevés journaliers.",
+  },
+  {
+    date: "2026-12-12",
     type: "amelioration",
     titre: "Planning : un chantier sous-traité devient une barre « Sous-traitant » à la place d'une ligne d'affectation",
     pages: [{ id: "planning", label: "Planning semaine" }, { id: "planning-mensuel", label: "Planning mensuel" }],

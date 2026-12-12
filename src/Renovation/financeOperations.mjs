@@ -72,9 +72,11 @@ export function assemblerDonneesFinance({ phRes, ptsRes, clRes, cfgRes, achatsRe
  * page Opérations.
  * @param {object} donnees  sortie d'assemblerDonneesFinance
  * @param {object} ph       phasage (un de donnees.phasages)
- * @param {{ aujourdhui: string, reglagesMarges?: object }} o
+ * @param {{ aujourdhui: string, reglagesMarges?: object, chantier?: object }} o
+ *   chantier : ligne chantiers (mode_execution, montant_sous_traite_ht) —
+ *   un chantier sous-traité a ses marges contre le montant du contrat.
  */
-export function entreesFinanceChantier(donnees, ph, { aujourdhui, reglagesMarges = {} } = {}) {
+export function entreesFinanceChantier(donnees, ph, { aujourdhui, reglagesMarges = {}, chantier = null } = {}) {
   const cfg = donnees?.cfg || {};
   return {
     phasage: ph,
@@ -86,6 +88,7 @@ export function entreesFinanceChantier(donnees, ph, { aujourdhui, reglagesMarges
     tauxFG: cfg.fg_taux_horaires, aujourdhui,
     achatsTermines: donnees?.achatsParChantier?.[ph.chantier_id] || [],
     seuilsMarges: reglagesMarges?.seuilsMarges, derivesHistoriques: reglagesMarges?.derivesHistoriques,
+    chantier,
   };
 }
 
@@ -96,11 +99,11 @@ export function entreesFinanceChantier(donnees, ph, { aujourdhui, reglagesMarges
  * → { [chantierId]: finance (computeChantierFinance) }
  */
 export function financeParChantier({ donnees, chantiers = [], aujourdhui, reglagesMarges = {} } = {}) {
-  const rattaches = new Set((chantiers || []).filter((c) => c?.operation_id && estChantierActif(c, { inclureTermines: true })).map((c) => c.id));
+  const rattaches = new Map((chantiers || []).filter((c) => c?.operation_id && estChantierActif(c, { inclureTermines: true })).map((c) => [c.id, c]));
   const out = {};
   (donnees?.phasages || []).forEach((ph) => {
     if (!rattaches.has(ph.chantier_id)) return;
-    out[ph.chantier_id] = computeChantierFinance(entreesFinanceChantier(donnees, ph, { aujourdhui, reglagesMarges }));
+    out[ph.chantier_id] = computeChantierFinance(entreesFinanceChantier(donnees, ph, { aujourdhui, reglagesMarges, chantier: rattaches.get(ph.chantier_id) }));
   });
   return out;
 }

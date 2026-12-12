@@ -8,6 +8,7 @@ import {
   computeChantierFinance, avancementChantier as cfAvancementChantier,
   couleurMarge, eur, METHODE_CALCUL, SEUIL_RATIO_DERIVE, fmtH as cfFmtH,
   margeReelleSemaine, dateImputationLigne, productionPeriode,
+  eurMarge,
 } from "../chantierFinance";
 import { lireToutParTranches } from "./lectureParTranches";
 import { KpiCard, KpiDetailModal, cfgFromDonnee, LotsTableau } from "./chantierFinanceUI";
@@ -641,6 +642,8 @@ function BilanSemaineContent({ rapports, chantiers, weekId, onPrevWeek, onNextWe
             materiauxById, tauxFG, aujourdhui,
             achatsTermines: achatsParCh[ph.chantier_id] || [],
             seuilsMarges, derivesHistoriques,
+            // Chantier sous-traité (tâche 5) : marges contre le montant du contrat.
+            chantier: chantiers.find(c => c.id === ph.chantier_id) || null,
           });
           finByCh[ph.chantier_id] = fin;
           entreesByCh[ph.chantier_id] = {
@@ -1385,8 +1388,8 @@ function BilanSemaineContent({ rapports, chantiers, weekId, onPrevWeek, onNextWe
             <tr><td colspan="5" style="padding:3pt 10pt;font-size:6.5pt;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#8b5cf6;">Projections — où on va (pas des chiffres constatés)</td></tr>
             <tr>
               ${cell("Reste à faire", `${cfFmtH(b.heuresRestantes)}h · ${eur(b.resteAFaireEuros)}`, "#6d28d9").replace('border-left:1pt solid ' + LINE + ';', '')}
-              ${cell("Marge à terminaison", `${b.margeATerminaison >= 0 ? "+" : ""}${eur(b.margeATerminaison)}`, b.margeATerminaison >= 0 ? "#6d28d9" : RED)}
-              ${cell("Marge probable", `${b.margeProbable >= 0 ? "+" : ""}${eur(b.margeProbable)}`, b.margeProbable >= 0 ? "#6d28d9" : RED)}
+              ${cell("Marge à terminaison", b.margeATerminaison == null ? eurMarge(null) : `${b.margeATerminaison >= 0 ? "+" : ""}${eur(b.margeATerminaison)}`, b.margeATerminaison >= 0 ? "#6d28d9" : RED)}
+              ${cell("Marge probable", b.margeProbable == null ? eurMarge(null) : `${b.margeProbable >= 0 ? "+" : ""}${eur(b.margeProbable)}`, b.margeProbable >= 0 ? "#6d28d9" : RED)}
               ${cell("Reste à commander", b.resteACommander != null ? eur(b.resteACommander) : "—", "#6d28d9")}
             </tr>
           </table>
