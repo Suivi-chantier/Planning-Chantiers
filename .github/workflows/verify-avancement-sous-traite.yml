@@ -1,0 +1,27 @@
+name: Verify Avancement sous-traité (chantiers sous-traités, tâche 4)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - 'src/Renovation/avancementSousTraite*'
+      - 'src/Renovation/sousTraitance*'
+      - 'src/Renovation/PhasageV2.jsx'
+      - 'src/chantierFinance*'
+      - 'scripts/verif-avancement-sous-traite.mjs'
+      - '.github/workflows/verify-avancement-sous-traite.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: "% saisi par ouvrage = avancement et production du circuit existant ; chantier interne non touché"
+        run: node scripts/verif-avancement-sous-traite.mjs

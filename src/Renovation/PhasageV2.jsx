@@ -59,6 +59,10 @@ import { useDirtyGuard } from "../hooks";
 import LibelleEditable from "./LibelleEditable";
 import { PiecesPanel, BarreSelectionPieces, DuplicationPieces, BadgePiece } from "./PiecesPhasage";
 import PreparationChantier from "./PreparationChantier";
+// Chantier sous-traité (projet « Chantiers sous-traités », tâche 4) : % saisi
+// par ouvrage, écrit dans les tâches par le module pur avancementSousTraite.
+import { estSousTraite } from "./sousTraitance";
+import { appliquerAvancementSaisiDansListe, avancementAfficheOuvrage, aDesTachesManuelles } from "./avancementSousTraite";
 import { piecesDuPhasage, rattacherTaches, detacherPiece, filtrerParPiece, grouperParPiece, SANS_PIECE } from "./piecesPhasageV1";
 import { libelleOuvrage, libelleOuvrageDevis, nomTache, nomTacheDevis, aLibellePerso, aNomPerso, textesTache, tacheCorrespond, patchLibelleOuvrage, patchNomTache } from "./libellesPhasageV1";
 // Méthode des rangs (Point 4a) : calculs PURS — chaînage par défaut déduit de
@@ -789,6 +793,16 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
 
   const ouvrages = phasage?.ouvrages || [];
   const chantier = chantiers.find(c => c.id === chantierId);
+  // Chantier sous-traité : vue Liste seule, sans colonne Tâches ni « Préparer
+  // le chantier » ; l'avancement se saisit en % par ouvrage. Chantier
+  // interne : rien ne change.
+  const sousTraite = estSousTraite(chantier);
+  useEffect(() => {
+    if (!sousTraite) return;
+    setViewMode("list");
+    setSelectedOuvrageId(null);
+    setPreparationOuverte(false);
+  }, [sousTraite, chantierId]);
 
   // ─── CALCULS : une seule passe du module (source de vérité) ──────────────
   // Frais généraux : barème daté de l'Admin (tauxFG) ; projections au taux du jour.
@@ -934,7 +948,7 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
         p_revision_attendue: revisionAttendue,
         p_ouvrages: lot.ouvrages ?? null,
         p_plan_travaux: lot.plan_travaux ?? null,
-        p_journal: { source: "phasage", dates: { ...datesAvancementRef.current } },
+        p_journal: { source: "phasage", dates: { ...datesAvancementRef.current }, ...auteurJournalSousTraite() },
       });
       if (error) {
         console.warn("sauvegarde phasage:", error.message);
@@ -974,6 +988,14 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
       fileRef.current = fileEchec(fileRef.current, seq);
       setAutoSaveStatus("error");
     }
+  };
+
+  // Chantier sous-traité : l'auteur du journal d'avancement est nommé
+  // (l'utilisateur connecté). Chantier interne : contexte inchangé (le
+  // serveur prend l'e-mail du compte).
+  const auteurJournalSousTraite = () => {
+    const auteur = sousTraite ? (profil?.nom || profil?.email || null) : null;
+    return auteur ? { auteur } : {};
   };
 
   // Point d'entrée unique de l'éditeur : empiler des champs puis pousser.
@@ -1360,6 +1382,21 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
       livraison_mois: auto.livraison_mois,
       livraison_annee: auto.livraison_annee,
     }));
+  };
+
+  // Chantier sous-traité : % saisi sur un ouvrage. Le module pur l'écrit dans
+  // les tâches (tâche gérée « Réalisé par le sous-traitant », ou tâches déjà
+  // présentes) ; la sauvegarde habituelle et le journal d'avancement font le
+  // reste, datés d'aujourd'hui.
+  const saisirAvancementSousTraite = (ouvrageId, valeur) => {
+    const r = appliquerAvancementSaisiDansListe(ouvrages, ouvrageId, valeur);
+    if (!r.modifie) return;
+    const auj = new Date().toISOString().slice(0, 10);
+    const dates = { ...datesAvancementRef.current };
+    r.tachesModifiees.forEach(id => { dates[String(id)] = auj; });
+    datesAvancementRef.current = dates;
+    setDatesAvancement(dates);
+    updateOuvrages(r.ouvrages);
   };
 
   const updateTache = (ouvrageId, tacheId, patch) => {
@@ -2972,8 +3009,9 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
           {chantierId && (
             <div style={{ marginTop: 12, display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
               <input ref={fileInputRef} type="file" accept=".xlsx,.xls,.csv" onChange={onFilePicked} style={{ display: "none" }}/>
-              {/* Vues : Liste / Chronologique / Rang / Gantt / Prévisionnel */}
-              <MobileTabs T={T} accent={acc.accent} onAccent={acc.onAccent}
+              {/* Vues : Liste / Chronologique / Rang / Gantt / Prévisionnel
+                  (chantier sous-traité : Liste seule, pas de pastilles). */}
+              {!sousTraite && <MobileTabs T={T} accent={acc.accent} onAccent={acc.onAccent}
                 value={viewMode} onChange={setViewMode}
                 tabs={[
                   { id: "list",         icon: LayoutGrid,        label: "Liste" },
@@ -2981,7 +3019,13 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
                   { id: "rang",         icon: Network,           label: "Rang" },
                   { id: "gantt",        icon: GanttChartSquare,  label: "Gantt" },
                   { id: "previsionnel", icon: Calendar,          label: "Prévisionnel" },
-                ]}/>
+                ]}/>}
+              {sousTraite && (
+                <span title="Chantier sous-traité : l'avancement se saisit en % par ouvrage"
+                  style={{ fontSize: FONT.sm.size, fontWeight: 700, color: T.textSub }}>
+                  Chantier sous-traité — avancement saisi par ouvrage
+                </span>
+              )}
               <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                 <button onClick={viewMode === "gantt" ? exportGanttPDF : viewMode === "previsionnel" ? exportPrevisionnelPDF : viewMode === "chrono" ? exportChronoPDF : viewMode === "rang" ? exportRangPDF : exportRapportPDF}
                   title={viewMode === "gantt" ? "Exporter le Gantt en PDF (paysage)" : viewMode === "previsionnel" ? "Exporter le prévisionnel client en PDF" : viewMode === "chrono" ? "Exporter le planning chantier en PDF (par groupe)" : viewMode === "rang" ? "Exporter l'ordre logique par rangs en PDF" : "Exporter le phasage en PDF"}
@@ -2997,7 +3041,7 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
                   <Icon as={FileDown} size={14}/>
                   PDF {viewMode === "gantt" ? "Gantt" : viewMode === "previsionnel" ? "Prévisionnel" : viewMode === "chrono" ? "Planning" : viewMode === "rang" ? "Rang" : ""}
                 </button>
-                <button onClick={() => setPreparationOuverte(true)}
+                {!sousTraite && <button onClick={() => setPreparationOuverte(true)}
                   title="Parcours guidé : pièces du logement, puis répartition des ouvrages par pièce"
                   style={{
                     display: "inline-flex", alignItems: "center", gap: 6,
@@ -3006,7 +3050,7 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
                     fontFamily: "inherit", fontSize: FONT.sm.size, fontWeight: 700, cursor: "pointer",
                   }}>
                   Préparer le chantier
-                </button>
+                </button>}
                 {resumeHorsDevis.taches.length > 0 && (
                   <button onClick={() => setHorsDevisOuvert(true)}
                     title="Tâches hors devis : réaffecter, intégrer, avenant ou geste commercial"
@@ -3389,8 +3433,8 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
           applyChrono={applyChrono}
         />
       ) : (
-        <div className={`p2-cols ${selectedOuvrageId ? "show-taches" : selectedLotId ? "show-ouvrages" : "show-lots"}`}
-          style={{ flex: 1, display: "grid", gridTemplateColumns: "260px minmax(0, 1fr) minmax(0, 1.2fr)", minHeight: 0 }}>
+        <div className={`p2-cols ${selectedOuvrageId && !sousTraite ? "show-taches" : selectedLotId ? "show-ouvrages" : "show-lots"}`}
+          style={{ flex: 1, display: "grid", gridTemplateColumns: sousTraite ? "260px minmax(0, 1fr)" : "260px minmax(0, 1fr) minmax(0, 1.2fr)", minHeight: 0 }}>
           {/* ── Colonne 1 : Lots ── */}
           <div className="p2-pane p2-pane-lots" style={{ display: "flex", flexDirection: "column", borderRight: `1px solid ${T.border}`, minHeight: 0 }}>
             <div style={colHeader}><Icon as={Boxes} size={12}/> Lots</div>
@@ -3548,13 +3592,13 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
                     const bubbleColor = av >= 100 ? "#22c55e" : lotColor;
                     return (
                       <div key={o.id} className={`p2-bubble ${active ? "active" : ""}`}
-                        draggable
-                        title="Glisse cet ouvrage sur un lot à gauche pour le reclasser"
-                        style={{ "--bubble-color": bubbleColor, "--av": `${av}%`,
-                          display: "flex", alignItems: "center", gap: 10,
-                          cursor: "grab",
+                        draggable={!sousTraite}
+                        title={sousTraite ? undefined : "Glisse cet ouvrage sur un lot à gauche pour le reclasser"}
+                        style={{ "--bubble-color": bubbleColor, "--av": `${sousTraite ? avancementAfficheOuvrage(o) : av}%`,
+                          display: "flex", alignItems: "center", gap: 10, flexWrap: sousTraite ? "wrap" : undefined,
+                          cursor: sousTraite ? "default" : "grab",
                           opacity: draggedOuvrageId === o.id ? 0.4 : 1 }}
-                        onClick={() => setSelectedOuvrageId(o.id)}
+                        onClick={() => { if (!sousTraite) setSelectedOuvrageId(o.id); }}
                         onDragStart={e => { setDraggedOuvrageId(o.id); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", o.id); }}
                         onDragEnd={() => { setDraggedOuvrageId(null); setDragOverLotId(null); }}>
                         <div style={{ flex: 1, minWidth: 0 }}>
@@ -3603,7 +3647,13 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
                             );
                           })()}
                         </div>
-                        {nbTaches > 0 && (
+                        {sousTraite && (
+                          <SaisieAvancementSousTraite T={T} accent={acc.accent}
+                            valeur={avancementAfficheOuvrage(o)}
+                            tachesManuelles={aDesTachesManuelles(o)}
+                            onSaisir={v => saisirAvancementSousTraite(o.id, v)}/>
+                        )}
+                        {!sousTraite && nbTaches > 0 && (
                           <>
                             <span style={{
                               fontSize: 10, fontWeight: 800, padding: "2px 8px",
@@ -3650,8 +3700,8 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
             </div>
           </div>
 
-          {/* ── Colonne 3 : Tâches ── */}
-          <div className="p2-pane p2-pane-taches" style={{ display: "flex", flexDirection: "column", minHeight: 0 }}>
+          {/* ── Colonne 3 : Tâches (absente pour un chantier sous-traité) ── */}
+          {!sousTraite && <div className="p2-pane p2-pane-taches" style={{ display: "flex", flexDirection: "column", minHeight: 0 }}>
             <div style={colHeader}>
               <button className="mobile-only" onClick={() => setSelectedOuvrageId(null)}
                 style={{ alignItems: "center", gap: 4, background: "transparent", border: `1px solid ${T.border}`, color: T.textSub, borderRadius: RADIUS.sm, padding: "3px 9px", fontFamily: "inherit", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>
@@ -3907,7 +3957,7 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
                   })()
               }
             </div>
-          </div>
+          </div>}
         </div>
       )}
 
@@ -4578,7 +4628,7 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
       })()}
 
       {/* ── Parcours « Préparer le chantier » (plein écran) ── */}
-      {preparationOuverte && (
+      {preparationOuverte && !sousTraite && (
         <PreparationChantier chantierNom={chantier?.nom || ""} chantierId={chantierId} meta={phasage?.plan_travaux?.meta || {}}
           logementsOperation={chantier?.operation_id ? chantiers.filter(c => c.operation_id === chantier.operation_id && c.id !== chantierId) : []}
           ouvrages={ouvrages} auteur={profil?.nom || profil?.email || null}
@@ -7054,6 +7104,41 @@ function GanttV2({ ouvrages, lots, jalons, groupes, acc, T, avancementOuvrage, t
 }
 
 // ─── KPI compact (footer phasage v2) ──────────────────────────────────────────
+// Chantier sous-traité (tâche 4) : saisie du % d'un ouvrage — curseur et
+// champ chiffré. Le curseur enregistre en continu (la sauvegarde du phasage
+// regroupe les mouvements) ; le champ chiffré à la sortie ou sur Entrée.
+// La valeur affichée est l'avancement actuel de l'ouvrage (module de calcul).
+function SaisieAvancementSousTraite({ T, accent, valeur, tachesManuelles, onSaisir }) {
+  const [texte, setTexte] = useState(String(valeur));
+  useEffect(() => { setTexte(String(valeur)); }, [valeur]);
+  const valider = () => {
+    const n = Number(String(texte).replace(",", ".").replace(/[\s%]/g, ""));
+    if (texte === "" || !Number.isFinite(n)) { setTexte(String(valeur)); return; }
+    onSaisir(n);
+  };
+  return (
+    <div onClick={e => e.stopPropagation()}
+      title={tachesManuelles
+        ? "Cet ouvrage a des tâches créées à la main : le % saisi leur est appliqué à toutes (rien n'est supprimé)."
+        : "Avancement réalisé par le sous-traitant sur cet ouvrage"}
+      style={{ display: "flex", alignItems: "center", gap: 8, flexBasis: "100%", order: 10, minWidth: 0 }}>
+      <input type="range" min={0} max={100} step={5} value={Math.max(0, Math.min(100, valeur || 0))}
+        aria-label="Avancement de l'ouvrage (%)"
+        onChange={e => onSaisir(Number(e.target.value))}
+        style={{ flex: 1, minWidth: 80, accentColor: accent }}/>
+      <input type="number" min={0} max={100} step={1} inputMode="numeric" value={texte}
+        aria-label="Avancement de l'ouvrage, en %"
+        onChange={e => setTexte(e.target.value)}
+        onBlur={valider}
+        onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); }}
+        style={{ width: 58, padding: "3px 6px", borderRadius: RADIUS.sm, border: `1px solid ${T.border}`,
+          background: T.fieldBg || T.card, color: T.text, fontSize: FONT.xs.size, fontWeight: 800,
+          fontFamily: "inherit", textAlign: "right", outline: "none" }}/>
+      <span style={{ fontSize: FONT.xs.size, fontWeight: 800, color: valeur >= 100 ? "#22c55e" : T.text }}>%</span>
+    </div>
+  );
+}
+
 function KpiBlock({ T, label, value, sub, accent }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 1, minWidth: 0 }}>

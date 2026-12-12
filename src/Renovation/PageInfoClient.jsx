@@ -52,6 +52,7 @@ import {
   RefreshCw, Home, Receipt, Info, Lock, SlidersHorizontal, Package, Wrench,
 } from "lucide-react";
 import { EncartBudgetInvestChiffrage } from "../Passerelles/BudgetDevisCoutInvest.jsx";
+import { resumerCarteChiffrage, texteTaux, texteCoefficient, texteMontant, grouperParProjet } from "./resumeCarteChiffrage.js";
 
 // Ordre des lots = chronologie d'un chantier (démolition → finitions).
 const CATEGORIES_DEFAUT = {
@@ -162,6 +163,9 @@ export default function PageInfoClient({ T, branch = "renovation", chantiers = [
   // qui regroupent plusieurs lignes d'une zone en UNE ligne de devis.
   const [multis, setMultis]           = useState([]);
   const [multisErreur, setMultisErreur] = useState(null);   // lecture impossible : visible, jamais ignorée
+  // Résumé des cartes de la liste (taux, coefficient, HT, TTC) : lignes et
+  // multi-ouvrages de TOUS les chiffrages, lus une fois. Erreur = visible.
+  const [cartes, setCartes] = useState({ charge: false, erreur: null, lignes: new Map(), multis: new Map() });
   const [selMulti, setSelMulti]       = useState({ zone: null, ids: [] });   // cases cochées (une zone à la fois)
   const [aideMulti, setAideMulti]     = useState(false);    // mode guidé « Créer un multi-ouvrage » (cases mises en avant)
   const [modalMulti, setModalMulti]   = useState(null);     // { zone, ids, principal, libelle, lot, erreurs }
@@ -279,6 +283,7 @@ export default function PageInfoClient({ T, branch = "renovation", chantiers = [
   // ─── INIT ────────────────────────────────────────────────────────────────────
   useEffect(() => {
     chargerProjets(retourBiblio?.projetId || null);
+    chargerResumesCartes();
     chargerCategories();
     chargerBiblio();
     chargerDonneesLot2();
@@ -305,6 +310,22 @@ export default function PageInfoClient({ T, branch = "renovation", chantiers = [
       if (cible) chargerProjet(cible); else setLoading(false);
     }
     else setLoading(false);
+  }
+
+  // Lignes de tous les chiffrages, par paquets (la base plafonne à 1000 lignes
+  // par requête) : seules les colonnes utiles aux totaux et aux conditions.
+  async function chargerResumesCartes() {
+    const COLS = "id,projet_id,quantite,prix_unitaire,tva_pct,multi_ouvrage_id,ordre,taux_horaire_vente,coef_vente";
+    const PAQUET = 1000;
+    const lignes = [];
+    for (let debut = 0; ; debut += PAQUET) {
+      const { data, error } = await supabase.from("profero_ouvrages_selectionnes").select(COLS).order("id").range(debut, debut + PAQUET - 1);
+      if (error) { setCartes({ charge: true, erreur: error.message, lignes: new Map(), multis: new Map() }); return; }
+      lignes.push(...(data || []));
+      if (!data || data.length < PAQUET) break;
+    }
+    const { data: mo, error: moErr } = await supabase.from("profero_multi_ouvrages").select("id,projet_id,principal_ligne_id,ajustement_ht");
+    setCartes({ charge: true, erreur: moErr ? moErr.message : null, lignes: grouperParProjet(lignes), multis: moErr ? null : grouperParProjet(mo || []) });
   }
 
   async function chargerCategories() {
@@ -2064,6 +2085,38 @@ export default function PageInfoClient({ T, branch = "renovation", chantiers = [
                     {new Date(p.date_visite).toLocaleDateString("fr-FR")}
                   </div>
                 )}
+                {(() => {
+                  // Projet ouvert : ses lignes en direct (le résumé suit chaque modification).
+                  const lignesCarte = act ? ouvrages : cartes.lignes.get(String(p.id)) || [];
+                  const multisCarte = act ? multis : (cartes.multis ? cartes.multis.get(String(p.id)) || [] : null);
+                  const projetCarte = act ? infos : p;
+                  const ligneStyle = {fontSize:FONT.xs.size,color:T.textSub,display:"flex",justifyContent:"space-between",columnGap:8,flexWrap:"wrap",whiteSpace:"nowrap"};
+                  const cadre = (contenu) => (
+                    <div style={{marginTop:6,paddingTop:6,borderTop:`1px dashed ${T.border}`,display:"flex",flexDirection:"column",gap:2}}>{contenu}</div>
+                  );
+                  if (!act && !cartes.charge) return cadre(<div style={{...ligneStyle,color:T.textMuted,fontStyle:"italic"}}>Chargement des montants…</div>);
+                  if (!act && cartes.erreur && !cartes.lignes.size) return cadre(<div style={{...ligneStyle,color:"#f5a623"}}>Montants illisibles</div>);
+                  const r = resumerCarteChiffrage(projetCarte, lignesCarte, multisCarte);
+                  if (r.vide) return cadre(<div style={{...ligneStyle,color:T.textMuted,fontStyle:"italic"}}>Aucun ouvrage chiffré</div>);
+                  return cadre(<>
+                    <div style={ligneStyle} title={"Taux horaire de vente et coefficient matériaux figés sur les lignes du devis" + (r.taux.etat === "variable" || r.coefficient.etat === "variable" ? " — « X à Y » : la valeur varie selon les ouvrages" : "")}>
+                      <span style={{overflow:"hidden",textOverflow:"ellipsis"}}><Icon as={Clock} size={9}/> {texteTaux(r.taux)}</span>
+                      <span style={{overflow:"hidden",textOverflow:"ellipsis"}}>coef {texteCoefficient(r.coefficient)}</span>
+                    </div>
+                    {r.multisIndisponibles ? (
+                      <div style={{...ligneStyle,color:"#f5a623"}}>Total indisponible (multi-ouvrages illisibles)</div>
+                    ) : (
+                      <div style={{...ligneStyle,color:T.text,fontWeight:700}}>
+                        <span title={r.htIncomplet ? "Des lignes n'ont pas encore de prix : total partiel" : "Total HT du devis"}>
+                          {texteMontant(r.ht)} HT{r.htIncomplet ? <span style={{color:"#f5a623",fontWeight:600}}> (incomplet)</span> : null}
+                        </span>
+                        <span style={{color:r.tvaManquante?"#f5a623":T.text}} title={r.tvaManquante ? "Taux de TVA du devis non choisi : pas de total TTC" : "Total TTC du devis"}>
+                          {r.tvaManquante ? "TVA non choisie" : `${texteMontant(r.ttc)} TTC`}
+                        </span>
+                      </div>
+                    )}
+                  </>);
+                })()}
               </div>
             );
           })}
