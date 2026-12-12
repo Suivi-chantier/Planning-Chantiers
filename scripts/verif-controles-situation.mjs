@@ -55,7 +55,10 @@ const etat = ({ av = 0.5, h = 100, L = 200, vendu = 10000 } = {}) => ({
   vendu: vendu == null ? X(CODE_MOTIF.PAS_DE_PHASAGE, "pas de phasage") : K(vendu),
 });
 const situationDe = (lignes, alertes = []) => ({ date: "2026-11-30", groupes: [{ id: "g", nom: "OP TEST", lignes }], alertes });
-const types = (r, t) => r.alertes.filter((a) => a.type === t);
+// Messages lus avec des espaces ordinaires (fr-FR sépare les milliers par
+// une espace fine insécable).
+const espaces = (t) => String(t).replace(/[\u202f\u00a0]/g, " ");
+const types = (r, t) => r.alertes.filter((a) => a.type === t).map((a) => ({ ...a, message: espaces(a.message) }));
 
 // ─── 1. Pureté, façade ──────────────────────────────────────────────────────
 test("module pur + façade", () => {
@@ -256,7 +259,7 @@ test("bandeau au-dessus du tableau, alertes cliquables", () => {
   const t = lire("src/Renovation/TableauAvancementSituation.jsx");
   const b = lire("src/Renovation/BandeauControlesSituation.jsx");
   assert.ok(/<BandeauControlesSituation[^>]*onAllerLigne=\{allerLigne\}[^>]*onOuvrirListe=\{ouvrirListe\}/.test(t));
-  assert.ok(t.indexOf("<BandeauControlesSituation") < t.indexOf("<table"), "au-dessus du tableau");
+  assert.ok(t.indexOf("<BandeauControlesSituation") < t.indexOf("minWidth: 1800 }}>"), "au-dessus du tableau principal");
   assert.ok(/data-cle=\{l\.cle\}/.test(t), "lignes repérables");
   assert.ok(/id="liste-devis_non_rattaches"/.test(t) && /id="liste-devis_hors_tableau"/.test(t), "listes ouvrables");
   assert.ok(/etatChantierALaDate/.test(t) && /controlerSituation\(/.test(t));
