@@ -33,6 +33,10 @@ export const JOURNAL_MAJ = [
     pages: [{ id: "planning-mensuel", label: "Planning mensuel" }],
     quoi: "Sur téléphone, le calendrier du mois était illisible : des cases minuscules, les textes des objectifs, dates importantes et notes masqués, des boutons trop petits pour le doigt, et la page ne défilait que dans un petit cadre sous l'en-tête. Sur ordinateur, rien ne change.",
     comment: "Sur téléphone, la page s'ouvre sur la « Liste des jours » : chaque jour du mois a sa carte, avec ses événements écrits en entier (type, chantier, dates s'il dure plusieurs jours) et les interventions des sous-traitants avec leurs dates. Toucher un événement pour le modifier ; toucher le « + » d'un jour pour en ajouter un. Les flèches changent de mois, le bouton calendrier revient au mois en cours et descend jusqu'à aujourd'hui. Le bouton « Calendrier » affiche la grille du mois : toucher un jour ouvre sa carte dans la liste. Les filtres (type, chantier) et l'impression restent en haut, sur plusieurs lignes ; la fenêtre d'ajout tient dans l'écran.",
+    titre: "Retours du terrain et Notes des ouvriers : pensés pour le téléphone",
+    pages: [{ id: "retours-terrain", label: "Retours du terrain" }, { id: "notes-ouvriers", label: "Notes des ouvriers" }],
+    quoi: "Sur téléphone, les deux pages se parcourent au doigt de haut en bas. Retours du terrain : la semaine se change avec de vrais boutons, le choix du chantier prend toute la largeur, et le nom de l'ouvrage ou de la tâche s'affiche en entier au lieu d'être coupé. Notes des ouvriers : les filtres (types, chantiers, ouvriers) passent chacun sur sa ligne, une note s'ouvre d'un toucher, les photos s'affichent en grille qui tient dans l'écran, la zone de réponse prend toute la largeur avec un grand bouton « Répondre » dessous, et « Marquer traitée » / « Rouvrir » deviennent de grands boutons. Les mêmes améliorations s'appliquent aux « Notes du terrain » de la fiche chantier.",
+    comment: "Rien à faire : ouvrir la page sur le téléphone. Sur ordinateur, rien ne change. Toucher une photo l'ouvre en grand.",
   },
   {
     date: "2026-12-12",
