@@ -503,7 +503,7 @@ await test("10. construit pour le navigateur par Vite (exceljs version navigateu
 });
 
 await test("11. branché dans un workflow GitHub", () => {
-  const wf = ".github/workflows/verify-export-situation-excel.yml";
+  const wf = ".github/workflows/verifications.yml";
   assert.ok(existsSync(join(racine, wf)), wf);
   assert.match(lire(wf), /node scripts\/verif-export-situation-excel\.mjs/);
   assert.match(lire(wf), /npm ci/);

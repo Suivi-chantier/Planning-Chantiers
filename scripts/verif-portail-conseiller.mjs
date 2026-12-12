@@ -356,10 +356,9 @@ test("22. bureau : réglage dans la fiche collaborateur (Réglages Invest → Ut
     assert.ok(!new RegExp(`const ${role} = \\[[^\\]]*"admin"`).test(acces), `${role} : pas de page admin par défaut`);
 });
 test("23. branché : workflow, journal des mises à jour", () => {
-  const wf = lire(".github/workflows/verify-portail-client-invest.yml");
+  const wf = lire(".github/workflows/verifications.yml");
   assert.match(wf, /run: node scripts\/verif-portail-conseiller\.mjs/);
-  for (const f of [MIGRATION, "sql/202612_portail_client_invest_conseiller_rollback.sql", "src/Invest/ReglageCarteConseiller.jsx", "src/Invest/Admin.jsx", "scripts/verif-portail-conseiller.mjs"])
-    assert.ok(wf.includes(`'${f}'`), `déclencheur : ${f}`);
+  assert.ok(!/^\s*paths(-ignore)?:/m.test(wf), "série lancée sans filtre de chemins (tous les fichiers surveillés)");
   assert.match(lire("src/Renovation/journalMaj.js"), /titre: "Portail client Invest : la carte « Votre conseiller »/);
 });
 

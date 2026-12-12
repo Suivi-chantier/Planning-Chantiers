@@ -448,10 +448,9 @@ test("22. branchements : même lecture que le fil (+ trace) ; relecture sans la 
 });
 test("23. access.js inchangé ; workflow ; journal juste au-dessus de la tâche 12", () => {
   assert.ok(!/alerte_?messages|AlerteMessages/i.test(lire("src/access.js")), "aucune page ni droit ajouté");
-  const wf = lire(".github/workflows/verify-portail-client-invest.yml");
+  const wf = lire(".github/workflows/verifications.yml");
   assert.match(wf, /run: node scripts\/verif-portail-alerte-messages\.mjs/);
-  for (const f of [MIGRATION, ROLLBACK_F, "scripts/verif-portail-alerte-messages.mjs", "src/Invest/crm/alerteMessages.*", "src/Invest/crm/AlerteMessagesEcran.jsx", "src/Invest/notificationsAuto.mjs", "src/Invest/notifications.jsx"])
-    assert.ok(wf.includes(`'${f}'`), `déclencheur ${f}`);
+  assert.ok(!/^\s*paths(-ignore)?:/m.test(wf), "série lancée sans filtre de chemins (tous les fichiers surveillés)");
   const j = lire("src/Renovation/journalMaj.js");
   const i13 = j.indexOf("Profero Invest : alerte au bureau à chaque message d'un client"), i12 = j.indexOf("Profero Invest : fil de messages entre le client et Profero");
   assert.ok(i13 > 0 && i12 > i13, "entrée au-dessus de la tâche 12");

@@ -482,10 +482,9 @@ test("21. branchements : le client lit la vue (6 colonnes) et écrit par 2 fonct
 });
 test("22. access.js inchangé ; workflow ; journal juste au-dessus de la tâche 11b", () => {
   assert.ok(!/MessagesClient|portail_messages|messages_client/i.test(lire("src/access.js")), "aucune page ni droit ajouté dans access.js");
-  const wf = lire(".github/workflows/verify-portail-client-invest.yml");
+  const wf = lire(".github/workflows/verifications.yml");
   assert.match(wf, /run: node scripts\/verif-portail-messages\.mjs/);
-  for (const f of [MIGRATION, ROLLBACK_F, "scripts/verif-portail-messages.mjs", "src/Invest/crm/MessagesClient.jsx", "src/Invest/crm/MessagesClientEcran.jsx"])
-    assert.ok(wf.includes(`'${f}'`), `déclencheur ${f}`);
+  assert.ok(!/^\s*paths(-ignore)?:/m.test(wf), "série lancée sans filtre de chemins (tous les fichiers surveillés)");
   const j = lire("src/Renovation/journalMaj.js");
   const i12 = j.indexOf("Profero Invest : fil de messages entre le client et Profero"), i11b = j.indexOf("Profero Invest : proposition restée sans réponse");
   assert.ok(i12 > 0 && i11b > i12, "entrée au-dessus de la tâche 11b");

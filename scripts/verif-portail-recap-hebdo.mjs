@@ -332,8 +332,8 @@ test("17. rendu réel du bloc de la fiche client (react-dom/server)", async () =
   assert.match(html(undefined), /data-recap-hebdo="chargement"/);
 });
 test("18. branchements : workflow, contrôle des e-mails clients, journal des mises à jour", () => {
-  const wf = lire(".github/workflows/verify-portail-client-invest.yml");
-  for (const p of [MIGRATION, ROLLBACK_F, "supabase/functions/portail-recap-hebdo/**", "supabase/functions/_partage/portailRecapHebdo.mjs", "api/_cron/cron-portail-recap.js", "scripts/verif-portail-recap-hebdo.mjs"]) assert.ok(wf.includes(`'${p}'`), p);
+  const wf = lire(".github/workflows/verifications.yml");
+  assert.ok(!/^\s*paths(-ignore)?:/m.test(wf), "série lancée sans filtre de chemins (tous les fichiers surveillés)");
   assert.match(wf, /run: node scripts\/verif-portail-recap-hebdo\.mjs/);
   assert.match(lire("scripts/verif-email-client-modele.mjs"), /contenu: "supabase\/functions\/_partage\/portailRecapHebdo\.mjs", repere: "construireEmailRecap"/);
   const j = lire("src/Renovation/journalMaj.js");

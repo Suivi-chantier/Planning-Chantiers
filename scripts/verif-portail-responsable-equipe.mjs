@@ -349,10 +349,9 @@ test("19. Réglages Invest → Utilisateurs ; src/access.js non concerné ; work
   assert.match(admin, /import ReglageResponsableEquipe from "\.\/ReglageResponsableEquipe";/);
   assert.match(admin, /\{onglet === "utilisateurs" && <ReglageResponsableEquipe T=\{T\} \/>\}/);
   assert.ok(!lire("src/access.js").includes("responsable"), "aucune page ni droit ajouté dans access.js");
-  const wf = lire(".github/workflows/verify-portail-client-invest.yml");
+  const wf = lire(".github/workflows/verifications.yml");
   assert.match(wf, /run: node scripts\/verif-portail-responsable-equipe\.mjs/);
-  for (const f of [MIGRATION, "sql/202612_invest_responsable_equipe_rollback.sql", "scripts/verif-portail-responsable-equipe.mjs", "src/Invest/ReglageResponsableEquipe.jsx", "src/Invest/ResponsableEquipeEcran.jsx", "src/Invest/responsableEquipe.*"])
-    assert.ok(wf.includes(`'${f}'`), `déclencheur ${f}`);
+  assert.ok(!/^\s*paths(-ignore)?:/m.test(wf), "série lancée sans filtre de chemins (tous les fichiers surveillés)");
   const j = lire("src/Renovation/journalMaj.js");
   const i11a = j.indexOf("Profero Invest : réglage « Responsable d'équipe »"), i11 = j.indexOf("Portail client Invest : après « Intéressé », le client réserve lui-même");
   assert.ok(i11a > 0 && i11 > i11a, "entrée au-dessus de la tâche 11");

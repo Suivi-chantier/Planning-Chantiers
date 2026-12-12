@@ -688,9 +688,588 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-validation-situation.mjs
 
+  construction:
+    name: 'Construction de l''application'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      # Préparation : sans objet de continuer si elle échoue (pas de !cancelled()).
+      - name: 'Installer les dépendances (npm ci)'
+        run: npm ci
+      - name: 'Construction de l''application (npm run build)'
+        run: npm run build
+
+      # --- verify-ajustements-ligne.yml
+      - name: 'Fixtures ajustements de ligne (heures, matériaux, texte, actualisation)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-ajustements-ligne.mjs
+      - name: 'Report bibliothèque → phasage (cadence ajustée au chiffrage)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-report-ratios-bibliotheque.mjs
+      - name: 'Fixtures chiffrage (non-régression)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-chiffrage-pricing.mjs
+
+      # --- verify-fiche-chantier-onglets-t8.yml
+      - name: 'Cartes du Financier (expressions d''origine), tri des photos, facturation illisible'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-fiche-chantier-onglets-t8.mjs
+
+      # --- verify-fiche-chantier-onglets.yml
+      - name: 'Ordre des onglets, tableau de bord, inventaire des sections, navigation'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-fiche-chantier-onglets.mjs
+
+      # --- verify-import-factures-groupe.yml
+      - name: 'Un PDF = une facture, doublons, illisible jamais 0 €, migration additive, aucun chiffre touché'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-import-factures-groupe.mjs
+
+      # --- verify-multi-ouvrages.yml
+      - name: 'Fixtures multi-ouvrages (totaux, libellé, signature, payload, blocages, serveur)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-multi-ouvrages.mjs
+      - name: 'Fixtures payload devis ProGBat (non-régression)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-progbat-quote-payload.mjs
+      - name: 'Fixtures serveur devis ProGBat (non-régression)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-progbat-quote-serveur.mjs
+      - name: 'Fixtures export de la fiche Opération (chiffrage rattaché, multi-ouvrages)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-operation-export-modele.mjs
+
+      # --- verify-operation-menu-onglets.yml
+      - name: 'Chantiers personnalisés, menu horizontal, en-tête, Exporter, onglet Client'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-operation-menu-onglets.mjs
+
+      # --- verify-planning-engine-v1.yml
+      - name: 'Planning model V1'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-planning-model-v1.mjs
+      - name: 'Planning group inference V1'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-planning-group-inference-v1.mjs
+      - name: 'Planning dependency inference V1'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-planning-dependency-inference-v1.mjs
+      - name: 'Planning resource model V1'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-planning-resource-model-v1.mjs
+      - name: 'Planning resource capacity V1'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-planning-resource-capacity-v1.mjs
+      - name: 'Planning constraint model V1'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-planning-constraint-model-v1.mjs
+      - name: 'Planning baseline V1'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-planning-baseline-model-v1.mjs
+      - name: 'Planning engine V1'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-planning-engine-v1.mjs
+      - name: 'Planning engine adapter V1'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-planning-engine-adapter-v1.mjs
+      - name: 'Planning engine data V1'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-planning-engine-data-v1.mjs
+      - name: 'Planning engine diff V1'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-planning-engine-diff-v1.mjs
+      - name: 'Planning moteur consignes visibles V1'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-planning-moteur-consignes-v1.mjs
+      - name: 'Planifier une opération entière V1'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-planning-operation-v1.mjs
+      - name: 'Diff check'
+        if: ${{ !cancelled() }}
+        run: git diff --check
+
+      # --- verify-planning-model-v1.yml
+      - name: 'Fixtures audit global bibliothèque'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-planning-model-audit-v1.mjs
+      - name: 'Fixtures éligibilité et portes techniques'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-planning-eligibility-v1.mjs
+      - name: 'Fixtures affectation chrono d''une tâche ajoutée'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-phasage-chrono-affectation-v1.mjs
+
+      # --- verify-planning-resources-v1.yml
+      - name: 'Argent prévu du Planning semaine'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-argent-planning-semaine.mjs
+      - name: 'Ouvriers attribués à une tâche ajoutée depuis le phasage'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-ouvriers-tache-ajoutee.mjs
+      - name: 'Fixtures capacité rythme + ressources chantier 02'
+        if: ${{ !cancelled() }}
+        run: node --experimental-default-type=module scripts/verif-planning-resource-capacity-v1.mjs
+      - name: 'Horaires (4 jours / 39 h depuis le 19/10/2026)'
+        if: ${{ !cancelled() }}
+        run: node --experimental-default-type=module scripts/verif-rythme-semaine.mjs
+      - name: 'Cible du compte rendu moins les absences'
+        if: ${{ !cancelled() }}
+        run: node --experimental-default-type=module scripts/verif-cible-journee-ouvrier.mjs
+      - name: 'Fixtures contraintes chantier 02'
+        if: ${{ !cancelled() }}
+        run: node --experimental-default-type=module scripts/verif-planning-constraint-model-v1.mjs
+
+      # --- verify-refonte-lot3.yml
+      - name: 'Cycle de vie 5 phases, reprise, relances (interrupteur éteint = aucun envoi), liens uniques, migration additive'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-refonte-lot3.mjs
+
+      # --- verify-refonte-lot4.yml
+      - name: 'Automatisation ProGBat (faux client HTTP : aucune écriture sans confirmation ni réservation), migration additive, écrans'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-refonte-lot4.mjs
+
+      # --- verify-refonte-lot5.yml
+      - name: 'Onglets par statut d''opération, menu sans Chantiers, liens vers la fiche, accès par rôle, espace ouvrier'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-refonte-lot5.mjs
+
+      # --- verify-refonte-lot6.yml
+      - name: 'Pages du rôle, finances et réglages absents, étapes Étude/Contrat, collaborateur non ouvrier'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-refonte-lot6.mjs
+
+      # --- verify-report-ratios-bibliotheque.yml
+      - name: 'Fixtures finances chantier (libellés « heures prévues »)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-chantier-finance.mjs
+      - name: 'Fixtures tâches hors devis (libellés « heures prévues »)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-hors-devis.mjs
+      - name: 'Fixtures KPI Opérations (libellés « heures prévues »)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-operation-kpi-detail.mjs
+      - name: 'Fixtures compte rendu v2 (libellés « heures prévues »)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-compte-rendu-v2.mjs
+      - name: 'Fixtures retours terrain (libellés « heures prévues »)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-retours-terrain.mjs
+      - name: 'Fixtures préparation chantier (libellés « heures prévues »)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-preparation-chantier.mjs
+
+      # --- verify-resume-carte-chiffrage.yml
+      - name: 'Fixtures résumé carte chiffrage (taux, coefficient, HT, TTC, marge)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-resume-carte-chiffrage.mjs
+
+      # --- verify-synchro-ressources-planning.yml
+      - name: 'Ressources planning synchronisées avec la liste des ouvriers et les comptes (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-synchro-ressources-planning.mjs
+
+      # --- verify-planning-engine-v1.yml / verify-planning-replanning-v1.yml (après la construction)
+      - name: 'Diff check'
+        if: ${{ !cancelled() }}
+        run: git diff --check
+
+  dependances-1:
+    name: 'Vérifications avec dépendances (1/2)'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      # Préparation : sans objet de continuer si elle échoue (pas de !cancelled()).
+      - name: 'Installer les dépendances (npm ci)'
+        run: npm ci
+      - name: 'PostgreSQL embarqué (PGlite 0.5.8, sans modifier package.json)'
+        run: npm install --no-save --no-package-lock @electric-sql/pglite@0.5.8
+
+      # --- verify-autorisation-dispatcher.yml
+      - name: 'Clé CRON_SECRET_BASE acceptée par le seul dispatcher, refusée ailleurs, routes fermées sans secret (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-autorisation-dispatcher.mjs
+
+      # --- verify-division-assistant.yml
+      - name: 'Assistant IA de la page Plan v2 (réponses du modèle simulées, aucun appel réseau)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-division-assistant.mjs
+
+      # --- verify-espace-sous-traitant.yml
+      - name: 'Espace sous-traitant — routage (jamais un écran collaborateur, client Invest inchangé), aucun prix à l''écran, codes de saisie, consignes'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-espace-sous-traitant.mjs
+
+      # --- verify-export-situation-excel.yml
+      - name: 'Classeur relu, intitulés, vraies formules recalculées, PROVISOIRE, litiges, chantiers finis (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-export-situation-excel.mjs
+
+      # --- verify-invest-opportunites-apercu-lien.yml
+      - name: 'Image paysage en aperçu des liens partagés (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-opportunites-apercu-lien.mjs
+
+      # --- verify-invest-opportunites-apercu-projection.yml
+      - name: 'Aperçu de lien : mention « Visuel de projection non contractuel » si rendu ; majuscules des villes composées (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-opportunites-apercu-projection.mjs
+
+      # --- verify-invest-opportunites-page-publique.yml
+      - name: 'Page publique, route serveur, aperçu de lien, interrupteur (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-opportunites-page-publique.mjs
+
+      # --- verify-invest-opportunites-rendu-ia.yml
+      - name: 'Rendu IA : admin seulement, photo réelle, confirmation, coût, clé serveur, requête et réponse Gemini, projection (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-opportunites-rendu-ia.mjs
+
+      # --- verify-materiaux-a-commander.yml
+      - name: 'Matériaux à commander — ancien calcul conservé, récap du vendredi branché sur l''onglet « Semaine prochaine » de la page, notification C3 regroupée (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-materiaux-a-commander.mjs
+
+      # --- verify-point-conducteurs.yml
+      - name: 'Point du soir — règle « ouvriers attendus » partagée avec le rappel, contenu, préférences C1/C2, job et créneau (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-point-conducteurs.mjs
+
+      # --- verify-saisies-situation.yml
+      - name: 'Valeurs forcées, lignes manuelles, litiges, chantiers finis, figés et relus, contrôles, export (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-saisies-situation.mjs
+
+      # --- verify-fondations-finance.yml
+      - name: '1A - Taux de frais generaux unique et date (donnees fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-fg-taux-date.mjs
+      - name: '1B - Nature des couts et reste a commander par enveloppe de lot (donnees fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-enveloppes-lots.mjs
+      - name: '1C - Journal d''avancement date et production exacte (SQL en memoire, donnees fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-journal-avancement.mjs
+      - name: '1D - Releves journaliers (completude, cascade, rattrapage de nuit, donnees fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-releves-journaliers.mjs
+      - name: 'Module chantierFinance - valeurs calculees a la main (donnees fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-chantier-finance-fixtures.mjs
+      - name: 'Etape 2 - Trois marges, marge probable, derive des lots (donnees fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-trois-marges.mjs
+      - name: 'Etape 2 - Nouvelles alertes des marges sur les releves journaliers (donnees fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-alertes-marges.mjs
+      - name: 'Etape 3 - Bilan d une periode, preselection, version direction (donnees fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-bilan-periode.mjs
+      - name: 'Bilan de semaine - Nouvelle presentation, export en tete, blocs replies (donnees fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-bilan-periode-accueil.mjs
+      - name: 'Bilan detaille - Du devis au probable, lots utiles, materiaux par lot (donnees fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-bilan-fiche-detaillee.mjs
+      - name: 'Etape 4 - Taches hors devis A / B / C (donnees fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-hors-devis-v2.mjs
+      - name: 'CR-2 - Libelles personnalises du phasage, libelle devis conserve (donnees fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-libelles-phasage.mjs
+      - name: 'CR-2 - Pieces du chantier, duplication par piece qui conserve les heures (donnees fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-pieces-phasage.mjs
+      - name: 'Preparer le chantier - Decoupage par piece et par mur, totaux conserves, taches commencees intouchees (donnees fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-preparer-le-chantier.mjs
+      - name: 'CR-3 - Nouveau parcours du compte rendu ouvrier (donnees fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-compte-rendu-v3.mjs
+      - name: 'CR-6A - Parcours unique du compte rendu (etat choisi par l ouvrier, prevu memorise, donnees fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-cr6-parcours-unique.mjs
+      - name: 'CR-4 - Dictee, preremplissage par l IA (simulee), photo de fin de journee (donnees fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-dictee-cr.mjs
+      - name: 'CR-5 - Validation de la journee, arbitrage groupe, repartition d une tache regroupee (donnees fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-validation-journee.mjs
+      - name: 'Planning semaine - Nouvelle presentation, memes chiffres (donnees fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-planning-accueil.mjs
+      - name: 'Etats financiers - Nouvelle presentation, memes onglets et memes calculs'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-etats-financiers-accueil.mjs
+      - name: 'Commandes a passer et Heures des salaries - Nouvelle presentation, memes chiffres (donnees fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-commandes-heures-accueil.mjs
+      - name: 'Validation fin de journee - Nouvelle presentation, memes chiffres (donnees fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-validation-accueil.mjs
+      - name: 'Validation - Argent produit dans la journee (releve du soir, inconnu jamais 0, donnees fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-production-journee.mjs
+      - name: 'CR-6B - Ecart avancement incoherent (3 cas, seuils Admin) et avancement retenu garde au rechargement (donnees fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-cr6-avancement-incoherent.mjs
+      - name: 'CR-6C - Planning lie au phasage (proposition commune, lignes libres, compteur, lien pose au clic, donnees fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-cr6-planning-lie.mjs
+      - name: 'CR-6D - Classement en masse (taches hors devis anciennes, lignes de commande sans lot, donnees fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-cr6-classement-masse.mjs
+      - name: 'Base d''heures unique (ouvrage), repartition en % a 100, reprises, heures saisies a la main (donnees fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-base-heures-ouvrage.mjs
+
+      # --- verify-invest-opportunites-formulaire.yml
+      - name: 'Formulaire d''intérêt — table fermée aux anonymes, route serveur, anti-spam, rapprochement (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-opportunites-formulaire.mjs
+
+      # --- verify-quotidien.yml
+      - name: 'Collecte du quotidien immobilier (sources officielles seulement, échantillons figés sans réseau, source en échec ou non configurée toujours visible et jamais « rien de nouveau », aucun doublon d''un jour à l''autre, récapitulatif du week-end le lundi, aucun secret dans un motif, créneau lun-ven 6 h 15 Paris, tables réservées aux collaborateurs Invest et écrites par le serveur seulement, onglet « Quotidien » aux états distincts, retour arrière avec sauvegarde)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-quotidien-collecte.mjs
+
+      # --- verify-planning-replanning-v1.yml
+      - name: 'Replanning real state V1'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-planning-replanning-state-v1.mjs
+      - name: 'Replanning adapter bridge V1'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-planning-replanning-adapter-v1.mjs
+      - name: 'Replanning legacy ouvrage code V1'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-planning-replanning-legacy-code-v1.mjs
+      - name: 'Replanning forecast stability V1'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-planning-replanning-stability-v1.mjs
+      - name: 'Replanning site resolution V1'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-planning-replanning-site-resolution-v1.mjs
+      - name: 'Replanning multi-day continuity V1'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-planning-replanning-multi-day-continuity-v1.mjs
+      - name: 'Replanning forecast date stability V1'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-planning-replanning-date-stability-v1.mjs
+      - name: 'Replanning residual capacity diagnostic V1'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-planning-replanning-capacity-diagnostic-v1.mjs
+      - name: 'Replanning horizon sensitivity V1'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-planning-replanning-horizon-sensitivity-v1.mjs
+      - name: 'Replanning explainable diff V1'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-planning-replanning-diff-v1.mjs
+      - name: 'Replanning continuity diff V1'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-planning-replanning-diff-continuity-v1.mjs
+      - name: 'Replanning impact scope V1'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-planning-replanning-impact-v1.mjs
+      - name: 'Replanning incremental V1'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-planning-replanning-incremental-v1.mjs
+      - name: 'Replanning safe apply plan V1'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-planning-replanning-apply-plan-v1.mjs
+      - name: 'Replanning apply safety V1'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-planning-replanning-apply-safety-v1.mjs
+      - name: 'Replanning touched phasage guards V1'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-planning-replanning-phasage-guards-v1.mjs
+      - name: 'Replanning apply request V1'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-planning-replanning-apply-request-v1.mjs
+      - name: 'Replanning apply RPC contract V1'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-planning-replanning-apply-rpc-v1.mjs
+      - name: 'Planning fin previsionnelle V1'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-planning-fin-previsionnelle-v1.mjs
+      - name: 'Bilan semaine prochaine V1'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-bilan-semaine-prochaine-v1.mjs
+      - name: 'Points attention V1'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-points-attention-v1.mjs
+      - name: 'Suivi points attention V1'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-suivi-points-attention-v1.mjs
+      - name: 'Bilan semaine email V1'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-bilan-semaine-email-v1.mjs
+      - name: 'Bilan semaine - marge reelle de la semaine (donnees fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-marge-semaine.mjs
+      - name: 'Echantillon cadences V1'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-echantillon-cadences-v1.mjs
+      - name: 'Bibliotheque proteger historique'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-bibliotheque-proteger-historique.mjs
+      - name: 'Bibliotheque archiver'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-bibliotheque-archiver.mjs
+      - name: 'Import bibliotheque materiaux (noms uniques)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-import-noms-uniques.mjs
+      - name: 'Bibliotheque materiaux grand catalogue (lecture par tranches)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-materiaux-grand-catalogue.mjs
+      - name: 'Alertes V1'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-alertes-v1.mjs
+      - name: 'Compte rendu client (gabarit PDF)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-compte-rendu-client-doc.mjs
+      - name: 'Encours fournisseurs (gabarit PDF)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-encours-doc.mjs
+      - name: 'Achats par mois de commande (module, données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-achats-par-mois.mjs
+      - name: 'Renovation copilot V1 (assistant IA, lecture seule)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-renovation-copilot-v1.mjs
+      - name: 'Espace ouvrier - onglet Phases par piece (module, donnees fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-ouvrier-phases-par-piece.mjs
+      - name: 'Espace ouvrier - beta Mes phases (RPC + module, donnees fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-ouvrier-mes-phases.mjs
+      - name: 'Nouvelle tache proposee par l''ouvrier (creation a la validation, pointages, conflit de revision)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-nouvelle-tache.mjs
+      - name: 'Quantites posees et photo apres (suivi en quantite, cumul, validation, SQL)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-quantites-posees.mjs
+      - name: 'Qualite des comptes rendus - indicateurs par ouvrier (donnees fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-qualite-comptes-rendus.mjs
+      - name: 'Qualite des comptes rendus - etats identiques au prevu, avancement incoherent, planning lie (CR-6E, donnees fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-cr6-qualite-indicateurs.mjs
+      - name: 'Notes des ouvriers (note privee invisible du bureau, partage, memo chantier, reponses, photos, SQL)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-notes-ouvriers.mjs
+      - name: 'Plans - import d''un releve iMapper (piece, murs, photos, metres ; releve de reference anonymise)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-releve-imapper.mjs
+      - name: 'Saisie commande - prix HT des lignes et remise globale (ticket du 14/10 deja remise)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-prix-lignes-achat.mjs
+      - name: 'Edge Function analyse-commande - verrous et prompt'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-analyse-commande.mjs
+      - name: 'Edge Function analyse-facture - verrous et prompt'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-analyse-facture.mjs
+
+  dependances-2:
+    name: 'Vérifications avec dépendances (2/2) — portail client Invest'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      # Préparation : sans objet de continuer si elle échoue (pas de !cancelled()).
+      - name: 'Installer les dépendances (npm ci)'
+        run: npm ci
+      - name: 'PostgreSQL embarqué (PGlite 0.5.8, sans modifier package.json)'
+        run: npm install --no-save --no-package-lock @electric-sql/pglite@0.5.8
+
+      # --- verify-portail-client-invest.yml
+      - name: 'Hook client_invest, étanchéité entre clients, révocation, retour arrière'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-portail-client-invest.mjs
+      - name: 'Cases « visible par le client » de la fiche dossier'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-portail-visibilite-crm.mjs
+      - name: 'Écran client /espace-client (logique, lecture seule, isolement du bureau, affichage séparé du chargement)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-portail-ecran.mjs
+      - name: 'Invitation d''un client (droit, ordre des contrôles, courriel, écran)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-portail-invitation.mjs
+      - name: 'Saisie du client (nettoyage côté base, étanchéité, validation par Profero, retour arrière)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-portail-reponses.mjs
+      - name: 'Dépôt de pièces par le client (règles, ordre des contrôles de la fonction, base, retour arrière)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-portail-depots.mjs
+      - name: 'Aperçu « Voir comme le client » (admin seulement, lecture seule, même écran que le client)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-portail-apercu.mjs
+      - name: 'Téléphone saisi par le client (attend la validation du conseiller, étanchéité, refus, retour arrière)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-portail-telephone.mjs
+      - name: 'Accueil « Où en est votre projet ? » (textes par étape, étape inconnue, cas sans étape en cours, qui agit, aperçu identique)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-portail-ou-en-est.mjs
+      - name: 'Carte « Votre conseiller » (champs publics seulement, étanchéité, sans photo / sans lien / sans conseiller / erreur, aucun bouton mort, aperçu identique, retour arrière)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-portail-conseiller.mjs
+      - name: 'Carte « Votre recherche » (critères présentables seulement, étanchéité, vide / erreur / partiel, aucun « 0 € », lecture seule, aperçu identique, retour arrière)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-portail-recherche.mjs
+      - name: 'Carte « Les biens sélectionnés pour vous » (biens montrés seulement, motif d''écart exigé par la base, champs présentables, étanchéité, vide / erreur / écarté, aucun compteur, aperçu identique, case du bureau, retour arrière)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-portail-biens.mjs
+      - name: 'Carte « Vos propositions d''investissement » et envoi au client (version validée exigée par la base, droits Opportunités + CRM, étanchéité, adresse sous mission signée, aucune valeur interne, chiffres identiques, mention prévisionnelle, aperçu identique, retrait, retour arrière avec sauvegarde)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-portail-propositions.mjs
+      - name: 'Photos et mémorandum des propositions (contenu vérifié ligne à ligne par la base, contenus piégés refusés, étanchéité, envoi retiré, photos sans chemin, aperçu identique, format des chiffres JS = base, retour arrière avec sauvegarde)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-portail-photos-memorandum.mjs
+      - name: 'Réponse du client à une proposition (trois choix, motif exigé pour « Pas pour moi », texte contrôlé, délai de 3 jours refusé par la base, une seule réponse, une seule tâche conseiller, « Sans réponse » calculé à la lecture, étanchéité, aperçu identique, même phrase au bureau, retour arrière avec sauvegarde)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-portail-reponse-proposition.mjs
+      - name: '« Intéressé » → page de réservation du conseiller (même lien que la carte, sans lien / aucun conseiller / erreur distincts, aperçu avec bouton désactivé, double clic = un seul appel et une seule tâche)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-portail-interesse-rdv.mjs
+      - name: 'Réglage « Responsable d''équipe » (admin et direction seulement, personne Invest active, historique, aucune écriture directe, lecture collaborateurs Invest, états distincts à l''écran, retour arrière avec sauvegarde)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-portail-responsable-equipe.mjs
+      - name: 'Proposition « Sans réponse » (une relance et une notification par envoi, rien au 2e passage, rattrapage après panne, aucun responsable = 0 notification et bandeau visible, « Confier à un autre conseiller » réservé au responsable désigné, cible active Invest, mission + fiche + carte client + historique, jamais invest_dossier_etapes, retour arrière avec sauvegarde)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-portail-sans-reponse.mjs
+      - name: 'Fil de messages client ↔ conseiller (« Réponse sous 72 h ouvrées », chaque client ne voit et n''écrit que son fil, message vide / trop long / piégé / e-mail / lien refusés, téléphone permis, même règle à l''écran et en base, 30 messages par heure, double envoi = un message, réponse du bureau signée du nom, refus hors droits, aucune écriture directe, aperçu identique sans rien marquer comme lu, retour arrière avec sauvegarde)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-portail-messages.mjs
+      - name: 'Alerte au bureau à chaque message d''un client (une notification au conseiller, sinon au responsable d''équipe, sinon personne et c''est affiché ; une seule notification non lue par client en cas de rafale ; lue quand le bureau a lu ou répondu ; panne de notification = message enregistré quand même et trace visible ; déclencheurs sans SECURITY DEFINER ; heures ouvrées avec week-ends et jours fériés ; bandeau aux états distincts ; retour arrière avec sauvegarde)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-portail-alerte-messages.mjs
+      - name: 'Modèle unique des e-mails clients (chaque champ échappé, liens de bouton https vers les domaines autorisés seulement, version texte, aucune image ni ressource distante, taille, charte = CHARTE_FICHE, liens du conseiller = espace client, module pur, un aperçu par e-mail recensé ; envois aux clients pas encore migrés listés en avertissement jusqu''à la fin de la tâche 14b)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-email-client-modele.mjs
+      - name: 'Récapitulatif hebdomadaire des clients (aucun e-mail les semaines sans nouveauté, donnée illisible = erreur et jamais « rien de nouveau », aucune donnée interne, modèle unique, interrupteur d''envoi réel coupé = rien ne part, aperçu jamais au client, une semaine jamais envoyée deux fois, lecture par les vues du portail réservée au serveur sans SECURITY DEFINER, journal lu par les collaborateurs Invest seulement, fiche client aux états distincts, retour arrière avec sauvegarde)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-portail-recap-hebdo.mjs
+      - name: 'Relance quotidienne aux clients coupée tant que l''interrupteur « relance_quotidienne_clients » n''est pas ouvert (fermé par défaut, lu avant tout envoi, tâches retenues ni marquées ni en erreur, comptées à part dans la réponse ; relances aux collaborateurs inchangées)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-relance-clients-coupee.mjs
+
   verify:
     name: verify
-    needs: [rapides-1, rapides-2, rapides-3]
+    needs: [rapides-1, rapides-2, rapides-3, construction, dependances-1, dependances-2]
     if: always()
     runs-on: ubuntu-latest
     steps:

@@ -293,9 +293,9 @@ test("21. Réglages Invest → onglet « Quotidien » (lecture seule) ; src/acce
   const chargeur = sansCommentaires(lire("src/Invest/quotidien/CollecteQuotidien.jsx"));
   assert.ok(!/\.(insert|update|upsert|delete|rpc)\(/.test(chargeur), "aucune écriture depuis l'application");
   assert.ok(!/quotidien/i.test(lire("src/access.js")), "aucune page ni droit ajouté");
-  const wf = lire(".github/workflows/verify-quotidien.yml");
+  const wf = lire(".github/workflows/verifications.yml");
   assert.match(wf, /run: node scripts\/verif-quotidien-collecte\.mjs/);
-  for (const f of [MIGRATION, ROLLBACK_F, "src/Invest/quotidien/**", "api/_cron/cron-quotidien-collecte.js", "scripts/verif-quotidien-collecte.mjs"]) assert.ok(wf.includes(`'${f}'`), `déclencheur ${f}`);
+  assert.ok(!/^\s*paths(-ignore)?:/m.test(wf), "série lancée sans filtre de chemins (tous les fichiers surveillés)");
   const j = lire("src/Renovation/journalMaj.js");
   const a = j.indexOf("l'actualité immobilière est collectée chaque matin"), b = j.indexOf("un récapitulatif hebdomadaire par e-mail");
   assert.ok(a > 0 && a < b, "entrée au-dessus de celle de la tâche 14");
