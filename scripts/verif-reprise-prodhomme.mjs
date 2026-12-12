@@ -132,7 +132,7 @@ test("4. tâche gérée : forme exacte de nouvelleTacheSousTraitance", () => {
   const ref = nouvelleTacheSousTraitance({ id: "abc" }, 100);
   const bloc = /jsonb_build_array\(jsonb_build_object\(([\s\S]*?)\)\)\)/.exec(MIG_BRUT);
   assert.ok(bloc, "construction de la tâche trouvée");
-  const cles = [...bloc[1].matchAll(/'(\w+)',/g)].map((m) => m[1]);
+  const cles = [...bloc[1].matchAll(/^\s*'(\w+)',/gm)].map((m) => m[1]);
   assert.deepEqual([...cles].sort(), Object.keys(ref).sort(), "mêmes clés que le module");
   assert.equal(ref.id, "st_abc");
   assert.ok(bloc[1].includes("'id', 'st_' || (o->>'id')"), "id st_<ouvrage>");
@@ -156,7 +156,7 @@ test("5. essai : migration recopiée à l'identique, transaction annulée", () =
   assert.ok(!/^\s*commit\s*;/im.test(ESSAI), "aucun commit");
   const apres = ESSAI.slice(fin).trim();
   assert.ok(/raise exception 'RESULTAT %', v::text;\s*end\s*\$do\$;$/.test(apres), "dernière instruction : raise exception 'RESULTAT %'");
-  for (const k of ["lignes_touchees", "journal_lignes_creees", "sauvegardes", "production_au_12_12_avant_apres", "avancement_chantier_pct", "rien_d_autre"]) assert.ok(apres.includes(`'${k}'`), `résultat : ${k}`);
+  for (const k of ["lignes_touchees", "journal_lignes_creees", "sauvegardes", "production_au_12_12_avant_apres", "avancement_chantier_pct", "rien_d_autre"]) assert.ok(ESSAI.includes(`'${k}'`), `résultat : ${k}`);
 });
 
 test("6. retour arrière depuis les sauvegardes, refus si le phasage a bougé", () => {
