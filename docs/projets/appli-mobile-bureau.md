@@ -115,6 +115,19 @@ Statuts : à faire, en cours, en attente de François, en ligne, bloquée, aband
   existants, etc.). Toute capture issue de données fictives est présentée
   comme telle.
 
+- **12/12/2026** — Décision de François : « Toutes les tâches que tu peux
+  faire en même temps, fais-le pour gagner du temps ». Dérogation à la règle
+  « une tâche à la fois » de `CLAUDE.md` pour ce projet. Les tâches 2 à 12
+  touchent des pages différentes et sont lancées en parallèle, chacune dans
+  sa propre copie du dépôt et sa propre demande de fusion. Partage pour
+  éviter les chevauchements : la tâche 2 (base commune) est la seule à
+  modifier `src/App.jsx` et les composants partagés ; les tâches 3 à 12 ne
+  modifient que les fichiers de leurs propres pages. Les tâches 3 et 4
+  (Opérations et fiche chantier) sont confiées ensemble, car elles touchent
+  les mêmes fichiers. Les fusions se font l'une après l'autre, chacune une
+  fois ses contrôles verts ; les conflits sur le Journal des MAJ sont
+  résolus à la fusion. La tâche 13 attend le relevé (tâche 1).
+
 ## Comptes rendus
 
 (aucun pour l'instant)
