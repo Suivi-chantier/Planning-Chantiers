@@ -24,6 +24,8 @@ import { modeleCommandesAPasser, statsCommandesAPasser, lignesACommander, indexM
 import { addDays, semainesCommandesV1, seauxCommandesV1, ongletsCommandesV1 } from "./commandesParSemaineV1.js";
 import { chargerAchatsTermines, achatsTerminesParChantier, marquerAchatsTermines, annulerAchatsTermines } from "./achatsLotsTermines";
 import { Icon } from "../ui";
+import { useIsMobile } from "../hooks";
+import { cssLisibiliteMobile } from "./lisibiliteMobile";
 import { MobileHero, MobileTabs, CARD_SHADOW, HeroTuile } from "../mobileUI";
 import {
   ShoppingCart, Package, Calendar, Check, AlertTriangle, Building2,
@@ -40,18 +42,10 @@ function fmtDateLongue(d) {
   return d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
 }
 
-// Hook simple de détection mobile (drill-down master/detail sur petit écran).
-function useIsMobile(maxWidth = 860) {
-  const q = `(max-width: ${maxWidth}px)`;
-  const [m, setM] = useState(() => typeof window !== "undefined" && window.matchMedia(q).matches);
-  useEffect(() => {
-    const mq = window.matchMedia(q);
-    const h = (e) => setM(e.matches);
-    mq.addEventListener ? mq.addEventListener("change", h) : mq.addListener(h);
-    return () => { mq.removeEventListener ? mq.removeEventListener("change", h) : mq.removeListener(h); };
-  }, [q]);
-  return m;
-}
+// Détection mobile (drill-down master/detail sur petit écran) : même seuil
+// (767 px) que le reste de l'application — `useIsMobile` de src/hooks.js et la
+// feuille mobile de src/App.jsx. Avant le 12/12/2026, cette page avait sa
+// propre copie à 860 px : entre 768 et 860 px, JSX et CSS se contredisaient.
 
 // ─── PAGE PRINCIPALE ─────────────────────────────────────────────────────────
 export default function PagePlanningCommandes({ chantiers = [], T, branch = "renovation", profil = null }) {
@@ -381,7 +375,7 @@ export default function PagePlanningCommandes({ chantiers = [], T, branch = "ren
   );
 
   return (
-    <div className="page-padding pgc-page" style={{ flex: 1, overflowY: "auto", padding: "24px 28px", background: bg }}>
+    <div className="page-padding pgc-page" style={{ flex: 1, minHeight: 0, overflowY: "auto", WebkitOverflowScrolling: "touch", padding: "24px 28px", background: bg }}>
       {/* Conflit : le phasage a été modifié ailleurs. Aucun bouton de forçage. */}
       {conflitEcriture && (
         <div style={{
@@ -408,13 +402,15 @@ export default function PagePlanningCommandes({ chantiers = [], T, branch = "ren
         .pgc-page .pgc-item { width: 100%; text-align: left; background: transparent; border: none; border-bottom: 1px solid ${border}; padding: 11px 13px; cursor: pointer; color: ${text}; font-family: inherit; transition: background .12s; display: flex; flex-direction: column; gap: 3px; }
         .pgc-page .pgc-item:hover { background: ${card}; }
         .pgc-page .pgc-item.sel { background: ${acc.bg10}; box-shadow: inset 3px 0 0 ${acc.accent}; }
-        @media (max-width: 860px) {
-          .pgc-page { padding: 14px 12px !important; }
+        @media (max-width: 767px) {
+          .page-padding.pgc-page { padding: 14px 12px 110px !important; }
           .pgc-page .pgc-cols { display: block; }
           .pgc-page .pgc-pane { margin-bottom: 12px; }
           .pgc-page .pgc-list { max-height: none; }
           .pgc-page h1 { font-size: 18px !important; }
+          .pgc-page .pgc-fenetre > div { padding-left: 14px !important; padding-right: 14px !important; }
         }
+        ${cssLisibiliteMobile("pgc-page")}
       `}</style>
 
       {/* ── BANDEAU (demande de François du 05/12/2026) : même présentation
@@ -1000,8 +996,8 @@ function ModaleVendredi({ lignes, onClose, onCommander, T, acc }) {
   };
 
   return (
-    <div onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.75)", backdropFilter: "blur(4px)", zIndex: 950, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
-      <div onClick={e => e.stopPropagation()} style={{
+    <div onClick={onClose} className="fenetre-mobile-fond" style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.75)", backdropFilter: "blur(4px)", zIndex: 950, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
+      <div onClick={e => e.stopPropagation()} className="fenetre-mobile pgc-fenetre" style={{
         background: T?.modal || surface, borderRadius: RADIUS.xl,
         width: "100%", maxWidth: 820, maxHeight: "92vh",
         display: "flex", flexDirection: "column", overflow: "hidden",
@@ -1294,8 +1290,8 @@ function ModaleCommande({ titre, lignesInit, dateBesoinInit, fournisseurs, mater
   };
 
   return (
-    <div onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.75)", backdropFilter: "blur(4px)", zIndex: 960, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
-      <div onClick={e => e.stopPropagation()} style={{
+    <div onClick={onClose} className="fenetre-mobile-fond" style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.75)", backdropFilter: "blur(4px)", zIndex: 960, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
+      <div onClick={e => e.stopPropagation()} className="fenetre-mobile pgc-fenetre" style={{
         background: T?.modal || surface, borderRadius: RADIUS.xl,
         width: "100%", maxWidth: 880, maxHeight: "92vh",
         display: "flex", flexDirection: "column", overflow: "hidden",
@@ -1575,7 +1571,7 @@ function VueDemandes({ paniers, loading, onValider, onRefuser, onRetirerArticle,
     );
   }
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(340px, 1fr))", gap: 14, alignItems: "start" }}>
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(340px, 100%), 1fr))", gap: 14, alignItems: "start" }}>
       {paniers.map(p => (
         <PanierCard key={p.panierId} panier={p} onValider={onValider} onRefuser={onRefuser} onRetirerArticle={onRetirerArticle} T={T} acc={acc}/>
       ))}

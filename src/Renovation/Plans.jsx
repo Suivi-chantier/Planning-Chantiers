@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import { supabase } from "../supabase";
 import { COULEURS_PALETTE, THEMES, DEFAULT_CHANTIERS, FONT, RADIUS, SPACING, getBranchAccent } from "../constants";
 import { Icon, InputNombre } from "../ui";
+import { cssLisibiliteMobile } from "./lisibiliteMobile";
 import {
   Ruler, Plus, Copy, Trash2, FolderOpen, Building2, ImageOff, Search,
   Layers, AlertTriangle,
@@ -3025,10 +3026,10 @@ function PlanEditor({plan, onSave, onClose, T, chantiers}) {
 
       {/* ── Modal bibliothèque ── */}
       {showLibrary&&(
-        <div style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.75)',zIndex:2000,
+        <div className="fenetre-mobile-fond" style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.75)',zIndex:2000,
           display:'flex',alignItems:'center',justifyContent:'center',padding:16}}
           onClick={()=>setShowLibrary(false)}>
-          <div style={{background:'#1e2336',borderRadius:14,padding:24,width:580,maxHeight:'85vh',
+          <div className="fenetre-mobile" style={{background:'#1e2336',borderRadius:14,padding:24,width:580,maxWidth:'100%',maxHeight:'85vh',
             overflow:'hidden',display:'flex',flexDirection:'column',border:'1px solid rgba(255,255,255,0.12)'}}
             onClick={e=>e.stopPropagation()}>
             <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:8}}>
@@ -3108,10 +3109,10 @@ function PlanEditor({plan, onSave, onClose, T, chantiers}) {
 
       {/* ── Modal import plan ── */}
       {showImportModal&&(
-        <div style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.75)',zIndex:2000,
+        <div className="fenetre-mobile-fond" style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.75)',zIndex:2000,
           display:'flex',alignItems:'center',justifyContent:'center',padding:16}}
           onClick={()=>setShowImportModal(false)}>
-          <div style={{background:'#1e2336',borderRadius:14,padding:24,width:500,maxHeight:'80vh',
+          <div className="fenetre-mobile" style={{background:'#1e2336',borderRadius:14,padding:24,width:500,maxWidth:'100%',maxHeight:'80vh',
             overflow:'hidden',display:'flex',flexDirection:'column',border:'1px solid rgba(255,255,255,0.12)'}}
             onClick={e=>e.stopPropagation()}>
             <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:16}}>
@@ -3153,10 +3154,10 @@ function PlanEditor({plan, onSave, onClose, T, chantiers}) {
 
       {/* ── Modal import relevé iMapper ── */}
       {showReleve&&(
-        <div style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.75)',zIndex:2000,
+        <div className="fenetre-mobile-fond" style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.75)',zIndex:2000,
           display:'flex',alignItems:'center',justifyContent:'center',padding:16}}
           onClick={()=>{ if (releveLecture?.etat!=='lecture') setShowReleve(false); }}>
-          <div style={{background:'#1e2336',borderRadius:14,padding:24,width:540,maxWidth:'100%',
+          <div className="fenetre-mobile" style={{background:'#1e2336',borderRadius:14,padding:24,width:540,maxWidth:'100%',
             border:'1px solid rgba(255,255,255,0.12)'}} onClick={e=>e.stopPropagation()}>
             <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:12}}>
               <div style={{fontSize:18,fontWeight:800,color:'#e8eaf0'}}>📐 Importer un relevé iMapper</div>
@@ -3360,7 +3361,21 @@ function PagePlans({T, chantiers, branch = "renovation"}) {
   };
 
   if (editingPlan) return (
-    <div style={{flex:1,display:'flex',flexDirection:'column',minHeight:0,overflow:'hidden',width:'100%'}}>
+    <div className="plans-editeur" style={{flex:1,display:'flex',flexDirection:'column',minHeight:0,overflow:'hidden',width:'100%'}}>
+      {/* Téléphone (tâche 13e) : l'éditeur reste entier (consultation, zoom,
+          déplacement au doigt), mais le dessin précis se fait mieux à la
+          souris : on le dit, sans rien retirer. */}
+      <style>{`
+        .plans-editeur .plans-editeur-avis { display: none; }
+        @media (max-width: 767px) {
+          .plans-editeur .plans-editeur-avis { display: block; }
+        }
+        ${cssLisibiliteMobile("plans-editeur")}
+      `}</style>
+      <div className="plans-editeur-avis" style={{flexShrink:0,padding:'8px 12px',background:'#1e2336',
+        borderBottom:'1px solid rgba(255,255,255,0.08)',color:'#c8cfe0',fontSize:13,lineHeight:1.4}}>
+        Plan consultable ici ; le dessin et les cotes sont plus confortables sur ordinateur.
+      </div>
       <PlanEditorErrorBoundary onClose={()=>{ setEditingPlan(null); loadPlans(); }}>
         <PlanEditor plan={editingPlan} onSave={onSave}
           onClose={()=>{ setEditingPlan(null); loadPlans(); }}
@@ -3388,14 +3403,16 @@ function PagePlans({T, chantiers, branch = "renovation"}) {
   };
 
   return (
-    <div className="page-padding plans-list" style={{flex:1,overflowY:'auto',padding:'24px 28px',background:T.bg}}>
+    <div className="page-padding plans-list" style={{flex:1,minHeight:0,overflowY:'auto',WebkitOverflowScrolling:'touch',padding:'24px 28px',background:T.bg}}>
       <style>{`
         @media(max-width:767px){
           .plans-list .plans-header{flex-direction:column;align-items:stretch!important}
           .plans-list .plans-filters > *{flex:1 1 100%!important}
           .plans-list .plan-card-actions{padding:8px 12px!important;gap:6px!important}
-          .plans-list .plan-card-actions button{flex:1;font-size:11px!important;padding:7px 10px!important}
+          .plans-list .plan-card-actions button{flex:1;font-size:12px!important;padding:7px 10px!important}
+          .page-padding.plans-list{padding-bottom:110px!important}
         }
+        ${cssLisibiliteMobile("plans-list")}
       `}</style>
 
       {/* ── Header ── */}
@@ -3487,9 +3504,9 @@ function PagePlans({T, chantiers, branch = "renovation"}) {
 
       {/* ── Modal Nouveau plan ── */}
       {showNew&&(
-        <div onClick={()=>setShowNew(false)} style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.7)',zIndex:500,
+        <div onClick={()=>setShowNew(false)} className="fenetre-mobile-fond" style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.7)',zIndex:500,
           display:'flex',alignItems:'center',justifyContent:'center',padding:16,backdropFilter:'blur(4px)'}}>
-          <div onClick={e=>e.stopPropagation()} style={{background:T.modal,borderRadius:RADIUS.xl,
+          <div onClick={e=>e.stopPropagation()} className="fenetre-mobile" style={{background:T.modal,borderRadius:RADIUS.xl,
             padding:24,width:"100%",maxWidth:440,border:`1px solid ${T.border}`,
             boxShadow:'0 24px 60px rgba(0,0,0,0.5)'}}>
             <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:18}}>
@@ -3538,9 +3555,9 @@ function PagePlans({T, chantiers, branch = "renovation"}) {
 
       {/* ── Modal confirmation suppression ── */}
       {toDelete && (
-        <div onClick={()=>!deleting && setToDelete(null)} style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.75)',zIndex:500,
+        <div onClick={()=>!deleting && setToDelete(null)} className="fenetre-mobile-fond" style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.75)',zIndex:500,
           display:'flex',alignItems:'center',justifyContent:'center',padding:16,backdropFilter:'blur(4px)'}}>
-          <div onClick={e=>e.stopPropagation()} style={{
+          <div onClick={e=>e.stopPropagation()} className="fenetre-mobile" style={{
             background:T.modal,borderRadius:RADIUS.xl,
             padding:24,width:"100%",maxWidth:420,border:`1px solid ${T.border}`,
             boxShadow:'0 24px 60px rgba(0,0,0,0.5)'}}>

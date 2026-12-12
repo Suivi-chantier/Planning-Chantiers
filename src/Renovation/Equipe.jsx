@@ -4,6 +4,7 @@ import { fetchPointages } from "../pointages";
 import { avancementChantier as cfAvancementChantier } from "../chantierFinance";
 import { JOURS, JOURS_JS, COULEURS_PALETTE, STATUTS, THEMES, emptyCell, emptyCommande, parseTachesFromPlanifie, DEFAULT_OUVRIERS, DEFAULT_CHANTIERS, BIBLIOTHEQUE_INITIALE, getCurrentWeek, getWeekId, getBranchAccent, FONT, RADIUS, LOGO_RENO_H } from "../constants";
 import { Icon } from "../ui";
+import { cssLisibiliteMobile } from "./lisibiliteMobile";
 import { buildCompteRenduClientDocHTML } from "./compteRenduClientDoc";
 // Explication d'une ligne de compte rendu : la remarque, ou le motif du formulaire bêta + précision.
 import { explicationLigne } from "./motifsCompteRendu";
@@ -186,11 +187,11 @@ function CompteRenduClientModal({ rapports, chantiers, T, accent, onClose, defau
   // ─── UI ─────────────────────────────────────────────────────────────────────
   if (chantiersAvecRapports.length === 0) {
     return (
-      <div onClick={onClose} style={{
+      <div onClick={onClose} className="fenetre-mobile-fond" style={{
         position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", zIndex: 600,
         display: "flex", alignItems: "center", justifyContent: "center", padding: 16,
       }}>
-        <div onClick={e => e.stopPropagation()} style={{
+        <div onClick={e => e.stopPropagation()} className="fenetre-mobile" style={{
           background: T.modal, borderRadius: RADIUS.xl, border: `1px solid ${T.border}`,
           padding: 28, maxWidth: 460, textAlign: "center",
         }}>
@@ -213,12 +214,12 @@ function CompteRenduClientModal({ rapports, chantiers, T, accent, onClose, defau
   const ta      = { ...inp, resize: "vertical", minHeight: 60 };
 
   return (
-    <div onClick={onClose} style={{
+    <div onClick={onClose} className="fenetre-mobile-fond" style={{
       position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", zIndex: 600,
       display: "flex", alignItems: "center", justifyContent: "center", padding: 16,
       backdropFilter: "blur(4px)",
     }}>
-      <div onClick={e => e.stopPropagation()} style={{
+      <div onClick={e => e.stopPropagation()} className="fenetre-mobile eq-crc-box" style={{
         background: T.modal, borderRadius: RADIUS.xl, border: `1px solid ${T.border}`,
         width: "100%", maxWidth: 820, maxHeight: "92vh",
         display: "flex", flexDirection: "column", boxShadow: "0 24px 60px rgba(0,0,0,0.5)",
@@ -241,7 +242,7 @@ function CompteRenduClientModal({ rapports, chantiers, T, accent, onClose, defau
         {/* Body scrollable */}
         <div style={{ flex: 1, overflowY: "auto", padding: "18px 22px", display: "flex", flexDirection: "column", gap: 14 }}>
           {/* Sélection chantier + infos */}
-          <div style={{ display: "grid", gridTemplateColumns: "1.4fr 1fr 110px", gap: 10 }}>
+          <div className="eq-crc-grille" style={{ display: "grid", gridTemplateColumns: "1.4fr 1fr 110px", gap: 10 }}>
             <div>
               <div style={fieldLbl}>Chantier</div>
               <select value={selectedChantierId} onChange={e => setSelectedChantierId(e.target.value)} style={{ ...inp, cursor: "pointer" }}>
@@ -264,7 +265,7 @@ function CompteRenduClientModal({ rapports, chantiers, T, accent, onClose, defau
             </div>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1.4fr", gap: 10 }}>
+          <div className="eq-crc-grille" style={{ display: "grid", gridTemplateColumns: "1fr 1.4fr", gap: 10 }}>
             <div>
               <div style={fieldLbl}>Client</div>
               <input value={clientNom} onChange={e => setClientNom(e.target.value)} placeholder="Nom du client" style={inp}/>
@@ -317,7 +318,7 @@ function CompteRenduClientModal({ rapports, chantiers, T, accent, onClose, defau
           </div>
 
           {/* Prochaine étape + Remarques */}
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+          <div className="eq-crc-grille" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
             <div>
               <div style={fieldLbl}>Prochaine étape</div>
               <textarea value={prochaineEtape} onChange={e => setProchaineEtape(e.target.value)} placeholder="Ce qu'on prévoit pour la suite…" rows={3} style={ta}/>
@@ -509,16 +510,23 @@ function PageEquipe({chantiers, ouvriers, weekId, cells, T, branch = "renovation
   const manquantsAujourdhui = ouvriersPlanifsToday.filter(o => !ouvriersRendusToday.has(o));
 
   return (
-    <div className="page-padding eq-page" style={{flex:1,overflowY:"auto",padding:"24px 28px",background:T.bg}}>
+    <div className="page-padding eq-page" style={{flex:1,minHeight:0,overflowY:"auto",WebkitOverflowScrolling:"touch",padding:"24px 28px",background:T.bg}}>
       <style>{`
         @media(max-width:767px){
           .eq-page .eq-header{flex-direction:column;align-items:stretch!important}
           .eq-page .eq-header > div:first-child > div:first-child{font-size:20px!important}
           .eq-page .eq-link-box{flex-wrap:wrap}
-          .eq-page .eq-link-box code{font-size:10px!important;word-break:break-all;flex:1 1 100%}
+          .eq-page .eq-link-box code{font-size:12px!important;word-break:break-all;flex:1 1 100%}
           .eq-page .eq-filters{padding:10px 12px!important;gap:6px!important}
           .eq-page .eq-filters select,.eq-page .eq-filters > div{width:100%!important;flex:1 1 100%!important}
+          .page-padding.eq-page{padding-bottom:110px!important}
+          .eq-page .eq-filters select{padding-left:32px!important}
+          .eq-page .eq-stats-grid{grid-template-columns:repeat(2,1fr)!important}
+          .eq-page .eq-stats-grid > :last-child{grid-column:1 / -1}
+          .eq-page .eq-crc-grille{grid-template-columns:1fr!important}
+          .eq-page .eq-crc-box > div{padding-left:14px!important;padding-right:14px!important}
         }
+        ${cssLisibiliteMobile("eq-page")}
       `}</style>
 
       {showCRClient && (

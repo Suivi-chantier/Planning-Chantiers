@@ -27,6 +27,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { supabase } from "../supabase";
 import { FONT, RADIUS, getBranchAccent, getCurrentWeek, getWeekId } from "../constants";
 import { Icon } from "../ui";
+import { cssLisibiliteMobile } from "./lisibiliteMobile";
 import { ClipboardCheck, ChevronLeft, ChevronRight, Info } from "lucide-react";
 import { lundiSemaineISOv1, ajouterJoursV1 } from "./bilanSemaineProchaineV1.mjs";
 import { celluleDeDate, semainesEntre } from "./replanificationV1";
@@ -250,7 +251,19 @@ export default function PageQualiteComptesRendus({ T, branch = "renovation" }) {
   const total = calcul?.colonnes?.[0]?.g;
 
   return (
-    <div style={{ flex: 1, overflowY: "auto", background: T.bg, padding: "18px 16px 40px" }}>
+    <div className="qcr-page" style={{ flex: 1, minHeight: 0, overflowY: "auto", WebkitOverflowScrolling: "touch", background: T.bg, padding: "18px 16px 40px" }}>
+      {/* Téléphone (tâche 13e) : textes ≥ 12 px, boutons ≥ 40 px, période
+          sur sa propre ligne, colonne « Indicateur » moins large. */}
+      <style>{`
+        @media (max-width: 767px) {
+          .qcr-page { padding: 14px 12px 110px !important; }
+          .qcr-page .qcr-periode { min-width: 0 !important; flex: 1 1 160px; }
+          .qcr-page .qcr-col-ind { min-width: 130px !important; max-width: 150px; white-space: normal !important; }
+          .qcr-page .qcr-espace { display: none; }
+          .qcr-page .qcr-heure-lib { width: 92px !important; flex-shrink: 0; }
+        }
+        ${cssLisibiliteMobile("qcr-page")}
+      `}</style>
       <div style={{ maxWidth: 1280, margin: "0 auto" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 4 }}>
           <Icon as={ClipboardCheck} size={18} color={acc.accent}/>
@@ -265,7 +278,7 @@ export default function PageQualiteComptesRendus({ T, branch = "renovation" }) {
           <button onClick={() => decaler(-1)} aria-label="Période précédente" style={{ ...carte, padding: "6px 8px", cursor: "pointer", display: "flex" }}>
             <Icon as={ChevronLeft} size={16}/>
           </button>
-          <div style={{ fontSize: FONT.sm.size + 1, fontWeight: 800, color: T.text, minWidth: 220, textAlign: "center" }}>
+          <div className="qcr-periode" style={{ fontSize: FONT.sm.size + 1, fontWeight: 800, color: T.text, minWidth: 220, textAlign: "center" }}>
             {debut && fin ? `${dateCourte(debut)} → ${dateCourte(fin)}` : ""}
             <div style={{ fontSize: FONT.xs.size, fontWeight: 600, color: T.textMuted }}>
               comparé au {debutPrec ? `${dateCourte(debutPrec)} → ${dateCourte(finPrec)}` : ""}
@@ -277,9 +290,9 @@ export default function PageQualiteComptesRendus({ T, branch = "renovation" }) {
           <button onClick={() => { const { year, week } = getCurrentWeek(); setWeekId(getWeekId(year, week)); }} style={bouton(false)}>
             Jusqu'à cette semaine
           </button>
-          <span style={{ width: 8 }}/>
+          <span className="qcr-espace" style={{ width: 8 }}/>
           {DUREES.map(n => <button key={n} onClick={() => setSemaines(n)} style={bouton(semaines === n)}>{n} semaines</button>)}
-          <span style={{ width: 8 }}/>
+          <span className="qcr-espace" style={{ width: 8 }}/>
           {VERSIONS.map(v => <button key={v.cle} onClick={() => setVersion(v.cle)} style={bouton(version === v.cle)}>{v.label}</button>)}
         </div>
 
@@ -295,13 +308,13 @@ export default function PageQualiteComptesRendus({ T, branch = "renovation" }) {
                 <table style={{ borderCollapse: "collapse", width: "100%", fontSize: FONT.sm.size, color: T.text }}>
                   <thead>
                     <tr>
-                      <th style={{ ...th, textAlign: "left", position: "sticky", left: 0, background: T.surface, minWidth: 230 }}>Indicateur</th>
+                      <th className="qcr-col-ind" style={{ ...th, textAlign: "left", position: "sticky", left: 0, background: T.surface, minWidth: 230 }}>Indicateur</th>
                       {calcul.colonnes.map(c => <th key={c.cle} style={{ ...th, color: c.ouvrier ? T.textSub : T.text }}>{c.label}</th>)}
                     </tr>
                   </thead>
                   <tbody>
                     <tr>
-                      <td style={{ ...td, textAlign: "left", position: "sticky", left: 0, background: T.surface, color: T.textSub }}>
+                      <td className="qcr-col-ind" style={{ ...td, textAlign: "left", position: "sticky", left: 0, background: T.surface, color: T.textSub }}>
                         Envois · lignes avec des heures
                       </td>
                       {calcul.colonnes.map(c => (
@@ -310,7 +323,7 @@ export default function PageQualiteComptesRendus({ T, branch = "renovation" }) {
                     </tr>
                     {INDICATEURS_QUALITE.map(ind => (
                       <tr key={ind.code}>
-                        <td title={ind.explication} style={{ ...td, textAlign: "left", position: "sticky", left: 0, background: T.surface, fontWeight: 700 }}>
+                        <td title={ind.explication} className="qcr-col-ind" style={{ ...td, textAlign: "left", position: "sticky", left: 0, background: T.surface, fontWeight: 700 }}>
                           <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
                             {ind.libelle}<Icon as={Info} size={12} color={T.textMuted}/>
                           </span>
@@ -342,7 +355,7 @@ export default function PageQualiteComptesRendus({ T, branch = "renovation" }) {
                     const somme = total.heureEnvoi.reduce((s, t) => s + t.nb, 0);
                     return total.heureEnvoi.map(t => (
                       <div key={t.cle} style={{ display: "flex", alignItems: "center", gap: 10, margin: "4px 0", fontSize: FONT.sm.size }}>
-                        <span style={{ width: 110, color: T.textSub }}>{t.label}</span>
+                        <span className="qcr-heure-lib" style={{ width: 110, color: T.textSub }}>{t.label}</span>
                         <span style={{ height: 10, width: `${(t.nb / max) * 60}%`, minWidth: t.nb ? 4 : 0, background: acc.accent, borderRadius: 5 }}/>
                         <span style={{ fontWeight: 700 }}>{t.nb}{somme ? ` (${Math.round((t.nb / somme) * 100)} %)` : ""}</span>
                       </div>

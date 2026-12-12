@@ -10,8 +10,8 @@ const fmtH = (n) => String(Math.round(n * 100) / 100).replace(".", ",");
 
 function Fenetre({ titre, onClose, T, children, largeur = 460 }) {
   return (
-    <div onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.55)", zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
-      <div onClick={e => e.stopPropagation()} style={{ width: "100%", maxWidth: largeur, maxHeight: "85vh", overflowY: "auto", background: T.surface || T.card, color: T.text, border: `1px solid ${T.border}`, borderRadius: RADIUS.lg, padding: 16 }}>
+    <div className="fenetre-mobile-fond" onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.55)", zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
+      <div className="fenetre-mobile" onClick={e => e.stopPropagation()} style={{ width: "100%", maxWidth: largeur, maxHeight: "85vh", overflowY: "auto", background: T.surface || T.card, color: T.text, border: `1px solid ${T.border}`, borderRadius: RADIUS.lg, padding: 16 }}>
         <div style={{ display: "flex", alignItems: "center", marginBottom: 12 }}>
           <div style={{ flex: 1, fontWeight: 800, fontSize: FONT.md?.size || 15 }}>{titre}</div>
           <button onClick={onClose} aria-label="Fermer" style={{ border: "none", background: "transparent", color: T.textMuted, fontSize: 18, cursor: "pointer" }}>×</button>
