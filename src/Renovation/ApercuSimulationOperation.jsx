@@ -167,11 +167,11 @@ export default function ApercuSimulationOperation({ T, acc, sim, groupesTypes = 
             <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 14, overflowX: "auto" }}>
               <table style={{ borderCollapse: "collapse", minWidth: 420 + jours.length * COL }}>
                 <thead><tr>
-                  <th style={{ position: "sticky", left: 0, background: T.surface, zIndex: 1, minWidth: 300, padding: "7px 10px", fontSize: 10, textTransform: "uppercase", letterSpacing: .7, color: T.textMuted, textAlign: "left" }}>Tâche</th>
+                  <th className="fo-col-collante" style={{ position: "sticky", left: 0, background: T.surface, zIndex: 1, minWidth: 300, padding: "7px 10px", fontSize: 10, textTransform: "uppercase", letterSpacing: .7, color: T.textMuted, textAlign: "left" }}>Tâche</th>
                   <th style={{ minWidth: 110, padding: "7px 8px", fontSize: 10, textTransform: "uppercase", letterSpacing: .7, color: T.textMuted, textAlign: "left" }}>Dates</th>
                   {jours.map((d, i) => {
                     const lundi = new Date(`${d}T12:00:00`).getDay() === 1;
-                    return <th key={d} title={fmtJour(d)} style={{ width: COL, minWidth: COL, padding: "7px 0", fontSize: 9, color: T.textMuted, borderLeft: lundi ? `1px solid ${T.border}` : "none", textAlign: "left", whiteSpace: "nowrap", overflow: "visible" }}>
+                    return <th key={d} title={fmtJour(d)} className="fo-taille-fixe" style={{ width: COL, minWidth: COL, padding: "7px 0", fontSize: 9, color: T.textMuted, borderLeft: lundi ? `1px solid ${T.border}` : "none", textAlign: "left", whiteSpace: "nowrap", overflow: "visible" }}>
                       {lundi || i === 0 ? fmtCourt(d) : ""}
                     </th>;
                   })}
@@ -186,7 +186,7 @@ export default function ApercuSimulationOperation({ T, acc, sim, groupesTypes = 
                       </tr>
                       {g.taches.map((t, ti) => (
                         <tr key={`${t.tache_id}-${ti}`}>
-                          <td style={{ position: "sticky", left: 0, background: T.surface, zIndex: 1, padding: "3px 10px", fontSize: 11.5, color: T.text, maxWidth: 300 }} title={t.ouvrage || ""}>
+                          <td className="fo-col-collante" style={{ position: "sticky", left: 0, background: T.surface, zIndex: 1, padding: "3px 10px", fontSize: 11.5, color: T.text, maxWidth: 300 }} title={t.ouvrage || ""}>
                             <div style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{t.nom}</div>
                             {t.ouvrage && <div style={{ fontSize: 10, color: T.textMuted, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{ouvrageCourt(t.ouvrage)}</div>}
                           </td>
