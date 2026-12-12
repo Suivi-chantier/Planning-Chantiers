@@ -20,6 +20,7 @@ import { marquerEcritureConfig, estEchoConfigLocal } from "../configSync";
 import {
   calculerEcritures, depuisLigneChantier, depuisLigneOperation, trierLignes, COLONNES_LECTURE_CHANTIERS,
 } from "./chantiersTables.js";
+import { copieAdresseCarte } from "./avenants.js";
 
 // Lot 2 : client, chargé d'affaires et perte (colonnes facultatives). La liste
 // vit dans chantiersTables.mjs (aussi lue par le serveur : mail récap du
@@ -277,6 +278,24 @@ export async function creerOperation(objet) {
   if (r?.erreurs?.length) return { ok: false, erreur: r.erreurs.join(" ; ") };
   const ligne = connues.operation?.get(objet.id);
   return { ok: !!ligne, operation: ligne ? depuisLigneOperation(ligne) : null, erreur: ligne ? null : "Opération non créée" };
+}
+
+/**
+ * Avenants en branche, tâche 2 : l'avenant reprend l'adresse localisée de son
+ * chantier initial (planning_config « chantier_adresses », celle de la carte
+ * de la fiche chantier). Rien n'est écrit si le chantier initial n'a pas
+ * d'adresse ou si l'avenant en a déjà une. → { ok, copiee, erreur }
+ */
+export async function copierAdresseCarteAvenant(idInitial, idAvenant) {
+  const { data, error } = await supabase.from("planning_config").select("value").eq("key", "chantier_adresses").maybeSingle();
+  if (error) return { ok: false, copiee: false, erreur: error.message };
+  const table = copieAdresseCarte(data?.value || {}, idInitial, idAvenant);
+  if (!table) return { ok: true, copiee: false, erreur: null };
+  const res = await supabase.from("planning_config").upsert(
+    { key: "chantier_adresses", value: table, updated_at: new Date().toISOString() },
+    { onConflict: "key" },
+  );
+  return res.error ? { ok: false, copiee: false, erreur: res.error.message } : { ok: true, copiee: true, erreur: null };
 }
 
 // ─── Passerelles Invest ↔ Rénovation, lot 2 : lien opération ↔ bien Invest ──

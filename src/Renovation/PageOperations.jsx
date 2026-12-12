@@ -1134,7 +1134,7 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
   return (
     <div className="pops-detail" style={{ flex: 1, overflowY: "auto", background: bg, padding: "24px 32px 40px" }}>
       {creation === "chantier" && (
-        <ModaleNouveauChantier T={T} operation={op} setChantiers={setChantiers} onClose={() => setCreation(null)}
+        <ModaleNouveauChantier T={T} operation={op} chantiers={chantiers} setChantiers={setChantiers} onClose={() => setCreation(null)}
           onCree={() => setCreation(null)}/>
       )}
       <style>{`

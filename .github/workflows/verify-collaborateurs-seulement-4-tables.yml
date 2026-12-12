@@ -1,0 +1,25 @@
+name: Verify Réservé aux collaborateurs — 4 tables complétées
+
+on:
+  pull_request:
+    paths:
+      - 'supabase/migrations/20261212100711_collaborateurs_seulement_4_tables.sql'
+      - 'sql/202612_collaborateurs_seulement_4_tables_rollback.sql'
+      - 'scripts/verif-collaborateurs-seulement-4-tables.mjs'
+      - '.github/workflows/verify-collaborateurs-seulement-4-tables.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: PostgreSQL embarqué (PGlite, sans modifier package.json)
+        run: npm install --no-save --no-package-lock @electric-sql/pglite@0.5.8
+      - name: 4 tables réservées aux collaborateurs, lecture des collaborateurs inchangée, retour arrière
+        run: node scripts/verif-collaborateurs-seulement-4-tables.mjs

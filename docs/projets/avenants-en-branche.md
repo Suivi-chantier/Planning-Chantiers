@@ -83,7 +83,7 @@ KATHLEEN T2, et non un nouveau logement.
 
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
-| 1 | Base : colonne `chantier_parent_id` sur `chantiers` (lien vers le chantier initial, vide = devis classique ; garde-fous : pas soi-même, pas d'avenant d'avenant) ; lecture / écriture dans `chantiersDonnees.js` ; module pur `avenants.mjs` (est un avenant, avenants d'un chantier, numéro d'avenant, nom automatique, logements hors avenants, parent introuvable) + `verif-avenants.mjs` branché | en cours | Migration additive (auto) ; aucun écran | Colonne présente, tous les chantiers existants lus « devis classique » ; contrôles verts | — |
+| 1 | Base : colonne `chantier_parent_id` sur `chantiers` (lien vers le chantier initial, vide = devis classique ; garde-fous : pas soi-même, pas d'avenant d'avenant) ; lecture / écriture dans `chantiersDonnees.js` ; module pur `avenants.mjs` (est un avenant, avenants d'un chantier, numéro d'avenant, nom automatique, logements hors avenants, parent introuvable) + `verif-avenants.mjs` branché | en ligne (12/12/2026 : migration 20261212094551 appliquée, 88 chantiers lus « devis classique », 53 contrôles verts, fusion, déploiement réussi, application ouverte) | Migration additive (auto) ; aucun écran | Colonne présente, tous les chantiers existants lus « devis classique » ; contrôles verts | #614 |
 | 2 | Création : choix « Devis classique / Avenant à un chantier existant » dans « Nouveau chiffrage » et « Ajouter un chantier » ; héritage opération, client, chargé d'affaires, adresse ; nom automatique ; possibilité de rattacher / détacher un chantier existant depuis sa fiche ; entrée `journalMaj.js` | à faire | Auto | Un avenant créé sur une opération d'essai porte bien son chantier initial | — |
 | 3 | Page Opération (tableau de bord, cycle de vie, QCD, Financier, Facturation) et liste des opérations : avenants en branche sous leur chantier initial ; compteurs de logements hors avenants ; entrée `journalMaj.js` | à faire | Auto ; totaux d'opération identiques | Totaux d'opération inchangés sur les vrais chantiers ; compteurs corrects | — |
 | 4 | Fiche chantier : lien « Avenant de … » sur un avenant, liste « Avenants » sur le chantier initial ; entrée `journalMaj.js` | à faire | Auto | Liens visibles dans les deux sens | — |
@@ -104,6 +104,11 @@ KATHLEEN T2, et non un nouveau logement.
   Île – R+2 appartement 1 (lot 06) – reprise en T2 » → à préciser (variante ou
   avenant ?).
 
+- 12/12/2026 — Le lancement d'un agent chargé de toute la tâche (base +
+  fusion) a de nouveau été refusé par la sécurité de la session. Nouvelle
+  organisation : l'agent écrit seulement le code ; la session principale
+  applique la migration, ouvre la demande de fusion et fusionne, étape par
+  étape. La branche n'est jamais réécrite (mise à jour par fusion de main).
 - 12/12/2026 — Réponse de François à l'arrêt avant la tâche 1 : « Oui, je
   t'autorise, vas-y » (modifier la base et mettre en ligne seule pour ce
   projet). Reprise de la tâche 1.
@@ -116,3 +121,12 @@ KATHLEEN T2, et non un nouveau logement.
   été modifié dans la base ni dans l'application. Conformément à CLAUDE.md,
   pas de contournement. Question à François : « Autorises-tu cette session à
   modifier la base et mettre en ligne seule pour ce projet ? »
+- 12/12/2026 — Tâche 1 en ligne (#614). La base sait maintenant qu'un chantier
+  est l'avenant d'un chantier initial. Rien ne change encore à l'écran : les 88
+  chantiers existants restent des devis classiques. Garde-fous : un chantier ne
+  peut pas être l'avenant de lui-même, un avenant ne peut pas avoir d'avenant,
+  et un avenant reste dans l'opération de son chantier initial. Points pour la
+  suite : la copie de secours des chantiers ne connaît pas encore le lien (un
+  avenant y paraîtrait devis classique) — à ajouter ; pour la reprise
+  (tâche 7), un chantier doit être dans la même opération que son chantier
+  initial avant d'y être rattaché.
