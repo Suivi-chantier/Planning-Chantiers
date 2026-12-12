@@ -140,6 +140,15 @@ test("7. écrans réservés à nos équipes : chacun appelle la règle", () => {
     assert.match(s, /from "\.\/chantierNosEquipes(\.mjs)?"|from '\.\/chantierNosEquipes(\.mjs)?'/, `${f} : importe la règle`);
     for (const re of motifs) assert.match(s, re, `${f} : ${re}`);
   }
+  // Planning semaine et mensuel (tâche 7) : la règle passe par le module pur
+  // planningSousTraitant.mjs (lignes, choix, barre « Sous-traitant »), détaillé
+  // par scripts/verif-planning-sous-traitant.mjs.
+  const pst = sansCommentaires(lire("src/Renovation/planningSousTraitant.mjs"));
+  assert.match(pst, /import \{ estChantierNosEquipes \} from "\.\/chantierNosEquipes\.mjs";/);
+  assert.match(pst, /if \(estChantierNosEquipes\(c\)\) \{ lignes\.push\(c\); continue; \}/, "lignes du planning semaine");
+  assert.match(pst, /\.filter\(\(c\) => estChantierNosEquipes\(c, \{ inclureTermines: true \}\) \|\|/, "choix du planning mensuel");
+  assert.match(sansCommentaires(lire("src/Renovation/Planning.jsx")), /lignesPlanningSemaine\(\{ chantiers: chantiersActifs, cells, jours: JOURS \}\)/);
+  assert.match(sansCommentaires(lire("src/Renovation/PlanningMensuel.jsx")), /chantiersChoixMensuel\(\{ chantiers: chantiersTous, /);
 });
 
 function fichiers(dir) {
@@ -152,7 +161,7 @@ function fichiers(dir) {
   return out;
 }
 
-test("8. périmètre : seuls ces écrans utilisent la règle (planning, Bilan, opérations, facturation, visites, fiche chantier, heures : non)", () => {
+test("8. périmètre : seuls ces écrans utilisent la règle (Bilan, opérations, facturation, visites, fiche chantier, heures : non)", () => {
   const importeurs = [...fichiers("src"), ...fichiers("api")]
     .filter(f => !/chantierNosEquipes\.m?js$/.test(f))
     .filter(f => /chantierNosEquipes/.test(sansCommentaires(lire(f))))
@@ -167,6 +176,7 @@ test("8. périmètre : seuls ces écrans utilisent la règle (planning, Bilan, o
     "src/Renovation/RapportMobile.jsx",
     "src/Renovation/Validation.jsx",
     "src/Renovation/commandesAPasserV1.mjs",
+    "src/Renovation/planningSousTraitant.mjs",
   ], "nouvel écran branché : l'ajouter ici ET au test 7, en le justifiant");
   // estChantierActif n'est pas modifié : il ignore le mode d'exécution.
   assert.ok(!/sous_traite|sousTraitance|estSousTraite/.test(sansCommentaires(lire("src/Renovation/chantierActif.mjs"))));

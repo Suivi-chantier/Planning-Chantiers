@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { supabase } from "../supabase";
 import { getBranchAccent, FONT, RADIUS } from "../constants";
 import { Icon } from "../ui";
@@ -8,6 +8,8 @@ import {
   CalendarCheck, X, Check, Trash2, Pencil, Lightbulb, Printer,
   Sun, Cloud, CloudRain, CloudSnow, CloudDrizzle, CloudFog, Zap,
 } from "lucide-react";
+import { barresSousTraitants, barresDuJour, chantiersChoixMensuel } from "./planningSousTraitant";
+import { useNomsSousTraitants } from "./useNomsSousTraitants";
 
 // ─── TYPES D'ÉVÉNEMENTS ───────────────────────────────────────────────────────
 const EVENT_TYPES = [
@@ -250,7 +252,7 @@ function EventModal({ day, month, year, existing, onSave, onClose, onDelete, T, 
 }
 
 // ─── COMPOSANT PRINCIPAL ──────────────────────────────────────────────────────
-function PagePlanningMensuel({ T, chantiers = [], branch = "renovation" }) {
+function PagePlanningMensuel({ T, chantiers: chantiersTous = [], branch = "renovation" }) {
   const acc = getBranchAccent(branch);
   const today = new Date();
   const [month, setMonth]     = useState(today.getMonth());
@@ -262,6 +264,19 @@ function PagePlanningMensuel({ T, chantiers = [], branch = "renovation" }) {
   const [filterChantier, setFilterChantier] = useState("");
   const [recapExpanded, setRecapExpanded] = useState(false);
   const [weatherByDay, setWeatherByDay] = useState({});
+
+  // Chantiers sous-traités (tâche 7, planningSousTraitant.mjs) : ils ne sont
+  // plus proposés comme chantier d'un événement de nos équipes (sauf s'ils
+  // sont déjà liés à un événement existant : un événement garde son chantier) ;
+  // à la place, une barre en lecture seule « Sous-traitant <nom> — <chantier> »
+  // sur les jours d'intervention. Sans chantier sous-traité : listes inchangées.
+  const chantiers = useMemo(() => chantiersChoixMensuel({ chantiers: chantiersTous, idsDejaUtilises: events.map(e => e.chantier_id) }), [chantiersTous, events]);
+  const { nomsParId: nomsSousTraitants, erreur: erreurSousTraitants } = useNomsSousTraitants(chantiersTous);
+  const sousTraitants = useMemo(() => barresSousTraitants({ chantiers: chantiersTous, nomsParId: nomsSousTraitants }), [chantiersTous, nomsSousTraitants]);
+  const fmtJour = (iso) => { const [y, m, d] = iso.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }); };
+  // Barres d'un jour : visibles sans filtre de type, et sous un filtre chantier seulement pour ce chantier.
+  const barresJour = (iso) => (filterType !== "all" ? [] : barresDuJour(sousTraitants.barres, iso))
+    .filter(b => !filterChantier || String(b.chantierId) === String(filterChantier));
 
   // ── Chargement events depuis Supabase ──
   //    On élargit la fenêtre pour capturer les events multi-jours qui
@@ -650,6 +665,9 @@ function PagePlanningMensuel({ T, chantiers = [], branch = "renovation" }) {
 
           {Array.from({ length: daysInMonth }, (_, i) => i + 1).map(day => {
             const dayEvents = getEventsForDay(day);
+            const dayBarres = barresJour(toIsoDate(new Date(year, month, day)));
+            // 3 lignes par case, barres sous-traitant comprises (sans barre : 3 événements, comme avant).
+            const placeEvents = Math.max(0, 3 - dayBarres.length);
             const todayMark = isToday(day);
             const dateObj = new Date(year, month, day);
             const weekend = dateObj.getDay() === 0 || dateObj.getDay() === 6;
@@ -708,7 +726,30 @@ function PagePlanningMensuel({ T, chantiers = [], branch = "renovation" }) {
                 </div>
 
                 {/* Événements — chip avec icône + texte tronqué + pastille chantier */}
-                {dayEvents.slice(0, 3).map(ev => {
+                {/* Barres « Sous-traitant » : lecture seule, aucun clic */}
+                {dayBarres.map(b => (
+                  <div
+                    key={`st-${b.chantierId}`}
+                    className="pm-event-chip"
+                    data-planning-barre-sous-traitant
+                    onClick={e => e.stopPropagation()}
+                    title={`${b.libelle}\nIntervention du ${fmtJour(b.debut)} au ${fmtJour(b.fin)}.\nLecture seule : chantier réalisé par un sous-traitant.`}
+                    style={{
+                      display: "flex", alignItems: "center", gap: 4,
+                      fontSize: FONT.xs.size, fontWeight: 600, flexShrink: 0,
+                      background: `repeating-linear-gradient(135deg, ${(b.couleur || "#888888")}22 0 6px, transparent 6px 12px)`,
+                      color: T.textSub, borderRadius: RADIUS.sm, padding: "2px 6px",
+                      border: `1px dashed ${(b.couleur || "#888888")}88`,
+                      borderLeft: `3px solid ${b.couleur || "#888888"}`,
+                      overflow: "hidden", whiteSpace: "nowrap", cursor: "default",
+                      lineHeight: "16px", maxWidth: "100%",
+                    }}
+                  >
+                    <span className="pm-event-chip-text" style={{ overflow:"hidden", textOverflow:"ellipsis" }}>{b.libelle}</span>
+                  </div>
+                ))}
+
+                {dayEvents.slice(0, placeEvents).map(ev => {
                   const t = getTypeById(ev.type);
                   const isMulti = !!ev.date_fin;
                   const isStart = ev.date === dateIso;
@@ -736,18 +777,28 @@ function PagePlanningMensuel({ T, chantiers = [], branch = "renovation" }) {
                   );
                 })}
 
-                {dayEvents.length > 3 && (
+                {dayEvents.length > placeEvents && (
                   <div style={{
                     fontSize: FONT.xs.size - 1, fontWeight: 800, color: T.textMuted,
                     padding: "1px 5px", flexShrink: 0,
                   }}>
-                    +{dayEvents.length - 3} de plus
+                    +{dayEvents.length - placeEvents} de plus
                   </div>
                 )}
               </div>
             );
           })}
         </div>
+
+        {/* Chantiers sous-traités sans barre : on dit pourquoi, on n'invente pas de dates */}
+        {(sousTraitants.sansDates.length > 0 || erreurSousTraitants) && (
+          <div data-planning-sous-traitants-sans-dates style={{ marginTop: 12, fontSize: FONT.xs.size + 1, color: T.textMuted, lineHeight: 1.5 }}>
+            {sousTraitants.sansDates.length > 0 && (
+              <div>Sous-traités sans barre dans le planning : {sousTraitants.sansDates.map(x => `${x.libelle} (${x.raison})`).join(" · ")}</div>
+            )}
+            {erreurSousTraitants && <div style={{ color: "#b27416" }}>{erreurSousTraitants}</div>}
+          </div>
+        )}
 
         {/* ── Récapitulatif liste (pliable) ── */}
         {recapEvents.length > 0 && (
