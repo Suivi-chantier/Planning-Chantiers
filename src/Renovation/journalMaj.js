@@ -31,6 +31,14 @@ export const JOURNAL_MAJ = [
     comment: "Rien ne change dans les données ni dans les droits : chacun garde l'accès aux mêmes pages qu'avant. Le bouton « Phasage » et l'onglet « Mois » n'apparaissent qu'aux personnes qui avaient déjà accès au Phasage ou au Planning mensuel. Le modèle d'organisation « Conducteur de travaux » ne met plus le Phasage en tête le mardi, et le jeudi s'ouvre désormais sur Opérations (au lieu d'Alertes). Les liens du bloc « Tournée des chantiers » du tableau de bord continuent d'ouvrir Alertes et Retours du terrain.",
   },
   {
+    date: "2026-12-12",
+    type: "nouveaute",
+    titre: "Opérations : créer une opération et ses chantiers directement depuis la page",
+    pages: [{ id: "operations", label: "Opérations" }],
+    quoi: "Plus besoin de passer par les Réglages pour créer une opération ou lui ajouter un chantier : tout se fait depuis la page Opérations. Ouvert aux administrateurs, aux conducteurs de travaux et aux chargés d'affaires.",
+    comment: "En haut de la page Opérations, le bouton jaune « Nouvelle opération » demande un nom et une adresse ; l'opération s'ouvre aussitôt (elle apparaît dans l'onglet « Sans chantier » tant qu'elle est vide). Dans une opération, le bouton « Ajouter un chantier » en haut de la page demande le nom du chantier et son statut de départ (« À l'étude » par défaut). Le chantier hérite du client et du chargé d'affaires de l'opération, et son phasage vide est créé en même temps, comme dans Réglages → Chantiers.",
+  },
+  {
     date: "2026-12-11",
     type: "amelioration",
     titre: "Profero Invest : le rappel quotidien n'est plus envoyé aux clients pour l'instant",
