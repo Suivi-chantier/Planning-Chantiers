@@ -1,13 +1,12 @@
 # Projet : regroupement des vérifications automatiques
 
 Préparé par Claude le 12/12/2026 à la demande de François (« prépare le projet
-de regroupement »). Les sections de François ci-dessous sont une **proposition
-de Claude, à valider ou corriger par François** avant le démarrage : une fois
-validées, Claude ne les modifie plus.
+de regroupement »). Sections de François rédigées par Claude puis **validées
+par François le 12/12/2026** : Claude ne les modifie plus.
 
 ---
 
-<!-- Sections de François : Claude ne les modifie jamais (une fois validées). -->
+<!-- Sections de François : Claude ne les modifie jamais. -->
 
 ## Objectif métier
 
@@ -88,9 +87,9 @@ Statuts : à faire, en cours, en attente de François, en ligne, bloquée, aband
 
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
-| 0 | Validation des sections de François | en attente de François | François | Réponse de François notée au journal | — |
-| 1 | Inventaire (fichier généré : workflow → scripts → préparation) + script `verif-regroupement-verifications.mjs` qui échoue si un script inventorié n'est plus lancé | à faire | automatique | Contrôle vert ; l'inventaire compte 346 scripts lancés aujourd'hui | — |
-| 2 | Vérifier comment `main` bloque la fusion (contrôles exigés nommément ou non) sur une demande de fusion d'essai | à faire | automatique, arrêt si la règle de blocage doit changer | Constat écrit au journal : un lot renommé reste-t-il bloquant ? | — |
+| 0 | Validation des sections de François | en ligne | François | Réponse de François notée au journal (12/12/2026) | — |
+| 1 | Inventaire (fichier généré : workflow → scripts → préparation) + script `verif-regroupement-verifications.mjs` qui échoue si un script inventorié n'est plus lancé | en cours | automatique | Contrôle vert ; l'inventaire compte 346 scripts lancés aujourd'hui | — |
+| 2 | Vérifier comment `main` bloque la fusion (contrôles exigés nommément ou non) sur une demande de fusion d'essai | en cours | automatique, arrêt si la règle de blocage doit changer | Constat écrit au journal : un lot renommé reste-t-il bloquant ? | — |
 | 3 | Lot « rapides » : un seul lot, chaque script = une étape nommée ; retrait des séries remplacées | à faire | automatique | Inventaire inchangé (filet vert), nombre de lots en baisse, durée avant / après relevée | — |
 | 4 | Lot « base embarquée » (une installation PGlite partagée) | à faire | automatique | Idem, + durée du lot relevée | — |
 | 5 | Lot « construction de l'application » (un seul `npm ci` + une seule construction) | à faire | automatique | Idem | — |
@@ -120,6 +119,19 @@ Points d'attention relevés en préparant (12/12/2026) :
   la vérification elle-même dure 0 à 2 s ; le reste est de la préparation
   (machine, installation PGlite ~17 s dans 32 séries, construction de
   l'application ~40 s dans 19 séries) et de l'attente dans la file.
+
+- 12/12/2026 — Réponse de François : « Oui, si des tâches peuvent être faites
+  simultanément, fais le ». Sections validées. Conséquence sur le pilotage :
+  les tâches indépendantes sont confiées à des sous-agents en parallèle
+  (dérogation, voulue par François, à « une tâche à la fois »). Tâches 1 et 2
+  lancées ensemble (aucun fichier commun). Les tâches 3, 4 et 5 touchent des
+  séries différentes et pourront partir ensemble une fois 1 et 2 en ligne ;
+  leurs fusions restent faites une par une, chacune sur un `main` à jour.
+- 12/12/2026 — Constat préalable à la tâche 2 : la protection de `main` exige
+  un contrôle nommé `verify` (nom du travail dans chaque série, pas nom de la
+  série). Conséquence : chaque lot regroupé doit garder un travail nommé
+  `verify`, sinon il ne serait plus bloquant. La tâche 2 vérifie en plus que
+  TOUS les contrôles `verify` doivent être verts (et pas seulement un).
 
 ## Comptes rendus
 
