@@ -427,9 +427,9 @@ test("23. l'écran du client ne lit que les colonnes présentables ; erreur de l
   assert.match(lire("src/Portail/apercuVue.mjs"), /const SECTIONS = \[[^\]]*"biens"\]/, "aperçu : même section");
 });
 test("24. branché : workflow, journal des mises à jour", () => {
-  const wf = lire(".github/workflows/verify-portail-client-invest.yml");
+  const wf = lire(".github/workflows/verifications.yml");
   assert.match(wf, /run: node scripts\/verif-portail-biens\.mjs/);
-  for (const f of [MIGRATION, ROLLBACK_F, "scripts/verif-portail-biens.mjs", "src/Invest/dossiers/MissionBiens.jsx"]) assert.ok(wf.includes(`'${f}'`), `déclencheur : ${f}`);
+  assert.ok(!/^\s*paths(-ignore)?:/m.test(wf), "série lancée sans filtre de chemins (tous les fichiers surveillés)");
   assert.match(lire("src/Renovation/journalMaj.js"), /titre: "Portail client Invest : le client voit les biens que son conseiller a choisi de lui montrer/);
 });
 

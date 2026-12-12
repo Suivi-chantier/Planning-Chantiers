@@ -508,10 +508,9 @@ test("24. le client écrit seulement par la fonction de la base, sans identifian
   assert.match(lire("src/Invest/crm/ApercuClient.jsx"), /lectureSeule=\{true\} actions=\{\{\}\}/, "aperçu : aucune action");
 });
 test("25. branché : workflow (script et déclencheurs), journal des mises à jour (juste au-dessus de la tâche 9b)", () => {
-  const wf = lire(".github/workflows/verify-portail-client-invest.yml");
+  const wf = lire(".github/workflows/verifications.yml");
   assert.match(wf, /run: node scripts\/verif-portail-reponse-proposition\.mjs/);
-  for (const f of [MIGRATION, ROLLBACK_F, "scripts/verif-portail-reponse-proposition.mjs", "src/Invest/opportunites/LigneReponseClient.jsx", "src/Invest/crm/PropositionsEnvoyeesClient.jsx"])
-    assert.ok(wf.includes(`'${f}'`), `déclencheur : ${f}`);
+  assert.ok(!/^\s*paths(-ignore)?:/m.test(wf), "série lancée sans filtre de chemins (tous les fichiers surveillés)");
   const j = lire("src/Renovation/journalMaj.js");
   const i10 = j.indexOf("Portail client Invest : le client répond à une proposition"), i9b = j.indexOf("Portail client Invest : photos et mémorandum dans les propositions");
   assert.ok(i10 > 0 && i9b > i10, "entrée juste au-dessus de la tâche 9b");

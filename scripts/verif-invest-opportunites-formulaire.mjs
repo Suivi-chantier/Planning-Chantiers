@@ -716,7 +716,7 @@ test("27. branchements : page publique (formulaire, deux boutons, piège caché,
   const pur = lire("src/Invest/opportunites/demandePublique.mjs").replace(/\/\/[^\n]*/g, "");
   assert.ok(!/supabase|Date\.now|new Date\(\)|Math\.random|fetch\(|node:crypto/.test(pur), "module pur");
   assert.match(lire("src/Renovation/journalMaj.js"), /Invest : formulaire d'intérêt sur la page d'une opportunité/);
-  assert.match(lire(".github/workflows/verify-invest-opportunites-formulaire.yml"), /verif-invest-opportunites-formulaire\.mjs/);
+  assert.match(lire(".github/workflows/verifications.yml"), /verif-invest-opportunites-formulaire\.mjs/);
   // Tâche 3k réseaux : les e-mails existent désormais, mais UNIQUEMENT par le module dédié, après l'enregistrement,
   // jamais par la route HTTP /api/send-email, et la route du formulaire ne parle pas elle-même à Resend.
   const routeEtTraitement = (lire("api/_lib/opportuniteInteretRoute.js") + lire("api/_lib/opportuniteInteret.js")).replace(/\/\/[^\n]*/g, "");

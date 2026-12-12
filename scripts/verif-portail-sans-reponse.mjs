@@ -496,10 +496,9 @@ test("22. chargement : la vue bureau et deux fonctions de la base, aucune écrit
   const fiche = sansCommentaires(lire("src/Invest/crm/FicheClientV2.jsx"));
   assert.match(fiche, /\{onglet === "ensemble" && <SansReponseClient T=\{T\} clientId=\{clientId\} rev=\{rev\} onChange=\{rafraichir\} \/>\}/);
   assert.ok(!/SansReponse|confier/i.test(lire("src/access.js")), "aucune page ni droit ajouté dans access.js");
-  const wf = lire(".github/workflows/verify-portail-client-invest.yml");
+  const wf = lire(".github/workflows/verifications.yml");
   assert.match(wf, /run: node scripts\/verif-portail-sans-reponse\.mjs/);
-  for (const f of [MIGRATION, ROLLBACK_F, "scripts/verif-portail-sans-reponse.mjs", "src/Invest/crm/SansReponseClient.jsx", "src/Invest/crm/SansReponseEcran.jsx", "src/Invest/crm/sansReponseVue.*"])
-    assert.ok(wf.includes(`'${f}'`), `déclencheur ${f}`);
+  assert.ok(!/^\s*paths(-ignore)?:/m.test(wf), "série lancée sans filtre de chemins (tous les fichiers surveillés)");
   const j = lire("src/Renovation/journalMaj.js");
   const i11b = j.indexOf("Profero Invest : proposition restée sans réponse"), i11a = j.indexOf("Profero Invest : réglage « Responsable d'équipe »");
   assert.ok(i11b > 0 && i11a > i11b, "entrée au-dessus de la tâche 11a");

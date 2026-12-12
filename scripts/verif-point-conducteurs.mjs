@@ -478,7 +478,7 @@ test("19. créneau pg_cron : 18h30 Paris en été comme en hiver, jours ouvrés 
     assert.deepEqual(envoient, [18 * 60 + 30], `${saison} : un seul envoi, à 18h30`);
     assert.ok(heures.every((m) => m < 20 * 60), `${saison} : avant la plage de silence de 20h`);
   }
-  const verif = lire(".github/workflows/verify-point-conducteurs.yml");
+  const verif = lire(".github/workflows/verifications.yml");
   assert.match(verif, /node scripts\/verif-point-conducteurs\.mjs/);
 });
 

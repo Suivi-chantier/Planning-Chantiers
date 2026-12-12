@@ -250,11 +250,11 @@ test("14. page : administrateurs seulement, base pas à jour → message clair, 
 test("15. journal et workflow", () => {
   assert.match(lire("src/Renovation/journalMaj.js"), /titre: "Rapprochement factures : importer plusieurs factures d'un coup"/);
   assert.match(lire("src/Renovation/journalMaj.js"), /titre: "Rapprochement factures : attribuer les factures importées"/);
-  const wf = lire(".github/workflows/verify-import-factures-groupe.yml");
+  const wf = lire(".github/workflows/verifications.yml");
   assert.match(wf, /node scripts\/verif-import-factures-groupe\.mjs/);
-  for (const p of ["scripts/verif-import-factures-groupe.mjs", "src/Renovation/importFacturesGroupe.mjs", "src/Renovation/importFacturesGroupeDonnees.js", "src/Renovation/ImportFacturesGroupe.jsx", "src/Renovation/RapprochementFactures.jsx", "supabase/migrations/*_factures_a_attribuer.sql", "supabase/migrations/*_factures_a_attribuer_attribution.sql", "sql/202612_factures_a_attribuer_attribution_rollback.sql"]) {
-    assert.ok(wf.includes(`'${p}'`), p);
-  }
+  // Série unique « Vérifications » lancée sur toute demande de fusion, sans
+  // filtre de chemins : chaque fichier est surveillé.
+  assert.ok(!/^\s*paths(-ignore)?:/m.test(wf), "série lancée sans filtre de chemins (tous les fichiers surveillés)");
 });
 
 // ── Tâche 2 : attribution une par une ───────────────────────────────────────
@@ -746,7 +746,7 @@ test("37. tâche 5 : composant de Scanner un document inchangé (mêmes règles,
   assert.match(scan, /const estAdmin = peutScannerFacture\(profil\);/);
   assert.match(lire("src/Renovation/factureScannee.mjs"), /export const peutScannerFacture = \(profil\) => profil\?\.role === "admin";/, "même restriction que Rapprochement factures (rôle admin)");
   assert.match(lire("src/Renovation/journalMaj.js"), /titre: "Rapprochement factures : lier au paiement bancaire après l'attribution d'une facture importée"/);
-  assert.match(lire(".github/workflows/verify-import-factures-groupe.yml"), /- 'src\/Renovation\/PropositionPaiementScan\.jsx'/);
+  { const wf = lire(".github/workflows/verifications.yml"); assert.ok(!/^\s*paths(-ignore)?:/m.test(wf), "série lancée sans filtre de chemins (tous les fichiers surveillés)"); }
 });
 
 // ── Tâche 6 : facture en devise étrangère (exemples issus des tests, données fictives) ──
@@ -848,8 +848,8 @@ test("41. tâche 6 : écrans et couche données (Rapprochement, Scanner, liste, 
   assert.match(comp, /\{montantDeviseAffiche\(l\.montant_ht, dev\)\} HT/);
   // Journal et workflow.
   assert.match(lire("src/Renovation/journalMaj.js"), /titre: "Rapprochement factures et Scanner un document : avertissement pour les factures en dollars \(ou autre devise\)"/);
-  const wf = lire(".github/workflows/verify-import-factures-groupe.yml");
-  for (const f of ["detectionDevise.mjs", "detectionDevise.js", "EncadreDevise.jsx"]) assert.ok(wf.includes(`- 'src/Renovation/${f}'`), f);
+  const wf = lire(".github/workflows/verifications.yml");
+  assert.ok(!/^\s*paths(-ignore)?:/m.test(wf), "série lancée sans filtre de chemins (tous les fichiers surveillés)");
 });
 
 let echecs = 0;

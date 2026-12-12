@@ -407,7 +407,7 @@ await test("11b. écran : tableau complété, case forcée violette, badge, liti
 });
 
 await test("11c. workflow GitHub + journal des MAJ", () => {
-  const wf = ".github/workflows/verify-saisies-situation.yml";
+  const wf = ".github/workflows/verifications.yml";
   assert.ok(existsSync(join(racine, wf)));
   assert.match(lire(wf), /node scripts\/verif-saisies-situation\.mjs/);
   assert.match(lire(wf), /npm ci/);

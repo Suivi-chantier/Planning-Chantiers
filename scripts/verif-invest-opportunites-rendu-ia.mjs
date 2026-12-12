@@ -393,9 +393,9 @@ test("13. modules purs ; façade ; aiguillage /api/ai (aucune nouvelle fonction 
   const entree = j.slice(j.lastIndexOf("\n  {\n", iR), j.indexOf("\n  },\n", iR));
   assert.ok(entree.includes('date: "2026-12-10"') && entree.includes('type: "nouveaute"') && entree.includes("Visuel de projection, non contractuel") && entree.includes("0,034 $"));
   assert.equal(/\.mjs|selection\.|supabase|policy|GEMINI_API_KEY/i.test(entree), false, "langage métier");
-  const wf = lire(".github/workflows/verify-invest-opportunites-rendu-ia.yml");
+  const wf = lire(".github/workflows/verifications.yml");
   assert.ok(wf.includes("node scripts/verif-invest-opportunites-rendu-ia.mjs") && wf.includes("npm ci"));
-  assert.ok(/- name: '[^'\n]*'\n\s+run: node scripts\/verif-invest-opportunites-rendu-ia\.mjs/.test(wf), "nom d'étape entre guillemets simples");
+  assert.ok(/- name: '[^'\n]*'\n(?:\s+if: .*\n)?\s+run: node scripts\/verif-invest-opportunites-rendu-ia\.mjs/.test(wf), "nom d'étape entre guillemets simples");
 });
 
 let ko = 0;

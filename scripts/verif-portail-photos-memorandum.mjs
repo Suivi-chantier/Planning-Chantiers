@@ -436,7 +436,7 @@ test("19. bureau : le mémorandum est figé après l'envoi (fonction de la base)
   assert.match(section, /memorandumAFiger\(\{ opportunite: opp, version: courante, bien \}\)/);
   assert.match(lire("src/Invest/opportunites/DetailOpportunite.jsx"), /<EnvoiClientOpportunite T=\{T\} opp=\{opp\} courante=\{courante\} bien=\{bien\}/);
   assert.match(lire("src/Renovation/journalMaj.js"), /mémorandum/i);
-  assert.match(lire(".github/workflows/verify-portail-client-invest.yml"), /node scripts\/verif-portail-photos-memorandum\.mjs/);
+  assert.match(lire(".github/workflows/verifications.yml"), /node scripts\/verif-portail-photos-memorandum\.mjs/);
 });
 
 await lancer();

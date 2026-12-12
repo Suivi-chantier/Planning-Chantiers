@@ -242,7 +242,7 @@ test("11. modules purs, façades, journal, workflow", () => {
   const e = j.slice(j.lastIndexOf("\n  {\n", iC), j.indexOf("\n  },\n", iC));
   assert.ok(e.includes('date: "2026-12-10"') && e.includes('type: "amelioration"') && e.includes("Visuel de projection non contractuel ·") && e.includes("Sablé-sur-Sarthe"));
   assert.equal(/\.mjs|supabase|policy|og:|meta/i.test(e), false, "langage métier");
-  const w = lire(".github/workflows/verify-invest-opportunites-apercu-projection.yml");
+  const w = lire(".github/workflows/verifications.yml");
   assert.ok(w.includes("node scripts/verif-invest-opportunites-apercu-projection.mjs"));
   assert.match(w, /- name: '[^']+'/);
 });

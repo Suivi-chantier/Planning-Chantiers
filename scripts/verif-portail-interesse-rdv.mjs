@@ -284,9 +284,9 @@ test("11. écran complet : le bloc reçoit la MÊME section que la carte « Votr
 
 // ── 4. Branchement ────────────────────────────────────────────────────────────────────────────────
 test("12. branché : workflow (script et déclencheur), journal des mises à jour juste au-dessus de la tâche 10 ; aucune migration ni droit ajouté", () => {
-  const wf = lire(".github/workflows/verify-portail-client-invest.yml");
+  const wf = lire(".github/workflows/verifications.yml");
   assert.match(wf, /run: node scripts\/verif-portail-interesse-rdv\.mjs/);
-  assert.ok(wf.includes("'scripts/verif-portail-interesse-rdv.mjs'"));
+  assert.ok(!/^\s*paths(-ignore)?:/m.test(wf), "série lancée sans filtre de chemins (tous les fichiers surveillés)");
   const j = lire("src/Renovation/journalMaj.js");
   const i11 = j.indexOf("Portail client Invest : après « Intéressé », le client réserve lui-même un rendez-vous"), i10 = j.indexOf("Portail client Invest : le client répond à une proposition");
   assert.ok(i11 > 0 && i10 > i11, "entrée juste au-dessus de la tâche 10");
