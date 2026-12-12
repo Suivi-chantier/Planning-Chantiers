@@ -286,8 +286,8 @@ les contrôles GitHub verts, puis mise en ligne seule (règle par défaut).
 | 5a | Script d'import des situations 31/10/26, 15/11/26 et 30/11/26 du classeur, et de la base Briollay au 30/11/26 — simulation seule (transaction annulée). | en ligne | Contrôles | Simulation : totaux (marchés, à provisionner) identiques à l'Excel pour chaque situation. | n° 603 (fusionnée le 12/12/2026) |
 | 5b | Import réel des trois situations et de la base Briollay. | en ligne (données en base) | **Arrêt obligatoire** (reprise de données) | Totaux en base identiques à l'Excel ; Briollay affiche « base intervenante 30/11 + x points ». | aucune (pas de code modifié) |
 | 5c | L'écran lit les bases recalées enregistrées (`situations_avancement_bases`) : Briollay affiche « base intervenante 30/11 + x points gagnés » au lieu de « base à reprendre » ; les « points gagnés » passent à l'export (Remarque). | en ligne | Contrôles | Situation brouillon du 15/12/26 sur la base réelle : 7 lignes Briollay calculées depuis la base, valeurs et survol relevés dans le compte rendu. | n° 612 (fusionnée le 12/12/2026) |
-| 6a | Bascule des lecteurs du % facturé (relevé journalier, Bilan semaine, diagramme financier) sur la nouvelle source. | en attente de François | **Accord de François** (étape 6) | Tableau avant / après du % facturé et de la « situation à facturer » sur tous les chantiers actifs. | n° 613 (ouverte, contrôles verts, non fusionnée) |
-| 6b | Retrait de l'ancien onglet saisi à la main ; bloc `etats_financiers` conservé en base. Entrée dans `journalMaj.js`. | à faire | Contrôles | Ancien onglet absent, bloc JSON toujours présent en base. | — |
+| 6a | Bascule des lecteurs du % facturé (relevé journalier, Bilan semaine, diagramme financier) sur la nouvelle source. | en cours | **Accord de François** (étape 6) | Tableau avant / après du % facturé et de la « situation à facturer » sur tous les chantiers actifs. | n° 613 (ouverte, contrôles verts, non fusionnée) |
+| 6b | Retrait de l'ancien onglet saisi à la main ; bloc `etats_financiers` conservé en base. Entrée dans `journalMaj.js`. | en cours | Contrôles | Ancien onglet absent, bloc JSON toujours présent en base. | — |
 
 ## Journal des décisions
 
@@ -553,6 +553,12 @@ les contrôles GitHub verts, puis mise en ligne seule (règle par défaut).
   de 71 268 €) ; l'assistant IA affichera « % facturé non disponible » (ses
   tables autorisées n'incluent pas les devis : les ajouter serait une
   modification d'accès, non proposée).
+
+- **12/12/2026 — réponse de François : « oui, mets en ligne avec
+  l'avancement repris pour Briollay ».** 6a : la situation à facturer d'un
+  chantier à base recalée prend l'avancement du tableau (base intervenante +
+  points gagnés), puis mise en ligne. 6b (retrait de l'ancien onglet) lancée
+  en parallèle (fichiers différents).
 
 ## Comptes rendus
 
