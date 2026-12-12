@@ -50,7 +50,7 @@ async function chargerDonneesFinance(supabase, { chantierId = null } = {}) {
   const parChantierId = (q) => (chantierId ? q.eq("chantier_id", chantierId) : q);
 
   const [phasages, pointages, commandeLignes, factureCouts, avoirs, cfgTaux, cfgTauxMO, cfgLots, cfgEtats, materiaux, cfgFG, achats,
-    cfgSeuilsMarges, cfgDerivesHist, cfgChantiers] = await Promise.all([
+    cfgSeuilsMarges, cfgDerivesHist, cfgChantiers, chantiersSousTraitance] = await Promise.all([
     fetchAll(supabase, "phasages", "*", parChantierId),
     fetchAll(supabase, "pointages", "*", parChantierId),
     fetchAll(supabase, "commande_lignes",
@@ -72,7 +72,16 @@ async function chargerDonneesFinance(supabase, { chantierId = null } = {}) {
     supabase.from("planning_config").select("value").eq("key", "seuils_marges").maybeSingle(),
     supabase.from("planning_config").select("value").eq("key", "derives_historiques_lots").maybeSingle(),
     supabase.from("planning_config").select("value").eq("key", "chantiers").maybeSingle(),
+    // Chantiers sous-traités (tâche 5) : mode d'exécution et montant du
+    // contrat, lus par computeChantierFinance (marges, 0 heure).
+    // L'assistant IA (liste blanche de tables, api/_ia/renovation/donnees.js)
+    // ne lit pas la table chantiers : ses chantiers restent lus « Interne ».
+    // Toute autre erreur remonte (jamais de sous-traité lu interne en silence).
+    fetchAll(supabase, "chantiers", "id, mode_execution, montant_sous_traite_ht", (q) => (chantierId ? q.eq("id", chantierId) : q))
+      .catch((e) => { if (/hors périmètre/.test(String(e?.message))) return []; throw e; }),
   ]);
+  const chantierParId = {};
+  (chantiersSousTraitance || []).forEach(c => { chantierParId[c.id] = c; });
   const seuilsMarges = cfgSeuilsMarges?.data?.value ?? null;
   const derivesHistoriques = cfgDerivesHist?.data?.value?.lots ?? null;
   const chantiersConfig = Array.isArray(cfgChantiers?.data?.value) ? cfgChantiers.data.value : [];
@@ -158,6 +167,7 @@ async function chargerDonneesFinance(supabase, { chantierId = null } = {}) {
     tauxFG, aujourdhui: surcharge.aujourdhui || null,
     achatsTermines: achatsParChantier[ph.chantier_id] || [],
     seuilsMarges, derivesHistoriques,
+    chantier: chantierParId[ph.chantier_id] || null,
   });
 
   return {

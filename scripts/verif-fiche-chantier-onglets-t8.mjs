@@ -80,7 +80,10 @@ test("3. cartes : chaque valeur est l'expression d'origine", () => {
     "value={fmt(finances.fg)}",
     'label={finances.fin ? "Marge à l\'avancement" : "Marge brute"}',
     "value={fmt(finances.marge)}",
-    "`${finances.margePct.toFixed(1)}% de la production · probable ${fmt(finances.margeProbable)}${finances.repris ? \" · chantier repris\" : \"\"}`",
+    "`${finances.margePct.toFixed(1)}% de la production · probable ${margeProbTexte}${finances.repris ? \" · chantier repris\" : \"\"}`",
+    // Chantier interne : la marge probable affichée reste fmt(finances.margeProbable) ;
+    // chantier sous-traité (tâche 5) : le texte du module (raison si montant absent).
+    "const margeProbTexte = stFiche ? finances.fin.margeProbable.valeurTexte : fmt(finances.margeProbable);",
     "`${finances.margePct.toFixed(1)}% du marché`",
     "const couleurMargeAv = finances.marge >= 0 ? \"#22c55e\" : \"#e15a5a\";",
     // Marge probable et budget restant : valeurs du module (calcFinances)
