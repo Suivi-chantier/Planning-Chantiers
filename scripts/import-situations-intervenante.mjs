@@ -24,6 +24,8 @@
 //   3. Construction :
 //        node scripts/import-situations-intervenante.mjs <feuilles…> --export export.json --sortie ./import [--appliquer]
 //      → <sortie>/import-situations-simulation.sql (ou -appliquer.sql) et <sortie>/rapport-import-situations.json.
+//      --lignes-de AAAA-MM-JJ (simulation seulement) : n'insère que les lignes de cette
+//      situation (les autres gardent leur en-tête) — charge allégée pour un essai.
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
@@ -126,7 +128,7 @@ async function lireClasseurs(paires) {
 }
 
 /** Construit l'import complet : situations chaînées, bases Briollay, charge, SQL, rapport. */
-export function construireImport({ feuilles, exportBase, mode = "simulation", affairesBase = [61], genererId = uuidDepuis }) {
+export function construireImport({ feuilles, exportBase, mode = "simulation", affairesBase = [61], genererId = uuidDepuis, lignesDe = null }) {
   const rattachements = rattacherDevis({ devis: exportBase.devis, chantiers: exportBase.chantiers, factures: exportBase.factures });
   const situations = feuilles.map((f) => construireSituationImport({
     lignes: f.lignes, feuille: f.feuille, classeur: f.classeur, devis: exportBase.devis, rattachements,
@@ -136,6 +138,15 @@ export function construireImport({ feuilles, exportBase, mode = "simulation", af
   const derniere = chaine.situations[chaine.situations.length - 1];
   const { bases, anomalies: anomaliesBases } = basesIntervenante(derniere, { affaires: affairesBase });
   const charge = chargeImport({ situations: chaine.situations, bases }, { genererId });
+  if (lignesDe) {
+    // Simulation partielle (charge allégée) : seules les lignes de la situation `lignesDe` sont
+    // insérées ; les autres situations n'ont que leur en-tête (chaînage). Jamais en mode appliquer.
+    if (mode !== "simulation") throw new Error("--lignes-de n'est permis qu'en simulation.");
+    if (!charge.situations.some((s) => s.date === lignesDe)) throw new Error(`--lignes-de ${lignesDe} : situation absente.`);
+    charge.situations.forEach((s) => { if (s.date !== lignesDe) s.lignes = []; });
+    const garde = new Set(charge.situations.filter((s) => s.date === lignesDe).map((s) => s.id));
+    charge.manuelles = charge.manuelles.filter((m) => garde.has(m.s));
+  }
   const sql = sqlImport(charge, { mode });
   const rapport = {
     mode,
@@ -167,7 +178,7 @@ if (estPrincipal) {
     if (!val("--export")) { console.error("--export <export.json> obligatoire (voir --requete)."); process.exit(2); }
     const mode = args.includes("--appliquer") ? "appliquer" : "simulation";
     const sortie = val("--sortie") || ".";
-    const { sql, rapport } = construireImport({ feuilles, exportBase: lireExport(JSON.parse(readFileSync(val("--export"), "utf8"))), mode });
+    const { sql, rapport } = construireImport({ feuilles, exportBase: lireExport(JSON.parse(readFileSync(val("--export"), "utf8"))), mode, lignesDe: val("--lignes-de") || null });
     mkdirSync(sortie, { recursive: true });
     const fichierSql = join(sortie, `import-situations-${mode}.sql`);
     writeFileSync(fichierSql, sql);

@@ -483,7 +483,7 @@ function comparerLigneCalculee({ calcule, casesExcel, ligneExcel, lecture, ligne
       anomalies.push({ code: CODE_ANOMALIE.VALEUR_NON_REPRISE, case: nom, message: msg });
     }
     if (!COLONNES_COMPAREES.includes(col)) { cellules[col] = v; return; }
-    const base = "Recalculé sur les lignes reprises.";
+    const base = "Recalculé.";
     cellules[col] = { ...v, source: [v.source, base, ...notes].filter(Boolean).join(" ") };
   });
   return { cellules, anomalies };
@@ -717,11 +717,12 @@ export function encoderCase(c, col, feuille, ligneExcel, libelleLigne = null) {
  */
 export function chargeImport({ situations, bases = [] }, { genererId }) {
   const idSit = new Map(situations.map((s) => [s.dateSituation, genererId(`situation|${s.dateSituation}|1`)]));
-  // groupes : clé de groupe → nom ; chantiers : id → nom (copiés sur chaque ligne par le SQL).
-  const charge = { groupes: {}, chantiers: {}, situations: [], manuelles: [], bases: [] };
+  // chantiers : id → nom ; groupes (par situation) : clé de groupe → nom ; copiés sur chaque ligne par le SQL.
+  const charge = { chantiers: {}, situations: [], manuelles: [], bases: [] };
   situations.forEach((s) => {
     const sid = idSit.get(s.dateSituation);
     const lignes = [];
+    const groupes = {};
     s.lignes.forEach((x) => {
       if (x.nature === NATURE.MANUELLE) {
         const v = (col) => (x.cellules[col].etat === ETAT_VALEUR.CONNUE ? nombre15(x.cellules[col].valeur) : null);
@@ -732,7 +733,7 @@ export function chargeImport({ situations, bases = [] }, { genererId }) {
       const l = { k: x.cle, o: x.ordre, l: x.libelle };
       if (x.bloc !== BLOC.EN_COURS) l.b = x.bloc;
       if (x.nature !== NATURE.DEVIS) l.n = x.nature;
-      if (x.groupeCle) { l.gk = x.groupeCle; charge.groupes[x.groupeCle] = x.groupeNom ?? null; }
+      if (x.groupeCle) { l.gk = x.groupeCle; groupes[x.groupeCle] = x.groupeNom ?? null; }
       if (x.chantierId) { l.ci = x.chantierId; charge.chantiers[x.chantierId] = x.chantierNom ?? null; }
       if (x.progbatQuoteId != null) l.q = x.progbatQuoteId;
       if (x.avenant) l.av = true;
@@ -743,7 +744,7 @@ export function chargeImport({ situations, bases = [] }, { genererId }) {
     });
     charge.situations.push({ id: sid, date: s.dateSituation, prec: s.precedente ? idSit.get(s.precedente) : null,
       total: nombre15(s.situation.total_a_provisionner), etat: s.situation.total_a_provisionner_etat, comm: s.situation.commentaire,
-      feuille: s.feuille, lignes });
+      feuille: s.feuille, groupes, lignes });
   });
   bases.forEach((b) => charge.bases.push({ k: b.cle_ligne, d: b.date_base, av: b.avancement, pf: b.pct_facture, pa: b.pct_acompte, l: b.libelle, src: b.source }));
   return charge;
@@ -812,7 +813,7 @@ export function sqlImport(charge, { mode = "simulation" } = {}) {
 
   insert into public.situations_avancement_lignes (situation_id, bloc, nature, cle_ligne, ordre, groupe_cle, groupe_nom,
     chantier_id, chantier_nom, progbat_quote_id, avenant, devis_libelle, libelle)
-  select (s->>'id')::uuid, coalesce(l->>'b', 'en_cours'), coalesce(l->>'n', 'devis'), l->>'k', (l->>'o')::int, l->>'gk', d->'groupes'->>(l->>'gk'),
+  select (s->>'id')::uuid, coalesce(l->>'b', 'en_cours'), coalesce(l->>'n', 'devis'), l->>'k', (l->>'o')::int, l->>'gk', s->'groupes'->>(l->>'gk'),
     l->>'ci', d->'chantiers'->>(l->>'ci'), (l->>'q')::bigint, coalesce((l->>'av')::boolean, false), l->>'a', l->>'l'
   from jsonb_array_elements(d->'situations') as t(s), jsonb_array_elements(s->'lignes') as u(l);
 
@@ -859,7 +860,8 @@ declare
   relecture text;
 begin${corps}
   ${SQL_RELECTURE.replace(/\)::text$/, ")::text into relecture")};
-  raise exception 'SIMULATION ANNULEE — rien n''est écrit. Relecture : %', relecture;
+  -- Empreinte de la charge (md5 du jsonb) : prouve que la charge exécutée est celle générée.
+  raise exception 'SIMULATION ANNULEE — rien n''est écrit. Empreinte : %. Relecture : %', md5(d::text), relecture;
 end
 $simulation$;
 `;
