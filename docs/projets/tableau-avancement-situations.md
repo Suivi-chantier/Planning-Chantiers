@@ -281,7 +281,7 @@ les contrôles GitHub verts, puis mise en ligne seule (règle par défaut).
 | 3a-bis | Ouverture au bureau des tables de situations de la tâche 3a (lecture/écriture ; `progbat_devis` est ouverte en 1b), sur le modèle des factures client (« tout sauf ouvriers »). | à faire (après 3a) | Accord de François donné le 12/12 | Policies posées, page qui lit les devis et les situations avec un compte bureau. | — |
 | 3b | Valider une situation et créer une version corrigée ; colonne D lue sur la dernière version validée ; une situation validée s'affiche depuis ses valeurs figées. | à faire | Contrôles | Situation de test validée puis corrigée ; la version d'origine relue à l'identique (puis supprimée de la base). | — |
 | 3c | Valeurs forcées avec motif, lignes manuelles, bloc litiges, liste « Chantiers finis » (date de passage en terminé). | à faire | Contrôles | Démonstration sur une situation de test, puis nettoyage. | — |
-| 4a | Module d'export Excel au format de l'intervenante (exceljs), à partir de la sortie du calcul 1a : feuille « AVANCEMENT CHANTIER JJMMAA » avec vraies formules, sous-totaux, TOTAL, « TOTAL A PROVISIONNER », bloc litiges, feuille « CHANTIERS FINIS », mention « PROVISOIRE », colonne Remarque. Sans bouton. | en cours | Contrôles | Script de vérification (données fictives) : classeur produit, formules présentes et recalculées, intitulés et ordre des colonnes identiques à la feuille 301126. | — |
+| 4a | Module d'export Excel au format de l'intervenante (exceljs), à partir de la sortie du calcul 1a : feuille « AVANCEMENT CHANTIER JJMMAA » avec vraies formules, sous-totaux, TOTAL, « TOTAL A PROVISIONNER », bloc litiges, feuille « CHANTIERS FINIS », mention « PROVISOIRE », colonne Remarque. Sans bouton. | en ligne | Contrôles | Script de vérification (données fictives) : classeur produit, formules présentes et recalculées, intitulés et ordre des colonnes identiques à la feuille 301126. | n° 594 (fusionnée le 12/12/2026) |
 | 4b | Bouton « Exporter en Excel » sur une situation (brouillon ou validée), nom `PROFERO_AVANCEMENT_JJMMAA.xlsx`. | à faire | Contrôles | Fichier du 30/11/26 exporté sur la base réelle, relu (formules recalculées, totaux), comparé au classeur de l'intervenante. | — |
 | 5a | Script d'import des situations 31/10/26, 15/11/26 et 30/11/26 du classeur, et de la base Briollay au 30/11/26 — simulation seule (transaction annulée). | à faire | Contrôles | Simulation : totaux (marchés, à provisionner) identiques à l'Excel pour chaque situation. | — |
 | 5b | Import réel des trois situations et de la base Briollay. | à faire | **Arrêt obligatoire** (reprise de données) | Totaux en base identiques à l'Excel ; Briollay affiche « base intervenante 30/11 + x points ». | — |
@@ -459,3 +459,32 @@ les contrôles GitHub verts, puis mise en ligne seule (règle par défaut).
   commentaires raccourcis par rapport au dépôt (même code) ; le prochain
   déploiement depuis le dépôt réalignera le texte.
 - Pas d'entrée dans `journalMaj.js` (rien de visible).
+
+### Tâche 4a — module d'export Excel (en ligne, 12/12/2026)
+
+- Demande de fusion n° 594, fusionnée ; contrôles verts (un rouge au premier
+  passage, dans le nouveau script de vérification lui-même, corrigé en un
+  commit) ; déploiement de production terminé, application qui répond.
+- Rien de visible : le bouton arrive en 4b. Module
+  `src/Renovation/exportSituationExcel.mjs` (exceljs 4.4.0, chargé seulement
+  au moment de l'export) ; vérification sur données fictives
+  (`scripts/verif-export-situation-excel.mjs`) qui recalcule toutes les
+  formules et les compare au calcul de l'appli.
+- Fichier produit : feuille « AVANCEMENT CHANTIER JJMMAA » (intitulés,
+  largeurs, couleurs, volets figés repris de la feuille 301126), feuille
+  « CHANTIERS FINIS », vraies formules sur F, G, H, I, J, N, P, Q et les
+  sous-totaux, bandeau et onglet rouges « PROVISOIRE » sur un brouillon,
+  colonne S « Remarque » (valeur forcée et motif, saisie manuelle, base
+  intervenante + points), bloc « Litiges / protocole en cours » avec son
+  propre total, hors total à provisionner.
+- Valeur inconnue : le motif en texte orange (« inconnu au 30/11 »), jamais
+  0 ; les formules le recopient au lieu d'afficher une erreur ; sous-total
+  incomplet en orange et signalé.
+- Écarts voulus avec le classeur de l'intervenante : I = C × H (elle
+  calculait F × H) ; ses erreurs de formules de l'annexe non reproduites ;
+  en-tête de R daté de la situation (elle avait laissé « au 31/10/26 ») ;
+  sous-totaux K, L, M, Q dans tous les blocs ; colonne Remarque et ligne
+  « TOTAL LITIGES » ajoutées.
+- À prévoir en 3b/3c : poser la valeur forcée dans la case et fournir les
+  « points gagnés » de la base recalée, que le calcul ne donne pas encore.
+- Aucune écriture en base, pas d'entrée dans `journalMaj.js`.
