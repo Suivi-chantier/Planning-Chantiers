@@ -23,7 +23,7 @@ import {
   Pencil, Settings, FileDown, GanttChartSquare, LayoutGrid,
   Banknote, HardHat, Receipt, TrendingUp, TrendingDown, Percent, Clock, Target,
   FileText, User, Calendar, Link2, Car, ListOrdered, GripVertical, FolderPlus, Flag,
-  ChevronUp, ChevronRight, Filter, CalendarClock, ClipboardCheck, Network,
+  ChevronUp, ChevronRight, Filter, CalendarClock, ClipboardCheck, Network, ArrowLeft,
 } from "lucide-react";
 import { parseDevisExcel } from "../devisImport";
 import { ajustementPourImport } from "./ajustementsLigne.js";
@@ -379,7 +379,7 @@ function PrevisionnelEditor({ prev, updatePrev, chantier, T, acc, onGenerer }) {
   );
 }
 
-function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxMOPrev = 0, tauxFG = null, T, branch = "renovation", profil = null }) {
+function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxMOPrev = 0, tauxFG = null, T, branch = "renovation", profil = null, onOuvrirOperation = null, onOuvrirChantier = null }) {
   const acc = getBranchAccent(branch);
 
   // ── État ────────────────────────────────────────────────────────────────
@@ -2931,6 +2931,41 @@ function PagePhasageV2({ chantiers = [], ouvriers = [], tauxHoraires = {}, tauxM
       <div className="p2-bandeau" style={{ flexShrink: 0, padding: "12px 16px 10px", background: T.bg }}>
         <MobileHero accent={acc.accent}
           eyebrow={<span style={{ textTransform: "none", display: "inline-flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+            {/* 12/12/2026 : le Phasage n'est plus dans le menu ; retour à
+                l'opération du chantier ouvert (absent sans opération ou si le
+                rôle n'a pas la page Opérations). Modification non enregistrée :
+                on demande confirmation avant de quitter. */}
+            {/* Retour à la fiche du chantier ouvert (absent si le rôle n'a pas
+                la fiche chantier) ; même confirmation que le retour opération. */}
+            {onOuvrirChantier && chantierId && chantiers.some(c => String(c.id) === String(chantierId)) && (
+              <button type="button"
+                onClick={() => {
+                  if (nonEnregistre && !window.confirm("Une modification du phasage n'est pas encore enregistrée. Quitter quand même ?")) return;
+                  onOuvrirChantier(chantierId);
+                }}
+                title="Retour à la fiche de ce chantier"
+                style={{ display: "inline-flex", alignItems: "center", gap: 5, background: "transparent", border: "none",
+                  padding: 0, color: "inherit", fontFamily: "inherit", fontSize: "inherit", fontWeight: 800, cursor: "pointer" }}>
+                <Icon as={ArrowLeft} size={13}/> Fiche chantier
+              </button>
+            )}
+            {(() => {
+              const opId = onOuvrirOperation && chantierId
+                ? chantiers.find(c => String(c.id) === String(chantierId))?.operation_id : null;
+              if (!opId) return null;
+              return (
+                <button type="button"
+                  onClick={() => {
+                    if (nonEnregistre && !window.confirm("Une modification du phasage n'est pas encore enregistrée. Quitter quand même ?")) return;
+                    onOuvrirOperation(opId);
+                  }}
+                  title="Retour à la fiche de l'opération de ce chantier"
+                  style={{ display: "inline-flex", alignItems: "center", gap: 5, background: "transparent", border: "none",
+                    padding: 0, color: "inherit", fontFamily: "inherit", fontSize: "inherit", fontWeight: 800, cursor: "pointer" }}>
+                  <Icon as={ArrowLeft} size={13}/> Retour à l'opération
+                </button>
+              );
+            })()}
             Phasage · {chantierId ? (chantiers.find(c => String(c.id) === String(chantierId))?.nom || "Chantier") : "Choisissez un chantier"}
             {/* Badge statut sauvegarde — visible seulement si on a un chantier ouvert */}
             {chantierId && (
