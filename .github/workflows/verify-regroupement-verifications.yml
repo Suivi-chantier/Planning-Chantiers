@@ -1,0 +1,26 @@
+name: Verify Regroupement Verifications
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/**'
+      - 'scripts/verif-regroupement-verifications.mjs'
+      - 'scripts/generer-inventaire-verifications.mjs'
+      - 'scripts/lib/workflowsVerifications.mjs'
+      - 'docs/projets/regroupement-verifications-inventaire.json'
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Aucune vérification perdue (inventaire), travaux nommés verify, aucun échec ignoré
+        run: node scripts/verif-regroupement-verifications.mjs
