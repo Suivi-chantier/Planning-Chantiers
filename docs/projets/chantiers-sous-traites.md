@@ -241,11 +241,12 @@ pas les toucher). Tout écart sur un chantier interne est un arrêt.
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
 | 1 | Base : colonnes du chantier (mode d'exécution, sous-traitant, montant HT du contrat, dates d'intervention) et du fournisseur (marque sous-traitant, régime de TVA, SIRET, contact, téléphone) ; lecture / écriture dans `chantiersTables.mjs` ; module pur `sousTraitance.mjs` (chantier sous-traité ?, état de l'opération : Interne / Partiellement sous-traitée / Sous-traitée) + `verif-sous-traitance.mjs` | en ligne (12/12/2026 : migration 20261212051647 appliquée, 40 contrôles verts, fusion, déploiement Vercel réussi, application ouverte) | Migration additive (auto) ; aucun écran | Colonnes présentes en base ; tous les chantiers existants lus `Interne` ; contrôles verts | #576 |
-| 2 | Écrans du réglage : bloc « Exécution » de la fiche chantier (mode, choix ou création rapide du sous-traitant par le nom, montant, dates) ; onglet Fournisseurs de Réglages (marque, régime de TVA, coordonnées facultatives) ; entrée `journalMaj.js` | en cours | Auto | PROD'HOMME peut être marqué sous-traité depuis la fiche ; chiffres des chantiers internes inchangés | — |
+| 2 | Écrans du réglage : bloc « Exécution » de la fiche chantier (mode, choix ou création rapide du sous-traitant par le nom, montant, dates) ; onglet Fournisseurs de Réglages (marque, régime de TVA, coordonnées facultatives) ; entrée `journalMaj.js` | en ligne (12/12/2026 : 88 contrôles verts, fusion, déploiement réussi, application ouverte) | Auto | PROD'HOMME peut être marqué sous-traité depuis la fiche ; chiffres des chantiers internes inchangés | #577 |
 | 3 | Opération : raccourci « Tout sous-traiter », badge « Sous-traitée / Partiellement sous-traitée » dans l'en-tête et la liste des opérations | en cours | Auto | Badge visible sur PROD'HOMME (fin de l'étape 1) | — |
 | 4 | Phasage d'un chantier sous-traité : % saisi par ouvrage, écrit par une tâche unique gérée par l'application et le circuit existant (sauvegarde du phasage, journal d'avancement) ; pas de colonne Tâches ni de « Préparer le chantier » ; `verif-*` + entrée `journalMaj.js` | en cours | Auto ; arrêt si la contrainte `source` du journal doit changer de sens | Production et avancement calculés par les modules existants bougent comme attendu (étape 2) | — |
 | 5 | Marge du sous-traité dans `chantierFinance.mjs` (prévue = vendu HT − contrat, « montant sous-traité non renseigné » sinon ; réelle = production − coûts `sous_traitance`) et branchement fiche, opération, Bilan, relevés ; 0 heure vendue / prévue sans ratio | à faire | Chiffres financiers : tableau avant / après, **0 € et 0 point** sur les chantiers internes | Tableau avant / après sur les vrais chantiers (étape 3) | — |
 | 6 | Règle « réservé à nos équipes » à côté de `chantierActif.mjs` : chantier sous-traité retiré de la validation de fin de journée, des objectifs de la semaine, des heures et pointages, des commandes à passer, de l'espace ouvrier | en cours | Auto | Chantier sous-traité absent de ces écrans, présent dans opérations / facturation / visites / Bilan | — |
+| 6b | Copie des chantiers tenue par la base pour l'espace ouvrier (`refonte_miroir_chantiers`, liste de « J'ai fait autre chose » et « Heures indirectes ») : y ajouter le mode d'exécution, pour que le chantier sous-traité en sorte aussi | à faire | Migration qui réécrit une fonction (non SECURITY DEFINER) et la copie : vérifications et sauvegarde de CLAUDE.md | Chantier sous-traité absent de ces deux listes | — |
 | 7 | Planning semaine et mensuel : barre « Sous-traitant X » sur les dates d'intervention à la place du chantier | à faire | Auto | PROD'HOMME absent du planning ouvriers, barre visible (fin de l'étape 4) | — |
 | 8 | Rapprochement des factures : fournisseur sous-traitant → nature `sous_traitance` proposée, imputation au chantier, aucune alerte de TVA en franchise ou autoliquidation | en cours | Auto | Facture d'essai du sous-traitant de PROD'HOMME imputée sans écart (étape 5) | — |
 | 9 | Reprise de PROD'HOMME : passage en sous-traité des deux chantiers, remplacement des tâches sans nom par l'avancement manuel aux mêmes % ; simulation puis **arrêt** | à faire | **Arrêt** : reprise de données | Simulation : 77 % et 10 404 € de production identiques avant / après | — |
@@ -297,6 +298,13 @@ pas les toucher). Tout écart sur un chantier interne est un arrêt.
   série : 5 après 4 (même circuit d'avancement), 7 après 6 (même règle
   d'exclusion), 9 après 2 à 5, 11 à 13 après 10. Les arrêts obligatoires
   (tâches 9, 10, 11) ne changent pas.
+- 12/12/2026 — Ajout de la tâche 6b : la tâche 6 a montré que les listes
+  « J'ai fait autre chose » et « Heures indirectes » de l'espace ouvrier lisent
+  une copie des chantiers tenue par la base (`refonte_miroir_chantiers`), qui
+  ne porte pas le mode d'exécution. Il faut la compléter par une migration.
+  La fonction n'est pas SECURITY DEFINER (vérifié en base) : ce n'est pas un
+  arrêt pour les droits, mais les vérifications et la sauvegarde d'une
+  migration qui réécrit s'appliquent.
 
 ## Comptes rendus
 
@@ -316,4 +324,19 @@ pas les toucher). Tout écart sur un chantier interne est un arrêt.
   ouverte sans erreur.
 - Aucun chiffre touché (aucun calcul ne lit encore ces champs) : pas de
   tableau avant / après pour cette tâche.
+
+### Tâche 2 — en ligne le 12/12/2026 (demande de fusion #577)
+
+- Fiche chantier, onglet Tableau de bord : bloc « Exécution » (Interne /
+  Sous-traité, choix ou création rapide du sous-traitant par le nom seul,
+  montant HT, dates d'intervention). Pastille « Sous-traité — nom » dans le
+  bandeau. Repasser en Interne garde les autres réglages en base, sans effet.
+- Réglages > Fournisseurs : case « Sous-traitant », régime de TVA, SIRET,
+  contact, téléphone, tous facultatifs.
+- Aucune migration, aucun droit modifié ; aucun calcul ne lit encore ces
+  réglages : chiffres inchangés. Chantiers PROD'HOMME en base :
+  `prodhomme-les-ponts-de-ce-1796977480088` et
+  `prodhomme-les-ponts-de-ce-devis-complementaire-1796986560558`, encore
+  « Interne ».
+- Contrôles : 88 sur 88 verts. Fusion, déploiement réussi, application ouverte.
 
