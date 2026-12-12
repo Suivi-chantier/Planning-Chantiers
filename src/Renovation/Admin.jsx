@@ -38,6 +38,8 @@ import ControleJournalAvancement from "./ControleJournalAvancement.jsx";
 // Échéancier de facturation client (bloc Facturation de la fiche chantier +
 // étapes de facturation de la frise du cycle de vie, phase Travaux).
 import { ECHEANCIER_DEFAUT, normaliserEcheancier, controleEcheancier } from "./facturationClient";
+import { REGIMES_TVA, LIBELLES_REGIME_TVA } from "./sousTraitance.js";
+import { brouillonFournisseurSousTraitance, champsFournisseurSousTraitance } from "./reglageSousTraitance.js";
 import { CONSIGNES_LONGUEUR_MAX } from "../../supabase/functions/analyse-facture/consignes.js";
 
 // ─── APPEL EDGE FUNCTION ──────────────────────────────────────────────────────
@@ -1159,7 +1161,7 @@ function OngletFournisseurs({ T, acc }) {
   const [fournisseurs, setFournisseurs] = useState([]);
   const [loading, setLoading]           = useState(true);
   const [editId, setEditId]             = useState(null);
-  const [draft, setDraft]               = useState({ nom: "", email: "", mail_type: MAIL_TYPE_DEFAUT, mode_paiement: "", consignes_lecture: "" });
+  const [draft, setDraft]               = useState({ nom: "", email: "", mail_type: MAIL_TYPE_DEFAUT, mode_paiement: "", consignes_lecture: "", ...brouillonFournisseurSousTraitance(null) });
   const [showForm, setShowForm]         = useState(false);
   const [toDelete, setToDelete]         = useState(null);
   const [succes, setSucces]             = useState("");
@@ -1243,12 +1245,12 @@ function OngletFournisseurs({ T, acc }) {
     setNormRunning(false);
   };
 
-  const resetDraft = () => setDraft({ nom: "", email: "", mail_type: MAIL_TYPE_DEFAUT, mode_paiement: "", consignes_lecture: "" });
+  const resetDraft = () => setDraft({ nom: "", email: "", mail_type: MAIL_TYPE_DEFAUT, mode_paiement: "", consignes_lecture: "", ...brouillonFournisseurSousTraitance(null) });
 
   const ouvrirForm = (f = null) => {
     if (f) {
       setEditId(f.id);
-      setDraft({ nom: f.nom || "", email: f.email || "", mail_type: f.mail_type || MAIL_TYPE_DEFAUT, mode_paiement: f.mode_paiement || "", consignes_lecture: f.consignes_lecture || "" });
+      setDraft({ nom: f.nom || "", email: f.email || "", mail_type: f.mail_type || MAIL_TYPE_DEFAUT, mode_paiement: f.mode_paiement || "", consignes_lecture: f.consignes_lecture || "", ...brouillonFournisseurSousTraitance(f) });
     } else {
       setEditId(null);
       resetDraft();
@@ -1264,6 +1266,10 @@ function OngletFournisseurs({ T, acc }) {
 
   const enregistrer = async () => {
     if (!draft.nom.trim()) { flash("err", "Le nom du fournisseur est obligatoire."); return; }
+    // Chantiers sous-traités (tâche 2) : marque, régime de TVA, SIRET, contact,
+    // téléphone — tous facultatifs (reglageSousTraitance.mjs).
+    const st = champsFournisseurSousTraitance(draft);
+    if (!st.ok) { flash("err", st.erreur); return; }
     setSaving(true);
     const payload = {
       nom:           draft.nom.trim(),
@@ -1271,6 +1277,7 @@ function OngletFournisseurs({ T, acc }) {
       mail_type:     draft.mail_type?.trim() || null,
       mode_paiement: draft.mode_paiement || null,
       consignes_lecture: draft.consignes_lecture?.trim() || null,
+      ...st.champs,
     };
     let err;
     if (editId) {
@@ -1403,6 +1410,42 @@ function OngletFournisseurs({ T, acc }) {
             </div>
           </div>
 
+          {/* Chantiers sous-traités (tâche 2) : marque sous-traitant, régime de
+              TVA et coordonnées, tous facultatifs (un auto-entrepreneur peut
+              n'avoir qu'un nom). */}
+          <div style={{ marginBottom:12, padding:"12px 14px", background:T.surface, border:`1px solid ${T.border}`, borderRadius:RADIUS.md }}>
+            <label style={{ display:"flex", alignItems:"center", gap:8, fontSize:FONT.sm.size, fontWeight:700, color:T.text, cursor:"pointer" }}>
+              <input type="checkbox" checked={draft.est_sous_traitant} onChange={e=>setDraft(p=>({...p,est_sous_traitant:e.target.checked}))}/>
+              Sous-traitant
+            </label>
+            <div style={{ fontSize:FONT.xs.size+1, color:T.textMuted, marginTop:4, lineHeight:1.5 }}>
+              Coché : ce fournisseur peut être choisi comme sous-traitant d'un chantier (fiche chantier, bloc « Exécution »).
+            </div>
+            {draft.est_sous_traitant && (
+              <div style={{ marginTop:10 }}>
+                <label style={{ fontSize:11, fontWeight:700, letterSpacing:1.5, textTransform:"uppercase", color:T.textSub, display:"block", marginBottom:6 }}>Régime de TVA</label>
+                <select className="ti" value={draft.regime_tva} onChange={e=>setDraft(p=>({...p,regime_tva:e.target.value}))} style={{ width:"100%" }}>
+                  <option value="">Non renseigné</option>
+                  {REGIMES_TVA.map(r => <option key={r} value={r}>{LIBELLES_REGIME_TVA[r]}</option>)}
+                </select>
+              </div>
+            )}
+            <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit, minmax(160px, 1fr))", gap:12, marginTop:10 }}>
+              <div>
+                <label style={{ fontSize:11, fontWeight:700, letterSpacing:1.5, textTransform:"uppercase", color:T.textSub, display:"block", marginBottom:6 }}>SIRET</label>
+                <input className="ti" value={draft.siret} onChange={e=>setDraft(p=>({...p,siret:e.target.value}))} placeholder="14 chiffres" style={{ width:"100%" }}/>
+              </div>
+              <div>
+                <label style={{ fontSize:11, fontWeight:700, letterSpacing:1.5, textTransform:"uppercase", color:T.textSub, display:"block", marginBottom:6 }}>Contact</label>
+                <input className="ti" value={draft.contact} onChange={e=>setDraft(p=>({...p,contact:e.target.value}))} placeholder="Nom du contact" style={{ width:"100%" }}/>
+              </div>
+              <div>
+                <label style={{ fontSize:11, fontWeight:700, letterSpacing:1.5, textTransform:"uppercase", color:T.textSub, display:"block", marginBottom:6 }}>Téléphone</label>
+                <input className="ti" type="tel" value={draft.telephone} onChange={e=>setDraft(p=>({...p,telephone:e.target.value}))} placeholder="06 …" style={{ width:"100%" }}/>
+              </div>
+            </div>
+          </div>
+
           <div style={{ marginBottom:12 }}>
             <label style={{ fontSize:11, fontWeight:700, letterSpacing:1.5, textTransform:"uppercase", color:T.textSub, display:"block", marginBottom:6 }}>Mode de facturation</label>
             <select className="ti" value={draft.mode_paiement} onChange={e=>setDraft(p=>({...p,mode_paiement:e.target.value}))} style={{ width:"100%" }}>
@@ -1507,7 +1550,19 @@ function OngletFournisseurs({ T, acc }) {
                   <Icon as={Truck} size={17}/>
                 </div>
                 <div style={{ flex:1, minWidth:200 }}>
-                  <div style={{ fontWeight:700, fontSize:FONT.sm.size+1, color:T.text }}>{f.nom}</div>
+                  <div style={{ fontWeight:700, fontSize:FONT.sm.size+1, color:T.text, display:"flex", alignItems:"center", gap:8, flexWrap:"wrap" }}>
+                    {f.nom}
+                    {f.est_sous_traitant === true && (
+                      <span style={{ fontSize:FONT.xs.size, fontWeight:700, padding:"1px 8px", borderRadius:RADIUS.pill, background:acc.bg10, color:acc.accent }}>
+                        Sous-traitant{f.regime_tva ? ` · ${(LIBELLES_REGIME_TVA[f.regime_tva] || f.regime_tva).split(" (")[0]}` : ""}
+                      </span>
+                    )}
+                  </div>
+                  {(f.contact || f.telephone || f.siret) && (
+                    <div style={{ fontSize:FONT.xs.size+1, color:T.textMuted, marginTop:2 }}>
+                      {[f.contact, f.telephone, f.siret ? `SIRET ${f.siret}` : null].filter(Boolean).join(" · ")}
+                    </div>
+                  )}
                   {f.email && (
                     <div style={{ fontSize:FONT.xs.size+1, color:T.textMuted, marginTop:2, display:"inline-flex", alignItems:"center", gap:4 }}>
                       <Icon as={Mail} size={10}/>

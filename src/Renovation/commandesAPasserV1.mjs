@@ -35,6 +35,7 @@
 import { libelleOuvrage } from "./libellesPhasageV1.mjs";
 import { etatMateriauxOuvrageV1 } from "./commandesOuvrageV1.mjs";
 import { resteACommanderEnveloppes } from "../chantierFinance.mjs";
+import { idsChantiersSousTraites } from "./chantierNosEquipes.mjs";
 
 /** Index bibliothèque par id (string-safe) — ancien useMemo « matById ». */
 export function indexMateriaux(materiaux) {
@@ -64,7 +65,14 @@ export function indexLots(lots) {
  */
 export function modeleCommandesAPasser({ phasages = [], chantiers = [], matById = {}, lotById = {}, lignesCmd = [], lots = [], achatsParCh = {} } = {}) {
     const result = [];
+    // Chantiers sous-traités (projet « Chantiers sous-traités », tâche 6) :
+    // nos équipes ne commandent rien pour eux. Leurs phasages sortent de la
+    // liste (page, blocs du jour, mail du vendredi, notification C3). Seul un
+    // chantier CONNU et marqué sous-traité est écarté : chantier interne ou
+    // absent de la liste → inchangé.
+    const sousTraites = idsChantiersSousTraites(chantiers);
     phasages.forEach(p => {
+      if (sousTraites.has(String(p.chantier_id))) return;
       const ouvragesRaw = Array.isArray(p.ouvrages) ? p.ouvrages : [];
       if (ouvragesRaw.length === 0) return;
       const chantier = chantiers.find(c => c.id === p.chantier_id);

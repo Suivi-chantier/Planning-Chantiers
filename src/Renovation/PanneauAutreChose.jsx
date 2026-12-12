@@ -23,7 +23,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { supabase } from "../supabase";
 import { Icon } from "../ui";
-import { estChantierActif } from "./chantierActif";
+import { estChantierNosEquipes } from "./chantierNosEquipes";
 import { X, Search, Plus, Check, PenLine, WifiOff } from "lucide-react";
 import { CartePhase } from "./OuvrierMesPhases";
 import NouvelleTacheV2 from "./NouvelleTacheV2";
@@ -214,7 +214,11 @@ export default function PanneauAutreChose({
     );
   }
 
-  const autres = tousChantiers.filter(c => !chantiersDuJour.some(d => d.id === c.id) && estChantierActif(c));
+  // « Autres chantiers » : ceux de nos équipes (chantierNosEquipes.mjs,
+  // tâche 6 « Chantiers sous-traités »). Limite : la liste vient de la copie
+  // planning_config, qui ne recopie pas encore le mode d'exécution ; tant
+  // qu'elle ne le porte pas, la règle s'y comporte comme estChantierActif().
+  const autres = tousChantiers.filter(c => !chantiersDuJour.some(d => d.id === c.id) && estChantierNosEquipes(c));
 
   return (
     <div onClick={onFermer} style={{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(16,24,40,0.45)", display: "flex", alignItems: "flex-end" }}>
