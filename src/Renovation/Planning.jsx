@@ -476,7 +476,11 @@ function PagePlanning({ chantiers: chantiersAll, ouvriers, ouvrierEmails, vehicu
   const modalChantier = modal ? chantiers.find(c => c.id === modal.cId) : null;
 
   return (
-    <div style={{ flex:1, display:"flex", flexDirection:"column", minHeight:0, minWidth:0 }}>
+    // Mobile (12/12/2026) : toute la page défile d'un bloc. Avant, le bandeau
+    // restait figé en haut et la liste des chantiers défilait dessous, dans
+    // l'espace restant (à peine un tiers de l'écran).
+    <div data-planning-page style={{ flex:1, display:"flex", flexDirection:"column", minHeight:0, minWidth:0,
+      ...(isMobile ? { overflowY:"auto", WebkitOverflowScrolling:"touch" } : null) }}>
       <style>{`
         .cell-with-agenda:hover .cell-agenda-btn { opacity: .85 !important; pointer-events: auto !important; }
         .cell-with-agenda .cell-agenda-btn:hover { opacity: 1 !important; }
@@ -709,7 +713,7 @@ function PagePlanning({ chantiers: chantiersAll, ouvriers, ouvrierEmails, vehicu
 
       {/* === VUE MOBILE === */}
       {isMobile && (
-        <div style={{ flex:1, overflowY:"auto", padding:"12px 12px 24px" }}>
+        <div style={{ flex:"0 0 auto", padding:"12px 12px 96px" }}>
           {/* Sélecteur de jour en chips */}
           <div className="tabs-scroll" style={{ display:"flex", gap:6, marginBottom:14, paddingBottom:4 }}>
             {JOURS.map((j, di) => {

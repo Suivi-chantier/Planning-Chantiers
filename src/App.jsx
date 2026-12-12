@@ -989,6 +989,13 @@ function MainApp({ user, profil, onLogout, onRetourPortail }) {
       .topbar-theme-btn{padding:4px 8px!important;font-size:15px!important}
       .topbar-logout-btn{padding:5px 8px!important;font-size:11px!important}
       .topbar-logout-btn-text{display:none!important}
+      /* 12/12/2026 : sur téléphone les boutons du haut débordaient de l'écran
+         (thème et déconnexion coupés). Logo plus petit, point vert seul pour
+         « En ligne » (le libellé reste au survol), boutons plus serrés. */
+      .topbar-logo-mobile{height:30px!important;max-width:118px;flex-shrink:1;min-width:0}
+      .topbar-sync{font-size:0!important;padding:6px!important;gap:0!important}
+      .topbar-actions{gap:6px!important;flex-shrink:0}
+      .app-topbar .topbar-actions .btn-g{padding:8px 9px!important;min-height:36px!important}
 
       /* ============== HEADERS DE PAGES ============== */
       .page-header{padding:12px 14px!important;flex-wrap:wrap!important;gap:8px!important}
@@ -1100,7 +1107,7 @@ function MainApp({ user, profil, onLogout, onRetourPortail }) {
                 :<><span style={{width:8,height:8,borderRadius:"50%",background:"#e05c5c",display:"inline-block"}}/> Hors ligne</>
             }
           </div>
-          <div style={{marginLeft:"auto",display:"flex",alignItems:"center",gap:10}}>
+          <div className="topbar-actions" style={{marginLeft:"auto",display:"flex",alignItems:"center",gap:10}}>
             <div className="topbar-user-info" style={{textAlign:"right",display:"flex",flexDirection:"column",gap:1}}>
               <span style={{fontSize:13,fontWeight:700,color:T.text}}>{profil?.nom||user?.email}</span>
               <span style={{fontSize:10,letterSpacing:1.5,textTransform:"uppercase",color:"rgba(255,194,0,0.6)"}}>{ROLE_LABELS[role]||role}</span>
