@@ -330,6 +330,14 @@ pas les toucher). Tout écart sur un chantier interne est un arrêt.
   aucun e-mail ni devis du sous-traitant ; seul le tableau de Nadine indique
   #119, 13 500 € HT vendus, sous-traitance, 50 % d'acompte client facturé.
 
+- 12/12/2026 — François identifie le sous-traitant de PROD'HOMME : société
+  NOVACAZA (SAS, SIRET 998 942 650 00016, TVA FR61998942650, 20 rue du Courtil
+  du Bois, 35890 Laillé), dirigeant Michaël OWANGA. Fiche fournisseur créée,
+  marquée « Sous-traitant », et rattachée aux deux chantiers PROD'HOMME. Le
+  régime de TVA reste vide en attendant la réponse de François, tout comme le
+  montant du contrat. Accès à son espace : pas encore créé (il faut son e-mail ou un
+  identifiant).
+
 ## Comptes rendus
 
 ### Tâche 1 — en ligne le 12/12/2026 (demande de fusion #576)
@@ -749,9 +757,9 @@ Toutes les tâches (1 à 13, et 6b) sont en ligne.
 - PROD'HOMME LES PONTS DE CE : avancement 77 % → 77 %, production 10 404,00 € → 10 404,00 €. La marge prévue passe de 13 500 € (calcul « interne », sans coût) à « montant sous-traité non renseigné », en attendant le montant du contrat.
 
 **Points en suspens**
-- Nom du sous-traitant de PROD'HOMME (Mickaël) et montant HT de son contrat : François les demande à Loris, puis on les saisit sur la fiche. Ensuite seulement, on pourra créer sa fiche fournisseur et son accès.
+- Sous-traitant de PROD'HOMME : NOVACAZA (Michaël OWANGA), fiche créée et rattachée le 12/12. Restent : montant HT de son contrat, régime de TVA, création de son accès.
 - Deux critères pas encore testés sur données réelles, faute de compte sous-traitant : « Peinture à 50 % saisie par le sous-traitant » et « facture déposée visible dans le rapprochement ».
-- Constat hors projet : 4 tables n'ont pas la protection « réservé aux collaborateurs » : `_tmp_import_combree`, `planning_cells_sauvegarde_w51_20261211`, `avoirs_fournisseurs_imputations`, `facture_couts_chantiers`. Les corriger touche aux droits : décision de François.
+- Constat hors projet corrigé le 12/12 avec l'accord de François : les 4 tables sans protection « réservé aux collaborateurs » l'ont reçue (migration `20261212100711_collaborateurs_seulement_4_tables`). Plus aucune table n'en manque.
 - Comptabilisation de la franchise et de l'autoliquidation de TVA : à faire confirmer par le comptable.
 
 **Entrées ajoutées dans le journal des mises à jour**
