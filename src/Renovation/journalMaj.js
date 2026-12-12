@@ -41,6 +41,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-12",
     type: "nouveaute",
+    titre: "Rapprochement factures : la facture d'un sous-traitant s'impute à son chantier, sans fausse alerte de TVA",
+    pages: [{ id: "rapprochement", label: "Rapprochement factures" }],
+    quoi: "Quand le fournisseur d'une facture est marqué « sous-traitant » dans sa fiche, l'écran le reconnaît : la facture n'a pas de bon de livraison, et ce n'est plus présenté comme un « BL manquant ». Ses lignes sont proposées en « Sous-traitance » et rattachées au chantier qu'il réalise, pour que la facture devienne le coût réel de ce chantier. Pour un sous-traitant en franchise (auto-entrepreneur) ou en autoliquidation, une facture sans TVA est normale : aucun écart ni point à vérifier n'est signalé sur la TVA. Les autres fournisseurs ne voient aucun changement.",
+    comment: "Après la lecture de la facture, une carte « Prestation sous-traitée » remplace la liste des BL. Le bouton « Imputer au chantier (sous-traitance) » ouvre la fenêtre habituelle : une ligne au montant HT de la facture, nature « Sous-traitance », et le chantier du sous-traitant déjà choisi s'il n'en a qu'un en cours (sinon, on le choisit comme d'habitude). Tout reste modifiable. Une fois créée, la facture s'enregistre et se valide sans écart. En franchise ou en autoliquidation, la mention « TVA non applicable (franchise) » ou « Autoliquidation » s'affiche sur la facture et dans sa fiche ; une TVA non lue est enregistrée à 0 € et le TTC égal au HT. La façon de comptabiliser la franchise et l'autoliquidation reste à faire confirmer par le comptable.",
+  },
+  {
+    date: "2026-12-12",
+    type: "nouveaute",
     titre: "Chantiers sous-traités : on peut indiquer qu'un chantier est confié à un sous-traitant",
     pages: [{ id: "operations", label: "Opérations" }, { id: "admin", label: "Réglages" }],
     quoi: "Sur la fiche d'un chantier, un nouveau bloc « Exécution » permet de dire si le chantier est fait par nos équipes (Interne) ou confié entièrement à un sous-traitant (Sous-traité), à quel sous-traitant, pour quel montant HT et à quelles dates. Le bandeau de la fiche affiche alors « Sous-traité — nom du sous-traitant ». Dans Réglages > Fournisseurs, une fiche fournisseur peut être marquée « Sous-traitant », avec son régime de TVA (franchise, autoliquidation ou normale), son SIRET, un contact et un téléphone — tout est facultatif.",

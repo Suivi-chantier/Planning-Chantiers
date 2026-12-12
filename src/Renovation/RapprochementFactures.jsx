@@ -33,6 +33,7 @@ import { Icon } from "../ui";
 import { MobileHero, MobileTabs, CARD_SHADOW, HeroTuile } from "../mobileUI";
 import { useIsMobile } from "../hooks";
 import { STATUT_FG } from "./facturesFraisGeneraux.js";
+import { estFournisseurSousTraitant, mentionTvaFacture, natureParDefautLignes, propositionChantierFacture, texteMotifProposition, prestationSousTraitee, montantPrestation, lignesPrestation, incertitudesAAfficher, montantsTvaAEnregistrer, tvaAttendueNulle } from "./facturesSousTraitant.js";
 import {
   FILTRES_RAPPROCHEMENT, LIBELLES_FILTRES_RAPPROCHEMENT, compterAccueilRapprochement,
   filtrerHistoriqueRapprochement, regrouperParMoisRapprochement, trancherGroupes, TAILLE_TRANCHE,
@@ -45,7 +46,8 @@ import {
 } from "lucide-react";
 
 // Colonnes des fournisseurs lues par la page (liste et fournisseur créé).
-const COLONNES_FOURNISSEUR = "id, nom, type_facturation, regles_numero, tolerance_ht, tva_intracom, consignes_lecture";
+// est_sous_traitant, regime_tva : facture d'un sous-traitant (facturesSousTraitant.mjs).
+const COLONNES_FOURNISSEUR = "id, nom, type_facturation, regles_numero, tolerance_ht, tva_intracom, consignes_lecture, est_sous_traitant, regime_tva";
 
 // Tolérance d'écart (TOLERANCE_ECART), n° de TVA de Profero (TVA_PROFERO),
 // lecture et enregistrement d'une facture scannée : module partagé avec
@@ -96,7 +98,7 @@ function moisLabel(ym) {
 }
 
 // Modale de détail : facture (avec ses BL rapprochés) ou reçu/ticket comptant (avec ses lignes).
-function HistoDetail({ item, chantiersMap, T, acc, onClose, onValidated }) {
+function HistoDetail({ item, chantiersMap, fournisseur = null, T, acc, onClose, onValidated }) {
   const isFacture = item.kind === "facture";
   // Styles communs de la fiche (même police et mêmes arrondis que le reste de l'application).
   const titreSection = { fontSize: FONT.xs.size, fontWeight: 800, textTransform: "uppercase", letterSpacing: 0.6, color: T.textSub, marginBottom: 4 };
@@ -330,6 +332,7 @@ function HistoDetail({ item, chantiersMap, T, acc, onClose, onValidated }) {
                 {info("Date", dateStr(c.date_facture))}
                 {info("Période", c.periode || "—")}
                 {info("Montant HT", `${fmtEur(c.montant_ht)} €`)}
+                {mentionTvaFacture(fournisseur) && info("TVA", mentionTvaFacture(fournisseur))}
                 {info("Statut", c.statut === "rapprochee" ? "Rapprochée" : c.statut === "archivee" ? "Archivée" : "À rapprocher")}
                 {c.type_document !== "avoir" && c.statut === "a_rapprocher" && <div style={{ marginTop: 12 }}><button disabled={validating} onClick={valider} style={{ ...boutonPrincipal, padding: "11px 16px", cursor: "pointer" }}>{validating ? "Vérification…" : "Valider les correspondances conformes"}</button>{validationError && <div style={{ color: SEMANTIC.danger.color, fontSize: FONT.xs.size, marginTop: 6, fontWeight: 600 }}>{validationError}</div>}<div style={{ fontSize: FONT.xs.size, color: T.textSub, marginTop: 6 }}>Validation uniquement si tous les BL et le total HT sont conformes. Les écarts restent en attente.</div></div>}
                 {c.type_document === "avoir" && <div style={blocCarte}>
@@ -532,6 +535,9 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
   // tranche quand le filtre, la recherche ou l'onglet change.
   const [nbAffiches, setNbAffiches] = useState(TAILLE_TRANCHE);
   const [chantiersMap, setChantiersMap] = useState({}); // id -> { nom, couleur }
+  // Chantiers tels que lus (statut, mode d'exécution, sous-traitant) : chantier
+  // proposé pour la facture d'un sous-traitant (facturesSousTraitant.mjs).
+  const [chantiersLus, setChantiersLus] = useState([]);
   const [lots, setLots] = useState(LOTS_DEFAUT);
   const [saisieBl, setSaisieBl] = useState(null); // { index, etat, lecture, controle, propositions, erreur, enregistrement }
   const [fournisseurs, setFournisseurs] = useState([]); // référentiel Admin → Fournisseurs
@@ -680,6 +686,7 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
         const map = {};
         liste.forEach(c => { map[String(c.id)] = { nom: c.nom || c.id, couleur: c.couleur }; });
         setChantiersMap(map);
+        setChantiersLus(liste);
       });
     supabase.from("fournisseurs").select(COLONNES_FOURNISSEUR).order("nom").then(({ data }) => setFournisseurs(data || []));
     loadLots().then(l => { if (Array.isArray(l) && l.length) setLots(l); }).catch(() => {});
@@ -750,12 +757,18 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
     const unitaire = estFactureUnitaire({ ...p, bls: regle.bls }, fournisseur?.regles_numero || {});
     setFactureUnitaire(unitaire.raison);
     const typeFacturation = unitaire.unitaire ? "par_livraison" : fournisseur?.type_facturation;
+    // Sous-traitant sans BL lu : une « prestation sous-traitée » tient la place
+    // du BL (facturesSousTraitant.mjs). Tout autre fournisseur : liste inchangée.
+    const avecPrestation = (liste) => {
+      const pr = prestationSousTraitee({ fournisseur, bls: liste, numero: p.numero, montantHt: p.montant_ht, frais: regle.frais });
+      return pr ? [pr] : liste;
+    };
     try {
       const { matched, missing } = await matchBls(regle.bls, fournisseur, p.date_facture, p.numero, typeFacturation);
-      setBls(matched);
+      setBls(avecPrestation(matched));
       setAbsentsFacture(missing);
     } catch (err) {
-      setBls(regle.bls.map(b => ({ ...b, bl_numero: b.bl_numero || b.numero_livraison || "", commande_id: null, statut: "manquant" })));
+      setBls(avecPrestation(regle.bls.map(b => ({ ...b, bl_numero: b.bl_numero || b.numero_livraison || "", commande_id: null, statut: "manquant" }))));
       setAbsentsFacture([]);
       setIaErr("Lecture réussie, mais rapprochement indisponible : " + err.message);
     }
@@ -971,6 +984,7 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
   // à ce bon de commande, qui est marqué soldé (cahier §6 cas 5.2–5.3).
   const saisirBl = async (i, reliquat = null) => {
     const bl = bls[i];
+    if (bl?.prestation_sous_traitee) { imputerPrestation(i); return; }
     setSaisieBl({ index: i, etat: "lecture", reliquat });
     try {
       if (!photos.length) throw new Error("La facture n'est plus chargée : relance l'analyse.");
@@ -983,16 +997,39 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
         reference_client: lu?.reference_client || bl.reference_client || null,
       };
       if (!controle.lignes.length) throw new Error("Aucune ligne lue pour ce BL sur la facture." + (lu?.incertitudes?.length ? " " + lu.incertitudes.join(" ") : ""));
-      setSaisieBl({ index: i, etat: "verif", lecture, controle, propositions: proposerChantiers(lecture.reference_client, listeChantiers), reliquat });
+      const propRef = proposerChantiers(lecture.reference_client, listeChantiers);
+      // Sous-traitant : son chantier sous-traité s'il est seul en cours ; sinon la proposition habituelle.
+      const propositions = estFournisseurSousTraitant(fournSel)
+        ? propositionChantierFacture({ fournisseur: fournSel, chantiers: chantiersLus, propositionsReference: propRef })
+        : propRef;
+      setSaisieBl({ index: i, etat: "verif", lecture, controle, propositions, reliquat });
     } catch (e) {
       setSaisieBl({ index: i, etat: "erreur", reliquat, erreur: (e?.message || "Lecture impossible") + " — tu peux fermer et réessayer." });
     }
   };
 
+  // Facture d'un sous-traitant sans BL : aucune relecture. Une ligne
+  // « Prestation sous-traitée » au HT de la facture (frais déduits), nature
+  // sous-traitance et chantier proposés, tout modifiable ; la commande créée
+  // tient lieu de BL, la facture se valide ensuite sans écart.
+  const imputerPrestation = (i) => {
+    const montant = montantPrestation(fact.montant_ht, frais);
+    if (montant == null) {
+      setSaisieBl({ index: i, etat: "erreur", erreur: "Renseigne d'abord le montant HT de la facture (en haut de l'écran)." });
+      return;
+    }
+    const numero = String(fact.numero || "").trim();
+    setBls(prev => prev.map((b, j) => (j === i ? { ...b, bl_numero: numero, montant_ht: montant } : b)));
+    const lecture = { bl_numero: numero, date_bl: fact.date_facture || null, commande_numero: null, reference_client: null };
+    const controle = preparerLignesBl(lignesPrestation({ numero, montant }), montant, toleranceFournisseur);
+    const propositions = propositionChantierFacture({ fournisseur: fournSel, chantiers: chantiersLus });
+    setSaisieBl({ index: i, etat: "verif", lecture, controle, propositions, prestation: true, montant });
+  };
+
   const creerCommandeBl = async (lignesFinales) => {
     const sb = saisieBl; if (!sb?.controle) return;
     const bl = bls[sb.index];
-    const montant = toNum(bl.montant_ht);
+    const montant = sb.prestation ? sb.montant : toNum(bl.montant_ht);
     const fr = resolveFourn();
     if (!fr.id) { setSaisieBl({ ...sb, enregistrement: false, erreur: "Choisis d'abord le fournisseur de la facture (en haut de l'écran)." }); return; }
     setSaisieBl({ ...sb, enregistrement: true, erreur: "" });
@@ -1060,6 +1097,9 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
   };
   const totalBl = bls.reduce((s, b) => s + (toNum(b.montant_ht) || 0), 0);
   const montantFacture = toNum(fact.montant_ht);
+  // Remarques de lecture : celles sur la TVA ne sont pas des points à vérifier
+  // pour un sous-traitant en franchise ou autoliquidation (inchangé sinon).
+  const incertitudesVues = incertitudesAAfficher(extraction?.incertitudes, fournSel);
   const ecartTotal = montantFacture != null ? montantFacture - totalBl - frais.reduce((n, x) => n + (toNum(x.montant_ht) || 0), 0) : null;
 
   // Avoir lu comme une facture (tâche 4 import-factures-groupe) : même
@@ -1139,6 +1179,10 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
       nomsFichiers: nomsFichiersSaisis, pasUnAvoir, montantsEnEuros: eurosConfirmes,
       fraisHt: frais.reduce((n, x) => n + (toNum(x.montant_ht) || 0), 0),
       saisiPar: profil?.nom || profil?.email || null,
+      // Sous-traitant en franchise / autoliquidation : TVA non lue = 0 €, TTC non lu = HT.
+      montantsTva: tvaAttendueNulle(fournSel)
+        ? montantsTvaAEnregistrer({ montantHt: fact.montant_ht, montantTva: extraction?.montant_tva, montantTtc: extraction?.montant_ttc, fournisseur: fournSel })
+        : null,
     });
     if (r.erreur) { setSaveErr(r.erreur); setSaving(false); return; }
     const f = { id: r.id };
@@ -1744,7 +1788,7 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
           )}
           {etatListe || listeHistorique}
         </>)}
-        {detail && <HistoDetail item={detail} chantiersMap={chantiersMap} T={T} acc={acc} onClose={() => setDetail(null)} onValidated={loadHistorique} />}
+        {detail && <HistoDetail item={detail} chantiersMap={chantiersMap} fournisseur={detail.kind === "facture" ? fournisseurs.find(f => f.id === detail.raw?.fournisseur_id) || null : null} T={T} acc={acc} onClose={() => setDetail(null)} onValidated={loadHistorique} />}
         <style>{`@keyframes spinkf{to{transform:rotate(360deg)}}.spin{animation:spinkf 1s linear infinite}
           .rappro-ligne:hover > td{background:${T.card || T.bg}}
           @media (max-width: 1000px) { .rappro-tuiles { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }`}</style>
@@ -1999,6 +2043,12 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
           <div><label style={labelStyle}>Période</label><input value={fact.periode} onChange={e => setFact(f => ({ ...f, periode: e.target.value }))} placeholder="2026-06" style={inputStyle} /></div>
           <div><label style={labelStyle}>Montant HT (€)</label><input inputMode="decimal" value={fact.montant_ht} onChange={e => setFact(f => ({ ...f, montant_ht: e.target.value }))} style={inputStyle} /></div>
         </div>
+        {/* Sous-traitant en franchise ou autoliquidation : facture sans TVA, aucun écart de TVA signalé. */}
+        {mentionTvaFacture(fournSel) && (
+          <div data-rappro-mention-tva style={{ marginTop: 10, display: "inline-flex", alignItems: "center", gap: 6, padding: "4px 10px", borderRadius: RADIUS.pill, fontSize: FONT.sm.size, fontWeight: 700, color: SEMANTIC.info.color, background: SEMANTIC.info.bg, border: `1px solid ${SEMANTIC.info.border}` }}>
+            {mentionTvaFacture(fournSel)} — TVA attendue : 0 €
+          </div>
+        )}
       </div>
 
       {/* Liste des BL */}
@@ -2013,14 +2063,14 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
         const regroup = st === "manquant" ? regroupementOuvert(b) : null;
         const sem = st === "rapproche" ? SEMANTIC.success : st === "ecart" ? SEMANTIC.warning : regroup ? SEMANTIC.info : SEMANTIC.danger;
         const icon = st === "rapproche" ? CheckCircle2 : st === "ecart" ? AlertTriangle : regroup ? Link2 : X;
-        const label = st === "rapproche" ? "Apparié" : st === "ecart" ? "Écart de montant" : regroup ? "Regroupement proposé" : "BL manquant";
+        const label = st === "rapproche" ? "Apparié" : st === "ecart" ? "Écart de montant" : regroup ? "Regroupement proposé" : b.prestation_sous_traitee ? "À imputer au chantier" : "BL manquant";
         const premierDuGroupe = regroup && regroup.indices[0] === i;
         return (
           <div key={i} style={{ ...card, marginBottom: SPACING.sm, borderLeft: `3px solid ${sem.color}` }}>
             <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
               <Icon as={icon} size={20} color={sem.color} style={{ flexShrink: 0 }} />
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontWeight: 700, fontSize: FONT.base.size }}>BL n° {b.bl_numero || "?"}</div>
+                <div style={{ fontWeight: 700, fontSize: FONT.base.size }}>{b.prestation_sous_traitee ? <>Prestation sous-traitée{b.bl_numero ? ` — facture n° ${b.bl_numero}` : ""}</> : <>BL n° {b.bl_numero || "?"}</>}</div>
                 <div style={{ fontSize: FONT.sm.size, color: T.textSub }}>
                   Facture : {toNum(b.montant_ht) != null ? `${toNum(b.montant_ht)} € HT` : "—"}
                   {b.commande_id && b.commandeMontant != null ? ` · Commande : ${b.commandeMontant} € HT` : ""}
@@ -2107,7 +2157,7 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
                 fontFamily: "inherit", fontWeight: 700, fontSize: 14,
                 display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
               }}>
-                <Icon as={Plus} size={16} /> Saisir ce BL depuis la facture
+                <Icon as={Plus} size={16} /> {b.prestation_sous_traitee ? "Imputer au chantier (sous-traitance)" : "Saisir ce BL depuis la facture"}
               </button>
             )}
           </div>
@@ -2119,7 +2169,8 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
         const lib = classe === "frais_generaux" ? "→ frais généraux (automatique)" : classe === "chantier_bl" ? "→ chantier du BL s’il est unique (automatique)" : "→ à affecter dans la fiche";
         return <div key={i} style={{ fontSize: FONT.sm.size, padding: "5px 0", borderBottom: `1px solid ${T.border}` }}>{x.libelle} : {toNum(x.montant_ht)?.toFixed(2) || "—"} € HT <span style={{ color: T.textSub, fontSize: FONT.xs.size }}>{lib}</span></div>;
       })}<small style={{ display: "block", marginTop: 6, color: T.textSub }}>Affectation faite à l’enregistrement ; modifiable dans la fiche tant que la facture est à rapprocher.</small></div>}
-      {extraction?.incertitudes?.length > 0 && <div style={{ ...card, borderLeft: `3px solid ${SEMANTIC.warning.color}` }}><strong style={titreCarte}>Points à vérifier</strong>{extraction.incertitudes.map((x, i) => <div key={i} style={{ fontSize: FONT.sm.size, padding: "3px 0" }}>{x}</div>)}</div>}
+      {incertitudesVues.visibles.length > 0 && <div style={{ ...card, borderLeft: `3px solid ${SEMANTIC.warning.color}` }}><strong style={titreCarte}>Points à vérifier</strong>{incertitudesVues.visibles.map((x, i) => <div key={i} style={{ fontSize: FONT.sm.size, padding: "3px 0" }}>{x}</div>)}</div>}
+      {incertitudesVues.masquees > 0 && <div data-rappro-tva-sans-ecart style={{ fontSize: FONT.xs.size, color: T.textSub, margin: "-4px 0 10px" }}>{incertitudesVues.masquees} remarque(s) de la lecture sur la TVA non affichée(s) : {mentionTvaFacture(fournSel)}, la facture est sans TVA.</div>}
       {absentsFacture.length > 0 && <div style={card}>
         <strong style={titreCarte}>Achats saisis mais absents de cette facture ({absentsFacture.length})</strong>
         <p style={{ fontSize: 12, color: T.textSub }}>À vérifier : certains documents peuvent relever de la facture du mois précédent ou suivant. Aucun rapprochement automatique.</p>
@@ -2191,11 +2242,13 @@ export default function RapprochementFactures({ T, branch = "renovation", profil
       {saisieBl && (
         <ConfirmationLignesBl
           key={saisieBl.etat} toleranceHt={toleranceFournisseur}
-          titre={`Saisir le BL ${bls[saisieBl.index]?.bl_numero || ""}${saisieBl.reliquat ? ` (reliquat de la ${libelleBon(saisieBl.reliquat.bon)})` : ""}`}
+          titre={saisieBl.prestation ? "Imputer la prestation sous-traitée" : `Saisir le BL ${bls[saisieBl.index]?.bl_numero || ""}${saisieBl.reliquat ? ` (reliquat de la ${libelleBon(saisieBl.reliquat.bon)})` : ""}`}
           etat={saisieBl.etat} erreur={saisieBl.erreur} lecture={saisieBl.lecture} controle={saisieBl.controle}
-          montantBl={toNum(bls[saisieBl.index]?.montant_ht)} chantiers={listeChantiers} lots={lots}
+          montantBl={saisieBl.prestation ? saisieBl.montant : toNum(bls[saisieBl.index]?.montant_ht)} chantiers={listeChantiers} lots={lots}
           propositions={saisieBl.propositions} enregistrement={saisieBl.enregistrement}
           libelleValider="Créer la commande" T={T} acc={acc}
+          natureDefaut={natureParDefautLignes(fournSel)}
+          texteProposition={estFournisseurSousTraitant(fournSel) ? texteMotifProposition(saisieBl.propositions, chantiersMap[String(saisieBl.propositions?.propose)]?.nom, saisieBl.lecture?.reference_client) : null}
           onConfirmer={creerCommandeBl} onAnnuler={() => { if (!saisieBl.enregistrement) setSaisieBl(null); }}
         />
       )}
