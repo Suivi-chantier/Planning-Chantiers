@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-12",
+    type: "amelioration",
+    titre: "Chiffrage : la marge projetée s'affiche aussi sur chaque carte de la liste",
+    pages: [{ id: "info-client", label: "Chiffrage" }],
+    quoi: "Sous les totaux HT et TTC, chaque carte de la liste des chiffrages affiche la marge projetée du devis, en pourcentage et en euros : la marge avant frais généraux (vente moins coût total) et la marge après frais généraux (« après FG »).",
+    comment: "Ce sont les mêmes chiffres que les cartes « Marge avant frais généraux » et « Marge après frais généraux » de l'onglet Ouvrages, avec le taux de frais généraux du jour (Réglages). En vert si la marge est positive, en rouge si elle est négative. Quand des lignes n'ont pas de coût figé, la carte affiche « Marge non fiable » au lieu d'un chiffre ; quand des lignes n'ont pas d'heures, la marge après frais généraux porte une astérisque (calcul partiel, détail au survol).",
+  },
+  {
+    date: "2026-12-12",
     type: "nouveaute",
     titre: "Tableau d'avancement : « Valider la situation » l'enregistre pour de bon, et une version corrigée se crée sans effacer l'ancienne",
     pages: [{ id: "etats-financiers", label: "États financiers" }],
