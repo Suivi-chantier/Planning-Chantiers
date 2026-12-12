@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-12",
+    type: "amelioration",
+    titre: "Notes & To-do et Scanner un document sur téléphone : tout se coche et se modifie au doigt",
+    pages: [{ id: "notes-todo", label: "Notes & To-do" }, { id: "capture-cmd", label: "Scanner un document" }],
+    quoi: "Sur téléphone, la page Notes & To-do était pensée pour la souris : petites cases à cocher, boutons modifier / supprimer minuscules et à moitié effacés, champs qui faisaient zoomer l'écran à la saisie. Les cases, les boutons (priorité, modifier, supprimer, sous-tâches, mises à jour, Annuler / Enregistrer) et les listes de choix ont été agrandis à la taille du doigt, le texte des étiquettes est plus lisible, et la dernière tâche n'est plus cachée par le bouton « Mes tâches ». Sur Scanner un document, la croix pour retirer une page photographiée, le bouton retour et les boutons de la fiche d'une saisie sont plus grands. Sur ordinateur, rien ne change.",
+    comment: "Rien à faire : ouvrir les pages depuis le téléphone. Toutes les informations et actions restent les mêmes que sur ordinateur.",
+  },
+  {
+    date: "2026-12-12",
     type: "correctif",
     titre: "Planning sur téléphone : toute la page défile, la liste des chantiers n'est plus coincée sous le bandeau",
     pages: [{ id: "planning", label: "Planning" }],
