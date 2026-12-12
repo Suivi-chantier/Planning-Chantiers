@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-12",
     type: "correctif",
+    titre: "Planning sur téléphone : toute la page défile, la liste des chantiers n'est plus coincée sous le bandeau",
+    pages: [{ id: "planning", label: "Planning" }],
+    quoi: "Sur téléphone, le bandeau sombre du Planning semaine (semaine, chiffres, boutons) restait figé en haut et occupait plus de la moitié de l'écran : la liste des chantiers défilait dessous, dans un petit espace. Les boutons du haut de l'écran (thème, déconnexion) sortaient aussi de l'écran.",
+    comment: "Rien à faire : en faisant glisser vers le haut, le bandeau part avec la page et la liste prend tout l'écran. Le bas de la liste n'est plus caché par le bouton « Mes tâches ». En haut, le logo est un peu plus petit et « En ligne » s'affiche par le seul point vert, pour que tous les boutons tiennent.",
+  },
+  {
+    date: "2026-12-12",
+    type: "correctif",
     titre: "Tableau d'avancement : les devis ProGBat s'affichent enfin (lignes « devis inconnu » corrigées)",
     pages: [{ id: "etats-financiers", label: "États financiers" }],
     quoi: "Dans l'onglet « Avancement de chantier », toutes les lignes affichaient « devis inconnu » et « pas de devis lié » (montant, % facturé…), et Briollay ne reprenait pas la base de l'intervenante : la lecture des devis ProGBat échouait. Le même défaut empêchait le Bilan semaine et la courbe des recettes de connaître le % facturé. C'est corrigé : les montants des devis, le % facturé et la base de Briollay reviennent.",
