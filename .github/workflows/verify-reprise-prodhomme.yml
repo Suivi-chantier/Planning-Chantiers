@@ -1,0 +1,26 @@
+name: Verify Reprise PROD'HOMME en sous-traité (chantiers sous-traités, tâche 9)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - 'supabase/migrations/*reprise_prodhomme_sous_traite*'
+      - 'sql/202612_reprise_prodhomme_sous_traite*'
+      - 'src/Renovation/avancementSousTraite*'
+      - 'scripts/verif-reprise-prodhomme.mjs'
+      - '.github/workflows/verify-reprise-prodhomme.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Comptes vérifiés avant écriture, sauvegardes protégées, rien d'autre touché, forme de la tâche gérée, essai et retour arrière
+        run: node scripts/verif-reprise-prodhomme.mjs

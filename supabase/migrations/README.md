@@ -519,3 +519,21 @@ Corps identique à la version en base (copie :
 `consignes`. À appliquer après la précédente, seulement après l'accord de
 François. Tant qu'elle ne l'est pas, l'espace sous-traitant affiche « Les
 consignes de Profero apparaîtront ici prochainement ».
+
+`20261212092146_reprise_prodhomme_sous_traite.sql` — appliquée le 12/12/2026
+après accord de François (projet « Chantiers sous-traités », tâche 9 ;
+reprise de données, arrêt obligatoire). Passe les deux chantiers PROD'HOMME en
+`sous_traite` et remplace, dans le phasage du chantier principal, les 8 tâches
+sans nom créées à la main le 12/12 par la tâche gérée « Réalisé par le
+sous-traitant » au même avancement (100 %) ; Peinture inchangée (sans tâche).
+Avancement 77 % et production 10 404 € identiques. Les 8 lignes de journal
+écrites par le déclencheur sont datées du 12/12 et passées en source
+`reconstitution` (pas un mouvement). S'arrête si l'état en base n'est pas
+exactement celui attendu. Sauvegardes : `sauvegarde_20261212_reprise_prodhomme_chantiers`
+(2 lignes) et `sauvegarde_20261212_reprise_prodhomme_phasages` (1 ligne), RLS +
+`profero_collaborateurs_seulement`, aucun droit anon / authenticated. Essai en
+transaction annulée : `sql/202612_reprise_prodhomme_sous_traite_essai.sql`.
+Retour arrière : `sql/202612_reprise_prodhomme_sous_traite_rollback.sql`.
+Vérification : `node scripts/verif-reprise-prodhomme.mjs`. Simulation avec les
+modules de calcul : `scripts/simulation-reprise-prodhomme.mjs` (ponctuel).
+Fichier préparé sous 20261212170000, renommé.
