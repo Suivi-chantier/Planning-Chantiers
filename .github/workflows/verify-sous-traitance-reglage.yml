@@ -1,0 +1,32 @@
+name: Verify Sous-traitance (chantiers sous-traités, tâche 2 : réglage)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - 'src/Renovation/reglageSousTraitance*'
+      - 'src/Renovation/sousTraitance*'
+      - 'src/Renovation/sousTraitantsDonnees*'
+      - 'src/Renovation/BlocExecutionChantier*'
+      - 'src/Renovation/PageChantiers.jsx'
+      - 'src/Renovation/Admin.jsx'
+      - 'src/Renovation/chantiersTables*'
+      - 'src/Renovation/creationFournisseur*'
+      - 'src/Renovation/journalMaj.js'
+      - 'scripts/verif-sous-traitance-reglage.mjs'
+      - '.github/workflows/verify-sous-traitance-reglage.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Bloc Exécution de la fiche chantier, création rapide du sous-traitant, champs sous-traitant des fournisseurs
+        run: node scripts/verif-sous-traitance-reglage.mjs

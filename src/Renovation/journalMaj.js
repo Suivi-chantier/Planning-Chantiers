@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-12",
+    type: "nouveaute",
+    titre: "Chantiers sous-traités : on peut indiquer qu'un chantier est confié à un sous-traitant",
+    pages: [{ id: "operations", label: "Opérations" }, { id: "admin", label: "Réglages" }],
+    quoi: "Sur la fiche d'un chantier, un nouveau bloc « Exécution » permet de dire si le chantier est fait par nos équipes (Interne) ou confié entièrement à un sous-traitant (Sous-traité), à quel sous-traitant, pour quel montant HT et à quelles dates. Le bandeau de la fiche affiche alors « Sous-traité — nom du sous-traitant ». Dans Réglages > Fournisseurs, une fiche fournisseur peut être marquée « Sous-traitant », avec son régime de TVA (franchise, autoliquidation ou normale), son SIRET, un contact et un téléphone — tout est facultatif.",
+    comment: "Fiche chantier, onglet Tableau de bord, bloc « Exécution » (sous la Localisation) : choisir « Sous-traité », puis choisir le sous-traitant dans la liste ou taper simplement son nom et cliquer « Créer », saisir si on le connaît le montant du contrat et les dates, et « Enregistrer ». Repasser en « Interne » garde les informations saisies, sans s'en servir. Pour l'instant, ce réglage ne change encore aucun chiffre (marge, avancement, planning) : ces changements arriveront dans les prochaines mises à jour du projet. Tous les chantiers existants restent « Interne ».",
+  },
+  {
+    date: "2026-12-12",
     type: "amelioration",
     titre: "Menu allégé : Phasage, Planning mensuel, Commandes et quatre pages inutilisées n'y figurent plus",
     pages: [{ id: "operations", label: "Opérations" }, { id: "planning", label: "Planning semaine" }],
