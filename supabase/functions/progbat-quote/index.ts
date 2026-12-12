@@ -177,6 +177,33 @@ serve(async (req) => {
         if (error) throw new Error("Lecture du projet impossible : " + nettoyerMessage(error.message))
         return data
       },
+      // Avenant (tâche 6 avenants-en-branche) : chantier du chiffrage et, si c'est
+      // un avenant, son chantier initial, les chantiers ProGBat reliés à celui-ci
+      // et les devis ProGBat lus de ces chantiers (affaire). Lecture seule ;
+      // règles dans lib/progbatAvenant.mjs.
+      async chargerAvenant(projectId: string) {
+        const { data: lien, error: el } = await admin.from("chantier_projets").select("chantier_id").eq("projet_id", projectId).maybeSingle()
+        if (el) throw new Error("Lecture du rattachement du chiffrage impossible : " + nettoyerMessage(el.message))
+        if (!lien?.chantier_id) return null
+        const { data: chantier, error: ec } = await admin.from("chantiers").select("id, nom, chantier_parent_id, progbat_business_id, progbat_yard_id").eq("id", lien.chantier_id).maybeSingle()
+        if (ec) throw new Error("Lecture du chantier impossible : " + nettoyerMessage(ec.message))
+        const brut: unknown = chantier?.chantier_parent_id
+        const parentId = typeof brut === "string" ? brut.trim() : ""
+        if (!chantier || !parentId) return { chantier, avenant: null }
+        const { data: parent, error: ep } = await admin.from("chantiers").select("id, nom, archive_le, chantier_parent_id, progbat_business_id, progbat_yard_id, progbat_business_code").eq("id", parentId).maybeSingle()
+        if (ep) throw new Error("Lecture du chantier initial impossible : " + nettoyerMessage(ep.message))
+        if (!parent) return { chantier, avenant: { parent: null, yards: [], devis: [] } }
+        const { data: yards, error: ey } = await admin.from("chantier_progbat_yards").select("chantier_id, progbat_yard_id, progbat_yard_label").eq("chantier_id", parentId)
+        if (ey) throw new Error("Lecture des chantiers ProGBat du chantier initial impossible : " + nettoyerMessage(ey.message))
+        const idsYards = (yards || []).map((y: Record<string, unknown>) => y.progbat_yard_id).filter((v: unknown) => v != null)
+        let devis: Record<string, unknown>[] = []
+        if (idsYards.length) {
+          const { data: ds, error: ed } = await admin.from("progbat_devis").select("progbat_yard_id, progbat_business_id, affaire_libelle").in("progbat_yard_id", idsYards)
+          if (ed) throw new Error("Lecture des devis ProGBat du chantier initial impossible : " + nettoyerMessage(ed.message))
+          devis = ds || []
+        }
+        return { chantier, avenant: { parent, yards: yards || [], devis } }
+      },
       async chargerLignes(projectId: string) {
         const { data, error } = await admin.from("profero_ouvrages_selectionnes").select("*").eq("projet_id", projectId)
         if (error) throw new Error("Lecture des lignes impossible : " + nettoyerMessage(error.message))

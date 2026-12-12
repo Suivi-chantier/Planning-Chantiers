@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-12",
     type: "amelioration",
+    titre: "ProGBat : le devis d'un avenant part comme avenant de l'affaire ProGBat du chantier initial",
+    pages: [{ id: "info-client", label: "Chiffrage" }],
+    quoi: "Le devis d'un avenant ne crée plus une nouvelle affaire dans ProGBat : il est ajouté à l'affaire (et au chantier ProGBat) du chantier initial, comme les avenants faits jusqu'ici à la main dans ProGBat. Dans ProGBat comme dans l'application, il se range donc avec le devis initial et se lit comme un avenant. Si le chantier initial n'a pas encore d'affaire ProGBat, l'envoi est bloqué et l'écran dit pourquoi, au lieu de créer un devis séparé.",
+    comment: "Chiffrage d'un avenant → « Aperçu ProGBat » : un bandeau indique « Sera envoyé comme avenant de l'affaire #… — nom du chantier initial ». L'étape « Chantier ProGBat » affiche l'affaire du chantier initial (rien à créer) ; l'objet du devis commence par « Avenant — » s'il ne le dit pas déjà, et la fenêtre de confirmation rappelle l'affaire visée. L'affaire du chantier initial est celle créée par l'application, ou à défaut celle du chantier ProGBat relié à la main (lue dans les devis ProGBat). Si elle est introuvable ou ambiguë, ou si l'avenant a déjà sa propre affaire ProGBat différente, la création est refusée avec la raison en rouge : créer d'abord le devis du chantier initial dans ProGBat (ou relier son chantier ProGBat), puis revenir. Les devis classiques ne changent pas. À mettre en service : redéployer les fonctions progbat-quote et progbat-operations.",
+  },
+  {
+    date: "2026-12-12",
+    type: "amelioration",
     titre: "Opérations : chaque avenant s'affiche sous son chantier initial et ne compte plus comme un logement",
     pages: [{ id: "operations", label: "Opérations" }],
     quoi: "Sur la page d'une opération et dans la liste des opérations, un avenant n'apparaît plus comme un logement de plus : il est rangé juste sous son chantier initial, légèrement décalé et relié par un petit trait, avec la mention « Avenant 1 », « Avenant 2 »… Le chantier initial garde son aspect habituel. Les compteurs ne comptent plus que les vrais logements (« 2 logements + 1 avenant », « 2/2 logements chiffrés + 1/1 avenant chiffré »). Les montants de l'opération (vendu, production, marges, facturé, reste à facturer, avancement) ne changent pas : ils comprennent toujours les avenants.",

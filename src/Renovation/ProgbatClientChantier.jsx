@@ -165,11 +165,12 @@ export default function ProgbatClientChantier({ T, acc, projetId, onEtat, onChan
             {e.chantier.fait ? (
               <>
                 {fait(`Chantier ProGBat n° ${e.chantier.businessId}${e.chantier.code ? ` (${e.chantier.code})` : ""}`)}
+                {e.chantier.avenant && <div style={{ color: "#4db8ff", fontWeight: 600, marginTop: 4 }}>{e.chantier.libelle_avenant} : c'est l'affaire du chantier initial, aucun chantier ProGBat séparé n'est créé pour un avenant.</div>}
                 {e.chantier.alerte && <div style={{ color: "#f5a623", fontWeight: 600, marginTop: 4 }}>{e.chantier.alerte}</div>}
                 {e.chantier.yardId == null && <button onClick={() => lancer({ action: "relire_chantier" })} disabled={occupe} style={{ ...btnStyle(T, acc, false, occupe), marginTop: 6 }}><Icon as={RefreshCw} size={11} />Relire le chantier ProGBat</button>}
                 {lien(lienProgbat("chantier", e.chantier.businessId))}
               </>
-            ) : e.chantier.prerequis ? <div style={{ color: T.textMuted }}>{e.chantier.prerequis}</div> : (
+            ) : e.chantier.prerequis ? <div style={{ color: e.chantier.bloque_avenant ? "#e15a5a" : T.textMuted, fontWeight: e.chantier.bloque_avenant ? 700 : undefined }}>{e.chantier.prerequis}</div> : (
               <>
                 <div style={{ color: T.textMuted }}>Nom : <b>{etat.generes?.nom_chantier || "—"}</b> · code prévu : <b>{etat.generes?.code_chantier || "—"}</b> (vérifié dans ProGBat à l'aperçu : un code déjà pris reçoit « 2 », « 3 »…).</div>
                 {e.chantier.sans_responsable && <div style={{ color: "#f5a623", fontWeight: 600, marginTop: 4 }}>Chargé d'affaires sans correspondance ProGBat : le chantier sera créé sans responsable (Réglages → Outils → ProGBat : chargés d'affaires).</div>}

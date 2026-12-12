@@ -1,4 +1,4 @@
-name: Verify Avenants (avenants rattachés à leur chantier initial, tâches 1 à 3)
+name: Verify Avenants (avenants rattachés à leur chantier initial, tâches 1 à 3 et 6)
 
 on:
   push:
@@ -23,6 +23,15 @@ on:
       - 'src/Renovation/PageInfoClient.jsx'
       - 'src/Renovation/journalMaj.js'
       - 'supabase/migrations/*chantiers_avenant_parent*'
+      - 'src/Renovation/progbatAvenant*'
+      - 'src/Renovation/progbatAutomatisation.mjs'
+      - 'src/Renovation/progbatQuoteServeur.mjs'
+      - 'src/Renovation/progbatQuotePayload.mjs'
+      - 'src/Renovation/ProgbatApercuDevis.jsx'
+      - 'src/Renovation/ProgbatClientChantier.jsx'
+      - 'supabase/functions/progbat-quote/**'
+      - 'supabase/functions/progbat-operations/**'
+      - 'scripts/sync-progbat-edge-lib.mjs'
       - 'scripts/verif-avenants.mjs'
       - '.github/workflows/verify-avenants.yml'
 
@@ -39,5 +48,5 @@ jobs:
           node-version: '22'
       - name: PostgreSQL embarqué (PGlite, sans modifier package.json)
         run: npm install --no-save --no-package-lock @electric-sql/pglite@0.5.8
-      - name: Devis classique par défaut, avenants numérotés, nom automatique, logements hors avenants, chantier initial introuvable / archivé visible, colonne lue et écrite, migration additive (pas soi-même, pas d'avenant d'avenant, même opération), création d'un avenant et réglage « Avenant de » de la fiche, avenants en branche sur la page Opération et la liste, compteurs de logements hors avenants, totaux inchangés
+      - name: Devis classique par défaut, avenants numérotés, nom automatique, logements hors avenants, chantier initial introuvable / archivé visible, colonne lue et écrite, migration additive (pas soi-même, pas d'avenant d'avenant, même opération), création d'un avenant et réglage « Avenant de » de la fiche, avenants en branche sur la page Opération et la liste, compteurs de logements hors avenants, totaux inchangés, devis d'un avenant envoyé dans l'affaire ProGBat du chantier initial (ou bloqué, jamais séparé)
         run: node scripts/verif-avenants.mjs

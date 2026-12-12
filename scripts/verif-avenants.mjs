@@ -1,6 +1,10 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// verif-avenants — avenants rattachés à leur chantier initial, tâches 1, 2 et 3
+// verif-avenants — avenants rattachés à leur chantier initial, tâches 1, 2, 3 et 6
 // (docs/projets/avenants-en-branche.md).
+//
+// Tâche 6 (tests « T6-… ») : ProGBat — le devis d'un avenant part dans
+// l'affaire (businessId / yardId) du chantier initial, objet « Avenant — … » ;
+// chantier initial sans affaire = envoi bloqué, jamais de devis séparé.
 //
 // Tâche 3 (tests « T3-… ») : page Opération et liste des opérations —
 // avenants en branche sous leur chantier initial (orphelins visibles, jamais
@@ -486,6 +490,206 @@ await test("T3-9. écrans branchés : ordre d'affichage seulement, calculs sur l
   assert.match(lire("src/Renovation/journalMaj.js"), /ne compte plus comme un logement/);
 });
 
+// ─── Tâche 6 : le devis d'un avenant part dans l'affaire ProGBat du chantier initial ───
+// Exemple issu des tests, données fictives : chantier initial « LOGEMENT A »,
+// affaire ProGBat n° 501, chantier technique 510. Aucun appel ProGBat : doublures.
+const AV = await import(new URL("../src/Renovation/progbatAvenant.mjs", import.meta.url).href);
+const AUTO = await import(new URL("../src/Renovation/progbatAutomatisation.mjs", import.meta.url).href);
+const SRV = await import(new URL("../src/Renovation/progbatQuoteServeur.mjs", import.meta.url).href);
+const GEN = await import(new URL("../src/Renovation/progbatQuotePayload.mjs", import.meta.url).href);
+const { verifierCopies, CIBLES } = await import(new URL("./sync-progbat-edge-lib.mjs", import.meta.url).href);
+
+const T6_INITIAL = { id: "la", nom: "LOGEMENT A", chantier_parent_id: null, progbat_business_id: 501, progbat_yard_id: 510, progbat_business_code: "CLIENT X LOGEMENT A" };
+const T6_INITIAL_ANCIEN = { id: "la", nom: "LOGEMENT A", chantier_parent_id: null, progbat_business_id: null, progbat_yard_id: null };
+const T6_AVENANT = { id: "av1", nom: "LOGEMENT A — Avenant 1 — Faux plafond", chantier_parent_id: "la", progbat_business_id: null, progbat_yard_id: null };
+const T6_YARDS = [{ chantier_id: "la", progbat_yard_id: 510, progbat_yard_label: "#501 CLIENT X" }];
+const T6_DEVIS = [
+  { progbat_yard_id: 510, progbat_business_id: 501, affaire_libelle: "CLIENT X" },
+  { progbat_yard_id: 510, progbat_business_id: 501, affaire_libelle: "CLIENT X" },
+  { progbat_yard_id: 999, progbat_business_id: 900, affaire_libelle: "AUTRE" },
+];
+
+await test("T6-1. module pur, façade .js, copies identiques dans progbat-quote/lib et progbat-operations/lib", () => {
+  const s = sansCommentaires(lire("src/Renovation/progbatAvenant.mjs"));
+  assert.ok(!/supabase/i.test(s), "aucun accès Supabase");
+  assert.ok(!/Date\.now\s*\(|new Date\(/.test(s), "aucune horloge");
+  assert.ok(!/\bfetch\s*\(|\.from\s*\(\s*["']|\.rpc\s*\(|^import /m.test(s), "ni réseau, ni base, ni import (copié seul)");
+  assert.match(lire("src/Renovation/progbatAvenant.js"), /export \* from "\.\/progbatAvenant\.mjs"/);
+  assert.ok(CIBLES["progbat-quote"].includes("progbatAvenant.mjs") && CIBLES["progbat-operations"].includes("progbatAvenant.mjs"), "copié dans les deux fonctions");
+  const div = verifierCopies().filter((f) => /progbat-(quote|operations)\//.test(f));
+  assert.deepEqual(div, [], "copies à jour (node scripts/sync-progbat-edge-lib.mjs)");
+});
+
+await test("T6-2. affaire du chantier initial : colonnes du chantier, sinon chantier ProGBat relié + devis lus ; sinon raison", () => {
+  const a = AV.affaireProgbatDuChantier(T6_INITIAL);
+  assert.deepEqual([a.connue, a.businessId, a.yardId, a.source], [true, 501, 510, AV.SOURCES_AFFAIRE.CHANTIER]);
+  const b = AV.affaireProgbatDuChantier(T6_INITIAL_ANCIEN, { yards: T6_YARDS, devis: T6_DEVIS });
+  assert.deepEqual([b.connue, b.businessId, b.yardId, b.source, b.affaireLibelle], [true, 501, 510, AV.SOURCES_AFFAIRE.YARD_ET_DEVIS, "CLIENT X"]);
+  assert.equal(AV.affaireProgbatDuChantier(T6_INITIAL_ANCIEN).code, "aucune_affaire");
+  assert.equal(AV.affaireProgbatDuChantier({ ...T6_INITIAL, progbat_yard_id: null }).code, "yard_inconnu");
+  assert.equal(AV.affaireProgbatDuChantier(T6_INITIAL_ANCIEN, { yards: [...T6_YARDS, { chantier_id: "la", progbat_yard_id: 511 }], devis: T6_DEVIS }).code, "plusieurs_chantiers_progbat");
+  assert.equal(AV.affaireProgbatDuChantier(T6_INITIAL_ANCIEN, { yards: T6_YARDS, devis: [] }).code, "affaire_inconnue");
+  assert.equal(AV.affaireProgbatDuChantier(T6_INITIAL_ANCIEN, { yards: T6_YARDS, devis: [...T6_DEVIS, { progbat_yard_id: 510, progbat_business_id: 502 }] }).code, "plusieurs_affaires");
+  assert.equal(AV.affaireProgbatDuChantier(T6_INITIAL_ANCIEN, { yards: [{ chantier_id: "autre", progbat_yard_id: 510 }], devis: T6_DEVIS }).code, "aucune_affaire", "yard d'un autre chantier ignoré");
+  assert.equal(AV.affaireProgbatDuChantier(null).connue, false);
+});
+
+await test("T6-3. décision d'envoi : devis classique, avenant (« Sera envoyé comme avenant de l'affaire #501 — LOGEMENT A »), ou bloqué avec sa raison", () => {
+  const M = AV.MODES_ENVOI;
+  assert.equal(AV.decisionEnvoiAvenant({ chantier: T6_INITIAL }).mode, M.DEVIS_CLASSIQUE);
+  assert.equal(AV.decisionEnvoiAvenant({}).mode, M.DEVIS_CLASSIQUE);
+  const ok = AV.decisionDepuisContexte({ chantier: T6_AVENANT, avenant: { parent: T6_INITIAL_ANCIEN, yards: T6_YARDS, devis: T6_DEVIS } });
+  assert.equal(ok.mode, M.AVENANT);
+  assert.equal(ok.libelle, "Sera envoyé comme avenant de l'affaire #501 — LOGEMENT A");
+  assert.deepEqual([ok.businessId, ok.yardId, ok.parentNom], [501, 510, "LOGEMENT A"]);
+  assert.match(ok.detail, /aucune nouvelle affaire/);
+  const sans = AV.decisionDepuisContexte({ chantier: T6_AVENANT, avenant: { parent: T6_INITIAL_ANCIEN, yards: [], devis: [] } });
+  assert.equal(sans.mode, M.BLOQUE); assert.equal(sans.code, "initial_sans_affaire");
+  assert.match(sans.message, /« LOGEMENT A » n'a pas encore d'affaire ProGBat/);
+  assert.match(sans.message, /jamais comme un devis séparé/);
+  assert.equal(AV.decisionDepuisContexte({ chantier: T6_AVENANT, avenant: { parent: null } }).code, "initial_introuvable");
+  assert.equal(AV.decisionDepuisContexte({ chantier: T6_AVENANT, avenant: null }).code, "initial_introuvable");
+  assert.equal(AV.decisionEnvoiAvenant({ chantier: { ...T6_AVENANT, chantier_parent_id: "av1" } }).code, "rattachement_invalide");
+  assert.equal(AV.decisionEnvoiAvenant({ chantier: T6_AVENANT, parent: { ...T6_INITIAL, chantier_parent_id: "x" }, affaire: AV.affaireProgbatDuChantier(T6_INITIAL) }).code, "rattachement_invalide");
+  const propre = AV.decisionEnvoiAvenant({ chantier: { ...T6_AVENANT, progbat_business_id: 130 }, parent: T6_INITIAL, affaire: AV.affaireProgbatDuChantier(T6_INITIAL) });
+  assert.equal(propre.code, "affaire_propre_differente"); assert.match(propre.message, /n° 130.*n° 501/);
+  assert.equal(AV.decisionEnvoiAvenant({ chantier: { ...T6_AVENANT, progbat_business_id: 501 }, parent: T6_INITIAL, affaire: AV.affaireProgbatDuChantier(T6_INITIAL) }).mode, M.AVENANT, "même affaire : accepté");
+  assert.match(AV.decisionEnvoiAvenant({ chantier: T6_AVENANT, parent: { ...T6_INITIAL, archive_le: "2026-01-01" }, affaire: AV.affaireProgbatDuChantier(T6_INITIAL) }).detail, /archivé/);
+});
+
+await test("T6-4. chiffrage envoyé : affaire et chantier technique de l'initial, objet « Avenant — … » ; classique ou bloqué inchangé", () => {
+  const dec = AV.decisionEnvoiAvenant({ chantier: T6_AVENANT, parent: T6_INITIAL, affaire: AV.affaireProgbatDuChantier(T6_INITIAL) });
+  const p = { id: "p", devis_objet: "Faux plafond entrée", progbat_business_id: null, progbat_yard_id: null };
+  assert.deepEqual(AV.projetPourEnvoi(p, dec), { ...p, progbat_business_id: "501", progbat_yard_id: "510", devis_objet: "Avenant — Faux plafond entrée" });
+  assert.equal(AV.projetPourEnvoi(p, { mode: "devis_classique" }), p);
+  assert.equal(AV.projetPourEnvoi(p, { mode: "bloque" }), p);
+  assert.equal(AV.objetAvenant("Avenant n°2 cuisine"), "Avenant n°2 cuisine");
+  assert.equal(AV.objetAvenant("AVENANTS lot 3"), "AVENANTS lot 3");
+  assert.equal(AV.objetAvenant(""), "");
+  assert.deepEqual(AV.idsEffectifs(T6_AVENANT, dec), { businessId: 501, yardId: 510 });
+  assert.deepEqual(AV.idsEffectifs({ ...T6_AVENANT, progbat_business_id: 130, progbat_yard_id: 133 }, { mode: "bloque" }), { businessId: null, yardId: null });
+  assert.deepEqual(AV.idsEffectifs(T6_INITIAL, { mode: "devis_classique" }), { businessId: 501, yardId: 510 });
+});
+
+await test("T6-5. étapes et autorisation du devis : avenant = chantier ProGBat de l'initial ; bloqué = aucun contournement", () => {
+  const etapes = AUTO.etatEtapes({ projet: {}, chantier: T6_AVENANT, client: { progbat_client_id: "77" } });
+  assert.equal(AUTO.decisionDevis(etapes).autorise, false, "sans avenant : chantier ProGBat manquant");
+  const dec = AV.decisionEnvoiAvenant({ chantier: T6_AVENANT, parent: T6_INITIAL, affaire: AV.affaireProgbatDuChantier(T6_INITIAL) });
+  const e1 = AV.etapesPourAvenant(etapes, dec);
+  assert.deepEqual([e1.chantier.fait, e1.chantier.businessId, e1.chantier.yardId, e1.chantier.avenant], [true, 501, 510, true]);
+  assert.equal(AUTO.decisionDevis(e1).autorise, true);
+  const bloque = AV.decisionDepuisContexte({ chantier: T6_AVENANT, avenant: { parent: T6_INITIAL_ANCIEN } });
+  const echec403 = { ...etapes, chantier: { ...etapes.chantier, ecriture: { statut: "failed", http_status: 403 } } };
+  const e2 = AV.etapesPourAvenant(echec403, bloque);
+  const d2 = AUTO.decisionDevis(e2);
+  assert.deepEqual([d2.autorise, d2.contournement, d2.avenant_bloque], [false, false, true], "jamais « créer comme avant » pour un avenant");
+  assert.equal(d2.raison, bloque.message);
+  assert.equal(AV.etapesPourAvenant(etapes, { mode: "devis_classique" }), etapes, "devis classique : inchangé");
+});
+
+const T6_PID = "33082fd2-62e8-4709-a581-34b8c9e7cbeb";
+const T6_BUREAU = { id: "u-bureau", email: "bureau@exemple.test", role: "bureau", actif: true };
+const T6_MAINTENANT = new Date("2026-12-12T10:00:00Z");
+
+await test("T6-6. progbat-operations : l'état reporte l'affaire de l'initial sur le chiffrage ; jamais de chantier ProGBat pour un avenant", async () => {
+  const fab = (avenant) => {
+    const etat = { projets: [{ id: T6_PID, progbat_devis_id: null }], appels: [] };
+    const depot = {
+      async chargerContexte() { return { projet: { id: T6_PID, logement_reference: "A" }, chantier: { ...T6_AVENANT }, operation: null, client: { id: "c1", progbat_client_id: "77" }, projetsChantier: etat.projets, avenant }; },
+      async dernieresEcritures() { return {}; },
+      async lireManagers() { return {}; },
+      async majProjets(l) { etat.appels.push("majProjets"); l.forEach((x) => Object.assign(etat.projets.find((p) => p.id === x.id), x.patch)); return { ok: true }; },
+    };
+    const progbat = new Proxy({ jetonPresent: true }, { get: (o, k) => (k in o ? o[k] : (() => { etat.appels.push(`ProGBat ${String(k)}`); return { ok: false }; })) });
+    return { etat, appeler: (action) => AUTO.traiterRequeteAutomatisation({ action, projectId: T6_PID, confirmed: true }, { appelant: T6_BUREAU, depot, progbat, maintenant: T6_MAINTENANT }) };
+  };
+  const ok = fab({ parent: T6_INITIAL_ANCIEN, yards: T6_YARDS, devis: T6_DEVIS });
+  const r = await ok.appeler("etat");
+  assert.equal(r.body.ok, true);
+  assert.deepEqual([r.body.etapes.chantier.fait, r.body.etapes.chantier.businessId, r.body.etapes.avenant.libelle], [true, 501, "Sera envoyé comme avenant de l'affaire #501 — LOGEMENT A"]);
+  assert.deepEqual([ok.etat.projets[0].progbat_business_id, ok.etat.projets[0].progbat_yard_id, ok.etat.projets[0].progbat_client_id], ["501", "510", "77"]);
+  for (const action of ["preparer_chantier", "creer_chantier", "relire_chantier"]) {
+    const x = await ok.appeler(action);
+    assert.equal(x.body.ok, false); assert.equal(x.body.code, "avenant_sans_chantier_progbat"); assert.match(x.body.error, /aucun chantier ProGBat séparé/);
+  }
+  assert.ok(!ok.etat.appels.some((a) => a.startsWith("ProGBat")), "aucun appel ProGBat");
+  const ko = fab({ parent: T6_INITIAL_ANCIEN, yards: [], devis: [] });
+  const r2 = await ko.appeler("etat");
+  assert.equal(r2.body.etapes.avenant.mode, "bloque");
+  assert.equal(ko.etat.projets[0].progbat_business_id, undefined, "rien reporté");
+  const c = await ko.appeler("creer_chantier");
+  assert.equal(c.body.code, "initial_sans_affaire");
+  assert.ok(!ko.etat.appels.some((a) => a.startsWith("ProGBat")), "aucun appel ProGBat");
+});
+
+await test("T6-7. progbat-quote : aperçu et création dans l'affaire de l'initial (empreinte identique à l'aperçu local) ; bloqué = aucun POST", async () => {
+  const projet = {
+    id: T6_PID, client_nom: "Client", client_prenom: "X", client_societe: "", client_email: "x@exemple.test", client_telephone: "0600000000",
+    client_adresse: "1 rue A", client_code_postal: "49000", client_ville: "Angers", client_pays: "France",
+    chantier_adresse: "1 rue A", chantier_code_postal: "49000", chantier_ville: "Angers", chantier_pays: "France",
+    logement_reference: "A", type_logement: "T2", devis_objet: "Faux plafond", devis_validite: "2027-01-31", tva_pct: 10, devis_num_commande_client: "",
+    progbat_client_id: "77", progbat_business_id: null, progbat_yard_id: null, progbat_devis_id: null, progbat_sync_at: null,
+  };
+  const ligne = { id: "11111111-1111-1111-1111-111111111111", projet_id: T6_PID, bibliotheque_id: 42, category: "Plafond", zone: "Entrée", code_ouvrage: "P-001", item: "P-001 : Faux plafond", quantite: "10", unite: "m²", prix_unitaire: 50, tva_pct: 10, cout_total_unitaire: 30, coef_vente: 1.6667, taux_marge_pct: 40, calcul_version: "1@2026-12-12T00:00:00.000Z", ordre: 0 };
+  const TAUX = [{ id: 705, rate: 10, label: "10 %", saleDefault: true }];
+  const fab = (avenant) => {
+    const etat = { exports: [], posts: [] };
+    const depot = {
+      async chargerProjet() { return { ...projet }; },
+      async chargerLignes() { return [{ ...ligne }]; },
+      async chargerLotsOrdre() { return SRV.composerLotsOrdre(null, ["Autre"]); },
+      async dernierExport() { return etat.exports.at(-1) || null; },
+      async chargerLiaisons(ids) { return ids.map((id) => ({ id, progbat_id: "777" })); },
+      async chargerAvenant() { return { chantier: { ...T6_AVENANT }, avenant }; },
+      async reserverExport(l) { const id = `e${etat.exports.length + 1}`; etat.exports.push({ id, ...l }); return { ok: true, id }; },
+      async majExport(id, patch) { Object.assign(etat.exports.find((e) => e.id === id), patch); return { ok: true }; },
+      async majProjetDevis() { return { ok: true }; },
+    };
+    const progbat = {
+      jetonPresent: true,
+      async lireTaux() { return { ok: true, taux: TAUX }; },
+      async verifierStructures(ids) { return { ok: true, existants: ids, introuvables: [] }; },
+      async creerDevis(payload) { etat.posts.push(payload); return { ok: true, status: 201, data: { id: 9001, code: "D-TEST" } }; },
+      async lireDevis(id) { return { ok: true, status: 200, data: { id, code: "D-TEST" } }; },
+    };
+    const appeler = (req) => SRV.traiterRequeteDevis({ projectId: T6_PID, ...req }, { appelant: T6_BUREAU, depot, progbat, maintenant: T6_MAINTENANT });
+    return { etat, appeler };
+  };
+  const ok = fab({ parent: T6_INITIAL_ANCIEN, yards: T6_YARDS, devis: T6_DEVIS });
+  const prep = await ok.appeler({ action: "prepare" });
+  assert.equal(prep.body.ok, true);
+  assert.equal(prep.body.valide, true, JSON.stringify(prep.body.erreurs));
+  assert.equal(prep.body.peut_creer, true);
+  assert.equal(prep.body.avenant.libelle, "Sera envoyé comme avenant de l'affaire #501 — LOGEMENT A");
+  assert.deepEqual([prep.body.entete.businessId, prep.body.entete.yardId, prep.body.entete.businessLabel, prep.body.entete.objet], [501, 510, null, "Avenant — Faux plafond"]);
+  // Aperçu local (ProgbatApercuDevis) : même transformation → même empreinte
+  const local = GEN.construirePayloadDevisProGBat({ projet: AV.projetPourEnvoi(projet, prep.body.avenant), lignes: [ligne], lotsOrdre: SRV.composerLotsOrdre(null, ["Autre"]), taxes: prep.body.taux, liaisons: prep.body.liaisons, multiOuvrages: [], structuresMulti: prep.body.structures_multi, aujourdHui: T6_MAINTENANT });
+  assert.equal(await GEN.hacherDevis(local.payload, prep.body.structures_multi), prep.body.payloadHash, "parité aperçu / serveur");
+  const cree = await ok.appeler({ action: "create", confirmed: true, expectedPayloadHash: prep.body.payloadHash });
+  assert.equal(cree.body.statut, "created", JSON.stringify(cree.body));
+  assert.equal(ok.etat.posts.length, 1);
+  assert.deepEqual([ok.etat.posts[0].businessId, ok.etat.posts[0].yardId, ok.etat.posts[0].object, ok.etat.posts[0].businessLabel], [501, 510, "Avenant — Faux plafond", undefined], "même affaire, aucune nouvelle affaire");
+  const ko = fab({ parent: T6_INITIAL_ANCIEN, yards: [], devis: [] });
+  const p2 = await ko.appeler({ action: "prepare" });
+  assert.deepEqual([p2.body.peut_creer, p2.body.motif_blocage.code, p2.body.avenant.mode], [false, "avenant_initial_sans_affaire", "bloque"]);
+  const c2 = await ko.appeler({ action: "create", confirmed: true, expectedPayloadHash: p2.body.payloadHash });
+  assert.equal(c2.http, 409); assert.equal(c2.body.code, "avenant_initial_sans_affaire");
+  assert.equal(ko.etat.posts.length, 0, "aucun POST : jamais un devis séparé");
+});
+
+await test("T6-8. écrans branchés sur le module, fonctions serveur lisent le chantier initial, aucune page ni droit, journal", () => {
+  const apercu = sansCommentaires(lire("src/Renovation/ProgbatApercuDevis.jsx"));
+  assert.match(apercu, /projetPourEnvoi\(base, avenantPg\)/, "aperçu : même transformation que le serveur");
+  assert.match(apercu, /avenantPg\.libelle/);
+  for (const f of ["supabase/functions/progbat-quote/index.ts", "supabase/functions/progbat-operations/index.ts"]) {
+    const s = lire(f);
+    assert.match(s, /chantier_parent_id/, `${f} : lit le chantier initial`);
+    assert.match(s, /from\("progbat_devis"\)\.select\(/, `${f} : affaire lue dans les devis ProGBat (lecture seule)`);
+  }
+  assert.ok(!/progbatAvenant/.test(lire("src/access.js")), "aucune page ni droit");
+  assert.match(lire("src/Renovation/journalMaj.js"), /comme avenant de l'affaire ProGBat/);
+});
+
 // ─── 5. Migration jouée dans PostgreSQL embarqué ────────────────────────────
 const { PGlite } = await import(
   process.env.PGLITE_MODULE ? pathToFileURL(process.env.PGLITE_MODULE).href : "@electric-sql/pglite"
@@ -548,4 +752,4 @@ await test("16. PGlite : chantier initial non supprimable tant qu'il a des avena
 });
 
 await db.close();
-console.log(`\n${n} vérifications OK (avenants, tâches 1, 2 et 3 — exemple issu des tests, données fictives)`);
+console.log(`\n${n} vérifications OK (avenants, tâches 1, 2, 3 et 6 — exemple issu des tests, données fictives)`);
