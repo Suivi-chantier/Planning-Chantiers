@@ -1043,7 +1043,10 @@ function MainApp({ user, profil, onLogout, onRetourPortail }) {
       .ti,input[type="text"],input[type="email"],input[type="password"],input[type="number"],input[type="date"],input[type="tel"],input[type="url"],select,textarea{
         font-size:16px!important;
         min-height:42px;
-        padding:10px 12px!important;
+        /* Seulement le retrait vertical : le retrait gauche/droit écrit par
+           chaque champ est conservé (icône dans une liste ou un champ). */
+        padding-top:10px!important;
+        padding-bottom:10px!important;
       }
       textarea{min-height:80px!important}
       .btn-p,.btn-g,.btn-d{min-height:40px;padding:10px 16px!important;font-size:14px!important}

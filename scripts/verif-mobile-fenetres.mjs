@@ -40,6 +40,21 @@ const horsMobile = app.slice(0, debutMobile) + app.slice(finMobile);
 exiger(!/\.fenetre-mobile(-fond)?\s*\{/.test(horsMobile),
   "App.jsx : fenetre-mobile / fenetre-mobile-fond ne doivent être définies que dans le bloc téléphone");
 
+// ─── Champs et listes : le retrait gauche n'est plus imposé ──────────────────
+// La règle tactile des formulaires imposait « padding:10px 12px!important » à
+// tous les champs et listes déroulantes : le texte passait sous l'icône posée à
+// gauche dans le champ. Seul le retrait vertical est imposé.
+{
+  const i = mobile.indexOf("FORMULAIRES TACTILES");
+  const regle = i >= 0 ? mobile.slice(i, mobile.indexOf("}", i)) : "";
+  exiger(regle.includes("select") && regle.includes("font-size:16px!important"),
+    "App.jsx : règle tactile des champs (select, 16 px) introuvable");
+  exiger(/padding-top:10px!important;\s*padding-bottom:10px!important;/.test(regle),
+    "App.jsx : champs tactiles — retrait vertical 10 px attendu");
+  exiger(!/(^|[^-])padding\s*:/.test(regle) && !/padding-(left|right|inline)[^;]*!important/.test(regle),
+    "App.jsx : la règle tactile des champs ne doit pas imposer le retrait gauche/droit (texte sous l'icône)");
+}
+
 // ─── Seuil téléphone unique : celui de useIsMobile ──────────────────────────
 const hooks = lire("src/hooks.js");
 exiger(/max-width: 767px/.test(hooks), "hooks.js : useIsMobile doit rester sur le seuil 767 px (même seuil que la feuille CSS)");
