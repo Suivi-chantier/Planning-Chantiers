@@ -140,9 +140,13 @@ export function controlerFactureScannee({ fournisseurId, numero } = {}) {
  *   valeurs: { numero, date_facture, periode, montant_ht },
  *   fichiers: string[], extraction: object|null,
  *   factureUnitaire?: boolean, fraisHt?: number, saisiPar?: string|null,
+ *   montantsTva?: { montant_tva: number|null, montant_ttc: number|null }|null,
  * }} p
+ * `montantsTva` : TVA et TTC à enregistrer à la place de ceux de la lecture —
+ * seulement pour un sous-traitant en franchise ou autoliquidation
+ * (montantsTvaAEnregistrer, facturesSousTraitant.mjs). Absent : la lecture.
  */
-export function ligneFactureARapprocher({ fournisseur, valeurs = {}, fichiers = [], extraction = null, factureUnitaire = false, fraisHt = 0, saisiPar = null } = {}) {
+export function ligneFactureARapprocher({ fournisseur, valeurs = {}, fichiers = [], extraction = null, factureUnitaire = false, fraisHt = 0, saisiPar = null, montantsTva = null } = {}) {
   const erreur = controlerFactureScannee({ fournisseurId: fournisseur?.id, numero: valeurs.numero });
   if (erreur) throw new Error(erreur);
   return {
@@ -153,7 +157,8 @@ export function ligneFactureARapprocher({ fournisseur, valeurs = {}, fichiers = 
     // mois ne la compte pas comme la facture mensuelle du fournisseur.
     extraction: extraction && factureUnitaire ? { ...extraction, facture_unitaire: true } : extraction,
     frais_ht: fraisHt,
-    montant_tva: toNum(extraction?.montant_tva), montant_ttc: toNum(extraction?.montant_ttc),
+    montant_tva: montantsTva ? montantsTva.montant_tva : toNum(extraction?.montant_tva),
+    montant_ttc: montantsTva ? montantsTva.montant_ttc : toNum(extraction?.montant_ttc),
     date_echeance: extraction?.date_echeance || null,
     statut: STATUT_A_RAPPROCHER, statut_rapprochement: STATUT_A_RAPPROCHER, saisi_par: saisiPar,
   };
