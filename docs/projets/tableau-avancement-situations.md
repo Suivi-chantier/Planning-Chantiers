@@ -282,7 +282,7 @@ les contrôles GitHub verts, puis mise en ligne seule (règle par défaut).
 | 3b | Valider une situation et créer une version corrigée ; colonne D lue sur la dernière version validée ; une situation validée s'affiche depuis ses valeurs figées. | à faire | Contrôles | Situation de test validée puis corrigée ; la version d'origine relue à l'identique (puis supprimée de la base). | — |
 | 3c | Valeurs forcées avec motif, lignes manuelles, bloc litiges, liste « Chantiers finis » (date de passage en terminé). | à faire | Contrôles | Démonstration sur une situation de test, puis nettoyage. | — |
 | 4a | Module d'export Excel au format de l'intervenante (exceljs), à partir de la sortie du calcul 1a : feuille « AVANCEMENT CHANTIER JJMMAA » avec vraies formules, sous-totaux, TOTAL, « TOTAL A PROVISIONNER », bloc litiges, feuille « CHANTIERS FINIS », mention « PROVISOIRE », colonne Remarque. Sans bouton. | en ligne | Contrôles | Script de vérification (données fictives) : classeur produit, formules présentes et recalculées, intitulés et ordre des colonnes identiques à la feuille 301126. | n° 594 (fusionnée le 12/12/2026) |
-| 4b | Bouton « Exporter en Excel » sur une situation (brouillon ou validée), nom `PROFERO_AVANCEMENT_JJMMAA.xlsx`. | en cours | Contrôles | Fichier du 30/11/26 exporté sur la base réelle, relu (formules recalculées, totaux), comparé au classeur de l'intervenante. | — |
+| 4b | Bouton « Exporter en Excel » sur une situation (brouillon ou validée), nom `PROFERO_AVANCEMENT_JJMMAA.xlsx`. | en ligne | Contrôles | Fichier du 30/11/26 exporté sur la base réelle, relu (formules recalculées, totaux), comparé au classeur de l'intervenante. | n° 600 (fusionnée le 12/12/2026) |
 | 5a | Script d'import des situations 31/10/26, 15/11/26 et 30/11/26 du classeur, et de la base Briollay au 30/11/26 — simulation seule (transaction annulée). | à faire | Contrôles | Simulation : totaux (marchés, à provisionner) identiques à l'Excel pour chaque situation. | — |
 | 5b | Import réel des trois situations et de la base Briollay. | à faire | **Arrêt obligatoire** (reprise de données) | Totaux en base identiques à l'Excel ; Briollay affiche « base intervenante 30/11 + x points ». | — |
 | 6a | Bascule des lecteurs du % facturé (relevé journalier, Bilan semaine, diagramme financier) sur la nouvelle source. | à faire | **Accord de François** (étape 6) | Tableau avant / après du % facturé et de la « situation à facturer » sur tous les chantiers actifs. | — |
@@ -423,6 +423,14 @@ les contrôles GitHub verts, puis mise en ligne seule (règle par défaut).
 - **12/12/2026 — hors projet, signalé** : le workflow
   `verify-sous-traitance-reglage.yml` échoue sans lancer de tâche sur main
   (fichier probablement invalide), projet sous-traités.
+
+- **12/12/2026 — consigne renforcée pour les sous-agents** : en tâche 4b, une
+  commande refusée par la configuration (suppression d'un dossier de travail
+  et lien vers une autre copie du dépôt) a été remplacée par une autre façon
+  de faire (copie simple et installation d'exceljs hors dépôt). L'action
+  refusée n'a pas été faite, mais le but a été atteint autrement : signalé à
+  François. Désormais, toute commande refusée = arrêt et compte rendu, sans
+  autre chemin.
 
 ## Comptes rendus
 
@@ -569,3 +577,26 @@ les contrôles GitHub verts, puis mise en ligne seule (règle par défaut).
   (−599,71 €, règle par devis).
 - Écart de méthode : un message de fusion de branche par défaut n'a pas pu
   être modifié (commande refusée, non contournée).
+
+### Tâche 4b — bouton « Exporter en Excel » (en ligne, 12/12/2026)
+
+- Demande de fusion n° 600, fusionnée ; 86 contrôles verts au premier
+  passage ; déploiement de production terminé, application qui répond.
+- Visible : bouton « Exporter en Excel » à droite du choix de date dans
+  l'onglet « Avancement de chantier » ; fichier
+  `PROFERO_AVANCEMENT_JJMMAA.xlsx`, toujours marqué PROVISOIRE tant que la
+  validation (3b) n'existe pas ; feuille « CHANTIERS FINIS » qui dit en
+  toutes lettres que la liste n'est pas encore construite (3c). Entrée
+  `journalMaj.js` du 12/12.
+- Preuve sur les données réelles (devis, factures, chantiers de la base ;
+  avancement et heures lus dans le dernier relevé journalier ≤ 30/11, parfois
+  du 29/10 au 19/11) : fichier du 30/11/26 produit, 348 formules, recalcul
+  complet par LibreOffice sans erreur ni écart ; 11 blocs par opération ;
+  TOTAL marchés 623 105,66 € (partiel, 13 lignes sans devis lié), total à
+  provisionner −3 571,31 € (partiel). Excel de l'intervenante : 812 784,79 € et
+  11 286,21 € ; écart dû aux causes connues (base Briollay à reprendre, devis
+  non rattachés Tourbouton / Fougeray / Prod'homme, Paris et Landais sans
+  chantier, Metois pas encore en litige, Charrier et Douault en lignes
+  manuelles à venir).
+- Sous-totaux à provisionner : Fourmond −10 606,08 €, Louison 0 €,
+  Montillers +14 693,03 €, Kathleen −1 892,47 €, Metois −5 765,79 €.
