@@ -175,13 +175,14 @@ test("4d. bout en bout : A = « #affaire », base à reprendre, pas de situation
 });
 
 // ─── 5. Écran, lectures, droits, journal ────────────────────────────────────
-test("5a. onglet « Avancement de chantier » branché, ancien onglet conservé", () => {
+test("5a. onglet « Avancement de chantier » branché, ancien onglet retiré (tâche 6b)", () => {
   const ef = lire("src/Renovation/EtatsFinanciers.jsx");
   assert.match(ef, /import TableauAvancementSituation from "\.\/TableauAvancementSituation\.jsx"/);
   assert.match(ef, /\{ id: "avancement_situation", label: "Avancement de chantier"/);
-  assert.match(ef, /\{ id: "avancement_chantier", label: "Avancement \(ancien\)"/);
+  assert.ok(!/id: "avancement_chantier"/.test(ef), "ancien onglet saisi à la main retiré");
   assert.match(ef, /<TableauAvancementSituation T=\{T\} acc=\{acc\} \/>/);
-  assert.match(ef, /<AvancementChantierTab/);
+  assert.ok(!/<AvancementChantierTab/.test(ef));
+  assert.match(ef, /conservé en base \(ancien tableau saisi à la main\)/);
 });
 
 test("5b. écran : aucun calcul propre, aucune situation précédente inventée, lectures seules", () => {

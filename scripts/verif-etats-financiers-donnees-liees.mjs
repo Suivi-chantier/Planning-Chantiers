@@ -1,10 +1,9 @@
 #!/usr/bin/env node
-// Vérifie les colonnes INFORMATIVES ajoutées à l'onglet « Avancement chantier »
-// des États financiers :
+// Vérifie les colonnes INFORMATIVES ajoutées à l'ancien onglet « Avancement
+// chantier » des États financiers (onglet retiré en tâche 6b, 12/12/2026) :
 //   1. les règles pures de src/Renovation/avancementDonneesLiees.mjs ;
-//   2. par analyse statique, que l'écran se contente de LIRE — pas d'écriture
-//      dans les deux tables, pas de colonne hors périmètre, pas de `phasages`,
-//      et surtout aucune contamination de la saisie du comptable.
+//   2. par analyse statique, que l'ancien onglet et ses lectures ont bien
+//      disparu de l'écran.
 //
 // Aucun réseau, aucune base, aucune migration, aucun déploiement.
 //   node scripts/verif-etats-financiers-donnees-liees.mjs
@@ -169,78 +168,19 @@ test("affichage : sans donnée, l'infobulle l'explique au lieu de rester muette"
 });
 
 // ═══════════════════════════════════════════════════════════════════════════
-// 5. ÉCRAN — lecture seule, et rien de plus
+// 5. ÉCRAN — l'ancien onglet « Avancement (ancien) » est retiré (tableau
+//    d'avancement des situations, tâche 6b, 12/12/2026). Ces règles restent
+//    utilisées par l'assistant IA (api/_ia/renovation/moteurs.js) ; l'écran
+//    des États financiers ne les affiche plus.
 // ═══════════════════════════════════════════════════════════════════════════
 
-test("écran : les deux tables ne sont lues qu'une fois chacune", () => {
-  for (const table of ["chantier_snapshots_hebdo", "chantier_factures_client"]) {
-    const n = (ECRAN.match(new RegExp(`from\\("${table}"\\)`, "g")) || []).length;
-    assert.equal(n, 1, `${table} doit être lue exactement une fois (trouvé ${n})`);
+test("écran : l'ancien onglet et ses colonnes informatives ne sont plus là", () => {
+  assert.ok(!/avancementDonneesLiees/.test(ECRAN), "plus d'import des règles dans l'écran");
+  for (const nom of ["AvancementChantierTab", "ChantierLieSelect", "DonneeLieeCell"]) {
+    assert.ok(!new RegExp(`function ${nom}\\(`).test(ECRAN), `${nom} retiré`);
   }
-});
-
-test("écran : aucune écriture dans les deux tables", () => {
-  for (const table of ["chantier_snapshots_hebdo", "chantier_factures_client"]) {
-    const suite = ECRAN.slice(ECRAN.indexOf(`from("${table}")`)).slice(0, 400);
-    for (const verbe of ["insert", "upsert", "update", "delete"]) {
-      assert.ok(!new RegExp(`\\.${verbe}\\(`).test(suite),
-        `« ${verbe} » ne doit pas suivre la lecture de ${table}`);
-    }
-  }
-});
-
-test("écran : seules les colonnes du périmètre sont demandées", () => {
-  assert.match(ECRAN, /\.select\("chantier_id, week_id, date_snapshot, avancement"\)/);
-  assert.match(ECRAN, /\.select\("chantier_id, date_facture, progbat_situation_number, progbat_achievement, progbat_deal_net_total"\)/);
-  // Hors périmètre : peu fiables, explicitement écartées.
-  assert.ok(!/select\("[^"]*situation_a_facturer/.test(ECRAN), "situation_a_facturer ne doit pas être lue");
-  assert.ok(!/select\("[^"]*\bmarge\b/.test(ECRAN), "marge ne doit pas être lue");
-});
-
-test("écran : la table phasages n'est jamais chargée ici (ouvrages ~473 ko)", () => {
-  assert.ok(!/from\("phasages"\)/.test(ECRAN));
-});
-
-test("écran : le lien est porté par la LIGNE, pas par la période", () => {
-  assert.match(ECRAN, /updateRow\(row\.id, "chantier_id", chantierId\)/);
-  // updateValue écrit dans values[periodId] : il ne doit jamais toucher au lien.
-  assert.ok(!/updateValue\([^)]*"chantier_id"/.test(ECRAN));
-  // Et le lien survit à un rechargement.
-  assert.match(ECRAN, /chantier_id: row\.chantier_id \?\? ""/);
-});
-
-test("écran : les colonnes informatives ne nourrissent jamais la saisie", () => {
-  // avancementReel et pctFacture ne doivent être alimentés que par l'humain.
-  for (const champ of ["avancementReel", "pctFacture"]) {
-    const ecritures = ECRAN.match(new RegExp(`updateValue\\([^)]*"${champ}"[^)]*\\)`, "g")) || [];
-    assert.ok(ecritures.length > 0, `la saisie de « ${champ} » doit exister`);
-    for (const e of ecritures) {
-      assert.match(e, /e\.target\.value/, `« ${champ} » ne doit être écrit que par une frappe : ${e}`);
-    }
-  }
-  // Rien de calculé à partir de terrain/facture ne retourne dans la grille.
-  assert.ok(!/updateValue\([^)]*terrain/.test(ECRAN));
-  assert.ok(!/updateValue\([^)]*facture\./.test(ECRAN));
-});
-
-test("écran : les cellules informatives sont en lecture seule, pas des champs", () => {
-  const debut = ECRAN.indexOf("function DonneeLieeCell");
-  assert.ok(debut > 0, "DonneeLieeCell doit exister");
-  const corps = ECRAN.slice(debut, ECRAN.indexOf("\nfunction ", debut + 10));
-  assert.ok(!/<input|onChange/.test(corps), "la cellule informative ne doit rien laisser saisir");
-});
-
-test("écran : le sélecteur propose toujours de ne relier à rien", () => {
-  const debut = ECRAN.indexOf("function ChantierLieSelect");
-  assert.ok(debut > 0, "ChantierLieSelect doit exister");
-  const corps = ECRAN.slice(debut, ECRAN.indexOf("\nfunction ", debut + 10));
-  assert.match(corps, /<option value="">/, "une option vide doit exister");
-});
-
-test("écran : les deux composants sont déclarés au niveau du module", () => {
-  // Sinon ils seraient recréés à chaque rendu — cf. verif-composants-internes.
-  for (const nom of ["ChantierLieSelect", "DonneeLieeCell"]) {
-    assert.match(ECRAN, new RegExp(`^function ${nom}\\(`, "m"), `${nom} doit être déclaré au niveau du module`);
+  for (const table of ["chantier_releves_journaliers", "chantier_snapshots_hebdo", "chantier_factures_client", "phasages"]) {
+    assert.ok(!ECRAN.includes(`from("${table}")`), `${table} n'est plus lue par l'écran`);
   }
 });
 
