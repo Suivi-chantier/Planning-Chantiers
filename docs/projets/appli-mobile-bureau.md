@@ -80,7 +80,7 @@ Statuts : à faire, en cours, en attente de François, en ligne, bloquée, aband
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
 | 0 | Fichier projet et validation des sections de François | en ligne | François | Réponse de François notée au journal (12/12/2026) | — |
-| 1 | Relevé de départ : chaque page bureau examinée en format téléphone (390 px), défauts classés par page dans `docs/projets/appli-mobile-bureau-releve.md` ; le découpage des étapes 3 et 4 est ajusté d'après ce relevé | à faire | automatique (document seul) | Relevé couvrant toutes les pages bureau de `src/access.js` ; méthode de vérification visuelle retenue pour la suite, notée au journal | — |
+| 1 | Relevé de départ : chaque page bureau examinée en format téléphone (390 px), défauts classés par page dans `docs/projets/appli-mobile-bureau-releve.md` ; le découpage des étapes 3 et 4 est ajusté d'après ce relevé | en ligne (avec le lot) | automatique (document seul) | Relevé couvrant toutes les pages bureau de `src/access.js` ; méthode de vérification visuelle retenue pour la suite, notée au journal | #638 |
 | 2 | Base commune : défilement de toutes les pages, en-têtes / filtres qui passent à la ligne, cibles tactiles ≥ 40 px, fenêtres plein écran sous 640 px ; script `verif-mobile-socle.mjs` | en cours | automatique | Contrôles verts ; chaque page du relevé marquée « défile » ; affichage ordinateur inchangé | #636 → lot #638 |
 | 3 | Opérations : liste et accès à la fiche chantier sur téléphone | en cours | automatique | Contrôles verts ; défauts du relevé pour cette page levés | #635 → lot #638 |
 | 4 | Fiche chantier : onglets et blocs utilisables au doigt | en cours | automatique | Idem | #635 → lot #638 |
@@ -93,7 +93,12 @@ Statuts : à faire, en cours, en attente de François, en ligne, bloquée, aband
 | 11 | Scanner un document | en cours | automatique | Idem | #632 → lot #638 |
 | 12 | Planning mensuel | en cours | automatique | Idem | #629 → lot #638 |
 | 4b | Fiche chantier et Opérations, onglets non revus : Financier, Facturation (fiche) ; Facturation, Chemin de fer, Planifier, Client (opération) ; blocs Exécution / Avenant / Check-list / Fiche sécurité | à faire | automatique | Contrôles verts ; onglets listés traités | — |
-| 13 | Pages de bureau : correctifs minimaux de lisibilité (peut être découpée après le relevé) | à faire | automatique | Plus aucun défaut « bloquant » au relevé | — |
+| 2b | Fenêtres : règle commune « plein écran sous 640 px » pour les ~70 fenêtres sans hauteur maximale ni défilement (relevé §fenêtres), conversion par lots de pages ; seuils mobiles alignés sur `useIsMobile` (860 px Planning commandes) | à faire | automatique | Contrôles verts ; fenêtres du relevé tenant dans 390 × 844 (rendu fictif) | — |
+| 13a | Pages de bureau : Journal des MAJ, Justificatifs, Inventaire (contrôle) + défauts ordinateur de Suggestions de matériaux (ne défile pas) et Guide ouvrages (bas coupé) | à faire | automatique | Plus aucun bloquant au relevé | — |
+| 13b | Réglages (onglets `.atab` 27 px, 19 fenêtres) | à faire | automatique | Défauts du relevé levés | — |
+| 13c | Chiffrage et bibliothèques | à faire | automatique | Idem | — |
+| 13d | Achats et finance (Commandes, Rapprochement, Encours, BL, Banque, États financiers) | à faire | automatique | Idem | — |
+| 13e | Équipe, Qualité des comptes rendus, Planning commandes, Phasage, Plans | à faire | automatique | Idem | — |
 | 14 | Synthèse de fin de projet | à faire | — | Synthèse écrite ici et dans la conversation | — |
 
 ## Journal des décisions
@@ -141,6 +146,15 @@ Statuts : à faire, en cours, en attente de François, en ligne, bloquée, aband
 - **12/12/2026** — Retours de François sur deux idées hors périmètre, à lui
   proposer plus tard : filtres sur la page Alertes ; afficheur de photos dans
   la page (Notes des ouvriers) au lieu d'un nouvel onglet.
+
+- **12/12/2026** — Relevé terminé (tâche 1, `appli-mobile-bureau-releve.md`) :
+  33 pages, 31 défilaient déjà, 3 bloquants (Suggestions de matériaux, Guide
+  ouvrages, fiche d'un compte rendu dans Validation) — tous traités par le
+  lot #638 —, 63 gênants. Méthode de vérification visuelle retenue : rendu
+  de l'application avec un faux Supabase et des données fictives (annexe A
+  du relevé), captures nommées `*-fictif.png`. Tâche 13 découpée en 13a–13e
+  comme le relevé le propose ; ajout de la tâche 2b (fenêtres), la base
+  commune n'ayant pas posé de règle générale pour les fenêtres.
 
 ## Comptes rendus
 
