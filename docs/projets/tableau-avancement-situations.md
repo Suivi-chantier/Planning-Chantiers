@@ -283,8 +283,8 @@ les contrôles GitHub verts, puis mise en ligne seule (règle par défaut).
 | 3c | Valeurs forcées avec motif, lignes manuelles, bloc litiges, liste « Chantiers finis » (date de passage en terminé). | à faire | Contrôles | Démonstration sur une situation de test, puis nettoyage. | — |
 | 4a | Module d'export Excel au format de l'intervenante (exceljs), à partir de la sortie du calcul 1a : feuille « AVANCEMENT CHANTIER JJMMAA » avec vraies formules, sous-totaux, TOTAL, « TOTAL A PROVISIONNER », bloc litiges, feuille « CHANTIERS FINIS », mention « PROVISOIRE », colonne Remarque. Sans bouton. | en ligne | Contrôles | Script de vérification (données fictives) : classeur produit, formules présentes et recalculées, intitulés et ordre des colonnes identiques à la feuille 301126. | n° 594 (fusionnée le 12/12/2026) |
 | 4b | Bouton « Exporter en Excel » sur une situation (brouillon ou validée), nom `PROFERO_AVANCEMENT_JJMMAA.xlsx`. | en ligne | Contrôles | Fichier du 30/11/26 exporté sur la base réelle, relu (formules recalculées, totaux), comparé au classeur de l'intervenante. | n° 600 (fusionnée le 12/12/2026) |
-| 5a | Script d'import des situations 31/10/26, 15/11/26 et 30/11/26 du classeur, et de la base Briollay au 30/11/26 — simulation seule (transaction annulée). | en cours | Contrôles | Simulation : totaux (marchés, à provisionner) identiques à l'Excel pour chaque situation. | — |
-| 5b | Import réel des trois situations et de la base Briollay. | à faire | **Arrêt obligatoire** (reprise de données) | Totaux en base identiques à l'Excel ; Briollay affiche « base intervenante 30/11 + x points ». | — |
+| 5a | Script d'import des situations 31/10/26, 15/11/26 et 30/11/26 du classeur, et de la base Briollay au 30/11/26 — simulation seule (transaction annulée). | en ligne | Contrôles | Simulation : totaux (marchés, à provisionner) identiques à l'Excel pour chaque situation. | n° 603 (fusionnée le 12/12/2026) |
+| 5b | Import réel des trois situations et de la base Briollay. | en attente de François | **Arrêt obligatoire** (reprise de données) | Totaux en base identiques à l'Excel ; Briollay affiche « base intervenante 30/11 + x points ». | — |
 | 6a | Bascule des lecteurs du % facturé (relevé journalier, Bilan semaine, diagramme financier) sur la nouvelle source. | à faire | **Accord de François** (étape 6) | Tableau avant / après du % facturé et de la « situation à facturer » sur tous les chantiers actifs. | — |
 | 6b | Retrait de l'ancien onglet saisi à la main ; bloc `etats_financiers` conservé en base. Entrée dans `journalMaj.js`. | à faire | Contrôles | Ancien onglet absent, bloc JSON toujours présent en base. | — |
 
@@ -460,6 +460,21 @@ les contrôles GitHub verts, puis mise en ligne seule (règle par défaut).
   la colonne D de la feuille du 30/11 contient les avancements du 31/10, pas
   ceux du 15/11 ; le chaînage 31/10 → 15/11 → 30/11 du fichier projet est
   appliqué et les lignes concernées sont signalées.
+
+- **12/12/2026 — tâche 5a en ligne ; arrêt obligatoire avant 5b (import
+  réel).** Question posée à François :
+  > J'importe pour de vrai les situations du 31/10, du 15/11 et du 30/11
+  > telles qu'écrites dans les classeurs (y compris la colonne « avancement
+  > précédent » du 30/11, qui reprend le 31/10 au lieu du 15/11), plus la base
+  > Briollay au 30/11 ?
+  Éléments : totaux simulés identiques à l'Excel (sauf le TOTAL marchés du
+  30/11, +5 954,65 € : l'Excel oublie deux lignes) ; aucune ligne manuelle ;
+  10 lignes dont l'« avancement précédent » du 30/11 diffère du 15/11 ;
+  montants de l'Excel repris tels quels même quand ils diffèrent du devis
+  (Fougeray communs 11 796 € contre 4 747,56 € ; Fourmond communs au 15/11
+  8 916,54 € contre 5 916,54 €). Recommandation : importer tel quel (c'est ce
+  qui a été présenté en réunion), les écarts restent signalés dans la source
+  de chaque case.
 
 ## Comptes rendus
 
@@ -698,3 +713,38 @@ les contrôles GitHub verts, puis mise en ligne seule (règle par défaut).
   compte ouvrier réel (ouvrier : rien vu, création refusée), rien n'est
   resté en base. Vérifiée après application (19 policies). La lecture depuis
   l'écran sera constatée en 3b.
+
+### Tâche 5a — reprise des situations de l'intervenante, simulation (en ligne, 12/12/2026)
+
+- Demande de fusion n° 603, fusionnée ; 29 contrôles verts (un rouge dû aux
+  données fictives du nouveau script, corrigé) ; déploiement de production
+  terminé. Aucune écriture réelle en base.
+- Module `src/Renovation/importSituationExcel.mjs` et script
+  `scripts/import-situations-intervenante.mjs` (simulation par défaut ; mode
+  `--appliquer` jamais lancé). Rapprochement ligne → devis ProGBat par n°
+  d'affaire et montant, puis « LOT n », somme des devis d'une affaire, nom de
+  chantier ; sinon ligne manuelle.
+- Simulation sur la vraie base (en-têtes des 3 situations, lignes et cases
+  du 30/11, 7 bases Briollay) terminée par annulation ; 31/10 et 15/11
+  complets éprouvés sur une base locale en transaction annulée (2 790 cases,
+  0 différence avec le module). Tables de situations comptées à 0 après.
+- Totaux (classeur de l'intervenante → simulé) :
+
+| Situation | Marchés HT Excel | Simulé | À provisionner Excel | Simulé |
+|---|---|---|---|---|
+| 31/10/26 | 889 210,95 € | 889 210,95 € | 73 229,81 € | 73 229,81 € (partiel) |
+| 15/11/26 | 807 603,90 € | 807 603,90 € | 96 870,77 € | 96 870,77 € (partiel) |
+| 30/11/26 | 812 784,79 € | 818 739,44 € | 11 286,21 € | 11 286,21 € (partiel) |
+
+- Écart du 30/11 : le TOTAL de l'Excel oublie le faux plafond Kathleen et
+  Landais (5 954,65 €). « Partiel » : Fougeray sans montant à provisionner
+  dans l'Excel (inconnu, jamais 0).
+- Aucune ligne manuelle : Charrier (somme des 5 devis de l'affaire #37) et
+  Douault (#51) retrouvés ; 17 à 18 lignes par situation ont un devis mais
+  pas de chantier dans l'appli.
+- Bases Briollay au 30/11/26 : lots 1 à 7 = 78, 82, 74, 71, 77, 22, 22 % ;
+  facturé 68 %, acompte 71 %.
+- Anomalies du classeur notées dans la source des cases : I = F × H sur
+  Briollay ; colonnes I de Paris, Prod'homme, Landais, Condamnation ;
+  sous-totaux Fougeray ; totaux F du 31/10 (Douault, Fougeray), du 15/11
+  (Fougeray), du 30/11 (lignes 46 à 52) ; E31 du 30/11 = 8 000 %.
