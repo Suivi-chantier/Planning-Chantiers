@@ -405,8 +405,8 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
     // Entrées et appel de computeChantierFinance : financeParChantier
     // (financeOperations.mjs), le même que l'Invest (lot 4 des Passerelles).
     const etatsFinanciers = etat.cfg.etats_financiers || null;
+    const finances = financeParChantier({ donnees: etat, chantiers, aujourdhui: new Date().toISOString().slice(0, 10), reglagesMarges });
     const aujourdhui = new Date().toISOString().slice(0, 10);
-    const finances = financeParChantier({ donnees: etat, chantiers, aujourdhui, reglagesMarges });
     const out = {};
     etat.phasages.forEach((ph) => {
       const finance = finances[ph.chantier_id];

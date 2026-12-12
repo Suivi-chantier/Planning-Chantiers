@@ -189,7 +189,7 @@ await test("lecteurs : plus de % facturé lu par nom dans l'ancien bloc ; bloc c
     .forEach((p) => assert.match(lire(p), /recettesProgbat: recettesPourDiagramme\(/, p));
   assert.match(lire("src/Renovation/EtatsFinanciers.jsx"), /const KEY = "etats_financiers"/, "ancien bloc toujours lisible");
   const mod = lire("src/Renovation/pctFactureChantier.mjs");
-  assert.ok(!/supabase|new Date\s*\(|Date\.now/.test(mod.replace(/^\/\/.*$/gm, "")), "module pur");
+  assert.ok(!/supabase|new Date\s*\(\s*\)|Date\.now/.test(mod.replace(/^\/\/.*$/gm, "")), "module pur (aucun accès base, aucune horloge)");
   assert.match(lire("src/Renovation/pctFactureChantier.js"), /export \* from "\.\/pctFactureChantier\.mjs"/);
 });
 
