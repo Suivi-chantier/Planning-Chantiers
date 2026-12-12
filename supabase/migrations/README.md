@@ -552,3 +552,14 @@ fonction serveur `sous-traitant-depot` (déployée le 12/12/2026).
 Retour arrière : `sql/202612_sous_traitant_envois_rollback.sql`.
 Vérification : `node scripts/verif-envois-sous-traitant.mjs`.
 Fichier préparé sous 20261212180000, renommé.
+
+`20261212100711_collaborateurs_seulement_4_tables.sql` — appliquée le
+12/12/2026 après accord de François (droits d'accès) : pose
+`profero_collaborateurs_seulement` sur les 4 tables qui ne l'avaient pas
+(`facture_couts_chantiers`, `avoirs_fournisseurs_imputations`,
+`_tmp_import_combree`, `planning_cells_sauvegarde_w51_20261211`) et retire
+les droits d'anon et authenticated sur les deux dernières (tables de travail).
+Aucune donnée modifiée. Vérifié après : plus aucune table de public sans la
+policy. Retour arrière : `sql/202612_collaborateurs_seulement_4_tables_rollback.sql`.
+Vérification : `node scripts/verif-collaborateurs-seulement-4-tables.mjs`.
+Fichier préparé sous 20261212200000, renommé.

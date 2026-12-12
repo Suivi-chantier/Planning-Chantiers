@@ -32,6 +32,14 @@ export const JOURNAL_MAJ = [
   },
   {
     date: "2026-12-12",
+    type: "amelioration",
+    titre: "États financiers : l'ancien tableau d'avancement saisi à la main est retiré ; son historique est conservé",
+    pages: [{ id: "etats-financiers", label: "États financiers" }],
+    quoi: "L'onglet « Avancement (ancien) », où l'avancement et le % facturé de chaque chantier étaient recopiés à la main chaque mois, disparaît : l'onglet « Avancement de chantier », calculé par l'application, le remplace. Plus de double saisie, et plus de risque de lire deux chiffres différents pour le même chantier. Rien n'est effacé : les tableaux saisis du 31/12/25 au 31/05/26 restent enregistrés tels quels.",
+    comment: "États financiers → Avancement de chantier : une mention en bas de l'onglet rappelle que l'historique 31/12/25 → 31/05/26 est conservé (ancien tableau saisi à la main). Les onglets Frais généraux et Achat, et leur bouton Sauvegarder, fonctionnent comme avant ; la sauvegarde ne touche plus à cet historique. La synthèse PDF de la page ne reprend plus l'ancien tableau.",
+  },
+  {
+    date: "2026-12-12",
     type: "nouveaute",
     titre: "Avenants : un nouveau chantier peut être déclaré « avenant » d'un chantier existant",
     pages: [{ id: "info-client", label: "Chiffrage" }, { id: "operations", label: "Opérations" }, { id: "chantiers", label: "Fiche chantier" }],

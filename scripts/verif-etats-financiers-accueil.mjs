@@ -23,14 +23,36 @@ test("1. Bandeau et onglets en pastilles", () => {
   assert.match(EF, /value=\{activeTab\} onChange=\{setActiveTab\}/);
 });
 
-// Tableau d'avancement des situations, tâche 1b (12/12/2026) : nouvel onglet
-// « Avancement de chantier » (tableau calculé) ; l'ancien onglet saisi à la
-// main reste, renommé « Avancement (ancien) », jusqu'à la tâche 6b.
-test("2. Mêmes onglets qu'avant (+ tableau d'avancement calculé)", () => {
-  for (const [id, label] of [["frais_generaux", "Frais généraux"], ["avancement_situation", "Avancement de chantier"], ["avancement_chantier", "Avancement (ancien)"], ["achat", "Achat"], ["situation", "Situation"], ["analyse_financiere", "Analyse financière"]]) {
+// Tableau d'avancement des situations : tâche 1b (12/12/2026) nouvel onglet
+// « Avancement de chantier » (tableau calculé) ; tâche 6b (12/12/2026) retrait
+// de l'ancien onglet saisi à la main « Avancement (ancien) ».
+test("2. Onglets : tableau d'avancement calculé, ancien onglet retiré", () => {
+  for (const [id, label] of [["frais_generaux", "Frais généraux"], ["avancement_situation", "Avancement de chantier"], ["achat", "Achat"], ["situation", "Situation"], ["analyse_financiere", "Analyse financière"]]) {
     assert.ok(EF.includes(`{ id: "${id}", label: "${label}"`), label);
     assert.ok(EF.includes(`activeTab === "${id}"`), id);
   }
+  assert.ok(!EF.includes("avancement_chantier"), "onglet « Avancement (ancien) » retiré");
+  assert.ok(!EF.includes("Avancement (ancien)"));
+  for (const mort of ["AvancementChantierTab", "normalizeAvancement", "DEFAULT_AVANCEMENT", "addAvancementPeriod", "removeAvancementPeriod", "setAvancement", "avancementDonneesLiees"]) {
+    assert.ok(!EF.includes(mort), `code de l'ancien onglet retiré : ${mort}`);
+  }
+  assert.match(EF, /Historique 31\/12\/25 → 31\/05\/26 conservé en base \(ancien tableau saisi à la main\)/);
+});
+
+test("2b. Le bloc etats_financiers garde son historique : la sauvegarde ne remplace que months et achat", () => {
+  const debut = EF.indexOf("const save = async () => {");
+  assert.ok(debut > 0);
+  const corps = EF.slice(debut, EF.indexOf("const updateField", debut));
+  // Relecture du bloc en base juste avant d'écrire, abandon si elle échoue.
+  assert.match(corps, /\.from\("planning_config"\)\s*\.select\("value"\)\s*\.eq\("key", KEY\)/);
+  assert.match(corps, /if \(erreurLecture\) \{[\s\S]{0,300}return;/);
+  // Toutes les clés en base sont conservées ; seules months et achat sont remplacées.
+  assert.match(corps, /value: \{ \.\.\.\(blocEnBase\?\.value \|\| \{\}\), months, achat \}/);
+  assert.ok(!/avancement/.test(corps), "la sauvegarde ne touche pas à l'historique « avancement »");
+  // Une seule écriture dans toute la page.
+  assert.equal((EF.match(/\.(upsert|insert|update|delete)\(/g) || []).length, 1, "une seule écriture");
+  // Le PDF de synthèse ne reprend plus l'ancien tableau.
+  assert.ok(!/section-title">Avancement de chantier/.test(EF));
 });
 
 test("3. Mêmes actions : PDF, Sauvegarder, état de la sauvegarde", () => {
