@@ -250,9 +250,9 @@ pas les toucher). Tout écart sur un chantier interne est un arrêt.
 | 7 | Planning semaine et mensuel : barre « Sous-traitant X » sur les dates d'intervention à la place du chantier | en ligne (12/12/2026 : 87 contrôles verts, fusion, déploiement réussi, application ouverte) | Auto | PROD'HOMME absent du planning ouvriers, barre visible (fin de l'étape 4) | #585 |
 | 8 | Rapprochement des factures : fournisseur sous-traitant → nature `sous_traitance` proposée, imputation au chantier, aucune alerte de TVA en franchise ou autoliquidation | en ligne (12/12/2026 : 85 contrôles verts, fusion, déploiement réussi, application ouverte) | Auto | Facture d'essai du sous-traitant de PROD'HOMME imputée sans écart (étape 5) | #582 |
 | 9 | Reprise de PROD'HOMME : passage en sous-traité des deux chantiers, remplacement des tâches sans nom par l'avancement manuel aux mêmes % ; simulation puis **arrêt** | en cours (simulation ; arrêt avant application) | **Arrêt** : reprise de données | Simulation : 77 % et 10 404 € de production identiques avant / après | — |
-| 10 | Base : rôle `sous_traitant`, comptes rattachés à une fiche fournisseur, étiquette du jeton hors collaborateurs, ouverture table par table sans les prix ; `verif-isolement-sous-traitant.mjs` | en attente de François (accord sur les droits d'accès et 5 questions, voir comptes rendus) | **Arrêt** : droits d'accès | Script d'isolement vert, présenté à François avant application | #589 (brouillon) |
-| 11 | Réglages : création des accès sous-traitant (rôle, fiche fournisseur, trois modes de connexion), désactivation immédiate | à faire | **Arrêt** : rôles / `access.js` | Accès du sous-traitant de PROD'HOMME créé, connexion par les trois modes | — |
-| 12 | Espace sous-traitant (téléphone) : liste de ses chantiers, fiche sans prix, saisie de l'avancement | à faire | Auto (arrêt si droits) | Peinture à 50 % saisie par le sous-traitant, son nom au journal | — |
+| 10 | Base : rôle `sous_traitant`, comptes rattachés à une fiche fournisseur, étiquette du jeton hors collaborateurs, ouverture table par table sans les prix ; `verif-isolement-sous-traitant.mjs` | en ligne (12/12/2026 : accord de François, migration 20261212065940 appliquée, 21 contrôles verts dont l'isolement, fusion, déploiement réussi, application ouverte) | **Arrêt** : droits d'accès | Script d'isolement vert, présenté à François avant application | #589 |
+| 11 | Réglages : création des accès sous-traitant (rôle, fiche fournisseur, trois modes de connexion), désactivation immédiate | en cours (arrêt si rôles ou access.js) | **Arrêt** : rôles / `access.js` | Accès du sous-traitant de PROD'HOMME créé, connexion par les trois modes | — |
+| 12 | Espace sous-traitant (téléphone) : liste de ses chantiers, fiche sans prix, saisie de l'avancement | en cours (+ champ consignes ; arrêt pour l'ajout des consignes à la fonction du sous-traitant) | Auto (arrêt si droits) | Peinture à 50 % saisie par le sous-traitant, son nom au journal | — |
 | 13 | Espace sous-traitant : photos et compte rendu de journée, dépôt de factures et documents (arrivée dans le rapprochement) | à faire | Arrêt si nouveau bucket ou policy | Facture déposée visible dans le rapprochement (fin de l'étape 9) | — |
 
 ## Journal des décisions
@@ -456,7 +456,7 @@ pas les toucher). Tout écart sur un chantier interne est un arrêt.
 - Chantiers internes : planning identique. Contrôles : 87 sur 87 verts ;
   fusion, déploiement réussi, application ouverte.
 
-### Tâche 10 — en attente de François (demande de fusion #589, brouillon)
+### Tâche 10 — en ligne le 12/12/2026 (demande de fusion #589)
 
 Arrêt obligatoire : modification des droits d'accès. Rien n'est appliqué en
 base, rien n'est fusionné.
@@ -655,3 +655,15 @@ Le chantier est aujourd'hui « Interne » en base. On le calcule comme s'il éta
 
 Explication affichée (sous-traité, montant fictif) : 13 500 € − 9 000 € (montant sous-traité) = 4 500 €
 Alerte sans montant : Chantier sous-traité : montant sous-traité non renseigné. Marge prévue, à terminaison et probable non calculables.
+
+Suite de la tâche 10 (12/12/2026, après l'accord de François) :
+- Vérifié avant : objets absents en base, dépendances présentes, attributs
+  du hook de connexion identiques à la production ; SQL relu en entier.
+- Migration `20261212065940_acces_sous_traitant` appliquée. Après : version
+  enregistrée ; hook rejoué sur les vrais comptes : 16 collaborateurs sur 16
+  et 2 clients Invest sur 2 reçoivent la même étiquette qu'avant ; faux jeton
+  sous-traitant sans compte (transaction annulée) : 0 chantier, 0 phasage,
+  0 fournisseur lus, fonctions refusées. Aucun compte sous-traitant créé.
+- Contrôles : 21 sur 21 verts, dont la preuve d'isolement ; fusion,
+  déploiement réussi, application ouverte.
+
