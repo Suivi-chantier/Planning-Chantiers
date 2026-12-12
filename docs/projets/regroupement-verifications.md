@@ -93,8 +93,8 @@ Statuts : à faire, en cours, en attente de François, en ligne, bloquée, aband
 | 3 | Série unique « Vérifications » : travaux `rapides-1/2/3` (une étape nommée par script) + travail final `verify` qui échoue si un travail a échoué ou a été ignoré ; essai d'un lot volontairement rouge ; filet adapté ; retrait des séries « sans préparation » remplacées | en ligne | automatique | Filet vert ; essai rouge = fusion bloquée ; 115 séries retirées | #634 |
 | 4 | Travail `base-embarquee` (une installation PGlite partagée) dans la série unique ; retrait des séries remplacées | en ligne | automatique | Idem | #640 |
 | 5 | Travail `construction` (un seul `npm ci` + une seule construction, + scripts qui ont besoin de `npm ci`) ; retrait des séries remplacées | en ligne | automatique | Idem | #641 |
-| 6 | Cas particuliers restants (factures v2, copies des Edge Functions, `git fetch`…) et code mort (étape passerelles lot 4 liée à une ancienne branche) ; regroupement des séries arrivées pendant le projet (9 `verify-mobile-*`…) et ajout de leurs commandes à l'inventaire | en cours | automatique | Plus aucune série isolée hors cas justifiés au journal | — |
-| 7 | Nouvelle règle dans `CLAUDE.md` et `docs/projets/_modele.md` | à faire | François | Accord de François noté au journal | — |
+| 6 | Cas particuliers restants (factures v2, copies des Edge Functions, `git fetch`…) et code mort (étape passerelles lot 4 liée à une ancienne branche) ; regroupement des séries arrivées pendant le projet (9 `verify-mobile-*`…) et ajout de leurs commandes à l'inventaire | en ligne | automatique | Plus aucune série isolée hors cas justifiés au journal | #644 |
+| 7 | Nouvelle règle dans `CLAUDE.md` et `docs/projets/_modele.md` | en attente de François | François | Accord de François noté au journal | — |
 
 Points d'attention relevés en préparant (12/12/2026) :
 
@@ -173,6 +173,14 @@ Points d'attention relevés en préparant (12/12/2026) :
   totale. Ajout à la tâche 6 : couper les lots de plus de ~110 s pour viser
   ~2 min, en restant sous 20 travaux (la limite de GitHub en parallèle).
 
+- 12/12/2026 — Tâche 6 : `verif-invest-dossiers-t1` est une seule
+  vérification de 84 à 111 s : le lot qui la contient ne peut pas descendre
+  sous ~2 min sans toucher au script (hors périmètre : on déplace, on ne
+  réécrit pas). Objectif « 1 à 2 min » donc atteint à ~2 min 20 – 2 min 40,
+  avec ~30 % de variation d'une exécution à l'autre.
+- 12/12/2026 — Question posée à François pour la tâche 7 (voir compte rendu
+  de la tâche 6).
+
 ## Comptes rendus
 
 **Tâche 1 — en ligne (#626).** Inventaire : 179 séries déclenchées sur une
@@ -211,4 +219,30 @@ de fusion (contre 179 au départ). Mesure sur `main` (push 49de9b0) :
 « Vérifications » 3 min 17, 12 lots en parallèle sans attente ; toutes les
 vérifications tournent désormais sur chaque demande de fusion (avant :
 seulement celles dont les fichiers étaient touchés).
+
+**Tâche 6 — en ligne (#644).** 19 séries de plus regroupées (factures v2,
+planning baseline v1 avec sa base de test en version 0.3 dans un lot à part,
+passerelles lot 4, et 16 séries « téléphone » arrivées pendant le projet,
+dont 7 pendant la tâche elle-même). 16 commandes ajoutées à l'inventaire
+(381 au total), 8 scripts adaptés. Lots rééquilibrés : 16 lots + le contrôle
+final. Il ne reste que deux séries déclenchées sur une demande de fusion :
+« Vérifications » et le filet. Durée de la série complète : 2 min 37 s
+(2 min 23 s sur la tête précédente), contre 3 min 17 s après la tâche 5.
+L'étape « passerelles lot 4 » liée à une ancienne branche (code mort) est
+recopiée telle quelle et toujours protégée par le filet.
+
+**Arrêt — tâche 7 en attente de François.** Pendant le projet, 16 nouvelles
+séries isolées sont arrivées par d'autres travaux : sans règle écrite, le
+nombre remontera. Proposition :
+- dans `CLAUDE.md`, section « Conventions », remplacer « branchés dans un
+  workflow de `.github/workflows/` » par « branchés comme une étape de
+  `.github/workflows/verifications.yml`, dans le lot qui convient (rapides,
+  base embarquée, dépendances, construction) ; on ne crée plus de nouvelle
+  série de vérification » ;
+- même phrase dans `docs/projets/_modele.md` si besoin ;
+- le filet échoue si une nouvelle série `verify-*` apparaît, avec un message
+  qui dit où ajouter la vérification.
+
+Question : « D'accord pour écrire cette règle dans CLAUDE.md et la faire
+respecter par le filet ? » (oui / non).
 
