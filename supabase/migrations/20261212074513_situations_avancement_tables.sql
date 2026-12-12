@@ -74,6 +74,8 @@
 -- Conventions : pourcentages en FRACTIONS (0,74 = 74 %), montants en euros HT,
 -- auteurs = adresse e-mail (comme avancement_journal.auteur), dates de
 -- situation = fin de journée.
+-- Appliquée le 12/12/2026 (version 20261212074513), vérifiée avant (objets absents)
+-- et après (enregistrée, RLS + policy sur les 7 tables, application qui répond).
 -- Retour arrière : drop table des sept tables, dans l'ordre inverse.
 -- ============================================================================
 
@@ -170,7 +172,7 @@ create table public.situations_avancement_valeurs (
   constraint situations_avancement_valeurs_type_check check (
     case when colonne in ('A', 'B') then valeur is null else valeur_texte is null end),
   -- une case inconnue ou sans objet ne porte aucun chiffre ; une case connue en porte un
-  constraint situations_avancement_valeurs_etat_check check (
+  constraint situations_avancement_valeurs_inconnue_sans_chiffre check (
     case when etat in ('inconnue', 'non_applicable') then valeur is null and valeur_texte is null
          else valeur is not null or valeur_texte is not null end),
   -- forcée : motif obligatoire non vide
