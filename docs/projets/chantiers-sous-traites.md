@@ -245,7 +245,7 @@ pas les toucher). Tout écart sur un chantier interne est un arrêt.
 | 3 | Opération : raccourci « Tout sous-traiter », badge « Sous-traitée / Partiellement sous-traitée » dans l'en-tête et la liste des opérations | en cours | Auto | Badge visible sur PROD'HOMME (fin de l'étape 1) | — |
 | 4 | Phasage d'un chantier sous-traité : % saisi par ouvrage, écrit par une tâche unique gérée par l'application et le circuit existant (sauvegarde du phasage, journal d'avancement) ; pas de colonne Tâches ni de « Préparer le chantier » ; `verif-*` + entrée `journalMaj.js` | en cours | Auto ; arrêt si la contrainte `source` du journal doit changer de sens | Production et avancement calculés par les modules existants bougent comme attendu (étape 2) | — |
 | 5 | Marge du sous-traité dans `chantierFinance.mjs` (prévue = vendu HT − contrat, « montant sous-traité non renseigné » sinon ; réelle = production − coûts `sous_traitance`) et branchement fiche, opération, Bilan, relevés ; 0 heure vendue / prévue sans ratio | à faire | Chiffres financiers : tableau avant / après, **0 € et 0 point** sur les chantiers internes | Tableau avant / après sur les vrais chantiers (étape 3) | — |
-| 6 | Règle « réservé à nos équipes » à côté de `chantierActif.mjs` : chantier sous-traité retiré de la validation de fin de journée, des objectifs de la semaine, des heures et pointages, des commandes à passer, de l'espace ouvrier | en cours | Auto | Chantier sous-traité absent de ces écrans, présent dans opérations / facturation / visites / Bilan | — |
+| 6 | Règle « réservé à nos équipes » à côté de `chantierActif.mjs` : chantier sous-traité retiré de la validation de fin de journée, des objectifs de la semaine, des heures et pointages, des commandes à passer, de l'espace ouvrier | en ligne (12/12/2026 : 90 contrôles verts, fusion, déploiement réussi, application ouverte) | Auto | Chantier sous-traité absent de ces écrans, présent dans opérations / facturation / visites / Bilan | #580 |
 | 6b | Copie des chantiers tenue par la base pour l'espace ouvrier (`refonte_miroir_chantiers`, liste de « J'ai fait autre chose » et « Heures indirectes ») : y ajouter le mode d'exécution, pour que le chantier sous-traité en sorte aussi | à faire | Migration qui réécrit une fonction (non SECURITY DEFINER) et la copie : vérifications et sauvegarde de CLAUDE.md | Chantier sous-traité absent de ces deux listes | — |
 | 7 | Planning semaine et mensuel : barre « Sous-traitant X » sur les dates d'intervention à la place du chantier | à faire | Auto | PROD'HOMME absent du planning ouvriers, barre visible (fin de l'étape 4) | — |
 | 8 | Rapprochement des factures : fournisseur sous-traitant → nature `sous_traitance` proposée, imputation au chantier, aucune alerte de TVA en franchise ou autoliquidation | en cours | Auto | Facture d'essai du sous-traitant de PROD'HOMME imputée sans écart (étape 5) | — |
@@ -339,4 +339,21 @@ pas les toucher). Tout écart sur un chantier interne est un arrêt.
   `prodhomme-les-ponts-de-ce-devis-complementaire-1796986560558`, encore
   « Interne ».
 - Contrôles : 88 sur 88 verts. Fusion, déploiement réussi, application ouverte.
+
+### Tâche 6 — en ligne le 12/12/2026 (demande de fusion #580)
+
+- Nouvelle règle « chantier de nos équipes » (actif ET non sous-traité),
+  à côté de la règle des chantiers actifs, qui reste inchangée.
+- Un chantier sous-traité n'est plus proposé : dans la validation de fin de
+  journée (correction du chantier d'un compte rendu, bascule d'heures) ; dans
+  les objectifs de la semaine ; dans les commandes à passer (page, blocs du
+  jour, mail du vendredi, notification du matin) ; dans l'espace ouvrier
+  (liste des chantiers, « Mes phases », demande de matériel, notes).
+- Inchangés volontairement : planning (tâche 7), opérations, facturation,
+  visites, Bilan, fiche chantier, assistant. Heures des salariés et
+  pointages : pas de choix de chantier, rien à retirer. Les données déjà
+  saisies gardent leur chantier.
+- Reste : « J'ai fait autre chose » et « Heures indirectes » (tâche 6b).
+- Chantiers internes : comportement identique ; aucun chiffre touché.
+- Contrôles : 90 sur 90 verts. Fusion, déploiement réussi, application ouverte.
 
