@@ -145,6 +145,7 @@ import {
   Palette, List, ListOrdered, ShieldCheck, Upload, Paperclip, Send, FileDown, ListChecks,
   LayoutDashboard, ChartBar, Gauge, ChevronDown, AlertTriangle, Activity,
 } from "lucide-react";
+import { chargerSourcePctFacture, recettesPourDiagramme } from "./pctFactureChantierLecture";
 
 // Icônes du menu horizontal de la fiche chantier (mêmes que la page Opération).
 const ICONES_ONGLETS_FICHE = {
@@ -1189,18 +1190,20 @@ function BlocReferenceFinanciere({ T, chantierId, chantierNom, phasage, finance,
   // indépendantes des données de la page (qui n'ont pas la jointure date).
   // Les relevés journaliers de la courbe « Production générée » sont lus par
   // la fiche (useRelevesProductionChantier) et reçus en paramètre (tâche 11).
-  const [donnees, setDonnees] = useState({ charge: false, pointages: [], commandeLignes: [], etatsFinanciers: null, erreur: null });
+  const [donnees, setDonnees] = useState({ charge: false, pointages: [], commandeLignes: [], etatsFinanciers: null, sourcePct: null, erreur: null });
   useEffect(() => {
     let actif = true;
-    setDonnees({ charge: false, pointages: [], commandeLignes: [], etatsFinanciers: null, erreur: null });
+    setDonnees({ charge: false, pointages: [], commandeLignes: [], etatsFinanciers: null, sourcePct: null, erreur: null });
     if (!chantierId) return;
     (async () => {
-      const [pts, cl, cfg] = await Promise.all([
+      const [pts, cl, cfg, sourcePct] = await Promise.all([
         supabase.from("pointages").select("*").eq("chantier_id", chantierId),
         supabase.from("commande_lignes")
           .select("id, libelle, reference, quantite, prix_unitaire, prix_total, materiau_id, ouvrage_id, chantier_id, created_at, commande:commandes(date_doc, created_at, doc_type)")
           .eq("chantier_id", chantierId),
         supabase.from("planning_config").select("value").eq("key", "etats_financiers").maybeSingle(),
+        // Recettes : situations ProGBat par devis rattaché (tâche 6a).
+        chargerSourcePctFacture().catch((e) => ({ prep: null, erreur: e?.message || String(e) })),
       ]);
       if (!actif) return;
       setDonnees({
@@ -1208,6 +1211,7 @@ function BlocReferenceFinanciere({ T, chantierId, chantierNom, phasage, finance,
         pointages: pts.error ? [] : (pts.data || []),
         commandeLignes: cl.error ? [] : (cl.data || []),
         etatsFinanciers: cfg.error ? null : (cfg.data?.value || null),
+        sourcePct,
         erreur: pts.error?.message || cl.error?.message || cfg.error?.message || null,
       });
     })();
@@ -1219,8 +1223,9 @@ function BlocReferenceFinanciere({ T, chantierId, chantierNom, phasage, finance,
     ? seriesReellesChantier({
         finance, pointages: donnees.pointages, commandeLignes: donnees.commandeLignes,
         etatsFinanciers: donnees.etatsFinanciers, chantierNom,
+        recettesProgbat: recettesPourDiagramme(donnees.sourcePct, chantierId, new Date().toISOString().slice(0, 10)),
       })
-    : null, [finance, donnees, chantierNom]);
+    : null, [finance, donnees, chantierNom, chantierId]);
   // Production générée : série lue par la fiche, affichée comme avant une fois
   // les autres données du diagramme chargées.
   const production = donnees.charge ? productionFiche : null;

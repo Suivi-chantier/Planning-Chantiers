@@ -116,6 +116,9 @@ export function entreesALaDate(inputs, journal, dateISO) {
       pointages: (inputs.pointages || []).filter(p => !p.date || String(p.date).slice(0, 10) <= dateISO),
       commandeLignes: (inputs.commandeLignes || []).filter(l => { const d = dateImputationLigne(l); return d == null || d <= dateISO; }),
       aujourdhui: dateISO,
+      // % facturé à la date du relevé (tâche 6a : situations ProGBat émises au
+      // plus tard ce jour-là), quand le chargeur le fournit.
+      ...(typeof inputs.pctFactureALaDate === "function" ? inputs.pctFactureALaDate(dateISO) : {}),
     },
   };
 }

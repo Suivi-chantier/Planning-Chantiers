@@ -135,6 +135,7 @@ import {
   texteConfirmationBascule, messageResultatBascule, MODE_INTERNE, MODE_SOUS_TRAITE,
 } from "./sousTraitanceOperation.js";
 import { ModaleNouvelleOperation, ModaleNouveauChantier } from "./CreationDepuisOperations.jsx";
+import { chargerSourcePctFacture, recettesPourDiagramme } from "./pctFactureChantierLecture";
 
 // recharts reste dans son chunk dédié (même règle que la fiche Chantier).
 const DiagrammeFinancierChart = React.lazy(() => import("./DiagrammeFinancierChart"));
@@ -379,9 +380,11 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
   useEffect(() => {
     let actif = true;
     (async () => {
-      const [ops, donnees] = await Promise.all([
+      const [ops, donnees, sourcePct] = await Promise.all([
         loadOperations(),
         chargerDonneesFinanceOperations(),
+        // Recettes du diagramme : situations ProGBat par devis rattaché (tâche 6a).
+        chargerSourcePctFacture().catch((e) => ({ prep: null, erreur: e?.message || String(e) })),
       ]);
       const erreurs = [...donnees.erreurs];
       const { phasages } = donnees;
@@ -395,7 +398,7 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
       // `phasagesParChantier` garde AUSSI les phasages vides, dont l'export Markdown a
       // besoin pour dire « ce chantier n'a pas de phasage exploitable ».
       setEtat({ charge: true, phasages, phasagesParChantier: donnees.phasagesParChantier, nbPhasagesParChantier: donnees.nbPhasagesParChantier, tousPhasages: donnees.tousPhasages, ptsByChantier: donnees.ptsByChantier, clByChantier: donnees.clByChantier, cfg: donnees.cfg, refsParChantier: refsRes.parChantier || {}, erreurs,
-        achatsParChantier: donnees.achatsParChantier });
+        achatsParChantier: donnees.achatsParChantier, sourcePct });
     })();
     return () => { actif = false; };
   }, []);
@@ -410,6 +413,7 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
     // (financeOperations.mjs), le même que l'Invest (lot 4 des Passerelles).
     const etatsFinanciers = etat.cfg.etats_financiers || null;
     const finances = financeParChantier({ donnees: etat, chantiers, aujourdhui: new Date().toISOString().slice(0, 10), reglagesMarges });
+    const aujourdhui = new Date().toISOString().slice(0, 10);
     const out = {};
     etat.phasages.forEach((ph) => {
       const finance = finances[ph.chantier_id];
@@ -419,6 +423,7 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
       const reelles = seriesReellesChantier({
         finance, pointages, commandeLignes, etatsFinanciers,
         chantierNom: ph.chantier_nom || ph.chantier_id,
+        recettesProgbat: recettesPourDiagramme(etat.sourcePct, ph.chantier_id, aujourdhui),
       });
       out[ph.chantier_id] = { finance, reelles, reference: etat.refsParChantier[ph.chantier_id]?.series || null };
     });

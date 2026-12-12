@@ -403,20 +403,34 @@ function controleDepenses({ brut, cumulMO, cumulMat, sansDate, inclus }) {
 // module ne rappelle pas computeChantierFinance et ne fait aucune I/O).
 // `etatsFinanciers` = value de planning_config clé "etats_financiers".
 // `chantierNom` = nom du chantier (chantiers.nom ou phasages.chantier_nom).
+// `recettesProgbat` (tâche 6a du tableau d'avancement) = courbe des recettes
+// calculée par serieRecettesChantier (pctFactureChantier.mjs : situations
+// ProGBat émises, par devis rattaché au chantier, par IDENTIFIANT). Quand elle
+// est donnée, elle remplace la courbe tirée du % facturé de l'ancien bloc
+// etats_financiers (par nom, arrêté au 31/05/26) — même chiffre que le relevé
+// journalier et le Bilan semaine.
 export function seriesReellesChantier({
   finance, pointages = [], commandeLignes = [],
   etatsFinanciers = null, chantierNom = "",
   placerSansDateAuPremierMois = true,
+  recettesProgbat = null,
 } = {}) {
   const depenses = serieDepensesReelles({ finance, pointages, commandeLignes, placerSansDateAuPremierMois });
   const etats = seriesEtatsFinanciers({ etatsFinanciers, chantierNom });
+  const recettes = recettesProgbat || etats.recettes;
 
   const warnings = [];
   if (etats.appariement.statut === "non_apparie") {
     warnings.push({
       code: "etats_non_apparies", gravite: "alerte",
-      message: `Aucune ligne des États financiers ne correspond à « ${chantierNom || "?"} » : recettes et valeur générée indisponibles (jointure par nom).`,
+      message: recettesProgbat
+        ? `Aucune ligne des États financiers ne correspond à « ${chantierNom || "?"} » : valeur générée indisponible (jointure par nom).`
+        : `Aucune ligne des États financiers ne correspond à « ${chantierNom || "?"} » : recettes et valeur générée indisponibles (jointure par nom).`,
     });
+  }
+  if (recettesProgbat && !recettesProgbat.renseigne) {
+    warnings.push({ code: "pct_facture_inconnu", gravite: "info",
+      message: `Recettes indisponibles : ${recettesProgbat.raison || "% facturé inconnu"}` });
   }
   if (etats.periodesNonDatables.length > 0) {
     warnings.push({
@@ -455,7 +469,7 @@ export function seriesReellesChantier({
 
   return {
     depenses,
-    recettes: etats.recettes,
+    recettes,
     valeurGeneree: etats.valeurGeneree,
     acompte: etats.acompte,
     appariement: etats.appariement,

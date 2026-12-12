@@ -1,0 +1,25 @@
+name: Verify % facturé des chantiers (situations ProGBat)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'api/**'
+      - 'scripts/verif-pct-facture-chantier.mjs'
+      - '.github/workflows/verify-pct-facture-chantier.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: '% facturé = colonne O agrégée par chantier, inconnu jamais 0, relevé, Bilan, diagramme (données fictives)'
+        run: node scripts/verif-pct-facture-chantier.mjs
