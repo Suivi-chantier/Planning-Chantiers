@@ -243,14 +243,14 @@ pas les toucher). Tout écart sur un chantier interne est un arrêt.
 | 1 | Base : colonnes du chantier (mode d'exécution, sous-traitant, montant HT du contrat, dates d'intervention) et du fournisseur (marque sous-traitant, régime de TVA, SIRET, contact, téléphone) ; lecture / écriture dans `chantiersTables.mjs` ; module pur `sousTraitance.mjs` (chantier sous-traité ?, état de l'opération : Interne / Partiellement sous-traitée / Sous-traitée) + `verif-sous-traitance.mjs` | en ligne (12/12/2026 : migration 20261212051647 appliquée, 40 contrôles verts, fusion, déploiement Vercel réussi, application ouverte) | Migration additive (auto) ; aucun écran | Colonnes présentes en base ; tous les chantiers existants lus `Interne` ; contrôles verts | #576 |
 | 2 | Écrans du réglage : bloc « Exécution » de la fiche chantier (mode, choix ou création rapide du sous-traitant par le nom, montant, dates) ; onglet Fournisseurs de Réglages (marque, régime de TVA, coordonnées facultatives) ; entrée `journalMaj.js` | en ligne (12/12/2026 : 88 contrôles verts, fusion, déploiement réussi, application ouverte) | Auto | PROD'HOMME peut être marqué sous-traité depuis la fiche ; chiffres des chantiers internes inchangés | #577 |
 | 3 | Opération : raccourci « Tout sous-traiter », badge « Sous-traitée / Partiellement sous-traitée » dans l'en-tête et la liste des opérations | en ligne (12/12/2026 : 86 contrôles verts, fusion, déploiement réussi, application ouverte) | Auto | Badge visible sur PROD'HOMME (fin de l'étape 1) | #579 |
-| 4 | Phasage d'un chantier sous-traité : % saisi par ouvrage, écrit par une tâche unique gérée par l'application et le circuit existant (sauvegarde du phasage, journal d'avancement) ; pas de colonne Tâches ni de « Préparer le chantier » ; `verif-*` + entrée `journalMaj.js` | en cours | Auto ; arrêt si la contrainte `source` du journal doit changer de sens | Production et avancement calculés par les modules existants bougent comme attendu (étape 2) | — |
-| 5 | Marge du sous-traité dans `chantierFinance.mjs` (prévue = vendu HT − contrat, « montant sous-traité non renseigné » sinon ; réelle = production − coûts `sous_traitance`) et branchement fiche, opération, Bilan, relevés ; 0 heure vendue / prévue sans ratio | à faire | Chiffres financiers : tableau avant / après, **0 € et 0 point** sur les chantiers internes | Tableau avant / après sur les vrais chantiers (étape 3) | — |
+| 4 | Phasage d'un chantier sous-traité : % saisi par ouvrage, écrit par une tâche unique gérée par l'application et le circuit existant (sauvegarde du phasage, journal d'avancement) ; pas de colonne Tâches ni de « Préparer le chantier » ; `verif-*` + entrée `journalMaj.js` | en ligne (12/12/2026 : 90 contrôles verts, fusion, déploiement réussi, application ouverte) | Auto ; arrêt si la contrainte `source` du journal doit changer de sens | Production et avancement calculés par les modules existants bougent comme attendu (étape 2) | #581 |
+| 5 | Marge du sous-traité dans `chantierFinance.mjs` (prévue = vendu HT − contrat, « montant sous-traité non renseigné » sinon ; réelle = production − coûts `sous_traitance`) et branchement fiche, opération, Bilan, relevés ; 0 heure vendue / prévue sans ratio | en cours | Chiffres financiers : tableau avant / après, **0 € et 0 point** sur les chantiers internes | Tableau avant / après sur les vrais chantiers (étape 3) | — |
 | 6 | Règle « réservé à nos équipes » à côté de `chantierActif.mjs` : chantier sous-traité retiré de la validation de fin de journée, des objectifs de la semaine, des heures et pointages, des commandes à passer, de l'espace ouvrier | en ligne (12/12/2026 : 90 contrôles verts, fusion, déploiement réussi, application ouverte) | Auto | Chantier sous-traité absent de ces écrans, présent dans opérations / facturation / visites / Bilan | #580 |
-| 6b | Copie des chantiers tenue par la base pour l'espace ouvrier (`refonte_miroir_chantiers`, liste de « J'ai fait autre chose » et « Heures indirectes ») : y ajouter le mode d'exécution, pour que le chantier sous-traité en sorte aussi | en cours | Migration qui réécrit une fonction (non SECURITY DEFINER) et la copie : vérifications et sauvegarde de CLAUDE.md | Chantier sous-traité absent de ces deux listes | — |
-| 7 | Planning semaine et mensuel : barre « Sous-traitant X » sur les dates d'intervention à la place du chantier | en cours | Auto | PROD'HOMME absent du planning ouvriers, barre visible (fin de l'étape 4) | — |
-| 8 | Rapprochement des factures : fournisseur sous-traitant → nature `sous_traitance` proposée, imputation au chantier, aucune alerte de TVA en franchise ou autoliquidation | en cours | Auto | Facture d'essai du sous-traitant de PROD'HOMME imputée sans écart (étape 5) | — |
+| 6b | Copie des chantiers tenue par la base pour l'espace ouvrier (`refonte_miroir_chantiers`, liste de « J'ai fait autre chose » et « Heures indirectes ») : y ajouter le mode d'exécution, pour que le chantier sous-traité en sorte aussi | en cours (migration 20261212062423 appliquée le 12/12/2026 après essai annulé ; demande de fusion en contrôle) | Migration qui réécrit une fonction (non SECURITY DEFINER) et la copie : vérifications et sauvegarde de CLAUDE.md | Chantier sous-traité absent de ces deux listes | #586 |
+| 7 | Planning semaine et mensuel : barre « Sous-traitant X » sur les dates d'intervention à la place du chantier | en cours (demande de fusion en contrôle) | Auto | PROD'HOMME absent du planning ouvriers, barre visible (fin de l'étape 4) | #585 |
+| 8 | Rapprochement des factures : fournisseur sous-traitant → nature `sous_traitance` proposée, imputation au chantier, aucune alerte de TVA en franchise ou autoliquidation | en ligne (12/12/2026 : 85 contrôles verts, fusion, déploiement réussi, application ouverte) | Auto | Facture d'essai du sous-traitant de PROD'HOMME imputée sans écart (étape 5) | #582 |
 | 9 | Reprise de PROD'HOMME : passage en sous-traité des deux chantiers, remplacement des tâches sans nom par l'avancement manuel aux mêmes % ; simulation puis **arrêt** | à faire | **Arrêt** : reprise de données | Simulation : 77 % et 10 404 € de production identiques avant / après | — |
-| 10 | Base : rôle `sous_traitant`, comptes rattachés à une fiche fournisseur, étiquette du jeton hors collaborateurs, ouverture table par table sans les prix ; `verif-isolement-sous-traitant.mjs` | à faire | **Arrêt** : droits d'accès | Script d'isolement vert, présenté à François avant application | — |
+| 10 | Base : rôle `sous_traitant`, comptes rattachés à une fiche fournisseur, étiquette du jeton hors collaborateurs, ouverture table par table sans les prix ; `verif-isolement-sous-traitant.mjs` | en cours (préparation ; arrêt avant application) | **Arrêt** : droits d'accès | Script d'isolement vert, présenté à François avant application | — |
 | 11 | Réglages : création des accès sous-traitant (rôle, fiche fournisseur, trois modes de connexion), désactivation immédiate | à faire | **Arrêt** : rôles / `access.js` | Accès du sous-traitant de PROD'HOMME créé, connexion par les trois modes | — |
 | 12 | Espace sous-traitant (téléphone) : liste de ses chantiers, fiche sans prix, saisie de l'avancement | à faire | Auto (arrêt si droits) | Peinture à 50 % saisie par le sous-traitant, son nom au journal | — |
 | 13 | Espace sous-traitant : photos et compte rendu de journée, dépôt de factures et documents (arrivée dans le rapprochement) | à faire | Arrêt si nouveau bucket ou policy | Facture déposée visible dans le rapprochement (fin de l'étape 9) | — |
@@ -305,6 +305,13 @@ pas les toucher). Tout écart sur un chantier interne est un arrêt.
   La fonction n'est pas SECURITY DEFINER (vérifié en base) : ce n'est pas un
   arrêt pour les droits, mais les vérifications et la sauvegarde d'une
   migration qui réécrit s'appliquent.
+- 12/12/2026 — Tâche 6b : le formulaire public de compte rendu (`/rapport`,
+  sans connexion) ne lit que la copie des chantiers ; une modification du
+  seul écran ne suffisait pas, d'où la migration. Le premier essai en
+  transaction annulée n'a pas tourné (confirmation Supabase restée sans
+  réponse) ; réponse de François : « oui, relance l'essai, je confirme ».
+  Essai concluant, puis migration appliquée. Le mode d'exécution d'un
+  chantier sous-traité devient lisible dans cette copie (jamais un montant).
 
 ## Comptes rendus
 
@@ -372,4 +379,35 @@ pas les toucher). Tout écart sur un chantier interne est un arrêt.
   journal des mises à jour (chacune y ajoute son entrée en tête) ; chaque
   fusion oblige les autres à repasser leurs contrôles. Elles sont désormais
   mises en ligne l'une après l'autre.
+
+### Tâche 4 — en ligne le 12/12/2026 (demande de fusion #581)
+
+- Phasage d'un chantier sous-traité : vue Liste seule, curseur et case en %
+  par ouvrage ; pas de colonne Tâches ni de « Préparer le chantier ».
+  Enregistrement automatique par la sauvegarde habituelle du phasage, source
+  « phasage », auteur = la personne connectée, daté du jour.
+- Mécanisme : un ouvrage sans tâche reçoit une tâche unique « Réalisé par le
+  sous-traitant » gérée par l'application (0 heure prévue, 0 heure vendue,
+  aucun ouvrier) dont l'avancement est le % saisi ; les calculs existants
+  donnent exactement ce % à l'ouvrage. Aucun calcul parallèle.
+- Ouvrages qui ont déjà des tâches (PROD'HOMME, 8 tâches sans nom à 100 %) :
+  le % affiché est l'avancement actuel (100 %), une saisie met ces tâches au
+  nouveau % ; rien n'est supprimé. Leur remplacement : tâche 9.
+- Chantier interne : rien ne change. Aucun chiffre de chantier interne
+  touché (aucune modification de `chantierFinance.mjs`).
+- Contrôles : 90 sur 90 verts. Fusion, déploiement réussi, application ouverte.
+
+### Tâche 8 — en ligne le 12/12/2026 (demande de fusion #582)
+
+- Facture d'un sous-traitant sans bon de livraison : carte « Prestation
+  sous-traitée » avec « Imputer au chantier (sous-traitance) » (une ligne au
+  HT, nature sous-traitance, chantier proposé s'il n'y en a qu'un en cours).
+- Franchise ou autoliquidation : mention sur la facture ; les remarques de
+  la lecture automatique sur l'absence de TVA sont écartées ; TVA non lue =
+  0 €, TTC = HT. Aucun contrôle HT + TVA = TTC n'existait sur les factures
+  de chantier.
+- Autres fournisseurs : rien ne change. Pas encore essayé sur de vraies
+  données (aucun fournisseur marqué sous-traitant). « Scanner un document »
+  (téléphone) non adapté. Comptabilisation à confirmer par le comptable.
+- Contrôles : 85 sur 85 verts. Fusion, déploiement réussi, application ouverte.
 
