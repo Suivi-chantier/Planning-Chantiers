@@ -204,7 +204,12 @@ test("12. isolement : aucun chiffre ne lit la liste « À attribuer »", () => {
   assert.deepEqual(usages, ["src/Renovation/RapprochementFactures.jsx"]);
   const donnees = sansCommentaires(lire("src/Renovation/importFacturesGroupeDonnees.js"));
   assert.ok(!/from\("factures"\)\.(insert|update|delete|upsert)/.test(donnees), "aucune écriture dans factures");
-  assert.equal((donnees.match(/\.(insert|update|delete|upsert)\(/g) || []).length, 3, "trois écritures, toutes dans factures_a_attribuer : insertion, marquage, suppression");
+  // Quatre écritures, toutes dans factures_a_attribuer : insertion, marquage,
+  // suppression, et (chantiers sous-traités, tâche 13) enregistrement de la
+  // lecture d'une facture déposée par un sous-traitant, seulement si elle est
+  // encore « en attente ».
+  assert.equal((donnees.match(/\.(insert|update|delete|upsert)\(/g) || []).length, 4, "quatre écritures, toutes dans factures_a_attribuer : insertion, marquage, suppression, lecture d'un dépôt sous-traitant");
+  assert.match(donnees, /supabase\.from\(TABLE_A_ATTRIBUER\)\.update\(maj\)\s*\.eq\("id", ligne\.id\)\.eq\("etat_lecture", ETAT_EN_ATTENTE\)/);
   assert.match(donnees, /supabase\.from\(TABLE_A_ATTRIBUER\)\.insert\(ligne\)/);
   assert.match(donnees, /supabase\.from\(TABLE_A_ATTRIBUER\)\s*\.update\(\{ attribuee_facture_id: factureId, attribuee_le: new Date\(\)\.toISOString\(\) \}\)\s*\.eq\("id", id\)\.is\("attribuee_le", null\)/);
   assert.match(donnees, /supabase\.from\(TABLE_A_ATTRIBUER\)\.delete\(\)\.eq\("id", id\)/);
@@ -311,7 +316,10 @@ test("19. colonnes d'attribution absentes (migration non appliquée) distinguée
   assert.equal(G.colonneAttributionAbsente({ code: "42501", message: "permission denied" }), false);
   assert.equal(G.colonneAttributionAbsente(null), false);
   const d = sansCommentaires(lire("src/Renovation/importFacturesGroupeDonnees.js"));
-  assert.match(d, /if \(error && colonneAttributionAbsente\(error\)\) \{\s*attributionDisponible = false;\s*\(\{ data, error \} = await lire\(COLONNES\)\);/, "liste toujours lue, attribution indisponible");
+  // Depuis la tâche 13 (chantiers sous-traités), les colonnes relues dépendent
+  // de ce qui existe en base : colonnes() retire celles qui manquent.
+  assert.match(d, /if \(error && colonneAttributionAbsente\(error\)\) \{\s*attributionDisponible = false;\s*\(\{ data, error \} = await lire\(colonnes\(\)\)\);/, "liste toujours lue, attribution indisponible");
+  assert.match(d, /attributionDisponible \? COLONNES_ATTRIBUTION : null/, "colonnes d'attribution retirées de la relecture");
   const comp = sansCommentaires(lire("src/Renovation/ImportFacturesGroupe.jsx"));
   assert.match(comp, /const peutAttribuer = attributionDisponible && attributionPossible\(l, l\.extraction\)/);
   assert.match(comp, /lignes && !attributionDisponible\s*\? alerte\(SEMANTIC\.warning, MESSAGE_ATTRIBUTION_INDISPONIBLE/);
