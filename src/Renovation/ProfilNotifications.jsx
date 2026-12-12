@@ -447,12 +447,12 @@ export default function PanneauProfil({ profil, role, T, onClose, rolePages = nu
   };
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="Mon profil" onClick={fermer} style={{
+    <div role="dialog" aria-modal="true" aria-label="Mon profil" className="fenetre-mobile-fond" onClick={fermer} style={{
       position: "fixed", inset: 0, zIndex: 1000, background: "rgba(0,0,0,0.55)",
       display: "flex", alignItems: "flex-start", justifyContent: "center",
       padding: "max(16px, env(safe-area-inset-top)) 12px 16px", overflowY: "auto",
     }}>
-      <div onClick={(ev) => ev.stopPropagation()} style={{
+      <div onClick={(ev) => ev.stopPropagation()} className="fenetre-mobile" style={{
         width: "100%", maxWidth: onglet === "organisation" ? 680 : 520, background: T.modal, color: T.text,
         border: `1px solid ${T.border}`, borderRadius: 14, padding: 18, boxSizing: "border-box",
         display: "flex", flexDirection: "column", gap: 16, marginTop: 24,

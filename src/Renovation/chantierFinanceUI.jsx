@@ -188,10 +188,10 @@ export function cfgFromDonnee(d, { icon, color, totalColor } = {}) {
 export function KpiDetailModal({ cfg, sousTitrePrefixe, T, onClose }) {
   if (!cfg) return null;
   return (
-    <div onClick={onClose}
+    <div onClick={onClose} className="fenetre-mobile-fond"
       style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", zIndex: 800,
         display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}>
-      <div onClick={e => e.stopPropagation()}
+      <div onClick={e => e.stopPropagation()} className="fenetre-mobile"
         style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 14,
           width: "min(560px, 100%)", maxHeight: "85vh", overflow: "auto", boxShadow: "0 20px 60px rgba(0,0,0,0.5)" }}>
         <div style={{ padding: "16px 20px", borderBottom: `1px solid ${T.border}`, display: "flex", alignItems: "center", gap: 10 }}>

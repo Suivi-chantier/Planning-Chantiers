@@ -150,8 +150,8 @@ export default function PropositionPaiementScan({ T, acc, estAdmin, piece }) {
       {ouverte && candidats.length > 0 && (
         <>
           <div onClick={() => !enCours && setOuverte(false)} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.55)", zIndex: 1000 }} />
-          <div style={{ position: "fixed", inset: 0, zIndex: 1001, display: "flex", alignItems: "center", justifyContent: "center", padding: 16, pointerEvents: "none" }}>
-            <div role="dialog" aria-modal="true" aria-label="Paiement trouvé" data-scan-paiement-fenetre style={{
+          <div className="fenetre-mobile-fond" style={{ position: "fixed", inset: 0, zIndex: 1001, display: "flex", alignItems: "center", justifyContent: "center", padding: 16, pointerEvents: "none" }}>
+            <div role="dialog" aria-modal="true" aria-label="Paiement trouvé" data-scan-paiement-fenetre className="fenetre-mobile" style={{
               pointerEvents: "auto", background: T.surface, border: `1px solid ${T.border}`, borderRadius: 16, boxShadow: CARD_SHADOW,
               width: "100%", maxWidth: 440, maxHeight: "85vh", overflowY: "auto", padding: SPACING.lg, boxSizing: "border-box",
             }}>

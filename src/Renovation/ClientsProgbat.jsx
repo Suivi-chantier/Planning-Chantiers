@@ -119,8 +119,8 @@ export function ChoixClientProgbatModal({ T, onClose, onChoisi }) {
     if (r?.ok) onChoisi?.(r.client, r); else setErreur(r?.error || "Impossible de reprendre ce client.");
   };
   return (
-    <div onClick={(e) => e.target === e.currentTarget && onClose()} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
-      <div style={{ background: T.surface || T.card, border: `1px solid ${T.border}`, borderRadius: RADIUS.lg, width: "min(720px, 100%)", maxHeight: "88vh", display: "flex", flexDirection: "column" }}>
+    <div onClick={(e) => e.target === e.currentTarget && onClose()} className="fenetre-mobile-fond" style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
+      <div className="fenetre-mobile" style={{ background: T.surface || T.card, border: `1px solid ${T.border}`, borderRadius: RADIUS.lg, width: "min(720px, 100%)", maxHeight: "88vh", display: "flex", flexDirection: "column" }}>
         <div style={{ padding: "12px 16px", borderBottom: `1px solid ${T.border}`, display: "flex", alignItems: "center", gap: 8 }}>
           <div style={{ flex: 1, fontWeight: 800, color: T.text, fontSize: FONT.md.size }}>Choisir un client ProGBat existant</div>
           <button onClick={onClose} style={{ background: "transparent", border: `1px solid ${T.border}`, borderRadius: RADIUS.md, width: 30, height: 30, cursor: "pointer", color: T.textSub }}><Icon as={X} size={14} /></button>
