@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-12",
+    type: "amelioration",
+    titre: "Planning mensuel sur téléphone : une liste des jours lisible au doigt",
+    pages: [{ id: "planning-mensuel", label: "Planning mensuel" }],
+    quoi: "Sur téléphone, le calendrier du mois était illisible : des cases minuscules, les textes des objectifs, dates importantes et notes masqués, des boutons trop petits pour le doigt, et la page ne défilait que dans un petit cadre sous l'en-tête. Sur ordinateur, rien ne change.",
+    comment: "Sur téléphone, la page s'ouvre sur la « Liste des jours » : chaque jour du mois a sa carte, avec ses événements écrits en entier (type, chantier, dates s'il dure plusieurs jours) et les interventions des sous-traitants avec leurs dates. Toucher un événement pour le modifier ; toucher le « + » d'un jour pour en ajouter un. Les flèches changent de mois, le bouton calendrier revient au mois en cours et descend jusqu'à aujourd'hui. Le bouton « Calendrier » affiche la grille du mois : toucher un jour ouvre sa carte dans la liste. Les filtres (type, chantier) et l'impression restent en haut, sur plusieurs lignes ; la fenêtre d'ajout tient dans l'écran.",
+  },
+  {
+    date: "2026-12-12",
     type: "correctif",
     titre: "Planning sur téléphone : toute la page défile, la liste des chantiers n'est plus coincée sous le bandeau",
     pages: [{ id: "planning", label: "Planning" }],

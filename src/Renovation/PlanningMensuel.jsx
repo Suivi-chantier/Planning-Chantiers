@@ -2,10 +2,11 @@ import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { supabase } from "../supabase";
 import { getBranchAccent, FONT, RADIUS } from "../constants";
 import { Icon } from "../ui";
+import { useIsMobile } from "../hooks";
 import {
   CalendarDays, Target, TriangleAlert, StickyNote,
   ChevronLeft, ChevronRight, ChevronsRight, ChevronDown,
-  CalendarCheck, X, Check, Trash2, Pencil, Lightbulb, Printer,
+  CalendarCheck, X, Check, Trash2, Pencil, Lightbulb, Printer, Plus, List, LayoutGrid,
   Sun, Cloud, CloudRain, CloudSnow, CloudDrizzle, CloudFog, Zap,
 } from "lucide-react";
 import { barresSousTraitants, barresDuJour, chantiersChoixMensuel } from "./planningSousTraitant";
@@ -42,7 +43,7 @@ function weatherInfo(code) {
 }
 
 // ─── MODAL AJOUT / ÉDITION ────────────────────────────────────────────────────
-function EventModal({ day, month, year, existing, onSave, onClose, onDelete, T, acc, chantiers }) {
+function EventModal({ day, month, year, existing, onSave, onClose, onDelete, T, acc, chantiers, isMobile = false }) {
   const [type, setType]     = useState(existing?.type || "objectif");
   const [texte, setTexte]   = useState(existing?.texte || "");
   const [chantierId, setChantierId] = useState(existing?.chantier_id || "");
@@ -72,15 +73,17 @@ function EventModal({ day, month, year, existing, onSave, onClose, onDelete, T, 
   const startDateIso = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 
   return (
-    <div onClick={onClose} style={{
+    <div onClick={onClose} data-pm-modal-mobile={isMobile ? "" : undefined} style={{
       position: "fixed", inset: 0, background: "rgba(0,0,0,0.65)",
       display: "flex", alignItems: "center", justifyContent: "center",
-      zIndex: 1000, padding: 16,
+      zIndex: 1000, padding: isMobile ? 8 : 16,
     }}>
       <div onClick={e => e.stopPropagation()} style={{
         background: T.surface, border: `1px solid ${T.border}`,
         borderRadius: RADIUS.xl, width: "100%", maxWidth: 480,
         boxShadow: "0 20px 60px rgba(0,0,0,0.4)",
+        // Mobile : la fenêtre tient dans l'écran et défile dans son cadre.
+        ...(isMobile ? { maxHeight: "calc(100dvh - 16px)", overflowY: "auto", WebkitOverflowScrolling: "touch" } : null),
       }}>
         {/* Header */}
         <div style={{
@@ -96,17 +99,18 @@ function EventModal({ day, month, year, existing, onSave, onClose, onDelete, T, 
               {dateLabel}
             </div>
           </div>
-          <button onClick={onClose} title="Fermer" style={{
+          <button onClick={onClose} title="Fermer" aria-label="Fermer" style={{
             background: "transparent", border: "none", color: T.textMuted,
             cursor: "pointer", padding: 4, borderRadius: RADIUS.sm,
             display: "inline-flex", alignItems: "center",
+            ...(isMobile ? { width: 40, height: 40, justifyContent: "center", flexShrink: 0 } : null),
           }}>
             <Icon as={X} size={18}/>
           </button>
         </div>
 
         {/* Body */}
-        <div style={{ padding: "18px 20px" }}>
+        <div style={{ padding: isMobile ? "16px 14px" : "18px 20px" }}>
           {/* Type selector */}
           <div style={{ marginBottom: 16 }}>
             <div style={{ fontSize: FONT.xs.size, fontWeight: 700, color: T.textMuted, textTransform: "uppercase", letterSpacing: 1.2, marginBottom: 8 }}>
@@ -124,6 +128,7 @@ function EventModal({ day, month, year, existing, onSave, onClose, onDelete, T, 
                     color: active ? t.color : T.textSub,
                     fontFamily: "inherit", fontSize: FONT.sm.size, fontWeight: active ? 700 : 600,
                     cursor: "pointer", transition: "all .12s",
+                    ...(isMobile ? { minHeight: 40 } : null),
                   }}>
                     <Icon as={t.icon} size={13}/>
                     {t.label}
@@ -143,12 +148,12 @@ function EventModal({ day, month, year, existing, onSave, onClose, onDelete, T, 
               onChange={e => setTexte(e.target.value)}
               placeholder="Ex : Livraison placo sur chantier Lamartine…"
               rows={3}
-              autoFocus
+              autoFocus={!isMobile}
               style={{
                 width: "100%", padding: "10px 12px",
                 borderRadius: RADIUS.md, border: `1px solid ${T.border}`,
                 background: T.inputBg || T.card, color: T.text,
-                fontFamily: "inherit", fontSize: FONT.base.size, resize: "vertical",
+                fontFamily: "inherit", fontSize: isMobile ? 16 : FONT.base.size, resize: "vertical",
                 outline: "none", transition: "border-color .12s",
               }}
               onFocus={e => e.target.style.borderColor = typeData.color}
@@ -173,8 +178,9 @@ function EventModal({ day, month, year, existing, onSave, onClose, onDelete, T, 
                   width: "100%", padding: "8px 10px 8px 28px", borderRadius: RADIUS.md,
                   border: `1px solid ${chantierId ? acc.border : T.border}`,
                   background: T.inputBg || T.card, color: chantierId ? T.text : T.textMuted,
-                  fontFamily: "inherit", fontSize: FONT.sm.size + 1, outline: "none",
+                  fontFamily: "inherit", fontSize: isMobile ? 16 : FONT.sm.size + 1, outline: "none",
                   fontWeight: chantierId ? 600 : 500,
+                  ...(isMobile ? { minHeight: 44 } : null),
                 }}>
                   <option value="">Aucun chantier</option>
                   {chantiers.map(c => (
@@ -191,13 +197,14 @@ function EventModal({ day, month, year, existing, onSave, onClose, onDelete, T, 
               display: "inline-flex", alignItems: "center", gap: 8, cursor: "pointer",
               fontSize: FONT.xs.size + 1, fontWeight: 700, color: T.textSub,
               textTransform: "uppercase", letterSpacing: 1.2, marginBottom: 8,
+              ...(isMobile ? { minHeight: 40 } : null),
             }}>
               <input type="checkbox" checked={multiJours} onChange={e => setMultiJours(e.target.checked)}
-                style={{ accentColor: acc.accent, width: 14, height: 14 }}/>
+                style={{ accentColor: acc.accent, width: isMobile ? 20 : 14, height: isMobile ? 20 : 14 }}/>
               Événement multi-jours
             </label>
             {multiJours && (
-              <div style={{ display: "flex", gap: 10, alignItems: "center", marginTop: 4 }}>
+              <div style={{ display: "flex", gap: 10, alignItems: "center", marginTop: 4, flexWrap: isMobile ? "wrap" : undefined }}>
                 <span style={{ fontSize: FONT.sm.size, color: T.textMuted }}>du</span>
                 <span style={{ fontSize: FONT.sm.size, color: T.text, fontWeight: 600 }}>{day}/{String(month+1).padStart(2,"0")}/{year}</span>
                 <span style={{ fontSize: FONT.sm.size, color: T.textMuted }}>au</span>
@@ -208,31 +215,34 @@ function EventModal({ day, month, year, existing, onSave, onClose, onDelete, T, 
                     border: `1px solid ${dateFin ? acc.border : T.border}`,
                     background: T.inputBg || T.card,
                     color: dateFin ? T.text : T.textMuted,
-                    fontFamily: "inherit", fontSize: FONT.sm.size, outline: "none",
+                    fontFamily: "inherit", fontSize: isMobile ? 16 : FONT.sm.size, outline: "none",
                     fontWeight: dateFin ? 600 : 500,
+                    ...(isMobile ? { minHeight: 44 } : null),
                   }}/>
               </div>
             )}
           </div>
 
           {/* Actions */}
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", ...(isMobile ? { flexWrap: "wrap", gap: 8 } : null) }}>
             {existing ? (
               <button onClick={() => onDelete(existing.id)} style={{
                 display: "inline-flex", alignItems: "center", gap: 6,
                 background: "transparent", border: `1px solid rgba(225,90,90,0.35)`,
                 borderRadius: RADIUS.md, padding: "8px 14px", color: "#e15a5a",
                 fontFamily: "inherit", fontSize: FONT.sm.size, fontWeight: 600, cursor: "pointer",
+                ...(isMobile ? { minHeight: 44 } : null),
               }}>
                 <Icon as={Trash2} size={13}/>
                 Supprimer
               </button>
             ) : <div />}
-            <div style={{ display: "flex", gap: 8 }}>
+            <div style={{ display: "flex", gap: 8, ...(isMobile ? { marginLeft: "auto" } : null) }}>
               <button onClick={onClose} style={{
                 background: "transparent", border: `1px solid ${T.border}`,
                 borderRadius: RADIUS.md, padding: "8px 16px", color: T.textSub,
                 fontFamily: "inherit", fontSize: FONT.sm.size, fontWeight: 600, cursor: "pointer",
+                ...(isMobile ? { minHeight: 44 } : null),
               }}>Annuler</button>
               <button onClick={handleSave} disabled={!texte.trim() || saving} style={{
                 display: "inline-flex", alignItems: "center", gap: 6,
@@ -240,6 +250,7 @@ function EventModal({ day, month, year, existing, onSave, onClose, onDelete, T, 
                 border: "none", borderRadius: RADIUS.md, padding: "8px 18px",
                 color: "#fff", fontFamily: "inherit", fontSize: FONT.sm.size, fontWeight: 800,
                 cursor: saving || !texte.trim() ? "not-allowed" : "pointer",
+                ...(isMobile ? { minHeight: 44 } : null),
               }}>
                 {saving ? "Enregistrement…" : <><Icon as={Check} size={13}/> Enregistrer</>}
               </button>
@@ -264,6 +275,21 @@ function PagePlanningMensuel({ T, chantiers: chantiersTous = [], branch = "renov
   const [filterChantier, setFilterChantier] = useState("");
   const [recapExpanded, setRecapExpanded] = useState(false);
   const [weatherByDay, setWeatherByDay] = useState({});
+  // Mobile (12/12/2026) : la grille 7 colonnes est illisible sur téléphone
+  // (cases de 50 px, textes masqués). Sous 768 px, vue « liste des jours »
+  // par défaut : chaque jour du mois en carte, événements en entier, bouton
+  // « + » pour ajouter ; la grille reste disponible (bouton Calendrier) et
+  // sert alors de sommaire : toucher un jour ouvre sa carte dans la liste.
+  const isMobile = useIsMobile();
+  const [vueMobile, setVueMobile] = useState("liste");
+  const [jourCible, setJourCible] = useState(null);
+  const allerAuJour = (day) => { setVueMobile("liste"); setJourCible(day); };
+  useEffect(() => {
+    if (!isMobile || jourCible == null || vueMobile !== "liste") return;
+    const el = typeof document !== "undefined" ? document.getElementById(`pm-jour-${jourCible}`) : null;
+    if (el && el.scrollIntoView) el.scrollIntoView({ block: "start", behavior: "smooth" });
+    setJourCible(null);
+  }, [isMobile, jourCible, vueMobile, month, year]);
 
   // Chantiers sous-traités (tâche 7, planningSousTraitant.mjs) : ils ne sont
   // plus proposés comme chantier d'un événement de nos équipes (sauf s'ils
@@ -381,7 +407,10 @@ function PagePlanningMensuel({ T, chantiers: chantiersTous = [], branch = "renov
     if (month === 11) { setMonth(0); setYear(y => y + 1); }
     else setMonth(m => m + 1);
   };
-  const goToday = () => { setMonth(today.getMonth()); setYear(today.getFullYear()); };
+  const goToday = () => {
+    setMonth(today.getMonth()); setYear(today.getFullYear());
+    if (isMobile) allerAuJour(today.getDate());
+  };
 
   // ── Construction du calendrier ──
   const firstDay = new Date(year, month, 1).getDay();
@@ -460,15 +489,25 @@ function PagePlanningMensuel({ T, chantiers: chantiersTous = [], branch = "renov
   };
 
   return (
-    <div className="pm-page" style={{ flex: 1, display: "flex", flexDirection: "column", minHeight: 0, overflow: "auto" }}>
+    // Mobile : toute la page défile d'un bloc (en-tête compris), comme le
+    // Planning semaine ; sur ordinateur, styles inchangés.
+    <div className="pm-page" data-pm-page style={{ flex: 1, display: "flex", flexDirection: "column", minHeight: 0, overflow: "auto",
+      ...(isMobile ? { minWidth: 0, overflowX: "hidden", overflowY: "auto", WebkitOverflowScrolling: "touch" } : null) }}>
       <style>{`
         @media (max-width:767px) {
           .pm-page .pm-header{padding:10px 12px!important;gap:8px!important}
           .pm-page .pm-title{font-size:16px!important}
-          .pm-page .pm-month-label{min-width:120px!important;font-size:14px!important;padding:5px 8px!important}
-          .pm-page .pm-filters{margin-left:0!important;width:100%!important;overflow-x:auto;flex-wrap:nowrap!important;-webkit-overflow-scrolling:touch}
-          .pm-page .pm-filters button,.pm-page .pm-filters select{flex:0 0 auto;padding:5px 10px!important;font-size:11px!important;white-space:nowrap}
-          .pm-page .pm-body{padding:10px 10px 20px!important}
+          .pm-page .pm-nav{width:100%}
+          .pm-page .pm-nav button{width:40px!important;height:40px!important;flex:0 0 auto}
+          .pm-page .pm-month-label{min-width:0!important;flex:1 1 auto;font-size:15px!important;padding:9px 8px!important}
+          .pm-page .pm-filters{margin-left:0!important;width:100%!important;flex-wrap:wrap!important;gap:6px!important}
+          .pm-page .pm-filters button{flex:0 0 auto;min-height:40px;padding:6px 12px!important;font-size:12px!important;white-space:nowrap}
+          .pm-page .pm-filters .pm-filtre-chantier{flex:1 1 100%;min-width:0!important}
+          .pm-page .pm-filters select{min-height:44px;font-size:16px!important;padding-top:8px!important;padding-bottom:8px!important;padding-right:44px!important}
+          .pm-page .pm-filters .pm-filtre-chantier-effacer{width:40px;height:40px;justify-content:center;right:2px!important}
+          .pm-page .pm-filters .pm-imprimer{width:40px!important;height:40px!important;margin-left:auto!important}
+          .pm-page .pm-body{padding:10px 12px 96px!important}
+          .pm-page .pm-recap-row{min-height:44px}
           .pm-page .pm-calendar{grid-auto-rows:60px!important;gap:2px!important}
           .pm-page .pm-day{padding:3px 3px 2px!important;border-radius:6px!important}
           .pm-page .pm-day-number{font-size:11px!important}
@@ -500,8 +539,8 @@ function PagePlanningMensuel({ T, chantiers: chantiersTous = [], branch = "renov
         </div>
 
         {/* Navigation mois */}
-        <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-          <button title="Mois précédent" onClick={prevMonth} style={navBtn}
+        <div className="pm-nav" style={{ display: "flex", gap: 6, alignItems: "center" }}>
+          <button title="Mois précédent" aria-label="Mois précédent" onClick={prevMonth} style={navBtn}
             onMouseEnter={e => { e.currentTarget.style.borderColor = acc.accent; e.currentTarget.style.color = acc.accent; }}
             onMouseLeave={e => { e.currentTarget.style.borderColor = T.border; e.currentTarget.style.color = T.textSub; }}>
             <Icon as={ChevronLeft} size={16}/>
@@ -513,19 +552,19 @@ function PagePlanningMensuel({ T, chantiers: chantiersTous = [], branch = "renov
           }}>
             {MOIS_FR[month]} {year}
           </div>
-          <button title="Mois suivant" onClick={nextMonth} style={navBtn}
+          <button title="Mois suivant" aria-label="Mois suivant" onClick={nextMonth} style={navBtn}
             onMouseEnter={e => { e.currentTarget.style.borderColor = acc.accent; e.currentTarget.style.color = acc.accent; }}
             onMouseLeave={e => { e.currentTarget.style.borderColor = T.border; e.currentTarget.style.color = T.textSub; }}>
             <Icon as={ChevronRight} size={16}/>
           </button>
-          <button title="Ce mois" onClick={goToday} style={{
+          <button title="Ce mois" aria-label="Revenir à aujourd'hui" onClick={goToday} style={{
             ...navBtn, width: "auto", padding: "0 12px", gap: 6,
             fontSize: FONT.xs.size + 1, fontWeight: 600, letterSpacing: .4, textTransform: "uppercase",
           }}
             onMouseEnter={e => { e.currentTarget.style.borderColor = acc.accent; e.currentTarget.style.color = acc.accent; }}
             onMouseLeave={e => { e.currentTarget.style.borderColor = T.border; e.currentTarget.style.color = T.textSub; }}>
-            <Icon as={CalendarCheck} size={13}/>
-            Aujourd'hui
+            <Icon as={CalendarCheck} size={isMobile ? 16 : 13}/>
+            {!isMobile && "Aujourd'hui"}
           </button>
         </div>
 
@@ -566,7 +605,7 @@ function PagePlanningMensuel({ T, chantiers: chantiersTous = [], branch = "renov
 
           {/* Filtre chantier */}
           {chantiers.length > 0 && (
-            <div style={{ position: "relative", minWidth: 150 }}>
+            <div className="pm-filtre-chantier" style={{ position: "relative", minWidth: 150 }}>
               {filterChantier && (
                 <span style={{
                   position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)",
@@ -591,7 +630,7 @@ function PagePlanningMensuel({ T, chantiers: chantiersTous = [], branch = "renov
                 ))}
               </select>
               {filterChantier && (
-                <button onClick={() => setFilterChantier("")} title="Retirer le filtre"
+                <button className="pm-filtre-chantier-effacer" onClick={() => setFilterChantier("")} title="Retirer le filtre" aria-label="Retirer le filtre chantier"
                   style={{
                     position: "absolute", right: 4, top: "50%", transform: "translateY(-50%)",
                     background: "transparent", border: "none", color: T.textMuted,
@@ -604,7 +643,7 @@ function PagePlanningMensuel({ T, chantiers: chantiersTous = [], branch = "renov
             </div>
           )}
 
-          <button title="Imprimer / Exporter" onClick={handlePrint} style={{ ...navBtn, marginLeft: 4 }}
+          <button className="pm-imprimer" title="Imprimer / Exporter" aria-label="Imprimer / Exporter" onClick={handlePrint} style={{ ...navBtn, marginLeft: 4 }}
             onMouseEnter={e => { e.currentTarget.style.borderColor = acc.accent; e.currentTarget.style.color = acc.accent; }}
             onMouseLeave={e => { e.currentTarget.style.borderColor = T.border; e.currentTarget.style.color = T.textSub; }}>
             <Icon as={Printer} size={15}/>
@@ -613,7 +652,9 @@ function PagePlanningMensuel({ T, chantiers: chantiersTous = [], branch = "renov
       </div>
 
       {/* ── Corps ── */}
-      <div className="pm-body" style={{ flex: 1, padding: "20px 28px", overflow: "auto" }}>
+      <div className="pm-body" style={{ flex: 1, padding: "20px 28px", overflow: "auto",
+        // Mobile : pas de second cadre défilant sous l'en-tête, la page défile d'un bloc.
+        ...(isMobile ? { flex: "0 0 auto", overflow: "visible" } : null) }}>
 
         {/* Banner première utilisation */}
         {!loading && events.length === 0 && (
@@ -630,11 +671,144 @@ function PagePlanningMensuel({ T, chantiers: chantiersTous = [], branch = "renov
               <Icon as={Lightbulb} size={16}/>
             </div>
             <div>
-              <strong style={{ color: T.text }}>Première utilisation</strong> — Cliquez sur n'importe quel jour pour ajouter un objectif, une date importante ou une note. Les événements peuvent s'étaler sur plusieurs jours et être liés à un chantier.
+              <strong style={{ color: T.text }}>Première utilisation</strong> — {isMobile ? "Touchez le « + » d'un jour" : "Cliquez sur n'importe quel jour"} pour ajouter un objectif, une date importante ou une note. Les événements peuvent s'étaler sur plusieurs jours et être liés à un chantier.
             </div>
           </div>
         )}
 
+        {/* Mobile : choix de la vue (liste des jours / calendrier) */}
+        {isMobile && (
+          <div data-pm-choix-vue role="tablist" style={{
+            display: "flex", gap: 4, padding: 4, marginBottom: 12,
+            background: T.card, border: `1px solid ${T.border}`, borderRadius: RADIUS.lg,
+          }}>
+            {[{ id: "liste", label: "Liste des jours", icon: List }, { id: "grille", label: "Calendrier", icon: LayoutGrid }].map(v => {
+              const actif = vueMobile === v.id;
+              return (
+                <button key={v.id} role="tab" aria-selected={actif} onClick={() => setVueMobile(v.id)} style={{
+                  flex: 1, minHeight: 40, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6,
+                  borderRadius: RADIUS.md, border: "none", cursor: "pointer", fontFamily: "inherit",
+                  fontSize: 13, fontWeight: actif ? 800 : 600,
+                  background: actif ? acc.bg10 : "transparent", color: actif ? acc.accent : T.textSub,
+                }}>
+                  <Icon as={v.icon} size={15}/>{v.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Mobile, vue liste : un jour = une carte, tout le contenu lisible au doigt */}
+        {isMobile && vueMobile === "liste" && (
+          <div data-pm-liste-jours style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            {Array.from({ length: daysInMonth }, (_, i) => i + 1).map(day => {
+              const dateObj = new Date(year, month, day);
+              const dateIso = toIsoDate(dateObj);
+              const dayEvents = getEventsForDay(day);
+              const dayBarres = barresJour(dateIso);
+              const todayMark = isToday(day);
+              const weekend = dateObj.getDay() === 0 || dateObj.getDay() === 6;
+              const w = weatherByDay[dateIso];
+              const wi = w ? weatherInfo(w.code) : null;
+              const vide = dayEvents.length === 0 && dayBarres.length === 0;
+              const libelleJour = dateObj.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric" });
+              return (
+                <div key={day} id={`pm-jour-${day}`} data-pm-carte-jour style={{
+                  scrollMarginTop: 8,
+                  background: todayMark ? acc.bg10 : weekend ? "rgba(255,255,255,0.02)" : T.card,
+                  border: `1px solid ${todayMark ? acc.border : T.border}`,
+                  borderRadius: RADIUS.lg, padding: "6px 6px 6px 12px",
+                  display: "flex", flexDirection: "column", gap: 6,
+                }}>
+                  {/* En-tête du jour : date, météo, ajouter */}
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 40 }}>
+                    <div style={{
+                      flex: 1, minWidth: 0, fontSize: 14, fontWeight: todayMark ? 900 : 700,
+                      color: todayMark ? acc.accent : weekend ? T.textMuted : T.text,
+                      textTransform: "capitalize",
+                    }}>
+                      {libelleJour}
+                      {todayMark && <span style={{ marginLeft: 8, fontSize: 12, fontWeight: 800, textTransform: "none" }}>· aujourd'hui</span>}
+                      {vide && <span style={{ marginLeft: 8, fontSize: 12, fontWeight: 500, color: T.textMuted, textTransform: "none" }}>rien de prévu</span>}
+                    </div>
+                    {wi && <Icon as={wi.icon} size={16} color={wi.color}/>}
+                    <button onClick={() => setModal({ day, existing: null })}
+                      title="Ajouter un événement" aria-label={`Ajouter un événement le ${libelleJour}`}
+                      style={{
+                        width: 40, height: 40, flexShrink: 0, borderRadius: RADIUS.md,
+                        border: `1px solid ${T.border}`, background: T.surface, color: acc.accent,
+                        display: "inline-flex", alignItems: "center", justifyContent: "center", cursor: "pointer",
+                      }}>
+                      <Icon as={Plus} size={18}/>
+                    </button>
+                  </div>
+
+                  {/* Barres « Sous-traitant » : lecture seule, dates écrites (pas d'info-bulle au doigt) */}
+                  {dayBarres.map(b => (
+                    <div key={`st-${b.chantierId}`} data-planning-barre-sous-traitant style={{
+                      marginRight: 6, padding: "6px 10px", borderRadius: RADIUS.sm,
+                      background: `repeating-linear-gradient(135deg, ${(b.couleur || "#888888")}22 0 6px, transparent 6px 12px)`,
+                      border: `1px dashed ${(b.couleur || "#888888")}88`,
+                      borderLeft: `3px solid ${b.couleur || "#888888"}`,
+                      color: T.textSub, fontSize: 13, lineHeight: 1.35,
+                    }}>
+                      <div style={{ fontWeight: 700, color: T.text }}>{b.libelle}</div>
+                      <div style={{ fontSize: 12, color: T.textMuted }}>
+                        Intervention du {fmtJour(b.debut)} au {fmtJour(b.fin)} · lecture seule (chantier réalisé par un sous-traitant)
+                      </div>
+                    </div>
+                  ))}
+
+                  {/* Événements du jour, en entier ; toucher = modifier */}
+                  {dayEvents.map(ev => {
+                    const t = getTypeById(ev.type);
+                    const isMulti = !!ev.date_fin;
+                    const isStart = ev.date === dateIso;
+                    return (
+                      <button key={ev.id} onClick={() => setModal({ day, existing: ev })} style={{
+                        marginRight: 6, minHeight: 44, textAlign: "left", fontFamily: "inherit",
+                        display: "flex", alignItems: "flex-start", gap: 8, cursor: "pointer",
+                        padding: "8px 10px", borderRadius: RADIUS.md,
+                        background: t.bg, color: T.text,
+                        border: `1px solid ${t.color}30`,
+                        borderLeft: ev.chantier_couleur ? `4px solid ${ev.chantier_couleur}` : `1px solid ${t.color}30`,
+                        opacity: isMulti && !isStart ? 0.85 : 1,
+                      }}>
+                        <span style={{ color: t.color, paddingTop: 2, flexShrink: 0, display: "inline-flex" }}>
+                          <Icon as={isMulti && !isStart ? ChevronsRight : t.icon} size={14}/>
+                        </span>
+                        <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }}>
+                          <span style={{ fontSize: 14, fontWeight: 600, lineHeight: 1.35, overflowWrap: "anywhere" }}>{ev.texte}</span>
+                          <span style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center", fontSize: 12, color: T.textMuted }}>
+                            <span style={{ color: t.color, fontWeight: 700 }}>{t.label}</span>
+                            {isMulti && <span>du {fmtJour(ev.date)} au {fmtJour(ev.date_fin)}</span>}
+                            {ev.chantier_nom && (
+                              <span style={{
+                                display: "inline-flex", alignItems: "center", gap: 4,
+                                padding: "1px 8px", borderRadius: RADIUS.pill,
+                                background: (ev.chantier_couleur || "#888") + "22",
+                                border: `1px solid ${(ev.chantier_couleur || "#888")}55`,
+                                color: T.text, fontWeight: 700,
+                              }}>
+                                <span style={{ width: 7, height: 7, borderRadius: 2, background: ev.chantier_couleur || "#888" }}/>
+                                {ev.chantier_nom}
+                              </span>
+                            )}
+                          </span>
+                        </span>
+                        <span style={{ color: T.textMuted, paddingTop: 2, flexShrink: 0, display: "inline-flex" }}>
+                          <Icon as={Pencil} size={13}/>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {(!isMobile || vueMobile === "grille") && (<>
         {/* En-tête jours de la semaine */}
         <div style={{
           display: "grid", gridTemplateColumns: "repeat(7, 1fr)",
@@ -679,7 +853,7 @@ function PagePlanningMensuel({ T, chantiers: chantiersTous = [], branch = "renov
               <div
                 key={day}
                 className="pm-day"
-                onClick={() => setModal({ day, existing: null })}
+                onClick={() => (isMobile ? allerAuJour(day) : setModal({ day, existing: null }))}
                 style={{
                   borderRadius: RADIUS.lg,
                   padding: "6px 7px 4px",
@@ -732,7 +906,7 @@ function PagePlanningMensuel({ T, chantiers: chantiersTous = [], branch = "renov
                     key={`st-${b.chantierId}`}
                     className="pm-event-chip"
                     data-planning-barre-sous-traitant
-                    onClick={e => e.stopPropagation()}
+                    onClick={e => { e.stopPropagation(); if (isMobile) allerAuJour(day); }}
                     title={`${b.libelle}\nIntervention du ${fmtJour(b.debut)} au ${fmtJour(b.fin)}.\nLecture seule : chantier réalisé par un sous-traitant.`}
                     style={{
                       display: "flex", alignItems: "center", gap: 4,
@@ -757,7 +931,7 @@ function PagePlanningMensuel({ T, chantiers: chantiersTous = [], branch = "renov
                     <div
                       key={ev.id}
                       className="pm-event-chip"
-                      onClick={e => { e.stopPropagation(); setModal({ day, existing: ev }); }}
+                      onClick={e => { e.stopPropagation(); if (isMobile) allerAuJour(day); else setModal({ day, existing: ev }); }}
                       title={ev.texte + (ev.chantier_nom ? ` — ${ev.chantier_nom}` : "") + (isMulti ? ` (multi-jours)` : "")}
                       style={{
                         display: "flex", alignItems: "center", gap: 4,
@@ -789,6 +963,12 @@ function PagePlanningMensuel({ T, chantiers: chantiersTous = [], branch = "renov
             );
           })}
         </div>
+        {isMobile && (
+          <div style={{ marginTop: 8, fontSize: 12, color: T.textMuted }}>
+            Touchez un jour pour l'ouvrir dans la liste (détail, ajout, modification).
+          </div>
+        )}
+        </>)}
 
         {/* Chantiers sous-traités sans barre : on dit pourquoi, on n'invente pas de dates */}
         {(sousTraitants.sansDates.length > 0 || erreurSousTraitants) && (
@@ -884,6 +1064,7 @@ function PagePlanningMensuel({ T, chantiers: chantiersTous = [], branch = "renov
           onDelete={handleDelete}
           T={T} acc={acc}
           chantiers={chantiers}
+          isMobile={isMobile}
         />
       )}
     </div>
