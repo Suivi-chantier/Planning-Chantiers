@@ -42,8 +42,14 @@ export const COLONNES_CHANTIER_SOUS_TRAITANCE = Object.freeze([
  * traitement que le lot 2 : écrite seulement si l'objet porte la clé.
  */
 export const COLONNES_CHANTIER_CONSIGNES = Object.freeze(["consignes_sous_traitant"]);
+/**
+ * Colonne FACULTATIVE (avenants en branche, tâche 1) : chantier initial dont ce
+ * chantier est un avenant (vide = devis classique). Même traitement que le
+ * lot 2 : écrite seulement si l'objet porte la clé ("" → null = détacher).
+ */
+export const COLONNES_CHANTIER_AVENANT = Object.freeze(["chantier_parent_id"]);
 /** Toutes les colonnes facultatives d'un chantier. */
-const COLONNES_CHANTIER_FACULTATIVES = Object.freeze([...COLONNES_CHANTIER_LOT2, ...COLONNES_CHANTIER_SOUS_TRAITANCE, ...COLONNES_CHANTIER_CONSIGNES]);
+const COLONNES_CHANTIER_FACULTATIVES = Object.freeze([...COLONNES_CHANTIER_LOT2, ...COLONNES_CHANTIER_SOUS_TRAITANCE, ...COLONNES_CHANTIER_CONSIGNES, ...COLONNES_CHANTIER_AVENANT]);
 export const COLONNES_OPERATION_LOT2 = Object.freeze(["client_id", "charge_affaires_id", "charge_affaires_nom"]);
 /** Champs portés par une colonne ; tout le reste va dans `donnees` (jsonb). */
 export const COLONNES_CHANTIER = Object.freeze(["id", "nom", "couleur", "statut", "operation_id", ...COLONNES_CHANTIER_FACULTATIVES]);
@@ -54,7 +60,7 @@ export const COLONNES_OPERATION = Object.freeze(["id", "nom", "adresse", "couleu
  * pour que le serveur (mail récap du vendredi, projet organisation-par-jour,
  * tâche 15) lise les mêmes colonnes que le navigateur.
  */
-export const COLONNES_LECTURE_CHANTIERS = "id, operation_id, nom, couleur, statut, ordre, donnees, archive_le, created_at, client_id, charge_affaires_id, charge_affaires_nom, perdu_le, perdu_par, perdu_motif, perdu_motif_detail, mode_execution, sous_traitant_id, montant_sous_traite_ht, intervention_debut, intervention_fin, consignes_sous_traitant";
+export const COLONNES_LECTURE_CHANTIERS = "id, operation_id, nom, couleur, statut, ordre, donnees, archive_le, created_at, client_id, charge_affaires_id, charge_affaires_nom, perdu_le, perdu_par, perdu_motif, perdu_motif_detail, mode_execution, sous_traitant_id, montant_sous_traite_ht, intervention_debut, intervention_fin, consignes_sous_traitant, chantier_parent_id";
 /** Champs propres aux tables, jamais recopiés dans `donnees`. */
 const CHAMPS_TECHNIQUES = ["ordre", "donnees", "archive_le", "created_at", "updated_at", "creee_automatiquement"];
 
@@ -95,6 +101,9 @@ export function depuisLigneChantier(ligne) {
   if (texteOuNull(ligne.statut)) o.statut = ligne.statut;
   if (texteOuNull(ligne.operation_id)) o.operation_id = ligne.operation_id;
   if (ligne.archive_le) o.archive_le = ligne.archive_le;
+  // Date de création, en lecture seule (jamais écrite : champ technique). Sert
+  // à numéroter les avenants dans l'ordre de leur création (avenants.mjs).
+  if (ligne.created_at) o.created_at = ligne.created_at;
   COLONNES_CHANTIER_FACULTATIVES.forEach((k) => { if (ligne[k] != null) o[k] = valeurColonne(k, ligne[k]); });
   return o;
 }

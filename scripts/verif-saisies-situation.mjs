@@ -392,7 +392,7 @@ await test("11a. écritures : brouillon relu avant chaque écriture, aucune fonc
 await test("11b. écran : tableau complété, case forcée violette, badge, litiges, chantiers finis", () => {
   const t = sansCommentaires(lire("src/Renovation/TableauAvancementSituation.jsx"));
   assert.match(t, /completerSituation\(calculee/);
-  assert.match(t, /situationPrecedente, basesRecalees: \[\]/);
+  assert.match(t, /situationPrecedente, basesRecalees: bases\.basesRecalees, baseRequise: bases\.baseRequise/);
   assert.match(t, /chantiersFinisPourExport\(situation\)/);
   assert.match(t, /texte="forcée"/); assert.match(t, /"saisie manuelle"/);
   assert.match(t, /<ListeChantiersFinis/); assert.match(t, /<PanneauLitiges/); assert.match(t, /<PanneauLignesManuelles/); assert.match(t, /<ModaleForcage/);

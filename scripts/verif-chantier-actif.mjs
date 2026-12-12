@@ -81,7 +81,7 @@ const listeServeur = () => trierLignes([...connues.values()]).map(depuisLigneCha
 
 test("6. aller-retour ligne → objet → champs sans perte (donnees conservées)", () => {
   const o = depuisLigneChantier(connues.get("c"));
-  assert.deepEqual(o, { site_id: "S1", id: "c", nom: "C", couleur: "#111111", operation_id: "op_c" });
+  assert.deepEqual(o, { site_id: "S1", id: "c", nom: "C", couleur: "#111111", operation_id: "op_c", created_at: "2026-11-06T00:00:00Z" });
   assert.deepEqual(versChampsChantier(o).donnees, { site_id: "S1" });
   const op = depuisLigneOperation({ id: "o", nom: "Op", adresse: "", couleur: null, donnees: {}, creee_automatiquement: true });
   assert.equal(op.couleur, "#888888");

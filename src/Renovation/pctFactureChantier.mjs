@@ -47,7 +47,7 @@
 
 import { eur } from "../chantierFinance.mjs";
 import { calculerSituationAvancement, ETAT_VALEUR } from "./situationAvancement.mjs";
-import { rattacherDevis, devisSigneALaDate, texteDevis, AFFAIRES_BASE_INTERVENANTE } from "./situationAvancementDonnees.mjs";
+import { rattacherDevis, devisSigneALaDate, texteDevis, AFFAIRES_BASE_INTERVENANTE, basesPourCalcul } from "./situationAvancementDonnees.mjs";
 
 const str = (v) => (v == null ? "" : String(v).trim());
 const cle = (v) => (v == null || v === "" ? null : String(v));
@@ -91,18 +91,19 @@ export function preparerSourcePctFacture({ devis = [], chantiers = [], factures 
     });
   });
   const chantiersParId = new Map((chantiers || []).filter((c) => c?.id != null).map((c) => [String(c.id), c]));
-  const basesRecalees = (bases || []).filter((b) => b && dateValide(jour(b.date_base))).map((b) => ({
-    cle: cle(b.cle_ligne ?? b.cle), devis_id: cle(b.progbat_quote_id ?? b.devis_id), chantier_id: cle(b.chantier_id),
-    date_base: jour(b.date_base), avancement: nombre(b.avancement), pct_facture: nombre(b.pct_facture),
-    pct_acompte: nombre(b.pct_acompte), libelle: str(b.libelle) || null,
-  }));
-  return { devisParChantier, chantiersParId, factures: factures || [], basesRecalees };
+  // Bases recalées : MÊME lecture que le tableau (basesPourCalcul, tâche 5c) ;
+  // par défaut, les chantiers qui reçoivent un devis de l'affaire 61 (Briollay)
+  // exigent une base (« base intervenante à reprendre » sans elle).
+  const defaut = [...devisParChantier.entries()]
+    .filter(([, l]) => l.some((x) => x.entree.affaire && AFFAIRES_BASE_INTERVENANTE.map(String).includes(x.entree.affaire)))
+    .map(([k]) => k);
+  const { basesRecalees, baseRequise } = basesPourCalcul(bases || [], defaut);
+  return { devisParChantier, chantiersParId, factures: factures || [], basesRecalees, baseRequise: new Set(baseRequise.map(String)) };
 }
 
-// Bases recalées d'un chantier : par devis (id ou clé de ligne « devis:n ») ou par chantier.
+// Bases recalées d'un chantier : clé de ligne « devis:n » ou « chantier:id ».
 const basesDe = (prep, chantierId, idsDevis) => (prep.basesRecalees || []).filter((b) =>
-  (b.devis_id && idsDevis.has(b.devis_id)) || (b.chantier_id && b.chantier_id === chantierId)
-  || (b.cle && (b.cle === `chantier:${chantierId}` || [...idsDevis].some((q) => b.cle === `devis:${q}`))));
+  b.cle === `chantier:${chantierId}` || [...idsDevis].some((q) => b.cle === `devis:${q}`));
 
 const inconnu = (code, motif, source, extra = {}) => ({
   valeur: null, etat: ETAT_VALEUR.INCONNUE, code, motif: `${MOTIF_PCT_FACTURE_INCONNU} : ${motif}`,
@@ -136,7 +137,8 @@ export function pctFactureChantier(sourcePrep, chantierId, date) {
     return inconnu("avant_base", `base intervenante au ${dateFr(posterieure.date_base)}`,
       `${MOTIF_PCT_FACTURE_INCONNU} : ce chantier part de la base de l'intervenante au ${dateFr(posterieure.date_base)} ; avant cette date, l'appli ne sait pas ce qui était facturé.`);
   }
-  const baseRequise = devis.filter((x) => x.affaire && AFFAIRES_BASE_INTERVENANTE.map(String).includes(x.affaire)).length ? [id] : [];
+  const requises = prep.baseRequise || new Set();
+  const baseRequise = [id, ...idsDevis, ...[...idsDevis].map((q) => `devis:${q}`), `chantier:${id}`].filter((k) => requises.has(k));
   const ch = prep.chantiersParId.get(id);
   const res = calculerSituationAvancement({
     dateSituation: d,

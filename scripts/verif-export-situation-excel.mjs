@@ -449,6 +449,19 @@ await test("8. colonne Remarque : valeur forcée, saisie manuelle, base interven
   assert.equal(ws.getCell(`S${r(cleLigneChantier("ch2"))}`).value, "saisie manuelle");
   assert.equal(ws.getCell(`S${r(cleLigneDevis(3))}`).value, "base intervenante 30/11 + 3 points");
   assert.equal(remarqueLigne({ base: { date: "2026-11-30" } }), "base intervenante 30/11");
+  // Tâche 5c : les points gagnés viennent maintenant du calcul lui-même
+  // (exemple issu des tests, données fictives : journal ch3 commencé le 07/12
+  // à 40 %, situation au 15/12 avec une tâche à 55 % → + 15 points).
+  const s15 = calculerSituationAvancement({
+    dateSituation: "2026-12-15", operations, chantiers, devis, financeParChantier,
+    journalParChantier: { ...journalParChantier, ch3: [...journalParChantier.ch3, j("t5", "2026-12-10", 40, 55)] }, facturesProgbat,
+    situationPrecedente, basesRecalees: [{ ...base, libelle: "base intervenante 30/11/26" }], baseRequise: [],
+  });
+  const l15 = [...s15.groupes, ...s15.litiges.groupes].flatMap((g) => g.lignes).find((l) => l.cle === cleLigneDevis(3));
+  assert.equal(remarqueLigne(l15), "base intervenante 30/11 + 15 points");
+  assert.equal(remarqueLigne(calculerSituationAvancement({ dateSituation: "2026-11-30", operations, chantiers, devis, financeParChantier, journalParChantier,
+    facturesProgbat, situationPrecedente, basesRecalees: [base] }).groupes.flatMap((g) => g.lignes).find((l) => l.cle === cleLigneDevis(3))), "base intervenante 30/11",
+  "à la date de base : aucun point compté, pas de « + 0 »");
   assert.equal(remarqueLigne({ forcees: { E: { motif: "relevé" } }, saisieManuelle: true }), "saisie manuelle ; valeur forcée (E) : relevé");
   assert.equal(remarqueLigne({}), "");
   // La valeur forcée est marquée dans la case (gras, commentaire).

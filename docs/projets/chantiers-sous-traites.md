@@ -249,11 +249,11 @@ pas les toucher). Tout écart sur un chantier interne est un arrêt.
 | 6b | Copie des chantiers tenue par la base pour l'espace ouvrier (`refonte_miroir_chantiers`, liste de « J'ai fait autre chose » et « Heures indirectes ») : y ajouter le mode d'exécution, pour que le chantier sous-traité en sorte aussi | en ligne (12/12/2026 : migration 20261212062423 appliquée après essai annulé, 38 contrôles verts, fusion, déploiement réussi, application ouverte) | Migration qui réécrit une fonction (non SECURITY DEFINER) et la copie : vérifications et sauvegarde de CLAUDE.md | Chantier sous-traité absent de ces deux listes | #586 |
 | 7 | Planning semaine et mensuel : barre « Sous-traitant X » sur les dates d'intervention à la place du chantier | en ligne (12/12/2026 : 87 contrôles verts, fusion, déploiement réussi, application ouverte) | Auto | PROD'HOMME absent du planning ouvriers, barre visible (fin de l'étape 4) | #585 |
 | 8 | Rapprochement des factures : fournisseur sous-traitant → nature `sous_traitance` proposée, imputation au chantier, aucune alerte de TVA en franchise ou autoliquidation | en ligne (12/12/2026 : 85 contrôles verts, fusion, déploiement réussi, application ouverte) | Auto | Facture d'essai du sous-traitant de PROD'HOMME imputée sans écart (étape 5) | #582 |
-| 9 | Reprise de PROD'HOMME : passage en sous-traité des deux chantiers, remplacement des tâches sans nom par l'avancement manuel aux mêmes % ; simulation puis **arrêt** | en attente de François (#595 en brouillon ; essai sur la vraie base concluant) | **Arrêt** : reprise de données | Simulation : 77 % et 10 404 € de production identiques avant / après | — |
+| 9 | Reprise de PROD'HOMME : passage en sous-traité des deux chantiers, remplacement des tâches sans nom par l'avancement manuel aux mêmes % ; simulation puis **arrêt** | en ligne (#595) ; reprise appliquée le 12/12 ; sous-traitant et montant à saisir (Loris) | **Arrêt** : reprise de données | Simulation : 77 % et 10 404 € de production identiques avant / après | — |
 | 10 | Base : rôle `sous_traitant`, comptes rattachés à une fiche fournisseur, étiquette du jeton hors collaborateurs, ouverture table par table sans les prix ; `verif-isolement-sous-traitant.mjs` | en ligne (12/12/2026 : accord de François, migration 20261212065940 appliquée, 21 contrôles verts dont l'isolement, fusion, déploiement réussi, application ouverte) | **Arrêt** : droits d'accès | Script d'isolement vert, présenté à François avant application | #589 |
 | 11 | Réglages : création des accès sous-traitant (rôle, fiche fournisseur, trois modes de connexion), désactivation immédiate | en ligne (#596) | **Arrêt** : rôles / `access.js` | Accès du sous-traitant de PROD'HOMME créé, connexion par les trois modes | — |
-| 12 | Espace sous-traitant (téléphone) : liste de ses chantiers, fiche sans prix, saisie de l'avancement | en ligne (#599) ; consignes visibles par le sous-traitant : en attente de François (droits) | Auto (arrêt si droits) | Peinture à 50 % saisie par le sous-traitant, son nom au journal | — |
-| 13 | Espace sous-traitant : photos et compte rendu de journée, dépôt de factures et documents (arrivée dans le rapprochement) | en attente de François (#606 en brouillon, contrôles verts ; droits) | Arrêt si nouveau bucket ou policy | Facture déposée visible dans le rapprochement (fin de l'étape 9) | — |
+| 12 | Espace sous-traitant (téléphone) : liste de ses chantiers, fiche sans prix, saisie de l'avancement | en ligne (#599) ; consignes visibles par le sous-traitant depuis le 12/12 | Auto (arrêt si droits) | Peinture à 50 % saisie par le sous-traitant, son nom au journal | — |
+| 13 | Espace sous-traitant : photos et compte rendu de journée, dépôt de factures et documents (arrivée dans le rapprochement) | en ligne (#606) | Arrêt si nouveau bucket ou policy | Facture déposée visible dans le rapprochement (fin de l'étape 9) | — |
 
 ## Journal des décisions
 
@@ -320,6 +320,15 @@ pas les toucher). Tout écart sur un chantier interne est un arrêt.
   le chantier (ajouté à la tâche 12) ; (4) il voit les plans de ses
   chantiers ; (5) ses chantiers archivés restent visibles, marqués archivés ;
   (6) la marge à l'avancement reste production − coûts réels imputés.
+- 12/12/2026 — Réponse de François : « oui aux trois ». (1) Appliquer la
+  reprise de PROD'HOMME (tâche 9) ; (2) ajouter les consignes à ce que voit le
+  sous-traitant (tâche 12) ; (3) appliquer la migration des envois, déployer
+  la fonction serveur `sous-traitant-depot` et mettre en ligne (tâche 13).
+  Le nom du sous-traitant (Mickaël) et le montant de son contrat seront
+  demandés à Loris par François : sous-traitant et montant restent vides
+  jusque-là. Recherche faite dans la boîte « suivi chantier » et le Drive :
+  aucun e-mail ni devis du sous-traitant ; seul le tableau de Nadine indique
+  #119, 13 500 € HT vendus, sous-traitance, 50 % d'acompte client facturé.
 
 ## Comptes rendus
 
@@ -677,31 +686,82 @@ Suite de la tâche 10 (12/12/2026, après l'accord de François) :
 - Limites connues : un sous-traitant ne peut pas encore entrer dans l'application tant que la tâche 12 (son espace) n'est pas en ligne — l'écran de connexion le cherche aujourd'hui dans la liste des collaborateurs. Le « lien par e-mail » utilise l'invitation Supabase standard. À vérifier hors projet : l'envoi d'e-mail du bouton « réinitialiser le mot de passe » des collaborateurs.
 - Aucun accès sous-traitant réel n'a encore été créé : le critère « accès du sous-traitant de PROD'HOMME créé » sera rempli quand François aura créé la fiche et l'accès, après la tâche 12.
 
-### Tâche 9 — en attente de François (demande de fusion #595, brouillon, rien appliqué)
+### Tâche 9 — en ligne le 12/12/2026 (demande de fusion #595), reprise appliquée
 
 - État réel en base (12/12) : les 2 chantiers PROD'HOMME sont « interne ». Le principal a 9 ouvrages : 8 portent une tâche sans nom à 100 %, la Peinture (3 096 €) n'en a aucune. Aucun pointage. Le complémentaire n'a aucune tâche. Aucune fiche fournisseur n'est marquée sous-traitant.
 - Ce que fera la reprise : sauvegarde (`sauvegarde_20261212_reprise_prodhomme_chantiers`, 2 lignes ; `sauvegarde_20261212_reprise_prodhomme_phasages`, 1 ligne) ; passage des 2 chantiers en « sous-traité » ; sur les 8 ouvrages, la tâche sans nom est remplacée par « Réalisé par le sous-traitant » au même pourcentage ; la Peinture reste à 0 %. Sous-traitant et montant restent vides tant que François ne les a pas donnés.
 - Essai sur la vraie base, en transaction annulée (12/12) : concluant. 2 chantiers, 1 phasage, 8 lignes de journal (classées « reconstitution », hors mouvements du Bilan), 1 ligne d'historique. Avancement 77 % → 77 % ; production 10 404 € → 10 404 € (au 11/12 : 0 € → 0 €) ; complémentaire 0 % → 0 %. Autres chantiers, phasages, journal, fournisseurs, opérations, réglages, pointages : identiques. Sauvegardes protégées (réservées aux collaborateurs). Vérifié ensuite : rien n'est resté en base.
 - Effet attendu : la marge prévue des deux chantiers affichera « montant sous-traité non renseigné » tant que le montant n'est pas saisi.
 - Retour arrière prêt : `sql/202612_reprise_prodhomme_sous_traite_rollback.sql`.
-- Questions à François : (1) appliquer la reprise ? (2) nom du sous-traitant auto-entrepreneur ? (3) montant HT de son contrat ?
+- Appliquée le 12/12 après accord de François (migration `20261212092146_reprise_prodhomme_sous_traite`). Avant : état identique à l'essai (2 chantiers « interne », pas de sauvegarde). Contenu identique au bloc essayé.
+- Après, vérifié sur la base : 2 chantiers « sous-traité » ; 1 phasage modifié ; journal PROD'HOMME 16 lignes dont 8 « reconstitution » (+8) ; sauvegardes `sauvegarde_20261212_reprise_prodhomme_chantiers` (2 lignes) et `sauvegarde_20261212_reprise_prodhomme_phasages` (1 ligne) ; copie des chantiers dans les réglages à jour.
+- Tableau avant / après (vraie base) : PROD'HOMME LES PONTS DE CE, avancement 77 % → 77 %, production 10 404,00 € → 10 404,00 € ; complémentaire 0 % → 0 %. Aucun autre chantier touché.
+- Reste à faire : nom du sous-traitant (Mickaël) et montant HT de son contrat, que François demande à Loris. D'ici là, la marge prévue affiche « montant sous-traité non renseigné ».
+- Vérifié : contrôles GitHub verts, déploiement terminé, l'application s'ouvre.
 
-### Tâche 12 — en ligne le 12/12/2026 (demande de fusion #599), sauf l'affichage des consignes
+### Tâche 12 — en ligne le 12/12/2026 (demande de fusion #599)
 
 - À la connexion, un sous-traitant est reconnu et envoyé vers son espace (`/espace-sous-traitant`), pensé pour le téléphone ; il ne peut ouvrir aucun écran collaborateur. Les clients Invest vont toujours sur leur espace client ; les collaborateurs ne voient aucun changement. `src/access.js` n'est pas modifié.
 - Il y voit ses chantiers en cours, puis ses archivés marqués « Archivé ». Pour chacun : adresse, dates d'intervention, montant de son contrat, plans, ouvrages avec quantité. Aucun prix Profero.
 - Il saisit l'avancement par ouvrage (curseur ou %), enregistré avec son nom au journal. « À confirmer » si l'avancement n'est pas connu ; explication si les ouvrages ne sont pas prêts. Saisie fermée sur un chantier archivé.
 - Fiche chantier, bloc « Exécution » : nouveau champ « Consignes pour le sous-traitant ». Colonne `chantiers.consignes_sous_traitant` ajoutée en base (migration purement additive `20261212074514_chantiers_consignes_sous_traitant`, vérifiée avant : colonne absente ; après : enregistrée comme appliquée, l'application s'ouvre).
-- En attente de François : `20261212160100_sous_traitant_chantier_consignes.sql` modifie la fonction protégée qui montre sa fiche au sous-traitant, pour y ajouter les consignes. Vérifié le 12/12 contre la version en base : seuls ajouts, la lecture de la colonne consignes et le champ « consignes » dans la réponse ; mêmes contrôles d'identité, mêmes filtres, aucun prix, mêmes droits. Tant qu'elle n'est pas appliquée, l'espace affiche « consignes bientôt disponibles ».
+- Appliquée le 12/12 après accord de François (`20261212092631_sous_traitant_chantier_consignes`, fichier renommé avec la #606). Vérifié après : fonction protégée inchangée dans ses droits (propriétaire postgres, aucun accès anonyme), renvoie désormais les consignes. Avant accord : `20261212160100_sous_traitant_chantier_consignes.sql` modifie la fonction protégée qui montre sa fiche au sous-traitant, pour y ajouter les consignes. Vérifié le 12/12 contre la version en base : seuls ajouts, la lecture de la colonne consignes et le champ « consignes » dans la réponse ; mêmes contrôles d'identité, mêmes filtres, aucun prix, mêmes droits. Tant qu'elle n'est pas appliquée, l'espace affiche « consignes bientôt disponibles ».
 - Vérifié : tous les contrôles GitHub verts, déploiement terminé, l'application s'ouvre (page de connexion).
 - Points d'attention : les liens de connexion envoyés depuis Réglages arrivent sur la page d'accueil, qui aiguille le sous-traitant vers son espace. Le formulaire public `/rapport` reste ouvert sans connexion, comme aujourd'hui.
 
-### Tâche 13 — en attente de François (demande de fusion #606, brouillon, rien appliqué)
+### Tâche 13 — en ligne le 12/12/2026 (demande de fusion #606)
 
 - Prêt : dans son espace, le sous-traitant envoie un compte rendu de journée (date, texte, jusqu'à 20 photos), dépose ses factures (PDF ou photo) et ses documents (décennale, URSSAF, Kbis…). Il voit l'historique de ses envois, sans montant. Côté Profero : bloc « Envois du sous-traitant » sur la fiche chantier.
 - Chemin d'une facture : dépôt dans le dossier privé des factures existant → contrôle du fichier par la fonction serveur → entrée dans « À attribuer » du rapprochement, chantier et nature « sous-traitance » proposés. Doublon refusé.
 - Aucun nouveau dossier de fichiers ni règle Storage modifiée. Aucune écriture dans invest_dossier_etapes.
 - Changements de droits à valider : 2 tables (`sous_traitant_depots`, `sous_traitant_comptes_rendus`) réservées aux collaborateurs ; 3 colonnes sur la liste « À attribuer » ; 4 fonctions protégées limitées aux chantiers du sous-traitant (`sous_traitant_preparer_depot`, `sous_traitant_confirmer_depot` appelable par le serveur seulement, `sous_traitant_envoyer_compte_rendu`, `sous_traitant_mes_envois`) ; fonction serveur `sous-traitant-depot`.
-- Fichiers : migration `20261212180000_sous_traitant_envois.sql`, retour arrière `sql/202612_sous_traitant_envois_rollback.sql`.
+- Fichiers : migration `20261212092942_sous_traitant_envois.sql` (préparée sous 20261212180000), retour arrière `sql/202612_sous_traitant_envois_rollback.sql`.
 - 106 contrôles GitHub verts. Pas d'essai sur données réelles : aucun compte sous-traitant n'existe encore.
-- Question à François : appliquer la migration, déployer la fonction serveur et mettre en ligne ?
+- Appliquée le 12/12 après accord de François. Avant : vérifié que les 2 tables, les 3 colonnes et les 4 fonctions n'existaient pas, et que tout ce qu'elles utilisent existe. Après, vérifié sur la base : migration enregistrée (20261212092942) ; les 2 tables portent `profero_collaborateurs_seulement` (restrictive) et la lecture bureau ; aucun droit d'écriture directe ; les 4 fonctions protégées ont un chemin de recherche vide, aucune n'est ouverte aux visiteurs anonymes, `sous_traitant_confirmer_depot` n'est appelable que par le serveur ; les 47 factures « À attribuer » existantes sont marquées « import ».
+- Fonction serveur `sous-traitant-depot` déployée (connexion obligatoire).
+- Vérifié : contrôles GitHub verts, déploiement terminé, l'application s'ouvre.
+- Non testé sur données réelles : aucun compte sous-traitant n'existe encore (il sera créé quand le nom du sous-traitant de PROD'HOMME sera connu).
+
+## Synthèse de fin de projet (12/12/2026)
+
+Toutes les tâches (1 à 13, et 6b) sont en ligne.
+
+**Pour les conducteurs de travaux et le bureau**
+- Un chantier peut être marqué « Sous-traité » sur sa fiche, bloc « Exécution » : sous-traitant, montant HT du contrat, dates d'intervention, consignes. Sur une opération, « Tout sous-traiter » le fait en une fois, et un badge « Sous-traitée » s'affiche.
+- L'avancement d'un chantier sous-traité se saisit en % sur chaque ouvrage, dans le Phasage. Plus besoin de tâches sans nom.
+- Dans le planning, le chantier sous-traité devient une barre « Sous-traitant » aux dates d'intervention. On ne peut plus y placer nos ouvriers.
+- Les factures d'un sous-traitant s'imputent à son chantier en « Sous-traitance », sans fausse alerte de TVA. Une facture déposée par le sous-traitant arrive dans « À attribuer » avec le chantier proposé.
+- La fiche chantier montre les envois du sous-traitant : comptes rendus, photos, factures, documents.
+
+**Pour les ouvriers**
+- Un chantier sous-traité n'apparaît plus dans leur espace : ni chantiers, ni phases, ni demandes de matériel, ni « J'ai fait autre chose ». Il n'apparaît plus non plus dans les commandes ni dans les objectifs de la semaine. Les heures déjà saisies restent comptées.
+
+**Pour le sous-traitant (nouveau)**
+- Un accès se crée dans Réglages > Personnes & accès > Accès sous-traitants. Il est réservé aux administrateurs.
+- Sur son téléphone, le sous-traitant voit ses seuls chantiers, sans aucun prix Profero. Il y lit les consignes et les plans, saisit son avancement et envoie un compte rendu de journée avec photos. Il y dépose aussi ses factures et ses documents (décennale, URSSAF, Kbis…).
+
+**Pour la direction**
+- Marge prévue d'un chantier sous-traité = vendu HT − montant du contrat. Sans montant saisi, l'application écrit « montant sous-traité non renseigné », jamais 0 €.
+- Les chiffres sont les mêmes sur la fiche, l'opération, le Bilan, les relevés et le Phasage.
+
+**Chiffres avant / après (vraie base)**
+- 85 chantiers internes : écart 0 € et 0 point de marge sur tous les indicateurs (tableau complet à la tâche 5).
+- PROD'HOMME LES PONTS DE CE : avancement 77 % → 77 %, production 10 404,00 € → 10 404,00 €. La marge prévue passe de 13 500 € (calcul « interne », sans coût) à « montant sous-traité non renseigné », en attendant le montant du contrat.
+
+**Points en suspens**
+- Nom du sous-traitant de PROD'HOMME (Mickaël) et montant HT de son contrat : François les demande à Loris, puis on les saisit sur la fiche. Ensuite seulement, on pourra créer sa fiche fournisseur et son accès.
+- Deux critères pas encore testés sur données réelles, faute de compte sous-traitant : « Peinture à 50 % saisie par le sous-traitant » et « facture déposée visible dans le rapprochement ».
+- Constat hors projet : 4 tables n'ont pas la protection « réservé aux collaborateurs » : `_tmp_import_combree`, `planning_cells_sauvegarde_w51_20261211`, `avoirs_fournisseurs_imputations`, `facture_couts_chantiers`. Les corriger touche aux droits : décision de François.
+- Comptabilisation de la franchise et de l'autoliquidation de TVA : à faire confirmer par le comptable.
+
+**Entrées ajoutées dans le journal des mises à jour**
+- Chantiers sous-traités : on peut indiquer qu'un chantier est confié à un sous-traitant
+- Chantiers sous-traités : ils ne sont plus proposés à nos équipes
+- Opérations : badge « Sous-traitée » et bouton « Tout sous-traiter »
+- Chantier sous-traité : l'avancement se saisit en % directement sur chaque ouvrage
+- Rapprochement factures : la facture d'un sous-traitant s'impute à son chantier, sans fausse alerte de TVA
+- Planning : un chantier sous-traité devient une barre « Sous-traitant »
+- Chantier sous-traité : la marge se lit contre le montant payé au sous-traitant
+- Réglages : créer et couper les accès des sous-traitants
+- Espace sous-traitant : le sous-traitant suit ses chantiers et saisit son avancement depuis son téléphone
+- Espace sous-traitant : photos, compte rendu de journée, dépôt des factures et des documents

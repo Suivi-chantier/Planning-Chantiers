@@ -11,6 +11,10 @@
 //   5. Base recalée + points gagnés (règles Briollay) : base à reprendre,
 //      première valeur connue du journal, plafond 100 %, pas de baisse
 //      automatique, factures émises après la date de base.
+//   5g-5j. Tâche 5c : points gagnés sur la ligne (survol « base intervenante
+//      30/11 + x points gagnés dans l'appli », Remarque de l'export), bases
+//      enregistrées → entrées du calcul (base attendue = à reprendre),
+//      contrôle « Briollay : points en baisse » qui peut se déclencher.
 //   6. Branché dans un workflow GitHub.
 //
 // Toutes les données ci-dessous sont fictives (exemple issu des tests,
@@ -24,6 +28,8 @@ import {
   calculerSituationAvancement, colonnesSituation, ETAT_VALEUR, CODE_MOTIF, MOTIF_BASE_A_REPRENDRE,
   CLES_COLONNES, cleLigneDevis, cleLigneChantier,
 } from "../src/Renovation/situationAvancement.mjs";
+import { basesPourCalcul } from "../src/Renovation/situationAvancementDonnees.mjs";
+import { controlerSituation, TYPE_CONTROLE } from "../src/Renovation/controlesSituation.mjs";
 
 const racine = fileURLToPath(new URL("..", import.meta.url));
 const lire = (rel) => readFileSync(join(racine, rel), "utf8");
@@ -323,6 +329,70 @@ test("5f. mécanisme générique : une base sur un chantier non requis s'appliqu
   connue(c.E, 0.83, "E = 50 % + 33 points");
   // Après le 31/10 : situation 4000 + avoir −500 → +3500 HT.
   connue(c.O, 0.1 + 3500 / 10000, "O = base + documents après la base");
+});
+
+// ─── 5g-5j. Tâche 5c (exemple issu des tests, données fictives) ─────────────
+test("5g. points gagnés sur la ligne : survol « base intervenante 30/11 + x points gagnés dans l'appli », marqueur de l'export", () => {
+  const sb = calculerSituationAvancement(entree({ dateSituation: "2026-12-15", basesRecalees: [{ ...base, libelle: "base intervenante 30/11/26" }] }));
+  const l = ligne(sb, cleLigneDevis(3));
+  proche(l.base.pointsGagnes, 0.15, "points gagnés = 15 points");
+  assert.match(l.cellules.E.source, /^base intervenante 30\/11 \+ 15 points gagnés dans l'appli = 85 %/);
+  assert.equal(l.base.libelle, "base intervenante 30/11/2026", "date de la base sans doublon");
+  assert.match(l.cellules.O.source, /^base intervenante 30\/11 \+ 10 points facturés dans ProGBat après le 30\/11 = 78 %/);
+  // Plafond : les points retenus s'arrêtent à 100 %.
+  const sp = calculerSituationAvancement(entree({ dateSituation: "2026-12-15", basesRecalees: [{ ...base, avancement: 0.95 }] }));
+  proche(ligne(sp, cleLigneDevis(3)).base.pointsGagnes, 0.05, "points retenus jusqu'au plafond");
+  // Aucun point comptable (journal pas commencé) : null, jamais un 0 inventé.
+  const s05 = calculerSituationAvancement(entree({ dateSituation: "2026-12-05", basesRecalees: [base] }));
+  assert.equal(ligne(s05, cleLigneDevis(3)).base.pointsGagnes, null);
+  // Points en baisse : base maintenue, 0 point retenu, la baisse gardée à part.
+  const jBaisse = { ...journalParChantier, ch3: [...journalParChantier.ch3, j("t5", "2026-12-12", 55, 30)] };
+  const lb = ligne(calculerSituationAvancement(entree({ dateSituation: "2026-12-15", basesRecalees: [base], journalParChantier: jBaisse })), cleLigneDevis(3));
+  assert.equal(lb.base.pointsGagnes, 0);
+  proche(lb.base.pointsEnBaisse, -0.10, "baisse de 10 points");
+});
+
+test("5h. bases enregistrées → entrées du calcul ; base attendue (avancement vide) = « à reprendre »", () => {
+  const lignesBase = [
+    { cle_ligne: "devis:3", date_base: "2026-11-30", avancement: "0.70", pct_facture: "0.68", pct_acompte: "0.71", libelle: "base intervenante 30/11/26" },
+    { progbat_quote_id: 5, date_base: "2026-11-30", avancement: null },
+  ];
+  const b = basesPourCalcul(lignesBase, ["ch3"]);
+  assert.equal(b.nbBases, 1); assert.equal(b.nbAttendues, 1);
+  assert.deepEqual(b.baseRequise, ["devis:5"], "des bases existent : la liste par défaut n'est plus utilisée");
+  assert.deepEqual(b.basesRecalees[0], { cle: "devis:3", date_base: "2026-11-30", avancement: 0.7, pct_facture: 0.68, pct_acompte: 0.71, libelle: "base intervenante 30/11/26" });
+  const sb = calculerSituationAvancement(entree({ dateSituation: "2026-12-15", basesRecalees: b.basesRecalees, baseRequise: b.baseRequise }));
+  connue(ligne(sb, cleLigneDevis(3)).cellules.E, 0.85, "E depuis la base enregistrée");
+  inconnue(ligne(sb, cleLigneDevis(5)).cellules.E, CODE_MOTIF.BASE_A_REPRENDRE, "base attendue");
+  // Base attendue posée sur un chantier : toutes ses lignes.
+  assert.deepEqual(basesPourCalcul([{ chantier_id: "ch5", date_base: "2026-11-30" }], []).baseRequise, ["ch5"]);
+  // Aucune base enregistrée : la liste par défaut (Briollay) reste.
+  assert.deepEqual(basesPourCalcul([], ["ch3"]).baseRequise, ["ch3"]);
+  const s0 = calculerSituationAvancement(entree({ dateSituation: "2026-12-15", ...basesPourCalcul([], ["ch3"]) }));
+  inconnue(ligne(s0, cleLigneDevis(3)).cellules.E, CODE_MOTIF.BASE_A_REPRENDRE, "sans base : à reprendre");
+});
+
+test("5i. contrôle « Briollay : points en baisse » : se déclenche sur la vraie sortie du calcul, n'est plus « impossible »", () => {
+  const jBaisse = { ...journalParChantier, ch3: [...journalParChantier.ch3, j("t5", "2026-12-12", 55, 30)] };
+  const sbz = calculerSituationAvancement(entree({ dateSituation: "2026-12-15", basesRecalees: [base], journalParChantier: jBaisse }));
+  const r = controlerSituation({ situation: sbz, etatsParChantier: {} });
+  const c = r.controles.find((x) => x.type === TYPE_CONTROLE.BASE_POINTS_EN_BAISSE);
+  assert.equal(c.statut, "fait");
+  assert.ok(r.alertes.some((a) => a.type === TYPE_CONTROLE.BASE_POINTS_EN_BAISSE && a.cle === cleLigneDevis(3)));
+  const sok = calculerSituationAvancement(entree({ dateSituation: "2026-12-15", basesRecalees: [base] }));
+  const rok = controlerSituation({ situation: sok, etatsParChantier: {} });
+  assert.equal(rok.controles.find((x) => x.type === TYPE_CONTROLE.BASE_POINTS_EN_BAISSE).statut, "fait");
+  assert.ok(!rok.alertes.some((a) => a.type === TYPE_CONTROLE.BASE_POINTS_EN_BAISSE));
+});
+
+test("5j. écran : lit situations_avancement_bases et les passe au calcul", () => {
+  const ecran = sansCommentaires(lire("src/Renovation/TableauAvancementSituation.jsx"));
+  assert.match(ecran, /basesPourCalcul\(donnees\.bases \|\| \[\], preparation\.baseRequise\)/);
+  assert.match(ecran, /basesRecalees: bases\.basesRecalees, baseRequise: bases\.baseRequise/);
+  const lecture = sansCommentaires(lire("src/Renovation/situationAvancementLecture.js"));
+  assert.match(lecture, /"situations_avancement_bases"/);
+  assert.ok(!/\.(insert|update|upsert|delete|rpc)\(/.test(lecture), "lecture seule");
+  assert.match(lire("src/Renovation/journalMaj.js"), /Briollay : le tableau part des chiffres de l'intervenante au 30\/11 et ajoute les points gagnés dans l'appli/);
 });
 
 test("2g. tâche 1b : colonne A = « #n° d'affaire » ProGBat, code du devis et rattachement au survol", () => {

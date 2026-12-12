@@ -354,3 +354,40 @@ export function preparerSituation({ devis = [], chantiers = [], operations = [],
 
 /** Texte court d'une date de situation (« 30/11/2026 »). */
 export const dateSituationFr = (d) => (d ? dateFr(d) : "");
+
+/**
+ * Tâche 5c — bases recalées enregistrées (table situations_avancement_bases)
+ * → entrées basesRecalees et baseRequise de calculerSituationAvancement.
+ *
+ *   - une base avec un avancement = base recalée (cle_ligne, sinon devis
+ *     ProGBat, sinon chantier ; fractions) ;
+ *   - une base enregistrée avec un avancement vide = base ATTENDUE, pas encore
+ *     reprise : sa clé part dans baseRequise (« base intervenante à reprendre »,
+ *     jamais un chiffre) ;
+ *   - aucune base enregistrée (ou lecture impossible) : baseRequise par défaut
+ *     (chantiers de l'affaire 61, Briollay, calculés par preparerSituation).
+ *
+ * @param {Array} lignes            lignes de situations_avancement_bases
+ * @param {Array} baseRequiseDefaut preparerSituation().baseRequise
+ * → { basesRecalees, baseRequise, nbBases, nbAttendues }
+ */
+export function basesPourCalcul(lignes = [], baseRequiseDefaut = []) {
+  const valides = (lignes || []).filter((b) => b && str(b.date_base));
+  if (valides.length === 0) return { basesRecalees: [], baseRequise: [...(baseRequiseDefaut || [])].map(String), nbBases: 0, nbAttendues: 0 };
+  const cleDe = (b) => (str(b.cle_ligne) ? str(b.cle_ligne)
+    : b.progbat_quote_id != null && str(b.progbat_quote_id) ? `devis:${str(b.progbat_quote_id)}`
+      : str(b.chantier_id) ? `chantier:${str(b.chantier_id)}` : null);
+  const basesRecalees = [];
+  const baseRequise = [];
+  valides.forEach((b) => {
+    const cle = cleDe(b);
+    if (!cle) return;
+    const avancement = nombre(b.avancement);
+    // Base attendue : le module reconnaît la clé de ligne, l'id de devis ou
+    // l'id de chantier (une base par chantier vaut pour toutes ses lignes).
+    if (avancement == null) { baseRequise.push(!str(b.cle_ligne) && b.progbat_quote_id == null ? str(b.chantier_id) : cle); return; }
+    basesRecalees.push({ cle, date_base: str(b.date_base).slice(0, 10), avancement,
+      pct_facture: nombre(b.pct_facture), pct_acompte: nombre(b.pct_acompte), libelle: str(b.libelle) || null });
+  });
+  return { basesRecalees, baseRequise, nbBases: basesRecalees.length, nbAttendues: baseRequise.length };
+}
