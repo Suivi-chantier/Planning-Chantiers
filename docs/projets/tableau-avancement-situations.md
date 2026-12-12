@@ -287,7 +287,7 @@ les contrôles GitHub verts, puis mise en ligne seule (règle par défaut).
 | 5b | Import réel des trois situations et de la base Briollay. | en ligne (données en base) | **Arrêt obligatoire** (reprise de données) | Totaux en base identiques à l'Excel ; Briollay affiche « base intervenante 30/11 + x points ». | aucune (pas de code modifié) |
 | 5c | L'écran lit les bases recalées enregistrées (`situations_avancement_bases`) : Briollay affiche « base intervenante 30/11 + x points gagnés » au lieu de « base à reprendre » ; les « points gagnés » passent à l'export (Remarque). | en ligne | Contrôles | Situation brouillon du 15/12/26 sur la base réelle : 7 lignes Briollay calculées depuis la base, valeurs et survol relevés dans le compte rendu. | n° 612 (fusionnée le 12/12/2026) |
 | 6a | Bascule des lecteurs du % facturé (relevé journalier, Bilan semaine, diagramme financier) sur la nouvelle source. | en cours | **Accord de François** (étape 6) | Tableau avant / après du % facturé et de la « situation à facturer » sur tous les chantiers actifs. | n° 613 (ouverte, contrôles verts, non fusionnée) |
-| 6b | Retrait de l'ancien onglet saisi à la main ; bloc `etats_financiers` conservé en base. Entrée dans `journalMaj.js`. | en cours | Contrôles | Ancien onglet absent, bloc JSON toujours présent en base. | — |
+| 6b | Retrait de l'ancien onglet saisi à la main ; bloc `etats_financiers` conservé en base. Entrée dans `journalMaj.js`. | en ligne | Contrôles | Ancien onglet absent, bloc JSON toujours présent en base. | n° 617 (fusionnée le 12/12/2026) |
 
 ## Journal des décisions
 
@@ -948,3 +948,22 @@ les contrôles GitHub verts, puis mise en ligne seule (règle par défaut).
 - 17 chantiers au-delà de 500 € (tous partent de « non disponible ») :
   Fourmond ×4, Montillers ×4, Briollay ×7, Metois ; plus Kathleen et
   Louison ×4 au-delà de 2 points.
+
+### Tâche 6b — retrait de l'ancien onglet saisi à la main (en ligne, 12/12/2026)
+
+- Demande de fusion n° 617, fusionnée ; 92 contrôles verts du premier coup ;
+  déploiement de production terminé.
+- Retiré de `EtatsFinanciers.jsx` (6 855 → environ 2 050 lignes) : l'onglet
+  « Avancement (ancien) », sa saisie, ses onglets mensuels, ses données en
+  dur, sa section du PDF de synthèse. Frais généraux et Achat inchangés.
+- Sauvegarde sécurisée : elle relit le bloc `etats_financiers` juste avant
+  d'écrire et ne remplace que frais généraux et achats ; l'historique
+  d'avancement est réécrit tel qu'il est en base ; relecture impossible =
+  rien n'est écrit.
+- Mention en bas de l'onglet « Avancement de chantier » : historique
+  31/12/25 → 31/05/26 conservé en base. Entrée `journalMaj.js`.
+- Preuve (lecture seule) : bloc `etats_financiers` identique avant et après
+  (80 647 caractères, même empreinte, 6 périodes, 44 lignes d'avancement,
+  dernière modification 11/09/2026).
+- À noter : `scripts/verif-etats-financiers-donnees-liees.mjs` n'est branché
+  sur aucun workflow (situation antérieure au projet, non corrigée ici).
