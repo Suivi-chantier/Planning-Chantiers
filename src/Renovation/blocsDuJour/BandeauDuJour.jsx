@@ -25,7 +25,7 @@ export default function BandeauDuJour({ bandeau, onBasculer, T, accent = "#FFC20
       alignItems: isMobile ? "stretch" : "flex-start",
     }}>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 7, fontSize: FONT.xs.size, fontWeight: 700, letterSpacing: 1.1, textTransform: "uppercase", color: T.textMuted }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 7, fontSize: isMobile ? 12 : FONT.xs.size, fontWeight: 700, letterSpacing: 1.1, textTransform: "uppercase", color: T.textMuted }}>
           <Icon as={CalendarDays} size={13} style={{ color: accent }}/>
           Organisation du jour · {libelleDate}
         </div>
@@ -61,6 +61,7 @@ export default function BandeauDuJour({ bandeau, onBasculer, T, accent = "#FFC20
             background: "transparent", border: `1px solid ${T.border}`, borderRadius: RADIUS.md,
             padding: "6px 12px", color: T.textSub, fontSize: FONT.xs.size + 1, fontWeight: 600,
             cursor: "pointer", fontFamily: "inherit", alignSelf: isMobile ? "flex-start" : "flex-start",
+            ...(isMobile ? { minHeight: 40, padding: "8px 14px", fontSize: 13 } : {}),
           }}>
           <Icon as={bouton.actif ? CalendarCheck : CalendarX} size={13}/>
           {bouton.libelle}

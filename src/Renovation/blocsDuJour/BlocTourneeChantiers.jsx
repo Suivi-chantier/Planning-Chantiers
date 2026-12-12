@@ -36,7 +36,7 @@ const ORANGE = "#f5a623";
 const msgErreur = (e) => (e ? e.message || String(e) : null);
 const COULEUR_RETOUR = { bloque: ROUGE, pas_commence: "#b27416", depassement: "#c0392b" };
 
-function Ligne({ T, chantierId, onOuvrirChantier, titre, children, attr }) {
+function Ligne({ T, chantierId, onOuvrirChantier, titre, children, attr, isMobile = false }) {
   const ouvrir = onOuvrirChantier && chantierId ? () => onOuvrirChantier(chantierId) : null;
   return (
     <div {...attr}
@@ -46,14 +46,16 @@ function Ligne({ T, chantierId, onOuvrirChantier, titre, children, attr }) {
       title={ouvrir ? titre : undefined}
       className={ouvrir ? "pops-row-clic" : undefined}
       style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", minWidth: 0, fontSize: FONT.sm.size,
-        padding: "5px 0", borderBottom: `1px solid ${T.sectionDivider || T.border}`, cursor: ouvrir ? "pointer" : "default" }}>
+        padding: "5px 0", borderBottom: `1px solid ${T.sectionDivider || T.border}`, cursor: ouvrir ? "pointer" : "default",
+        // Téléphone : ligne cliquable assez haute pour le doigt.
+        ...(isMobile ? { padding: "8px 0", minHeight: 40, boxSizing: "border-box" } : {}) }}>
       {children}
     </div>
   );
 }
 
 export default function BlocTourneeChantiers(props) {
-  const { T, contexte, onOuvrirChantier = null } = props;
+  const { T, contexte, onOuvrirChantier = null, isMobile } = props;
   const dateIso = contexte?.dateIso;
   const chantiers = contexte?.chantiers;
   // Référentiel de la page Alertes : liste complète des chantiers non archivés.
@@ -104,13 +106,13 @@ export default function BlocTourneeChantiers(props) {
   const { alertes: a, retours: r, phasage: p } = etat;
 
   const texte = { fontSize: FONT.sm.size, lineHeight: 1.55 };
-  const sousTitre = { fontSize: 10.5, color: T.textMuted, textTransform: "uppercase", letterSpacing: 0.5, fontWeight: 700, marginBottom: 6 };
+  const sousTitre = { fontSize: isMobile ? 12 : 10.5, color: T.textMuted, textTransform: "uppercase", letterSpacing: 0.5, fontWeight: 700, marginBottom: 6 };
   const petit = { fontSize: FONT.xs.size + 1, color: T.textMuted };
   const message = (m, erreur) => m && (
     <div role={erreur ? "alert" : "status"} style={{ ...texte, color: erreur ? ROUGE : T.textSub }}>{m}</div>
   );
   const badge = (couleur, fond, bord) => ({
-    fontSize: FONT.xs.size, fontWeight: 800, color: couleur, background: fond || "transparent",
+    fontSize: isMobile ? 12 : FONT.xs.size, fontWeight: 800, color: couleur, background: fond || "transparent",
     border: `1px solid ${bord || couleur}`, padding: "1px 8px", borderRadius: RADIUS.pill, whiteSpace: "nowrap",
   });
   const nomStyle = { fontWeight: 700, color: T.text, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" };
@@ -124,7 +126,7 @@ export default function BlocTourneeChantiers(props) {
         <div style={sousTitre}>Niveau d'alerte des chantiers{a.totaux ? ` · ${a.totaux.critique} critique${a.totaux.critique > 1 ? "s" : ""} · ${a.totaux.aSurveiller} à surveiller` : ""}</div>
         {a.etat !== "liste" && message(a.message, a.etat === "erreur")}
         {enAlerte.map((c) => (
-          <Ligne key={c.id} T={T} chantierId={c.id} onOuvrirChantier={onOuvrirChantier} titre={`Ouvrir la fiche du chantier ${c.nom}`}
+          <Ligne isMobile={isMobile} key={c.id} T={T} chantierId={c.id} onOuvrirChantier={onOuvrirChantier} titre={`Ouvrir la fiche du chantier ${c.nom}`}
             attr={{ "data-chantier-alerte": c.id, "data-niveau": c.niveau }}>
             <span style={{ width: 9, height: 9, borderRadius: 9, background: c.couleur, flexShrink: 0 }}/>
             <span style={nomStyle}>{c.nom}</span>
@@ -156,7 +158,7 @@ export default function BlocTourneeChantiers(props) {
           </div>
         )}
         {r.lignes.map((l) => (
-          <Ligne key={l.cle} T={T} chantierId={l.chantierId} onOuvrirChantier={onOuvrirChantier} titre={`Ouvrir la fiche du chantier ${l.chantier}`}
+          <Ligne isMobile={isMobile} key={l.cle} T={T} chantierId={l.chantierId} onOuvrirChantier={onOuvrirChantier} titre={`Ouvrir la fiche du chantier ${l.chantier}`}
             attr={{ "data-retour": l.type }}>
             <span style={badge(COULEUR_RETOUR[l.type] || ORANGE)}>{l.etiquette}</span>
             <span style={nomStyle}>{l.chantier}</span>
@@ -174,7 +176,7 @@ export default function BlocTourneeChantiers(props) {
         <div style={sousTitre}>Tâches de phasage en retard{p.nombre > 0 ? ` · ${p.nombre} sur ${p.nbChantiers} chantier${p.nbChantiers > 1 ? "s" : ""}` : ""}</div>
         {message(p.message, p.etat === "erreur")}
         {p.lignes.map((t) => (
-          <Ligne key={t.cle} T={T} chantierId={t.chantierId} onOuvrirChantier={onOuvrirChantier} titre={`Ouvrir la fiche du chantier ${t.chantier}`}
+          <Ligne isMobile={isMobile} key={t.cle} T={T} chantierId={t.chantierId} onOuvrirChantier={onOuvrirChantier} titre={`Ouvrir la fiche du chantier ${t.chantier}`}
             attr={{ "data-tache-retard": t.cle }}>
             <span style={nomStyle}>{t.chantier}</span>
             <span style={{ color: T.textSub, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{t.tache}</span>

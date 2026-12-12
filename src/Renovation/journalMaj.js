@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-12",
+    type: "amelioration",
+    titre: "Tableau de bord sur téléphone : tout se lit et se touche au doigt, jusqu'en bas de la page",
+    pages: [{ id: "dashboard", label: "Tableau de bord" }],
+    quoi: "Sur téléphone, le tableau de bord défile jusqu'en bas sans rien laisser caché. Les chantiers du jour s'affichent dès l'ouverture. Les agendas de l'équipe ne sont plus écrasés en sept petites colonnes illisibles : les jours s'empilent les uns sous les autres, chaque rendez-vous s'affiche en entier avec la personne concernée et le lieu. Les boutons (semaine précédente / suivante, personnes de l'équipe, liens « ouvrir la page » des blocs du jour, ordre habituel) sont assez grands pour le doigt, et les petits textes sont agrandis. La ville de la météo peut maintenant être changée depuis le téléphone, comme sur ordinateur.",
+    comment: "Rien à faire. Aucun chiffre ne change, et l'affichage sur ordinateur reste le même.",
+  },
+  {
+    date: "2026-12-12",
     type: "correctif",
     titre: "Planning sur téléphone : toute la page défile, la liste des chantiers n'est plus coincée sous le bandeau",
     pages: [{ id: "planning", label: "Planning" }],

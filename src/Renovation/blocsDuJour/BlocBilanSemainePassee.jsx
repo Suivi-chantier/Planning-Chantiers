@@ -66,9 +66,9 @@ export default function BlocBilanSemainePassee(props) {
           <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr 1fr" : "repeat(auto-fit, minmax(150px, 1fr))", gap: 8 }}>
             {etat.tuiles.map((t) => (
               <div key={t.cle} data-tuile={t.cle} style={{ border: `1px solid ${T.border}`, borderRadius: 10, padding: "8px 10px", minWidth: 0 }}>
-                <div style={{ fontSize: 10.5, color: T.textMuted, textTransform: "uppercase", letterSpacing: 0.5 }}>{t.libelle}</div>
+                <div style={{ fontSize: isMobile ? 12 : 10.5, color: T.textMuted, textTransform: "uppercase", letterSpacing: 0.5 }}>{t.libelle}</div>
                 <div style={{ fontSize: 18, fontWeight: 800, color: couleurTuile(t, T), marginTop: 2 }}>{t.valeur}</div>
-                {t.sous.map((x, i) => <div key={i} style={{ fontSize: 10.5, color: T.textSub, marginTop: 2 }}>{x}</div>)}
+                {t.sous.map((x, i) => <div key={i} style={{ fontSize: isMobile ? 12 : 10.5, color: T.textSub, marginTop: 2 }}>{x}</div>)}
               </div>
             ))}
           </div>
