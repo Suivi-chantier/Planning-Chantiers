@@ -89,7 +89,7 @@ KATHLEEN T2, et non un nouveau logement.
 | 4 | Fiche chantier : lien « Avenant de … » sur un avenant, liste « Avenants » sur le chantier initial ; entrée `journalMaj.js` | en cours (avec la tâche 4/5, une seule demande de fusion) | Auto | Liens visibles dans les deux sens | — |
 | 5 | Chiffres « avenants compris » sur le chantier initial (vendu, facturé, marge, avancement), somme des chiffres existants ; entrée `journalMaj.js` | en cours (avec la tâche 4/5, une seule demande de fusion) | Chiffres financiers : tableau avant / après (aucun chiffre existant ne doit bouger) | Tableau avant / après sur les vrais chantiers | — |
 | 6 | ProGBat : le devis d'un avenant est envoyé comme avenant de l'affaire ProGBat du chantier initial ; entrée `journalMaj.js` | en cours (code écrit, en attente de mise en ligne après 4-5) | Auto ; arrêt si cela demande de toucher aux droits | Envoi vérifié sans écrire dans ProGBat réel tant que non validé | — |
-| 7 | Reprise : rattacher les avenants existants à leur chantier initial ; liste et simulation, puis **arrêt** | à faire | **Arrêt** : reprise de données | Liste validée par François, sauvegarde datée | — |
+| 7 | Reprise : rattacher les avenants existants à leur chantier initial ; liste et simulation, puis **arrêt** | en attente de François (simulation concluante le 12/12/2026, annulée ; aucune donnée modifiée) | **Arrêt** : reprise de données | Liste validée par François, sauvegarde datée | — |
 
 ## Journal des décisions
 
@@ -173,3 +173,12 @@ KATHLEEN T2, et non un nouveau logement.
   c'est une variante du devis de l'appartement 1, pas un avenant → proposé de
   ne pas le rattacher. « MONTILLERS (DEVIS COMPLÉMENTAIRE) » : chantier initial
   à demander à François (4 appartements possibles).
+- 12/12/2026 — Tâche 7, arrêt obligatoire (reprise de données). Simulation
+  dans une transaction annulée : les deux rattachements sûrs passent les
+  garde-fous (Faux plafond entrée → KATHLEEN T2 ; PROD'HOMME devis
+  complémentaire → PROD'HOMME). Après annulation, la base compte toujours 0
+  avenant. Question posée à François : « Je rattache ces deux-là, je laisse
+  Sablé Île "reprise en T2" (variante, pas un avenant), et MONTILLERS (DEVIS
+  COMPLÉMENTAIRE) va sous quel appartement (1, 2, 3 ou 4) ? » Sauvegarde
+  prévue avant application : table datée de l'état actuel des chantiers
+  concernés (lien vide).
