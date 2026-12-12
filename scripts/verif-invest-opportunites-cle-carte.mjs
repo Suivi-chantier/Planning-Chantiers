@@ -106,7 +106,7 @@ test("8. journal des mises à jour et workflow", () => {
   const i = j.indexOf("Carte de la ville des supports : même clé Google que la carte du Stock de biens");
   assert.ok(i > 0, "entrée du journal");
   assert.ok(j.slice(j.lastIndexOf("\n  {\n", i), i).includes('date: "2026-12-10"'), "datée du 10/12/2026");
-  assert.ok(lire(".github/workflows/verify-invest-opportunites-cle-carte.yml").includes("node scripts/verif-invest-opportunites-cle-carte.mjs"));
+  assert.ok(lire(".github/workflows/verifications.yml").includes("node scripts/verif-invest-opportunites-cle-carte.mjs"));
 });
 
 let ko = 0;

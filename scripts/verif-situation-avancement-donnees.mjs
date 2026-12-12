@@ -214,7 +214,7 @@ test("5d. entrée du journal des mises à jour", () => {
 
 // ─── 6. Workflow ────────────────────────────────────────────────────────────
 test("6. branché dans un workflow GitHub", () => {
-  const wf = ".github/workflows/verify-situation-avancement.yml";
+  const wf = ".github/workflows/verifications.yml";
   assert.ok(existsSync(join(racine, wf)), wf);
   assert.match(lire(wf), /node scripts\/verif-situation-avancement-donnees\.mjs/);
 });

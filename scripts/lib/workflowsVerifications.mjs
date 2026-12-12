@@ -276,10 +276,25 @@ export function decrireWorkflow(fichier, wf) {
   for (const [idTravail, travail] of Object.entries(wf.jobs ?? {})) {
     const t = travail ?? {};
     const nomControle = t.name != null ? String(t.name) : idTravail;
+    const needs = t.needs == null ? [] : (Array.isArray(t.needs) ? t.needs : [t.needs]).map((x) => String(x).trim());
+    const etapes = Array.isArray(t.steps) ? t.steps : [];
     travaux.push({
       id: idTravail,
       nom_du_controle: nomControle,
       continue_on_error: t["continue-on-error"] != null ? String(t["continue-on-error"]) : null,
+      needs,
+      condition: t.if != null ? String(t.if) : null,
+      // Le travail lit-il le résultat de ses `needs` (toJSON(needs) passé à une
+      // étape qui lance une commande) ? Voir travailFinalControleNeeds.
+      controle_needs: etapes.some(
+        (e) =>
+          e &&
+          e.run != null &&
+          String(e.run).trim() !== "" &&
+          e.if == null &&
+          e["continue-on-error"] == null &&
+          Object.values(e.env ?? {}).some((v) => /^\$\{\{\s*toJSON\(needs\)\s*\}\}$/.test(String(v).trim())),
+      ),
     });
     const avant = [];
     (Array.isArray(t.steps) ? t.steps : []).forEach((etape, index) => {
@@ -334,3 +349,21 @@ export function seriesPullRequest(racine) {
 
 /** Nom de contrôle exigé par la protection de `main`. */
 export const NOM_CONTROLE_EXIGE = "verify";
+
+/** Série unique des vérifications (projet regroupement, tâche 3). */
+export const SERIE_UNIQUE = `${DOSSIER_WORKFLOWS}/verifications.yml`;
+
+/** La condition d'un travail est-elle « toujours » (always()) ? */
+export function estToujours(condition) {
+  return condition != null && /^\s*(\$\{\{\s*)?always\(\)\s*(\}\})?\s*$/.test(String(condition));
+}
+
+/**
+ * Conditions d'étape qui ne retirent aucune vérification : l'étape tourne
+ * sauf si la série entière est annulée (et une série annulée rend le
+ * contrôle « verify » rouge).
+ */
+export function conditionSansEffet(condition) {
+  if (condition == null) return true;
+  return /^\s*(\$\{\{\s*)?(!\s*cancelled\(\)|always\(\))\s*(\}\})?\s*$/.test(String(condition));
+}

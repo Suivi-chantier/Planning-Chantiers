@@ -334,7 +334,7 @@ test("11. module pur ; façade ; éditeur, PNG, PDF et registre ; journal ; work
   assert.equal(j.slice(iP2c, iT).split("\n  {\n").length, 2, "juste après l'entrée P2c");
   const debut = j.lastIndexOf("\n  {\n", iT);
   assert.ok(j.slice(debut, iT).includes('date: "2026-12-10"') && j.slice(debut, iT).includes('type: "nouveaute"'));
-  const wf = lire(".github/workflows/verify-invest-opportunites-carrousel.yml");
+  const wf = lire(".github/workflows/verifications.yml");
   assert.ok(wf.includes("node scripts/verif-invest-opportunites-carrousel.mjs"));
 });
 

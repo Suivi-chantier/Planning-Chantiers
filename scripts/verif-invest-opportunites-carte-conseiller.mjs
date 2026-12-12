@@ -386,7 +386,7 @@ test("9. PDF : liens cliquables (enableLinks) ; journal des mises à jour (2026-
   const ic = JOURNAL_MAJ.findIndex((e) => /contraintes/i.test(e.titre) && e.pages?.some((x) => x.id === "plan_v2"));
   // Avant elle, uniquement des entrées du même jour ou plus récentes (Profero Plan devenu un espace, 10/12/2026).
   assert.ok(ic >= 0 && ic < i && JOURNAL_MAJ.slice(0, ic).every((e) => e.date >= JOURNAL_MAJ[ic].date), "règle de verif-division-contraintes respectée");
-  assert.ok(lire(".github/workflows/verify-invest-opportunites-carte-conseiller.yml").includes("node scripts/verif-invest-opportunites-carte-conseiller.mjs"));
+  assert.ok(lire(".github/workflows/verifications.yml").includes("node scripts/verif-invest-opportunites-carte-conseiller.mjs"));
 });
 
 // ─── 10. Tâche 3i : téléphone lisible ────────────────────────────────────────

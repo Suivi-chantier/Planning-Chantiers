@@ -189,7 +189,7 @@ test("12. pureté et branchements : pas d'horloge ni de base dans le module ; li
   assert.match(lire("src/Invest/opportunites/Opportunites.jsx"), /<TableauBordOpportunites/);
   assert.match(lire("src/Invest/opportunites/Opportunites.jsx"), /Tableau de bord/);
   assert.match(lire("src/Renovation/journalMaj.js"), /Invest : le tableau de bord des opportunités/);
-  assert.match(lire(".github/workflows/verify-invest-opportunites-tableau-bord.yml"), /verif-invest-opportunites-tableau-bord\.mjs/);
+  assert.match(lire(".github/workflows/verifications.yml"), /verif-invest-opportunites-tableau-bord\.mjs/);
 });
 
 console.log(`\n${ok} contrôles réussis`);

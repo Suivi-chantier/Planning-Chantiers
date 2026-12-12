@@ -246,7 +246,7 @@ test("8. script d'import (simulation par défaut) et workflow", () => {
   const s = lire("scripts/import-situations-intervenante.mjs");
   assert.match(s, /args\.includes\("--appliquer"\) \? "appliquer" : "simulation"/, "simulation par défaut");
   assert.ok(!/supabase-js|createClient|DATABASE_URL/.test(sansCommentaires(s)), "le script ne se connecte à aucune base");
-  const wf = ".github/workflows/verify-import-situation-excel.yml";
+  const wf = ".github/workflows/verifications.yml";
   assert.ok(existsSync(join(racine, wf)), wf);
   assert.match(lire(wf), /node scripts\/verif-import-situation-excel\.mjs/);
 });

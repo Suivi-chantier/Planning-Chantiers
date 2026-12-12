@@ -288,7 +288,7 @@ test("12. modules purs + façades ; éditeur (réseau, compteur, Copier, registr
   assert.equal(j.slice(iCar, iT).split("\n  {\n").length, 2, "juste après l'entrée du carrousel");
   const debut = j.lastIndexOf("\n  {\n", iT);
   assert.ok(j.slice(debut, iT).includes('date: "2026-12-10"') && j.slice(debut, iT).includes('type: "nouveaute"'));
-  const wf = lire(".github/workflows/verify-invest-opportunites-textes-reseaux.yml");
+  const wf = lire(".github/workflows/verifications.yml");
   assert.ok(wf.includes("node scripts/verif-invest-opportunites-textes-reseaux.mjs"));
   assert.equal(/^\s*- name: [^'\s]/m.test(wf), false, "noms d'étapes entre guillemets simples");
 });

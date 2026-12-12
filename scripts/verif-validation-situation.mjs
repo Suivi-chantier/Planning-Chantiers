@@ -308,7 +308,7 @@ test("7b. écran : confirmation, mentions, situation validée affichée figée, 
 
 // ─── 8. Workflow et journal ─────────────────────────────────────────────────
 test("8. workflow GitHub + journal des MAJ", () => {
-  const wf = ".github/workflows/verify-validation-situation.yml";
+  const wf = ".github/workflows/verifications.yml";
   assert.ok(existsSync(join(racine, wf)));
   assert.match(lire(wf), /node scripts\/verif-validation-situation\.mjs/);
   assert.match(lire("src/Renovation/journalMaj.js"), /Valider la situation/);

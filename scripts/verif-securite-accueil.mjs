@@ -303,7 +303,7 @@ test("module pur, façade, écrans branchés, aucune nouvelle page", () => {
   const fiche = lire("src/Renovation/FicheSecuriteChantier.jsx");
   assert.match(fiche, /Mise à jour proposée/);
   assert.match(fiche, /window\.confirm\(`Marquer la fiche/);
-  assert.ok(existsSync(join(racine, ".github/workflows/verify-securite-accueil.yml")));
+  assert.ok(existsSync(join(racine, ".github/workflows/verifications.yml")));
 });
 
 console.log(`\n${n} vérifications passées (exemples issus des tests, données fictives).`);

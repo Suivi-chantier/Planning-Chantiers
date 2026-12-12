@@ -214,7 +214,7 @@ test("8. les 7 workflows GitHub n'ont plus de schedule et restent lançables à 
     assert.match(wf, new RegExp(a.nom), `${a.workflow} : le commentaire renvoie au job pg_cron`);
     assert.match(wf, /cron-dispatcher\?job=/);
   }
-  assert.match(lire(".github/workflows/verify-cron-notifications.yml"), /node scripts\/verif-cron-notifications\.mjs/);
+  assert.match(lire(".github/workflows/verifications.yml"), /node scripts\/verif-cron-notifications\.mjs/);
 });
 
 // ── 5. Aucune valeur de secret dans le dépôt ────────────────────────────────

@@ -185,7 +185,7 @@ test("5d. journal des mises à jour : entrée du 10/12/2026 juste après le plan
   assert.ok(j.slice(j.lastIndexOf("\n  {\n", iM), iM).includes('date: "2026-12-10"') && j.slice(j.lastIndexOf("\n  {\n", iM), iM).includes('type: "nouveaute"'));
 });
 test("5e. workflow branché", () => {
-  const f = ".github/workflows/verify-invest-opportunites-conseiller-flottant.yml";
+  const f = ".github/workflows/verifications.yml";
   assert.ok(existsSync(new URL(`../${f}`, import.meta.url)));
   assert.ok(lire(f).includes("node scripts/verif-invest-opportunites-conseiller-flottant.mjs"));
 });

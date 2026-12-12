@@ -286,7 +286,7 @@ test("14. journal (11/12, juste après l'entrée de la tâche 7, langage métier
   const { JOURNAL_MAJ } = await import("../src/Renovation/journalMaj.js");
   const ic = JOURNAL_MAJ.findIndex((x) => /contraintes/i.test(x.titre) && x.pages?.some((p) => p.id === "plan_v2"));
   assert.ok(ic >= 0 && JOURNAL_MAJ.slice(0, ic).every((x) => x.date >= JOURNAL_MAJ[ic].date), "règle de verif-division-contraintes respectée");
-  const wfChemin = ".github/workflows/verify-invest-opportunites-publier.yml";
+  const wfChemin = ".github/workflows/verifications.yml";
   assert.ok(existsSync(new URL(`../${wfChemin}`, import.meta.url)));
   const wf = lire(wfChemin);
   assert.ok(wf.includes("node scripts/verif-invest-opportunites-publier.mjs"));

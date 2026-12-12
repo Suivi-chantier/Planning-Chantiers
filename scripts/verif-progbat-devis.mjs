@@ -241,7 +241,7 @@ await test("7b. migration additive, policy profero_collaborateurs_seulement, tâ
 });
 
 await test("7c. branché dans un workflow GitHub", () => {
-  assert.match(lire(".github/workflows/verify-progbat-devis.yml"), /node scripts\/verif-progbat-devis\.mjs/);
+  assert.match(lire(".github/workflows/verifications.yml"), /node scripts\/verif-progbat-devis\.mjs/);
 });
 
 if (echecs) { console.error(`\n${echecs} échec(s)`); process.exit(1); }

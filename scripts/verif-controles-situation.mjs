@@ -269,7 +269,7 @@ test("bandeau au-dessus du tableau, alertes cliquables", () => {
 });
 
 test("workflow GitHub + journal des MAJ", () => {
-  const wf = ".github/workflows/verify-controles-situation.yml";
+  const wf = ".github/workflows/verifications.yml";
   assert.ok(existsSync(join(racine, wf)));
   assert.ok(lire(wf).includes("node scripts/verif-controles-situation.mjs"));
   assert.ok(/À vérifier avant la réunion/.test(lire("src/Renovation/journalMaj.js")));

@@ -449,7 +449,7 @@ test("18. dispatcher, créneau pg_cron 9h05 Paris (été / hiver), simulation à
   assert.match(wf, /workflow_dispatch:/);
   assert.match(wf, /default: true/);
   assert.match(wf, /job="alertes_chantiers&simulation=1"/);
-  assert.match(lire(".github/workflows/verify-alertes-chantiers.yml"), /node scripts\/verif-alertes-chantiers\.mjs/);
+  assert.match(lire(".github/workflows/verifications.yml"), /node scripts\/verif-alertes-chantiers\.mjs/);
   assert.match(lire("src/Renovation/journalMaj.js"), /passe en alerte/);
 });
 

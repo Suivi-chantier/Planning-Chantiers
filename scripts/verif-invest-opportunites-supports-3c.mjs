@@ -312,7 +312,7 @@ test("5. modules purs + façades ; journal des mises à jour ; workflow", () => 
   assert.equal(lire("src/Invest/opportunites/supports/carteVille.js").split("\n")[0], 'export * from "./carteVille.mjs";');
   const j = lire("src/Renovation/journalMaj.js");
   assert.ok(j.includes('date: "2026-12-09"') && j.includes("Logements après travaux") && j.includes("carte") && j.includes("prochaine version préparée"), "entrée du journal");
-  assert.ok(lire(".github/workflows/verify-invest-opportunites-supports-3c.yml").includes("node scripts/verif-invest-opportunites-supports-3c.mjs"));
+  assert.ok(lire(".github/workflows/verifications.yml").includes("node scripts/verif-invest-opportunites-supports-3c.mjs"));
 });
 
 let ko = 0;

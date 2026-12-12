@@ -135,7 +135,7 @@ ok("entrée dans le journal des mises à jour, en langage métier", () => {
   assert.match(j, /non disponible/);
 });
 ok("script branché dans un workflow", () => {
-  assert.match(lire(".github/workflows/verify-invest-tableau-bord-presentation.yml"), /verif-invest-tableau-bord-presentation\.mjs/);
+  assert.match(lire(".github/workflows/verifications.yml"), /verif-invest-tableau-bord-presentation\.mjs/);
 });
 
 console.log(`\n${n} vérifications OK`);
