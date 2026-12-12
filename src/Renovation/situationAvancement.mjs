@@ -15,8 +15,8 @@
 //
 // AUCUN RECALCUL PARALLÈLE. Les valeurs lues viennent des modules existants :
 //   - avancement à la date (E), heures réelles (K), heures prévues (L) :
-//     entreesALaDate (releveJournalier.mjs) + computeChantierFinance
-//     (chantierFinance.mjs) — EXACTEMENT le chemin du relevé journalier :
+//     ligneReleve (releveJournalier.mjs : entreesALaDate +
+//     computeChantierFinance) — EXACTEMENT la ligne du relevé journalier :
 //     pointages ≤ date, avancement des tâches à la date d'après le journal
 //     (etatTachesALaDate), E = production cumulée (prix de chaque ouvrage ×
 //     son avancement exact, avancementOuvrageExact) ÷ vendu du phasage ;
@@ -44,8 +44,8 @@
 // de l'intervenante ; les montants sont en euros HT, non arrondis.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { computeChantierFinance, etatTachesALaDate, eur } from "../chantierFinance.mjs";
-import { entreesALaDate } from "./releveJournalier.mjs";
+import { etatTachesALaDate, eur } from "../chantierFinance.mjs";
+import { ligneReleve } from "./releveJournalier.mjs";
 import { heuresDevisOrigine } from "./reportRatiosBibliotheque.mjs";
 import { composerFacturesProgbat, natureFactureProgbat, montantOuNull } from "./facturesProgbatAffichage.mjs";
 
@@ -155,9 +155,13 @@ export function etatChantierALaDate({ inputs, journal = [], date }) {
     return { avancement: inconnue(CODE_MOTIF.PAS_DE_PHASAGE, "pas de phasage"), heuresReelles: inconnue(CODE_MOTIF.PAS_DE_PHASAGE, "pas de phasage"),
       heuresPrevues: inconnue(CODE_MOTIF.PAS_DE_PHASAGE, "pas de phasage"), heuresDevis: inconnue(CODE_MOTIF.PAS_DE_PHASAGE, "pas de phasage") };
   }
-  const { entrees, inconnu } = entreesALaDate(inputs, journal || [], date);
-  const b = computeChantierFinance(entrees).brut;
-  const ouvrages = entrees.phasage.ouvrages || [];
+  // La ligne du relevé journalier elle-même (mêmes entrées arrêtées à la
+  // date, même calcul, mêmes arrondis au centime) : avancement null ⇔ inconnu.
+  const r = ligneReleve({ inputs, journal: journal || [], dateISO: date });
+  const inconnu = r.avancement == null;
+  const b = { prixHTChantier: r.vendu_ht ?? 0, productionCumulee: r.production_cumulee ?? 0,
+    heuresReellesTotalChantier: r.heures_reelles ?? 0, heuresVenduesChantier: r.heures_vendues ?? 0 };
+  const ouvrages = inputs.phasage.ouvrages || [];
   const nbTaches = etatTachesALaDate(journal || [], date).size;
   let avancement;
   if (inconnu) {
@@ -462,7 +466,7 @@ function grouper(chantiers, operations, ctx) {
  *                                      (litige: true → bloc litiges, hors total à provisionner)
  * @param {Array}  devis                devis ProGBat liés : { id (progbat_quote_id), chantier_id, code,
  *                                      libelle, montant_ht, avenant (true = avenant) }
- * @param {Object} financeParChantier   chantier_id → entrées de computeChantierFinance (phasage,
+ * @param {Object} financeParChantier   chantier_id → entrées du relevé (computeChantierFinance : phasage,
  *                                      pointages, …) — chargerDonneesFinance().inputsPour(phasage)
  * @param {Object} journalParChantier   chantier_id → lignes avancement_journal
  * @param {Array}  facturesProgbat      lignes chantier_factures_client source « progbat »
