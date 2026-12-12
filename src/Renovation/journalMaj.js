@@ -25,10 +25,10 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-12",
     type: "amelioration",
-    titre: "Fiche chantier : bouton « Phasage » en haut de la fiche",
+    titre: "Phasage : on l'ouvre depuis la fiche chantier, et on revient à l'opération",
     pages: [{ id: "operations", label: "Opérations" }],
-    quoi: "Le phasage d'un chantier s'ouvre aussi depuis sa fiche : bouton « Phasage » en haut à droite, à côté de « Préparation PDF ». Il ouvre directement le phasage de ce chantier.",
-    comment: "Visible pour les personnes qui ont accès au Phasage (administrateurs, conducteurs de travaux, comptables). Rien ne change dans les données.",
+    quoi: "Le phasage d'un chantier s'ouvre aussi depuis sa fiche : bouton « Phasage » en haut à droite, à côté de « Préparation PDF ». Il ouvre directement le phasage de ce chantier. Dans le Phasage, un lien « Retour à l'opération », en haut à gauche du bandeau, ramène à la fiche de l'opération du chantier ouvert.",
+    comment: "Visible pour les personnes qui ont accès au Phasage (administrateurs, conducteurs de travaux, comptables). Le lien de retour n'apparaît que si le chantier est rattaché à une opération. Si une modification du phasage n'est pas encore enregistrée, une confirmation est demandée avant de quitter. Rien ne change dans les données.",
   },
   {
     date: "2026-12-12",
