@@ -733,6 +733,41 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-mobile-validation-heures.mjs
 
+      # --- verify-mobile-achats-finance.yml
+      - name: 'Achats et finance sur téléphone (Commandes, Rapprochement, Encours, BL en attente, Banque, États financiers)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-mobile-achats-finance.mjs
+
+      # --- verify-mobile-bureau-a.yml
+      - name: 'Pages de bureau sur téléphone (Journal des MAJ, Justificatifs, Inventaire, Suggestions de matériaux, Guide ouvrages)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-mobile-bureau-a.mjs
+
+      # --- verify-mobile-chiffrage-biblio.yml
+      - name: 'Chiffrage et bibliothèques sur téléphone (fenêtres, cibles, textes)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-mobile-chiffrage-biblio.mjs
+
+      # --- verify-mobile-equipe-phasage.yml
+      - name: 'Équipe, Qualité des CR, Planning commandes, Phasage, Plans sur téléphone'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-mobile-equipe-phasage.mjs
+
+      # --- verify-mobile-fenetres.yml
+      - name: 'Fenêtres sur téléphone (règle commune et composants partagés)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-mobile-fenetres.mjs
+
+      # --- verify-mobile-fiche-onglets.yml
+      - name: 'Onglets de la fiche chantier et de l''opération sur téléphone (textes, cibles, tableaux, fenêtres)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-mobile-fiche-onglets.mjs
+
+      # --- verify-mobile-reglages.yml
+      - name: 'Réglages sur téléphone (onglets, fenêtres, formulaires, matrice des accès)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-mobile-reglages.mjs
+
       # --- verify-passerelles-lot4.yml (la 2e étape ne tourne que sur l'ancienne branche du lot 4 : conservée telle quelle)
       - name: 'Passerelles lot 4 (budget Invest, devis et coût réel, même chargement que la page Opération, jamais de détail de coût, cas fictifs)'
         if: ${{ !cancelled() }}
