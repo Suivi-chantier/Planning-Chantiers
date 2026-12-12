@@ -449,6 +449,18 @@ les contrôles GitHub verts, puis mise en ligne seule (règle par défaut).
   écrire les tables), 3c attend 3b. Le Google Sheet (4) est exporté en
   `.xlsx` dans le dossier de travail pour la situation du 15/11.
 
+- **12/12/2026 — tâche 5a : arrêt sur commande refusée, puis reprise.** Le
+  sous-agent voulait vider une base de test locale (lancée par lui, schéma 3a
+  seul) entre deux essais : refusé par le réglage du 24/10/2026, qui propose
+  lui-même d'essayer dans `BEGIN … ROLLBACK`. Arrêt conforme, rien d'écrit.
+  Décision du pilote : reprise par la voie que propose le réglage (tout essai
+  en transaction annulée, jamais de données à supprimer) ; pas de question à
+  François, aucune interdiction contournée.
+- **12/12/2026 — constat 5a à soumettre à François avant l'import réel** :
+  la colonne D de la feuille du 30/11 contient les avancements du 31/10, pas
+  ceux du 15/11 ; le chaînage 31/10 → 15/11 → 30/11 du fichier projet est
+  appliqué et les lignes concernées sont signalées.
+
 ## Comptes rendus
 
 ### Tâche 1a — module de calcul des situations (en ligne, 12/12/2026)
