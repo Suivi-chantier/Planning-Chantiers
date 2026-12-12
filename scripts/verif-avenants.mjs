@@ -597,7 +597,10 @@ await test("T3-9. écrans branchés : ordre d'affichage seulement, calculs sur l
 
   await test("T4/T5. fiche branchée : mêmes fonctions que la fiche de chaque chantier, aucun recalcul", () => {
     const p = sansCommentaires(lire("src/Renovation/PageChantiers.jsx"));
-    assert.match(p, /margePrevue: margePrevueBandeauFiche\(finances, budgetChantier\)/, "bandeau : choix partagé");
+    // Le bandeau garde sa règle écrite en clair (contrôlée par verif-bandeau-fiche-chantier) ;
+    // margePrevueBandeauFiche reprend la même règle (tests unitaires ci-dessus) pour chaque membre.
+    assert.match(p, /margePrevue: margePrevueBandeauFiche\(fin, budget\)/, "membres : choix partagé avec le bandeau");
+    assert.match(p, /const margePrevRensBandeau = !!budgetChantier && budgetChantier\.prixVendu > 0;/, "bandeau : règle inchangée");
     assert.match(p, /const budgetChantier = selectedPhasage \? budgetPrevisionnelChantier\(selectedPhasage,/, "budget de la fiche : fonction partagée");
     assert.match(p, /if \(estInitial\) \{ fin = finances; budget = budgetChantier; av = avancement; \}/, "initial : les valeurs du bandeau elles-mêmes");
     assert.match(p, /fin = calcFinances\(ph, tauxHoraires, indexPointagesParTache\(ptsCh\), sumLibreEtIndirect\(ptsCh\), ptsCh, cmdCh, tauxMOPrev, tauxFG, achatsParCh\[ph\.chantier_id\] \|\| \[\], contexteMarges, m\.chantier\);/, "avenant : calcFinances, comme sa fiche");
