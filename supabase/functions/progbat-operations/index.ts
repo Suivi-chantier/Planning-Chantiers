@@ -128,16 +128,39 @@ serve(async (req) => {
       return r
     }
 
+    // Avenant (tâche 6 avenants-en-branche) : chantier initial, ses chantiers
+    // ProGBat reliés à la main et les devis ProGBat lus de ces chantiers, pour
+    // retrouver son affaire (règles : lib/progbatAvenant.mjs). Lecture seule.
+    const chargerAvenant = async (ch: Record<string, unknown> | null) => {
+      const brut = ch?.chantier_parent_id
+      const parentId = typeof brut === "string" ? brut.trim() : ""
+      if (!parentId) return null
+      const { data: parent, error } = await admin.from("chantiers").select("id, nom, archive_le, chantier_parent_id, progbat_business_id, progbat_yard_id, progbat_business_code").eq("id", parentId).maybeSingle()
+      if (error) throw new Error("Lecture du chantier initial impossible : " + nettoyerMessage(error.message))
+      if (!parent) return { parent: null, yards: [], devis: [] }
+      const { data: yards, error: ey } = await admin.from("chantier_progbat_yards").select("chantier_id, progbat_yard_id, progbat_yard_label").eq("chantier_id", parentId)
+      if (ey) throw new Error("Lecture des chantiers ProGBat du chantier initial impossible : " + nettoyerMessage(ey.message))
+      const idsYards = (yards || []).map((y: Record<string, unknown>) => y.progbat_yard_id).filter((v: unknown) => v != null)
+      let devis: Record<string, unknown>[] = []
+      if (idsYards.length) {
+        const { data: ds, error: ed } = await admin.from("progbat_devis").select("progbat_yard_id, progbat_business_id, affaire_libelle").in("progbat_yard_id", idsYards)
+        if (ed) throw new Error("Lecture des devis ProGBat du chantier initial impossible : " + nettoyerMessage(ed.message))
+        devis = ds || []
+      }
+      return { parent, yards: yards || [], devis }
+    }
+
     const depot = {
       async chargerContexte(projectId: string) {
         const { data: projet, error } = await admin.from("profero_projets").select("*").eq("id", projectId).maybeSingle()
         if (error) throw new Error("Lecture du chiffrage impossible : " + nettoyerMessage(error.message))
         if (!projet) return null
         const { data: lien } = await admin.from("chantier_projets").select("chantier_id").eq("projet_id", projectId).maybeSingle()
-        let chantier = null, operation = null, client = null, projetsChantier = [projet]
+        let chantier = null, operation = null, client = null, projetsChantier = [projet], avenant = null
         if (lien?.chantier_id) {
-          const { data: ch } = await admin.from("chantiers").select("id, nom, operation_id, client_id, charge_affaires_id, charge_affaires_nom, progbat_business_id, progbat_yard_id, progbat_business_code").eq("id", lien.chantier_id).maybeSingle()
+          const { data: ch } = await admin.from("chantiers").select("id, nom, operation_id, client_id, charge_affaires_id, charge_affaires_nom, progbat_business_id, progbat_yard_id, progbat_business_code, chantier_parent_id").eq("id", lien.chantier_id).maybeSingle()
           chantier = ch
+          avenant = await chargerAvenant(ch)
           if (ch?.operation_id) {
             const { data: op } = await admin.from("operations").select("id, nom, client_id, charge_affaires_id, charge_affaires_nom").eq("id", ch.operation_id).maybeSingle()
             operation = op
@@ -154,7 +177,7 @@ serve(async (req) => {
             projetsChantier = ps || [projet]
           }
         }
-        return { projet, chantier, operation, client, projetsChantier }
+        return { projet, chantier, operation, client, projetsChantier, avenant }
       },
       async dernieresEcritures(cles: Record<string, string | null>) {
         const out: Record<string, unknown> = {}

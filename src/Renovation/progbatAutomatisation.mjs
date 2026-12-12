@@ -40,6 +40,9 @@ import { controlerFiche, notesFiche, genererCodeClient, genererNomChantierProgba
 import { decouperNomPrenom } from "./progbatNomPrenom.mjs";
 import { etatsEtapesRepris } from "./cycleVieReprise.mjs";
 import { STATUTS_DEVIS, STATUT_INTROUVABLE, interpreterStatutDevis, synchroniserStatutsDevis } from "./progbatStatutDevis.mjs";
+// Avenants (projet avenants-en-branche, tâche 6) : le devis d'un avenant part
+// dans l'affaire ProGBat du chantier initial ; jamais de chantier ProGBat séparé.
+import { MODES_ENVOI, decisionDepuisContexte, etapesPourAvenant, idsEffectifs } from "./progbatAvenant.mjs";
 
 export { STATUTS_DEVIS, STATUT_INTROUVABLE, interpreterStatutDevis, synchroniserStatutsDevis };
 
@@ -643,6 +646,7 @@ export async function ecrireAvecReservation({ cible, cle, corps, hash, appelant,
 /**
  * depot (async) :
  *   chargerContexte(projectId) → { projet, chantier, operation, client, projetsChantier } | null
+ *     + avenant : { parent, yards, devis } quand chantier.chantier_parent_id est posé (tâche 6 avenants)
  *   dernieresEcritures({ client, chantier, acompte }) → { client, chantier, acompte } (lignes progbat_ecritures)
  *   lireManagers() → { [utilisateurId]: managerId }
  *   reserverEcriture(ligne) → { ok, id } | { ok: false, conflit? , erreur? }
@@ -680,6 +684,11 @@ export async function traiterRequeteAutomatisation(requete = {}, { appelant, dep
   if (!ctx?.projet) return { http: 404, body: { ok: false, code: "projet_introuvable", error: "Chiffrage introuvable." } };
   const { projet, chantier, operation, client } = ctx;
   const quoteId = idProgbat(projet.progbat_devis_id);
+  // Avenant : affaire et chantier technique du chantier initial (ctx.avenant =
+  // { parent, yards, devis }, chargé par le dépôt quand chantier_parent_id est posé).
+  const decisionAvenant = decisionDepuisContexte({ chantier, avenant: ctx.avenant ?? null });
+  const estAvenantPg = decisionAvenant.mode !== MODES_ENVOI.DEVIS_CLASSIQUE;
+  const idsChantierPg = () => idsEffectifs(chantier, decisionAvenant);
   const cles = {
     client: client?.id ? String(client.id) : null,
     chantier: chantier?.id ? String(chantier.id) : null,
@@ -689,14 +698,14 @@ export async function traiterRequeteAutomatisation(requete = {}, { appelant, dep
   // Après une écriture : relire les réservations pour que l'écran montre le vrai état.
   const rafraichir = async () => { Object.assign(ecritures, (await depot.dernieresEcritures(cles)) || {}); };
   const managers = (await depot.lireManagers?.()) || {};
-  const etat = () => etatEtapes({ ...ctx, ecritures, managers }, maintenant);
+  const etat = () => etapesPourAvenant(etatEtapes({ ...ctx, ecritures, managers }, maintenant), decisionAvenant);
   const ok = (extra = {}, journal = {}) => ({ http: 200, body: { ok: true, action, etapes: etat(), ...extra }, journal: { action, projectId, ...journal } });
   const non = (code, error, extra = {}) => ({ http: 200, body: { ok: false, action, code, error, aucune_ecriture: true, etapes: etat(), ...extra }, journal: { action, projectId, refus: code } });
 
   // ── état (aucune écriture ProGBat) ; report des identifiants sur les chiffrages sans devis
   if (action === "etat") {
     const report = reportProjets(ctx.projetsChantier || [projet], {
-      thirdId: client?.progbat_client_id, businessId: chantier?.progbat_business_id, yardId: chantier?.progbat_yard_id,
+      thirdId: client?.progbat_client_id, ...idsChantierPg(),
     });
     if (report.length) await depot.majProjets(report);
     const generes = {
@@ -735,7 +744,7 @@ export async function traiterRequeteAutomatisation(requete = {}, { appelant, dep
     const r = await depot.lierClient(client.id, tid);
     if (!r?.ok) return non("enregistrement_impossible", `Enregistrement impossible : ${nettoyerMessage(r?.erreur)}`);
     client.progbat_client_id = String(tid);
-    const report = reportProjets(ctx.projetsChantier || [projet], { thirdId: tid, businessId: chantier?.progbat_business_id, yardId: chantier?.progbat_yard_id });
+    const report = reportProjets(ctx.projetsChantier || [projet], { thirdId: tid, ...idsChantierPg() });
     if (report.length) await depot.majProjets(report);
     return ok({ aucune_ecriture_progbat: true, thirdId: tid, message: `Fiche client reliée au client ProGBat existant ${resumerTiers(t).nom || tid} (n° ${tid}). Rien n'a été créé dans ProGBat.` }, { thirdId: tid });
   }
@@ -771,9 +780,19 @@ export async function traiterRequeteAutomatisation(requete = {}, { appelant, dep
     const l = await depot.lierClient(client.id, w.progbat_id);
     if (!l?.ok) return { http: 200, body: { ok: false, action, code: "enregistrement_incomplet", statut: "uncertain", error: `Client créé dans ProGBat (n° ${w.progbat_id}) mais non noté sur la fiche : NE PAS recréer ; le relier avec « Choisir ce client » (n° ${w.progbat_id}).`, etapes: etat() } };
     client.progbat_client_id = String(w.progbat_id);
-    const report = reportProjets(ctx.projetsChantier || [projet], { thirdId: w.progbat_id });
+    const report = reportProjets(ctx.projetsChantier || [projet], { thirdId: w.progbat_id, ...(estAvenantPg ? idsChantierPg() : {}) });
     if (report.length) await depot.majProjets(report);
     return ok({ statut: "created", thirdId: w.progbat_id, message: `Client créé dans ProGBat (n° ${w.progbat_id}, ${c.corps.code}).` }, { statut: "created", thirdId: w.progbat_id });
+  }
+
+  // ── avenant : jamais de chantier ProGBat à lui (ni création, ni relecture) ──
+  if (estAvenantPg && ["preparer_chantier", "creer_chantier", "relire_chantier"].includes(action)) {
+    return non(
+      decisionAvenant.mode === MODES_ENVOI.AVENANT ? "avenant_sans_chantier_progbat" : decisionAvenant.code,
+      decisionAvenant.mode === MODES_ENVOI.AVENANT
+        ? `Ce chantier est un avenant : aucun chantier ProGBat séparé n'est créé. ${decisionAvenant.libelle}.`
+        : decisionAvenant.message,
+    );
   }
 
   // ── chantier ProGBat : aperçu puis création ──
@@ -1040,6 +1059,9 @@ export async function traiterClientsProgbat(action, requete = {}, { appelant, de
 export function decisionDevis(etapes) {
   if (!etapes) return { autorise: false, raison: "État ProGBat (client, chantier) pas encore chargé.", contournement: false };
   if (etapes.devis?.fait) return { autorise: true, raison: null, contournement: false };
+  // Avenant bloqué (chantier initial sans affaire ProGBat…) : aucun contournement,
+  // jamais de devis séparé « comme avant le lot 4 ».
+  if (etapes.avenant?.mode === "bloque") return { autorise: false, raison: etapes.avenant.message, contournement: false, avenant_bloque: true };
   const manque = [];
   if (!etapes.client?.fait) manque.push("le client ProGBat");
   if (!etapes.chantier?.fait) manque.push("le chantier ProGBat");
