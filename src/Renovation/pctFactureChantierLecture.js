@@ -12,8 +12,12 @@ import { supabase } from "../supabase";
 import { lireToutParTranches } from "./lectureParTranches";
 import { preparerSourcePctFacture, entreesPctFacture, serieRecettesChantier, chantiersABase, MOTIF_PCT_FACTURE_INCONNU } from "./pctFactureChantier.js";
 
+// Tri stable pour la lecture par tranches : la table des devis ProGBat n'a pas
+// de colonne « id » (clé : progbat_quote_id) ; trier sur « id » faisait échouer
+// sa lecture, et tous les devis manquaient.
+const CLE_TRI = { progbat_devis: "progbat_quote_id" };
 const tout = (table, select, filtre = (q) => q) =>
-  lireToutParTranches((a, b) => filtre(supabase.from(table).select(select)).order("id").range(a, b));
+  lireToutParTranches((a, b) => filtre(supabase.from(table).select(select)).order(CLE_TRI[table] || "id").range(a, b));
 
 /** → { prep (source préparée) | null, erreur (texte) | null } */
 export async function chargerSourcePctFacture() {

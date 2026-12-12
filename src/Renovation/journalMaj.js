@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-12",
+    type: "correctif",
+    titre: "Tableau d'avancement : les devis ProGBat s'affichent enfin (lignes « devis inconnu » corrigées)",
+    pages: [{ id: "etats-financiers", label: "États financiers" }],
+    quoi: "Dans l'onglet « Avancement de chantier », toutes les lignes affichaient « devis inconnu » et « pas de devis lié » (montant, % facturé…), et Briollay ne reprenait pas la base de l'intervenante : la lecture des devis ProGBat échouait. Le même défaut empêchait le Bilan semaine et la courbe des recettes de connaître le % facturé. C'est corrigé : les montants des devis, le % facturé et la base de Briollay reviennent.",
+    comment: "Rien à faire : rouvrir l'onglet. Les lignes sans devis rattaché (Tourbouton, Fougeray, Prod'homme…) gardent la mention « pas de devis lié » tant que le rattachement n'est pas fait.",
+  },
+  {
+    date: "2026-12-12",
     type: "nouveaute",
     titre: "Fiche chantier : un avenant renvoie à son chantier initial, qui liste ses avenants et affiche ses chiffres « avenants compris »",
     pages: [{ id: "chantiers", label: "Fiche chantier" }],

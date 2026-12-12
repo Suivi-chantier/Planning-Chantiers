@@ -212,6 +212,12 @@ await test("chargeur serveur : % facturé par identifiant, assistant sans accès
   assert.match(e.pctFactureSource, /% facturé inconnu/);
 });
 
+await test("lecture des devis ProGBat triée sur une colonne qui existe (progbat_quote_id, pas id)", async () => {
+  for (const f of ["src/Renovation/pctFactureChantierLecture.js", "src/Renovation/situationAvancementLecture.js"]) {
+    assert.ok(/progbat_devis:\s*"progbat_quote_id"/.test(lire(f)), `${f} : la table progbat_devis n'a pas de colonne id`);
+  }
+});
+
 await test("lecteurs : plus de % facturé lu par nom dans l'ancien bloc ; bloc conservé", () => {
   const serveur = lire("api/_partage/donneesFinanceChantiers.js");
   assert.ok(!/eq\("key", "etats_financiers"\)/.test(serveur), "relevé journalier : ancien bloc plus lu");
