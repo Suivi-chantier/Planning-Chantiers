@@ -23,7 +23,7 @@ permissions:
 
 jobs:
   rapides-1:
-    name: 'Vérifications rapides — Profero Plan et Invest'
+    name: 'Vérifications rapides — Profero Plan (1/2)'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -42,20 +42,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-division-ecran-decoupes.mjs
 
-      # --- verify-division-ecran-import.yml
-      - name: 'Écran d''import du relevé (worker, moteur seul, écritures division_*) et import de bout en bout du relevé réel'
-        if: ${{ !cancelled() }}
-        run: node scripts/verif-division-ecran-import.mjs
-
       # --- verify-division-ecran-mode-b.yml
       - name: 'Écran Découpes mode B (worker, enregistrement des variantes et révisions, variantes = références, parcours du vrai Profero Plan, relevé réel refusé et expliqué)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-division-ecran-mode-b.mjs
-
-      # --- verify-division-ecran-releve.yml
-      - name: 'Écran du relevé technique (fiches A–F par la couche de données, bilan, équipements, comparaison aux métrés du relevé réel)'
-        if: ${{ !cancelled() }}
-        run: node scripts/verif-division-ecran-releve.mjs
 
       # --- verify-division-etat.yml
       - name: 'État du plan et versions identiques à Profero Plan (annuler puis rétablir exact, ajout seul)'
@@ -77,15 +67,35 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-division-geometrie.mjs
 
-      # --- verify-division-import.yml
-      - name: 'Import DXF de la division identique à Profero Plan (références)'
-        if: ${{ !cancelled() }}
-        run: node scripts/verif-division-import.mjs
-
       # --- verify-division-niveaux.yml
       - name: 'Niveaux, mesure, validation de la géométrie et sortie paramétrique (réponses de Profero Plan, relevé réel G2)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-division-niveaux.mjs
+
+  rapides-2:
+    name: 'Vérifications rapides — Profero Plan (2/2)'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # --- verify-division-ecran-import.yml
+      - name: 'Écran d''import du relevé (worker, moteur seul, écritures division_*) et import de bout en bout du relevé réel'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-division-ecran-import.mjs
+
+      # --- verify-division-ecran-releve.yml
+      - name: 'Écran du relevé technique (fiches A–F par la couche de données, bilan, équipements, comparaison aux métrés du relevé réel)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-division-ecran-releve.mjs
+
+      # --- verify-division-import.yml
+      - name: 'Import DXF de la division identique à Profero Plan (références)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-division-import.mjs
 
       # --- verify-division-page.yml
       - name: 'Espace Profero Plan (portail, accès par rôle), écritures division_* seulement'
@@ -116,6 +126,106 @@ jobs:
       - name: 'Usages (saisie, statuts, générateur d''affectations) identiques à Profero Plan, écran branché'
         if: ${{ !cancelled() }}
         run: node scripts/verif-division-usages.mjs
+
+  rapides-3:
+    name: 'Vérifications rapides — Invest, chantiers, opérations, sécurité, outillage'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # --- verify-acces-sous-traitants-reglages.yml
+      - name: 'Trois modes de connexion, adresse déjà utilisée refusée, aucune fiche dans utilisateurs, admin seulement'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-acces-sous-traitants-reglages.mjs
+
+      # --- verify-admin-users.yml
+      - name: 'admin-users fermée par défaut (admin actif uniquement)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-admin-users.mjs
+
+      # --- verify-alertes-chantiers.yml
+      - name: 'Alertes chantiers — même calcul que la page Alertes, seules les aggravations notifiées, premier passage silencieux, marge inconnue sans effet, une notification par type (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-alertes-chantiers.mjs
+
+      # --- verify-avancement-sous-traite.yml
+      - name: '% saisi par ouvrage = avancement et production du circuit existant ; chantier interne non touché'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-avancement-sous-traite.mjs
+
+      # --- verify-bandeau-fiche-chantier.yml
+      - name: 'Bandeau de la fiche chantier (cases, états illisible / non calculable), lectures partagées, cartes (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-bandeau-fiche-chantier.mjs
+
+      # --- verify-bandeau-operation.yml
+      - name: 'Bandeau de l''opération (cases, états illisible / incomplet / non calculable), facturation partagée, onglets en pastilles (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-bandeau-operation.mjs
+
+      # --- verify-chantier-actif.yml
+      - name: 'Règle unique estChantierActif(), écriture ligne par ligne, aucune page ne refiltre le statut, migration sans suppression'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-chantier-actif.mjs
+
+      # --- verify-chantier-nos-equipes.yml
+      - name: 'Règle estChantierNosEquipes(), chantier interne inchangé, commandes à passer, branchement écran par écran'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-chantier-nos-equipes.mjs
+
+      # --- verify-commandes-a-passer.yml
+      - name: 'Commandes à passer — même liste pour la page et la notification C3, anti-répétition, récap du vendredi inchangé (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-commandes-a-passer.mjs
+
+      # --- verify-contraste-bandeau.yml
+      - name: 'Contraste des bandeaux (ratios WCAG sur le fond le plus clair, halos compris) et case commune sur toutes les pages'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-contraste-bandeau.mjs
+
+      # --- verify-controles-situation.yml
+      - name: 'Alertes « À vérifier avant la réunion », seuils existants, contrôles impossibles visibles (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-controles-situation.mjs
+
+      # --- verify-cron-notifications.yml
+      - name: 'Créneaux des notifications — 7 jobs pg_cron à l''heure de Paris (été / hiver), plus de schedule GitHub, aucun secret dans le dépôt'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-cron-notifications.mjs
+
+      # --- verify-facturation-operation.yml
+      - name: 'Facturation de l''opération = chiffres des fiches (total seulement si complet) ; photos des fiches regroupées par logement'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-facturation-operation.mjs
+
+      # --- verify-factures-a-emettre.yml
+      - name: 'Facture à émettre — détection partagée fiche / serveur, une notification F1 regroupée par jour, chaque échéance notifiée une fois (table d''état), aucun mail ni drapeau écrit par le job, migration additive (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-factures-a-emettre.mjs
+
+      # --- verify-factures-sous-traitant.yml
+      - name: 'Sous-traitant reconnu (nature, chantier, prestation), aucune alerte de TVA en franchise ou autoliquidation, autres fournisseurs inchangés'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-factures-sous-traitant.mjs
+
+      # --- verify-filet-pwa.yml
+      - name: 'Filet anti-ecran-blanc - message visible au deuxieme echec'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-filet-pwa.mjs
+
+      # --- verify-garde-sql.yml
+      - name: 'Garde SQL de Claude Code — lectures, écritures, suppressions, deux noms du connecteur (requêtes fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-garde-sql.mjs
+
+      # --- verify-import-situation-excel.yml
+      - name: 'Lecture, rapprochement, valeurs telles quelles, formules signalées, bases, SQL de simulation (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-import-situation-excel.mjs
 
       # --- verify-invest-calcul-operation.yml
       - name: 'Moteur de calcul — chaque sortie identique à l''ancien calcul du Simulateur (cas fictifs)'
@@ -353,106 +463,6 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-invest-tableau-bord-presentation.mjs
 
-  rapides-2:
-    name: 'Vérifications rapides — chantiers, opérations, sécurité, outillage'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-
-      # --- verify-acces-sous-traitants-reglages.yml
-      - name: 'Trois modes de connexion, adresse déjà utilisée refusée, aucune fiche dans utilisateurs, admin seulement'
-        if: ${{ !cancelled() }}
-        run: node scripts/verif-acces-sous-traitants-reglages.mjs
-
-      # --- verify-admin-users.yml
-      - name: 'admin-users fermée par défaut (admin actif uniquement)'
-        if: ${{ !cancelled() }}
-        run: node scripts/verif-admin-users.mjs
-
-      # --- verify-alertes-chantiers.yml
-      - name: 'Alertes chantiers — même calcul que la page Alertes, seules les aggravations notifiées, premier passage silencieux, marge inconnue sans effet, une notification par type (données fictives)'
-        if: ${{ !cancelled() }}
-        run: node scripts/verif-alertes-chantiers.mjs
-
-      # --- verify-avancement-sous-traite.yml
-      - name: '% saisi par ouvrage = avancement et production du circuit existant ; chantier interne non touché'
-        if: ${{ !cancelled() }}
-        run: node scripts/verif-avancement-sous-traite.mjs
-
-      # --- verify-bandeau-fiche-chantier.yml
-      - name: 'Bandeau de la fiche chantier (cases, états illisible / non calculable), lectures partagées, cartes (données fictives)'
-        if: ${{ !cancelled() }}
-        run: node scripts/verif-bandeau-fiche-chantier.mjs
-
-      # --- verify-bandeau-operation.yml
-      - name: 'Bandeau de l''opération (cases, états illisible / incomplet / non calculable), facturation partagée, onglets en pastilles (données fictives)'
-        if: ${{ !cancelled() }}
-        run: node scripts/verif-bandeau-operation.mjs
-
-      # --- verify-chantier-actif.yml
-      - name: 'Règle unique estChantierActif(), écriture ligne par ligne, aucune page ne refiltre le statut, migration sans suppression'
-        if: ${{ !cancelled() }}
-        run: node scripts/verif-chantier-actif.mjs
-
-      # --- verify-chantier-nos-equipes.yml
-      - name: 'Règle estChantierNosEquipes(), chantier interne inchangé, commandes à passer, branchement écran par écran'
-        if: ${{ !cancelled() }}
-        run: node scripts/verif-chantier-nos-equipes.mjs
-
-      # --- verify-commandes-a-passer.yml
-      - name: 'Commandes à passer — même liste pour la page et la notification C3, anti-répétition, récap du vendredi inchangé (données fictives)'
-        if: ${{ !cancelled() }}
-        run: node scripts/verif-commandes-a-passer.mjs
-
-      # --- verify-contraste-bandeau.yml
-      - name: 'Contraste des bandeaux (ratios WCAG sur le fond le plus clair, halos compris) et case commune sur toutes les pages'
-        if: ${{ !cancelled() }}
-        run: node scripts/verif-contraste-bandeau.mjs
-
-      # --- verify-controles-situation.yml
-      - name: 'Alertes « À vérifier avant la réunion », seuils existants, contrôles impossibles visibles (données fictives)'
-        if: ${{ !cancelled() }}
-        run: node scripts/verif-controles-situation.mjs
-
-      # --- verify-cron-notifications.yml
-      - name: 'Créneaux des notifications — 7 jobs pg_cron à l''heure de Paris (été / hiver), plus de schedule GitHub, aucun secret dans le dépôt'
-        if: ${{ !cancelled() }}
-        run: node scripts/verif-cron-notifications.mjs
-
-      # --- verify-facturation-operation.yml
-      - name: 'Facturation de l''opération = chiffres des fiches (total seulement si complet) ; photos des fiches regroupées par logement'
-        if: ${{ !cancelled() }}
-        run: node scripts/verif-facturation-operation.mjs
-
-      # --- verify-factures-a-emettre.yml
-      - name: 'Facture à émettre — détection partagée fiche / serveur, une notification F1 regroupée par jour, chaque échéance notifiée une fois (table d''état), aucun mail ni drapeau écrit par le job, migration additive (données fictives)'
-        if: ${{ !cancelled() }}
-        run: node scripts/verif-factures-a-emettre.mjs
-
-      # --- verify-factures-sous-traitant.yml
-      - name: 'Sous-traitant reconnu (nature, chantier, prestation), aucune alerte de TVA en franchise ou autoliquidation, autres fournisseurs inchangés'
-        if: ${{ !cancelled() }}
-        run: node scripts/verif-factures-sous-traitant.mjs
-
-      # --- verify-filet-pwa.yml
-      - name: 'Filet anti-ecran-blanc - message visible au deuxieme echec'
-        if: ${{ !cancelled() }}
-        run: node scripts/verif-filet-pwa.mjs
-
-      # --- verify-garde-sql.yml
-      - name: 'Garde SQL de Claude Code — lectures, écritures, suppressions, deux noms du connecteur (requêtes fictives)'
-        if: ${{ !cancelled() }}
-        run: node scripts/verif-garde-sql.mjs
-
-      # --- verify-import-situation-excel.yml
-      - name: 'Lecture, rapprochement, valeurs telles quelles, formules signalées, bases, SQL de simulation (données fictives)'
-        if: ${{ !cancelled() }}
-        run: node scripts/verif-import-situation-excel.mjs
-
       # --- verify-liste-operations.yml
       - name: 'Liste des opérations (bandeau, compteurs, totaux partiels signalés, cartes) (données fictives)'
         if: ${{ !cancelled() }}
@@ -680,7 +690,7 @@ jobs:
 
   verify:
     name: verify
-    needs: [rapides-1, rapides-2]
+    needs: [rapides-1, rapides-2, rapides-3]
     if: always()
     runs-on: ubuntu-latest
     steps:
