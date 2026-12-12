@@ -2033,6 +2033,30 @@ function BilanSemaineContent({ rapports, chantiers, weekId, onPrevWeek, onNextWe
           .bilan-page .bilan-header-actions{display:flex!important;gap:8px;flex-wrap:wrap}
           .bilan-page .bilan-header-actions > div{flex:1}
           .bilan-page .bilan-header-actions button{flex:1 1 100%}
+          /* Téléphone (projet appli mobile bureau, tâche 8) : cibles au doigt,
+             marges réduites, textes lisibles, fenêtres qui tiennent dans l'écran. */
+          .bilan-page .bilan-nav-semaine{width:40px!important;height:40px!important}
+          .bilan-page .bilan-corps{padding:14px 12px!important}
+          .bilan-page .bilan-fiche-corps{padding:12px!important}
+          .bilan-page .bilan-tactile{min-height:40px!important}
+          .bilan-page .bilan-icone{width:40px!important;height:40px!important}
+          .bilan-page .bilan-case{width:22px!important;height:22px!important}
+          .bilan-page .bilan-corps input:not([type=checkbox]),
+          .bilan-page .bilan-corps select,
+          .bilan-page .bilan-corps textarea,
+          .bilan-modale input,
+          .bilan-modale textarea{font-size:16px!important}
+          .bilan-page .bilan-corps [style*="font-size: 10px"],
+          .bilan-page .bilan-corps [style*="font-size: 10.5px"],
+          .bilan-page .bilan-corps [style*="font-size: 11px"],
+          .bilan-page .bilan-corps [style*="font-size: 11.5px"],
+          .bilan-page .bilan-header [style*="font-size: 10px"],
+          .bilan-page .bilan-header [style*="font-size: 11px"],
+          .bilan-modale [style*="font-size: 11px"]{font-size:12px!important}
+          .bilan-modale{max-height:calc(100dvh - 24px)!important;overflow-y:auto!important}
+          .bilan-modale-fond{padding:12px!important}
+          .bilan-modale-pied{flex-wrap:wrap}
+          .bilan-modale-pied button{flex:1 1 140px;min-height:44px}
         }
       `}</style>
       <div style={{ background:T.modal, borderRadius:18, width:"100%", maxWidth:900,
@@ -2047,14 +2071,14 @@ function BilanSemaineContent({ rapports, chantiers, weekId, onPrevWeek, onNextWe
           <div>
             <div style={{ fontSize:11, fontWeight:700, letterSpacing:3, textTransform:"uppercase", color:T.accent, marginBottom:4 }}>Bilan de la semaine</div>
             <div style={{ display:"flex", alignItems:"center", gap:8 }}>
-              <button onClick={onPrevWeek} title="Semaine précédente" style={{
+              <button onClick={onPrevWeek} title="Semaine précédente" aria-label="Semaine précédente" className="bilan-nav-semaine" style={{
                 background:"rgba(255,255,255,0.08)", border:"none", borderRadius:8,
                 width:30, height:30, cursor:"pointer", color:"#fff",
                 display:"inline-flex", alignItems:"center", justifyContent:"center" }}>
                 <Icon as={ChevronLeft} size={16}/>
               </button>
               <div style={{ fontSize:24, fontWeight:800, color:"#fff" }}>{weekId}</div>
-              <button onClick={onNextWeek} title="Semaine suivante" style={{
+              <button onClick={onNextWeek} title="Semaine suivante" aria-label="Semaine suivante" className="bilan-nav-semaine" style={{
                 background:"rgba(255,255,255,0.08)", border:"none", borderRadius:8,
                 width:30, height:30, cursor:"pointer", color:"#fff",
                 display:"inline-flex", alignItems:"center", justifyContent:"center" }}>
@@ -2149,9 +2173,9 @@ function BilanSemaineContent({ rapports, chantiers, weekId, onPrevWeek, onNextWe
 
         {/* Modale envoi mail */}
         {showEmail && (
-          <div style={{ position:"fixed", inset:0, background:"rgba(0,0,0,0.7)", zIndex:700,
+          <div className="bilan-modale-fond" style={{ position:"fixed", inset:0, background:"rgba(0,0,0,0.7)", zIndex:700,
             display:"flex", alignItems:"center", justifyContent:"center", padding:16 }} onClick={() => setShowEmail(false)}>
-            <div style={{ background:"#1e2336", borderRadius:16, width:"100%", maxWidth:520,
+            <div className="bilan-modale" style={{ background:"#1e2336", borderRadius:16, width:"100%", maxWidth:520,
               border:"1px solid rgba(255,255,255,0.12)", boxShadow:"0 24px 60px rgba(0,0,0,0.6)",
               display:"flex", flexDirection:"column", overflow:"hidden" }} onClick={e => e.stopPropagation()}>
               <div style={{ padding:"20px 24px", borderBottom:"1px solid rgba(255,255,255,0.08)" }}>
@@ -2177,7 +2201,7 @@ function BilanSemaineContent({ rapports, chantiers, weekId, onPrevWeek, onNextWe
                   </div>
                 )}
               </div>
-              <div style={{ padding:"16px 24px", borderTop:"1px solid rgba(255,255,255,0.08)",
+              <div className="bilan-modale-pied" style={{ padding:"16px 24px", borderTop:"1px solid rgba(255,255,255,0.08)",
                 display:"flex", gap:10, justifyContent:"flex-end" }}>
                 <button onClick={() => setShowEmail(false)} disabled={emailSending} style={{
                   background:"transparent", border:"1px solid rgba(255,255,255,0.15)",
@@ -2196,11 +2220,11 @@ function BilanSemaineContent({ rapports, chantiers, weekId, onPrevWeek, onNextWe
 
         {/* Modale notes libres */}
         {showNotes&&(
-          <div style={{
+          <div className="bilan-modale-fond" style={{
             position:"fixed", inset:0, background:"rgba(0,0,0,0.7)", zIndex:700,
             display:"flex", alignItems:"center", justifyContent:"center", padding:16
           }} onClick={()=>setShowNotes(false)}>
-            <div style={{
+            <div className="bilan-modale" style={{
               background:"#1e2336", borderRadius:16, width:"100%", maxWidth:560,
               border:"1px solid rgba(255,255,255,0.12)", boxShadow:"0 24px 60px rgba(0,0,0,0.6)",
               display:"flex", flexDirection:"column", overflow:"hidden"
@@ -2240,7 +2264,7 @@ function BilanSemaineContent({ rapports, chantiers, weekId, onPrevWeek, onNextWe
                 </div>
               </div>
               {/* Footer */}
-              <div style={{
+              <div className="bilan-modale-pied" style={{
                 padding:"16px 24px", borderTop:"1px solid rgba(255,255,255,0.08)",
                 display:"flex", gap:10, justifyContent:"flex-end"
               }}>
@@ -2260,7 +2284,7 @@ function BilanSemaineContent({ rapports, chantiers, weekId, onPrevWeek, onNextWe
         )}
 
         {/* Corps */}
-        <div style={{ flex:1, overflowY:"auto", padding:"20px 28px", display:"flex", flexDirection:"column", gap:16, minHeight:0 }}>
+        <div className="bilan-corps" style={{ flex:1, overflowY:"auto", padding:"20px 28px", display:"flex", flexDirection:"column", gap:16, minHeight:0 }}>
           {Object.keys(parChantier).length === 0 && (
             <div style={{ textAlign:"center", padding:"40px 0", color:T.textMuted, fontSize:15 }}>
               Aucun compte rendu pour cette semaine.
@@ -2288,7 +2312,7 @@ function BilanSemaineContent({ rapports, chantiers, weekId, onPrevWeek, onNextWe
                       <strong style={{ color:T.text }}>{pt.nom}</strong> · {pt.message}
                     </div>
                     {pointsProposables.includes(pt) && (
-                      <button onClick={() => ajouterPointAuxBlocages(pt)}
+                      <button className="bilan-tactile" onClick={() => ajouterPointAuxBlocages(pt)}
                         title="Pré-remplir un blocage avec ce point (tu peux l'éditer ensuite)"
                         style={{ background:"transparent", border:"1px solid rgba(245,166,35,0.5)", borderRadius:8,
                           padding:"4px 10px", color:"#e0a020", fontFamily:"inherit", fontSize:11.5, fontWeight:700,
@@ -2463,7 +2487,7 @@ function BilanSemaineContent({ rapports, chantiers, weekId, onPrevWeek, onNextWe
                           <strong style={{ color:T.text }}>{s.chantier_nom}</strong> · {s.texte}
                           <span style={{ color:"#e0a020", fontWeight:700 }}> — en cours depuis {s.semaines} sem.</span>
                         </div>
-                        <button onClick={() => ajouterSuggestion(s)}
+                        <button className="bilan-tactile" onClick={() => ajouterSuggestion(s)}
                           style={{ background:"rgba(245,166,35,0.9)", border:"none", borderRadius:8, padding:"6px 12px",
                             color:"#1a1a1a", fontFamily:"inherit", fontSize:12, fontWeight:700, cursor:"pointer",
                             whiteSpace:"nowrap", flexShrink:0 }}>
@@ -2483,7 +2507,7 @@ function BilanSemaineContent({ rapports, chantiers, weekId, onPrevWeek, onNextWe
                       background:T.card, border:`1px solid ${isDecision ? "rgba(245,166,35,0.55)" : T.border}`,
                       borderRadius:10, padding:"10px 12px" }}>
                       <div style={{ display:"flex", gap:8, alignItems:"center", flexWrap:"wrap" }}>
-                        <select value={b.chantier_id} onChange={e => {
+                        <select className="bilan-tactile" value={b.chantier_id} onChange={e => {
                             const opt = chantierOptions.find(o => o.id === e.target.value);
                             updateBlocage(idx, { chantier_id: opt?.id || "", chantier_nom: opt?.nom || "" });
                           }}
@@ -2493,18 +2517,18 @@ function BilanSemaineContent({ rapports, chantiers, weekId, onPrevWeek, onNextWe
                           {chantierOptions.map(o => <option key={o.id} value={o.id} style={{ color:"#000" }}>{o.nom}</option>)}
                         </select>
                         <div style={{ display:"inline-flex", borderRadius:8, overflow:"hidden", border:`1px solid ${T.border}` }}>
-                          <button onClick={() => updateBlocage(idx, { statut: "info" })}
+                          <button className="bilan-tactile" onClick={() => updateBlocage(idx, { statut: "info" })}
                             style={{ border:"none", padding:"7px 12px", fontSize:12, fontWeight:700, cursor:"pointer", fontFamily:"inherit",
                               background: !isDecision ? "rgba(91,138,245,0.9)" : "transparent", color: !isDecision ? "#fff" : T.textMuted }}>
                             Pour info
                           </button>
-                          <button onClick={() => updateBlocage(idx, { statut: "decision" })}
+                          <button className="bilan-tactile" onClick={() => updateBlocage(idx, { statut: "decision" })}
                             style={{ border:"none", padding:"7px 12px", fontSize:12, fontWeight:700, cursor:"pointer", fontFamily:"inherit",
                               background: isDecision ? "#f5a623" : "transparent", color: isDecision ? "#1a1a1a" : T.textMuted }}>
                             Décision attendue
                           </button>
                         </div>
-                        <button onClick={() => removeBlocage(idx)} title="Supprimer ce blocage"
+                        <button className="bilan-icone" aria-label="Supprimer ce blocage" onClick={() => removeBlocage(idx)} title="Supprimer ce blocage"
                           style={{ background:"transparent", border:`1px solid ${T.border}`, borderRadius:8, width:34, height:34,
                             cursor:"pointer", color:T.textMuted, display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>
                           <Icon as={Trash2} size={14}/>
@@ -2519,7 +2543,7 @@ function BilanSemaineContent({ rapports, chantiers, weekId, onPrevWeek, onNextWe
                   );
                 })}
               </div>
-              <button onClick={addBlocage}
+              <button className="bilan-tactile" onClick={addBlocage}
                 style={{ marginTop: bilanExtras.blocages.length ? 12 : 0, background:"transparent",
                   border:`1.5px dashed ${T.border}`, borderRadius:10, padding:"9px 14px", color:T.textSub,
                   fontFamily:"inherit", fontSize:13, fontWeight:700, cursor:"pointer", width:"100%" }}>
@@ -2539,7 +2563,7 @@ function BilanSemaineContent({ rapports, chantiers, weekId, onPrevWeek, onNextWe
                 {bilanExtras.semaineSuivante.map((p, idx) => (
                   <div key={idx} style={{ display:"flex", gap:8, alignItems:"center", flexWrap:"wrap",
                     background:T.card, border:`1px solid ${T.border}`, borderRadius:10, padding:"8px 12px" }}>
-                    <select value={p.chantier_id} onChange={e => {
+                    <select className="bilan-tactile" value={p.chantier_id} onChange={e => {
                         const opt = chantierOptions.find(o => o.id === e.target.value);
                         updatePoint(idx, { chantier_id: opt?.id || "", chantier_nom: opt?.nom || "" });
                       }}
@@ -2548,11 +2572,11 @@ function BilanSemaineContent({ rapports, chantiers, weekId, onPrevWeek, onNextWe
                         outline:"none", flex:"0 1 150px", minWidth:0, cursor:"pointer" }}>
                       {chantierOptions.map(o => <option key={o.id} value={o.id} style={{ color:"#000" }}>{o.nom}</option>)}
                     </select>
-                    <input value={p.texte} onChange={e => updatePoint(idx, { texte: e.target.value })}
+                    <input className="bilan-tactile" value={p.texte} onChange={e => updatePoint(idx, { texte: e.target.value })}
                       placeholder="Ex : commander le carrelage, relancer le client…"
                       style={{ flex:"1 1 200px", minWidth:0, background:T.fieldBg||"#1a1d28", border:`1px solid ${T.border}`,
                         borderRadius:8, padding:"8px 10px", color:T.text, fontFamily:"inherit", fontSize:13, outline:"none" }}/>
-                    <button onClick={() => removePoint(idx)} title="Supprimer ce point"
+                    <button className="bilan-icone" aria-label="Supprimer ce point" onClick={() => removePoint(idx)} title="Supprimer ce point"
                       style={{ background:"transparent", border:`1px solid ${T.border}`, borderRadius:8, width:34, height:34,
                         cursor:"pointer", color:T.textMuted, display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>
                       <Icon as={Trash2} size={14}/>
@@ -2560,7 +2584,7 @@ function BilanSemaineContent({ rapports, chantiers, weekId, onPrevWeek, onNextWe
                   </div>
                 ))}
               </div>
-              <button onClick={addPoint}
+              <button className="bilan-tactile" onClick={addPoint}
                 style={{ marginTop: bilanExtras.semaineSuivante.length ? 12 : 0, background:"transparent",
                   border:`1.5px dashed ${T.border}`, borderRadius:10, padding:"9px 14px", color:T.textSub,
                   fontFamily:"inherit", fontSize:13, fontWeight:700, cursor:"pointer", width:"100%" }}>
@@ -2588,7 +2612,7 @@ function BilanSemaineContent({ rapports, chantiers, weekId, onPrevWeek, onNextWe
                     : "Semaine illisible : la semaine suivante ne peut pas être déterminée."}
                 </div>
               </div>
-              <button onClick={calculerSemaineProchaine} disabled={semProchaineLoading || !fenetreSemProchaine}
+              <button className="bilan-tactile" onClick={calculerSemaineProchaine} disabled={semProchaineLoading || !fenetreSemProchaine}
                 style={{ background:semProchaineLoading ? T.card : T.accent, border:semProchaineLoading ? `1px solid ${T.border}` : "none",
                   borderRadius:10, padding:"9px 14px", color:semProchaineLoading ? T.textSub : "#0d1117", fontFamily:"inherit", fontSize:13,
                   fontWeight:800, cursor:(semProchaineLoading || !fenetreSemProchaine) ? "default" : "pointer",
@@ -2714,8 +2738,8 @@ function BilanSemaineContent({ rapports, chantiers, weekId, onPrevWeek, onNextWe
           {chantiersBilan.length > 0 && (
             <div style={{ display:"flex", alignItems:"center", gap:12, flexWrap:"wrap",
               background:T.card, border:`1px solid ${T.border}`, borderRadius:10, padding:"8px 14px" }}>
-              <label style={{ display:"inline-flex", alignItems:"center", gap:7, fontSize:FONT.xs.size + 2, fontWeight:700, color:T.textSub, cursor:"pointer" }}>
-                <input type="checkbox"
+              <label className="bilan-tactile" style={{ display:"inline-flex", alignItems:"center", gap:7, fontSize:FONT.xs.size + 2, fontWeight:700, color:T.textSub, cursor:"pointer" }}>
+                <input type="checkbox" className="bilan-case"
                   checked={nbSelectionnes > 0 && nbSelectionnes === chantiersBilan.length}
                   onChange={e => {
                     const v = e.target.checked;
@@ -2727,8 +2751,8 @@ function BilanSemaineContent({ rapports, chantiers, weekId, onPrevWeek, onNextWe
               <span style={{ fontSize:FONT.xs.size + 1, color:T.textMuted }}>
                 {nbSelectionnes} chantier{nbSelectionnes > 1 ? "s" : ""} coché{nbSelectionnes > 1 ? "s" : ""}
               </span>
-              <label style={{ marginLeft:"auto", display:"inline-flex", alignItems:"center", gap:7, fontSize:FONT.xs.size + 2, fontWeight:700, color:T.textSub, cursor:"pointer" }}>
-                <input type="checkbox" checked={includeFinances}
+              <label className="bilan-tactile" style={{ marginLeft:"auto", display:"inline-flex", alignItems:"center", gap:7, fontSize:FONT.xs.size + 2, fontWeight:700, color:T.textSub, cursor:"pointer" }}>
+                <input type="checkbox" className="bilan-case" checked={includeFinances}
                   onChange={e => setIncludeFinances(e.target.checked)}
                   style={{ width:15, height:15, accentColor:T.accent, cursor:"pointer" }}/>
                 Inclure les finances (page + PDF)
@@ -2767,10 +2791,10 @@ function BilanSemaineContent({ rapports, chantiers, weekId, onPrevWeek, onNextWe
                 borderRadius:14, overflow:"hidden", borderLeft:`5px solid ${ch?.couleur||"#5b8af5"}`,
                 flexShrink: 0 }}>
                 {/* ── En-tête replié : pastille · nom · avancement+delta · vendu · marge · alertes ── */}
-                <div onClick={() => setExpandedCh(prev => ({ ...prev, [cId]: !prev[cId] }))}
+                <div className="bilan-tactile" onClick={() => setExpandedCh(prev => ({ ...prev, [cId]: !prev[cId] }))}
                   style={{ padding:"12px 16px", display:"flex", alignItems:"center", gap:10,
                     flexWrap:"wrap", cursor:"pointer", background: ch ? ch.couleur+"18" : T.card }}>
-                  <input type="checkbox" checked={!!selPdf[cId]}
+                  <input type="checkbox" className="bilan-case" checked={!!selPdf[cId]}
                     onClick={e => e.stopPropagation()}
                     onChange={e => setSelPdf(prev => ({ ...prev, [cId]: e.target.checked }))}
                     title="Inclure ce chantier dans le PDF"
@@ -2807,7 +2831,7 @@ function BilanSemaineContent({ rapports, chantiers, weekId, onPrevWeek, onNextWe
                   </div>
                 </div>
                 {open && (
-                <div style={{ padding:"14px 20px", display:"flex", flexDirection:"column", gap:14, borderTop:`1px solid ${T.border}` }}>
+                <div className="bilan-fiche-corps" style={{ padding:"14px 20px", display:"flex", flexDirection:"column", gap:14, borderTop:`1px solid ${T.border}` }}>
                   {/* 1. Progression de la semaine */}
                   {p && p.maintenant != null && (() => {
                     const deltaColor = p.delta > 0 ? "#22c55e" : p.delta < 0 ? "#e15a5a" : T.textMuted;
@@ -2928,7 +2952,10 @@ function BilanSemaineContent({ rapports, chantiers, weekId, onPrevWeek, onNextWe
                       <div style={{ display:"inline-flex", alignItems:"center", gap:5, fontSize:11, fontWeight:700, letterSpacing:1.5, textTransform:"uppercase", color:T.textMuted, marginBottom:6 }}>
                         Lots
                       </div>
-                      <LotsTableau lots={fin.lots} T={T} compact/>
+                      {/* Tableau des lots (composant partagé) : défile dans son propre cadre sur téléphone, jamais la page entière. */}
+                      <div className="bilan-cadre-defilant" style={{ overflowX:"auto", WebkitOverflowScrolling:"touch", maxWidth:"100%" }}>
+                        <LotsTableau lots={fin.lots} T={T} compact/>
+                      </div>
                     </div>
                   )}
 
@@ -3102,7 +3129,7 @@ export default function PageBilanSemaine({ chantiers = [], T, branch = "renovati
   };
 
   return (
-    <div className="page-padding bilan-page" style={{ flex: 1, overflowY: "auto", padding: "24px 28px", background: T.bg }}>
+    <div className="page-padding bilan-page" style={{ flex: 1, minHeight: 0, overflowY: "auto", WebkitOverflowScrolling: "touch", padding: "24px 28px", background: T.bg }}>
       {rapports === null ? (
         <div style={{ display: "flex", alignItems: "center", justifyContent: "center", padding: 60 }}>
           <style>{`@keyframes bilanspin{to{transform:rotate(360deg)}}`}</style>

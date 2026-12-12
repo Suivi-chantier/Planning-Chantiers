@@ -254,7 +254,7 @@ function useCommandesSemaineQuiVient(fenetre) {
 }
 
 // ── Bilan de clôture d'un chantier (chargé à la demande) ────────────────────
-function PanneauCloture({ chantierId, releveFin, T }) {
+function PanneauCloture({ chantierId, releveFin, T, isMobile = false }) {
   const [etat, setEtat] = useState({ charge: false });
   useEffect(() => {
     let annule = false;
@@ -274,6 +274,27 @@ function PanneauCloture({ chantierId, releveFin, T }) {
   const b = etat.bilan;
   if (!b.applicable) return <div style={{ color: T.textMuted, fontSize: 13 }}>{b.raison}</div>;
   const cell = { padding: "3px 6px", borderTop: `1px solid ${T.border}` };
+  // Téléphone : le tableau à 5 colonnes devient une carte par lot (mêmes
+  // valeurs, mêmes textes), pour ne rien couper ni faire défiler de côté.
+  const tableauCloture = isMobile ? (
+    <div data-bilan-cloture-cartes style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+      {b.lots.map(l => (
+        <div key={l.id} style={{ border: `1px solid ${T.border}`, borderRadius: 10, padding: "8px 10px" }}>
+          <div style={{ fontWeight: 700 }}>{l.label}</div>
+          <div style={{ fontSize: 12.5, color: T.textSub, marginTop: 2 }}>
+            Prévu {fmtH(l.heuresPrevues)} · réel {fmtH(l.heuresReelles)} · écart {l.ecartHeures == null ? "—" : `${fmtH(l.ecartHeures)} · ${fmtEurSigne(l.ecartEuros)}`}
+          </div>
+          {b.ouvrages.filter(o => o.lot === l.label).map(o => (
+            <div key={o.id} style={{ borderTop: `1px solid ${T.border}`, marginTop: 6, paddingTop: 6, fontSize: 12.5, color: T.textSub }}>
+              <div style={{ color: T.text }}>{o.libelle}</div>
+              <div>Prévu {fmtH(o.heuresPrevues)} · réel {fmtH(o.heuresReelles)} · écart {o.ecartHeures == null ? "—" : fmtH(o.ecartHeures)}</div>
+              <div>Cadence prévue → constatée : {o.cadencePrevue == null ? "—" : `${o.cadencePrevue} → ${o.cadenceConstatee ?? "—"} h/${o.unite || "u"}`}</div>
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  ) : null;
   return (
     <div style={{ fontSize: 13 }}>
       <div style={{ marginBottom: 6 }}>
@@ -281,7 +302,7 @@ function PanneauCloture({ chantierId, releveFin, T }) {
         · frais généraux {fmtEur(b.totaux.fraisGeneraux)} · <strong>marge finale {fmtEurSigne(b.totaux.margeFinale)}{b.totaux.margeFinalePct != null ? ` (${fmtPct(b.totaux.margeFinalePct)})` : ""}</strong>
         · heures {fmtH(b.totaux.heuresReelles)} réelles / {fmtH(b.totaux.heuresPrevues)} prévues
       </div>
-      <table style={{ width: "100%", borderCollapse: "collapse" }}>
+      {isMobile ? tableauCloture : <table style={{ width: "100%", borderCollapse: "collapse" }}>
         <thead><tr style={{ color: T.textMuted, fontSize: 11, textAlign: "right" }}><th style={{ textAlign: "left" }}>Lot / ouvrage</th><th>Prévu</th><th>Réel</th><th>Écart</th><th>Cadence prévue → constatée</th></tr></thead>
         <tbody>
           {b.lots.map(l => (
@@ -300,13 +321,13 @@ function PanneauCloture({ chantierId, releveFin, T }) {
             </React.Fragment>
           ))}
         </tbody>
-      </table>
+      </table>}
       <div style={{ marginTop: 8, fontWeight: 700 }}>Proposition de mise à jour des cadences de la bibliothèque</div>
       {b.propositions.length === 0 ? <div style={{ color: T.textMuted }}>Aucune cadence ne s'écarte de plus de 15 % de la bibliothèque.</div>
         : b.propositions.map(x => (
           <div key={x.bibliothequeId + x.libelle}>{x.libelle} : {x.cadencePrevue} → <strong>{x.cadenceProposee} h/{x.unite || "u"}</strong> ({x.ecartPct > 0 ? "+" : ""}{fmtPct(x.ecartPct)})</div>
         ))}
-      <div style={{ fontSize: 11, color: T.textMuted, marginTop: 4 }}>Rien n'est modifié automatiquement : les cadences se corrigent dans la Bibliothèque, puis « Appliquer à tous les chantiers ».</div>
+      <div style={{ fontSize: isMobile ? 12 : 11, color: T.textMuted, marginTop: 4 }}>Rien n'est modifié automatiquement : les cadences se corrigent dans la Bibliothèque, puis « Appliquer à tous les chantiers ».</div>
     </div>
   );
 }
@@ -538,11 +559,14 @@ export default function PageBilanPeriode({ chantiers = [], T, branch = "renovati
   }[ton] || undefined);
   const btn = (actif) => ({ padding: "6px 12px", borderRadius: 999, border: `1px solid ${actif ? acc.accent : T.border}`,
     background: actif ? acc.bg10 : T.surface, color: actif ? acc.accent : T.textSub, fontWeight: 700, fontSize: 12.5, cursor: "pointer",
-    fontFamily: "inherit", minHeight: 34, whiteSpace: "nowrap" });
+    fontFamily: "inherit", minHeight: isMobile ? 40 : 34, whiteSpace: "nowrap" });
   const sousTitre = { fontSize: 12, fontWeight: 700, color: T.textMuted, letterSpacing: 0.3, textTransform: "uppercase", margin: "12px 0 6px" };
   const ligneListe = { padding: "8px 0", borderTop: `1px solid ${T.border}`, fontSize: 13, lineHeight: 1.45 };
   const vide = { fontSize: 13, color: T.textMuted, padding: "4px 0" };
-  const page = { flex: 1, overflowY: "auto", padding: isMobile ? "14px 12px 28px" : "22px 28px 32px", background: T.bg, color: T.text };
+  // Défilement propre à la page (la zone de contenu de l'application ne
+  // défile pas) : minHeight 0 pour que le cadre flex ne déborde pas, défilement
+  // inertiel au doigt sur téléphone.
+  const page = { flex: 1, minHeight: 0, overflowY: "auto", WebkitOverflowScrolling: "touch", padding: isMobile ? "14px 12px 28px" : "22px 28px 32px", background: T.bg, color: T.text };
 
   const onglets = (
     <div style={{ marginBottom: 14 }}>
@@ -553,38 +577,38 @@ export default function PageBilanPeriode({ chantiers = [], T, branch = "renovati
 
   if (onglet === "detail") {
     return (
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", minHeight: 0 }}>
-        <div style={{ padding: isMobile ? "12px 12px 0" : "14px 28px 0", background: T.bg }}>{onglets}</div>
+      <div data-bilan-detail-onglet style={{ flex: 1, display: "flex", flexDirection: "column", minHeight: 0 }}>
+        <div style={{ flexShrink: 0, padding: isMobile ? "12px 12px 0" : "14px 28px 0", background: T.bg }}>{onglets}</div>
         <PageBilanSemaine chantiers={chantiers} T={T} branch={branch}/>
       </div>
     );
   }
 
   // ── Bandeau : période et chiffres de la période ──
-  const boutonHero = (actif) => ({ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, minHeight: 36, padding: "0 12px",
+  const boutonHero = (actif) => ({ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, minHeight: isMobile ? 40 : 36, padding: "0 12px",
     borderRadius: 11, fontFamily: "inherit", fontSize: 13, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap",
     background: actif ? acc.accent : "rgba(255,255,255,0.08)", color: actif ? acc.onAccent : "#fff",
     border: `1px solid ${actif ? acc.accent : "rgba(255,255,255,0.18)"}` });
-  const champDate = { height: 36, borderRadius: 10, border: "1px solid rgba(255,255,255,0.22)", background: "rgba(255,255,255,0.08)", color: "#fff",
-    padding: "0 8px", fontFamily: "inherit", fontSize: 13, colorScheme: "dark" };
+  const champDate = { height: isMobile ? 40 : 36, borderRadius: 10, border: "1px solid rgba(255,255,255,0.22)", background: "rgba(255,255,255,0.08)", color: "#fff",
+    padding: "0 8px", fontFamily: "inherit", fontSize: isMobile ? 16 : 13, colorScheme: "dark", minWidth: 0, boxSizing: "border-box" };
   const naviguer = (delta) => (typePeriode === "semaine" ? setSemaine(w => decalerSemaine(w, delta)) : setMois(m => decalerMois(m, delta)));
   const selecteurPeriode = (
     <div data-bilan-periode style={{ marginTop: 14, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
-      <div style={{ display: "flex", gap: 6 }}>
+      <div style={{ display: "flex", gap: 6, width: isMobile ? "100%" : undefined }}>
         {[["semaine", "Semaine"], ["mois", "Mois"], ["libre", "Dates libres"]].map(([k, l]) => (
-          <button key={k} type="button" aria-pressed={typePeriode === k} style={boutonHero(typePeriode === k)} onClick={() => setTypePeriode(k)}>{l}</button>
+          <button key={k} type="button" aria-pressed={typePeriode === k} style={{ ...boutonHero(typePeriode === k), ...(isMobile ? { flex: 1, padding: "0 6px" } : null) }} onClick={() => setTypePeriode(k)}>{l}</button>
         ))}
       </div>
       {typePeriode !== "libre" ? (
-        <div style={{ display: "flex", alignItems: "center", gap: 6, marginLeft: isMobile ? 0 : 6 }}>
-          <button type="button" aria-label="Période précédente" style={{ ...boutonHero(false), padding: 0, width: 36 }} onClick={() => naviguer(-1)}><Icon as={ChevronLeft} size={17}/></button>
-          <span style={{ color: "#fff", fontWeight: 800, fontSize: 14.5, minWidth: isMobile ? 0 : 150, textAlign: "center" }}>{periode?.libelle}</span>
-          <button type="button" aria-label="Période suivante" style={{ ...boutonHero(false), padding: 0, width: 36 }} onClick={() => naviguer(1)}><Icon as={ChevronRight} size={17}/></button>
+        <div style={{ display: "flex", alignItems: "center", gap: 6, marginLeft: isMobile ? 0 : 6, width: isMobile ? "100%" : undefined }}>
+          <button type="button" aria-label="Période précédente" style={{ ...boutonHero(false), padding: 0, width: isMobile ? 44 : 36, flexShrink: 0 }} onClick={() => naviguer(-1)}><Icon as={ChevronLeft} size={17}/></button>
+          <span style={{ color: "#fff", fontWeight: 800, fontSize: 14.5, minWidth: isMobile ? 0 : 150, flex: isMobile ? 1 : undefined, textAlign: "center" }}>{periode?.libelle}</span>
+          <button type="button" aria-label="Période suivante" style={{ ...boutonHero(false), padding: 0, width: isMobile ? 44 : 36, flexShrink: 0 }} onClick={() => naviguer(1)}><Icon as={ChevronRight} size={17}/></button>
         </div>
       ) : (
-        <div style={{ display: "flex", alignItems: "center", gap: 6, color: HERO.sous, fontSize: 13, flexWrap: "wrap" }}>
-          <label style={{ display: "flex", alignItems: "center", gap: 6 }}>Du <input type="date" style={champDate} value={libre.debut} onChange={e => setLibre(l => ({ ...l, debut: e.target.value }))}/></label>
-          <label style={{ display: "flex", alignItems: "center", gap: 6 }}>au <input type="date" style={champDate} value={libre.fin} onChange={e => setLibre(l => ({ ...l, fin: e.target.value }))}/></label>
+        <div style={{ display: "flex", alignItems: "center", gap: 6, color: HERO.sous, fontSize: 13, flexWrap: "wrap", width: isMobile ? "100%" : undefined }}>
+          <label style={{ display: "flex", alignItems: "center", gap: 6, flex: isMobile ? "1 1 140px" : undefined }}>Du <input type="date" style={{ ...champDate, flex: isMobile ? 1 : undefined }} value={libre.debut} onChange={e => setLibre(l => ({ ...l, debut: e.target.value }))}/></label>
+          <label style={{ display: "flex", alignItems: "center", gap: 6, flex: isMobile ? "1 1 140px" : undefined }}>au <input type="date" style={{ ...champDate, flex: isMobile ? 1 : undefined }} value={libre.fin} onChange={e => setLibre(l => ({ ...l, fin: e.target.value }))}/></label>
         </div>
       )}
     </div>
@@ -595,7 +619,7 @@ export default function PageBilanPeriode({ chantiers = [], T, branch = "renovati
     <div data-bilan-chiffres style={{ marginTop: 14, display: "grid", gridTemplateColumns: isMobile ? "1fr 1fr" : "repeat(auto-fit, minmax(170px, 1fr))", gap: 10 }}>
       {tuilesBandeauBilanV1(calcul.bandeau).map(t => (
         <HeroTuile key={t.cle} data-bilan-tuile={t.cle} title={t.libelle} libelle={t.libelle} valeur={t.valeur}
-          couleurValeur={couleurTuile(t)} valeurStyle={{ whiteSpace: "nowrap" }} sous={t.sous} style={{ gap: 4, cursor: "default" }}/>
+          couleurValeur={couleurTuile(t)} valeurStyle={isMobile ? { whiteSpace: "normal", overflowWrap: "anywhere" } : { whiteSpace: "nowrap" }} sous={t.sous} style={{ gap: 4, cursor: "default" }}/>
       ))}
     </div>
   ) : null;
@@ -619,7 +643,7 @@ export default function PageBilanPeriode({ chantiers = [], T, branch = "renovati
   const resumeExport = calcul ? resumeExportBilan(calcul.preselection) : null;
   const toutCocher = (valeur) => setChoix(c => ({ cle: periode.cle, valeurs: { ...(c.cle === periode.cle ? c.valeurs : {}), ...choixTousBilan(calcul.preselection, valeur) } }));
   const caseOption = (checked, onChange, libelle) => (
-    <label style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 13, fontWeight: 600, color: T.text, cursor: "pointer", minHeight: 36 }}>
+    <label style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 13, fontWeight: 600, color: T.text, cursor: "pointer", minHeight: isMobile ? 40 : 36 }}>
       <input type="checkbox" checked={checked} onChange={e => onChange(e.target.checked)} style={{ width: 17, height: 17, accentColor: acc.accent }}/> {libelle}
     </label>
   );
@@ -632,9 +656,9 @@ export default function PageBilanPeriode({ chantiers = [], T, branch = "renovati
         <Pill color={tonCouleur(resumeExport.ton) || "#8a8f98"}>{resumeExport.texte}</Pill>
         <span style={{ flex: 1 }}/>
         {resumeExport.total > 0 && (
-          <div style={{ display: "flex", gap: 6 }}>
-            <button type="button" style={btn(false)} onClick={() => toutCocher(true)}>Tout cocher</button>
-            <button type="button" style={btn(false)} onClick={() => toutCocher(false)}>Tout décocher</button>
+          <div style={{ display: "flex", gap: 6, width: isMobile ? "100%" : undefined }}>
+            <button type="button" style={{ ...btn(false), ...(isMobile ? { flex: 1 } : null) }} onClick={() => toutCocher(true)}>Tout cocher</button>
+            <button type="button" style={{ ...btn(false), ...(isMobile ? { flex: 1 } : null) }} onClick={() => toutCocher(false)}>Tout décocher</button>
           </div>
         )}
       </div>
@@ -648,7 +672,7 @@ export default function PageBilanPeriode({ chantiers = [], T, branch = "renovati
               <input type="checkbox" checked={p.coche} onChange={e => basculer(p.chantierId, e.target.checked)} style={{ width: 16, height: 16, accentColor: acc.accent, flexShrink: 0 }}/>
               <span style={{ minWidth: 0 }}>
                 <span style={{ fontWeight: 700 }}>{p.nom}</span>
-                {p.mention ? <span style={{ display: "block", fontSize: 11, fontStyle: "italic", color: T.textMuted }}>{p.mention}</span> : null}
+                {p.mention ? <span style={{ display: "block", fontSize: isMobile ? 12 : 11, fontStyle: "italic", color: T.textMuted }}>{p.mention}</span> : null}
               </span>
             </label>
           ))}
@@ -693,9 +717,9 @@ export default function PageBilanPeriode({ chantiers = [], T, branch = "renovati
                 <textarea value={prepPeriode.syntheses[s.chantierId] || ""} onChange={e => majPrep("syntheses", s.chantierId, e.target.value)}
                   placeholder="Synthèse de la période (une phrase)" rows={2}
                   style={{ flex: 1, width: isMobile ? "100%" : undefined, boxSizing: "border-box", background: T.bg, color: T.text, border: `1px solid ${T.border}`, borderRadius: 10, padding: 8, fontSize: isMobile ? 16 : 13, fontFamily: "inherit" }}/>
-                <button type="button" style={btn(false)} disabled={ia.enCours} onClick={() => proposer(s)}>{ia.enCours ? "…" : "Proposer avec l'IA"}</button>
+                <button type="button" style={{ ...btn(false), ...(isMobile ? { width: "100%" } : null) }} disabled={ia.enCours} onClick={() => proposer(s)}>{ia.enCours ? "…" : "Proposer avec l'IA"}</button>
               </div>
-              {ia.message && <div style={{ fontSize: 11, color: T.textMuted, marginTop: 2 }}>{ia.message}</div>}
+              {ia.message && <div style={{ fontSize: isMobile ? 12 : 11, color: T.textMuted, marginTop: 2 }}>{ia.message}</div>}
               {pr.photos.length > 0 && (
                 <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
                   {pr.photos.slice(0, 24).map(ph => {
@@ -711,8 +735,8 @@ export default function PageBilanPeriode({ chantiers = [], T, branch = "renovati
               {pr.commentaires.length > 0 && (
                 <div style={{ marginTop: 8 }}>
                   {pr.commentaires.map(c => (
-                    <label key={c.id} style={{ display: "flex", gap: 6, fontSize: 12, color: T.textSub, padding: "2px 0" }}>
-                      <input type="checkbox" checked={coches.includes(c.id)} style={{ accentColor: acc.accent }}
+                    <label key={c.id} style={{ display: "flex", gap: isMobile ? 10 : 6, fontSize: isMobile ? 13 : 12, color: T.textSub, padding: isMobile ? "8px 0" : "2px 0", alignItems: isMobile ? "flex-start" : undefined, minHeight: isMobile ? 40 : undefined, boxSizing: "border-box" }}>
+                      <input type="checkbox" checked={coches.includes(c.id)} style={{ accentColor: acc.accent, ...(isMobile ? { width: 20, height: 20, flexShrink: 0, margin: "1px 0 0" } : null) }}
                         onChange={e => majPrep("commentaires", s.chantierId, e.target.checked ? [...coches, c.id] : coches.filter(x => x !== c.id))}/>
                       <span><strong>{c.ouvrier}</strong> ({fmtJourV3(c.date)}) : {c.texte}</span>
                     </label>
@@ -728,12 +752,12 @@ export default function PageBilanPeriode({ chantiers = [], T, branch = "renovati
   // ── Synthèse par chantier (dépliée par défaut : c'est le contenu du PDF) ──
   const pastille = (s) => <span title={s.pastille.raison} style={{ display: "inline-block", width: 10, height: 10, borderRadius: 5, marginRight: 6, flexShrink: 0, background: COULEURS_PASTILLES_V3[s.pastille.couleur] }}/>;
   const mentions = (s) => s.mentions.map(m => (
-    <span key={m.code} style={{ marginLeft: 6, fontSize: 10.5, fontWeight: 700, padding: "2px 7px", borderRadius: 999, background: acc.bg10, color: acc.accentDark, whiteSpace: "nowrap" }}>
+    <span key={m.code} style={{ marginLeft: 6, fontSize: isMobile ? 12 : 10.5, fontWeight: 700, padding: "2px 7px", borderRadius: 999, background: acc.bg10, color: acc.accentDark, whiteSpace: "nowrap" }}>
       {m.texte}{m.heuresApresReception > 0 ? ` · ${fmtH(m.heuresApresReception)} après réception` : ""}
     </span>
   ));
   const legende = (
-    <div style={{ fontSize: 11, color: T.textMuted, marginTop: 10, display: "flex", flexWrap: "wrap", gap: "4px 12px" }}>
+    <div style={{ fontSize: isMobile ? 12 : 11, color: T.textMuted, marginTop: 10, display: "flex", flexWrap: "wrap", gap: "4px 12px" }}>
       {LEGENDE_PASTILLES_V3.map(l => (
         <span key={l.couleur}><span style={{ display: "inline-block", width: 8, height: 8, borderRadius: 4, marginRight: 4, background: COULEURS_PASTILLES_V3[l.couleur] }}/>{l.critere}</span>
       ))}
@@ -773,11 +797,15 @@ export default function PageBilanPeriode({ chantiers = [], T, branch = "renovati
       </table>
     </div>
   );
+  // Téléphone : une carte par chantier, avec TOUTES les colonnes du tableau
+  // ordinateur (mêmes valeurs, mêmes formats, mêmes raisons quand une marge
+  // devis n'est pas calculable), et les quatre colonnes du « Détail des
+  // marges » quand la case est cochée. Aucun calcul propre à cette vue.
   const valeurMobile = (libelle, valeur, couleur, sous) => (
     <div style={{ minWidth: 0 }}>
-      <div style={{ fontSize: 10.5, fontWeight: 700, color: T.textMuted, textTransform: "uppercase", letterSpacing: 0.3 }}>{libelle}</div>
-      <div style={{ fontSize: 14, fontWeight: 800, color: couleur || T.text }}>{valeur}</div>
-      {sous && <div style={{ fontSize: 11, color: T.textMuted }}>{sous}</div>}
+      <div style={{ fontSize: 12, fontWeight: 700, color: T.textMuted, textTransform: "uppercase", letterSpacing: 0.3 }}>{libelle}</div>
+      <div style={{ fontSize: 14, fontWeight: 800, color: couleur || T.text, overflowWrap: "anywhere" }}>{valeur}</div>
+      {sous && <div style={{ fontSize: 12, color: T.textMuted }}>{sous}</div>}
     </div>
   );
   const syntheseTelephone = calcul && (
@@ -789,8 +817,18 @@ export default function PageBilanPeriode({ chantiers = [], T, branch = "renovati
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 8 }}>
               {valeurMobile("Avancement", fmtPct(s.avancement), null, texteProgressionAvancementV3(s.avancement, s.avancementDepart))}
               {valeurMobile("Vendu HT", fmtEur(s.vendu))}
-              {valeurMobile("Marge probable", fmtEurSigne(s.margeProbable), couleurSigne(s.margeProbable, T), `${fmtPctSur(s.margeProbablePct)} · devis ${fmtEurSigne(s.margeDevis)}`)}
+              {valeurMobile("Marge devis", s.raisonMargeDevis ? "—" : fmtEurSigne(s.margeDevis), couleurSigne(s.margeDevis, T),
+                s.raisonMargeDevis || (s.margeDevisSansMateriaux ? "sans matériaux prévus" : fmtPctSur(s.margeDevisPct)))}
+              {valeurMobile("Marge probable", fmtEurSigne(s.margeProbable), couleurSigne(s.margeProbable, T), fmtPctSur(s.margeProbablePct))}
+              {valeurMobile("Écart / devis", fmtEurSigne(s.ecartDevis), couleurSigne(s.ecartDevis, T))}
               {valeurMobile("Sur la période", s.evolutionMargeProbable == null ? "—" : `${fleche(s.evolutionMargeProbable)} ${fmtEurSigne(s.evolutionMargeProbable)}`, couleurSigne(s.evolutionMargeProbable, T))}
+              {valeurMobile("€ produits / h", fmtEurH(s.eurParHeure), null, `devis ${fmtEurH(s.eurParHeureDevis)}`)}
+              {detailMarges && (<>
+                {valeurMobile("Production", fmtEur(s.production))}
+                {valeurMobile("Marge période", fmtEurSigne(s.margePeriode), couleurSigne(s.margePeriode, T))}
+                {valeurMobile("Marge à l'avancement", fmtEurSigne(s.margeAvancement), couleurSigne(s.margeAvancement, T))}
+                {valeurMobile("Marge à terminaison", fmtEurSigne(s.margeTerminaison), couleurSigne(s.margeTerminaison, T))}
+              </>)}
             </div>
           ) : <div style={{ ...vide, marginTop: 4 }}>relevé pas encore disponible</div>}
         </div>
@@ -806,8 +844,8 @@ export default function PageBilanPeriode({ chantiers = [], T, branch = "renovati
   );
   const boutonsDecision = (x) => (
     <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
-      <button type="button" aria-pressed={decisionsPeriode[x.id] === true} style={btn(decisionsPeriode[x.id] === true)} onClick={() => choisirDecision(x.id, true)}>Retenir</button>
-      <button type="button" aria-pressed={decisionsPeriode[x.id] === false} style={btn(decisionsPeriode[x.id] === false)} onClick={() => choisirDecision(x.id, false)}>Écarter</button>
+      <button type="button" aria-pressed={decisionsPeriode[x.id] === true} style={{ ...btn(decisionsPeriode[x.id] === true), ...(isMobile ? { flex: 1 } : null) }} onClick={() => choisirDecision(x.id, true)}>Retenir</button>
+      <button type="button" aria-pressed={decisionsPeriode[x.id] === false} style={{ ...btn(decisionsPeriode[x.id] === false), ...(isMobile ? { flex: 1 } : null) }} onClick={() => choisirDecision(x.id, false)}>Écarter</button>
     </div>
   );
   const ligneDecision = (x, rouge) => (
@@ -858,11 +896,9 @@ export default function PageBilanPeriode({ chantiers = [], T, branch = "renovati
 
         {section("synthese", { title: "Synthèse par chantier", icon: BarChart3, accent: acc.accent, defaultOpen: true,
           summary: `${calcul.synthese.length} chantier${calcul.synthese.length > 1 ? "s" : ""}`, ton: TONS_RESUME.NEUTRE }, (<>
-          {!isMobile && (
-            <label style={{ fontSize: 12.5, color: T.textSub, display: "inline-flex", alignItems: "center", gap: 6, marginBottom: 6, cursor: "pointer" }}>
-              <input type="checkbox" checked={detailMarges} onChange={e => setDetailMarges(e.target.checked)} style={{ accentColor: acc.accent }}/> Détail des marges (version détaillée)
-            </label>
-          )}
+          <label data-bilan-detail-marges style={{ fontSize: isMobile ? 13 : 12.5, color: T.textSub, display: "inline-flex", alignItems: "center", gap: isMobile ? 8 : 6, marginBottom: 6, cursor: "pointer", minHeight: isMobile ? 40 : undefined }}>
+            <input type="checkbox" checked={detailMarges} onChange={e => setDetailMarges(e.target.checked)} style={{ accentColor: acc.accent, ...(isMobile ? { width: 18, height: 18 } : null) }}/> Détail des marges (version détaillée)
+          </label>
           {calcul.synthese.length === 0 ? <div style={vide}>Aucun chantier coché pour l'export.</div> : isMobile ? syntheseTelephone : syntheseOrdinateur}
           {legende}
         </>))}
@@ -897,7 +933,18 @@ export default function PageBilanPeriode({ chantiers = [], T, branch = "renovati
         {section("tendances", { title: "Tendances par lot", icon: TrendingUp, accent: SEMANTIC.info.color, summary: resumes.tendances.texte, ton: resumes.tendances.ton }, (<>
           <div style={{ fontSize: 12, color: T.textMuted, marginBottom: 6 }}>Tous chantiers confondus.</div>
           {calcul.tendances.phrase && <div style={{ fontSize: 13, marginBottom: 8 }}>{calcul.tendances.phrase}</div>}
-          {calcul.tendances.lignes.length === 0 ? <div style={vide}>Pas assez de données.</div> : (
+          {calcul.tendances.lignes.length === 0 ? <div style={vide}>Pas assez de données.</div> : isMobile ? (
+            <div data-bilan-tendances-cartes>
+              {calcul.tendances.lignes.map(l => (
+                <div key={l.id} style={ligneListe}>
+                  <strong>{l.label}</strong>
+                  <div style={{ fontSize: 12.5, color: T.textSub }}>
+                    {l.nbChantiers} chantier{l.nbChantiers > 1 ? "s" : ""} · dérive moyenne ×{String(l.derive).replace(".", ",")} · écart {fmtH(l.ecartHeures)} · <span style={{ color: couleurSigne(-l.ecartEuros, T) }}>{fmtEurSigne(l.ecartEuros)}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
             <div style={{ overflowX: "auto" }}>
               <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
                 <thead><tr style={{ color: T.textMuted, fontSize: 11, textAlign: "right", textTransform: "uppercase", letterSpacing: 0.3 }}>
@@ -911,7 +958,7 @@ export default function PageBilanPeriode({ chantiers = [], T, branch = "renovati
               </table>
             </div>
           )}
-          {calcul.tendances.reprisExclus.length > 0 && <div style={{ fontSize: 11, color: T.textMuted, marginTop: 6 }}>Chantiers repris exclus : {calcul.tendances.reprisExclus.join(", ")}</div>}
+          {calcul.tendances.reprisExclus.length > 0 && <div style={{ fontSize: isMobile ? 12 : 11, color: T.textMuted, marginTop: 6 }}>Chantiers repris exclus : {calcul.tendances.reprisExclus.join(", ")}</div>}
         </>))}
 
         {section("semaine", { title: "La semaine qui vient", icon: CalendarDays, accent: "#8b5cf6", summary: resumes.semaine.texte, ton: resumes.semaine.ton }, (<>
@@ -949,7 +996,7 @@ export default function PageBilanPeriode({ chantiers = [], T, branch = "renovati
                   : <button type="button" style={btn(clotureOuverte === x.chantierId)} onClick={() => setClotureOuverte(o => (o === x.chantierId ? null : x.chantierId))}>
                     {clotureOuverte === x.chantierId ? "Masquer" : "Voir le bilan de clôture"}</button>}
               </div>
-              {clotureOuverte === x.chantierId && <PanneauCloture chantierId={x.chantierId} releveFin={releveAuPlusTardV3(idxC.get(x.chantierId), donnees.bornes.dateFin)} T={T}/>}
+              {clotureOuverte === x.chantierId && <PanneauCloture chantierId={x.chantierId} releveFin={releveAuPlusTardV3(idxC.get(x.chantierId), donnees.bornes.dateFin)} T={T} isMobile={isMobile}/>}
             </div>
           )));
         })()}
