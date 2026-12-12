@@ -301,7 +301,7 @@ test("7b. écran : confirmation, mentions, situation validée affichée figée, 
   assert.match(t, /Remplacée par la version/);
   assert.match(t, /telechargerSituationExcel\(affichee, !figee\)/, "export : PROVISOIRE seulement pour un brouillon");
   assert.ok(!/EXPORT_PROVISOIRE/.test(t));
-  assert.match(t, /situationPrecedente, basesRecalees: \[\]/, "colonne D lue dans la version validée précédente");
+  assert.match(t, /situationPrecedente, basesRecalees: bases\.basesRecalees, baseRequise: bases\.baseRequise/, "colonne D lue dans la version validée précédente");
   assert.match(t, /\{figee && correction\.possible &&/, "correction seulement sur une version validée courante");
   assert.match(t, /\{!figee && \(\s*<button type="button" onClick=\{valider\}/, "validation seulement sur un brouillon");
 });

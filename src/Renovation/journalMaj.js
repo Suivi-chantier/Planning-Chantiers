@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-12",
     type: "amelioration",
+    titre: "Briollay : le tableau part des chiffres de l'intervenante au 30/11 et ajoute les points gagnés dans l'appli",
+    pages: [{ id: "etats-financiers", label: "États financiers" }],
+    quoi: "Les sept appartements de Briollay n'affichent plus « base intervenante à reprendre » : leur avancement part des chiffres relevés par l'intervenante au 30/11/26, puis l'application ajoute les points d'avancement gagnés depuis (plafonné à 100 %). Le % facturé et le % d'acompte partent aussi de ses chiffres au 30/11, plus les factures ProGBat émises après cette date sur le devis de chaque appartement.",
+    comment: "États financiers → Avancement de chantier, sur une situation pas encore validée : au survol de l'avancement, la case dit « base intervenante 30/11 + x points gagnés dans l'appli » ; l'export Excel le reprend dans la colonne Remarque. Pour les appartements 6 et 7, dont le journal d'avancement commence le 07/12, les points se comptent à partir de la première valeur connue. Si les points de l'application baissent, l'avancement ne baisse pas tout seul : le bandeau « À vérifier avant la réunion » le signale (« Briollay : points en baisse depuis la base ») et vous décidez. Les situations déjà validées ne changent pas.",
+  },
+  {
+    date: "2026-12-12",
+    type: "amelioration",
     titre: "Chiffrage : la marge projetée s'affiche aussi sur chaque carte de la liste",
     pages: [{ id: "info-client", label: "Chiffrage" }],
     quoi: "Sous les totaux HT et TTC, chaque carte de la liste des chiffrages affiche la marge projetée du devis, en pourcentage et en euros : la marge avant frais généraux (vente moins coût total) et la marge après frais généraux (« après FG »).",

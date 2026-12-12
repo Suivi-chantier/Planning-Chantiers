@@ -256,17 +256,24 @@ function pctAcompte(factures, devis, montant, date) {
 //   les points baissent, l'avancement ne baisse pas tout seul (alerte).
 //   % facturé / % acompte = base + factures (ou acomptes) ProGBat émises
 //   après la date de base sur le devis, ÷ C.
-function avancementAvecBase({ base, inputs, journal, date, avApp, libelleBase, cle, alertes }) {
-  if (!(num(base.avancement) != null)) return inconnue(CODE_MOTIF.BASE_INCOMPLETE, "avancement de base absent", `${libelleBase} : avancement non saisi.`);
+// Rend { cellule, pointsGagnes } : pointsGagnes (fraction) = points ajoutés à
+// la base par l'appli (plafond compris) ; 0 quand les points baissent (la
+// base est maintenue) ; null quand aucun point ne peut être compté (situation
+// à la date de base ou avant, appli sans avancement connu après la base) —
+// jamais un 0 inventé. Survol : « base intervenante 30/11 + x points gagnés
+// dans l'appli » (règle de François), puis le détail.
+function avancementAvecBase({ base, inputs, journal, date, avApp, libelleBase, survolBase, cle, alertes }) {
+  const sans = (cellule) => ({ cellule, pointsGagnes: null });
+  if (!(num(base.avancement) != null)) return sans(inconnue(CODE_MOTIF.BASE_INCOMPLETE, "avancement de base absent", `${libelleBase} : avancement non saisi.`));
   const b = num(base.avancement);
   const dateBase = jour(base.date_base);
   if (date <= dateBase) {
-    return connue(Math.min(1, b), `${libelleBase} : ${pctFr(b)} (situation au ${dateFr(date)}, antérieure ou égale à la date de base).`);
+    return sans(connue(Math.min(1, b), `${libelleBase} : ${pctFr(b)} (situation au ${dateFr(date)}, antérieure ou égale à la date de base).`));
   }
   if (!estConnue(avApp)) {
     // L'appli ne sait rien à la date : la base reste, sans point gagné — et
     // l'infobulle dit pourquoi.
-    return connue(Math.min(1, b), `${libelleBase} : ${pctFr(b)} ; aucun point gagné compté (appli : ${avApp.motif}). ${avApp.source}`);
+    return sans(connue(Math.min(1, b), `${survolBase}, aucun point gagné compté : ${pctFr(b)}. ${libelleBase} : ${pctFr(b)} ; aucun point gagné compté (appli : ${avApp.motif}). ${avApp.source}`));
   }
   let ref = etatChantierALaDate({ inputs, journal, date: dateBase }).avancement;
   let dateRef = dateBase;
@@ -278,24 +285,28 @@ function avancementAvecBase({ base, inputs, journal, date, avApp, libelleBase, c
       if (estConnue(e)) { ref = e; dateRef = d; break; }
     }
     if (!ref) {
-      return connue(Math.min(1, b), `${libelleBase} : ${pctFr(b)} ; l'appli ne connaît pas encore d'avancement après le ${dateFr(dateBase)} : aucun point gagné compté.`);
+      return sans(connue(Math.min(1, b), `${survolBase}, aucun point gagné compté : ${pctFr(b)}. ${libelleBase} : ${pctFr(b)} ; l'appli ne connaît pas encore d'avancement après le ${dateFr(dateBase)} : aucun point gagné compté.`));
     }
   }
   const gain = avApp.valeur - ref.valeur;
   const depuis = dateRef === dateBase ? `depuis le ${dateFr(dateBase)}` : `depuis le ${dateFr(dateRef)} (première valeur connue du journal)`;
   if (gain < 0) {
     alertes.push({ code: "base_points_en_baisse", cle, message: `${libelleBase} : les points d'avancement de l'appli ont baissé ${depuis} (${pointsFr(gain)}). L'avancement n'est pas baissé automatiquement : à décider.` });
-    return connue(Math.min(1, b), `${libelleBase} ${pctFr(b)} ; points de l'appli en baisse ${depuis} (${pointsFr(gain)}) : avancement maintenu, à vérifier.`);
+    return { pointsGagnes: 0, pointsEnBaisse: gain,
+      cellule: connue(Math.min(1, b), `${survolBase} + 0 point gagné dans l'appli = ${pctFr(Math.min(1, b))}. ${libelleBase} ${pctFr(b)} ; points de l'appli en baisse ${depuis} (${pointsFr(gain)}) : avancement maintenu, à vérifier.`) };
   }
   const brut = b + gain;
   if (brut > 1) {
     alertes.push({ code: "base_plafonnee", cle, message: `${libelleBase} + points gagnés dépasse 100 % (${pctFr(brut)}) : plafonné à 100 %.` });
   }
-  return connue(Math.min(1, brut), `${libelleBase} ${pctFr(b)} + ${pointsFr(gain).replace("+", "")} gagnés dans l'appli ${depuis}`
-    + `${brut > 1 ? " — plafonné à 100 %" : ""} = ${pctFr(Math.min(1, brut))}.`);
+  const retenu = Math.min(1, brut);
+  return { pointsGagnes: retenu - b,
+    cellule: connue(retenu, `${survolBase} + ${pointsFr(retenu - b).replace("+", "")} gagnés dans l'appli = ${pctFr(retenu)}. `
+      + `${libelleBase} ${pctFr(b)} + ${pointsFr(gain).replace("+", "")} gagnés dans l'appli ${depuis}`
+      + `${brut > 1 ? " — plafonné à 100 %" : ""} = ${pctFr(retenu)}.`) };
 }
 
-function facturesAvecBase({ base, factures, devis, montant, date, libelleBase, champ }) {
+function facturesAvecBase({ base, factures, devis, montant, date, libelleBase, survolBase, champ }) {
   const b = num(base[champ]);
   const nom = champ === "pct_facture" ? "% facturé" : "% acompte";
   if (b == null) return inconnue(CODE_MOTIF.BASE_INCOMPLETE, `${nom} de base absent`, `${libelleBase} : ${nom} non saisi.`);
@@ -304,7 +315,8 @@ function facturesAvecBase({ base, factures, devis, montant, date, libelleBase, c
   const { acomptes, situations, avoirs } = facturesDuDevis(factures, devis.id, { au: date, apres: dateBase });
   const docs = champ === "pct_facture" ? [...situations, ...avoirs] : acomptes;
   const ajout = docs.reduce((s, f) => s + htDocument(f), 0);
-  return connue(b + ajout / montant, `${libelleBase} : ${nom} ${pctFr(b)}`
+  return connue(b + ajout / montant, `${survolBase} + ${pointsFr(ajout / montant).replace("+", "")} facturés dans ProGBat après le ${dateCourte(dateBase)} = ${pctFr(b + ajout / montant)}. `
+    + `${libelleBase} : ${nom} ${pctFr(b)}`
     + (docs.length ? ` + ${docs.length} document${docs.length > 1 ? "s" : ""} ProGBat émis après le ${dateFr(dateBase)} sur ce devis (${eur(ajout)} HT ÷ ${eur(montant)})` : ` ; aucun document ProGBat émis après le ${dateFr(dateBase)} sur ce devis`)
     + ` = ${pctFr(b + ajout / montant)}.`);
 }
@@ -434,12 +446,19 @@ function construireLignesChantier(ch, ctx) {
     // Base recalée éventuelle
     const base = (d && bases.get(cle)) || bases.get(cleLigneChantier(ch.id)) || null;
     const exigeBase = baseRequise.has(cle) || baseRequise.has(String(ch.id)) || (d && baseRequise.has(String(d.id)));
-    const libelleBase = base ? `${str(base.libelle) || "Base intervenante"} ${dateFr(base.date_base)}` : null;
+    // Libellé de la base sans date en double (« base intervenante 30/11/26 »
+    // enregistré en base → « base intervenante 30/11/2026 »).
+    const nomBase = base ? str(base.libelle).replace(/\s*\d{1,2}\/\d{1,2}\/\d{2}(\d{2})?\s*$/, "") || "Base intervenante" : null;
+    const libelleBase = base ? `${nomBase} ${dateFr(base.date_base)}` : null;
+    const survolBase = base ? `${nomBase.charAt(0).toLowerCase()}${nomBase.slice(1)} ${dateCourte(base.date_base)}` : null;
+    let pointsBase = null;
     // E — avancement à la date (un avenant prend l'avancement de son chantier)
     if (exigeBase && !base) {
       c.E = inconnue(CODE_MOTIF.BASE_A_REPRENDRE, MOTIF_BASE_A_REPRENDRE, "Ce chantier part des chiffres de l'intervenante : sa base n'est pas encore reprise.");
     } else if (base) {
-      c.E = avancementAvecBase({ base, inputs, journal, date, avApp: etat.avancement, libelleBase, cle, alertes });
+      const r = avancementAvecBase({ base, inputs, journal, date, avApp: etat.avancement, libelleBase, survolBase, cle, alertes });
+      c.E = r.cellule;
+      pointsBase = { pointsGagnes: r.pointsGagnes, ...(r.pointsEnBaisse != null ? { pointsEnBaisse: r.pointsEnBaisse } : {}) };
     } else {
       c.E = avenant && estConnue(etat.avancement)
         ? { ...etat.avancement, source: `Avenant : avancement de son chantier ${str(ch.nom)}. ${etat.avancement.source}` }
@@ -468,8 +487,8 @@ function construireLignesChantier(ch, ctx) {
       c.O = inconnue(CODE_MOTIF.BASE_A_REPRENDRE, MOTIF_BASE_A_REPRENDRE);
       c.R = inconnue(CODE_MOTIF.BASE_A_REPRENDRE, MOTIF_BASE_A_REPRENDRE);
     } else if (base) {
-      c.O = facturesAvecBase({ base, factures, devis: d, montant, date, libelleBase, champ: "pct_facture" });
-      c.R = facturesAvecBase({ base, factures, devis: d, montant, date, libelleBase, champ: "pct_acompte" });
+      c.O = facturesAvecBase({ base, factures, devis: d, montant, date, libelleBase, survolBase, champ: "pct_facture" });
+      c.R = facturesAvecBase({ base, factures, devis: d, montant, date, libelleBase, survolBase, champ: "pct_acompte" });
     } else {
       const o = pctFacture(factures, d, montant, date);
       c.O = connue(o.facture / montant, o.source);
@@ -484,7 +503,8 @@ function construireLignesChantier(ch, ctx) {
       cle, chantierId: ch.id, chantierNom: str(ch.nom) || String(ch.id), operationId: ch.operation_id ?? null,
       devisId: d ? d.id : null, avenant, litige: ch.litige === true,
       ...(ch.litige === true && str(ch.noteLitige) && e === entrees[0] ? { noteLitige: str(ch.noteLitige) } : {}),
-      libelle, base: base ? { date: jour(base.date_base), libelle: libelleBase } : null, baseRequise: !!exigeBase,
+      // Tâche 5c : points gagnés (fraction) pour le survol et la Remarque de l'export.
+      libelle, base: base ? { date: jour(base.date_base), libelle: libelleBase, ...(pointsBase || { pointsGagnes: null }) } : null, baseRequise: !!exigeBase,
       cellules: c,
     };
   });

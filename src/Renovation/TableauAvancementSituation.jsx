@@ -36,7 +36,7 @@ import { Clock, Euro, TrendingUp, Calculator, Info, FileSpreadsheet, Lock, Check
 import { calculerSituationAvancement, etatChantierALaDate, ETAT_VALEUR } from "./situationAvancement.js";
 import { controlerSituation, dateDebutPeriode } from "./controlesSituation.js";
 import BandeauControlesSituation from "./BandeauControlesSituation.jsx";
-import { preparerSituation, datesSituation, dateSituationParDefaut, dateSituationFr } from "./situationAvancementDonnees.js";
+import { preparerSituation, datesSituation, dateSituationParDefaut, dateSituationFr, basesPourCalcul } from "./situationAvancementDonnees.js";
 import { entreesFinanceChantier } from "./financeOperations.js";
 import { chargerDonneesSituation } from "./situationAvancementLecture.js";
 import {
@@ -296,11 +296,13 @@ export default function TableauAvancementSituation({ T, acc }) {
       const ph = donnees.donneesFinance?.phasagesParChantier?.[c.id];
       if (ph) financeParChantier[c.id] = entreesFinanceChantier(donnees.donneesFinance, ph, { aujourdhui: date, chantier: chParId.get(String(c.id)) || null });
     });
+    // Tâche 5c : bases recalées enregistrées (Briollay : base de l'intervenante
+    // au 30/11/26) ; base attendue (avancement vide) → « à reprendre ».
+    const bases = basesPourCalcul(donnees.bases || [], preparation.baseRequise);
     const calculee = calculerSituationAvancement({
       dateSituation: date, operations: preparation.operations, chantiers: preparation.chantiers, devis: preparation.devis,
       financeParChantier, journalParChantier: donnees.journalParChantier, facturesProgbat: donnees.factures,
-      // Tâche 5 : bases recalées pas encore enregistrées.
-      situationPrecedente, basesRecalees: [], baseRequise: preparation.baseRequise,
+      situationPrecedente, basesRecalees: bases.basesRecalees, baseRequise: bases.baseRequise,
     });
     // Tâche 3c : lignes manuelles, valeurs forcées, chantiers finis.
     return completerSituation(calculee, { forcages: saisiesLues.forcages, lignesManuelles: saisiesLues.lignesManuelles,
