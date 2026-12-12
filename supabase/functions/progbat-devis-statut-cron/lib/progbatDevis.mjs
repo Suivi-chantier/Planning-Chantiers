@@ -77,11 +77,18 @@ export function montant(v) {
   return Number.isFinite(n) ? Math.round(n * 100) / 100 : null;
 }
 
-/** Date « AAAA-MM-JJ » (les 10 premiers caractères d'une date ISO), sinon null. */
+/**
+ * Date « AAAA-MM-JJ » (les 10 premiers caractères d'une date ISO), sinon null.
+ * ProGBat renvoie « 1970-01-01 » (date zéro) quand une date n'est pas
+ * renseignée (55 devis sur 445 le 12/12/2026, pour statusDate) : toute date
+ * antérieure à 1990 est donc une ABSENCE, enregistrée null, jamais une date.
+ */
+export const ANNEE_MIN_DATE = 1990;
 export function dateJour(v) {
   const s = str(v);
   const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
   if (!m) return null;
+  if (Number(m[1]) < ANNEE_MIN_DATE) return null;
   const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
   return d.getUTCFullYear() === Number(m[1]) && d.getUTCMonth() === Number(m[2]) - 1 && d.getUTCDate() === Number(m[3])
     ? `${m[1]}-${m[2]}-${m[3]}` : null;
