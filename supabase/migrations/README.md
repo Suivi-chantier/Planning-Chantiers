@@ -504,12 +504,12 @@ enregistrée, sauvegarde 1 ligne (RLS + `profero_collaborateurs_seulement`,
 aucun droit anon), copie identique à la sauvegarde (0 ligne réécrite :
 tous les chantiers internes). Fichier préparé sous 20261212150000, renommé.
 
-`20261212160000_chantiers_consignes_sous_traitant.sql` — **PAS ENCORE
-APPLIQUÉE** (projet « Chantiers sous-traités », tâche 12 ; purement additive) :
+`20261212074514_chantiers_consignes_sous_traitant.sql` — appliquée le
+12/12/2026 (projet « Chantiers sous-traités », tâche 12 ; purement additive) :
 colonne `chantiers.consignes_sous_traitant` (texte, 4 000 caractères au plus).
 À appliquer AVANT la mise en ligne de la tâche 12 : l'application lit cette
 colonne avec les autres colonnes des chantiers. Aucune table, policy, fonction
-ni droit. Fichier à renommer à la version enregistrée une fois appliquée.
+ni droit. Fichier préparé sous 20261212160000, renommé.
 
 `20261212160100_sous_traitant_chantier_consignes.sql` — **PAS ENCORE
 APPLIQUÉE, ARRÊT (droits d'accès)** : redéfinit la fonction SECURITY DEFINER

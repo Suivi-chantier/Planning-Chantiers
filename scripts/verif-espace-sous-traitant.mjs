@@ -311,7 +311,7 @@ await test("13. consignes : colonne lue et écrite par le circuit des chantiers,
 });
 
 await test("14. migration additive : une colonne et sa contrainte, rien d'autre", () => {
-  const sql = lire("supabase/migrations/20261212160000_chantiers_consignes_sous_traitant.sql").replace(/--.*$/gm, "").trim();
+  const sql = lire("supabase/migrations/20261212074514_chantiers_consignes_sous_traitant.sql").replace(/--.*$/gm, "").trim();
   const instructions = sql.split(";").map((s) => s.replace(/\s+/g, " ").trim()).filter(Boolean);
   assert.deepEqual(instructions, ["alter table public.chantiers add column if not exists consignes_sous_traitant text, add constraint chantiers_consignes_sous_traitant_longueur check (consignes_sous_traitant is null or char_length(consignes_sous_traitant) <= 4000)"]);
   assert.equal(CONSIGNES_LONGUEUR_MAX, 4000, "même limite à l'écran et en base");

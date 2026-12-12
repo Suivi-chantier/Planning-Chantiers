@@ -2,7 +2,7 @@
 -- Chantiers sous-traités, tâche 12 — le sous-traitant lit les consignes de son
 -- chantier. MODIFICATION D'UNE FONCTION SECURITY DEFINER (droits d'accès) :
 -- arrêt obligatoire, à appliquer seulement après l'accord de François, et
--- APRÈS 20261212160000_chantiers_consignes_sous_traitant.sql (la colonne doit
+-- APRÈS 20261212074514_chantiers_consignes_sous_traitant.sql (la colonne doit
 -- exister).
 --
 -- CHANGEMENT (et rien d'autre) : public.sous_traitant_chantier(text), créée par

@@ -16,7 +16,7 @@ on:
       - 'src/Renovation/reglageSousTraitance.mjs'
       - 'src/Renovation/avancementSousTraite.mjs'
       - 'src/access.js'
-      - 'supabase/migrations/20261212160000_chantiers_consignes_sous_traitant.sql'
+      - 'supabase/migrations/20261212074514_chantiers_consignes_sous_traitant.sql'
       - 'supabase/migrations/20261212160100_sous_traitant_chantier_consignes.sql'
       - 'supabase/migrations/20261212065940_acces_sous_traitant.sql'
       - 'scripts/fixtures/sous-traitant-chantier-prod-20261212.sql'
