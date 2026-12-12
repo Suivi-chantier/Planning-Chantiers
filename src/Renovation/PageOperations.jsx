@@ -119,8 +119,14 @@ import {
   Building2, ArrowLeft, MapPin, HardHat, Wallet, Clock, Package, Receipt,
   TrendingUp, TrendingDown, Settings, ExternalLink, Banknote, FileDown,
   ChartBar, TrainFront, FileText, CalendarClock, ChevronDown, ChevronRight, X, Gauge, ShieldCheck,
-  LayoutDashboard, Users, Download, Camera, Activity, Plus,
+  LayoutDashboard, Users, Download, Camera, Activity, Plus, Briefcase,
 } from "lucide-react";
+// Chantiers sous-traités, tâche 3 : badge « Sous-traitée » / « Partiellement
+// sous-traitée » et raccourci « Tout sous-traiter » (module pur).
+import {
+  badgeSousTraitanceOperation, raccourcisSousTraitance, planBasculeOperation,
+  texteConfirmationBascule, messageResultatBascule, MODE_INTERNE, MODE_SOUS_TRAITE,
+} from "./sousTraitanceOperation.js";
 import { ModaleNouvelleOperation, ModaleNouveauChantier } from "./CreationDepuisOperations.jsx";
 
 // recharts reste dans son chunk dédié (même règle que la fiche Chantier).
@@ -145,6 +151,24 @@ function ProgressBar({ value, color, height = 6 }) {
         transition: "width .4s ease",
       }}/>
     </div>
+  );
+}
+
+// Badge de sous-traitance de l'opération (rien pour une opération interne).
+// surFondSombre : en-tête de la page (bandeau sombre) ; sinon carte de la liste.
+function BadgeSousTraitance({ badge, surFondSombre = false }) {
+  if (!badge) return null;
+  const couleur = badge.etat === "totale" ? "#a78bfa" : "#f5a623";
+  return (
+    <span data-operation-sous-traitance={badge.etat} title={badge.titre} style={surFondSombre ? {
+      display: "inline-flex", alignItems: "center", gap: 7, padding: "7px 12px", borderRadius: 11, whiteSpace: "nowrap",
+      background: HERO.caseFond, border: `1px solid ${HERO.caseBordure}`, color: "#fff", fontSize: 12.5, fontWeight: 800,
+    } : {
+      display: "inline-flex", alignItems: "center", gap: 5, padding: "2px 8px", borderRadius: RADIUS.pill, whiteSpace: "nowrap",
+      fontSize: 10.5, fontWeight: 700, color: couleur, background: `${couleur}1f`, border: `1px solid ${couleur}66`,
+    }}>
+      <Icon as={Briefcase} size={surFondSombre ? 13 : 11} style={surFondSombre ? { color: couleur } : undefined}/> {badge.libelle}
+    </span>
   );
 }
 
@@ -292,6 +316,8 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
   // le `return` anticipé de la vue liste).
   const [mdBusy, setMdBusy] = useState(false);
   const [notif, setNotif] = useState(null); // { ton: "ok"|"alerte"|"erreur", texte }
+  // Raccourci « Tout sous-traiter » en cours d'enregistrement (tâche 3 ; hook avant le `return` anticipé).
+  const [basculeST, setBasculeST] = useState(false);
   // Détail d'un KPI (clic sur une carte) : "vendu" | "mo" | "derive" | "mat" | "fg" | "marge" | "marge_prev".
   const [kpiDetail, setKpiDetail] = useState(null);
   // Dépliant « Voir le détail des chiffres » de l'onglet Financier (tâche 4) :
@@ -738,6 +764,7 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
                           </div>
                           <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "flex-end", gap: 4 }}>
                             <BadgeStatut operation statut={so.statut} title={`Statut calculé : ${so.raison}`}/>
+                            <BadgeSousTraitance badge={badgeSousTraitanceOperation(chantiersOp)}/>
                             {passerellesActives && afficherBadgeTransmis(op, liensInvest.parOperation.get(String(op.id))) && <BadgeTransmisInvest/>}
                           </span>
                         </div>
@@ -823,6 +850,29 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
   // ─── VUE DÉTAILLÉE ──────────────────────────────────────────────────────────
   const { op, chantiersOp, agg } = selection;
   const margeColor = agg.vendu > 0 ? couleurMarge(agg.margeAvancement, agg.margeAvancementPct ?? 0) : textMuted;
+
+  // ─── « Tout sous-traiter » / « Tout repasser en interne » (sous-traités, tâche 3) ──
+  // Pose mode_execution sur chaque chantier pris en compte de l'opération,
+  // après confirmation, par le circuit habituel des chantiers
+  // (saveConfig("chantiers", …) → sauverChantiers : seuls les chantiers
+  // modifiés, et seulement ce champ, sont écrits). Aucun chiffre recalculé.
+  const basculerSousTraitance = async (mode) => {
+    if (basculeST || !saveConfig) return;
+    const plan = planBasculeOperation(chantiers, op.id, mode);
+    const question = texteConfirmationBascule(plan, op.nom);
+    if (!question) return;
+    if (!window.confirm(question)) return;
+    setBasculeST(true);
+    try {
+      if (setChantiers) setChantiers(plan.liste);
+      const r = await saveConfig("chantiers", plan.liste);
+      setNotif(messageResultatBascule(plan, r));
+    } catch (e) {
+      setNotif(messageResultatBascule(plan, { erreurs: [e?.message || String(e)] }));
+    } finally {
+      setBasculeST(false);
+    }
+  };
 
   // ─── EXPORT PDF « Dossier d'opération » ─────────────────────────────────────
   // Gabarit Profero commun (operationDoc.js). Deux parties :
@@ -1136,9 +1186,31 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
             <StatusDot color={so.color}/> {so.label}
           </span>
         );
+        // Chantiers sous-traités (tâche 3) : badge et raccourcis. Les
+        // raccourcis ne sont proposés qu'à ceux qui peuvent créer un chantier
+        // ici, et seulement s'il y a un chantier pris en compte à basculer.
+        const badgeST = badgeSousTraitanceOperation(chantiersOp);
+        const raccourcisST = peutCreer && saveConfig ? raccourcisSousTraitance(chantiersOp) : { toutSousTraiter: false, toutInterne: false };
         const actions = (
           <div className="pops-actions" style={{ position: "relative", display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", justifyContent: isMobile ? "flex-start" : "flex-end" }}>
             {statut}
+            <BadgeSousTraitance badge={badgeST} surFondSombre/>
+            {raccourcisST.toutSousTraiter && (
+              <button type="button" data-operation-tout-sous-traiter disabled={basculeST}
+                onClick={() => basculerSousTraitance(MODE_SOUS_TRAITE)}
+                title="Passer tous les chantiers de l'opération en « Sous-traité » (le sous-traitant et le montant se règlent ensuite sur chaque chantier)"
+                style={{ ...btnHero, opacity: basculeST ? 0.75 : 1 }}>
+                <Icon as={Briefcase} size={15}/> {basculeST ? "Enregistrement…" : "Tout sous-traiter"}
+              </button>
+            )}
+            {raccourcisST.toutInterne && (
+              <button type="button" data-operation-tout-interne disabled={basculeST}
+                onClick={() => basculerSousTraitance(MODE_INTERNE)}
+                title="Repasser tous les chantiers de l'opération en « Interne » (sous-traitant et montant déjà saisis conservés)"
+                style={{ ...btnHero, opacity: basculeST ? 0.75 : 1 }}>
+                <Icon as={HardHat} size={15}/> {basculeST ? "Enregistrement…" : "Tout repasser en interne"}
+              </button>
+            )}
             {peutCreer && (
               <button type="button" data-operation-ajouter-chantier onClick={() => setCreation("chantier")}
                 title="Ajouter un chantier à cette opération" style={btnHero}>
