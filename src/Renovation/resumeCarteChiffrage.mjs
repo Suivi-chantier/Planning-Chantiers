@@ -1,8 +1,13 @@
 // ─── RÉSUMÉ D'UN CHIFFRAGE POUR SA CARTE (liste de gauche) — RÈGLES PURES ───
 // Ce que la carte d'un chiffrage affiche d'un coup d'œil : taux horaire de
-// vente, coefficient matériaux, total HT et total TTC.
+// vente, coefficient matériaux, total HT, total TTC et marge projetée (avant
+// et après frais généraux).
 //
 // Aucun recalcul parallèle :
+//   - la marge vient de totauxDevis (avant frais généraux) et de
+//     margeApresFraisGeneraux (chantierFinance.mjs), les mêmes fonctions que
+//     les cartes « Marge » de l'onglet Ouvrages ; le taux de frais généraux du
+//     jour arrive en paramètre (aucune horloge ici) ;
 //   - les totaux viennent de totauxDevis (chiffragePricing.mjs), la même
 //     fonction que l'en-tête de l'onglet Ouvrages, les PDF et ProGBat ;
 //   - taux et coefficient sont ceux FIGÉS sur les lignes du devis
@@ -16,7 +21,8 @@
 // Module PUR : aucun accès Supabase, aucune horloge. Façade front :
 // resumeCarteChiffrage.js. Testé par scripts/verif-resume-carte-chiffrage.mjs.
 
-import { num, totauxDevis } from "./chiffragePricing.mjs";
+import { num, totauxDevis, heuresDevis } from "./chiffragePricing.mjs";
+import { margeApresFraisGeneraux } from "../chantierFinance.mjs";
 
 /**
  * Valeurs distinctes d'un champ sur les lignes chiffrées.
@@ -42,19 +48,28 @@ export function resumerValeursLignes(lignes = [], champ) {
  * @param lignes  lignes profero_ouvrages_selectionnes du projet
  * @param multiOuvrages profero_multi_ouvrages du projet ; null = non chargés
  *   (le total serait faux : il est alors déclaré indisponible).
+ * @param options.tauxFG taux de frais généraux du jour (€/h), null = inconnu.
  */
-export function resumerCarteChiffrage(projet, lignes = [], multiOuvrages = []) {
+export function resumerCarteChiffrage(projet, lignes = [], multiOuvrages = [], { tauxFG = null } = {}) {
   const ls = Array.isArray(lignes) ? lignes : [];
   const nbChiffrees = ls.filter(l => num(l?.prix_unitaire) != null).length;
   const taux = resumerValeursLignes(ls, "taux_horaire_vente");
   const coefficient = resumerValeursLignes(ls, "coef_vente");
+  const sansMarge = { marge: null, tauxMarge: null, margeNonFiable: false, margeFG: null, tauxMargeFG: null, margeFGManque: null, heuresPartielles: false };
   if (nbChiffrees === 0) {
-    return { vide: true, nbLignes: ls.length, taux, coefficient, ht: null, ttc: null, htIncomplet: false, tvaManquante: false, multisIndisponibles: false };
+    return { vide: true, nbLignes: ls.length, taux, coefficient, ht: null, ttc: null, htIncomplet: false, tvaManquante: false, multisIndisponibles: false, ...sansMarge };
   }
   if (multiOuvrages == null && ls.some(l => l?.multi_ouvrage_id != null && String(l.multi_ouvrage_id) !== "")) {
-    return { vide: false, nbLignes: ls.length, taux, coefficient, ht: null, ttc: null, htIncomplet: false, tvaManquante: false, multisIndisponibles: true };
+    return { vide: false, nbLignes: ls.length, taux, coefficient, ht: null, ttc: null, htIncomplet: false, tvaManquante: false, multisIndisponibles: true, ...sansMarge };
   }
   const t = totauxDevis(ls, { tvaPctDefaut: num(projet?.tva_pct), multiOuvrages: multiOuvrages || [] });
+  const heures = heuresDevis(ls);
+  const fg = margeApresFraisGeneraux(t, heures, tauxFG);
+  // Pourquoi la marge après frais généraux manque (même ordre que l'onglet Ouvrages).
+  const margeFGManque = fg.marge != null ? null
+    : t.marge == null ? "marge non fiable"
+    : num(tauxFG) == null ? "taux de frais généraux inconnu"
+    : "heures inconnues";
   return {
     vide: false,
     nbLignes: ls.length,
@@ -65,7 +80,19 @@ export function resumerCarteChiffrage(projet, lignes = [], multiOuvrages = []) {
     htIncomplet: t.nbLignesSansPrix > 0 || t.nbLignesMultiInconnu > 0,
     tvaManquante: t.ttc == null,
     multisIndisponibles: false,
+    marge: t.marge,
+    tauxMarge: t.tauxMargeReel,
+    margeNonFiable: t.coutsIncomplets,
+    margeFG: fg.marge,
+    tauxMargeFG: fg.tauxMarge,
+    margeFGManque,
+    heuresPartielles: fg.marge != null && fg.heuresPartielles,
   };
+}
+
+/** « 25,4 % » ; null → « — ». */
+export function textePct(v) {
+  return v == null ? "—" : `${Number(v).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} %`;
 }
 
 const nombreFr = (v, min, max) => Number(v).toLocaleString("fr-FR", { minimumFractionDigits: min, maximumFractionDigits: max });

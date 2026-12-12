@@ -6,6 +6,7 @@ on:
       - 'src/Renovation/resumeCarteChiffrage.mjs'
       - 'src/Renovation/resumeCarteChiffrage.js'
       - 'src/Renovation/chiffragePricing.mjs'
+      - 'src/chantierFinance.mjs'
       - 'src/Renovation/PageInfoClient.jsx'
       - 'scripts/verif-resume-carte-chiffrage.mjs'
       - '.github/workflows/verify-resume-carte-chiffrage.yml'
@@ -22,7 +23,7 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-      - name: Fixtures résumé carte chiffrage (taux, coefficient, HT, TTC)
+      - name: Fixtures résumé carte chiffrage (taux, coefficient, HT, TTC, marge)
         run: node scripts/verif-resume-carte-chiffrage.mjs
       - name: Installer dépendances
         run: npm ci

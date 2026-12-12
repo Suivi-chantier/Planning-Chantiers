@@ -52,7 +52,7 @@ import {
   RefreshCw, Home, Receipt, Info, Lock, SlidersHorizontal, Package, Wrench,
 } from "lucide-react";
 import { EncartBudgetInvestChiffrage } from "../Passerelles/BudgetDevisCoutInvest.jsx";
-import { resumerCarteChiffrage, texteTaux, texteCoefficient, texteMontant, grouperParProjet } from "./resumeCarteChiffrage.js";
+import { resumerCarteChiffrage, texteTaux, texteCoefficient, texteMontant, textePct, grouperParProjet } from "./resumeCarteChiffrage.js";
 
 // Ordre des lots = chronologie d'un chantier (démolition → finitions).
 const CATEGORIES_DEFAUT = {
@@ -315,13 +315,14 @@ export default function PageInfoClient({ T, branch = "renovation", chantiers = [
   // Lignes de tous les chiffrages, par paquets (la base plafonne à 1000 lignes
   // par requête) : seules les colonnes utiles aux totaux et aux conditions.
   async function chargerResumesCartes() {
-    const COLS = "id,projet_id,quantite,prix_unitaire,tva_pct,multi_ouvrage_id,ordre,taux_horaire_vente,coef_vente";
+    const COLS = "id,projet_id,quantite,prix_unitaire,tva_pct,multi_ouvrage_id,ordre,taux_horaire_vente,coef_vente,cout_materiaux_unitaire,cout_main_oeuvre_unitaire,cout_direct_unitaire,cout_total_unitaire,heures_unitaires:calcul_detail->heures_unitaires";
     const PAQUET = 1000;
     const lignes = [];
     for (let debut = 0; ; debut += PAQUET) {
       const { data, error } = await supabase.from("profero_ouvrages_selectionnes").select(COLS).order("id").range(debut, debut + PAQUET - 1);
       if (error) { setCartes({ charge: true, erreur: error.message, lignes: new Map(), multis: new Map() }); return; }
-      lignes.push(...(data || []));
+      // Seule la cadence figée du détail de calcul est lue (heures du devis).
+      lignes.push(...(data || []).map(({ heures_unitaires, ...l }) => ({ ...l, calcul_detail: { heures_unitaires } })));
       if (!data || data.length < PAQUET) break;
     }
     const { data: mo, error: moErr } = await supabase.from("profero_multi_ouvrages").select("id,projet_id,principal_ligne_id,ajustement_ht");
@@ -2096,7 +2097,7 @@ export default function PageInfoClient({ T, branch = "renovation", chantiers = [
                   );
                   if (!act && !cartes.charge) return cadre(<div style={{...ligneStyle,color:T.textMuted,fontStyle:"italic"}}>Chargement des montants…</div>);
                   if (!act && cartes.erreur && !cartes.lignes.size) return cadre(<div style={{...ligneStyle,color:"#f5a623"}}>Montants illisibles</div>);
-                  const r = resumerCarteChiffrage(projetCarte, lignesCarte, multisCarte);
+                  const r = resumerCarteChiffrage(projetCarte, lignesCarte, multisCarte, { tauxFG: tauxFGJour });
                   if (r.vide) return cadre(<div style={{...ligneStyle,color:T.textMuted,fontStyle:"italic"}}>Aucun ouvrage chiffré</div>);
                   return cadre(<>
                     <div style={ligneStyle} title={"Taux horaire de vente et coefficient matériaux figés sur les lignes du devis" + (r.taux.etat === "variable" || r.coefficient.etat === "variable" ? " — « X à Y » : la valeur varie selon les ouvrages" : "")}>
@@ -2112,6 +2113,18 @@ export default function PageInfoClient({ T, branch = "renovation", chantiers = [
                         </span>
                         <span style={{color:r.tvaManquante?"#f5a623":T.text}} title={r.tvaManquante ? "Taux de TVA du devis non choisi : pas de total TTC" : "Total TTC du devis"}>
                           {r.tvaManquante ? "TVA non choisie" : `${texteMontant(r.ttc)} TTC`}
+                        </span>
+                      </div>
+                    )}
+                    {!r.multisIndisponibles && (
+                      <div style={ligneStyle}>
+                        <span title={r.marge == null ? "Marge non fiable : des lignes n'ont pas de coût figé" : "Marge projetée avant frais généraux : vente − coût total"}
+                          style={{color:r.marge == null ? "#f5a623" : r.marge >= 0 ? "#22c55e" : "#e15a5a",fontWeight:700}}>
+                          Marge {r.marge == null ? "non fiable" : `${textePct(r.tauxMarge)} · ${texteMontant(r.marge)}`}
+                        </span>
+                        <span title={r.margeFG == null ? `Marge après frais généraux non calculable : ${r.margeFGManque}` : `Marge projetée après frais généraux (heures du devis × taux de frais généraux du jour)${r.heuresPartielles ? " — partielle : lignes sans heures" : ""}`}
+                          style={{color:r.margeFG == null ? T.textMuted : r.margeFG >= 0 ? "#22c55e" : "#e15a5a"}}>
+                          après FG {r.margeFG == null ? "—" : `${textePct(r.tauxMargeFG)} · ${texteMontant(r.margeFG)}${r.heuresPartielles ? "*" : ""}`}
                         </span>
                       </div>
                     )}

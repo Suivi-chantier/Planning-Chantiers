@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 
 const r = await import(new URL("../src/Renovation/resumeCarteChiffrage.mjs", import.meta.url).href);
 const p = await import(new URL("../src/Renovation/chiffragePricing.mjs", import.meta.url).href);
+const cf = await import(new URL("../src/chantierFinance.mjs", import.meta.url).href);
 
 let n = 0;
 const ok = (nom, fn) => { fn(); n++; console.log(`  ✓ ${nom}`); };
@@ -75,6 +76,35 @@ ok("ligne non chiffrée ignorée pour le taux", () => {
 ok("grouperParProjet", () => {
   const m = r.grouperParProjet([{ projet_id: 1 }, { projet_id: "1" }, { projet_id: 2 }, { projet_id: null }]);
   assert.equal(m.get("1").length, 2); assert.equal(m.get("2").length, 1); assert.equal(m.size, 2);
+});
+
+const C = (id, q, pu, h, extra = {}) => L(id, q, pu, { cout_materiaux_unitaire: pu * 0.3, cout_main_oeuvre_unitaire: pu * 0.3, cout_direct_unitaire: 0, cout_total_unitaire: pu * 0.6, calcul_detail: { heures_unitaires: h }, ...extra });
+
+ok("marge avant / après frais généraux identiques à l'onglet Ouvrages", () => {
+  const lignes = [C("a", 4, 100, 0.5), C("b", 2, 250, 1)];
+  const x = r.resumerCarteChiffrage({ tva_pct: 10 }, lignes, [], { tauxFG: 20 });
+  const t = p.totauxDevis(lignes, { tvaPctDefaut: 10, multiOuvrages: [] });
+  const fg = cf.margeApresFraisGeneraux(t, p.heuresDevis(lignes), 20);
+  assert.equal(x.marge, t.marge); assert.equal(x.tauxMarge, t.tauxMargeReel);
+  assert.equal(x.margeFG, fg.marge); assert.equal(x.tauxMargeFG, fg.tauxMarge);
+  assert.equal(x.marge, 360); assert.equal(x.margeFG, 280);   // 900 − 540 ; − 4 h × 20 €
+  assert.equal(x.margeFGManque, null); assert.equal(r.textePct(40), "40 %");
+});
+
+ok("coûts manquants : marge non fiable, jamais un chiffre", () => {
+  const x = r.resumerCarteChiffrage({ tva_pct: 10 }, [C("a", 1, 100, 1), L("b", 1, 50)], [], { tauxFG: 20 });
+  assert.equal(x.marge, null); assert.equal(x.margeNonFiable, true);
+  assert.equal(x.margeFG, null); assert.equal(x.margeFGManque, "marge non fiable");
+});
+
+ok("taux de frais généraux inconnu : marge après FG non calculable", () => {
+  const x = r.resumerCarteChiffrage({ tva_pct: 10 }, [C("a", 1, 100, 1)], [], { tauxFG: null });
+  assert.equal(x.marge, 40); assert.equal(x.margeFG, null); assert.equal(x.margeFGManque, "taux de frais généraux inconnu");
+});
+
+ok("lignes sans heures : marge après FG partielle signalée", () => {
+  const x = r.resumerCarteChiffrage({ tva_pct: 10 }, [C("a", 1, 100, 1), C("b", 1, 100, null)], [], { tauxFG: 20 });
+  assert.notEqual(x.margeFG, null); assert.equal(x.heuresPartielles, true);
 });
 
 console.log(`verif-resume-carte-chiffrage : ${n} cas OK`);
