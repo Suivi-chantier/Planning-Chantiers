@@ -92,14 +92,14 @@ Statuts : à faire, en cours, en attente de François, en ligne, bloquée, aband
 | 10 | Notes & To-do | en ligne | automatique | Idem | #632 → lot #638 |
 | 11 | Scanner un document | en ligne | automatique | Idem | #632 → lot #638 |
 | 12 | Planning mensuel | en ligne | automatique | Idem | #629 → lot #638 |
-| 4b | Fiche chantier et Opérations, onglets non revus : Financier, Facturation (fiche) ; Facturation, Chemin de fer, Planifier, Client (opération) ; blocs Exécution / Avenant / Check-list / Fiche sécurité | en cours | automatique | Contrôles verts ; onglets listés traités | lot 2 |
-| 2b | Fenêtres : règle commune « plein écran sous 640 px » pour les ~70 fenêtres sans hauteur maximale ni défilement (relevé §fenêtres), conversion par lots de pages ; seuils mobiles alignés sur `useIsMobile` (860 px Planning commandes) | en cours | automatique | Contrôles verts ; fenêtres du relevé tenant dans 390 × 844 (rendu fictif) | lot 2 |
-| 13a | Pages de bureau : Journal des MAJ, Justificatifs, Inventaire (contrôle) + défauts ordinateur de Suggestions de matériaux (ne défile pas) et Guide ouvrages (bas coupé) | en cours | automatique | Plus aucun bloquant au relevé | lot 2 |
-| 13b | Réglages (onglets `.atab` 27 px, 19 fenêtres) | en cours | automatique | Défauts du relevé levés | lot 2 |
-| 13c | Chiffrage et bibliothèques | en cours | automatique | Idem | lot 2 |
-| 13d | Achats et finance (Commandes, Rapprochement, Encours, BL, Banque, États financiers) | en cours | automatique | Idem | lot 2 |
-| 13e | Équipe, Qualité des comptes rendus, Planning commandes, Phasage, Plans | en cours | automatique | Idem | lot 2 |
-| 14 | Synthèse de fin de projet | à faire | — | Synthèse écrite ici et dans la conversation | — |
+| 4b | Fiche chantier et Opérations, onglets non revus : Financier, Facturation (fiche) ; Facturation, Chemin de fer, Planifier, Client (opération) ; blocs Exécution / Avenant / Check-list / Fiche sécurité | en ligne | automatique | Contrôles verts ; onglets listés traités | lot 2 #642 |
+| 2b | Fenêtres : règle commune « plein écran sous 640 px » pour les ~70 fenêtres sans hauteur maximale ni défilement (relevé §fenêtres), conversion par lots de pages ; seuils mobiles alignés sur `useIsMobile` (860 px Planning commandes) | en ligne | automatique | Contrôles verts ; fenêtres du relevé tenant dans 390 × 844 (rendu fictif) | lot 2 #642 |
+| 13a | Pages de bureau : Journal des MAJ, Justificatifs, Inventaire (contrôle) + défauts ordinateur de Suggestions de matériaux (ne défile pas) et Guide ouvrages (bas coupé) | en ligne | automatique | Plus aucun bloquant au relevé | lot 2 #642 |
+| 13b | Réglages (onglets `.atab` 27 px, 19 fenêtres) | en ligne | automatique | Défauts du relevé levés | lot 2 #642 |
+| 13c | Chiffrage et bibliothèques | en ligne | automatique | Idem | lot 2 #642 |
+| 13d | Achats et finance (Commandes, Rapprochement, Encours, BL, Banque, États financiers) | en ligne | automatique | Idem | lot 2 #642 |
+| 13e | Équipe, Qualité des comptes rendus, Planning commandes, Phasage, Plans | en ligne | automatique | Idem | lot 2 #642 |
+| 14 | Synthèse de fin de projet | en ligne | — | Synthèse écrite ici et dans la conversation | — |
 
 ## Journal des décisions
 
@@ -175,7 +175,70 @@ Statuts : à faire, en cours, en attente de François, en ligne, bloquée, aband
   échoue (9/10) sur `main`, déjà avant la vague 1 ; il n'est branché dans aucun
   workflow (liste des scripts non branchés du projet regroupement-verifications).
   Non modifié.
+- **12/12/2026** — Lot 2 #642 (2b, 4b, 13a à 13e) en ligne : 32 contrôles
+  verts, déploiement Vercel « success ». Le seuil téléphone du Planning
+  commandes passe de 860 à 767 px, comme le reste de l'application. Projet
+  terminé.
 
 ## Comptes rendus
 
-(aucun pour l'instant)
+### Lot #638 — tâches 1 à 12 (en ligne le 12/12/2026)
+
+Relevé de départ, base commune (menu du bas, bouton « Mes tâches », champs et
+boutons au doigt, défilement de toutes les pages), Opérations et fiche
+chantier, Alertes (#628), Retours du terrain et Notes des ouvriers, Validation
+et Heures, Bilan de semaine, Tableau de bord, Notes & To-do, Scanner, Planning
+mensuel. 117 contrôles verts. Les 3 bloquants du relevé sont levés.
+
+### Lot 2 #642 — tâches 2b, 4b, 13a à 13e (en ligne le 12/12/2026)
+
+Fenêtres qui s'ouvrent depuis le bas de l'écran et tiennent dans le téléphone ;
+tous les onglets de la fiche chantier et de l'opération ; Journal des MAJ,
+Justificatifs, Inventaire, Suggestions de matériaux et Guide ouvrages (ces deux
+derniers corrigés aussi sur ordinateur) ; Réglages ; Chiffrage et
+bibliothèques ; Achats et finance ; Équipe, Qualité des comptes rendus,
+Planning commandes, Phasage et Plans. 32 contrôles verts. Correction au
+passage : le texte des listes déroulantes ne passe plus sous leur icône.
+
+### Synthèse de fin de projet (tâche 14)
+
+**Ce qui a changé.**
+- Conducteurs de travaux : toutes les pages bureau se consultent et se
+  remplissent sur téléphone — Opérations et fiche chantier (onglets toujours à
+  portée de doigt, retour à la liste là où on l'avait laissée), Alertes,
+  Retours du terrain, Notes des ouvriers, Validation fin de journée, Bilan de
+  semaine, Planning mensuel, Notes & To-do, Scanner, Achats.
+- Ouvriers : rien ne change pour eux directement (espace ouvrier hors
+  périmètre) ; leurs notes, retours et heures sont plus faciles à traiter par
+  le bureau depuis un téléphone.
+- Direction : Tableau de bord, États financiers, Chiffrage, Réglages et
+  Équipe utilisables sur téléphone ; les tableaux très larges défilent dans un
+  cadre.
+- Commun : les fenêtres s'ouvrent depuis le bas de l'écran et ne dépassent
+  plus ; boutons et onglets à taille de doigt ; le bouton « Mes tâches » ne
+  cache plus les boutons de la page.
+
+**Chiffres avant / après** (relevé du 12/12/2026, mesures sur l'application
+rendue avec des données fictives — aucune donnée réelle) : 33 pages
+examinées ; défauts bloquants 3 → 0 ; pages qui défilent jusqu'en bas 31 → 33 ;
+63 défauts gênants traités par les lots ; environ 70 fenêtres sans hauteur
+maximale ramenées à la règle commune. Pas de chiffre financier touché.
+
+**Points en suspens.**
+- Idées de François à reprendre plus tard : filtres sur la page Alertes ;
+  afficheur de photos dans la page Notes des ouvriers.
+- Quelques fenêtres partagées non adaptées (clients ProGBat, « Marquer
+  perdu » des composants commerciaux) ; seuils 768 / 640 px encore présents
+  dans deux écrans (Opérations/fiche, Chemin de fer) ; tableaux larges (États
+  financiers Achat, Tickets) qui défilent dans un cadre.
+- Ouverture de l'application en ligne non vérifiable depuis la session.
+- Hors projet : `verif-analyse-commande-session.mjs` échoue sur `main`.
+
+**Entrées ajoutées au Journal des MAJ** (16) : Alertes ; Planning mensuel ;
+Retours du terrain et Notes des ouvriers ; Tableau de bord ; Notes & To-do et
+Scanner ; Bilan de semaine ; Opérations et fiche chantier ; Bureau sur
+téléphone (menu du bas, « Mes tâches », champs) ; Validation et Heures ;
+Fenêtres communes ; Journal des MAJ, Justificatifs, Inventaire, Suggestions,
+Guide ouvrages ; Réglages ; Chiffrage et bibliothèques ; Achats et finance ;
+Équipe, Qualité des comptes rendus, Planning commandes, Phasage et Plans ;
+Fiche chantier et opération (tous les onglets).
