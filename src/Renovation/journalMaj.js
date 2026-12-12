@@ -41,6 +41,10 @@ export const JOURNAL_MAJ = [
     pages: [{ id: "dashboard", label: "Tableau de bord" }],
     quoi: "Sur téléphone, le tableau de bord défile jusqu'en bas sans rien laisser caché. Les chantiers du jour s'affichent dès l'ouverture. Les agendas de l'équipe ne sont plus écrasés en sept petites colonnes illisibles : les jours s'empilent les uns sous les autres, chaque rendez-vous s'affiche en entier avec la personne concernée et le lieu. Les boutons (semaine précédente / suivante, personnes de l'équipe, liens « ouvrir la page » des blocs du jour, ordre habituel) sont assez grands pour le doigt, et les petits textes sont agrandis. La ville de la météo peut maintenant être changée depuis le téléphone, comme sur ordinateur.",
     comment: "Rien à faire. Aucun chiffre ne change, et l'affichage sur ordinateur reste le même.",
+    titre: "Notes & To-do et Scanner un document sur téléphone : tout se coche et se modifie au doigt",
+    pages: [{ id: "notes-todo", label: "Notes & To-do" }, { id: "capture-cmd", label: "Scanner un document" }],
+    quoi: "Sur téléphone, la page Notes & To-do était pensée pour la souris : petites cases à cocher, boutons modifier / supprimer minuscules et à moitié effacés, champs qui faisaient zoomer l'écran à la saisie. Les cases, les boutons (priorité, modifier, supprimer, sous-tâches, mises à jour, Annuler / Enregistrer) et les listes de choix ont été agrandis à la taille du doigt, le texte des étiquettes est plus lisible, et la dernière tâche n'est plus cachée par le bouton « Mes tâches ». Sur Scanner un document, la croix pour retirer une page photographiée, le bouton retour et les boutons de la fiche d'une saisie sont plus grands. Sur ordinateur, rien ne change.",
+    comment: "Rien à faire : ouvrir les pages depuis le téléphone. Toutes les informations et actions restent les mêmes que sur ordinateur.",
   },
   {
     date: "2026-12-12",
