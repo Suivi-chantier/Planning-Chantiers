@@ -23,6 +23,14 @@ export const TYPES_MAJ = {
 
 export const JOURNAL_MAJ = [
   {
+    date: "2026-12-12",
+    type: "amelioration",
+    titre: "Menu allégé : Phasage, Planning mensuel et Commandes n'y figurent plus",
+    pages: [{ id: "operations", label: "Opérations" }, { id: "planning", label: "Planning semaine" }],
+    quoi: "Trois entrées quittent le menu de gauche (et la barre du bas sur téléphone). Le Phasage s'ouvre maintenant depuis la page Opérations : dans la liste des logements du Tableau de bord d'une opération, chaque logement a un bouton « Phasage » qui ouvre directement son phasage. Le Planning mensuel devient l'onglet « Mois » du Planning semaine (onglets « Semaine · Mois » en haut de la page). La page Commandes, qui ne servait plus, est retirée du menu.",
+    comment: "Rien ne change dans les données ni dans les droits : chacun garde l'accès aux mêmes pages qu'avant. Le bouton « Phasage » et l'onglet « Mois » n'apparaissent qu'aux personnes qui avaient déjà accès au Phasage ou au Planning mensuel. Le modèle d'organisation « Conducteur de travaux » ne met plus le Phasage en tête le mardi et le jeudi.",
+  },
+  {
     date: "2026-12-11",
     type: "amelioration",
     titre: "Profero Invest : le rappel quotidien n'est plus envoyé aux clients pour l'instant",

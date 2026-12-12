@@ -74,7 +74,9 @@ test("4. onglet initial : demandé si valide, sinon En cours s'il est rempli, si
 
 // ─── 3. Menu sans « Chantiers » ─────────────────────────────────────────────
 test("5. menu : la liste Chantiers est retirée (bureau et mobile), Opérations reste", () => {
-  assert.deepEqual([...PAGES_HORS_MENU], ["chantiers"]);
+  assert.deepEqual([...PAGES_HORS_MENU], ["chantiers", "phasage-v2", "planning-mensuel", "commandes"]);
+  for (const p of ["phasage-v2", "planning-mensuel", "commandes"]) assert.equal(estPageDuMenu(p), false, p);
+  assert.equal(estPageDuMenu("planning"), true);
   assert.equal(estPageDuMenu("chantiers"), false);
   assert.equal(estPageDuMenu("operations"), true);
   const nav = lire("src/Renovation/Navigation.jsx");

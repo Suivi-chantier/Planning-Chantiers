@@ -314,7 +314,7 @@ test("11. modèle « Conducteur de travaux » valide", () => {
   const no = { ordre: null, jours: M };
   assert.deepEqual([LUNDI, MARDI, MERCREDI, JEUDI, VENDREDI].map((d) => O.pageDArrivee(menu, no, d)),
     ["bilan-semaine", "operations", "plans", "alertes", "planning"]);
-  assert.deepEqual(O.ordreDesPages(menu, no, JEUDI).slice(0, 4), ["alertes", "retours-terrain", "phasage-v2", "planning"]);
+  assert.deepEqual(O.ordreDesPages(menu, no, JEUDI).slice(0, 3), ["alertes", "retours-terrain", "planning"]);
 });
 
 // ═══ 6. Pureté ═════════════════════════════════════════════════════════════
@@ -360,9 +360,9 @@ test("14. barre du bas : organisation du jour active = exactement l'ordre de la 
       assert.ok(memeEnsemble(pages, bas), "aucune page ne disparaît");
     }
   }
-  // Raccourcis du jeudi pour le conducteur (4 premiers).
-  assert.deepEqual(O.ordreBarreDuBas(basDuRole("conducteur"), menuDuRole("conducteur"), no, JEUDI).slice(0, 4),
-    ["alertes", "retours-terrain", "phasage-v2", "planning"]);
+  // Raccourcis du jeudi pour le conducteur (3 premiers ; « Phasage » n'est plus dans le menu).
+  assert.deepEqual(O.ordreBarreDuBas(basDuRole("conducteur"), menuDuRole("conducteur"), no, JEUDI).slice(0, 3),
+    ["alertes", "retours-terrain", "planning"]);
 });
 
 test("15. Navigation.jsx et App.jsx branchés sur le module ; date du jour unique", () => {

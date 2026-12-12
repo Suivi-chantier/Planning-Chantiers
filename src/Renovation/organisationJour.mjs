@@ -66,7 +66,9 @@ export const MODELE_CONDUCTEUR_TRAVAUX = deepFreeze({
   mardi: {
     theme: "Chantiers à venir",
     accueil: "operations",
-    devant: ["operations", "phasage-v2", "planning-commandes"],
+    // « Phasage » retiré du modèle : la page n'est plus dans le menu
+    // (12/12/2026), elle s'ouvre depuis chaque logement de la page Opérations.
+    devant: ["operations", "planning-commandes"],
     rendez_vous: [],
     blocs: ["chantiers_a_venir"],
   },
@@ -80,7 +82,7 @@ export const MODELE_CONDUCTEUR_TRAVAUX = deepFreeze({
   jeudi: {
     theme: "Tournée des chantiers et anticipation",
     accueil: "alertes",
-    devant: ["alertes", "retours-terrain", "phasage-v2", "planning"],
+    devant: ["alertes", "retours-terrain", "planning"],
     rendez_vous: [],
     blocs: ["tournee_chantiers"],
   },
