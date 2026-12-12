@@ -1015,6 +1015,15 @@ function MainApp({ user, profil, onLogout, onRetourPortail }) {
       .cell-modal-body,.modal-body-grid{grid-template-columns:1fr!important}
       .cm-body-left{border-right:none!important;padding:16px!important}
 
+      /* ============== FENÊTRES : règle commune (contrat vague 2) ==============
+         À poser en plus des styles existants : "fenetre-mobile-fond" sur le fond
+         de la fenêtre, "fenetre-mobile" sur sa boîte. Sur téléphone, la fenêtre
+         monte du bas, prend toute la largeur et défile à l'intérieur. Aucun
+         effet sur ordinateur (règles définies seulement dans ce bloc). Les
+         !important l'emportent sur les styles écrits dans le JSX. */
+      .fenetre-mobile-fond{align-items:flex-end!important;padding:0!important}
+      .fenetre-mobile{width:100%!important;max-width:100%!important;max-height:92dvh!important;overflow-y:auto!important;border-radius:16px 16px 0 0!important;margin:0!important}
+
       /* ============== TABS ============== */
       .tab{padding:7px 12px!important;font-size:12px!important;letter-spacing:.3px!important}
       .atab{padding:6px 10px!important;font-size:11px!important}

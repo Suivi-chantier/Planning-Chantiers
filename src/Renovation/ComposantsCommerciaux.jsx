@@ -41,8 +41,8 @@ export function BadgeStatut({ statut, operation = false, title }) {
 function Modale({ T, titre, icone, onClose, children, largeur = 520 }) {
   const c = couleurs(T);
   return (
-    <div onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.55)", zIndex: 2000, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
-      <div onClick={(e) => e.stopPropagation()} style={{ background: c.surface, border: `1px solid ${c.border}`, borderRadius: RADIUS.xl, width: "100%", maxWidth: largeur, maxHeight: "92vh", overflowY: "auto", padding: 20, boxShadow: "0 20px 50px rgba(0,0,0,0.4)" }}>
+    <div onClick={onClose} className="fenetre-mobile-fond" style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.55)", zIndex: 2000, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
+      <div onClick={(e) => e.stopPropagation()} className="fenetre-mobile" style={{ background: c.surface, border: `1px solid ${c.border}`, borderRadius: RADIUS.xl, width: "100%", maxWidth: largeur, maxHeight: "92vh", overflowY: "auto", padding: 20, boxShadow: "0 20px 50px rgba(0,0,0,0.4)" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
           {icone && <Icon as={icone} size={18} />}
           <div style={{ flex: 1, fontSize: FONT.lg.size, fontWeight: 800, color: c.text }}>{titre}</div>
