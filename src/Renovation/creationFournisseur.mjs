@@ -92,7 +92,14 @@ export function controlerNouveauFournisseur({ nom = "", tva = "" } = {}, fournis
   return { ok: true, erreur: null, existant: vide };
 }
 
-/** Ligne insérée dans `fournisseurs` (mêmes champs que Rapprochement factures). */
-export function ligneFournisseurACreer({ nom = "", tva = "" } = {}) {
-  return { nom: String(nom || "").trim(), tva_intracom: tvaFournisseurValide(tva) || null };
+/**
+ * Ligne insérée dans `fournisseurs` (mêmes champs que Rapprochement factures).
+ * `sousTraitant` (création rapide depuis le bloc « Exécution » de la fiche
+ * chantier, projet Chantiers sous-traités) ajoute la seule marque
+ * est_sous_traitant = true ; sans lui, la ligne est inchangée.
+ */
+export function ligneFournisseurACreer({ nom = "", tva = "", sousTraitant = false } = {}) {
+  const ligne = { nom: String(nom || "").trim(), tva_intracom: tvaFournisseurValide(tva) || null };
+  if (sousTraitant === true) ligne.est_sous_traitant = true;
+  return ligne;
 }

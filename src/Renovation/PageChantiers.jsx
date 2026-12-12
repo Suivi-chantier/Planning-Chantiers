@@ -124,6 +124,7 @@ import { Icon } from "../ui";
 import { CARD_SHADOW, SummaryBar, MobileHero, MobileSection, MobileEmptyState, StatusDot, HeroTuile, HERO, couleurLisibleBandeau } from "../mobileUI";
 // Tâche 11 : cases du bandeau de la fiche (module pur, valeurs déjà calculées).
 import { tuilesBandeauFicheChantier, TONS_BANDEAU_FICHE } from "./bandeauFicheChantier.js";
+import BlocExecutionChantier, { IndicateurSousTraite } from "./BlocExecutionChantier.jsx";
 import MenuOngletsHorizontal from "./MenuOngletsHorizontal.jsx";
 import ChecklistTodosChantiers from "./ChecklistTodosChantiers.jsx";
 import { ONGLETS_FICHE_CHANTIER, ongletFicheValide, ONGLET_FICHE_DEFAUT } from "./ongletsFicheChantier.js";
@@ -1942,6 +1943,17 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
     const erreurs = Array.isArray(r?.erreurs) ? r.erreurs : [];
     return erreurs.length ? { ok: false, erreur: erreurs.join(" ; ") } : { ok: true, erreur: null };
   };
+  // Bloc « Exécution » (projet Chantiers sous-traités, tâche 2) : même circuit
+  // que le statut — une ligne de chantier, écrite par saveConfig("chantiers")
+  // (chantiersTables.mjs n'envoie que les colonnes qui changent).
+  const enregistrerExecutionChantier = async (chantierId, champs) => {
+    if (!setChantiers || !saveConfig) return { ok: false, erreur: "Modification non autorisée sur cet écran" };
+    const u = chantiers.map(c => c.id === chantierId ? { ...c, ...champs } : c);
+    setChantiers(u);
+    const r = await saveConfig("chantiers", u);
+    const erreurs = Array.isArray(r?.erreurs) ? r.erreurs : [];
+    return erreurs.length ? { ok: false, erreur: erreurs.join(" ; ") } : { ok: true, erreur: null };
+  };
   // Si un nouvel ID est demandé en prop (ex : navigation depuis le dashboard),
   // on l'applique et on signale au parent qu'il peut le reset.
   // L'onglet demandé (ongletDemande) accompagne l'identifiant : la fiche
@@ -3591,6 +3603,8 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
                 ) : (
                   <span style={{ color: ORANGE_HERO, fontStyle: "italic", fontWeight: 600 }}>Aucun phasage trouvé pour ce chantier</span>
                 )}
+                {/* Chantiers sous-traités (tâche 2) : rien pour un chantier interne. */}
+                <IndicateurSousTraite chantier={selectedChantier}/>
               </div>
               {isMobileFiche && <div style={{ marginTop: 12 }}>{actions}</div>}
               <div className="pchan-tuiles" data-fiche-bandeau style={{ marginTop: 14, display: "grid", gridTemplateColumns: isMobileFiche ? "1fr 1fr" : "repeat(auto-fit, minmax(150px, 1fr))", gap: 10 }}>
@@ -3963,6 +3977,15 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
             )}
           </div>
         </div>
+
+        {/* ── Exécution (projet Chantiers sous-traités, tâche 2) : Interne ou
+             Sous-traité, sous-traitant, montant HT du contrat, dates
+             d'intervention. Aucun chiffre de la fiche ne le lit encore. ── */}
+        {selectedChantier && (
+          <BlocExecutionChantier key={selectedChantier.id} chantier={selectedChantier} T={T} acc={acc}
+            carte={carteFiche} titre={sectionTitle}
+            onEnregistrer={setChantiers && saveConfig ? (champs) => enregistrerExecutionChantier(selectedChantier.id, champs) : null}/>
+        )}
 
         {/* ── Section : Notes du chantier ── */}
         <div style={carteFiche}>
