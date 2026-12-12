@@ -376,8 +376,8 @@ test("6. main.jsx et vite.config.js : /o/:jeton est une page à part, sans servi
   const main = lire("src/main.jsx");
   assert.match(main, /estPagePublique = \/\^\\\/o\\\/\[\^\/\]\+\\\/\?\$\/\.test\(window\.location\.pathname\)/);
   assert.match(main, /import\('\.\/PagePublique\/PageOpportunitePublique\.jsx'\)/);
-  assert.match(main, /if \(!estPortailClient && !estPagePublique\) initPWA\(\)/);
-  assert.match(lire("vite.config.js"), /navigateFallbackDenylist: \[\/\^\\\/espace-client\/, \/\^\\\/o\\\//);
+  assert.match(main, /if \(!estPortailClient && !estPagePublique( && !estEspaceSousTraitant)?\) initPWA\(\)/); // + espace sous-traitant (chantiers sous-traités, tâche 12)
+  assert.match(lire("vite.config.js"), /navigateFallbackDenylist: \[\/\^\\\/espace-client\/, (\/\^\\\/espace-sous-traitant\/, )?\/\^\\\/o\\\//);
   const re = /^\/o\/[^/]+\/?$/;
   assert.ok(re.test(`/o/${JETON}`) && re.test(`/o/${JETON}/`));
   for (const non of ["/", "/o", "/o/", "/objets/abc", "/o/a/b", "/espace-client"]) assert.equal(re.test(non), false, non);

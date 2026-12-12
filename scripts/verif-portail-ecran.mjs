@@ -91,7 +91,7 @@ await test("7. le téléchargement passe uniquement par la fonction portail-docu
 await test("8. aucun module du bureau n'est importé par le portail (seule exception : la charte de couleurs, module sans aucun import)", () => {
   const imports = [...(JSX + lire("src/Portail/portailVue.mjs") + lire("src/Portail/MonDossier.jsx") + lire("src/Portail/MesPieces.jsx") + lire("src/Portail/portailChamps.mjs")
     + lire("src/Portail/portailCharte.mjs") + lire("src/Portail/ouEnEst.mjs") + lire("src/Portail/conseillerVue.mjs") + lire("src/Portail/rechercheVue.mjs") + lire("src/Portail/biensVue.mjs") + lire("src/Portail/propositionsVue.mjs") + lire("src/Portail/memorandumVue.mjs") + lire("src/Portail/lecturePortail.js") + lire("src/Portail/messagesVue.mjs") + lire("src/Portail/MesMessages.jsx") + AFFICHAGE.map(lire).join("\n")).matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual([...new Set(imports.filter((i) => i.startsWith(".")))].sort(), ["../Invest/charteFiche.mjs", "../supabase", "./CarteConseillerEcran", "./MesMessages", "./MesPieces", "./MesPiecesEcran", "./MesPropositions", "./MessagesEcran", "./MonDossier", "./MonDossierEcran", "./PortailEcran", "./ReponsePropositionEcran", "./biensVue", "./conseillerVue", "./lecturePortail", "./memorandumVue", "./messagesVue", "./ouEnEst", "./portailChamps", "./portailChamps.mjs", "./portailCharte", "./portailVue", "./portailVue.mjs", "./propositionsVue", "./rechercheVue", "./reponsePropositionVue"]);
+  assert.deepEqual([...new Set(imports.filter((i) => i.startsWith(".")))].sort(), ["../Invest/charteFiche.mjs", "../SousTraitant/espaceSousTraitantVue.mjs", "../SousTraitant/routageSousTraitant", "../supabase", "./CarteConseillerEcran", "./MesMessages", "./MesPieces", "./MesPiecesEcran", "./MesPropositions", "./MessagesEcran", "./MonDossier", "./MonDossierEcran", "./PortailEcran", "./ReponsePropositionEcran", "./biensVue", "./conseillerVue", "./lecturePortail", "./memorandumVue", "./messagesVue", "./ouEnEst", "./portailChamps", "./portailChamps.mjs", "./portailCharte", "./portailVue", "./portailVue.mjs", "./propositionsVue", "./rechercheVue", "./reponsePropositionVue"]);
   assert.ok(!/Invest|Renovation|App\.jsx|constants/.test(imports.filter((i) => i !== "../Invest/charteFiche.mjs").join(" ")));
   assert.ok(!/\bimport\b|require\(/.test(lire("src/Invest/charteFiche.mjs").replace(/\/\/.*$/gm, "")), "charteFiche.mjs ne charge rien d'autre");
   // Seconde exception (tâche 9b) : le mémorandum est mis en page par le MÊME module que le bureau (même chiffre = même
@@ -103,7 +103,7 @@ await test("9. main.jsx : /espace-client charge le portail, le reste le bureau ;
   assert.match(MAIN, /\/\^\\\/espace-client\(\\\/\|\$\)\/\.test\(window\.location\.pathname\)/);
   assert.match(MAIN, /import\('\.\/Portail\/PortailClient\.jsx'\)/);
   assert.match(MAIN, /import\('\.\/App\.jsx'\)/);
-  assert.match(MAIN, /if \(!estPortailClient && !estPagePublique\) initPWA\(\)/);
+  assert.match(MAIN, /if \(!estPortailClient && !estPagePublique( && !estEspaceSousTraitant)?\) initPWA\(\)/);
   assert.match(VITE, /navigateFallbackDenylist: \[\/\^\\\/espace-client\//, "le service worker n'intercepte pas le portail");
 });
 await test("10. refus des comptes non clients ; message d'accès refusé du hook compris ; aucun mot « balle »/« bloquée » à l'écran", () => {

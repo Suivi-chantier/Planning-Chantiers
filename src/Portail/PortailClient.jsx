@@ -23,6 +23,10 @@ import { LECTURE_PORTAIL } from "./lecturePortail";
 import {
   POPULATION_CLIENT, populationDuJeton, etatSection, lireLienInvitation, validerMotDePasse,
 } from "./portailVue";
+// Un sous-traitant porte la même étiquette de jeton qu'un client : il est renvoyé vers son espace
+// (projet « Chantiers sous-traités », tâche 12). Rien ne change pour un client.
+import { destinationExterne } from "../SousTraitant/routageSousTraitant";
+import { CHEMIN_ESPACE_SOUS_TRAITANT } from "../SousTraitant/espaceSousTraitantVue.mjs";
 
 const aujourdhui = () => new Date().toISOString().slice(0, 10);
 /** Colonnes des étapes avant la tâche 5b (vue sans client_doit_agir). */
@@ -211,9 +215,16 @@ export default function PortailClient() {
   const [lienInitial] = useState(() => lireLienInvitation(window.location.search));
   const lienTraite = useRef(false);
 
-  const decider = useCallback((session) => {
+  const decider = useCallback(async (session) => {
     if (!session) { setPhase("connexion"); return; }
-    setPhase(populationDuJeton(session.access_token) === POPULATION_CLIENT ? "espace" : "refuse");
+    if (populationDuJeton(session.access_token) === POPULATION_CLIENT) {
+      // Sous-traitant : son espace. Client (ou réponse impossible) : l'espace client, comme avant
+      // (les vues portail_* ne montrent rien d'autre que le dossier du client connecté).
+      if (await destinationExterne(session) === CHEMIN_ESPACE_SOUS_TRAITANT) { window.location.replace(CHEMIN_ESPACE_SOUS_TRAITANT); return; }
+      setPhase("espace");
+      return;
+    }
+    setPhase("refuse");
   }, []);
 
   useEffect(() => {
