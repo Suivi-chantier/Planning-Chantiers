@@ -1,6 +1,10 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// verif-avenants — avenants rattachés à leur chantier initial, tâches 1, 2 et 3
+// verif-avenants — avenants rattachés à leur chantier initial, tâches 1 à 5
 // (docs/projets/avenants-en-branche.md).
+//
+// Tâches 4 et 5 (tests « T4-… », « T5-… ») : fiche chantier — lien avenant ↔
+// chantier initial, chiffres « avenants compris » (somme des chiffres de
+// chaque fiche, « incomplet » nommé, hors total visible).
 //
 // Tâche 3 (tests « T3-… ») : page Opération et liste des opérations —
 // avenants en branche sous leur chantier initial (orphelins visibles, jamais
@@ -486,6 +490,133 @@ await test("T3-9. écrans branchés : ordre d'affichage seulement, calculs sur l
   assert.match(lire("src/Renovation/journalMaj.js"), /ne compte plus comme un logement/);
 });
 
+// ─── 4 bis. Tâches 4 et 5 : fiche chantier ──────────────────────────────────
+// Tâche 4 (« T4-… ») : « Avenant n de <initial> » cliquable sur la fiche d'un
+// avenant, liste « Avenants » sur celle du chantier initial, états explicites.
+// Tâche 5 (« T5-… ») : chiffres « avenants compris » = SOMME des valeurs que la
+// fiche de chaque chantier affiche ; « incomplet » nommé ; hors total visible.
+// Exemple issu des tests, données fictives.
+{
+  const I = { id: "i1", nom: "LOGEMENT A", operation_id: "op1", statut: "en_cours", created_at: "2026-10-01T08:00:00Z" };
+  const A1 = { id: "x1", nom: "LOGEMENT A — Avenant 1 — Faux plafond", operation_id: "op1", chantier_parent_id: "i1", statut: "en_cours", created_at: "2026-11-01T08:00:00Z" };
+  const A2 = { id: "x2", nom: "LOGEMENT A — Avenant 2 — Peinture", operation_id: "op1", chantier_parent_id: "i1", statut: "a_l_etude", created_at: "2026-11-02T08:00:00Z" };
+  const A3 = { id: "x3", nom: "LOGEMENT A — Avenant 3 — Sol", operation_id: "op1", chantier_parent_id: "i1", statut: "en_cours", archive_le: "2026-12-01", created_at: "2026-11-03T08:00:00Z" };
+  const TOUS = [I, A1, A2, A3];
+  const OUVRABLES = [I, A1, A2]; // la page ne charge pas les archivés
+
+  await test("T4-1. avenant : « Avenant n de <initial> », lien vers la fiche du chantier initial", async () => {
+    const { lienAvenantVersInitial } = await import("../src/Renovation/avenants.mjs");
+    assert.equal(lienAvenantVersInitial(I, TOUS, OUVRABLES), null, "devis classique : aucune mention");
+    const m = lienAvenantVersInitial(A2, TOUS, OUVRABLES);
+    assert.equal(m.texte, "Avenant 2 de LOGEMENT A");
+    assert.equal(m.lien, true); assert.equal(m.parentId, "i1"); assert.equal(m.raison, null);
+    const pasOuvrable = lienAvenantVersInitial(A1, TOUS, [A1]);
+    assert.equal(pasOuvrable.lien, false); assert.ok(pasOuvrable.raison);
+  });
+
+  await test("T4-2. chantier initial archivé ou introuvable : dit, sans lien, jamais « devis classique »", async () => {
+    const { lienAvenantVersInitial } = await import("../src/Renovation/avenants.mjs");
+    const IA = { ...I, archive_le: "2026-12-01" };
+    const arch = lienAvenantVersInitial(A1, [IA, A1], [A1]);
+    assert.equal(arch.texte, "Avenant 1 de LOGEMENT A — chantier initial archivé");
+    assert.equal(arch.lien, false); assert.match(arch.raison, /archivé/);
+    const intr = lienAvenantVersInitial(A1, [A1], [A1]);
+    assert.match(intr.texte, /chantier initial introuvable/); assert.equal(intr.lien, false); assert.ok(intr.raison);
+  });
+
+  await test("T4-3. chantier initial : liste « Avenants » numérotée, archivé signalé et sans lien", async () => {
+    const { listeAvenantsFiche } = await import("../src/Renovation/avenants.mjs");
+    const l = listeAvenantsFiche(I, TOUS, OUVRABLES);
+    assert.deepEqual(l.map((a) => [a.id, a.numero, a.archive, a.lien]), [["x1", 1, false, true], ["x2", 2, false, true], ["x3", 3, true, false]]);
+    assert.deepEqual(listeAvenantsFiche(A1, TOUS, OUVRABLES), [], "un avenant n'a pas d'avenant");
+  });
+
+  const C = await import("../src/Renovation/avenantsChiffres.mjs");
+  // Valeurs « affichées par la fiche » de chaque chantier (fictives).
+  const fiche = (prixVendu, margePrev, margeProbable, avancement, emis, reste) => C.valeursMembreFiche({
+    charge: true, aPhasage: true, finances: { prixVendu, margeProbable, fin: {} }, avancement,
+    margePrevue: { renseigne: true, valeur: margePrev },
+    facturation: { pret: true, bandeau: { emis, resteAFacturer: reste } },
+  });
+
+  await test("T5-1. module pur, façade, avenants à l'étude / archivés hors total et nommés", () => {
+    const s = sansCommentaires(lire("src/Renovation/avenantsChiffres.mjs"));
+    assert.ok(!/supabase/i.test(s) && !/Date\.now\s*\(|new Date\s*\(/.test(s) && !/\.from\s*\(\s*["']|\.rpc\s*\(|fetch\s*\(/.test(s));
+    assert.match(lire("src/Renovation/avenantsChiffres.js"), /export \* from "\.\/avenantsChiffres\.mjs"/);
+    assert.equal(C.membresAvenantsCompris({ ...I, id: "seul" }, TOUS), null, "sans avenant : pas de bloc");
+    assert.equal(C.membresAvenantsCompris(A1, TOUS), null, "avenant : pas de bloc");
+    const m = C.membresAvenantsCompris(I, TOUS);
+    assert.deepEqual(m.map((x) => [x.id, x.numero, x.horsTotal]), [["i1", null, null], ["x1", 1, null], ["x2", 2, "à l'étude, pas encore vendu"], ["x3", 3, "archivé"]]);
+  });
+
+  await test("T5-2. somme exacte des valeurs de chaque fiche, explication « somme de X et de ses N avenants »", () => {
+    const m = C.membresAvenantsCompris(I, TOUS);
+    const v = { i1: fiche(40000, 8000, 7000, 50, 20000, 20000), x1: fiche(2000, 500, 400, 100, 2000, 0), x2: fiche(999999, 1, 1, 0, 0, 0), x3: fiche(888888, 1, 1, 0, 0, 0) };
+    const r = C.agregerAvenantsCompris(m.map((x) => ({ ...x, valeurs: v[x.id] })));
+    assert.equal(r.vendu.etat, "complet"); assert.equal(r.vendu.total, 42000, "hors total non additionnés");
+    assert.equal(r.facture.total, 22000); assert.equal(r.resteAFacturer.total, 20000);
+    assert.equal(r.margePrevue.total, 8500); assert.equal(r.margeProbable.total, 7400);
+    assert.equal(r.avancement.total, Math.round((50 * 40000 + 100 * 2000) / 42000), "pondéré par le vendu");
+    assert.match(r.explication, /^Somme de LOGEMENT A et de son avenant — hors total : .*Peinture \(à l'étude, pas encore vendu\), .*Sol \(archivé\)$/);
+    assert.equal(C.texteAvenantsCompris(r.vendu, (x) => `${x} €`).valeur, "42000 €");
+  });
+
+  await test("T5-3. une valeur manquante : total « incomplet » qui nomme le chantier, jamais une somme partielle", () => {
+    const m = C.membresAvenantsCompris(I, [I, A1]);
+    const sansPrix = C.valeursMembreFiche({ charge: true, aPhasage: true, finances: { prixVendu: 0 }, avancement: 0, margePrevue: { renseigne: false, valeur: null }, facturation: { pret: true, erreur: "lecture refusée" } });
+    const r = C.agregerAvenantsCompris(m.map((x) => ({ ...x, valeurs: x.id === "i1" ? fiche(40000, 8000, 7000, 50, 20000, 20000) : sansPrix })));
+    for (const cle of ["vendu", "facture", "resteAFacturer", "margePrevue", "margeProbable", "avancement"]) {
+      assert.equal(r[cle].etat, "incomplet", cle); assert.equal(r[cle].total, null, cle);
+      assert.equal(r[cle].manquants[0].nom, A1.nom, cle);
+    }
+    const t = C.texteAvenantsCompris(r.vendu, String);
+    assert.equal(t.valeur, "incomplet"); assert.match(t.detail, /Faux plafond \(prix de vente non renseigné/);
+    assert.match(C.texteAvenantsCompris(r.facture, String).detail, /lecture refusée/);
+    const sansPhasage = C.valeursMembreFiche({ charge: true, aPhasage: false });
+    assert.equal(sansPhasage.vendu.raison, "aucun phasage lié");
+  });
+
+  await test("T5-4. pendant la lecture : « … », jamais 0", () => {
+    const m = C.membresAvenantsCompris(I, [I, A1]);
+    const r = C.agregerAvenantsCompris(m.map((x) => ({ ...x, valeurs: x.id === "i1" ? fiche(1, 1, 1, 1, 1, 1) : C.valeursMembreFiche({ charge: true, aPhasage: true, finances: { prixVendu: 10, fin: {}, margeProbable: 1 }, avancement: 1, margePrevue: { renseigne: true, valeur: 1 }, facturation: { pret: false } }) })));
+    assert.equal(r.facture.etat, "attente"); assert.equal(r.facture.total, null);
+    assert.equal(C.texteAvenantsCompris(r.facture, String).valeur, "…");
+    assert.equal(r.vendu.etat, "complet", "le vendu, lui, est déjà lu");
+    const tout = C.agregerAvenantsCompris(m.map((x) => ({ ...x, valeurs: C.valeursMembreFiche({ charge: false }) })));
+    assert.equal(tout.vendu.etat, "attente");
+  });
+
+  await test("T5-5. marge prévue du bandeau : même choix pour la fiche et pour les avenants", async () => {
+    const { margePrevueBandeauFiche } = await import("../src/Renovation/bandeauFicheChantier.mjs");
+    assert.deepEqual(margePrevueBandeauFiche({}, { prixVendu: 100, margePrev: 30 }), { renseigne: true, valeur: 30 });
+    assert.deepEqual(margePrevueBandeauFiche({}, { prixVendu: 0, margePrev: -5 }), { renseigne: false, valeur: null });
+    assert.deepEqual(margePrevueBandeauFiche(null, null), { renseigne: false, valeur: null });
+    const st = { fin: { sousTraitance: { raison: "montant sous-traité non renseigné" }, margePrev: { renseigne: false }, brut: { margePrevChantier: null } } };
+    assert.deepEqual(margePrevueBandeauFiche(st, { prixVendu: 100, margePrev: 30 }), { renseigne: false, valeur: null, raison: "montant sous-traité non renseigné" });
+  });
+
+  await test("T4/T5. fiche branchée : mêmes fonctions que la fiche de chaque chantier, aucun recalcul", () => {
+    const p = sansCommentaires(lire("src/Renovation/PageChantiers.jsx"));
+    // Le bandeau garde sa règle écrite en clair (contrôlée par verif-bandeau-fiche-chantier) ;
+    // margePrevueBandeauFiche reprend la même règle (tests unitaires ci-dessus) pour chaque membre.
+    assert.match(p, /margePrevue: margePrevueBandeauFiche\(fin, budget\)/, "membres : choix partagé avec le bandeau");
+    assert.match(p, /const margePrevRensBandeau = !!budgetChantier && budgetChantier\.prixVendu > 0;/, "bandeau : règle inchangée");
+    assert.match(p, /const budgetChantier = selectedPhasage \? budgetPrevisionnelChantier\(selectedPhasage,/, "budget de la fiche : fonction partagée");
+    assert.match(p, /if \(estInitial\) \{ fin = finances; budget = budgetChantier; av = avancement; \}/, "initial : les valeurs du bandeau elles-mêmes");
+    assert.match(p, /fin = calcFinances\(ph, tauxHoraires, indexPointagesParTache\(ptsCh\), sumLibreEtIndirect\(ptsCh\), ptsCh, cmdCh, tauxMOPrev, tauxFG, achatsParCh\[ph\.chantier_id\] \|\| \[\], contexteMarges, m\.chantier\);/, "avenant : calcFinances, comme sa fiche");
+    assert.match(p, /budget = budgetPrevisionnelChantier\(ph, \{ finances: fin, commandeLignes: cmdCh, tauxMOPrev \}\);/);
+    assert.match(p, /av = calcAvancement\(ph\);/);
+    assert.match(p, /useFacturationOperation\(\{/, "facturation des avenants : circuit de la page Opération");
+    assert.match(p, /<MentionAvenantFiche mention=\{mentionAvenantFiche\} onOuvrir=\{ouvrirFicheChantier\}\/>/);
+    assert.match(p, /<BlocAvenantsFiche avenants=\{avenantsFiche\} chiffres=\{chiffresAvenantsCompris\}/);
+    const ui = sansCommentaires(lire("src/Renovation/AvenantsChantierFiche.jsx"));
+    assert.ok(!/supabase/i.test(ui), "affichage seulement");
+    assert.ok(!/reduce\s*\(/.test(ui), "aucune addition dans l'écran");
+    assert.ok(!/avenant/i.test(lire("src/access.js")), "aucune page ni droit ajouté");
+    assert.match(lire("src/Renovation/journalMaj.js"), /avenants compris/);
+  });
+}
+
 // ─── 5. Migration jouée dans PostgreSQL embarqué ────────────────────────────
 const { PGlite } = await import(
   process.env.PGLITE_MODULE ? pathToFileURL(process.env.PGLITE_MODULE).href : "@electric-sql/pglite"
@@ -548,4 +679,4 @@ await test("16. PGlite : chantier initial non supprimable tant qu'il a des avena
 });
 
 await db.close();
-console.log(`\n${n} vérifications OK (avenants, tâches 1, 2 et 3 — exemple issu des tests, données fictives)`);
+console.log(`\n${n} vérifications OK (avenants, tâches 1 à 5 — exemple issu des tests, données fictives)`);

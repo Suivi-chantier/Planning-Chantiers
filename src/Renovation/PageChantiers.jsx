@@ -124,8 +124,17 @@ import { Icon } from "../ui";
 import { CARD_SHADOW, SummaryBar, MobileHero, MobileSection, MobileEmptyState, StatusDot, HeroTuile, HERO, couleurLisibleBandeau } from "../mobileUI";
 // Tâche 11 : cases du bandeau de la fiche (module pur, valeurs déjà calculées).
 import { tuilesBandeauFicheChantier, TONS_BANDEAU_FICHE } from "./bandeauFicheChantier.js";
+// Avenants (tâche 5) : même choix de « marge prévue » que le bandeau ci-dessous.
+import { margePrevueBandeauFiche } from "./bandeauFicheChantier.js";
 import BlocExecutionChantier, { IndicateurSousTraite } from "./BlocExecutionChantier.jsx";
 import BlocAvenantChantier from "./BlocAvenantChantier.jsx";
+// Avenants en branche, tâches 4 et 5 : lien avenant ↔ chantier initial et
+// chiffres « avenants compris » (somme des chiffres de chaque fiche).
+import { MentionAvenantFiche, BlocAvenantsFiche } from "./AvenantsChantierFiche.jsx";
+import { lienAvenantVersInitial, listeAvenantsFiche } from "./avenants.js";
+import { membresAvenantsCompris, valeursMembreFiche, agregerAvenantsCompris } from "./avenantsChiffres.js";
+import { useChantiersAvecArchives } from "./CreationDepuisOperations.jsx";
+import { useFacturationOperation } from "./FacturationOperation.jsx";
 import EnvoisSousTraitantChantier from "./EnvoisSousTraitantChantier.jsx";
 import MenuOngletsHorizontal from "./MenuOngletsHorizontal.jsx";
 import ChecklistTodosChantiers from "./ChecklistTodosChantiers.jsx";
@@ -1632,6 +1641,106 @@ function calcAvancement(phasage) {
   return avancementPhasage(phasage, PHASES.map(ph => ph.id));
 }
 
+// ── Budget prévisionnel & suivi des coûts d'un chantier (carte « Marge prévue
+// → marge probable », bloc Budget de l'onglet Financier, bandeau). Code DÉPLACÉ
+// TEL QUEL du corps de PageChantiers (projet avenants, tâche 5) pour pouvoir
+// l'appeler aussi pour chaque avenant d'un chantier initial (chiffres
+// « avenants compris » = somme des valeurs de chaque fiche). Aucune formule
+// modifiée : les noms d'origine sont repris en alias ci-dessous.
+function budgetPrevisionnelChantier(phasage, { finances = null, commandeLignes = [], tauxMOPrev = 0, couleurAccent = null, couleurMuted = null } = {}) {
+  const selectedPhasage = phasage;
+  const commandeLignesSelected = commandeLignes;
+  const acc = { accent: couleurAccent };
+  const textMuted = couleurMuted;
+  const budgetChantier = selectedPhasage ? (() => {
+      const allTaches   = PHASES.flatMap(ph => (selectedPhasage.plan_travaux?.[ph.id] || []));
+      // Heures vendues : nouveau modèle = somme des heures_devis des ouvrages
+      // (source de vérité depuis le refactor). Fallback : somme des
+      // heures_vendues des tâches du planning (ancien modèle).
+      const totalHVenduOuvrages = (selectedPhasage.ouvrages || []).reduce(
+        (s, o) => s + (parseFloat(o.heures_devis) || 0), 0
+      );
+      const totalHVendues = totalHVenduOuvrages > 0
+        ? totalHVenduOuvrages
+        : allTaches.reduce((s, t) => s + (parseFloat(t.heures_vendues) || 0), 0);
+      // Coût MO prévisionnel : V2 = module (heures vendues × taux Admin,
+      // identique à Phasage V2). Repli V1 : même formule sur les heures
+      // vendues des tâches du plan.
+      const tauxMoyen      = tauxMOPrev > 0 ? tauxMOPrev : TAUX_MO_PREV_DEFAUT;
+      const coutMOPrev     = finances?.fin ? finances.moPrev : totalHVendues * tauxMoyen;
+      const coutMOReel     = finances?.coutMO || 0;
+
+      // Détail matériaux : par OUVRAGE en V2 (prévu = cout_materiaux estimé,
+      // réel = lignes de commande rattachées), par PHASE en repli legacy V1.
+      const hasV2Budget = (selectedPhasage.ouvrages || []).length > 0;
+      let lignesMat, totalMatReel, aucunMatPrev;
+      if (hasV2Budget) {
+        const ouvrages = selectedPhasage.ouvrages || [];
+        lignesMat = ouvrages.map(o => {
+          const coutPrev = parseFloat(o.cout_materiaux) || 0;
+          const coutReel = totalLignes(commandeLignesSelected.filter(l => l.ouvrage_id === o.id));
+          return {
+            id: o.id, label: libelleOuvrage(o) || "(sans nom)", couleur: acc.accent, emoji: null,
+            matsPrev: [], coutPrev, coutReel, dateCmd: null,
+            hasMat: coutPrev > 0 || coutReel > 0,
+            statutCmd: coutReel > 0 ? "commande" : "a_commander",
+          };
+        }).filter(l => l.hasMat);
+        // Lignes de commande non rattachées à un ouvrage → ligne récap.
+        const orphanReel = totalLignes(commandeLignesSelected.filter(l => !l.ouvrage_id));
+        if (orphanReel > 0) {
+          lignesMat.push({
+            id: "_orphan", label: "Commandes non rattachées", couleur: textMuted, emoji: null,
+            matsPrev: [], coutPrev: 0, coutReel: orphanReel, dateCmd: null,
+            hasMat: true, statutCmd: "commande",
+          });
+        }
+        // Réel = TOTAL des lignes de commande du chantier (source de vérité,
+        // identique à PhasageV2), y compris les lignes non rattachées.
+        totalMatReel = totalLignes(commandeLignesSelected);
+        aucunMatPrev = false;
+      } else {
+        // Agrégats matériaux par phase (ancien modèle V1)
+        lignesMat = PHASES.map(ph => {
+          const taches    = selectedPhasage.plan_travaux?.[ph.id] || [];
+          const matsPrev  = selectedPhasage.plan_travaux?.[ph.id + "__materiaux_prevus"] || [];
+          const coutCmd   = parseFloat(selectedPhasage.plan_travaux?.[ph.id + "__cout_commandes"]) || 0;
+          const dateCmd   = selectedPhasage.plan_travaux?.[ph.id + "__date_commande"] || null;
+          const coutPrev  = matsPrev.reduce((s, m) => s + (parseFloat(m.prix_ht) || 0) * (parseFloat(m.quantite) || 0), 0);
+          const coutMatTaches = taches.reduce((s, t) => s + (parseFloat(t.cout_materiel) || 0), 0);
+          const coutReel  = coutMatTaches + coutCmd;
+          return {
+            id: ph.id, label: ph.label, couleur: ph.couleur, emoji: ph.emoji,
+            matsPrev, coutPrev, coutReel, coutCmd, dateCmd,
+            hasMat: matsPrev.length > 0 || coutCmd > 0 || coutMatTaches > 0,
+            statutCmd: coutCmd > 0 ? "commande" : "a_commander",
+          };
+        }).filter(l => l.hasMat);
+        totalMatReel = lignesMat.reduce((s, l) => s + l.coutReel, 0);
+        aucunMatPrev = lignesMat.every(l => l.matsPrev.length === 0);
+      }
+
+      // Matériaux prévisionnel = somme des coûts matériaux estimés des
+      // ouvrages (cout_materiaux, calculé depuis les matériaux liés de la
+      // bibliothèque). Remplace l'ancien total basé sur les matériaux saisis
+      // manuellement par phase (vide après un import de devis).
+      const totalMatPrev = (selectedPhasage.ouvrages || []).reduce(
+        (s, o) => s + (parseFloat(o.cout_materiaux) || 0), 0
+      );
+      const coutTotalPrev = coutMOPrev + totalMatPrev;
+      const coutTotalReel = coutMOReel + totalMatReel;
+      const prixVendu    = parseFloat(selectedPhasage.prix_vendu) || 0;
+      const margePrev    = prixVendu - coutTotalPrev;
+      const margeReel    = prixVendu - coutTotalReel;
+
+      return {
+        totalHVendues, tauxMoyen, coutMOPrev, coutMOReel, hasV2Budget, lignesMat, totalMatReel, aucunMatPrev,
+        totalMatPrev, coutTotalPrev, coutTotalReel, prixVendu, margePrev, margeReel,
+      };
+  })() : null;
+  return budgetChantier;
+}
+
 function getLastTaches(phasage, n = 5) {
   if (!phasage?.plan_travaux) return [];
   return PHASES.flatMap(ph =>
@@ -2516,92 +2625,9 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
   // le rendu de l'onglet Financier (tâche 8), pour que la carte « Marge prévue
   // → marge probable » affiche exactement la même « Marge prévisionnelle » que
   // les totaux du bloc Budget. Aucune formule modifiée.
-  const budgetChantier = selectedPhasage ? (() => {
-      const allTaches   = PHASES.flatMap(ph => (selectedPhasage.plan_travaux?.[ph.id] || []));
-      // Heures vendues : nouveau modèle = somme des heures_devis des ouvrages
-      // (source de vérité depuis le refactor). Fallback : somme des
-      // heures_vendues des tâches du planning (ancien modèle).
-      const totalHVenduOuvrages = (selectedPhasage.ouvrages || []).reduce(
-        (s, o) => s + (parseFloat(o.heures_devis) || 0), 0
-      );
-      const totalHVendues = totalHVenduOuvrages > 0
-        ? totalHVenduOuvrages
-        : allTaches.reduce((s, t) => s + (parseFloat(t.heures_vendues) || 0), 0);
-      // Coût MO prévisionnel : V2 = module (heures vendues × taux Admin,
-      // identique à Phasage V2). Repli V1 : même formule sur les heures
-      // vendues des tâches du plan.
-      const tauxMoyen      = tauxMOPrev > 0 ? tauxMOPrev : TAUX_MO_PREV_DEFAUT;
-      const coutMOPrev     = finances?.fin ? finances.moPrev : totalHVendues * tauxMoyen;
-      const coutMOReel     = finances?.coutMO || 0;
-
-      // Détail matériaux : par OUVRAGE en V2 (prévu = cout_materiaux estimé,
-      // réel = lignes de commande rattachées), par PHASE en repli legacy V1.
-      const hasV2Budget = (selectedPhasage.ouvrages || []).length > 0;
-      let lignesMat, totalMatReel, aucunMatPrev;
-      if (hasV2Budget) {
-        const ouvrages = selectedPhasage.ouvrages || [];
-        lignesMat = ouvrages.map(o => {
-          const coutPrev = parseFloat(o.cout_materiaux) || 0;
-          const coutReel = totalLignes(commandeLignesSelected.filter(l => l.ouvrage_id === o.id));
-          return {
-            id: o.id, label: libelleOuvrage(o) || "(sans nom)", couleur: acc.accent, emoji: null,
-            matsPrev: [], coutPrev, coutReel, dateCmd: null,
-            hasMat: coutPrev > 0 || coutReel > 0,
-            statutCmd: coutReel > 0 ? "commande" : "a_commander",
-          };
-        }).filter(l => l.hasMat);
-        // Lignes de commande non rattachées à un ouvrage → ligne récap.
-        const orphanReel = totalLignes(commandeLignesSelected.filter(l => !l.ouvrage_id));
-        if (orphanReel > 0) {
-          lignesMat.push({
-            id: "_orphan", label: "Commandes non rattachées", couleur: textMuted, emoji: null,
-            matsPrev: [], coutPrev: 0, coutReel: orphanReel, dateCmd: null,
-            hasMat: true, statutCmd: "commande",
-          });
-        }
-        // Réel = TOTAL des lignes de commande du chantier (source de vérité,
-        // identique à PhasageV2), y compris les lignes non rattachées.
-        totalMatReel = totalLignes(commandeLignesSelected);
-        aucunMatPrev = false;
-      } else {
-        // Agrégats matériaux par phase (ancien modèle V1)
-        lignesMat = PHASES.map(ph => {
-          const taches    = selectedPhasage.plan_travaux?.[ph.id] || [];
-          const matsPrev  = selectedPhasage.plan_travaux?.[ph.id + "__materiaux_prevus"] || [];
-          const coutCmd   = parseFloat(selectedPhasage.plan_travaux?.[ph.id + "__cout_commandes"]) || 0;
-          const dateCmd   = selectedPhasage.plan_travaux?.[ph.id + "__date_commande"] || null;
-          const coutPrev  = matsPrev.reduce((s, m) => s + (parseFloat(m.prix_ht) || 0) * (parseFloat(m.quantite) || 0), 0);
-          const coutMatTaches = taches.reduce((s, t) => s + (parseFloat(t.cout_materiel) || 0), 0);
-          const coutReel  = coutMatTaches + coutCmd;
-          return {
-            id: ph.id, label: ph.label, couleur: ph.couleur, emoji: ph.emoji,
-            matsPrev, coutPrev, coutReel, coutCmd, dateCmd,
-            hasMat: matsPrev.length > 0 || coutCmd > 0 || coutMatTaches > 0,
-            statutCmd: coutCmd > 0 ? "commande" : "a_commander",
-          };
-        }).filter(l => l.hasMat);
-        totalMatReel = lignesMat.reduce((s, l) => s + l.coutReel, 0);
-        aucunMatPrev = lignesMat.every(l => l.matsPrev.length === 0);
-      }
-
-      // Matériaux prévisionnel = somme des coûts matériaux estimés des
-      // ouvrages (cout_materiaux, calculé depuis les matériaux liés de la
-      // bibliothèque). Remplace l'ancien total basé sur les matériaux saisis
-      // manuellement par phase (vide après un import de devis).
-      const totalMatPrev = (selectedPhasage.ouvrages || []).reduce(
-        (s, o) => s + (parseFloat(o.cout_materiaux) || 0), 0
-      );
-      const coutTotalPrev = coutMOPrev + totalMatPrev;
-      const coutTotalReel = coutMOReel + totalMatReel;
-      const prixVendu    = parseFloat(selectedPhasage.prix_vendu) || 0;
-      const margePrev    = prixVendu - coutTotalPrev;
-      const margeReel    = prixVendu - coutTotalReel;
-
-      return {
-        totalHVendues, tauxMoyen, coutMOPrev, coutMOReel, hasV2Budget, lignesMat, totalMatReel, aucunMatPrev,
-        totalMatPrev, coutTotalPrev, coutTotalReel, prixVendu, margePrev, margeReel,
-      };
-  })() : null;
+  const budgetChantier = selectedPhasage ? budgetPrevisionnelChantier(selectedPhasage, {
+    finances, commandeLignes: commandeLignesSelected, tauxMOPrev, couleurAccent: acc.accent, couleurMuted: textMuted,
+  }) : null;
 
   // ── QCD (Point 2a) : les trois sommets, calculés par le module dédié à
   // partir des données déjà chargées (aucune requête supplémentaire).
@@ -2771,6 +2797,72 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
     chantierId: cvChantierId, etat: etatFact, montantRef: montantRefFact, actif: !!selectedPhasage,
   });
   const productionFiche = useRelevesProductionChantier(selected || null);
+  // ── Avenants (projet avenants en branche, tâches 4 et 5). Hooks avant le
+  // `return` anticipé de la vue liste. Liste complète (archivés compris) pour
+  // qu'un chantier initial ou un avenant archivé reste visible et nommé.
+  const tousAvecArchivesLus = useChantiersAvecArchives(chantiers);
+  const tousChantiersAv = useMemo(() => {
+    const ids = new Set(chantiers.map(c => c.id));
+    return [...chantiers, ...tousAvecArchivesLus.filter(c => !ids.has(c.id))];
+  }, [chantiers, tousAvecArchivesLus]);
+  const membresAvenants = useMemo(
+    () => (selectedChantier ? membresAvenantsCompris(selectedChantier, tousChantiersAv) : null),
+    [selectedChantier, tousChantiersAv]);
+  // Facturation des avenants : facturationLogement (facturationOperation.mjs),
+  // la facturation « telle que la fiche de chaque logement l'affiche », lue
+  // par le même circuit que la page Opération. Celle du chantier initial est
+  // celle du bandeau de cette fiche (lectureFact).
+  const chantiersAvenantsFact = useMemo(
+    () => (membresAvenants || []).filter(m => m.numero != null).map(m => m.chantier),
+    [membresAvenants]);
+  const facturationAvenants = useFacturationOperation({
+    chantiersOp: chantiersAvenantsFact, tousPhasages: phasages, phasagesCharges: !loading,
+    actif: chantiersAvenantsFact.length > 0,
+  });
+  const ouvrirFicheChantier = (id) => { if (!id || id === selected) return; setSelected(id); setCompteRendus([]); };
+  // Tâche 4 : « Avenant n de … » (fiche d'un avenant) et liste « Avenants »
+  // (fiche d'un chantier initial). Ouvrables : chantiers de cette page.
+  const mentionAvenantFiche = selectedChantier ? lienAvenantVersInitial(selectedChantier, tousChantiersAv, chantiers) : null;
+  const avenantsFiche = selectedChantier ? listeAvenantsFiche(selectedChantier, tousChantiersAv, chantiers) : [];
+  // Tâche 5 : chiffres « avenants compris ». Pour CHAQUE chantier, les valeurs
+  // que SA fiche affiche dans son bandeau : chantier initial = les valeurs
+  // déjà calculées ci-dessus (finances, budgetChantier, avancement,
+  // lectureFact) ; avenant = les mêmes fonctions (calcFinances,
+  // budgetPrevisionnelChantier, calcAvancement) sur les mêmes données de la
+  // page que sa fiche. avenantsChiffres.mjs ne fait qu'additionner.
+  const chiffresAvenantsCompris = membresAvenants ? agregerAvenantsCompris(membresAvenants.map(m => {
+    const estInitial = m.numero == null;
+    const ph = estInitial ? selectedPhasage : trouverPhasage(phasages, m.chantier);
+    let fin = null, budget = null, av = null;
+    if (estInitial) { fin = finances; budget = budgetChantier; av = avancement; }
+    else if (ph) {
+      const ptsCh = pointages.filter(p => p.chantier_id === ph.chantier_id);
+      const cmdCh = commandeLignes.filter(l => l.chantier_id === ph.chantier_id);
+      fin = calcFinances(ph, tauxHoraires, indexPointagesParTache(ptsCh), sumLibreEtIndirect(ptsCh), ptsCh, cmdCh, tauxMOPrev, tauxFG, achatsParCh[ph.chantier_id] || [], contexteMarges, m.chantier);
+      budget = budgetPrevisionnelChantier(ph, { finances: fin, commandeLignes: cmdCh, tauxMOPrev });
+      av = calcAvancement(ph);
+    }
+    let facturation;
+    if (estInitial) {
+      facturation = {
+        pret: !lectureFact.progbat.chargement && facturesLuesPour === cvChantierId,
+        erreur: erreurFactures || lectureFact.progbat.erreurLecture || null,
+        bandeau: lectureFact.bandeau,
+      };
+    } else {
+      const r = facturationAvenants.resultat;
+      const ligne = r ? [...r.pris, ...r.exclus].find(l => l.id === m.id) : null;
+      facturation = facturationAvenants.erreur ? { pret: true, erreur: facturationAvenants.erreur }
+        : !r ? { pret: false }
+        : !ligne ? { pret: true, erreur: "facturation non lue" }
+        : ligne.etat === "ok" ? { pret: true, bandeau: ligne.bandeau }
+        : { pret: true, erreur: ligne.raison };
+    }
+    return { ...m, valeurs: valeursMembreFiche({
+      charge: !loading, aPhasage: !!ph, finances: fin, avancement: av,
+      margePrevue: margePrevueBandeauFiche(fin, budget), facturation,
+    }) };
+  })) : null;
   const isMobileFiche = useIsMobile();
   const todayCV = new Date().toISOString().slice(0, 10);
   const acompteCV = cvD.charge ? etatAcompteChantier({ factures: cvD.factures, reglements: cvD.reglements }) : null;
@@ -3493,6 +3585,7 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
           const margePrevRensBandeau = !!budgetChantier && budgetChantier.prixVendu > 0;
           // Chantier sous-traité (tâche 5) : marge prévue du module (vendu −
           // montant sous-traité), ou la raison s'il manque le montant.
+          // (Même choix que margePrevueBandeauFiche, utilisée pour les avenants.)
           const stBandeau = finances?.fin?.sousTraitance || null;
           const tuiles = tuilesBandeauFicheChantier({
             charge: !loading, aPhasage: !!selectedPhasage, finances, avancement, eur: fmt,
@@ -3635,6 +3728,8 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
                 )}
                 {/* Chantiers sous-traités (tâche 2) : rien pour un chantier interne. */}
                 <IndicateurSousTraite chantier={selectedChantier}/>
+                {/* Avenants en branche (tâche 4) : « Avenant n de <chantier initial> ». */}
+                <MentionAvenantFiche mention={mentionAvenantFiche} onOuvrir={ouvrirFicheChantier}/>
               </div>
               {isMobileFiche && <div style={{ marginTop: 12 }}>{actions}</div>}
               <div className="pchan-tuiles" data-fiche-bandeau style={{ marginTop: 14, display: "grid", gridTemplateColumns: isMobileFiche ? "1fr 1fr" : "repeat(auto-fit, minmax(150px, 1fr))", gap: 10 }}>
@@ -3670,6 +3765,12 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
             </MobileHero>
           );
         })()}
+        {/* ── Avenants de ce chantier initial (tâches 4 et 5) : liste, liens vers
+             chaque fiche, chiffres « avenants compris » (somme des chiffres de
+             chaque fiche). Rien pour un devis classique sans avenant. ── */}
+        <BlocAvenantsFiche avenants={avenantsFiche} chiffres={chiffresAvenantsCompris} onOuvrir={ouvrirFicheChantier}
+          statutDe={(c) => <StatutBadge statut={getStatut(c, trouverPhasage(phasages, c))}/>}
+          eur={fmt} T={T} acc={acc} carte={carteFiche} titre={sectionTitle}/>
         {/* Modales « Marquer perdu » / « Annuler perdu » (ouvertes depuis le bandeau). */}
         {modalePerte === "perdu" && <MarquerPerduModal T={T} chantier={selectedChantier} onClose={() => setModalePerte(null)} onValider={marquerPerdu}/>}
         {modalePerte === "annuler" && <AnnulerPerteModal T={T} chantier={selectedChantier} onClose={() => setModalePerte(null)} onValider={annulerPerte}/>}

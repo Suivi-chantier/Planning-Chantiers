@@ -85,11 +85,11 @@ KATHLEEN T2, et non un nouveau logement.
 |----|-------|--------|------------|--------------------|-------------------|
 | 1 | Base : colonne `chantier_parent_id` sur `chantiers` (lien vers le chantier initial, vide = devis classique ; garde-fous : pas soi-même, pas d'avenant d'avenant) ; lecture / écriture dans `chantiersDonnees.js` ; module pur `avenants.mjs` (est un avenant, avenants d'un chantier, numéro d'avenant, nom automatique, logements hors avenants, parent introuvable) + `verif-avenants.mjs` branché | en ligne (12/12/2026 : migration 20261212094551 appliquée, 88 chantiers lus « devis classique », 53 contrôles verts, fusion, déploiement réussi, application ouverte) | Migration additive (auto) ; aucun écran | Colonne présente, tous les chantiers existants lus « devis classique » ; contrôles verts | #614 |
 | 2 | Création : choix « Devis classique / Avenant à un chantier existant » dans « Nouveau chiffrage » et « Ajouter un chantier » ; héritage opération, client, chargé d'affaires, adresse ; nom automatique ; possibilité de rattacher / détacher un chantier existant depuis sa fiche ; entrée `journalMaj.js` | en ligne (12/12/2026 : aucune migration, 102 contrôles verts, fusion, déploiement réussi, application ouverte) | Auto | Un avenant créé sur une opération d'essai porte bien son chantier initial | #616 |
-| 3 | Page Opération (tableau de bord, cycle de vie, QCD, Financier, Facturation) et liste des opérations : avenants en branche sous leur chantier initial ; compteurs de logements hors avenants ; entrée `journalMaj.js` | à faire | Auto ; totaux d'opération identiques | Totaux d'opération inchangés sur les vrais chantiers ; compteurs corrects | — |
-| 4 | Fiche chantier : lien « Avenant de … » sur un avenant, liste « Avenants » sur le chantier initial ; entrée `journalMaj.js` | à faire | Auto | Liens visibles dans les deux sens | — |
-| 5 | Chiffres « avenants compris » sur le chantier initial (vendu, facturé, marge, avancement), somme des chiffres existants ; entrée `journalMaj.js` | à faire | Chiffres financiers : tableau avant / après (aucun chiffre existant ne doit bouger) | Tableau avant / après sur les vrais chantiers | — |
-| 6 | ProGBat : le devis d'un avenant est envoyé comme avenant de l'affaire ProGBat du chantier initial ; entrée `journalMaj.js` | à faire | Auto ; arrêt si cela demande de toucher aux droits | Envoi vérifié sans écrire dans ProGBat réel tant que non validé | — |
-| 7 | Reprise : rattacher les avenants existants à leur chantier initial ; liste et simulation, puis **arrêt** | à faire | **Arrêt** : reprise de données | Liste validée par François, sauvegarde datée | — |
+| 3 | Page Opération (tableau de bord, cycle de vie, QCD, Financier, Facturation) et liste des opérations : avenants en branche sous leur chantier initial ; compteurs de logements hors avenants ; entrée `journalMaj.js` | en ligne (12/12/2026 : aucune migration, 97 contrôles verts, fusion, déploiement réussi, application ouverte) | Auto ; totaux d'opération identiques | Totaux d'opération inchangés sur les vrais chantiers ; compteurs corrects | #618 |
+| 4 | Fiche chantier : lien « Avenant de … » sur un avenant, liste « Avenants » sur le chantier initial ; entrée `journalMaj.js` | en cours (avec la tâche 4/5, une seule demande de fusion) | Auto | Liens visibles dans les deux sens | — |
+| 5 | Chiffres « avenants compris » sur le chantier initial (vendu, facturé, marge, avancement), somme des chiffres existants ; entrée `journalMaj.js` | en cours (avec la tâche 4/5, une seule demande de fusion) | Chiffres financiers : tableau avant / après (aucun chiffre existant ne doit bouger) | Tableau avant / après sur les vrais chantiers | — |
+| 6 | ProGBat : le devis d'un avenant est envoyé comme avenant de l'affaire ProGBat du chantier initial ; entrée `journalMaj.js` | en cours (code écrit, en attente de mise en ligne après 4-5) | Auto ; arrêt si cela demande de toucher aux droits | Envoi vérifié sans écrire dans ProGBat réel tant que non validé | — |
+| 7 | Reprise : rattacher les avenants existants à leur chantier initial ; liste et simulation, puis **arrêt** | en attente de François (simulation concluante le 12/12/2026, annulée ; aucune donnée modifiée) | **Arrêt** : reprise de données | Liste validée par François, sauvegarde datée | — |
 
 ## Journal des décisions
 
@@ -150,3 +150,35 @@ KATHLEEN T2, et non un nouveau logement.
   non archivés (un chantier initial archivé y paraîtrait « introuvable ») ; un
   avenant créé hors chiffrage n'a pas de chiffrage (tâche 6 : retrouver
   l'affaire ProGBat par le chantier initial).
+- 12/12/2026 — Tâche 3 en ligne (#618). Sur la page d'une opération
+  (Tableau de bord, Financier, Facturation, Photo) et dans la liste des
+  opérations, chaque avenant s'affiche sous son chantier initial, décalé, relié
+  par un trait, avec « Avenant 1 ». Les avenants ne comptent plus comme
+  logements (« 2 logements + 1 avenant ») ; les étapes du cycle de vie des
+  avenants sont comptées à part. Ils comptent toujours dans le voyant QCD.
+  Totaux financiers inchangés : les fonctions qui calculent vendu, production,
+  marges, facturé et QCD reçoivent toujours tous les chantiers ; seul l'ordre
+  d'affichage et les compteurs changent. Comme aucun chantier n'est encore
+  déclaré avenant en base, rien ne bouge à l'écran avant le premier
+  rattachement (tâche 7). Deux conflits avec d'autres mises en ligne du jour
+  (journal des mises à jour) ont été résolus en gardant les deux entrées.
+- 12/12/2026 — Préparation de la tâche 7 (lecture seule) : « Kathleen BILLAUD
+  — Faux plafond entrée » a été envoyé dans ProGBat comme devis principal
+  d'une affaire séparée (#130, 648,80 € HT), alors que KATHLEEN T2 est dans
+  l'affaire #107 — c'est exactement le cas que corrige la tâche 6 pour la
+  suite. « PROD'HOMME (DEVIS COMPLÉMENTAIRE) » correspond au devis D-260305,
+  déjà avenant dans ProGBat (affaire 119) → à rattacher à PROD'HOMME.
+  « Sablé Île – R+2 appartement 1 – reprise en T2 » est un devis principal
+  dans sa propre affaire (#170, « Rénovation appartement 1 R+2 en T2 ») :
+  c'est une variante du devis de l'appartement 1, pas un avenant → proposé de
+  ne pas le rattacher. « MONTILLERS (DEVIS COMPLÉMENTAIRE) » : chantier initial
+  à demander à François (4 appartements possibles).
+- 12/12/2026 — Tâche 7, arrêt obligatoire (reprise de données). Simulation
+  dans une transaction annulée : les deux rattachements sûrs passent les
+  garde-fous (Faux plafond entrée → KATHLEEN T2 ; PROD'HOMME devis
+  complémentaire → PROD'HOMME). Après annulation, la base compte toujours 0
+  avenant. Question posée à François : « Je rattache ces deux-là, je laisse
+  Sablé Île "reprise en T2" (variante, pas un avenant), et MONTILLERS (DEVIS
+  COMPLÉMENTAIRE) va sous quel appartement (1, 2, 3 ou 4) ? » Sauvegarde
+  prévue avant application : table datée de l'état actuel des chantiers
+  concernés (lien vide).
