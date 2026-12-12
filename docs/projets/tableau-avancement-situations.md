@@ -279,8 +279,8 @@ les contrôles GitHub verts, puis mise en ligne seule (règle par défaut).
 | 2 | Contrôles avant réunion : alertes calculées dans un module pur + bandeau cliquable au-dessus du tableau. | en ligne (liste à relire avec François) | Contrôles | Liste réelle des alertes au 30/11/26 dans le compte rendu, à relire avec François. | n° 601 (fusionnée le 12/12/2026) |
 | 3a | Migration : tables des situations (situation datée, version, statut, auteur ; valeurs figées par ligne ; valeurs forcées avec motif ; lignes manuelles ; base recalée par chantier). Chaque table reçoit `profero_collaborateurs_seulement`. | en ligne | Migration purement additive, vérifiée | Migration enregistrée comme appliquée, policy présente sur chaque table, application qui s'ouvre. | n° 593 (fusionnée le 12/12/2026) |
 | 3a-bis | Ouverture au bureau des 7 tables de la tâche 3a (`situations_avancement*`, `chantiers_litiges`) (lecture/écriture ; `progbat_devis` est ouverte en 1b), sur le modèle des factures client (« tout sauf ouvriers »). | en ligne | Accord de François donné le 12/12 | Policies posées, page qui lit les devis et les situations avec un compte bureau. | n° 602 (fusionnée le 12/12/2026) |
-| 3b | Valider une situation et créer une version corrigée ; colonne D lue sur la dernière version validée ; une situation validée s'affiche depuis ses valeurs figées. | en cours | Contrôles | Situation de test validée puis corrigée ; la version d'origine relue à l'identique (puis supprimée de la base). | — |
-| 3c | Valeurs forcées avec motif, lignes manuelles, bloc litiges, liste « Chantiers finis » (date de passage en terminé). | à faire | Contrôles | Démonstration sur une situation de test, puis nettoyage. | — |
+| 3b | Valider une situation et créer une version corrigée ; colonne D lue sur la dernière version validée ; une situation validée s'affiche depuis ses valeurs figées. | en ligne | Contrôles | Situation de test validée puis corrigée ; la version d'origine relue à l'identique (puis supprimée de la base). | n° 604 (fusionnée le 12/12/2026) |
+| 3c | Valeurs forcées avec motif, lignes manuelles, bloc litiges, liste « Chantiers finis » (date de passage en terminé). | en cours | Contrôles | Démonstration sur une situation de test, puis nettoyage. | — |
 | 4a | Module d'export Excel au format de l'intervenante (exceljs), à partir de la sortie du calcul 1a : feuille « AVANCEMENT CHANTIER JJMMAA » avec vraies formules, sous-totaux, TOTAL, « TOTAL A PROVISIONNER », bloc litiges, feuille « CHANTIERS FINIS », mention « PROVISOIRE », colonne Remarque. Sans bouton. | en ligne | Contrôles | Script de vérification (données fictives) : classeur produit, formules présentes et recalculées, intitulés et ordre des colonnes identiques à la feuille 301126. | n° 594 (fusionnée le 12/12/2026) |
 | 4b | Bouton « Exporter en Excel » sur une situation (brouillon ou validée), nom `PROFERO_AVANCEMENT_JJMMAA.xlsx`. | en ligne | Contrôles | Fichier du 30/11/26 exporté sur la base réelle, relu (formules recalculées, totaux), comparé au classeur de l'intervenante. | n° 600 (fusionnée le 12/12/2026) |
 | 5a | Script d'import des situations 31/10/26, 15/11/26 et 30/11/26 du classeur, et de la base Briollay au 30/11/26 — simulation seule (transaction annulée). | en ligne | Contrôles | Simulation : totaux (marchés, à provisionner) identiques à l'Excel pour chaque situation. | n° 603 (fusionnée le 12/12/2026) |
@@ -475,6 +475,18 @@ les contrôles GitHub verts, puis mise en ligne seule (règle par défaut).
   8 916,54 € contre 5 916,54 €). Recommandation : importer tel quel (c'est ce
   qui a été présenté en réunion), les écarts restent signalés dans la source
   de chaque case.
+
+- **12/12/2026 — tâche 3b en ligne, 3c lancée.** Écarts de méthode du
+  sous-agent : une commande d'inspection refusée (`env`), sans autre chemin
+  cherché mais sans arrêt de la tâche (la commande n'était pas nécessaire) ;
+  un script de vérification lancé une fois en local ; preuve jouée en SQL
+  avec l'identité du compte de François dans une transaction annulée. Pour
+  la suite : pas d'usage de l'identité d'un compte nommé, préférer un compte
+  bureau de test simulé ; tout refus = arrêt.
+- **Colonne D (3b)** : dernière version validée non remplacée de la date de
+  situation la plus récente avant la date choisie ; si ce n'est pas la date
+  précédente du calendrier, l'écran le dit. Raison : les situations du 15
+  n'existaient pas avant décembre.
 
 ## Comptes rendus
 
@@ -748,3 +760,22 @@ les contrôles GitHub verts, puis mise en ligne seule (règle par défaut).
   Briollay ; colonnes I de Paris, Prod'homme, Landais, Condamnation ;
   sous-totaux Fougeray ; totaux F du 31/10 (Douault, Fougeray), du 15/11
   (Fougeray), du 30/11 (lignes 46 à 52) ; E31 du 30/11 = 8 000 %.
+
+### Tâche 3b — valider une situation et la corriger (en ligne, 12/12/2026)
+
+- Demande de fusion n° 604, fusionnée ; 90 contrôles verts ; déploiement de
+  production terminé. Aucune migration ni modification de droits.
+- Visible : « Valider la situation » (avec confirmation ; refusé et expliqué
+  si des données manquent) ; situation validée affichée depuis ses valeurs
+  enregistrées, « validée le … par … », non modifiable, export sans
+  PROVISOIRE ; « Créer une version corrigée » (version n+1 en brouillon),
+  sélecteur de version, l'ancienne reste consultable. Entrée `journalMaj.js`.
+- Validation en étapes, la bascule « validée » en dernier, après relecture
+  case par case : un échec au milieu laisse un brouillon, jamais une
+  situation à moitié validée ; un nouveau clic termine.
+- Preuve sur la base réelle (opération Kathleen, transaction annulée) :
+  situation validée, puis version corrigée ; version d'origine relue à
+  l'identique (même empreinte avant / après) ; modification ou suppression
+  d'une valeur validée refusée (0 ligne touchée). Avancement et heures
+  « pas de phasage » dans cette preuve (phasages trop lourds à charger
+  hors application). Tables vérifiées vides ensuite par le pilote.
