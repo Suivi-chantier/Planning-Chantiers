@@ -737,7 +737,7 @@ test("C5. appels : l'espace sous-traitant ne passe que par ses fonctions et la f
   assert.match(lire("src/Renovation/RapprochementFactures.jsx"), /chantierDepose: attribution\?\.ligne\?\.chantier_propose_id \?\? null/);
   assert.match(lire("src/Renovation/journalMaj.js"), /Espace sous-traitant : photos, compte rendu de journée, dépôt des factures et des documents/);
   assert.ok(!/sous-traitant|SousTraitant/i.test(lire("src/access.js").split("\n").filter((l) => /EnvoisSousTraitant|envois/i.test(l)).join("\n")), "access.js non modifié pour les envois");
-  assert.ok(existsSync(join(racine, ".github/workflows/verify-envois-sous-traitant.yml")), "workflow branché");
+  assert.match(lire(".github/workflows/verifications.yml"), /run: node scripts\/verif-envois-sous-traitant\.mjs/, "workflow branché");
 });
 
 // ── Exécution ───────────────────────────────────────────────────────────────

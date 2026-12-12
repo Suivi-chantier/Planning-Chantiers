@@ -688,6 +688,260 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-validation-situation.mjs
 
+  base-embarquee-1:
+    name: 'Vérifications base embarquée — Invest, dossiers (1/5)'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: 'PostgreSQL embarqué (PGlite 0.5.8, une seule installation pour tout le lot, sans modifier package.json)'
+        run: npm install --no-save --no-package-lock @electric-sql/pglite@0.5.8
+
+      # --- verify-invest-dossiers-t1.yml
+      - name: 'Dossier Invest — Tranches 1, 2a, 2c et 2d (dossiers, parcours, journal, reprise, pilotage, situation patrimoniale, questionnaire)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-dossiers-t1.mjs
+      - name: 'Dossier Invest — Tranche 2b (pilotage CRM, tableau de bord, Morning Routine)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-pilotage-2b.mjs
+      - name: 'Tableau de bord Invest et mail du matin'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-tableau-bord.mjs
+      - name: 'Copilote Invest sur le Dossier Invest (Tranche 2b-bis)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-copilote-2b.mjs
+      - name: 'Fiche Dossier Invest V1 (vue d''ensemble, parcours, alertes, tâches)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-fiche-dossier.mjs
+      - name: 'CRM V2 et fiche Client V2 (à traiter, clients, planning, page client)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-crm-v2.mjs
+      - name: 'CRM Synthèse et Avancement des dossiers (11 étapes, filtres, alertes, plusieurs dossiers par client)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-avancement.mjs
+      - name: 'CRM du suivi quotidien (mes missions, groupes, fiche client allégée)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-crm-quotidien.mjs
+      - name: 'Fiche client V1 (poste de pilotage, frises Offre 2 / Offre 3, À faire maintenant, pièces, activité)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-fiche-client-v1.mjs
+      - name: 'Mission Offre 2 (sept onglets, frise, offre, acquisition, financement, travaux, transmission)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-mission-offre2.mjs
+      - name: 'Mission Offre 2 — colonnes de suivi (PostgreSQL embarqué)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-mission-offre2-suivi.mjs
+      - name: 'Missions Offre 2 / Offre 3 (phases, jalons, honoraires, gestes)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-missions-offres.mjs
+
+      # --- verify-invest-schema-origine.yml
+      - name: 'Base — colonnes, types, clés étrangères, index, idempotence, compatibilité avec le banc'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-schema-origine.mjs
+
+  base-embarquee-2:
+    name: 'Vérifications base embarquée — Invest, missions et registre des opportunités (2/5)'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: 'PostgreSQL embarqué (PGlite 0.5.8, une seule installation pour tout le lot, sans modifier package.json)'
+        run: npm install --no-save --no-package-lock @electric-sql/pglite@0.5.8
+
+      # --- verify-invest-acquisition-mission.yml
+      - name: 'Base — chaîne compromis → acte, dates ordonnées, six acquisitions au plus, accès CRM seulement'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-acquisition-mission.mjs
+      - name: 'Écran — stade déduit des dates, conditions suspensives, alertes, coût d''acquisition'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-acquisition-ecran.mjs
+
+      # --- verify-invest-analyse-mission.yml
+      - name: 'Base — une analyse par mission, bornes, validation, accès CRM seulement, retour arrière'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-analyse-mission.mjs
+      - name: 'Écran — calculs vérifiés par amortissement, données absentes, validation'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-analyse-ecran.mjs
+
+      # --- verify-invest-documents-mission.yml
+      - name: 'Base — liste préparée, accès CRM seulement, fichier dans la mission, retour arrière'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-documents-mission.mjs
+      - name: 'Écran — avancement, statuts, chemins, rapport de restitution'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-documents-ecran.mjs
+
+      # --- verify-invest-financement-mission.yml
+      - name: 'Base — scénario de la mission, banque retenue, 12 banques au plus, accès CRM seulement'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-financement-mission.mjs
+      - name: 'Écran — plan de financement, prêts retenus, alertes sur les offres, dossier du client'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-financement-ecran.mjs
+
+      # --- verify-invest-strategie-mission.yml
+      - name: 'Base — une stratégie par mission, 4 scénarios au plus, un seul recommandé, validation, accès CRM seulement'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-strategie-mission.mjs
+      - name: 'Écran — indicateurs vérifiés par amortissement, données absentes, validation, présentation'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-strategie-ecran.mjs
+
+      # --- verify-invest-opportunites-registre.yml
+      - name: 'Registre — tables, policies, ajout seul, règles de diffusion (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-opportunites-registre.mjs
+
+      # --- verify-invest-opportunites-t5.yml
+      - name: 'Opportunités — tables, policies, versions figées, contraintes, référence'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-opportunites-t5.mjs
+
+      # --- verify-invest-opportunites-validation.yml
+      - name: 'Opportunités — transitions, checklist, validation, empreinte, écarts, contrôle en base (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-opportunites-validation.mjs
+
+  base-embarquee-3:
+    name: 'Vérifications base embarquée — Invest opportunités, sous-traitants, chantiers (3/5)'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: 'PostgreSQL embarqué (PGlite 0.5.8, une seule installation pour tout le lot, sans modifier package.json)'
+        run: npm install --no-save --no-package-lock @electric-sql/pglite@0.5.8
+
+      # --- verify-invest-opportunites-canaux-reseaux.yml
+      - name: 'Canaux Facebook et Instagram : migration, retour arrière, base, saisies, tableau de bord (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-opportunites-canaux-reseaux.mjs
+
+      # --- verify-invest-opportunites-carte-crm.yml
+      - name: 'Carte Opportunités — rattachement, doublons, proposition, historique (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-opportunites-carte-crm.mjs
+
+      # --- verify-invest-opportunites-compatibles.yml
+      - name: 'Investisseurs compatibles — budget, zone, stratégie, exclusions, proposition (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-opportunites-compatibles.mjs
+
+      # --- verify-invest-opportunites-fichiers.yml
+      - name: 'Fichiers figés — chemin, ordre, brouillon, ménage, configuration du bucket (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-opportunites-fichiers.mjs
+
+      # --- verify-invest-opportunites-interets.yml
+      - name: 'Intérêts — table, policies, contraintes, rapprochement, parcours (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-opportunites-interets.mjs
+
+      # --- verify-invest-opportunites-lien-reseau.yml
+      - name: 'Lien par réseau et provenance des demandes : page, serveur, e-mails, migration, textes (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-opportunites-lien-reseau.mjs
+
+      # --- verify-invest-opportunites-photos.yml
+      - name: 'Opportunités — photos, checklist, liste, bucket privé et policies (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-invest-opportunites-photos.mjs
+
+      # --- verify-avenants.yml
+      - name: 'Devis classique par défaut, avenants numérotés, nom automatique, logements hors avenants, chantier initial introuvable / archivé visible, colonne lue et écrite, migration additive (pas soi-même, pas d''avenant d''avenant, même opération), création d''un avenant et réglage « Avenant de » de la fiche, avenants en branche sur la page Opération et la liste, compteurs de logements hors avenants, totaux inchangés, fiche chantier (lien avenant ↔ chantier initial, chiffres « avenants compris » additionnés, incomplet nommé), devis d''un avenant envoyé dans l''affaire ProGBat du chantier initial (ou bloqué, jamais séparé)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-avenants.mjs
+
+      # --- verify-objectifs-semaine.yml
+      - name: 'Run node scripts/verif-objectifs-semaine.mjs'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-objectifs-semaine.mjs
+      - name: 'Run node scripts/verif-export-hebdo-rls.mjs'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-export-hebdo-rls.mjs
+
+      # --- verify-envois-sous-traitant.yml
+      - name: 'Envois du sous-traitant — ses chantiers seulement, aucune table ni aucun bucket ouverts, facture dans « À attribuer », aucun montant renvoyé, retour arrière'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-envois-sous-traitant.mjs
+
+      # --- verify-isolement-sous-traitant.yml
+      - name: 'Sous-traitant — aucune table, vue ni bucket ; ses chantiers seulement, sans prix ; avancement par le même circuit que le conducteur ; désactivation immédiate ; collaborateurs inchangés ; retour arrière'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-isolement-sous-traitant.mjs
+
+  base-embarquee-4:
+    name: 'Vérifications base embarquée — accès et réservé aux collaborateurs (4/5)'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: 'PostgreSQL embarqué (PGlite 0.5.8, une seule installation pour tout le lot, sans modifier package.json)'
+        run: npm install --no-save --no-package-lock @electric-sql/pglite@0.5.8
+
+      # --- verify-utilisateurs-champs-sensibles.yml
+      - name: 'utilisateurs — champs sensibles protégés, nav_order libre'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-utilisateurs-champs-sensibles.mjs
+
+      # --- verify-acces-profero-hook.yml
+      - name: 'Hook d''accès — populations, fermé par défaut, sessions révoquées'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-acces-profero-hook.mjs
+
+      # --- verify-collaborateurs-seulement-4-tables.yml
+      - name: '4 tables réservées aux collaborateurs, lecture des collaborateurs inchangée, retour arrière'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-collaborateurs-seulement-4-tables.mjs
+
+      # --- verify-collaborateurs-seulement.yml
+      - name: 'Réplique de la structure de production — droits identiques pour les collaborateurs, refus pour tout autre compte'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-collaborateurs-seulement.mjs
+
+      # --- verify-situations-tables.yml
+      - name: 'Tables des situations — additif, réservé aux collaborateurs, contraintes, suppressions (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-situations-tables.mjs
+
+  base-embarquee-5:
+    name: 'Vérifications base embarquée — tables de la division (5/5)'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: 'PostgreSQL embarqué (PGlite 0.5.8, une seule installation pour tout le lot, sans modifier package.json)'
+        run: npm install --no-save --no-package-lock @electric-sql/pglite@0.5.8
+
+      # --- verify-division-tables.yml
+      - name: 'Tables division_* — additif, réservé aux collaborateurs, ajout seul, clé chantier, retour arrière (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-division-tables.mjs
+      - name: 'Non-régression — règles « réservé au bureau » évaluées une fois par requête'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-rls-role-une-fois.mjs
+
+      # --- verify-division-conformite.yml
+      - name: 'Bilan final de conformité — tous les contrôles verif-division-*, écarts non expliqués = 0'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-division-conformite.mjs
+
   construction:
     name: 'Construction de l''application'
     runs-on: ubuntu-latest
@@ -1269,7 +1523,7 @@ jobs:
 
   verify:
     name: verify
-    needs: [rapides-1, rapides-2, rapides-3, construction, dependances-1, dependances-2]
+    needs: [rapides-1, rapides-2, rapides-3, base-embarquee-1, base-embarquee-2, base-embarquee-3, base-embarquee-4, base-embarquee-5, construction, dependances-1, dependances-2]
     if: always()
     runs-on: ubuntu-latest
     steps:

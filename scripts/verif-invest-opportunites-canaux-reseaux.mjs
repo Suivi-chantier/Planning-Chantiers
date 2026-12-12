@@ -171,7 +171,7 @@ test("7. module pur + façade ; journal (juste après les textes par réseau) ; 
   assert.equal(j.slice(iT, iN).split("\n  {\n").length, 2, "juste après l'entrée des textes par réseau");
   const debut = j.lastIndexOf("\n  {\n", iN);
   assert.ok(j.slice(debut, iN).includes('date: "2026-12-10"') && j.slice(debut, iN).includes('type: "nouveaute"'));
-  const wf = lire(".github/workflows/verify-invest-opportunites-canaux-reseaux.yml");
+  const wf = lire(".github/workflows/verifications.yml");
   assert.ok(wf.includes("node scripts/verif-invest-opportunites-canaux-reseaux.mjs"));
   assert.equal(/^\s*- name: [^'\s]/m.test(wf), false, "noms d'étapes entre guillemets simples");
 });
