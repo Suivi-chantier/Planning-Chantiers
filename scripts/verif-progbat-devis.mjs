@@ -91,6 +91,8 @@ await test("2b. valeurs absentes : null, jamais 0 ; refus explicites", () => {
   assert.equal(D.normaliserDevis(devisFictif({ code: " " })).ok, false);
   assert.equal(D.normaliserDevis(null).ok, false);
   assert.equal(D.dateJour("2030-02-30"), null, "date impossible refusée");
+  assert.equal(D.dateJour("1970-01-01T00:00:00+01:00"), null, "date zéro de ProGBat = absente, jamais 01/01/1970");
+  assert.equal(D.normaliserDevis(devisFictif({ statusDate: "1970-01-01" })).ligne.statut_le, null);
 });
 
 await test("3. principal / avenant d'après le libellé, motif enregistré", () => {
