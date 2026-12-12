@@ -86,8 +86,8 @@ KATHLEEN T2, et non un nouveau logement.
 | 1 | Base : colonne `chantier_parent_id` sur `chantiers` (lien vers le chantier initial, vide = devis classique ; garde-fous : pas soi-même, pas d'avenant d'avenant) ; lecture / écriture dans `chantiersDonnees.js` ; module pur `avenants.mjs` (est un avenant, avenants d'un chantier, numéro d'avenant, nom automatique, logements hors avenants, parent introuvable) + `verif-avenants.mjs` branché | en ligne (12/12/2026 : migration 20261212094551 appliquée, 88 chantiers lus « devis classique », 53 contrôles verts, fusion, déploiement réussi, application ouverte) | Migration additive (auto) ; aucun écran | Colonne présente, tous les chantiers existants lus « devis classique » ; contrôles verts | #614 |
 | 2 | Création : choix « Devis classique / Avenant à un chantier existant » dans « Nouveau chiffrage » et « Ajouter un chantier » ; héritage opération, client, chargé d'affaires, adresse ; nom automatique ; possibilité de rattacher / détacher un chantier existant depuis sa fiche ; entrée `journalMaj.js` | en ligne (12/12/2026 : aucune migration, 102 contrôles verts, fusion, déploiement réussi, application ouverte) | Auto | Un avenant créé sur une opération d'essai porte bien son chantier initial | #616 |
 | 3 | Page Opération (tableau de bord, cycle de vie, QCD, Financier, Facturation) et liste des opérations : avenants en branche sous leur chantier initial ; compteurs de logements hors avenants ; entrée `journalMaj.js` | en ligne (12/12/2026 : aucune migration, 97 contrôles verts, fusion, déploiement réussi, application ouverte) | Auto ; totaux d'opération identiques | Totaux d'opération inchangés sur les vrais chantiers ; compteurs corrects | #618 |
-| 4 | Fiche chantier : lien « Avenant de … » sur un avenant, liste « Avenants » sur le chantier initial ; entrée `journalMaj.js` | en cours (avec la tâche 4/5, une seule demande de fusion) | Auto | Liens visibles dans les deux sens | — |
-| 5 | Chiffres « avenants compris » sur le chantier initial (vendu, facturé, marge, avancement), somme des chiffres existants ; entrée `journalMaj.js` | en cours (avec la tâche 4/5, une seule demande de fusion) | Chiffres financiers : tableau avant / après (aucun chiffre existant ne doit bouger) | Tableau avant / après sur les vrais chantiers | — |
+| 4 | Fiche chantier : lien « Avenant de … » sur un avenant, liste « Avenants » sur le chantier initial ; entrée `journalMaj.js` | en ligne (12/12/2026 : aucune migration, 98 contrôles verts après 1 correction du test, fusion, déploiement réussi, application ouverte) | Auto | Liens visibles dans les deux sens | #620 |
+| 5 | Chiffres « avenants compris » sur le chantier initial (vendu, facturé, marge, avancement), somme des chiffres existants ; entrée `journalMaj.js` | en ligne (12/12/2026 : aucune migration, 98 contrôles verts après 1 correction du test, fusion, déploiement réussi, application ouverte) | Chiffres financiers : tableau avant / après (aucun chiffre existant ne doit bouger) | Tableau avant / après sur les vrais chantiers | #620 |
 | 6 | ProGBat : le devis d'un avenant est envoyé comme avenant de l'affaire ProGBat du chantier initial ; entrée `journalMaj.js` | en cours (code écrit, en attente de mise en ligne après 4-5) | Auto ; arrêt si cela demande de toucher aux droits | Envoi vérifié sans écrire dans ProGBat réel tant que non validé | — |
 | 7 | Reprise : rattacher les avenants existants à leur chantier initial ; liste et simulation, puis **arrêt** | en attente de François (simulation concluante le 12/12/2026, annulée ; aucune donnée modifiée) | **Arrêt** : reprise de données | Liste validée par François, sauvegarde datée | — |
 
@@ -182,3 +182,18 @@ KATHLEEN T2, et non un nouveau logement.
   COMPLÉMENTAIRE) va sous quel appartement (1, 2, 3 ou 4) ? » Sauvegarde
   prévue avant application : table datée de l'état actuel des chantiers
   concernés (lien vide).
+- 12/12/2026 — Tâches 4 et 5 en ligne (#620, une seule demande de fusion).
+  Sur la fiche d'un avenant : pastille « Avenant 1 de KATHLEEN T2 » qui ouvre
+  la fiche du chantier initial (orange et sans lien si celui-ci est archivé ou
+  introuvable). Sur la fiche d'un chantier qui a des avenants : bloc
+  « Avenants (N) » avec, pour chacun, numéro, nom, statut et lien, et les
+  chiffres « avenants compris » (vendu HT, facturé et reste à facturer, marge
+  prévue → probable, avancement pondéré par le vendu). Ce sont des sommes des
+  chiffres déjà affichés sur chaque fiche ; un chiffre manquant rend le total
+  « incomplet » en nommant le chantier ; un avenant à l'étude, perdu ou
+  archivé est nommé « hors total ». Le bandeau du chantier initial reste celui
+  du chantier seul : aucun chiffre existant ne change. Tableau avant / après :
+  aucun chantier n'est encore déclaré avenant en base, donc aucun chiffre ne
+  peut bouger avant la tâche 7. Un contrôle a été rouge une fois (un test
+  vérifiait que le bandeau utilisait la nouvelle fonction, alors qu'il a été
+  volontairement laissé tel quel) : test corrigé, tout vert ensuite.

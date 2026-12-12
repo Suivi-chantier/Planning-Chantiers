@@ -21,6 +21,7 @@ import { ListeManquants } from "./ComposantsCommerciaux.jsx";
 import { construirePayloadDevisProGBat, hacherDevis, formaterPct, ENDPOINT_CREATION_DEVIS, ENDPOINT_TAUX_TVA } from "./progbatQuotePayload.mjs";
 import ProgbatClientChantier from "./ProgbatClientChantier.jsx";
 import { decisionDevis } from "./progbatAutomatisation.js";
+import { projetPourEnvoi, MODES_ENVOI } from "./progbatAvenant.js";
 
 const fmtEur = (n) => n == null ? "—" : `${Number(n).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
 const fmtQte = (q) => q == null ? "—" : Number(q).toLocaleString("fr-FR", { maximumFractionDigits: 4 });
@@ -66,16 +67,20 @@ export default function ProgbatApercuDevis({ T, acc, projetId, projet, lignes, l
   // Le devis porte les identifiants ProGBat enregistrés sur le chiffrage
   // (reportés par le serveur depuis la fiche client et le chantier) : la
   // reconstitution locale doit les connaître pour que son empreinte soit celle du serveur.
+  // Avenant (tâche 6) : le serveur dit dans quelle affaire part le devis
+  // (prep.avenant) ; la reconstitution locale applique la MÊME transformation
+  // (progbatAvenant.projetPourEnvoi) pour garder la même empreinte.
+  const avenantPg = prep?.avenant || null;
   const projetPg = useMemo(() => {
-    if (!etapesPg || projet?.progbat_devis_id || etapesPg.devis?.fait) return projet;
     const s = (v) => String(v);
-    return {
+    const base = (!etapesPg || projet?.progbat_devis_id || etapesPg.devis?.fait) ? projet : {
       ...projet,
       progbat_client_id: etapesPg.client?.thirdId != null ? s(etapesPg.client.thirdId) : (projet?.progbat_client_id ?? null),
       progbat_business_id: etapesPg.chantier?.businessId != null ? s(etapesPg.chantier.businessId) : (projet?.progbat_business_id ?? null),
       progbat_yard_id: etapesPg.chantier?.yardId != null ? s(etapesPg.chantier.yardId) : (projet?.progbat_yard_id ?? null),
     };
-  }, [projet, etapesPg]);
+    return projetPourEnvoi(base, avenantPg);
+  }, [projet, etapesPg, avenantPg]);
 
   const preparer = async () => {
     setChargement(true); setErreurServeur(null);
@@ -245,7 +250,16 @@ export default function ProgbatApercuDevis({ T, acc, projetId, projet, lignes, l
           {!devisExistant && (
             <ProgbatClientChantier T={T} acc={acc} projetId={projetId} onEtat={setEtapesPg} onChange={() => { preparer(); if (typeof onDevisCree === "function") onDevisCree({ ids_progbat: true }); }} />
           )}
-          {!devisExistant && etapesPg && !decisionPg.autorise && (
+          {/* Avenant (tâche 6) : où part le devis, ou pourquoi il ne peut pas partir */}
+          {!devisExistant && avenantPg?.mode === MODES_ENVOI.AVENANT && bandeau("#4db8ff", Layers, <>
+            <div style={{ fontSize: FONT.sm.size }}>{avenantPg.libelle}</div>
+            <div style={{ fontWeight: 500, marginTop: 3 }}>{avenantPg.detail}</div>
+          </>)}
+          {!devisExistant && avenantPg?.mode === MODES_ENVOI.BLOQUE && bandeau("#e15a5a", ShieldAlert, <>
+            <div style={{ fontSize: FONT.sm.size }}>Avenant : envoi dans ProGBat impossible pour l'instant</div>
+            <div style={{ fontWeight: 500, marginTop: 3 }}>{avenantPg.message}</div>
+          </>)}
+          {!devisExistant && etapesPg && !decisionPg.autorise && !(avenantPg?.mode === MODES_ENVOI.BLOQUE && decisionPg.avenant_bloque) && (
             <div style={{ marginBottom: 12, fontSize: FONT.xs.size + 1, fontWeight: 700, color: "#f5a623" }}>
               {decisionPg.raison}
               {decisionPg.contournement && (
@@ -282,7 +296,7 @@ export default function ProgbatApercuDevis({ T, acc, projetId, projet, lignes, l
                   {avertissements.map((a, i) => <div key={i} style={{ fontSize: FONT.xs.size + 1, color: "#f5a623", display: "flex", gap: 6, alignItems: "flex-start" }}><Icon as={AlertTriangle} size={11} style={{ marginTop: 2, flexShrink: 0 }} />{a}</div>)}
                 </div>
               )}
-              {prep.motif_blocage && !devisExistant && <div style={{ marginTop: 6, fontSize: FONT.xs.size + 1, color: "#e15a5a", fontWeight: 700 }}>{prep.motif_blocage.message}</div>}
+              {prep.motif_blocage && !devisExistant && !String(prep.motif_blocage.code || "").startsWith("avenant_") && <div style={{ marginTop: 6, fontSize: FONT.xs.size + 1, color: "#e15a5a", fontWeight: 700 }}>{prep.motif_blocage.message}</div>}
               <div style={{ marginTop: 6, fontSize: FONT.xs.size, color: T.textMuted, fontFamily: "ui-monospace, Menlo, Consolas, monospace" }}>hash serveur {prep.payloadHash?.slice(0, 16)}…</div>
             </div>
           )}
@@ -477,6 +491,7 @@ export default function ProgbatApercuDevis({ T, acc, projetId, projet, lignes, l
                   {[
                     ["Logement", [entete?.logement?.reference, entete?.logement?.type].filter(Boolean).join(" · ") || "—"],
                     ["Client", entete?.client?.affichage || "—"],
+                    ...(avenantPg?.mode === MODES_ENVOI.AVENANT ? [["Envoi", avenantPg.libelle]] : []),
                     ["Objet", entete?.objet || "—"],
                     ["Lots", compteurs?.lots],
                     ["Zones", compteurs?.zones],

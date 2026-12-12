@@ -29,6 +29,9 @@
 //   reserverExport(ligne)    → { ok: true, id } | { ok: false, conflit: true } | { ok: false, erreur }
 //   majExport(id, patch)     → { ok: true } | { ok: false, erreur }
 //   majProjetDevis(projectId, { progbat_devis_id, progbat_sync_at }) → { ok } | { ok: false, erreur }
+//   chargerAvenant(projectId) → (facultatif) { chantier, avenant: { parent, yards, devis } | null } | null
+//                              chantier du chiffrage et, si c'est un avenant, de quoi retrouver l'affaire
+//                              ProGBat de son chantier initial (tâche 6 avenants : progbatAvenant.mjs)
 //   chargerLiaisons(bibliothequeIds) → [{ id, progbat_id }] lignes ACTUELLES de bibliotheque_ratios
 //                              (source de vérité de l'elementId : jamais le snapshot, jamais le navigateur)
 // Interface `progbat` :
@@ -64,6 +67,7 @@
 import { construirePayloadDevisProGBat, hacherDevis, serialiserCanonique, retirerElementIds, planApresCreation } from "./progbatQuotePayload.mjs";
 import { lignesDuMulti } from "./chiffragePricing.mjs";
 import { compositionAttendue, signatureComposition, codeStructureMulti, codeDeLaSignature, premierCodeLibre, comparerComposition, MIN_OUVRAGES_MULTI } from "./multiOuvrages.mjs";
+import { MODES_ENVOI, decisionDepuisContexte, projetPourEnvoi } from "./progbatAvenant.mjs";
 
 export const ACTIONS = Object.freeze(["prepare", "create", "status", "verifier_existant", "familles_multi"]);
 /** Clé planning_config de la famille ProGBat qui reçoit les ouvrages MULTI. */
@@ -343,14 +347,31 @@ export async function executerStructuresMulti(structures, { progbat, depot }) {
  * partagé. Aucune écriture.
  */
 export async function reconstruireDevis({ projectId, depot, progbat, maintenant = new Date() }) {
-  const projet = await depot.chargerProjet(projectId);
-  if (!projet) return { http: 404, body: { ok: false, code: "projet_introuvable", error: "Projet introuvable." } };
+  const projetLu = await depot.chargerProjet(projectId);
+  if (!projetLu) return { http: 404, body: { ok: false, code: "projet_introuvable", error: "Projet introuvable." } };
   const [lignes, lotsOrdre, dernier, multis] = await Promise.all([
     depot.chargerLignes(projectId),
     depot.chargerLotsOrdre(),
     depot.dernierExport(projectId),
     typeof depot.chargerMultiOuvrages === "function" ? depot.chargerMultiOuvrages(projectId) : Promise.resolve([]),
   ]);
+  const exportResume = resumerExport(dernier, maintenant);
+  let blocage = evaluerBlocageCreation(projetLu, exportResume);
+  // Avenant (tâche 6) : le devis part dans l'affaire ProGBat du chantier
+  // initial (businessId / yardId, objet « Avenant — … »), ou la création est
+  // bloquée avec sa raison. Jamais de devis séparé. Le même chiffrage
+  // « envoyé » sert aussi après la création (empreinte comparable).
+  let avenant = null;
+  let projet = projetLu;
+  if (typeof depot.chargerAvenant === "function") {
+    const ctxAv = await depot.chargerAvenant(projectId);
+    const decision = decisionDepuisContexte({ chantier: ctxAv?.chantier ?? null, avenant: ctxAv?.avenant ?? null });
+    if (decision.mode !== MODES_ENVOI.DEVIS_CLASSIQUE) {
+      avenant = decision;
+      projet = projetPourEnvoi(projetLu, decision);
+      if (decision.mode === MODES_ENVOI.BLOQUE && !blocage.bloque) blocage = { bloque: true, code: `avenant_${decision.code}`, message: decision.message };
+    }
+  }
   const taux = await progbat.lireTaux();
   if (!taux.ok) {
     return { http: 200, body: { ok: false, code: "taux_tva_indisponibles", etape: "taux", progbat_status: taux.status ?? null, error: nettoyerMessage(taux.message) || "Lecture des taux de TVA ProGBat impossible.", aucune_ecriture: true } };
@@ -363,8 +384,6 @@ export async function reconstruireDevis({ projectId, depot, progbat, maintenant 
   if (!planMulti.ok) return { http: 200, body: planMulti.body };
   const resultat = construirePayloadDevisProGBat({ projet, lignes: lignes || [], lotsOrdre, taxes: taux.taux, liaisons: liaisonsRes.liaisons, multiOuvrages: multis || [], structuresMulti: planMulti.structures, aujourdHui: maintenant });
   const payloadHash = await hacherDevis(resultat.payload, planMulti.structures);
-  const exportResume = resumerExport(dernier, maintenant);
-  const blocage = evaluerBlocageCreation(projet, exportResume);
   const hashEnvoye = exportResume?.statut === "created" ? exportResume.payload_hash : null;
   return {
     http: 200,
@@ -375,6 +394,9 @@ export async function reconstruireDevis({ projectId, depot, progbat, maintenant 
       structures_multi: planMulti.structures,
       multi_ouvrages: (multis || []).map((m) => ({ id: m.id, libelle_commercial: m.libelle_commercial, lot_affichage: m.lot_affichage, zone: m.zone, principal_ligne_id: m.principal_ligne_id, ajustement_ht: m.ajustement_ht, ordre: m.ordre })),
       projectId,
+      // Avenant : { mode: "avenant", libelle « Sera envoyé comme avenant de l'affaire #… — … », businessId, yardId… }
+      // ou { mode: "bloque", code, message } ; null pour un devis classique.
+      avenant,
       logement_reference: str(projet.logement_reference) || null,
       valide: resultat.valide,
       apercu: resultat.apercu,

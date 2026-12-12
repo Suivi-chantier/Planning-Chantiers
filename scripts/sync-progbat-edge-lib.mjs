@@ -20,12 +20,14 @@ export const CIBLES = Object.freeze({
   "progbat-library-categories": ["codeOuvrage.mjs", "chiffragePricing.mjs", "progbatInventaire.mjs", "progbatCategoryDispatch.mjs"],
   // reglesSaisieProgbat.mjs : la liste unique des règles de saisie (Refonte
   // Opérations, lot 2), lue par construireEnTeteDevis côté serveur aussi.
-  "progbat-quote": ["codeOuvrage.mjs", "chiffragePricing.mjs", "multiOuvrages.mjs", "reglesSaisieProgbat.mjs", "progbatQuotePayload.mjs", "progbatQuoteServeur.mjs"],
+  // progbatAvenant.mjs : le devis d'un avenant part dans l'affaire ProGBat du
+  // chantier initial (projet avenants-en-branche, tâche 6).
+  "progbat-quote": ["codeOuvrage.mjs", "chiffragePricing.mjs", "multiOuvrages.mjs", "reglesSaisieProgbat.mjs", "progbatQuotePayload.mjs", "progbatAvenant.mjs", "progbatQuoteServeur.mjs"],
   // Refonte Opérations, lot 4 : client → chantier ProGBat → acompte (écritures
   // sur bouton, réservées) et lecture du statut des devis (tâche planifiée).
   // cycleVieReprise.mjs : même lecture de l'étape « Devis signé » que la fiche.
   // progbatNomPrenom.mjs : découpage « NOM Prénom » d'un client ProGBat (07/11).
-  "progbat-operations": ["progbatNomPrenom.mjs", "reglesSaisieProgbat.mjs", "cycleVieReprise.mjs", "progbatStatutDevis.mjs", "progbatAutomatisation.mjs"],
+  "progbat-operations": ["progbatNomPrenom.mjs", "reglesSaisieProgbat.mjs", "cycleVieReprise.mjs", "progbatStatutDevis.mjs", "progbatAvenant.mjs", "progbatAutomatisation.mjs"],
   // progbatDevis.mjs : lecture seule de tous les devis ProGBat (tableau
   // d'avancement des situations, tâche 1a-bis), action « devis ».
   "progbat-devis-statut-cron": ["progbatNomPrenom.mjs", "progbatStatutDevis.mjs", "progbatDiagnosticLot4.mjs", "progbatDevis.mjs"],
