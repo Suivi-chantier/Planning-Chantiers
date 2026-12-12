@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-12",
+    type: "amelioration",
+    titre: "Opérations et fiche chantier sur téléphone : onglets toujours à portée de doigt, retour à la liste là où on l'avait laissée",
+    pages: [{ id: "operations", label: "Opérations" }, { id: "chantiers", label: "Fiche chantier (via Opérations)" }],
+    quoi: "Sur téléphone, une opération ou une fiche chantier pouvait s'ouvrir au milieu de la page (à la hauteur où l'on avait laissé la liste), la barre d'onglets disparaissait dès qu'on descendait dans une longue fiche, le retour à la liste repartait tout en haut, et plusieurs petits boutons (Retour, Modifier, Marquer perdu, Valider / Joindre sur les étapes du cycle de vie, Corriger à la main sur le QCD, Lier un CR, flèches de l'agrandissement des photos) étaient trop petits pour le doigt. Le bas des pages était aussi caché par la bulle « Mes tâches ».",
+    comment: "Rien à faire. Une opération ou une fiche chantier s'ouvre toujours en haut. En descendant, la barre d'onglets (Tableau de bord, Facturation, Financier, Photo, Suivi terrain…) reste collée en haut de l'écran : on change d'onglet d'un doigt, et le nouvel onglet s'affiche depuis son début. En revenant à la liste, on retrouve l'endroit où on l'avait quittée. Les petits boutons sont plus hauts sur téléphone. Sur ordinateur, l'affichage ne change pas ; seule correction visible : une fiche ouverte depuis le bas de la liste des chantiers s'affiche désormais depuis son en-tête.",
+  },
+  {
+    date: "2026-12-12",
     type: "correctif",
     titre: "Planning sur téléphone : toute la page défile, la liste des chantiers n'est plus coincée sous le bandeau",
     pages: [{ id: "planning", label: "Planning" }],
