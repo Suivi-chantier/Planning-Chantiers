@@ -77,8 +77,14 @@ export function ongletInitialOperations(compteurs = {}, demande = null) {
 // le droit d'accès à la page est inchangé. « planning-mensuel » (même jour) :
 // onglet « Mois » du Planning semaine (OngletsPlanning.jsx). « commandes » (même
 // jour) : la page ne sert plus, retirée du menu (les documents se saisissent et
-// se corrigent dans « Scanner un document »).
-export const PAGES_HORS_MENU = Object.freeze(["chantiers", "phasage-v2", "planning-mensuel", "commandes"]);
+// se corrigent dans « Scanner un document »). « guide-ouvrages », « alertes »,
+// « retours-terrain », « suggestions-mat » (même jour) : pages qui ne servent
+// pas, retirées du menu ; elles restent ouvrables par lien (blocs du tableau
+// de bord, journal des mises à jour), droits d'accès inchangés.
+export const PAGES_HORS_MENU = Object.freeze([
+  "chantiers", "phasage-v2", "planning-mensuel", "commandes",
+  "guide-ouvrages", "alertes", "retours-terrain", "suggestions-mat",
+]);
 
 export function estPageDuMenu(pageId) {
   return !PAGES_HORS_MENU.includes(pageId);

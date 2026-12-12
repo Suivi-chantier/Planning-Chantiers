@@ -81,8 +81,10 @@ export const MODELE_CONDUCTEUR_TRAVAUX = deepFreeze({
   },
   jeudi: {
     theme: "Tournée des chantiers et anticipation",
-    accueil: "alertes",
-    devant: ["alertes", "retours-terrain", "planning"],
+    // Alertes et Retours du terrain retirés du menu (12/12/2026) : le jeudi
+    // s'ouvre sur Opérations ; le bloc « tournée des chantiers » garde ses liens.
+    accueil: "operations",
+    devant: ["operations", "planning"],
     rendez_vous: [],
     blocs: ["tournee_chantiers"],
   },
