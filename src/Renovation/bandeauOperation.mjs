@@ -21,6 +21,7 @@
 // Les montants sont mis en forme par les fonctions passées en paramètre (les
 // mêmes que celles des onglets) : ce module ne choisit aucun arrondi.
 import { ecartMarges, santeEcartMarges } from "./phasageKpi.mjs";
+import { RAISON_MONTANT_SOUS_TRAITE_ABSENT } from "../chantierFinance.mjs";
 
 export const TONS_BANDEAU_OP = Object.freeze({
   NEUTRE: "neutre", OK: "ok", ATTENTION: "attention", ALERTE: "alerte", INCONNU: "inconnu",
@@ -108,7 +109,8 @@ export function tuilesBandeauOperation({ charge = false, agg = null, eur = Strin
     const sante = santeEcartMarges(ecart, a.margeProbable);
     tuiles.push({
       cle: "marges", libelle: "Marge prévue → probable",
-      valeur: `${eur(a.margePrev)} → ${eur(a.margeProbable)}`,
+      // Chantier sous-traité sans montant : la raison, jamais 0 €.
+      valeur: `${a.margePrev == null ? RAISON_MONTANT_SOUS_TRAITE_ABSENT : eur(a.margePrev)} → ${a.margeProbable == null ? RAISON_MONTANT_SOUS_TRAITE_ABSENT : eur(a.margeProbable)}`,
       tonValeur: a.margeProbable < 0 ? T.ALERTE : T.NEUTRE,
       sous: ecart == null
         ? "Écart non calculable (une des deux marges manque)"

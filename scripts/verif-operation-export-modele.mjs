@@ -865,7 +865,7 @@ test("agregerOperation : marge à terminaison de l'opération = somme des logeme
   const page = readFileSync(new URL("../src/Renovation/PageOperations.jsx", import.meta.url), "utf8");
   assert.ok(page.includes('label="Marge à terminaison"') && page.indexOf('label="Marge à terminaison"') < page.indexOf('label="Marge probable"'),
     "case « Marge à terminaison » juste avant la marge probable");
-  assert.ok(page.includes("<th style={th}>Marge à terminaison</th>") && page.includes("eur(agg.margeATerminaison)") && page.includes("eur(b.margeATerminaison)"),
+  assert.ok(page.includes("<th style={th}>Marge à terminaison</th>") && page.includes("eurMarge(agg.margeATerminaison)") && page.includes("eurMarge(b.margeATerminaison)"),
     "colonne « Marge à terminaison » dans le tableau des logements, total compris");
 });
 

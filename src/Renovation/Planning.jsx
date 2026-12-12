@@ -16,6 +16,8 @@ import { supabase } from "../supabase";
 import { JOURS, emptyCell, parseTachesFromPlanifie, getCurrentWeek, getTodayJour, getWeekId, getBranchAccent, FONT, RADIUS, SHADOW } from "../constants";
 import { useIsMobile } from "./Navigation";
 import { filtrerChantiersActifs } from "./chantierActif";
+import { lignesPlanningSemaine, barresSousTraitants, barresDeLaPeriode, barresDuJour, celluleRemplie, EXPLICATION_HISTORIQUE } from "./planningSousTraitant";
+import { useNomsSousTraitants } from "./useNomsSousTraitants";
 import { Icon } from "../ui";
 import { CARD_SHADOW, MobileSection, MobileHero, HeroTuile, HERO } from "../mobileUI";
 import { resumeSemainePlanning, niveauHeuresOuvrier, resumeHeuresOuvriers } from "./accueilPlanning.js";
@@ -58,7 +60,16 @@ const toIsoDate = (d) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2
 function PagePlanning({ chantiers: chantiersAll, ouvriers, ouvrierEmails, vehicules = [], cells, setCells, commandes, setCommandes, notesData, setNotesData, weekId, view, setView, year, week, setYear, setWeek, T, branch = "renovation" }) {
   // Un chantier marqué "Terminé" (dans la page Chantiers) disparaît du planning hebdo.
   // Règle unique : estChantierActif() (src/Renovation/chantierActif.mjs).
-  const chantiers = useMemo(() => filtrerChantiersActifs(chantiersAll), [chantiersAll]);
+  const chantiersActifs = useMemo(() => filtrerChantiersActifs(chantiersAll), [chantiersAll]);
+  // Chantiers sous-traités (tâche 7, planningSousTraitant.mjs) : plus de ligne
+  // où affecter nos ouvriers ; une ligne déjà remplie cette semaine reste
+  // (historique, sans nouvelle affectation) ; à la place, une barre en lecture
+  // seule « Sous-traitant <nom> — <chantier> » sur les dates d'intervention.
+  // Sans chantier sous-traité : `chantiers` === liste des chantiers actifs.
+  const { lignes: chantiers, historique: lignesHistorique } = useMemo(
+    () => lignesPlanningSemaine({ chantiers: chantiersActifs, cells, jours: JOURS }), [chantiersActifs, cells]);
+  const { nomsParId: nomsSousTraitants, erreur: erreurSousTraitants } = useNomsSousTraitants(chantiersAll);
+  const sousTraitants = useMemo(() => barresSousTraitants({ chantiers: chantiersAll, nomsParId: nomsSousTraitants }), [chantiersAll, nomsSousTraitants]);
   const isMobile = useIsMobile();
   const acc = getBranchAccent(branch);
   // Vue forcée à "planifie" — les vues "réel" et "bilan" ont été retirées
@@ -100,6 +111,20 @@ function PagePlanning({ chantiers: chantiersAll, ouvriers, ouvrierEmails, vehicu
   const getDateDuJour = (dayIndex) => getDateJourSemaine(year, week, dayIndex);
   // Date ISO d'un jour de la semaine affichée (« Lundi » → "2026-10-26").
   const dateISODuJour = (jour) => { const i = JOURS.indexOf(jour); return i < 0 ? null : toIsoDate(getDateDuJour(i)); };
+  // Barres « Sous-traitant » qui touchent la semaine affichée (lecture seule).
+  const barresSemaine = barresDeLaPeriode(sousTraitants.barres, JOURS.map(j => ({ jour: j, date: dateISODuJour(j) })));
+  const estHistorique = (cId) => lignesHistorique.has(String(cId));
+  const fmtJourCourt = (iso) => { const [y, m, d] = iso.split("-").map(Number); return `${d} ${MOIS_COURTS[m - 1]} ${y}`; };
+  const titreBarre = (b) => `${b.libelle}\nIntervention du ${fmtJourCourt(b.debut)} au ${fmtJourCourt(b.fin)}.\nLecture seule : chantier réalisé par un sous-traitant, pas d'affectation de nos ouvriers.`;
+  // Chantiers sous-traités sans barre (dates manquantes) + lecture des noms en échec.
+  const renderSansDates = (marge) => (sousTraitants.sansDates.length > 0 || erreurSousTraitants) && (
+    <div data-planning-sous-traitants-sans-dates style={{ margin: marge, fontSize: 11.5, color: T.textMuted, lineHeight: 1.5 }}>
+      {sousTraitants.sansDates.length > 0 && (
+        <div>Sous-traités sans barre dans le planning : {sousTraitants.sansDates.map(x => `${x.libelle} (${x.raison})`).join(" · ")}</div>
+      )}
+      {erreurSousTraitants && <div style={{ color: "#b27416" }}>{erreurSousTraitants}</div>}
+    </div>
+  );
 
   // ── CR-6C : « X % des lignes de la semaine liées au phasage ». Même fonction
   //    que la page « Qualité des comptes rendus » (liaisonPlanningV1) : toutes
@@ -277,6 +302,9 @@ function PagePlanning({ chantiers: chantiersAll, ouvriers, ouvrierEmails, vehicu
   }, [weekId, cells, commandes, cibleReplan]);
 
   const openModal = (cId, jour, { lierUid = null } = {}) => {
+    // Chantier passé en sous-traitance (ligne historique) : une case vide ne
+    // s'ouvre plus — aucune nouvelle affectation de nos ouvriers.
+    if (estHistorique(cId) && !celluleRemplie(cells[`${cId}_${jour}`])) return;
     setModal({ cId, jour, lierUid });
     const existing = cells[`${cId}_${jour}`] || emptyCell();
     const taches = parseTachesFromPlanifie(existing.planifie, existing.taches)
@@ -743,7 +771,9 @@ function PagePlanning({ chantiers: chantiersAll, ouvriers, ouvrierEmails, vehicu
             {(() => {
               const isFilled = (cc) => { const cl = getCell(cc.id, mobileDay); return cl.planifie || cl.reel || cl.ouvriers?.length > 0 || cl.vehicules?.length > 0; };
               const actifs = chantiers.filter(isFilled);
-              const vides  = chantiers.filter(cc => !isFilled(cc));
+              // Ligne historique (chantier passé en sous-traitance) : jamais dans « À planifier ».
+              const vides  = chantiers.filter(cc => !isFilled(cc) && !estHistorique(cc.id));
+              const barresJour = barresDuJour(barresSemaine, dateISODuJour(mobileDay));
               const renderCard = (c) => {
               const cell = getCell(c.id, mobileDay);
               const filled = cell.planifie || cell.reel || cell.ouvriers?.length > 0 || cell.vehicules?.length > 0;
@@ -770,6 +800,11 @@ function PagePlanning({ chantiers: chantiersAll, ouvriers, ouvrierEmails, vehicu
                     }}>
                       {c.nom}
                     </div>
+                    {estHistorique(c.id) && (
+                      <span title={EXPLICATION_HISTORIQUE} style={{ fontSize:10.5, fontWeight:800, color:T.textMuted, flexShrink:0 }}>
+                        sous-traité · historique
+                      </span>
+                    )}
                     {filled && taches.length > 0 && (
                       <span style={{ fontSize:10.5, fontWeight:800, color:T.textMuted, flexShrink:0 }}>
                         {taches.length} tâche{taches.length > 1 ? "s" : ""}
@@ -834,19 +869,34 @@ function PagePlanning({ chantiers: chantiersAll, ouvriers, ouvrierEmails, vehicu
                 </div>
               );
               };
-              if (chantiers.length === 0) return (
-                <div style={{ textAlign:"center", padding:"40px 20px", color:T.textMuted, fontSize:14 }}>
-                  Aucun chantier configuré.
+              const renderBarreMobile = (b) => (
+                <div key={`st-${b.chantierId}`} data-planning-barre-sous-traitant title={titreBarre(b)} style={{
+                  background: `repeating-linear-gradient(135deg, ${(b.couleur || "#888888")}14 0 8px, transparent 8px 16px)`,
+                  border: `1px dashed ${(b.couleur || "#888888")}88`, borderLeft: `5px solid ${b.couleur || "#888888"}`,
+                  borderRadius: 14, padding: "10px 13px", display:"flex", flexDirection:"column", gap:3, cursor:"default",
+                }}>
+                  <div style={{ fontWeight:800, fontSize:13, color:T.text, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{b.libelle}</div>
+                  <div style={{ fontSize:11.5, color:T.textMuted }}>Lecture seule · intervention du {fmtJourCourt(b.debut)} au {fmtJourCourt(b.fin)}</div>
                 </div>
+              );
+              if (chantiers.length === 0 && barresJour.length === 0) return (
+                <>
+                  <div style={{ textAlign:"center", padding:"40px 20px", color:T.textMuted, fontSize:14 }}>
+                    Aucun chantier configuré.
+                  </div>
+                  {renderSansDates("0")}
+                </>
               );
               return (
                 <>
-                  {actifs.length === 0 && (
+                  {actifs.length === 0 && barresJour.length === 0 && (
                     <div style={{ textAlign:"center", padding:"6px 12px 2px", color:T.textMuted, fontSize:13, lineHeight:1.5 }}>
                       Rien de planifié ce jour. Déplie « À planifier » pour assigner un chantier.
                     </div>
                   )}
                   {actifs.map(renderCard)}
+                  {barresJour.map(renderBarreMobile)}
+                  {renderSansDates("0")}
                   {vides.length > 0 && (
                     <MobileSection T={T} accent="#94a3b8" icon={Plus} title="À planifier" summary={vides.length} defaultOpen={actifs.length === 0}>
                       <div style={{ display:"flex", flexDirection:"column", gap:6 }}>
@@ -1010,6 +1060,11 @@ function PagePlanning({ chantiers: chantiersAll, ouvriers, ouvrierEmails, vehicu
                     padding:"10px 8px", gap:5,
                   }}>
                     <span>{c.nom}</span>
+                    {estHistorique(c.id) && (
+                      <span title={EXPLICATION_HISTORIQUE} style={{ fontSize: 9.5, fontWeight: 700, letterSpacing: .3, textTransform: "none", opacity: .9 }}>
+                        sous-traité · historique
+                      </span>
+                    )}
                     <div style={{ display:"flex", gap:6, opacity:.85 }}>
                       {commandes[c.id]?.trim() && <Icon as={Package}    size={11}/>}
                       {notesData[c.id]?.trim() && <Icon as={StickyNote} size={11}/>}
@@ -1023,7 +1078,8 @@ function PagePlanning({ chantiers: chantiersAll, ouvriers, ouvrierEmails, vehicu
                     const displayTaches = getDisplayTaches(cell);
                     return (
                       <div key={jour} className={`cell ${filled ? "filled" : ""} cell-with-agenda`} onClick={() => openModal(c.id, jour)}
-                        style={{ position:"relative" }}>
+                        title={!filled && estHistorique(c.id) ? EXPLICATION_HISTORIQUE : undefined}
+                        style={{ position:"relative", ...(!filled && estHistorique(c.id) ? { cursor:"default", opacity:.5 } : {}) }}>
                         {filled ? (
                           <>
                             <div style={{ fontSize:12, lineHeight:1.5, color: T.text, display:"flex", flexDirection:"column", gap:2 }}>
@@ -1034,7 +1090,7 @@ function PagePlanning({ chantiers: chantiersAll, ouvriers, ouvrierEmails, vehicu
                                       style={{ width:6, height:6, borderRadius:"50%", background:"#f5a623", flexShrink:0, marginTop:6 }}/>
                                   )}
                                   <span style={{ flex:1, minWidth:0, whiteSpace:"pre-wrap", wordBreak:"break-word" }}>{tache.text}</span>
-                                  <button
+                                  {!estHistorique(c.id) && <button
                                     className="tache-move-btn"
                                     title="Déplacer vers un autre jour ou une autre semaine"
                                     onClick={(e) => {
@@ -1048,7 +1104,7 @@ function PagePlanning({ chantiers: chantiersAll, ouvriers, ouvrierEmails, vehicu
                                       opacity:0, pointerEvents:"none", transition:"opacity .15s",
                                     }}>
                                     <Icon as={ArrowRightLeft} size={11}/>
-                                  </button>
+                                  </button>}
                                 </div>
                               )) : <span style={{ color:T.emptyColor }}>—</span>}
                             </div>
@@ -1092,7 +1148,7 @@ function PagePlanning({ chantiers: chantiersAll, ouvriers, ouvrierEmails, vehicu
                               <Icon as={Calendar} size={11}/>
                             </a>
                           </>
-                        ) : (
+                        ) : estHistorique(c.id) ? null : (
                           <div className="cell-add-hint" style={{
                             position:"absolute", inset:0, display:"flex", alignItems:"center", justifyContent:"center",
                             opacity:0, transition:"opacity .15s", color: T.textMuted,
@@ -1106,9 +1162,37 @@ function PagePlanning({ chantiers: chantiersAll, ouvriers, ouvrierEmails, vehicu
                 </div>
               );
               };
+              // Barres « Sous-traitant » (lecture seule) : un chantier sous-traité
+              // n'a plus de ligne où affecter nos ouvriers.
+              const renderBarre = (b) => (
+                <div key={`st-${b.chantierId}`} data-planning-barre-sous-traitant style={{
+                  display:"grid", gridTemplateColumns:`160px repeat(${JOURS.length},minmax(140px,1fr))`,
+                  gap:5, marginBottom:5, minWidth:860,
+                }}>
+                  <div title={titreBarre(b)} style={{
+                    border: `1px dashed ${(b.couleur || "#888888")}99`, borderLeft: `4px solid ${b.couleur || "#888888"}`,
+                    borderRadius: `${RADIUS.lg}px 0 0 ${RADIUS.lg}px`, color: T.textSub,
+                    display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center",
+                    textAlign:"center", fontWeight:700, fontSize: FONT.xs.size + 1, padding:"8px 6px", gap:2,
+                  }}>
+                    <span>{b.libelle}</span>
+                    <span style={{ fontSize: 9.5, fontWeight: 600, color: T.textMuted }}>lecture seule</span>
+                  </div>
+                  {JOURS.map(jour => b.parJour[jour] ? (
+                    <div key={jour} title={titreBarre(b)} style={{
+                      background: `repeating-linear-gradient(135deg, ${(b.couleur || "#888888")}22 0 8px, ${(b.couleur || "#888888")}0d 8px 16px)`,
+                      border: `1px dashed ${(b.couleur || "#888888")}88`, borderRadius: RADIUS.sm,
+                      display:"flex", alignItems:"center", justifyContent:"center", padding:"6px 8px",
+                      fontSize: 11, fontWeight: 700, color: T.textSub, textAlign:"center", cursor:"default",
+                    }}>{b.libelle}</div>
+                  ) : <div key={jour}/>)}
+                </div>
+              );
               return (
                 <>
                   {actifs.map(renderRow)}
+                  {barresSemaine.map(renderBarre)}
+                  {renderSansDates("4px 0 8px")}
                   {vides.length > 0 && (
                     <div style={{ minWidth: 860, marginTop: 6 }}>
                       <button onClick={() => setShowEmptyWeek(s => !s)} style={{

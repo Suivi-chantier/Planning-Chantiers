@@ -15,7 +15,7 @@
 // Module PUR : aucune dépendance Supabase, aucune horloge, aucun effet de bord.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { margePrevueDevisReleve, eurParHeureDevis, normaliserSeuilsMarges } from "../chantierFinance.mjs";
+import { margePrevueDevisReleve, eurParHeureDevis, normaliserSeuilsMarges, sousTraitanceDuReleve, RAISON_MONTANT_SOUS_TRAITE_ABSENT } from "../chantierFinance.mjs";
 import { MOTIF_LOT_EN_DERIVE, MOTIF_HEURES_SANS_LOT, MOTIF_DEPASSEMENT_ENVELOPPE } from "./pointsAttentionV1.mjs";
 
 export const BILAN_PERIODE_VERSION = "v3";
@@ -278,7 +278,10 @@ export function syntheseChantiersV3({ releves, chantiers, bornes, periode, alert
     // compte aucun matériau, elle est trop belle. Le chiffre reste celui du
     // Phasage, mais il est signalé, sans écart calculé, et sort du total du
     // bandeau.
-    const margeDevisSansMateriaux = margeDevis != null && vendu > 0 && num(fin?.mat_prev) === 0;
+    // Chantier sous-traité (tâche 5) : marge devis = vendu − montant
+    // sous-traité ; sans montant, la raison s'affiche à la place du chiffre.
+    const sousTraitance = fin ? sousTraitanceDuReleve(fin) : null;
+    const margeDevisSansMateriaux = !sousTraitance && margeDevis != null && vendu > 0 && num(fin?.mat_prev) === 0;
     const ecartDevis = margeProbable != null && margeDevis != null && !margeDevisSansMateriaux ? round2(margeProbable - margeDevis) : null;
     const repereDevis = eurParHeureDevis(vendu, v(fin, "heures_vendues"));
     const margeTerminaison = v(fin, "marge_terminaison");
@@ -300,6 +303,7 @@ export function syntheseChantiersV3({ releves, chantiers, bornes, periode, alert
       margeDevis: margeDevis == null ? null : round2(margeDevis),
       margeDevisPct: pctSurV3(margeDevis, vendu),
       margeDevisSansMateriaux,
+      ...(sousTraitance ? { sousTraite: true, raisonMargeDevis: margeDevis == null ? RAISON_MONTANT_SOUS_TRAITE_ABSENT : null } : {}),
       ecartDevis,
       evolutionMargeProbable,
       budgetRestant: v(fin, "budget_restant"),

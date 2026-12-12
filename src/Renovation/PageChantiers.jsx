@@ -29,7 +29,7 @@ import {
   heuresReellesComparablesOuvrage as cfHeuresComparablesOuvrage,
   heuresHorsDevisOuvrage as cfHeuresHorsDevisOuvrage,
 } from "../chantierFinance";
-import { tauxFGALaDate as tauxFGALaDateHD } from "../chantierFinance";
+import { tauxFGALaDate as tauxFGALaDateHD, MENTION_HEURES_SOUS_TRAITE } from "../chantierFinance";
 import { syntheseHorsDevisChantierV2, texteHorsDevisV2 } from "./horsDevisV2";
 // QCD (Point 2a) : calculs du triangle Qualité/Coût/Délai — module dédié,
 // indépendant des anciennes formules de la page Dashboard Analyse (jugées
@@ -1562,7 +1562,7 @@ function totalLignes(lignes) {
     (s, l) => s + (parseFloat(l.prix_total) || ((parseFloat(l.prix_unitaire) || 0) * (parseFloat(l.quantite) || 0)) || 0), 0);
 }
 
-function calcFinances(phasage, tauxHoraires = {}, pointagesIndexes = {}, extraStats = {}, pointagesChantier = [], commandeLignes = [], tauxMOPrev = 0, tauxFG = null, achatsTermines = [], contexteMarges = {}) {
+function calcFinances(phasage, tauxHoraires = {}, pointagesIndexes = {}, extraStats = {}, pointagesChantier = [], commandeLignes = [], tauxMOPrev = 0, tauxFG = null, achatsTermines = [], contexteMarges = {}, chantier = null) {
   const ouvrages = phasage?.ouvrages || [];
   const hasV2 = ouvrages.length > 0;
   if (!hasV2 && !phasage?.plan_travaux) return { coutMO: 0, coutMat: 0, fg: 0, coutTotal: 0, prixVendu: 0, marge: 0, margePct: 0, ecartVendu: null, fin: null };
@@ -1578,6 +1578,8 @@ function calcFinances(phasage, tauxHoraires = {}, pointagesIndexes = {}, extraSt
       phasage, pointages: pointagesChantier, commandeLignes, tauxHoraires, tauxMOPrev, lots: contexteMarges.lots || [],
       tauxFG, aujourdhui: new Date().toISOString().slice(0, 10), achatsTermines,
       seuilsMarges: contexteMarges.seuilsMarges || null, derivesHistoriques: contexteMarges.derivesHistoriques || null,
+      // Chantier sous-traité (tâche 5) : marges contre le montant du contrat.
+      chantier,
     });
     const b = fin.brut;
     return {
@@ -2357,7 +2359,7 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
   // Rechargement après une écriture du bloc Facturation (insert, encaissement,
   // suppression) : une seule source, la base — on ne recopie pas l'état local.
   const rechargerFactures = async () => setRechargeFactures(n => n + 1);
-  const finances         = selectedPhasage ? calcFinances(selectedPhasage, tauxHoraires, ptsIndexSelected, extraSelected, pointagesChantierSelected, commandeLignesSelected, tauxMOPrev, tauxFG, achatsParCh[selectedPhasage.chantier_id] || [], contexteMarges) : null;
+  const finances         = selectedPhasage ? calcFinances(selectedPhasage, tauxHoraires, ptsIndexSelected, extraSelected, pointagesChantierSelected, commandeLignesSelected, tauxMOPrev, tauxFG, achatsParCh[selectedPhasage.chantier_id] || [], contexteMarges, selectedChantier) : null;
   const adresseGeo       = selected ? chantierAdresses[selected] : null;
 
   // ─── DOSSIER DE PRÉPARATION (PDF papier pour l'équipe) ──────────────────────
@@ -3224,7 +3226,7 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
             if (!ph) return;
             const ptsCh = pointages.filter(p => p.chantier_id === ph.chantier_id);
             const cmdCh = commandeLignes.filter(l => l.chantier_id === ph.chantier_id);
-            const f = calcFinances(ph, tauxHoraires, indexPointagesParTache(ptsCh), sumLibreEtIndirect(ptsCh), ptsCh, cmdCh, tauxMOPrev, tauxFG, achatsParCh[ph.chantier_id] || [], contexteMarges);
+            const f = calcFinances(ph, tauxHoraires, indexPointagesParTache(ptsCh), sumLibreEtIndirect(ptsCh), ptsCh, cmdCh, tauxMOPrev, tauxFG, achatsParCh[ph.chantier_id] || [], contexteMarges, c);
             caTotal += f.prixVendu || 0;
             margeTotal += f.marge || 0;
           });
@@ -3330,7 +3332,7 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
               const ptsIdx  = indexPointagesParTache(ptsCh);
               const extras  = sumLibreEtIndirect(ptsCh);
               const cmdCh   = phasage ? commandeLignes.filter(l => l.chantier_id === phasage.chantier_id) : [];
-              const fin     = phasage ? calcFinances(phasage, tauxHoraires, ptsIdx, extras, ptsCh, cmdCh, tauxMOPrev, tauxFG, achatsParCh[phasage.chantier_id] || [], contexteMarges) : null;
+              const fin     = phasage ? calcFinances(phasage, tauxHoraires, ptsIdx, extras, ptsCh, cmdCh, tauxMOPrev, tauxFG, achatsParCh[phasage.chantier_id] || [], contexteMarges, chantier) : null;
               const photo   = photoMap[chantier.id];
               const statut  = getStatut(chantier, phasage);
 
@@ -3476,9 +3478,14 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
 
           // Cases : valeurs DÉJÀ calculées par la fiche et ses onglets.
           const margePrevRensBandeau = !!budgetChantier && budgetChantier.prixVendu > 0;
+          // Chantier sous-traité (tâche 5) : marge prévue du module (vendu −
+          // montant sous-traité), ou la raison s'il manque le montant.
+          const stBandeau = finances?.fin?.sousTraitance || null;
           const tuiles = tuilesBandeauFicheChantier({
             charge: !loading, aPhasage: !!selectedPhasage, finances, avancement, eur: fmt,
-            margePrevue: { renseigne: margePrevRensBandeau, valeur: margePrevRensBandeau ? budgetChantier.margePrev : null },
+            margePrevue: stBandeau
+              ? { renseigne: finances.fin.margePrev.renseigne, valeur: finances.fin.brut.margePrevChantier, raison: stBandeau.raison }
+              : { renseigne: margePrevRensBandeau, valeur: margePrevRensBandeau ? budgetChantier.margePrev : null },
             production: { pret: productionFiche.pret, erreur: productionFiche.erreur, serie: productionFiche.production },
             facturation: {
               pret: !lectureFact.progbat.chargement && facturesLuesPour === cvChantierId,
@@ -4073,7 +4080,13 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
           const driftH = totalHeures.vendues > 0 ? (totalHeures.reelles / totalHeures.vendues) * 100 : null;
           const colH = driftH == null ? null : driftH > 120 ? "#ef4444" : driftH > 100 ? "#f59e0b" : "#22c55e";
           const sousHeures = `${fmtH(totalHeures.reelles)}h réelles / ${fmtH(totalHeures.vendues)}h prévues${totalHeures.horsDevis > 0 ? ` + ${fmtH(totalHeures.horsDevis)}h hors devis` : ""}`;
-          const margePrevRens = !!budgetChantier && budgetChantier.prixVendu > 0;
+          // Chantier sous-traité (tâche 5) : marge prévue, probable et heures
+          // lues dans le module (Donnee de computeChantierFinance), jamais 0 €.
+          const stFiche = finances.fin?.sousTraitance || null;
+          const margePrevRens = stFiche ? finances.fin.margePrev.renseigne : !!budgetChantier && budgetChantier.prixVendu > 0;
+          const margePrevValeur = stFiche ? finances.fin.brut.margePrevChantier : budgetChantier?.margePrev;
+          const margePrevTexte = stFiche ? finances.fin.margePrev.valeurTexte : margePrevRens ? fmt(budgetChantier.margePrev) : "—";
+          const margeProbTexte = stFiche ? finances.fin.margeProbable.valeurTexte : fmt(finances.margeProbable);
           const couleurMargeAv = finances.marge >= 0 ? "#22c55e" : "#e15a5a";
           const cartes = {
             venduHT: (
@@ -4083,10 +4096,10 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
                 sub={finances.fin ? "Somme des ouvrages" : "Vendu au client"}/>
             ),
             margePrev: (
-              <KpiCard T={T} icon={TrendingUp} iconColor={margePrevRens ? (budgetChantier.margePrev >= 0 ? "#22c55e" : "#e15a5a") : icoNeutre}
+              <KpiCard T={T} icon={TrendingUp} iconColor={margePrevRens ? (margePrevValeur >= 0 ? "#22c55e" : "#e15a5a") : icoNeutre}
                 label="Marge prévisionnelle"
-                value={margePrevRens ? fmt(budgetChantier.margePrev) : "—"}
-                sub={margePrevRens ? `Coût ${fmt(budgetChantier.coutTotalPrev)} vs ${fmt(budgetChantier.prixVendu)}` : "Prix vendu non renseigné dans le phasage"}/>
+                value={margePrevTexte}
+                sub={stFiche ? finances.fin.margePrev.sousLabel : margePrevRens ? `Coût ${fmt(budgetChantier.coutTotalPrev)} vs ${fmt(budgetChantier.prixVendu)}` : "Prix vendu non renseigné dans le phasage"}/>
             ),
             coutMO: (
               <KpiCard T={T} icon={HardHat} iconColor="#60a5fa" label="Coût main d'œuvre"
@@ -4109,20 +4122,20 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
                 label={finances.fin ? "Marge à l'avancement" : "Marge brute"}
                 value={fmt(finances.marge)}
                 sub={finances.fin
-                  ? `${finances.margePct.toFixed(1)}% de la production · probable ${fmt(finances.margeProbable)}${finances.repris ? " · chantier repris" : ""}`
+                  ? `${finances.margePct.toFixed(1)}% de la production · probable ${margeProbTexte}${finances.repris ? " · chantier repris" : ""}`
                   : `${finances.margePct.toFixed(1)}% du marché`}/>
             ),
             margeProbable: finances.fin ? (
               <KpiCard T={T} icon={finances.margeProbable >= 0 ? TrendingUp : TrendingDown} iconColor={icoNeutre}
                 accent={finances.margeProbable < 0 ? "#e15a5a" : null}
-                label="Marge probable" value={fmt(finances.margeProbable)}
-                sub="si on continue au rythme actuel"/>
+                label="Marge probable" value={margeProbTexte}
+                sub={stFiche ? finances.fin.margeProbable.sousLabel : "si on continue au rythme actuel"}/>
             ) : null,
             heures: (
               <KpiCard T={T} icon={Clock} iconColor={colH || icoNeutre} accent={colH}
                 label="Total chantier (heures)"
-                value={driftH == null ? "—" : `${driftH.toFixed(0)}%`}
-                sub={driftH == null ? `${sousHeures} · dérive non calculable : aucune heure prévue` : sousHeures}/>
+                value={stFiche || driftH == null ? "—" : `${driftH.toFixed(0)}%`}
+                sub={stFiche ? `${fmtH(totalHeures.reelles)}h réelles · ${MENTION_HEURES_SOUS_TRAITE}` : driftH == null ? `${sousHeures} · dérive non calculable : aucune heure prévue` : sousHeures}/>
             ),
           };
           return (
@@ -4139,16 +4152,16 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
                       sub="non calculable : ancien phasage, sans ouvrages"/>
                   )}
                   <KpiMargePrevueProbable T={T}
-                    couleurIcone={margePrevRens ? (budgetChantier.margePrev >= 0 ? "#22c55e" : "#e15a5a") : icoNeutre}
-                    prevue={{ valeur: margePrevRens ? budgetChantier.margePrev : null, renseigne: margePrevRens,
-                      texte: margePrevRens ? fmt(budgetChantier.margePrev) : "—" }}
-                    probable={{ valeur: finances.fin ? finances.margeProbable : null, renseigne: !!finances.fin,
-                      texte: finances.fin ? fmt(finances.margeProbable) : "—" }}/>
+                    couleurIcone={margePrevRens ? (margePrevValeur >= 0 ? "#22c55e" : "#e15a5a") : icoNeutre}
+                    prevue={{ valeur: margePrevRens ? margePrevValeur : null, renseigne: margePrevRens,
+                      texte: margePrevTexte }}
+                    probable={{ valeur: finances.fin ? finances.margeProbable : null, renseigne: !!finances.fin && finances.margeProbable != null,
+                      texte: finances.fin ? margeProbTexte : "—" }}/>
                   {/* « Heures » = le total des heures par ouvrage (bloc du bas)
                       (mêmes heures, même pourcentage, même couleur). */}
                   <KpiCard T={T} icon={Gauge} iconColor={colH || icoNeutre} accent={colH} label="Heures"
-                    value={driftH == null ? "—" : `${driftH.toFixed(0)}%`}
-                    sub={driftH == null ? `${sousHeures} · dérive non calculable : aucune heure prévue` : sousHeures}/>
+                    value={stFiche || driftH == null ? "—" : `${driftH.toFixed(0)}%`}
+                    sub={stFiche ? `${fmtH(totalHeures.reelles)}h réelles · ${MENTION_HEURES_SOUS_TRAITE}` : driftH == null ? `${sousHeures} · dérive non calculable : aucune heure prévue` : sousHeures}/>
                 </div>
                 {/* Contrôle d'écart : somme des ouvrages vs montant du devis saisi.
                     Un écart signale une donnée à corriger (avenant oublié, ouvrage

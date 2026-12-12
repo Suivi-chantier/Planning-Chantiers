@@ -880,7 +880,12 @@ export function agregerOperation(chantiersOp, finParChantier, statutsConnus = []
     hVendues: 0, hReelles: 0, hHorsDevis: 0, hComparables: 0,
     avNum: 0, avDen: 0,
     statuts: {},
+    // Chantiers sous-traités sans montant de contrat : leur marge prévue (et
+    // à terminaison, probable) est inconnue — le total de l'opération l'est
+    // aussi, jamais compté pour 0.
+    nbMargesInconnues: 0,
   };
+  let prevInconnue = false, termInconnue = false, probInconnue = false;
   (chantiersOp || []).forEach((c) => {
     const statut = statutsConnus.includes(c.statut) ? c.statut : "en_cours";
     t.statuts[statut] = (t.statuts[statut] || 0) + 1;
@@ -896,6 +901,9 @@ export function agregerOperation(chantiersOp, finParChantier, statutsConnus = []
     t.production += b.productionCumulee || 0;
     t.matImputes += b.materiauxImputes || 0;
     t.margeAvancement += b.margeAvancement || 0;
+    if (b.margeATerminaison === null) termInconnue = true;
+    if (b.margeProbable === null) probInconnue = true;
+    if (b.margePrevChantier === null) { prevInconnue = true; t.nbMargesInconnues++; }
     t.margeATerminaison += b.margeATerminaison || 0;
     t.margeProbable += b.margeProbable || 0;
     t.moPrev   += b.moPrevChantier || 0;
@@ -910,15 +918,18 @@ export function agregerOperation(chantiersOp, finParChantier, statutsConnus = []
     t.avNum += (b.avancementChantier || 0) * poids;
     t.avDen += poids;
   });
+  if (prevInconnue) t.margePrev = null;
+  if (termInconnue) t.margeATerminaison = null;
+  if (probInconnue) t.margeProbable = null;
   t.avancement = t.avDen > 0 ? Math.round(t.avNum / t.avDen) : 0;
   t.margePct = t.vendu > 0 ? (t.marge / t.vendu) * 100 : null;
   t.budgetRestant = t.marge;
   // Marge à l'avancement en % de la production (plus du vendu : un chantier
   // peu avancé n'a encore presque rien produit).
   t.margeAvancementPct = t.production > 0 ? (t.margeAvancement / t.production) * 100 : null;
-  t.margeProbablePct = t.vendu > 0 ? (t.margeProbable / t.vendu) * 100 : null;
-  t.margeATerminaisonPct = t.vendu > 0 ? (t.margeATerminaison / t.vendu) * 100 : null;
-  t.margePrevPct = t.vendu > 0 ? (t.margePrev / t.vendu) * 100 : null;
+  t.margeProbablePct = t.vendu > 0 && t.margeProbable != null ? (t.margeProbable / t.vendu) * 100 : null;
+  t.margeATerminaisonPct = t.vendu > 0 && t.margeATerminaison != null ? (t.margeATerminaison / t.vendu) * 100 : null;
+  t.margePrevPct = t.vendu > 0 && t.margePrev != null ? (t.margePrev / t.vendu) * 100 : null;
   // Dérive des heures vendues : même formule que la dérive d'un lot et que
   // `deriveChantier` (computeChantierFinance), sur les sommes de l'opération.
   // null = non calculable (aucune heure vendue ou avancement nul) — jamais 0.

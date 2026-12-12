@@ -205,7 +205,9 @@ function syntheseHtml(synthese) {
     return `<tr>${tete}
       ${celluleAvancement(s)}
       <td class="n">${e(fmtEur(s.vendu))}</td>
-      ${s.margeDevisSansMateriaux
+      ${s.raisonMargeDevis
+        ? `<td class="n gris">${e(s.raisonMargeDevis)}</td>`
+        : s.margeDevisSansMateriaux
         ? `<td class="n" style="color:${couleurSigne(s.margeDevis)}">${e(fmtEurSigne(s.margeDevis))}<div class="gris">sans matériaux prévus</div></td>`
         : celluleMarge(s.margeDevis, s.margeDevisPct)}
       ${celluleMarge(s.margeTerminaison, s.margeTerminaisonPct)}

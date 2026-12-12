@@ -164,9 +164,14 @@ test("7. bandeau MobileHero branché sur les variables de la fiche (aucune nouve
     "onClick={() => setOngletFiche(t.onglet)}",
   ]) assert.ok(bandeau.includes(e), `bandeau : ${e}`);
   // La marge prévue de la carte du Financier est la même expression.
-  assert.match(page, /const margePrevRens = !!budgetChantier && budgetChantier\.prixVendu > 0;/);
-  assert.match(page, /prevue=\{\{ valeur: margePrevRens \? budgetChantier\.margePrev : null, renseigne: margePrevRens,/);
-  assert.ok(!/margePrevChantier/.test(bandeau), "pas la marge du Phasage");
+  assert.match(page, /const margePrevRens = stFiche \? finances\.fin\.margePrev\.renseigne : !!budgetChantier && budgetChantier\.prixVendu > 0;/);
+  assert.match(page, /const margePrevValeur = stFiche \? finances\.fin\.brut\.margePrevChantier : budgetChantier\?\.margePrev;/);
+  assert.match(page, /prevue=\{\{ valeur: margePrevRens \? margePrevValeur : null, renseigne: margePrevRens,/);
+  // Chantier interne : pas la marge du Phasage. Seul un chantier sous-traité
+  // (tâche 5 du projet « Chantiers sous-traités ») lit la marge prévue du
+  // module, dans le bandeau comme dans la carte : vendu − montant sous-traité.
+  assert.equal((bandeau.match(/margePrevChantier/g) || []).length, 1, "marge du module : chantier sous-traité seulement");
+  assert.ok(bandeau.includes("? { renseigne: finances.fin.margePrev.renseigne, valeur: finances.fin.brut.margePrevChantier, raison: stBandeau.raison }"), "bandeau : sous-traité → marge du module");
 });
 
 test("8. actions de l'ancien en-tête conservées dans le bandeau, mêmes conditions", () => {

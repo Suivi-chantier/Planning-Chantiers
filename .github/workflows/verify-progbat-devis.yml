@@ -1,0 +1,27 @@
+name: Verify Devis ProGBat — lecture seule (tableau d'avancement, tâche 1a-bis)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - 'src/Renovation/progbatDevis*'
+      - 'supabase/functions/progbat-devis-statut-cron/**'
+      - 'supabase/migrations/**'
+      - 'scripts/verif-progbat-devis.mjs'
+      - 'scripts/sync-progbat-edge-lib.mjs'
+      - '.github/workflows/verify-progbat-devis.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Transformation des devis, pagination, absents, rattachement, GET uniquement, migration (données fictives)
+        run: node scripts/verif-progbat-devis.mjs

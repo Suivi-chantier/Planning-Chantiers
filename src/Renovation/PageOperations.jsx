@@ -44,7 +44,7 @@ import { useIsMobile } from "../hooks";
 // Tâche 10 : cases du bandeau (module pur, valeurs déjà calculées).
 import { tuilesBandeauOperation, TONS_BANDEAU_OP } from "./bandeauOperation.js";
 import { QCD_COULEURS } from "./qcdAffichage.js";
-import { eur, fmtH, couleurMarge } from "../chantierFinance";
+import { eur, eurMarge, fmtH, couleurMarge, MENTION_HEURES_SOUS_TRAITE } from "../chantierFinance";
 import { chargerDonneesFinanceOperations } from "./financeOperationsDonnees.js";
 import { financeParChantier } from "./financeOperations.js";
 import { seriesReellesChantier, consoliderSeries, fusionnerSeriesPourGraphe } from "./diagrammeFinancier";
@@ -1541,7 +1541,7 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
               ),
               margePrev: (
                 <KpiCard T={T} icon={Banknote} iconColor={couleurMargePrev} label="Marge prévisionnelle"
-                  value={agg.vendu > 0 ? eur(agg.margePrev) : "—"}
+                  value={agg.vendu > 0 ? eurMarge(agg.margePrev) : "—"}
                   sub={agg.vendu > 0 ? `${pctTxt(agg.margePrevPct)} au devis` : undefined}
                   onClick={() => setKpiDetail("marge_prev")}/>
               ),
@@ -1579,12 +1579,12 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
               // à terminaison des logements (computeChantierFinance).
               margeATerminaison: (
                 <KpiCard T={T} icon={agg.margeATerminaison >= 0 ? TrendingUp : TrendingDown} iconColor={icoNeutre}
-                  label="Marge à terminaison" value={agg.vendu > 0 ? eur(agg.margeATerminaison) : "—"}
+                  label="Marge à terminaison" value={agg.vendu > 0 ? eurMarge(agg.margeATerminaison) : "—"}
                   sub={agg.vendu > 0 ? `${pctTxt(agg.margeATerminaisonPct)} du vendu · si le reste se passe comme le devis` : undefined}/>
               ),
               margeProbable: (
                 <KpiCard T={T} icon={agg.margeProbable >= 0 ? TrendingUp : TrendingDown} iconColor={icoNeutre}
-                  label="Marge probable" value={agg.vendu > 0 ? eur(agg.margeProbable) : "—"}
+                  label="Marge probable" value={agg.vendu > 0 ? eurMarge(agg.margeProbable) : "—"}
                   sub={agg.vendu > 0 ? `${pctTxt(agg.margeProbablePct)} du vendu · si on continue au rythme actuel` : undefined}/>
               ),
               derive: (
@@ -1601,9 +1601,9 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
                   {cartesKpi.budgetRestant}
                   <KpiMargePrevueProbable T={T} couleurIcone={couleurMargePrev}
                     prevue={{ valeur: agg.margePrev, renseigne: agg.vendu > 0,
-                      texte: agg.vendu > 0 ? eur(agg.margePrev) : "—", onClick: () => setKpiDetail("marge_prev") }}
+                      texte: agg.vendu > 0 ? eurMarge(agg.margePrev) : "—", onClick: () => setKpiDetail("marge_prev") }}
                     probable={{ valeur: agg.margeProbable, renseigne: agg.vendu > 0,
-                      texte: agg.vendu > 0 ? eur(agg.margeProbable) : "—" }}/>
+                      texte: agg.vendu > 0 ? eurMarge(agg.margeProbable) : "—" }}/>
                   {/* « Heures » = la carte « Dérive heures prévues » (même valeur,
                       même couleur, même clic), heures réelles / prévues en dessous
                       (mêmes expressions que « Coût MO réel ») ; si la dérive n'est
@@ -1693,11 +1693,11 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
                 vendu: { texte: b.prixHTChantier > 0 ? eur(b.prixHTChantier) : "—" },
                 mo: { texte: eur(b.coutMOTotalChantier) },
                 mat: { texte: eur(b.coutMatChantier) },
-                margePrev: { texte: b.prixHTChantier > 0 ? eur(b.margePrevChantier) : "—", couleur: mPrevColor, gras: 700 },
+                margePrev: { texte: b.prixHTChantier > 0 ? eurMarge(b.margePrevChantier) : "—", couleur: mPrevColor, gras: 700 },
                 margeAv: { texte: b.prixHTChantier > 0 ? `${eur(b.margeAvancement)}${b.repris ? " · repris" : ""}` : "—", couleur: mColor, gras: 800 },
-                margeTerm: { texte: b.prixHTChantier > 0 ? eur(b.margeATerminaison) : "—", couleur: b.margeATerminaison >= 0 ? "#8b5cf6" : "#e15a5a", gras: 700 },
-                margeProb: { texte: b.prixHTChantier > 0 ? eur(b.margeProbable) : "—", couleur: b.margeProbable >= 0 ? "#8b5cf6" : "#e15a5a", gras: 700 },
-                heures: { texte: `${fmtH(b.heuresReellesTotalChantier)}h / ${fmtH(b.heuresVenduesChantier)}h${b.heuresHorsDevisChantier > 0 ? ` (dont ${fmtH(b.heuresHorsDevisChantier)}h hors devis)` : ""}` },
+                margeTerm: { texte: b.prixHTChantier > 0 ? eurMarge(b.margeATerminaison) : "—", couleur: b.margeATerminaison >= 0 ? "#8b5cf6" : "#e15a5a", gras: 700 },
+                margeProb: { texte: b.prixHTChantier > 0 ? eurMarge(b.margeProbable) : "—", couleur: b.margeProbable >= 0 ? "#8b5cf6" : "#e15a5a", gras: 700 },
+                heures: finParChantier[c.id]?.finance.sousTraitance ? { texte: MENTION_HEURES_SOUS_TRAITE } : { texte: `${fmtH(b.heuresReellesTotalChantier)}h / ${fmtH(b.heuresVenduesChantier)}h${b.heuresHorsDevisChantier > 0 ? ` (dont ${fmtH(b.heuresHorsDevisChantier)}h hors devis)` : ""}` },
               };
             };
             const valeursTotal = {
@@ -1705,10 +1705,10 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
               vendu: { texte: agg.vendu > 0 ? eur(agg.vendu) : "—", couleur: text, gras: 800 },
               mo: { texte: eur(agg.moReel), couleur: text, gras: 800 },
               mat: { texte: eur(agg.mat), couleur: text, gras: 800 },
-              margePrev: { texte: agg.vendu > 0 ? eur(agg.margePrev) : "—", couleur: agg.vendu > 0 ? couleurMarge(agg.margePrev, agg.margePrevPct ?? 0) : textMuted, gras: 800 },
+              margePrev: { texte: agg.vendu > 0 ? eurMarge(agg.margePrev) : "—", couleur: agg.vendu > 0 ? couleurMarge(agg.margePrev, agg.margePrevPct ?? 0) : textMuted, gras: 800 },
               margeAv: { texte: agg.vendu > 0 ? eur(agg.margeAvancement) : "—", couleur: margeColor, gras: 800 },
-              margeTerm: { texte: agg.vendu > 0 ? eur(agg.margeATerminaison) : "—", couleur: agg.margeATerminaison >= 0 ? "#8b5cf6" : "#e15a5a", gras: 800 },
-              margeProb: { texte: agg.vendu > 0 ? eur(agg.margeProbable) : "—", couleur: agg.margeProbable >= 0 ? "#8b5cf6" : "#e15a5a", gras: 800 },
+              margeTerm: { texte: agg.vendu > 0 ? eurMarge(agg.margeATerminaison) : "—", couleur: agg.margeATerminaison >= 0 ? "#8b5cf6" : "#e15a5a", gras: 800 },
+              margeProb: { texte: agg.vendu > 0 ? eurMarge(agg.margeProbable) : "—", couleur: agg.margeProbable >= 0 ? "#8b5cf6" : "#e15a5a", gras: 800 },
               heures: { texte: `${fmtH(agg.hReelles)}h / ${fmtH(agg.hVendues)}h${agg.hHorsDevis > 0 ? ` (dont ${fmtH(agg.hHorsDevis)}h hors devis)` : ""}`, couleur: text, gras: 800 },
             };
             // Ordre et libellés des colonnes (cartes téléphone ; le tableau a

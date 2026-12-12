@@ -27,6 +27,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { lignesDeCout } from "./Renovation/lignesCoutChantier.mjs";
+import { estSousTraite, normaliserMontantSousTraite } from "./Renovation/sousTraitance.mjs";
 
 // ── Constantes métier ────────────────────────────────────────────────────────
 // Taux MO prévisionnel de repli si le réglage Admin est vide (= constants.js).
@@ -915,9 +916,84 @@ export function margeApresFraisGeneraux(totaux, heures, tauxFG) {
 // relevé (comme le relevé lui-même). null si une colonne manque : jamais 0.
 export function margePrevueDevisReleve(releve, baremeFG = null) {
   if (!releve) return null;
+  // Chantier sous-traité : vendu HT − montant sous-traité (null sans montant).
+  const st = sousTraitanceDuReleve(releve);
+  if (st) return margePrevueSousTraitance({ vendu: releve.vendu_ht, montantSousTraite: st.montant }).valeur;
   return margePrevueDevis({ vendu: releve.vendu_ht, moPrev: releve.mo_prev, matPrev: releve.mat_prev,
     heuresVendues: releve.heures_vendues, tauxFG: tauxFGALaDate(normaliserBaremeFG(baremeFG), releve.date_releve) });
 }
+
+// ── CHANTIER SOUS-TRAITÉ (projet « Chantiers sous-traités », tâche 5) ───────
+// Un chantier confié entièrement à un sous-traitant (sousTraitance.mjs,
+// estSousTraite) n'a ni heures vendues ni heures prévues : ses marges se lisent
+// contre le montant HT du contrat de sous-traitance.
+//   marge prévue       = vendu HT − montant sous-traité
+//   marge à l'avancement = production − coûts réels imputés (même formule que
+//                        pour un chantier interne : les factures du
+//                        sous-traitant y entrent en nature « sous_traitance »)
+//   marge à terminaison = vendu HT − coûts réels déjà imputés − part du contrat
+//                        pas encore facturée (montant − sous-traitance imputée,
+//                        jamais moins de 0) ; marge probable = terminaison
+//                        (aucune heure restante, donc aucune dérive).
+// Sans montant : marge prévue, à terminaison et probable restent null avec la
+// raison « montant sous-traité non renseigné » — jamais 0, jamais la marge
+// d'un chantier interne. Un chantier interne ne passe jamais par ici.
+export const RAISON_MONTANT_SOUS_TRAITE_ABSENT = "montant sous-traité non renseigné";
+export const MENTION_HEURES_SOUS_TRAITE = "sans objet — chantier sous-traité";
+/** Code de l'avertissement qui marque un relevé journalier de chantier sous-traité. */
+export const CODE_RELEVE_SOUS_TRAITE = "chantier_sous_traite";
+
+/** Marge prévue d'un chantier sous-traité : { valeur, raison } (valeur null → raison). */
+export function margePrevueSousTraitance({ vendu, montantSousTraite }) {
+  const m = normaliserMontantSousTraite(montantSousTraite);
+  if (m == null) return { valeur: null, raison: RAISON_MONTANT_SOUS_TRAITE_ABSENT };
+  const v = vendu == null || vendu === "" ? NaN : Number(vendu);
+  if (!Number.isFinite(v)) return { valeur: null, raison: "vendu HT inconnu" };
+  return { valeur: v - m, raison: null };
+}
+
+/**
+ * Marge à terminaison d'un chantier sous-traité : { valeur, resteSousTraitance, raison }.
+ * coutsReels = main-d'œuvre + frais généraux + toutes les lignes de coût du
+ * chantier (sous-traitance comprise) ; coutSousTraitance = la part de ces
+ * lignes en nature « sous_traitance ».
+ */
+export function margeTerminaisonSousTraitance({ vendu, montantSousTraite, coutsReels, coutSousTraitance }) {
+  const prev = margePrevueSousTraitance({ vendu, montantSousTraite });
+  if (prev.valeur == null) return { valeur: null, resteSousTraitance: null, raison: prev.raison };
+  const m = normaliserMontantSousTraite(montantSousTraite);
+  const reste = Math.max(0, m - (Number(coutSousTraitance) || 0));
+  return { valeur: Number(vendu) - (Number(coutsReels) || 0) - reste, resteSousTraitance: reste, raison: null };
+}
+
+/**
+ * Le relevé journalier est-il celui d'un chantier sous-traité ? Le relevé n'a
+ * pas de colonne dédiée : ligneReleve (releveJournalier.mjs) y pose un
+ * avertissement { code: CODE_RELEVE_SOUS_TRAITE, montant_sous_traite_ht }.
+ * Rend { montant } (montant null si non renseigné) ou null (chantier interne).
+ */
+export function sousTraitanceDuReleve(releve) {
+  const w = (Array.isArray(releve?.warnings) ? releve.warnings : []).find(x => x && x.code === CODE_RELEVE_SOUS_TRAITE);
+  return w ? { montant: normaliserMontantSousTraite(w.montant_sous_traite_ht) } : null;
+}
+
+/**
+ * Avertissement à poser dans les relevés (journaliers, hebdomadaires) d'un
+ * chantier sous-traité, d'après le résultat de computeChantierFinance : il
+ * porte le montant du contrat, que margePrevueDevisReleve relit. [] pour un
+ * chantier interne.
+ */
+export function avertissementsReleveSousTraitance(fin) {
+  const st = fin?.sousTraitance;
+  if (!st || !st.sousTraite) return [];
+  return [{ code: CODE_RELEVE_SOUS_TRAITE, gravite: "info", montant_sous_traite_ht: st.montant,
+    message: st.montant == null
+      ? `Chantier sous-traité : ${RAISON_MONTANT_SOUS_TRAITE_ABSENT}.`
+      : "Chantier sous-traité : marges calculées contre le montant du contrat, sans heures." }];
+}
+
+/** Montant d'une marge, ou la raison quand elle est inconnue (chantier sous-traité sans montant). */
+export const eurMarge = (v, raison = RAISON_MONTANT_SOUS_TRAITE_ABSENT) => (v == null ? raison : eur(v));
 
 // Repère du devis : € de vente par heure prévue (vendu HT ÷ heures prévues).
 export function eurParHeureDevis(vendu, heuresVendues) {
@@ -948,6 +1024,10 @@ const nOuNull = (v) => (v == null || v === "" || !Number.isFinite(Number(v)) ? n
 export function cascadeMargeDevisReleve(releve, baremeFG = null) {
   if (!releve) return { disponible: false, raison: "relevé pas encore disponible" };
   const T = nOuNull(releve.marge_terminaison), P = nOuNull(releve.marge_probable);
+  // Chantier sous-traité : pas d'heures, donc pas de cascade d'heures. La
+  // marge devis (vendu − montant sous-traité) n'est pas décomposée.
+  const st = sousTraitanceDuReleve(releve);
+  if (st && st.montant == null) return { disponible: false, raison: RAISON_MONTANT_SOUS_TRAITE_ABSENT, sousTraite: true };
   if (T == null || P == null) return { disponible: false, raison: "avancement inconnu à cette date : marges non calculables" };
   const vendu = nOuNull(releve.vendu_ht);
   const pct = (x) => (x != null && vendu != null && vendu > 0 ? (x / vendu) * 100 : null);
@@ -964,6 +1044,8 @@ export function cascadeMargeDevisReleve(releve, baremeFG = null) {
   ];
   const base = { disponible: true, vendu, terminaison: T, terminaisonPct: pct(T), probable: P, probablePct: pct(P), versProbable };
   const D = margePrevueDevisReleve(releve, baremeFG);
+  if (st) return { ...base, sousTraite: true, devisComparable: false, devis: D, devisPct: pct(D),
+    raisonDevis: "chantier sous-traité : marge prévue = vendu HT − montant sous-traité ; la marge à terminaison retire en plus les coûts réels et la part du contrat pas encore facturée" };
   const matPrev = nOuNull(releve.mat_prev);
   if (D == null) return { ...base, devisComparable: false, raisonDevis: "marge devis inconnue" };
   if (!(matPrev > 0)) return { ...base, devisComparable: false, devis: D, raisonDevis: "aucun matériau prévu au phasage" };
@@ -1367,6 +1449,9 @@ export const METHODE_CALCUL = [
   { cle: "eurParHeureDevis", label: "€ produits par heure et repère du devis",
     formule: "€ produits par heure = production de la période ÷ heures pointées de la période. Repère du devis = vendu HT ÷ heures prévues du chantier : ce qu'une heure rapporte si le chantier se déroule comme le devis",
     source: "Relevés journaliers (production cumulée, heures, vendu HT, heures prévues)" },
+  { cle: "sousTraitance", label: "Chantier sous-traité",
+    formule: "Chantier confié entièrement à un sous-traitant : 0 heure vendue, 0 heure prévue, aucun ratio ni dérive d'heures (« sans objet — chantier sous-traité »). Marge prévue = vendu HT − montant HT du contrat de sous-traitance. Marge à l'avancement = production − coûts réels imputés, dont les factures du sous-traitant (nature « Sous-traitance ») : même formule qu'un chantier interne. Marge à terminaison = vendu HT − coûts réels déjà imputés − part du contrat pas encore facturée (montant du contrat − sous-traitance imputée, jamais moins de 0) ; la marge probable lui est égale (pas d'heures restantes, donc pas de dérive). Sans montant de contrat : « montant sous-traité non renseigné », jamais 0",
+    source: "Réglage du chantier (mode d'exécution, montant sous-traité HT), lignes de coût en nature sous-traitance, avancement des ouvrages" },
   { cle: "heuresSansLot", label: "Heures sans lot",
     formule: "Heures libres (sans tâche du phasage) + heures indirectes hors trajets (nettoyage, SAV, approvisionnement…) + heures des ouvrages rattachés à aucun lot, rapportées aux heures pointées hors trajets et hors reprise d'antériorité",
     source: "Registre de pointage" },
@@ -1395,8 +1480,14 @@ export function computeChantierFinance({
   // ── Trois marges (étape 2, 24/10/2026) ──
   seuilsMarges = null,       // planning_config.seuils_marges — absent = SEUILS_MARGES_DEFAUT
   derivesHistoriques = null, // planning_config.derives_historiques_lots (.lots) — absent = pas d'historique
+  // ── Chantiers sous-traités (tâche 5) ──
+  chantier = null,           // ligne chantiers (mode_execution, montant_sous_traite_ht) — absente = interne
 } = {}) {
   const ouvrages = Array.isArray(phasage?.ouvrages) ? phasage.ouvrages : [];
+  // Chantier sous-traité : 0 heure vendue / prévue, marges contre le montant
+  // du contrat (voir margePrevueSousTraitance). Interne : rien ne change.
+  const sousTraite = estSousTraite(chantier);
+  const montantSousTraite = sousTraite ? normaliserMontantSousTraite(chantier.montant_sous_traite_ht) : null;
   // Un bon de commande / accusé de réception n'entre jamais dans le coût
   // chantier : seuls ses BL, tickets ou la facture y entrent (28/11/2026).
   const commandeLignes = lignesDeCout(lignesRecues);
@@ -1409,7 +1500,7 @@ export function computeChantierFinance({
 
   // ── Briques de calcul (formules PhasageV2, inchangées) ──
   const prixHTChantier = ouvrages.reduce((s, o) => s + prixHTOuvrage(o), 0);
-  const heuresVenduesChantier = ouvrages.reduce((s, o) => s + (parseFloat(o.heures_devis) || 0), 0);
+  const heuresVenduesChantier = sousTraite ? 0 : ouvrages.reduce((s, o) => s + (parseFloat(o.heures_devis) || 0), 0);
   const heuresReellesChantier = ouvrages.reduce((s, o) => s + (o.taches || []).reduce((ss, t) => ss + tacheHeuresReelles(t, ppt), 0), 0);
   const coutMOChantier = ouvrages.reduce((s, o) => s + coutMOOuvrage(o, ppt, tauxHoraires), 0);
   const extras = sumLibreEtIndirect(pointages);
@@ -1454,10 +1545,12 @@ export function computeChantierFinance({
   // déboursé prévisionnel (MO prév. + commandes prév.) et FG au taux du jour
   // appliqué aux heures VENDUES (pas encore pointées).
   const fgPrevChantier = tauxFGActuel * heuresVenduesChantier;
-  const deboursePrevChantier = moPrevChantier + commandesPrevChantier;
-  const margePrevChantier = margePrevueDevis({ vendu: prixHTChantier, moPrev: moPrevChantier, matPrev: commandesPrevChantier,
-    heuresVendues: heuresVenduesChantier, tauxFG: tauxFGActuel });
-  const margePrevPctChantier = prixHTChantier > 0 ? (margePrevChantier / prixHTChantier) * 100 : 0;
+  const deboursePrevChantier = sousTraite ? montantSousTraite : moPrevChantier + commandesPrevChantier;
+  const margePrevChantier = sousTraite
+    ? margePrevueSousTraitance({ vendu: prixHTChantier, montantSousTraite }).valeur
+    : margePrevueDevis({ vendu: prixHTChantier, moPrev: moPrevChantier, matPrev: commandesPrevChantier,
+      heuresVendues: heuresVenduesChantier, tauxFG: tauxFGActuel });
+  const margePrevPctChantier = sousTraite && margePrevChantier == null ? null : prixHTChantier > 0 ? (margePrevChantier / prixHTChantier) * 100 : 0;
   const avancementGlobal = avancementChantier(ouvrages);
   const trajet = statsTrajet(pointages);
   const indirectHT = statsIndirectHorsTrajet(pointages);
@@ -1500,7 +1593,7 @@ export function computeChantierFinance({
   const tauxHoraireProjete = tauxMOPrevEff + tauxFGActuel;
   const lotsOut = lotsEtOrphelins.map(l => {
     const lo = ouvragesDuLot(ouvrages, lots, l.id);
-    const hv = lo.reduce((s, o) => s + heuresVenduesOuvrage(o), 0);
+    const hv = sousTraite ? 0 : lo.reduce((s, o) => s + heuresVenduesOuvrage(o), 0);
     // Heures comparées au vendu : sans les tâches hors devis (à part).
     const hr = lo.reduce((s, o) => s + heuresReellesComparablesOuvrage(o, ppt), 0);
     const hhd = lo.reduce((s, o) => s + heuresHorsDevisOuvrage(o, ppt), 0);
@@ -1522,7 +1615,7 @@ export function computeChantierFinance({
     const coutHoraireMO = hTous > 0 && coutMOLot > 0 ? coutMOLot / hTous : tauxMOPrevEff;
     const ecartEuros = ecartHeures * (coutHoraireMO + tauxFGActuel);
     // Marge probable : heures restantes × coefficient (et sa provenance).
-    const heuresRestantesPrevues = lo.reduce((s, o) => s + heuresRestantesOuvrage(o), 0);
+    const heuresRestantesPrevues = sousTraite ? 0 : lo.reduce((s, o) => s + heuresRestantesOuvrage(o), 0);
     const neutr = neutralisations[l.id] || null;
     const coef = coefficientMargeProbable({ lotId: l.id, avancementExact: avEx, ratioDerive: ratioDeriveExact, neutralisation: neutr,
       historique: l.id === "_orphans" ? null : historiqueLots, seuils: seuilsM });
@@ -1595,7 +1688,7 @@ export function computeChantierFinance({
   // tâche (base de l'ouvrage, heuresPrevuesTache) × part restante. Une tâche à
   // 100 % ne compte plus, une tâche sans heures prévues ne peut rien projeter.
   // Même somme que les lots (heuresRestantesOuvrage).
-  const heuresRestantes = ouvrages.reduce((s, o) => s + heuresRestantesOuvrage(o), 0);
+  const heuresRestantes = sousTraite ? 0 : ouvrages.reduce((s, o) => s + heuresRestantesOuvrage(o), 0);
   // Reste à faire en euros : la part du vendu restant à produire.
   const resteAFaireEuros = prixHTChantier * Math.max(0, 100 - avancementGlobal) / 100;
 
@@ -1616,7 +1709,14 @@ export function computeChantierFinance({
   // heures restantes coûtent le taux MO prévisionnel et si le reste à
   // commander est effectivement commandé.
   const fgProjete = fgChantier + tauxFGActuel * heuresRestantes;
-  const margeATerminaisonVal = prixHTChantier
+  // Sous-traité : coûts réels déjà imputés + part du contrat pas encore
+  // facturée (ni heures restantes, ni enveloppes matériaux : le sous-traitant
+  // fournit).
+  const terminaisonST = sousTraite
+    ? margeTerminaisonSousTraitance({ vendu: prixHTChantier, montantSousTraite,
+      coutsReels: coutMOTotalChantier + fgChantier + coutMatChantier, coutSousTraitance: coutMatParNature.sous_traitance })
+    : null;
+  const margeATerminaisonVal = sousTraite ? terminaisonST.valeur : prixHTChantier
     - (coutMOTotalChantier + heuresRestantes * tauxMOPrevEff)
     - (coutMatChantier + (resteACommanderVal ?? 0))
     - fgProjete;
@@ -1631,7 +1731,7 @@ export function computeChantierFinance({
   // Marge probable : marge à terminaison corrigée, lot par lot, des heures
   // restantes × (coefficient − 1) au taux projeté (MO prév. + FG du jour).
   const ecartProbableTotal = lotsOut.reduce((s, l) => s + l.ecartProbableEuros, 0);
-  const margeProbableVal = margeATerminaisonVal - ecartProbableTotal;
+  const margeProbableVal = margeATerminaisonVal == null ? null : margeATerminaisonVal - ecartProbableTotal;
   const heuresRestantesProbables = lotsOut.reduce((s, l) => s + l.heuresRestantesProbables, 0);
   // Budget restant (ancienne « marge nette ») : ce qu'il reste du prix de
   // vente une fois payés les coûts engagés — PAS une marge.
@@ -1667,7 +1767,13 @@ export function computeChantierFinance({
   // Seuil de prime : comparé à la MARGE PROBABLE (la meilleure estimation de
   // la marge finale), plus au budget restant (étape 2).
   const margeProbablePct = prixHTChantier > 0 ? (margeProbableVal / prixHTChantier) * 100 : 0;
-  if (seuilPrime > 0 && prixHTChantier > 0 && margeProbablePct < seuilPrime) {
+  if (sousTraite && montantSousTraite == null) {
+    warnings.push({
+      code: "montant_sous_traite_absent", gravite: "alerte",
+      message: `Chantier sous-traité : ${RAISON_MONTANT_SOUS_TRAITE_ABSENT}. Marge prévue, à terminaison et probable non calculables.`,
+    });
+  }
+  if (margeProbableVal != null && seuilPrime > 0 && prixHTChantier > 0 && margeProbablePct < seuilPrime) {
     warnings.push({
       code: "marge_sous_seuil_prime", gravite: "alerte",
       message: `Marge probable à ${margeProbablePct.toFixed(1)} % du vendu, sous le seuil de prime (${seuilPrime} %).`,
@@ -1943,12 +2049,12 @@ export function computeChantierFinance({
     cle: "margePrev", label: "Marge prév.", format: "euro",
     valeur: margePrevChantier,
     valeurTexte: `${margePrevChantier >= 0 ? "+" : ""}${eur(margePrevChantier)}`,
-    sousLabel: prixHTChantier > 0 ? `${margePrevPctChantier.toFixed(1)}% du vendu` : "Vendu − déboursé prév. − FG prév.",
+    sousLabel: prixHTChantier > 0 && margePrevPctChantier != null ? `${margePrevPctChantier.toFixed(1)}% du vendu` : "Vendu − déboursé prév. − FG prév.",
     formule: FORMULE.margePrev,
     calculDetaille: `${eur(prixHTChantier)} − ${eur(deboursePrevChantier)} (déboursé prév. : MO ${eur(moPrevChantier)} + matériaux ${eur(commandesPrevChantier)}) − ${eur(fgPrevChantier)} (FG prév.) = ${eur(margePrevChantier)}`,
     ventilation: margePrevVentilation,
     titre: "Marge prévisionnelle",
-    sousTitre: prixHTChantier > 0
+    sousTitre: prixHTChantier > 0 && margePrevPctChantier != null
       ? `${margePrevPctChantier.toFixed(1)}% du vendu · au devis, avant le réel`
       : "Vendu − déboursé prévisionnel − FG prévisionnels",
     totalLabel: "Marge prévisionnelle",
@@ -2259,7 +2365,73 @@ export function computeChantierFinance({
   });
   const budgetRestant = marge;
 
+  // ── Chantier sous-traité : habillage des indicateurs d'heures et des marges ──
+  let sousTraitance = null;
+  if (sousTraite) {
+    const resteST = terminaisonST.resteSousTraitance;
+    const coutST = coutMatParNature.sous_traitance;
+    const absent = montantSousTraite == null;
+    const textePrev = absent ? RAISON_MONTANT_SOUS_TRAITE_ABSENT : signeEur(margePrevChantier);
+    const texteTerm = absent ? RAISON_MONTANT_SOUS_TRAITE_ABSENT : signeEur(margeATerminaisonVal);
+    const pctPrev = !absent && prixHTChantier > 0 ? `${margePrevPctChantier.toFixed(1)}% du vendu` : null;
+    sousTraitance = { sousTraite: true, montant: montantSousTraite, raison: absent ? RAISON_MONTANT_SOUS_TRAITE_ABSENT : null,
+      coutSousTraitanceImpute: coutST, resteSousTraitance: resteST };
+    const sansObjetHeures = { valeurTexte: MENTION_HEURES_SOUS_TRAITE, sousLabel: MENTION_HEURES_SOUS_TRAITE,
+      formule: FORMULE.sousTraitance, sansObjet: true, renseigne: false };
+    Object.assign(heuresVendues, sansObjetHeures, { calculDetaille: "Chantier sous-traité : 0 heure vendue, 0 heure prévue." });
+    Object.assign(moPrev, sansObjetHeures, { calculDetaille: "Chantier sous-traité : pas de main-d'œuvre prévue." });
+    Object.assign(heuresReelles, {
+      valeurTexte: `${heuresReellesTotalChantier.toFixed(0)}h`, sousLabel: MENTION_HEURES_SOUS_TRAITE, sansObjet: true,
+      sousTitre: `${heuresReellesTotalChantier.toFixed(1)}h pointées · ${MENTION_HEURES_SOUS_TRAITE}`,
+      totalTexte: `${fmtH(heuresReellesTotalChantier)}h`,
+    });
+    const ventilPrev = [
+      { main: "Vendu HT", sub: "prix de vente des ouvrages", right: `+ ${eur(prixHTChantier)}`, rightColor: "#22c55e" },
+      { main: "Montant sous-traité HT", sub: "contrat du sous-traitant", right: absent ? RAISON_MONTANT_SOUS_TRAITE_ABSENT : `− ${eur(montantSousTraite)}`, rightColor: "#e15a5a" },
+    ];
+    Object.assign(margePrev, {
+      valeur: margePrevChantier, valeurTexte: textePrev,
+      sousLabel: pctPrev || "Vendu − montant sous-traité",
+      formule: FORMULE.sousTraitance,
+      calculDetaille: absent ? `Chantier sous-traité : ${RAISON_MONTANT_SOUS_TRAITE_ABSENT}.`
+        : `${eur(prixHTChantier)} − ${eur(montantSousTraite)} (montant sous-traité) = ${eur(margePrevChantier)}`,
+      ventilation: ventilPrev,
+      sousTitre: pctPrev ? `${pctPrev} · chantier sous-traité` : "Vendu HT − montant sous-traité",
+      totalTexte: textePrev,
+      source: "Ouvrages du phasage, montant sous-traité HT du chantier",
+      warnings: warnings.filter(w => w.code === "montant_sous_traite_absent" || w.code === "ouvrages_sans_prix"),
+      renseigne: !absent && prixHTChantier > 0,
+    });
+    const ventilTerm = [
+      { main: "Vendu HT", sub: "prix de vente des ouvrages", right: `+ ${eur(prixHTChantier)}`, rightColor: "#22c55e" },
+      { main: "Coûts réels imputés", sub: `dont sous-traitance ${eur(coutST)}`, right: `− ${eur(coutMOTotalChantier + fgChantier + coutMatChantier)}`, rightColor: "#e15a5a" },
+      { main: "Part du contrat pas encore facturée", sub: absent ? RAISON_MONTANT_SOUS_TRAITE_ABSENT : `${eur(montantSousTraite)} − ${eur(coutST)} déjà imputés`,
+        right: absent ? "—" : `− ${eur(resteST)}`, rightColor: "#e15a5a" },
+    ];
+    const detailTerm = absent ? `Chantier sous-traité : ${RAISON_MONTANT_SOUS_TRAITE_ABSENT}.`
+      : `${eur(prixHTChantier)} − ${eur(coutMOTotalChantier + fgChantier + coutMatChantier)} (coûts réels imputés) − ${eur(resteST)} (part du contrat pas encore facturée) = ${eur(margeATerminaisonVal)}`;
+    Object.assign(margeATerminaison, {
+      valeur: margeATerminaisonVal, valeurTexte: texteTerm, sousLabel: "Projection · chantier sous-traité",
+      formule: FORMULE.sousTraitance, calculDetaille: detailTerm, ventilation: ventilTerm,
+      sousTitre: "Projection : vendu − coûts réels − reste du contrat de sous-traitance",
+      totalTexte: texteTerm, source: "Montant sous-traité HT, lignes de coût du chantier",
+      renseigne: !absent && prixHTChantier > 0,
+    });
+    Object.assign(margeProbable, {
+      valeur: margeProbableVal, valeurTexte: texteTerm, sousLabel: "Projection · chantier sous-traité : égale à la marge à terminaison",
+      formule: FORMULE.sousTraitance, calculDetaille: detailTerm, ventilation: ventilTerm,
+      sousTitre: "Chantier sous-traité : pas d'heures restantes, donc pas de dérive",
+      totalTexte: texteTerm, source: "Montant sous-traité HT, lignes de coût du chantier",
+      renseigne: !absent && prixHTChantier > 0,
+    });
+    Object.assign(margeAvancement, {
+      sousLabel: (productionCumuleeVal > 0 ? `${(margeAvancementVal / productionCumuleeVal * 100).toFixed(1)} % de la production` : "Production − coûts imputés") + " · chantier sous-traité",
+      calculDetaille: margeAvancement.calculDetaille + ` (dont ${eur(coutST)} de sous-traitance)`,
+    });
+  }
+
   return {
+    sousTraitance,
     venduHT, ecartVendu, moPrev, matPrev, margePrev, moReel, matReel, fg, marge, margePct,
     heuresVendues, heuresReelles, avancement, trajets, indirect, reprise,
     // Trois marges (étape 2) + budget restant (ancienne « marge nette »).

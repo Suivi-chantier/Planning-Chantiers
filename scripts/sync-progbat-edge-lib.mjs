@@ -26,7 +26,9 @@ export const CIBLES = Object.freeze({
   // cycleVieReprise.mjs : même lecture de l'étape « Devis signé » que la fiche.
   // progbatNomPrenom.mjs : découpage « NOM Prénom » d'un client ProGBat (07/11).
   "progbat-operations": ["progbatNomPrenom.mjs", "reglesSaisieProgbat.mjs", "cycleVieReprise.mjs", "progbatStatutDevis.mjs", "progbatAutomatisation.mjs"],
-  "progbat-devis-statut-cron": ["progbatNomPrenom.mjs", "progbatStatutDevis.mjs", "progbatDiagnosticLot4.mjs"],
+  // progbatDevis.mjs : lecture seule de tous les devis ProGBat (tableau
+  // d'avancement des situations, tâche 1a-bis), action « devis ».
+  "progbat-devis-statut-cron": ["progbatNomPrenom.mjs", "progbatStatutDevis.mjs", "progbatDiagnosticLot4.mjs", "progbatDevis.mjs"],
   "progbat-library-cadences": ["codeOuvrage.mjs", "progbatCadences.mjs", "progbatCadencesServeur.mjs"],
   "progbat-yards-list": ["progbatYards.mjs"],
   // Diagnostic de pré-synchronisation (lecture seule) : il réutilise les règles
