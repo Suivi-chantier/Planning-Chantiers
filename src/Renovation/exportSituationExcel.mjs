@@ -441,8 +441,16 @@ function feuilleAvancement(wb, situation, provisoire) {
  *   montant : montant HT en euros, ou null → « montant inconnu » ;
  *   dateFin : "AAAA-MM-JJ" (passage en terminé), ou null → « date de fin inconnue ».
  * L'ordre d'entrée est conservé.
+ *
+ * Liste vide : la feuille le DIT en toutes lettres en A3, jamais une feuille
+ * vide sans explication. Une liste vide n'est pas forcément « aucun chantier
+ * fini » : quand la liste n'est pas encore construite, l'appelant le dit par
+ * motifChantiersFinis (texte écrit tel quel) ; liste null / absente sans motif
+ * → TEXTE_FINIS_NON_FOURNIS ; liste [] sans motif → TEXTE_FINIS_AUCUN.
  */
-function feuilleChantiersFinis(wb, chantiersFinis, provisoire, date) {
+export const TEXTE_FINIS_AUCUN = "Aucun chantier terminé à la date de la situation.";
+export const TEXTE_FINIS_NON_FOURNIS = "Liste des chantiers finis non fournie : elle n'est pas dans ce fichier (ce n'est pas « aucun chantier fini »).";
+function feuilleChantiersFinis(wb, chantiersFinis, provisoire, date, motifChantiersFinis = null) {
   const ws = wb.addWorksheet(NOM_FEUILLE_FINIS, { views: [{ state: "frozen", ySplit: 2, topLeftCell: "A3" }] });
   const largeurs = { A: 15.75, B: 27.75, C: 15.75, D: 12, E: 40 };
   Object.entries(largeurs).forEach(([col, w]) => { ws.getColumn(col).width = w; });
@@ -458,8 +466,18 @@ function feuilleChantiersFinis(wb, chantiersFinis, provisoire, date) {
   ws.getRow(1).height = 30;
   if (provisoire) ecrireBandeauProvisoire(ws, date, "E");
 
+  if (!Array.isArray(chantiersFinis) || chantiersFinis.length === 0) {
+    const texte = motifChantiersFinis ? String(motifChantiersFinis) : (Array.isArray(chantiersFinis) ? TEXTE_FINIS_AUCUN : TEXTE_FINIS_NON_FOURNIS);
+    ws.mergeCells("A3:E3");
+    const m = ws.getCell("A3");
+    m.value = texte;
+    m.font = police({ italic: true, bold: true, color: { argb: ORANGE_INCONNU } });
+    m.alignment = { horizontal: "left", vertical: "middle", wrapText: true };
+    ws.getRow(3).height = 32;
+    return ws;
+  }
   let n = 3; let bloc = -1; let groupePrecedent;
-  (chantiersFinis || []).forEach((cf, i) => {
+  chantiersFinis.forEach((cf, i) => {
     const groupe = cf?.groupe ?? `__${i}`;
     if (i > 0 && groupe !== groupePrecedent) n++;
     if (i === 0 || groupe !== groupePrecedent) bloc++;
@@ -502,8 +520,11 @@ function feuilleChantiersFinis(wb, chantiersFinis, provisoire, date) {
  * @param {Array}   chantiersFinis  voir feuilleChantiersFinis.
  * @param {boolean} provisoire      true pour un brouillon → bandeau
  *                                  « PROVISOIRE » sur chaque feuille.
+ * @param {string}  motifChantiersFinis  texte écrit sur la feuille CHANTIERS
+ *                                  FINIS quand la liste est vide (ex. liste pas
+ *                                  encore construite par l'application).
  */
-export function construireClasseurSituation({ situation, chantiersFinis = [], provisoire = false } = {}) {
+export function construireClasseurSituation({ situation, chantiersFinis = [], provisoire = false, motifChantiersFinis = null } = {}) {
   if (!situation || typeof situation !== "object") throw new Error("exportSituationExcel : situation (sortie du calcul) obligatoire");
   const date = verifierDate(situation.date);
   const wb = new ExcelJS.Workbook();
@@ -514,7 +535,7 @@ export function construireClasseurSituation({ situation, chantiersFinis = [], pr
   wb.creator = "Profero";
   wb.lastModifiedBy = "Profero";
   wb.calcProperties = { fullCalcOnLoad: true };
-  feuilleChantiersFinis(wb, chantiersFinis, provisoire === true, date);
+  feuilleChantiersFinis(wb, chantiersFinis, provisoire === true, date, motifChantiersFinis);
   const av = feuilleAvancement(wb, situation, provisoire === true);
   wb.views = [{ activeTab: 1, firstSheet: 0, x: 0, y: 0, width: 20000, height: 12000, visibility: "visible" }];
   return { classeur: wb, feuille: av.ws, positions: { total: av.nTotal, sousTotaux: av.sousTotaux, litiges: av.nLitiges, totalLitiges: av.nTotalLitiges } };
