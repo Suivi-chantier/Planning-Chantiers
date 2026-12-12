@@ -14,6 +14,7 @@ import { enregistrerDecision, annulerDecision, modifierRegle, ajouterRegle } fro
 import { chargerLiens, chargerPieces, ajouterLien, supprimerLien, accepterEcartLien } from "./banqueLiaisonDonnees";
 import { piecesDepuisDonnees, indexerLiens } from "./banqueLiaison.js";
 import PanneauLiaisonBanque from "./PanneauLiaisonBanque.jsx";
+import { cssMobileAchatsFinance } from "./mobileAchatsFinance.js";
 import JustificatifsQonto from "./JustificatifsQonto.jsx";
 import { nbPiecesQonto } from "../../supabase/functions/qonto-justificatif/qontoJustificatif.js";
 import { chargerRefus, chargerFournisseursNoms, ignorerProposition } from "./banquePropositionsDonnees";
@@ -316,8 +317,10 @@ export default function PageBanque({ T, branch = "renovation" }) {
         .bq-onglets { flex-wrap: nowrap !important; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 2px; }
         .bq-onglets button { flex: 0 0 auto !important; }
         .bq-tresorerie-valeur { font-size: 28px !important; }
+        /* Tâche 13d : « En savoir plus » au doigt. */
+        .bq-explication > summary { min-height: 40px; display: flex; align-items: center; }
       }
-    `}</style>
+    `}{cssMobileAchatsFinance("bq-wrap")}</style>
   );
 
   // ── Hero : même bandeau que le Tableau de bord (MobileHero, kit partagé) ──
