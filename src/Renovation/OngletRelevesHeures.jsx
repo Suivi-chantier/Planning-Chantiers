@@ -17,6 +17,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { FileDown, Download, Eye, Info, Calendar, User } from "lucide-react";
 import { Icon } from "../ui";
+import { useIsMobile } from "../hooks";
 import { MobileSection, CARD_SHADOW } from "../mobileUI";
 import { LOGO_RENO_H } from "../constants";
 import {
@@ -52,6 +53,8 @@ export default function OngletRelevesHeures({ T }) {
   const [choix, setChoix] = useState("");             // ouvrier sélectionné ("" = tous)
   const [travail, setTravail] = useState(null);       // texte de progression
   const [erreurPdf, setErreurPdf] = useState(null);
+  // Téléphone : champs et boutons d'au moins 40 px, lignes qui passent à la ligne.
+  const isMobile = useIsMobile();
 
   useEffect(() => {
     let annule = false;
@@ -103,8 +106,11 @@ export default function OngletRelevesHeures({ T }) {
     display: "flex", alignItems: "center", gap: 7, padding: "9px 14px", borderRadius: 12, fontFamily: "inherit",
     fontSize: 13, fontWeight: 700, cursor: actif ? "pointer" : "default", opacity: actif ? 1 : 0.5,
     background: T.accent, color: T.labelText || "#111", border: `1px solid ${T.accent}`,
+    ...(isMobile ? { minHeight: 42, justifyContent: "center" } : null),
   });
-  const champ = { padding: "8px 10px", borderRadius: 10, border: `1px solid ${T.border}`, background: T.surface, color: T.text, fontFamily: "inherit", fontSize: 13 };
+  const champ = { padding: "8px 10px", borderRadius: 10, border: `1px solid ${T.border}`, background: T.surface, color: T.text, fontFamily: "inherit", fontSize: 13,
+    ...(isMobile ? { minHeight: 42, fontSize: 16, flex: 1, minWidth: 0 } : null) };
+  const champLabel = { display: "flex", alignItems: "center", gap: 6, color: T.textSub, fontSize: 13, fontWeight: 600, ...(isMobile ? { width: "100%" } : null) };
 
   // Chiffres du mois (anciennement les cases du bandeau de la page autonome).
   const resume = [
@@ -117,7 +123,7 @@ export default function OngletRelevesHeures({ T }) {
 
   return (
     <div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 10 }}>
+      <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "repeat(auto-fit, minmax(170px, 1fr))", gap: isMobile ? 8 : 10 }}>
         {resume.map((t) => (
           <div key={t.cle} style={{ padding: "11px 14px", borderRadius: 14, background: T.surface, border: `1px solid ${t.attention ? "rgba(245,166,35,0.6)" : T.border}`, boxShadow: CARD_SHADOW }}>
             <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: 0.4, textTransform: "uppercase", color: T.textMuted }}>{t.libelle}</div>
@@ -128,18 +134,18 @@ export default function OngletRelevesHeures({ T }) {
       </div>
 
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10, margin: "16px 0 12px" }}>
-        <label style={{ display: "flex", alignItems: "center", gap: 6, color: T.textSub, fontSize: 13, fontWeight: 600 }}>
+        <label style={champLabel}>
           <Icon as={Calendar} size={15}/> Mois
           <input type="month" value={mois} onChange={(e) => e.target.value && setMois(e.target.value)} style={champ}/>
         </label>
-        <label style={{ display: "flex", alignItems: "center", gap: 6, color: T.textSub, fontSize: 13, fontWeight: 600 }}>
+        <label style={champLabel}>
           <Icon as={User} size={15}/> Ouvrier
           <select value={choix} onChange={(e) => setChoix(e.target.value)} style={champ} disabled={chargement || !ouvriers.length}>
             <option value="">Tous ({ouvriers.length})</option>
             {ouvriers.map((o) => <option key={o.ouvrier} value={o.ouvrier}>{o.nomComplet}</option>)}
           </select>
         </label>
-        <div style={{ marginLeft: "auto", display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <div style={{ marginLeft: "auto", display: "flex", gap: 8, flexWrap: "wrap", ...(isMobile ? { width: "100%", flexDirection: "column" } : null) }}>
           {apercu && <button style={bouton(!travail)} disabled={!!travail} onClick={() => pdfUn(apercu)}><Icon as={FileDown} size={15}/> PDF de {apercu.ouvrier}</button>}
           <button style={bouton(!travail && releves.length > 0)} disabled={!!travail || !releves.length} onClick={zipTous}>
             <Icon as={Download} size={15}/> Tous les relevés (ZIP)
@@ -162,7 +168,8 @@ export default function OngletRelevesHeures({ T }) {
         <div style={{ padding: 40, textAlign: "center", color: T.textMuted }}>Aucun pointage ni compte rendu en {libelleMois(mois)}.</div>
       ) : !donnees?.erreur && (
         apercu ? (
-          <div style={{ background: "#fff", borderRadius: 14, border: `1px solid ${T.border}`, padding: 16, overflowX: "auto" }}>
+          <div data-releves-apercu-cadre style={{ background: "#fff", borderRadius: 14, border: `1px solid ${T.border}`, padding: isMobile ? 8 : 16, overflowX: "auto", WebkitOverflowScrolling: "touch" }}>
+            {isMobile && <div style={{ fontSize: 12, color: "#555", marginBottom: 6 }}>Faites glisser le relevé de côté pour le lire en entier, ou téléchargez le PDF.</div>}
             <div style={{ width: 760, margin: "0 auto" }} dangerouslySetInnerHTML={{ __html: htmlDe(apercu) }}/>
           </div>
         ) : (
@@ -171,8 +178,9 @@ export default function OngletRelevesHeures({ T }) {
               const m = r.modele;
               const sig = m.lignes.filter((d) => d.drapeaux.length).length;
               return (
-                <div key={r.ouvrier} style={{ display: "flex", alignItems: "center", gap: 12, padding: "11px 14px", borderRadius: 14, background: T.surface, border: `1px solid ${T.border}` }}>
-                  <div style={{ flex: 1, minWidth: 0 }}>
+                <div key={r.ouvrier} style={{ display: "flex", alignItems: "center", gap: 12, padding: "11px 14px", borderRadius: 14, background: T.surface, border: `1px solid ${T.border}`,
+                  ...(isMobile ? { flexWrap: "wrap", gap: 8, padding: "11px 12px" } : null) }}>
+                  <div style={{ flex: 1, minWidth: 0, ...(isMobile ? { flexBasis: "100%" } : null) }}>
                     <div style={{ fontWeight: 700, color: T.text }}>{r.nomComplet}</div>
                     <div style={{ fontSize: 12.5, color: T.textMuted }}>
                       {m.joursTravailles} jour(s) · {fmtHeuresReleve(m.totalMois)} trajet compris (dont trajet {fmtHeuresReleve(m.totalTrajetMois)})
@@ -181,8 +189,8 @@ export default function OngletRelevesHeures({ T }) {
                       {m.alertes.plusDe10h.length || m.alertes.plusDe48h.length ? " · DÉPASSEMENT 10 h / 48 h" : ""}
                     </div>
                   </div>
-                  <button style={{ ...bouton(true), background: T.surface, color: T.text, border: `1px solid ${T.border}` }} onClick={() => setChoix(r.ouvrier)}><Icon as={Eye} size={15}/> Aperçu</button>
-                  <button style={bouton(!travail)} disabled={!!travail} onClick={() => pdfUn(r)}><Icon as={FileDown} size={15}/> PDF</button>
+                  <button style={{ ...bouton(true), background: T.surface, color: T.text, border: `1px solid ${T.border}`, ...(isMobile ? { flex: 1 } : null) }} onClick={() => setChoix(r.ouvrier)}><Icon as={Eye} size={15}/> Aperçu</button>
+                  <button style={{ ...bouton(!travail), ...(isMobile ? { flex: 1 } : null) }} disabled={!!travail} onClick={() => pdfUn(r)}><Icon as={FileDown} size={15}/> PDF</button>
                 </div>
               );
             })}

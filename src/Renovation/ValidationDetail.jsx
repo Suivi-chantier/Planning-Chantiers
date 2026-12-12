@@ -26,52 +26,73 @@ const heureEnvoi = (r) => {
 
 export function EnteteDetail({
   rapport, classement, titreDate, position, suivant, T, acc, verrouille, validating,
-  onRetour, onValider, onValiderEtSuivant, actionValide = null,
+  onRetour, onValider, onValiderEtSuivant, actionValide = null, isMobile = false,
 }) {
   const c = couleurNiveau(classement?.niveau, T);
   const envoi = heureEnvoi(rapport);
-  return (
-    <div style={{
-      position: "sticky", top: 0, zIndex: 3, background: T.bg, borderBottom: `1px solid ${T.border}`,
-      padding: "12px 22px", display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap",
-    }}>
-      <div style={{ flex: 1, minWidth: 260 }}>
-        <button onClick={onRetour} style={{
-          display: "inline-flex", alignItems: "center", gap: 6, border: "none", background: "transparent",
-          color: acc.accent, fontFamily: "inherit", fontSize: 13, fontWeight: 700, cursor: "pointer", padding: 0,
-        }}><Icon as={ArrowLeft} size={14}/> Retour à la journée</button>
-        <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginTop: 4 }}>
-          <span style={{ fontSize: 19, fontWeight: 800, color: T.text }}>{rapport.ouvrier} · {rapport.chantier_nom || rapport.chantier_id}</span>
-          {classement && (
-            <span style={{ padding: "2px 9px", borderRadius: 999, fontSize: 11, fontWeight: 800, background: `${c}22`, color: c, border: `1px solid ${c}55` }}>
-              {classement.badge}
-            </span>
+  // Téléphone : boutons d'au moins 44 px qui se partagent la largeur.
+  const doigt = isMobile ? { minHeight: 44, flex: 1, whiteSpace: "normal", lineHeight: 1.2 } : null;
+  const actions = (
+    <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+      {position && (
+        <span style={{ fontSize: 12.5, color: T.textSub, ...(isMobile ? { flexBasis: "100%" } : null) }}>Compte rendu {position.index} sur {position.total}</span>
+      )}
+      {actionValide || (!verrouille && (
+        <>
+          <button onClick={onValider} disabled={validating} style={{
+            padding: "8px 14px", borderRadius: RADIUS.md, border: `1px solid ${acc.accent}`, background: "transparent",
+            color: acc.accent, fontFamily: "inherit", fontSize: 13, fontWeight: 800, cursor: validating ? "wait" : "pointer",
+            ...doigt,
+          }}>Valider</button>
+          {suivant && (
+            <button onClick={onValiderEtSuivant} disabled={validating} style={{
+              padding: "8px 16px", borderRadius: RADIUS.md, border: "none", background: acc.accent, color: "#111",
+              fontFamily: "inherit", fontSize: 13, fontWeight: 800, cursor: validating ? "wait" : "pointer", opacity: validating ? .6 : 1,
+              ...doigt, ...(isMobile ? { flex: 2 } : null),
+            }}>{validating ? "Validation…" : `Valider et passer au suivant · ${suivant.ouvrier}`}</button>
           )}
-        </div>
-        <div style={{ fontSize: 12.5, color: T.textSub, textTransform: "capitalize" }}>
-          {titreDate}{envoi ? <span style={{ textTransform: "none" }}> · envoyé à {envoi}</span> : null}
-        </div>
-      </div>
-      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-        {position && (
-          <span style={{ fontSize: 12.5, color: T.textSub }}>Compte rendu {position.index} sur {position.total}</span>
-        )}
-        {actionValide || (!verrouille && (
-          <>
-            <button onClick={onValider} disabled={validating} style={{
-              padding: "8px 14px", borderRadius: RADIUS.md, border: `1px solid ${acc.accent}`, background: "transparent",
-              color: acc.accent, fontFamily: "inherit", fontSize: 13, fontWeight: 800, cursor: validating ? "wait" : "pointer",
-            }}>Valider</button>
-            {suivant && (
-              <button onClick={onValiderEtSuivant} disabled={validating} style={{
-                padding: "8px 16px", borderRadius: RADIUS.md, border: "none", background: acc.accent, color: "#111",
-                fontFamily: "inherit", fontSize: 13, fontWeight: 800, cursor: validating ? "wait" : "pointer", opacity: validating ? .6 : 1,
-              }}>{validating ? "Validation…" : `Valider et passer au suivant · ${suivant.ouvrier}`}</button>
-            )}
-          </>
-        ))}
-      </div>
+        </>
+      ))}
     </div>
+  );
+  return (
+    <>
+      <div style={{
+        position: "sticky", top: 0, zIndex: 3, background: T.bg, borderBottom: `1px solid ${T.border}`,
+        padding: isMobile ? "6px 12px 10px" : "12px 22px", display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap",
+      }}>
+        <div style={{ flex: 1, minWidth: isMobile ? 0 : 260 }}>
+          <button onClick={onRetour} style={{
+            display: "inline-flex", alignItems: "center", gap: 6, border: "none", background: "transparent",
+            color: acc.accent, fontFamily: "inherit", fontSize: 13, fontWeight: 700, cursor: "pointer", padding: 0,
+            ...(isMobile ? { minHeight: 40, fontSize: 14 } : null),
+          }}><Icon as={ArrowLeft} size={14}/> Retour à la journée</button>
+          <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginTop: isMobile ? 0 : 4 }}>
+            <span style={{ fontSize: isMobile ? 17 : 19, fontWeight: 800, color: T.text }}>{rapport.ouvrier} · {rapport.chantier_nom || rapport.chantier_id}</span>
+            {classement && (
+              <span style={{ padding: "2px 9px", borderRadius: 999, fontSize: isMobile ? 12 : 11, fontWeight: 800, background: `${c}22`, color: c, border: `1px solid ${c}55` }}>
+                {classement.badge}
+              </span>
+            )}
+          </div>
+          <div style={{ fontSize: 12.5, color: T.textSub, textTransform: "capitalize" }}>
+            {titreDate}{envoi ? <span style={{ textTransform: "none" }}> · envoyé à {envoi}</span> : null}
+          </div>
+        </div>
+        {!isMobile && actions}
+      </div>
+      {/* Téléphone : « Valider » et « Valider et passer au suivant » dans une
+          barre fixée en bas de l'écran, à portée du pouce. */}
+      {isMobile && (
+        <div data-validation-barre-bas style={{
+          position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 5, background: T.bg,
+          borderTop: `1px solid ${T.border}`, boxShadow: "0 -6px 18px rgba(0,0,0,0.18)",
+          padding: "10px 12px calc(10px + env(safe-area-inset-bottom))",
+        }}>
+          {actions}
+        </div>
+      )}
+    </>
   );
 }
 
@@ -129,7 +150,7 @@ const boite = (T) => ({ background: T.surface, border: `1px solid ${T.border}`, 
 
 export function ColonneLaterale({
   rapport, rapportsOuvrierJour = [], rapportsChantierJour = [], heuresAttendues = null,
-  classements = {}, T, acc, onOuvrir, correction = null,
+  classements = {}, T, acc, onOuvrir, correction = null, isMobile = false,
 }) {
   const trajetMin = (parseInt(rapport.trajet_matin_min) || 0) + (parseInt(rapport.trajet_soir_min) || 0);
   const totalJour = rapportsOuvrierJour.reduce((s, r) => s + heuresDeclarees(r), 0) + trajetMin / 60;
@@ -169,6 +190,7 @@ export function ColonneLaterale({
             return (
               <button key={r.id} onClick={() => onOuvrir(r.id)} style={{
                 width: "100%", display: "flex", justifyContent: "space-between", gap: 8, padding: "5px 0", border: "none",
+                ...(isMobile ? { minHeight: 40, alignItems: "center" } : null),
                 background: "transparent", color: T.text, fontFamily: "inherit", fontSize: 12.5, cursor: "pointer", textAlign: "left",
               }}>
                 <span>{r.ouvrier} · {fmtH(heuresDeclarees(r))} h</span>

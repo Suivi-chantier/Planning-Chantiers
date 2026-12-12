@@ -145,13 +145,13 @@ function LigneRapport({ r, classement, T, acc, mode, direct, validating, onOuvri
         <div style={{ display: "flex", gap: 6, flex: isMobile ? 1 : undefined, justifyContent: "flex-end" }}>
           {direct && (
             <button onClick={() => onValiderDirect(r)} disabled={validating} style={{
-              minHeight: 38, padding: "0 16px", borderRadius: 11, border: "none", background: `linear-gradient(135deg, ${acc.accent}, ${acc.accentDark || acc.accent})`, color: acc.onAccent || "#111",
+              minHeight: isMobile ? 44 : 38, padding: "0 16px", borderRadius: 11, border: "none", background: `linear-gradient(135deg, ${acc.accent}, ${acc.accentDark || acc.accent})`, color: acc.onAccent || "#111",
               fontFamily: "inherit", fontSize: 13, fontWeight: 800, cursor: validating ? "wait" : "pointer", opacity: validating ? .6 : 1,
               boxShadow: `0 4px 12px ${acc.accent}44`,
             }}>Valider</button>
           )}
           <button onClick={() => onOuvrir(r.id)} style={{
-            minHeight: 38, padding: "0 14px", borderRadius: 11, border: `1px solid ${direct || r.statut === "valide" ? T.border : acc.accent}`,
+            minHeight: isMobile ? 44 : 38, padding: "0 14px", borderRadius: 11, border: `1px solid ${direct || r.statut === "valide" ? T.border : acc.accent}`,
             background: direct || r.statut === "valide" ? T.surface : acc.bg10 || "transparent", color: direct || r.statut === "valide" ? T.text : (acc.accentDark || acc.accent),
             fontFamily: "inherit", fontSize: 13, fontWeight: 700, cursor: "pointer",
           }}>{r.statut === "valide" ? "Ouvrir" : direct ? "Ouvrir" : "Ouvrir et valider"}</button>
@@ -162,7 +162,7 @@ function LigneRapport({ r, classement, T, acc, mode, direct, validating, onOuvri
 }
 
 // Tâche faite à plusieurs, déclarée différemment : montrée une seule fois.
-function EncartPlusieurs({ t, retenu, T, acc, verrouille, onAppliquer }) {
+function EncartPlusieurs({ t, retenu, T, acc, verrouille, onAppliquer, isMobile = false }) {
   const valeurInit = retenu ?? Math.max(...t.declarations.map(d => d.avancement ?? 0));
   const [v, setV] = useState(valeurInit);
   return (
@@ -170,17 +170,18 @@ function EncartPlusieurs({ t, retenu, T, acc, verrouille, onAppliquer }) {
       padding: "10px 12px", borderRadius: RADIUS.md, border: `1px solid ${ORANGE}66`, background: `${ORANGE}12`,
       display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap",
     }}>
-      <div style={{ flex: 1, minWidth: 220 }}>
+      <div style={{ flex: 1, minWidth: isMobile ? "100%" : 220 }}>
         <div style={{ fontSize: 13, fontWeight: 700, color: T.text }}>« {t.nom} » déclarée différemment</div>
         <div style={{ fontSize: 12.5, color: T.textSub }}>{t.phrase}</div>
       </div>
       <label style={{ fontSize: 12, color: T.textSub }}>Avancement retenu</label>
       <InputNombre min="0" max="100" entier valeur={v} vide={""} onValeur={n => setV(n === null ? "" : n)} disabled={verrouille}
-        style={{ width: 64, padding: "5px 8px", borderRadius: RADIUS.md, border: `1px solid ${T.border}`, background: T.inputBg || T.surface, color: T.text, textAlign: "right" }}/>
+        style={{ width: 64, padding: "5px 8px", borderRadius: RADIUS.md, border: `1px solid ${T.border}`, background: T.inputBg || T.surface, color: T.text, textAlign: "right", ...(isMobile ? { minHeight: 40, fontSize: 16, width: 72 } : null) }}/>
       <span style={{ fontSize: 12, color: T.textSub }}>%</span>
       <button disabled={verrouille || v === ""} onClick={() => onAppliquer(t.tache_id, v)} style={{
         padding: "6px 12px", borderRadius: RADIUS.md, border: "none", background: acc.accent, color: "#111",
         fontFamily: "inherit", fontSize: 12.5, fontWeight: 800, cursor: "pointer", opacity: verrouille || v === "" ? .5 : 1,
+        ...(isMobile ? { minHeight: 40 } : null),
       }}>{t.declarations.length > 2 ? `Appliquer aux ${t.declarations.length}` : "Appliquer aux deux"}</button>
       {retenu != null && <span style={{ fontSize: 12, color: VERT, fontWeight: 700 }}>Retenu : {retenu} %</span>}
     </div>
@@ -232,7 +233,8 @@ export default function ValidationJournee({
   const tuiles = tuilesValidationJournee({ resume, productionJour, productionSemaine, nbValides: valides.length });
   const INFOS = { production_jour: EXPLICATION_PRODUCTION_JOUR, production_semaine: EXPLICATION_PRODUCTION_SEMAINE };
   const couleurTuile = (ton) => ({ [TONS_VALIDATION.ATTENTION]: "#fbbf24", [TONS_VALIDATION.ALERTE]: "#f87171", [TONS_VALIDATION.OK]: "#4ade80" }[ton] || "#fff");
-  const boutonHero = { width: 38, height: 38, borderRadius: 11, border: "1px solid rgba(255,255,255,0.18)", background: "rgba(255,255,255,0.08)", color: "#fff",
+  // Téléphone : flèches de date et boutons d'au moins 40 px (doigt).
+  const boutonHero = { width: isMobile ? 42 : 38, height: isMobile ? 42 : 38, borderRadius: 11, border: "1px solid rgba(255,255,255,0.18)", background: "rgba(255,255,255,0.08)", color: "#fff",
     display: "inline-flex", alignItems: "center", justifyContent: "center", cursor: "pointer", flexShrink: 0 };
 
   // ── Bandeau : date, jours en retard, chiffres de la journée ──
@@ -244,7 +246,7 @@ export default function ValidationJournee({
         <div style={{ fontSize: isMobile ? 16 : 18, fontWeight: 800, color: "#fff", textTransform: "capitalize", minWidth: 0 }}>{titreDate}</div>
         <button onClick={() => setDateFilter(decalerJour(dateFilter, 1))} title="Jour suivant" aria-label="Jour suivant" style={boutonHero}><Icon as={ChevronRight} size={18}/></button>
         <input type="date" value={dateFilter} onChange={e => e.target.value && setDateFilter(e.target.value)} aria-label="Choisir une date" style={{
-          height: 38, padding: "0 10px", borderRadius: 11, border: "1px solid rgba(255,255,255,0.22)", background: "rgba(255,255,255,0.08)",
+          height: isMobile ? 42 : 38, padding: "0 10px", borderRadius: 11, border: "1px solid rgba(255,255,255,0.22)", background: "rgba(255,255,255,0.08)",
           color: "#fff", fontSize: 13, fontFamily: "inherit", colorScheme: "dark",
         }}/>
       </div>
@@ -253,7 +255,7 @@ export default function ValidationJournee({
           Encore à valider :
           {joursRetard.map(j => (
             <button key={j.date} onClick={() => setDateFilter(j.date)} style={{
-              minHeight: 32, padding: "0 11px", borderRadius: 999, border: "1px solid rgba(251,191,36,0.55)", background: "rgba(251,191,36,0.14)", color: "#fff",
+              minHeight: isMobile ? 40 : 32, padding: "0 11px", borderRadius: 999, border: "1px solid rgba(251,191,36,0.55)", background: "rgba(251,191,36,0.14)", color: "#fff",
               fontFamily: "inherit", fontSize: 12, fontWeight: 700, cursor: "pointer", textTransform: "capitalize",
             }}>{jourCourt(j.date)} · {j.nb} compte{j.nb > 1 ? "s" : ""} rendu{j.nb > 1 ? "s" : ""}</button>
           ))}
@@ -288,7 +290,7 @@ export default function ValidationJournee({
         <MobileTabs T={T} accent={acc.accent} onAccent={acc.onAccent || "#111"} value={mode} onChange={setMode}
           tabs={[{ id: "chantier", label: "Par chantier", icon: Building2, count: nbChantiers }, { id: "ouvrier", label: "Par ouvrier", icon: Users, count: nbOuvriers }]}/>
         <button type="button" aria-pressed={ecartsSeulement} data-validation-ecarts onClick={() => setEcartsSeulement(v => !v)} style={{
-          display: "inline-flex", alignItems: "center", gap: 6, minHeight: 38, padding: "0 13px", borderRadius: 999, fontFamily: "inherit",
+          display: "inline-flex", alignItems: "center", gap: 6, minHeight: isMobile ? 40 : 38, padding: "0 13px", borderRadius: 999, fontFamily: "inherit",
           fontSize: 13, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap",
           background: ecartsSeulement ? acc.bg10 : T.surface, color: ecartsSeulement ? (acc.accentDark || acc.accent) : T.textSub,
           border: `1px solid ${ecartsSeulement ? acc.accent : T.border}`,
@@ -337,7 +339,7 @@ export default function ValidationJournee({
                 </span>
               </div>
               {plusieurs.map(t => (
-                <EncartPlusieurs key={t.tache_id} t={t} T={T} acc={acc} verrouille={journeeCloturee}
+                <EncartPlusieurs key={t.tache_id} t={t} T={T} acc={acc} verrouille={journeeCloturee} isMobile={isMobile}
                   retenu={arbitrages[g.cle]?.[t.tache_id] ?? null}
                   onAppliquer={(tacheId, v) => onAppliquerArbitrage(g.cle, tacheId, v)}/>
               ))}
