@@ -275,10 +275,10 @@ les contrôles GitHub verts, puis mise en ligne seule (règle par défaut).
 |----|-------|--------|------------|--------------------|-------------------|
 | 1a | Module de calcul pur `situationAvancement.mjs` : une ligne par devis (colonnes A à R), regroupement par opération, sous-totaux, TOTAL, bloc litiges, mécanisme générique « base recalée + points gagnés ». Enchaîne les modules existants, aucune formule nouvelle hors F, G, H, I, J, N, P, Q. Script `verif-situation-avancement.mjs` branché dans un workflow. Aucun écran. | en ligne | Contrôles | Script de vérification vert sur GitHub ; cas « inconnu », « pas de devis lié », « base à reprendre » couverts (données fictives). | n° 584 (fusionnée le 12/12/2026) |
 | 1a-bis | Lecture seule des devis ProGBat : nouvelle table des devis (code, libellé, chantier ProGBat, montant HT, statut, date de signature, principal ou avenant) remplie par une lecture planifiée, sans aucune écriture vers ProGBat. Table avec `profero_collaborateurs_seulement`. Script `verif-*` branché. | en ligne | Migration purement additive, vérifiée ; contrôles | Table remplie sur la base réelle : les devis de l'annexe retrouvés avec leur code (#61 Briollay, #59 Cap Invest…), montants égaux à `progbat_deal_net_total` ; nombre de devis lus et devis non rattachés à un chantier dans le compte rendu. | n° 587, 588, 590 (fusionnées le 12/12/2026) |
-| 1b | Lecture des données réelles + nouvel onglet en lecture seule (date 15 / fin de mois, tableau A à R, cartes, source au survol). L'ancien onglet reste visible sous le nom « Avancement (ancien) » jusqu'à la tâche 6b. Briollay : « base intervenante à reprendre ». Lit les devis de la tâche 1a-bis. | en attente de François | Contrôles | Comparaison ligne par ligne, sur la base réelle, de la situation au 30/11/26 avec la feuille « AVANCEMENT CHANTIER 301126 » (hors Briollay), écarts expliqués dans le compte rendu. | — |
+| 1b | Lecture des données réelles + nouvel onglet en lecture seule (date 15 / fin de mois, tableau A à R, cartes, source au survol). L'ancien onglet reste visible sous le nom « Avancement (ancien) » jusqu'à la tâche 6b. Briollay : « base intervenante à reprendre ». Lit les devis de la tâche 1a-bis ; colonne A = « #n° d'affaire » ProGBat, code du devis au survol ; pose la policy de lecture bureau sur `progbat_devis` (accord de François du 12/12). | en cours | Contrôles | Comparaison ligne par ligne, sur la base réelle, de la situation au 30/11/26 avec la feuille « AVANCEMENT CHANTIER 301126 » (hors Briollay), écarts expliqués dans le compte rendu. | — |
 | 2 | Contrôles avant réunion : alertes calculées dans un module pur + bandeau cliquable au-dessus du tableau. | à faire | Contrôles | Liste réelle des alertes au 30/11/26 dans le compte rendu, à relire avec François. | — |
 | 3a | Migration : tables des situations (situation datée, version, statut, auteur ; valeurs figées par ligne ; valeurs forcées avec motif ; lignes manuelles ; base recalée par chantier). Chaque table reçoit `profero_collaborateurs_seulement`. | en cours | Migration purement additive, vérifiée | Migration enregistrée comme appliquée, policy présente sur chaque table, application qui s'ouvre. | — |
-| 3a-bis | Ouverture au bureau des tables du projet (lecture de `progbat_devis`, lecture/écriture des tables de situations), sur le modèle des factures client (« tout sauf ouvriers »). | en attente de François | **Arrêt obligatoire** (droits d'accès) | Policies posées, page qui lit les devis et les situations avec un compte bureau. | — |
+| 3a-bis | Ouverture au bureau des tables de situations de la tâche 3a (lecture/écriture ; `progbat_devis` est ouverte en 1b), sur le modèle des factures client (« tout sauf ouvriers »). | à faire (après 3a) | Accord de François donné le 12/12 | Policies posées, page qui lit les devis et les situations avec un compte bureau. | — |
 | 3b | Valider une situation et créer une version corrigée ; colonne D lue sur la dernière version validée ; une situation validée s'affiche depuis ses valeurs figées. | à faire | Contrôles | Situation de test validée puis corrigée ; la version d'origine relue à l'identique (puis supprimée de la base). | — |
 | 3c | Valeurs forcées avec motif, lignes manuelles, bloc litiges, liste « Chantiers finis » (date de passage en terminé). | à faire | Contrôles | Démonstration sur une situation de test, puis nettoyage. | — |
 | 4a | Module d'export Excel au format de l'intervenante (exceljs), à partir de la sortie du calcul 1a : feuille « AVANCEMENT CHANTIER JJMMAA » avec vraies formules, sous-totaux, TOTAL, « TOTAL A PROVISIONNER », bloc litiges, feuille « CHANTIERS FINIS », mention « PROVISOIRE », colonne Remarque. Sans bouton. | en cours | Contrôles | Script de vérification (données fictives) : classeur produit, formules présentes et recalculées, intitulés et ordre des colonnes identiques à la feuille 301126. | — |
@@ -392,6 +392,19 @@ les contrôles GitHub verts, puis mise en ligne seule (règle par défaut).
   > 2. J'ouvre les nouvelles tables du projet (devis ProGBat en lecture,
   >    situations en lecture et écriture) au bureau, comme les factures
   >    client (tous les collaborateurs sauf les ouvriers) ?
+
+- **12/12/2026 — réponses de François : « oui affiche #61 et ouvre les tables
+  au bureau ».**
+  1. Colonne A = « #numéro d'affaire » ProGBat (comme l'Excel), code du devis
+     (« D-250023 ») au survol.
+  2. Les nouvelles tables du projet sont ouvertes au bureau sur le modèle des
+     factures client (policy PERMISSIVE pour `authenticated` avec
+     `NOT est_ouvrier()`, en plus de `profero_collaborateurs_seulement`) :
+     lecture seule pour `progbat_devis` (posée en 1b), lecture / écriture pour
+     les tables de situations (tâche 3a-bis, après 3a). Accord valable pour
+     ces policies-là seulement ; toute autre modification de droits reste un
+     arrêt.
+  Tâche 1b lancée.
 
 ## Comptes rendus
 
