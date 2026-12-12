@@ -107,6 +107,34 @@ await test("3. principal / avenant d'après le libellé, motif enregistré", () 
   assert.match(D.natureDevis("").motif, /Principal par défaut : devis sans libellé/);
 });
 
+await test("3b. avenant par la date sur le même chantier ProGBat (règle 2)", () => {
+  const l = (id, o) => D.normaliserDevis(devisFictif({ id, code: `D-30000${id}`, yardId: 902, ...o }), { maintenant: MAINTENANT }).ligne;
+  const lignes = [
+    l(1, { documentDate: "2030-01-10", object: "Lot 1 fictif" }),
+    l(2, { documentDate: "2030-01-10", object: "Lot 2 fictif" }),
+    l(3, { documentDate: "2030-03-01", object: "Modification sol fictive" }),
+    l(4, { documentDate: "2030-04-01", object: "Re-chiffrage fictif", status: 2 }),
+    l(5, { documentDate: "2030-05-01", object: "En attente fictif", status: 6 }),
+    l(6, { documentDate: "2029-12-01", object: "Brouillon antérieur fictif", status: 0 }),
+    l(7, { documentDate: "2030-01-10", object: "Avenant fictif" }),
+    l(8, { documentDate: "2030-06-01", object: "Autre chantier fictif", yardId: 999 }),
+  ];
+  const q = new Map(D.qualifierNatures(lignes).map((x) => [x.progbat_quote_id, x]));
+  assert.equal(q.get(1).nature, "principal", "premier devis accepté");
+  assert.equal(q.get(2).nature, "principal", "même date que le premier : lots signés ensemble");
+  assert.equal(q.get(3).nature, "avenant");
+  assert.match(q.get(3).nature_motif, /après le premier devis accepté du même chantier ProGBat \(D-300001 du 10\/01\/2030\)/);
+  assert.equal(q.get(4).nature, "principal", "refusé : jamais avenant par la date");
+  assert.equal(q.get(5).nature, "avenant", "en attente, postérieur");
+  assert.equal(q.get(6).nature, "principal", "antérieur au premier accepté");
+  assert.equal(q.get(7).nature, "avenant", "le libellé prime");
+  assert.match(q.get(7).nature_motif, /libellé du devis contient « avenant »/);
+  assert.equal(q.get(8).nature, "principal", "autre chantier ProGBat");
+  assert.equal(lignes[2].nature, "principal", "lignes reçues non modifiées");
+  const plan = D.planifierDevis({ elements: [devisFictif({ id: 1, documentDate: "2030-01-01" }), devisFictif({ id: 2, documentDate: "2030-02-01" })], complet: true });
+  assert.deepEqual(plan.lignes.map((x) => x.nature), ["principal", "avenant"], "le plan applique la règle 2");
+});
+
 const progbatPages = (pages, total = null) => {
   const appels = [];
   return {

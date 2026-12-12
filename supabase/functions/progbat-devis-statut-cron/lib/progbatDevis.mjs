@@ -27,11 +27,18 @@
 // champ « avenant », ni devis parent (vérifié le 12/12/2026 sur la forme de
 // GET /company/quotes : id, code, object, businessId / businessLabel, yardId /
 // yardLabel, thirdId, clientName, dealNetTotal, status, statusDate,
-// documentDate, revisionNumber…). Le seul indicateur écrit par une personne
-// est le LIBELLÉ du devis (`object`) : « avenant » (ou « TS », « travaux
-// supplémentaires ») → avenant. Sinon → principal, avec le motif « aucune
-// mention d'avenant dans le libellé ». Le motif est enregistré à côté
-// (nature_motif) pour que l'écran puisse le dire au survol.
+// documentDate, revisionNumber…). Meilleur indicateur fiable, vérifié sur les
+// 445 devis réels le 12/12/2026 (Kathleen : 1 devis + 2 avenants, comme
+// l'Excel de l'intervenante) :
+//   1. le libellé dit « avenant » / « travaux supplémentaires » / « TS » ;
+//   2. sinon, le devis porte sur le MÊME chantier ProGBat (yardId) qu'un devis
+//      accepté, et il est daté (documentDate) APRÈS le premier devis accepté de
+//      ce chantier ProGBat : c'est un devis venu s'ajouter au marché signé.
+//      Les devis d'une même date (Briollay : 7 lots signés le même jour)
+//      restent tous principaux. Un devis refusé n'est jamais classé avenant
+//      par la date.
+// Sinon → principal. Le motif est enregistré (nature_motif) pour que l'écran
+// le dise au survol.
 // ─────────────────────────────────────────────────────────────────────────────
 
 export const TABLE_DEVIS = "progbat_devis";
@@ -92,8 +99,7 @@ export const MENTIONS_AVENANT = Object.freeze([
 ]);
 
 /**
- * Principal ou avenant, d'après le libellé du devis — seul indicateur écrit
- * par une personne, ProGBat n'ayant pas de champ dédié.
+ * Principal ou avenant d'après le LIBELLÉ seul (règle 1).
  * → { nature, motif }
  */
 export function natureDevis(objet) {
@@ -107,6 +113,37 @@ export function natureDevis(objet) {
       ? "Principal : aucune mention d'avenant dans le libellé du devis (ProGBat n'a pas de champ « avenant »)."
       : "Principal par défaut : devis sans libellé (ProGBat n'a pas de champ « avenant »).",
   };
+}
+
+const dateFr = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : "");
+const STATUT_REFUSE = 2;
+
+/**
+ * Règle 2, sur l'ensemble des devis lus : un devis non refusé, du même
+ * chantier ProGBat qu'un devis accepté et daté après le premier devis accepté
+ * de ce chantier, est un avenant. Le libellé (règle 1) prime. Renvoie de
+ * nouvelles lignes (nature, nature_motif), sans modifier celles reçues.
+ */
+export function qualifierNatures(lignes = []) {
+  const premier = new Map();   // yard → premier devis accepté (date, id)
+  for (const l of lignes) {
+    if (l?.statut !== 1 || l.progbat_yard_id == null || !l.date_document) continue;
+    const p = premier.get(l.progbat_yard_id);
+    if (!p || l.date_document < p.date_document || (l.date_document === p.date_document && l.progbat_quote_id < p.progbat_quote_id)) premier.set(l.progbat_yard_id, l);
+  }
+  return lignes.map((l) => {
+    const parLibelle = natureDevis(l?.objet);
+    if (parLibelle.nature === NATURE.AVENANT) return { ...l, nature: parLibelle.nature, nature_motif: parLibelle.motif };
+    const p = l?.progbat_yard_id != null ? premier.get(l.progbat_yard_id) : null;
+    if (p && l.statut !== STATUT_REFUSE && l.date_document && l.date_document > p.date_document) {
+      return {
+        ...l,
+        nature: NATURE.AVENANT,
+        nature_motif: `Avenant : daté du ${dateFr(l.date_document)}, après le premier devis accepté du même chantier ProGBat (${p.code} du ${dateFr(p.date_document)}). ProGBat n'a pas de champ « avenant ».`,
+      };
+    }
+    return { ...l, nature: parLibelle.nature, nature_motif: parLibelle.motif };
+  });
 }
 
 /**
@@ -199,12 +236,13 @@ export function planifierDevis({ elements = [], complet = false, existants = [],
     vus.add(r.ligne.progbat_quote_id);
     lignes.push(r.ligne);
   }
+  const qualifiees = qualifierNatures(lignes);
   const absents = complet
     ? existants
       .filter((e) => idProgbat(e?.progbat_quote_id) != null && !vus.has(idProgbat(e.progbat_quote_id)) && e.present_dans_progbat !== false)
       .map((e) => idProgbat(e.progbat_quote_id))
     : [];
-  return { lignes, refus, absents };
+  return { lignes: qualifiees, refus, absents };
 }
 
 /** Projection sur la liste blanche des colonnes écrites. */
