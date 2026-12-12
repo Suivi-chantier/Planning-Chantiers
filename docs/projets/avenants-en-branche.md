@@ -113,6 +113,13 @@ KATHLEEN T2, et non un nouveau logement.
   t'autorise, vas-y » (modifier la base et mettre en ligne seule pour ce
   projet). Reprise de la tâche 1.
 
+- 12/12/2026 — Demande de François : « Si tu peux commencer plusieurs tâches
+  en même temps, fais-le pour aller plus vite. » Le plan change : les tâches 4
+  et 5 (fiche chantier) sont écrites ensemble par un agent, la tâche 6
+  (ProGBat) par un autre, en parallèle, chacun dans une copie séparée ; la
+  simulation de la tâche 7 (lecture seule) est préparée en même temps. Les
+  mises en ligne restent une par une, chacune après contrôles verts.
+
 ## Comptes rendus
 
 - 12/12/2026 — Arrêt avant la tâche 1 : le lancement de l'agent chargé de la
