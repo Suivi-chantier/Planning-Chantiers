@@ -18,7 +18,7 @@ import React, { useState, useEffect, useMemo, useCallback, useRef } from "react"
 import { supabase } from "../supabase";
 import { loadEquipes } from "../constants";
 import { chargerChantiers } from "./chantiersDonnees";
-import { estChantierActif } from "./chantierActif";
+import { estChantierNosEquipes } from "./chantierNosEquipes";
 import { Icon } from "../ui";
 import {
   StickyNote, Lock, Users, Building2, Pin, AlertTriangle, Lightbulb, Camera, CheckSquare, Square,
@@ -248,7 +248,9 @@ export function EditeurNote({
   };
 
   const L = styleLabel(T), I = styleInput(T);
-  const chantiersActifs = chantiers.filter(c => estChantierActif(c, { inclureTermines: true }) || c.id === b.chantier_id);
+  // Chantiers de nos équipes (chantierNosEquipes.mjs, tâche 6 « Chantiers
+  // sous-traités ») ; le chantier déjà choisi sur la note reste proposé.
+  const chantiersActifs = chantiers.filter(c => estChantierNosEquipes(c, { inclureTermines: true }) || c.id === b.chantier_id);
   const apercu = ligneDepuisBrouillon(b, prenom);
 
   return (

@@ -22,7 +22,8 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { supabase } from "../supabase";
 import { chargerChantiers } from "./chantiersDonnees";
-import { filtrerChantiersActifs, estChantierActif, estChantierTermine } from "./chantierActif";
+import { estChantierActif, estChantierTermine } from "./chantierActif";
+import { filtrerChantiersNosEquipes } from "./chantierNosEquipes";
 import { getISOWeek } from "../rythmeSemaine";
 import { Icon } from "../ui";
 import {
@@ -334,7 +335,9 @@ export default function OuvrierMesPhases({ prenom, T, accent = "#FFC200", hero }
         ]);
         if (annule) return;
         // Règle unique estChantierActif() : terminés gardés (groupe « Terminés »).
-        const liste = filtrerChantiersActifs(tousChantiers, { inclureTermines: true });
+        // Tâche 6 « Chantiers sous-traités » : chantiers de nos équipes
+        // seulement (chantierNosEquipes.mjs) ; un chantier sous-traité sort.
+        const liste = filtrerChantiersNosEquipes(tousChantiers, { inclureTermines: true });
         if (!liste.length) { setErreur(true); setChantiers([]); return; }
         const aujourdhuiISO = isoLocal(aujourdhui);
         const defaut = choisirChantierParDefaut({ cellules: cells || [], prenom, aujourdhuiISO });
