@@ -64,6 +64,25 @@ export function sommetsQCDFiche({ qcd = null, overrides = null, libelle = (_a, x
 }
 
 /**
+ * « Marge prévue » de la case du bandeau, choisie EXACTEMENT comme la fiche le
+ * faisait en ligne (déplacé ici, projet avenants, tâche 5, pour servir aussi
+ * aux avenants d'un chantier initial) :
+ *   - chantier sous-traité : marge prévue du module (vendu − montant
+ *     sous-traité), ou la raison s'il manque le montant ;
+ *   - sinon : budgetChantier.margePrev de la fiche, renseignée si le prix
+ *     vendu du budget est > 0.
+ * @param {object|null} finances calcFinances(...) de la fiche
+ * @param {object|null} budget   budgetPrevisionnelChantier(...) de la fiche
+ * @returns {{ renseigne: boolean, valeur: number|null, raison?: string }}
+ */
+export function margePrevueBandeauFiche(finances = null, budget = null) {
+  const st = finances?.fin?.sousTraitance || null;
+  if (st) return { renseigne: finances.fin.margePrev.renseigne, valeur: finances.fin.brut.margePrevChantier, raison: st.raison };
+  const rens = !!budget && budget.prixVendu > 0;
+  return { renseigne: rens, valeur: rens ? budget.margePrev : null };
+}
+
+/**
  * Cases du bandeau de la fiche chantier.
  * @param {object}  p
  * @param {boolean} p.charge        phasages et pointages de la page chargés (!loading)

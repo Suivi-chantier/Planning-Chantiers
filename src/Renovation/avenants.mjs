@@ -478,3 +478,65 @@ export function texteSansPhasage({ nbLogements = 0, nbLogementsChiffres = 0, nbA
   if (!parties.length) return "";
   return `${parties.join(" et ")} sans phasage — hors chiffres.`;
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Tâche 4 — fiche chantier : un avenant renvoie à son chantier initial, un
+// chantier initial liste ses avenants. Toujours pur : ces fonctions disent
+// quoi écrire et si un lien est possible ; l'écran ouvre la fiche.
+//   `tous`       : liste la plus large connue (archivés compris de préférence) ;
+//   `ouvrables`  : ids des chantiers dont la fiche peut s'ouvrir depuis l'écran
+//                  (Set ou tableau ; absent = tous ceux de `tous`, hors archivés).
+// ─────────────────────────────────────────────────────────────────────────────
+
+const ensembleIds = (ouvrables, tous) => {
+  if (ouvrables instanceof Set) return new Set([...ouvrables].map(txt));
+  if (Array.isArray(ouvrables)) return new Set(ouvrables.map((x) => txt(x && typeof x === "object" ? x.id : x)));
+  return new Set(liste(tous).filter((c) => !c.archive_le).map((c) => txt(c.id)));
+};
+
+/**
+ * Mention « Avenant n de <chantier initial> » en haut de la fiche d'un avenant.
+ *   null pour un devis classique ;
+ *   { etat, numero, texte, parentId, parentNom, lien, raison }
+ *   - lien  : la fiche du chantier initial peut s'ouvrir d'un clic ;
+ *   - raison: pourquoi le lien est impossible (initial archivé, introuvable,
+ *     rattachement invalide…), toujours affichée : jamais « devis classique ».
+ */
+export function lienAvenantVersInitial(ch, tous, ouvrables = null) {
+  if (!estAvenant(ch)) return null;
+  const E = ETATS_RATTACHEMENT;
+  const etat = etatRattachement(ch, tous);
+  const numero = numeroAvenant(tous, ch.id);
+  const parentNom = txt(etat.parent?.nom) || null;
+  const debut = numero ? `Avenant ${numero}` : "Avenant";
+  const base = { etat: etat.etat, numero, parentId: etat.parentId, parentNom };
+  if (etat.etat === E.AVENANT) {
+    const lien = ensembleIds(ouvrables, tous).has(txt(etat.parentId));
+    return { ...base, texte: `${debut} de ${parentNom || etat.parentId}`, lien,
+      raison: lien ? null : "La fiche du chantier initial ne s'ouvre pas depuis cette page." };
+  }
+  if (etat.etat === E.INITIAL_ARCHIVE) {
+    return { ...base, texte: `${debut} de ${parentNom || etat.parentId} — chantier initial archivé`, lien: false,
+      raison: "Le chantier initial est archivé : sa fiche ne s'ouvre plus depuis la liste des chantiers." };
+  }
+  if (etat.etat === E.INITIAL_INTROUVABLE) {
+    return { ...base, texte: `${debut} — chantier initial introuvable`, lien: false,
+      raison: "Le chantier initial n'existe plus ou n'a pas pu être lu." };
+  }
+  return { ...base, texte: etat.libelle, lien: false, raison: "Rattachement à corriger dans le bloc « Devis classique ou avenant »." };
+}
+
+/**
+ * Liste « Avenants » de la fiche d'un chantier initial, dans l'ordre de leur
+ * numéro (archivés compris, signalés) :
+ *   [{ id, nom, numero, chantier, archive, lien }]
+ * Vide pour un avenant (une seule profondeur de branche) ou sans avenant.
+ */
+export function listeAvenantsFiche(ch, tous, ouvrables = null) {
+  if (!ch || !txt(ch.id) || estAvenant(ch)) return [];
+  const ids = ensembleIds(ouvrables, tous);
+  return avenantsDe(tous, ch.id).map((a, i) => ({
+    id: a.id, nom: txt(a.nom) || txt(a.id), numero: i + 1, chantier: a,
+    archive: !!a.archive_le, lien: !a.archive_le && ids.has(txt(a.id)),
+  }));
+}

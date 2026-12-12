@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-12",
+    type: "nouveaute",
+    titre: "Fiche chantier : un avenant renvoie à son chantier initial, qui liste ses avenants et affiche ses chiffres « avenants compris »",
+    pages: [{ id: "chantiers", label: "Fiche chantier" }],
+    quoi: "Sur la fiche d'un avenant, on voit tout de suite de quel chantier il dépend, et on y va d'un clic. Sur la fiche du chantier initial, on retrouve la liste de ses avenants et, à côté de ses propres chiffres, ce que donne le chantier avec tous ses avenants : vendu, facturé et reste à facturer, marge prévue et probable, avancement. Les chiffres du chantier lui-même (le bandeau du haut) ne changent pas.",
+    comment: "Fiche d'un avenant : en haut, sous le nom, la mention « Avenant 1 de KATHLEEN T2 » ; un clic ouvre la fiche de KATHLEEN T2. Si le chantier initial est archivé ou introuvable, la mention le dit en orange et n'ouvre rien. Fiche d'un chantier qui a des avenants : juste sous le bandeau, un bloc « Avenants » liste chaque avenant (numéro, nom, statut, clic pour ouvrir sa fiche), puis « Chiffres avenants compris » avec l'explication « Somme de KATHLEEN T2 et de son avenant ». Chaque montant est la simple addition des montants affichés sur la fiche de chaque chantier ; l'avancement est la moyenne des avancements pondérée par le vendu. Un avenant à l'étude, perdu ou archivé n'est pas compté (il est nommé « hors total »). S'il manque un chiffre à l'un des chantiers (pas de phasage, prix non renseigné, facturation illisible…), le total affiche « incomplet » et nomme le chantier en cause, au lieu d'une somme partielle.",
+  },
+  {
+    date: "2026-12-12",
     type: "amelioration",
     titre: "Opérations : chaque avenant s'affiche sous son chantier initial et ne compte plus comme un logement",
     pages: [{ id: "operations", label: "Opérations" }],
