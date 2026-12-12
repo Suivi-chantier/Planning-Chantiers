@@ -1,0 +1,28 @@
+name: Verify Sous-traitance de l'opération (chantiers sous-traités, tâche 3)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - 'src/Renovation/sousTraitance*'
+      - 'src/Renovation/chantiersTables*'
+      - 'src/Renovation/chantierActif*'
+      - 'src/Renovation/PageOperations.jsx'
+      - 'src/Renovation/journalMaj.js'
+      - 'scripts/verif-sous-traitance-operation.mjs'
+      - '.github/workflows/verify-sous-traitance-operation.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Badge de l'opération, raccourci « Tout sous-traiter » (seul le mode d'exécution des chantiers change), page Opérations
+        run: node scripts/verif-sous-traitance-operation.mjs

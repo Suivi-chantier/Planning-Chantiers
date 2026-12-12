@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-12",
+    type: "nouveaute",
+    titre: "Opérations : badge « Sous-traitée » et bouton « Tout sous-traiter »",
+    pages: [{ id: "operations", label: "Opérations" }],
+    quoi: "Une opération confiée à un sous-traitant se repère d'un coup d'œil : un badge « Sous-traitée » (tous ses chantiers sont sous-traités) ou « Partiellement sous-traitée » (une partie seulement) s'affiche en haut de la page de l'opération et sur sa carte dans la liste des opérations. Une opération faite par nos équipes n'a pas de badge, et rien ne change pour elle : aucun chiffre ni calcul n'est modifié.",
+    comment: "En haut de la page d'une opération, le bouton « Tout sous-traiter » passe tous ses chantiers en « Sous-traité » en une fois, après confirmation (les chantiers à l'étude ou perdus ne sont pas touchés). Le bouton « Tout repasser en interne » fait l'inverse ; le sous-traitant, le montant et les dates déjà saisis sont alors conservés. Le sous-traitant et le montant du contrat se règlent ensuite sur la fiche de chaque chantier. Boutons proposés aux administrateurs, aux conducteurs de travaux et aux chargés d'affaires.",
+  },
+  {
+    date: "2026-12-12",
     type: "amelioration",
     titre: "Menu allégé : Phasage, Planning mensuel, Commandes et quatre pages inutilisées n'y figurent plus",
     pages: [{ id: "operations", label: "Opérations" }, { id: "planning", label: "Planning semaine" }],
