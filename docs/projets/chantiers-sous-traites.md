@@ -250,7 +250,7 @@ pas les toucher). Tout écart sur un chantier interne est un arrêt.
 | 7 | Planning semaine et mensuel : barre « Sous-traitant X » sur les dates d'intervention à la place du chantier | en ligne (12/12/2026 : 87 contrôles verts, fusion, déploiement réussi, application ouverte) | Auto | PROD'HOMME absent du planning ouvriers, barre visible (fin de l'étape 4) | #585 |
 | 8 | Rapprochement des factures : fournisseur sous-traitant → nature `sous_traitance` proposée, imputation au chantier, aucune alerte de TVA en franchise ou autoliquidation | en ligne (12/12/2026 : 85 contrôles verts, fusion, déploiement réussi, application ouverte) | Auto | Facture d'essai du sous-traitant de PROD'HOMME imputée sans écart (étape 5) | #582 |
 | 9 | Reprise de PROD'HOMME : passage en sous-traité des deux chantiers, remplacement des tâches sans nom par l'avancement manuel aux mêmes % ; simulation puis **arrêt** | à faire | **Arrêt** : reprise de données | Simulation : 77 % et 10 404 € de production identiques avant / après | — |
-| 10 | Base : rôle `sous_traitant`, comptes rattachés à une fiche fournisseur, étiquette du jeton hors collaborateurs, ouverture table par table sans les prix ; `verif-isolement-sous-traitant.mjs` | en cours (préparation ; arrêt avant application) | **Arrêt** : droits d'accès | Script d'isolement vert, présenté à François avant application | — |
+| 10 | Base : rôle `sous_traitant`, comptes rattachés à une fiche fournisseur, étiquette du jeton hors collaborateurs, ouverture table par table sans les prix ; `verif-isolement-sous-traitant.mjs` | en attente de François (accord sur les droits d'accès et 5 questions, voir comptes rendus) | **Arrêt** : droits d'accès | Script d'isolement vert, présenté à François avant application | #589 (brouillon) |
 | 11 | Réglages : création des accès sous-traitant (rôle, fiche fournisseur, trois modes de connexion), désactivation immédiate | à faire | **Arrêt** : rôles / `access.js` | Accès du sous-traitant de PROD'HOMME créé, connexion par les trois modes | — |
 | 12 | Espace sous-traitant (téléphone) : liste de ses chantiers, fiche sans prix, saisie de l'avancement | à faire | Auto (arrêt si droits) | Peinture à 50 % saisie par le sous-traitant, son nom au journal | — |
 | 13 | Espace sous-traitant : photos et compte rendu de journée, dépôt de factures et documents (arrivée dans le rapprochement) | à faire | Arrêt si nouveau bucket ou policy | Facture déposée visible dans le rapprochement (fin de l'étape 9) | — |
@@ -447,4 +447,59 @@ pas les toucher). Tout écart sur un chantier interne est un arrêt.
   tâche 9 ou la saisie des dates.
 - Chantiers internes : planning identique. Contrôles : 87 sur 87 verts ;
   fusion, déploiement réussi, application ouverte.
+
+### Tâche 10 — en attente de François (demande de fusion #589, brouillon)
+
+Arrêt obligatoire : modification des droits d'accès. Rien n'est appliqué en
+base, rien n'est fusionné.
+
+- Étiquette du jeton : `client_invest`, comme décidé. Vérifié sur la vraie
+  base en lecture seule avec un faux jeton client sans lien vers le portail
+  (état d'un sous-traitant) : 0 ligne sur 188 tables et 19 vues, 0 fichier ;
+  seule exception, le catalogue de matériaux sans prix, public par
+  conception. Une étiquette séparée obligerait à modifier
+  `est_collaborateur_actif()`, dont dépendent 485 règles : écartée.
+- Ce qui s'ouvre au sous-traitant (rien d'autre) :
+
+  | Objet | Il peut | Il ne voit pas |
+  |---|---|---|
+  | Toutes les tables, vues, dossiers de fichiers | rien | tout |
+  | `sous_traitant_comptes` (nouvelle) | rien (gérée par l'admin) | même pas sa ligne |
+  | `sous_traitant_moi()` | son nom et son entreprise | — |
+  | `sous_traitant_mes_chantiers()` | ses chantiers sous-traités : nom, opération, adresse, statut, dates d'intervention, montant de son contrat | chantiers internes et des autres |
+  | `sous_traitant_chantier(id)` | ouvrages (libellé, quantité, unité, %), liste des plans | prix, coûts, heures, devis, marges, matériaux |
+  | `sous_traitant_plan(id)` | un plan d'un de ses chantiers | les autres plans |
+  | `sous_traitant_saisir_avancement` | le % d'un ouvrage, même règle que l'écran du conducteur, son nom au journal | — |
+
+- Fonctions SECURITY DEFINER (8) : le hook de connexion (seul ajout : la
+  branche sous-traitant ; collaborateurs et clients Invest inchangés ; une
+  identité dans deux populations est refusée), les 6 fonctions
+  `sous_traitant_*`, le déclencheur qui coupe les sessions à la
+  désactivation. `search_path` vide, contrôle d'identité en premier ;
+  écritures limitées à `phasages.ouvrages` et `auth.sessions` ; jamais
+  `invest_dossier_etapes`.
+- Preuve d'isolement `verif-isolement-sous-traitant` : 27 contrôles sur 27
+  verts en local (2 100 lectures de tables par des comptes externes, toutes
+  vides ou refusées ; droits des collaborateurs identiques ; calcul
+  d'avancement base = écran sur 132 cas ; désactivation immédiate ; retour
+  arrière). Le script détecte une fuite volontaire (prix des ouvrages,
+  chantiers des autres). Exemple issu des tests, données fictives.
+- Pour la tâche 13 (fichiers) : photos hors du dossier public `photos` ;
+  dépôts via une fonction serveur et une file « à vérifier » dans
+  `chantier-documents/sous-traitants/<fiche>/<chantier>/` ; factures vers
+  `factures-privees` et le rapprochement ; documents rattachés à la fiche
+  fournisseur ; nouvelle table pour les comptes rendus du sous-traitant.
+- Constat hors projet : 4 tables sans la règle « réservé aux collaborateurs »
+  (`_tmp_import_combree`, `planning_cells_sauvegarde_w51_20261211`,
+  `avoirs_fournisseurs_imputations`, `facture_couts_chantiers`), fermées
+  quand même.
+
+Questions à François :
+1. Appliquer cet accès en base tel que décrit ? (étiquette « client Invest »)
+2. Un sous-traitant n'a jamais de fiche dans la liste des utilisateurs (sinon
+   il est refusé) : la tâche 11 crée ses accès à part. D'accord ?
+3. Créer un champ « consignes pour le sous-traitant » sur le chantier (les
+   notes actuelles sont internes) ?
+4. Il voit les plans de ses chantiers : d'accord ?
+5. Ses chantiers archivés restent visibles, marqués archivés : d'accord ?
 
