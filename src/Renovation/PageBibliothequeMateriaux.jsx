@@ -231,11 +231,11 @@ function ModaleImportSheets({ onClose, onImport, T }) {
 
   return (
     <>
-      <div onClick={onClose} style={{
+      <div className="fenetre-mobile-fond" onClick={onClose} style={{
         position: "fixed", inset: 0, background: "rgba(0,0,0,0.78)",
         backdropFilter: "blur(8px)", zIndex: 910,
       }} />
-      <div style={{
+      <div className="fenetre-mobile bm-fenetre-centree" style={{
         position: "fixed", top: "50%", left: "50%",
         transform: "translate(-50%,-50%)",
         width: "min(700px, 96vw)", maxHeight: "92vh",
@@ -685,8 +685,8 @@ export function ArticleModal({ article, onClose, onSave, T, acc, fournisseurs = 
 
   return (
     <>
-      <div onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.75)", backdropFilter: "blur(6px)", zIndex: 900 }} />
-      <div style={{
+      <div className="fenetre-mobile-fond" onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.75)", backdropFilter: "blur(6px)", zIndex: 900 }} />
+      <div className="fenetre-mobile bm-fenetre-centree" style={{
         position: "fixed", top: "50%", left: "50%", transform: "translate(-50%,-50%)",
         width: "min(600px, 96vw)", maxHeight: "90vh",
         background: T.modal || T.surface, borderRadius: RADIUS.xl,
@@ -1025,7 +1025,7 @@ function PageBibliothequeMateriaux({ T, branch = "renovation" }) {
   };
 
   return (
-    <div ref={conteneurRef} className="page-padding bm-page" style={{ flex: 1, overflowY: "auto", padding: "24px 28px", background: T.bg }}>
+    <div ref={conteneurRef} className="page-padding bm-page" style={{ flex: 1, minHeight: 0, overflowY: "auto", WebkitOverflowScrolling: "touch", padding: "24px 28px", background: T.bg }}>
       <style>{`
         @media(max-width:767px){
           .bm-page .bm-header{flex-direction:column;align-items:stretch!important}
@@ -1034,6 +1034,17 @@ function PageBibliothequeMateriaux({ T, branch = "renovation" }) {
           .bm-page .bm-search-bar > div,.bm-page .bm-search-bar select{width:100%!important;min-width:0!important}
           .bm-page .bm-table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
           .bm-page .bm-table-wrap table{min-width:760px}
+          /* Téléphone (tâche 13c) — affichage ordinateur inchangé.
+             Cibles du doigt ≥ 40 px, textes ≥ 12 px (page et ses fenêtres). */
+          /* Fenêtres centrées par translate : elles montent du bas comme les autres. */
+          .bm-page .bm-fenetre-centree{top:auto!important;bottom:0!important;left:0!important;transform:none!important}
+          .bm-page button{min-height:40px}
+          .bm-page input:not([type=checkbox]):not([type=radio]):not([type=range]),.bm-page select{min-height:40px}
+          .bm-page .bm-table-wrap td button{min-width:40px}
+          .bm-page [style*="font-size: 9px"],
+          .bm-page [style*="font-size: 10px"],
+          .bm-page [style*="font-size: 10.5px"],
+          .bm-page [style*="font-size: 11px"]{font-size:12px!important}
         }
       `}</style>
 
@@ -1042,11 +1053,11 @@ function PageBibliothequeMateriaux({ T, branch = "renovation" }) {
 
       {/* ── Modale confirmation suppression ── */}
       {confirmDelete && (
-        <div onClick={() => !deleting && setConfirmDelete(null)} style={{
+        <div className="fenetre-mobile-fond" onClick={() => !deleting && setConfirmDelete(null)} style={{
           position: "fixed", inset: 0, background: "rgba(0,0,0,0.75)", zIndex: 900,
           display: "flex", alignItems: "center", justifyContent: "center", padding: 16, backdropFilter: "blur(4px)",
         }}>
-          <div onClick={e => e.stopPropagation()} style={{
+          <div className="fenetre-mobile" onClick={e => e.stopPropagation()} style={{
             background: T.modal, borderRadius: RADIUS.xl, padding: 24,
             width: "100%", maxWidth: 420, border: `1px solid ${T.border}`,
             boxShadow: "0 24px 60px rgba(0,0,0,0.5)",
