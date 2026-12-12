@@ -1,0 +1,31 @@
+name: Verify Isolement sous-traitant (accès externe, chantiers sous-traités)
+
+on:
+  pull_request:
+    paths:
+      - 'supabase/migrations/20261212140000_acces_sous_traitant.sql'
+      - 'sql/202612_acces_sous_traitant_rollback.sql'
+      - 'supabase/migrations/20260930170000_acces_profero_hook_sessions.sql'
+      - 'supabase/migrations/20261001150000_profero_collaborateurs_seulement.sql'
+      - 'supabase/migrations/20261001190000_portail_client_invest_liaison.sql'
+      - 'scripts/verif-isolement-sous-traitant.mjs'
+      - 'scripts/fixtures/acces-prod-20261212.json'
+      - 'src/Renovation/avancementSousTraite.mjs'
+      - 'src/chantierFinance.mjs'
+      - '.github/workflows/verify-isolement-sous-traitant.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: PostgreSQL embarqué (PGlite, sans modifier package.json)
+        run: npm install --no-save --no-package-lock @electric-sql/pglite@0.5.8
+      - name: Sous-traitant — aucune table, vue ni bucket ; ses chantiers seulement, sans prix ; avancement par le même circuit que le conducteur ; désactivation immédiate ; collaborateurs inchangés ; retour arrière
+        run: node scripts/verif-isolement-sous-traitant.mjs
