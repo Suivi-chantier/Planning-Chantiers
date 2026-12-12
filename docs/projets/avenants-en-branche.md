@@ -89,7 +89,7 @@ KATHLEEN T2, et non un nouveau logement.
 | 4 | Fiche chantier : lien « Avenant de … » sur un avenant, liste « Avenants » sur le chantier initial ; entrée `journalMaj.js` | en ligne (12/12/2026 : aucune migration, 98 contrôles verts après 1 correction du test, fusion, déploiement réussi, application ouverte) | Auto | Liens visibles dans les deux sens | #620 |
 | 5 | Chiffres « avenants compris » sur le chantier initial (vendu, facturé, marge, avancement), somme des chiffres existants ; entrée `journalMaj.js` | en ligne (12/12/2026 : aucune migration, 98 contrôles verts après 1 correction du test, fusion, déploiement réussi, application ouverte) | Chiffres financiers : tableau avant / après (aucun chiffre existant ne doit bouger) | Tableau avant / après sur les vrais chantiers | #620 |
 | 6 | ProGBat : le devis d'un avenant est envoyé comme avenant de l'affaire ProGBat du chantier initial ; entrée `journalMaj.js` | en attente de François (fusionnée le 12/12/2026 : 95 contrôles verts, déploiement de l'application réussi ; fonctions serveur `progbat-quote` et `progbat-operations` PAS encore redéployées, donc sans effet pour l'instant) | Auto ; arrêt si cela demande de toucher aux droits | Envoi vérifié sans écrire dans ProGBat réel tant que non validé | #621 |
-| 7 | Reprise : rattacher les avenants existants à leur chantier initial ; liste et simulation, puis **arrêt** | en attente de François (simulation concluante le 12/12/2026, annulée ; aucune donnée modifiée) | **Arrêt** : reprise de données | Liste validée par François, sauvegarde datée | — |
+| 7 | Reprise : rattacher les avenants existants à leur chantier initial ; liste et simulation, puis **arrêt** | en ligne (12/12/2026 : accord de François, migration 20261212110751 appliquée après essai annulé, 2 chantiers rattachés, sauvegarde `sauvegarde_20261212_reprise_avenants_chantiers` (2 lignes), application ouverte) | **Arrêt** : reprise de données | Liste validée par François, sauvegarde datée | — |
 
 ## Journal des décisions
 
@@ -119,6 +119,12 @@ KATHLEEN T2, et non un nouveau logement.
   (ProGBat) par un autre, en parallèle, chacun dans une copie séparée ; la
   simulation de la tâche 7 (lecture seule) est préparée en même temps. Les
   mises en ligne restent une par une, chacune après contrôles verts.
+
+- 12/12/2026 — Réponse de François : « Vas-y remets en service, et oui très
+  bien, pour Montillers ne le rattache pas ». Donc : redéploiement des deux
+  fonctions ProGBat depuis le dépôt (anciens changements compris), reprise des
+  deux rattachements sûrs, MONTILLERS (DEVIS COMPLÉMENTAIRE) et Sablé Île
+  « reprise en T2 » laissés en devis classiques.
 
 ## Comptes rendus
 
@@ -220,3 +226,16 @@ KATHLEEN T2, et non un nouveau logement.
   redéploie les deux fonctions ProGBat depuis le dépôt (avec les anciens
   changements en attente), ou tu préfères que Loris le fasse avec la
   commande ? »
+- 12/12/2026 — Tâche 7 en ligne. Migration `20261212110751_reprise_avenants_existants`
+  appliquée après un essai complet dans une transaction annulée. Lignes
+  touchées : 2 (prévu : 2), seule la colonne « chantier initial » change.
+  « Kathleen BILLAUD — Faux plafond entrée » est maintenant l'avenant 1 de
+  KATHLEEN T2 ; « PROD'HOMME LES PONTS DE CE (DEVIS COMPLÉMENTAIRE) »
+  l'avenant 1 de PROD'HOMME LES PONTS DE CE. Sauvegarde :
+  `sauvegarde_20261212_reprise_avenants_chantiers` (2 lignes, réservée aux
+  collaborateurs). Aucun montant, phasage ou statut modifié : les totaux des
+  deux opérations ne peuvent pas bouger (ils additionnent toujours tous les
+  chantiers) ; seuls changent l'affichage en branche et le compteur de
+  logements (Kathleen : 1 logement + 1 avenant au lieu de 2 logements).
+  Non rattachés, à la demande de François : MONTILLERS (DEVIS
+  COMPLÉMENTAIRE) ; Sablé Île « reprise en T2 » (variante).
