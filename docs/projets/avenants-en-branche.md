@@ -83,7 +83,7 @@ KATHLEEN T2, et non un nouveau logement.
 
 | N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
 |----|-------|--------|------------|--------------------|-------------------|
-| 1 | Base : colonne `chantier_parent_id` sur `chantiers` (lien vers le chantier initial, vide = devis classique ; garde-fous : pas soi-même, pas d'avenant d'avenant) ; lecture / écriture dans `chantiersDonnees.js` ; module pur `avenants.mjs` (est un avenant, avenants d'un chantier, numéro d'avenant, nom automatique, logements hors avenants, parent introuvable) + `verif-avenants.mjs` branché | à faire | Migration additive (auto) ; aucun écran | Colonne présente, tous les chantiers existants lus « devis classique » ; contrôles verts | — |
+| 1 | Base : colonne `chantier_parent_id` sur `chantiers` (lien vers le chantier initial, vide = devis classique ; garde-fous : pas soi-même, pas d'avenant d'avenant) ; lecture / écriture dans `chantiersDonnees.js` ; module pur `avenants.mjs` (est un avenant, avenants d'un chantier, numéro d'avenant, nom automatique, logements hors avenants, parent introuvable) + `verif-avenants.mjs` branché | bloquée (12/12/2026 : lancement de l'agent refusé par la configuration) | Migration additive (auto) ; aucun écran | Colonne présente, tous les chantiers existants lus « devis classique » ; contrôles verts | — |
 | 2 | Création : choix « Devis classique / Avenant à un chantier existant » dans « Nouveau chiffrage » et « Ajouter un chantier » ; héritage opération, client, chargé d'affaires, adresse ; nom automatique ; possibilité de rattacher / détacher un chantier existant depuis sa fiche ; entrée `journalMaj.js` | à faire | Auto | Un avenant créé sur une opération d'essai porte bien son chantier initial | — |
 | 3 | Page Opération (tableau de bord, cycle de vie, QCD, Financier, Facturation) et liste des opérations : avenants en branche sous leur chantier initial ; compteurs de logements hors avenants ; entrée `journalMaj.js` | à faire | Auto ; totaux d'opération identiques | Totaux d'opération inchangés sur les vrais chantiers ; compteurs corrects | — |
 | 4 | Fiche chantier : lien « Avenant de … » sur un avenant, liste « Avenants » sur le chantier initial ; entrée `journalMaj.js` | à faire | Auto | Liens visibles dans les deux sens | — |
@@ -106,4 +106,9 @@ KATHLEEN T2, et non un nouveau logement.
 
 ## Comptes rendus
 
-(Aucun pour l'instant.)
+- 12/12/2026 — Arrêt avant la tâche 1 : le lancement de l'agent chargé de la
+  tâche 1 (modification de la base, demande de fusion, fusion et mise en
+  ligne) a été refusé par la configuration de sécurité de la session. Rien n'a
+  été modifié dans la base ni dans l'application. Conformément à CLAUDE.md,
+  pas de contournement. Question à François : « Autorises-tu cette session à
+  modifier la base et mettre en ligne seule pour ce projet ? »
