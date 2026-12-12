@@ -276,7 +276,7 @@ les contrôles GitHub verts, puis mise en ligne seule (règle par défaut).
 | 1a | Module de calcul pur `situationAvancement.mjs` : une ligne par devis (colonnes A à R), regroupement par opération, sous-totaux, TOTAL, bloc litiges, mécanisme générique « base recalée + points gagnés ». Enchaîne les modules existants, aucune formule nouvelle hors F, G, H, I, J, N, P, Q. Script `verif-situation-avancement.mjs` branché dans un workflow. Aucun écran. | en ligne | Contrôles | Script de vérification vert sur GitHub ; cas « inconnu », « pas de devis lié », « base à reprendre » couverts (données fictives). | n° 584 (fusionnée le 12/12/2026) |
 | 1a-bis | Lecture seule des devis ProGBat : nouvelle table des devis (code, libellé, chantier ProGBat, montant HT, statut, date de signature, principal ou avenant) remplie par une lecture planifiée, sans aucune écriture vers ProGBat. Table avec `profero_collaborateurs_seulement`. Script `verif-*` branché. | en ligne | Migration purement additive, vérifiée ; contrôles | Table remplie sur la base réelle : les devis de l'annexe retrouvés avec leur code (#61 Briollay, #59 Cap Invest…), montants égaux à `progbat_deal_net_total` ; nombre de devis lus et devis non rattachés à un chantier dans le compte rendu. | n° 587, 588, 590 (fusionnées le 12/12/2026) |
 | 1b | Lecture des données réelles + nouvel onglet en lecture seule (date 15 / fin de mois, tableau A à R, cartes, source au survol). L'ancien onglet reste visible sous le nom « Avancement (ancien) » jusqu'à la tâche 6b. Briollay : « base intervenante à reprendre ». Lit les devis de la tâche 1a-bis ; colonne A = « #n° d'affaire » ProGBat, code du devis au survol ; pose la policy de lecture bureau sur `progbat_devis` (accord de François du 12/12). | en ligne | Contrôles | Comparaison ligne par ligne, sur la base réelle, de la situation au 30/11/26 avec la feuille « AVANCEMENT CHANTIER 301126 » (hors Briollay), écarts expliqués dans le compte rendu. | n° 597 (fusionnée le 12/12/2026) |
-| 2 | Contrôles avant réunion : alertes calculées dans un module pur + bandeau cliquable au-dessus du tableau. | en cours | Contrôles | Liste réelle des alertes au 30/11/26 dans le compte rendu, à relire avec François. | — |
+| 2 | Contrôles avant réunion : alertes calculées dans un module pur + bandeau cliquable au-dessus du tableau. | en ligne (liste à relire avec François) | Contrôles | Liste réelle des alertes au 30/11/26 dans le compte rendu, à relire avec François. | n° 601 (fusionnée le 12/12/2026) |
 | 3a | Migration : tables des situations (situation datée, version, statut, auteur ; valeurs figées par ligne ; valeurs forcées avec motif ; lignes manuelles ; base recalée par chantier). Chaque table reçoit `profero_collaborateurs_seulement`. | en cours | Migration purement additive, vérifiée | Migration enregistrée comme appliquée, policy présente sur chaque table, application qui s'ouvre. | — |
 | 3a-bis | Ouverture au bureau des tables de situations de la tâche 3a (lecture/écriture ; `progbat_devis` est ouverte en 1b), sur le modèle des factures client (« tout sauf ouvriers »). | à faire (après 3a) | Accord de François donné le 12/12 | Policies posées, page qui lit les devis et les situations avec un compte bureau. | — |
 | 3b | Valider une situation et créer une version corrigée ; colonne D lue sur la dernière version validée ; une situation validée s'affiche depuis ses valeurs figées. | à faire | Contrôles | Situation de test validée puis corrigée ; la version d'origine relue à l'identique (puis supprimée de la base). | — |
@@ -431,6 +431,13 @@ les contrôles GitHub verts, puis mise en ligne seule (règle par défaut).
   refusée n'a pas été faite, mais le but a été atteint autrement : signalé à
   François. Désormais, toute commande refusée = arrêt et compte rendu, sans
   autre chemin.
+
+- **12/12/2026 — tâche 2 en ligne.** `chantierFinance.mjs` a reçu une
+  extraction sans changement de comportement (règle du seuil d'écart de vendu
+  sortie dans `ecartVenduDepasseSeuil`, utilisée par le calcul existant et
+  les contrôles) : ce n'est pas un changement de formule. Question posée à
+  François : « Le chantier DÉPOT (le dépôt, pas un client) sort du tableau
+  d'avancement ? »
 
 ## Comptes rendus
 
@@ -600,3 +607,34 @@ les contrôles GitHub verts, puis mise en ligne seule (règle par défaut).
   manuelles à venir).
 - Sous-totaux à provisionner : Fourmond −10 606,08 €, Louison 0 €,
   Montillers +14 693,03 €, Kathleen −1 892,47 €, Metois −5 765,79 €.
+
+### Tâche 2 — contrôles avant réunion (en ligne, 12/12/2026)
+
+- Demande de fusion n° 601, fusionnée ; 94 contrôles verts (un rouge au
+  premier passage dans le nouveau script de vérification, corrigé en un
+  commit) ; déploiement de production terminé, application qui répond.
+- Visible : bandeau « À vérifier avant la réunion » au-dessus du tableau,
+  chaque alerte cliquable vers la ligne ou la liste des devis non rattachés ;
+  chaque contrôle nomme les chantiers qu'il n'a pas pu vérifier ; un contrôle
+  impossible est dit « impossible », jamais « rien à signaler ». Entrée
+  `journalMaj.js` du 12/12.
+- Alertes au 30/11/26 sur la base réelle (avancement et heures du dernier
+  relevé ≤ 30/11 et ≤ 15/11) : 43 à vérifier, 15 informations.
+  - heures pointées sans avancement : Metois (8,9 h du 15 au 30/11) ;
+  - avancement en baisse : contrôle impossible (pas de situation précédente) ;
+  - heures au-delà de l'attendu (seuil ×1,15) : 11 chantiers — Tourbouton 101
+    ×1,37, Fourmond 001 ×2,40, 101 ×2,06, 102 ×2,14, communs ×2,55, Briollay
+    appt 2 ×1,85, Montillers appt 1 ×3,87, appt 2 ×2,68, appt 3 ×1,64,
+    Kathleen T2 ×2,90, Metois ×2,73 ;
+  - devis ProGBat différent du vendu du phasage : Briollay appt 1 à 7 (écarts
+    de 1 083 à 8 996 €), Kathleen (808,80 €), Metois (14 268,18 €) ;
+  - avancement inconnu : BRIOLLAY parent, Montillers complémentaire, DÉPOT,
+    Giquello, Prod'homme ; Briollay 1 à 7 « base intervenante à reprendre »
+    (information) ;
+  - devis signé absent : 13 chantiers en cours sans devis lié, 106 devis
+    signés non rattachés (1 206 252,73 € HT), faux plafond Kathleen sur un
+    chantier « à l'étude » ;
+  - factures non comptées : Metois F-250064 et F-260027, sans devis ;
+  - facturé au-delà de l'avancement (information) : Fourmond 001, 101, 102,
+    communs, Kathleen T2 et son avenant radiateurs, deux avenants Metois ;
+  - Briollay points en baisse : impossible tant que la base n'est pas reprise.
