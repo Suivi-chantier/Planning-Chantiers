@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-12",
+    type: "amelioration",
+    titre: "Menu allégé : Phasage, Planning mensuel, Commandes et quatre pages inutilisées n'y figurent plus",
+    pages: [{ id: "operations", label: "Opérations" }, { id: "planning", label: "Planning semaine" }],
+    quoi: "Trois entrées quittent le menu de gauche (et la barre du bas sur téléphone). Le Phasage s'ouvre maintenant depuis la page Opérations : dans la liste des logements du Tableau de bord d'une opération, chaque logement a un bouton « Phasage » qui ouvre directement son phasage. Le Planning mensuel devient l'onglet « Mois » du Planning semaine (onglets « Semaine · Mois » en haut de la page). Les pages Commandes, Guide ouvrages, Alertes, Retours du terrain et Suggestions de matériaux, qui ne servaient plus, sont retirées du menu.",
+    comment: "Rien ne change dans les données ni dans les droits : chacun garde l'accès aux mêmes pages qu'avant. Le bouton « Phasage » et l'onglet « Mois » n'apparaissent qu'aux personnes qui avaient déjà accès au Phasage ou au Planning mensuel. Le modèle d'organisation « Conducteur de travaux » ne met plus le Phasage en tête le mardi, et le jeudi s'ouvre désormais sur Opérations (au lieu d'Alertes). Les liens du bloc « Tournée des chantiers » du tableau de bord continuent d'ouvrir Alertes et Retours du terrain.",
+  },
+  {
+    date: "2026-12-12",
     type: "nouveaute",
     titre: "Opérations : créer une opération et ses chantiers directement depuis la page",
     pages: [{ id: "operations", label: "Opérations" }],

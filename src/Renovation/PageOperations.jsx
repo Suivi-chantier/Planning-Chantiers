@@ -252,7 +252,7 @@ function KpiOperationModal({ detail, pres, opNom, T, onClose }) {
   );
 }
 
-export default function PageOperations({ chantiers = [], T, branch = "renovation", onOpenChantier, onOuvrirAdmin, peutPlanifier = false, peutVoirTodos = false, setChantiers = null, saveConfig = null, profil = null, operationDemandee = null, onOperationConsumed = null, peutCreer = false }) {
+export default function PageOperations({ chantiers = [], T, branch = "renovation", onOpenChantier, onOuvrirPhasage = null, onOuvrirAdmin, peutPlanifier = false, peutVoirTodos = false, setChantiers = null, saveConfig = null, profil = null, operationDemandee = null, onOperationConsumed = null, peutCreer = false }) {
   const acc = getBranchAccent(branch);
   const [operations, setOperations] = useState(null); // null = chargement
   const [etat, setEtat] = useState({ charge: false, phasages: [], phasagesParChantier: {}, ptsByChantier: {}, clByChantier: {}, cfg: {}, refsParChantier: {}, erreurs: [] });
@@ -1343,7 +1343,7 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
               avancement et voyant QCD de chacun — puis le QCD de l'opération.
               Le tableau de l'onglet Financier ne bouge pas. */}
           <SyntheseCycleVieOperation T={T} chantiersOp={chantiersOp} phasagesParChantier={etat.phasagesParChantier} onOpenChantier={onOpenChantier}
-            infosParChantier={tableauDeBord.infos}/>
+            onOuvrirPhasage={onOuvrirPhasage} infosParChantier={tableauDeBord.infos}/>
           {chantiersOp.length > 0 && (
             <BandeauQCDOperation T={T} agregat={tableauDeBord.agregat} erreur={qualiteOp.erreur} onOpenChantier={onOpenChantier}/>
           )}

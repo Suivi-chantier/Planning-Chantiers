@@ -15,6 +15,8 @@
 // explicite, voir archiverChantier).
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { normaliserModeExecution, normaliserMontantSousTraite } from "./sousTraitance.mjs";
+
 /**
  * Colonnes FACULTATIVES (lot 2) : client, chargé d'affaires, perte. Elles ne
  * sont écrites que si l'objet porte la clé : un objet venu d'ailleurs (copie
@@ -24,9 +26,21 @@ export const COLONNES_CHANTIER_LOT2 = Object.freeze([
   "client_id", "charge_affaires_id", "charge_affaires_nom",
   "perdu_le", "perdu_par", "perdu_motif", "perdu_motif_detail",
 ]);
+/**
+ * Colonnes FACULTATIVES (chantiers sous-traités, tâche 1) : mode d'exécution,
+ * sous-traitant, montant HT du contrat, dates d'intervention. Même traitement
+ * que le lot 2 : écrites seulement si l'objet porte la clé. Deux exceptions de
+ * forme : mode_execution n'est jamais vide (absent ou inconnu → 'interne', la
+ * colonne est NOT NULL) et le montant reste un nombre (ou null).
+ */
+export const COLONNES_CHANTIER_SOUS_TRAITANCE = Object.freeze([
+  "mode_execution", "sous_traitant_id", "montant_sous_traite_ht", "intervention_debut", "intervention_fin",
+]);
+/** Toutes les colonnes facultatives d'un chantier. */
+const COLONNES_CHANTIER_FACULTATIVES = Object.freeze([...COLONNES_CHANTIER_LOT2, ...COLONNES_CHANTIER_SOUS_TRAITANCE]);
 export const COLONNES_OPERATION_LOT2 = Object.freeze(["client_id", "charge_affaires_id", "charge_affaires_nom"]);
 /** Champs portés par une colonne ; tout le reste va dans `donnees` (jsonb). */
-export const COLONNES_CHANTIER = Object.freeze(["id", "nom", "couleur", "statut", "operation_id", ...COLONNES_CHANTIER_LOT2]);
+export const COLONNES_CHANTIER = Object.freeze(["id", "nom", "couleur", "statut", "operation_id", ...COLONNES_CHANTIER_FACULTATIVES]);
 export const COLONNES_OPERATION = Object.freeze(["id", "nom", "adresse", "couleur", ...COLONNES_OPERATION_LOT2]);
 /**
  * Colonnes LUES dans public.chantiers par chantiersDonnees.js (liste de
@@ -34,7 +48,7 @@ export const COLONNES_OPERATION = Object.freeze(["id", "nom", "adresse", "couleu
  * pour que le serveur (mail récap du vendredi, projet organisation-par-jour,
  * tâche 15) lise les mêmes colonnes que le navigateur.
  */
-export const COLONNES_LECTURE_CHANTIERS = "id, operation_id, nom, couleur, statut, ordre, donnees, archive_le, created_at, client_id, charge_affaires_id, charge_affaires_nom, perdu_le, perdu_par, perdu_motif, perdu_motif_detail";
+export const COLONNES_LECTURE_CHANTIERS = "id, operation_id, nom, couleur, statut, ordre, donnees, archive_le, created_at, client_id, charge_affaires_id, charge_affaires_nom, perdu_le, perdu_par, perdu_motif, perdu_motif_detail, mode_execution, sous_traitant_id, montant_sous_traite_ht, intervention_debut, intervention_fin";
 /** Champs propres aux tables, jamais recopiés dans `donnees`. */
 const CHAMPS_TECHNIQUES = ["ordre", "donnees", "archive_le", "created_at", "updated_at", "creee_automatiquement"];
 
@@ -75,7 +89,7 @@ export function depuisLigneChantier(ligne) {
   if (texteOuNull(ligne.statut)) o.statut = ligne.statut;
   if (texteOuNull(ligne.operation_id)) o.operation_id = ligne.operation_id;
   if (ligne.archive_le) o.archive_le = ligne.archive_le;
-  COLONNES_CHANTIER_LOT2.forEach((k) => { if (ligne[k] != null) o[k] = ligne[k]; });
+  COLONNES_CHANTIER_FACULTATIVES.forEach((k) => { if (ligne[k] != null) o[k] = valeurColonne(k, ligne[k]); });
   return o;
 }
 
@@ -101,11 +115,21 @@ export function trierLignes(lignes) {
 }
 
 // ─── Objets de l'application → champs de ligne ──────────────────────────────
+/**
+ * Valeur d'une colonne facultative telle qu'écrite / comparée : texte nettoyé
+ * ("" → null), sauf mode_execution (jamais vide) et montant (nombre ou null).
+ */
+function valeurColonne(k, v) {
+  if (k === "mode_execution") return normaliserModeExecution(v);
+  if (k === "montant_sous_traite_ht") return normaliserMontantSousTraite(v);
+  return texteOuNull(v);
+}
+
 /** Colonnes facultatives présentes dans l'objet ("" → null). Absentes : non renvoyées. */
 function facultatives(objet, colonnes) {
   const out = {};
   colonnes.forEach((k) => {
-    if (Object.prototype.hasOwnProperty.call(objet, k) && objet[k] !== undefined) out[k] = texteOuNull(objet[k]);
+    if (Object.prototype.hasOwnProperty.call(objet, k) && objet[k] !== undefined) out[k] = valeurColonne(k, objet[k]);
   });
   return out;
 }
@@ -117,7 +141,7 @@ export function versChampsChantier(objet) {
     couleur: texteOuNull(objet.couleur) || COULEUR_DEFAUT,
     statut: texteOuNull(objet.statut),
     operation_id: texteOuNull(objet.operation_id),
-    ...facultatives(objet, COLONNES_CHANTIER_LOT2),
+    ...facultatives(objet, COLONNES_CHANTIER_FACULTATIVES),
     donnees: restes(objet, COLONNES_CHANTIER),
   };
 }
@@ -151,7 +175,7 @@ export function calculerEcritures(connues, liste, { type = "chantier" } = {}) {
   const versChamps = type === "operation" ? versChampsOperation : versChampsChantier;
   const champsComparés = type === "operation"
     ? ["nom", "adresse", "couleur", ...COLONNES_OPERATION_LOT2, "donnees"]
-    : ["nom", "couleur", "statut", "operation_id", ...COLONNES_CHANTIER_LOT2, "donnees"];
+    : ["nom", "couleur", "statut", "operation_id", ...COLONNES_CHANTIER_FACULTATIVES, "donnees"];
   const map = connues instanceof Map ? connues : new Map();
   const voulus = [];
   const vus = new Set();
@@ -184,7 +208,9 @@ export function calculerEcritures(connues, liste, { type = "chantier" } = {}) {
     champsComparés.forEach((k) => {
       if (k === "operation_id" && !champs.operation_id) return;
       if (champs[k] === undefined) return;   // colonne facultative absente de l'objet : on n'y touche pas
-      const avant = k === "donnees" ? (connue.donnees || {}) : (connue[k] ?? null);
+      const avant = k === "donnees" ? (connue.donnees || {})
+        : COLONNES_CHANTIER_SOUS_TRAITANCE.includes(k) && type !== "operation" ? valeurColonne(k, connue[k])
+        : (connue[k] ?? null);
       if (!memeValeur(avant, champs[k] ?? null)) patch[k] = champs[k];
     });
     if (ordreChange) {

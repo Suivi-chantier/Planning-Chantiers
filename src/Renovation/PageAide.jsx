@@ -133,7 +133,7 @@ export const AIDE_CONTENU = {
   "planning-mensuel": {
     titre: "Planning mensuel",
     sousTitre: "Un calendrier du mois pour les dates et objectifs importants.",
-    intro: "Sert à planifier à plus long terme : objectifs, dates clés et remarques, sur l'ensemble du mois.",
+    intro: "Sert à planifier à plus long terme : objectifs, dates clés et remarques, sur l'ensemble du mois. On l'ouvre par l'onglet « Mois » en haut du Planning semaine.",
     etapes: [
       "Cliquez sur un jour pour ajouter un événement.",
       "Choisissez le type (Objectif, Date importante ou Note), écrivez le texte et liez-le à un chantier si utile.",
@@ -293,7 +293,7 @@ export const AIDE_CONTENU = {
     sousTitre: "Organiser un chantier en Lots → Ouvrages → Tâches.",
     intro: "C'est la colonne vertébrale d'un chantier : on découpe les travaux en lots (ex. Plâtrerie), en ouvrages (ex. cloison 10 m²), puis en tâches. C'est ici qu'on définit les matériaux et qu'on suit l'avancement et la marge.",
     etapes: [
-      "Sélectionnez le chantier, créez les lots puis ajoutez des ouvrages dedans.",
+      "Ouvrez le phasage depuis la page Opérations (bouton « Phasage » à côté du logement), ou sélectionnez le chantier en haut de la page ; créez ensuite les lots puis ajoutez des ouvrages dedans.",
       "Saisissez pour chaque ouvrage les heures estimées, le prix de vente, les quantités et les matériaux.",
       "Ajoutez les tâches de chaque ouvrage et affectez des ouvriers.",
       "Planifiez les tâches dans le calendrier et suivez l'avancement en direct.",
