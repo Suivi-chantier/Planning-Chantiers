@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-12",
     type: "nouveaute",
+    titre: "Tableau d'avancement : « Valider la situation » l'enregistre pour de bon, et une version corrigée se crée sans effacer l'ancienne",
+    pages: [{ id: "etats-financiers", label: "États financiers" }],
+    quoi: "Une situation validée ne bouge plus : ses chiffres sont enregistrés tels qu'ils étaient affichés, même si un avancement passé est corrigé ensuite. Elle sert de colonne D (avancement de la situation précédente) à la situation suivante, ce qui fait aussi fonctionner le contrôle « avancement en baisse ». Si une erreur est découverte en réunion, on ne réécrit pas la situation : on crée une version corrigée, et l'ancienne reste consultable.",
+    comment: "États financiers → Avancement de chantier, choisir la date. Bouton « Valider la situation » (une confirmation est demandée) : toutes les lignes, sous-totaux, TOTAL et le total à provisionner sont enregistrés avec votre nom et l'heure ; la situation s'affiche ensuite avec « validée le … par … » et ne peut plus être modifiée. L'export Excel d'une situation validée n'est plus marqué PROVISOIRE. Pour corriger : « Créer une version corrigée » ouvre une version 2 en brouillon, recalculée ; à sa validation, la version 1 est marquée « remplacée par la version 2 » et reste lisible dans le choix « Version ». La colonne D reprend la dernière version validée de la situation précédente (le 15 → la fin du mois d'avant ; la fin du mois → le 15) ; si celle-ci n'a pas été validée, la plus récente situation validée avant, et le bandeau le dit.",
+  },
+  {
+    date: "2026-12-12",
+    type: "nouveaute",
     titre: "Tableau d'avancement : un bandeau « À vérifier avant la réunion » signale ce qui est probablement faux ou oublié",
     pages: [{ id: "etats-financiers", label: "États financiers" }],
     quoi: "Au lieu de découvrir en réunion une donnée oubliée ou mal saisie, l'onglet « Avancement de chantier » liste, au-dessus du tableau, les points à vérifier pour la situation choisie : des heures pointées sur la période sans que l'avancement ait bougé ; un avancement en baisse par rapport à la situation précédente validée ; des heures au-delà de ce qu'on attendait pour l'avancement (même seuil de dérive que le reste de l'application) ; un devis ProGBat dont le montant ne correspond pas au prix vendu du phasage (mêmes seuils : plus de 1 % ou plus de 500 €) ; un avancement inconnu à la date ; un chantier en cours sans devis signé lié, des devis signés rattachés à aucun chantier ou à un chantier encore « à l'étude » ; des factures ProGBat qui ne comptent dans aucun % facturé ; Briollay, si les points d'avancement baissent depuis la base de l'intervenante. Pour information : les lignes facturées au-delà de leur avancement (provision négative).",

@@ -188,7 +188,9 @@ test("5b. écran : aucun calcul propre, aucune situation précédente inventée,
   const ecran = sansCommentaires(lire("src/Renovation/TableauAvancementSituation.jsx"));
   assert.match(ecran, /calculerSituationAvancement\(/);
   assert.match(ecran, /preparerSituation\(/);
-  assert.match(ecran, /situationPrecedente: null, basesRecalees: \[\]/);
+  // Tâche 3b : colonne D lue dans la dernière version validée (validationSituation.mjs), jamais inventée.
+  assert.match(ecran, /situationPrecedente, basesRecalees: \[\]/);
+  assert.match(ecran, /situationPrecedentePourCalcul\(/);
   assert.ok(!/\.(insert|update|upsert|delete)\(/.test(ecran));
   const lecture = sansCommentaires(lire("src/Renovation/situationAvancementLecture.js"));
   assert.ok(!/\.(insert|update|upsert|delete|rpc)\(/.test(lecture), "lectures seules");

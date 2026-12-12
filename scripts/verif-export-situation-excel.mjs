@@ -501,8 +501,9 @@ await test("12. bouton Exporter en Excel : import dynamique, PROVISOIRE, nom du 
   assert.ok(!/^\s*import\s[^;]*exportSituationExcel/m.test(ecran), "aucun import statique de l'export (exceljs hors du morceau de la page)");
   assert.match(ecran, /await import\(\s*["']\.\/exportSituationExcel\.js["']\s*\)/, "façade chargée par import dynamique au clic");
   assert.match(ecran, /Exporter en Excel/);
-  assert.match(ecran, /EXPORT_PROVISOIRE = true/, "brouillon tant que la validation (3b) n'existe pas");
-  assert.match(ecran, /provisoire: EXPORT_PROVISOIRE/);
+  // Tâche 3b : PROVISOIRE pour un brouillon seulement, plus pour une situation validée.
+  assert.match(ecran, /telechargerSituationExcel\(affichee, !figee\)/, "PROVISOIRE seulement pour un brouillon");
+  assert.match(ecran, /provisoire: provisoire !== false/);
   assert.match(ecran, /motifChantiersFinis: MOTIF_FINIS_A_VENIR/);
   assert.match(ecran, /a\.download = nomFichier/, "nom du fichier donné par le module");
   assert.match(ecran, /Export Excel impossible/, "message d'erreur lisible");
