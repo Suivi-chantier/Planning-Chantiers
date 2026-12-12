@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-12",
     type: "nouveaute",
+    titre: "Espace sous-traitant : le sous-traitant suit ses chantiers et saisit son avancement depuis son téléphone",
+    pages: [{ id: "chantiers", label: "Fiche chantier" }],
+    quoi: "Un sous-traitant qui a reçu un accès Profero arrive, à la connexion, sur son propre espace, pensé pour le téléphone. Il y retrouve uniquement les chantiers qui lui sont confiés (en cours d'abord, puis ses chantiers archivés, marqués « Archivé ») et, pour chacun : l'adresse, ses dates d'intervention, le montant de son contrat, les consignes de Profero, les plans et la liste des ouvrages avec leur quantité. Il ne voit aucun autre chiffre Profero : ni prix, ni marge, ni devis, ni facturation. Il n'a jamais accès aux écrans de l'application Profero, même en tapant une adresse. Les clients Profero Invest continuent d'arriver sur leur espace client, comme avant.",
+    comment: "Sur la fiche chantier, bloc « Exécution », un chantier sous-traité a désormais un champ « Consignes pour le sous-traitant » (accès, horaires, clés, points d'attention) : le sous-traitant lit ce texte tel quel, rien d'interne ne doit y figurer. Dans son espace, le sous-traitant fait glisser un curseur (ou tape le %) pour chaque ouvrage puis appuie sur « Enregistrer » : l'avancement est pris en compte tout de suite côté Profero, avec son nom dans le journal d'avancement, et le conducteur peut le corriger ensuite. Si Profero n'a pas encore un avancement unique pour un ouvrage, l'espace affiche « à confirmer » ; si les ouvrages du chantier ne sont pas encore prêts ou sont en vérification, il l'explique au lieu d'afficher une liste vide. La saisie est fermée sur un chantier archivé. Les accès des sous-traitants se créent dans Réglages.",
+  },
+  {
+    date: "2026-12-12",
+    type: "nouveaute",
     titre: "Chantier sous-traité : la marge se lit contre le montant payé au sous-traitant",
     pages: [{ id: "chantiers", label: "Fiche chantier" }, { id: "operations", label: "Opérations" }, { id: "phasage-v2", label: "Phasage" }, { id: "bilan-semaine", label: "Bilan" }],
     quoi: "Pour un chantier confié entièrement à un sous-traitant, la marge prévue devient enfin parlante : c'est le prix de vente HT moins le montant HT du contrat de sous-traitance. Tant que ce montant n'est pas saisi, l'application l'écrit (« montant sous-traité non renseigné ») au lieu d'afficher un chiffre faux. Les chantiers faits par nos équipes ne changent pas, au centime près.",
