@@ -11,6 +11,7 @@ import {
   eurMarge,
 } from "../chantierFinance";
 import { lireToutParTranches } from "./lectureParTranches";
+import { chargerSourcePctFacture, pctFacturePourFinance } from "./pctFactureChantierLecture";
 import { KpiCard, KpiDetailModal, cfgFromDonnee, LotsTableau } from "./chantierFinanceUI";
 import { correctionRatiosPeriode } from "./reportRatiosBibliotheque.js";
 import { getCurrentWeek, getWeekId, getBranchAccent, FONT, RADIUS, LOGO_RENO_H } from "../constants";
@@ -549,12 +550,13 @@ function BilanSemaineContent({ rapports, chantiers, weekId, onPrevWeek, onNextWe
     let cancelled = false;
     (async () => {
       try {
-        const [phQ, cfgTaux, cfgTauxMO, cfgLots, cfgEtats, matQ, cfgFG] = await Promise.all([
+        const [phQ, cfgTaux, cfgTauxMO, cfgLots, sourcePct, matQ, cfgFG] = await Promise.all([
           lirePhasages(),
           supabase.from("planning_config").select("value").eq("key", "taux_horaires").maybeSingle(),
           supabase.from("planning_config").select("value").eq("key", "taux_mo_previsionnel").maybeSingle(),
           supabase.from("planning_config").select("value").eq("key", "lots_travaux").maybeSingle(),
-          supabase.from("planning_config").select("value").eq("key", "etats_financiers").maybeSingle(),
+          // % facturé : situations ProGBat par devis rattaché (tâche 6a).
+          chargerSourcePctFacture().catch((e) => ({ prep: null, erreur: e?.message || String(e) })),
           chargerTousLesMateriaux("id, prix_unitaire"),
           supabase.from("planning_config").select("value").eq("key", "fg_taux_horaires").maybeSingle(),
         ]);
@@ -577,23 +579,9 @@ function BilanSemaineContent({ rapports, chantiers, weekId, onPrevWeek, onNextWe
           materiauxById = {};
           (matQ.data || []).forEach(mt => { materiauxById[String(mt.id)] = mt; });
         }
-        // % facturé par NOM de chantier — logique « CA à provisionner » des
-        // États financiers (période la plus récente = periods[0]).
-        const normNom = (s) => (s || "").toString().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim();
-        const pctFactureParNom = {};
-        (() => {
-          const av = cfgEtats.data?.value?.avancement;
-          const periodId = av?.periods?.[0]?.id;
-          if (!periodId || !Array.isArray(av?.rows)) return;
-          av.rows.forEach(row => {
-            const v = row.values?.[periodId];
-            const nomCh = normNom(v?.chantier || row.chantier);
-            if (!nomCh) return;
-            const raw = parseFloat(String(v?.pctFacture ?? "").toString().replace(",", "."));
-            if (!Number.isFinite(raw)) return;
-            pctFactureParNom[nomCh] = Math.abs(raw) > 1 ? raw / 100 : raw;
-          });
-        })();
+        // % facturé par IDENTIFIANT de chantier, au jour du Bilan (tâche 6a) :
+        // même service que le relevé journalier (pctFactureChantier.mjs). L'ancien
+        // bloc etats_financiers (par nom, arrêté au 31/05/26) n'est plus lu ici.
         // Pointages + lignes de commande : PAGINÉS (la limite Supabase de
         // 1 000 lignes par requête tronquerait les chantiers volumineux).
         // Tranches lues en parallèle et triées par id (sans tri, deux tranches
@@ -633,13 +621,16 @@ function BilanSemaineContent({ rapports, chantiers, weekId, onPrevWeek, onNextWe
         const entreesByCh = {};
         phasages.forEach(ph => {
           if (!ph.chantier_id) return;
-          const nomCh = normNom(ph.chantier_nom || chantiers.find(c => c.id === ph.chantier_id)?.nom || "");
+          // Base recalée (Briollay) : avancement du tableau d'avancement,
+          // calculé sur les mêmes entrées (phasage, pointages, barème).
+          const entreesPct = { phasage: ph, pointages: ptsBy[ph.chantier_id] || [], commandeLignes: clsBy[ph.chantier_id] || [],
+            tauxHoraires, tauxMOPrev, lots: lotsCfg, tauxFG, materiauxById };
           const fin = computeChantierFinance({
             phasage: ph, pointages: ptsBy[ph.chantier_id] || [],
             commandeLignes: clsBy[ph.chantier_id] || [],
-            tauxHoraires, tauxMOPrev, lots: lotsCfg,
-            pctFacture: nomCh in pctFactureParNom ? pctFactureParNom[nomCh] : null,
-            materiauxById, tauxFG, aujourdhui,
+            tauxHoraires, tauxMOPrev, lots: lotsCfg, tauxFG,
+            ...pctFacturePourFinance(sourcePct, ph.chantier_id, aujourdhui, entreesPct),
+            materiauxById, aujourdhui,
             achatsTermines: achatsParCh[ph.chantier_id] || [],
             seuilsMarges, derivesHistoriques,
             // Chantier sous-traité (tâche 5) : marges contre le montant du contrat.

@@ -263,7 +263,7 @@ const etat_chantier = {
     const fiabilite = m.alertes.fiabiliteV1({ warnings: fin.warnings });
 
     const indisponibles = [];
-    if (b.situationAFacturer == null) indisponibles.push("Situation à facturer : % facturé non disponible dans les États financiers.");
+    if (b.situationAFacturer == null) indisponibles.push("Situation à facturer : % facturé non disponible (il vient des situations ProGBat émises sur les devis rattachés au chantier, que l'assistant ne lit pas, ou le chantier n'a pas de devis lié).");
     if (!facture) indisponibles.push(`Facturé ProGBat : ${m.donneesLiees.infobulleFacture(null)}.`);
     else if (facture.pct == null) indisponibles.push("Facturé ProGBat : montant du marché absent, pourcentage non calculable.");
     if (b.resteACommander == null) indisponibles.push("Reste à commander : bibliothèque de matériaux indisponible.");

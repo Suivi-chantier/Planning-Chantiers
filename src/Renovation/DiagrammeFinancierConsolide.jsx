@@ -30,6 +30,7 @@ import {
 import { loadReferencesFinancieres } from "./referenceFinanciere";
 import { exporterDiagrammePDF } from "./diagrammeFinancierPdf";
 import DiagrammeFinancierChart from "./DiagrammeFinancierChart";
+import { chargerSourcePctFacture, recettesPourDiagramme } from "./pctFactureChantierLecture";
 
 const JOURS_ACTIVITE = 21; // même règle que le cron snapshot : pointage récent
 
@@ -46,7 +47,7 @@ export default function DiagrammeFinancierConsolide({ T, acc }) {
     let actif = true;
     (async () => {
       const erreurs = [];
-      const [phRes, ptsRes, clRes, fcRes, avoirRes, cfgRes, achatsRes] = await Promise.all([
+      const [phRes, ptsRes, clRes, fcRes, avoirRes, cfgRes, achatsRes, sourcePct] = await Promise.all([
         supabase.from("phasages").select("id, chantier_id, chantier_nom, ouvrages, plan_travaux, prix_vendu, updated_at"),
         // Par tranches : au-delà de 1 000 lignes, une lecture d'un coup est
         // tronquée sans erreur (2 445 pointages et 1 692 lignes au 24/10/2026).
@@ -58,6 +59,8 @@ export default function DiagrammeFinancierConsolide({ T, acc }) {
         supabase.from("avoirs_fournisseurs_imputations").select("id,chantier_id,montant_ht,date_imputation,factures!inner(statut)").eq("factures.statut","rapprochee"),
         supabase.from("planning_config").select("key,value").in("key", ["taux_horaires", "taux_mo_previsionnel", "etats_financiers", "fg_taux_horaires"]),
         chargerAchatsTermines(),
+        // Recettes : situations ProGBat par devis rattaché (tâche 6a).
+        chargerSourcePctFacture().catch((e) => ({ prep: null, erreur: e?.message || String(e) })),
       ]);
       const achatsParCh = achatsTerminesParChantier(achatsRes.data);
       [["phasages", phRes], ["pointages", ptsRes], ["lignes de commande", clRes], ["corrections factures", fcRes], ["avoirs fournisseurs", avoirRes], ["réglages", cfgRes], ["lots « achats terminés »", achatsRes]]
@@ -100,6 +103,7 @@ export default function DiagrammeFinancierConsolide({ T, acc }) {
         const reelles = seriesReellesChantier({
           finance, pointages, commandeLignes, etatsFinanciers,
           chantierNom: ph.chantier_nom || ph.chantier_id,
+          recettesProgbat: recettesPourDiagramme(sourcePct, ph.chantier_id, new Date().toISOString().slice(0, 10)),
         });
         return {
           chantierId: ph.chantier_id,
