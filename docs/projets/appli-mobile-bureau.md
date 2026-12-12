@@ -1,0 +1,120 @@
+# Projet : l'application bureau pensée pour le smartphone
+
+Préparé par Claude le 12/12/2026 à la demande de François (« Il faut vraiment
+qu'on revoie les pages de l'appli sur mobile, comme on vient de le faire pour
+le planning. Il faut que l'appli soit ergonomique et réfléchie pour un usage
+smartphone »). Découpage proposé dans la conversation, puis **validé par
+François le 12/12/2026** (« Seulement bureau, ça me convient, tu peux le
+faire ») : sections de François rédigées par Claude d'après cette réponse ;
+Claude ne les modifie plus.
+
+---
+
+<!-- Sections de François : Claude ne les modifie jamais. -->
+
+## Objectif métier
+
+Les conducteurs de travaux et la direction utilisent l'application bureau
+(Rénovation) depuis leur téléphone, sur le chantier et en déplacement.
+Aujourd'hui, plusieurs pages y sont pénibles ou inutilisables : impossible de
+descendre jusqu'en bas (cas du Planning et des Notes des ouvriers, corrigés
+les 11 et 12/12/2026), boutons et filtres qui débordent de l'écran, boutons
+trop petits pour le doigt, fenêtres qui ne tiennent pas dans l'écran.
+
+But : chaque page bureau doit s'utiliser confortablement au doigt sur un
+smartphone. Les pages dont on se sert sur le chantier sont repensées pour le
+téléphone ; les pages de bureau restent au minimum lisibles et utilisables.
+
+## Règles et invariants
+
+- Aucun changement à l'affichage sur ordinateur, sauf correction d'un défaut
+  évident (le noter au journal).
+- Aucun calcul, aucun chiffre, aucune donnée modifiés : on change la façon
+  d'afficher, pas ce qui est affiché. Mêmes informations, mêmes actions
+  possibles sur téléphone que sur ordinateur (rien ne disparaît sur mobile
+  sans être accessible autrement).
+- Aucune modification des droits d'accès : qui voit quelle page ne change
+  pas.
+- Tout ce qui existe déjà pour le mobile (Planning semaine, barre du haut)
+  est conservé et sert de référence.
+
+## Hors périmètre
+
+- L'espace ouvrier (pages `ouvrier-*`).
+- Profero Invest et Profero Plan (division de bâtiments).
+- Le portail client.
+- Toute nouvelle fonctionnalité : on adapte l'existant au téléphone.
+
+## Description des étapes
+
+1. **Relevé de départ** — chaque page bureau passée en revue en format
+   téléphone ; liste de ce qui bloque, page par page (on ne peut pas
+   descendre, élément coupé, bouton trop petit, texte illisible).
+2. **Base commune à toute l'application** — toutes les pages défilent, en-têtes
+   et filtres passent à la ligne, boutons assez grands pour le doigt, fenêtres
+   en plein écran sur téléphone, menu. Une seule correction qui règle une
+   bonne partie des problèmes partout.
+3. **Pages du chantier, repensées une par une pour le téléphone** :
+   Opérations et fiche chantier (en deux temps), Alertes, Retours du terrain
+   et Notes des ouvriers, Validation fin de journée et Heures des salariés,
+   Bilan de semaine, Tableau de bord, Notes & To-do, Scanner un document,
+   Planning mensuel.
+4. **Pages de bureau** (chiffrage, états financiers, bibliothèques, banque,
+   rapprochement, réglages…) — vérifiées lisibles et utilisables sur
+   téléphone, sans être repensées.
+
+Chaque étape est mise en ligne séparément.
+
+## Validation automatique
+
+(vide : règle par défaut de `CLAUDE.md`)
+
+---
+
+<!-- Sections de Claude : mises à jour après chaque tâche et avant tout arrêt. -->
+
+## Tâches
+
+Statuts : à faire, en cours, en attente de François, en ligne, bloquée, abandonnée.
+
+| N° | Tâche | Statut | Validation | Preuve de réussite | Demande de fusion |
+|----|-------|--------|------------|--------------------|-------------------|
+| 0 | Fichier projet et validation des sections de François | en ligne | François | Réponse de François notée au journal (12/12/2026) | — |
+| 1 | Relevé de départ : chaque page bureau examinée en format téléphone (390 px), défauts classés par page dans `docs/projets/appli-mobile-bureau-releve.md` ; le découpage des étapes 3 et 4 est ajusté d'après ce relevé | à faire | automatique (document seul) | Relevé couvrant toutes les pages bureau de `src/access.js` ; méthode de vérification visuelle retenue pour la suite, notée au journal | — |
+| 2 | Base commune : défilement de toutes les pages, en-têtes / filtres qui passent à la ligne, cibles tactiles ≥ 40 px, fenêtres plein écran sous 640 px ; script `verif-mobile-socle.mjs` | à faire | automatique | Contrôles verts ; chaque page du relevé marquée « défile » ; affichage ordinateur inchangé | — |
+| 3 | Opérations : liste et accès à la fiche chantier sur téléphone | à faire | automatique | Contrôles verts ; défauts du relevé pour cette page levés | — |
+| 4 | Fiche chantier : onglets et blocs utilisables au doigt | à faire | automatique | Idem | — |
+| 5 | Alertes | à faire | automatique | Idem | — |
+| 6 | Retours du terrain et Notes des ouvriers | à faire | automatique | Idem | — |
+| 7 | Validation fin de journée et Heures des salariés | à faire | automatique | Idem | — |
+| 8 | Bilan de semaine | à faire | automatique | Idem | — |
+| 9 | Tableau de bord | à faire | automatique | Idem | — |
+| 10 | Notes & To-do | à faire | automatique | Idem | — |
+| 11 | Scanner un document | à faire | automatique | Idem | — |
+| 12 | Planning mensuel | à faire | automatique | Idem | — |
+| 13 | Pages de bureau : correctifs minimaux de lisibilité (peut être découpée après le relevé) | à faire | automatique | Plus aucun défaut « bloquant » au relevé | — |
+| 14 | Synthèse de fin de projet | à faire | — | Synthèse écrite ici et dans la conversation | — |
+
+## Journal des décisions
+
+- **12/12/2026** — Demande de François : revoir toutes les pages de
+  l'application pour le smartphone, comme le Planning (PR #624). Demande trop
+  grosse pour une session : découpage proposé en 4 étapes (relevé, base
+  commune, pages chantier, pages bureau). Réponse de François : « Seulement
+  bureau, ça me convient, tu peux le faire ». Périmètre : Rénovation bureau
+  seulement (ni espace ouvrier, ni Invest, ni Plan, ni portail client).
+- **12/12/2026** — Projet mené en parallèle : `regroupement-verifications.md`
+  (réorganise les workflows de `.github/workflows/`). Chaque tâche de ce
+  projet qui ajoute un script `verif-*` vérifie d'abord, sur `main`, comment
+  ce projet-là range les vérifications (lot existant ou workflow dédié), pour
+  ne pas défaire son travail.
+- **12/12/2026** — Point d'attention : la vérification visuelle demande
+  normalement d'ouvrir l'application connectée ; la session n'a pas
+  d'identifiants. La tâche 1 choisit et note la méthode (lecture du code,
+  rendu de composants avec données fictives comme les scripts `*-ecran`
+  existants, etc.). Toute capture issue de données fictives est présentée
+  comme telle.
+
+## Comptes rendus
+
+(aucun pour l'instant)
