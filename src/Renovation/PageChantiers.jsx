@@ -142,6 +142,7 @@ import { ONGLETS_FICHE_CHANTIER, ongletFicheValide, ONGLET_FICHE_DEFAUT } from "
 import { useIsMobile } from "./Navigation";
 import { useDefilementListeFiche, styleBarreOngletsCollee, useRamenerAuxOngletsApresChangement } from "./PageChantiersDefilement.js";
 import { KpiCard } from "./chantierFinanceUI";
+import { CSS_ONGLETS_MOBILE } from "./ongletsMobileStyles.js";
 import KpiMargePrevueProbable from "./KpiMargePrevueProbable.jsx";
 import { FAMILLES_DETAIL as FAMILLES_DETAIL_FICHE, CLE_DETAIL_OUVERT as CLE_DETAIL_FICHE, lireDetailOuvert, avertissementsDiagrammeChantier } from "./ficheFinancierKpi.js";
 import PhotosOperation from "./PhotosOperation.jsx";
@@ -562,11 +563,11 @@ function ModaleEnvoiDocument({ envoi, chantierNom, auteur, T, onClose }) {
   };
 
   return (
-    <div onClick={onClose} style={{
+    <div className="fenetre-mobile-fond" onClick={onClose} style={{
       position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", zIndex: 1000,
       display: "flex", alignItems: "center", justifyContent: "center", padding: 16, backdropFilter: "blur(3px)",
     }}>
-      <div onClick={e => e.stopPropagation()} style={{
+      <div className="fenetre-mobile fo-fenetre" onClick={e => e.stopPropagation()} style={{
         background: T?.modal || surface, borderRadius: RADIUS.xl, padding: 22,
         width: "100%", maxWidth: 440, border: `1px solid ${border}`,
         display: "flex", flexDirection: "column", gap: 14, maxHeight: "86vh",
@@ -1470,8 +1471,8 @@ function BlocReferenceFinanciere({ T, chantierId, chantierNom, phasage, finance,
 
       {/* ── Modale de prise / re-basage : récapitulatif AVANT de figer ── */}
       {(modale === "prendre" || modale === "rebaser") && prep && (
-        <div style={overlay} onClick={() => !busy && setModale(null)}>
-          <div style={boite} onClick={(e) => e.stopPropagation()}>
+        <div className="fenetre-mobile-fond" style={overlay} onClick={() => !busy && setModale(null)}>
+          <div className="fenetre-mobile fo-fenetre" style={boite} onClick={(e) => e.stopPropagation()}>
             <div style={{ fontWeight: 800, fontSize: 15, marginBottom: 4 }}>
               {modale === "rebaser" ? "Reprendre une nouvelle référence" : "Prendre la référence"}
             </div>
@@ -1541,8 +1542,8 @@ function BlocReferenceFinanciere({ T, chantierId, chantierNom, phasage, finance,
 
       {/* ── Modale historique : les références passées, jamais perdues ── */}
       {modale === "historique" && (
-        <div style={overlay} onClick={() => setModale(null)}>
-          <div style={boite} onClick={(e) => e.stopPropagation()}>
+        <div className="fenetre-mobile-fond" style={overlay} onClick={() => setModale(null)}>
+          <div className="fenetre-mobile fo-fenetre" style={boite} onClick={(e) => e.stopPropagation()}>
             <div style={{ fontWeight: 800, fontSize: 15, marginBottom: 10 }}>Historique des références</div>
             {[{ ...courante, _courante: true }, ...refs.historique].map((r) => (
               <div key={r.id} style={{ ...ligne, flexDirection: "column", gap: 2, alignItems: "stretch" }}>
@@ -3541,6 +3542,9 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
           .pchan-detail .ch-qcd-som{padding:8px 8px!important}
         }
       `}</style>
+      {/* Tâche 4b (mobile) : onglets Financier, Facturation, blocs et fenêtres
+          lisibles et utilisables au doigt — téléphone seulement. */}
+      <style>{CSS_ONGLETS_MOBILE}</style>
 
       <div className="pchan-detail-body" style={{ padding: "20px 28px 24px", display: "flex", flexDirection: "column", gap: 20, maxWidth: 1200, margin: "0 auto" }}>
         {/* ── Bandeau de la fiche (tâche 11) : même bandeau que la page Opération,
@@ -3826,8 +3830,8 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
 
         {/* Modale liaison phasage */}
         {showLierPhasage && (
-          <div style={{ position:"fixed", inset:0, background:"rgba(0,0,0,0.75)", zIndex:800, display:"flex", alignItems:"center", justifyContent:"center", padding:16 }} onClick={()=>setShowLierPhasage(false)}>
-            <div style={{ background:surface, border:`1px solid ${border}`, borderRadius:RADIUS.xl, width:"100%", maxWidth:560, maxHeight:"80vh", display:"flex", flexDirection:"column", boxShadow:"0 24px 60px rgba(0,0,0,0.6)" }} onClick={e=>e.stopPropagation()}>
+          <div className="fenetre-mobile-fond" style={{ position:"fixed", inset:0, background:"rgba(0,0,0,0.75)", zIndex:800, display:"flex", alignItems:"center", justifyContent:"center", padding:16 }} onClick={()=>setShowLierPhasage(false)}>
+            <div className="fenetre-mobile fo-fenetre" style={{ background:surface, border:`1px solid ${border}`, borderRadius:RADIUS.xl, width:"100%", maxWidth:560, maxHeight:"80vh", display:"flex", flexDirection:"column", boxShadow:"0 24px 60px rgba(0,0,0,0.6)" }} onClick={e=>e.stopPropagation()}>
               <div style={{ padding:"16px 20px 12px", borderBottom:`1px solid ${border}`, flexShrink:0, display:"flex", alignItems:"center", gap:10 }}>
                 <Icon as={Link2} size={16} color={acc.accent}/>
                 <div style={{ flex:1, minWidth:0 }}>
@@ -4663,9 +4667,9 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
                 const widthOver   = Math.min(80, Math.max(0, drift - 100));
                 return (
                   <div key={o.id} className="tache-row" style={{ padding: "12px 16px" }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 7 }}>
+                    <div className="fo-ligne-ouvrage" style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 7 }}>
                       <span style={{ width: 10, height: 10, borderRadius: "50%", background: o.couleur, flexShrink: 0 }}/>
-                      <span style={{ fontSize: FONT.sm.size + 1, fontWeight: 700, color: text, flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{o.label}</span>
+                      <span className="fo-nom-ouvrage" style={{ fontSize: FONT.sm.size + 1, fontWeight: 700, color: text, flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{o.label}</span>
                       <span style={{ fontSize: FONT.sm.size, fontWeight: 700, color: col, flexShrink: 0 }}>
                         {fmtH(o.reelles)}h / {fmtH(o.vendues)}h
                         {o.vendues > 0 && (
@@ -4739,8 +4743,8 @@ export default function PageChantiers({ chantiers = [], setChantiers, saveConfig
 
             {/* Modale liaison CRs existants */}
             {showLierModal && (
-              <div style={{ position:"fixed", inset:0, background:"rgba(0,0,0,0.75)", zIndex:800, display:"flex", alignItems:"center", justifyContent:"center", padding:16 }} onClick={()=>setShowLierModal(false)}>
-                <div style={{ background:surface, border:`1px solid ${border}`, borderRadius:RADIUS.xl, width:"100%", maxWidth:560, maxHeight:"80vh", display:"flex", flexDirection:"column", boxShadow:"0 24px 60px rgba(0,0,0,0.6)" }} onClick={e=>e.stopPropagation()}>
+              <div className="fenetre-mobile-fond" style={{ position:"fixed", inset:0, background:"rgba(0,0,0,0.75)", zIndex:800, display:"flex", alignItems:"center", justifyContent:"center", padding:16 }} onClick={()=>setShowLierModal(false)}>
+                <div className="fenetre-mobile fo-fenetre" style={{ background:surface, border:`1px solid ${border}`, borderRadius:RADIUS.xl, width:"100%", maxWidth:560, maxHeight:"80vh", display:"flex", flexDirection:"column", boxShadow:"0 24px 60px rgba(0,0,0,0.6)" }} onClick={e=>e.stopPropagation()}>
                   <div style={{ padding:"16px 20px 12px", borderBottom:`1px solid ${border}`, flexShrink:0, display:"flex", alignItems:"center", gap:10 }}>
                     <Icon as={Link2} size={16} color={acc.accent}/>
                     <div style={{ flex:1, minWidth:0 }}>

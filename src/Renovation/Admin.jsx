@@ -765,7 +765,7 @@ function OngletUtilisateurs({ T, acc }) {
             ))}
           </div>
 
-          <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:12, marginBottom:12 }}>
+          <div className="admin-grille-2" style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:12, marginBottom:12 }}>
             <div>
               <label style={{ fontSize:11, fontWeight:700, letterSpacing:1.5, textTransform:"uppercase", color:T.textSub, display:"block", marginBottom:6 }}>Nom complet *</label>
               <input className="ti" value={invNom} onChange={e=>setInvNom(e.target.value)} placeholder="Prénom Nom" style={{ width:"100%" }}/>
@@ -868,7 +868,7 @@ function OngletUtilisateurs({ T, acc }) {
               {editId === u.id ? (
                 /* Mode édition */
                 <div style={{ display:"flex", flexDirection:"column", gap:12 }}>
-                  <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:10 }}>
+                  <div className="admin-grille-2" style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:10 }}>
                     <div>
                       <label style={{ fontSize:11, fontWeight:700, letterSpacing:1.5, textTransform:"uppercase", color:T.textSub, display:"block", marginBottom:5 }}>Nom</label>
                       <input className="ti" value={editData.nom} onChange={e=>setEditData({...editData,nom:e.target.value})} style={{width:"100%"}}/>
@@ -1033,8 +1033,8 @@ function OngletUtilisateurs({ T, acc }) {
 
       {/* ── Modal confirmation reset MDP ── */}
       {resetId && (
-        <div onClick={()=>!resetLoading&&setResetId(null)} style={{ position:"fixed", inset:0, background:"rgba(0,0,0,0.75)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:500, padding:16, backdropFilter:"blur(4px)" }}>
-          <div onClick={e=>e.stopPropagation()} style={{
+        <div className="fenetre-mobile-fond" onClick={()=>!resetLoading&&setResetId(null)} style={{ position:"fixed", inset:0, background:"rgba(0,0,0,0.75)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:500, padding:16, backdropFilter:"blur(4px)" }}>
+          <div className="fenetre-mobile" onClick={e=>e.stopPropagation()} style={{
             background:T.modal||T.surface, border:`1px solid ${T.border}`, borderRadius:RADIUS.xl,
             padding:24, width:"100%", maxWidth:420,
             boxShadow:"0 24px 60px rgba(0,0,0,0.5)",
@@ -1090,8 +1090,8 @@ function OngletUtilisateurs({ T, acc }) {
 
       {/* ── Modal lier un email ── */}
       {linkUser && (
-        <div onClick={()=>!linkLoading&&setLinkUser(null)} style={{ position:"fixed", inset:0, background:"rgba(0,0,0,0.75)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:500, padding:16, backdropFilter:"blur(4px)" }}>
-          <div onClick={e=>e.stopPropagation()} style={{
+        <div className="fenetre-mobile-fond" onClick={()=>!linkLoading&&setLinkUser(null)} style={{ position:"fixed", inset:0, background:"rgba(0,0,0,0.75)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:500, padding:16, backdropFilter:"blur(4px)" }}>
+          <div className="fenetre-mobile" onClick={e=>e.stopPropagation()} style={{
             background:T.modal||T.surface, border:`1px solid ${T.border}`, borderRadius:RADIUS.xl,
             padding:24, width:"100%", maxWidth:440,
             boxShadow:"0 24px 60px rgba(0,0,0,0.5)",
@@ -1399,7 +1399,7 @@ function OngletFournisseurs({ T, acc }) {
           <div style={{ fontWeight:700, fontSize:14, marginBottom:16, color:T.text }}>
             {editId ? "Modifier le fournisseur" : "Nouveau fournisseur"}
           </div>
-          <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:12, marginBottom:12 }}>
+          <div className="admin-grille-2" style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:12, marginBottom:12 }}>
             <div>
               <label style={{ fontSize:11, fontWeight:700, letterSpacing:1.5, textTransform:"uppercase", color:T.textSub, display:"block", marginBottom:6 }}>Nom *</label>
               <input className="ti" value={draft.nom} onChange={e=>setDraft(p=>({...p,nom:e.target.value}))}
@@ -1603,11 +1603,11 @@ function OngletFournisseurs({ T, acc }) {
 
       {/* Modale suppression */}
       {toDelete && (
-        <div onClick={()=>setToDelete(null)} style={{
+        <div className="fenetre-mobile-fond" onClick={()=>setToDelete(null)} style={{
           position:"fixed", inset:0, background:"rgba(0,0,0,0.75)", zIndex:1000,
           display:"flex", alignItems:"center", justifyContent:"center", padding:16, backdropFilter:"blur(4px)",
         }}>
-          <div onClick={e=>e.stopPropagation()} style={{
+          <div className="fenetre-mobile" onClick={e=>e.stopPropagation()} style={{
             background:T.modal||T.surface, borderRadius:RADIUS.xl, padding:24,
             width:"100%", maxWidth:440, border:`1px solid ${T.border}`,
           }}>
@@ -1802,7 +1802,7 @@ function OngletVehicules({ T, acc }) {
           <div style={{ fontWeight:700, fontSize:14, marginBottom:16, color:T.text }}>
             {editId ? "Modifier le véhicule" : "Nouveau véhicule"}
           </div>
-          <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:12, marginBottom:16 }}>
+          <div className="admin-grille-2" style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:12, marginBottom:16 }}>
             <div>
               <label style={{ fontSize:11, fontWeight:700, letterSpacing:1.5, textTransform:"uppercase", color:T.textSub, display:"block", marginBottom:6 }}>Nom *</label>
               <input className="ti" value={draft.nom} onChange={e=>setDraft(p=>({...p,nom:e.target.value}))}
@@ -1907,11 +1907,11 @@ function OngletVehicules({ T, acc }) {
 
       {/* Modale suppression */}
       {toDelete && (
-        <div onClick={()=>setToDelete(null)} style={{
+        <div className="fenetre-mobile-fond" onClick={()=>setToDelete(null)} style={{
           position:"fixed", inset:0, background:"rgba(0,0,0,0.75)", zIndex:1000,
           display:"flex", alignItems:"center", justifyContent:"center", padding:16, backdropFilter:"blur(4px)",
         }}>
-          <div onClick={e=>e.stopPropagation()} style={{
+          <div className="fenetre-mobile" onClick={e=>e.stopPropagation()} style={{
             background:T.modal||T.surface, borderRadius:RADIUS.xl, padding:24,
             width:"100%", maxWidth:440, border:`1px solid ${T.border}`,
           }}>
@@ -4041,6 +4041,14 @@ function PageAdmin({ouvriers,setOuvriers,ouvrierEmails,setOuvrierEmails,tauxHora
           .admin-page .admin-tabs{flex-wrap:nowrap!important;overflow-x:auto;-webkit-overflow-scrolling:touch;white-space:nowrap;padding-bottom:6px!important}
           .admin-page .admin-tabs::-webkit-scrollbar{display:none}
           .admin-page .admin-tabs .atab{flex:0 0 auto}
+          /* Téléphone (tâche 13b) : onglets ≥ 40 px et texte ≥ 12 px, page qui défile
+             au doigt avec marge basse (bulle « Mes tâches »), formulaires sur une colonne,
+             matrice rôles × pages qui défile dans son cadre. */
+          .admin-page{padding:14px 12px 96px!important;-webkit-overflow-scrolling:touch;min-height:0}
+          .admin-page .admin-tabs .atab{min-height:40px!important;padding:8px 14px!important;font-size:12px!important}
+          .admin-page .admin-grille-2{grid-template-columns:1fr!important}
+          .admin-page .admin-matrice{-webkit-overflow-scrolling:touch;max-width:100%}
+          .admin-page .admin-matrice th:first-child,.admin-page .admin-matrice td:first-child{min-width:140px!important}
         }
       `}</style>
 
@@ -4229,11 +4237,11 @@ function PageAdmin({ouvriers,setOuvriers,ouvrierEmails,setOuvrierEmails,tauxHora
 
           {/* Modale confirmation suppression phase */}
           {phaseToDelete !== null && (
-            <div onClick={()=>setPhaseToDelete(null)} style={{
+            <div className="fenetre-mobile-fond" onClick={()=>setPhaseToDelete(null)} style={{
               position:"fixed",inset:0,background:"rgba(0,0,0,0.75)",zIndex:1000,
               display:"flex",alignItems:"center",justifyContent:"center",padding:16,backdropFilter:"blur(4px)",
             }}>
-              <div onClick={e=>e.stopPropagation()} style={{
+              <div className="fenetre-mobile" onClick={e=>e.stopPropagation()} style={{
                 background:T.modal||T.surface,borderRadius:RADIUS.xl,padding:24,
                 width:"100%",maxWidth:440,border:`1px solid ${T.border}`,
               }}>
@@ -4269,11 +4277,11 @@ function PageAdmin({ouvriers,setOuvriers,ouvrierEmails,setOuvrierEmails,tauxHora
 
           {/* Modale confirmation restauration défaut */}
           {resetPhasesConfirm && (
-            <div onClick={()=>setResetPhasesConfirm(false)} style={{
+            <div className="fenetre-mobile-fond" onClick={()=>setResetPhasesConfirm(false)} style={{
               position:"fixed",inset:0,background:"rgba(0,0,0,0.75)",zIndex:1000,
               display:"flex",alignItems:"center",justifyContent:"center",padding:16,backdropFilter:"blur(4px)",
             }}>
-              <div onClick={e=>e.stopPropagation()} style={{
+              <div className="fenetre-mobile" onClick={e=>e.stopPropagation()} style={{
                 background:T.modal||T.surface,borderRadius:RADIUS.xl,padding:24,
                 width:"100%",maxWidth:440,border:`1px solid ${T.border}`,
               }}>
@@ -4377,11 +4385,11 @@ function PageAdmin({ouvriers,setOuvriers,ouvrierEmails,setOuvrierEmails,tauxHora
           ))}
 
           {lotToDelete !== null && (
-            <div onClick={()=>setLotToDelete(null)} style={{
+            <div className="fenetre-mobile-fond" onClick={()=>setLotToDelete(null)} style={{
               position:"fixed",inset:0,background:"rgba(0,0,0,0.75)",zIndex:1000,
               display:"flex",alignItems:"center",justifyContent:"center",padding:16,backdropFilter:"blur(4px)",
             }}>
-              <div onClick={e=>e.stopPropagation()} style={{
+              <div className="fenetre-mobile" onClick={e=>e.stopPropagation()} style={{
                 background:T.modal||T.surface,borderRadius:RADIUS.xl,padding:24,
                 width:"100%",maxWidth:440,border:`1px solid ${T.border}`,
               }}>
@@ -4416,11 +4424,11 @@ function PageAdmin({ouvriers,setOuvriers,ouvrierEmails,setOuvrierEmails,tauxHora
           )}
 
           {resetLotsConfirm && (
-            <div onClick={()=>setResetLotsConfirm(false)} style={{
+            <div className="fenetre-mobile-fond" onClick={()=>setResetLotsConfirm(false)} style={{
               position:"fixed",inset:0,background:"rgba(0,0,0,0.75)",zIndex:1000,
               display:"flex",alignItems:"center",justifyContent:"center",padding:16,backdropFilter:"blur(4px)",
             }}>
-              <div onClick={e=>e.stopPropagation()} style={{
+              <div className="fenetre-mobile" onClick={e=>e.stopPropagation()} style={{
                 background:T.modal||T.surface,borderRadius:RADIUS.xl,padding:24,
                 width:"100%",maxWidth:440,border:`1px solid ${T.border}`,
               }}>
@@ -4576,11 +4584,11 @@ function PageAdmin({ouvriers,setOuvriers,ouvrierEmails,setOuvrierEmails,tauxHora
           ))}
 
           {gtToDelete !== null && (
-            <div onClick={()=>setGtToDelete(null)} style={{
+            <div className="fenetre-mobile-fond" onClick={()=>setGtToDelete(null)} style={{
               position:"fixed",inset:0,background:"rgba(0,0,0,0.75)",zIndex:1000,
               display:"flex",alignItems:"center",justifyContent:"center",padding:16,backdropFilter:"blur(4px)",
             }}>
-              <div onClick={e=>e.stopPropagation()} style={{
+              <div className="fenetre-mobile" onClick={e=>e.stopPropagation()} style={{
                 background:T.modal||T.surface,borderRadius:RADIUS.xl,padding:24,
                 width:"100%",maxWidth:440,border:`1px solid ${T.border}`,
               }}>
@@ -4615,11 +4623,11 @@ function PageAdmin({ouvriers,setOuvriers,ouvrierEmails,setOuvrierEmails,tauxHora
           )}
 
           {resetGtConfirm && (
-            <div onClick={()=>setResetGtConfirm(false)} style={{
+            <div className="fenetre-mobile-fond" onClick={()=>setResetGtConfirm(false)} style={{
               position:"fixed",inset:0,background:"rgba(0,0,0,0.75)",zIndex:1000,
               display:"flex",alignItems:"center",justifyContent:"center",padding:16,backdropFilter:"blur(4px)",
             }}>
-              <div onClick={e=>e.stopPropagation()} style={{
+              <div className="fenetre-mobile" onClick={e=>e.stopPropagation()} style={{
                 background:T.modal||T.surface,borderRadius:RADIUS.xl,padding:24,
                 width:"100%",maxWidth:440,border:`1px solid ${T.border}`,
               }}>
@@ -4862,11 +4870,11 @@ function PageAdmin({ouvriers,setOuvriers,ouvrierEmails,setOuvrierEmails,tauxHora
           })}
 
           {eqToDelete !== null && (
-            <div onClick={()=>setEqToDelete(null)} style={{
+            <div className="fenetre-mobile-fond" onClick={()=>setEqToDelete(null)} style={{
               position:"fixed",inset:0,background:"rgba(0,0,0,0.75)",zIndex:1000,
               display:"flex",alignItems:"center",justifyContent:"center",padding:16,backdropFilter:"blur(4px)",
             }}>
-              <div onClick={e=>e.stopPropagation()} style={{
+              <div className="fenetre-mobile" onClick={e=>e.stopPropagation()} style={{
                 background:T.modal||T.surface,borderRadius:RADIUS.xl,padding:24,
                 width:"100%",maxWidth:440,border:`1px solid ${T.border}`,
               }}>
@@ -4901,11 +4909,11 @@ function PageAdmin({ouvriers,setOuvriers,ouvrierEmails,setOuvrierEmails,tauxHora
           )}
 
           {resetEqConfirm && (
-            <div onClick={()=>setResetEqConfirm(false)} style={{
+            <div className="fenetre-mobile-fond" onClick={()=>setResetEqConfirm(false)} style={{
               position:"fixed",inset:0,background:"rgba(0,0,0,0.75)",zIndex:1000,
               display:"flex",alignItems:"center",justifyContent:"center",padding:16,backdropFilter:"blur(4px)",
             }}>
-              <div onClick={e=>e.stopPropagation()} style={{
+              <div className="fenetre-mobile" onClick={e=>e.stopPropagation()} style={{
                 background:T.modal||T.surface,borderRadius:RADIUS.xl,padding:24,
                 width:"100%",maxWidth:440,border:`1px solid ${T.border}`,
               }}>
@@ -5904,11 +5912,11 @@ function PageAdmin({ouvriers,setOuvriers,ouvrierEmails,setOuvrierEmails,tauxHora
 
       {/* ── Modal suppression ouvrier ── */}
       {ouvrierToDelete !== null && (
-        <div onClick={()=>setOuvrierToDelete(null)} style={{
+        <div className="fenetre-mobile-fond" onClick={()=>setOuvrierToDelete(null)} style={{
           position:"fixed",inset:0,background:"rgba(0,0,0,0.75)",zIndex:1000,
           display:"flex",alignItems:"center",justifyContent:"center",padding:16,backdropFilter:"blur(4px)",
         }}>
-          <div onClick={e=>e.stopPropagation()} style={{
+          <div className="fenetre-mobile" onClick={e=>e.stopPropagation()} style={{
             background:T.modal||T.surface,borderRadius:RADIUS.xl,padding:24,
             width:"100%",maxWidth:420,border:`1px solid ${T.border}`,
             boxShadow:"0 24px 60px rgba(0,0,0,0.5)",
@@ -5949,11 +5957,11 @@ function PageAdmin({ouvriers,setOuvriers,ouvrierEmails,setOuvrierEmails,tauxHora
 
       {/* ── Modal suppression chantier ── */}
       {chantierToDelete !== null && (
-        <div onClick={()=>setChantierToDelete(null)} style={{
+        <div className="fenetre-mobile-fond" onClick={()=>setChantierToDelete(null)} style={{
           position:"fixed",inset:0,background:"rgba(0,0,0,0.75)",zIndex:1000,
           display:"flex",alignItems:"center",justifyContent:"center",padding:16,backdropFilter:"blur(4px)",
         }}>
-          <div onClick={e=>e.stopPropagation()} style={{
+          <div className="fenetre-mobile" onClick={e=>e.stopPropagation()} style={{
             background:T.modal||T.surface,borderRadius:RADIUS.xl,padding:24,
             width:"100%",maxWidth:440,border:`1px solid ${T.border}`,
             boxShadow:"0 24px 60px rgba(0,0,0,0.5)",
@@ -5994,11 +6002,11 @@ function PageAdmin({ouvriers,setOuvriers,ouvrierEmails,setOuvrierEmails,tauxHora
 
       {/* ── Modal suppression opération ── */}
       {opToDelete !== null && (
-        <div onClick={()=>setOpToDelete(null)} style={{
+        <div className="fenetre-mobile-fond" onClick={()=>setOpToDelete(null)} style={{
           position:"fixed",inset:0,background:"rgba(0,0,0,0.75)",zIndex:1000,
           display:"flex",alignItems:"center",justifyContent:"center",padding:16,backdropFilter:"blur(4px)",
         }}>
-          <div onClick={e=>e.stopPropagation()} style={{
+          <div className="fenetre-mobile" onClick={e=>e.stopPropagation()} style={{
             background:T.modal||T.surface,borderRadius:RADIUS.xl,padding:24,
             width:"100%",maxWidth:420,border:`1px solid ${T.border}`,
             boxShadow:"0 24px 60px rgba(0,0,0,0.5)",
@@ -6255,7 +6263,7 @@ export function OngletAcces({ T, acc }) {
 
       {/* Matrice rôles × pages */}
       {roles.length > 0 && (
-        <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: RADIUS.lg, overflow: "auto" }}>
+        <div className="admin-matrice" style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: RADIUS.lg, overflow: "auto" }}>
           <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 600 }}>
             <thead>
               <tr style={{ borderBottom: `1px solid ${T.border}`, background: T.card }}>
@@ -6322,8 +6330,8 @@ export function OngletAcces({ T, acc }) {
 
       {/* Modale : nouveau rôle */}
       {newRoleOpen && (
-        <div onClick={() => setNewRoleOpen(false)} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", backdropFilter: "blur(4px)", zIndex: 940, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
-          <div onClick={e => e.stopPropagation()} style={{
+        <div className="fenetre-mobile-fond" onClick={() => setNewRoleOpen(false)} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", backdropFilter: "blur(4px)", zIndex: 940, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
+          <div className="fenetre-mobile" onClick={e => e.stopPropagation()} style={{
             background: T.modal || T.surface, borderRadius: RADIUS.xl, width: "100%", maxWidth: 420,
             border: `1px solid ${T.border}`, padding: 22, boxShadow: "0 24px 60px rgba(0,0,0,0.6)",
           }}>
@@ -6361,8 +6369,8 @@ export function OngletAcces({ T, acc }) {
 
       {/* Modale : édition rôle */}
       {editRoleId && (
-        <div onClick={() => setEditRoleId(null)} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", backdropFilter: "blur(4px)", zIndex: 940, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
-          <div onClick={e => e.stopPropagation()} style={{
+        <div className="fenetre-mobile-fond" onClick={() => setEditRoleId(null)} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", backdropFilter: "blur(4px)", zIndex: 940, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
+          <div className="fenetre-mobile" onClick={e => e.stopPropagation()} style={{
             background: T.modal || T.surface, borderRadius: RADIUS.xl, width: "100%", maxWidth: 420,
             border: `1px solid ${T.border}`, padding: 22, boxShadow: "0 24px 60px rgba(0,0,0,0.6)",
           }}>
@@ -6399,8 +6407,8 @@ export function OngletAcces({ T, acc }) {
 
       {/* Confirmation suppression rôle */}
       {roleToDelete && (
-        <div onClick={() => setRoleToDelete(null)} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", backdropFilter: "blur(4px)", zIndex: 940, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
-          <div onClick={e => e.stopPropagation()} style={{
+        <div className="fenetre-mobile-fond" onClick={() => setRoleToDelete(null)} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", backdropFilter: "blur(4px)", zIndex: 940, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
+          <div className="fenetre-mobile" onClick={e => e.stopPropagation()} style={{
             background: T.modal || T.surface, borderRadius: RADIUS.xl, width: "100%", maxWidth: 440,
             border: `1px solid ${T.border}`, padding: 22, boxShadow: "0 24px 60px rgba(0,0,0,0.6)",
           }}>

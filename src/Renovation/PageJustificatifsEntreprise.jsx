@@ -39,6 +39,14 @@ import { ACCEPT_DOCS } from "./storageChantier.js";
 
 const ROUGE = "#e15a5a", ORANGE = "#b97a10", VERT = "#15803d";
 const COULEUR_ETAT = { valide: VERT, expire_bientot: ORANGE, expire: ROUGE, sans_expiration: null, inconnu: ROUGE };
+// Téléphone uniquement (même seuil que useIsMobile, 767 px) : boutons ≥ 40 px
+// (dont « Retirer » et le lien d'ouverture du document), filtres en pleine
+// largeur, petits textes portés à 12 px. Aucun effet sur ordinateur.
+const CSS_MOBILE = `@media (max-width: 767px){
+.justif-ent-page button{min-height:40px!important}
+.justif-ent-page .justif-ent-filtre{flex:1 1 100%;min-width:0!important}
+.justif-ent-page [style*="font-size: 11px"],.justif-ent-page [style*="font-size: 11.5px"]{font-size:12px!important}
+}`;
 const dateFr = (d) => (d ? new Date(`${String(d).slice(0, 10)}T00:00:00`).toLocaleDateString("fr-FR") : "");
 
 export default function PageJustificatifsEntreprise({ T, branch = "renovation", profil = null }) {
@@ -107,7 +115,8 @@ export default function PageJustificatifsEntreprise({ T, branch = "renovation", 
   const td = { padding: "9px 10px", fontSize: 13.5, borderBottom: `1px solid ${T.border}`, verticalAlign: "top" };
 
   return (
-    <div style={page}>
+    <div className="justif-ent-page" style={page}>
+      <style>{CSS_MOBILE}</style>
       {/* Bandeau (demande de François du 05/12/2026) : titre, bouton d'ajout,
           comptes par statut (mêmes comptes qu'avant, comptesParEtat). */}
       <div style={{ marginBottom: 14 }}>
@@ -149,14 +158,14 @@ export default function PageJustificatifsEntreprise({ T, branch = "renovation", 
               </div>
             )}
             <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "flex-end", marginBottom: 10 }}>
-              <div style={{ minWidth: 180 }}>
+              <div className="justif-ent-filtre" style={{ minWidth: 180 }}>
                 <label style={label}>Personne</label>
                 <select value={filtres.personne} onChange={(e) => { const v = e.target.value; setFiltres((f) => ({ ...f, personne: v })); }} style={input}>
                   <option value="">Toutes</option>
                   {personnes.map((p) => <option key={p} value={p}>{p}</option>)}
                 </select>
               </div>
-              <div style={{ minWidth: 220 }}>
+              <div className="justif-ent-filtre" style={{ minWidth: 220 }}>
                 <label style={label}>Type</label>
                 <select value={filtres.type} onChange={(e) => { const v = e.target.value; setFiltres((f) => ({ ...f, type: v })); }} style={input}>
                   <option value="">Tous</option>

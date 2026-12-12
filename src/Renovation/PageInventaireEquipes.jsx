@@ -20,6 +20,18 @@ const ETATS = {
 // Clé de sélection du bucket « matériel non affecté » (au dépôt).
 const DEPOT = "__depot__";
 
+// Téléphone uniquement (même seuil que useIsMobile, 767 px) : marges réduites,
+// boutons ≥ 40 px (retour, effacer, présent / manquant, filtres), petits
+// textes portés à 12 px. Les deux fenêtres (outil, import) portent les classes
+// communes fenetre-mobile / fenetre-mobile-fond. Aucun effet sur ordinateur.
+const CSS_MOBILE = `@media (max-width: 767px){
+.inv-equipes-page .inv-equipes-contenu{padding:16px 12px 48px!important}
+.inv-equipes-page button{min-height:40px}
+.inv-equipes-page button[title]{min-width:40px;justify-content:center;align-items:center}
+.inv-equipes-page button[title="Effacer"]{margin:-8px -8px -8px 0!important}
+.inv-equipes-page [style*="font-size: 11px"],.inv-equipes-page [style*="font-size: 10px"]{font-size:12px!important}
+}`;
+
 // Au-delà de ce délai depuis le dernier audit, l'ouvrier est signalé « à auditer ».
 const DELAI_AUDIT_JOURS = 31;
 
@@ -371,8 +383,9 @@ export default function PageInventaireEquipes({ T, branch = "renovation", ouvrie
   );
 
   return (
-    <div style={{ flex: 1, overflowY: "auto", background: T.bg }}>
-      <div style={{ maxWidth: 980, margin: "0 auto", padding: "28px 20px 60px" }}>
+    <div className="inv-equipes-page" style={{ flex: 1, overflowY: "auto", WebkitOverflowScrolling: "touch", background: T.bg }}>
+      <style>{CSS_MOBILE}</style>
+      <div className="inv-equipes-contenu" style={{ maxWidth: 980, margin: "0 auto", padding: "28px 20px 60px" }}>
 
         {/* ── En-tête ── */}
         <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 6, flexWrap: "wrap" }}>
@@ -774,12 +787,14 @@ function ModalMateriel({ T, acc, item, ouvriers, categories, onFermer, onEnregis
 
   return (
     <div
+      className="fenetre-mobile-fond"
       onClick={onFermer}
       style={{
         position: "fixed", inset: 0, zIndex: 200, background: "rgba(10,14,20,0.55)",
         display: "flex", alignItems: "center", justifyContent: "center", padding: 16,
       }}>
       <div
+        className="fenetre-mobile"
         onClick={(e) => e.stopPropagation()}
         style={{
           width: "100%", maxWidth: 460, maxHeight: "90vh", overflowY: "auto",
@@ -1120,12 +1135,14 @@ function ModalImport({ T, acc, ouvriers, itemsExistants, profil, onFermer, onTer
 
   return (
     <div
+      className="fenetre-mobile-fond"
       onClick={onFermer}
       style={{
         position: "fixed", inset: 0, zIndex: 200, background: "rgba(10,14,20,0.55)",
         display: "flex", alignItems: "center", justifyContent: "center", padding: 16,
       }}>
       <div
+        className="fenetre-mobile"
         onClick={(e) => e.stopPropagation()}
         style={{
           width: "100%", maxWidth: 620, maxHeight: "90vh", overflowY: "auto",

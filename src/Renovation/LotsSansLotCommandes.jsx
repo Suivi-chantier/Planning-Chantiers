@@ -125,8 +125,8 @@ export default function LotsSansLotCommandes({ T, lignes = [], chantiers = [], l
   const champ = { padding: "4px 6px", fontSize: 12, borderRadius: 6, border: `1px solid ${T.border}`, background: T.surface || T.card, color: T.text, fontFamily: "inherit" };
 
   return (
-    <div onClick={onClose} style={{ position: "fixed", inset: 0, zIndex: 900, background: "rgba(0,0,0,0.6)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
-      <div onClick={e => e.stopPropagation()} style={{ background: T.surface || T.card, color: T.text, borderRadius: 12, width: "100%", maxWidth: 1100, maxHeight: "92vh", overflow: "auto", border: `1px solid ${T.border}` }}>
+    <div onClick={onClose} className="fenetre-mobile-fond" style={{ position: "fixed", inset: 0, zIndex: 900, background: "rgba(0,0,0,0.6)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
+      <div onClick={e => e.stopPropagation()} className="fenetre-mobile" style={{ background: T.surface || T.card, color: T.text, borderRadius: 12, width: "100%", maxWidth: 1100, maxHeight: "92vh", overflow: "auto", border: `1px solid ${T.border}` }}>
         <div style={{ padding: "14px 20px", borderBottom: `1px solid ${T.border}`, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div style={{ fontWeight: 800, fontSize: 16 }}>Lignes de commande sans lot</div>
           <button type="button" onClick={onClose} style={{ ...bouton(false), border: "none" }}>Fermer</button>

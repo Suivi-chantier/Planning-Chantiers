@@ -53,6 +53,7 @@ import { loadReferencesFinancieres } from "./referenceFinanciere";
 import { serieProductionGeneree, consoliderProductionGeneree, ajouterProductionAuGraphe } from "./productionGeneree";
 import NoteProductionGeneree from "./NoteProductionGeneree.jsx";
 import { KpiCard } from "./chantierFinanceUI";
+import { CSS_ONGLETS_MOBILE } from "./ongletsMobileStyles.js";
 import { buildOperationDocHTML } from "./operationDoc";
 // Préparation des chantiers dans le dossier PDF : mêmes règles que l'espace
 // ouvrier et que le dossier détaillé d'un chantier.
@@ -212,10 +213,10 @@ function KpiOperationModal({ detail, pres, opNom, T, onClose }) {
     <div style={{ fontSize: FONT.xs.size, fontWeight: 800, letterSpacing: .7, textTransform: "uppercase", color: T.textMuted, margin: "14px 0 2px" }}>{txt}</div>
   );
   return (
-    <div onClick={onClose}
+    <div className="fenetre-mobile-fond" onClick={onClose}
       style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", zIndex: 800,
         display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}>
-      <div onClick={(e) => e.stopPropagation()}
+      <div className="fenetre-mobile fo-fenetre" onClick={(e) => e.stopPropagation()}
         style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 14,
           width: "min(620px, 100%)", maxHeight: "85vh", display: "flex", flexDirection: "column", boxShadow: "0 20px 60px rgba(0,0,0,0.5)" }}>
         <div style={{ padding: "16px 20px", borderBottom: `1px solid ${T.border}`, display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
@@ -1172,6 +1173,10 @@ export default function PageOperations({ chantiers = [], T, branch = "renovation
         .p2-kpi-clic { transition: border-color .12s, transform .12s, box-shadow .12s; }
         .p2-kpi-clic:hover { border-color: ${acc.accent} !important; transform: translateY(-1px); box-shadow: 0 4px 14px rgba(16,24,40,0.12); }
       `}</style>
+      {/* Tâche 4b (mobile) : onglets Facturation, Chemin de fer, Planifier,
+          Client, Localisation et notes lisibles et utilisables au doigt —
+          téléphone seulement. */}
+      <style>{CSS_ONGLETS_MOBILE}</style>
 
       {/* ── Bandeau (tâche 10, même langage que Banque et Validation) : retour,
           adresse, logements, nom = changement d'opération, statut calculé,

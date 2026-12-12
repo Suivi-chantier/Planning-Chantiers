@@ -1911,7 +1911,7 @@ export default function PageInfoClient({ T, branch = "renovation", chantiers = [
           .pic-page .ouvrage-edit-row{gap:5px!important}
           .pic-page .ouvrage-edit-row input,
           .pic-page .ouvrage-edit-row select{
-            min-height:34px!important;
+            min-height:40px!important;
             padding:5px 8px!important;
             font-size:14px!important;
           }
@@ -1921,10 +1921,25 @@ export default function PageInfoClient({ T, branch = "renovation", chantiers = [
           .pic-page .ouvrage-edit-row .total-badge{flex:1 1 100%;margin-left:0!important;justify-content:flex-end}
 
           /* Cartes côtes : grille 2x2 reste lisible */
-          .pic-page .cote-card input{min-height:34px!important;padding:5px 8px!important;font-size:14px!important}
+          .pic-page .cote-card input{min-height:40px!important;padding:5px 8px!important;font-size:14px!important}
 
           /* Labels un peu plus lisibles sur mobile */
           .pic-page .lbl{font-size:12px!important}
+
+          /* Téléphone (tâche 13c) — affichage ordinateur inchangé.
+             Cibles du doigt ≥ 40 px : barre « Projets », onglets, actions du
+             projet, boutons de la page et de ses fenêtres. */
+          .pic-page button{min-height:40px}
+          .pic-page input:not([type=checkbox]):not([type=radio]):not([type=range]),.pic-page select{min-height:40px}
+          .pic-page .pic-mobile-bar button{padding:9px 14px!important}
+          .pic-page .pic-tabs button{min-height:40px}
+          .pic-page .pic-projet-actions select{min-height:40px}
+          .pic-page .pic-list-panel input{min-height:40px}
+          /* Textes ≥ 12 px (page, liste des projets et fenêtres du chiffrage) */
+          .pic-page [style*="font-size: 9px"],
+          .pic-page [style*="font-size: 10px"],
+          .pic-page [style*="font-size: 10.5px"],
+          .pic-page [style*="font-size: 11px"]{font-size:12px!important}
         }
       `}</style>
 
@@ -3384,9 +3399,9 @@ export default function PageInfoClient({ T, branch = "renovation", chantiers = [
 
 {/* ── MODAL SÉLECTION OUVRAGES ── */}
       {showModal && (
-        <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.75)",zIndex:999,display:"flex",alignItems:"center",justifyContent:"center",padding:16,backdropFilter:"blur(4px)"}}
+        <div className="fenetre-mobile-fond" style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.75)",zIndex:999,display:"flex",alignItems:"center",justifyContent:"center",padding:16,backdropFilter:"blur(4px)"}}
           onClick={e=>e.target===e.currentTarget&&setShowModal(false)}>
-          <div style={{
+          <div className="fenetre-mobile" style={{
             background:T.modal||T.surface,borderRadius:RADIUS.xl,
             padding:0,maxWidth:640,width:"100%",maxHeight:"85vh",
             border:`1px solid ${T.border}`,boxShadow:"0 24px 60px rgba(0,0,0,0.5)",
@@ -3496,8 +3511,8 @@ export default function PageInfoClient({ T, branch = "renovation", chantiers = [
         const { ligne, calcul, diffs } = actualisation;
         const fmtVal = (champ, v) => v == null ? "—" : /taux_horaire/.test(champ) ? `${fmtEur2(v)}/h` : /taux/.test(champ) ? fmtPct(v) : /coef/.test(champ) ? fmtCoef(v) : /cout|prix/.test(champ) ? fmtEur2(v) : String(v);
         return (
-          <div onClick={()=>setActualisation(null)} style={{ position:"fixed",inset:0,background:"rgba(0,0,0,0.75)",zIndex:1000, display:"flex",alignItems:"center",justifyContent:"center",padding:16,backdropFilter:"blur(4px)" }}>
-            <div onClick={e=>e.stopPropagation()} style={{ background:T.modal,borderRadius:RADIUS.xl,padding:24, width:"100%",maxWidth:560,border:`1px solid ${T.border}`, boxShadow:"0 24px 60px rgba(0,0,0,0.5)" }}>
+          <div className="fenetre-mobile-fond" onClick={()=>setActualisation(null)} style={{ position:"fixed",inset:0,background:"rgba(0,0,0,0.75)",zIndex:1000, display:"flex",alignItems:"center",justifyContent:"center",padding:16,backdropFilter:"blur(4px)" }}>
+            <div className="fenetre-mobile" onClick={e=>e.stopPropagation()} style={{ background:T.modal,borderRadius:RADIUS.xl,padding:24, width:"100%",maxWidth:560,border:`1px solid ${T.border}`, boxShadow:"0 24px 60px rgba(0,0,0,0.5)" }}>
               <div style={{display:"flex",alignItems:"center",gap:12,marginBottom:12}}>
                 <div style={{width:40,height:40,borderRadius:RADIUS.md,flexShrink:0,background:acc.bg10,color:acc.accent,display:"flex",alignItems:"center",justifyContent:"center"}}><Icon as={RefreshCw} size={18}/></div>
                 <div style={{minWidth:0}}>
@@ -3548,8 +3563,8 @@ export default function PageInfoClient({ T, branch = "renovation", chantiers = [
           </div>
         );
         return (
-          <div onClick={()=>setVoirDetailLigne(null)} style={{ position:"fixed",inset:0,background:"rgba(0,0,0,0.75)",zIndex:1000, display:"flex",alignItems:"center",justifyContent:"center",padding:16,backdropFilter:"blur(4px)" }}>
-            <div onClick={e=>e.stopPropagation()} style={{ background:T.modal,borderRadius:RADIUS.xl,padding:24, width:"100%",maxWidth:520,border:`1px solid ${T.border}`, boxShadow:"0 24px 60px rgba(0,0,0,0.5)" }}>
+          <div className="fenetre-mobile-fond" onClick={()=>setVoirDetailLigne(null)} style={{ position:"fixed",inset:0,background:"rgba(0,0,0,0.75)",zIndex:1000, display:"flex",alignItems:"center",justifyContent:"center",padding:16,backdropFilter:"blur(4px)" }}>
+            <div className="fenetre-mobile" onClick={e=>e.stopPropagation()} style={{ background:T.modal,borderRadius:RADIUS.xl,padding:24, width:"100%",maxWidth:520,border:`1px solid ${T.border}`, boxShadow:"0 24px 60px rgba(0,0,0,0.5)" }}>
               <div style={{display:"flex",alignItems:"center",gap:12,marginBottom:12}}>
                 <div style={{width:40,height:40,borderRadius:RADIUS.md,flexShrink:0,background:acc.bg10,color:acc.accent,display:"flex",alignItems:"center",justifyContent:"center"}}><Icon as={Lock} size={18}/></div>
                 <div style={{minWidth:0}}>
@@ -3629,8 +3644,8 @@ export default function PageInfoClient({ T, branch = "renovation", chantiers = [
         const apercuMulti = { id: "apercu", libelle_commercial: modalMulti.libelle, principal_ligne_id: modalMulti.principal };
         const lignesApercu = ouvrages.map(o => modalMulti.ids.includes(o.id) ? { ...o, multi_ouvrage_id: "apercu" } : o);
         return (
-          <div onClick={e=>e.target===e.currentTarget&&!modalMulti.enCours&&setModalMulti(null)} style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.75)",zIndex:1000,display:"flex",alignItems:"center",justifyContent:"center",padding:16,backdropFilter:"blur(4px)"}}>
-            <div style={{background:T.modal||T.surface,borderRadius:RADIUS.xl,padding:22,width:"100%",maxWidth:560,maxHeight:"90vh",overflowY:"auto",border:`1px solid ${T.border}`,boxShadow:"0 24px 60px rgba(0,0,0,0.5)"}}>
+          <div className="fenetre-mobile-fond" onClick={e=>e.target===e.currentTarget&&!modalMulti.enCours&&setModalMulti(null)} style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.75)",zIndex:1000,display:"flex",alignItems:"center",justifyContent:"center",padding:16,backdropFilter:"blur(4px)"}}>
+            <div className="fenetre-mobile" style={{background:T.modal||T.surface,borderRadius:RADIUS.xl,padding:22,width:"100%",maxWidth:560,maxHeight:"90vh",overflowY:"auto",border:`1px solid ${T.border}`,boxShadow:"0 24px 60px rgba(0,0,0,0.5)"}}>
               <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:12}}>
                 <div style={{width:36,height:36,borderRadius:RADIUS.md,background:acc.bg10,color:acc.accent,display:"flex",alignItems:"center",justifyContent:"center"}}><Icon as={Layers} size={16}/></div>
                 <div>
@@ -3678,8 +3693,8 @@ export default function PageInfoClient({ T, branch = "renovation", chantiers = [
       })()}
 
       {toDissoudre && (
-        <div onClick={e=>e.target===e.currentTarget&&setToDissoudre(null)} style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.75)",zIndex:1000,display:"flex",alignItems:"center",justifyContent:"center",padding:16,backdropFilter:"blur(4px)"}}>
-          <div style={{background:T.modal||T.surface,borderRadius:RADIUS.xl,padding:22,width:"100%",maxWidth:440,border:`1px solid ${T.border}`,boxShadow:"0 24px 60px rgba(0,0,0,0.5)"}}>
+        <div className="fenetre-mobile-fond" onClick={e=>e.target===e.currentTarget&&setToDissoudre(null)} style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.75)",zIndex:1000,display:"flex",alignItems:"center",justifyContent:"center",padding:16,backdropFilter:"blur(4px)"}}>
+          <div className="fenetre-mobile" style={{background:T.modal||T.surface,borderRadius:RADIUS.xl,padding:22,width:"100%",maxWidth:440,border:`1px solid ${T.border}`,boxShadow:"0 24px 60px rgba(0,0,0,0.5)"}}>
             <div style={{fontSize:FONT.lg.size,fontWeight:800,color:T.text,marginBottom:8}}>Dissoudre « {toDissoudre.libelle_commercial} » ?</div>
             <div style={{fontSize:FONT.sm.size,color:T.textSub,lineHeight:1.6,marginBottom:16}}>
               Les {ouvrages.filter(o => o.multi_ouvrage_id === toDissoudre.id).length} ouvrages regroupés redeviennent des lignes ordinaires du devis, avec leurs quantités et leurs prix. Rien n'est supprimé. Le libellé commercial{numOrNull(toDissoudre.ajustement_ht) ? " et l'ajustement" : ""} disparaissent.
@@ -3693,8 +3708,8 @@ export default function PageInfoClient({ T, branch = "renovation", chantiers = [
       )}
 
       {toDeleteLigne && (
-        <div onClick={()=>setToDeleteLigne(null)} style={{ position:"fixed",inset:0,background:"rgba(0,0,0,0.75)",zIndex:1000, display:"flex",alignItems:"center",justifyContent:"center",padding:16,backdropFilter:"blur(4px)" }}>
-          <div onClick={e=>e.stopPropagation()} style={{ background:T.modal,borderRadius:RADIUS.xl,padding:24, width:"100%",maxWidth:440,border:`1px solid ${T.border}`, boxShadow:"0 24px 60px rgba(0,0,0,0.5)" }}>
+        <div className="fenetre-mobile-fond" onClick={()=>setToDeleteLigne(null)} style={{ position:"fixed",inset:0,background:"rgba(0,0,0,0.75)",zIndex:1000, display:"flex",alignItems:"center",justifyContent:"center",padding:16,backdropFilter:"blur(4px)" }}>
+          <div className="fenetre-mobile" onClick={e=>e.stopPropagation()} style={{ background:T.modal,borderRadius:RADIUS.xl,padding:24, width:"100%",maxWidth:440,border:`1px solid ${T.border}`, boxShadow:"0 24px 60px rgba(0,0,0,0.5)" }}>
             <div style={{display:"flex",alignItems:"center",gap:12,marginBottom:14}}>
               <div style={{width:40,height:40,borderRadius:RADIUS.md,flexShrink:0,background:"rgba(224,92,92,0.12)",color:"#e15a5a",display:"flex",alignItems:"center",justifyContent:"center"}}><Icon as={Trash2} size={20}/></div>
               <div style={{fontSize:FONT.lg.size,fontWeight:800,color:T.text}}>Retirer cette ligne ?</div>
@@ -3715,8 +3730,8 @@ export default function PageInfoClient({ T, branch = "renovation", chantiers = [
 
       {/* ── MODAL DUPLIQUER POUR UN AUTRE LOGEMENT ── */}
       {dupliquerModal && (
-        <div onClick={()=>!dupliquant&&setDupliquerModal(null)} style={{ position:"fixed",inset:0,background:"rgba(0,0,0,0.75)",zIndex:1000, display:"flex",alignItems:"center",justifyContent:"center",padding:16,backdropFilter:"blur(4px)" }}>
-          <div onClick={e=>e.stopPropagation()} style={{ background:T.modal,borderRadius:RADIUS.xl,padding:24, width:"100%",maxWidth:480,border:`1px solid ${T.border}`, boxShadow:"0 24px 60px rgba(0,0,0,0.5)" }}>
+        <div className="fenetre-mobile-fond" onClick={()=>!dupliquant&&setDupliquerModal(null)} style={{ position:"fixed",inset:0,background:"rgba(0,0,0,0.75)",zIndex:1000, display:"flex",alignItems:"center",justifyContent:"center",padding:16,backdropFilter:"blur(4px)" }}>
+          <div className="fenetre-mobile" onClick={e=>e.stopPropagation()} style={{ background:T.modal,borderRadius:RADIUS.xl,padding:24, width:"100%",maxWidth:480,border:`1px solid ${T.border}`, boxShadow:"0 24px 60px rgba(0,0,0,0.5)" }}>
             <div style={{display:"flex",alignItems:"center",gap:12,marginBottom:12}}>
               <div style={{width:40,height:40,borderRadius:RADIUS.md,flexShrink:0,background:acc.bg10,color:acc.accent,display:"flex",alignItems:"center",justifyContent:"center"}}><Icon as={Copy} size={18}/></div>
               <div style={{fontSize:FONT.lg.size,fontWeight:800,color:T.text}}>Dupliquer pour un autre logement</div>
@@ -3745,11 +3760,11 @@ export default function PageInfoClient({ T, branch = "renovation", chantiers = [
 
       {/* ── MODAL SUPPRESSION PROJET ── */}
       {toDelete && (
-        <div onClick={()=>!deleting&&setToDelete(null)} style={{
+        <div className="fenetre-mobile-fond" onClick={()=>!deleting&&setToDelete(null)} style={{
           position:"fixed",inset:0,background:"rgba(0,0,0,0.75)",zIndex:1000,
           display:"flex",alignItems:"center",justifyContent:"center",padding:16,backdropFilter:"blur(4px)",
         }}>
-          <div onClick={e=>e.stopPropagation()} style={{
+          <div className="fenetre-mobile" onClick={e=>e.stopPropagation()} style={{
             background:T.modal,borderRadius:RADIUS.xl,padding:24,
             width:"100%",maxWidth:420,border:`1px solid ${T.border}`,
             boxShadow:"0 24px 60px rgba(0,0,0,0.5)",
@@ -3791,11 +3806,11 @@ export default function PageInfoClient({ T, branch = "renovation", chantiers = [
 
       {/* ── MODAL SUPPRESSION OUVRAGE BIBLIOTHÈQUE ── */}
       {toDeleteOuvrage && (
-        <div onClick={()=>setToDeleteOuvrage(null)} style={{
+        <div className="fenetre-mobile-fond" onClick={()=>setToDeleteOuvrage(null)} style={{
           position:"fixed",inset:0,background:"rgba(0,0,0,0.75)",zIndex:1000,
           display:"flex",alignItems:"center",justifyContent:"center",padding:16,backdropFilter:"blur(4px)",
         }}>
-          <div onClick={e=>e.stopPropagation()} style={{
+          <div className="fenetre-mobile" onClick={e=>e.stopPropagation()} style={{
             background:T.modal,borderRadius:RADIUS.xl,padding:24,
             width:"100%",maxWidth:420,border:`1px solid ${T.border}`,
             boxShadow:"0 24px 60px rgba(0,0,0,0.5)",
@@ -3831,11 +3846,11 @@ export default function PageInfoClient({ T, branch = "renovation", chantiers = [
 
       {/* ── MODAL SUPPRESSION LOT ── */}
       {toDeleteLot && (
-        <div onClick={()=>setToDeleteLot(null)} style={{
+        <div className="fenetre-mobile-fond" onClick={()=>setToDeleteLot(null)} style={{
           position:"fixed",inset:0,background:"rgba(0,0,0,0.75)",zIndex:1000,
           display:"flex",alignItems:"center",justifyContent:"center",padding:16,backdropFilter:"blur(4px)",
         }}>
-          <div onClick={e=>e.stopPropagation()} style={{
+          <div className="fenetre-mobile" onClick={e=>e.stopPropagation()} style={{
             background:T.modal,borderRadius:RADIUS.xl,padding:24,
             width:"100%",maxWidth:420,border:`1px solid ${T.border}`,
             boxShadow:"0 24px 60px rgba(0,0,0,0.5)",
@@ -3871,11 +3886,11 @@ export default function PageInfoClient({ T, branch = "renovation", chantiers = [
 
       {/* ── MODAL LIER UN PLAN À UN CHANTIER ── */}
       {linkingPlan && (
-        <div onClick={()=>{setLinkingPlan(null);setLinkChantier("");}} style={{
+        <div className="fenetre-mobile-fond" onClick={()=>{setLinkingPlan(null);setLinkChantier("");}} style={{
           position:"fixed",inset:0,background:"rgba(0,0,0,0.75)",zIndex:1000,
           display:"flex",alignItems:"center",justifyContent:"center",padding:16,backdropFilter:"blur(4px)",
         }}>
-          <div onClick={e=>e.stopPropagation()} style={{
+          <div className="fenetre-mobile" onClick={e=>e.stopPropagation()} style={{
             background:T.modal,borderRadius:RADIUS.xl,padding:24,
             width:"100%",maxWidth:440,border:`1px solid ${T.border}`,
             boxShadow:"0 24px 60px rgba(0,0,0,0.5)",
@@ -3916,11 +3931,11 @@ export default function PageInfoClient({ T, branch = "renovation", chantiers = [
 
       {/* ── MODAL SUPPRESSION PLAN ── */}
       {toDeletePlan && (
-        <div onClick={()=>setToDeletePlan(null)} style={{
+        <div className="fenetre-mobile-fond" onClick={()=>setToDeletePlan(null)} style={{
           position:"fixed",inset:0,background:"rgba(0,0,0,0.75)",zIndex:1000,
           display:"flex",alignItems:"center",justifyContent:"center",padding:16,backdropFilter:"blur(4px)",
         }}>
-          <div onClick={e=>e.stopPropagation()} style={{
+          <div className="fenetre-mobile" onClick={e=>e.stopPropagation()} style={{
             background:T.modal,borderRadius:RADIUS.xl,padding:24,
             width:"100%",maxWidth:420,border:`1px solid ${T.border}`,
             boxShadow:"0 24px 60px rgba(0,0,0,0.5)",
@@ -3955,11 +3970,11 @@ export default function PageInfoClient({ T, branch = "renovation", chantiers = [
       )}
       {/* ── MODAL SUPPRESSION DESSIN (page manuscrite / croquis) ── */}
       {toDeleteDessin && (
-        <div onClick={()=>setToDeleteDessin(null)} style={{
+        <div className="fenetre-mobile-fond" onClick={()=>setToDeleteDessin(null)} style={{
           position:"fixed",inset:0,background:"rgba(0,0,0,0.75)",zIndex:1000,
           display:"flex",alignItems:"center",justifyContent:"center",padding:16,backdropFilter:"blur(4px)",
         }}>
-          <div onClick={e=>e.stopPropagation()} style={{
+          <div className="fenetre-mobile" onClick={e=>e.stopPropagation()} style={{
             background:T.modal,borderRadius:RADIUS.xl,padding:24,
             width:"100%",maxWidth:420,border:`1px solid ${T.border}`,
             boxShadow:"0 24px 60px rgba(0,0,0,0.5)",

@@ -113,8 +113,8 @@ export default function SignatureFicheSecurite({ T, acc, libelle, version, empre
   const lignes = (Array.isArray(synthese) ? synthese : []).filter((l) => typeof l === "string" && l.trim());
 
   return (
-    <div onClick={envoi.enCours ? undefined : onAnnuler} style={{ position: "fixed", inset: 0, zIndex: 830, background: "rgba(0,0,0,0.7)", display: "flex", alignItems: "center", justifyContent: "center", padding: 12 }}>
-      <div role="dialog" aria-label={`Signature — ${libelle}`} onClick={(e) => e.stopPropagation()}
+    <div onClick={envoi.enCours ? undefined : onAnnuler} className="fenetre-mobile-fond" style={{ position: "fixed", inset: 0, zIndex: 830, background: "rgba(0,0,0,0.7)", display: "flex", alignItems: "center", justifyContent: "center", padding: 12 }}>
+      <div role="dialog" aria-label={`Signature — ${libelle}`} onClick={(e) => e.stopPropagation()} className="fenetre-mobile"
         style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 14, width: "min(680px, 100%)", maxHeight: "94vh", overflowY: "auto", padding: "16px 18px" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10 }}>
           <div style={{ flex: 1, fontWeight: 800, fontSize: FONT.lg.size, color: T.text }}>Signature « {libelle} » — v{version}</div>

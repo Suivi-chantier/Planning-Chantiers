@@ -269,13 +269,13 @@ export default function PlanningResourcesAdmin({ T, acc }) {
         </div>
       )}
 
-      {showForm && <div onClick={()=>setShowForm(false)} style={{position:"fixed",inset:0,zIndex:1200,background:"rgba(0,0,0,.72)",display:"flex",alignItems:"center",justifyContent:"center",padding:16,backdropFilter:"blur(4px)"}}>
-        <div onClick={e=>e.stopPropagation()} style={{width:"100%",maxWidth:560,background:T.modal||T.surface,border:`1px solid ${T.border}`,borderRadius:RADIUS.xl,padding:20}}>
+      {showForm && <div className="fenetre-mobile-fond" onClick={()=>setShowForm(false)} style={{position:"fixed",inset:0,zIndex:1200,background:"rgba(0,0,0,.72)",display:"flex",alignItems:"center",justifyContent:"center",padding:16,backdropFilter:"blur(4px)"}}>
+        <div className="fenetre-mobile" onClick={e=>e.stopPropagation()} style={{width:"100%",maxWidth:560,background:T.modal||T.surface,border:`1px solid ${T.border}`,borderRadius:RADIUS.xl,padding:20}}>
           <div style={{display:"flex",justifyContent:"space-between",gap:12,alignItems:"center",marginBottom:16}}>
             <strong style={{fontSize:FONT.lg.size,color:T.text}}>Nouvelle indisponibilité</strong>
             <button onClick={()=>setShowForm(false)} style={{border:"none",background:"transparent",color:T.textMuted,cursor:"pointer"}}><Icon as={X} size={17}/></button>
           </div>
-          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12}}>
+          <div className="admin-grille-2" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12}}>
             <label style={{gridColumn:"1 / -1",fontSize:FONT.xs.size+1,color:T.textSub}}>Ressource
               <select className="ti" value={draft.resource_id} onChange={e=>setDraft(d=>({...d,resource_id:e.target.value}))} style={{width:"100%",marginTop:5}}>
                 <option value="">Choisir…</option>{activePeople.map(r=><option key={r.id} value={r.id}>{r.nom_planning||r.nom}</option>)}

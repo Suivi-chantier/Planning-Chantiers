@@ -69,8 +69,8 @@ export default function ConfirmationLignesBl({
   return (
     <>
       <div onClick={enregistrement ? undefined : onAnnuler} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.6)", zIndex: 1100 }} />
-      <div style={{ position: "fixed", inset: 0, zIndex: 1101, display: "flex", alignItems: "flex-end", justifyContent: "center", pointerEvents: "none" }}>
-        <div style={{ pointerEvents: "auto", background: T.surface, width: "100%", maxWidth: 720, maxHeight: "94vh", borderTopLeftRadius: RADIUS.xl, borderTopRightRadius: RADIUS.xl, display: "flex", flexDirection: "column", overflow: "hidden" }}>
+      <div className="fenetre-mobile-fond" style={{ position: "fixed", inset: 0, zIndex: 1101, display: "flex", alignItems: "flex-end", justifyContent: "center", pointerEvents: "none" }}>
+        <div className="fenetre-mobile" style={{ pointerEvents: "auto", background: T.surface, width: "100%", maxWidth: 720, maxHeight: "94vh", borderTopLeftRadius: RADIUS.xl, borderTopRightRadius: RADIUS.xl, display: "flex", flexDirection: "column", overflow: "hidden" }}>
           <div style={{ padding: "14px 18px", borderBottom: `1px solid ${T.border}`, display: "flex", alignItems: "center", gap: 10 }}>
             <div style={{ flex: 1, fontSize: FONT.lg.size, fontWeight: 800, color: T.text }}>{titre}</div>
             <button onClick={onAnnuler} disabled={enregistrement} aria-label="Fermer" style={{ background: T.bg, border: `1px solid ${T.border}`, borderRadius: RADIUS.md, width: 34, height: 34, display: "flex", alignItems: "center", justifyContent: "center", color: T.text, cursor: "pointer" }}>

@@ -12,6 +12,7 @@ import { useDirtyGuard } from "../hooks";
 import { pdfFileToImages } from "../pdfToImages";
 import { CARD_SHADOW, SummaryBar } from "../mobileUI";
 import { useIsMobile } from "./Navigation";
+import { cssMobileAchatsFinance } from "./mobileAchatsFinance.js";
 import {
   Package, FileText, Plus, Pencil, Trash2, Check, X, ShoppingCart,
   ExternalLink, AlertTriangle, Search, User, Building2,
@@ -424,8 +425,8 @@ function ModaleImport({ onClose, onImport, materiaux, phasages, chantiers, lots,
       <div style={{
         position: "fixed", inset: 0, zIndex: 1001,
         display: "flex", alignItems: "center", justifyContent: "center", padding: 16,
-      }} onClick={e => e.stopPropagation()}>
-        <div style={{
+      }} className="fenetre-mobile-fond" onClick={e => e.stopPropagation()}>
+        <div className="fenetre-mobile" style={{
           background: P.surface, borderRadius: 18,
           border: `1px solid rgba(255,255,255,0.1)`,
           boxShadow: "0 32px 80px rgba(0,0,0,0.7)",
@@ -1311,8 +1312,8 @@ function PageCommandes({ chantiers, T, branch = "renovation" }) {
   );
 
   return (
-    <div className="page-padding cmd-page" style={{ flex: 1, overflowY: "auto", padding: "28px 32px" }}>
-      <style>{`
+    <div className="page-padding cmd-page" style={{ flex: 1, minHeight: 0, overflowY: "auto", WebkitOverflowScrolling: "touch", padding: "28px 32px" }}>
+      <style>{cssMobileAchatsFinance("cmd-page") + `
         @media(max-width:767px) {
           .cmd-page .cmd-header{flex-direction:column;align-items:stretch!important}
           .cmd-page .cmd-header > div:first-child > div:first-child{font-size:22px!important}
@@ -1322,8 +1323,11 @@ function PageCommandes({ chantiers, T, branch = "renovation" }) {
           .cmd-page .cmd-table-wrapper table{min-width:800px}
           .cmd-page .cmd-counters > div{padding:8px 12px!important;min-width:0;flex:1}
           .cmd-page .cmd-counters > div > div:first-child{font-size:16px!important}
-          .cmd-page .cmd-counters > div > div:last-child{font-size:10px!important}
+          .cmd-page .cmd-counters > div > div:last-child{font-size:12px!important}
           .cmd-page .cmd-filters select{width:100%;flex:1 1 100%!important}
+          /* Tâche 13d : boutons des fenêtres qui passent à la ligne, au doigt. */
+          .cmd-page .cmd-fenetre-pied{flex-wrap:wrap}
+          .cmd-page .cmd-fenetre-pied > button{flex:1 1 140px;min-height:44px}
         }
       `}</style>
 
@@ -1352,8 +1356,8 @@ function PageCommandes({ chantiers, T, branch = "renovation" }) {
           position: "fixed", inset: 0, background: "rgba(0,0,0,0.75)", zIndex: 900,
           display: "flex", alignItems: "center", justifyContent: "center", padding: 16,
           backdropFilter: "blur(4px)",
-        }} onClick={() => setModaleCommande(null)}>
-          <div style={{
+        }} className="fenetre-mobile-fond" onClick={() => setModaleCommande(null)}>
+          <div className="fenetre-mobile" style={{
             background: T.surface, borderRadius: 16, width: "100%", maxWidth: 480,
             border: `1px solid ${T.border}`, boxShadow: "0 24px 60px rgba(0,0,0,0.6)", overflow: "hidden",
           }} onClick={e => e.stopPropagation()}>
@@ -1427,7 +1431,7 @@ function PageCommandes({ chantiers, T, branch = "renovation" }) {
                 )}
               </div>
             </div>
-            <div style={{
+            <div className="cmd-fenetre-pied" style={{
               padding: "14px 24px", borderTop: `1px solid ${T.border}`,
               display: "flex", gap: 10, justifyContent: "flex-end", background: T.surface,
             }}>

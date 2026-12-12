@@ -724,7 +724,7 @@ const OuvrageCard = memo(function OuvrageCard({ ouvrage, prix, categorie: curren
         <div style={{ padding: "0 16px 16px", borderTop: `1px solid ${T.sectionDivider}` }}>
 
           {/* Propriétés principales */}
-          <div style={{
+          <div className="biblio-proprietes" style={{
             display: "grid", gridTemplateColumns: "2fr 1fr 1fr 1fr", gap: 12,
             marginTop: 14, marginBottom: 14, padding: "14px 16px",
             background: T.card, borderRadius: 10, border: `1px solid ${T.border}`,
@@ -996,7 +996,7 @@ const OuvrageCard = memo(function OuvrageCard({ ouvrage, prix, categorie: curren
                     {!ratioOk && sumRatios > 0 && <Icon as={AlertTriangle} size={11}/>}
                   </div>
                 </div>
-                <div style={{
+                <div className="biblio-grid-entete" style={{
                   display: "grid", gridTemplateColumns: "20px minmax(220px,1.4fr) 150px 190px 72px 26px",
                   gap: 8, padding: "0 12px 6px",
                 }}>
@@ -1067,7 +1067,7 @@ const OuvrageCard = memo(function OuvrageCard({ ouvrage, prix, categorie: curren
             </div>
 
             {liens.length > 0 && (
-              <div style={{
+              <div className="biblio-grid-entete" style={{
                 display: "grid", gridTemplateColumns: "1fr 100px 60px 80px 26px",
                 gap: 8, padding: "0 12px 6px",
               }}>
@@ -1903,7 +1903,7 @@ function PageBibliotheque({ T,branch = "renovation", initialOuvrageId = null, on
   };
 
   return (
-    <div className="page-padding biblio-page" style={{ flex: 1, overflowY: "auto", padding: "24px 28px", background: T.bg }}>
+    <div className="page-padding biblio-page" style={{ flex: 1, minHeight: 0, overflowY: "auto", WebkitOverflowScrolling: "touch", padding: "24px 28px", background: T.bg }}>
       <style>{`
         @media(max-width:767px){
           .biblio-page .biblio-actions{width:100%}
@@ -1912,6 +1912,23 @@ function PageBibliotheque({ T,branch = "renovation", initialOuvrageId = null, on
           .biblio-page .biblio-row{grid-template-columns:1fr!important;gap:8px!important;padding:10px 12px!important}
           .biblio-page .biblio-task-grid{grid-template-columns:1fr!important}
           .biblio-page .biblio-reorder{flex-direction:row!important;gap:16px!important}
+          /* Téléphone (tâche 13c) — affichage ordinateur inchangé.
+             En-têtes de colonnes : les lignes passent en une colonne, l'en-tête
+             devient une légende sur une ligne (ordre des champs de chaque carte)
+             au lieu d'une grille de 680 px qui débordait. */
+          .biblio-page .biblio-grid-entete{display:flex!important;flex-wrap:wrap;gap:2px 12px!important;padding:0 2px 6px!important}
+          .biblio-page .biblio-grid-entete>div:empty{display:none}
+          .biblio-page .biblio-proprietes{grid-template-columns:1fr!important;padding:12px!important}
+          .biblio-page .biblio-proprietes>*{min-width:0}
+          /* Cibles du doigt ≥ 40 px */
+          .biblio-page button{min-height:40px}
+          .biblio-page input:not([type=checkbox]):not([type=radio]):not([type=range]),.biblio-page select{min-height:40px}
+          .biblio-page .biblio-reorder button{min-width:40px}
+          /* Textes ≥ 12 px (page et ses fenêtres) */
+          .biblio-page [style*="font-size: 9px"],
+          .biblio-page [style*="font-size: 10px"],
+          .biblio-page [style*="font-size: 10.5px"],
+          .biblio-page [style*="font-size: 11px"]{font-size:12px!important}
         }
       `}</style>
       <div style={{ maxWidth: 1100, margin: "0 auto" }}>
@@ -2275,11 +2292,11 @@ function PageBibliotheque({ T,branch = "renovation", initialOuvrageId = null, on
 
         {/* ── Modale confirmation suppression ouvrage ── */}
         {toDelete && (
-          <div onClick={() => !deleting && annulerSuppressionOuvrage()} style={{
+          <div className="fenetre-mobile-fond" onClick={() => !deleting && annulerSuppressionOuvrage()} style={{
             position: "fixed", inset: 0, background: "rgba(0,0,0,0.75)", zIndex: 500,
             display: "flex", alignItems: "center", justifyContent: "center", padding: 16, backdropFilter: "blur(4px)",
           }}>
-            <div onClick={e => e.stopPropagation()} style={{
+            <div className="fenetre-mobile" onClick={e => e.stopPropagation()} style={{
               background: T.modal, borderRadius: RADIUS.xl, padding: 24,
               width: "100%", maxWidth: 420, border: `1px solid ${T.border}`,
               boxShadow: "0 24px 60px rgba(0,0,0,0.5)",
@@ -2386,11 +2403,11 @@ function PageBibliotheque({ T,branch = "renovation", initialOuvrageId = null, on
 
         {/* ── Modale confirmation suppression catégorie ── */}
         {catToDelete && (
-          <div onClick={() => !deleting && setCatToDelete(null)} style={{
+          <div className="fenetre-mobile-fond" onClick={() => !deleting && setCatToDelete(null)} style={{
             position: "fixed", inset: 0, background: "rgba(0,0,0,0.75)", zIndex: 500,
             display: "flex", alignItems: "center", justifyContent: "center", padding: 16, backdropFilter: "blur(4px)",
           }}>
-            <div onClick={e => e.stopPropagation()} style={{
+            <div className="fenetre-mobile" onClick={e => e.stopPropagation()} style={{
               background: T.modal, borderRadius: RADIUS.xl, padding: 24,
               width: "100%", maxWidth: 460, border: `1px solid ${T.border}`,
               boxShadow: "0 24px 60px rgba(0,0,0,0.5)",
