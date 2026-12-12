@@ -320,6 +320,15 @@ pas les toucher). Tout écart sur un chantier interne est un arrêt.
   le chantier (ajouté à la tâche 12) ; (4) il voit les plans de ses
   chantiers ; (5) ses chantiers archivés restent visibles, marqués archivés ;
   (6) la marge à l'avancement reste production − coûts réels imputés.
+- 12/12/2026 — Réponse de François : « oui aux trois ». (1) Appliquer la
+  reprise de PROD'HOMME (tâche 9) ; (2) ajouter les consignes à ce que voit le
+  sous-traitant (tâche 12) ; (3) appliquer la migration des envois, déployer
+  la fonction serveur `sous-traitant-depot` et mettre en ligne (tâche 13).
+  Le nom du sous-traitant (Mickaël) et le montant de son contrat seront
+  demandés à Loris par François : sous-traitant et montant restent vides
+  jusque-là. Recherche faite dans la boîte « suivi chantier » et le Drive :
+  aucun e-mail ni devis du sous-traitant ; seul le tableau de Nadine indique
+  #119, 13 500 € HT vendus, sous-traitance, 50 % d'acompte client facturé.
 
 ## Comptes rendus
 
