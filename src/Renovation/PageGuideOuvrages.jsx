@@ -5,9 +5,15 @@ import React from "react";
 // L'iframe le rend tel quel sans avoir à le réécrire en React.
 function PageGuideOuvrages({ T }) {
   return (
+    // Hauteur = zone visible de l'onglet (cadre flex de l'application), pas
+    // l'écran entier : avec `calc(100vh)` le bas du guide passait sous la
+    // barre du haut / du bas, sur ordinateur comme sur téléphone (12/12/2026).
     <div className="guide-ouvrages-page" style={{
       width: "100%",
-      height: "calc(100vh - 0px)",
+      flex: 1,
+      minWidth: 0,
+      minHeight: 0,
+      alignSelf: "stretch",
       background: T?.surface || "#fff",
       display: "flex",
       flexDirection: "column",
