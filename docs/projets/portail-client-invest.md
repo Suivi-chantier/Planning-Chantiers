@@ -180,6 +180,11 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 | 14c | Relance quotidienne aux clients coupée tant que tout n'est pas prêt (interrupteur `relance_quotidienne_clients`, fermé par défaut) | en ligne | auto (aucune migration, aucun droit) | 81 contrôles verts ; send-mission-daily-reminders v17 déployée, démarrage vérifié (OPTIONS) ; réglage absent en base = coupé | #571 |
 | 15 | Quotidien : sources et collecte automatique du lundi au vendredi (taux Banque de France, Légifrance, Judilibre, BOFiP…), week-end collecté pour le récap du lundi | en ligne | arrêt (droits) — accord de Matthieu du 14/12 | migration appliquée (20261214113706) ; 1er passage manuel réel : 4 sources lues, 18 éléments, 3 non configurées (clés) | #572 |
 | 15b | Page « Actualités immobilières » dans la barre principale de l'espace Invest, tous les rôles Invest ; état technique des sources réservé aux administrateurs | en ligne | arrêt (droits) — « Ok pour tous les rôles dans profero invest » (14/12) | 18 contrôles verts ; sauvegarde `sauvegarde_20261214_access_pages_invest` (1 ligne) ; 11 rôles Invest reçoivent la page | #653 |
+| 15c | Filtre immobilier Légifrance (pagination), nettoyage de 44 textes hors sujet | en ligne | auto + réécriture sauvegardée | essai annulé ; 44 lignes sauvegardées (`sauvegarde_20261214_quotidien_elements`) ; 75 lus, 6 retenus | #657 |
+| 15d | Taux Banque de France via la BCE (au lieu de Webstat) | en ligne | auto | octobre 2026 : 3,23 % collecté | #659 |
+| 15e | Indicateurs INSEE + presse immobilière avec visuels (Figaro, BFM, 20 Minutes, Journal de l'Agence) | en ligne | migration additive (20261214140823) | 17/17 sources lues ; 72 éléments, 26 visuels | #661 |
+| 15f | Taux Crédit Logement / CSA + Euribor 3 mois (moyenne BCE) + bouton EMMI | en ligne | auto | 19/19 sources ; 3,66 % (nov.) et 2,79 % (nov.) collectés | #663 |
+| 15g | Corrections : étiquette week-end, tri service-public, « Voir plus » | en cours | réécriture sauvegardée | | |
 | 16 | Quotidien : brouillons rédigés par l'IA prêts à 7 h ; file de validation (conseiller ou Matthieu selon la rubrique) | à faire | auto + migration additive | aucun article publié sans validation ; un article de loi ne peut pas être validé par un conseiller | |
 | 17 | Quotidien : rubrique dans le portail | à faire | auto | | |
 | 17b | Quotidien : rubrique « Actualités » sur www.groupe-profero.com (dépôt `profero-site`) | à faire | arrêt (page publique) | seuls les articles validés sont publics ; page lisible par les moteurs de recherche | |
@@ -227,7 +232,7 @@ clients. » Tâche 16 : chaque matin, les brouillons partent par e-mail vers la
 seule adresse Profero de Matthieu ; rien n'est montré ni envoyé aux clients
 (tâche 17 incluse) avant sa validation.
 
-**Ouverte (14/12/2026, bloque la fusion de #661) :** conditions d'utilisation
+**Tranchée le 14/12/2026 :** « Oui » — mise en ligne sans Le Monde ni Google Actualités (donc sans rubrique Angers). Conditions d'utilisation
 des flux de presse. Matthieu : « J'aimerais bien avoir des news sur le marché
 immobilier » ; « Oui, ajoute aussi les titres de la presse immobilière. Si tu
 as les visuels en plus… » ; « ajoute aussi Ouest-France Angers si possible et
@@ -245,8 +250,9 @@ Google Actualités (donc sans Angers/région) ?
 EMMI requise pour un usage commercial (gratuit = 24 h de décalage, non
 commercial ; barème vendeur ≈ 12 000 €/an, à confirmer). Proposé : moyenne
 mensuelle BCE + lien vers la page officielle EMMI + e-mail de demande de tarif.
-En attente de sa réponse. Taux Crédit Logement / CSA (novembre 2026 : 3,66 %) :
-à ajouter après #661.
+Tranchée : « Oui, moyenne BCE et bouton EMMI, prépare l'e-mail ». Brouillon
+Gmail à subscriptions@emmi-benchmarks.eu préparé (non envoyé, à Matthieu de
+l'envoyer). Moyenne BCE, bouton EMMI et Crédit Logement / CSA en ligne (#663).
 
 **Tranchée le 14/12/2026 :** rôles de la page Actualités — « Ok pour tous les rôles dans profero invest ». Rien côté Rénovation.
 
@@ -1061,6 +1067,22 @@ configurées. 18 éléments enregistrés (17 lois, 1 fiscalité), marqués week-
 déploiement : nouvelle mise en ligne puis nouveau passage pour les prendre en
 compte.
 
-**Prochaine étape pour la session qui reprend :** vérifier Légifrance et
-Judilibre au passage suivant ; clé Webstat avec Matthieu ; puis tâche 16
-(brouillons à 7 h, envoyés à la seule adresse Profero de Matthieu).
+### Tâches 15c à 15f — page Actualités enrichie (14/12/2026, en ligne)
+
+15c (#657) : filtre immobilier et pagination Légifrance ; nettoyage par migration
+(le hook interdit les suppressions hors migration) après essai annulé : 44 lignes
+sauvegardées puis retirées, 6 textes gardés. 15d (#659) : Banque de France via
+BCE, sans clé. 15e (#661) : 6 séries INSEE (IRL, prix anciens France et
+province, ICC, BT01, ILC ; aucun indice Angers/région n'existe) et presse
+(Figaro Immobilier, BFM Immo, 20 Minutes filtré, Journal de l'Agence), titre +
+lien + visuel de l'éditeur seulement ; Le Monde et Google Actualités exclus
+(conditions d'utilisation) avec contrôle anti-retour ; migration additive
+`quotidien_visuels` appliquée (20261214140823). 15f (#663) : Crédit Logement /
+CSA (lecture de la page, échec visible si elle change) et Euribor 3 mois
+(moyenne mensuelle BCE) + bouton vers la page EMMI ; aucun taux quotidien
+recopié. Passage réel après 15f : 19 sources sur 19 réussies. Capture envoyée à
+Matthieu (rendu du vrai écran avec les vraies données, hors menu).
+
+**Prochaine étape pour la session qui reprend :** 15g (corrections) ; puis tâche
+16 (brouillons à 7 h, envoyés à la seule adresse Profero de Matthieu ; exclure la
+presse et la famille « reference » de la matière des articles).
