@@ -936,9 +936,14 @@ test("21. panneau des administrateurs (lecture seule) ; onglet « Quotidien » r
   assert.match(j.slice(j.lastIndexOf("date:", t), t), /date: "2026-12-14"/);
   assert.ok(j.includes("Source : Banque de France, publiée par la BCE — environ deux mois de décalage"));
   // Corrections de la page (14/12/2026) : entrée EN TÊTE du journal ; taux de référence, puis marché immobilier et presse.
-  const d0 = j.indexOf("date:", j.indexOf("export const JOURNAL_MAJ")), d1 = j.indexOf("date:", d0 + 5), d2 = j.indexOf("date:", d1 + 5), d3 = j.indexOf("date:", d2 + 5);
+  // Brouillons du quotidien (tâche 16) : leur entrée peut précéder celle-ci (verif-quotidien-brouillons) ; on part de
+  // l'entrée « corrections de la page », qui doit rester parmi les deux premières du journal.
+  const d00 = j.indexOf("date:", j.indexOf("export const JOURNAL_MAJ")), d01 = j.indexOf("date:", d00 + 5);
+  const cp0 = j.indexOf("badge « week-end » juste, service-public limité à l'immobilier");
+  assert.ok(cp0 > d00 && cp0 < j.indexOf("date:", d01 + 5), "entrée « corrections de la page » parmi les deux premières");
+  const d0 = j.lastIndexOf("date:", cp0), d1 = j.indexOf("date:", d0 + 5), d2 = j.indexOf("date:", d1 + 5), d3 = j.indexOf("date:", d2 + 5);
   const cp = j.indexOf("badge « week-end » juste, service-public limité à l'immobilier, et « Voir plus d'articles » pour la presse");
-  assert.ok(cp > d0 && cp < d1, "entrée « corrections de la page » en tête du journal");
+  assert.ok(cp > d0 && cp < d1, "entrée « corrections de la page » repérée");
   assert.match(j.slice(d0, cp), /date: "2026-12-14",\s+type: "correctif"/);
   for (const m of ["publié un samedi ou un dimanche", "Loyers impayés et aides au logement", "Voir plus d'articles", "à valider"]) assert.ok(j.slice(d0, d1).includes(m), m);
   const tr = j.indexOf("le dernier taux immobilier publié (Crédit Logement / CSA) et l'Euribor 3 mois");

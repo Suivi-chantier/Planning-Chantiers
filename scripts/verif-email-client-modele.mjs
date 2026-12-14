@@ -272,6 +272,7 @@ const NON_CLIENT = {
   "api/_cron/cron-invest-echeances.js": "récapitulatif des échéances aux collaborateurs Invest (inventaire : probablement aucun envoi à un client)",
   "api/_cron/cron-rappel-rapport.js": "Rénovation, interne",
   "api/_cron/cron-recap-commandes.js": "Rénovation, interne",
+  "api/_cron/cron-quotidien-brouillons.js": "brouillons du quotidien immobilier envoyés à la SEULE adresse Profero de Matthieu (interne, destinataire verrouillé ; contrôlé par verif-quotidien-brouillons)",
   "api/cron-encours-fournisseurs.js": "Rénovation, interne",
   "src/Invest/CRM.jsx": "e-mails internes (Action à traiter, Tâche client assignée, Tâche complétée) ; l'e-mail au « Client » passe par emailsMissionClient (inventorié, contrôlé en 10)",
   "src/Invest/crm/FicheDocuments.jsx": "pièces à transmettre (inventorié)",

@@ -20,6 +20,9 @@
 // Crédit Logement / CSA puis Banque de France via la BCE), chacune avec sa mention de source et son mois ; encart
 // « Euribor 3 mois » (data-euribor) : moyenne mensuelle BCE, mention de référence, bouton « Euribor du jour (site
 // officiel EMMI) » (nouvel onglet) et sa note. Aucune valeur quotidienne de l'EMMI n'est affichée.
+//
+// Brouillons du quotidien (tâche 16) : la file « Brouillons à valider » arrive en `fileValidation` (élément React ou
+// null, FileValidation.jsx) et s'affiche sous l'en-tête, avant les encarts.
 import React, { useState } from "react";
 import { TEXTES_ACTUALITES, PRESSE_TRANCHE, cartesAffichees } from "./actualites.mjs";
 
@@ -112,7 +115,7 @@ function BlocPresse({ T, bloc, titre, famille, carte }) {
   );
 }
 
-export default function ActualitesEcran({ T, etat, panneauAdmin = null, onActualiser = null }) {
+export default function ActualitesEcran({ T, etat, panneauAdmin = null, onActualiser = null, fileValidation = null }) {
   const e = etat || { etat: "chargement", ton: "neutre", titre: TEXTES_ACTUALITES.titre, entete: [TEXTES_ACTUALITES.chargement], sections: [], nonLues: 0 };
   const couleur = COULEURS[e.ton];
   const carte = { background: T.surface || T.card, border: `1px solid ${T.border}`, borderRadius: 12, padding: "12px 14px" };
@@ -134,6 +137,8 @@ export default function ActualitesEcran({ T, etat, panneauAdmin = null, onActual
         style={{ ...carte, marginBottom: 16, borderLeft: `4px solid ${couleur || T.border}`, background: couleur ? `${couleur}14` : (T.surface || T.card) }}>
         {e.entete.map((l, i) => <div key={i} style={{ color: i === 0 && couleur ? couleur : T.text, fontWeight: i === 0 && couleur ? 700 : 400, marginTop: i ? 4 : 0 }}>{l}</div>)}
       </div>
+
+      {fileValidation}
 
       {(e.taux || e.euribor || e.marche) && <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 12, marginBottom: 20, alignItems: "start" }}>
       {e.taux && (

@@ -10,10 +10,14 @@
 // d'articles »), indicateurs INSEE (sans fenêtre). Plafond de lecture atteint = la page le dit. Les colonnes image_url et
 // journal n'existent qu'après la migration 20261214130000_quotidien_visuels.sql : si la base les refuse (colonne
 // inconnue), la lecture est refaite SANS elles (cartes sans visuel → visuel neutre) au lieu d'afficher une erreur.
+//
+// Brouillons du quotidien (tâche 16) : la file « Brouillons à valider » (FileValidation.jsx) est rendue en tête de
+// page pour tous les rôles qui voient la page ; la décision passe par une fonction de base, jamais par ce fichier.
 import React, { useEffect, useState } from "react";
 import { supabase } from "../../supabase";
 import ActualitesEcran from "./ActualitesEcran.jsx";
 import CollecteQuotidien from "./CollecteQuotidien.jsx";
+import FileValidation from "./FileValidation.jsx";
 import { etatActualites, debutFenetre, estAdministrateurInvest, SOURCES_ENCARTS_TAUX, LECTURE_PRESSE_MAX, LECTURE_ELEMENTS_MAX } from "./actualites.js";
 import { SOURCES_QUOTIDIEN, familleSource } from "./quotidienCollecte.js";
 
@@ -69,6 +73,7 @@ export default function Actualites({ T, profil }) {
   const etat = etatActualites(lecture, maintenant);
   return (
     <ActualitesEcran T={T} etat={etat} onActualiser={() => setRev((r) => r + 1)}
-      panneauAdmin={admin ? <CollecteQuotidien T={T} /> : null} />
+      panneauAdmin={admin ? <CollecteQuotidien T={T} /> : null}
+      fileValidation={<FileValidation T={T} profil={profil} />} />
   );
 }

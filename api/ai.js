@@ -572,3 +572,9 @@ module.exports = async function handler(req, res) {
     return echouer(500, "erreur_interne", e.message || "Erreur inconnue");
   }
 };
+
+// Barème, configuration et compteurs IA, réutilisés tels quels par la tâche planifiée des brouillons du quotidien
+// immobilier (api/_cron/cron-quotidien-brouillons.js) : même coupe-circuit, même plafond mensuel, même coût.
+module.exports.calculerCout = calculerCout;
+module.exports.chargerConfigIA = chargerConfigIA;
+module.exports.statsJobs = statsJobs;

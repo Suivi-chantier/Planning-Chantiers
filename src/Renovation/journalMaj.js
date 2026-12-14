@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-14",
+    type: "nouveaute",
+    titre: "Actualités immobilières : brouillons d'articles rédigés chaque matin, à valider avant toute publication",
+    pages: [{ id: "actualites", label: "Actualités immobilières" }],
+    quoi: "Chaque jour ouvré, avant 7 h, l'application rédige des brouillons d'articles du quotidien immobilier à partir de ce qu'elle a lu le matin dans les sources officielles (Banque de France, Journal officiel, Cour de cassation, BOFiP, service-public.fr, ANIL) et dans les indicateurs de l'INSEE : un brouillon par rubrique (taux, conditions bancaires, lois et réglementation, fiscalité, jurisprudence, marché), et le lundi un récapitulatif de ce qui a paru le week-end. Les titres de presse et les taux de référence (Crédit Logement / CSA, Euribor) ne servent jamais à rédiger : ils restent dans leurs encarts. Chaque brouillon suit la ligne éditoriale (titre, chapô, explication, « Ce que ça change pour un investisseur », sources avec lien et date, mention « Information générale, ne constitue pas un conseil personnalisé. »). Les chiffres qui ne figurent pas dans les publications lues sont signalés « à vérifier ». Rien n'est publié sans validation : taux, conditions bancaires et marché sont validés par un conseiller ; lois, fiscalité et jurisprudence par Matthieu seulement — l'application refuse la validation d'un article de loi par quelqu'un d'autre. Chaque matin, les brouillons sont aussi envoyés par e-mail à l'adresse Profero de Matthieu, et à elle seule : aucun client ne reçoit rien.",
+    comment: "Espace Invest → « Actualités immobilières » : la file « Brouillons à valider » est en tête de page. Chaque brouillon indique qui doit le valider (« À valider par Matthieu » ou « À valider par un conseiller ») ; « Valider » ou « Refuser » (avec un motif). Quand la règle ne vous permet pas de décider, les boutons sont grisés et la raison est écrite. Si la rédaction d'une rubrique a échoué ou si une source n'a pas pu être lue, l'e-mail du matin le dit au lieu d'annoncer « rien aujourd'hui ». La mise en service demande une mise à jour de la base, à valider.",
+  },
+  {
+    date: "2026-12-14",
     type: "correctif",
     titre: "Actualités immobilières : badge « week-end » juste, service-public limité à l'immobilier, et « Voir plus d'articles » pour la presse",
     pages: [{ id: "actualites", label: "Actualités immobilières" }],
