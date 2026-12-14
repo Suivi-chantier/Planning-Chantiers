@@ -52,6 +52,9 @@ import {
   RefreshCw, Home, Receipt, Info, Lock, SlidersHorizontal, Package, Wrench,
 } from "lucide-react";
 import { EncartBudgetInvestChiffrage } from "../Passerelles/BudgetDevisCoutInvest.jsx";
+// Chiffrages types (T1, T2…) : modèles d'ouvrages recopiés dans un nouveau
+// chiffrage, jamais vidés par l'extraction (module pur chiffragesTypes.mjs).
+import { estChiffrageType, separerChiffrages, proposerNomType, erreurNomType, copierOuvragesType, conditionsDuType, resumeExtraction } from "./chiffragesTypes.js";
 import { resumerCarteChiffrage, texteTaux, texteCoefficient, texteMontant, textePct, grouperParProjet } from "./resumeCarteChiffrage.js";
 
 // Ordre des lots = chronologie d'un chantier (démolition → finitions).
@@ -244,6 +247,13 @@ export default function PageInfoClient({ T, branch = "renovation", chantiers = [
   // Duplication « pour un autre logement » : { reference, type }
   const [dupliquerModal, setDupliquerModal] = useState(null);
   const [dupliquant, setDupliquant]   = useState(false);
+  // Chiffrages types : liste affichée dans la colonne de gauche, création /
+  // renommage d'un type ({ id?, nom, description, erreur }), compte rendu de
+  // la dernière extraction ({ projetId, texte, attention }).
+  const [vueListe, setVueListe]       = useState("chiffrages");   // "chiffrages" | "types"
+  const [typeModal, setTypeModal]     = useState(null);
+  const [enregistrantType, setEnregistrantType] = useState(false);
+  const [extraction, setExtraction]   = useState(null);
   const [toDeleteLigne, setToDeleteLigne] = useState(null);
   const [voirDetailLigne, setVoirDetailLigne] = useState(null); // ligne dont on affiche le détail du coût
   const [conditionsLigne, setConditionsLigne] = useState(null); // ligne dont on modifie coefficient / taux horaire
@@ -306,7 +316,8 @@ export default function PageInfoClient({ T, branch = "renovation", chantiers = [
     const { data } = await supabase.from("profero_projets").select("*").order("created_at", { ascending:false });
     if (data) {
       setProjets(data);
-      const cible = (preferId && data.some(p => p.id === preferId)) ? preferId : data[0]?.id;
+      // Par défaut on ouvre le chiffrage le plus récent, pas un chiffrage type.
+      const cible = (preferId && data.some(p => p.id === preferId)) ? preferId : (data.find(p => !estChiffrageType(p)) || data[0])?.id;
       if (cible) chargerProjet(cible); else setLoading(false);
     }
     else setLoading(false);
@@ -899,7 +910,12 @@ export default function PageInfoClient({ T, branch = "renovation", chantiers = [
     const lien = await lierChiffrageChantier(pid, chantierId);
     if (!lien.ok) return { ok: false, erreur: `Chantier créé, mais rattachement du chiffrage impossible : ${lien.erreur}` };
     setLiens(l => { const m = new Map(l.parProjet); m.set(pid, chantierId); return { ...l, parProjet: m }; });
+    // Chiffrage créé à partir d'un chiffrage type : ses ouvrages sont recopiés
+    // (le type n'est pas touché). Une erreur ici n'annule pas le chiffrage, déjà
+    // rattaché à son chantier : elle est affichée dans le compte rendu.
+    if (parcours?.mode === "nouveau" && parcours.typeId) await recopierType(parcours.typeId, pid);
     setParcours(null);
+    setVueListe("chiffrages");
     await chargerProjets(pid);
     setTab(parcours?.mode === "rattacher" ? "client" : "ouvrages");
     return { ok: true };
@@ -1001,6 +1017,96 @@ export default function PageInfoClient({ T, branch = "renovation", chantiers = [
     }
   }
 
+  // ─── CHIFFRAGES TYPES (T1, T2…) ─────────────────────────────────────────────
+  // Création / renommage d'un type. Un type n'a ni client, ni chantier : il ne
+  // passe pas par le parcours opération → chantier → client.
+  async function enregistrerType() {
+    if (!typeModal || enregistrantType) return;
+    const nom = (typeModal.nom || "").trim();
+    const erreur = erreurNomType(nom, typesListe, typeModal.id || null);
+    if (erreur) { setTypeModal(m => ({ ...m, erreur })); return; }
+    setEnregistrantType(true);
+    try {
+      const description = (typeModal.description || "").trim();
+      if (typeModal.id) {
+        const { error } = await supabase.from("profero_projets").update({ modele_nom: nom, description_projet: description }).eq("id", typeModal.id);
+        if (error) { setTypeModal(m => ({ ...m, erreur: `Enregistrement impossible : ${error.message}` })); return; }
+        setProjets(ps => ps.map(x => x.id === typeModal.id ? { ...x, modele_nom: nom, description_projet: description } : x));
+        if (typeModal.id === projetId) setInfos(i => ({ ...i, description_projet: description }));
+      } else {
+        const today = new Date().toISOString().split("T")[0];
+        const { data, error } = await supabase.from("profero_projets").insert({
+          modele_nom: nom, description_projet: description, statut: "prospect", logements: [],
+          adresse_bien: "", observations: "", date_visite: today, tva_pct: biblio?.tvaDefaut ?? null,
+        }).select().single();
+        if (error || !data) { setTypeModal(m => ({ ...m, erreur: `Création impossible : ${error?.message || "réponse vide"}` })); return; }
+        setProjets(ps => [data, ...ps]);
+        setVueListe("types");
+        chargerProjet(data.id);
+        setTab("ouvrages");
+      }
+      setTypeModal(null);
+    } finally {
+      setEnregistrantType(false);
+    }
+  }
+
+  // « Créer un chiffrage à partir de ce type » : même parcours qu'un nouveau
+  // chiffrage (opération → chantier → client) ; les ouvrages du type sont
+  // recopiés à la fin (terminerParcours → recopierType).
+  function utiliserType(type) {
+    if (!type) return;
+    setParcours({ mode: "nouveau", typeId: type.id });
+  }
+
+  // Recopie les ouvrages du type `typeId` dans le chiffrage `pid`. Le type est
+  // LU, jamais modifié. Les lignes dont l'ouvrage existe encore dans la
+  // bibliothèque sont recalculées aux prix du jour (même calcul que
+  // « Actualiser », ajustements de ligne conservés) ; les autres gardent le
+  // prix du type, et c'est écrit dans le compte rendu.
+  async function recopierType(typeId, pid) {
+    const type = projets.find(p => p.id === typeId);
+    const nomType = type?.modele_nom || "type";
+    const fin = (r) => setExtraction({ projetId: pid, texte: resumeExtraction({ nomType, ...r }), attention: !!r.erreur || (r.nbSansSource || 0) > 0 });
+    const [{ data: lignes, error: errL }, { data: mos, error: errM }] = await Promise.all([
+      supabase.from("profero_ouvrages_selectionnes").select("*").eq("projet_id", typeId),
+      supabase.from("profero_multi_ouvrages").select("*").eq("projet_id", typeId),
+    ]);
+    if (errL) return fin({ erreur: `les ouvrages du type n'ont pas pu être lus (${errL.message}) : le chiffrage est vide.` });
+    const cond = conditionsDuType(type);
+    if (Object.keys(cond).length) {
+      const { error } = await supabase.from("profero_projets").update(cond).eq("id", pid);
+      if (error) return fin({ erreur: `les conditions de vente du type n'ont pas pu être reprises (${error.message}) : aucun ouvrage recopié.` });
+    }
+    const copie = copierOuvragesType({ lignes: lignes || [], multis: errM ? [] : (mos || []), projetId: pid, nouvelId: () => crypto.randomUUID() });
+    // Prix du jour : bibliothèque rechargée, conditions du type.
+    const b = await chargerBiblio();
+    const indexMats = indexerMateriaux(b.materiaux);
+    const parId = new Map((b.ouvrages || []).map(o => [o.id, o]));
+    const conditions = lireConditionsProjet({ ...type, ...cond });
+    let nbRecalculees = 0, nbSansSource = 0;
+    const aInserer = copie.lignes.map(l => {
+      const o = l.bibliotheque_id ? parId.get(l.bibliotheque_id) : null;
+      if (!o) { nbSansSource++; return l; }
+      const aj = lireAjustements(l);
+      const oLigne = ouvrageAjuste(o, aj);
+      const calcul = calculerOuvrage(oLigne, { materiaux: indexMats, coutHoraire: b.coutHoraire, tauxHoraires: b.tauxHoraires, coefficientsVente: b.coefficients, conditions, modesLigne: lireModesLigne(l) });
+      if (differencesSnapshot(l, oLigne, calcul).length === 0) return l;
+      nbRecalculees++;
+      return { ...l, ...appliquerActualisation(l, oLigne, calcul), ...(aj ? { ajustements_ligne: rebaserAjustements(aj, o, b.materiaux) } : {}) };
+    });
+    if (copie.multis.length) {
+      const { error } = await supabase.from("profero_multi_ouvrages").insert(copie.multis);
+      if (error) return fin({ erreur: `les multi-ouvrages n'ont pas pu être recopiés (${error.message}) : aucun ouvrage recopié.` });
+    }
+    if (aInserer.length) {
+      const { error } = await supabase.from("profero_ouvrages_selectionnes").insert(aInserer);
+      if (error) return fin({ erreur: `les ouvrages n'ont pas pu être recopiés (${error.message}).` });
+      for (const x of copie.principaux) await supabase.from("profero_multi_ouvrages").update({ principal_ligne_id: x.ligneId }).eq("id", x.multiId);
+    }
+    fin({ nbLignes: aInserer.length, nbRecalculees, nbSansSource, erreur: errM ? `les multi-ouvrages du type sont illisibles (${errM.message}) : ouvrages recopiés sans regroupement.` : null });
+  }
+
   async function confirmSuppProjet() {
     if (!toDelete) return;
     setDeleting(true);
@@ -1008,7 +1114,10 @@ export default function PageInfoClient({ T, branch = "renovation", chantiers = [
     const r = projets.filter(p => p.id !== toDelete.id);
     setProjets(r);
     if (toDelete.id === projetId) {
-      if (r.length > 0) chargerProjet(r[0].id);
+      // On reste dans la même liste (chiffrages ou chiffrages types).
+      const memeListe = r.filter(p => estChiffrageType(p) === estChiffrageType(toDelete));
+      if (memeListe.length > 0) chargerProjet(memeListe[0].id);
+      else if (r.length > 0) chargerProjet(r[0].id);
       else {
         setProjetId(null);
         setInfos(INFOS_VIDES);
@@ -1457,11 +1566,13 @@ export default function PageInfoClient({ T, branch = "renovation", chantiers = [
 
   // ─── COMPUTED ────────────────────────────────────────────────────────────────
   // Filtrage projets (recherche + statut)
-  const projetsFiltres = projets.filter(p => {
-    if (filtreStatut !== "all" && (p.statut || "prospect") !== filtreStatut) return false;
+  // Deux listes : les chiffrages (clients) et les chiffrages types (T1, T2…).
+  const { chiffrages: chiffragesListe, types: typesListe } = separerChiffrages(projets);
+  const projetsFiltres = (vueListe === "types" ? typesListe : chiffragesListe).filter(p => {
+    if (vueListe !== "types" && filtreStatut !== "all" && (p.statut || "prospect") !== filtreStatut) return false;
     if (searchProjets.trim()) {
       const q = searchProjets.toLowerCase();
-      const name = `${p.client_nom || ""} ${p.client_prenom || ""} ${p.adresse_bien || ""}`.toLowerCase();
+      const name = `${p.modele_nom || ""} ${p.client_nom || ""} ${p.client_prenom || ""} ${p.adresse_bien || ""} ${p.modele_nom ? p.description_projet || "" : ""}`.toLowerCase();
       if (!name.includes(q)) return false;
     }
     return true;
@@ -1469,7 +1580,7 @@ export default function PageInfoClient({ T, branch = "renovation", chantiers = [
 
   // Stats par statut
   const statsParStatut = STATUTS_PROJET.reduce((acc, s) => {
-    acc[s.id] = projets.filter(p => (p.statut || "prospect") === s.id).length;
+    acc[s.id] = chiffragesListe.filter(p => (p.statut || "prospect") === s.id).length;
     return acc;
   }, {});
 
@@ -1581,6 +1692,15 @@ export default function PageInfoClient({ T, branch = "renovation", chantiers = [
   const nbAnciens = Object.values(categories).flat().length;
   const nbAnciensSel = ouvrages.filter(o => !o.bibliotheque_id && (categories[o.category] || []).includes(o.item)).length;
 
+  // Un chiffrage type ouvert (création, retour de la bibliothèque, clic) : la
+  // colonne de gauche montre les types, et seul l'onglet Ouvrages existe.
+  const typeOuvert = estChiffrageType(projets.find(p => p.id === projetId));
+  useEffect(() => {
+    if (!typeOuvert) return;
+    setVueListe("types");
+    setTab("ouvrages");
+  }, [projetId, typeOuvert]);
+
   // ─── RENDU ───────────────────────────────────────────────────────────────────
   if (loading) return (
     <div style={{flex:1,display:"flex",alignItems:"center",justifyContent:"center",background:T.bg,color:T.textMuted,fontSize:FONT.sm.size}}>
@@ -1589,6 +1709,8 @@ export default function PageInfoClient({ T, branch = "renovation", chantiers = [
   );
 
   const projetActif = projets.find(p => p.id === projetId);
+  // Chiffrage type ouvert : pas de client, pas de chantier, pas de devis ProGBat.
+  const estType = estChiffrageType(projetActif);
   // Ligne d'édition d'une occurrence du devis : zone · quantité × unité × prix
   // · TVA · total. Le prix de vente d'une ligne issue de la bibliothèque est
   // FIGÉ (snapshot) et ne se saisit pas ; les anciennes lignes (sans snapshot)
@@ -1954,7 +2076,7 @@ export default function PageInfoClient({ T, branch = "renovation", chantiers = [
           Projets
         </button>
         <div style={{flex:1,minWidth:0,fontSize:FONT.sm.size,fontWeight:700,color:T.text,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>
-          {projetId ? (infos.client_nom?`${infos.client_nom} ${infos.client_prenom||""}`:"Sans client") : "Aucun projet"}
+          {projetId ? (estType ? `Chiffrage type ${projetActif.modele_nom}` : infos.client_nom?`${infos.client_nom} ${infos.client_prenom||""}`:"Sans client") : "Aucun projet"}
         </div>
       </div>
 
@@ -1999,16 +2121,43 @@ export default function PageInfoClient({ T, branch = "renovation", chantiers = [
                 })()}
               </div>
               <div style={{fontSize:FONT.xs.size,color:T.textMuted}}>
-                {projets.length} projet{projets.length>1?"s":""}
+                {vueListe === "types"
+                  ? `${typesListe.length} chiffrage${typesListe.length>1?"s":""} type${typesListe.length>1?"s":""}`
+                  : `${chiffragesListe.length} projet${chiffragesListe.length>1?"s":""}`}
               </div>
             </div>
-            <button onClick={nouveauProjet} title="Nouveau projet" style={{
+            <button onClick={vueListe === "types" ? ()=>setTypeModal({ nom: proposerNomType(typesListe), description: "" }) : nouveauProjet}
+              title={vueListe === "types" ? "Nouveau chiffrage type" : "Nouveau projet"} style={{
               display:"inline-flex",alignItems:"center",justifyContent:"center",
               background:acc.accent,color:acc.onAccent,border:"none",
               borderRadius:RADIUS.md,width:30,height:30,cursor:"pointer",
             }}>
               <Icon as={Plus} size={14}/>
             </button>
+          </div>
+
+          {/* Onglets de la liste : chiffrages clients / chiffrages types (T1, T2…) */}
+          <div role="tablist" style={{display:"flex",gap:4,marginBottom:8,padding:3,borderRadius:RADIUS.md,background:T.card,border:`1px solid ${T.border}`}}>
+            {[
+              { id:"chiffrages", label:"Chiffrages", n:chiffragesListe.length },
+              { id:"types",      label:"Chiffrages types", n:typesListe.length },
+            ].map(o => {
+              const a = vueListe === o.id;
+              return (
+                <button key={o.id} role="tab" aria-selected={a} onClick={()=>{
+                  setVueListe(o.id);
+                  // On ouvre le premier élément de la liste choisie s'il n'y est pas déjà.
+                  const liste = o.id === "types" ? typesListe : chiffragesListe;
+                  if (!liste.some(p => p.id === projetId) && liste[0]) chargerProjet(liste[0].id);
+                }} style={{
+                  flex:1,minWidth:0,padding:"6px 6px",borderRadius:RADIUS.sm,border:"none",cursor:"pointer",
+                  background:a?acc.accent:"transparent",color:a?acc.onAccent:T.textSub,
+                  fontFamily:"inherit",fontSize:FONT.xs.size,fontWeight:800,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",
+                }}>
+                  {o.label} <span style={{opacity:.7}}>({o.n})</span>
+                </button>
+              );
+            })}
           </div>
 
           {/* Recherche */}
@@ -2024,7 +2173,12 @@ export default function PageInfoClient({ T, branch = "renovation", chantiers = [
               }}/>
           </div>
 
-          {/* Filtre statut */}
+          {/* Filtre statut (chiffrages clients seulement : un type n'a pas de statut) */}
+          {vueListe === "types" ? (
+            <div style={{fontSize:FONT.xs.size,color:T.textMuted,lineHeight:1.5}}>
+              Modèles d'ouvrages à recopier dans un nouveau chiffrage. Le type reste intact.
+            </div>
+          ) : (
           <select value={filtreStatut} onChange={e=>setFiltreStatut(e.target.value)} style={{
             width:"100%",background:T.fieldBg||T.card,border:`1px solid ${T.fieldBorder||T.border}`,
             borderRadius:RADIUS.md,padding:"7px 10px",color:T.text,
@@ -2035,11 +2189,26 @@ export default function PageInfoClient({ T, branch = "renovation", chantiers = [
               <option key={s.id} value={s.id}>{s.label} ({statsParStatut[s.id] || 0})</option>
             ))}
           </select>
+          )}
         </div>
 
         {/* Liste */}
         <div style={{flex:1,overflowY:"auto",padding:8}}>
-          {projets.length===0 && (
+          {vueListe === "types" && typesListe.length===0 && (
+            <div style={{color:T.textMuted,fontSize:FONT.xs.size+1,textAlign:"center",marginTop:20,lineHeight:1.7,padding:"0 8px"}}>
+              Aucun chiffrage type.<br/>Crée par exemple « T1 », ajoute-lui ses ouvrages, puis utilise-le pour démarrer un nouveau chiffrage.<br/>
+              <button onClick={()=>setTypeModal({ nom: proposerNomType(typesListe), description: "" })} style={{
+                display:"inline-flex",alignItems:"center",gap:5,marginTop:10,
+                background:acc.accent,color:acc.onAccent,border:"none",
+                borderRadius:RADIUS.md,padding:"7px 14px",cursor:"pointer",
+                fontFamily:"inherit",fontSize:FONT.xs.size+1,fontWeight:700,
+              }}>
+                <Icon as={Plus} size={12}/>
+                Créer un chiffrage type
+              </button>
+            </div>
+          )}
+          {vueListe !== "types" && chiffragesListe.length===0 && (
             <div style={{color:T.textMuted,fontSize:FONT.xs.size+1,textAlign:"center",marginTop:20,lineHeight:1.8}}>
               Aucun projet<br/>
               <button onClick={nouveauProjet} style={{
@@ -2053,7 +2222,7 @@ export default function PageInfoClient({ T, branch = "renovation", chantiers = [
               </button>
             </div>
           )}
-          {projetsFiltres.length===0 && projets.length>0 && (
+          {projetsFiltres.length===0 && (vueListe === "types" ? typesListe : chiffragesListe).length>0 && (
             <div style={{color:T.textMuted,fontSize:FONT.xs.size+1,textAlign:"center",padding:"16px 12px",fontStyle:"italic"}}>
               Aucun projet pour ces filtres.
             </div>
@@ -2066,18 +2235,28 @@ export default function PageInfoClient({ T, branch = "renovation", chantiers = [
                 padding:"11px 13px",borderRadius:RADIUS.lg,marginBottom:7,cursor:"pointer",
                 background:act?`linear-gradient(135deg, ${acc.bg10}, ${acc.bg20})`:T.card,
                 border:`1px solid ${act?acc.accent:T.border}`,
-                borderLeft:`3px solid ${st.color}`,
+                borderLeft:`3px solid ${estChiffrageType(p) ? acc.accent : st.color}`,
                 boxShadow:act?SHADOW.sm:"none",
               }}>
                 <div style={{display:"flex",alignItems:"center",gap:6,marginBottom:3}}>
                   <span style={{fontSize:FONT.sm.size,fontWeight:700,color:act?acc.accent:T.text,flex:1,minWidth:0,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>
-                    {p.client_nom?`${p.client_nom} ${p.client_prenom||""}`:"Sans client"}
+                    {estChiffrageType(p) ? p.modele_nom : p.client_nom?`${p.client_nom} ${p.client_prenom||""}`:"Sans client"}
                   </span>
+                  {estChiffrageType(p) ? (
+                    <span style={{
+                      fontSize:FONT.xs.size-1,fontWeight:700,padding:"1px 6px",borderRadius:RADIUS.sm,
+                      background:acc.accent+"22",color:acc.accent,whiteSpace:"nowrap",flexShrink:0,
+                    }}>Type</span>
+                  ) : (
                   <span style={{
                     fontSize:FONT.xs.size-1,fontWeight:700,padding:"1px 6px",borderRadius:RADIUS.sm,
                     background:st.color+"22",color:st.color,whiteSpace:"nowrap",flexShrink:0,
                   }}>{st.label}</span>
+                  )}
                 </div>
+                {estChiffrageType(p) && p.description_projet && (
+                  <div style={{fontSize:FONT.xs.size,color:T.textSub,marginTop:2,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{p.description_projet}</div>
+                )}
                 {(() => {
                   const lg = lireLogementProjet(p);
                   const txt = [lg.reference, lg.type].filter(Boolean).join(" · ");
@@ -2095,7 +2274,7 @@ export default function PageInfoClient({ T, branch = "renovation", chantiers = [
                     <span style={{overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{p.chantier_adresse ? [p.chantier_adresse, p.chantier_ville].filter(Boolean).join(", ") : p.adresse_bien}</span>
                   </div>
                 )}
-                {p.date_visite && (
+                {p.date_visite && !estChiffrageType(p) && (
                   <div style={{fontSize:FONT.xs.size,color:T.textMuted,marginTop:2,display:"inline-flex",alignItems:"center",gap:4}}>
                     <Icon as={Calendar} size={9}/>
                     {new Date(p.date_visite).toLocaleDateString("fr-FR")}
@@ -2190,8 +2369,13 @@ export default function PageInfoClient({ T, branch = "renovation", chantiers = [
               </div>
               <div style={{flex:1,minWidth:0}}>
                 <div className="pic-projet-name" style={{fontSize:FONT.lg.size+2,fontWeight:800,color:T.text,letterSpacing:-.3,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>
-                  {infos.client_nom ? `${infos.client_nom} ${infos.client_prenom||""}` : "Nouveau projet"}
+                  {estType ? `Chiffrage type ${projetActif.modele_nom}` : infos.client_nom ? `${infos.client_nom} ${infos.client_prenom||""}` : "Nouveau projet"}
                 </div>
+                {estType ? (
+                  <div style={{fontSize:FONT.xs.size+1,color:T.textMuted,marginTop:2}}>
+                    {projetActif.description_projet || "Modèle d'ouvrages : il n'a ni client ni chantier, et n'est jamais vidé quand on l'utilise."}
+                  </div>
+                ) : (
                 <div style={{fontSize:FONT.xs.size+1,color:T.textMuted,marginTop:2,display:"flex",flexWrap:"wrap",gap:10}}>
                   {(logementInfo.reference || logementInfo.type) && (
                     <span style={{display:"inline-flex",alignItems:"center",gap:4,color:acc.accent,fontWeight:700}}>
@@ -2224,9 +2408,29 @@ export default function PageInfoClient({ T, branch = "renovation", chantiers = [
                     </span>
                   )}
                 </div>
+                )}
               </div>
               {/* Statut + actions : sur mobile passent en row dédiée pleine largeur */}
               <div className="pic-projet-actions">
+                {estType ? (<>
+                <button onClick={()=>utiliserType(projetActif)} disabled={ouvrages.length===0}
+                  title={ouvrages.length===0 ? "Ajoute d'abord des ouvrages à ce type" : "Crée un nouveau chiffrage (opération → chantier → client) avec une copie des ouvrages de ce type. Le type n'est pas modifié."}
+                  style={{
+                    display:"inline-flex",alignItems:"center",gap:6,
+                    background:acc.accent,color:acc.onAccent,border:"none",
+                    borderRadius:RADIUS.md,padding:"8px 14px",cursor:ouvrages.length===0?"not-allowed":"pointer",opacity:ouvrages.length===0?.45:1,
+                    fontFamily:"inherit",fontSize:FONT.xs.size+1,fontWeight:800,
+                  }}>
+                  <Icon as={Copy} size={13}/> Créer un chiffrage à partir de ce type
+                </button>
+                <button onClick={()=>setTypeModal({ id: projetActif.id, nom: projetActif.modele_nom, description: projetActif.description_projet || "" })} title="Renommer / décrire ce chiffrage type" style={{
+                  display:"inline-flex",alignItems:"center",justifyContent:"center",
+                  background:"transparent",border:`1px solid ${T.border}`,
+                  borderRadius:RADIUS.md,padding:"7px 10px",color:T.textSub,cursor:"pointer",
+                }}>
+                  <Icon as={Pencil} size={13}/>
+                </button>
+                </>) : (<>
                 <select value={infos.statut || "prospect"} onChange={e=>updInfo("statut",e.target.value)}
                   style={{
                     padding:"7px 12px",borderRadius:RADIUS.md,border:`1px solid ${statutMeta(infos.statut).color}55`,
@@ -2242,7 +2446,8 @@ export default function PageInfoClient({ T, branch = "renovation", chantiers = [
                 }}>
                   <Icon as={Copy} size={13}/>
                 </button>
-                <button onClick={()=>setToDelete(projetActif)} title="Supprimer ce projet" style={{
+                </>)}
+                <button onClick={()=>setToDelete(projetActif)} title={estType ? "Supprimer ce chiffrage type" : "Supprimer ce projet"} style={{
                   display:"inline-flex",alignItems:"center",justifyContent:"center",
                   background:"transparent",border:`1px solid rgba(224,92,92,0.3)`,
                   borderRadius:RADIUS.md,padding:"7px 10px",color:"#e15a5a",cursor:"pointer",
@@ -2262,7 +2467,7 @@ export default function PageInfoClient({ T, branch = "renovation", chantiers = [
                 { id:"photos",   label:"Photos & vidéos", icon:Camera },
                 { id:"params",   label:"Paramètres",      icon:Settings },
                 { id:"export",   label:"Export",          icon:FileDown },
-              ].map(t => {
+              ].filter(t => !estType || t.id === "ouvrages").map(t => {
                 const a=tab===t.id;
                 return (
                   <button key={t.id} onClick={()=>setTab(t.id)} style={{
@@ -2576,6 +2781,29 @@ export default function PageInfoClient({ T, branch = "renovation", chantiers = [
               <>
                 <datalist id="pic-zones">{ZONES_SUGGEREES.map(z => <option key={z} value={z}/>)}</datalist>
 
+                {/* ── Chiffrage type : ce qu'il est, et comment l'utiliser ── */}
+                {estType && (
+                  <div style={{ marginBottom:10, padding:"9px 12px", borderRadius:RADIUS.md, background:acc.accent+"14", border:`1px solid ${acc.accent}55`, color:T.text, fontSize:FONT.xs.size+1, fontWeight:600, display:"flex", alignItems:"center", gap:8, flexWrap:"wrap" }}>
+                    <Icon as={Info} size={13} color={acc.accent}/>
+                    <span style={{ flex:1, minWidth:200 }}>
+                      Chiffrage type <strong>{projetActif.modele_nom}</strong> : ajoute ici les ouvrages, zones et quantités habituels.
+                      « Créer un chiffrage à partir de ce type » en fait une <strong>copie</strong> dans un nouveau chiffrage, aux prix du jour ; ce type n'est ni vidé ni modifié.
+                    </span>
+                  </div>
+                )}
+
+                {/* ── Compte rendu de la recopie d'un chiffrage type ── */}
+                {extraction && extraction.projetId === projetId && (() => {
+                  const col = extraction.attention ? "#f5a623" : "#22c55e";
+                  return (
+                    <div style={{ marginBottom:10, padding:"9px 12px", borderRadius:RADIUS.md, background:col+"1a", border:`1px solid ${col}66`, color:col, fontSize:FONT.xs.size+1, fontWeight:600, display:"flex", alignItems:"center", gap:8, flexWrap:"wrap" }}>
+                      <Icon as={extraction.attention ? AlertTriangle : Check} size={13}/>
+                      <span style={{ flex:1, minWidth:200 }}>{extraction.texte}</span>
+                      <button onClick={()=>setExtraction(null)} title="Masquer" style={{ ...iconBtnSec, width:22, height:22, color:col, border:`1px solid ${col}66` }}><Icon as={X} size={11}/></button>
+                    </div>
+                  );
+                })()}
+
                 {/* ── Retour de la bibliothèque après « Modifier matériaux » ── */}
                 {majBiblio && (() => {
                   const ko  = majBiblio.supprime || majBiblio.erreur;
@@ -2649,12 +2877,12 @@ export default function PageInfoClient({ T, branch = "renovation", chantiers = [
                       </button>
                       {/* Lot 2 : grisé tant qu'une règle de saisie n'est pas respectée
                           (liste unique reglesSaisieProgbat.mjs), la liste s'affiche dessous. */}
-                      <button onClick={()=>{ if (devisDejaCree || manquantsDevis.length === 0) setShowProgbat(true); }}
+                      {!estType && <button onClick={()=>{ if (devisDejaCree || manquantsDevis.length === 0) setShowProgbat(true); }}
                         disabled={!devisDejaCree && manquantsDevis.length > 0}
                         title={!devisDejaCree && manquantsDevis.length > 0 ? `Il manque : ${manquantsDevis.map(m => m.libelle).join(", ")}` : "Aperçu du devis ProGBat reconstruit par le serveur, puis création d'un brouillon après confirmation."}
                         style={{...btnSec, display:"inline-flex", alignItems:"center", gap:5, ...(!devisDejaCree && manquantsDevis.length > 0 ? { opacity:.45, cursor:"not-allowed" } : {})}}>
                         <Icon as={Send} size={11}/> {devisDejaCree ? "Devis ProGBat (brouillon créé)" : "Créer le devis dans ProGBat"}
-                      </button>
+                      </button>}
                       <button onClick={async()=>{ if(!window.confirm("Retirer TOUTES les lignes de ce devis ?")) return; await supabase.from("profero_ouvrages_selectionnes").delete().eq("projet_id",projetId); await supabase.from("profero_multi_ouvrages").delete().eq("projet_id",projetId); setOuvrages([]); setMultis(prev => prev == null ? prev : []); setSelMulti({ zone: null, ids: [] }); }}
                         style={{...btnDng, display:"inline-flex", alignItems:"center", gap:5, padding:"8px 14px"}}>
                         <Icon as={X} size={11}/> Tout retirer
@@ -2662,7 +2890,7 @@ export default function PageInfoClient({ T, branch = "renovation", chantiers = [
                     </div>
                   )}
                 </div>
-                {ouvrages.length > 0 && !devisDejaCree && manquantsDevis.length > 0 && (
+                {!estType && ouvrages.length > 0 && !devisDejaCree && manquantsDevis.length > 0 && (
                   <div style={{ marginBottom:12 }}>
                     <ListeManquants T={T} manquants={manquantsDevis} titre={`« Créer le devis dans ProGBat » est grisé : il manque ${manquantsDevis.length} information${manquantsDevis.length > 1 ? "s" : ""}`}/>
                   </div>
@@ -2780,9 +3008,9 @@ export default function PageInfoClient({ T, branch = "renovation", chantiers = [
                       {/* Passerelles Invest ↔ Rénovation, lot 4 : budget Invest de l'opération
                           face au devis de l'opération (lecture seule, aucun blocage ; rien
                           n'est monté ni lu si l'interrupteur est coupé ou l'opération non transmise). */}
-                      <EncartBudgetInvestChiffrage T={T} profil={profil} chantierLie={chantierLie} chantiers={chantiers} venteHT={t.venteHT}/>
-                      {/* Préparation du devis (futur brouillon ProGBat) */}
-                      <div style={{ marginTop:10, padding:"10px 14px", borderRadius:RADIUS.lg, background:preparation.pret ? "rgba(34,197,94,0.08)" : T.surface, border:`1px solid ${preparation.pret ? "rgba(34,197,94,0.35)" : T.border}` }}>
+                      {!estType && <EncartBudgetInvestChiffrage T={T} profil={profil} chantierLie={chantierLie} chantiers={chantiers} venteHT={t.venteHT}/>}
+                      {/* Préparation du devis (futur brouillon ProGBat) — sans objet pour un chiffrage type */}
+                      {!estType && <div style={{ marginTop:10, padding:"10px 14px", borderRadius:RADIUS.lg, background:preparation.pret ? "rgba(34,197,94,0.08)" : T.surface, border:`1px solid ${preparation.pret ? "rgba(34,197,94,0.35)" : T.border}` }}>
                         <div style={{ display:"flex", alignItems:"center", gap:8, fontSize:FONT.sm.size, fontWeight:800, color:preparation.pret ? "#22c55e" : T.text }}>
                           <Icon as={preparation.pret ? Check : Info} size={14}/>
                           {preparation.pret ? "Devis complet : prêt à être préparé" : `Devis à compléter (${preparation.bloquants.length} point${preparation.bloquants.length>1?"s":""} bloquant${preparation.bloquants.length>1?"s":""})`}
@@ -2797,7 +3025,7 @@ export default function PageInfoClient({ T, branch = "renovation", chantiers = [
                             {preparation.avertissements.map((a, i) => <div key={i} style={{ fontSize:FONT.xs.size+1, color:"#f5a623", display:"flex", gap:6, alignItems:"flex-start" }}><Icon as={AlertTriangle} size={11} style={{marginTop:2,flexShrink:0}}/>{a}</div>)}
                           </div>
                         )}
-                      </div>
+                      </div>}
                     </div>
                   );
                 })()}
@@ -3729,6 +3957,37 @@ export default function PageInfoClient({ T, branch = "renovation", chantiers = [
       )}
 
       {/* ── MODAL DUPLIQUER POUR UN AUTRE LOGEMENT ── */}
+      {/* ── MODAL CRÉER / RENOMMER UN CHIFFRAGE TYPE ── */}
+      {typeModal && (
+        <div className="fenetre-mobile-fond" onClick={()=>!enregistrantType&&setTypeModal(null)} style={{ position:"fixed",inset:0,background:"rgba(0,0,0,0.75)",zIndex:1000, display:"flex",alignItems:"center",justifyContent:"center",padding:16,backdropFilter:"blur(4px)" }}>
+          <div className="fenetre-mobile" onClick={e=>e.stopPropagation()} style={{ background:T.modal,borderRadius:RADIUS.xl,padding:24,width:"100%",maxWidth:440,border:`1px solid ${T.border}`,boxShadow:"0 24px 60px rgba(0,0,0,0.5)" }}>
+            <div style={{fontSize:FONT.lg.size,fontWeight:800,color:T.text,marginBottom:6}}>{typeModal.id ? "Modifier le chiffrage type" : "Nouveau chiffrage type"}</div>
+            <div style={{fontSize:FONT.sm.size,color:T.textSub,lineHeight:1.6,marginBottom:14}}>
+              Un chiffrage type regroupe des ouvrages habituels (ex. rénovation complète d'un T2). Il n'a ni client ni chantier ; on s'en sert pour démarrer un chiffrage, sans jamais le vider.
+            </div>
+            <label style={lbl}>Nom</label>
+            <input autoFocus style={{...inp, marginBottom:10}} value={typeModal.nom} maxLength={60}
+              onChange={e=>setTypeModal(m=>({...m, nom:e.target.value, erreur:null}))} placeholder="T1, T2, T3…"
+              onKeyDown={e=>{ if(e.key==="Enter") enregistrerType(); if(e.key==="Escape") setTypeModal(null); }}/>
+            <label style={lbl}>Description (facultatif)</label>
+            <input style={{...inp, marginBottom:12}} value={typeModal.description}
+              onChange={e=>setTypeModal(m=>({...m, description:e.target.value}))} placeholder="Rénovation complète T2 ~45 m²"
+              onKeyDown={e=>{ if(e.key==="Enter") enregistrerType(); if(e.key==="Escape") setTypeModal(null); }}/>
+            {typeModal.erreur && (
+              <div style={{marginBottom:12,color:"#e15a5a",fontSize:FONT.xs.size+1,fontWeight:700,display:"flex",gap:6,alignItems:"center"}}>
+                <Icon as={AlertTriangle} size={12}/>{typeModal.erreur}
+              </div>
+            )}
+            <div style={{display:"flex",gap:10,justifyContent:"flex-end"}}>
+              <button onClick={()=>setTypeModal(null)} disabled={enregistrantType} style={{background:"transparent",border:`1px solid ${T.border}`,borderRadius:RADIUS.md,padding:"9px 18px",color:T.textSub,fontFamily:"inherit",fontSize:FONT.sm.size,cursor:"pointer"}}>Annuler</button>
+              <button onClick={enregistrerType} disabled={enregistrantType} style={{display:"inline-flex",alignItems:"center",gap:6,background:acc.accent,color:acc.onAccent,border:"none",borderRadius:RADIUS.md,padding:"9px 18px",fontFamily:"inherit",fontSize:FONT.sm.size,fontWeight:800,cursor:"pointer",opacity:enregistrantType?.6:1}}>
+                <Icon as={Check} size={13}/>{enregistrantType ? "Enregistrement…" : typeModal.id ? "Enregistrer" : "Créer"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {dupliquerModal && (
         <div className="fenetre-mobile-fond" onClick={()=>!dupliquant&&setDupliquerModal(null)} style={{ position:"fixed",inset:0,background:"rgba(0,0,0,0.75)",zIndex:1000, display:"flex",alignItems:"center",justifyContent:"center",padding:16,backdropFilter:"blur(4px)" }}>
           <div className="fenetre-mobile" onClick={e=>e.stopPropagation()} style={{ background:T.modal,borderRadius:RADIUS.xl,padding:24, width:"100%",maxWidth:480,border:`1px solid ${T.border}`, boxShadow:"0 24px 60px rgba(0,0,0,0.5)" }}>
@@ -3777,10 +4036,12 @@ export default function PageInfoClient({ T, branch = "renovation", chantiers = [
               }}>
                 <Icon as={AlertTriangle} size={20}/>
               </div>
-              <div style={{fontSize:FONT.lg.size,fontWeight:800,color:T.text}}>Supprimer ce projet&nbsp;?</div>
+              <div style={{fontSize:FONT.lg.size,fontWeight:800,color:T.text}}>{estChiffrageType(toDelete) ? "Supprimer ce chiffrage type" : "Supprimer ce projet"}&nbsp;?</div>
             </div>
             <div style={{fontSize:FONT.sm.size,color:T.textSub,lineHeight:1.6,marginBottom:20}}>
-              Le projet <strong style={{color:T.text}}>« {toDelete.client_nom||"Sans client"} {toDelete.client_prenom||""} »</strong> sera supprimé avec ses ouvrages, ses côtes et ses plans.
+              {estChiffrageType(toDelete)
+                ? <>Le chiffrage type <strong style={{color:T.text}}>« {toDelete.modele_nom} »</strong> sera supprimé avec ses ouvrages. Les chiffrages déjà créés à partir de ce type ne sont pas touchés.</>
+                : <>Le projet <strong style={{color:T.text}}>« {toDelete.client_nom||"Sans client"} {toDelete.client_prenom||""} »</strong> sera supprimé avec ses ouvrages, ses côtes et ses plans.</>}
               <br/><span style={{color:T.textMuted,fontSize:FONT.xs.size+1}}>Cette action est irréversible.</span>
             </div>
             <div style={{display:"flex",gap:10,justifyContent:"flex-end"}}>
