@@ -56,6 +56,14 @@ export const JOURNAL_MAJ = [
   },
   {
     date: "2026-12-14",
+    type: "nouveaute",
+    titre: "Espace client Invest : rubrique « Actualités immobilières » prête, fermée aux clients tant que Matthieu ne l'a pas ouverte",
+    pages: [{ id: "actualites", label: "Actualités immobilières" }],
+    quoi: "Les articles du quotidien immobilier pourront être lus par les clients dans leur espace client, en fin de page : seulement les articles validés (jamais un brouillon ni un article refusé, jamais les titres de presse ni les textes bruts lus le matin). Chaque article montre sa rubrique, sa date d'édition, son titre et son chapô ; « Lire l'article » déplie l'explication et « Ce que ça change pour un investisseur » ; les sources sont listées avec leur lien et leur date de publication, et la mention « Information générale, ne constitue pas un conseil personnalisé. » figure sous chaque article. Tant que Matthieu n'a pas ouvert la rubrique, les clients n'en voient rien du tout, pas même un titre vide.",
+    comment: "Pour l'essayer sans la montrer aux clients : fiche d'un client Invest → « Voir comme le client » (administrateurs). La rubrique apparaît en bas de l'aperçu avec le bandeau « Aperçu réservé aux administrateurs : cette rubrique n'est pas encore visible des clients ». Elle s'ouvrira aux clients par un réglage, sur décision de Matthieu. La mise en service demande une mise à jour de la base, à valider.",
+  },
+  {
+    date: "2026-12-14",
     type: "amelioration",
     titre: "Actualités immobilières : le taux moyen des crédits immobiliers du mois, en tête de page",
     pages: [{ id: "actualites", label: "Actualités immobilières" }],
