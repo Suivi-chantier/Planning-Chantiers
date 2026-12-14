@@ -82,8 +82,36 @@ export const TEXTES_ACTUALITES = {
   presseVide: "Rien de nouveau cette semaine dans les journaux lus.",
   presseToutEnPanne: "Aucun journal n'a pu être lu lors du dernier passage : les titres manquent (sources indisponibles).",
   journalInconnu: "journal non indiqué",
+  presseVoirPlus: "Voir plus d'articles",
+  pressePlafond: (n) => `Seuls les ${n} titres les plus récents ont pu être lus : des titres plus anciens de la semaine ne sont pas affichés.`,
+  elementsPlafond: (n) => `Seules les ${n} actualités les plus récentes ont pu être lues : d'autres actualités de la semaine ne sont pas affichées.`,
 };
+/**
+ * Presse (14/12/2026) : les cartes s'affichent par TRANCHES de 30 ; le bouton « Voir plus d'articles » affiche la tranche
+ * suivante (rien n'est perdu en silence). PRESSE_MAX = taille d'une tranche (nom gardé pour les appels existants).
+ */
 export const PRESSE_MAX = 30;
+export const PRESSE_TRANCHE = PRESSE_MAX;
+/**
+ * Plafonds de LECTURE en base (Actualites.jsx). Une lecture qui renvoie autant de lignes que son plafond a peut-être
+ * laissé des lignes de côté : la page le dit (pressePlafond, elementsPlafond), jamais en silence.
+ */
+export const LECTURE_PRESSE_MAX = 300;
+export const LECTURE_ELEMENTS_MAX = 200;
+/** Plafond atteint ? `lecture` = { data, error, limite } ; limite absente = pas de plafond connu. */
+export const plafondAtteint = (lecture) => Number.isInteger(lecture?.limite) && lecture.limite > 0 && Array.isArray(lecture?.data) && lecture.data.length >= lecture.limite;
+/**
+ * Cartes affichées d'un bloc de presse avec `nbVisibles` cartes demandées (multiple de la tranche, fourni par l'écran).
+ * → { cartes, restantes, bouton } ; bouton = null quand tout est affiché, sinon { libelle, suivant } (suivant = nouveau
+ * nombre de cartes visibles après un clic : une tranche de plus).
+ */
+export function cartesAffichees(bloc, nbVisibles = PRESSE_TRANCHE) {
+  const toutes = Array.isArray(bloc?.cartes) ? bloc.cartes : [];
+  const n = Number.isInteger(nbVisibles) && nbVisibles > 0 ? nbVisibles : PRESSE_TRANCHE;
+  const cartes = toutes.slice(0, n), restantes = toutes.length - cartes.length;
+  return { cartes, restantes, bouton: restantes > 0
+    ? { libelle: `${TEXTES_ACTUALITES.presseVoirPlus} (${restantes} restant${restantes > 1 ? "s" : ""})`, suivant: n + PRESSE_TRANCHE } : null };
+}
 /** Site officiel de l'EMMI (administrateur de l'Euribor) : simple lien, aucune donnée n'y est lue. */
 export const EMMI_EURIBOR_URL = "https://www.emmi-benchmarks.eu/benchmarks/euribor/rate/";
 /** Sources de l'encart « Taux du mois », dans l'ordre d'affichage (la publication la plus récente en premier). */
@@ -284,6 +312,11 @@ export function etatActualites(lecture, maintenant) {
     entete.push(ligneNonLues(nonLues));
     if (ton === "neutre") ton = "attention";
   }
+  // Plafond de lecture des actualités officielles atteint : des actualités de la semaine peuvent manquer. Visible.
+  if (plafondAtteint(lecture.elements)) {
+    entete.push(T.elementsPlafond(lecture.elements.limite));
+    if (ton === "neutre") ton = "attention";
+  }
   const marche = marcheImmobilier(lecture.indicateurs, collectes, p);
   const presse = blocPresse(lecture.presse, collectes, p, "presse", debut);
   return { ...base, etat, ton, entete, nonLues, taux, euribor, sections, marche, presse };
@@ -322,9 +355,10 @@ export function marcheImmobilier(lectureIndicateurs, collectes = [], p = null) {
 }
 
 /**
- * Bloc de presse (`famille` = « presse ») : cartes des 7 derniers jours, le même article une
- * seule fois (titre normalisé), plus récentes d'abord. Visuel : adresse https de l'éditeur ou null (visuel neutre).
- * Retour : null (lecture non demandée), { erreur }, ou { cartes, lignes: [états], ton, vide }.
+ * Bloc de presse (`famille` = « presse ») : TOUTES les cartes des 7 derniers jours lues (affichées par tranches de 30 :
+ * cartesAffichees), le même article une seule fois (titre normalisé), plus récentes d'abord. Visuel : adresse https de
+ * l'éditeur ou null (visuel neutre). Plafond de lecture atteint (lecture.limite) : une ligne le dit.
+ * Retour : null (lecture non demandée), { erreur }, ou { cartes, lignes: [états], ton, vide, tranche, plafond }.
  */
 export function blocPresse(lecture, collectes = [], p = null, famille = "presse", debut = null) {
   const T = TEXTES_ACTUALITES;
@@ -342,8 +376,7 @@ export function blocPresse(lecture, collectes = [], p = null, famille = "presse"
       return { titre, lien, journal: nettoyerTexte(e.journal, LONGUEURS.journal) || src?.journal || T.journalInconnu,
         date: e.date_publication ? jourFr(e.date_publication) : null, image: imageSure(e.image_url), source_id: e.source_id };
     })
-    .filter((c) => { if (!c) return false; const k = titreNormalise(c.titre); if (vus.has(k)) return false; vus.add(k); return true; })
-    .slice(0, PRESSE_MAX);
+    .filter((c) => { if (!c) return false; const k = titreNormalise(c.titre); if (vus.has(k)) return false; vus.add(k); return true; });
   const etats = etatsFamille(famille, collectes, p);
   const enPanne = etats.filter((x) => x.etat === "echec").length, jamais = etats.filter((x) => x.etat === "jamais").length;
   const lignes = [];
@@ -352,5 +385,7 @@ export function blocPresse(lecture, collectes = [], p = null, famille = "presse"
   else if (enPanne === etats.length - jamais && enPanne > 0) { lignes.push(T.presseToutEnPanne); ton = "erreur"; }
   else if (enPanne > 0) { lignes.push(`${enPanne} journal${enPanne > 1 ? "s" : ""} sur ${etats.length} n'${enPanne > 1 ? "ont" : "a"} pas pu être lu${enPanne > 1 ? "s" : ""} lors du dernier passage (source${enPanne > 1 ? "s" : ""} indisponible${enPanne > 1 ? "s" : ""}).`); ton = "attention"; }
   if (!cartes.length && ton !== "erreur" && jamais < etats.length) lignes.push(T.presseVide);
-  return { cartes, lignes, ton, vide: cartes.length === 0 };
+  const plafond = plafondAtteint(lecture);
+  if (plafond) { lignes.push(T.pressePlafond(lecture.limite)); if (ton === "neutre") ton = "attention"; }
+  return { cartes, lignes, ton, vide: cartes.length === 0, tranche: PRESSE_TRANCHE, plafond };
 }

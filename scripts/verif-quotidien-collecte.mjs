@@ -31,6 +31,13 @@
 //     page sans le bloc, taux illisible, CSV Euribor vide ou 404 = ÉCHEC ; encarts « Taux du mois » (Crédit Logement
 //     puis Banque de France) et « Euribor 3 mois » (bouton EMMI) ; aucune adresse EMMI dans le catalogue collecté.
 //     ÉCHANTILLONS RÉELS du 14/12/2026 : bce-euribor-3m-20261214.csv, credit-logement-20261214.html (réduit au bloc utile).
+//   - corrections de la page (14/12/2026) : « week_end » seulement pour un élément PUBLIÉ un samedi ou un dimanche, quel
+//     que soit le jour du passage, jamais sans date (module pur + job) ; filtre thématique immobilier sur service-public.fr
+//     (ÉCHANTILLON RÉEL du 14/12/2026 : service-public-20261214.html, réduit aux 22 cartes) ; ANIL non filtrée ; presse
+//     affichée par tranches de 30 avec « Voir plus d'articles », plafond de lecture signalé ; migrations NON appliquées
+//     20261214160000 (période, sauvegarde datée sauvegarde_20261214_quotidien_periode) et 20261214160100 (nettoyage
+//     service-public, sauvegarde réutilisée) : sauvegarde avant modification, garde-fou du nombre de lignes, policy,
+//     rejouables ; banc PGlite.
 // Données : exemple issu des tests, données fictives — SAUF deux ÉCHANTILLONS RÉELS : legifrance-jo-20261214.json (50
 // textes publics du Journal officiel du premier passage du 14/12/2026) et bce-mir-fr-20261214.csv (réponse de la BCE
 // du 14/12/2026, taux moyens d'août à octobre 2026). Aucun appel réseau.
@@ -155,14 +162,15 @@ test("6. catalogue : sources officielles de la skill (+ presse et indicateurs IN
   assert.deepEqual(Q.sourceParId("judilibre").cles, ["PISTE_CLIENT_ID", "PISTE_CLIENT_SECRET"]);
   for (const id of ["bofip", "service_public", "anil", "insee"]) assert.deepEqual(Q.sourceParId(id).cles, [], `${id} ouverte`);
 });
-test("7. BOFiP (échantillon figé) : 2 retenus, 1 trop ancien ; dates « publié le » ; lundi = récapitulatif du week-end", () => {
+test("7. BOFiP (échantillon figé) : 2 retenus, 1 trop ancien ; dates « publié le » ; « week_end » = publié un samedi ou un dimanche", () => {
   const r = lireS("bofip", "bofip.xml");
   assert.deepEqual(r.compte, { lus: 3, retenus: 2, anciens: 1, hors_sujet: 0, illisibles: 0 });
-  assert.deepEqual(r.elements.map((e) => [e.date_publication, e.periode, e.rubrique]), [["2026-12-10", "week_end", "fiscalite"], ["2026-12-12", "week_end", "fiscalite"]]);
+  assert.deepEqual(r.elements.map((e) => [e.date_publication, e.periode, e.rubrique]), [["2026-12-10", "jour", "fiscalite"], ["2026-12-12", "week_end", "fiscalite"]],
+    "passage du lundi : le jeudi 10 reste « jour », seul le samedi 12 est « week_end »");
   assert.equal(r.elements[0].titre, "RFPI - Précisions fictives sur les revenus fonciers d'un exemple");
   assert.equal(r.elements[0].lien, "https://bofip.impots.gouv.fr/bofip/99001-PGP.html/ACTU-2099-00001");
   const jeudi = lireS("bofip", "bofip.xml", JEUDI);
-  assert.deepEqual(jeudi.elements.map((e) => e.periode), ["jour", "jour"], "un jeudi : jamais « week_end »");
+  assert.deepEqual(jeudi.elements.map((e) => e.periode), ["jour", "week_end"], "quel que soit le jour du passage : la date de publication décide");
 });
 test("8. flux RSS valide sans élément = source lue, rien de nouveau (0, pas une erreur)", () => {
   assert.deepEqual(lireS("bofip", "bofip-vide.xml"), { elements: [], compte: { lus: 0, retenus: 0, anciens: 0, hors_sujet: 0, illisibles: 0 } });
@@ -175,7 +183,7 @@ test("9. INSEE : filtre logement / loyers / construction compté (hors_sujet), h
 });
 test("10. service-public.fr et ANIL (pages HTML figées) : cartes lues, doublons fusionnés, liens relatifs rendus absolus, « 1er décembre »", () => {
   const sp = lireS("service_public", "service-public.html");
-  assert.deepEqual(sp.compte, { lus: 3, retenus: 1, anciens: 1, hors_sujet: 0, illisibles: 0 });
+  assert.deepEqual(sp.compte, { lus: 3, retenus: 1, anciens: 0, hors_sujet: 1, illisibles: 0 }, "« calendrier d'une aide » (badge Argent) : hors du thème immobilier");
   assert.equal(sp.elements[0].cle, "https://www.service-public.gouv.fr/particuliers/actualites/A99901");
   assert.equal(Q.lireDate("Publié le 1er décembre 2026"), "2026-12-01");
   const an = lireS("anil", "anil.html");
@@ -205,6 +213,7 @@ test("13. dates, week-end et fenêtre de 7 jours", () => {
   assert.equal(Q.periodeElement("2026-12-14", LUNDI), "jour");
   assert.equal(Q.periodeElement(null, LUNDI), "jour");
   assert.equal(Q.periodeElement("2026-12-09", JEUDI), "jour");
+  assert.equal(Q.periodeElement("2026-12-12", JEUDI), "week_end", "le jour du passage ne compte pas");
   assert.deepEqual(["2026-12-12", "2026-12-13", "2026-12-14", "2026-12-18"].map(Q.estJourOuvre), [false, false, true, true]);
   const r = Q.normaliserElements(Q.sourceParId("bofip"), [{ titre: "a", lien: "https://bofip.impots.gouv.fr/a", date: "07/12/2026" }, { titre: "b", lien: "https://bofip.impots.gouv.fr/b", date: "06/12/2026" }], { edition: LUNDI });
   assert.deepEqual([r.compte.retenus, r.compte.anciens], [1, 1], "7 jours inclus, au-delà écarté et compté");
@@ -625,6 +634,246 @@ test("18g. banc PGlite : le nettoyage retire les 44 textes nommés, garde les au
   assert.equal((await b2.query(`select count(*)::int as n from public.invest_quotidien_elements`)).rows[0].n, 43, "rien supprimé");
 });
 
+// ── 3 ter. Corrections de la page du 14/12/2026 ──────────────────────────────────────────────────
+test("44. période : jour de semaine de la date de publication → « jour » ou « week_end », quel que soit le passage ; sans date = « jour » (exemples issus des tests, données fictives)", async () => {
+  // Semaine du lundi 07 au dimanche 13/12/2026, puis le lundi 14.
+  const semaine = { "2026-12-07": "jour", "2026-12-08": "jour", "2026-12-09": "jour", "2026-12-10": "jour", "2026-12-11": "jour", "2026-12-12": "week_end", "2026-12-13": "week_end", "2026-12-14": "jour" };
+  for (const edition of [LUNDI, "2026-12-15", JEUDI, "2026-12-18"]) {
+    for (const [d, attendu] of Object.entries(semaine)) assert.equal(Q.periodeElement(d, edition), attendu, `${d} lu le ${edition}`);
+    for (const sansDate of [null, undefined, "", "pas une date", "2026-02-30"]) assert.equal(Q.periodeElement(sansDate, edition), "jour", `sans date (${sansDate}) : jamais « week_end »`);
+  }
+  // Élément sans date (taux BCE, INSEE) lu par le passage du lundi : « jour ».
+  assert.deepEqual(lireS("banque_de_france", BCE_REEL).elements.map((e) => [e.date_publication, e.periode]), [[null, "jour"]]);
+  // Passage du lundi (le cas du 14/12/2026) : un texte publié du mardi au vendredi n'est plus « week_end ».
+  const items = ["08/12/2026", "09/12/2026", "11/12/2026", "12/12/2026", "13/12/2026", ""].map((date, i) => ({ titre: `Exemple fictif ${i}`, lien: `https://bofip.impots.gouv.fr/x${i}`, date }));
+  assert.deepEqual(Q.normaliserElements(Q.sourceParId("bofip"), items, { edition: LUNDI }).elements.map((e) => e.periode), ["jour", "jour", "jour", "week_end", "week_end", "jour"]);
+  // Le job écrit la période recalculée par le module pur (une ligne publiée un jeudi ne part jamais « week_end »).
+  const job = lire("api/_cron/cron-quotidien-collecte.js");
+  assert.match(job, /periode: Q\.periodeElement\(el\.date_publication\), passage_id: passage\.id/);
+  const db = fausseBase();
+  await passageCollecte(db, { Q, env: {}, edition: LUNDI, telecharger: telechargerEchantillons() });
+  const mauvais = db.t.invest_quotidien_elements.filter((e) => (e.periode === "week_end") !== Boolean(e.date_publication && !Q.estJourOuvre(e.date_publication)));
+  assert.deepEqual(mauvais.map((e) => [e.source_id, e.date_publication, e.periode]), [], "chaque ligne écrite : « week_end » ⇔ publiée un samedi ou un dimanche");
+  assert.ok(db.t.invest_quotidien_elements.some((e) => e.periode === "week_end") && db.t.invest_quotidien_elements.some((e) => e.date_publication && e.periode === "jour"));
+});
+
+// ÉCHANTILLON RÉEL (pas fictif) : page https://www.service-public.gouv.fr/particuliers/actualites lue le 14/12/2026,
+// réduite à ses 22 cartes (scripts/lib/quotidien-echantillons/service-public-20261214.html). Données publiques.
+const SP_REEL = "service-public-20261214.html";
+const SP_GARDES = ["Loyers impayés et aides au logement : les règles vont évoluer", "Estimez la valeur de votre bien immobilier"];
+const SP_ECARTES = ["Une date limite est instaurée pour le dépôt des demandes de procuration", "Pensions de retraite : le calendrier des paiements en 2027",
+  "Le prix repère de vente de gaz va augmenter de 3,9 % TTC au 1er janvier 2027", "Un nouveau simulateur pour convertir facilement ses kilowatts en chevaux fiscaux",
+  "Quels seront les nouveaux tarifs des transports en Île-de-France à partir du 1er janvier ?", "Quelles sont les dates des soldes d'hiver 2027 ?",
+  "Les prix du tabac vont augmenter le 1er janvier 2027", "Apa à domicile : la participation financière des bénéficiaires recalculée à partir du 1er janvier 2027",
+  "Quels tarifs pour les timbres et les colis en 2027 ?", "De nouvelles règles pour signaler l’utilisation de l’intelligence artificielle dans un contenu",
+  "Comment bénéficier du chèque énergie en 2027 ?", "Ce qui change en décembre 2026",
+  "Vous pouvez désormais utiliser l’application carte Vitale pour vous identifier sur FranceConnect", "Le téléphone portable personnel peut-il être interdit sur le lieu de travail ?",
+  "Arnaque en ligne : la banque doit-elle vous rembourser si vous avez transmis vos coordonnées bancaires ?", "Sécurité sociale : quel sera le plafond annuel en 2027 ?",
+  "Quelle revalorisation pour le Smic à compter du 1er décembre ?", "TrouveTaMission, un nouveau site pour trouver une mission bénévole, volontaire ou réserviste",
+  "Les dates des vacances scolaires de Noël 2026"];
+test("45. service-public.fr (ÉCHANTILLON RÉEL du 14/12/2026) : filtre thématique immobilier du JO, 2 actualités gardées sur 22, écartées comptées hors_sujet ; ANIL non filtrée", () => {
+  const items = Q.parserServicePublic(ECH(SP_REEL));
+  assert.equal(items.length, 22);
+  const garde = (it) => Q.passeFiltre(Q.sourceParId("service_public"), { titre: Q.nettoyerTexte(it.titre), categorie: Q.nettoyerTexte(it.categorie) });
+  assert.deepEqual([...new Set(items.filter(garde).map((it) => Q.nettoyerTexte(it.titre)))].sort(), [...SP_GARDES].sort());
+  assert.deepEqual([...new Set(items.filter((it) => !garde(it)).map((it) => Q.nettoyerTexte(it.titre)))].sort(), [...SP_ECARTES].sort());
+  // Passage du lundi 14/12 : « Estimez la valeur… » (23/11) est hors de la fenêtre de 7 jours ; « soldes » apparaît deux fois.
+  const r = lireS("service_public", SP_REEL);
+  assert.deepEqual(r.compte, { lus: 22, retenus: 1, anciens: 1, hors_sujet: 20, illisibles: 0 });
+  assert.deepEqual(r.elements.map((e) => [e.titre, e.date_publication, e.periode, e.rubrique]), [["Loyers impayés et aides au logement : les règles vont évoluer", "2026-12-08", "jour", "lois"]]);
+  // Même filtre que le Journal officiel ; le thème affiché sur la carte peut faire garder (exemples issus des tests, données fictives).
+  assert.equal(Q.estDansLeThemeServicePublic({ titre: "Exemple fictif : ce qui change au 1er janvier", categorie: "Dette locative" }).garde, true);
+  assert.equal(Q.estDansLeThemeServicePublic({ titre: "Exemple fictif : ce qui change au 1er janvier", categorie: "Argent" }).garde, false);
+  assert.equal(Q.estDansLeThemeServicePublic({ titre: "Exemple fictif : nomination d'un délégué", categorie: "Logement" }).garde, false, "titre générique : écarté même avec un badge du thème");
+  assert.equal(Q.estDansLeThemeServicePublic({ titre: "Exemple fictif : réforme du bail d'habitation" }).garde, true);
+  assert.equal(typeof Q.sourceParId("service_public").filtre, "function");
+  // ANIL : spécialisée logement, pas de filtre (il écarterait à tort « Pompe à chaleur : une nouvelle aide… », titre réel du 14/12/2026).
+  assert.equal(Q.sourceParId("anil").filtre, undefined);
+  assert.equal(Q.estDansLeThemeJo({ titre: "Pompe à chaleur : une nouvelle aide disponible pour faciliter le remplacement de son chauffage" }).garde, false);
+});
+
+// Plafond de presse : exemple issu des tests, données fictives (70 cartes de presse inventées).
+const cartesFictives = (n) => Array.from({ length: n }, (_, i) => ({ source_id: "presse_bfm_immo", titre: `Exemple fictif : titre de presse numéro ${i + 1}`,
+  lien: `https://www.bfmtv.com/immobilier/exemple-fictif-${i + 1}`, date_publication: `2026-12-${String(14 - (i % 7)).padStart(2, "0")}`, edition: LUNDI, cree_le: "2026-12-14T05:15:08Z", journal: "BFM Immo" }));
+test("46. presse : toutes les cartes de la semaine gardées, affichées par tranches de 30 avec « Voir plus d'articles » ; plafond de lecture signalé (exemples issus des tests, données fictives)", async () => {
+  const ok = (d, limite) => ({ data: d, error: null, ...(limite ? { limite } : {}) });
+  const base = LM.complet;
+  const etat = (presse, elements = base.elements) => A.etatActualites({ ...base, elements, presse }, MAINTENANT);
+  const bloc = etat(ok(cartesFictives(70), A.LECTURE_PRESSE_MAX)).presse;
+  assert.equal(bloc.cartes.length, 70, "aucune carte de la semaine retirée en silence");
+  assert.equal(bloc.plafond, false);
+  assert.ok(!bloc.lignes.some((l) => /Seuls les/.test(l)));
+  assert.equal(A.PRESSE_TRANCHE, 30);
+  const v1 = A.cartesAffichees(bloc);
+  assert.deepEqual([v1.cartes.length, v1.restantes, v1.bouton.libelle, v1.bouton.suivant], [30, 40, "Voir plus d'articles (40 restants)", 60]);
+  const v2 = A.cartesAffichees(bloc, v1.bouton.suivant);
+  assert.deepEqual([v2.cartes.length, v2.restantes, v2.bouton.libelle, v2.bouton.suivant], [60, 10, "Voir plus d'articles (10 restants)", 90]);
+  const v3 = A.cartesAffichees(bloc, v2.bouton.suivant);
+  assert.deepEqual([v3.cartes.length, v3.restantes, v3.bouton], [70, 0, null], "tout affiché : plus de bouton");
+  assert.equal(A.cartesAffichees(etat(ok(cartesFictives(31))).presse).bouton.libelle, "Voir plus d'articles (1 restant)");
+  assert.equal(A.cartesAffichees(etat(ok(cartesFictives(30))).presse).bouton, null, "30 cartes : pas de bouton");
+  assert.deepEqual(v1.cartes.map((c) => c.titre), bloc.cartes.slice(0, 30).map((c) => c.titre), "plus récentes d'abord, dans l'ordre");
+  // Plafond de LECTURE atteint (autant de lignes que la limite) : la page le dit, ton « attention ».
+  const plein = etat(ok(cartesFictives(40), 40)).presse;
+  assert.deepEqual([plein.plafond, plein.ton, plein.lignes.at(-1)], [true, "attention", "Seuls les 40 titres les plus récents ont pu être lus : des titres plus anciens de la semaine ne sont pas affichés."]);
+  // Actualités officielles : plafond de lecture atteint = ligne d'en-tête.
+  const els = LA.actualites.elements.data;
+  const e1 = A.etatActualites({ ...LA.actualites, elements: ok(els, els.length) }, MAINTENANT);
+  assert.ok(e1.entete.includes(`Seules les ${els.length} actualités les plus récentes ont pu être lues : d'autres actualités de la semaine ne sont pas affichées.`));
+  assert.equal(e1.ton, "attention");
+  assert.ok(!A.etatActualites({ ...LA.actualites, elements: ok(els, els.length + 1) }, MAINTENANT).entete.some((l) => /Seules les/.test(l)));
+  // Lecture de la page : plafonds transmis à l'état.
+  const page = sansCommentaires(lire("src/Invest/quotidien/Actualites.jsx"));
+  assert.match(page, /elements: \{ \.\.\.els, limite: LECTURE_ELEMENTS_MAX \}/);
+  assert.match(page, /presse: \{ \.\.\.pr, limite: LECTURE_PRESSE_MAX \}/);
+  assert.match(page, /\.limit\(LECTURE_ELEMENTS_MAX\)/);
+  assert.ok(!/slice\(0, PRESSE_MAX\)/.test(lire("src/Invest/quotidien/actualites.mjs")), "plus de coupe silencieuse à 30");
+  // Rendu du vrai composant : 30 cartes, puis le bouton avec le nombre restant.
+  const esbuild = require("esbuild");
+  const cache = join(racine, "node_modules", ".cache", "verif-quotidien-collecte");
+  mkdirSync(cache, { recursive: true });
+  const sortie = join(cache, "actualites-voir-plus.mjs");
+  await esbuild.build({ entryPoints: [join(racine, "src/Invest/quotidien/ActualitesEcran.jsx")], outfile: sortie, bundle: true, format: "esm", platform: "node", packages: "external", logLevel: "silent", jsx: "transform" });
+  const M = await import(`${pathToFileURL(sortie).href}?t=${Date.now()}`);
+  const React = require("react");
+  const { renderToStaticMarkup } = require("react-dom/server");
+  const T = { text: "#111", textMuted: "#666", surface: "#fff", border: "#eee", accent: "#d6a84c" };
+  const html = renderToStaticMarkup(React.createElement(M.default, { T, etat: etat(ok(cartesFictives(70), A.LECTURE_PRESSE_MAX)) }));
+  assert.ok(html.includes('data-presse-cartes="30"'));
+  assert.equal([...html.matchAll(/Exemple fictif : titre de presse numéro/g)].length, 30);
+  assert.match(html, /<button type="button" data-presse-voir-plus="40"[^>]*>Voir plus d&#x27;articles \(40 restants\)<\/button>/);
+  const peu = renderToStaticMarkup(React.createElement(M.default, { T, etat: etat(ok(cartesFictives(12))) }));
+  assert.ok(peu.includes('data-presse-cartes="12"') && !peu.includes("data-presse-voir-plus"), "12 cartes : pas de bouton");
+  const ecran = sansCommentaires(lire("src/Invest/quotidien/ActualitesEcran.jsx"));
+  assert.match(ecran, /onClick=\{\(\) => setNbVisibles\(vue\.bouton\.suivant\)\}/);
+});
+
+// ── Migrations NON appliquées du 14/12/2026 : période et nettoyage service-public ─────────────────────────────
+const M_PERIODE = "supabase/migrations/20261214160000_quotidien_periode_correction.sql", S_PERIODE = "sql/20261214_quotidien_periode_correction.sql";
+const M_SP = "supabase/migrations/20261214160100_quotidien_nettoyage_service_public.sql", S_SP = "sql/20261214_quotidien_nettoyage_service_public.sql";
+const PERIODE_ATTENDUES = 53, SP_ATTENDUES = 12;
+const policyProfero = (t) => new RegExp(`create policy profero_collaborateurs_seulement on public\\.${t} as restrictive for all to authenticated using \\(\\(select public\\.est_collaborateur_actif\\(\\)\\)\\) with check \\(\\(select public\\.est_collaborateur_actif\\(\\)\\)\\);`);
+test("47. migration 20261214160000 (période, NON appliquée) : identique au script sql/, sauvegarde datée protégée, garde-fou 53, copie AVANT modification, rien d'autre", () => {
+  assert.equal(lire(M_PERIODE), lire(S_PERIODE), "contenu identique");
+  const b = blancs(lire(M_PERIODE).replace(/--.*$/gm, ""));
+  assert.match(b, /create table if not exists public\.sauvegarde_20261214_quotidien_periode \( id uuid primary key, periode_avant text not null, sauvegarde_le timestamptz not null default now\(\) \);/);
+  assert.match(b, /alter table public\.sauvegarde_20261214_quotidien_periode enable row level security;/);
+  assert.match(b, policyProfero("sauvegarde_20261214_quotidien_periode"));
+  assert.match(b, /revoke all on public\.sauvegarde_20261214_quotidien_periode from public, anon, authenticated;/);
+  assert.ok(!/\bgrant\b/i.test(b), "aucun droit accordé (ni anon ni authenticated)");
+  assert.match(b, new RegExp(`if n not in \\(0, ${PERIODE_ATTENDUES}\\) then raise exception`));
+  const cond = "e.periode = 'week_end' and (e.date_publication is null or extract(isodow from e.date_publication) not in (6, 7))";
+  assert.equal(b.split(cond).length - 1, 3, "même condition pour compter, sauvegarder et corriger");
+  const iCompte = b.indexOf("select count(*) into n"), iCopie = b.indexOf("insert into public.sauvegarde_20261214_quotidien_periode"), iMaj = b.indexOf("update public.invest_quotidien_elements");
+  assert.ok(iCompte > 0 && iCopie > iCompte && iMaj > iCopie, "garde-fou, puis sauvegarde, puis modification");
+  assert.match(b, /on conflict \(id\) do nothing;/);
+  assert.match(b, /update public\.invest_quotidien_elements e set periode = 'jour' where .* and exists \(select 1 from public\.sauvegarde_20261214_quotidien_periode s where s\.id = e\.id\);/);
+  assert.ok(!/\b(delete|drop|truncate|rename)\b/i.test(b), "aucune suppression");
+  assert.equal([...b.matchAll(/\bupdate public\./g)].length, 1, "une seule modification");
+  assert.ok(!/security definer|invest_dossier_etapes|set periode = 'week_end'/i.test(b));
+});
+test("48. migration 20261214160100 (nettoyage service-public, NON appliquée) : identique au script sql/, liste = ce que le filtre écarte de l'échantillon réel, sauvegarde réutilisée protégée, garde-fou 12, copie AVANT suppression", async () => {
+  assert.equal(lire(M_SP), lire(S_SP), "contenu identique");
+  const sql = lire(M_SP), b = blancs(sql.replace(/--.*$/gm, ""));
+  const paires = [...sql.matchAll(/\('([0-9a-f-]{36})'::uuid, '(https:\/\/www\.service-public\.gouv\.fr\/particuliers\/actualites\/A\d+)'\)/g)].map((m) => [m[1], m[2]]);
+  assert.equal(paires.length, SP_ATTENDUES);
+  assert.equal(new Set(paires.map((p) => p[0])).size, SP_ATTENDUES, "identifiants distincts");
+  // Chaque clé de la liste est une actualité de l'échantillon réel que le filtre écarte (badge compris) ; la gardée n'y est pas.
+  const items = Q.parserServicePublic(ECH(SP_REEL));
+  for (const [, cle] of paires) {
+    const it = items.find((x) => x.lien === cle);
+    assert.ok(it, `${cle} : dans l'échantillon réel`);
+    assert.equal(Q.passeFiltre(Q.sourceParId("service_public"), { titre: Q.nettoyerTexte(it.titre), categorie: Q.nettoyerTexte(it.categorie) }), false, cle);
+  }
+  assert.ok(!paires.some((p) => p[1].endsWith("/A18832")), "« Loyers impayés et aides au logement » n'est jamais supprimée");
+  // Le script d'aide (même module pur, titre seul : la base ne garde pas le badge) trouve la même liste.
+  const { partager } = await import(pathToFileURL(join(racine, "scripts/quotidien-nettoyage-liste.mjs")).href);
+  const enBase = [...paires.map(([id, cle]) => ({ id, cle })), { id: "00000000-0000-0000-0000-0000000000c1", cle: "https://www.service-public.gouv.fr/particuliers/actualites/A18832" }]
+    .map((l) => ({ ...l, source_id: "service_public", titre: Q.nettoyerTexte(items.find((x) => x.lien === l.cle).titre), resume: null }));
+  const p = partager(enBase);
+  assert.deepEqual([p.gardes.map((g) => g.cle), p.ecartes.map((e) => e.cle).sort()], [["https://www.service-public.gouv.fr/particuliers/actualites/A18832"], paires.map((x) => x[1]).sort()]);
+  // Sauvegarde réutilisée (créée à l'identique si absente), protégée ; garde-fou ; copie avant suppression.
+  assert.match(b, /create table if not exists public\.sauvegarde_20261214_quotidien_elements \( id uuid primary key, source_id text not null, cle text not null, titre text not null, lien text not null, resume text, date_publication date, rubrique text not null, periode text not null, edition date not null, passage_id uuid, cree_le timestamptz not null, sauvegarde_le timestamptz not null default now\(\) \);/);
+  assert.match(b, /alter table public\.sauvegarde_20261214_quotidien_elements enable row level security;/);
+  assert.match(b, policyProfero("sauvegarde_20261214_quotidien_elements"));
+  assert.match(b, /revoke all on public\.sauvegarde_20261214_quotidien_elements from public, anon, authenticated;/);
+  assert.ok(!/\bgrant\b/i.test(b), "aucun droit accordé");
+  assert.match(b, new RegExp(`if n not in \\(0, ${SP_ATTENDUES}\\) then raise exception`));
+  const iCompte = b.indexOf("select count(*) into n"), iCopie = b.indexOf("insert into public.sauvegarde_20261214_quotidien_elements"), iSuppr = b.indexOf("delete from public.invest_quotidien_elements");
+  assert.ok(iCompte > 0 && iCopie > iCompte && iSuppr > iCopie, "garde-fou, puis sauvegarde, puis suppression");
+  assert.match(b, /on conflict \(id\) do nothing;/);
+  assert.match(b, /delete from public\.invest_quotidien_elements e using _quotidien_sp_a_retirer l where l\.id = e\.id and l\.cle = e\.cle and e\.source_id = 'service_public' and exists \(select 1 from public\.sauvegarde_20261214_quotidien_elements s where s\.id = e\.id\);/);
+  assert.equal([...b.matchAll(/\bdelete from\b/g)].length, 1, "une seule suppression");
+  assert.ok(!/security definer|invest_dossier_etapes|\bupdate public\./i.test(b));
+});
+test("49. banc PGlite : période corrigée (53 lignes), sauvegarde avant modification lisible du seul serveur, rejouable ; garde-fou = arrêt sans rien changer", async () => {
+  const base = await nouvelleBase();
+  await base.exec(DEPENDANCES); await base.exec(SQL);
+  const ins = (b, i, date, periode) => b.query(`insert into public.invest_quotidien_elements (id, source_id, cle, titre, lien, rubrique, edition, date_publication, periode)
+    values ($1, 'bofip', $2, 'Titre fictif', 'https://bofip.impots.gouv.fr/x', 'fiscalite', '2026-12-14', $3, $4)`, [`00000000-0000-0000-0000-${String(i).padStart(12, "0")}`, `cle-${i}`, date, periode]);
+  const jours = ["2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11"];
+  const remplir = async (b, nAcorriger) => {
+    for (let i = 0; i < nAcorriger; i++) await ins(b, i + 1, jours[i % 5], "week_end"); // publiés du lundi au vendredi
+    await ins(b, 901, "2026-12-12", "week_end"); await ins(b, 902, "2026-12-13", "week_end"); // vrais samedi / dimanche : gardés
+    await ins(b, 903, "2026-12-09", "jour"); await ins(b, 904, null, "jour");
+  };
+  await remplir(base, PERIODE_ATTENDUES);
+  await base.exec(lire(M_PERIODE));
+  const compte = async (b, w) => (await b.query(`select count(*)::int as n from public.invest_quotidien_elements where ${w}`)).rows[0].n;
+  const sauv = async (b) => (await b.query(`select count(*)::int as n from public.sauvegarde_20261214_quotidien_periode where periode_avant = 'week_end'`)).rows[0].n;
+  assert.deepEqual([await compte(base, "periode = 'week_end'"), await compte(base, "periode = 'jour'"), await sauv(base)], [2, PERIODE_ATTENDUES + 2, PERIODE_ATTENDUES]);
+  assert.equal(await compte(base, "periode = 'week_end' and extract(isodow from date_publication) in (6, 7)"), 2, "samedi et dimanche restent « week_end »");
+  await base.exec(lire(M_PERIODE));
+  assert.deepEqual([await compte(base, "periode = 'week_end'"), await sauv(base)], [2, PERIODE_ATTENDUES], "second passage : rien de plus");
+  refuse(await sous(base, "authenticated", J.admin, `select * from public.sauvegarde_20261214_quotidien_periode`), "42501");
+  refuse(await sous(base, "anon", null, `select * from public.sauvegarde_20261214_quotidien_periode`), "42501");
+  // Garde-fou : un autre nombre que 53 (ici 52) = arrêt, rien de modifié, rien de sauvegardé.
+  const b2 = await nouvelleBase();
+  await b2.exec(DEPENDANCES); await b2.exec(SQL);
+  await remplir(b2, PERIODE_ATTENDUES - 1);
+  let err = null;
+  try { await b2.exec(lire(M_PERIODE)); } catch (e) { err = e; }
+  assert.ok(err && /Correction de la période arrêtée : 52 ligne/.test(err.message), err?.message);
+  await b2.exec("rollback").catch(() => {});
+  assert.equal(await compte(b2, "periode = 'week_end'"), PERIODE_ATTENDUES - 1 + 2, "rien modifié");
+});
+test("50. banc PGlite : nettoyage service-public — 12 actualités nommées retirées, les autres gardées, sauvegarde réutilisée, rejouable ; garde-fou", async () => {
+  const paires = [...lire(M_SP).matchAll(/\('([0-9a-f-]{36})'::uuid, '(https:[^']+)'\)/g)].map((m) => [m[1], m[2]]);
+  const prep = async (liste) => {
+    const b = await nouvelleBase();
+    await b.exec(DEPENDANCES); await b.exec(SQL);
+    const ins = (id, cle, source = "service_public") => b.query(`insert into public.invest_quotidien_elements (id, source_id, cle, titre, lien, rubrique, edition, periode)
+      values ($1, $2, $3, 'Titre', $3, 'lois', '2026-12-14', 'week_end')`, [id, source, cle]);
+    for (const [id, cle] of liste) await ins(id, cle);
+    await ins("00000000-0000-0000-0000-0000000000b1", "https://www.service-public.gouv.fr/particuliers/actualites/A18832"); // gardée
+    await ins("00000000-0000-0000-0000-0000000000b2", paires[0][1], "anil"); // même clé, autre source : jamais touchée
+    return b;
+  };
+  // La sauvegarde existe déjà (nettoyage Légifrance appliqué) : elle est réutilisée, ses lignes gardées.
+  const base = await prep(paires);
+  await base.exec(lire(M_SP).split("-- 2. Garde-fou")[0]); // seulement la création de la sauvegarde
+  await base.query(`insert into public.sauvegarde_20261214_quotidien_elements (id, source_id, cle, titre, lien, rubrique, periode, edition, cree_le)
+    values ('00000000-0000-0000-0000-0000000000d1', 'legifrance', 'JORFTEXT000055207752', 'Titre', 'https://www.legifrance.gouv.fr/x', 'lois', 'jour', '2026-12-14', now())`);
+  await base.exec(lire(M_SP));
+  const n = async (b, t, w = "true") => (await b.query(`select count(*)::int as n from public.${t} where ${w}`)).rows[0].n;
+  assert.deepEqual([await n(base, "invest_quotidien_elements"), await n(base, "sauvegarde_20261214_quotidien_elements", "source_id = 'service_public'"), await n(base, "sauvegarde_20261214_quotidien_elements", "source_id = 'legifrance'")], [2, SP_ATTENDUES, 1]);
+  assert.equal(await n(base, "invest_quotidien_elements", "cle like '%/A18832'"), 1, "l'actualité immobilière reste");
+  await base.exec(lire(M_SP));
+  assert.deepEqual([await n(base, "invest_quotidien_elements"), await n(base, "sauvegarde_20261214_quotidien_elements")], [2, SP_ATTENDUES + 1], "second passage : rien de plus");
+  refuse(await sous(base, "authenticated", J.admin, `select * from public.sauvegarde_20261214_quotidien_elements`), "42501");
+  // Base neuve (sauvegarde absente) : créée à l'identique.
+  const neuve = await prep(paires);
+  await neuve.exec(lire(M_SP));
+  assert.equal(await n(neuve, "sauvegarde_20261214_quotidien_elements"), SP_ATTENDUES);
+  // Garde-fou : 11 sur 12 = arrêt sans rien changer.
+  const b2 = await prep(paires.slice(1));
+  let err = null;
+  try { await b2.exec(lire(M_SP)); } catch (e) { err = e; }
+  assert.ok(err && /Nettoyage service-public arrêté : 11 ligne/.test(err.message), err?.message);
+  await b2.exec("rollback").catch(() => {});
+  assert.equal(await n(b2, "invest_quotidien_elements"), SP_ATTENDUES - 1 + 2, "rien supprimé");
+});
+
 // ── 4. Écran ───────────────────────────────────────────────────────────────────────────────────
 test("19. états de l'écran distincts ; un échec ou une lecture impossible n'est jamais « rien de nouveau » ni « pas d'actualité »", () => {
   const e = (k) => Q.etatCollecteBureau(LECTURES[k], MAINTENANT);
@@ -686,14 +935,18 @@ test("21. panneau des administrateurs (lecture seule) ; onglet « Quotidien » r
   assert.ok(t > j.indexOf("export const JOURNAL_MAJ"), "entrée « taux du mois » présente");
   assert.match(j.slice(j.lastIndexOf("date:", t), t), /date: "2026-12-14"/);
   assert.ok(j.includes("Source : Banque de France, publiée par la BCE — environ deux mois de décalage"));
-  // Taux de référence (14/12/2026) : entrée EN TÊTE du journal ; marché immobilier et presse juste après.
-  const d1 = j.indexOf("date:", j.indexOf("export const JOURNAL_MAJ")), d2 = j.indexOf("date:", d1 + 5), d3 = j.indexOf("date:", d2 + 5);
+  // Corrections de la page (14/12/2026) : entrée EN TÊTE du journal ; taux de référence, puis marché immobilier et presse.
+  const d0 = j.indexOf("date:", j.indexOf("export const JOURNAL_MAJ")), d1 = j.indexOf("date:", d0 + 5), d2 = j.indexOf("date:", d1 + 5), d3 = j.indexOf("date:", d2 + 5);
+  const cp = j.indexOf("badge « week-end » juste, service-public limité à l'immobilier, et « Voir plus d'articles » pour la presse");
+  assert.ok(cp > d0 && cp < d1, "entrée « corrections de la page » en tête du journal");
+  assert.match(j.slice(d0, cp), /date: "2026-12-14",\s+type: "correctif"/);
+  for (const m of ["publié un samedi ou un dimanche", "Loyers impayés et aides au logement", "Voir plus d'articles", "à valider"]) assert.ok(j.slice(d0, d1).includes(m), m);
   const tr = j.indexOf("le dernier taux immobilier publié (Crédit Logement / CSA) et l'Euribor 3 mois");
-  assert.ok(tr > d1 && tr < d2, "entrée « Crédit Logement et Euribor » en tête du journal");
+  assert.ok(tr > d1 && tr < d2, "entrée « Crédit Logement et Euribor » juste après");
   assert.match(j.slice(d1, tr), /date: "2026-12-14"/);
   for (const m of ["Source : Observatoire Crédit Logement / CSA", "Euribor du jour (site officiel EMMI)", "crédits marchands de biens"]) assert.ok(j.slice(d1, d2).includes(m), m);
   const mp = j.indexOf("les titres de la presse immobilière, avec leur photo");
-  assert.ok(mp > d2 && mp < d3, "entrée « presse et marché » juste après");
+  assert.ok(mp > d2 && mp < d3, "entrée « presse et marché » ensuite");
   assert.match(j.slice(d2, mp), /date: "2026-12-14"/);
 });
 
@@ -1136,7 +1389,7 @@ test("43. lecture de la page : trois lectures distinctes ; repli SANS image_url 
   assert.match(page, /return r\.error && colonneAbsente\(r\.error\) \? enLecture\(construire\(COLONNES\)\) : r;/);
   assert.match(page, /\.in\("source_id", idsFamille\("officielle"\)\)/);
   assert.match(page, /\.in\("source_id", idsFamille\("indicateur"\)\)/);
-  assert.match(page, /presse\("presse", 80\),\s+\]\)/);
+  assert.match(page, /presse\("presse", LECTURE_PRESSE_MAX\),\s+\]\)/);
   assert.ok(!/presse_locale|locale:/.test(page), "pas de lecture de presse locale");
   const { readdirSync, statSync } = require("node:fs");
   const fichiers = [];

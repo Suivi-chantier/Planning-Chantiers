@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-14",
+    type: "correctif",
+    titre: "Actualités immobilières : badge « week-end » juste, service-public limité à l'immobilier, et « Voir plus d'articles » pour la presse",
+    pages: [{ id: "actualites", label: "Actualités immobilières" }],
+    quoi: "Trois corrections sur la page « Actualités immobilières ». Le badge « week-end » n'apparaît plus que sur un texte publié un samedi ou un dimanche : jusqu'ici, le passage du lundi le mettait sur presque tout ce qui avait paru dans la semaine, du mardi au vendredi compris. Les actualités de service-public.fr sont triées comme celles du Journal officiel : seules restent celles qui parlent de logement, de location, de copropriété, d'urbanisme ou d'achat immobilier (par exemple « Loyers impayés et aides au logement : les règles vont évoluer ») ; les sujets sans rapport (tarifs des transports, tabac, soldes, timbres, retraites, procurations…) sont écartés. Enfin, la presse immobilière n'est plus coupée à 30 titres : les plus anciens de la semaine restent accessibles.",
+    comment: "Espace Invest → « Actualités immobilières ». En bas des titres de presse, le bouton « Voir plus d'articles » affiche les 30 suivants, autant de fois qu'il en reste (le nombre restant est indiqué sur le bouton). Si la page n'a pas pu lire tous les titres ou toutes les actualités de la semaine, elle le dit au lieu de les laisser disparaître. Les badges « week-end » déjà affichés à tort et les actualités de service-public hors sujet déjà enregistrées seront corrigés par une mise à jour de la base, à valider (avec une sauvegarde de ce qui est modifié ou retiré).",
+  },
+  {
+    date: "2026-12-14",
     type: "nouveaute",
     titre: "Actualités immobilières : le dernier taux immobilier publié (Crédit Logement / CSA) et l'Euribor 3 mois",
     pages: [{ id: "actualites", label: "Actualités immobilières" }],

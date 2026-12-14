@@ -13,13 +13,15 @@
 // après les actualités officielles, « La presse immobilière » (data-presse="presse") en cartes : visuel de l'éditeur chargé depuis SON adresse (referrerPolicy
 // no-referrer, chargement différé ; image absente ou cassée → visuel neutre Profero), titre, journal, date, lien dans
 // un nouvel onglet. Aucun texte d'article. Usage interne : cet écran n'existe que dans l'espace Invest collaborateurs.
+// Les cartes s'affichent par tranches de 30 : bouton « Voir plus d'articles (n restants) » (data-presse-voir-plus) tant
+// qu'il en reste ; la seule mémoire de l'écran est ce nombre de cartes visibles (cartesAffichees, module pur).
 //
 // Taux (décision de Matthieu du 14/12/2026) : « Taux du mois » liste ses sources (data-taux-source : Observatoire
 // Crédit Logement / CSA puis Banque de France via la BCE), chacune avec sa mention de source et son mois ; encart
 // « Euribor 3 mois » (data-euribor) : moyenne mensuelle BCE, mention de référence, bouton « Euribor du jour (site
 // officiel EMMI) » (nouvel onglet) et sa note. Aucune valeur quotidienne de l'EMMI n'est affichée.
 import React, { useState } from "react";
-import { TEXTES_ACTUALITES } from "./actualites.mjs";
+import { TEXTES_ACTUALITES, PRESSE_TRANCHE, cartesAffichees } from "./actualites.mjs";
 
 const ROUGE = "#dc2626", ORANGE = "#d97706", BLEU = "#3f6fd1";
 const COULEURS = { erreur: ROUGE, attention: ORANGE, info: BLEU };
@@ -67,8 +69,10 @@ function LigneTaux({ T, l }) {
 }
 
 function BlocPresse({ T, bloc, titre, famille, carte }) {
+  const [nbVisibles, setNbVisibles] = useState(PRESSE_TRANCHE);
   if (!bloc) return null;
   const couleur = COULEURS[bloc.ton];
+  const vue = cartesAffichees(bloc, nbVisibles);
   return (
     <section data-presse={famille} data-presse-etat={bloc.erreur ? "erreur" : bloc.vide ? "vide" : "titres"} style={{ marginBottom: 22 }}>
       <h2 style={{ fontSize: 13, fontWeight: 800, letterSpacing: 1, textTransform: "uppercase", color: T.accent || BLEU, margin: "0 0 6px" }}>{titre}</h2>
@@ -80,9 +84,9 @@ function BlocPresse({ T, bloc, titre, famille, carte }) {
           {bloc.lignes.map((l, i) => <div key={i}>{l}</div>)}
         </div>
       )}
-      {bloc.cartes.length > 0 && (
-        <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: 12 }}>
-          {bloc.cartes.map((c, i) => (
+      {vue.cartes.length > 0 && (
+        <ul data-presse-cartes={vue.cartes.length} style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: 12 }}>
+          {vue.cartes.map((c, i) => (
             <li key={`${c.lien}-${i}`} style={{ ...carte, padding: 0, overflow: "hidden" }}>
               <a href={c.lien} target="_blank" rel="noopener noreferrer" style={{ color: T.text, textDecoration: "none", display: "flex", flexDirection: "column", height: "100%" }}>
                 <div style={{ aspectRatio: "16 / 9", width: "100%", background: MARINE, overflow: "hidden" }}><Visuel image={c.image} journal={c.journal} /></div>
@@ -96,6 +100,13 @@ function BlocPresse({ T, bloc, titre, famille, carte }) {
             </li>
           ))}
         </ul>
+      )}
+      {vue.bouton && (
+        <button type="button" data-presse-voir-plus={vue.restantes} onClick={() => setNbVisibles(vue.bouton.suivant)}
+          style={{ display: "block", width: "100%", marginTop: 12, minHeight: 44, padding: "10px 14px", borderRadius: 10, border: `1px solid ${T.accent || BLEU}`,
+            background: "transparent", color: T.accent || BLEU, fontWeight: 700, fontSize: 14, cursor: "pointer" }}>
+          {vue.bouton.libelle}
+        </button>
       )}
     </section>
   );

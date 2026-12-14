@@ -21,6 +21,11 @@
 // Visuel et nom du journal : colonnes image_url et journal de la migration 20261214130000_quotidien_visuels.sql. Tant
 // qu'elle n'est pas appliquée, le job le détecte au début du passage (lecture de ces deux colonnes refusée) et
 // enregistre les éléments SANS ces deux champs (titre et lien seulement) ; le résumé du passage le dit (« visuels »).
+//
+// Période (correction du 14/12/2026) : « week_end » SEULEMENT pour un élément publié un samedi ou un dimanche (date de
+// publication, jour de Paris), quel que soit le jour du passage ; sans date (taux, INSEE) = « jour ». Le job la
+// recalcule par Q.periodeElement juste avant l'écriture : aucune autre règle ne peut s'y glisser. Le passage du lundi
+// ne classe donc plus « week_end » les textes publiés du lundi au vendredi précédents.
 
 const DELAI_MS = 20000;
 // Sources paginées (Légifrance, Judilibre) : on lit les pages suivantes tant qu'il en reste, dans la limite de
@@ -154,7 +159,7 @@ async function passageCollecte(supabase, outils) {
     let { statut, motif } = r;
     let nouveaux = 0;
     if (statut === "reussie" && r.elements.length) {
-      const lignes = r.elements.map((el) => ({ ...(visuels ? el : sansVisuels(el)), passage_id: passage.id }));
+      const lignes = r.elements.map((el) => ({ ...(visuels ? el : sansVisuels(el)), periode: Q.periodeElement(el.date_publication), passage_id: passage.id }));
       const { data, error } = await supabase.from("invest_quotidien_elements")
         .upsert(lignes, { onConflict: "source_id,cle", ignoreDuplicates: true }).select("id");
       if (error) { statut = "echec"; motif = Q.motifEchec(`éléments lus mais non enregistrés : ${error.message}`); }
