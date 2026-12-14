@@ -185,7 +185,7 @@ Statuts : à faire, en cours, en attente de Matthieu, en ligne, bloquée, abando
 | 15e | Indicateurs INSEE + presse immobilière avec visuels (Figaro, BFM, 20 Minutes, Journal de l'Agence) | en ligne | migration additive (20261214140823) | 17/17 sources lues ; 72 éléments, 26 visuels | #661 |
 | 15f | Taux Crédit Logement / CSA + Euribor 3 mois (moyenne BCE) + bouton EMMI | en ligne | auto | 19/19 sources ; 3,66 % (nov.) et 2,79 % (nov.) collectés | #663 |
 | 15g | Corrections : étiquette week-end, tri service-public, « Voir plus » | en ligne | réécriture sauvegardée | essai annulé conforme ; 53 étiquettes corrigées (`sauvegarde_20261214_quotidien_periode`), 12 textes retirés (`sauvegarde_20261214_quotidien_elements`, 56 lignes au total) ; 62 éléments ; passage réel 19/19 | #665 |
-| 16 | Quotidien : brouillons rédigés par l'IA prêts à 7 h ; file de validation (conseiller ou Matthieu selon la rubrique) | à faire | auto + migration additive | aucun article publié sans validation ; un article de loi ne peut pas être validé par un conseiller | |
+| 16 | Quotidien : brouillons rédigés par l'IA prêts à 7 h ; file de validation (conseiller ou Matthieu selon la rubrique) | en attente de François | arrêt (droits : fonction SECURITY DEFINER) | aucun article publié sans validation ; un article de loi ne peut pas être validé par un conseiller ; PR verte (18/18), migration `20261214180000_quotidien_brouillons.sql` non appliquée | #668 |
 | 17 | Quotidien : rubrique dans le portail | à faire | auto | | |
 | 17b | Quotidien : rubrique « Actualités » sur www.groupe-profero.com (dépôt `profero-site`) | à faire | arrêt (page publique) | seuls les articles validés sont publics ; page lisible par les moteurs de recherche | |
 | — | **Démonstration étape 8 — fin de projet** | à faire | arrêt | | |
@@ -1102,6 +1102,28 @@ service-public, 62 éléments. Passage réel ensuite : 19/19 sources, 0 nouveau
 « Chèque énergie » et « Ce qui change en décembre 2026 » (un mot-clé suffirait
 à les garder si Matthieu le souhaite).
 
-**Prochaine étape pour la session qui reprend :** tâche
-16 (brouillons à 7 h, envoyés à la seule adresse Profero de Matthieu ; exclure la
-presse et la famille « reference » de la matière des articles).
+### Tâche 16 — brouillons IA (14/12/2026, en attente de Matthieu)
+
+PR #668 verte (18/18), non fusionnée ; migration
+`20261214180000_quotidien_brouillons.sql` non appliquée. Elle crée deux tables
+(`invest_quotidien_redactions`, `invest_quotidien_articles`, policy restrictive,
+lecture `invest_peut_voir('actualites')`, écriture service_role seulement), le
+job pg_cron `quotidien_brouillons` (6 h 45 Paris, jours ouvrés) et la fonction
+SECURITY DEFINER `invest_quotidien_decider_article` (seule voie pour valider ou
+refuser ; ne touche jamais `invest_dossier_etapes`). E-mail figé sur
+matthieu.fumoleau@groupe-profero.com (sujet « [Essai interne] »), contrôle
+`verif-quotidien-brouillons`. Matière : sources officielles et INSEE, sans presse
+ni « reference ». IA : SDK Anthropic et clé déjà en place, coupe-circuit et
+plafond mensuel de `api/ai.js`.
+
+Arrêt obligatoire (droits). Question posée à Matthieu : accord pour la fonction
+de validation, avec ces règles — lois, fiscalité, jurisprudence validées par
+Matthieu seul (les autres administrateurs ne le peuvent pas) ; taux, conditions
+bancaires et marché validables aussi par les rôles Invest conseiller,
+commercial, direction, admin, super_admin (aucun compte n'a le rôle
+« conseiller » ; les conseillers sont en « commercial »).
+
+**Prochaine étape pour la session qui reprend :** noter la réponse de Matthieu ;
+si accord : fusionner #668, appliquer la migration (vérifications additive +
+fonction), essai manuel `?job=quotidien_brouillons&declencheur=manuel`, vérifier
+l'e-mail reçu par Matthieu seul. Puis tâche 17.
