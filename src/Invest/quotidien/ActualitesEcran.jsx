@@ -4,7 +4,8 @@
 // larges ; sur ordinateur la colonne est simplement plafonnée en largeur.
 //
 // États distincts à l'écran (attribut data-actualites) : chargement, base_pas_a_jour, erreur, jamais, interrompu,
-// en_cours, en_retard, aucune_nouveaute, actualites. Le panneau technique des administrateurs arrive en `panneauAdmin`
+// en_cours, en_retard, aucune_nouveaute, actualites. Encart « Taux du mois » en tête des contenus (data-taux-du-mois)
+// quand un élément de la rubrique taux existe, ou en erreur si sa lecture a échoué. Le panneau technique des administrateurs arrive en `panneauAdmin`
 // (élément React ou null) : il n'est rendu que si l'écran parent l'a fourni (rôle administrateur Invest).
 import React from "react";
 import { TEXTES_ACTUALITES } from "./actualites.mjs";
@@ -34,6 +35,26 @@ export default function ActualitesEcran({ T, etat, panneauAdmin = null, onActual
         style={{ ...carte, marginBottom: 16, borderLeft: `4px solid ${couleur || T.border}`, background: couleur ? `${couleur}14` : (T.surface || T.card) }}>
         {e.entete.map((l, i) => <div key={i} style={{ color: i === 0 && couleur ? couleur : T.text, fontWeight: i === 0 && couleur ? 700 : 400, marginTop: i ? 4 : 0 }}>{l}</div>)}
       </div>
+
+      {e.taux && (
+        <section data-taux-du-mois={e.taux.erreur ? "erreur" : "valeur"} role={e.taux.erreur ? "alert" : undefined}
+          style={{ ...carte, marginBottom: 20, borderLeft: `4px solid ${e.taux.erreur ? ROUGE : (T.accent || BLEU)}` }}>
+          <h2 style={{ fontSize: 13, fontWeight: 800, letterSpacing: 1, textTransform: "uppercase", color: e.taux.erreur ? ROUGE : (T.accent || BLEU), margin: "0 0 8px" }}>{TEXTES_ACTUALITES.tauxTitre}</h2>
+          {e.taux.erreur ? <div style={{ color: ROUGE }}>{e.taux.erreur}</div> : (
+            <>
+              <a href={e.taux.lien} target="_blank" rel="noopener noreferrer"
+                style={{ color: T.text, fontWeight: 700, textDecoration: "none", display: "block", fontSize: 16 }}>
+                {e.taux.titre} <span aria-hidden style={{ color: T.accent || BLEU }}>↗</span>
+              </a>
+              {e.taux.resume && <div style={{ color: T.textSub || T.textMuted, fontSize: 13.5, marginTop: 4 }}>{e.taux.resume}</div>}
+              <div style={{ color: T.textMuted, fontSize: 12, marginTop: 6, display: "flex", flexWrap: "wrap", gap: "4px 10px" }}>
+                <span data-taux-mention>{e.taux.mention}</span>
+                <a href={e.taux.lien} target="_blank" rel="noopener noreferrer" style={{ color: T.accent || BLEU }}>Lire à la source</a>
+              </div>
+            </>
+          )}
+        </section>
+      )}
 
       {e.sections.map((s) => (
         <section key={s.titre} style={{ marginBottom: 20 }}>

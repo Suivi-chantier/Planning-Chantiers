@@ -12,8 +12,8 @@
 // absente). Une source en échec n'arrête pas les autres. Aucune clé n'est écrite dans un motif.
 //
 // Clés (variables d'environnement Vercel, toutes facultatives — absentes = source « non configurée ») :
-//   WEBSTAT_API_KEY                       Banque de France, Webstat
 //   PISTE_CLIENT_ID, PISTE_CLIENT_SECRET  Légifrance et Judilibre (application PISTE)
+// La Banque de France (taux des crédits immobiliers) est lue sans clé sur le portail de données de la BCE.
 
 const DELAI_MS = 20000;
 // Sources paginées (Légifrance, Judilibre) : on lit les pages suivantes tant qu'il en reste, dans la limite de
@@ -70,7 +70,6 @@ async function collecterSource(source, outils) {
   try {
     const rq = Q.requeteSource(source, { edition });
     const entetes = {};
-    if (rq.auth === "webstat") entetes.Authorization = `Apikey ${env.WEBSTAT_API_KEY}`;
     if (rq.auth === "piste") {
       if (!piste.jeton) piste.jeton = jetonPiste(env, telecharger);
       entetes.Authorization = `Bearer ${await piste.jeton}`;

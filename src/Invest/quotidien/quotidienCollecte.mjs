@@ -20,20 +20,25 @@ export const LONGUEURS = { titre: 300, resume: 600, lien: 600, cle: 300, motif: 
 
 const MOTS_IMMOBILIER = /logement|loyer|immobili|construction|b[âa]timent|foncier|habitat|copropri|indice de r[ée]f[ée]rence des loyers|\bIRL\b|\bICC\b|\bILAT\b|permis de construire|mises? en chantier/i;
 
-// Codes de série Webstat : À CONFIRMER au moment de l'inscription (format de l'API non vérifiable sans clé).
-// Si le code ne renvoie aucune observation, la collecte est un ÉCHEC « série introuvable » (jamais « rien de nouveau »).
-export const SERIES_WEBSTAT = [
-  { code: "MIR1.M.FR.B.A22.A.R.A.2254U6.EUR.N", libelle: "Taux moyen des crédits nouveaux à l'habitat aux particuliers" },
-];
+// Taux des crédits immobiliers : statistique mensuelle de la Banque de France (taux d'intérêt des banques, « MIR »),
+// publiée en libre accès, sans clé, par le portail de données de la BCE (décision de Matthieu du 14/12/2026 : remplace
+// l'ancienne source à clé, inaccessible). Série relevée en réel le 14/12/2026 : taux annuel moyen des NOUVEAUX crédits à l'habitat
+// accordés aux particuliers en France, toutes durées de fixation du taux. Si la série ne renvoie aucune observation, la
+// collecte est un ÉCHEC « série introuvable » (jamais « rien de nouveau »).
+export const SERIE_BCE_TAUX = {
+  code: "MIR.M.FR.B.A2C.A.R.A.2250.EUR.N",
+  libelle: "Taux moyen des crédits immobiliers en France",
+  page: "https://data.ecb.europa.eu/data/datasets/MIR/MIR.M.FR.B.A2C.A.R.A.2250.EUR.N",
+};
+export const OBSERVATIONS_BCE = 3; // les 3 derniers mois : la valeur nouvelle et la précédente pour la variation
 
 /**
  * Catalogue des sources. `cles` : variables d'environnement (côté Vercel) nécessaires ; vide = source ouverte.
  * `verifie` : format relevé sur la vraie source le 11/12/2026 (true) ou documenté mais non vérifiable sans clé (false).
  */
 export const SOURCES_QUOTIDIEN = [
-  { id: "banque_de_france", nom: "Banque de France — Webstat (taux des crédits à l'habitat)", rubrique: "taux", format: "webstat",
-    site: "https://webstat.banque-france.fr/", cles: ["WEBSTAT_API_KEY"], verifie: false,
-    inscription: "compte et clé d'API Webstat (webstat.banque-france.fr, gratuit)" },
+  { id: "banque_de_france", nom: "Banque de France (via BCE) — taux moyen des nouveaux crédits immobiliers aux particuliers", rubrique: "taux", format: "bce_csv",
+    site: "https://data.ecb.europa.eu/", cles: [], verifie: true },
   { id: "legifrance", nom: "Légifrance — Journal officiel (textes logement, bail, urbanisme)", rubrique: "lois", format: "legifrance",
     site: "https://www.legifrance.gouv.fr/", cles: ["PISTE_CLIENT_ID", "PISTE_CLIENT_SECRET"], verifie: true,
     inscription: "application PISTE (piste.gouv.fr, gratuit) abonnée à l'API Légifrance",
@@ -221,26 +226,74 @@ export function parserAnil(html) {
 const lireJson = (texte, nom) => {
   try { return typeof texte === "string" ? JSON.parse(texte) : texte; } catch { throw new ErreurFormat(`réponse ${nom} illisible (JSON attendu)`); }
 };
+/** Lecteur CSV (RFC 4180) : champs entre guillemets (virgules et "" doublés compris), fins de ligne CRLF ou LF. */
+export function lireCsv(texte) {
+  const t = String(texte ?? "").replace(/^\uFEFF/, "");
+  const lignes = [];
+  let ligne = [], champ = "", guillemets = false;
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (guillemets) {
+      if (c === '"' && t[i + 1] === '"') { champ += '"'; i++; }
+      else if (c === '"') guillemets = false;
+      else champ += c;
+    } else if (c === '"') guillemets = true;
+    else if (c === ",") { ligne.push(champ); champ = ""; }
+    else if (c === "\n" || c === "\r") {
+      if (c === "\r" && t[i + 1] === "\n") i++;
+      ligne.push(champ); lignes.push(ligne); ligne = []; champ = "";
+    } else champ += c;
+  }
+  if (guillemets) throw new ErreurFormat("réponse CSV coupée (guillemet non fermé)");
+  if (champ !== "" || ligne.length) { ligne.push(champ); lignes.push(ligne); }
+  return lignes.filter((l) => l.some((x) => x.trim() !== ""));
+}
+const NOMS_MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+/** « 2026-10 » → « octobre 2026 ». */
+export const moisFr = (periode) => { const [a, m] = String(periode).split("-").map(Number); return `${NOMS_MOIS[m - 1]} ${a}`; };
+const centiemes = (n) => `${Math.trunc(Math.abs(n) / 100)},${String(Math.abs(n) % 100).padStart(2, "0")}`;
 /**
- * Webstat (API « explore v2.1 », format NON VÉRIFIÉ sans clé) : { results: [{ series_key, time_period, obs_value }] }.
- * Aucune observation = ÉCHEC « série introuvable » (un code de série faux ne doit jamais passer pour « rien de nouveau »).
+ * Variation sur un mois, calculée sur les valeurs AFFICHÉES (arrondies au centième) pour que le titre reste cohérent :
+ * « +0,04 point », « -0,25 point », « +2,10 points », « stable ».
  */
-export function parserWebstat(texte, serie = SERIES_WEBSTAT[0]) {
-  const j = lireJson(texte, "Webstat");
-  if (!j || !Array.isArray(j.results)) throw new ErreurFormat("réponse Webstat inattendue (liste « results » absente)");
-  const obs = j.results.filter((r) => r && r.obs_value !== null && r.obs_value !== undefined && r.obs_value !== "" && Number.isFinite(Number(r.obs_value)) && (r.time_period || r.time_period_start));
-  if (!obs.length) throw new ErreurFormat(`série Webstat introuvable ou vide : ${serie.code} (code de série à vérifier)`);
-  return obs.map((r) => {
-    const periode = String(r.time_period || r.time_period_start).slice(0, 10);
-    const valeur = Number(r.obs_value).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    return {
-      titre: `${serie.libelle} — ${periode} : ${valeur} %`, lien: "https://webstat.banque-france.fr/",
-      description: `Série Webstat ${serie.code}, période ${periode}, valeur publiée ${valeur} % (Banque de France).`,
-      // Pas de date de publication dans l'observation (la période n'en est pas une : un taux mensuel paraît plusieurs
-      // semaines après) : l'élément n'est donc jamais écarté comme « ancien » ; l'unicité série × période suffit.
-      date: "", guid: `${serie.code}|${periode}`, categorie: "",
-    };
-  });
+export function variationPoints(valeur, precedente) {
+  const d = Math.round(valeur * 100) - Math.round(precedente * 100);
+  if (d === 0) return "stable";
+  return `${d > 0 ? "+" : "-"}${centiemes(d)} ${Math.abs(d) >= 200 ? "points" : "point"}`;
+}
+/**
+ * Portail de données de la BCE, format « csvdata » (relevé en réel le 14/12/2026) : une ligne d'en-tête (KEY, FREQ, …,
+ * TIME_PERIOD, OBS_VALUE, …, TITLE, …) puis une ligne par mois. On publie UN élément : le dernier mois, avec sa
+ * variation sur le mois précédent. Clé « <série>:<AAAA-MM> » : un mois n'est enregistré qu'une fois.
+ * Date de publication : la BCE n'en donne pas (TIME_PERIOD est le mois MESURÉ, publié environ deux mois plus tard) ;
+ * on n'en invente pas : date vide → l'élément n'est jamais écarté par la fenêtre de 7 jours, et c'est la clé qui
+ * empêche de le réenregistrer ; la nouveauté du mois apparaît donc une seule fois, au passage qui la découvre.
+ * Réponse vide, CSV sans les colonnes attendues, autre série, mois ou valeur illisibles = ÉCHEC avec motif.
+ */
+export function parserBceCsv(texte, serie = SERIE_BCE_TAUX) {
+  if (!String(texte ?? "").trim()) throw new ErreurFormat("réponse vide de la BCE (série introuvable ou service indisponible)");
+  const lignes = lireCsv(texte);
+  const entete = (lignes[0] || []).map((x) => x.trim());
+  const [iCle, iMois, iValeur] = ["KEY", "TIME_PERIOD", "OBS_VALUE"].map((n) => entete.indexOf(n));
+  if (iCle < 0 || iMois < 0 || iValeur < 0) throw new ErreurFormat("réponse BCE illisible (CSV attendu avec les colonnes KEY, TIME_PERIOD et OBS_VALUE)");
+  const obs = lignes.slice(1).map((l) => {
+    const cle = String(l[iCle] ?? "").trim(), mois = String(l[iMois] ?? "").trim(), brut = String(l[iValeur] ?? "").trim();
+    if (cle !== serie.code) throw new ErreurFormat(`réponse BCE inattendue : série « ${cle || "vide"} » au lieu de ${serie.code}`);
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(mois)) throw new ErreurFormat(`réponse BCE inattendue : mois illisible « ${mois || "vide"} »`);
+    if (!/^-?\d+(\.\d+)?$/.test(brut)) throw new ErreurFormat(`réponse BCE inattendue : valeur non numérique pour ${moisFr(mois)} (« ${brut || "vide"} »)`);
+    return { mois, valeur: Number(brut) };
+  }).sort((a, b) => a.mois.localeCompare(b.mois));
+  if (!obs.length) throw new ErreurFormat(`série BCE introuvable ou vide : ${serie.code}`);
+  const der = obs[obs.length - 1], prec = obs.length > 1 ? obs[obs.length - 2] : null;
+  const fmt = (v) => `${v < 0 ? "-" : ""}${centiemes(Math.round(v * 100))}`;
+  const variation = prec ? variationPoints(der.valeur, prec.valeur) : null;
+  const suffixe = variation === null ? "variation sur un mois non disponible" : variation === "stable" ? "stable sur un mois" : `${variation} sur un mois`;
+  return [{
+    titre: `${serie.libelle} — ${moisFr(der.mois)} : ${fmt(der.valeur)} % (${suffixe})`,
+    lien: serie.page,
+    description: `Statistique mensuelle de la Banque de France publiée par la BCE (série ${serie.code}) : taux moyen des nouveaux crédits à l'habitat accordés aux particuliers en France, ${moisFr(der.mois)} : ${fmt(der.valeur)} %${prec ? ` ; ${moisFr(prec.mois)} : ${fmt(prec.valeur)} %` : ""}.`,
+    date: "", guid: `${serie.code}:${der.mois}`, categorie: "",
+  }];
 }
 /** Légifrance, recherche dans le fonds JORF (format documenté, NON VÉRIFIÉ sans clé). */
 export function parserLegifrance(texte) {
@@ -265,7 +318,7 @@ export function parserJudilibre(texte) {
     date: r?.decision_date || "", guid: String(r?.id || ""), categorie: r?.solution || "",
   }));
 }
-export const PARSEURS = { rss: parserRss, html_service_public: parserServicePublic, html_anil: parserAnil, webstat: parserWebstat, legifrance: parserLegifrance, judilibre: parserJudilibre };
+export const PARSEURS = { rss: parserRss, html_service_public: parserServicePublic, html_anil: parserAnil, bce_csv: parserBceCsv, legifrance: parserLegifrance, judilibre: parserJudilibre };
 
 // ── Requêtes (construites ici, envoyées par le job ; l'authentification est ajoutée par le job) ─────────────
 export const PISTE_JETON = "https://oauth.piste.gouv.fr/api/oauth/token";
@@ -284,10 +337,9 @@ export function requeteSource(source, { edition, page = 1 }) {
   const taille = source.pagination?.taille || 50;
   const p = Number.isInteger(page) && page >= 1 ? page : 1;
   switch (source.format) {
-    case "webstat": {
-      const s = SERIES_WEBSTAT[0];
-      const q = new URLSearchParams({ where: `series_key="${s.code}"`, order_by: "time_period_start desc", limit: "3" });
-      return { url: `https://webstat.banque-france.fr/api/explore/v2.1/catalog/datasets/observations/records?${q}`, methode: "GET", auth: "webstat" };
+    case "bce_csv": {
+      const [flux, ...reste] = SERIE_BCE_TAUX.code.split(".");
+      return { url: `https://data-api.ecb.europa.eu/service/data/${flux}/${reste.join(".")}?lastNObservations=${OBSERVATIONS_BCE}&format=csvdata`, methode: "GET", auth: null };
     }
     case "legifrance":
       return { url: "https://api.piste.gouv.fr/dila/legifrance/lf-engine-app/search", methode: "POST", auth: "piste", corps: {

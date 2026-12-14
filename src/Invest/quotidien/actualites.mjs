@@ -41,6 +41,9 @@ export const TEXTES_ACTUALITES = {
   weekEnd: "week-end",
   dateInconnue: "Date de publication non indiquée par la source",
   panneauAdmin: "État des sources (administrateurs)",
+  tauxTitre: "Taux du mois",
+  tauxMentionBdf: "Source : Banque de France, publiée par la BCE — environ deux mois de décalage",
+  tauxErreur: "Taux du mois : lecture impossible pour le moment (cela ne veut pas dire qu'il n'y a pas de nouvelle valeur).",
 };
 
 const JOURS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
@@ -112,13 +115,36 @@ function versElement(e) {
 }
 
 /**
+ * Encart « Taux du mois » (décision de Matthieu du 14/12/2026) : le dernier élément de la rubrique taux, lu à part
+ * (`lectureTaux` = {data, error}, sans limite de fenêtre : une statistique mensuelle n'est collectée qu'une fois par
+ * mois) et, à défaut de cette lecture, parmi les éléments de la semaine. Le plus récent = édition puis clé décroissantes
+ * (la clé Banque de France finit par le mois « AAAA-MM »). Retour : null si aucun élément taux n'existe ; { erreur }
+ * si la lecture a échoué (jamais confondu avec « pas de taux ») ; sinon l'élément et la mention de source.
+ */
+export function tauxDuMois(lectureTaux, elements = []) {
+  if (lectureTaux?.error) return { erreur: TEXTES_ACTUALITES.tauxErreur };
+  const lignes = [...(Array.isArray(lectureTaux?.data) ? lectureTaux.data : []), ...(Array.isArray(elements) ? elements : [])]
+    .filter((e) => e && e.rubrique === "taux")
+    .sort((a, b) => String(b.edition || "").localeCompare(String(a.edition || "")) || String(b.cle || "").localeCompare(String(a.cle || "")));
+  for (const e of lignes) {
+    const el = versElement(e);
+    if (!el) continue;
+    const mention = e.source_id === "banque_de_france" ? TEXTES_ACTUALITES.tauxMentionBdf : `Source : ${el.source}`;
+    return { titre: el.titre, resume: el.resume, lien: el.lien, source: el.source, mention };
+  }
+  return null;
+}
+
+/**
  * État de la page. `lecture` = { passages: {data, error}, collectes: {data, error}, elements: {data, error} }
- * (undefined pendant le chargement) ; `maintenant` (Date ou ISO) est fourni par l'écran.
- * Retour : { etat, ton, titre, entete: [lignes], nonLues, sections: [{ titre, groupes: [{ rubrique, libelle, elements }] }] }.
+ * (undefined pendant le chargement), plus `taux` facultatif ({data, error} : dernier élément de la rubrique taux) ;
+ * `maintenant` (Date ou ISO) est fourni par l'écran.
+ * Retour : { etat, ton, titre, entete: [lignes], nonLues, taux, sections: [{ titre, groupes: [{ rubrique, libelle, elements }] }] }.
+ * L'élément montré dans l'encart « Taux du mois » n'est pas répété dans les sections.
  */
 export function etatActualites(lecture, maintenant) {
   const T = TEXTES_ACTUALITES;
-  const base = { titre: T.titre, entete: [], nonLues: 0, sections: [] };
+  const base = { titre: T.titre, entete: [], nonLues: 0, taux: null, sections: [] };
   if (lecture === undefined) return { ...base, etat: "chargement", ton: "neutre", entete: [T.chargement] };
   const parts = ["passages", "collectes", "elements"].map((k) => lecture?.[k]);
   const err = parts.map((p) => (!p ? { message: "lecture absente" } : p.error)).find(Boolean);
@@ -132,14 +158,16 @@ export function etatActualites(lecture, maintenant) {
 
   const aujourdhui = jourParis(maintenant);
   const debut = aujourdhui ? ajouterJours(aujourdhui, -FENETRE_SEMAINE_JOURS) : null;
-  const elements = (Array.isArray(lecture.elements.data) ? lecture.elements.data : [])
-    .filter((e) => !debut || !e.edition || e.edition >= debut)
-    .map(versElement).filter(Boolean);
+  const bruts = (Array.isArray(lecture.elements.data) ? lecture.elements.data : [])
+    .filter((e) => !debut || !e.edition || e.edition >= debut);
+  const elements = bruts.map(versElement).filter(Boolean);
+  const taux = tauxDuMois(lecture.taux, bruts);
   const duJour = elements.filter((e) => e.edition === p.edition);
   const avant = elements.filter((e) => e.edition !== p.edition);
+  const horsEncart = (liste) => (taux?.lien ? liste.filter((e) => !(e.lien === taux.lien && e.titre === taux.titre)) : liste);
   const sections = [];
-  if (duJour.length) sections.push({ titre: `${T.sectionEdition} ${jourLong(p.edition)}`, groupes: grouperParRubrique(duJour) });
-  if (avant.length) sections.push({ titre: T.sectionSemaine, groupes: grouperParRubrique(avant) });
+  if (horsEncart(duJour).length) sections.push({ titre: `${T.sectionEdition} ${jourLong(p.edition)}`, groupes: grouperParRubrique(horsEncart(duJour)) });
+  if (horsEncart(avant).length) sections.push({ titre: T.sectionSemaine, groupes: grouperParRubrique(horsEncart(avant)) });
 
   const nonLues = sourcesNonLues(p, collectes);
   const minutes = (new Date(maintenant).getTime() - new Date(p.debut_le).getTime()) / 60000;
@@ -172,5 +200,5 @@ export function etatActualites(lecture, maintenant) {
     entete.push(ligneNonLues(nonLues));
     if (ton === "neutre") ton = "attention";
   }
-  return { ...base, etat, ton, entete, nonLues, sections };
+  return { ...base, etat, ton, entete, nonLues, taux, sections };
 }

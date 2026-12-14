@@ -54,7 +54,8 @@ Matthieu (projet `docs/projets/portail-client-invest.md`, tâches 15 à 17b).
 
 Sources officielles, citées avec lien et date :
 
-- Banque de France / Webstat (taux, crédit)
+- Banque de France, statistiques publiées par la BCE sur data.ecb.europa.eu
+  (taux des crédits immobiliers)
 - Légifrance et Journal officiel (textes de loi, décrets)
 - Judilibre (décisions de la Cour de cassation et des juridictions)
 - BOFiP (doctrine fiscale)

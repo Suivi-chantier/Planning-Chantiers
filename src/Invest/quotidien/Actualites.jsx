@@ -24,14 +24,17 @@ export default function Actualites({ T, profil }) {
     const instant = new Date().toISOString();
     const depuis = debutFenetre(instant);
     let elements = supabase.from("invest_quotidien_elements")
-      .select("source_id,titre,lien,resume,date_publication,rubrique,periode,edition,cree_le")
+      .select("source_id,cle,titre,lien,resume,date_publication,rubrique,periode,edition,cree_le")
       .order("edition", { ascending: false }).order("date_publication", { ascending: false, nullsFirst: false }).limit(200);
     if (depuis) elements = elements.gte("edition", depuis);
     Promise.all([
       enLecture(supabase.from("invest_quotidien_passages").select("id,edition,statut,debut_le,fin_le").order("debut_le", { ascending: false }).limit(1)),
       enLecture(supabase.from("invest_quotidien_collectes").select("passage_id,source_id,statut,cree_le").order("cree_le", { ascending: false }).limit(SOURCES_QUOTIDIEN.length * 3)),
       enLecture(elements),
-    ]).then(([passages, collectes, els]) => { if (actif) { setMaintenant(instant); setLecture({ passages, collectes, elements: els }); } });
+      // Encart « Taux du mois » : dernier élément de la rubrique taux, hors fenêtre de la semaine (statistique mensuelle).
+      enLecture(supabase.from("invest_quotidien_elements").select("source_id,cle,titre,lien,resume,date_publication,rubrique,periode,edition")
+        .eq("rubrique", "taux").order("edition", { ascending: false }).order("cle", { ascending: false }).limit(1)),
+    ]).then(([passages, collectes, els, taux]) => { if (actif) { setMaintenant(instant); setLecture({ passages, collectes, elements: els, taux }); } });
     return () => { actif = false; };
   }, [rev]);
   const etat = etatActualites(lecture, maintenant);

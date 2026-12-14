@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-14",
     type: "amelioration",
+    titre: "Actualités immobilières : le taux moyen des crédits immobiliers du mois, en tête de page",
+    pages: [{ id: "actualites", label: "Actualités immobilières" }],
+    quoi: "Le taux moyen des nouveaux crédits immobiliers accordés aux particuliers en France, calculé chaque mois par la Banque de France, est maintenant lu automatiquement, sans inscription ni clé d'accès : il est publié en libre accès par la Banque centrale européenne. L'ancienne source, qui demandait un compte et une clé auxquels nous ne parvenions pas à nous connecter, est abandonnée. Chaque nouveau mois apparaît une seule fois, avec la valeur et l'écart avec le mois précédent, par exemple « octobre 2026 : 3,23 % (+0,04 point sur un mois) ».",
+    comment: "Espace Invest → « Actualités immobilières » : un encart « Taux du mois » s'affiche en haut des actualités dès qu'une valeur a été collectée, avec un lien vers la série officielle et la mention « Source : Banque de France, publiée par la BCE — environ deux mois de décalage » (la valeur d'octobre paraît en décembre). Si la source ne répond pas ou renvoie une réponse illisible, le repli « État des sources » des administrateurs l'indique « source indisponible », jamais « rien de nouveau ».",
+  },
+  {
+    date: "2026-12-14",
+    type: "amelioration",
     titre: "Actualités immobilières : seulement les textes du Journal officiel qui parlent d'immobilier",
     pages: [{ id: "actualites", label: "Actualités immobilières" }],
     quoi: "Depuis que Légifrance répond, la page « Actualités immobilières » recevait tout le Journal officiel : avis de vacance d'emploi, nominations, concours, délégations de signature, crédits budgétaires, comptes rendus parlementaires… au milieu de rares textes utiles. L'application ne garde plus que les textes qui touchent l'immobilier : logement, bail et loyers, copropriété, urbanisme et permis de construire, construction, rénovation énergétique (DPE, certificats d'économies d'énergie, MaPrimeRénov'), aides à la pierre, fiscalité immobilière (taxe foncière, IFI, plus-values, droits de mutation), crédit immobilier et taux d'usure, notaires. Sur les 50 textes reçus au premier passage, 6 sont gardés (par exemple le décret sur les autorisations d'urbanisme, celui sur la dispense de formalités d'urbanisme après une catastrophe, la loi sur l'adaptation au changement climatique et l'assurance). Les décisions de justice restent limitées à la 3e chambre civile de la Cour de cassation (baux, copropriété, construction, vente immobilière).",
