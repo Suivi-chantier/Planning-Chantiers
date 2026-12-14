@@ -6,14 +6,15 @@
 // n'est rendu QUE pour le rôle administrateur Invest.
 //
 // Marché et presse (14/12/2026) : trois lectures distinctes — sources officielles (fenêtre de 7 jours), presse
-// immobilière nationale (7 jours, plafonnée), indicateurs INSEE (sans fenêtre). Les colonnes image_url et
+// immobilière nationale (7 jours, jusqu'à LECTURE_PRESSE_MAX titres, affichés par tranches de 30 avec « Voir plus
+// d'articles »), indicateurs INSEE (sans fenêtre). Plafond de lecture atteint = la page le dit. Les colonnes image_url et
 // journal n'existent qu'après la migration 20261214130000_quotidien_visuels.sql : si la base les refuse (colonne
 // inconnue), la lecture est refaite SANS elles (cartes sans visuel → visuel neutre) au lieu d'afficher une erreur.
 import React, { useEffect, useState } from "react";
 import { supabase } from "../../supabase";
 import ActualitesEcran from "./ActualitesEcran.jsx";
 import CollecteQuotidien from "./CollecteQuotidien.jsx";
-import { etatActualites, debutFenetre, estAdministrateurInvest, SOURCES_ENCARTS_TAUX } from "./actualites.js";
+import { etatActualites, debutFenetre, estAdministrateurInvest, SOURCES_ENCARTS_TAUX, LECTURE_PRESSE_MAX, LECTURE_ELEMENTS_MAX } from "./actualites.js";
 import { SOURCES_QUOTIDIEN, familleSource } from "./quotidienCollecte.js";
 
 const enLecture = (p) => Promise.resolve(p).then((r) => r, (e) => ({ data: null, error: { message: e?.message || "lecture impossible" } }));
@@ -38,7 +39,7 @@ export default function Actualites({ T, profil }) {
     const depuis = debutFenetre(instant);
     let elements = supabase.from("invest_quotidien_elements")
       .select(COLONNES).in("source_id", idsFamille("officielle"))
-      .order("edition", { ascending: false }).order("date_publication", { ascending: false, nullsFirst: false }).limit(200);
+      .order("edition", { ascending: false }).order("date_publication", { ascending: false, nullsFirst: false }).limit(LECTURE_ELEMENTS_MAX);
     if (depuis) elements = elements.gte("edition", depuis);
     const presse = (famille, n) => avecVisuels((cols) => {
       let q = supabase.from("invest_quotidien_elements").select(cols).in("source_id", idsFamille(famille))
@@ -58,9 +59,10 @@ export default function Actualites({ T, profil }) {
       // Encart « Marché immobilier » : dernières valeurs des indicateurs INSEE, hors fenêtre (statistiques trimestrielles).
       enLecture(supabase.from("invest_quotidien_elements").select(COLONNES).in("source_id", idsFamille("indicateur"))
         .order("edition", { ascending: false }).order("cle", { ascending: false }).limit(60)),
-      presse("presse", 80),
+      presse("presse", LECTURE_PRESSE_MAX),
     ]).then(([passages, collectes, els, taux, indicateurs, pr]) => {
-      if (actif) { setMaintenant(instant); setLecture({ passages, collectes, elements: els, taux, indicateurs, presse: pr }); }
+      // `limite` : plafond de chaque lecture, pour que la page dise quand il est atteint (rien de perdu en silence).
+      if (actif) { setMaintenant(instant); setLecture({ passages, collectes, elements: { ...els, limite: LECTURE_ELEMENTS_MAX }, taux, indicateurs, presse: { ...pr, limite: LECTURE_PRESSE_MAX } }); }
     });
     return () => { actif = false; };
   }, [rev]);

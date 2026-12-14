@@ -13,7 +13,8 @@
 //     jamais « rien de nouveau » ; une page d'actualités sans aucune actualité reconnue est un format inattendu ;
 //   - une source qui demande une clé absente est « non configurée » (avec la clé manquante), jamais simulée.
 // Le week-end n'est pas collecté (passage du lundi au vendredi) : le passage du lundi reprend ce qui a été
-// publié depuis le vendredi, marqué « week_end » pour le récapitulatif du lundi.
+// publié depuis le vendredi. Seul un élément PUBLIÉ un samedi ou un dimanche (date de publication, jour de Paris) est
+// marqué « week_end » pour le récapitulatif du lundi, quel que soit le jour du passage (correction du 14/12/2026).
 
 export const RUBRIQUES_QUOTIDIEN = ["taux", "conditions_bancaires", "lois", "fiscalite", "jurisprudence", "marche"];
 export const STATUTS_COLLECTE = ["reussie", "echec", "non_configuree"];
@@ -100,7 +101,12 @@ export const SOURCES_QUOTIDIEN = [
   { id: "bofip", nom: "BOFiP-Impôts — actualités", rubrique: "fiscalite", format: "rss",
     url: "https://bofip.impots.gouv.fr/bofip/ext/rss.xml?actualites=1", site: "https://bofip.impots.gouv.fr/", cles: [], verifie: true },
   { id: "service_public", nom: "Service-public.fr — actualités des particuliers", rubrique: "lois", format: "html_service_public",
-    url: "https://www.service-public.gouv.fr/particuliers/actualites", site: "https://www.service-public.gouv.fr/", cles: [], verifie: true },
+    url: "https://www.service-public.gouv.fr/particuliers/actualites", site: "https://www.service-public.gouv.fr/", cles: [], verifie: true,
+    // La page « Actualités des particuliers » parle de tout (transports, tabac, soldes, retraites, procurations… : relevé
+    // réel du 14/12/2026, 2 actualités immobilières sur 22). Même filtre thématique que le Journal officiel, appliqué au
+    // titre puis au thème affiché sur la carte (« Dette locative », « Vente et acquisition »…) ; écartés = « hors_sujet ».
+    filtre: (it) => estDansLeThemeServicePublic({ titre: it.titre, categorie: it.categorie }).garde },
+  // ANIL : spécialisée logement, pas de filtre (le filtre écarterait à tort « Pompe à chaleur : une nouvelle aide… »).
   { id: "anil", nom: "ANIL — actualités du logement", rubrique: "lois", format: "html_anil",
     url: "https://www.anil.org/actualites-evenements/", site: "https://www.anil.org/", cles: [], verifie: true },
   { id: "insee", nom: "INSEE — publications conjoncturelles (logement, loyers, construction)", rubrique: "marche", format: "rss",
@@ -171,6 +177,16 @@ export function estDansLeThemeJo({ titre, nature } = {}) {
   if (!t) return { garde: false, raison: "hors_theme" };
   if (THEME_JO.naturesEcartees.includes(pourFiltre(nature)) || THEME_JO.ecarter.test(t)) return { garde: false, raison: "generique" };
   return THEME_JO.garder.test(t) ? { garde: true, raison: "theme" } : { garde: false, raison: "hors_theme" };
+}
+/**
+ * Actualité de service-public.fr dans le thème immobilier ? (14/12/2026) → { garde, raison }. Même filtre que le
+ * Journal officiel (THEME_JO) : le titre d'abord ; un titre générique (« participation financière »…) est écarté ; sinon
+ * le thème affiché sur la carte (badge : « Dette locative », « Logement »…) peut faire garder l'actualité.
+ */
+export function estDansLeThemeServicePublic({ titre, categorie } = {}) {
+  const t = estDansLeThemeJo({ titre });
+  if (t.garde || t.raison === "generique") return t;
+  return nettoyerTexte(categorie, 200) && estDansLeThemeJo({ titre: categorie }).garde ? { garde: true, raison: "theme" } : t;
 }
 // ── Filtre thématique de la presse (14/12/2026) ─────────────────────────────────────────────────────────
 // Presse GÉNÉRALISTE (20 Minutes) : un titre est gardé s'il parle de marché, prix, ventes, crédit,
@@ -275,11 +291,16 @@ export const jourSemaine = (jour) => new Date(versJour(jour)).getUTCDay();
 export const estJourOuvre = (jour) => { const j = jourSemaine(jour); return j >= 1 && j <= 5; };
 
 /**
- * Période d'un élément pour les brouillons : le passage du LUNDI reprend tout ce qui a été publié avant le lundi
- * (samedi, dimanche, et vendredi après le passage du matin) → « week_end » (récapitulatif du lundi).
+ * Période d'un élément (correction du 14/12/2026) : « week_end » SEULEMENT si sa date de publication (jour de Paris
+ * « AAAA-MM-JJ », déjà convertie par lireDate) tombe un samedi ou un dimanche, QUEL QUE SOIT le jour du passage. Un
+ * texte publié du lundi au vendredi est « jour », même relevé par le passage du lundi suivant. Un élément sans date
+ * (taux BCE, indicateurs INSEE…) n'est jamais « week_end » : on ne sait pas quand il a été publié.
+ * Le second paramètre (édition) n'est plus lu ; il reste accepté pour les appels existants.
  */
-export function periodeElement(datePublication, edition) {
-  return jourSemaine(edition) === 1 && datePublication && datePublication < edition ? "week_end" : "jour";
+export function periodeElement(datePublication, _edition) {
+  const d = String(datePublication ?? "");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !jourValide(+d.slice(0, 4), +d.slice(5, 7), +d.slice(8, 10))) return "jour";
+  return estJourOuvre(d) ? "jour" : "week_end";
 }
 
 // ── Lecture des réponses ───────────────────────────────────────────────────────────────────────────────

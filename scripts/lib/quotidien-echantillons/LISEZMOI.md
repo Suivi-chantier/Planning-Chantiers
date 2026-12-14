@@ -44,3 +44,10 @@ dans les contrôles.
   publication mensuelle »** : mois (novembre 2026), taux moyen 3,66 % (+ 0,18 vs octobre), durée
   moyenne 256 mois (+ 4 mois), gardés tels quels ; le reste de la page, textes de commentaire
   compris, est retiré. Le fichier le rappelle en commentaire en tête.
+- `service-public-20261214.html` : **ÉCHANTILLON RÉEL**, pas une donnée fictive — page « Actualités
+  des particuliers » de service-public.fr reçue le 14/12/2026
+  (`https://www.service-public.gouv.fr/particuliers/actualites`, HTTP 200), **réduite à ses 22 cartes
+  d'actualité** (titre, lien, date, thème affiché sur la carte, fragments recopiés tels quels ; le reste
+  de la page est retiré). Fige le filtre thématique immobilier appliqué à service-public.fr : 2 actualités
+  gardées (« Loyers impayés et aides au logement : les règles vont évoluer », « Estimez la valeur de
+  votre bien immobilier »), 20 écartées (transports, tabac, soldes, retraites, procurations…).
