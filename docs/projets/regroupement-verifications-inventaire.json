@@ -4112,24 +4112,6 @@
       ]
     },
     {
-      "commande": "node scripts/verif-passerelles-lot4.mjs --base=origin/main",
-      "genre": "script verif-*",
-      "preparation_minimale": "autre préparation",
-      "lancements": [
-        {
-          "serie": ".github/workflows/verify-passerelles-lot4.yml",
-          "etape": "Lot 4 - aucun fichier de calcul financier modifié",
-          "travail": "verify",
-          "condition": "github.head_ref == 'claude/passerelles-lot4-17968850332266'",
-          "preparation_de_la_serie": "autre préparation",
-          "preparation_avant": [
-            "git fetch --no-tags --depth=1 origin main"
-          ],
-          "preparation_avant_resumee": "autre préparation"
-        }
-      ]
-    },
-    {
       "commande": "node scripts/verif-pct-facture-chantier.mjs",
       "genre": "script verif-*",
       "preparation_minimale": "aucune",

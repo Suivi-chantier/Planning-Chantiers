@@ -768,16 +768,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-mobile-reglages.mjs
 
-      # --- verify-passerelles-lot4.yml (la 2e étape ne tourne que sur l'ancienne branche du lot 4 : conservée telle quelle)
+      # --- verify-passerelles-lot4.yml (14/12/2026 : l'étape « aucun fichier de calcul financier modifié »,
+      # qui ne tournait que sur l'ancienne branche du lot 4, est retirée — elle ne se lançait plus jamais)
       - name: 'Passerelles lot 4 (budget Invest, devis et coût réel, même chargement que la page Opération, jamais de détail de coût, cas fictifs)'
         if: ${{ !cancelled() }}
         run: node scripts/verif-passerelles-lot4.mjs
-      # Sur la demande de fusion du lot 4 seulement : preuve qu'aucun fichier de calcul financier n'est modifié.
-      - name: 'Lot 4 - aucun fichier de calcul financier modifié'
-        if: github.head_ref == 'claude/passerelles-lot4-17968850332266'
-        run: |
-          git fetch --no-tags --depth=1 origin main
-          node scripts/verif-passerelles-lot4.mjs --base=origin/main
 
       # --- verify-planning-baseline-v1.yml (scripts sans préparation ; les autres sont déjà lancés par « construction »)
       - name: 'Fixtures modèle métier chantier 01'

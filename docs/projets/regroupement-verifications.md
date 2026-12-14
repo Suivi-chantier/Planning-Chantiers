@@ -284,9 +284,10 @@ lot rouge bloque la mise en ligne.
 - Objectif « 1 à 2 min » atteint à ~2 min 30 seulement : une vérification
   (`verif-invest-dossiers-t1`) dure à elle seule jusqu'à ~2 min. La
   raccourcir demanderait de modifier le script (hors périmètre).
-- Code mort recopié tel quel : étape « passerelles lot 4 » conditionnée à une
-  ancienne branche. Peut être retirée un jour (le filet la protège : il
-  faudrait la retirer aussi de l'inventaire).
+- ~~Code mort recopié tel quel : étape « passerelles lot 4 » conditionnée à
+  une ancienne branche.~~ Retirée le 14/12/2026 à la demande de François,
+  avec son entrée de l'inventaire (380 commandes). La vérification principale
+  du lot 4 continue de tourner.
 - Scripts `verif-*` lancés par aucune série (hors périmètre, pour décision
   ultérieure) : 42 sur 405 — verif-analyse-commande-session, auth-lien,
   code-ouvrage, coefficients-vente, composants-internes, conditions-chiffrage,
