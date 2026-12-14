@@ -21,7 +21,7 @@ import { Discret, ROUGE } from "./ui";
 const aujourdhui = () => new Date().toISOString().slice(0, 10);
 
 /** Affichage de l'aperçu (aucun appel à la base) : bandeau + écran du client en lecture seule. */
-export function ApercuClientEcran({ T, client, vue, actualites = undefined, aujourdhui: jour, onFermer }) {
+export function ApercuClientEcran({ T, client, vue, aujourdhui: jour, onFermer }) {
   const qui = vue.etat === "pret" ? vue.espace.client : client;
   return (
     <div style={{ marginBottom: 14 }}>
@@ -42,7 +42,7 @@ export function ApercuClientEcran({ T, client, vue, actualites = undefined, aujo
       {vue.etat === "pret" && (
         <div className="pc-racine" style={{ minHeight: 0, borderRadius: 16, overflow: "hidden", border: "1px solid rgba(15,23,42,.12)" }}>
           <style>{CSS_ESPACE}</style>
-          <EspaceClientEcran espace={{ ...vue.espace, actualites: actualites ?? sectionActualites(undefined, { apercu: true }) }} infos={vue.infos} pieces={vue.pieces} aujourdhui={jour} lecture={LECTURE_PORTAIL} lectureSeule={true} actions={{}} />
+          <EspaceClientEcran espace={vue.espace} infos={vue.infos} pieces={vue.pieces} aujourdhui={jour} lecture={LECTURE_PORTAIL} lectureSeule={true} actions={{}} />
         </div>
       )}
     </div>
@@ -64,5 +64,8 @@ export default function ApercuClient({ T, client, onFermer }) {
       () => { if (actif) setActualites(sectionActualites({ error: { message: "lecture impossible" } }, { apercu: true })); });
     return () => { actif = false; };
   }, []);
-  return <ApercuClientEcran T={T} client={client} vue={vue} actualites={actualites} aujourdhui={aujourdhui()} onFermer={onFermer} />;
+  // La rubrique rejoint l'espace du client (même écran) ; tant qu'elle n'est pas lue : « Chargement des actualités… ».
+  const vueAffichee = vue.etat === "pret"
+    ? { ...vue, espace: { ...vue.espace, actualites: actualites ?? sectionActualites(undefined, { apercu: true }) } } : vue;
+  return <ApercuClientEcran T={T} client={client} vue={vueAffichee} aujourdhui={aujourdhui()} onFermer={onFermer} />;
 }

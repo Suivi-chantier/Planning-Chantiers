@@ -124,7 +124,7 @@ async function telechargerDocument(doc) {
 
 /** Charge l'espace du client connecté et le passe à l'écran d'affichage (EcranPortail). */
 function Espace({ onDeconnexion }) {
-  const [espace, setEspace] = useState(null);
+  const [espaceCharge, setEspace] = useState(null);
   const charger = useCallback(async () => {
     const lire = (v, colonnes) => supabase.from(v).select(colonnes);
     // Étapes : client_doit_agir = le bureau attend le client sur cette étape (tâche 5b). Si la vue ne la
@@ -207,6 +207,8 @@ function Espace({ onDeconnexion }) {
     return () => { actif = false; };
   }, []);
 
+  const espace = espaceCharge ? { ...espaceCharge, actualites } : null;
+
   const { infos, actions: actionsInfos } = useMonDossier();
   const { pieces, actions: actionsPieces } = useMesPieces();
   const actionsPropositions = useReponsesPropositions(charger);
@@ -214,7 +216,7 @@ function Espace({ onDeconnexion }) {
     [actionsInfos, actionsPieces, actionsPropositions, actionsMessages, onDeconnexion]);
 
   return (
-    <EcranPortail espace={espace ? { ...espace, messages, actualites } : null} infos={{ ...infos, telephone: espace?.client?.telephone || "" }} pieces={pieces}
+    <EcranPortail espace={espace ? { ...espace, messages } : null} infos={{ ...infos, telephone: espace?.client?.telephone || "" }} pieces={pieces}
       aujourdhui={aujourdhui()} lectureSeule={false} actions={actions} lecture={LECTURE_PORTAIL} />
   );
 }

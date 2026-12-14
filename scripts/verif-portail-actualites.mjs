@@ -329,8 +329,10 @@ test("18. branchement : une seule lecture (portail_actualites), client sans aper
   assert.ok(!/\.(from|insert|update|upsert|delete|invoke)\(|storage|client_id/.test(lect), "lecture seule, aucun identifiant envoyé");
   const client = sansCommentaires(lire("src/Portail/PortailClient.jsx"));
   assert.match(client, /lireActualites\(\)\.then\(\(r\) => \{ if \(actif\) setActualites\(sectionActualites\(r\)\); \}/, "client : sans aperçu");
-  assert.match(client, /espace=\{espace \? \{ \.\.\.espace, messages, actualites \} : null\}/);
+  assert.match(client, /const espace = espaceCharge \? \{ \.\.\.espaceCharge, actualites \} : null;/);
+  assert.match(client, /espace=\{espace \? \{ \.\.\.espace, messages \} : null\}/);
   const apercu = sansCommentaires(lire("src/Invest/crm/ApercuClient.jsx"));
+  assert.match(apercu, /espace: \{ \.\.\.vue\.espace, actualites: actualites \?\? sectionActualites\(undefined, \{ apercu: true \}\) \}/);
   assert.match(apercu, /lireActualites\(\{ apercu: true \}\)\.then\(\(r\) => \{ if \(actif\) setActualites\(sectionActualites\(r, \{ apercu: true \}\)\); \}/);
   const ecran = sansCommentaires(lire("src/Portail/PortailEcran.jsx"));
   assert.match(ecran, /<CarteActualites section=\{espace\.actualites\} \/>/);
