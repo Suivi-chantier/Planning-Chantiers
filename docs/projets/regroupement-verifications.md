@@ -94,7 +94,7 @@ Statuts : à faire, en cours, en attente de François, en ligne, bloquée, aband
 | 4 | Travail `base-embarquee` (une installation PGlite partagée) dans la série unique ; retrait des séries remplacées | en ligne | automatique | Idem | #640 |
 | 5 | Travail `construction` (un seul `npm ci` + une seule construction, + scripts qui ont besoin de `npm ci`) ; retrait des séries remplacées | en ligne | automatique | Idem | #641 |
 | 6 | Cas particuliers restants (factures v2, copies des Edge Functions, `git fetch`…) et code mort (étape passerelles lot 4 liée à une ancienne branche) ; regroupement des séries arrivées pendant le projet (9 `verify-mobile-*`…) et ajout de leurs commandes à l'inventaire | en ligne | automatique | Plus aucune série isolée hors cas justifiés au journal | #644 |
-| 7 | Nouvelle règle dans `CLAUDE.md` et `docs/projets/_modele.md` | en attente de François | François | Accord de François noté au journal | — |
+| 7 | Nouvelle règle dans `CLAUDE.md` et `docs/projets/_modele.md` | en ligne | François | Accord de François noté au journal | #647 |
 
 Points d'attention relevés en préparant (12/12/2026) :
 
@@ -181,6 +181,11 @@ Points d'attention relevés en préparant (12/12/2026) :
 - 12/12/2026 — Question posée à François pour la tâche 7 (voir compte rendu
   de la tâche 6).
 
+- 14/12/2026 — Réponse de François à la question de la tâche 7 : « Oui,
+  vas-y pour la règle dans CLAUDE.md ». Compris comme valant pour la règle
+  écrite ET pour le filet qui la fait respecter (les deux étaient dans la
+  question) ; signalé à François.
+
 ## Comptes rendus
 
 **Tâche 1 — en ligne (#626).** Inventaire : 179 séries déclenchées sur une
@@ -245,4 +250,57 @@ nombre remontera. Proposition :
 
 Question : « D'accord pour écrire cette règle dans CLAUDE.md et la faire
 respecter par le filet ? » (oui / non).
+
+**Tâche 7 — en ligne (#647).** Nouvelle règle dans `CLAUDE.md`
+(Conventions) : une nouvelle vérification s'ajoute comme étape de
+`verifications.yml`, dans le lot qui convient ; on ne crée plus de série. Le
+filet échoue si une nouvelle série apparaît, avec un message qui dit où
+ajouter la vérification (essai fait). Entrée ajoutée dans le Journal des MAJ.
+« Vérifications » sur la tête finale : 2 min 26.
+
+## Synthèse de fin de projet (14/12/2026)
+
+**Ce qui a changé.** Rien pour les conducteurs, les ouvriers ou la
+direction dans l'application. Pour la mise en ligne des corrections :
+l'attente des vérifications automatiques ne grandit plus à chaque nouvelle
+fonctionnalité, et toutes les vérifications tournent à chaque correction
+(avant, seulement celles dont les fichiers étaient touchés).
+
+**Chiffres avant / après** (mesures sur de vraies demandes de fusion) :
+
+| | Avant (#624, 12/12) | Après (#647, 14/12) |
+|---|---|---|
+| Séries déclenchées par une correction | jusqu'à 179 (100 sur #624) | 2 |
+| Vérifications lancées | celles des fichiers touchés | toutes (381 commandes) |
+| Durée de la série la plus longue / totale | ~4 min au départ (2 min 50 mesuré comme aujourd'hui) | ~2 min 30 (2 min 26 sur #647) |
+| Installations de la base de test par correction | jusqu'à 32 | 9 (une par lot) |
+| Constructions de l'application par correction | jusqu'à 19 | 2 |
+
+Aucune vérification retirée : le filet prouve à chaque correction que les
+381 commandes inventoriées tournent toujours, et un essai a montré qu'un seul
+lot rouge bloque la mise en ligne.
+
+**Points en suspens.**
+- Objectif « 1 à 2 min » atteint à ~2 min 30 seulement : une vérification
+  (`verif-invest-dossiers-t1`) dure à elle seule jusqu'à ~2 min. La
+  raccourcir demanderait de modifier le script (hors périmètre).
+- Code mort recopié tel quel : étape « passerelles lot 4 » conditionnée à une
+  ancienne branche. Peut être retirée un jour (le filet la protège : il
+  faudrait la retirer aussi de l'inventaire).
+- Scripts `verif-*` lancés par aucune série (hors périmètre, pour décision
+  ultérieure) : 42 sur 405 — verif-analyse-commande-session, auth-lien,
+  code-ouvrage, coefficients-vente, composants-internes, conditions-chiffrage,
+  conditions-ligne, cron-invest, css-invest, diagramme-financier(-fixtures),
+  etats-financiers-donnees-liees, factures-progbat-affichage,
+  hors-devis-calculs, imports-invest, materiaux-liens, operation-doc,
+  operation-markdown, ouvrier-operations, phasage-ecriture,
+  phasage-sauvegarde, portees, preparation-chantier-doc, progbat-ambiguities,
+  progbat-billing-dry-run, progbat-billing-sync(-cron),
+  progbat-cadences(-serveur), progbat-category-dispatch, progbat-facturation,
+  progbat-inventaire, progbat-library-sync, progbat-yards(-ecran), relances,
+  rls-invest, send-email, suggestions-conducteur, suggestions-materiaux,
+  taux-horaires-vente, urbanisme.
+
+**Journal des MAJ.** Une entrée du 14/12/2026 : « Mises en ligne plus
+rapides : les vérifications automatiques sont regroupées ».
 
