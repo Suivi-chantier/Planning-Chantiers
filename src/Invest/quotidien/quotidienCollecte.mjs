@@ -108,7 +108,7 @@ export const SOURCES_QUOTIDIEN = [
   indicateur("insee_prix_anciens", "010567059", "Prix des logements anciens (France métropolitaine)", "evolution", "T"),
   indicateur("insee_prix_anciens_province", "010567073", "Prix des logements anciens (province)", "evolution", "T"),
   indicateur("insee_icc", "000008630", "Indice du coût de la construction (ICC)", "indice", "T"),
-  indicateur("insee_bt01", "001710986", "Index du bâtiment BT01 (tous corps d'état)", "indice", "M"),
+  indicateur("insee_index_batiment", "001710986", "Index du bâtiment BT01 (tous corps d'état)", "indice", "M"),
   indicateur("insee_ilc", "001532540", "Indice des loyers commerciaux (ILC)", "indice", "T"),
 ];
 

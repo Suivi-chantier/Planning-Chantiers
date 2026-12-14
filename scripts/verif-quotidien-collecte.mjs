@@ -467,7 +467,7 @@ test("18e. pagination Légifrance / Judilibre : pages suivantes lues, limite de 
   const db = fausseBase();
   const tel = async (url, o = {}) => { const h = new URL(url).hostname; if (h === "oauth.piste.gouv.fr") return '{"access_token":"jeton-fictif"}';
     if (url.includes("legifrance")) return pageJo((JSON.parse(o.corps).recherche.pageNumber - 1) * 50, 50, 1000);
-    if (url.includes("judilibre")) return ECH("judilibre.json"); return ECH(FICHIERS[h]); };
+    if (url.includes("judilibre")) return ECH("judilibre.json"); return telechargerEchantillons()(url); };
   await passageCollecte(db, { Q, env, edition: LUNDI, telecharger: tel });
   const lf = db.t.invest_quotidien_collectes.find((c) => c.source_id === "legifrance");
   assert.deepEqual(lf.details, { anciens: 0, hors_sujet: 0, illisibles: 0, pages: 8, non_lus: 600, tronque: true });
@@ -752,12 +752,12 @@ test("32. catalogue presse et INSEE : une source par journal, par recherche Goog
     ["presse_angers", "immobilier Angers when:7d"], ["presse_angers_logement", "logement Angers when:7d"], ["presse_pays_de_la_loire", 'immobilier "Pays de la Loire" when:7d']]);
   assert.deepEqual(Q.SOURCES_QUOTIDIEN.filter((s) => s.famille === "indicateur").map((s) => [s.id, s.serie.idbank, s.serie.frequence]), [
     ["insee_irl", "001515333", "T"], ["insee_prix_anciens", "010567059", "T"], ["insee_prix_anciens_province", "010567073", "T"],
-    ["insee_icc", "000008630", "T"], ["insee_bt01", "001710986", "M"], ["insee_ilc", "001532540", "T"]]);
+    ["insee_icc", "000008630", "T"], ["insee_index_batiment", "001710986", "M"], ["insee_ilc", "001532540", "T"]]);
   for (const s of Q.SOURCES_QUOTIDIEN.filter((x) => x.famille)) { assert.equal(s.rubrique, "marche", s.id); assert.deepEqual(s.cles, [], s.id); }
   const tout = JSON.stringify(Q.SOURCES_QUOTIDIEN.map((s) => s.url || ""));
   for (const refuse of ["lesechos.fr", "capital.fr", "courrierdelouest", "lanouvellerepublique", "lagazettedescommunes", "lemoniteur", "actu.fr", "ouest-france.fr/rss"]) assert.ok(!tout.includes(refuse), `${refuse} non branché`);
   assert.equal(new URL(Q.requeteSource(Q.sourceParId("insee_irl"), { edition: LUNDI }).url).href, "https://bdm.insee.fr/series/sdmx/data/SERIES_BDM/001515333?lastNObservations=5");
-  assert.equal(Q.requeteSource(Q.sourceParId("insee_bt01"), { edition: LUNDI }).url, "https://bdm.insee.fr/series/sdmx/data/SERIES_BDM/001710986?lastNObservations=13", "mensuel : 13 mois pour la variation sur un an");
+  assert.equal(Q.requeteSource(Q.sourceParId("insee_index_batiment"), { edition: LUNDI }).url, "https://bdm.insee.fr/series/sdmx/data/SERIES_BDM/001710986?lastNObservations=13", "mensuel : 13 mois pour la variation sur un an");
 });
 test("33. presse nationale (ÉCHANTILLONS RÉELS) : titre, lien, journal, date, visuel du flux ; AUCUN texte d'article (resume null)", () => {
   const f = lireP("presse_figaro_immobilier");
@@ -849,7 +849,7 @@ test("38. INSEE (ÉCHANTILLONS RÉELS du 14/12/2026) : un élément par nouvelle
     insee_prix_anciens: "Prix des logements anciens (France métropolitaine) — 3e trimestre 2026 : −0,2 % sur un trimestre, −1,1 % sur un an (source INSEE, valeur provisoire)",
     insee_prix_anciens_province: "Prix des logements anciens (province) — 3e trimestre 2026 : −0,1 % sur un trimestre, −1,0 % sur un an (source INSEE, valeur provisoire)",
     insee_icc: "Indice du coût de la construction (ICC) — 2e trimestre 2026 : 2 103 (+0,81 % sur un an, source INSEE)",
-    insee_bt01: "Index du bâtiment BT01 (tous corps d'état) — septembre 2026 : 139,1 (+4,35 % sur un an, source INSEE)",
+    insee_index_batiment: "Index du bâtiment BT01 (tous corps d'état) — septembre 2026 : 139,1 (+4,35 % sur un an, source INSEE)",
     insee_ilc: "Indice des loyers commerciaux (ILC) — 2e trimestre 2026 : 137,16 (+0,26 % sur un an, source INSEE)" });
   const irl = lireP("insee_irl");
   assert.deepEqual(irl.compte, { lus: 1, retenus: 1, anciens: 0, hors_sujet: 0, illisibles: 0 });
@@ -878,7 +878,7 @@ test("39. INSEE : série introuvable, réponse vide, autre série, valeur illisi
   await passageCollecte(db, { Q, env: {}, edition: LUNDI, telecharger: async (url) => { if (url.includes("000008630")) throw new Error("la source a répondu HTTP 404"); return base(url); } });
   const par = Object.fromEntries(db.t.invest_quotidien_collectes.filter((c) => c.source_id.startsWith("insee_")).map((c) => [c.source_id, [c.statut, c.motif]]));
   assert.deepEqual(par, { insee_irl: ["reussie", null], insee_prix_anciens: ["reussie", null], insee_prix_anciens_province: ["reussie", null],
-    insee_icc: ["echec", "la source a répondu HTTP 404"], insee_bt01: ["reussie", null], insee_ilc: ["reussie", null] });
+    insee_icc: ["echec", "la source a répondu HTTP 404"], insee_index_batiment: ["reussie", null], insee_ilc: ["reussie", null] });
 });
 // Base simulée qui sait aussi LIRE (select … in … gte … limit), avec ou sans les colonnes de la migration 20261214130000.
 function fausseBaseLecture({ colonnes = true, deja = [] } = {}) {
@@ -931,7 +931,7 @@ test("42. page : encart « Marché immobilier », cartes de presse (visuel de l'
   assert.deepEqual(c.marche.lignes.map((l) => [l.id, l.titre || null, l.alerte]), [
     ["insee_irl", "Exemple fictif : indice de référence des loyers — 3e trimestre 2026", null], ["insee_prix_anciens", "Exemple fictif : prix des logements anciens — 3e trimestre 2026", null],
     ["insee_prix_anciens_province", null, "série lue, aucune valeur enregistrée pour le moment"], ["insee_icc", null, "série lue, aucune valeur enregistrée pour le moment"],
-    ["insee_bt01", null, "série lue, aucune valeur enregistrée pour le moment"], ["insee_ilc", null, "série lue, aucune valeur enregistrée pour le moment"]]);
+    ["insee_index_batiment", null, "série lue, aucune valeur enregistrée pour le moment"], ["insee_ilc", null, "série lue, aucune valeur enregistrée pour le moment"]]);
   assert.deepEqual(c.presse.cartes.map((x) => [x.titre, x.journal, x.image]), [
     ["Exemple fictif : les prix de l'ancien marquent une pause", "Le Figaro Immobilier", "https://images.exemple.fr/visuel-1.jpg"],
     ["Exemple fictif : le crédit immobilier se resserre", "BFM Immo", null], ["Exemple fictif : les agences face aux mandats exclusifs", "Journal de l'Agence", null]],

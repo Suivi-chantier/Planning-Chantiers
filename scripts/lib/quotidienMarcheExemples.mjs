@@ -17,7 +17,7 @@ export const ECHANTILLONS_INSEE = {
   insee_prix_anciens: "insee-bdm-010567059-20261214.xml",
   insee_prix_anciens_province: "insee-bdm-010567073-20261214.xml",
   insee_icc: "insee-bdm-000008630-20261214.xml",
-  insee_bt01: "insee-bdm-001710986-20261214.xml",
+  insee_index_batiment: "insee-bdm-001710986-20261214.xml",
   insee_ilc: "insee-bdm-001532540-20261214.xml",
 };
 const OFFICIELLES = { "data-api.ecb.europa.eu": "bce-mir-fr-20261214.csv", "bofip.impots.gouv.fr": "bofip.xml", "www.insee.fr": "insee.xml",
