@@ -24,19 +24,19 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-14",
-    type: "amelioration",
-    titre: "Urbanisme : une fiche ne part plus au pôle urbanisme sans photos de façades, cotes et visuels des menuiseries",
-    pages: [{ id: "urbanisme", label: "Urbanisme" }],
-    quoi: "Pour que Camille puisse déposer en mairie sans renvoyer quelqu'un sur place, le bouton « Transmettre au pôle urbanisme » reste fermé tant que le terrain n'a pas fourni : la photo de face de chaque façade (principale, arrière, deux pignons — pas de Google Maps), le schéma d'emplacement des menuiseries, un plan coté par niveau avec les futures découpes, et pour chaque menuiserie les cotes de l'ouverture existante ET de la menuiserie neuve, la référence et son visuel. Quand l'ouverture est plus grande que la menuiserie, il faut aussi dire ce qui comble la différence (pierre, enduit, bardage…).",
-    comment: "Fiche urbanisme → onglet Projet, bloc 6 : chaque ligne a maintenant les deux jeux de cotes, la case « Ce qui comble la différence » (qui apparaît dès que l'ouverture dépasse la menuiserie) et un bouton « Joindre » pour la photo du modèle ou la fiche produit (une photo du devis suffit). Onglet Pièces : les pièces terrain sont en tête, avec leur consigne ; elles ne comptent qu'avec un fichier joint ou un lien Drive. Un pignon mitoyen se met en « Sans objet » avec une explication en commentaire. L'onglet Process liste précisément ce qui manque, menuiserie par menuiserie. Les fiches déjà transmises ne sont pas bloquées rétroactivement.",
-  },
-  {
-    date: "2026-12-14",
     type: "nouveaute",
     titre: "Profero Invest : nouvelle page « Actualités immobilières » dans la barre principale, pour tous les collaborateurs Invest",
     pages: [{ id: "actualites", label: "Actualités immobilières" }],
     quoi: "Chaque jour ouvré, l'application lit les sources officielles (BOFiP, service-public.fr, ANIL, INSEE, et bientôt Banque de France, Légifrance et Judilibre). Ce qu'elle y trouve est maintenant visible par tous les collaborateurs de Profero Invest, quel que soit leur rôle, pour suivre l'actualité des taux, des banques, des lois, de la fiscalité, de la jurisprudence et du marché. Ce sont les résumés tels que publiés par les sources : les articles rédigés par Profero arriveront plus tard. Rien n'est montré aux clients.",
     comment: "Espace Invest → « Actualités immobilières » dans le menu (sur téléphone, dans « Plus »). Les actualités de la dernière édition puis celles du reste de la semaine sont rangées par rubrique, avec la date de publication et un lien « Lire à la source » qui ouvre la source officielle dans un nouvel onglet ; ce que le passage du lundi reprend du week-end porte la mention « week-end ». La page dit clairement quand la collecte n'est pas encore installée, n'a jamais tourné, a été interrompue ou est en retard, quand aucune nouvelle actualité n'a été trouvée (et combien de sources n'ont pas pu être lues), ou quand la lecture est impossible. Les administrateurs retrouvent en bas de page le repli « État des sources (administrateurs) », qui remplace l'onglet « Quotidien » des Réglages Invest.",
+  },
+  {
+    date: "2026-12-14",
+    type: "amelioration",
+    titre: "Urbanisme : une fiche ne part plus au pôle urbanisme sans photos de façades, cotes et visuels des menuiseries",
+    pages: [{ id: "urbanisme", label: "Urbanisme" }],
+    quoi: "Pour que Camille puisse déposer en mairie sans renvoyer quelqu'un sur place, le bouton « Transmettre au pôle urbanisme » reste fermé tant que le terrain n'a pas fourni : la photo de face de chaque façade (principale, arrière, deux pignons — pas de Google Maps), le schéma d'emplacement des menuiseries, un plan coté par niveau avec les futures découpes, et pour chaque menuiserie les cotes de l'ouverture existante ET de la menuiserie neuve, la référence et son visuel. Quand l'ouverture est plus grande que la menuiserie, il faut aussi dire ce qui comble la différence (pierre, enduit, bardage…).",
+    comment: "Fiche urbanisme → onglet Projet, bloc 6 : chaque ligne a maintenant les deux jeux de cotes, la case « Ce qui comble la différence » (qui apparaît dès que l'ouverture dépasse la menuiserie) et un bouton « Joindre » pour la photo du modèle ou la fiche produit (une photo du devis suffit). Onglet Pièces : les pièces terrain sont en tête, avec leur consigne ; elles ne comptent qu'avec un fichier joint ou un lien Drive. Un pignon mitoyen se met en « Sans objet » avec une explication en commentaire. L'onglet Process liste précisément ce qui manque, menuiserie par menuiserie. Les fiches déjà transmises ne sont pas bloquées rétroactivement.",
   },
   {
     date: "2026-12-14",
