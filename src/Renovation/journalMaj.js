@@ -48,6 +48,14 @@ export const JOURNAL_MAJ = [
   },
   {
     date: "2026-12-14",
+    type: "correctif",
+    titre: "Urbanisme : la fiche s'ouvre de nouveau quand le projet touche une façade",
+    pages: [{ id: "urbanisme", label: "Urbanisme" }],
+    quoi: "Depuis la mise à jour des menuiseries, ouvrir l'onglet Projet d'une fiche urbanisme qui modifie une façade affichait « Profero Invest n'a pas pu s'ouvrir ». C'est corrigé : la fiche, le tableau des menuiseries, les visuels et le schéma s'affichent normalement. Aucune donnée n'a été perdue.",
+    comment: "Rien à faire de votre côté. Si l'écran d'erreur reste affiché, cliquez une fois sur « Vider le cache et recharger ».",
+  },
+  {
+    date: "2026-12-14",
     type: "amelioration",
     titre: "Urbanisme : mesures des façades, hauteur d'allège et distance à l'angle à relever sur place",
     pages: [{ id: "urbanisme", label: "Urbanisme" }],

@@ -960,7 +960,7 @@ function FicheFDU({ dossier, profil, T = T_DEFAUT, onRetour }) {
       </div>
 
       {onglet === "demande" && <OngletDemande d={d} set={set} setSous={setSous} setD={setD} T={T} arch={arch} biensStock={biensStock} rattacherBien={rattacherBien}/>}
-      {onglet === "projet"  && <OngletProjet  d={d} set={set} setSous={setSous} setD={setD} setRacine={setRacine} T={T}/>}
+      {onglet === "projet"  && <OngletProjet  d={d} set={set} setSous={setSous} setD={setD} setRacine={setRacine} T={T} dossierId={dossier?.id}/>}
       {onglet === "pieces"  && <OngletPieces  d={d} set={set} setSous={setSous} T={T} dossierId={dossier?.id}/>}
       {onglet === "retro"   && <OngletRetro   d={d} set={set} T={T} retro={retro} statut={statut}/>}
       {onglet === "process" && <OngletProcess d={d} set={set} setSous={setSous} T={T} comp={comp} statut={statut} onAllerPieces={() => setOnglet("pieces")}/>}
@@ -1133,7 +1133,7 @@ function OngletDemande({ d, set, setSous, setD, T, arch, biensStock = [], rattac
 
 /* ---- Onglet 2 : Projet (blocs 4 à 9) ---- */
 
-function OngletProjet({ d, set, setSous, setD, setRacine, T }) {
+function OngletProjet({ d, set, setSous, setD, setRacine, T, dossierId }) {
   const nat = d.nature || {};
   const natures = nat.natures || [];
   const grille = urbaGrilleActive(d);
@@ -1196,7 +1196,7 @@ function OngletProjet({ d, set, setSous, setD, setRacine, T }) {
       </Carte>
 
       {urbaDivisionConcernee(d) && <BlocDivision d={d} set={set} setSous={setSous} setD={setD} T={T}/>}
-      {urbaFacadeConcernee(d) && <BlocFacade d={d} set={set} setD={setD} T={T} dossierId={dossier?.id}/>}
+      {urbaFacadeConcernee(d) && <BlocFacade d={d} set={set} setD={setD} T={T} dossierId={dossierId}/>}
       {urbaSurfacesConcernees(d) && <BlocSurfaces d={d} setD={setD} T={T}/>}
       {urbaStationnementConcerne(d) && <BlocStationnement d={d} set={set} T={T}/>}
 
