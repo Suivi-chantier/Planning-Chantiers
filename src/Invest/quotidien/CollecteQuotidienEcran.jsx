@@ -1,4 +1,4 @@
-// src/Invest/quotidien/CollecteQuotidienEcran.jsx — Réglages Invest, onglet « Quotidien » : état de la collecte des
+// src/Invest/quotidien/CollecteQuotidienEcran.jsx — page « Actualités immobilières », panneau des administrateurs : état de la collecte des
 // sources du quotidien immobilier (tâche 15 du projet portail-client-invest). AUCUN accès à la base ni à l'horloge :
 // l'état est calculé par etatCollecteBureau() (./quotidienCollecte.mjs) et arrive en props ; chargement dans
 // CollecteQuotidien.jsx. Ce fichier n'importe que React (rendu seul possible : aperçus et contrôle).

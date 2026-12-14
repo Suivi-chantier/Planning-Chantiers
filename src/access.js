@@ -88,6 +88,10 @@ export const PAGES_INVEST = [
   { id: "urbanisme",       label: "Urbanisme" },
   { id: "finance",         label: "Finance" },
   { id: "suivi_financier", label: "Suivi financier" },
+  // Actualités immobilières (quotidien) : TOUS les rôles Invest (décision de
+  // Matthieu du 14/12/2026 : « Ok pour tous les rôles dans profero invest »).
+  // Rien côté Rénovation. La base lit la même liste (invest_peut_voir).
+  { id: "actualites",      label: "Actualités immobilières" },
   { id: "admin",           label: "Admin" },
 ];
 
@@ -253,6 +257,7 @@ const INVEST_ADMIN_PAGES = [
   "urbanisme",
   "finance",
   "suivi_financier",
+  "actualites",
   "admin",
 ];
 
@@ -268,6 +273,7 @@ const INVEST_DIRECTION_PAGES = [
   "urbanisme",
   "finance",
   "suivi_financier",
+  "actualites",
 ];
 
 const INVEST_COMMERCIAL_PAGES = [
@@ -279,6 +285,7 @@ const INVEST_COMMERCIAL_PAGES = [
   "simulateur",
   "etat_des_lieux",
   "urbanisme",
+  "actualites",
 ];
 
 const INVEST_CONSEILLER_PAGES = [
@@ -290,6 +297,7 @@ const INVEST_CONSEILLER_PAGES = [
   "simulateur",
   "etat_des_lieux",
   "urbanisme",
+  "actualites",
 ];
 
 export const ROLE_PAGES_DEFAULT_INVEST = {

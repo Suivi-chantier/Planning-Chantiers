@@ -25,6 +25,14 @@ export const JOURNAL_MAJ = [
   {
     date: "2026-12-14",
     type: "nouveaute",
+    titre: "Profero Invest : nouvelle page « Actualités immobilières » dans la barre principale, pour tous les collaborateurs Invest",
+    pages: [{ id: "actualites", label: "Actualités immobilières" }],
+    quoi: "Chaque jour ouvré, l'application lit les sources officielles (BOFiP, service-public.fr, ANIL, INSEE, et bientôt Banque de France, Légifrance et Judilibre). Ce qu'elle y trouve est maintenant visible par tous les collaborateurs de Profero Invest, quel que soit leur rôle, pour suivre l'actualité des taux, des banques, des lois, de la fiscalité, de la jurisprudence et du marché. Ce sont les résumés tels que publiés par les sources : les articles rédigés par Profero arriveront plus tard. Rien n'est montré aux clients.",
+    comment: "Espace Invest → « Actualités immobilières » dans le menu (sur téléphone, dans « Plus »). Les actualités de la dernière édition puis celles du reste de la semaine sont rangées par rubrique, avec la date de publication et un lien « Lire à la source » qui ouvre la source officielle dans un nouvel onglet ; ce que le passage du lundi reprend du week-end porte la mention « week-end ». La page dit clairement quand la collecte n'est pas encore installée, n'a jamais tourné, a été interrompue ou est en retard, quand aucune nouvelle actualité n'a été trouvée (et combien de sources n'ont pas pu être lues), ou quand la lecture est impossible. Les administrateurs retrouvent en bas de page le repli « État des sources (administrateurs) », qui remplace l'onglet « Quotidien » des Réglages Invest.",
+  },
+  {
+    date: "2026-12-14",
+    type: "nouveaute",
     titre: "États financiers : l'onglet « Analyse financière » calcule le chiffre d'affaires à produire (Besoin PRR)",
     pages: [{ id: "etats-financiers", label: "États financiers" }],
     quoi: "Le classeur « Analyse financière PRR » est repris dans l'application : à partir des salaires, des frais du mois, de la productivité et de la majoration, on voit le chiffre d'affaires que Profero Rénovation doit produire par mois, semaine, jour, heure et année, le prix de vente cible par heure, le seuil de rentabilité horaire et l'écart avec l'objectif de 90 000 € par mois. Les chantiers types (Dupré, Ritzenthaler, Ferreux, Loire Auction) sont comparés à ce seuil et à ce prix cible.",

@@ -12,7 +12,7 @@ import {
   TrendingUp, Wallet, Euro, MapPin, ExternalLink, Filter, ArrowLeft,
   Lock, AlertTriangle, ChevronDown, ChevronUp, Eye, Image as ImageIcon,
   Upload, Copy, Sparkles, Sun, Moon, LogOut, LayoutGrid, Send, Phone as PhoneIcon,
-  Handshake, Bell, Briefcase, Hammer, ClipboardList, Landmark, Target,
+  Handshake, Bell, Briefcase, Hammer, ClipboardList, Landmark, Target, Newspaper,
 } from "lucide-react";
 
 import {
@@ -31,6 +31,7 @@ import Sourcing from "./Sourcing";
 import Opportunites from "./opportunites/Opportunites";
 import EtatDesLieux from "./EtatDesLieux";
 import Urbanisme from "./Urbanisme";
+import Actualites from "./quotidien/Actualites.jsx";
 import BarreOnglets, { MAX_ONGLETS } from "../Renovation/BarreOnglets";
 import BoutonAIFlottant from "./AI/BoutonAIFlottant";
 import { ClocheNotifications } from "./notifications";
@@ -48,6 +49,8 @@ const INVEST_PAGES_BASE = [
   { id: "simulateur", label: "Simulateur" },
   { id: "finance", label: "Finance" },
   { id: "suivi_financier", label: "Suivi financier" },
+  // Actualités immobilières : tous les rôles Invest (décision de Matthieu du 14/12/2026).
+  { id: "actualites", label: "Actualités immobilières" },
   { id: "admin", label: "Admin" },
 ];
 // Blocs du menu latéral (titre affiché au-dessus du premier élément du bloc).
@@ -57,6 +60,7 @@ const INVEST_GROUPES = {
   dashboard: "Pilotage", prospection: "Pilotage", crm: "Pilotage",
   sourcing: "Biens", biens: "Biens", opportunites: "Biens", etat_des_lieux: "Biens", urbanisme: "Biens",
   simulateur: "Finance", finance: "Finance", suivi_financier: "Finance",
+  actualites: "Veille",
 };
 
 const INVEST_PAGES_FALLBACK = INVEST_PAGES_BASE.map(p => p.id);
@@ -326,6 +330,7 @@ function SidebarInvest({ page, setPage, theme, setTheme, profil, onRetourPortail
     finance:    Wallet,
     suivi_financier: Euro,
     structuration: Briefcase,
+    actualites: Newspaper,
     admin:      Settings,
   };
 
@@ -785,6 +790,7 @@ export default function PageInvest({ profil, onRetourPortail, onLogout }) {
         {p === "urbanisme" && (canSee("urbanisme") ? <Urbanisme profil={profil} T={T} initialFilter={actif ? urbanismeInitialFilter : null} /> : <AccesRefuseInvest T={T} page="urbanisme"/>)}
         {p === "finance"    && (canSee("finance")    ? <DashboardFinancier profil={profil} T={T} />                                        : <AccesRefuseInvest T={T} page="finance"/>)}
         {p === "suivi_financier" && (canSee("suivi_financier") ? <SuiviFinancier profil={profil} T={T} /> : <AccesRefuseInvest T={T} page="suivi_financier"/>)}
+        {p === "actualites" && (canSee("actualites") ? <Actualites profil={profil} T={T} /> : <AccesRefuseInvest T={T} page="actualites"/>)}
         {p === "admin"      && (canSee("admin")      ? <AdminInvest profil={profil} T={T} theme={theme} setTheme={setTheme} />                                           : <AccesRefuseInvest T={T} page="admin"/>)}
         {p === "simulateur" && (canSee("simulateur") ? (
           <div style={{ padding:"24px 28px", maxWidth:1200, margin:"0 auto" }}>
