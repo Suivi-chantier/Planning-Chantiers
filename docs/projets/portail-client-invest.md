@@ -253,6 +253,9 @@ mensuelle BCE + lien vers la page officielle EMMI + e-mail de demande de tarif.
 Tranchée : « Oui, moyenne BCE et bouton EMMI, prépare l'e-mail ». Brouillon
 Gmail à subscriptions@emmi-benchmarks.eu préparé (non envoyé, à Matthieu de
 l'envoyer). Moyenne BCE, bouton EMMI et Crédit Logement / CSA en ligne (#663).
+Décision du 14/12/2026 : « Pas besoin de la licence de l'euribor à EMMI ». Pas
+de demande de licence ; on garde la moyenne mensuelle BCE et le bouton vers la
+page EMMI, sans taux quotidien. Brouillon d'e-mail supprimé sans envoi.
 
 **Tranchée le 14/12/2026 :** rôles de la page Actualités — « Ok pour tous les rôles dans profero invest ». Rien côté Rénovation.
 
