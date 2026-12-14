@@ -16,6 +16,10 @@
 //   PISTE_CLIENT_ID, PISTE_CLIENT_SECRET  Légifrance et Judilibre (application PISTE)
 
 const DELAI_MS = 20000;
+// Sources paginées (Légifrance, Judilibre) : on lit les pages suivantes tant qu'il en reste, dans la limite de
+// source.pagination.pagesMax et de ce budget de temps (le dispatcher a 60 s en tout). Au-delà, les textes non lus
+// sont comptés et affichés « ATTENTION : n textes non lus » au panneau des administrateurs.
+const BUDGET_PAGINATION_MS = 30000;
 const TAILLE_MAX = 4000000;
 const ENTETES = { "User-Agent": "ProferoQuotidien/1.0 (collecte de sources publiques officielles)", Accept: "*/*" };
 
@@ -71,12 +75,35 @@ async function collecterSource(source, outils) {
       if (!piste.jeton) piste.jeton = jetonPiste(env, telecharger);
       entetes.Authorization = `Bearer ${await piste.jeton}`;
     }
-    let corps;
-    if (rq.corps) { entetes["Content-Type"] = "application/json"; corps = JSON.stringify(rq.corps); }
+    if (rq.corps) entetes["Content-Type"] = "application/json";
     if (rq.auth) entetes.Accept = "application/json";
-    const texte = await telecharger(rq.url, { methode: rq.methode, entetes, corps });
-    const { elements, compte } = Q.lireSource(source, texte, { edition });
-    return { source_id: source.id, statut: "reussie", compte, elements, motif: null, duree_ms: horloge() - t0 };
+    const pag = source.pagination || null;
+    const parseur = Q.PARSEURS[source.format];
+    if (!pag || !parseur) {
+      const texte = await telecharger(rq.url, { methode: rq.methode, entetes, corps: rq.corps ? JSON.stringify(rq.corps) : undefined });
+      const { elements, compte } = Q.lireSource(source, texte, { edition });
+      return { source_id: source.id, statut: "reussie", compte, elements, motif: null, duree_ms: horloge() - t0 };
+    }
+    // Pagination : une page en échec (même après la première) = source en ÉCHEC avec motif ; le passage suivant
+    // reprend tout (les doublons ne sont jamais réenregistrés).
+    const items = [];
+    let total = null, page = 1, derniereComplete = false, arret = false;
+    for (;;) {
+      const r = page === 1 ? rq : Q.requeteSource(source, { edition, page });
+      let texte;
+      try { texte = await telecharger(r.url, { methode: r.methode, entetes, corps: r.corps ? JSON.stringify(r.corps) : undefined }); }
+      catch (e) { throw page === 1 ? e : new Error(`page ${page} : ${e?.message || e}`); }
+      const lus = parseur(texte);
+      items.push(...lus);
+      if (page === 1) total = Q.totalAnnonce(source, texte);
+      derniereComplete = lus.length >= pag.taille;
+      if (!derniereComplete || (total !== null && items.length >= total)) break;
+      if (page >= pag.pagesMax || horloge() - t0 > BUDGET_PAGINATION_MS) { arret = true; break; }
+      page++;
+    }
+    const { elements, compte } = Q.normaliserElements(source, items, { edition });
+    const bilan = Q.bilanPagination({ recus: items.length, total, derniereComplete, arret });
+    return { source_id: source.id, statut: "reussie", compte: { ...compte, pages: page, ...bilan }, elements, motif: null, duree_ms: horloge() - t0 };
   } catch (e) {
     return { source_id: source.id, statut: "echec", compte: vide, elements: [], motif: Q.motifEchec(e, secrets), duree_ms: horloge() - t0 };
   }
@@ -104,7 +131,8 @@ async function passageCollecte(supabase, outils) {
     const ligne = {
       passage_id: passage.id, source_id: r.source_id, statut, motif: statut === "reussie" ? null : motif,
       nb_lus: r.compte.lus, nb_retenus: statut === "reussie" ? r.compte.retenus : 0, nb_nouveaux: nouveaux,
-      details: { anciens: r.compte.anciens, hors_sujet: r.compte.hors_sujet, illisibles: r.compte.illisibles }, duree_ms: r.duree_ms,
+      details: { anciens: r.compte.anciens, hors_sujet: r.compte.hors_sujet, illisibles: r.compte.illisibles,
+        ...(r.compte.pages ? { pages: r.compte.pages, non_lus: r.compte.non_lus, tronque: r.compte.tronque } : {}) }, duree_ms: r.duree_ms,
     };
     const { error: e2 } = await supabase.from("invest_quotidien_collectes").insert(ligne);
     if (e2) console.error(`quotidien_collecte ${r.source_id} : résultat non enregistré`, e2.message);

@@ -35,11 +35,19 @@ export const SOURCES_QUOTIDIEN = [
     site: "https://webstat.banque-france.fr/", cles: ["WEBSTAT_API_KEY"], verifie: false,
     inscription: "compte et clé d'API Webstat (webstat.banque-france.fr, gratuit)" },
   { id: "legifrance", nom: "Légifrance — Journal officiel (textes logement, bail, urbanisme)", rubrique: "lois", format: "legifrance",
-    site: "https://www.legifrance.gouv.fr/", cles: ["PISTE_CLIENT_ID", "PISTE_CLIENT_SECRET"], verifie: false,
-    inscription: "application PISTE (piste.gouv.fr, gratuit) abonnée à l'API Légifrance" },
+    site: "https://www.legifrance.gouv.fr/", cles: ["PISTE_CLIENT_ID", "PISTE_CLIENT_SECRET"], verifie: true,
+    inscription: "application PISTE (piste.gouv.fr, gratuit) abonnée à l'API Légifrance",
+    // La recherche Légifrance ramène tout le Journal officiel (passage réel du 14/12/2026 : 50 lus, une poignée dans le
+    // thème) : chaque texte passe par le filtre thématique ci-dessous, les écartés sont comptés « hors_sujet ».
+    filtre: (it) => estDansLeThemeJo({ titre: it.titre, nature: it.categorie }).garde,
+    pagination: { taille: 50, pagesMax: 8 } },
   { id: "judilibre", nom: "Judilibre — Cour de cassation, 3e chambre civile", rubrique: "jurisprudence", format: "judilibre",
     site: "https://www.courdecassation.fr/", cles: ["PISTE_CLIENT_ID", "PISTE_CLIENT_SECRET"], verifie: false,
-    inscription: "même application PISTE, abonnée aussi à l'API Judilibre" },
+    inscription: "même application PISTE, abonnée aussi à l'API Judilibre",
+    // Pas de filtre par titre : la requête est déjà restreinte à la 3e chambre civile (baux, copropriété, construction,
+    // vente immobilière, urbanisme) ET aux mots du thème (voir requeteSource) ; le titre d'une décision (« Cour de
+    // cassation, 3e chambre civile, date, n° ») ne dit rien du sujet.
+    pagination: { taille: 50, pagesMax: 4 } },
   { id: "bofip", nom: "BOFiP-Impôts — actualités", rubrique: "fiscalite", format: "rss",
     url: "https://bofip.impots.gouv.fr/bofip/ext/rss.xml?actualites=1", site: "https://bofip.impots.gouv.fr/", cles: [], verifie: true },
   { id: "service_public", nom: "Service-public.fr — actualités des particuliers", rubrique: "lois", format: "html_service_public",
@@ -49,6 +57,54 @@ export const SOURCES_QUOTIDIEN = [
   { id: "insee", nom: "INSEE — publications conjoncturelles (logement, loyers, construction)", rubrique: "marche", format: "rss",
     url: "https://www.insee.fr/fr/flux/3", site: "https://www.insee.fr/", cles: [], verifie: true, filtre: MOTS_IMMOBILIER },
 ];
+
+// ── Filtre thématique du Journal officiel (Légifrance) ────────────────────────────────────────────────────
+// Le Journal officiel publie chaque jour des dizaines de textes sans rapport avec l'immobilier (nominations, avis de
+// vacance d'emploi, concours, délégations de signature, crédits budgétaires, informations parlementaires…). Un texte
+// est GARDÉ seulement si son titre contient un mot du thème immobilier ET qu'il n'est pas un texte administratif
+// générique. Le test se fait sur le titre sans accents ni majuscules (« Arrêté » = « arrete »), et sur la nature du
+// texte (« INFORMATIONS_PARLEMENTAIRES » = toujours écarté). Ajuster ces deux listes = changer ce que voient tous les
+// rôles Invest sur la page « Actualités immobilières » : le contrôle verif-quotidien-collecte fige les cas réels.
+export const pourFiltre = (t) => String(t ?? "").normalize("NFD").replace(/\p{M}+/gu, "").replace(/[’ʼ`]/g, "'").toLowerCase().replace(/\s+/g, " ").trim();
+export const THEME_JO = {
+  garder: new RegExp([
+    "\\blogements?\\b", "\\bloyers?\\b", "\\bbail\\b", "\\bbaux\\b", "\\bbailleurs?\\b", "\\blocataires?\\b", "\\blocati(?:f|fs|ve|ves)\\b",
+    "\\blocations? (?:meublees?|nues?|saisonnieres?|touristiques?|d'habitation|de logements?|de locaux|de courte duree)", "\\bmeubles? de tourisme",
+    "\\bcopropriet", "\\burbanisme\\b", "permis de construire", "permis d'amenager", "declarations? prealables?", "\\blotissements?\\b",
+    "\\bconstructions?\\b", "\\bconstruire\\b", "\\bconstructeurs?\\b", "\\bhabitations?\\b", "\\bhabitat\\b",
+    "\\bimmobiliere?s?\\b", "\\bimmeubles?\\b", "\\bbatiments?\\b", "\\bfonciere?s?\\b",
+    "performance energetique", "renovation energetique", "diagnostics? de performance", "\\bdpe\\b", "maprimerenov", "economies d'energie", "\\bcee\\b",
+    "audit energetique", "passoires? (?:energetiques?|thermiques?)", "decence energetique",
+    "aides? a la pierre", "\\bfnap\\b", "\\banah\\b", "renovation urbaine", "\\banru\\b", "\\bhlm\\b", "accession (?:sociale )?a la propriete",
+    "\\bifi\\b", "plus-values? immobili", "\\busure\\b", "pret a taux zero", "\\bptz\\b", "\\bnotaires?\\b", "\\bnotari", "droits? de mutation", "droits? d'enregistrement",
+    "residences? (?:principales?|secondaires?)", "zones? tendues?", "\\bexpropriation", "\\bpreemption", "\\bamiante\\b",
+    "monuments? historiques?", "sites? patrimoniaux remarquables?", "secteurs? sauvegardes?", "\\bmalraux\\b", "\\bpinel\\b", "\\bdenormandie\\b", "loc'avantages",
+    "adaptation au changement climatique", "catastrophes? naturelles?", "retrait-gonflement",
+  ].join("|")),
+  ecarter: new RegExp([
+    "^(?:documents (?:et publications|deposes|publies)|conference des presidents|ordre du jour|seances?|commissions?)$",
+    "avis de vacance", "vacance d'(?:un )?emplois?", "appel a candidatures?",
+    "\\bnomination", "\\bnommant\\b", "cessation de fonctions", "fin de fonctions", "admission a la retraite", "tableau d'avancement", "liste d'aptitude", "titularisation",
+    "delegations? de signature", "\\bconcours\\b", "examens? professionnels?", "\\brecrutement", "postes offerts",
+    "(?:ouverture|transfert|virement|annulation|report)s? de credits", "fonds de concours",
+    "domaine public de l'etat", "immobilier de l'etat", "participation financiere", "prise de participation",
+    "legion d'honneur", "ordre national du merite", "\\bmedailles?\\b",
+  ].join("|")),
+  naturesEcartees: ["informations_parlementaires", "informations parlementaires"],
+};
+/** Texte du Journal officiel dans le thème immobilier ? → { garde, raison } (raison : « generique », « hors_theme », « theme »). */
+export function estDansLeThemeJo({ titre, nature } = {}) {
+  const t = pourFiltre(nettoyerTexte(titre, 1000));
+  if (!t) return { garde: false, raison: "hors_theme" };
+  if (THEME_JO.naturesEcartees.includes(pourFiltre(nature)) || THEME_JO.ecarter.test(t)) return { garde: false, raison: "generique" };
+  return THEME_JO.garder.test(t) ? { garde: true, raison: "theme" } : { garde: false, raison: "hors_theme" };
+}
+/** Un élément d'une source passe-t-il son filtre ? (filtre = expression sur titre + résumé + catégorie, ou fonction). */
+export function passeFiltre(source, it) {
+  if (!source?.filtre) return true;
+  if (typeof source.filtre === "function") return Boolean(source.filtre(it));
+  return source.filtre.test(`${it.titre} ${it.resume} ${it.categorie}`);
+}
 
 export const sourceParId = (id) => SOURCES_QUOTIDIEN.find((s) => s.id === id) || null;
 
@@ -215,9 +271,18 @@ export const PARSEURS = { rss: parserRss, html_service_public: parserServicePubl
 export const PISTE_JETON = "https://oauth.piste.gouv.fr/api/oauth/token";
 const MOTS_LEGIFRANCE = "logement bail loyer immobilier copropriété urbanisme construction location";
 const MOTS_JUDILIBRE = "bail copropriété vente immobilier construction location";
-/** Requête HTTP d'une source pour l'édition donnée (jour de Paris « AAAA-MM-JJ »). */
-export function requeteSource(source, { edition }) {
+/**
+ * Requête HTTP d'une source pour l'édition donnée (jour de Paris « AAAA-MM-JJ ») et la page voulue (1 = première).
+ * Légifrance : fonds JORF, fenêtre de 7 jours (facette DATE_PUBLICATION), tri par date de publication décroissante,
+ * 50 textes par page (taille vérifiée en réel le 14/12/2026 ; la documentation annonce 100 au plus, non essayé).
+ * La recherche « UN_DES_MOTS » sur tout le texte (typeChamp ALL) ne trie presque rien : ces mots figurent dans le
+ * corps de la plupart des textes du JO. Le vrai tri est le filtre thématique (estDansLeThemeJo) ; la pagination
+ * (source.pagination, menée par le job) évite d'être plafonné à la première page.
+ */
+export function requeteSource(source, { edition, page = 1 }) {
   const debut = ajouterJours(edition, -FENETRE_JOURS);
+  const taille = source.pagination?.taille || 50;
+  const p = Number.isInteger(page) && page >= 1 ? page : 1;
   switch (source.format) {
     case "webstat": {
       const s = SERIES_WEBSTAT[0];
@@ -227,15 +292,36 @@ export function requeteSource(source, { edition }) {
     case "legifrance":
       return { url: "https://api.piste.gouv.fr/dila/legifrance/lf-engine-app/search", methode: "POST", auth: "piste", corps: {
         fond: "JORF", recherche: { champs: [{ typeChamp: "ALL", criteres: [{ typeRecherche: "UN_DES_MOTS", valeur: MOTS_LEGIFRANCE, operateur: "ET" }], operateur: "ET" }],
-          filtres: [{ facette: "DATE_PUBLICATION", dates: { start: debut, end: edition } }], pageNumber: 1, pageSize: 50, operateur: "ET",
+          filtres: [{ facette: "DATE_PUBLICATION", dates: { start: debut, end: edition } }], pageNumber: p, pageSize: taille, operateur: "ET",
           sort: "PUBLICATION_DATE_DESC", typePagination: "DEFAUT" } } };
     case "judilibre": {
-      const q = new URLSearchParams({ query: MOTS_JUDILIBRE, operator: "or", jurisdiction: "cc", chamber: "civ3", date_start: debut, date_end: edition, page_size: "50", sort: "date", order: "desc" });
+      const q = new URLSearchParams({ query: MOTS_JUDILIBRE, operator: "or", jurisdiction: "cc", chamber: "civ3", date_start: debut, date_end: edition, page_size: String(taille), page: String(p - 1), sort: "date", order: "desc" });
       return { url: `https://api.piste.gouv.fr/cassation/judilibre/v1.0/search?${q}`, methode: "GET", auth: "piste" };
     }
     default:
       return { url: source.url, methode: "GET", auth: null };
   }
+}
+
+/**
+ * Nombre total de résultats annoncé par la source dans sa réponse (Légifrance « totalResultNumber », Judilibre
+ * « total »), ou null si elle n'en annonce pas. Sert au job à savoir s'il reste des pages et combien de textes n'ont
+ * pas été lus quand la limite de pages ou de temps est atteinte.
+ */
+export function totalAnnonce(source, texte) {
+  let j;
+  try { j = typeof texte === "string" ? JSON.parse(texte) : texte; } catch { return null; }
+  const n = source.format === "legifrance" ? j?.totalResultNumber : source.format === "judilibre" ? j?.total : undefined;
+  return Number.isInteger(n) && n >= 0 ? n : null;
+}
+/**
+ * Bilan de la pagination d'un passage : `recus` éléments reçus, `total` annoncé (ou null), `derniereComplete` = la
+ * dernière page lue était pleine, `arret` = on s'est arrêté sur la limite de pages ou de temps.
+ * → { non_lus, tronque } : non_lus = nombre connu de textes non lus (null si la source n'annonce pas de total).
+ */
+export function bilanPagination({ recus, total, derniereComplete, arret }) {
+  if (Number.isInteger(total)) { const n = Math.max(0, total - recus); return { non_lus: n, tronque: n > 0 }; }
+  return { non_lus: null, tronque: Boolean(arret && derniereComplete) };
 }
 
 /** Clés manquantes d'une source (env = variables d'environnement, passées en paramètre). */
@@ -291,7 +377,7 @@ export function normaliserElements(source, items, { edition }) {
     const cle = cleElement(it, lien);
     if (!titre || !lien || !cle) { compte.illisibles++; continue; }
     const resume = nettoyerTexte(it?.description, LONGUEURS.resume);
-    if (source.filtre && !source.filtre.test(`${titre} ${resume} ${nettoyerTexte(it?.categorie, 200)}`)) { compte.hors_sujet++; continue; }
+    if (!passeFiltre(source, { titre, resume, categorie: nettoyerTexte(it?.categorie, 200) })) { compte.hors_sujet++; continue; }
     const date = dateItem(it);
     if (date && date < limite) { compte.anciens++; continue; }
     if (vus.has(cle)) continue;
@@ -368,8 +454,15 @@ export function etatCollecteBureau(lecture, maintenant) {
     switch (dernier.statut) {
       case "reussie": {
         const n = Number(dernier.nb_nouveaux) || 0, lus = Number(dernier.nb_lus) || 0;
-        const ligne = n > 0 ? `${pluriel(n, "nouvel élément", "nouveaux éléments")} (${pluriel(lus, "élément lu", "éléments lus")})` : `${T.rienDeNouveau} (${pluriel(lus, "élément lu", "éléments lus")}, tous déjà collectés ou hors période)`;
-        return { id: s.id, nom: s.nom, etat: n > 0 ? "nouveautes" : "rien_de_nouveau", ton: ici ? (n > 0 ? "info" : "neutre") : "attention", ligne: `${ligne}${pasIci}`, quand };
+        const d = dernier.details && typeof dernier.details === "object" ? dernier.details : {};
+        const hs = Number(d.hors_sujet) || 0;
+        const ecartes = hs > 0 ? `, ${pluriel(hs, "écarté car hors du thème immobilier", "écartés car hors du thème immobilier")}` : "";
+        const ligne = n > 0 ? `${pluriel(n, "nouvel élément", "nouveaux éléments")} (${pluriel(lus, "élément lu", "éléments lus")}${ecartes})`
+          : hs > 0 && hs === lus ? `${T.rienDeNouveau} dans le thème (${pluriel(lus, "élément lu", "éléments lus")}, tous hors du thème immobilier)`
+          : `${T.rienDeNouveau}${hs > 0 ? " dans le thème" : ""} (${pluriel(lus, "élément lu", "éléments lus")}${ecartes}, ${hs > 0 ? "les autres" : "tous"} déjà collectés ou hors période)`;
+        // Limite de pages ou de temps atteinte : des textes n'ont pas été lus. Visible, jamais confondu avec « rien ».
+        const tronque = d.tronque === true ? ` — ATTENTION : ${Number.isInteger(d.non_lus) ? pluriel(d.non_lus, "texte non lu", "textes non lus") : "des textes n'ont pas été lus"} (limite de pages atteinte)` : "";
+        return { id: s.id, nom: s.nom, etat: n > 0 ? "nouveautes" : "rien_de_nouveau", ton: !ici || tronque ? "attention" : (n > 0 ? "info" : "neutre"), ligne: `${ligne}${tronque}${pasIci}`, quand };
       }
       case "echec":
         return { id: s.id, nom: s.nom, etat: "echec", ton: "erreur", ligne: `SOURCE INDISPONIBLE — ${nettoyerTexte(dernier.motif) || "échec sans motif"}${pasIci}`, quand };

@@ -13,8 +13,13 @@
 //     chaque liste par défaut Invest, absente de Rénovation ; onglet retiré des Réglages Invest ; panneau technique
 //     réservé au rôle administrateur ; états distincts ; rendu du vrai composant ;
 //   - panneau « État des sources (administrateurs) » : états distincts, rendu du vrai composant ;
-//   - banc sur un VRAI PostgreSQL (PGlite) : droits, contraintes, unicité, retour arrière.
-// Données : exemple issu des tests, données fictives (aucune donnée réelle). Aucun appel réseau.
+//   - filtre thématique du Journal officiel (14/12/2026) : textes du thème gardés, textes génériques écartés et comptés
+//     « hors_sujet », tout hors thème = « source lue, rien de nouveau dans le thème » ; pagination Légifrance /
+//     Judilibre (limite de pages et de temps, textes non lus signalés) ; nettoyage sql/20261214_quotidien_nettoyage_
+//     legifrance.sql (liste = ce que le filtre écarte, sauvegarde datée protégée, copie avant suppression) ;
+//   - banc sur un VRAI PostgreSQL (PGlite) : droits, contraintes, unicité, retour arrière, nettoyage.
+// Données : exemple issu des tests, données fictives — SAUF l'échantillon legifrance-jo-20261214.json, qui reprend les
+// 50 textes réels (publics) du Journal officiel du premier passage du 14/12/2026. Aucun appel réseau.
 //   npm ci && npm install --no-save @electric-sql/pglite@0.5.8
 //   node scripts/verif-quotidien-collecte.mjs
 import assert from "node:assert/strict";
@@ -279,6 +284,178 @@ test("18. dispatcher : job quotidien_collecte par ?job= seulement ; week-end san
   assert.match(c, /onConflict: "source_id,cle", ignoreDuplicates: true/);
 });
 
+// ── 3 bis. Filtre thématique Légifrance, pagination, nettoyage (14/12/2026) ─────────────────────
+// Échantillon RÉEL (pas fictif) : les 50 textes du Journal officiel du premier passage réel de Légifrance (14/12/2026),
+// données publiques du JO (scripts/lib/quotidien-echantillons/legifrance-jo-20261214.json).
+const JO_REEL = "legifrance-jo-20261214.json";
+const GARDES_REELS = ["JORFTEXT000055241874", "JORFTEXT000055240167", "JORFTEXT000055233672", "JORFTEXT000055223129", "JORFTEXT000055223119", "JORFTEXT000055222479"];
+test("18b. Légifrance (échantillon RÉEL du JO, 14/12/2026) : 6 textes du thème gardés, 44 écartés et comptés hors_sujet", () => {
+  const r = lireS("legifrance", JO_REEL);
+  assert.deepEqual(r.compte, { lus: 50, retenus: 6, anciens: 0, hors_sujet: 44, illisibles: 0 });
+  assert.deepEqual(r.elements.map((e) => e.cle).sort(), [...GARDES_REELS].sort());
+  const titres = r.elements.map((e) => e.titre).join(" | ");
+  for (const m of [/autorisations d'urbanisme/, /dispense de formalités d'urbanisme/, /Fonds national des aides à la pierre/, /certificats d'économies d'énergie/,
+    /adaptation au changement climatique/, /accompagnement vers et dans le logement/]) assert.match(titres, m);
+  assert.ok(r.elements.every((e) => e.rubrique === "lois" && /^https:\/\/www\.legifrance\.gouv\.fr\/jorf\/id\/JORFTEXT\d+$/.test(e.lien)));
+  // Les génériques sont écartés AVANT les mots du thème (« … de l'aménagement et du logement » dans un avis de vacance).
+  const items = Q.parserLegifrance(ECH(JO_REEL));
+  const raison = (t) => { const it = items.find((x) => Q.nettoyerTexte(x.titre) === t || x.titre.startsWith(t)); assert.ok(it, t); return Q.estDansLeThemeJo({ titre: it.titre, nature: it.categorie }).raison; };
+  for (const t of ["Documents et publications", "Documents déposés", "Documents publiés", "Conférence des présidents", "Avis de vacance d'un emploi de directeur régional adjoint de l'environnement",
+    "Décision du 10 décembre 2026 portant délégation de signature", "Arrêté du 7 décembre 2026 portant nomination au conseil d'administration du Fonds national des aides à la pierre",
+    "Arrêté du 7 décembre 2026 fixant le nombre de postes offerts aux concours", "Arrêté du 10 décembre 2026 portant ouverture de crédits", "Arrêté du 26 juin 2026 portant désaffectation",
+    "Arrêté du 16 novembre 2026 portant approbation de l'extension de la participation financière"]) assert.equal(raison(t), "generique", t);
+  for (const t of ["Arrêté du 4 décembre 2026 relatif à la mise en œuvre d'un plan de sortie de flotte", "Arrêté du 3 novembre 2026 délimitant la zone nucléaire",
+    "Décret n° 2026-1142 du 9 décembre 2026 pris pour l'application de l'article L. 312-70"]) assert.equal(raison(t), "hors_theme", t);
+});
+test("18c. filtre du JO : accents et majuscules indifférents ; nature « informations parlementaires » toujours écartée (exemples issus des tests, données fictives)", () => {
+  const g = (titre, nature = "DECRET") => Q.estDansLeThemeJo({ titre, nature }).garde;
+  assert.equal(g("DÉCRET FICTIF RELATIF AU DIAGNOSTIC DE PERFORMANCE ÉNERGÉTIQUE"), true);
+  assert.equal(g("Arrêté fictif relatif à la copropriété des immeubles bâtis"), true);
+  assert.equal(g("Avis fictif relatif aux seuils de l'usure", "AVIS"), true);
+  assert.equal(g("Arrêté fictif relatif à la taxe foncière"), true);
+  assert.equal(g("Arrêté fictif portant nomination au conseil d'administration de l'Agence nationale de l'habitat"), false, "nomination = générique, même dans le thème");
+  assert.equal(g("Ordre du jour", "INFORMATIONS_PARLEMENTAIRES"), false);
+  assert.equal(g("Proposition de loi fictive relative au logement", "INFORMATIONS_PARLEMENTAIRES"), false);
+  assert.equal(g("Arrêté fictif relatif aux immobilisations comptables"), false, "« immobilisations » n'est pas « immobilier »");
+  assert.equal(g(""), false);
+  // Le filtre est celui de la source : rien d'autre que Légifrance n'est filtré par titre (Judilibre : requête déjà restreinte).
+  assert.equal(typeof Q.sourceParId("legifrance").filtre, "function");
+  assert.equal(Q.sourceParId("judilibre").filtre, undefined);
+  const j = new URL(Q.requeteSource(Q.sourceParId("judilibre"), { edition: LUNDI }).url);
+  assert.deepEqual([j.searchParams.get("jurisdiction"), j.searchParams.get("chamber")], ["cc", "civ3"], "Judilibre restreint à la 3e chambre civile");
+});
+test("18d. tout hors du thème = source lue, rien de nouveau DANS LE THÈME (réussie, jamais un échec) ; l'écran le dit", async () => {
+  const jo = JSON.stringify({ totalResultNumber: 2, results: [
+    { titles: [{ id: "JORFTEXT999999901", cid: "JORFTEXT999999901", title: "Conférence des présidents" }], nature: "INFORMATIONS_PARLEMENTAIRES", datePublication: "2026-12-12" },
+    { titles: [{ id: "JORFTEXT999999902", cid: "JORFTEXT999999902", title: "Avis de vacance d'un emploi fictif" }], nature: "AVIS", datePublication: "2026-12-12" }] });
+  assert.deepEqual(Q.lireSource(Q.sourceParId("legifrance"), jo, { edition: LUNDI }), { elements: [], compte: { lus: 2, retenus: 0, anciens: 0, hors_sujet: 2, illisibles: 0 } });
+  const env = { PISTE_CLIENT_ID: "id-fictif-123", PISTE_CLIENT_SECRET: "secret-fictif-456" };
+  const telecharger = async (url) => (new URL(url).hostname === "oauth.piste.gouv.fr" ? '{"access_token":"jeton-fictif"}' : jo);
+  const r = await collecterSource(Q.sourceParId("legifrance"), { Q, env, edition: LUNDI, telecharger, piste: {} });
+  assert.deepEqual([r.statut, r.elements.length, r.compte.hors_sujet, r.compte.tronque], ["reussie", 0, 2, false]);
+  const P = "00000000-0000-0000-0000-00000000f001";
+  const lecture = (details, nb = { nb_lus: 50, nb_retenus: 0, nb_nouveaux: 0 }) => ({ passages: { data: [{ id: P, edition: LUNDI, statut: "termine", debut_le: "2026-12-14T05:15:02Z" }], error: null },
+    collectes: { data: [{ passage_id: P, source_id: "legifrance", statut: "reussie", motif: null, cree_le: "2026-12-14T05:15:08Z", ...nb, details }], error: null }, elements: { data: [], error: null } });
+  const ligne = (l) => Q.etatCollecteBureau(l, MAINTENANT).sources.find((s) => s.id === "legifrance");
+  const tout = ligne(lecture({ hors_sujet: 50 }));
+  assert.equal(tout.etat, "rien_de_nouveau");
+  assert.equal(tout.ligne, "source lue, rien de nouveau dans le thème (50 éléments lus, tous hors du thème immobilier)");
+  assert.equal(ligne(lecture({ hors_sujet: 44 }, { nb_lus: 50, nb_retenus: 6, nb_nouveaux: 6 })).ligne, "6 nouveaux éléments (50 éléments lus, 44 écartés car hors du thème immobilier)");
+  const tronque = ligne(lecture({ hors_sujet: 40, tronque: true, non_lus: 600 }));
+  assert.match(tronque.ligne, /ATTENTION : 600 textes non lus \(limite de pages atteinte\)$/);
+  assert.equal(tronque.ton, "attention");
+  assert.equal(ligne(lecture({})).ligne, "source lue, rien de nouveau (50 éléments lus, tous déjà collectés ou hors période)", "sans détail : texte d'avant");
+  assert.match(lire("src/Invest/quotidien/CollecteQuotidien.jsx"), /nb_nouveaux,motif,details,cree_le/, "le panneau lit les détails");
+});
+const pageJo = (debut, n, total) => JSON.stringify({ ...(total === undefined ? {} : { totalResultNumber: total }), results: Array.from({ length: n }, (_, i) => {
+  const id = `JORFTEXT${String(900000000 + debut + i).padStart(12, "0")}`;
+  return { titles: [{ id, cid: id, title: `Décret fictif n° ${debut + i} relatif au logement` }], nature: "DECRET", datePublication: "2026-12-11" };
+}) });
+test("18e. pagination Légifrance / Judilibre : pages suivantes lues, limite de pages et de temps, textes non lus comptés, page en panne = échec (exemples issus des tests, données fictives)", async () => {
+  const l2 = Q.requeteSource(Q.sourceParId("legifrance"), { edition: LUNDI, page: 2 });
+  assert.deepEqual([l2.corps.recherche.pageNumber, l2.corps.recherche.pageSize, l2.corps.recherche.sort, l2.corps.fond], [2, 50, "PUBLICATION_DATE_DESC", "JORF"]);
+  assert.equal(Q.requeteSource(Q.sourceParId("legifrance"), { edition: LUNDI }).corps.recherche.pageNumber, 1);
+  assert.deepEqual(["page", "page_size"].map((k) => new URL(Q.requeteSource(Q.sourceParId("judilibre"), { edition: LUNDI, page: 3 }).url).searchParams.get(k)), ["2", "50"], "Judilibre compte ses pages à partir de 0");
+  assert.equal(Q.totalAnnonce(Q.sourceParId("legifrance"), '{"totalResultNumber": 120, "results": []}'), 120);
+  assert.equal(Q.totalAnnonce(Q.sourceParId("judilibre"), '{"total": 7, "results": []}'), 7);
+  assert.equal(Q.totalAnnonce(Q.sourceParId("legifrance"), "pas du JSON"), null);
+  assert.deepEqual(Q.bilanPagination({ recus: 400, total: 1000, derniereComplete: true, arret: true }), { non_lus: 600, tronque: true });
+  assert.deepEqual(Q.bilanPagination({ recus: 400, total: null, derniereComplete: true, arret: true }), { non_lus: null, tronque: true });
+  assert.deepEqual(Q.bilanPagination({ recus: 60, total: null, derniereComplete: false, arret: false }), { non_lus: null, tronque: false });
+  const env = { PISTE_CLIENT_ID: "id-fictif-123", PISTE_CLIENT_SECRET: "secret-fictif-456" };
+  const faux = (pages, panne) => { const appels = []; return { appels, telecharger: async (url, o = {}) => {
+    if (new URL(url).hostname === "oauth.piste.gouv.fr") return '{"access_token":"jeton-fictif"}';
+    const n = JSON.parse(o.corps).recherche.pageNumber; appels.push(n);
+    if (n === panne) throw new Error("la source a répondu HTTP 503");
+    return pages(n);
+  } }; };
+  // 110 textes annoncés : 3 pages (50, 50, 10), tout lu.
+  let f = faux((n) => pageJo((n - 1) * 50, n < 3 ? 50 : 10, 110));
+  let r = await collecterSource(Q.sourceParId("legifrance"), { Q, env, edition: LUNDI, telecharger: f.telecharger, piste: {} });
+  assert.deepEqual(f.appels, [1, 2, 3]);
+  assert.deepEqual([r.statut, r.compte.lus, r.compte.retenus, r.compte.pages, r.compte.non_lus, r.compte.tronque], ["reussie", 110, 110, 3, 0, false]);
+  // 1000 annoncés : arrêt à la limite de pages (8 × 50), 600 non lus comptés.
+  f = faux((n) => pageJo((n - 1) * 50, 50, 1000));
+  r = await collecterSource(Q.sourceParId("legifrance"), { Q, env, edition: LUNDI, telecharger: f.telecharger, piste: {} });
+  assert.deepEqual([f.appels.length, r.compte.lus, r.compte.non_lus, r.compte.tronque], [Q.sourceParId("legifrance").pagination.pagesMax, 400, 600, true]);
+  // Limite de temps : l'horloge (fournie) dépasse le budget après la 2e page.
+  let t = 0;
+  f = faux((n) => { t += 20000; return pageJo((n - 1) * 50, 50, 1000); });
+  r = await collecterSource(Q.sourceParId("legifrance"), { Q, env, edition: LUNDI, telecharger: f.telecharger, piste: {}, horloge: () => t });
+  assert.deepEqual([f.appels, r.compte.tronque, r.compte.non_lus], [[1, 2], true, 900]);
+  // Page 2 en panne : la source est en ÉCHEC avec motif (jamais « rien de nouveau »).
+  f = faux((n) => pageJo((n - 1) * 50, 50, 120), 2);
+  r = await collecterSource(Q.sourceParId("legifrance"), { Q, env, edition: LUNDI, telecharger: f.telecharger, piste: {} });
+  assert.deepEqual([r.statut, r.motif], ["echec", "page 2 : la source a répondu HTTP 503"]);
+  // Le passage écrit pages / non lus / tronqué dans les détails de la collecte.
+  const db = fausseBase();
+  const tel = async (url, o = {}) => { const h = new URL(url).hostname; if (h === "oauth.piste.gouv.fr") return '{"access_token":"jeton-fictif"}';
+    if (url.includes("legifrance")) return pageJo((JSON.parse(o.corps).recherche.pageNumber - 1) * 50, 50, 1000);
+    if (url.includes("judilibre")) return ECH("judilibre.json"); if (h === "webstat.banque-france.fr") return ECH("webstat.json"); return ECH(FICHIERS[h]); };
+  await passageCollecte(db, { Q, env, edition: LUNDI, telecharger: tel });
+  const lf = db.t.invest_quotidien_collectes.find((c) => c.source_id === "legifrance");
+  assert.deepEqual(lf.details, { anciens: 0, hors_sujet: 0, illisibles: 0, pages: 8, non_lus: 600, tronque: true });
+  assert.deepEqual(db.t.invest_quotidien_collectes.find((c) => c.source_id === "judilibre").details, { anciens: 0, hors_sujet: 0, illisibles: 0, pages: 1, non_lus: 0, tronque: false });
+  assert.deepEqual(db.t.invest_quotidien_collectes.find((c) => c.source_id === "bofip").details, { anciens: 1, hors_sujet: 0, illisibles: 0 }, "source non paginée : détails inchangés");
+});
+test("18f. nettoyage (sql/20261214_quotidien_nettoyage_legifrance.sql, NON appliqué) : liste = ce que le filtre écarte de l'échantillon réel ; sauvegarde datée protégée ; copie avant suppression", async () => {
+  const F = "sql/20261214_quotidien_nettoyage_legifrance.sql";
+  const sql = lire(F), b = blancs(sql.replace(/--.*$/gm, ""));
+  const paires = [...sql.matchAll(/\('([0-9a-f-]{36})'::uuid, '(JORFTEXT\d+)'\)/g)].map((m) => [m[1], m[2]]);
+  assert.equal(paires.length, 44);
+  assert.equal(new Set(paires.map((p) => p[0])).size, 44, "identifiants distincts");
+  const ecartes = Q.parserLegifrance(ECH(JO_REEL)).map((it) => it.guid).filter((c) => !GARDES_REELS.includes(c));
+  assert.deepEqual(paires.map((p) => p[1]).sort(), ecartes.sort(), "les 44 clés du script = exactement les textes que le filtre écarte");
+  assert.ok(!paires.some((p) => GARDES_REELS.includes(p[1])), "aucun texte gardé n'est supprimé");
+  // Le script d'aide applique le même module pur.
+  const { partager, natureDuResume } = await import(pathToFileURL(join(racine, "scripts/quotidien-nettoyage-liste.mjs")).href);
+  assert.equal(natureDuResume("Nature : INFORMATIONS_PARLEMENTAIRES"), "INFORMATIONS_PARLEMENTAIRES");
+  const lignes = Q.parserLegifrance(ECH(JO_REEL)).map((it, i) => ({ id: `l${i}`, source_id: "legifrance", titre: it.titre, resume: `Nature : ${it.categorie}` }));
+  lignes.push({ id: "j1", source_id: "judilibre", titre: "Cour de cassation, 3e chambre civile, 10/12/2026, n° 99-99.999", resume: "Résumé fictif" });
+  const p = partager(lignes);
+  assert.deepEqual([p.gardes.length, p.ecartes.length], [7, 44], "6 textes du JO + la décision Judilibre gardés");
+  // Sauvegarde : RLS + RESTRICTIVE profero_collaborateurs_seulement, aucun droit anon / authenticated.
+  const T = "public.sauvegarde_20261214_quotidien_elements";
+  assert.match(b, /^begin;.*commit;$/);
+  assert.match(b, new RegExp(`create table if not exists ${T.replace(".", "\\.")} \\( id uuid primary key, source_id text not null, cle text not null, titre text not null, lien text not null, resume text, date_publication date, rubrique text not null, periode text not null, edition date not null, passage_id uuid, cree_le timestamptz not null, sauvegarde_le timestamptz not null default now\\(\\) \\);`));
+  assert.match(b, /alter table public\.sauvegarde_20261214_quotidien_elements enable row level security;/);
+  assert.match(b, /create policy profero_collaborateurs_seulement on public\.sauvegarde_20261214_quotidien_elements as restrictive for all to authenticated using \(\(select public\.est_collaborateur_actif\(\)\)\) with check \(\(select public\.est_collaborateur_actif\(\)\)\);/);
+  assert.match(b, /revoke all on public\.sauvegarde_20261214_quotidien_elements from public, anon, authenticated;/);
+  assert.ok(!/\bgrant\b/i.test(b), "aucun droit accordé");
+  assert.ok(!/security definer|invest_dossier_etapes/i.test(b));
+  // Garde-fou du nombre de lignes, copie AVANT suppression, suppression des seules lignes sauvegardées et nommées.
+  assert.match(b, /if n not in \(0, 44\) then raise exception/);
+  const iCopie = b.indexOf("insert into public.sauvegarde_20261214_quotidien_elements"), iSuppr = b.indexOf("delete from public.invest_quotidien_elements");
+  assert.ok(iCopie > 0 && iSuppr > iCopie, "copie avant suppression");
+  assert.match(b, /delete from public\.invest_quotidien_elements e using _quotidien_a_retirer l where l\.id = e\.id and l\.cle = e\.cle and e\.source_id = 'legifrance' and exists \(select 1 from public\.sauvegarde_20261214_quotidien_elements s where s\.id = e\.id\);/);
+  assert.equal([...b.matchAll(/\bdelete from\b/g)].length, 1, "une seule suppression");
+  assert.ok(!lire(MIGRATION).includes("sauvegarde_20261214_quotidien_elements"), "pas dans les migrations : appliqué à la main, après accord");
+});
+test("18g. banc PGlite : le nettoyage retire les 44 textes nommés, garde les autres, sauvegarde lisible du seul serveur, rejouable", async () => {
+  const base = await nouvelleBase();
+  await base.exec(DEPENDANCES); await base.exec(SQL);
+  const ins = (id, cle, source = "legifrance") => base.query(`insert into public.invest_quotidien_elements (id, source_id, cle, titre, lien, rubrique, edition) values ($1, $2, $3, 'Titre', 'https://www.legifrance.gouv.fr/jorf/id/' || $3, 'lois', '2026-12-14')`, [id, source, cle]);
+  const paires = [...lire("sql/20261214_quotidien_nettoyage_legifrance.sql").matchAll(/\('([0-9a-f-]{36})'::uuid, '(JORFTEXT\d+)'\)/g)].map((m) => [m[1], m[2]]);
+  for (const [id, cle] of paires) await ins(id, cle);
+  await ins("00000000-0000-0000-0000-0000000000a1", "JORFTEXT000055241874");
+  await ins("00000000-0000-0000-0000-0000000000a2", paires[0][1], "judilibre"); // même clé qu'un texte de la liste, autre source et autre identifiant : jamais touché
+  await base.exec(lire("sql/20261214_quotidien_nettoyage_legifrance.sql"));
+  const n = async (t) => (await base.query(`select count(*)::int as n from public.${t}`)).rows[0].n;
+  assert.deepEqual([await n("invest_quotidien_elements"), await n("sauvegarde_20261214_quotidien_elements")], [2, 44]);
+  await base.exec(lire("sql/20261214_quotidien_nettoyage_legifrance.sql"));
+  assert.deepEqual([await n("invest_quotidien_elements"), await n("sauvegarde_20261214_quotidien_elements")], [2, 44], "second passage : rien de plus");
+  refuse(await sous(base, "authenticated", J.admin, `select * from public.sauvegarde_20261214_quotidien_elements`), "42501");
+  // Garde-fou : une partie seulement des lignes présente (ici 43 sur 44) = arrêt sans rien changer.
+  const b2 = await nouvelleBase();
+  await b2.exec(DEPENDANCES); await b2.exec(SQL);
+  for (const [id, cle] of paires.slice(1)) await b2.query(`insert into public.invest_quotidien_elements (id, source_id, cle, titre, lien, rubrique, edition) values ($1, 'legifrance', $2, 'Titre', 'https://x.gouv.fr/', 'lois', '2026-12-14')`, [id, cle]);
+  let err = null;
+  try { await b2.exec(lire("sql/20261214_quotidien_nettoyage_legifrance.sql")); } catch (e) { err = e; }
+  assert.ok(err && /Nettoyage arrêté : 43 ligne/.test(err.message), err?.message);
+  await b2.exec("rollback").catch(() => {});
+  assert.equal((await b2.query(`select count(*)::int as n from public.invest_quotidien_elements`)).rows[0].n, 43, "rien supprimé");
+});
+
 // ── 4. Écran ───────────────────────────────────────────────────────────────────────────────────
 test("19. états de l'écran distincts ; un échec ou une lecture impossible n'est jamais « rien de nouveau » ni « pas d'actualité »", () => {
   const e = (k) => Q.etatCollecteBureau(LECTURES[k], MAINTENANT);
@@ -327,9 +504,13 @@ test("21. panneau des administrateurs (lecture seule) ; onglet « Quotidien » r
   const a = j.indexOf("l'actualité immobilière est collectée chaque matin"), b = j.indexOf("un récapitulatif hebdomadaire par e-mail");
   assert.ok(a > 0 && a < b, "entrée de la tâche 15 au-dessus de celle de la tâche 14");
   const n = j.indexOf("nouvelle page « Actualités immobilières » dans la barre principale");
+  assert.ok(n > j.indexOf("export const JOURNAL_MAJ"), "entrée « Actualités immobilières » présente dans le journal");
+  assert.match(j.slice(j.lastIndexOf("date:", n), n), /date: "2026-12-14"/);
+  // Filtre thématique du Journal officiel (14/12/2026) : entrée en tête du journal.
+  const f = j.indexOf("seulement les textes du Journal officiel qui parlent d'immobilier");
   const d1 = j.indexOf("date:", j.indexOf("export const JOURNAL_MAJ")), d2 = j.indexOf("date:", d1 + 5);
-  assert.ok(n > d1 && n < d2, "entrée « Actualités immobilières » en tête du journal");
-  assert.match(j.slice(d1, n), /date: "2026-12-14"/);
+  assert.ok(f > d1 && f < d2, "entrée « filtre du Journal officiel » en tête du journal");
+  assert.match(j.slice(d1, f), /date: "2026-12-14"/);
 });
 
 // ── 4 bis. Page « Actualités immobilières » ──────────────────────────────────────────────────────

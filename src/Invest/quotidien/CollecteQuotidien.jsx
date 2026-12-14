@@ -20,7 +20,7 @@ export default function CollecteQuotidien({ T }) {
     setLecture(undefined);
     Promise.all([
       enLecture(supabase.from("invest_quotidien_passages").select("id,edition,statut,declencheur,debut_le,fin_le").order("debut_le", { ascending: false }).limit(1)),
-      enLecture(supabase.from("invest_quotidien_collectes").select("passage_id,source_id,statut,nb_lus,nb_retenus,nb_nouveaux,motif,cree_le").order("cree_le", { ascending: false }).limit(SOURCES_QUOTIDIEN.length * 10)),
+      enLecture(supabase.from("invest_quotidien_collectes").select("passage_id,source_id,statut,nb_lus,nb_retenus,nb_nouveaux,motif,details,cree_le").order("cree_le", { ascending: false }).limit(SOURCES_QUOTIDIEN.length * 10)),
       enLecture(supabase.from("invest_quotidien_elements").select("source_id,titre,lien,date_publication,periode,edition,cree_le").order("cree_le", { ascending: false }).limit(20)),
     ]).then(([passages, collectes, elements]) => { if (actif) { setMaintenant(new Date().toISOString()); setLecture({ passages, collectes, elements }); } });
     return () => { actif = false; };
