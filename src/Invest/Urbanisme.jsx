@@ -21,7 +21,7 @@ import {
   URBA_TODO, URBA_OUBLIS,
   urbaStatut, urbaPieceStatut, urbaDossierVide, urbaLigneFacadeVide, urbaLogementVide,
   urbaBatimentVide, urbaCompletude, urbaExigences, urbaGrilleActive, urbaRetroplanning,
-  urbaArchitecte, urbaLignesFacade, urbaLigneFacadeManques, urbaTotal, urbaFmtDate,
+  urbaArchitecte, urbaLignesFacade, urbaLigneFacadeManques, urbaComblementRequis, urbaTotal, urbaFmtDate,
   urbaJoursRestants, urbaISO, urbaColonnes, urbaDivisionConcernee, urbaFacadeConcernee,
   urbaSurfacesConcernees, urbaStationnementConcerne, urbaSocieteExistante, urbaEstABF,
   urbaSurfacePlancherTotale, urbaDelaiInstruction, urbaDelaiPreparation,
@@ -43,9 +43,10 @@ import { imprimerFDU } from "./urbanismeImpression";
 // La règle d'or « une FDU incomplète n'est pas prise en charge et repart au
 // commercial » n'est pas une consigne écrite quelque part : le bouton
 // « Transmettre » est fermé tant que les INFORMATIONS obligatoires manquent —
-// `urbaCompletude().transmissible`. Les pièces jointes ne bloquent PAS : elles
-// sont produites par le pôle urbanisme. Le jalon qui les exige est le DÉPÔT en
-// mairie, porté par `deposable`.
+// `urbaCompletude().transmissible`. Les pièces TERRAIN (photos de chaque
+// façade de face, schéma d'emplacement des menuiseries, plans par niveau
+// cotés) bloquent aussi : seul le terrain peut les fournir. Les pièces que
+// produit le pôle urbanisme ne bloquent que le DÉPÔT en mairie (`deposable`).
 //
 // et l'écran dit lequel des champs ou des pièces manque.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -729,7 +730,17 @@ function FicheFDU({ dossier, profil, T = T_DEFAUT, onRetour }) {
     const pagesAnnexes = [];
     const annexesIgnorees = [];
 
-    for (const p of urbaExigences(d)) {
+    // Sources d'annexes : les pièces, puis le visuel de chaque menuiserie du
+    // bloc 6 (photo de la référence ou fiche produit), numéroté comme le
+    // tableau et le schéma d'emplacement.
+    const sourcesAnnexes = [
+      ...urbaExigences(d),
+      ...(d.facade?.lignes || []).map((l, i) => ({
+        label:`Visuel menuiserie n°${i + 1}` + (txt(l.modele) ? ` — ${l.modele}` : ""),
+        fichiers:Array.isArray(l.visuels) ? l.visuels : [],
+      })),
+    ];
+    for (const p of sourcesAnnexes) {
       for (const f of (p.fichiers || [])) {
         const url = urls[f.path];
         if (!url) { annexesIgnorees.push({ piece:p.label, nom:f.nom, raison:"lien expiré" }); continue; }
@@ -784,13 +795,15 @@ function FicheFDU({ dossier, profil, T = T_DEFAUT, onRetour }) {
   /* ---- Transitions de statut ---- */
   const changerStatut = (s) => {
     if (s === "transmis" && !comp.transmissible) {
-      // Seules les INFORMATIONS bloquent : les pièces sont produites par le
-      // pôle urbanisme lui-même, les exiger du commercial inverserait la
+      // Bloquent : les informations, et les pièces terrain (photos de face,
+      // schéma, plans par niveau, visuels). Les pièces produites par le pôle
+      // urbanisme ne bloquent pas : les exiger du commercial inverserait la
       // responsabilité.
       alert(
-        "Informations incomplètes : la FDU ne peut pas être transmise.\n\n"
-        + comp.manquants.length + " champ(s) obligatoire(s) manquant(s).\n"
-        + "\nLe détail est dans l'onglet Process. Les pièces jointes, elles, "
+        "Dossier incomplet : la FDU ne peut pas être transmise.\n\n"
+        + comp.manquants.length + " élément(s) obligatoire(s) manquant(s), dont les pièces terrain "
+        + "(photos de chaque façade de face, schéma d'emplacement, plans par niveau, visuel de chaque menuiserie).\n"
+        + "\nLe détail est dans l'onglet Process. Les pièces produites par le pôle urbanisme, elles, "
         + "ne sont pas requises pour transmettre."
       );
       setOnglet("process");
@@ -1180,7 +1193,7 @@ function OngletProjet({ d, set, setSous, setD, setRacine, T }) {
       </Carte>
 
       {urbaDivisionConcernee(d) && <BlocDivision d={d} set={set} setSous={setSous} setD={setD} T={T}/>}
-      {urbaFacadeConcernee(d) && <BlocFacade d={d} set={set} setD={setD} T={T}/>}
+      {urbaFacadeConcernee(d) && <BlocFacade d={d} set={set} setD={setD} T={T} dossierId={dossier?.id}/>}
       {urbaSurfacesConcernees(d) && <BlocSurfaces d={d} setD={setD} T={T}/>}
       {urbaStationnementConcerne(d) && <BlocStationnement d={d} set={set} T={T}/>}
 
@@ -1300,10 +1313,79 @@ function BlocDivision({ d, set, setSous, setD, T }) {
   );
 }
 
+// Ce qui comble la différence entre une ouverture existante et une menuiserie
+// plus petite. Liste fermée + « Autre » : le pôle urbanisme doit pouvoir le
+// recopier tel quel dans la notice.
+const URBA_COMBLEMENTS = [
+  "Pierre (rejointoyée à l'identique)", "Moellons + enduit", "Brique", "Enduit (teinte façade)",
+  "Bardage bois", "Bardage composite", "Panneau plein / allège menuisée", "Imposte vitrée", "Autre (préciser en complément)",
+];
+
+// Visuel du modèle posé, ligne par ligne. Vit au niveau MODULE pour la même
+// raison que LignePiece : déclaré dans BlocFacade, il serait recréé à chaque
+// frappe et perdrait son état d'envoi.
+function VisuelsLigne({ l, i, majLigne, dossierId, T, manquant }) {
+  const visuels = Array.isArray(l.visuels) ? l.visuels : [];
+  const [envoi, setEnvoi] = useState(false);
+  const [erreur, setErreur] = useState("");
+  const champ = useRef(null);
+
+  const ajouter = async (liste) => {
+    if (!liste?.length) return;
+    if (!dossierId) { setErreur("Enregistrez le dossier d'abord."); return; }
+    setEnvoi(true); setErreur("");
+    const ajoutes = [];
+    for (const file of Array.from(liste)) {
+      try { ajoutes.push(await urbaTeleverserFichier(dossierId, "menuiserie_" + (l.id || i), file)); }
+      catch (e) { setErreur(e.message || String(e)); }
+    }
+    if (ajoutes.length) majLigne(i, "visuels", [...visuels, ...ajoutes]);
+    setEnvoi(false);
+    if (champ.current) champ.current.value = "";
+  };
+  const retirer = async (f) => {
+    if (!window.confirm(`Retirer « ${f.nom} » ?`)) return;
+    majLigne(i, "visuels", visuels.filter(x => x.path !== f.path));
+    try { await urbaSupprimerFichier(f.path); }
+    catch (e) { console.warn("[urbanisme] visuel non supprimé du bucket:", e?.message); }
+  };
+  const ouvrir = async (f) => {
+    try {
+      const { data, error } = await supabase.storage.from(URBA_BUCKET).createSignedUrl(f.path, 300);
+      if (error) throw error;
+      window.open(data.signedUrl, "_blank", "noopener");
+    } catch (e) { setErreur("Ouverture impossible : " + (e.message || e)); }
+  };
+
+  return (
+    <div style={{ display:"flex", flexWrap:"wrap", gap:4, alignItems:"center", minWidth:150 }}>
+      <input ref={champ} type="file" multiple accept="image/*,application/pdf"
+        onChange={e => ajouter(e.target.files)} style={{ display:"none" }}/>
+      <button className="inv-btn inv-btn-sm inv-btn-out" disabled={envoi} onClick={() => champ.current?.click()}
+        title="Photo de la référence ou fiche produit du fournisseur (une photo du devis suffit)"
+        style={{ borderColor:manquant ? DA : undefined, color:manquant ? DA : undefined }}>
+        <Icon as={Paperclip} size={11}/> {envoi ? "Envoi…" : (visuels.length ? "Ajouter" : "Joindre")}
+      </button>
+      {visuels.map(f => (
+        <span key={f.path} style={{ display:"inline-flex", alignItems:"center", gap:3, background:T.card,
+          border:`1px solid ${T.border}`, borderRadius:RADIUS.pill, padding:"2px 3px 2px 7px", fontSize:FONT.xs.size, maxWidth:150 }}>
+          <Icon as={urbaEstImage(f) ? ImageIcon : FileText} size={10} color={urbaEstImage(f) ? SU : T.textMuted}/>
+          <button onClick={() => ouvrir(f)} title={`Ouvrir ${f.nom}`} style={{ background:"none", border:"none", padding:0,
+            cursor:"pointer", color:T.textSub, fontFamily:"inherit", fontSize:"inherit", maxWidth:95, overflow:"hidden",
+            textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{f.nom}</button>
+          <button onClick={() => retirer(f)} aria-label={`Retirer ${f.nom}`} style={{ background:"none", border:"none",
+            cursor:"pointer", color:DA, padding:"0 2px", display:"flex" }}><Icon as={X} size={10}/></button>
+        </span>
+      ))}
+      {erreur && <div style={{ width:"100%", fontSize:FONT.xs.size, color:DA, fontWeight:700 }}>{erreur}</div>}
+    </div>
+  );
+}
+
 // Bloc 6 — le point n°1 de blocage. Aucune demande ne part sans ce tableau
 // rempli ligne par ligne : chaque case vide est signalée en rouge, et le
 // compteur en tête de carte dit combien de lignes sont encore incomplètes.
-function BlocFacade({ d, set, setD, T }) {
+function BlocFacade({ d, set, setD, T, dossierId }) {
   const fa = d.facade || {};
   const lignes = fa.lignes || [];
   const naturesSet = new Set(d.nature?.natures || []);
@@ -1351,12 +1433,15 @@ function BlocFacade({ d, set, setD, T }) {
       </div>
 
       <div style={{ overflowX:"auto" }}>
-        <table style={{ width:"100%", borderCollapse:"collapse", minWidth:1400 }}>
+        <table style={{ width:"100%", borderCollapse:"collapse", minWidth:1850 }}>
           <thead><tr>
             <th style={th}>N°</th><th style={th}>Façade</th><th style={th}>Niveau</th><th style={th}>Pièce</th>
-            <th style={th}>Existant</th><th style={th}>Projeté</th><th style={th}>L × H (cm)</th>
+            <th style={th}>Existant</th><th style={th}>Projeté</th>
+            <th style={th} title="Cotes de la baie dans le mur, mesurées sur place">Ouverture existante L × H (cm)</th>
+            <th style={th} title="Cotes de la menuiserie commandée (devis)">Menuiserie neuve L × H (cm)</th>
+            <th style={th} title="Obligatoire quand l'ouverture est plus grande que la menuiserie">Ce qui comble la différence</th>
             <th style={th}>Matériau</th><th style={th}>Couleur / RAL</th><th style={th}>Type d'ouverture</th>
-            <th style={th}>Modèle / réf. fournisseur</th><th style={th}/>
+            <th style={th}>Modèle / réf. fournisseur</th><th style={th}>Visuel du modèle</th><th style={th}/>
           </tr></thead>
           <tbody>
             {lignes.map((l, i) => (
@@ -1369,8 +1454,26 @@ function BlocFacade({ d, set, setD, T }) {
                 <td style={td}>{cel(l, "projete", 160, "fenêtre PVC 2 vantaux")}</td>
                 <td style={{ ...td, whiteSpace:"nowrap" }}>
                   <span style={{ display:"inline-flex", gap:4, alignItems:"center" }}>
+                    {cel(l, "ouv_largeur", 60, "L")}<span style={{ color:T.textMuted }}>×</span>{cel(l, "ouv_hauteur", 60, "H")}
+                  </span>
+                </td>
+                <td style={{ ...td, whiteSpace:"nowrap" }}>
+                  <span style={{ display:"inline-flex", gap:4, alignItems:"center" }}>
                     {cel(l, "largeur", 60, "L")}<span style={{ color:T.textMuted }}>×</span>{cel(l, "hauteur", 60, "H")}
                   </span>
+                </td>
+                <td style={td}>
+                  {urbaComblementRequis(l) || txt(l.comblement) ? (
+                    <select className="inv-sel" value={l.comblement || ""} onChange={e => maj(i, "comblement", e.target.value)}
+                      style={{ minWidth:130, borderColor:urbaLigneFacadeManques(l).includes("comblement") ? DA : undefined }}>
+                      <option value="">— à préciser —</option>
+                      {URBA_COMBLEMENTS.map(c => <option key={c}>{c}</option>)}
+                    </select>
+                  ) : (
+                    <span style={{ fontSize:FONT.xs.size + 1, color:T.textMuted }} title="Ouverture et menuiserie de mêmes dimensions, ou cotes pas encore saisies">
+                      sans objet
+                    </span>
+                  )}
                 </td>
                 <td style={td}>
                   <select className="inv-sel" value={l.materiau || ""} onChange={e => maj(i, "materiau", e.target.value)}
@@ -1386,7 +1489,11 @@ function BlocFacade({ d, set, setD, T }) {
                     <option>À la française</option><option>Soufflet</option><option>Porte</option><option>Fenêtre de toit</option>
                   </select>
                 </td>
-                <td style={td}>{cel(l, "modele", 150)}</td>
+                <td style={td}>{cel(l, "modele", 150, "réf. du devis")}</td>
+                <td style={td}>
+                  <VisuelsLigne l={l} i={i} majLigne={maj} dossierId={dossierId} T={T}
+                    manquant={urbaLigneFacadeManques(l).includes("visuels")}/>
+                </td>
                 <td style={{ ...td, textAlign:"right" }}>
                   {lignes.length > 1 && <button className="inv-btn inv-btn-sm inv-btn-danger" onClick={() => retirer(i)}><Icon as={Trash2} size={11}/></button>}
                 </td>
@@ -1394,6 +1501,13 @@ function BlocFacade({ d, set, setD, T }) {
             ))}
           </tbody>
         </table>
+      </div>
+
+      <div style={{ marginTop:SPACING.sm, fontSize:FONT.xs.size + 1, color:T.textMuted, lineHeight:1.6 }}>
+        Chaque ligne exige : les cotes de l'ouverture existante ET celles de la menuiserie neuve, le modèle et son visuel
+        (photo de la référence ou fiche produit du fournisseur — souvent une photo du devis suffit). Si l'ouverture est plus
+        grande que la menuiserie, préciser ce qui comble la différence. Les numéros de ligne doivent être ceux du schéma
+        d'emplacement (onglet Pièces).
       </div>
 
       <div style={{ ...GRILLE_CHAMPS, marginTop:SPACING.lg }}>
@@ -1546,7 +1660,12 @@ function LignePiece({ p, majPiece, T, dossierId }) {
     }
     // Un seul enregistrement pour tout le lot : une pièce par appel produirait
     // autant de sauvegardes concurrentes que de fichiers.
-    if (ajoutes.length) majPiece(p.id, "fichiers", [...fichiers, ...ajoutes]);
+    if (ajoutes.length) {
+      majPiece(p.id, "fichiers", [...fichiers, ...ajoutes]);
+      // Un fichier joint vaut réception : on évite qu'une pièce bien au
+      // dossier reste affichée « À produire ».
+      if (p.statut === "a_produire" || p.statut === "demandee") majPiece(p.id, "statut", "recue");
+    }
     setEnvoi(false);
     if (champFichier.current) champFichier.current.value = "";
   };
@@ -1581,9 +1700,16 @@ function LignePiece({ p, majPiece, T, dossierId }) {
             <div style={{ fontSize:FONT.xs.size + 1, color:T.textMuted, marginTop:3 }}>
               {p.format} · {p.quand} · produit par {p.producteur}
             </div>
+            {p.consigne && (
+              <div style={{ fontSize:FONT.xs.size + 1, color:p.manquante ? DA : T.textSub, marginTop:3, fontWeight:600 }}>
+                {p.consigne}
+              </div>
+            )}
           </div>
           <Etiquette color={p.requis ? (p.manquante ? DA : SU) : T.textMuted} T={T}>
-            {p.requis ? (p.manquante ? "obligatoire — manquante" : "obligatoire — au dossier") : "non requise ici"}
+            {p.requis
+              ? (p.manquante ? (p.terrain ? "manquante — bloque la transmission" : "obligatoire — manquante") : "obligatoire — au dossier")
+              : "non requise ici"}
           </Etiquette>
         </div>
         <div style={{ display:"grid", gridTemplateColumns:"minmax(130px,150px) minmax(140px,1fr) minmax(180px,2fr)", gap:SPACING.sm, marginTop:SPACING.sm }}>
@@ -1652,7 +1778,8 @@ function LignePiece({ p, majPiece, T, dossierId }) {
 
 function OngletPieces({ d, set, setSous, T, dossierId }) {
   const exigences = urbaExigences(d);
-  const obligatoires = exigences.filter(p => p.requis);
+  // Pièces terrain d'abord : ce sont elles qui bloquent la transmission.
+  const obligatoires = [...exigences.filter(p => p.requis && p.terrain), ...exigences.filter(p => p.requis && !p.terrain)];
   const autres = exigences.filter(p => !p.requis);
   const manquantes = obligatoires.filter(p => p.manquante).length;
 
@@ -1665,7 +1792,7 @@ function OngletPieces({ d, set, setSous, T, dossierId }) {
         <div style={{ marginBottom:SPACING.md }}>
           <Bandeau level={manquantes ? "warning" : "success"} T={T}>
             {manquantes
-              ? `${manquantes} pièce(s) obligatoire(s) encore absente(s). Une pièce ne compte qu'à partir de « Reçue » : « Demandée » ne protège de rien le jour du dépôt.`
+              ? `${manquantes} pièce(s) obligatoire(s) encore absente(s). Les pièces terrain (photos de face, schéma d'emplacement, plans par niveau) ne comptent qu'avec un fichier joint ou un lien Drive, et bloquent la transmission au pôle urbanisme. Les autres comptent à partir de « Reçue ».`
               : "Toutes les pièces obligatoires de ce dossier sont au moins reçues."}
           </Bandeau>
         </div>
@@ -1832,7 +1959,7 @@ function OngletProcess({ d, set, setSous, T, comp, statut, onAllerPieces }) {
               <div style={{ marginTop:SPACING.md, display:"grid", gap:SPACING.sm }}>
                 {parBloc.map(([bloc, labels]) => (
                   <div key={bloc} style={{ border:`1px solid ${DA}44`, borderRadius:RADIUS.lg, padding:SPACING.md, background:T.input }}>
-                    <div style={{ fontSize:FONT.sm.size + 1, fontWeight:900, color:DA, marginBottom:5 }}>Bloc {bloc}</div>
+                    <div style={{ fontSize:FONT.sm.size + 1, fontWeight:900, color:DA, marginBottom:5 }}>{/^\d+$/.test(bloc) ? `Bloc ${bloc}` : bloc}</div>
                     <ul style={{ margin:0, paddingLeft:18, color:T.textSub, fontSize:FONT.sm.size + 1, lineHeight:1.7 }}>
                       {labels.map((l, i) => <li key={i}>{l}</li>)}
                     </ul>

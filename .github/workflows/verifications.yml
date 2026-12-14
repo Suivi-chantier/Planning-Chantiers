@@ -1384,6 +1384,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/verif-invest-opportunites-apercu-lien.mjs
 
+      # --- verif-urbanisme-pieces-terrain
+      - name: 'Urbanisme — photos de chaque façade, schéma, plans par niveau, cotes et visuel de chaque menuiserie bloquent la transmission (données fictives)'
+        if: ${{ !cancelled() }}
+        run: node scripts/verif-urbanisme-pieces-terrain.mjs
+
       # --- verify-invest-opportunites-apercu-projection.yml
       - name: 'Aperçu de lien : mention « Visuel de projection non contractuel » si rendu ; majuscules des villes composées (données fictives)'
         if: ${{ !cancelled() }}
