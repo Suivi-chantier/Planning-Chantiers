@@ -21,11 +21,11 @@
 //   - Banque de France via le portail de données de la BCE (décision de Matthieu du 14/12/2026, remplace l'ancienne
 //     source à clé) : sans clé, titre français avec variation sur un mois, clé « série:mois », réponse vide / 404 /
 //     valeur non numérique = ÉCHEC ; encart « Taux du mois » de la page ; plus aucune trace de l'ancienne clé.
-//   - marché et presse (décision de Matthieu du 14/12/2026) : presse nationale, presse locale (Google Actualités) et
-//     indicateurs INSEE ; titre + lien + journal + visuel du flux seulement (aucune description stockée), filtre
+//   - marché et presse (décision de Matthieu du 14/12/2026) : presse immobilière nationale et
+//     indicateurs INSEE (Le Monde et Google Actualités retirés le 14/12/2026 : conditions d'utilisation) ; titre + lien + journal + visuel du flux seulement (aucune description stockée), filtre
 //     thématique, doublons entre sources, une série INSEE en échec visible sans masquer les autres, migration
 //     20261214130000 additive et job qui fonctionne avant son application, encart et cartes de la page.
-//     ÉCHANTILLONS RÉELS du 14/12/2026 : presse-*.xml, google-*.xml (descriptions retirées), insee-bdm-*.xml.
+//     ÉCHANTILLONS RÉELS du 14/12/2026 : presse-*.xml (descriptions retirées), insee-bdm-*.xml.
 // Données : exemple issu des tests, données fictives — SAUF deux ÉCHANTILLONS RÉELS : legifrance-jo-20261214.json (50
 // textes publics du Journal officiel du premier passage du 14/12/2026) et bce-mir-fr-20261214.csv (réponse de la BCE
 // du 14/12/2026, taux moyens d'août à octobre 2026). Aucun appel réseau.
@@ -320,12 +320,12 @@ test("16. passage : une ligne par source ; clés absentes = non configurées ; s
   assert.ok(appels.some((u) => u.startsWith("https://data-api.ecb.europa.eu/")), "la BCE est lue sans clé");
   assert.equal(db.t.invest_quotidien_collectes.find((c) => c.source_id === "anil").motif, "pas de réponse en 20 s");
   assert.equal(db.t.invest_quotidien_passages[0].statut, "termine");
-  assert.deepEqual([r.reussies, r.echecs, r.non_configurees, r.nouveaux], [18, 1, 2, 70]);
-  assert.equal(db.t.invest_quotidien_elements.length, 70);
+  assert.deepEqual([r.reussies, r.echecs, r.non_configurees, r.nouveaux], [14, 1, 2, 25]);
+  assert.equal(db.t.invest_quotidien_elements.length, 25);
   assert.deepEqual(db.t.invest_quotidien_elements.filter((e) => e.rubrique === "taux").map((e) => e.cle), ["MIR.M.FR.B.A2C.A.R.A.2250.EUR.N:2026-10"]);
   // Second passage : mêmes réponses → aucun doublon, « source lue, rien de nouveau ».
   const r2 = await passageCollecte(db, { Q, env: {}, edition: LUNDI, telecharger });
-  assert.equal(db.t.invest_quotidien_elements.length, 70, "aucun élément enregistré deux fois (le mois d'octobre non plus)");
+  assert.equal(db.t.invest_quotidien_elements.length, 25, "aucun élément enregistré deux fois (le mois d'octobre non plus)");
   assert.deepEqual(db.t.invest_quotidien_collectes.filter((c) => c.source_id === "banque_de_france").map((c) => [c.statut, c.nb_nouveaux]), [["reussie", 1], ["reussie", 0]]);
   assert.equal(r2.nouveaux, 0);
   const bof = db.t.invest_quotidien_collectes.filter((c) => c.source_id === "bofip").map((c) => [c.statut, c.nb_lus, c.nb_retenus, c.nb_nouveaux]);
@@ -736,20 +736,31 @@ test("31. encart « Taux du mois » (élément tiré de l'ÉCHANTILLON RÉEL BCE
   assert.match(page, /\.eq\("rubrique", "taux"\)\.order\("edition", \{ ascending: false \}\)\.order\("cle", \{ ascending: false \}\)\.limit\(1\)/);
 });
 
-// ── 3 ter. Presse, presse locale et indicateurs INSEE (décision de Matthieu du 14/12/2026) ──────────
-// Données : ÉCHANTILLONS RÉELS du 14/12/2026 (presse-*, google-*, insee-bdm-* ; descriptions retirées des flux) ;
+// ── 3 ter. Presse et indicateurs INSEE (décision de Matthieu du 14/12/2026) ──────────
+// Données : ÉCHANTILLONS RÉELS du 14/12/2026 (presse-*, insee-bdm-* ; descriptions retirées des flux) ;
 // les cas limites portent la mention « exemples issus des tests, données fictives ».
 const lireP = (id, edition = LUNDI) => Q.lireSource(Q.sourceParId(id), ECH(ECHANTILLONS_PRESSE[id] || ECHANTILLONS_INSEE[id]), { edition });
 const PRESSE_IDS = Object.keys(ECHANTILLONS_PRESSE), INSEE_IDS = Object.keys(ECHANTILLONS_INSEE);
-test("32. catalogue presse et INSEE : une source par journal, par recherche Google et par série ; rubrique Marché ; sans clé ; refusés non branchés", () => {
+test("32. catalogue presse et INSEE : une source par journal et par série ; Le Monde et Google Actualités absents ; rubrique Marché ; sans clé ; refusés non branchés", () => {
   assert.deepEqual(Q.SOURCES_QUOTIDIEN.filter((s) => s.famille === "presse").map((s) => [s.id, s.journal, s.url]), [
     ["presse_figaro_immobilier", "Le Figaro Immobilier", "https://www.lefigaro.fr/rss/figaro_immobilier.xml"],
-    ["presse_le_monde_immobilier", "Le Monde Immobilier", "https://www.lemonde.fr/immobilier/rss_full.xml"],
     ["presse_bfm_immo", "BFM Immo", "https://www.bfmtv.com/rss/immobilier/"],
     ["presse_journal_agence", "Journal de l'Agence", "https://www.journaldelagence.com/feed"],
     ["presse_vingt_minutes", "20 Minutes Immobilier", "https://www.20minutes.fr/feeds/rss-immobilier.xml"]]);
-  assert.deepEqual(Q.SOURCES_QUOTIDIEN.filter((s) => s.famille === "presse_locale").map((s) => [s.id, new URL(s.url).searchParams.get("q")]), [
-    ["presse_angers", "immobilier Angers when:7d"], ["presse_angers_logement", "logement Angers when:7d"], ["presse_pays_de_la_loire", 'immobilier "Pays de la Loire" when:7d']]);
+  // Décision de Matthieu du 14/12/2026 : Le Monde (« usage strictement personnel, non professionnel et non collectif ») et
+  // Google Actualités (lecteur personnel, non commercial) sont retirés pour leurs conditions d'utilisation. Leur retour
+  // au catalogue (adresse, site, nom ou famille) fait échouer ce contrôle.
+  for (const s of Q.SOURCES_QUOTIDIEN) {
+    const hotes = [s.url, s.site].filter(Boolean).map((u) => new URL(u).hostname);
+    assert.ok(!hotes.some((h) => h === "lemonde.fr" || h.endsWith(".lemonde.fr") || h === "lemde.fr" || h.endsWith(".lemde.fr")), `${s.id} : Le Monde retiré (conditions d'utilisation du flux)`);
+    assert.ok(!hotes.some((h) => h === "news.google.com" || /(^|\.)google\./.test(h)), `${s.id} : Google Actualités retiré (conditions d'utilisation du flux)`);
+    assert.ok(!/le monde|google/i.test(`${s.nom} ${s.journal || ""}`), `${s.id} : ni Le Monde ni Google Actualités`);
+  }
+  assert.deepEqual(Q.FAMILLES, ["officielle", "presse", "indicateur"], "pas de famille presse locale");
+  assert.ok(!Object.keys(Q.PARSEURS).includes("rss_google"), "parseur Google Actualités retiré");
+  assert.deepEqual(Object.keys(ECHANTILLONS_PRESSE), ["presse_figaro_immobilier", "presse_bfm_immo", "presse_journal_agence", "presse_vingt_minutes"]);
+  const { readdirSync } = require("node:fs");
+  assert.deepEqual(readdirSync(join(racine, "scripts/lib/quotidien-echantillons")).filter((f) => /monde|google/i.test(f)), [], "échantillons du Monde et de Google retirés du dépôt");
   assert.deepEqual(Q.SOURCES_QUOTIDIEN.filter((s) => s.famille === "indicateur").map((s) => [s.id, s.serie.idbank, s.serie.frequence]), [
     ["insee_irl", "001515333", "T"], ["insee_prix_anciens", "010567059", "T"], ["insee_prix_anciens_province", "010567073", "T"],
     ["insee_icc", "000008630", "T"], ["insee_index_batiment", "001710986", "M"], ["insee_ilc", "001532540", "T"]]);
@@ -769,7 +780,6 @@ test("33. presse nationale (ÉCHANTILLONS RÉELS) : titre, lien, journal, date, 
     resume: null, date_publication: "2026-12-14", rubrique: "marche", periode: "jour", edition: LUNDI,
     image_url: "https://i.f1g.fr/media/cms/3000x2003_crop/2026/12/11/e07ccc2f4f558a57d57c60920ce913488acd488ff5afe4d0ab9a9c133cae5111.jpg", journal: "Le Figaro Immobilier" });
   assert.deepEqual(f.elements.map((e) => Boolean(e.image_url)), [true, true, false, true, true], "media:content quand le flux le donne, sinon aucun visuel");
-  assert.match(lireP("presse_le_monde_immobilier").elements[0].image_url, /^https:\/\/img\.lemde\.fr\//);
   assert.match(lireP("presse_bfm_immo").elements[0].image_url, /^https:\/\/io-fsly-bfmtv\.cdn\.nextradiotv\.com\/.*\.jpg$/, "enclosure type image/jpg");
   const vm = lireP("presse_vingt_minutes");
   assert.equal(vm.elements[0].image_url, "https://img.20mn.fr/vZCWdYBqR1m3k0Vpq30fiik/1200x768_juge-maillet-encheres", "enclosure type image/jpeg");
@@ -792,19 +802,6 @@ test("34. visuel (exemples issus des tests, données fictives) : https seulement
   assert.equal(Q.imageSure(`https://i.exemple.fr/${"a".repeat(600)}.jpg`), null);
   assert.equal(Q.imageSure("https://i.exemple.fr/a.jpg"), "https://i.exemple.fr/a.jpg");
 });
-test("35. Google Actualités (ÉCHANTILLONS RÉELS) : « - Journal » retiré du titre, journal gardé, filtre thématique, lien trop long = illisible", () => {
-  const a = lireP("presse_angers");
-  assert.deepEqual(a.compte, { lus: 15, retenus: 9, anciens: 0, hors_sujet: 5, illisibles: 1 });
-  assert.deepEqual([a.elements[0].titre, a.elements[0].journal, a.elements[0].image_url, a.elements[0].resume],
-    ["Angers : un 2 pièces dès 90.000 €, mais jusqu'à 85 % plus cher selon le quartier", "PAP", null, null]);
-  assert.ok(a.elements[0].lien.startsWith("https://news.google.com/rss/articles/") && !a.elements[0].lien.includes("oc=5"));
-  assert.ok(a.elements.some((e) => e.titre === "Montreuil-Juigné. Première pierre pour les 48 logements des Jardins d’Adèle" && e.journal === "Ouest-France"));
-  assert.ok(!a.elements.some((e) => / - [^-]+$/.test(e.titre) && e.titre.endsWith(` - ${e.journal}`)), "aucun titre ne garde « - Journal »");
-  assert.deepEqual(lireP("presse_angers_logement").compte, { lus: 25, retenus: 14, anciens: 0, hors_sujet: 10, illisibles: 1 });
-  assert.deepEqual(lireP("presse_pays_de_la_loire").compte, { lus: 60, retenus: 30, anciens: 0, hors_sujet: 29, illisibles: 1 });
-  assert.equal(Q.retirerJournal("Titre fictif - Ouest-France", "Ouest-France"), "Titre fictif");
-  assert.equal(Q.retirerJournal("Saint-Nazaire - Nantes", "Ouest-France"), "Saint-Nazaire - Nantes", "tiret qui n'est pas le journal : gardé");
-});
 test("36. filtre thématique de la presse (titres RÉELS du 14/12/2026) : marché, logement, construction gardés ; faits divers et hors sujet écartés ; presse spécialisée non filtrée", () => {
   const gen = (t) => Q.estDansLeThemePresse(t).garde;
   for (const t of ["Crédit immobilier à 4 % : La hausse des taux va « priver certains d’accès à la propriété et gripper le marché »",
@@ -824,23 +821,22 @@ test("36. filtre thématique de la presse (titres RÉELS du 14/12/2026) : march�
   assert.equal(Q.estDansLeThemePresse("Exemple fictif : Miss France visite un appartement", { generaliste: false }).raison, "exclu", "exclusion évidente partout");
   const vm = lireP("presse_vingt_minutes");
   assert.deepEqual([vm.compte.hors_sujet, vm.compte.anciens, vm.compte.retenus], [8, 11, 1], "20 Minutes (généraliste) : écartés comptés hors_sujet");
-  for (const id of ["presse_figaro_immobilier", "presse_le_monde_immobilier", "presse_bfm_immo", "presse_journal_agence"]) assert.equal(lireP(id).compte.hors_sujet, 0, `${id} spécialisée : rien d'écarté`);
+  for (const id of ["presse_figaro_immobilier", "presse_bfm_immo", "presse_journal_agence"]) assert.equal(lireP(id).compte.hors_sujet, 0, `${id} spécialisée : rien d'écarté`);
 });
 test("37. doublons de presse entre sources (ÉCHANTILLONS RÉELS + exemples issus des tests, données fictives) : premier gardé, suivants comptés ; déjà en base par une autre source = doublon", () => {
   const res = PRESSE_IDS.map((id) => ({ source_id: id, statut: "reussie", ...lireP(id) }));
   const d = Q.dedoublonnerPresse(res);
   assert.deepEqual(Object.fromEntries(d.map((r) => [r.source_id, [r.compte.retenus, r.compte.doublons]])), {
-    presse_figaro_immobilier: [5, 0], presse_le_monde_immobilier: [1, 0], presse_bfm_immo: [4, 0], presse_journal_agence: [3, 0], presse_vingt_minutes: [1, 0],
-    presse_angers: [9, 0], presse_angers_logement: [8, 6], presse_pays_de_la_loire: [27, 3] });
+    presse_figaro_immobilier: [5, 0], presse_bfm_immo: [4, 0], presse_journal_agence: [3, 0], presse_vingt_minutes: [1, 0] });
   const tous = d.flatMap((r) => r.elements.map((e) => Q.titreNormalise(e.titre)));
   assert.equal(new Set(tous).size, tous.length, "chaque article une seule fois");
   const fx = (source_id, titre, lien) => ({ source_id, statut: "reussie", compte: { lus: 1, retenus: 1 }, elements: [{ source_id, titre, lien, cle: lien }] });
   const r = Q.dedoublonnerPresse([fx("presse_figaro_immobilier", "Exemple fictif : les prix de l'ancien reculent", "https://a.exemple.fr/1"),
-    fx("presse_angers", "EXEMPLE FICTIF — les prix de l’ancien reculent !", "https://news.google.com/x"), fx("bofip", "Exemple fictif : les prix de l'ancien reculent", "https://bofip.impots.gouv.fr/x"),
-    fx("presse_pays_de_la_loire", "Exemple fictif : déjà vu hier ailleurs", "https://b.exemple.fr/2"), fx("presse_angers_logement", "Exemple fictif : déjà vu hier ici", "https://c.exemple.fr/3")],
-    [{ source_id: "presse_bfm_immo", titre: "Exemple fictif : déjà vu hier ailleurs", lien: "https://autre.exemple.fr" }, { source_id: "presse_angers_logement", titre: "Exemple fictif : déjà vu hier ici", lien: "https://c.exemple.fr/3" }]);
-  assert.deepEqual(r.map((x) => [x.source_id, x.elements.length, x.compte.doublons]), [["presse_figaro_immobilier", 1, 0], ["presse_angers", 0, 1], ["bofip", 1, undefined],
-    ["presse_pays_de_la_loire", 0, 1], ["presse_angers_logement", 1, 0]], "national gardé, Google retiré ; source officielle jamais touchée ; même source en base = pas un doublon (la base l'écarte)");
+    fx("presse_bfm_immo", "EXEMPLE FICTIF — les prix de l’ancien reculent !", "https://d.exemple.fr/x"), fx("bofip", "Exemple fictif : les prix de l'ancien reculent", "https://bofip.impots.gouv.fr/x"),
+    fx("presse_journal_agence", "Exemple fictif : déjà vu hier ailleurs", "https://b.exemple.fr/2"), fx("presse_vingt_minutes", "Exemple fictif : déjà vu hier ici", "https://c.exemple.fr/3")],
+    [{ source_id: "presse_bfm_immo", titre: "Exemple fictif : déjà vu hier ailleurs", lien: "https://autre.exemple.fr" }, { source_id: "presse_vingt_minutes", titre: "Exemple fictif : déjà vu hier ici", lien: "https://c.exemple.fr/3" }]);
+  assert.deepEqual(r.map((x) => [x.source_id, x.elements.length, x.compte.doublons]), [["presse_figaro_immobilier", 1, 0], ["presse_bfm_immo", 0, 1], ["bofip", 1, undefined],
+    ["presse_journal_agence", 0, 1], ["presse_vingt_minutes", 1, 0]], "premier journal gardé, suivant retiré ; source officielle jamais touchée ; même source en base = pas un doublon (la base l'écarte)");
 });
 test("38. INSEE (ÉCHANTILLONS RÉELS du 14/12/2026) : un élément par nouvelle valeur, titre français, variations, clé idbank:période, lien de la série, aucune date inventée", () => {
   const titres = Object.fromEntries(INSEE_IDS.map((id) => [id, lireP(id).elements[0].titre]));
@@ -902,17 +898,17 @@ test("40. job : visuel et journal écrits si les colonnes existent ; migration n
   const avant = fausseBaseLecture({ colonnes: false });
   const r1 = await passageCollecte(avant, { Q, env: {}, edition: LUNDI, telecharger: telechargerEchantillons() });
   assert.match(r1.visuels, /^non enregistrés : colonnes image_url et journal absentes \(migration 20261214130000 non appliquée\)$/);
-  assert.ok(avant.t.invest_quotidien_elements.length === 70 && avant.t.invest_quotidien_elements.every((e) => !("image_url" in e) && !("journal" in e)), "titres et liens enregistrés, sans les colonnes absentes");
-  const deja = [{ id: "x", source_id: "presse_bfm_immo", cle: "k", titre: "Angers : un 2 pièces dès 90.000 €, mais jusqu'à 85 % plus cher selon le quartier", lien: "https://exemple.fr/deja", edition: "2026-12-11" }];
+  assert.ok(avant.t.invest_quotidien_elements.length === 25 && avant.t.invest_quotidien_elements.every((e) => !("image_url" in e) && !("journal" in e)), "titres et liens enregistrés, sans les colonnes absentes");
+  const deja = [{ id: "x", source_id: "presse_bfm_immo", cle: "k", titre: "En cas de pannes d’ascenseur à répétition, voici les recours et les indemnisations auxquels on peut prétendre", lien: "https://exemple.fr/deja", edition: "2026-12-11" }];
   const apres = fausseBaseLecture({ colonnes: true, deja });
   const r2 = await passageCollecte(apres, { Q, env: {}, edition: LUNDI, telecharger: telechargerEchantillons() });
   assert.equal(r2.visuels, "enregistrés");
   const fig = apres.t.invest_quotidien_elements.find((e) => e.source_id === "presse_figaro_immobilier");
   assert.deepEqual([fig.journal, /^https:\/\/i\.f1g\.fr\//.test(fig.image_url), fig.resume], ["Le Figaro Immobilier", true, null]);
-  assert.ok(!apres.t.invest_quotidien_elements.some((e) => e.source_id === "presse_angers" && /2 pièces dès 90\.000/.test(e.titre)), "déjà enregistré cette semaine par un autre journal : pas réenregistré");
-  assert.equal(apres.t.invest_quotidien_collectes.find((c) => c.source_id === "presse_angers").details.doublons, 1);
+  assert.ok(!apres.t.invest_quotidien_elements.some((e) => e.source_id === "presse_figaro_immobilier" && /pannes d’ascenseur/.test(e.titre)), "déjà enregistré cette semaine par un autre journal : pas réenregistré");
+  assert.equal(apres.t.invest_quotidien_collectes.find((c) => c.source_id === "presse_figaro_immobilier").details.doublons, 1);
   assert.match(Q.etatCollecteBureau({ passages: { data: apres.t.invest_quotidien_passages, error: null }, collectes: { data: apres.t.invest_quotidien_collectes.map((c) => ({ ...c, cree_le: "2026-12-14T05:15:08Z" })), error: null }, elements: { data: [], error: null } }, MAINTENANT)
-    .sources.find((s) => s.id === "presse_angers_logement").ligne, /doublons d'autres journaux écartés/);
+    .sources.find((s) => s.id === "presse_figaro_immobilier").ligne, /1 doublon d'un autre journal écarté/);
 });
 test("41. migration 20261214130000 : purement additive (2 colonnes, 2 contraintes, commentaires), NON appliquée par cette PR", () => {
   const m = lire("supabase/migrations/20261214130000_quotidien_visuels.sql");
@@ -936,12 +932,12 @@ test("42. page : encart « Marché immobilier », cartes de presse (visuel de l'
     ["Exemple fictif : les prix de l'ancien marquent une pause", "Le Figaro Immobilier", "https://images.exemple.fr/visuel-1.jpg"],
     ["Exemple fictif : le crédit immobilier se resserre", "BFM Immo", null], ["Exemple fictif : les agences face aux mandats exclusifs", "Journal de l'Agence", null]],
     "image http refusée ; même article (autre journal) une fois ; hors fenêtre absent");
-  assert.deepEqual(c.locale.cartes.map((x) => x.journal), ["Ouest-France", "journal non indiqué (via Google Actualités)"]);
+  assert.ok(!("locale" in c), "pas de rubrique locale (Google Actualités retiré)");
   assert.ok(!c.sections.some((s) => s.groupes.some((g) => g.elements.some((x) => /presse|insee_/.test(x.source)))), "presse et indicateurs hors des sections officielles");
   const p = e("uneSerieEtUnJournalEnPanne");
   assert.deepEqual([p.marche.lignes.find((l) => l.id === "insee_icc").alerte, p.marche.lignes.find((l) => l.id === "insee_irl").titre],
     ["lecture impossible au dernier passage (source indisponible)", "Exemple fictif : indice de référence des loyers — 3e trimestre 2026"], "une série en échec ne masque pas les autres");
-  assert.deepEqual([p.presse.ton, p.presse.lignes[0]], ["attention", "1 journal sur 5 n'a pas pu être lu lors du dernier passage (source indisponible)."]);
+  assert.deepEqual([p.presse.ton, p.presse.lignes[0]], ["attention", "1 journal sur 4 n'a pas pu être lu lors du dernier passage (source indisponible)."]);
   assert.deepEqual([e("presseToutEnPanne").presse.ton, e("presseToutEnPanne").presse.lignes], ["erreur", ["Aucun journal n'a pu être lu lors du dernier passage : les titres manquent (sources indisponibles)."]]);
   assert.deepEqual(e("presseRienCetteSemaine").presse.lignes, ["Rien de nouveau cette semaine dans les journaux lus."]);
   assert.deepEqual(e("presseJamais").presse.lignes, ["Pas encore collecté : premier passage prévu un jour ouvré à 6 h 15 (heure de Paris)."]);
@@ -959,13 +955,12 @@ test("42. page : encart « Marché immobilier », cartes de presse (visuel de l'
   const rendu = (k) => renderToStaticMarkup(React.createElement(M.default, { T, etat: e(k) }));
   const html = rendu("complet");
   assert.ok(html.includes('data-marche-immobilier="valeurs"') && html.includes("Marché immobilier") && html.includes('data-indicateur="insee_irl" data-indicateur-etat="valeur"'));
-  assert.ok(html.includes('data-presse="presse" data-presse-etat="titres"') && html.includes('data-presse="presse_locale" data-presse-etat="titres"'));
-  assert.ok(html.includes("La presse immobilière") && html.includes("Angers et Pays de la Loire"));
+  assert.ok(html.includes('data-presse="presse" data-presse-etat="titres"') && !html.includes("presse_locale"));
+  assert.ok(html.includes("La presse immobilière") && !/Angers|Pays de la Loire|Google/.test(html), "aucune rubrique locale");
   const imgs = [...html.matchAll(/<img [^>]*>/g)].map((m) => m[0]);
   assert.equal(imgs.length, 1, "un seul visuel d'éditeur dans l'exemple");
   assert.ok(imgs[0].includes('src="https://images.exemple.fr/visuel-1.jpg"') && imgs[0].includes('loading="lazy"') && /referrerpolicy="no-referrer"/i.test(imgs[0]) && imgs[0].includes('alt=""'));
-  assert.equal([...html.matchAll(/data-visuel="neutre"/g)].length, 2, "presse nationale sans visuel (ou visuel non https) : visuel neutre Profero ; presse locale en liste dense, sans vignette");
-  assert.equal(Q.journalLisible("https://horticulture-abadie-pyrenees.com/"), "horticulture-abadie-pyrenees.com", "nom de journal reçu sous forme d'adresse (cas réel Google Actualités)");
+  assert.equal([...html.matchAll(/data-visuel="neutre"/g)].length, 2, "presse sans visuel (ou visuel non https) : visuel neutre Profero");
   const liens = [...html.matchAll(/<a [^>]*>/g)].map((m) => m[0]);
   assert.ok(liens.every((l) => l.includes('target="_blank"') && l.includes('rel="noopener noreferrer"')));
   assert.ok(html.indexOf('data-taux-du-mois') < 0 || html.indexOf("data-taux-du-mois") < html.indexOf("data-marche-immobilier"));
@@ -976,13 +971,14 @@ test("42. page : encart « Marché immobilier », cartes de presse (visuel de l'
   assert.match(ecran, /onError=\{\(\) => setCasse\(true\)\}/, "image cassée → visuel neutre");
   assert.ok(!/resume|description/.test(ecran.slice(ecran.indexOf("function BlocPresse"), ecran.indexOf("export default"))), "aucun texte d'article dans les cartes");
 });
-test("43. lecture de la page : quatre lectures distinctes ; repli SANS image_url / journal si la migration n'est pas appliquée ; jamais au portail client ni sur le site", () => {
+test("43. lecture de la page : trois lectures distinctes ; repli SANS image_url / journal si la migration n'est pas appliquée ; jamais au portail client ni sur le site", () => {
   const page = sansCommentaires(lire("src/Invest/quotidien/Actualites.jsx"));
   assert.match(page, /const colonneAbsente = \(e\) => String\(e\?\.code \|\| ""\) === "42703"/);
   assert.match(page, /return r\.error && colonneAbsente\(r\.error\) \? enLecture\(construire\(COLONNES\)\) : r;/);
   assert.match(page, /\.in\("source_id", idsFamille\("officielle"\)\)/);
   assert.match(page, /\.in\("source_id", idsFamille\("indicateur"\)\)/);
-  assert.match(page, /presse\("presse", 80\),\s+presse\("presse_locale", 60\),/);
+  assert.match(page, /presse\("presse", 80\),\s+\]\)/);
+  assert.ok(!/presse_locale|locale:/.test(page), "pas de lecture de presse locale");
   const { readdirSync, statSync } = require("node:fs");
   const fichiers = [];
   const parcourir = (rel) => { const abs = join(racine, rel); if (!statSync(abs, { throwIfNoEntry: false })) return; if (statSync(abs).isDirectory()) { for (const f of readdirSync(abs)) parcourir(join(rel, f)); } else fichiers.push(rel); };

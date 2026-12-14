@@ -70,8 +70,9 @@ sans l'avoir retrouvé à la source.
 
 **Titres de presse sur la page interne** (décision de Matthieu du 14/12/2026) : la
 page « Actualités immobilières » des collaborateurs Invest montre les titres de la
-presse immobilière nationale et locale (Angers, Pays de la Loire, via Google
-Actualités) et les indicateurs INSEE du marché. Pour la presse : titre, lien, nom
+presse immobilière nationale (Figaro Immobilier, BFM Immo, Journal de l'Agence,
+20 Minutes) et les indicateurs INSEE du marché. Le Monde et Google Actualités sont
+exclus : leurs flux sont réservés à un usage personnel, non professionnel. Pour la presse : titre, lien, nom
 du journal, date et visuel **fourni par le flux** (chargé depuis l'adresse de
 l'éditeur, jamais copié chez Profero, sinon visuel neutre Profero) — **aucun texte
 d'article** (ni description ni résumé du flux). Jamais sur le site public ni le

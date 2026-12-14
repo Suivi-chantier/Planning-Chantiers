@@ -21,17 +21,14 @@ dans les contrôles.
   nouveaux crédits à l'habitat aux particuliers en France, août 2026 : 3,2 ; septembre : 3,19 ;
   octobre : 3,23. Fichier gardé octet pour octet (fins de ligne CRLF, champ entre guillemets
   contenant des virgules).
-- `presse-figaro-immobilier-20261214.xml`, `presse-le-monde-immobilier-20261214.xml`,
-  `presse-bfm-immo-20261214.xml`, `presse-journal-agence-20261214.xml`, `presse-20-minutes-20261214.xml` :
+- `presse-figaro-immobilier-20261214.xml`, `presse-bfm-immo-20261214.xml`,
+  `presse-journal-agence-20261214.xml`, `presse-20-minutes-20261214.xml` :
   **ÉCHANTILLONS RÉELS**, pas des données fictives — extraits des flux RSS reçus le 14/12/2026
   (décision de Matthieu du 14/12/2026 : titres de la presse immobilière). Titres, liens, dates et
   adresses des visuels tels que reçus ; **descriptions, légendes et crédits photo retirés** (aucun
   texte d'article au-delà du titre). Chaque fichier le rappelle en commentaire en tête.
-- `google-immobilier-angers-20261214.xml`, `google-logement-angers-20261214.xml`,
-  `google-immobilier-pays-de-la-loire-20261214.xml` : **ÉCHANTILLONS RÉELS** — réponses complètes
-  de Google Actualités (recherches sur 7 jours) du 14/12/2026, descriptions retirées. Servent à
-  figer le nettoyage des titres (« - Journal »), le filtre thématique (Miss France, grippe, EPR2,
-  football… écartés) et les doublons entre recherches.
+  Les échantillons du Monde et de Google Actualités ont été retirés le 14/12/2026 (sources
+  retirées par Matthieu pour leurs conditions d'utilisation).
 - `insee-bdm-<idbank>-20261214.xml` : **ÉCHANTILLONS RÉELS** — réponses SDMX de la Banque de
   données macroéconomiques de l'INSEE du 14/12/2026, gardées telles quelles : IRL (001515333),
   prix des logements anciens France métropolitaine CVS (010567059) et province CVS (010567073),

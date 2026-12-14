@@ -15,8 +15,9 @@
 // Marché et presse (décision de Matthieu du 14/12/2026), lus à part et affichés en blocs distincts :
 //   - encart « Marché immobilier » : dernière valeur de chaque indicateur INSEE (une source par série) ; une série en
 //     échec au dernier passage est signalée sur sa ligne, sans masquer les autres ;
-//   - « La presse immobilière » (presse nationale) et « Angers et Pays de la Loire » (Google Actualités) : cartes
-//     titre + journal + date + visuel de l'éditeur (ou visuel neutre Profero) ; jamais de texte d'article.
+//   - « La presse immobilière » (presse nationale) : cartes titre + journal + date + visuel de l'éditeur (ou visuel
+//     neutre Profero) ; jamais de texte d'article. Pas de rubrique locale (Le Monde et Google Actualités retirés le
+//     14/12/2026 pour leurs conditions d'utilisation).
 // États distincts de chaque bloc : lecture impossible (erreur) ≠ journaux non lus au dernier passage (source en panne)
 // ≠ pas encore collecté ≠ rien de nouveau cette semaine.
 import { SOURCES_QUOTIDIEN, RUBRIQUES_QUOTIDIEN, LONGUEURS, sourceParId, nettoyerTexte, lienAbsolu, jourParis, ajouterJours, estJourOuvre,
@@ -61,17 +62,14 @@ export const TEXTES_ACTUALITES = {
   marcheJamais: "pas encore collecté",
   marcheAucune: "série lue, aucune valeur enregistrée pour le moment",
   presseTitre: "La presse immobilière",
-  localeTitre: "Angers et Pays de la Loire",
   presseAvertissement: "Titres et liens vers les journaux ; aucun texte d'article n'est repris. Pour l'équipe Profero uniquement.",
   presseErreur: "Lecture impossible pour le moment (cela ne veut pas dire qu'il n'y a pas de titres).",
   presseJamais: "Pas encore collecté : premier passage prévu un jour ouvré à 6 h 15 (heure de Paris).",
   presseVide: "Rien de nouveau cette semaine dans les journaux lus.",
-  localeVide: "Rien de nouveau cette semaine dans la presse locale lue.",
   presseToutEnPanne: "Aucun journal n'a pu être lu lors du dernier passage : les titres manquent (sources indisponibles).",
   journalInconnu: "journal non indiqué",
-  journalViaGoogle: "journal non indiqué (via Google Actualités)",
 };
-export const PRESSE_MAX = 30, LOCALE_MAX = 20;
+export const PRESSE_MAX = 30;
 
 const JOURS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
 const jourFr = (j) => (j ? String(j).split("-").reverse().join("/") : "");
@@ -232,8 +230,7 @@ export function etatActualites(lecture, maintenant) {
   }
   const marche = marcheImmobilier(lecture.indicateurs, collectes, p);
   const presse = blocPresse(lecture.presse, collectes, p, "presse", debut);
-  const locale = blocPresse(lecture.locale, collectes, p, "presse_locale", debut);
-  return { ...base, etat, ton, entete, nonLues, taux, sections, marche, presse, locale };
+  return { ...base, etat, ton, entete, nonLues, taux, sections, marche, presse };
 }
 
 /**
@@ -274,7 +271,7 @@ export function marcheImmobilier(lectureIndicateurs, collectes = [], p = null) {
 }
 
 /**
- * Bloc de presse (`famille` = « presse » ou « presse_locale ») : cartes des 7 derniers jours, le même article une
+ * Bloc de presse (`famille` = « presse ») : cartes des 7 derniers jours, le même article une
  * seule fois (titre normalisé), plus récentes d'abord. Visuel : adresse https de l'éditeur ou null (visuel neutre).
  * Retour : null (lecture non demandée), { erreur }, ou { cartes, lignes: [états], ton, vide }.
  */
@@ -291,18 +288,18 @@ export function blocPresse(lecture, collectes = [], p = null, famille = "presse"
       const titre = nettoyerTexte(e.titre, LONGUEURS.titre), lien = lienAbsolu(e.lien);
       if (!titre || !lien) return null;
       const src = sourceParId(e.source_id);
-      return { titre, lien, journal: nettoyerTexte(e.journal, LONGUEURS.journal) || src?.journal || (famille === "presse_locale" ? T.journalViaGoogle : T.journalInconnu),
+      return { titre, lien, journal: nettoyerTexte(e.journal, LONGUEURS.journal) || src?.journal || T.journalInconnu,
         date: e.date_publication ? jourFr(e.date_publication) : null, image: imageSure(e.image_url), source_id: e.source_id };
     })
     .filter((c) => { if (!c) return false; const k = titreNormalise(c.titre); if (vus.has(k)) return false; vus.add(k); return true; })
-    .slice(0, famille === "presse" ? PRESSE_MAX : LOCALE_MAX);
+    .slice(0, PRESSE_MAX);
   const etats = etatsFamille(famille, collectes, p);
   const enPanne = etats.filter((x) => x.etat === "echec").length, jamais = etats.filter((x) => x.etat === "jamais").length;
   const lignes = [];
   let ton = "neutre";
   if (jamais === etats.length) lignes.push(T.presseJamais);
   else if (enPanne === etats.length - jamais && enPanne > 0) { lignes.push(T.presseToutEnPanne); ton = "erreur"; }
-  else if (enPanne > 0) { lignes.push(`${enPanne} ${famille === "presse" ? `journal${enPanne > 1 ? "s" : ""}` : `recherche${enPanne > 1 ? "s" : ""}`} sur ${etats.length} n'${enPanne > 1 ? "ont" : "a"} pas pu être lu${famille === "presse" ? "" : "e"}${enPanne > 1 ? "s" : ""} lors du dernier passage (source${enPanne > 1 ? "s" : ""} indisponible${enPanne > 1 ? "s" : ""}).`); ton = "attention"; }
-  if (!cartes.length && ton !== "erreur" && jamais < etats.length) lignes.push(famille === "presse" ? T.presseVide : T.localeVide);
+  else if (enPanne > 0) { lignes.push(`${enPanne} journal${enPanne > 1 ? "s" : ""} sur ${etats.length} n'${enPanne > 1 ? "ont" : "a"} pas pu être lu${enPanne > 1 ? "s" : ""} lors du dernier passage (source${enPanne > 1 ? "s" : ""} indisponible${enPanne > 1 ? "s" : ""}).`); ton = "attention"; }
+  if (!cartes.length && ton !== "erreur" && jamais < etats.length) lignes.push(T.presseVide);
   return { cartes, lignes, ton, vide: cartes.length === 0 };
 }

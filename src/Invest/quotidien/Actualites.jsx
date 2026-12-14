@@ -5,8 +5,8 @@
 // ActualitesEcran.jsx. Le panneau technique « état des sources » (CollecteQuotidien.jsx : motifs, clés manquantes)
 // n'est rendu QUE pour le rôle administrateur Invest.
 //
-// Marché et presse (14/12/2026) : quatre lectures distinctes — sources officielles (fenêtre de 7 jours), presse
-// nationale et presse locale (7 jours, plafonnées), indicateurs INSEE (sans fenêtre). Les colonnes image_url et
+// Marché et presse (14/12/2026) : trois lectures distinctes — sources officielles (fenêtre de 7 jours), presse
+// immobilière nationale (7 jours, plafonnée), indicateurs INSEE (sans fenêtre). Les colonnes image_url et
 // journal n'existent qu'après la migration 20261214130000_quotidien_visuels.sql : si la base les refuse (colonne
 // inconnue), la lecture est refaite SANS elles (cartes sans visuel → visuel neutre) au lieu d'afficher une erreur.
 import React, { useEffect, useState } from "react";
@@ -57,9 +57,8 @@ export default function Actualites({ T, profil }) {
       enLecture(supabase.from("invest_quotidien_elements").select(COLONNES).in("source_id", idsFamille("indicateur"))
         .order("edition", { ascending: false }).order("cle", { ascending: false }).limit(60)),
       presse("presse", 80),
-      presse("presse_locale", 60),
-    ]).then(([passages, collectes, els, taux, indicateurs, pr, locale]) => {
-      if (actif) { setMaintenant(instant); setLecture({ passages, collectes, elements: els, taux, indicateurs, presse: pr, locale }); }
+    ]).then(([passages, collectes, els, taux, indicateurs, pr]) => {
+      if (actif) { setMaintenant(instant); setLecture({ passages, collectes, elements: els, taux, indicateurs, presse: pr }); }
     });
     return () => { actif = false; };
   }, [rev]);

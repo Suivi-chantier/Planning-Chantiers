@@ -20,8 +20,8 @@ export const STATUTS_COLLECTE = ["reussie", "echec", "non_configuree"];
 export const STATUTS_PASSAGE = ["en_cours", "termine"];
 export const FENETRE_JOURS = 7;
 export const LONGUEURS = { titre: 300, resume: 600, lien: 600, cle: 300, motif: 400, image: 600, journal: 120 };
-/** Familles de sources : officielle (matière des articles), presse nationale, presse locale (Google Actualités), indicateur INSEE. */
-export const FAMILLES = ["officielle", "presse", "presse_locale", "indicateur"];
+/** Familles de sources : officielle (matière des articles), presse immobilière nationale, indicateur INSEE. */
+export const FAMILLES = ["officielle", "presse", "indicateur"];
 
 const MOTS_IMMOBILIER = /logement|loyer|immobili|construction|b[âa]timent|foncier|habitat|copropri|indice de r[ée]f[ée]rence des loyers|\bIRL\b|\bICC\b|\bILAT\b|permis de construire|mises? en chantier/i;
 
@@ -42,17 +42,12 @@ function presse(id, journal, url, site, { generaliste = false } = {}) {
   return { id, nom: `Presse — ${journal}`, famille: "presse", journal, rubrique: "marche", format: "rss_presse", url, site, cles: [], verifie: true,
     filtre: (it) => estDansLeThemePresse(it.titre, { generaliste }).garde };
 }
-function presseLocale(id, libelle, requete) {
-  return { id, nom: `Presse locale — ${libelle} (Google Actualités)`, famille: "presse_locale", journal: null, rubrique: "marche", format: "rss_google",
-    url: `https://news.google.com/rss/search?q=${requete}+when:7d&hl=fr&gl=FR&ceid=FR:fr`, site: "https://news.google.com/", cles: [], verifie: true,
-    filtre: (it) => estDansLeThemePresse(it.titre, { generaliste: true }).garde };
-}
 function indicateur(id, idbank, libelle, mode, frequence) {
   return { id, nom: `INSEE — ${libelle}`, famille: "indicateur", rubrique: "marche", format: "insee_sdmx", site: "https://www.insee.fr/", cles: [], verifie: true,
     serie: { idbank, libelle, mode, frequence, page: `https://www.insee.fr/fr/statistiques/serie/${idbank}` } };
 }
 export const familleSource = (source) => source?.famille || "officielle";
-export const estPresse = (source) => ["presse", "presse_locale"].includes(familleSource(source));
+export const estPresse = (source) => familleSource(source) === "presse";
 
 /**
  * Catalogue des sources. `cles` : variables d'environnement (côté Vercel) nécessaires ; vide = source ouverte.
@@ -88,16 +83,13 @@ export const SOURCES_QUOTIDIEN = [
   // exclusions évidentes (sport, concours de beauté…). 20 Minutes est GÉNÉRALISTE : filtre thématique complet.
   // Refusés (403/404, non branchés) : Les Échos, Capital, Courrier de l'Ouest, Nouvelle République, Gazette des
   // communes, Le Moniteur, actu.fr, flux Ouest-France par ville (paramètres ignorés : renvoie la une nationale).
+  // Retirés (décision de Matthieu du 14/12/2026, conditions d'utilisation des flux) : Le Monde (« usage strictement
+  // personnel, non professionnel et non collectif ») et Google Actualités (lecteur personnel, non commercial) — donc
+  // pas de rubrique locale Angers / Pays de la Loire pour l'instant. verif-quotidien-collecte refuse leur retour.
   presse("presse_figaro_immobilier", "Le Figaro Immobilier", "https://www.lefigaro.fr/rss/figaro_immobilier.xml", "https://immobilier.lefigaro.fr/"),
-  presse("presse_le_monde_immobilier", "Le Monde Immobilier", "https://www.lemonde.fr/immobilier/rss_full.xml", "https://www.lemonde.fr/"),
   presse("presse_bfm_immo", "BFM Immo", "https://www.bfmtv.com/rss/immobilier/", "https://www.bfmtv.com/"),
   presse("presse_journal_agence", "Journal de l'Agence", "https://www.journaldelagence.com/feed", "https://www.journaldelagence.com/"),
   presse("presse_vingt_minutes", "20 Minutes Immobilier", "https://www.20minutes.fr/feeds/rss-immobilier.xml", "https://www.20minutes.fr/", { generaliste: true }),
-  // ── Presse locale et régionale via Google Actualités (recherche sur 7 jours) : Ouest-France, maville, Actu.fr,
-  // France 3 Régions… Le nom du journal vient de la balise <source>. Résultats GÉNÉRALISTES : filtre thématique complet.
-  presseLocale("presse_angers", "immobilier à Angers", "immobilier+Angers"),
-  presseLocale("presse_angers_logement", "logement à Angers", "logement+Angers"),
-  presseLocale("presse_pays_de_la_loire", "immobilier en Pays de la Loire", "immobilier+%22Pays+de+la+Loire%22"),
   // ── Indicateurs du marché : séries de la Banque de données macroéconomiques de l'INSEE (SDMX, sans clé), lues le
   // 14/12/2026. UNE SOURCE PAR SÉRIE : une série en échec ne masque pas les autres et reste visible (« source
   // indisponible »). Non trouvés en série : le nombre de transactions de logements anciens (publié seulement dans le
@@ -154,7 +146,7 @@ export function estDansLeThemeJo({ titre, nature } = {}) {
   return THEME_JO.garder.test(t) ? { garde: true, raison: "theme" } : { garde: false, raison: "hors_theme" };
 }
 // ── Filtre thématique de la presse (14/12/2026) ─────────────────────────────────────────────────────────
-// Presse GÉNÉRALISTE (20 Minutes, Google Actualités) : un titre est gardé s'il parle de marché, prix, ventes, crédit,
+// Presse GÉNÉRALISTE (20 Minutes) : un titre est gardé s'il parle de marché, prix, ventes, crédit,
 // logement, construction, promoteurs, bailleurs, copropriété, urbanisme local ou rénovation, ET s'il n'est ni un fait
 // divers ni hors sujet évident. Presse SPÉCIALISÉE immobilier : seules les exclusions évidentes s'appliquent. Les
 // écartés sont comptés « hors_sujet ». Le test porte sur le TITRE seul (aucun texte d'article n'est lu ni gardé), sans
@@ -276,7 +268,7 @@ export function parserRss(xml) {
   return [...t.matchAll(/<item\b[^>]*>([\s\S]*?)<\/item>/gi)].map((m) => ({
     titre: champXml(m[1], "title"), lien: champXml(m[1], "link"), description: champXml(m[1], "description"),
     date: champXml(m[1], "pubDate") || champXml(m[1], "dc:date"), guid: champXml(m[1], "guid"), categorie: champXml(m[1], "category"),
-    image: visuelItem(m[1]), journal: champXml(m[1], "source"),
+    image: visuelItem(m[1]),
   }));
 }
 const attribut = (balise, nom) => { const m = balise.match(new RegExp(`\\s${nom}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, "i")); return m ? decoderEntites(m[1] ?? m[2] ?? "") : ""; };
@@ -503,7 +495,7 @@ export function parserInseeSdmx(texte, serie) {
   }];
 }
 
-export const PARSEURS = { rss: parserRss, rss_presse: parserRss, rss_google: parserRss, html_service_public: parserServicePublic, html_anil: parserAnil,
+export const PARSEURS = { rss: parserRss, rss_presse: parserRss, html_service_public: parserServicePublic, html_anil: parserAnil,
   bce_csv: parserBceCsv, legifrance: parserLegifrance, judilibre: parserJudilibre, insee_sdmx: parserInseeSdmx };
 
 // ── Requêtes (construites ici, envoyées par le job ; l'authentification est ajoutée par le job) ─────────────
@@ -606,29 +598,16 @@ export function lienPresse(lien, site) {
   const l = lienAbsolu(lien, site);
   if (!l) return "";
   const u = new URL(l);
-  for (const k of [...u.searchParams.keys()]) if (PARAMS_SUIVI.test(k) || (u.hostname === "news.google.com" && k === "oc")) u.searchParams.delete(k);
+  for (const k of [...u.searchParams.keys()]) if (PARAMS_SUIVI.test(k)) u.searchParams.delete(k);
   return u.toString();
-}
-/** Google Actualités : « Titre - Journal » → « Titre » (seulement si le titre finit exactement par le nom du journal). */
-export function retirerJournal(titre, journal) {
-  const t = String(titre ?? ""), j = String(journal ?? "").trim();
-  if (!j) return t;
-  const fin = ` - ${j}`;
-  return t.length > fin.length && t.toLowerCase().endsWith(fin.toLowerCase()) ? t.slice(0, -fin.length).trim() : t;
-}
-/** Nom de journal affichable : une adresse (« https://www.exemple.fr/ ») devient son nom de domaine (« exemple.fr »). */
-export function journalLisible(j) {
-  const t = nettoyerTexte(j, LONGUEURS.journal);
-  const m = t.match(/^https?:\/\/(?:www\.)?([^/\s]+)\/?\S*$/i);
-  return m ? m[1].slice(0, LONGUEURS.journal) : t;
 }
 /** Titre normalisé pour reconnaître le même article d'un journal à l'autre (sans accents, ponctuation ni casse). */
 export const titreNormalise = (t) => pourFiltre(t).replace(/[^a-z0-9]+/g, " ").trim();
 
 /**
- * Doublons de presse ENTRE sources (le même article dans deux journaux ou deux recherches Google, ou déjà enregistré
+ * Doublons de presse ENTRE sources (le même article dans deux journaux, ou déjà enregistré
  * par une autre source les jours précédents) : même lien ou même titre normalisé (≥ 12 caractères). Le premier, dans
- * l'ordre du catalogue (presse nationale avant Google Actualités), est gardé ; les suivants sont retirés et comptés
+ * l'ordre du catalogue, est gardé ; les suivants sont retirés et comptés
  * « doublons ». `connus` = [{ source_id, titre, lien }] déjà en base (lus par le job ; une ligne de la MÊME source n'est
  * pas un doublon : c'est l'unicité (source_id, cle) de la base qui l'écarte). Ne touche pas aux autres familles.
  */
@@ -678,10 +657,9 @@ export function normaliserElements(source, items, { edition }) {
   const presse = estPresse(source);
   for (const it of Array.isArray(items) ? items : []) {
     compte.lus++;
-    // Presse : nom du journal (fixe pour un journal, balise <source> pour Google Actualités), retiré de la fin du titre.
-    const journalBrut = presse ? nettoyerTexte(it?.journal, LONGUEURS.journal) : "";
-    const journal = presse ? (journalLisible(journalBrut) || source.journal || null) : null;
-    const titre = nettoyerTexte(presse && source.famille === "presse_locale" ? retirerJournal(nettoyerTexte(it?.titre, 1000), journalBrut) : it?.titre, LONGUEURS.titre);
+    // Presse : nom du journal fixé par le catalogue (un flux = un journal).
+    const journal = presse ? (nettoyerTexte(source.journal, LONGUEURS.journal) || null) : null;
+    const titre = nettoyerTexte(it?.titre, LONGUEURS.titre);
     const lien = presse ? lienPresse(it?.lien, source.site) : lienAbsolu(it?.lien, source.site);
     const cle = cleElement(it, lien);
     if (!titre || !lien || !cle) { compte.illisibles++; continue; }

@@ -45,7 +45,7 @@ const lus = [...Object.entries(ECHANTILLONS_PRESSE), ...Object.entries(ECHANTILL
 const elements = Q.dedoublonnerPresse(lus).flatMap((r) => r.elements.map((e, i) => ({ ...e, cree_le: `${EDITION}T05:15:${String(10 + (i % 40)).padStart(2, "0")}Z` })));
 const ok = (d) => ({ data: d, error: null });
 const famille = (f) => elements.filter((e) => Q.familleSource(Q.sourceParId(e.source_id)) === f);
-const reel = { ...LM.complet, indicateurs: ok(famille("indicateur")), presse: ok(famille("presse")), locale: ok(famille("presse_locale")) };
+const reel = { ...LM.complet, indicateurs: ok(famille("indicateur")), presse: ok(famille("presse")) };
 
 const MENTION_REELLE = `<p style="font:12px Inter,Arial,sans-serif;color:#f59e0b;margin:0;padding:10px 14px 0;">Titres de presse, visuels et indicateurs INSEE : ÉCHANTILLONS RÉELS reçus le 14/12/2026 (titres et photos tels que publiés par les journaux). Passage de collecte et actualités officielles : exemple issu des tests, données fictives. Date simulée : lundi 14/12/2026, 7 h 20 (Paris).</p>`;
 const MENTION_FICTIVE = `<p style="font:12px Inter,Arial,sans-serif;color:#f59e0b;margin:0;padding:10px 14px 0;">Exemple issu des tests, données fictives — états des blocs « Marché immobilier » et presse. Date simulée : lundi 14/12/2026, 7 h 20 (Paris).</p>`;
@@ -62,7 +62,7 @@ const cas = [
 const extrait = (html) => html.slice(html.indexOf("<div style=\"display:grid"), html.indexOf("<section style=\"margin-bottom:20px\"")) + html.slice(html.indexOf("<section data-presse=\"presse\""));
 writeFileSync(join(dossier, "etats.html"), page("Actualités immobilières — états marché et presse", MENTION_FICTIVE, cas.map(([t, k]) =>
   `<h2 style="font:700 13px Inter,Arial,sans-serif;color:${T.accent};margin:22px 14px 0;">${t}</h2><div style="padding:8px 14px;max-width:820px;margin:0 auto;color:${T.text};font-size:14px">${extrait(rendu(LM[k]))}</div>`).join("\n")));
-console.log(`actualites-marche.html et etats.html écrits (${famille("presse").length} titres nationaux, ${famille("presse_locale").length} locaux, ${famille("indicateur").length} indicateurs)`);
+console.log(`actualites-marche.html et etats.html écrits (${famille("presse").length} titres de presse, ${famille("indicateur").length} indicateurs)`);
 
 let chromium = null;
 try { ({ chromium } = await import(process.env.PLAYWRIGHT_MODULE || "playwright")); } catch { /* pas de Playwright */ }

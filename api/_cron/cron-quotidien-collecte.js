@@ -16,7 +16,7 @@
 // La Banque de France (taux des crédits immobiliers) est lue sans clé sur le portail de données de la BCE.
 //
 // Presse et indicateurs INSEE (décision de Matthieu du 14/12/2026) : mêmes règles (une ligne par source). Après la
-// lecture, les doublons de presse ENTRE sources (même article dans deux journaux ou deux recherches Google, ou déjà
+// lecture, les doublons de presse ENTRE sources (même article dans deux journaux ou déjà
 // enregistré par une autre source cette semaine) sont retirés (Q.dedoublonnerPresse) et comptés « doublons ».
 // Visuel et nom du journal : colonnes image_url et journal de la migration 20261214130000_quotidien_visuels.sql. Tant
 // qu'elle n'est pas appliquée, le job le détecte au début du passage (lecture de ces deux colonnes refusée) et

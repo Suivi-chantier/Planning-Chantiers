@@ -1,16 +1,12 @@
 // scripts/lib/quotidienMarcheExemples.mjs — correspondance adresse → échantillon figé, pour les sources de presse et
-// les indicateurs INSEE du quotidien immobilier (décision de Matthieu du 14/12/2026). Les fichiers presse-*, google-*
-// et insee-bdm-* sont des ÉCHANTILLONS RÉELS du 14/12/2026 (voir quotidien-echantillons/LISEZMOI.md) ; les autres
+// les indicateurs INSEE du quotidien immobilier (décision de Matthieu du 14/12/2026). Les fichiers presse-* et
+// insee-bdm-* sont des ÉCHANTILLONS RÉELS du 14/12/2026 (voir quotidien-echantillons/LISEZMOI.md) ; les autres
 // sont des exemples issus des tests, données fictives. Utilisé par verif-quotidien-collecte et apercu-actualites-marche.
 export const ECHANTILLONS_PRESSE = {
   presse_figaro_immobilier: "presse-figaro-immobilier-20261214.xml",
-  presse_le_monde_immobilier: "presse-le-monde-immobilier-20261214.xml",
   presse_bfm_immo: "presse-bfm-immo-20261214.xml",
   presse_journal_agence: "presse-journal-agence-20261214.xml",
   presse_vingt_minutes: "presse-20-minutes-20261214.xml",
-  presse_angers: "google-immobilier-angers-20261214.xml",
-  presse_angers_logement: "google-logement-angers-20261214.xml",
-  presse_pays_de_la_loire: "google-immobilier-pays-de-la-loire-20261214.xml",
 };
 export const ECHANTILLONS_INSEE = {
   insee_irl: "insee-bdm-001515333-20261214.xml",
@@ -33,9 +29,7 @@ export function ECHANTILLON_URL(url, { sources } = {}) {
     if (f) return f;
   }
   for (const s of sources || []) if (s.url === url && ECHANTILLONS_PRESSE[s.id]) return ECHANTILLONS_PRESSE[s.id];
-  const q = u.searchParams.get("q") || "";
-  if (u.hostname === "news.google.com") return q.startsWith("logement") ? ECHANTILLONS_PRESSE.presse_angers_logement : q.includes("Pays de la Loire") ? ECHANTILLONS_PRESSE.presse_pays_de_la_loire : ECHANTILLONS_PRESSE.presse_angers;
-  const parHote = { "www.lefigaro.fr": "presse_figaro_immobilier", "www.lemonde.fr": "presse_le_monde_immobilier", "www.bfmtv.com": "presse_bfm_immo",
+  const parHote = { "www.lefigaro.fr": "presse_figaro_immobilier", "www.bfmtv.com": "presse_bfm_immo",
     "www.journaldelagence.com": "presse_journal_agence", "www.20minutes.fr": "presse_vingt_minutes" };
   if (parHote[u.hostname]) return ECHANTILLONS_PRESSE[parHote[u.hostname]];
   throw new Error(`aucun échantillon pour ${url}`);

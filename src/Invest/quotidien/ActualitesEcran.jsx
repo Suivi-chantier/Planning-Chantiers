@@ -10,8 +10,7 @@
 //
 // Marché et presse (décision de Matthieu du 14/12/2026) : encart « Marché immobilier » à côté de « Taux du mois »
 // (data-marche-immobilier ; une ligne par indicateur INSEE, data-indicateur, l'échec d'une série sur sa ligne) ; puis,
-// après les actualités officielles, « La presse immobilière » (data-presse="presse") et « Angers et Pays de la Loire »
-// (data-presse="presse_locale", liste dense : Google Actualités ne fournit pas d'image) en cartes : visuel de l'éditeur chargé depuis SON adresse (referrerPolicy
+// après les actualités officielles, « La presse immobilière » (data-presse="presse") en cartes : visuel de l'éditeur chargé depuis SON adresse (referrerPolicy
 // no-referrer, chargement différé ; image absente ou cassée → visuel neutre Profero), titre, journal, date, lien dans
 // un nouvel onglet. Aucun texte d'article. Usage interne : cet écran n'existe que dans l'espace Invest collaborateurs.
 import React, { useState } from "react";
@@ -43,8 +42,7 @@ function Visuel({ image, journal }) {
   );
 }
 
-// compact : presse locale (Google Actualités ne fournit jamais d'image) → liste dense sans vignette, lisible au téléphone.
-function BlocPresse({ T, bloc, titre, famille, carte, compact = false }) {
+function BlocPresse({ T, bloc, titre, famille, carte }) {
   if (!bloc) return null;
   const couleur = COULEURS[bloc.ton];
   return (
@@ -58,21 +56,7 @@ function BlocPresse({ T, bloc, titre, famille, carte, compact = false }) {
           {bloc.lignes.map((l, i) => <div key={i}>{l}</div>)}
         </div>
       )}
-      {bloc.cartes.length > 0 && compact && (
-        <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 8 }}>
-          {bloc.cartes.map((c, i) => (
-            <li key={`${c.lien}-${i}`} style={{ ...carte, borderLeft: `3px solid ${OR}` }}>
-              <a href={c.lien} target="_blank" rel="noopener noreferrer" style={{ color: T.text, textDecoration: "none", display: "flex", flexDirection: "column", gap: 4 }}>
-                <span style={{ fontWeight: 700, fontSize: 14.5, lineHeight: 1.35 }}>{c.titre}</span>
-                <span style={{ color: T.textMuted, fontSize: 12 }}>
-                  <span data-journal>{c.journal}</span> · {c.date ? c.date : TEXTES_ACTUALITES.dateInconnue} <span aria-hidden style={{ color: T.accent || BLEU }}>↗</span>
-                </span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      )}
-      {bloc.cartes.length > 0 && !compact && (
+      {bloc.cartes.length > 0 && (
         <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: 12 }}>
           {bloc.cartes.map((c, i) => (
             <li key={`${c.lien}-${i}`} style={{ ...carte, padding: 0, overflow: "hidden" }}>
@@ -190,7 +174,6 @@ export default function ActualitesEcran({ T, etat, panneauAdmin = null, onActual
       ))}
 
       <BlocPresse T={T} bloc={e.presse} titre={TEXTES_ACTUALITES.presseTitre} famille="presse" carte={carte} />
-      <BlocPresse T={T} bloc={e.locale} titre={TEXTES_ACTUALITES.localeTitre} famille="presse_locale" carte={carte} compact />
 
       {panneauAdmin && (
         <details data-panneau-admin style={{ ...carte, marginTop: 24 }}>
