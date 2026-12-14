@@ -5,6 +5,7 @@ import {
   urbaStationnementConcerne, urbaSocieteExistante, urbaPieceStatut,
   URBA_REGLE_COMMERCIALE,
 } from "./urbanismeStore";
+import { schemaMenuiseriesSVG } from "./urbanismeSchema";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Impression de la FDU.
@@ -164,6 +165,12 @@ export function imprimerFDU(row, { pagesAnnexes = [], annexesIgnorees = [] } = {
         ["Velux — versant, dimensions, modèle", fa.velux_precisions],
         ["Cotes de positionnement (nu du mur, allège)", fa.cotes_positionnement],
       ])));
+    // Schéma généré depuis le même tableau : il ne peut pas le contredire.
+    const sch = schemaMenuiseriesSVG(d.facade?.lignes || [], {});
+    corps.push(bloc("Schéma d'emplacement des menuiseries (généré depuis le bloc 6)",
+      (sch.alertes.length ? '<p class="vide">' + esc(sch.alertes.join(" ")) + '</p>' : "")
+      + '<div class="schema-menuiseries">'
+      + sch.svg.replace("<svg ", '<svg style="max-width:100%;height:auto" ') + '</div>'));
   }
 
   if (urbaSurfacesConcernees(d)) {

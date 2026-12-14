@@ -32,6 +32,14 @@ export const JOURNAL_MAJ = [
   },
   {
     date: "2026-12-14",
+    type: "nouveaute",
+    titre: "Urbanisme : le schéma d'emplacement des menuiseries se dessine tout seul à partir du tableau",
+    pages: [{ id: "urbanisme", label: "Urbanisme" }],
+    quoi: "Plus besoin de dessiner le schéma à la main ou de le faire faire par une IA : l'application le dessine à partir du tableau des menuiseries de la fiche urbanisme. Il ne peut donc plus contredire le tableau (même numéro, même façade, même niveau, mêmes cotes), et Camille le joint directement au dépôt. Le croquis à joindre n'est plus obligatoire.",
+    comment: "Fiche urbanisme → onglet Projet, bloc 6 : le schéma apparaît sous le tableau et se met à jour à chaque saisie. Une vue par façade, niveaux empilés, chaque menuiserie à l'échelle de ses cotes avec son numéro ; en pointillés hachurés l'ouverture existante quand elle est plus grande, avec ce qui comble la différence. La nouvelle colonne facultative « Position » (1 = la plus à gauche) fixe l'ordre de gauche à droite. Une menuiserie sans cotes apparaît en rouge « cotes manquantes ». Bouton « Télécharger l'image » pour le dossier de dépôt ; le schéma est aussi imprimé avec la FDU.",
+  },
+  {
+    date: "2026-12-14",
     type: "amelioration",
     titre: "Urbanisme : une fiche ne part plus au pôle urbanisme sans photos de façades, cotes et visuels des menuiseries",
     pages: [{ id: "urbanisme", label: "Urbanisme" }],
