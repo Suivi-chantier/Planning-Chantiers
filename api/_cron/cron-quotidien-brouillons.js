@@ -107,7 +107,7 @@ async function etatCollecte(supabase, B, edition) {
       .order("debut_le", { ascending: false }).limit(1);
     if (error) return { etat: "illisible", non_lues: [] };
     if (!p || !p.length) return { etat: "absente", non_lues: [] };
-    if (p[0].statut !== "termine") return { etat: "en_cours", non_lues: [] };
+    if (p[0].statut === "en_cours") return { etat: "en_cours", non_lues: [] };
     const { data: c, error: e2 } = await supabase.from("invest_quotidien_collectes").select("source_id,statut").eq("passage_id", p[0].id);
     if (e2) return { etat: "illisible", non_lues: [] };
     return { etat: "terminee", non_lues: B.sourcesMatiereNonLues(c || []) };

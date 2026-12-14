@@ -183,7 +183,7 @@ test("9. e-mail : chaque situation dit la vérité (brouillons, échec, coupe-ci
   const e1 = B.construireEmailQuotidien({ edition: LUNDI, articles: [a] });
   assert.match(e1.subject, /^\[Essai interne\] Quotidien immobilier — 1 brouillon à valider — lundi 14 décembre 2026$/);
   assert.ok(e1.text.includes("À valider par un conseiller") && e1.text.includes("Chiffres à vérifier") && e1.text.includes(SUJET_TAUX.elements[0].lien));
-  assert.ok(e1.html.includes("Information générale, ne constitue pas un conseil personnalisé.") && e1.html.includes("n'est envoyé qu'à l'adresse Profero de Matthieu"));
+  assert.ok(e1.html.includes("Information générale, ne constitue pas un conseil personnalisé.") && e1.html.includes("n&#39;est envoyé qu&#39;à l&#39;adresse Profero de Matthieu"), "mention et avertissement dans le HTML");
   const vide = B.construireEmailQuotidien({ edition: LUNDI, collecte: { etat: "terminee", non_lues: [] } });
   assert.match(vide.text, /aucune nouvelle publication officielle collectée/);
   const echec = B.construireEmailQuotidien({ edition: LUNDI, echecs: [{ sujet: "lois", motif: "pas de réponse du modèle en 40 s" }] });
@@ -524,19 +524,21 @@ test("23. écran : file en tête de la page, états distincts, boutons grisés a
   assert.match(rendu(undefined, {}), /data-file-validation="chargement"/);
   assert.match(rendu({ data: null, error: { code: "42P01", message: "relation \"public.invest_quotidien_articles\" does not exist" } }, {}), /data-file-validation="base_pas_a_jour"/);
   const err = rendu({ data: null, error: { message: "Failed to fetch" } }, {});
-  assert.ok(err.includes('data-file-validation="erreur"') && err.includes('role="alert"') && err.includes("Cela ne veut pas dire qu&#x27;il n&#x27;y en a pas"));
+  assert.ok(err.includes('data-file-validation="erreur"') && err.includes('role="alert"') && err.includes("Cela ne veut pas dire qu&#x27;il n&#x27;y en a pas"), err);
   assert.match(rendu({ data: [], error: null }, {}), /data-file-validation="vide"/);
   const arts = [
     { id: "a1", edition: LUNDI, sujet: "lois", rubriques: ["lois"], valideur_requis: "matthieu", titre: "Exemple fictif : loi", chapo: "c", corps: "c", impact: "i", mention: B.MENTION_ARTICLE, sources: [{ nom: "Légifrance", lien: "https://exemple.invalid/l", date_publication: "2026-12-11" }], alertes: { chiffres_non_retrouves: ["4.75"] }, statut: "brouillon" },
     { id: "a2", edition: LUNDI, sujet: "taux", rubriques: ["taux"], valideur_requis: "conseiller", titre: "Exemple fictif : taux", chapo: "c", corps: "c", impact: "i", mention: B.MENTION_ARTICLE, sources: [{ nom: "Banque de France", lien: "https://exemple.invalid/t", date_publication: null }], alertes: {}, statut: "brouillon" },
   ];
   const conseiller = rendu({ data: arts, error: null }, { email: "x@groupe-profero.com", role: "commercial", peutVoirActualites: true });
-  assert.ok(conseiller.includes('data-file-validation="brouillons"'));
-  const loi = conseiller.slice(conseiller.indexOf('data-brouillon="lois"'), conseiller.indexOf('data-brouillon="taux"'));
-  assert.ok(loi.includes("À valider par Matthieu") && loi.includes("Seul Matthieu peut valider") && /<button type="button" data-valider="true" disabled=""/.test(loi));
-  assert.ok(loi.includes("Chiffres à vérifier") && loi.includes("Information générale, ne constitue pas un conseil personnalisé."));
-  const tx = conseiller.slice(conseiller.indexOf('data-brouillon="taux"'));
-  assert.ok(tx.includes("À valider par un conseiller") && /<button type="button" data-valider="true"(?! disabled)/.test(tx) && tx.includes("date de publication non indiquée par la source"));
+  assert.ok(conseiller.includes('data-file-validation="brouillons"'), conseiller.slice(0, 300));
+  // Ordre de la file : édition, puis rubriques dans l'ordre (taux avant lois).
+  assert.ok(conseiller.indexOf('data-brouillon="taux"') < conseiller.indexOf('data-brouillon="lois"'), "taux avant lois");
+  const loi = conseiller.slice(conseiller.indexOf('data-brouillon="lois"'));
+  assert.ok(loi.includes("À valider par Matthieu") && loi.includes("Seul Matthieu peut valider") && /<button type="button" data-valider="true" disabled=""/.test(loi), loi);
+  assert.ok(loi.includes("Chiffres à vérifier") && loi.includes("Information générale, ne constitue pas un conseil personnalisé."), "alerte et mention");
+  const tx = conseiller.slice(conseiller.indexOf('data-brouillon="taux"'), conseiller.indexOf('data-brouillon="lois"'));
+  assert.ok(tx.includes("À valider par un conseiller") && /<button type="button" data-valider="true"(?! disabled)/.test(tx) && tx.includes("date de publication non indiquée par la source"), tx);
   const m = rendu({ data: arts, error: null }, { email: MATTHIEU, role: "admin", peutVoirActualites: true });
   assert.ok(m.includes('data-valider="true"') && !m.includes('data-valider="true" disabled'), "Matthieu peut décider des deux");
 });
