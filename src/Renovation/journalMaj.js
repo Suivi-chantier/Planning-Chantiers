@@ -24,6 +24,14 @@ export const TYPES_MAJ = {
 export const JOURNAL_MAJ = [
   {
     date: "2026-12-14",
+    type: "nouveaute",
+    titre: "Chiffrages types (T1, T2, T3…) : démarrer un chiffrage à partir d'un modèle d'ouvrages",
+    pages: [{ id: "info-client", label: "Chiffrage" }],
+    quoi: "Pour les logements qui reviennent souvent (T1, T2, T3…), on prépare une fois la liste des ouvrages, zones et quantités habituels dans un « chiffrage type ». Un nouveau chiffrage peut ensuite partir de ce modèle au lieu de repartir de zéro. Le chiffrage type n'est jamais vidé ni modifié quand on l'utilise : il reste disponible pour la fois suivante.",
+    comment: "Page Chiffrage, colonne de gauche : onglet « Chiffrages types », bouton + pour en créer un (le nom T1, T2… est proposé). On y ajoute les ouvrages depuis la bibliothèque comme dans un chiffrage normal. Le bouton « Créer un chiffrage à partir de ce type » lance le parcours habituel (opération, chantier, client) puis recopie les ouvrages dans le nouveau chiffrage, recalculés aux prix du jour de la bibliothèque ; un message dit combien de lignes ont été recopiées et si certaines ont gardé le prix du type (ouvrage retiré de la bibliothèque). Les chiffrages types n'apparaissent ni dans la liste des chiffrages, ni dans ProGBat.",
+  },
+  {
+    date: "2026-12-14",
     type: "amelioration",
     titre: "Mises en ligne plus rapides : les vérifications automatiques sont regroupées",
     pages: [],

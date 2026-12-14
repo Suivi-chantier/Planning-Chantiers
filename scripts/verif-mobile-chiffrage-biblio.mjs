@@ -39,7 +39,7 @@ function seulementDansBloc(txt, bloc, motif, fichier, libelle) {
 
 // ── 1. Fenêtres : classes du contrat commun « fenêtres sur téléphone ». ──
 const FENETRES = {
-  "src/Renovation/PageInfoClient.jsx": 13,
+  "src/Renovation/PageInfoClient.jsx": 14,   // +1 : création / renommage d'un chiffrage type
   "src/Renovation/ParcoursChiffrage.jsx": 1,
   "src/Renovation/AjusterLigne.jsx": 1,
   "src/Renovation/ConditionsVenteChiffrage.jsx": 1,

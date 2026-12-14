@@ -3337,7 +3337,7 @@ function PageAdmin({ouvriers,setOuvriers,ouvrierEmails,setOuvrierEmails,tauxHora
     const loadStats = async () => {
       try {
         const [{ data: projets }, { data: rapports }] = await Promise.all([
-          supabase.from("profero_projets").select("id, statut, client_nom, client_prenom, date_visite").order("created_at", { ascending: false }).limit(20),
+          supabase.from("profero_projets").select("id, statut, client_nom, client_prenom, date_visite").is("modele_nom", null).order("created_at", { ascending: false }).limit(20),   // hors chiffrages types (T1, T2…)
           supabase.from("rapports").select("id, ouvrier, chantier_nom, date_rapport, submitted_at").order("submitted_at", { ascending: false }).limit(5),
         ]);
         setStats({
