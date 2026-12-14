@@ -1,6 +1,7 @@
 // scripts/lib/quotidienCollecteExemples.mjs — exemple issu des tests, données fictives (aucune donnée réelle).
 // États de l'onglet « Quotidien » des Réglages Invest (tâche 15 du projet portail-client-invest), utilisés par
 // scripts/verif-quotidien-collecte.mjs et scripts/apercu-quotidien-collecte.mjs.
+import { SOURCES_QUOTIDIEN } from "../../src/Invest/quotidien/quotidienCollecte.mjs";
 export const MAINTENANT = "2026-12-14T06:20:00Z"; // lundi 14/12/2026, 7 h 20 à Paris
 const P = "00000000-0000-0000-0000-00000000f001", P0 = "00000000-0000-0000-0000-00000000f000";
 const ok = (d) => ({ data: d, error: null });
@@ -14,6 +15,8 @@ export const COLLECTES_LUNDI = [
   c("service_public", "echec", { motif: "pas de réponse en 20 s" }),
   c("anil", "reussie", { nb_lus: 15, nb_retenus: 5, nb_nouveaux: 0 }),
   c("insee", "echec", { motif: "la réponse n'est pas un flux RSS (page d'erreur ou format changé)" }),
+  // Presse et indicateurs INSEE (14/12/2026) : lus avec succès dans ce passage fictif.
+  ...SOURCES_QUOTIDIEN.filter((s) => s.famille).map((s) => c(s.id, "reussie", { nb_lus: 4, nb_retenus: 1, nb_nouveaux: 1 })),
 ];
 export const ELEMENTS_LUNDI = [
   { source_id: "bofip", titre: "Exemple fictif : précisions sur les revenus fonciers", lien: "https://bofip.impots.gouv.fr/bofip/99001-PGP.html/ACTU-2099-00001", date_publication: "2026-12-12", periode: "week_end", edition: "2026-12-14", cree_le: "2026-12-14T05:15:08Z" },

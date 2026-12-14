@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ÉCHANTILLON RÉEL reçu le 14/12/2026 de bfmtv.com/rss/immobilier/ : extrait (4 éléments sur 30), titres, liens, dates et visuels tels que reçus ; descriptions, légendes et crédits RETIRÉS (aucun texte d'article au-delà du titre). Voir LISEZMOI.md. -->
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+    <channel>
+        <title>Home Immobilier - actualités</title>
+        <link>https://www.bfmtv.com/immobilier/</link>
+        <description>BFM Immo - Retrouvez toutes les actualités immobilières et conseils de nos experts, en photo et en vidéo : prix immobilier, vente, location, taux d'emprunt, crédit, Pinel, LMNP, luxe, grandes fortunes, commerce...</description>
+        <lastBuildDate>Mon, 14 Dec 2026 12:38:23 GMT</lastBuildDate>
+        <docs>http://blogs.law.harvard.edu/tech/rss</docs>
+        <generator>BFMTV</generator>
+        <language>fr</language>
+        <image>
+            <title>Home Immobilier - actualités</title>
+            <url>https://www.bfmtv.com/assets/v31/images/BFMTV_default_16x9.20e7113082d8a27cea24f2ade5a4d03e.jpg</url>
+            <link>https://www.bfmtv.com/immobilier/</link>
+        </image>
+        <copyright>Copyright BFMTV</copyright>
+        <category>Home Immobilier - actualités</category>
+        <atom:link href="https://www.bfmtv.com/immobilier/" rel="self" type="application/rss+xml"/>
+        <item>
+            <title><![CDATA["J’ai rejoint le lobby des boudins de porte”: pourquoi cet accessoire bon marché peut éviter de faire rentrer 50 mètres cubes d’air froid par heure dans votre logement]]></title>
+            <link>https://www.bfmtv.com/immobilier/renovation-travaux/j-ai-rejoint-le-lobby-des-boudins-de-porte-pourquoi-cet-accessoire-bon-marche-peut-eviter-de-faire-rentrer-50-metres-cubes-d-air-froid-par-heure-dans-votre-logement_AN-202612130245.html</link>
+            <guid>https://www.bfmtv.com/immobilier/renovation-travaux/j-ai-rejoint-le-lobby-des-boudins-de-porte-pourquoi-cet-accessoire-bon-marche-peut-eviter-de-faire-rentrer-50-metres-cubes-d-air-froid-par-heure-dans-votre-logement_AN-202612130245.html</guid>
+            <pubDate>Sun, 13 Dec 2026 12:42:13 GMT</pubDate>
+            <description>[retiré de l'échantillon]</description>
+            <enclosure url="https://io-fsly-bfmtv.cdn.nextradiotv.com/QlYhLPS5N_GWJJeTY-Bv25KMpcY=/0x144:2048x1296/800x0/images/Un-boudin-de-porte-2400089.jpg" length="0" type="image/jpg"/>
+        </item>
+<item>
+            <title><![CDATA[Depuis 2024, les réformes du DPE ont permis de supprimer 1,15 million de passoires thermiques d'ici 2027]]></title>
+            <link>https://www.bfmtv.com/immobilier/depuis-2024-les-reformes-du-dpe-ont-permis-de-supprimer-1-15-million-de-passoires-thermiques-d-ici-2027_AD-202612120263.html</link>
+            <guid>https://www.bfmtv.com/immobilier/depuis-2024-les-reformes-du-dpe-ont-permis-de-supprimer-1-15-million-de-passoires-thermiques-d-ici-2027_AD-202612120263.html</guid>
+            <pubDate>Sat, 12 Dec 2026 14:39:41 GMT</pubDate>
+            <description>[retiré de l'échantillon]</description>
+            <enclosure url="https://io-fsly-bfmtv.cdn.nextradiotv.com/7TiT64gckLUwQMfXm49E0wrakgQ=/0x0:1920x1080/800x0/images/700-000-passoires-thermiques-pourraient-etre-remises-sur-le-marche-de-la-location-2275527.jpg" length="0" type="image/jpg"/>
+        </item>
+<item>
+            <title><![CDATA[Jusqu'à 70.000 euros donnés sans impôt par chaque parent, un prêt à taux zéro même sur l'ancien... Lecornu multiplie les concessions sur le logement à l'heure de faire adopter son budget]]></title>
+            <link>https://www.bfmtv.com/immobilier/credit-emprunt/jusqu-a-70-000-euros-donnes-sans-impot-par-chaque-parent-un-pret-a-taux-zero-meme-sur-l-ancien-lecornu-multiplie-les-concessions-sur-le-logement-a-l-heure-de-faire-adopter-son-budget_AN-202612110451.html</link>
+            <guid>https://www.bfmtv.com/immobilier/credit-emprunt/jusqu-a-70-000-euros-donnes-sans-impot-par-chaque-parent-un-pret-a-taux-zero-meme-sur-l-ancien-lecornu-multiplie-les-concessions-sur-le-logement-a-l-heure-de-faire-adopter-son-budget_AN-202612110451.html</guid>
+            <pubDate>Fri, 11 Dec 2026 11:07:12 GMT</pubDate>
+            <description>[retiré de l'échantillon]</description>
+            <enclosure url="https://io-fsly-bfmtv.cdn.nextradiotv.com/MWCoNRVAmE1eCxz6k_Q7DR_fX9o=/0x106:2048x1258/800x0/images/Un-jeune-couple-regarde-les-annonces-immobilieres-affichees-par-une-agence-situee-dans-les-Hautes-Alpes-en-mai-2026-2379136.jpg" length="0" type="image/jpg"/>
+        </item>
+<item>
+            <title><![CDATA["Si j'avais su tout ça dès le départ...": ils ont créé leur entreprise pour rénover les logements mais ils voient leur activité s'effondrer avec MaPrimeRénov' amputée de près de 60% en trois ans]]></title>
+            <link>https://www.bfmtv.com/immobilier/renovation-travaux/si-j-avais-su-tout-ca-des-le-depart-ils-ont-cree-leur-entreprise-pour-renover-les-logements-mais-ils-voient-leur-activite-s-effondrer-avec-ma-prime-renov-ampute-de-pres-de-60-en-trois-ans_AN-202612100470.html</link>
+            <guid>https://www.bfmtv.com/immobilier/renovation-travaux/si-j-avais-su-tout-ca-des-le-depart-ils-ont-cree-leur-entreprise-pour-renover-les-logements-mais-ils-voient-leur-activite-s-effondrer-avec-ma-prime-renov-ampute-de-pres-de-60-en-trois-ans_AN-202612100470.html</guid>
+            <pubDate>Thu, 10 Dec 2026 11:33:57 GMT</pubDate>
+            <description>[retiré de l'échantillon]</description>
+            <enclosure url="https://io-fsly-bfmtv.cdn.nextradiotv.com/e4WkQgnkSfM1e3Xdotj0DVdS8LA=/0x0:1600x900/800x0/images/Renovation-energetique-comment-Avenir-Renovations-accompagne-les-menages-vers-un-habitat-plus-performant-et-durable-2187447.jpg" length="0" type="image/jpg"/>
+        </item>
+    </channel>
+</rss>

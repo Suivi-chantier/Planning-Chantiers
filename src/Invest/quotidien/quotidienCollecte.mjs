@@ -5,7 +5,10 @@
 // ./quotidienCollecte.js. Le téléchargement et l'écriture en base sont dans api/_cron/cron-quotidien-collecte.js.
 //
 // Règles (skill quotidien-immobilier) :
-//   - seulement des sources officielles ; la presse n'est pas collectée ;
+//   - sources officielles pour la matière des articles ; la PRESSE (décision de Matthieu du 14/12/2026) n'est collectée
+//     que pour la page interne « Actualités immobilières » des collaborateurs Invest : TITRE + LIEN + nom du journal +
+//     visuel fourni par le flux (adresse de l'éditeur, jamais copié chez nous), AUCUN texte d'article (ni description
+//     ni résumé du flux : resume toujours null) ; jamais sur le site public ni le portail client ;
 //   - UNE SOURCE EN ÉCHEC RESTE VISIBLE : une réponse illisible ou d'un format inattendu est un ÉCHEC avec motif,
 //     jamais « rien de nouveau » ; une page d'actualités sans aucune actualité reconnue est un format inattendu ;
 //   - une source qui demande une clé absente est « non configurée » (avec la clé manquante), jamais simulée.
@@ -16,7 +19,9 @@ export const RUBRIQUES_QUOTIDIEN = ["taux", "conditions_bancaires", "lois", "fis
 export const STATUTS_COLLECTE = ["reussie", "echec", "non_configuree"];
 export const STATUTS_PASSAGE = ["en_cours", "termine"];
 export const FENETRE_JOURS = 7;
-export const LONGUEURS = { titre: 300, resume: 600, lien: 600, cle: 300, motif: 400 };
+export const LONGUEURS = { titre: 300, resume: 600, lien: 600, cle: 300, motif: 400, image: 600, journal: 120 };
+/** Familles de sources : officielle (matière des articles), presse nationale, presse locale (Google Actualités), indicateur INSEE. */
+export const FAMILLES = ["officielle", "presse", "presse_locale", "indicateur"];
 
 const MOTS_IMMOBILIER = /logement|loyer|immobili|construction|b[âa]timent|foncier|habitat|copropri|indice de r[ée]f[ée]rence des loyers|\bIRL\b|\bICC\b|\bILAT\b|permis de construire|mises? en chantier/i;
 
@@ -31,6 +36,23 @@ export const SERIE_BCE_TAUX = {
   page: "https://data.ecb.europa.eu/data/datasets/MIR/MIR.M.FR.B.A2C.A.R.A.2250.EUR.N",
 };
 export const OBSERVATIONS_BCE = 3; // les 3 derniers mois : la valeur nouvelle et la précédente pour la variation
+
+// Constructeurs des sources presse et indicateurs (catalogue ci-dessous).
+function presse(id, journal, url, site, { generaliste = false } = {}) {
+  return { id, nom: `Presse — ${journal}`, famille: "presse", journal, rubrique: "marche", format: "rss_presse", url, site, cles: [], verifie: true,
+    filtre: (it) => estDansLeThemePresse(it.titre, { generaliste }).garde };
+}
+function presseLocale(id, libelle, requete) {
+  return { id, nom: `Presse locale — ${libelle} (Google Actualités)`, famille: "presse_locale", journal: null, rubrique: "marche", format: "rss_google",
+    url: `https://news.google.com/rss/search?q=${requete}+when:7d&hl=fr&gl=FR&ceid=FR:fr`, site: "https://news.google.com/", cles: [], verifie: true,
+    filtre: (it) => estDansLeThemePresse(it.titre, { generaliste: true }).garde };
+}
+function indicateur(id, idbank, libelle, mode, frequence) {
+  return { id, nom: `INSEE — ${libelle}`, famille: "indicateur", rubrique: "marche", format: "insee_sdmx", site: "https://www.insee.fr/", cles: [], verifie: true,
+    serie: { idbank, libelle, mode, frequence, page: `https://www.insee.fr/fr/statistiques/serie/${idbank}` } };
+}
+export const familleSource = (source) => source?.famille || "officielle";
+export const estPresse = (source) => ["presse", "presse_locale"].includes(familleSource(source));
 
 /**
  * Catalogue des sources. `cles` : variables d'environnement (côté Vercel) nécessaires ; vide = source ouverte.
@@ -61,6 +83,33 @@ export const SOURCES_QUOTIDIEN = [
     url: "https://www.anil.org/actualites-evenements/", site: "https://www.anil.org/", cles: [], verifie: true },
   { id: "insee", nom: "INSEE — publications conjoncturelles (logement, loyers, construction)", rubrique: "marche", format: "rss",
     url: "https://www.insee.fr/fr/flux/3", site: "https://www.insee.fr/", cles: [], verifie: true, filtre: MOTS_IMMOBILIER },
+  // ── Presse immobilière nationale (décision de Matthieu du 14/12/2026 : titres + lien + visuel du flux, usage interne).
+  // Flux relevés en réel le 14/12/2026 (HTTP 200). Presse SPÉCIALISÉE : pas de filtre thématique, seulement les
+  // exclusions évidentes (sport, concours de beauté…). 20 Minutes est GÉNÉRALISTE : filtre thématique complet.
+  // Refusés (403/404, non branchés) : Les Échos, Capital, Courrier de l'Ouest, Nouvelle République, Gazette des
+  // communes, Le Moniteur, actu.fr, flux Ouest-France par ville (paramètres ignorés : renvoie la une nationale).
+  presse("presse_figaro_immobilier", "Le Figaro Immobilier", "https://www.lefigaro.fr/rss/figaro_immobilier.xml", "https://immobilier.lefigaro.fr/"),
+  presse("presse_le_monde_immobilier", "Le Monde Immobilier", "https://www.lemonde.fr/immobilier/rss_full.xml", "https://www.lemonde.fr/"),
+  presse("presse_bfm_immo", "BFM Immo", "https://www.bfmtv.com/rss/immobilier/", "https://www.bfmtv.com/"),
+  presse("presse_journal_agence", "Journal de l'Agence", "https://www.journaldelagence.com/feed", "https://www.journaldelagence.com/"),
+  presse("presse_vingt_minutes", "20 Minutes Immobilier", "https://www.20minutes.fr/feeds/rss-immobilier.xml", "https://www.20minutes.fr/", { generaliste: true }),
+  // ── Presse locale et régionale via Google Actualités (recherche sur 7 jours) : Ouest-France, maville, Actu.fr,
+  // France 3 Régions… Le nom du journal vient de la balise <source>. Résultats GÉNÉRALISTES : filtre thématique complet.
+  presseLocale("presse_angers", "immobilier à Angers", "immobilier+Angers"),
+  presseLocale("presse_angers_logement", "logement à Angers", "logement+Angers"),
+  presseLocale("presse_pays_de_la_loire", "immobilier en Pays de la Loire", "immobilier+%22Pays+de+la+Loire%22"),
+  // ── Indicateurs du marché : séries de la Banque de données macroéconomiques de l'INSEE (SDMX, sans clé), lues le
+  // 14/12/2026. UNE SOURCE PAR SÉRIE : une série en échec ne masque pas les autres et reste visible (« source
+  // indisponible »). Non trouvés en série : le nombre de transactions de logements anciens (publié seulement dans le
+  // tableur de chaque « Informations rapides », adresse qui change à chaque trimestre) ; aucun indice Notaires-INSEE
+  // pour Angers, le Maine-et-Loire ou les Pays de la Loire (régions publiées : Île-de-France, Hauts-de-France,
+  // Auvergne-Rhône-Alpes, PACA ; agglomérations : Lyon, Lille, Marseille) → l'indice « province » est le plus proche.
+  indicateur("insee_irl", "001515333", "Indice de référence des loyers (IRL)", "indice", "T"),
+  indicateur("insee_prix_anciens", "010567059", "Prix des logements anciens (France métropolitaine)", "evolution", "T"),
+  indicateur("insee_prix_anciens_province", "010567073", "Prix des logements anciens (province)", "evolution", "T"),
+  indicateur("insee_icc", "000008630", "Indice du coût de la construction (ICC)", "indice", "T"),
+  indicateur("insee_bt01", "001710986", "Index du bâtiment BT01 (tous corps d'état)", "indice", "M"),
+  indicateur("insee_ilc", "001532540", "Indice des loyers commerciaux (ILC)", "indice", "T"),
 ];
 
 // ── Filtre thématique du Journal officiel (Légifrance) ────────────────────────────────────────────────────
@@ -103,6 +152,42 @@ export function estDansLeThemeJo({ titre, nature } = {}) {
   if (!t) return { garde: false, raison: "hors_theme" };
   if (THEME_JO.naturesEcartees.includes(pourFiltre(nature)) || THEME_JO.ecarter.test(t)) return { garde: false, raison: "generique" };
   return THEME_JO.garder.test(t) ? { garde: true, raison: "theme" } : { garde: false, raison: "hors_theme" };
+}
+// ── Filtre thématique de la presse (14/12/2026) ─────────────────────────────────────────────────────────
+// Presse GÉNÉRALISTE (20 Minutes, Google Actualités) : un titre est gardé s'il parle de marché, prix, ventes, crédit,
+// logement, construction, promoteurs, bailleurs, copropriété, urbanisme local ou rénovation, ET s'il n'est ni un fait
+// divers ni hors sujet évident. Presse SPÉCIALISÉE immobilier : seules les exclusions évidentes s'appliquent. Les
+// écartés sont comptés « hors_sujet ». Le test porte sur le TITRE seul (aucun texte d'article n'est lu ni gardé), sans
+// accents ni majuscules. Les cas réels du 14/12/2026 sont figés par verif-quotidien-collecte.
+export const THEME_PRESSE = {
+  garder: new RegExp([
+    "\\bimmobili", "\\blogements?\\b", "\\bloger\\b", "\\bloyers?\\b", "\\blocati(?:f|fs|ve|ves|on|ons)\\b", "\\blocataires?\\b",
+    "\\b(?:co)?proprietaires?\\b", "\\bcopropriet", "\\bprimo-accedants?\\b", "acces(?:sion)? a la propriete", "\\bbailleurs?\\b", "\\bbail\\b", "\\bhlm\\b",
+    "\\bprix (?:de l'immobilier|des logements|des maisons|des appartements|au m)", "\\bm2\\b", "m²", "metres? carres",
+    "credits? immobiliers?", "\\btaux (?:immobiliers?|d'interet|de credit|d'emprunt)", "\\bemprunt", "\\bprets? (?:immobiliers?|a taux zero)", "\\bptz\\b", "\\bnotaires?\\b",
+    "\\bmaisons?\\b", "\\bappartements?\\b", "\\b\\d pieces?\\b", "\\bimmeubles?\\b", "\\bresidences?\\b", "\\bterrains?\\b", "\\bfonci", "\\bpromoteurs?\\b",
+    "\\bconstructions?\\b", "\\bconstruire\\b", "\\bconstruit(?:e|s|es)?\\b", "mises? en chantier", "premiere pierre", "\\bchantiers?\\b", "permis de construire",
+    "\\binconstructible", "\\burbanisme\\b", "\\bplu\\b", "\\bzac\\b", "\\bfriches?\\b", "\\breconversion\\b",
+    "\\brenov", "\\brehabilit", "\\bdpe\\b", "\\bpassoires?\\b", "economies? d'energie", "\\bcee\\b",
+    "meubles? (?:de )?touristiques?", "\\bairbnb\\b", "\\brendements?\\b", "\\bsru\\b", "mixite sociale", "\\bsquat", "\\bexpulsion",
+    "agences? immobilieres?", "\\bmandataires?\\b", "\\bhabitat\\b", "\\bbatiments?\\b",
+  ].join("|")),
+  // Exclusions évidentes (toute presse, spécialisée comprise) : sport, concours de beauté, santé, spectacles.
+  evident: new RegExp(["\\bmiss\\b", "\\bgrippe\\b", "\\bepidemi", "\\bligue 1\\b", "\\bfootball", "\\bmatch\\b", "cyclo-cross", "coupe de france",
+    "chef etoile", "chef de l'annee", "\\bfilms?\\b", "\\bcinema\\b", "\\bhoroscope"].join("|")),
+  // Faits divers et hors sujet (presse généraliste seulement).
+  faitsDivers: new RegExp(["\\bmeurtr", "\\bfeminicide", "\\bsuicide", "\\btue(?:e|s|es)?\\b", "\\bmort(?:e|s|es)?\\b", "\\bdeced", "\\bdeces\\b",
+    "\\bincendie", "\\bpompiers?\\b", "\\bagress", "\\bviolences?\\b", "\\bfrapp", "\\bprison\\b", "\\bcondamne", "garde a vue", "\\bpolice\\b",
+    "\\bgendarm", "\\bcambriol", "\\bepr2?\\b", "\\bnucleaire", "\\bpiratage", "\\bcyberattaque", "\\binsecticide", "\\btoxique",
+    "lady gaga", "stephane plaza"].join("|")),
+};
+/** Titre de presse dans le thème ? → { garde, raison } (raison : « exclu », « hors_theme », « theme »). */
+export function estDansLeThemePresse(titre, { generaliste = true } = {}) {
+  const t = pourFiltre(nettoyerTexte(titre, 1000));
+  if (!t) return { garde: false, raison: "hors_theme" };
+  if (THEME_PRESSE.evident.test(t) || (generaliste && THEME_PRESSE.faitsDivers.test(t))) return { garde: false, raison: "exclu" };
+  if (!generaliste) return { garde: true, raison: "theme" };
+  return THEME_PRESSE.garder.test(t) ? { garde: true, raison: "theme" } : { garde: false, raison: "hors_theme" };
 }
 /** Un élément d'une source passe-t-il son filtre ? (filtre = expression sur titre + résumé + catégorie, ou fonction). */
 export function passeFiltre(source, it) {
@@ -191,7 +276,25 @@ export function parserRss(xml) {
   return [...t.matchAll(/<item\b[^>]*>([\s\S]*?)<\/item>/gi)].map((m) => ({
     titre: champXml(m[1], "title"), lien: champXml(m[1], "link"), description: champXml(m[1], "description"),
     date: champXml(m[1], "pubDate") || champXml(m[1], "dc:date"), guid: champXml(m[1], "guid"), categorie: champXml(m[1], "category"),
+    image: visuelItem(m[1]), journal: champXml(m[1], "source"),
   }));
+}
+const attribut = (balise, nom) => { const m = balise.match(new RegExp(`\\s${nom}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, "i")); return m ? decoderEntites(m[1] ?? m[2] ?? "") : ""; };
+/**
+ * Visuel d'un élément de flux, seulement s'il est FOURNI PAR LE FLUX : <media:content url> (sauf medium/type vidéo ou
+ * audio), <media:thumbnail url>, <enclosure url type="image/…">. Premier trouvé, dans cet ordre. Jamais deviné dans
+ * le texte de la description. La sûreté (https, longueur) est vérifiée à la normalisation (imageSure).
+ */
+export function visuelItem(bloc) {
+  const b = String(bloc ?? "");
+  for (const m of b.matchAll(/<media:content\b[^>]*>/gi)) {
+    const medium = attribut(m[0], "medium").toLowerCase(), type = attribut(m[0], "type").toLowerCase();
+    if (/video|audio/.test(medium) || /^(video|audio)\//.test(type)) continue;
+    const u = attribut(m[0], "url"); if (u) return u;
+  }
+  for (const m of b.matchAll(/<media:thumbnail\b[^>]*>/gi)) { const u = attribut(m[0], "url"); if (u) return u; }
+  for (const m of b.matchAll(/<enclosure\b[^>]*>/gi)) { if (/^image\//i.test(attribut(m[0], "type"))) { const u = attribut(m[0], "url"); if (u) return u; } }
+  return "";
 }
 /** Page « Actualités » de service-public.gouv.fr (cartes data-test="carte"). Aucune carte = ErreurFormat. */
 export function parserServicePublic(html) {
@@ -318,7 +421,90 @@ export function parserJudilibre(texte) {
     date: r?.decision_date || "", guid: String(r?.id || ""), categorie: r?.solution || "",
   }));
 }
-export const PARSEURS = { rss: parserRss, html_service_public: parserServicePublic, html_anil: parserAnil, bce_csv: parserBceCsv, legifrance: parserLegifrance, judilibre: parserJudilibre };
+// ── Indicateurs INSEE (Banque de données macroéconomiques, SDMX 2.1, relevé en réel le 14/12/2026) ─────────────
+// Réponse : <Series IDBANK=… TITLE_FR=… DECIMALS=…><Obs TIME_PERIOD="2026-Q3" OBS_VALUE="148.06" OBS_STATUS="A"/>…
+// Série inconnue : HTTP 404 avec <mes:Error> (« Aucun résultat ne correspond à cette requête »).
+export const OBSERVATIONS_INSEE = { T: 5, M: 13 }; // de quoi retrouver la même période un an plus tôt
+const NOM_PERIODE = { T: "trimestre", M: "mois" };
+/** « 2026-Q3 » → « 3e trimestre 2026 », « 2026-Q1 » → « 1er trimestre 2026 », « 2026-09 » → « septembre 2026 ». */
+export function periodeInseeFr(p) {
+  const t = String(p).match(/^(\d{4})-Q([1-4])$/);
+  if (t) return `${t[2] === "1" ? "1er" : `${t[2]}e`} trimestre ${t[1]}`;
+  return moisFr(p);
+}
+const periodeDecalee = (p, n) => { // n périodes plus tôt (même fréquence)
+  const t = String(p).match(/^(\d{4})-Q([1-4])$/);
+  if (t) { const i = Number(t[1]) * 4 + Number(t[2]) - 1 - n; return `${Math.floor(i / 4)}-Q${(i % 4) + 1}`; }
+  const [a, m] = String(p).split("-").map(Number); const i = a * 12 + m - 1 - n;
+  return `${Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, "0")}`;
+};
+const arrondi = (x, d) => Math.round(x * 10 ** d) / 10 ** d;
+/** Nombre à la française : « 148,06 », « 2 103 ». */
+export function nombreFr(v, decimales) {
+  const [ent, dec] = Math.abs(arrondi(v, decimales)).toFixed(decimales).split(".");
+  return `${v < 0 ? "−" : ""}${ent.replace(/\B(?=(\d{3})+(?!\d))/g, " ")}${dec ? `,${dec}` : ""}`;
+}
+/** Évolution en % de ref à v, arrondie à `decimales` : « +1,57 % », « −0,2 % », « stable ». null si incalculable. */
+export function evolutionPct(v, ref, decimales) {
+  if (!Number.isFinite(v) || !Number.isFinite(ref) || ref === 0) return null;
+  const e = arrondi((v / ref - 1) * 100, decimales);
+  if (e === 0) return "stable";
+  return `${e > 0 ? "+" : "−"}${nombreFr(Math.abs(e), decimales)} %`;
+}
+/**
+ * Série INSEE → UN élément : la dernière période publiée. Clé « <idbank>:<période> » : une période n'est enregistrée
+ * qu'une fois. Aucune date de publication inventée (date vide, comme la BCE). Titre selon le mode de la série :
+ *   evolution : « Prix des logements anciens (France métropolitaine) — 3e trimestre 2026 : −0,2 % sur un trimestre,
+ *               −1,1 % sur un an (source INSEE, valeur provisoire) »
+ *   indice    : « Indice de référence des loyers (IRL) — 3e trimestre 2026 : 148,06 (+1,57 % sur un an, source INSEE) »
+ * Réponse vide, message d'erreur SDMX, autre série, période ou valeur illisible = ÉCHEC avec motif.
+ */
+export function parserInseeSdmx(texte, serie) {
+  const t = String(texte ?? "");
+  if (!serie?.idbank) throw new Error("série INSEE non précisée");
+  if (!t.trim()) throw new ErreurFormat(`réponse vide de l'INSEE (série ${serie.idbank})`);
+  if (/<(?:\w+:)?Error\b/.test(t)) {
+    const msg = nettoyerTexte((t.match(/<(?:\w+:)?Text\b[^>]*>([\s\S]*?)<\/(?:\w+:)?Text>/) || [])[1] || "", 200);
+    throw new ErreurFormat(`série INSEE introuvable : ${serie.idbank}${msg ? ` (« ${msg} »)` : ""}`);
+  }
+  const s = t.match(/<Series\b([^>]*)>([\s\S]*?)<\/Series>/);
+  if (!s) throw new ErreurFormat(`réponse INSEE illisible (aucune série ${serie.idbank} dans la réponse)`);
+  const idbank = attribut(s[1], "IDBANK");
+  if (idbank !== serie.idbank) throw new ErreurFormat(`réponse INSEE inattendue : série « ${idbank || "vide"} » au lieu de ${serie.idbank}`);
+  const freq = serie.frequence === "M" ? "M" : "T";
+  const motif = freq === "T" ? /^\d{4}-Q[1-4]$/ : /^\d{4}-(0[1-9]|1[0-2])$/;
+  const decimalesAttr = attribut(s[1], "DECIMALS");
+  const obs = [...s[2].matchAll(/<Obs\b[^>]*>/g)].map((m) => {
+    const periode = attribut(m[0], "TIME_PERIOD"), brut = attribut(m[0], "OBS_VALUE");
+    if (!motif.test(periode)) throw new ErreurFormat(`réponse INSEE inattendue : période illisible « ${periode || "vide"} » (série ${serie.idbank})`);
+    if (!/^-?\d+(\.\d+)?$/.test(brut)) throw new ErreurFormat(`réponse INSEE inattendue : valeur non numérique pour ${periodeInseeFr(periode)} (« ${brut || "vide"} », série ${serie.idbank})`);
+    return { periode, valeur: Number(brut), provisoire: attribut(m[0], "OBS_STATUS") === "P" };
+  }).sort((a, b) => a.periode.localeCompare(b.periode));
+  if (!obs.length) throw new ErreurFormat(`série INSEE vide : ${serie.idbank}`);
+  const der = obs[obs.length - 1];
+  const trouver = (p) => obs.find((o) => o.periode === p) || null;
+  const prec = trouver(periodeDecalee(der.periode, 1)), an = trouver(periodeDecalee(der.periode, freq === "T" ? 4 : 12));
+  const dec = /^\d$/.test(decimalesAttr) ? Number(decimalesAttr) : 2;
+  const nom = NOM_PERIODE[freq];
+  const mention = `source INSEE${der.provisoire ? ", valeur provisoire" : ""}`;
+  const phrase = (e, sur) => (e === null ? `variation sur ${sur} non disponible` : e === "stable" ? `stable sur ${sur}` : `${e} sur ${sur}`);
+  let titre;
+  if (serie.mode === "evolution") {
+    titre = `${serie.libelle} — ${periodeInseeFr(der.periode)} : ${phrase(prec ? evolutionPct(der.valeur, prec.valeur, 1) : null, `un ${nom}`)}, ${phrase(an ? evolutionPct(der.valeur, an.valeur, 1) : null, "un an")} (${mention})`;
+  } else {
+    titre = `${serie.libelle} — ${periodeInseeFr(der.periode)} : ${nombreFr(der.valeur, dec)} (${phrase(an ? evolutionPct(der.valeur, an.valeur, 2) : null, "un an")}, ${mention})`;
+  }
+  const libelleInsee = nettoyerTexte(attribut(s[1], "TITLE_FR"), 200);
+  const valeurs = [der, prec, an].filter(Boolean).filter((o, i, l) => l.indexOf(o) === i)
+    .map((o) => `${periodeInseeFr(o.periode)} : ${nombreFr(o.valeur, dec)}${o.provisoire ? " (provisoire)" : ""}`).join(" ; ");
+  return [{
+    titre, lien: serie.page, date: "", guid: `${serie.idbank}:${der.periode}`, categorie: "",
+    description: `Série INSEE ${serie.idbank}${libelleInsee ? ` (« ${libelleInsee} »)` : ""} — ${valeurs}.`,
+  }];
+}
+
+export const PARSEURS = { rss: parserRss, rss_presse: parserRss, rss_google: parserRss, html_service_public: parserServicePublic, html_anil: parserAnil,
+  bce_csv: parserBceCsv, legifrance: parserLegifrance, judilibre: parserJudilibre, insee_sdmx: parserInseeSdmx };
 
 // ── Requêtes (construites ici, envoyées par le job ; l'authentification est ajoutée par le job) ─────────────
 export const PISTE_JETON = "https://oauth.piste.gouv.fr/api/oauth/token";
@@ -346,6 +532,8 @@ export function requeteSource(source, { edition, page = 1 }) {
         fond: "JORF", recherche: { champs: [{ typeChamp: "ALL", criteres: [{ typeRecherche: "UN_DES_MOTS", valeur: MOTS_LEGIFRANCE, operateur: "ET" }], operateur: "ET" }],
           filtres: [{ facette: "DATE_PUBLICATION", dates: { start: debut, end: edition } }], pageNumber: p, pageSize: taille, operateur: "ET",
           sort: "PUBLICATION_DATE_DESC", typePagination: "DEFAUT" } } };
+    case "insee_sdmx":
+      return { url: `https://bdm.insee.fr/series/sdmx/data/SERIES_BDM/${source.serie.idbank}?lastNObservations=${OBSERVATIONS_INSEE[source.serie.frequence] || 5}`, methode: "GET", auth: null };
     case "judilibre": {
       const q = new URLSearchParams({ query: MOTS_JUDILIBRE, operator: "or", jurisdiction: "cc", chamber: "civ3", date_start: debut, date_end: edition, page_size: String(taille), page: String(p - 1), sort: "date", order: "desc" });
       return { url: `https://api.piste.gouv.fr/cassation/judilibre/v1.0/search?${q}`, methode: "GET", auth: "piste" };
@@ -403,6 +591,71 @@ export function lienAbsolu(lien, site) {
   const s = u.toString();
   return s.length <= LONGUEURS.lien ? s : "";
 }
+/** Visuel sûr : adresse https absolue de l'éditeur, ≤ 600 caractères ; sinon null (l'écran affiche le visuel neutre). */
+export function imageSure(url) {
+  const brut = decoderEntites(String(url ?? "").trim());
+  if (!/^https:\/\//i.test(brut) || /[\s"'<>]/.test(brut)) return null;
+  let u; try { u = new URL(brut); } catch { return null; }
+  if (u.protocol !== "https:" || !u.hostname.includes(".")) return null;
+  const v = u.toString();
+  return v.length <= LONGUEURS.image ? v : null;
+}
+const PARAMS_SUIVI = /^(?:utm_.*|at_.*|xtor|xtref|fbclid|gclid|ns_.*)$/i;
+/** Lien de presse : lien absolu https, paramètres de suivi publicitaire retirés (utm_*, at_*, xtor…). */
+export function lienPresse(lien, site) {
+  const l = lienAbsolu(lien, site);
+  if (!l) return "";
+  const u = new URL(l);
+  for (const k of [...u.searchParams.keys()]) if (PARAMS_SUIVI.test(k) || (u.hostname === "news.google.com" && k === "oc")) u.searchParams.delete(k);
+  return u.toString();
+}
+/** Google Actualités : « Titre - Journal » → « Titre » (seulement si le titre finit exactement par le nom du journal). */
+export function retirerJournal(titre, journal) {
+  const t = String(titre ?? ""), j = String(journal ?? "").trim();
+  if (!j) return t;
+  const fin = ` - ${j}`;
+  return t.length > fin.length && t.toLowerCase().endsWith(fin.toLowerCase()) ? t.slice(0, -fin.length).trim() : t;
+}
+/** Nom de journal affichable : une adresse (« https://www.exemple.fr/ ») devient son nom de domaine (« exemple.fr »). */
+export function journalLisible(j) {
+  const t = nettoyerTexte(j, LONGUEURS.journal);
+  const m = t.match(/^https?:\/\/(?:www\.)?([^/\s]+)\/?\S*$/i);
+  return m ? m[1].slice(0, LONGUEURS.journal) : t;
+}
+/** Titre normalisé pour reconnaître le même article d'un journal à l'autre (sans accents, ponctuation ni casse). */
+export const titreNormalise = (t) => pourFiltre(t).replace(/[^a-z0-9]+/g, " ").trim();
+
+/**
+ * Doublons de presse ENTRE sources (le même article dans deux journaux ou deux recherches Google, ou déjà enregistré
+ * par une autre source les jours précédents) : même lien ou même titre normalisé (≥ 12 caractères). Le premier, dans
+ * l'ordre du catalogue (presse nationale avant Google Actualités), est gardé ; les suivants sont retirés et comptés
+ * « doublons ». `connus` = [{ source_id, titre, lien }] déjà en base (lus par le job ; une ligne de la MÊME source n'est
+ * pas un doublon : c'est l'unicité (source_id, cle) de la base qui l'écarte). Ne touche pas aux autres familles.
+ */
+export function dedoublonnerPresse(resultats, connus = []) {
+  const liens = new Map(), titres = new Map(); // clé → { source_id, base }
+  const noter = (m, k, v) => { if (k && !m.has(k)) m.set(k, v); };
+  for (const c of Array.isArray(connus) ? connus : []) {
+    noter(liens, String(c?.lien || ""), { source_id: c?.source_id, base: true });
+    const tn = titreNormalise(c?.titre); if (tn.length >= 12) noter(titres, tn, { source_id: c?.source_id, base: true });
+  }
+  const doublon = (m, k, sid) => { const v = k ? m.get(k) : null; return Boolean(v && (!v.base || v.source_id !== sid)); };
+  return (Array.isArray(resultats) ? resultats : []).map((r) => {
+    const src = sourceParId(r?.source_id);
+    if (!r || r.statut !== "reussie" || !estPresse(src) || !Array.isArray(r.elements)) return r;
+    const elements = [];
+    let doublons = 0;
+    for (const e of r.elements) {
+      const tn = titreNormalise(e.titre);
+      if (doublon(liens, e.lien, r.source_id) || (tn.length >= 12 && doublon(titres, tn, r.source_id))) { doublons++; continue; }
+      liens.set(e.lien, { source_id: r.source_id, base: false });
+      if (tn.length >= 12) titres.set(tn, { source_id: r.source_id, base: false });
+      elements.push(e);
+    }
+    return { ...r, elements, compte: { ...r.compte, retenus: elements.length, doublons } };
+  });
+}
+
 /** Clé d'unicité d'un élément dans sa source (identifiant stable, sinon le lien). */
 export function cleElement(item, lien) {
   const g = nettoyerTexte(item?.guid, LONGUEURS.cle);
@@ -422,20 +675,25 @@ export function normaliserElements(source, items, { edition }) {
   const compte = { lus: 0, retenus: 0, anciens: 0, hors_sujet: 0, illisibles: 0 };
   const vus = new Set();
   const elements = [];
+  const presse = estPresse(source);
   for (const it of Array.isArray(items) ? items : []) {
     compte.lus++;
-    const titre = nettoyerTexte(it?.titre, LONGUEURS.titre);
-    const lien = lienAbsolu(it?.lien, source.site);
+    // Presse : nom du journal (fixe pour un journal, balise <source> pour Google Actualités), retiré de la fin du titre.
+    const journalBrut = presse ? nettoyerTexte(it?.journal, LONGUEURS.journal) : "";
+    const journal = presse ? (journalLisible(journalBrut) || source.journal || null) : null;
+    const titre = nettoyerTexte(presse && source.famille === "presse_locale" ? retirerJournal(nettoyerTexte(it?.titre, 1000), journalBrut) : it?.titre, LONGUEURS.titre);
+    const lien = presse ? lienPresse(it?.lien, source.site) : lienAbsolu(it?.lien, source.site);
     const cle = cleElement(it, lien);
     if (!titre || !lien || !cle) { compte.illisibles++; continue; }
-    const resume = nettoyerTexte(it?.description, LONGUEURS.resume);
-    if (!passeFiltre(source, { titre, resume, categorie: nettoyerTexte(it?.categorie, 200) })) { compte.hors_sujet++; continue; }
+    // Presse : AUCUN texte d'article gardé (ni description ni résumé du flux) ; le filtre ne lit que le titre.
+    const resume = presse ? "" : nettoyerTexte(it?.description, LONGUEURS.resume);
+    if (!passeFiltre(source, { titre, resume, categorie: presse ? "" : nettoyerTexte(it?.categorie, 200) })) { compte.hors_sujet++; continue; }
     const date = dateItem(it);
     if (date && date < limite) { compte.anciens++; continue; }
     if (vus.has(cle)) continue;
     vus.add(cle);
     elements.push({ source_id: source.id, cle, titre, lien, resume: resume || null, date_publication: date, rubrique: source.rubrique,
-      periode: periodeElement(date, edition), edition });
+      periode: periodeElement(date, edition), edition, ...(presse ? { image_url: imageSure(it?.image), journal } : {}) });
   }
   if (compte.lus > 0 && compte.illisibles === compte.lus) throw new ErreurFormat(`${compte.lus} élément(s) reçus, aucun lisible (titre ou lien absent : format changé)`);
   compte.retenus = elements.length;
@@ -446,7 +704,7 @@ export function normaliserElements(source, items, { edition }) {
 export function lireSource(source, texte, { edition }) {
   const parseur = PARSEURS[source.format];
   if (!parseur) throw new Error(`format de source inconnu : ${source.format}`);
-  return normaliserElements(source, parseur(texte), { edition });
+  return normaliserElements(source, source.format === "insee_sdmx" ? parseur(texte, source.serie) : parseur(texte), { edition });
 }
 
 // ── Écran du bureau : dernier passage, par source ──────────────────────────────────────────────────────
@@ -508,7 +766,8 @@ export function etatCollecteBureau(lecture, maintenant) {
         const n = Number(dernier.nb_nouveaux) || 0, lus = Number(dernier.nb_lus) || 0;
         const d = dernier.details && typeof dernier.details === "object" ? dernier.details : {};
         const hs = Number(d.hors_sujet) || 0;
-        const ecartes = hs > 0 ? `, ${pluriel(hs, "écarté car hors du thème immobilier", "écartés car hors du thème immobilier")}` : "";
+        const db = Number(d.doublons) || 0;
+        const ecartes = `${hs > 0 ? `, ${pluriel(hs, "écarté car hors du thème immobilier", "écartés car hors du thème immobilier")}` : ""}${db > 0 ? `, ${pluriel(db, "doublon d'un autre journal écarté", "doublons d'autres journaux écartés")}` : ""}`;
         const ligne = n > 0 ? `${pluriel(n, "nouvel élément", "nouveaux éléments")} (${pluriel(lus, "élément lu", "éléments lus")}${ecartes})`
           : hs > 0 && hs === lus ? `${T.rienDeNouveau} dans le thème (${pluriel(lus, "élément lu", "éléments lus")}, tous hors du thème immobilier)`
           : `${T.rienDeNouveau}${hs > 0 ? " dans le thème" : ""} (${pluriel(lus, "élément lu", "éléments lus")}${ecartes}, ${hs > 0 ? "les autres" : "tous"} déjà collectés ou hors période)`;

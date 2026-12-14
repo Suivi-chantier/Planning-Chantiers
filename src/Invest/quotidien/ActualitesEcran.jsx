@@ -7,11 +7,91 @@
 // en_cours, en_retard, aucune_nouveaute, actualites. Encart « Taux du mois » en tête des contenus (data-taux-du-mois)
 // quand un élément de la rubrique taux existe, ou en erreur si sa lecture a échoué. Le panneau technique des administrateurs arrive en `panneauAdmin`
 // (élément React ou null) : il n'est rendu que si l'écran parent l'a fourni (rôle administrateur Invest).
-import React from "react";
+//
+// Marché et presse (décision de Matthieu du 14/12/2026) : encart « Marché immobilier » à côté de « Taux du mois »
+// (data-marche-immobilier ; une ligne par indicateur INSEE, data-indicateur, l'échec d'une série sur sa ligne) ; puis,
+// après les actualités officielles, « La presse immobilière » (data-presse="presse") et « Angers et Pays de la Loire »
+// (data-presse="presse_locale", liste dense : Google Actualités ne fournit pas d'image) en cartes : visuel de l'éditeur chargé depuis SON adresse (referrerPolicy
+// no-referrer, chargement différé ; image absente ou cassée → visuel neutre Profero), titre, journal, date, lien dans
+// un nouvel onglet. Aucun texte d'article. Usage interne : cet écran n'existe que dans l'espace Invest collaborateurs.
+import React, { useState } from "react";
 import { TEXTES_ACTUALITES } from "./actualites.mjs";
 
 const ROUGE = "#dc2626", ORANGE = "#d97706", BLEU = "#3f6fd1";
 const COULEURS = { erreur: ROUGE, attention: ORANGE, info: BLEU };
+// Charte Profero (skill portail-client) : bleu nuit, bleu soutenu, or.
+const MARINE = "#071426", BLEU_PROFERO = "#133477", OR = "#d6a84c";
+
+/** Visuel neutre Profero : affiché quand le flux ne fournit pas d'image, ou si elle ne se charge pas. */
+function VisuelNeutre({ journal }) {
+  return (
+    <div data-visuel="neutre" aria-hidden
+      style={{ width: "100%", height: "100%", background: `linear-gradient(135deg, ${MARINE} 0%, ${BLEU_PROFERO} 100%)`, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4 }}>
+      <span style={{ color: OR, fontWeight: 800, fontSize: 22, letterSpacing: 3 }}>PROFERO</span>
+      {journal && <span style={{ color: "rgba(247,241,229,0.8)", fontSize: 12, textAlign: "center", padding: "0 10px" }}>{journal}</span>}
+    </div>
+  );
+}
+
+/** Visuel d'une carte : image de l'éditeur (adresse d'origine), visuel neutre si absente ou cassée. */
+function Visuel({ image, journal }) {
+  const [casse, setCasse] = useState(false);
+  if (!image || casse) return <VisuelNeutre journal={journal} />;
+  return (
+    <img src={image} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" data-visuel="editeur"
+      onError={() => setCasse(true)} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+  );
+}
+
+// compact : presse locale (Google Actualités ne fournit jamais d'image) → liste dense sans vignette, lisible au téléphone.
+function BlocPresse({ T, bloc, titre, famille, carte, compact = false }) {
+  if (!bloc) return null;
+  const couleur = COULEURS[bloc.ton];
+  return (
+    <section data-presse={famille} data-presse-etat={bloc.erreur ? "erreur" : bloc.vide ? "vide" : "titres"} style={{ marginBottom: 22 }}>
+      <h2 style={{ fontSize: 13, fontWeight: 800, letterSpacing: 1, textTransform: "uppercase", color: T.accent || BLEU, margin: "0 0 6px" }}>{titre}</h2>
+      <div style={{ fontSize: 12, color: T.textMuted, fontStyle: "italic", marginBottom: 8 }}>{TEXTES_ACTUALITES.presseAvertissement}</div>
+      {bloc.erreur && <div role="alert" style={{ ...carte, borderLeft: `4px solid ${ROUGE}`, color: ROUGE }}>{bloc.erreur}</div>}
+      {!bloc.erreur && bloc.lignes.length > 0 && (
+        <div role={bloc.ton === "erreur" ? "alert" : "status"} data-presse-lignes
+          style={{ ...carte, marginBottom: 10, borderLeft: `4px solid ${couleur || T.border}`, color: couleur || T.text, padding: "8px 12px", fontSize: 13 }}>
+          {bloc.lignes.map((l, i) => <div key={i}>{l}</div>)}
+        </div>
+      )}
+      {bloc.cartes.length > 0 && compact && (
+        <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 8 }}>
+          {bloc.cartes.map((c, i) => (
+            <li key={`${c.lien}-${i}`} style={{ ...carte, borderLeft: `3px solid ${OR}` }}>
+              <a href={c.lien} target="_blank" rel="noopener noreferrer" style={{ color: T.text, textDecoration: "none", display: "flex", flexDirection: "column", gap: 4 }}>
+                <span style={{ fontWeight: 700, fontSize: 14.5, lineHeight: 1.35 }}>{c.titre}</span>
+                <span style={{ color: T.textMuted, fontSize: 12 }}>
+                  <span data-journal>{c.journal}</span> · {c.date ? c.date : TEXTES_ACTUALITES.dateInconnue} <span aria-hidden style={{ color: T.accent || BLEU }}>↗</span>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+      {bloc.cartes.length > 0 && !compact && (
+        <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: 12 }}>
+          {bloc.cartes.map((c, i) => (
+            <li key={`${c.lien}-${i}`} style={{ ...carte, padding: 0, overflow: "hidden" }}>
+              <a href={c.lien} target="_blank" rel="noopener noreferrer" style={{ color: T.text, textDecoration: "none", display: "flex", flexDirection: "column", height: "100%" }}>
+                <div style={{ aspectRatio: "16 / 9", width: "100%", background: MARINE, overflow: "hidden" }}><Visuel image={c.image} journal={c.journal} /></div>
+                <div style={{ padding: "10px 12px 12px", display: "flex", flexDirection: "column", gap: 6, flex: 1 }}>
+                  <span style={{ fontWeight: 700, fontSize: 15, lineHeight: 1.35 }}>{c.titre}</span>
+                  <span style={{ color: T.textMuted, fontSize: 12, marginTop: "auto" }}>
+                    <span data-journal>{c.journal}</span> · {c.date ? c.date : TEXTES_ACTUALITES.dateInconnue} <span aria-hidden style={{ color: T.accent || BLEU }}>↗</span>
+                  </span>
+                </div>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
 
 export default function ActualitesEcran({ T, etat, panneauAdmin = null, onActualiser = null }) {
   const e = etat || { etat: "chargement", ton: "neutre", titre: TEXTES_ACTUALITES.titre, entete: [TEXTES_ACTUALITES.chargement], sections: [], nonLues: 0 };
@@ -36,9 +116,10 @@ export default function ActualitesEcran({ T, etat, panneauAdmin = null, onActual
         {e.entete.map((l, i) => <div key={i} style={{ color: i === 0 && couleur ? couleur : T.text, fontWeight: i === 0 && couleur ? 700 : 400, marginTop: i ? 4 : 0 }}>{l}</div>)}
       </div>
 
+      {(e.taux || e.marche) && <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 12, marginBottom: 20, alignItems: "start" }}>
       {e.taux && (
         <section data-taux-du-mois={e.taux.erreur ? "erreur" : "valeur"} role={e.taux.erreur ? "alert" : undefined}
-          style={{ ...carte, marginBottom: 20, borderLeft: `4px solid ${e.taux.erreur ? ROUGE : (T.accent || BLEU)}` }}>
+          style={{ ...carte, borderLeft: `4px solid ${e.taux.erreur ? ROUGE : (T.accent || BLEU)}` }}>
           <h2 style={{ fontSize: 13, fontWeight: 800, letterSpacing: 1, textTransform: "uppercase", color: e.taux.erreur ? ROUGE : (T.accent || BLEU), margin: "0 0 8px" }}>{TEXTES_ACTUALITES.tauxTitre}</h2>
           {e.taux.erreur ? <div style={{ color: ROUGE }}>{e.taux.erreur}</div> : (
             <>
@@ -55,6 +136,30 @@ export default function ActualitesEcran({ T, etat, panneauAdmin = null, onActual
           )}
         </section>
       )}
+      {e.marche && (
+        <section data-marche-immobilier={e.marche.erreur ? "erreur" : "valeurs"} role={e.marche.erreur ? "alert" : undefined}
+          style={{ ...carte, borderLeft: `4px solid ${e.marche.erreur ? ROUGE : (T.accent || BLEU)}` }}>
+          <h2 style={{ fontSize: 13, fontWeight: 800, letterSpacing: 1, textTransform: "uppercase", color: e.marche.erreur ? ROUGE : (T.accent || BLEU), margin: "0 0 8px" }}>{TEXTES_ACTUALITES.marcheTitre}</h2>
+          {e.marche.erreur ? <div style={{ color: ROUGE }}>{e.marche.erreur}</div> : (
+            <>
+              <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 10 }}>
+                {e.marche.lignes.map((l) => (
+                  <li key={l.id} data-indicateur={l.id} data-indicateur-etat={l.ton === "erreur" ? "echec" : l.titre ? "valeur" : "jamais"}>
+                    {l.titre ? (
+                      <a href={l.lien} target="_blank" rel="noopener noreferrer" style={{ color: T.text, fontWeight: 700, textDecoration: "none", display: "block", fontSize: 14 }}>
+                        {l.titre} <span aria-hidden style={{ color: T.accent || BLEU }}>↗</span>
+                      </a>
+                    ) : <div style={{ fontWeight: 700, fontSize: 14 }}>{l.nom}</div>}
+                    {l.alerte && <div style={{ color: l.ton === "erreur" ? ROUGE : T.textMuted, fontSize: 12.5, fontWeight: l.ton === "erreur" ? 700 : 400 }}>{l.alerte}</div>}
+                  </li>
+                ))}
+              </ul>
+              <div data-marche-mention style={{ color: T.textMuted, fontSize: 12, marginTop: 8 }}>{e.marche.mention}</div>
+            </>
+          )}
+        </section>
+      )}
+      </div>}
 
       {e.sections.map((s) => (
         <section key={s.titre} style={{ marginBottom: 20 }}>
@@ -83,6 +188,9 @@ export default function ActualitesEcran({ T, etat, panneauAdmin = null, onActual
           ))}
         </section>
       ))}
+
+      <BlocPresse T={T} bloc={e.presse} titre={TEXTES_ACTUALITES.presseTitre} famille="presse" carte={carte} />
+      <BlocPresse T={T} bloc={e.locale} titre={TEXTES_ACTUALITES.localeTitre} famille="presse_locale" carte={carte} compact />
 
       {panneauAdmin && (
         <details data-panneau-admin style={{ ...carte, marginTop: 24 }}>

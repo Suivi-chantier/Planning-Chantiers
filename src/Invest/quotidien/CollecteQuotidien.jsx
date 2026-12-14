@@ -36,7 +36,7 @@ export default function CollecteQuotidien({ T }) {
         </button>
       </div>
       <div style={{ fontSize: 12.5, color: T.textSub || T.textMuted, marginBottom: 12 }}>
-        Chaque jour ouvré à 6 h 15 (heure de Paris), l'application lit les sources officielles. Le lundi, elle reprend aussi ce qui a été publié pendant le week-end. Rien de ce qui est collecté n'est montré aux clients : ce sont les matériaux des brouillons, qui seront validés avant toute publication.
+        Chaque jour ouvré à 6 h 15 (heure de Paris), l'application lit les sources officielles, les indicateurs de l'INSEE et les titres de la presse immobilière (titres et liens seulement). Le lundi, elle reprend aussi ce qui a été publié pendant le week-end. Rien de ce qui est collecté n'est montré aux clients : ce sont les matériaux des brouillons, qui seront validés avant toute publication.
       </div>
       <CollecteQuotidienEcran T={T} etat={etat} />
     </div>

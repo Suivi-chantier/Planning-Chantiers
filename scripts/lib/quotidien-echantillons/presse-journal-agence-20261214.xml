@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- ÉCHANTILLON RÉEL reçu le 14/12/2026 de journaldelagence.com/feed : extrait (3 éléments sur 10), titres, liens, dates et visuels tels que reçus ; descriptions, légendes et crédits RETIRÉS (aucun texte d'article au-delà du titre). Voir LISEZMOI.md. --><rss version="2.0"
+	xmlns:content="http://purl.org/rss/1.0/modules/content/"
+	xmlns:wfw="http://wellformedweb.org/CommentAPI/"
+	xmlns:dc="http://purl.org/dc/elements/1.1/"
+	xmlns:atom="http://www.w3.org/2005/Atom"
+	xmlns:sy="http://purl.org/rss/1.0/modules/syndication/"
+	xmlns:slash="http://purl.org/rss/1.0/modules/slash/"
+	xmlns:media="http://search.yahoo.com/mrss/"
+  >
+
+<channel>
+	<title>Journal de l&#039;Agence</title>
+	<atom:link href="https://www.journaldelagence.com/feed" rel="self" type="application/rss+xml" />
+	<link>https://www.journaldelagence.com/</link>
+	<description>Toute l&#039;information pratique pour les professionnels de l&#039;immobilier</description>
+	<lastBuildDate>Sun, 13 Dec 2026 21:02:17 +0000</lastBuildDate>
+	<language>fr-FR</language>
+	<sy:updatePeriod>
+	hourly	</sy:updatePeriod>
+	<sy:updateFrequency>
+	1	</sy:updateFrequency>
+	<generator>https://wordpress.org/?v=7.1.5</generator>
+	<item>
+		<title>Mandat exclusif : avec Amanda, la force du collectif au service des agences</title>
+		<link>https://www.journaldelagence.com/1415334-mandat-exclusif-avec-amanda-la-force-du-collectif-au-service-des-agences</link>
+					<comments>https://www.journaldelagence.com/1415334-mandat-exclusif-avec-amanda-la-force-du-collectif-au-service-des-agences#respond</comments>
+		
+		<dc:creator><![CDATA[Journal de l'Agence]]></dc:creator>
+		<pubDate>Mon, 14 Dec 2026 06:01:28 +0000</pubDate>
+				<category><![CDATA[Stratégies]]></category>
+		<category><![CDATA[mandat]]></category>
+		<category><![CDATA[agence immobilière]]></category>
+		<category><![CDATA[mandats exclusifs]]></category>
+		<category><![CDATA[Amanda]]></category>
+		<guid isPermaLink="false">https://www.journaldelagence.com/?p=1415334</guid>
+
+					<description>[retiré de l'échantillon]</description>
+		
+					<wfw:commentRss>https://www.journaldelagence.com/1415334-mandat-exclusif-avec-amanda-la-force-du-collectif-au-service-des-agences/feed</wfw:commentRss>
+			<slash:comments>0</slash:comments>
+		
+		
+		<media>https://www.journaldelagence.com/wp-content/uploads/2026/12/Mandat-exclusif-avec-Amanda-la-force-du-collectif-au-service-des-agences-300x169.png</media>	</item>
+<item>
+		<title>Philippe Briand, président d’Arche : « C’est dans les moments de crise qu’il faut miser sur les meilleurs »</title>
+		<link>https://www.journaldelagence.com/1415329-philippe-briand-president-darche-cest-dans-les-moments-de-crise-quil-faut-miser-sur-les-meilleurs</link>
+					<comments>https://www.journaldelagence.com/1415329-philippe-briand-president-darche-cest-dans-les-moments-de-crise-quil-faut-miser-sur-les-meilleurs#respond</comments>
+		
+		<dc:creator><![CDATA[Aurélie Tachot]]></dc:creator>
+		<pubDate>Mon, 14 Dec 2026 05:43:22 +0000</pubDate>
+				<category><![CDATA[Interviews]]></category>
+		<category><![CDATA[marché immobilier]]></category>
+		<category><![CDATA[logement]]></category>
+		<category><![CDATA[conseillers immobiliers]]></category>
+		<category><![CDATA[agents immobiliers]]></category>
+		<category><![CDATA[crise immobilière]]></category>
+		<guid isPermaLink="false">https://www.journaldelagence.com/?p=1415329</guid>
+
+					<description>[retiré de l'échantillon]</description>
+		
+					<wfw:commentRss>https://www.journaldelagence.com/1415329-philippe-briand-president-darche-cest-dans-les-moments-de-crise-quil-faut-miser-sur-les-meilleurs/feed</wfw:commentRss>
+			<slash:comments>0</slash:comments>
+		
+		
+		<media>https://www.journaldelagence.com/wp-content/uploads/2026/12/Philippe-Briand-300x169.png</media>	</item>
+<item>
+		<title>MaPrimeRénov’ : les aides aux petits travaux supprimées, le budget 2027 amputé d’un milliard d’euros</title>
+		<link>https://www.journaldelagence.com/1415241-maprimerenov-les-aides-aux-petits-travaux-supprimees-le-budget-2027-ampute-dun-milliard-deuros</link>
+					<comments>https://www.journaldelagence.com/1415241-maprimerenov-les-aides-aux-petits-travaux-supprimees-le-budget-2027-ampute-dun-milliard-deuros#comments</comments>
+		
+		<dc:creator><![CDATA[Journal de l'Agence]]></dc:creator>
+		<pubDate>Thu, 10 Dec 2026 09:28:25 +0000</pubDate>
+				<category><![CDATA[Réglementation]]></category>
+		<category><![CDATA[MaPrimeRenov']]></category>
+		<category><![CDATA[rénovation énergétique]]></category>
+		<guid isPermaLink="false">https://www.journaldelagence.com/?p=1415241</guid>
+
+					<description>[retiré de l'échantillon]</description>
+		
+					<wfw:commentRss>https://www.journaldelagence.com/1415241-maprimerenov-les-aides-aux-petits-travaux-supprimees-le-budget-2027-ampute-dun-milliard-deuros/feed</wfw:commentRss>
+			<slash:comments>1</slash:comments>
+		
+		
+		<media>https://www.journaldelagence.com/wp-content/uploads/2026/12/MaPrimeRenov-300x169.jpg</media>	</item>
+	</channel>
+</rss>
