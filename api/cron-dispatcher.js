@@ -58,6 +58,10 @@
 //   Lun-Ven 6h15 Paris   → collecte des sources du quotidien immobilier
 //                          (?job=quotidien_collecte ; pg_cron « quotidien_collecte »,
 //                          20261211130000_quotidien_collecte.sql)
+//   Lun-Ven 6h45 Paris   → brouillons du quotidien rédigés par l'IA, prêts à 7h,
+//                          e-mail à la seule adresse Profero de Matthieu
+//                          (?job=quotidien_brouillons ; pg_cron « quotidien_brouillons »,
+//                          20261214180000_quotidien_brouillons.sql)
 
 const { createClient } = require("@supabase/supabase-js");
 const { verifierAppelServeur } = require("./_lib/autorisationServeur");
@@ -80,6 +84,7 @@ const { runPasserellesAbandons } = require("./_cron/cron-passerelles-abandons.js
 const { runPasserellesTravaux } = require("./_cron/cron-passerelles-travaux.js");
 const { runPortailRecapHebdo, runPortailRecapApercu } = require("./_cron/cron-portail-recap.js");
 const { runQuotidienCollecte } = require("./_cron/cron-quotidien-collecte.js");
+const { runQuotidienBrouillons } = require("./_cron/cron-quotidien-brouillons.js");
 
 // Une tâche = un nom, une fenêtre horaire Paris (ou null si elle ne s'appelle
 // que par `?job=`), et la fonction à exécuter.
@@ -244,6 +249,14 @@ const TACHES = {
   quotidien_collecte: {
     fenetre: null,
     run: (req, supabase) => runQuotidienCollecte(req, supabase),
+  },
+  // Quotidien immobilier, tâche 16 : brouillons d'articles rédigés par l'IA à partir des sources officielles et des
+  // indicateurs INSEE (jamais la presse ni les taux de référence), du lundi au vendredi à 6h45 Paris (pg_cron
+  // « quotidien_brouillons » ; le job n'agit qu'à 6h Paris), puis e-mail à la SEULE adresse Profero de Matthieu.
+  // Rien n'est publié sans validation. `&declencheur=manuel` pour un essai à la main. Par `?job=` seulement.
+  quotidien_brouillons: {
+    fenetre: null,
+    run: (req, supabase, t) => runQuotidienBrouillons(req, supabase, t),
   },
 };
 
